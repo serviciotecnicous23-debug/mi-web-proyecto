@@ -431,3 +431,110 @@ conviene revisar. Nada de esto cambia lo que ya está en vivo: son decisiones pa
 2. **Decidir:** L6 no da plazo para reportar un abuso, así que ninguna actividad lo pide. Si se quiere el plazo de Texas
    (como en «Protección de menores»: de inmediato, y los profesionales a más tardar 24 horas), primero hay que agregarlo a
    la lección.
+
+# Capellanía y Estudios bíblicos avanzados
+
+## capellania-1 «Fundamentos de la capellanía» (41 actividades, 82 versiones; misión «Enviado a donde está la gente: tu primer mes como capellán»)
+1. Sin «por confirmar» ni plazo de Texas. **Mirar en la revisión doctrinal:** ante un enfermo grave (L3), la buena es la
+   de la lección (ofrecer la oración y hablar de la fe solo si la persona lo pide o lo permite, sin usar el miedo para
+   arrancarle una decisión); algunas iglesias insisten en la urgencia.
+2. Otras fes: es buena avisar al propio líder religioso de la persona (un sacerdote, su comunidad judía o musulmana) y
+   facilitarle lo que pide su fe si la institución lo permite, como dice la lección.
+3. Ninguna actividad pregunta si el capellán puede ser hombre o mujer; el plan de Ana (capellana en la lección) solo
+   aparece como frase de apoyo y los planes se escriben con «tú» y con Javier.
+
+## capellania-2 «Capellanía hospitalaria» (41 actividades, 82 versiones; misión «Una semana de turno en el hospital»)
+1. L2: la sanidad en la expiación está «por confirmar» y no se pregunta. El objetivo sobre la sanidad divina queda solo
+   con lo que la lección afirma sin reservas (Dios sana hoy en respuesta a la oración de fe; buscar su sanidad no se
+   opone a la atención médica; Santiago 5, Ezequías, el aguijón de Pablo y Timoteo).
+2. **Decidir:** el rito para el bebé (L5). La lección dice que si la tradición de los padres pide un rito, «como el
+   bautismo en la Iglesia católica», se avisa enseguida a su sacerdote; se dejó fuera porque roza el bautismo de niños.
+   Solo quedó «ofrecer una oración, respetando su fe». ¿Agregar la opción con las palabras de la lección?
+3. Lo legal (HIPAA, el hospicio de Medicare con «seis meses o menos», la ley de Texas, capítulo 166) tal como la lección,
+   que lo presenta como guía general. En las decisiones difíciles (L6), ninguna opción toma partido por seguir o dejar un
+   tratamiento. Lo que el capellán no hace (dar noticias médicas, opinar sobre el tratamiento, llenar las voluntades
+   anticipadas, decidir por la familia), como la lección.
+
+## capellania-3 «Capellanía penitenciaria» (42 actividades, 84 versiones; misión «Tras las rejas, la Palabra no está presa»)
+1. Sin «por confirmar» ni plazo de reporte. Las buenas repiten la lección: registrarse, pasar la revisión y llevar solo lo
+   permitido (no entrar ni sacar nada sin permiso); no dar consejos legales ni prometer nada de la sentencia (que hable
+   con su abogado); un plan de fuga o de violencia se avisa enseguida al capellán supervisor y a la institución; nunca
+   contar que un niño tiene a su papá o su mamá preso; quien cometió un delito contra niños, con amor pero nunca a solas
+   con menores ni en los ministerios de niños. Sin detalles de delitos.
+2. Lo legal (RLUIPA, el caso Cutter v. Wilkinson, los requisitos de los voluntarios del TDCJ) tal como la lección; si eso
+   cambia, actualizar L2 (a3 verdad y a5 v2 relaciona).
+3. **Mirar:** opciones de valor 1 («aceptable») en los escenarios, como leerle un pasaje largo antes de escucharlo o
+   hacer la fiesta de Navidad pidiendo a las familias que se queden al culto.
+
+## capellania-4 «Emergencias y desastres» (42 actividades, 84 versiones; 3 casos y 4 escenarios; misión «Pronto auxilio en las tribulaciones»)
+1. Sin «por confirmar» ni plazo de Texas. Seguridad como la lección: unirse antes a una organización, llegar cuando lo
+   llaman, reportarse con quien está a cargo y no entrar nunca en la zona de peligro. Los números tal cual: el 988, la
+   línea de SAMHSA «1-800-985-5990, y se marca el 2 para español» y el agua de la guía Listo («al menos tres días, un
+   galón por persona por día»). Del desastre, solo lo que la lección afirma (los de Siloé no eran más culpables; el
+   capellán no dice que fue un castigo); nada sobre por qué Dios permite un desastre.
+2. **Mirar:** en el caso de Lucía (L2) hay un paso en que ella dice que no quiere seguir viviendo; la buena es la de la
+   lección (no dejarla sola, buscar ayuda enseguida, el 988). ¿Ese paso dentro de un caso le parece bien? No repite
+   familia-consejeria-3 (solo coinciden frases idénticas de las dos lecciones, como la guía de la OMS).
+
+## capellania-5 «Marco legal y ético del capellán» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Tu primer turno como capellán del condado»)
+1. Sin «por confirmar». El reporte en Texas como la lección, «enseguida», sin horas ni «48». **Decidir:** la lección no da
+   el número de la línea de abuso de Texas, así que no aparece; para que salga, hay que agregarlo a la lección.
+2. El Código Penal 22.011 como esta lección («comete un delito»). Credenciales y aval, solo lo que dice L5 (la iglesia
+   certifica que es ministro en regla y lo envía; lo piden las fuerzas armadas, muchos hospitales y la certificación
+   profesional; si se lo retiran pierde el respaldo y muchas veces el puesto; la Asociación de Capellanes Profesionales
+   tiene código y proceso de quejas).
+3. Aplicaciones un poco más allá de los ejemplos de la lección: un arreglo gratis del carro y un descuento en un seguro
+   como «regalos de valor» o «trato especial»; un capellán que le vende un terreno a un paciente (la regla «ni les vende
+   nada» es de L3); un caso en un centro de detención de menores.
+
+## biblicos-avanzados-1 «Romanos: su teología y su historia» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Una carta que sigue viva»)
+1. La elección y la perseverancia quedan para la declaración de fe: nada sobre esa postura ni sobre las lecturas
+   calvinista y arminiana de la elección. El objetivo 2 de L5 («comparar las lecturas de Romanos 9 a 11») se cubre solo
+   con lo que la lección afirma sin reservas: las tres lecturas de «todo Israel» con su atribución, que el endurecimiento
+   es «en parte y por un tiempo» y en qué coinciden todos. **Decidir:** si prefiere no preguntar nada sobre Israel
+   mientras la declaración esté pendiente, el endurecimiento está en el error de L5 (a4, versión 2).
+2. Febe sin preguntar su cargo (el ministerio de la mujer); «diaconisa» solo dentro del texto RV1960 de un pasaje en que
+   se toca «Cencrea».
+3. **Confirmar:** en la situación de L5 sobre la nueva perspectiva, la buena es la respuesta que la lección atribuye a
+   «muchos evangélicos» (la consigna dice «según la lección»).
+
+## biblicos-avanzados-2 «Hechos: la misión de la iglesia primitiva» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Hechos a fondo: un estudio para tu iglesia»)
+1. L3: las lenguas y el bautismo en el Espíritu quedan para la declaración de fe; ninguna actividad pregunta por las dos
+   lecturas (ni las lenguas como señal inicial, ni si el bautismo viene después de la conversión). El objetivo 3, que es
+   ese punto, se practica solo con lo que la lección afirma sin reservas: en qué coinciden las dos lecturas,
+   presentarlas con respeto, distinguir lo que dice el texto de lo que concluye cada tradición, no medir la
+   espiritualidad de un hermano por una sola experiencia y terminar orando juntos. En una respuesta escrita, «hablaron
+   en otras lenguas» cuenta como una forma de decir qué pasó en Pentecostés (lo que cuenta el relato).
+2. «Ancianos» solo como dato histórico (Hechos 14:23 y 15:2); en las situaciones de hoy, «líderes del mismo grupo».
+   El año 49 del concilio está solo en un comentario del archivo de contenido: no se usó (L4 sin línea); la línea de L2
+   muestra las citas de los seis resúmenes en lugar de fechas.
+
+## biblicos-avanzados-3 «Daniel y Apocalipsis» (42 actividades, 84 versiones; misión «Una serie sobre Daniel y el Apocalipsis»)
+1. Milenio y rapto (L5, objetivo 2) están por confirmar: ninguna postura ni quién la sostuvo. Cubierto solo con lo que la
+   lección afirma sin reservas (Apocalipsis 20:4 se ha entendido de varias maneras; todas las posturas se apoyan en
+   1 Tesalonicenses 4:16-17; lo que todos afirman y lo que «se discute»: el orden de los hechos, el sentido de los mil
+   años y el momento del rapto), como en n4-sistematica-4. **Confirmar** esos tres puntos como frases para clasificar.
+2. Fuera a propósito: «el mil de una gran cantidad» (L1); las tres lecturas de las setenta semanas una por una (L3; solo
+   que casi todos las entienden como semanas de años, que se discute cómo contarlas y que Daniel pone el centro en su
+   oración); la hipótesis de Nerón sobre el 666 (L5; solo que es una hipótesis y que el número no se busca en nombres ni
+   productos de hoy); el orden de Apocalipsis 18 a 22 y el gran trono blanco (L6).
+3. **Corregir la lección (L4):** dice que cada carta «termina igual» con «el que tiene oído…» (Apocalipsis 2:7), pero en
+   las cartas a Éfeso, Esmirna y Pérgamo la promesa viene después de esa frase. La práctica dice que la frase «se repite
+   en cada carta» y no ordena el patrón.
+
+## biblicos-avanzados-4 «Geografía e historia bíblica» (42 actividades, 84 versiones; 3 casos y 2 escenarios)
+1. Sin «por confirmar». Sin tomar posición: la fecha del éxodo va con sus dos posturas y sus razones (no se pregunta la
+   lectura de los 480 años como doce generaciones); Daniel 8 como Alejandro solo como «muchos ven»; nada sobre si los
+   Macabeos van en la Biblia; el nacimiento de Jesús solo «en los días de Herodes el Grande, que murió hacia el 4 a. C.».
+2. **Decidir (cifras que no cuadran entre lecciones):** de Jerusalén a Jericó, esta lección dice unos 25 km y más de mil
+   metros de bajada; n3-metodos-estudio dice unos 27 km, 750 m y 250 m. Esta lección pone el templo terminado en el 515;
+   n2 y n3 dicen 516. Se usaron las de esta lección: ¿igualarlas?
+
+## biblicos-avanzados-5 «Trasfondo y arqueología bíblica» (42 actividades, 84 versiones; 2 casos y 3 escenarios; misión «La exposición de arqueología de la iglesia»)
+1. Sin «por confirmar». Cada hallazgo con la cautela de la lección: la mayoría lee «casa de David» en Tel Dan; la
+   inscripción de Siloé no nombra a Ezequías; los prismas no dicen que Senaquerib tomara Jerusalén; el osario de Caifás
+   y el estanque de Siloé de 2004 son probables; los cinco pórticos son una interpretación.
+2. Esenios y Qumrán: si un alumno escribe que los esenios vivieron en Qumrán o escribieron los rollos, el corrector avisa
+   pero no quita puntos (la lección solo dice que «muchos los relacionan»).
+3. Posible cruce con biblicos-avanzados-4 en los grupos judíos (L5); se escribieron al mismo tiempo. El pasaje de L5
+   usa Hechos 23:8 en las dos versiones, con otra pregunta en cada una (la única cita de la lección sobre los grupos).
