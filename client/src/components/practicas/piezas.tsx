@@ -21,6 +21,8 @@ export type PropsPieza<V extends ItemVista> = {
   bloqueado: boolean;
   alCambiar: (r: RespuestaPractica | null) => void;
   alEnviar: (r: RespuestaPractica) => void;
+  /** (la memoria) Seguir enseguida, sin esperar, mientras se ven dos cartas que no van juntas. */
+  alSeguir?: () => void;
 };
 
 /** Los colores de las parejas (siempre con su número: el color nunca va solo). */

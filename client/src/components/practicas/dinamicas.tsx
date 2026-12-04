@@ -3,7 +3,7 @@
 // pensado primero para el teléfono (375 de ancho). Adivina la palabra, la memoria, ¡Atrápalas! y Globos envían solas con
 // `alEnviar`; las demás avisan su respuesta con `alCambiar` (null mientras está incompleta) y piden «Comprobar».
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Balloon, Check, Droplet, Flame, HandGrab, RotateCcw, X } from "lucide-react";
 import { Marca, type PropsPieza, type VistaDe } from "./piezas";
 
@@ -583,26 +583,56 @@ export function ArmaLaFrase({ vista, correccion, bloqueado, alCambiar }: PropsPi
 
 // ---------------------------------------------------------------- memoria
 
-/** «Memoria»: las cartas boca abajo; se destapan de a dos y, si van juntas, quedan a la vista. */
-export function Memoria({ vista, correccion, bloqueado, alEnviar }: PropsPieza<VistaDe<"memoria">>) {
+/** El tamaño de letra de las cartas: algo menor si alguna frase es larga (que el tablero no crezca de más en el teléfono). */
+const letraDeCartas = (cartas: string[]) => (Math.max(0, ...cartas.map((t) => t.length)) > 60 ? "text-[14px]" : "text-[15px]");
+
+/**
+ * «Memoria»: las cartas boca abajo; se destapan de a dos y, si van juntas, quedan a la vista.
+ * Todas las cartas miden lo que pide la frase más larga (ninguna se sale de su carta y el tamaño no delata nada), y el
+ * volteo es plano (sin caras 3D, que algunos teléfonos no tapan bien). Mientras se ven dos que no van juntas, tocar otra
+ * carta las tapa enseguida y destapa la que se tocó.
+ */
+export function Memoria({ vista, correccion, bloqueado, alEnviar, alSeguir }: PropsPieza<VistaDe<"memoria">>) {
   const quieto = useReducedMotion();
   const [abiertas, setAbiertas] = useState<number[]>([]);
+  // (lo destapado va también en una referencia: dos toques muy seguidos no se pisan)
+  const destapadas = useRef<number[]>([]);
+  // (la carta que se tocó mientras se veían dos que no van juntas: se destapa al taparse las otras)
+  const pendiente = useRef<number | null>(null);
   // al llegar el paso nuevo (otra pareja o un error), las dos que se destaparon quedan a la vista o se tapan
   const clave = `${vista.descubiertas.join(",")}|${vista.fallos}`;
-  useEffect(() => setAbiertas([]), [clave]);
+  useEffect(() => {
+    const p = pendiente.current;
+    pendiente.current = null;
+    const a = p != null && !vista.descubiertas.includes(p) ? [p] : [];
+    destapadas.current = a;
+    setAbiertas(a);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
   const c = correccion?.formato === "memoria" ? (correccion as { cartas: number[]; par: boolean }) : null;
+  const letra = letraDeCartas(vista.cartas);
   const tocar = (i: number) => {
-    if (bloqueado || abiertas.length >= 2 || abiertas.includes(i) || vista.descubiertas.includes(i)) return;
-    const a = [...abiertas, i];
+    if (bloqueado) {
+      if (c && !c.par && alSeguir) {
+        pendiente.current = c.cartas.includes(i) || vista.descubiertas.includes(i) ? null : i;
+        alSeguir();
+      }
+      return;
+    }
+    const antes = destapadas.current;
+    if (antes.length >= 2 || antes.includes(i) || vista.descubiertas.includes(i)) return;
+    const a = [...antes, i];
+    destapadas.current = a;
     setAbiertas(a);
     if (a.length === 2) alEnviar({ pieza: "relaciona", cartas: a });
   };
+  const voltear = quieto ? {} : { initial: { scaleX: 0 }, animate: { scaleX: 1 }, exit: { scaleX: 0 }, transition: { duration: 0.14, ease: "easeOut" as const } };
   return (
     <div data-testid="pieza-memoria">
       <p className="text-xs font-semibold text-muted-foreground mb-3">
         Parejas encontradas: {vista.paso + (c?.par ? 1 : 0)} de {vista.pasos}
       </p>
-      <div className="grid grid-cols-2 gap-2.5" style={{ perspective: 900 }}>
+      <div className="grid grid-cols-2 gap-2.5">
         {vista.cartas.map((texto, i) => {
           const hallada = vista.descubiertas.includes(i);
           const abierta = hallada || abiertas.includes(i);
@@ -613,35 +643,55 @@ export function Memoria({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
               key={i}
               type="button"
               onClick={() => tocar(i)}
-              aria-label={abierta ? texto : `Carta ${i + 1}, tapada`}
+              aria-label={abierta ? (hallada ? `${texto} (pareja encontrada)` : texto) : `Carta ${i + 1}, tapada`}
               aria-pressed={abierta}
-              className="relative min-h-[84px] rounded-2xl text-left"
-              style={{ transformStyle: "preserve-3d" }}
-              animate={quieto ? undefined : { rotateY: abierta ? 180 : 0, x: enJuego && !c!.par ? [0, -6, 6, -4, 4, 0] : 0 }}
-              transition={{ rotateY: { duration: 0.35 }, x: { duration: 0.4 } }}
+              className="relative grid min-h-[84px] rounded-2xl text-left"
+              animate={quieto ? undefined : { x: enJuego && !c!.par ? [0, -6, 6, -4, 4, 0] : 0 }}
+              transition={{ x: { duration: 0.4 } }}
               data-testid={`carta-${i}`}
             >
-              <span
-                className="absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow-md"
-                style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", visibility: quieto && abierta ? "hidden" : undefined }}
-                aria-hidden
-              >
-                <Flame className="w-7 h-7 opacity-90" fill="currentColor" fillOpacity={0.3} />
+              {/* (el alto de todas: las frases de todas las cartas, invisibles, una encima de otra) */}
+              <span aria-hidden className="invisible grid col-start-1 row-start-1">
+                {vista.cartas.map((t, k) => (
+                  <span key={k} className={`col-start-1 row-start-1 border-2 border-transparent px-3 py-2 font-semibold leading-snug ${letra}`}>
+                    {t}
+                  </span>
+                ))}
               </span>
-              <span
-                className={`absolute inset-0 rounded-2xl border-2 px-3 py-2 flex items-center text-[15px] font-semibold leading-snug ${borde}`}
-                style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: quieto ? undefined : "rotateY(180deg)", visibility: quieto && !abierta ? "hidden" : undefined }}
-              >
-                <span className="flex-1">{texto}</span>
-                {hallada && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
-              </span>
+              <AnimatePresence initial={false} mode="wait">
+                {abierta ? (
+                  <motion.span
+                    key="cara"
+                    {...voltear}
+                    className={`absolute inset-0 rounded-2xl border-2 px-3 py-2 flex items-center font-semibold leading-snug ${letra} ${borde}`}
+                    data-testid={`cara-${i}`}
+                  >
+                    {texto}
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="dorso"
+                    {...voltear}
+                    className="absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow-md"
+                    aria-hidden
+                  >
+                    <Flame className="w-7 h-7 opacity-90" fill="currentColor" fillOpacity={0.3} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+              {/* (la marca de las encontradas va en la esquina: no le quita lugar a la frase) */}
+              {hallada && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow" aria-hidden>
+                  <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                </span>
+              )}
             </motion.button>
           );
         })}
       </div>
       {c && !c.par && (
         <p className="mt-3 text-center text-sm font-semibold text-rose-700 dark:text-rose-300" role="status">
-          No van juntas. Recuerda dónde está cada una.
+          No van juntas. Recuerda dónde está cada una{alSeguir ? " (toca otra carta para seguir)" : ""}.
         </p>
       )}
       {c && c.par && vista.paso < vista.pasos && (
