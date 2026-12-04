@@ -25,12 +25,18 @@ export class ErrorAcademia extends Error {
 }
 
 export async function pedir<T>(metodo: "GET" | "POST", url: string, cuerpo?: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: metodo,
-    headers: cuerpo !== undefined ? { "Content-Type": "application/json" } : {},
-    body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
-    credentials: "include",
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: metodo,
+      headers: cuerpo !== undefined ? { "Content-Type": "application/json" } : {},
+      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+      credentials: "include",
+    });
+  } catch {
+    // (sin conexión, el navegador avisa en inglés: «Failed to fetch», «Load failed»…; aquí, siempre en español)
+    throw new ErrorAcademia("No se pudo conectar. Revisa tu conexión a internet e inténtalo otra vez.", 0, null);
+  }
   let datos: any = null;
   try {
     datos = await res.json();

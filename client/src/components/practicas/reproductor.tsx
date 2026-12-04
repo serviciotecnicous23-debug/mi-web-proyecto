@@ -32,6 +32,21 @@ const ESCALERA_PREMIO = 25;
 /** La modalidad «Racha encendida»: el multiplicador según los aciertos seguidos. */
 const multiplicador = (seguidas: number) => (seguidas >= 6 ? 3 : seguidas >= 3 ? 2 : 1);
 
+/**
+ * Cuánto se espera antes de seguir sola entre volteo y volteo: una letra de «Adivina la palabra», poco; una pareja de la
+ * memoria, un momento; dos cartas que no van juntas, lo que se tarda en leerlas (de 1,6 a 4,5 segundos).
+ */
+function esperaCallada(vista: ItemVista | null, d: Devolucion): number {
+  if (vista?.formato === "adivina") return 280;
+  if (d.bien) return 650;
+  if (vista?.formato === "memoria") {
+    const cartas = ((d.correccion as { cartas?: number[] } | null)?.cartas ?? []).map((i) => vista.cartas[i] ?? "");
+    const palabras = cartas.join(" ").split(/\s+/).filter(Boolean).length;
+    return Math.min(4500, Math.max(1600, 1200 + palabras * 80));
+  }
+  return 1150;
+}
+
 // (cada forma recibe su vista ya del tipo que le toca: el `switch` elige por `formato`)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { vista: ItemVista; correccion: any }) {
@@ -268,6 +283,8 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const [devolucion, setDevolucion] = useState<Devolucion | null>(null);
   /** La memoria entre volteo y volteo, y «Adivina la palabra» entre letra y letra: la devolución no abre su panel y se sigue sola. */
   const [callada, setCallada] = useState(false);
+  /** Si no se pudo enviar lo de una forma que envía sola (la memoria, ¡Atrápalas!…), se vuelve a armar para jugarla otra vez. */
+  const [reintento, setReintento] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [pista, setPista] = useState<string | null>(null);
   const [puntos, setPuntos] = useState(() => (intento.puntos ?? 0) + leerBono(claveBono));
@@ -398,6 +415,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       if (aviso) festejar(aviso);
     } catch (e: any) {
       setError(e?.message || "No se pudo enviar. Revisa tu conexión e inténtalo otra vez.");
+      if (vista && SOLAS.has(vista.formato)) setReintento((x) => x + 1);
     } finally {
       setEnviando(false);
     }
@@ -430,7 +448,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   // la memoria se sigue sola entre volteos (un momento para ver las dos cartas)
   useEffect(() => {
     if (!devolucion || !callada) return;
-    const t = window.setTimeout(seguir, vista?.formato === "adivina" ? 280 : devolucion.bien ? 650 : 1150);
+    const t = window.setTimeout(seguir, esperaCallada(vista, devolucion));
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devolucion, callada]);
@@ -582,13 +600,14 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                   </div>
                 )}
                 <Pieza
-                  key={`${n}-${clavePaso}`}
+                  key={`${n}-${clavePaso}-${reintento}`}
                   vista={vista}
                   correccion={devolucion?.correccion ?? null}
                   devolucion={devolucion}
                   bloqueado={!!devolucion || enviando}
                   alCambiar={setRespuesta}
                   alEnviar={(r) => void enviar(r)}
+                  alSeguir={devolucion && callada ? seguir : undefined}
                 />
               </motion.div>
             </AnimatePresence>
