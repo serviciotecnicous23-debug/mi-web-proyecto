@@ -323,3 +323,111 @@ conviene revisar. Nada de esto cambia lo que ya está en vivo: son decisiones pa
 2. En los casos que no tratan del otro sexo, consejero y aconsejado son del mismo sexo, para no contradecir las reglas de
    L3; los casos con el otro sexo aplican esas reglas a propósito. En la ley de Texas solo niños claramente pequeños (de 8
    años, por ejemplo), porque la lección no dice hasta qué edad se cuenta como niño.
+
+# Intercesión y oración y Comunicaciones y medios
+
+## intercesion-1 «Teología de la oración» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Una escuela de oración para la iglesia»)
+1. Fuera: la oración en lenguas (L2, por confirmar; la ayuda del Espíritu solo con Romanos 8:26-27) y la sanidad
+   divina y en la expiación (L5, por confirmar). Ningún caso de enfermedad, ni siquiera la frase de esa nota «La Biblia
+   manda orar por los enfermos, y Dios sana»; el «no» y el «espera» se practican con el aguijón de Pablo (sin decir qué
+   era), con Habacuc y con pedidos como un trabajo o un hijo alejado de Dios. **Decidir** al confirmar la declaración:
+   ¿agregar casos de oración por los enfermos?
+2. Sin posición sobre orar al Hijo o al Espíritu: solo «al Padre, por el Hijo, en el Espíritu», como la lección. Las
+   falsas no tocan santos ni ángeles; 1 Pedro 3:7 como la lección, sin cargos.
+
+## intercesion-2 «Intercesión bíblica» (42 actividades, 84 versiones; misión «En la brecha por los tuyos»)
+1. Fuera: la sanidad divina (nota de L1; ningún caso trata de enfermos) y la oración en lenguas (orar «en el Espíritu»,
+   nota de L6; Efesios 6:18-19 solo para «por los santos y los que predican»).
+2. «Jehová se arrepintió» (L3): solo lo que la lección afirma sin reservas (no significa que Dios cambie de carácter ni
+   que se equivoque; Dios había decidido obrar por medio de la oración); no la explicación del «lenguaje humano», que la
+   lección atribuye a «muchos maestros».
+3. **Decidir:** la confidencialidad (L6) dice guardar lo que se confía (Proverbios 11:13), pero no dice cuándo no se
+   puede guardar un secreto (si alguien corre peligro). Ningún caso plantea ese conflicto. ¿Agregarle esos límites a la
+   lección? No repite n4-sistematica-2 (Romanos 8:34).
+
+## intercesion-3 «El ayuno bíblico» (38 actividades, 76 versiones; misión «Un tiempo de ayuno para toda la iglesia»)
+1. Sin «por confirmar». En la salud, las buenas son solo las de la lección: consultar al médico antes de ayunar (con
+   diabetes u otra enfermedad, medicinas, embarazo o lactancia, un trastorno de la alimentación, personas mayores,
+   menores) y suspender el ayuno y buscar ayuda si hay mareo fuerte, dolor o confusión. Ningún ayuno extremo es opción
+   buena.
+2. **Decidir (recomendado cambiar la lección):** L5 pone a quien «tenga o haya tenido un trastorno de la alimentación»
+   entre los que «pueden buscar otra forma, como un ayuno parcial». Para esas personas, dejar alimentos (aunque sea en
+   parte) puede hacer daño; lo prudente es que no ayunen de comida y que, si quieren, se abstengan de otra cosa (como las
+   redes, que la misma lección menciona) con la guía de su médico. En la práctica, la buena para ese caso es «que antes
+   de ayunar consulte a su médico».
+3. Los menores: la lección solo dice «consultar a su médico» y no menciona a los padres (¿agregarlo?). L2, objetivo 3
+   (qué ayunos se pueden practicar): la lección solo dice que el de Moisés fue extraordinario y no es modelo y que sin agua
+   puede ser peligroso; se cubre con eso y con el parcial de Daniel. La línea de L3 usa las palabras de tiempo de la
+   lección («Antes de su ministerio», «Antes de enviarlos»).
+
+## intercesion-4 «Guerra espiritual bíblica y equilibrada» (42 actividades, 84 versiones; 2 casos y 2 escenarios; misión «Firmes, con los ojos en Cristo»)
+1. Fuera: si un creyente puede estar bajo el dominio de un demonio (la lección dice que los evangélicos difieren) y las
+   maldiciones (la lección no las trata). La liberación, sin técnicas: solo lo que la lección pide a quien sirve ahí (bajo
+   la dirección de los pastores, sin espectáculo, con respeto, nunca a solas con un menor, con permiso de los padres) y
+   que no todo problema es un demonio (en los casos de L5 la buena manda al médico, a la consejería y al acompañamiento).
+2. **Decidir:** espíritus sobre las ciudades. Se usa el ejemplo de Daniel (no le habló al príncipe de Persia ni trató de
+   nombrarlo o atarlo: oró a Dios con humildad) y «el modelo bíblico es orar a Dios». En dos escenas de L6, hablarle al
+   espíritu de la ciudad o nombrar y atar a los del barrio vale 0, como «inventar métodos que la Biblia no enseña» (el
+   cuarto error de la lección, que presenta la falta de base como «muchos maestros de la Biblia advierten»).
+3. Orar cada mañana pidiendo la armadura no es un error (la lección dice que puede ayudar a recordarla); solo se corrige
+   tomarla como fórmula.
+
+## intercesion-5 «La oración en los avivamientos» (42 actividades, 84 versiones; 2 casos, 2 escenarios y 3 líneas; misión «Antes del fuego, rodillas»)
+1. L1, objetivo 1 («Definir el avivamiento»): la lección deja por confirmar la doctrina del avivamiento del ministerio y
+   las manifestaciones del Espíritu. Cubierto solo con Habacuc 3:2, Salmos 85:6 y «Dios mismo renovando su obra en su
+   pueblo, con una fuerza poco común»; nada de manifestaciones.
+2. Lenguas (L2 y L5, por confirmar): ninguna pregunta. Pentecostés con la oración unánime, los llenos del Espíritu, los
+   tres mil y la iglesia que siguió orando; de Azusa y de Chile, solo las reuniones de oración, la iglesia de muchas
+   razas, las fechas y el nacimiento de la Iglesia Metodista Pentecostal. **Decidir:** fuera, a propósito, que los de
+   Azusa veían en lo que vivían la promesa de Joel que citó Pedro.
+3. **Mirar:** las emociones, solo como la lección (no fabrican un avivamiento ni son su medida); en L6 «Emociones muy
+   fuertes en el culto» va al grupo «No es la medida de un avivamiento». Cifras con la cautela de la lección (la vigilia
+   morava, «unos cien» años según la mayoría de las fuentes; Gales, «se calcula» unas cien mil); no se usan los «cientos
+   de miles» de la calle Fulton. En las líneas no van juntos pares de orden dudoso (la «década de 1740» con 1747; «enero
+   de 1907» con «desde 1907»).
+
+## comunicaciones-1 «Evangelismo en redes» (42 actividades, 84 versiones; 3 casos y 2 escenarios; misión «La plaza de hoy: del teléfono a la mesa»)
+1. Sin «por confirmar». Para no repetir comunicaciones-5 (que también toca COPPA y las fotos de los niños), se cambiaron
+   la verdad de L5, la situación del adulto (ahora antes de un bautismo), dos pasos del caso de la política, dos tarjetas
+   y una completa.
+2. **Decidir:** el reporte de un abuso en L5 solo dice «enseguida a las autoridades, como pide la ley de Texas», sin
+   plazo en horas ni teléfono (comunicaciones-5 sí da la línea 1-800-252-5400). ¿Nombrarla también en esta lección? En L4,
+   ante alguien que habla de quitarse la vida, la buena es la de la lección: buscar ayuda enseguida, llamar o escribir
+   al 988.
+3. **Mirar:** la línea de L3 ordena la semana (lunes, miércoles, viernes y domingo) de un ejemplo de la lección: no
+   tiene otra lógica y se responde de memoria.
+
+## comunicaciones-2 «Radio cristiana» (42 actividades, 84 versiones; 3 casos y 2 escenarios; misión «Al aire, para que se oiga la buena noticia»)
+1. Sin «por confirmar». Licencias, FCC y patrocinadores solo con las palabras de la lección (sociedades de autores para
+   las canciones, SoundExchange para las grabaciones por internet, sin pódcasts ni descargas; CCLI para los cultos
+   transmitidos; la licencia; la FM de baja potencia con sus 5,6 km; agradecer al patrocinador sin llamar a comprar). Para
+   el oyente en crisis, el 988 y el 911 tal como la lección.
+2. La historia de L1 (1921, 1931 y hoy) va con relaciona y verdad; la línea de L3 usa las horas de la parrilla (su
+   segunda versión tiene 4 hechos, los cuatro grupos de oyentes que nombra la lección). Ejemplos con nombres inventados
+   (Marta Ríos, Tomás Pérez, calles Oak y Pine, «1.237 personas») y siempre con las reglas de la lección.
+
+## comunicaciones-3 «Video y transmisiones» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «El primer año del ministerio de video»)
+1. Sin «por confirmar». CCLI, Content ID y faltas con las palabras de la lección («normalmente no es una falta», «puede
+   cancelar», «si el canal tiene menos de tres»); una tarjeta repite su aviso: ante una duda se lee la ayuda de la
+   plataforma o se pregunta a un abogado. Niños y permisos como cada lección (permiso escrito de los padres, no grabar de
+   cerca a los niños, no transmitir su salón, quitar el testimonio si la persona lo pide).
+2. Personajes sin «anciano» ni «pastora» (cargos en que las iglesias difieren): «un líder», «la hermana que dirige el
+   ministerio de familias». No repite alabanza-5.
+3. **Mirar:** en los escenarios, apagar la transmisión mientras alguien llora en el altar vale 1 (la lección no habla de
+   cortar) y empezar con dos cosas a la vez también vale 1; pueden bajar a 0 si Luis prefiere.
+
+## comunicaciones-4 «Redacción y comunicación» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Un año escribiendo para tu iglesia»)
+1. Sin «por confirmar». Texas sin plazo (la lección no lo da): «se reporta a las autoridades, como pide la ley de Texas, y
+   ningún delito se tapa». 1 Corintios 14:19 solo para «cinco palabras con entendimiento»; nada de lenguas. La declaración
+   de fe solo como el Paso 4 de la lección (decir en pocas palabras en qué creemos, con un enlace), sin su contenido.
+2. **Mirar:** en la crisis (L6), el objetivo 2 nombra los pasos en otro orden («decir la verdad a tiempo y cuidar a las
+   personas») que la lista, los pasos y la idea clave («cuidar a los afectados» antes de «decir la verdad»); el ordena
+   sigue la lista y la idea clave y la consigna dice «como los presenta la lección». ¿Unificar el orden en la lección?
+
+## comunicaciones-5 «Ética y seguridad digital» (41 actividades, 82 versiones; 2 casos y 2 escenarios; misión «Las redes de la iglesia, en manos fieles»)
+1. Sin «por confirmar». Lo legal, tal como la lección: FTC, COPPA, los cuatro pasos de la CISA, el Fiscal General de
+   Texas, la FCC (la aclaración de febrero de 2024 sobre voces hechas con inteligencia artificial), la línea de Texas
+   1-800-252-5400, el 911 y la CyberTipline.
+2. **Decidir:** L6 no da plazo para reportar un abuso, así que ninguna actividad lo pide. Si se quiere el plazo de Texas
+   (como en «Protección de menores»: de inmediato, y los profesionales a más tardar 24 horas), primero hay que agregarlo a
+   la lección.
