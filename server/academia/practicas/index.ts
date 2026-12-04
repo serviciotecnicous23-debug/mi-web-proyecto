@@ -91,6 +91,16 @@ import { PRACTICAS_COMUNICACIONES_2 } from "./comunicaciones-2";
 import { PRACTICAS_COMUNICACIONES_3 } from "./comunicaciones-3";
 import { PRACTICAS_COMUNICACIONES_4 } from "./comunicaciones-4";
 import { PRACTICAS_COMUNICACIONES_5 } from "./comunicaciones-5";
+import { PRACTICAS_CAPELLANIA_1 } from "./capellania-1";
+import { PRACTICAS_CAPELLANIA_2 } from "./capellania-2";
+import { PRACTICAS_CAPELLANIA_3 } from "./capellania-3";
+import { PRACTICAS_CAPELLANIA_4 } from "./capellania-4";
+import { PRACTICAS_CAPELLANIA_5 } from "./capellania-5";
+import { PRACTICAS_BIBLICOS_AVANZADOS_1 } from "./biblicos-avanzados-1";
+import { PRACTICAS_BIBLICOS_AVANZADOS_2 } from "./biblicos-avanzados-2";
+import { PRACTICAS_BIBLICOS_AVANZADOS_3 } from "./biblicos-avanzados-3";
+import { PRACTICAS_BIBLICOS_AVANZADOS_4 } from "./biblicos-avanzados-4";
+import { PRACTICAS_BIBLICOS_AVANZADOS_5 } from "./biblicos-avanzados-5";
 
 const LISTA: PracticasMateria[] = [
   PRACTICAS_N1_SALVACION, PRACTICAS_N1_ORACION, PRACTICAS_N1_BIBLIA, PRACTICAS_N1_ESPIRITU,
@@ -133,6 +143,11 @@ const LISTA: PracticasMateria[] = [
   PRACTICAS_INTERCESION_4, PRACTICAS_INTERCESION_5, PRACTICAS_COMUNICACIONES_1,
   PRACTICAS_COMUNICACIONES_2, PRACTICAS_COMUNICACIONES_3, PRACTICAS_COMUNICACIONES_4,
   PRACTICAS_COMUNICACIONES_5,
+  // Especialidades: capellania, biblicos-avanzados
+  PRACTICAS_CAPELLANIA_1, PRACTICAS_CAPELLANIA_2, PRACTICAS_CAPELLANIA_3,
+  PRACTICAS_CAPELLANIA_4, PRACTICAS_CAPELLANIA_5, PRACTICAS_BIBLICOS_AVANZADOS_1,
+  PRACTICAS_BIBLICOS_AVANZADOS_2, PRACTICAS_BIBLICOS_AVANZADOS_3, PRACTICAS_BIBLICOS_AVANZADOS_4,
+  PRACTICAS_BIBLICOS_AVANZADOS_5,
 ];
 
 export const PRACTICAS_POR_MATERIA = new Map(LISTA.map((p) => [p.materia, p]));
