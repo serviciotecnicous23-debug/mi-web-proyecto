@@ -220,3 +220,106 @@ conviene revisar. Nada de esto cambia lo que ya está en vivo: son decisiones pa
    usa «fuérzalos»).
 3. Límite del corrector: una respuesta equivocada muy rebuscada («nadie se iba a cansar…») todavía se lleva la idea,
    porque la negación solo se ve hasta 3 palabras antes; sale como «nota dudosa» para que alguien la revise.
+
+# Juventud y Familia y consejería
+
+## juventud-1 «Discipulado de jóvenes» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Un ministerio juvenil que hace discípulos»)
+1. Sin «por confirmar». Menores y crisis solo con las notas de L2, L3 y L4 (a la vista de otros, lugares visibles,
+   permiso de los padres, mentor del mismo sexo, mensajes por un medio que los padres conocen); ante un abuso o un joven
+   que piensa en quitarse la vida, la buena es la de la lección (no prometer el secreto, decirlo a los responsables,
+   buscar ayuda de inmediato). Estas lecciones no traen plazo de Texas ni el 988, así que no aparecen.
+2. 2 Timoteo 2:2: las cuatro generaciones con las palabras de la lección («hombres fieles»); en los casos, «jóvenes
+   fieles», sin preguntar quién puede enseñar.
+3. Alcohol: se quitó una fiesta «donde van a beber mucho» (las iglesias difieren); queda como presión del grupo. La
+   línea de L3 usa «Mes 1» a «Mes 6» de la mentoría. No repite 2 Timoteo 2:2 de «Liderazgo II» ni Filipenses 2:22 y
+   Colosenses 1:28 de las materias pastorales.
+
+## juventud-2 «Cosmovisión cristiana y cultura» (42 actividades, 84 versiones; misión «Pensar a la luz de Cristo: un retiro para tus jóvenes»)
+1. Sin «por confirmar» (el artículo 14 de la declaración, el matrimonio, está aprobado). Sexualidad (L3) con las palabras
+   de la lección y siempre con el acompañamiento «no rechazo», sin burla ni exponer al joven. **Mirar** el tono del caso 2
+   de L3 (Daniel cuenta en privado que lucha con su identidad).
+2. Ciencia: en L6 solo la frase de la lección («muchos científicos han sido creyentes, y la Biblia y la ciencia responden
+   preguntas distintas»); en el caso de L1 la idea del azar viene «de un compañero», no de una clase de ciencias. Nada de
+   la edad de la tierra, el origen de las especies ni la política.
+3. La imagen íntima de un menor (L4): «guardarla como prueba» vale 0, porque la lección dice que nunca se comparte ni se
+   guarda (en el ciberacoso sí se guardan pruebas). El 988 como la lección. Atenas y las preguntas difíciles, solo con las
+   respuestas cortas de esta lección (no copia Apologética del N4).
+
+## juventud-3 «Consejería juvenil» (42 actividades, 84 versiones; 4 casos y 2 escenarios; misión «Aguas profundas: el equipo de consejería juvenil»)
+1. Sin «por confirmar». En las crisis, las buenas son las de la lección (tomarlo en serio, preguntar directamente, no
+   dejarlo solo, no prometer el secreto, avisar a los padres o reportar, derivar sin abandonar). Los números tal como la
+   lección: 988, 911, la línea de Texas 1-800-252-5400 «de inmediato», los profesionales «a más tardar en 24 horas»
+   (nunca 48) y SAMHSA 1-800-662-4357.
+2. Sexualidad: solo lo que la lección afirma (la santificación, apartarse de fornicación, el sexo como un regalo para el
+   matrimonio). El párrafo de la joven embarazada va solo en una tarjeta, no en una pregunta que se califica.
+3. Abuso en la casa: si un joven cuenta que lo golpean en su casa, la buena es reportar, no avisar a los padres («no se
+   trata como un conflicto familiar: se reporta», nota de la lección).
+
+## juventud-4 «Liderazgo juvenil» (42 actividades, 84 versiones; 4 casos y 3 escenarios; misión «Un año al frente del ministerio juvenil»)
+1. L6: quién ejerce cada cargo lo deciden los pastores y el sílabo lo marca «por confirmar»: no se pregunta (ningún
+   objetivo depende de eso). 1 Pedro 5:5 como «sujetarse a los mayores»; las reglas del campamento como la lección
+   (adultos de los dos sexos, dormitorios separados, nunca un adulto a solas con un menor).
+2. Corrector (afecta a todas las materias): una negación («nadie», «sin») anula la idea de las tres palabras siguientes
+   aunque estén en la oración siguiente («…no se burla de nadie. Después sigo acompañándola»). El ayudante lo compensó con
+   formas extra; conviene que la negación no cruce el punto.
+
+## juventud-5 «Evangelismo entre jóvenes» (42 actividades, 84 versiones; misión «Amigos que traen amigos a Jesús»)
+1. Sin «por confirmar». La Ley de Igualdad de Acceso, solo con las palabras de la lección (1984, la Corte Suprema en
+   1990, mismas condiciones, club dirigido por estudiantes y maestro que supervisa); ante un problema, hablar con respeto
+   con la escuela junto con los padres. La lección se presenta como guía general, no como consejo legal.
+2. **Mirar:** «Las dudas son pecado» aparece como opción equivocada en L6 (la explicación es la de la lección: las dudas
+   no se desprecian). En el clasifica de L5, «insistir hasta que todos pasen al frente» y «decir que nadie se va hasta que
+   alguien pase al frente» van como ejemplos de presión: se sigue de «sin presión», aunque la lección no lo dice así.
+
+## familia-consejeria-1 «Consejería matrimonial» (42 actividades, 84 versiones; 3 casos y 2 escenarios)
+1. Sin «por confirmar». Divorcio y nuevo matrimonio: solo lo que afirma la lección (lo que dicen Jesús y Pablo; que las
+   iglesias no aplican igual esos textos; que cada caso lo acompañan los pastores). Ninguna actividad dice si alguien
+   puede volver a casarse: la buena siempre es no decidir solo ni prometer.
+2. Roles en el hogar, solo con las palabras de la lección (Efesios 5:25 y 5:33; «las expectativas y los roles» como tema
+   prematrimonial; ningún texto sobre el respeto o la sujeción justifica el maltrato).
+3. Violencia: las buenas son los pasos de la lección (creerle y preguntar por su seguridad; el 911, la Línea Nacional
+   1-800-799-7233 y un plan de seguridad; nunca confrontar solo al agresor ni proponer consejería de pareja mientras haya
+   violencia; reportar al 1-800-252-5400 si los hijos sufren maltrato). La lección no da plazo en horas.
+4. Detalles: «el consejero con su esposa» quedó «con tu cónyuge» en la buena, para incluir a las consejeras; los ejemplos
+   de los cinco lenguajes del amor y los hábitos que «ponen en riesgo» al matrimonio (L6) son aplicaciones del ayudante.
+
+## familia-consejeria-2 «Consejería familiar» (42 actividades, 84 versiones; 3 casos y 3 escenarios)
+1. Sin «por confirmar». Abuso y violencia: las buenas son las de la lección (hablar por separado y actuar, no prometer el
+   secreto, el deber de reportar, la seguridad primero; no revelar dónde vive quien salió de una separación con
+   violencia; perdonar sin reunirse a solas con quien hizo daño). L2 no da plazo: solo «se reporta como pide la ley en
+   Texas, a la línea 1-800-252-5400».
+2. Fuera: el castigo físico (solo que la disciplina no deja marcas, no humilla y no se hace con ira; sin posición sobre
+   si se puede pegar) y las segundas nupcias (la lección solo menciona «una pareja que se casó por segunda vez»).
+3. **Decidir:** si un abuso de la infancia contado por un adulto también se reporta (caso de L6): la lección no lo dice y
+   no se agregó. En el caso del viudo de L4 se aplicó a un padre el plan del ejemplo de Rosa.
+
+## familia-consejeria-3 «Duelo y crisis» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Llorar con los que lloran»)
+1. **Decidir:** destino eterno. Solo lo que la lección afirma sin reservas: no se juzga el destino del que murió, porque
+   le corresponde a Dios, justo y misericordioso. En una escena (L3, escenario v2) una tía pregunta, llorando, si el joven
+   que se quitó la vida está con Dios, y la mejor respuesta es esa frase. Si Luis prefiere que ninguna actividad toque el
+   tema, se quita esa escena. Lo que «muchos ven» en 2 Samuel 12:23 no se pregunta.
+2. Riesgo de suicidio: solo lo que dice la lección (no dejar sola a la persona, llamar al 988 y al 911 si hay peligro
+   inmediato, no guardar lo dicho en confianza cuando hay una vida en peligro, derivar). La lección no dice «pregúntale con
+   claridad si piensa quitarse la vida» (n3-consejeria-basica sí): ¿sumarlo a la lección?
+3. «El desastre es un castigo de Dios» aparece solo como algo que hace daño, como la lección. La esperanza explicada a un
+   niño («Jesús prometió que los que creen en él vivirán») solo cuando el relato dice que el que murió amaba a Jesús. Sin
+   plazo de reporte (la lección no lo trae).
+
+## familia-consejeria-4 «Adicciones y restauración» (42 actividades, 84 versiones; 3 casos y 3 escenarios)
+1. Sin «por confirmar» ni plazo de Texas. Ninguna actividad pide decidir si la adicción es pecado, enfermedad o ambas:
+   siempre «según NIDA, una enfermedad crónica del cerebro» y «la Biblia la describe como algo que domina, una esclavitud
+   de la que Cristo libera». Los programas (Celebremos la recuperación, doce pasos, Al-Anon, Nar-Anon) solo como los nombra
+   la lección; de los medicamentos, solo que dejarlos de golpe puede ser peligroso y hace falta el médico.
+2. Emergencias como la lección: el 911 enseguida, la naloxona siguiendo las instrucciones del envase y quedarse con la
+   persona; SAMHSA 1-800-662-4357. En L4 (recaída con opioides) se recuerda el riesgo de sobredosis sin nombrar el 911,
+   porque esa lección no lo dice.
+3. **Decidir:** la nota de L5 sobre imágenes de abuso sexual de menores entra solo como una afirmación falsa de verdad o
+   error, con las palabras de la lección («es un delito grave», «no basta con la consejería», «consejo legal y se avisa a
+   las autoridades»), sin ningún detalle. ¿La quiere ahí?
+
+## familia-consejeria-5 «Ética y límites del consejero» (42 actividades, 84 versiones; 3 casos y 3 escenarios)
+1. Sin «por confirmar». El reporte en Texas como la lección, «enseguida», sin plazo en horas ni «48»; los números tal
+   cual (1-800-252-5400, 911, 988, SAMHSA 1-800-662-4357 y la línea de violencia doméstica 1-800-799-7233).
+2. En los casos que no tratan del otro sexo, consejero y aconsejado son del mismo sexo, para no contradecir las reglas de
+   L3; los casos con el otro sexo aplican esas reglas a propósito. En la ley de Texas solo niños claramente pequeños (de 8
+   años, por ejemplo), porque la lección no dice hasta qué edad se cuenta como niño.

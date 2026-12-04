@@ -71,6 +71,16 @@ import { PRACTICAS_NINEZ_2 } from "./ninez-2";
 import { PRACTICAS_NINEZ_3 } from "./ninez-3";
 import { PRACTICAS_NINEZ_4 } from "./ninez-4";
 import { PRACTICAS_NINEZ_5 } from "./ninez-5";
+import { PRACTICAS_JUVENTUD_1 } from "./juventud-1";
+import { PRACTICAS_JUVENTUD_2 } from "./juventud-2";
+import { PRACTICAS_JUVENTUD_3 } from "./juventud-3";
+import { PRACTICAS_JUVENTUD_4 } from "./juventud-4";
+import { PRACTICAS_JUVENTUD_5 } from "./juventud-5";
+import { PRACTICAS_FAMILIA_CONSEJERIA_1 } from "./familia-consejeria-1";
+import { PRACTICAS_FAMILIA_CONSEJERIA_2 } from "./familia-consejeria-2";
+import { PRACTICAS_FAMILIA_CONSEJERIA_3 } from "./familia-consejeria-3";
+import { PRACTICAS_FAMILIA_CONSEJERIA_4 } from "./familia-consejeria-4";
+import { PRACTICAS_FAMILIA_CONSEJERIA_5 } from "./familia-consejeria-5";
 
 const LISTA: PracticasMateria[] = [
   PRACTICAS_N1_SALVACION, PRACTICAS_N1_ORACION, PRACTICAS_N1_BIBLIA, PRACTICAS_N1_ESPIRITU,
@@ -103,6 +113,11 @@ const LISTA: PracticasMateria[] = [
   PRACTICAS_ALABANZA_4, PRACTICAS_ALABANZA_5, PRACTICAS_NINEZ_1,
   PRACTICAS_NINEZ_2, PRACTICAS_NINEZ_3, PRACTICAS_NINEZ_4,
   PRACTICAS_NINEZ_5,
+  // Especialidades: juventud, familia-consejeria
+  PRACTICAS_JUVENTUD_1, PRACTICAS_JUVENTUD_2, PRACTICAS_JUVENTUD_3,
+  PRACTICAS_JUVENTUD_4, PRACTICAS_JUVENTUD_5, PRACTICAS_FAMILIA_CONSEJERIA_1,
+  PRACTICAS_FAMILIA_CONSEJERIA_2, PRACTICAS_FAMILIA_CONSEJERIA_3, PRACTICAS_FAMILIA_CONSEJERIA_4,
+  PRACTICAS_FAMILIA_CONSEJERIA_5,
 ];
 
 export const PRACTICAS_POR_MATERIA = new Map(LISTA.map((p) => [p.materia, p]));
