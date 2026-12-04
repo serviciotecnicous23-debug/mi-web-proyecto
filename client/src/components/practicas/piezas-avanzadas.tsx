@@ -1,8 +1,8 @@
 // Las piezas que estrenan los niveles siguientes (el motor ya las tiene listas): la línea del tiempo, el mapa de
 // ideas, el mapa bíblico, marcar en el pasaje, el escenario ministerial y el caso de estudio.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { BookOpen, MapPin, MessageCircle } from "lucide-react";
+import { ArrowDown, BookOpen, MapPin, MessageCircle } from "lucide-react";
 import type { RespuestaPractica } from "@shared/practicas";
 import { Escribir, Opciones, Ordena, type PropsPieza, type VistaPieza } from "./piezas";
 
@@ -21,80 +21,158 @@ export function Linea({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vi
 
 // ---------------------------------------------------------------- mapa de ideas
 
+/** El ancho que tiene una caja, al día (para elegir entre el mapa y la lista según el lugar que haya). */
+function useAncho<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [ancho, setAncho] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setAncho(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setAncho(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, ancho] as const;
+}
+
+/** Desde este ancho se dibuja el mapa; más angosto (el teléfono), las uniones van en lista y las ideas nunca se montan. */
+const ANCHO_MAPA = 520;
+
 export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"mapa-ideas">>) {
   const [elegidas, setElegidas] = useState<(number | null)[]>(() => vista.enlaces.map(() => null));
   const [abierto, setAbierto] = useState<number | null>(null);
   const elegir = useRef<HTMLDivElement>(null);
+  const [caja, ancho] = useAncho<HTMLDivElement>();
+  const lienzo = useRef<HTMLDivElement>(null);
+  // (si en este mapa algo se monta, va en lista: nunca se muestra una idea tapada)
+  const [seMonta, setSeMonta] = useState(false);
+  // (mientras no se mide, la lista: es la que siempre se lee bien)
+  const comoMapa = ancho >= ANCHO_MAPA && !seMonta;
+  useLayoutEffect(() => {
+    if (!comoMapa || !lienzo.current) return;
+    const cajas = Array.from(lienzo.current.children)
+      .filter((h) => h.tagName.toLowerCase() !== "svg")
+      .map((h) => h.getBoundingClientRect());
+    for (let i = 0; i < cajas.length; i++)
+      for (let j = i + 1; j < cajas.length; j++) {
+        const a = cajas[i];
+        const b = cajas[j];
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) {
+          setSeMonta(true);
+          return;
+        }
+      }
+  }, [comoMapa, ancho, elegidas, correccion]);
   useEffect(() => {
     alCambiar(elegidas.every((x) => x != null) ? { pieza: "mapa-ideas", relaciones: elegidas as number[] } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [elegidas]);
-  // (en el teléfono las opciones quedan debajo del mapa: al tocar una unión, la pantalla baja hasta ellas)
+  // (las opciones quedan debajo: al tocar una unión, la pantalla baja hasta ellas)
   useEffect(() => {
     if (abierto != null) elegir.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [abierto]);
   const nodo = (id: string) => vista.nodos.find((n) => n.id === id)!;
-  // (en el teléfono, una idea puesta muy a un lado se salía del lienzo: su centro queda donde cabe entera)
+  // (una idea puesta muy a un lado se salía del lienzo: su centro queda donde cabe entera)
   const enX = (x: number, margen: number) => `${Math.max(margen, Math.min(100 - margen, x))}%`;
-  return (
-    <div data-testid="pieza-mapa-ideas">
-      <div className="relative w-full aspect-[4/5] sm:aspect-[4/3] rounded-3xl border-2 border-border bg-muted/20 overflow-hidden">
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          {vista.enlaces.map((e, i) => {
-            const a = nodo(e.de);
-            const b = nodo(e.a);
-            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="currentColor" strokeOpacity={0.35} strokeWidth={0.6} vectorEffect="non-scaling-stroke" />;
-          })}
-        </svg>
-        {vista.nodos.map((n) => (
-          <div key={n.id} className="absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[42%] rounded-2xl border-2 border-amber-500/70 bg-card px-3 py-2 text-center text-[13px] font-bold leading-tight shadow-sm" style={{ left: enX(n.x, 21), top: `${Math.max(8, Math.min(92, n.y))}%` }}>
-            {n.texto}
-          </div>
+  const elegirRelacion = (i: number, k: number) => {
+    const nuevas = [...elegidas];
+    nuevas[i] = k;
+    setElegidas(nuevas);
+    const sig = nuevas.findIndex((x) => x == null);
+    setAbierto(sig < 0 ? null : sig);
+  };
+  const opciones = (i: number) => (
+    <div ref={elegir} className="mt-3 rounded-2xl border-2 border-amber-500/60 bg-card p-3" data-testid="mapa-elegir">
+      <p className="text-sm font-semibold mb-2">
+        ¿Cómo se une «{nodo(vista.enlaces[i].de).texto}» con «{nodo(vista.enlaces[i].a).texto}»?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {vista.relaciones.map((r, k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => elegirRelacion(i, k)}
+            className="min-h-10 px-3 py-1.5 rounded-xl border-2 border-border text-sm font-semibold text-left leading-snug hover:border-amber-500"
+          >
+            {r}
+          </button>
         ))}
-        {vista.enlaces.map((e, i) => {
-          const a = nodo(e.de);
-          const b = nodo(e.a);
-          const ok = correccion ? correccion.marcas[i] : null;
-          const k = elegidas[i];
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[46%] rounded-full border-2 px-2.5 py-1 text-xs font-semibold leading-tight bg-background ${ok === true ? bien : ok === false ? mal : k != null ? "border-amber-500" : "border-dashed border-muted-foreground/60"}`}
-              style={{ left: enX((a.x + b.x) / 2, 23), top: `${(a.y + b.y) / 2}%` }}
-              data-testid={`enlace-${i}`}
-            >
-              {k != null ? vista.relaciones[k] : "¿?"}
-              {correccion && ok === false && <span className="block text-[11px] text-emerald-700 dark:text-emerald-300">{vista.relaciones[correccion.correctas[i]]}</span>}
-            </button>
-          );
-        })}
       </div>
-      {abierto != null && !bloqueado && (
-        <div ref={elegir} className="mt-3 rounded-2xl border-2 border-amber-500/60 bg-card p-3" data-testid="mapa-elegir">
-          <p className="text-sm font-semibold mb-2">
-            ¿Cómo se une «{nodo(vista.enlaces[abierto].de).texto}» con «{nodo(vista.enlaces[abierto].a).texto}»?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {vista.relaciones.map((r, k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => {
-                  const nuevas = [...elegidas];
-                  nuevas[abierto] = k;
-                  setElegidas(nuevas);
-                  const sig = nuevas.findIndex((x) => x == null);
-                  setAbierto(sig < 0 ? null : sig);
-                }}
-                className="h-10 px-3 rounded-xl border-2 border-border text-sm font-semibold hover:border-amber-500"
+    </div>
+  );
+  return (
+    <div data-testid="pieza-mapa-ideas" ref={caja}>
+      {!comoMapa ? (
+        // en el teléfono, cada unión es una tarjeta: una idea, cómo se une y la otra idea, de arriba abajo
+        <div className="flex flex-col gap-2.5" data-testid="mapa-lista">
+          {vista.enlaces.map((e, i) => {
+            const ok = correccion ? correccion.marcas[i] : null;
+            const k = elegidas[i];
+            return (
+              <div
+                key={i}
+                className={`rounded-2xl border-2 p-3 ${ok === true ? bien : ok === false ? mal : abierto === i ? "border-amber-500 bg-card" : "border-border bg-card"}`}
               >
-                {r}
-              </button>
-            ))}
-          </div>
+                <p className="text-[15px] font-bold leading-snug">{nodo(e.de).texto}</p>
+                <div className="my-2 flex items-center gap-2">
+                  <ArrowDown className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <button
+                    type="button"
+                    onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)}
+                    className={`rounded-full border-2 px-3 py-1 text-sm font-semibold leading-snug text-left bg-background ${k != null ? "border-amber-500" : "border-dashed border-muted-foreground/60"}`}
+                    data-testid={`enlace-${i}`}
+                  >
+                    {k != null ? vista.relaciones[k] : "¿Cómo se unen?"}
+                  </button>
+                </div>
+                <p className="text-[15px] font-bold leading-snug">{nodo(e.a).texto}</p>
+                {correccion && ok === false && (
+                  <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">Se unen así: {vista.relaciones[correccion.correctas[i]]}</p>
+                )}
+                {abierto === i && !bloqueado && opciones(i)}
+              </div>
+            );
+          })}
         </div>
+      ) : (
+        <>
+          <div ref={lienzo} className="relative w-full aspect-[4/3] rounded-3xl border-2 border-border bg-muted/20 overflow-hidden">
+            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+              {vista.enlaces.map((e, i) => {
+                const a = nodo(e.de);
+                const b = nodo(e.a);
+                return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="currentColor" strokeOpacity={0.35} strokeWidth={0.6} vectorEffect="non-scaling-stroke" />;
+              })}
+            </svg>
+            {vista.nodos.map((n) => (
+              <div key={n.id} className="absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] rounded-2xl border-2 border-amber-500/70 bg-card px-3 py-2 text-center text-[13px] font-bold leading-tight shadow-sm" style={{ left: enX(n.x, 15), top: `${Math.max(8, Math.min(92, n.y))}%` }}>
+                {n.texto}
+              </div>
+            ))}
+            {vista.enlaces.map((e, i) => {
+              const a = nodo(e.de);
+              const b = nodo(e.a);
+              const ok = correccion ? correccion.marcas[i] : null;
+              const k = elegidas[i];
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] rounded-full border-2 px-2.5 py-1 text-xs font-semibold leading-tight bg-background ${ok === true ? bien : ok === false ? mal : k != null ? "border-amber-500" : "border-dashed border-muted-foreground/60"}`}
+                  style={{ left: enX((a.x + b.x) / 2, 15), top: `${(a.y + b.y) / 2}%` }}
+                  data-testid={`enlace-${i}`}
+                >
+                  {k != null ? vista.relaciones[k] : "¿?"}
+                  {correccion && ok === false && <span className="block text-[11px] text-emerald-700 dark:text-emerald-300">{vista.relaciones[correccion.correctas[i]]}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {abierto != null && !bloqueado && opciones(abierto)}
+        </>
       )}
     </div>
   );
