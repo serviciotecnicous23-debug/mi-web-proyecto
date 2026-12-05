@@ -45,12 +45,15 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
   seguidas; «explícalo» al final). Todas se califican de 0 a 1 y cuentan igual para el dominio, las estrellas y la nota.
 - **La primera vez** que el alumno se encuentra con una forma, «Así se juega» se la explica paso a paso (se guarda en el
   teléfono); después la vuelve a ver tocando la etiqueta de la actividad.
-- **Las modalidades** (`MODALIDADES`, una por intento, al azar): el camino de la llama; la escalera de fuego (cada
-  acierto sube un escalón y cada error baja uno; arriba, 25 puntos); la racha encendida (×2 desde 3 seguidas y ×3
-  desde 6); y contra el reloj (5 puntos de más si responde bien en menos de 20 segundos; nunca en la que cuenta).
-  Cambian los puntos y cómo se ve el avance, **nunca la nota**.
-- Antes de empezar, la portada dice cuántas actividades y formas trae el intento y su modalidad, y la página de la
-  práctica muestra las formas que le pueden tocar.
+- **Las modalidades** (`MODALIDADES`, una por intento, al azar; `modalidadesPara`): el camino de la llama; la escalera
+  de fuego (cada acierto sube un escalón y cada error baja uno; arriba, 25 puntos); la racha encendida (×2 desde 3
+  seguidas y ×3 desde 6); contra el reloj (5 puntos de más si responde bien en menos de 20 segundos; nunca en la que
+  cuenta); y, desde el 4-dic, las cuatro del catálogo de Luis (abajo, «Las modalidades del catálogo»): concurso, ruleta
+  de desafíos, abre las cajas y sala de escape. Cambian los puntos y cómo se ve el avance, **nunca la nota**, y ninguna
+  hace más fácil ni más difícil una actividad. El reto de dominio va siempre con el camino de la llama.
+- Antes de empezar, la portada dice cuántas actividades y formas trae el intento y su modalidad (con su regla de una
+  línea; el concurso muestra su escalera de premios y la sala de escape, su candado), y la página de la práctica muestra
+  las formas y las modalidades que le pueden tocar.
 
 ## 2. Las 15 piezas y sus formas
 
@@ -58,10 +61,10 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
 | --- | --- | --- |
 | `tarjetas` | Relámpago: la pregunta de cada tarjeta con su respuesta y dos de otras tarjetas (no entra en la que cuenta) | Nivel 1 |
 | `completa` | Completa la idea (banco de palabras), Elige la palabra (dos por hueco), Escríbela (con la primera letra y cuántas letras; solo en el reto), Anagrama (las letras de cada palabra revueltas, de a una), Sopa de letras (con las palabras que no van escondidas también), Crucigrama (la frase arriba con el número de cada palabra), Arma la frase (una oración en trozos revueltos), Adivina la palabra (letra por letra, con la lámpara de aceite) | Nivel 1 |
-| `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Memoria (cartas boca abajo que se destapan de a dos) | Nivel 1 |
+| `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Memoria (cartas boca abajo que se destapan de a dos), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
 | `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (las frases caen y se atrapan las del grupo que se pide; también de una lista, sin prisa) | Nivel 1 |
 | `ordena` | Ordena (arrastrar), Escalones (qué va en cada escalón), ¿Dónde va? (un paso salió de la lista: se toca su lugar) | Nivel 1 |
-| `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Globos (suben las afirmaciones y se revientan las verdaderas) | Nivel 1 |
+| `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Globos (suben las afirmaciones y se revientan las verdaderas), Laberinto (en cada cruce, dos puertas: una verdad y un error) | Nivel 1 |
 | `error` | Encuentra el error, Detective (las frases seguidas, como un texto) | Nivel 1 |
 | `situacion` | Situación, Conversación (el caso llega como un mensaje) | Nivel 1 |
 | `explica` | Explícalo con tus palabras; se corrige con una clave | Nivel 1 |
@@ -79,8 +82,9 @@ niveles siguientes solo traen contenido.
 
 ### Las dinámicas del catálogo de Luis (26-nov)
 
-Del catálogo de 50 dinámicas que pasó Luis, ocho ya se juegan con el mismo contenido, combinadas con las demás formas en
-cada lección (no hace falta escribir nada nuevo en las materias). Cuándo se puede cada una:
+Del catálogo de 50 dinámicas que pasó Luis, diez ya se juegan con el mismo contenido, combinadas con las demás formas en
+cada lección (no hace falta escribir nada nuevo en las materias), y cuatro más son modalidades del intento (abajo).
+Cuándo se puede cada una:
 
 - **Anagrama** (`completa`): de 1 a 3 palabras que faltan, cada una de una sola palabra de 3 a 14 letras y distintas
   entre sí. Va de a una palabra; las letras nunca salen en su orden.
@@ -108,9 +112,58 @@ cada lección (no hace falta escribir nada nuevo en las materias). Cuándo se pu
 - **Globos** (`verdad`): de todas las versiones, sin repetir, hasta 3 verdades y 3 errores (2 o más de cada uno). Suben de
   a uno y se revientan los verdaderos; vale la parte de globos bien decididos y al corregir cada uno trae su explicación.
   La pista es la frase de una afirmación que no sube (la de una que sube la delataría).
+- **Laberinto** (`verdad`, 4-dic; el «Maze Chase» del catálogo): un camino con cruces, de 2 a 4 (los que alcancen con
+  verdades y errores distintos de todas las versiones, sin repetir: las mismas condiciones que Globos). En cada cruce,
+  dos puertas con una afirmación cada una (una verdad y un error), en un orden al azar con la semilla: la vista no dice
+  cuál es la verdadera (`crucesDe`). Se toca la puerta de la verdad para avanzar; si toca la del error, esa puerta se
+  cierra (cuenta como error), se ve cuál era y sigue. Cada cruce es un paso que sigue solo (como la memoria: sin el panel
+  entre cruces, y tocar una puerta sigue enseguida); al salir, el panel trae el tono de todo el laberinto y la pantalla
+  muestra el recorrido con el porqué de cada error. Vale la parte de cruces pasados al primer intento. La pista es la
+  frase de una afirmación que no está en el laberinto o, si se usaron todas, la de otro cruce; nunca la de una sola de
+  las puertas del cruce en que va (salvo que esa frase sostenga a la vez verdades y errores). Es la más fácil de las de
+  verdad o error (se comparan dos y basta saber una), así que el reto de dominio no la usa.
+- **Carrera de asociaciones** (`relaciona`, 4-dic; el «Matching Race»): de 3 a 5 parejas con todos los textos distintos
+  (como la memoria). Las ideas de la izquierda salen de a una a la pista (en un orden al azar) y abajo están las de la
+  derecha que quedan (`opcionesCarrera`); se toca la que va. Cada acierto hace avanzar la llama hacia la meta; un error
+  cuenta, se ve la buena y sigue (cada idea es un paso que sigue solo, como en el laberinto). Para la última queda una
+  sola abajo (por descarte) y se toca para llegar a la meta. Vale la parte de parejas acertadas al primer toque. El tiempo se muestra solo como dato: no cuenta para la
+  nota. Va entre la memoria y Elige la pareja en la dificultad (el reto de dominio sigue con Relaciona).
 
-Sopa, crucigrama, ¡Atrápalas!, Adivina la palabra y Globos no van contra el reloj. La prueba de formas juega las seis en todas las actividades donde
-caben (con tres semillas, todo bien y todo mal) y revisa que nada delate la respuesta.
+Sopa, crucigrama, ¡Atrápalas!, Adivina la palabra, Globos, el laberinto y la carrera no van contra el reloj. La prueba
+de formas juega las ocho en todas las actividades donde caben (con tres semillas, todo bien y todo mal) y revisa que nada
+delate la respuesta; si una no se puede armar, el motor juega la forma de siempre.
+
+### Las modalidades del catálogo (4-dic)
+
+La parte «arcade» del catálogo que no es una forma de jugar sino una manera de vivir todo el intento: cuatro modalidades
+más (`MODALIDADES`), una por intento al azar como las de antes. Cuentan **por actividad** (no por paso): una actividad
+sale bien con el 80 % (`ACIERTO_MODALIDAD`). Solo dan puntos (en el teléfono, como las demás), **nunca cambian la nota**
+y ninguna quita opciones ni ayuda. Sus reglas están en `shared/practicas.ts` (con su prueba en
+`academia-practicas-calificar.test.ts`) y lo que se ve, en `client/src/components/practicas/modalidades.tsx`. Al
+retomar un intento a medias, el servidor manda cómo le fue en cada actividad hecha (`items[].puntaje`) y el escalón, las
+cajas abiertas y el candado se rearman solos.
+
+- **Concurso de conocimientos** («Gameshow Quiz»): una escalera de premios, un escalón por actividad (10, 20, 30, 50, 75,
+  100, 150, 200… `premiosConcurso`), con dos seguros al tercio y a los dos tercios (`segurosConcurso`). Cada actividad
+  bien hecha sube un escalón, a medias (50 a 79 %) se queda, como en la escalera de fuego, y un error baja al último
+  seguro (`escalonConcurso`). Al terminar la última, el premio del escalón se suma a los puntos. Se ve arriba (el premio,
+  con un escudo si está asegurado), en la portada y en el panel de cada actividad («¡Respuesta correcta!» y la escalera
+  con el escalón encendido y luces suaves). Sin sonidos nuevos.
+- **Ruleta de desafíos** («Random Wheel»): antes de cada actividad, una ruleta de ocho gajos (animada; con «reducir
+  movimiento», sin giro) cae en un desafío para esa actividad: +5, +10, puntos dobles o la pregunta de oro (+15), todos
+  si la actividad sale bien (`puntosDesafio`). Cae siempre en el mismo gajo para el mismo intento y actividad
+  (`gajoRuleta`): volver a entrar no lo cambia. En la rueda dice «Doble» (girado, el × se lee como un +).
+- **Abre las cajas** («Open the Box»): las actividades son cajas cerradas numeradas y el alumno elige cuál abrir. El
+  Relámpago va primero y «Explícalo» al final (`cajasDisponibles`). **Elegir el orden no cambia nada guardado**: el
+  servidor ya acepta las respuestas de cualquier actividad (`n`) y `terminar` califica todas, así que el orden de las
+  actividades en la base sigue igual. Cada caja guarda un premio (`premioCaja`: una de cada cuatro, al menos una, ×2; las
+  demás, de 5 a 20); al terminarla, si salió bien queda abierta con su premio y si no, «Vacía» con lo que guardaba.
+- **Sala de escape** («Escape Room»): «estás en una sala cerrada»; un candado con una casilla por actividad, y cada
+  actividad bien hecha enciende un número del código (`codigoCandado`). Al terminar, con el 70 % de las casillas o más
+  se abre la puerta: «¡Escapaste!» y 50 puntos (`escapa`, `ESCAPE`); si no, «Casi: inténtalo otra vez».
+
+El resultado dice lo que logró en la modalidad (el premio del concurso, los desafíos cumplidos, las cajas con premio o
+si escapó), junto a los puntos.
 
 ## 3. Cómo se escribe la práctica de una materia
 
@@ -202,7 +255,7 @@ La revisión doctrinal de cada materia (`/admin/academia/contenido/<id>`) tiene 
 | Armar, mostrar y calificar cada pieza en cada forma | `server/academia-practicas-calificar.ts` |
 | Rutas, intentos, formas y modalidad de cada intento, calendario, medallas, panel | `server/academia-practicas.ts` |
 | La nota y si la práctica es obligatoria | `server/academia-practicas-nota.ts` |
-| Reproductor (modalidades), piezas, formas, «Así se juega», resultado, camino, panel | `client/src/components/practicas/` |
+| Reproductor (modalidades), piezas, formas, «Así se juega», resultado, camino, panel | `client/src/components/practicas/` (las modalidades del catálogo, en `modalidades.tsx`; sus dinámicas, en `dinamicas.tsx`) |
 | Insignias y vitrina | `client/src/components/academia/insignias.tsx` |
 | El cuadro de honor (clasificación, comunidad y perfiles) | `shared/academia-honor.ts`, `server/academia-honor.ts`, `academia-honor.tsx`, `academia-honor-alumno.tsx` |
 | Páginas | `academia-practica.tsx`, `academia-practicar.tsx`, `academia-practicar-sesion.tsx`, `academia-juego.tsx` |
@@ -221,6 +274,13 @@ Rutas del alumno (`/api/academia/practicas/…`): `leccion/:id`, `leccion/:id/em
 Un intento a medias se retoma durante un día (en el teléfono se corta a veces); los intentos empezados de la que cuenta
 también cuentan para el límite del día. Un intento de antes de las formas se sigue jugando: sus actividades toman la
 forma de siempre.
+
+**La versión del reproductor** (`REPRODUCTOR`, 4-dic): un teléfono con la página abierta desde antes de una publicación
+tiene el reproductor de antes, que no sabe jugar las formas ni las modalidades nuevas. Por eso el reproductor manda su
+versión al empezar (`reproductor` en `leccion/:id/empezar`, `materia/:id/mision` y `dia`) y el servidor solo le da lo que
+conoce (`conoce`, `modalidadesPara`): sin versión, es el de antes y le tocan las formas y modalidades de siempre. Al
+agregar una forma o modalidad que el reproductor de antes no sabría dibujar, se sube `REPRODUCTOR` y se anota en
+`DESDE_REPRODUCTOR`.
 
 ## 7. El cuadro de honor
 

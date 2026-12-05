@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import { contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOrden, vistaDe } from "./academia-practicas-calificar";
 import { actividadPorId } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
-import { siguienteEscalon, intercalarPorLeccion, estrellasDe, estadoObjetivo, componentePracticas, problemaDePesos, PESOS_CON_PRACTICAS } from "@shared/practicas";
+import {
+  siguienteEscalon, intercalarPorLeccion, estrellasDe, estadoObjetivo, componentePracticas, problemaDePesos, PESOS_CON_PRACTICAS, MODALIDADES, NOMBRE_MODALIDAD, modalidadesPara,
+  premiosConcurso, segurosConcurso, escalonConcurso, escalonDe, premioDe, GAJOS_RULETA, DESAFIOS, gajoRuleta, puntosDesafio, premioCaja, puntosCaja, escapa, codigoCandado, salioBien,
+  REPRODUCTOR, conoce, reproductorDe,
+} from "@shared/practicas";
 import { PESOS_NIVEL } from "@shared/academia-base";
 
 const act = (leccion: string, id: string) => {
@@ -243,4 +247,83 @@ test("estrellas, estados, componente y pesos", () => {
   }
   assert.match(problemaDePesos({ ...PESOS_CON_PRACTICAS[1], final: 50 }, PESOS_NIVEL[1]) ?? "", /sumar 100/);
   assert.match(problemaDePesos({ ...PESOS_CON_PRACTICAS[1], final: 45, mini: 5 }, PESOS_NIVEL[1]) ?? "", /no tiene/);
+});
+
+test("las modalidades del catálogo (concurso, ruleta, cajas y sala de escape): solo puntos, siempre iguales al volver", () => {
+  // cuáles tocan en cada modo: el reto va sin adornos y en la que cuenta no hay reloj
+  assert.deepEqual(modalidadesPara("reto"), ["camino"]);
+  assert.ok(!modalidadesPara("cuenta").includes("reloj"));
+  for (const m of ["concurso", "ruleta", "cajas", "escape"] as const) {
+    assert.ok(MODALIDADES.includes(m) && modalidadesPara("cuenta").includes(m) && modalidadesPara("dia").includes(m) && modalidadesPara("mision").includes(m), m);
+    assert.ok(NOMBRE_MODALIDAD[m].nombre && NOMBRE_MODALIDAD[m].regla.length < 120, `${m}: la regla es de una línea`);
+  }
+  // un teléfono con el reproductor de antes (abierto desde antes de publicar) no recibe nada que no sepa jugar
+  assert.equal(reproductorDe(undefined), 1);
+  assert.equal(reproductorDe("2"), 2);
+  assert.equal(reproductorDe("x"), 1);
+  assert.equal(REPRODUCTOR >= 2, true);
+  assert.deepEqual(modalidadesPara("cuenta", 1), ["camino", "escalera", "racha"]);
+  assert.deepEqual(modalidadesPara("dia", 1), ["camino", "escalera", "racha", "reloj"]);
+  for (const f of ["laberinto", "carrera", "concurso", "ruleta", "cajas", "escape"] as const) assert.ok(!conoce(1, f) && conoce(REPRODUCTOR, f), f);
+  for (const f of ["globos", "memoria", "camino", "reloj", "relampago"] as const) assert.ok(conoce(1, f), f);
+  // una actividad sale bien con el 80 %
+  assert.equal(salioBien(0.8), true);
+  assert.equal(salioBien(0.79), false);
+  assert.equal(salioBien(null), false);
+
+  // el concurso: un escalón por actividad, dos seguros (al tercio y a los dos tercios)
+  assert.deepEqual(premiosConcurso(6), [10, 20, 30, 50, 75, 100]);
+  assert.equal(premiosConcurso(14).length, 14);
+  assert.ok(premiosConcurso(14).every((p, k, l) => k === 0 || p > l[k - 1]), "cada escalón vale más");
+  assert.deepEqual(segurosConcurso(6), [2, 4]);
+  assert.deepEqual(segurosConcurso(7), [2, 5]);
+  assert.deepEqual(segurosConcurso(3), [1, 2]);
+  assert.deepEqual(segurosConcurso(1), []);
+  assert.equal(escalonConcurso(0, 1, 6), 1, "un acierto sube");
+  assert.equal(escalonConcurso(3, 0.6, 6), 3, "a medias se queda");
+  assert.equal(escalonConcurso(3, 0.2, 6), 2, "un error baja al último seguro");
+  assert.equal(escalonConcurso(5, 0, 6), 4);
+  assert.equal(escalonConcurso(1, 0, 6), 0, "sin seguro, al comienzo");
+  assert.equal(escalonConcurso(6, 1, 6), 6, "no pasa de arriba");
+  assert.equal(escalonDe([1, 1, 1, 0, 1], 6), 3);
+  assert.equal(premioDe(escalonDe([1, 1, 1, 1, 1, 1], 6), 6), 100, "todo bien: el premio mayor");
+  assert.equal(premioDe(0, 6), 0);
+
+  // la ruleta: el mismo gajo para el mismo intento y actividad; los desafíos solo dan puntos si sale bien
+  assert.equal(GAJOS_RULETA.filter((g) => g === "oro").length, 1, "una sola pregunta de oro");
+  const gajos = new Set<number>();
+  for (let id = 1; id < 200; id++)
+    for (let n = 0; n < 7; n++) {
+      const g = gajoRuleta(id, n);
+      assert.ok(Number.isInteger(g) && g >= 0 && g < GAJOS_RULETA.length);
+      assert.equal(g, gajoRuleta(id, n), "siempre el mismo");
+      gajos.add(g);
+    }
+  assert.equal(gajos.size, GAJOS_RULETA.length, "la ruleta cae en todos los gajos");
+  assert.equal(puntosDesafio("mas10", 1, 40), 10);
+  assert.equal(puntosDesafio("oro", 0.8, 40), DESAFIOS.oro.valor);
+  assert.equal(puntosDesafio("doble", 1, 40), 40, "×2 dobla los puntos de la actividad");
+  assert.equal(puntosDesafio("mas5", 0.5, 40), 0, "sin el 80 %, nada");
+  assert.equal(puntosDesafio("doble", 0.3, 40), 0);
+
+  // las cajas: al menos una ×2 (una de cada cuatro) y las demás de 5 a 20; siempre las mismas para el mismo intento
+  for (const total of [3, 5, 6, 7, 12]) {
+    const cajas = Array.from({ length: total }, (_, n) => premioCaja(77, n, total));
+    assert.equal(cajas.filter((c) => c.doble).length, Math.max(1, Math.round(total / 4)), `${total} cajas`);
+    assert.ok(cajas.every((c) => c.doble || [5, 10, 15, 20].includes(c.valor)));
+    assert.deepEqual(cajas, Array.from({ length: total }, (_, n) => premioCaja(77, n, total)));
+  }
+  assert.equal(puntosCaja({ doble: false, valor: 15 }, 1, 30), 15);
+  assert.equal(puntosCaja({ doble: true, valor: 2 }, 0.9, 30), 30);
+  assert.equal(puntosCaja({ doble: false, valor: 15 }, 0.7, 30), 0, "sin el 80 %, la caja queda vacía");
+
+  // la sala de escape: con el 70 % de las casillas se abre la puerta
+  assert.equal(escapa(5, 7), true);
+  assert.equal(escapa(4, 6), false, "4 de 6 es menos del 70 %");
+  assert.equal(escapa(7, 10), true);
+  assert.equal(escapa(0, 0), false);
+  const codigo = codigoCandado(42, 6);
+  assert.equal(codigo.length, 6);
+  assert.ok(codigo.every((d) => Number.isInteger(d) && d >= 0 && d <= 9));
+  assert.deepEqual(codigo, codigoCandado(42, 6));
 });

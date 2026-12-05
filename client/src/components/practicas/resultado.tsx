@@ -42,7 +42,22 @@ export function Estrellas({ n, antes = n, grande = false }: { n: number; antes?:
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 
-export function Resultado({ r, intento, puntos, alSalir, alOtraVez }: { r: ResultadoPractica; intento: IntentoVista; puntos?: number; alSalir: () => void; alOtraVez?: () => void }) {
+export function Resultado({
+  r,
+  intento,
+  puntos,
+  logro = null,
+  alSalir,
+  alOtraVez,
+}: {
+  r: ResultadoPractica;
+  intento: IntentoVista;
+  puntos?: number;
+  /** Lo que logró en la modalidad (el premio del concurso, si escapó de la sala…): solo puntos. */
+  logro?: string | null;
+  alSalir: () => void;
+  alOtraVez?: () => void;
+}) {
   const quieto = useReducedMotion();
   useEffect(() => {
     sonarFinal(r.estrellas);
@@ -106,6 +121,11 @@ export function Resultado({ r, intento, puntos, alSalir, alOtraVez }: { r: Resul
         {puntos != null && puntos > 0 && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200 px-3 py-1 text-sm font-bold" data-testid="resultado-puntos">
             <Flame className="w-4 h-4" fill="currentColor" fillOpacity={0.35} /> {puntos} puntos · {NOMBRE_MODALIDAD[intento.modalidad ?? "camino"].nombre}
+          </p>
+        )}
+        {logro && (
+          <p className="mt-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200" data-testid="resultado-logro">
+            {logro}
           </p>
         )}
         <p className="mt-2 text-[15px] text-muted-foreground max-w-sm mx-auto">{mensaje}</p>

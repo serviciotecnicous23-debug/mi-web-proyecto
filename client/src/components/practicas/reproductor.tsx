@@ -1,27 +1,33 @@
 // El reproductor de prácticas: una actividad por pantalla, a pantalla completa en el teléfono, con la llama de avance,
 // los puntos y la devolución de cada respuesta (por qué, la frase de la lección y su cita). Cada actividad llega con su
 // forma de jugar (shared/practicas.ts, `FORMATOS`) y cada intento con su modalidad (el camino de la llama, la escalera,
-// la racha o el reloj): así ninguna práctica es igual a la anterior. La primera vez de cada forma se explica sola.
-// Al terminar muestra el resultado con sus estrellas.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// la racha, el reloj, el concurso, la ruleta, las cajas o la sala de escape): así ninguna práctica es igual a la
+// anterior. La primera vez de cada forma se explica sola. Al terminar muestra el resultado con sus estrellas.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, Timer, Volume2, VolumeX, X } from "lucide-react";
-import { NOMBRE_MODO, type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type RespuestaPractica, type ResultadoPractica } from "@shared/practicas";
+import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, ShipWheel, Timer, Volume2, VolumeX, X } from "lucide-react";
+import {
+  DESAFIOS, ESCAPE, GAJOS_RULETA, NOMBRE_MODO, escalonDe, escapa, gajoRuleta, premioCaja, premioDe, puntosCaja, puntosDesafio, salioBien,
+  type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type RespuestaPractica, type ResultadoPractica,
+} from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
 import { pedirPista, responder, terminarIntento } from "./api";
 import { cambiarSonido, sonarBien, sonarMal, sonarMedio, sonidoActivo } from "./sonido";
 import { Clasifica, Completa, EncuentraError, Explica, Relaciona, Relampago, Situacion, Verdad, Ordena as OrdenaLista, type PropsPieza } from "./piezas";
 import { Chat, CualFalsa, Desliza, Detective, DondeVa, EligePalabra, EligePareja, Escalones, Escribela, Intruso } from "./formas";
 import { Caso, Escenario, Linea, Mapa, MapaIdeas, Pasaje } from "./piezas-avanzadas";
-import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Crucigrama, Globos, Memoria, Sopa } from "./dinamicas";
+import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Globos, Laberinto, Memoria, Sopa } from "./dinamicas";
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
+import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
 import { Resultado } from "./resultado";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
-const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "atrapa", "adivina", "globos"]);
+const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
 /** Las que llevan su tiempo y no van contra el reloj (buscar en la sopa, escribir el crucigrama, ver caer las frases). */
-const SIN_RELOJ = new Set<Formato>(["texto", "sopa", "crucigrama", "atrapa", "adivina", "globos"]);
+const SIN_RELOJ = new Set<Formato>(["texto", "sopa", "crucigrama", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
+/** Las que siguen solas de un paso al otro (sin el panel de la devolución) y no cambian de pantalla entre pasos. */
+const CALLADAS = new Set<Formato>(["memoria", "adivina", "laberinto", "carrera"]);
 
 /** La modalidad «Contra el reloj»: segundos para el premio y puntos que da. */
 const RELOJ_SEGUNDOS = 20;
@@ -34,10 +40,17 @@ const multiplicador = (seguidas: number) => (seguidas >= 6 ? 3 : seguidas >= 3 ?
 
 /**
  * Cuánto se espera antes de seguir sola entre volteo y volteo: una letra de «Adivina la palabra», poco; una pareja de la
- * memoria, un momento; dos cartas que no van juntas, lo que se tarda en leerlas (de 1,6 a 4,5 segundos).
+ * memoria, un momento; dos cartas que no van juntas, lo que se tarda en leerlas (de 1,6 a 4,5 segundos). En el
+ * laberinto y la carrera, un acierto se ve un momento y un error, lo que se tarda en leer la buena.
  */
 function esperaCallada(vista: ItemVista | null, d: Devolucion): number {
   if (vista?.formato === "adivina") return 280;
+  if (vista?.formato === "laberinto" || vista?.formato === "carrera") {
+    if (d.bien) return 900;
+    const k = (d.correccion as { correcta?: number } | null)?.correcta ?? -1;
+    const texto = vista.formato === "laberinto" ? (vista.puertas[k] ?? "") : `${vista.idea} ${vista.opciones[k] ?? ""}`;
+    return Math.min(4500, Math.max(1800, 1100 + texto.split(/\s+/).filter(Boolean).length * 110));
+  }
   if (d.bien) return 650;
   if (vista?.formato === "memoria") {
     const cartas = ((d.correccion as { cartas?: number[] } | null)?.cartas ?? []).map((i) => vista.cartas[i] ?? "");
@@ -105,6 +118,10 @@ function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { vista: I
       return <Adivina {...p} />;
     case "globos":
       return <Globos {...p} />;
+    case "laberinto":
+      return <Laberinto {...p} />;
+    case "carrera":
+      return <Carrera {...p} />;
     default:
       break;
   }
@@ -202,10 +219,31 @@ function RachaDeArriba({ seguidas }: { seguidas: number }) {
 
 // ---------------------------------------------------------------- la devolución
 
-function Devolucion_({ d, alSeguir, ultimo }: { d: Devolucion; alSeguir: () => void; ultimo: boolean }) {
+function Devolucion_({
+  d,
+  alSeguir,
+  ultimo,
+  extra = null,
+  tituloBien = null,
+  boton = null,
+  tonoActividad = false,
+}: {
+  d: Devolucion;
+  alSeguir: () => void;
+  ultimo: boolean;
+  /** Lo que cuenta la modalidad al terminar la actividad (la escalera de premios, el candado…). */
+  extra?: ReactNode;
+  /** El título cuando salió bien (el concurso: «¡Respuesta correcta!»). */
+  tituloBien?: string | null;
+  boton?: string | null;
+  /** El laberinto y la carrera terminan con el panel de toda la actividad: el tono es el de toda la actividad. */
+  tonoActividad?: boolean;
+}) {
   const quieto = useReducedMotion();
-  const tono = d.bien ? "bien" : d.puntaje >= 0.5 ? "medio" : "mal";
-  const titulo = tono === "bien" ? ["¡Muy bien!", "¡Excelente!", "¡Así es!"][Math.floor(d.puntaje * 10) % 3] : tono === "medio" ? "Casi: mira lo que faltó" : "Repasemos esto";
+  const deTodo = tonoActividad && d.terminada && d.puntajeActividad != null;
+  const puntaje = deTodo ? d.puntajeActividad! : d.puntaje;
+  const tono = (deTodo ? puntaje >= 0.999 : d.bien) ? "bien" : puntaje >= 0.5 ? "medio" : "mal";
+  const titulo = tono === "bien" ? (tituloBien ?? ["¡Muy bien!", "¡Excelente!", "¡Así es!"][Math.floor(puntaje * 10) % 3]) : tono === "medio" ? "Casi: mira lo que faltó" : "Repasemos esto";
   const cls =
     tono === "bien"
       ? "bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500/60 text-emerald-950 dark:text-emerald-50"
@@ -234,6 +272,7 @@ function Devolucion_({ d, alSeguir, ultimo }: { d: Devolucion; alSeguir: () => v
             {d.ref && <p className="text-[12px] font-semibold mt-1 opacity-80">{d.ref}</p>}
           </div>
         )}
+        {extra}
         <button
           type="button"
           onClick={alSeguir}
@@ -241,7 +280,7 @@ function Devolucion_({ d, alSeguir, ultimo }: { d: Devolucion; alSeguir: () => v
           className={`mt-3 w-full h-12 rounded-2xl font-bold text-white text-[16px] ${tono === "bien" ? "bg-emerald-600 hover:bg-emerald-700" : tono === "medio" ? "bg-amber-600 hover:bg-amber-700" : "bg-rose-600 hover:bg-rose-700"}`}
           data-testid="continuar"
         >
-          {d.siguiente ? "Siguiente" : ultimo ? "Ver mi resultado" : "Continuar"}
+          {boton ?? (d.siguiente ? "Siguiente" : ultimo ? "Ver mi resultado" : "Continuar")}
         </button>
       </div>
     </motion.div>
@@ -289,7 +328,8 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const [pista, setPista] = useState<string | null>(null);
   const [puntos, setPuntos] = useState(() => (intento.puntos ?? 0) + leerBono(claveBono));
   const [seguidas, setSeguidas] = useState(0);
-  const [escalon, setEscalon] = useState(0);
+  /** (la escalera de fuego) El escalón en que va. */
+  const [escalonFuego, setEscalonFuego] = useState(0);
   const [inicio, setInicio] = useState<number | null>(null);
   const [festejo, setFestejo] = useState<string | null>(null);
   const [resultado, setResultado] = useState<ResultadoPractica | null>(null);
@@ -300,12 +340,31 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const total = intento.items.length;
   // cada intento empieza con su portada (qué se juega y con qué modalidad), si no se empezó todavía
   const [portada, setPortada] = useState(() => intento.items.every((i) => !i.hecha));
+  // ---- las modalidades que cuentan por actividad: el concurso, la ruleta, las cajas y la sala de escape (4-dic)
+  /** Cómo le fue en cada actividad terminada (0 a 1; al retomar, lo que dice el servidor). */
+  const [resultados, setResultados] = useState<(number | null)[]>(() => intento.items.map((i) => (i.hecha ? (i.puntaje ?? null) : null)));
+  /** El orden en que se terminaron (el escalón del concurso depende del orden). */
+  const [completadas, setCompletadas] = useState<number[]>(() => intento.items.flatMap((i, k) => (i.hecha ? [k] : [])));
+  /** (abre las cajas) Eligiendo la próxima caja. */
+  const [eligiendo, setEligiendo] = useState(() => modalidad === "cajas" && intento.items.some((i) => !i.hecha));
+  /** (la ruleta) Las actividades cuya ruleta ya se giró (al volver a entrar, se gira otra vez y cae en lo mismo). */
+  const [giradas, setGiradas] = useState<number[]>([]);
+  /** Lo que cuenta la modalidad al terminar la actividad (va en el panel de la devolución). */
+  const [tira, setTira] = useState<Tira | null>(null);
+  /** Los puntos de la actividad en juego (los ×2 de la ruleta y de las cajas los doblan). */
+  const puntosDeEsta = useRef(0);
+  const enRuleta = modalidad === "ruleta" && !portada && !resultado && n < total && !giradas.includes(n);
   const zona = useRef<HTMLDivElement>(null);
-  const vista = n < total ? vistas[n] : null;
+  const vista = n < total && !eligiendo && !enRuleta ? vistas[n] : null;
+  const enJuego = !portada && !resultado && !!vista;
   // (escribir con sus palabras no va contra el reloj: nadie escribe 15 palabras en 20 segundos)
   const sinReloj = !!vista && (SIN_RELOJ.has(vista.formato) || vista.pieza === "caso");
-  // (la memoria no cambia de pantalla entre volteos, ni «Adivina la palabra» entre letras de la misma palabra)
-  const clavePaso = vista?.formato === "memoria" || vista?.formato === "adivina" ? vista.formato : paso;
+  // (la memoria no cambia de pantalla entre volteos, ni «Adivina la palabra» entre letras de la misma palabra, ni el
+  // laberinto entre cruces, ni la carrera entre parejas)
+  const clavePaso = vista && CALLADAS.has(vista.formato) ? vista.formato : paso;
+  // lo que llevan las modalidades por actividad
+  const escalon = useMemo(() => escalonDe(completadas.map((k) => resultados[k] ?? 0), total), [completadas, resultados, total]);
+  const encendidas = useMemo(() => completadas.filter((k) => salioBien(resultados[k])).length, [completadas, resultados]);
 
   // las formas de jugar distintas de este intento (para la portada)
   const formas = useMemo(() => new Set(intento.items.map((i) => claveForma(i.vista))).size, [intento.items]);
@@ -328,12 +387,17 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     };
   }, []);
 
-  // la primera vez de cada forma de jugar, se explica sola
+  // la primera vez de cada forma de jugar, se explica sola (no encima de la ruleta ni de las cajas)
   useEffect(() => {
-    if (portada || resultado || !vista) return;
+    if (!enJuego || !vista) return;
     if (!conocida(claveForma(vista))) setAyuda("primera");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n, portada, resultado]);
+  }, [n, portada, resultado, enJuego]);
+
+  // los puntos de cada actividad empiezan de cero (los ×2 de la ruleta y de las cajas doblan los de la actividad)
+  useEffect(() => {
+    puntosDeEsta.current = 0;
+  }, [n]);
 
   // el reloj de la modalidad: corre desde que se ve el paso (con la explicación abierta, no)
   useEffect(() => {
@@ -381,7 +445,10 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       const d = await responder(intento.id, n, r);
       // (un volteo de la memoria que no fue pareja, o una letra que no está, no es un error: es parte del juego)
       const volteo = !!d.siguiente && (vista?.formato === "memoria" || (vista?.formato === "adivina" && !(d.correccion as { palabra?: string | null }).palabra));
-      setCallada(volteo);
+      // (entre cruce y cruce del laberinto y entre pareja y pareja de la carrera tampoco se abre el panel: el error sí
+      // cuenta, pero se ve en la misma pantalla y sigue sola)
+      const pasoCallado = !!d.siguiente && (vista?.formato === "laberinto" || vista?.formato === "carrera");
+      setCallada(volteo || pasoCallado);
       setDevolucion(d);
       if (d.bien) sonarBien();
       else if (d.puntaje >= 0.5 || volteo) sonarMedio();
@@ -402,12 +469,57 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
         aviso = `¡Rápido! +${RELOJ_PREMIO}`;
       }
       if (modalidad === "escalera") {
-        const e = d.bien ? escalon + 1 : d.puntaje >= 0.5 || volteo ? escalon : Math.max(0, escalon - 1);
+        const e = d.bien ? escalonFuego + 1 : d.puntaje >= 0.5 || volteo ? escalonFuego : Math.max(0, escalonFuego - 1);
         if (e >= ESCALONES) {
           bono += ESCALERA_PREMIO;
           aviso = `¡Llegaste a la cima! +${ESCALERA_PREMIO}`;
-          setEscalon(0);
-        } else setEscalon(e);
+          setEscalonFuego(0);
+        } else setEscalonFuego(e);
+      }
+      // el concurso, la ruleta, las cajas y la sala de escape cuentan al terminar cada actividad (solo puntos)
+      puntosDeEsta.current += base;
+      if (d.terminada && (modalidad === "concurso" || modalidad === "ruleta" || modalidad === "cajas" || modalidad === "escape")) {
+        const p = d.puntajeActividad ?? 0;
+        const res = [...resultados];
+        res[n] = p;
+        const orden = [...completadas.filter((k) => k !== n), n];
+        setResultados(res);
+        setCompletadas(orden);
+        // (la última del intento: el premio del concurso y la puerta de la sala de escape)
+        const fin = hechas.every((h, k) => h || k === n);
+        if (modalidad === "concurso") {
+          const ahora = escalonDe(orden.map((k) => res[k] ?? 0), total);
+          const final = fin ? premioDe(ahora, total) : null;
+          if (final) {
+            bono += final;
+            aviso = `¡Te llevas ${final} puntos!`;
+          } else if (ahora > escalon) aviso = `¡Subes a ${premioDe(ahora, total)}!`;
+          setTira({ tipo: "concurso", antes: escalon, ahora, total, final });
+        } else if (modalidad === "ruleta") {
+          const clave = GAJOS_RULETA[gajoRuleta(intento.id, n)];
+          const gano = puntosDesafio(clave, p, puntosDeEsta.current);
+          if (gano) {
+            bono += gano;
+            aviso = `¡Desafío cumplido! +${gano}`;
+          }
+          setTira({ tipo: "ruleta", clave, gano });
+        } else if (modalidad === "cajas") {
+          const caja = premioCaja(intento.id, n, total);
+          const gano = puntosCaja(caja, p, puntosDeEsta.current);
+          if (gano) {
+            bono += gano;
+            aviso = `¡Premio! +${gano}`;
+          }
+          setTira({ tipo: "cajas", caja, gano, n });
+        } else {
+          const luces = orden.filter((k) => salioBien(res[k])).length;
+          const final = fin ? escapa(luces, total) : null;
+          if (final) {
+            bono += ESCAPE.premio;
+            aviso = `¡Escapaste! +${ESCAPE.premio}`;
+          } else if (salioBien(p) && !fin) aviso = "¡Un número más!";
+          setTira({ tipo: "escape", encendidas: luces, total, nueva: salioBien(p), final });
+        }
       }
       if (!aviso && d.bien && (s === 3 || s === 5 || s === 10)) aviso = `¡${s} seguidas!`;
       setPuntos((p) => p + base + bono);
@@ -428,6 +540,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     setDevolucion(null);
     setRespuesta(null);
     setPista(null);
+    setTira(null);
     if (d.siguiente) {
       const vs = [...vistas];
       vs[n] = d.siguiente;
@@ -439,6 +552,14 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     hs[n] = true;
     setHechas(hs);
     setPaso(0);
+    if (modalidad === "cajas") {
+      // (abre las cajas: se vuelve a las cajas hasta abrirlas todas; el orden lo eligió el alumno)
+      if (hs.every(Boolean)) {
+        setN(total);
+        void terminar();
+      } else setEligiendo(true);
+      return;
+    }
     if (n + 1 >= total) {
       setN(total);
       void terminar();
@@ -453,8 +574,14 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devolucion, callada]);
 
+  const abrirCaja = (k: number) => {
+    setN(k);
+    setPaso(0);
+    setEligiendo(false);
+  };
+
   const salir = () => {
-    if (resultado || portada || (n === 0 && !devolucion && paso === 0 && hechas.every((h) => !h))) return alSalir();
+    if (resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return alSalir();
     confirmar({
       titulo: "¿Salir de la práctica?",
       detalle: "Lo que ya respondiste queda guardado: puedes seguir hoy desde donde quedaste.",
@@ -496,6 +623,24 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
           : intento.modo === "cuenta"
           ? `${intento.leccion ? `Lección ${intento.leccion.n} · ` : ""}Cuenta para tu nota`
           : `${NOMBRE_MODO[intento.modo]}${intento.leccion ? ` · Lección ${intento.leccion.n}` : ""}`;
+  // lo que logró en la modalidad (se ve en el resultado, junto a los puntos)
+  const logro =
+    modalidad === "concurso"
+      ? premioDe(escalon, total)
+        ? `Premio del concurso: ${premioDe(escalon, total)} puntos`
+        : "El concurso terminó sin premio"
+      : modalidad === "ruleta"
+        ? `Desafíos cumplidos: ${completadas.filter((k) => salioBien(resultados[k])).length} de ${total}`
+        : modalidad === "cajas"
+          ? `Cajas con premio: ${completadas.filter((k) => salioBien(resultados[k])).length} de ${total}`
+          : modalidad === "escape"
+            ? escapa(encendidas, total)
+              ? "¡Escapaste de la sala!"
+              : `Casi: la puerta siguió cerrada (${encendidas} de ${total} números)`
+            : null;
+  // (la ruleta: el desafío de la actividad en juego)
+  const claveDesafio = modalidad === "ruleta" && enJuego ? GAJOS_RULETA[gajoRuleta(intento.id, n)] : null;
+  const ultimaActividad = modalidad === "cajas" ? hechas.every((h, k) => h || k === n) : n + 1 >= total;
   const contenido = (
     <div className="fixed inset-0 z-50 bg-background text-foreground flex flex-col" role="dialog" aria-modal="true" aria-label={intento.titulo} data-testid="reproductor" data-modalidad={modalidad}>
       {/* arriba: salir, la llama de avance, la modalidad y los puntos */}
@@ -511,8 +656,12 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
             </motion.span>
           </div>
           {!portada && !resultado && modalidad === "reloj" && !sinReloj && <RelojDeArriba inicio={inicio} parado={!!devolucion || enviando} />}
-          {!portada && !resultado && modalidad === "escalera" && <EscaleraDeArriba escalon={escalon} />}
+          {!portada && !resultado && modalidad === "escalera" && <EscaleraDeArriba escalon={escalonFuego} />}
           {!portada && !resultado && modalidad === "racha" && <RachaDeArriba seguidas={seguidas} />}
+          {!portada && !resultado && modalidad === "concurso" && <ConcursoDeArriba total={total} escalon={escalon} />}
+          {!portada && !resultado && modalidad === "ruleta" && <RuletaDeArriba clave={claveDesafio} />}
+          {!portada && !resultado && modalidad === "cajas" && <CajasDeArriba abiertas={hechas.filter(Boolean).length} total={total} />}
+          {!portada && !resultado && modalidad === "escape" && <CandadoDeArriba encendidas={encendidas} total={total} />}
           <motion.span key={puntos} initial={quieto ? false : { scale: 1.35 }} animate={{ scale: 1 }} className="min-w-[44px] text-right font-black text-amber-600 tabular-nums" aria-label={`${puntos} puntos`} data-testid="puntos">
             {puntos}
           </motion.span>
@@ -548,13 +697,23 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                 {intento.modo === "mision" ? " de todas las lecciones" : ""}
               </p>
               {intento.modo === "cuenta" && !intento.prueba && <p className="mt-1 text-sm text-muted-foreground">Vale tu mejor intento: la puedes repetir cuando quieras.</p>}
-              {intento.modo !== "reto" && <TarjetaModalidad modalidad={modalidad} />}
+              {intento.modo !== "reto" && (
+                <TarjetaModalidad modalidad={modalidad}>
+                  {modalidad === "concurso" ? <EscaleraDePremios total={total} escalon={0} /> : modalidad === "escape" ? <Candado intentoId={intento.id} total={total} encendidas={0} /> : null}
+                </TarjetaModalidad>
+              )}
               <button type="button" onClick={() => setPortada(false)} className="mt-6 h-14 px-8 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2 shadow-lg shadow-orange-500/25" data-testid="empezar-portada">
                 <Play className="w-5 h-5" fill="currentColor" /> {intento.modo === "mision" ? "Empezar la misión" : "Empezar"}
               </button>
             </motion.div>
           ) : resultado ? (
-            <Resultado r={resultado} intento={intento} puntos={puntos} alSalir={alSalir} alOtraVez={alOtraVez} />
+            <Resultado r={resultado} intento={intento} puntos={puntos} logro={logro} alSalir={alSalir} alOtraVez={alOtraVez} />
+          ) : eligiendo ? (
+            <motion.div key="cajas" initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+              <PantallaCajas intento={intento} hechas={hechas} resultados={resultados} alAbrir={abrirCaja} />
+            </motion.div>
+          ) : enRuleta ? (
+            <PantallaRuleta key={`ruleta-${n}`} intentoId={intento.id} n={n} total={total} alJugar={() => setGiradas((g) => [...g, n])} />
           ) : vista && item ? (
             <AnimatePresence mode="wait">
               <motion.div key={`${n}-${clavePaso}`} initial={quieto ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={quieto ? undefined : { opacity: 0, x: -30 }} transition={{ duration: 0.22 }}>
@@ -570,9 +729,17 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                     {nombreForma(vista)}
                     <CircleHelp className="w-3.5 h-3.5 opacity-70" />
                   </button>
-                  <span className="shrink-0 text-xs text-muted-foreground">{n + 1} de {total}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{modalidad === "cajas" ? `Caja ${n + 1}` : `${n + 1} de ${total}`}</span>
                   {item.leccion && <span className="text-xs text-muted-foreground truncate">· {item.leccion}</span>}
                 </div>
+                {claveDesafio && (
+                  <p
+                    className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${claveDesafio === "oro" ? "bg-gradient-to-r from-yellow-300 to-amber-400 text-amber-950" : "bg-amber-500/15 text-amber-800 dark:text-amber-200"}`}
+                    data-testid="desafio-actividad"
+                  >
+                    <ShipWheel className="w-3.5 h-3.5 shrink-0" /> {claveDesafio === "oro" ? DESAFIOS.oro.breve : `Desafío: ${DESAFIOS[claveDesafio].breve}`}
+                  </p>
+                )}
                 {consignaArriba(vista) && <p className="text-[17px] font-bold leading-snug mb-4">{consignaArriba(vista)}</p>}
                 {intento.pistas && !devolucion && (
                   <div className="mb-3">
@@ -631,7 +798,16 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       {/* abajo: comprobar o la devolución */}
       <AnimatePresence initial={false}>
         {devolucion && callada ? null : devolucion ? (
-          <Devolucion_ key="d" d={devolucion} alSeguir={seguir} ultimo={n + 1 >= total} />
+          <Devolucion_
+            key="d"
+            d={devolucion}
+            alSeguir={seguir}
+            ultimo={ultimaActividad}
+            extra={tira && devolucion.terminada ? <TiraModalidad tira={tira} intentoId={intento.id} /> : null}
+            tituloBien={tira?.tipo === "concurso" && tira.ahora > tira.antes ? "¡Respuesta correcta!" : null}
+            boton={modalidad === "cajas" && !devolucion.siguiente && !ultimaActividad ? "Volver a las cajas" : null}
+            tonoActividad={vista?.formato === "laberinto" || vista?.formato === "carrera"}
+          />
         ) : vista && !resultado && !portada && !SOLAS.has(vista.formato) ? (
           <motion.div key="c" initial={false} className="shrink-0 border-t border-border/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="max-w-xl mx-auto">

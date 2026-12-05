@@ -1,7 +1,7 @@
 // «Así se juega»: la primera vez que el alumno se encuentra con una forma de jugar se le explica en grande, paso a paso
 // (y la puede volver a ver con el botón de ayuda). Así nadie pierde estrellas por no entender la mecánica, que fue lo
 // que le pasó a Luis con «coloca en cada recuadro».
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -13,8 +13,12 @@ import {
   CalendarRange,
   ChevronsUp,
   Clapperboard,
+  DoorOpen,
   Droplets,
   Flame,
+  Gauge,
+  Gift,
+  KeyRound,
   LayoutGrid,
   Link2,
   ListOrdered,
@@ -29,11 +33,13 @@ import {
   Search,
   SearchX,
   ShieldQuestion,
+  ShipWheel,
   Signpost,
   SpellCheck,
   SquareDashed,
   TextCursorInput,
   Timer,
+  Trophy,
   Footprints,
   Grid3x3,
   HandGrab,
@@ -67,6 +73,7 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
   parejas: { icono: Link2, pasos: ["A la izquierda hay ideas y a la derecha, lo que les corresponde.", "Toca una idea y después su pareja: quedan con el mismo color y número.", "Cuando unas todas, toca Comprobar."] },
   "elige-pareja": { icono: Link2, pasos: ["Arriba aparece una idea.", "Toca, de las opciones, la que le corresponde.", "Así con cada pareja, una por una."] },
   memoria: { icono: Brain, pasos: ["Las cartas están boca abajo: cada una tiene su pareja.", "Destapa dos: si van juntas, quedan a la vista; si no, se vuelven a tapar.", "Recuerda dónde está cada una hasta encontrar todas las parejas. Los primeros errores no te bajan."] },
+  carrera: { icono: Gauge, pasos: ["Las ideas salen de a una a la pista.", "Abajo están las que les corresponden: toca la que va con la idea de la pista.", "Cada acierto lleva la llama hacia la meta. Si te equivocas, verás la buena y sigues. El tiempo es solo un dato: no cuenta."] },
   recuadros: { icono: LayoutGrid, pasos: ["Arriba están los recuadros: uno por cada grupo.", "Toca una frase de abajo y después el recuadro del grupo donde va.", "Cuando pongas todas, toca Comprobar."] },
   desliza: { icono: MoveHorizontal, pasos: ["Arriba están los dos grupos, uno a cada lado.", "Desliza la frase hacia el lado de su grupo, o toca el botón del grupo.", "Así con cada frase, una por una."] },
   intruso: { icono: SearchX, pasos: ["Aparecen cuatro frases.", "Tres son del mismo grupo y una no.", "Toca la que no va con las demás."] },
@@ -76,6 +83,7 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
   "donde-va": { icono: SquareDashed, pasos: ["Arriba está un paso que se salió de la lista.", "Abajo está la lista en su orden, con lugares marcados Aquí.", "Toca el lugar donde va ese paso."] },
   "verdad-o-error": { icono: Scale, pasos: ["Lee la afirmación.", "Toca Verdad o Error (o desliza: a la derecha es verdad, a la izquierda es error).", "Vienen una tras otra."] },
   globos: { icono: Balloon, pasos: ["Los globos suben, cada uno con una frase.", "Revienta con un toque solo los que dicen la verdad; los errores déjalos ir.", "Si prefieres, elígelas de una lista, sin prisa. Al final verás cada una con su explicación."] },
+  laberinto: { icono: DoorOpen, pasos: ["Vas por un laberinto: en cada cruce hay dos puertas, cada una con una frase.", "Entra por la puerta que dice la verdad: tócala.", "Si tocas la del error, se cierra y te mostramos la buena; sigues hasta la salida. Al final verás tu recorrido."] },
   "cual-falsa": { icono: ShieldQuestion, pasos: ["Aparecen tres frases.", "Fíjate en lo que se pide: la que NO es verdad o la que SÍ lo es.", "Toca esa frase."] },
   frases: { icono: SpellCheck, pasos: ["Lee todas las frases.", "Una tiene un error.", "Tócala y después toca Comprobar."] },
   detective: { icono: Search, pasos: ["Lee el texto completo, como un detective.", "Una de sus frases tiene un error.", "Toca esa frase y después Comprobar."] },
@@ -91,7 +99,7 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
 };
 
 export const iconoForma = (v: ItemVista): LucideIcon => FORMAS[claveForma(v)]?.icono ?? Zap;
-export const ICONO_MODALIDAD: Record<Modalidad, LucideIcon> = { camino: Route, escalera: ChevronsUp, racha: Flame, reloj: Timer };
+export const ICONO_MODALIDAD: Record<Modalidad, LucideIcon> = { camino: Route, escalera: ChevronsUp, racha: Flame, reloj: Timer, concurso: Trophy, ruleta: ShipWheel, cajas: Gift, escape: KeyRound };
 
 // ---------------------------------------------------------------- lo que ya vio el alumno (en este teléfono)
 
@@ -167,20 +175,23 @@ export function AsiSeJuega({ vista, primera, alCerrar }: { vista: ItemVista; pri
   );
 }
 
-/** La tarjeta de la modalidad del intento (en la portada). */
-export function TarjetaModalidad({ modalidad }: { modalidad: Modalidad }) {
+/** La tarjeta de la modalidad del intento (en la portada); `children`, lo que se ve de ella (la escalera, el candado). */
+export function TarjetaModalidad({ modalidad, children }: { modalidad: Modalidad; children?: ReactNode }) {
   const Icono = ICONO_MODALIDAD[modalidad];
   const m = NOMBRE_MODALIDAD[modalidad];
   return (
-    <div className="mt-5 mx-auto max-w-sm rounded-2xl border-2 border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-3 text-left flex items-start gap-3" data-testid="modalidad">
-      <span className="w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center">
-        <Icono className="w-5 h-5" />
-      </span>
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Modalidad de esta vez</p>
-        <p className="font-black leading-tight">{m.nombre}</p>
-        <p className="text-sm text-muted-foreground leading-snug mt-0.5">{m.regla}</p>
+    <div className="mt-5 mx-auto max-w-sm rounded-2xl border-2 border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-3 text-left" data-testid="modalidad">
+      <div className="flex items-start gap-3">
+        <span className="w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+          <Icono className="w-5 h-5" />
+        </span>
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Modalidad de esta vez</p>
+          <p className="font-black leading-tight">{m.nombre}</p>
+          <p className="text-sm text-muted-foreground leading-snug mt-0.5">{m.regla}</p>
+        </div>
       </div>
+      {children && <div className="mt-3">{children}</div>}
     </div>
   );
 }

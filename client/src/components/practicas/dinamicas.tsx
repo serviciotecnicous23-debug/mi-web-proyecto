@@ -1,10 +1,11 @@
 // Las dinámicas del catálogo de Luis (26-nov): el mismo contenido de la lección, jugado como anagrama, sopa de letras,
-// crucigrama, «Arma la frase», «Adivina la palabra», memoria, «¡Atrápalas!» y «Globos». Todo se hace con un dedo y está
-// pensado primero para el teléfono (375 de ancho). Adivina la palabra, la memoria, ¡Atrápalas! y Globos envían solas con
-// `alEnviar`; las demás avisan su respuesta con `alCambiar` (null mientras está incompleta) y piden «Comprobar».
+// crucigrama, «Arma la frase», «Adivina la palabra», memoria, «¡Atrápalas!», «Globos» y (4-dic) «Laberinto» y «Carrera
+// de asociaciones». Todo se hace con un dedo y está pensado primero para el teléfono (375 de ancho). Adivina la palabra,
+// la memoria, ¡Atrápalas!, Globos, el laberinto y la carrera envían solas con `alEnviar`; las demás avisan su respuesta
+// con `alCambiar` (null mientras está incompleta) y piden «Comprobar».
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Balloon, Check, Droplet, Flame, HandGrab, RotateCcw, X } from "lucide-react";
+import { Balloon, Check, DoorClosed, DoorOpen, Droplet, Flag, Flame, Footprints, HandGrab, Lock, RotateCcw, Timer, X } from "lucide-react";
 import { Marca, type PropsPieza, type VistaDe } from "./piezas";
 
 const bien = "border-emerald-500 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100";
@@ -1034,6 +1035,293 @@ export function Adivina({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
             );
           })}
         </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- laberinto
+
+type Recorrido = { verdadera: string; falsa: string; acierto: boolean; explica: string }[];
+
+/** El camino del laberinto: la entrada, cada cruce (pasado al primer intento o no) y la salida. */
+function CaminoDelLaberinto({ pasados, paso, pasos, actual }: { pasados: boolean[]; paso: number; pasos: number; actual: boolean | null }) {
+  const quieto = useReducedMotion();
+  const estados = Array.from({ length: pasos }, (_, k) => (k < pasados.length ? pasados[k] : k === paso ? actual : null));
+  const tramo = (lleno: boolean) => <span aria-hidden className={`flex-1 h-1.5 min-w-[10px] rounded-full ${lleno ? "bg-gradient-to-r from-amber-400 to-orange-500" : "bg-foreground/12"}`} />;
+  const salio = estados.every((x) => x != null);
+  return (
+    <div className="rounded-2xl border-2 border-border bg-card px-3 py-2.5" role="img" aria-label={`Cruce ${paso + 1} de ${pasos} del laberinto`} data-testid="camino-laberinto">
+      <div className="flex items-center gap-1">
+        <span className="w-8 h-8 shrink-0 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center" aria-hidden>
+          <Footprints className="w-4 h-4" />
+        </span>
+        {estados.map((x, k) => (
+          <span key={k} className="contents">
+            {tramo(k <= paso || x != null)}
+            <motion.span
+              aria-hidden
+              initial={false}
+              animate={!quieto && k === paso && x == null ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+              transition={!quieto && k === paso && x == null ? { duration: 1.4, repeat: Infinity } : undefined}
+              className={`w-8 h-8 shrink-0 rounded-full border-2 flex items-center justify-center text-xs font-black ${
+                x === true
+                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  : x === false
+                    ? "border-rose-500 bg-rose-500 text-white"
+                    : k === paso
+                      ? "border-amber-500 bg-amber-100 text-orange-600 dark:bg-amber-900/60 dark:text-amber-300"
+                      : "border-foreground/20 bg-background text-muted-foreground"
+              }`}
+            >
+              {x === true ? <Check className="w-4 h-4" strokeWidth={3} /> : x === false ? <X className="w-4 h-4" strokeWidth={3} /> : k === paso ? <Flame className="w-4 h-4" fill="currentColor" fillOpacity={0.35} /> : k + 1}
+            </motion.span>
+          </span>
+        ))}
+        {tramo(salio)}
+        <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${salio ? "bg-emerald-600 text-white" : "bg-foreground/10 text-muted-foreground"}`} aria-hidden>
+          <DoorOpen className="w-4 h-4" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * «Laberinto» (4-dic): un camino con cruces; en cada cruce, dos puertas con una frase cada una. Se entra por la que dice
+ * la verdad: si toca la del error, esa puerta se cierra (cuenta como error), se ve cuál era la buena y sigue. Cada cruce
+ * es un paso que sigue solo, sin el panel; al salir se ve el recorrido con la explicación de cada error.
+ */
+export function Laberinto({ vista, correccion, bloqueado, alEnviar, alSeguir }: PropsPieza<VistaDe<"laberinto">>) {
+  const quieto = useReducedMotion();
+  const [elegida, setElegida] = useState<number | null>(null);
+  useEffect(() => setElegida(null), [vista.paso]);
+  const c = correccion?.formato === "laberinto" ? (correccion as { correcta: number; recorrido: Recorrido | null }) : null;
+  const acerto = c ? elegida === c.correcta : null;
+  const tocar = (k: number) => {
+    if (bloqueado) {
+      // (mientras se ve el cruce corregido, tocar una puerta sigue enseguida)
+      if (c && alSeguir) alSeguir();
+      return;
+    }
+    if (elegida != null) return;
+    setElegida(k);
+    alEnviar({ pieza: "verdad", puerta: k });
+  };
+  return (
+    <div data-testid="pieza-laberinto">
+      <CaminoDelLaberinto pasados={vista.pasados} paso={vista.paso} pasos={vista.pasos} actual={acerto} />
+      <p className="mt-3 mb-2 text-sm font-bold flex items-center gap-1.5">
+        <DoorClosed className="w-4 h-4 text-amber-600 shrink-0" /> Cruce {vista.paso + 1} de {vista.pasos}: ¿qué puerta dice la verdad?
+      </p>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={vista.paso} initial={quieto ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={quieto ? undefined : { opacity: 0, y: -14 }} transition={{ duration: 0.2 }} className="grid grid-cols-2 gap-3">
+          {vista.puertas.map((texto, k) => {
+            const verdad = c ? k === c.correcta : null;
+            const mia = elegida === k;
+            const estado = verdad === true ? "abierta" : verdad === false ? (mia ? "cerrada" : "apagada") : mia ? "elegida" : "libre";
+            const cls =
+              estado === "abierta"
+                ? "border-emerald-500 bg-emerald-500/12 text-emerald-950 dark:text-emerald-50"
+                : estado === "cerrada"
+                  ? "border-rose-500 bg-rose-500/12 text-rose-950 dark:text-rose-50"
+                  : estado === "apagada"
+                    ? "border-border bg-muted/60 text-muted-foreground"
+                    : estado === "elegida"
+                      ? "border-amber-500 bg-amber-100 dark:bg-amber-900/50 ring-2 ring-amber-500/40"
+                      : "border-amber-400/80 bg-gradient-to-b from-amber-50 to-orange-100/70 dark:from-amber-950/60 dark:to-orange-950/40 hover:border-amber-500";
+            const Icono = estado === "abierta" ? DoorOpen : estado === "cerrada" ? Lock : DoorClosed;
+            return (
+              <motion.button
+                key={k}
+                type="button"
+                onClick={() => tocar(k)}
+                whileTap={bloqueado ? undefined : { scale: 0.97 }}
+                animate={!quieto && estado === "cerrada" ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                transition={{ x: { duration: 0.4 } }}
+                className={`flex flex-col items-stretch rounded-t-[2.25rem] rounded-b-xl border-[3px] px-3 pt-3 pb-3 text-left min-h-[170px] transition-colors ${cls}`}
+                aria-label={c ? `${texto} (${verdad ? "la puerta de la verdad" : "un error"})` : `Puerta ${k + 1}: ${texto}`}
+                data-testid={`puerta-${k}`}
+              >
+                <span className="mx-auto mb-2 w-10 h-10 shrink-0 rounded-full bg-background/70 flex items-center justify-center shadow-sm" aria-hidden>
+                  <Icono className="w-5 h-5" />
+                </span>
+                <span className="flex-1 text-[15px] font-semibold leading-snug">{texto}</span>
+                {c && (
+                  <span className="mt-2 text-xs font-black uppercase tracking-wide">
+                    {estado === "abierta" ? "Verdad" : estado === "cerrada" ? "Se cerró: error" : "Error"}
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
+        </motion.div>
+      </AnimatePresence>
+      {c && !c.recorrido && (
+        <p className={`mt-3 text-center text-sm font-semibold ${acerto ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`} role="status">
+          {acerto ? "¡Por aquí! Sigues al próximo cruce." : `Esa puerta se cerró: la verdad estaba en la otra${alSeguir ? " (toca para seguir)" : ""}.`}
+        </p>
+      )}
+      {c?.recorrido && (
+        <div className="mt-4 grid gap-2" data-testid="recorrido">
+          <p className="text-sm font-bold flex items-center gap-1.5">
+            <DoorOpen className="w-4 h-4 text-emerald-600" /> ¡Saliste del laberinto! Tu recorrido:
+          </p>
+          {c.recorrido.map((r, j) => (
+            <div key={j} className={`rounded-2xl border-2 px-3 py-2 ${r.acierto ? bien : mal}`} data-testid={`cruce-${j}`}>
+              <p className="text-xs font-black uppercase tracking-wide opacity-80">
+                Cruce {j + 1} · {r.acierto ? "pasaste al primer intento" : "te equivocaste de puerta"}
+              </p>
+              <p className="mt-1 text-[14px] font-semibold leading-snug flex items-start gap-1.5">
+                <Check className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" /> <span>{r.verdadera}</span>
+              </p>
+              <p className="mt-1 text-[14px] leading-snug flex items-start gap-1.5">
+                <X className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" /> <span>{r.falsa}</span>
+              </p>
+              {r.explica && <p className="mt-1 text-[13px] leading-snug opacity-90">{r.explica}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- carrera de asociaciones
+
+const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** La pista de la carrera: la llama avanza con cada acierto hasta la meta; el tiempo es solo un dato. */
+function PistaDeCarrera({ aciertos, pasos, segundos }: { aciertos: number; pasos: number; segundos: number }) {
+  const quieto = useReducedMotion();
+  const pct = (100 * Math.min(aciertos, pasos)) / Math.max(1, pasos);
+  return (
+    <div className="rounded-2xl border-2 border-border bg-card px-3 pt-2.5 pb-2" data-testid="pista-carrera">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 h-8" role="img" aria-label={`La llama lleva ${aciertos} de ${pasos} aciertos`}>
+          <span aria-hidden className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-foreground/10" />
+          <motion.span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" initial={false} animate={{ width: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }} />
+          {Array.from({ length: Math.max(0, pasos - 1) }, (_, k) => (
+            <span key={k} aria-hidden className="absolute top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-background" style={{ left: `calc(${((k + 1) * 100) / pasos}% - 1.5px)` }} />
+          ))}
+          <motion.span aria-hidden className="absolute top-1/2 text-orange-500 drop-shadow" style={{ translateY: "-50%", translateX: "-50%" }} initial={false} animate={{ left: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }}>
+            <Flame className="w-7 h-7" fill="currentColor" fillOpacity={0.35} />
+          </motion.span>
+        </div>
+        <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${aciertos >= pasos ? "bg-emerald-600 text-white" : "bg-foreground/10 text-muted-foreground"}`} aria-hidden>
+          <Flag className="w-4 h-4" />
+        </span>
+      </div>
+      <div className="mt-1 flex items-center justify-between text-xs font-bold">
+        <span>
+          Aciertos: {aciertos} de {pasos}
+        </span>
+        <span className="inline-flex items-center gap-1 text-muted-foreground tabular-nums" aria-label={`Tu tiempo: ${reloj(segundos)} (no cuenta para la nota)`}>
+          <Timer className="w-3.5 h-3.5" /> {reloj(segundos)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * «Carrera de asociaciones» (4-dic): las ideas de la izquierda salen de a una a la pista y abajo están las de la derecha
+ * que quedan; se toca la que va. Cada acierto hace avanzar la llama; un error cuenta, se ve la buena y sigue (cada idea
+ * es un paso que sigue solo, sin el panel). El tiempo se muestra solo como dato: no cuenta para la nota.
+ */
+export function Carrera({ vista, correccion, bloqueado, alEnviar, alSeguir }: PropsPieza<VistaDe<"carrera">>) {
+  const quieto = useReducedMotion();
+  const [elegida, setElegida] = useState<number | null>(null);
+  useEffect(() => setElegida(null), [vista.paso]);
+  const c = correccion?.formato === "carrera" ? (correccion as { correcta: number }) : null;
+  const acerto = c ? elegida === c.correcta : null;
+  const aciertos = vista.hechas.filter((h) => h.acierto).length + (acerto ? 1 : 0);
+  const meta = !!c && vista.paso + 1 >= vista.pasos;
+  // (el tiempo, solo como dato: corre mientras dura la carrera)
+  const [inicio] = useState(() => Date.now());
+  const [ahora, setAhora] = useState(inicio);
+  useEffect(() => {
+    if (meta) return;
+    const t = window.setInterval(() => setAhora(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [meta]);
+  const segundos = Math.max(0, Math.floor((ahora - inicio) / 1000));
+  const tocar = (k: number) => {
+    if (bloqueado) {
+      // (mientras se ve la pareja corregida, tocar sigue enseguida)
+      if (c && alSeguir) alSeguir();
+      return;
+    }
+    if (elegida != null) return;
+    setElegida(k);
+    alEnviar({ pieza: "relaciona", opcion: k });
+  };
+  const todas = meta && c ? [...vista.hechas, { idea: vista.idea, pareja: vista.opciones[c.correcta] ?? "", acierto: !!acerto }] : [];
+  return (
+    <div data-testid="pieza-carrera">
+      <PistaDeCarrera aciertos={aciertos} pasos={vista.pasos} segundos={segundos} />
+      {meta ? (
+        <div className="mt-4 grid gap-2" data-testid="carrera-meta">
+          <p className="text-sm font-bold flex items-center gap-1.5">
+            <Flag className="w-4 h-4 text-emerald-600" /> ¡Llegaste a la meta en {reloj(segundos)}! Tus parejas:
+          </p>
+          {todas.map((h, j) => (
+            <div key={j} className={`rounded-2xl border-2 px-3 py-2 flex items-start gap-2 ${h.acierto ? bien : mal}`} data-testid={`pareja-${j}`}>
+              <div className="flex-1 min-w-0">
+                <p className="text-[15px] font-bold leading-snug">{h.idea}</p>
+                <p className="text-[14px] leading-snug mt-0.5">va con: {h.pareja}</p>
+              </div>
+              <Marca ok={h.acierto} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 text-xs font-semibold text-muted-foreground">
+            Idea {vista.paso + 1} de {vista.pasos}
+          </p>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={vista.idea}
+              initial={quieto ? false : { opacity: 0, x: -48 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={quieto ? undefined : { opacity: 0, x: 48 }}
+              transition={{ duration: 0.22 }}
+              className="mt-1 rounded-3xl border-2 border-violet-400/60 bg-violet-500/10 px-4 py-3"
+              data-testid="carrera-idea"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">En la pista: ¿qué va con esto?</p>
+              <p className="text-xl font-black leading-snug">{vista.idea}</p>
+            </motion.div>
+          </AnimatePresence>
+          <div className="mt-3 grid gap-2" role="group" aria-label="Las que quedan">
+            {vista.opciones.map((o, k) => {
+              const cls = c ? (k === c.correcta ? bien : elegida === k ? mal : "border-border bg-card opacity-60") : elegida === k ? "border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/40" : "border-border bg-card hover:border-amber-400/70";
+              return (
+                <motion.button
+                  key={`${vista.paso}-${k}`}
+                  type="button"
+                  whileTap={bloqueado ? undefined : { scale: 0.97 }}
+                  animate={!quieto && c && elegida === k && k !== c.correcta ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+                  transition={{ x: { duration: 0.4 } }}
+                  onClick={() => tocar(k)}
+                  className={`text-left rounded-2xl border-2 px-4 py-3 text-[15px] leading-snug min-h-[52px] flex items-start gap-2 ${cls}`}
+                  data-testid={`carrera-opcion-${k}`}
+                >
+                  <span className="flex-1">{o}</span>
+                  {c && k === c.correcta && <Marca ok />}
+                  {c && elegida === k && k !== c.correcta && <Marca ok={false} />}
+                </motion.button>
+              );
+            })}
+          </div>
+          {!c && vista.opciones.length === 1 && <p className="mt-2 text-center text-xs font-semibold text-muted-foreground">Es la última: tócala para llegar a la meta.</p>}
+          {c && !acerto && (
+            <p className="mt-3 text-center text-sm font-semibold text-rose-700 dark:text-rose-300" role="status">
+              No era esa: la buena quedó en verde{alSeguir ? " (toca para seguir)" : ""}.
+            </p>
+          )}
+        </>
       )}
     </div>
   );

@@ -3,7 +3,10 @@
 // delata la respuesta y cada forma trae su consigna. Así una materia nueva queda probada en todas sus formas sola.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contestar, crucigramaDe, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, ordenDeLista, preguntaDe, trozosDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import {
+  contestar, crucigramaDe, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, preguntaDe, trozosDe, vistaDe,
+  type EstadoItem,
+} from "./academia-practicas-calificar";
 import { TODAS_LAS_PRACTICAS } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { FORMATOS, FORMATOS_SOLO_PARA_APRENDER, extraDeLecciones, type Formato, type RespuestaPractica } from "@shared/practicas";
@@ -112,6 +115,18 @@ function respuesta(a: Actividad, e: EstadoItem, bien: boolean): RespuestaPractic
       const items = e.rondas![0].items as { v: number; i: number }[];
       const verdad = items.map((x) => (a.versiones[x.v] as any).afirmaciones[x.i].verdad as boolean);
       return { pieza: "verdad", reventadas: items.map((_, d) => d).filter((d) => verdad[d] === bien) };
+    }
+    case "laberinto": {
+      // (bien: la puerta de la verdad; mal: la otra)
+      const puertas = e.rondas![0].cruces[e.paso].puertas as { v: number; i: number }[];
+      const buena = puertas.findIndex((x) => (a.versiones[x.v] as any).afirmaciones[x.i].verdad);
+      return { pieza: "verdad", puerta: bien ? buena : 1 - buena };
+    }
+    case "carrera": {
+      // (bien: la pareja de la idea que corre; mal: otra de las que quedan; la última no tiene otra)
+      const opciones = opcionesCarrera(e);
+      const k = opciones.indexOf((e.rondas![0].salida as number[])[e.paso]);
+      return { pieza: "relaciona", opcion: bien || opciones.length < 2 ? k : (k + 1) % opciones.length };
     }
     default:
       return null;
@@ -229,6 +244,31 @@ function revisarVista(a: Actividad, e: EstadoItem, donde: string) {
       const verdad = items.map((x) => (a.versiones[x.v] as any).afirmaciones[x.i].verdad as boolean);
       assert.ok(verdad.filter(Boolean).length >= 2 && verdad.filter((x) => !x).length >= 2, `${donde}: hacen falta 2 verdades y 2 errores`);
       distintas(vista.frases, "frases");
+      break;
+    }
+    case "laberinto": {
+      const cruces = e.rondas![0].cruces as { puertas: { v: number; i: number }[] }[];
+      const afirm = (x: { v: number; i: number }) => (a.versiones[x.v] as any).afirmaciones[x.i];
+      assert.ok(vista.pasos >= 2 && vista.pasos <= 4, `${donde}: ${vista.pasos} cruces`);
+      assert.equal(vista.pasos, cruces.length, donde);
+      assert.equal(vista.puertas.length, 2, donde);
+      assert.deepEqual(vista.puertas, cruces[vista.paso].puertas.map((x) => afirm(x).texto), donde);
+      assert.equal(cruces[vista.paso].puertas.filter((x) => afirm(x).verdad).length, 1, `${donde}: cada cruce trae una verdad y un error`);
+      assert.equal(vista.pasados.length, vista.paso, donde);
+      // (ninguna afirmación se repite en todo el laberinto)
+      distintas(cruces.flatMap((c) => c.puertas.map((x) => afirm(x).texto)), "afirmaciones del laberinto");
+      break;
+    }
+    case "carrera": {
+      const salida = e.rondas![0].salida as number[];
+      assert.ok(v.pares.length >= 3 && v.pares.length <= 5, `${donde}: ${v.pares.length} parejas`);
+      assert.equal(vista.pasos, v.pares.length, donde);
+      assert.equal(vista.idea, v.pares[salida[vista.paso]][0], donde);
+      assert.equal(vista.opciones.length, v.pares.length - vista.paso, `${donde}: abajo van las que quedan`);
+      assert.ok(vista.opciones.includes(v.pares[salida[vista.paso]][1]), `${donde}: su pareja no está abajo`);
+      distintas(vista.opciones, "opciones");
+      assert.equal(vista.hechas.length, vista.paso, donde);
+      assert.ok(!vista.hechas.some((h) => vista.opciones.includes(h.pareja)), `${donde}: una pareja resuelta sigue abajo`);
       break;
     }
     default:
@@ -468,6 +508,109 @@ test("«Adivina la palabra» y «Globos»: la lámpara, la nota de cada palabra 
   const ver = items.map((x) => (verdad.versiones[x.v] as any).afirmaciones[x.i].verdad as boolean);
   const g = contestar(verdad, eg, { pieza: "verdad", reventadas: [...items.map((_, k) => k).filter((k) => ver[k]), ver.indexOf(false)] });
   assert.ok(Math.abs(g.devolucion.puntaje - 3 / 4) < 1e-9, "una de cuatro mal");
+});
+
+test("«Laberinto»: cruces sin repetir, la verdad a los dos lados, una pista que no delata y el recorrido al salir", () => {
+  const verdad = { id: "z7", objetivo: 0, pieza: "verdad", versiones: [
+    { afirmaciones: [
+      { texto: "Dios es amor.", verdad: true, explica: "Lo dice 1 Juan 4:8.", apoyo: "Dios es amor" },
+      { texto: "La fe es un salario.", verdad: false, explica: "La fe recibe un regalo.", apoyo: "La fe no es un salario" },
+      { texto: "Cristo resucitó.", verdad: true, explica: "Al tercer día.", apoyo: "Cristo resucitó al tercer día" },
+    ] },
+    { afirmaciones: [
+      { texto: "La gracia se compra.", verdad: false, explica: "Es un regalo.", apoyo: "La gracia no se compra" },
+      { texto: "Dios es amor.", verdad: true, explica: "Repetida en la otra versión.", apoyo: "Dios es amor" },
+      { texto: "El Espíritu Santo consuela.", verdad: true, explica: "Es el Consolador.", apoyo: "El Espíritu Santo consuela" },
+    ] },
+  ] } as unknown as Actividad;
+  const afirm = (x: { v: number; i: number }) => (verdad.versiones[x.v] as any).afirmaciones[x.i];
+  const puertas = (st: EstadoItem) => st.rondas![0].cruces[st.paso].puertas as { v: number; i: number }[];
+  const buena = (st: EstadoItem) => puertas(st).findIndex((y) => afirm(y).verdad);
+  // 3 verdades distintas («Dios es amor» se repite) y 2 errores: 2 cruces
+  const e = nuevoEstado("prueba", verdad, 0, 3, "laberinto");
+  assert.equal(e.formato, "laberinto");
+  assert.equal(e.total, 2);
+  // la puerta de la verdad no va siempre del mismo lado
+  const lados = new Set<number>();
+  for (let s = 1; s < 40; s++) lados.add(buena(nuevoEstado("prueba", verdad, 0, s, "laberinto")));
+  assert.deepEqual([...lados].sort(), [0, 1]);
+  // la pista: nunca la frase de una puerta del cruce en que va (la delataría)
+  for (const s of [3, 8, 21]) {
+    let x = nuevoEstado("prueba", verdad, 0, s, "laberinto");
+    while (!x.terminada) {
+      const pista = pistaDe(verdad, x);
+      assert.ok(pista, "hay pista");
+      for (const y of puertas(x)) assert.notEqual(pista, afirm(y).apoyo, "la pista delata una puerta");
+      x = contestar(verdad, x, { pieza: "verdad", puerta: 0 }).estado;
+    }
+  }
+  // a medias: un cruce bien y otro mal vale la mitad; al salir trae el recorrido con el porqué de cada error
+  const x0 = nuevoEstado("prueba", verdad, 0, 3, "laberinto");
+  const r1 = contestar(verdad, x0, { pieza: "verdad", puerta: buena(x0) });
+  assert.equal(r1.devolucion.bien, true);
+  assert.equal(r1.devolucion.terminada, false);
+  const v2 = r1.devolucion.siguiente!;
+  assert.ok(v2.formato === "laberinto" && v2.pasados.length === 1 && v2.pasados[0] === true, "el camino recuerda el cruce pasado");
+  const r2 = contestar(verdad, r1.estado, { pieza: "verdad", puerta: 1 - buena(r1.estado) });
+  assert.equal(r2.devolucion.terminada, true);
+  assert.equal(r2.devolucion.puntajeActividad, 0.5);
+  const corr = r2.devolucion.correccion;
+  assert.ok(corr.pieza === "verdad" && corr.formato === "laberinto" && corr.recorrido?.length === 2 && corr.recorrido[0].acierto && !corr.recorrido[1].acierto);
+  const porTexto = new Map<string, any>((verdad.versiones as any[]).flatMap((v) => v.afirmaciones).map((y: any) => [y.texto, y]));
+  assert.ok(
+    corr.pieza === "verdad" && corr.formato === "laberinto" && corr.recorrido!.every((r) => porTexto.get(r.verdadera)?.verdad === true && porTexto.get(r.falsa)?.verdad === false && r.explica === porTexto.get(r.falsa)?.explica),
+    "cada cruce del recorrido trae su verdad, su error y por qué es un error",
+  );
+  assert.match(r2.devolucion.explica, /^Era verdad: /);
+  // una puerta que no existe es un error, no una trampa
+  assert.equal(contestar(verdad, x0, { pieza: "verdad", puerta: 7 }).devolucion.bien, false);
+  // con un solo error entre todas las versiones no hay laberinto: va la forma de siempre
+  const pocos = { ...verdad, versiones: [verdad.versiones[0]] } as unknown as Actividad;
+  assert.ok(!formatosPosibles(pocos, 0, "guiada").includes("laberinto"));
+  assert.equal(nuevoEstado("prueba", pocos, 0, 3, "laberinto").formato, "verdad-o-error");
+  // el reto de dominio no usa el laberinto (es la más fácil de las de verdad o error)
+  assert.equal(formatoDificil(verdad, 0), "cual-falsa");
+});
+
+test("«Carrera de asociaciones»: las que quedan abajo, un error cuenta y sigue, y la de siempre si no se puede", () => {
+  const pares = [["Gracia", "Favor no merecido"], ["Fe", "Confianza en Dios"], ["Justificación", "Declarados justos"], ["Santificación", "Crecer en santidad"]];
+  const relaciona = { id: "z8", objetivo: 0, pieza: "relaciona", versiones: [{ pares, explica: "Así es.", apoyo: "una frase" }] } as unknown as Actividad;
+  const opcion = (st: EstadoItem, bien: boolean) => {
+    const o = opcionesCarrera(st);
+    const k = o.indexOf((st.rondas![0].salida as number[])[st.paso]);
+    return bien ? k : (k + 1) % o.length;
+  };
+  const c = nuevoEstado("prueba", relaciona, 0, 6, "carrera");
+  assert.equal(c.formato, "carrera");
+  assert.equal(c.total, 4);
+  const c1 = contestar(relaciona, c, { pieza: "relaciona", opcion: opcion(c, false) });
+  assert.equal(c1.devolucion.bien, false);
+  assert.equal(c1.devolucion.terminada, false, "un error cuenta pero sigue");
+  const s1 = c1.devolucion.siguiente!;
+  assert.ok(s1.formato === "carrera" && s1.opciones.length === 3 && s1.hechas.length === 1 && !s1.hechas[0].acierto, "la pareja fallada sale de abajo y queda anotada");
+  let st = c1.estado;
+  let ultima = null as ReturnType<typeof contestar>["devolucion"] | null;
+  while (!st.terminada) {
+    const r = contestar(relaciona, st, { pieza: "relaciona", opcion: opcion(st, true) });
+    ultima = r.devolucion;
+    st = r.estado;
+  }
+  assert.equal(st.puntaje, 0.75, "tres de cuatro al primer toque");
+  assert.match(ultima!.explica, / va con: /, "al llegar a la meta dice la que se falló");
+  // las ideas salen en otro orden con otra semilla
+  const primeras = new Set<string>();
+  for (let s = 1; s < 30; s++) {
+    const vista = vistaDe(relaciona, nuevoEstado("prueba", relaciona, 0, s, "carrera"));
+    if (vista.formato === "carrera") primeras.add(vista.idea);
+  }
+  assert.ok(primeras.size > 1);
+  // de 3 a 5 parejas y con los textos distintos; si no, la de siempre
+  const seis = { ...relaciona, versiones: [{ pares: [...pares, ["Redención", "Rescate pagado"], ["Adopción", "Hijos de Dios"]], explica: "Así es.", apoyo: "una frase" }] } as unknown as Actividad;
+  assert.ok(!formatosPosibles(seis, 0, "guiada").includes("carrera"));
+  assert.equal(nuevoEstado("prueba", seis, 0, 6, "carrera").formato, "parejas");
+  const repetidas = { ...relaciona, versiones: [{ pares: [...pares.slice(0, 3), ["Fe", "Otra cosa"]], explica: "Así es.", apoyo: "una frase" }] } as unknown as Actividad;
+  assert.ok(!formatosPosibles(repetidas, 0, "guiada").includes("carrera"));
+  assert.equal(formatoDificil(relaciona, 0), "parejas", "el reto de dominio sigue con Relaciona");
 });
 
 test("los puntos extra completan lo que falta para 100, en la parte de cada reto dominado", () => {
