@@ -1177,7 +1177,7 @@ export const PRACTICAS_OBRA_SOCIAL_4: PracticasMateria = {
                     { id: "recibo", peso: 50, texto: "Con un recibo.", formas: ["un recibo", "su recibo", "con recibo", "recibos", "comprobante*", "cuentas claras", "factura*"] },
                   ],
                   errores: [
-                    { id: "desconocido", texto: "No se envía a desconocidos que piden ayuda urgente.", formas: ["(a|al) (un|una|cualquier) desconocido", "a quien (llame|pida|lo pida)"], anula: "quien" },
+                    { id: "desconocido", texto: "No se envía a desconocidos que piden ayuda urgente.", formas: ["(a|al) (un|una|cualquier) desconocido", "(envia|envian|enviar|envio|enviamos|manda|mandan|mandar|mando|mandamos) a quien (llame|pida|lo pida)"], anula: "quien" },
                   ],
                   modelo: "Se envía a la iglesia hermana o a una organización reconocida que trabaja en el lugar, y siempre con un recibo, para que la iglesia sepa en qué se usó.",
                 },

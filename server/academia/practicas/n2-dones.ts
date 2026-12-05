@@ -1288,7 +1288,7 @@ export const PRACTICAS_N2_DONES: PracticasMateria = {
                 { id: "paso", peso: 50, texto: "Hablo con el líder de un ministerio y le ofrezco mi ayuda.", formas: ["lider*", "habl* con", "ofrec*", "ofrez*", "ayuda*", "ministerio"] },
               ],
               errores: [
-                { id: "esperar", texto: "No hace falta esperar a conocer tu don: sirviendo lo conocerás.", formas: ["primero espero", "espero a (que|saber|conocer|tener)", "despues de (saberlo|saber|conocerlo|conocer)", "hasta (saber|conocer|que sepa)"], anula: "sirviendo" },
+                { id: "esperar", texto: "No hace falta esperar a conocer tu don: sirviendo lo conocerás.", formas: ["primero espero", "espero a (que|saber|conocer|tener)", "despues de (saberlo|saber|conocerlo|conocer)", "(espero|esperar|esperare|esperaria|esperando) hasta (saber|conocer|que sepa)"], anula: "sirviendo" },
               ],
               modelo: "No espero a conocer mi don: empiezo a servir, porque sirviendo lo conoceré. Esta semana hablo con el líder de un ministerio y le ofrezco mi ayuda.",
             },

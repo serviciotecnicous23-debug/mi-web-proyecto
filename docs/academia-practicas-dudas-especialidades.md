@@ -261,7 +261,8 @@ conviene revisar. Nada de esto cambia lo que ya está en vivo: son decisiones pa
    (adultos de los dos sexos, dormitorios separados, nunca un adulto a solas con un menor).
 2. Corrector (afecta a todas las materias): una negación («nadie», «sin») anula la idea de las tres palabras siguientes
    aunque estén en la oración siguiente («…no se burla de nadie. Después sigo acompañándola»). El ayudante lo compensó con
-   formas extra; conviene que la negación no cruce el punto.
+   formas extra; conviene que la negación no cruce el punto. **Resuelto el 5-dic:** la negación ya no pasa de un punto,
+   una coma, «y», «pero» ni «sino».
 
 ## juventud-5 «Evangelismo entre jóvenes» (42 actividades, 84 versiones; misión «Amigos que traen amigos a Jesús»)
 1. Sin «por confirmar». La Ley de Igualdad de Acceso, solo con las palabras de la lección (1984, la Corte Suprema en
