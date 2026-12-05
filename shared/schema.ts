@@ -1250,6 +1250,8 @@ export const academiaAlumnos = pgTable("academia_alumnos", {
   reglamentoAt: timestamp("reglamento_at"),
   racha: integer("racha").notNull().default(0),
   rachaFecha: text("racha_fecha"),
+  /** El último día que la racha perdonó (un día de gracia por semana, shared/academia-perfil.ts). */
+  rachaGracia: text("racha_gracia"),
   inscritoAt: timestamp("inscrito_at").notNull().defaultNow(),
   ultimaAt: timestamp("ultima_at").notNull().defaultNow(),
   honorAt: timestamp("honor_at"),

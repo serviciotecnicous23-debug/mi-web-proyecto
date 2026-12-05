@@ -19,7 +19,8 @@ import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
 import { BANCOS, CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
-import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
 import {
@@ -357,15 +358,15 @@ async function crearIntento(
 /**
  * Las actividades de un intento con su forma de jugar: variadas (una forma no se repite mientras haya otras) y
  * distintas en cada intento, para que nadie sepa con qué se va a encontrar. Solo las que conoce el reproductor del
- * teléfono (la primera de cada pieza, todos).
+ * teléfono (la primera de cada pieza, todos). Las `dificil` van en su forma más difícil (si su pieza la tiene).
  */
-function conFormatos(lista: { leccion: string; a: Actividad; version: number }[], modo: ModoPractica, semilla: number, reproductor: number): EstadoItem[] {
+function conFormatos(lista: { leccion: string; a: Actividad; version: number; dificil?: boolean }[], modo: ModoPractica, semilla: number, reproductor: number): EstadoItem[] {
   const usados = new Map<string, number>();
-  return lista.map(({ leccion, a, version }, k) => {
+  return lista.map(({ leccion, a, version, dificil }, k) => {
     const posibles = formatosPosibles(a, version, modo).filter((f) => conoce(reproductor, f));
     const menos = Math.min(...posibles.map((f) => usados.get(f) ?? 0));
     const candidatos = posibles.filter((f) => (usados.get(f) ?? 0) === menos);
-    const formato = candidatos[numeroDe(`${semilla}:${leccion}:${a.id}:${k}`) % candidatos.length];
+    const formato = (dificil ? masDificilEntre(a, posibles) : null) ?? candidatos[numeroDe(`${semilla}:${leccion}:${a.id}:${k}`) % candidatos.length];
     usados.set(formato, (usados.get(formato) ?? 0) + 1);
     return nuevoEstado(leccion, a, version, semilla, formato);
   });
@@ -489,10 +490,29 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
       [id, userId, f.materia_id, e.leccion, claveDe(e.leccion, a.id), e.version, e.paso, a.pieza, f.modo, f.prueba, salida.devolucion.puntaje, JSON.stringify(resumenRespuesta(a, e, r))],
     );
   }
+  // falló otra vez el mismo objetivo: le ofrece releer justo esa parte de la lección (antes de que `repasar` cuente este fallo)
+  if (salida.estado.terminada && esCalificable(a.pieza) && (salida.estado.puntaje ?? 0) < 0.5 && f.modo !== "reto" && salida.devolucion.apoyo) {
+    if (await yaLoFallo(userId, f, n, a)) salida.devolucion.releer = parteDeLeccion(e.leccion, salida.devolucion.apoyo);
+  }
   if (!f.prueba && salida.estado.terminada && (f.modo === "dia" || f.modo === "mision") && esCalificable(a.pieza)) {
     await repasar(userId, e, a, salida.estado.puntaje ?? 0);
   }
   return salida.devolucion;
+}
+
+/**
+ * Si el alumno ya había fallado el objetivo de esta actividad: en este mismo intento (otra actividad del mismo objetivo
+ * de la lección) o la última vez que practicó una actividad de ese objetivo (en el reto de dominio no se ofrece).
+ */
+async function yaLoFallo(userId: number, f: FilaIntento, n: number, a: Actividad): Promise<boolean> {
+  const leccion = f.items[n].leccion;
+  const enEste = f.items.some((x, k) => k !== n && x.leccion === leccion && x.terminada && (x.puntaje ?? 0) < 0.5 && actividadPorId(x.leccion, x.actividad)?.objetivo === a.objetivo);
+  if (enEste || f.prueba) return enEste;
+  const { rows } = await pool.query(
+    `SELECT 1 FROM academia_practicas_items WHERE user_id = $1 AND leccion_id = $2 AND objetivo = $3 AND fallos_seguidos > 0 LIMIT 1`,
+    [userId, leccion, a.objetivo],
+  );
+  return rows.length > 0;
 }
 
 /** Lo que se guarda de cada respuesta para el panel (el texto de lo que eligió, no solo su número). */
@@ -770,11 +790,18 @@ async function practicaDelDia(userId: number, reproductor: number = 1): Promise<
     if (f && f.items.some((e) => !e.terminada) && f.items.every((e) => actividadPorId(e.leccion, e.actividad))) return vistaIntento(f);
   }
   const { rows } = await pool.query(
-    `SELECT clave, leccion_id, materia_id, vueltas FROM academia_practicas_items WHERE user_id = $1 AND proximo_at <= now() ORDER BY proximo_at, clave LIMIT 60`,
+    `SELECT clave, leccion_id, materia_id, vueltas, escalon, fallos_seguidos FROM academia_practicas_items WHERE user_id = $1 AND proximo_at <= now() ORDER BY proximo_at, clave LIMIT 60`,
     [userId],
   );
   const lista = (rows as any[])
-    .map((r) => ({ clave: String(r.clave), leccion: String(r.leccion_id), materia: String(r.materia_id), vueltas: Number(r.vueltas) }))
+    .map((r) => ({
+      clave: String(r.clave),
+      leccion: String(r.leccion_id),
+      materia: String(r.materia_id),
+      vueltas: Number(r.vueltas),
+      // acertó dos seguidas (subió dos escalones) y no la falló la última vez: va en su forma más difícil
+      dificil: Number(r.escalon) >= 2 && Number(r.fallos_seguidos) === 0,
+    }))
     .filter((x) => !!actividadPorId(x.leccion, actividadDeClave(x.clave)) && !!materiaPorId(x.materia)?.disponible);
   const elegidas = intercalarPorLeccion(lista, PRACTICAS.porDia);
   if (!elegidas.length) return { vacio: true, resumen: await resumenDelDia(userId) };
@@ -783,7 +810,7 @@ async function practicaDelDia(userId: number, reproductor: number = 1): Promise<
   const items = conFormatos(
     elegidas.map((x) => {
       const a = actividadPorId(x.leccion, actividadDeClave(x.clave))!;
-      return { leccion: x.leccion, a, version: versionPara(a, x.vueltas) };
+      return { leccion: x.leccion, a, version: versionPara(a, x.vueltas), dificil: x.dificil };
     }),
     "dia",
     semilla,

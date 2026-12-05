@@ -146,11 +146,52 @@ export function semanasDe(estudio: DiaEstudio[], leccionesCompletadas: string[],
   return semanas;
 }
 
-/** La racha vale si su último día es hoy o ayer; si no, ya se cortó. */
-export function rachaVigente(racha: number, fecha: string | null, hoy: string): number {
+// ---------------------------------------------------------------- la racha, con un día de gracia por semana
+
+/**
+ * La racha perdona un día sin estudiar por semana, para no desanimar: si el alumno falta un día, al día siguiente
+ * todavía la salva estudiando, siempre que no haya usado otro día de gracia en los 7 días de antes. El día perdonado no
+ * suma: la racha cuenta los días que estudió.
+ */
+export const RACHA_GRACIA_DIAS = 7;
+
+/** Si se puede perdonar el día `perdonado`: el último día de gracia (`gracia`) fue hace 7 días o más, o nunca. */
+export const graciaLibre = (gracia: string | null, perdonado: string) => !gracia || diasEntre(gracia, perdonado) >= RACHA_GRACIA_DIAS;
+
+/** La racha guardada: los días, el último día que estudió y el último día que se le perdonó. */
+export type EstadoRacha = { racha: number; fecha: string | null; gracia: string | null };
+
+/** Cómo queda la racha al estudiar `hoy`: sigue si estudió ayer, o anteayer con su día de gracia libre; si no, vuelve a 1. */
+export function siguienteRacha(r: EstadoRacha, hoy: string): EstadoRacha {
+  if (r.fecha === hoy) return r;
+  const d = r.fecha ? diasEntre(r.fecha, hoy) : -1;
+  if (d === 1) return { racha: r.racha + 1, fecha: hoy, gracia: r.gracia };
+  const ayer = sumarDias(hoy, -1);
+  if (d === 2 && r.racha > 0 && graciaLibre(r.gracia, ayer)) return { racha: r.racha + 1, fecha: hoy, gracia: ayer };
+  return { racha: 1, fecha: hoy, gracia: r.gracia };
+}
+
+/**
+ * La racha que vale hoy: si su último día es hoy o ayer, o anteayer si todavía tiene libre su día de gracia (entonces la
+ * salva estudiando hoy). Si no, ya se cortó.
+ */
+export function rachaVigente(racha: number, fecha: string | null, hoy: string, gracia: string | null = null): number {
   if (!fecha || racha <= 0) return 0;
   const d = diasEntre(fecha, hoy);
-  return d === 0 || d === 1 ? racha : 0;
+  if (d === 0 || d === 1) return racha;
+  return d === 2 && graciaLibre(gracia, sumarDias(hoy, -1)) ? racha : 0;
+}
+
+/** Si la racha sigue solo por el día de gracia (ayer no estudió): para avisarle que hoy la salva estudiando. */
+export function rachaEnGracia(racha: number, fecha: string | null, hoy: string, gracia: string | null = null): boolean {
+  return !!fecha && diasEntre(fecha, hoy) === 2 && rachaVigente(racha, fecha, hoy, gracia) > 0;
+}
+
+/** La racha de los días con estudio (en cualquier orden), contada día por día como `siguienteRacha`. */
+export function rachaDeDias(dias: Iterable<string>, hoy: string): number {
+  let r: EstadoRacha = { racha: 0, fecha: null, gracia: null };
+  for (const dia of [...new Set(dias)].filter((x) => x <= hoy).sort()) r = siguienteRacha(r, dia);
+  return rachaVigente(r.racha, r.fecha, hoy, r.gracia);
 }
 
 /** El porcentaje redondeado (0 si no hay total). */

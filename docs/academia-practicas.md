@@ -25,7 +25,15 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
   de honor los pesa la mitad.
 - **La práctica del día** (`/academia/practicar/dia`): lo que toca repasar hoy, hasta 6 actividades, mezcladas (nunca más
   de 2 seguidas de la misma lección). Vuelven a los 1, 3, 7, 15, 30 y 60 días: bien sube un escalón, a medias repite, mal
-  baja dos y vuelve mañana. Lo respondido bien después de 30 días queda **firme**.
+  baja dos y vuelve mañana. Lo respondido bien después de 30 días queda **firme**. Lo que acertó dos veces seguidas
+  (desde el escalón 2 y sin un fallo pendiente) vuelve en su forma más difícil (`masDificilEntre`, la misma regla del
+  reto de dominio), siempre entre las formas que conoce el teléfono (5-dic).
+- **Releer esa parte** (5-dic): si falla otra vez el mismo objetivo (otra actividad del mismo objetivo en el mismo
+  intento, o ya lo había fallado la última vez), la corrección le ofrece «Esto ya te costó antes: relee esa parte de la
+  lección». Al tocarlo ve el párrafo (o la lista, la nota o el esquema) de la lección que tiene la frase de apoyo, con
+  la frase resaltada y el subtítulo de su sección (`parteDeLeccion`, server/academia-parte-leccion.ts). Si la frase es
+  toda la parte (casi siempre el «Para la vida»), no se ofrece: ya la ve en «Lo dice la lección». En el reto de dominio
+  tampoco. Mañana la actividad vuelve con otra versión.
 - **La misión de la materia** (al final del camino): se abre con todas las lecciones completadas; un reto con historia
   (`mision` del archivo de la materia) que junta actividades de todas las lecciones, lo más flojo primero.
 - **Los juegos libres** (`/academia/practicar`): «Carrera de la luz» (90 segundos; 5 aciertos seguidos duplican) y
@@ -33,7 +41,12 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
   explicación. Compite contra su propia marca; no cambian la nota.
 - **Medallas** solo por aprender: 7 y 30 días de racha, 50 respuestas escritas con 80 o más, 10 lecciones perfectas,
   materia dominada, materia firme y misión cumplida.
-- La racha es la misma de la academia (`marcarEstudio`): practicar cuenta como día de estudio.
+- La racha es la misma de la academia (`marcarEstudio`): practicar cuenta como día de estudio. Perdona **un día sin
+  estudiar por semana** (5-dic): si falta un día, al siguiente la salva estudiando, siempre que no haya usado otro día
+  de gracia en los 7 días de antes; el día perdonado no suma (`siguienteRacha` en shared/academia-perfil.ts, y el último
+  día perdonado en `academia_alumnos.racha_gracia`). Ese día la academia y «Practicar» le avisan que hoy tiene su día de
+  gracia. Los días seguidos del salón y el perfil del alumno usan la misma regla, y la racha que se ve es la que vale hoy
+  (antes la portada podía mostrar una racha ya cortada).
 
 Todo se diseñó primero para el teléfono: una actividad por pantalla, todo con un dedo (tocar y luego el lugar; ordenar
 también se arrastra), sonidos cortos que se apagan con un toque y respeto por «reducir movimiento».

@@ -19,9 +19,10 @@ import type { PreguntaObjetiva } from "./academia/tipos";
 import { numeroDe } from "./orden-examen";
 import { lugaresDeLaBuena, opcionesConBuenaEn } from "./academia-orden";
 import {
-  accesoDe, alumnoDe, asegurarAlumno, asegurarMateria, avisarA, componentesDe, enFila, estadoDe, estaInscrito, fichasDe, frenar, idFicha, inscripcionDe, inscritaEnMateria, inscritoEnMateriaDe,
+  accesoDe, alumnoDe, asegurarAlumno, asegurarMateria, avisarA, componentesDe, diaTexas, enFila, estadoDe, estaInscrito, fichasDe, frenar, idFicha, inscripcionDe, inscritaEnMateria, inscritoEnMateriaDe,
   marcarEstudio, recalcularMateria, revisarOrdenFichas, textoDeCita, MENSAJE_CERRADA, MENSAJE_INSCRIPCION, MENSAJE_MATERIA,
 } from "./academia-comun";
+import { rachaEnGracia, rachaVigente } from "@shared/academia-perfil";
 import { matriculaDe, registerAcademiaMatriculaRoutes } from "./academia-matricula";
 import { registerAcademiaCarneRoutes } from "./academia-carne";
 import { registerAcademiaSalonRoutes } from "./academia-salon";
@@ -144,14 +145,16 @@ export function registerAcademiaRoutes(app: Express) {
         const [{ rows: l }, { rows: m }, { rows: al }] = await Promise.all([
           pool.query(`SELECT leccion_id FROM academia_lecciones WHERE user_id = $1 AND completada_at IS NOT NULL`, [userId]),
           pool.query(`SELECT materia_id, estado, nota FROM academia_materias WHERE user_id = $1`, [userId]),
-          pool.query(`SELECT inscrito_at, racha, racha_fecha FROM academia_alumnos WHERE user_id = $1`, [userId]),
+          pool.query(`SELECT inscrito_at, racha, racha_fecha, racha_gracia FROM academia_alumnos WHERE user_id = $1`, [userId]),
         ]);
         completadas = new Set(l.map((r: any) => r.leccion_id));
         materias = new Map(m.map((r: any) => [r.materia_id, { estado: r.estado, nota: r.nota == null ? null : Number(r.nota) }]));
         if (al[0]) {
+          const racha = [Number(al[0].racha || 0), al[0].racha_fecha ?? null, diaTexas(), al[0].racha_gracia ?? null] as const;
           alumno = {
             inscritoEn: new Date(al[0].inscrito_at).toISOString(),
-            racha: Number(al[0].racha || 0),
+            racha: rachaVigente(...racha),
+            graciaHoy: rachaEnGracia(...racha),
             leccionesHechas: completadas.size,
             materiasAprobadas: [...materias.values()].filter((x) => x.estado === "aprobada").length,
           };

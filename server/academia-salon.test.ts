@@ -25,6 +25,15 @@ test("los días seguidos cuentan desde hoy, o desde ayer si hoy todavía no estu
   const hoy = new Date("2026-11-15T18:00:00Z");
   assert.equal(rachaDe(new Set(["2026-11-13", "2026-11-14", "2026-11-15"]), hoy), 3);
   assert.equal(rachaDe(new Set(["2026-11-13", "2026-11-14"]), hoy), 2, "hoy todavía puede estudiar");
-  assert.equal(rachaDe(new Set(["2026-11-12", "2026-11-13"]), hoy), 0, "ayer no estudió: se cortó");
+  assert.equal(rachaDe(new Set(["2026-11-12", "2026-11-13"]), hoy), 2, "ayer no estudió: hoy la salva con su día de gracia");
+  assert.equal(rachaDe(new Set(["2026-11-11", "2026-11-12"]), hoy), 0, "faltó dos días: se cortó");
   assert.equal(rachaDe(new Set(), hoy), 0);
+});
+
+test("los días seguidos perdonan un día por semana, como la racha de la academia", () => {
+  const mes = (sin: number[]) => new Set(Array.from({ length: 20 }, (_, i) => i + 1).filter((d) => !sin.includes(d)).map((d) => `2026-11-${String(d).padStart(2, "0")}`));
+  const hoy = new Date("2026-11-20T18:00:00Z");
+  assert.equal(rachaDe(mes([10]), hoy), 19, "el día perdonado no suma");
+  assert.equal(rachaDe(mes([10, 17]), hoy), 18, "otro día perdonado a los 7 días");
+  assert.equal(rachaDe(mes([10, 14]), hoy), 6, "dos días en la misma semana: la racha vuelve a empezar el 15");
 });

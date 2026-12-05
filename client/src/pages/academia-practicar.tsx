@@ -42,6 +42,11 @@ export default function AcademiaPracticar() {
             <Flame className="w-4 h-4 text-orange-500" fill="currentColor" /> Racha de {e.data.alumno.racha} {e.data.alumno.racha === 1 ? "día" : "días"}
           </p>
         )}
+        {e.data?.alumno?.graciaHoy && (
+          <p className="mt-2 text-sm font-semibold text-orange-700 dark:text-orange-300" data-testid="practicar-gracia">
+            Ayer no estudiaste: hoy tienes tu día de gracia. Practica hoy y tu racha sigue.
+          </p>
+        )}
 
         {!conSesion ? (
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">

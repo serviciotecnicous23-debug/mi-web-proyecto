@@ -164,10 +164,15 @@ const DIFICULTAD: Partial<Record<Pieza, Formato[]>> = {
   situacion: ["chat", "opciones"],
 };
 
+/** La forma más difícil de una actividad entre las que se pueden usar (null si su pieza no tiene un orden de dificultad). */
+export function masDificilEntre(a: Actividad, posibles: readonly Formato[]): Formato | null {
+  return (DIFICULTAD[a.pieza] ?? []).find((f) => posibles.includes(f)) ?? null;
+}
+
 /** La forma más difícil de una actividad (para el reto de dominio). */
 export function formatoDificil(a: Actividad, version: number): Formato {
   const posibles = formatosPosibles(a, version, "reto");
-  return (DIFICULTAD[a.pieza] ?? []).find((f) => posibles.includes(f)) ?? posibles[0] ?? (FORMATOS[a.pieza][0] as Formato);
+  return masDificilEntre(a, posibles) ?? posibles[0] ?? (FORMATOS[a.pieza][0] as Formato);
 }
 
 /** Cuántos pasos tiene una actividad en su forma de siempre (las que no van por pasos tienen 1). */

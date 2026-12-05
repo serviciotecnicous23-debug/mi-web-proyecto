@@ -1,7 +1,9 @@
 // Las reglas del perfil completo del alumno (shared/academia-perfil.ts): las semanas, la racha, las alertas y los tipos de examen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UMBRALES, alertasDe, agruparAciertos, diasRecientes, lunesDe, porciento, rachaVigente, semanasDe, tipoDeClave, type DatosAlertas } from "./academia-perfil";
+import {
+  UMBRALES, alertasDe, agruparAciertos, diasRecientes, lunesDe, porciento, rachaDeDias, rachaEnGracia, rachaVigente, semanasDe, siguienteRacha, tipoDeClave, type DatosAlertas,
+} from "./academia-perfil";
 
 const base: DatosAlertas = {
   diasSinEstudiar: 0, enCurso: [], lecciones: 10, diasInscrito: 30, reprobadas: [], notasRecientes: [], abiertas: [], minutosSemanas: [], metaSemanal: 120,
@@ -23,12 +25,33 @@ test("las semanas suman los minutos y las lecciones de lunes a domingo, la actua
   assert.deepEqual(s.map((x) => x.lecciones), [0, 1, 1]);
 });
 
-test("la racha vale si su último día es hoy o ayer", () => {
+test("la racha vale si su último día es hoy o ayer, o anteayer con el día de gracia libre", () => {
   assert.equal(rachaVigente(5, "2026-11-20", "2026-11-20"), 5);
   assert.equal(rachaVigente(5, "2026-11-19", "2026-11-20"), 5);
-  assert.equal(rachaVigente(5, "2026-11-18", "2026-11-20"), 0);
+  assert.equal(rachaVigente(5, "2026-11-18", "2026-11-20"), 5, "ayer no estudió: hoy la salva con su día de gracia");
+  assert.equal(rachaVigente(5, "2026-11-18", "2026-11-20", "2026-11-15"), 0, "ya usó su día de gracia esta semana");
+  assert.equal(rachaVigente(5, "2026-11-18", "2026-11-20", "2026-11-12"), 5, "el anterior fue hace 7 días");
+  assert.equal(rachaVigente(5, "2026-11-17", "2026-11-20"), 0, "faltó dos días");
   assert.equal(rachaVigente(0, "2026-11-20", "2026-11-20"), 0);
   assert.equal(rachaVigente(3, null, "2026-11-20"), 0);
+  assert.equal(rachaEnGracia(5, "2026-11-18", "2026-11-20"), true);
+  assert.equal(rachaEnGracia(5, "2026-11-19", "2026-11-20"), false);
+  assert.equal(rachaEnGracia(5, "2026-11-18", "2026-11-20", "2026-11-15"), false);
+});
+
+test("al estudiar, la racha sigue, usa su día de gracia o vuelve a 1", () => {
+  const r = { racha: 4, fecha: "2026-11-18", gracia: null };
+  assert.deepEqual(siguienteRacha(r, "2026-11-18"), r, "el mismo día no suma");
+  assert.deepEqual(siguienteRacha(r, "2026-11-19"), { racha: 5, fecha: "2026-11-19", gracia: null });
+  assert.deepEqual(siguienteRacha(r, "2026-11-20"), { racha: 5, fecha: "2026-11-20", gracia: "2026-11-19" }, "perdona el 19, que no suma");
+  assert.deepEqual(siguienteRacha({ ...r, gracia: "2026-11-14" }, "2026-11-20"), { racha: 1, fecha: "2026-11-20", gracia: "2026-11-14" }, "ya usó el de la semana");
+  assert.deepEqual(siguienteRacha({ ...r, gracia: "2026-11-12" }, "2026-11-20"), { racha: 5, fecha: "2026-11-20", gracia: "2026-11-19" });
+  assert.deepEqual(siguienteRacha(r, "2026-11-21"), { racha: 1, fecha: "2026-11-21", gracia: null }, "faltó dos días");
+  assert.deepEqual(siguienteRacha({ racha: 0, fecha: null, gracia: null }, "2026-11-21"), { racha: 1, fecha: "2026-11-21", gracia: null });
+  // el cambio de horario no mueve los días (antes, «ayer» salía de restar 24 horas)
+  assert.deepEqual(siguienteRacha({ racha: 2, fecha: "2026-03-08", gracia: null }, "2026-03-09"), { racha: 3, fecha: "2026-03-09", gracia: null });
+  assert.equal(rachaDeDias(["2026-11-17", "2026-11-15", "2026-11-16", "2026-11-19"], "2026-11-20"), 4);
+  assert.equal(rachaDeDias([], "2026-11-20"), 0);
 });
 
 test("sin nada raro, no hay alertas", () => {

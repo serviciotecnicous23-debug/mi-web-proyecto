@@ -502,7 +502,8 @@ export type AcademiaEstado = {
   abierta: boolean;
   vistaPrevia: boolean;
   conSesion: boolean;
-  alumno: { inscritoEn: string; racha: number; leccionesHechas: number; materiasAprobadas: number } | null;
+  /** `racha`: la que vale hoy; `graciaHoy`: ayer no estudió y hoy la salva con su día de gracia de la semana. */
+  alumno: { inscritoEn: string; racha: number; graciaHoy?: boolean; leccionesHechas: number; materiasAprobadas: number } | null;
   /** La matrícula (null si todavía no se inscribió: sin inscripción se lee, pero no se guarda el avance). */
   matricula: MatriculaInfo | null;
   /** Llenó su ficha de inscripción (quien se matriculó antes de la ficha debe completarla). */
