@@ -8,6 +8,7 @@ import type { Express } from "express";
 import { pool } from "./db";
 import { alumnoDe, diaTexas, frenar } from "./academia-comun";
 import { ESTUDIO, META_ESTUDIO, type EstudioVista } from "@shared/academia-salon";
+import { rachaDeDias } from "@shared/academia-perfil";
 
 export const SALON_SQL = `
 CREATE TABLE IF NOT EXISTS "academia_estudio" (
@@ -35,16 +36,12 @@ export function ultimosDias(n: number, hoy = new Date()): string[] {
   return Array.from({ length: n }, (_, k) => moverDia(h, k - (n - 1)));
 }
 
-/** Días seguidos con estudio, contando desde hoy (o desde ayer, si hoy todavía no estudió). */
+/**
+ * Días seguidos con estudio, contando hasta hoy (o hasta ayer, si hoy todavía no estudió), con la misma regla de la
+ * racha de la academia: un día de gracia por semana (`rachaDeDias`, shared/academia-perfil.ts).
+ */
 export function rachaDe(dias: Set<string>, hoy = new Date()): number {
-  let dia = diaTexas(hoy);
-  if (!dias.has(dia)) dia = moverDia(dia, -1);
-  let racha = 0;
-  while (dias.has(dia)) {
-    racha++;
-    dia = moverDia(dia, -1);
-  }
-  return racha;
+  return rachaDeDias(dias, diaTexas(hoy));
 }
 
 async function vistaDe(userId: number): Promise<EstudioVista> {

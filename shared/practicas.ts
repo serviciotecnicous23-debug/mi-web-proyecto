@@ -445,7 +445,12 @@ export type Devolucion = {
   /** La actividad terminó (con su puntaje final, de 0 a 1). */
   terminada: boolean;
   puntajeActividad: number | null;
+  /** Falló otra vez el mismo objetivo: la parte de la lección que tiene la frase de apoyo, para releerla. */
+  releer?: ParteLeccion | null;
 };
+
+/** Una parte de la lección para releer: el subtítulo de su sección, sus textos y su bloque (-1 «Para empezar», -2 la idea clave). */
+export type ParteLeccion = { titulo: string | null; textos: string[]; bloque: number };
 
 /** Un intento abierto, como lo recibe el reproductor. */
 export type IntentoVista = {

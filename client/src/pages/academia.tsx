@@ -122,6 +122,11 @@ function Escritorio({ e }: { e: AcademiaEstado }) {
               {e.alumno.leccionesHechas === 1 ? "lección" : "lecciones"} · {e.alumno.materiasAprobadas} {e.alumno.materiasAprobadas === 1 ? "materia aprobada" : "materias aprobadas"}
             </p>
           )}
+          {e.alumno?.graciaHoy && (
+            <p className="text-sm font-semibold text-orange-700 dark:text-orange-300 mt-1" data-testid="academia-gracia">
+              Ayer no estudiaste: hoy tienes tu día de gracia. Estudia hoy y tu racha sigue.
+            </p>
+          )}
         </div>
 
         {/* mi nivel */}

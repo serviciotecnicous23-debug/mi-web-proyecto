@@ -9,7 +9,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, ShipWheel, Timer, Volume2, VolumeX, X } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, NOMBRE_MODO, escalonDe, escapa, gajoRuleta, premioCaja, premioDe, puntosCaja, puntosDesafio, salioBien,
-  type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type RespuestaPractica, type ResultadoPractica,
+  type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type ParteLeccion, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
 import { pedirPista, responder, terminarIntento } from "./api";
@@ -219,6 +219,48 @@ function RachaDeArriba({ seguidas }: { seguidas: number }) {
 
 // ---------------------------------------------------------------- la devolución
 
+/** La frase de apoyo resaltada dentro de su párrafo (si está tal cual; si no, el párrafo solo). */
+function conFrase(texto: string, frase: string): ReactNode {
+  const f = frase.trim().replace(/[.;:]+$/, "");
+  const i = f.length >= 12 ? texto.toLowerCase().indexOf(f.toLowerCase()) : -1;
+  if (i < 0) return texto;
+  return (
+    <>
+      {texto.slice(0, i)}
+      <mark className="rounded bg-amber-200/80 dark:bg-amber-400/30 text-inherit px-0.5">{texto.slice(i, i + f.length)}</mark>
+      {texto.slice(i + f.length)}
+    </>
+  );
+}
+
+/** Falló otra vez el mismo objetivo: le ofrece releer justo esa parte de la lección (se abre al tocar). */
+function Releer({ parte, frase }: { parte: ParteLeccion; frase: string }) {
+  const [abierta, setAbierta] = useState(false);
+  if (!abierta)
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierta(true)}
+        className="mt-2 w-full min-h-11 rounded-xl border-2 border-black/15 dark:border-white/20 bg-white/40 dark:bg-black/20 px-3 py-2 text-[14px] font-bold flex items-center justify-center gap-2"
+        data-testid="releer"
+      >
+        <BookOpen className="w-4 h-4 shrink-0" /> Esto ya te costó antes: relee esa parte de la lección
+      </button>
+    );
+  return (
+    <div className="mt-2 rounded-xl bg-white/70 dark:bg-black/30 px-3 py-2" data-testid="releer-parte">
+      <p className="text-[11px] font-bold uppercase tracking-wide opacity-70 flex items-center gap-1">
+        <BookOpen className="w-3.5 h-3.5" /> {parte.titulo ?? "De la lección"}
+      </p>
+      {parte.textos.map((t, i) => (
+        <p key={i} className="text-[14px] leading-relaxed mt-1">
+          {conFrase(t, frase)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 function Devolucion_({
   d,
   alSeguir,
@@ -272,6 +314,7 @@ function Devolucion_({
             {d.ref && <p className="text-[12px] font-semibold mt-1 opacity-80">{d.ref}</p>}
           </div>
         )}
+        {d.releer && <Releer key={`${d.releer.bloque}:${d.apoyo}`} parte={d.releer} frase={d.apoyo} />}
         {extra}
         <button
           type="button"

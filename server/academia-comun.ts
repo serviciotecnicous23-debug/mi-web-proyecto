@@ -9,6 +9,7 @@ import { materiaConPracticas } from "./academia/practicas/index";
 import { numeroDe } from "./orden-examen";
 import { getBibleChapter } from "./bible";
 import { resolveSiteUrl } from "@shared/site";
+import { siguienteRacha } from "@shared/academia-perfil";
 import {
   tieneEscritoBreve, miniPruebasDe, MEDIDA_MINI, APRUEBA, APRUEBA_INTEGRAL, ESPECIALIDADES, EXAMEN_INTEGRAL, NIVELES, SUFICIENCIA, citaVisible, enlaceBiblia, examenDe, materiaAprobada, materiaPorId, notaMateria, parsearCita, pesosDe, veVistaPrevia, type Componentes, type EspecialidadDef, type EstadoMateria, type MateriaDef, type MedidaExamen, type NivelN,
 } from "@shared/academia";
@@ -124,6 +125,7 @@ ALTER TABLE "academia_alumnos" ADD COLUMN IF NOT EXISTS "mentor_desde" timestamp
 ALTER TABLE "academia_alumnos" ADD COLUMN IF NOT EXISTS "acompanar_pedido_at" timestamp;
 ALTER TABLE "academia_alumnos" ADD COLUMN IF NOT EXISTS "reglamento_version" text;
 ALTER TABLE "academia_alumnos" ADD COLUMN IF NOT EXISTS "carne_codigo" text;
+ALTER TABLE "academia_alumnos" ADD COLUMN IF NOT EXISTS "racha_gracia" text;
 CREATE UNIQUE INDEX IF NOT EXISTS "academia_alumnos_carne_idx" ON "academia_alumnos" ("carne_codigo");
 CREATE SEQUENCE IF NOT EXISTS "academia_matricula_seq";
 CREATE TABLE IF NOT EXISTS "academia_inscripciones" (
@@ -573,16 +575,25 @@ export function diaTexas(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-/** Un día de estudio: sube la racha una vez por día (si ayer estudió, sigue; si no, vuelve a 1). */
+/**
+ * Un día de estudio: sube la racha una vez por día. Si ayer estudió, sigue; si faltó un solo día y no usó otro día de
+ * gracia en la semana, también sigue (`siguienteRacha`, shared/academia-perfil.ts); si no, vuelve a 1.
+ */
 export async function marcarEstudio(userId: number): Promise<void> {
   const hoy = diaTexas();
-  const ayer = diaTexas(new Date(Date.now() - 86_400_000));
+  const { rows } = await pool.query(`SELECT racha, racha_fecha, racha_gracia FROM academia_alumnos WHERE user_id = $1`, [userId]);
+  const a = rows[0];
+  if (!a) return;
+  if (a.racha_fecha === hoy) {
+    await pool.query(`UPDATE academia_alumnos SET ultima_at = now() WHERE user_id = $1`, [userId]);
+    return;
+  }
+  const s = siguienteRacha({ racha: Number(a.racha) || 0, fecha: a.racha_fecha ?? null, gracia: a.racha_gracia ?? null }, hoy);
+  // solo si nadie la cambió entretanto (dos pedidos a la vez): entonces el otro ya la dejó al día
   await pool.query(
-    `UPDATE academia_alumnos
-        SET racha = CASE WHEN racha_fecha = $2 THEN racha WHEN racha_fecha = $3 THEN racha + 1 ELSE 1 END,
-            racha_fecha = $2, ultima_at = now()
-      WHERE user_id = $1`,
-    [userId, hoy, ayer],
+    `UPDATE academia_alumnos SET racha = $2, racha_fecha = $3, racha_gracia = $4, ultima_at = now()
+      WHERE user_id = $1 AND racha_fecha IS NOT DISTINCT FROM $5::text`,
+    [userId, s.racha, s.fecha, s.gracia, a.racha_fecha ?? null],
   );
 }
 

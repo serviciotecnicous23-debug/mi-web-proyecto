@@ -105,7 +105,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
   if (admin) await asegurarTabla();
   // de una en una: así el perfil no ocupa muchas conexiones a la vez (la ficha del alumno se pide al mismo tiempo)
   const uno = async (sql: string) => (await pool.query(sql, [id])).rows as any[];
-  const al = await uno(`SELECT nivel, racha, racha_fecha, mentor_user_id, inscrito_at FROM academia_alumnos WHERE user_id = $1`);
+  const al = await uno(`SELECT nivel, racha, racha_fecha, racha_gracia, mentor_user_id, inscrito_at FROM academia_alumnos WHERE user_id = $1`);
   const est = await uno(`SELECT dia, minutos, sesiones FROM academia_estudio WHERE user_id = $1 ORDER BY dia`);
   const meta = await uno(`SELECT minutos_semana FROM academia_estudio_meta WHERE user_id = $1`);
   const lec = await uno(`SELECT leccion_id, vista_at, abierta_at, completada_at, repaso, reflexion, video_seg FROM academia_lecciones WHERE user_id = $1`);
@@ -337,7 +337,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
     if (!l || !enCursoIds.has(l.materia.id)) return [];
     return [{ titulo: l.leccion.titulo, materia: l.materia.titulo, dias: Math.floor((ahora - Date.parse(r.abierta_at ?? r.vista_at)) / 86_400_000) }];
   });
-  const racha = rachaVigente(Number(a?.racha ?? 0), a?.racha_fecha ?? null, hoy);
+  const racha = rachaVigente(Number(a?.racha ?? 0), a?.racha_fecha ?? null, hoy, a?.racha_gracia ?? null);
   const alertas = alertasDe({
     diasSinEstudiar,
     enCurso: enCurso.map((m) => m.titulo),
