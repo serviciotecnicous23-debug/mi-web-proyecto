@@ -101,6 +101,16 @@ import { PRACTICAS_BIBLICOS_AVANZADOS_2 } from "./biblicos-avanzados-2";
 import { PRACTICAS_BIBLICOS_AVANZADOS_3 } from "./biblicos-avanzados-3";
 import { PRACTICAS_BIBLICOS_AVANZADOS_4 } from "./biblicos-avanzados-4";
 import { PRACTICAS_BIBLICOS_AVANZADOS_5 } from "./biblicos-avanzados-5";
+import { PRACTICAS_LIDERAZGO_ADMINISTRACION_1 } from "./liderazgo-administracion-1";
+import { PRACTICAS_LIDERAZGO_ADMINISTRACION_2 } from "./liderazgo-administracion-2";
+import { PRACTICAS_LIDERAZGO_ADMINISTRACION_3 } from "./liderazgo-administracion-3";
+import { PRACTICAS_LIDERAZGO_ADMINISTRACION_4 } from "./liderazgo-administracion-4";
+import { PRACTICAS_LIDERAZGO_ADMINISTRACION_5 } from "./liderazgo-administracion-5";
+import { PRACTICAS_OBRA_SOCIAL_1 } from "./obra-social-1";
+import { PRACTICAS_OBRA_SOCIAL_2 } from "./obra-social-2";
+import { PRACTICAS_OBRA_SOCIAL_3 } from "./obra-social-3";
+import { PRACTICAS_OBRA_SOCIAL_4 } from "./obra-social-4";
+import { PRACTICAS_OBRA_SOCIAL_5 } from "./obra-social-5";
 
 const LISTA: PracticasMateria[] = [
   PRACTICAS_N1_SALVACION, PRACTICAS_N1_ORACION, PRACTICAS_N1_BIBLIA, PRACTICAS_N1_ESPIRITU,
@@ -148,6 +158,11 @@ const LISTA: PracticasMateria[] = [
   PRACTICAS_CAPELLANIA_4, PRACTICAS_CAPELLANIA_5, PRACTICAS_BIBLICOS_AVANZADOS_1,
   PRACTICAS_BIBLICOS_AVANZADOS_2, PRACTICAS_BIBLICOS_AVANZADOS_3, PRACTICAS_BIBLICOS_AVANZADOS_4,
   PRACTICAS_BIBLICOS_AVANZADOS_5,
+  // Especialidades: liderazgo-administracion, obra-social
+  PRACTICAS_LIDERAZGO_ADMINISTRACION_1, PRACTICAS_LIDERAZGO_ADMINISTRACION_2, PRACTICAS_LIDERAZGO_ADMINISTRACION_3,
+  PRACTICAS_LIDERAZGO_ADMINISTRACION_4, PRACTICAS_LIDERAZGO_ADMINISTRACION_5, PRACTICAS_OBRA_SOCIAL_1,
+  PRACTICAS_OBRA_SOCIAL_2, PRACTICAS_OBRA_SOCIAL_3, PRACTICAS_OBRA_SOCIAL_4,
+  PRACTICAS_OBRA_SOCIAL_5,
 ];
 
 export const PRACTICAS_POR_MATERIA = new Map(LISTA.map((p) => [p.materia, p]));

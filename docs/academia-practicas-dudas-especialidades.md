@@ -538,3 +538,109 @@ conviene revisar. Nada de esto cambia lo que ya está en vivo: son decisiones pa
    pero no quita puntos (la lección solo dice que «muchos los relacionan»).
 3. Posible cruce con biblicos-avanzados-4 en los grupos judíos (L5); se escribieron al mismo tiempo. El pasaje de L5
    usa Hechos 23:8 en las dos versiones, con otra pregunta en cada una (la única cita de la lección sobre los grupos).
+
+# Liderazgo y administración y Obra social y misericordia
+
+## liderazgo-administracion-1 «Administración eclesiástica» (39 actividades, 78 versiones; 3 casos y 3 escenarios)
+1. Sin «por confirmar». Gobierno como la lección: el que administra no reemplaza al pastor ni al consejo, se decide según
+   los estatutos y con el quórum que piden, y el consejo aprueba el manual. De Hechos 15, «con toda la iglesia» solo como
+   descripción del pasaje, no como modelo para todas las iglesias.
+2. **Mirar:** las mujeres solo aparecen en servicios administrativos (la hermana con el don de administrar, la hermana
+   Rosa en la escuela bíblica, una líder de ministerio, la encargada del calendario), como en la lección; nadie ocupa un
+   cargo de gobierno. Es para no tomar posición, pero puede leerse como una.
+3. Lo legal tal como la lección: el IRS pide guardar la nómina 4 años y sugiere 3 para lo demás; en Texas se puede no
+   tener seguro de compensación laboral si se avisa (formulario DWC-005). Si se actualiza la lección, revisar estas
+   preguntas.
+
+## liderazgo-administracion-2 «Finanzas y transparencia» (42 actividades, 84 versiones; 3 casos y 2 escenarios)
+1. Sin «por confirmar». Sin tomar posición sobre los cargos: en el caso del empleado nuevo no se usa «ministra» (es «un
+   hermano para la limpieza»); «ancianos» solo dentro de la cita de 1 Timoteo 5:17.
+2. Impuestos e IRS solo con las palabras de la lección: «antes del 31 de enero» como la lección («muchas iglesias», con
+   el ejemplo resuelto), no como regla del IRS. Simplificación: en un par corto de relaciona, el Seguro Social del pastor
+   va sin «salvo que haya pedido a tiempo la exención» (como en la idea clave); la excepción está en el caso y en las
+   explicaciones.
+3. **Corregir la lección:** el objetivo 0 de L5 nombra 2 Corintios 8:21, pero el texto de esa lección no lo cita; se
+   cubrió con lo que sí dice (Nehemías 13:13, Lucas 16:2, Romanos 13:8).
+
+## liderazgo-administracion-3 «Equipos y voluntarios» (42 actividades, 84 versiones; 2 casos y 3 escenarios; misión «Cada uno en su lugar: los voluntarios de tu iglesia»)
+1. Sin «por confirmar». 1 Timoteo 3:10 solo para «sometidos a prueba primero» (no quién puede ser diácono); de Hechos 6,
+   «personas de buen testimonio», como la idea clave.
+2. Selección con menores y voluntarios que fallan, copiando la lección (el nuevo sirve primero en otra área, como la
+   bienvenida; solicitud, referencias, antecedentes y capacitación de protección; los «seis meses» solo como ejemplo).
+   El reporte en Texas tal como la lección: toda persona de inmediato (1-800-252-5400, o el 911 si hay peligro) y los
+   profesionales a más tardar en 24 horas.
+3. **Mirar:** la nota de L5 (al que falla se le habla en privado y con mansedumbre; si toca a los niños, se aparta del
+   puesto mientras se aclara) no es el tema de ningún objetivo; esa situación quedó en el objetivo 2 (prevenir el
+   cansancio).
+
+## liderazgo-administracion-4 «Planificación y proyectos ministeriales» (41 actividades, 82 versiones; 4 casos y 2 escenarios; misión «Un año de proyectos que sí se terminan»)
+1. Sin «por confirmar». Cargos: los casos no ponen al alumno dentro del consejo (el consejo pide y el alumno coordina);
+   los papeles femeninos son de coordinación de ministerio, como en la lección (la responsable del proyecto, la maestra
+   Carmen, una coordinadora de niños).
+2. Ejemplos del ayudante que aplican la lección sin datos nuevos (una campaña de tres sábados, un campamento de 40
+   jóvenes, la meta del coro, las visitas a 30 familias). En el cronograma de la lección, mover los muebles (semana 3) y
+   pintar (semanas 3 y 4) se cruzan; el orden lo decide la dependencia que da la lección (no se pinta antes de mover los
+   muebles).
+
+## liderazgo-administracion-5 «Marco legal de las organizaciones religiosas» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «La iglesia en regla: a César lo de César, y a Dios lo de Dios»)
+1. Sin «por confirmar». Sin posición política: la iglesia enseña los temas morales, ora por todos los candidatos, invita
+   a todos por igual a un foro y anima a votar sin decir por quién. El reporte en Texas como la lección: toda persona «de
+   inmediato» y los profesionales «a más tardar en 24 horas», sin pedirle a otro que lo haga por ellos; el clero no está
+   exceptuado.
+2. **Mirar:** en una situación de L5, una maestra le pide al administrador que reporte por ella el abuso de un alumno y
+   la buena es que lo reporte ella misma (aplica la frase de la lección a un caso concreto). En un caso de L6, la ciudad
+   niega el permiso a la iglesia y se lo da a un club social: solo se pregunta qué dice la ley RLUIPA y se propone
+   consultar a un abogado, sin conclusión legal.
+3. Ejemplos nuevos con los pasos de la lección (contratar a un conserje o a una recepcionista, una niña que se cae en la
+   escuela bíblica, un hermano que se cae en un escalón flojo).
+
+## obra-social-1 «Teología de la compasión» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Ojos para ver, manos para servir»)
+1. Sin «por confirmar» ni plazo de Texas. **Decidir:** evangelio y acción social (L6), solo con lo que afirma la lección
+   (Santiago 2, 1 Juan 3 y Efesios 2:10: las obras son el fruto y no salvan; «la Biblia une las dos cosas»; los artículos
+   5 y 6 del Pacto de Lausana y que Padilla lo llamó misión integral; la ayuda nunca se condiciona). «La evangelización es
+   primordial» va siempre como lo que dice el Pacto de Lausana. ¿Así está bien?
+2. Valen 0 por la postura de la lección: «Nunca le hablas de Jesús, porque basta con haberlo ayudado» (L3) y «la
+   compasión reemplaza al evangelio» (L6), con «nunca separó la compasión de la Palabra» y «nada lo reemplaza».
+3. Nada sobre por qué Dios permite una muerte: ante la viuda, la mejor es llorar con ella y orar, sin explicaciones. La
+   línea de L5 ordena por las citas de Hechos (la lección no trae fechas).
+
+## obra-social-2 «Diaconía y servicio» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Manos que sirven como Cristo»)
+1. Cargos y ministerio de la mujer (L1 y L2, por confirmar): ninguna actividad los pregunta. De Hechos 6, solo que la
+   iglesia escogió a siete de buen testimonio, llenos del Espíritu Santo y de sabiduría, para servir a las mesas (nunca
+   se pregunta «varones»); de Febe, solo que Pablo pidió que la ayudaran porque ella había ayudado a muchos (nunca
+   «diaconisa»). En los casos, el alumno ayuda al pastor o sirve en el equipo; nunca ocupa un cargo.
+2. 1 Timoteo 3:8-10 con el carácter que la lección pide a todos los que sirven (honestos, sin doblez, no codiciosos,
+   probados primero). **Decidir:** no se pregunta «no dados a mucho vino» (las iglesias difieren sobre el alcohol); es
+   fácil sumarla.
+3. Lo legal tal como la lección: el reporte en Texas (toda persona de inmediato, los profesionales a más tardar en 24
+   horas), la Publicación 526 del IRS y el 2-1-1.
+
+## obra-social-3 «Proyectos comunitarios» (37 actividades, 74 versiones; 3 casos y 2 escenarios; misión «El proyecto del barrio: de la oración a la celebración»)
+1. Sin «por confirmar». Lo legal solo con las palabras de la lección: la ley Bill Emerson, la Ley Pública 117-362, la
+   Ley del Donante de Buena Fe de Texas, las latas que no se reparten y «guía general, no consejo legal». Los cuidados con
+   los niños como la lección; el reporte del abuso exactamente como la lección: toda persona de inmediato y los
+   profesionales a más tardar en 24 horas.
+2. Situaciones de quien organiza un proyecto para el barrio (no la planificación interna de la iglesia), para no repetir
+   liderazgo-administracion-4.
+
+## obra-social-4 «Ayuda humanitaria y desastres» (42 actividades, 84 versiones; 3 casos y 3 escenarios; misión «Con orden y con misericordia en el desastre»)
+1. Sin «por confirmar»; el alumno no aparece como «diácono» (los cargos esperan la declaración); nada sobre por qué Dios
+   permite un desastre. Los números tal cual (15 litros por persona y por día, «un mínimo, nunca un máximo»; 1991, 2004,
+   46/182, 58/114, 2018, nueve compromisos, 2023; 1-800-252-5400 y 911); el reporte en Texas como la lección (toda
+   persona de inmediato, los profesionales a más tardar en 24 horas); FEMA, la Publicación 3833 del IRS y la inmigración
+   (abogado o representante acreditado, nunca un notario) como la lección.
+2. **Corregir la lección (L2):** el cuadro pone «No usar la ayuda para la política» en la neutralidad y «No condicionar
+   la ayuda a la fe ni a los votos» en la independencia; las dos tocan la política y se confunden. El relaciona sigue el
+   cuadro tal cual.
+3. En los escenarios de seguridad (voluntarios sin equipo de protección, un albergue sin luz de noche ni baños separados),
+   las opciones a medias valen 0, no 1.
+
+## obra-social-5 «Voluntariado y alianzas» (36 actividades, 72 versiones; 3 casos y 2 escenarios; misión «Juntos por el barrio: las alianzas de tu iglesia»)
+1. Sin «por confirmar»; donde la lección habla de diferencias de doctrina entre iglesias, sin tomar posición. Lo legal
+   solo como la lección (la regla del 4 de marzo de 2024, vigente desde el 3 de abril de 2024; las órdenes 13279 y 13559;
+   «guía general, no consejo legal»); Texas: toda persona de inmediato, los profesionales a más tardar en 24 horas.
+2. **Mirar (aplicaciones que no están al pie de la letra):** un mensaje antes de recibir una despensa pagada con fondo
+   federal se marca como no permitido (la regla de ofrecerlo «por separado, en tiempo o en lugar»); si la evaluación de
+   una alianza sale bien, «seguir con ella por escrito y volver a evaluarla en seis meses» (la lección no da regla para
+   renovar); ante una clínica que reparte folletos contra los valores del proyecto, «hablar con la directora y revisar
+   juntos los valores».
