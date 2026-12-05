@@ -1,7 +1,9 @@
 // Lo que piden las pantallas del motor de prácticas al servidor (server/academia-practicas.ts).
 import { useQuery } from "@tanstack/react-query";
-import type {
-  CaminoMateria, Devolucion, IntentoVista, JuegoVista, MedallaPractica, PracticaDelDiaResumen, PracticaLeccionVista, RespuestaPractica, ResultadoPractica,
+import {
+  REPRODUCTOR,
+  type CaminoMateria, type Devolucion, type IntentoVista, type JuegoVista, type MedallaPractica, type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica,
+  type ResultadoPractica,
 } from "@shared/practicas";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 
@@ -41,12 +43,14 @@ export function useMedallas(activo = true) {
   });
 }
 
+// (`reproductor`: la versión de este reproductor; el servidor solo le da las formas y modalidades que conoce)
 export const empezarLeccion = (leccionId: string) =>
-  pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/empezar`, { modo: "cuenta" });
+  pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/empezar`, { modo: "cuenta", reproductor: REPRODUCTOR });
 export const empezarReto = (leccionId: string) =>
   pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/reto`, {});
-export const empezarMision = (materiaId: string) => pedir<IntentoVista>("POST", `/api/academia/practicas/materia/${encodeURIComponent(materiaId)}/mision`, {});
-export const practicaDelDia = () => pedir<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }>("GET", "/api/academia/practicas/dia");
+export const empezarMision = (materiaId: string) =>
+  pedir<IntentoVista>("POST", `/api/academia/practicas/materia/${encodeURIComponent(materiaId)}/mision`, { reproductor: REPRODUCTOR });
+export const practicaDelDia = () => pedir<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }>("GET", `/api/academia/practicas/dia?reproductor=${REPRODUCTOR}`);
 export const responder = (intento: number, n: number, respuesta: RespuestaPractica) =>
   pedir<Devolucion>("POST", `/api/academia/practicas/intento/${intento}/responder`, { n, respuesta });
 export const pedirPista = (intento: number, n: number) => pedir<{ apoyo: string }>("POST", `/api/academia/practicas/intento/${intento}/pista`, { n });

@@ -11,7 +11,7 @@ import { pool } from "./db";
 import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
   ESCALON_FIRME, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
-  intercalarPorLeccion, medallaPractica, minutosDe, notaIntento, problemaDePesos, siguienteEscalon,
+  conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, reproductorDe, siguienteEscalon,
   type CaminoMateria, type Devolucion, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
   type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
@@ -19,7 +19,7 @@ import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
 import { BANCOS, CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
-import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, nuevoEstado, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
 import {
@@ -287,6 +287,8 @@ function vistaIntento(f: FilaIntento): IntentoVista {
         leccion: f.modo === "guiada" || f.modo === "cuenta" || f.modo === "reto" ? null : leccionPorId(e.leccion)?.leccion.titulo ?? null,
         vista: vistaDe(a, e),
         hecha: e.terminada,
+        // (las modalidades lo usan al retomar un intento a medias: el escalón del concurso, las cajas, el candado)
+        puntaje: e.terminada ? (e.puntaje ?? 0) : null,
       };
     }),
     // (en la que cuenta, la actividad con pista vale la mitad)
@@ -324,31 +326,43 @@ function formasDe(actividades: Actividad[]): string[] {
   return [...nombres];
 }
 
-/** La modalidad de un intento, al azar (en la que cuenta, nunca contra el reloj). */
-function modalidadPara(modo: ModoPractica, semilla: number): Modalidad {
+/**
+ * La modalidad de un intento, al azar (en la que cuenta, nunca contra el reloj). `reproductor`: la versión del
+ * reproductor del teléfono (el de antes no conoce las modalidades nuevas).
+ */
+function modalidadPara(modo: ModoPractica, semilla: number, reproductor: number): Modalidad {
   // (el reto de dominio va sin adornos: se trata de saberlo todo, no de los puntos)
-  if (modo === "reto") return "camino";
-  const posibles = MODALIDADES.filter((x) => modo !== "cuenta" || x !== "reloj");
+  const posibles = modalidadesPara(modo, reproductor);
   return posibles[numeroDe(`modalidad:${semilla}`) % posibles.length];
 }
 
-async function crearIntento(userId: number, modo: ModoPractica, materiaId: string, leccionId: string | null, prueba: boolean, items: EstadoItem[], semilla: number): Promise<FilaIntento> {
+async function crearIntento(
+  userId: number,
+  modo: ModoPractica,
+  materiaId: string,
+  leccionId: string | null,
+  prueba: boolean,
+  items: EstadoItem[],
+  semilla: number,
+  reproductor: number = 1,
+): Promise<FilaIntento> {
   const { rows } = await pool.query(
     `INSERT INTO academia_practicas_intentos (user_id, modo, materia_id, leccion_id, prueba, items, modalidad) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)
      RETURNING id, user_id, modo, materia_id, leccion_id, prueba, items, terminado_at, modalidad`,
-    [userId, modo, materiaId, leccionId, prueba, JSON.stringify(items), modalidadPara(modo, semilla)],
+    [userId, modo, materiaId, leccionId, prueba, JSON.stringify(items), modalidadPara(modo, semilla, reproductor)],
   );
   return rows[0] as FilaIntento;
 }
 
 /**
  * Las actividades de un intento con su forma de jugar: variadas (una forma no se repite mientras haya otras) y
- * distintas en cada intento, para que nadie sepa con qué se va a encontrar.
+ * distintas en cada intento, para que nadie sepa con qué se va a encontrar. Solo las que conoce el reproductor del
+ * teléfono (la primera de cada pieza, todos).
  */
-function conFormatos(lista: { leccion: string; a: Actividad; version: number }[], modo: ModoPractica, semilla: number): EstadoItem[] {
+function conFormatos(lista: { leccion: string; a: Actividad; version: number }[], modo: ModoPractica, semilla: number, reproductor: number): EstadoItem[] {
   const usados = new Map<string, number>();
   return lista.map(({ leccion, a, version }, k) => {
-    const posibles = formatosPosibles(a, version, modo);
+    const posibles = formatosPosibles(a, version, modo).filter((f) => conoce(reproductor, f));
     const menos = Math.min(...posibles.map((f) => usados.get(f) ?? 0));
     const candidatos = posibles.filter((f) => (usados.get(f) ?? 0) === menos);
     const formato = candidatos[numeroDe(`${semilla}:${leccion}:${a.id}:${k}`) % candidatos.length];
@@ -378,7 +392,7 @@ const versionPara = (a: Actividad, vuelta: number) => ((vuelta % a.versiones.len
  * La práctica de una lección: una sola, la que cuenta, completa (desde el 26-nov junta lo de la guiada: el Relámpago del
  * comienzo y la pista, que deja esa actividad en la mitad). Se repite sin límite y vale la mejor.
  */
-async function empezarLeccion(acceso: Acceso, leccionId: string): Promise<{ error: number; message: string } | IntentoVista> {
+async function empezarLeccion(acceso: Acceso, leccionId: string, reproductor: number = 1): Promise<{ error: number; message: string } | IntentoVista> {
   const p = await practicaDeLeccion(acceso, leccionId);
   if (!p) return { error: 404, message: "No se encontró la lección." };
   if (p.falta) return { error: 409, message: p.falta };
@@ -399,8 +413,8 @@ async function empezarLeccion(acceso: Acceso, leccionId: string): Promise<{ erro
   const actividades = actividadesDe(leccionId) ?? [];
   const semilla = randomInt(1, 2 ** 31 - 1);
   const lista = ordenVariado(actividades.map((a) => ({ leccion: leccionId, a, version: versionPara(a, vuelta) })), semilla);
-  const items = conFormatos(lista, modo, semilla);
-  return vistaIntento(await crearIntento(userId, modo, p.materia.id, leccionId, p.prueba, items, semilla));
+  const items = conFormatos(lista, modo, semilla, reproductor);
+  return vistaIntento(await crearIntento(userId, modo, p.materia.id, leccionId, p.prueba, items, semilla, reproductor));
 }
 
 /**
@@ -515,6 +529,12 @@ function resumenRespuesta(a: Actividad, e: EstadoItem, r: RespuestaPractica): un
       return { elegida: String(res.letra ?? "") || null };
     case "globos":
       return { reventadas: Array.isArray(res.reventadas) ? res.reventadas.length : 0 };
+    case "laberinto": {
+      const x = (Number.isInteger(res.puerta) ? e.rondas?.[0]?.cruces?.[e.paso]?.puertas?.[res.puerta] : undefined) as { v: number; i: number } | undefined;
+      return { elegida: x ? ((a.versiones[x.v] as any)?.afirmaciones?.[x.i]?.texto ?? null) : null };
+    }
+    case "carrera":
+      return { elegida: v.pares?.[opcionesCarrera(e)[res.opcion] ?? -1]?.[1] ?? null };
     case "cual-falsa": {
       const x = ronda?.items?.[res.frase];
       return { elegida: x ? (a.versiones[x.v] as any).afirmaciones[x.i].texto : null };
@@ -739,7 +759,7 @@ async function resumenDelDia(userId: number): Promise<PracticaDelDiaResumen> {
   return { pendientes: Number(f.pendientes ?? 0), proxima: iso(f.proxima), firmes: Number(f.firmes ?? 0), total: Number(f.total ?? 0) };
 }
 
-async function practicaDelDia(userId: number): Promise<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }> {
+async function practicaDelDia(userId: number, reproductor: number = 1): Promise<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }> {
   // la de hoy a medias se retoma
   const { rows: abiertos } = await pool.query(
     `SELECT id FROM academia_practicas_intentos WHERE user_id = $1 AND modo = 'dia' AND terminado_at IS NULL AND created_at >= $2 ORDER BY id DESC LIMIT 1`,
@@ -767,8 +787,9 @@ async function practicaDelDia(userId: number): Promise<IntentoVista | { vacio: t
     }),
     "dia",
     semilla,
+    reproductor,
   );
-  return vistaIntento(await crearIntento(userId, "dia", elegidas[0].materia, null, false, items, semilla));
+  return vistaIntento(await crearIntento(userId, "dia", elegidas[0].materia, null, false, items, semilla, reproductor));
 }
 
 // ---------------------------------------------------------------- el camino y la misión
@@ -819,7 +840,7 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
   };
 }
 
-async function empezarMision(acceso: Acceso, m: MateriaDef): Promise<{ error: number; message: string } | IntentoVista> {
+async function empezarMision(acceso: Acceso, m: MateriaDef, reproductor: number = 1): Promise<{ error: number; message: string } | IntentoVista> {
   const c = await caminoDe(acceso, m);
   if (!acceso.userId) return { error: 401, message: "Entra con tu cuenta." };
   const modo = await modoDe(acceso, m.id);
@@ -843,8 +864,9 @@ async function empezarMision(acceso: Acceso, m: MateriaDef): Promise<{ error: nu
     elegidas.map((x) => ({ leccion: x.l, a: x.a, version: versionPara(x.a, (escalon.get(claveDe(x.l, x.a.id)) ?? 0) + 1) })),
     "mision",
     semilla,
+    reproductor,
   );
-  return vistaIntento(await crearIntento(userId, "mision", m.id, null, modo.prueba, items, semilla));
+  return vistaIntento(await crearIntento(userId, "mision", m.id, null, modo.prueba, items, semilla, reproductor));
 }
 
 // ---------------------------------------------------------------- los juegos libres
@@ -939,9 +961,10 @@ export function registerAcademiaPracticasRoutes(app: Express) {
     try {
       const acceso = await conCuenta(req, res);
       if (!acceso) return;
-      // (desde el 26-nov hay una sola práctica: el `modo` que mande un teléfono con la versión de antes no cambia nada)
+      // (desde el 26-nov hay una sola práctica: el `modo` que mande un teléfono con la versión de antes no cambia nada;
+      // `reproductor`, la versión del reproductor, decide si le tocan las formas y modalidades nuevas)
       if (frenar(`prac-empezar:${acceso.userId}`, 800)) return res.status(429).json({ message: "Espera un momento." });
-      enviar(res, await enFila(acceso.userId, () => empezarLeccion(acceso, String(req.params.leccionId))));
+      enviar(res, await enFila(acceso.userId, () => empezarLeccion(acceso, String(req.params.leccionId), reproductorDe(req.body?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, empezar:", err);
       res.sendStatus(500);
@@ -1018,7 +1041,7 @@ export function registerAcademiaPracticasRoutes(app: Express) {
     try {
       const acceso = await conCuenta(req, res);
       if (!acceso) return;
-      enviar(res, await enFila(acceso.userId, () => practicaDelDia(acceso.userId)));
+      enviar(res, await enFila(acceso.userId, () => practicaDelDia(acceso.userId, reproductorDe(req.query?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, del día:", err);
       res.sendStatus(500);
@@ -1056,7 +1079,7 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       const m = materiaPorId(String(req.params.materiaId));
       if (!m) return res.status(404).json({ message: "No se encontró la materia." });
       if (frenar(`prac-mision:${acceso.userId}`, 800)) return res.status(429).json({ message: "Espera un momento." });
-      enviar(res, await enFila(acceso.userId, () => empezarMision(acceso, m)));
+      enviar(res, await enFila(acceso.userId, () => empezarMision(acceso, m, reproductorDe(req.body?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, misión:", err);
       res.sendStatus(500);

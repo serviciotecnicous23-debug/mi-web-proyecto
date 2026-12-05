@@ -69,13 +69,28 @@ export const ordenDeLista = (a: Actividad, e: EstadoItem): number[] => (a.pieza 
 const conFecha = (l: { textos: string[]; fechas: (string | null)[] }, k: number) => (l.fechas[k] ? `${l.textos[k]} (${l.fechas[k]})` : l.textos[k]);
 
 /** Las formas que se arman por rondas (`EstadoItem.rondas`). */
-const POR_RONDAS = new Set<Formato>(["relampago", "elige", "elige-pareja", "intruso", "donde-va", "cual-falsa", "anagrama", "sopa", "crucigrama", "arma", "memoria", "atrapa", "adivina", "globos"]);
+const POR_RONDAS = new Set<Formato>(["relampago", "elige", "elige-pareja", "intruso", "donde-va", "cual-falsa", "anagrama", "sopa", "crucigrama", "arma", "memoria", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
 
 /** Todas las afirmaciones de una actividad de verdad o error (de todas sus versiones), con su versión. */
 function afirmacionesDe(a: Actividad): { v: number; i: number; verdad: boolean }[] {
   if (a.pieza !== "verdad") return [];
   return a.versiones.flatMap((v, vi) => v.afirmaciones.map((x, i) => ({ v: vi, i, verdad: x.verdad })));
 }
+
+/** Las afirmaciones de todas las versiones sin repetir (dos versiones pueden traer la misma frase). */
+function afirmacionesDistintas(a: Actividad): { v: number; i: number; verdad: boolean }[] {
+  const vistas = new Set<string>();
+  return afirmacionesDe(a).filter((x) => {
+    const t = normalizar((a.versiones[x.v] as any).afirmaciones[x.i].texto);
+    if (vistas.has(t)) return false;
+    vistas.add(t);
+    return true;
+  });
+}
+
+/** «Memoria» y «Carrera de asociaciones»: de 3 a 5 parejas con todos sus textos distintos. */
+const parejasDistintas = (v: any) =>
+  (v.pares?.length ?? 0) >= 3 && v.pares.length <= 5 && new Set((v.pares as string[][]).flat().map((x) => normalizar(x))).size === v.pares.length * 2;
 
 /** Si se puede jugar «¿Cuál no va?»: un grupo con 3 frases o más y otro grupo con alguna. */
 function intrusoPosible(v: any): boolean {
@@ -119,13 +134,16 @@ export function formatosPosibles(a: Actividad, version: number, modo: ModoPracti
       case "arma":
         return !!trozosDe(v.texto);
       case "memoria":
-        return (v.pares?.length ?? 0) >= 3 && v.pares.length <= 5 && new Set((v.pares as string[][]).flat().map((x) => normalizar(x))).size === v.pares.length * 2;
+      case "carrera":
+        return parejasDistintas(v);
       case "atrapa":
         return grupoParaAtrapar(v) != null;
       case "adivina":
         return adivinables(v.texto).length > 0;
       case "globos":
         return !!globosDe(a, 1, "posible");
+      case "laberinto":
+        return !!crucesDe(a, 1, "posible");
       default:
         return true;
     }
@@ -135,11 +153,13 @@ export function formatosPosibles(a: Actividad, version: number, modo: ModoPracti
 /** Las formas de cada pieza, de la más difícil a la más fácil (el reto de dominio usa la más difícil que se pueda). */
 const DIFICULTAD: Partial<Record<Pieza, Formato[]>> = {
   completa: ["escribe", "crucigrama", "adivina", "anagrama", "elige", "sopa", "arma", "banco"],
-  relaciona: ["parejas", "memoria", "elige-pareja"],
+  // (la carrera da cada pareja con las que quedan, y la última sale sola: más fácil que la memoria)
+  relaciona: ["parejas", "memoria", "carrera", "elige-pareja"],
   clasifica: ["recuadros", "atrapa", "intruso", "desliza"],
   ordena: ["lista", "donde-va", "escalones"],
   linea: ["lista", "donde-va", "escalones"],
-  verdad: ["cual-falsa", "globos", "verdad-o-error"],
+  // (en el laberinto se compara una verdad con un error, y basta saber una de las dos: la más fácil)
+  verdad: ["cual-falsa", "globos", "verdad-o-error", "laberinto"],
   error: ["detective", "frases"],
   situacion: ["chat", "opciones"],
 };
@@ -452,18 +472,45 @@ function adivinables(texto: string): number[] {
 
 /** «Globos»: las afirmaciones que suben (de todas las versiones y sin repetir: hasta 3 verdades y 3 errores, 2 o más de cada una). */
 function globosDe(a: Actividad, semilla: number, clave: string): { v: number; i: number }[] | null {
-  const vistas = new Set<string>();
-  const todas = afirmacionesDe(a).filter((x) => {
-    const t = normalizar((a.versiones[x.v] as any).afirmaciones[x.i].texto);
-    if (vistas.has(t)) return false;
-    vistas.add(t);
-    return true;
-  });
+  const todas = afirmacionesDistintas(a);
   const verdades = todas.filter((x) => x.verdad);
   const errores = todas.filter((x) => !x.verdad);
   if (verdades.length < 2 || errores.length < 2) return null;
   const elegidas = [...tomar(verdades, 3, semilla, `${clave}:globos:v`), ...tomar(errores, 3, semilla, `${clave}:globos:e`)];
   return mezclar(elegidas.length, semilla, `${clave}:globos`).map((k) => ({ v: elegidas[k].v, i: elegidas[k].i }));
+}
+
+type Puerta = { v: number; i: number };
+/**
+ * «Laberinto» (4-dic): los cruces, de 2 a 4 (los que alcancen), cada uno con una verdad y un error de todas las
+ * versiones y sin repetir (las mismas condiciones que Globos: 2 o más de cada uno). Las dos puertas de cada cruce van en
+ * un orden al azar: la vista no dice cuál es la verdadera.
+ */
+function crucesDe(a: Actividad, semilla: number, clave: string): { puertas: Puerta[] }[] | null {
+  const todas = afirmacionesDistintas(a);
+  const verdades = todas.filter((x) => x.verdad);
+  const errores = todas.filter((x) => !x.verdad);
+  const n = Math.min(4, verdades.length, errores.length);
+  if (n < 2) return null;
+  const vs = tomar(verdades, n, semilla, `${clave}:laberinto:v`);
+  const es = tomar(errores, n, semilla, `${clave}:laberinto:e`);
+  return vs.map((x, k) => {
+    const par = [x, es[k]];
+    return { puertas: mezclar(2, semilla, `${clave}:laberinto:${k}`).map((j) => ({ v: par[j].v, i: par[j].i })) };
+  });
+}
+
+/** Una afirmación de cualquier versión (para las puertas del laberinto). */
+const afirmacion = (a: Actividad, x: Puerta) => (a.versiones[x.v] as any).afirmaciones[x.i] as { texto: string; verdad: boolean; explica: string; apoyo: string; ref?: string };
+
+/**
+ * «Carrera de asociaciones» (4-dic): las parejas de la derecha que quedan para el paso en que va, en el orden en que se
+ * muestran (sus números de pareja). Las ideas de la izquierda salen en el orden de `rondas[0].salida`.
+ */
+export function opcionesCarrera(e: EstadoItem, paso: number = e.paso): number[] {
+  const salida = (e.rondas?.[0]?.salida ?? []) as number[];
+  const resueltas = new Set(salida.slice(0, paso));
+  return (e.orden.derecha ?? []).filter((k) => !resueltas.has(k));
 }
 
 /** Arma las rondas de una forma por pasos (null si la forma no las usa). */
@@ -603,6 +650,13 @@ function rondasDe(a: Actividad, v: any, f: Formato, semilla: number, clave: stri
       const items = globosDe(a, semilla, clave);
       return items ? [{ items }] : null;
     }
+    case "laberinto": {
+      const cruces = crucesDe(a, semilla, clave);
+      return cruces ? [{ cruces }] : null;
+    }
+    case "carrera":
+      // (el orden en que salen las ideas de la izquierda; las de la derecha van en `orden.derecha`)
+      return parejasDistintas(v) ? [{ salida: mezclar(v.pares.length, semilla, `${clave}:carrera`) }] : null;
     default:
       return null;
   }
@@ -660,8 +714,10 @@ export function nuevoEstado(leccion: string, a: Actividad, version: number, semi
       break;
   }
   const rondas = rondasDe(a, v, f, semilla, clave);
-  // (si la sopa, el crucigrama o los trozos no se pudieron armar, la actividad va en su forma de siempre)
-  if (!rondas && (f === "sopa" || f === "crucigrama" || f === "arma" || f === "atrapa" || f === "globos" || f === "adivina") && f !== posibles[0]) return nuevoEstado(leccion, a, version, semilla, posibles[0]);
+  // (si la sopa, el crucigrama, los trozos, el laberinto o la carrera no se pudieron armar, la actividad va en su forma
+  // de siempre)
+  if (!rondas && (f === "sopa" || f === "crucigrama" || f === "arma" || f === "atrapa" || f === "globos" || f === "adivina" || f === "laberinto" || f === "carrera") && f !== posibles[0])
+    return nuevoEstado(leccion, a, version, semilla, posibles[0]);
   if (f === "adivina") {
     orden.dichas = [];
     orden.fallos = [0];
@@ -694,6 +750,12 @@ export function nuevoEstado(leccion: string, a: Actividad, version: number, semi
       break;
     case "globos":
       total = 1;
+      break;
+    case "laberinto":
+      total = rondas?.[0]?.cruces?.length ?? 1;
+      break;
+    case "carrera":
+      total = v.pares.length;
       break;
     default:
       total = pasosDe(a, version);
@@ -895,6 +957,34 @@ export function vistaDe(a: Actividad, e: EstadoItem): ItemVista {
       const r = e.rondas![0];
       return { pieza: "verdad", formato: "globos", consigna: COMO_SE_JUEGA.globos, frases: (r.items as { v: number; i: number }[]).map((x) => (a.versiones[x.v] as any).afirmaciones[x.i].texto as string) };
     }
+    case "laberinto": {
+      const cruce = (e.rondas![0].cruces as { puertas: Puerta[] }[])[p];
+      return {
+        pieza: "verdad",
+        formato: "laberinto",
+        consigna: COMO_SE_JUEGA.laberinto,
+        puertas: cruce.puertas.map((x) => afirmacion(a, x).texto),
+        // (cómo le fue en los cruces de antes: para dibujar el camino recorrido)
+        pasados: e.puntajes.slice(0, p).map((x) => x >= 1),
+        paso: p,
+        pasos: total,
+      };
+    }
+    case "carrera": {
+      const v: any = versionDe(a, e);
+      const salida = e.rondas![0].salida as number[];
+      return {
+        pieza: "relaciona",
+        formato: "carrera",
+        consigna: consigna(v),
+        idea: v.pares[salida[p]][0],
+        opciones: opcionesCarrera(e, p).map((k) => v.pares[k][1] as string),
+        // (las parejas ya resueltas: se muestran con su pareja buena y cómo le fue)
+        hechas: salida.slice(0, p).map((k, j) => ({ idea: v.pares[k][0] as string, pareja: v.pares[k][1] as string, acierto: (e.puntajes[j] ?? 0) >= 1 })),
+        paso: p,
+        pasos: total,
+      };
+    }
     default:
       break;
   }
@@ -1011,6 +1101,22 @@ export function pistaDe(a: Actividad, e: EstadoItem): string {
     const suben = new Set((e.rondas[0].items as { v: number; i: number }[]).map((x) => `${x.v}:${x.i}`));
     const otra = afirmacionesDe(a).find((x) => !suben.has(`${x.v}:${x.i}`));
     return otra ? ((a.versiones[otra.v] as any).afirmaciones[otra.i].apoyo ?? "") : "";
+  }
+  if (f === "laberinto" && e.rondas) {
+    // (como en Globos, la de una afirmación que no está en el laberinto; si se usaron todas, la de otro cruce, primero
+    // de uno ya pasado. Nunca una frase que sea la de una sola de las puertas de este cruce, porque la delataría, salvo
+    // que esa frase sostenga a la vez verdades y errores de la actividad: entonces no dice cuál es cuál)
+    const cruces = e.rondas[0].cruces as { puertas: Puerta[] }[];
+    const p = Math.min(e.paso, cruces.length - 1);
+    const n = (x: Puerta) => normalizar(afirmacion(a, x).apoyo ?? "");
+    const delCruce = cruces[p].puertas.map(n);
+    const todas = afirmacionesDe(a);
+    const general = (ap: string) => todas.some((x) => x.verdad && n(x) === ap) && todas.some((x) => !x.verdad && n(x) === ap);
+    const sirve = (x: Puerta) => !!n(x) && (delCruce.filter((y) => y === n(x)).length !== 1 || general(n(x)));
+    const usadas = new Set(cruces.flatMap((c) => c.puertas.map((x) => `${x.v}:${x.i}`)));
+    const otros = [...cruces.slice(0, p).reverse(), ...cruces.slice(p + 1)].flatMap((c) => [...c.puertas].sort((x, y) => Number(afirmacion(a, y).verdad) - Number(afirmacion(a, x).verdad)));
+    const elegida = [...afirmacionesDistintas(a).filter((x) => !usadas.has(`${x.v}:${x.i}`)), ...otros].find(sirve);
+    return elegida ? afirmacion(a, elegida).apoyo : "";
   }
   if (a.pieza === "verdad") return v.afirmaciones[Math.min(e.paso, v.afirmaciones.length - 1)].apoyo;
   return v.apoyo ?? "";
@@ -1322,6 +1428,57 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
         explica: bien < items.length ? `Eran verdad: ${items.filter((_, d) => verdaderas[d]).map((x) => String(afirm(x).texto).replace(/[.。]+$/, "")).join("; ")}.` : "",
         apoyo: base.apoyo,
         ref: base.ref ?? null,
+      };
+      break;
+    }
+    case "laberinto": {
+      // (cada cruce es un paso: vale si eligió la puerta de la verdad al primer intento)
+      const cruces = e.rondas![0].cruces as { puertas: Puerta[] }[];
+      const cruce = cruces[e.paso];
+      const buena = cruce.puertas.findIndex((x) => afirmacion(a, x).verdad);
+      const bien = entero(res.puerta, cruce.puertas.length) === buena;
+      const pasados = [...e.puntajes.map((x) => x >= 1), bien];
+      const verdadDe = (c: { puertas: Puerta[] }) => afirmacion(a, c.puertas.find((x) => afirmacion(a, x).verdad)!);
+      const errorDe = (c: { puertas: Puerta[] }) => afirmacion(a, c.puertas.find((x) => !afirmacion(a, x).verdad)!);
+      // al salir: el recorrido entero (cada cruce con su verdad, su error y por qué es un error) y lo que se falló
+      const fallados = ultimo ? cruces.filter((_, j) => !pasados[j]) : [];
+      const base = verdadDe(ultimo && fallados.length ? fallados[0] : cruce);
+      c = {
+        puntaje: bien ? 1 : 0,
+        correccion: {
+          pieza: "verdad",
+          formato: "laberinto",
+          correcta: buena,
+          recorrido: ultimo ? cruces.map((x, j) => ({ verdadera: verdadDe(x).texto, falsa: errorDe(x).texto, acierto: pasados[j], explica: errorDe(x).explica })) : null,
+        },
+        explica: ultimo
+          ? fallados.length
+            ? `${fallados.length === 1 ? "Era verdad" : "Eran verdad"}: ${fallados.map((x) => verdadDe(x).texto.replace(/[.。]+$/, "")).join("; ")}.`
+            : ""
+          : bien
+            ? ""
+            : `Era verdad: ${verdadDe(cruce).texto}`,
+        apoyo: base.apoyo,
+        ref: base.ref ?? null,
+      };
+      break;
+    }
+    case "carrera": {
+      // (cada idea que sale a la pista es un paso: vale si tocó su pareja al primer toque; un error cuenta y sigue)
+      const salida = e.rondas![0].salida as number[];
+      const i = salida[e.paso];
+      const opciones = opcionesCarrera(e);
+      const k = entero(res.opcion, opciones.length);
+      const bien = k >= 0 && opciones[k] === i;
+      const par = (x: number) => `${v.pares[x][0]} va con: ${v.pares[x][1]}.`;
+      // al llegar a la meta: las parejas que se fallaron en toda la carrera
+      const falladas = ultimo ? salida.slice(0, e.paso + 1).filter((_, j) => (j < e.paso ? (e.puntajes[j] ?? 0) < 1 : !bien)) : [];
+      c = {
+        puntaje: bien ? 1 : 0,
+        correccion: { pieza: "relaciona", formato: "carrera", correcta: opciones.indexOf(i) },
+        explica: ultimo ? [...falladas.map(par), v.explica].filter(Boolean).join(" ") : bien ? "" : par(i),
+        apoyo: v.apoyo,
+        ref: v.ref ?? null,
       };
       break;
     }

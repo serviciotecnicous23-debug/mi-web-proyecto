@@ -71,10 +71,10 @@ export const esCalificable = (p: Pieza) => !PIEZAS_FORMATIVAS.includes(p);
 export const FORMATOS = {
   tarjetas: ["relampago"],
   completa: ["banco", "elige", "escribe", "anagrama", "sopa", "crucigrama", "arma", "adivina"],
-  relaciona: ["parejas", "elige-pareja", "memoria"],
+  relaciona: ["parejas", "elige-pareja", "memoria", "carrera"],
   clasifica: ["recuadros", "desliza", "intruso", "atrapa"],
   ordena: ["lista", "escalones", "donde-va"],
-  verdad: ["verdad-o-error", "cual-falsa", "globos"],
+  verdad: ["verdad-o-error", "cual-falsa", "globos", "laberinto"],
   error: ["frases", "detective"],
   situacion: ["opciones", "chat"],
   explica: ["texto"],
@@ -104,6 +104,7 @@ export const NOMBRE_FORMATO: Record<Formato, string> = {
   parejas: "Relaciona",
   "elige-pareja": "Elige la pareja",
   memoria: "Memoria",
+  carrera: "Carrera de asociaciones",
   recuadros: "Clasifica",
   desliza: "Desliza",
   intruso: "¿Cuál no va?",
@@ -114,6 +115,7 @@ export const NOMBRE_FORMATO: Record<Formato, string> = {
   "verdad-o-error": "¿Verdad o error?",
   "cual-falsa": "¿Cuál es falsa?",
   globos: "Globos",
+  laberinto: "Laberinto",
   frases: "Encuentra el error",
   detective: "Detective",
   opciones: "Situación",
@@ -136,6 +138,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   parejas: "Toca una idea de la izquierda y después su pareja de la derecha.",
   "elige-pareja": "Toca lo que corresponde a la idea de arriba.",
   memoria: "Destapa dos cartas: si van juntas, quedan a la vista.",
+  carrera: "Las ideas salen de a una en la pista: toca abajo la que va con cada una.",
   recuadros: "Toca una frase y después el recuadro del grupo donde va.",
   desliza: "Lleva cada frase a su lado: deslízala o toca el grupo.",
   intruso: "Tres frases van juntas y una no. Toca la que no va.",
@@ -146,6 +149,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   "verdad-o-error": "¿Es verdad o es un error? Desliza o toca.",
   "cual-falsa": "Toca la frase que se pide.",
   globos: "Los globos suben con frases: revienta solo las que son verdad.",
+  laberinto: "En cada cruce del laberinto, entra por la puerta que dice la verdad.",
   frases: "Una de estas frases tiene un error. Tócala.",
   detective: "Lee el texto como un detective y toca la frase que tiene un error.",
   opciones: "Elige qué harías o qué dirías.",
@@ -158,20 +162,135 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
 export const PIEZAS_POR_PASOS: readonly Pieza[] = ["verdad", "mapa", "escenario", "caso"];
 
 /**
- * La modalidad de cada intento (se elige al azar): cambia cómo se ven el avance y los puntos, nunca la nota.
+ * La modalidad de cada intento (se elige al azar): cambia cómo se ven el avance y los puntos, nunca la nota, y ninguna
+ * hace más fácil ni más difícil una actividad (nada de comodines).
  * - camino: la llama que avanza;
  * - escalera: cada acierto sube un escalón y cada error baja uno; arriba hay un premio de puntos;
  * - racha: los aciertos seguidos multiplican los puntos (×2 desde 3, ×3 desde 6);
- * - reloj: responder en menos de 20 segundos da puntos de más (nunca en la que cuenta: ahí no hay reloj).
+ * - reloj: responder en menos de 20 segundos da puntos de más (nunca en la que cuenta: ahí no hay reloj);
+ * - concurso: una escalera de premios con dos seguros; cada actividad bien hecha sube un escalón (4-dic);
+ * - ruleta: antes de cada actividad, la ruleta cae en un desafío de puntos para esa actividad;
+ * - cajas: las actividades son cajas cerradas; el alumno elige cuál abrir y cada una guarda un premio;
+ * - escape: una sala cerrada; cada actividad bien hecha enciende una casilla del candado.
+ * Las cuatro últimas cuentan por actividad (no por paso): una actividad sale bien con el 80 % (`ACIERTO_MODALIDAD`).
  */
-export const MODALIDADES = ["camino", "escalera", "racha", "reloj"] as const;
+export const MODALIDADES = ["camino", "escalera", "racha", "reloj", "concurso", "ruleta", "cajas", "escape"] as const;
 export type Modalidad = (typeof MODALIDADES)[number];
 export const NOMBRE_MODALIDAD: Record<Modalidad, { nombre: string; regla: string }> = {
   camino: { nombre: "El camino de la llama", regla: "Cada actividad enciende un poco más la llama." },
   escalera: { nombre: "Escalera de fuego", regla: "Cada acierto sube un escalón y cada error baja uno. Llega arriba para el premio." },
   racha: { nombre: "Racha encendida", regla: "Los aciertos seguidos multiplican tus puntos: ×2 desde 3 y ×3 desde 6." },
   reloj: { nombre: "Contra el reloj", regla: "Si respondes bien en menos de 20 segundos, ganas puntos de más." },
+  concurso: { nombre: "Concurso de conocimientos", regla: "Cada actividad bien hecha sube un escalón de premios; si fallas, bajas al último seguro." },
+  ruleta: { nombre: "Ruleta de desafíos", regla: "Antes de cada actividad gira la ruleta: te toca un desafío de puntos para esa actividad." },
+  cajas: { nombre: "Abre las cajas", regla: "Cada caja guarda una actividad y un premio: tú eliges cuál abrir. Algunas esconden ×2." },
+  escape: { nombre: "Sala de escape", regla: "Estás en una sala cerrada: cada acierto enciende un número del candado. Con el 70 % abres la puerta." },
 };
+
+/**
+ * La versión del reproductor de las prácticas. Un teléfono con la página abierta desde antes de una publicación tiene el
+ * reproductor de antes, que no sabe jugar las formas ni las modalidades nuevas: el servidor se las da solo al reproductor
+ * que dice conocerlas (manda `reproductor` al empezar; el que no manda nada es el de antes, la versión 1).
+ * - 2 (4-dic): el laberinto, la carrera de asociaciones, el concurso, la ruleta, las cajas y la sala de escape.
+ */
+export const REPRODUCTOR = 2;
+const DESDE_REPRODUCTOR: Partial<Record<Formato | Modalidad, number>> = { laberinto: 2, carrera: 2, concurso: 2, ruleta: 2, cajas: 2, escape: 2 };
+/** Si un reproductor sabe jugar una forma o una modalidad (las de siempre, todos). */
+export const conoce = (reproductor: number, x: Formato | Modalidad) => (DESDE_REPRODUCTOR[x] ?? 1) <= reproductor;
+/** La versión del reproductor que mandó el teléfono (sin nada, la de antes). */
+export const reproductorDe = (x: unknown) => {
+  const n = Number(x);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+};
+
+/** Las modalidades que pueden tocar en un modo (el reto de dominio va sin adornos; en la que cuenta no hay reloj). */
+export function modalidadesPara(modo: ModoPractica, reproductor: number = REPRODUCTOR): Modalidad[] {
+  if (modo === "reto") return ["camino"];
+  return MODALIDADES.filter((x) => (modo !== "cuenta" || x !== "reloj") && conoce(reproductor, x));
+}
+
+/** Una actividad sale bien para el concurso, la ruleta, las cajas y la sala de escape: con el 80 % (como el dominio). */
+export const ACIERTO_MODALIDAD = 0.8;
+export const salioBien = (puntaje: number | null | undefined) => (puntaje ?? 0) >= ACIERTO_MODALIDAD - 1e-9;
+
+/** Un número fijo de 0 a k-1 para una semilla (la ruleta, las cajas y el candado salen igual al volver a la práctica). */
+export function sorteo(semilla: number, k: number): number {
+  let t = (Math.imul((semilla | 0) ^ 0x2545f491, 0x9e3779b1) + 0x6d2b79f5) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) % Math.max(1, Math.floor(k));
+}
+
+/** Los números de 0 a n-1 mezclados, siempre igual para la misma semilla. */
+function barajar(n: number, semilla: number): number[] {
+  const out = Array.from({ length: Math.max(0, n) }, (_, i) => i);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = sorteo(semilla + i * 7919, i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** «Concurso»: los premios de la escalera, uno por actividad (10, 20, 30, 50, 75, 100, 150…). */
+const PREMIOS = [10, 20, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500];
+export function premiosConcurso(total: number): number[] {
+  return Array.from({ length: Math.max(1, Math.floor(total)) }, (_, k) => PREMIOS[k] ?? PREMIOS[PREMIOS.length - 1] + (k - PREMIOS.length + 1) * 100);
+}
+/** Los escalones seguros (al tercio y a los dos tercios): un error no baja de ahí. */
+export function segurosConcurso(total: number): number[] {
+  return [...new Set([Math.round(total / 3), Math.round((2 * total) / 3)])].filter((s) => s >= 1 && s < total);
+}
+/**
+ * El escalón del concurso después de una actividad: con el 80 % sube uno; a medias (50 a 79 %) se queda, como en la
+ * escalera de fuego; con un error baja al último seguro que ya pasó (o al comienzo).
+ */
+export function escalonConcurso(escalon: number, puntaje: number, total: number): number {
+  if (salioBien(puntaje)) return Math.min(total, escalon + 1);
+  if (puntaje >= 0.5) return escalon;
+  return Math.max(0, ...segurosConcurso(total).filter((s) => s <= escalon));
+}
+/** El escalón al que se llega con los puntajes de las actividades, en el orden en que se hicieron. */
+export const escalonDe = (puntajes: number[], total: number) => puntajes.reduce((e, p) => escalonConcurso(e, p, total), 0);
+/** El premio de un escalón (0 antes del primero). */
+export const premioDe = (escalon: number, total: number) => (escalon >= 1 ? premiosConcurso(total)[Math.min(escalon, total) - 1] : 0);
+
+/** «Ruleta de desafíos»: los desafíos (solo puntos, y solo si la actividad sale bien) y los gajos de la rueda. */
+export type ClaveDesafio = "doble" | "mas5" | "mas10" | "oro";
+export const DESAFIOS: Record<ClaveDesafio, { corto: string; nombre: string; detalle: string; breve: string; valor: number }> = {
+  doble: { corto: "×2", nombre: "Puntos dobles", detalle: "Si la haces bien, sus puntos valen el doble.", breve: "Puntos dobles si la haces bien", valor: 2 },
+  mas5: { corto: "+5", nombre: "Más 5", detalle: "Si la haces bien, ganas 5 puntos de más.", breve: "+5 puntos si la haces bien", valor: 5 },
+  mas10: { corto: "+10", nombre: "Más 10", detalle: "Si la haces bien, ganas 10 puntos de más.", breve: "+10 puntos si la haces bien", valor: 10 },
+  oro: { corto: "Oro", nombre: "Pregunta de oro", detalle: "Si la haces bien, ganas 15 puntos de más.", breve: "Pregunta de oro: +15 si la haces bien", valor: 15 },
+};
+/** Los ocho gajos de la ruleta, en orden alrededor de la rueda (el de oro es uno solo). */
+export const GAJOS_RULETA: readonly ClaveDesafio[] = ["mas5", "doble", "mas10", "mas5", "oro", "mas10", "doble", "mas5"];
+/** El gajo en que cae la ruleta antes de una actividad (siempre el mismo para el mismo intento y actividad). */
+export function gajoRuleta(intento: number, n: number): number {
+  return sorteo(intento * 104729 + n * 7919 + 31, GAJOS_RULETA.length);
+}
+/** Los puntos que da un desafío al terminar la actividad (`base`: los puntos que ganó en ella). */
+export function puntosDesafio(clave: ClaveDesafio, puntaje: number, base: number): number {
+  if (!salioBien(puntaje)) return 0;
+  return clave === "doble" ? Math.max(0, base) : DESAFIOS[clave].valor;
+}
+
+/** «Abre las cajas»: el premio que guarda cada caja (una de cada cuatro, al menos una, esconde ×2; las otras, 5 a 20). */
+export function premioCaja(intento: number, n: number, total: number): { doble: boolean; valor: number } {
+  const dobles = new Set(barajar(total, intento * 31 + 7).slice(0, Math.max(1, Math.round(total / 4))));
+  if (dobles.has(n)) return { doble: true, valor: 2 };
+  return { doble: false, valor: [5, 10, 15, 20][sorteo(intento * 131 + n * 17 + 3, 4)] };
+}
+/** Los puntos de una caja al terminar su actividad (solo si sale bien; ×2 dobla los puntos que ganó en ella). */
+export function puntosCaja(caja: { doble: boolean; valor: number }, puntaje: number, base: number): number {
+  if (!salioBien(puntaje)) return 0;
+  return caja.doble ? Math.max(0, base) : caja.valor;
+}
+
+/** «Sala de escape»: con el 70 % de las casillas del candado encendidas se abre la puerta y se ganan 50 puntos. */
+export const ESCAPE = { porcentaje: 70, premio: 50 } as const;
+export const escapa = (encendidas: number, total: number) => total > 0 && encendidas * 100 >= total * ESCAPE.porcentaje;
+/** Los números del código del candado (uno por casilla; siempre los mismos para el mismo intento). */
+export const codigoCandado = (intento: number, total: number) => Array.from({ length: Math.max(0, total) }, (_, k) => sorteo(intento * 613 + k * 97 + 5, 10));
 
 // ---------------------------------------------------------------- las reglas
 
@@ -231,6 +350,8 @@ export type ItemVista = { consigna: string } & (
   | { pieza: "relaciona"; formato: "parejas"; izquierda: string[]; derecha: string[] }
   | { pieza: "relaciona"; formato: "elige-pareja"; idea: string; opciones: string[]; paso: number; pasos: number }
   | { pieza: "relaciona"; formato: "memoria"; cartas: string[]; descubiertas: number[]; fallos: number; paso: number; pasos: number }
+  /** (la carrera) `idea`: la que corre en la pista; `opciones`: las de la derecha que quedan; `hechas`: las parejas ya resueltas */
+  | { pieza: "relaciona"; formato: "carrera"; idea: string; opciones: string[]; hechas: { idea: string; pareja: string; acierto: boolean }[]; paso: number; pasos: number }
   | { pieza: "clasifica"; formato: "recuadros"; grupos: string[]; frases: string[] }
   | { pieza: "clasifica"; formato: "desliza"; grupos: string[]; frase: string; paso: number; pasos: number }
   | { pieza: "clasifica"; formato: "intruso"; frases: string[]; paso: number; pasos: number }
@@ -241,6 +362,8 @@ export type ItemVista = { consigna: string } & (
   | { pieza: "verdad"; formato: "verdad-o-error"; afirmacion: string; paso: number; pasos: number }
   | { pieza: "verdad"; formato: "cual-falsa"; busca: "falsa" | "verdad"; afirmaciones: string[]; paso: number; pasos: number }
   | { pieza: "verdad"; formato: "globos"; frases: string[] }
+  /** (el laberinto) las dos puertas del cruce en que va y cómo le fue en los cruces de antes (pasado al primer intento) */
+  | { pieza: "verdad"; formato: "laberinto"; puertas: string[]; pasados: boolean[]; paso: number; pasos: number }
   | { pieza: "error"; formato: "frases" | "detective"; frases: string[] }
   | { pieza: "situacion"; formato: "opciones" | "chat"; caso: string; pregunta: string; opciones: string[] }
   | { pieza: "explica"; formato: "texto"; pregunta: string; min: number; max: number }
@@ -254,8 +377,8 @@ export type ItemVista = { consigna: string } & (
 
 /**
  * Lo que manda el alumno al contestar (los índices son los del orden en que se le mostró). Según la forma de jugar:
- * `opcion` (relámpago, elige la pareja, escalones; en ¿dónde va?, el lugar), `grupo` (desliza), `frase` (¿cuál no va?,
- * ¿cuál es falsa?), o el campo de siempre de la pieza.
+ * `opcion` (relámpago, elige la pareja, escalones, la carrera; en ¿dónde va?, el lugar), `grupo` (desliza), `frase`
+ * (¿cuál no va?, ¿cuál es falsa?), `puerta` (el laberinto), o el campo de siempre de la pieza.
  */
 export type RespuestaPractica =
   | { pieza: "tarjetas"; opcion: number }
@@ -263,7 +386,7 @@ export type RespuestaPractica =
   | { pieza: "relaciona"; pares?: number[]; opcion?: number; cartas?: number[] }
   | { pieza: "clasifica"; grupos?: number[]; grupo?: number; frase?: number; atrapadas?: number[] }
   | { pieza: "ordena"; orden?: number[]; opcion?: number }
-  | { pieza: "verdad"; verdad?: boolean; frase?: number; reventadas?: number[] }
+  | { pieza: "verdad"; verdad?: boolean; frase?: number; reventadas?: number[]; puerta?: number }
   | { pieza: "error"; frase: number }
   | { pieza: "situacion"; opcion: number }
   | { pieza: "explica"; texto: string }
@@ -285,6 +408,7 @@ export type Correccion =
   | { pieza: "relaciona"; formato?: undefined; correctas: number[]; marcas: boolean[] }
   | { pieza: "relaciona"; formato: "elige-pareja"; correcta: number }
   | { pieza: "relaciona"; formato: "memoria"; cartas: number[]; par: boolean }
+  | { pieza: "relaciona"; formato: "carrera"; correcta: number }
   | { pieza: "clasifica"; formato?: undefined; correctas: number[]; marcas: boolean[]; explicas: (string | null)[] }
   | { pieza: "clasifica"; formato: "desliza"; grupo: number; explica: string | null }
   | { pieza: "clasifica"; formato: "intruso"; intruso: number; grupoDe: string; grupoDeLasOtras: string }
@@ -294,6 +418,8 @@ export type Correccion =
   | { pieza: "verdad"; formato?: undefined; verdad: boolean }
   | { pieza: "verdad"; formato: "cual-falsa"; correcta: number }
   | { pieza: "verdad"; formato: "globos"; verdaderas: boolean[]; reventadas: number[]; explicas: string[] }
+  /** (el laberinto) la puerta buena del cruce y, al salir, el recorrido entero con la explicación de cada error */
+  | { pieza: "verdad"; formato: "laberinto"; correcta: number; recorrido: { verdadera: string; falsa: string; acierto: boolean; explica: string }[] | null }
   | { pieza: "error"; malo: number; correccion: string }
   | { pieza: "situacion"; correcta: number; explicas: string[] }
   | { pieza: "explica"; nota: number; ideas: { texto: string; ok: boolean; medio?: boolean }[]; avisos: string[]; modelo: string }
@@ -341,6 +467,8 @@ export type IntentoVista = {
     vista: ItemVista;
     /** Ya contestada (al volver a un intento a medias). */
     hecha: boolean;
+    /** Cómo le fue (0 a 1) si ya la terminó: las modalidades lo usan al retomar (el concurso, las cajas, el candado). */
+    puntaje?: number | null;
   }[];
   /** En la guiada se puede pedir una pista (la frase de la lección). */
   pistas: boolean;

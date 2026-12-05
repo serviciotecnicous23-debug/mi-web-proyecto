@@ -11,8 +11,9 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { loginUrl } from "@/lib/login-redirect";
 import { useToast } from "@/hooks/use-toast";
-import { PRACTICAS, type IntentoVista } from "@shared/practicas";
+import { NOMBRE_MODALIDAD, PRACTICAS, modalidadesPara, type IntentoVista } from "@shared/practicas";
 import { empezarLeccion, empezarReto, usePracticaLeccion } from "@/components/practicas/api";
+import { ICONO_MODALIDAD } from "@/components/practicas/asi-se-juega";
 import { Reproductor } from "@/components/practicas/reproductor";
 import { EstadoChip, Estrellas } from "@/components/practicas/resultado";
 
@@ -94,6 +95,18 @@ export default function AcademiaPractica() {
                 {p.formas.map((x) => (
                   <span key={x} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{x}</span>
                 ))}
+              </div>
+              {/* (y una modalidad al azar: cambia los puntos y cómo se ve el avance, nunca la nota) */}
+              <p className="mt-3 text-sm font-semibold">Y una de estas modalidades (solo cambian los puntos, nunca la nota):</p>
+              <div className="mt-2 flex flex-wrap gap-1.5" data-testid="practica-modalidades">
+                {modalidadesPara("cuenta").map((m) => {
+                  const Icono = ICONO_MODALIDAD[m];
+                  return (
+                    <span key={m} className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 text-amber-900 dark:text-amber-100 px-2.5 py-0.5 text-xs font-semibold" title={NOMBRE_MODALIDAD[m].regla}>
+                      <Icono className="w-3.5 h-3.5 shrink-0" /> {NOMBRE_MODALIDAD[m].nombre}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           )}
