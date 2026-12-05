@@ -1076,7 +1076,7 @@ export const PRACTICAS_N5_IDIOMAS: PracticasMateria = {
                 { id: "internet", peso: 50, negativa: true, texto: "Porque en internet abundan explicaciones de palabras hebreas y griegas que no tienen ningún fundamento.", formas: ["sin fundamento", "ningun fundamento", "no (tienen|tiene) fundamento", "sin base", "no (tienen|tiene) base", "abundan", "inventad*"] },
               ],
               errores: [
-                { id: "todo", texto: "En internet abundan explicaciones de palabras hebreas y griegas que no tienen ningún fundamento.", formas: ["todo lo (que|de) internet", "(internet|la pagina) (siempre )?tiene razon", "(es|son) verdad todo"], anula: "internet" },
+                { id: "todo", texto: "En internet abundan explicaciones de palabras hebreas y griegas que no tienen ningún fundamento.", formas: ["todo lo (que|de) internet", "(internet|la pagina) tiene razon", "(es|son) verdad todo"], anula: "internet" },
               ],
               modelo: "Le aconsejo que prefiera obras reconocidas y fuentes que digan de dónde sacan sus datos, porque en internet abundan explicaciones de palabras hebreas y griegas que no tienen ningún fundamento.",
             },

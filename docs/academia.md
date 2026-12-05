@@ -723,12 +723,21 @@ Las del repaso no se retiran: se corrigen en el contenido.
 **El corrector de lo escrito** está en `server/academia-correccion.ts`. Cada pregunta escrita tiene una **clave**, que
 vive solo en el servidor: las ideas con su peso y sus formas aceptadas, las citas que la sostienen, los conceptos
 errados y una respuesta modelo. El corrector:
-- normaliza el texto (sin tildes ni signos) y tolera faltas pequeñas;
-- busca cada forma con hasta 2 palabras de más en medio; si no está así, la busca **en otro orden** (todas sus
-  palabras con contenido en 8 palabras seguidas: vale entera) o **a medias** (dos tercios de ellas en 12 palabras: vale
-  la mitad y se ve en amarillo), siempre sin una negación cerca; una forma que trae su «no» pide la negación también
-  (26-nov: «lo mismo con otras palabras» ya no sale en rojo);
-- entiende la negación: «no es por obras» cuenta, pero «es por obras» es un concepto errado y anula la idea;
+- normaliza el texto (sin tildes ni signos) y tolera faltas pequeñas: una letra de diferencia (o dos cambiadas de
+  lugar) y lo que suena igual («salbasión», «ijo»); pero si lo escrito es **otra palabra que existe** en las lecciones
+  o los bancos («otras» por «obras», «hambre» por «hombre», «reina» por «reino»), no es una falta y no cuenta
+  (`server/academia-vocabulario.ts`; 5-dic);
+- busca cada forma con hasta 2 palabras de más en medio, sin saltar de una oración a otra; si no está así, la busca
+  **en otro orden** (todas sus palabras con contenido en 8 palabras seguidas, cada una en una palabra distinta: vale
+  entera) o **a medias** (dos tercios de ellas en 12 palabras, con 2 que no sean comunes como «todos», «como» u «otra»:
+  vale la mitad y se ve en amarillo), siempre que no estén negadas ni tengan una negación metida en medio; en otro orden
+  un grupo pierde sus alternativas comunes («(otros|los|mi)» pide «otros»), y una forma que trae su «no» pide la
+  negación también (26-nov: «lo mismo con otras palabras» ya no sale en rojo);
+- entiende la negación: «no es por obras» cuenta, pero «es por obras» es un concepto errado y anula la idea. Una
+  negación alcanza hasta 3 palabras y no pasa de un punto, una coma, «y», «pero» ni «sino» (5-dic: antes se comía la
+  oración siguiente); «no solo… sino también», «sin embargo», «sin duda» y «sin cesar» no niegan, y «sin» niega solo
+  lo que lleva al lado («ayunar sin agua puede ser peligroso»). Con los conceptos errados es más cuidadoso, porque un
+  error mal marcado quita una idea: «no creo que…», «no es cierto que…» y «no solo porque…» niegan lo que sigue;
 - reconoce citas bíblicas escritas por el alumno, también abreviadas, y comprueba que existan;
 - pide un mínimo de palabras;
 - detecta las listas de palabras sueltas y las copias de la pregunta;
@@ -739,14 +748,21 @@ errados y una respuesta modelo. El corrector:
 La nota automática vale mientras quien tenga el cargo no la cambie.
 
 **Las formas de una clave:**
-- `palabra`: tolera una letra de diferencia desde 5 letras y dos desde 9.
+- `palabra`: tolera una letra de diferencia desde 5 letras y dos desde 9 (dos letras cambiadas de lugar cuentan como
+  una), y lo que suena igual desde 4; nunca otra palabra que existe en las lecciones.
 - `raiz*`: cualquier palabra que empiece así.
-- `(a|b|c*)`: cualquiera de esas.
-- No existe un «opcional». Para eso se escriben dos formas.
+- `(a|b|c*)`: cualquiera de esas; también de varias palabras: `(tiene que|debe) perdonar` (funciona desde el 5-dic;
+  antes esas formas nunca coincidían).
+- `*` sola: cualquier palabra; `llevar*la`: lo que sea en medio (llevarla, llevarnosla…).
+- Los números con guion o punto valen como se escriben (`252-5400`); entre dos números de la forma no caben palabras.
+- No existe un «opcional». Para eso se escriben dos formas (o un grupo de varias palabras).
 - Las raíces que cambian al conjugarse necesitan las dos formas: `confes*` y `confies*` (confiesa), `arrepent*` y
   `arrepient*` (me arrepiento), `convert*` y `conviert*` (se convierte), `record*` y `recuerd*` (recuerda).
-- La negación cuenta en las 3 palabras de antes. En los conceptos errados, además, no vale una negación metida entre las
-  palabras de la forma: «el bautismo no salva» no afirma «el bautismo salva».
+- La negación cuenta en las 3 palabras de antes, sin pasar de un punto, una coma, «y», «pero» o «sino». En los
+  conceptos errados, además, no vale una negación («no», «nunca», «ni», «nadie», «ningún») metida entre las palabras de
+  la forma: «el bautismo no salva» no afirma «el bautismo salva».
+- Un concepto errado debe ser preciso: una forma muy general («a quien llame») puede marcarle un error a una respuesta
+  buena y quitarle la idea que anula.
 - `basta`: cuando la pregunta pide solo algunas de las ideas (por ejemplo «describe tres cosas» y la clave tiene cinco
   de 20 puntos), `basta: 60` hace que 60 puntos de ideas ya den la nota completa.
 - La respuesta modelo de cada clave debe sacar 90 o más (`problemasDeClave`, y la prueba lo vigila).

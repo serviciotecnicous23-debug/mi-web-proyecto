@@ -488,7 +488,7 @@ export const PRACTICAS_N4_SISTEMATICA_3: PracticasMateria = {
               tipo: "corta",
               pregunta: "¿Qué es el pecado original, y qué enseñó Pelagio en contra?",
               ideas: [
-                { id: "original", peso: 50, texto: "Por la desobediencia de Adán, los muchos fueron constituidos pecadores: su pecado afectó a toda la humanidad.", formas: ["toda la humanidad", "a todos los (hombres|seres humanos)", "constituidos pecadores", "los muchos fueron", "pecado de adan", "desobediencia de (adan|un hombre)", "por (un|adan) hombre", "todos (somos|son|fuimos|nacemos) pecadores"] },
+                { id: "original", peso: 50, texto: "Por la desobediencia de Adán, los muchos fueron constituidos pecadores: su pecado afectó a toda la humanidad.", formas: ["toda la humanidad", "(afecto|alcanzo|paso|llego) a todos los (hombres|seres humanos)", "constituidos pecadores", "los muchos fueron", "pecado de adan", "desobediencia de (adan|un hombre)", "por (un|adan) hombre", "todos (somos|son|fuimos|nacemos) pecadores"] },
                 { id: "pelagio", peso: 50, texto: "Pelagio enseñó que el ser humano nace sin inclinación al pecado y puede vivir sin pecar por su propio esfuerzo.", formas: ["sin inclinacion", "nace* sin", "propio esfuerzo", "sus propias fuerzas", "sus fuerzas", "su esfuerzo", "vivir sin pecar", "nace* (bueno|buenos|limpio|limpios|puro|puros|inocente*)"] },
               ],
               errores: [
@@ -505,7 +505,7 @@ export const PRACTICAS_N4_SISTEMATICA_3: PracticasMateria = {
               tipo: "corta",
               pregunta: "¿Qué enseña Romanos 5:18-19 sobre la desobediencia de Adán, y qué esperanza anuncia el mismo pasaje?",
               ideas: [
-                { id: "pecadores", peso: 50, texto: "Por la desobediencia de un hombre, los muchos fueron constituidos pecadores: es el pecado original.", formas: ["constituidos pecadores", "fueron (hechos|constituidos) pecadores", "(somos|son|fuimos|nacemos) pecadores", "pecado original", "toda la humanidad", "a todos los (hombres|seres humanos)"] },
+                { id: "pecadores", peso: 50, texto: "Por la desobediencia de un hombre, los muchos fueron constituidos pecadores: es el pecado original.", formas: ["constituidos pecadores", "fueron (hechos|constituidos) pecadores", "(somos|son|fuimos|nacemos) pecadores", "pecado original", "toda la humanidad", "(afecto|alcanzo|paso|llego) a todos los (hombres|seres humanos)"] },
                 { id: "justos", peso: 50, texto: "Por la obediencia de uno, los muchos serán constituidos justos.", formas: ["constituidos justos", "seran (hechos|constituidos|declarados) justos", "seremos (hechos|constituidos|declarados) justos", "seremos justos", "obediencia de (uno|cristo|jesus|jesucristo)", "por (la|su) obediencia", "hechos justos"] },
               ],
               modelo: "Enseña que por la desobediencia de un hombre, Adán, los muchos fueron constituidos pecadores: es el pecado original. Pero anuncia la esperanza: por la obediencia de uno, los muchos serán constituidos justos.",
@@ -702,7 +702,7 @@ export const PRACTICAS_N4_SISTEMATICA_3: PracticasMateria = {
                     { id: "respeto", peso: 50, texto: "Pidiendo que se traten con respeto, como hermanos que piensan distinto en lo demás.", formas: ["trat* con (respeto|amor|carino)", "(se|nos|los|las|lo|la|le) (respeten|respetemos|respetamos|respetaria|respetaremos)", "respetar*", "respetand*", "con amor", "como hermano*", "como a un hermano", "piens* distinto", "sin (pelear|discutir|division*|despreciar*)", "no (pelear|peleen|discutir|discutan|despreciar*)"] },
                   ],
                   errores: [
-                    { id: "lado", texto: "La declaración de fe del ministerio no entra en esta pregunta: el líder trata con respeto a los dos.", formas: ["(andres|sofia) tiene (la|toda la) razon", "(el|ella) tiene (la|toda la) razon", "(calvinismo|arminianismo) (es|esta) (correcto|en lo cierto)"], anula: "respeto" },
+                    { id: "lado", texto: "La declaración de fe del ministerio no entra en esta pregunta: el líder trata con respeto a los dos.", formas: ["(andres|sofia) tiene (la|toda la) razon", "(calvinismo|arminianismo) (es|esta) (correcto|en lo cierto)"], anula: "respeto" },
                   ],
                   modelo: "Les recordaría en lo que todos coinciden: la salvación es solo por gracia, Dios toma la iniciativa y cada uno es responsable de creer. Y les pediría que se respeten como hermanos que piensan distinto en lo demás.",
                 },

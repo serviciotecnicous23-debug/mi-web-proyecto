@@ -1,7 +1,20 @@
 // Pruebas del corrector automático de respuestas escritas: npx tsx --test server/academia-correccion.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buscarForma, citasEscritas, corregirEscrita, distancia, palabrasDe, problemasDeClave, type ClaveEscrita } from "./academia-correccion";
+import {
+  alcanceNegacion,
+  analizar,
+  buscarForma,
+  citasEscritas,
+  corregirEscrita,
+  distancia,
+  expandir,
+  fonetica,
+  negacionDeErrores,
+  palabrasDe,
+  problemasDeClave,
+  type ClaveEscrita,
+} from "./academia-correccion";
 import { BANCOS } from "./academia/index";
 
 const e1 = BANCOS.get("n1-salvacion")!.escritas.find((e) => e.id === "n1-salvacion-e1")!;
@@ -149,4 +162,125 @@ test("una forma con su «no» no le da media idea a lo contrario", () => {
   assert.ok(!contrario.ideas[0].medio, "lo contrario no se lleva media idea");
   const bien = corregirEscrita(gozo, "El gozo verdadero de las circunstancias no depende, porque Cristo nos lo da y viene de él aunque todo vaya mal en la vida.");
   assert.ok(bien.ideas[0].ok || bien.ideas[0].medio, "con su negación y en otro orden sí cuenta");
+});
+
+// ---------------------------------------------------------------- el corrector mejorado (5-dic)
+
+/** Las palabras negadas de un texto, para las ideas y para los conceptos errados. */
+function negadas(texto: string, deErrores = false): string[] {
+  const { ws, corte } = analizar(texto);
+  const neg = (deErrores ? negacionDeErrores : alcanceNegacion)(ws, corte);
+  return ws.filter((_, i) => neg[i]);
+}
+
+test("la negación no pasa de un punto, una coma, «y», «pero» ni «sino»", () => {
+  assert.deepEqual(negadas("Nadie lo merece, es un regalo de Dios."), ["lo", "merece"]);
+  assert.deepEqual(negadas("No es fácil. Es obra de Dios."), ["es", "facil"]);
+  assert.deepEqual(negadas("No es por obras sino por gracia"), ["es", "por", "obras"]);
+  assert.deepEqual(negadas("no es facil y es un regalo"), ["es", "facil"]);
+  // justo después de la negación sí queda negada: «no cuando ya hay…»
+  assert.deepEqual(negadas("hay que prevenir, no cuando ya hay un problema"), ["cuando", "ya", "hay"]);
+  // y una idea en otra frase cuenta: antes, el «no» de la frase anterior se la comía
+  const r = corregirEscrita(cruz, "Jesús no se rindió, murió por nosotros y pagó el precio del pecado para darnos vida eterna.");
+  assert.deepEqual(r.ideas.map((i) => i.ok), [true, true]);
+});
+
+test("«sin embargo», «sin duda» y «sin cesar» no niegan; «sin» niega solo lo que lleva al lado", () => {
+  assert.deepEqual(negadas("Sin embargo es un regalo de Dios"), []);
+  assert.deepEqual(negadas("oramos sin cesar por ellos"), []);
+  assert.deepEqual(negadas("Ayunar sin agua puede ser peligroso"), ["agua"]);
+  assert.deepEqual(negadas("me ayudó de la nada"), []);
+});
+
+test("«no solo» afirma lo que sigue en las ideas, pero no en los conceptos errados", () => {
+  assert.deepEqual(negadas("Dios no solo perdonó mi pasado"), ["solo"]);
+  assert.deepEqual(negadas("no es solo para los pastores"), ["es", "solo"]);
+  // en un error se cuida más: «no solo porque están de moda» no dice que se elijan por la moda
+  assert.deepEqual(negadas("no solo porque estan de moda", true), ["solo", "porque", "estan"]);
+});
+
+test("«no creo que…» y «no es cierto que…» niegan lo que sigue en los conceptos errados", () => {
+  assert.deepEqual(negadas("no creo que la salvacion sea por obras", true), ["creo", "que", "la", "salvacion", "sea", "por", "obras"]);
+  assert.ok(negadas("no es cierto que el bautismo salve", true).includes("salve"));
+  // pero no pasa de un corte
+  assert.ok(!negadas("no creo que sea facil, la salvacion es por gracia", true).includes("gracia"));
+});
+
+test("una forma no salta de una oración a otra, y una negación metida en medio impide marcar el error", () => {
+  const obra: ClaveEscrita = {
+    id: "prueba-obra",
+    tipo: "corta",
+    pregunta: "¿De dónde viene el avivamiento?",
+    ideas: [{ id: "obra", peso: 100, texto: "Que es obra de Dios.", formas: ["obra de dios"] }],
+    errores: [
+      { id: "niega", texto: "El avivamiento es obra de Dios.", formas: ["no es obra de dios"], anula: "obra" },
+      { id: "lado", texto: "No se toma partido.", formas: ["el tiene la razon"] },
+    ],
+    modelo: "El avivamiento es obra de Dios: él lo da y su pueblo lo busca.",
+  };
+  const r = corregirEscrita(obra, "No es fácil. Es obra de Dios: él lo da y su pueblo lo busca con oración.");
+  assert.deepEqual(r.detalle.errores, []);
+  assert.ok(r.ideas[0].ok);
+  const debate = corregirEscrita(obra, "En el debate nadie tiene la razón del todo; el avivamiento es obra de Dios y él lo da.");
+  assert.deepEqual(debate.detalle.errores, [], "«nadie» metido en medio");
+});
+
+test("formas con alternativas de varias palabras, números con guion y «*» en medio", () => {
+  assert.equal(buscarForma(palabrasDe("tiene que perdonar a su hermano"), "(tiene que|debe) perdonar").length, 1);
+  assert.equal(buscarForma(palabrasDe("debe perdonar siempre"), "(tiene que|debe) perdonar").length, 1);
+  assert.deepEqual(expandir("(tiene que|debe) perdonar"), [
+    ["tiene", "que", "perdonar"],
+    ["debe", "perdonar"],
+  ]);
+  assert.equal(buscarForma(palabrasDe("llame al 252-5400"), "252-5400").length, 1);
+  assert.equal(buscarForma(palabrasDe("el 252 y el 5400"), "252-5400").length, 0, "entre dos números no caben palabras");
+  assert.equal(buscarForma(palabrasDe("hay que llevarnosla"), "llevar*la").length, 1);
+  assert.equal(buscarForma(palabrasDe("cualquier cosa"), "* cosa").length, 1);
+});
+
+test("tolera faltas de dedo y lo que suena igual", () => {
+  assert.equal(buscarForma(palabrasDe("murio en neustro lugar"), "nuestro").length, 1, "dos letras cambiadas de lugar");
+  assert.equal(buscarForma(palabrasDe("la salbasion es un regalo"), "salvacion").length, 1);
+  assert.equal(buscarForma(palabrasDe("el ijo de dios"), "hijo").length, 1);
+  assert.equal(buscarForma(palabrasDe("hay que labarse"), "lav*").length, 1);
+  assert.equal(fonetica("salvacion"), fonetica("salbasion"));
+});
+
+test("si lo escrito es otra palabra que existe, no es una falta", () => {
+  assert.equal(buscarForma(palabrasDe("hizo otras cosas"), "obras").length, 0);
+  assert.equal(buscarForma(palabrasDe("ayudar a las personas"), "perdon*").length, 0);
+  assert.equal(buscarForma(palabrasDe("los horarios de la iglesia"), "orar*").length, 0);
+  assert.equal(buscarForma(palabrasDe("el hambre del mundo"), "hombre").length, 0);
+  assert.equal(buscarForma(palabrasDe("el reino de Dios"), "reina").length, 0);
+  // pero sí cuentan el plural, el femenino y otra persona del verbo
+  assert.equal(buscarForma(palabrasDe("los hermanos"), "hermano").length, 1);
+  assert.equal(buscarForma(palabrasDe("esparcio la semilla"), "esparcid*").length, 1);
+});
+
+test("en otro orden, cada palabra de la forma pide una palabra distinta: «poco a poco»", () => {
+  const poco: ClaveEscrita = {
+    id: "prueba-poco",
+    tipo: "corta",
+    pregunta: "¿Cómo crece la fe?",
+    ideas: [{ id: "poco", peso: 100, texto: "Que crece poco a poco.", formas: ["poco a poco"] }],
+    modelo: "La fe crece poco a poco, cada día.",
+  };
+  const una = corregirEscrita(poco, "La fe crece un poco cuando leemos la Biblia cada día con atención.");
+  assert.ok(!una.ideas[0].ok && !una.ideas[0].medio, `${JSON.stringify(una.detalle)}`);
+  const dos = corregirEscrita(poco, "La fe crece de poco en poco cuando leemos la Biblia cada día con atención.");
+  assert.ok(dos.ideas[0].ok);
+});
+
+test("media idea pide 2 palabras con contenido: «a todos los hombres» no prueba que el pecado alcanzó a todos", () => {
+  const adan: ClaveEscrita = {
+    id: "prueba-adan",
+    tipo: "corta",
+    pregunta: "¿Qué es el pecado original?",
+    ideas: [{ id: "todos", peso: 100, texto: "Que el pecado de Adán alcanzó a todos.", formas: ["(alcanzo|afecto) a todos los hombres"] }],
+    modelo: "El pecado de Adán alcanzó a todos los hombres.",
+  };
+  const otra = corregirEscrita(adan, "La gracia de Dios se ha manifestado para salvación a todos los hombres, como dice Tito.");
+  assert.ok(!otra.ideas[0].ok && !otra.ideas[0].medio, `${JSON.stringify(otra.detalle)}`);
+  const media = corregirEscrita(adan, "El pecado de Adán nos afectó, y desde entonces la muerte pasó a los hombres de toda época.");
+  assert.ok(media.ideas[0].medio, `${JSON.stringify(media.detalle)}`);
 });

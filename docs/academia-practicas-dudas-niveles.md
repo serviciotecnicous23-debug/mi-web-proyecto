@@ -10,11 +10,11 @@ lenguas como señal del bautismo en el Espíritu, la sanidad en la expiación, l
 objetivo era justamente ese punto, se cubrió solo con lo que la lección afirma sin reservas. Cuando Luis confirme un
 punto y cambie la nota de la lección, la prueba marcará las actividades que se apoyan en ella.
 
-Mejoras del corrector de respuestas escritas, anotadas por los ayudantes (pendientes, no urgentes): tolera letras de
-diferencia y eso daba falsos aciertos (hambre/hombre, reino/reina, eisegesis/exegesis, rebelado/revelado,
-respecto/respeto); busca las formas con sus palabras en otro orden, así que las formas con palabras vacías alternadas o
-repetidas («poco a poco») daban crédito falso; y si el alumno intercambia dos definiciones saca entre 33 y 50, no 0. Cada
-ayudante lo corrigió en sus propias claves.
+Mejoras del corrector de respuestas escritas, anotadas por los ayudantes: **resueltas el 5-dic**. Ya no toma como
+falta otra palabra que existe en las lecciones (hambre/hombre, reino/reina, eiségesis/exégesis, respecto/respeto), y en
+otro orden cada palabra de la forma pide una palabra distinta, así que «poco a poco» ya no da crédito falso. Siguen dos
+límites: acepta «rebelado» por «revelado» (suenan igual y es la falta más común), y si el alumno intercambia dos
+definiciones saca entre 33 y 50, no 0. Cada ayudante lo había corregido en sus propias claves.
 
 # Nivel 3
 
@@ -81,8 +81,8 @@ Coordinación: los ayudantes comparten la carpeta temporal; que usen nombres pro
    28:30-31).
 3. Ninguna pregunta sobre el bautismo en el Espíritu (la lección lo deja para otra materia); Pentecostés y Cornelio
    solo como relato.
-Para el motor (pendiente, no urgente): el corrector de lo escrito tolera 1 letra en palabras medianas y eso daba falsos
-aciertos («hambre» por «hombre», «reina» por «reino», «perdona» por «persona»); los ayudantes lo corrigen clave por clave.
+Para el motor (**resuelto el 5-dic**): el corrector de lo escrito toleraba 1 letra en palabras medianas y eso daba falsos
+aciertos («hambre» por «hombre», «reina» por «reino», «perdona» por «persona»); ahora no acepta otra palabra que existe.
 
 ## n3-evangelismo-consolidacion (terminada: 42 actividades, 84 versiones, 8 escenarios; misión «Del primer saludo a un fruto que permanece»)
 1. Casos delicados que vienen de la lección: en la lección 5, una joven pide secreto y dice que piensa en hacerse daño
@@ -184,7 +184,7 @@ aciertos («hambre» por «hombre», «reina» por «reino», «perdona» por «
    unicitarios en una misma actividad de unir (los dos niegan la Trinidad: sería ambiguo).
 2. El objetivo 1 de la lección 5 está casi entero en «Para empezar»: se cubrió con los párrafos de la lección.
 3. Un caso de la lección 5: un joven que perdió a su mejor amigo en un accidente (Luis puede preferir uno más suave).
-4. Límite del corrector: acepta «respecto» por «respeto» (una idea de 30 en una clave de la lección 1).
+4. Límite del corrector: acepta «respecto» por «respeto» (una idea de 30 en una clave de la lección 1). Resuelto el 5-dic.
 
 ## n4-sistematica-2 (terminada: 42 actividades, 84 versiones, 2 casos y 2 escenarios; misión «Toda la plenitud de la Deidad») — DOCTRINA
 1. L3, objetivo 3: la sanidad en la expiación (por confirmar): nada sobre la sanidad ni las dos posiciones; el objetivo
@@ -262,8 +262,11 @@ Límite del corrector: acepta «rebelado» por «revelado» (b y v); una respues
    dice que sea un orden fijo).
 4. Frases de completa retocadas (comas; «que les abra el entendimiento») para que Arma la frase corte bien.
 5. Mujeres en los ejemplos: «una maestra de jóvenes», «una maestra de la escuela dominical»; ninguna en funciones pastorales.
-Para el motor (pendiente): el corrector busca las formas con sus palabras en otro orden; formas con palabras vacías
+Para el motor: el corrector busca las formas con sus palabras en otro orden; formas con palabras vacías
 alternadas («bien de (otros|los|la)»), palabras repetidas («poco a poco») o verbos comunes («da cuenta») dan crédito falso.
+**En gran parte resuelto el 5-dic:** en otro orden no cuentan las alternativas comunes de un grupo, cada palabra de la
+forma pide una palabra distinta y la media idea pide 2 palabras con contenido; dos verbos comunes juntos todavía pueden
+sumar la idea entera.
 
 ## n5-idiomas (terminada: 42 actividades, 84 versiones, 3 casos y 3 escenarios; misión «Hasta la jota y la tilde»)
 1. Juan 21 (agapáo y filéo): la lección toma postura («no conviene basar la enseñanza en esa diferencia»); se pregunta
