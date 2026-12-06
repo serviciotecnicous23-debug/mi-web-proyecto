@@ -993,3 +993,9 @@ export type CarneVista = MatriculaInfo & {
    */
   archivos: { frente: string; reverso: string; pdf: string; nombre: string };
 };
+
+/** Une una lista como se dice: "a", "a y b", "a, b y c" (lo que le falta al alumno para el examen, por ejemplo). */
+export function listaConY(xs: readonly string[]): string {
+  if (xs.length <= 1) return xs[0] ?? "";
+  return `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
+}

@@ -2,7 +2,7 @@
 // El nivel de fuego del alumno (6-dic): de los puntos de sus aciertos sale el nivel, su nombre y lo que le falta.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NIVELES_FUEGO, nivelDe, puntosDeIntento } from "./practicas";
+import { NIVELES_FUEGO, componenteMateria, nivelDe, puntosDeIntento } from "./practicas";
 
 test("los diez niveles suben siempre y empiezan en cero", () => {
   assert.equal(NIVELES_FUEGO.length, 10);
@@ -55,4 +55,15 @@ test("los puntos de un intento: 10 por cada paso bien y lo proporcional en los p
   assert.equal(puntosDeIntento([{ puntajes: null }, {}]), 0);
   // (se redondea cada paso, como en el reproductor)
   assert.equal(puntosDeIntento([{ puntajes: [0.66, 0.34] }]), 7 + 3);
+});
+
+test("la nota de prácticas de la materia (7-dic): la práctica final cuenta como una más", () => {
+  // sin práctica final (la materia no la tiene): el promedio de las lecciones
+  assert.equal(componenteMateria([80, 90, 100, 70]), 85);
+  assert.equal(componenteMateria([80, 90, 100, 70], undefined), 85);
+  // la tiene y todavía no la hizo: cuenta 0, como una lección sin hacer
+  assert.equal(componenteMateria([80, 90, 100, 70], null), 68);
+  // hecha: entra en el promedio
+  assert.equal(componenteMateria([80, 90, 100, 70], 90), 86);
+  assert.equal(componenteMateria([null, null, null, null], 33), 7);
 });

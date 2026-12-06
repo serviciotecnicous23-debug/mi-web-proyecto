@@ -10,7 +10,7 @@
  */
 import { pool } from "./db";
 import { PESOS_NIVEL, pesosDe, type MateriaDef, type NivelN, type Pesos } from "@shared/academia-base";
-import { PESOS_CON_PRACTICAS, PRACTICAS, componentePracticas, extraDeLecciones, problemaDePesos } from "@shared/practicas";
+import { PESOS_CON_PRACTICAS, PRACTICAS, componenteMateria, extraDeLecciones, problemaDePesos } from "@shared/practicas";
 import { materiaConPracticas, materiasConPracticas } from "./academia/practicas/index";
 
 export const PRACTICAS_NOTA_SQL = `
@@ -180,7 +180,19 @@ export async function leccionesSinPractica(userId: number, m: MateriaDef): Promi
 export async function componentePracticasDe(userId: number, m: MateriaDef): Promise<number> {
   const ids = m.lecciones.map((l) => l.id);
   if (!ids.length) return 0;
-  const { rows } = await pool.query(`SELECT leccion_id, mejor FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id = ANY($2::text[])`, [userId, ids]);
+  // (7-dic) con la práctica final de la materia (la misión), que cuenta como una práctica más
+  const final = materiaConPracticas(m.id) ? `mision:${m.id}` : null;
+  const { rows } = await pool.query(`SELECT leccion_id, mejor FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id = ANY($2::text[])`, [userId, final ? [...ids, final] : ids]);
   const mejor = new Map((rows as any[]).map((r) => [String(r.leccion_id), r.mejor == null ? null : Number(r.mejor)]));
-  return componentePracticas(ids.map((id) => mejor.get(id) ?? null));
+  return componenteMateria(ids.map((id) => mejor.get(id) ?? null), final ? (mejor.get(final) ?? null) : undefined);
+}
+
+/**
+ * (7-dic) Si ya hizo la práctica final de la materia (la misión), que pide el examen final junto con la de cada lección.
+ * Una materia sin práctica final (sin prácticas en todas sus lecciones) no la pide.
+ */
+export async function practicaFinalHecha(userId: number, m: Pick<MateriaDef, "id">): Promise<boolean> {
+  if (!materiaConPracticas(m.id)) return true;
+  const { rows } = await pool.query(`SELECT 1 FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id = $2 AND mejor IS NOT NULL`, [userId, `mision:${m.id}`]);
+  return rows.length > 0;
 }

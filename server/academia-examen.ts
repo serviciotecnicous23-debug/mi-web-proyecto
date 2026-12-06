@@ -21,6 +21,7 @@ import {
   segundosDePregunta,
   notaExamen, type Apelable, type ApelacionVista, type CorreccionVista, type ExamenEstado, type MateriaDef, type MedidaExamen, type PasoExamen,
   type ResultadoExamen,
+  listaConY,
 } from "@shared/academia";
 import { ROLES_ACADEMIA } from "@shared/academia-permisos";
 import { BANCOS, escritaPorId, preguntaPorId } from "./academia/index";
@@ -33,7 +34,7 @@ import {
   alumnoDe, asegurarAlumno, asegurarMateria, avisarA, claveFinal, contextoExamen, cuentasConRoles, enFila, estaInscrito, frenar, inscritoDe, marcarEstudio,
   nombreAcademico, preguntasRetiradas, recalcularMateria,
 } from "./academia-comun";
-import { leccionesSinPractica, practicasObligatorias } from "./academia-practicas-nota";
+import { leccionesSinPractica, practicaFinalHecha, practicasObligatorias } from "./academia-practicas-nota";
 
 export { elegirFinal } from "./academia-eleccion";
 
@@ -196,6 +197,8 @@ export async function estadoExamen(userId: number, m: MateriaDef): Promise<Exame
   if (mat[0] && (await practicasObligatorias(userId, m))) {
     const sin = await leccionesSinPractica(userId, m);
     if (sin) falta.push(sin === ids.length ? `hacer la práctica que cuenta de las ${ids.length} lecciones` : `hacer la práctica que cuenta de ${sin === 1 ? "1 lección" : `${sin} lecciones`}`);
+    // (7-dic) y la práctica final, que repasa todas las lecciones juntas antes del examen
+    if (!(await practicaFinalHecha(userId, m))) falta.push("hacer la práctica final de la materia");
   }
   const base = estadoBase(f, medida, APRUEBA);
   return {
@@ -505,7 +508,7 @@ export function rutasDeEvaluacion(app: Express, base: string, resolverBase: Reso
         if (curso) return { paso: await pasoActual(a.userId, ev, curso, f.pasados_curso) };
         if (est.aprobado) return { error: 409, message: ev.yaAprobado };
         if (est.cerrado) return { error: 409, message: est.cerrado };
-        if (est.falta.length) return { error: 409, message: `Antes del examen te falta ${est.falta.join(" y ")}.` };
+        if (est.falta.length) return { error: 409, message: `Antes del examen te falta ${listaConY(est.falta)}.` };
         if (est.espera > 0) return { error: 429, message: `Repasa con calma y vuelve en ${minutosTexto(est.espera)}.`, espera: est.espera };
         if (est.repasar.length) return { error: 409, message: "Antes de intentarlo otra vez, vuelve a leer las lecciones de la materia.", repasar: est.repasar };
         const vistas = new Set(lista(f.vistas));

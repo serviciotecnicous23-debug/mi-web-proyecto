@@ -15,6 +15,7 @@ import { loginUrl } from "@/lib/login-redirect";
 import {
   APRUEBA, ESCRITO_BREVE, MINI_PRUEBA, NOMBRE_COMPONENTE, SUFICIENCIA, esLeccionPublica, examenDe, miniPruebasDe, parteEscrita, textoSegundos, tieneEscritoBreve,
   type MateriaDetalle, type Pesos,
+  listaConY,
 } from "@shared/academia-base";
 import {
   inscribirmeEnMateria, responderVersiculo, tiempoTexto, useMateria, versiculoEstudio, versiculoPractica, type VersiculoEstudio, type VersiculoPractica,
@@ -522,7 +523,7 @@ export default function AcademiaMateria() {
                     <CheckCircle2 className="w-5 h-5" /> {d.via === "suficiencia" ? "Aprobaste la materia por suficiencia." : "Aprobaste el examen y la materia."}
                   </p>
                 ) : ex.falta.length ? (
-                  <p className="text-sm">Para darlo te falta {ex.falta.join(" y ")}.</p>
+                  <p className="text-sm">Para darlo te falta {listaConY(ex.falta)}.</p>
                 ) : ex.espera > 0 ? (
                   <p className="text-sm flex items-center gap-2"><Timer className="w-4 h-4" /> Podrás intentarlo otra vez en {tiempoTexto(ex.espera)}. Aprovecha para repasar.</p>
                 ) : ex.repasar.length ? (

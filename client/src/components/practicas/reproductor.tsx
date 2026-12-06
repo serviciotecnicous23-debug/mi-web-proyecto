@@ -937,7 +937,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const nLeccion = intento.leccion?.n;
   const etiquetaModo =
     intento.modo === "mision"
-      ? `Misión · ${intento.materia.titulo}`
+      ? `Práctica final · ${intento.materia.titulo}`
       : intento.modo === "dia"
         ? "Práctica del día"
         : intento.modo === "reto"
@@ -1105,6 +1105,9 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                         <>{total} actividades</>
                       )}
               </p>
+              {intento.modo === "mision" && (
+                <p className="mt-1 text-[13px] text-muted-foreground">Trae de cada lección lo que más te cuesta. Vale tu mejor intento.</p>
+              )}
               {/* el mapa del camino: una parada por actividad, con su forma de jugar, hasta la llama de la meta
                   (en «Abre las cajas» no: lo que hay en cada caja es sorpresa) */}
               {modalidad !== "cajas" && total > 1 && (
@@ -1159,7 +1162,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                 className="mt-6 h-14 px-8 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2 shadow-lg shadow-orange-500/25 active:scale-[0.97] transition-transform"
                 data-testid="empezar-portada"
               >
-                <Play className="w-5 h-5" fill="currentColor" /> {intento.modo === "mision" ? "Empezar la misión" : "Empezar"}
+                <Play className="w-5 h-5" fill="currentColor" /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
               </button>
             </motion.div>
           ) : resultado ? (
