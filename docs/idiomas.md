@@ -60,3 +60,4 @@ Una lengua nueva se agrega en `shared/idioma.ts` (con su aviso escrito en ella) 
 | Lengua | sitio | academia | juego |
 |---|---|---|---|
 | inglés | completo | completo | falta |
+| portugués | completo | completo | falta |
