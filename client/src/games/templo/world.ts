@@ -38,6 +38,7 @@ import { lugarDelTemplo } from "./banda-sonora";
 import type { DeberId } from "@shared/jerusalen";
 import type { OnlineHooks } from "./online";
 import { fechaDe, relojEnLinea, type Fecha, type FiestaHoy } from "@shared/calendario";
+import { t as tr, tf } from "@/idioma/contexto";
 import { diaEnJerusalen } from "@shared/anio";
 import { casoPorId, elegirCaso } from "./casos";
 import { Entrada, vibrar } from "./motor/entrada";
@@ -116,7 +117,8 @@ type ZoneId =
   | "altarIncienso" | "diezmo" | "camaras" | "ensenanza" | "azarias" | "expiacion" | "ciudad";
 type Zone = { id: ZoneId; x: number; z: number; r: number; color: string; ring: Ring | null; on: boolean; inside: boolean };
 
-type Pad = { key: string; kind: "station" | "helper"; id: string; cost: number; x: number; z: number; name: string; ring: Ring; label: HTMLDivElement; pop: number };
+// (html: lo último que se puso en el letrero; se compara con eso y no con innerHTML, que el navegador reescribe)
+type Pad = { key: string; kind: "station" | "helper"; id: string; cost: number; x: number; z: number; name: string; ring: Ring; label: HTMLDivElement; pop: number; html: string };
 
 export type WorldOptions = {
   loggedIn: boolean;
@@ -1607,7 +1609,7 @@ export class TempleWorld {
   private refreshPads() {
     const s = this.s;
     const view = progressView(s);
-    const want = new Map<string, Omit<Pad, "ring" | "label" | "pop">>();
+    const want = new Map<string, Omit<Pad, "ring" | "label" | "pop" | "html">>();
     for (const def of this.online ? [] : STATIONS) {
       if (s.built[def.id] || !def.requiere(view)) continue;
       want.set(`st:${def.id}`, { key: `st:${def.id}`, kind: "station", id: def.id, cost: def.costo, x: def.pad[0], z: def.pad[1], name: def.nombre });
@@ -1633,7 +1635,9 @@ export class TempleWorld {
       ring.set(d.x, floorHeight(d.x, d.z), d.z);
       this.scene.add(ring.mesh);
       const label = this.overlay.make("tpl-pad", "");
-      this.pads.push({ ...d, ring, label, pop: 0 });
+      // (el letrero ya se arma en la lengua elegida: el traductor de la página no lo toca)
+      label.translate = false;
+      this.pads.push({ ...d, ring, label, pop: 0, html: "" });
       this.fx.sparkle(new THREE.Vector3(d.x, floorHeight(d.x, d.z) + 0.2, d.z), 16, 0.8, 1);
     }
   }
@@ -2761,7 +2765,7 @@ export class TempleWorld {
   private startJornada(n: number) {
     const s = this.s;
     s.jornada = { n, goals: makeGoals(n, progressView(s), n * 7919 + 17), startedAt: s.playSeconds, stars: s.jornada.stars };
-    if (n > 1 || s.stats.jornadas) gameStore.toast(`Jornada ${n}: ${s.jornada.goals.map((g) => goalDef(g.kind).texto(g.target)).join(" · ")}`, "info");
+    if (n > 1 || s.stats.jornadas) gameStore.toast(tf("Jornada {0}: {1}", n, s.jornada.goals.map((g) => tr(goalDef(g.kind).texto(g.target))).join(" · ")), "info");
   }
 
   private checkGoals() {
@@ -3540,8 +3544,15 @@ export class TempleWorld {
       const paid = s.padPaid[p.key] || 0;
       const need = Math.ceil(p.cost - paid);
       const afford = s.gozo >= need;
-      const html = p.cost <= 0 ? `${p.name}<small>¡Párate aquí!</small>` : `${p.kind === "helper" ? "Llamar: " : ""}${p.name}<small>✦ ${need}${afford ? "" : ` · tienes ${Math.floor(s.gozo)}`}</small>`;
-      if (p.label.innerHTML !== html) p.label.innerHTML = html;
+      const nombre = tr(p.name);
+      const html =
+        p.cost <= 0
+          ? `${nombre}<small>${tr("¡Párate aquí!")}</small>`
+          : `${p.kind === "helper" ? `${tr("Llamar:")} ` : ""}${nombre}<small>✦ ${need}${afford ? "" : tf(" · tienes {0}", Math.floor(s.gozo))}</small>`;
+      if (p.html !== html) {
+        p.html = html;
+        p.label.innerHTML = html;
+      }
       p.label.classList.toggle("off", !afford);
       this.overlay.place(p.label, new THREE.Vector3(p.x, floorHeight(p.x, p.z) + 1.5, p.z), 0, 1 + p.pop * 0.15);
       p.ring.mat.uniforms.uProgress.value = p.cost > 0 ? paid / p.cost : 0;
@@ -3652,12 +3663,19 @@ export class TempleWorld {
     const fh = this.fiestaHoy();
     if (fh) {
       const d = fh.fiesta;
-      const extra = this.online ? (d.merito > 1.01 ? ` · mérito ×${d.merito.toLocaleString("es-419")}` : "") : d.gozo > 1.01 ? ` · gozo ×${d.gozo.toLocaleString("es-419")}` : "";
-      events.push(`${d.icono} ${d.corto}${d.duracion > 1 ? ` · día ${fh.dia} de ${d.duracion}` : ""}${extra}`);
+      // (cada pieza se traduce antes de juntarlas: el aviso llega a la página ya armado, en un solo texto)
+      const extra = this.online
+        ? d.merito > 1.01
+          ? tf(" · mérito ×{0}", d.merito.toLocaleString("es-419"))
+          : ""
+        : d.gozo > 1.01
+          ? tf(" · gozo ×{0}", d.gozo.toLocaleString("es-419"))
+          : "";
+      events.push(`${d.icono} ${tr(d.corto)}${d.duracion > 1 ? tf(" · día {0} de {1}", fh.dia, d.duracion) : ""}${extra}`);
     }
-    if (this.pascua > 0) events.push(`La Pascua de Ezequías · gozo ×1,5 · ${Math.ceil(this.pascua)} s`);
-    if (hour >= 0 && s.built.altar) events.push(this.online ? HOURS[hour][2] : `${HOURS[hour][2]} · gozo ×2`);
-    if (this.prayer) events.push("El pueblo ora a la hora del incienso");
+    if (this.pascua > 0) events.push(tf("La Pascua de Ezequías · gozo ×1,5 · {0} s", Math.ceil(this.pascua)));
+    if (hour >= 0 && s.built.altar) events.push(this.online ? tr(HOURS[hour][2]) : tf("{0} · gozo ×2", tr(HOURS[hour][2])));
+    if (this.prayer) events.push(tr("El pueblo ora a la hora del incienso"));
     const hud: Hud = {
       sacerdotes: this.presencia ? this.presencia.cuantos + 1 : 0,
       instruccion: this.hudInstruccion(),

@@ -8,8 +8,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link } from "wouter";
 import {
   ArrowLeft, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock, Crown, Droplets, Flame, Gift, Loader2, Lock, Maximize2, Medal, Minimize2, Music,
-  Pause, Play, Route, ScrollText, Sparkles, Sprout, Star, Sun, Trophy, Undo2, Users, Volume2, VolumeX, Wheat, Award, LogOut, Timer, CalendarDays, Scale, Search, Home, Gamepad2, RotateCw, GraduationCap, Target,
+  Pause, Play, Route, ScrollText, Sparkles, Sprout, Star, Sun, Trophy, Undo2, Users, Volume2, VolumeX, Wheat, Award, LogOut, Timer, CalendarDays, Scale, Search, Home, Gamepad2, RotateCw, GraduationCap, Target, Languages,
 } from "lucide-react";
+import { IDIOMAS_LISTOS, useIdioma } from "@/idioma/contexto";
 import { PARTES } from "./instruccion";
 import { EstudiosModal } from "./EstudiosUI";
 import { MisionesModal } from "./MisionesUI";
@@ -1608,6 +1609,8 @@ function PauseMenu(props: {
   const [verControles, setVerControles] = useState(false);
   // la calidad de imagen (motor/vista.ts): null es automática
   const [calidad, setCalidad] = useState<Calidad | null>(() => calidadElegida());
+  // la lengua del juego (la misma de la web): aquí, porque en pantalla completa no se ve la barra de arriba
+  const { idioma, cambiar } = useIdioma();
   const margen = {
     paddingTop: "calc(0.75rem + var(--tpl-st, 0px))",
     paddingBottom: "calc(0.75rem + var(--tpl-sb, 0px))",
@@ -1702,6 +1705,31 @@ function PauseMenu(props: {
               ))}
             </div>
           </div>
+          {IDIOMAS_LISTOS.length > 1 && (
+            <div className="col-span-2 text-left text-xs text-amber-100/85" data-testid="pausa-idioma">
+              <span className="mb-1 flex items-center gap-1">
+                <Languages className="h-3.5 w-3.5" /> Idioma
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {IDIOMAS_LISTOS.map((i) => (
+                  <button
+                    key={i.codigo}
+                    type="button"
+                    onClick={() => void cambiar(i.codigo)}
+                    className={`rounded-full px-2.5 py-1 font-bold transition-colors ${idioma === i.codigo ? "bg-amber-400 text-amber-950" : "bg-white/10 text-amber-50 hover:bg-white/20"}`}
+                    aria-pressed={idioma === i.codigo}
+                    lang={i.codigo}
+                    dir={i.dir}
+                    translate="no"
+                    data-no-traducir
+                    data-testid={`pausa-idioma-${i.codigo}`}
+                  >
+                    {i.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <Button variant="secondary" className="col-span-2" onClick={() => setVerControles(true)} data-testid="button-pausa-controles">
             <Gamepad2 className="mr-1 h-4 w-4" /> Controles{props.big ? " y pantalla" : ""}
           </Button>

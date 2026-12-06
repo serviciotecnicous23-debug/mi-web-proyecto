@@ -108,21 +108,86 @@ export class Traductor {
     return ini + t + fin;
   }
 
-  private buscar(texto: string, soloLimpio = false, enZona = false): string | null {
+  /** Una frase con huecos tal como está en el catálogo («Jornada {0}: {1}» → «Day {0}: {1}»), o null si no está. */
+  plantilla(es: string): string | null {
+    return this.exactas.get(normalizar(es)) ?? null;
+  }
+
+  /** (con `hueco`: es lo que cae en un hueco de una frase hecha de varios nodos; ver suelto) */
+  private buscar(texto: string, soloLimpio = false, enZona = false, hueco = false): string | null {
     const n = normalizar(texto);
     if (!n || !tieneLetras(n) || esNombre(n)) return null;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return enZona && !this.fijos.has(n) ? null : e;
-    return this.porPatron(n, soloLimpio, true, enZona);
+    const p = this.porPatron(n, soloLimpio, true, enZona);
+    if (p !== null || enZona) return p;
+    // Una lista con « · » armada en el código («Día 140 · Sumo sacerdote · 14 lugares»): pieza por pieza.
+    return hueco ? this.suelto(n) : n.includes(" · ") ? this.porPiezas(n, false) : null;
   }
 
-  /** Lo que cae en un hueco: se traduce si está en el catálogo (o si calza limpio con otra frase). */
+  /** Lo que cae en un hueco: se traduce si está en el catálogo (o si calza limpio con otra frase, o pieza por pieza). */
   private valor(v: string, hondo: boolean): string {
     const n = normalizar(v);
     if (!n || !tieneLetras(n) || esNombre(n)) return v;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return e;
-    return hondo ? (this.porPatron(n, true, false) ?? v) : v;
+    if (!hondo) return this.minuscula(n) ?? v;
+    return this.porPatron(n, true, false) ?? this.suelto(n) ?? v;
+  }
+
+  /**
+   * Un hueco que no está tal cual en el catálogo: un nombre que el código pasó a minúscula para ponerlo en medio de
+   * otra frase («¡Terminaron tu obra: casa de piedra!»), con un número o un ícono delante («14 lugares»), o una lista
+   * («pan, aceite», «Presenta 5 ofrendas · Enciende el fuego»).
+   */
+  private suelto(n: string): string | null {
+    return this.pieza(n) ?? this.porPiezas(n, true);
+  }
+
+  /** Una frase del catálogo escrita con minúscula al principio: su traducción, también con minúscula al principio. */
+  private minuscula(n: string): string | null {
+    const c = n.charAt(0);
+    if (c === c.toUpperCase()) return null; // (ya empieza con mayúscula, o con algo que no es letra)
+    const e = this.exactas.get(c.toUpperCase() + n.slice(1));
+    if (e === undefined || /\{\d+\}/.test(e)) return null;
+    return e.charAt(0).toLowerCase() + e.slice(1);
+  }
+
+  /** Una pieza de una lista: tal cual, con minúscula al principio, por una frase limpia o con un número o un ícono delante. */
+  private pieza(p: string): string | null {
+    const e = this.exactas.get(p);
+    if (e !== undefined && !/\{\d+\}/.test(p)) return e;
+    const r = this.minuscula(p) ?? this.porPatron(p, true, false);
+    if (r !== null) return r;
+    const m = p.match(/^([^\p{L}«¿¡"“(]*[\s×]+)(\p{L}.*)$/u);
+    if (!m) return null;
+    const resto = this.exactas.get(m[2]);
+    if (resto !== undefined && !/\{\d+\}/.test(m[2])) return m[1] + resto;
+    const r2 = this.minuscula(m[2]) ?? this.porPatron(m[2], true, false);
+    return r2 === null ? null : m[1] + r2;
+  }
+
+  /**
+   * Una lista: cada pieza con letras traducida (un nombre queda igual). Si alguna no se puede, nada: mejor la lista
+   * entera en español que una mezcla. Con `comas`, también separada por comas (solo en los huecos, donde no es una
+   * oración: «Sí, señor» suelto no se parte).
+   */
+  private porPiezas(n: string, comas: boolean): string | null {
+    const partes = n.split(comas ? /( · |, )/ : /( · )/);
+    if (partes.length < 3 || partes.length > 41) return null;
+    let cambio = false;
+    for (let k = 0; k < partes.length; k += 2) {
+      const p = partes[k].trim();
+      if (!tieneLetras(p) || esNombre(p)) continue;
+      const r = this.pieza(p);
+      if (r === null) {
+        if (pareceNombre(p)) continue;
+        return null;
+      }
+      if (r !== p) cambio = true;
+      partes[k] = r;
+    }
+    return cambio ? partes.join("") : null;
   }
 
   /**
@@ -189,7 +254,7 @@ export class Traductor {
     if (!this.raiz) return;
     this.recorrer(this.raiz);
     this.observador?.takeRecords();
-    this.traducirTitulo();
+    this.traducirTitulo(true);
   }
 
   /** Deja la página como estaba (en español) y olvida los catálogos. */
@@ -225,11 +290,12 @@ export class Traductor {
     this.tituloOriginal = this.tituloPuesto = null;
   }
 
-  private traducirTitulo(): void {
+  /** (con `otraVez`, aunque ya se haya puesto: al sumar un catálogo, el título puede haber quedado a medias) */
+  private traducirTitulo(otraVez = false): void {
     const actual = document.title;
-    if (actual === this.tituloPuesto) return;
-    this.tituloOriginal = actual;
-    const t = this.traducirPorPartes(actual);
+    if (actual === this.tituloPuesto && !otraVez) return;
+    if (actual !== this.tituloPuesto || this.tituloOriginal === null) this.tituloOriginal = actual;
+    const t = this.traducirPorPartes(this.tituloOriginal);
     this.tituloPuesto = t;
     if (t !== actual) document.title = t;
   }
@@ -346,9 +412,9 @@ export class Traductor {
     });
   }
 
-  private procesarNodo(t: Text, zona = false): void {
+  private procesarNodo(t: Text, zona = false, hueco = false): void {
     const orig = this.originalDe(t);
-    const tr = this.buscar(orig, false, zona);
+    const tr = this.buscar(orig, false, zona, hueco);
     if (tr === null) {
       if (t.nodeValue !== orig) this.poner(t, orig, orig);
       return;
@@ -404,7 +470,7 @@ export class Traductor {
     const enOrden = orden.length === huecos.length && orden.every((x, k) => x === k);
     if (enOrden && textos.every((t, k) => !t.trim() || tramos[k].length > 0)) {
       tramos.forEach((tramo, k) => tramo.forEach((h, j) => this.poner(h.n as Text, h.orig, bordes(h, j === 0 ? textos[k] : ""))));
-      for (const h of huecos) if (h.parte === null) this.procesarNodo(h.n as Text, zona);
+      for (const h of huecos) if (h.parte === null) this.procesarNodo(h.n as Text, zona, true);
       return true;
     }
     // Otro orden (o un texto sin nodo donde ponerlo): si los huecos son textos, la frase entera va en el primero.

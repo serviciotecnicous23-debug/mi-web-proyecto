@@ -17,6 +17,7 @@ import { apagarFuegos, ponerFuegos, sombraDeContacto, type Fuego } from "../thre
 import { pisoConTono, tiles } from "../three/structures";
 import { BlobShadows, Crowd, Figure, newRig, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
 import { DICEN, type AulaDef, type MaestroAula } from "@shared/aula";
+import { t as tr } from "@/idioma/contexto";
 
 // ---------------------------------------------------------------- tipos públicos
 export type FaseAula = "llegada" | "menu" | "ensena" | "pregunta" | "anotado" | "revision" | "suspenso" | "bien" | "mal" | "nota" | "aprobado";
@@ -177,6 +178,20 @@ const TINTA = "#3a2414";
 const ROJA = "#8f2a17";
 
 /** Un renglón que la pluma va escribiendo: su texto, dónde va y cómo se ve. */
+/** El contenido del rollo en la lengua de la página (en español queda igual). */
+function enLengua(c: ContenidoRollo): ContenidoRollo {
+  switch (c.k) {
+    case "titulo":
+      return { ...c, titulo: tr(c.titulo), sub: c.sub && tr(c.sub), verso: c.verso && { text: tr(c.verso.text), ref: tr(c.verso.ref) } };
+    case "verso":
+      return { ...c, titulo: c.titulo && tr(c.titulo), texto: tr(c.texto), ref: c.ref && tr(c.ref) };
+    case "pregunta":
+      return { ...c, etiqueta: tr(c.etiqueta ?? `Pregunta ${c.n} de ${c.de}`), texto: tr(c.texto), opciones: c.opciones.map((o) => tr(o)) };
+    case "nota":
+      return { ...c, titulo: tr(c.titulo), sub: c.sub && tr(c.sub) };
+  }
+}
+
 type Renglon = { texto: string; x: number; y: number; font: string; color: string; centro?: boolean; marca?: { tipo: "elegida" | "bien" | "mal" | "tachada"; x: number; y: number; w: number; h: number } };
 
 /** El gran rollo: un pergamino entre dos varas, que se vuelve a pintar a medida que la pluma escribe. */
@@ -237,7 +252,8 @@ class Rollo {
   }
 
   /** Arma los renglones de un contenido (sin pintarlos todavía). */
-  private armar(c: ContenidoRollo): Renglon[] {
+  private armar(original: ContenidoRollo): Renglon[] {
+    const c = enLengua(original);
     const g = this.canvas.getContext("2d")!;
     const W = this.canvas.width, H = this.canvas.height;
     const serif = (px: number, peso = "700") => `${peso} ${Math.round(px)}px Georgia, 'Times New Roman', serif`;
@@ -287,7 +303,7 @@ class Rollo {
       });
     } else if (c.k === "nota") {
       let y = bloque(c.titulo, serif(H * 0.1, "900"), ROJA, H * 0.22, W * 0.86, H * 0.12, 2);
-      y = bloque(`${c.aciertos} de ${c.de}`, serif(H * 0.24, "900"), TINTA, y + H * 0.13, W * 0.8, H * 0.24, 1);
+      y = bloque(tr(`${c.aciertos} de ${c.de}`), serif(H * 0.24, "900"), TINTA, y + H * 0.13, W * 0.8, H * 0.24, 1);
       if (c.sub) bloque(c.sub, serif(H * 0.058, "600"), TINTA, y + H * 0.02, W * 0.84, H * 0.075, 3);
     }
     return out;
@@ -1103,7 +1119,7 @@ export class AulaEscena {
     lista.forEach((p, i) => {
       const frases = DICEN[tipo];
       const texto = frases[Math.floor(Math.random() * frases.length)];
-      const s = etiqueta(texto, { fondo: "rgba(255,255,255,0.96)", borde: tipo === "mal" ? "rgba(120,130,180,0.9)" : "rgba(201,162,58,0.95)", color: "#2a1a10", px: 32, ancho: 256, alto: 72 });
+      const s = etiqueta(tr(texto), { fondo: "rgba(255,255,255,0.96)", borde: tipo === "mal" ? "rgba(120,130,180,0.9)" : "rgba(201,162,58,0.95)", color: "#2a1a10", px: 32, ancho: 256, alto: 72 });
       s.scale.set(0.001, 0.001, 1);
       const y = 1.62 * p.r.scale + p.r.y;
       s.position.set(p.x, y, p.z);

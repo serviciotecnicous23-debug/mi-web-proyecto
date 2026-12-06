@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-06-idiomas",
+    fecha: "6 de diciembre de 2026",
+    titulo: "El juego en inglés y en portugués",
+    puntos: [
+      "💬 El juego ya se puede jugar en inglés o en portugués: elige la lengua con el botón de idioma de arriba o en la pausa, en «Idioma».",
+      "🎓 Las pantallas, las preguntas, las clases del aula, el estudio de «¿Quién es sabio?», el mapa y la foto de tu casa cambian de lengua.",
+      "🎴 La lotería canta las cartas en la lengua que elijas.",
+      "📖 El «Basta» se sigue jugando en español: las palabras se escriben como en la Biblia en español. Lo que escriben los vecinos en la charla queda tal cual.",
+    ],
+  },
+  {
     id: "2026-11-15-filas",
     fecha: "15 de noviembre de 2026",
     titulo: "Más lugar para la mesa en el teléfono",

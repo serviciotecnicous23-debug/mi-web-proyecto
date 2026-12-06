@@ -287,9 +287,10 @@ function Charla({
               className={`max-w-[82%] rounded-2xl px-2.5 py-1.5 shadow-sm ${m.mio ? "rounded-br-sm bg-amber-200/80 dark:bg-amber-800/50" : m.frase ? "rounded-bl-sm bg-amber-50 dark:bg-amber-950/40" : "rounded-bl-sm bg-white dark:bg-stone-800"}`}
             >
               <p className="text-[10.5px] font-bold text-amber-900/80 dark:text-amber-200/80">
-                {ICONO_CAMINO[m.camino]} {m.mio ? "Tú" : m.nombre} · <span className="font-semibold opacity-80">{hace(m.at)}</span>
+                {ICONO_CAMINO[m.camino]} {m.mio ? "Tú" : <span translate="no">{m.nombre}</span>} · <span className="font-semibold opacity-80">{hace(m.at)}</span>
               </p>
-              <p className={`break-words text-[13px] leading-snug ${m.ref ? "font-serif italic" : m.frase ? "font-semibold" : ""}`}>
+              {/* las frases y los versículos de la lista se traducen; lo que escribe un vecino, no */}
+              <p className={`break-words text-[13px] leading-snug ${m.ref ? "font-serif italic" : m.frase ? "font-semibold" : ""}`} translate={m.ref || m.frase ? undefined : "no"}>
                 {m.ref ? (
                   <>
                     «{m.texto}» <span className="not-italic text-[11px] font-semibold text-amber-800 dark:text-amber-300">{m.ref}</span>

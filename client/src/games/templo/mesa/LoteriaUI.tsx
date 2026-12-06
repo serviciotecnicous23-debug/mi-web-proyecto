@@ -16,6 +16,7 @@ import {
 import { CartaLoteria, DorsoCarta, Frijol } from "./Carta";
 import { DefsFiguras } from "./figuras";
 import { mesaSonido } from "./mesa-sonido";
+import { idiomaActual, t as tr } from "@/idioma/contexto";
 import {
   Asiento,
   AvisoMesa,
@@ -42,7 +43,7 @@ function leerVoz() {
   }
 }
 
-/** El cantor en voz alta (la voz del teléfono, en español). */
+/** El cantor en voz alta (la voz del teléfono, en la lengua de la página; el texto ya llega traducido). */
 function cantarEnVoz(texto: string) {
   try {
     const s = window.speechSynthesis;
@@ -50,11 +51,14 @@ function cantarEnVoz(texto: string) {
     s.cancel();
     const u = new SpeechSynthesisUtterance(texto);
     const voces = s.getVoices();
+    const lengua = idiomaActual();
+    const esa = (x: SpeechSynthesisVoice) => x.lang.replace("_", "-").toLowerCase();
     const v =
-      voces.find((x) => /^es[-_](MX|US|419)/i.test(x.lang)) ??
-      voces.find((x) => /^es/i.test(x.lang));
+      lengua.codigo === "es"
+        ? (voces.find((x) => /^es[-_](MX|US|419)/i.test(x.lang)) ?? voces.find((x) => /^es/i.test(x.lang)))
+        : (voces.find((x) => esa(x) === lengua.locale.toLowerCase()) ?? voces.find((x) => esa(x).startsWith(lengua.codigo)));
     if (v) u.voice = v;
-    u.lang = v?.lang ?? "es-MX";
+    u.lang = v?.lang ?? (lengua.codigo === "es" ? "es-MX" : lengua.locale);
     u.rate = 1.04;
     u.pitch = 1.05;
     s.speak(u);
@@ -113,7 +117,7 @@ export function LoteriaUI({
       setTimeout(() => mesaSonido.carta(), 330);
       const c = CARTAS_LOTERIA[e.carta];
       if (sonido && voz && c)
-        setTimeout(() => cantarEnVoz(`${c.nombre}. ${c.copla}`), 420);
+        setTimeout(() => cantarEnVoz(`${tr(c.nombre)}. ${tr(c.copla)}`), 420);
     } else if (e.t === "loteria") {
       mesaSonido.campana();
       setTimeout(() => mesaSonido.fiesta(), 500);
@@ -127,7 +131,7 @@ export function LoteriaUI({
       if (sonido && voz)
         setTimeout(
           () =>
-            cantarEnVoz(`¡Lotería! ${nombres[e.a] ?? ""}`.replace("🤖", "")),
+            cantarEnVoz(`${tr("¡Lotería!")} ${nombres[e.a] ?? ""}`.replace("🤖", "")),
           200,
         );
     } else if (e.t === "falsa") {
@@ -359,8 +363,12 @@ export function LoteriaUI({
               className="mesa-pop text-center text-[12.5px] font-black text-red-700 dark:text-red-300"
               role="status"
             >
-              ¡Cuidado! A {cuidado.map((j) => nombres[j.a]).join(" y ")}{" "}
-              {cuidado.length === 1 ? "le" : "les"} falta una.
+              {/* (dos frases enteras, para que cada lengua la diga a su manera) */}
+              {cuidado.length === 1 ? (
+                <>¡Cuidado! A {nombres[cuidado[0].a]} le falta una.</>
+              ) : (
+                <>¡Cuidado! A {cuidado.map((j) => nombres[j.a]).join(" y ")} les falta una.</>
+              )}
             </p>
           )}
 

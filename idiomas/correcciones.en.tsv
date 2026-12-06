@@ -2,3 +2,142 @@
 Usuario	Username
 Elige un usuario	Choose a username
 Revienta solo las que dicen la	Pop only the ones that are
+# juego: ordinales sin «2th» ni «3th»
+· {0}.ª gen.	· Gen. {0}
+{0}.ª gen.	Gen. {0}
+· {0}.º	· #{0}
+🏆 La copa de la semana: van {0}.º de {1} con {2} puntos{3}.	🏆 The week’s cup: you’re #{0} of {1} with {2} points{3}.
+# palabras de los plurales (n === 1 ? «ofrenda» : «ofrendas») y frases nuevas del juego, 6-dic
+acierto	correct
+aciertos	correct
+actividad	activity
+actividades	activities
+adobe	adobe
+alumno	student
+alumnos	students
+aprobada	passed
+asistente	attendee
+asistentes	attendees
+bendiciones	blessings
+carta	card
+cartas	cards
+casa	house
+casas	houses
+comentario	comment
+comentarios	comments
+confirmado	confirmed
+confirmados	confirmed
+cordero	lamb
+corderos	lambs
+cosa	thing
+cosas	things
+curso	course
+cursos	courses
+dejaron	left
+diezmo	tithe
+diezmos	tithes
+documento	document
+documentos	documents
+dominado	mastered
+dominados	mastered
+elegida	chosen
+elegidas	chosen
+espera	is waiting
+esperan	are waiting
+estrella	star
+estudio	study
+estudios	studies
+evento	event
+eventos	events
+fallo	failure
+fallos	failures
+familia	family
+familias	families
+ganada	won
+ganadas	won
+gavilla	sheaf
+gavillas	sheaves
+hora	hour
+horas	hours
+inscripciones	enrollments
+inscrita	enrolled
+inscritas	enrolled
+inscrito	enrolled
+insignia	badge
+insignias	badges
+intento	attempt
+jarro	jar
+jarros	jars
+le falta una.	needs just one more.
+lector	reader
+lectores	readers
+les falta una.	need just one more.
+ley	law
+lugar	place
+lugares	places
+materia	course
+mensaje	message
+mensajes	messages
+minuto	minute
+nota	note
+notas	notes
+ofrenda	offering
+ofrendas	offerings
+palabra	word
+pan	loaf
+panes	loaves
+pareja	pair
+participante	participant
+participantes	participants
+partida	game
+partidas	games
+pendiente	pending
+pendientes	pending
+persona	person
+personas	people
+piedra	stone
+piedras	stones
+porciones	portions
+pregunta	question
+preguntas	questions
+puesto	placed
+puestos	placed
+punto	point
+regalo	gift
+regalos	gifts
+resaltado	highlight
+resaltados	highlights
+respondieron	answered
+respuesta	answer
+respuestas	answers
+reuniones	gatherings
+riego	watering
+riegos	waterings
+salir	go out
+sawtooth	sawtooth
+semana	week
+semanas	weeks
+siervo	servant
+siervos	servants
+solicitud	request
+solicitudes	requests
+temporada	season
+temporadas	seasons
+terminada	finished
+terminadas	finished
+triangle	triangle
+veces	times
+vecino	neighbor
+vecinos	neighbors
+vencida	overdue
+vencidas	overdue
+vez	time
+voto	vote
+votos	votes
+¡Cuidado! A {0} le falta una.	Careful! {0} needs just one more.
+¡Cuidado! A {0} les falta una.	Careful! {0} need just one more.
+¡Párate aquí!	Stand here!
+# metas de la jornada: en imperativo
+Presenta {0} {1}	Present {0} {1}
+Presenta {0} {1} de flor de harina	Present {0} {1} of fine flour
+Presenta {0} {1} en el altar	Present {0} {1} at the altar

@@ -513,6 +513,7 @@ function ClubChallenges({ summary, onOpenChapter }: { summary: ClubSummary; onOp
 function MemoryVerse({ summary, onOpenChapter }: { summary: ClubSummary; onOpenChapter: OpenChapter }) {
   const verse = summary.memoryVerse;
   const check = useCheckMemoryVerse();
+  const { info } = useIdioma();
   const [answers, setAnswers] = useState<string[]>(() => Array(verse.blankCount).fill(""));
   const [wrong, setWrong] = useState<number[]>([]);
   useEffect(() => {
@@ -536,7 +537,7 @@ function MemoryVerse({ summary, onOpenChapter }: { summary: ClubSummary; onOpenC
         </div>
         {verse.done ? (
           <div className="space-y-2">
-            <p className="text-base italic leading-relaxed">“{verse.fullText}”</p>
+            <p className="text-base italic leading-relaxed" translate="no">“{verse.fullText}”</p>
             <p className="text-sm font-medium text-green-700 dark:text-green-400 flex items-center gap-1.5">
               <Check className="w-4 h-4" /> Lo completaste esta semana. El lunes llega uno nuevo.
             </p>
@@ -549,7 +550,13 @@ function MemoryVerse({ summary, onOpenChapter }: { summary: ClubSummary; onOpenC
               submit();
             }}
           >
-            <p className="text-base leading-loose">
+            {/* se memoriza en español (la Reina-Valera 1960): el servidor compara las palabras en español */}
+            {info.codigo !== IDIOMA_ORIGINAL && (
+              <p className="text-xs text-muted-foreground" data-testid="versiculo-en-espanol">
+                El versículo de la semana se memoriza en español, como en la Reina-Valera 1960.
+              </p>
+            )}
+            <p className="text-base leading-loose" translate="no">
               {verse.parts.map((part, i) =>
                 typeof part === "string" ? (
                   <span key={i}>{part}</span>

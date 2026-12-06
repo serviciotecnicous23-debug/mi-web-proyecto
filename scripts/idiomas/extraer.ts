@@ -24,8 +24,8 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // Listas que validan palabras en español (Basta): no se traducen nunca.
 const NUNCA = [/^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
 
-const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad club concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
-const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red club concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
+const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
+const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
 const BANCOS = /^server\/(sabio-banco|examenes-rango-banco|jerusalen-banco|catedras-banco|estudios-examen|juegos-grupo-banco)\.ts$/;
 const ACADEMIA_COMUN = /^shared\/(academia[\w-]*|practicas|cuaderno|laboratorio|repaso-del-dia|acompanar|lectura-voz)\.ts$/;
 
@@ -75,6 +75,9 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (n.length < 2 || !tieneLetras(n)) return false;
   // El texto del JSX siempre se ve en la pantalla («Apoya el <span>ministerio</span>»): solo se descartan los signos.
   if (tipo === "jsx") return !/^[\d\s.,:;%+\-–—/()x×]+$/i.test(n);
+  // (la palabra de un plural: solo letras, con 3 o más; así no entran «le» y «les», que solos no se pueden
+  // traducir, ni los colores como «#bf9e70»)
+  if (tipo === "palabra") return /^\p{L}+( \p{L}+)*$/u.test(n) && n.replace(/\s/g, "").length >= 3;
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (esClase(n)) return false;
@@ -158,6 +161,24 @@ function partesDeSuma(n: TS.Expression, out: (string | null)[]): boolean {
   return true;
 }
 
+const PLURALES = new Set(["plural", "veces"]);
+const COMPARA = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+  ts.SyntaxKind.GreaterThanToken,
+  ts.SyntaxKind.LessThanToken,
+  ts.SyntaxKind.GreaterThanEqualsToken,
+]);
+/** ¿Es la condición de un plural? («n === 1», «n > 1», «n < 2»…) */
+function esPlural(c: TS.Expression): boolean {
+  const e = ts.isParenthesizedExpression(c) ? c.expression : c;
+  if (!ts.isBinaryExpression(e) || !COMPARA.has(e.operatorToken.kind)) return false;
+  const uno = (x: TS.Expression) => ts.isNumericLiteral(x) && (x.text === "1" || x.text === "2");
+  return uno(e.left) || uno(e.right);
+}
+
 /** «Hola, » + nombre + «!» → «Hola, {0}!» (los huecos de los bordes se quedan: es un texto entero). */
 function patronDeTexto(partes: (string | null)[]): string {
   let k = 0;
@@ -206,6 +227,15 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
       if (v && ts.isStringLiteral(v)) agregar(cat, v.text, linea(v), "atributo");
       else if (v) ts.forEachChild(v, visitar);
       return;
+    }
+    // Las palabras de un plural («ofrenda» y «ofrendas» en plural(n, …), o en n === 1 ? … : …) se ven en la pantalla
+    // en medio de otra frase («Presenta 5 ofrendas»): entran aunque sean una sola palabra en minúscula.
+    if (ts.isCallExpression(n) && PLURALES.has(nombreLlamada(n))) {
+      for (const a of n.arguments) if (ts.isStringLiteral(a)) agregar(cat, a.text, linea(a), "palabra");
+    }
+    if (ts.isConditionalExpression(n) && esPlural(n.condition) && ts.isStringLiteral(n.whenTrue) && ts.isStringLiteral(n.whenFalse)) {
+      agregar(cat, n.whenTrue.text, linea(n.whenTrue), "palabra");
+      agregar(cat, n.whenFalse.text, linea(n.whenFalse), "palabra");
     }
     if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) return;
     if (ts.isPropertyAssignment(n)) {

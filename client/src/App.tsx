@@ -360,7 +360,10 @@ function CatalogosDeLaRuta() {
   const [ruta] = useLocation();
   useEffect(() => {
     if (/^\/(academia|aula|maestro|perfil|profile|certificados|mis-capacitaciones)/.test(ruta)) void pedirCatalogo("academia");
-    if (/^\/(juegos|academia\/juego)/.test(ruta)) void pedirCatalogo("juego");
+    if (/^\/(juegos|academia\/juego)/.test(ruta)) {
+      void pedirCatalogo("juego");
+      void pedirCatalogo("juego-banco");
+    }
   }, [ruta]);
   return null;
 }
