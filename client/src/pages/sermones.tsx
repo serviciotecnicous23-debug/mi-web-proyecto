@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { Mic, FileText, Plus, Search, Play, BookOpen, Trash2, Pencil, Share2, ArrowLeft, Video, MapPin, Loader2, Flame } from "lucide-react";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { classifyUrl } from "@shared/media";
 import { useLinkPreview } from "@/lib/link-preview";
 import { LinkEmbed } from "@/components/media/LinkEmbed";

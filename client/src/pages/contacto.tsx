@@ -23,6 +23,7 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Globe, Heart, Loader2, Send } from "lucide-react";
+import { TituloResaltado } from "@/components/TituloResaltado";
 
 const contactSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
@@ -87,7 +88,7 @@ export default function Contacto() {
           <div className="lg:sticky lg:top-28">
             <span className="glass-pill inline-block mb-6 text-xs">Contacto</span>
             <h1 className="heading-display font-display text-6xl md:text-8xl" data-testid="text-contact-title">
-              Hable<span className="fire-text">mos</span>
+              <TituloResaltado es="Hablemos" final={3} />
               <span className="accent-serif">.</span>
             </h1>
             <p className="accent-serif text-lg md:text-xl text-muted-foreground max-w-md mt-5 mb-10">

@@ -1,0 +1,51 @@
+// npx tsx --test shared/idioma-catalogos.test.ts
+// Los catálogos de client/src/idioma/catalogos (ver docs/idiomas.md): cada uno es de una lengua y una parte
+// conocidas, y cada traducción conserva los huecos de su texto ({0}, {1}…), sin vacíos ni saltos de línea. Si no, el
+// traductor de la página pondría una frase rota.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { IDIOMAS, IDIOMA_ORIGINAL } from "./idioma";
+import { expresionDe, problemaDe } from "./idioma-texto";
+
+const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../client/src/idioma/catalogos");
+const PARTES = ["sitio", "academia", "juego", "juego-banco"];
+const archivos = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((n) => n.endsWith(".json")) : [];
+const partesDe = (n: string) => n.match(/^([a-z]+)\.(.+)\.json$/);
+
+test("cada catálogo es de una lengua y una parte conocidas", () => {
+  for (const n of archivos) {
+    const m = partesDe(n);
+    assert.ok(m, `${n}: el nombre va como <lengua>.<parte>.json`);
+    assert.ok(m[1] !== IDIOMA_ORIGINAL && IDIOMAS.some((i) => i.codigo === m[1]), `${n}: lengua desconocida`);
+    assert.ok(PARTES.includes(m[2]), `${n}: parte desconocida`);
+  }
+});
+
+test("toda lengua con catálogo tiene el del sitio (sin él no sale en la lista de idiomas)", () => {
+  const lenguas = new Set(archivos.map((n) => partesDe(n)?.[1]).filter(Boolean));
+  for (const l of lenguas) assert.ok(archivos.includes(`${l}.sitio.json`), `${l}: falta ${l}.sitio.json`);
+});
+
+test("cada traducción conserva los huecos y no trae vacíos ni saltos de línea", () => {
+  const malas: string[] = [];
+  for (const n of archivos) {
+    const cat: Record<string, unknown> = JSON.parse(fs.readFileSync(path.join(DIR, n), "utf8"));
+    for (const [es, otra] of Object.entries(cat)) {
+      const p = typeof otra === "string" ? problemaDe(es, otra) : "no es texto";
+      if (p) malas.push(`${n}: ${p}: ${es}`);
+      if (/\{\d+\}/.test(es)) assert.doesNotThrow(() => expresionDe(es), `${n}: ${es}`);
+    }
+  }
+  assert.deepEqual(malas.slice(0, 20), []);
+});
+
+test("problemaDe ve los huecos cambiados, los vacíos y los saltos de línea", () => {
+  assert.equal(problemaDe("Tienes {0} materias", "You have {0} courses"), null);
+  assert.equal(problemaDe("{0} de {1}", "{1} of {0}"), null);
+  assert.match(problemaDe("Tienes {0} materias", "You have courses") ?? "", /huecos/);
+  assert.match(problemaDe("Hola", "  ") ?? "", /vacía/);
+  assert.match(problemaDe("Hola", "Hi\nthere") ?? "", /salto/);
+});

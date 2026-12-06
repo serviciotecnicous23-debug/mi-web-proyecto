@@ -2,7 +2,8 @@ import { useState } from "react";
 import { RichText } from "@/components/media/RichText";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { userTimeZone } from "@/hooks/use-club";

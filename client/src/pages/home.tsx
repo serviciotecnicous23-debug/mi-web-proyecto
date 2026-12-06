@@ -168,7 +168,7 @@ export default function Home() {
                 Ministerio Internacional &bull; Desde 2017
               </span>
 
-              <h1 className="heading-display font-display text-6xl md:text-8xl mb-6" data-testid="text-title">
+              <h1 className="heading-display font-display text-6xl md:text-8xl mb-6" data-testid="text-title" translate="no">
                 <span className="block text-ghost">MINISTERIO</span>
                 <span className="block fire-text drop-shadow-[0_0_45px_rgba(255,90,31,0.40)]">AVIVANDO</span>
                 <span className="block text-foreground/95">EL FUEGO</span>

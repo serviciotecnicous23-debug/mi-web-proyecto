@@ -3,6 +3,7 @@ import "./idioma/proteccion";
 import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { preparar } from "./idioma/contexto";
 import "./styles.css";
 import "./media.css";
 
@@ -102,4 +103,8 @@ window.addEventListener("vite:preloadError", (event) => {
   window.location.reload();
 });
 
-createRoot(document.getElementById("root")!).render(<App />);
+// Si la persona eligió otra lengua, su catálogo se baja antes de pintar (como mucho 2,5 s), para no mostrar la
+// página un instante en español.
+void preparar().finally(() => {
+  createRoot(document.getElementById("root")!).render(<App />);
+});

@@ -25,7 +25,8 @@ import {
   BarChart3, Receipt, Download, Shield, CheckCircle2, Loader2, Lock,
 } from "lucide-react";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { PublicDonationSection } from "@/components/PublicDonationSection";
 import { useConfirmar } from "@/components/confirmar";
 

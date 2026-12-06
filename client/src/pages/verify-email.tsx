@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { SelectorIdiomaEnEsquina } from "@/components/SelectorIdioma";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, CheckCircle, XCircle, ArrowLeft } from "lucide-react";
 
@@ -39,6 +40,7 @@ export default function VerifyEmailPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+      <SelectorIdiomaEnEsquina />
       <Card className="w-full max-w-md">
         <CardContent className="pt-6 text-center">
           {status === "loading" && (

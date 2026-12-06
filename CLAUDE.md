@@ -15,6 +15,11 @@
   - ningún círculo que lleve a otro lado en medio del paso.
   Los choques de la casa y de los edificios salen de `client/src/games/templo/casa/choques.ts` (lo mismo usa el motor).
 - Las citas bíblicas, literales de la Reina-Valera 1960, comprobadas con la Biblia del sitio.
+- **Idiomas** (botón de arriba): la web se escribe en español y el traductor propio la pasa a la lengua elegida con los
+  catálogos de `client/src/idioma/catalogos`. Texto nuevo en pantalla: traducirlo con los pasos de `docs/idiomas.md`
+  (extraer → preparar → traducir → juntar). Lo que no se traduce (nombres, lo que escribe la gente, las letras de un
+  juego de palabras, el contenido de las lecciones) va con `translate="no"` o `data-no-traducir`. Nunca sacar ni
+  reemplazar nodos de texto a mano por la traducción: se cambian en su lugar, como hace `client/src/idioma/traductor.ts`.
 - El servidor decide todo lo que da o quita, y nada corre de fondo en Render: el estado se calcula con las horas al leerlo.
 - El guion del juego está en `docs/guion-del-juego.md`. Cada cambio del juego agrega su novedad al principio de
   `client/src/games/templo/novedades.tsx`.

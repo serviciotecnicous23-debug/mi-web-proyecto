@@ -109,7 +109,7 @@ function VerseOfTheDay() {
           <BookOpen className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-medium text-primary uppercase tracking-wide mb-1">Versículo del Día</p>
-            <p className="text-sm italic leading-relaxed">&ldquo;{verse.text}&rdquo;</p>
+            <p className="text-sm italic leading-relaxed" data-no-traducir>&ldquo;{verse.text}&rdquo;</p>
             <p className="text-xs text-muted-foreground mt-1 font-medium">{verse.ref}</p>
           </div>
         </div>
@@ -454,7 +454,7 @@ function BibleTab({ target, onOpenNote }: { target?: ChapterTarget | null; onOpe
                       data-verso={v.verse}
                     >
                       <sup className="text-xs font-bold text-muted-foreground mr-0.5 select-none">{v.verse}</sup>
-                      <span data-texto>{v.text}</span>{" "}
+                      <span data-texto data-no-traducir>{v.text}</span>{" "}
                       {vNotes.length > 0 && (
                         <StickyNote className="inline w-3 h-3 text-primary" />
                       )}

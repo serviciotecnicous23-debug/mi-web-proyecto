@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Loader2, Users, BookOpen, Heart, Eye, EyeOff } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
+import { SelectorIdiomaEnEsquina } from "@/components/SelectorIdioma";
 import { ROLES, MINISTRY_COUNTRIES } from "@shared/schema";
 
 import { withAccents } from "@shared/labels";
@@ -89,6 +90,7 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+      <SelectorIdiomaEnEsquina />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <LogoIcon className="w-10 h-10 mx-auto mb-2" />
@@ -223,6 +225,7 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+      <SelectorIdiomaEnEsquina />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <LogoIcon className="w-10 h-10 mx-auto mb-2" />

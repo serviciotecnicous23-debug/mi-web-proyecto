@@ -72,8 +72,8 @@ function PreguntaRepaso({ leccionId, p, n, alResponder, alBloquear }: { leccionI
   };
   return (
     <div className="glass-card p-5" data-testid={`repaso-${p.id}`}>
-      <p className="font-medium mb-3"><span className="text-orange-500 mr-1">{n}.</span> {p.texto}</p>
-      <div className="grid gap-2">
+      <p className="font-medium mb-3" data-no-traducir><span className="text-orange-500 mr-1">{n}.</span> {p.texto}</p>
+      <div className="grid gap-2" data-no-traducir>
         {p.opciones.map((op, k) => {
           const elegidaMal = intentos.some((i) => i.elegida === k && !i.r.bien);
           const elegidaBien = intentos.some((i) => i.elegida === k && i.r.bien);
@@ -347,17 +347,17 @@ export default function AcademiaLeccion() {
 
         <section className="glass-card p-5 mb-8" data-narra="objetivos">
           <p className="data-label mb-2 flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> Al terminar esta lección podrás</p>
-          <ul className="space-y-1.5">{l.objetivos.map((o) => <li key={o} className="flex gap-2 text-[15px]"><span className="text-orange-500">•</span>{o}</li>)}</ul>
+          <ul className="space-y-1.5" data-no-traducir>{l.objetivos.map((o) => <li key={o} className="flex gap-2 text-[15px]"><span className="text-orange-500">•</span>{o}</li>)}</ul>
         </section>
 
         {/* la lectura, con el tamaño de letra que eligió el alumno */}
         <div style={tamano !== 1 ? { zoom: tamano } : undefined} data-testid="leccion-lectura">
         <section className="mb-6">
           <p className="data-label mb-2">Para empezar</p>
-          <p className="text-lg leading-8 italic" data-bloque={-1}>{marcas.get(-1) ? conMarcas(l.paraEmpezar, marcas.get(-1)) : l.paraEmpezar}</p>
+          <p className="text-lg leading-8 italic" data-bloque={-1} data-no-traducir>{marcas.get(-1) ? conMarcas(l.paraEmpezar, marcas.get(-1)) : l.paraEmpezar}</p>
         </section>
 
-        <section>
+        <section data-no-traducir>
           {l.bloques.map((b, i) => (
             <div key={i} data-bloque={i}>
               <BloqueLeccion b={b} alVerVideo={i === videoQueCuenta ? alVerVideo : undefined} marcas={marcas.get(i)} />
@@ -367,13 +367,13 @@ export default function AcademiaLeccion() {
 
         <section className="my-10 rounded-2xl p-6 text-center bg-gradient-to-br from-orange-500/15 to-amber-400/10 border border-orange-500/20" data-testid="idea-clave">
           <p className="data-label mb-2 flex justify-center items-center gap-1.5"><Lightbulb className="w-4 h-4" /> La idea clave</p>
-          <p className="font-display text-xl md:text-2xl font-semibold leading-snug" data-bloque={-2}>{marcas.get(-2) ? conMarcas(l.ideaClave, marcas.get(-2)) : l.ideaClave}</p>
+          <p className="font-display text-xl md:text-2xl font-semibold leading-snug" data-bloque={-2} data-no-traducir>{marcas.get(-2) ? conMarcas(l.ideaClave, marcas.get(-2)) : l.ideaClave}</p>
         </section>
 
         <section className="mb-10" data-narra="vida">
           <h2 className="font-display text-2xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-orange-500" /> Para la vida</h2>
-          <p className="text-[16px] leading-7 mb-3">{l.paraLaVida.texto}</p>
-          <label className="block text-sm font-medium mb-2" htmlFor="reflexion">{l.paraLaVida.pregunta}</label>
+          <p className="text-[16px] leading-7 mb-3" data-no-traducir>{l.paraLaVida.texto}</p>
+          <label className="block text-sm font-medium mb-2" htmlFor="reflexion" data-no-traducir>{l.paraLaVida.pregunta}</label>
           {conSesion && !l.docente ? (
             <>
               <Textarea id="reflexion" value={reflexion} onChange={(e) => setReflexion(e.target.value.slice(0, 2000))} rows={4} placeholder="Escribe aquí tu respuesta (solo tú la puedes ver)" />
