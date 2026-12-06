@@ -4,8 +4,10 @@
 // (verdad o error) la envían sola con `alEnviar`.
 import { useEffect, useRef, useState } from "react";
 import { Reorder, motion, useDragControls, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowUp, Check, GripVertical, Hand, Minus, Quote, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, GripVertical, Hand, Mic, Minus, Quote, Square, X, Zap } from "lucide-react";
 import type { Devolucion, Formato, ItemVista, RespuestaPractica } from "@shared/practicas";
+import { useDictado } from "./dictado";
+import { sonarMicro } from "./sonido";
 
 /** La vista de una forma de jugar. */
 export type VistaDe<F extends Formato> = Extract<ItemVista, { formato: F }>;
@@ -615,30 +617,93 @@ export function Situacion({ vista, correccion, bloqueado, alCambiar }: PropsPiez
 export const contarPalabras = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar }: { pregunta: string; min: number; max: number; correccion: { nota: number; ideas: { texto: string; ok: boolean; medio?: boolean }[]; avisos?: string[]; modelo: string } | null; bloqueado: boolean; alCambiar: (texto: string | null) => void }) {
+  const quieto = useReducedMotion();
   const [texto, setTexto] = useState("");
   const n = contarPalabras(texto);
   const ref = useRef<HTMLTextAreaElement>(null);
+  // (6-dic) el dictado: lo que dice queda escrito al final de lo que ya escribió
+  const dictado = useDictado((frase) =>
+    setTexto((t) => {
+      const antes = t.trimEnd();
+      // con mayúscula al empezar y después de un punto (el reconocedor la escribe casi siempre en minúscula)
+      const f = !antes || /[.!?¡¿…]$/.test(antes) ? frase.charAt(0).toUpperCase() + frase.slice(1) : frase;
+      return antes ? `${antes} ${f}` : f;
+    }),
+  );
+  useEffect(() => {
+    if (bloqueado && dictado.escuchando) dictado.parar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bloqueado]);
   useEffect(() => {
     alCambiar(n >= 5 ? texto : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [texto]);
+  // el medidor: se llena hasta el mínimo (ámbar), queda verde entre el mínimo y el máximo y rojo si se pasa
+  const lleno = Math.min(1, n / Math.max(1, max));
+  const colorMedidor = n > max ? "bg-rose-500" : n >= min ? "bg-emerald-500" : "bg-amber-500";
   return (
     <div data-testid="pieza-explica">
       <p className="font-bold text-lg mb-3">{pregunta}</p>
-      <textarea
-        ref={ref}
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        disabled={bloqueado}
-        rows={5}
-        className="w-full rounded-2xl border-2 border-border bg-card p-4 text-[16px] leading-relaxed focus:outline-none focus:border-amber-500 disabled:opacity-90"
-        placeholder="Escribe aquí con tus palabras…"
-        aria-label={pregunta}
-        data-testid="explica-texto"
-      />
-      <p className={`text-xs mt-1 text-right ${n > max ? "text-rose-600" : n >= min ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`} data-fijo>
-        {n} {n === 1 ? "palabra" : "palabras"} (de {min} a {max})
-      </p>
+      <div className="relative">
+        <textarea
+          ref={ref}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          disabled={bloqueado}
+          rows={5}
+          className={`w-full rounded-2xl border-2 bg-card p-4 text-[16px] leading-relaxed focus:outline-none focus:border-amber-500 disabled:opacity-90 ${dictado.escuchando ? "border-rose-500" : "border-border"}`}
+          placeholder="Escribe aquí con tus palabras…"
+          aria-label={pregunta}
+          data-testid="explica-texto"
+        />
+        {dictado.escuchando && dictado.provisorio && (
+          <p className="px-1 -mt-1 mb-1 text-[14px] italic text-muted-foreground" aria-live="polite">
+            {dictado.provisorio}…
+          </p>
+        )}
+      </div>
+      <div className="mt-1.5 flex items-center gap-3">
+        {dictado.disponible && !bloqueado && (
+          <button
+            type="button"
+            onClick={() => {
+              if (dictado.escuchando) {
+                sonarMicro(false);
+                dictado.parar();
+              } else {
+                sonarMicro(true);
+                dictado.empezar();
+              }
+            }}
+            className={`relative shrink-0 h-11 rounded-full pl-3 pr-4 inline-flex items-center gap-2 text-[14px] font-bold ${
+              dictado.escuchando ? "bg-rose-600 text-white" : "border-2 border-border bg-card text-foreground hover:border-amber-500"
+            }`}
+            aria-pressed={dictado.escuchando}
+            data-testid="dictar"
+            data-fijo
+          >
+            {dictado.escuchando && !quieto && (
+              <motion.span className="absolute inset-0 rounded-full border-2 border-rose-500" initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.35, opacity: 0 }} transition={{ duration: 1.2, repeat: Infinity }} aria-hidden />
+            )}
+            {dictado.escuchando ? <Square className="w-4 h-4" fill="currentColor" /> : <Mic className="w-5 h-5 text-amber-600" />}
+            {dictado.escuchando ? "Escuchando… toca para parar" : "Dictar"}
+          </button>
+        )}
+        <div className="flex-1 min-w-0" data-fijo>
+          <div className="relative h-2 rounded-full bg-foreground/10 overflow-hidden" aria-hidden>
+            <motion.div className={`absolute inset-y-0 left-0 rounded-full ${colorMedidor}`} initial={false} animate={{ width: `${lleno * 100}%` }} transition={{ type: "spring", stiffness: 160, damping: 22 }} />
+            <span className="absolute inset-y-0 w-0.5 bg-foreground/35" style={{ left: `${(min / Math.max(1, max)) * 100}%` }} />
+          </div>
+          <p className={`text-xs mt-1 text-right ${n > max ? "text-rose-600" : n >= min ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+            {n} {n === 1 ? "palabra" : "palabras"} (de {min} a {max})
+          </p>
+        </div>
+      </div>
+      {dictado.aviso && (
+        <p className="mt-1 text-[13px] font-semibold text-amber-700 dark:text-amber-300" role="status">
+          {dictado.aviso}
+        </p>
+      )}
       {correccion && (
         <div className="mt-3 space-y-3">
           <div className="flex items-center gap-3">

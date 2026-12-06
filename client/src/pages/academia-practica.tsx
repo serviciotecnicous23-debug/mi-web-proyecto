@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, BookOpen, Clock, Crown, Flame, Lock, PartyPopper, Play, RotateCcw, ShieldCheck, Shuffle } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Clock, Crown, Flame, Loader2, Lock, PartyPopper, Play, RotateCcw, ShieldCheck, Shuffle } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -15,7 +15,7 @@ import { NOMBRE_MODALIDAD, PRACTICAS, modalidadesPara, type IntentoVista } from 
 import { empezarLeccion, empezarReto, usePracticaLeccion } from "@/components/practicas/api";
 import { ICONO_MODALIDAD } from "@/components/practicas/asi-se-juega";
 import { Reproductor } from "@/components/practicas/reproductor";
-import { EstadoChip, Estrellas } from "@/components/practicas/resultado";
+import { ChipNivel, EstadoChip, Estrellas } from "@/components/practicas/resultado";
 
 export default function AcademiaPractica() {
   const { leccionId } = useParams<{ leccionId: string }>();
@@ -79,18 +79,63 @@ export default function AcademiaPractica() {
           </motion.div>
         )}
 
-        <div className="mt-5 rounded-3xl border border-border bg-card p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">{p.materia.titulo}</p>
-          <h1 className="font-display text-2xl font-bold mt-1 leading-tight">Práctica de la lección {p.leccion.n}</h1>
-          <p className="text-muted-foreground">{p.leccion.titulo}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <Estrellas n={p.estrellas} />
-            <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock className="w-4 h-4" /> {p.minutos} min</span>
-            {p.mejor != null && <span className="font-semibold">Tu mejor: {p.mejor}</span>}
+        {/* (6-dic) arriba, lo importante y el botón de empezar a la vista en el teléfono; las formas y modalidades,
+            plegadas (antes eran 26 fichas que empujaban el botón fuera de la pantalla) */}
+        <div className="mt-5 rounded-3xl border border-border bg-card overflow-hidden">
+          <div className="relative p-5 pb-4 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">{p.materia.titulo}</p>
+                <h1 className="font-display text-2xl font-bold mt-1 leading-tight">Práctica de la lección {p.leccion.n}</h1>
+                <p className="text-muted-foreground">{p.leccion.titulo}</p>
+              </div>
+              <motion.span
+                className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 text-white flex items-center justify-center shadow-[0_10px_28px_-8px_rgba(234,88,12,0.7)]"
+                initial={quieto ? false : { scale: 0.6, rotate: -12 }}
+                animate={{ scale: 1, rotate: 3 }}
+                transition={{ type: "spring", stiffness: 280, damping: 14 }}
+                aria-hidden
+              >
+                <Flame className="w-8 h-8" fill="currentColor" fillOpacity={0.3} />
+              </motion.span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <Estrellas n={p.estrellas} />
+              <span className="inline-flex items-center gap-1 text-muted-foreground"><Clock className="w-4 h-4" /> {p.minutos} min</span>
+              {p.mejor != null && <span className="font-semibold">Tu mejor: {p.mejor}</span>}
+            </div>
+            {p.puntosAcademia != null && (
+              <div className="mt-3">
+                <ChipNivel puntos={p.puntosAcademia} />
+              </div>
+            )}
+            {!p.falta && (
+              <>
+                <motion.button
+                  type="button"
+                  onClick={() => void empezar("practica")}
+                  disabled={!!abriendo}
+                  whileTap={{ scale: 0.97 }}
+                  className="mt-4 w-full h-14 rounded-2xl font-black text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg shadow-orange-500/25 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  data-testid="empezar-practica"
+                >
+                  {abriendo === "practica" ? <Loader2 className="w-5 h-5 animate-spin" /> : p.guiada ? <RotateCcw className="w-5 h-5" /> : <Play className="w-5 h-5" fill="currentColor" />}
+                  {p.guiada ? "Practicar otra vez" : "Empezar la práctica"}
+                  {p.obligatoria && <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold" data-testid="cuenta-obligatoria">Obligatoria</span>}
+                </motion.button>
+                <p className="mt-2 text-[13px] text-muted-foreground text-center">
+                  {p.actividades} actividades. Si te trabas, pide una pista (esa actividad vale la mitad). {p.guiada ? `Domina con ${PRACTICAS.domina} o más: vale tu mejor intento.` : `Con ${PRACTICAS.domina} o más dominas la lección.`}
+                </p>
+              </>
+            )}
           </div>
+          <div className="px-5 pb-5">
           {p.formas.length > 0 && (
-            <div className="mt-3" data-testid="practica-formas">
-              <p className="text-sm font-semibold flex items-center gap-1.5"><Shuffle className="w-4 h-4 text-amber-600" /> Cada vez se juega distinto. Te puede tocar:</p>
+            <details className="mt-3 group" data-testid="practica-formas">
+              <summary className="cursor-pointer list-none text-sm font-semibold flex items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+                <Shuffle className="w-4 h-4 text-amber-600" /> {`Cada vez se juega distinto: ${p.formas.length} formas de jugar y ${modalidadesPara("cuenta").length} modalidades`}
+                <ChevronDown className="w-4 h-4 ml-auto shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {p.formas.map((x) => (
                   <span key={x} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">{x}</span>
@@ -108,7 +153,7 @@ export default function AcademiaPractica() {
                   );
                 })}
               </div>
-            </div>
+            </details>
           )}
           <p className="mt-3 text-sm flex items-start gap-1.5" data-testid="practica-regla">
             <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
@@ -120,6 +165,7 @@ export default function AcademiaPractica() {
                   ? "La práctica entra en tu nota de la materia. La puedes repetir cuando quieras: vale tu mejor intento."
                   : "Es para aprender y no olvidar: no cambia tu nota."}
           </p>
+          </div>
         </div>
 
         {p.prueba && <p className="mt-3 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-sm">Vista de la Administración: puedes probar las dos prácticas sin inscribirte; nada cuenta.</p>}
@@ -136,29 +182,8 @@ export default function AcademiaPractica() {
           </div>
         ) : (
           <div className="mt-5">
-            <button
-              type="button"
-              onClick={() => void empezar("practica")}
-              disabled={!!abriendo}
-              className="w-full text-left rounded-3xl border-2 border-orange-500 bg-orange-500/10 p-4 flex items-center gap-4 transition disabled:opacity-60"
-              data-testid="empezar-practica"
-            >
-              <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0">
-                {p.guiada ? <RotateCcw className="w-6 h-6" /> : <Play className="w-6 h-6" fill="currentColor" />}
-              </span>
-              <span className="flex-1">
-                <span className="block font-extrabold text-[17px]">
-                  {p.guiada ? "Practicar otra vez" : "Empezar la práctica"}
-                  {p.obligatoria && <span className="ml-2 align-middle rounded-full bg-orange-600 text-white px-2 py-0.5 text-[11px] font-bold" data-testid="cuenta-obligatoria">Obligatoria</span>}
-                </span>
-                <span className="block text-sm text-muted-foreground">
-                  {p.actividades} actividades. Si te trabas, pide una pista (esa actividad vale la mitad). {p.guiada ? `Domina con ${PRACTICAS.domina} o más: vale tu mejor intento.` : `Con ${PRACTICAS.domina} o más dominas la lección.`}
-                </span>
-              </span>
-              {abriendo === "practica" && <span className="text-sm">…</span>}
-            </button>
             {p.reto && (
-              <div className={`mt-3 rounded-3xl border-2 p-4 ${p.reto.abierto ? "border-amber-500/70 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-yellow-950/20" : "border-dashed border-border"}`} data-testid="reto-dominio">
+              <div className={`rounded-3xl border-2 p-4 ${p.reto.abierto ? "border-amber-500/70 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-yellow-950/20" : "border-dashed border-border"}`} data-testid="reto-dominio">
                 <div className="flex items-start gap-3">
                   <span className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${p.reto.abierto ? "bg-gradient-to-br from-yellow-400 to-amber-600 text-white" : "bg-muted text-muted-foreground"}`}>
                     {p.reto.abierto ? <Crown className="w-6 h-6" /> : <Lock className="w-5 h-5" />}
