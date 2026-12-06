@@ -11,7 +11,7 @@ import { pool } from "./db";
 import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
   ESCALON_FIRME, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
-  conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, reproductorDe, siguienteEscalon,
+  conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
   type CaminoMateria, type Devolucion, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
   type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
@@ -230,7 +230,26 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
     reto: await retoDeLeccion(modo, m, resumen),
     prueba: modo.prueba,
     conSesion: !!acceso.userId,
+    puntosAcademia: modo.userId && !modo.prueba ? await puntosAcademiaDe(modo.userId) : null,
   };
+}
+
+/**
+ * (6-dic) Los puntos de todas las prácticas terminadas del alumno (los de sus aciertos, como `puntosDeIntento`): su
+ * nivel de fuego. Las pruebas de la Administración no cuentan.
+ */
+async function puntosAcademiaDe(userId: number): Promise<number> {
+  const { rows } = await pool.query(
+    // (solo cuenta lo que tiene la forma de siempre: una lista de actividades, cada una con su lista de números; algo
+    // con otra forma se salta en vez de dar error y dejar al alumno sin su página)
+    `SELECT COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0)::int AS total
+       FROM academia_practicas_intentos i
+       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(i.items) = 'array' THEN i.items ELSE '[]'::jsonb END) AS e(item)
+       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.item->'puntajes') = 'array' THEN e.item->'puntajes' ELSE '[]'::jsonb END) AS p(v)
+      WHERE i.user_id = $1 AND NOT i.prueba AND i.terminado_at IS NOT NULL AND jsonb_typeof(p.v) = 'number'`,
+    [userId],
+  );
+  return Number(rows[0]?.total ?? 0);
 }
 
 // ---------------------------------------------------------------- los intentos
@@ -464,11 +483,14 @@ async function repasar(userId: number, e: EstadoItem, a: Actividad, puntaje: num
   );
 }
 
-async function responder(userId: number, id: number, n: number, r: RespuestaPractica): Promise<{ error: number; message: string } | Devolucion> {
+async function responder(userId: number, id: number, n: number, r: RespuestaPractica, clave: string | null = null): Promise<{ error: number; message: string } | Devolucion> {
   const f = await intentoDe(id, userId);
   if (!f) return { error: 404, message: "No se encontró esa práctica." };
-  if (f.terminado_at) return { error: 409, message: "Esa práctica ya terminó." };
   const e = f.items[n];
+  // (6-dic) La misma respuesta llegó otra vez (el teléfono perdió la señal antes de recibir la devolución y la volvió a
+  // enviar): la misma devolución, sin contarla dos veces ni aplicarla al paso siguiente.
+  if (clave && e?.ultima?.clave === clave) return e.ultima.devolucion;
+  if (f.terminado_at) return { error: 409, message: "Esa práctica ya terminó." };
   if (!e) return { error: 400, message: "Esa actividad no está en la práctica." };
   const a = actividadPorId(e.leccion, e.actividad);
   if (!a) return { error: 410, message: "Esa actividad cambió. Empieza la práctica otra vez." };
@@ -480,8 +502,14 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
   } catch (err: any) {
     return { error: 400, message: err?.message || "Respuesta no válida." };
   }
+  // falló otra vez el mismo objetivo: le ofrece releer justo esa parte de la lección (antes de que `repasar` cuente este
+  // fallo; con el intento como estaba antes de esta respuesta)
+  if (salida.estado.terminada && esCalificable(a.pieza) && (salida.estado.puntaje ?? 0) < 0.5 && f.modo !== "reto" && salida.devolucion.apoyo) {
+    if (await yaLoFallo(userId, f, n, a)) salida.devolucion.releer = parteDeLeccion(e.leccion, salida.devolucion.apoyo);
+  }
   const items = [...f.items];
-  items[n] = salida.estado;
+  // (la devolución queda con su clave: si la misma respuesta llega otra vez, se devuelve igual)
+  items[n] = { ...salida.estado, ultima: clave ? { clave, devolucion: salida.devolucion } : null };
   await pool.query(`UPDATE academia_practicas_intentos SET items = $2::jsonb WHERE id = $1`, [id, JSON.stringify(items)]);
   if (esCalificable(a.pieza)) {
     await pool.query(
@@ -489,10 +517,6 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)`,
       [id, userId, f.materia_id, e.leccion, claveDe(e.leccion, a.id), e.version, e.paso, a.pieza, f.modo, f.prueba, salida.devolucion.puntaje, JSON.stringify(resumenRespuesta(a, e, r))],
     );
-  }
-  // falló otra vez el mismo objetivo: le ofrece releer justo esa parte de la lección (antes de que `repasar` cuente este fallo)
-  if (salida.estado.terminada && esCalificable(a.pieza) && (salida.estado.puntaje ?? 0) < 0.5 && f.modo !== "reto" && salida.devolucion.apoyo) {
-    if (await yaLoFallo(userId, f, n, a)) salida.devolucion.releer = parteDeLeccion(e.leccion, salida.devolucion.apoyo);
   }
   if (!f.prueba && salida.estado.terminada && (f.modo === "dia" || f.modo === "mision") && esCalificable(a.pieza)) {
     await repasar(userId, e, a, salida.estado.puntaje ?? 0);
@@ -728,6 +752,19 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     mejor = f.modo === "guiada" ? null : puntaje;
   } else if (!f.prueba && f.modo === "dia" && !ya) {
     await marcarEstudio(userId);
+  } else if (ya && clave) {
+    // (6-dic) Ya estaba terminada: el teléfono no recibió el resultado y lo pidió otra vez. Las mismas estrellas y la
+    // misma mejor nota (sin animarlas otra vez ni contar nada de nuevo).
+    const r1 = (await resumenesDe(userId, [clave])).get(clave);
+    mejor = f.modo === "reto" ? (r1?.reto ?? puntaje) : (r1?.mejor ?? null);
+    estrellas = estrellasDe(f.modo === "mision" ? true : hecha(r1), r1?.mejor ?? null);
+    antes = estrellas;
+  }
+  // (6-dic) el nivel de fuego: los puntos de todas sus prácticas antes y después de esta
+  let academia: ResultadoPractica["academia"] = null;
+  if (!f.prueba) {
+    const ahora = await puntosAcademiaDe(userId);
+    academia = { antes: ya ? ahora : Math.max(0, ahora - puntosDeIntento(f.items)), ahora };
   }
   // los estados de los objetivos
   let objetivos: ObjetivoResultado[] = [];
@@ -761,6 +798,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     extra,
     siguiente,
     prueba: f.prueba,
+    academia,
   };
 }
 
@@ -1018,7 +1056,9 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       const n = Number(req.body?.n);
       if (!Number.isInteger(id) || !Number.isInteger(n) || n < 0) return res.status(400).json({ message: "Respuesta no válida." });
       if (frenar(`prac-resp:${acceso.userId}`, 200)) return res.status(429).json({ message: "Espera un momento." });
-      enviar(res, await enFila(acceso.userId, () => responder(acceso.userId, id, n, req.body?.respuesta as RespuestaPractica)));
+      // (6-dic) la clave de esta respuesta: si llega dos veces, la segunda recibe la misma devolución
+      const clave = typeof req.body?.clave === "string" && /^[\w.:-]{6,64}$/.test(req.body.clave) ? (req.body.clave as string) : null;
+      enviar(res, await enFila(acceso.userId, () => responder(acceso.userId, id, n, req.body?.respuesta as RespuestaPractica, clave)));
     } catch (err) {
       console.error("[academia] prácticas, responder:", err);
       res.sendStatus(500);

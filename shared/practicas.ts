@@ -503,6 +503,8 @@ export type ResultadoPractica = {
   extra?: { antes: number; ahora: number; nota: number } | null;
   siguiente: { tipo: "leccion" | "materia" | "dia"; href: string; texto: string } | null;
   prueba: boolean;
+  /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
+  academia?: { antes: number; ahora: number } | null;
 };
 
 // ---------------------------------------------------------------- la práctica de una lección y el camino
@@ -545,6 +547,8 @@ export type PracticaLeccionVista = {
   formas: string[];
   prueba: boolean;
   conSesion: boolean;
+  /** (6-dic) Los puntos de todas sus prácticas terminadas: su nivel de fuego (`nivelDe`). Null sin cuenta o en la prueba. */
+  puntosAcademia?: number | null;
 };
 
 export type ParadaCamino = {
@@ -628,6 +632,50 @@ export function intercalarPorLeccion<T extends { leccion: string }>(lista: T[], 
   }
   return out;
 }
+
+// ---------------------------------------------------------------- el nivel de fuego (6-dic)
+
+/**
+ * Los niveles de fuego del alumno: los puntos de los aciertos de todas sus prácticas (10 por cada paso bien, como se
+ * ven en el reproductor; los de más de la modalidad no) lo llevan de chispa a fuego avivado. Una práctica de una
+ * lección da unos 100 a 150: la Brasa llega con la primera o la segunda y el Fuego avivado, con unas cien.
+ */
+export const NIVELES_FUEGO: readonly { desde: number; nombre: string }[] = [
+  { desde: 0, nombre: "Chispa" },
+  { desde: 150, nombre: "Brasa" },
+  { desde: 450, nombre: "Llama" },
+  { desde: 900, nombre: "Fogata" },
+  { desde: 1600, nombre: "Antorcha" },
+  { desde: 2600, nombre: "Lámpara" },
+  { desde: 4000, nombre: "Hoguera" },
+  { desde: 6000, nombre: "Fuego del altar" },
+  { desde: 9000, nombre: "Fuego que no se apaga" },
+  { desde: 13000, nombre: "Fuego avivado" },
+];
+
+export type NivelFuego = {
+  /** De 1 a 10. */
+  n: number;
+  nombre: string;
+  desde: number;
+  /** Los puntos del nivel siguiente (null en el último). */
+  hasta: number | null;
+  /** Lo que lleva del nivel (0 a 1; 1 en el último). */
+  pct: number;
+};
+
+export function nivelDe(puntos: number): NivelFuego {
+  const p = Math.max(0, Math.floor(Number.isFinite(puntos) ? puntos : 0));
+  let k = 0;
+  while (k + 1 < NIVELES_FUEGO.length && p >= NIVELES_FUEGO[k + 1].desde) k++;
+  const desde = NIVELES_FUEGO[k].desde;
+  const hasta = k + 1 < NIVELES_FUEGO.length ? NIVELES_FUEGO[k + 1].desde : null;
+  return { n: k + 1, nombre: NIVELES_FUEGO[k].nombre, desde, hasta, pct: hasta == null ? 1 : (p - desde) / (hasta - desde) };
+}
+
+/** Los puntos de un intento (como en el reproductor: 10 por cada paso bien; el servidor suma con esto mismo). */
+export const puntosDeIntento = (items: { puntajes?: number[] | null }[]): number =>
+  items.reduce((s, e) => s + (e.puntajes ?? []).reduce((x, p) => x + Math.round(p * 10), 0), 0);
 
 // ---------------------------------------------------------------- estrellas, estados y nota de la práctica
 

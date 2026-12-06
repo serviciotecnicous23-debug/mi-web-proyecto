@@ -2,6 +2,9 @@
 // vibración suave en el teléfono. Se apagan con un toque y la elección se recuerda en este equipo.
 // (6-dic) Más vivos: el acierto sube de tono con la racha, las rachas tienen su arpegio, cada estrella suena al
 // encenderse y la práctica empieza con un soplo que enciende el fuego.
+// (6-dic, tarde) La nota cuenta con su tic y aterriza con un golpe; las cajas se abren con madera y campanita; la
+// última actividad se anuncia; las tarjetas del repaso se voltean con un roce; subir de nivel tiene su fanfarria; el
+// micrófono del dictado suena al abrirse y al cerrarse.
 const CLAVE = "practicas:sonido";
 let ctx: AudioContext | null = null;
 
@@ -142,4 +145,64 @@ export function sonarFinal(estrellas: number) {
   notas.forEach((f, i) => tono(f, i * 0.11, 0.36, "sine", 0.065));
   if (estrellas >= 3) soplo(0.42, 0.5, 0.03);
   vibrar([16, 60, 16, 60, 30]);
+}
+
+/** El tic del número de la nota mientras cuenta (sube de tono a medida que se acerca a la nota). */
+export function sonarTic(fraccion: number) {
+  if (!sonidoActivo()) return;
+  tono(520 + 780 * Math.max(0, Math.min(1, fraccion)), 0, 0.035, "square", 0.012);
+}
+
+/** La nota que aterriza: un golpe grave y, si dominó, un brillo que sube. */
+export function sonarAterriza(domina: boolean) {
+  if (!sonidoActivo()) return;
+  tono(98, 0, 0.22, "sine", 0.1);
+  tono(196, 0, 0.12, "triangle", 0.04);
+  if (domina) {
+    soplo(0.02, 0.32, 0.03);
+    tono(1568, 0.05, 0.3, "sine", 0.025);
+  }
+  vibrar(domina ? [24, 40, 18] : 18);
+}
+
+/** Abrir una caja: un golpe de madera, el aire que sale y una campanita que brilla. */
+export function sonarCaja() {
+  if (!sonidoActivo()) return;
+  tono(150, 0, 0.08, "square", 0.035);
+  soplo(0.03, 0.24, 0.035);
+  [1047, 1319, 1568].forEach((f, i) => tono(f, 0.12 + i * 0.06, 0.24, "sine", 0.04));
+  vibrar([14, 30, 10]);
+}
+
+/** La última actividad: un soplo largo y dos notas que anuncian el final. */
+export function sonarUltima() {
+  if (!sonidoActivo()) return;
+  soplo(0, 0.55, 0.04);
+  tono(587, 0.1, 0.18, "triangle", 0.05);
+  tono(880, 0.24, 0.34, "triangle", 0.055);
+  vibrar([16, 40, 24]);
+}
+
+/** Voltear una tarjeta del repaso: un roce corto y una nota suave. */
+export function sonarVoltear() {
+  if (!sonidoActivo()) return;
+  soplo(0, 0.13, 0.028);
+  tono(880, 0.07, 0.09, "triangle", 0.022);
+  vibrar(8);
+}
+
+/** Subir de nivel: tres notas que suben, un acorde que brilla y el fuego que se aviva. */
+export function sonarNivel() {
+  if (!sonidoActivo()) return;
+  soplo(0, 0.5, 0.05);
+  [523, 659, 784].forEach((f, i) => tono(f, 0.1 + i * 0.1, 0.16, "triangle", 0.06));
+  [1047, 1319, 1568, 2093].forEach((f) => tono(f, 0.42, 0.75, "sine", 0.032));
+  vibrar([20, 60, 20, 60, 40, 80, 60]);
+}
+
+/** El micrófono del dictado: dos notas que suben al abrirse y bajan al cerrarse. */
+export function sonarMicro(abre: boolean) {
+  if (!sonidoActivo()) return;
+  tono(abre ? 740 : 587, 0, 0.07, "sine", 0.04);
+  tono(abre ? 988 : 440, 0.06, 0.09, "sine", 0.035);
 }

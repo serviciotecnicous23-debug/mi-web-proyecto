@@ -40,6 +40,11 @@ export type EstadoItem = {
   terminada: boolean;
   puntaje: number | null;
   pista: boolean;
+  /**
+   * (6-dic) La última respuesta, con la clave que mandó el teléfono y su devolución: si la misma respuesta llega otra
+   * vez (se cortó la señal antes de recibir la devolución), se devuelve igual, sin contarla dos veces.
+   */
+  ultima?: { clave: string; devolucion: Devolucion } | null;
 };
 
 /** Fin de un escenario: una opción con `siguiente: "fin"` termina antes de la última escena. */

@@ -4,7 +4,8 @@
 // reglas (premios, desafíos, cajas y candado) están en shared/practicas.ts; aquí, lo que se ve. Todo con un dedo y
 // pensado primero para el teléfono (375 de ancho), con «reducir movimiento».
 import { useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { sonarCaja } from "./sonido";
 import { DoorClosed, DoorOpen, Gift, KeyRound, Lock, PackageOpen, Play, ShieldCheck, ShipWheel, Sparkles, Trophy } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, codigoCandado, gajoRuleta, premioCaja, premioDe, premiosConcurso, salioBien, segurosConcurso,
@@ -270,21 +271,48 @@ export function cajasDisponibles(items: IntentoVista["items"], hechas: boolean[]
  * «Abre las cajas»: las actividades del intento, como cajas cerradas numeradas. Se toca la que se quiere abrir; al
  * terminarla, la caja queda abierta con su premio (si salió bien) o vacía. El servidor acepta las respuestas en
  * cualquier orden, así que el orden lo elige el alumno sin cambiar nada guardado.
+ * (6-dic) Las cajas que se pueden abrir se mecen un poco, de a una; al tocarla, la caja salta, la tapa vuela con
+ * rayos de luz, suena la madera y la campanita y salen chispas. Las cerradas solo llevan su candado (la regla se dice
+ * una vez arriba, no en cada caja).
  */
-export function PantallaCajas({ intento, hechas, resultados, alAbrir }: { intento: IntentoVista; hechas: boolean[]; resultados: (number | null)[]; alAbrir: (n: number) => void }) {
+export function PantallaCajas({
+  intento,
+  hechas,
+  resultados,
+  alAbrir,
+  alEstallar,
+}: {
+  intento: IntentoVista;
+  hechas: boolean[];
+  resultados: (number | null)[];
+  alAbrir: (n: number) => void;
+  /** Las chispas del reproductor (salen de la caja que se abre). */
+  alEstallar?: (x: number, y: number) => void;
+}) {
   const quieto = useReducedMotion();
   const total = intento.items.length;
   const abiertas = hechas.filter(Boolean).length;
   const { abrir, porque } = cajasDisponibles(intento.items, hechas);
   const hayReglas = intento.items.some((it) => it.formato === "relampago" || it.pieza === "explica");
+  const primeroRelampago = porque.some((p) => p === "Primero el Relámpago");
+  /** La caja que se está abriendo (la animación dura un momento antes de entrar a la actividad). */
+  const [abriendo, setAbriendo] = useState<number | null>(null);
+  const abrirCaja = (k: number, boton: HTMLElement) => {
+    if (abriendo != null || !abrir[k]) return;
+    setAbriendo(k);
+    sonarCaja();
+    const b = boton.getBoundingClientRect();
+    alEstallar?.(b.left + b.width / 2, b.top + b.height * 0.35);
+    window.setTimeout(() => alAbrir(k), quieto ? 0 : 560);
+  };
   return (
     <div data-testid="pantalla-cajas">
       <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
         Abre las cajas · {abiertas} de {total} abiertas
       </p>
-      <h2 className="mt-1 text-[26px] font-black leading-tight">{abiertas ? "Elige la próxima caja" : "Elige una caja"}</h2>
+      <h2 className="mt-1 text-[26px] font-black leading-tight">{abiertas ? "Elige la próxima caja" : primeroRelampago ? "Empieza por la caja que brilla" : "Elige una caja"}</h2>
       <p className="mt-1 text-[15px] text-muted-foreground leading-snug">Cada caja guarda una actividad y un premio. Si te sale bien, el premio es tuyo; algunas esconden ×2.</p>
-      {hayReglas && <p className="mt-1 text-xs text-muted-foreground">El Relámpago va primero y «Explícalo» al final.</p>}
+      {hayReglas && <p className="mt-1 text-xs text-muted-foreground">El Relámpago va primero y «Explícalo» al final; las demás, en el orden que quieras.</p>}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         {intento.items.map((it, k) => {
           const caja = premioCaja(intento.id, k, total);
@@ -304,26 +332,68 @@ export function PantallaCajas({ intento, hechas, resultados, alAbrir }: { intent
               </div>
             );
           }
-          // (la caja del Relámpago, mientras las demás esperan, salta un poco para que se vea por dónde empezar)
-          const sigue = abrir[k] && it.formato === "relampago" && porque.some((p) => p === "Primero el Relámpago");
+          // (la caja del Relámpago, mientras las demás esperan, salta un poco para que se vea por dónde empezar; las
+          // demás que se pueden abrir se mecen de a una, cada tanto)
+          const sigue = abrir[k] && it.formato === "relampago" && primeroRelampago;
+          const esta = abriendo === k;
+          const meneo = !quieto && abrir[k] && !sigue && abriendo == null;
           return (
             <motion.button
               key={k}
               type="button"
-              disabled={!abrir[k]}
-              onClick={() => abrir[k] && alAbrir(k)}
-              whileTap={abrir[k] ? { scale: 0.94 } : undefined}
-              animate={sigue && !quieto ? { y: [0, -4, 0] } : { y: 0 }}
-              transition={sigue && !quieto ? { duration: 1.2, repeat: Infinity } : undefined}
-              className={`min-h-[112px] rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center ${
+              disabled={!abrir[k] || (abriendo != null && !esta)}
+              onClick={(e) => abrirCaja(k, e.currentTarget)}
+              whileTap={abrir[k] && abriendo == null ? { scale: 0.94 } : undefined}
+              animate={
+                esta && !quieto
+                  ? { scale: [1, 1.14, 1.06], y: [0, -10, -4], rotate: [0, -4, 3, 0] }
+                  : sigue && !quieto
+                    ? { y: [0, -4, 0] }
+                    : meneo
+                      ? { rotate: [0, -3, 3, -2, 0] }
+                      : { y: 0, rotate: 0, scale: 1 }
+              }
+              transition={
+                esta && !quieto
+                  ? { duration: 0.5, ease: "easeOut" }
+                  : sigue && !quieto
+                    ? { duration: 1.2, repeat: Infinity }
+                    : meneo
+                      ? { duration: 0.6, repeat: Infinity, repeatDelay: 2.6 + (k % 3) * 0.9, delay: 0.4 + k * 0.35 }
+                      : undefined
+              }
+              className={`relative min-h-[112px] rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center overflow-visible ${
                 abrir[k] ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-md shadow-orange-500/25" : "bg-muted text-muted-foreground border-2 border-dashed border-border"
-              } ${sigue ? "ring-4 ring-amber-300/70" : ""}`}
+              } ${sigue ? "ring-4 ring-amber-300/70" : ""} ${esta ? "z-10 ring-4 ring-yellow-200" : ""}`}
               aria-label={abrir[k] ? `Abrir la caja ${k + 1}` : `Caja ${k + 1}: ${porque[k] ?? "cerrada"}`}
               data-testid={`caja-${k}`}
             >
-              {abrir[k] ? <Gift className="w-7 h-7" /> : <Lock className="w-5 h-5" />}
-              <span className="mt-0.5 text-2xl font-black leading-none">{k + 1}</span>
-              {porque[k] && <span className="mt-1 text-[11px] font-semibold leading-tight">{porque[k]}</span>}
+              {/* los rayos de luz que salen al abrirla */}
+              <AnimatePresence>
+                {esta && !quieto && (
+                  <motion.span
+                    key="rayos"
+                    className="pointer-events-none absolute -inset-6 rounded-full"
+                    style={{
+                      background: "repeating-conic-gradient(from 0deg, rgba(254,240,138,0.85) 0deg 7deg, transparent 7deg 22deg)",
+                      maskImage: "radial-gradient(circle, black 25%, transparent 68%)",
+                      WebkitMaskImage: "radial-gradient(circle, black 25%, transparent 68%)",
+                    }}
+                    initial={{ opacity: 0, scale: 0.3, rotate: 0 }}
+                    animate={{ opacity: [0, 1, 0.9], scale: 1.25, rotate: 40 }}
+                    transition={{ duration: 0.55, ease: "easeOut" }}
+                    aria-hidden
+                  />
+                )}
+              </AnimatePresence>
+              <motion.span
+                className="relative"
+                animate={esta && !quieto ? { y: -26, rotate: -28, opacity: 0, scale: 1.3 } : { y: 0, rotate: 0, opacity: 1, scale: 1 }}
+                transition={{ duration: 0.42, ease: "easeOut" }}
+              >
+                {abrir[k] ? <Gift className="w-7 h-7" /> : <Lock className="w-5 h-5" />}
+              </motion.span>
+              <span className="relative mt-0.5 text-2xl font-black leading-none">{k + 1}</span>
             </motion.button>
           );
         })}

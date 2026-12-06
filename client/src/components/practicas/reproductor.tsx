@@ -6,17 +6,20 @@
 // (6-dic) La escena viva (./escena): brasas de fondo que crecen con la racha, la llama de la barra que cambia de color,
 // chispas que salen de donde tocó al acertar, una sacudida suave y una viñeta al fallar, el «+N» que sube, el mapa del
 // camino en la portada y la cuenta 3-2-1 de «Contra el reloj».
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+// (6-dic, tarde) Nada se pierde sin señal: cada respuesta lleva su clave y se reenvía sola al volver la conexión (el
+// servidor no la cuenta dos veces); si una actividad no se puede dibujar, se vuelve a armar sin tumbar la práctica. La
+// última actividad se anuncia, y lo que falló se junta para repasarlo en el resultado.
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, ShipWheel, Timer, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff, X } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, NOMBRE_MODO, PRACTICAS, escalonDe, escapa, gajoRuleta, premioCaja, premioDe, puntosCaja, puntosDesafio, salioBien,
   type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type ParteLeccion, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
-import { pedirPista, responder, terminarIntento } from "./api";
-import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedio, sonarRacha, sonidoActivo } from "./sonido";
+import { claveRespuesta, conReintentos, pedirPista, responder, terminarIntento } from "./api";
+import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedio, sonarRacha, sonarUltima, sonidoActivo } from "./sonido";
 import { Chispas, FondoDeBrasas, LlamaViva, Seguidas, TONO_CHISPAS, nivelDeRacha, type ChispasRef } from "./escena";
 import { Clasifica, Completa, EncuentraError, Explica, Relaciona, Relampago, Situacion, Verdad, Ordena as OrdenaLista, type PropsPieza } from "./piezas";
 import { Chat, CualFalsa, Desliza, Detective, DondeVa, EligePalabra, EligePareja, Escalones, Escribela, Intruso } from "./formas";
@@ -24,7 +27,7 @@ import { Caso, Escenario, Linea, Mapa, MapaIdeas, Pasaje } from "./piezas-avanza
 import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Globos, Laberinto, Memoria, Sopa } from "./dinamicas";
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
 import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
-import { Resultado } from "./resultado";
+import { Resultado, type FalloRepaso } from "./resultado";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
 const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
@@ -162,6 +165,90 @@ function consignaArriba(v: ItemVista): string | null {
   if (ADENTRO.has(v.formato)) return null;
   if ((v.pieza === "ordena" && v.formato === "lista") || v.pieza === "escenario" || v.pieza === "caso") return null;
   return v.consigna;
+}
+
+/** Lo que se preguntó en un paso (para el repaso de lo que falló): la pregunta, la frase o la consigna. */
+function preguntaDe(v: ItemVista): string {
+  switch (v.formato) {
+    case "relampago":
+    case "opciones":
+    case "chat":
+    case "texto":
+      return v.pregunta;
+    case "elige-pareja":
+    case "carrera":
+      return v.idea;
+    case "desliza":
+      return v.frase;
+    case "verdad-o-error":
+      return v.afirmacion;
+    default:
+      break;
+  }
+  if (v.pieza === "escenario") return v.escena.pregunta;
+  if (v.pieza === "caso") return v.actual.pregunta;
+  if (v.pieza === "clasifica" && v.formato === "atrapa" && v.pregunta) return v.pregunta;
+  return v.consigna;
+}
+
+/** Lo que pone en situación a la pregunta de la tarjeta (sin esto, «¿Qué le respondes?» no se entiende solo). */
+function contextoDe(v: ItemVista): string | null {
+  if (v.pieza === "situacion") return v.caso;
+  if (v.pieza === "escenario") return v.situacion;
+  return null;
+}
+
+/**
+ * Si una actividad no se puede dibujar (un dato raro, un teléfono viejo), no se cae la práctica entera: se ofrece
+ * armarla otra vez (lo respondido ya está guardado).
+ */
+class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => void }, { fallo: boolean }> {
+  state = { fallo: false };
+  static getDerivedStateFromError() {
+    return { fallo: true };
+  }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[prácticas] una actividad no se pudo dibujar:", error, info.componentStack);
+  }
+  render() {
+    if (!this.state.fallo) return this.props.children;
+    return (
+      <div className="rounded-2xl border-2 border-dashed border-amber-500/50 bg-amber-500/10 p-5 text-center" role="alert" data-testid="pieza-fallo">
+        <p className="font-bold">Esta actividad no se pudo mostrar.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Lo que ya respondiste está guardado.</p>
+        <button
+          type="button"
+          onClick={() => {
+            this.setState({ fallo: false });
+            this.props.alReintentar();
+          }}
+          className="mt-3 h-11 px-5 rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2"
+        >
+          <RefreshCw className="w-4 h-4" /> Cargarla otra vez
+        </button>
+      </div>
+    );
+  }
+}
+
+/** El aviso de la conexión: sin señal (la respuesta espera y se envía sola) o reintentando. */
+function AvisoConexion({ estado }: { estado: "sin-red" | "reintentando" }) {
+  const quieto = useReducedMotion();
+  return (
+    <motion.div
+      initial={quieto ? false : { opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={quieto ? undefined : { opacity: 0, y: -8 }}
+      className="mb-3 rounded-2xl border border-amber-500/50 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-[14px] flex items-center gap-2.5 text-amber-950 dark:text-amber-50"
+      role="status"
+      data-testid="aviso-conexion"
+    >
+      {estado === "sin-red" ? <WifiOff className="w-5 h-5 shrink-0 text-amber-600" /> : <RefreshCw className="w-5 h-5 shrink-0 text-amber-600 animate-spin" />}
+      <span className="leading-snug">
+        {estado === "sin-red" ? "Sin señal. Tu respuesta no se pierde: se envía sola cuando vuelva la conexión." : "Se cortó la conexión. Enviando otra vez…"}
+      </span>
+    </motion.div>
+  );
 }
 
 // ---------------------------------------------------------------- lo que se ve de la modalidad arriba
@@ -370,7 +457,9 @@ function Devolucion_({
         {d.apoyo && (
           <div className="mt-2 rounded-xl bg-white/60 dark:bg-black/25 px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-wide opacity-70 flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> Lo dice la lección</p>
-            <p className="text-[14px] italic leading-snug" data-solo-fijos>
+            {/* (la frase de la lección a veces es un pedazo que empieza en minúscula: la mayúscula va con el estilo,
+                así el texto queda igual y el traductor lo sigue encontrando en el catálogo) */}
+            <p className="text-[14px] italic leading-snug first-letter:uppercase" data-solo-fijos>
               {d.apoyo}
             </p>
             {d.ref && <p className="text-[12px] font-semibold mt-1 opacity-80">{d.ref}</p>}
@@ -441,6 +530,13 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const [error, setError] = useState<string | null>(null);
   const [sonido, setSonido] = useState(sonidoActivo());
   const [ayuda, setAyuda] = useState<"primera" | "ver" | null>(null);
+  /** (6-dic) Sin señal o reintentando el envío (la respuesta espera y se envía sola). */
+  const [conexion, setConexion] = useState<"sin-red" | "reintentando" | null>(null);
+  /** (6-dic) Lo que salió mal o a medias en esta vuelta: se repasa en el resultado. */
+  const [fallos, setFallos] = useState<FalloRepaso[]>([]);
+  /** (6-dic) El anuncio de la última actividad (una vez por intento). */
+  const [anuncioUltima, setAnuncioUltima] = useState(false);
+  const yaAnuncio = useRef(false);
   // ---- la escena viva (6-dic)
   const chispas = useRef<ChispasRef>(null);
   /** Lo que se sacude suave cuando la respuesta sale mal. */
@@ -516,6 +612,21 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, portada, resultado, enJuego]);
 
+  // (6-dic) la última actividad se anuncia: «¡La última!», con su soplo y más brasas (una vez por intento)
+  useEffect(() => {
+    if (!enJuego || yaAnuncio.current || total < 3 || paso !== 0) return;
+    const ultima = modalidad === "cajas" ? hechas.every((h, k) => h || k === n) : n + 1 >= total;
+    if (!ultima) return;
+    yaAnuncio.current = true;
+    sonarUltima();
+    setAnuncioUltima(true);
+  }, [enJuego, n, paso, hechas, total, modalidad]);
+  useEffect(() => {
+    if (!anuncioUltima) return;
+    const t = window.setTimeout(() => setAnuncioUltima(false), 1500);
+    return () => window.clearTimeout(t);
+  }, [anuncioUltima]);
+
   // los puntos de cada actividad empiezan de cero (los ×2 de la ruleta y de las cajas doblan los de la actividad)
   useEffect(() => {
     puntosDeEsta.current = 0;
@@ -540,7 +651,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     setEnviando(true);
     setError(null);
     try {
-      setResultado(await terminarIntento(intento.id));
+      setResultado(await conReintentos(() => terminarIntento(intento.id), setConexion));
     } catch (e: any) {
       setError(e?.message || "No se pudo guardar. Revisa tu conexión e inténtalo otra vez.");
     } finally {
@@ -615,8 +726,10 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     const rapido = inicio != null && Date.now() - inicio <= RELOJ_SEGUNDOS * 1000;
     setEnviando(true);
     setError(null);
+    // (la misma clave en todos los reenvíos: el servidor no la cuenta dos veces)
+    const clave = claveRespuesta(n, paso);
     try {
-      const d = await responder(intento.id, n, r);
+      const d = await conReintentos(() => responder(intento.id, n, r, clave), setConexion);
       // (un volteo de la memoria que no fue pareja, o una letra que no está, no es un error: es parte del juego)
       const volteo = !!d.siguiente && (vista?.formato === "memoria" || (vista?.formato === "adivina" && !(d.correccion as { palabra?: string | null }).palabra));
       // (entre cruce y cruce del laberinto y entre pareja y pareja de la carrera tampoco se abre el panel: el error sí
@@ -624,6 +737,20 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       const pasoCallado = !!d.siguiente && (vista?.formato === "laberinto" || vista?.formato === "carrera");
       setCallada(volteo || pasoCallado);
       setDevolucion(d);
+      // lo que salió mal o a medias se junta para repasarlo al final (los volteos de la memoria y las letras no)
+      if (!d.bien && !volteo && vista && (d.explica || d.apoyo)) {
+        const f: FalloRepaso = {
+          clave: `${n}.${paso}`,
+          forma: nombreForma(vista),
+          pregunta: preguntaDe(vista),
+          contexto: contextoDe(vista),
+          explica: d.explica,
+          apoyo: d.apoyo,
+          ref: d.ref,
+          medio: d.puntaje >= 0.5,
+        };
+        setFallos((fs) => (fs.some((x) => x.clave === f.clave) ? fs : [...fs, f]));
+      }
       // los puntos: los del paso y, según la modalidad, los de más (nunca cambian la nota)
       const base = volteo && vista?.formato === "adivina" ? (d.bien ? 2 : 0) : Math.round(d.puntaje * 10);
       const s = d.bien ? seguidas + 1 : volteo ? seguidas : 0;
@@ -843,7 +970,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
   const claveDesafio = modalidad === "ruleta" && enJuego ? GAJOS_RULETA[gajoRuleta(intento.id, n)] : null;
   const ultimaActividad = modalidad === "cajas" ? hechas.every((h, k) => h || k === n) : n + 1 >= total;
   // las brasas del fondo: pocas al empezar, más con cada acierto seguido y muchas si dominó
-  const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09);
+  const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09 + (enJuego && ultimaActividad && total > 2 ? 0.25 : 0));
   const nivelLlama = nivelDeRacha(seguidas);
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
@@ -936,6 +1063,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       <div ref={zona} className="flex-1 overflow-y-auto overscroll-contain">
         <div ref={escena} className="max-w-xl mx-auto px-4 pt-4 pb-6">
           {intento.prueba && <p className="mb-3 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-xs text-sky-900 dark:text-sky-100">Vista de la Administración: pruebas la práctica y nada cuenta.</p>}
+          <AnimatePresence>{conexion && <AvisoConexion key="conexion" estado={conexion} />}</AnimatePresence>
           {portada && !resultado ? (
             <motion.div initial={quieto ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center pt-4" data-testid="portada-practica">
               {/* el emblema con dos anillos que laten */}
@@ -1041,13 +1169,14 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
               puntos={puntos}
               logro={logro}
               marca={marcaFinal}
+              fallos={fallos}
               alEstallar={(x, y, fuerza, tono) => chispas.current?.estallar(x, y, fuerza, tono)}
               alSalir={alSalir}
               alOtraVez={alOtraVez}
             />
           ) : eligiendo ? (
             <motion.div key="cajas" initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-              <PantallaCajas intento={intento} hechas={hechas} resultados={resultados} alAbrir={abrirCaja} />
+              <PantallaCajas intento={intento} hechas={hechas} resultados={resultados} alAbrir={abrirCaja} alEstallar={(x, y) => chispas.current?.estallar(x, y, 0.55, TONO_CHISPAS[0])} />
             </motion.div>
           ) : enRuleta ? (
             <PantallaRuleta key={`ruleta-${n}`} intentoId={intento.id} n={n} total={total} alJugar={() => setGiradas((g) => [...g, n])} />
@@ -1117,16 +1246,18 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                 )}
                 {/* la actividad: su contenido queda en español y solo se traducen sus textos fijos (ver SOLO_FIJOS) */}
                 <div data-solo-fijos>
-                  <Pieza
-                    key={`${n}-${clavePaso}-${reintento}`}
-                    vista={vista}
-                    correccion={devolucion?.correccion ?? null}
-                    devolucion={devolucion}
-                    bloqueado={!!devolucion || enviando}
-                    alCambiar={setRespuesta}
-                    alEnviar={(r) => void enviar(r)}
-                    alSeguir={devolucion && callada ? seguir : undefined}
-                  />
+                  <BarreraPieza key={`${n}-${clavePaso}`} alReintentar={() => setReintento((x) => x + 1)}>
+                    <Pieza
+                      key={`${n}-${clavePaso}-${reintento}`}
+                      vista={vista}
+                      correccion={devolucion?.correccion ?? null}
+                      devolucion={devolucion}
+                      bloqueado={!!devolucion || enviando}
+                      alCambiar={setRespuesta}
+                      alEnviar={(r) => void enviar(r)}
+                      alSeguir={devolucion && callada ? seguir : undefined}
+                    />
+                  </BarreraPieza>
                 </div>
               </motion.div>
             </AnimatePresence>
@@ -1170,7 +1301,7 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
                 className="w-full h-13 min-h-[52px] rounded-2xl font-bold text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg shadow-orange-500/20 disabled:from-muted disabled:to-muted disabled:text-muted-foreground disabled:shadow-none transition-colors"
                 data-testid="comprobar"
               >
-                {enviando ? "Revisando…" : "Comprobar"}
+                {enviando ? (conexion === "sin-red" ? "Esperando la señal…" : "Revisando…") : "Comprobar"}
               </button>
             </div>
           </motion.div>
@@ -1189,6 +1320,30 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
             aria-live="polite"
           >
             <Flame className="w-5 h-5" fill="currentColor" /> {festejo}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* (6-dic) el anuncio de la última actividad */}
+      <AnimatePresence>
+        {anuncioUltima && (
+          <motion.div
+            key="ultima"
+            className="pointer-events-none fixed inset-x-0 top-[30%] z-[75] flex justify-center"
+            initial={quieto ? { opacity: 0 } : { opacity: 0, scale: 0.4, rotate: -6 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={quieto ? { opacity: 0 } : { opacity: 0, scale: 1.25, y: -30 }}
+            transition={{ type: "spring", stiffness: 380, damping: 16 }}
+            aria-live="polite"
+            data-testid="anuncio-ultima"
+          >
+            <span className="rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 px-7 py-3.5 text-white shadow-[0_18px_50px_-10px_rgba(234,88,12,0.75)] flex items-center gap-2.5">
+              <LlamaViva nivel={3} className="w-9 h-9" />
+              <span className="text-left leading-tight">
+                <span className="block text-[28px] font-black">¡La última!</span>
+                <span className="block text-sm font-semibold text-white/90">Termina con todo</span>
+              </span>
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
