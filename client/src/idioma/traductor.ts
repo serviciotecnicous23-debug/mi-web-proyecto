@@ -4,15 +4,28 @@
 //     mismo nodo y puede actualizarlo o quitarlo cuando quiera (lo que rompía la página con Google Translate);
 //   - guarda el original de cada texto que cambia; si React lo actualiza, ese valor nuevo pasa a ser el original;
 //   - no entra en lo marcado con data-no-traducir o translate="no" (lecciones, Biblia, letras de los juegos de
-//     palabras, lo que escribe la gente), ni en campos de texto.
+//     palabras, lo que escribe la gente), ni en campos de texto;
+//   - en las actividades de las prácticas (data-solo-fijos) solo cambia los textos fijos de la interfaz, nunca el
+//     contenido de la lección (ver SOLO_FIJOS).
 // Las frases con huecos («Tienes {0} materias») se arman con los hijos de cada elemento (ver shared/idioma-texto).
-import { expresionDe, normalizar, palabraClave, palabrasDe, patronDe, piezasDe, rellenar, tieneLetras, type ParteDePatron } from "@shared/idioma-texto";
+import { esDebil, expresionDe, normalizar, palabraClave, palabrasDe, patronDe, piezasDe, rellenar, tieneLetras, type ParteDePatron } from "@shared/idioma-texto";
 
 export type Catalogo = Record<string, string>;
 
 /** Zonas que no se tocan: ni sus textos ni sus atributos. */
 export const NO_TRADUCIR =
   '[data-no-traducir],[translate="no"],.notranslate,script,style,noscript,code,pre,[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
+/**
+ * Zonas de contenido (las actividades de las prácticas): adentro va el contenido de la lección, en español. Ahí solo
+ * se traducen los textos fijos de la interfaz que se le dieron al traductor con `fijar`, y solo los que no son una
+ * palabra suelta: 8 letras o más sin contar los huecos (una ficha «verdad» o «de» es contenido, no un botón). Lo que
+ * cae en los huecos queda como está. Un elemento con data-fijo dentro de la zona se traduce entero (los botones
+ * cortos: «Verdad», «Error», «Subir»…).
+ */
+export const SOLO_FIJOS = "[data-solo-fijos]";
+const FIJO = "[data-fijo]";
+/** Las letras de un texto fijo sin contar los huecos («Frase {0} de {1}» tiene 7). */
+export const letrasFijas = (es: string) => es.replace(/\{\d+\}/g, "").replace(/[^\p{L}]/gu, "").length;
 const ATRIBUTOS = ["placeholder", "title", "aria-label", "alt", "aria-placeholder", "aria-roledescription", "aria-valuetext"];
 
 // Nombres de pila que también son palabras: escritos solos suelen ser el nombre de alguien y no se traducen.
@@ -23,11 +36,28 @@ const NOMBRES = new Set(
 );
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const esNombre = (s: string) => !/\s/.test(s) && NOMBRES.has(sinTildes(s));
+// Las partículas que van en medio de un nombre: «María de la Cruz», «Juan van der Berg».
+const PARTICULAS = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "das", "do", "dos", "van", "von", "der", "di"]);
+/**
+ * ¿Parece un nombre o un dato, y no una frase del contenido? Hasta 4 palabras, cada una con mayúscula o número
+ * (salvo las partículas de en medio): «Luis Rodríguez», «María de la Cruz», «Grupo 3». «a tiempo» no.
+ */
+export function pareceNombre(v: string): boolean {
+  const ps = v.replace(/\s+/g, " ").trim().split(" ");
+  if (ps.length > 4) return false;
+  return ps.every((p, k) => {
+    const w = p.replace(/^[^\p{L}\p{N}]+/u, "");
+    return !w || /^[\p{Lu}\p{N}]/u.test(w) || (k > 0 && k < ps.length - 1 && PARTICULAS.has(w));
+  });
+}
 
-type Patron = { re: RegExp; traduccion: string };
+/** (débil: lo fijo son solo palabras cortas, como «{0} de {1}»; ver esDebil) */
+type Patron = { re: RegExp; traduccion: string; es: string; debil: boolean };
 
 export class Traductor {
   private exactas = new Map<string, string>();
+  /** Los textos fijos que sí se traducen dentro de las zonas de contenido (SOLO_FIJOS); no cambian con la lengua. */
+  private fijos = new Set<string>();
   private patrones: Patron[] = [];
   private indice = new Map<string, number[]>();
   private sinIndice: number[] = [];
@@ -53,31 +83,37 @@ export class Traductor {
       this.exactas.set(es, otra);
       if (!/\{\d+\}/.test(es)) continue;
       for (const p of piezasDe(es)) if ("texto" in p && tieneLetras(p.texto)) this.fragmentos.add(normalizar(p.texto));
-      const id = this.patrones.push({ re: expresionDe(es), traduccion: otra }) - 1;
+      const id = this.patrones.push({ re: expresionDe(es), traduccion: otra, es, debil: esDebil(es) }) - 1;
       const clave = palabraClave(es);
       if (clave) (this.indice.get(clave) ?? this.indice.set(clave, []).get(clave)!).push(id);
       else this.sinIndice.push(id);
     }
   }
 
+  /** Los textos fijos de la interfaz que se traducen dentro de las zonas de contenido (solo los de 8 letras o más). */
+  fijar(claves: Iterable<string>): void {
+    for (const c of claves) if (letrasFijas(c) >= 8) this.fijos.add(c);
+  }
+
   /**
    * Traduce un texto suelto (para lo que no está en la página: lienzos, títulos, avisos del navegador).
    * Con `soloLimpio`, una frase con huecos solo vale si lo que cae en cada hueco quedó traducido o no tiene letras.
+   * Con `enZona`, como dentro de una zona de contenido (SOLO_FIJOS).
    */
-  traducir(texto: string, soloLimpio = false): string {
-    const t = this.buscar(texto, soloLimpio);
+  traducir(texto: string, soloLimpio = false, enZona = false): string {
+    const t = this.buscar(texto, soloLimpio, enZona);
     if (t === null) return texto;
     const ini = texto.match(/^\s*/)![0];
     const fin = texto.match(/\s*$/)![0];
     return ini + t + fin;
   }
 
-  private buscar(texto: string, soloLimpio = false): string | null {
+  private buscar(texto: string, soloLimpio = false, enZona = false): string | null {
     const n = normalizar(texto);
     if (!n || !tieneLetras(n) || esNombre(n)) return null;
     const e = this.exactas.get(n);
-    if (e !== undefined && !/\{\d+\}/.test(n)) return e;
-    return this.porPatron(n, soloLimpio);
+    if (e !== undefined && !/\{\d+\}/.test(n)) return enZona && !this.fijos.has(n) ? null : e;
+    return this.porPatron(n, soloLimpio, true, enZona);
   }
 
   /** Lo que cae en un hueco: se traduce si está en el catálogo (o si calza limpio con otra frase). */
@@ -92,9 +128,9 @@ export class Traductor {
   /**
    * La frase con huecos que calza con el texto. Se prefiere una «limpia», donde cada hueco quedó traducido o es un
    * número o un nombre («Página {0}» con «3»); si solo hay sucias («Página {0}» con «no encontrada — …»), se usa la
-   * primera, salvo con `soloLimpio`.
+   * primera, salvo con `soloLimpio` y salvo que la frase sea débil («{0} de {1}», «En {0}»: ver esDebil).
    */
-  private porPatron(n: string, soloLimpio = false, hondo = true): string | null {
+  private porPatron(n: string, soloLimpio = false, hondo = true, enZona = false): string | null {
     if (!this.patrones.length) return null;
     const vistos = new Set<number>();
     let sucia: string | null = null;
@@ -102,14 +138,21 @@ export class Traductor {
       if (vistos.has(id)) return null;
       vistos.add(id);
       const p = this.patrones[id];
+      if (enZona && !this.fijos.has(p.es)) return null;
       const m = n.match(p.re);
       if (!m) return null;
       const crudos = m.slice(1);
+      // (en una zona de contenido, lo que cae en los huecos es contenido de la lección: queda como está)
+      if (enZona) return rellenar(p.traduccion, crudos);
       const puestos = crudos.map((v) => this.valor(v, hondo));
       const frase = rellenar(p.traduccion, puestos);
       const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)));
       if (limpia) return frase;
-      sucia ??= frase;
+      // Sucia solo vale si lo que queda en español parece un nombre o un dato («Hola, {0}» con «Luis Rodríguez»).
+      // Con una frase del contenido en un hueco («Responder {0}» con «a tiempo»), o con una débil, saldría una
+      // mezcla («Reply to a tiempo», «…en tres days», «of» en medio de la oración): mejor dejarla entera en español.
+      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombre(v));
+      if (!p.debil && nombres) sucia ??= frase;
       return null;
     };
     for (const w of palabrasDe(n)) {
@@ -286,17 +329,26 @@ export class Traductor {
     }
   }
 
+  /** ¿Está en una zona de contenido (SOLO_FIJOS) y no en un elemento marcado data-fijo dentro de ella? */
+  private enZona(el: Element): boolean {
+    const zona = el.closest(SOLO_FIJOS);
+    if (!zona) return false;
+    const fijo = el.closest(FIJO);
+    return !(fijo && zona.contains(fijo));
+  }
+
   private procesarPadre(el: Element): void {
     if (!el.isConnected || el.tagName === "TEXTAREA" || el.closest(NO_TRADUCIR)) return;
-    if (this.segmento(el)) return;
+    const zona = this.enZona(el);
+    if (this.segmento(el, zona)) return;
     el.childNodes.forEach((n) => {
-      if (n.nodeType === Node.TEXT_NODE) this.procesarNodo(n as Text);
+      if (n.nodeType === Node.TEXT_NODE) this.procesarNodo(n as Text, zona);
     });
   }
 
-  private procesarNodo(t: Text): void {
+  private procesarNodo(t: Text, zona = false): void {
     const orig = this.originalDe(t);
-    const tr = this.buscar(orig);
+    const tr = this.buscar(orig, false, zona);
     if (tr === null) {
       if (t.nodeValue !== orig) this.poner(t, orig, orig);
       return;
@@ -308,7 +360,7 @@ export class Traductor {
    * Una frase hecha de varios nodos: «Tienes » «3» « materias». Si su patrón está en el catálogo, reparte la
    * traducción entre los mismos nodos (los huecos no se mueven). Da false si no aplica.
    */
-  private segmento(el: Element): boolean {
+  private segmento(el: Element, zona = false): boolean {
     if (el.childNodes.length < 2 || !this.fragmentos.size) return false;
     type Hijo = { n: ChildNode; parte: ParteDePatron; orig: string };
     const hijos: Hijo[] = [];
@@ -316,11 +368,13 @@ export class Traductor {
       if (n.nodeType === Node.TEXT_NODE) {
         const orig = this.originalDe(n as Text);
         if (!orig.trim()) continue;
-        hijos.push({ n, parte: this.fragmentos.has(normalizar(orig)) ? orig : null, orig });
+        // (un pedazo que es solo un signo, como el «)» final de «(de {2} a {3})», es parte de la frase, no un hueco)
+        const fijo = this.fragmentos.has(normalizar(orig)) || !/[\p{L}\p{N}]/u.test(orig);
+        hijos.push({ n, parte: fijo ? orig : null, orig });
       } else if (n.nodeType === Node.ELEMENT_NODE) hijos.push({ n, parte: false, orig: "" });
     }
     const clave = patronDe(hijos.map((h) => h.parte));
-    if (!clave) return false;
+    if (!clave || (zona && !this.fijos.has(clave))) return false;
     const trad = this.exactas.get(clave);
     if (trad === undefined) return false;
 
@@ -350,12 +404,12 @@ export class Traductor {
     const enOrden = orden.length === huecos.length && orden.every((x, k) => x === k);
     if (enOrden && textos.every((t, k) => !t.trim() || tramos[k].length > 0)) {
       tramos.forEach((tramo, k) => tramo.forEach((h, j) => this.poner(h.n as Text, h.orig, bordes(h, j === 0 ? textos[k] : ""))));
-      for (const h of huecos) if (h.parte === null) this.procesarNodo(h.n as Text);
+      for (const h of huecos) if (h.parte === null) this.procesarNodo(h.n as Text, zona);
       return true;
     }
     // Otro orden (o un texto sin nodo donde ponerlo): si los huecos son textos, la frase entera va en el primero.
     if (huecos.every((h) => h.parte === null)) {
-      const frase = rellenar(trad, huecos.map((h) => this.valor(h.orig, true)));
+      const frase = rellenar(trad, huecos.map((h) => (zona ? h.orig : this.valor(h.orig, true))));
       medio.forEach((h, j) => this.poner(h.n as Text, h.orig, bordes(h, j === 0 ? frase : "")));
       return true;
     }
@@ -364,12 +418,13 @@ export class Traductor {
 
   private procesarAtributos(el: Element): void {
     if (!el.isConnected || el.closest(NO_TRADUCIR)) return;
+    const zona = this.enZona(el);
     for (const a of ATRIBUTOS) {
       const v = el.getAttribute(a);
       if (v === null) continue;
       const puestos = this.atribPuesto.get(el);
       const orig = puestos?.get(a) === v ? this.atribOriginal.get(el)!.get(a)! : v;
-      const t = this.buscar(orig);
+      const t = this.buscar(orig, false, zona);
       const nuevo = t === null ? orig : t;
       if (nuevo !== v) el.setAttribute(a, nuevo);
       if (nuevo === orig) {

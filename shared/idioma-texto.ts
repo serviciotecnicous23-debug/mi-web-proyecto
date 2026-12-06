@@ -84,20 +84,48 @@ export function problemaDe(original: string, traduccion: string): string | null 
 
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const HUECO = "\u0000";
+const dePalabra = (c: string | undefined) => c === HUECO || (c !== undefined && /[\p{L}\p{N}]/u.test(c));
+
 /**
  * La expresión para reconocer un texto armado en el código con ese patrón («Lección {0} de {1}» calza con
- * «Lección 3 de 6»). Tolera espacios de más o de menos junto a los huecos y a los signos.
+ * «Lección 3 de 6»). Tolera espacios de más o de menos junto a los signos, pero un espacio entre dos palabras (o
+ * entre una palabra y un hueco) tiene que estar en el texto: así un hueco nunca corta una palabra por la mitad
+ * («{0} {1} de {2}» no calza con «El Padre…» partiéndolo en «E» y «l Padre») y lo fijo del patrón nunca calza dentro
+ * de otra palabra («En {0}» no calza con «Enviar…», ni « de » con «verdadero»).
  */
 export function expresionDe(patron: string): RegExp {
-  const partes = piezasDe(patron).map((p) =>
-    "hueco" in p
-      ? "(.+?)"
-      : escapar(normalizar(p.texto))
-          .split(" ")
-          .filter(Boolean)
-          .join("\\s+"),
-  );
-  return new RegExp("^" + partes.filter((p) => p !== "").join("\\s*") + "$", "u");
+  const fichas: string[] = [];
+  for (const p of piezasDe(patron)) {
+    if ("hueco" in p) fichas.push(HUECO);
+    else for (const c of p.texto.replace(/\s+/g, " ")) fichas.push(c);
+  }
+  let re = "";
+  fichas.forEach((f, k) => {
+    const antes = fichas[k - 1];
+    if (f === " ") {
+      re += dePalabra(antes) && dePalabra(fichas[k + 1]) ? "\\s+" : "\\s*";
+      return;
+    }
+    if (f === HUECO) {
+      // (un hueco pegado a un signo o a otro hueco tolera espacios de más)
+      if (antes !== undefined && antes !== " " && (antes === HUECO || !dePalabra(antes))) re += "\\s*";
+      re += "(.+?)";
+      return;
+    }
+    if (antes === HUECO && !dePalabra(f)) re += "\\s*";
+    re += escapar(f);
+  });
+  return new RegExp("^" + re + "$", "u");
+}
+
+/**
+ * ¿Es una frase con huecos «débil»? Lo fijo que tiene son solo palabras cortas («{0} de {1}», «En {0}», «{0} y {1}»):
+ * con lo que cae en sus huecos sin traducir calzaría con cualquier oración del contenido, así que solo puede valer
+ * cuando lo de sus huecos sí se traduce (o son números o nombres).
+ */
+export function esDebil(patron: string): boolean {
+  return !/\p{L}{4,}/u.test(patron.replace(/\{\d+\}/g, " "));
 }
 
 /** Pone los valores en los huecos de un patrón traducido. */

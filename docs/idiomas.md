@@ -35,14 +35,52 @@ Lo que falta en un catálogo se queda en español. Una lengua sale en la lista c
 - Lo marcado con `data-no-traducir` o `translate="no"`: el nombre del ministerio en el logo, lo que escribe la gente
   (`RichText`), las letras de los juegos de palabras, la Biblia y **el contenido de las lecciones, las prácticas y los
   exámenes** (vienen de `server/academia/**` y se traducirían aparte, con revisión).
+- Dentro de una actividad de las prácticas (una **zona de contenido**, marcada con `data-solo-fijos`) solo se
+  traducen sus textos fijos: los de las piezas (`piezas`, `formas`, `piezas-avanzadas`, `dinamicas`) y del motor
+  (`shared/practicas.ts`, `server/academia-practicas-calificar.ts`). El extractor arma esa lista sola en
+  `client/src/idioma/fijos-practicas.ts`; de ella valen las frases con 8 letras o más (sin contar los huecos), y lo de
+  sus huecos se queda como está. Una etiqueta corta («Verdad», «Ronda 1 de 3») entra con `data-fijo` en su propio
+  elemento; **nunca** se le pone `data-fijo` a algo que tenga contenido adentro. Las letras de las sopas y crucigramas
+  llevan `translate="no"`.
 - Las páginas de la Administración (`admin`, `finanzas`, `reportes`, `planillas`, la Dirección académica).
 - Un nombre de pila solo («Esperanza», «Paz», «Luz»…), aunque también sea una palabra.
 - Una palabra partida para darle color («Hable<span>mos</span>») no se puede traducir por pedazos: se usa
   `TituloResaltado`, que en otra lengua traduce la palabra entera y pinta la última.
 
+## Escribir textos que se puedan traducir
+
+El catálogo se busca por la frase en español, así que la frase tiene que llegar entera a la página:
+
+- Arma la frase en una sola plantilla: `` {`Ronda ${n} de ${total}`} ``, `` `Lección ${n} · Reto de dominio` ``. Un pedazo
+  suelto como «Lección {0} ·» más otro con el modo no se encuentra.
+- Una palabra suelta en una variable dentro de una frase («Para el {documento}: …») no se traduce: escribe cada frase
+  entera («Para el certificado:», «Para el diploma:»).
+- Una lista unida con « · » va con cada elemento en su propio `<span>`: así cada uno se busca solo.
+- Una letra sola no se puede buscar (la «M» de lunes o de martes): las iniciales de los días salen de Intl con
+  `useIdioma().info.locale` (`weekday: "narrow"`).
+- En las actividades, los contadores van como «1/6»: «{0} de {1}» calzaría con cualquier frase del contenido.
+
+El extractor (`scripts/idiomas/extraer.ts`) no saca: los atributos `on…` (`onClick`), las llamadas que no son texto
+(`matchMedia`, `write`, `fetch`, `cn`…), ni una palabra sola en minúscula y sin tilde dentro de una cadena o plantilla
+(parece una clave: `"aprobada"`), aunque sí la saca si es texto del JSX. Los dos puntos al final de una palabra
+(«Aciertos:») son de una etiqueta para personas; en medio («hover:bg-x») son de una clase de estilos.
+
+## Cómo calza una frase con huecos
+
+- Un espacio entre dos palabras del patrón tiene que estar en el texto: un hueco nunca parte una palabra («{0} {1} de
+  {2}» no calza con «El Padre…») ni lo fijo calza dentro de otra palabra («En {0}» no calza con «Enviar…»).
+- Una frase **débil** (sin ninguna palabra fija de 4 letras o más: «{0} de {1}», «En {0}») solo se usa cuando lo de sus
+  huecos también se traduce o son números («En 2025» → «In 2025»).
+- Si al traducir queda en español lo de algún hueco, la frase solo se cambia cuando eso parece un nombre o un dato
+  (hasta 4 palabras con mayúscula o números, con «de», «la», «y»… en medio: «Hola, María de la Cruz»). Si no, se deja
+  entera en español: mejor eso que una frase a medias («Reply to a tiempo»).
+- En una frase repartida en varios nodos, un pedazo que es solo un signo (el «)» final) es parte de la frase, no un
+  hueco.
+
 ## Traducir lo nuevo o una lengua más
 
-1. `npx tsx scripts/idiomas/extraer.ts`: saca los textos del código a `idiomas/fuente-<parte>.json` (no se suben al repo).
+1. `npx tsx scripts/idiomas/extraer.ts`: saca los textos del código a `idiomas/fuente-<parte>.json` (no se suben al repo)
+   y rehace `client/src/idioma/fijos-practicas.ts` (esa sí se sube).
 2. `npx tsx scripts/idiomas/lotes.ts preparar <parte> 700 <lengua…>`: arma `idiomas/lotes/<lengua>.<parte>.<n>.tsv` con
    lo que **falta** en el catálogo de esa lengua.
 3. Traducir cada lote siguiendo `idiomas/INSTRUCCIONES.md` (reglas y glosario) y dejarlo en

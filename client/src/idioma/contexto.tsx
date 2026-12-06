@@ -6,6 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { CLAVE_IDIOMA, COOKIE_IDIOMA, IDIOMA_ORIGINAL, IDIOMAS, idiomaDe, type Idioma } from "@shared/idioma";
 import { traductor, type Catalogo } from "./traductor";
 import { usarFechasDe } from "./fechas";
+import { FIJOS_PRACTICAS } from "./fijos-practicas";
+
+// dentro de las actividades de las prácticas solo se traducen sus textos fijos (ver SOLO_FIJOS en traductor.ts)
+traductor.fijar(FIJOS_PRACTICAS);
 
 const ARCHIVOS = import.meta.glob<{ default: Catalogo }>("./catalogos/*.json");
 

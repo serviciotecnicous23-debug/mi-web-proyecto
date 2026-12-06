@@ -3,6 +3,8 @@ import { RichText } from "@/components/media/RichText";
 import { formatDistanceToNow } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
+import { useIdioma } from "@/idioma/contexto";
+import { IDIOMA_ORIGINAL } from "@shared/idioma";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,6 +67,7 @@ function prettyDate(date: string) {
 // Tu camino en la Palabra: racha, últimos 7 días y la lectura sugerida.
 // ---------------------------------------------------------------------------
 function StreakHero({ summary, onOpenChapter }: { summary: ClubSummary; onOpenChapter: OpenChapter }) {
+  const { info } = useIdioma();
   const { streak, suggested, totalChapters } = summary;
   const status = streak.readToday
     ? "Hoy ya leíste. ¡Bien hecho!"
@@ -96,7 +99,9 @@ function StreakHero({ summary, onOpenChapter }: { summary: ClubSummary; onOpenCh
             <div className="flex items-center gap-1.5" aria-label="Últimos 7 días">
               {streak.last7.map((read, i) => {
                 const day = addDays(summary.today, i - 6);
-                const weekday = WEEKDAY[new Date(`${day}T12:00:00Z`).getUTCDay()];
+                const fecha = new Date(`${day}T12:00:00Z`);
+                // (en otra lengua la inicial la da Intl: una letra sola no se puede buscar en el catálogo)
+                const weekday = info.codigo === IDIOMA_ORIGINAL ? WEEKDAY[fecha.getUTCDay()] : fecha.toLocaleDateString(info.locale, { weekday: "narrow", timeZone: "UTC" });
                 return (
                   <div key={day} className="flex flex-col items-center gap-1">
                     <span className="text-[10px] text-muted-foreground">{weekday}</span>

@@ -63,7 +63,7 @@ export function CaminoPracticas({ materiaId }: { materiaId: string }) {
     <section id="camino-practicas" className="mb-10 scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-testid="camino-practicas">
       <div className="flex items-end justify-between gap-3 mb-2">
         <h2 className="font-display text-2xl font-bold">Camino de prácticas</h2>
-        <span className="text-sm font-semibold inline-flex items-center gap-1"><Star className="w-4 h-4 text-amber-500" fill="currentColor" /> {c.estrellas} de {c.posibles}</span>
+        <span className="text-sm font-semibold inline-flex items-center gap-1"><Star className="w-4 h-4 text-amber-500" fill="currentColor" /> {c.estrellas}/{c.posibles}</span>
       </div>
       <p className="text-sm text-muted-foreground mb-4">
         Cada lección tiene su práctica: la puedes repetir cuando quieras y vale tu mejor intento.{" "}

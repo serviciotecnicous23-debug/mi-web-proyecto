@@ -22,7 +22,7 @@ const SOLO_ADMIN = [
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];
 // Listas que validan palabras en español (Basta): no se traducen nunca.
-const NUNCA = [/^shared\/idioma(-texto)?\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
+const NUNCA = [/^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad club concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red club concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -65,7 +65,8 @@ const UTILIDADES = new Set(
 );
 function esClase(s: string): boolean {
   const t = s.split(" ");
-  const raras = t.filter((x) => /[-:\/\[\]]/.test(x) || UTILIDADES.has(x));
+  // (los dos puntos solo cuentan en medio, como en «hover:bg-x»; «Aciertos:» al final es una etiqueta para personas)
+  const raras = t.filter((x) => /[-\/\[\]]|:(?!$)/.test(x) || UTILIDADES.has(x));
   return raras.length / t.length >= 0.5 && !/[áéíóúñ¿¡]/i.test(s);
 }
 
@@ -93,7 +94,7 @@ const ATRIB_NO = new Set(
   "className class href src srcSet id key type name role variant size to path style htmlFor target rel method action autoComplete inputMode lang dir accept pattern form viewBox d fill stroke transform points xmlns side align orientation mode as loading decoding fetchPriority crossOrigin preload sizes media value defaultValue icon tono color clase ruta slug".split(" "),
 );
 const LLAMADAS_NO = new Set(
-  "cn clsx cva twMerge classNames require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest useQuery useMutation startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString".split(" "),
+  "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest useQuery useMutation startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString".split(" "),
 );
 const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji".split(" "));
 
@@ -117,6 +118,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   if (!sinHuecos || esClase(sinHuecos) || /^(SELECT|INSERT|UPDATE|DELETE|WITH)\b/i.test(sinHuecos)) return;
   if (/^(https?:|\/|\.\/|@\/|#)/.test(patron) || /^[\w{}\-/.:?=&%]+$/.test(patron)) return;
   if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
+  if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   const c = (catalogos[cat] ??= {});
   const e = (c[patron] ??= { f: [], t: tipo });
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
@@ -260,3 +262,21 @@ for (const [cat, c] of Object.entries(catalogos)) {
   resumen[cat] = { textos: Object.keys(c).length, palabras: Object.keys(c).reduce((s, t) => s + t.split(/\s+/).length, 0) };
 }
 console.log(JSON.stringify(resumen, null, 1));
+
+// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia
+// estos, nunca el contenido de la lección (ver SOLO_FIJOS en client/src/idioma/traductor.ts). Son los de las piezas
+// de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
+// servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
+const DE_ACTIVIDADES =
+  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
+const fijos = new Set<string>();
+for (const c of Object.values(catalogos)) for (const [texto, e] of Object.entries(c)) if (e.f.some((f) => DE_ACTIVIDADES.test(f))) fijos.add(texto);
+const listaFijos = [...fijos].sort((a, b) => a.localeCompare(b, "es"));
+fs.writeFileSync(
+  path.join(REPO, "client/src/idioma/fijos-practicas.ts"),
+  "// Generado por scripts/idiomas/extraer.ts: no se edita a mano.\n" +
+    "// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia\n" +
+    "// estos (ver SOLO_FIJOS en traductor.ts).\n" +
+    `export const FIJOS_PRACTICAS: readonly string[] = ${JSON.stringify(listaFijos, null, 1)};\n`,
+);
+console.log(`fijos de las actividades: ${listaFijos.length}`);
