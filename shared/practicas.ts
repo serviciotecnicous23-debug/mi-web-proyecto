@@ -566,8 +566,18 @@ export type CaminoMateria = {
   completa: boolean;
   estrellas: number;
   posibles: number;
-  mision: { abierta: boolean; mejor: number | null; falta: string | null; titulo: string };
+  /**
+   * La práctica final de la materia (la misión): mezcla todas las lecciones y empieza por lo que más le cuesta. (7-dic)
+   * Es obligatoria para el examen final y entra en la nota de prácticas como una más (si las prácticas cuentan).
+   */
+  mision: { abierta: boolean; mejor: number | null; falta: string | null; titulo: string; estrellas: number; obligatoria: boolean; cuenta: boolean };
   cuentaEnNota: boolean;
+  /** (7-dic) El nivel de fuego del alumno: los puntos de los aciertos de todas sus prácticas. */
+  puntosAcademia: number | null;
+  /** (7-dic) Cuánto pesan las prácticas en la nota de la materia (%), si cuentan. */
+  pesoPracticas: number | null;
+  /** (7-dic) Los mejores de la materia (la suma de sus mejores notas; solo quien se deja ver en el cuadro de honor) y su lugar. */
+  ranking: { puesto: number | null; total: number; primeros: { nombre: string; puntos: number; yo: boolean }[] } | null;
   /** Los puntos extra de la materia (con la materia aprobada por el curso): los que tiene y los que puede ganar. */
   reto: { abierto: boolean; extra: number; posible: number; dominadas: number; lecciones: number; base: number } | null;
   /** Las prácticas que cuentan son obligatorias para el examen final (todavía no aprobó la materia). */
@@ -704,6 +714,14 @@ export function notaIntento(puntajes: number[]): number {
 export function componentePracticas(mejores: (number | null)[]): number {
   if (!mejores.length) return 0;
   return Math.round(mejores.reduce<number>((a, b) => a + (b ?? 0), 0) / mejores.length);
+}
+
+/**
+ * (7-dic) La nota de prácticas de una materia: el promedio de la mejor de cada lección y de la práctica final, que
+ * cuenta como una más. `final` undefined: la materia no tiene práctica final; null: la tiene y todavía no la hizo.
+ */
+export function componenteMateria(lecciones: (number | null)[], final?: number | null): number {
+  return componentePracticas(final === undefined ? lecciones : [...lecciones, final]);
 }
 
 /** Minutos aproximados de una práctica según sus piezas. */

@@ -21,7 +21,7 @@ export default function AcademiaPracticarSesion() {
   const esMision = !!materiaId;
   const [, irA] = useLocation();
   const qc = useQueryClient();
-  useTituloAcademia(esMision ? "Misión de la materia" : "Práctica del día");
+  useTituloAcademia(esMision ? "Práctica final de la materia" : "Práctica del día");
   const [intento, setIntento] = useState<IntentoVista | null>(null);
   const [vacio, setVacio] = useState<PracticaDelDiaResumen | null>(null);
   const [error, setError] = useState<string | null>(null);

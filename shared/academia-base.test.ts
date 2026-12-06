@@ -58,3 +58,10 @@ test("las reglas que las páginas usan sin el catálogo dan lo mismo que con él
   ]);
   assert.deepEqual(base.miniPruebasDe({ nivel: 1, lecciones: 7 }), []);
 });
+
+test("listaConY une como se dice: con comas y una sola y al final", () => {
+  assert.equal(base.listaConY([]), "");
+  assert.equal(base.listaConY(["a"]), "a");
+  assert.equal(base.listaConY(["a", "b"]), "a y b");
+  assert.equal(base.listaConY(["a", "b", "c"]), "a, b y c");
+});

@@ -608,8 +608,8 @@ export function Resultado({
               : "Sigue practicando"
         : r.modo === "mision"
           ? r.puntaje >= PRACTICAS.domina
-            ? "¡Misión cumplida!"
-            : "Misión a medias"
+            ? "¡Práctica final dominada!"
+            : "Sigue practicando"
           : r.modo === "reto"
             ? r.puntaje >= PRACTICAS.retoDomina
               ? "¡Reto dominado!"
@@ -627,7 +627,9 @@ export function Resultado({
               : `¡Te faltaron solo ${falta} puntos para dominarla! Repasa lo que faltó y vuelve a intentarlo: vale la mejor.`
             : `Para dominarla necesitas ${PRACTICAS.domina} o más. Repasa lo que faltó y vuelve a intentarlo cuando quieras: vale la mejor.`
         : r.modo === "mision"
-          ? "Juntaste lo de todas las lecciones de la materia."
+          ? r.puntaje >= PRACTICAS.domina
+            ? "Repasaste todas las lecciones de la materia mezcladas: así llegas listo al examen."
+            : `Repasaste todas las lecciones de la materia. Para dominarla necesitas ${PRACTICAS.domina} o más: repasa lo que faltó y vuelve a intentarlo, vale la mejor.`
           : r.modo === "reto"
             ? r.puntaje >= PRACTICAS.retoDomina
               ? "Demostraste que dominas la lección, sin pistas y en su forma más difícil."
@@ -715,7 +717,7 @@ export function Resultado({
             {intento.cierre}
           </p>
         )}
-        {r.modo === "mision" && r.mejor != null && <p className="mt-2 text-sm font-semibold">Tu mejor misión: {r.mejor}</p>}
+        {r.modo === "mision" && r.mejor != null && <p className="mt-2 text-sm font-semibold">{`Tu mejor nota en la práctica final: ${r.mejor}`}</p>}
         {r.modo === "reto" && r.mejor != null && <p className="mt-1 text-sm font-semibold">Tu mejor reto en esta lección: {r.mejor}</p>}
         {r.modo === "reto" && r.extra && r.extra.ahora > r.extra.antes && (
           <p className="mt-4 rounded-2xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4 text-[15px] font-semibold" data-testid="resultado-extra">

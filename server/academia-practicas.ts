@@ -11,7 +11,7 @@ import { pool } from "./db";
 import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
   ESCALON_FIRME, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
-  conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
+  componenteMateria, conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
   type CaminoMateria, type Devolucion, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
   type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
@@ -23,8 +23,9 @@ import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDif
 import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
+import { nombreDeCuadro } from "@shared/academia-honor";
 import {
-  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, practicasCuentan, practicasObligatorias,
+  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicasCuentan, practicasObligatorias,
   retoAbierto,
 } from "./academia-practicas-nota";
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
@@ -279,7 +280,7 @@ function vistaIntento(f: FilaIntento): IntentoVista {
   const l = f.leccion_id ? leccionPorId(f.leccion_id) : undefined;
   const mision = f.modo === "mision" ? PRACTICAS_POR_MATERIA.get(f.materia_id)?.mision : undefined;
   const titulo =
-    f.modo === "guiada" || f.modo === "cuenta" || f.modo === "reto" ? l?.leccion.titulo ?? "Práctica" : f.modo === "mision" ? mision?.titulo ?? `Misión: ${m?.titulo ?? ""}` : "Práctica del día";
+    f.modo === "guiada" || f.modo === "cuenta" || f.modo === "reto" ? l?.leccion.titulo ?? "Práctica" : f.modo === "mision" ? mision?.titulo ?? `Práctica final: ${m?.titulo ?? ""}` : "Práctica del día";
   const subtitulo =
     f.modo === "mision"
       ? mision?.intro ?? "Un reto con lo de todas las lecciones de la materia."
@@ -880,19 +881,27 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
   const mision = res.get(`mision:${m.id}`);
   const cuenta = !modo.prueba && (await practicasCuentan(modo.userId, m));
   const aprobada = !modo.prueba && !!modo.userId && (await materiaAprobadaPor(modo.userId, m.id));
+  const estrellasFinal = estrellasDe(mision?.mejor != null, mision?.mejor ?? null);
   return {
     materia: { id: m.id, titulo: m.titulo, nivel: (m.nivel ?? null) as NivelN | null },
     paradas,
     completa,
-    estrellas: paradas.reduce((s, p) => s + p.estrellas, 0),
-    posibles: paradas.filter((p) => p.existe).length * 3,
+    // (7-dic) la práctica final también tiene sus 3 estrellas
+    estrellas: paradas.reduce((s, p) => s + p.estrellas, 0) + (completa ? estrellasFinal : 0),
+    posibles: (paradas.filter((p) => p.existe).length + (completa ? 1 : 0)) * 3,
     mision: {
       abierta: completa && (modo.prueba || todas),
       mejor: mision?.mejor ?? null,
-      falta: !completa ? "La misión se abre cuando todas las lecciones tengan su práctica." : modo.prueba || todas ? null : "Termina todas las lecciones para abrir la misión.",
-      titulo: PRACTICAS_POR_MATERIA.get(m.id)?.mision?.titulo ?? "Misión de la materia",
+      falta: !completa ? "La práctica final se abre cuando todas las lecciones tengan su práctica." : modo.prueba || todas ? null : "Se abre al terminar todas las lecciones.",
+      titulo: PRACTICAS_POR_MATERIA.get(m.id)?.mision?.titulo ?? "Práctica final de la materia",
+      estrellas: completa ? estrellasFinal : 0,
+      obligatoria: completa && cuenta && !aprobada && !!modo.userId,
+      cuenta: completa && cuenta,
     },
     cuentaEnNota: cuenta,
+    puntosAcademia: modo.userId && !modo.prueba ? await puntosAcademiaDe(modo.userId) : null,
+    pesoPracticas: cuenta && modo.userId ? (await pesosDeAlumno(modo.userId, m)).practicas : null,
+    ranking: modo.userId && !modo.prueba && paradas.some((p) => p.existe) ? await rankingDe(modo.userId, m) : null,
     reto: modo.userId && !modo.prueba && completa && (await retoAbierto(modo.userId, m)) ? await (async () => {
       const x = await materiaDelAlumno(modo.userId!, m.id);
       const base = x.base ?? x.nota ?? 0;
@@ -901,7 +910,37 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
     })() : null,
     obligatoria: cuenta && !aprobada && !!modo.userId,
     aprobada,
-    componente: cuenta && modo.userId ? componentePracticas(ids.map((id) => res.get(id)?.mejor ?? null)) : null,
+    componente: cuenta && modo.userId ? componenteMateria(ids.map((id) => res.get(id)?.mejor ?? null), completa ? (mision?.mejor ?? null) : undefined) : null,
+  };
+}
+
+/**
+ * (7-dic) Los mejores de la materia: la suma de sus mejores notas (las lecciones y la práctica final). Solo aparecen
+ * quienes se dejan ver en el cuadro de honor; el alumno ve siempre su lugar (y su nombre lo pone la pantalla: «Tú»).
+ */
+async function rankingDe(userId: number, m: MateriaDef): Promise<CaminoMateria["ranking"]> {
+  const ids = [...m.lecciones.map((l) => l.id), `mision:${m.id}`];
+  const { rows } = await pool.query(
+    `SELECT p.user_id, SUM(p.mejor)::int AS puntos, COALESCE(bool_and(a.en_cuadro), true) AS visible, max(i.nombres) AS nombres, max(i.apellidos) AS apellidos
+       FROM academia_practicas_lecciones p
+       JOIN academia_inscripciones i ON i.user_id = p.user_id
+       LEFT JOIN academia_alumnos a ON a.user_id = p.user_id
+      WHERE p.leccion_id = ANY($1::text[]) AND p.mejor IS NOT NULL
+      GROUP BY p.user_id
+      ORDER BY puntos DESC, p.user_id`,
+    [ids],
+  );
+  const lista = (rows as any[]).filter((r) => r.visible !== false || Number(r.user_id) === userId);
+  if (!lista.length) return null;
+  const k = lista.findIndex((r) => Number(r.user_id) === userId);
+  return {
+    puesto: k >= 0 ? k + 1 : null,
+    total: lista.length,
+    primeros: lista.slice(0, 5).map((r) => ({
+      nombre: Number(r.user_id) === userId ? "" : nombreDeCuadro(String(r.nombres ?? ""), String(r.apellidos ?? "")),
+      puntos: Number(r.puntos),
+      yo: Number(r.user_id) === userId,
+    })),
   };
 }
 
