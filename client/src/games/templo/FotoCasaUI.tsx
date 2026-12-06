@@ -8,11 +8,12 @@ import { Camera, Download, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NIVELES_CASA, nombreDeBarrio } from "@shared/ciudad";
 import { CiudadCtx } from "./CiudadUI";
+import { t as tr } from "@/idioma/contexto";
 
 const ENLACE = "ministerioavivandoelfuego.com/juegos/aprendiz-del-templo";
 
 /** Pone la foto en su marco (1080 × 1350) y devuelve la imagen lista para compartir. */
-function enmarcar(foto: HTMLCanvasElement, t: { casa: string; nivel: string; estrellas: number; barrio: string }): Promise<Blob | null> {
+function enmarcar(foto: HTMLCanvasElement, d: { casa: string; nivel: string; estrellas: number; barrio: string }): Promise<Blob | null> {
   const W = 1080, H = 1350;
   const c = document.createElement("canvas");
   c.width = W;
@@ -50,10 +51,10 @@ function enmarcar(foto: HTMLCanvasElement, t: { casa: string; nivel: string; est
   g.textAlign = "center";
   g.fillStyle = "#f5d57a";
   g.font = "bold 64px Georgia, 'Times New Roman', serif";
-  g.fillText(t.casa, W / 2, 1140, W - 120);
+  g.fillText(tr(d.casa), W / 2, 1140, W - 120);
   g.font = "52px system-ui, sans-serif";
   g.fillStyle = "#f2b632";
-  const llenas = "★".repeat(t.estrellas), vacias = "★".repeat(5 - t.estrellas);
+  const llenas = "★".repeat(d.estrellas), vacias = "★".repeat(5 - d.estrellas);
   const ancho = g.measureText(llenas + vacias).width;
   g.textAlign = "left";
   g.fillText(llenas, W / 2 - ancho / 2, 1208);
@@ -62,10 +63,10 @@ function enmarcar(foto: HTMLCanvasElement, t: { casa: string; nivel: string; est
   g.textAlign = "center";
   g.fillStyle = "#f3e6c8";
   g.font = "34px system-ui, sans-serif";
-  g.fillText(`${t.nivel} · ${t.barrio} · Jerusalén en línea`, W / 2, 1262, W - 120);
+  g.fillText(`${tr(d.nivel)} · ${tr(d.barrio)} · ${tr("Jerusalén en línea")}`, W / 2, 1262, W - 120);
   g.fillStyle = "#d9c49a";
   g.font = "28px system-ui, sans-serif";
-  g.fillText(`El aprendiz del templo · ${ENLACE}`, W / 2, 1310, W - 100);
+  g.fillText(`${tr("El aprendiz del templo")} · ${ENLACE}`, W / 2, 1310, W - 100);
   return new Promise((ok) => c.toBlob((b) => ok(b), "image/jpeg", 0.9));
 }
 

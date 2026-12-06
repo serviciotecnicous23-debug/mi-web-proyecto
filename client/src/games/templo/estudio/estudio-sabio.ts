@@ -11,6 +11,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GeoBuilder } from "../three/builder";
 import { Crowd, Figure, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
 import { GRADAS, GRADAS_SEGURAS, PUNTOS_GRADA, canticoGrada, dificultadGrada } from "@shared/sabio";
+import { t as tr } from "@/idioma/contexto";
 
 // ---------------------------------------------------------------- tipos públicos
 export type FaseEstudio = "portada" | "entre" | "pregunta" | "confirmar" | "duda" | "suspenso" | "bien" | "mal" | "segura" | "gano" | "fin" | "mirando" | "podio";
@@ -242,25 +243,25 @@ class Pantalla {
       dibujarColumnas(g, W / 2, H * 0.3, W * 0.36, H * 0.22, 7, "#e7b94a");
       g.font = serif(H * 0.16, "900");
       dorado(g, H * 0.42, H * 0.6);
-      g.fillText("¿Quién es sabio?", W / 2, H * 0.6);
+      g.fillText(tr("¿Quién es sabio?"), W / 2, H * 0.6);
       g.font = sans(H * 0.055, "700");
       g.fillStyle = "rgba(255,236,190,0.8)";
-      g.fillText("LA CASA DE LA SABIDURÍA  ·  SANTIAGO 3:13", W / 2, H * 0.78);
+      g.fillText(tr("LA CASA DE LA SABIDURÍA  ·  SANTIAGO 3:13"), W / 2, H * 0.78);
     } else if (c.k === "grada") {
       const n = Math.max(1, Math.min(GRADAS, c.n));
       const segura = (GRADAS_SEGURAS as readonly number[]).includes(n);
       g.font = sans(H * 0.07, "800");
       g.fillStyle = segura ? "#7ff3e0" : "rgba(255,236,190,0.85)";
-      g.fillText(segura ? "GRADA SEGURA" : canticoGrada(n).toUpperCase(), W / 2, H * 0.2);
+      g.fillText(segura ? tr("GRADA SEGURA") : tr(canticoGrada(n)).toUpperCase(), W / 2, H * 0.2);
       g.font = serif(H * 0.3, "900");
       dorado(g, H * 0.3, H * 0.52);
-      g.fillText(`Grada ${n}`, W / 2, H * 0.47);
+      g.fillText(tr(`Grada ${n}`), W / 2, H * 0.47);
       g.font = sans(H * 0.11, "900");
       g.fillStyle = "#ffffff";
-      g.fillText(`${miles(PUNTOS_GRADA[n])} puntos`, W / 2, H * 0.68);
+      g.fillText(tr(`${miles(PUNTOS_GRADA[n])} puntos`), W / 2, H * 0.68);
       g.font = sans(H * 0.06, "900");
       g.fillStyle = dificultadGrada(n).color;
-      g.fillText(dificultadGrada(n).nombre.toUpperCase(), W / 2, H * 0.79);
+      g.fillText(tr(dificultadGrada(n).nombre).toUpperCase(), W / 2, H * 0.79);
       // las quince marcas abajo
       const y = H * 0.89, paso = W * 0.045, x0 = W / 2 - paso * 7;
       for (let i = 1; i <= GRADAS; i++) {
@@ -274,10 +275,10 @@ class Pantalla {
       const p = c.p;
       g.font = sans(H * 0.055, "800");
       g.fillStyle = "rgba(255,236,190,0.85)";
-      g.fillText(p.titulo ?? `GRADA ${p.n}  ·  ${miles(PUNTOS_GRADA[p.n])} PUNTOS  ·  ${dificultadGrada(p.n).nombre.toUpperCase()}`, W / 2, H * 0.09);
+      g.fillText(p.titulo ? tr(p.titulo) : `${tr(`Grada ${p.n}`)}  ·  ${tr(`${miles(PUNTOS_GRADA[p.n])} puntos`)}  ·  ${tr(dificultadGrada(p.n).nombre)}`.toUpperCase(), W / 2, H * 0.09);
       // la pregunta, partida en renglones
       g.font = serif(H * 0.075, "700");
-      const lineas = partir(g, p.texto, W * 0.86, 3);
+      const lineas = partir(g, tr(p.texto), W * 0.86, 3);
       const alto = H * 0.088;
       const y0 = H * 0.27 - ((lineas.length - 1) * alto) / 2;
       g.fillStyle = "#ffffff";
@@ -299,19 +300,19 @@ class Pantalla {
         g.fillText(`${LETRAS[i]}:`, x - bw / 2 + bh * 0.45, y);
         g.font = sans(H * 0.05, "700");
         g.fillStyle = texto;
-        const t = partir(g, o, bw - bh * 1.35, 1)[0] ?? "";
-        g.fillText(t, x - bw / 2 + bh * 1.05, y);
+        const linea = partir(g, tr(o), bw - bh * 1.35, 1)[0] ?? "";
+        g.fillText(linea, x - bw / 2 + bh * 1.05, y);
         g.textAlign = "center";
       });
     } else if (c.k === "mensaje") {
       g.font = serif(H * 0.19, "900");
       if (c.color) g.fillStyle = c.color;
       else dorado(g, H * 0.32, H * 0.55);
-      partir(g, c.titulo, W * 0.9, 2).forEach((l, i, a) => g.fillText(l, W / 2, H * 0.45 + (i - (a.length - 1) / 2) * H * 0.2));
+      partir(g, tr(c.titulo), W * 0.9, 2).forEach((l, i, a) => g.fillText(l, W / 2, H * 0.45 + (i - (a.length - 1) / 2) * H * 0.2));
       if (c.sub) {
         g.font = sans(H * 0.065, "700");
         g.fillStyle = "rgba(255,236,190,0.9)";
-        g.fillText(c.sub, W / 2, H * 0.8);
+        g.fillText(tr(c.sub), W / 2, H * 0.8);
       }
     } else if (c.k === "llamada") {
       // un rollo que suena: dos círculos que laten y el nombre
@@ -324,7 +325,7 @@ class Pantalla {
       }
       g.font = sans(H * 0.07, "800");
       g.fillStyle = "rgba(255,236,190,0.9)";
-      g.fillText("LLAMANDO A", W / 2, H * 0.48);
+      g.fillText(tr("LLAMANDO A"), W / 2, H * 0.48);
       g.font = serif(H * 0.15, "900");
       g.fillStyle = "#ffffff";
       g.fillText(partir(g, c.nombre, W * 0.85, 1)[0] ?? c.nombre, W / 2, H * 0.64);
@@ -334,7 +335,7 @@ class Pantalla {
     } else if (c.k === "ancianos") {
       g.font = sans(H * 0.065, "800");
       g.fillStyle = "rgba(255,236,190,0.9)";
-      g.fillText("LOS ANCIANOS DE LA PUERTA", W / 2, H * 0.12);
+      g.fillText(tr("LOS ANCIANOS DE LA PUERTA"), W / 2, H * 0.12);
       const bw = W * 0.12, base = H * 0.82, alto = H * 0.55;
       c.pct.forEach((v, i) => {
         const x = W * (0.2 + i * 0.2);
@@ -1041,7 +1042,7 @@ export class EstudioSabio {
       g.fillStyle = borde ? "#ffffff" : "#2a1a00";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(texto, cv.width / 2, 130);
+      g.fillText(tr(texto), cv.width / 2, 130);
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false }));

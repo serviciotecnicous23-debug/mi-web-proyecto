@@ -120,9 +120,28 @@ export async function pedirCatalogo(parte: string): Promise<void> {
   avisar();
 }
 
+/** La lengua de la página ahora mismo (para lo que no es React: la voz del cantor, un lienzo). */
+export function idiomaActual(): Idioma {
+  return idiomaDe(actual) ?? idiomaDe(IDIOMA_ORIGINAL)!;
+}
+
 /** Traduce un texto suelto a la lengua de la página (si está en español, lo devuelve igual). */
 export function t(texto: string): string {
   return actual === IDIOMA_ORIGINAL ? texto : traductor.traducir(texto);
+}
+
+/**
+ * Una frase con huecos que se arma en el código («Jornada {0}: {1}», con los valores ya traducidos): se traduce la
+ * frase tal como está en el catálogo y después se ponen los valores. Sirve para lo que se junta antes de llegar a la
+ * página (avisos, letreros del mundo 3D), donde el traductor ya no puede separar la frase de lo que va en los huecos.
+ */
+export function tf(plantilla: string, ...valores: Array<string | number>): string {
+  let p = plantilla;
+  if (actual !== IDIOMA_ORIGINAL) {
+    const otra = traductor.plantilla(plantilla);
+    if (otra) p = plantilla.match(/^\s*/)![0] + otra + plantilla.match(/\s*$/)![0];
+  }
+  return p.replace(/\{(\d+)\}/g, (hueco, k: string) => (valores[Number(k)] === undefined ? hueco : String(valores[Number(k)])));
 }
 
 type ValorIdioma = { idioma: string; info: Idioma; cambiar: (codigo: string) => Promise<void>; t: (texto: string) => string; version: number };

@@ -10,6 +10,8 @@ import type { BastaVista, JugadaBasta } from "@shared/mesa/basta";
 import { mesaSonido } from "./mesa-sonido";
 import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
 import { Ico } from "../iconos";
+import { useIdioma } from "@/idioma/contexto";
+import { IDIOMA_ORIGINAL } from "@shared/idioma";
 
 type Resp = Record<CatBasta, string>;
 const vacio = (): Resp => ({ personaje: "", lugar: "", libro: "", objeto: "" });
@@ -52,6 +54,7 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
   const [sello, setSello] = useState<{ n: number; texto: string; sub?: string; color?: string } | null>(null);
   const [confeti, setConfeti] = useState(0);
   const [letraN, setLetraN] = useState(0);
+  const { info } = useIdioma();
   const envio = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimoEnviado = useRef<string>("");
   const rRef = useRef(r);
@@ -162,6 +165,13 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
         </div>
       </section>
 
+      {/* En otra lengua: las palabras se validan con la lista en español (la Reina-Valera), así que se escriben en español. */}
+      {info.codigo !== IDIOMA_ORIGINAL && (
+        <p className="rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-semibold leading-snug text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" data-testid="basta-en-espanol">
+          Este juego es en español: escribe las palabras como en la Biblia en español (por ejemplo, Moisés o Jerusalén).
+        </p>
+      )}
+
       {escribiendo && yo != null && (
         <section className="grid gap-2 sm:grid-cols-2" aria-label="Tus respuestas">
           {CATEGORIAS_BASTA.map((c) => (
@@ -240,11 +250,13 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
                         <td key={c} className="px-1 py-1">
                           {cas?.canon ? (
                             <span className="mesa-pop inline-flex items-center gap-1" style={{ animationDelay: `${k * 120}ms` }}>
-                              <span className="font-semibold text-stone-800">{cas.canon}</span>
+                              <span className="font-semibold text-stone-800" translate="no">
+                                {cas.canon}
+                              </span>
                               <span className={`rounded-full px-1.5 text-[10px] font-black text-white ${cas.repetida ? "bg-amber-500" : "bg-emerald-600"}`}>{cas.puntos}</span>
                             </span>
                           ) : mia ? (
-                            <span className="text-stone-400 line-through" title="No está en la lista o no empieza con la letra">
+                            <span className="text-stone-400 line-through" title="No está en la lista o no empieza con la letra" translate="no">
                               {mia}
                             </span>
                           ) : (

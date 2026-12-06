@@ -4,6 +4,7 @@
  * sube el nivel (caen más rápido). Juego original del ministerio, dibujado en código.
  */
 import type { GameApi, GameInput, GameScene } from "./engine";
+import { t as tr } from "@/idioma/contexto";
 
 type Kind = "flame" | "gold" | "oil" | "smoke";
 type Item = { kind: Kind; x: number; y: number; vy: number; r: number; wobble: number };
@@ -84,7 +85,7 @@ export class AtrapaElFuego implements GameScene {
   }
 
   private float(x: number, y: number, text: string, color: string) {
-    this.floaters.push({ x, y, text, life: 0, color });
+    this.floaters.push({ x, y, text: tr(text), life: 0, color });
   }
 
   private collect(item: Item) {
@@ -369,7 +370,7 @@ export class AtrapaElFuego implements GameScene {
     if (this.multiplier > 1) {
       ctx.fillStyle = "rgba(251, 191, 36, 0.95)";
       ctx.font = "bold 15px system-ui, sans-serif";
-      ctx.fillText(`Racha x${this.multiplier}`, this.lampX, this.lampY + 44);
+      ctx.fillText(tr(`Racha x${this.multiplier}`), this.lampX, this.lampY + 44);
     }
     if (this.flash > 0) {
       ctx.fillStyle = `rgba(80, 80, 95, ${this.flash})`;

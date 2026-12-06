@@ -100,3 +100,30 @@ test("una frase débil («{0} de {1}», «En {0}») nunca mete inglés en medio 
   assert.equal(t.traducir("Responder a tiempo"), "Responder a tiempo");
   assert.equal(t.traducir("Página no encontrada"), "Página no encontrada");
 });
+
+test("un nombre que el código pasó a minúscula, en medio de otra frase", () => {
+  const t = con({ "¡Terminaron tu obra: {0}!": "Your project is finished: {0}!", "Casa de piedra": "Stone house" });
+  assert.equal(t.traducir("¡Terminaron tu obra: casa de piedra!"), "Your project is finished: stone house!");
+});
+
+test("una lista armada en el código se traduce pieza por pieza, o queda entera", () => {
+  const t = con({
+    "Jornada {0}: {1}": "Day {0}: {1}",
+    "Presenta {0} {1} en el altar": "Present {0} {1} at the altar",
+    ofrendas: "offerings",
+    "Enciende el fuego": "Light the fire",
+    "Día {0}": "Day {0}",
+    "Sumo sacerdote": "High priest",
+    lugares: "places",
+    "Mientras no estabas, tus siervos prepararon {0}": "While you were away, your servants prepared {0}",
+    Harina: "Flour",
+    Aceite: "Oil",
+  });
+  assert.equal(t.traducir("Jornada 3: Presenta 5 ofrendas en el altar · Enciende el fuego"), "Day 3: Present 5 offerings at the altar · Light the fire");
+  assert.equal(t.traducir("Día 140 · Sumo sacerdote · 14 lugares"), "Day 140 · High priest · 14 places");
+  assert.equal(t.traducir("Mientras no estabas, tus siervos prepararon harina, aceite"), "While you were away, your servants prepared flour, oil");
+  // una pieza que no se conoce deja la lista entera como estaba (nada de mezclas)
+  assert.equal(t.traducir("Día 140 · Algo que no está"), "Día 140 · Algo que no está");
+  // sin huecos, las comas de una oración no se parten
+  assert.equal(t.traducir("Harina, aceite"), "Harina, aceite");
+});

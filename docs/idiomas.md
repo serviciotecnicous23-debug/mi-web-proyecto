@@ -47,6 +47,23 @@ Lo que falta en un catálogo se queda en español. Una lengua sale en la lista c
 - Una palabra partida para darle color («Hable<span>mos</span>») no se puede traducir por pedazos: se usa
   `TituloResaltado`, que en otra lengua traduce la palabra entera y pinta la última.
 
+## El juego
+
+- Muchos textos del juego se dibujan en un lienzo (el estudio de «¿Quién es sabio?», el aula, los letreros del mapa,
+  la foto de la casa, lo que flota en «Atrapa el fuego»). El traductor de la página no los ve: se pasan por `t()`
+  (importado como `tr`, porque `t` suele ser el tiempo) al armar el dibujo, **antes** de medir y partir las líneas. Si
+  alguien cambia la lengua en medio, lo ya dibujado sigue igual hasta que se vuelve a dibujar.
+- Lo que el código junta antes de que llegue a la página (un aviso con varias piezas, un letrero del mundo 3D hecho
+  con HTML) se traduce pieza por pieza al armarlo: `tr("¡Párate aquí!")` para una frase y `tf("Jornada {0}: {1}", n,
+  metas)` para una con huecos (busca la frase tal como está en el catálogo y pone los valores, que ya van traducidos).
+  Un letrero así se marca `translate = false`, para que el traductor de la página no lo vuelva a tocar.
+- La pausa tiene su propio «Idioma»: en pantalla completa no se ve la barra de arriba (y una ventana de Radix tampoco).
+- La lotería canta con una voz de la lengua elegida (`idiomaActual()`); si el teléfono no tiene, con la que haya.
+- Se quedan en español, a propósito y con un aviso en pantalla: «Basta» (las palabras se comparan con la Biblia en
+  español) y el versículo para memorizar del club (se compara palabra por palabra con la Reina-Valera 1960). Lo que
+  escriben los vecinos en la charla del barrio se queda como lo escribieron; las frases ya hechas y los versículos sí
+  se traducen.
+
 ## Escribir textos que se puedan traducir
 
 El catálogo se busca por la frase en español, así que la frase tiene que llegar entera a la página:
@@ -55,7 +72,14 @@ El catálogo se busca por la frase en español, así que la frase tiene que lleg
   suelto como «Lección {0} ·» más otro con el modo no se encuentra.
 - Una palabra suelta en una variable dentro de una frase («Para el {documento}: …») no se traduce: escribe cada frase
   entera («Para el certificado:», «Para el diploma:»).
-- Una lista unida con « · » va con cada elemento en su propio `<span>`: así cada uno se busca solo.
+- Una lista unida con « · » va con cada elemento en su propio `<span>`: así cada uno se busca solo. Si ya viene unida
+  (en un aviso, o en lo que cae en un hueco), el traductor prueba pieza por pieza, también con un número o un ícono
+  delante («14 lugares», «🌿 abonado»); si alguna pieza no está, deja la lista entera como estaba.
+- Un nombre que el código pasa a minúscula para ponerlo en medio de otra frase («¡Terminaron tu obra: casa de
+  piedra!») se encuentra igual, si en el catálogo está con mayúscula, y la traducción va también con minúscula.
+- Las palabras de un plural (`plural(n, "ofrenda", "ofrendas")` o `n === 1 ? "vecino" : "vecinos"`) entran solas al
+  catálogo aunque sean una palabra en minúscula: así «Presenta 5 ofrendas en el altar» se traduce entera. Una palabra
+  que no se entiende sola («le», «les») no sirve: escribe las dos frases enteras.
 - Una letra sola no se puede buscar (la «M» de lunes o de martes): las iniciales de los días salen de Intl con
   `useIdioma().info.locale` (`weekday: "narrow"`).
 - En las actividades, los contadores van como «1/6»: «{0} de {1}» calzaría con cualquier frase del contenido.
@@ -97,5 +121,5 @@ Una lengua nueva se agrega en `shared/idioma.ts` (con su aviso escrito en ella) 
 
 | Lengua | sitio | academia | juego |
 |---|---|---|---|
-| inglés | completo | completo | falta |
-| portugués | completo | completo | falta |
+| inglés | completo | completo | completo |
+| portugués | completo | completo | completo |

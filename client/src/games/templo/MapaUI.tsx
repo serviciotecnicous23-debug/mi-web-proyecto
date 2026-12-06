@@ -16,6 +16,7 @@ import type { Rect } from "./layout";
 import { CALLE_SIERVOS, PERSONAJES_CIUDAD, ZONA_SIERVOS, personajeCiudad, type RecadoEstado } from "@shared/personajes";
 import { arcoDeTemporada, type CapituloId, type CapitulosVista } from "@shared/capitulos";
 import { Ico } from "./iconos";
+import { t as tr } from "@/idioma/contexto";
 
 /** Lo que el mapa pide aparte (cambia cada día): el recado de hoy y el lugar del capítulo de la semana. */
 type ExtrasMapa = {
@@ -190,10 +191,10 @@ function dibujar(cv: HTMLCanvasElement, m: MapaVista, o: { radio: number; centro
     for (const l of LUGARES) {
       if (!l.nombre) continue;
       const [x, y] = p((l.r[0] + l.r[2]) / 2, (l.r[1] + l.r[3]) / 2);
-      ctx.fillText(l.nombre, x, y + 4);
+      ctx.fillText(tr(l.nombre), x, y + 4);
     }
     const [sx, sy] = p((ZONA_SIERVOS[0] + ZONA_SIERVOS[2]) / 2, ZONA_SIERVOS[3] + 3);
-    ctx.fillText("Siervos", sx, sy);
+    ctx.fillText(tr("Siervos"), sx, sy);
   }
   // los vecinos
   ctx.fillStyle = "#2f6fd6";

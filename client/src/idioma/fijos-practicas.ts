@@ -226,6 +226,7 @@ export const FIJOS_PRACTICAS: readonly string[] = [
  "Ordena",
  "Ordena los hechos en el tiempo, del primero al último.",
  "Oro",
+ "palabra",
  "Palabra",
  "Palabra {0}",
  "Palabra {0} de {1}",
