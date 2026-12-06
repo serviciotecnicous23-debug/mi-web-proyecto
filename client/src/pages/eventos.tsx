@@ -21,6 +21,7 @@ import { LiveStreamEmbed, isEmbeddableUrl } from "@/components/LiveStreamEmbed";
 import LiveRoom from "@/components/LiveRoom";
 import type { Event } from "@shared/schema";
 import { isAdminRole } from "@/lib/utils";
+import { TituloResaltado } from "@/components/TituloResaltado";
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr);
@@ -212,7 +213,7 @@ export default function Eventos() {
         <div className="relative mx-auto max-w-7xl px-4">
           <span className="glass-pill mb-6 inline-block text-xs">Calendario del ministerio</span>
           <h1 className="heading-display text-[clamp(3.4rem,11vw,9.5rem)] leading-[0.88]" data-testid="text-eventos-title">
-            Carte<span className="fire-text">lera</span>
+            <TituloResaltado es="Cartelera" final={4} />
             <span className="accent-serif">.</span>
           </h1>
           <div className="mt-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

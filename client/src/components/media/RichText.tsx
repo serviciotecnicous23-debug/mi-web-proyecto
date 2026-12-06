@@ -46,7 +46,7 @@ export function RichText({
   return (
     <>
       {!onlyLink && (
-        <p className={`whitespace-pre-wrap break-words ${className}`} data-testid={testId}>
+        <p className={`whitespace-pre-wrap break-words ${className}`} data-testid={testId} data-no-traducir>
           {parts.map((p, i) => {
             if (p.type === "text") return <span key={i}>{p.value}</span>;
             const info = classifyUrl(p.href!);

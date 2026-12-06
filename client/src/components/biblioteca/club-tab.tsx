@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RichText } from "@/components/media/RichText";
 import { formatDistanceToNow } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, MapPin, BookOpen, Heart, PartyPopper } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 
 const TYPE_ICONS: Record<string, any> = {
   evento: PartyPopper,

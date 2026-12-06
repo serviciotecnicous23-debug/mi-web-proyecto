@@ -3,7 +3,8 @@
 // pública y la aclaración de que no es un título universitario oficial (shared/academia.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { ACLARACION_DOCUMENTOS, NOMBRE_ACADEMIA, calificacion, type DocumentoAcademia } from "@shared/academia-base";
 
 const ANCHO = 800;

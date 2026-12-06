@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { Award, CheckCircle2, Search, ShieldAlert, XCircle } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";

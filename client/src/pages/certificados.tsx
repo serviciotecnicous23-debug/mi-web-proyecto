@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Award, Download, CheckCircle, Clock, Search, FileText, X } from "lucide-react";
 import { useState, useCallback } from "react";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 import { useAuth } from "@/hooks/use-auth";
 
 // ========== CERTIFICATE VISUAL COMPONENT ==========

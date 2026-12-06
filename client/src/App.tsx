@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Component, lazy, Suspense, useEffect, type ComponentType, type ErrorInfo, type ReactNode } from "react";
 import * as Sentry from "@sentry/react";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { IdiomaProvider, pedirCatalogo } from "@/idioma/contexto";
+import { AvisoIdioma } from "@/components/AvisoIdioma";
 import { RadioDock } from "@/components/RadioDock";
 import { AppStatus } from "@/components/AppStatus";
 import { MobileTabBar } from "@/components/MobileTabBar";
@@ -353,12 +355,24 @@ function ErrorGeneral({ error }: { error: Error; reintentar: () => void }) {
   );
 }
 
+/** Los catálogos grandes (academia, juego) se bajan al entrar en su parte, si la página está en otra lengua. */
+function CatalogosDeLaRuta() {
+  const [ruta] = useLocation();
+  useEffect(() => {
+    if (/^\/(academia|aula|maestro|perfil|profile|certificados|mis-capacitaciones)/.test(ruta)) void pedirCatalogo("academia");
+    if (/^\/(juegos|academia\/juego)/.test(ruta)) void pedirCatalogo("juego");
+  }, [ruta]);
+  return null;
+}
+
 function App() {
   return (
     <AtrapaErrores aviso={ErrorGeneral}>
       <ThemeProvider>
+        <IdiomaProvider>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
+            <CatalogosDeLaRuta />
             <Toaster />
             <GlassCursor />
             <PageTransition>
@@ -368,8 +382,10 @@ function App() {
             <AppStatus />
             <MobileTabBar />
             <MediaDockSlot />
+            <AvisoIdioma />
           </TooltipProvider>
         </QueryClientProvider>
+        </IdiomaProvider>
       </ThemeProvider>
     </AtrapaErrores>
   );

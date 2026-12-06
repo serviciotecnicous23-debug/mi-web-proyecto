@@ -70,6 +70,7 @@ import { ROLES } from "@shared/roles";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeProvider";
+import { SelectorIdioma } from "@/components/SelectorIdioma";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ScrollToTop, BackToTop } from "@/components/ScrollToTop";
 import { LogoIcon } from "@/components/LogoIcon";
@@ -631,7 +632,7 @@ export function Navbar() {
           <span className="flame-logo-wrap">
             <FlameLogoSVG className="w-9 h-9" />
           </span>
-          <div className="hidden sm:flex flex-col leading-none">
+          <div className="hidden sm:flex flex-col leading-none" translate="no">
             <span className="font-display text-[11px] font-bold tracking-[0.22em] uppercase text-foreground/90">Avivando</span>
             <span className="font-display text-[9px] tracking-[0.35em] uppercase text-primary">El Fuego</span>
           </div>
@@ -674,6 +675,7 @@ export function Navbar() {
           </Link>
           <GlobalSearch />
           {user && <NotificationBell />}
+          <SelectorIdioma />
           <ThemeToggle />
 
           {/* Desktop auth area */}
@@ -1009,7 +1011,7 @@ export function Footer() {
               <span className="flame-logo-wrap">
                 <FlameLogoSVG className="w-7 h-7" />
               </span>
-              <div className="flex flex-col leading-none">
+              <div className="flex flex-col leading-none" translate="no">
                 <span className="font-display text-sm font-bold tracking-[0.2em] uppercase fire-text">Avivando</span>
                 <span className="font-display text-[10px] tracking-[0.3em] uppercase text-primary">El Fuego</span>
               </div>

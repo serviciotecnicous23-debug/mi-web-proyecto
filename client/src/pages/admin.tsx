@@ -53,7 +53,8 @@ import { SiWhatsapp } from "react-icons/si";
 import { ChevronDown, ChevronRight, Flag, Shield, Upload } from "lucide-react";
 import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
 import { format } from "date-fns";
-import { es } from "date-fns/locale";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
 import { CifrasGenerales, LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
