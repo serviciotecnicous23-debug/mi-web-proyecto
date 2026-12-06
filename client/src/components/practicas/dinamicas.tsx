@@ -83,7 +83,7 @@ export function Anagrama({ vista, correccion, bloqueado, alCambiar }: PropsPieza
   const lado = Math.min(46, Math.floor((330 - (columnas - 1) * 6) / columnas));
   return (
     <div data-testid="pieza-anagrama">
-      {vista.pasos > 1 && <p className="text-xs font-semibold text-muted-foreground mb-2">Palabra {vista.paso + 1} de {vista.pasos}</p>}
+      {vista.pasos > 1 && <p className="text-xs font-semibold text-muted-foreground mb-2" data-fijo>Palabra {vista.paso + 1} de {vista.pasos}</p>}
       <Frase
         partes={vista.partes}
         hueco={(h) =>
@@ -96,7 +96,7 @@ export function Anagrama({ vista, correccion, bloqueado, alCambiar }: PropsPieza
           )
         }
       />
-      <div className="mt-5 grid justify-center gap-1.5" style={{ gridTemplateColumns: `repeat(${columnas}, ${lado}px)` }} aria-label="Tu palabra">
+      <div className="mt-5 grid justify-center gap-1.5" style={{ gridTemplateColumns: `repeat(${columnas}, ${lado}px)` }} aria-label="Tu palabra" translate="no">
         {vista.letras.map((_, i) => {
           const k = puestas[i];
           const lleno = k != null;
@@ -118,7 +118,7 @@ export function Anagrama({ vista, correccion, bloqueado, alCambiar }: PropsPieza
       </div>
       {!bloqueado && (
         <>
-          <div className="mt-5 flex flex-wrap justify-center gap-2" role="group" aria-label="Letras para tocar">
+          <div className="mt-5 flex flex-wrap justify-center gap-2" role="group" aria-label="Letras para tocar" translate="no">
             {vista.letras.map((l, k) => (
               <motion.button
                 key={k}
@@ -270,6 +270,7 @@ export function Sopa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
         }}
         role="grid"
         aria-label="Sopa de letras"
+        translate="no"
       >
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${N} ${N}`} aria-hidden>
           {lineas.map((l, i) => (
@@ -452,7 +453,7 @@ export function Crucigrama({ vista, correccion, bloqueado, alCambiar }: PropsPie
           );
         }}
       />
-      <div className="mt-4 mx-auto grid" style={{ gridTemplateColumns: `repeat(${vista.columnas}, ${lado}px)`, gridTemplateRows: `repeat(${vista.filas}, ${lado}px)`, width: lado * vista.columnas }} role="grid" aria-label="Crucigrama">
+      <div className="mt-4 mx-auto grid" style={{ gridTemplateColumns: `repeat(${vista.columnas}, ${lado}px)`, gridTemplateRows: `repeat(${vista.filas}, ${lado}px)`, width: lado * vista.columnas }} role="grid" aria-label="Crucigrama" translate="no">
         {Array.from({ length: vista.filas * vista.columnas }, (_, i) => {
           const f = Math.floor(i / vista.columnas);
           const col = i % vista.columnas;
@@ -509,6 +510,7 @@ export function Crucigrama({ vista, correccion, bloqueado, alCambiar }: PropsPie
               disabled={bloqueado}
               className={`h-9 px-3 rounded-full border-2 text-sm font-bold ${p === sel ? "border-amber-500 bg-amber-500/15" : "border-border bg-card"}`}
               data-testid={`palabra-cruce-${p}`}
+              data-fijo
             >
               {flecha(p)} · {w.largo} letras
             </button>
@@ -696,7 +698,7 @@ export function Memoria({ vista, correccion, bloqueado, alEnviar, alSeguir }: Pr
         </p>
       )}
       {c && c.par && vista.paso < vista.pasos && (
-        <p className="mt-3 text-center text-sm font-semibold text-emerald-700 dark:text-emerald-300" role="status">
+        <p className="mt-3 text-center text-sm font-semibold text-emerald-700 dark:text-emerald-300" role="status" data-fijo>
           ¡Pareja!
         </p>
       )}
@@ -795,7 +797,7 @@ function FrasesQueSeMueven({ frases, sentido, intro, contador, ayudaLista, icono
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
           {icono}
           <p className="text-[15px] leading-snug">{intro}</p>
-          <button type="button" onClick={() => setEstado("jugando")} disabled={bloqueado} className="h-12 px-8 rounded-2xl font-black text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg shadow-orange-500/25" data-testid="arcade-empezar">
+          <button type="button" onClick={() => setEstado("jugando")} disabled={bloqueado} className="h-12 px-8 rounded-2xl font-black text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg shadow-orange-500/25" data-testid="arcade-empezar" data-fijo>
             ¡Empezar!
           </button>
           <button type="button" onClick={() => setSinPrisa(true)} className="text-sm font-semibold text-muted-foreground underline" data-testid="arcade-sin-prisa">
@@ -821,7 +823,7 @@ function FrasesQueSeMueven({ frases, sentido, intro, contador, ayudaLista, icono
           }}
           data-testid={cae ? "cae" : "sube"}
         >
-          {!cae && tocada === actual ? "¡Pop!" : frases[actual]}
+          {!cae && tocada === actual ? <span data-fijo>¡Pop!</span> : frases[actual]}
           {!cae && tocada !== actual && <span aria-hidden className="absolute left-1/2 top-full h-7 w-px bg-sky-500/70" />}
         </button>
       )}
@@ -831,7 +833,7 @@ function FrasesQueSeMueven({ frases, sentido, intro, contador, ayudaLista, icono
         </div>
       )}
       <div className="absolute bottom-0 inset-x-0 px-3 py-2 bg-background/80 backdrop-blur text-xs font-bold flex justify-between" aria-live="polite">
-        <span>
+        <span data-fijo>
           Frase {Math.min(actual + 1, frases.length)} de {frases.length}
         </span>
         <span className="text-amber-700 dark:text-amber-300">
@@ -907,7 +909,7 @@ export function Globos({ vista, correccion, bloqueado, alEnviar }: PropsPieza<Vi
         <p className="text-[11px] font-bold uppercase tracking-wide opacity-90 flex items-center gap-1">
           <Balloon className="w-3.5 h-3.5" /> Revienta solo las que dicen la
         </p>
-        <p className="text-xl font-black leading-tight">Verdad</p>
+        <p className="text-xl font-black leading-tight" data-fijo>Verdad</p>
       </div>
       {c ? (
         <div className="mt-3 grid gap-2">
@@ -934,7 +936,7 @@ export function Globos({ vista, correccion, bloqueado, alEnviar }: PropsPieza<Vi
           sentido="sube"
           intro={
             <>
-              Van a subir {vista.frases.length} globos, uno por uno. Revienta con un toque solo los que dicen la <b>verdad</b>; los errores déjalos ir.
+              Van a subir {vista.frases.length} globos, uno por uno. Revienta con un toque solo los que dicen la <b data-fijo>verdad</b>; los errores déjalos ir.
             </>
           }
           contador="Reventados"
@@ -991,7 +993,7 @@ export function Adivina({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
   return (
     <div data-testid="pieza-adivina">
       <Frase compacta partes={vista.partes} hueco={() => <Espacio chico texto={final ?? "?"} estado={final ? "lleno" : "activo"} marca={final ? !!c?.resuelta : null} />} />
-      <div className="mt-4 flex justify-center gap-1.5 flex-wrap" aria-label="La palabra, letra por letra">
+      <div className="mt-4 flex justify-center gap-1.5 flex-wrap" aria-label="La palabra, letra por letra" translate="no">
         {letras.map((x, k) => (
           <span
             key={k}
@@ -1016,7 +1018,7 @@ export function Adivina({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
         </div>
       </div>
       {!final && (
-        <div className="mt-4 grid grid-cols-7 gap-1.5" role="group" aria-label="Letras para tocar">
+        <div className="mt-4 grid grid-cols-7 gap-1.5" role="group" aria-label="Letras para tocar" translate="no">
           {ALFABETO.map((l) => {
             const dicha = dichas.has(l);
             const esta = aciertos.has(l);
@@ -1148,7 +1150,7 @@ export function Laberinto({ vista, correccion, bloqueado, alEnviar, alSeguir }: 
                 </span>
                 <span className="flex-1 text-[15px] font-semibold leading-snug">{texto}</span>
                 {c && (
-                  <span className="mt-2 text-xs font-black uppercase tracking-wide">
+                  <span className="mt-2 text-xs font-black uppercase tracking-wide" data-fijo>
                     {estado === "abierta" ? "Verdad" : estado === "cerrada" ? "Se cerró: error" : "Error"}
                   </span>
                 )}
@@ -1169,7 +1171,7 @@ export function Laberinto({ vista, correccion, bloqueado, alEnviar, alSeguir }: 
           </p>
           {c.recorrido.map((r, j) => (
             <div key={j} className={`rounded-2xl border-2 px-3 py-2 ${r.acierto ? bien : mal}`} data-testid={`cruce-${j}`}>
-              <p className="text-xs font-black uppercase tracking-wide opacity-80">
+              <p className="text-xs font-black uppercase tracking-wide opacity-80" data-fijo>
                 Cruce {j + 1} · {r.acierto ? "pasaste al primer intento" : "te equivocaste de puerta"}
               </p>
               <p className="mt-1 text-[14px] font-semibold leading-snug flex items-start gap-1.5">
@@ -1269,7 +1271,7 @@ export function Carrera({ vista, correccion, bloqueado, alEnviar, alSeguir }: Pr
             <div key={j} className={`rounded-2xl border-2 px-3 py-2 flex items-start gap-2 ${h.acierto ? bien : mal}`} data-testid={`pareja-${j}`}>
               <div className="flex-1 min-w-0">
                 <p className="text-[15px] font-bold leading-snug">{h.idea}</p>
-                <p className="text-[14px] leading-snug mt-0.5">va con: {h.pareja}</p>
+                <p className="text-[14px] leading-snug mt-0.5"><span data-fijo>va con:</span> {h.pareja}</p>
               </div>
               <Marca ok={h.acierto} />
             </div>
@@ -1277,7 +1279,7 @@ export function Carrera({ vista, correccion, bloqueado, alEnviar, alSeguir }: Pr
         </div>
       ) : (
         <>
-          <p className="mt-3 text-xs font-semibold text-muted-foreground">
+          <p className="mt-3 text-xs font-semibold text-muted-foreground" data-fijo>
             Idea {vista.paso + 1} de {vista.pasos}
           </p>
           <AnimatePresence mode="wait" initial={false}>

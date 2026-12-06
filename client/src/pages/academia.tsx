@@ -4,7 +4,7 @@
 // - «Especialidades», plegadas;
 // - «Cómo se estudia y se evalúa».
 // Es solo para estudiar: la administración de la academia se abre desde el panel de administración de la web.
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "motion/react";
 import {
@@ -280,7 +280,17 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
               </div>
             </Link>
           )}
-          <p className="text-xs text-muted-foreground mt-3">Para el {documento}: {n.requisitos.join(" · ")}.</p>
+          {/* (cada requisito en su propio pedazo y la frase de arriba entera: así cada uno se traduce solo) */}
+          <p className="text-xs text-muted-foreground mt-3">
+            <span>{documento === "diplomado" ? "Para el diplomado:" : documento === "diploma" ? "Para el diploma:" : "Para el certificado:"}</span>{" "}
+            {n.requisitos.map((r, k) => (
+              <Fragment key={r}>
+                {k > 0 && " · "}
+                <span>{r}</span>
+              </Fragment>
+            ))}
+            .
+          </p>
         </div>
       )}
     </div>

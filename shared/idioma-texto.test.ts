@@ -1,7 +1,7 @@
 // npx tsx --test shared/idioma-texto.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expresionDe, mismosHuecos, normalizar, palabraClave, patronDe, piezasDe, rellenar } from "./idioma-texto";
+import { esDebil, expresionDe, mismosHuecos, normalizar, palabraClave, patronDe, piezasDe, rellenar } from "./idioma-texto";
 import { IDIOMAS, idiomaDe, idiomaSugerido } from "./idioma";
 
 test("normaliza espacios", () => {
@@ -57,4 +57,26 @@ test("solo se ofrece otra lengua si el navegador no tiene el español", () => {
   assert.equal(idiomaSugerido(["es-MX"]), null);
   assert.equal(idiomaSugerido(["xx", "pt-BR"])?.codigo, "pt");
   assert.equal(idiomaSugerido(["xx"]), null);
+});
+
+test("un hueco nunca corta una palabra ni lo fijo calza dentro de otra palabra", () => {
+  // (el espacio del patrón entre dos huecos tiene que estar en el texto)
+  assert.equal("El Padre: no salió de la inteligencia de Pedro.".match(expresionDe("{0} {1} de {2} {3}."))?.[1], "El");
+  assert.equal("ElPadre".match(expresionDe("{0} {1}")), null);
+  // (« de » no calza dentro de «verdadero», ni «En» al principio de «Enviar»)
+  assert.equal("Es verdadero".match(expresionDe("{0} de {1}")), null);
+  assert.equal("Enviar la carta".match(expresionDe("En {0}")), null);
+  assert.deepEqual("En la región".match(expresionDe("En {0}"))?.slice(1), ["la región"]);
+  // (junto a los signos sigue tolerando espacios de más o de menos)
+  assert.deepEqual("¿ Ana ?".match(expresionDe("¿{0}?"))?.slice(1), ["Ana"]);
+  assert.deepEqual("Lección 3 :  Juan".match(expresionDe("Lección {0}: {1}"))?.slice(1), ["3", "Juan"]);
+  assert.deepEqual("1/6".match(expresionDe("{0}/{1}"))?.slice(1), ["1", "6"]);
+});
+
+test("una frase débil es la que solo tiene fijas palabras cortas", () => {
+  assert.ok(esDebil("{0} de {1}"));
+  assert.ok(esDebil("En {0}"));
+  assert.ok(esDebil("{0} {1} de {2} {3}."));
+  assert.ok(!esDebil("Página {0}"));
+  assert.ok(!esDebil("Lección {0} de {1}"));
 });

@@ -193,8 +193,8 @@ export function Mapa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
   };
   return (
     <div data-testid="pieza-mapa">
-      <p className="text-lg font-bold mb-2 flex items-center gap-2"><MapPin className="w-5 h-5 text-amber-600" /> Toca: {vista.lugar}</p>
-      <p className="text-xs text-muted-foreground mb-2">Lugar {vista.paso + 1} de {vista.pasos}</p>
+      <p className="text-lg font-bold mb-2 flex items-center gap-2"><MapPin className="w-5 h-5 text-amber-600" /> <span data-fijo>Toca:</span> {vista.lugar}</p>
+      <p className="text-xs text-muted-foreground mb-2" data-fijo>Lugar {vista.paso + 1} de {vista.pasos}</p>
       <div ref={caja} onPointerUp={tocar} className="relative w-full rounded-3xl border-2 border-border overflow-hidden touch-manipulation cursor-crosshair">
         <img src={vista.imagen} alt={vista.alt} className="w-full h-auto block select-none pointer-events-none" draggable={false} />
         {punto && (
@@ -222,7 +222,7 @@ export function Pasaje({ vista, correccion, bloqueado, alCambiar }: PropsPieza<V
   return (
     <div data-testid="pieza-pasaje">
       <p className="text-sm font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5 mb-2"><BookOpen className="w-4 h-4" /> {vista.ref}</p>
-      <p className="text-xs text-muted-foreground mb-3">Marca {vista.cuantas} {vista.cuantas === 1 ? "palabra" : "palabras"}.</p>
+      <p className="text-xs text-muted-foreground mb-3" data-fijo>Marca {vista.cuantas} {vista.cuantas === 1 ? "palabra" : "palabras"}.</p>
       <p className="text-[18px] leading-[2.2]">
         {vista.palabras.map((w, k) => {
           const marcada = sel.has(k);
@@ -298,7 +298,7 @@ export function Caso({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
           ))}
         </div>
       </details>
-      <p className="text-xs text-muted-foreground mb-2">Paso {vista.paso + 1} de {vista.pasos}</p>
+      <p className="text-xs text-muted-foreground mb-2" data-fijo>Paso {vista.paso + 1} de {vista.pasos}</p>
       {actual.tipo === "situacion" ? (
         <>
           <p className="font-bold text-lg mb-3">{actual.pregunta}</p>

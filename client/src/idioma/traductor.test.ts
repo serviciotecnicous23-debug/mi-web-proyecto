@@ -52,3 +52,51 @@ test("un nombre de pila solo no se traduce", () => {
   assert.equal(t.traducir("Esperanza"), "Esperanza");
   assert.equal(t.traducir("Hola, Paz"), "Hi, Paz");
 });
+
+test("dentro de una actividad (zona de contenido) solo se traducen los textos fijos largos", () => {
+  const t = con({
+    el: "the",
+    de: "of",
+    verdad: "truth",
+    "¡Llegaste a la meta en {0}!": "You reached the finish line in {0}!",
+    "Toca dos cartas para voltearlas": "Tap two cards to flip them",
+    "Frase {0} de {1}": "Sentence {0} of {1}",
+    "{0} de {1}": "{0} of {1}",
+    gracia: "grace",
+  });
+  t.fijar(["¡Llegaste a la meta en {0}!", "Toca dos cartas para voltearlas", "Frase {0} de {1}", "verdad", "{0} de {1}"]);
+  // las fichas de la lección (palabras sueltas) quedan en español aunque estén en el catálogo
+  assert.equal(t.traducir("el", false, true), "el");
+  assert.equal(t.traducir("de", false, true), "de");
+  assert.equal(t.traducir("verdad", false, true), "verdad");
+  // una frase de la lección no calza con «{0} de {1}» (es de menos de 8 letras: no se fija)
+  assert.equal(t.traducir("El fruto de la luz", false, true), "El fruto de la luz");
+  // los textos fijos largos sí; lo que cae en el hueco queda como está
+  assert.equal(t.traducir("Toca dos cartas para voltearlas", false, true), "Tap two cards to flip them");
+  assert.equal(t.traducir("¡Llegaste a la meta en gracia!", false, true), "You reached the finish line in gracia!");
+  // «Frase {0} de {1}» tiene 7 letras: en la zona va con data-fijo; fuera de la zona, como siempre
+  assert.equal(t.traducir("Frase 2 de 5", false, true), "Frase 2 de 5");
+  assert.equal(t.traducir("Frase 2 de 5"), "Sentence 2 of 5");
+  assert.equal(t.traducir("el"), "the");
+});
+
+test("una frase débil («{0} de {1}», «En {0}») nunca mete inglés en medio de una oración del contenido", () => {
+  const t = con({
+    "{0} {1} de {2} {3}.": "{0} {1} of {2} {3}.",
+    "{0} de {1} de {2}": "{0} of {1} of {2}",
+    "En {0}": "In {0}",
+    "Página {0}": "Page {0}",
+    "Hola, {0}": "Hi, {0}",
+    "Responder {0}": "Reply to {0}",
+  });
+  // (lo que vio Luis en la prueba: «E l Padre: no salió of l a inteligencia de Pedro.»)
+  assert.equal(t.traducir("El Padre: no salió de la inteligencia de Pedro."), "El Padre: no salió de la inteligencia de Pedro.");
+  assert.equal(t.traducir("En la región de Cesarea de Filipo."), "En la región de Cesarea de Filipo.");
+  // (con números en los huecos sí vale; una frase fuerte con un nombre en el hueco también, pero con una frase del
+  // contenido no: queda entera en español)
+  assert.equal(t.traducir("En 2025"), "In 2025");
+  assert.equal(t.traducir("Hola, Luis Rodríguez"), "Hi, Luis Rodríguez");
+  assert.equal(t.traducir("Hola, María de la Cruz"), "Hi, María de la Cruz");
+  assert.equal(t.traducir("Responder a tiempo"), "Responder a tiempo");
+  assert.equal(t.traducir("Página no encontrada"), "Página no encontrada");
+});

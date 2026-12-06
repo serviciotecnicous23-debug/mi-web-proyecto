@@ -49,10 +49,11 @@ function OpcionesDeUnToque({ opciones, correcta, bloqueado, alElegir, grande = f
   );
 }
 
-function Paso({ paso, pasos, texto }: { paso: number; pasos: number; texto: string }) {
+/** «Ronda 2 de 3»: la frase entera llega armada (así el traductor la encuentra completa). */
+function Paso({ children }: { children: string }) {
   return (
-    <p className="text-xs font-semibold text-muted-foreground mb-2">
-      {texto} {paso + 1} de {pasos}
+    <p className="text-xs font-semibold text-muted-foreground mb-2" data-fijo>
+      {children}
     </p>
   );
 }
@@ -140,7 +141,7 @@ export function Escribela({ vista, correccion, bloqueado, alCambiar }: PropsPiez
                 aria-label={`Espacio ${h + 1}: empieza con ${vista.iniciales?.[h] ?? ""} y tiene ${vista.letras[h]} letras`}
                 data-testid={`escribe-${h}`}
               />
-              <span className="text-[10px] text-muted-foreground leading-none mt-0.5">{vista.letras[h]} letras</span>
+              <span className="text-[10px] text-muted-foreground leading-none mt-0.5" data-fijo>{vista.letras[h]} letras</span>
               {correccion && marca === false && <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 leading-tight">{correccion.correctas[h]}</span>}
             </span>
           );
@@ -157,7 +158,7 @@ export function EligePareja({ vista, correccion, bloqueado, alEnviar }: PropsPie
   const quieto = useReducedMotion();
   return (
     <div data-testid="pieza-elige-pareja">
-      <Paso paso={vista.paso} pasos={vista.pasos} texto="Pareja" />
+      <Paso>{`Pareja ${vista.paso + 1} de ${vista.pasos}`}</Paso>
       <motion.div key={vista.idea} initial={quieto ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border-2 border-violet-400/60 bg-violet-500/10 p-5 mb-4 text-center">
         <p className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300 mb-1">¿Qué le corresponde?</p>
         <p className="text-2xl font-black leading-tight">{vista.idea}</p>
@@ -181,7 +182,7 @@ export function Desliza({ vista, correccion, devolucion, bloqueado, alEnviar }: 
   const ok = devolucion ? devolucion.bien : null;
   return (
     <div data-testid="pieza-desliza">
-      <Paso paso={vista.paso} pasos={vista.pasos} texto="Frase" />
+      <Paso>{`Frase ${vista.paso + 1} de ${vista.pasos}`}</Paso>
       <AnimatePresence mode="wait">
         <motion.div
           key={vista.frase}
@@ -198,7 +199,7 @@ export function Desliza({ vista, correccion, devolucion, bloqueado, alEnviar }: 
           className={`min-h-[150px] rounded-3xl border-2 p-5 flex flex-col justify-center text-center cursor-grab active:cursor-grabbing ${ok === true ? bien : ok === false ? mal : "border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30"}`}
         >
           <p className="text-xl font-bold leading-snug">{vista.frase}</p>
-          {correccion && <p className="mt-3 text-sm font-semibold">Va en: {vista.grupos[correccion.grupo]}</p>}
+          {correccion && <p className="mt-3 text-sm font-semibold"><span data-fijo>Va en:</span> {vista.grupos[correccion.grupo]}</p>}
         </motion.div>
       </AnimatePresence>
       {!bloqueado && !quieto && <p className="text-xs text-muted-foreground mt-2 text-center">Deslízala hacia su lado o toca el botón.</p>}
@@ -231,7 +232,7 @@ export function Intruso({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
   useEffect(() => setSel(null), [clave]);
   return (
     <div data-testid="pieza-intruso">
-      <Paso paso={vista.paso} pasos={vista.pasos} texto="Ronda" />
+      <Paso>{`Ronda ${vista.paso + 1} de ${vista.pasos}`}</Paso>
       <div className="grid grid-cols-2 gap-2.5">
         {vista.frases.map((f, k) => {
           const cls = correccion ? (k === correccion.intruso ? bien : sel === k ? mal : apagado) : sel === k ? elegido : base;
@@ -264,7 +265,7 @@ export function Escalones({ vista, correccion, bloqueado, alEnviar }: PropsPieza
   return (
     <div data-testid="pieza-escalones">
       <p className="font-bold text-lg mb-1">{vista.consigna}</p>
-      <p className="text-xs font-semibold text-muted-foreground mb-3">Escalón {vista.paso + 1} de {vista.pasos + 1}</p>
+      <p className="text-xs font-semibold text-muted-foreground mb-3" data-fijo>Escalón {vista.paso + 1} de {vista.pasos + 1}</p>
       {/* la escalera que se va armando: cada escalón un poco más arriba y a la derecha */}
       <div className="flex flex-col-reverse gap-1.5 mb-4">
         {vista.colocados.map((c, k) => (
@@ -319,11 +320,11 @@ export function DondeVa({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
           </>
         ) : correccion && mia ? (
           <>
-            <X className="w-4 h-4 shrink-0" /> Aquí no
+            <X className="w-4 h-4 shrink-0" /> <span data-fijo>Aquí no</span>
           </>
         ) : (
           <>
-            <Plus className="w-4 h-4 shrink-0" /> Aquí
+            <Plus className="w-4 h-4 shrink-0" /> <span data-fijo>Aquí</span>
           </>
         )}
       </motion.button>
@@ -331,7 +332,7 @@ export function DondeVa({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
   };
   return (
     <div data-testid="pieza-donde-va">
-      <Paso paso={vista.paso} pasos={vista.pasos} texto="Ronda" />
+      <Paso>{`Ronda ${vista.paso + 1} de ${vista.pasos}`}</Paso>
       <motion.div key={vista.suelto} initial={quieto ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border-2 border-amber-400/70 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 p-4 mb-4">
         <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 mb-1">{vista.pieza === "linea" ? "¿Dónde va este hecho?" : "¿Dónde va este paso?"}</p>
         <p className="text-lg font-bold leading-snug">{vista.suelto}</p>
@@ -357,7 +358,7 @@ export function DondeVa({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
 export function CualFalsa({ vista, correccion, bloqueado, alEnviar }: PropsPieza<VistaDe<"cual-falsa">>) {
   return (
     <div data-testid="pieza-cual-falsa">
-      <Paso paso={vista.paso} pasos={vista.pasos} texto="Ronda" />
+      <Paso>{`Ronda ${vista.paso + 1} de ${vista.pasos}`}</Paso>
       <p className={`flex items-start gap-1.5 rounded-2xl px-3 py-2 text-[15px] font-bold leading-snug mb-3 [&>svg]:mt-0.5 ${vista.busca === "falsa" ? "bg-rose-500/15 text-rose-800 dark:text-rose-200" : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"}`}>
         {vista.busca === "falsa" ? <X className="w-4 h-4 shrink-0" /> : <Check className="w-4 h-4 shrink-0" />} {vista.consigna}
       </p>
@@ -378,7 +379,7 @@ export function Detective({ vista, correccion, bloqueado, alCambiar }: PropsPiez
   return (
     <div data-testid="pieza-detective">
       <div className="rounded-3xl border-2 border-dashed border-amber-500/50 bg-amber-50/60 dark:bg-amber-950/20 p-4">
-        <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 flex items-center gap-1.5 mb-2"><Search className="w-4 h-4" /> El texto</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 flex items-center gap-1.5 mb-2" data-fijo><Search className="w-4 h-4" /> El texto</p>
         <p className="text-[17px] leading-[2.1]">
           {vista.frases.map((f, k) => {
             const esMalo = correccion ? correccion.malo === k : false;

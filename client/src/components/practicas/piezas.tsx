@@ -43,12 +43,12 @@ const base = "border-border bg-card hover:border-amber-400/70";
 export function Marca({ ok, medio = false }: { ok: boolean; medio?: boolean }) {
   if (!ok && medio)
     return (
-      <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white" aria-label="A medias"><Minus className="w-4 h-4" /></span>
+      <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white" aria-label="A medias" data-fijo><Minus className="w-4 h-4" /></span>
     );
   return ok ? (
-    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white" aria-label="Bien"><Check className="w-4 h-4" /></span>
+    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white" aria-label="Bien" data-fijo><Check className="w-4 h-4" /></span>
   ) : (
-    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white" aria-label="No"><X className="w-4 h-4" /></span>
+    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white" aria-label="No" data-fijo><X className="w-4 h-4" /></span>
   );
 }
 
@@ -261,7 +261,7 @@ export function Relaciona({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               {de >= 0 && <span className="w-6 h-6 shrink-0 rounded-full bg-foreground/80 text-background text-xs flex items-center justify-center">{de + 1}</span>}
               <span className="flex-1">
                 {t}
-                {correccion && ok === false && correctaDe >= 0 && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1">Va con: {vista.izquierda[correctaDe]}</span>}
+                {correccion && ok === false && correctaDe >= 0 && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1"><span data-fijo>Va con:</span> {vista.izquierda[correctaDe]}</span>}
               </span>
             </motion.button>
           );
@@ -319,7 +319,7 @@ export function Clasifica({ vista, correccion, bloqueado, alCambiar }: PropsPiez
       >
         <span className="flex-1">
           {vista.frases[k]}
-          {correccion && ok === false && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1">Va en: {vista.grupos[correccion.correctas[k]]}</span>}
+          {correccion && ok === false && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1"><span data-fijo>Va en:</span> {vista.grupos[correccion.correctas[k]]}</span>}
           {correccion && correccion.explicas[k] && <span className="block text-xs text-muted-foreground mt-1">{correccion.explicas[k]}</span>}
         </span>
         {ok != null && <Marca ok={ok} />}
@@ -405,8 +405,8 @@ function FilaOrden({ id, texto, n, total, mover, bloqueado, estado, fecha, linea
         <Marca ok={estado} />
       ) : (
         <span className="flex flex-col">
-          <button type="button" onClick={() => mover(-1)} disabled={bloqueado || n === 0} className="w-8 h-6 flex items-center justify-center disabled:opacity-20" aria-label="Subir"><ArrowUp className="w-4 h-4" /></button>
-          <button type="button" onClick={() => mover(1)} disabled={bloqueado || n === total - 1} className="w-8 h-6 flex items-center justify-center disabled:opacity-20" aria-label="Bajar"><ArrowDown className="w-4 h-4" /></button>
+          <button type="button" onClick={() => mover(-1)} disabled={bloqueado || n === 0} className="w-8 h-6 flex items-center justify-center disabled:opacity-20" aria-label="Subir" data-fijo><ArrowUp className="w-4 h-4" /></button>
+          <button type="button" onClick={() => mover(1)} disabled={bloqueado || n === total - 1} className="w-8 h-6 flex items-center justify-center disabled:opacity-20" aria-label="Bajar" data-fijo><ArrowDown className="w-4 h-4" /></button>
         </span>
       )}
     </Reorder.Item>
@@ -507,7 +507,7 @@ export function Verdad({ vista, correccion, devolucion, bloqueado, alEnviar }: P
           className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === false ? "border-rose-500 bg-rose-500/15" : "border-rose-400/70 text-rose-700 dark:text-rose-300"} disabled:opacity-70`}
           data-testid="verdad-error"
         >
-          <X className="w-5 h-5" /> Error
+          <X className="w-5 h-5" /> <span data-fijo>Error</span>
         </motion.button>
         <motion.button
           type="button"
@@ -517,7 +517,7 @@ export function Verdad({ vista, correccion, devolucion, bloqueado, alEnviar }: P
           className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === true ? "border-emerald-500 bg-emerald-500/15" : "border-emerald-500/70 text-emerald-700 dark:text-emerald-300"} disabled:opacity-70`}
           data-testid="verdad-verdad"
         >
-          <Check className="w-5 h-5" /> Verdad
+          <Check className="w-5 h-5" /> <span data-fijo>Verdad</span>
         </motion.button>
       </div>
     </div>
@@ -636,7 +636,7 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
         aria-label={pregunta}
         data-testid="explica-texto"
       />
-      <p className={`text-xs mt-1 text-right ${n > max ? "text-rose-600" : n >= min ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+      <p className={`text-xs mt-1 text-right ${n > max ? "text-rose-600" : n >= min ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`} data-fijo>
         {n} {n === 1 ? "palabra" : "palabras"} (de {min} a {max})
       </p>
       {correccion && (
@@ -651,7 +651,7 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
                 <Marca ok={i.ok} medio={i.medio} />
                 <span>
                   {i.texto}
-                  {!i.ok && i.medio && <span className="ml-1 text-xs font-semibold text-amber-700 dark:text-amber-300">(a medias)</span>}
+                  {!i.ok && i.medio && <span className="ml-1 text-xs font-semibold text-amber-700 dark:text-amber-300" data-fijo>(a medias)</span>}
                 </span>
               </li>
             ))}

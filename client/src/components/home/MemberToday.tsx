@@ -16,6 +16,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { useClubSummary, useMyEnrollments } from "@/hooks/use-portada";
 import { bibleBookLabel } from "@shared/bible";
+import { IDIOMA_ORIGINAL } from "@shared/idioma";
+import { useIdioma } from "@/idioma/contexto";
 
 /**
  * "Hoy": el Inicio de quien tiene cuenta, como en las apps (YouVersion, Hallow, Church
@@ -62,11 +64,13 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
   const completadas = lista.filter((e) => e.status === "completado").length;
   const hechos = club ? club.daily.filter((d) => d.done).length : 0;
 
-  // Inicial del día de cada uno de los últimos 7 (el último es hoy).
+  // Inicial del día de cada uno de los últimos 7 (el último es hoy). En otra lengua la da Intl («M T W…»): una
+  // letra sola no se puede buscar en el catálogo.
+  const { info } = useIdioma();
   const dias = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now);
     d.setDate(now.getDate() - (6 - i));
-    return INICIAL_DIA[d.getDay()];
+    return info.codigo === IDIOMA_ORIGINAL ? INICIAL_DIA[d.getDay()] : d.toLocaleDateString(info.locale, { weekday: "narrow" });
   });
 
   return (
