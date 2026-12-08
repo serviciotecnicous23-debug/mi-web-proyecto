@@ -1,16 +1,17 @@
 // «Practicar» (server/academia-practicas.ts): la práctica del día (lo que el motor trae para no olvidar), los juegos
-// libres (Carrera de la luz y Racha), el camino de cada materia y las medallas. Las medallas se ganan aprendiendo,
-// nunca por entrar.
+// libres (Carrera de la luz y Racha), el camino de cada materia y los logros (8-dic: «Mis logros», con el personaje).
+// Los logros se ganan aprendiendo, nunca por entrar.
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Award, Brain, Flame, Heart, Lock, Map as MapaIcono, Timer } from "lucide-react";
+import { ArrowRight, Brain, Flame, Heart, Lock, Map as MapaIcono, Timer, Trophy } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
-import { MEDALLAS_PRACTICA, PRACTICAS } from "@shared/practicas";
-import { useMedallas, useResumenDelDia } from "@/components/practicas/api";
+import { PRACTICAS } from "@shared/practicas";
+import { useResumenDelDia } from "@/components/practicas/api";
+import { TarjetaMisLogros } from "@/components/academia/logros";
 
 const cuando = (iso: string) => {
   const dias = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -23,12 +24,10 @@ export default function AcademiaPracticar() {
   const e = useAcademiaEstado();
   const conSesion = !!e.data?.conSesion;
   const dia = useResumenDelDia(conSesion);
-  const med = useMedallas(conSesion);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
   const materias = (e.data?.niveles ?? []).flatMap((n) => n.materias).concat((e.data?.especialidades ?? []).flatMap((x) => x.materias)).filter((m) => m.estado === "en-curso" || m.estado === "aprobada");
   const d = dia.data;
-  const ganadas = new Set((med.data?.medallas ?? []).map((m) => m.clave.split(":")[0]));
   return (
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="practicar">
@@ -110,21 +109,8 @@ export default function AcademiaPracticar() {
               </>
             )}
 
-            <h2 className="font-display text-xl font-bold mt-8 mb-3 flex items-center gap-2"><Award className="w-5 h-5 text-amber-600" /> Medallas</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" data-testid="medallas">
-              {Object.entries(MEDALLAS_PRACTICA).map(([clave, m]) => {
-                const tiene = ganadas.has(clave);
-                const veces = (med.data?.medallas ?? []).filter((x) => x.clave.split(":")[0] === clave).length;
-                return (
-                  <div key={clave} className={`rounded-2xl border p-3 text-center ${tiene ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : "border-border opacity-60"}`}>
-                    <Award className={`w-8 h-8 mx-auto ${tiene ? "text-amber-600" : "text-muted-foreground"}`} />
-                    <p className="font-bold text-sm mt-1 leading-tight">{m.nombre}</p>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{m.detalle}</p>
-                    {veces > 1 && <p className="text-xs font-bold mt-1">×{veces}</p>}
-                  </div>
-                );
-              })}
-            </div>
+            <h2 className="font-display text-xl font-bold mt-8 mb-3 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-600" /> Logros</h2>
+            <TarjetaMisLogros activo={conSesion} />
           </>
         )}
       </div>

@@ -31,6 +31,8 @@ import {
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
 import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
+import { logrosNuevosDe } from "./academia-logros";
+import { normalizarPersonaje } from "@shared/academia-logros";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
 // (8-dic) Al final, antes de la nota: el reto de dominio también sube la mejor de la lección (y sus estrellas), y se
@@ -837,6 +839,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     objetivos,
     proxima: iso(prox[0]?.p),
     medallas,
+    logros: f.prueba ? [] : await logrosNuevosDe(userId),
     mejor,
     extra,
     cambios,
@@ -973,10 +976,11 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
         SELECT user_id FROM academia_practicas_lecciones WHERE leccion_id = ANY($1::text[]) AND mejor IS NOT NULL
      )
      SELECT g.user_id, COALESCE(p.puntos, 0)::int AS puntos, COALESCE(p.estrellas, 0)::int AS estrellas,
-            COALESCE(a.en_cuadro, true) AS visible, i.nombres, i.apellidos
+            COALESCE(a.en_cuadro, true) AS visible, i.nombres, i.apellidos, pj.piezas AS personaje
        FROM gente g
        JOIN academia_inscripciones i ON i.user_id = g.user_id
        LEFT JOIN academia_alumnos a ON a.user_id = g.user_id
+       LEFT JOIN academia_personajes pj ON pj.user_id = g.user_id
        LEFT JOIN LATERAL (
          SELECT SUM(x.mejor)::int AS puntos, SUM(x.estrellas)::int AS estrellas
            FROM academia_practicas_lecciones x
@@ -1002,6 +1006,8 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
         estrellas: Number(r.estrellas),
         yo: esYo,
         oculto,
+        // (todos tienen su personaje desde el principio: el inicial si nunca lo vistieron; quien se oculta, ninguno)
+        personaje: oculto ? null : normalizarPersonaje(r.personaje),
       };
     }),
   };

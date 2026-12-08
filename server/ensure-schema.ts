@@ -15,6 +15,7 @@ import { HONOR_SQL } from "./academia-honor";
 import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
 import { LABORATORIO_SQL } from "./academia-laboratorio";
 import { PRACTICAS_SQL } from "./academia-practicas";
+import { LOGROS_SQL } from "./academia-logros";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1124,6 +1125,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(PRACTICAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (prácticas): ${err?.message}`);
+    }
+    try {
+      // Los logros de la academia y el personaje de estudio (después de las prácticas: cuenta con sus tablas)
+      await pool.query(LOGROS_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (logros): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

@@ -9,6 +9,7 @@
  * Las respuestas viven solo en el servidor (server/academia/practicas/) y se devuelven después de contestar; las
  * califica server/academia-practicas-calificar.ts.
  */
+import type { LogroNuevo, Personaje } from "./academia-logros";
 import type { NivelN, Pesos } from "./academia-base";
 
 // ---------------------------------------------------------------- las piezas
@@ -499,6 +500,8 @@ export type ResultadoPractica = {
   /** Cuándo vuelve a preguntar el motor (ISO), si hay algo programado. */
   proxima: string | null;
   medallas: { clave: string; nombre: string }[];
+  /** (8-dic) Los logros nuevos (rangos y especiales) con las piezas del personaje que abren. */
+  logros?: LogroNuevo[];
   mejor: number | null;
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;
@@ -595,7 +598,7 @@ export type CaminoMateria = {
   clasificacion: {
     puesto: number | null;
     total: number;
-    filas: { puesto: number; nombre: string; puntos: number; estrellas: number; yo: boolean; oculto: boolean }[];
+    filas: { puesto: number; nombre: string; puntos: number; estrellas: number; yo: boolean; oculto: boolean; personaje?: Personaje | null }[];
   } | null;
   /** Los puntos extra de la materia (con la materia aprobada por el curso): los que tiene y los que puede ganar. */
   reto: { abierto: boolean; extra: number; posible: number; dominadas: number; lecciones: number; base: number; nota: number } | null;
