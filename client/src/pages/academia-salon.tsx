@@ -3,6 +3,7 @@
 // y asignaciones), el temporizador de estudio con su meta de la semana, el cuaderno, las materias en curso con sus
 // recursos, los documentos y las herramientas. Casi todo sale de lo que la academia ya sabe; el tiempo de estudio se
 // guarda en server/academia-salon.ts.
+import { TarjetaMisLogros } from "@/components/academia/logros";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -315,6 +316,8 @@ export default function AcademiaSalon() {
             </dl>
           </div>
         </header>
+
+        <TarjetaMisLogros activo={inscrito} className="mt-4" />
 
         <div className="grid gap-4 mt-5 lg:grid-cols-3">
           {/* lo que sigue */}

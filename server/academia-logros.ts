@@ -1,0 +1,357 @@
+/**
+ * Los logros de la academia y el personaje de estudio (shared/academia-logros.ts, 8-dic-2026).
+ *
+ * - Se cuentan al leerlos (nada corre de fondo): con lo que el alumno ya hizo (prácticas, racha, lecciones, materias,
+ *   niveles, juegos) se ve qué rangos alcanzó y se guarda la fecha de los nuevos. Un rango ganado nunca se quita.
+ * - La primera vez que se cuentan, lo que ya tenía queda marcado como «inicial»: se muestra junto una vez, sin una
+ *   fiesta por cada uno. Lo que gana después se celebra (al terminar una práctica o al entrar a su salón).
+ * - El personaje y la vitrina se guardan solo con lo que el alumno tiene abierto.
+ * Tablas aditivas; se borran con la cuenta (server/account-deletion.ts).
+ */
+import type { Express, Request, Response } from "express";
+import { pool } from "./db";
+import { MENSAJE_CERRADA, accesoDe, frenar } from "./academia-comun";
+import { minutosReales } from "./academia-carga";
+import { leccionPorId } from "@shared/academia";
+import { ESCALON_FIRME, nivelDe } from "@shared/practicas";
+import {
+  ESPECIALES_LOGRO, FAMILIAS_LOGRO, normalizarPersonaje, normalizarVitrina, piezasDelFuego, piezasQueAbre, rangoDe,
+  type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
+} from "@shared/academia-logros";
+
+export const LOGROS_SQL = `
+CREATE TABLE IF NOT EXISTS academia_logros (
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  logro text NOT NULL,
+  rango integer NOT NULL DEFAULT 1,
+  ganado_at timestamp NOT NULL DEFAULT now(),
+  visto_at timestamp,
+  inicial boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (user_id, logro, rango)
+);
+CREATE TABLE IF NOT EXISTS academia_personajes (
+  user_id integer PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  piezas jsonb NOT NULL DEFAULT '{}'::jsonb,
+  vitrina jsonb NOT NULL DEFAULT '[]'::jsonb,
+  logros_at timestamp,
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS academia_practicas_respuestas_alumno ON academia_practicas_respuestas (user_id, pieza);
+INSERT INTO academia_logros (user_id, logro, rango, ganado_at, visto_at, inicial)
+SELECT m.user_id, 'constancia', r.rango, m.logrado_at, m.logrado_at, true
+  FROM academia_practicas_medallas m
+  JOIN (VALUES ('racha-7', 1), ('racha-7', 2), ('racha-30', 1), ('racha-30', 2), ('racha-30', 3), ('racha-30', 4)) AS r(clave, rango) ON r.clave = m.clave
+ON CONFLICT DO NOTHING;
+`;
+
+// (los niveles de fuego que abren piezas del personaje se guardan como «fuego» con su número)
+const FUEGO_CON_PIEZAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => piezasDelFuego(n).length > 0);
+
+type Metricas = { valores: Record<string, number>; especiales: string[]; puntos: number };
+
+/** Todo lo que cuentan los logros, en una sola consulta (cada parte con su índice por alumno). */
+async function metricasDe(userId: number): Promise<Metricas> {
+  const { rows } = await pool.query(
+    `WITH i AS (
+       SELECT modo, puntaje, created_at, terminado_at, items FROM academia_practicas_intentos
+        WHERE user_id = $1 AND NOT prueba AND terminado_at IS NOT NULL
+     ), e AS (
+       SELECT x.item FROM i CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(i.items) = 'array' THEN i.items ELSE '[]'::jsonb END) AS x(item)
+     )
+     SELECT
+       (SELECT count(*) FROM i)::int AS practicas,
+       (SELECT count(*) FROM i WHERE puntaje >= 100)::int AS perfectas,
+       (SELECT count(*) FROM i WHERE modo = 'dia')::int AS del_dia,
+       (SELECT count(DISTINCT ((terminado_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago')::date) FROM i)::int AS dias,
+       (SELECT COALESCE(SUM(LEAST(GREATEST(EXTRACT(EPOCH FROM (terminado_at - created_at)), 0), 1800)), 0) FROM i)::float AS segundos,
+       (SELECT COALESCE(MAX(g.dias), 0) FROM (SELECT EXTRACT(EPOCH FROM (terminado_at - lag(terminado_at) OVER (ORDER BY terminado_at))) / 86400 AS dias FROM i) g)::float AS regreso,
+       (SELECT count(DISTINCT item->>'formato') FROM e WHERE item->>'formato' IS NOT NULL)::int AS formatos,
+       (SELECT COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) FROM e
+          CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.item->'puntajes') = 'array' THEN e.item->'puntajes' ELSE '[]'::jsonb END) AS p(v)
+         WHERE jsonb_typeof(p.v) = 'number')::int AS puntos,
+       (SELECT COALESCE(SUM(estrellas), 0) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%')::int AS estrellas,
+       (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 90)::int AS retos,
+       (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 100)::int AS retos100,
+       (SELECT count(*) FROM academia_practicas_items WHERE user_id = $1 AND escalon >= $2)::int AS firmes,
+       (SELECT count(*) FROM academia_practicas_medallas WHERE user_id = $1 AND clave LIKE 'mision:%')::int AS misiones,
+       (SELECT count(*) FROM academia_practicas_medallas WHERE user_id = $1 AND clave LIKE 'dominada:%')::int AS dominadas,
+       (SELECT count(*) FROM academia_practicas_respuestas WHERE user_id = $1 AND pieza = 'explica' AND NOT prueba AND puntaje >= 0.8)::int AS explica,
+       (SELECT count(*) FROM academia_materias WHERE user_id = $1 AND estado = 'aprobada')::int AS materias,
+       (SELECT count(*) FROM academia_materias WHERE user_id = $1 AND estado = 'aprobada' AND nota >= 95)::int AS oro,
+       (SELECT count(*) FROM academia_niveles WHERE user_id = $1 AND completado_at IS NOT NULL)::int AS niveles,
+       (SELECT array_agg(leccion_id) FROM academia_lecciones WHERE user_id = $1 AND completada_at IS NOT NULL) AS lecciones,
+       (SELECT racha FROM academia_alumnos WHERE user_id = $1)::int AS racha,
+       (SELECT racha_gracia IS NOT NULL FROM academia_alumnos WHERE user_id = $1) AS gracia,
+       (SELECT MAX(mejor) FROM academia_practicas_marcas WHERE user_id = $1 AND (juego = 'carrera' OR juego LIKE 'carrera:%'))::int AS carrera,
+       (SELECT MAX(mejor) FROM academia_practicas_marcas WHERE user_id = $1 AND (juego = 'racha' OR juego LIKE 'racha:%'))::int AS juego_racha`,
+    [userId, ESCALON_FIRME],
+  );
+  const r = (rows[0] ?? {}) as Record<string, any>;
+  const n = (k: string) => Number(r[k] ?? 0) || 0;
+  const lecciones: string[] = Array.isArray(r.lecciones) ? r.lecciones.map(String) : [];
+  const minutosLecciones = lecciones.reduce((s, id) => {
+    const l = leccionPorId(id);
+    return s + (l ? minutosReales(id, l.leccion.minutos) : 0);
+  }, 0);
+  const valores: Record<string, number> = {
+    constancia: n("racha"),
+    dias: n("dias"),
+    tiempo: Math.floor(minutosLecciones + n("segundos") / 60),
+    practicas: n("practicas"),
+    perfectas: n("perfectas"),
+    estrellas: n("estrellas"),
+    explorador: n("formatos"),
+    explica: n("explica"),
+    reto: n("retos"),
+    firmes: n("firmes"),
+    misiones: n("misiones"),
+    dominadas: n("dominadas"),
+    lector: lecciones.length,
+    materias: n("materias"),
+    excelencia: n("oro"),
+    niveles: n("niveles"),
+  };
+  const especiales: string[] = [];
+  if (n("practicas") >= 1) especiales.push("primera");
+  if (n("del_dia") >= 1) especiales.push("aldia");
+  if (n("regreso") >= 7) especiales.push("volviste");
+  if (r.gracia === true) especiales.push("gracia");
+  if (n("retos100") >= 1) especiales.push("maestria");
+  if (n("carrera") >= 150) especiales.push("carrera");
+  if (n("juego_racha") >= 200) especiales.push("llamas");
+  return { valores, especiales, puntos: n("puntos") };
+}
+
+type Fila = { logro: string; rango: number; ganado_at: Date | string; visto_at: Date | string | null; inicial: boolean };
+
+const iso = (v: Date | string) => new Date(v).toISOString();
+
+/** Lo que tiene abierto según lo guardado (el servidor decide qué piezas se pueden poner). */
+function abiertosDe(filas: Fila[]): Abiertos {
+  const rangos: Record<string, number> = {};
+  const especiales: string[] = [];
+  let fuego = 0;
+  for (const f of filas) {
+    if (f.logro.startsWith("esp:")) especiales.push(f.logro.slice(4));
+    else if (f.logro === "fuego") fuego = Math.max(fuego, Number(f.rango));
+    else rangos[f.logro] = Math.max(rangos[f.logro] ?? 0, Number(f.rango));
+  }
+  return { rangos, especiales, fuego };
+}
+
+const piezasDe = (logro: string, rango: number) => (logro === "fuego" ? piezasDelFuego(rango) : piezasQueAbre(logro, rango));
+
+/** Lo que se celebra, en orden: primero lo más antiguo; de lo ganado a la vez, los especiales (como «Primer paso»),
+ * luego los rangos de menor a mayor y al final el nivel de fuego. */
+function nuevosDe(sinVer: Fila[]): LogroNuevo[] {
+  const clase = (f: Fila) => (f.logro.startsWith("esp:") ? 0 : f.logro === "fuego" ? 2 : 1);
+  return sinVer
+    .filter((f) => !f.inicial)
+    .sort((a, b) => +new Date(a.ganado_at) - +new Date(b.ganado_at) || clase(a) - clase(b) || Number(a.rango) - Number(b.rango))
+    .map((f) => ({ id: f.logro, rango: Number(f.rango), at: iso(f.ganado_at), piezas: piezasDe(f.logro, Number(f.rango)) }));
+}
+
+/** Cuenta los logros del alumno, guarda los rangos nuevos y devuelve todo lo que ve en «Mis logros». */
+export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
+  const m = await metricasDe(userId);
+  const [{ rows: ya }, { rows: pj }] = await Promise.all([
+    pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]),
+    pool.query(`SELECT piezas, vitrina, logros_at FROM academia_personajes WHERE user_id = $1`, [userId]),
+  ]);
+  const primera = !pj[0]?.logros_at;
+  // (la primera vez, lo ganado con lo estudiado antes entra callado, con un solo aviso de bienvenida; pero si lo que
+  // estrena los logros es su primera práctica, «Primer paso» se celebra igual)
+  const inicialDe = (logro: string) => primera && !(logro === "esp:primera" && (m.valores.practicas ?? 0) <= 1);
+  const tiene = new Set((ya as Fila[]).map((f) => `${f.logro}#${f.rango}`));
+  const faltan: [string, number][] = [];
+  for (const f of FAMILIAS_LOGRO) {
+    const r = rangoDe(f, m.valores[f.id] ?? 0);
+    for (let k = 1; k <= r; k++) if (!tiene.has(`${f.id}#${k}`)) faltan.push([f.id, k]);
+  }
+  for (const e of m.especiales) if (!tiene.has(`esp:${e}#1`)) faltan.push([`esp:${e}`, 1]);
+  const fuego = nivelDe(m.puntos).n;
+  for (const k of FUEGO_CON_PIEZAS) if (k <= fuego && !tiene.has(`fuego#${k}`)) faltan.push(["fuego", k]);
+  let filas = ya as Fila[];
+  if (faltan.length) {
+    const { rows: puestas } = await pool.query(
+      `INSERT INTO academia_logros (user_id, logro, rango, inicial)
+       SELECT $1, x.l, x.r, x.i FROM unnest($2::text[], $3::int[], $4::bool[]) AS x(l, r, i)
+       ON CONFLICT DO NOTHING
+       RETURNING logro, rango, ganado_at, visto_at, inicial`,
+      [userId, faltan.map((f) => f[0]), faltan.map((f) => f[1]), faltan.map((f) => inicialDe(f[0]))],
+    );
+    filas = filas.concat(puestas as Fila[]);
+  }
+  if (primera) {
+    await pool.query(
+      `INSERT INTO academia_personajes (user_id, logros_at) VALUES ($1, now())
+       ON CONFLICT (user_id) DO UPDATE SET logros_at = COALESCE(academia_personajes.logros_at, now())`,
+      [userId],
+    );
+  }
+  const abiertos = abiertosDe(filas);
+  const ganadosDe = (id: string) =>
+    filas.filter((f) => f.logro === id).map((f) => ({ rango: Number(f.rango), at: iso(f.ganado_at) })).sort((a, b) => a.rango - b.rango);
+  const sinVer = filas.filter((f) => !f.visto_at);
+  const nivel = nivelDe(m.puntos);
+  return {
+    familias: FAMILIAS_LOGRO.map((f) => ({ id: f.id, valor: m.valores[f.id] ?? 0, rango: abiertos.rangos[f.id] ?? 0, ganados: ganadosDe(f.id) })),
+    especiales: ESPECIALES_LOGRO.map((e) => {
+      const f = filas.find((x) => x.logro === `esp:${e.id}`);
+      return { id: e.id, at: f ? iso(f.ganado_at) : null };
+    }),
+    fuego: { n: nivel.n, nombre: nivel.nombre, puntos: m.puntos },
+    personaje: normalizarPersonaje(pj[0]?.piezas, abiertos),
+    vitrina: normalizarVitrina(pj[0]?.vitrina, abiertos.rangos, abiertos.especiales),
+    nuevos: nuevosDe(sinVer),
+    iniciales: sinVer.filter((f) => f.inicial && f.logro !== "fuego").length,
+    total: filas.filter((f) => f.logro !== "fuego").length,
+  };
+}
+
+/** Los logros nuevos después de terminar una práctica (lo que se celebra en el resultado). */
+export async function logrosNuevosDe(userId: number): Promise<LogroNuevo[]> {
+  try {
+    return (await revisarLogros(userId)).nuevos;
+  } catch (err) {
+    console.error("[academia] logros, al terminar:", err);
+    return [];
+  }
+}
+
+/** El personaje, la vitrina y cuántos logros tiene cada estudiante (para el cuadro de honor y las clasificaciones). */
+/**
+ * Los logros de un perfil del cuadro de honor. Si a ese alumno nunca se le contaron (no ha vuelto desde que existen),
+ * se cuentan ahora, para que no diga «Todavía no tiene logros» quien ya aprobó materias; entran como iniciales y él
+ * verá el aviso de bienvenida cuando vuelva.
+ */
+export async function logrosDePerfil(userId: number): Promise<LogrosPublicos | null> {
+  try {
+    const { rows } = await pool.query(`SELECT logros_at FROM academia_personajes WHERE user_id = $1`, [userId]);
+    if (!rows[0]?.logros_at) await revisarLogros(userId);
+  } catch (err) {
+    console.error("[academia] logros del perfil:", err);
+  }
+  return (await logrosPublicosDe([userId])).get(userId) ?? null;
+}
+
+export async function logrosPublicosDe(ids: number[]): Promise<Map<number, LogrosPublicos>> {
+  const out = new Map<number, LogrosPublicos>();
+  if (!ids.length) return out;
+  const [{ rows: pj }, { rows: lg }] = await Promise.all([
+    pool.query(`SELECT user_id, piezas, vitrina FROM academia_personajes WHERE user_id = ANY($1::int[])`, [ids]),
+    pool.query(`SELECT user_id, logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = ANY($1::int[])`, [ids]),
+  ]);
+  const porAlumno = new Map<number, Fila[]>();
+  for (const f of lg as (Fila & { user_id: number })[]) {
+    const k = Number(f.user_id);
+    if (!porAlumno.has(k)) porAlumno.set(k, []);
+    porAlumno.get(k)!.push(f);
+  }
+  for (const id of ids) {
+    const filas = porAlumno.get(id) ?? [];
+    const p = (pj as any[]).find((r) => Number(r.user_id) === id);
+    if (!p && !filas.length) continue;
+    const a = abiertosDe(filas);
+    out.set(id, {
+      personaje: normalizarPersonaje(p?.piezas, a),
+      vitrina: normalizarVitrina(p?.vitrina, a.rangos, a.especiales),
+      total: filas.filter((f) => f.logro !== "fuego").length,
+    });
+  }
+  return out;
+}
+
+async function conCuenta(req: Request, res: Response): Promise<number | null> {
+  const acceso = await accesoDe(req);
+  if (!acceso.ver) {
+    res.status(403).json({ message: MENSAJE_CERRADA });
+    return null;
+  }
+  if (!acceso.userId) {
+    res.status(401).json({ message: "Entra con tu cuenta." });
+    return null;
+  }
+  return acceso.userId;
+}
+
+// (para no contar de nuevo en cada visita al salón: una vez por minuto basta para ver lo que ganó estudiando)
+const revisadoAt = new Map<number, number>();
+
+export function registerAcademiaLogrosRoutes(app: Express) {
+  // «Mis logros»: todo, contado al momento.
+  app.get("/api/academia/logros", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      revisadoAt.set(userId, Date.now());
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await revisarLogros(userId));
+    } catch (err) {
+      console.error("[academia] logros:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // Lo nuevo por celebrar (el salón lo pregunta al entrar).
+  app.get("/api/academia/logros/nuevos", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      res.setHeader("Cache-Control", "no-store");
+      const antes = revisadoAt.get(userId) ?? 0;
+      if (Date.now() - antes > 60_000) {
+        revisadoAt.set(userId, Date.now());
+        const r = await revisarLogros(userId);
+        return res.json({ nuevos: r.nuevos, iniciales: r.iniciales, personaje: r.personaje });
+      }
+      const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1 AND visto_at IS NULL`, [userId]);
+      const filas = rows as Fila[];
+      res.json({
+        nuevos: nuevosDe(filas),
+        iniciales: filas.filter((f) => f.inicial && f.logro !== "fuego").length,
+        personaje: null,
+      });
+    } catch (err) {
+      console.error("[academia] logros nuevos:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // Ya los vio (se celebraron o los miró en «Mis logros»).
+  app.post("/api/academia/logros/vistos", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      await pool.query(`UPDATE academia_logros SET visto_at = now() WHERE user_id = $1 AND visto_at IS NULL`, [userId]);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("[academia] logros vistos:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // Vestir al personaje y elegir la vitrina: solo con lo que tiene abierto.
+  app.post("/api/academia/personaje", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      if (frenar(`personaje:${userId}`, 250)) return res.status(429).json({ message: "Espera un momento." });
+      const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
+      const a = abiertosDe(rows as Fila[]);
+      const { rows: hoy } = await pool.query(`SELECT piezas, vitrina FROM academia_personajes WHERE user_id = $1`, [userId]);
+      const personaje: Personaje = normalizarPersonaje(req.body?.personaje !== undefined ? req.body.personaje : hoy[0]?.piezas, a);
+      const vitrina = normalizarVitrina(req.body?.vitrina !== undefined ? req.body.vitrina : hoy[0]?.vitrina, a.rangos, a.especiales);
+      await pool.query(
+        `INSERT INTO academia_personajes (user_id, piezas, vitrina, updated_at) VALUES ($1, $2::jsonb, $3::jsonb, now())
+         ON CONFLICT (user_id) DO UPDATE SET piezas = EXCLUDED.piezas, vitrina = EXCLUDED.vitrina, updated_at = now()`,
+        [userId, JSON.stringify(personaje), JSON.stringify(vitrina.map((v) => v.id))],
+      );
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ personaje, vitrina });
+    } catch (err) {
+      console.error("[academia] personaje:", err);
+      res.sendStatus(500);
+    }
+  });
+}

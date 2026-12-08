@@ -9,6 +9,7 @@
 // (6-dic, tarde) La nota cuenta con su tic y aterriza con un golpe; después se encienden las estrellas (con lo que falta
 // para la siguiente). «Repasa lo que fallaste»: cada error en una tarjeta que se voltea con la respuesta y la frase de
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
+import { AvisoLogrosNuevos } from "@/components/academia/logros";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
@@ -853,7 +854,9 @@ export function Resultado({
         </div>
       )}
 
-      {r.medallas.length > 0 && (
+      {r.logros && r.logros.length > 0 && <AvisoLogrosNuevos nuevos={r.logros} />}
+
+      {!r.logros && r.medallas.length > 0 && (
         <div className="mt-4 rounded-3xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4">
           {r.medallas.map((m, k) => (
             <motion.p

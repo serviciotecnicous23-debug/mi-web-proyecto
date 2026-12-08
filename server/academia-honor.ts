@@ -10,6 +10,7 @@ import { pool } from "./db";
 import { accesoDe, estaInscrito, frenar } from "./academia-comun";
 import { ESPECIALIDADES, HONORES, NIVELES, estatusDe, materiaPorId, medallaDe, puedeRevisar, type InsigniaMateria } from "@shared/academia";
 import { MEDALLAS_PRACTICA } from "@shared/practicas";
+import { logrosDePerfil } from "./academia-logros";
 import {
   compararHonor, nombreDeCuadro, puntosDeHonor, type CuadroHonor, type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
 } from "@shared/academia-honor";
@@ -267,6 +268,7 @@ export function registerAcademiaHonorRoutes(app: Express) {
         medallas: a.medallas
           .filter((m) => MEDALLAS_PRACTICA[m.clave])
           .map((m) => ({ clave: m.clave, nombre: MEDALLAS_PRACTICA[m.clave].nombre, detalle: MEDALLAS_PRACTICA[m.clave].detalle, fecha: m.fecha })),
+        logros: await logrosDePerfil(a.userId),
         puesto: puestoEn(clasificar(todos, null), a.userId),
         puestoNivel: puestoEn(clasificar(todos, a.estatus.nivel), a.userId),
         propio,

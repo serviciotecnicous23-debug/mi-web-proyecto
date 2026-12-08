@@ -5,11 +5,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Crown, Info, Lock, Star, Trophy } from "lucide-react";
+import { ChevronDown, Crown, Info, Lock, Star, Trophy, User } from "lucide-react";
 import { PRACTICAS, type CaminoMateria } from "@shared/practicas";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
 import { LlamaViva } from "./escena";
+import { Personaje } from "@/components/academia/personaje";
 
 type Parada = CaminoMateria["paradas"][number];
 
@@ -534,6 +535,15 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
               >
                 {x.puesto}
               </span>
+              {x.personaje ? (
+                <span className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-amber-100 dark:bg-amber-950/50" aria-hidden>
+                  <Personaje p={x.personaje} alto={32} soloCara quieto />
+                </span>
+              ) : (
+                <span className="w-8 h-8 shrink-0 rounded-full bg-muted flex items-center justify-center" aria-hidden>
+                  <User className="w-4 h-4 text-muted-foreground" />
+                </span>
+              )}
               <span className={`flex-1 min-w-0 truncate ${x.oculto ? "italic text-muted-foreground" : "font-semibold"}`}>
                 {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
               </span>

@@ -3,12 +3,15 @@
 // el teléfono ni el correo.
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Award, Crown, GraduationCap, Medal, Trophy } from "lucide-react";
+import { ArrowLeft, Crown, GraduationCap, Medal, Trophy } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { VitrinaInsignias } from "@/components/academia/insignias";
+import { Personaje } from "@/components/academia/personaje";
+import { MedallaLogro } from "@/components/academia/logros";
+import { PERSONAJE_INICIAL, nombreLogro } from "@shared/academia-logros";
 import type { PerfilHonor } from "@shared/academia-honor";
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
@@ -94,25 +97,40 @@ export default function AcademiaHonorAlumno() {
               <VitrinaInsignias insignias={p.insignias} propio={p.propio} />
             </div>
 
-            <section className="mt-2">
-              <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-orange-500" /> Medallas de práctica</h2>
-              {p.medallas.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  {p.propio ? "Practica para ganar tus primeras medallas." : "Todavía no tiene medallas de práctica."}
-                </p>
-              ) : (
-                <ul className="grid gap-2">
-                  {p.medallas.map((m) => (
-                    <li key={m.clave} className="rounded-2xl border border-amber-400/50 bg-amber-50/60 dark:bg-amber-950/20 p-3 flex items-start gap-3">
-                      <Award className="w-6 h-6 text-amber-600 shrink-0" />
-                      <span>
-                        <span className="block font-bold leading-tight">{m.nombre}</span>
-                        <span className="block text-xs text-muted-foreground">{m.detalle} · {fecha(m.fecha)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <section className="mt-2" data-testid="perfil-logros">
+              <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-orange-500" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
+              <div className="rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center">
+                <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
+                  <Personaje p={p.logros?.personaje ?? PERSONAJE_INICIAL} alto={190} etiqueta={p.propio ? "Tu personaje de estudio" : "Su personaje de estudio"} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  {!p.logros || p.logros.total === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {p.propio ? "Practica para ganar tus primeros logros y vestir a tu personaje." : "Todavía no tiene logros."}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-3xl font-black leading-none">{p.logros.total}</p>
+                      <p className="text-sm text-muted-foreground">{p.logros.total === 1 ? "logro ganado" : "logros ganados"}</p>
+                      {p.logros.vitrina.length > 0 && (
+                        <ul className="mt-3 grid gap-2">
+                          {p.logros.vitrina.map((v) => (
+                            <li key={v.id} className="flex items-center gap-2">
+                              <MedallaLogro id={v.id} rango={v.rango} tam={34} />
+                              <span className="text-[13px] font-bold leading-tight">{nombreLogro(v.id, v.rango)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                  {p.propio && (
+                    <Link href="/academia/logros" className="mt-3 inline-flex text-sm font-bold text-amber-700 dark:text-amber-300 underline">
+                      {p.logros?.vitrina.length ? "Cambiar mi vitrina" : "Ver mis logros"}
+                    </Link>
+                  )}
+                </div>
+              </div>
             </section>
           </>
         )}

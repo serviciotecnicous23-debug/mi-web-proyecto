@@ -107,6 +107,8 @@ const AcademiaCatalogo = lazy(() => import("@/pages/academia-catalogo"));
 const AcademiaRepasoDia = lazy(() => import("@/pages/academia-repaso-dia"));
 const AcademiaPractica = lazy(() => import("@/pages/academia-practica"));
 const AcademiaPracticar = lazy(() => import("@/pages/academia-practicar"));
+const AcademiaLogros = lazy(() => import("@/pages/academia-logros"));
+const AcademiaPersonaje = lazy(() => import("@/pages/academia-personaje"));
 const AcademiaPracticarSesion = lazy(() => import("@/pages/academia-practicar-sesion"));
 const AcademiaJuego = lazy(() => import("@/pages/academia-juego"));
 const AcademiaRecursos = lazy(() => import("@/pages/academia-recursos"));
@@ -189,6 +191,8 @@ function Router() {
       <Route path="/academia/repaso-del-dia" component={AcademiaRepasoDia} />
       <Route path="/academia/practica/:leccionId" component={AcademiaPractica} />
       <Route path="/academia/practicar" component={AcademiaPracticar} />
+      <Route path="/academia/logros" component={AcademiaLogros} />
+      <Route path="/academia/personaje" component={AcademiaPersonaje} />
       <Route path="/academia/practicar/dia" component={AcademiaPracticarSesion} />
       <Route path="/academia/practicar/mision/:materiaId" component={AcademiaPracticarSesion} />
       <Route path="/academia/practicar/juego/:juego" component={AcademiaJuego} />

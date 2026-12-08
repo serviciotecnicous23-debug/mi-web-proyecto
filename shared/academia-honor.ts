@@ -9,6 +9,7 @@
  * - a igual puntaje va primero quien tiene mejor promedio sin puntos extra (quien respondió todo bien no queda debajo
  *   de quien llegó con práctica), después quien aprobó más materias y después quien llegó antes (menos tiempo).
  */
+import type { LogrosPublicos } from "./academia-logros";
 import type { EstatusAlumno, InsigniaMateria } from "./academia-base";
 
 /** Una materia aprobada, como la usa el cuadro. */
@@ -92,6 +93,8 @@ export type PerfilHonor = PuntosHonor & {
   niveles: { nivel: number; honores: boolean }[];
   insignias: InsigniaMateria[];
   medallas: { clave: string; nombre: string; detalle: string; fecha: string }[];
+  /** (8-dic) Su personaje de estudio, su vitrina de logros y cuántos tiene (null si todavía no tiene). */
+  logros?: LogrosPublicos | null;
   puesto: number | null;
   puestoNivel: number | null;
   propio: boolean;
