@@ -4,10 +4,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  contestar, crucigramaDe, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, preguntaDe, trozosDe, vistaDe,
+  configSopa, contestar, crucigramaDe, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, preguntaDe, trozosDe, vistaDe,
   type EstadoItem,
 } from "./academia-practicas-calificar";
-import { TODAS_LAS_PRACTICAS } from "./academia/practicas/index";
+import { TODAS_LAS_PRACTICAS, actividadesDe } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { FORMATOS, FORMATOS_SOLO_PARA_APRENDER, extraDeLecciones, type Formato, type RespuestaPractica } from "@shared/practicas";
 
@@ -77,9 +77,12 @@ function respuesta(a: Actividad, e: EstadoItem, bien: boolean): RespuestaPractic
     case "anagrama":
       return { pieza: "completa", huecos: [bien ? huecos(v.texto)[e.paso] : "zzzz"] };
     case "sopa": {
-      const puestas = (e.rondas![0].colocadas as { trazo: number[]; respuesta: boolean }[]).filter((x) => x.respuesta).map((x) => x.trazo);
-      // (la primera se marca al revés: una palabra vale de una punta a la otra o al contrario)
-      return { pieza: "completa", trazos: bien ? puestas.map((t, k) => (k === 0 ? [t[2], t[3], t[0], t[1]] : t)) : [] };
+      // (8-dic) bien: encuentra todas las de la lista (la primera, marcada al revés: vale de una punta a la otra o al
+      // contrario) y completa la frase; mal: no encuentra ninguna y pone cualquier cosa
+      const todas = (e.rondas![0].colocadas as { trazo: number[] }[]).map((x) => x.trazo);
+      return bien
+        ? { pieza: "completa", trazos: todas.map((t, k) => (k === 0 ? [t[2], t[3], t[0], t[1]] : t)), huecos: huecos(v.texto) }
+        : { pieza: "completa", trazos: [], huecos: huecos(v.texto).map(() => "zzzz") };
     }
     case "crucigrama":
       return { pieza: "completa", huecos: (e.rondas![0].palabras as { i: number }[]).map((x) => (bien ? huecos(v.texto)[x.i].toLowerCase() : "zzzz")) };
@@ -185,12 +188,20 @@ function revisarVista(a: Actividad, e: EstadoItem, donde: string) {
       assert.deepEqual(vista.hechas, huecos(v.texto).slice(0, vista.hueco), donde);
       break;
     }
-    case "sopa":
-      assert.equal(vista.filas.length, 9, donde);
-      for (const fila of vista.filas) assert.match(fila, /^[A-ZÑ]{9}$/, donde);
+    case "sopa": {
+      const N = vista.filas.length;
+      assert.ok(N >= 9 && N <= 11, `${donde}: una sopa de ${N} no cabe en el teléfono`);
+      for (const fila of vista.filas) assert.match(fila, new RegExp(`^[A-ZÑ]{${N}}$`), donde);
       assert.equal(vista.buscar, huecos(v.texto).length, donde);
-      for (const h of huecos(v.texto)) assert.ok(enSopa(vista.filas, enLetras(h)), `${donde}: ${h} no está en la sopa`);
+      const lista = vista.palabras ?? [];
+      for (const h of huecos(v.texto)) {
+        assert.ok(enSopa(vista.filas, enLetras(h)), `${donde}: ${h} no está en la sopa`);
+        assert.ok(lista.some((x) => x.grupo === "frase" && enLetras(x.texto) === enLetras(h)), `${donde}: ${h} no está en la lista`);
+      }
+      for (const x of lista) assert.ok(enSopa(vista.filas, enLetras(x.texto)), `${donde}: ${x.texto} está en la lista y no en la sopa`);
+      assert.equal(new Set(lista.map((x) => enLetras(x.texto))).size, lista.length, `${donde}: una palabra repetida en la lista`);
       break;
+    }
     case "crucigrama": {
       const hs = huecos(v.texto);
       assert.deepEqual(vista.palabras.map((x) => x.hueco).sort(), hs.map((_, i) => i), `${donde}: faltan palabras`);
@@ -469,6 +480,49 @@ test("la sopa, el crucigrama, la memoria y «¡Atrápalas!» califican a medias 
   const otra = (r0.frases as number[]).findIndex((k) => k > 2);
   const at = contestar(clasifica, ea, { pieza: "clasifica", atrapadas: [...del, otra] });
   assert.ok(Math.abs(at.devolucion.puntaje - 4 / 5) < 1e-9, "una de cinco mal");
+});
+
+test("(8-dic) la sopa para aprender: la lista a la vista, el tamaño de cada nivel y la frase que se completa", () => {
+  // el tamaño, cuántas palabras y hacia dónde van, en cada nivel
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => configSopa(n).lado), [9, 10, 10, 11, 11]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => configSopa(n).meta), [7, 8, 9, 10, 11]);
+  assert.equal(configSopa(null).lado, 11, "las especialidades, como el Nivel 4");
+  assert.ok(configSopa(1).dirs.every(([dr, dc]) => dr >= 0 && dc >= 0 && dr + dc === 1), "en el Nivel 1, solo a la derecha y hacia abajo");
+  assert.ok(configSopa(5).dirs.some(([, dc]) => dc < 0), "en el Nivel 5 también al revés");
+  // una lección del Nivel 1 de verdad: las de la frase, las que no van y otras palabras de la misma lección
+  let probada = false;
+  for (const x of actividadesDe("n1-biblia-1") ?? [])
+    x.versiones.forEach((_, ver) => {
+      if (probada || x.pieza !== "completa" || !formatosPosibles(x, ver, "cuenta").includes("sopa")) return;
+      const e = nuevoEstado("n1-biblia-1", x, ver, 11, "sopa");
+      const vista = vistaDe(x, e) as Extract<ReturnType<typeof vistaDe>, { formato: "sopa" }>;
+      assert.equal(vista.filas.length, 9);
+      const lista = vista.palabras ?? [];
+      assert.ok(lista.length >= 6 && lista.length <= 7, `${lista.length} palabras`);
+      assert.ok(lista.some((p) => p.grupo === "leccion"), "trae palabras de la lección");
+      for (const c of e.rondas![0].colocadas as { trazo: number[] }[]) {
+        const [r0, c0, r1, c1] = c.trazo;
+        assert.ok((r0 === r1 && c1 > c0) || (c0 === c1 && r1 > r0), "en el Nivel 1 se leen de izquierda a derecha o hacia abajo");
+      }
+      probada = true;
+    });
+  assert.ok(probada, "una completa del Nivel 1 que se juega en sopa");
+  // la nota: encontrar vale el 40 % (con ayuda, la mitad) y la frase bien completa, el 60 %
+  const completa = { id: "z3", objetivo: 0, pieza: "completa", versiones: [{ texto: "La [[gracia]] y la [[verdad]] vinieron por [[Cristo]].", distractores: ["ley", "obras"], errores: { ley: "La ley vino por Moisés." }, explica: "Así es.", apoyo: "una frase" }] } as unknown as Actividad;
+  const es = nuevoEstado("prueba", completa, 0, 9, "sopa");
+  const col = es.rondas![0].colocadas as { trazo: number[] }[];
+  assert.equal(col.length, 5, "las tres de la frase y las dos que no van");
+  const lista = ((vistaDe(completa, es) as { palabras?: { texto: string }[] }).palabras ?? []).map((x) => x.texto);
+  assert.deepEqual(lista, ["Cristo", "gracia", "ley", "obras", "verdad"], "por orden alfabético: el lugar no dice cuáles van");
+  const todas = col.map((x) => x.trazo);
+  const nota = (r: Record<string, unknown>) => contestar(completa, es, { pieza: "completa", ...r } as RespuestaPractica).devolucion;
+  assert.equal(nota({ trazos: todas, huecos: ["gracia", "verdad", "Cristo"] }).puntaje, 1);
+  const d = nota({ trazos: todas, huecos: ["gracia", "ley", "Cristo"] });
+  assert.ok(Math.abs(d.puntaje - 0.8) < 1e-9, "una de la frase mal");
+  assert.equal((d.correccion as { error?: string | null }).error, "La ley vino por Moisés.", "con la equivocación típica");
+  assert.ok(Math.abs(nota({ trazos: [], huecos: ["gracia", "verdad", "Cristo"] }).puntaje - 0.6) < 1e-9, "sin encontrar ninguna, solo la frase");
+  const conAyuda = nota({ trazos: todas, huecos: ["gracia", "verdad", "Cristo"], ayudas: [lista.indexOf("ley")] });
+  assert.ok(Math.abs(conAyuda.puntaje - (0.4 * (4.5 / 5) + 0.6)) < 1e-9, "la que se encontró con ayuda vale la mitad");
 });
 
 test("«Adivina la palabra» y «Globos»: la lámpara, la nota de cada palabra y las verdades reventadas", () => {

@@ -266,6 +266,8 @@ test("las modalidades del catálogo (concurso, ruleta, cajas y sala de escape): 
   assert.deepEqual(modalidadesPara("dia", 1), ["camino", "escalera", "racha", "reloj"]);
   for (const f of ["laberinto", "carrera", "concurso", "ruleta", "cajas", "escape"] as const) assert.ok(!conoce(1, f) && conoce(REPRODUCTOR, f), f);
   for (const f of ["globos", "memoria", "camino", "reloj", "relampago"] as const) assert.ok(conoce(1, f), f);
+  // (8-dic) la sopa con la lista a la vista: solo al reproductor que la conoce
+  assert.ok(!conoce(2, "sopa") && conoce(REPRODUCTOR, "sopa"));
   // una actividad sale bien con el 80 %
   assert.equal(salioBien(0.8), true);
   assert.equal(salioBien(0.79), false);
