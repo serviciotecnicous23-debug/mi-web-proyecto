@@ -12,10 +12,11 @@ import {
   CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_SOLO_PARA_APRENDER,
   type Correccion, type Devolucion, type Formato, type ItemVista, type ModoPractica, type Pieza, type RespuestaPractica,
 } from "@shared/practicas";
-import { ESCRITA } from "@shared/academia";
+import { ESCRITA, materiaPorId } from "@shared/academia";
 import { corregirEscrita, distancia, normalizar } from "./academia-correccion";
 import { numeroDe } from "./orden-examen";
 import { huecosDe } from "./academia/practicas/validar";
+import { PRACTICAS_POR_MATERIA, actividadesDe, materiaDeLeccion } from "./academia/practicas/index";
 import type { Actividad, VersionCaso, VersionEscenario } from "./academia/practicas/tipos";
 
 /** El estado de una actividad dentro de un intento (se guarda en el intento como JSON). */
@@ -238,52 +239,170 @@ function palabrasSueltas(v: any, min: number, max: number): string[] | null {
   return ok && new Set(hs.map(enLetras)).size === hs.length ? hs : null;
 }
 
+/** (lo mínimo: las palabras de la frase caben siempre, también en la sopa del Nivel 1) */
 const LADO_SOPA = 9;
 const RELLENO_SOPA = "AAABCDEEEFGILLMNNOOOPRRSSTTUUV";
+
+/** (8-dic) Cómo es la sopa en cada nivel: su lado, cuántas palabras busca y hacia dónde pueden ir. */
+export type ConfigSopa = { lado: number; meta: number; dirs: [number, number][] };
+export function configSopa(nivel: number | null | undefined): ConfigSopa {
+  // (las especialidades piden el Nivel 3 terminado: van como el 4; una lección sin materia conocida, como el 1)
+  const n = nivel === null ? 4 : (nivel ?? 1);
+  const derecha: [number, number] = [0, 1];
+  const abajo: [number, number] = [1, 0];
+  const bajando: [number, number] = [1, 1];
+  const subiendo: [number, number] = [-1, 1];
+  if (n <= 1) return { lado: 9, meta: 7, dirs: [derecha, abajo] };
+  if (n === 2) return { lado: 10, meta: 8, dirs: [derecha, abajo, bajando] };
+  if (n === 3) return { lado: 10, meta: 9, dirs: [derecha, abajo, bajando, subiendo] };
+  if (n === 4) return { lado: 11, meta: 10, dirs: [derecha, abajo, bajando, subiendo, [0, -1]] };
+  return { lado: 11, meta: 11, dirs: [derecha, abajo, bajando, subiendo, [0, -1], [-1, 0], [-1, -1], [1, -1]] };
+}
+
+/** El nivel de la materia de una lección (null en una especialidad; undefined si no se sabe). */
+function nivelDeLeccion(leccion: string): number | null | undefined {
+  const m = materiaDeLeccion(leccion);
+  return m ? materiaPorId(m)?.nivel : undefined;
+}
+
+/** Una palabra de la sopa: las de la frase (las que van y las que no) y las de la lección, para buscar más. */
+export type PalabraSopa = { texto: string; grupo: "frase" | "leccion"; respuesta: boolean };
+export type ColocadaSopa = PalabraSopa & { trazo: number[] };
+
+const sueltaParaSopa = (h: string, lado: number) => /^\p{L}+$/u.test(h.trim()) && enLetras(h).length >= 3 && enLetras(h).length <= lado;
+
 /**
- * La sopa de letras: las palabras que faltan y hasta dos de las que no van (para que haya que saber cuáles completan
- * la frase), en línea recta y siempre para leerse de izquierda a derecha o hacia abajo (a la derecha, hacia abajo o
- * en diagonal, bajando o subiendo), y el resto con letras al azar. Si en 12 sopas no caben todas, null.
+ * Las palabras clave de una lección (una sola palabra que quepa en la sopa): las que faltan en sus frases para
+ * completar, las respuestas de sus tarjetas, las ideas de sus parejas, los nombres de sus grupos y sus lugares.
  */
-function sopaDe(respuestas: string[], extras: string[], semilla: number, clave: string): { filas: string[]; colocadas: { texto: string; trazo: number[]; respuesta: boolean }[] } | null {
+function palabrasClaveDe(leccion: string, lado: number): string[] {
+  const out: string[] = [];
+  const agregar = (t: unknown) => {
+    if (typeof t === "string" && sueltaParaSopa(t, lado)) out.push(t.trim());
+  };
+  for (const x of actividadesDe(leccion) ?? [])
+    for (const ver of x.versiones as any[]) {
+      if (x.pieza === "completa") huecosDe(String(ver?.texto ?? "")).forEach(agregar);
+      else if (x.pieza === "tarjetas") for (const t of ver?.tarjetas ?? []) agregar(t?.reverso);
+      else if (x.pieza === "relaciona") for (const par of ver?.pares ?? []) (par ?? []).forEach(agregar);
+      else if (x.pieza === "clasifica") (ver?.grupos ?? []).forEach(agregar);
+      else if (x.pieza === "mapa") for (const l of ver?.lugares ?? []) agregar(l?.nombre);
+    }
+  return out;
+}
+
+/**
+ * Las palabras clave para llenar la sopa: primero las de la misma lección (mezcladas) y, si no alcanzan, las de las
+ * lecciones vecinas de la materia (las de antes primero: así también repasa).
+ */
+function palabrasDeLeccion(leccion: string, lado: number, semilla: number, clave: string): string[] {
+  const vistas = new Set<string>();
+  const out: string[] = [];
+  const sumar = (lista: string[]) => {
+    for (const w of lista) {
+      const k = enLetras(w);
+      if (vistas.has(k)) continue;
+      vistas.add(k);
+      out.push(w);
+    }
+  };
+  const propias = palabrasClaveDe(leccion, lado);
+  sumar(tomar(propias, propias.length, semilla, `${clave}:clave`));
+  const m = materiaDeLeccion(leccion);
+  const ids = m ? Object.keys(PRACTICAS_POR_MATERIA.get(m)?.lecciones ?? {}) : [];
+  const aqui = ids.indexOf(leccion);
+  if (aqui >= 0) {
+    const vecinas = ids.map((id, i) => ({ id, i })).filter((x) => x.i !== aqui).sort((a, b) => Math.abs(a.i - aqui) - Math.abs(b.i - aqui) || a.i - b.i);
+    for (const x of vecinas) {
+      const otras = palabrasClaveDe(x.id, lado);
+      sumar(tomar(otras, otras.length, semilla, `${clave}:clave:${x.id}`));
+    }
+  }
+  return out;
+}
+
+/**
+ * (8-dic) Lo que se busca en la sopa, con la lista a la vista: las palabras que completan la frase, hasta dos de las
+ * que no van (para que haya que saber cuáles la completan) y, hasta llegar a las del nivel, otras palabras clave de la
+ * misma lección.
+ */
+function listaParaSopa(v: any, leccion: string, cfg: ConfigSopa, semilla: number, clave: string): PalabraSopa[] {
+  const respuestas = huecosDe(v.texto).map((h) => h.trim());
+  const ya = new Set(respuestas.map(enLetras));
+  const extras: string[] = [];
+  for (const d of (v.distractores ?? []) as string[]) {
+    if (extras.length >= 2 || !sueltaParaSopa(d, cfg.lado) || ya.has(enLetras(d))) continue;
+    extras.push(d.trim());
+    ya.add(enLetras(d));
+  }
+  const faltan = Math.max(0, cfg.meta - respuestas.length - extras.length);
+  const elegidas = palabrasDeLeccion(leccion, cfg.lado, semilla, clave)
+    .filter((w) => !ya.has(enLetras(w)))
+    .slice(0, faltan);
+  return [
+    ...respuestas.map((texto) => ({ texto, grupo: "frase" as const, respuesta: true })),
+    ...extras.map((texto) => ({ texto, grupo: "frase" as const, respuesta: false })),
+    ...elegidas.map((texto) => ({ texto, grupo: "leccion" as const, respuesta: false })),
+  ];
+}
+
+/**
+ * La sopa de letras: todas las palabras de la frase tienen que caber (las demás, si caben), en línea recta y en las
+ * direcciones del nivel; el resto, letras al azar. Si en 12 sopas no caben las de la frase, null.
+ */
+function sopaDe(lista: PalabraSopa[], cfg: ConfigSopa, semilla: number, clave: string): { filas: string[]; colocadas: ColocadaSopa[] } | null {
   for (let vez = 0; vez < 12; vez++) {
-    const s = unaSopa(respuestas, extras, azar(semilla + vez * 7919, `${clave}:sopa`));
+    const s = unaSopa(lista, cfg, azar(semilla + vez * 7919, `${clave}:sopa`));
     if (s) return s;
   }
   return null;
 }
 
-function unaSopa(respuestas: string[], extras: string[], rnd: () => number): { filas: string[]; colocadas: { texto: string; trazo: number[]; respuesta: boolean }[] } | null {
-  const N = LADO_SOPA;
+function unaSopa(lista: PalabraSopa[], cfg: ConfigSopa, rnd: () => number): { filas: string[]; colocadas: ColocadaSopa[] } | null {
+  const N = cfg.lado;
   const celdas: string[] = Array(N * N).fill("");
-  const dirs = [[0, 1], [1, 0], [1, 1], [-1, 1]];
-  const colocadas: { texto: string; trazo: number[]; respuesta: boolean }[] = [];
-  const poner = (texto: string, respuesta: boolean): boolean => {
-    const w = enLetras(texto);
+  const colocadas: ColocadaSopa[] = [];
+  const poner = (p: PalabraSopa): boolean => {
+    const w = enLetras(p.texto);
     if (w.length < 3 || w.length > N) return false;
     for (let intento = 0; intento < 500; intento++) {
-      const [dr, dc] = dirs[Math.floor(rnd() * dirs.length)];
-      // (la fila de comienzo: subiendo, desde abajo lo bastante para que quepa)
+      const [dr, dc] = cfg.dirs[Math.floor(rnd() * cfg.dirs.length)];
+      // (la casilla de comienzo: lo bastante lejos del borde para que quepa hacia donde va)
       const rMin = dr < 0 ? w.length - 1 : 0;
       const rMax = dr > 0 ? N - w.length : N - 1;
+      const cMin = dc < 0 ? w.length - 1 : 0;
+      const cMax = dc > 0 ? N - w.length : N - 1;
       const r0 = rMin + Math.floor(rnd() * (rMax - rMin + 1));
-      const c0 = Math.floor(rnd() * (N - dc * (w.length - 1)));
+      const c0 = cMin + Math.floor(rnd() * (cMax - cMin + 1));
       let ok = true;
+      let nuevas = 0;
       for (let k = 0; k < w.length && ok; k++) {
         const x = celdas[(r0 + dr * k) * N + c0 + dc * k];
         if (x && x !== w[k]) ok = false;
+        if (!x) nuevas++;
       }
-      if (!ok) continue;
+      // (puede cruzarse con otra en una letra igual, pero no ir entera encima de otra)
+      if (!ok || nuevas === 0) continue;
       for (let k = 0; k < w.length; k++) celdas[(r0 + dr * k) * N + c0 + dc * k] = w[k];
-      colocadas.push({ texto, trazo: [r0, c0, r0 + dr * (w.length - 1), c0 + dc * (w.length - 1)], respuesta });
+      colocadas.push({ ...p, trazo: [r0, c0, r0 + dr * (w.length - 1), c0 + dc * (w.length - 1)] });
       return true;
     }
     return false;
   };
-  for (const r of [...respuestas].sort((a, b) => enLetras(b).length - enLetras(a).length)) if (!poner(r, true)) return null;
-  for (const x of extras) poner(x, false);
+  const orden = [...lista].sort((a, b) => Number(b.respuesta) - Number(a.respuesta) || enLetras(b.texto).length - enLetras(a.texto).length);
+  for (const p of orden) if (!poner(p) && p.respuesta) return null;
   for (let i = 0; i < celdas.length; i++) if (!celdas[i]) celdas[i] = RELLENO_SOPA[Math.floor(rnd() * RELLENO_SOPA.length)];
   return { filas: Array.from({ length: N }, (_, r) => celdas.slice(r * N, r * N + N).join("")), colocadas };
+}
+
+/**
+ * La lista de la sopa como se muestra (y como se cuentan las ayudas): primero las de la frase y después las de la
+ * lección, cada grupo por orden alfabético (así el lugar no dice cuáles van). Las sopas de antes no traen el grupo.
+ */
+export function listaSopa(colocadas: { texto: string; trazo: number[]; respuesta: boolean; grupo?: "frase" | "leccion" }[]): ColocadaSopa[] {
+  return colocadas
+    .map((x) => ({ ...x, grupo: x.grupo ?? ("frase" as const) }))
+    .sort((a, b) => (a.grupo === b.grupo ? enLetras(a.texto).localeCompare(enLetras(b.texto)) : a.grupo === "frase" ? -1 : 1));
 }
 
 /** Las letras de un trazo de la sopa (de una punta a la otra, en línea recta), o null si no es una línea. */
@@ -524,7 +643,7 @@ export function opcionesCarrera(e: EstadoItem, paso: number = e.paso): number[] 
 }
 
 /** Arma las rondas de una forma por pasos (null si la forma no las usa). */
-function rondasDe(a: Actividad, v: any, f: Formato, semilla: number, clave: string): any[] | null {
+function rondasDe(a: Actividad, v: any, f: Formato, semilla: number, clave: string, leccion: string): any[] | null {
   switch (f) {
     case "relampago": {
       const n = v.tarjetas.length;
@@ -622,9 +741,9 @@ function rondasDe(a: Actividad, v: any, f: Formato, semilla: number, clave: stri
         return { letras: revueltas };
       });
     case "sopa": {
-      const respuestas = huecosDe(v.texto);
-      const extras = ((v.distractores ?? []) as string[]).filter((d) => /^\p{L}+$/u.test(d.trim()) && enLetras(d).length >= 3 && enLetras(d).length <= LADO_SOPA && !respuestas.some((r) => enLetras(r) === enLetras(d))).slice(0, 2);
-      const s = sopaDe(respuestas, extras, semilla, clave);
+      // (8-dic) el tamaño, las palabras y las direcciones, según el nivel de la materia
+      const cfg = configSopa(nivelDeLeccion(leccion));
+      const s = sopaDe(listaParaSopa(v, leccion, cfg, semilla, clave), cfg, semilla, clave);
       return s ? [s] : null;
     }
     case "crucigrama": {
@@ -723,7 +842,7 @@ export function nuevoEstado(leccion: string, a: Actividad, version: number, semi
     default:
       break;
   }
-  const rondas = rondasDe(a, v, f, semilla, clave);
+  const rondas = rondasDe(a, v, f, semilla, clave, leccion);
   // (si la sopa, el crucigrama, los trozos, el laberinto o la carrera no se pudieron armar, la actividad va en su forma
   // de siempre)
   if (!rondas && (f === "sopa" || f === "crucigrama" || f === "arma" || f === "atrapa" || f === "globos" || f === "adivina" || f === "laberinto" || f === "carrera") && f !== posibles[0])
@@ -906,7 +1025,10 @@ export function vistaDe(a: Actividad, e: EstadoItem): ItemVista {
     }
     case "sopa": {
       const v: any = versionDe(a, e);
-      return { pieza: "completa", formato: "sopa", consigna: consigna(v), partes: partesDe(v.texto), filas: e.rondas![0].filas, buscar: huecosDe(v.texto).length };
+      const s = e.rondas![0];
+      // (8-dic) la lista de palabras a la vista: las de la frase (las que van y las que no) y las de la lección
+      const palabras = listaSopa(s.colocadas).map((x) => ({ texto: x.texto, grupo: x.grupo }));
+      return { pieza: "completa", formato: "sopa", consigna: consigna(v), partes: partesDe(v.texto), filas: s.filas, buscar: huecosDe(v.texto).length, palabras };
     }
     case "crucigrama": {
       const v: any = versionDe(a, e);
@@ -1305,22 +1427,42 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
     }
     case "sopa": {
       const s = e.rondas![0];
-      const respuestas = (s.colocadas as { texto: string; trazo: number[]; respuesta: boolean }[]).filter((x) => x.respuesta);
-      const buscar = huecosDe(v.texto).length;
-      const trazos = (Array.isArray(res.trazos) ? res.trazos : []).slice(0, buscar + 2);
-      const halladas = new Set<string>();
+      const lista = listaSopa(s.colocadas);
+      const hs = huecosDe(v.texto);
+      const trazos = (Array.isArray(res.trazos) ? res.trazos : []).slice(0, lista.length + 4);
+      const halladas = new Set<number>();
       const elegidas = trazos.map((t: unknown) => {
         const letras = letrasDelTrazo(s.filas, t) ?? "";
         const reves = [...letras].reverse().join("");
-        const r = respuestas.find((x) => !halladas.has(x.texto) && (enLetras(x.texto) === letras || enLetras(x.texto) === reves));
-        if (r) halladas.add(r.texto);
-        return { texto: r?.texto ?? letras, trazo: Array.isArray(t) ? (t as number[]).slice(0, 4) : [], bien: !!r };
+        const k = lista.findIndex((x, i) => !halladas.has(i) && (enLetras(x.texto) === letras || enLetras(x.texto) === reves));
+        if (k >= 0) halladas.add(k);
+        return { texto: k >= 0 ? lista[k].texto : letras, trazo: Array.isArray(t) ? (t as number[]).slice(0, 4) : [], bien: k >= 0 };
       });
-      const faltan = respuestas.filter((x) => !halladas.has(x.texto)).map((x) => ({ texto: x.texto, trazo: x.trazo }));
+      if (!Array.isArray(res.huecos)) {
+        // (un teléfono con el reproductor de antes: marca las palabras de la frase y nada más)
+        const faltan = lista.filter((x, i) => x.respuesta && !halladas.has(i)).map((x) => ({ texto: x.texto, trazo: x.trazo }));
+        const ok = lista.filter((x, i) => x.respuesta && halladas.has(i)).length;
+        c = {
+          puntaje: ok / Math.max(1, hs.length),
+          correccion: { pieza: "completa", formato: "sopa", elegidas, faltan, palabras: hs },
+          explica: [faltan.length ? `Faltó: ${faltan.map((x) => x.texto).join(", ")}.` : "", v.explica].filter(Boolean).join(" "),
+          apoyo: v.apoyo,
+          ref: v.ref ?? null,
+        };
+        break;
+      }
+      // (8-dic) encontrar las palabras de la lista vale el 40 % (la que se encontró con ayuda, la mitad) y completar la
+      // frase con las que van, el 60 %
+      const ayudas = [...new Set((Array.isArray(res.ayudas) ? res.ayudas : []).filter((x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < lista.length) as number[])];
+      const hallado = lista.reduce((n, _, i) => n + (halladas.has(i) ? (ayudas.includes(i) ? 0.5 : 1) : 0), 0) / Math.max(1, lista.length);
+      const dadas = (res.huecos as unknown[]).slice(0, hs.length).map((x) => (typeof x === "string" ? x : ""));
+      const frase = corregirCompleta(v, dadas, false);
+      const cf = frase.correccion as { marcas: boolean[]; error: string | null };
+      const faltan = lista.filter((_, i) => !halladas.has(i)).map((x) => ({ texto: x.texto, trazo: x.trazo }));
       c = {
-        puntaje: halladas.size / buscar,
-        correccion: { pieza: "completa", formato: "sopa", elegidas, faltan, palabras: huecosDe(v.texto) },
-        explica: [faltan.length ? `Faltó: ${faltan.map((x) => x.texto).join(", ")}.` : "", v.explica].filter(Boolean).join(" "),
+        puntaje: Math.round((0.4 * hallado + 0.6 * frase.puntaje) * 1000) / 1000,
+        correccion: { pieza: "completa", formato: "sopa", elegidas, faltan, palabras: hs, marcas: cf.marcas, dadas, error: cf.error, ayudas },
+        explica: [faltan.length ? `Te faltó encontrar: ${faltan.map((x) => x.texto).join(", ")}.` : "", v.explica].filter(Boolean).join(" "),
         apoyo: v.apoyo,
         ref: v.ref ?? null,
       };

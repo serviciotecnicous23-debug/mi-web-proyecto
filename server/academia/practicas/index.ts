@@ -176,6 +176,11 @@ export function actividadesDe(leccionId: string): Actividad[] | null {
   return POR_LECCION.get(leccionId)?.actividades ?? null;
 }
 
+/** La materia de una lección con práctica (null si no tiene). */
+export function materiaDeLeccion(leccionId: string): string | null {
+  return POR_LECCION.get(leccionId)?.materia ?? null;
+}
+
 /** Una actividad por su lección y su id. */
 export function actividadPorId(leccionId: string, actividadId: string): Actividad | null {
   return actividadesDe(leccionId)?.find((a) => a.id === actividadId) ?? null;

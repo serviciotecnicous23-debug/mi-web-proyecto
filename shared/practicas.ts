@@ -131,7 +131,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   elige: "En cada espacio, toca la palabra que va.",
   escribe: "Escribe en cada espacio la palabra que falta.",
   anagrama: "Las letras de la palabra que falta están revueltas: tócalas en orden.",
-  sopa: "Busca en la sopa de letras las palabras que completan la frase.",
+  sopa: "Busca en la sopa las palabras de la lista y completa la frase con las que van.",
   crucigrama: "Escribe cada palabra del crucigrama con su pista.",
   arma: "Toca los trozos en orden para armar la idea.",
   adivina: "Adivina la palabra que falta letra por letra: cada letra que no está gasta una gota de aceite de la lámpara.",
@@ -192,9 +192,10 @@ export const NOMBRE_MODALIDAD: Record<Modalidad, { nombre: string; regla: string
  * reproductor de antes, que no sabe jugar las formas ni las modalidades nuevas: el servidor se las da solo al reproductor
  * que dice conocerlas (manda `reproductor` al empezar; el que no manda nada es el de antes, la versión 1).
  * - 2 (4-dic): el laberinto, la carrera de asociaciones, el concurso, la ruleta, las cajas y la sala de escape.
+ * - 3 (8-dic): la sopa de letras con la lista a la vista (y la frase que se completa con lo que se encuentra).
  */
-export const REPRODUCTOR = 2;
-const DESDE_REPRODUCTOR: Partial<Record<Formato | Modalidad, number>> = { laberinto: 2, carrera: 2, concurso: 2, ruleta: 2, cajas: 2, escape: 2 };
+export const REPRODUCTOR = 3;
+const DESDE_REPRODUCTOR: Partial<Record<Formato | Modalidad, number>> = { laberinto: 2, carrera: 2, concurso: 2, ruleta: 2, cajas: 2, escape: 2, sopa: 3 };
 /** Si un reproductor sabe jugar una forma o una modalidad (las de siempre, todos). */
 export const conoce = (reproductor: number, x: Formato | Modalidad) => (DESDE_REPRODUCTOR[x] ?? 1) <= reproductor;
 /** La versión del reproductor que mandó el teléfono (sin nada, la de antes). */
@@ -343,7 +344,7 @@ export type ItemVista = { consigna: string } & (
   | { pieza: "completa"; formato: "elige"; partes: (string | { hueco: number })[]; opciones: string[][] }
   | { pieza: "completa"; formato: "escribe"; partes: (string | { hueco: number })[]; letras: number[]; iniciales: string[] }
   | { pieza: "completa"; formato: "anagrama"; partes: (string | { hueco: number })[]; hueco: number; hechas: string[]; letras: string[]; paso: number; pasos: number }
-  | { pieza: "completa"; formato: "sopa"; partes: (string | { hueco: number })[]; filas: string[]; buscar: number }
+  | { pieza: "completa"; formato: "sopa"; partes: (string | { hueco: number })[]; filas: string[]; buscar: number; palabras?: { texto: string; grupo: "frase" | "leccion" }[] }
   | { pieza: "completa"; formato: "crucigrama"; partes: (string | { hueco: number })[]; filas: number; columnas: number; palabras: { n: number; hueco: number; fila: number; col: number; dir: "h" | "v"; largo: number }[] }
   | { pieza: "completa"; formato: "arma"; trozos: string[] }
   | { pieza: "completa"; formato: "adivina"; partes: (string | { hueco: number })[]; hueco: number; patron: (string | null)[]; dichas: string[]; fallos: number; gotas: number }
@@ -382,7 +383,7 @@ export type ItemVista = { consigna: string } & (
  */
 export type RespuestaPractica =
   | { pieza: "tarjetas"; opcion: number }
-  | { pieza: "completa"; huecos?: string[]; trazos?: number[][]; orden?: number[]; letra?: string }
+  | { pieza: "completa"; huecos?: string[]; trazos?: number[][]; orden?: number[]; letra?: string; ayudas?: number[] }
   | { pieza: "relaciona"; pares?: number[]; opcion?: number; cartas?: number[] }
   | { pieza: "clasifica"; grupos?: number[]; grupo?: number; frase?: number; atrapadas?: number[] }
   | { pieza: "ordena"; orden?: number[]; opcion?: number }
@@ -402,7 +403,7 @@ export type Correccion =
   | { pieza: "tarjetas"; correcta: number }
   | { pieza: "completa"; formato?: undefined; correctas: string[]; marcas: boolean[]; error: string | null }
   | { pieza: "completa"; formato: "anagrama"; correcta: string; bien: boolean }
-  | { pieza: "completa"; formato: "sopa"; elegidas: { texto: string; trazo: number[]; bien: boolean }[]; faltan: { texto: string; trazo: number[] }[]; palabras: string[] }
+  | { pieza: "completa"; formato: "sopa"; elegidas: { texto: string; trazo: number[]; bien: boolean }[]; faltan: { texto: string; trazo: number[] }[]; palabras: string[]; marcas?: boolean[]; dadas?: string[]; error?: string | null; ayudas?: number[] }
   | { pieza: "completa"; formato: "arma"; correcto: number[]; texto: string }
   | { pieza: "completa"; formato: "adivina"; letra: string; acierto: boolean; palabra: string | null; resuelta: boolean | null }
   | { pieza: "relaciona"; formato?: undefined; correctas: number[]; marcas: boolean[] }

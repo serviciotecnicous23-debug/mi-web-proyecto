@@ -158,8 +158,6 @@ const enLinea = (a: Celda, b: Celda) => {
   return (dr !== 0 || dc !== 0) && (dr === 0 || dc === 0 || Math.abs(dr) === Math.abs(dc));
 };
 const largoDe = (t: number[]) => Math.max(Math.abs(t[2] - t[0]), Math.abs(t[3] - t[1])) + 1;
-const mismoTrazo = (x: number[], y: number[]) =>
-  (x[0] === y[0] && x[1] === y[1] && x[2] === y[2] && x[3] === y[3]) || (x[0] === y[2] && x[1] === y[3] && x[2] === y[0] && x[3] === y[1]);
 function letrasDe(filas: string[], t: number[]): string {
   const dr = Math.sign(t[2] - t[0]);
   const dc = Math.sign(t[3] - t[1]);
@@ -173,39 +171,104 @@ function celdasDe(t: number[]): string[] {
   return Array.from({ length: largoDe(t) }, (_, k) => `${t[0] + dr * k},${t[1] + dc * k}`);
 }
 
+/** Una palabra como va en la sopa: en mayúsculas, sin tildes (la ñ queda) y sin espacios ni signos. */
+const enLetrasSopa = (s: string) =>
+  s.normalize("NFD").replace(/[̀́̈]/g, "").normalize("NFC").toUpperCase().replace(/[^A-ZÑ]/g, "");
+const DIRECCIONES: [number, number][] = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+
+/** Dónde está una palabra de la lista en la sopa (para la ayuda; la lista está a la vista, así que no revela nada más). */
+function dondeEsta(filas: string[], texto: string): number[] | null {
+  const N = filas.length;
+  const w = enLetrasSopa(texto);
+  for (let r = 0; r < N; r++)
+    for (let k = 0; k < N; k++)
+      for (const [dr, dc] of DIRECCIONES) {
+        const r1 = r + dr * (w.length - 1);
+        const k1 = k + dc * (w.length - 1);
+        if (r1 < 0 || r1 >= N || k1 < 0 || k1 >= N) continue;
+        let ok = true;
+        for (let j = 0; j < w.length && ok; j++) if (filas[r + dr * j][k + dc * j] !== w[j]) ok = false;
+        if (ok) return [r, k, r1, k1];
+      }
+  return null;
+}
+
+type CorreccionSopa = {
+  elegidas: { texto: string; trazo: number[]; bien: boolean }[];
+  faltan: { texto: string; trazo: number[] }[];
+  palabras: string[];
+  marcas?: boolean[];
+  dadas?: string[];
+  ayudas?: number[];
+};
+
 /**
- * «Sopa de letras»: se marca cada palabra tocando su primera letra y después la última (o deslizando el dedo). Hay que
- * marcar tantas como espacios tiene la frase; también hay palabras que no van.
+ * (8-dic) «Sopa de letras» para aprender: la lista de palabras está a la vista (las de la frase, las que van y las que
+ * no, y otras palabras clave de la lección). Se marca cada una tocando su primera letra y después la última (o
+ * deslizando el dedo); las de la frase, ya encontradas, se tocan para ponerlas en su espacio. Si una no aparece, se
+ * puede pedir que muestre dónde empieza (esa vale la mitad). Encontrar todas suma y la frase bien completa, más.
  */
 export function Sopa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaDe<"sopa">>) {
   const N = vista.filas.length;
-  const [trazos, setTrazos] = useState<number[][]>([]);
+  const palabras = vista.palabras ?? [];
+  const quieto = useReducedMotion();
+  const [halladas, setHalladas] = useState<{ i: number; t: number[] }[]>([]);
+  const [puestas, setPuestas] = useState<(number | null)[]>(() => Array.from({ length: vista.buscar }, () => null));
+  const [ayudas, setAyudas] = useState<number[]>([]);
+  const [pulso, setPulso] = useState<number[] | null>(null);
+  const [ofrecer, setOfrecer] = useState<number | null>(null);
+  const [nueva, setNueva] = useState<number | null>(null);
   const [inicio, setInicio] = useState<Celda | null>(null);
   const [bajo, setBajo] = useState<Celda | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const abajo = useRef<Celda | null>(null);
   const caja = useRef<HTMLDivElement>(null);
+  const llena = puestas.every((x) => x != null);
   useEffect(() => {
-    alCambiar(trazos.length === vista.buscar ? { pieza: "completa", trazos } : null);
+    alCambiar(llena ? { pieza: "completa", trazos: halladas.map((h) => h.t), huecos: puestas.map((i) => palabras[i!]?.texto ?? ""), ayudas } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trazos]);
-  const c = correccion?.formato === "sopa" ? (correccion as { elegidas: { texto: string; trazo: number[]; bien: boolean }[]; faltan: { texto: string; trazo: number[] }[]; palabras: string[] }) : null;
+  }, [halladas, puestas, ayudas]);
+  useEffect(() => {
+    if (!pulso) return;
+    const t = setTimeout(() => setPulso(null), 4000);
+    return () => clearTimeout(t);
+  }, [pulso]);
+  useEffect(() => {
+    if (nueva == null) return;
+    const t = setTimeout(() => setNueva(null), 1400);
+    return () => clearTimeout(t);
+  }, [nueva]);
+  const c = correccion?.formato === "sopa" ? (correccion as CorreccionSopa) : null;
 
+  const hallada = (i: number) => halladas.some((h) => h.i === i);
+  const colorDe = (i: number) => COLORES_TRAZO[Math.max(0, halladas.findIndex((h) => h.i === i)) % COLORES_TRAZO.length];
   const celdaEn = (x: number, y: number): Celda | null => {
     const el = (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-celda]");
     if (!el || !caja.current?.contains(el)) return null;
     const [r, k] = el.dataset.celda!.split(",").map(Number);
     return [r, k];
   };
-  /** Agrega la palabra de `a` a `b` (true si el toque ya se usó, aunque no se agregue). */
+  /** Revisa la palabra de `a` a `b` contra la lista (true si el toque ya se usó, aunque no fuera una de la lista). */
   const marcar = (a: Celda, b: Celda): boolean => {
     if (!enLinea(a, b)) return false;
     const t = [a[0], a[1], b[0], b[1]];
-    if (largoDe(t) < 3) setAviso("Las palabras tienen 3 letras o más.");
-    else if (trazos.some((x) => mismoTrazo(x, t))) setAviso("Esa palabra ya la marcaste.");
-    else if (trazos.length >= vista.buscar) setAviso(`Ya marcaste ${vista.buscar}. Toca una de tus palabras para quitarla.`);
+    if (largoDe(t) < 3) {
+      setAviso("Las palabras tienen 3 letras o más.");
+      return true;
+    }
+    const letras = letrasDe(vista.filas, t);
+    const reves = [...letras].reverse().join("");
+    const i = palabras.findIndex((p) => {
+      const w = enLetrasSopa(p.texto);
+      return w === letras || w === reves;
+    });
+    if (i < 0) setAviso("Esa no está en la lista. Mira bien las palabras de abajo.");
+    else if (hallada(i)) setAviso("Esa palabra ya la encontraste.");
     else {
-      setTrazos([...trazos, t]);
+      setHalladas([...halladas, { i, t }]);
+      setNueva(i);
+      setOfrecer(null);
+      setPulso(null);
       setAviso(null);
     }
     return true;
@@ -227,30 +290,155 @@ export function Sopa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
     if (marcar(inicio, d)) setInicio(null);
     else setInicio(d);
   };
+  /** Tocar una palabra de la lista: si ya la encontró y es de la frase, entra (o sale) de su espacio; si no, la ayuda. */
+  const tocarPalabra = (i: number) => {
+    if (bloqueado) return;
+    if (!hallada(i)) {
+      setOfrecer(ofrecer === i ? null : i);
+      setAviso(null);
+      return;
+    }
+    setOfrecer(null);
+    if (palabras[i].grupo === "leccion") return setAviso("Es una palabra clave para buscar: no va en la frase.");
+    const ya = puestas.indexOf(i);
+    if (ya >= 0) {
+      setPuestas(puestas.map((x, h) => (h === ya ? null : x)));
+      return setAviso(null);
+    }
+    const libre = puestas.indexOf(null);
+    if (libre < 0) return setAviso("La frase ya está completa. Toca una palabra de la frase para quitarla.");
+    setPuestas(puestas.map((x, h) => (h === libre ? i : x)));
+    setAviso(null);
+  };
+  const ayudar = (i: number) => {
+    const t = dondeEsta(vista.filas, palabras[i].texto);
+    setOfrecer(null);
+    if (!t) return;
+    setPulso(t);
+    if (!ayudas.includes(i)) setAyudas([...ayudas, i]);
+    setAviso("Empieza en la letra que brilla. Sigue la línea hasta el final de la palabra.");
+  };
 
-  // lo que se dibuja: las palabras marcadas y, al corregir, las buenas, las malas y las que faltaron
+  // lo que se dibuja: las palabras encontradas y, al corregir, las encontradas y las que faltaron
   const lineas: { t: number[]; color: string; punteada?: boolean }[] = c
-    ? [...c.elegidas.filter((x) => x.trazo.length === 4).map((x) => ({ t: x.trazo, color: x.bien ? "#10b981" : "#f43f5e" })), ...c.faltan.map((x) => ({ t: x.trazo, color: "#f59e0b", punteada: true }))]
-    : trazos.map((t, i) => ({ t, color: COLORES_TRAZO[i % COLORES_TRAZO.length] }));
+    ? [...c.elegidas.filter((x) => x.bien && x.trazo.length === 4).map((x) => ({ t: x.trazo, color: "#10b981" })), ...c.faltan.map((x) => ({ t: x.trazo, color: "#f59e0b", punteada: true }))]
+    : halladas.map((h) => ({ t: h.t, color: colorDe(h.i) }));
   // (la línea que se va a marcar: del dedo que se desliza, o de la primera letra tocada a la que se está tocando)
   const arrastrando = !!abajo.current && !!bajo && !mismaCelda(abajo.current, bajo);
   const desde = arrastrando ? abajo.current : inicio;
   const vistaPrevia = desde && bajo && !mismaCelda(desde, bajo) && enLinea(desde, bajo) ? new Set(celdasDe([desde[0], desde[1], bajo[0], bajo[1]])) : null;
-  const halladas = c ? new Set(c.elegidas.filter((x) => x.bien).map((x) => x.texto)) : null;
+  const halladasAlCorregir = c ? new Set(c.elegidas.filter((x) => x.bien).map((x) => enLetrasSopa(x.texto))) : null;
+  const encontradas = c ? palabras.filter((p) => halladasAlCorregir!.has(enLetrasSopa(p.texto))).length : halladas.length;
+  const deFrase = palabras.map((p, i) => ({ p, i })).filter((x) => x.p.grupo === "frase");
+  const deLeccion = palabras.map((p, i) => ({ p, i })).filter((x) => x.p.grupo === "leccion");
+  const letra = N <= 9 ? "text-[17px]" : N === 10 ? "text-[16px]" : "text-[15px]";
+  const fraseHallada = deFrase.some((x) => hallada(x.i));
+
+  const chip = ({ p, i }: { p: { texto: string; grupo: "frase" | "leccion" }; i: number }) => {
+    const ok = c ? halladasAlCorregir!.has(enLetrasSopa(p.texto)) : hallada(i);
+    const enFrase = !c ? puestas.indexOf(i) : -1;
+    const conAyuda = (c?.ayudas ?? ayudas).includes(i);
+    const color = !c && ok ? colorDe(i) : undefined;
+    return (
+      <motion.button
+        key={i}
+        type="button"
+        disabled={bloqueado}
+        onClick={() => tocarPalabra(i)}
+        animate={nueva === i && !quieto ? { scale: [1, 1.18, 1] } : undefined}
+        transition={{ duration: 0.45 }}
+        className={`relative h-9 pl-2.5 pr-3 rounded-full border-2 text-[13px] font-black tracking-wide inline-flex items-center gap-1.5 transition-opacity ${
+          c ? (ok ? bien : "border-amber-500 bg-amber-500/12 text-amber-900 dark:text-amber-100") : ok ? "bg-card" : "border-dashed border-muted-foreground/45 bg-card"
+        } ${enFrase >= 0 ? "opacity-55" : ""}`}
+        style={color ? { borderColor: color, backgroundColor: `${color}1f` } : undefined}
+        aria-label={ok ? (enFrase >= 0 ? `${p.texto}: está en el espacio ${enFrase + 1} de la frase. Toca para quitarla.` : p.grupo === "frase" && !c ? `${p.texto}: encontrada. Toca para ponerla en la frase.` : `${p.texto}: encontrada.`) : `${p.texto}: por encontrar.`}
+        data-testid={`palabra-${i}`}
+        data-hallada={ok ? "si" : "no"}
+      >
+        {ok ? <Check className="w-3.5 h-3.5" style={color ? { color } : undefined} /> : <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" aria-hidden />}
+        <span className={enFrase >= 0 ? "line-through decoration-2" : ""}>{p.texto.toLocaleUpperCase("es")}</span>
+        {enFrase >= 0 && <span className="rounded-full bg-amber-500 text-white text-[10px] font-black leading-none px-1.5 py-0.5">{enFrase + 1}</span>}
+        {conAyuda && <span className="text-[10px] font-bold text-muted-foreground" title="Con ayuda: vale la mitad">½</span>}
+      </motion.button>
+    );
+  };
+
   return (
     <div data-testid="pieza-sopa">
       <Frase
         compacta
         partes={vista.partes}
         hueco={(h) => {
-          if (!c) return <Espacio chico texto="" estado="vacio" etiqueta={String(h + 1)} />;
-          const w = c.palabras[h];
-          return <Espacio chico texto={w} estado={halladas!.has(w) ? "hecho" : "falto"} />;
+          if (c) {
+            if (c.marcas && c.dadas) {
+              const ok = !!c.marcas[h];
+              return <Espacio chico texto={c.dadas[h] || "—"} estado="lleno" marca={ok} correcta={ok ? null : c.palabras[h]} />;
+            }
+            const w = c.palabras[h];
+            return <Espacio chico texto={w} estado={halladasAlCorregir!.has(enLetrasSopa(w)) ? "hecho" : "falto"} />;
+          }
+          const i = puestas[h];
+          const activo = i == null && puestas.indexOf(null) === h;
+          return (
+            <button
+              type="button"
+              disabled={bloqueado || i == null}
+              onClick={() => {
+                setPuestas(puestas.map((x, k) => (k === h ? null : x)));
+                setAviso(null);
+              }}
+              className="align-middle"
+              aria-label={i == null ? `Espacio ${h + 1}, vacío` : `Espacio ${h + 1}: ${palabras[i].texto}. Toca para quitarla.`}
+              data-testid={`espacio-${h}`}
+            >
+              <Espacio chico texto={i != null ? palabras[i].texto : ""} estado={i != null ? "lleno" : activo ? "activo" : "vacio"} etiqueta={String(h + 1)} />
+            </button>
+          );
         }}
       />
+      {deFrase.length > 0 && (
+        <div className="mt-3">
+          <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground mb-1.5">
+            {deFrase.length > vista.buscar ? `Para la frase: van ${vista.buscar} de ${deFrase.length}` : "Para la frase"}
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Palabras para la frase" translate="no">
+            {deFrase.map(chip)}
+          </div>
+        </div>
+      )}
+      {deLeccion.length > 0 && (
+        <div className="mt-3">
+          <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground mb-1.5">Más palabras clave</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Más palabras clave" translate="no">
+            {deLeccion.map(chip)}
+          </div>
+        </div>
+      )}
+      <AnimatePresence>
+        {ofrecer != null && !bloqueado && !c && (
+          <motion.div
+            initial={quieto ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="mt-3 rounded-2xl border border-sky-500/40 bg-sky-500/10 p-3 flex items-center gap-3"
+            data-testid="sopa-ayuda"
+          >
+            <p className="flex-1 text-sm leading-snug">{`¿No encuentras ${palabras[ofrecer].texto.toLocaleUpperCase("es")}? Te muestro dónde empieza (esa vale la mitad).`}</p>
+            <button type="button" onClick={() => ayudar(ofrecer)} className="shrink-0 h-9 px-3 rounded-full bg-sky-600 text-white text-sm font-bold" data-testid="sopa-ayudame">
+              Muéstrame
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="mt-3 flex items-center gap-2" aria-live="polite">
+        <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+          <motion.div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-500" animate={{ width: `${palabras.length ? (encontradas / palabras.length) * 100 : 0}%` }} transition={{ duration: quieto ? 0 : 0.4 }} />
+        </div>
+        <span className="text-xs font-bold tabular-nums text-muted-foreground" data-testid="sopa-cuenta">{`Encontraste ${encontradas} de ${palabras.length}`}</span>
+      </div>
       <div
         ref={caja}
-        className="relative mx-auto mt-3 w-full max-w-[360px] aspect-square select-none touch-none rounded-2xl border-2 border-border bg-card"
+        className="relative mx-auto mt-2 w-full max-w-[360px] aspect-square select-none touch-none rounded-2xl border-2 border-border bg-card"
         onPointerDown={(e) => {
           if (bloqueado) return;
           const k = celdaEn(e.clientX, e.clientY);
@@ -290,18 +478,20 @@ export function Sopa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
         </svg>
         <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${N}, 1fr)`, gridTemplateRows: `repeat(${N}, 1fr)` }}>
           {vista.filas.flatMap((fila, r) =>
-            [...fila].map((letra, k) => {
+            [...fila].map((l, k) => {
               const marcada = mismaCelda(inicio, [r, k]) || mismaCelda(bajo, [r, k]) || vistaPrevia?.has(`${r},${k}`);
+              const brilla = !!pulso && pulso[0] === r && pulso[1] === k;
               return (
                 <div
                   key={`${r},${k}`}
                   data-celda={`${r},${k}`}
                   role="gridcell"
-                  className={`relative flex items-center justify-center text-[17px] font-bold ${marcada ? "text-amber-700 dark:text-amber-300" : ""}`}
+                  className={`relative flex items-center justify-center ${letra} font-bold ${marcada ? "text-amber-700 dark:text-amber-300" : brilla ? "text-sky-700 dark:text-sky-300" : ""}`}
                   data-testid={`celda-${r}-${k}`}
                 >
                   {marcada && <span className="absolute inset-[3px] rounded-full bg-amber-400/30 ring-2 ring-amber-500" aria-hidden />}
-                  <span className="relative">{letra}</span>
+                  {brilla && !marcada && <span className={`absolute inset-[2px] rounded-full bg-sky-400/30 ring-2 ring-sky-500 ${quieto ? "" : "animate-pulse"}`} aria-hidden />}
+                  <span className="relative">{l}</span>
                 </div>
               );
             }),
@@ -313,31 +503,9 @@ export function Sopa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
           {aviso}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap gap-2 justify-center" aria-label="Tus palabras">
-        {(c ? c.elegidas.map((x) => ({ texto: x.texto, bien: x.bien as boolean | null })) : trazos.map((t) => ({ texto: letrasDe(vista.filas, t), bien: null as boolean | null }))).map((x, i) => (
-          <button
-            key={i}
-            type="button"
-            disabled={bloqueado}
-            onClick={() => setTrazos(trazos.filter((_, j) => j !== i))}
-            className={`h-9 pl-3 pr-2 rounded-full border-2 text-sm font-bold inline-flex items-center gap-1 ${x.bien === true ? bien : x.bien === false ? mal : "bg-card"}`}
-            style={x.bien == null ? { borderColor: COLORES_TRAZO[i % COLORES_TRAZO.length] } : undefined}
-            aria-label={bloqueado ? x.texto : `${x.texto}: toca para quitarla`}
-            data-testid={`hallada-${i}`}
-          >
-            {x.texto}
-            {x.bien == null ? <X className="w-3.5 h-3.5 opacity-60" /> : <Marca ok={x.bien} />}
-          </button>
-        ))}
-        {!c && Array.from({ length: Math.max(0, vista.buscar - trazos.length) }).map((_, i) => (
-          <span key={`f${i}`} className="h-9 min-w-[56px] px-3 rounded-full border-2 border-dashed border-muted-foreground/40 inline-flex items-center justify-center text-sm text-muted-foreground">
-            ?
-          </span>
-        ))}
-      </div>
       {!c && (
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          {trazos.length < vista.buscar ? `Te faltan ${vista.buscar - trazos.length} de ${vista.buscar}. ` : ""}Toca la primera letra y después la última de cada palabra (o desliza el dedo).
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          {fraseHallada && !llena ? "Toca las palabras que encontraste para ponerlas en la frase. " : ""}Toca la primera letra y después la última de cada palabra (o desliza el dedo).
         </p>
       )}
     </div>
