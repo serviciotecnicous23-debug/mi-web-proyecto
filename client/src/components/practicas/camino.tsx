@@ -1,6 +1,7 @@
 // El camino de prácticas de una materia (7-dic, rediseñado): arriba, cómo vas (tu nota de prácticas, tus estrellas y tu
 // nivel de fuego) y cómo funciona; después, un sendero con una parada por lección (su mejor nota en un anillo, sus
-// estrellas y si ya la dominó) y la práctica final al fondo; al final, los mejores de la materia.
+// estrellas y si ya la dominó) y la práctica final al fondo; al final, la clasificación de la materia. (8-dic) Lo que
+// subió desde la última visita se nota: los anillos y los números suben desde lo que vio y sale "+13" en la parada.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
@@ -34,31 +35,34 @@ function useAncho(): [(el: HTMLElement | null) => void, number] {
 }
 
 /** Un número que sube contando hasta su valor (como la nota al terminar una práctica). */
-function Numero({ valor }: { valor: number }) {
+function Numero({ valor, desde = 0 }: { valor: number; desde?: number }) {
   const quieto = useReducedMotion();
-  const [v, setV] = useState(quieto ? valor : 0);
+  const [v, setV] = useState(quieto ? valor : desde);
   useEffect(() => {
     if (quieto) {
       setV(valor);
       return;
     }
-    const ctl = animate(0, valor, { duration: 1.1, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => setV(Math.round(x)) });
+    const ctl = animate(desde, valor, { duration: desde ? 1.6 : 1.1, delay: desde ? 0.5 : 0, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => setV(Math.round(x)) });
     return () => ctl.stop();
-  }, [valor, quieto]);
+  }, [valor, desde, quieto]);
   return <>{v}</>;
 }
 
-function Estrellas({ n, chica = false, retraso = 0 }: { n: number; chica?: boolean; retraso?: number }) {
+/** Las estrellas; las que ganó desde la última visita (de `antes` en adelante) llegan después, más grandes y con brillo. */
+function Estrellas({ n, chica = false, retraso = 0, antes }: { n: number; chica?: boolean; retraso?: number; antes?: number }) {
   const quieto = useReducedMotion();
+  const nueva = (k: number) => antes != null && k >= antes && k < n;
   return (
     <span className="inline-flex gap-0.5" aria-label={`${n} de 3 estrellas`}>
       {[0, 1, 2].map((k) => (
         <motion.span
           key={k}
-          initial={quieto || k >= n ? false : { scale: 0, rotate: -40 }}
-          whileInView={{ scale: 1, rotate: 0 }}
+          initial={quieto || k >= n ? false : nueva(k) ? { scale: 0, rotate: -120 } : { scale: 0, rotate: -40 }}
+          whileInView={nueva(k) ? { scale: [0, 1.8, 1], rotate: 0 } : { scale: 1, rotate: 0 }}
           viewport={{ once: true }}
-          transition={{ type: "spring", stiffness: 420, damping: 14, delay: retraso + k * 0.12 }}
+          transition={nueva(k) ? { duration: 0.7, delay: retraso + 1.2 + k * 0.25 } : { type: "spring", stiffness: 420, damping: 14, delay: retraso + k * 0.12 }}
+          className={nueva(k) ? "relative rounded-full shadow-[0_0_10px_3px_rgba(250,204,21,0.55)]" : undefined}
         >
           <Star className={`${chica ? "w-3.5 h-3.5" : "w-4 h-4"} ${k < n ? "text-amber-500 drop-shadow-[0_1px_2px_rgba(245,158,11,0.5)]" : "text-muted-foreground/25"}`} fill={k < n ? "currentColor" : "none"} />
         </motion.span>
@@ -68,7 +72,7 @@ function Estrellas({ n, chica = false, retraso = 0 }: { n: number; chica?: boole
 }
 
 /** Un anillo que se llena hasta la nota, con la marca del 80 (lo que pide dominarla). */
-function Anillo({ valor, lado, grosor, tono, pista = true, retraso = 0 }: { valor: number | null; lado: number; grosor: number; tono: string; pista?: boolean; retraso?: number }) {
+function Anillo({ valor, lado, grosor, tono, pista = true, retraso = 0, desde }: { valor: number | null; lado: number; grosor: number; tono: string; pista?: boolean; retraso?: number; desde?: number | null }) {
   const quieto = useReducedMotion();
   const r = (lado - grosor) / 2;
   const c = 2 * Math.PI * r;
@@ -87,10 +91,10 @@ function Anillo({ valor, lado, grosor, tono, pista = true, retraso = 0 }: { valo
           strokeWidth={grosor}
           strokeLinecap="round"
           strokeDasharray={c}
-          initial={quieto ? false : { strokeDashoffset: c }}
+          initial={quieto ? false : { strokeDashoffset: c * (1 - Math.max(0, Math.min(100, desde ?? 0)) / 100) }}
           whileInView={{ strokeDashoffset: c * (1 - v) }}
           viewport={{ once: true }}
-          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: retraso }}
+          transition={{ duration: desde ? 1.6 : 1.1, ease: [0.16, 1, 0.3, 1], delay: retraso + (desde ? 0.5 : 0) }}
           style={quieto ? { strokeDashoffset: c * (1 - v) } : undefined}
         />
       )}
@@ -115,7 +119,66 @@ function tonoDe(mejor: number | null): string {
   return "#f59e0b";
 }
 
-function Medallon({ p, actual, retraso }: { p: Parada; actual: boolean; retraso: number }) {
+/**
+ * (8-dic) Lo que el alumno vio la última vez en el camino de una materia, para que se note lo que subió: la mejor de cada
+ * lección (por su id), la de la final ("mision") y su nota de prácticas ("nota"). Se guarda en el navegador.
+ */
+type Visto = Record<string, number>;
+const claveVisto = (id: string) => `avivando:camino:${id}`;
+function estrellasDeNota(n: number | null): number {
+  return n == null ? 0 : n >= 100 ? 3 : n >= PRACTICAS.domina ? 2 : 1;
+}
+
+/** Lee lo que vio la última vez (una sola vez por materia, también con el doble efecto del modo estricto) y guarda lo de
+ *  ahora para la próxima. Hasta leerlo el camino no se dibuja: así los anillos arrancan desde lo que vio. */
+function useVisto(c: CaminoMateria | undefined): { listo: boolean; visto: Visto | null } {
+  const leidos = useRef(new Map<string, Visto | null>());
+  const [, setVuelta] = useState(0);
+  const id = c?.materia.id;
+  useEffect(() => {
+    if (!c || !id) return;
+    if (!leidos.current.has(id)) {
+      let v: unknown = null;
+      try {
+        v = JSON.parse(localStorage.getItem(claveVisto(id)) ?? "null");
+      } catch {
+        v = null;
+      }
+      leidos.current.set(id, v && typeof v === "object" ? (v as Visto) : null);
+      setVuelta((x) => x + 1);
+    }
+    const ahora: Visto = {};
+    for (const p of c.paradas) if (p.mejor != null) ahora[p.leccion.id] = p.mejor;
+    if (c.mision.mejor != null) ahora.mision = c.mision.mejor;
+    if (c.componente != null) ahora.nota = c.componente;
+    try {
+      localStorage.setItem(claveVisto(id), JSON.stringify(ahora));
+    } catch {
+      /* sin almacenamiento: no se nota lo que subió, nada más */
+    }
+  }, [c, id]);
+  return { listo: !!id && leidos.current.has(id), visto: id ? (leidos.current.get(id) ?? null) : null };
+}
+
+/** Lo que subió una nota desde la última visita: "+13" (o "Nueva" si es la primera vez que la hace). */
+function Subio({ antes, ahora, className = "" }: { antes: number | null | undefined; ahora: number | null; className?: string }) {
+  const quieto = useReducedMotion();
+  if (antes === undefined || ahora == null || (antes != null && ahora <= antes)) return null;
+  return (
+    <motion.span
+      className={`pointer-events-none absolute z-10 rounded-full bg-emerald-500 text-white text-[11px] font-black px-1.5 py-0.5 shadow-md whitespace-nowrap ${className}`}
+      initial={quieto ? false : { scale: 0, y: 6 }}
+      whileInView={{ scale: [0, 1.25, 1], y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.6, delay: 1.1 }}
+      data-testid="subio"
+    >
+      {antes == null ? "Nueva" : `+${ahora - antes}`}
+    </motion.span>
+  );
+}
+
+function Medallon({ p, actual, retraso, antes }: { p: Parada; actual: boolean; retraso: number; antes?: number | null }) {
   const quieto = useReducedMotion();
   const abierta = p.existe && p.abierta;
   const fondo = !abierta
@@ -143,7 +206,13 @@ function Medallon({ p, actual, retraso }: { p: Parada; actual: boolean; retraso:
           aria-hidden
         />
       )}
-      {abierta && <Anillo valor={p.mejor} lado={76} grosor={6} tono={tonoDe(p.mejor)} retraso={retraso + 0.2} />}
+      {abierta && <Anillo valor={p.mejor} lado={76} grosor={6} tono={tonoDe(p.mejor)} retraso={retraso + 0.2} desde={antes} />}
+      <Subio antes={antes} ahora={p.mejor} className="-top-1 -right-2" />
+      {p.reto != null && p.reto >= PRACTICAS.retoDomina && (
+        <span className="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-gradient-to-br from-yellow-300 to-amber-600 text-white flex items-center justify-center shadow ring-2 ring-background" title="Reto de dominio dominado">
+          <Crown className="w-3.5 h-3.5" />
+        </span>
+      )}
       <span className={`relative w-[58px] h-[58px] rounded-full flex items-center justify-center text-[22px] font-black shadow-lg overflow-hidden ${fondo}`}>
         {abierta ? p.leccion.n : <Lock className="w-6 h-6" />}
         {p.mejor != null && p.mejor >= 100 && !quieto && (
@@ -168,19 +237,21 @@ function estadoDe(p: Parada, actual: boolean): string {
   return `Te faltan ${PRACTICAS.domina - p.mejor} para dominarla`;
 }
 
-function FilaParada({ p, i, actual }: { p: Parada; i: number; actual: boolean }) {
+function FilaParada({ p, i, actual, visto }: { p: Parada; i: number; actual: boolean; visto: Visto | null }) {
+  // (lo que vio la última vez: undefined si es su primera visita al camino, y entonces no hay "+")
+  const antes = visto ? (visto[p.leccion.id] ?? null) : undefined;
   const izquierda = i % 2 === 0;
   const abierta = p.existe && p.abierta;
   const contenido = (
     <span className={`grid grid-cols-2 items-center h-full ${izquierda ? "" : "[direction:rtl]"}`}>
       <span className="flex justify-center [direction:ltr]">
-        <Medallon p={p} actual={actual} retraso={Math.min(i * 0.06, 0.4)} />
+        <Medallon p={p} actual={actual} retraso={Math.min(i * 0.06, 0.4)} antes={antes} />
       </span>
       <span className={`[direction:ltr] min-w-0 ${izquierda ? "pr-1" : "pl-1 text-right"}`}>
         <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{`Lección ${p.leccion.n}`}</span>
         <span className="block text-[15px] font-bold leading-tight line-clamp-2">{p.leccion.titulo}</span>
         <span className={`flex items-center gap-1.5 mt-1 ${izquierda ? "" : "justify-end"}`}>
-          <Estrellas n={p.estrellas} chica retraso={0.3} />
+          <Estrellas n={p.estrellas} chica retraso={0.3} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
           {p.mejor != null && <span className="text-xs font-black tabular-nums text-foreground/80">{p.mejor}</span>}
         </span>
         <span
@@ -213,9 +284,10 @@ function FilaParada({ p, i, actual }: { p: Parada; i: number; actual: boolean })
 }
 
 /** La práctica final, al fondo del camino: más grande, con su llama, sus estrellas y para qué sirve. */
-function PracticaFinal({ c, actual }: { c: CaminoMateria; actual: boolean }) {
+function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean; visto: Visto | null }) {
   const quieto = useReducedMotion();
   const m = c.mision;
+  const antes = visto ? (visto.mision ?? null) : undefined;
   const caja = (
     <span className="flex flex-col items-center text-center px-3">
       <motion.span
@@ -240,11 +312,12 @@ function PracticaFinal({ c, actual }: { c: CaminoMateria; actual: boolean }) {
           aria-hidden
         />
         <span className="relative">{m.abierta ? <LlamaViva nivel={Math.max(1, m.estrellas)} className="w-11 h-11" /> : <Lock className="w-8 h-8 text-muted-foreground" />}</span>
+        <Subio antes={antes} ahora={m.mejor} className="top-0 -right-3" />
       </motion.span>
       <span className="mt-1 text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Práctica final</span>
       <span className="text-lg font-black leading-tight">{m.titulo}</span>
       <span className="flex items-center gap-1.5 mt-1">
-        <Estrellas n={m.estrellas} retraso={0.4} />
+        <Estrellas n={m.estrellas} retraso={0.4} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
         {m.mejor != null && <span className="text-sm font-black tabular-nums">{m.mejor}</span>}
       </span>
       <span className="text-xs text-muted-foreground mt-1 max-w-[290px]">
@@ -367,18 +440,22 @@ function ComoFunciona({ c }: { c: CaminoMateria }) {
   );
 }
 
-function Resumen({ c }: { c: CaminoMateria }) {
+function Resumen({ c, visto }: { c: CaminoMateria; visto: Visto | null }) {
   // (la nota sale desde la primera práctica: antes, un 0 grande no dice nada y desanima)
   const alguna = c.paradas.some((p) => p.mejor != null) || c.mision.mejor != null;
   const nota = alguna ? c.componente : null;
+  const antes = visto ? (visto.nota ?? null) : undefined;
   return (
     <div className="mb-4 rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 dark:from-amber-950/40 dark:via-orange-950/30 dark:to-rose-950/20 p-4" data-testid="camino-resumen">
       <div className="flex items-center gap-4">
         {nota != null ? (
           <span className="relative w-[92px] h-[92px] shrink-0 flex flex-col items-center justify-center">
-            <Anillo valor={nota} lado={92} grosor={9} tono={tonoDe(nota)} />
-            <span className="text-[28px] font-black leading-none tabular-nums"><Numero valor={nota} /></span>
+            <Anillo valor={nota} lado={92} grosor={9} tono={tonoDe(nota)} desde={antes ?? undefined} />
+            <span className="text-[28px] font-black leading-none tabular-nums">
+              <Numero valor={nota} desde={antes != null && antes < nota ? antes : 0} />
+            </span>
             <span className="text-[10px] font-semibold text-muted-foreground">/ 100</span>
+            <Subio antes={antes} ahora={nota} className="-top-1 -right-3" />
           </span>
         ) : (
           <span className="w-[72px] h-[72px] shrink-0 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg">
@@ -392,6 +469,7 @@ function Resumen({ c }: { c: CaminoMateria }) {
               {nota != null ? `Vale el ${c.pesoPracticas} % de tu nota` : `Tu nota de prácticas sale con la primera y vale el ${c.pesoPracticas} % de tu nota.`}
             </p>
           )}
+          {nota != null && c.aprobada && <p className="text-sm text-muted-foreground leading-snug">Si la mejoras, tu nota de la materia también sube.</p>}
           {nota == null && (c.pesoPracticas == null || !c.cuentaEnNota || c.aprobada) && (
             <p className="text-sm text-muted-foreground leading-snug">Cada práctica te da estrellas y puntos de fuego.</p>
           )}
@@ -410,40 +488,77 @@ function Resumen({ c }: { c: CaminoMateria }) {
   );
 }
 
-function Ranking({ r }: { r: NonNullable<CaminoMateria["ranking"]> }) {
+const MEDALLA = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-800", "from-orange-300 to-amber-700 text-amber-50"];
+
+/**
+ * (8-dic) La clasificación de la materia: todos los que la estudian, por la suma de sus mejores notas (Luis no quiere
+ * "los mejores": que nadie se sienta fuera). Se ven los 10 primeros y el alumno con los que tiene cerca; "Ver a todos"
+ * abre la lista entera.
+ */
+function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }) {
   const quieto = useReducedMotion();
-  const medalla = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-800", "from-orange-300 to-amber-700 text-amber-50"];
+  const [todos, setTodos] = useState(false);
+  const k = r.filas.findIndex((x) => x.yo);
+  const ver = r.filas.map((x, i) => ({ x, i })).filter(({ i }) => todos || i < 10 || (k >= 10 && Math.abs(i - k) <= 1));
   return (
-    <div className="mt-6 rounded-3xl border border-border bg-card p-4" data-testid="camino-ranking">
-      <p className="font-bold flex items-center gap-2">
-        <Trophy className="w-5 h-5 text-amber-500" /> Los mejores de la materia
-      </p>
-      <p className="text-xs text-muted-foreground mt-0.5">La suma de las mejores notas de cada práctica.</p>
-      <ol className="mt-3 space-y-1.5">
-        {r.primeros.map((x, k) => (
+    <div className="mt-6 rounded-3xl border border-border bg-card p-4" data-testid="camino-clasificacion">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-bold flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-amber-500 shrink-0" /> Clasificación de la materia
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">Todos los que estudian esta materia, por la suma de sus mejores notas en cada práctica.</p>
+        </div>
+        {r.puesto != null && (
+          <span className="shrink-0 rounded-2xl bg-amber-500/15 px-3 py-1.5 text-center" data-testid="clasificacion-lugar">
+            <span className="block text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Tu lugar</span>
+            <span className="block text-base font-black tabular-nums leading-tight">{`${r.puesto} de ${r.total}`}</span>
+          </span>
+        )}
+      </div>
+      <ol className="mt-3 space-y-1">
+        {ver.map(({ x, i }, j) => (
           <motion.li
-            key={k}
+            key={i}
             initial={quieto ? false : { opacity: 0, x: -12 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: k * 0.07 }}
-            className={`flex items-center gap-3 rounded-2xl px-2.5 py-2 ${x.yo ? "bg-amber-500/15 ring-1 ring-amber-500/40" : ""}`}
+            transition={{ delay: Math.min(j, 10) * 0.05 }}
+            className={`${j > 0 && ver[j - 1].i !== i - 1 ? "mt-3 pt-3 border-t border-dashed border-border" : ""}`}
           >
-            <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-black ${k < 3 ? `bg-gradient-to-br ${medalla[k]} shadow` : "bg-muted text-muted-foreground"}`}>{k + 1}</span>
-            <span className="flex-1 min-w-0 truncate font-semibold">{x.yo ? "Tú" : x.nombre}</span>
-            <span className="font-black tabular-nums">{x.puntos}</span>
+            <span className={`flex items-center gap-3 rounded-2xl px-2.5 py-2 ${x.yo ? "bg-amber-500/15 ring-1 ring-amber-500/40" : ""}`}>
+              <span
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-black tabular-nums ${
+                  x.puesto <= 3 && x.puntos > 0 ? `bg-gradient-to-br ${MEDALLA[x.puesto - 1]} shadow` : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {x.puesto}
+              </span>
+              <span className={`flex-1 min-w-0 truncate ${x.oculto ? "italic text-muted-foreground" : "font-semibold"}`}>
+                {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
+              </span>
+              {x.estrellas > 0 && (
+                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-600 tabular-nums">
+                  <Star className="w-3.5 h-3.5" fill="currentColor" />
+                  {x.estrellas}
+                </span>
+              )}
+              <span className={`w-12 text-right font-black tabular-nums ${x.puntos ? "" : "text-muted-foreground/60"}`}>{x.puntos}</span>
+            </span>
           </motion.li>
         ))}
       </ol>
-      {r.puesto != null && r.puesto > r.primeros.length && (
-        <p className="mt-2 rounded-2xl bg-amber-500/10 px-3 py-2 text-sm font-semibold">{`Tu lugar: ${r.puesto} de ${r.total}`}</p>
+      {r.filas.length > ver.length && (
+        <button type="button" onClick={() => setTodos(true)} className="mt-3 w-full h-10 rounded-2xl border border-border text-sm font-bold" data-testid="clasificacion-todos">
+          {`Ver a todos (${r.total})`}
+        </button>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
-        Solo aparecen quienes se dejan ver en el{" "}
+        Quien prefiere no mostrar su nombre en el{" "}
         <Link href="/academia/cuadro-de-honor" className="underline font-semibold">
           cuadro de honor
-        </Link>
-        .
+        </Link>{" "}
+        aparece como «Estudiante de la academia».
       </p>
     </div>
   );
@@ -453,7 +568,8 @@ export function CaminoPracticas({ materiaId }: { materiaId: string }) {
   const q = useCamino(materiaId);
   const [caja, ancho] = useAncho();
   const c = q.data;
-  if (!c || !c.paradas.some((p) => p.existe)) return null;
+  const { listo, visto } = useVisto(c);
+  if (!c || !c.paradas.some((p) => p.existe) || !listo) return null;
   const n = c.paradas.length;
   // por dónde va: la primera práctica abierta sin hacer; si están todas, la final
   const k = c.paradas.findIndex((p) => p.existe && p.abierta && p.mejor == null);
@@ -468,17 +584,20 @@ export function CaminoPracticas({ materiaId }: { materiaId: string }) {
         <h2 className="font-display text-2xl font-bold">Camino de prácticas</h2>
         {c.obligatoria && <span className="rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 px-2.5 py-1 text-xs font-bold">Obligatorias</span>}
       </div>
-      <Resumen c={c} />
+      <Resumen c={c} visto={visto} />
       <ComoFunciona c={c} />
       {c.reto && (
         <div className="mb-4 rounded-2xl border-2 border-amber-500/60 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/40 dark:to-yellow-950/20 px-4 py-3" data-testid="camino-reto">
           <p className="font-bold flex items-center gap-2">
-            <Crown className="w-5 h-5 text-amber-600" /> {`Puntos extra: ${c.reto.extra} de ${c.reto.posible}`}
+            <Crown className="w-5 h-5 text-amber-600 shrink-0" /> {`Tu nota de la materia: ${c.reto.nota}`}
           </p>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-sm mt-0.5">
+            {c.reto.extra > 0 ? `${c.reto.base} de tus notas + ${c.reto.extra} extra del reto de dominio.` : `${c.reto.base} de tus notas, todavía sin puntos extra.`}
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
             {c.reto.posible === 0
               ? "Tu nota ya es 100."
-              : `Dominaste ${c.reto.dominadas} de ${c.reto.lecciones} retos. Cada reto de dominio (90 o más, sin pistas) completa su parte de lo que te falta para 100: entra a la práctica de cada lección.`}
+              : `Dominaste ${c.reto.dominadas} de ${c.reto.lecciones} retos. Cada reto de dominio (90 o más, sin pistas) completa su parte de lo que te falta para 100, y si sacas más que tu mejor, también sube la nota de la lección. Entra a la práctica de cada lección.`}
           </p>
         </div>
       )}
@@ -486,12 +605,12 @@ export function CaminoPracticas({ materiaId }: { materiaId: string }) {
         <ol ref={caja} className="relative">
           <Sendero ancho={ancho} n={n} hechas={hechas} />
           {c.paradas.map((p, i) => (
-            <FilaParada key={p.leccion.id} p={p} i={i} actual={i === k} />
+            <FilaParada key={p.leccion.id} p={p} i={i} actual={i === k} visto={visto} />
           ))}
-          <PracticaFinal c={c} actual={finalActual} />
+          <PracticaFinal c={c} actual={finalActual} visto={visto} />
         </ol>
       </div>
-      {c.ranking && c.ranking.primeros.length > 0 && <Ranking r={c.ranking} />}
+      {c.clasificacion && c.clasificacion.filas.length > 0 && <Clasificacion r={c.clasificacion} />}
     </section>
   );
 }

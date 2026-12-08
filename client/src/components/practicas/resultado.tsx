@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { AnimatePresence, animate, motion, useAnimate, useReducedMotion } from "motion/react";
-import { Award, BookOpen, CalendarClock, Check, Crown, Download, Flame, Loader2, RotateCcw, Share2, Sparkles, Star, Target, Timer, X } from "lucide-react";
+import { ArrowRight, Award, BookOpen, CalendarClock, Check, Crown, Download, Flame, Loader2, RotateCcw, Share2, Sparkles, Star, Target, Timer, X } from "lucide-react";
 import { NOMBRE_ESTADO, NOMBRE_MODALIDAD, PRACTICAS, nivelDe, type EstadoObjetivo, type IntentoVista, type ResultadoPractica } from "@shared/practicas";
 import { t, useIdioma } from "@/idioma/contexto";
 import { sonarAterriza, sonarEstrella, sonarFinal, sonarNivel, sonarTic, sonarVoltear } from "./sonido";
@@ -526,6 +526,103 @@ function NivelFuego({ antes, ahora, alEstallar }: { antes: number; ahora: number
   );
 }
 
+/** Un número que cuenta desde `desde` hasta `valor`. */
+function Contador({ desde, valor, retraso = 0 }: { desde: number; valor: number; retraso?: number }) {
+  const quieto = useReducedMotion();
+  const [v, setV] = useState(quieto ? valor : desde);
+  useEffect(() => {
+    if (quieto) {
+      setV(valor);
+      return;
+    }
+    const ctl = animate(desde, valor, { duration: 1.2, delay: retraso, ease: [0.16, 1, 0.3, 1], onUpdate: (x) => setV(Math.round(x)) });
+    return () => ctl.stop();
+  }, [desde, valor, retraso, quieto]);
+  return <>{v}</>;
+}
+
+/**
+ * (8-dic) Lo que cambió con esta práctica, para que se note dónde suma: la mejor de la lección (o de la final), la nota de
+ * prácticas de la materia y, aprobada, la nota de la materia con lo que vino de las prácticas y del reto de dominio.
+ */
+function LoQueGanaste({ r }: { r: ResultadoPractica }) {
+  const quieto = useReducedMotion();
+  const c = r.cambios;
+  if (!c) return null;
+  type Fila = { clave: string; texto: string; antes: number | null; ahora: number | null; detalle?: string | null };
+  const filas: Fila[] = [
+    { clave: "leccion", texto: r.modo === "mision" ? "Tu mejor en la práctica final" : "Tu mejor en esta lección", antes: c.leccion.antes, ahora: c.leccion.ahora },
+  ];
+  if (c.practicas) filas.push({ clave: "practicas", texto: "Tu nota de prácticas de la materia", antes: c.practicas.antes, ahora: c.practicas.ahora });
+  if (c.materia) {
+    const subio = (c.materia.ahora ?? 0) - (c.materia.antes ?? 0);
+    const deExtra = Math.max(0, c.materia.extraAhora - c.materia.extraAntes);
+    const deNotas = Math.max(0, subio - deExtra);
+    filas.push({
+      clave: "materia",
+      texto: `Tu nota de ${c.materia.titulo}`,
+      antes: c.materia.antes,
+      ahora: c.materia.ahora,
+      detalle:
+        subio <= 0
+          ? null
+          : deExtra && deNotas
+            ? `+${deNotas} por tus prácticas y +${deExtra} extra del reto de dominio`
+            : deExtra
+              ? `+${deExtra} extra del reto de dominio`
+              : `+${deNotas} por tus prácticas`,
+    });
+  }
+  const alguna = filas.some((f) => f.ahora != null && (f.antes == null || f.ahora > f.antes));
+  return (
+    <motion.div
+      className="mt-5 text-left rounded-3xl border border-emerald-500/30 bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 p-4"
+      initial={quieto ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.9 }}
+      data-testid="lo-que-ganaste"
+    >
+      <p className="font-bold">{alguna ? "Lo que ganaste" : "Tus notas"}</p>
+      <ul className="mt-2 space-y-2.5">
+        {filas.map((f, k) => {
+          const sube = f.ahora != null && (f.antes == null || f.ahora > f.antes);
+          return (
+            <li key={f.clave} className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block text-[14px] leading-snug">{f.texto}</span>
+                {f.detalle && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300">{f.detalle}</span>}
+                {!sube && f.ahora != null && k === 0 && <span className="block text-xs text-muted-foreground">{`Esta vez sacaste ${r.puntaje}: vale tu mejor intento.`}</span>}
+              </span>
+              <span className="shrink-0 inline-flex items-center gap-1.5 tabular-nums">
+                {sube && f.antes != null && <span className="text-sm text-muted-foreground line-through decoration-2">{f.antes}</span>}
+                {sube && f.antes != null && <ArrowRight className="w-4 h-4 text-emerald-600" />}
+                <span className={`text-xl font-black ${sube ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
+                  {f.ahora == null ? "—" : sube ? <Contador desde={f.antes ?? 0} valor={f.ahora} retraso={1.1 + k * 0.35} /> : f.ahora}
+                </span>
+                {sube && (
+                  <motion.span
+                    className="rounded-full bg-emerald-500 text-white text-[11px] font-black px-1.5 py-0.5"
+                    initial={quieto ? false : { scale: 0 }}
+                    animate={{ scale: [0, 1.3, 1] }}
+                    transition={{ delay: 1.6 + k * 0.35, duration: 0.5 }}
+                  >
+                    {f.antes == null ? "Nueva" : `+${(f.ahora ?? 0) - f.antes}`}
+                  </motion.span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {c.aprobada && c.cuenta === false && (
+        <p className="mt-3 text-xs text-muted-foreground" data-testid="nota-solo-reto">
+          En esta materia tus prácticas ya no cambian la nota: la sube el reto de dominio, con puntos extra por cada lección en la que saques 90 o más.
+        </p>
+      )}
+    </motion.div>
+  );
+}
+
 export function Resultado({
   r,
   intento,
@@ -719,12 +816,19 @@ export function Resultado({
         )}
         {r.modo === "mision" && r.mejor != null && <p className="mt-2 text-sm font-semibold">{`Tu mejor nota en la práctica final: ${r.mejor}`}</p>}
         {r.modo === "reto" && r.mejor != null && <p className="mt-1 text-sm font-semibold">Tu mejor reto en esta lección: {r.mejor}</p>}
-        {r.modo === "reto" && r.extra && r.extra.ahora > r.extra.antes && (
+        {r.modo === "reto" && r.extra && r.extra.ahora > r.extra.antes && !r.cambios?.materia && (
           <p className="mt-4 rounded-2xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4 text-[15px] font-semibold" data-testid="resultado-extra">
             +{r.extra.ahora - r.extra.antes} puntos extra: tu nota de la materia ahora es {r.extra.nota}.
           </p>
         )}
       </motion.div>
+
+      {r.cambios && !r.prueba && <LoQueGanaste r={r} />}
+      {r.modo === "dia" && !r.prueba && (
+        <p className="mt-4 rounded-2xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground text-left" data-testid="resultado-dia">
+          La práctica del día es repaso: suma puntos de fuego y te ayuda a no olvidar. No cambia la nota de las lecciones; para subirla, repite la práctica de la lección.
+        </p>
+      )}
 
       {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} />}
 

@@ -160,7 +160,7 @@ export default function AcademiaPractica() {
             {p.obligatoria
               ? "Es obligatoria: el examen final pide la práctica de cada lección. Entra en tu nota y la puedes repetir cuando quieras: vale tu mejor intento."
               : p.aprobada
-                ? "Ya aprobaste esta materia: practica cuando quieras. Tu nota no baja, y con el reto de dominio puedes subirla."
+                ? "Ya aprobaste esta materia: practica cuando quieras. Tu nota no baja: si superas tu mejor intento, sube, y el reto de dominio suma puntos extra."
                 : p.cuentaEnNota
                   ? "La práctica entra en tu nota de la materia. La puedes repetir cuando quieras: vale tu mejor intento."
                   : "Es para aprender y no olvidar: no cambia tu nota."}
@@ -200,6 +200,9 @@ export default function AcademiaPractica() {
                           : `Sin pistas y cada actividad en su forma más difícil. Con ${PRACTICAS.retoDomina} o más ${p.reto.puntos > 0 ? `sumas +${p.reto.puntos} a tu nota de la materia` : "lo dominas"}.${p.reto.mejor != null ? ` Tu mejor: ${p.reto.mejor}.` : ""}`
                         : p.reto.falta}
                     </p>
+                    {p.reto.abierto && (
+                      <p className="text-sm text-muted-foreground mt-1">Es la misma práctica en su forma más difícil: si sacas más que tu mejor, también sube la nota de la lección y sus estrellas.</p>
+                    )}
                     {p.reto.abierto && (
                       <button
                         type="button"

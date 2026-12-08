@@ -505,6 +505,18 @@ export type ResultadoPractica = {
   prueba: boolean;
   /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
   academia?: { antes: number; ahora: number } | null;
+  /**
+   * (8-dic) Lo que cambió con esta práctica: la mejor de la lección (o de la final), la nota de prácticas de la materia
+   * (si entra en su nota) y la nota de la materia aprobada (con sus puntos extra).
+   */
+  cambios?: {
+    leccion: { antes: number | null; ahora: number | null };
+    practicas: { antes: number; ahora: number } | null;
+    materia: { titulo: string; antes: number | null; ahora: number | null; extraAntes: number; extraAhora: number } | null;
+    /** Si sus prácticas entran en la nota de la materia (si no, la mueve solo el reto de dominio) y si ya la aprobó. */
+    cuenta?: boolean;
+    aprobada?: boolean;
+  } | null;
 };
 
 // ---------------------------------------------------------------- la práctica de una lección y el camino
@@ -558,6 +570,8 @@ export type ParadaCamino = {
   estrellas: number;
   mejor: number | null;
   abierta: boolean;
+  /** (8-dic) Su mejor reto de dominio (con 90 o más, la lección lleva corona). */
+  reto: number | null;
 };
 
 export type CaminoMateria = {
@@ -576,10 +590,14 @@ export type CaminoMateria = {
   puntosAcademia: number | null;
   /** (7-dic) Cuánto pesan las prácticas en la nota de la materia (%), si cuentan. */
   pesoPracticas: number | null;
-  /** (7-dic) Los mejores de la materia (la suma de sus mejores notas; solo quien se deja ver en el cuadro de honor) y su lugar. */
-  ranking: { puesto: number | null; total: number; primeros: { nombre: string; puntos: number; yo: boolean }[] } | null;
+  /** (8-dic) La clasificación de la materia: todos los que la cursan, por la suma de sus mejores notas. */
+  clasificacion: {
+    puesto: number | null;
+    total: number;
+    filas: { puesto: number; nombre: string; puntos: number; estrellas: number; yo: boolean; oculto: boolean }[];
+  } | null;
   /** Los puntos extra de la materia (con la materia aprobada por el curso): los que tiene y los que puede ganar. */
-  reto: { abierto: boolean; extra: number; posible: number; dominadas: number; lecciones: number; base: number } | null;
+  reto: { abierto: boolean; extra: number; posible: number; dominadas: number; lecciones: number; base: number; nota: number } | null;
   /** Las prácticas que cuentan son obligatorias para el examen final (todavía no aprobó la materia). */
   obligatoria: boolean;
   /** Ya aprobó la materia: practica libre. */
