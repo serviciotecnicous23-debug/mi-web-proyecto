@@ -65,7 +65,11 @@ if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
         // Recargar sin avisar cortaba la radio y lo que la persona estaba escribiendo.
         registration.addEventListener("updatefound", () => {
           const newWorker = registration.installing;
-          if (newWorker) {
+          // En la primera visita no hay ninguno anterior: el que se instala toma el control con
+          // clients.claim() (sw.js) y al activarse ya hay "controller", pero no es una versión nueva.
+          // Por eso se mira si ya había uno controlando la página ANTES de que empezara a instalarse.
+          const habiaOtro = !!navigator.serviceWorker.controller;
+          if (newWorker && habiaOtro) {
             newWorker.addEventListener("statechange", () => {
               if (newWorker.state === "activated" && navigator.serviceWorker.controller) {
                 window.dispatchEvent(new CustomEvent("avivando:update-ready"));
