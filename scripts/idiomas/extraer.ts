@@ -118,7 +118,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   const patron = normalizar(crudo);
   if (!tieneLetras(patron.replace(/\{\d+\}/g, "")) || HTML.test(patron)) return;
   const sinHuecos = normalizar(patron.replace(/\{\d+\}/g, " "));
-  if (!sinHuecos || esClase(sinHuecos) || /^(SELECT|INSERT|UPDATE|DELETE|WITH)\b/i.test(sinHuecos)) return;
+  if (!sinHuecos || esClase(sinHuecos) || /^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP)\b/i.test(sinHuecos)) return;
   if (/^(https?:|\/|\.\/|@\/|#)/.test(patron) || /^[\w{}\-/.:?=&%]+$/.test(patron)) return;
   if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)

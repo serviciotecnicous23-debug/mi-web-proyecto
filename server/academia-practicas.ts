@@ -25,7 +25,7 @@ import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
 import { nombreDeCuadro } from "@shared/academia-honor";
 import {
-  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicasCuentan, practicasObligatorias,
+  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicasCuentan,
   retoAbierto,
 } from "./academia-practicas-nota";
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
@@ -33,6 +33,8 @@ import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
+// (8-dic) Al final, antes de la nota: el reto de dominio también sube la mejor de la lección (y sus estrellas), y se
+// ponen al día los retos de antes.
 export const PRACTICAS_SQL = `
 CREATE TABLE IF NOT EXISTS academia_practicas_intentos (
   id serial PRIMARY KEY,
@@ -110,6 +112,9 @@ CREATE TABLE IF NOT EXISTS academia_practicas_medallas (
   logrado_at timestamp NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, clave)
 );
+UPDATE academia_practicas_lecciones
+   SET mejor = reto_mejor, estrellas = CASE WHEN reto_mejor >= 100 THEN 3 WHEN reto_mejor >= ${PRACTICAS.domina} THEN 2 ELSE 1 END
+ WHERE reto_mejor IS NOT NULL AND (mejor IS NULL OR reto_mejor > mejor);
 ${PRACTICAS_NOTA_SQL}`;
 
 const DIA_MS = 86_400_000;
@@ -666,20 +671,35 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
   let mejor: number | null = null;
   let medallas: { clave: string; nombre: string }[] = [];
   let extra: ResultadoPractica["extra"] = null;
+  // (8-dic) lo de antes, para mostrar lo que cambió con esta práctica: la mejor de la lección, la nota de prácticas y la
+  // nota de la materia (solo si la práctica entra en su nota)
+  const mDef = materiaPorId(f.materia_id);
+  const guarda = !f.prueba && !ya && !!clave && (f.modo === "cuenta" || f.modo === "reto" || f.modo === "mision");
+  const cuentaNota = guarda && !!mDef && (await practicasCuentan(userId, mDef));
+  const antesLeccion = guarda ? ((await resumenesDe(userId, [clave!])).get(clave!)?.mejor ?? null) : null;
+  const antesComp = cuentaNota ? await componentePracticasDe(userId, mDef!) : null;
+  const antesMat = guarda && mDef ? await materiaDelAlumno(userId, f.materia_id) : null;
   if (!f.prueba && f.modo === "reto" && leccionId && !ya) {
     const m = materiaPorId(f.materia_id);
     const antesX = await materiaDelAlumno(userId, f.materia_id);
+    const r0 = (await resumenesDe(userId, [leccionId])).get(leccionId);
+    antes = estrellasDe(hecha(r0), r0?.mejor ?? null);
+    // (8-dic) el reto es la misma práctica en su forma más difícil: si saca más que su mejor, también sube la mejor de la
+    // lección (y sus estrellas); antes solo guardaba el reto y el camino no se movía
     await pool.query(
-      `INSERT INTO academia_practicas_lecciones (user_id, leccion_id, materia_id, reto_mejor, reto_at) VALUES ($1, $2, $3, $4, now())
+      `INSERT INTO academia_practicas_lecciones (user_id, leccion_id, materia_id, reto_mejor, reto_at, mejor, objetivos) VALUES ($1, $2, $3, $4, now(), $4, $5::jsonb)
        ON CONFLICT (user_id, leccion_id) DO UPDATE SET
          reto_at = CASE WHEN academia_practicas_lecciones.reto_mejor IS NULL OR EXCLUDED.reto_mejor > academia_practicas_lecciones.reto_mejor THEN now() ELSE academia_practicas_lecciones.reto_at END,
-         reto_mejor = GREATEST(COALESCE(academia_practicas_lecciones.reto_mejor, 0), EXCLUDED.reto_mejor), updated_at = now()`,
-      [userId, leccionId, f.materia_id, puntaje],
+         reto_mejor = GREATEST(COALESCE(academia_practicas_lecciones.reto_mejor, 0), EXCLUDED.reto_mejor),
+         objetivos = CASE WHEN academia_practicas_lecciones.mejor IS NULL OR EXCLUDED.mejor > academia_practicas_lecciones.mejor THEN EXCLUDED.objetivos ELSE academia_practicas_lecciones.objetivos END,
+         mejor = GREATEST(COALESCE(academia_practicas_lecciones.mejor, 0), EXCLUDED.mejor),
+         updated_at = now()`,
+      [userId, leccionId, f.materia_id, puntaje, JSON.stringify(objetivosPct)],
     );
     const r1 = (await resumenesDe(userId, [leccionId])).get(leccionId);
     mejor = r1?.reto ?? puntaje;
     estrellas = estrellasDe(hecha(r1), r1?.mejor ?? null);
-    antes = estrellas;
+    await pool.query(`UPDATE academia_practicas_lecciones SET estrellas = $3 WHERE user_id = $1 AND leccion_id = $2`, [userId, leccionId, estrellas]);
     if (m && (await retoAbierto(userId, m))) {
       const nuevo = await recalcularMateria(userId, m).catch(() => null);
       const despues = await materiaDelAlumno(userId, f.materia_id);
@@ -747,7 +767,9 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     medallas = await medallasNuevas(userId, f.materia_id);
     const m = materiaPorId(f.materia_id);
     // (quien ya aprobó practica libre: la práctica ya no le cambia la nota; el reto de dominio sí la puede subir)
-    if (m && f.modo === "cuenta" && (await practicasObligatorias(userId, m))) await recalcularMateria(userId, m).catch(() => undefined);
+    // (8-dic) la nota se vuelve a calcular siempre que la práctica entra en ella (con la final, y también aprobada: el
+    // recálculo nunca la baja)
+    if (m && (f.modo === "cuenta" || f.modo === "mision") && cuentaNota) await recalcularMateria(userId, m).catch(() => undefined);
   } else if (f.prueba) {
     estrellas = estrellasDe(true, f.modo === "guiada" ? null : puntaje);
     mejor = f.modo === "guiada" ? null : puntaje;
@@ -762,6 +784,26 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     antes = estrellas;
   }
   // (6-dic) el nivel de fuego: los puntos de todas sus prácticas antes y después de esta
+  let cambios: ResultadoPractica["cambios"] = null;
+  if (guarda) {
+    const despuesLeccion = (await resumenesDe(userId, [clave!])).get(clave!)?.mejor ?? null;
+    const despComp = cuentaNota ? await componentePracticasDe(userId, mDef!) : null;
+    const despMat = guarda && mDef ? await materiaDelAlumno(userId, f.materia_id) : null;
+    const aprobada = despMat?.estado === "aprobada";
+    // la nota de la materia se muestra si las prácticas entran en ella o si el reto le sumó algo (aprobada antes de que las
+    // prácticas contaran, su nota solo la mueve el reto de dominio)
+    const seMovio = !!antesMat && !!despMat && (antesMat.extra !== despMat.extra || antesMat.nota !== despMat.nota);
+    cambios = {
+      leccion: { antes: antesLeccion, ahora: despuesLeccion },
+      practicas: antesComp != null && despComp != null ? { antes: antesComp, ahora: despComp } : null,
+      materia:
+        antesMat && despMat && aprobada && mDef && (cuentaNota || seMovio)
+          ? { titulo: mDef.titulo, antes: antesMat.nota, ahora: despMat.nota, extraAntes: antesMat.extra, extraAhora: despMat.extra }
+          : null,
+      cuenta: cuentaNota,
+      aprobada,
+    };
+  }
   let academia: ResultadoPractica["academia"] = null;
   if (!f.prueba) {
     const ahora = await puntosAcademiaDe(userId);
@@ -797,6 +839,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     medallas,
     mejor,
     extra,
+    cambios,
     siguiente,
     prueba: f.prueba,
     academia,
@@ -874,6 +917,7 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
       estrellas: estrellasDe(hecha(r), r?.mejor ?? null),
       mejor: r?.mejor ?? null,
       abierta: modo.prueba || hechas.has(l.id),
+      reto: r?.reto ?? null,
     };
   });
   const completa = materiaConPracticas(m.id);
@@ -901,12 +945,12 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
     cuentaEnNota: cuenta,
     puntosAcademia: modo.userId && !modo.prueba ? await puntosAcademiaDe(modo.userId) : null,
     pesoPracticas: cuenta && modo.userId ? (await pesosDeAlumno(modo.userId, m)).practicas : null,
-    ranking: modo.userId && !modo.prueba && paradas.some((p) => p.existe) ? await rankingDe(modo.userId, m) : null,
+    clasificacion: modo.userId && !modo.prueba && paradas.some((p) => p.existe) ? await clasificacionDe(modo.userId, m) : null,
     reto: modo.userId && !modo.prueba && completa && (await retoAbierto(modo.userId, m)) ? await (async () => {
       const x = await materiaDelAlumno(modo.userId!, m.id);
       const base = x.base ?? x.nota ?? 0;
       const dominadas = ids.filter((id) => (res.get(id)?.reto ?? 0) >= PRACTICAS.retoDomina).length;
-      return { abierto: true, extra: x.extra, posible: Math.max(0, 100 - base), dominadas, lecciones: ids.length, base };
+      return { abierto: true, extra: x.extra, posible: Math.max(0, 100 - base), dominadas, lecciones: ids.length, base, nota: x.nota ?? Math.min(100, base + x.extra) };
     })() : null,
     obligatoria: cuenta && !aprobada && !!modo.userId,
     aprobada,
@@ -915,32 +959,51 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
 }
 
 /**
- * (7-dic) Los mejores de la materia: la suma de sus mejores notas (las lecciones y la práctica final). Solo aparecen
- * quienes se dejan ver en el cuadro de honor; el alumno ve siempre su lugar (y su nombre lo pone la pantalla: «Tú»).
+ * (8-dic) La clasificación de la materia: todos los que la cursan o practicaron en ella, por la suma de sus mejores notas
+ * (las lecciones y la práctica final), y a igual suma, por sus estrellas. Luis no quiere "los mejores": aparecen todos.
+ * Quien se ocultó del cuadro de honor sale sin su nombre; el alumno se ve siempre (su nombre lo pone la pantalla: "Tú").
+ * El puesto es el de la competencia: con la misma suma, el mismo puesto.
  */
-async function rankingDe(userId: number, m: MateriaDef): Promise<CaminoMateria["ranking"]> {
+async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMateria["clasificacion"]> {
   const ids = [...m.lecciones.map((l) => l.id), `mision:${m.id}`];
   const { rows } = await pool.query(
-    `SELECT p.user_id, SUM(p.mejor)::int AS puntos, COALESCE(bool_and(a.en_cuadro), true) AS visible, max(i.nombres) AS nombres, max(i.apellidos) AS apellidos
-       FROM academia_practicas_lecciones p
-       JOIN academia_inscripciones i ON i.user_id = p.user_id
-       LEFT JOIN academia_alumnos a ON a.user_id = p.user_id
-      WHERE p.leccion_id = ANY($1::text[]) AND p.mejor IS NOT NULL
-      GROUP BY p.user_id
-      ORDER BY puntos DESC, p.user_id`,
-    [ids],
+    `WITH gente AS (
+        SELECT user_id FROM academia_materias WHERE materia_id = $2
+        UNION
+        SELECT user_id FROM academia_practicas_lecciones WHERE leccion_id = ANY($1::text[]) AND mejor IS NOT NULL
+     )
+     SELECT g.user_id, COALESCE(p.puntos, 0)::int AS puntos, COALESCE(p.estrellas, 0)::int AS estrellas,
+            COALESCE(a.en_cuadro, true) AS visible, i.nombres, i.apellidos
+       FROM gente g
+       JOIN academia_inscripciones i ON i.user_id = g.user_id
+       LEFT JOIN academia_alumnos a ON a.user_id = g.user_id
+       LEFT JOIN LATERAL (
+         SELECT SUM(x.mejor)::int AS puntos, SUM(x.estrellas)::int AS estrellas
+           FROM academia_practicas_lecciones x
+          WHERE x.user_id = g.user_id AND x.leccion_id = ANY($1::text[]) AND x.mejor IS NOT NULL) p ON true
+      ORDER BY puntos DESC, estrellas DESC, g.user_id
+      LIMIT 500`,
+    [ids, m.id],
   );
-  const lista = (rows as any[]).filter((r) => r.visible !== false || Number(r.user_id) === userId);
+  const lista = rows as any[];
   if (!lista.length) return null;
-  const k = lista.findIndex((r) => Number(r.user_id) === userId);
+  const puestoDe = (puntos: number) => 1 + lista.filter((r) => Number(r.puntos) > puntos).length;
+  const yo = lista.find((r) => Number(r.user_id) === userId);
   return {
-    puesto: k >= 0 ? k + 1 : null,
+    puesto: yo ? puestoDe(Number(yo.puntos)) : null,
     total: lista.length,
-    primeros: lista.slice(0, 5).map((r) => ({
-      nombre: Number(r.user_id) === userId ? "" : nombreDeCuadro(String(r.nombres ?? ""), String(r.apellidos ?? "")),
-      puntos: Number(r.puntos),
-      yo: Number(r.user_id) === userId,
-    })),
+    filas: lista.map((r) => {
+      const esYo = Number(r.user_id) === userId;
+      const oculto = !esYo && r.visible === false;
+      return {
+        puesto: puestoDe(Number(r.puntos)),
+        nombre: esYo || oculto ? "" : nombreDeCuadro(String(r.nombres ?? ""), String(r.apellidos ?? "")),
+        puntos: Number(r.puntos),
+        estrellas: Number(r.estrellas),
+        yo: esYo,
+        oculto,
+      };
+    }),
   };
 }
 
