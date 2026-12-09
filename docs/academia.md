@@ -934,6 +934,22 @@ La nota automática vale mientras quien tenga el cargo no la cambie.
 
 ## 6. La parte técnica
 
+**Volver atrás sin perder el lugar (9-dic-2026, pedido de Luis: «Cuando vuelves atrás no precisamente retomas donde
+estabas, sino que a veces te manda al inicio»):**
+- `client/src/lib/navegacion.ts` (se carga primero, en `main.tsx`) da una clave a cada entrada del historial y guarda la
+  altura de cada página. Volver (el botón del teléfono, el del navegador o «Volver») la deja donde estaba; una página
+  nueva abre arriba; al recargar, queda donde estaba. Va en el `Layout` (`useMemoriaDeScroll`), en lugar del viejo
+  «subir al principio en cada cambio».
+- **Página nueva = su enlace de volver es `<Volver a="…" texto="…" />`** (`client/src/components/volver.tsx`): nombra la
+  página anterior de verdad y vuelve a ella; si se llegó directo, va a `a` (y también la deja donde estaba la última vez).
+- Lo que tapa la página entera se cierra con el botón atrás del teléfono (`useCerrarConAtras`, como la práctica; si ya
+  respondió algo, pregunta antes, igual que «Salir»); su botón de salir dice «Salir», no solo una ✕. Los enlaces del
+  resultado van con `irDesdeCapa` (la página nueva toma el lugar de la entrada de la práctica).
+- Una página de paso (la práctica del día, la misión) sale con `salirA(destino)`: vuelve a la página de antes si es ese
+  destino (donde estaba); y si se llega a ella con atrás o adelante, no abre sola otra práctica (`llegoVolviendo`).
+- La lección recuerda en el aparato hasta dónde se leyó y, al abrirla otra vez, ofrece «Seguir donde ibas»
+  (`components/academia/seguir-donde-ibas.tsx`).
+
 **Archivos:**
 - `shared/academia.ts`: el catálogo (niveles, materias con sus sílabos y especialidades) y lo que se calcula con él. Lo
   importan el servidor, las pruebas y los guiones, **nunca las páginas**: pesa cientos de kB. Vuelve a exportar todo lo

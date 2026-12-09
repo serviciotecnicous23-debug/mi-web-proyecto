@@ -12,6 +12,7 @@ import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { ChipEstatus, NivelesYCertificados, TablaAvance, fecha } from "@/components/academia/seguimiento";
 import { atributosDeDescarga } from "@/components/academia/descargas";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaExpediente() {
   const q = useExpediente();
@@ -37,7 +38,7 @@ export default function AcademiaExpediente() {
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-6" id="expediente-academia">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1 print:hidden"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" className="print:hidden" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>

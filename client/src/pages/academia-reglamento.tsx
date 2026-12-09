@@ -6,13 +6,14 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { LEMA, NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { REGLAMENTO } from "@shared/academia-reglamento";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaReglamento() {
   useTituloAcademia("Reglamento académico");
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
         <h1 className="heading-display font-display text-3xl md:text-5xl mt-1 flex items-center gap-3" data-testid="reglamento-titulo"><ScrollText className="w-9 h-9 text-orange-500" /> {REGLAMENTO.titulo}</h1>
         <p className="accent-serif text-lg mt-4">«{LEMA.frase}» <span className="text-sm not-italic text-muted-foreground">({LEMA.ref})</span></p>

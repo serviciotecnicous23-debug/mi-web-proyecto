@@ -16,6 +16,7 @@ import { empezarLeccion, empezarReto, usePracticaLeccion } from "@/components/pr
 import { ICONO_MODALIDAD } from "@/components/practicas/asi-se-juega";
 import { Reproductor } from "@/components/practicas/reproductor";
 import { ChipNivel, EstadoChip, Estrellas } from "@/components/practicas/resultado";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaPractica() {
   const { leccionId } = useParams<{ leccionId: string }>();
@@ -65,9 +66,7 @@ export default function AcademiaPractica() {
   return (
     <Layout>
       <div className="max-w-xl mx-auto px-4 pt-5 pb-16" data-testid="practica-leccion">
-        <Link href={`/academia/leccion/${p.leccion.id}`} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Lección {p.leccion.n}: {p.leccion.titulo}
-        </Link>
+        <Volver a={`/academia/leccion/${p.leccion.id}`} texto={`Lección ${p.leccion.n}: ${p.leccion.titulo}`} />
 
         {tras && p.existe && !p.falta && (
           <motion.div initial={quieto ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-3xl bg-gradient-to-r from-amber-500 to-orange-600 text-white p-4 flex items-center gap-3" data-testid="practica-tras-leccion">

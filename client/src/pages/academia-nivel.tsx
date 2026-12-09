@@ -14,6 +14,7 @@ import { aceptarPacto, tiempoTexto, useNivel } from "@/components/academia/api";
 import { AvisoVistaPrevia, BarraAvance, Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { ActividadesDelNivel } from "@/components/academia/actividades";
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
+import { Volver } from "@/components/volver";
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
@@ -128,7 +129,7 @@ export default function AcademiaNivel() {
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
         <div>
-          <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+          <Volver a="/academia" texto="Academia" />
           <p className="data-label mt-4">Nivel {nv.n} · {nv.para}</p>
           <h1 className="heading-display font-display text-3xl md:text-5xl mt-1">{nv.nombre}</h1>
           <p className="text-muted-foreground mt-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-orange-500" /> {nv.recibe}</p>

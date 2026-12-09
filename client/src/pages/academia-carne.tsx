@@ -16,6 +16,7 @@ import { useCarne } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { FotoCarne } from "@/components/academia/foto-carne";
 import { entornoDeDescarga } from "@/components/academia/descargas";
+import { Volver } from "@/components/volver";
 
 const iniciales = (nombre: string) =>
   nombre
@@ -148,7 +149,7 @@ export default function AcademiaCarne() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <h1 className="heading-display font-display text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-orange-500" /> Mi carné</h1>
         <p className="text-sm text-muted-foreground mb-5">Tu carné de estudiante de la academia, con su código QR para verificarlo.</p>
         {donde.enApp && (

@@ -472,7 +472,7 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
  * La tarjeta del nivel: la barra de todas sus prácticas se llena con lo que ganó en esta y, si sube, lo celebra. (8-dic)
  * Al lado, su personaje (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
  */
-function NivelFuego({ antes, ahora, alEstallar, personaje }: { antes: number; ahora: number; alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void; personaje?: DatosPersonaje | null }) {
+function NivelFuego({ antes, ahora, alEstallar, personaje, alIr }: { antes: number; ahora: number; alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void; personaje?: DatosPersonaje | null; alIr?: (href: string, comoSalida: boolean) => void }) {
   const quieto = useReducedMotion();
   const a = nivelDe(antes);
   const b = nivelDe(ahora);
@@ -515,7 +515,17 @@ function NivelFuego({ antes, ahora, alEstallar, personaje }: { antes: number; ah
           {ganados > 0 && <p className="text-[13px] font-semibold text-muted-foreground">{`+${ganados} puntos de tus aciertos`}</p>}
         </div>
         {personaje && (
-          <Link href="/academia/logros" className="shrink-0 -my-1 rounded-2xl overflow-hidden ring-1 ring-amber-400/50" aria-label="Ver mi personaje y mis logros" data-testid="resultado-personaje">
+          <Link
+            href="/academia/logros"
+            onClick={(e) => {
+              if (!alIr) return;
+              e.preventDefault();
+              alIr("/academia/logros", false);
+            }}
+            className="shrink-0 -my-1 rounded-2xl overflow-hidden ring-1 ring-amber-400/50"
+            aria-label="Ver mi personaje y mis logros"
+            data-testid="resultado-personaje"
+          >
             <Personaje p={personaje} alto={92} celebrar={fase !== "antes"} />
           </Link>
         )}
@@ -644,6 +654,7 @@ export function Resultado({
   alEstallar,
   alSalir,
   alOtraVez,
+  alIr,
 }: {
   r: ResultadoPractica;
   intento: IntentoVista;
@@ -658,6 +669,8 @@ export function Resultado({
   alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void;
   alSalir: () => void;
   alOtraVez?: () => void;
+  /** Ir a otra página desde el resultado (`comoSalida`: es el «siguiente», que también cierra la práctica). */
+  alIr?: (href: string, comoSalida: boolean) => void;
 }) {
   const quieto = useReducedMotion();
   const { info } = useIdioma();
@@ -841,7 +854,7 @@ export function Resultado({
         </p>
       )}
 
-      {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} personaje={r.personaje} />}
+      {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} personaje={r.personaje} alIr={alIr} />}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
 
@@ -900,7 +913,14 @@ export function Resultado({
           </button>
         )}
         {r.siguiente && !r.prueba && (
-          <Link href={r.siguiente.href} onClick={alSalir} className={`h-12 rounded-2xl font-bold flex items-center justify-center ${otraPrimero ? "border-2 border-border" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}>
+          <Link
+            href={r.siguiente.href}
+            onClick={(e) => {
+              if (!alIr) return alSalir();
+              e.preventDefault();
+              alIr(r.siguiente!.href, true);
+            }}
+            className={`h-12 rounded-2xl font-bold flex items-center justify-center ${otraPrimero ? "border-2 border-border" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}>
             {r.siguiente.texto}
           </Link>
         )}

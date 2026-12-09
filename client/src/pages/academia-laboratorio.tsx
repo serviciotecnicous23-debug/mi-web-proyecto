@@ -20,6 +20,7 @@ import { LIMITES, bloque } from "@shared/cuaderno";
 import { ErrorCuaderno, crearNota } from "@/components/cuaderno/api";
 import { BarraAvance, Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { empezarPractica, guardarCierre, responderPaso, textoLecciones, usePractica } from "@/components/academia/laboratorio-api";
+import { Volver } from "@/components/volver";
 
 type Fase = "preparacion" | "paso" | "consecuencia" | "resultado" | "cierre" | "camino";
 
@@ -568,7 +569,7 @@ export default function AcademiaLaboratorio() {
   return (
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="laboratorio">
-        <Link href={materia} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> {d.materia.titulo}</Link>
+        <Volver a={materia} texto={d.materia.titulo} />
 
         {enCamino && (
           <div className="mt-4">

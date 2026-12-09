@@ -11,6 +11,7 @@ import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { Personaje } from "@/components/academia/personaje";
 import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarPersonaje, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
+import { Volver } from "@/components/volver";
 import {
   ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro, piezasQueAbre, piezaPj,
 } from "@shared/academia-logros";
@@ -67,7 +68,7 @@ export default function AcademiaLogros() {
   return (
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
-        <Link href="/academia/practicar" className="text-sm text-muted-foreground hover:underline">← Practicar</Link>
+        <Volver a="/academia/practicar" texto="Practicar" />
         <h1 className="heading-display font-display text-3xl md:text-4xl mt-3 flex items-center gap-2">
           <Trophy className="w-8 h-8 text-amber-500" /> Mis logros
         </h1>

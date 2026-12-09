@@ -17,6 +17,8 @@ import { CuadernoEnLeccion, useMarcasDeLeccion } from "@/components/cuaderno/en-
 import { conMarcas } from "@/components/cuaderno/marcas";
 import { usePracticaLeccion } from "@/components/practicas/api";
 import { Estrellas } from "@/components/practicas/resultado";
+import { Volver } from "@/components/volver";
+import { SeguirDondeIbas } from "@/components/academia/seguir-donde-ibas";
 
 type Intento = { elegida: number; r: RespuestaRepaso };
 
@@ -174,7 +176,7 @@ export default function AcademiaLeccion() {
       setBien(new Set(q.data.repaso.filter((p) => p.hecha).map((p) => p.id)));
       setReflexion(q.data.progreso?.reflexion ?? "");
       setBloqueo(q.data.bloqueo);
-      window.scrollTo({ top: 0 });
+      // (9-dic) ya no sube aquí: una lección nueva abre arriba y a la que se vuelve queda donde estaba (lib/navegacion.ts)
     }
   }, [q.data?.leccion.id]);
 
@@ -315,9 +317,8 @@ export default function AcademiaLeccion() {
   return (
     <Layout>
       <article ref={texto} className="max-w-3xl mx-auto px-4 pt-6 pb-16" data-testid="leccion">
-        <Link href={`/academia/materia/${l.materia.id}`} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> {l.materia.titulo}
-        </Link>
+        <Volver a={`/academia/materia/${l.materia.id}`} texto={l.materia.titulo} />
+        <SeguirDondeIbas leccionId={l.leccion.id} listo />
         <div className="mt-4 mb-2 flex items-center justify-between gap-3">
           <p className="data-label">Lección {l.leccion.n} de {l.leccion.de}</p>
           <Minutos min={l.leccion.minutos} />

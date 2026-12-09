@@ -13,6 +13,7 @@ import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CuadroHonor, EstudianteCuadro, FilaHonor } from "@shared/academia-honor";
+import { Volver } from "@/components/volver";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
 
@@ -262,9 +263,7 @@ export default function AcademiaHonor() {
   return (
     <Layout>
       <div className="max-w-xl mx-auto px-4 pt-5 pb-16" data-testid="academia-honor">
-        <Link href="/academia/salon" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Mi salón
-        </Link>
+        <Volver a="/academia/salon" texto="Mi salón" />
         <div className="mt-4 flex items-center gap-3">
           <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-600 text-white flex items-center justify-center shadow-lg"><Trophy className="w-8 h-8" /></span>
           <div>

@@ -29,6 +29,7 @@ import { useResumenDelDia } from "@/components/practicas/api";
 import { Temporizador } from "@/components/academia/salon/temporizador";
 import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
+import { Volver } from "@/components/volver";
 
 const enlaceContinuar = (c: NonNullable<AcademiaEstado["continuar"]>) =>
   c.nivel ? `/academia/nivel/${c.nivel}` : c.leccionId ? `/academia/leccion/${c.leccionId}` : `/academia/materia/${c.materiaId}`;
@@ -286,7 +287,7 @@ export default function AcademiaSalon() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-16" data-testid="salon">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline">← Academia</Link>
+        <Volver a="/academia" texto="Academia" />
 
         {/* quién soy en la academia */}
         <header className="mt-4 rounded-3xl p-5 md:p-7 bg-gradient-to-br from-[#2a1207] via-[#3b1606] to-[#160b05] text-white relative overflow-hidden">
