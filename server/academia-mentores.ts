@@ -21,7 +21,8 @@ const nombreCuenta = (r: any) => String(r.display_name || r.username || "Alguien
 async function registrar(req: Request, accion: string, alumnoId: number, texto: string): Promise<void> {
   await pool.query(
     `INSERT INTO audit_log (user_id, action, entity_type, entity_id, details, ip_address) VALUES ($1, $2, 'academia', $3, $4, $5)`,
-    [req.user!.id, accion, alumnoId, JSON.stringify({ texto, motivo: null }), req.ip ?? null],
+    // (9-dic) en su propio expediente queda marcado («en lo suyo», como en `registrar` de academia-revision)
+    [req.user!.id, accion, alumnoId, JSON.stringify(alumnoId === req.user!.id ? { texto, motivo: null, propio: true } : { texto, motivo: null }), req.ip ?? null],
   );
 }
 

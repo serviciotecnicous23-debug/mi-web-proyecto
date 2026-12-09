@@ -28,6 +28,7 @@ import {
   COMPONENTES_AJUSTABLES, asegurarMateria, avisarA, claveBreve, claveFinal, claveMini, componentesCalculados, enFila, estadoDe, frenar, viaFija,
 } from "./academia-comun";
 import { cierresDe, permisoDe } from "./academia-direccion";
+import { revisaLoSuyo } from "@shared/academia-permisos";
 import { MENSAJE_PROPIO, reconsiderarEspecialidad, reconsiderarMateria, reconsiderarNivel, registrar, revocarPorNota } from "./academia-revision";
 import { claveSuficiencia, topeSuficiencia } from "./academia-suficiencia";
 
@@ -48,7 +49,7 @@ const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 type Contexto = { alumno: number; motivo: string; m: MateriaDef | null; porId: number };
 
 /**
- * Lo común de cada ruta: la Administración, un alumno matriculado que no sea ella misma, el motivo (salvo que la ruta no
+ * Lo común de cada ruta: la Administración, un alumno matriculado (también ella misma, si estudia), el motivo (salvo que la ruta no
  * lo pida) y, si la ruta la lleva, una materia abierta. Si algo falta, responde el error y devuelve null.
  */
 async function contextoDe(req: Request, res: Response, opciones: { motivo?: boolean; materia?: boolean } = {}): Promise<Contexto | null> {
@@ -59,7 +60,8 @@ async function contextoDe(req: Request, res: Response, opciones: { motivo?: bool
     res.status(404).json({ message: "No existe ese alumno." });
     return null;
   }
-  if (alumno === p.userId) {
+  // (9-dic) la Administración gestiona también su propio expediente (queda marcado en el historial)
+  if (alumno === p.userId && !revisaLoSuyo(p.role)) {
     res.status(403).json({ message: MENSAJE_PROPIO });
     return null;
   }
@@ -639,7 +641,7 @@ export function registerAcademiaGestionRoutes(app: Express) {
         [c.alumno],
       );
       const historial: HistorialItem[] = (rows as any[]).map((r) => {
-        let det: { texto?: string; motivo?: string | null } = {};
+        let det: { texto?: string; motivo?: string | null; propio?: boolean } = {};
         try {
           det = JSON.parse(r.details || "{}");
         } catch {
@@ -653,6 +655,7 @@ export function registerAcademiaGestionRoutes(app: Express) {
           alumno: null,
           texto: det.texto ?? "",
           motivo: det.motivo ?? null,
+          ...(det.propio ? { propio: true } : {}),
         };
       });
       res.setHeader("Cache-Control", "no-store");

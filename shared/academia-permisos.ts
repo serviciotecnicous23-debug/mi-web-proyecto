@@ -162,6 +162,17 @@ export function soloVer(role: string | null | undefined): boolean {
   return r === "equipo" || r === "iglesia";
 }
 
+/**
+ * Si quien revisa puede revisar también lo suyo (sus respuestas, su pedido de revisión, sus actividades, su expediente,
+ * sus documentos y su nombre). La Administración sí: es la única que administra la academia y, si también estudia,
+ * nadie más podría revisarlo. Lo que hace en lo suyo queda marcado en el historial. (9-dic, Luis: «no veo que me deje
+ * accionar para corregir, ni subir, ni bajar… ¿Podrías corregir eso para todas las notas?»; antes lo suyo quedaba con
+ * la nota automática y su tarjeta salía sin botones.)
+ */
+export function revisaLoSuyo(role: string | null | undefined): boolean {
+  return rolAcademia(role) === "direccion";
+}
+
 /** Cómo se muestra cada celda de la matriz en el panel. */
 export function textoCelda(rol: RolAcademia, a: Alcance): string {
   if (a === "no") return "—";

@@ -20,6 +20,7 @@ import {
   useGestionMateria, useHistorialAlumno, type AccionPrueba,
 } from "./api";
 import { fecha } from "./seguimiento";
+import { MarcaLoSuyo } from "./revision";
 
 /** Una acción por confirmar: su título, una nota si la pide y lo que hace al confirmar (con el motivo). */
 type Pendiente = {
@@ -447,7 +448,7 @@ function HistorialAlumno({ alumnoId }: { alumnoId: number }) {
           <ol className="space-y-2">
             {q.data?.historial.map((h) => (
               <li key={h.id} className="rounded-lg border border-border/70 p-2.5 text-sm">
-                <p>{h.texto}</p>
+                <p>{h.texto}{h.propio && <> <MarcaLoSuyo /></>}</p>
                 {h.motivo && <p className="text-xs text-muted-foreground mt-0.5">Motivo: «{h.motivo}»</p>}
                 <p className="text-xs text-muted-foreground mt-0.5">{h.por} · {new Date(h.fecha).toLocaleString("es", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p>
               </li>
