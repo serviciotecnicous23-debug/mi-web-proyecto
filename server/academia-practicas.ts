@@ -31,8 +31,8 @@ import {
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
 import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
-import { logrosNuevosDe } from "./academia-logros";
-import { normalizarPersonaje } from "@shared/academia-logros";
+import { logrosAlTerminar, logrosPublicosDe } from "./academia-logros";
+import { normalizarPersonaje, type Personaje } from "@shared/academia-logros";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
 // (8-dic) Al final, antes de la nota: el reto de dominio también sube la mejor de la lección (y sus estrellas), y se
@@ -831,6 +831,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     siguiente = sig ? { tipo: "leccion", href: `/academia/leccion/${sig.id}`, texto: "Ir a la próxima lección" } : { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
   } else if (f.modo === "mision") siguiente = { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
   else siguiente = { tipo: "dia", href: "/academia/practicar", texto: "Volver a Practicar" };
+  const lg = f.prueba ? null : await logrosAlTerminar(userId);
   return {
     modo: f.modo,
     puntaje,
@@ -839,7 +840,8 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     objetivos,
     proxima: iso(prox[0]?.p),
     medallas,
-    logros: f.prueba ? [] : await logrosNuevosDe(userId),
+    logros: lg?.nuevos ?? [],
+    personaje: lg?.personaje ?? null,
     mejor,
     extra,
     cambios,
@@ -991,6 +993,8 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
   );
   const lista = rows as any[];
   if (!lista.length) return null;
+  // (cada cara como se ve: vestida sola con lo que ganó, si así la tiene; sin logros, la guardada o la inicial)
+  const publicos = await logrosPublicosDe(lista.map((r) => Number(r.user_id))).catch(() => new Map<number, { personaje: Personaje }>());
   const puestoDe = (puntos: number) => 1 + lista.filter((r) => Number(r.puntos) > puntos).length;
   const yo = lista.find((r) => Number(r.user_id) === userId);
   return {
@@ -1007,7 +1011,7 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
         yo: esYo,
         oculto,
         // (todos tienen su personaje desde el principio: el inicial si nunca lo vistieron; quien se oculta, ninguno)
-        personaje: oculto ? null : normalizarPersonaje(r.personaje),
+        personaje: oculto ? null : publicos.get(Number(r.user_id))?.personaje ?? normalizarPersonaje(r.personaje),
       };
     }),
   };

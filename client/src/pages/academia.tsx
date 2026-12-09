@@ -23,6 +23,7 @@ import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { PracticasDeHoy } from "@/components/academia/laboratorio-materia";
 import { PracticaDelDiaItem } from "@/components/practicas/del-dia";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
+import { TarjetaMisLogros } from "@/components/academia/logros";
 
 type Nivel = AcademiaEstado["niveles"][number];
 
@@ -128,6 +129,9 @@ function Escritorio({ e }: { e: AcademiaEstado }) {
             </p>
           )}
         </div>
+
+        {/* (8-dic) mi personaje y mis logros, junto a lo que sigue: que se vea apenas se entra a la academia */}
+        <TarjetaMisLogros className="h-full" />
 
         {/* mi nivel */}
         {actual && (

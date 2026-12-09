@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BARBAS_PJ, ESPECIALES_LOGRO, FAMILIAS_LOGRO, PELOS_PJ, PERSONAJE_INICIAL, PIEZAS_PJ, RANURAS_PJ, familiaLogro, loQueViene, normalizarPersonaje,
-  normalizarVitrina, nombreLogro, piezaAbierta, piezasDelFuego, piezasQueAbre, rangoDe, siguienteDe, type Abiertos,
+  BARBAS_PJ, ESPECIALES_LOGRO, FAMILIAS_LOGRO, PELOS_PJ, PERSONAJE_INICIAL, PIEZAS_PJ, RANURAS_PJ, esAuto, familiaLogro, loQueViene, normalizarPersonaje,
+  normalizarVitrina, nombreLogro, personajeQueSeVe, piezaAbierta, piezasDelFuego, piezasQueAbre, rangoDe, siguienteDe, vestirSolo, type Abiertos,
 } from "./academia-logros";
 
 const nada: Abiertos = { rangos: {}, especiales: [], fuego: 1 };
@@ -85,6 +85,35 @@ test("el personaje se arregla solo: lo desconocido y lo cerrado vuelven a lo de 
   assert.equal(cerrado.mano, "mano:lampara");
   assert.equal(cerrado.piel, 5);
   assert.ok(PELOS_PJ.some((x) => x.id === cerrado.pelo) && BARBAS_PJ.some((x) => x.id === cerrado.barba));
+});
+
+test("se viste solo: cada ranura con lo más alto que ganó, sin tocar los rasgos (8-dic)", () => {
+  assert.deepEqual(vestirSolo(PERSONAJE_INICIAL, nada), PERSONAJE_INICIAL, "sin logros queda como está");
+  const a: Abiertos = { rangos: { practicas: 2, constancia: 1, lector: 1 }, especiales: [], fuego: 1 };
+  const v = vestirSolo({ ...PERSONAJE_INICIAL, piel: 5, pelo: "rizado", barba: "corta" }, a);
+  assert.equal(v.tunica, "tunica:ocre");
+  assert.equal(v.manto, "manto:lana");
+  assert.equal(v.mano, "mano:lampara", "de la tablilla y la lámpara, la que va más alto en la lista");
+  assert.equal(v.faja, PERSONAJE_INICIAL.faja, "de la faja no ganó nada");
+  assert.equal(v.piel, 5);
+  assert.equal(v.pelo, "rizado");
+  assert.equal(v.barba, "corta");
+  const conFuego = vestirSolo(PERSONAJE_INICIAL, { ...nada, fuego: 5 });
+  assert.equal(conFuego.mano, "mano:antorcha");
+  assert.equal(conFuego.fondo, "fondo:fogata");
+});
+
+test("se viste solo mientras no lo vistan a mano; lo de antes se decide por su ropa", () => {
+  assert.equal(esAuto(null), true);
+  assert.equal(esAuto({}), true);
+  assert.equal(esAuto({ piel: 4, pelo: "largo" }), true, "cambiar solo los rasgos no es vestirlo");
+  assert.equal(esAuto({ tunica: "tunica:lana" }), false, "lo vistieron a mano antes del 8-dic");
+  assert.equal(esAuto({ tunica: "tunica:lana", auto: true }), true);
+  assert.equal(esAuto({ auto: false }), false);
+  const a: Abiertos = { rangos: { practicas: 1 }, especiales: [], fuego: 1 };
+  assert.equal(personajeQueSeVe(null, a).tunica, "tunica:ocre");
+  assert.equal(personajeQueSeVe({ tunica: "tunica:lana", auto: false }, a).tunica, "tunica:lana");
+  assert.equal(personajeQueSeVe({ tunica: "tunica:grana", auto: false }, a).tunica, PERSONAJE_INICIAL.tunica, "una pieza cerrada no se ve");
 });
 
 test("la vitrina: hasta 3, sin repetir y solo lo ganado (con el rango de hoy)", () => {

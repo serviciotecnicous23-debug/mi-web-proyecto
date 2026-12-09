@@ -502,6 +502,8 @@ export type ResultadoPractica = {
   medallas: { clave: string; nombre: string }[];
   /** (8-dic) Los logros nuevos (rangos y especiales) con las piezas del personaje que abren. */
   logros?: LogroNuevo[];
+  /** (8-dic) Cómo se ve su personaje después de esta práctica (vestido solo con lo nuevo, si así lo tiene). */
+  personaje?: Personaje | null;
   mejor: number | null;
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;

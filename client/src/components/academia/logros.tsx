@@ -13,7 +13,7 @@ import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { Personaje } from "@/components/academia/personaje";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
-  PIEZAS_PJ, RANGOS_LOGRO, especialLogro, familiaLogro, loQueViene, mostrarValor, nombreLogro, piezaPj, siguienteDe, type Abiertos, type EstadoFamilia, type LogroNuevo,
+  PERSONAJE_INICIAL, PIEZAS_PJ, RANGOS_LOGRO, especialLogro, familiaLogro, loQueViene, mostrarValor, nombreLogro, piezaPj, siguienteDe, type Abiertos, type EstadoFamilia, type LogroNuevo,
   type Personaje as DatosPersonaje, type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
 
@@ -47,9 +47,11 @@ export async function marcarLogrosVistos() {
   queryClient.setQueryData(["academia", "logros", "nuevos"], (v: any) => (v ? { ...v, nuevos: [], iniciales: 0 } : v));
 }
 
-export async function guardarPersonaje(cambio: { personaje?: DatosPersonaje; vitrina?: string[] }) {
-  const r = await pedir<{ personaje: DatosPersonaje; vitrina: VitrinaLogro[] }>("POST", "/api/academia/personaje", cambio);
-  queryClient.setQueryData(["academia", "logros"], (v: RespuestaLogros | undefined) => (v ? { ...v, personaje: r.personaje, vitrina: r.vitrina } : v));
+export async function guardarPersonaje(cambio: { personaje?: DatosPersonaje; vitrina?: string[]; auto?: boolean }) {
+  const r = await pedir<{ personaje: DatosPersonaje; vitrina: VitrinaLogro[]; auto?: boolean }>("POST", "/api/academia/personaje", cambio);
+  queryClient.setQueryData(["academia", "logros"], (v: RespuestaLogros | undefined) =>
+    v ? { ...v, personaje: r.personaje, vitrina: r.vitrina, auto: typeof r.auto === "boolean" ? r.auto : v.auto } : v,
+  );
   return r;
 }
 
@@ -228,6 +230,8 @@ export function CelebracionLogros({ nuevos, personaje, alCerrar }: { nuevos: Log
   const n = nuevos[k];
   if (!n) return null;
   const pieza = n.piezas.map((id) => piezaPj(id)).find(Boolean) ?? null;
+  // (si se viste solo, la pieza nueva ya viene puesta: no se ofrece ponerla)
+  const yaLaTiene = !!pieza && personaje[pieza.ranura] === pieza.id;
   const conPieza: DatosPersonaje = pieza ? { ...personaje, [pieza.ranura]: pieza.id } : personaje;
   const ultimo = k >= nuevos.length - 1;
   const ponerla = async () => {
@@ -275,7 +279,7 @@ export function CelebracionLogros({ nuevos, personaje, alCerrar }: { nuevos: Log
             <div className="mt-3 rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-3">
               <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Para tu personaje</p>
               <p className="font-bold">{pieza.nombre}</p>
-              {puesta === pieza.id ? (
+              {puesta === pieza.id || yaLaTiene ? (
                 <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1"><CircleCheck className="w-4 h-4" /> ¡Tu personaje ya la tiene puesta!</p>
               ) : (
                 <button type="button" onClick={ponerla} disabled={guardando} className="mt-2 h-10 px-4 rounded-xl bg-amber-500 text-white font-bold disabled:opacity-60" data-testid="celebracion-poner">
@@ -336,22 +340,38 @@ export function CelebrarSiHay({ nuevos, personaje, retraso = 600 }: { nuevos: Lo
 export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: boolean; className?: string }) {
   const q = useLogros(activo);
   const r = q.data;
-  if (!r) return null;
+  const clase = `flex items-center gap-3 rounded-3xl border border-amber-300/60 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-2.5 hover:border-amber-500 transition ${className}`;
+  if (!activo) return null;
+  if (!r) {
+    // (mientras llega, el lugar guardado para que nada salte; si no llega, el personaje igual se ve y lleva a sus logros)
+    if (!q.isError) return <div className={`h-[130px] rounded-3xl border border-amber-300/40 bg-amber-50/50 dark:bg-stone-900/50 animate-pulse ${className}`} aria-hidden />;
+    return (
+      <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
+        <span className="rounded-2xl overflow-hidden shrink-0">
+          <Personaje p={PERSONAJE_INICIAL} alto={108} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-lg font-bold leading-tight">Mis logros</span>
+          <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">Ver logros y vestir a mi personaje</span>
+        </span>
+      </Link>
+    );
+  }
   const sig = loQueViene(r.familias, 1)[0];
   const f = sig ? familiaLogro(sig.id) : null;
+  const hayNuevo = r.nuevos.length > 0 || r.iniciales > 0;
   return (
     <>
       <CelebrarSiHay nuevos={r.nuevos} personaje={r.personaje} />
-      <Link
-        href="/academia/logros"
-        className={`flex items-center gap-3 rounded-3xl border border-amber-300/60 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-2.5 hover:border-amber-500 transition ${className}`}
-        data-testid="tarjeta-mis-logros"
-      >
+      <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
         <span className="rounded-2xl overflow-hidden shrink-0">
           <Personaje p={r.personaje} alto={108} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-lg font-bold leading-tight">Mis logros</span>
+          <span className="flex items-center gap-2">
+            <span className="font-display text-lg font-bold leading-tight">Mis logros</span>
+            {hayNuevo && <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white" data-testid="logros-nuevo">Nuevo</span>}
+          </span>
           <span className="block text-sm text-muted-foreground">
             <span>{r.total === 1 ? "1 logro ganado" : `${r.total} logros ganados`}</span> · <span>{r.fuego.nombre}</span>
           </span>
@@ -369,13 +389,17 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
 }
 
 /** En el resultado de una práctica: lo nuevo dentro de la página, con un botón para celebrarlo (no tapa nada). */
-export function AvisoLogrosNuevos({ nuevos }: { nuevos: LogroNuevo[] }) {
+export function AvisoLogrosNuevos({ nuevos, personaje }: { nuevos: LogroNuevo[]; /** Como quedó al terminar (8-dic). */ personaje?: DatosPersonaje | null }) {
   const quieto = useReducedMotion();
   const q = useLogros(nuevos.length > 0);
   const [abierta, setAbierta] = useState(false);
   const [vistos, setVistos] = useState(false);
   if (!nuevos.length) return null;
-  const piezas = nuevos.reduce((s, n) => s + n.piezas.length, 0);
+  const abiertas = nuevos.flatMap((n) => n.piezas);
+  const piezas = abiertas.length;
+  // (si se viste solo, ya las lleva puestas: se dice así, para que se note que el personaje cambió)
+  const pj = personaje ?? q.data?.personaje;
+  const puestas = pj ? abiertas.filter((id) => (pj as Record<string, unknown>)[id.split(":")[0]] === id).length : 0;
   return (
     <>
       <motion.div
@@ -401,7 +425,13 @@ export function AvisoLogrosNuevos({ nuevos }: { nuevos: LogroNuevo[] }) {
           ))}
         </ul>
         {nuevos.length > 3 && <p className="mt-1 text-xs text-muted-foreground">{nuevos.length - 3 === 1 ? "y 1 más" : `y ${nuevos.length - 3} más`}</p>}
-        {piezas > 0 && <p className="mt-2 text-sm text-center text-amber-800 dark:text-amber-200">{piezas === 1 ? "Abriste una pieza nueva para tu personaje." : `Abriste ${piezas} piezas nuevas para tu personaje.`}</p>}
+        {piezas > 0 && (
+          <p className="mt-2 text-sm text-center text-amber-800 dark:text-amber-200">
+            {puestas === piezas
+              ? piezas === 1 ? "Abriste una pieza nueva y tu personaje ya se la puso." : `Abriste ${piezas} piezas nuevas y tu personaje ya se las puso.`
+              : piezas === 1 ? "Abriste una pieza nueva para tu personaje." : `Abriste ${piezas} piezas nuevas para tu personaje.`}
+          </p>
+        )}
         {!vistos && q.data && (
           <button type="button" onClick={() => setAbierta(true)} className="mt-3 w-full h-11 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold" data-testid="celebrar-logros">
             Celebrar y ver
@@ -417,7 +447,7 @@ export function AvisoLogrosNuevos({ nuevos }: { nuevos: LogroNuevo[] }) {
         {abierta && q.data && (
           <CelebracionLogros
             nuevos={nuevos}
-            personaje={q.data.personaje}
+            personaje={personaje ?? q.data.personaje}
             alCerrar={() => {
               setAbierta(false);
               setVistos(true);

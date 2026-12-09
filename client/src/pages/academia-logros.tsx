@@ -105,6 +105,7 @@ export default function AcademiaLogros() {
                 <Link href="/academia/personaje" className="mt-3 flex w-full h-10 px-3 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[13px] font-extrabold whitespace-nowrap" data-testid="ir-vestidor">
                   <Shirt className="w-4 h-4 shrink-0" /> Vestir personaje
                 </Link>
+                {r.auto && <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-auto">Se viste solo con lo que ganas.</p>}
               </div>
             </motion.section>
 
@@ -112,7 +113,8 @@ export default function AcademiaLogros() {
               <div className="mt-3 rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm" data-testid="logros-bienvenida">
                 <p className="font-bold">¡Llegaron los logros!</p>
                 <p className="text-muted-foreground">
-                  {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}{" "}<span>Cada uno abre ropa y cosas para tu personaje.</span>
+                  {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}{" "}
+                  <span>{r.auto ? "Tu personaje ya se puso lo mejor que ganaste." : "Cada uno abre ropa y cosas para tu personaje."}</span>
                 </p>
               </div>
             )}
