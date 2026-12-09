@@ -16,6 +16,7 @@ import { contieneAlguno, contieneTodos, marcar, terminos } from "@shared/buscar-
 import { useAcademiaEstado, useBuscadorAcademia } from "@/components/academia/api";
 import { BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
+import { Volver } from "@/components/volver";
 
 type FiltroEstado = "todas" | "abiertas" | "en-curso" | "aprobada" | "en-preparacion";
 const ESTADOS: { id: FiltroEstado; texto: string }[] = [
@@ -231,9 +232,7 @@ export default function AcademiaCatalogo() {
         <div className="hero-grid-bg absolute inset-0" />
         <div className="relative z-10 max-w-6xl mx-auto px-4">
           {e.conSesion && <PestanasClases actual="academia" className="mb-6" />}
-          <Link href="/academia" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" data-testid="catalogo-volver">
-            <ArrowLeft className="w-4 h-4" /> Academia
-          </Link>
+          <Volver a="/academia" texto="Academia" />
           <h1 className="heading-display font-display text-4xl md:text-5xl mt-2" data-testid="catalogo-titulo">Catálogo de materias</h1>
           <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline" data-testid="catalogo-recursos">
             <Library className="w-4 h-4" /> Ver todos los recursos de estudio: videos, lecturas y lecturas ampliadas

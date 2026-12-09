@@ -72,7 +72,8 @@ import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeProvider";
 import { SelectorIdioma } from "@/components/SelectorIdioma";
 import { GlobalSearch } from "@/components/GlobalSearch";
-import { ScrollToTop, BackToTop } from "@/components/ScrollToTop";
+import { BackToTop } from "@/components/ScrollToTop";
+import { useMemoriaDeScroll } from "@/lib/navegacion";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
 
@@ -1157,6 +1158,8 @@ function BarraDeLaRadio() {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  // una página nueva abre arriba; a la que se vuelve, queda donde estaba (lib/navegacion.ts)
+  useMemoriaDeScroll();
   const radio = enLaRadio();
   // En /radio la radio original ocupa la pantalla: sin pie ni botón de subir (y dentro de la radio, tampoco).
   const immersive = location === "/radio" || radio;
@@ -1203,7 +1206,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         Saltar al contenido principal
       </a>
-      <ScrollToTop />
       {radio ? <BarraDeLaRadio /> : <Navbar />}
       {!radio && <EmailVerifyBanner />}
       <AnimatePresence mode="wait">

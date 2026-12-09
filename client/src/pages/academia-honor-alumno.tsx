@@ -13,6 +13,7 @@ import { Personaje } from "@/components/academia/personaje";
 import { MedallaLogro } from "@/components/academia/logros";
 import { PERSONAJE_INICIAL, nombreLogro } from "@shared/academia-logros";
 import type { PerfilHonor } from "@shared/academia-honor";
+import { Volver } from "@/components/volver";
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
@@ -39,9 +40,7 @@ export default function AcademiaHonorAlumno() {
   return (
     <Layout>
       <div className="max-w-xl mx-auto px-4 pt-5 pb-16" data-testid="honor-perfil">
-        <Link href="/academia/cuadro-de-honor" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Cuadro de honor
-        </Link>
+        <Volver a="/academia/cuadro-de-honor" texto="Cuadro de honor" />
         {!p ? (
           <p className="mt-6 rounded-3xl border border-border p-6 text-center">{q.error?.message ?? "No se encontró ese estudiante."}</p>
         ) : (

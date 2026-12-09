@@ -22,6 +22,7 @@ import {
 } from "@shared/academia-inscripcion";
 import { inscribirme, useInscripcion, type ResultadoInscripcion } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { Volver } from "@/components/volver";
 
 type Paso = "bienvenida" | "datos" | "reglamento" | "confirmar" | "listo";
 const NOMBRE_PASO: Record<Exclude<Paso, "listo">, string> = { bienvenida: "Bienvenida", datos: "Tus datos", reglamento: "Reglamento", confirmar: "Confirmación" };
@@ -552,7 +553,7 @@ export default function AcademiaInscripcion() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
         <h1 className="heading-display font-display text-3xl md:text-5xl mt-1 mb-6" data-testid="inscripcion-titulo">{titulo}</h1>
 

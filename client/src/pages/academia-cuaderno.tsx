@@ -5,6 +5,7 @@ import { ArrowLeft, NotebookPen } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cuaderno } from "@/components/cuaderno/cuaderno";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaCuaderno() {
   const params = new URLSearchParams(window.location.search);
@@ -14,7 +15,7 @@ export default function AcademiaCuaderno() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-6 pb-16">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <h1 className="heading-display font-display text-3xl md:text-4xl mt-4 mb-1 flex items-center gap-3"><NotebookPen className="w-8 h-8 text-orange-500" /> Mi cuaderno</h1>
         <p className="text-sm text-muted-foreground mb-5">
           Tus notas de las clases, tus resaltados y lo que guardas de la Biblia, en un solo lugar. Es solo tuyo, se guarda solo y lo ves igual en la

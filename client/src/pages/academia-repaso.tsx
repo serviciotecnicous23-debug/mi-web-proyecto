@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { CAJA_DOMINADO, NOMBRE_ACADEMIA, REPASO_VERSICULO_DIAS, type VersiculoRepaso } from "@shared/academia-base";
 import { responderRepasoVersiculo, useRepasoVersiculos, versiculoEstudio, versiculoParaRepasar, type VersiculoParaRepasar } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { Volver } from "@/components/volver";
 
 const cuando = (iso: string) => {
   const dias = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -117,7 +118,7 @@ export default function AcademiaRepaso() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Sparkles className="w-8 h-8 text-orange-500" /> Mis versículos</h1>

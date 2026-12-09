@@ -12,6 +12,7 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { PRACTICAS, type JuegoPregunta, type JuegoVista } from "@shared/practicas";
 import { cargarJuego, guardarMarca } from "@/components/practicas/api";
 import { sonarBien, sonarFinal, sonarMal } from "@/components/practicas/sonido";
+import { Volver } from "@/components/volver";
 
 type Juego = "carrera" | "racha";
 const NOMBRE: Record<Juego, string> = { carrera: "Carrera de la luz", racha: "Racha" };
@@ -212,7 +213,7 @@ export default function AcademiaJuego() {
   return (
     <Layout>
       <div className="max-w-xl mx-auto px-4 pt-6 pb-16" data-testid="juego">
-        <Link href="/academia/practicar" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Practicar</Link>
+        <Volver a="/academia/practicar" texto="Practicar" />
         <div className="mt-5 rounded-3xl p-6 text-white bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 text-center shadow-lg shadow-orange-500/25">
           {juego === "carrera" ? <Timer className="w-12 h-12 mx-auto" /> : <Heart className="w-12 h-12 mx-auto" />}
           <h1 className="font-display text-3xl font-black mt-2">{NOMBRE[juego]}</h1>

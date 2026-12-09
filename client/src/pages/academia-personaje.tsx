@@ -11,6 +11,7 @@ import { loginUrl } from "@/lib/login-redirect";
 import { PELOS as COLORES_PELO, PIELES, Personaje } from "@/components/academia/personaje";
 import { abiertosDe, guardarPersonaje, useLogros } from "@/components/academia/logros";
 import { NIVELES_FUEGO } from "@shared/practicas";
+import { Volver } from "@/components/volver";
 import {
   BARBAS_PJ, COLORES_PELO_PJ, PELOS_PJ, PIEZAS_PJ, RANURAS_PJ, especialLogro, familiaLogro, mostrarValor, nombreLogro, piezaAbierta,
   type PiezaPj, type Personaje as DatosPersonaje, type Ranura, type RespuestaLogros,
@@ -100,7 +101,7 @@ export default function AcademiaPersonaje() {
   return (
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="vestidor">
-        <Link href="/academia/logros" className="text-sm text-muted-foreground hover:underline">← Mis logros</Link>
+        <Volver a="/academia/logros" texto="Mis logros" />
         <h1 className="heading-display font-display text-3xl md:text-4xl mt-3">Mi personaje</h1>
         {!conSesion ? (
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">

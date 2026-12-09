@@ -27,6 +27,7 @@ import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
 import { LaboratorioDeMateria } from "@/components/academia/laboratorio-materia";
 import { CaminoPracticas } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
+import { Volver } from "@/components/volver";
 
 const BLOOM: Record<string, string> = { recordar: "Recordar", comprender: "Comprender", aplicar: "Aplicar", analizar: "Analizar", evaluar: "Evaluar", crear: "Crear" };
 
@@ -319,7 +320,7 @@ export default function AcademiaMateria() {
     <Layout>
       <section className="relative overflow-hidden section-aurora pt-10 pb-12">
         <div className="relative z-10 max-w-4xl mx-auto px-4">
-          <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+          <Volver a="/academia" texto="Academia" />
           <p className="data-label mt-5">
             {m.nivel ? `Nivel ${m.nivel}` : ["Especialidad", d.lugar.especialidad?.nombre].filter(Boolean).join(" · ")} · Materia {m.orden}
           </p>

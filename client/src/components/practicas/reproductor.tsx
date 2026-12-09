@@ -10,6 +10,7 @@
 // servidor no la cuenta dos veces); si una actividad no se puede dibujar, se vuelve a armar sin tumbar la práctica. La
 // última actividad se anuncia, y lo que falló se junta para repasarlo en el resultado.
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff, X } from "lucide-react";
@@ -500,9 +501,23 @@ const guardarBono = (clave: string, valor: number) => {
 
 // ---------------------------------------------------------------- el reproductor
 
-export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoVista; alSalir: () => void; alOtraVez?: () => void }) {
+export function Reproductor({
+  intento,
+  alSalir,
+  alOtraVez,
+  alSeguir,
+}: {
+  intento: IntentoVista;
+  alSalir: () => void;
+  alOtraVez?: () => void;
+  /** El enlace «siguiente» del resultado (la página de la práctica del día y de la misión sale por aquí). */
+  alSeguir?: (href: string) => void;
+}) {
   const quieto = useReducedMotion();
   const { pedir: confirmar, ventana } = useConfirmar();
+  // (9-dic) el botón atrás del teléfono cierra la práctica en vez de sacar de la página; si ya respondió algo, pregunta
+  // antes, como «Salir» (lo respondido queda guardado). `cerrarYa` cierra una sola vez.
+  const cerrarYa = useCerrarConAtras(alSalir, () => quiereSalir());
   const modalidad: Modalidad = intento.modalidad ?? "camino";
   const claveBono = `academia:bono:${intento.id}`;
   const [vistas, setVistas] = useState<ItemVista[]>(() => intento.items.map((i) => i.vista));
@@ -900,15 +915,27 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
     setEligiendo(false);
   };
 
-  const salir = () => {
-    if (resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return alSalir();
+  /** Al tocar «Salir» o el botón atrás: true si se puede cerrar ya; si hay respuestas, pregunta antes. */
+  const quiereSalir = (): boolean => {
+    if (resultado || portada || ((n === 0 || modalidad === "cajas") && !devolucion && paso === 0 && hechas.every((h) => !h))) return true;
     confirmar({
       titulo: "¿Salir de la práctica?",
       detalle: "Lo que ya respondiste queda guardado: puedes seguir hoy desde donde quedaste.",
       boton: "Salir",
-      accion: alSalir,
+      accion: () => cerrarYa(),
     });
+    return false;
   };
+  const salir = () => {
+    if (quiereSalir()) cerrarYa();
+  };
+  // ir a otra página desde el resultado: la práctica se cierra y la página nueva toma el lugar de su entrada del historial
+  const irDesdeResultado = (href: string, comoSalida: boolean) =>
+    cerrarYa(() => {
+      if (comoSalida && alSeguir) return alSeguir(href);
+      if (comoSalida) alSalir();
+      irDesdeCapa(href);
+    });
 
   const progreso = useMemo(() => {
     const hechasN = hechas.filter(Boolean).length;
@@ -990,8 +1017,9 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
       {/* arriba: salir, la llama de avance, la modalidad y los puntos */}
       <div className="shrink-0 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b border-border/60">
         <div className="max-w-xl mx-auto flex items-center gap-2">
-          <button type="button" onClick={salir} className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center hover:bg-muted" aria-label="Salir de la práctica" data-testid="salir-practica">
-            <X className="w-6 h-6" />
+          <button type="button" onClick={salir} className="h-10 shrink-0 pl-2 pr-3 rounded-full flex items-center gap-1 border border-border/70 bg-background/60 hover:bg-muted text-sm font-semibold" aria-label="Salir de la práctica" data-testid="salir-practica">
+            <X className="w-5 h-5" aria-hidden="true" />
+            <span>Salir</span>
           </button>
           <div className="flex-1 min-w-[72px] relative h-4 rounded-full bg-foreground/10 overflow-visible" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance">
             <motion.div
@@ -1174,8 +1202,9 @@ export function Reproductor({ intento, alSalir, alOtraVez }: { intento: IntentoV
               marca={marcaFinal}
               fallos={fallos}
               alEstallar={(x, y, fuerza, tono) => chispas.current?.estallar(x, y, fuerza, tono)}
-              alSalir={alSalir}
+              alSalir={() => cerrarYa()}
               alOtraVez={alOtraVez}
+              alIr={irDesdeResultado}
             />
           ) : eligiendo ? (
             <motion.div key="cajas" initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>

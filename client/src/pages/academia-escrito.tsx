@@ -14,6 +14,7 @@ import { NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { entregarEscrito, useEscrito } from "@/components/academia/api";
 import { EscritaCorregida } from "@/components/academia/examen";
 import { Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { Volver } from "@/components/volver";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
@@ -63,7 +64,7 @@ export default function AcademiaEscrito() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Link href={`/academia/materia/${v.materia.id}`} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> {v.materia.titulo}</Link>
+        <Volver a={`/academia/materia/${v.materia.id}`} texto={v.materia.titulo} />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><PenLine className="w-8 h-8 text-orange-500" /> Escrito breve</h1>

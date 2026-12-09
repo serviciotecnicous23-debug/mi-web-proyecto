@@ -10,6 +10,7 @@ import { NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { useAcompanados } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { Medidor, hace } from "@/components/academia/seguimiento";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaAcompanados() {
   const q = useAcompanados();
@@ -31,7 +32,7 @@ export default function AcademiaAcompanados() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA} · Mentor</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1" data-testid="acompanados-titulo">Mis acompañados</h1>

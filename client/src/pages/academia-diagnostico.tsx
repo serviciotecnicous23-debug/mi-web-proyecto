@@ -11,6 +11,7 @@ import { baseDiagnostico, useDiagnostico } from "@/components/academia/api";
 import { PantallaExamen } from "@/components/academia/examen";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { Medidor } from "@/components/academia/seguimiento";
+import { Volver } from "@/components/volver";
 
 const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
@@ -51,7 +52,7 @@ export default function AcademiaDiagnostico() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Academia</Link>
+        <Volver a="/academia" texto="Academia" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-orange-500" /> Prueba diagnóstica</h1>

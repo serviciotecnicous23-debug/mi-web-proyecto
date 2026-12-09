@@ -15,6 +15,7 @@ import { NOMBRE_ACADEMIA, medallaDe, type EspecialidadDetalle } from "@shared/ac
 import { entregarTrabajo, useEspecialidad } from "@/components/academia/api";
 import { EscritaCorregida } from "@/components/academia/examen";
 import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { Volver } from "@/components/volver";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
@@ -157,7 +158,7 @@ export default function AcademiaEspecialidad() {
     <Layout>
       {d.vistaPrevia && <AvisoVistaPrevia />}
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-8">
-        <Link href="/academia" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> {NOMBRE_ACADEMIA}</Link>
+        <Volver a="/academia" texto={NOMBRE_ACADEMIA} />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">Especialidad</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-orange-500 shrink-0" /> {d.nombre}</h1>

@@ -1,5 +1,7 @@
 // Primero que todo: que el traductor del navegador no pueda tumbar la página (ver idioma/proteccion.ts).
 import "./idioma/proteccion";
+// volver atrás sin perder el lugar: envuelve el historial antes de la primera navegación
+import "./lib/navegacion";
 import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";

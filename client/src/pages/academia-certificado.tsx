@@ -11,6 +11,7 @@ import { useCertificado } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { DocumentoAjustado, DocumentoVista } from "@/components/academia/documento";
 import { atributosDeDescarga } from "@/components/academia/descargas";
+import { Volver } from "@/components/volver";
 
 export default function AcademiaCertificado() {
   const { codigo } = useParams<{ codigo: string }>();
@@ -59,7 +60,7 @@ export default function AcademiaCertificado() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
-        <Link href={volver.href} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> {volver.texto}</Link>
+        <Volver a={volver.href} texto={volver.texto} />
         <h1 className="heading-display font-display text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><Award className="w-8 h-8 text-orange-500" /> {d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
         <p className="text-muted-foreground mb-5">Código de verificación: <strong className="text-foreground tracking-wider" data-testid="certificado-codigo">{d.codigo}</strong></p>
         {d.revocado && (

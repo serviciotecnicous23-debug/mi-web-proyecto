@@ -13,6 +13,7 @@ import type { RecursoListado, RecursosAcademia, TipoRecurso } from "@shared/acad
 import { contieneTodos, marcar, terminos } from "@shared/buscar-texto";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { Volver } from "@/components/volver";
 
 const TIPOS: { id: TipoRecurso | "todos"; texto: string }[] = [
   { id: "todos", texto: "Todos" },
@@ -156,7 +157,7 @@ export default function AcademiaRecursos() {
       <section className="relative overflow-hidden section-aurora pt-10 pb-8">
         <div className="hero-grid-bg absolute inset-0" />
         <div className="relative z-10 max-w-6xl mx-auto px-4">
-          <Link href="/academia/catalogo" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="w-4 h-4" /> Catálogo</Link>
+          <Volver a="/academia/catalogo" texto="Catálogo" />
           <h1 className="heading-display font-display text-4xl md:text-5xl mt-2" data-testid="recursos-titulo">Recursos de estudio</h1>
           <p className="text-muted-foreground mt-2">
             {todos.length} recursos de las materias: {resumenDe(todos)}.
