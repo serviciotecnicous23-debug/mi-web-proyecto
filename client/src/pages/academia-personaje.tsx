@@ -41,12 +41,17 @@ export default function AcademiaPersonaje() {
   const conSesion = !!e.data?.conSesion;
   const q = useLogros(conSesion);
   const [p, setP] = useState<DatosPersonaje | null>(null);
+  // (8-dic) si se viste solo con lo que gana; al elegir una prenda a mano deja de hacerlo
+  const [auto, setAuto] = useState(false);
   const [pestana, setPestana] = useState<Pestana>("rasgos");
   const [aviso, setAviso] = useState<string | null>(null);
   const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
   const reloj = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (q.data && !p) setP(q.data.personaje);
+    if (q.data && !p) {
+      setP(q.data.personaje);
+      setAuto(!!q.data.auto);
+    }
   }, [q.data, p]);
   useEffect(() => () => window.clearTimeout(reloj.current), []);
   if (e.isLoading) return <Cargando />;
@@ -54,21 +59,40 @@ export default function AcademiaPersonaje() {
 
   const r = q.data;
   const abiertos = r ? abiertosDe(r) : null;
-  const cambiar = (c: Partial<DatosPersonaje>) => {
+  /** Un cambio (se guarda solo). Una prenda elegida a mano apaga «Se viste solo»; los rasgos no lo tocan. */
+  const cambiar = (c: Partial<DatosPersonaje>, deRopa = false) => {
     if (!p) return;
     const nuevo = { ...p, ...c } as DatosPersonaje;
+    const autoNuevo = deRopa ? false : auto;
     setP(nuevo);
+    setAuto(autoNuevo);
     setAviso(null);
     setEstado("guardando");
     window.clearTimeout(reloj.current);
     reloj.current = window.setTimeout(async () => {
       try {
-        await guardarPersonaje({ personaje: nuevo });
+        await guardarPersonaje({ personaje: nuevo, auto: autoNuevo });
         setEstado("guardado");
       } catch {
         setEstado("error");
       }
     }, 600);
+  };
+  /** Encender o apagar «Se viste solo»: al encenderlo, el servidor lo viste con lo mejor que ganó. */
+  const alternarAuto = async () => {
+    if (!p) return;
+    const nuevo = !auto;
+    window.clearTimeout(reloj.current);
+    setAuto(nuevo);
+    setEstado("guardando");
+    try {
+      const r = await guardarPersonaje({ personaje: p, auto: nuevo });
+      setP(r.personaje);
+      setEstado("guardado");
+    } catch {
+      setAuto(!nuevo);
+      setEstado("error");
+    }
   };
   const ganables = PIEZAS_PJ.filter((x) => x.req);
   const tiene = abiertos ? ganables.filter((x) => piezaAbierta(x, abiertos)).length : 0;
@@ -100,6 +124,19 @@ export default function AcademiaPersonaje() {
                 </p>
               </div>
             </div>
+
+            <button type="button" role="switch" aria-checked={auto} onClick={alternarAuto}
+              className="mt-3 w-full flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left" data-testid="vestidor-auto">
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-sm">Se viste solo</span>
+                <span className="block text-xs text-muted-foreground mt-0.5">
+                  {auto ? "Cada vez que ganas una pieza, tu personaje se la pone solo." : "Lo vistes tú: las piezas que ganes te esperan aquí."}
+                </span>
+              </span>
+              <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-amber-500" : "bg-muted-foreground/30"}`} aria-hidden>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${auto ? "left-[22px]" : "left-0.5"}`} />
+              </span>
+            </button>
 
             {/* (botones y no pestañas de Radix: el estilo global de [role="tab"] es el del panel interno) */}
             <div className="mt-3 -mx-4 px-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Qué quieres cambiar">
@@ -171,7 +208,7 @@ export default function AcademiaPersonaje() {
                   const puesta = p[x.ranura] === x.id;
                   return (
                     <button key={x.id} type="button" aria-pressed={puesta}
-                      onClick={() => (abierta ? cambiar({ [x.ranura]: x.id } as Partial<DatosPersonaje>) : setAviso(comoSeAbre(x, r)))}
+                      onClick={() => (abierta ? cambiar({ [x.ranura]: x.id } as Partial<DatosPersonaje>, true) : setAviso(comoSeAbre(x, r)))}
                       className={`relative rounded-2xl border-2 p-1.5 flex flex-col items-center ${puesta ? "border-amber-500 bg-amber-500/10" : "border-border"}`}
                       data-testid={`pieza-${x.id}`}>
                       <span className={`rounded-xl overflow-hidden ${abierta ? "" : "opacity-55 saturate-[.7]"}`}>

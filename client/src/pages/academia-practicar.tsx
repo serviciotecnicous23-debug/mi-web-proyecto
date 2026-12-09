@@ -3,7 +3,7 @@
 // Los logros se ganan aprendiendo, nunca por entrar.
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Brain, Flame, Heart, Lock, Map as MapaIcono, Timer, Trophy } from "lucide-react";
+import { ArrowRight, Brain, Flame, Heart, Lock, Map as MapaIcono, Timer } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -55,7 +55,9 @@ export default function AcademiaPracticar() {
           </div>
         ) : (
           <>
-            <motion.div initial={quieto ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-3xl p-5 text-white bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 shadow-lg shadow-orange-500/20" data-testid="practica-del-dia">
+            {/* (8-dic) el personaje arriba, a la vista: al final de la página casi nadie lo encontraba */}
+            <TarjetaMisLogros activo={conSesion} className="mt-5" />
+            <motion.div initial={quieto ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-3xl p-5 text-white bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 shadow-lg shadow-orange-500/20" data-testid="practica-del-dia">
               <p className="text-xs font-bold uppercase tracking-wide opacity-90 flex items-center gap-1.5"><Brain className="w-4 h-4" /> Práctica del día</p>
               {d && d.pendientes > 0 ? (
                 <>
@@ -108,9 +110,6 @@ export default function AcademiaPracticar() {
                 </div>
               </>
             )}
-
-            <h2 className="font-display text-xl font-bold mt-8 mb-3 flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-600" /> Logros</h2>
-            <TarjetaMisLogros activo={conSesion} />
           </>
         )}
       </div>

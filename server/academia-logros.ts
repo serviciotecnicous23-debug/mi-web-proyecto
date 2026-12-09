@@ -6,6 +6,8 @@
  * - La primera vez que se cuentan, lo que ya tenía queda marcado como «inicial»: se muestra junto una vez, sin una
  *   fiesta por cada uno. Lo que gana después se celebra (al terminar una práctica o al entrar a su salón).
  * - El personaje y la vitrina se guardan solo con lo que el alumno tiene abierto.
+ * - Mientras el alumno no lo vista a mano, el personaje se viste solo con lo mejor que ganó (`auto` dentro de `piezas`;
+ *   `personajeQueSeVe`). Al elegir una prenda a mano deja de vestirse solo; en «Mi personaje» se vuelve a encender.
  * Tablas aditivas; se borran con la cuenta (server/account-deletion.ts).
  */
 import type { Express, Request, Response } from "express";
@@ -15,7 +17,7 @@ import { minutosReales } from "./academia-carga";
 import { leccionPorId } from "@shared/academia";
 import { ESCALON_FIRME, nivelDe } from "@shared/practicas";
 import {
-  ESPECIALES_LOGRO, FAMILIAS_LOGRO, normalizarPersonaje, normalizarVitrina, piezasDelFuego, piezasQueAbre, rangoDe,
+  ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
 
@@ -201,7 +203,8 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
       return { id: e.id, at: f ? iso(f.ganado_at) : null };
     }),
     fuego: { n: nivel.n, nombre: nivel.nombre, puntos: m.puntos },
-    personaje: normalizarPersonaje(pj[0]?.piezas, abiertos),
+    personaje: personajeQueSeVe(pj[0]?.piezas, abiertos),
+    auto: esAuto(pj[0]?.piezas),
     vitrina: normalizarVitrina(pj[0]?.vitrina, abiertos.rangos, abiertos.especiales),
     nuevos: nuevosDe(sinVer),
     iniciales: sinVer.filter((f) => f.inicial && f.logro !== "fuego").length,
@@ -209,13 +212,14 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
   };
 }
 
-/** Los logros nuevos después de terminar una práctica (lo que se celebra en el resultado). */
-export async function logrosNuevosDe(userId: number): Promise<LogroNuevo[]> {
+/** Al terminar una práctica: los logros nuevos (lo que se celebra en el resultado) y cómo se ve su personaje ahora. */
+export async function logrosAlTerminar(userId: number): Promise<{ nuevos: LogroNuevo[]; personaje: Personaje | null }> {
   try {
-    return (await revisarLogros(userId)).nuevos;
+    const r = await revisarLogros(userId);
+    return { nuevos: r.nuevos, personaje: r.personaje };
   } catch (err) {
     console.error("[academia] logros, al terminar:", err);
-    return [];
+    return { nuevos: [], personaje: null };
   }
 }
 
@@ -254,7 +258,7 @@ export async function logrosPublicosDe(ids: number[]): Promise<Map<number, Logro
     if (!p && !filas.length) continue;
     const a = abiertosDe(filas);
     out.set(id, {
-      personaje: normalizarPersonaje(p?.piezas, a),
+      personaje: personajeQueSeVe(p?.piezas, a),
       vitrina: normalizarVitrina(p?.vitrina, a.rangos, a.especiales),
       total: filas.filter((f) => f.logro !== "fuego").length,
     });
@@ -340,15 +344,19 @@ export function registerAcademiaLogrosRoutes(app: Express) {
       const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
       const a = abiertosDe(rows as Fila[]);
       const { rows: hoy } = await pool.query(`SELECT piezas, vitrina FROM academia_personajes WHERE user_id = $1`, [userId]);
-      const personaje: Personaje = normalizarPersonaje(req.body?.personaje !== undefined ? req.body.personaje : hoy[0]?.piezas, a);
+      const antes = hoy[0]?.piezas;
+      // (si se viste solo: lo que pida el teléfono; si no lo dice, como ya estaba)
+      const auto = typeof req.body?.auto === "boolean" ? req.body.auto : esAuto(antes);
+      const guardado: Personaje = normalizarPersonaje(req.body?.personaje !== undefined ? req.body.personaje : antes, a);
+      const personaje = auto ? vestirSolo(guardado, a) : guardado;
       const vitrina = normalizarVitrina(req.body?.vitrina !== undefined ? req.body.vitrina : hoy[0]?.vitrina, a.rangos, a.especiales);
       await pool.query(
         `INSERT INTO academia_personajes (user_id, piezas, vitrina, updated_at) VALUES ($1, $2::jsonb, $3::jsonb, now())
          ON CONFLICT (user_id) DO UPDATE SET piezas = EXCLUDED.piezas, vitrina = EXCLUDED.vitrina, updated_at = now()`,
-        [userId, JSON.stringify(personaje), JSON.stringify(vitrina.map((v) => v.id))],
+        [userId, JSON.stringify({ ...guardado, auto }), JSON.stringify(vitrina.map((v) => v.id))],
       );
       res.setHeader("Cache-Control", "no-store");
-      res.json({ personaje, vitrina });
+      res.json({ personaje, vitrina, auto });
     } catch (err) {
       console.error("[academia] personaje:", err);
       res.sendStatus(500);

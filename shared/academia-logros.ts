@@ -131,6 +131,8 @@ export type RespuestaLogros = {
   especiales: { id: string; at: string | null }[];
   fuego: { n: number; nombre: string; puntos: number };
   personaje: Personaje;
+  /** (8-dic) Si el personaje se viste solo con lo que gana (mientras el alumno no lo vista a mano). */
+  auto: boolean;
   vitrina: VitrinaLogro[];
   /** Los que todavía no se celebraron. */
   nuevos: LogroNuevo[];
@@ -319,6 +321,36 @@ export function normalizarPersonaje(x: unknown, abiertos?: Abiertos): Personaje 
     if (p && p.ranura === r.id && (!abiertos || piezaAbierta(p, abiertos))) out[r.id] = p.id;
   }
   return out;
+}
+
+/**
+ * «Se viste solo» (8-dic, Luis: «no he visto ningún personaje que se vaya formando»): mientras el alumno no lo vista a
+ * mano, cada ranura lleva la pieza más alta que ya ganó (en el orden de PIEZAS_PJ, que va de lo sencillo a lo más
+ * difícil). Las ranuras donde no ganó nada y los rasgos (piel, pelo, barba) quedan como estaban.
+ */
+export function vestirSolo(p: Personaje, a: Abiertos): Personaje {
+  const out: Personaje = { ...p };
+  for (const r of RANURAS_PJ) {
+    const ganadas = PIEZAS_PJ.filter((x) => x.ranura === r.id && x.req && piezaAbierta(x, a));
+    if (ganadas.length) out[r.id] = ganadas[ganadas.length - 1].id;
+  }
+  return out;
+}
+
+/**
+ * Si el personaje guardado se viste solo. Lo guardado desde el 8-dic lo dice (`auto`); lo de antes se viste solo si su
+ * ropa sigue siendo la de siempre (nunca lo vistieron a mano).
+ */
+export function esAuto(x: unknown): boolean {
+  if (x && typeof x === "object" && typeof (x as Record<string, unknown>).auto === "boolean") return (x as Record<string, unknown>).auto as boolean;
+  const p = normalizarPersonaje(x);
+  return RANURAS_PJ.every((r) => p[r.id] === PERSONAJE_INICIAL[r.id]);
+}
+
+/** El personaje como se ve: lo guardado, arreglado, y vestido solo si así lo tiene. */
+export function personajeQueSeVe(guardado: unknown, a: Abiertos): Personaje {
+  const p = normalizarPersonaje(guardado, a);
+  return esAuto(guardado) ? vestirSolo(p, a) : p;
 }
 
 /** La vitrina válida: hasta 3, sin repetir, solo lo ganado (con el rango que tiene hoy). */
