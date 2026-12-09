@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
+import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
 import { usePerfilAlumno } from "@/components/academia/api-perfil";
@@ -136,20 +137,20 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
 }
 
 /** Todas sus respuestas escritas: cualquiera se puede revisar, no solo las que marcó el corrector. */
-function Escritas({ id, propio }: { id: string; propio: boolean }) {
+function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloqueado: boolean }) {
   const q = useEscritasAlumno(id);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando sus respuestas escritas…</p>;
   const lista = q.data?.escritas ?? [];
   return (
     <section className="space-y-3" data-testid="alumno-escritas">
       <h2 className="font-semibold flex items-center gap-2"><PenLine className="w-4 h-4 text-orange-600" /> Respuestas escritas</h2>
-      {lista.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no escribió en ningún examen.</p> : lista.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={!propio} conAlumno={false} />)}
-      {propio && lista.length > 0 && <p className="text-xs text-muted-foreground">Son tus propias respuestas: no las puedes revisar tú mismo. Vale la nota automática, salvo que las revise otro administrador.</p>}
+      {lista.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no escribió en ningún examen.</p> : lista.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={!bloqueado} propia={propio} conAlumno={false} />)}
+      {bloqueado && lista.length > 0 && <p className="text-xs text-muted-foreground">Son tus propias respuestas: las revisa la Administración.</p>}
     </section>
   );
 }
 
-function Ficha({ d, propio }: { d: AlumnoDetalle; propio: boolean }) {
+function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
   const f = d.ficha;
   const a = d.fila;
   const filas: [string, string][] = f
@@ -183,7 +184,7 @@ function Ficha({ d, propio }: { d: AlumnoDetalle; propio: boolean }) {
       </dl>
       {!f && <p className="text-xs text-muted-foreground mt-4 flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" /> Los datos de contacto los ven la Administración de la academia y la iglesia del alumno.</p>}
       {f && <p className="text-xs text-muted-foreground mt-4">Ficha actualizada el {fecha(f.actualizada)}.</p>}
-      {d.puede.documentos && f && !propio && <CorregirNombre d={d} />}
+      {d.puede.documentos && f && !bloqueado && <CorregirNombre d={d} />}
     </section>
   );
 }
@@ -224,7 +225,10 @@ export default function AcademiaDireccionAlumno() {
   const d = q.data;
   const a = d.fila;
   const propio = !!user && user.id === a.userId;
-  const gestiona = !!d.puede.gestionar && !propio && !!d.gestion;
+  // (9-dic) la Administración gestiona y revisa también su propio expediente (queda marcado en el historial); su
+  // bitácora de seguimiento, no
+  const bloqueado = propio && !revisaLoSuyo(user?.role);
+  const gestiona = !!d.puede.gestionar && !bloqueado && !!d.gestion;
   const altas = perfil.data?.alertas.filter((x) => x.gravedad === "alta") ?? [];
   const items: { id: PestanaPerfil; texto: string; icono: typeof BookOpen; badge?: number }[] = [
     { id: "resumen", texto: "Resumen", icono: LayoutDashboard, badge: perfil.data?.alertas.filter((x) => x.gravedad !== "info").length || undefined },
@@ -251,6 +255,12 @@ export default function AcademiaDireccionAlumno() {
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{[a.iglesia, a.pais, `inscrito el ${fecha(a.desde)}`].filter(Boolean).join(" · ")}</p>
           </div>
         </header>
+
+        {propio && !bloqueado && (
+          <p className="rounded-xl border border-sky-400/50 bg-sky-500/10 p-3 text-sm" data-testid="perfil-propio">
+            <span className="font-semibold">Es tu propio expediente.</span> <span>Como eres la Administración, puedes revisar y gestionar lo tuyo: cada cambio queda marcado en el historial.</span>
+          </p>
+        )}
 
         {altas.length > 0 && tab !== "resumen" && (
           <button type="button" onClick={() => setTab("resumen")} className="w-full text-left glass-card p-3 border border-red-500/50 text-sm flex items-center gap-2" data-testid="perfil-aviso-alertas">
@@ -292,7 +302,7 @@ export default function AcademiaDireccionAlumno() {
             <div className="space-y-5">
               {perfil.data?.puede.seguimiento && !propio && <BitacoraPerfil p={perfil.data} alumnoId={a.userId} nombre={a.nombre.split(" ")[0]} />}
               {gestiona && <HerramientasAlumno d={d} alGestionar={(m) => { setMateriaGestion(m); setTab("informe"); }} />}
-              <MentorAlumno d={d} propio={propio} />
+              <MentorAlumno d={d} bloqueado={bloqueado} />
               <section className="glass-card p-4 sm:p-5">
                 <h2 className="font-semibold flex items-center gap-2 mb-3"><History className="w-4 h-4 text-orange-600" aria-hidden="true" /> Su actividad</h2>
                 <ListaActividad items={d.actividad} />
@@ -301,11 +311,11 @@ export default function AcademiaDireccionAlumno() {
           )}
           {tab === "ficha" && (
             <div className="space-y-5">
-              <Ficha d={d} propio={propio} />
+              <Ficha d={d} bloqueado={bloqueado} />
               <VitrinaInsignias insignias={insigniasDe(d.materias)} propio={propio} />
-              <NivelesYCertificados d={d} sinCertificados={d.puede.documentos && !propio} />
-              {d.puede.documentos && !propio && <Documentos d={d} />}
-              {d.puede.revisar && alumnoId && <Escritas id={alumnoId} propio={propio} />}
+              <NivelesYCertificados d={d} sinCertificados={d.puede.documentos && !bloqueado} />
+              {d.puede.documentos && !bloqueado && <Documentos d={d} />}
+              {d.puede.revisar && alumnoId && <Escritas id={alumnoId} propio={propio} bloqueado={bloqueado} />}
             </div>
           )}
         </div>

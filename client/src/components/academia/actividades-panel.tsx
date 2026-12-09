@@ -1,8 +1,8 @@
 // «Para revisar» de la Administración: las actividades del nivel que los alumnos registraron (en el Nivel 2, las
 // conversaciones de evangelismo y los servicios; en el Nivel 3, la práctica, la enseñanza grabada y la consolidación; en
 // el Nivel 4, la práctica y el sermón, que se evalúa con la rúbrica; en el Nivel 5, el proyecto final: se programa su
-// defensa y la evalúan 2 profesores). Se confirman o se devuelven con un motivo; el alumno recibe un aviso. Nadie
-// confirma lo suyo.
+// defensa y la evalúan 2 profesores). Se confirman o se devuelven con un motivo; el alumno recibe un aviso. Lo suyo lo
+// confirma solo la Administración (9-dic), y queda marcado en el historial.
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import {
   cuandoDefensa, horasDe, horasTexto, type ActividadRevision, type DefensaProyecto, type TipoActividad,
 } from "@shared/academia-actividades";
 import { revisarActividad, useActividadesPanel, type RevisionActividad } from "@/components/academia/api";
+import { AvisoLoSuyo } from "@/components/academia/revision";
 import { hace } from "@/components/academia/seguimiento";
 import { useArea } from "@/components/academia/area";
 
@@ -320,7 +321,7 @@ function EvaluarProyecto({ profesores, ocupado, alGuardar }: { profesores: strin
   );
 }
 
-function TarjetaActividad({ a, puedeRevisar }: { a: ActividadRevision; puedeRevisar: boolean }) {
+function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRevision; puedeRevisar: boolean; propia?: boolean }) {
   const qc = useQueryClient();
   const { base } = useArea();
   const { toast } = useToast();
@@ -445,13 +446,14 @@ function TarjetaActividad({ a, puedeRevisar }: { a: ActividadRevision; puedeRevi
           </div>
         )
       )}
-      {a.estado === "pendiente" && !puedeRevisar && <p className="text-xs text-muted-foreground">Es tuya: la confirma otro administrador.</p>}
+      {a.estado === "pendiente" && !puedeRevisar && <p className="text-xs text-muted-foreground">Es tuya: la confirma la Administración.</p>}
+      {a.estado === "pendiente" && puedeRevisar && propia && <AvisoLoSuyo />}
       {error && <p className="text-sm text-orange-700 dark:text-orange-300" role="alert">{error}</p>}
     </article>
   );
 }
 
-export function ActividadesPorConfirmar({ ajeno }: { ajeno: (userId: number) => boolean }) {
+export function ActividadesPorConfirmar({ puede, propia }: { puede: (userId: number) => boolean; propia: (userId: number) => boolean }) {
   const q = useActividadesPanel();
   if (q.isLoading) return <p className="text-muted-foreground">Cargando las actividades…</p>;
   if (!q.data) return <p className="text-sm text-red-600">{q.error?.message ?? "No se pudieron cargar las actividades."}</p>;
@@ -467,7 +469,7 @@ export function ActividadesPorConfirmar({ ajeno }: { ajeno: (userId: number) => 
           defensa y, después de ella, pon la evaluación de los {PROFESORES_DEFENSA} profesores. Confírmalas si son verdaderas (pregúntale al líder que el alumno
           nombra) o devuélvelas con un motivo. La práctica se puede confirmar con menos horas.
         </p>
-        {pendientes.length ? pendientes.map((a) => <TarjetaActividad key={a.id} a={a} puedeRevisar={ajeno(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada por confirmar.</p>}
+        {pendientes.length ? pendientes.map((a) => <TarjetaActividad key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada por confirmar.</p>}
       </section>
       {recientes.length > 0 && (
         <section className="space-y-3">

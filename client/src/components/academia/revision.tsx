@@ -1,6 +1,8 @@
 // La revisión de la Dirección académica: la tarjeta de una respuesta escrita con su clave (las ideas con su peso, lo que
 // encontró el corrector y la respuesta modelo), para confirmar la nota o cambiarla con un motivo (el servidor recalcula
 // el examen, la materia y el nivel), y la tarjeta de un pedido de revisión del alumno, con su respuesta.
+// (9-dic) Arriba de cada escrita, por qué quedó para revisar, dicho en claro; y en lo propio de la Administración, un
+// aviso de que también puede revisarlo (queda marcado en el historial).
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,11 +18,37 @@ import { useArea } from "@/components/academia/area";
 
 const CHIP = "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap";
 
-export function TarjetaRevision({ item, puedeRevisar, conAlumno = true }: { item: ItemRevision; puedeRevisar: boolean; conAlumno?: boolean }) {
+/** Por qué el corrector la dejó para revisar, dicho en claro (las marcas salen de server/academia-correccion.ts). */
+function porQueRevisar(marca: string): string {
+  if (marca === "nota dudosa") return "Sacó entre 40 y 74: el corrector no está seguro de esa nota.";
+  if (marca === "texto pegado") return "Parece pegado de otro lado.";
+  if (marca === "copia de la pregunta") return "Repite la pregunta en vez de responderla.";
+  if (marca === "lista de palabras") return "Son palabras sueltas, sin una explicación.";
+  if (marca === "fuera de tiempo") return "Llegó fuera de tiempo, por eso vale 0.";
+  if (marca.startsWith("concepto errado")) return "Dice algo contrario a lo que enseña la lección (abajo, en los conceptos errados).";
+  return marca;
+}
+
+/** En lo propio de la Administración (cuando también estudia): puede revisarlo, y así queda en el historial. */
+export function AvisoLoSuyo() {
+  return (
+    <p className="rounded-xl border border-sky-400/50 bg-sky-500/10 p-3 text-sm" data-testid="aviso-lo-suyo">
+      <span className="font-semibold">Esto es tuyo.</span> <span>Como eres la Administración, puedes revisarlo: en el historial queda marcado que lo hiciste en lo tuyo.</span>
+    </p>
+  );
+}
+
+/** En el historial: lo que alguien hizo en su propio expediente. */
+export function MarcaLoSuyo() {
+  return <span className={`${CHIP} bg-sky-500/15 font-medium`} data-testid="marca-lo-suyo">en lo suyo</span>;
+}
+
+export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia = false }: { item: ItemRevision; puedeRevisar: boolean; conAlumno?: boolean; /** Es del que revisa. */ propia?: boolean }) {
   const qc = useQueryClient();
   const { base } = useArea();
   const { toast } = useToast();
   const efectiva = item.notaFinal ?? item.notaAuto;
+  const razones = [...new Set(item.marcas.map(porQueRevisar))];
   const [cambiando, setCambiando] = useState(false);
   const [nota, setNota] = useState(String(efectiva));
   const [motivo, setMotivo] = useState("");
@@ -57,13 +85,17 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true }: { item
           )}
           <p className="text-sm text-muted-foreground">{item.examen.titulo} · intento {item.examen.intento} · {hace(item.fecha)}</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {item.marcas.map((m) => (
-            <span key={m} className={`${CHIP} bg-muted`}><AlertTriangle className="w-3 h-3" aria-hidden="true" /> {m}</span>
-          ))}
-          {item.apelacion && <span className={`${CHIP} bg-orange-500/15 font-medium`}><MessageSquareQuote className="w-3 h-3" aria-hidden="true" /> Pidió revisión</span>}
-        </div>
+        {item.apelacion && <span className={`${CHIP} bg-orange-500/15 font-medium`}><MessageSquareQuote className="w-3 h-3" aria-hidden="true" /> Pidió revisión</span>}
       </header>
+
+      {razones.length > 0 && (
+        <div className="rounded-xl border border-amber-400/60 bg-amber-500/10 p-3" data-testid="revision-por-que">
+          <p className="text-sm font-semibold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" /> Por qué quedó para revisar</p>
+          <ul className="mt-1 text-sm list-disc pl-5 space-y-0.5">{razones.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      )}
+      {puedeRevisar && propia && <AvisoLoSuyo />}
+      {puedeRevisar && !item.revision && <p className="text-xs text-muted-foreground" data-testid="revision-donde">Al final de la tarjeta puedes confirmar la nota o cambiarla (subirla o bajarla), con un motivo.</p>}
 
       <p className="font-medium">{item.pregunta}</p>
       <blockquote className="border-l-4 border-orange-500/50 pl-3 text-[15px] italic whitespace-pre-wrap break-words">{item.texto || "(sin respuesta)"}</blockquote>
@@ -141,7 +173,7 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true }: { item
   );
 }
 
-export function TarjetaApelacion({ a, puedeRevisar }: { a: ApelacionItem; puedeRevisar: boolean }) {
+export function TarjetaApelacion({ a, puedeRevisar, propia = false }: { a: ApelacionItem; puedeRevisar: boolean; /** Es del que revisa. */ propia?: boolean }) {
   const qc = useQueryClient();
   const { base } = useArea();
   const { toast } = useToast();
@@ -175,6 +207,7 @@ export function TarjetaApelacion({ a, puedeRevisar }: { a: ApelacionItem; puedeR
         <span className={`${CHIP} ${a.estado === "pendiente" ? "bg-orange-500/15 font-medium" : "bg-muted"}`}>{a.estado === "pendiente" ? "Pendiente" : "Respondida"}</span>
       </header>
       <blockquote className="border-l-4 border-orange-500/50 pl-3 text-[15px] whitespace-pre-wrap break-words"><MessageSquareQuote className="w-4 h-4 inline -mt-1 mr-1 text-orange-600" aria-hidden="true" />{a.mensaje}</blockquote>
+      {a.estado === "pendiente" && puedeRevisar && propia && <AvisoLoSuyo />}
       {a.escritas.length > 0 && (
         <div className="space-y-3">
           <p className="text-sm font-semibold">Sus respuestas escritas de ese intento</p>

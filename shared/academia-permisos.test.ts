@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROLES } from "./roles";
-import { CAPACIDADES, ROLES_ACADEMIA, alcanceDe, rolAcademia, soloVer, textoCelda } from "./academia-permisos";
+import { CAPACIDADES, ROLES_ACADEMIA, alcanceDe, revisaLoSuyo, rolAcademia, soloVer, textoCelda } from "./academia-permisos";
 import { ROLES_REVISION, ROLES_VISTA_PREVIA, puedeRevisar } from "./academia";
 
 /** Lo que cambia algo: notas, documentos, contenido, preguntas, mentores y la apertura. */
@@ -88,4 +88,11 @@ test("las celdas del panel dicen «solo ver» a quien solo ve", () => {
   assert.equal(textoCelda("iglesia", "iglesia"), "Solo los de su iglesia");
   assert.equal(textoCelda("alumno", "propio"), "Solo lo suyo");
   assert.equal(textoCelda("equipo", "no"), "—");
+});
+
+test("lo suyo lo revisa solo la Administración, también cuando es la suya (9-dic)", () => {
+  assert.equal(revisaLoSuyo("admin"), true);
+  for (const r of [...SOLO_VEN, "miembro", "usuario", null, undefined, ""]) assert.equal(revisaLoSuyo(r), false, String(r));
+  // quien revisa lo suyo es justamente quien puede revisar: nadie más tiene esa capacidad
+  for (const r of [...Object.keys(ROLES), "admin"]) assert.equal(revisaLoSuyo(r), alcanceDe(r, "revisar") !== "no", r);
 });

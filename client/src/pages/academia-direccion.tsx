@@ -18,14 +18,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
 import { NOMBRE_ACADEMIA, NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
-import { CAPACIDADES, ROLES_ACADEMIA, rolAcademia, textoCelda } from "@shared/academia-permisos";
+import { CAPACIDADES, ROLES_ACADEMIA, revisaLoSuyo, rolAcademia, textoCelda } from "@shared/academia-permisos";
 import { useArea } from "@/components/academia/area";
 import type { ActividadItem, AlumnoFila, DireccionResumen } from "@shared/academia-direccion";
 import {
   useAcompanar,
   cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionAlumnos, useDireccionResumen, useHistorial, useRevision, type ReporteCsv,
 } from "@/components/academia/api";
-import { TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
+import { MarcaLoSuyo, TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
 import { ActividadesPorConfirmar } from "@/components/academia/actividades-panel";
 import { Cargando } from "@/components/academia/ui";
 import { ChipEstatus, ListaActividad, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
@@ -421,8 +421,10 @@ function AQuienAcompanar() {
 function Revisar() {
   const { user } = useAuth();
   const q = useRevision();
-  /** Nadie revisa lo suyo: sus tarjetas se ven sin botones. */
-  const ajeno = (userId: number) => !user || user.id !== userId;
+  // (9-dic) Lo de los demás se revisa siempre; lo suyo, solo la Administración (antes salía sin botones y sin decir por
+  // qué). Lo que hace en lo suyo queda marcado en el historial, y su tarjeta lo dice.
+  const propia = (userId: number) => !!user && user.id === userId;
+  const puede = (userId: number) => !propia(userId) || revisaLoSuyo(user?.role);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando lo que hay para revisar…</p>;
   if (!q.data) return <p className="text-sm text-red-600">{q.error?.message ?? "No se pudo cargar."}</p>;
   const { pendientes, apelaciones, recientes } = q.data;
@@ -433,20 +435,20 @@ function Revisar() {
       <section id="pendientes-escritas" className="space-y-3 scroll-mt-24">
         <h2 className="font-display text-xl font-bold">Respuestas escritas ({pendientes.length})</h2>
         <p className="text-sm text-muted-foreground">El corrector las marcó (nota dudosa, texto pegado, copia de la pregunta o fuera de tiempo). Su nota automática vale mientras nadie la cambie; si la cambias, el alumno recibe un aviso con el motivo.</p>
-        {pendientes.length ? pendientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={ajeno(it.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada pendiente.</p>}
+        {pendientes.length ? pendientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada pendiente.</p>}
       </section>
       <section id="pendientes-apelaciones" className="space-y-3 scroll-mt-24">
         <h2 className="font-display text-xl font-bold">Pedidos de revisión de exámenes ({abiertas.length})</h2>
         <p className="text-sm text-muted-foreground">Cada alumno puede pedirlo una vez por examen, dentro de los 7 días. Revisa sus respuestas, cambia la nota si corresponde y respóndele.</p>
-        {abiertas.length ? abiertas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={ajeno(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">No hay pedidos pendientes.</p>}
+        {abiertas.length ? abiertas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">No hay pedidos pendientes.</p>}
       </section>
-      <ActividadesPorConfirmar ajeno={ajeno} />
+      <ActividadesPorConfirmar puede={puede} propia={propia} />
       {(cerradas.length > 0 || recientes.length > 0) && (
         <details className="glass-card p-4">
           <summary className="font-semibold cursor-pointer">Lo que ya se revisó hace poco ({cerradas.length + recientes.length})</summary>
           <div className="space-y-3 mt-3">
             {cerradas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={false} />)}
-            {recientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={ajeno(it.alumno.userId)} />)}
+            {recientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />)}
           </div>
         </details>
       )}
@@ -472,6 +474,7 @@ function Historial() {
               <p>
                 <span className="font-semibold">{h.por}</span> {h.texto.charAt(0).toLowerCase() + h.texto.slice(1)}
                 {h.alumno && <> · <Link href={enlaces.alumno(h.alumno.userId)} className="underline">{h.alumno.nombre}</Link></>}
+                {h.propio && <> <MarcaLoSuyo /></>}
               </p>
               {h.motivo && <p className="text-muted-foreground mt-0.5">Motivo: «{h.motivo}»</p>}
               <p className="text-xs text-muted-foreground mt-0.5">{new Date(h.fecha).toLocaleString("es")}</p>

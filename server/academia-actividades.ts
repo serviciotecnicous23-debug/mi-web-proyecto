@@ -24,6 +24,7 @@ import { avisarA, cuentasConRoles, diaTexas, enFila, frenar, inscritoDe } from "
 import { nivelesCompletos } from "./academia-inscripcion";
 import { revisarNivel } from "./academia-nivel";
 import { permisoDe } from "./academia-direccion";
+import { revisaLoSuyo } from "@shared/academia-permisos";
 import { acompanamientoDe, actividadDe, actividadesDe, defensaDe } from "./academia-actividades-datos";
 
 const nivelPide = (n: unknown) => {
@@ -63,9 +64,11 @@ async function paraRevisar(donde: string, orden: string, limite: number): Promis
 }
 
 async function registrarEnHistorial(req: Request, accion: string, alumnoId: number, detalles: Record<string, unknown>): Promise<void> {
+  // (9-dic) lo que la Administración hace en lo suyo queda marcado («en lo suyo», como en `registrar` de academia-revision)
+  const propio = alumnoId === req.user!.id;
   await pool.query(
     `INSERT INTO audit_log (user_id, action, entity_type, entity_id, details, ip_address) VALUES ($1, $2, 'academia', $3, $4, $5)`,
-    [req.user!.id, accion, alumnoId, JSON.stringify(detalles), req.ip ?? null],
+    [req.user!.id, accion, alumnoId, JSON.stringify(propio ? { ...detalles, propio } : detalles), req.ip ?? null],
   );
 }
 
@@ -286,7 +289,8 @@ export function registerAcademiaActividadesRoutes(app: Express) {
       const fila = rows[0];
       if (!fila) return res.status(404).json({ message: "No existe esa actividad." });
       const alumnoId = Number(fila.user_id);
-      if (alumnoId === p.userId) return res.status(403).json({ message: "No puedes confirmar tus propias actividades: lo hace otro administrador." });
+      // (9-dic) la Administración confirma también las suyas (queda marcado en el historial)
+      if (alumnoId === p.userId && !revisaLoSuyo(p.role)) return res.status(403).json({ message: "No puedes confirmar tus propias actividades: lo hace la Administración." });
       if (fila.estado !== "pendiente") return res.status(409).json({ message: fila.estado === "confirmada" ? "Esta actividad ya fue confirmada." : "Esta actividad ya fue devuelta." });
       const tipo = fila.tipo as TipoActividad;
       const conRubrica = tipo === "sermon" || tipo === "proyecto";

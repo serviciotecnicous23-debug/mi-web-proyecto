@@ -28,9 +28,13 @@ import { avanceEspecialidad, revisarEspecialidad } from "./academia-especialidad
 import { aprobarPorSuficiencia } from "./academia-suficiencia";
 import { estadoNivel, revisarNivel } from "./academia-nivel";
 import { permisoDe } from "./academia-direccion";
+import { revisaLoSuyo } from "@shared/academia-permisos";
 
-/** Nadie revisa lo suyo: sus respuestas, su pedido de revisión, sus documentos o su nombre (lo hace otra persona). */
-export const MENSAJE_PROPIO = "No puedes revisar ni cambiar lo tuyo: como alumno, lo tuyo lo revisa otro administrador (o vale la nota automática).";
+/**
+ * Lo suyo (sus respuestas, su pedido de revisión, sus documentos o su nombre) lo revisa solo la Administración, también
+ * cuando es la suya (9-dic): queda marcado en el historial (`registrar`). `revisaLoSuyo` en shared/academia-permisos.ts.
+ */
+export const MENSAJE_PROPIO = "No puedes revisar ni cambiar lo tuyo: lo revisa la Administración.";
 
 /** El motivo de un certificado que revocó (o volvió a emitir) una corrección de nota, no una decisión de la Administración. */
 export const PREFIJO_AUTO = "Nota corregida por la Administración de la academia:";
@@ -380,9 +384,11 @@ function mensajeDe(r: Omit<ResultadoRevision, "item" | "mensaje">, cambio: boole
 // ---------------------------------------------------------------- el historial
 
 export async function registrar(req: Request, accion: string, alumnoId: number | null, texto: string, motivo: string | null): Promise<void> {
+  // (9-dic) lo que alguien hace en su propio expediente queda marcado: se ve en el historial («en lo suyo»)
+  const propio = alumnoId != null && alumnoId === req.user!.id;
   await pool.query(
     `INSERT INTO audit_log (user_id, action, entity_type, entity_id, details, ip_address) VALUES ($1, $2, 'academia', $3, $4, $5)`,
-    [req.user!.id, accion, alumnoId, JSON.stringify({ texto, motivo }), req.ip ?? null],
+    [req.user!.id, accion, alumnoId, JSON.stringify(propio ? { texto, motivo, propio } : { texto, motivo }), req.ip ?? null],
   );
 }
 
@@ -446,7 +452,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
       const ctx = contextoExamen(r.clave);
       if (!ctx) return res.status(409).json({ message: "Ese examen ya no existe." });
       const alumno = Number(r.user_id);
-      if (alumno === p.userId) return res.status(403).json({ message: MENSAJE_PROPIO });
+      if (alumno === p.userId && !revisaLoSuyo(p.role)) return res.status(403).json({ message: MENSAJE_PROPIO });
       const antes = Number(r.nota_final ?? r.nota_auto);
       const nueva = accion === "cambiar" ? pedida : antes;
       const cambio = nueva !== antes;
@@ -499,7 +505,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
       if (respuesta.length < 8) return res.status(400).json({ message: "Escribe la respuesta para el alumno: qué se revisó y qué se decidió." });
       if (frenar(`arp:${p.userId}`, 600)) return res.status(429).json({ message: "Espera un momento." });
       const { rows: duenio } = await pool.query(`SELECT user_id FROM academia_apelaciones WHERE id = $1`, [id]);
-      if (duenio[0] && Number(duenio[0].user_id) === p.userId) return res.status(403).json({ message: MENSAJE_PROPIO });
+      if (duenio[0] && Number(duenio[0].user_id) === p.userId && !revisaLoSuyo(p.role)) return res.status(403).json({ message: MENSAJE_PROPIO });
       const { rows } = await pool.query(
         `UPDATE academia_apelaciones SET estado = 'resuelta', respuesta = $2, resuelta_por = $3, resuelta_at = now()
           WHERE id = $1 AND estado = 'pendiente' RETURNING user_id, clave`,
@@ -527,7 +533,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
         const motivo = limpio(req.body?.motivo, 500);
         if (motivo.length < 8) return res.status(400).json({ message: "Escribe el motivo: queda registrado y lo ve el alumno." });
         const { rows: duenio } = await pool.query(`SELECT user_id FROM academia_certificados WHERE codigo = $1`, [codigo]);
-        if (duenio[0] && Number(duenio[0].user_id) === p.userId) return res.status(403).json({ message: MENSAJE_PROPIO });
+        if (duenio[0] && Number(duenio[0].user_id) === p.userId && !revisaLoSuyo(p.role)) return res.status(403).json({ message: MENSAJE_PROPIO });
         const { rows } = await pool.query(
           accion === "revocar"
             ? `UPDATE academia_certificados SET revocado_at = now(), motivo = $2 WHERE codigo = $1 AND revocado_at IS NULL RETURNING user_id, titulo`
@@ -557,7 +563,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
       const p = await permisoDe(req, res, "documentos");
       if (!p) return;
       const id = Number(req.params.alumnoId);
-      if (id === p.userId) return res.status(403).json({ message: MENSAJE_PROPIO });
+      if (id === p.userId && !revisaLoSuyo(p.role)) return res.status(403).json({ message: MENSAJE_PROPIO });
       const n = limpiarNombre(req.body?.nombres, "los nombres");
       const a = limpiarNombre(req.body?.apellidos, "los apellidos");
       const motivo = limpio(req.body?.motivo, 500);
@@ -616,7 +622,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
           ORDER BY l.created_at DESC LIMIT 200`,
       );
       const historial: HistorialItem[] = (rows as any[]).map((r) => {
-        let det: { texto?: string; motivo?: string | null } = {};
+        let det: { texto?: string; motivo?: string | null; propio?: boolean } = {};
         try {
           det = JSON.parse(r.details || "{}");
         } catch {
@@ -630,6 +636,7 @@ export function registerAcademiaRevisionRoutes(app: Express) {
           alumno: r.entity_id ? { userId: Number(r.entity_id), nombre: r.nombres ? `${r.nombres} ${r.apellidos ?? ""}`.trim() : String(r.alumno_cuenta || "Una cuenta eliminada"), matricula: r.matricula ?? null } : null,
           texto: det.texto ?? "",
           motivo: det.motivo ?? null,
+          ...(det.propio ? { propio: true } : {}),
         };
       });
       res.setHeader("Cache-Control", "no-store");

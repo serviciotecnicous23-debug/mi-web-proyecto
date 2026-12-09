@@ -254,5 +254,8 @@ export type ResultadoRevision = {
   mensaje: string;
 };
 
-/** Una entrada del historial de cambios de la academia (notas, documentos, nombres y apertura). */
-export type HistorialItem = { id: number; fecha: string; por: string; accion: string; alumno: AlumnoRef | null; texto: string; motivo: string | null };
+/**
+ * Una entrada del historial de cambios de la academia (notas, documentos, nombres y apertura). `propio`: lo hizo en su
+ * propio expediente (la Administración, cuando también estudia; 9-dic).
+ */
+export type HistorialItem = { id: number; fecha: string; por: string; accion: string; alumno: AlumnoRef | null; texto: string; motivo: string | null; propio?: boolean };

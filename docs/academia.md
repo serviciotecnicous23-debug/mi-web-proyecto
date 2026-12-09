@@ -317,7 +317,7 @@ Desde el Nivel 2, cada nivel pide, además de sus materias, actividades en la vi
   - Puede borrar lo que todavía no se confirmó. Lo confirmado ya no cambia.
 - **La Administración las confirma** en «Para revisar» (`components/academia/actividades-panel.tsx`), con el líder que
   el alumno nombra, o las devuelve con un motivo. Le llega un aviso en la campana por cada una, y al alumno otro con la
-  decisión. Nadie confirma lo suyo. La práctica se puede confirmar con menos horas de las registradas (las que confirma
+  decisión. Lo suyo lo confirma solo la Administración (ver «Las reglas de la revisión»). La práctica se puede confirmar con menos horas de las registradas (las que confirma
   el líder: quedan en el historial y en el aviso); la enseñanza se **aprueba** con las pautas de `PAUTAS_ENSENANZA`, que
   el panel muestra junto al enlace. **El sermón no se confirma: se evalúa** con la rúbrica de Homilética II
   (`RUBRICA_SERMON`: fidelidad al texto 25; idea central y propósito, estructura, Cristo y la gracia, aplicación e
@@ -591,8 +591,14 @@ El resultado que ve el alumno se actualiza con la nota nueva y el motivo. Los in
 se recalculan con su último resultado guardado, si es ese intento; si no, la nota de la escrita cambia y la del examen no.
 
 **Las reglas de la revisión:**
-- Nadie revisa lo suyo: sus respuestas, su pedido de revisión, sus documentos o su nombre (lo hace otra persona). Si el
-  único administrador también estudia, lo suyo queda con la nota automática.
+- Lo suyo (sus respuestas, su pedido de revisión, sus actividades, su expediente, sus documentos o su nombre) lo revisa
+  la Administración, también cuando es la suya: es la única que administra la academia y, si también estudia, nadie más
+  podría hacerlo (`revisaLoSuyo` en `shared/academia-permisos.ts`). Desde el 9-dic-2026, a pedido de Luis: antes lo
+  suyo quedaba con la nota automática y su tarjeta salía sin botones ni explicación. Lo que hace en lo suyo queda en el
+  historial con la marca «en lo suyo» (`propio` en `details`, que pone `registrar`), y su tarjeta y su expediente lo
+  dicen. Su bitácora de seguimiento sigue sin poder escribirla.
+- Cada respuesta escrita marcada dice arriba, en claro, por qué quedó para revisar (nota dudosa, texto pegado, copia
+  de la pregunta, lista de palabras, fuera de tiempo o un concepto errado).
 - Los documentos se revocan o se vuelven a dar por válidos con un motivo, y el nombre se corrige en la ficha y en los
   documentos vigentes; el alumno recibe un aviso de cada cosa.
 - Solo la Administración abre la academia, desde el resumen del panel, con una confirmación que explica qué
@@ -605,7 +611,7 @@ se recalculan con su último resultado guardado, si es ese intento; si no, la no
 Luis del 16-nov: «si tengo un problema de notas, ¿cómo lo modifico?»). En la página de cada alumno, la tarjeta
 «Herramientas de la Administración» y el botón «Gestionar» de cada materia abren el panel de esa materia. Cada acción
 pide un motivo (8 letras o más), queda en el historial (también en el del alumno, en su página) y le llega al alumno en
-la campana. Nadie gestiona lo suyo.
+la campana. Lo suyo lo gestiona solo la Administración, y queda marcado en el historial.
 - **La nota por partes:** cada parte que pesa (examen final, repasos, versículo, mini pruebas, escritos) muestra lo que
   calcula el sistema y lo que vale. Un **ajuste** (`academia_ajustes`) reemplaza lo calculado: `componentesDe` lo aplica
   siempre (`componentesCalculados` es lo del sistema) y la materia se recalcula en cadena como en una revisión

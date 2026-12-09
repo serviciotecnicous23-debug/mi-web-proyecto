@@ -10,8 +10,11 @@ import { useToast } from "@/hooks/use-toast";
 import type { AlumnoDetalle } from "@shared/academia-direccion";
 import { buscarPersonas, elegirMentor, useAcompanados, type PersonaBuscada } from "@/components/academia/api";
 
-/** El mentor de un alumno en su página del panel: quién lo acompaña y, con permiso, elegirlo o quitarlo. */
-export function MentorAlumno({ d, propio }: { d: AlumnoDetalle; propio: boolean }) {
+/**
+ * El mentor de un alumno en su página del panel: quién lo acompaña y, con permiso, elegirlo o quitarlo. `bloqueado`: es
+ * su propio expediente y no es la Administración (la Administración elige también el suyo; 9-dic).
+ */
+export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [buscando, setBuscando] = useState(false);
@@ -20,7 +23,7 @@ export function MentorAlumno({ d, propio }: { d: AlumnoDetalle; propio: boolean 
   const [elegida, setElegida] = useState<PersonaBuscada | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const puede = d.puede.mentores && !propio;
+  const puede = d.puede.mentores && !bloqueado;
 
   useEffect(() => {
     if (!buscando || q.trim().length < 2) {
