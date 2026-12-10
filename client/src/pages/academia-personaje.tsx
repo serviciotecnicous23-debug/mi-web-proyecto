@@ -4,7 +4,7 @@
 // aquí (su personaje 2D de antes no se pierde en la base, pero ya no se muestra).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Armchair, Check, ChevronLeft, ChevronRight, Hand, Lock, MessageCircle, Sparkles, ThumbsUp, UserRound, X, type LucideIcon } from "lucide-react";
+import { Armchair, Check, ChevronLeft, ChevronRight, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -56,7 +56,10 @@ const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = {
   pecho: "pecho",
 };
 
-const ICONO_GESTO: Record<string, LucideIcon> = { tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair };
+const ICONO_GESTO: Record<string, LucideIcon> = {
+  tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair,
+  saluda: Smile, ora: Heart, aplaude: PartyPopper, reverencia: HandHeart, alaba: Music,
+};
 
 /** Cómo se abre algo, con lo que lleva (para el aviso de lo que todavía no tiene). */
 function comoLoAbro(req: Requisito, r: RespuestaLogros): { texto: string; pct: number | null } {

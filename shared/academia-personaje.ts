@@ -174,6 +174,12 @@ export const GESTOS_3D: readonly { id: string; nombre: string; req: Requisito }[
   { id: "pulgar", nombre: "¡Bien hecho!", req: L("perfectas", 1) },
   { id: "salto", nombre: "Salto de alegría", req: L("constancia", 2) },
   { id: "estudia", nombre: "Estudiando sentado", req: L("lector", 3) },
+  // (hechos a mano en el motor, v3)
+  { id: "saluda", nombre: "Saludando", req: null },
+  { id: "ora", nombre: "En oración", req: null },
+  { id: "aplaude", nombre: "Aplaudiendo", req: L("estrellas", 2) },
+  { id: "reverencia", nombre: "Reverencia", req: L("explica", 3) },
+  { id: "alaba", nombre: "Alabando", req: L("dias", 3) },
 ];
 
 export const prenda3D = (id: string) => PRENDAS_3D.find((p) => p.id === id) ?? null;

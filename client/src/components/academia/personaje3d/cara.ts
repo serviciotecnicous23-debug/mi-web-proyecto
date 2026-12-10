@@ -109,6 +109,8 @@ export class RelojCara {
   private proximoSalto = 0.8;
   private cejasMeta = 0;
   private cejasHasta = 0;
+  /** Cuánto quedan cerrados los ojos aunque no parpadee (al orar o al alabar). */
+  cierre = 0;
 
   constructor(private cara: EstadoCara) {}
 
@@ -141,7 +143,7 @@ export class RelojCara {
         }
       }
     }
-    this.cara.parpado.value = p;
+    this.cara.parpado.value = Math.max(p, this.cierre);
     // la mirada con sus saltitos
     this.proximoSalto -= dt;
     if (this.proximoSalto <= 0) {
@@ -161,7 +163,7 @@ export class RelojCara {
 
   /** Quieta y mirando (para las fotos). */
   posar(mirada: THREE.Vector2) {
-    this.cara.parpado.value = 0;
+    this.cara.parpado.value = this.cierre;
     this.cara.mirada.value.copy(mirada);
     this.cara.cejas.value = 0;
   }
