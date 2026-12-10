@@ -10,14 +10,22 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
-import { COLORES_PELO_3D, MAX_PECHO, PIELES_3D, type Aspecto } from "@shared/academia-personaje";
+import { COLORES_OJOS_3D, COLORES_PELO_3D, MAX_PECHO, PIELES_3D, type Aspecto } from "@shared/academia-personaje";
 import { PLAN_GESTO, POSE_DE_MANO, ROPA, ropaDe, type Ropa, type Tinte, type Traje } from "./ropa";
 import { CUELGA, accesorioDeCabeza, accesorioDeMano, banquito, cintaEstola, crearAura, materialEstola, prendedor, type Pieza } from "./accesorios";
 import { hacerUniforme, medirEn, type Calca, type MedidasUniforme } from "./uniforme";
+import { RelojCara, hacerCejas, hacerOjos, nuevoEstadoCara, type EstadoCara } from "./cara";
+import { montarEstudio, type Estudio } from "./estudio";
 
 const RUTA = "/modelos/personaje/v1";
+/** La cabeza un poco más grande que la de los modelos (v2). */
+const ESCALA_CABEZA = 1.07;
+/** Cuánto se mueven los ojos (en la textura) por cada radián que les falta para mirar. */
+const MIRADA_X = 0.09;
+const MIRADA_Y = 0.08;
+/** Cuánto suben las cejas al sorprenderse (en el espacio de su malla). */
+const CEJAS_ALTO = 0.06;
 // (si cambia cómo se ve, sube VERSION_RETRATO en ./index.tsx: los retratos guardados en los aparatos se hacen de nuevo)
 
 export type Encuadre = "cuerpo" | "medio" | "busto" | "cara" | "torso" | "pecho" | "piernas" | "pies" | "cabeza";
@@ -121,19 +129,27 @@ function partesDe(a: Aspecto): Parte[] {
 
 type PideTextura = (nombre: string) => THREE.Texture;
 
-function materialPara(nombre: string, parte: Parte | null, a: Aspecto, tex: PideTextura): THREE.MeshStandardMaterial {
+function materialPara(nombre: string, parte: Parte | null, a: Aspecto, tex: PideTextura, cara: EstadoCara): THREE.MeshStandardMaterial {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, ...o });
   const b = a.base;
   let m: THREE.MeshStandardMaterial;
   if (nombre === "piel-cabeza" || nombre === "piel-brazos") {
     const k = `${nombre === "piel-cabeza" ? "cabeza" : "brazos"}-${b}`;
-    m = std({ map: tex(`${k}-neutra`), normalMap: tex(`${k}-relieve`), roughnessMap: tex(`${k}-aspereza`), color: PIELES_3D[a.piel] ?? PIELES_3D[3] });
+    // (la piel con un brillo cálido en los bordes, como la luz que pasa por la piel)
+    m = new THREE.MeshPhysicalMaterial({
+      map: tex(`${k}-neutra`), normalMap: tex(`${k}-relieve`), roughnessMap: tex(`${k}-aspereza`), color: PIELES_3D[a.piel] ?? PIELES_3D[3],
+      roughness: 0.92, metalness: 0, sheen: 0.5, sheenColor: new THREE.Color("#ff9d7e"), sheenRoughness: 0.5, specularIntensity: 0.55,
+    });
   } else if (nombre === "ojos") {
-    m = std({ map: tex("ojos-color"), normalMap: tex("ojos-relieve"), roughness: 0.25 });
+    m = std({ map: tex("ojos-color"), normalMap: tex("ojos-relieve"), roughness: 0.1, envMapIntensity: 1.8 });
+    const iris = COLORES_OJOS_3D[a.ojos ?? 0]?.color;
+    hacerOjos(m, cara, new THREE.Color(PIELES_3D[a.piel] ?? PIELES_3D[3]), iris ? new THREE.Color(iris) : null);
   } else if (nombre === "cejas" || nombre === "pelo1" || nombre === "pelo2") {
     const colorPelo = (COLORES_PELO_3D[a.colorPelo] ?? COLORES_PELO_3D[2]).color;
-    if (nombre === "cejas") m = std({ map: tex(`pelo${b === "h" ? 1 : 2}-neutro`), color: colorPelo, roughness: 0.8 });
-    else {
+    if (nombre === "cejas") {
+      m = std({ map: tex(`pelo${b === "h" ? 1 : 2}-neutro`), color: colorPelo, roughness: 0.8 });
+      hacerCejas(m, cara);
+    } else {
       const n = nombre.slice(4);
       m = std({ map: tex(`pelo${n}-neutro`), normalMap: tex(`pelo${n}-relieve`), color: colorPelo, roughness: 0.55, side: THREE.DoubleSide });
     }
@@ -188,6 +204,18 @@ export class Figura {
   private torsoReposo: THREE.Vector3[] | null = null;
   /** Los botones y medallas puestos (el primero se mira de cerca en la miniatura del pecho). */
   private pines: THREE.Object3D[] = [];
+  // ---- la vida (v2): la cara, la mirada y las manos
+  private cara: EstadoCara = nuevoEstadoCara();
+  private relojCara = new RelojCara(this.cara);
+  /** Hacia dónde mira (en el mundo): la cámara. */
+  private objetivo: THREE.Vector3 | null = null;
+  /** El frente, lo de arriba y la izquierda de la cabeza, en el espacio de su hueso (medidos en reposo). */
+  private ejesCabeza: { frente: THREE.Vector3; arriba: THREE.Vector3; izquierda: THREE.Vector3 } | null = null;
+  private deltaMirada = new THREE.Quaternion();
+  /** Los dedos en reposo (abiertos): las manos libres se abren un poco desde el puño de las animaciones. */
+  private dedos: { hueso: THREE.Bone; reposo: THREE.Quaternion; k: number; lado: "l" | "r" }[] = [];
+  /** La mano que sostiene algo (esa queda como la pide lo que sostiene). */
+  private manoOcupada: "l" | "r" | null = null;
 
   private constructor(a: Aspecto, cuerpo: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.aspecto = a;
@@ -232,10 +260,11 @@ export class Figura {
       if ((o as THREE.Mesh).isMesh) mallas.push(o as THREE.Mesh);
     });
     const parteDe = (m: THREE.Mesh) => partes.find((p) => p.archivo === m.userData.parte) ?? null;
-    const nombreDe = (m: THREE.Mesh) => (m.material as THREE.Material).name;
+    // (en los modelos de Quaternius los ojos traen el material de las cejas: se reconocen por el nombre de su malla)
+    const nombreDe = (m: THREE.Mesh) => (m.name === "Eyes" || m.parent?.name === "Eyes" ? "ojos" : (m.material as THREE.Material).name);
     const pedidas = new Set<string>();
     const vacia = new THREE.Texture();
-    for (const m of mallas) materialPara(nombreDe(m), parteDe(m), a, (n) => (pedidas.add(n), vacia)).dispose();
+    for (const m of mallas) materialPara(nombreDe(m), parteDe(m), a, (n) => (pedidas.add(n), vacia), f.cara).dispose();
     const listas = new Map(await Promise.all([...pedidas].map(async (n) => [n, await textura(n)] as const)));
     const hechos = new Map<string, THREE.MeshStandardMaterial>();
     for (const m of mallas) {
@@ -245,7 +274,7 @@ export class Figura {
       const clave = parte?.ropa?.uniforme && nombre === `ropa-${parte.ropa.traje}` ? `${nombre}|${m.uuid}` : `${nombre}|${m.userData.ranura ?? "cabeza"}`;
       let mat = hechos.get(clave);
       if (!mat) {
-        mat = materialPara(nombre, parte, a, (n) => listas.get(n) ?? vacia);
+        mat = materialPara(nombre, parte, a, (n) => listas.get(n) ?? vacia, f.cara);
         hechos.set(clave, mat);
         f.propios.push(mat);
       }
@@ -254,6 +283,7 @@ export class Figura {
       m.frustumCulled = false;
     }
     cuerpo.updateMatrixWorld(true);
+    f.medirVida();
     f.prepararUniforme();
     f.vestir();
     f.reposo = f.accion(POSE_DE_MANO[a.mano] ?? "Idle_Loop") ?? f.mezclador.clipAction(f.clips[0]);
@@ -276,6 +306,87 @@ export class Figura {
   private accion(nombre: string): THREE.AnimationAction | null {
     const c = THREE.AnimationClip.findByName(this.clips, nombre);
     return c ? this.mezclador.clipAction(c) : null;
+  }
+
+  // ---- la vida (v2)
+
+  /** Lo que se mide en reposo, antes de cualquier animación: los ejes de la cabeza y los dedos abiertos. */
+  private medirVida() {
+    const cab = this.huesos.get("Head");
+    if (cab) {
+      const q = cab.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+      this.ejesCabeza = { frente, arriba, izquierda: new THREE.Vector3().crossVectors(arriba, frente).normalize() };
+      // (la cabeza un poco más grande: proporción más amable, como la de los personajes de los juegos)
+      cab.scale.setScalar(ESCALA_CABEZA);
+    }
+    const apertura: Record<string, number> = { thumb: 0.45, index: 0.66, middle: 0.6, ring: 0.55, pinky: 0.5 };
+    for (const [nombre, h] of this.huesos) {
+      const m = /^(thumb|index|middle|ring|pinky)_0[123]_(l|r)$/.exec(nombre);
+      if (m) this.dedos.push({ hueso: h, reposo: h.quaternion.clone(), k: apertura[m[1]], lado: m[2] as "l" | "r" });
+    }
+  }
+
+  /** Hacia dónde mira (la cámara, en el mundo); null: hacia el frente. */
+  mirarA(p: THREE.Vector3 | null) {
+    if (!p) this.objetivo = null;
+    else (this.objetivo ??= new THREE.Vector3()).copy(p);
+  }
+
+  /** Lo que se le suma a la animación en cada cuadro: manos abiertas, la cabeza hacia quien lo mira y la cara. */
+  private vida(dt: number, instante: boolean) {
+    // las manos libres se abren (las animaciones de la biblioteca traen puños)
+    const plan = this.enGesto ? PLAN_GESTO[this.enGesto] : null;
+    if (!plan?.punos) {
+      for (const d of this.dedos) {
+        if (d.lado === this.manoOcupada && !plan?.manos) continue;
+        d.hueso.quaternion.slerp(d.reposo, d.k);
+      }
+    }
+    // la cabeza (y un poco el cuello) hacia quien lo mira, con tope y suave
+    const cab = this.huesos.get("Head"), cue = this.huesos.get("neck_01");
+    const mirada = new THREE.Vector2();
+    if (cab && cue && this.ejesCabeza) {
+      this.raiz.updateMatrixWorld(true);
+      const qc = cab.getWorldQuaternion(new THREE.Quaternion());
+      const frenteAhora = this.ejesCabeza.frente.clone().applyQuaternion(qc);
+      let meta = new THREE.Quaternion();
+      if (this.objetivo) {
+        const deseado = this.objetivo.clone().sub(cab.getWorldPosition(V())).normalize();
+        const frenteFigura = new THREE.Vector3(0, 0, 1).applyQuaternion(this.raiz.getWorldQuaternion(new THREE.Quaternion()));
+        const deFrente = THREE.MathUtils.smoothstep(frenteFigura.dot(deseado), -0.1, 0.55);
+        const peso = (this.enGesto ? 0.45 : 0.9) * deFrente;
+        meta.setFromUnitVectors(frenteAhora, deseado);
+        const ang = frenteAhora.angleTo(deseado);
+        if (ang > 0.6) meta = new THREE.Quaternion().slerp(meta, 0.6 / ang);
+        meta = new THREE.Quaternion().slerp(meta, peso);
+      }
+      this.deltaMirada.slerp(meta, instante ? 1 : Math.min(1, dt * 5));
+      const girar = (h: THREE.Bone, parte: number) => {
+        const dq = new THREE.Quaternion().slerp(this.deltaMirada, parte);
+        const qw = h.getWorldQuaternion(new THREE.Quaternion());
+        const qp = h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+        h.quaternion.copy(qp.multiply(dq.multiply(qw)));
+        h.updateMatrixWorld(true);
+      };
+      girar(cue, 0.35);
+      girar(cab, 0.65);
+      // lo que le falta a la cabeza lo hacen los ojos
+      if (this.objetivo) {
+        const qn = cab.getWorldQuaternion(new THREE.Quaternion()).invert();
+        const local = this.objetivo.clone().sub(cab.getWorldPosition(V())).normalize().applyQuaternion(qn);
+        const e = this.ejesCabeza;
+        const f = local.dot(e.frente);
+        if (f > 0.2) {
+          const giro = Math.atan2(local.dot(e.izquierda), f);
+          const alza = Math.atan2(local.dot(e.arriba), f);
+          mirada.set(THREE.MathUtils.clamp(giro * MIRADA_X, -0.045, 0.045), THREE.MathUtils.clamp(-alza * MIRADA_Y, -0.03, 0.03));
+        }
+      }
+    }
+    if (instante) this.relojCara.posar(mirada);
+    else this.relojCara.actualizar(dt, mirada, CEJAS_ALTO);
   }
 
   /** Lo que lleva la malla de sus vértices a donde están en reposo (en el mundo). */
@@ -515,6 +626,7 @@ export class Figura {
       o.matrix.makeBasis(x, y, afuera).setPosition(centro);
       o.matrix.decompose(o.position, o.quaternion, o.scale);
       this.atar(pieza, "lowerarm_l");
+      this.manoOcupada = "l";
     } else {
       const lado: "l" | "r" = pose === "Idle_Loop" ? "r" : this.y("hand_l") > this.y("hand_r") ? "l" : "r";
       const marco = this.agarre(lado);
@@ -536,6 +648,7 @@ export class Figura {
         }
       }
       this.atar(pieza, `hand_${lado}`);
+      this.manoOcupada = lado;
     }
     this.mano = o;
     this.mezclador.stopAllAction();
@@ -629,6 +742,7 @@ export class Figura {
     const plan = PLAN_GESTO[gesto];
     if (!plan) return 0;
     this.enGesto = gesto;
+    if (gesto === "celebrar" || plan.sorpresa) this.relojCara.sorprender(1.4);
     this.cola = [...plan.pasos];
     this.siguientePaso();
     return plan.pasos.reduce((s, p) => s + (p.seg ?? THREE.AnimationClip.findByName(this.clips, p.clip)?.duration ?? 0), 0);
@@ -673,6 +787,7 @@ export class Figura {
     this.mezclador.update(0);
     this.actual = this.reposo;
     this.enGesto = null;
+    this.vida(0, true);
     for (const f of this.vivos) f(t);
     this.ajustarColgante();
   }
@@ -692,6 +807,7 @@ export class Figura {
     this.reloj += dt;
     if (this.enGesto && this.reloj >= this.finDePaso) this.siguientePaso();
     this.mezclador.update(dt);
+    this.vida(dt, false);
     const plan = this.enGesto ? PLAN_GESTO[this.enGesto] : null;
     const paso = Math.min(1, dt * 9);
     if (this.mano) {
@@ -778,55 +894,13 @@ function nuevoRenderer(canvas: HTMLCanvasElement, conservar: boolean): THREE.Web
   return r;
 }
 
-let sombraContacto: THREE.Texture | null = null;
+/** Cuánto se gira la figura al presentarla (tres cuartos, como en las fotos de estudio); el pecho, de frente. */
+const GIRO: Record<Encuadre, number> = { cuerpo: 0.32, medio: 0.3, busto: 0.3, cara: 0.28, cabeza: 0.28, torso: 0.2, pecho: 0, piernas: 0.25, pies: 0.3 };
+/** Dónde se ve el piso (y su aro de luz). */
+const conPiso = (e: Encuadre) => e === "cuerpo" || e === "medio" || e === "piernas" || e === "pies";
 
-function montarEstudio(r: THREE.WebGLRenderer, escena: THREE.Scene, opacidadPiso: number, sombra = 1024): THREE.ShadowMaterial {
-  const pmrem = new THREE.PMREMGenerator(r);
-  const sala = new RoomEnvironment();
-  escena.environment = pmrem.fromScene(sala, 0.04).texture;
-  escena.environmentIntensity = 0.5;
-  pmrem.dispose();
-  (sala as unknown as { dispose?: () => void }).dispose?.();
-  escena.add(new THREE.HemisphereLight("#fff3e2", "#6b5643", 0.8));
-  const principal = new THREE.DirectionalLight("#fff0da", 2.8);
-  principal.position.set(2.0, 4.2, 3.2);
-  principal.castShadow = true;
-  principal.shadow.mapSize.set(sombra, sombra);
-  Object.assign(principal.shadow.camera, { left: -1.2, right: 1.2, top: 2.4, bottom: -0.2, near: 0.5, far: 12 });
-  principal.shadow.bias = -0.0003;
-  principal.shadow.normalBias = 0.02;
-  principal.shadow.radius = 5;
-  escena.add(principal);
-  const contorno = new THREE.DirectionalLight("#cfe0ff", 2.2);
-  contorno.position.set(-2.6, 3.0, -3.2);
-  escena.add(contorno);
-  const relleno = new THREE.DirectionalLight("#ffe0c2", 0.55);
-  relleno.position.set(-3, 1.4, 2.2);
-  escena.add(relleno);
-  const pisoMat = new THREE.ShadowMaterial({ opacity: opacidadPiso });
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), pisoMat);
-  piso.rotation.x = -Math.PI / 2;
-  piso.receiveShadow = true;
-  escena.add(piso);
-  if (!sombraContacto) {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const g = c.getContext("2d")!;
-    const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    rg.addColorStop(0, "rgba(0,0,0,0.55)");
-    rg.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 128, 128);
-    sombraContacto = new THREE.CanvasTexture(c);
-  }
-  const contacto = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: sombraContacto, transparent: true, depthWrite: false }));
-  contacto.rotation.x = -Math.PI / 2;
-  contacto.position.y = 0.002;
-  escena.add(contacto);
-  return pisoMat;
-}
-
-function encuadrar(camara: THREE.PerspectiveCamera, f: Figura, encuadre: Encuadre, aspecto: number, giro = 0) {
+/** Pone la cámara para ver ese encuadre; devuelve el punto al que mira. */
+function encuadrar(camara: THREE.PerspectiveCamera, f: Figura, encuadre: Encuadre, aspecto: number, giro = 0): THREE.Vector3 {
   const m = f.marco(encuadre);
   const fov = encuadre === "cuerpo" ? 24 : 20;
   const alto = m.arriba - m.abajo;
@@ -840,7 +914,10 @@ function encuadrar(camara: THREE.PerspectiveCamera, f: Figura, encuadre: Encuadr
   camara.position.set(m.cx + Math.sin(giro) * dist, medio + dist * 0.05, m.cz + Math.cos(giro) * dist);
   camara.lookAt(m.cx, medio, m.cz);
   camara.updateProjectionMatrix();
+  return new THREE.Vector3(m.cx, medio, m.cz);
 }
+
+type Toma = { pos: THREE.Vector3; mira: THREE.Vector3; fov: number };
 
 /** Compila los sombreadores sin trabar la página (donde el navegador lo permite); `en`: con la luz de esa escena. */
 async function compilar(r: THREE.WebGLRenderer, que: THREE.Object3D, camara: THREE.Camera, en: THREE.Scene | null = null) {
@@ -853,13 +930,20 @@ async function compilar(r: THREE.WebGLRenderer, que: THREE.Object3D, camara: THR
 
 // ---------------------------------------------------------------- una vista viva (con su propio lienzo)
 
-export type OpcionesEscenario = { encuadre?: Encuadre; oscuro?: boolean; fps?: number; gestos?: boolean; calidad?: "alta" | "media" };
+export type OpcionesEscenario = { encuadre?: Encuadre; oscuro?: boolean; fps?: number; gestos?: boolean; calidad?: "alta" | "media"; /** Las brasas que suben detrás. */ brasas?: boolean };
+
+let ultimoEscenario: Escenario | null = null;
+
+/** Lo que cuesta dibujar la última vista viva que se abrió (para el banco del personaje, en el panel). */
+export function medidasUltimoEscenario(): { llamadas: number; triangulos: number; geometrias: number; texturas: number } | null {
+  return ultimoEscenario?.medidas() ?? null;
+}
 
 export class Escenario {
   private renderer: THREE.WebGLRenderer;
   private escena = new THREE.Scene();
   private camara = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
-  private piso: THREE.ShadowMaterial;
+  private estudio: Estudio;
   private figura: Figura | null = null;
   private pedido = 0;
   private muerto = false;
@@ -874,13 +958,23 @@ export class Escenario {
   private gestos: boolean;
   private ancho = 1;
   private alto = 1;
+  /** Adónde mira la cámara y, si se está acercando a otro encuadre, de dónde viene y adónde va. */
+  private mira = new THREE.Vector3();
+  private viaje: { desde: Toma; hasta: Toma; t: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement, op: OpcionesEscenario = {}) {
     this.renderer = nuevoRenderer(canvas, false);
-    this.piso = montarEstudio(this.renderer, this.escena, op.oscuro ? 0.42 : 0.22, op.calidad === "alta" ? 1024 : 512);
+    this.estudio = montarEstudio(this.renderer, this.escena, { oscuro: !!op.oscuro, sombra: op.calidad === "alta" ? 1024 : 512, brasas: !!op.brasas });
     this.encuadre = op.encuadre ?? "cuerpo";
+    this.estudio.conPiso(conPiso(this.encuadre));
     this.fps = op.fps ?? 30;
     this.gestos = op.gestos ?? true;
+    ultimoEscenario = this;
+  }
+
+  medidas() {
+    const i = this.renderer.info;
+    return { llamadas: i.render.calls, triangulos: i.render.triangles, geometrias: i.memory.geometries, texturas: i.memory.textures };
   }
 
   /** Pone (o cambia) la figura; termina cuando ya se dibujó (false si otra la reemplazó antes). */
@@ -891,7 +985,11 @@ export class Escenario {
       f.dispose();
       return false;
     }
-    f.raiz.rotation.y = this.giro;
+    f.raiz.rotation.y = this.giro + GIRO[this.encuadre];
+    f.posar(0.6);
+    // (ya encuadrada, mira a la cámara desde el primer cuadro)
+    encuadrar(this.camara, f, this.encuadre, this.ancho / this.alto);
+    f.mirarA(this.camara.position);
     f.posar(0.6);
     // (se compila aparte, con la luz de esta escena, y entra ya lista: nunca se ven dos figuras a la vez)
     await compilar(this.renderer, f.raiz, this.camara, this.escena);
@@ -918,26 +1016,53 @@ export class Escenario {
     this.dibujar(0);
   }
 
+  /** Cambia lo que se ve; en la vista viva la cámara se acerca (o se aleja) sola, como en los vestidores de los juegos. */
   ponerEncuadre(e: Encuadre) {
+    if (e === this.encuadre) return;
+    const suave = this.activo && !!this.figura && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const desde: Toma = { pos: this.camara.position.clone(), mira: this.mira.clone(), fov: this.camara.fov };
     this.encuadre = e;
+    this.estudio.conPiso(conPiso(e));
+    if (this.figura) this.figura.raiz.rotation.y = this.giro + GIRO[e];
     this.encuadrar();
+    if (suave) {
+      this.viaje = { desde, hasta: { pos: this.camara.position.clone(), mira: this.mira.clone(), fov: this.camara.fov }, t: 0 };
+      this.seguirViaje(0);
+    }
     this.dibujar(0);
   }
 
+  private seguirViaje(dt: number) {
+    const v = this.viaje;
+    if (!v) return;
+    v.t = Math.min(1, v.t + dt / 0.55);
+    const k = v.t < 0.5 ? 4 * v.t ** 3 : 1 - (-2 * v.t + 2) ** 3 / 2;
+    this.camara.position.lerpVectors(v.desde.pos, v.hasta.pos, k);
+    const mira = new THREE.Vector3().lerpVectors(v.desde.mira, v.hasta.mira, k);
+    this.camara.fov = v.desde.fov + (v.hasta.fov - v.desde.fov) * k;
+    this.camara.near = Math.min(v.desde.pos.distanceTo(v.desde.mira), v.hasta.pos.distanceTo(v.hasta.mira)) * 0.2;
+    this.camara.lookAt(mira);
+    this.camara.updateProjectionMatrix();
+    if (v.t >= 1) {
+      this.viaje = null;
+      this.encuadrar();
+    }
+  }
+
   oscuro(si: boolean) {
-    this.piso.opacity = si ? 0.42 : 0.22;
+    this.estudio.oscuro(si);
     this.dibujar(0);
   }
 
   private encuadrar() {
-    if (this.figura) encuadrar(this.camara, this.figura, this.encuadre, this.ancho / this.alto);
+    if (this.figura) this.mira = encuadrar(this.camara, this.figura, this.encuadre, this.ancho / this.alto);
   }
 
   /** Gira la figura (arrastrando el dedo). */
   girar(radianes: number) {
     this.impulso = 0;
     this.giro += radianes;
-    if (this.figura) this.figura.raiz.rotation.y = this.giro;
+    if (this.figura) this.figura.raiz.rotation.y = this.giro + GIRO[this.encuadre];
     if (!this.activo) this.dibujar(0);
   }
 
@@ -978,7 +1103,7 @@ export class Escenario {
       if (Math.abs(this.impulso) > 0.01) {
         this.giro += this.impulso * dt;
         this.impulso *= Math.pow(0.04, dt);
-        f.raiz.rotation.y = this.giro;
+        f.raiz.rotation.y = this.giro + GIRO[this.encuadre];
       }
       // de vez en cuando hace su gesto
       if (this.gestos && f.aspecto.gesto !== "tranquilo" && !f.ocupada) {
@@ -988,26 +1113,23 @@ export class Escenario {
           this.proximoGesto = 8 + Math.random() * 5;
         }
       }
+      if (this.viaje) this.seguirViaje(dt);
+      f.mirarA(this.camara.position);
       f.actualizar(dt);
     }
+    this.estudio.actualizar(dt, this.camara, this.renderer.domElement.height);
     this.renderer.render(this.escena, this.camara);
   }
 
   dispose() {
     if (this.muerto) return;
     this.muerto = true;
+    if (ultimoEscenario === this) ultimoEscenario = null;
     this.detener();
     this.pedido++;
     this.figura?.dispose();
     this.figura = null;
-    this.escena.environment?.dispose();
-    this.escena.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        m.geometry.dispose();
-        (m.material as THREE.Material).dispose();
-      }
-    });
+    this.estudio.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
@@ -1015,7 +1137,7 @@ export class Escenario {
 
 // ---------------------------------------------------------------- retratos (un solo lienzo para todos)
 
-let retratista: { renderer: THREE.WebGLRenderer; escena: THREE.Scene; camara: THREE.PerspectiveCamera } | null = null;
+let retratista: { renderer: THREE.WebGLRenderer; escena: THREE.Scene; camara: THREE.PerspectiveCamera; estudio: Estudio } | null = null;
 let cola: Promise<unknown> = Promise.resolve();
 let soltarReloj: ReturnType<typeof setTimeout> | undefined;
 
@@ -1031,15 +1153,19 @@ export function retratar(a: Aspecto, op: { ancho: number; alto: number; encuadre
         const canvas = document.createElement("canvas");
         const renderer = nuevoRenderer(canvas, true);
         const escena = new THREE.Scene();
-        montarEstudio(renderer, escena, 0.28, 1024);
-        retratista = { renderer, escena, camara: new THREE.PerspectiveCamera(24, 1, 0.1, 30) };
+        const estudio = montarEstudio(renderer, escena, { oscuro: false, sombra: 1024, brasas: false });
+        retratista = { renderer, escena, camara: new THREE.PerspectiveCamera(24, 1, 0.1, 30), estudio };
       }
-      const { renderer, escena, camara } = retratista;
+      const { renderer, escena, camara, estudio } = retratista;
       renderer.setPixelRatio(1);
       renderer.setSize(Math.max(8, Math.round(op.ancho)), Math.max(8, Math.round(op.alto)), false);
       escena.add(f.raiz);
+      f.raiz.rotation.y = GIRO[op.encuadre];
       f.posar(op.t ?? 0.6);
       encuadrar(camara, f, op.encuadre, op.ancho / op.alto);
+      f.mirarA(camara.position);
+      f.posar(op.t ?? 0.6);
+      estudio.conPiso(conPiso(op.encuadre));
       await compilar(renderer, escena, camara);
       renderer.render(escena, camara);
       return await new Promise<Blob | null>((res) => renderer.domElement.toBlob(res, "image/webp", 0.9));
@@ -1048,6 +1174,7 @@ export function retratar(a: Aspecto, op: { ancho: number; alto: number; encuadre
       // (si nadie pide más en un rato, se suelta el lienzo y su memoria)
       soltarReloj = setTimeout(() => {
         if (!retratista) return;
+        retratista.estudio.dispose();
         retratista.renderer.dispose();
         retratista.renderer.forceContextLoss();
         retratista = null;

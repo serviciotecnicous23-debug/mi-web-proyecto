@@ -4,11 +4,11 @@
 // del laboratorio ministerial, solo la Administración) e Historial. Cada rol
 // ve lo que le toca (shared/academia-permisos.ts): solo el administrador administra; el equipo del ministerio y las
 // iglesias aliadas solo consultan (las iglesias, a los alumnos de su iglesia).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, FlaskConical, History, Inbox, LayoutDashboard, Lock, LockOpen, Search, ShieldCheck, SlidersHorizontal, Users,
+  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, FlaskConical, History, Inbox, LayoutDashboard, Lock, LockOpen, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -33,6 +33,8 @@ import { ActividadYDatos, Cifras, LoQueTeToca, NecesitanAyuda, Tendencias, type 
 import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/components/academia/panel-materias";
 import { CSV_LABORATORIO, InformeLaboratorio } from "@/components/academia/laboratorio-informe";
 import { PanelPracticas } from "@/components/practicas/panel";
+// (el banco del personaje trae el 3D: se baja solo al abrir su sección)
+const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
 
 const ORDEN_ESTATUS: EstatusAlumno[] = ["aspirante", "activo", "pausa", "egresado", "graduado", "retirado"];
 const SELECT =
@@ -593,7 +595,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
   );
 }
 
-const SECCIONES = ["inicio", "pendientes", "alumnos", "materias", "practicas", "laboratorio", "historial", "permisos"] as const;
+const SECCIONES = ["inicio", "pendientes", "alumnos", "materias", "practicas", "laboratorio", "personaje", "historial", "permisos"] as const;
 type Seccion = (typeof SECCIONES)[number];
 /** Los nombres de antes (los avisos de la campana y los enlaces guardados siguen funcionando). */
 const ALIAS: Record<string, Seccion> = { resumen: "inicio", revisar: "pendientes", contenido: "materias", registro: "historial" };
@@ -665,6 +667,7 @@ export default function AcademiaDireccion() {
     { id: "materias", texto: "Materias", icono: BookOpen },
     { id: "practicas", texto: "Prácticas", icono: Flame, si: !!d.puede.contenido },
     { id: "laboratorio", texto: "Laboratorio", icono: FlaskConical, si: !!d.puede.laboratorio },
+    { id: "personaje", texto: "Personaje", icono: Shirt, si: administra },
     { id: "historial", texto: "Historial", icono: History },
   ];
   return (
@@ -729,6 +732,11 @@ export default function AcademiaDireccion() {
           {seccion === "materias" && <PanelMaterias key={verMaterias?.vez ?? 0} d={d} inicial={verMaterias?.v} />}
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}
           {seccion === "laboratorio" && d.puede.laboratorio && <InformeLaboratorio enlaceAlumno={enlaces.alumno} />}
+          {seccion === "personaje" && administra && (
+            <Suspense fallback={<Cargando />}>
+              <BancoPersonaje />
+            </Suspense>
+          )}
           {seccion === "historial" && <HistorialSeccion d={d} />}
           {seccion === "permisos" && <Permisos role={user?.role} />}
         </div>

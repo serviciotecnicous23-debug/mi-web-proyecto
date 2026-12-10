@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { ESPECIALES_LOGRO, FAMILIAS_LOGRO, type Abiertos } from "./academia-logros";
 import { NIVELES_FUEGO } from "./practicas";
 import {
-  BASES, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial, aspectoQueSeVe,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial, aspectoQueSeVe,
   comoSeAbre, conPrendas, huellaAspecto, loQueAbre3D, nombrePrenda, normalizarAspecto, normalizarPecho, prendaAbierta, prendaPuesta,
   requisitoCumplido, vestirSolo3D, type Aspecto,
 } from "./academia-personaje";
@@ -164,7 +164,20 @@ test("la huella cambia con lo que se ve y los catálogos de colores están compl
   assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, piel: a.piel + 1 }));
   assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, torso: "torso:estudio-azul" }));
   assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, pecho: ["pecho:medalla-oro"] }));
+  assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, ojos: 3 }));
   assert.equal(PIELES_3D.length, 10);
   assert.equal(COLORES_PELO_3D.length, 10);
   assert.ok(PRENDAS_3D.every((p) => !p.req || prendaAbierta(p, todo)));
+});
+
+test("el color de los ojos (v2): libre, con tope, y en café para los guardados antes", () => {
+  assert.equal(COLORES_OJOS_3D[0].color, null, "el primero es el de la textura, sin teñir");
+  assert.equal(new Set(COLORES_OJOS_3D.map((c) => c.nombre)).size, COLORES_OJOS_3D.length);
+  assert.equal(normalizarAspecto({ base: "m", ojos: 6 })?.ojos, 6);
+  assert.equal(normalizarAspecto({ base: "h", ojos: COLORES_OJOS_3D.length })?.ojos, 0);
+  assert.equal(normalizarAspecto({ base: "h", ojos: "azul" })?.ojos, 0);
+  // (un personaje guardado antes del color de ojos sigue igual, con los ojos de siempre)
+  const viejo = { base: "m", piel: 4, pelo: "largo", colorPelo: 3, barba: false, gesto: "tranquilo" };
+  assert.equal(normalizarAspecto(viejo)?.ojos, 0);
+  assert.equal(normalizarAspecto(viejo)?.piel, 4);
 });

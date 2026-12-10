@@ -24,7 +24,7 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // Listas que validan palabras en español (Basta): no se traducen nunca.
 // El motor 3D del personaje tampoco: es código de dibujo (sombreadores, nombres de animaciones) y el lema impreso en el
 // uniforme, que va en español como el de verdad.
-const NUNCA = [/^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
+const NUNCA = [/^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -82,6 +82,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (tipo === "palabra") return /^\p{L}+( \p{L}+)*$/u.test(n) && n.replace(/\s/g, "").length >= 3;
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
+  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -124,6 +125,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   if (/^(https?:|\/|\.\/|@\/|#)/.test(patron) || /^[\w{}\-/.:?=&%]+$/.test(patron)) return;
   if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
+  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
   const c = (catalogos[cat] ??= {});
   const e = (c[patron] ??= { f: [], t: tipo });
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);

@@ -16,7 +16,7 @@ import type { Encuadre, Escenario } from "./motor";
 export type { Encuadre };
 
 /** Sube si cambia cómo se dibuja el personaje: los retratos guardados en los aparatos se hacen de nuevo. */
-const VERSION_RETRATO = 1;
+const VERSION_RETRATO = 2;
 
 // ---------------------------------------------------------------- el motor y lo que puede el aparato
 
@@ -297,7 +297,7 @@ export function Personaje3D({
     cargarMotor()
       .then((m) => {
         if (!sigue) return;
-        e = new m.Escenario(c, { encuadre, oscuro, gestos: !quieto, calidad: girable ? "alta" : "media", fps: girable ? 60 : 30 });
+        e = new m.Escenario(c, { encuadre, oscuro, gestos: !quieto, calidad: girable ? "alta" : "media", fps: girable ? 60 : 30, brasas: !quieto });
         esc.current = e;
         const r = caja.current?.getBoundingClientRect();
         e.tamano(r?.width || w || alto * RAZON[encuadre], r?.height || alto, dpr());

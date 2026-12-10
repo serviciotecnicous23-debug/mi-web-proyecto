@@ -36,6 +36,18 @@ export const COLORES_PELO_3D: readonly { color: string; nombre: string }[] = [
   { color: "#e6e0d4", nombre: "Blanco" },
 ];
 
+/** El color de los ojos (v2); el primero es el de la textura, sin teñir. */
+export const COLORES_OJOS_3D: readonly { color: string | null; nombre: string }[] = [
+  { color: null, nombre: "Café" },
+  { color: "#3a2316", nombre: "Café oscuro" },
+  { color: "#7a5a2e", nombre: "Avellana" },
+  { color: "#a8742a", nombre: "Miel" },
+  { color: "#4f7d3c", nombre: "Verde" },
+  { color: "#6f8494", nombre: "Gris" },
+  { color: "#3f74b9", nombre: "Azul" },
+  { color: "#1b1411", nombre: "Negro" },
+];
+
 /** Los peinados de cada base (cabello corto para ellos y largo para ellas, como se acostumbra en la iglesia). */
 export const PEINADOS_3D: readonly { id: string; nombre: string; base: Base }[] = [
   { id: "raya", nombre: "Corto con raya", base: "h" },
@@ -172,6 +184,8 @@ export type Aspecto = {
   piel: number;
   pelo: string;
   colorPelo: number;
+  /** El color de los ojos (COLORES_OJOS_3D); los guardados antes de v2 no lo traen y quedan en café. */
+  ojos: number;
   barba: boolean;
   gesto: string;
   /** Botones y medallas prendidos sobre la ropa (hasta MAX_PECHO). */
@@ -184,6 +198,7 @@ export function aspectoInicial(base: Base): Aspecto {
     piel: 3,
     pelo: base === "h" ? "raya" : "largo",
     colorPelo: 2,
+    ojos: 0,
     barba: false,
     gesto: "tranquilo",
     torso: "torso:estudio",
@@ -241,6 +256,7 @@ export function normalizarAspecto(x: unknown, abiertos?: Abiertos): Aspecto | nu
     piel: entero(o.piel, PIELES_3D.length, def.piel),
     pelo: PEINADOS_3D.some((p) => p.id === o.pelo && p.base === base) ? (o.pelo as string) : def.pelo,
     colorPelo: entero(o.colorPelo, COLORES_PELO_3D.length, def.colorPelo),
+    ojos: entero(o.ojos, COLORES_OJOS_3D.length, def.ojos),
     barba: base === "h" && o.barba === true,
   };
   const g = typeof o.gesto === "string" ? gesto3D(o.gesto) : null;
@@ -336,7 +352,7 @@ export const aspectoAuto = (guardado: unknown) => !(guardado && typeof guardado 
 
 /** Una huella corta del aspecto (para guardar su retrato en el aparato). */
 export function huellaAspecto(p: Aspecto): string {
-  const s = JSON.stringify([p.base, p.piel, p.pelo, p.colorPelo, p.barba, ...RANURAS_3D.map((r) => p[r.id]), p.pecho]);
+  const s = JSON.stringify([p.base, p.piel, p.pelo, p.colorPelo, p.ojos ?? 0, p.barba, ...RANURAS_3D.map((r) => p[r.id]), p.pecho]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
