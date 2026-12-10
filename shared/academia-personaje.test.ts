@@ -1,0 +1,170 @@
+// El personaje de estudio 3D (shared/academia-personaje.ts): que todo se pueda ganar, que lo guardado sea siempre válido
+// y que vestirse solo no toque lo que cada quien eligió de sí mismo.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ESPECIALES_LOGRO, FAMILIAS_LOGRO, type Abiertos } from "./academia-logros";
+import { NIVELES_FUEGO } from "./practicas";
+import {
+  BASES, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial, aspectoQueSeVe,
+  comoSeAbre, conPrendas, huellaAspecto, loQueAbre3D, nombrePrenda, normalizarAspecto, normalizarPecho, prendaAbierta, prendaPuesta,
+  requisitoCumplido, vestirSolo3D, type Aspecto,
+} from "./academia-personaje";
+
+const nada: Abiertos = { rangos: {}, especiales: [], fuego: 1 };
+const todo: Abiertos = {
+  rangos: Object.fromEntries(FAMILIAS_LOGRO.map((f) => [f.id, 5])),
+  especiales: ESPECIALES_LOGRO.map((e) => e.id),
+  fuego: NIVELES_FUEGO.length,
+};
+
+test("los ids no se repiten y cada prenda tiene nombre, rareza y una ranura que existe", () => {
+  const ids = [...PRENDAS_3D.map((p) => p.id), ...GESTOS_3D.map((g) => `gesto:${g.id}`)];
+  assert.equal(new Set(ids).size, ids.length);
+  const ranuras = new Set<string>([...RANURAS_3D.map((r) => r.id), "pecho"]);
+  for (const p of PRENDAS_3D) {
+    assert.ok(ranuras.has(p.ranura), p.id);
+    assert.ok(p.id.startsWith(`${p.ranura}:`), p.id);
+    assert.ok(p.nombre.trim().length > 0, p.id);
+    assert.ok(p.rareza >= 1 && p.rareza <= 4, p.id);
+    assert.equal(nombrePrenda(p.id), p.nombre);
+  }
+});
+
+test("todo lo que se gana se puede ganar: logros, especiales y niveles de fuego que existen", () => {
+  for (const x of [...PRENDAS_3D, ...GESTOS_3D]) {
+    const r = x.req;
+    if (!r) continue;
+    if ("logro" in r) {
+      assert.ok(FAMILIAS_LOGRO.some((f) => f.id === r.logro), `${x.id}: no existe el logro ${r.logro}`);
+      assert.ok(r.rango >= 1 && r.rango <= 5, x.id);
+    } else if ("especial" in r) {
+      assert.ok(ESPECIALES_LOGRO.some((e) => e.id === r.especial), `${x.id}: no existe el especial ${r.especial}`);
+    } else {
+      assert.ok(r.fuego >= 1 && r.fuego <= NIVELES_FUEGO.length, x.id);
+    }
+    assert.ok(comoSeAbre(r).length > 0, x.id);
+    assert.ok(requisitoCumplido(r, todo), x.id);
+    assert.ok(!requisitoCumplido(r, nada) || ("fuego" in r && r.fuego === 1), `${x.id} no debería estar abierto sin logros`);
+  }
+});
+
+test("hay de qué ganar en cada ranura, para todos los niveles y en varias facetas", () => {
+  for (const r of [...RANURAS_3D.map((x) => x.id), "pecho"]) {
+    const deEsta = PRENDAS_3D.filter((p) => p.ranura === r);
+    assert.ok(deEsta.some((p) => p.req), `${r}: nada que ganar`);
+    if (r !== "pecho") assert.ok(deEsta.some((p) => !p.req), `${r}: sin algo libre para empezar`);
+  }
+  const facetas = new Set(PRENDAS_3D.map((p) => (p.req && "logro" in p.req ? p.req.logro : null)).filter(Boolean));
+  assert.ok(facetas.size >= 10, `solo ${facetas.size} logros abren ropa`);
+  for (const rareza of [1, 2, 3, 4]) assert.ok(PRENDAS_3D.some((p) => p.rareza === rareza && p.req), `sin prendas ganables de rareza ${rareza}`);
+  // los uniformes del ministerio y de la radio, y botones y medallas para el pecho
+  assert.ok(PRENDAS_3D.some((p) => p.id === "torso:uniforme"));
+  assert.ok(PRENDAS_3D.some((p) => p.id === "torso:uniforme-radio"));
+  assert.ok(PRENDAS_3D.filter((p) => p.id.startsWith("pecho:boton")).length >= 5);
+  assert.ok(PRENDAS_3D.filter((p) => p.id.startsWith("pecho:medalla")).length >= 5);
+});
+
+test("el personaje inicial de hombre y de mujer es válido y solo lleva lo libre", () => {
+  for (const b of BASES) {
+    const a = aspectoInicial(b.id);
+    assert.deepEqual(normalizarAspecto(a, nada), a);
+    for (const r of RANURAS_3D) {
+      const p = PRENDAS_3D.find((x) => x.id === a[r.id]);
+      assert.ok(p && p.ranura === r.id && !p.req, `${b.id}/${r.id}`);
+    }
+    assert.ok(PEINADOS_3D.some((p) => p.id === a.pelo && p.base === b.id));
+    assert.equal(a.pecho.length, 0);
+  }
+});
+
+test("lo que llega se arregla: sin base no hay personaje y lo desconocido o cerrado vuelve a lo de siempre", () => {
+  assert.equal(normalizarAspecto(null), null);
+  assert.equal(normalizarAspecto({ piel: 2 }), null);
+  assert.equal(normalizarAspecto({ base: "x" }), null);
+  const raro = normalizarAspecto(
+    { base: "m", piel: 99, pelo: "raya", colorPelo: -1, barba: true, torso: "torso:camino-honor", mano: "nada:raro", gesto: "salto", pecho: ["pecho:medalla-oro"] },
+    nada,
+  )!;
+  const def = aspectoInicial("m");
+  assert.equal(raro.piel, def.piel);
+  assert.equal(raro.pelo, def.pelo, "el peinado de hombre no se le pone a una mujer");
+  assert.equal(raro.colorPelo, def.colorPelo);
+  assert.equal(raro.barba, false, "las mujeres no llevan barba");
+  assert.equal(raro.torso, def.torso, "una prenda cerrada no se guarda");
+  assert.equal(raro.mano, def.mano);
+  assert.equal(raro.gesto, def.gesto);
+  assert.deepEqual(raro.pecho, []);
+  // con todo abierto, se queda lo elegido
+  const bien = normalizarAspecto({ ...def, torso: "torso:camino-honor", pecho: ["pecho:medalla-oro"] }, todo)!;
+  assert.equal(bien.torso, "torso:camino-honor");
+  assert.deepEqual(bien.pecho, ["pecho:medalla-oro"]);
+});
+
+test("en el pecho van hasta 3, sin repetir y solo botones y medallas", () => {
+  const pecho = PRENDAS_3D.filter((p) => p.ranura === "pecho").map((p) => p.id);
+  const lista = normalizarPecho([pecho[0], pecho[0], "torso:uniforme", pecho[1], pecho[2], pecho[3]], todo);
+  assert.deepEqual(lista, [pecho[0], pecho[1], pecho[2]]);
+  assert.equal(lista.length, MAX_PECHO);
+  // ponerse uno más quita el más viejo
+  let a: Aspecto = { ...aspectoInicial("h"), pecho: [pecho[0], pecho[1], pecho[2]] };
+  a = conPrendas(a, [pecho[3]]);
+  assert.deepEqual(a.pecho, [pecho[1], pecho[2], pecho[3]]);
+  assert.ok(prendaPuesta(a, pecho[3]) && !prendaPuesta(a, pecho[0]));
+});
+
+test("vestirse solo pone lo más raro que ganó y no toca piel, pelo ni barba", () => {
+  const yo: Aspecto = { ...aspectoInicial("h"), piel: 8, pelo: "rapado", colorPelo: 7, barba: true };
+  const vestido = vestirSolo3D(yo, todo);
+  assert.equal(vestido.piel, 8);
+  assert.equal(vestido.pelo, "rapado");
+  assert.equal(vestido.colorPelo, 7);
+  assert.equal(vestido.barba, true);
+  for (const r of RANURAS_3D) {
+    const puesta = PRENDAS_3D.find((p) => p.id === vestido[r.id])!;
+    const mejor = Math.max(...PRENDAS_3D.filter((p) => p.ranura === r.id && p.req).map((p) => p.rareza));
+    assert.equal(puesta.rareza, mejor, r.id);
+  }
+  assert.equal(vestido.pecho.length, MAX_PECHO);
+  // sin nada ganado, se queda como estaba
+  assert.deepEqual(vestirSolo3D(yo, nada), { ...yo, pecho: [] });
+});
+
+test("lo que se ve: se viste solo mientras no lo vista a mano", () => {
+  const guardado = { ...aspectoInicial("m"), torso: "torso:estudio-azul" };
+  assert.equal(aspectoAuto(guardado), true);
+  assert.equal(aspectoAuto({ ...guardado, auto: false }), false);
+  assert.notEqual(aspectoQueSeVe(guardado, todo)!.torso, "torso:estudio-azul");
+  assert.equal(aspectoQueSeVe({ ...guardado, auto: false }, todo)!.torso, "torso:estudio-azul");
+  assert.equal(aspectoQueSeVe(null, todo), null);
+});
+
+test("cada logro sabe lo que abre, y lo que abre se abre con él", () => {
+  for (const f of FAMILIAS_LOGRO) {
+    for (let rango = 1; rango <= 5; rango++) {
+      for (const id of loQueAbre3D(f.id, rango)) {
+        const x = id.startsWith("gesto:") ? GESTOS_3D.find((g) => `gesto:${g.id}` === id) : PRENDAS_3D.find((p) => p.id === id);
+        assert.ok(x, id);
+        const abiertos: Abiertos = { rangos: { [f.id]: rango }, especiales: [], fuego: 1 };
+        assert.ok(requisitoCumplido(x!.req, abiertos), id);
+      }
+    }
+  }
+  for (const e of ESPECIALES_LOGRO) for (const id of loQueAbre3D(`esp:${e.id}`, 1)) assert.ok(nombrePrenda(id), id);
+  const ganables = [...PRENDAS_3D, ...GESTOS_3D].filter((x) => x.req).length;
+  let abiertas = 0;
+  for (const f of FAMILIAS_LOGRO) for (let r = 1; r <= 5; r++) abiertas += loQueAbre3D(f.id, r).length;
+  for (const e of ESPECIALES_LOGRO) abiertas += loQueAbre3D(`esp:${e.id}`, 1).length;
+  for (let n = 1; n <= NIVELES_FUEGO.length; n++) abiertas += loQueAbre3D("fuego", n).length;
+  assert.equal(abiertas, ganables, "alguna prenda no la abre ningún logro");
+});
+
+test("la huella cambia con lo que se ve y los catálogos de colores están completos", () => {
+  const a = aspectoInicial("h");
+  assert.equal(huellaAspecto(a), huellaAspecto({ ...a }));
+  assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, piel: a.piel + 1 }));
+  assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, torso: "torso:estudio-azul" }));
+  assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, pecho: ["pecho:medalla-oro"] }));
+  assert.equal(PIELES_3D.length, 10);
+  assert.equal(COLORES_PELO_3D.length, 10);
+  assert.ok(PRENDAS_3D.every((p) => !p.req || prendaAbierta(p, todo)));
+});

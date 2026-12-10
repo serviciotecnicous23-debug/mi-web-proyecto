@@ -10,6 +10,7 @@
  * califica server/academia-practicas-calificar.ts.
  */
 import type { LogroNuevo, Personaje } from "./academia-logros";
+import type { Aspecto } from "./academia-personaje";
 import type { NivelN, Pesos } from "./academia-base";
 
 // ---------------------------------------------------------------- las piezas
@@ -504,6 +505,8 @@ export type ResultadoPractica = {
   logros?: LogroNuevo[];
   /** (8-dic) Cómo se ve su personaje después de esta práctica (vestido solo con lo nuevo, si así lo tiene). */
   personaje?: Personaje | null;
+  /** (9-dic) Su personaje 3D después de esta práctica (null si todavía no lo creó). */
+  aspecto?: Aspecto | null;
   mejor: number | null;
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;
@@ -600,7 +603,20 @@ export type CaminoMateria = {
   clasificacion: {
     puesto: number | null;
     total: number;
-    filas: { puesto: number; nombre: string; puntos: number; estrellas: number; yo: boolean; oculto: boolean; personaje?: Personaje | null }[];
+    filas: {
+      puesto: number;
+      nombre: string;
+      puntos: number;
+      estrellas: number;
+      yo: boolean;
+      oculto: boolean;
+      personaje?: Personaje | null;
+      /** (9-dic) Su personaje 3D, su foto en la lista (null si no lo creó o se oculta). */
+      aspecto?: Aspecto | null;
+      /** (9-dic) Cuántos logros tiene y los que eligió mostrar (para verlo al tocar su foto). */
+      logros?: number;
+      vitrina?: { id: string; rango: number }[];
+    }[];
   } | null;
   /** Los puntos extra de la materia (con la materia aprobada por el curso): los que tiene y los que puede ganar. */
   reto: { abierto: boolean; extra: number; posible: number; dominadas: number; lecciones: number; base: number; nota: number } | null;

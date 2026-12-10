@@ -10,8 +10,8 @@
 // para la siguiente). «Repasa lo que fallaste»: cada error en una tarjeta que se voltea con la respuesta y la frase de
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
-import { Personaje } from "@/components/academia/personaje";
-import type { Personaje as DatosPersonaje } from "@shared/academia-logros";
+import { Personaje3D } from "@/components/academia/personaje3d";
+import type { Aspecto } from "@shared/academia-personaje";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
@@ -470,9 +470,9 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
 
 /**
  * La tarjeta del nivel: la barra de todas sus prácticas se llena con lo que ganó en esta y, si sube, lo celebra. (8-dic)
- * Al lado, su personaje (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
+ * Al lado, su personaje 3D (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
  */
-function NivelFuego({ antes, ahora, alEstallar, personaje, alIr }: { antes: number; ahora: number; alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void; personaje?: DatosPersonaje | null; alIr?: (href: string, comoSalida: boolean) => void }) {
+function NivelFuego({ antes, ahora, alEstallar, aspecto, alIr }: { antes: number; ahora: number; alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void; aspecto?: Aspecto | null; alIr?: (href: string, comoSalida: boolean) => void }) {
   const quieto = useReducedMotion();
   const a = nivelDe(antes);
   const b = nivelDe(ahora);
@@ -514,7 +514,7 @@ function NivelFuego({ antes, ahora, alEstallar, personaje, alIr }: { antes: numb
           </p>
           {ganados > 0 && <p className="text-[13px] font-semibold text-muted-foreground">{`+${ganados} puntos de tus aciertos`}</p>}
         </div>
-        {personaje && (
+        {aspecto && (
           <Link
             href="/academia/logros"
             onClick={(e) => {
@@ -526,7 +526,7 @@ function NivelFuego({ antes, ahora, alEstallar, personaje, alIr }: { antes: numb
             aria-label="Ver mi personaje y mis logros"
             data-testid="resultado-personaje"
           >
-            <Personaje p={personaje} alto={92} celebrar={fase !== "antes"} />
+            <Personaje3D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} etiqueta="Tu personaje de estudio" />
           </Link>
         )}
       </div>
@@ -854,7 +854,7 @@ export function Resultado({
         </p>
       )}
 
-      {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} personaje={r.personaje} alIr={alIr} />}
+      {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} aspecto={r.aspecto} alIr={alIr} />}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
 
@@ -877,7 +877,7 @@ export function Resultado({
         </div>
       )}
 
-      {r.logros && r.logros.length > 0 && <AvisoLogrosNuevos nuevos={r.logros} personaje={r.personaje} />}
+      {r.logros && r.logros.length > 0 && <AvisoLogrosNuevos nuevos={r.logros} aspecto={r.aspecto} alIr={alIr ? (href) => alIr(href, false) : undefined} />}
 
       {!r.logros && r.medallas.length > 0 && (
         <div className="mt-4 rounded-3xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4">

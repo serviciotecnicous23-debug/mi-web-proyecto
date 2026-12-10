@@ -350,18 +350,23 @@ function aqui(): number {
  * La página anterior de esta pestaña, si se llegó navegando dentro de la web (para el botón «Volver»). No cuenta las
  * entradas de esta misma página (la de la práctica abierta): `pasos` dice cuántas hay que retroceder.
  */
-export function anteriorDistinta(): { entrada: EntradaHistorial; pasos: number } | null {
+/**
+ * La página anterior de verdad (sin contar las entradas de esta misma dirección). `porRuta`: tampoco cuenta las de esta
+ * misma ruta con otra búsqueda (los pasos de una página que van en la dirección, como crear el personaje).
+ */
+export function anteriorDistinta(porRuta = false): { entrada: EntradaHistorial; pasos: number } | null {
   const i = aqui();
   const actual = pila[i]?.url ?? dir();
-  for (let j = i - 1; j >= 0; j--) if (pila[j].url !== actual) return { entrada: pila[j], pasos: i - j };
+  const igual = (u: string) => (porRuta ? rutaDe(u) === rutaDe(actual) : u === actual);
+  for (let j = i - 1; j >= 0; j--) if (!igual(pila[j].url)) return { entrada: pila[j], pasos: i - j };
   return null;
 }
 
 export const paginaAnterior = (): EntradaHistorial | null => anteriorDistinta()?.entrada ?? null;
 
 /** Vuelve a la página anterior de verdad (donde estaba). Si se llegó directo y no hay a cuál, devuelve false. */
-export function volverAtras(): boolean {
-  const a = anteriorDistinta();
+export function volverAtras(porRuta = false): boolean {
+  const a = anteriorDistinta(porRuta);
   if (!a || a.pasos >= history.length) return false;
   history.go(-a.pasos);
   return true;

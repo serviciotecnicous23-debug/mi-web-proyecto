@@ -69,8 +69,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Archivos de Vite con huella (/assets/xxx-HASH.js): primero la caché, nunca cambian.
-  if (url.pathname.startsWith("/assets/")) {
+  // Archivos de Vite con huella (/assets/xxx-HASH.js) y modelos 3D del personaje (/modelos/…/v1/, la carpeta lleva la
+  // versión): primero la caché, nunca cambian.
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/modelos/")) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;

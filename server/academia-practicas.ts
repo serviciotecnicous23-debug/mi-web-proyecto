@@ -32,7 +32,7 @@ import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, insc
 import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
 import { logrosAlTerminar, logrosPublicosDe } from "./academia-logros";
-import { normalizarPersonaje, type Personaje } from "@shared/academia-logros";
+import { normalizarPersonaje, type LogrosPublicos } from "@shared/academia-logros";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
 // (8-dic) Al final, antes de la nota: el reto de dominio también sube la mejor de la lección (y sus estrellas), y se
@@ -842,6 +842,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     medallas,
     logros: lg?.nuevos ?? [],
     personaje: lg?.personaje ?? null,
+    aspecto: lg?.aspecto ?? null,
     mejor,
     extra,
     cambios,
@@ -994,7 +995,10 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
   const lista = rows as any[];
   if (!lista.length) return null;
   // (cada cara como se ve: vestida sola con lo que ganó, si así la tiene; sin logros, la guardada o la inicial)
-  const publicos = await logrosPublicosDe(lista.map((r) => Number(r.user_id))).catch(() => new Map<number, { personaje: Personaje }>());
+  const publicos = await logrosPublicosDe(lista.map((r) => Number(r.user_id))).catch((err) => {
+    console.error("[academia] clasificación, personajes:", err);
+    return new Map<number, LogrosPublicos>();
+  });
   const puestoDe = (puntos: number) => 1 + lista.filter((r) => Number(r.puntos) > puntos).length;
   const yo = lista.find((r) => Number(r.user_id) === userId);
   return {
@@ -1012,6 +1016,10 @@ async function clasificacionDe(userId: number, m: MateriaDef): Promise<CaminoMat
         oculto,
         // (todos tienen su personaje desde el principio: el inicial si nunca lo vistieron; quien se oculta, ninguno)
         personaje: oculto ? null : publicos.get(Number(r.user_id))?.personaje ?? normalizarPersonaje(r.personaje),
+        // (9-dic) su personaje 3D como foto, y al tocarla, cómo va vestido y lo que eligió mostrar; quien se oculta, nada
+        aspecto: oculto ? null : publicos.get(Number(r.user_id))?.aspecto ?? null,
+        logros: oculto ? 0 : publicos.get(Number(r.user_id))?.total ?? 0,
+        vitrina: oculto ? [] : (publicos.get(Number(r.user_id))?.vitrina ?? []).map((v) => ({ id: v.id, rango: v.rango })),
       };
     }),
   };

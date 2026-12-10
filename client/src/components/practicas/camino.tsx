@@ -7,10 +7,12 @@ import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
 import { ChevronDown, Crown, Info, Lock, Star, Trophy, User } from "lucide-react";
 import { PRACTICAS, type CaminoMateria } from "@shared/practicas";
+import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
 import { LlamaViva } from "./escena";
-import { Personaje } from "@/components/academia/personaje";
+import { FotoPersonaje, VerPersonaje } from "@/components/academia/personaje3d";
+import { MedallaLogro } from "@/components/academia/logros";
 
 type Parada = CaminoMateria["paradas"][number];
 
@@ -499,6 +501,9 @@ const MEDALLA = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 
 function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }) {
   const quieto = useReducedMotion();
   const [todos, setTodos] = useState(false);
+  // (9-dic) al tocar a alguien se ve su personaje 3D grande, con lo que lleva puesto y su vitrina
+  const [viendo, setViendo] = useState<number | null>(null);
+  const visto = viendo !== null ? r.filas[viendo] : null;
   const k = r.filas.findIndex((x) => x.yo);
   const ver = r.filas.map((x, i) => ({ x, i })).filter(({ i }) => todos || i < 10 || (k >= 10 && Math.abs(i - k) <= 1));
   return (
@@ -527,7 +532,14 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
             transition={{ delay: Math.min(j, 10) * 0.05 }}
             className={`${j > 0 && ver[j - 1].i !== i - 1 ? "mt-3 pt-3 border-t border-dashed border-border" : ""}`}
           >
-            <span className={`flex items-center gap-3 rounded-2xl px-2.5 py-2 ${x.yo ? "bg-amber-500/15 ring-1 ring-amber-500/40" : ""}`}>
+            <button
+              type="button"
+              onClick={() => setViendo(i)}
+              disabled={x.oculto && !x.yo}
+              aria-label={x.oculto && !x.yo ? undefined : `Ver el personaje de ${x.yo ? "ti" : x.nombre}`}
+              className={`w-full text-left flex items-center gap-3 rounded-2xl px-2.5 py-2 enabled:hover:bg-muted/60 transition ${x.yo ? "bg-amber-500/15 ring-1 ring-amber-500/40" : ""}`}
+              data-testid="clasificacion-fila"
+            >
               <span
                 className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-black tabular-nums ${
                   x.puesto <= 3 && x.puntos > 0 ? `bg-gradient-to-br ${MEDALLA[x.puesto - 1]} shadow` : "bg-muted text-muted-foreground"
@@ -535,14 +547,12 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
               >
                 {x.puesto}
               </span>
-              {x.personaje ? (
-                <span className="w-8 h-8 shrink-0 rounded-full overflow-hidden bg-amber-100 dark:bg-amber-950/50" aria-hidden>
-                  <Personaje p={x.personaje} alto={32} soloCara quieto />
-                </span>
-              ) : (
-                <span className="w-8 h-8 shrink-0 rounded-full bg-muted flex items-center justify-center" aria-hidden>
+              {x.oculto && !x.yo ? (
+                <span className="w-9 h-9 shrink-0 rounded-full bg-muted flex items-center justify-center" aria-hidden>
                   <User className="w-4 h-4 text-muted-foreground" />
                 </span>
+              ) : (
+                <FotoPersonaje aspecto={x.aspecto} nombre={x.nombre} tam={36} />
               )}
               <span className={`flex-1 min-w-0 truncate ${x.oculto ? "italic text-muted-foreground" : "font-semibold"}`}>
                 {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
@@ -554,7 +564,7 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
                 </span>
               )}
               <span className={`w-12 text-right font-black tabular-nums ${x.puntos ? "" : "text-muted-foreground/60"}`}>{x.puntos}</span>
-            </span>
+            </button>
           </motion.li>
         ))}
       </ol>
@@ -570,6 +580,33 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
         </Link>{" "}
         aparece como «Estudiante de la academia».
       </p>
+      {visto && (
+        <VerPersonaje
+          aspecto={visto.aspecto}
+          nombre={visto.yo ? "Tu personaje" : visto.nombre}
+          propio={visto.yo}
+          detalle={`Puesto ${visto.puesto} de ${r.total} · ${visto.puntos} puntos`}
+          alCerrar={() => setViendo(null)}
+          pie={
+            <>
+              {(visto.vitrina?.length ?? 0) > 0 && (
+                <>
+                  <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">{visto.yo ? "Tu vitrina" : "Su vitrina"}</p>
+                  <div className="mt-1.5 flex gap-2">
+                    {visto.vitrina!.map((v) => (
+                      <span key={v.id} className="flex w-20 flex-col items-center text-center">
+                        <MedallaLogro id={v.id} rango={v.rango} tam={42} />
+                        <span className="mt-1 text-[10px] font-bold leading-tight line-clamp-2">{nombreLogro(v.id, v.rango)}</span>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+              {(visto.logros ?? 0) > 0 && <p className="mt-2 text-sm text-muted-foreground">{visto.logros === 1 ? "1 logro ganado" : `${visto.logros} logros ganados`}</p>}
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

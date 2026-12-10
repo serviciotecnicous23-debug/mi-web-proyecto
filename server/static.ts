@@ -43,6 +43,18 @@ export function serveStatic(app: Express) {
     next(err);
   });
 
+  // Los modelos 3D del personaje de estudio (/modelos/personaje/v1/…): la carpeta lleva la versión y cambia si
+  // cambian los archivos, así que se guardan un año.
+  app.use("/modelos", express.static(path.join(distPath, "modelos"), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
+  app.use("/modelos", (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const status = err?.status ?? err?.statusCode;
+    if (status === 404 || err?.code === "ENOENT") {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(404).type("text/plain").send("No encontrado");
+    }
+    next(err);
+  });
+
   // Serve icons, manifest, SW with moderate caching
   app.use("/icons", express.static(path.join(distPath, "icons"), {
     maxAge: "7d",

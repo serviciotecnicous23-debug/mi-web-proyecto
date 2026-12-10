@@ -10,7 +10,8 @@ import { pool } from "./db";
 import { accesoDe, estaInscrito, frenar } from "./academia-comun";
 import { ESPECIALIDADES, HONORES, NIVELES, estatusDe, materiaPorId, medallaDe, puedeRevisar, type InsigniaMateria } from "@shared/academia";
 import { MEDALLAS_PRACTICA } from "@shared/practicas";
-import { logrosDePerfil } from "./academia-logros";
+import { logrosDePerfil, logrosPublicosDe } from "./academia-logros";
+import type { LogrosPublicos } from "@shared/academia-logros";
 import {
   compararHonor, nombreDeCuadro, puntosDeHonor, type CuadroHonor, type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
 } from "@shared/academia-honor";
@@ -173,7 +174,13 @@ export function registerAcademiaHonorRoutes(app: Express) {
       const todos = await alumnos();
       const lista = clasificar(todos, nivel);
       const yo = todos.get(quien.userId);
-      const filas: FilaHonor[] = lista.slice(0, 100).map(({ a, p }, k) => ({
+      const primeros = lista.slice(0, 100);
+      // (9-dic) la foto de cada uno: su personaje 3D (si falla, el cuadro sale igual, con la inicial)
+      const caras = await logrosPublicosDe(primeros.map(({ a }) => a.userId)).catch((err) => {
+        console.error("[academia] cuadro de honor, personajes:", err);
+        return new Map<number, LogrosPublicos>();
+      });
+      const filas: FilaHonor[] = primeros.map(({ a, p }, k) => ({
         ...p,
         puesto: k + 1,
         userId: a.userId,
@@ -184,6 +191,7 @@ export function registerAcademiaHonorRoutes(app: Express) {
         insignias: a.materias.length,
         medallas: a.medallas.length,
         propio: a.userId === quien.userId,
+        aspecto: caras.get(a.userId)?.aspecto ?? null,
       }));
       const out: CuadroHonor = {
         nivel,
@@ -216,13 +224,17 @@ export function registerAcademiaHonorRoutes(app: Express) {
       const q = sinTildes(String(req.query.q ?? "").trim()).slice(0, 60);
       const todos = await alumnos();
       const general = clasificar(todos, null);
-      const lista: EstudianteCuadro[] = [...todos.values()]
+      const lista0 = [...todos.values()]
         .filter((a) => (a.visible || a.userId === quien.userId) && a.estatus.clave !== "retirado")
         .filter((a) => (estado === "egresados" ? a.estatus.clave === "egresado" || a.estatus.clave === "graduado" : a.estatus.clave !== "egresado" && a.estatus.clave !== "graduado"))
         .filter((a) => !q || a.nombreBusqueda.includes(q))
         .sort((x, y) => x.nombre.localeCompare(y.nombre, "es"))
-        .slice(0, 200)
-        .map((a) => ({
+        .slice(0, 200);
+      const caras = await logrosPublicosDe(lista0.map((a) => a.userId)).catch((err) => {
+        console.error("[academia] comunidad, personajes:", err);
+        return new Map<number, LogrosPublicos>();
+      });
+      const lista: EstudianteCuadro[] = lista0.map((a) => ({
           userId: a.userId,
           nombre: a.nombre,
           estatus: a.estatus.clave,
@@ -233,6 +245,7 @@ export function registerAcademiaHonorRoutes(app: Express) {
           insignias: a.materias.length,
           medallas: a.medallas.length,
           puesto: puestoEn(general, a.userId),
+          aspecto: caras.get(a.userId)?.aspecto ?? null,
         }));
       res.setHeader("Cache-Control", "no-store");
       res.json({ estado, estudiantes: lista });
