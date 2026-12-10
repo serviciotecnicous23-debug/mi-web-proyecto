@@ -177,7 +177,14 @@ service worker).
   guardan esos archivos un año.
 - **Si cambia el dibujo de las fotos** (luces, encuadre, modelos): subir `VERSION_RETRATO` en
   `personaje3d/index.tsx`; así cada aparato las vuelve a dibujar.
-- **Textos nuevos**: el extractor de idiomas deja fuera `motor.ts`, `ropa.ts`, `uniforme.ts` y `accesorios.ts`
+- **Textos nuevos**: el extractor de idiomas deja fuera `motor.ts`, `ropa.ts`, `uniforme.ts`, `accesorios.ts`, `cara.ts` y `estudio.ts`
   (código de dibujo y el lema del uniforme); los nombres de las piezas sí se traducen.
 - **Probar**: en 375×812, claro y oscuro, con una cuenta de prueba local; nunca abrir /academia/logros con la cuenta
   de Luis en la web publicada (gasta su bienvenida).
+
+## 11. La versión 2 y el sistema comparativo (10-dic-2026)
+
+Desde el 10-dic el personaje se mejora por versiones y cada una se compara con la anterior y con otras apps: banco de
+escenas fijas, fotos guardadas por versión y tarjeta de puntos en **Administración → Academia → Personaje**. Lo que se
+encontró, lo que cambió en la v2 (ojos vivos y de color, mirada, manos abiertas, estudio de foto, cámara que se acerca,
+rareza a la vista, fuego legendario) y el plan de las fases B, C y D están en **docs/academia-personaje-comparativa.md**.

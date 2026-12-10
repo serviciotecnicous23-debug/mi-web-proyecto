@@ -71,8 +71,11 @@ export const POSE_DE_MANO: Record<string, string> = {
   "mano:escudo": "Idle_Shield_Loop",
 };
 
-/** Lo que hace cada gesto (en orden; los bucles con sus segundos). `manos`: suelta lo que tiene en la mano mientras tanto. */
-export const PLAN_GESTO: Record<string, { pasos: { clip: string; seg?: number }[]; manos?: boolean; banco?: boolean }> = {
+/**
+ * Lo que hace cada gesto (en orden; los bucles con sus segundos). `manos`: suelta lo que tiene en la mano mientras tanto;
+ * `punos`: deja las manos como las trae la animación (sin abrirlas); `sorpresa`: levanta las cejas.
+ */
+export const PLAN_GESTO: Record<string, { pasos: { clip: string; seg?: number }[]; manos?: boolean; banco?: boolean; punos?: boolean; sorpresa?: boolean }> = {
   conversa: { pasos: [{ clip: "Idle_Talking_Loop", seg: 4.5 }] },
   brazos: { pasos: [{ clip: "Idle_FoldArms_Loop", seg: 5 }], manos: true },
   pulgar: { pasos: [{ clip: "Yes" }], manos: true },

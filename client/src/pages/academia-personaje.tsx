@@ -16,7 +16,7 @@ import { Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type Requisito, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  BASES, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, prendaAbierta,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, prendaAbierta,
   requisitoCumplido, vestirSolo3D, type Aspecto, type Base, type Prenda3D, type RanuraAspecto,
 } from "@shared/academia-personaje";
 
@@ -29,6 +29,20 @@ const PESTANAS: { id: Pestana; nombre: string }[] = [
   { id: "aura", nombre: "Resplandor" },
   { id: "gestos", nombre: "Gestos" },
 ];
+
+/** Lo que mira la vista grande del vestidor en cada pestaña (se acerca a lo que se está eligiendo). */
+const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
+  tu: "busto",
+  torso: "medio",
+  piernas: "piernas",
+  pies: "piernas",
+  cabeza: "cabeza",
+  hombros: "busto",
+  mano: "medio",
+  pecho: "torso",
+  aura: "cuerpo",
+  gestos: "cuerpo",
+};
 
 /** Cómo se mira cada prenda en su miniatura. */
 const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = {
@@ -97,7 +111,9 @@ export default function AcademiaPersonaje() {
 
 // ---------------------------------------------------------------- crear el personaje (4 pasos)
 
-const PASOS = ["¿Eres hombre o mujer?", "Tu tono de piel", "Tu pelo", "Tu camisa de estudio"];
+const PASOS = ["¿Eres hombre o mujer?", "Tu piel y tus ojos", "Tu pelo", "Tu camisa de estudio"];
+/** Lo que mira la cámara en cada paso (se acerca a lo que se está eligiendo). */
+const ENCUADRE_PASO: Encuadre[] = ["cuerpo", "cara", "cabeza", "medio"];
 
 function Crear({ r }: { r: RespuestaLogros }) {
   const [, navegar] = useLocation();
@@ -193,10 +209,15 @@ function Crear({ r }: { r: RespuestaLogros }) {
       ) : (
         <>
           <div className="mt-3 rounded-3xl border border-amber-300/60 overflow-hidden">
-            <Personaje3D aspecto={a} alto={290} llenar girable className="w-full" etiqueta="Tu personaje. Gíralo con el dedo o con las flechas." />
+            <Personaje3D aspecto={a} alto={290} llenar girable encuadre={ENCUADRE_PASO[paso] ?? "cuerpo"} className="w-full" etiqueta="Tu personaje. Gíralo con el dedo o con las flechas." />
           </div>
           <div className="mt-4">
-            {paso === 1 && <ElegirPiel a={a} cambiar={cambiar} />}
+            {paso === 1 && (
+              <div className="grid gap-5">
+                <ElegirPiel a={a} cambiar={cambiar} />
+                <ElegirOjos a={a} cambiar={cambiar} />
+              </div>
+            )}
             {paso === 2 && <ElegirPelo a={a} cambiar={cambiar} />}
             {paso === 3 && (
               <>
@@ -251,6 +272,34 @@ function ElegirPiel({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>)
   );
 }
 
+/** El color de un ojo para su botón: la pupila, el iris y lo blanco. */
+const muestraOjo = (color: string | null) => `radial-gradient(circle, #141110 0 20%, ${color ?? "#6b4528"} 22% 58%, #f3eee8 61%)`;
+
+function ElegirOjos({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
+  const actual = a.ojos ?? 0;
+  return (
+    <div>
+      <p className="font-bold text-sm mb-2">Color de los ojos</p>
+      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Color de los ojos">
+        {COLORES_OJOS_3D.map((c, k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => cambiar({ ojos: k })}
+            aria-label={c.nombre}
+            title={c.nombre}
+            aria-pressed={actual === k}
+            className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${actual === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+            style={{ background: muestraOjo(c.color) }}
+            data-testid={`ojos-${k}`}
+          />
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-muted-foreground">{COLORES_OJOS_3D[actual]?.nombre}</p>
+    </div>
+  );
+}
+
 function ElegirPelo({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
   return (
     <div className="grid gap-5">
@@ -301,6 +350,8 @@ function Ficha({
   prenda, nombre, vista, encuadre, abierta, puesta, alTocar, probando = false,
 }: { prenda?: Prenda3D; nombre?: string; vista: Aspecto; encuadre: Encuadre; abierta: boolean; puesta: boolean; alTocar: () => void; probando?: boolean }) {
   const rareza = prenda ? RAREZAS[prenda.rareza - 1] : null;
+  // (v2) las raras, épicas y legendarias se reconocen de lejos: fondo y borde de su color, y su nombre escrito
+  const especial = rareza && prenda && prenda.rareza >= 2 ? rareza : null;
   const texto = nombre ?? prenda?.nombre ?? "";
   return (
     <button
@@ -309,14 +360,29 @@ function Ficha({
       aria-label={abierta ? texto : `${texto}, todavía no la tienes`}
       onClick={alTocar}
       className={`relative rounded-2xl border-2 p-1 flex flex-col items-stretch text-center transition ${
-        puesta ? "border-amber-500 bg-amber-500/10" : probando ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+        puesta ? "border-amber-500 bg-amber-500/10" : probando ? "border-sky-500 bg-sky-500/10" : especial ? "hover:brightness-105" : "border-border hover:border-amber-400/70"
       }`}
+      style={
+        especial && !puesta && !probando
+          ? { borderColor: `${especial.color}a6`, boxShadow: prenda?.rareza === 4 ? `0 0 14px ${especial.color}59` : undefined }
+          : undefined
+      }
       data-testid={prenda ? `prenda-${prenda.id}` : undefined}
     >
-      <span className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"}`}>
-        <Personaje3D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} />
+      <span
+        className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"}`}
+        style={especial ? { background: `radial-gradient(circle at 50% 38%, ${especial.color}66, ${especial.color}24 58%, ${especial.color}10)` } : undefined}
+      >
+        <Personaje3D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
       </span>
-      {rareza && <span className="mx-auto mt-1 h-1 w-7 rounded-full" style={{ background: rareza.color }} title={rareza.nombre} aria-hidden />}
+      {especial ? (
+        <span className="mx-auto mt-1 inline-flex items-center gap-1 text-[10px] font-bold leading-none text-muted-foreground">
+          <span className="h-2 w-2 rounded-full" style={{ background: especial.color }} aria-hidden />
+          {especial.nombre}
+        </span>
+      ) : (
+        rareza && <span className="mx-auto mt-1 h-1 w-7 rounded-full" style={{ background: rareza.color }} title={rareza.nombre} aria-hidden />
+      )}
       <span className="mt-1 px-0.5 text-[11px] font-semibold leading-tight line-clamp-2 min-h-[2.2em]">{texto}</span>
       {!abierta && (
         <span className="absolute top-1.5 right-1.5 rounded-full bg-background/90 p-1 shadow-sm">
@@ -408,6 +474,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             llenar
             girable
             gesto={gesto}
+            encuadre={ENCUADRE_PESTANA[pestana]}
             className="w-full md:!h-[440px]"
             etiqueta="Tu personaje. Gíralo con el dedo o con las flechas."
           />
@@ -512,6 +579,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
               <p className="font-bold text-sm mb-2">Piel</p>
               <ElegirPiel a={a} cambiar={(c) => cambiar(c, false)} />
             </div>
+            <ElegirOjos a={a} cambiar={(c) => cambiar(c, false)} />
             <ElegirPelo a={a} cambiar={(c) => cambiar(c, false)} />
           </div>
         ) : pestana === "gestos" ? (

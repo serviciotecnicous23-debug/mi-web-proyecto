@@ -108,11 +108,29 @@ function sprite(textura: THREE.Texture, ancho: number, alto: number, opacidad = 
   return s;
 }
 
-/** Una llama viva: tres lenguas que tiemblan y un brillo. `escala` 1 = una llama de antorcha. */
-function llama(escala = 1): Pieza {
+/** Las llamas del resplandor: sin el centro blanco (sobre el fondo claro se veían como velas) y más anaranjadas. */
+const texturaLlamaViva = () =>
+  lienzo("llama-viva", (g, n) => {
+    const r = g.createRadialGradient(n / 2, n * 0.74, 2, n / 2, n * 0.6, n * 0.5);
+    r.addColorStop(0, "rgba(255,214,110,1)");
+    r.addColorStop(0.3, "rgba(255,146,38,0.95)");
+    r.addColorStop(0.65, "rgba(226,72,18,0.7)");
+    r.addColorStop(1, "rgba(170,30,8,0)");
+    g.fillStyle = r;
+    g.beginPath();
+    g.moveTo(n / 2, n * 0.02);
+    g.bezierCurveTo(n * 0.78, n * 0.38, n * 0.9, n * 0.7, n / 2, n * 0.98);
+    g.bezierCurveTo(n * 0.1, n * 0.7, n * 0.22, n * 0.38, n / 2, n * 0.02);
+    g.fill();
+  });
+
+/** Una llama viva: tres lenguas que tiemblan y un brillo. `escala` 1 = una llama de antorcha; `brillo`: cuánto alumbra alrededor. */
+function llama(escala = 1, brillo = 1, textura = texturaLlama(), pintada = false): Pieza {
   const g = new THREE.Group();
   const lenguas = [0, 1, 2].map((k) => {
-    const s = sprite(texturaLlama(), 0.11 * escala * (1 - k * 0.18), 0.2 * escala * (1 - k * 0.12));
+    const s = sprite(textura, 0.11 * escala * (1 - k * 0.18), 0.2 * escala * (1 - k * 0.12));
+    // (pintada: se mezcla como pintura y no como luz, así conserva su color también sobre el fondo claro de las fotos)
+    if (pintada) s.material.blending = THREE.NormalBlending;
     s.position.y = 0.09 * escala;
     g.add(s);
     return s;
@@ -128,7 +146,7 @@ function llama(escala = 1): Pieza {
         s.scale.y = 0.2 * escala * (1 - k * 0.12) * f;
         s.position.x = 0.008 * escala * Math.sin(t * 7 + k * 1.7);
       });
-      halo.material.opacity = 0.85 + 0.15 * Math.sin(t * 11);
+      halo.material.opacity = brillo * (0.85 + 0.15 * Math.sin(t * 11));
     },
   };
 }
@@ -453,20 +471,24 @@ export function crearAura(id: string, alto: number): Pieza | null {
     subir(22, "rgba(255,232,160,1)", 0.035, [0.22, 0.45], 0.06, 0.4);
     actualizadores.push((t) => (halo.material.opacity = 0.72 + 0.1 * Math.sin(t * 1.6)));
   } else if (id === "aura:fuego") {
-    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: brilloRedondo("rgba(255,120,30,0.6)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    // (v2) un aro de llamas: altas detrás de la figura y bajas delante, para que se vean los pies; cada una alumbra
+    // poco (antes eran nueve hogueras grandes y sus brillos sumados encandilaban)
+    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: brilloRedondo("rgba(255,110,30,0.6)"), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
     suelo.rotation.x = -Math.PI / 2;
     suelo.position.y = 0.004;
     geometrias.push(suelo.geometry);
     g.add(suelo);
-    const llamas = Array.from({ length: 9 }, (_, k) => {
-      const f = llama(1.6 + azar(k) * 0.9);
-      const a = (k / 9) * Math.PI * 2;
-      f.objeto.position.set(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.26);
+    const n = 16;
+    const llamas = Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2 + (azar(k + 2) - 0.5) * 0.25;
+      const detras = Math.sin(a) < 0;
+      const f = llama(detras ? 1.1 + azar(k) * 0.6 : 0.55 + azar(k) * 0.3, 0.16, texturaLlamaViva(), true);
+      f.objeto.position.set(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.3);
       g.add(f.objeto);
       return f;
     });
     actualizadores.push((t) => llamas.forEach((f, k) => f.actualizar?.(t + k * 0.7)));
-    subir(30, "rgba(255,130,40,1)", 0.05, [0.2, 0.5], 0.16);
+    subir(24, "rgba(255,140,50,1)", 0.035, [0.22, 0.5], 0.14);
   } else return null;
   return { objeto: g, actualizar: (t) => actualizadores.forEach((f) => f(t)), geometrias };
 }

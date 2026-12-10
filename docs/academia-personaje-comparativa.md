@@ -1,0 +1,101 @@
+# El personaje de estudio frente a otras apps (el sistema comparativo)
+
+El personaje 3D de la academia (docs/academia-personaje.md) se mejora por versiones, y cada versión se mide contra la
+anterior y contra las apps que mejor lo hacen. Este documento explica el sistema, lo que se encontró en la primera
+evaluación (10-dic-2026) y el plan por fases.
+
+## 1. El sistema: banco de escenas, fotos guardadas y tarjeta de puntos
+
+Está en el panel: **Administración → Academia → Personaje** (`/admin/academia?tab=personaje`, solo el admin).
+El código está en `client/src/components/admin/personaje-banco.tsx`.
+
+- **Escenas fijas** (`ESCENAS_BANCO`): los mismos personajes, con la misma ropa y el mismo encuadre, siempre: el que
+  empieza (él y ella), los uniformes del ministerio y de la radio, un legendario y una épica completos, las dos caras,
+  la foto de perfil, el pecho con medallas, la mano con lo que sostiene, las piernas y los ojos de color. Una escena
+  nueva se agrega al final; las que ya están no se cambian (si no, no se pueden comparar).
+- **Fotos guardadas por versión**: `client/public/academia/personaje-banco/<versión>/<escena>.webp`. La página pone a la
+  izquierda la foto de la versión anterior y a la derecha cómo se dibuja hoy, con el motor que está en vivo.
+- **Tarjeta de puntos** (`EVALUACION_PERSONAJE`): 16 partes, de 0 a 5, cada una comparada con la app que mejor la hace,
+  con el puntaje de antes y el de ahora, y lo que todavía falta. Se corrige con cada versión, **con honestidad**: lo
+  que no se hizo no sube.
+- **Vista viva**: el personaje de cada escena girable, con botones para cada gesto y «Medir», que dice cuántas llamadas
+  de dibujo, triángulos, geometrías y texturas usa, y cuánto pesan los modelos descargados.
+
+### Cómo se hace una versión nueva
+
+1. Antes de tocar el motor, en local (`npm run dev`), abrir la pestaña Personaje y tocar **«Descargar las N fotos»**
+   (solo aparece en local). Mover las fotos a `client/public/academia/personaje-banco/<versión actual>/`.
+   (Desde una consola también sirve `await window.__bancoPersonaje()`, que devuelve las fotos en datos.)
+2. Agregar la versión nueva al final de `VERSIONES_PERSONAJE` (fecha y una nota corta).
+3. Cambiar el motor. Si cambia el dibujo, subir `VERSION_RETRATO` en `personaje3d/index.tsx` (si no, los teléfonos
+   siguen mostrando las fotos viejas que guardaron).
+4. Comparar en la pestaña, en el teléfono (375×812), en claro y en oscuro.
+5. Corregir la tarjeta de puntos con lo que de verdad cambió.
+
+## 2. Con quién nos comparamos (diciembre de 2026)
+
+| App | Lo que hace bien | Fuente |
+| --- | --- | --- |
+| Duolingo | Creador sencillo y «trajes» que se ganan en eventos (oct-2026); personajes que hablan con la boca | blog.duolingo.com/avatar-creator, blog.duolingo.com/october-2026-update, blog.duolingo.com/world-character-visemes |
+| Bitmoji | Estilo 3D, color pieza por pieza, armario de looks guardados, moda de temporada | newsroom.snap.com/spring-bitmoji-fashion, support.bitmoji.com |
+| Roblox | Cabezas dinámicas con expresión (obligatorias desde feb-2026), ropa en capas, maquillaje en prueba | devforum.roblox.com (dynamic head migration, avatar creators) |
+| Tomodachi Life: Living the Dream (abr-2026) | 115 peinados nuevos, 19 cejas, 15 ojos y el modo guiado «Ayúdame» | simscommunity.info (release features) |
+| Memoji (iOS 26) | La cara que copia la expresión; muchos detalles de cara | appleworld.today (memoji iOS 26) |
+| Fortnite | Taquilla con buena luz y estilos por prenda; **quitó los colores de rareza** (v29.20) y hubo quejas | pcgamer.com (rarity removal), dev.epicgames.com (rarities) |
+| Habitica | Separa el equipo que da puntos del «disfraz» que solo se ve | habitica.fandom.com (Class System, Market) |
+| Finch | La mascota crece con la constancia | help.finchcare.com (New User Guide) |
+| Pokémon GO | Tienda de estilo y prendas de eventos | pokemongo.com (style shop) |
+
+Lo que ya no está: **Ready Player Me cerró** el 31-ene-2026 (lo compró Netflix) y **Khan Academy quitó los avatares**
+(ahora Khanmigo con accesorios). Lo que no hay que copiar: membresías para vestirse, dos monedas, cajas de botín y
+ropa que da ventajas (Prodigy recibió críticas por eso: fairplayforkids.org/prodigy-losing-equation).
+
+## 3. Lo que fallaba en la versión 1 (PR #310)
+
+Visto en las fotos del banco (`personaje-banco/v1/`):
+
+1. **Los ojos**: oscuros y sin blanco. El error: la malla de los ojos de Quaternius trae el material de las cejas, así
+   que se pintaban con la textura y el color del pelo.
+2. **La mirada al piso**: la animación de reposo baja la cabeza; en la foto de perfil se veían tristes.
+3. **Puños cerrados** en todas las poses, y de frente rígido, como en una ficha técnica.
+4. **Luz apagada**: una luz de cuarto genérica; la figura no se despegaba del fondo.
+5. **El resplandor de fuego legendario encandilaba**: nueve hogueras con sus brillos sumados; un fogonazo blanco.
+6. **La rareza casi no se veía**: una rayita de color debajo de cada prenda.
+7. **Ropa de fantasía medieval** (capuchas, chalecos acolchados, botas con remaches) que no va con una academia de hoy;
+   los uniformes van pintados sobre una chaqueta medieval. «Doce camisas» son 2 o 3 formas con colores distintos.
+8. **Pocas opciones de cara y cuerpo**: 2 peinados por base, sin color de ojos, sin estatura ni complexión.
+9. **Nada se revela**: lo que se gana aparece en una lista, sin escena.
+
+## 4. Lo que cambió en la versión 2 (10-dic-2026)
+
+- **Ojos vivos** (`personaje3d/cara.ts`): el material correcto, la esclera más clara, parpadeo natural (a veces doble),
+  la mirada con saltitos como los de verdad, **8 colores de ojos** (`COLORES_OJOS_3D`; los guardados antes quedan en
+  café) y las cejas que suben al celebrar.
+- **Mira a quien lo mira**: la cabeza y el cuello giran hacia la cámara, con tope y suave; lo que falta lo hacen los
+  ojos. En la foto de perfil mira de frente.
+- **Manos abiertas**: los dedos se abren desde el puño de las animaciones (la mano que sostiene algo queda como la
+  pide lo que sostiene).
+- **Estudio de foto** (`personaje3d/estudio.ts`): luz principal cálida con sombra suave, contorno naranja y frío,
+  reflejo de un estudio propio (los ojos y el metal brillan), piel con brillo cálido en los bordes, aro de luz en el
+  piso y brasas que suben detrás en la vista viva (nunca con «reducir movimiento»).
+- **Tres cuartos**: el personaje se presenta un poco girado, como en las fotos de estudio (el pecho, de frente). La
+  cabeza un 7 % más grande.
+- **La cámara se acerca a lo que se elige**: en el creador (la cara para piel y ojos, la cabeza para el pelo) y en el
+  vestidor (la cabeza para lo de la cabeza, las piernas para pantalones y calzado…), con un viaje suave.
+- **La rareza a la vista**: las prendas raras, épicas y legendarias tienen fondo y borde de su color y su nombre
+  escrito; las legendarias brillan.
+- **El fuego legendario**: un aro de llamas, altas detrás y bajas delante, pintadas con su color.
+
+Tarjeta de puntos: de 27 a 35 sobre 80 (el detalle, en la pestaña).
+
+## 5. El plan por fases
+
+| Fase | Qué | Partes que suben |
+| --- | --- | --- |
+| A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
+| B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
+| C | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
+
+Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);
+la ropa no da ventajas; lo que se ve en el teléfono primero; el servidor decide lo que se gana.
