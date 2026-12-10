@@ -1,39 +1,67 @@
-// «Mi personaje» (shared/academia-logros.ts, 8-dic-2026): el vestidor del personaje de estudio. Los rasgos son libres;
-// la ropa, lo que lleva en la mano, el compañero, el fondo y el resplandor se abren con los logros. Se guarda solo.
-import { useEffect, useRef, useState } from "react";
-import { Link } from "wouter";
-import { Check, Lock } from "lucide-react";
+// «Mi personaje» (9-dic-2026, docs/academia-personaje.md): crear el personaje 3D (hombre o mujer, piel, pelo y la
+// camisa de estudio) y vestirlo con lo que gana. Lo libre se elige; la ropa, lo que lleva en la mano, los botones y
+// medallas, el resplandor y los gestos se abren con los logros. Se guarda solo. Los que ya estudiaban también lo crean
+// aquí (su personaje 2D de antes no se pierde en la base, pero ya no se muestra).
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { Armchair, Check, ChevronLeft, ChevronRight, Hand, Lock, MessageCircle, Sparkles, ThumbsUp, UserRound, X, type LucideIcon } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
-import { PELOS as COLORES_PELO, PIELES, Personaje } from "@/components/academia/personaje";
-import { abiertosDe, guardarPersonaje, useLogros } from "@/components/academia/logros";
-import { NIVELES_FUEGO } from "@shared/practicas";
 import { Volver } from "@/components/volver";
+import { Barra, abiertosDe, guardarAspecto, useLogros } from "@/components/academia/logros";
+import { Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
+import { NIVELES_FUEGO } from "@shared/practicas";
+import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type Requisito, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  BARBAS_PJ, COLORES_PELO_PJ, PELOS_PJ, PIEZAS_PJ, RANURAS_PJ, especialLogro, familiaLogro, mostrarValor, nombreLogro, piezaAbierta,
-  type PiezaPj, type Personaje as DatosPersonaje, type Ranura, type RespuestaLogros,
-} from "@shared/academia-logros";
+  BASES, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, prendaAbierta,
+  requisitoCumplido, vestirSolo3D, type Aspecto, type Base, type Prenda3D, type RanuraAspecto,
+} from "@shared/academia-personaje";
 
-type Pestana = "rasgos" | Ranura;
+type Pestana = "tu" | RanuraAspecto | "pecho" | "gestos";
 
-function comoSeAbre(p: PiezaPj, r: RespuestaLogros): string {
-  const req = p.req;
-  if (!req) return "";
+const PESTANAS: { id: Pestana; nombre: string }[] = [
+  { id: "tu", nombre: "Tú" },
+  ...RANURAS_3D.filter((r) => r.id !== "aura").map((r) => ({ id: r.id as Pestana, nombre: r.nombre })),
+  { id: "pecho", nombre: RANURA_PECHO.nombre },
+  { id: "aura", nombre: "Resplandor" },
+  { id: "gestos", nombre: "Gestos" },
+];
+
+/** Cómo se mira cada prenda en su miniatura. */
+const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = {
+  torso: "torso",
+  piernas: "piernas",
+  pies: "pies",
+  cabeza: "cabeza",
+  hombros: "busto",
+  mano: "medio",
+  aura: "cuerpo",
+  pecho: "pecho",
+};
+
+const ICONO_GESTO: Record<string, LucideIcon> = { tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair };
+
+/** Cómo se abre algo, con lo que lleva (para el aviso de lo que todavía no tiene). */
+function comoLoAbro(req: Requisito, r: RespuestaLogros): { texto: string; pct: number | null } {
+  if (!req) return { texto: "", pct: null };
   if ("logro" in req) {
     const f = familiaLogro(req.logro);
     const e = r.familias.find((x) => x.id === req.logro);
-    if (!f || !e) return "";
+    if (!f || !e) return { texto: `Se abre con ${comoSeAbre(req)}.`, pct: null };
     const meta = f.metas[req.rango - 1];
-    return `Se abre con ${nombreLogro(req.logro, req.rango)}: ${f.meta(meta)}. Llevas ${mostrarValor(f, Math.min(e.valor, meta))} de ${mostrarValor(f, meta)}.`;
+    return {
+      texto: `Se abre con ${nombreLogro(req.logro, req.rango)}: ${f.meta(meta)}. Llevas ${mostrarValor(f, Math.min(e.valor, meta))} de ${mostrarValor(f, meta)}.`,
+      pct: Math.min(1, e.valor / Math.max(1, meta)),
+    };
   }
   if ("especial" in req) {
-    const e = especialLogro(req.especial);
-    return e ? `Se abre con el especial ${e.nombre}: ${e.detalle}` : "";
+    const x = especialLogro(req.especial);
+    return { texto: x ? `Se abre con el especial ${x.nombre}: ${x.detalle}` : "", pct: null };
   }
-  return `Se abre al llegar al nivel de fuego ${NIVELES_FUEGO[req.fuego - 1]?.nombre ?? req.fuego}.`;
+  return { texto: `Se abre al llegar al nivel de fuego ${NIVELES_FUEGO[req.fuego - 1]?.nombre ?? req.fuego}.`, pct: Math.min(1, r.fuego.n / req.fuego) };
 }
 
 export default function AcademiaPersonaje() {
@@ -41,192 +69,517 @@ export default function AcademiaPersonaje() {
   const e = useAcademiaEstado();
   const conSesion = !!e.data?.conSesion;
   const q = useLogros(conSesion);
-  const [p, setP] = useState<DatosPersonaje | null>(null);
-  // (8-dic) si se viste solo con lo que gana; al elegir una prenda a mano deja de hacerlo
-  const [auto, setAuto] = useState(false);
-  const [pestana, setPestana] = useState<Pestana>("rasgos");
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
-  const reloj = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (q.data && !p) {
-      setP(q.data.personaje);
-      setAuto(!!q.data.auto);
-    }
-  }, [q.data, p]);
-  useEffect(() => () => window.clearTimeout(reloj.current), []);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
-
   const r = q.data;
-  const abiertos = r ? abiertosDe(r) : null;
-  /** Un cambio (se guarda solo). Una prenda elegida a mano apaga «Se viste solo»; los rasgos no lo tocan. */
-  const cambiar = (c: Partial<DatosPersonaje>, deRopa = false) => {
-    if (!p) return;
-    const nuevo = { ...p, ...c } as DatosPersonaje;
-    const autoNuevo = deRopa ? false : auto;
-    setP(nuevo);
-    setAuto(autoNuevo);
-    setAviso(null);
+  return (
+    <Layout>
+      <div className="max-w-3xl mx-auto px-4 pt-6 pb-16" data-testid="vestidor">
+        <Volver a="/academia/logros" texto="Mis logros" porRuta />
+        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3">Mi personaje</h1>
+        {!conSesion ? (
+          <div className="mt-6 rounded-3xl border border-border p-6 text-center">
+            <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
+            <p className="mt-2">Entra con tu cuenta para crear y vestir a tu personaje.</p>
+            <a href={loginUrl("/academia/personaje")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+          </div>
+        ) : !r ? (
+          q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
+        ) : r.aspecto ? (
+          <Vestidor r={r} aspecto={r.aspecto} />
+        ) : (
+          <Crear r={r} />
+        )}
+      </div>
+    </Layout>
+  );
+}
+
+// ---------------------------------------------------------------- crear el personaje (4 pasos)
+
+const PASOS = ["¿Eres hombre o mujer?", "Tu tono de piel", "Tu pelo", "Tu camisa de estudio"];
+
+function Crear({ r }: { r: RespuestaLogros }) {
+  const [, navegar] = useLocation();
+  const busqueda = new URLSearchParams(useSearch());
+  const baseUrl = busqueda.get("base");
+  const base: Base | null = baseUrl === "h" || baseUrl === "m" ? baseUrl : null;
+  // (cada paso es una entrada del historial: el botón atrás del teléfono vuelve al paso anterior)
+  const paso = base ? Math.max(1, Math.min(3, Number(busqueda.get("paso")) || 1)) : 0;
+  const [a, setA] = useState<Aspecto | null>(() => (base ? aspectoInicial(base) : null));
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    // al elegir otra base (o volver al primer paso y cambiarla), lo de la base anterior no sirve
+    if (base && a?.base !== base) setA(aspectoInicial(base));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base]);
+  // cada paso hacia adelante suma una entrada y cada «Atrás» la quita: al terminar se vuelve a la entrada con la que
+  // llegó, para que el botón atrás después no recorra los pasos otra vez
+  const pasoAlEntrar = useRef(paso);
+  const ir = (b: Base, p: number) => navegar(`/academia/personaje?base=${b}&paso=${p}`);
+  const atras = () => {
+    if (paso > pasoAlEntrar.current) {
+      history.back();
+      return;
+    }
+    pasoAlEntrar.current = Math.max(0, paso - 1);
+    navegar(paso <= 1 || !a ? "/academia/personaje" : `/academia/personaje?base=${a.base}&paso=${paso - 1}`, { replace: true });
+  };
+  const dejarLimpio = () => {
+    const n = paso - pasoAlEntrar.current;
+    if (n <= 0) return navegar("/academia/personaje", { replace: true });
+    const listo = () => {
+      window.removeEventListener("popstate", listo);
+      window.clearTimeout(t);
+      navegar("/academia/personaje", { replace: true });
+    };
+    window.addEventListener("popstate", listo);
+    const t = window.setTimeout(listo, 800);
+    history.go(-n);
+  };
+  const cambiar = (c: Partial<Aspecto>) => setA((x) => (x ? { ...x, ...c } : x));
+  const crear = async () => {
+    if (!a) return;
+    setGuardando(true);
+    setError("");
+    try {
+      await guardarAspecto({ aspecto: a, auto: true });
+      // (la página pasa sola al vestidor cuando llega el aspecto; la dirección queda limpia)
+      dejarLimpio();
+    } catch (err) {
+      setError((err as Error)?.message || "No se pudo guardar. Inténtalo otra vez.");
+    } finally {
+      setGuardando(false);
+    }
+  };
+  const ganadas = PRENDAS_3D.filter((x) => x.req && prendaAbierta(x, abiertosDe(r))).length;
+
+  return (
+    <div className="mt-4" data-testid="crear-personaje">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-bold text-amber-700 dark:text-amber-300">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
+        <div className="flex gap-1.5" aria-hidden>
+          {PASOS.map((_, k) => (
+            <span key={k} className={`h-2 rounded-full transition-all ${k === paso ? "w-6 bg-amber-500" : k < paso ? "w-2 bg-amber-500/70" : "w-2 bg-muted-foreground/25"}`} />
+          ))}
+        </div>
+      </div>
+      <h2 className="mt-1 font-display text-2xl font-bold leading-tight">{PASOS[paso]}</h2>
+
+      {paso === 0 || !a ? (
+        <>
+          <p className="mt-1 text-sm text-muted-foreground">Tu personaje de estudio te acompaña en la academia. Puedes cambiarlo cuando quieras.</p>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {BASES.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => ir(b.id, 1)}
+                className={`rounded-3xl border-2 overflow-hidden text-center transition hover:border-amber-500 ${base === b.id ? "border-amber-500" : "border-border"}`}
+                data-testid={`crear-base-${b.id}`}
+              >
+                <Personaje3D aspecto={aspectoInicial(b.id)} alto={250} llenar vivo className="w-full" etiqueta={`Personaje de ${b.nombre.toLowerCase()}`} />
+                <span className="block py-3 text-lg font-bold">{b.nombre}</span>
+              </button>
+            ))}
+          </div>
+          {ganadas > 0 && (
+            <p className="mt-4 rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm">
+              {ganadas === 1 ? "Con lo que ya estudiaste tienes 1 prenda ganada esperándote." : `Con lo que ya estudiaste tienes ${ganadas} prendas ganadas esperándote.`}
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="mt-3 rounded-3xl border border-amber-300/60 overflow-hidden">
+            <Personaje3D aspecto={a} alto={290} llenar girable className="w-full" etiqueta="Tu personaje. Gíralo con el dedo o con las flechas." />
+          </div>
+          <div className="mt-4">
+            {paso === 1 && <ElegirPiel a={a} cambiar={cambiar} />}
+            {paso === 2 && <ElegirPelo a={a} cambiar={cambiar} />}
+            {paso === 3 && (
+              <>
+                <div className="grid grid-cols-3 gap-2">
+                  {PRENDAS_3D.filter((x) => x.ranura === "torso" && !x.req).map((x) => (
+                    <Ficha key={x.id} prenda={x} vista={{ ...a, torso: x.id }} encuadre="torso" abierta puesta={a.torso === x.id} alTocar={() => cambiar({ torso: x.id })} />
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Lo demás lo ganas estudiando: chalecos, los uniformes del ministerio y de la radio, botones y medallas para el pecho, cosas para la mano, coronas y más.
+                </p>
+              </>
+            )}
+          </div>
+          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+          <div className="mt-5 flex gap-2">
+            <button type="button" onClick={atras} className="h-12 px-4 rounded-2xl border-2 border-border font-bold inline-flex items-center gap-1" data-testid="crear-atras">
+              <ChevronLeft className="w-5 h-5" /> Atrás
+            </button>
+            {paso < 3 ? (
+              <button type="button" onClick={() => ir(a.base, paso + 1)} className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold inline-flex items-center justify-center gap-1" data-testid="crear-siguiente">
+                Siguiente <ChevronRight className="w-5 h-5" />
+              </button>
+            ) : (
+              <button type="button" onClick={crear} disabled={guardando} className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold disabled:opacity-60" data-testid="crear-listo">
+                {guardando ? "Creando…" : "Crear mi personaje"}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ElegirPiel({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2.5" role="group" aria-label="Tono de piel">
+      {PIELES_3D.map((c, k) => (
+        <button
+          key={k}
+          type="button"
+          onClick={() => cambiar({ piel: k })}
+          aria-label={`Tono de piel ${k + 1} de ${PIELES_3D.length}`}
+          aria-pressed={a.piel === k}
+          className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.piel === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+          style={{ background: c }}
+          data-testid={`piel-${k}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ElegirPelo({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
+  return (
+    <div className="grid gap-5">
+      <div>
+        <p className="font-bold text-sm mb-2">Peinado</p>
+        <div className="grid grid-cols-3 gap-2">
+          {PEINADOS_3D.filter((x) => x.base === a.base).map((x) => (
+            <Ficha key={x.id} nombre={x.nombre} vista={{ ...a, pelo: x.id, cabeza: "cabeza:nada" }} encuadre="cabeza" abierta puesta={a.pelo === x.id} alTocar={() => cambiar({ pelo: x.id })} />
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className="font-bold text-sm mb-2">Color del pelo</p>
+        <div className="flex flex-wrap gap-2.5" role="group" aria-label="Color del pelo">
+          {COLORES_PELO_3D.map((c, k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => cambiar({ colorPelo: k })}
+              aria-label={c.nombre}
+              title={c.nombre}
+              aria-pressed={a.colorPelo === k}
+              className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.colorPelo === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+              style={{ background: c.color }}
+              data-testid={`color-pelo-${k}`}
+            />
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">{COLORES_PELO_3D[a.colorPelo]?.nombre}</p>
+      </div>
+      {a.base === "h" && (
+        <div>
+          <p className="font-bold text-sm mb-2">Barba</p>
+          <div className="grid grid-cols-3 gap-2">
+            {[false, true].map((b) => (
+              <Ficha key={String(b)} nombre={b ? "Con barba" : "Sin barba"} vista={{ ...a, barba: b, cabeza: "cabeza:nada" }} encuadre="cara" abierta puesta={a.barba === b} alTocar={() => cambiar({ barba: b })} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- una ficha (miniatura con su nombre)
+
+function Ficha({
+  prenda, nombre, vista, encuadre, abierta, puesta, alTocar, probando = false,
+}: { prenda?: Prenda3D; nombre?: string; vista: Aspecto; encuadre: Encuadre; abierta: boolean; puesta: boolean; alTocar: () => void; probando?: boolean }) {
+  const rareza = prenda ? RAREZAS[prenda.rareza - 1] : null;
+  const texto = nombre ?? prenda?.nombre ?? "";
+  return (
+    <button
+      type="button"
+      aria-pressed={puesta}
+      aria-label={abierta ? texto : `${texto}, todavía no la tienes`}
+      onClick={alTocar}
+      className={`relative rounded-2xl border-2 p-1 flex flex-col items-stretch text-center transition ${
+        puesta ? "border-amber-500 bg-amber-500/10" : probando ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+      }`}
+      data-testid={prenda ? `prenda-${prenda.id}` : undefined}
+    >
+      <span className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"}`}>
+        <Personaje3D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} />
+      </span>
+      {rareza && <span className="mx-auto mt-1 h-1 w-7 rounded-full" style={{ background: rareza.color }} title={rareza.nombre} aria-hidden />}
+      <span className="mt-1 px-0.5 text-[11px] font-semibold leading-tight line-clamp-2 min-h-[2.2em]">{texto}</span>
+      {!abierta && (
+        <span className="absolute top-1.5 right-1.5 rounded-full bg-background/90 p-1 shadow-sm">
+          <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+        </span>
+      )}
+      {puesta && (
+        <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-500 p-1 text-white shadow-sm">
+          <Check className="w-3.5 h-3.5" strokeWidth={3} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------- el vestidor
+
+function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
+  const abiertos: Abiertos = useMemo(() => abiertosDe(r), [r]);
+  const [a, setA] = useState<Aspecto>(aspecto);
+  const [auto, setAuto] = useState(r.aspectoAuto);
+  const [pestana, setPestana] = useState<Pestana>("torso");
+  const [prueba, setPrueba] = useState<{ vista: Aspecto; id: string; texto: string; pct: number | null } | null>(null);
+  const [gesto, setGesto] = useState<{ id: string; n: number } | null>(null);
+  const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
+  const reloj = useRef<number | undefined>(undefined);
+  const nGesto = useRef(0);
+  useEffect(() => () => window.clearTimeout(reloj.current), []);
+
+  const guardar = (nuevo: Aspecto, autoNuevo: boolean) => {
     setEstado("guardando");
     window.clearTimeout(reloj.current);
     reloj.current = window.setTimeout(async () => {
       try {
-        await guardarPersonaje({ personaje: nuevo, auto: autoNuevo });
+        await guardarAspecto({ aspecto: nuevo, auto: autoNuevo });
         setEstado("guardado");
       } catch {
         setEstado("error");
       }
     }, 600);
   };
-  /** Encender o apagar «Se viste solo»: al encenderlo, el servidor lo viste con lo mejor que ganó. */
+  /** Un cambio (se guarda solo). Una prenda elegida a mano apaga «Se viste solo»; los rasgos no lo tocan. */
+  const cambiar = (c: Partial<Aspecto>, deRopa: boolean) => {
+    const nuevo = { ...a, ...c };
+    const autoNuevo = deRopa ? false : auto;
+    setA(nuevo);
+    setAuto(autoNuevo);
+    setPrueba(null);
+    guardar(nuevo, autoNuevo);
+  };
   const alternarAuto = async () => {
-    if (!p) return;
     const nuevo = !auto;
     window.clearTimeout(reloj.current);
     setAuto(nuevo);
+    setPrueba(null);
+    // (al encenderlo se ve al momento con lo mejor que ganó; el servidor lo confirma)
+    if (nuevo) setA(vestirSolo3D(a, abiertos));
     setEstado("guardando");
     try {
-      const r = await guardarPersonaje({ personaje: p, auto: nuevo });
-      setP(r.personaje);
+      const res = await guardarAspecto({ aspecto: a, auto: nuevo });
+      setA(res.aspecto);
       setEstado("guardado");
     } catch {
       setAuto(!nuevo);
       setEstado("error");
     }
   };
-  const ganables = PIEZAS_PJ.filter((x) => x.req);
-  const tiene = abiertos ? ganables.filter((x) => piezaAbierta(x, abiertos)).length : 0;
+  const probar = (vista: Aspecto, id: string, req: Requisito) => {
+    const c = comoLoAbro(req, r);
+    setPrueba({ vista, id, texto: c.texto, pct: c.pct });
+  };
+  const lucirGesto = (id: string) => setGesto({ id, n: ++nGesto.current });
+
+  const ganables = [...PRENDAS_3D.filter((x) => x.req), ...GESTOS_3D.filter((g) => g.req)];
+  const tiene = ganables.filter((x) => requisitoCumplido(x.req, abiertos)).length;
+  const deRanura = (id: RanuraAspecto | "pecho") => PRENDAS_3D.filter((x) => x.ranura === id);
+  const lista = pestana !== "tu" && pestana !== "gestos" ? deRanura(pestana) : [];
+  const tieneAqui = pestana === "gestos" ? GESTOS_3D.filter((g) => requisitoCumplido(g.req, abiertos)).length : lista.filter((x) => prendaAbierta(x, abiertos)).length;
+  const totalAqui = pestana === "gestos" ? GESTOS_3D.length : lista.length;
 
   return (
-    <Layout>
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="vestidor">
-        <Volver a="/academia/logros" texto="Mis logros" />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3">Mi personaje</h1>
-        {!conSesion ? (
-          <div className="mt-6 rounded-3xl border border-border p-6 text-center">
-            <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
-            <p className="mt-2">Entra con tu cuenta para vestir a tu personaje.</p>
-            <a href={loginUrl("/academia/personaje")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
-          </div>
-        ) : !r || !p || !abiertos ? (
-          q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
-        ) : (
-          <>
-            <div className="sticky top-[72px] z-30 mt-4 rounded-3xl border border-amber-300/60 bg-card/95 backdrop-blur p-2 flex items-center gap-3 shadow-sm">
-              <span className="rounded-2xl overflow-hidden shrink-0">
-                <Personaje p={p} alto={172} />
-              </span>
-              <div className="min-w-0">
-                <p className="font-bold leading-tight">Así se ve tu personaje</p>
-                <p className="text-xs text-muted-foreground mt-1">{`Tienes ${tiene} de ${ganables.length} piezas ganadas con tus logros.`}</p>
-                <p className="text-xs mt-2 min-h-[16px]" data-testid="vestidor-estado" aria-live="polite">
-                  {estado === "guardando" ? "Guardando…" : estado === "guardado" ? "Guardado" : estado === "error" ? "No se pudo guardar. Inténtalo otra vez." : ""}
-                </p>
-              </div>
+    <div className="mt-4 md:grid md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-6 md:items-start">
+      {/* lo que se ve (arriba en el teléfono, al lado en la computadora) */}
+      <div className="sticky top-[72px] z-30 md:top-24">
+        <div className="relative rounded-3xl border border-amber-300/60 overflow-hidden shadow-sm bg-card">
+          <Personaje3D
+            aspecto={prueba?.vista ?? a}
+            alto={250}
+            llenar
+            girable
+            gesto={gesto}
+            className="w-full md:!h-[440px]"
+            etiqueta="Tu personaje. Gíralo con el dedo o con las flechas."
+          />
+          <p className="pointer-events-none absolute left-3 top-2.5 text-[11px] font-semibold text-muted-foreground" data-testid="vestidor-estado" aria-live="polite">
+            {estado === "guardando" ? "Guardando…" : estado === "guardado" ? "Guardado" : estado === "error" ? "No se pudo guardar" : ""}
+          </p>
+        </div>
+        {prueba && (
+          <div className="mt-2 rounded-2xl border border-sky-400/70 bg-card p-2.5 shadow-md flex items-start gap-2.5 text-left" data-testid="vestidor-prueba" aria-live="polite">
+            <Lock className="w-4 h-4 mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold leading-tight">Así se vería. Todavía no la tienes.</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{prueba.texto}</p>
+              {prueba.pct !== null && <Barra pct={prueba.pct} className="mt-1.5" />}
             </div>
-
-            <button type="button" role="switch" aria-checked={auto} onClick={alternarAuto}
-              className="mt-3 w-full flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left" data-testid="vestidor-auto">
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold text-sm">Se viste solo</span>
-                <span className="block text-xs text-muted-foreground mt-0.5">
-                  {auto ? "Cada vez que ganas una pieza, tu personaje se la pone solo." : "Lo vistes tú: las piezas que ganes te esperan aquí."}
-                </span>
-              </span>
-              <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-amber-500" : "bg-muted-foreground/30"}`} aria-hidden>
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${auto ? "left-[22px]" : "left-0.5"}`} />
-              </span>
+            <button
+              type="button"
+              onClick={() => setPrueba(null)}
+              aria-label="Quitar la prueba"
+              className="w-9 h-9 shrink-0 rounded-full border border-border bg-background flex items-center justify-center"
+              data-testid="vestidor-quitar-prueba"
+            >
+              <X className="w-4 h-4" />
             </button>
-
-            {/* (botones y no pestañas de Radix: el estilo global de [role="tab"] es el del panel interno) */}
-            <div className="mt-3 -mx-4 px-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Qué quieres cambiar">
-              {[{ id: "rasgos" as Pestana, nombre: "Rasgos" }, ...RANURAS_PJ].map((t) => (
-                <button key={t.id} type="button" aria-pressed={pestana === t.id} onClick={() => { setPestana(t.id); setAviso(null); }}
-                  className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-bold border ${pestana === t.id ? "bg-amber-500 text-white border-amber-500" : "border-border"}`}
-                  data-testid={`pestana-${t.id}`}>
-                  {t.nombre}
-                </button>
-              ))}
-            </div>
-
-            {aviso && (
-              <div className="mt-3 rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-3 text-sm flex gap-2" data-testid="vestidor-aviso">
-                <Lock className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" />
-                <span>{aviso} <Link href="/academia/logros" className="underline font-semibold">Ver mis logros</Link></span>
-              </div>
-            )}
-
-            {pestana === "rasgos" ? (
-              <div className="mt-4 grid gap-5">
-                <div>
-                  <p className="font-bold text-sm mb-2">Piel</p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {PIELES.map((c, k) => (
-                      <button key={k} type="button" onClick={() => cambiar({ piel: k })} aria-label={`Tono de piel ${k + 1}`} aria-pressed={p.piel === k}
-                        className={`w-11 h-11 rounded-full border-4 ${p.piel === k ? "border-amber-500" : "border-transparent"}`} style={{ background: c[0] }} />
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="font-bold text-sm mb-2">Pelo</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {PELOS_PJ.map((x) => (
-                      <button key={x.id} type="button" onClick={() => cambiar({ pelo: x.id })} aria-pressed={p.pelo === x.id}
-                        className={`rounded-2xl border-2 p-1.5 flex flex-col items-center ${p.pelo === x.id ? "border-amber-500 bg-amber-500/10" : "border-border"}`}>
-                        <span className="w-14 h-14 rounded-full overflow-hidden bg-muted"><Personaje p={{ ...p, pelo: x.id, cabeza: "cabeza:nada" }} alto={56} soloCara quieto /></span>
-                        <span className="text-xs font-semibold mt-1">{x.nombre}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="font-bold text-sm mb-2">Color del pelo</p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {COLORES_PELO.map((c, k) => (
-                      <button key={k} type="button" onClick={() => cambiar({ colorPelo: k })} aria-label={COLORES_PELO_PJ[k]} aria-pressed={p.colorPelo === k} title={COLORES_PELO_PJ[k]}
-                        className={`w-11 h-11 rounded-full border-4 ${p.colorPelo === k ? "border-amber-500" : "border-transparent"}`} style={{ background: c[0] }} />
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <p className="font-bold text-sm mb-2">Barba</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {BARBAS_PJ.map((x) => (
-                      <button key={x.id} type="button" onClick={() => cambiar({ barba: x.id })} aria-pressed={p.barba === x.id}
-                        className={`rounded-2xl border-2 p-1.5 flex flex-col items-center ${p.barba === x.id ? "border-amber-500 bg-amber-500/10" : "border-border"}`}>
-                        <span className="w-14 h-14 rounded-full overflow-hidden bg-muted"><Personaje p={{ ...p, barba: x.id }} alto={56} soloCara quieto /></span>
-                        <span className="text-xs font-semibold mt-1">{x.nombre}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-4 grid grid-cols-3 gap-2" data-testid={`piezas-${pestana}`}>
-                {PIEZAS_PJ.filter((x) => x.ranura === pestana).map((x) => {
-                  const abierta = piezaAbierta(x, abiertos);
-                  const puesta = p[x.ranura] === x.id;
-                  return (
-                    <button key={x.id} type="button" aria-pressed={puesta}
-                      onClick={() => (abierta ? cambiar({ [x.ranura]: x.id } as Partial<DatosPersonaje>, true) : setAviso(comoSeAbre(x, r)))}
-                      className={`relative rounded-2xl border-2 p-1.5 flex flex-col items-center ${puesta ? "border-amber-500 bg-amber-500/10" : "border-border"}`}
-                      data-testid={`pieza-${x.id}`}>
-                      <span className={`rounded-xl overflow-hidden ${abierta ? "" : "opacity-55 saturate-[.7]"}`}>
-                        <Personaje p={{ ...p, [x.ranura]: x.id } as DatosPersonaje} alto={118} quieto />
-                      </span>
-                      <span className="text-[11px] font-semibold mt-1 leading-tight text-center line-clamp-2">{x.nombre}</span>
-                      {!abierta && <span className="absolute top-2 right-2 rounded-full bg-background/90 p-1"><Lock className="w-3.5 h-3.5 text-muted-foreground" /></span>}
-                      {puesta && <span className="absolute top-2 right-2 rounded-full bg-amber-500 p-1 text-white"><Check className="w-3.5 h-3.5" strokeWidth={3} /></span>}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <p className="mt-6 text-xs text-center text-muted-foreground">Tu personaje se ve en tus logros, en el cuadro de honor y junto a tu nombre en las clasificaciones.</p>
-          </>
+          </div>
         )}
       </div>
-    </Layout>
+
+      <div className="min-w-0">
+        <div className="mt-3 md:mt-0 flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{`Tienes ${tiene} de ${ganables.length} cosas ganadas con tus logros.`}</p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={auto}
+          onClick={alternarAuto}
+          className="mt-2 w-full flex items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left"
+          data-testid="vestidor-auto"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-sm">Se viste solo</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">
+              {auto ? "Cada vez que ganas algo, tu personaje se pone lo mejor que tienes." : "Lo vistes tú: lo que ganes te espera aquí."}
+            </span>
+          </span>
+          <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-amber-500" : "bg-muted-foreground/30"}`} aria-hidden>
+            <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${auto ? "left-[22px]" : "left-0.5"}`} />
+          </span>
+        </button>
+
+        {/* (botones y no pestañas de Radix: el estilo global de [role="tab"] es el del panel interno) */}
+        <div className="mt-3 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Qué quieres cambiar">
+          {PESTANAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={pestana === t.id}
+              onClick={() => {
+                setPestana(t.id);
+                setPrueba(null);
+              }}
+              className={`shrink-0 h-10 px-3.5 rounded-full text-sm font-bold border ${pestana === t.id ? "bg-amber-500 text-white border-amber-500" : "border-border bg-card"}`}
+              data-testid={`pestana-${t.id}`}
+            >
+              {t.nombre}
+            </button>
+          ))}
+        </div>
+
+        {pestana !== "tu" && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {pestana === "pecho"
+              ? `Puedes llevar hasta ${MAX_PECHO} a la vez sobre la ropa. Llevas ${a.pecho.length}. Tienes ${tieneAqui} de ${totalAqui}.`
+              : pestana === "gestos"
+                ? `Tienes ${tieneAqui} de ${totalAqui}. Toca uno para verlo.`
+                : `Tienes ${tieneAqui} de ${totalAqui}. Toca una que no tengas para ver cómo te quedaría.`}
+          </p>
+        )}
+
+        {pestana === "tu" ? (
+          <div className="mt-4 grid gap-5" data-testid="vestidor-tu">
+            <div>
+              <p className="font-bold text-sm mb-2">Soy</p>
+              <div className="grid grid-cols-2 gap-2">
+                {BASES.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    aria-pressed={a.base === b.id}
+                    onClick={() => a.base !== b.id && cambiar({ base: b.id, pelo: aspectoInicial(b.id).pelo, barba: false }, false)}
+                    className={`h-11 rounded-2xl border-2 font-bold ${a.base === b.id ? "border-amber-500 bg-amber-500/10" : "border-border"}`}
+                    data-testid={`vestidor-base-${b.id}`}
+                  >
+                    {b.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="font-bold text-sm mb-2">Piel</p>
+              <ElegirPiel a={a} cambiar={(c) => cambiar(c, false)} />
+            </div>
+            <ElegirPelo a={a} cambiar={(c) => cambiar(c, false)} />
+          </div>
+        ) : pestana === "gestos" ? (
+          <div className="mt-3 grid grid-cols-2 gap-2" data-testid="vestidor-gestos">
+            {GESTOS_3D.map((g) => {
+              const abierta = requisitoCumplido(g.req, abiertos);
+              const puesta = a.gesto === g.id;
+              const Icono = ICONO_GESTO[g.id] ?? Sparkles;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={puesta}
+                  onClick={() => {
+                    if (abierta) {
+                      if (!puesta) cambiar({ gesto: g.id }, true);
+                    } else probar({ ...a, gesto: g.id }, `gesto:${g.id}`, g.req);
+                    lucirGesto(g.id);
+                  }}
+                  className={`relative rounded-2xl border-2 p-3 flex items-center gap-2.5 text-left ${puesta ? "border-amber-500 bg-amber-500/10" : prueba?.id === `gesto:${g.id}` ? "border-sky-500 bg-sky-500/10" : "border-border"}`}
+                  data-testid={`gesto-${g.id}`}
+                >
+                  <span className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${abierta ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>
+                    <Icono className="w-5 h-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-bold leading-tight">{g.nombre}</span>
+                    <span className="block text-[11px] text-muted-foreground leading-tight mt-0.5">{abierta ? (puesta ? "Lo hace de vez en cuando" : "Toca para verlo") : comoSeAbre(g.req)}</span>
+                  </span>
+                  {!abierta && <Lock className="w-4 h-4 shrink-0 text-muted-foreground" />}
+                  {puesta && <Check className="w-4 h-4 shrink-0 text-amber-600" strokeWidth={3} />}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-3 gap-2" data-testid={`prendas-${pestana}`}>
+            {lista.map((x) => {
+              const abierta = prendaAbierta(x, abiertos);
+              const enPecho = x.ranura === "pecho";
+              const puesta = enPecho ? a.pecho.includes(x.id) : a[x.ranura as RanuraAspecto] === x.id;
+              const vista: Aspecto = enPecho ? { ...a, pecho: [x.id] } : { ...a, [x.ranura]: x.id };
+              const tocar = () => {
+                if (!abierta) {
+                  const conEsta: Aspecto = enPecho ? { ...a, pecho: [...a.pecho.filter((p) => p !== x.id), x.id].slice(-MAX_PECHO) } : { ...a, [x.ranura]: x.id };
+                  return probar(conEsta, x.id, x.req);
+                }
+                if (enPecho) cambiar({ pecho: puesta ? a.pecho.filter((p) => p !== x.id) : [...a.pecho, x.id].slice(-MAX_PECHO) }, true);
+                else if (!puesta) cambiar({ [x.ranura]: x.id } as Partial<Aspecto>, true);
+              };
+              return (
+                <Ficha key={x.id} prenda={x} vista={vista} encuadre={ENCUADRE[x.ranura]} abierta={abierta} puesta={puesta} probando={prueba?.id === x.id} alTocar={tocar} />
+              );
+            })}
+          </div>
+        )}
+
+        {pestana !== "tu" && pestana !== "gestos" && (
+          <div className="mt-5 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Rarezas">
+            {RAREZAS.map((x) => (
+              <span key={x.n} className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-4 rounded-full" style={{ background: x.color }} aria-hidden /> {x.nombre}
+              </span>
+            ))}
+          </div>
+        )}
+        <p className="mt-4 text-xs text-center text-muted-foreground">Tu personaje se ve en tus logros, en el cuadro de honor y como tu foto en las clasificaciones. Todo es de adorno: no cambia tu nota.</p>
+      </div>
+    </div>
   );
 }

@@ -9,9 +9,9 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { VitrinaInsignias } from "@/components/academia/insignias";
-import { Personaje } from "@/components/academia/personaje";
+import { ChipPrenda, FotoPersonaje, Personaje3D, loQueLleva } from "@/components/academia/personaje3d";
 import { MedallaLogro } from "@/components/academia/logros";
-import { PERSONAJE_INICIAL, nombreLogro } from "@shared/academia-logros";
+import { nombreLogro } from "@shared/academia-logros";
 import type { PerfilHonor } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
 
@@ -46,8 +46,8 @@ export default function AcademiaHonorAlumno() {
         ) : (
           <>
             <div className="mt-5 flex items-center gap-4">
-              <span className="w-16 h-16 shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center text-2xl font-black shadow-lg">
-                {p.nombre.charAt(0)}
+              <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 p-[3px] shadow-lg">
+                <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={66} />
               </span>
               <div className="min-w-0">
                 <h1 className="font-display text-2xl font-bold leading-tight">
@@ -100,7 +100,13 @@ export default function AcademiaHonorAlumno() {
               <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-orange-500" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
               <div className="rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center">
                 <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                  <Personaje p={p.logros?.personaje ?? PERSONAJE_INICIAL} alto={190} etiqueta={p.propio ? "Tu personaje de estudio" : "Su personaje de estudio"} />
+                  <Personaje3D
+                    aspecto={p.logros?.aspecto}
+                    alto={230}
+                    ancho={142}
+                    girable
+                    etiqueta={p.propio ? "Tu personaje de estudio. Gíralo con el dedo o con las flechas." : "Su personaje de estudio. Gíralo con el dedo o con las flechas."}
+                  />
                 </span>
                 <div className="min-w-0 flex-1">
                   {!p.logros || p.logros.total === 0 ? (
@@ -123,6 +129,14 @@ export default function AcademiaHonorAlumno() {
                       )}
                     </>
                   )}
+                  {!p.logros?.aspecto && (
+                    <p className="mt-2 text-xs text-muted-foreground">{p.propio ? "Todavía no has creado tu personaje en 3D." : "Todavía no ha creado su personaje."}</p>
+                  )}
+                  {p.propio && !p.logros?.aspecto && (
+                    <Link href="/academia/personaje" className="mt-2 flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 text-[13px] font-extrabold text-white" data-testid="perfil-crear-personaje">
+                      Crear mi personaje
+                    </Link>
+                  )}
                   {p.propio && (
                     <Link href="/academia/logros" className="mt-3 inline-flex text-sm font-bold text-amber-700 dark:text-amber-300 underline">
                       {p.logros?.vitrina.length ? "Cambiar mi vitrina" : "Ver mis logros"}
@@ -130,6 +144,16 @@ export default function AcademiaHonorAlumno() {
                   )}
                 </div>
               </div>
+              {p.logros?.aspecto && loQueLleva(p.logros.aspecto).length > 0 && (
+                <div className="mt-3" data-testid="perfil-lleva">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Lo que lleva puesto</p>
+                  <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                    {loQueLleva(p.logros.aspecto).map((x) => (
+                      <ChipPrenda key={x.id} p={x} />
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           </>
         )}

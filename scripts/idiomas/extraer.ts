@@ -22,7 +22,9 @@ const SOLO_ADMIN = [
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];
 // Listas que validan palabras en español (Basta): no se traducen nunca.
-const NUNCA = [/^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
+// El motor 3D del personaje tampoco: es código de dibujo (sombreadores, nombres de animaciones) y el lema impreso en el
+// uniforme, que va en español como el de verdad.
+const NUNCA = [/^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");

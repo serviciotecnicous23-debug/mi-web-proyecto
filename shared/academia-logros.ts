@@ -12,6 +12,7 @@
  * Liviano y sin dependencias: lo importan el servidor y las pantallas.
  */
 
+import type { Aspecto } from "./academia-personaje";
 export type GrupoLogro = "constancia" | "practica" | "dominio" | "avance";
 
 export const GRUPOS_LOGRO: readonly { id: GrupoLogro; nombre: string; lema: string }[] = [
@@ -121,6 +122,8 @@ export type LogroNuevo = {
   at: string;
   /** Las piezas del personaje que abre. */
   piezas: string[];
+  /** (9-dic) Las prendas y gestos del personaje 3D que abre («gesto:…» para los gestos). */
+  prendas?: string[];
 };
 
 /** Un logro de la vitrina: la familia (con su rango) o un especial («esp:primera»). */
@@ -133,6 +136,10 @@ export type RespuestaLogros = {
   personaje: Personaje;
   /** (8-dic) Si el personaje se viste solo con lo que gana (mientras el alumno no lo vista a mano). */
   auto: boolean;
+  /** (9-dic) El personaje 3D como se ve (null si todavía no eligió hombre o mujer). */
+  aspecto: Aspecto | null;
+  /** (9-dic) Si el personaje 3D se viste solo con lo que gana. */
+  aspectoAuto: boolean;
   vitrina: VitrinaLogro[];
   /** Los que todavía no se celebraron. */
   nuevos: LogroNuevo[];
@@ -142,7 +149,7 @@ export type RespuestaLogros = {
 };
 
 /** Lo que se ve de otro estudiante: su personaje, su vitrina y cuántos logros tiene. */
-export type LogrosPublicos = { personaje: Personaje; vitrina: VitrinaLogro[]; total: number };
+export type LogrosPublicos = { personaje: Personaje; vitrina: VitrinaLogro[]; total: number; /** (9-dic) Su personaje 3D (null si no lo ha creado). */ aspecto: Aspecto | null };
 
 // ---------------------------------------------------------------- el personaje de estudio
 

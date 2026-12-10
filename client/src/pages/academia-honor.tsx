@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CuadroHonor, EstudianteCuadro, FilaHonor } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
+import { FotoPersonaje } from "@/components/academia/personaje3d";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
 
@@ -42,8 +43,8 @@ function Podio({ filas }: { filas: FilaHonor[] }) {
         <motion.div key={f.userId} initial={quieto ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: quieto ? 0 : 0.1 * k }}>
           <Link href={`/academia/cuadro-de-honor/${f.userId}`} className="block text-center">
             {f.puesto === 1 && <Crown className="w-6 h-6 mx-auto text-amber-500 mb-0.5" fill="currentColor" fillOpacity={0.3} />}
-            <span className={`mx-auto w-12 h-12 rounded-full bg-gradient-to-br ${COLOR_PUESTO[f.puesto - 1]} flex items-center justify-center text-lg font-black shadow-md`}>
-              {f.nombre.charAt(0)}
+            <span className={`mx-auto w-[60px] h-[60px] rounded-full bg-gradient-to-br ${COLOR_PUESTO[f.puesto - 1]} p-[3px] flex items-center justify-center shadow-md`}>
+              <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={54} />
             </span>
             <p className="mt-1 text-[13px] font-bold leading-tight line-clamp-2">{f.nombre}</p>
             <p className="text-[11px] text-muted-foreground">{f.puntos} puntos</p>
@@ -63,7 +64,8 @@ function FilaCuadro({ f }: { f: FilaHonor }) {
         className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-amber-500 bg-amber-500/10" : "border-border bg-card"}`}
         data-testid="honor-fila"
       >
-        <Puesto n={f.puesto} />
+        <Puesto n={f.puesto} chico />
+        <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={42} />
         <span className="flex-1 min-w-0">
           <span className="block font-bold leading-tight truncate">
             {f.nombre}
@@ -233,7 +235,7 @@ function Comunidad() {
           {q.data.estudiantes.map((e) => (
             <li key={e.userId}>
               <Link href={`/academia/cuadro-de-honor/${e.userId}`} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 hover:bg-muted/40 transition">
-                <span className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center font-black">{e.nombre.charAt(0)}</span>
+                <FotoPersonaje aspecto={e.aspecto} nombre={e.nombre} tam={42} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold leading-tight truncate">{e.nombre}</span>
                   <span className="block text-xs text-muted-foreground truncate">{e.estatusTexto}</span>

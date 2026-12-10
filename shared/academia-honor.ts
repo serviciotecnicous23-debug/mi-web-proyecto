@@ -10,6 +10,7 @@
  *   de quien llegó con práctica), después quien aprobó más materias y después quien llegó antes (menos tiempo).
  */
 import type { LogrosPublicos } from "./academia-logros";
+import type { Aspecto } from "./academia-personaje";
 import type { EstatusAlumno, InsigniaMateria } from "./academia-base";
 
 /** Una materia aprobada, como la usa el cuadro. */
@@ -56,6 +57,8 @@ export type FilaHonor = PuntosHonor & {
   insignias: number;
   medallas: number;
   propio: boolean;
+  /** (9-dic) Su personaje 3D: su foto en el cuadro (null si todavía no lo creó). */
+  aspecto?: Aspecto | null;
 };
 
 export type CuadroHonor = {
@@ -78,6 +81,8 @@ export type EstudianteCuadro = {
   insignias: number;
   medallas: number;
   puesto: number | null;
+  /** (9-dic) Su personaje 3D: su foto en la comunidad (null si todavía no lo creó). */
+  aspecto?: Aspecto | null;
 };
 
 /** El perfil de un estudiante en el cuadro: su vitrina, sus medallas y su puesto. */

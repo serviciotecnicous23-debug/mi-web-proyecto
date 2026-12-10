@@ -1,5 +1,6 @@
-// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio, la vitrina para mostrar en el cuadro
-// de honor, lo que viene, los 16 logros con sus 5 rangos y los especiales. Los logros no cambian la nota.
+// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio (en 3D desde el 9-dic), la vitrina para
+// mostrar en el cuadro de honor, lo que viene, los 16 logros con sus 5 rangos y los especiales. Los logros no cambian la
+// nota.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
@@ -9,12 +10,14 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
-import { Personaje } from "@/components/academia/personaje";
-import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarPersonaje, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
+import { Personaje3D } from "@/components/academia/personaje3d";
+import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarVitrina as guardarLaVitrina, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
 import { Volver } from "@/components/volver";
-import {
-  ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro, piezasQueAbre, piezaPj,
-} from "@shared/academia-logros";
+import { ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro } from "@shared/academia-logros";
+import { loQueAbre3D, nombrePrenda } from "@shared/academia-personaje";
+
+/** Lo primero que abre un logro para el personaje (para «Abre: …»). */
+const primeraQueAbre = (logro: string, rango: number) => loQueAbre3D(logro, rango).map(nombrePrenda).filter(Boolean)[0];
 
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
@@ -56,7 +59,7 @@ export default function AcademiaLogros() {
   const guardarVitrina = async () => {
     setGuardando(true);
     try {
-      await guardarPersonaje({ vitrina: elegida });
+      await guardarLaVitrina(elegida);
       setEligiendo(false);
       setVitrina(null);
     } finally {
@@ -83,7 +86,7 @@ export default function AcademiaLogros() {
           q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
         ) : (
           <>
-            <CelebrarSiHay nuevos={r.nuevos} personaje={r.personaje} />
+            <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />
 
             {/* el personaje y lo que lleva */}
             <motion.section
@@ -93,7 +96,13 @@ export default function AcademiaLogros() {
               data-testid="logros-heroe"
             >
               <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                <Personaje p={r.personaje} alto={196} />
+                <Personaje3D
+                  aspecto={r.aspecto}
+                  alto={210}
+                  ancho={130}
+                  girable
+                  etiqueta="Tu personaje de estudio. Gíralo con el dedo o con las flechas."
+                />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Tu personaje de estudio</p>
@@ -104,9 +113,13 @@ export default function AcademiaLogros() {
                 <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
                 {altos > 0 && <p className="mt-1 text-xs text-muted-foreground">{altos === 1 ? "1 logro en Oro o más" : `${altos} logros en Oro o más`}</p>}
                 <Link href="/academia/personaje" className="mt-3 flex w-full h-10 px-3 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[13px] font-extrabold whitespace-nowrap" data-testid="ir-vestidor">
-                  <Shirt className="w-4 h-4 shrink-0" /> Vestir personaje
+                  <Shirt className="w-4 h-4 shrink-0" /> {r.aspecto ? "Vestir personaje" : "Crear personaje"}
                 </Link>
-                {r.auto && <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-auto">Se viste solo con lo que ganas.</p>}
+                {!r.aspecto ? (
+                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-crear">Elige si eres hombre o mujer y hazlo a tu manera.</p>
+                ) : r.aspectoAuto ? (
+                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-auto">Se viste solo con lo que ganas.</p>
+                ) : null}
               </div>
             </motion.section>
 
@@ -115,7 +128,7 @@ export default function AcademiaLogros() {
                 <p className="font-bold">¡Llegaron los logros!</p>
                 <p className="text-muted-foreground">
                   {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}{" "}
-                  <span>{r.auto ? "Tu personaje ya se puso lo mejor que ganaste." : "Cada uno abre ropa y cosas para tu personaje."}</span>
+                  <span>{r.aspecto && r.aspectoAuto ? "Tu personaje ya se puso lo mejor que ganaste." : "Cada uno abre ropa y cosas para tu personaje."}</span>
                 </p>
               </div>
             )}
@@ -178,7 +191,7 @@ export default function AcademiaLogros() {
                   {loQueViene(r.familias).map((x) => {
                     const f = familiaLogro(x.id)!;
                     const e2 = r.familias.find((y) => y.id === x.id)!;
-                    const pieza = piezasQueAbre(x.id, x.rango).map((p) => piezaPj(p)?.nombre).filter(Boolean)[0];
+                    const pieza = primeraQueAbre(x.id, x.rango);
                     return (
                       <button key={x.id} type="button" onClick={() => setAbierta(x.id)} className="rounded-2xl border border-border bg-card p-3 flex items-center gap-3 text-left">
                         <MedallaLogro id={x.id} rango={x.rango} tam={44} apagada />
@@ -220,7 +233,7 @@ export default function AcademiaLogros() {
               <div className="grid grid-cols-2 gap-2">
                 {ESPECIALES_LOGRO.map((x) => {
                   const at = r.especiales.find((y) => y.id === x.id)?.at ?? null;
-                  const pieza = piezasQueAbre(`esp:${x.id}`, 1).map((p) => piezaPj(p)?.nombre).filter(Boolean)[0];
+                  const pieza = primeraQueAbre(`esp:${x.id}`, 1);
                   return (
                     <div key={x.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${at ? "border-teal-400/60 bg-teal-50/50 dark:bg-teal-950/20" : "border-border"}`} data-testid={`especial-${x.id}`}>
                       <MedallaLogro id={`esp:${x.id}`} rango={1} tam={40} apagada={!at} />

@@ -2,13 +2,24 @@
 // altura en que se dejó (client/src/lib/navegacion.ts). Si se llegó directo (un enlace, una notificación), lleva a `a`
 // y también la deja donde estaba la última vez.
 import { ArrowLeft } from "lucide-react";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { anteriorDistinta, volverAtras } from "@/lib/navegacion";
 
-export function Volver({ a, texto, className = "" }: { a: string; /** Adónde lleva si no hay página anterior. */ texto: string; className?: string }) {
+export function Volver({
+  a, texto, porRuta = false, className = "",
+}: {
+  a: string;
+  /** Adónde lleva si no hay página anterior. */
+  texto: string;
+  /** Sale de la página aunque haya pasos de ella en el historial (la misma ruta con otra búsqueda). */
+  porRuta?: boolean;
+  className?: string;
+}) {
   const [, navegar] = useLocation();
+  // (también cuando cambia solo la búsqueda: la página anterior pudo cambiar)
+  useSearch();
   // la página de antes de verdad (sin contar las entradas de esta misma página); si se llegó directo, `a`
-  const previa = anteriorDistinta();
+  const previa = anteriorDistinta(porRuta);
   const destino = previa ? previa.entrada.titulo : texto;
   return (
     <a
@@ -16,7 +27,7 @@ export function Volver({ a, texto, className = "" }: { a: string; /** Adónde ll
       onClick={(e) => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
-        if (!volverAtras()) navegar(a, { state: { volver: true } });
+        if (!volverAtras(porRuta)) navegar(a, { state: { volver: true } });
       }}
       className={`inline-flex max-w-full items-center gap-2 min-h-11 py-1.5 pl-1.5 pr-4 rounded-full border border-border bg-card/80 backdrop-blur-sm text-sm shadow-sm hover:bg-muted active:scale-[0.98] transition ${className}`}
       data-testid="volver"

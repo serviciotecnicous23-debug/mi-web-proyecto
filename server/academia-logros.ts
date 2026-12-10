@@ -8,6 +8,9 @@
  * - El personaje y la vitrina se guardan solo con lo que el alumno tiene abierto.
  * - Mientras el alumno no lo vista a mano, el personaje se viste solo con lo mejor que ganó (`auto` dentro de `piezas`;
  *   `personajeQueSeVe`). Al elegir una prenda a mano deja de vestirse solo; en «Mi personaje» se vuelve a encender.
+ * - (9-dic) El personaje 3D (shared/academia-personaje.ts) se guarda aparte, en la columna `aspecto` (null hasta que el
+ *   alumno elige hombre o mujer), con su propio `auto`. Las respuestas siguen trayendo el personaje 2D (`personaje`,
+ *   `piezas`) para que una pestaña vieja abierta durante el cambio no falle; las pantallas nuevas usan `aspecto`.
  * Tablas aditivas; se borran con la cuenta (server/account-deletion.ts).
  */
 import type { Express, Request, Response } from "express";
@@ -20,6 +23,7 @@ import {
   ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
+import { aspectoAuto, aspectoQueSeVe, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
 
 export const LOGROS_SQL = `
 CREATE TABLE IF NOT EXISTS academia_logros (
@@ -38,6 +42,7 @@ CREATE TABLE IF NOT EXISTS academia_personajes (
   logros_at timestamp,
   updated_at timestamp NOT NULL DEFAULT now()
 );
+ALTER TABLE academia_personajes ADD COLUMN IF NOT EXISTS aspecto jsonb;
 CREATE INDEX IF NOT EXISTS academia_practicas_respuestas_alumno ON academia_practicas_respuestas (user_id, pieza);
 INSERT INTO academia_logros (user_id, logro, rango, ganado_at, visto_at, inicial)
 SELECT m.user_id, 'constancia', r.rango, m.logrado_at, m.logrado_at, true
@@ -46,8 +51,8 @@ SELECT m.user_id, 'constancia', r.rango, m.logrado_at, m.logrado_at, true
 ON CONFLICT DO NOTHING;
 `;
 
-// (los niveles de fuego que abren piezas del personaje se guardan como «fuego» con su número)
-const FUEGO_CON_PIEZAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => piezasDelFuego(n).length > 0);
+// (los niveles de fuego que abren piezas del personaje, 2D o 3D, se guardan como «fuego» con su número)
+const FUEGO_CON_PIEZAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => piezasDelFuego(n).length > 0 || loQueAbre3D("fuego", n).length > 0);
 
 type Metricas = { valores: Record<string, number>; especiales: string[]; puntos: number };
 
@@ -150,7 +155,7 @@ function nuevosDe(sinVer: Fila[]): LogroNuevo[] {
   return sinVer
     .filter((f) => !f.inicial)
     .sort((a, b) => +new Date(a.ganado_at) - +new Date(b.ganado_at) || clase(a) - clase(b) || Number(a.rango) - Number(b.rango))
-    .map((f) => ({ id: f.logro, rango: Number(f.rango), at: iso(f.ganado_at), piezas: piezasDe(f.logro, Number(f.rango)) }));
+    .map((f) => ({ id: f.logro, rango: Number(f.rango), at: iso(f.ganado_at), piezas: piezasDe(f.logro, Number(f.rango)), prendas: loQueAbre3D(f.logro, Number(f.rango)) }));
 }
 
 /** Cuenta los logros del alumno, guarda los rangos nuevos y devuelve todo lo que ve en «Mis logros». */
@@ -158,7 +163,7 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
   const m = await metricasDe(userId);
   const [{ rows: ya }, { rows: pj }] = await Promise.all([
     pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]),
-    pool.query(`SELECT piezas, vitrina, logros_at FROM academia_personajes WHERE user_id = $1`, [userId]),
+    pool.query(`SELECT piezas, vitrina, logros_at, aspecto FROM academia_personajes WHERE user_id = $1`, [userId]),
   ]);
   const primera = !pj[0]?.logros_at;
   // (la primera vez, lo ganado con lo estudiado antes entra callado, con un solo aviso de bienvenida; pero si lo que
@@ -205,6 +210,8 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
     fuego: { n: nivel.n, nombre: nivel.nombre, puntos: m.puntos },
     personaje: personajeQueSeVe(pj[0]?.piezas, abiertos),
     auto: esAuto(pj[0]?.piezas),
+    aspecto: aspectoQueSeVe(pj[0]?.aspecto, abiertos),
+    aspectoAuto: aspectoAuto(pj[0]?.aspecto),
     vitrina: normalizarVitrina(pj[0]?.vitrina, abiertos.rangos, abiertos.especiales),
     nuevos: nuevosDe(sinVer),
     iniciales: sinVer.filter((f) => f.inicial && f.logro !== "fuego").length,
@@ -213,13 +220,13 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
 }
 
 /** Al terminar una práctica: los logros nuevos (lo que se celebra en el resultado) y cómo se ve su personaje ahora. */
-export async function logrosAlTerminar(userId: number): Promise<{ nuevos: LogroNuevo[]; personaje: Personaje | null }> {
+export async function logrosAlTerminar(userId: number): Promise<{ nuevos: LogroNuevo[]; personaje: Personaje | null; aspecto: Aspecto | null }> {
   try {
     const r = await revisarLogros(userId);
-    return { nuevos: r.nuevos, personaje: r.personaje };
+    return { nuevos: r.nuevos, personaje: r.personaje, aspecto: r.aspecto };
   } catch (err) {
     console.error("[academia] logros, al terminar:", err);
-    return { nuevos: [], personaje: null };
+    return { nuevos: [], personaje: null, aspecto: null };
   }
 }
 
@@ -243,7 +250,7 @@ export async function logrosPublicosDe(ids: number[]): Promise<Map<number, Logro
   const out = new Map<number, LogrosPublicos>();
   if (!ids.length) return out;
   const [{ rows: pj }, { rows: lg }] = await Promise.all([
-    pool.query(`SELECT user_id, piezas, vitrina FROM academia_personajes WHERE user_id = ANY($1::int[])`, [ids]),
+    pool.query(`SELECT user_id, piezas, vitrina, aspecto FROM academia_personajes WHERE user_id = ANY($1::int[])`, [ids]),
     pool.query(`SELECT user_id, logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = ANY($1::int[])`, [ids]),
   ]);
   const porAlumno = new Map<number, Fila[]>();
@@ -261,6 +268,7 @@ export async function logrosPublicosDe(ids: number[]): Promise<Map<number, Logro
       personaje: personajeQueSeVe(p?.piezas, a),
       vitrina: normalizarVitrina(p?.vitrina, a.rangos, a.especiales),
       total: filas.filter((f) => f.logro !== "fuego").length,
+      aspecto: aspectoQueSeVe(p?.aspecto, a),
     });
   }
   return out;
@@ -307,7 +315,7 @@ export function registerAcademiaLogrosRoutes(app: Express) {
       if (Date.now() - antes > 60_000) {
         revisadoAt.set(userId, Date.now());
         const r = await revisarLogros(userId);
-        return res.json({ nuevos: r.nuevos, iniciales: r.iniciales, personaje: r.personaje });
+        return res.json({ nuevos: r.nuevos, iniciales: r.iniciales, personaje: r.personaje, aspecto: r.aspecto });
       }
       const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1 AND visto_at IS NULL`, [userId]);
       const filas = rows as Fila[];
@@ -315,6 +323,7 @@ export function registerAcademiaLogrosRoutes(app: Express) {
         nuevos: nuevosDe(filas),
         iniciales: filas.filter((f) => f.inicial && f.logro !== "fuego").length,
         personaje: null,
+        aspecto: null,
       });
     } catch (err) {
       console.error("[academia] logros nuevos:", err);
@@ -359,6 +368,33 @@ export function registerAcademiaLogrosRoutes(app: Express) {
       res.json({ personaje, vitrina, auto });
     } catch (err) {
       console.error("[academia] personaje:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // (9-dic) Crear y vestir al personaje 3D: hombre o mujer, piel y pelo libres; la ropa, solo lo que tiene abierto.
+  app.post("/api/academia/aspecto", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      if (frenar(`aspecto:${userId}`, 250)) return res.status(429).json({ message: "Espera un momento." });
+      const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
+      const a = abiertosDe(rows as Fila[]);
+      const { rows: hoy } = await pool.query(`SELECT aspecto FROM academia_personajes WHERE user_id = $1`, [userId]);
+      const antes = hoy[0]?.aspecto ?? null;
+      const guardado = normalizarAspecto(req.body?.aspecto !== undefined ? req.body.aspecto : antes, a);
+      if (!guardado) return res.status(400).json({ message: "Elige si eres hombre o mujer." });
+      // (si se viste solo: lo que pida el teléfono; si no lo dice, como ya estaba; al crearlo, se viste solo)
+      const auto = typeof req.body?.auto === "boolean" ? req.body.auto : antes ? aspectoAuto(antes) : true;
+      await pool.query(
+        `INSERT INTO academia_personajes (user_id, aspecto, updated_at) VALUES ($1, $2::jsonb, now())
+         ON CONFLICT (user_id) DO UPDATE SET aspecto = EXCLUDED.aspecto, updated_at = now()`,
+        [userId, JSON.stringify({ ...guardado, auto })],
+      );
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ aspecto: auto ? vestirSolo3D(guardado, a) : guardado, auto });
+    } catch (err) {
+      console.error("[academia] aspecto:", err);
       res.sendStatus(500);
     }
   });
