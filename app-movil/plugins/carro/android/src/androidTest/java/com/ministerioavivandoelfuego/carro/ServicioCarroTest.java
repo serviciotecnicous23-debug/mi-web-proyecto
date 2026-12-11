@@ -18,12 +18,18 @@ import androidx.media3.session.MediaConstants;
 import androidx.media3.session.SessionToken;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import com.google.common.collect.ImmutableList;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -32,10 +38,14 @@ import org.junit.runner.RunWith;
 
 /**
  * Se conecta al servicio igual que Android Auto (un MediaBrowser): recorre las carpetas, pide la radio
- * por voz y la hace sonar de verdad (necesita internet: usa la radio y la web reales).
+ * por voz y la hace sonar de verdad (necesita internet: usa la radio, el catálogo del carro y las lecciones
+ * reales de la web).
  */
 @RunWith(AndroidJUnit4.class)
 public class ServicioCarroTest {
+    /** El catálogo del carro de la web, el mismo que pide la app (sin sesión trae las lecciones públicas). */
+    private static final String CATALOGO_VIVO = "https://ministerioavivandoelfuego.com/api/carro/catalogo";
+
     private HandlerThread hilo;
     private Handler enHiloDelNavegador;
     private MediaBrowser navegador;
@@ -94,6 +104,72 @@ public class ServicioCarroTest {
         List<String> ids = new ArrayList<>();
         for (MediaItem item : items) ids.add(item.mediaId);
         return ids;
+    }
+
+    /**
+     * El audio de una lección pública tal como lo da hoy el catálogo vivo de la web. No se escribe fijo: el nombre
+     * del archivo lleva un código que cambia cada vez que se graba otra vez la voz ({@code n1-biblia-1-<código>.m4a})
+     * y el viejo se borra, así que un día daba 404 y la prueba fallaba sin que el carro tuviera nada malo.
+     */
+    private static String audioDeUnaLeccionPublica() {
+        String json = null;
+        for (int intento = 1; json == null && intento <= 3; intento++) {
+            if (intento > 1) SystemClock.sleep(3000);
+            json = Http.traer(CATALOGO_VIVO, null, 20000);
+        }
+        assertNotNull("No respondió el catálogo vivo: " + CATALOGO_VIVO, json);
+        Catalogo vivo = Catalogo.desde(json);
+        assertNotNull("No se pudo leer el catálogo vivo: " + CATALOGO_VIVO, vivo);
+        Catalogo.Nodo leccion = vivo.buscar("leccion:n1-biblia-1");
+        if (leccion == null || !leccion.esArchivo()) {
+            leccion = null;
+            for (Catalogo.Nodo nodo : vivo.queSuenan()) {
+                if (nodo.esArchivo() && nodo.id.startsWith("leccion:")) {
+                    leccion = nodo;
+                    break;
+                }
+            }
+        }
+        assertNotNull("El catálogo vivo no trae ninguna lección pública con voz: " + CATALOGO_VIVO, leccion);
+        return leccion.audio.urls.get(0);
+    }
+
+    /**
+     * Pone el catálogo de la prueba (el de fábrica de assets/capacitor.config.json) con ese audio en sus lecciones,
+     * por el mismo camino que usa la página de la app (Carro.ponerCatalogo).
+     */
+    private static void ponerLasLeccionesCon(String audio) throws Exception {
+        Context contexto = ApplicationProvider.getApplicationContext();
+        JSONObject catalogo = catalogoDeFabrica(contexto);
+        JSONArray raiz = catalogo.getJSONArray("raiz");
+        for (int i = 0; i < raiz.length(); i++) {
+            JSONObject carpeta = raiz.getJSONObject(i);
+            if (!"academia".equals(carpeta.getString("id"))) continue;
+            JSONArray lecciones = carpeta.getJSONArray("hijos");
+            for (int j = 0; j < lecciones.length(); j++) {
+                lecciones.getJSONObject(j).getJSONObject("audio").put("urls", new JSONArray().put(audio));
+            }
+        }
+        FuenteCatalogo fuente = FuenteCatalogo.get(contexto);
+        assertTrue("El catálogo de la prueba no sirve", fuente.poner(catalogo.toString()));
+        // poner() lo aplica en el hilo principal; esto corre detrás, con el catálogo ya puesto.
+        AtomicReference<String> puesto = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            Catalogo.Nodo leccion = fuente.actual().buscar("leccion:biblia-1");
+            puesto.set(leccion != null && leccion.audio != null ? leccion.audio.urls.get(0) : null);
+        });
+        assertEquals(audio, puesto.get());
+    }
+
+    private static JSONObject catalogoDeFabrica(Context contexto) throws Exception {
+        try (InputStream entrada = contexto.getAssets().open("capacitor.config.json")) {
+            ByteArrayOutputStream salida = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int leidos;
+            while ((leidos = entrada.read(buffer)) != -1) salida.write(buffer, 0, leidos);
+            return new JSONObject(new String(salida.toByteArray(), StandardCharsets.UTF_8))
+                .getJSONObject("plugins").getJSONObject("Carro").getJSONObject("catalogo");
+        }
     }
 
     @Test
@@ -167,13 +243,15 @@ public class ServicioCarroTest {
 
     @Test
     public void unaLeccionSuenaConSuColaYSePuedeAdelantar() throws Exception {
+        String audio = audioDeUnaLeccionPublica();
+        ponerLasLeccionesCon(audio);
         en(() -> {
             navegador.setMediaItem(new MediaItem.Builder().setMediaId("leccion:biblia-1").build());
             navegador.prepare();
             navegador.play();
             return null;
         });
-        esperar(45, "la lección suena", () -> navegador.isPlaying());
+        esperar(45, "la lección suena (" + audio + ")", () -> navegador.isPlaying());
         // La cola son las lecciones de la carpeta: se puede pasar a la siguiente.
         assertEquals(Integer.valueOf(2), en(() -> navegador.getMediaItemCount()));
         assertTrue(en(() -> navegador.getDuration() > 60000));

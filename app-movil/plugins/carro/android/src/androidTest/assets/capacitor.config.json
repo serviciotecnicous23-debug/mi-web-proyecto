@@ -36,12 +36,12 @@
               {
                 "id": "leccion:biblia-1",
                 "titulo": "La Biblia, lección 1",
-                "audio": { "urls": ["https://ministerioavivandoelfuego.com/voz/academia/n1-biblia-1-bae8c421.m4a"] }
+                "audio": { "urls": ["https://ministerioavivandoelfuego.com/voz/academia/se-cambia-en-la-prueba.m4a"] }
               },
               {
                 "id": "leccion:biblia-2",
                 "titulo": "La Biblia, lección 2",
-                "audio": { "urls": ["https://ministerioavivandoelfuego.com/voz/academia/n1-biblia-1-bae8c421.m4a"] }
+                "audio": { "urls": ["https://ministerioavivandoelfuego.com/voz/academia/se-cambia-en-la-prueba.m4a"] }
               }
             ]
           }
