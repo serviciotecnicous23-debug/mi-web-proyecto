@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { ESPECIALES_LOGRO, FAMILIAS_LOGRO, type Abiertos } from "./academia-logros";
 import { NIVELES_FUEGO } from "./practicas";
 import {
-  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial, aspectoQueSeVe,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial, aspectoQueSeVe, caminoDe3D, principalDe,
   comoSeAbre, conPrendas, huellaAspecto, loQueAbre3D, nombrePrenda, normalizarAspecto, normalizarPecho, prendaAbierta, prendaPuesta,
   requisitoCumplido, vestirSolo3D, type Aspecto,
 } from "./academia-personaje";
@@ -180,4 +180,55 @@ test("el color de los ojos (v2): libre, con tope, y en café para los guardados 
   const viejo = { base: "m", piel: 4, pelo: "largo", colorPelo: 3, barba: false, gesto: "tranquilo" };
   assert.equal(normalizarAspecto(viejo)?.ojos, 0);
   assert.equal(normalizarAspecto(viejo)?.piel, 4);
+});
+
+test("el camino: una parada por logro (la más baja cerrada que abre algo), lo más cerca primero, sin especiales", () => {
+  const desde = NIVELES_FUEGO.map((n) => n.desde);
+  const ganables = [...PRENDAS_3D.map((p) => ({ id: p.id, req: p.req })), ...GESTOS_3D.map((g) => ({ id: `gesto:${g.id}`, req: g.req }))];
+  const grado = (r: { logro: string; rango: number } | { fuego: number }) => ("logro" in r ? r.rango : r.fuego);
+  const caminoDe = (r: { logro: string; rango: number } | { fuego: number }) => ("logro" in r ? r.logro : "fuego");
+  // sin nada: cada familia que abre algo sale una vez, en su parada más baja, con todo lo que esa parada abre
+  const entero = caminoDe3D({}, { puntos: 0, desde }, nada, Infinity);
+  const caminos = entero.map((t) => caminoDe(t.req));
+  assert.equal(new Set(caminos).size, caminos.length, "una parada por camino");
+  for (const t of entero) {
+    assert.ok(t.ids.length > 0 && t.pct >= 0 && t.pct <= 1 && t.llevas <= t.meta);
+    const delCamino = ganables.filter((x) => x.req && !("especial" in x.req) && !requisitoCumplido(x.req, nada) && caminoDe(x.req) === caminoDe(t.req));
+    const masBaja = Math.min(...delCamino.map((x) => grado(x.req as { logro: string; rango: number } | { fuego: number })));
+    assert.equal(grado(t.req), masBaja, `la parada de ${caminoDe(t.req)} es la más baja`);
+    const esperados = delCamino.filter((x) => grado(x.req as { logro: string; rango: number } | { fuego: number }) === masBaja).map((x) => x.id);
+    assert.deepEqual([...t.ids].sort(), [...esperados].sort());
+  }
+  const conAlgo = new Set(ganables.filter((x) => x.req && !("especial" in x.req) && !requisitoCumplido(x.req, nada)).map((x) => caminoDe(x.req as { logro: string; rango: number } | { fuego: number })));
+  assert.equal(entero.length, conAlgo.size, "están todos los caminos que abren algo");
+  for (let i = 1; i < entero.length; i++) assert.ok(entero[i - 1].pct > entero[i].pct || (entero[i - 1].pct === entero[i].pct && entero[i - 1].meta <= entero[i].meta), "del más cerca al más lejos");
+  assert.equal(caminoDe3D({}, { puntos: 0, desde }, nada).length, 5, "de a 5");
+  // con avance en una familia, su parada sale primero y dice cuánto lleva; lo ya abierto no sale
+  const p = PRENDAS_3D.find((x) => x.req && "logro" in x.req && x.req.rango === 2)!;
+  const req = p.req as { logro: string; rango: number };
+  const meta = FAMILIAS_LOGRO.find((f) => f.id === req.logro)!.metas[1];
+  const abiertos: Abiertos = { ...nada, rangos: { [req.logro]: 1 } };
+  const [primero] = caminoDe3D({ [req.logro]: meta - 1 }, { puntos: 0, desde }, abiertos);
+  assert.deepEqual(primero.req, req);
+  assert.ok(primero.ids.includes(p.id));
+  assert.equal(primero.llevas, meta - 1);
+  assert.equal(primero.meta, meta);
+  // al ganar ese rango, la parada pasa a la siguiente que abre algo
+  const despues = caminoDe3D({ [req.logro]: meta }, { puntos: 0, desde }, { ...nada, rangos: { [req.logro]: 2 } }, Infinity).find((t) => caminoDe(t.req) === req.logro);
+  if (despues) assert.ok(grado(despues.req) > 2);
+  // el nivel de fuego cuenta por puntos
+  const conFuego = PRENDAS_3D.find((x) => x.req && "fuego" in x.req)!;
+  const nivel = (conFuego.req as { fuego: number }).fuego;
+  const casi = caminoDe3D({}, { puntos: desde[nivel - 1] - 1, desde }, { ...nada, fuego: nivel - 1 }, Infinity).find((t) => "fuego" in t.req)!;
+  assert.ok(grado(casi.req) <= nivel);
+  if (grado(casi.req) === nivel) assert.ok(casi.pct > 0.9 && casi.pct < 1);
+  // lo que se muestra de cada parada es lo más raro que abre (y un gesto solo si no abre ropa)
+  for (const t of entero) {
+    const id = principalDe(t);
+    assert.ok(t.ids.includes(id));
+    const r = PRENDAS_3D.find((x) => x.id === id)?.rareza ?? 0;
+    for (const otro of t.ids) assert.ok((PRENDAS_3D.find((x) => x.id === otro)?.rareza ?? 0) <= r);
+  }
+  // con todo abierto no queda camino
+  assert.deepEqual(caminoDe3D({}, { puntos: 99999, desde }, todo), []);
 });

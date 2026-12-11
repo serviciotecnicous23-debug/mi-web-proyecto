@@ -135,13 +135,35 @@ botón no repite la escena. Además, en el vestidor las legendarias tienen un **
 El dibujo de las escenas del banco no cambió (las fotos de la v3 siguen valiendo para comparar). Tarjeta de puntos: de
 36 a 39 sobre 80 (revelado de 2 a 4; rareza de 4 a 5).
 
-## 7. El plan por fases
+## 7. Lo que cambió en la versión 5 (11-dic-2026): el camino
+
+Antes, lo que se podía ganar estaba escondido en cada pestaña del vestidor, cerrado con un candado, y la tarjeta de
+«Mis logros» decía el próximo logro sin decir qué se ganaba con él. Ahora:
+
+1. **«Lo próximo que se abre»** en el vestidor (`Camino` en `client/src/pages/academia-personaje.tsx`): una tira que se
+   desliza con una parada por cada familia de logros (y una por el fuego), del más cerca al más lejos. Cada parada
+   muestra lo más raro que abre (su miniatura con el borde de su rareza, y «y N más» si abre varias cosas), el logro
+   que lo abre, lo que pide («Estudia 7 días seguidos»), la barra y cuánto falta («Llevas 5 de 7. Te faltan 2.»).
+2. **Probárselo de un toque**: al tocar una parada se abre la pestaña de esa prenda y el personaje se la prueba (un
+   gesto, lo hace), con el aviso «Así se vería. Todavía no la tienes.» y la misma barra. La parada que se está
+   probando queda marcada.
+3. **La tarjeta de «Mis logros»** (salón, «Practicar» y la portada de la academia) dice ahora el premio que viene
+   («Lo próximo: Chaleco azul jacinto») con su barra; si ya lo tiene todo, vuelve a decir el próximo logro.
+4. El nivel de fuego se mide por puntos (antes, por niveles), igual en el camino y en el aviso de la prueba.
+
+El cálculo es `caminoDe3D` (y `principalDe`, lo que se muestra de cada parada) en `shared/academia-personaje.ts`, con
+su prueba. Solo usa lo que ya manda el servidor en `/api/academia/logros` (lo que lleva en cada familia y sus puntos de
+fuego): no hay nada nuevo en la base. Los especiales no entran en el camino porque no tienen cuánto falta. El dibujo de
+las escenas no cambió (siguen valiendo las fotos de la v3; en el banco, `fotos: "v3"`). Tarjeta de puntos: de 39 a 41
+sobre 80 (lo que sigue a la vista, de 2 a 4).
+
+## 8. El plan por fases
 
 | Fase | Qué | Partes que suben |
 | --- | --- | --- |
 | A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
 | B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
-| C (gestos en v3, revelado en v4) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| C (gestos en v3, revelado en v4, camino en v5) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
 | D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
 
 Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);
