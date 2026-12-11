@@ -120,6 +120,7 @@ de la radio. Todo eso quedó hecho, junto con lo de las secciones 2 y 3.
 | Catálogo, reglas y validación (cliente y servidor) | `shared/academia-personaje.ts` y su prueba `.test.ts` |
 | Motor 3D (escena, luces, cámara y encuadres) | `client/src/components/academia/personaje3d/motor.ts` |
 | Ropa, piezas y animaciones de cada gesto | `personaje3d/ropa.ts` |
+| Gestos hechos a mano (orar, saludar, aplaudir, reverencia, alabar) | `personaje3d/gestos.ts` y su prueba `.test.ts` |
 | Los dos uniformes, pintados en la tela | `personaje3d/uniforme.ts` |
 | Botones, medallas y cosas de la mano | `personaje3d/accesorios.ts` |
 | Personaje vivo, foto pequeña y ficha para ver a otro | `personaje3d/index.tsx` (`Personaje3D`, `FotoPersonaje`, `VerPersonaje`) |
@@ -130,7 +131,7 @@ de la radio. Todo eso quedó hecho, junto con lo de las secciones 2 y 3.
 resplandor 4 y pecho 19), con 4 rarezas (17 comunes, 18 raras, 20 épicas y 13 legendarias). 12 son libres desde el
 principio: el traje de estudio (3 colores de camisa, 2 de pantalón y 2 de botas), el rollo y la opción "Nada" de
 cabeza, hombros, mano y resplandor. 50 se abren con un rango de
-las 16 familias de logros, 3 con logros especiales y 3 con el nivel de fuego. Además: 6 gestos, 4 peinados, 10 tonos de
+las 16 familias de logros, 3 con logros especiales y 3 con el nivel de fuego. Además: 11 gestos, 4 peinados, 10 tonos de
 piel, 10 colores de pelo y barba para los hombres. Todo es de adorno: nada cambia una nota.
 
 **La creación**: 4 pasos (hombre o mujer, tono de piel, pelo, camisa de estudio). El paso va en la dirección
@@ -164,7 +165,7 @@ lleva puesto". La foto se dibuja en el navegador y se guarda en el aparato (Inde
 **Dónde se ve**: Mis logros, el vestuario, la tarjeta de Practicar, el resultado de cada práctica (salta al ganar
 algo), el camino de la materia y su clasificación, el cuadro de honor y el perfil de cada alumno.
 
-**Peso**: three.js (≈154 KB comprimidos, el mismo pedazo que usa el juego) y el motor (≈39 KB) solo se bajan en las
+**Peso**: three.js (≈154 KB comprimidos, el mismo pedazo que usa el juego) y el motor (≈46 KB desde los gestos de la v3) solo se bajan en las
 páginas que muestran un personaje; los modelos se piden por pieza y quedan guardados un año (`server/static.ts` y el
 service worker).
 
@@ -177,7 +178,12 @@ service worker).
   guardan esos archivos un año.
 - **Si cambia el dibujo de las fotos** (luces, encuadre, modelos): subir `VERSION_RETRATO` en
   `personaje3d/index.tsx`; así cada aparato las vuelve a dibujar.
-- **Textos nuevos**: el extractor de idiomas deja fuera `motor.ts`, `ropa.ts`, `uniforme.ts`, `accesorios.ts`, `cara.ts` y `estudio.ts`
+- **Agregar un gesto hecho a mano**: su postura en `HECHOS` (`gestos.ts`), su plan en `PLAN_GESTO` (`ropa.ts`, con
+  `hecho: true` y el clip `reposo`), una línea en `GESTOS_3D` con un requisito que no use otra cosa, su ícono en
+  `ICONO_GESTO` (`academia-personaje.tsx`), una escena en el banco y correr `npx tsx --test
+  client/src/components/academia/personaje3d/gestos.test.ts`. Lo que se le sume a un hueso tiene que quitarse antes
+  del cuadro siguiente (ver `Gestos.quitar`).
+- **Textos nuevos**: el extractor de idiomas deja fuera `motor.ts`, `ropa.ts`, `uniforme.ts`, `accesorios.ts`, `cara.ts`, `estudio.ts` y `gestos.ts`
   (código de dibujo y el lema del uniforme); los nombres de las piezas sí se traducen.
 - **Probar**: en 375×812, claro y oscuro, con una cuenta de prueba local; nunca abrir /academia/logros con la cuenta
   de Luis en la web publicada (gasta su bienvenida).
@@ -187,4 +193,5 @@ service worker).
 Desde el 10-dic el personaje se mejora por versiones y cada una se compara con la anterior y con otras apps: banco de
 escenas fijas, fotos guardadas por versión y tarjeta de puntos en **Administración → Academia → Personaje**. Lo que se
 encontró, lo que cambió en la v2 (ojos vivos y de color, mirada, manos abiertas, estudio de foto, cámara que se acerca,
-rareza a la vista, fuego legendario) y el plan de las fases B, C y D están en **docs/academia-personaje-comparativa.md**.
+rareza a la vista, fuego legendario), lo de la v3 (gestos hechos a mano) y el plan de las fases B, C y D están en
+**docs/academia-personaje-comparativa.md**.

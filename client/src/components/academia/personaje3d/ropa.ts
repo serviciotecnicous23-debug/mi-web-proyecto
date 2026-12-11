@@ -73,14 +73,21 @@ export const POSE_DE_MANO: Record<string, string> = {
 
 /**
  * Lo que hace cada gesto (en orden; los bucles con sus segundos). `manos`: suelta lo que tiene en la mano mientras tanto;
- * `punos`: deja las manos como las trae la animación (sin abrirlas); `sorpresa`: levanta las cejas.
+ * `punos`: deja las manos como las trae la animación (sin abrirlas); `sorpresa`: levanta las cejas; `hecho`: hecho a mano
+ * encima del reposo (gestos.ts), con el clip «reposo» (la postura de reposo de lo que lleva en la mano).
  */
-export const PLAN_GESTO: Record<string, { pasos: { clip: string; seg?: number }[]; manos?: boolean; banco?: boolean; punos?: boolean; sorpresa?: boolean }> = {
+export const PLAN_GESTO: Record<string, { pasos: { clip: string; seg?: number }[]; manos?: boolean; banco?: boolean; punos?: boolean; sorpresa?: boolean; hecho?: boolean }> = {
   conversa: { pasos: [{ clip: "Idle_Talking_Loop", seg: 4.5 }] },
   brazos: { pasos: [{ clip: "Idle_FoldArms_Loop", seg: 5 }], manos: true },
   pulgar: { pasos: [{ clip: "Yes" }], manos: true },
   salto: { pasos: [{ clip: "Jump_Start" }, { clip: "Jump_Loop", seg: 0.25 }, { clip: "Jump_Land" }], manos: true },
   estudia: { pasos: [{ clip: "Sitting_Enter" }, { clip: "Sitting_Idle_Loop", seg: 5 }, { clip: "Sitting_Exit" }], manos: true, banco: true },
+  // (hechos a mano, v3)
+  ora: { pasos: [{ clip: "reposo", seg: 4.2 }], manos: true, hecho: true },
+  alaba: { pasos: [{ clip: "reposo", seg: 4.6 }], manos: true, hecho: true },
+  saluda: { pasos: [{ clip: "reposo", seg: 2.6 }], hecho: true, sorpresa: true },
+  aplaude: { pasos: [{ clip: "reposo", seg: 2.8 }], manos: true, hecho: true, sorpresa: true },
+  reverencia: { pasos: [{ clip: "reposo", seg: 2.6 }], manos: true, hecho: true },
   // (la fiesta de un logro nuevo)
   celebrar: { pasos: [{ clip: "Jump_Start" }, { clip: "Jump_Loop", seg: 0.2 }, { clip: "Jump_Land" }, { clip: "Yes" }], manos: true },
 };

@@ -17,11 +17,13 @@ import { Button } from "@/components/ui/button";
 export const VERSIONES_PERSONAJE = [
   { id: "v1", fecha: "10-dic-2026", nota: "Primera versión 3D (PR #310)" },
   { id: "v2", fecha: "10-dic-2026", nota: "Estudio de foto, ojos vivos y de color, manos abiertas, cámara que se acerca y rareza a la vista" },
+  { id: "v3", fecha: "10-dic-2026", nota: "Gestos hechos a mano en el motor: saludar, orar, aplaudir, la reverencia y alabar" },
 ] as const;
 const ANTERIOR = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 2];
 const ACTUAL = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 1];
 
-type Escena = { id: string; titulo: string; aspecto: Aspecto; encuadre: Encuadre };
+/** `gesto`: la foto en ese momento de un gesto hecho a mano (desde v3). */
+type Escena = { id: string; titulo: string; aspecto: Aspecto; encuadre: Encuadre; gesto?: { id: string; t: number } };
 
 const de = (base: "h" | "m", o: Partial<Aspecto>): Aspecto => ({ ...aspectoInicial(base), ...o });
 
@@ -58,6 +60,11 @@ export const ESCENAS_BANCO: readonly Escena[] = [
   { id: "pecho", titulo: "Medallas en el pecho", aspecto: LEGENDARIO, encuadre: "pecho" },
   { id: "mano", titulo: "En la mano", aspecto: EPICA, encuadre: "medio" },
   { id: "pies", titulo: "Pantalón y calzado", aspecto: RADIO, encuadre: "piernas" },
+  { id: "saludar", titulo: "Saludando (desde v3)", aspecto: { ...EPICA, gesto: "saluda" }, encuadre: "cuerpo", gesto: { id: "saluda", t: 1.05 } },
+  { id: "orar", titulo: "En oración (desde v3)", aspecto: { ...NUEVA, gesto: "ora" }, encuadre: "cuerpo", gesto: { id: "ora", t: 2.2 } },
+  { id: "aplaudir", titulo: "Aplaudiendo (desde v3)", aspecto: { ...RADIO, gesto: "aplaude" }, encuadre: "cuerpo", gesto: { id: "aplaude", t: 1.3 } },
+  { id: "reverencia", titulo: "Reverencia (desde v3)", aspecto: { ...LEGENDARIO, gesto: "reverencia" }, encuadre: "cuerpo", gesto: { id: "reverencia", t: 1.2 } },
+  { id: "alabar", titulo: "Alabando (desde v3)", aspecto: { ...MINISTERIO, gesto: "alaba" }, encuadre: "cuerpo", gesto: { id: "alaba", t: 2.2 } },
 ];
 
 /** El tamaño de cada foto del banco (en píxeles de la foto guardada). */
@@ -75,15 +82,15 @@ type Dimension = { id: string; nombre: string; referencias: string; antes: numbe
  */
 export const EVALUACION_PERSONAJE: readonly Dimension[] = [
   { id: "creacion", nombre: "Creación", referencias: "Memoji, Duolingo, Tomodachi («Ayúdame»)", antes: 3, ahora: 3, falta: "Más opciones (cara, cuerpo, pelo) y un modo guiado con preguntas para los mayores. Ya se acerca a lo que se elige." },
-  { id: "cara", nombre: "Cara y expresión", referencias: "Memoji, Roblox (cabezas dinámicas), Tomodachi", antes: 1, ahora: 3, falta: "Ya parpadea, mira y tiene ojos de color; falta elegir forma de ojos, cejas y boca, y sonreír." },
+  { id: "cara", nombre: "Cara y expresión", referencias: "Memoji, Roblox (cabezas dinámicas), Tomodachi", antes: 3, ahora: 3, falta: "Ya parpadea, mira, tiene ojos de color y los cierra al orar; falta elegir forma de ojos, cejas y boca, y sonreír." },
   { id: "cuerpo", nombre: "Cuerpo y diversidad", referencias: "Duolingo (forma de cuerpo), Memoji, Sims", antes: 1, ahora: 1, falta: "Estatura y complexión; edad (canas y arrugas)." },
   { id: "pelo", nombre: "Pelo", referencias: "Tomodachi (115+), Memoji", antes: 1, ahora: 1, falta: "Más peinados; velo y pañuelo para ellas." },
   { id: "ropa", nombre: "Variedad de ropa", referencias: "Bitmoji (pieza por pieza), Roblox (capas)", antes: 2, ahora: 2, falta: "Ropa de hoy (polo, camisa, suéter, falda, toga) con formas distintas, no solo colores." },
   { id: "colores", nombre: "Colores por prenda", referencias: "Bitmoji, Fortnite (estilos), Roblox", antes: 1, ahora: 1, falta: "Tintes que se ganan y se eligen por prenda." },
-  { id: "rareza", nombre: "Rareza a la vista", referencias: "Tarjetas de juegos, Fortnite (series)", antes: 2, ahora: 4, falta: "Un brillo que se mueva en las legendarias y la rareza en el revelado." },
-  { id: "luz", nombre: "Luz y escenario", referencias: "Fortnite (taquilla), fotos de estudio", antes: 2, ahora: 4, falta: "Fondos que se ganan (aula, templo, radio)." },
-  { id: "vida", nombre: "Vida: respira, parpadea, mira", referencias: "Memoji, Finch", antes: 2, ahora: 4, falta: "Expresiones de la boca y que reaccione al tocarlo." },
-  { id: "gestos", nombre: "Gestos (habilidades)", referencias: "Roblox y Fortnite (emotes), Habitica", antes: 2, ahora: 2, falta: "Saludar, aplaudir, orar y alabar (hechos a mano en el motor) y gestos de temporada." },
+  { id: "rareza", nombre: "Rareza a la vista", referencias: "Tarjetas de juegos, Fortnite (series)", antes: 4, ahora: 4, falta: "Un brillo que se mueva en las legendarias y la rareza en el revelado." },
+  { id: "luz", nombre: "Luz y escenario", referencias: "Fortnite (taquilla), fotos de estudio", antes: 4, ahora: 4, falta: "Fondos que se ganan (aula, templo, radio)." },
+  { id: "vida", nombre: "Vida: respira, parpadea, mira", referencias: "Memoji, Finch", antes: 4, ahora: 4, falta: "Expresiones de la boca y que reaccione al tocarlo." },
+  { id: "gestos", nombre: "Gestos (habilidades)", referencias: "Roblox y Fortnite (emotes), Habitica", antes: 2, ahora: 3, falta: "Ya saluda, ora, aplaude, hace la reverencia y alaba (11 gestos). Falta llegar a decenas: de temporada (Navidad, Pascua), en pareja y con sonido, y que la foto de las listas lo muestre con su gesto." },
   { id: "revelado", nombre: "Revelado al ganar algo", referencias: "Duolingo (eventos), Fortnite (pase)", antes: 2, ahora: 2, falta: "Una escena propia: la prenda llega, se la pone y gira." },
   { id: "progreso", nombre: "Lo que sigue a la vista", referencias: "Fortnite (pista del pase), Finch", antes: 2, ahora: 2, falta: "Un camino con lo próximo que se abre y cuánto falta." },
   { id: "colecciones", nombre: "Colecciones y conjuntos", referencias: "Fortnite, Pokémon GO", antes: 0, ahora: 0, falta: "Conjuntos con su premio (la armadura de Dios, la académica)." },
@@ -130,7 +137,30 @@ function FotoGuardada({ version, escena }: { version: string; escena: Escena }) 
 
 function FotoAhora({ escena, ancho }: { escena: Escena; ancho: number }) {
   const t = tamanoEscena(escena);
-  return <Personaje3D aspecto={escena.aspecto} encuadre={escena.encuadre} ancho={ancho} alto={Math.round((ancho * t.alto) / t.ancho)} className="rounded-xl" />;
+  const [url, setUrl] = useState<string | null>(null);
+  // (las escenas de un gesto se retratan en ese momento del gesto)
+  useEffect(() => {
+    if (!escena.gesto) return;
+    let vivo = true, hecho: string | null = null;
+    void cargarMotor()
+      .then((m) => m.retratar(escena.aspecto, { ancho: t.ancho, alto: t.alto, encuadre: escena.encuadre, gesto: escena.gesto }))
+      .then((b) => {
+        if (!b || !vivo) return;
+        hecho = URL.createObjectURL(b);
+        setUrl(hecho);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+      if (hecho) URL.revokeObjectURL(hecho);
+    };
+  }, [escena, t.ancho, t.alto]);
+  if (!escena.gesto) return <Personaje3D aspecto={escena.aspecto} encuadre={escena.encuadre} ancho={ancho} alto={Math.round((ancho * t.alto) / t.ancho)} className="rounded-xl" />;
+  return url ? (
+    <img src={url} alt="" className="w-full rounded-xl bg-gradient-to-b from-amber-50 via-orange-50/70 to-stone-200/70 dark:from-stone-800 dark:via-stone-900 dark:to-stone-950" style={{ aspectRatio: `${t.ancho} / ${t.alto}` }} />
+  ) : (
+    <div className="w-full rounded-xl bg-muted/50 animate-pulse" style={{ aspectRatio: `${t.ancho} / ${t.alto}` }} />
+  );
 }
 
 type Medidas = { llamadas: number; triangulos: number; geometrias: number; texturas: number; kb: number };
@@ -193,13 +223,26 @@ export default function BancoPersonaje() {
   // (en local: las fotos de todas las escenas, para guardarlas como la versión que se va)
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const w = window as unknown as { __bancoPersonaje?: () => Promise<{ id: string; datos: string | null }[]> };
+    const w = window as unknown as {
+      __bancoPersonaje?: () => Promise<{ id: string; datos: string | null }[]>;
+      __retratoPersonaje?: (id: string, extra?: { t?: number; vivo?: boolean; encuadre?: Encuadre; ancho?: number; alto?: number }) => Promise<string | null>;
+    };
+    // (una sola escena, con otro momento, encuadre o tamaño: para mirar de cerca)
+    w.__retratoPersonaje = async (id: string, extra: { t?: number; vivo?: boolean; encuadre?: Encuadre; ancho?: number; alto?: number } = {}) => {
+      const e = ESCENAS_BANCO.find((x) => x.id === id);
+      if (!e) return null;
+      const m = await cargarMotor();
+      const t = tamanoEscena(e);
+      const gesto = e.gesto ? { id: e.gesto.id, t: extra.t ?? e.gesto.t, vivo: extra.vivo } : undefined;
+      const b = await m.retratar(e.aspecto, { ancho: extra.ancho ?? t.ancho, alto: extra.alto ?? t.alto, encuadre: extra.encuadre ?? e.encuadre, gesto });
+      return b ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(b); }) : null;
+    };
     w.__bancoPersonaje = async () => {
       const m = await cargarMotor();
       const out: { id: string; datos: string | null }[] = [];
       for (const e of ESCENAS_BANCO) {
         const t = tamanoEscena(e);
-        const b = await m.retratar(e.aspecto, { ancho: t.ancho, alto: t.alto, encuadre: e.encuadre });
+        const b = await m.retratar(e.aspecto, { ancho: t.ancho, alto: t.alto, encuadre: e.encuadre, gesto: e.gesto });
         const datos = b ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(b); }) : null;
         out.push({ id: e.id, datos });
       }
@@ -207,6 +250,7 @@ export default function BancoPersonaje() {
     };
     return () => {
       delete w.__bancoPersonaje;
+      delete w.__retratoPersonaje;
     };
   }, []);
   const a = promedio("antes");
@@ -273,7 +317,7 @@ function GuardarVersion() {
     let n = 0;
     for (const e of ESCENAS_BANCO) {
       const t = tamanoEscena(e);
-      const b = await m.retratar(e.aspecto, { ancho: t.ancho, alto: t.alto, encuadre: e.encuadre });
+      const b = await m.retratar(e.aspecto, { ancho: t.ancho, alto: t.alto, encuadre: e.encuadre, gesto: e.gesto });
       if (!b) continue;
       const url = URL.createObjectURL(b);
       const enlace = document.createElement("a");

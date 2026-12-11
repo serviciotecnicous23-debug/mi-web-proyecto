@@ -88,13 +88,40 @@ Visto en las fotos del banco (`personaje-banco/v1/`):
 
 Tarjeta de puntos: de 27 a 35 sobre 80 (el detalle, en la pestaña).
 
-## 5. El plan por fases
+## 5. Lo que cambió en la versión 3 (10-dic-2026): los gestos hechos a mano
+
+La biblioteca de animaciones (30) no trae orar, saludar ni aplaudir, así que estos gestos se arman en el motor, encima
+de la animación de reposo, con los huesos del esqueleto (`personaje3d/gestos.ts`):
+
+- **Saludando** (libre): sube la mano libre y la mueve; si sostiene algo, saluda con la otra.
+- **En oración** (libre): las manos juntas frente al pecho, la cabeza baja y los ojos cerrados.
+- **Aplaudiendo** (Estrellas, plata): palmas frente al pecho, con sorpresa en la cara.
+- **Reverencia** (Lo sabe explicar, oro): la mano derecha al pecho y el tronco inclinado.
+- **Alabando** (Fiel en lo poco, oro): los brazos suben por delante hasta arriba, con las palmas al frente, y
+  se mecen un poco; la foto de cuerpo entero deja lugar arriba para las manos.
+
+Cómo funciona: cada gesto dice, para cada momento, dónde va cada muñeca (desde el pecho o el hombro), hacia dónde
+apuntan los dedos y la palma, hacia dónde sale el codo, cuánto se inclina el tronco y la cabeza, cuánto mira a quien
+lo mira y cuánto cierra los ojos. Un "doble hueso" (brazo y antebrazo) calcula el codo, el antebrazo toma casi todo el
+giro de la muñeca y todo entra y sale suave sobre la animación. El marco del cuerpo sigue solo el giro del pecho: el
+encorvado de la animación de reposo no cuenta (si contara, las manos de la oración quedaban en la barriga).
+
+Algo que hay que saber de three.js: el mezclador de animaciones **solo escribe en un hueso cuando su valor cambia**, y
+en los reposos de la biblioteca hay pistas que no cambian nunca (spine_01, las manos, los dedos y, en el reposo con
+farol, el brazo derecho). Por eso todo lo que el gesto le suma a un hueso se le quita antes del cuadro siguiente
+(`Gestos.quitar`); sin eso, en el vestidor la figura se iba doblando al orar y se quedaba así. La prueba
+`gestos.test.ts` lo revisa con un esqueleto de juguete (y también que la muñeca llegue, los dedos, la palma y el codo).
+
+En el banco hay 5 escenas nuevas, una por gesto, retratadas en su mejor momento. Tarjeta de puntos: de 35 a 36 sobre
+80 (gestos de 2 a 3; para subir más faltan decenas de gestos: de temporada, en pareja y con sonido).
+
+## 6. El plan por fases
 
 | Fase | Qué | Partes que suben |
 | --- | --- | --- |
 | A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
 | B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
-| C | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| C (gestos hechos en v3) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
 | D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
 
 Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);

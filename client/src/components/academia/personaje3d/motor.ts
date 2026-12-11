@@ -17,6 +17,7 @@ import { CUELGA, accesorioDeCabeza, accesorioDeMano, banquito, cintaEstola, crea
 import { hacerUniforme, medirEn, type Calca, type MedidasUniforme } from "./uniforme";
 import { RelojCara, hacerCejas, hacerOjos, nuevoEstadoCara, type EstadoCara } from "./cara";
 import { montarEstudio, type Estudio } from "./estudio";
+import { Gestos, HECHOS, pesoGesto, type Lado } from "./gestos";
 
 const RUTA = "/modelos/personaje/v1";
 /** La cabeza un poco más grande que la de los modelos (v2). */
@@ -176,6 +177,8 @@ function materialPara(nombre: string, parte: Parte | null, a: Aspecto, tex: Pide
 // ---------------------------------------------------------------- la figura
 
 const V = () => new THREE.Vector3();
+/** Lo que dura un gesto (sus pasos, todos con sus segundos en los hechos a mano). */
+const duracionPlan = (plan: { pasos: { seg?: number }[] }) => plan.pasos.reduce((s, p) => s + (p.seg ?? 0), 0);
 const finito = (v: THREE.Vector3) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
 
 type Medida = { cx: number; cz: number; frente: number; arriba: number; rx: number; rz: number };
@@ -216,6 +219,12 @@ export class Figura {
   private dedos: { hueso: THREE.Bone; reposo: THREE.Quaternion; k: number; lado: "l" | "r" }[] = [];
   /** La mano que sostiene algo (esa queda como la pide lo que sostiene). */
   private manoOcupada: "l" | "r" | null = null;
+  // ---- los gestos hechos a mano (v3): orar, alabar, saludar, aplaudir y la reverencia
+  private gestosHechos = new Gestos();
+  private hecho: { id: string; t: number; dur: number; libre: Lado } | null = null;
+  /** Hasta dónde suben las manos en su gesto (0: no pasan de la cabeza); con `conTecho`, la vista de cuerpo entero les deja lugar. */
+  techoGesto = 0;
+  conTecho = false;
 
   private constructor(a: Aspecto, cuerpo: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.aspecto = a;
@@ -290,6 +299,7 @@ export class Figura {
     f.reposo.play();
     f.actual = f.reposo;
     f.mezclador.update(0);
+    f.techoGesto = f.medirTecho(a.gesto);
     return f;
   }
 
@@ -312,6 +322,7 @@ export class Figura {
 
   /** Lo que se mide en reposo, antes de cualquier animación: los ejes de la cabeza y los dedos abiertos. */
   private medirVida() {
+    this.gestosHechos.medir(this.raiz, this.huesos);
     const cab = this.huesos.get("Head");
     if (cab) {
       const q = cab.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -326,6 +337,8 @@ export class Figura {
       const m = /^(thumb|index|middle|ring|pinky)_0[123]_(l|r)$/.exec(nombre);
       if (m) this.dedos.push({ hueso: h, reposo: h.quaternion.clone(), k: apertura[m[1]], lado: m[2] as "l" | "r" });
     }
+    // (los dedos que abre un gesto hecho a mano también vuelven a la animación en cada cuadro)
+    this.gestosHechos.tocaTambien(this.dedos.map((d) => d.hueso));
   }
 
   /** Hacia dónde mira (la cámara, en el mundo); null: hacia el frente. */
@@ -338,10 +351,13 @@ export class Figura {
   private vida(dt: number, instante: boolean) {
     // las manos libres se abren (las animaciones de la biblioteca traen puños)
     const plan = this.enGesto ? PLAN_GESTO[this.enGesto] : null;
+    const hecho = this.hecho ? this.gestosHechos : null;
     if (!plan?.punos) {
       for (const d of this.dedos) {
-        if (d.lado === this.manoOcupada && !plan?.manos) continue;
-        d.hueso.quaternion.slerp(d.reposo, d.k);
+        // (las manos de un gesto hecho a mano se abren del todo)
+        const usa = hecho?.usadas[d.lado] ?? 0;
+        if (d.lado === this.manoOcupada && !plan?.manos && !usa) continue;
+        d.hueso.quaternion.slerp(d.reposo, Math.max(d.k, usa));
       }
     }
     // la cabeza (y un poco el cuello) hacia quien lo mira, con tope y suave
@@ -356,7 +372,7 @@ export class Figura {
         const deseado = this.objetivo.clone().sub(cab.getWorldPosition(V())).normalize();
         const frenteFigura = new THREE.Vector3(0, 0, 1).applyQuaternion(this.raiz.getWorldQuaternion(new THREE.Quaternion()));
         const deFrente = THREE.MathUtils.smoothstep(frenteFigura.dot(deseado), -0.1, 0.55);
-        const peso = (this.enGesto ? 0.45 : 0.9) * deFrente;
+        const peso = (hecho ? 0.9 * hecho.mira : this.enGesto ? 0.45 : 0.9) * deFrente;
         meta.setFromUnitVectors(frenteAhora, deseado);
         const ang = frenteAhora.angleTo(deseado);
         if (ang > 0.6) meta = new THREE.Quaternion().slerp(meta, 0.6 / ang);
@@ -385,6 +401,7 @@ export class Figura {
         }
       }
     }
+    this.relojCara.cierre = hecho ? hecho.ojos : 0;
     if (instante) this.relojCara.posar(mirada);
     else this.relojCara.actualizar(dt, mirada, CEJAS_ALTO);
   }
@@ -743,9 +760,48 @@ export class Figura {
     if (!plan) return 0;
     this.enGesto = gesto;
     if (gesto === "celebrar" || plan.sorpresa) this.relojCara.sorprender(1.4);
+    const dura = plan.pasos.reduce((s, p) => s + (p.seg ?? THREE.AnimationClip.findByName(this.clips, p.clip)?.duration ?? 0), 0);
+    this.hecho = plan.hecho && HECHOS[gesto] ? { id: gesto, t: 0, dur: dura, libre: this.manoLibre() } : null;
     this.cola = [...plan.pasos];
     this.siguientePaso();
-    return plan.pasos.reduce((s, p) => s + (p.seg ?? THREE.AnimationClip.findByName(this.clips, p.clip)?.duration ?? 0), 0);
+    return dura;
+  }
+
+  /** La mano que no sostiene nada (la derecha si las dos están libres). */
+  private manoLibre(): Lado {
+    return this.manoOcupada === "r" ? "l" : "r";
+  }
+
+  /** La postura del gesto hecho a mano, encima de la animación de este cuadro. */
+  private ponerHecho(peso: number) {
+    const h = this.hecho;
+    const hacerlo = h ? HECHOS[h.id] : null;
+    if (!h || !hacerlo) return;
+    this.gestosHechos.aplicar(hacerlo(h.t, h.dur, h.libre), peso, this.raiz);
+  }
+
+  /** Lo más alto que llegan las manos en un gesto hecho a mano (0 si no pasan de la cabeza): para dejarles lugar en la foto. */
+  medirTecho(id: string): number {
+    const plan = PLAN_GESTO[id];
+    const hacerlo = plan?.hecho ? HECHOS[id] : null;
+    if (!plan || !hacerlo) return 0;
+    const dur = duracionPlan(plan);
+    this.gestosHechos.quitar();
+    const huesos = [...this.huesos.values()];
+    const antes = huesos.map((h) => h.quaternion.clone());
+    const puntas = ["middle_04_leaf_l", "middle_04_leaf_r"].map((n) => this.huesos.get(n)).filter((h): h is THREE.Bone => !!h);
+    let techo = 0;
+    for (let t = 0.4; t < dur - 0.3; t += 0.2) {
+      huesos.forEach((h, i) => h.quaternion.copy(antes[i]));
+      this.gestosHechos.aplicar(hacerlo(t, dur, this.manoLibre()), 1, this.raiz);
+      this.raiz.updateMatrixWorld(true);
+      for (const p of puntas) techo = Math.max(techo, this.raiz.worldToLocal(p.getWorldPosition(V())).y);
+    }
+    huesos.forEach((h, i) => h.quaternion.copy(antes[i]));
+    this.gestosHechos.quitar();
+    this.raiz.updateMatrixWorld(true);
+    // (la punta del dedo medio es un hueso: la mano llega un poco más allá)
+    return techo + 0.06 > this.alto ? techo + 0.08 : 0;
   }
 
   get ocupada(): boolean {
@@ -757,9 +813,10 @@ export class Figura {
     if (!paso) {
       this.cambiarA(this.reposo, 0.4);
       this.enGesto = null;
+      this.hecho = null;
       return;
     }
-    const ac = this.accion(paso.clip);
+    const ac = paso.clip === "reposo" ? this.reposo : this.accion(paso.clip);
     if (!ac) {
       this.siguientePaso();
       return;
@@ -779,14 +836,30 @@ export class Figura {
     this.actual = ac;
   }
 
-  /** Quieta en su reposo, en un momento dado (para los retratos). */
-  posar(t = 0.6) {
+  /**
+   * Quieta en su reposo, en un momento dado (para los retratos); con `gesto`, en ese momento de un gesto hecho a mano
+   * (del todo, o con `vivo` como se ve en movimiento: entrando y saliendo).
+   */
+  posar(t = 0.6, gesto?: { id: string; t: number; vivo?: boolean }) {
+    this.gestosHechos.quitar();
     this.mezclador.stopAllAction();
     this.reposo.reset().play();
     this.reposo.time = t;
     this.mezclador.update(0);
     this.actual = this.reposo;
     this.enGesto = null;
+    this.hecho = null;
+    const plan = gesto ? PLAN_GESTO[gesto.id] : null;
+    if (gesto && plan?.hecho && HECHOS[gesto.id]) {
+      this.enGesto = gesto.id;
+      this.hecho = { id: gesto.id, t: gesto.t, dur: duracionPlan(plan), libre: this.manoLibre() };
+      this.ponerHecho(gesto.vivo ? pesoGesto(gesto.t, this.hecho.dur) : 1);
+    }
+    if (this.mano) {
+      const s = plan?.manos ? 0.001 : 1;
+      this.mano.scale.setScalar(s);
+      this.mano.visible = s > 0.02;
+    }
     this.vida(0, true);
     for (const f of this.vivos) f(t);
     this.ajustarColgante();
@@ -805,8 +878,14 @@ export class Figura {
 
   actualizar(dt: number) {
     this.reloj += dt;
+    // (lo que puso el gesto en el cuadro anterior se quita antes de animar: ver Gestos.quitar)
+    this.gestosHechos.quitar();
     if (this.enGesto && this.reloj >= this.finDePaso) this.siguientePaso();
     this.mezclador.update(dt);
+    if (this.hecho) {
+      this.hecho.t += dt;
+      this.ponerHecho(pesoGesto(this.hecho.t, this.hecho.dur));
+    }
     this.vida(dt, false);
     const plan = this.enGesto ? PLAN_GESTO[this.enGesto] : null;
     const paso = Math.min(1, dt * 9);
@@ -862,7 +941,8 @@ export class Figura {
       case "pies":
         return { abajo: -0.03, arriba: 0.42, cx: pelvis.x, cz: pelvis.z, ancho: 0.5 };
       default:
-        return { abajo: -0.02, arriba: alto + 0.05, cx: 0, cz: 0, ancho: 0.95 };
+        // (con lugar para las manos si su gesto las sube)
+        return { abajo: -0.02, arriba: Math.max(alto, this.conTecho ? this.techoGesto : 0) + 0.05, cx: 0, cz: 0, ancho: 0.95 };
     }
   }
 
@@ -986,6 +1066,7 @@ export class Escenario {
       return false;
     }
     f.raiz.rotation.y = this.giro + GIRO[this.encuadre];
+    f.conTecho = this.gestos;
     f.posar(0.6);
     // (ya encuadrada, mira a la cámara desde el primer cuadro)
     encuadrar(this.camara, f, this.encuadre, this.ancho / this.alto);
@@ -1142,7 +1223,7 @@ let cola: Promise<unknown> = Promise.resolve();
 let soltarReloj: ReturnType<typeof setTimeout> | undefined;
 
 /** Un retrato quieto con fondo transparente (para las listas, las miniaturas del vestidor y mientras carga la vista viva). */
-export function retratar(a: Aspecto, op: { ancho: number; alto: number; encuadre: Encuadre; t?: number }): Promise<Blob | null> {
+export function retratar(a: Aspecto, op: { ancho: number; alto: number; encuadre: Encuadre; t?: number; gesto?: { id: string; t: number; vivo?: boolean } }): Promise<Blob | null> {
   const tarea = cola.then(async () => {
     // (uno a la vez y dejando respirar a la página entre uno y otro)
     await new Promise((r) => setTimeout(r, 0));
@@ -1161,10 +1242,14 @@ export function retratar(a: Aspecto, op: { ancho: number; alto: number; encuadre
       renderer.setSize(Math.max(8, Math.round(op.ancho)), Math.max(8, Math.round(op.alto)), false);
       escena.add(f.raiz);
       f.raiz.rotation.y = GIRO[op.encuadre];
-      f.posar(op.t ?? 0.6);
+      if (op.gesto) {
+        f.techoGesto = f.medirTecho(op.gesto.id);
+        f.conTecho = true;
+      }
+      f.posar(op.t ?? 0.6, op.gesto);
       encuadrar(camara, f, op.encuadre, op.ancho / op.alto);
       f.mirarA(camara.position);
-      f.posar(op.t ?? 0.6);
+      f.posar(op.t ?? 0.6, op.gesto);
       estudio.conPiso(conPiso(op.encuadre));
       await compilar(renderer, escena, camara);
       renderer.render(escena, camara);
