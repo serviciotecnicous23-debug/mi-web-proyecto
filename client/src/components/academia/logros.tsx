@@ -7,18 +7,19 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   BadgeCheck, BookOpen, Brain, CalendarCheck, ChevronDown, CircleCheck, Compass, Crown, Flag, Flame, Footprints, Gem, GraduationCap, Heart, Hourglass,
-  Lock, Medal, MessageSquareText, Mountain, ShieldCheck, Sprout, Star, Target, Timer, Trophy, Zap, type LucideIcon,
+  Lock, Medal, MessageSquareText, Mountain, ShieldCheck, Sparkles, Sprout, Star, Target, Timer, Trophy, Zap, type LucideIcon,
 } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
-import { Personaje3D } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, Personaje3D, useRetrato } from "@/components/academia/personaje3d";
+import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
   RANGOS_LOGRO, especialLogro, familiaLogro, loQueViene, mostrarValor, nombreLogro, siguienteDe, type Abiertos, type EstadoFamilia, type LogroNuevo,
   type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
-import { aspectoInicial, conPrendas, loQueAbre3D, nombrePrenda, prendaPuesta, type Aspecto } from "@shared/academia-personaje";
+import { RAREZAS, aspectoInicial, conPrendas, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, type Aspecto, type Prenda3D } from "@shared/academia-personaje";
 
 export const ICONOS_LOGRO: Record<string, LucideIcon> = {
   Flame, CalendarCheck, Hourglass, Target, BadgeCheck, Star, Compass, MessageSquareText, Crown, Brain, Flag, Mountain, BookOpen, GraduationCap, Medal,
@@ -228,6 +229,67 @@ export const prendasDe = (n: LogroNuevo): string[] => n.prendas ?? loQueAbre3D(n
 
 type AlIr = (href: string) => void;
 
+/** La prenda que llega al revelarla: su miniatura con los rayos y el nombre de su rareza, que cae, brilla y se va hacia el personaje. */
+function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
+  const rareza = RAREZAS[p.rareza - 1];
+  const color = rareza?.color ?? "#c9971c";
+  const foto = useRetrato(aspecto, ENCUADRE_RANURA[p.ranura], 96, 96);
+  // los rayos: más fuertes cuanto más rara (la común no los tiene)
+  const rayo = p.rareza >= 4 ? "cc" : p.rareza === 3 ? "a6" : "70";
+  return (
+    <motion.div
+      className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+      initial={{ opacity: 0, y: -70, scale: 0.6, rotate: -10 }}
+      animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+      exit={{ opacity: 0, y: 36, scale: 0.3, transition: { duration: 0.3 } }}
+      transition={{ type: "spring", stiffness: 210, damping: 15, delay: 0.25 }}
+      aria-hidden
+      data-testid="revelado-prenda"
+    >
+      {p.rareza >= 2 && (
+        <motion.span
+          className="absolute h-48 w-48 rounded-full"
+          style={{
+            background: `repeating-conic-gradient(from 0deg, ${color}00 0deg 9deg, ${color}${rayo} 15deg, ${color}00 21deg 30deg)`,
+            WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)",
+            maskImage: "radial-gradient(circle, #000 30%, transparent 70%)",
+          }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 9, ease: "linear", repeat: Infinity }}
+        />
+      )}
+      <span className="relative rounded-2xl border-2 bg-card p-1" style={{ borderColor: color, boxShadow: `0 0 26px ${color}aa` }}>
+        <span
+          className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl ${p.rareza >= 4 ? "brillo-legendario" : ""}`}
+          style={{ background: `radial-gradient(circle at 50% 38%, ${color}66, ${color}24 58%, ${color}10)` }}
+        >
+          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" draggable={false} /> : <Sparkles className="h-8 w-8" style={{ color }} />}
+        </span>
+      </span>
+      {rareza && (
+        <span className="relative mt-1.5 inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-black uppercase leading-none tracking-wide text-foreground shadow-sm">
+          <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+          {rareza.nombre}
+        </span>
+      )}
+    </motion.div>
+  );
+}
+
+/** El destello del color de la rareza cuando el personaje se pone lo nuevo. */
+function Destello({ color }: { color: string }) {
+  return (
+    <motion.span
+      className="pointer-events-none absolute inset-0 rounded-full"
+      style={{ background: `radial-gradient(circle, #ffffff 0%, ${color} 35%, transparent 70%)` }}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: [0, 0.9, 0], scale: [0.5, 1.2, 1.45] }}
+      transition={{ duration: 0.8, times: [0, 0.3, 1] }}
+      aria-hidden
+    />
+  );
+}
+
 /**
  * La fiesta de lo nuevo: la medalla entra girando, el personaje 3D salta con lo nuevo puesto y un botón lo deja así. Si
  * todavía no creó su personaje, lo invita a crearlo. Si hay varios, se pasa de uno en uno. El botón atrás del teléfono
@@ -245,9 +307,31 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [cerrarYa]);
+  // el revelado: la prenda (la más rara, si son varias) llega con el color de su rareza y, al rato, el personaje se la
+  // pone con un destello, da una vuelta y salta; si el logro abre un gesto, lo hace. Con «reducir movimiento», nada de eso.
+  const vistas = nuevos[k] ? prendasDe(nuevos[k]).map(prenda3D).filter((p): p is Prenda3D => !!p) : [];
+  const mejor = vistas.length ? vistas.reduce((a, b) => (b.rareza > a.rareza ? b : a)) : null;
+  const revela = !!actual && !!mejor && !quieto;
+  const [puestaEn, setPuestaEn] = useState(-1);
+  const [vuelta, setVuelta] = useState(0);
+  const fase = revela && puestaEn !== k ? "llega" : "puesta";
+  useEffect(() => {
+    if (!revela || !mejor) return;
+    sonarLlega();
+    const reloj = window.setTimeout(() => {
+      setPuestaEn(k);
+      setVuelta((v) => v + 1);
+      sonarPuesta(mejor.rareza);
+    }, 2000);
+    return () => window.clearTimeout(reloj);
+    // (solo al llegar a cada logro: ponérselo con el botón no lo repite)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k, revela]);
   const n = nuevos[k];
   if (!n) return null;
   const prendas = prendasDe(n);
+  // (si solo abre un gesto, lo hace en vez de saltar; con «reducir movimiento», tampoco)
+  const gestoNuevo = vistas.length || quieto ? null : (prendas.find((id) => id.startsWith("gesto:"))?.slice(6) ?? null);
   const nombres = prendas.map(nombrePrenda).filter(Boolean);
   const yaLasTiene = !!actual && prendas.length > 0 && prendas.every((id) => prendaPuesta(actual, id));
   const conLoNuevo = actual ? conPrendas(actual, prendas) : null;
@@ -293,7 +377,24 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
             >
               <MedallaLogro id={n.id} rango={n.rango} tam={84} />
             </motion.span>
-            {actual && <Personaje3D aspecto={conLoNuevo} alto={176} vivo celebrar={k + 1} sinFondo etiqueta={prendas.length ? "Tu personaje con lo nuevo puesto" : "Tu personaje"} />}
+            {actual && (
+              <div className="relative">
+                <motion.div initial={false} animate={fase === "llega" ? { opacity: 0, scale: 0.9 } : { opacity: 1, scale: 1 }} transition={{ duration: 0.35 }}>
+                  <Personaje3D
+                    aspecto={conLoNuevo}
+                    alto={176}
+                    vivo
+                    celebrar={fase === "puesta" && !gestoNuevo ? k + 1 : 0}
+                    vuelta={revela && fase === "puesta" ? vuelta : 0}
+                    gesto={gestoNuevo ? { id: gestoNuevo, n: k + 1 } : null}
+                    sinFondo
+                    etiqueta={prendas.length ? "Tu personaje con lo nuevo puesto" : "Tu personaje"}
+                  />
+                </motion.div>
+                <AnimatePresence>{fase === "llega" && mejor && conLoNuevo && <PrendaQueLlega key={`llega-${k}`} p={mejor} aspecto={conLoNuevo} />}</AnimatePresence>
+                {revela && fase === "puesta" && mejor && <Destello key={`destello-${k}`} color={RAREZAS[mejor.rareza - 1]?.color ?? "#c9971c"} />}
+              </div>
+            )}
           </div>
         </div>
         <div className="p-4 text-center">
@@ -302,7 +403,19 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
           {nombres.length > 0 && (
             <div className="mt-3 rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-3">
               <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Para tu personaje</p>
-              <p className="font-bold">{nombres.join(" · ")}</p>
+              <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
+                {prendas.map((id) => {
+                  const nombre = nombrePrenda(id);
+                  const p = prenda3D(id);
+                  const r = p ? RAREZAS[p.rareza - 1] : null;
+                  return nombre ? (
+                    <span key={id} className="inline-flex items-center gap-1.5">
+                      {r && <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} title={r.nombre} aria-hidden />}
+                      {nombre}
+                    </span>
+                  ) : null;
+                })}
+              </p>
               {!actual ? (
                 <>
                   <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje en 3D para ponértelo.</p>

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as TeclaReact, type Poi
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { UserRound, X } from "lucide-react";
-import { RANURAS_3D, RAREZAS, huellaAspecto, prenda3D, type Aspecto, type Prenda3D } from "@shared/academia-personaje";
+import { RANURAS_3D, RAREZAS, huellaAspecto, prenda3D, type Aspecto, type Prenda3D, type RanuraPrenda } from "@shared/academia-personaje";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
 import type { Encuadre, Escenario } from "./motor";
@@ -238,6 +238,8 @@ export type PropsPersonaje3D = {
   girable?: boolean;
   /** Cada vez que cambia (y no es 0), hace la fiesta de un logro. */
   celebrar?: number;
+  /** Cada vez que cambia (y no es 0), da una vuelta entera para lucir lo nuevo. */
+  vuelta?: number;
   /** Para lucir un gesto al elegirlo (cambiar `n` lo repite). */
   gesto?: { id: string; n: number } | null;
   etiqueta?: string;
@@ -248,10 +250,22 @@ export type PropsPersonaje3D = {
   vacio?: ReactNode;
 };
 
+/** Cómo se mira cada prenda de cerca (en su miniatura del vestidor y al revelarla). */
+export const ENCUADRE_RANURA: Record<RanuraPrenda, Encuadre> = {
+  torso: "torso",
+  piernas: "piernas",
+  pies: "pies",
+  cabeza: "cabeza",
+  hombros: "busto",
+  mano: "medio",
+  aura: "cuerpo",
+  pecho: "pecho",
+};
+
 const RAZON: Record<Encuadre, number> = { cuerpo: 0.62, medio: 0.8, busto: 0.9, cara: 1, torso: 0.9, pecho: 1, piernas: 0.8, pies: 1, cabeza: 1 };
 
 export function Personaje3D({
-  aspecto, alto, ancho, llenar = false, encuadre = "cuerpo", vivo = false, girable = false, celebrar = 0, gesto = null, etiqueta, className = "", sinFondo = false, vacio,
+  aspecto, alto, ancho, llenar = false, encuadre = "cuerpo", vivo = false, girable = false, celebrar = 0, vuelta = 0, gesto = null, etiqueta, className = "", sinFondo = false, vacio,
 }: PropsPersonaje3D) {
   const a = aspecto ?? null;
   const caja = useRef<HTMLDivElement>(null);
@@ -316,7 +330,7 @@ export function Personaje3D({
 
   // la fiesta y los gestos pedidos se hacen cuando la figura que se pide ya está puesta (no en la que se va)
   const armando = useRef(false);
-  const pedidos = useRef<{ celebrar: number; celebrado: number; gesto: string; n: number; hecho: number }>({ celebrar: 0, celebrado: 0, gesto: "", n: 0, hecho: 0 });
+  const pedidos = useRef<{ celebrar: number; celebrado: number; vuelta: number; dada: number; gesto: string; n: number; hecho: number }>({ celebrar: 0, celebrado: 0, vuelta: 0, dada: 0, gesto: "", n: 0, hecho: 0 });
   const hacerPedidos = () => {
     const e = esc.current;
     const p = pedidos.current;
@@ -324,6 +338,10 @@ export function Personaje3D({
     if (p.celebrar && p.celebrar !== p.celebrado) {
       p.celebrado = p.celebrar;
       if (!quieto) e.hacer("celebrar");
+    }
+    if (p.vuelta && p.vuelta !== p.dada) {
+      p.dada = p.vuelta;
+      if (!quieto) e.vuelta();
     }
     if (p.gesto && p.n !== p.hecho) {
       p.hecho = p.n;
@@ -366,13 +384,14 @@ export function Personaje3D({
   }, [enPantalla, pestana, listo]);
   useEffect(() => {
     pedidos.current.celebrar = celebrar;
+    pedidos.current.vuelta = vuelta;
     if (gesto) {
       pedidos.current.gesto = gesto.id;
       pedidos.current.n = gesto.n;
     }
     if (listo) hacerPedidos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [celebrar, gesto?.id, gesto?.n, listo]);
+  }, [celebrar, vuelta, gesto?.id, gesto?.n, listo]);
 
   // girar con el dedo (lo vertical sigue moviendo la página)
   const arrastre = useRef<{ x: number; t: number; v: number } | null>(null);

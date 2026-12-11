@@ -18,6 +18,7 @@ import { hacerUniforme, medirEn, type Calca, type MedidasUniforme } from "./unif
 import { RelojCara, hacerCejas, hacerOjos, nuevoEstadoCara, type EstadoCara } from "./cara";
 import { montarEstudio, type Estudio } from "./estudio";
 import { Gestos, HECHOS, pesoGesto, type Lado } from "./gestos";
+import { empezarVuelta, seguirVuelta, type Vuelta } from "./vuelta";
 
 const RUTA = "/modelos/personaje/v1";
 /** La cabeza un poco más grande que la de los modelos (v2). */
@@ -1032,6 +1033,8 @@ export class Escenario {
   private ultimo = 0;
   private giro = 0;
   private impulso = 0;
+  /** La vuelta entera que da para lucir algo nuevo (desde dónde y cuánto lleva). */
+  private vueltaEn: Vuelta | null = null;
   private proximoGesto = 5;
   private encuadre: Encuadre;
   private fps: number;
@@ -1142,6 +1145,7 @@ export class Escenario {
   /** Gira la figura (arrastrando el dedo). */
   girar(radianes: number) {
     this.impulso = 0;
+    this.vueltaEn = null;
     this.giro += radianes;
     if (this.figura) this.figura.raiz.rotation.y = this.giro + GIRO[this.encuadre];
     if (!this.activo) this.dibujar(0);
@@ -1149,6 +1153,12 @@ export class Escenario {
 
   soltar(velocidad: number) {
     this.impulso = THREE.MathUtils.clamp(velocidad, -8, 8);
+  }
+
+  /** Una vuelta entera para lucir lo nuevo (al revelarlo): sale despacio, gira y llega despacio de frente. */
+  vuelta(seg = 1.4) {
+    this.impulso = 0;
+    this.vueltaEn = empezarVuelta(this.vueltaEn, this.giro, seg);
   }
 
   hacer(gesto: string) {
@@ -1181,7 +1191,12 @@ export class Escenario {
     const f = this.figura;
     if (!f || this.muerto) return;
     if (dt > 0) {
-      if (Math.abs(this.impulso) > 0.01) {
+      if (this.vueltaEn) {
+        const r = seguirVuelta(this.vueltaEn, dt);
+        this.giro = r.giro;
+        this.vueltaEn = r.vuelta;
+        f.raiz.rotation.y = this.giro + GIRO[this.encuadre];
+      } else if (Math.abs(this.impulso) > 0.01) {
         this.giro += this.impulso * dt;
         this.impulso *= Math.pow(0.04, dt);
         f.raiz.rotation.y = this.giro + GIRO[this.encuadre];

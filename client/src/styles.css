@@ -2037,3 +2037,21 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
+
+/* El brillo que pasa por las prendas legendarias del personaje de la academia (en el vestidor y al revelarlas). CSS
+   normal, sin capa; con «reducir movimiento» no pasa. */
+.brillo-legendario { position: relative; overflow: hidden; }
+.brillo-legendario::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.5) 50%, transparent 60%);
+  transform: translateX(-60%);
+  animation: brillo-pasa 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes brillo-pasa {
+  0% { transform: translateX(-60%); }
+  45%, 100% { transform: translateX(60%); }
+}
+@media (prefers-reduced-motion: reduce) { .brillo-legendario::after { animation: none; opacity: 0; } }

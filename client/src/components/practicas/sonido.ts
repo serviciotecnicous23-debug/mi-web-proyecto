@@ -24,8 +24,16 @@ export function cambiarSonido(activo: boolean) {
   }
 }
 
+/** Si ya tocó la página: antes de eso el navegador no deja sonar ni vibrar (y lo anota como error en la consola). */
+function yaToco(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const activo = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return activo ? activo.hasBeenActive : true;
+}
+
 function contexto(): AudioContext | null {
   if (typeof window === "undefined") return null;
+  if (!ctx && !yaToco()) return null;
   const C = window.AudioContext || (window as any).webkitAudioContext;
   if (!C) return null;
   if (!ctx) ctx = new C();
@@ -75,6 +83,7 @@ function soplo(desde: number, dura: number, volumen = 0.05) {
 }
 
 function vibrar(patron: number | number[]) {
+  if (!yaToco()) return;
   try {
     navigator.vibrate?.(patron);
   } catch {
@@ -198,6 +207,24 @@ export function sonarNivel() {
   [523, 659, 784].forEach((f, i) => tono(f, 0.1 + i * 0.1, 0.16, "triangle", 0.06));
   [1047, 1319, 1568, 2093].forEach((f) => tono(f, 0.42, 0.75, "sine", 0.032));
   vibrar([20, 60, 20, 60, 40, 80, 60]);
+}
+
+/** Lo nuevo del personaje que llega: un soplo que sube y una nota que queda en el aire. */
+export function sonarLlega() {
+  if (!sonidoActivo()) return;
+  soplo(0, 0.6, 0.035);
+  [392, 523, 659].forEach((f, i) => tono(f, 0.08 + i * 0.12, 0.3, "sine", 0.03));
+  vibrar(10);
+}
+
+/** Se lo pone: un golpe suave y un acorde que brilla más cuanto más rara es la prenda (1 a 4). */
+export function sonarPuesta(rareza: number) {
+  if (!sonidoActivo()) return;
+  tono(196, 0, 0.12, "triangle", 0.05);
+  soplo(0, 0.3, 0.04);
+  const acorde = [784, 988, 1175, 1568, 1976].slice(0, 2 + Math.max(1, Math.min(4, rareza)));
+  acorde.forEach((f, i) => tono(f, 0.06 + i * 0.05, 0.7, "sine", 0.03));
+  vibrar(rareza >= 3 ? [20, 50, 20, 50, 40] : [18, 40, 18]);
 }
 
 /** El micrófono del dictado: dos notas que suben al abrirse y bajan al cerrarse. */

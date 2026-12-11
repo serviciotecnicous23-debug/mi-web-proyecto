@@ -124,6 +124,7 @@ de la radio. Todo eso quedó hecho, junto con lo de las secciones 2 y 3.
 | Los dos uniformes, pintados en la tela | `personaje3d/uniforme.ts` |
 | Botones, medallas y cosas de la mano | `personaje3d/accesorios.ts` |
 | Personaje vivo, foto pequeña y ficha para ver a otro | `personaje3d/index.tsx` (`Personaje3D`, `FotoPersonaje`, `VerPersonaje`) |
+| La celebración de un logro y el revelado de lo nuevo (desde la v4) | `components/academia/logros.tsx` (`CelebracionLogros`, `PrendaQueLlega`) |
 | Creación y vestuario | `client/src/pages/academia-personaje.tsx` |
 | Guardado en el servidor | `server/academia-logros.ts` (`POST /api/academia/aspecto`, columna `aspecto`) |
 
@@ -193,5 +194,6 @@ service worker).
 Desde el 10-dic el personaje se mejora por versiones y cada una se compara con la anterior y con otras apps: banco de
 escenas fijas, fotos guardadas por versión y tarjeta de puntos en **Administración → Academia → Personaje**. Lo que se
 encontró, lo que cambió en la v2 (ojos vivos y de color, mirada, manos abiertas, estudio de foto, cámara que se acerca,
-rareza a la vista, fuego legendario), lo de la v3 (gestos hechos a mano) y el plan de las fases B, C y D están en
+rareza a la vista, fuego legendario), lo de la v3 (gestos hechos a mano), lo de la v4 (el revelado al ganar una prenda
+y el brillo de las legendarias) y el plan de las fases B, C y D están en
 **docs/academia-personaje-comparativa.md**.
