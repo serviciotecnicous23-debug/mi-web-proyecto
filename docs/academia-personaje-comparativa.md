@@ -115,13 +115,33 @@ farol, el brazo derecho). Por eso todo lo que el gesto le suma a un hueso se le 
 En el banco hay 5 escenas nuevas, una por gesto, retratadas en su mejor momento. Tarjeta de puntos: de 35 a 36 sobre
 80 (gestos de 2 a 3; para subir más faltan decenas de gestos: de temporada, en pareja y con sonido).
 
-## 6. El plan por fases
+## 6. Lo que cambió en la versión 4 (11-dic-2026): el revelado
+
+Antes, al ganar una prenda, la celebración mostraba al personaje ya vestido y saltaba: no se veía qué era lo nuevo ni
+cuánto valía. Ahora (`CelebracionLogros` en `components/academia/logros.tsx`):
+
+1. **Llega la prenda**: cae su miniatura (la más rara, si el logro abre varias) con el borde, los rayos que giran y el
+   nombre de su rareza (Rara, Épica o Legendaria; la común sin rayos), con un soplo y tres notas que suben.
+2. **Se la pone**: a los 2 segundos la miniatura se va hacia el personaje, un destello del color de la rareza y un
+   acorde que brilla más cuanto más rara es (`sonarLlega` y `sonarPuesta` en `components/practicas/sonido.ts`).
+3. **La luce**: da una vuelta entera (`Escenario.vuelta` en el motor; si ya iba girando, termina siempre de frente) y
+   salta. Si el logro solo abre un gesto, en vez de saltar hace el gesto nuevo.
+4. Abajo, cada cosa nueva lleva el punto del color de su rareza.
+
+Con «reducir movimiento» no hay escena: se ve directamente el personaje con lo nuevo, como antes. Ponérselo con el
+botón no repite la escena. Además, en el vestidor las legendarias tienen un **brillo que pasa** cada pocos segundos
+(`.brillo-legendario` en `client/src/styles.css`, apagado con «reducir movimiento»).
+
+El dibujo de las escenas del banco no cambió (las fotos de la v3 siguen valiendo para comparar). Tarjeta de puntos: de
+36 a 39 sobre 80 (revelado de 2 a 4; rareza de 4 a 5).
+
+## 7. El plan por fases
 
 | Fase | Qué | Partes que suben |
 | --- | --- | --- |
 | A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
 | B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
-| C (gestos hechos en v3) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| C (gestos en v3, revelado en v4) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
 | D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
 
 Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);

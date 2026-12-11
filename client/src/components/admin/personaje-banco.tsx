@@ -18,6 +18,7 @@ export const VERSIONES_PERSONAJE = [
   { id: "v1", fecha: "10-dic-2026", nota: "Primera versión 3D (PR #310)" },
   { id: "v2", fecha: "10-dic-2026", nota: "Estudio de foto, ojos vivos y de color, manos abiertas, cámara que se acerca y rareza a la vista" },
   { id: "v3", fecha: "10-dic-2026", nota: "Gestos hechos a mano en el motor: saludar, orar, aplaudir, la reverencia y alabar" },
+  { id: "v4", fecha: "11-dic-2026", nota: "El revelado al ganar una prenda (llega con su rareza, se la pone, gira y salta) y el brillo de las legendarias" },
 ] as const;
 const ANTERIOR = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 2];
 const ACTUAL = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 1];
@@ -87,11 +88,11 @@ export const EVALUACION_PERSONAJE: readonly Dimension[] = [
   { id: "pelo", nombre: "Pelo", referencias: "Tomodachi (115+), Memoji", antes: 1, ahora: 1, falta: "Más peinados; velo y pañuelo para ellas." },
   { id: "ropa", nombre: "Variedad de ropa", referencias: "Bitmoji (pieza por pieza), Roblox (capas)", antes: 2, ahora: 2, falta: "Ropa de hoy (polo, camisa, suéter, falda, toga) con formas distintas, no solo colores." },
   { id: "colores", nombre: "Colores por prenda", referencias: "Bitmoji, Fortnite (estilos), Roblox", antes: 1, ahora: 1, falta: "Tintes que se ganan y se eligen por prenda." },
-  { id: "rareza", nombre: "Rareza a la vista", referencias: "Tarjetas de juegos, Fortnite (series)", antes: 4, ahora: 4, falta: "Un brillo que se mueva en las legendarias y la rareza en el revelado." },
+  { id: "rareza", nombre: "Rareza a la vista", referencias: "Tarjetas de juegos, Fortnite (series)", antes: 4, ahora: 5, falta: "Poco: ya hay color, nombre y fondo en cada prenda, un brillo que pasa por las legendarias y los rayos de su color al revelarlas." },
   { id: "luz", nombre: "Luz y escenario", referencias: "Fortnite (taquilla), fotos de estudio", antes: 4, ahora: 4, falta: "Fondos que se ganan (aula, templo, radio)." },
   { id: "vida", nombre: "Vida: respira, parpadea, mira", referencias: "Memoji, Finch", antes: 4, ahora: 4, falta: "Expresiones de la boca y que reaccione al tocarlo." },
-  { id: "gestos", nombre: "Gestos (habilidades)", referencias: "Roblox y Fortnite (emotes), Habitica", antes: 2, ahora: 3, falta: "Ya saluda, ora, aplaude, hace la reverencia y alaba (11 gestos). Falta llegar a decenas: de temporada (Navidad, Pascua), en pareja y con sonido, y que la foto de las listas lo muestre con su gesto." },
-  { id: "revelado", nombre: "Revelado al ganar algo", referencias: "Duolingo (eventos), Fortnite (pase)", antes: 2, ahora: 2, falta: "Una escena propia: la prenda llega, se la pone y gira." },
+  { id: "gestos", nombre: "Gestos (habilidades)", referencias: "Roblox y Fortnite (emotes), Habitica", antes: 3, ahora: 3, falta: "Ya saluda, ora, aplaude, hace la reverencia y alaba (11 gestos). Falta llegar a decenas: de temporada (Navidad, Pascua), en pareja y con sonido, y que la foto de las listas lo muestre con su gesto." },
+  { id: "revelado", nombre: "Revelado al ganar algo", referencias: "Duolingo (eventos), Fortnite (pase)", antes: 2, ahora: 4, falta: "Ya tiene escena propia: la prenda llega con su rareza, se la pone con un destello y sonido, gira y salta (si abre un gesto, lo hace). Falta que la cámara se acerque a lo nuevo y poder compartir ese momento." },
   { id: "progreso", nombre: "Lo que sigue a la vista", referencias: "Fortnite (pista del pase), Finch", antes: 2, ahora: 2, falta: "Un camino con lo próximo que se abre y cuánto falta." },
   { id: "colecciones", nombre: "Colecciones y conjuntos", referencias: "Fortnite, Pokémon GO", antes: 0, ahora: 0, falta: "Conjuntos con su premio (la armadura de Dios, la académica)." },
   { id: "social", nombre: "En las listas y el perfil", referencias: "Bitmoji, Roblox, Duolingo", antes: 3, ahora: 3, falta: "Marco y título junto a la foto." },

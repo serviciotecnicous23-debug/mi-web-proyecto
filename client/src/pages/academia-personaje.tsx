@@ -12,7 +12,7 @@ import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, guardarAspecto, useLogros } from "@/components/academia/logros";
-import { Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type Requisito, type RespuestaLogros } from "@shared/academia-logros";
 import {
@@ -45,16 +45,7 @@ const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
 };
 
 /** Cómo se mira cada prenda en su miniatura. */
-const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = {
-  torso: "torso",
-  piernas: "piernas",
-  pies: "pies",
-  cabeza: "cabeza",
-  hombros: "busto",
-  mano: "medio",
-  aura: "cuerpo",
-  pecho: "pecho",
-};
+const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = ENCUADRE_RANURA;
 
 const ICONO_GESTO: Record<string, LucideIcon> = {
   tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair,
@@ -373,7 +364,7 @@ function Ficha({
       data-testid={prenda ? `prenda-${prenda.id}` : undefined}
     >
       <span
-        className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"}`}
+        className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"} ${prenda?.rareza === 4 ? "brillo-legendario" : ""}`}
         style={especial ? { background: `radial-gradient(circle at 50% 38%, ${especial.color}66, ${especial.color}24 58%, ${especial.color}10)` } : undefined}
       >
         <Personaje3D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
