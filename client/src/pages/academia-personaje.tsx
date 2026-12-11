@@ -4,7 +4,9 @@
 // aquí (su personaje 2D de antes no se pierde en la base, pero ya no se muestra).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Armchair, Check, ChevronLeft, ChevronRight, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon } from "lucide-react";
+import {
+  Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon,
+} from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -14,16 +16,19 @@ import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
 import { ENCUADRE_RANURA, Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
 import { NIVELES_FUEGO } from "@shared/practicas";
-import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type Requisito, type RespuestaLogros } from "@shared/academia-logros";
+import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, conPrendas,
-  gesto3D, nombrePrenda, prenda3D, prendaAbierta, principalDe, requisitoCumplido, vestirSolo3D, type Aspecto, type Base, type Prenda3D, type RanuraAspecto, type TramoCamino,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre,
+  conPrendas, conjunto3D, conjuntoDelPremio, gesto3D, nombrePrenda, piezasAbiertasDe, prenda3D, prendaAbierta, prendaPuesta, principalDe, requisitoCumplido, vestirSolo3D,
+  type Aspecto, type Base,
+  type Conjunto3D, type Prenda3D, type RanuraAspecto, type Requisito3D, type TramoCamino,
 } from "@shared/academia-personaje";
 
-type Pestana = "tu" | RanuraAspecto | "pecho" | "gestos";
+type Pestana = "tu" | "conjuntos" | RanuraAspecto | "pecho" | "gestos";
 
 const PESTANAS: { id: Pestana; nombre: string }[] = [
   { id: "tu", nombre: "Tú" },
+  { id: "conjuntos", nombre: "Conjuntos" },
   ...RANURAS_3D.filter((r) => r.id !== "aura").map((r) => ({ id: r.id as Pestana, nombre: r.nombre })),
   { id: "pecho", nombre: RANURA_PECHO.nombre },
   { id: "aura", nombre: "Resplandor" },
@@ -33,6 +38,7 @@ const PESTANAS: { id: Pestana; nombre: string }[] = [
 /** Lo que mira la vista grande del vestidor en cada pestaña (se acerca a lo que se está eligiendo). */
 const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
   tu: "busto",
+  conjuntos: "cuerpo",
   torso: "medio",
   piernas: "piernas",
   pies: "piernas",
@@ -53,8 +59,15 @@ const ICONO_GESTO: Record<string, LucideIcon> = {
 };
 
 /** Cómo se abre algo, con lo que lleva (para el aviso de lo que todavía no tiene). */
-function comoLoAbro(req: Requisito, r: RespuestaLogros): { texto: string; pct: number | null } {
+function comoLoAbro(req: Requisito3D, r: RespuestaLogros): { texto: string; pct: number | null } {
   if (!req) return { texto: "", pct: null };
+  if ("conjunto" in req) {
+    const c = conjunto3D(req.conjunto);
+    if (!c) return { texto: "", pct: null };
+    const n = piezasAbiertasDe(c, abiertosDe(r)).length;
+    const m = c.piezas.length;
+    return { texto: `Es el premio del conjunto «${c.nombre}»: se abre al juntar sus ${m} piezas. Llevas ${n} de ${m}.`, pct: n / m };
+  }
   if ("logro" in req) {
     const f = familiaLogro(req.logro);
     const e = r.familias.find((x) => x.id === req.logro);
@@ -397,12 +410,115 @@ function Ficha({
   );
 }
 
-// ---------------------------------------------------------------- el vestidor
+// ---------------------------------------------------------------- los conjuntos (v6)
+
+/** Lo que se pone con el botón de un conjunto: las piezas que tiene (si es un traje) y el premio, si ya lo ganó. */
+function loQuePone(c: Conjunto3D, abiertos: Abiertos): string[] {
+  const completo = requisitoCumplido({ conjunto: c.id }, abiertos);
+  return [...(c.tipo === "traje" ? piezasAbiertasDe(c, abiertos) : []), ...(completo ? [c.premio] : [])];
+}
+
+/** Cómo se ve con el conjunto completo: un traje, entero y con su premio; una colección (no cabe puesta), con su premio. */
+const conElConjunto = (a: Aspecto, c: Conjunto3D) => conPrendas(a, c.tipo === "traje" ? [...c.piezas, c.premio] : [c.premio]);
+
+/** Un conjunto: cómo se ve completo, cuántas piezas tiene, cuáles le faltan (se prueban de un toque) y su premio. */
+function TarjetaConjunto({
+  c, a, abiertos, probando, alProbar, alPoner, alVerPieza,
+}: {
+  c: Conjunto3D;
+  a: Aspecto;
+  abiertos: Abiertos;
+  probando: boolean;
+  alProbar: (c: Conjunto3D) => void;
+  alPoner: (c: Conjunto3D) => void;
+  alVerPieza: (id: string) => void;
+}) {
+  const tiene = piezasAbiertasDe(c, abiertos);
+  const completo = tiene.length === c.piezas.length;
+  const premio = prenda3D(c.premio);
+  const rareza = premio ? RAREZAS[premio.rareza - 1] : null;
+  const pone = loQuePone(c, abiertos);
+  const lleva = pone.length > 0 && pone.every((id) => prendaPuesta(a, id));
+  const vista = useMemo(() => conElConjunto(a, c), [a, c]);
+  return (
+    <li
+      className={`rounded-2xl border p-3 ${completo ? "border-amber-400/80 bg-amber-50/60 dark:bg-amber-950/20" : probando ? "border-sky-500 bg-sky-500/10" : "border-border bg-card"}`}
+      data-testid={`conjunto-${c.id}`}
+    >
+      <div className="flex items-start gap-3">
+        <span
+          className={`shrink-0 w-[84px] h-[112px] rounded-xl overflow-hidden border-2 ${completo ? "" : "grayscale-[.35]"} ${premio?.rareza === 4 ? "brillo-legendario" : ""}`}
+          style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
+        >
+          <Personaje3D aspecto={vista} alto={112} ancho={84} encuadre="cuerpo" sinFondo etiqueta={c.nombre} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{c.tipo === "traje" ? "Traje" : "Colección"}</p>
+          <p className="font-bold leading-tight">{c.nombre}</p>
+          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{c.lema}</p>
+          <p className="mt-1.5 text-[11px] font-semibold">{completo ? "¡Completo! Ganaste el premio." : `Tienes ${tiene.length} de ${c.piezas.length} piezas.`}</p>
+          <Barra pct={tiene.length / c.piezas.length} className="mt-1" />
+          {premio && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-bold leading-tight">
+              <Award className="w-4 h-4 shrink-0" style={{ color: rareza?.color }} aria-hidden />
+              <span className="min-w-0">{`Premio: ${premio.nombre}`}</span>
+            </p>
+          )}
+        </div>
+      </div>
+      <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label={`Las piezas de ${c.nombre}`}>
+        {c.piezas.map((id) => (
+          <li key={id}>
+            {tiene.includes(id) ? (
+              <span className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-900 dark:text-amber-100">
+                <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={3} aria-hidden />
+                {nombrePrenda(id)}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => alVerPieza(id)}
+                className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full text-[11px] font-semibold border border-border bg-background text-muted-foreground"
+                aria-label={`${nombrePrenda(id)}, todavía no la tienes`}
+                data-testid={`conjunto-pieza-${id}`}
+              >
+                <Lock className="w-3 h-3 shrink-0" aria-hidden />
+                {nombrePrenda(id)}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {completo && lleva ? (
+          <p className="h-10 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            <CircleCheck className="w-4 h-4" aria-hidden /> Lo llevas puesto
+          </p>
+        ) : pone.length > 0 && !lleva ? (
+          <button type="button" onClick={() => alPoner(c)} className="h-10 px-4 rounded-xl bg-amber-500 text-white text-sm font-bold" data-testid={`conjunto-poner-${c.id}`}>
+            {completo ? (c.tipo === "traje" ? "Ponerme el conjunto" : "Ponerme el premio") : "Ponerme lo que tengo"}
+          </button>
+        ) : null}
+        {!completo && (
+          <button
+            type="button"
+            onClick={() => alProbar(c)}
+            aria-pressed={probando}
+            className="h-10 px-4 rounded-xl border-2 border-sky-500/70 text-sm font-bold text-sky-700 dark:text-sky-300"
+            data-testid={`conjunto-ver-${c.id}`}
+          >
+            {c.tipo === "traje" ? "Ver el conjunto completo" : "Ver el premio"}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
 
 // ---------------------------------------------------------------- el camino: lo próximo que se abre
 
 /** Lo próximo que se abre: una parada por logro, de la más cerca a la más lejos, con cuánto falta (fase C, docs/academia-personaje-comparativa.md). */
-function Camino({ r, a, probando, alVer }: { r: RespuestaLogros; a: Aspecto; probando: string | null; alVer: (id: string, req: Requisito) => void }) {
+function Camino({ r, a, probando, alVer }: { r: RespuestaLogros; a: Aspecto; probando: string | null; alVer: (id: string, req: Requisito3D) => void }) {
   const tramos = useMemo(() => caminoDe(r), [r]);
   if (!tramos.length) return null;
   return (
@@ -419,12 +535,14 @@ function Camino({ r, a, probando, alVer }: { r: RespuestaLogros; a: Aspecto; pro
 }
 
 /** Un tramo: lo más raro que abre (con su miniatura), el logro que lo abre, la barra y cuánto falta. */
-function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto; probando: boolean; alVer: (id: string, req: Requisito) => void }) {
+function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto; probando: boolean; alVer: (id: string, req: Requisito3D) => void }) {
   const id = principalDe(t);
   const p = prenda3D(id);
   const g = p ? null : gesto3D(id.slice(6));
   const rareza = p ? RAREZAS[p.rareza - 1] : null;
   const Icono = (g && ICONO_GESTO[g.id]) || Sparkles;
+  // (v6) si con este logro completa un conjunto, se ve su premio
+  const c = conjuntoDelPremio(id);
   const f = "logro" in t.req ? familiaLogro(t.req.logro) : null;
   const titulo = "logro" in t.req ? nombreLogro(t.req.logro, t.req.rango) : `Nivel de fuego · ${NIVELES_FUEGO[t.req.fuego - 1]?.nombre ?? t.req.fuego}`;
   const meta = f ? f.meta(t.meta) : `Junta ${t.meta} puntos de fuego practicando`;
@@ -452,7 +570,11 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-bold leading-tight">{nombrePrenda(id)}</span>
-          {t.ids.length > 1 && <span className="block text-[11px] text-muted-foreground">{`y ${t.ids.length - 1} más`}</span>}
+          {c ? (
+            <span className="block text-[11px] font-semibold leading-tight text-amber-700 dark:text-amber-300">{`Completa «${c.nombre}»`}</span>
+          ) : (
+            t.ids.length > 1 && <span className="block text-[11px] text-muted-foreground">{`y ${t.ids.length - 1} más`}</span>
+          )}
           <span className="mt-1 block text-[11px] font-semibold leading-tight">{titulo}</span>
           <span className="block text-[11px] leading-snug text-muted-foreground">{meta}</span>
           <Barra pct={t.pct} className="mt-1.5" />
@@ -465,12 +587,14 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
   );
 }
 
+// ---------------------------------------------------------------- el vestidor
+
 function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const abiertos: Abiertos = useMemo(() => abiertosDe(r), [r]);
   const [a, setA] = useState<Aspecto>(aspecto);
   const [auto, setAuto] = useState(r.aspectoAuto);
   const [pestana, setPestana] = useState<Pestana>("torso");
-  const [prueba, setPrueba] = useState<{ vista: Aspecto; id: string; texto: string; pct: number | null } | null>(null);
+  const [prueba, setPrueba] = useState<{ vista: Aspecto; id: string; texto: string; pct: number | null; titulo?: string } | null>(null);
   const [gesto, setGesto] = useState<{ id: string; n: number } | null>(null);
   const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
   const reloj = useRef<number | undefined>(undefined);
@@ -516,19 +640,31 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
       setEstado("error");
     }
   };
-  const probar = (vista: Aspecto, id: string, req: Requisito) => {
+  const probar = (vista: Aspecto, id: string, req: Requisito3D, titulo?: string) => {
     const c = comoLoAbro(req, r);
-    setPrueba({ vista, id, texto: c.texto, pct: c.pct });
+    setPrueba({ vista, id, texto: c.texto, pct: c.pct, titulo });
   };
   const lucirGesto = (id: string) => setGesto({ id, n: ++nGesto.current });
-  /** Desde el camino: va a la pestaña de lo que abre y lo prueba (el gesto, además, lo hace). */
-  const verDelCamino = (id: string, req: Requisito) => {
-    const g = id.startsWith("gesto:") ? id.slice(6) : null;
-    const p = g ? null : prenda3D(id);
-    if (!g && !p) return;
-    const destino: Pestana = g ? "gestos" : p!.ranura;
+  /** Un conjunto que no tiene completo: cómo se vería con todo (otra vez, lo quita). */
+  const probarConjunto = (c: Conjunto3D, alternar = true) => {
+    if (alternar && prueba?.id === c.premio) return setPrueba(null);
+    probar(conElConjunto(a, c), c.premio, { conjunto: c.id }, c.tipo === "traje" ? "Así se vería con el conjunto completo." : "Así se vería con el premio.");
+  };
+  /** Una pieza que le falta de un conjunto: cómo se vería y cómo se abre. */
+  const probarPieza = (id: string) => {
+    const p = prenda3D(id);
+    if (p) probar(conPrendas(a, [id]), id, p.req);
+  };
+  /** Desde el camino: va a la pestaña de lo que abre y lo prueba (el gesto, además, lo hace; el premio de un conjunto, con el conjunto entero). */
+  const verDelCamino = (id: string, req: Requisito3D) => {
+    const c = conjuntoDelPremio(id);
+    const g = c ? null : id.startsWith("gesto:") ? id.slice(6) : null;
+    const p = c || g ? null : prenda3D(id);
+    if (!c && !g && !p) return;
+    const destino: Pestana = c ? "conjuntos" : g ? "gestos" : p!.ranura;
     setPestana(destino);
-    probar(conPrendas(a, [id]), id, req);
+    if (c) probarConjunto(c, false);
+    else probar(conPrendas(a, [id]), id, req);
     if (g) lucirGesto(g);
     // (en el teléfono la pestaña puede quedar fuera de la fila: la fila se desliza hasta ella, sin mover la página)
     requestAnimationFrame(() => {
@@ -545,7 +681,9 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const ganables = [...PRENDAS_3D.filter((x) => x.req), ...GESTOS_3D.filter((g) => g.req)];
   const tiene = ganables.filter((x) => requisitoCumplido(x.req, abiertos)).length;
   const deRanura = (id: RanuraAspecto | "pecho") => PRENDAS_3D.filter((x) => x.ranura === id);
-  const lista = pestana !== "tu" && pestana !== "gestos" ? deRanura(pestana) : [];
+  const deRopa = pestana !== "tu" && pestana !== "gestos" && pestana !== "conjuntos";
+  const lista = deRopa ? deRanura(pestana) : [];
+  const completos = CONJUNTOS_3D.filter((c) => requisitoCumplido({ conjunto: c.id }, abiertos)).length;
   const tieneAqui = pestana === "gestos" ? GESTOS_3D.filter((g) => requisitoCumplido(g.req, abiertos)).length : lista.filter((x) => prendaAbierta(x, abiertos)).length;
   const totalAqui = pestana === "gestos" ? GESTOS_3D.length : lista.length;
 
@@ -572,7 +710,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           <div className="mt-2 rounded-2xl border border-sky-400/70 bg-card p-2.5 shadow-md flex items-start gap-2.5 text-left" data-testid="vestidor-prueba" aria-live="polite">
             <Lock className="w-4 h-4 mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" />
             <div className="min-w-0 flex-1">
-              <p className="text-[12px] font-bold leading-tight">Así se vería. Todavía no la tienes.</p>
+              <p className="text-[12px] font-bold leading-tight">{prueba.titulo ?? "Así se vería. Todavía no la tienes."}</p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{prueba.texto}</p>
               {prueba.pct !== null && <Barra pct={prueba.pct} className="mt-1.5" />}
             </div>
@@ -636,7 +774,9 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
 
         {pestana !== "tu" && (
           <p className="mt-3 text-xs text-muted-foreground">
-            {pestana === "pecho"
+            {pestana === "conjuntos"
+              ? `Junta todas las piezas de un conjunto y ganas su premio. Tienes ${completos} de ${CONJUNTOS_3D.length} completos.`
+              : pestana === "pecho"
               ? `Puedes llevar hasta ${MAX_PECHO} a la vez sobre la ropa. Llevas ${a.pecho.length}. Tienes ${tieneAqui} de ${totalAqui}.`
               : pestana === "gestos"
                 ? `Tienes ${tieneAqui} de ${totalAqui}. Toca uno para verlo.`
@@ -670,6 +810,21 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             <ElegirOjos a={a} cambiar={(c) => cambiar(c, false)} />
             <ElegirPelo a={a} cambiar={(c) => cambiar(c, false)} />
           </div>
+        ) : pestana === "conjuntos" ? (
+          <ul className="mt-3 grid gap-3" data-testid="vestidor-conjuntos">
+            {CONJUNTOS_3D.map((c) => (
+              <TarjetaConjunto
+                key={c.id}
+                c={c}
+                a={a}
+                abiertos={abiertos}
+                probando={prueba?.id === c.premio}
+                alProbar={probarConjunto}
+                alPoner={(x) => cambiar(conPrendas(a, loQuePone(x, abiertos)), true)}
+                alVerPieza={probarPieza}
+              />
+            ))}
+          </ul>
         ) : pestana === "gestos" ? (
           <div className="mt-3 grid grid-cols-2 gap-2" data-testid="vestidor-gestos">
             {GESTOS_3D.map((g) => {
@@ -725,7 +880,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           </div>
         )}
 
-        {pestana !== "tu" && pestana !== "gestos" && (
+        {(deRopa || pestana === "conjuntos") && (
           <div className="mt-5 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Rarezas">
             {RAREZAS.map((x) => (
               <span key={x.n} className="inline-flex items-center gap-1">

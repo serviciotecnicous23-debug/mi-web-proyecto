@@ -20,7 +20,8 @@ import {
   type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
 import {
-  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Prenda3D, type TramoCamino,
+  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Conjunto3D, type Prenda3D,
+  type TramoCamino,
 } from "@shared/academia-personaje";
 
 export const ICONOS_LOGRO: Record<string, LucideIcon> = {
@@ -341,6 +342,8 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
   // (si solo abre un gesto, lo hace en vez de saltar; con «reducir movimiento», tampoco)
   const gestoNuevo = vistas.length || quieto ? null : (prendas.find((id) => id.startsWith("gesto:"))?.slice(6) ?? null);
   const nombres = prendas.map(nombrePrenda).filter(Boolean);
+  // (v6) el premio de un conjunto que este logro dejó completo
+  const completos = prendas.map(conjuntoDelPremio).filter((c): c is Conjunto3D => !!c);
   const yaLasTiene = !!actual && prendas.length > 0 && prendas.every((id) => prendaPuesta(actual, id));
   const conLoNuevo = actual ? conPrendas(actual, prendas) : null;
   const ultimo = k >= nuevos.length - 1;
@@ -410,6 +413,12 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
           <p className="mt-1 text-sm text-muted-foreground">{detalleDeNuevo(n)}</p>
           {nombres.length > 0 && (
             <div className="mt-3 rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-3">
+              {completos.map((c) => (
+                <p key={c.id} className="mb-1.5 flex items-center justify-center gap-1.5 text-sm font-extrabold text-amber-800 dark:text-amber-200" data-testid="celebracion-conjunto">
+                  <Trophy className="w-4 h-4 shrink-0" aria-hidden />
+                  <span>{`¡Conjunto completo: ${c.nombre}!`}</span>
+                </p>
+              ))}
               <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Para tu personaje</p>
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
                 {prendas.map((id) => {

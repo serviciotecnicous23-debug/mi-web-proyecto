@@ -102,6 +102,82 @@ const texturaLlama = () =>
     g.fill();
   });
 
+/** La llama azul (premio del traje azul jacinto, v6): la misma lengua de fuego, en azul, clara abajo y oscura en la punta. */
+const texturaLlamaAzul = () =>
+  lienzo("llama-azul", (g, n) => {
+    const r = g.createRadialGradient(n / 2, n * 0.72, 2, n / 2, n * 0.6, n * 0.5);
+    r.addColorStop(0, "rgba(200,228,255,0.98)");
+    r.addColorStop(0.3, "rgba(90,155,255,0.92)");
+    r.addColorStop(0.65, "rgba(35,90,225,0.6)");
+    r.addColorStop(1, "rgba(20,50,170,0)");
+    g.fillStyle = r;
+    g.beginPath();
+    g.moveTo(n / 2, n * 0.02);
+    g.bezierCurveTo(n * 0.8, n * 0.36, n * 0.92, n * 0.7, n / 2, n * 0.98);
+    g.bezierCurveTo(n * 0.08, n * 0.7, n * 0.2, n * 0.36, n / 2, n * 0.02);
+    g.fill();
+  });
+
+/** La cinta de viento con arena (v6): fuerte en el medio, se desvanece en las puntas y en los bordes, con vetas. */
+const texturaCinta = () =>
+  lienzo("cinta-arena", (g, n) => {
+    const h = g.createLinearGradient(0, 0, n, 0);
+    // (ocre y no beige: sobre el fondo claro de las fotos también tiene que verse)
+    h.addColorStop(0, "rgba(190,138,62,0)");
+    h.addColorStop(0.55, "rgba(190,138,62,0.92)");
+    h.addColorStop(0.88, "rgba(222,182,112,0.75)");
+    h.addColorStop(1, "rgba(222,182,112,0)");
+    g.fillStyle = h;
+    g.fillRect(0, 0, n, n);
+    g.strokeStyle = "rgba(130,84,34,0.6)";
+    g.lineWidth = n / 40;
+    for (let i = 0; i < 5; i++) {
+      const y = n * (0.3 + i * 0.1);
+      g.beginPath();
+      g.moveTo(n * 0.12 * i, y);
+      g.lineTo(n * (0.68 + 0.05 * i), y);
+      g.stroke();
+    }
+    g.globalCompositeOperation = "destination-in";
+    const v = g.createLinearGradient(0, 0, 0, n);
+    v.addColorStop(0, "rgba(0,0,0,0)");
+    v.addColorStop(0.5, "rgba(0,0,0,1)");
+    v.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = v;
+    g.fillRect(0, 0, n, n);
+    g.globalCompositeOperation = "source-over";
+  });
+
+/** Los rayos de la luz del graduado (v6): muchos y finos, de dos largos (nada que parezca una cruz). */
+const texturaRayos = () =>
+  lienzo(
+    "rayos-graduado",
+    (g, n) => {
+      const c = n / 2;
+      const k = 22;
+      for (let i = 0; i < k; i++) {
+        const a = (i / k) * Math.PI * 2;
+        const largo = (i % 2 ? 0.33 : 0.48) * n;
+        const grad = g.createLinearGradient(c, c, c + Math.cos(a) * largo, c + Math.sin(a) * largo);
+        grad.addColorStop(0, "rgba(255,222,130,0.9)");
+        grad.addColorStop(1, "rgba(255,196,80,0)");
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(c, c);
+        g.lineTo(c + Math.cos(a - 0.07) * largo, c + Math.sin(a - 0.07) * largo);
+        g.lineTo(c + Math.cos(a + 0.07) * largo, c + Math.sin(a + 0.07) * largo);
+        g.closePath();
+        g.fill();
+      }
+      const centro = g.createRadialGradient(c, c, 0, c, c, n * 0.24);
+      centro.addColorStop(0, "rgba(255,236,180,0.85)");
+      centro.addColorStop(1, "rgba(255,214,120,0)");
+      g.fillStyle = centro;
+      g.fillRect(0, 0, n, n);
+    },
+    256,
+  );
+
 function sprite(textura: THREE.Texture, ancho: number, alto: number, opacidad = 1): THREE.Sprite {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, opacity: opacidad, blending: THREE.AdditiveBlending, depthWrite: false }));
   s.scale.set(ancho, alto, 1);
@@ -125,7 +201,7 @@ const texturaLlamaViva = () =>
   });
 
 /** Una llama viva: tres lenguas que tiemblan y un brillo. `escala` 1 = una llama de antorcha; `brillo`: cuánto alumbra alrededor. */
-function llama(escala = 1, brillo = 1, textura = texturaLlama(), pintada = false): Pieza {
+function llama(escala = 1, brillo = 1, textura = texturaLlama(), pintada = false, colorHalo = "rgba(255,170,60,0.55)"): Pieza {
   const g = new THREE.Group();
   const lenguas = [0, 1, 2].map((k) => {
     const s = sprite(textura, 0.11 * escala * (1 - k * 0.18), 0.2 * escala * (1 - k * 0.12));
@@ -135,7 +211,7 @@ function llama(escala = 1, brillo = 1, textura = texturaLlama(), pintada = false
     g.add(s);
     return s;
   });
-  const halo = sprite(brilloRedondo("rgba(255,170,60,0.55)"), 0.42 * escala, 0.42 * escala);
+  const halo = sprite(brilloRedondo(colorHalo), 0.42 * escala, 0.42 * escala);
   halo.position.y = 0.08 * escala;
   g.add(halo);
   return {
@@ -424,11 +500,11 @@ export function accesorioDeCabeza(id: string): Pieza | null {
 
 // ---------------------------------------------------------------- el resplandor
 
-function puntos(n: number, color: string, tam: number): { pts: THREE.Points; pos: Float32Array } {
+function puntos(n: number, color: string, tam: number, mezcla: THREE.Blending = THREE.AdditiveBlending): { pts: THREE.Points; pos: Float32Array } {
   const pos = new Float32Array(n * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ map: brilloRedondo(color), size: tam, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const mat = new THREE.PointsMaterial({ map: brilloRedondo(color), size: tam, transparent: true, depthWrite: false, blending: mezcla, sizeAttenuation: true });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
   return { pts, pos };
@@ -444,9 +520,12 @@ export function crearAura(id: string, alto: number): Pieza | null {
   };
   const actualizadores: ((t: number) => void)[] = [];
   const geometrias: THREE.BufferGeometry[] = [];
-  const subir = (n: number, color: string, tam: number, radio: [number, number], vel: number, desde = 0.05) => {
-    const { pts, pos } = puntos(n, color, tam);
+  const propios: THREE.Material[] = [];
+  // (mezcla normal en los de la v6: se mezclan como pintura y conservan su color también sobre el fondo claro)
+  const subir = (n: number, color: string, tam: number, radio: [number, number], vel: number, desde = 0.05, mezcla?: THREE.Blending) => {
+    const { pts, pos } = puntos(n, color, tam, mezcla);
     geometrias.push(pts.geometry);
+    propios.push(pts.material as THREE.Material);
     g.add(pts);
     actualizadores.push((t) => {
       for (let k = 0; k < n; k++) {
@@ -489,8 +568,99 @@ export function crearAura(id: string, alto: number): Pieza | null {
     });
     actualizadores.push((t) => llamas.forEach((f, k) => f.actualizar?.(t + k * 0.7)));
     subir(24, "rgba(255,140,50,1)", 0.035, [0.22, 0.5], 0.14);
+  } else if (id === "aura:azul") {
+    // (v6, premio del traje azul jacinto: la llama más caliente, la de la racha que no se corta) un aro de llamas azules,
+    // altas y delgadas detrás de la figura y bajitas delante, una columna de luz azul detrás y chispas azules que suben
+    const columna = sprite(brilloRedondo("rgba(70,130,245,0.55)"), alto * 0.95, alto * 1.55, 0.55);
+    columna.material.blending = THREE.NormalBlending;
+    columna.position.set(0, alto * 0.58, -0.45);
+    propios.push(columna.material);
+    g.add(columna);
+    aroDeSuelo("rgba(60,115,240,0.6)", 1.15);
+    const n = 11;
+    const llamas = Array.from({ length: n }, (_, k) => {
+      const a = (k / n) * Math.PI * 2 + (azar(k + 5) - 0.5) * 0.3;
+      const detras = Math.sin(a) < 0;
+      const f = llama(detras ? 1.3 + azar(k + 1) * 0.8 : 0.5 + azar(k + 1) * 0.25, 0.14, texturaLlamaAzul(), true, "rgba(80,140,255,0.5)");
+      f.objeto.position.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.28);
+      g.add(f.objeto);
+      return f;
+    });
+    actualizadores.push((t) => {
+      llamas.forEach((f, k) => f.actualizar?.(t + k * 0.9));
+      columna.material.opacity = 0.5 + 0.08 * Math.sin(t * 2.2);
+    });
+    subir(30, "rgba(70,130,255,1)", 0.045, [0.24, 0.5], 0.1, 0.05, THREE.NormalBlending);
+  } else if (id === "aura:viento") {
+    // (v6, premio del traje de arena) cintas de viento con arena que dan vueltas alrededor de la figura, a distintas
+    // alturas y velocidades, y granos de arena que giran y suben
+    aroDeSuelo("rgba(214,165,90,0.6)", 1.25);
+    cinta(0, alto * 0.2, 0.46, 1.5, 2.4);
+    cinta(1, alto * 0.5, 0.42, -1.15, 2.1);
+    cinta(2, alto * 0.8, 0.38, 1.8, 1.8);
+    remolino(56, "rgba(186,134,64,1)", 0.045, 1.3);
+    remolino(24, "rgba(246,222,172,1)", 0.06, 0.9);
+  } else if (id === "aura:gloria") {
+    // (v6, premio de los cinco peldaños) rayos dorados detrás, que giran despacio, y polvo de oro que sube
+    const rayos = sprite(texturaRayos(), alto * 1.55, alto * 1.55, 0.55);
+    rayos.material.blending = THREE.NormalBlending;
+    rayos.position.set(0, alto * 0.6, -0.42);
+    propios.push(rayos.material);
+    g.add(rayos);
+    aroDeSuelo("rgba(240,190,80,0.5)", 1.15);
+    subir(28, "rgba(240,190,70,1)", 0.04, [0.22, 0.46], 0.07, 0.3, THREE.NormalBlending);
+    actualizadores.push((t) => {
+      rayos.material.rotation = t * 0.12;
+      rayos.material.opacity = 0.5 + 0.08 * Math.sin(t * 1.2);
+    });
   } else return null;
-  return { objeto: g, actualizar: (t) => actualizadores.forEach((f) => f(t)), geometrias };
+  return { objeto: g, actualizar: (t) => actualizadores.forEach((f) => f(t)), geometrias, propios };
+
+  /** Un brillo redondo en el suelo, bajo los pies (v6). */
+  function aroDeSuelo(color: string, tam: number) {
+    const mat = new THREE.MeshBasicMaterial({ map: brilloRedondo(color), transparent: true, opacity: 0.55, depthWrite: false });
+    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam), mat);
+    suelo.rotation.x = -Math.PI / 2;
+    suelo.position.y = 0.004;
+    geometrias.push(suelo.geometry);
+    propios.push(mat);
+    g.add(suelo);
+  }
+
+  /** Una cinta de viento: un pedazo de anillo de arena que da vueltas alrededor de la figura (el viento del desierto, v6). */
+  function cinta(k: number, y: number, radio: number, vel: number, largo: number) {
+    const geo = new THREE.CylinderGeometry(radio, radio * 1.08, alto * 0.075, 40, 1, true, 0, largo);
+    const mat = new THREE.MeshBasicMaterial({ map: texturaCinta(), transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.y = y;
+    geometrias.push(geo);
+    propios.push(mat);
+    g.add(m);
+    actualizadores.push((t) => {
+      m.rotation.y = t * vel + k * 2.1;
+      m.rotation.z = 0.1 * Math.sin(t * 0.9 + k * 1.7);
+      mat.opacity = 0.62 + 0.14 * Math.sin(t * 1.7 + k);
+    });
+  }
+
+  /** Partículas que giran rápido alrededor de la figura y suben despacio (el viento del desierto, v6). */
+  function remolino(n: number, color: string, tam: number, vel: number) {
+    const { pts, pos } = puntos(n, color, tam, THREE.NormalBlending);
+    geometrias.push(pts.geometry);
+    propios.push(pts.material as THREE.Material);
+    g.add(pts);
+    actualizadores.push((t) => {
+      for (let k = 0; k < n; k++) {
+        const fase = (azar(k) + t * 0.08 * (0.6 + azar(k + 9) * 0.8)) % 1;
+        const a = azar(k + 3) * Math.PI * 2 + t * vel * (0.7 + azar(k + 4) * 0.6);
+        const r = 0.26 + 0.26 * azar(k + 5) + 0.04 * Math.sin(t * 2 + k);
+        pos[k * 3] = Math.cos(a) * r;
+        pos[k * 3 + 1] = 0.04 + fase * alto * 0.78;
+        pos[k * 3 + 2] = Math.sin(a) * r * 0.7;
+      }
+      (pts.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    });
+  }
 }
 
 // ---------------------------------------------------------------- el banquito para estudiar sentado
@@ -735,6 +905,64 @@ const ICONOS: Record<string, Dibujo> = {
     g.closePath();
     g.fill();
   },
+  // (v6, premios de los conjuntos)
+  senda: (g) => {
+    // un camino que sube serpenteando hasta el horizonte, entre dos lomas, con el sol arriba
+    g.lineWidth = 5;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(22, 70);
+    g.quadraticCurveTo(42, 52, 62, 64);
+    g.quadraticCurveTo(84, 50, 106, 68);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(40, 108);
+    g.bezierCurveTo(46, 92, 74, 90, 61, 78);
+    g.bezierCurveTo(56, 73, 60, 68, 62, 65);
+    g.lineTo(67, 65);
+    g.bezierCurveTo(68, 69, 66, 73, 71, 78);
+    g.bezierCurveTo(86, 91, 62, 96, 88, 108);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.arc(64, 36, 9, 0, Math.PI * 2);
+    g.fill();
+  },
+  corona: (g) => {
+    // una corona de olivo abierta arriba, con una llama pequeña en medio
+    g.lineWidth = 5;
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.arc(64, 64, 34, Math.PI / 2 + s * 0.35, Math.PI / 2 + s * 2.4, s < 0);
+      g.stroke();
+      for (let k = 0; k < 5; k++) {
+        const a = Math.PI / 2 + s * (0.6 + k * 0.38);
+        g.beginPath();
+        g.ellipse(64 + Math.cos(a) * 34, 64 + Math.sin(a) * 34, 9, 4, a + s * 0.9, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.save();
+    g.translate(64, 66);
+    g.scale(0.5, 0.5);
+    g.translate(-64, -62);
+    ICONOS.llama(g);
+    g.restore();
+  },
+  botones: (g) => {
+    // tres botones juntos, cada uno con su aro y sus dos agujeros
+    g.lineWidth = 5;
+    for (const [x, y] of [[64, 42], [42, 80], [86, 80]] as const) {
+      g.beginPath();
+      g.arc(x, y, 17, 0, Math.PI * 2);
+      g.stroke();
+      for (const d of [-6, 6]) {
+        g.beginPath();
+        g.arc(x + d, y, 3.5, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+  },
 };
 
 const numero = (n: number): Dibujo => (g) => {
@@ -769,6 +997,10 @@ export const PRENDEDORES: Record<string, Prendedor> = {
   "pecho:medalla-oro": MD("oro", ["#e0b44a", "#f4efe2"], ICONOS.laurel),
   "pecho:medalla-materias": MD("oro", ["#2f5fb8", "#e0b44a"], ICONOS.libros),
   "pecho:medalla-maestria": MD("oro", ["#5b2a6e", "#2f5fb8"], ICONOS.gema),
+  // (v6, premios de los conjuntos)
+  "pecho:medalla-camino": MD("plata", ["#2e7d4f", "#e9dcc0"], ICONOS.senda),
+  "pecho:medalla-botones": MD("oro", ["#c9971c", "#2f5fb8"], ICONOS.botones),
+  "pecho:medalla-vencedor": MD("oro", ["#7a1020", "#f0c75e"], ICONOS.corona),
 };
 
 const METALES = { oro: ["#fff0b8", "#e0b44a", "#8a6418"], plata: ["#ffffff", "#c9ccd2", "#6d727a"], bronce: ["#ffd9b0", "#c07a3e", "#6b3d18"] } as const;

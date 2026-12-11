@@ -23,7 +23,7 @@ import {
   ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
-import { aspectoAuto, aspectoQueSeVe, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
+import { aspectoAuto, aspectoQueSeVe, conPremiosDeConjuntos, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
 
 export const LOGROS_SQL = `
 CREATE TABLE IF NOT EXISTS academia_logros (
@@ -149,13 +149,15 @@ function abiertosDe(filas: Fila[]): Abiertos {
 const piezasDe = (logro: string, rango: number) => (logro === "fuego" ? piezasDelFuego(rango) : piezasQueAbre(logro, rango));
 
 /** Lo que se celebra, en orden: primero lo más antiguo; de lo ganado a la vez, los especiales (como «Primer paso»),
- * luego los rangos de menor a mayor y al final el nivel de fuego. */
-function nuevosDe(sinVer: Fila[]): LogroNuevo[] {
+ * luego los rangos de menor a mayor y al final el nivel de fuego. `abiertos`: lo que tiene ahora, para saber qué
+ * conjuntos quedaron completos: su premio se celebra con el último logro que abrió una de sus piezas. */
+function nuevosDe(sinVer: Fila[], abiertos: Abiertos): LogroNuevo[] {
   const clase = (f: Fila) => (f.logro.startsWith("esp:") ? 0 : f.logro === "fuego" ? 2 : 1);
-  return sinVer
+  const lista = sinVer
     .filter((f) => !f.inicial)
     .sort((a, b) => +new Date(a.ganado_at) - +new Date(b.ganado_at) || clase(a) - clase(b) || Number(a.rango) - Number(b.rango))
     .map((f) => ({ id: f.logro, rango: Number(f.rango), at: iso(f.ganado_at), piezas: piezasDe(f.logro, Number(f.rango)), prendas: loQueAbre3D(f.logro, Number(f.rango)) }));
+  return conPremiosDeConjuntos(lista, abiertos);
 }
 
 /** Cuenta los logros del alumno, guarda los rangos nuevos y devuelve todo lo que ve en «Mis logros». */
@@ -213,7 +215,7 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
     aspecto: aspectoQueSeVe(pj[0]?.aspecto, abiertos),
     aspectoAuto: aspectoAuto(pj[0]?.aspecto),
     vitrina: normalizarVitrina(pj[0]?.vitrina, abiertos.rangos, abiertos.especiales),
-    nuevos: nuevosDe(sinVer),
+    nuevos: nuevosDe(sinVer, abiertos),
     iniciales: sinVer.filter((f) => f.inicial && f.logro !== "fuego").length,
     total: filas.filter((f) => f.logro !== "fuego").length,
   };
@@ -317,10 +319,12 @@ export function registerAcademiaLogrosRoutes(app: Express) {
         const r = await revisarLogros(userId);
         return res.json({ nuevos: r.nuevos, iniciales: r.iniciales, personaje: r.personaje, aspecto: r.aspecto });
       }
-      const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1 AND visto_at IS NULL`, [userId]);
-      const filas = rows as Fila[];
+      // (todas las filas, para saber qué conjuntos quedaron completos; se celebran solo las que no ha visto)
+      const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
+      const todas = rows as Fila[];
+      const filas = todas.filter((f) => !f.visto_at);
       res.json({
-        nuevos: nuevosDe(filas),
+        nuevos: nuevosDe(filas, abiertosDe(todas)),
         iniciales: filas.filter((f) => f.inicial && f.logro !== "fuego").length,
         personaje: null,
         aspecto: null,

@@ -81,7 +81,10 @@ export const RAREZAS: readonly { n: Rareza; nombre: string; color: string }[] = 
   { n: 4, nombre: "Legendaria", color: "#c9971c" },
 ];
 
-export type Prenda3D = { id: string; ranura: RanuraPrenda; nombre: string; rareza: Rareza; req: Requisito };
+/** Lo que pide una prenda del personaje 3D: lo de los logros, o tener completo un conjunto (su premio, desde la v6). */
+export type Requisito3D = Requisito | { conjunto: string };
+
+export type Prenda3D = { id: string; ranura: RanuraPrenda; nombre: string; rareza: Rareza; req: Requisito3D };
 
 const L = (logro: string, rango: number): Requisito => ({ logro, rango });
 
@@ -141,7 +144,10 @@ export const PRENDAS_3D: readonly Prenda3D[] = [
   // resplandor
   { id: "aura:nada", ranura: "aura", nombre: "Nada", rareza: 1, req: null },
   { id: "aura:brasas", ranura: "aura", nombre: "Brasas", rareza: 2, req: { fuego: 2 } },
+  { id: "aura:azul", ranura: "aura", nombre: "Llama azul", rareza: 3, req: { conjunto: "constancia" } },
   { id: "aura:resplandor", ranura: "aura", nombre: "Resplandor", rareza: 3, req: { especial: "maestria" } },
+  { id: "aura:viento", ranura: "aura", nombre: "Viento del desierto", rareza: 4, req: { conjunto: "desierto" } },
+  { id: "aura:gloria", ranura: "aura", nombre: "Luz del graduado", rareza: 4, req: { conjunto: "peldanos" } },
   { id: "aura:fuego", ranura: "aura", nombre: "Fuego avivado", rareza: 4, req: { fuego: 10 } },
   // botones (se prenden sobre la ropa)
   { id: "pecho:boton-llama", ranura: "pecho", nombre: "Botón de la llama", rareza: 1, req: L("constancia", 1) },
@@ -159,6 +165,10 @@ export const PRENDAS_3D: readonly Prenda3D[] = [
   { id: "pecho:medalla-dominio", ranura: "pecho", nombre: "Medalla de materia dominada", rareza: 3, req: L("dominadas", 1) },
   { id: "pecho:medalla-n2", ranura: "pecho", nombre: "Medalla del Nivel 2", rareza: 3, req: L("niveles", 2) },
   { id: "pecho:medalla-oro", ranura: "pecho", nombre: "Medalla de excelencia", rareza: 3, req: L("excelencia", 1) },
+  // (premios de los conjuntos, v6)
+  { id: "pecho:medalla-camino", ranura: "pecho", nombre: "Medalla del caminante", rareza: 3, req: { conjunto: "camino" } },
+  { id: "pecho:medalla-botones", ranura: "pecho", nombre: "Medalla del coleccionista", rareza: 3, req: { conjunto: "botones" } },
+  { id: "pecho:medalla-vencedor", ranura: "pecho", nombre: "Medalla del vencedor", rareza: 4, req: { conjunto: "vencedor" } },
   { id: "pecho:medalla-n3", ranura: "pecho", nombre: "Medalla del Nivel 3", rareza: 4, req: L("niveles", 3) },
   { id: "pecho:medalla-materias", ranura: "pecho", nombre: "Medalla de diez materias", rareza: 4, req: L("materias", 3) },
   { id: "pecho:medalla-n4", ranura: "pecho", nombre: "Medalla del Nivel 4", rareza: 4, req: L("niveles", 4) },
@@ -182,7 +192,49 @@ export const GESTOS_3D: readonly { id: string; nombre: string; req: Requisito }[
   { id: "alaba", nombre: "Alabando", req: L("dias", 3) },
 ];
 
+/**
+ * Los conjuntos (fase C, v6, docs/academia-personaje-comparativa.md): piezas que van juntas y el premio que se abre al
+ * tenerlas todas. Un traje se viste entero (una pieza por ranura); una colección se junta (no cabe puesta a la vez).
+ * El premio no se guarda en ninguna parte: está abierto cuando lo están todas sus piezas (`requisitoCumplido`), así que
+ * lo decide lo mismo que decide los logros, en el servidor.
+ */
+export type Conjunto3D = { id: string; nombre: string; tipo: "traje" | "coleccion"; lema: string; piezas: readonly string[]; premio: string };
+
+export const CONJUNTOS_3D: readonly Conjunto3D[] = [
+  {
+    id: "camino", nombre: "Traje de camino", tipo: "traje", lema: "El de quien sale a estudiar cada día.",
+    piezas: ["torso:camino", "piernas:camino", "pies:camino", "cabeza:capucha", "mano:cayado"], premio: "pecho:medalla-camino",
+  },
+  {
+    id: "constancia", nombre: "Traje azul jacinto", tipo: "traje", lema: "El de la racha que no se corta.",
+    piezas: ["torso:camino-jacinto", "piernas:camino-jacinto", "mano:lampara", "pecho:boton-llama"], premio: "aura:azul",
+  },
+  {
+    id: "vencedor", nombre: "Traje grana", tipo: "traje", lema: "El de quien no se rinde ante un reto.",
+    piezas: ["torso:camino-grana", "piernas:camino-grana", "hombros:hombrera", "cabeza:olivo", "mano:pluma"], premio: "pecho:medalla-vencedor",
+  },
+  {
+    id: "desierto", nombre: "Traje de arena", tipo: "traje", lema: "El del peregrino que practica sin parar.",
+    piezas: ["torso:camino-arena", "piernas:camino-arena", "pies:camino-arena", "cabeza:capucha-arena", "mano:cantaro"], premio: "aura:viento",
+  },
+  {
+    id: "botones", nombre: "Colección de botones", tipo: "coleccion", lema: "Un botón por cada forma de aprender.",
+    piezas: [
+      "pecho:boton-llama", "pecho:boton-libro", "pecho:boton-diana", "pecho:boton-radio", "pecho:boton-estrella", "pecho:boton-voz",
+      "pecho:boton-brujula", "pecho:boton-arbol", "pecho:boton-reloj",
+    ],
+    premio: "pecho:medalla-botones",
+  },
+  {
+    id: "peldanos", nombre: "Los cinco peldaños", tipo: "coleccion", lema: "Una medalla por cada nivel aprobado.",
+    piezas: ["pecho:medalla-n1", "pecho:medalla-n2", "pecho:medalla-n3", "pecho:medalla-n4", "pecho:medalla-n5"], premio: "aura:gloria",
+  },
+];
+
 export const prenda3D = (id: string) => PRENDAS_3D.find((p) => p.id === id) ?? null;
+export const conjunto3D = (id: string) => CONJUNTOS_3D.find((c) => c.id === id) ?? null;
+/** El conjunto que da esta prenda de premio (o null si no es premio de ninguno). */
+export const conjuntoDelPremio = (id: string) => CONJUNTOS_3D.find((c) => c.premio === id) ?? null;
 export const gesto3D = (id: string) => GESTOS_3D.find((g) => g.id === id) ?? null;
 
 export type Aspecto = {
@@ -218,23 +270,60 @@ export function aspectoInicial(base: Base): Aspecto {
   };
 }
 
-export function requisitoCumplido(r: Requisito, a: Abiertos): boolean {
+export function requisitoCumplido(r: Requisito3D, a: Abiertos): boolean {
   if (!r) return true;
   if ("logro" in r) return (a.rangos[r.logro] ?? 0) >= r.rango;
   if ("especial" in r) return a.especiales.includes(r.especial);
+  if ("conjunto" in r) {
+    const c = conjunto3D(r.conjunto);
+    return !!c && piezasAbiertasDe(c, a).length === c.piezas.length;
+  }
   return a.fuego >= r.fuego;
+}
+
+/** Las piezas de un conjunto que ya tiene (una pieza no puede ser, a la vez, premio de otro conjunto). */
+export function piezasAbiertasDe(c: Conjunto3D, a: Abiertos): string[] {
+  return c.piezas.filter((id) => {
+    const p = prenda3D(id);
+    return !!p && !(p.req && "conjunto" in p.req) && requisitoCumplido(p.req, a);
+  });
+}
+
+/** Los premios de los conjuntos que estas piezas dejan completos (para celebrarlos junto con el logro que los cierra). */
+export function premiosQueCierra(ids: readonly string[], a: Abiertos): string[] {
+  return CONJUNTOS_3D.filter((c) => c.piezas.some((id) => ids.includes(id)) && requisitoCumplido({ conjunto: c.id }, a)).map((c) => c.premio);
+}
+
+/**
+ * Lo que se celebra, con el premio de cada conjunto que quedó completo: va con el último logro (en el orden en que se
+ * celebran) que abrió una de sus piezas, y una sola vez. `a`: lo que tiene abierto ahora (el servidor, al revisar).
+ */
+export function conPremiosDeConjuntos<T extends { prendas: string[] }>(lista: readonly T[], a: Abiertos): T[] {
+  const out = [...lista];
+  const dados = new Set<string>();
+  for (let i = out.length - 1; i >= 0; i--) {
+    const premios = premiosQueCierra(out[i].prendas, a).filter((id) => !dados.has(id));
+    premios.forEach((id) => dados.add(id));
+    if (premios.length) out[i] = { ...out[i], prendas: [...out[i].prendas, ...premios] };
+  }
+  return out;
 }
 
 export const prendaAbierta = (p: Prenda3D, a: Abiertos) => requisitoCumplido(p.req, a);
 
-/** Un tramo del camino del vestidor: un rango de logro (o un nivel de fuego) que todavía no tiene, lo que abre y cuánto le falta. */
+/**
+ * Un tramo del camino del vestidor: un rango de logro (o un nivel de fuego) que todavía no tiene, lo que abre y cuánto
+ * le falta. Si con él completa un conjunto, su premio va también en `ids`.
+ */
 export type TramoCamino = { req: { logro: string; rango: number } | { fuego: number }; ids: string[]; llevas: number; meta: number; pct: number };
 
 /**
  * El camino del vestidor: lo próximo que se abre. Una parada por cada familia de logros (y una por el fuego): el rango
- * más bajo que todavía no tiene y que abre algo, con todo lo que abre. Van del más cerca al más lejos (a igual avance,
- * primero la meta más corta). Los especiales no entran: no tienen cuánto falta. `valores`: lo que lleva en cada familia;
- * `fuego`: sus puntos de fuego y desde cuántos puntos empieza cada nivel (NIVELES_FUEGO).
+ * más bajo que todavía no tiene y que abre algo, con todo lo que abre (y el premio del conjunto que completa, si le
+ * falta solo esa pieza). Van del más cerca al más lejos (a igual avance, primero la meta más corta). Los especiales no
+ * entran: no tienen cuánto falta. Los conjuntos tampoco tienen parada propia: su avance es de piezas y no dice cuánto
+ * falta de verdad. `valores`: lo que lleva en cada familia; `fuego`: sus puntos de fuego y desde cuántos puntos empieza
+ * cada nivel (NIVELES_FUEGO).
  */
 export function caminoDe3D(
   valores: Readonly<Record<string, number>>,
@@ -246,7 +335,7 @@ export function caminoDe3D(
   const todo = [...PRENDAS_3D.map((p) => ({ id: p.id, req: p.req })), ...GESTOS_3D.map((g) => ({ id: `gesto:${g.id}`, req: g.req }))];
   for (const x of todo) {
     const r = x.req;
-    if (!r || "especial" in r || requisitoCumplido(r, a)) continue;
+    if (!r || "especial" in r || "conjunto" in r || requisitoCumplido(r, a)) continue;
     const camino = "logro" in r ? r.logro : "fuego";
     const grado = "logro" in r ? r.rango : r.fuego;
     const ya = paradas.get(camino);
@@ -259,28 +348,33 @@ export function caminoDe3D(
     const meta = "logro" in req ? familiaLogro(req.logro)?.metas[req.rango - 1] : fuego.desde[req.fuego - 1];
     if (meta === undefined) continue;
     const lleva = Math.max(0, "logro" in req ? (valores[req.logro] ?? 0) : fuego.puntos);
-    tramos.push({ req, ids, llevas: Math.min(lleva, meta), meta, pct: meta > 0 ? Math.min(1, lleva / meta) : 1 });
+    // (los conjuntos que quedan completos con esta parada: su premio llega con ella)
+    const conEsta: Abiertos =
+      "logro" in req ? { ...a, rangos: { ...a.rangos, [req.logro]: Math.max(a.rangos[req.logro] ?? 0, req.rango) } } : { ...a, fuego: Math.max(a.fuego, req.fuego) };
+    const premios = CONJUNTOS_3D.filter((c) => !requisitoCumplido({ conjunto: c.id }, a) && requisitoCumplido({ conjunto: c.id }, conEsta)).map((c) => c.premio);
+    tramos.push({ req, ids: [...ids, ...premios], llevas: Math.min(lleva, meta), meta, pct: meta > 0 ? Math.min(1, lleva / meta) : 1 });
   }
   return tramos.sort((p, q) => q.pct - p.pct || p.meta - q.meta).slice(0, Math.max(0, cuantos));
 }
 
-/** Lo que muestra un tramo del camino: lo más raro que abre (los gestos, al final). */
+/** Lo que muestra un tramo del camino: lo más raro que abre (entre iguales, el premio de un conjunto; los gestos, al final). */
 export function principalDe(t: TramoCamino): string {
-  const rareza = (id: string) => prenda3D(id)?.rareza ?? 0;
-  return [...t.ids].sort((x, y) => rareza(y) - rareza(x))[0];
+  const peso = (id: string) => (prenda3D(id)?.rareza ?? 0) * 2 + (conjuntoDelPremio(id) ? 1 : 0);
+  return [...t.ids].sort((x, y) => peso(y) - peso(x))[0];
 }
 
 /** Cómo se abre, en palabras («Racha de fuego · Plata», «Nivel de fuego 5»). */
-export function comoSeAbre(r: Requisito): string {
+export function comoSeAbre(r: Requisito3D): string {
   if (!r) return "Libre desde el principio";
   if ("logro" in r) return nombreLogro(r.logro, r.rango);
   if ("especial" in r) return nombreLogro(`esp:${r.especial}`, 1);
+  if ("conjunto" in r) return `Conjunto completo: ${conjunto3D(r.conjunto)?.nombre ?? r.conjunto}`;
   return `Nivel de fuego ${r.fuego}`;
 }
 
 /** Las prendas y gestos que abre un logro nuevo (un rango de una familia, un especial o un nivel de fuego). */
 export function loQueAbre3D(logro: string, rango: number): string[] {
-  const igual = (r: Requisito) =>
+  const igual = (r: Requisito3D) =>
     !!r &&
     (logro === "fuego"
       ? "fuego" in r && r.fuego === rango

@@ -157,13 +157,50 @@ fuego): no hay nada nuevo en la base. Los especiales no entran en el camino porq
 las escenas no cambió (siguen valiendo las fotos de la v3; en el banco, `fotos: "v3"`). Tarjeta de puntos: de 39 a 41
 sobre 80 (lo que sigue a la vista, de 2 a 4).
 
-## 8. El plan por fases
+## 8. Lo que cambió en la versión 6 (11-dic-2026): los conjuntos
+
+Antes, cada prenda se ganaba sola y nada invitaba a juntarlas. Ahora hay **conjuntos** (`CONJUNTOS_3D` en
+`shared/academia-personaje.ts`): piezas que van juntas y un premio que solo se gana teniéndolas todas.
+
+| Conjunto | Tipo | Piezas | Premio |
+| --- | --- | --- | --- |
+| Traje de camino | traje | chaleco, pantalón y botas de camino, capucha y cayado | Medalla del caminante (épica) |
+| Traje azul jacinto | traje | chaleco y pantalón azul jacinto, lámpara y botón de la llama | Llama azul, un resplandor (épico) |
+| Traje grana | traje | chaleco y pantalón grana, hombrera, corona de olivo y pluma | Medalla del vencedor (legendaria) |
+| Traje de arena | traje | chaleco, pantalón y botas arena, capucha arena y cántaro | Viento del desierto, un resplandor (legendario) |
+| Colección de botones | colección | los 9 botones | Medalla del coleccionista (épica) |
+| Los cinco peldaños | colección | las medallas de los 5 niveles | Luz del graduado, un resplandor (legendario) |
+
+1. **El premio no se guarda en ninguna parte**: su requisito es `{ conjunto: "camino" }` (`Requisito3D`) y está abierto
+   cuando lo están todas sus piezas (`requisitoCumplido`). Lo decide lo mismo que decide los logros, en el servidor, y
+   el servidor no guarda un premio que no se ganó (`normalizarAspecto`). Nada nuevo en la base.
+2. **Se celebra con el logro que lo completa**: `conPremiosDeConjuntos` agrega el premio a las prendas del último logro
+   nuevo que abrió una de sus piezas, una sola vez; la celebración dice «¡Conjunto completo: Traje azul jacinto!» y
+   el revelado muestra el premio (es lo más raro).
+3. **La pestaña «Conjuntos»** del vestidor: cada conjunto con su figura vestida entera, cuántas piezas tiene, cuáles
+   le faltan (tocándolas se prueban y dice cómo se abren) y su premio. Un traje se pone entero de un toque («Ponerme
+   el conjunto», o «Ponerme lo que tengo» si está a medias); uno incompleto se prueba entero («Ver el conjunto
+   completo»). Una colección no cabe puesta a la vez: se pone su premio.
+4. **El camino** trae el premio en la parada del logro que completa el conjunto (si le falta solo esa pieza), y lo
+   muestra primero con «Completa «Traje de camino»»; al tocarla se prueba el conjunto entero. Los conjuntos no tienen
+   parada propia: su avance es de piezas y no dice cuánto falta de verdad.
+5. **Los premios en el motor** (`accesorios.ts`): la Llama azul es un aro de llamas azules con una columna de luz; el
+   Viento del desierto, cintas de arena que giran a tres alturas y granos que suben; la Luz del graduado, rayos de oro
+   que giran despacio detrás (muchos y finos, nada que parezca una cruz). Las medallas llevan íconos nuevos: un camino
+   entre lomas, tres botones y una corona de olivo con una llama.
+
+Las pruebas de `shared/academia-personaje.test.ts` cuidan que cada pieza exista y se gane con un logro, que un traje
+tenga una pieza por ranura, que el premio solo se abra con todas, que se celebre una vez y que el camino lo traiga. El
+dibujo de las escenas del banco no cambió (`fotos: "v3"`). Tarjeta de puntos: de 41 a 44 sobre 80 (colecciones, de 0
+a 3). Lo que falta en colecciones: la armadura de Dios (piezas nuevas) y conjuntos por temporada.
+
+## 9. El plan por fases
 
 | Fase | Qué | Partes que suben |
 | --- | --- | --- |
 | A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
 | B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
-| C (gestos en v3, revelado en v4, camino en v5) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| C (gestos en v3, revelado en v4, camino en v5, conjuntos en v6) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
 | D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
 
 Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);
