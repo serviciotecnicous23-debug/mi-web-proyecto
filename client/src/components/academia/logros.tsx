@@ -19,7 +19,9 @@ import {
   RANGOS_LOGRO, especialLogro, familiaLogro, loQueViene, mostrarValor, nombreLogro, siguienteDe, type Abiertos, type EstadoFamilia, type LogroNuevo,
   type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
-import { RAREZAS, aspectoInicial, conPrendas, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, type Aspecto, type Prenda3D } from "@shared/academia-personaje";
+import {
+  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Prenda3D, type TramoCamino,
+} from "@shared/academia-personaje";
 
 export const ICONOS_LOGRO: Record<string, LucideIcon> = {
   Flame, CalendarCheck, Hourglass, Target, BadgeCheck, Star, Compass, MessageSquareText, Crown, Brain, Flag, Mountain, BookOpen, GraduationCap, Medal,
@@ -76,6 +78,12 @@ export function abiertosDe(r: RespuestaLogros): Abiertos {
     especiales: r.especiales.filter((e) => e.at).map((e) => e.id),
     fuego: r.fuego.n,
   };
+}
+
+/** El camino del vestidor con lo que dijo el servidor: lo próximo que se abre y cuánto falta (shared/academia-personaje.ts). */
+export function caminoDe(r: RespuestaLogros, cuantos = 5): TramoCamino[] {
+  const valores = Object.fromEntries(r.familias.map((f) => [f.id, f.valor]));
+  return caminoDe3D(valores, { puntos: r.fuego.puntos, desde: NIVELES_FUEGO.map((n) => n.desde) }, abiertosDe(r), cuantos);
 }
 
 // ---------------------------------------------------------------- la medalla
@@ -576,6 +584,8 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
   const f = sig ? familiaLogro(sig.id) : null;
   const hayNuevo = r.nuevos.length > 0 || r.iniciales > 0;
   const sinCrear = !r.aspecto;
+  // (lo próximo es lo que se gana para el personaje; si ya lo tiene todo, el próximo logro)
+  const tramo = sinCrear ? undefined : caminoDe(r, 1)[0];
   return (
     <>
       <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />
@@ -603,11 +613,19 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
             <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300" data-testid="tarjeta-crear-personaje">Nuevo: crea tu personaje en 3D</span>
           ) : (
             <>
-              {sig && f && (
+              {tramo ? (
                 <>
-                  <span className="block mt-1.5 text-xs font-semibold">{`Lo próximo: ${nombreLogro(f.id, sig.rango)}`}</span>
-                  <Barra pct={sig.pct} className="mt-1" />
+                  <span className="block mt-1.5 text-xs font-semibold" data-testid="tarjeta-lo-proximo">{`Lo próximo: ${nombrePrenda(principalDe(tramo))}`}</span>
+                  <Barra pct={tramo.pct} className="mt-1" />
                 </>
+              ) : (
+                sig &&
+                f && (
+                  <>
+                    <span className="block mt-1.5 text-xs font-semibold">{`Lo próximo: ${nombreLogro(f.id, sig.rango)}`}</span>
+                    <Barra pct={sig.pct} className="mt-1" />
+                  </>
+                )
               )}
               <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">Ver logros y vestir a mi personaje</span>
             </>

@@ -12,7 +12,7 @@
  *
  * Liviano y sin dependencias más que los logros: lo importan el servidor y las pantallas.
  */
-import { nombreLogro, type Abiertos, type Requisito } from "./academia-logros";
+import { familiaLogro, nombreLogro, type Abiertos, type Requisito } from "./academia-logros";
 
 export type Base = "h" | "m";
 export const BASES: readonly { id: Base; nombre: string }[] = [
@@ -226,6 +226,49 @@ export function requisitoCumplido(r: Requisito, a: Abiertos): boolean {
 }
 
 export const prendaAbierta = (p: Prenda3D, a: Abiertos) => requisitoCumplido(p.req, a);
+
+/** Un tramo del camino del vestidor: un rango de logro (o un nivel de fuego) que todavía no tiene, lo que abre y cuánto le falta. */
+export type TramoCamino = { req: { logro: string; rango: number } | { fuego: number }; ids: string[]; llevas: number; meta: number; pct: number };
+
+/**
+ * El camino del vestidor: lo próximo que se abre. Una parada por cada familia de logros (y una por el fuego): el rango
+ * más bajo que todavía no tiene y que abre algo, con todo lo que abre. Van del más cerca al más lejos (a igual avance,
+ * primero la meta más corta). Los especiales no entran: no tienen cuánto falta. `valores`: lo que lleva en cada familia;
+ * `fuego`: sus puntos de fuego y desde cuántos puntos empieza cada nivel (NIVELES_FUEGO).
+ */
+export function caminoDe3D(
+  valores: Readonly<Record<string, number>>,
+  fuego: { puntos: number; desde: readonly number[] },
+  a: Abiertos,
+  cuantos = 5,
+): TramoCamino[] {
+  const paradas = new Map<string, { req: TramoCamino["req"]; ids: string[] }>();
+  const todo = [...PRENDAS_3D.map((p) => ({ id: p.id, req: p.req })), ...GESTOS_3D.map((g) => ({ id: `gesto:${g.id}`, req: g.req }))];
+  for (const x of todo) {
+    const r = x.req;
+    if (!r || "especial" in r || requisitoCumplido(r, a)) continue;
+    const camino = "logro" in r ? r.logro : "fuego";
+    const grado = "logro" in r ? r.rango : r.fuego;
+    const ya = paradas.get(camino);
+    const gradoYa = ya ? ("logro" in ya.req ? ya.req.rango : ya.req.fuego) : Infinity;
+    if (grado < gradoYa) paradas.set(camino, { req: r, ids: [x.id] });
+    else if (grado === gradoYa) ya!.ids.push(x.id);
+  }
+  const tramos: TramoCamino[] = [];
+  for (const { req, ids } of paradas.values()) {
+    const meta = "logro" in req ? familiaLogro(req.logro)?.metas[req.rango - 1] : fuego.desde[req.fuego - 1];
+    if (meta === undefined) continue;
+    const lleva = Math.max(0, "logro" in req ? (valores[req.logro] ?? 0) : fuego.puntos);
+    tramos.push({ req, ids, llevas: Math.min(lleva, meta), meta, pct: meta > 0 ? Math.min(1, lleva / meta) : 1 });
+  }
+  return tramos.sort((p, q) => q.pct - p.pct || p.meta - q.meta).slice(0, Math.max(0, cuantos));
+}
+
+/** Lo que muestra un tramo del camino: lo más raro que abre (los gestos, al final). */
+export function principalDe(t: TramoCamino): string {
+  const rareza = (id: string) => prenda3D(id)?.rareza ?? 0;
+  return [...t.ids].sort((x, y) => rareza(y) - rareza(x))[0];
+}
 
 /** Cómo se abre, en palabras («Racha de fuego · Plata», «Nivel de fuego 5»). */
 export function comoSeAbre(r: Requisito): string {

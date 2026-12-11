@@ -11,13 +11,13 @@ import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
-import { Barra, abiertosDe, guardarAspecto, useLogros } from "@/components/academia/logros";
+import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
 import { ENCUADRE_RANURA, Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type Requisito, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, prendaAbierta,
-  requisitoCumplido, vestirSolo3D, type Aspecto, type Base, type Prenda3D, type RanuraAspecto,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre, conPrendas,
+  gesto3D, nombrePrenda, prenda3D, prendaAbierta, principalDe, requisitoCumplido, vestirSolo3D, type Aspecto, type Base, type Prenda3D, type RanuraAspecto, type TramoCamino,
 } from "@shared/academia-personaje";
 
 type Pestana = "tu" | RanuraAspecto | "pecho" | "gestos";
@@ -69,7 +69,12 @@ function comoLoAbro(req: Requisito, r: RespuestaLogros): { texto: string; pct: n
     const x = especialLogro(req.especial);
     return { texto: x ? `Se abre con el especial ${x.nombre}: ${x.detalle}` : "", pct: null };
   }
-  return { texto: `Se abre al llegar al nivel de fuego ${NIVELES_FUEGO[req.fuego - 1]?.nombre ?? req.fuego}.`, pct: Math.min(1, r.fuego.n / req.fuego) };
+  const nivel = NIVELES_FUEGO[req.fuego - 1];
+  if (!nivel) return { texto: `Se abre con ${comoSeAbre(req)}.`, pct: null };
+  return {
+    texto: `Se abre al llegar al nivel de fuego ${nivel.nombre}: ${nivel.desde} puntos de fuego. Llevas ${Math.min(r.fuego.puntos, nivel.desde)} de ${nivel.desde}.`,
+    pct: Math.min(1, r.fuego.puntos / Math.max(1, nivel.desde)),
+  };
 }
 
 export default function AcademiaPersonaje() {
@@ -394,6 +399,72 @@ function Ficha({
 
 // ---------------------------------------------------------------- el vestidor
 
+// ---------------------------------------------------------------- el camino: lo próximo que se abre
+
+/** Lo próximo que se abre: una parada por logro, de la más cerca a la más lejos, con cuánto falta (fase C, docs/academia-personaje-comparativa.md). */
+function Camino({ r, a, probando, alVer }: { r: RespuestaLogros; a: Aspecto; probando: string | null; alVer: (id: string, req: Requisito) => void }) {
+  const tramos = useMemo(() => caminoDe(r), [r]);
+  if (!tramos.length) return null;
+  return (
+    <section className="mt-3" aria-labelledby="camino-titulo" data-testid="vestidor-camino">
+      <p id="camino-titulo" className="font-bold text-sm">Lo próximo que se abre</p>
+      <p className="text-xs text-muted-foreground">Lo que tienes más cerca. Toca uno para ver cómo te quedaría.</p>
+      <ol className="mt-2 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2.5 overflow-x-auto pb-1 snap-x">
+        {tramos.map((t) => (
+          <TramoDelCamino key={"logro" in t.req ? t.req.logro : "fuego"} t={t} a={a} probando={!!probando && t.ids.includes(probando)} alVer={alVer} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Un tramo: lo más raro que abre (con su miniatura), el logro que lo abre, la barra y cuánto falta. */
+function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto; probando: boolean; alVer: (id: string, req: Requisito) => void }) {
+  const id = principalDe(t);
+  const p = prenda3D(id);
+  const g = p ? null : gesto3D(id.slice(6));
+  const rareza = p ? RAREZAS[p.rareza - 1] : null;
+  const Icono = (g && ICONO_GESTO[g.id]) || Sparkles;
+  const f = "logro" in t.req ? familiaLogro(t.req.logro) : null;
+  const titulo = "logro" in t.req ? nombreLogro(t.req.logro, t.req.rango) : `Nivel de fuego · ${NIVELES_FUEGO[t.req.fuego - 1]?.nombre ?? t.req.fuego}`;
+  const meta = f ? f.meta(t.meta) : `Junta ${t.meta} puntos de fuego practicando`;
+  const ver = (v: number) => (f ? mostrarValor(f, v) : v);
+  const falta = t.meta - t.llevas;
+  const faltan = f?.escala ? Math.ceil(falta / f.escala) : falta;
+  return (
+    <li className="snap-start shrink-0 w-[236px]">
+      <button
+        type="button"
+        onClick={() => alVer(id, t.req)}
+        aria-pressed={probando}
+        className={`w-full h-full rounded-2xl border p-2.5 text-left flex items-start gap-2.5 ${probando ? "border-sky-500 bg-sky-500/10" : "border-border bg-card hover:border-amber-400/70"}`}
+        data-testid={`camino-${id}`}
+      >
+        <span
+          className={`shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 flex items-center justify-center ${rareza ? "" : "border-border bg-amber-500/10"}`}
+          style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
+        >
+          {p ? (
+            <Personaje3D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
+          ) : (
+            <Icono className="w-7 h-7 text-amber-700 dark:text-amber-300" aria-hidden />
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-bold leading-tight">{nombrePrenda(id)}</span>
+          {t.ids.length > 1 && <span className="block text-[11px] text-muted-foreground">{`y ${t.ids.length - 1} más`}</span>}
+          <span className="mt-1 block text-[11px] font-semibold leading-tight">{titulo}</span>
+          <span className="block text-[11px] leading-snug text-muted-foreground">{meta}</span>
+          <Barra pct={t.pct} className="mt-1.5" />
+          <span className="mt-1 block text-[11px] font-semibold leading-snug">
+            {falta <= 0 ? "¡Ya llegaste! Se abre en un momento." : faltan === 1 ? `Llevas ${ver(t.llevas)} de ${ver(t.meta)}. Te falta 1.` : `Llevas ${ver(t.llevas)} de ${ver(t.meta)}. Te faltan ${faltan}.`}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
 function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const abiertos: Abiertos = useMemo(() => abiertosDe(r), [r]);
   const [a, setA] = useState<Aspecto>(aspecto);
@@ -404,6 +475,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const [estado, setEstado] = useState<"" | "guardando" | "guardado" | "error">("");
   const reloj = useRef<number | undefined>(undefined);
   const nGesto = useRef(0);
+  const filaPestanas = useRef<HTMLDivElement>(null);
   useEffect(() => () => window.clearTimeout(reloj.current), []);
 
   const guardar = (nuevo: Aspecto, autoNuevo: boolean) => {
@@ -449,6 +521,26 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
     setPrueba({ vista, id, texto: c.texto, pct: c.pct });
   };
   const lucirGesto = (id: string) => setGesto({ id, n: ++nGesto.current });
+  /** Desde el camino: va a la pestaña de lo que abre y lo prueba (el gesto, además, lo hace). */
+  const verDelCamino = (id: string, req: Requisito) => {
+    const g = id.startsWith("gesto:") ? id.slice(6) : null;
+    const p = g ? null : prenda3D(id);
+    if (!g && !p) return;
+    const destino: Pestana = g ? "gestos" : p!.ranura;
+    setPestana(destino);
+    probar(conPrendas(a, [id]), id, req);
+    if (g) lucirGesto(g);
+    // (en el teléfono la pestaña puede quedar fuera de la fila: la fila se desliza hasta ella, sin mover la página)
+    requestAnimationFrame(() => {
+      const fila = filaPestanas.current;
+      const boton = fila?.querySelector<HTMLElement>(`[data-testid="pestana-${destino}"]`);
+      if (!fila || !boton) return;
+      const f = fila.getBoundingClientRect();
+      const b = boton.getBoundingClientRect();
+      const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      fila.scrollTo({ left: fila.scrollLeft + (b.left - f.left) - (f.width - b.width) / 2, behavior: quieto ? "auto" : "smooth" });
+    });
+  };
 
   const ganables = [...PRENDAS_3D.filter((x) => x.req), ...GESTOS_3D.filter((g) => g.req)];
   const tiene = ganables.filter((x) => requisitoCumplido(x.req, abiertos)).length;
@@ -521,8 +613,10 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           </span>
         </button>
 
+        <Camino r={r} a={a} probando={prueba?.id ?? null} alVer={verDelCamino} />
+
         {/* (botones y no pestañas de Radix: el estilo global de [role="tab"] es el del panel interno) */}
-        <div className="mt-3 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Qué quieres cambiar">
+        <div ref={filaPestanas} className="mt-3 -mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Qué quieres cambiar">
           {PESTANAS.map((t) => (
             <button
               key={t.id}
