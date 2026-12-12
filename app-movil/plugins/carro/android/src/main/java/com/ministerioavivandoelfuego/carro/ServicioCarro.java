@@ -110,7 +110,7 @@ public class ServicioCarro extends MediaLibraryService {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build();
         exo.addListener(new Oyente());
-        jugador = new SinMetadatosDelStream(exo);
+        jugador = new StopDeFueraEsPausa(new SinMetadatosDelStream(exo));
         MediaLibrarySession.Builder constructor = new MediaLibrarySession.Builder(this, jugador, new Llamadas());
         PendingIntent abrir = abrirLaApp();
         if (abrir != null) constructor.setSessionActivity(abrir);
@@ -301,6 +301,28 @@ public class ServicioCarro extends MediaLibraryService {
         public MediaMetadata getMediaMetadata() {
             MediaItem item = getCurrentMediaItem();
             return item != null ? item.mediaMetadata : super.getMediaMetadata();
+        }
+    }
+
+    /**
+     * Un «stop» que llega de fuera es una pausa, igual que en iPhone (stopCommand → pausar). Llega por la sesión:
+     * System UI al descartar el reproductor, el botón de parar del carro o de los audífonos, Android Auto.
+     * ExoPlayer.stop() no cambia playWhenReady y el servicio lo seguía leyendo como «quiere sonar»: la app y el
+     * carro decían «Conectando…» para siempre y, al volver la red, la radio podía arrancar sola.
+     * Se pausa antes de detener (así no asoma «connecting» entre medio). Detener suelta la conexión; al darle play
+     * otra vez se prepara de nuevo y el directo vuelve al momento actual.
+     * Lo que el servicio detiene por su cuenta (reconectar, soltar un directo en pausa, pausa larga, llamada larga,
+     * detener) usa exo.stop() directo y no pasa por aquí.
+     */
+    static final class StopDeFueraEsPausa extends ForwardingPlayer {
+        StopDeFueraEsPausa(Player jugador) {
+            super(jugador);
+        }
+
+        @Override
+        public void stop() {
+            pause();
+            super.stop();
         }
     }
 
