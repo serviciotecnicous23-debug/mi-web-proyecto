@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { ESPECIALES_LOGRO, FAMILIAS_LOGRO, type Abiertos } from "./academia-logros";
 import { NIVELES_FUEGO } from "./practicas";
 import {
-  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, aspectoAuto, aspectoInicial,
-  aspectoQueSeVe, caminoDe3D, conPremiosDeConjuntos, conjuntoDelPremio, piezasAbiertasDe, premiosQueCierra, principalDe,
+  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURAS_FOTO, aspectoAuto, aspectoInicial,
+  aspectoQueSeVe, caminoDe3D, conMarcoYTituloDe, conPremiosDeConjuntos, conjuntoDelPremio, esDeFoto, marcoDe, piezasAbiertasDe, premiosQueCierra, principalDe, textoTitulo, tituloDe,
   comoSeAbre, conPrendas, huellaAspecto, loQueAbre3D, nombrePrenda, normalizarAspecto, normalizarPecho, prendaAbierta, prendaPuesta,
   requisitoCumplido, vestirSolo3D, type Aspecto,
 } from "./academia-personaje";
@@ -21,13 +21,15 @@ const todo: Abiertos = {
 test("los ids no se repiten y cada prenda tiene nombre, rareza y una ranura que existe", () => {
   const ids = [...PRENDAS_3D.map((p) => p.id), ...GESTOS_3D.map((g) => `gesto:${g.id}`)];
   assert.equal(new Set(ids).size, ids.length);
-  const ranuras = new Set<string>([...RANURAS_3D.map((r) => r.id), "pecho"]);
+  const ranuras = new Set<string>([...RANURAS_3D.map((r) => r.id), "pecho", ...RANURAS_FOTO.map((r) => r.id)]);
   for (const p of PRENDAS_3D) {
     assert.ok(ranuras.has(p.ranura), p.id);
     assert.ok(p.id.startsWith(`${p.ranura}:`), p.id);
     assert.ok(p.nombre.trim().length > 0, p.id);
     assert.ok(p.rareza >= 1 && p.rareza <= 4, p.id);
-    assert.equal(nombrePrenda(p.id), p.nombre);
+    assert.equal(nombrePrenda(p.id), p.ranura === "titulo" ? `Título: ${p.nombre}` : p.nombre);
+    // (el femenino es solo de los títulos, y distinto del masculino)
+    if (p.nombreM !== undefined) assert.ok(p.ranura === "titulo" && p.nombreM.trim() && p.nombreM !== p.nombre, p.id);
   }
 });
 
@@ -52,7 +54,7 @@ test("todo lo que se gana se puede ganar: logros, especiales y niveles de fuego 
 });
 
 test("hay de qué ganar en cada ranura, para todos los niveles y en varias facetas", () => {
-  for (const r of [...RANURAS_3D.map((x) => x.id), "pecho"]) {
+  for (const r of [...RANURAS_3D.map((x) => x.id), "pecho", ...RANURAS_FOTO.map((x) => x.id)]) {
     const deEsta = PRENDAS_3D.filter((p) => p.ranura === r);
     assert.ok(deEsta.some((p) => p.req), `${r}: nada que ganar`);
     if (r !== "pecho") assert.ok(deEsta.some((p) => !p.req), `${r}: sin algo libre para empezar`);
@@ -77,6 +79,10 @@ test("el personaje inicial de hombre y de mujer es válido y solo lleva lo libre
     }
     assert.ok(PEINADOS_3D.some((p) => p.id === a.pelo && p.base === b.id));
     assert.equal(a.pecho.length, 0);
+    assert.equal(a.marco, "marco:nada");
+    assert.equal(a.titulo, "titulo:nada");
+    assert.equal(marcoDe(a), null);
+    assert.equal(tituloDe(a), null);
   }
 });
 
@@ -332,4 +338,79 @@ test("el premio de un conjunto se celebra una vez, con el último logro que abri
   // un botón que cierra dos conjuntos a la vez (el traje azul jacinto y la colección): los dos premios
   const dos = conPremiosDeConjuntos([{ id: "x", prendas: ["pecho:boton-llama"] }], todo)[0].prendas;
   assert.ok(dos.includes("aura:azul") && dos.includes("pecho:medalla-botones"), dos.join(", "));
+});
+
+test("el marco y el título (v7): se guardan solo si están abiertos, se visten solos y no cambian el retrato", () => {
+  const h = aspectoInicial("h");
+  // lo guardado antes no los trae: queda sin marco ni título
+  const viejo: Record<string, unknown> = { ...h };
+  delete viejo.marco;
+  delete viejo.titulo;
+  const sinNada = normalizarAspecto(viejo, todo)!;
+  assert.equal(sinNada.marco, "marco:nada");
+  assert.equal(sinNada.titulo, "titulo:nada");
+  // cerrado no se guarda; abierto, sí; de otra ranura, tampoco
+  const pide = { ...h, marco: "marco:oro", titulo: "titulo:guardian" };
+  assert.equal(normalizarAspecto(pide, nada)!.marco, "marco:nada");
+  assert.equal(normalizarAspecto(pide, nada)!.titulo, "titulo:nada");
+  assert.equal(normalizarAspecto(pide, todo)!.marco, "marco:oro");
+  assert.equal(normalizarAspecto(pide, todo)!.titulo, "titulo:guardian");
+  assert.equal(normalizarAspecto({ ...h, marco: "titulo:guardian", titulo: "marco:oro" }, todo)!.marco, "marco:nada");
+  // se viste solo con el más raro (entre iguales, el último de la lista: el de más honor)
+  const solo = vestirSolo3D(h, todo);
+  for (const r of RANURAS_FOTO) {
+    const de = PRENDAS_3D.filter((p) => p.ranura === r.id && p.req);
+    const max = Math.max(...de.map((p) => p.rareza));
+    assert.equal(solo[r.id], de.filter((p) => p.rareza === max).at(-1)!.id, r.id);
+  }
+  assert.equal(solo.titulo, "titulo:nivel-5");
+  assert.equal(vestirSolo3D(h, nada).titulo, "titulo:nada");
+  // el título se lee en femenino si es mujer; con «nada», no hay título ni marco
+  const fiel = PRENDAS_3D.find((p) => p.id === "titulo:fiel")!;
+  assert.equal(textoTitulo(fiel, "h"), "Siervo fiel");
+  assert.equal(textoTitulo(fiel, "m"), "Sierva fiel");
+  assert.deepEqual(tituloDe({ ...aspectoInicial("m"), titulo: "titulo:fiel" }), { id: "titulo:fiel", texto: "Sierva fiel", rareza: 3 });
+  assert.equal(tituloDe({ ...h, titulo: "titulo:fiel" })!.texto, "Siervo fiel");
+  assert.equal(nombrePrenda("titulo:fiel", "m"), "Título: Sierva fiel");
+  assert.equal(tituloDe({ ...h, titulo: "marco:oro" }), null);
+  assert.equal(marcoDe({ ...h, marco: "marco:oro" }), "marco:oro");
+  assert.equal(marcoDe({ ...h, marco: "titulo:fiel" }), null);
+  assert.equal(marcoDe(null), null);
+  // se ponen como cualquier prenda
+  const puesto = conPrendas(h, ["marco:oro", "titulo:fiel"]);
+  assert.ok(prendaPuesta(puesto, "marco:oro") && prendaPuesta(puesto, "titulo:fiel"));
+  assert.ok(PRENDAS_3D.filter(esDeFoto).every((p) => p.ranura === "marco" || p.ranura === "titulo"));
+  // el retrato es la cara: el marco y el título no lo cambian (los retratos guardados siguen valiendo)
+  assert.equal(huellaAspecto(puesto), huellaAspecto(h));
+});
+
+test("el marco y el título dan algo que ganar a los especiales y a los rangos que no abrían nada", () => {
+  // cada especial abre algo
+  for (const e of ESPECIALES_LOGRO) assert.ok(loQueAbre3D(`esp:${e.id}`, 1).length > 0, `el especial ${e.id} no abre nada`);
+  // y quedan pocos rangos sin nada que ganar (solo arriba del todo)
+  const vacios = FAMILIAS_LOGRO.flatMap((f) => [1, 2, 3, 4, 5].filter((k) => loQueAbre3D(f.id, k).length === 0).map((k) => `${f.id}#${k}`));
+  assert.ok(vacios.length <= 6, `rangos sin nada: ${vacios.join(", ")}`);
+  assert.ok(vacios.every((v) => Number(v.split("#")[1]) >= 4), `rangos bajos sin nada: ${vacios.join(", ")}`);
+  // hay títulos de todas las rarezas y por lo menos un marco legendario
+  for (const rareza of [1, 2, 3, 4]) assert.ok(PRENDAS_3D.some((p) => p.ranura === "titulo" && p.req && p.rareza === rareza), `sin títulos de rareza ${rareza}`);
+  assert.ok(PRENDAS_3D.some((p) => p.ranura === "marco" && p.rareza === 4));
+});
+
+test("una página de antes que no manda el marco ni el título no los quita", () => {
+  const guardado = { ...aspectoInicial("m"), marco: "marco:oro", titulo: "titulo:fiel" };
+  const deAntes: Record<string, unknown> = { ...aspectoInicial("m"), torso: "torso:estudio" };
+  delete deAntes.marco;
+  delete deAntes.titulo;
+  const junto = normalizarAspecto(conMarcoYTituloDe(deAntes, guardado), todo)!;
+  assert.equal(junto.marco, "marco:oro");
+  assert.equal(junto.titulo, "titulo:fiel");
+  assert.equal(junto.torso, "torso:estudio");
+  // la página nueva sí puede quitarlos, y lo que no tiene abierto no se guarda igual
+  const nuevo = normalizarAspecto(conMarcoYTituloDe({ ...guardado, marco: "marco:nada" }, guardado), todo)!;
+  assert.equal(nuevo.marco, "marco:nada");
+  assert.equal(normalizarAspecto(conMarcoYTituloDe(deAntes, guardado), nada)!.marco, "marco:nada");
+  // sin nada guardado, o con algo que no es un personaje, llega tal cual
+  assert.equal(conMarcoYTituloDe(deAntes, null), deAntes);
+  assert.equal(conMarcoYTituloDe(null, guardado), null);
+  assert.equal(conMarcoYTituloDe("x", guardado), "x");
 });

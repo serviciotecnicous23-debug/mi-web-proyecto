@@ -57,8 +57,13 @@ export const PEINADOS_3D: readonly { id: string; nombre: string; base: Base }[] 
 ];
 
 export type RanuraAspecto = "torso" | "piernas" | "pies" | "cabeza" | "hombros" | "mano" | "aura";
+/**
+ * Lo que va junto a la foto en las clasificaciones y el perfil (v7): el marco alrededor de la foto y el título debajo
+ * del nombre. No se dibuja en el cuerpo: viaja en el aspecto y lo muestran las listas.
+ */
+export type RanuraFoto = "marco" | "titulo";
 /** Lo que va prendido sobre la ropa (botones y medallas de conocimiento): hasta 3 a la vez. */
-export type RanuraPrenda = RanuraAspecto | "pecho";
+export type RanuraPrenda = RanuraAspecto | "pecho" | RanuraFoto;
 export const MAX_PECHO = 3;
 
 export const RANURAS_3D: readonly { id: RanuraAspecto; nombre: string }[] = [
@@ -73,6 +78,11 @@ export const RANURAS_3D: readonly { id: RanuraAspecto; nombre: string }[] = [
 
 export const RANURA_PECHO = { id: "pecho" as const, nombre: "Botones y medallas" };
 
+export const RANURAS_FOTO: readonly { id: RanuraFoto; nombre: string }[] = [
+  { id: "marco", nombre: "Marco" },
+  { id: "titulo", nombre: "Título" },
+];
+
 export type Rareza = 1 | 2 | 3 | 4;
 export const RAREZAS: readonly { n: Rareza; nombre: string; color: string }[] = [
   { n: 1, nombre: "Común", color: "#8a8f98" },
@@ -84,7 +94,8 @@ export const RAREZAS: readonly { n: Rareza; nombre: string; color: string }[] = 
 /** Lo que pide una prenda del personaje 3D: lo de los logros, o tener completo un conjunto (su premio, desde la v6). */
 export type Requisito3D = Requisito | { conjunto: string };
 
-export type Prenda3D = { id: string; ranura: RanuraPrenda; nombre: string; rareza: Rareza; req: Requisito3D };
+/** `nombreM`: el título en femenino, si cambia («Guardiana de la racha»); se usa cuando el personaje es mujer. */
+export type Prenda3D = { id: string; ranura: RanuraPrenda; nombre: string; nombreM?: string; rareza: Rareza; req: Requisito3D };
 
 const L = (logro: string, rango: number): Requisito => ({ logro, rango });
 
@@ -174,6 +185,60 @@ export const PRENDAS_3D: readonly Prenda3D[] = [
   { id: "pecho:medalla-n4", ranura: "pecho", nombre: "Medalla del Nivel 4", rareza: 4, req: L("niveles", 4) },
   { id: "pecho:medalla-maestria", ranura: "pecho", nombre: "Medalla de maestría", rareza: 4, req: { especial: "maestria" } },
   { id: "pecho:medalla-n5", ranura: "pecho", nombre: "Medalla del Nivel 5", rareza: 4, req: L("niveles", 5) },
+  // el marco de la foto (v7): se ve alrededor de la foto en las clasificaciones y en el perfil
+  { id: "marco:nada", ranura: "marco", nombre: "Sin marco", rareza: 1, req: null },
+  { id: "marco:cedro", ranura: "marco", nombre: "Marco de cedro", rareza: 1, req: { especial: "primera" } },
+  { id: "marco:cobre", ranura: "marco", nombre: "Marco de cobre", rareza: 1, req: { especial: "aldia" } },
+  { id: "marco:plata", ranura: "marco", nombre: "Marco de plata", rareza: 2, req: L("firmes", 2) },
+  { id: "marco:estrellas", ranura: "marco", nombre: "Marco de estrellas", rareza: 3, req: L("estrellas", 4) },
+  { id: "marco:olivo", ranura: "marco", nombre: "Corona de olivo", rareza: 3, req: L("reto", 4) },
+  { id: "marco:zafiro", ranura: "marco", nombre: "Marco de zafiro", rareza: 3, req: L("dominadas", 3) },
+  { id: "marco:oro", ranura: "marco", nombre: "Marco de oro", rareza: 3, req: L("excelencia", 4) },
+  { id: "marco:llamas", ranura: "marco", nombre: "Marco de llamas", rareza: 4, req: L("constancia", 4) },
+  { id: "marco:gloria", ranura: "marco", nombre: "Marco de gloria", rareza: 4, req: L("materias", 5) },
+  // el título debajo del nombre (v7); dentro de cada rareza, de lo más común a lo de más honor (así se viste solo)
+  { id: "titulo:nada", ranura: "titulo", nombre: "Sin título", rareza: 1, req: null },
+  { id: "titulo:aprendiz", ranura: "titulo", nombre: "Aprendiz", rareza: 1, req: { especial: "primera" } },
+  { id: "titulo:al-dia", ranura: "titulo", nombre: "Siempre al día", rareza: 1, req: { especial: "aldia" } },
+  { id: "titulo:explorador", ranura: "titulo", nombre: "Explorador curioso", nombreM: "Exploradora curiosa", rareza: 1, req: L("explorador", 2) },
+  { id: "titulo:regreso", ranura: "titulo", nombre: "Corazón que vuelve", rareza: 2, req: { especial: "volviste" } },
+  { id: "titulo:gracia", ranura: "titulo", nombre: "Sostenido por la gracia", nombreM: "Sostenida por la gracia", rareza: 2, req: { especial: "gracia" } },
+  { id: "titulo:pies-ligeros", ranura: "titulo", nombre: "Pies ligeros", rareza: 2, req: { especial: "carrera" } },
+  { id: "titulo:llama-viva", ranura: "titulo", nombre: "Llama viva", rareza: 2, req: { especial: "llamas" } },
+  { id: "titulo:estudioso", ranura: "titulo", nombre: "Estudioso de la Palabra", nombreM: "Estudiosa de la Palabra", rareza: 2, req: L("tiempo", 3) },
+  { id: "titulo:raices", ranura: "titulo", nombre: "Raíces profundas", rareza: 2, req: L("firmes", 3) },
+  { id: "titulo:punteria", ranura: "titulo", nombre: "Puntería certera", rareza: 2, req: L("perfectas", 3) },
+  { id: "titulo:estrellas", ranura: "titulo", nombre: "Contador de estrellas", nombreM: "Contadora de estrellas", rareza: 2, req: L("estrellas", 3) },
+  { id: "titulo:mision", ranura: "titulo", nombre: "Misión tras misión", rareza: 2, req: L("misiones", 3) },
+  { id: "titulo:cumbres", ranura: "titulo", nombre: "Escalador de cumbres", nombreM: "Escaladora de cumbres", rareza: 2, req: L("dominadas", 2) },
+  { id: "titulo:obrero", ranura: "titulo", nombre: "Obrero aprobado", nombreM: "Obrera aprobada", rareza: 2, req: L("materias", 2) },
+  { id: "titulo:nivel-1", ranura: "titulo", nombre: "Graduado del Nivel 1", nombreM: "Graduada del Nivel 1", rareza: 2, req: L("niveles", 1) },
+  { id: "titulo:nivel-2", ranura: "titulo", nombre: "Graduado del Nivel 2", nombreM: "Graduada del Nivel 2", rareza: 2, req: L("niveles", 2) },
+  { id: "titulo:mano-firme", ranura: "titulo", nombre: "Mano firme", rareza: 3, req: L("perfectas", 4) },
+  { id: "titulo:caminos", ranura: "titulo", nombre: "Explorador de caminos", nombreM: "Exploradora de caminos", rareza: 3, req: L("explorador", 4) },
+  { id: "titulo:memoria", ranura: "titulo", nombre: "Memoria de sabio", rareza: 3, req: L("firmes", 4) },
+  { id: "titulo:voz", ranura: "titulo", nombre: "Voz que enseña", rareza: 3, req: L("explica", 4) },
+  { id: "titulo:lector", ranura: "titulo", nombre: "Lector incansable", nombreM: "Lectora incansable", rareza: 3, req: L("lector", 4) },
+  { id: "titulo:fiel", ranura: "titulo", nombre: "Siervo fiel", nombreM: "Sierva fiel", rareza: 3, req: L("dias", 4) },
+  { id: "titulo:excelente", ranura: "titulo", nombre: "Espíritu excelente", rareza: 3, req: L("excelencia", 4) },
+  { id: "titulo:vencedor", ranura: "titulo", nombre: "Más que vencedor", nombreM: "Más que vencedora", rareza: 3, req: L("reto", 4) },
+  { id: "titulo:guardian", ranura: "titulo", nombre: "Guardián de la racha", nombreM: "Guardiana de la racha", rareza: 3, req: L("constancia", 4) },
+  { id: "titulo:nivel-3", ranura: "titulo", nombre: "Graduado del Nivel 3", nombreM: "Graduada del Nivel 3", rareza: 3, req: L("niveles", 3) },
+  { id: "titulo:nivel-4", ranura: "titulo", nombre: "Graduado del Nivel 4", nombreM: "Graduada del Nivel 4", rareza: 3, req: L("niveles", 4) },
+  { id: "titulo:lampara", ranura: "titulo", nombre: "Lámpara encendida", rareza: 4, req: L("tiempo", 5) },
+  { id: "titulo:hasta-el-fin", ranura: "titulo", nombre: "Fiel hasta el fin", rareza: 4, req: L("dias", 5) },
+  { id: "titulo:infatigable", ranura: "titulo", nombre: "Infatigable", rareza: 4, req: L("practicas", 5) },
+  { id: "titulo:ojo-aguila", ranura: "titulo", nombre: "Ojo de águila", rareza: 4, req: L("perfectas", 5) },
+  { id: "titulo:como-estrellas", ranura: "titulo", nombre: "Como las estrellas", rareza: 4, req: L("estrellas", 5) },
+  { id: "titulo:lengua-sabio", ranura: "titulo", nombre: "Lengua de sabio", rareza: 4, req: L("explica", 5) },
+  { id: "titulo:invicto", ranura: "titulo", nombre: "Invicto", nombreM: "Invicta", rareza: 4, req: L("reto", 5) },
+  { id: "titulo:oro-refinado", ranura: "titulo", nombre: "Oro refinado", rareza: 4, req: L("excelencia", 5) },
+  { id: "titulo:toda-mision", ranura: "titulo", nombre: "Toda misión cumplida", rareza: 4, req: L("misiones", 5) },
+  { id: "titulo:en-la-cumbre", ranura: "titulo", nombre: "En la cumbre", rareza: 4, req: L("dominadas", 5) },
+  { id: "titulo:escriba", ranura: "titulo", nombre: "Escriba diligente", rareza: 4, req: L("lector", 5) },
+  { id: "titulo:fuego-continuo", ranura: "titulo", nombre: "Fuego continuo", rareza: 4, req: L("constancia", 5) },
+  { id: "titulo:sabio", ranura: "titulo", nombre: "Sabio y entendido", nombreM: "Sabia y entendida", rareza: 4, req: L("materias", 5) },
+  { id: "titulo:nivel-5", ranura: "titulo", nombre: "Graduado de los cinco niveles", nombreM: "Graduada de los cinco niveles", rareza: 4, req: L("niveles", 5) },
 ];
 
 /** Los gestos (habilidades que solo se ven): cómo se mueve el personaje cuando está quieto. */
@@ -248,7 +313,7 @@ export type Aspecto = {
   gesto: string;
   /** Botones y medallas prendidos sobre la ropa (hasta MAX_PECHO). */
   pecho: string[];
-} & Record<RanuraAspecto, string>;
+} & Record<RanuraAspecto | RanuraFoto, string>;
 
 export function aspectoInicial(base: Base): Aspecto {
   return {
@@ -267,6 +332,8 @@ export function aspectoInicial(base: Base): Aspecto {
     mano: "mano:rollo",
     aura: "aura:nada",
     pecho: [],
+    marco: "marco:nada",
+    titulo: "titulo:nada",
   };
 }
 
@@ -359,7 +426,11 @@ export function caminoDe3D(
 
 /** Lo que muestra un tramo del camino: lo más raro que abre (entre iguales, el premio de un conjunto; los gestos, al final). */
 export function principalDe(t: TramoCamino): string {
-  const peso = (id: string) => (prenda3D(id)?.rareza ?? 0) * 2 + (conjuntoDelPremio(id) ? 1 : 0);
+  // (v7) lo que se ve en el cuerpo va antes que el marco o el título, salvo que estos sean mucho más raros
+  const peso = (id: string) => {
+    const p = prenda3D(id);
+    return (p?.rareza ?? 0) * 2 + (conjuntoDelPremio(id) ? 1 : 0) - (p && esDeFoto(p) ? 3 : 0);
+  };
   return [...t.ids].sort((x, y) => peso(y) - peso(x))[0];
 }
 
@@ -409,6 +480,12 @@ export function normalizarAspecto(x: unknown, abiertos?: Abiertos): Aspecto | nu
     const p = typeof v === "string" ? prenda3D(v) : null;
     if (p && p.ranura === r.id && (!abiertos || prendaAbierta(p, abiertos))) out[r.id] = p.id;
   }
+  // (v7) el marco y el título; los guardados antes no los traen y quedan sin marco ni título
+  for (const r of RANURAS_FOTO) {
+    const v = o[r.id];
+    const p = typeof v === "string" ? prenda3D(v) : null;
+    if (p && p.ranura === r.id && (!abiertos || prendaAbierta(p, abiertos))) out[r.id] = p.id;
+  }
   out.pecho = normalizarPecho(o.pecho, abiertos);
   return out;
 }
@@ -427,12 +504,12 @@ export function normalizarPecho(x: unknown, abiertos?: Abiertos): string[] {
 
 /**
  * «Se viste solo»: mientras el alumno no lo vista a mano, cada ranura lleva la prenda más rara que ya ganó (entre iguales,
- * la última de PRENDAS_3D), el gesto más alto y en el pecho sus 3 botones o medallas más raros. Lo libre (sexo, piel,
- * pelo, barba) queda como lo eligió.
+ * la última de PRENDAS_3D), el gesto más alto y en el pecho sus 3 botones o medallas más raros; también el marco y el
+ * título (v7). Lo libre (sexo, piel, pelo, barba) queda como lo eligió.
  */
 export function vestirSolo3D(p: Aspecto, a: Abiertos): Aspecto {
   const out: Aspecto = { ...p };
-  for (const r of RANURAS_3D) {
+  for (const r of [...RANURAS_3D, ...RANURAS_FOTO]) {
     // (la más rara que ganó; entre iguales, la que viene después en la lista)
     let mejor: Prenda3D | null = null;
     for (const x of PRENDAS_3D) if (x.ranura === r.id && x.req && prendaAbierta(x, a) && (!mejor || x.rareza >= mejor.rareza)) mejor = x;
@@ -448,13 +525,48 @@ export function vestirSolo3D(p: Aspecto, a: Abiertos): Aspecto {
   return out;
 }
 
-/** El nombre de una prenda o de un gesto (los gestos van como «gesto:salto»). */
-export function nombrePrenda(id: string): string {
+/** El texto de un título como se lee debajo del nombre (en femenino si el personaje es mujer y el título cambia). */
+export const textoTitulo = (p: Prenda3D, base?: Base) => (base === "m" && p.nombreM ? p.nombreM : p.nombre);
+
+/**
+ * El nombre de una prenda o de un gesto (los gestos van como «gesto:salto»); los títulos, como «Título: Siervo fiel»
+ * (con `base`, en femenino si es mujer).
+ */
+export function nombrePrenda(id: string, base?: Base): string {
   if (id.startsWith("gesto:")) {
     const g = gesto3D(id.slice(6));
     return g ? `Gesto: ${g.nombre}` : "";
   }
-  return prenda3D(id)?.nombre ?? "";
+  const p = prenda3D(id);
+  if (!p) return "";
+  return p.ranura === "titulo" ? `Título: ${textoTitulo(p, base)}` : p.nombre;
+}
+
+/** El título que lleva (para ponerlo debajo del nombre), o null si no lleva ninguno. */
+export function tituloDe(a: Aspecto | null | undefined): { id: string; texto: string; rareza: Rareza } | null {
+  const p = a?.titulo ? prenda3D(a.titulo) : null;
+  if (!p || p.ranura !== "titulo" || !p.req) return null;
+  return { id: p.id, texto: textoTitulo(p, a!.base), rareza: p.rareza };
+}
+
+/** El marco que lleva alrededor de la foto, o null si no lleva ninguno. */
+export function marcoDe(a: Aspecto | null | undefined): string | null {
+  const p = a?.marco ? prenda3D(a.marco) : null;
+  return p && p.ranura === "marco" && p.req ? p.id : null;
+}
+
+/** Si una prenda va junto a la foto (marco o título) y no en el cuerpo. */
+export const esDeFoto = (p: Prenda3D) => p.ranura === "marco" || p.ranura === "titulo";
+
+/**
+ * Lo que guarda una página de antes de la v7 (abierta desde antes, o guardada en el teléfono) no trae el marco ni el
+ * título: se quedan los que ya tenía, en vez de volver a «sin marco» y «sin título». Lo demás, como llega.
+ */
+export function conMarcoYTituloDe(pedido: unknown, antes: unknown): unknown {
+  if (!pedido || typeof pedido !== "object" || Array.isArray(pedido) || !antes || typeof antes !== "object") return pedido;
+  const p = pedido as Record<string, unknown>;
+  const a = antes as Record<string, unknown>;
+  return { ...p, marco: "marco" in p ? p.marco : a.marco, titulo: "titulo" in p ? p.titulo : a.titulo };
 }
 
 /** Si ya lleva puesta una prenda (o tiene ese gesto). */

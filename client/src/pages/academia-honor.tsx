@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CuadroHonor, EstudianteCuadro, FilaHonor } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
-import { FotoPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje3d";
+import { marcoDe } from "@shared/academia-personaje";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
 
@@ -43,10 +44,18 @@ function Podio({ filas }: { filas: FilaHonor[] }) {
         <motion.div key={f.userId} initial={quieto ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: quieto ? 0 : 0.1 * k }}>
           <Link href={`/academia/cuadro-de-honor/${f.userId}`} className="block text-center">
             {f.puesto === 1 && <Crown className="w-6 h-6 mx-auto text-amber-500 mb-0.5" fill="currentColor" fillOpacity={0.3} />}
-            <span className={`mx-auto w-[60px] h-[60px] rounded-full bg-gradient-to-br ${COLOR_PUESTO[f.puesto - 1]} p-[3px] flex items-center justify-center shadow-md`}>
-              <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={54} />
-            </span>
+            {/* (v7) con su marco, el marco en vez del aro del puesto */}
+            {marcoDe(f.aspecto) ? (
+              <span className="mx-auto w-[60px] h-[60px] flex items-center justify-center">
+                <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={60} />
+              </span>
+            ) : (
+              <span className={`mx-auto w-[60px] h-[60px] rounded-full bg-gradient-to-br ${COLOR_PUESTO[f.puesto - 1]} p-[3px] flex items-center justify-center shadow-md`}>
+                <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={54} />
+              </span>
+            )}
             <p className="mt-1 text-[13px] font-bold leading-tight line-clamp-2">{f.nombre}</p>
+            <TituloPersonaje aspecto={f.aspecto} className="text-[10px]" lineas={2} />
             <p className="text-[11px] text-muted-foreground">{f.puntos} puntos</p>
             <div className={`mt-1 rounded-t-xl bg-gradient-to-b ${COLOR_PUESTO[f.puesto - 1]} ${alto[f.puesto]} flex items-start justify-center pt-1 font-black text-xl opacity-90`}>{f.puesto}</div>
           </Link>
@@ -71,6 +80,7 @@ function FilaCuadro({ f }: { f: FilaHonor }) {
             {f.nombre}
             {f.propio && <span className="ml-1.5 align-middle rounded-full bg-amber-500 text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
           </span>
+          <TituloPersonaje aspecto={f.aspecto} className="text-[11px]" />
           <span className="block text-xs text-muted-foreground truncate">
             Nivel {f.nivel} · promedio {f.promedio} · {f.aprobadas} {f.aprobadas === 1 ? "materia" : "materias"}
             {f.pais ? ` · ${f.pais}` : ""}
@@ -238,6 +248,7 @@ function Comunidad() {
                 <FotoPersonaje aspecto={e.aspecto} nombre={e.nombre} tam={42} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold leading-tight truncate">{e.nombre}</span>
+                  <TituloPersonaje aspecto={e.aspecto} className="text-[11px]" />
                   <span className="block text-xs text-muted-foreground truncate">{e.estatusTexto}</span>
                   <span className="block text-xs text-muted-foreground truncate">{[e.pais, e.iglesia].filter(Boolean).join(" · ")}</span>
                 </span>
