@@ -89,8 +89,12 @@ public class ServicioCarroTest {
     public void soltar() throws Exception {
         if (navegador != null) {
             en(() -> {
+                // Se detiene SIN vaciar la lista. Con la lista vacía Media3 quita la notificación; si la prueba siguiente
+                // la vuelve a poner enseguida, System UI (Android 14) aún está revisando la vieja y, al descartarla
+                // (MediaDataManager.dismissMediaData), manda «stop» a la sesión, que ya está sonando otra cosa: así
+                // se cortaba la radio a los 2 s de empezar (CI del 11 y 12 de diciembre). Cada prueba pone su propio audio.
+                navegador.pause();
                 navegador.stop();
-                navegador.clearMediaItems();
                 navegador.release();
                 return null;
             });
@@ -259,7 +263,9 @@ public class ServicioCarroTest {
         Thread.sleep(2000);
         // La radio en vivo llega por internet: a veces se queda cargando un instante, o se cae y el servicio la
         // reconecta (si no avanza en 12 s). Lo que importa es que el cambio de datos no la detenga: se le da un rato
-        // antes de darla por cortada, y si no vuelve, el mensaje cuenta lo que le pasó al reproductor.
+        // antes de darla por cortada, y si no vuelve, el mensaje cuenta lo que le pasó al reproductor («detenido» sin
+        // error y sin volver a «cargando» es un «stop» que llegó de fuera: el servicio solo la detiene para volver a
+        // prepararla en el acto).
         esperar(30, "sigue sonando después de cambiar los datos", () -> navegador.isPlaying());
         assertEquals("radio:normal", en(() -> navegador.getCurrentMediaItem().mediaId));
 
