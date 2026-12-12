@@ -53,6 +53,12 @@ colores de la paleta (las legendarias, en el suyo).
   la espada del Espíritu, que es la palabra de Dios, va como un rollo; el escudo de la fe lleva una llama.
 - **Temporadas**: Navidad, Pascua y el aniversario del ministerio; se pueden ganar después con práctica.
 
+**Hecho desde la v6 (11-dic-2026)**: 6 conjuntos con su premio (`CONJUNTOS_3D`): cuatro trajes (de camino, azul
+jacinto, grana y de arena) y dos colecciones (los 9 botones y, como la académica, las medallas de los 5 niveles). El
+premio (tres resplandores y tres medallas) solo se gana teniendo todas las piezas; ver la sección 8 de
+docs/academia-personaje-comparativa.md. Siguen pendientes la armadura de Dios (piezas nuevas), las especialidades y
+las temporadas.
+
 ## 4. Dónde se gana (todas las facetas, todos los niveles)
 
 | Faceta | Ejemplos de lo que abre |
@@ -127,13 +133,15 @@ de la radio. Todo eso quedó hecho, junto con lo de las secciones 2 y 3.
 | La celebración de un logro y el revelado de lo nuevo (desde la v4) | `components/academia/logros.tsx` (`CelebracionLogros`, `PrendaQueLlega`) |
 | Creación y vestuario | `client/src/pages/academia-personaje.tsx` |
 | El camino: lo próximo que se abre y cuánto falta (desde la v5) | `caminoDe3D` y `principalDe` en `shared/academia-personaje.ts`; `Camino` en la página del vestidor; `caminoDe` y la tarjeta en `components/academia/logros.tsx` |
+| Los conjuntos y su premio (desde la v6) | `CONJUNTOS_3D`, `Requisito3D`, `piezasAbiertasDe` y `conPremiosDeConjuntos` en `shared/academia-personaje.ts`; `TarjetaConjunto` en la página del vestidor; los resplandores y las medallas en `personaje3d/accesorios.ts` |
 | Guardado en el servidor | `server/academia-logros.ts` (`POST /api/academia/aspecto`, columna `aspecto`) |
 
-**El catálogo**: 68 piezas en 8 ranuras (camisa 12, pantalón 6, calzado 4, cabeza 7, hombros 4, en la mano 12,
-resplandor 4 y pecho 19), con 4 rarezas (17 comunes, 18 raras, 20 épicas y 13 legendarias). 12 son libres desde el
+**El catálogo**: 74 piezas en 8 ranuras (camisa 12, pantalón 6, calzado 4, cabeza 7, hombros 4, en la mano 12,
+resplandor 7 y pecho 22), con 4 rarezas (17 comunes, 18 raras, 23 épicas y 16 legendarias). 12 son libres desde el
 principio: el traje de estudio (3 colores de camisa, 2 de pantalón y 2 de botas), el rollo y la opción "Nada" de
 cabeza, hombros, mano y resplandor. 50 se abren con un rango de
-las 16 familias de logros, 3 con logros especiales y 3 con el nivel de fuego. Además: 11 gestos, 4 peinados, 10 tonos de
+las 16 familias de logros, 3 con logros especiales, 3 con el nivel de fuego y 6 (los premios, desde la v6) al
+completar un conjunto. Además: 11 gestos, 4 peinados, 10 tonos de
 piel, 10 colores de pelo y barba para los hombres. Todo es de adorno: nada cambia una nota.
 
 **La creación**: 4 pasos (hombre o mujer, tono de piel, pelo, camisa de estudio). El paso va en la dirección
@@ -196,6 +204,7 @@ Desde el 10-dic el personaje se mejora por versiones y cada una se compara con l
 escenas fijas, fotos guardadas por versión y tarjeta de puntos en **Administración → Academia → Personaje**. Lo que se
 encontró, lo que cambió en la v2 (ojos vivos y de color, mirada, manos abiertas, estudio de foto, cámara que se acerca,
 rareza a la vista, fuego legendario), lo de la v3 (gestos hechos a mano), lo de la v4 (el revelado al ganar una prenda
-y el brillo de las legendarias), lo de la v5 (el camino con lo próximo que se abre) y el plan de las fases B, C y D
+y el brillo de las legendarias), lo de la v5 (el camino con lo próximo que se abre), lo de la v6 (los conjuntos con su
+premio) y el plan de las fases B, C y D
 están en
 **docs/academia-personaje-comparativa.md**.
