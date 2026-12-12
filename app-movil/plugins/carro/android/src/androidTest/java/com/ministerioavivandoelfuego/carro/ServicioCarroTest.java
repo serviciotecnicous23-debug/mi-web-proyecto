@@ -12,6 +12,8 @@ import android.os.HandlerThread;
 import android.os.SystemClock;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
 import androidx.media3.session.LibraryResult;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.MediaConstants;
@@ -26,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -50,6 +53,23 @@ public class ServicioCarroTest {
     private Handler enHiloDelNavegador;
     private MediaBrowser navegador;
 
+    /** Lo que le pasa al reproductor durante la prueba: sale en el mensaje si algo no pasa. */
+    private final List<String> sucesos = new CopyOnWriteArrayList<>();
+
+    private final Player.Listener vigia = new Player.Listener() {
+        @Override
+        public void onPlaybackStateChanged(int estado) {
+            if (estado == Player.STATE_BUFFERING) sucesos.add("cargando");
+            else if (estado == Player.STATE_READY) sucesos.add("listo");
+            else if (estado == Player.STATE_IDLE) sucesos.add("detenido");
+        }
+
+        @Override
+        public void onPlayerError(PlaybackException error) {
+            sucesos.add("error " + error.getErrorCodeName());
+        }
+    };
+
     @Before
     public void conectar() throws Exception {
         hilo = new HandlerThread("prueba-carro");
@@ -59,6 +79,10 @@ public class ServicioCarroTest {
         SessionToken token = new SessionToken(contexto, new ComponentName(contexto, ServicioCarro.class));
         navegador = en(() -> new MediaBrowser.Builder(contexto, token).setApplicationLooper(hilo.getLooper()).buildAsync())
             .get(30, TimeUnit.SECONDS);
+        en(() -> {
+            navegador.addListener(vigia);
+            return null;
+        });
     }
 
     @After
@@ -90,13 +114,15 @@ public class ServicioCarroTest {
         fail("No pasó en " + segundos + " s: " + que + " · " + diagnostico());
     }
 
-    /** Cómo estaba el reproductor cuando algo no pasó (para entender el fallo desde el informe). */
+    /** Cómo estaba el reproductor cuando algo no pasó y lo que le pasó antes (para entender el fallo desde el informe). */
     private String diagnostico() {
+        String antes = " · sucesos: " + sucesos;
         try {
             return en(() -> "estado=" + navegador.getPlaybackState() + " quiere=" + navegador.getPlayWhenReady()
-                + " error=" + navegador.getPlayerError() + " foto=" + navegador.getSessionExtras().getString(ServicioCarro.CLAVE_ESTADO));
+                + " error=" + navegador.getPlayerError() + " foto=" + navegador.getSessionExtras().getString(ServicioCarro.CLAVE_ESTADO))
+                + antes;
         } catch (Exception e) {
-            return "sin diagnóstico: " + e;
+            return "sin diagnóstico: " + e + antes;
         }
     }
 
@@ -231,14 +257,20 @@ public class ServicioCarroTest {
             return titulo != null && !"Radio en vivo".contentEquals(titulo);
         });
         Thread.sleep(2000);
-        assertTrue("sigue sonando después de cambiar los datos", en(() -> navegador.isPlaying()));
+        // La radio en vivo llega por internet: a veces se queda cargando un instante, o se cae y el servicio la
+        // reconecta (si no avanza en 12 s). Lo que importa es que el cambio de datos no la detenga: se le da un rato
+        // antes de darla por cortada, y si no vuelve, el mensaje cuenta lo que le pasó al reproductor.
+        esperar(30, "sigue sonando después de cambiar los datos", () -> navegador.isPlaying());
+        assertEquals("radio:normal", en(() -> navegador.getCurrentMediaItem().mediaId));
 
-        String foto = en(() -> navegador.getSessionExtras().getString(ServicioCarro.CLAVE_ESTADO));
-        assertNotNull(foto);
-        JSONObject estado = new JSONObject(foto);
-        assertEquals("playing", estado.getString("estado"));
-        assertEquals("radio:normal", estado.getString("id"));
-        assertTrue(estado.getBoolean("enVivo"));
+        // La foto que la app lee de la sesión dice lo mismo (llega por su lado: se le da un momento).
+        esperar(10, "la foto de la sesión dice que suena la radio", () -> {
+            String foto = navegador.getSessionExtras().getString(ServicioCarro.CLAVE_ESTADO);
+            if (foto == null) return false;
+            JSONObject estado = new JSONObject(foto);
+            return "playing".equals(estado.optString("estado")) && "radio:normal".equals(estado.optString("id"))
+                && estado.optBoolean("enVivo");
+        });
     }
 
     @Test
