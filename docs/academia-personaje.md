@@ -59,6 +59,11 @@ premio (tres resplandores y tres medallas) solo se gana teniendo todas las pieza
 docs/academia-personaje-comparativa.md. Siguen pendientes la armadura de Dios (piezas nuevas), las especialidades y
 las temporadas.
 
+**Hecho desde la v7 (11-dic-2026)**: el marco alrededor de la foto y el título debajo del nombre, en el cuadro de
+honor, el perfil y la clasificación de cada materia. 9 marcos y 41 títulos (en masculino y femenino) que se ganan con
+los logros, sobre todo con los rangos y especiales que no abrían nada; se eligen en la pestaña «Marco y título» del
+vestidor. Ver la sección 9 de docs/academia-personaje-comparativa.md.
+
 ## 4. Dónde se gana (todas las facetas, todos los niveles)
 
 | Faceta | Ejemplos de lo que abre |
@@ -134,13 +139,14 @@ de la radio. Todo eso quedó hecho, junto con lo de las secciones 2 y 3.
 | Creación y vestuario | `client/src/pages/academia-personaje.tsx` |
 | El camino: lo próximo que se abre y cuánto falta (desde la v5) | `caminoDe3D` y `principalDe` en `shared/academia-personaje.ts`; `Camino` en la página del vestidor; `caminoDe` y la tarjeta en `components/academia/logros.tsx` |
 | Los conjuntos y su premio (desde la v6) | `CONJUNTOS_3D`, `Requisito3D`, `piezasAbiertasDe` y `conPremiosDeConjuntos` en `shared/academia-personaje.ts`; `TarjetaConjunto` en la página del vestidor; los resplandores y las medallas en `personaje3d/accesorios.ts` |
+| El marco y el título junto a la foto (desde la v7) | `RANURAS_FOTO`, `textoTitulo`, `tituloDe` y `marcoDe` en `shared/academia-personaje.ts`; el dibujo de los marcos en `personaje3d/marcos.ts` (`MarcoDeFoto` y `TituloPersonaje` en `personaje3d/index.tsx`); `MarcoYTitulo` en la página del vestidor |
 | Guardado en el servidor | `server/academia-logros.ts` (`POST /api/academia/aspecto`, columna `aspecto`) |
 
-**El catálogo**: 74 piezas en 8 ranuras (camisa 12, pantalón 6, calzado 4, cabeza 7, hombros 4, en la mano 12,
-resplandor 7 y pecho 22), con 4 rarezas (17 comunes, 18 raras, 23 épicas y 16 legendarias). 12 son libres desde el
-principio: el traje de estudio (3 colores de camisa, 2 de pantalón y 2 de botas), el rollo y la opción "Nada" de
-cabeza, hombros, mano y resplandor. 50 se abren con un rango de
-las 16 familias de logros, 3 con logros especiales, 3 con el nivel de fuego y 6 (los premios, desde la v6) al
+**El catálogo**: 126 piezas en 10 ranuras (camisa 12, pantalón 6, calzado 4, cabeza 7, hombros 4, en la mano 12,
+resplandor 7, pecho 22 y, desde la v7, marco 10 y título 42), con 4 rarezas (24 comunes, 32 raras, 38 épicas y 32
+legendarias). 14 son libres desde el principio: el traje de estudio (3 colores de camisa, 2 de pantalón y 2 de botas),
+el rollo, la opción "Nada" de cabeza, hombros, mano y resplandor, "Sin marco" y "Sin título". 92 se abren con un rango
+de las 16 familias de logros, 11 con logros especiales, 3 con el nivel de fuego y 6 (los premios, desde la v6) al
 completar un conjunto. Además: 11 gestos, 4 peinados, 10 tonos de
 piel, 10 colores de pelo y barba para los hombres. Todo es de adorno: nada cambia una nota.
 
@@ -205,6 +211,6 @@ escenas fijas, fotos guardadas por versión y tarjeta de puntos en **Administrac
 encontró, lo que cambió en la v2 (ojos vivos y de color, mirada, manos abiertas, estudio de foto, cámara que se acerca,
 rareza a la vista, fuego legendario), lo de la v3 (gestos hechos a mano), lo de la v4 (el revelado al ganar una prenda
 y el brillo de las legendarias), lo de la v5 (el camino con lo próximo que se abre), lo de la v6 (los conjuntos con su
-premio) y el plan de las fases B, C y D
+premio), lo de la v7 (el marco y el título junto a la foto) y el plan de las fases B, C y D
 están en
 **docs/academia-personaje-comparativa.md**.
