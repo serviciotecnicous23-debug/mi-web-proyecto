@@ -41,8 +41,8 @@ import org.junit.runner.RunWith;
 
 /**
  * Se conecta al servicio igual que Android Auto (un MediaBrowser): recorre las carpetas, pide la radio
- * por voz y la hace sonar de verdad (necesita internet: usa la radio, el catálogo del carro y las lecciones
- * reales de la web).
+ * por voz y la hace sonar de verdad, y la detiene desde fuera (necesita internet: usa la radio, el catálogo
+ * del carro y las lecciones reales de la web).
  */
 @RunWith(AndroidJUnit4.class)
 public class ServicioCarroTest {
@@ -299,5 +299,51 @@ public class ServicioCarroTest {
         });
         esperar(20, "adelanta un minuto", () -> navegador.getCurrentPosition() >= 59000);
         assertTrue(en(() -> navegador.hasNextMediaItem()));
+    }
+
+    /** El estado que la app lee en la foto de la sesión (se llama en el hilo del navegador). */
+    private String estadoDeLaFoto() throws Exception {
+        String foto = navegador.getSessionExtras().getString(ServicioCarro.CLAVE_ESTADO);
+        return foto == null ? null : new JSONObject(foto).optString("estado");
+    }
+
+    /**
+     * Un «stop» de fuera es una pausa. Lo mandan System UI (al descartar el reproductor), el botón de parar del carro o
+     * de los audífonos y Android Auto, y llega por la sesión igual que el de este navegador. Antes la foto se quedaba en
+     * «connecting» para siempre: la app y el carro decían «Conectando…» sin que nada conectara.
+     * Va después de la prueba de la radio (JUnit las ordena por el hash del nombre). Si fuera antes, la radio quedaría
+     * con la canción ya leída y aquella prueba esperaría a que cambie la canción.
+     */
+    @Test
+    public void unStopDeFueraPausaLaRadioYNoQuedaConectando() throws Exception {
+        en(() -> {
+            navegador.setMediaItem(new MediaItem.Builder().setMediaId("radio:normal").build());
+            navegador.prepare();
+            navegador.play();
+            return null;
+        });
+        esperar(45, "la radio suena", () -> navegador.isPlaying());
+
+        en(() -> {
+            navegador.stop();
+            return null;
+        });
+        esperar(10, "después del stop de fuera la foto dice «paused» y ya no quiere sonar", () -> "paused".equals(estadoDeLaFoto())
+            && !navegador.getPlayWhenReady() && navegador.getPlaybackState() == Player.STATE_IDLE);
+
+        // Se queda en pausa: no vuelve a sonar sola ni se pone a reconectar. Como ya no quiere sonar, tampoco arranca
+        // cuando vuelve la red.
+        Thread.sleep(3000);
+        if (!"paused".equals(en(this::estadoDeLaFoto)) || en(() -> navegador.getPlayWhenReady())) {
+            fail("Volvió a sonar o a conectar sola después del stop de fuera · " + diagnostico());
+        }
+
+        // Al darle play otra vez vuelve a sonar: se prepara de nuevo, en el momento actual del directo.
+        en(() -> {
+            navegador.play();
+            return null;
+        });
+        esperar(45, "vuelve a sonar al darle play", () -> navegador.isPlaying());
+        esperar(10, "la foto dice que suena otra vez", () -> "playing".equals(estadoDeLaFoto()));
     }
 }
