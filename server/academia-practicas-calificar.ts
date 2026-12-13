@@ -9,7 +9,7 @@
  */
 import { ordenDeOpciones } from "@shared/estudios";
 import {
-  CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_SOLO_PARA_APRENDER,
+  CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_RETIRADOS, FORMATOS_SOLO_PARA_APRENDER,
   type Correccion, type Devolucion, type Formato, type ItemVista, type ModoPractica, type Pieza, type RespuestaPractica,
 } from "@shared/practicas";
 import { ESCRITA, materiaPorId } from "@shared/academia";
@@ -109,6 +109,8 @@ export function formatosPosibles(a: Actividad, version: number, modo: ModoPracti
   const v: any = a.versiones[version];
   const todas = FORMATOS[a.pieza] as readonly Formato[];
   return todas.filter((f) => {
+    // (una forma retirada ya no sale en ningún intento nuevo)
+    if (FORMATOS_RETIRADOS.includes(f)) return false;
     if (modo === "cuenta" && FORMATOS_SOLO_PARA_APRENDER.includes(f)) return false;
     switch (f) {
       case "relampago":
