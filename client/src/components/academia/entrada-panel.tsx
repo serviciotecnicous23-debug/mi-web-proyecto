@@ -16,7 +16,7 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
   const administra = rol === "direccion";
   const titulo = administra ? "Administración de la Academia" : rol === "iglesia" ? "Los alumnos de tu iglesia en la Academia" : "Seguimiento de la Academia";
   const texto = administra
-    ? "Alumnos y su avance, notas y pedidos de revisión, las actividades de los niveles, la revisión doctrinal del contenido, el laboratorio, documentos, mentores y la apertura."
+    ? "Alumnos y su avance, notas y pedidos de revisión, las actividades de los niveles, la revisión doctrinal del contenido, documentos, mentores y la apertura."
     : rol === "iglesia"
       ? "Quiénes de tu iglesia estudian, por dónde va cada uno y sus notas. Solo para ver: la academia la administra la Administración."
       : "Quiénes estudian, por dónde va cada uno y sus notas. Solo para ver: la academia la administra la Administración.";

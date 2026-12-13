@@ -74,7 +74,7 @@ vestidor. Ver la sección 9 de docs/academia-personaje-comparativa.md.
 | Cuaderno | escribir y repasar (un libro y una pluma) |
 | Exámenes | aprobar con distinción (marco del retrato) |
 | Especialidades | su prenda y su legendaria |
-| Servicio | laboratorio ministerial y acompañar a otros (prendas de servicio) |
+| Servicio | acompañar a otros como mentor (prendas de servicio) |
 | Comunidad | cuadro de honor y logros especiales |
 
 Cada nivel tiene algo que ganar en cada faceta, para que nadie se quede sin premios a mitad de camino.

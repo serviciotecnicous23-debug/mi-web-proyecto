@@ -753,8 +753,6 @@ export type BuscadorMateria = {
   proposito?: string;
   lecciones: string[];
   libros: Pick<Libro, "autor" | "titulo">[];
-  /** Las prácticas del laboratorio ministerial de la materia (sus títulos), si tiene. */
-  practicas?: string[];
 };
 
 /** El escrito breve de una materia, para el alumno. */

@@ -15,7 +15,7 @@ import type { Express, Request } from "express";
 import { pool } from "./db";
 import { pesosDeAlumno } from "./academia-practicas-nota";
 import {
-  APRUEBA, APRUEBA_INTEGRAL, ESPECIALIDADES, NIVELES, NOMBRE_COMPONENTE, apruebaSuficiencia, leccionPorId, materiaPorId, pesosDe, type Bloom, type MateriaDef,
+  APRUEBA, APRUEBA_INTEGRAL, ESPECIALIDADES, NIVELES, NOMBRE_COMPONENTE, apruebaSuficiencia, leccionPorId, materiaPorId, type Bloom, type MateriaDef,
 } from "@shared/academia";
 import { alcanceDe, type Capacidad } from "@shared/academia-permisos";
 import { ACTIVIDADES_NIVEL, requisitosDeActividades } from "@shared/academia-actividades";
@@ -25,8 +25,6 @@ import {
   type PerfilAlumno, type PreguntaDificil, type TipoSeguimiento,
 } from "@shared/academia-perfil";
 import { BANCOS } from "./academia/index";
-import { practicasDeMateria } from "./academia/laboratorio/index";
-import { nivelDe } from "@shared/laboratorio";
 import { CASOS } from "./academia/casos";
 import { claveFinal, claveIntegral, claveTrabajo, componentesDe, diaTexas, frenar } from "./academia-comun";
 import { avancesPorAlumno, filasDe, permisoDe } from "./academia-direccion";
@@ -452,35 +450,6 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
       )
     : null;
   const comps: Record<string, number | undefined> = mat ? await componentesDe(id, m) : {};
-  // el laboratorio ministerial: sus prácticas en esta materia (solo la Administración, sin los intentos de prueba)
-  const practicas = puede(p, "laboratorio") ? practicasDeMateria(m.id) : [];
-  const labFilas = practicas.length
-    ? await uno(
-        `SELECT practica_id, intento, cuenta, estado, nota, criticas, cierre, terminado_at FROM academia_laboratorio WHERE user_id = $1 AND materia_id = $2 AND NOT prueba ORDER BY intento`,
-        [id, m.id],
-      )
-    : [];
-  const laboratorio = practicas.length
-    ? practicas.map((pr) => {
-        const mias = labFilas.filter((f) => f.practica_id === pr.id);
-        const hechas = mias.filter((f) => f.estado === "terminado" && f.nota != null);
-        const cuentan = hechas.filter((f) => f.cuenta);
-        const mejor = cuentan.length ? Math.max(...cuentan.map((f) => Number(f.nota))) : null;
-        const ultima = hechas[hechas.length - 1];
-        return {
-          id: pr.id,
-          titulo: pr.titulo,
-          intentos: mias.length,
-          terminados: hechas.length,
-          primero: cuentan.length ? Number(cuentan[0].nota) : null,
-          mejor,
-          nivel: mejor != null ? nivelDe(mejor) : null,
-          criticas: hechas.reduce((s, f) => s + Number(f.criticas ?? 0), 0),
-          ultimo: ultima?.terminado_at ? iso(ultima.terminado_at) : null,
-          llevo: [...hechas].reverse().find((f) => f.cierre?.llevo)?.cierre?.llevo ?? null,
-        };
-      })
-    : null;
   const pesos = await pesosDeAlumno(id, m);
   const idx = indicePreguntas();
   const objetivas = new Map([...(banco?.final ?? []), ...Object.values(banco?.mini ?? {}).flat(), ...(CASOS[m.id] ?? [])].map((q) => [q.id, q]));
@@ -573,7 +542,6 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
     repasoDia: { total: Number(rep?.total ?? 0), dominadas: Number(rep?.dominadas ?? 0), aciertos: Number(rep?.aciertos ?? 0), fallos: Number(rep?.fallos ?? 0) },
     tiempo: { lectura: lecciones.reduce((s, l) => s + l.segundos, 0), examenes: intentos.reduce((s, x) => s + (x.segundos ?? 0), 0) },
     completo: admin,
-    laboratorio,
   };
 }
 

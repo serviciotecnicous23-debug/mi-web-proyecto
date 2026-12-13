@@ -5,13 +5,11 @@
  * - van las páginas públicas de siempre y la portada de la academia (no las que piden cuenta, como /capacitaciones,
  *   que manda al visitante a entrar);
  * - con la academia abierta (se ve sin cuenta), también su catálogo, sus recursos, el reglamento, la declaración de
- *   fe, cada nivel, cada especialidad, cada materia que ya se puede estudiar y la preparación de cada práctica del
- *   laboratorio ministerial;
+ *   fe, cada nivel, cada especialidad y cada materia que ya se puede estudiar;
  * - sin «lastmod»: mejor no decir una fecha que no se sabe.
  * Lo que robots.txt cierra (/admin, /api, /perfil…) nunca entra: lo comprueba server/sitemap.test.ts.
  */
-import { ESPECIALIDADES, NIVELES, materiaPorId, todasLasMaterias } from "@shared/academia";
-import { PRACTICAS } from "./academia/laboratorio/index";
+import { ESPECIALIDADES, NIVELES, todasLasMaterias } from "@shared/academia";
 
 type Pagina = { loc: string; prioridad: string; frecuencia: "daily" | "weekly" | "monthly" | "yearly" };
 
@@ -56,10 +54,6 @@ export function paginasDelSitemap(academiaAbierta: boolean): Pagina[] {
     for (const e of ESPECIALIDADES) paginas.push({ loc: `/academia/especialidad/${e.id}`, prioridad: "0.6", frecuencia: "monthly" });
     for (const m of todasLasMaterias()) {
       if (m.disponible) paginas.push({ loc: `/academia/materia/${m.id}`, prioridad: "0.6", frecuencia: "monthly" });
-    }
-    // la preparación de cada práctica del laboratorio (se ve sin cuenta; hacerla pide inscribirse en la materia)
-    for (const p of PRACTICAS) {
-      if (materiaPorId(p.materia)?.disponible) paginas.push({ loc: `/academia/laboratorio/${p.id}`, prioridad: "0.5", frecuencia: "monthly" });
     }
   }
   const vistas = new Set<string>();

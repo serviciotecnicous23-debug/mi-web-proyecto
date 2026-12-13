@@ -13,7 +13,6 @@ import { CUADERNO_SQL } from "./cuaderno";
 import { SALON_SQL } from "./academia-salon";
 import { HONOR_SQL } from "./academia-honor";
 import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
-import { LABORATORIO_SQL } from "./academia-laboratorio";
 import { PRACTICAS_SQL } from "./academia-practicas";
 import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
@@ -1080,6 +1079,29 @@ const ADD_COLUMNS_SQL = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "uq_dm_client" ON "direct_messages" ("sender_id", "client_id") WHERE "client_id" IS NOT NULL`,
 ];
 
+/** La tabla del laboratorio ministerial, que se retiró el 13-dic-2026 (la base solo crece). */
+const LABORATORIO_SQL = `
+CREATE TABLE IF NOT EXISTS academia_laboratorio (
+  id serial PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  practica_id text NOT NULL,
+  materia_id text NOT NULL,
+  intento integer NOT NULL,
+  variante integer NOT NULL DEFAULT 0,
+  cuenta boolean NOT NULL DEFAULT true,
+  prueba boolean NOT NULL DEFAULT false,
+  estado text NOT NULL DEFAULT 'en-curso',
+  datos jsonb NOT NULL,
+  nota integer,
+  criticas integer NOT NULL DEFAULT 0,
+  cierre jsonb,
+  created_at timestamp NOT NULL DEFAULT now(),
+  terminado_at timestamp
+);
+CREATE INDEX IF NOT EXISTS academia_laboratorio_alumno ON academia_laboratorio (user_id, practica_id);
+CREATE INDEX IF NOT EXISTS academia_laboratorio_materia ON academia_laboratorio (materia_id, terminado_at);
+`;
+
 export async function ensureDatabaseSchema(): Promise<void> {
   if (!process.env.DATABASE_URL) {
     console.log("⚠ No DATABASE_URL - skipping schema verification");
@@ -1116,7 +1138,8 @@ export async function ensureDatabaseSchema(): Promise<void> {
       console.log(`  Migration note (salón): ${err?.message}`);
     }
     try {
-      // El laboratorio ministerial: los intentos de las prácticas de cada materia
+      // El laboratorio ministerial (retirado el 13-dic-2026): su tabla queda, porque la base solo crece y lo guardado
+      // se borra con la cuenta (server/account-deletion.ts).
       await pool.query(LABORATORIO_SQL);
     } catch (err: any) {
       console.log(`  Migration note (laboratorio): ${err?.message}`);

@@ -7,7 +7,7 @@
 // no carga el catálogo (shared/academia.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, BookMarked, BookOpen, Clock, FlaskConical, GraduationCap, Layers, Library, Loader2, Search, SearchX, X } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, Clock, GraduationCap, Layers, Library, Loader2, Search, SearchX, X } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -124,11 +124,6 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
         {r.lecciones > 0 && <span className="inline-flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> {r.lecciones} lecciones</span>}
         {f.minutos > 0 && <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {f.minutos} min</span>}
         {r.avanzada && <span>Avanzada</span>}
-        {b?.practicas?.length ? (
-          <span className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300" title={b.practicas.join(" · ")}>
-            <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" /> Laboratorio
-          </span>
-        ) : null}
       </div>
       {r.estado === "en-curso" && r.lecciones > 0 && <BarraAvance valor={r.hechas} de={r.lecciones} etiqueta={`${r.hechas} de ${r.lecciones} lecciones`} />}
     </Link>

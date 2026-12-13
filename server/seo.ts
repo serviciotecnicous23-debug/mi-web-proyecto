@@ -2,7 +2,6 @@ import { SITE_ORIGIN } from "@shared/site";
 import { RADIO_OFFICIAL_URL } from "@shared/radio";
 import { TITULOS, TITULO_NO_ENCONTRADA, normalizarRuta, tituloDeRuta } from "@shared/titulos";
 import { ESPECIALIDADES, NIVELES, leccionPorId, materiaPorId, todasLasMaterias } from "@shared/academia";
-import { practicaPorId } from "./academia/laboratorio/index";
 
 // Cabecera de cada página tal como la recibe Google. La web es una SPA: sin esto,
 // todas las rutas salían con el título y la descripción de la portada, y con una
@@ -169,15 +168,10 @@ export function metaDeAcademia(path: string): PageMeta | null {
     const e = ESPECIALIDADES.find((x) => x.id === id);
     return e ? { title: conAcademia(`Especialidad · ${e.nombre}`), description: e.resumen } : null;
   }
-  if (tipo === "laboratorio") {
-    const p = practicaPorId(id);
-    const m = p ? materiaPorId(p.materia) : undefined;
-    return p && m ? { title: conAcademia(p.titulo), description: `Práctica del laboratorio ministerial de ${m.titulo}. ${p.situacion}` } : null;
-  }
   return null;
 }
 
-/** Las páginas de la academia con un id (materia, lección, nivel, especialidad o práctica) que no existe. */
+/** Las páginas de la academia con un id (materia, lección, nivel o especialidad) que no existe. */
 function esPaginaDeAcademiaInexistente(path: string): boolean {
   const [, raiz, tipo, id, ...resto] = path.split("/");
   if (raiz !== "academia" || !id || resto.length) return false;
@@ -185,7 +179,6 @@ function esPaginaDeAcademiaInexistente(path: string): boolean {
   if (tipo === "leccion") return !leccionPorId(id);
   if (tipo === "nivel") return !NIVELES.some((x) => String(x.n) === id);
   if (tipo === "especialidad") return !ESPECIALIDADES.some((x) => x.id === id);
-  if (tipo === "laboratorio") return !practicaPorId(id);
   return false;
 }
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, ArrowRight, Award, BookMarked, BookOpen, CheckCircle2, Circle, ClipboardCheck, ExternalLink, Eye, GraduationCap, Headphones, Info, Library, Lock, RotateCcw,
+  ArrowLeft, ArrowRight, Award, BookMarked, BookOpen, CheckCircle2, Circle, ClipboardCheck, ExternalLink, Eye, GraduationCap, Headphones, Library, Lock, RotateCcw,
   Crown, ListChecks, PenLine, Sparkles, Target, Timer, Users, Video,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
@@ -24,7 +24,6 @@ import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, 
 import { AsignacionDeMateria } from "@/components/academia/asignaciones";
 import { EnPreparacion } from "@/components/academia/en-preparacion";
 import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
-import { LaboratorioDeMateria } from "@/components/academia/laboratorio-materia";
 import { CaminoPracticas } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
@@ -505,8 +504,6 @@ export default function AcademiaMateria() {
           </section>
         )}
 
-        {/* El laboratorio ministerial: prácticas de la vida real (solo en las materias que ya las tienen) */}
-        {m.disponible && <LaboratorioDeMateria materiaId={m.id} />}
 
         {/* Examen final */}
         {m.disponible && inscrito && medida && (

@@ -14,7 +14,7 @@ export type RolAcademia = "direccion" | "equipo" | "iglesia" | "alumno";
 export type Alcance = "todos" | "iglesia" | "propio" | "no";
 export type Capacidad =
   | "panel" | "avance" | "notas" | "contacto" | "exportar" | "avisos" | "revisar" | "gestionar" | "documentos" | "contenido" | "aprobar" | "banco" | "mentores"
-  | "abrir" | "laboratorio";
+  | "abrir";
 
 export type RolDef = { id: RolAcademia; nombre: string; quienes: string; roles: readonly string[] };
 
@@ -22,7 +22,7 @@ export const ROLES_ACADEMIA: readonly RolDef[] = [
   {
     id: "direccion",
     nombre: "Administración de la academia",
-    quienes: "Solo la Administración de la web: es quien maneja la academia (revisa notas y actividades, aprueba el contenido, corrige documentos, elige mentores, sigue el laboratorio y la abre).",
+    quienes: "Solo la Administración de la web: es quien maneja la academia (revisa notas y actividades, aprueba el contenido, corrige documentos, elige mentores y la abre).",
     roles: ["admin"],
   },
   {
@@ -139,12 +139,6 @@ export const CAPACIDADES: readonly CapacidadDef[] = [
     id: "abrir",
     texto: "Abrir o cerrar la academia para todos",
     detalle: "Mientras está cerrada, solo la ven la Administración, los maestros, los líderes y las iglesias aliadas.",
-    alcance: SOLO_ADMIN,
-  },
-  {
-    id: "laboratorio",
-    texto: "Ver el informe del laboratorio ministerial",
-    detalle: "Cómo les va a los alumnos en las prácticas: sus notas y niveles, dónde más se equivocan, las acciones críticas más comunes y lo que se llevan.",
     alcance: SOLO_ADMIN,
   },
 ];

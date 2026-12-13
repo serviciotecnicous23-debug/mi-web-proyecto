@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { armarSitemap, paginasDelSitemap } from "./sitemap";
 import { esRutaInexistente, metaDeAcademia, renderPageHtml } from "./seo";
 import { ESPECIALIDADES, NIVELES, todasLasMaterias } from "@shared/academia";
-import { PRACTICAS } from "./academia/laboratorio/index";
 
 const CERRADAS_EN_ROBOTS = ["/admin", "/api/", "/perfil", "/mensajes", "/mis-capacitaciones", "/maestro", "/aula/", "/radio-live-scene"];
 
@@ -22,8 +21,6 @@ test("con la academia abierta: cada nivel, cada especialidad y cada materia que 
   assert.ok(disponibles.length > 50);
   for (const m of disponibles) assert.ok(locs.includes(`/academia/materia/${m.id}`), m.id);
   for (const m of todasLasMaterias().filter((x) => !x.disponible)) assert.ok(!locs.includes(`/academia/materia/${m.id}`), `${m.id} aún no se estudia`);
-  assert.ok(PRACTICAS.length >= 4);
-  for (const p of PRACTICAS) assert.ok(locs.includes(`/academia/laboratorio/${p.id}`), `la práctica ${p.id}`);
   assert.equal(new Set(locs).size, locs.length, "sin repetidas");
 });
 
@@ -46,10 +43,10 @@ test("las páginas de la academia del mapa del sitio tienen su título y su desc
 });
 
 test("una materia, lección, nivel, especialidad o práctica que no existe responde 404", () => {
-  for (const ruta of ["/academia/materia/no-existe", "/academia/leccion/no-existe-1", "/academia/nivel/9", "/academia/especialidad/inventada", "/academia/laboratorio/inventada"]) {
+  for (const ruta of ["/academia/materia/no-existe", "/academia/leccion/no-existe-1", "/academia/nivel/9", "/academia/especialidad/inventada"]) {
     assert.equal(esRutaInexistente(ruta), true, ruta);
   }
-  for (const ruta of ["/academia/materia/n1-salvacion", "/academia/leccion/n1-salvacion-1", "/academia/nivel/5", "/academia/laboratorio/consejeria-visita-de-duelo", "/academia/catalogo", "/academia/examen/n1-salvacion"]) {
+  for (const ruta of ["/academia/materia/n1-salvacion", "/academia/leccion/n1-salvacion-1", "/academia/nivel/5", "/academia/catalogo", "/academia/examen/n1-salvacion"]) {
     assert.equal(esRutaInexistente(ruta), false, ruta);
   }
 });

@@ -1,14 +1,13 @@
 // El panel de la academia (server/academia-direccion.ts; docs/academia-panel.md). Siete secciones, pensadas primero para
 // el teléfono: Inicio (lo que te toca, las cifras, quiénes necesitan ayuda y las tendencias), Pendientes (aprobar y
-// revisar), Alumnos, Materias (su seguimiento y su revisión doctrinal, con «Aprobar» en cada una), Laboratorio (el informe
-// del laboratorio ministerial, solo la Administración) e Historial. Cada rol
+// revisar), Alumnos, Materias (su seguimiento y su revisión doctrinal, con «Aprobar» en cada una) e Historial. Cada rol
 // ve lo que le toca (shared/academia-permisos.ts): solo el administrador administra; el equipo del ministerio y las
 // iglesias aliadas solo consultan (las iglesias, a los alumnos de su iglesia).
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, FlaskConical, History, Inbox, LayoutDashboard, Lock, LockOpen, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
+  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -31,7 +30,6 @@ import { Cargando } from "@/components/academia/ui";
 import { ChipEstatus, ListaActividad, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
 import { ActividadYDatos, Cifras, LoQueTeToca, NecesitanAyuda, Tendencias, type IrA } from "@/components/academia/panel-inicio";
 import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/components/academia/panel-materias";
-import { CSV_LABORATORIO, InformeLaboratorio } from "@/components/academia/laboratorio-informe";
 import { PanelPracticas } from "@/components/practicas/panel";
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
@@ -53,7 +51,7 @@ const REPORTES: { archivo: ReporteCsv; texto: string }[] = [
 ];
 
 /** Descargar los informes en CSV (se abren con Excel o con Google Sheets). */
-function MenuDescargas({ laboratorio = false }: { laboratorio?: boolean }) {
+function MenuDescargas() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -66,11 +64,6 @@ function MenuDescargas({ laboratorio = false }: { laboratorio?: boolean }) {
             <a href={enlaceReporte(r.archivo)} download className="cursor-pointer">{r.texto}</a>
           </DropdownMenuItem>
         ))}
-        {laboratorio && (
-          <DropdownMenuItem asChild>
-            <a href={CSV_LABORATORIO} download className="cursor-pointer">Los intentos del laboratorio</a>
-          </DropdownMenuItem>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -595,7 +588,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
   );
 }
 
-const SECCIONES = ["inicio", "pendientes", "alumnos", "materias", "practicas", "laboratorio", "personaje", "historial", "permisos"] as const;
+const SECCIONES = ["inicio", "pendientes", "alumnos", "materias", "practicas", "personaje", "historial", "permisos"] as const;
 type Seccion = (typeof SECCIONES)[number];
 /** Los nombres de antes (los avisos de la campana y los enlaces guardados siguen funcionando). */
 const ALIAS: Record<string, Seccion> = { resumen: "inicio", revisar: "pendientes", contenido: "materias", registro: "historial" };
@@ -666,7 +659,6 @@ export default function AcademiaDireccion() {
     { id: "alumnos", texto: "Alumnos", icono: Users, badge: (d.ayudaTotal ?? d.ayuda.length) || undefined },
     { id: "materias", texto: "Materias", icono: BookOpen },
     { id: "practicas", texto: "Prácticas", icono: Flame, si: !!d.puede.contenido },
-    { id: "laboratorio", texto: "Laboratorio", icono: FlaskConical, si: !!d.puede.laboratorio },
     { id: "personaje", texto: "Personaje", icono: Shirt, si: administra },
     { id: "historial", texto: "Historial", icono: History },
   ];
@@ -688,7 +680,7 @@ export default function AcademiaDireccion() {
                   : "Todos los alumnos: su avance y sus notas, sin sus datos de contacto. Solo para ver."}
             </p>
           </div>
-          {d.puede.exportar && <MenuDescargas laboratorio={d.puede.laboratorio} />}
+          {d.puede.exportar && <MenuDescargas />}
         </div>
 
         <nav id="panel-secciones" className="mt-4 -mx-4 px-4 overflow-x-auto scroll-mt-20" aria-label="Secciones del panel">
@@ -731,7 +723,6 @@ export default function AcademiaDireccion() {
           {seccion === "alumnos" && <Alumnos key={filtroAlumnos?.vez ?? 0} resumen={d} inicial={filtroAlumnos?.f} />}
           {seccion === "materias" && <PanelMaterias key={verMaterias?.vez ?? 0} d={d} inicial={verMaterias?.v} />}
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}
-          {seccion === "laboratorio" && d.puede.laboratorio && <InformeLaboratorio enlaceAlumno={enlaces.alumno} />}
           {seccion === "personaje" && administra && (
             <Suspense fallback={<Cargando />}>
               <BancoPersonaje />

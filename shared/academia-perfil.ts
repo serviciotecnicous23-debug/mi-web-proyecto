@@ -397,22 +397,5 @@ export type InformeMateria = {
   tiempo: { lectura: number; examenes: number };
   /** Si se ven los textos de las preguntas, sus respuestas y sus reflexiones (la Administración). */
   completo: boolean;
-  /** Sus prácticas del laboratorio ministerial en esta materia (solo la Administración; sin los intentos de prueba). */
-  laboratorio?: PracticaInforme[] | null;
 };
 
-/** Una práctica del laboratorio en el informe de una materia: sus intentos, el primero, el mejor y lo que se llevó. */
-export type PracticaInforme = {
-  id: string;
-  titulo: string;
-  intentos: number;
-  terminados: number;
-  primero: number | null;
-  mejor: number | null;
-  /** El nivel con su mejor intento: Ejemplar, Competente, En desarrollo o Inicial. */
-  nivel: string | null;
-  criticas: number;
-  ultimo: string | null;
-  /** Lo que escribió en «Lo que me llevo» la última vez. */
-  llevo: string | null;
-};

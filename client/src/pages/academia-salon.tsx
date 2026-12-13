@@ -23,7 +23,6 @@ import {
 import { TarjetaAcompanados } from "@/components/academia/mentores";
 import { BarraAvance, Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
-import { PracticasDeHoy } from "@/components/academia/laboratorio-materia";
 import { PracticaDelDiaItem, textoPracticar } from "@/components/practicas/del-dia";
 import { useResumenDelDia } from "@/components/practicas/api";
 import { Temporizador } from "@/components/academia/salon/temporizador";
@@ -357,7 +356,6 @@ export default function AcademiaSalon() {
               )}
               <PracticaDelDiaItem activo={inscrito} testId="salon-practica-dia" />
               {materiasEnCurso.map((id) => <PendientesMateria key={id} id={id} />)}
-              <PracticasDeHoy activo={inscrito} testId="salon-practica" />
               {especialidadesListas.map((id) => <TrabajoFinalPendiente key={id} id={id} />)}
               {nivelEnCurso && nivelEnCurso > 1 ? <ActividadesDeHoy nivel={nivelEnCurso} /> : null}
               {!diag.data?.ultimo && (
