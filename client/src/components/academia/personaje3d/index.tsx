@@ -243,6 +243,8 @@ export type PropsPersonaje3D = {
   vuelta?: number;
   /** Para lucir un gesto al elegirlo (cambiar `n` lo repite). */
   gesto?: { id: string; n: number } | null;
+  /** El compañero de práctica: sin brasas detrás y sin gestos solos (solo hace los que se le piden). */
+  acompana?: boolean;
   etiqueta?: string;
   className?: string;
   /** Sin el fondo suave detrás. */
@@ -269,7 +271,7 @@ export const ENCUADRE_RANURA: Record<RanuraPrenda, Encuadre> = {
 const RAZON: Record<Encuadre, number> = { cuerpo: 0.62, medio: 0.8, busto: 0.9, cara: 1, torso: 0.9, pecho: 1, piernas: 0.8, pies: 1, cabeza: 1 };
 
 export function Personaje3D({
-  aspecto, alto, ancho, llenar = false, encuadre = "cuerpo", vivo = false, girable = false, celebrar = 0, vuelta = 0, gesto = null, etiqueta, className = "", sinFondo = false, vacio,
+  aspecto, alto, ancho, llenar = false, encuadre = "cuerpo", vivo = false, girable = false, celebrar = 0, vuelta = 0, gesto = null, acompana = false, etiqueta, className = "", sinFondo = false, vacio,
 }: PropsPersonaje3D) {
   const a = aspecto ?? null;
   const caja = useRef<HTMLDivElement>(null);
@@ -315,7 +317,7 @@ export function Personaje3D({
     cargarMotor()
       .then((m) => {
         if (!sigue) return;
-        e = new m.Escenario(c, { encuadre, oscuro, gestos: !quieto, calidad: girable ? "alta" : "media", fps: girable ? 60 : 30, brasas: !quieto });
+        e = new m.Escenario(c, { encuadre, oscuro, gestos: !quieto, solos: !acompana, calidad: girable ? "alta" : "media", fps: girable ? 60 : acompana ? 24 : 30, brasas: !quieto && !acompana });
         esc.current = e;
         const r = caja.current?.getBoundingClientRect();
         e.tamano(r?.width || w || alto * RAZON[encuadre], r?.height || alto, dpr());
