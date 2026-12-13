@@ -676,3 +676,20 @@ test("los puntos extra completan lo que falta para 100, en la parte de cada reto
   assert.equal(extraDeLecciones(90, 9, 6), 10, "nunca más que las lecciones");
   assert.equal(extraDeLecciones(90, 2, 0), 0);
 });
+
+test("los globos están retirados: no salen en ningún intento nuevo, pero un intento que ya los traía se califica", () => {
+  for (const p of TODAS_LAS_PRACTICAS) {
+    for (const [leccion, actividades] of Object.entries(p.lecciones)) {
+      for (const a of actividades) {
+        a.versiones.forEach((_, version) => {
+          for (const modo of ["guiada", "cuenta", "reto"] as const) {
+            const formas = formatosPosibles(a, version, modo);
+            assert.ok(!formas.includes("globos"), `${p.materia}/${leccion}/${a.id}: globos en ${modo}`);
+            if (FORMATOS[a.pieza].length > 1 && a.pieza !== "explica") assert.ok(formas.length >= 1, `${p.materia}/${leccion}/${a.id}: sin formas en ${modo}`);
+          }
+          if (a.pieza === "verdad") assert.notEqual(formatoDificil(a, version), "globos");
+        });
+      }
+    }
+  }
+});

@@ -68,6 +68,21 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
   línea; el concurso muestra su escalera de premios y la sala de escape, su candado), y la página de la práctica muestra
   las formas y las modalidades que le pueden tocar.
 
+### El compañero de práctica (12-dic)
+
+El personaje de estudio del alumno acompaña cada práctica de pie en la esquina de abajo. Reacciona con gestos y globos
+cortos:
+
+- saluda al empezar;
+- asiente al acertar;
+- celebra las rachas: a las 3 con su propio gesto de fiesta, a las 5 salta y a las 10 baila;
+- explica con calma los errores;
+- anima antes de la última;
+- recuerda la pista tras 45 s sin responder.
+
+No da ni quita nada. Se quita desde la portada ("Practicar sin mi compañero"). Las reglas y la comparativa con Duolingo
+están en docs/academia-practicas-comparativa.md, y el código en `client/src/components/practicas/companero.tsx`.
+
 ## 2. Las 15 piezas y sus formas
 
 | Pieza | Formas (la primera es la de siempre) | Desde |
@@ -77,7 +92,7 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
 | `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Memoria (cartas boca abajo que se destapan de a dos), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
 | `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (las frases caen y se atrapan las del grupo que se pide; también de una lista, sin prisa) | Nivel 1 |
 | `ordena` | Ordena (arrastrar), Escalones (qué va en cada escalón), ¿Dónde va? (un paso salió de la lista: se toca su lugar) | Nivel 1 |
-| `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Globos (suben las afirmaciones y se revientan las verdaderas), Laberinto (en cada cruce, dos puertas: una verdad y un error) | Nivel 1 |
+| `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Laberinto (en cada cruce, dos puertas: una verdad y un error) | Nivel 1 |
 | `error` | Encuentra el error, Detective (las frases seguidas, como un texto) | Nivel 1 |
 | `situacion` | Situación, Conversación (el caso llega como un mensaje) | Nivel 1 |
 | `explica` | Explícalo con tus palabras; se corrige con una clave | Nivel 1 |
@@ -122,9 +137,8 @@ Cuándo se puede cada una:
   frase). Cada letra es un paso (sin el panel entre letras); cada
   letra que no está gasta una gota y con 6 se apaga la lámpara (vale 0). Resuelta, se perdonan 2 gotas y
   después cada una resta 0,15, nunca por debajo de 0,4 (`notaAdivina`).
-- **Globos** (`verdad`): de todas las versiones, sin repetir, hasta 3 verdades y 3 errores (2 o más de cada uno). Suben de
-  a uno y se revientan los verdaderos; vale la parte de globos bien decididos y al corregir cada uno trae su explicación.
-  La pista es la frase de una afirmación que no sube (la de una que sube la delataría).
+- **Globos** (`verdad`), **retirada el 12-dic-2026** (`FORMATOS_RETIRADOS`): enseñaba poco y no daba tiempo de leer.
+  Ya no sale en ningún intento nuevo; su código se queda solo para terminar y calificar los intentos que ya la traían.
 - **Laberinto** (`verdad`, 4-dic; el «Maze Chase» del catálogo): un camino con cruces, de 2 a 4 (los que alcancen con
   verdades y errores distintos de todas las versiones, sin repetir: las mismas condiciones que Globos). En cada cruce,
   dos puertas con una afirmación cada una (una verdad y un error), en un orden al azar con la semilla: la vista no dice

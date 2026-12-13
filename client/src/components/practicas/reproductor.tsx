@@ -9,16 +9,21 @@
 // (6-dic, tarde) Nada se pierde sin señal: cada respuesta lleva su clave y se reenvía sola al volver la conexión (el
 // servidor no la cuenta dos veces); si una actividad no se puede dibujar, se vuelve a armar sin tumbar la práctica. La
 // última actividad se anuncia, y lo que falló se junta para repasarlo en el resultado.
+// (12-dic) El compañero de práctica (./companero): el personaje del alumno lo acompaña de pie en la esquina de abajo y
+// reacciona a cada respuesta, a las rachas, a la última y a la pista.
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { BookOpen, CircleHelp, Crown, Flag, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff, X } from "lucide-react";
+import { BookOpen, CircleHelp, Crown, Eye, EyeOff, Flag, MessageCircle, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff, X } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, NOMBRE_MODO, PRACTICAS, escalonDe, escapa, gajoRuleta, premioCaja, premioDe, puntosCaja, puntosDesafio, salioBien,
   type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type ParteLeccion, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
+import { useQuery } from "@tanstack/react-query";
+import type { Aspecto } from "@shared/academia-personaje";
+import { Companero, cambiarCompanero, companeroActivo, type Reaccion } from "./companero";
 import { claveRespuesta, conReintentos, pedirPista, responder, terminarIntento } from "./api";
 import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedio, sonarRacha, sonarUltima, sonidoActivo } from "./sonido";
 import { Chispas, FondoDeBrasas, LlamaViva, Seguidas, TONO_CHISPAS, nivelDeRacha, type ChispasRef } from "./escena";
@@ -397,6 +402,7 @@ function Devolucion_({
   tituloBien = null,
   boton = null,
   tonoActividad = false,
+  dicho = null,
 }: {
   d: Devolucion;
   alSeguir: () => void;
@@ -408,6 +414,8 @@ function Devolucion_({
   boton?: string | null;
   /** El laberinto y la carrera terminan con el panel de toda la actividad: el tono es el de toda la actividad. */
   tonoActividad?: boolean;
+  /** (12-dic) Lo que dice el compañero de práctica, que está de pie en la esquina de la hoja. */
+  dicho?: string | null;
 }) {
   const quieto = useReducedMotion();
   const deTodo = tonoActividad && d.terminada && d.puntajeActividad != null;
@@ -444,6 +452,17 @@ function Devolucion_({
             {titulo}
           </motion.p>
         </div>
+        {dicho && (
+          <motion.p
+            key={dicho}
+            initial={quieto ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-1 pr-16 text-[14px] font-semibold italic opacity-80 flex items-start gap-1.5"
+            data-testid="devolucion-dicho"
+          >
+            <MessageCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /> {dicho}
+          </motion.p>
+        )}
         {/* (lo que explica la devolución es contenido de la lección: se queda en español; ver SOLO_FIJOS) */}
         {error && (
           <p className="mt-1 text-[15px] leading-snug" data-solo-fijos>
@@ -552,6 +571,15 @@ export function Reproductor({
   /** (6-dic) El anuncio de la última actividad (una vez por intento). */
   const [anuncioUltima, setAnuncioUltima] = useState(false);
   const yaAnuncio = useRef(false);
+  // ---- el compañero de práctica (12-dic): el personaje del alumno reacciona a lo que pasa (no da ni quita nada)
+  const { data: datosAspecto } = useQuery<{ aspecto: Aspecto | null } | null>({ queryKey: ["/api/academia/aspecto"], staleTime: 5 * 60_000 });
+  const [conCompanero, setConCompanero] = useState(companeroActivo);
+  const [reaccion, setReaccion] = useState<Reaccion | null>(null);
+  /** Lo último que dijo el compañero (va dentro de la hoja de la respuesta). */
+  const [dicho, setDicho] = useState<string | null>(null);
+  const reaccionar = (tipo: Reaccion["tipo"], extra: Omit<Reaccion, "tipo" | "n"> = {}) => setReaccion((r) => ({ ...extra, tipo, n: (r?.n ?? 0) + 1 }));
+  const aspectoCompanero = conCompanero ? (datosAspecto?.aspecto ?? null) : null;
+  const saludo = useRef(false);
   // ---- la escena viva (6-dic)
   const chispas = useRef<ChispasRef>(null);
   /** Lo que se sacude suave cuando la respuesta sale mal. */
@@ -636,6 +664,28 @@ export function Reproductor({
     sonarUltima();
     setAnuncioUltima(true);
   }, [enJuego, n, paso, hechas, total, modalidad]);
+  // (el compañero anima después del anuncio grande, no encima)
+  useEffect(() => {
+    if (!anuncioUltima) return;
+    const t = window.setTimeout(() => reaccionar("ultima"), 1600);
+    return () => window.clearTimeout(t);
+  }, [anuncioUltima]);
+  // el compañero saluda al abrir la práctica (una vez, y no detrás de «Así se juega»)
+  useEffect(() => {
+    if (!aspectoCompanero || saludo.current || resultado || ayuda) return;
+    const t = window.setTimeout(() => {
+      saludo.current = true;
+      reaccionar("inicio");
+    }, 700);
+    return () => window.clearTimeout(t);
+  }, [aspectoCompanero, resultado, ayuda]);
+  // si se queda mucho rato en una actividad, el compañero le recuerda que no hay prisa (y la pista, si la puede pedir)
+  useEffect(() => {
+    if (!enJuego || devolucion || !aspectoCompanero) return;
+    const t = window.setTimeout(() => reaccionar("espera", { conPista: intento.pistas && !pista }), 45_000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enJuego, devolucion, n, clavePaso, aspectoCompanero, pista]);
   useEffect(() => {
     if (!anuncioUltima) return;
     const t = window.setTimeout(() => setAnuncioUltima(false), 1500);
@@ -752,6 +802,8 @@ export function Reproductor({
       const pasoCallado = !!d.siguiente && (vista?.formato === "laberinto" || vista?.formato === "carrera");
       setCallada(volteo || pasoCallado);
       setDevolucion(d);
+      // (lo que dijo antes el compañero no pasa a esta hoja: la reacción de esta respuesta pone lo suyo)
+      setDicho(null);
       // lo que salió mal o a medias se junta para repasarlo al final (los volteos de la memoria y las letras no)
       if (!d.bien && !volteo && vista && (d.explica || d.apoyo)) {
         const f: FalloRepaso = {
@@ -785,6 +837,8 @@ export function Reproductor({
         sonarRacha(s);
         if (!quieto) setVineta({ k: Date.now() + 1, tono: "racha" });
       }
+      // el compañero reacciona a cada respuesta (a los volteos y letras sueltas, solo si hacen racha)
+      if (!volteo || (d.bien && (s === 3 || s === 5 || s === 10))) reaccionar(d.bien ? "bien" : d.puntaje >= 0.5 ? "medio" : "mal", { seguidas: s });
       // (los volteos de la memoria y las letras de «Adivina la palabra» no son respuestas: solo cuentan para la racha)
       setMarca((m) =>
         volteo
@@ -999,6 +1053,7 @@ export function Reproductor({
   // las brasas del fondo: pocas al empezar, más con cada acierto seguido y muchas si dominó
   const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09 + (enJuego && ultimaActividad && total > 2 ? 0.25 : 0));
   const nivelLlama = nivelDeRacha(seguidas);
+  const verCompanero = !!aspectoCompanero && !resultado && cuenta == null;
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
   const contenido = (
@@ -1087,9 +1142,10 @@ export function Reproductor({
         </div>
       </div>
 
-      {/* en medio: la actividad */}
+      {/* en medio: la actividad (y el compañero de pie sobre lo de abajo: la hoja de la respuesta o «Comprobar») */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
       <div ref={zona} className="flex-1 overflow-y-auto overscroll-contain">
-        <div ref={escena} className="max-w-xl mx-auto px-4 pt-4 pb-6">
+        <div ref={escena} className={`max-w-xl mx-auto px-4 pt-4 ${verCompanero ? "pb-32" : "pb-6"}`}>
           {intento.prueba && <p className="mb-3 rounded-xl bg-sky-500/10 border border-sky-500/30 px-3 py-2 text-xs text-sky-900 dark:text-sky-100">Vista de la Administración: pruebas la práctica y nada cuenta.</p>}
           <AnimatePresence>{conexion && <AvisoConexion key="conexion" estado={conexion} />}</AnimatePresence>
           {portada && !resultado ? (
@@ -1192,6 +1248,21 @@ export function Reproductor({
               >
                 <Play className="w-5 h-5" fill="currentColor" /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
               </button>
+              {datosAspecto?.aspecto && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = !conCompanero;
+                    cambiarCompanero(v);
+                    setConCompanero(v);
+                  }}
+                  className="mt-4 mx-auto flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+                  data-testid="alternar-companero"
+                >
+                  {conCompanero ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {conCompanero ? "Practicar sin mi compañero" : "Practicar con mi compañero"}
+                </button>
+              )}
             </motion.div>
           ) : resultado ? (
             <Resultado
@@ -1264,6 +1335,7 @@ export function Reproductor({
                         onClick={async () => {
                           try {
                             setPista((await pedirPista(intento.id, n)).apoyo);
+                            reaccionar("pista");
                           } catch (e: any) {
                             setError(e?.message || "No se pudo traer la pista.");
                           }
@@ -1309,6 +1381,8 @@ export function Reproductor({
           )}
         </div>
       </div>
+      {verCompanero && aspectoCompanero && <Companero aspecto={aspectoCompanero} reaccion={reaccion} abajo={!!devolucion && !callada} alDecir={setDicho} />}
+      </div>
 
       {/* abajo: comprobar o la devolución */}
       <AnimatePresence initial={false}>
@@ -1322,6 +1396,7 @@ export function Reproductor({
             tituloBien={tira?.tipo === "concurso" && tira.ahora > tira.antes ? "¡Respuesta correcta!" : null}
             boton={modalidad === "cajas" && !devolucion.siguiente && !ultimaActividad ? "Volver a las cajas" : null}
             tonoActividad={vista?.formato === "laberinto" || vista?.formato === "carrera"}
+            dicho={verCompanero ? dicho : null}
           />
         ) : vista && !resultado && !portada && !SOLAS.has(vista.formato) ? (
           <motion.div key="c" initial={false} className="shrink-0 border-t border-border/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

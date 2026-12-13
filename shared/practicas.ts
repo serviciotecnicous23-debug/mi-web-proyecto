@@ -93,6 +93,13 @@ export type Formato = (typeof FORMATOS)[Pieza][number];
 /** Las formas que no van en la práctica que cuenta (escribir la palabra exacta es más difícil: es para aprender). */
 export const FORMATOS_SOLO_PARA_APRENDER: readonly Formato[] = ["escribe"];
 
+/**
+ * Formas retiradas: ya no se sirven en ningún intento nuevo. Los globos (12-dic-2026, a pedido de Luis): enseñaban
+ * poco y no daba tiempo de leer las frases. Se quedan en el catálogo solo para que un intento que ya los traía se pueda
+ * terminar y calificar.
+ */
+export const FORMATOS_RETIRADOS: readonly Formato[] = ["globos"];
+
 /** El nombre de cada forma de jugar (la etiqueta de arriba de la actividad). */
 export const NOMBRE_FORMATO: Record<Formato, string> = {
   relampago: "Relámpago",
