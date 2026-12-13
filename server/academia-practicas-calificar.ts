@@ -8,6 +8,7 @@
  * Los índices que manda el alumno son los del orden en que se le mostró; aquí se traducen al orden original.
  */
 import { ordenDeOpciones } from "@shared/estudios";
+import { pasoBien } from "@shared/academia-metas";
 import {
   CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_RETIRADOS, FORMATOS_SOLO_PARA_APRENDER,
   type Correccion, type Devolucion, type Formato, type ItemVista, type ModoPractica, type Pieza, type RespuestaPractica,
@@ -1806,7 +1807,8 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
   const estado: EstadoItem = { ...e, ...(cal.ordenNuevo ? { orden: cal.ordenNuevo } : {}), paso, ...(a.pieza === "escenario" ? { escena } : {}), puntajes, terminada, puntaje };
   const devolucion: Devolucion = {
     puntaje: cal.puntaje,
-    bien: cal.puntaje >= 0.999 || (a.pieza === "explica" && cal.puntaje >= 0.8),
+    // (la misma regla con que las metas del día cuentan la racha: shared/academia-metas.ts)
+    bien: pasoBien(cal.puntaje, a.pieza),
     explica: cal.explica,
     apoyo: cal.apoyo,
     ref: cal.ref,

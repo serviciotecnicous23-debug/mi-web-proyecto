@@ -323,3 +323,35 @@ público.
   insignias y sus medallas de práctica.
 - Solo se muestra el nombre corto (primer nombre y primer apellido), el nivel, el país y la iglesia; nunca el teléfono ni
   el correo. Cada estudiante puede ocultarse (`academia_alumnos.en_cuadro`; por defecto se muestra).
+
+## 8. Las metas del día (12-dic)
+
+Tres metas cortas para hoy, como las misiones diarias de Duolingo (la comparativa está en
+docs/academia-practicas-comparativa.md). Se llaman metas porque "misión" ya es la práctica final de cada materia. Se ven
+en Practicar (la tarjeta "Metas de hoy") y en el resultado de cada práctica, que festeja las que se cumplieron con ella.
+
+- **Cómo se eligen.** La primera vez que el alumno las mira en el día, o al terminar su primera práctica del día, el
+  servidor elige una de cada grupo:
+  - constancia: termina una práctica, termina dos o practica 10 minutos;
+  - precisión: acierta 5 u 8 seguidas, o saca 80 o 90 o más en una práctica;
+  - variedad: acierta 15 o 25 respuestas, practica dos lecciones distintas o haz la práctica del día (esta, solo si tiene
+    repasos).
+
+  Salen a la medida de su ritmo en los 7 días anteriores: nuevo (0 a 2 prácticas), constante (3 a 9) o fuerte (10 o
+  más). Son las mismas todo el día y cambian a medianoche de Texas.
+- **Cómo se cuentan.** Con lo que hizo hoy en el día de Texas. Una práctica cuenta si se contestó algo en ella, y las
+  pruebas de la Administración no cuentan. Las "seguidas" se cuentan como en el reproductor: cada práctica empieza de
+  cero, y los volteos de la memoria y las letras de "Adivina la palabra" que no aciertan no cortan la racha.
+- **Lo que dan.** 15 o 20 puntos de fuego cada una, y un bono de 30 por cumplir las tres. Entran en el nivel de fuego y en
+  los logros que lo usan. Se dan una sola vez: la fila se marca solo si estaba sin marcar.
+- **Nada corre de fondo**: se cuentan al mirarlas o al terminar una práctica.
+- **Por dentro**:
+  - `shared/academia-metas.ts`: el catálogo y las reglas, con sus pruebas;
+  - `server/academia-metas.ts`: la tabla `academia_metas_dia` (aditiva) y lo que hizo hoy;
+  - `GET /api/academia/metas` y el campo `metas` del resultado de `/terminar`;
+  - `client/src/components/practicas/metas.tsx`: la tarjeta y el bloque del resultado.
+- **Para agregar una meta**:
+  1. sumarla a `METAS` con su grupo, objetivo, premio y ritmos;
+  2. contarla en `progresoDe` (y en `HechosDelDia`, si necesita un dato nuevo);
+  3. darle su ícono en `ICONO`;
+  4. traducir su texto.

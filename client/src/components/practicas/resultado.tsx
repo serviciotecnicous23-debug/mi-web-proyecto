@@ -22,6 +22,7 @@ import { t, useIdioma } from "@/idioma/contexto";
 import { sonarAterriza, sonarEstrella, sonarFinal, sonarNivel, sonarTic, sonarVoltear } from "./sonido";
 import { LlamaViva, TONO_CHISPAS, nivelDeRacha } from "./escena";
 import { compartirImagen, dibujarLogro, guardarImagen, puedeCompartirImagen, type DatosLogro } from "./tarjeta-logro";
+import { MetasDelResultado } from "./metas";
 
 const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-muted text-muted-foreground",
@@ -472,7 +473,25 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
  * La tarjeta del nivel: la barra de todas sus prácticas se llena con lo que ganó en esta y, si sube, lo celebra. (8-dic)
  * Al lado, su personaje 3D (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
  */
-function NivelFuego({ antes, ahora, alEstallar, aspecto, alIr }: { antes: number; ahora: number; alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void; aspecto?: Aspecto | null; alIr?: (href: string, comoSalida: boolean) => void }) {
+function NivelFuego({
+  antes,
+  ahora,
+  alEstallar,
+  aspecto,
+  alIr,
+  deMetas = 0,
+  fiestaDeMetas = false,
+}: {
+  antes: number;
+  ahora: number;
+  alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void;
+  aspecto?: Aspecto | null;
+  alIr?: (href: string, comoSalida: boolean) => void;
+  /** (12-dic) Los puntos que dieron las metas del día con esta práctica. */
+  deMetas?: number;
+  /** (12-dic) Cumplió las tres metas con esta práctica: el personaje aplaude. */
+  fiestaDeMetas?: boolean;
+}) {
   const quieto = useReducedMotion();
   const a = nivelDe(antes);
   const b = nivelDe(ahora);
@@ -482,6 +501,13 @@ function NivelFuego({ antes, ahora, alEstallar, aspecto, alIr }: { antes: number
   /** antes: la barra en lo que tenía; llenando: sube; nuevo: ya en el nivel nuevo. */
   const [fase, setFase] = useState<"antes" | "llenando" | "nuevo">(quieto ? "nuevo" : "antes");
   const [fiesta, setFiesta] = useState(false);
+  const [gesto, setGesto] = useState<{ id: string; n: number } | null>(null);
+  // (12-dic) con el bono de las tres metas, el personaje aplaude después de celebrar
+  useEffect(() => {
+    if (quieto || !fiestaDeMetas) return;
+    const t = window.setTimeout(() => setGesto({ id: "aplaude", n: 1 }), 4200);
+    return () => window.clearTimeout(t);
+  }, [quieto, fiestaDeMetas]);
   useEffect(() => {
     if (quieto) return;
     const t1 = window.setTimeout(() => setFase("llenando"), 2300);
@@ -512,7 +538,8 @@ function NivelFuego({ antes, ahora, alEstallar, aspecto, alIr }: { antes: number
           <p className="text-lg font-black leading-tight">
             {`Nivel ${actual.n} · ${actual.nombre}`}
           </p>
-          {ganados > 0 && <p className="text-[13px] font-semibold text-muted-foreground">{`+${ganados} puntos de tus aciertos`}</p>}
+          {ganados - deMetas > 0 && <p className="text-[13px] font-semibold text-muted-foreground">{`+${ganados - deMetas} puntos de tus aciertos`}</p>}
+          {deMetas > 0 && <p className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">{`+${deMetas} puntos de tus metas del día`}</p>}
         </div>
         {aspecto && (
           <Link
@@ -526,7 +553,7 @@ function NivelFuego({ antes, ahora, alEstallar, aspecto, alIr }: { antes: number
             aria-label="Ver mi personaje y mis logros"
             data-testid="resultado-personaje"
           >
-            <Personaje3D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} etiqueta="Tu personaje de estudio" />
+            <Personaje3D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
           </Link>
         )}
       </div>
@@ -854,7 +881,19 @@ export function Resultado({
         </p>
       )}
 
-      {r.academia && !r.prueba && <NivelFuego antes={r.academia.antes} ahora={r.academia.ahora} alEstallar={alEstallar} aspecto={r.aspecto} alIr={alIr} />}
+      {r.metas && !r.prueba && <MetasDelResultado metas={r.metas} />}
+
+      {r.academia && !r.prueba && (
+        <NivelFuego
+          antes={r.academia.antes}
+          ahora={r.academia.ahora}
+          alEstallar={alEstallar}
+          aspecto={r.aspecto}
+          alIr={alIr}
+          deMetas={r.metas?.ganado ?? 0}
+          fiestaDeMetas={!!r.metas?.bonoNuevo}
+        />
+      )}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
 

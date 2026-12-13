@@ -32,6 +32,7 @@ import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, insc
 import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
 import { logrosAlTerminar, logrosPublicosDe } from "./academia-logros";
+import { PUNTOS_METAS_SQL, metasDelDia } from "./academia-metas";
 import { normalizarPersonaje, type LogrosPublicos } from "@shared/academia-logros";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
@@ -244,13 +245,13 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
 
 /**
  * (6-dic) Los puntos de todas las prácticas terminadas del alumno (los de sus aciertos, como `puntosDeIntento`): su
- * nivel de fuego. Las pruebas de la Administración no cuentan.
+ * nivel de fuego. Las pruebas de la Administración no cuentan. (12-dic) Más los de las metas del día que cumplió.
  */
 async function puntosAcademiaDe(userId: number): Promise<number> {
   const { rows } = await pool.query(
     // (solo cuenta lo que tiene la forma de siempre: una lista de actividades, cada una con su lista de números; algo
     // con otra forma se salta en vez de dar error y dejar al alumno sin su página)
-    `SELECT COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0)::int AS total
+    `SELECT (COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) + (${PUNTOS_METAS_SQL}))::int AS total
        FROM academia_practicas_intentos i
        CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(i.items) = 'array' THEN i.items ELSE '[]'::jsonb END) AS e(item)
        CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.item->'puntajes') = 'array' THEN e.item->'puntajes' ELSE '[]'::jsonb END) AS p(v)
@@ -806,10 +807,18 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
       aprobada,
     };
   }
+  // (12-dic) las metas del día, contadas con esta práctica ya terminada: sus puntos entran en el nivel de fuego
+  let metas: ResultadoPractica["metas"] = null;
+  if (!f.prueba) {
+    metas = await metasDelDia(userId, inicioDiaTexas()).catch((err) => {
+      console.error("[academia] metas del día al terminar:", err);
+      return null;
+    });
+  }
   let academia: ResultadoPractica["academia"] = null;
   if (!f.prueba) {
     const ahora = await puntosAcademiaDe(userId);
-    academia = { antes: ya ? ahora : Math.max(0, ahora - puntosDeIntento(f.items)), ahora };
+    academia = { antes: ya ? ahora : Math.max(0, ahora - puntosDeIntento(f.items) - (metas?.ganado ?? 0)), ahora };
   }
   // los estados de los objetivos
   let objetivos: ObjetivoResultado[] = [];
@@ -849,6 +858,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     siguiente,
     prueba: f.prueba,
     academia,
+    metas,
   };
 }
 
@@ -1231,6 +1241,18 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       enviar(res, await enFila(acceso.userId, () => practicaDelDia(acceso.userId, reproductorDe(req.query?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, del día:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // (12-dic) las metas del día: se eligen la primera vez del día y se cuentan al mirarlas
+  app.get("/api/academia/metas", async (req, res) => {
+    try {
+      const acceso = await conCuenta(req, res);
+      if (!acceso) return;
+      enviar(res, await metasDelDia(acceso.userId, inicioDiaTexas()));
+    } catch (err) {
+      console.error("[academia] metas del día:", err);
       res.sendStatus(500);
     }
   });

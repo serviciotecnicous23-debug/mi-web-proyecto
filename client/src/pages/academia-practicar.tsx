@@ -1,6 +1,6 @@
 // «Practicar» (server/academia-practicas.ts): la práctica del día (lo que el motor trae para no olvidar), los juegos
 // libres (Carrera de la luz y Racha), el camino de cada materia y los logros (8-dic: «Mis logros», con el personaje).
-// Los logros se ganan aprendiendo, nunca por entrar.
+// Los logros se ganan aprendiendo, nunca por entrar. (12-dic) Las metas del día, debajo de la práctica del día.
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Brain, Flame, Heart, Lock, Map as MapaIcono, Timer } from "lucide-react";
@@ -12,6 +12,7 @@ import { loginUrl } from "@/lib/login-redirect";
 import { PRACTICAS } from "@shared/practicas";
 import { useResumenDelDia } from "@/components/practicas/api";
 import { TarjetaMisLogros } from "@/components/academia/logros";
+import { TarjetaMetas } from "@/components/practicas/metas";
 import { Volver } from "@/components/volver";
 
 const cuando = (iso: string) => {
@@ -81,6 +82,8 @@ export default function AcademiaPracticar() {
             <p className="mt-2 text-sm text-muted-foreground">
               También tienes el <Link href="/academia/repaso-del-dia" className="underline">Repaso del día</Link> con las preguntas de tus lecciones.
             </p>
+
+            <TarjetaMetas activo={conSesion} className="mt-5" />
 
             <h2 className="font-display text-xl font-bold mt-8 mb-3">Juegos</h2>
             <div className="grid sm:grid-cols-2 gap-3">

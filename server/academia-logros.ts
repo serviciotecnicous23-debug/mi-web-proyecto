@@ -17,6 +17,7 @@ import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import { MENSAJE_CERRADA, accesoDe, frenar } from "./academia-comun";
 import { minutosReales } from "./academia-carga";
+import { PUNTOS_METAS_SQL } from "./academia-metas";
 import { leccionPorId } from "@shared/academia";
 import { ESCALON_FIRME, nivelDe } from "@shared/practicas";
 import {
@@ -73,9 +74,10 @@ async function metricasDe(userId: number): Promise<Metricas> {
        (SELECT COALESCE(SUM(LEAST(GREATEST(EXTRACT(EPOCH FROM (terminado_at - created_at)), 0), 1800)), 0) FROM i)::float AS segundos,
        (SELECT COALESCE(MAX(g.dias), 0) FROM (SELECT EXTRACT(EPOCH FROM (terminado_at - lag(terminado_at) OVER (ORDER BY terminado_at))) / 86400 AS dias FROM i) g)::float AS regreso,
        (SELECT count(DISTINCT item->>'formato') FROM e WHERE item->>'formato' IS NOT NULL)::int AS formatos,
-       (SELECT COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) FROM e
+       -- (el nivel de fuego: los puntos de los aciertos y, desde el 12-dic, los de las metas del día)
+       ((SELECT COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) FROM e
           CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.item->'puntajes') = 'array' THEN e.item->'puntajes' ELSE '[]'::jsonb END) AS p(v)
-         WHERE jsonb_typeof(p.v) = 'number')::int AS puntos,
+         WHERE jsonb_typeof(p.v) = 'number') + (${PUNTOS_METAS_SQL}))::int AS puntos,
        (SELECT COALESCE(SUM(estrellas), 0) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%')::int AS estrellas,
        (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 90)::int AS retos,
        (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 100)::int AS retos100,

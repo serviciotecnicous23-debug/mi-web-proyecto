@@ -12,6 +12,7 @@
 import type { LogroNuevo, Personaje } from "./academia-logros";
 import type { Aspecto } from "./academia-personaje";
 import type { NivelN, Pesos } from "./academia-base";
+import type { MetasDelDia } from "./academia-metas";
 
 // ---------------------------------------------------------------- las piezas
 
@@ -521,6 +522,8 @@ export type ResultadoPractica = {
   prueba: boolean;
   /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
   academia?: { antes: number; ahora: number } | null;
+  /** (12-dic) Las metas del día, contadas con esta práctica (las que se cumplieron con ella vienen en `nuevas`). */
+  metas?: MetasDelDia | null;
   /**
    * (8-dic) Lo que cambió con esta práctica: la mejor de la lección (o de la final), la nota de prácticas de la materia
    * (si entra en su nota) y la nota de la materia aprobada (con sus puntos extra).
