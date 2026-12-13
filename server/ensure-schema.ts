@@ -16,6 +16,7 @@ import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
 import { LABORATORIO_SQL } from "./academia-laboratorio";
 import { PRACTICAS_SQL } from "./academia-practicas";
 import { LOGROS_SQL } from "./academia-logros";
+import { METAS_SQL } from "./academia-metas";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1131,6 +1132,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(LOGROS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (logros): ${err?.message}`);
+    }
+    try {
+      // Las metas del día de las prácticas (después de las prácticas: el índice nuevo es de sus respuestas)
+      await pool.query(METAS_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (metas del día): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {
