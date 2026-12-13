@@ -377,6 +377,19 @@ export function registerAcademiaLogrosRoutes(app: Express) {
   });
 
   // (9-dic) Crear y vestir al personaje 3D: hombre o mujer, piel y pelo libres; la ropa, solo lo que tiene abierto.
+  // El aspecto que se ve, para el compañero de práctica: solo lee (no cuenta logros ni gasta la bienvenida).
+  app.get("/api/academia/aspecto", async (req, res) => {
+    try {
+      const userId = await conCuenta(req, res);
+      if (!userId) return;
+      res.setHeader("Cache-Control", "no-store");
+      res.json({ aspecto: (await logrosPublicosDe([userId])).get(userId)?.aspecto ?? null });
+    } catch (err) {
+      console.error("[academia] aspecto:", err);
+      res.sendStatus(500);
+    }
+  });
+
   app.post("/api/academia/aspecto", async (req, res) => {
     try {
       const userId = await conCuenta(req, res);

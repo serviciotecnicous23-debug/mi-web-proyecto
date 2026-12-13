@@ -68,6 +68,21 @@ también se arrastra), sonidos cortos que se apagan con un toque y respeto por �
   línea; el concurso muestra su escalera de premios y la sala de escape, su candado), y la página de la práctica muestra
   las formas y las modalidades que le pueden tocar.
 
+### El compañero de práctica (12-dic)
+
+El personaje de estudio del alumno acompaña cada práctica de pie en la esquina de abajo. Reacciona con gestos y globos
+cortos:
+
+- saluda al empezar;
+- asiente al acertar;
+- celebra las rachas: a las 3 con su propio gesto de fiesta, a las 5 salta y a las 10 baila;
+- explica con calma los errores;
+- anima antes de la última;
+- recuerda la pista tras 45 s sin responder.
+
+No da ni quita nada. Se quita desde la portada ("Practicar sin mi compañero"). Las reglas y la comparativa con Duolingo
+están en docs/academia-practicas-comparativa.md, y el código en `client/src/components/practicas/companero.tsx`.
+
 ## 2. Las 15 piezas y sus formas
 
 | Pieza | Formas (la primera es la de siempre) | Desde |

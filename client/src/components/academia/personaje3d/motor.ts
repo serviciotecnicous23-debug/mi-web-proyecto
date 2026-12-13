@@ -1011,7 +1011,17 @@ async function compilar(r: THREE.WebGLRenderer, que: THREE.Object3D, camara: THR
 
 // ---------------------------------------------------------------- una vista viva (con su propio lienzo)
 
-export type OpcionesEscenario = { encuadre?: Encuadre; oscuro?: boolean; fps?: number; gestos?: boolean; calidad?: "alta" | "media"; /** Las brasas que suben detrás. */ brasas?: boolean };
+export type OpcionesEscenario = {
+  encuadre?: Encuadre;
+  oscuro?: boolean;
+  fps?: number;
+  gestos?: boolean;
+  /** Si hace solo su gesto de vez en cuando (el compañero de práctica no: solo reacciona a lo que pasa). */
+  solos?: boolean;
+  calidad?: "alta" | "media";
+  /** Las brasas que suben detrás. */
+  brasas?: boolean;
+};
 
 let ultimoEscenario: Escenario | null = null;
 
@@ -1039,6 +1049,7 @@ export class Escenario {
   private encuadre: Encuadre;
   private fps: number;
   private gestos: boolean;
+  private solos: boolean;
   private ancho = 1;
   private alto = 1;
   /** Adónde mira la cámara y, si se está acercando a otro encuadre, de dónde viene y adónde va. */
@@ -1052,6 +1063,7 @@ export class Escenario {
     this.estudio.conPiso(conPiso(this.encuadre));
     this.fps = op.fps ?? 30;
     this.gestos = op.gestos ?? true;
+    this.solos = op.solos ?? true;
     ultimoEscenario = this;
   }
 
@@ -1202,7 +1214,7 @@ export class Escenario {
         f.raiz.rotation.y = this.giro + GIRO[this.encuadre];
       }
       // de vez en cuando hace su gesto
-      if (this.gestos && f.aspecto.gesto !== "tranquilo" && !f.ocupada) {
+      if (this.gestos && this.solos && f.aspecto.gesto !== "tranquilo" && !f.ocupada) {
         this.proximoGesto -= dt;
         if (this.proximoGesto <= 0) {
           f.hacer(f.aspecto.gesto);

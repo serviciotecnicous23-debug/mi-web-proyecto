@@ -90,4 +90,8 @@ export const PLAN_GESTO: Record<string, { pasos: { clip: string; seg?: number }[
   reverencia: { pasos: [{ clip: "reposo", seg: 2.6 }], manos: true, hecho: true },
   // (la fiesta de un logro nuevo)
   celebrar: { pasos: [{ clip: "Jump_Start" }, { clip: "Jump_Loop", seg: 0.2 }, { clip: "Jump_Land" }, { clip: "Yes" }], manos: true },
+  // (las reacciones del compañero de práctica, 12-dic: no son gestos que se elijan, solo responden a lo que pasa)
+  asiente: { pasos: [{ clip: "Yes" }], manos: true },
+  explica: { pasos: [{ clip: "Idle_Talking_Loop", seg: 2.6 }] },
+  baila: { pasos: [{ clip: "Dance_Loop", seg: 2.6 }, { clip: "Yes" }], manos: true, sorpresa: true },
 };
