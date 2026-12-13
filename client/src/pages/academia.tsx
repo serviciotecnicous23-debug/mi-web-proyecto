@@ -1,28 +1,26 @@
-// La portada de la Academia Avivando el Fuego (docs/academia.md), ordenada en partes con su título:
-// - «Mi escritorio», para el alumno: continuar, su nivel, lo de hoy (versículos, prueba diagnóstica) y sus documentos;
+// La portada de la Academia Avivando el Fuego (docs/academia.md), para quien todavía no estudia: quien ya está inscrito
+// entra a su salón (/academia/salon, desde el 13-dic-2026) y llega aquí solo con ?portada=1. Ordenada en partes:
+// - para el alumno que mira la portada, una sola entrada a su salón;
 // - «Plan de estudios»: cada nivel plegado, con «Ver las materias»; viene abierto el nivel del alumno;
 // - «Especialidades», plegadas;
 // - «Cómo se estudia y se evalúa».
 // Es solo para estudiar: la administración de la academia se abre desde el panel de administración de la web.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { motion } from "motion/react";
 import {
-  ArrowRight, Award, BellRing, BookOpen, Brain, CheckCircle2, ChevronDown, Compass, FileText, Flame, GraduationCap, IdCard, Layers, ListChecks, PenLine, PlayCircle,
-  ScrollText, Search, Sparkles, Timer, X,
+  ArrowRight, Award, BellRing, BookOpen, CheckCircle2, ChevronDown, Compass, GraduationCap, IdCard, Layers, ListChecks, PenLine, ScrollText, Search, Sparkles, Timer, X,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-redirect";
 import { APRUEBA, HONORES, LEMA, NOMBRE_ACADEMIA, PACTOS, type AcademiaEstado, type MateriaResumen } from "@shared/academia-base";
-import { useAcademiaEstado, useCertificados, useDiagnostico, useRepasoDelDia, useRepasoVersiculos } from "@/components/academia/api";
+import { useAcademiaEstado } from "@/components/academia/api";
 import { AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
-import { PracticaDelDiaItem } from "@/components/practicas/del-dia";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
-import { TarjetaMisLogros } from "@/components/academia/logros";
 
 type Nivel = AcademiaEstado["niveles"][number];
 
@@ -62,165 +60,6 @@ function Seccion({ id, antetitulo, titulo, texto, children, className = "" }: { 
 /** El nivel que le toca al alumno: el primero que no completó y que ya tiene materias. */
 function nivelActual(e: AcademiaEstado): Nivel | null {
   return e.niveles.find((n) => !n.cierre?.completado && n.materias.some((m) => m.estado !== "en-preparacion")) ?? null;
-}
-
-const enlaceContinuar = (c: NonNullable<AcademiaEstado["continuar"]>) =>
-  c.nivel ? `/academia/nivel/${c.nivel}` : c.leccionId ? `/academia/leccion/${c.leccionId}` : `/academia/materia/${c.materiaId}`;
-const textoContinuar = (c: NonNullable<AcademiaEstado["continuar"]>, aprobadas: number) =>
-  c.nivel
-    ? c.titulo === "Lo que falta para cerrar el nivel" ? "Ver lo que falta" : `Cerrar el nivel: ${c.titulo.toLowerCase()}`
-    : c.inscribirse
-      ? aprobadas ? "Inscribirme en la siguiente materia" : "Inscribirme en mi primera materia"
-      : c.leccionId
-        ? `Continuar: lección ${c.n} de ${c.de}`
-        : "Ir al examen final";
-
-// ---------------------------------------------------------------- mi escritorio
-
-function Escritorio({ e }: { e: AcademiaEstado }) {
-  const docs = useCertificados(!!e.alumno);
-  const versos = useRepasoVersiculos(true);
-  const repasoDia = useRepasoDelDia(!!e.matricula);
-  const diag = useDiagnostico(true);
-  const actual = nivelActual(e);
-  const aprobadasNivel = actual ? actual.materias.filter((m) => m.estado === "aprobada").length : 0;
-  const pendientes = versos.data?.pendientes ?? 0;
-  return (
-    <Seccion antetitulo="Para ti" titulo="Mi escritorio">
-      {e.matricula && e.ficha && (
-        <Link href="/academia/salon">
-          <span className="mb-4 rounded-2xl p-4 md:p-5 flex items-center gap-4 bg-gradient-to-r from-orange-500/15 to-amber-400/10 border border-orange-500/30 hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-entrar-salon">
-            <span className="w-11 h-11 rounded-xl bg-orange-500/20 flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6 text-orange-600 dark:text-orange-300" /></span>
-            <span className="flex-1 min-w-0">
-              <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
-              <span className="text-sm text-muted-foreground">Tu agenda de hoy, tu cuaderno, tu tiempo de estudio con su meta y tus herramientas, en un solo lugar.</span>
-            </span>
-            <ArrowRight className="w-5 h-5 text-orange-600 shrink-0" />
-          </span>
-        </Link>
-      )}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-testid="academia-escritorio">
-        {/* lo que sigue */}
-        <div className="glass-card p-5 border border-orange-500/40 lg:col-span-2 flex flex-col">
-          <p className="data-label flex items-center gap-1.5"><PlayCircle className="w-3.5 h-3.5" /> Lo que sigue</p>
-          {e.continuar ? (
-            <>
-              <p className="font-display text-xl md:text-2xl font-bold mt-2">{e.continuar.titulo}</p>
-              <p className="text-sm text-muted-foreground">{e.continuar.materia}</p>
-              <Link href={enlaceContinuar(e.continuar)} className="mt-4">
-                <Button size="lg" className="fire-btn-primary h-12 px-7" data-testid="academia-continuar">
-                  <PlayCircle className="w-5 h-5 mr-2" /> {textoContinuar(e.continuar, e.alumno?.materiasAprobadas ?? 0)}
-                </Button>
-              </Link>
-            </>
-          ) : (
-            <p className="mt-2 text-muted-foreground">No tienes nada pendiente por ahora. ¡Buen trabajo!</p>
-          )}
-          {e.alumno && (
-            <p className="text-sm text-muted-foreground mt-4" data-testid="academia-alumno">
-              <Flame className="w-4 h-4 inline -mt-0.5 text-orange-500" /> Racha de estudio: {e.alumno.racha} {e.alumno.racha === 1 ? "día" : "días"} · {e.alumno.leccionesHechas}{" "}
-              {e.alumno.leccionesHechas === 1 ? "lección" : "lecciones"} · {e.alumno.materiasAprobadas} {e.alumno.materiasAprobadas === 1 ? "materia aprobada" : "materias aprobadas"}
-            </p>
-          )}
-          {e.alumno?.graciaHoy && (
-            <p className="text-sm font-semibold text-orange-700 dark:text-orange-300 mt-1" data-testid="academia-gracia">
-              Ayer no estudiaste: hoy tienes tu día de gracia. Estudia hoy y tu racha sigue.
-            </p>
-          )}
-        </div>
-
-        {/* (8-dic) mi personaje y mis logros, junto a lo que sigue: que se vea apenas se entra a la academia */}
-        <TarjetaMisLogros className="h-full" />
-
-        {/* mi nivel */}
-        {actual && (
-          <Link href={`/academia/nivel/${actual.n}`}>
-            <span className="glass-card p-5 h-full flex flex-col hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-mi-nivel">
-              <span className="data-label flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5" /> Mi nivel</span>
-              <span className="font-display text-xl font-bold mt-2">Nivel {actual.n} · {actual.nombre}</span>
-              <span className="text-sm text-muted-foreground mt-1">{aprobadasNivel} de {actual.materias.length} materias aprobadas</span>
-              <span className="mt-3"><BarraAvance valor={aprobadasNivel} de={actual.materias.length} etiqueta={`${aprobadasNivel} de ${actual.materias.length} materias aprobadas`} /></span>
-              <span className="mt-auto pt-3 text-sm text-orange-600 dark:text-orange-300 inline-flex items-center gap-1">Ver el nivel y lo que pide <ArrowRight className="w-4 h-4" /></span>
-            </span>
-          </Link>
-        )}
-
-        {/* lo de hoy */}
-        <div className="glass-card p-5" data-testid="academia-lo-de-hoy">
-          <p className="data-label flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Lo de hoy</p>
-          <ul className="mt-3 space-y-3 text-sm">
-            <li>
-              {pendientes > 0 ? (
-                <Link href="/academia/repaso" className="flex items-start gap-2 font-medium hover:underline" data-testid="academia-repasar-versiculos">
-                  <BookOpen className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> Repasar {pendientes === 1 ? "1 versículo" : `${pendientes} versículos`} de memoria
-                </Link>
-              ) : (
-                <span className="flex items-start gap-2 text-muted-foreground">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                  <span>Sin versículos para repasar hoy{versos.data?.dominados ? ` · ${versos.data.dominados} ${versos.data.dominados === 1 ? "dominado" : "dominados"}` : ""}</span>
-                </span>
-              )}
-            </li>
-            {repasoDia.data && repasoDia.data.total > 0 && (
-              <li>
-                {repasoDia.data.pendientes > 0 ? (
-                  <Link href="/academia/repaso-del-dia" className="flex items-start gap-2 font-medium hover:underline" data-testid="academia-repaso-del-dia">
-                    <Brain className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> Repaso del día: {repasoDia.data.pendientes === 1 ? "1 pregunta" : `${Math.min(repasoDia.data.pendientes, 10)} preguntas`} de tus lecciones
-                  </Link>
-                ) : (
-                  <span className="flex items-start gap-2 text-muted-foreground">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                    <span>Repaso del día al día · {repasoDia.data.dominadas} {repasoDia.data.dominadas === 1 ? "pregunta dominada" : "preguntas dominadas"}</span>
-                  </span>
-                )}
-              </li>
-            )}
-            <PracticaDelDiaItem activo={!!e.matricula} testId="academia-practica-dia" />
-            <li>
-              {diag.data?.ultimo ? (
-                <Link href="/academia/diagnostico" className="flex items-start gap-2 hover:underline">
-                  <Compass className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> <span><strong>Tu prueba diagnóstica:</strong> {diag.data.ultimo.sugerencia.texto}</span>
-                </Link>
-              ) : (
-                <Link href="/academia/diagnostico" className="flex items-start gap-2 font-medium hover:underline" data-testid="academia-diagnostica">
-                  <Compass className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> ¿Por dónde empiezo? Haz la prueba diagnóstica{diag.data ? ` (${diag.data.preguntas} preguntas)` : ""}
-                </Link>
-              )}
-            </li>
-          </ul>
-        </div>
-
-        {/* mis documentos */}
-        {e.matricula && (
-          <div className="glass-card p-5" data-testid="academia-matricula">
-            <p className="data-label flex items-center gap-1.5"><IdCard className="w-3.5 h-3.5" /> Mi matrícula</p>
-            <p className="font-semibold mt-2 tracking-wider">{e.matricula.numero}</p>
-            <p className="text-sm text-muted-foreground">{e.matricula.estatus.texto}{e.matricula.estatus.honores ? " · Cuadro de honor" : ""}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link href="/academia/carne"><Button size="sm" variant="outline"><IdCard className="w-4 h-4 mr-1.5" /> Mi carné</Button></Link>
-              <Link href="/academia/expediente"><Button size="sm" variant="outline" data-testid="academia-mi-expediente"><FileText className="w-4 h-4 mr-1.5" /> Mi expediente</Button></Link>
-              <Link href="/academia/inscripcion"><Button size="sm" variant="ghost" data-testid="academia-mi-inscripcion">Mi inscripción</Button></Link>
-            </div>
-          </div>
-        )}
-        {docs.data && docs.data.length > 0 && (
-          <div className="glass-card p-5" data-testid="mis-certificados">
-            <p className="data-label flex items-center gap-1.5"><Award className="w-3.5 h-3.5" /> Mis certificados</p>
-            <ul className="mt-3 space-y-2">
-              {docs.data.slice(0, 5).map((d) => (
-                <li key={d.codigo}>
-                  <Link href={`/academia/certificado/${d.codigo}`} className="text-sm inline-flex items-center gap-1.5 hover:underline" data-testid="certificado-enlace">
-                    {d.tipo === "nivel" ? <GraduationCap className="w-4 h-4 text-orange-500" /> : d.tipo === "especialidad" ? <Layers className="w-4 h-4 text-orange-500" /> : <Award className="w-4 h-4 text-orange-500" />} {d.titulo}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {docs.data.length > 5 && <p className="text-xs text-muted-foreground mt-2">Y {docs.data.length - 5} más en tu expediente.</p>}
-          </div>
-        )}
-      </div>
-    </Seccion>
-  );
 }
 
 // ---------------------------------------------------------------- el plan de estudios
@@ -436,9 +275,12 @@ const PASOS = [
 export default function AcademiaPage() {
   const q = useAcademiaEstado();
   useTituloAcademia(null);
+  // (13-dic) quien ya estudia entra a su salón; la portada sigue a la mano con ?portada=1 (el enlace del pie del salón)
+  const verPortada = new URLSearchParams(useSearch()).has("portada");
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403 || !q.data) return <PantallaCerrada mensaje={q.error?.message} />;
   const e = q.data;
+  if (e.conSesion && e.matricula && e.ficha && !verPortada) return <Redirect to="/academia/salon" replace />;
   // las de los niveles y las de las especialidades, como las cuenta el catálogo al que lleva la cifra
   const totalMaterias = e.niveles.reduce((a, n) => a + n.materias.length, 0) + e.especialidades.reduce((a, s) => a + s.materias.length, 0);
   const inscrito = !!e.matricula && e.ficha;
@@ -512,7 +354,21 @@ export default function AcademiaPage() {
       <RecienAbiertas lista={e.recienAbiertas ?? []} />
 
       {/* ═══ MI ESCRITORIO (el alumno inscrito) ═══ */}
-      {inscrito && <Escritorio e={e} />}
+      {/* (13-dic) quien ya estudia vive en su salón; si mira la portada, una sola entrada a él (antes «Mi escritorio» repetía el salón) */}
+      {inscrito && (
+        <section className="max-w-6xl mx-auto px-4 mt-10">
+          <Link href="/academia/salon">
+            <span className="rounded-2xl p-4 md:p-5 flex items-center gap-4 bg-gradient-to-r from-orange-500/15 to-amber-400/10 border border-orange-500/30 hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-entrar-salon">
+              <span className="w-11 h-11 rounded-xl bg-orange-500/20 flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6 text-orange-600 dark:text-orange-300" /></span>
+              <span className="flex-1 min-w-0">
+                <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
+                <span className="text-sm text-muted-foreground">Lo que sigue, tus materias con sus notas, tu cuaderno y tus herramientas, en un solo lugar.</span>
+              </span>
+              <ArrowRight className="w-5 h-5 text-orange-600 shrink-0" />
+            </span>
+          </Link>
+        </section>
+      )}
 
       {/* ═══ LA INSCRIPCIÓN ═══ */}
       {e.conSesion && !inscrito && (

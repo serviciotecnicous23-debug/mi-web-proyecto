@@ -32,7 +32,7 @@ export default function AcademiaAcompanados() {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Volver a="/academia" texto="Academia" />
+        <Volver a="/academia/salon" texto="Mi salón" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA} · Mentor</p>
           <h1 className="heading-display font-display text-3xl md:text-4xl mt-1" data-testid="acompanados-titulo">Mis acompañados</h1>

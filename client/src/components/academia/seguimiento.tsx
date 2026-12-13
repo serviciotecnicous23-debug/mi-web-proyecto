@@ -177,10 +177,81 @@ export function ListaActividad({ items, enlaceAlumno, vacio = "Todavía no hay a
 /** El avance de un alumno en cada materia: lecciones, versículo, examen, nota y certificado. */
 /** `alGestionar`: para la Administración, el botón «Gestionar» de cada materia (components/academia/gestion.tsx). */
 /** `enlace`: para el panel, el título de cada materia lleva a su página de seguimiento. */
+/**
+ * Las materias en tarjetas, para el teléfono (13-dic-2026: la tabla no cabía y los nombres se partían palabra por
+ * palabra). Lo mismo que la tabla: avance, versículo, examen, nota y estado.
+ */
+function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { materias: MateriaAvance[]; conCertificado: boolean; alGestionar?: (materiaId: string) => void; enlace?: (materiaId: string) => string }) {
+  return (
+    <ul className="space-y-2.5" data-testid="tarjetas-avance">
+      {materias.map((m) => {
+        const aprobada = m.estado === "aprobada";
+        return (
+          <li key={m.id} className="rounded-xl border border-border/70 p-3.5" data-testid="tarjeta-avance">
+            <div className="flex items-start gap-3">
+              <div className="flex-1 min-w-0">
+                {enlace ? <Link href={enlace(m.id)} className="font-medium leading-snug hover:underline">{m.titulo}</Link> : <span className="font-medium leading-snug">{m.titulo}</span>}
+                <span className="block text-xs text-muted-foreground">Inscrito el {fecha(m.inscrita)}</span>
+              </div>
+              {aprobada && m.nota != null ? (
+                <span className="text-right shrink-0">
+                  <span className="block font-display text-2xl font-bold leading-none tabular-nums">{m.nota}</span>
+                  <span className="text-[11px] text-muted-foreground">nota final</span>
+                </span>
+              ) : (
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${aprobada ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-sky-500/15 text-sky-700 dark:text-sky-300"}`}>
+                  {aprobada ? "Aprobada" : "En curso"}
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 flex items-center gap-2 text-xs">
+              <Medidor valor={m.lecciones} de={m.de} etiqueta={`${m.lecciones} de ${m.de} lecciones`} />
+              <span className="tabular-nums whitespace-nowrap text-muted-foreground">{m.lecciones} de {m.de} lecciones</span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                {m.intentos ? `Examen: ${m.intentos} ${m.intentos === 1 ? "intento" : "intentos"}${m.mejor != null ? ` · mejor ${m.mejor}` : ""}` : "Examen: sin dar"}
+              </span>
+            </div>
+            {aprobada && (m.aprobada || (conCertificado && m.certificado)) && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                {m.aprobada && (
+                  <span className="inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> Aprobada el {fecha(m.aprobada)}
+                  </span>
+                )}
+                {conCertificado && m.certificado && <Link href={`/academia/certificado/${m.certificado}`} className="underline">Certificado</Link>}
+              </div>
+            )}
+            {alGestionar && (
+              <button
+                type="button"
+                onClick={() => alGestionar(m.id)}
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-orange-500/60 hover:text-orange-700 dark:hover:text-orange-300"
+                data-testid={`gestionar-tarjeta-${m.id}`}
+              >
+                Gestionar
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function TablaAvance({ materias, conCertificado = true, propio = false, alGestionar, enlace }: { materias: MateriaAvance[]; conCertificado?: boolean; propio?: boolean; alGestionar?: (materiaId: string) => void; enlace?: (materiaId: string) => string }) {
   if (!materias.length) return propio ? null : <p className="text-sm text-muted-foreground">Todavía no se inscribió en ninguna materia.</p>;
   return (
-    <div className="overflow-x-auto relative">
+    <>
+    <div className="md:hidden">
+      <TarjetasAvance materias={materias} conCertificado={conCertificado} alGestionar={alGestionar} enlace={enlace} />
+    </div>
+    <div className="overflow-x-auto relative hidden md:block">
       <table className="w-full text-sm" data-testid="tabla-avance">
         <thead>
           <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -243,6 +314,7 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 // Piezas comunes de las pantallas de la academia: medallas, avance, estados, bloques de lección y avisos.
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import { motion, useReducedMotion } from "motion/react";
 import { BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, Headphones, History, ListOrdered, Lock, ShieldCheck, Sparkles, Table2, Video } from "lucide-react";
 import { LinkEmbed } from "@/components/media/LinkEmbed";
 import { Layout } from "@/components/layout";
@@ -36,12 +37,20 @@ export function NotaMedalla({ nota, medalla, grande = false }: { nota: number; m
   );
 }
 
+/** Una barra de avance que se llena al aparecer (quieta si el teléfono pide menos movimiento). */
 export function BarraAvance({ valor, de, etiqueta }: { valor: number; de: number; etiqueta?: string }) {
   const pct = de ? Math.round((100 * valor) / de) : 0;
+  const quieto = useReducedMotion();
   return (
-    <div className="w-full" aria-label={etiqueta ?? `${valor} de ${de}`}>
+    <div className="w-full" role="progressbar" aria-valuemin={0} aria-valuemax={de} aria-valuenow={valor} aria-label={etiqueta ?? `${valor} de ${de}`}>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "linear-gradient(90deg,#ff7a1a,#ffb347)" }} />
+        <motion.div
+          className="h-full rounded-full"
+          initial={quieto ? false : { width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.7, ease: "easeOut" }}
+          style={{ background: "linear-gradient(90deg,#ff7a1a,#ffb347)" }}
+        />
       </div>
       {etiqueta && <p className="text-xs text-muted-foreground mt-1">{etiqueta}</p>}
     </div>

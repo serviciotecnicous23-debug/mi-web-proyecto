@@ -1,12 +1,12 @@
 // Mi expediente académico (kárdex): las materias en las que me inscribí con su avance y su nota, mis niveles y mis
 // certificados (GET /api/academia/expediente). El PDF se hace en el servidor (GET /api/academia/expediente/pdf).
 import { Link } from "wouter";
-import { ArrowLeft, BookOpen, Download, FileText, IdCard } from "lucide-react";
+import { BookOpen, Download, FileText, IdCard } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-redirect";
-import { ACLARACION_DOCUMENTOS, NOMBRE_ACADEMIA } from "@shared/academia-base";
+import { ACLARACION_DOCUMENTOS } from "@shared/academia-base";
 import { useExpediente } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { ChipEstatus, NivelesYCertificados, TablaAvance, fecha } from "@/components/academia/seguimiento";
@@ -16,7 +16,7 @@ import { Volver } from "@/components/volver";
 
 export default function AcademiaExpediente() {
   const q = useExpediente();
-  useTituloAcademia("Expediente académico");
+  useTituloAcademia("Mis notas");
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
@@ -35,18 +35,27 @@ export default function AcademiaExpediente() {
   const d = q.data;
   const a = d.fila;
   const aprobadas = d.materias.filter((m) => m.estado === "aprobada");
+  const enCurso = d.materias.filter((m) => m.estado === "en-curso");
+  const conNota = aprobadas.filter((m) => m.nota != null);
+  const promedio = conNota.length ? Math.round(conNota.reduce((s, m) => s + (m.nota ?? 0), 0) / conNota.length) : null;
+  const resumen = [
+    { valor: promedio == null ? "—" : String(promedio), texto: "Promedio", id: "promedio" },
+    { valor: String(aprobadas.length), texto: aprobadas.length === 1 ? "Aprobada" : "Aprobadas", id: "aprobadas" },
+    { valor: String(enCurso.length), texto: "En curso", id: "en-curso" },
+  ];
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-6" id="expediente-academia">
-        <Volver a="/academia" texto="Academia" className="print:hidden" />
+        <Volver a="/academia/salon" texto="Mi salón" className="print:hidden" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-            <h1 className="heading-display font-display text-3xl md:text-4xl mt-1">Expediente académico</h1>
+            <p className="data-label text-orange-600 dark:text-orange-300">Expediente académico</p>
+            <h1 className="font-display text-3xl md:text-4xl font-bold mt-1">Mis notas</h1>
             <p className="text-lg font-semibold mt-2" data-testid="expediente-nombre">{a.nombre}</p>
             <div className="flex flex-wrap items-center gap-2 mt-1 text-sm">
               <span className="tracking-wider">Matrícula {a.matricula}</span>
-              <span className="text-muted-foreground">· Promoción {a.promocion} · desde el {fecha(a.desde)}</span>
+              {/* (en el teléfono va en su propia línea, sin un punto suelto al principio) */}
+              <span className="text-muted-foreground basis-full md:basis-auto">Promoción {a.promocion} · desde el {fecha(a.desde)}</span>
               <ChipEstatus e={a.estatus} />
             </div>
             {d.mentor && <p className="text-sm text-muted-foreground mt-1" data-testid="expediente-mentor">Tu mentor en la academia: <strong className="text-foreground">{d.mentor.nombre}</strong></p>}
@@ -61,7 +70,19 @@ export default function AcademiaExpediente() {
           </div>
         </header>
 
-        <section className="glass-card p-5">
+        {/* (13-dic) lo principal de un vistazo */}
+        {d.materias.length > 0 && (
+          <ul className="grid grid-cols-3 gap-2" data-testid="expediente-resumen">
+            {resumen.map((r) => (
+              <li key={r.id} className="glass-card p-3 text-center">
+                <span className="block font-display text-2xl font-bold leading-tight tabular-nums">{r.valor}</span>
+                <span className="text-xs text-muted-foreground">{r.texto}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <section className="glass-card p-4 md:p-5">
           <h2 className="font-semibold flex items-center gap-2 mb-1"><BookOpen className="w-4 h-4 text-orange-600" /> Materias</h2>
           <p className="text-sm text-muted-foreground mb-3">
             {d.materias.length
