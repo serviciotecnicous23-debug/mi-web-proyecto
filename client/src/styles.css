@@ -2055,3 +2055,21 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   45%, 100% { transform: translateX(60%); }
 }
 @media (prefers-reduced-motion: reduce) { .brillo-legendario::after { animation: none; opacity: 0; } }
+
+/* Los marcos de la foto del personaje de la academia (v7): las llamas titilan, los rayos de gloria giran despacio y las
+   estrellas brillan. CSS normal; con «reducir movimiento», quietos. */
+.marco-titila { animation: marco-titila 1.7s ease-in-out infinite; }
+.marco-gira { transform-box: fill-box; transform-origin: center; animation: marco-gira 48s linear infinite; }
+.marco-brilla { animation: marco-brilla 2.6s ease-in-out infinite; }
+@keyframes marco-titila {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
+}
+@keyframes marco-gira { to { transform: rotate(360deg); } }
+@keyframes marco-brilla {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marco-titila, .marco-gira, .marco-brilla { animation: none; }
+}

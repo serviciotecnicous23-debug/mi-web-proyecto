@@ -4,14 +4,15 @@
 //   navegador y lo guarda en el aparato (IndexedDB). Nunca se sube una imagen.
 // - La vista viva respira, hace su gesto de vez en cuando, celebra los logros y se gira con el dedo; se pausa fuera de
 //   la pantalla y con la pestaña oculta. Si algo falla, queda el retrato o la silueta: nunca tumba la página.
-import { useEffect, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { UserRound, X } from "lucide-react";
-import { RANURAS_3D, RAREZAS, huellaAspecto, prenda3D, type Aspecto, type Prenda3D, type RanuraPrenda } from "@shared/academia-personaje";
+import { RANURAS_3D, RAREZAS, huellaAspecto, marcoDe, prenda3D, tituloDe, type Aspecto, type Prenda3D, type RanuraPrenda, type Rareza } from "@shared/academia-personaje";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
 import type { Encuadre, Escenario } from "./motor";
+import { DIBUJO_MARCO, anguloRayo, arcoMarco, estrellaMarco, hojasOlivo, puntoMarco, type DibujoMarco } from "./marcos";
 
 export type { Encuadre };
 
@@ -260,6 +261,9 @@ export const ENCUADRE_RANURA: Record<RanuraPrenda, Encuadre> = {
   mano: "medio",
   aura: "cuerpo",
   pecho: "pecho",
+  // (v7) el marco y el título van junto a la foto: se mira la cara
+  marco: "cara",
+  titulo: "busto",
 };
 
 const RAZON: Record<Encuadre, number> = { cuerpo: 0.62, medio: 0.8, busto: 0.9, cara: 1, torso: 0.9, pecho: 1, piernas: 0.8, pies: 1, cabeza: 1 };
@@ -469,7 +473,13 @@ export function Personaje3D({
 // ---------------------------------------------------------------- la foto de perfil (redonda)
 
 /** La cara del personaje en un círculo, para las listas y las clasificaciones (con la inicial si no lo ha creado). */
-export function FotoPersonaje({ aspecto, nombre, tam = 40, className = "" }: { aspecto: Aspecto | null | undefined; nombre?: string; tam?: number; className?: string }) {
+/**
+ * La foto pequeña del personaje (la cara) para las listas, con el marco que lleva alrededor (v7). Mide siempre `tam`:
+ * con marco, la foto se achica por dentro y los adornos salen un poco por fuera, así no se mueve nada en las filas.
+ */
+export function FotoPersonaje({
+  aspecto, nombre, tam = 40, className = "", sinMarco = false,
+}: { aspecto: Aspecto | null | undefined; nombre?: string; tam?: number; className?: string; /** Sin el marco (donde ya va otro aro). */ sinMarco?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const cerca = useEnPantalla(ref, "300px");
   const [visto, setVisto] = useState(false);
@@ -478,20 +488,158 @@ export function FotoPersonaje({ aspecto, nombre, tam = 40, className = "" }: { a
   }, [cerca]);
   const url = useRetrato(aspecto ?? null, "cara", tam, tam, visto);
   const inicial = (nombre ?? "").trim().charAt(0).toUpperCase();
+  const marco = sinMarco ? null : marcoDe(aspecto);
+  const dibujo = marco ? DIBUJO_MARCO[marco] : undefined;
+  const dentro = dibujo ? Math.round(tam * (1 - (2 * dibujo.grosor) / 100)) : tam;
   return (
-    <span
-      ref={ref}
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800 ${className}`}
-      style={{ width: tam, height: tam }}
+    <span ref={ref} className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marco! : undefined}>
+      <span
+        className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
+        style={{ width: dentro, height: dentro }}
+      >
+        {url ? (
+          <img src={url} alt="" width={dentro} height={dentro} className="h-full w-full object-cover" draggable={false} decoding="async" />
+        ) : inicial ? (
+          <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>{inicial}</span>
+        ) : (
+          <UserRound className="text-amber-900/40 dark:text-amber-100/40" style={{ width: dentro * 0.55, height: dentro * 0.55 }} />
+        )}
+      </span>
+      {dibujo && <MarcoDeFoto dibujo={dibujo} tam={tam} />}
+    </span>
+  );
+}
+
+/**
+ * El marco alrededor de la foto, en SVG (los colores y adornos de cada uno están en ./marcos.ts). Las unidades van de
+ * 0 a 100 sobre la foto; el dibujo deja 10 de más por cada lado para los adornos que salen. Lo que se mueve (llamas que
+ * titilan, rayos que giran, estrellas que brillan) es CSS (styles.css) y se queda quieto con «reducir movimiento».
+ */
+/** Desde qué tamaño se mueven los marcos: en las fotos chicas de las listas largas no se notaría y gastaría batería. */
+const MARCO_VIVO_DESDE = 52;
+
+function MarcoDeFoto({ dibujo: d, tam }: { dibujo: DibujoMarco; tam: number }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const vivo = tam >= MARCO_VIVO_DESDE;
+  const g = d.grosor;
+  const medio = 50 - g / 2;
+  const n = d.cuantos ?? 0;
+  // (una lengua de fuego que sale del aro, y otra más corta entre dos, que titila)
+  const lengua = "M44.6 7C43.6 1.2 47.6-2.2 50.8-8.6C51-2.4 56.4 1 55.4 7Z";
+  const lenguaCorta = "M45.4 6.6C44.7 1.9 48.1-0.4 50.5-5.2C50.9-0.6 55.4 1.8 54.6 6.6Z";
+  return (
+    <svg
+      className="pointer-events-none absolute overflow-visible"
+      style={{ left: -tam * 0.1, top: -tam * 0.1, width: tam * 1.2, height: tam * 1.2 }}
+      viewBox="-10 -10 120 120"
       aria-hidden
+      focusable="false"
     >
-      {url ? (
-        <img src={url} alt="" width={tam} height={tam} className="h-full w-full object-cover" draggable={false} decoding="async" />
-      ) : inicial ? (
-        <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(tam * 0.42) }}>{inicial}</span>
-      ) : (
-        <UserRound className="text-amber-900/40 dark:text-amber-100/40" style={{ width: tam * 0.55, height: tam * 0.55 }} />
+      <defs>
+        <linearGradient id={`${uid}-aro`} x1="0" y1="0" x2="1" y2="1">
+          {d.aro.map((c, i) => (
+            <stop key={i} offset={i / Math.max(1, d.aro.length - 1)} stopColor={c} />
+          ))}
+        </linearGradient>
+        {d.halo && (
+          <radialGradient id={`${uid}-halo`}>
+            <stop offset="0.74" stopColor={d.halo} stopOpacity="0" />
+            <stop offset="0.86" stopColor={d.halo} stopOpacity="0.5" />
+            <stop offset="1" stopColor={d.halo} stopOpacity="0" />
+          </radialGradient>
+        )}
+        {d.adorno === "llamas" && (
+          <linearGradient id={`${uid}-llama`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#d9400f" />
+            <stop offset="0.55" stopColor="#ff8f2a" />
+            <stop offset="1" stopColor="#ffe066" />
+          </linearGradient>
+        )}
+        {d.adorno === "rayos" && (
+          <linearGradient id={`${uid}-rayo`} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#d4a62a" />
+            <stop offset="1" stopColor="#fff3b8" stopOpacity="0.15" />
+          </linearGradient>
+        )}
+      </defs>
+      {d.halo && <circle cx="50" cy="50" r="59" fill={`url(#${uid}-halo)`} />}
+      {d.adorno === "rayos" && (
+        <g className={vivo ? "marco-gira" : undefined}>
+          {Array.from({ length: n }, (_, k) => (
+            <path key={k} d={k % 2 ? "M48.9 4L50 -3.4L51.1 4Z" : "M48.6 4L50 -7.6L51.4 4Z"} fill={`url(#${uid}-rayo)`} transform={`rotate(${anguloRayo(k, n).toFixed(2)} 50 50)`} />
+          ))}
+        </g>
       )}
+      {d.adorno === "llamas" && (
+        <>
+          <g>
+            {Array.from({ length: n }, (_, k) => (
+              <path key={k} d={lengua} fill={`url(#${uid}-llama)`} transform={`rotate(${((k * 360) / n + 8).toFixed(2)} 50 50)`} />
+            ))}
+          </g>
+          <g className={vivo ? "marco-titila" : undefined}>
+            {Array.from({ length: n }, (_, k) => (
+              <path key={k} d={lenguaCorta} fill={`url(#${uid}-llama)`} transform={`rotate(${((k * 360) / n + 8 + 180 / n).toFixed(2)} 50 50)`} />
+            ))}
+          </g>
+        </>
+      )}
+      {/* el aro, con sus dos filos y el brillo de arriba */}
+      <circle cx="50" cy="50" r={medio} fill="none" stroke={`url(#${uid}-aro)`} strokeWidth={g} />
+      <circle cx="50" cy="50" r={50 - g} fill="none" stroke="rgba(0,0,0,.3)" strokeWidth=".9" />
+      <circle cx="50" cy="50" r="50" fill="none" stroke="rgba(0,0,0,.25)" strokeWidth=".9" />
+      <path d={arcoMarco(50 - g * 0.32, 212, 302)} fill="none" stroke="rgba(255,255,255,.6)" strokeWidth={Math.max(0.9, g * 0.24)} strokeLinecap="round" />
+      {d.adorno === "vetas" && (
+        <g fill="none" stroke="rgba(52,26,8,.5)" strokeWidth=".75" strokeLinecap="round">
+          <path d={arcoMarco(50 - g * 0.36, 18, 128)} />
+          <path d={arcoMarco(50 - g * 0.66, 150, 262)} />
+          <path d={arcoMarco(50 - g * 0.5, 296, 346)} />
+        </g>
+      )}
+      {d.adorno === "gema" && d.gema && (
+        <g>
+          <circle cx="50" cy={100 - g / 2} r={g * 0.86} fill={`url(#${uid}-aro)`} stroke="rgba(0,0,0,.35)" strokeWidth=".7" />
+          <circle cx="50" cy={100 - g / 2} r={g * 0.58} fill={d.gema} />
+          <ellipse cx={50 - g * 0.18} cy={100 - g / 2 - g * 0.2} rx={g * 0.2} ry={g * 0.13} fill="rgba(255,255,255,.75)" />
+        </g>
+      )}
+      {d.adorno === "estrellas" &&
+        Array.from({ length: n }, (_, k) => {
+          const [x, y] = puntoMarco(medio, (k * 360) / n);
+          return (
+            <path key={k} d={estrellaMarco(x, y, g * 0.6)} fill="#ffd75e" stroke="#8a6510" strokeWidth=".5" className={vivo ? "marco-brilla" : undefined} style={vivo ? { animationDelay: `${(k * 0.52).toFixed(2)}s` } : undefined} />
+          );
+        })}
+      {d.adorno === "olivo" && (
+        <g>
+          <path d={arcoMarco(50, 172, 50)} fill="none" stroke="#56742a" strokeWidth="1.3" strokeLinecap="round" />
+          <path d={arcoMarco(50, 310, 188)} fill="none" stroke="#56742a" strokeWidth="1.3" strokeLinecap="round" />
+          {hojasOlivo(n).map((h, k) => (
+            <ellipse key={k} cx={h.x} cy={h.y} rx={h.largo / 2} ry={h.largo * 0.2} transform={`rotate(${h.giro.toFixed(1)} ${h.x.toFixed(2)} ${h.y.toFixed(2)})`} fill={h.clara ? "#8db857" : "#6b963c"} stroke="#3d561c" strokeWidth=".45" />
+          ))}
+          <path d="M50 99.5L44.2 108.6L47.4 108.9L50 102.6ZM50 99.5L55.8 108.6L52.6 108.9L50 102.6Z" fill="#b3122e" />
+          <circle cx="50" cy="99.6" r="2.6" fill="#d8314b" stroke="#7d0d20" strokeWidth=".5" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** El color del título debajo del nombre, según su rareza (legible en claro y en oscuro). */
+export const TEXTO_RAREZA: Record<Rareza, string> = {
+  1: "text-stone-600 dark:text-stone-300",
+  2: "text-sky-700 dark:text-sky-300",
+  3: "text-violet-700 dark:text-violet-300",
+  4: "text-amber-700 dark:text-amber-300",
+};
+
+/** El título que lleva, debajo de su nombre (v7). Nada si no lleva ninguno. El tamaño lo pone quien lo usa. */
+export function TituloPersonaje({ aspecto, className = "", lineas = 1 }: { aspecto: Aspecto | null | undefined; className?: string; /** Hasta dos renglones donde hay poco ancho. */ lineas?: 1 | 2 }) {
+  const t = tituloDe(aspecto);
+  if (!t) return null;
+  return (
+    <span className={`block ${lineas === 2 ? "line-clamp-2" : "truncate"} font-bold leading-tight ${TEXTO_RAREZA[t.rareza]} ${className}`} data-testid="titulo-personaje">
+      {t.texto}
     </span>
   );
 }
@@ -509,6 +657,10 @@ export function loQueLleva(a: Aspecto): Prenda3D[] {
     const p = prenda3D(id);
     if (p) out.push(p);
   }
+  // (v7) y el marco de su foto
+  const m = marcoDe(a);
+  const marco = m ? prenda3D(m) : null;
+  if (marco) out.push(marco);
   return out;
 }
 
@@ -566,6 +718,7 @@ export function VerPersonaje({ aspecto, nombre, detalle, pie, propio = false, al
         </div>
         <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <p className="font-display text-xl font-bold leading-tight">{nombre}</p>
+          <TituloPersonaje aspecto={aspecto} className="mt-0.5 text-sm" />
           {detalle && <p className="mt-0.5 text-sm text-muted-foreground">{detalle}</p>}
           {!aspecto && propio ? (
             <>

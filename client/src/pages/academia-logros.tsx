@@ -14,10 +14,10 @@ import { Personaje3D } from "@/components/academia/personaje3d";
 import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarVitrina as guardarLaVitrina, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
 import { Volver } from "@/components/volver";
 import { ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro } from "@shared/academia-logros";
-import { loQueAbre3D, nombrePrenda } from "@shared/academia-personaje";
+import { loQueAbre3D, nombrePrenda, type Base } from "@shared/academia-personaje";
 
-/** Lo primero que abre un logro para el personaje (para «Abre: …»). */
-const primeraQueAbre = (logro: string, rango: number) => loQueAbre3D(logro, rango).map(nombrePrenda).filter(Boolean)[0];
+/** Lo primero que abre un logro para el personaje (para «Abre: …»; los títulos, en femenino si es mujer). */
+const primeraQueAbre = (logro: string, rango: number, base?: Base) => loQueAbre3D(logro, rango).map((id) => nombrePrenda(id, base)).filter(Boolean)[0];
 
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
@@ -191,7 +191,7 @@ export default function AcademiaLogros() {
                   {loQueViene(r.familias).map((x) => {
                     const f = familiaLogro(x.id)!;
                     const e2 = r.familias.find((y) => y.id === x.id)!;
-                    const pieza = primeraQueAbre(x.id, x.rango);
+                    const pieza = primeraQueAbre(x.id, x.rango, r.aspecto?.base);
                     return (
                       <button key={x.id} type="button" onClick={() => setAbierta(x.id)} className="rounded-2xl border border-border bg-card p-3 flex items-center gap-3 text-left">
                         <MedallaLogro id={x.id} rango={x.rango} tam={44} apagada />
@@ -220,7 +220,7 @@ export default function AcademiaLogros() {
                 <div className="grid gap-2 sm:grid-cols-2">
                   {FAMILIAS_LOGRO.filter((f) => f.grupo === g.id).map((f) => {
                     const e2 = r.familias.find((x) => x.id === f.id);
-                    return e2 ? <TarjetaFamilia key={f.id} e={e2} abierta={abierta === f.id} alTocar={() => setAbierta(abierta === f.id ? null : f.id)} /> : null;
+                    return e2 ? <TarjetaFamilia key={f.id} e={e2} abierta={abierta === f.id} alTocar={() => setAbierta(abierta === f.id ? null : f.id)} base={r.aspecto?.base} /> : null;
                   })}
                 </div>
               </section>
@@ -233,7 +233,7 @@ export default function AcademiaLogros() {
               <div className="grid grid-cols-2 gap-2">
                 {ESPECIALES_LOGRO.map((x) => {
                   const at = r.especiales.find((y) => y.id === x.id)?.at ?? null;
-                  const pieza = primeraQueAbre(`esp:${x.id}`, 1);
+                  const pieza = primeraQueAbre(`esp:${x.id}`, 1, r.aspecto?.base);
                   return (
                     <div key={x.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${at ? "border-teal-400/60 bg-teal-50/50 dark:bg-teal-950/20" : "border-border"}`} data-testid={`especial-${x.id}`}>
                       <MedallaLogro id={`esp:${x.id}`} rango={1} tam={40} apagada={!at} />

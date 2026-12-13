@@ -11,7 +11,7 @@ import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
 import { LlamaViva } from "./escena";
-import { FotoPersonaje, VerPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje, TituloPersonaje, VerPersonaje } from "@/components/academia/personaje3d";
 import { MedallaLogro } from "@/components/academia/logros";
 
 type Parada = CaminoMateria["paradas"][number];
@@ -554,8 +554,11 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
               ) : (
                 <FotoPersonaje aspecto={x.aspecto} nombre={x.nombre} tam={36} />
               )}
-              <span className={`flex-1 min-w-0 truncate ${x.oculto ? "italic text-muted-foreground" : "font-semibold"}`}>
-                {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
+              <span className="flex-1 min-w-0">
+                <span className={`block truncate ${x.oculto ? "italic text-muted-foreground" : "font-semibold"}`}>
+                  {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
+                </span>
+                {(!x.oculto || x.yo) && <TituloPersonaje aspecto={x.aspecto} className="text-[10px]" />}
               </span>
               {x.estrellas > 0 && (
                 <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-600 tabular-nums">

@@ -23,7 +23,7 @@ import {
   ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
-import { aspectoAuto, aspectoQueSeVe, conPremiosDeConjuntos, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
+import { aspectoAuto, aspectoQueSeVe, conMarcoYTituloDe, conPremiosDeConjuntos, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
 
 export const LOGROS_SQL = `
 CREATE TABLE IF NOT EXISTS academia_logros (
@@ -386,7 +386,8 @@ export function registerAcademiaLogrosRoutes(app: Express) {
       const a = abiertosDe(rows as Fila[]);
       const { rows: hoy } = await pool.query(`SELECT aspecto FROM academia_personajes WHERE user_id = $1`, [userId]);
       const antes = hoy[0]?.aspecto ?? null;
-      const guardado = normalizarAspecto(req.body?.aspecto !== undefined ? req.body.aspecto : antes, a);
+      // (v7: si la página es de antes y no manda el marco ni el título, se quedan los que tenía)
+      const guardado = normalizarAspecto(req.body?.aspecto !== undefined ? conMarcoYTituloDe(req.body.aspecto, antes) : antes, a);
       if (!guardado) return res.status(400).json({ message: "Elige si eres hombre o mujer." });
       // (si se viste solo: lo que pida el teléfono; si no lo dice, como ya estaba; al crearlo, se viste solo)
       const auto = typeof req.body?.auto === "boolean" ? req.body.auto : antes ? aspectoAuto(antes) : true;

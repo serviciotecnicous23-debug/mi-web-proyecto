@@ -9,7 +9,8 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { VitrinaInsignias } from "@/components/academia/insignias";
-import { ChipPrenda, FotoPersonaje, Personaje3D, loQueLleva } from "@/components/academia/personaje3d";
+import { ChipPrenda, FotoPersonaje, Personaje3D, TituloPersonaje, loQueLleva } from "@/components/academia/personaje3d";
+import { marcoDe } from "@shared/academia-personaje";
 import { MedallaLogro } from "@/components/academia/logros";
 import { nombreLogro } from "@shared/academia-logros";
 import type { PerfilHonor } from "@shared/academia-honor";
@@ -46,14 +47,20 @@ export default function AcademiaHonorAlumno() {
         ) : (
           <>
             <div className="mt-5 flex items-center gap-4">
-              <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 p-[3px] shadow-lg">
-                <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={66} />
-              </span>
+              {/* (v7) con su marco, el marco en vez del aro */}
+              {marcoDe(p.logros?.aspecto) ? (
+                <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={72} />
+              ) : (
+                <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 p-[3px] shadow-lg">
+                  <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={66} />
+                </span>
+              )}
               <div className="min-w-0">
                 <h1 className="font-display text-2xl font-bold leading-tight">
                   {p.nombre}
                   {p.propio && <span className="ml-2 align-middle rounded-full bg-amber-500 text-white px-2 py-0.5 text-[11px] font-bold">Tú</span>}
                 </h1>
+                <TituloPersonaje aspecto={p.logros?.aspecto} className="text-sm" lineas={2} />
                 <p className="text-sm text-muted-foreground leading-snug">{p.estatusTexto}</p>
                 <p className="text-xs text-muted-foreground">{[p.pais, p.iglesia].filter(Boolean).join(" · ")}</p>
               </div>

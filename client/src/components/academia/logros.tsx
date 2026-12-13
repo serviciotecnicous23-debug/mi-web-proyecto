@@ -12,7 +12,7 @@ import {
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
-import { ENCUADRE_RANURA, Personaje3D, useRetrato } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, FotoPersonaje, Personaje3D, TituloPersonaje, useRetrato } from "@/components/academia/personaje3d";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
@@ -20,7 +20,7 @@ import {
   type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
 import {
-  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Conjunto3D, type Prenda3D,
+  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, esDeFoto, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Base, type Conjunto3D, type Prenda3D,
   type TramoCamino,
 } from "@shared/academia-personaje";
 
@@ -163,7 +163,7 @@ const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day
 
 // ---------------------------------------------------------------- la tarjeta de un logro
 
-export function TarjetaFamilia({ e, abierta, alTocar }: { e: EstadoFamilia; abierta: boolean; alTocar: () => void }) {
+export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia; abierta: boolean; alTocar: () => void; /** Hombre o mujer (para los títulos). */ base?: Base }) {
   const f = familiaLogro(e.id);
   if (!f) return null;
   const s = siguienteDe(f, e.rango, e.valor);
@@ -216,7 +216,7 @@ export function TarjetaFamilia({ e, abierta, alTocar }: { e: EstadoFamilia; abie
                     <span className="mt-1 flex flex-wrap gap-1">
                       {piezas.map((p) => (
                         <span key={p} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ganado ? "bg-amber-500/15 text-amber-800 dark:text-amber-200" : "bg-muted text-muted-foreground"}`}>
-                          {`Para tu personaje: ${nombrePrenda(p)}`}
+                          {`Para tu personaje: ${nombrePrenda(p, base)}`}
                         </span>
                       ))}
                     </span>
@@ -318,7 +318,8 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
   }, [cerrarYa]);
   // el revelado: la prenda (la más rara, si son varias) llega con el color de su rareza y, al rato, el personaje se la
   // pone con un destello, da una vuelta y salta; si el logro abre un gesto, lo hace. Con «reducir movimiento», nada de eso.
-  const vistas = nuevos[k] ? prendasDe(nuevos[k]).map(prenda3D).filter((p): p is Prenda3D => !!p) : [];
+  // (v7) el marco y el título no se ven en el cuerpo: no se revelan sobre el personaje, se muestran junto a su foto
+  const vistas = nuevos[k] ? prendasDe(nuevos[k]).map(prenda3D).filter((p): p is Prenda3D => !!p && !esDeFoto(p)) : [];
   const mejor = vistas.length ? vistas.reduce((a, b) => (b.rareza > a.rareza ? b : a)) : null;
   const revela = !!actual && !!mejor && !quieto;
   const [puestaEn, setPuestaEn] = useState(-1);
@@ -341,11 +342,16 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
   const prendas = prendasDe(n);
   // (si solo abre un gesto, lo hace en vez de saltar; con «reducir movimiento», tampoco)
   const gestoNuevo = vistas.length || quieto ? null : (prendas.find((id) => id.startsWith("gesto:"))?.slice(6) ?? null);
-  const nombres = prendas.map(nombrePrenda).filter(Boolean);
+  const nombres = prendas.map((id) => nombrePrenda(id, actual?.base)).filter(Boolean);
   // (v6) el premio de un conjunto que este logro dejó completo
   const completos = prendas.map(conjuntoDelPremio).filter((c): c is Conjunto3D => !!c);
   const yaLasTiene = !!actual && prendas.length > 0 && prendas.every((id) => prendaPuesta(actual, id));
   const conLoNuevo = actual ? conPrendas(actual, prendas) : null;
+  // (v7) si abre un marco o un título: cómo lo verán los demás en las clasificaciones
+  const deFoto = prendas.some((id) => {
+    const p = prenda3D(id);
+    return !!p && esDeFoto(p);
+  });
   const ultimo = k >= nuevos.length - 1;
   const ir = (href: string) =>
     cerrarYa(() => {
@@ -422,7 +428,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
               <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Para tu personaje</p>
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
                 {prendas.map((id) => {
-                  const nombre = nombrePrenda(id);
+                  const nombre = nombrePrenda(id, actual?.base);
                   const p = prenda3D(id);
                   const r = p ? RAREZAS[p.rareza - 1] : null;
                   return nombre ? (
@@ -433,6 +439,15 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
                   ) : null;
                 })}
               </p>
+              {deFoto && conLoNuevo && (
+                <span className="mx-auto mt-2 flex w-fit max-w-full items-center gap-2.5 rounded-2xl bg-background/85 px-3 py-2 text-left shadow-sm" data-testid="celebracion-foto">
+                  <FotoPersonaje aspecto={conLoNuevo} tam={52} />
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Así te verán en las clasificaciones</span>
+                    <TituloPersonaje aspecto={conLoNuevo} className="text-[13px]" />
+                  </span>
+                </span>
+              )}
               {!actual ? (
                 <>
                   <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje en 3D para ponértelo.</p>
@@ -624,7 +639,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
             <>
               {tramo ? (
                 <>
-                  <span className="block mt-1.5 text-xs font-semibold" data-testid="tarjeta-lo-proximo">{`Lo próximo: ${nombrePrenda(principalDe(tramo))}`}</span>
+                  <span className="block mt-1.5 text-xs font-semibold" data-testid="tarjeta-lo-proximo">{`Lo próximo: ${nombrePrenda(principalDe(tramo), r.aspecto?.base)}`}</span>
                   <Barra pct={tramo.pct} className="mt-1" />
                 </>
               ) : (

@@ -5,30 +5,33 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import {
-  Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon,
+  Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { useAcademiaEstado } from "@/components/academia/api";
+import { useAcademiaEstado, useInscripcion } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
-import { ENCUADRE_RANURA, Personaje3D, type Encuadre } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, FotoPersonaje, Personaje3D, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje3d";
+import { useAuth } from "@/hooks/use-auth";
+import { nombreDeCuadro } from "@shared/academia-honor";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type RespuestaLogros } from "@shared/academia-logros";
 import {
   BASES, COLORES_OJOS_3D, COLORES_PELO_3D, CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre,
-  conPrendas, conjunto3D, conjuntoDelPremio, gesto3D, nombrePrenda, piezasAbiertasDe, prenda3D, prendaAbierta, prendaPuesta, principalDe, requisitoCumplido, vestirSolo3D,
+  conPrendas, conjunto3D, conjuntoDelPremio, esDeFoto, gesto3D, nombrePrenda, piezasAbiertasDe, prenda3D, prendaAbierta, prendaPuesta, principalDe, requisitoCumplido, textoTitulo, vestirSolo3D,
   type Aspecto, type Base,
   type Conjunto3D, type Prenda3D, type RanuraAspecto, type Requisito3D, type TramoCamino,
 } from "@shared/academia-personaje";
 
-type Pestana = "tu" | "conjuntos" | RanuraAspecto | "pecho" | "gestos";
+type Pestana = "tu" | "conjuntos" | "foto" | RanuraAspecto | "pecho" | "gestos";
 
 const PESTANAS: { id: Pestana; nombre: string }[] = [
   { id: "tu", nombre: "Tú" },
   { id: "conjuntos", nombre: "Conjuntos" },
+  { id: "foto", nombre: "Marco y título" },
   ...RANURAS_3D.filter((r) => r.id !== "aura").map((r) => ({ id: r.id as Pestana, nombre: r.nombre })),
   { id: "pecho", nombre: RANURA_PECHO.nombre },
   { id: "aura", nombre: "Resplandor" },
@@ -39,6 +42,7 @@ const PESTANAS: { id: Pestana; nombre: string }[] = [
 const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
   tu: "busto",
   conjuntos: "cuerpo",
+  foto: "busto",
   torso: "medio",
   piernas: "piernas",
   pies: "piernas",
@@ -51,7 +55,10 @@ const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
 };
 
 /** Cómo se mira cada prenda en su miniatura. */
-const ENCUADRE: Record<RanuraAspecto | "pecho", Encuadre> = ENCUADRE_RANURA;
+const ENCUADRE = ENCUADRE_RANURA;
+
+/** Lo que dice la prueba de un marco o un título que todavía no tiene (no se ve en el cuerpo, sino junto a la foto). */
+const PRUEBA_FOTO = "Así te verían. Todavía no lo tienes.";
 
 const ICONO_GESTO: Record<string, LucideIcon> = {
   tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair,
@@ -562,14 +569,18 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
           className={`shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 flex items-center justify-center ${rareza ? "" : "border-border bg-amber-500/10"}`}
           style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
         >
-          {p ? (
+          {p?.ranura === "marco" ? (
+            <FotoPersonaje aspecto={conPrendas(a, [id])} tam={50} />
+          ) : p?.ranura === "titulo" ? (
+            <ScrollText className="w-7 h-7" style={{ color: rareza?.color }} aria-hidden />
+          ) : p ? (
             <Personaje3D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
           ) : (
             <Icono className="w-7 h-7 text-amber-700 dark:text-amber-300" aria-hidden />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-bold leading-tight">{nombrePrenda(id)}</span>
+          <span className="block text-[13px] font-bold leading-tight">{nombrePrenda(id, a.base)}</span>
           {c ? (
             <span className="block text-[11px] font-semibold leading-tight text-amber-700 dark:text-amber-300">{`Completa «${c.nombre}»`}</span>
           ) : (
@@ -584,6 +595,163 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
         </span>
       </button>
     </li>
+  );
+}
+
+// ---------------------------------------------------------------- el marco y el título (v7)
+
+/** Cómo lo ven los demás en las clasificaciones (sobre la vista grande, en la pestaña del marco y el título). */
+function ComoTeVen({ aspecto }: { aspecto: Aspecto }) {
+  const { user } = useAuth();
+  // (el mismo nombre corto del cuadro de honor: el primer nombre y el primer apellido de su inscripción)
+  const ficha = useInscripcion().data?.ficha;
+  const nombre: string = ficha?.nombres ? nombreDeCuadro(ficha.nombres, ficha.apellidos) : user?.displayName || user?.username || "Tú";
+  return (
+    <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 rounded-2xl border border-border bg-card/95 px-3 py-2 flex items-center gap-3 shadow-md" data-testid="vestidor-foto-vista">
+      <FotoPersonaje aspecto={aspecto} nombre={nombre} tam={52} />
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Así te ven en las clasificaciones</span>
+        <span className="block font-bold leading-tight truncate">{nombre}</span>
+        <TituloPersonaje aspecto={aspecto} className="text-[12px]" />
+      </span>
+    </div>
+  );
+}
+
+/** Cuántos títulos que le faltan se ven de entrada (los más cerca); los demás, con «Ver todos». */
+const TITULOS_CERCA = 6;
+
+/** La pestaña del marco y el título: los marcos con su foto y los títulos, los que tiene primero. */
+function MarcoYTitulo({
+  a, r, abiertos, probando, alPoner, alProbar,
+}: {
+  a: Aspecto;
+  r: RespuestaLogros;
+  abiertos: Abiertos;
+  probando: string | null;
+  alPoner: (c: Partial<Aspecto>) => void;
+  alProbar: (vista: Aspecto, x: Prenda3D) => void;
+}) {
+  const [todos, setTodos] = useState(false);
+  const marcos = PRENDAS_3D.filter((x) => x.ranura === "marco");
+  const titulos = PRENDAS_3D.filter((x) => x.ranura === "titulo");
+  const cuenta = (l: Prenda3D[]) => `Tienes ${l.filter((x) => x.req && prendaAbierta(x, abiertos)).length} de ${l.filter((x) => x.req).length}`;
+  const tiene = titulos.filter((x) => prendaAbierta(x, abiertos));
+  // (los que le faltan, del más cerca al más lejos)
+  const faltan = titulos
+    .filter((x) => !prendaAbierta(x, abiertos))
+    .map((x) => ({ x, pct: comoLoAbro(x.req, r).pct ?? 0 }))
+    .sort((p, q) => q.pct - p.pct)
+    .map((p) => p.x);
+  const verFaltan = todos ? faltan : faltan.slice(0, TITULOS_CERCA);
+  const tocar = (x: Prenda3D) => {
+    const ranura = x.ranura as "marco" | "titulo";
+    if (prendaAbierta(x, abiertos)) {
+      if (a[ranura] !== x.id) alPoner({ [ranura]: x.id });
+    } else alProbar({ ...a, [ranura]: x.id }, x);
+  };
+  return (
+    <div className="mt-3 grid gap-5" data-testid="vestidor-foto">
+      <section aria-labelledby="foto-marco">
+        <div className="flex items-baseline justify-between gap-2">
+          <p id="foto-marco" className="font-bold text-sm">Marco</p>
+          <p className="text-xs text-muted-foreground">{cuenta(marcos)}</p>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2" data-testid="vestidor-marcos">
+          {marcos.map((x) => {
+            const abierta = prendaAbierta(x, abiertos);
+            const puesta = a.marco === x.id;
+            const rareza = RAREZAS[x.rareza - 1];
+            return (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={puesta}
+                aria-label={abierta ? x.nombre : `${x.nombre}, todavía no lo tienes`}
+                onClick={() => tocar(x)}
+                className={`relative rounded-2xl border-2 px-1 pt-3 pb-2 flex flex-col items-center text-center ${
+                  puesta ? "border-amber-500 bg-amber-500/10" : probando === x.id ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+                }`}
+                data-testid={`marco-${x.id}`}
+              >
+                <span className={abierta ? "" : "opacity-60 grayscale-[.45]"}>
+                  <FotoPersonaje aspecto={{ ...a, marco: x.id }} tam={58} />
+                </span>
+                {x.req && x.rareza >= 2 ? (
+                  <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold leading-none text-muted-foreground">
+                    <span className="h-2 w-2 rounded-full" style={{ background: rareza.color }} aria-hidden />
+                    {rareza.nombre}
+                  </span>
+                ) : (
+                  <span className="mt-2 h-1 w-7 rounded-full" style={{ background: x.req ? rareza.color : "transparent" }} aria-hidden />
+                )}
+                <span className="mt-1 px-0.5 text-[11px] font-semibold leading-tight line-clamp-2 min-h-[2.2em]">{x.nombre}</span>
+                {!abierta && (
+                  <span className="absolute top-1.5 right-1.5 rounded-full bg-background/90 p-1 shadow-sm">
+                    <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                  </span>
+                )}
+                {puesta && (
+                  <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-500 p-1 text-white shadow-sm">
+                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="foto-titulo">
+        <div className="flex items-baseline justify-between gap-2">
+          <p id="foto-titulo" className="font-bold text-sm">Título</p>
+          <p className="text-xs text-muted-foreground">{cuenta(titulos)}</p>
+        </div>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="vestidor-titulos">
+          {[...tiene, ...verFaltan].map((x) => {
+            const abierta = prendaAbierta(x, abiertos);
+            const puesta = a.titulo === x.id;
+            const rareza = RAREZAS[x.rareza - 1];
+            return (
+              <li key={x.id}>
+                <button
+                  type="button"
+                  aria-pressed={puesta}
+                  onClick={() => tocar(x)}
+                  className={`w-full h-full rounded-2xl border-2 px-3 py-2.5 flex items-center gap-2.5 text-left ${
+                    puesta ? "border-amber-500 bg-amber-500/10" : probando === x.id ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+                  }`}
+                  data-testid={`titulo-${x.id}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-[14px] font-bold leading-tight ${!x.req ? "text-muted-foreground" : abierta ? TEXTO_RAREZA[x.rareza] : "text-foreground/70"}`}>
+                      {textoTitulo(x, a.base)}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1 text-[11px] leading-tight text-muted-foreground">
+                      {x.req && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: rareza.color }} aria-hidden />}
+                      <span className="min-w-0">{!x.req ? "Nada debajo de tu nombre" : abierta ? `${rareza.nombre} · ${comoSeAbre(x.req)}` : comoSeAbre(x.req)}</span>
+                    </span>
+                  </span>
+                  {!abierta && <Lock className="w-4 h-4 shrink-0 text-muted-foreground" />}
+                  {puesta && <Check className="w-4 h-4 shrink-0 text-amber-600" strokeWidth={3} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {faltan.length > TITULOS_CERCA && (
+          <button
+            type="button"
+            onClick={() => setTodos(!todos)}
+            className="mt-2 w-full h-10 rounded-2xl border border-border text-sm font-bold"
+            data-testid="titulos-todos"
+            aria-expanded={todos}
+          >
+            {todos ? "Ver solo los más cerca" : `Ver todos los que faltan (${faltan.length})`}
+          </button>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -661,10 +829,10 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
     const g = c ? null : id.startsWith("gesto:") ? id.slice(6) : null;
     const p = c || g ? null : prenda3D(id);
     if (!c && !g && !p) return;
-    const destino: Pestana = c ? "conjuntos" : g ? "gestos" : p!.ranura;
+    const destino: Pestana = c ? "conjuntos" : g ? "gestos" : esDeFoto(p!) ? "foto" : (p!.ranura as Pestana);
     setPestana(destino);
     if (c) probarConjunto(c, false);
-    else probar(conPrendas(a, [id]), id, req);
+    else probar(conPrendas(a, [id]), id, req, p && esDeFoto(p) ? PRUEBA_FOTO : undefined);
     if (g) lucirGesto(g);
     // (en el teléfono la pestaña puede quedar fuera de la fila: la fila se desliza hasta ella, sin mover la página)
     requestAnimationFrame(() => {
@@ -681,9 +849,11 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const ganables = [...PRENDAS_3D.filter((x) => x.req), ...GESTOS_3D.filter((g) => g.req)];
   const tiene = ganables.filter((x) => requisitoCumplido(x.req, abiertos)).length;
   const deRanura = (id: RanuraAspecto | "pecho") => PRENDAS_3D.filter((x) => x.ranura === id);
-  const deRopa = pestana !== "tu" && pestana !== "gestos" && pestana !== "conjuntos";
+  const deRopa = pestana !== "tu" && pestana !== "gestos" && pestana !== "conjuntos" && pestana !== "foto";
   const lista = deRopa ? deRanura(pestana) : [];
   const completos = CONJUNTOS_3D.filter((c) => requisitoCumplido({ conjunto: c.id }, abiertos)).length;
+  // (v7) el punto en «Marco y título»: ya ganó alguno y todavía no lleva ni marco ni título
+  const avisoFoto = a.marco === "marco:nada" && a.titulo === "titulo:nada" && PRENDAS_3D.some((x) => x.req && esDeFoto(x) && prendaAbierta(x, abiertos));
   const tieneAqui = pestana === "gestos" ? GESTOS_3D.filter((g) => requisitoCumplido(g.req, abiertos)).length : lista.filter((x) => prendaAbierta(x, abiertos)).length;
   const totalAqui = pestana === "gestos" ? GESTOS_3D.length : lista.length;
 
@@ -702,6 +872,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             className="w-full md:!h-[440px]"
             etiqueta="Tu personaje. Gíralo con el dedo o con las flechas."
           />
+          {pestana === "foto" && <ComoTeVen aspecto={prueba?.vista ?? a} />}
           <p className="pointer-events-none absolute left-3 top-2.5 text-[11px] font-semibold text-muted-foreground" data-testid="vestidor-estado" aria-live="polite">
             {estado === "guardando" ? "Guardando…" : estado === "guardado" ? "Guardado" : estado === "error" ? "No se pudo guardar" : ""}
           </p>
@@ -768,6 +939,9 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
               data-testid={`pestana-${t.id}`}
             >
               {t.nombre}
+              {t.id === "foto" && avisoFoto && pestana !== "foto" && (
+                <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle ring-2 ring-card" aria-label="tienes algo nuevo" data-testid="aviso-foto" />
+              )}
             </button>
           ))}
         </div>
@@ -776,6 +950,8 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           <p className="mt-3 text-xs text-muted-foreground">
             {pestana === "conjuntos"
               ? `Junta todas las piezas de un conjunto y ganas su premio. Tienes ${completos} de ${CONJUNTOS_3D.length} completos.`
+              : pestana === "foto"
+              ? "Lo que ven los demás en el cuadro de honor y en las clasificaciones: el marco alrededor de tu foto y el título debajo de tu nombre."
               : pestana === "pecho"
               ? `Puedes llevar hasta ${MAX_PECHO} a la vez sobre la ropa. Llevas ${a.pecho.length}. Tienes ${tieneAqui} de ${totalAqui}.`
               : pestana === "gestos"
@@ -825,6 +1001,15 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
               />
             ))}
           </ul>
+        ) : pestana === "foto" ? (
+          <MarcoYTitulo
+            a={a}
+            r={r}
+            abiertos={abiertos}
+            probando={prueba?.id ?? null}
+            alPoner={(c) => cambiar(c, true)}
+            alProbar={(vista, x) => probar(vista, x.id, x.req, PRUEBA_FOTO)}
+          />
         ) : pestana === "gestos" ? (
           <div className="mt-3 grid grid-cols-2 gap-2" data-testid="vestidor-gestos">
             {GESTOS_3D.map((g) => {
@@ -880,7 +1065,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           </div>
         )}
 
-        {(deRopa || pestana === "conjuntos") && (
+        {(deRopa || pestana === "conjuntos" || pestana === "foto") && (
           <div className="mt-5 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Rarezas">
             {RAREZAS.map((x) => (
               <span key={x.n} className="inline-flex items-center gap-1">

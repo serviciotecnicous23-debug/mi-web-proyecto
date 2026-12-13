@@ -194,13 +194,47 @@ tenga una pieza por ranura, que el premio solo se abra con todas, que se celebre
 dibujo de las escenas del banco no cambió (`fotos: "v3"`). Tarjeta de puntos: de 41 a 44 sobre 80 (colecciones, de 0
 a 3). Lo que falta en colecciones: la armadura de Dios (piezas nuevas) y conjuntos por temporada.
 
-## 9. El plan por fases
+## 9. Lo que cambió en la versión 7 (11-dic-2026): el marco y el título
+
+Antes, en el cuadro de honor y en las clasificaciones solo se veía la cara y el nombre: nada de lo ganado se lucía
+fuera de «Mi personaje». Ahora cada uno lleva un **marco** alrededor de su foto y un **título** debajo de su nombre,
+los dos ganados con los logros (como los marcos y los títulos de Roblox, Duolingo o los juegos de cartas).
+
+| Qué | Cuántos | Cómo se ganan |
+| --- | --- | --- |
+| Marcos | 9 (cedro y cobre, plata, estrellas, corona de olivo, zafiro, oro, llamas y gloria) | 2 con los especiales del primer paso y del día; los demás con rangos altos (Plata a Fuego) |
+| Títulos | 41 («Aprendiz», «Siervo fiel», «Más que vencedor», «Sabio y entendido», «Graduado de los cinco niveles»…) | de las cuatro rarezas; casi todos en rangos y especiales que no abrían nada |
+
+1. **Son prendas como las demás**, en dos ranuras nuevas que no se ven en el cuerpo (`RANURAS_FOTO`: `marco` y
+   `titulo`, en `PRENDAS_3D`). Así sirve todo lo que ya había: el servidor decide qué tiene abierto
+   (`normalizarAspecto`), se visten solos con lo más raro (`vestirSolo3D`), salen en el camino y se celebran con su
+   logro. Nada nuevo en la base: el aspecto ya se guardaba entero.
+2. **El título va en masculino o femenino** según el personaje (`nombreM` y `textoTitulo`): «Siervo fiel» o «Sierva
+   fiel», «Obrero aprobado» u «Obrera aprobada». Varios aluden a la Biblia en la RV1960: «buen siervo y fiel»
+   (Mateo 25:21), «más que vencedores» (Romanos 8:37), «sabio y entendido» (1 Reyes 3:12), «escriba diligente»
+   (Esdras 7:6) y «oro refinado en fuego» (Apocalipsis 3:18). Son títulos, no citas: no llevan la referencia.
+3. **Los marcos se dibujan en SVG** alrededor de la foto (`personaje3d/marcos.ts` y `MarcoDeFoto`): aros con brillo,
+   vetas de cedro, estrellas que titilan, la corona de olivo con su cinta, una gema abajo, llamas que se mueven y los
+   rayos de la gloria que giran despacio. Nada que parezca una cruz: estrellas y llamas en número impar, los rayos
+   fuera de los ejes y la corona abierta arriba (lo cuidan las pruebas de `marcos.test.ts`). Con «reducir
+   movimiento», quietos. El retrato guardado no cambia (`huellaAspecto` no los mira).
+4. **Dónde se ven**: el podio y la lista del cuadro de honor (con marco, el marco reemplaza el aro del puesto), la
+   comunidad, el perfil de cada estudiante y la clasificación de cada materia.
+5. **La pestaña «Marco y título»** del vestidor: los marcos con la foto de cada uno puesta y los títulos (los que tiene
+   primero; de los que faltan, los más cerca, y «Ver todos»). Encima, «Así te ven en las clasificaciones» con el nombre
+   del cuadro, la foto y el título; lo que falta se prueba ahí mismo. Un punto en la pestaña avisa al que ya ganó
+   alguno y todavía no lleva ninguno. La celebración muestra «Así te verán en las clasificaciones».
+
+El dibujo de las escenas del banco no cambió (`fotos: "v3"`). Tarjeta de puntos: de 44 a 45 sobre 80 (en las listas y
+el perfil, de 3 a 4). Lo que falta ahí: que la foto de las listas lo muestre con su gesto y un fondo que se gana.
+
+## 10. El plan por fases
 
 | Fase | Qué | Partes que suben |
 | --- | --- | --- |
 | A (v2, hecha) | Estudio de foto, cara viva, manos, rareza, cámara | cara, luz, vida, rareza |
 | B | **Ropa de hoy**: polos de los uniformes, camiseta, camisa, suéter, falda, vestido y toga, hechos sobre el cuerpo de los modelos (capas que siguen al esqueleto) en vez de chaquetas medievales; **tintes** que se ganan y se eligen por prenda | ropa, colores |
-| C (gestos en v3, revelado en v4, camino en v5, conjuntos en v6) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
+| C (gestos en v3, revelado en v4, camino en v5, conjuntos en v6, marco y título en v7) | **Gestos** hechos a mano en el motor (saludar, aplaudir, orar, alabar, reverencia); **revelado**: la prenda llega, se la pone y gira; **camino** con lo próximo que se abre; **conjuntos** con su premio; **marco y título** junto a la foto; **tarjeta para compartir** por WhatsApp | gestos, revelado, progreso, colecciones, social, compartir |
 | D | Más peinados (y velo o pañuelo), estatura y complexión, forma de ojos y cejas; medir en un teléfono modesto | pelo, cuerpo, cara, teléfono |
 
 Reglas que siguen valiendo en todas las fases: nada que parezca una cruz; nada se compra (todo se gana estudiando);

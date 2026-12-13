@@ -72,6 +72,13 @@ function esClase(s: string): boolean {
   return raras.length / t.length >= 0.5 && !/[áéíóúñ¿¡]/i.test(s);
 }
 
+/**
+ * El trazo de un dibujo SVG («M44.6 7C43.6 1.2…», «M{0} {1}A{2} …»): números y las letras de los comandos sueltas
+ * (nunca tres letras seguidas, como en una palabra), nada más.
+ */
+const esTrazoSvg = (n: string) =>
+  /^[Mm][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+
 /** ¿Parece un texto para personas (y no una clave, una clase, una ruta o código)? */
 export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (n.length < 2 || !tieneLetras(n)) return false;
@@ -83,6 +90,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
+  if (esTrazoSvg(n)) return false; // un dibujo
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -126,6 +134,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
+  if (esTrazoSvg(patron)) return; // un dibujo
   const c = (catalogos[cat] ??= {});
   const e = (c[patron] ??= { f: [], t: tipo });
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);

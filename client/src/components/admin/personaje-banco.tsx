@@ -30,6 +30,12 @@ export const VERSIONES_PERSONAJE: readonly VersionPersonaje[] = [
     nota: "Los conjuntos: 4 trajes y 2 colecciones con su premio (tres resplandores y tres medallas nuevas), su pestaña en el vestidor y el premio en el camino y en la celebración",
     fotos: "v3",
   },
+  {
+    id: "v7",
+    fecha: "11-dic-2026",
+    nota: "El marco y el título junto a la foto: 9 marcos y 41 títulos (en masculino y femenino) que se ganan con los logros y se ven en el cuadro de honor, el perfil y la clasificación de cada materia",
+    fotos: "v3",
+  },
 ];
 const ANTERIOR = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 2];
 const ACTUAL = VERSIONES_PERSONAJE[VERSIONES_PERSONAJE.length - 1];
@@ -109,11 +115,18 @@ export const EVALUACION_PERSONAJE: readonly Dimension[] = [
     id: "colecciones",
     nombre: "Colecciones y conjuntos",
     referencias: "Fortnite, Pokémon GO",
-    antes: 0,
+    antes: 3,
     ahora: 3,
     falta: "Ya hay 6 conjuntos (4 trajes y 2 colecciones, una de ellas la académica) con un premio que solo se gana completándolos: tres resplandores y tres medallas; tienen su pestaña en el vestidor y el premio sale en el camino y en la celebración. Falta la armadura de Dios (piezas nuevas) y conjuntos por temporada.",
   },
-  { id: "social", nombre: "En las listas y el perfil", referencias: "Bitmoji, Roblox, Duolingo", antes: 3, ahora: 3, falta: "Marco y título junto a la foto." },
+  {
+    id: "social",
+    nombre: "En las listas y el perfil",
+    referencias: "Bitmoji, Roblox, Duolingo",
+    antes: 3,
+    ahora: 4,
+    falta: "Ya lleva un marco alrededor de la foto y un título debajo del nombre (9 marcos y 41 títulos que se ganan) en el cuadro de honor, el perfil y la clasificación de cada materia. Falta que la foto de las listas lo muestre con su gesto y un fondo que se gana.",
+  },
   { id: "compartir", nombre: "Compartir", referencias: "Bitmoji (stickers), Memoji", antes: 0, ahora: 0, falta: "Una tarjeta con el personaje para WhatsApp." },
   { id: "telefono", nombre: "Rendimiento en el teléfono", referencias: "Duolingo (liviano)", antes: 3, ahora: 3, falta: "Medir en un teléfono modesto de verdad." },
 ];
