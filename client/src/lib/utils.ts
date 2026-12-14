@@ -1,5 +1,10 @@
 import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
+
+// Desde la 3.7.2, tailwind-merge vuelve a quitar el «leading-*» que va antes de un tamaño de letra («leading-none …
+// text-lg»), como en Tailwind 3: los títulos de tarjeta con «text-lg» quedaban más altos. Aquí el tamaño no le quita
+// el interlineado (así lo hace Tailwind 4 y así se ve la web). Es la opción que documenta la librería.
+const twMerge = extendTailwindMerge({ override: { conflictingClassGroups: { "font-size": [] } } })
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
