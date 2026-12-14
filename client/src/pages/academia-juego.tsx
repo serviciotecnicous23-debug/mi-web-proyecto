@@ -13,6 +13,7 @@ import { PRACTICAS, type JuegoPregunta, type JuegoVista } from "@shared/practica
 import { cargarJuego, guardarMarca } from "@/components/practicas/api";
 import { sonarBien, sonarFinal, sonarMal } from "@/components/practicas/sonido";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 type Juego = "carrera" | "racha";
 const NOMBRE: Record<Juego, string> = { carrera: "Carrera de la luz", racha: "Racha" };
@@ -183,6 +184,7 @@ function Partida({ juego, datos, materia, alTerminar, alSalir }: { juego: Juego;
 }
 
 export default function AcademiaJuego() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const { juego: param } = useParams<{ juego: string }>();
   const juego: Juego = param === "racha" ? "racha" : "carrera";
   const materia = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("materia") : null;

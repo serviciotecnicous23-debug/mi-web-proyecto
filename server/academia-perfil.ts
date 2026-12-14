@@ -30,6 +30,7 @@ import { claveFinal, claveIntegral, claveTrabajo, componentesDe, diaTexas, frena
 import { avancesPorAlumno, filasDe, permisoDe } from "./academia-direccion";
 import { resumenDe } from "./academia-actividades-datos";
 import { registrar } from "./academia-revision";
+import { ESTUDIO } from "@shared/academia-salon";
 
 const SQL_SEGUIMIENTO = `
 CREATE TABLE IF NOT EXISTS "academia_seguimiento" (
@@ -104,7 +105,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
   // de una en una: así el perfil no ocupa muchas conexiones a la vez (la ficha del alumno se pide al mismo tiempo)
   const uno = async (sql: string) => (await pool.query(sql, [id])).rows as any[];
   const al = await uno(`SELECT nivel, racha, racha_fecha, racha_gracia, mentor_user_id, inscrito_at FROM academia_alumnos WHERE user_id = $1`);
-  const est = await uno(`SELECT dia, minutos, sesiones FROM academia_estudio WHERE user_id = $1 ORDER BY dia`);
+  const est = await uno(`SELECT dia, LEAST(minutos + segundos / 60, ${ESTUDIO.porDia}) AS minutos, sesiones FROM academia_estudio WHERE user_id = $1 ORDER BY dia`);
   const meta = await uno(`SELECT minutos_semana FROM academia_estudio_meta WHERE user_id = $1`);
   const lec = await uno(`SELECT leccion_id, vista_at, abierta_at, completada_at, repaso, reflexion, video_seg FROM academia_lecciones WHERE user_id = $1`);
   const ints = await uno(`SELECT clave, intento, nota, objetiva, escrita, aciertos, de, respuestas, cerrado_at FROM academia_intentos WHERE user_id = $1 ORDER BY cerrado_at DESC`);

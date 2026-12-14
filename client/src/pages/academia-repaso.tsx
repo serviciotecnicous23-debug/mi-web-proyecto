@@ -12,6 +12,7 @@ import { CAJA_DOMINADO, NOMBRE_ACADEMIA, REPASO_VERSICULO_DIAS, type VersiculoRe
 import { responderRepasoVersiculo, useRepasoVersiculos, versiculoEstudio, versiculoParaRepasar, type VersiculoParaRepasar } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const cuando = (iso: string) => {
   const dias = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -99,6 +100,7 @@ function Repasar({ v, alTerminar }: { v: VersiculoRepaso; alTerminar: (materiaId
 }
 
 export default function AcademiaRepaso() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const qc = useQueryClient();
   const q = useRepasoVersiculos();
   useTituloAcademia("Mis versículos");

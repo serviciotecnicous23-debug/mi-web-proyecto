@@ -15,10 +15,12 @@ import { entregarEscrito, useEscrito } from "@/components/academia/api";
 import { EscritaCorregida } from "@/components/academia/examen";
 import { Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
 export default function AcademiaEscrito() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const { materiaId } = useParams<{ materiaId: string }>();
   const qc = useQueryClient();
   const q = useEscrito(materiaId);

@@ -15,6 +15,7 @@ import { BarraAvance, Cargando, PantallaCerrada, enlaceInscripcion } from "@/com
 import { useResumenDelDia } from "@/components/practicas/api";
 import { PRACTICAS } from "@shared/practicas";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const cuando = (iso: string) => {
   const dias = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -37,6 +38,7 @@ function SiguePractica({ n }: { n: number }) {
 }
 
 export default function AcademiaRepasoDia() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const qc = useQueryClient();
   const q = useRepasoDelDia(true);
   const practicaDia = useResumenDelDia(true);

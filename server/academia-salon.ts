@@ -7,7 +7,7 @@
 import type { Express } from "express";
 import { pool } from "./db";
 import { alumnoDe, diaTexas, frenar } from "./academia-comun";
-import { ESTUDIO, META_ESTUDIO, type EstudioVista } from "@shared/academia-salon";
+import { ESTUDIO, META_ESTUDIO, segundosAceptados, type EstudioVista } from "@shared/academia-salon";
 import { rachaDeDias } from "@shared/academia-perfil";
 
 export const SALON_SQL = `
@@ -22,7 +22,30 @@ CREATE TABLE IF NOT EXISTS "academia_estudio_meta" (
   "user_id" integer PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE,
   "minutos_semana" integer NOT NULL DEFAULT 120
 );
+-- (13-dic) el tiempo que se cuenta solo (lecciones, prácticas, exámenes, repasos), en segundos; los minutos del día son
+-- los del reloj de enfoque más estos, con el tope del día
+ALTER TABLE "academia_estudio" ADD COLUMN IF NOT EXISTS "segundos" integer NOT NULL DEFAULT 0;
 `;
+
+/** Cuándo se aceptó el último envío automático de cada alumno (en memoria: al reiniciar, el primero vale hasta el tope). */
+const ultimoAuto = new Map<number, number>();
+
+/** (13-dic) Suma al día del alumno los segundos de estudio que se contaron solos, nunca más que el tiempo que pasó de
+ *  verdad (segundosAceptados) ni más que el tope del día. Devuelve los segundos que sumó. */
+export async function sumarEstudioAuto(userId: number, pedidos: unknown): Promise<number> {
+  const ahora = Date.now();
+  const previo = ultimoAuto.get(userId);
+  const seg = segundosAceptados(pedidos, previo == null ? null : ahora - previo);
+  if (seg <= 0) return 0;
+  if (ultimoAuto.size > 20_000) ultimoAuto.clear();
+  ultimoAuto.set(userId, ahora);
+  await pool.query(
+    `INSERT INTO academia_estudio (user_id, dia, segundos) VALUES ($1, $2, LEAST($3::int, $4::int))
+     ON CONFLICT (user_id, dia) DO UPDATE SET segundos = LEAST(academia_estudio.segundos + $3::int, $4::int)`,
+    [userId, diaTexas(), seg, ESTUDIO.porDia * 60],
+  );
+  return seg;
+}
 
 /** Un día de Texas (YYYY-MM-DD) movido `k` días (la cuenta se hace sobre la fecha: los cambios de horario no la mueven). */
 export function moverDia(dia: string, k: number): string {
@@ -47,9 +70,9 @@ export function rachaDe(dias: Set<string>, hoy = new Date()): number {
 async function vistaDe(userId: number): Promise<EstudioVista> {
   const dias = ultimosDias(7);
   const [{ rows }, { rows: meta }, { rows: todos }] = await Promise.all([
-    pool.query(`SELECT dia, minutos FROM academia_estudio WHERE user_id = $1 AND dia = ANY($2::text[])`, [userId, dias]),
+    pool.query(`SELECT dia, LEAST(minutos + segundos / 60, ${ESTUDIO.porDia}) AS minutos FROM academia_estudio WHERE user_id = $1 AND dia = ANY($2::text[])`, [userId, dias]),
     pool.query(`SELECT minutos_semana FROM academia_estudio_meta WHERE user_id = $1`, [userId]),
-    pool.query(`SELECT dia FROM academia_estudio WHERE user_id = $1 AND minutos > 0 ORDER BY dia DESC LIMIT 400`, [userId]),
+    pool.query(`SELECT dia FROM academia_estudio WHERE user_id = $1 AND (minutos > 0 OR segundos >= 60) ORDER BY dia DESC LIMIT 400`, [userId]),
   ]);
   const por = new Map(rows.map((r: any) => [r.dia as string, Number(r.minutos)]));
   const semana = dias.map((dia) => ({ dia, minutos: por.get(dia) ?? 0 }));
@@ -63,6 +86,20 @@ async function vistaDe(userId: number): Promise<EstudioVista> {
 }
 
 export function registerAcademiaSalonRoutes(app: Express) {
+  // (13-dic) El tiempo de estudio que se cuenta solo en las prácticas, los exámenes, los repasos, el cuaderno y los
+  // escritos (client/src/components/academia/estudio-auto.ts). Las lecciones lo suman con su tiempo de lectura.
+  app.post("/api/academia/estudio/auto", async (req, res) => {
+    try {
+      const a = await alumnoDe(req, res);
+      if (!a) return;
+      if (frenar(`eauto:${a.userId}`, 3_000)) return res.json({ ok: true, segundos: 0 });
+      res.json({ ok: true, segundos: await sumarEstudioAuto(a.userId, req.body?.segundos) });
+    } catch (err) {
+      console.error("[academia] estudio (automático):", err);
+      res.sendStatus(500);
+    }
+  });
+
   // Mi tiempo de estudio: hoy, la semana, la meta y los días seguidos.
   app.get("/api/academia/estudio", async (req, res) => {
     try {
