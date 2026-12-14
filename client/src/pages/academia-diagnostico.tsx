@@ -55,7 +55,7 @@ export default function AcademiaDiagnostico() {
         <Volver a="/academia" texto="Academia" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-orange-500" /> Prueba diagnóstica</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-orange-500" /> Prueba diagnóstica</h1>
           <p className="text-muted-foreground mt-2">
             Unas preguntas de cada materia para saber por dónde te conviene empezar y qué materias ya conoces. Solo sugiere: no aprueba nada ni cambia tu
             avance.

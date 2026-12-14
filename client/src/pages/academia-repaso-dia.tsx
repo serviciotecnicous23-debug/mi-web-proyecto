@@ -109,7 +109,7 @@ export default function AcademiaRepasoDia() {
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="repaso-del-dia">
         <Volver a="/academia/salon" texto="Mi salón" />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3 flex items-center gap-2"><Brain className="w-8 h-8 text-orange-500" /> Repaso del día</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2"><Brain className="w-8 h-8 text-orange-500" /> Repaso del día</h1>
         <p className="text-muted-foreground mt-2">
           Las preguntas de las lecciones que ya terminaste vuelven a los {REPASO_PREGUNTA_DIAS.slice(0, -1).join(", ")} y {REPASO_PREGUNTA_DIAS[REPASO_PREGUNTA_DIAS.length - 1]} días,
           mezcladas entre materias: recordar en días espaciados es lo que más ayuda a no olvidar. No pone nota.

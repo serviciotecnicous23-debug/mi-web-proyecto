@@ -35,7 +35,7 @@ export default function AcademiaAcompanados() {
         <Volver a="/academia/salon" texto="Mi salón" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA} · Mentor</p>
-          <h1 className="heading-display font-display text-3xl md:text-4xl mt-1" data-testid="acompanados-titulo">Mis acompañados</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1" data-testid="acompanados-titulo">Mis acompañados</h1>
           <p className="text-sm text-muted-foreground mt-2 max-w-2xl">
             Las personas que acompañas en la academia. Ves su avance, no sus notas ni sus datos de contacto. Si alguien tiene materias en curso y
             no estudia hace {umbral} días o más, aparece primero, para que le des una palabra de ánimo.

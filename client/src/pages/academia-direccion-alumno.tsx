@@ -247,7 +247,7 @@ export default function AcademiaDireccionAlumno() {
           {d.ficha?.foto && <img src={d.ficha.foto} alt={`Foto del carné de ${a.nombre}`} className="w-16 h-20 sm:w-20 sm:h-[100px] rounded-xl object-cover border border-orange-500/40 shrink-0" data-testid="alumno-foto" />}
           <div className="min-w-0">
             <p className="data-label text-orange-600 dark:text-orange-300">Matrícula {a.matricula}</p>
-            <h1 className="heading-display font-display text-2xl sm:text-4xl mt-1 leading-tight" data-testid="alumno-nombre">{a.nombre}</h1>
+            <h1 className="titulo-academia text-2xl sm:text-4xl mt-1 leading-tight" data-testid="alumno-nombre">{a.nombre}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
               <ChipEstatus e={a.estatus} />
               <span className="text-muted-foreground">Última actividad {hace(a.ultima)}</span>

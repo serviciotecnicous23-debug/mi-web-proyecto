@@ -150,7 +150,7 @@ export default function AcademiaCarne() {
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia/salon" texto="Mi salón" />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-orange-500" /> Mi carné</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-orange-500" /> Mi carné</h1>
         <p className="text-sm text-muted-foreground mb-5">Tu carné de estudiante de la academia, con su código QR para verificarlo.</p>
         {donde.enApp && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm mb-4 flex gap-2.5" role="note" data-testid="carne-aviso-app">

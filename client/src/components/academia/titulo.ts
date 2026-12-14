@@ -19,4 +19,12 @@ export function useTituloAcademia(titulo?: string | null): void {
       document.title = antes;
     };
   }, [titulo]);
+  // (13-dic) la zona de la academia, para su estilo propio (styles.css, «la academia por fuera»)
+  useEffect(() => {
+    const html = document.documentElement;
+    html.dataset.zona = "academia";
+    return () => {
+      delete html.dataset.zona;
+    };
+  }, []);
 }

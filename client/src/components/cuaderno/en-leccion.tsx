@@ -235,9 +235,14 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor }: { le
 
       {/* fijo en una caja aparte: el botón con fuego lleva position: relative */}
       <div className={`fixed z-40 right-4 bottom-24 md:bottom-6 ${sel ? "hidden" : ""}`}>
-        <Button onClick={() => setAbierto(true)} className="rounded-full shadow-lg fire-btn-primary h-12 px-5" data-testid="cuaderno-abrir" aria-label="Abrir mi cuaderno de esta lección">
-          <NotebookPen className="w-5 h-5 mr-1.5" /> Cuaderno
-          {resaltados.length > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-xs">{resaltados.length}</span>}
+        {/* (13-dic) en el teléfono, un círculo: tapa mucho menos texto de la lección que la píldora con el nombre */}
+        <Button onClick={() => setAbierto(true)} className="rounded-full shadow-lg fire-btn-primary h-12 w-12 p-0 md:w-auto md:px-5" data-testid="cuaderno-abrir" aria-label="Abrir mi cuaderno de esta lección">
+          <NotebookPen className="w-5 h-5 md:mr-1.5" /> <span className="hidden md:inline">Cuaderno</span>
+          {resaltados.length > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-5 h-5 rounded-full bg-white text-orange-700 px-1 text-xs font-bold flex items-center justify-center shadow md:static md:ml-1.5 md:bg-white/25 md:text-white md:shadow-none">
+              {resaltados.length}
+            </span>
+          )}
         </Button>
       </div>
 

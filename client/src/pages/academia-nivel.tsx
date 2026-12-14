@@ -131,7 +131,7 @@ export default function AcademiaNivel() {
         <div>
           <Volver a="/academia" texto="Academia" />
           <p className="data-label mt-4">Nivel {nv.n} · {nv.para}</p>
-          <h1 className="heading-display font-display text-3xl md:text-5xl mt-1">{nv.nombre}</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1">{nv.nombre}</h1>
           <p className="text-muted-foreground mt-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-orange-500" /> {nv.recibe}</p>
         </div>
 

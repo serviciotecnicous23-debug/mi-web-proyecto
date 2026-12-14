@@ -4,7 +4,7 @@
 // dice de qué materia y de qué lección es.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowLeft, BookMarked, BookOpen, Clock, ExternalLink, FileText, Headphones, Layers, Library, Search, SearchX, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, ExternalLink, FileText, Headphones, Layers, Library, Search, SearchX, Video, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -96,6 +96,45 @@ function Recurso({ r, ts }: { r: RecursoListado; ts: string[] }) {
   );
 }
 
+/** (13-dic) Los recursos de una materia, plegados (el patrón del acordeón): con las 105 materias abiertas la página medía
+ *  más de 100 pantallas en el teléfono. Se abren solos al buscar, al elegir una materia o si quedan pocas. */
+function GrupoRecursos({ g, ts, abiertoInicial }: { g: { id: string; lugar: string; titulo: string; lista: RecursoListado[] }; ts: string[]; abiertoInicial: boolean }) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const panel = `recursos-panel-${g.id}`;
+  return (
+    <section className="rounded-2xl border border-border/70 bg-card/40" data-testid={`recursos-grupo-${g.id}`}>
+      <h2 id={`recursos-${g.id}`}>
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          aria-controls={panel}
+          className="w-full flex items-center gap-3 p-4 text-left min-h-[64px] rounded-2xl hover:bg-muted/40 transition-colors"
+          data-testid={`recursos-plegar-${g.id}`}
+        >
+          <Library className="w-5 h-5 shrink-0 text-orange-500" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block data-label text-orange-600 dark:text-orange-300">{g.lugar}</span>
+            <span className="block titulo-academia text-lg mt-0.5">{g.titulo}</span>
+            <span className="block text-xs text-muted-foreground mt-1 font-normal">{resumenDe(g.lista)}</span>
+          </span>
+          <ChevronDown className={`w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+      </h2>
+      {abierto && (
+        <div id={panel} className="px-3 pb-4 sm:px-4">
+          <ul className="grid gap-3 md:grid-cols-2">
+            {g.lista.map((r, i) => <Recurso key={`${r.url ?? r.titulo}-${i}`} r={r} ts={ts} />)}
+          </ul>
+          <Link href={`/academia/materia/${g.id}`} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2">
+            Ir a la materia <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AcademiaRecursos() {
   const q = useQuery<RecursosAcademia, ErrorAcademia>({ queryKey: ["academia", "recursos"], queryFn: () => pedir("GET", "/api/academia/recursos"), retry: false });
   const search = useSearch();
@@ -158,7 +197,7 @@ export default function AcademiaRecursos() {
         <div className="hero-grid-bg absolute inset-0" />
         <div className="relative z-10 max-w-6xl mx-auto px-4">
           <Volver a="/academia/catalogo" texto="Catálogo" />
-          <h1 className="heading-display font-display text-4xl md:text-5xl mt-2" data-testid="recursos-titulo">Recursos de estudio</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="recursos-titulo">Recursos de estudio</h1>
           <p className="text-muted-foreground mt-2">
             {todos.length} recursos de las materias: {resumenDe(todos)}.
           </p>
@@ -221,18 +260,11 @@ export default function AcademiaRecursos() {
             <Button variant="outline" className="mt-4" onClick={() => { setTexto(""); setTipo("todos"); setLugar("todo"); setMateria(null); }}>Quitar la búsqueda y los filtros</Button>
           </div>
         ) : (
-          <div className="space-y-8">
-            {grupos.map((g) => (
-              <section key={g.id} aria-labelledby={`recursos-${g.id}`}>
-                <p className="data-label text-orange-600 dark:text-orange-300">{g.lugar}</p>
-                <h2 id={`recursos-${g.id}`} className="font-display text-xl font-bold mb-3 flex items-center gap-2">
-                  <Library className="w-5 h-5 text-orange-500" /> <Link href={`/academia/materia/${g.id}`} className="hover:underline">{g.titulo}</Link>
-                </h2>
-                <ul className="grid gap-3 md:grid-cols-2">
-                  {g.lista.map((r, i) => <Recurso key={`${r.url ?? r.titulo}-${i}`} r={r} ts={ts} />)}
-                </ul>
-              </section>
-            ))}
+          <div className="space-y-3">
+            {grupos.map((g) => {
+              const abrirTodo = ts.length > 0 || materia != null || grupos.length <= 3;
+              return <GrupoRecursos key={`${g.id}-${abrirTodo}`} g={g} ts={ts} abiertoInicial={abrirTodo} />;
+            })}
           </div>
         )}
       </div>

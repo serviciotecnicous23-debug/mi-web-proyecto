@@ -121,7 +121,7 @@ export default function AcademiaRepaso() {
         <Volver a="/academia/salon" texto="Mi salón" />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Sparkles className="w-8 h-8 text-orange-500" /> Mis versículos</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Sparkles className="w-8 h-8 text-orange-500" /> Mis versículos</h1>
           <p className="text-muted-foreground mt-2">
             Cada versículo que aprendes vuelve a los {REPASO_VERSICULO_DIAS.join(", ").replace(/, (\d+)$/, " y $1")} días, para que no se olvide. Si lo armas bien,
             pasa al siguiente repaso; si no, vuelve mañana. Al pasar el último, queda dominado.

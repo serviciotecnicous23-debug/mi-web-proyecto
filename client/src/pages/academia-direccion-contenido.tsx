@@ -606,7 +606,7 @@ export default function AcademiaDireccionContenido() {
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <p className="data-label text-orange-600 dark:text-orange-300">{m.nivel ? `Nivel ${m.nivel}` : "Especialidad"} · Revisión del contenido</p>
-            <h1 className="heading-display font-display text-3xl md:text-4xl mt-1" data-testid="contenido-titulo">{m.titulo}</h1>
+            <h1 className="titulo-academia text-3xl md:text-4xl mt-1" data-testid="contenido-titulo">{m.titulo}</h1>
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{m.resumen}</p>
             {m.memoria && <p className="text-sm mt-1">Versículo de memoria: <strong>{m.memoria}</strong></p>}
           </div>

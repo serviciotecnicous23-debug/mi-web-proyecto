@@ -283,13 +283,14 @@ export default function AcademiaMateria() {
 
   return (
     <Layout>
-      <section className="relative overflow-hidden section-aurora pt-10 pb-12">
+      {/* (13-dic) más compacto en el teléfono: «Tu nota» queda a la vista sin bajar */}
+      <section className="relative overflow-hidden section-aurora pt-6 pb-5 md:pt-10 md:pb-10">
         <div className="relative z-10 max-w-4xl mx-auto px-4">
           <Volver a="/academia" texto="Academia" />
           <p className="data-label mt-5">
             {m.nivel ? `Nivel ${m.nivel}` : ["Especialidad", d.lugar.especialidad?.nombre].filter(Boolean).join(" · ")} · Materia {m.orden}
           </p>
-          <h1 className="heading-display font-display text-3xl md:text-5xl mt-2 mb-3" data-testid="materia-titulo">{m.titulo}</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-2 mb-3" data-testid="materia-titulo">{m.titulo}</h1>
           <p className="text-lg text-muted-foreground max-w-3xl">{m.resumen}</p>
           <div className="flex flex-wrap items-center gap-3 mt-4">
             <ChipEstado estado={d.estado} />
@@ -363,13 +364,13 @@ export default function AcademiaMateria() {
             <p className="text-sm text-orange-700 dark:text-orange-300 mt-3">Para inscribirte te falta {d.requisitos.join(" y ")}.</p>
           )}
           {aviso && <p className="text-sm text-orange-700 dark:text-orange-300 mt-3" role="alert">{aviso}</p>}
-          {inscrito && d.inscrita && <p className="text-xs text-muted-foreground mt-4" data-testid="materia-inscrita-desde">Inscrito desde el {fechaLarga(d.inscrita)}.</p>}
+          {inscrito && d.inscrita && <p className="text-xs text-muted-foreground mt-3" data-testid="materia-inscrita-desde">Inscrito desde el {fechaLarga(d.inscrita)}.</p>}
         </div>
       </section>
 
       {d.vistaPrevia && <AvisoVistaPrevia />}
 
-      <div className="max-w-4xl mx-auto px-4 py-10 space-y-8">
+      <div className="max-w-4xl mx-auto px-4 pt-4 pb-10 md:py-10 space-y-6 md:space-y-8">
         {!m.disponible && <EnPreparacion d={d} />}
         {m.disponible && !inscrito && d.docente && (
           <div className="glass-card p-4 flex items-start gap-3 border border-sky-500/30" role="note" data-testid="materia-vista-docente">

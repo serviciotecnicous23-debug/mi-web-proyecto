@@ -109,7 +109,7 @@ export default function AcademiaPersonaje() {
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16" data-testid="vestidor">
         <Volver a="/academia/logros" texto="Mis logros" porRuta />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3">Mi personaje</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-3">Mi personaje</h1>
         {!conSesion ? (
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">
             <Lock className="w-8 h-8 mx-auto text-muted-foreground" />

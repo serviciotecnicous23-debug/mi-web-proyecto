@@ -72,7 +72,7 @@ export default function AcademiaLogros() {
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
         <Volver a="/academia/practicar" texto="Practicar" />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3 flex items-center gap-2">
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
           <Trophy className="w-8 h-8 text-amber-500" /> Mis logros
         </h1>
 

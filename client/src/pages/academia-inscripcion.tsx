@@ -555,7 +555,7 @@ export default function AcademiaInscripcion() {
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia" texto="Academia" />
         <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
-        <h1 className="heading-display font-display text-3xl md:text-5xl mt-1 mb-6" data-testid="inscripcion-titulo">{titulo}</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-1 mb-6" data-testid="inscripcion-titulo">{titulo}</h1>
 
         {!sinSesion && !d ? (
           <p className="glass-card p-5">{q.error?.message ?? "No se pudo cargar tu inscripción."}</p>
