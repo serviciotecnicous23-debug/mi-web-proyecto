@@ -40,6 +40,22 @@ test("la letra del carné está (Liberation Sans de pdfjs-dist)", () => {
   for (const v of ["Regular", "Bold", "Italic", "BoldItalic"]) assert.ok(fs.existsSync(path.join(carpeta!, `LiberationSans-${v}.ttf`)), v);
 });
 
+// Con @napi-rs/canvas 1.2 todo salía en negrita cursiva (las cuatro variantes van bajo un mismo nombre): por eso está
+// fijada en 1.1.1. Si una actualización vuelve a romper el peso o el estilo, se nota aquí.
+test("la letra del carné respeta la negrita y la cursiva", async () => {
+  await dibujarCarne(BASE); // registra «Carne Sans» como lo hace el servidor
+  const importado: any = await import("@napi-rs/canvas");
+  const { createCanvas, GlobalFonts } = importado.createCanvas ? importado : importado.default;
+  assert.ok(GlobalFonts.has("Carne Sans"));
+  const dibujos = ["", "bold ", "italic ", "italic bold "].map((estilo) => {
+    const ctx = createCanvas(600, 60).getContext("2d");
+    ctx.font = `${estilo}32px "Carne Sans"`;
+    ctx.fillText("Academia 2 Timoteo ñ", 5, 42);
+    return Buffer.from(ctx.getImageData(0, 0, 600, 60).data).toString("base64");
+  });
+  assert.equal(new Set(dibujos).size, 4, "normal, negrita, cursiva y negrita cursiva deben verse distintas");
+});
+
 test("las dos caras son PNG de 1012 × 638 a 300 ppp", async () => {
   const caras = await dibujarCarne(BASE);
   for (const [que, b] of Object.entries(caras)) {
