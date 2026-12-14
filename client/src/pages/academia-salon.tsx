@@ -189,7 +189,8 @@ function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }
     else paso = { href: `/academia/materia/${id}`, texto: "Lecciones terminadas: mira lo que falta", icono: CheckCircle2 };
   }
   return (
-    <div className="glass-card p-4 flex flex-col gap-2.5" data-testid={`salon-materia-${id}`}>
+    // min-w-0: el «Sigue: …» largo se corta con «…» en vez de ensanchar la tarjeta (en el teléfono se salía unos 10 px)
+    <div className="glass-card p-4 flex flex-col gap-2.5 min-w-0" data-testid={`salon-materia-${id}`}>
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground">{lugar}</p>
@@ -638,7 +639,7 @@ export default function AcademiaSalon() {
               }
             />
             {enCurso.length > 0 ? (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {enCurso.map((m) => (
                   <MateriaEnCurso key={m.id} id={m.id} resumen={m} />
                 ))}
@@ -699,7 +700,7 @@ export default function AcademiaSalon() {
 
         {/* el tiempo de estudio y el cuaderno */}
         <Bloque i={7}>
-          <div className="mt-6 grid gap-3 lg:grid-cols-2 items-start">
+          <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2 items-start">
             <SesionDeEstudio inscrito={inscrito} />
             <MiCuaderno />
           </div>
@@ -708,7 +709,7 @@ export default function AcademiaSalon() {
         {!!docs.data?.length && (
           <section className="mt-6" aria-labelledby="salon-certificados">
             <Titulo id="salon-certificados" texto="Mis certificados" icono={Award} />
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {docs.data.slice(0, 6).map((d) => (
                 <li key={d.codigo}>
                   <Link href={`/academia/certificado/${d.codigo}`} className="glass-card p-3 flex items-center gap-2 hover:border-orange-500/50 transition" data-testid="certificado-enlace">
