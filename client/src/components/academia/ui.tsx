@@ -6,6 +6,7 @@ import { BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, Headphones,
 import { LinkEmbed } from "@/components/media/LinkEmbed";
 import { Layout } from "@/components/layout";
 import { VideoYouTube } from "./video-youtube";
+import { EmblemaAcademia } from "./emblema";
 import { LEMA, NOMBRE_MEDALLA, calificacion, type BloqueVista, type EstadoMateria, type Medalla, idYouTube } from "@shared/academia-base";
 import { conMarcas, type Marca } from "@/components/cuaderno/marcas";
 
@@ -44,12 +45,13 @@ export function BarraAvance({ valor, de, etiqueta }: { valor: number; de: number
   return (
     <div className="w-full" role="progressbar" aria-valuemin={0} aria-valuemax={de} aria-valuenow={valor} aria-label={etiqueta ?? `${valor} de ${de}`}>
       <div className="h-2 rounded-full bg-muted overflow-hidden">
+        {/* (13-dic) lo hecho brilla y un reflejo corre por encima (styles.css, av-barra) */}
         <motion.div
-          className="h-full rounded-full"
+          className={`h-full rounded-full ${pct > 0 ? "av-barra" : ""}`}
           initial={quieto ? false : { width: 0 }}
           animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-          style={{ background: "linear-gradient(90deg,#ff7a1a,#ffb347)" }}
+          transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.15 }}
+          style={{ background: "linear-gradient(90deg,#ea580c,#ff7a1a 45%,#ffb347)" }}
         />
       </div>
       {etiqueta && <p className="text-xs text-muted-foreground mt-1">{etiqueta}</p>}
@@ -120,8 +122,9 @@ export function PantallaCerrada({ mensaje }: { mensaje?: string }) {
 export function Cargando() {
   return (
     <Layout>
+      {/* (13-dic) el emblema vivo de la academia mientras carga */}
       <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Cargando">
-        <div className="w-8 h-8 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
+        <EmblemaAcademia animado className="w-16 h-16 drop-shadow-[0_0_18px_rgba(249,115,22,0.35)]" />
       </div>
     </Layout>
   );

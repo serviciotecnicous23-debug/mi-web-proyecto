@@ -2087,3 +2087,109 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 html[data-zona="academia"] .glass-card::before {
   display: none;
 }
+
+/* ── La academia viva (13-dic-2026, pedido de Luis: animaciones, íconos y botones más profesionales; docs/academia-rediseno.md) ──
+   Solo transform y opacity (los mueve la tarjeta gráfica, también en el teléfono). Con «reducir movimiento», todo quieto. */
+
+/* El emblema animado: la llama ondea desde su base, su corazón late, el brillo respira y suben chispas. */
+.av-llama { transform-box: view-box; transform-origin: 32px 41px; animation: av-llama 2.6s ease-in-out infinite; }
+.av-nucleo { transform-box: view-box; transform-origin: 32px 39px; animation: av-nucleo 1.9s ease-in-out infinite; }
+.av-brillo { animation: av-brillo 2.6s ease-in-out infinite; }
+.av-chispa { opacity: 0; animation: av-chispa 2.8s ease-out infinite; }
+@keyframes av-llama {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.97, 1.04) skewX(-2deg); }
+  50% { transform: scale(1.02, 0.97) skewX(1.5deg); }
+  75% { transform: scale(0.98, 1.03) skewX(-1deg); }
+}
+@keyframes av-nucleo {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(0.88, 0.94); opacity: 0.7; }
+}
+@keyframes av-brillo {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.7; }
+}
+@keyframes av-chispa {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--av-dx, 0px), -22px) scale(0.3); opacity: 0; }
+}
+
+/* El encabezado del salón: dos luces que se mueven despacio y brasas que suben. */
+.av-aurora { animation: av-aurora 14s ease-in-out infinite alternate; }
+.av-aurora-2 { animation-duration: 19s; animation-direction: alternate-reverse; }
+@keyframes av-aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-18%, 12%, 0) scale(1.15); }
+  100% { transform: translate3d(10%, -8%, 0) scale(0.95); }
+}
+.av-brasa {
+  position: absolute;
+  bottom: -6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fef3c7 0%, #f59e0b 45%, rgb(234 88 12 / 0) 72%);
+  opacity: 0;
+  pointer-events: none;
+  animation: av-brasa var(--av-dur, 6s) linear var(--av-pausa, 0s) infinite;
+}
+@keyframes av-brasa {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  12% { opacity: 0.95; }
+  70% { opacity: 0.55; }
+  100% { transform: translate3d(var(--av-dx, 12px), -170px, 0) scale(0.35); opacity: 0; }
+}
+
+/* El anillo de fuego alrededor de la foto del alumno: un degradado cónico que gira. */
+.av-anillo { background: conic-gradient(from 0deg, #fbbf24, #f97316, #dc2626, #f97316, #fbbf24); animation: av-gira 7s linear infinite; }
+@keyframes av-gira { to { transform: rotate(360deg); } }
+
+/* La llama de la racha titila. */
+.av-titila { transform-origin: 50% 90%; animation: av-titila 1.6s ease-in-out infinite; }
+@keyframes av-titila {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.08, 1.14) rotate(-4deg); }
+  60% { transform: scale(0.96, 1.02) rotate(3deg); }
+}
+
+/* Un destello pasa por los botones principales de la academia al tocarlos (y, en el principal del salón, cada pocos segundos). */
+html[data-zona="academia"] .fire-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.42) 50%, transparent 65%);
+  transform: translateX(-130%);
+}
+html[data-zona="academia"] .fire-btn-primary:hover::after,
+html[data-zona="academia"] .fire-btn-primary:focus-visible::after { animation: av-destello 0.85s ease; }
+html[data-zona="academia"] .fire-btn-primary.av-destello-solo::after { animation: av-destello-cada 6s ease-in-out 1.5s infinite; }
+@keyframes av-destello { from { transform: translateX(-130%); } to { transform: translateX(130%); } }
+@keyframes av-destello-cada {
+  0% { transform: translateX(-130%); }
+  18%, 100% { transform: translateX(130%); }
+}
+
+/* La barra de avance: lo hecho brilla y un reflejo corre por encima. */
+.av-barra { position: relative; overflow: hidden; box-shadow: 0 0 10px rgb(255 122 26 / 0.45); }
+.av-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  transform: translateX(-100%);
+  animation: av-barra 2.8s ease-in-out 0.8s infinite;
+}
+@keyframes av-barra {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-llama, .av-nucleo, .av-brillo, .av-aurora, .av-anillo, .av-titila, .av-barra::after,
+  html[data-zona="academia"] .fire-btn-primary::after { animation: none !important; }
+  .av-chispa, .av-brasa { animation: none !important; opacity: 0; }
+}
