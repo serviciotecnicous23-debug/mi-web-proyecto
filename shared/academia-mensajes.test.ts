@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLANTILLAS, cargoDe, diasDesde, entraEnGrupo, rellenar } from "./academia-mensajes";
+import { PLANTILLAS, PLANTILLA_DE_ALERTA, cargoDe, diasDesde, entraEnGrupo, plantillaParaAlertas, rellenar } from "./academia-mensajes";
 
 test("rellenar: el primer nombre, la materia y los días", () => {
   const t = rellenar("Hola, {nombre}: hace {dias} que no sigues con {materia}.", { nombre: "  Ana María  Pérez", materia: "Fundamentos de la fe", dias: 9 });
@@ -40,4 +40,15 @@ test("diasDesde y la firma de cada rol", () => {
   assert.equal(cargoDe("admin"), "Administración de la academia");
   assert.equal(cargoDe("maestro_iglesia"), "Maestro de tu iglesia");
   assert.equal(cargoDe("miembro"), "Academia Avivando el Fuego");
+});
+
+test("plantillaParaAlertas: cada alerta lleva a un mensaje típico que existe", () => {
+  const ids = new Set(PLANTILLAS.map((p) => p.id));
+  for (const [clave, plantilla] of PLANTILLA_DE_ALERTA) assert.ok(ids.has(plantilla), `${clave} → ${plantilla}`);
+  assert.ok(ids.has(plantillaParaAlertas([])));
+  // dejar de estudiar pesa más que el promedio; la meta y el repaso, que no abandone; lo del equipo, ánimo
+  assert.equal(plantillaParaAlertas(["promedio", "inactivo"]), "extranamos");
+  assert.equal(plantillaParaAlertas(["sin-empezar"]), "extranamos");
+  assert.equal(plantillaParaAlertas(["meta"]), "no-abandones");
+  assert.equal(plantillaParaAlertas(["revision", "mentor"]), "animo");
 });

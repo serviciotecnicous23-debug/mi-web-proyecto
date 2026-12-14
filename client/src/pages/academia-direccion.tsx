@@ -7,9 +7,10 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
+  AlertCircle, AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -590,6 +591,11 @@ function Permisos({ role }: { role: string | null | undefined }) {
 }
 
 const SECCIONES = ["inicio", "pendientes", "alumnos", "mensajes", "materias", "practicas", "personaje", "historial", "permisos"] as const;
+/** El nombre de cada sección en el título de la página (el inicio no lo lleva). */
+const NOMBRE_SECCION: Record<(typeof SECCIONES)[number], string> = {
+  inicio: "", pendientes: "Pendientes", alumnos: "Alumnos", mensajes: "Mensajes", materias: "Materias", practicas: "Prácticas",
+  personaje: "Personaje", historial: "Historial", permisos: "Quién puede ver y hacer qué",
+};
 type Seccion = (typeof SECCIONES)[number];
 /** Los nombres de antes (los avisos de la campana y los enlaces guardados siguen funcionando). */
 const ALIAS: Record<string, Seccion> = { resumen: "inicio", revisar: "pendientes", contenido: "materias", registro: "historial" };
@@ -600,9 +606,11 @@ export default function AcademiaDireccion() {
   const area = useArea();
   const enlaces = useEnlaces();
   const q = useDireccionResumen();
-  useTituloAcademia(area.base === "/admin/academia" ? "Administración de la academia" : "Seguimiento de la academia");
   const tabInicial = new URLSearchParams(window.location.search).get("tab");
   const [seccion, setSeccion] = useState<Seccion>(() => seccionDe(tabInicial));
+  // (14-dic) el título nombra también la sección: así el «Volver» de la página siguiente dice adónde vuelve («Alumnos»)
+  const tituloPanel = area.base === "/admin/academia" ? "Administración de la academia" : "Seguimiento de la academia";
+  useTituloAcademia(NOMBRE_SECCION[seccion] ? `${NOMBRE_SECCION[seccion]} · ${tituloPanel}` : tituloPanel);
   // los filtros con que se abren las listas (desde una cifra o un pendiente); `vez` las vuelve a armar
   const [filtroAlumnos, setFiltroAlumnos] = useState<{ f: FiltroAlumnos; vez: number } | null>(null);
   const [verMaterias, setVerMaterias] = useState<{ v: VerMaterias; vez: number } | null>(() => (tabInicial === "contenido" ? { v: "aprobar", vez: 1 } : null));
@@ -612,7 +620,10 @@ export default function AcademiaDireccion() {
     if (op?.materias) setVerMaterias((x) => ({ v: op.materias!, vez: (x?.vez ?? 0) + 1 }));
     const s = seccionDe(destino);
     setSeccion(s);
-    window.history.replaceState(null, "", `${window.location.pathname}?tab=${s}`);
+    // (14-dic) a Mensajes con un alumno ya elegido (y su mensaje típico): Mensajes los lee de la dirección al abrirse
+    const m = op?.mensaje;
+    const extra = m ? `&para=${m.para}${m.plantilla ? `&plantilla=${encodeURIComponent(m.plantilla)}` : ""}` : "";
+    window.history.replaceState(null, "", `${window.location.pathname}?tab=${s}${extra}`);
     window.setTimeout(() => {
       const el = (op?.ancla && document.getElementById(op.ancla)) || document.getElementById("panel-secciones");
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -668,7 +679,7 @@ export default function AcademiaDireccion() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 sm:pt-6 pb-10">
-        <Link href={area.volver.href} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> {area.volver.texto}</Link>
+        <Volver a={area.volver.href} texto={area.volver.texto} />
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>

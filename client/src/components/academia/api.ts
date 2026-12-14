@@ -161,8 +161,9 @@ export const inscribirmeEnMateria = (materiaId: string) =>
 export const avisarmeMateria = (materiaId: string, activo: boolean) =>
   pedir<{ avisame: boolean }>("POST", `/api/academia/materia/${encodeURIComponent(materiaId)}/avisame`, { activo });
 
-export function useCarne() {
-  return useQuery<CarneVista, ErrorAcademia>({ queryKey: ["academia", "carne"], queryFn: () => pedir("GET", "/api/academia/carne"), retry: false });
+/** El carné del alumno; `activo` en falso no lo pide (quien no está inscrito no tiene carné: el servidor responde 409). */
+export function useCarne(activo = true) {
+  return useQuery<CarneVista, ErrorAcademia>({ queryKey: ["academia", "carne"], queryFn: () => pedir("GET", "/api/academia/carne"), enabled: activo, retry: false });
 }
 
 // ---------------------------------------------------------------- el panel de seguimiento y el expediente

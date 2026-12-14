@@ -72,13 +72,14 @@ function Campo({ titulo, children, ayuda, id }: { titulo: string; children: Reac
 
 // ---------------------------------------------------------------- escribir
 
-function Escribir({ alumnos, inicialPara }: { alumnos: DestinatarioVista[]; inicialPara: number | null }) {
+function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: DestinatarioVista[]; inicialPara: number | null; inicialPlantilla?: string | null }) {
   const qc = useQueryClient();
   const { pedir: confirmar, ventana } = useConfirmar();
-  const [plantilla, setPlantilla] = useState("propio");
-  const [tipo, setTipo] = useState<TipoMensaje>("mensaje");
-  const [titulo, setTitulo] = useState("");
-  const [texto, setTexto] = useState("");
+  const tipica = (inicialPara && PLANTILLAS.find((x) => x.id === inicialPlantilla)) || null;
+  const [plantilla, setPlantilla] = useState(tipica?.id ?? "propio");
+  const [tipo, setTipo] = useState<TipoMensaje>(tipica?.tipo ?? "mensaje");
+  const [titulo, setTitulo] = useState(tipica?.titulo ?? "");
+  const [texto, setTexto] = useState(tipica?.texto ?? "");
   const [modo, setModo] = useState<"grupo" | "elegir">(inicialPara ? "elegir" : "grupo");
   const [grupo, setGrupo] = useState<GrupoMensaje>("sin7");
   const [elegidos, setElegidos] = useState<Set<number>>(() => new Set(inicialPara ? [inicialPara] : []));
@@ -575,12 +576,18 @@ export function PanelMensajes({ enlaceAlumno }: { enlaceAlumno: (id: number) => 
     const v = Number(new URLSearchParams(window.location.search).get("para"));
     return Number.isInteger(v) && v > 0 ? v : null;
   });
+  // (14-dic) desde «Necesitan ayuda» llega también el mensaje típico que va con su alerta
+  const [inicialPlantilla] = useState(() => new URLSearchParams(window.location.search).get("plantilla"));
   if (q.isLoading) return <Cargando />;
   if (!q.data) return <p className="text-sm text-red-600 dark:text-red-400">{q.error?.message ?? "No se pudo cargar."}</p>;
   const d = q.data;
   return (
     <div className="space-y-5" data-testid="panel-mensajes">
-      <Escribir alumnos={d.alumnos} inicialPara={inicialPara && d.alumnos.some((a) => a.userId === inicialPara) ? inicialPara : null} />
+      <Escribir
+        alumnos={d.alumnos}
+        inicialPara={inicialPara && d.alumnos.some((a) => a.userId === inicialPara) ? inicialPara : null}
+        inicialPlantilla={inicialPlantilla}
+      />
       <Enviados enviados={d.enviados} enlaceAlumno={enlaceAlumno} />
       {d.puede.cartelera && <Cartelera anuncios={d.anuncios} />}
     </div>

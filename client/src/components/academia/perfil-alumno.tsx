@@ -4,13 +4,13 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, CheckCircle2, Circle, ClipboardList, Flame, Info, MessageSquareText, NotebookPen, Repeat,
-  Sparkles, Trash2, XCircle,
+  AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, CheckCircle2, Circle, ClipboardList, Clock, Flame, Info, Mail, MailOpen, MessageSquareText,
+  NotebookPen, Repeat, Sparkles, Trash2, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type AlertaPerfil, type GravedadAlerta, type PerfilAlumno, type TipoSeguimiento,
+  LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type AlertaPerfil, type GravedadAlerta, type MensajeAlumno, type PerfilAlumno, type TipoSeguimiento,
 } from "@shared/academia-perfil";
 import { anotarSeguimiento, borrarSeguimiento } from "@/components/academia/api-perfil";
 import { Indicador, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
@@ -52,12 +52,43 @@ function Alertas({ alertas }: { alertas: AlertaPerfil[] }) {
   );
 }
 
+/** (14-dic) Los últimos mensajes que le escribió la academia: quién, cuándo y si los leyó (así se sabe si el recordatorio llegó). */
+function MensajesPerfil({ mensajes }: { mensajes: MensajeAlumno[] }) {
+  if (!mensajes.length) return null;
+  return (
+    <section className="glass-card p-4 space-y-2" data-testid="perfil-mensajes">
+      <h3 className="font-semibold flex items-center gap-2"><Mail className="w-4 h-4 text-orange-500" aria-hidden="true" /> Mensajes de la academia</h3>
+      <ul className="divide-y divide-border/60">
+        {mensajes.slice(0, 5).map((m) => {
+          const estado = m.programado
+            ? { icono: Clock, texto: `Programado para el ${fecha(m.cuando)}`, color: "text-muted-foreground" }
+            : m.leido
+              ? { icono: MailOpen, texto: `Lo leyó ${hace(m.leido)}`, color: "text-emerald-700 dark:text-emerald-300" }
+              : { icono: Mail, texto: "Sin leer", color: "text-orange-600 dark:text-orange-300" };
+          return (
+            <li key={m.id} className="py-2 flex items-start gap-2.5 text-sm">
+              <estado.icono className={`w-4 h-4 mt-0.5 shrink-0 ${estado.color}`} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium leading-snug">{m.titulo}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {m.de} · {m.programado ? "" : `${fecha(m.cuando)} · `}<span className={estado.color}>{estado.texto}</span>
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
   const r = p.resumen;
   const e = p.estudio;
   return (
     <div className="space-y-6" data-testid="perfil-resumen">
       <Alertas alertas={p.alertas} />
+      {p.mensajes && <MensajesPerfil mensajes={p.mensajes} />}
       {(p.proximo || p.logros.length > 0) && (
         <div className="grid gap-4 md:grid-cols-2">
           {p.proximo && (

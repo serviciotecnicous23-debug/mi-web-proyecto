@@ -4,8 +4,9 @@
 // servidor (server/academia-examen.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
+import { Volver } from "@/components/volver";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, CheckCircle2, CircleMinus, ClipboardCheck, Clock, Layers, MessageSquareQuote, PenLine, ShieldCheck, Timer, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleMinus, ClipboardCheck, Clock, Layers, MessageSquareQuote, PenLine, ShieldCheck, Timer, XCircle } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -459,7 +460,7 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
   return (
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16">
-        <Link href={destino.volver.href} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> {destino.volver.texto}</Link>
+        <Volver a={destino.volver.href} texto={destino.volver.texto} />
         <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-6 flex items-center gap-3"><ClipboardCheck className="w-8 h-8 text-orange-500" /> {destino.titulo}</h1>
 
         {error && <div className="glass-card p-4 mb-5 border border-orange-500/40 text-sm" role="alert">{error}</div>}

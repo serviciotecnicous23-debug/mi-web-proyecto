@@ -1,8 +1,9 @@
 // Una materia en el panel de seguimiento: quiénes están inscritos y por dónde va cada uno (lecciones, versículo,
 // examen y nota), con sus cifras (server/academia-direccion.ts).
 import { Link, useParams } from "wouter";
-import { ArrowLeft, CheckCircle2, Download, Sparkles } from "lucide-react";
+import { CheckCircle2, Download, Sparkles } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-redirect";
@@ -42,7 +43,7 @@ export default function AcademiaDireccionMateria() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-5">
-        <Link href={`${area.base}?tab=materias`} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Las materias</Link>
+        <Volver a={`${area.base}?tab=materias`} texto="Las materias" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <p className="data-label text-orange-600 dark:text-orange-300">{m.grupo ?? (m.nivel ? `Nivel ${m.nivel}` : "Especialidad")} · Seguimiento de la materia</p>

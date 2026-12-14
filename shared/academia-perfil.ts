@@ -3,6 +3,7 @@
 // semana, sus fortalezas y lo que le cuesta (por lección y por tipo de pregunta), el repaso, los versículos, las
 // actividades de su nivel, las alertas y la bitácora de seguimiento. Aquí van los tipos y las reglas (sin base de datos).
 import type { Bloom } from "./academia-base";
+import type { EstadoObjetivo } from "./practicas";
 
 export const NOMBRE_BLOOM: Record<Bloom, string> = {
   recordar: "Recordar (memoria)",
@@ -18,6 +19,8 @@ export type GravedadAlerta = "alta" | "media" | "info";
 export type AlertaPerfil = { clave: string; gravedad: GravedadAlerta; titulo: string; detalle: string };
 
 export type SemanaEstudio = { inicio: string; minutos: number; lecciones: number };
+/** Un mensaje de la academia a un alumno, en su perfil del panel: `cuando` es la hora de envío (o la programada). */
+export type MensajeAlumno = { id: number; tipo: string; titulo: string; de: string; cuando: string; programado: boolean; leido: string | null };
 export type DiaEstudio = { dia: string; minutos: number };
 /** Cuánto acierta en algo (una lección o un tipo de pregunta): sus respuestas bien de todas las que dio. */
 export type Acierto = { clave: string; nombre: string; detalle?: string; bien: number; total: number; pct: number };
@@ -98,6 +101,8 @@ export type PerfilAlumno = {
   cuaderno: { notas: number; resaltados: number };
   actividades: { nivel: number; nombre: string; requisitos: RequisitoNivel[] }[];
   alertas: AlertaPerfil[];
+  /** (14-dic) Los últimos mensajes que le escribió la academia, con quién y si los leyó (null: sin permiso de mensajes). */
+  mensajes?: MensajeAlumno[] | null;
   logros: string[];
   proximo: string | null;
   reflexiones: ReflexionAlumno[] | null;
@@ -352,7 +357,11 @@ export type LeccionInforme = {
   repaso: { bien: number; total: number; preguntas: PreguntaRepasoInforme[] };
   /** Lo que escribió al terminarla (solo la Administración). */
   reflexion: string | null;
+  /** (14-dic) Su práctica de la lección: si hizo la guiada, su mejor nota, sus estrellas y cómo va en cada objetivo. */
+  practica: PracticaInforme | null;
 };
+/** La práctica de una lección en el informe de la materia (las prácticas valen una parte de la nota). */
+export type PracticaInforme = { hecha: boolean; mejor: number | null; estrellas: number; objetivos: { texto: string; estado: EstadoObjetivo }[] };
 /** Cada pregunta de un intento: si la acertó, cuánto tardó y (solo la Administración) qué decía y qué respondió. */
 export type PreguntaExamenInforme = {
   id: string;
@@ -395,6 +404,8 @@ export type InformeMateria = {
   repasoDia: { total: number; dominadas: number; aciertos: number; fallos: number };
   /** La suma del tiempo de lectura de sus lecciones y del tiempo en sus exámenes (segundos). */
   tiempo: { lectura: number; examenes: number };
+  /** (14-dic) Las prácticas de la materia: si cuentan para su nota y su mejor nota en la misión (null: sin datos). */
+  practicas: { cuentan: boolean; mision: number | null } | null;
   /** Si se ven los textos de las preguntas, sus respuestas y sus reflexiones (la Administración). */
   completo: boolean;
 };
