@@ -62,3 +62,8 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - Los botones grandes que iban dentro de un enlace («Sigue donde ibas», «Practicar ahora» de la lección, el examen integral del nivel) ahora son un solo enlace con forma de botón; probados con un toque de verdad.
   - «Ir al examen final» decía otra cosa de lo que hacía (lleva a la materia, donde «Tu nota» muestra lo que falta antes del examen): ahora dice «Prepararme para el examen final».
   - Queda para después: el mismo arreglo de «botón dentro de un enlace» en el resto de la academia (unos 100 lugares que funcionan bien; se cambian de a poco).
+- **El reloj de estudio cuenta solo (13-dic, pedido de Luis: «los alumnos no lo hacen y yo soy uno de ellos»):**
+  - Las lecciones ya medían su tiempo de lectura (página a la vista y algún uso en los últimos 2 minutos); ahora el servidor lo suma también al día del alumno (`academia_estudio.segundos`, columna nueva).
+  - Las prácticas, los exámenes (final, integral, suficiencia, mini pruebas y la diagnóstica), el repaso del día, los versículos, el cuaderno y los escritos mandan su tiempo con `useEstudioAuto` (`components/academia/estudio-auto.ts`) a `POST /api/academia/estudio/auto`.
+  - El servidor nunca suma más que el tiempo que pasó de verdad (`segundosAceptados`, con prueba): dos pestañas no cuentan doble. Con el reloj de enfoque en marcha no se cuenta solo (ese suma sus minutos al terminar).
+  - En el salón la tarjeta se llama «Tu tiempo de estudio» (hoy y la semana); el reloj de enfoque queda adentro, para estudiar fuera de la pantalla. El panel (perfil del alumno, tendencias) ve los mismos minutos.

@@ -362,24 +362,28 @@ function SesionDeEstudio({ inscrito }: { inscrito: boolean }) {
           <Timer className="w-5 h-5 text-orange-600 dark:text-orange-300" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block font-semibold">Sesión de estudio</span>
-          <span className="block text-xs text-muted-foreground">{e ? `${e.totalSemana} de ${e.meta} minutos esta semana` : "El temporizador y tu meta de la semana"}</span>
+          <span className="block font-semibold">Tu tiempo de estudio</span>
+          <span className="block text-xs text-muted-foreground">{e ? `Hoy ${e.hoy} min · ${e.totalSemana} de ${e.meta} esta semana` : "Se cuenta solo mientras estudias"}</span>
         </span>
         <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform ${abierta ? "rotate-180" : ""}`} />
       </button>
       {e && !abierta && (
         <div className="px-4 pb-4 -mt-1">
           <BarraAvance valor={Math.min(e.totalSemana, e.meta)} de={e.meta} />
+          <p className="text-[11px] text-muted-foreground mt-1.5">Se cuenta solo mientras lees, practicas, repasas o das un examen.</p>
         </div>
       )}
-      {/* (plegado se esconde sin desmontarse: el temporizador sigue contando) */}
+      {/* (plegado se esconde sin desmontarse: el reloj de enfoque sigue contando) */}
       <div hidden={!abierta} className="px-4 pb-4">
-        <Temporizador alSumar={alSumar} />
-        {e && (
-          <div className="mt-5 pt-4 border-t border-border/60">
-            <SemanaEstudio e={e} alCambiarMeta={alCambiarMeta} />
-          </div>
-        )}
+        {e && <SemanaEstudio e={e} alCambiarMeta={alCambiarMeta} />}
+        {/* (13-dic) el tiempo se cuenta solo; el reloj de enfoque queda para estudiar fuera de la pantalla */}
+        <div className={e ? "mt-5 pt-4 border-t border-border/60" : ""}>
+          <p className="font-semibold text-sm">Reloj de enfoque</p>
+          <p className="text-xs text-muted-foreground mt-0.5 mb-3">
+            Para estudiar fuera de la pantalla, con un libro o la Biblia impresa: al terminar se suman tus minutos. Mientras corre, el conteo automático espera para no contar dos veces.
+          </p>
+          <Temporizador alSumar={alSumar} />
+        </div>
       </div>
     </section>
   );

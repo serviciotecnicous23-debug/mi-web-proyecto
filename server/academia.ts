@@ -52,6 +52,7 @@ import { registerAcademiaVersiculosRoutes } from "./academia-versiculos";
 import { estadoExamen, leerCurso, registerAcademiaExamenRoutes } from "./academia-examen";
 import { cierresDe, integralDisponible, registerAcademiaNivelRoutes } from "./academia-nivel";
 import { codigoDocumento, registerAcademiaDocumentosRoutes } from "./academia-documentos";
+import { sumarEstudioAuto } from "./academia-salon";
 
 export { ACADEMIA_SQL } from "./academia-comun";
 
@@ -481,7 +482,10 @@ export function registerAcademiaRoutes(app: Express) {
       const seg = Math.max(0, Math.min(120, Math.floor(Number(req.body?.segundos) || 0)));
       if (!seg) return res.json({ ok: true });
       if (frenar(`lt:${acceso.userId}`, 20_000)) return res.status(429).json({ message: "Espera un momento." });
-      await pool.query(`UPDATE academia_lecciones SET segundos = LEAST(segundos + $3, 86400) WHERE user_id = $1 AND leccion_id = $2`, [acceso.userId, id, seg]);
+      const r = await pool.query(`UPDATE academia_lecciones SET segundos = LEAST(segundos + $3, 86400) WHERE user_id = $1 AND leccion_id = $2`, [acceso.userId, id, seg]);
+      // (13-dic) también al tiempo de estudio del día (el reloj del salón cuenta solo), salvo con el reloj de enfoque en
+      // marcha: ese suma sus minutos al terminar
+      if (r.rowCount && !req.body?.enfoque) await sumarEstudioAuto(acceso.userId, seg);
       res.json({ ok: true });
     } catch (err) {
       console.error("[academia] tiempo de la lección:", err);

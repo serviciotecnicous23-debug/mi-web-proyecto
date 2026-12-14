@@ -17,8 +17,10 @@ import { ICONO_MODALIDAD } from "@/components/practicas/asi-se-juega";
 import { Reproductor } from "@/components/practicas/reproductor";
 import { ChipNivel, EstadoChip, Estrellas } from "@/components/practicas/resultado";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 export default function AcademiaPractica() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const { leccionId } = useParams<{ leccionId: string }>();
   const [ubicacion] = useLocation();
   const tras = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tras") === "1";

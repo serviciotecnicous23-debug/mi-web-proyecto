@@ -9,6 +9,7 @@ import { APRUEBA, leccionPorId, materiaPorId } from "@shared/academia";
 import type { AlumnoFila, AlertasFila, SemanaPanel } from "@shared/academia-direccion";
 import { alertasDe, diasEntre, lunesDe, sumarDias, type AlertaPerfil } from "@shared/academia-perfil";
 import { diaTexas } from "./academia-comun";
+import { ESTUDIO } from "@shared/academia-salon";
 
 const DIA = 86_400_000;
 
@@ -105,7 +106,7 @@ export async function tendenciasDe(ids: number[], n = 12): Promise<SemanaPanel[]
   sumar(ins as any[], "inscripciones");
   const { rows: lec } = await pool.query(`SELECT completada_at AS fecha FROM academia_lecciones WHERE user_id = ANY($1::int[]) AND completada_at >= $2`, [ids, desde]);
   sumar(lec as any[], "lecciones");
-  const { rows: est } = await pool.query(`SELECT dia, minutos FROM academia_estudio WHERE user_id = ANY($1::int[]) AND dia >= $2`, [ids, primera]);
+  const { rows: est } = await pool.query(`SELECT dia, LEAST(minutos + segundos / 60, ${ESTUDIO.porDia}) AS minutos FROM academia_estudio WHERE user_id = ANY($1::int[]) AND dia >= $2`, [ids, primera]);
   sumar(est as any[], "minutos", (r) => Number(r.minutos));
   const { rows: apr } = await pool.query(`SELECT aprobada_at AS fecha FROM academia_materias WHERE user_id = ANY($1::int[]) AND aprobada_at >= $2`, [ids, desde]);
   sumar(apr as any[], "aprobadas");

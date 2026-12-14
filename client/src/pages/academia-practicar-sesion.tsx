@@ -12,6 +12,7 @@ import type { IntentoVista, PracticaDelDiaResumen } from "@shared/practicas";
 import { empezarMision, practicaDelDia } from "@/components/practicas/api";
 import { Reproductor } from "@/components/practicas/reproductor";
 import { llegoVolviendo, salirA } from "@/lib/navegacion";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const cuando = (iso: string) => {
   const dias = Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000);
@@ -19,6 +20,7 @@ const cuando = (iso: string) => {
 };
 
 export default function AcademiaPracticarSesion() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const params = useParams<{ materiaId?: string }>();
   const materiaId = params.materiaId;
   const esMision = !!materiaId;

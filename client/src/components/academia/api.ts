@@ -481,6 +481,8 @@ export function useEstudio(activo = true) {
     queryFn: () => pedir("GET", "/api/academia/estudio"),
     enabled: activo,
     retry: false,
+    // (13-dic) el tiempo se cuenta solo mientras estudia: al volver al salón se ve al día
+    refetchOnMount: "always",
   });
 }
 export const sumarEstudio = (minutos: number) => pedir<import("@shared/academia-salon").EstudioVista>("POST", "/api/academia/estudio", { minutos });

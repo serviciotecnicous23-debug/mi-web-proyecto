@@ -6,8 +6,10 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cuaderno } from "@/components/cuaderno/cuaderno";
 import { Volver } from "@/components/volver";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 export default function AcademiaCuaderno() {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const params = new URLSearchParams(window.location.search);
   const nota = Number(params.get("nota")) || null;
   const nueva = params.get("nueva") === "1";

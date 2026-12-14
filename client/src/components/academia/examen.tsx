@@ -18,6 +18,7 @@ import {
 } from "@shared/academia-base";
 import { empezarExamen, entregarEscrita, pasoExamen, pedirRevision, responderExamen, tiempoTexto, useExamen, useMapaAcademia } from "@/components/academia/api";
 import { Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const LETRAS = ["A", "B", "C", "D", "E", "F"];
 
@@ -402,6 +403,7 @@ export function PantallaExamenConMapa({ base, destino }: { base: string | undefi
 
 /** La pantalla completa de un examen. */
 export function PantallaExamen({ destino }: { destino: DestinoExamen | null }) {
+  useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const q = useExamen(destino?.base);
   return <Pantalla destino={destino} q={q} />;
 }
