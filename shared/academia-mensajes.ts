@@ -87,7 +87,7 @@ export type DatosParaRellenar = { nombre: string; materia: string | null; dias: 
 
 /** Completa {nombre}, {materia} y {dias} con los datos de un alumno (lo demás queda tal cual). */
 /**
- * (14-dic) El mensaje típico que va con las alertas de un alumno en «Necesitan ayuda»: si dejó de estudiar, «Te
+ * (13-dic) El mensaje típico que va con las alertas de un alumno en «Necesitan ayuda»: si dejó de estudiar, «Te
  * extrañamos»; si se atoró o le cuesta, ánimo; si no cumple su meta o su repaso, que no abandone.
  */
 export const PLANTILLA_DE_ALERTA: readonly [clave: string, plantilla: string][] = [

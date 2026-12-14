@@ -136,7 +136,7 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
                 ))}
               </span>
             </Link>
-            {/* (14-dic) escribirle desde aquí, con el mensaje típico que va con su alerta (Mensajes, con el alumno ya elegido) */}
+            {/* (13-dic) escribirle desde aquí, con el mensaje típico que va con su alerta (Mensajes, con el alumno ya elegido) */}
             {d.puede.mensajes && (
               <div className="px-4 pb-3">
                 <button

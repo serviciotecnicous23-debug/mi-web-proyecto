@@ -52,7 +52,7 @@ function Alertas({ alertas }: { alertas: AlertaPerfil[] }) {
   );
 }
 
-/** (14-dic) Los últimos mensajes que le escribió la academia: quién, cuándo y si los leyó (así se sabe si el recordatorio llegó). */
+/** (13-dic) Los últimos mensajes que le escribió la academia: quién, cuándo y si los leyó (así se sabe si el recordatorio llegó). */
 function MensajesPerfil({ mensajes }: { mensajes: MensajeAlumno[] }) {
   if (!mensajes.length) return null;
   return (

@@ -1,4 +1,4 @@
-# El cableado de la academia (revisión del 14-dic-2026)
+# El cableado de la academia (revisión del 13-dic-2026)
 
 Lo pidió Luis: «verificar todo lo demás en cuanto a la academia y el panel de administración y panel de maestro… todos
 los otros cables, botones, que todo funcione bien, que todo se devuelva atrás, que todo tengan la señal, los reportes

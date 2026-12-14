@@ -608,7 +608,7 @@ export default function AcademiaDireccion() {
   const q = useDireccionResumen();
   const tabInicial = new URLSearchParams(window.location.search).get("tab");
   const [seccion, setSeccion] = useState<Seccion>(() => seccionDe(tabInicial));
-  // (14-dic) el título nombra también la sección: así el «Volver» de la página siguiente dice adónde vuelve («Alumnos»)
+  // (13-dic) el título nombra también la sección: así el «Volver» de la página siguiente dice adónde vuelve («Alumnos»)
   const tituloPanel = area.base === "/admin/academia" ? "Administración de la academia" : "Seguimiento de la academia";
   useTituloAcademia(NOMBRE_SECCION[seccion] ? `${NOMBRE_SECCION[seccion]} · ${tituloPanel}` : tituloPanel);
   // los filtros con que se abren las listas (desde una cifra o un pendiente); `vez` las vuelve a armar
@@ -620,7 +620,7 @@ export default function AcademiaDireccion() {
     if (op?.materias) setVerMaterias((x) => ({ v: op.materias!, vez: (x?.vez ?? 0) + 1 }));
     const s = seccionDe(destino);
     setSeccion(s);
-    // (14-dic) a Mensajes con un alumno ya elegido (y su mensaje típico): Mensajes los lee de la dirección al abrirse
+    // (13-dic) a Mensajes con un alumno ya elegido (y su mensaje típico): Mensajes los lee de la dirección al abrirse
     const m = op?.mensaje;
     const extra = m ? `&para=${m.para}${m.plantilla ? `&plantilla=${encodeURIComponent(m.plantilla)}` : ""}` : "";
     window.history.replaceState(null, "", `${window.location.pathname}?tab=${s}${extra}`);

@@ -1,4 +1,4 @@
-// La prueba del cableado de la academia (14-dic-2026, pedido de Luis: «verificar … todos los otros cables, botones, que
+// La prueba del cableado de la academia (13-dic-2026, pedido de Luis: «verificar … todos los otros cables, botones, que
 // todo funcione bien… tanto con el sistema que sale de la academia y conecta al panel de administración y viceversa»).
 // Lee el código (no arranca nada) y revisa tres cosas:
 //   1. cada llamada del cliente a /api/academia tiene su ruta en el servidor, con el mismo método;

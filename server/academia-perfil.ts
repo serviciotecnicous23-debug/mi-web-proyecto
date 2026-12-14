@@ -96,7 +96,7 @@ type Permiso = NonNullable<Awaited<ReturnType<typeof permisoDe>>>;
 const puede = (p: Permiso, c: Capacidad) => alcanceDe(p.role, c) !== "no";
 
 /** El perfil completo de un alumno que el permiso deja ver (o null si no existe o no es de su iglesia). */
-/** (14-dic) Los últimos 10 mensajes de la academia a un alumno (enviados y programados), con quién y si los leyó. */
+/** (13-dic) Los últimos 10 mensajes de la academia a un alumno (enviados y programados), con quién y si los leyó. */
 async function mensajesDe(id: number): Promise<MensajeAlumno[]> {
   const { rows } = await pool.query(
     `SELECT m.id, m.tipo, m.titulo, m.enviar_at, m.leido_at, (m.enviar_at > now()) AS programado, u.display_name AS de
@@ -474,7 +474,7 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
     : null;
   const comps: Record<string, number | undefined> = mat ? await componentesDe(id, m) : {};
   const pesos = await pesosDeAlumno(id, m);
-  // (14-dic) sus prácticas de cada lección (antes solo se veía el total en la nota)
+  // (13-dic) sus prácticas de cada lección (antes solo se veía el total en la nota)
   const prac = await informeAlumno(id, m).catch((err) => {
     console.error("[academia] informe, prácticas:", err);
     return null;

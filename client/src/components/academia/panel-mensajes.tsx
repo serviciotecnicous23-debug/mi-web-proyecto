@@ -576,7 +576,7 @@ export function PanelMensajes({ enlaceAlumno }: { enlaceAlumno: (id: number) => 
     const v = Number(new URLSearchParams(window.location.search).get("para"));
     return Number.isInteger(v) && v > 0 ? v : null;
   });
-  // (14-dic) desde «Necesitan ayuda» llega también el mensaje típico que va con su alerta
+  // (13-dic) desde «Necesitan ayuda» llega también el mensaje típico que va con su alerta
   const [inicialPlantilla] = useState(() => new URLSearchParams(window.location.search).get("plantilla"));
   if (q.isLoading) return <Cargando />;
   if (!q.data) return <p className="text-sm text-red-600 dark:text-red-400">{q.error?.message ?? "No se pudo cargar."}</p>;

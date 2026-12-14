@@ -1555,7 +1555,7 @@ function registerPanelRoutes(app: Express) {
     }
   });
 
-  // (14-dic) Lo que un alumno lleva de las prácticas ya no tiene ruta propia: va en el informe de su materia
+  // (13-dic) Lo que un alumno lleva de las prácticas ya no tiene ruta propia: va en el informe de su materia
   // (GET /api/academia/direccion/alumno/:alumnoId/informe/:materiaId), que cuida el alcance de cada iglesia.
 }
 

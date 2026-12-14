@@ -101,7 +101,7 @@ export type PerfilAlumno = {
   cuaderno: { notas: number; resaltados: number };
   actividades: { nivel: number; nombre: string; requisitos: RequisitoNivel[] }[];
   alertas: AlertaPerfil[];
-  /** (14-dic) Los últimos mensajes que le escribió la academia, con quién y si los leyó (null: sin permiso de mensajes). */
+  /** (13-dic) Los últimos mensajes que le escribió la academia, con quién y si los leyó (null: sin permiso de mensajes). */
   mensajes?: MensajeAlumno[] | null;
   logros: string[];
   proximo: string | null;
@@ -357,7 +357,7 @@ export type LeccionInforme = {
   repaso: { bien: number; total: number; preguntas: PreguntaRepasoInforme[] };
   /** Lo que escribió al terminarla (solo la Administración). */
   reflexion: string | null;
-  /** (14-dic) Su práctica de la lección: si hizo la guiada, su mejor nota, sus estrellas y cómo va en cada objetivo. */
+  /** (13-dic) Su práctica de la lección: si hizo la guiada, su mejor nota, sus estrellas y cómo va en cada objetivo. */
   practica: PracticaInforme | null;
 };
 /** La práctica de una lección en el informe de la materia (las prácticas valen una parte de la nota). */
@@ -404,7 +404,7 @@ export type InformeMateria = {
   repasoDia: { total: number; dominadas: number; aciertos: number; fallos: number };
   /** La suma del tiempo de lectura de sus lecciones y del tiempo en sus exámenes (segundos). */
   tiempo: { lectura: number; examenes: number };
-  /** (14-dic) Las prácticas de la materia: si cuentan para su nota y su mejor nota en la misión (null: sin datos). */
+  /** (13-dic) Las prácticas de la materia: si cuentan para su nota y su mejor nota en la misión (null: sin datos). */
   practicas: { cuentan: boolean; mision: number | null } | null;
   /** Si se ven los textos de las preguntas, sus respuestas y sus reflexiones (la Administración). */
   completo: boolean;

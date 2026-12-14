@@ -2,7 +2,7 @@
 // (cuándo la abrió y la terminó, cuánto leyó, el video, su repaso y su reflexión) y en cada examen (cada intento, cuánto
 // tardó y cada pregunta: si la acertó, cuánto tardó y, para la Administración, qué decía, qué respondió y la correcta),
 // sus respuestas escritas, el versículo y su repaso del día. Cada lección y cada intento se abren con un toque.
-// (14-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
+// (13-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
 import { useState } from "react";
 import { CheckCircle2, ChevronRight, Circle, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";

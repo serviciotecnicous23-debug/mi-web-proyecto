@@ -200,7 +200,7 @@ export default function AcademiaDireccionAlumno() {
   const area = useArea();
   const q = useDireccionAlumno(alumnoId);
   const perfil = usePerfilAlumno(alumnoId, !!q.data);
-  // (14-dic) con el nombre del alumno: así lo nombra también el «Volver» de la página siguiente (Mensajes, una materia)
+  // (13-dic) con el nombre del alumno: así lo nombra también el «Volver» de la página siguiente (Mensajes, una materia)
   const tituloPerfil = area.base === "/admin/academia" ? "Perfil del alumno · Administración" : "Perfil del alumno";
   const nombreAlumno = q.data?.fila?.nombre?.trim();
   useTituloAcademia(nombreAlumno ? `${nombreAlumno} · ${tituloPerfil}` : tituloPerfil);
