@@ -427,11 +427,11 @@ export default function AcademiaLeccion() {
             {prac.data.falta && !completada ? (
               <p className="mt-3 text-sm flex items-center gap-1.5 text-muted-foreground"><Lock className="w-4 h-4" /> Se abre cuando completes la lección.</p>
             ) : (
-              <Link href={`/academia/practica/${l.leccion.id}`}>
-                <Button className="fire-btn-primary h-11 mt-3 w-full sm:w-auto" data-testid="leccion-ir-practica">
+              <Button asChild className="fire-btn-primary h-11 mt-3 w-full sm:w-auto" data-testid="leccion-ir-practica">
+                <Link href={`/academia/practica/${l.leccion.id}`}>
                   {prac.data.guiada ? (prac.data.estrellas >= 3 ? "Ver la práctica" : "Seguir practicando") : "Practicar ahora"} <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
           </section>
         )}

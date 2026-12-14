@@ -155,7 +155,7 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
           <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-semibold">{b.ref} <span className="text-muted-foreground font-normal">· RV1960</span></span>
             {b.enlace && (
-              <Link href={b.enlace} className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-300 hover:underline">
+              <Link href={b.enlace} className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-300 hover:underline py-3 -my-3">
                 <BookOpen className="w-4 h-4" /> Leer el capítulo
               </Link>
             )}

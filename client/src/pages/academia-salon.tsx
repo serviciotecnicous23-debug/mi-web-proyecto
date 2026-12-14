@@ -51,7 +51,7 @@ const textoContinuar = (c: Continuar, aprobadas: number) =>
         : "Inscribirme en mi primera materia"
       : c.leccionId
         ? `Continuar: lección ${c.n} de ${c.de}`
-        : "Ir al examen final";
+        : "Prepararme para el examen final"; // (13-dic) lleva a la materia: ahí «Tu nota» dice lo que falta antes del examen
 const iniciales = (n: string) =>
   n
     .split(/\s+/)
@@ -89,7 +89,7 @@ function Titulo({ id, texto, icono: I, accion }: { id: string; texto: string; ic
 
 function EnlaceTitulo({ href, children, testId }: { href: string; children: React.ReactNode; testId?: string }) {
   return (
-    <Link href={href} className="text-sm font-medium text-orange-700 dark:text-orange-300 inline-flex items-center gap-0.5 hover:underline shrink-0" data-testid={testId}>
+    <Link href={href} className="text-sm font-medium text-orange-700 dark:text-orange-300 inline-flex items-center gap-0.5 hover:underline shrink-0 py-3 -my-3" data-testid={testId}>
       {children} <ChevronRight className="w-4 h-4" />
     </Link>
   );
@@ -202,7 +202,7 @@ function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }
       <BarraAvance valor={hechas} de={total} etiqueta={`${hechas} de ${total} lecciones`} />
       {d ? <PartesNota d={d} /> : q.isLoading ? <div className="h-5 w-2/3 rounded-full bg-muted animate-pulse" /> : null}
       {paso ? (
-        <Link href={paso.href} className="mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline" data-testid="salon-materia-sigue">
+        <Link href={paso.href} className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline" data-testid="salon-materia-sigue">
           <paso.icono className="w-4 h-4 shrink-0" /> <span className="truncate">{paso.texto}</span>
         </Link>
       ) : (
@@ -555,11 +555,12 @@ export default function AcademiaSalon() {
                   <BarraAvance valor={Math.max(0, e.continuar.n - 1)} de={e.continuar.de} />
                 </div>
               )}
-              <Link href={enlaceContinuar(e.continuar)}>
-                <Button size="lg" className="fire-btn-primary h-12 px-6 mt-4 w-full sm:w-auto" data-testid="salon-continuar">
+              {/* (13-dic) un solo enlace con forma de botón (antes un botón dentro de un enlace) */}
+              <Button asChild size="lg" className="fire-btn-primary h-12 px-6 mt-4 w-full sm:w-auto" data-testid="salon-continuar">
+                <Link href={enlaceContinuar(e.continuar)}>
                   <PlayCircle className="w-5 h-5 mr-2" /> {textoContinuar(e.continuar, e.alumno?.materiasAprobadas ?? 0)}
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </section>
           ) : (
             <section className="mt-4 glass-card p-4 flex items-center gap-3" data-testid="salon-sin-pendientes">

@@ -40,11 +40,11 @@ function Integral({ e }: { e: NivelEstado }) {
             <p className="mt-4 text-sm text-orange-700 dark:text-orange-300">Podrás intentarlo otra vez en {tiempoTexto(ex.espera)}.</p>
           ) : null}
           {e.conSesion && (
-            <Link href={`/academia/integral/${n}`}>
-              <Button size="lg" className={`${ex.aprobado ? "" : "fire-btn-primary"} h-12 px-7 mt-4`} variant={ex.aprobado ? "outline" : "default"} data-testid="nivel-ir-integral">
+            <Button asChild size="lg" className={`${ex.aprobado ? "" : "fire-btn-primary"} h-12 px-7 mt-4`} variant={ex.aprobado ? "outline" : "default"} data-testid="nivel-ir-integral">
+              <Link href={`/academia/integral/${n}`}>
                 {ex.aprobado ? "Ver el examen integral" : ex.enCurso ? "Seguir con el examen integral" : "Ir al examen integral"}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
           {ex.intentos > 0 && <p className="text-xs text-muted-foreground mt-3">Intentos: {ex.intentos}{ex.mejor != null ? ` · Mejor nota: ${ex.mejor}` : ""}</p>}
         </>
@@ -173,7 +173,7 @@ export default function AcademiaNivel() {
             <a href={loginUrl(`/academia/nivel/${nv.n}`)}><Button className="fire-btn-primary mt-5">Entrar para estudiar</Button></a>
           )}
           <p className="mt-4">
-            <Link href={`/academia/catalogo?ver=${nv.n}`} className="text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline inline-flex items-center gap-1" data-testid="nivel-ver-materias">
+            <Link href={`/academia/catalogo?ver=${nv.n}`} className="text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline inline-flex items-center gap-1 py-3 -my-3" data-testid="nivel-ver-materias">
               Ver las materias del nivel en el catálogo <ArrowRight className="w-4 h-4" />
             </Link>
           </p>
