@@ -7,7 +7,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
+  AlertCircle, AlertTriangle, ArrowLeft, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -31,6 +31,7 @@ import { ChipEstatus, ListaActividad, Medidor, fecha, hace, numero } from "@/com
 import { ActividadYDatos, Cifras, LoQueTeToca, NecesitanAyuda, Tendencias, type IrA } from "@/components/academia/panel-inicio";
 import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/components/academia/panel-materias";
 import { PanelPracticas } from "@/components/practicas/panel";
+import { PanelMensajes } from "@/components/academia/panel-mensajes";
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
 
@@ -588,7 +589,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
   );
 }
 
-const SECCIONES = ["inicio", "pendientes", "alumnos", "materias", "practicas", "personaje", "historial", "permisos"] as const;
+const SECCIONES = ["inicio", "pendientes", "alumnos", "mensajes", "materias", "practicas", "personaje", "historial", "permisos"] as const;
 type Seccion = (typeof SECCIONES)[number];
 /** Los nombres de antes (los avisos de la campana y los enlaces guardados siguen funcionando). */
 const ALIAS: Record<string, Seccion> = { resumen: "inicio", revisar: "pendientes", contenido: "materias", registro: "historial" };
@@ -657,6 +658,8 @@ export default function AcademiaDireccion() {
     { id: "inicio", texto: "Inicio", icono: LayoutDashboard },
     { id: "pendientes", texto: "Pendientes", icono: Inbox, badge: pendientes, si: d.puede.revisar || d.puede.contenido },
     { id: "alumnos", texto: "Alumnos", icono: Users, badge: (d.ayudaTotal ?? d.ayuda.length) || undefined },
+    // (13-dic) escribirle a los alumnos y la cartelera del salón
+    { id: "mensajes", texto: "Mensajes", icono: Mail, si: !!d.puede.mensajes },
     { id: "materias", texto: "Materias", icono: BookOpen },
     { id: "practicas", texto: "Prácticas", icono: Flame, si: !!d.puede.contenido },
     { id: "personaje", texto: "Personaje", icono: Shirt, si: administra },
@@ -721,6 +724,7 @@ export default function AcademiaDireccion() {
           )}
           {seccion === "pendientes" && <Pendientes d={d} irA={irA} />}
           {seccion === "alumnos" && <Alumnos key={filtroAlumnos?.vez ?? 0} resumen={d} inicial={filtroAlumnos?.f} />}
+          {seccion === "mensajes" && d.puede.mensajes && <PanelMensajes enlaceAlumno={enlaces.alumno} />}
           {seccion === "materias" && <PanelMaterias key={verMaterias?.vez ?? 0} d={d} inicial={verMaterias?.v} />}
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}
           {seccion === "personaje" && administra && (

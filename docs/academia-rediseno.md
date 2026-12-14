@@ -67,3 +67,7 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - Las prácticas, los exámenes (final, integral, suficiencia, mini pruebas y la diagnóstica), el repaso del día, los versículos, el cuaderno y los escritos mandan su tiempo con `useEstudioAuto` (`components/academia/estudio-auto.ts`) a `POST /api/academia/estudio/auto`.
   - El servidor nunca suma más que el tiempo que pasó de verdad (`segundosAceptados`, con prueba): dos pestañas no cuentan doble. Con el reloj de enfoque en marcha no se cuenta solo (ese suma sus minutos al terminar).
   - En el salón la tarjeta se llama «Tu tiempo de estudio» (hoy y la semana); el reloj de enfoque queda adentro, para estudiar fuera de la pantalla. El panel (perfil del alumno, tendencias) ve los mismos minutos.
+- **La cartelera y los mensajes (13-dic, pedido de Luis: «una cartelera… y que a cada estudiante yo le pueda dejar un mensaje»):** todo en `docs/academia-mensajes.md`.
+  - En el salón: un sobre en el encabezado con los mensajes sin leer y, debajo, la cartelera (un anuncio en el teléfono, dos en la computadora) con el aviso de los mensajes nuevos.
+  - La página «Mensajes y anuncios» (`/academia/mensajes`) con los mensajes de cada alumno y la cartelera completa.
+  - En el panel, la sección «Mensajes»: escribir a uno, a varios o a los que no estudian hace días, con mensajes típicos que llevan su nombre y su materia, ahora o programados; lo enviado con quién lo leyó; y la cartelera con fechas.

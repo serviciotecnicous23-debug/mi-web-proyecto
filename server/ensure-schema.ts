@@ -11,6 +11,7 @@ import { STORED_FILES_SQL } from "./file-store";
 import { ACADEMIA_SQL } from "./academia-comun";
 import { CUADERNO_SQL } from "./cuaderno";
 import { SALON_SQL } from "./academia-salon";
+import { MENSAJES_SQL } from "./academia-mensajes";
 import { HONOR_SQL } from "./academia-honor";
 import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
 import { PRACTICAS_SQL } from "./academia-practicas";
@@ -1130,6 +1131,8 @@ export async function ensureDatabaseSchema(): Promise<void> {
     try {
       // El salón del alumno: su tiempo de estudio por día y su meta de la semana
       await pool.query(SALON_SQL);
+      // La cartelera del salón y los mensajes a cada alumno (13-dic)
+      await pool.query(MENSAJES_SQL);
       // El cuadro de honor: cada estudiante decide si aparece
       await pool.query(HONOR_SQL);
       await pool.query(ACTIVIDADES_SQL);

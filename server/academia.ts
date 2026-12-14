@@ -26,6 +26,7 @@ import { rachaEnGracia, rachaVigente } from "@shared/academia-perfil";
 import { matriculaDe, registerAcademiaMatriculaRoutes } from "./academia-matricula";
 import { registerAcademiaCarneRoutes } from "./academia-carne";
 import { registerAcademiaSalonRoutes } from "./academia-salon";
+import { entregarPendientes, registerAcademiaMensajesRoutes } from "./academia-mensajes";
 import { nivelesCompletos, registerAcademiaInscripcionRoutes } from "./academia-inscripcion";
 import { registerAcademiaDireccionRoutes } from "./academia-direccion";
 import { registerAcademiaPerfilRoutes } from "./academia-perfil";
@@ -146,6 +147,8 @@ export function registerAcademiaRoutes(app: Express) {
       const acceso = await accesoDe(req);
       if (!acceso.ver) return res.status(403).json({ message: MENSAJE_CERRADA, abierta: false });
       const userId = acceso.userId;
+      // (13-dic) los mensajes programados cuya hora pasó salen al entrar alguien (como mucho una vez por minuto)
+      void entregarPendientes().catch((err) => console.error("[academia] mensajes programados:", err));
       let completadas = new Set<string>();
       let materias = new Map<string, { estado: string; nota: number | null }>();
       let alumno: AcademiaEstado["alumno"] = null;
@@ -687,6 +690,7 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaMatriculaRoutes(app);
   registerAcademiaCarneRoutes(app);
   registerAcademiaSalonRoutes(app);
+  registerAcademiaMensajesRoutes(app);
   registerAcademiaInscripcionRoutes(app);
   registerAcademiaDireccionRoutes(app);
   registerAcademiaPerfilRoutes(app);

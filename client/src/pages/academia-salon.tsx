@@ -35,6 +35,7 @@ import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/
 import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
 import { EmblemaAcademia } from "@/components/academia/emblema";
+import { BotonMensajes, CarteleraSalon } from "@/components/academia/cartelera";
 
 type Icono = React.ComponentType<{ className?: string }>;
 type Continuar = NonNullable<AcademiaEstado["continuar"]>;
@@ -525,6 +526,7 @@ export default function AcademiaSalon() {
                   {e.matricula!.estatus.honores ? " · Cuadro de honor" : ""}
                 </p>
               </div>
+              <BotonMensajes />
             </div>
             <ul className="relative mt-3.5 grid grid-cols-3 gap-2" data-testid="salon-cifras">
               {cifras.map((c) => (
@@ -543,6 +545,11 @@ export default function AcademiaSalon() {
               </p>
             )}
           </header>
+        </Bloque>
+
+        {/* (13-dic) la cartelera: los anuncios de la academia y el aviso de los mensajes nuevos */}
+        <Bloque i={1}>
+          <CarteleraSalon />
         </Bloque>
 
         {/* sigue donde ibas */}

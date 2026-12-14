@@ -90,6 +90,7 @@ const AcademiaDireccionContenido = lazy(() => import("@/pages/academia-direccion
 const AcademiaAcompanados = lazy(() => import("@/pages/academia-acompanados"));
 const RedirigirPanelAcademia = lazy(() => import("@/components/academia/entrada-panel").then((m) => ({ default: m.RedirigirPanelAcademia })));
 const AcademiaExpediente = lazy(() => import("@/pages/academia-expediente"));
+const AcademiaMensajes = lazy(() => import("@/pages/academia-mensajes"));
 const AcademiaCarne = lazy(() => import("@/pages/academia-carne"));
 const AcademiaCuaderno = lazy(() => import("@/pages/academia-cuaderno"));
 const AcademiaSalon = lazy(() => import("@/pages/academia-salon"));
@@ -213,6 +214,7 @@ function Router() {
       <Route path="/academia/cuadro-de-honor" component={AcademiaHonor} />
       <Route path="/academia/cuadro-de-honor/:id" component={AcademiaHonorAlumno} />
       <Route path="/academia/expediente" component={AcademiaExpediente} />
+      <Route path="/academia/mensajes" component={AcademiaMensajes} />
       <Route path="/academia/acompanados" component={AcademiaAcompanados} />
       <Route path="/academia/suficiencia/:materiaId" component={AcademiaSuficiencia} />
       <Route path="/academia/diagnostico/prueba" component={AcademiaDiagnosticoPrueba} />

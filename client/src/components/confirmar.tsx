@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 /** Lo que se confirma: un título, qué pasa, el texto del botón y la acción. */
-export type Confirmacion = { titulo: string; detalle: string; boton: string; accion: () => void };
+export type Confirmacion = { titulo: string; detalle: string; boton: string; accion: () => void; /** (13-dic) «normal»: el botón naranja, para lo que no borra (enviar). */ tono?: "normal" };
 
 export function useConfirmar(): { pedir: (c: Confirmacion) => void; ventana: ReactNode } {
   const [c, setC] = useState<Confirmacion | null>(null);
@@ -20,7 +20,7 @@ export function useConfirmar(): { pedir: (c: Confirmacion) => void; ventana: Rea
         </AlertDialogHeader>
         <AlertDialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <AlertDialogCancel className="h-12 mt-0">Cancelar</AlertDialogCancel>
-          <AlertDialogAction className="h-12 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { c?.accion(); setC(null); }} data-testid="confirmar-si">
+          <AlertDialogAction className={c?.tono === "normal" ? "h-12 fire-btn-primary" : "h-12 bg-destructive text-destructive-foreground hover:bg-destructive/90"} onClick={() => { c?.accion(); setC(null); }} data-testid="confirmar-si">
             {c?.boton}
           </AlertDialogAction>
         </AlertDialogFooter>

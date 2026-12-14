@@ -59,6 +59,8 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["academia_personajes", (id) => sql`user_id = ${id}`],
   // la bitácora de seguimiento que la Administración lleva de este alumno
   ["academia_seguimiento", (id) => sql`alumno_id = ${id}`],
+  // los mensajes y recordatorios que le escribieron (server/academia-mensajes.ts)
+  ["academia_mensajes", (id) => sql`alumno_id = ${id}`],
   ["academia_avisos_materia", (id) => sql`user_id = ${id}`],
   ["academia_ajustes", (id) => sql`user_id = ${id}`],
   ["academia_repaso_preguntas", (id) => sql`user_id = ${id}`],

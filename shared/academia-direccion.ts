@@ -93,6 +93,8 @@ export type DireccionResumen = {
     contenido: boolean; aprobar: boolean; banco: boolean;
     /** Elegir el mentor de un alumno. */
     mentores: boolean;
+    /** (13-dic) Escribirle a los alumnos y publicar en la cartelera. */
+    mensajes?: boolean; cartelera?: boolean;
   };
 };
 
@@ -122,7 +124,7 @@ export type AlumnoDetalle = {
   actividad: ActividadItem[];
   /** Quien lo acompaña en la academia (su mentor), si tiene. */
   mentor: { userId: number; nombre: string } | null;
-  puede: { contacto: boolean; revisar: boolean; documentos: boolean; mentores: boolean; gestionar?: boolean };
+  puede: { contacto: boolean; revisar: boolean; documentos: boolean; mentores: boolean; gestionar?: boolean; mensajes?: boolean };
   /** Para la Administración (capacidad «gestionar»): lo que se puede cambiar del alumno. */
   gestion?: GestionAlumno | null;
 };

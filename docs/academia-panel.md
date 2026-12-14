@@ -109,6 +109,15 @@ páginas (las direcciones viejas llevan a la materia). Su tabla `academia_labora
 solo crece y lo guardado se borra con la cuenta. Al salir de la huella, esas tres materias, si estaban aprobadas con el
 laboratorio, piden aprobarse otra vez.
 
+## Mensajes y cartelera (13-dic)
+
+La sección «Mensajes» del panel sirve para escribir a los alumnos (a uno, a varios o a los que no estudian hace
+días), con mensajes típicos que se completan con el nombre y la materia de cada uno, ahora o programados. Ahí se
+ve lo enviado con quién lo leyó y se maneja la cartelera del salón.
+
+En el perfil de cada alumno está el botón «Escribirle un mensaje». Quién puede usarla y cómo funciona por dentro
+está en `docs/academia-mensajes.md`.
+
 ## La integración de la administración (21-nov)
 
 Una revisión de todo el panel buscó lo que quedó suelto después de los últimos cambios. Lo que se conectó:
