@@ -27,6 +27,7 @@ import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
 import { CaminoPracticas } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
+import { EmblemaAcademia } from "@/components/academia/emblema";
 import { ComoSeEvalua, TuNota } from "@/components/academia/tu-nota";
 
 const BLOOM: Record<string, string> = { recordar: "Recordar", comprender: "Comprender", aplicar: "Aplicar", analizar: "Analizar", evaluar: "Evaluar", crear: "Crear" };
@@ -285,6 +286,8 @@ export default function AcademiaMateria() {
     <Layout>
       {/* (13-dic) más compacto en el teléfono: «Tu nota» queda a la vista sin bajar */}
       <section className="relative overflow-hidden section-aurora pt-6 pb-5 md:pt-10 md:pb-10">
+        {/* (13-dic) el emblema vivo de la academia, de marca de agua */}
+        <EmblemaAcademia animado className="absolute -right-4 top-10 w-28 h-28 md:w-40 md:h-40 md:right-[8%] opacity-[0.13] pointer-events-none" />
         <div className="relative z-10 max-w-4xl mx-auto px-4">
           <Volver a="/academia" texto="Academia" />
           <p className="data-label mt-5">

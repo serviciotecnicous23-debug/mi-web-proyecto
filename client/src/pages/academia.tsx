@@ -295,7 +295,7 @@ export default function AcademiaPage() {
         <div className="glow-orb w-[420px] h-[420px] -top-40 left-1/2 -translate-x-1/2 bg-orange-600/20" />
         <motion.div className="relative z-10 max-w-5xl mx-auto px-4 text-center" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {e.conSesion && <PestanasClases actual="academia" className="mb-8" />}
-          <span className="glass-pill inline-flex items-center gap-2 mb-5 text-xs"><EmblemaAcademia className="w-5 h-5" /> Instituto de formación ministerial</span>
+          <span className="glass-pill inline-flex items-center gap-2 mb-5 text-xs"><EmblemaAcademia animado className="w-5 h-5" /> Instituto de formación ministerial</span>
           <h1 className="heading-display font-display text-4xl md:text-6xl mb-4" data-testid="academia-titulo">
             Academia <span className="fire-text">Avivando el Fuego</span>
           </h1>

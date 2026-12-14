@@ -36,6 +36,7 @@ import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { BotonMensajes, CarteleraSalon } from "@/components/academia/cartelera";
+import { AnilloFuego, Brasas, Contador, FichaIcono } from "@/components/academia/vivo";
 
 type Icono = React.ComponentType<{ className?: string }>;
 type Continuar = NonNullable<AcademiaEstado["continuar"]>;
@@ -67,9 +68,9 @@ function Bloque({ i, children, className = "" }: { i: number; children: React.Re
   return (
     <motion.div
       className={className}
-      initial={quieto ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: quieto ? 0 : Math.min(i, 8) * 0.06, ease: "easeOut" }}
+      initial={quieto ? false : { opacity: 0, y: 18, scale: 0.985 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: "spring", stiffness: 240, damping: 26, mass: 0.9, delay: quieto ? 0 : Math.min(i, 8) * 0.06 }}
     >
       {children}
     </motion.div>
@@ -80,8 +81,8 @@ function Bloque({ i, children, className = "" }: { i: number; children: React.Re
 function Titulo({ id, texto, icono: I, accion }: { id: string; texto: string; icono: Icono; accion?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 mb-2.5">
-      <h2 id={id} className="font-display text-xl font-bold flex items-center gap-2">
-        <I className="w-5 h-5 text-orange-500" /> {texto}
+      <h2 id={id} className="font-display text-xl font-bold flex items-center gap-2.5">
+        <FichaIcono icono={I} tam="sm" fuerte /> {texto}
       </h2>
       {accion}
     </div>
@@ -101,11 +102,9 @@ function ItemHoy({ href, icono: I, children, testId, fuerte = true }: { href: st
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 py-2.5 min-h-[44px] group" data-testid={testId}>
-        <span className="w-8 h-8 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0">
-          <I className="w-4 h-4 text-orange-600 dark:text-orange-300" />
-        </span>
+        <FichaIcono icono={I} tam="sm" />
         <span className={`flex-1 min-w-0 text-sm leading-snug group-hover:underline ${fuerte ? "font-medium" : "text-muted-foreground"}`}>{children}</span>
-        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-orange-500" />
       </Link>
     </li>
   );
@@ -321,12 +320,10 @@ function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: I
   return (
     <Link
       href={href}
-      className="relative flex flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-card/60 px-1.5 pt-3 pb-2.5 text-center hover:border-orange-500/60 active:scale-[0.97] transition"
+      className="group relative flex flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-gradient-to-b from-card to-card/50 px-1.5 pt-3 pb-2.5 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-orange-500/50 hover:shadow-[0_10px_24px_-14px_rgba(234,88,12,0.55)] active:translate-y-0 active:scale-[0.97]"
       data-testid="salon-herramienta"
     >
-      <span className="w-11 h-11 rounded-xl bg-orange-500/15 flex items-center justify-center">
-        <I className="w-5 h-5 text-orange-600 dark:text-orange-300" />
-      </span>
+      <FichaIcono icono={I} tam="lg" />
       <span className="text-xs font-medium leading-tight">{titulo}</span>
       {!!aviso && aviso > 0 && (
         <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-orange-500 px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={`${aviso} para hoy`}>
@@ -359,9 +356,7 @@ function SesionDeEstudio({ inscrito }: { inscrito: boolean }) {
   return (
     <section className="glass-card" data-testid="salon-sesion">
       <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className="w-full flex items-center gap-3 p-4 text-left" data-testid="salon-sesion-abrir">
-        <span className="w-10 h-10 rounded-xl bg-orange-500/15 flex items-center justify-center shrink-0">
-          <Timer className="w-5 h-5 text-orange-600 dark:text-orange-300" />
-        </span>
+        <FichaIcono icono={Timer} tam="lg" />
         <span className="flex-1 min-w-0">
           <span className="block font-semibold">Tu tiempo de estudio</span>
           <span className="block text-xs text-muted-foreground">{e ? `Hoy ${e.hoy} min · ${e.totalSemana} de ${e.meta} esta semana` : "Se cuenta solo mientras estudias"}</span>
@@ -400,8 +395,8 @@ function MiCuaderno() {
   return (
     <section className="glass-card p-4" data-testid="salon-mi-cuaderno">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="font-semibold flex items-center gap-2">
-          <NotebookPen className="w-4 h-4 text-orange-500" /> Mi cuaderno
+        <h3 className="font-semibold flex items-center gap-2.5">
+          <FichaIcono icono={NotebookPen} tam="sm" /> Mi cuaderno
         </h3>
         <EnlaceTitulo href="/academia/cuaderno">Abrir</EnlaceTitulo>
       </div>
@@ -493,8 +488,8 @@ export default function AcademiaSalon() {
   const pendientesRepaso = Math.min(repasoDia.data?.pendientes ?? 0, 10);
   const pendientesPractica = Math.min(practicaDia.data?.pendientes ?? 0, PRACTICAS.porDia);
   const aspecto = datosAspecto?.aspecto ?? null;
-  const cifras: { icono: Icono; valor: string; texto: string }[] = [
-    { icono: Flame, valor: String(e.alumno?.racha ?? 0), texto: (e.alumno?.racha ?? 0) === 1 ? "día seguido" : "días seguidos" },
+  const cifras: { icono: Icono; valor: string; texto: string; vivo?: boolean }[] = [
+    { icono: Flame, valor: String(e.alumno?.racha ?? 0), texto: (e.alumno?.racha ?? 0) === 1 ? "día seguido" : "días seguidos", vivo: (e.alumno?.racha ?? 0) > 0 },
     { icono: BookOpenCheck, valor: String(e.alumno?.leccionesHechas ?? 0), texto: (e.alumno?.leccionesHechas ?? 0) === 1 ? "lección" : "lecciones" },
     { icono: Timer, valor: estudio.data ? `${estudio.data.totalSemana}′` : "—", texto: "esta semana" },
   ];
@@ -505,18 +500,22 @@ export default function AcademiaSalon() {
         {/* quién soy en la academia */}
         <Bloque i={0}>
           <header className="rounded-3xl p-4 md:p-6 bg-gradient-to-br from-[#2a1207] via-[#3b1606] to-[#160b05] text-white relative overflow-hidden" data-testid="salon-encabezado">
-            <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-orange-500/25 blur-3xl" aria-hidden="true" />
-            {/* (13-dic) el emblema de la academia, de marca de agua */}
-            <EmblemaAcademia className="absolute -right-3 -bottom-5 w-28 h-28 opacity-[0.14] pointer-events-none" />
+            {/* (13-dic) dos luces que se mueven despacio, brasas que suben y el emblema vivo de marca de agua */}
+            <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-orange-500/30 blur-3xl av-aurora" aria-hidden="true" />
+            <div className="absolute -left-20 -bottom-28 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl av-aurora av-aurora-2" aria-hidden="true" />
+            <Brasas />
+            <EmblemaAcademia animado className="absolute -right-3 -bottom-5 w-28 h-28 opacity-[0.2] pointer-events-none" />
             <div className="relative flex items-center gap-3.5">
               <Link href={aspecto ? "/academia/logros" : "/academia/personaje"} className="shrink-0 rounded-full" aria-label={aspecto ? "Mis logros y mi personaje" : "Crear mi personaje"}>
-                {aspecto ? (
-                  <FotoPersonaje aspecto={aspecto} nombre={nombre} tam={60} />
-                ) : carne.data?.foto ? (
-                  <img src={carne.data.foto} alt="" className="w-[60px] h-[60px] rounded-full object-cover border-2 border-amber-300/70" />
-                ) : (
-                  <span className="w-[60px] h-[60px] rounded-full border-2 border-amber-300/70 bg-orange-900/60 flex items-center justify-center font-bold text-lg text-orange-100">{iniciales(nombre || "A")}</span>
-                )}
+                <AnilloFuego>
+                  {aspecto ? (
+                    <FotoPersonaje aspecto={aspecto} nombre={nombre} tam={60} />
+                  ) : carne.data?.foto ? (
+                    <img src={carne.data.foto} alt="" className="w-[60px] h-[60px] rounded-full object-cover" />
+                  ) : (
+                    <span className="w-[60px] h-[60px] rounded-full bg-orange-900/80 flex items-center justify-center font-bold text-lg text-orange-100">{iniciales(nombre || "A")}</span>
+                  )}
+                </AnilloFuego>
               </Link>
               <div className="flex-1 min-w-0">
                 <p className="text-amber-200/90 text-xs truncate">Mi salón · {e.matricula!.numero}</p>
@@ -530,10 +529,10 @@ export default function AcademiaSalon() {
             </div>
             <ul className="relative mt-3.5 grid grid-cols-3 gap-2" data-testid="salon-cifras">
               {cifras.map((c) => (
-                <li key={c.texto} className="rounded-xl bg-white/[0.07] px-2.5 py-2">
+                <li key={c.texto} className="rounded-xl bg-gradient-to-b from-white/[0.12] to-white/[0.04] ring-1 ring-inset ring-white/10 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                   <span className="font-display text-xl font-bold leading-tight flex items-center gap-1">
-                    <c.icono className="w-4 h-4 text-orange-300 shrink-0" />
-                    {c.valor}
+                    <c.icono className={`w-4 h-4 text-orange-300 shrink-0 ${c.vivo ? "av-titila" : ""}`} />
+                    <Contador texto={c.valor} />
                   </span>
                   <span className="block text-[11px] text-orange-100/80 leading-tight">{c.texto}</span>
                 </li>
@@ -567,7 +566,7 @@ export default function AcademiaSalon() {
                 </div>
               )}
               {/* (13-dic) un solo enlace con forma de botón (antes un botón dentro de un enlace) */}
-              <Button asChild size="lg" className="fire-btn-primary h-12 px-6 mt-4 w-full sm:w-auto" data-testid="salon-continuar">
+              <Button asChild size="lg" className="fire-btn-primary av-destello-solo h-12 px-6 mt-4 w-full sm:w-auto" data-testid="salon-continuar">
                 <Link href={enlaceContinuar(e.continuar)}>
                   <PlayCircle className="w-5 h-5 mr-2" /> {textoContinuar(e.continuar, e.alumno?.materiasAprobadas ?? 0)}
                 </Link>
