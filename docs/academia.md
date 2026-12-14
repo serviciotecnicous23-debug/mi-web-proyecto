@@ -83,9 +83,8 @@ un buscador que no distingue tildes y filtros por tipo y por nivel que quedan en
 sin cuenta). Tiene enlace en el catálogo, en las herramientas del salón, en la portada y en el apartado «Recursos» de
 cada materia.
 
-**El laboratorio ministerial** (piloto del 21 de noviembre; todo en `docs/academia-laboratorio.md`): prácticas de la vida
-real en la página de algunas materias, antes del examen final. El alumno decide, ve lo que pasa con cada decisión y
-recibe un perfil por competencia, el camino ejemplar y una conversación de cierre. En el piloto no cuenta para la nota.
+**El laboratorio ministerial** (piloto del 21 de noviembre) se retiró el 13 de diciembre: las prácticas de cada lección
+lo reemplazan (ver `docs/academia-panel.md`).
 
 **La lectura ampliada** (Niveles 4 y 5, `Silabo.ampliada`): un libro de la Biblia o una sección larga, con su enlace a
 la Biblioteca (`enlaceBiblia`: el libro como lo guarda la Biblioteca, sin tildes), o un capítulo de un libro de su

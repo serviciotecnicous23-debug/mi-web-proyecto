@@ -29,7 +29,7 @@ const NUNCA = [/^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uni
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
 const BANCOS = /^server\/(sabio-banco|examenes-rango-banco|jerusalen-banco|catedras-banco|estudios-examen|juegos-grupo-banco)\.ts$/;
-const ACADEMIA_COMUN = /^shared\/(academia[\w-]*|practicas|cuaderno|laboratorio|repaso-del-dia|acompanar|lectura-voz)\.ts$/;
+const ACADEMIA_COMUN = /^shared\/(academia[\w-]*|practicas|cuaderno|repaso-del-dia|acompanar|lectura-voz)\.ts$/;
 
 function catalogoDe(rel: string): string | null {
   if (/\.test\.|__qa|\.d\.ts$/.test(rel)) return null;

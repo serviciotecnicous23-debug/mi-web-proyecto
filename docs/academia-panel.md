@@ -49,13 +49,11 @@ guarda; las reglas están en `shared/academia-perfil.ts`, con sus pruebas. Tiene
   - el calendario de estudio de las últimas 12 semanas;
   - los minutos y las lecciones de cada semana, con su meta.
 - **Informe por materia:** cada materia en que se inscribió (se abre la que viene en `?materia=<id>`, desde la página de
-  una materia o desde el informe del laboratorio; si no, la primera en curso):
+  una materia; si no, la primera en curso):
   - por dónde va, con «Gestionar» para la Administración;
   - las partes de la nota con su peso;
   - lo que hizo en cada lección y cada intento de examen, con sus aciertos, su fecha y cuánto tardó;
-  - sus respuestas escritas (solo la Administración);
-  - sus prácticas del laboratorio ministerial: los intentos, el primero, el mejor con su nivel, las acciones críticas y lo
-    que se llevó (solo la Administración, sin los intentos de prueba).
+  - sus respuestas escritas (solo la Administración).
 
   En el resumen, «Su avance por nivel» dice qué le falta a un nivel con todas sus materias aprobadas (el examen integral,
   que se aprueba con 75) y a una especialidad con sus cinco materias (el trabajo final).
@@ -102,12 +100,14 @@ del perfil (`alertasDe`). Quedan fuera las de la meta semanal y las de solo sabe
 - **Alumnos:** la columna «Alertas», que dice cuántas tiene de cada prioridad (al pasar el puntero, cuáles son), y el filtro «Solo los que necesitan ayuda».
 - **Cada materia:** «Hasta dónde llegan» muestra cuántos inscritos completaron cada lección. Marca la lección donde más se detienen, si dos o más no la completaron.
 
-## El laboratorio ministerial (21-nov)
+## El laboratorio ministerial (21-nov, retirado el 13-dic)
 
-La sección **Laboratorio** del panel, solo para la Administración, es el informe del piloto del laboratorio
-ministerial: cómo les va a los alumnos en cada práctica (el primer intento y el mejor, los niveles, dónde se
-equivocan, las acciones críticas más elegidas y lo que se llevan) y los últimos intentos. Todo en
-`docs/academia-laboratorio.md`.
+El piloto del laboratorio ministerial (prácticas de la vida real en Consejería básica, Homilética I y Protección de
+menores) se retiró el 13 de diciembre, a pedido de Luis: las prácticas de cada lección (`docs/academia-practicas.md`) lo
+reemplazan. Se quitaron su sección del panel, su informe, su descarga, su pestaña en la revisión del contenido y sus
+páginas (las direcciones viejas llevan a la materia). Su tabla `academia_laboratorio` queda en la base, porque la base
+solo crece y lo guardado se borra con la cuenta. Al salir de la huella, esas tres materias, si estaban aprobadas con el
+laboratorio, piden aprobarse otra vez.
 
 ## La integración de la administración (21-nov)
 
@@ -121,15 +121,8 @@ Una revisión de todo el panel buscó lo que quedó suelto después de los últi
   Pendientes. La tarjeta de la academia muestra cuántas cosas esperan.
 - Borrar en Denuncias y en la Biblioteca de la radio pide confirmación, como el resto del panel.
 
-**El panel de la academia:**
-- El informe de cada materia del alumno trae sus prácticas del laboratorio, y «Los últimos intentos» del informe del
-  laboratorio abren esa materia en su perfil.
-- «Descargar» trae también los intentos del laboratorio en Excel (CSV), y el informe del laboratorio tiene su enlace.
-- La revisión del contenido de una materia con prácticas tiene la pestaña **Laboratorio**: cada práctica con todo su
-  texto, lo que vale cada opción, las acciones críticas y el orden de quien sabe, con «Probarla como alumno» y una caja
-  para dejar una observación. Las prácticas entran en la huella de la aprobación doctrinal: por eso las tres materias
-  del piloto (Consejería básica, Homilética I y Protección de menores), si ya estaban aprobadas, piden aprobarse otra vez; y si una práctica
-  cambia, la aprobación deja de estar vigente. Las demás materias no cambian.
+**El panel de la academia:** lo que se conectó del laboratorio ministerial (su informe, su descarga y su pestaña en
+la revisión del contenido) se retiró con él el 13 de diciembre.
 - «Necesitan ayuda» cuenta a todos (la lista muestra a los 40 más urgentes).
 - Una defensa del proyecto programada para más adelante ya no cuenta como pendiente hasta su día (en Texas).
 - Los avisos de la campana bajan a la parte exacta de Pendientes (`&ir=actividades-por-confirmar` o

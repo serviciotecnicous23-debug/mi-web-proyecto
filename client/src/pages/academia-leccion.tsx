@@ -289,22 +289,16 @@ export default function AcademiaLeccion() {
     try {
       const r = await completarLeccion(l.leccion.id, reflexion);
       await qc.invalidateQueries({ queryKey: ["academia"] });
-      const practica = r.practicas?.[0];
       // con práctica sin hacer, primero la práctica (es lo que hace que la lección no se olvide): la página la saluda
       const p = prac.data;
       if (p?.existe && !p.guiada && !p.prueba) {
-        if (practica) toast({ title: "Se abrió una práctica del laboratorio", description: `${practica.titulo}. La encuentras en la página de la materia.` });
         await qc.invalidateQueries({ queryKey: ["practicas"] });
         setLocation(`/academia/practica/${l.leccion.id}?tras=1`);
         return;
       }
       toast({
         title: "¡Lección completada!",
-        description: practica
-          ? `Se abrió una práctica del laboratorio: ${practica.titulo}. La encuentras en la página de la materia.`
-          : r.siguiente
-            ? "Sigue con la próxima cuando quieras."
-            : "Terminaste las lecciones: mira en la materia lo que falta.",
+        description: r.siguiente ? "Sigue con la próxima cuando quieras." : "Terminaste las lecciones: mira en la materia lo que falta.",
       });
       setLocation(r.siguiente ? `/academia/leccion/${r.siguiente}` : `/academia/materia/${l.materia.id}`);
     } catch (e: any) {

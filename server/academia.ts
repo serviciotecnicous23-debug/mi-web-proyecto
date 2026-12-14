@@ -10,8 +10,8 @@ import { pool } from "./db";
 import { pesosDeAlumno } from "./academia-practicas-nota";
 import {
   miniPruebasDe, NOMBRE_COMPONENTE, PACTOS, SUFICIENCIA,
-  ESPECIALIDADES, ETAPAS, NIVELES, leccionPorId, leccionPublica, materiaPorId, medallaDe, pesosDe, puedeRevisar, puntajeVersiculo, requisitosMateria,
-  type AcademiaEstado, type BloqueVista, type EstadoMateria, type LeccionVista, type MateriaDef, type MateriaDetalle, type MateriaResumen, type RespuestaRepaso,
+  ESPECIALIDADES, ETAPAS, NIVELES, leccionPorId, leccionPublica, materiaPorId, medallaDe, puedeRevisar, puntajeVersiculo, requisitosMateria,
+  type AcademiaEstado, type BloqueVista, type LeccionVista, type MateriaDef, type MateriaDetalle, type MateriaResumen, type RespuestaRepaso,
   bloqueoDe, segundosDeLectura, videoQuePide, type BloqueoRepaso,
 } from "@shared/academia";
 import { BANCOS, CONTENIDO } from "./academia/index";
@@ -36,8 +36,6 @@ import { registerAcademiaPracticasRoutes } from "./academia-practicas";
 import { registerAcademiaLogrosRoutes } from "./academia-logros";
 import { registerAcademiaHonorRoutes } from "./academia-honor";
 import { registerAcademiaRecursosRoutes } from "./academia-recursos";
-import { practicasQueAbre, registerAcademiaLaboratorioRoutes } from "./academia-laboratorio";
-import { registerAcademiaLaboratorioInformeRoutes } from "./academia-laboratorio-informe";
 import { abiertasJunto, lugarDeMateria, registerAcademiaMapaRoutes } from "./academia-mapa";
 import { minutosDeMateria, minutosReales } from "./academia-carga";
 import { minutosDeNarracion, narracionDe } from "./academia-narracion";
@@ -105,6 +103,14 @@ async function avisarLasQueAbrieron(userId: number): Promise<{ id: string; titul
   for (const m of abiertas) await avisarA([userId], `Ya abrió «${m.titulo}»`, "La materia que esperabas ya tiene sus lecciones. Empieza cuando quieras.", `/academia/materia/${m.id}`);
   return abiertas.map((m) => ({ id: m.id, titulo: m.titulo }));
 }
+
+/** Las prácticas del laboratorio ministerial (retirado el 13-dic-2026) y la materia de cada una. */
+const LABORATORIO_RETIRADO: Record<string, string> = {
+  "consejeria-mensaje-de-noche": "n3-consejeria-basica",
+  "consejeria-visita-de-duelo": "n3-consejeria-basica",
+  "homiletica-devocional-zaqueo": "n3-homiletica-1",
+  "ninez-lo-que-conto-ana": "ninez-4",
+};
 
 export function registerAcademiaRoutes(app: Express) {
   // ---------------------------------------------------------------- «Avísame cuando abra»
@@ -567,9 +573,7 @@ export function registerAcademiaRoutes(app: Express) {
         await marcarEstudio(a.userId);
         await recalcularMateria(a.userId, l.materia);
         const ms = l.materia.lecciones;
-        // las prácticas del laboratorio que se abren con esta lección (la lección lo avisa)
-        const practicas = await practicasQueAbre(a.userId, l.materia, l.indice + 1).catch(() => []);
-        return { completada: true, siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null, practicas };
+        return { completada: true, siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null };
       });
       if ("error" in out) return res.status(out.error as number).json({ message: out.message });
       res.json(out);
@@ -689,8 +693,13 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaLogrosRoutes(app);
   registerAcademiaHonorRoutes(app);
   registerAcademiaRecursosRoutes(app);
-  registerAcademiaLaboratorioRoutes(app);
-  registerAcademiaLaboratorioInformeRoutes(app);
+  // El laboratorio ministerial se retiró el 13-dic-2026 (pedido de Luis: las prácticas de las lecciones lo reemplazan).
+  // Sus direcciones viejas, que estuvieron en el sitemap, llevan a la materia de cada práctica.
+  // (el parámetro no se llama «id»: los «id» de la web son números, server/routes.ts)
+  app.get("/academia/laboratorio/:practicaId", (req, res) => {
+    const materia = LABORATORIO_RETIRADO[String(req.params.practicaId)];
+    res.redirect(301, materia ? `/academia/materia/${materia}` : "/academia/catalogo");
+  });
   registerAcademiaMapaRoutes(app);
   registerAcademiaActividadesRoutes(app);
   registerAcademiaCalidadRoutes(app);

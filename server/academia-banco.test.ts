@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { examenDe, materiaPorId } from "@shared/academia";
 import { createHash } from "node:crypto";
 import { BANCOS, CONTENIDO } from "./academia/index";
-import { PRACTICAS } from "./academia/laboratorio/index";
 import { PRACTICAS_POR_MATERIA } from "./academia/practicas/index";
 import { calcularHuella, huellaDe, porQueNoSeRetira } from "./academia-banco";
 
@@ -76,7 +75,7 @@ test("la huella incluye las prácticas de las lecciones: si cambia una frase, la
   const pm = PRACTICAS_POR_MATERIA.get(materia.id)!;
   assert.ok(Object.keys(pm.lecciones).length > 0);
   // con prácticas, la huella ya no es la de antes
-  assert.notEqual(calcularHuella(materia), huellaSinLaboratorio(materia));
+  assert.notEqual(calcularHuella(materia), huellaBase(materia));
   const a = pm.lecciones["n1-salvacion-1"][1] as any;
   const antes = calcularHuella(materia);
   const texto = a.versiones[0].explica;
@@ -89,37 +88,34 @@ test("la huella incluye las prácticas de las lecciones: si cambia una frase, la
   assert.equal(calcularHuella(materia), antes);
 });
 
-/** La huella como era antes del laboratorio: la ficha, las lecciones y el banco. */
-function huellaSinLaboratorio(m: NonNullable<ReturnType<typeof materiaPorId>>): string {
+/** La huella de siempre: la ficha, las lecciones y el banco. */
+function huellaBase(m: NonNullable<ReturnType<typeof materiaPorId>>): string {
   const { disponible: _disponible, ...ficha } = m;
   const lecciones = m.lecciones.map((l) => CONTENIDO.get(l.id) ?? null);
   return createHash("sha256").update(JSON.stringify({ ficha, lecciones, banco: BANCOS.get(m.id) ?? null })).digest("hex").slice(0, 32);
 }
 
-test("la huella incluye las prácticas del laboratorio solo en las materias que las tienen", () => {
-  const conPracticas = new Set(PRACTICAS.map((p) => p.materia));
-  assert.ok(conPracticas.size >= 1);
-  // las materias sin prácticas (ni del laboratorio ni de las lecciones) guardan la misma huella: sus aprobaciones siguen
-  // vigentes
+test("la huella suma las prácticas de las lecciones solo en las materias que las tienen", () => {
+  const conPracticas = (id: string) => Object.values(PRACTICAS_POR_MATERIA.get(id)?.lecciones ?? {}).some((a) => a.length);
+  // sin prácticas, la huella de siempre: sus aprobaciones siguen vigentes
   // (una materia que todavía no tiene ninguna: cuando todas las tengan, esta parte ya no hace falta)
-  const idSinNada = Array.from(BANCOS.keys()).find((id) => !conPracticas.has(id) && !PRACTICAS_POR_MATERIA.has(id) && !!materiaPorId(id));
+  const idSinNada = Array.from(BANCOS.keys()).find((id) => !conPracticas(id) && !!materiaPorId(id));
   if (idSinNada) {
     const sinNada = materiaPorId(idSinNada)!;
-    assert.equal(calcularHuella(sinNada), huellaSinLaboratorio(sinNada), idSinNada);
+    assert.equal(calcularHuella(sinNada), huellaBase(sinNada), idSinNada);
   }
-  for (const id of Array.from(conPracticas)) {
+  // con prácticas, la huella cambia (y si cambian sus prácticas, la aprobación deja de estar vigente)
+  const idCon = Array.from(BANCOS.keys()).find((id) => conPracticas(id) && !!materiaPorId(id));
+  assert.ok(idCon);
+  const m = materiaPorId(idCon)!;
+  assert.notEqual(calcularHuella(m), huellaBase(m), idCon);
+});
+
+test("el laboratorio ministerial (retirado) ya no entra en la huella de sus tres materias", () => {
+  for (const id of ["n3-consejeria-basica", "n3-homiletica-1", "ninez-4"]) {
     const m = materiaPorId(id)!;
-    assert.notEqual(calcularHuella(m), huellaSinLaboratorio(m), id);
-    // si cambia una práctica, cambia la huella (y la aprobación deja de estar vigente)
-    const p = PRACTICAS.find((x) => x.materia === id)!;
-    const antes = calcularHuella(m);
-    const titulo = p.titulo;
-    p.titulo = `${titulo} `;
-    try {
-      assert.notEqual(calcularHuella(m), antes, id);
-    } finally {
-      p.titulo = titulo;
-    }
-    assert.equal(calcularHuella(m), antes, id);
+    const conPracticas = Object.values(PRACTICAS_POR_MATERIA.get(id)?.lecciones ?? {}).some((a) => a.length);
+    if (!conPracticas) assert.equal(calcularHuella(m), huellaBase(m), id);
+    assert.ok(!JSON.stringify(m).includes("laboratorio"), id);
   }
 });

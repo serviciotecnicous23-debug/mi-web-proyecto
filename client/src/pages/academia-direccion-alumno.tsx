@@ -23,7 +23,7 @@ import { MentorAlumno } from "@/components/academia/mentores";
 import { GestionMateriaPanel, HerramientasAlumno } from "@/components/academia/gestion";
 import { useArea } from "@/components/academia/area";
 import { Cargando } from "@/components/academia/ui";
-import { ChipEstatus, ListaActividad, NivelesYCertificados, TablaAvance, fecha, hace } from "@/components/academia/seguimiento";
+import { ChipEstatus, ListaActividad, NivelesYCertificados, fecha, hace } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
 
 const fechaNacimiento = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
