@@ -44,3 +44,15 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
 1. El salón nuevo, las notas en el teléfono y la materia más clara.
 2. El estilo común en todas las páginas, el catálogo y los recursos más cortos, y el emblema de la academia.
 3. Un repaso de todos los textos y botones, con sus traducciones.
+
+## Lo hecho
+
+- **Fase 1 (#325):** el salón como casa del alumno («Sigue donde ibas», «Para hoy», «Mis materias» con las partes de la nota, «Mi camino», herramientas en cuadrícula); «Tu nota» arriba en cada materia (`shared/academia-notas.ts`); «Mis notas» con resumen y tarjetas en el teléfono; «Volver» de las páginas del alumno al salón.
+- **Fase 2, primera parte (13-dic):**
+  - Los títulos de las páginas de la academia con mayúscula solo al principio (clase `titulo-academia` en `styles.css`); la portada conserva su título de marca.
+  - Tarjetas sin las esquinas decorativas dentro de la academia: `useTituloAcademia` marca `<html data-zona="academia">` y el estilo las quita solo ahí.
+  - El catálogo con cada nivel y especialidad plegable (abierto el que el alumno estudia): de ~22 000 px a ~4 700 px en el teléfono.
+  - Los recursos plegados por materia (se abren al buscar, al elegir una materia o si quedan pocas): de ~106 000 px a ~12 800 px.
+  - La materia con el encabezado más compacto: «Tu nota» queda en la primera pantalla.
+  - En la lección, el botón del cuaderno es un círculo en el teléfono (antes una píldora que tapaba el texto).
+- **Queda:** el emblema de la academia (llama y libro abierto, sin nada que parezca una cruz) y la fase 3.

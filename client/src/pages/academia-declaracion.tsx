@@ -23,7 +23,7 @@ export default function AcademiaDeclaracion() {
       <article className="max-w-3xl mx-auto px-4 pt-6 pb-16" data-testid="declaracion-fe">
         <Volver a="/academia" texto="Academia" />
         <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-1">{DECLARACION_FE.titulo}</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-1">{DECLARACION_FE.titulo}</h1>
         {aprobada ? (
           <p className="mt-3 text-sm flex items-center gap-2 text-emerald-700 dark:text-emerald-300" data-testid="declaracion-aprobada">
             <ShieldCheck className="w-4 h-4" /> Aprobada por {aprobada.por} el {fechaLarga(aprobada.fecha)}.

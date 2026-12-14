@@ -2073,3 +2073,17 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 @media (prefers-reduced-motion: reduce) {
   .marco-titila, .marco-gira, .marco-brilla { animation: none; }
 }
+
+/* ── La academia por fuera (13-dic-2026, docs/academia-rediseno.md) ───────────────────────────── */
+/* Los títulos de la academia, con mayúscula solo al principio: los largos (materias, lecciones) se leen mejor. */
+.titulo-academia {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+/* Tarjetas más calmas para estudiar: sin las esquinas del resto de la web (la zona la pone useTituloAcademia). */
+html[data-zona="academia"] .glass-card::before {
+  display: none;
+}

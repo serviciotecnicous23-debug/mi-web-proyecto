@@ -67,7 +67,7 @@ export default function AcademiaEscrito() {
         <Volver a={`/academia/materia/${v.materia.id}`} texto={v.materia.titulo} />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><PenLine className="w-8 h-8 text-orange-500" /> Escrito breve</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><PenLine className="w-8 h-8 text-orange-500" /> Escrito breve</h1>
           <p className="text-muted-foreground mt-2">
             Una respuesta de {v.min} a {v.max} palabras, con tus palabras y con citas de la Biblia. La corrige el sistema idea por idea y la puede revisar la
             Administración. Tienes {v.maxEntregas} entregas y cuenta la mejor. No tiene reloj: escríbelo con calma.

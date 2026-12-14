@@ -50,7 +50,7 @@ function Seccion({ id, antetitulo, titulo, texto, children, className = "" }: { 
   return (
     <section id={id} className={`max-w-6xl mx-auto px-4 py-10 md:py-12 scroll-mt-24 ${className}`}>
       <p className="data-label text-orange-600 dark:text-orange-300">{antetitulo}</p>
-      <h2 className="heading-display font-display text-3xl md:text-4xl mt-1">{titulo}</h2>
+      <h2 className="titulo-academia text-3xl md:text-4xl mt-1">{titulo}</h2>
       {texto && <p className="text-muted-foreground mt-2 max-w-3xl">{texto}</p>}
       <div className="mt-6">{children}</div>
     </section>

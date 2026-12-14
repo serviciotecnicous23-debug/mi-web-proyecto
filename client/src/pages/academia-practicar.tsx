@@ -34,7 +34,7 @@ export default function AcademiaPracticar() {
     <Layout>
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="practicar">
         <Volver a="/academia/salon" texto="Mi salón" />
-        <h1 className="heading-display font-display text-3xl md:text-4xl mt-3 flex items-center gap-2">
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
           <Flame className="w-8 h-8 text-orange-500" fill="currentColor" fillOpacity={0.25} /> Practicar
         </h1>
         <p className="text-muted-foreground mt-2">Recordar lo aprendido, en días espaciados y jugando, es lo que hace que no se te olvide.</p>

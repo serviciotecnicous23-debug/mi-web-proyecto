@@ -669,7 +669,7 @@ export default function AcademiaDireccion() {
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-            <h1 className="heading-display font-display text-2xl sm:text-4xl mt-1" data-testid="direccion-titulo">
+            <h1 className="titulo-academia text-2xl sm:text-4xl mt-1" data-testid="direccion-titulo">
               {administra ? "Administración" : d.alcance === "iglesia" ? "Los alumnos de tu iglesia" : "Seguimiento"}
             </h1>
             <p className="hidden sm:block text-sm text-muted-foreground mt-1" data-testid="direccion-alcance">

@@ -46,7 +46,7 @@ export default function AcademiaDireccionMateria() {
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <p className="data-label text-orange-600 dark:text-orange-300">{m.grupo ?? (m.nivel ? `Nivel ${m.nivel}` : "Especialidad")} · Seguimiento de la materia</p>
-            <h1 className="heading-display font-display text-2xl sm:text-4xl mt-1 leading-tight" data-testid="materia-seguimiento-titulo">{m.titulo}</h1>
+            <h1 className="titulo-academia text-2xl sm:text-4xl mt-1 leading-tight" data-testid="materia-seguimiento-titulo">{m.titulo}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={`/academia/materia/${m.id}`}><Button variant="outline" size="sm">Ver la materia</Button></Link>

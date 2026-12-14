@@ -161,7 +161,7 @@ export default function AcademiaEspecialidad() {
         <Volver a="/academia" texto={NOMBRE_ACADEMIA} />
         <header>
           <p className="data-label text-orange-600 dark:text-orange-300">Especialidad</p>
-          <h1 className="heading-display font-display text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-orange-500 shrink-0" /> {d.nombre}</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-orange-500 shrink-0" /> {d.nombre}</h1>
           <p className="text-muted-foreground mt-2 max-w-3xl">{d.resumen}</p>
           <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
             Tiene {total} materias y un trabajo final. Se abre al terminar el Nivel 2 (las materias avanzadas piden el Nivel 3), cada materia da su certificado

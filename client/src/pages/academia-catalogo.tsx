@@ -7,7 +7,7 @@
 // no carga el catálogo (shared/academia.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowRight, BookMarked, BookOpen, Clock, GraduationCap, Layers, Library, Loader2, Search, SearchX, X } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, GraduationCap, Layers, Library, Loader2, Search, SearchX, X } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -130,6 +130,51 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
   );
 }
 
+/** (13-dic) Un grupo del catálogo que se pliega (el patrón del acordeón: el botón dentro del título). Con todo a la vista
+ *  eran unas 27 pantallas en el teléfono; plegados, se ve de un vistazo cada nivel con cuántas materias tiene y cuántas aprobó. */
+function GrupoCatalogo({ g, ts, abiertoInicial }: { g: Grupo; ts: string[]; abiertoInicial: boolean }) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const aprobadas = g.filas.filter((x) => x.r.estado === "aprobada").length;
+  const panel = `grupo-panel-${g.id}`;
+  const esNivel = /^\d$/.test(g.id);
+  return (
+    <section className="rounded-2xl border border-border/70 bg-card/40" data-testid={`catalogo-grupo-${g.id}`}>
+      <h2 id={`grupo-${g.id}`}>
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          aria-controls={panel}
+          className="w-full flex items-center gap-3 p-4 text-left min-h-[64px] rounded-2xl hover:bg-muted/40 transition-colors"
+          data-testid={`catalogo-plegar-${g.id}`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block data-label text-orange-600 dark:text-orange-300">{g.antetitulo}</span>
+            <span className="block titulo-academia text-xl md:text-2xl mt-0.5">{g.titulo}</span>
+            <span className="block text-xs text-muted-foreground mt-1 font-normal">
+              {g.filas.length === 1 ? "1 materia" : `${g.filas.length} materias`}
+              {aprobadas === 1 ? " · 1 aprobada" : aprobadas > 1 ? ` · ${aprobadas} aprobadas` : ""}
+            </span>
+          </span>
+          <ChevronDown className={`w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+      </h2>
+      {abierto && (
+        <div id={panel} className="px-3 pb-4 sm:px-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {g.filas.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} />)}
+          </div>
+          {g.enlace && (
+            <Link href={g.enlace} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2">
+              {esNivel ? "Ver el nivel completo" : "Ver la especialidad completa"} <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function AcademiaCatalogo() {
   const q = useAcademiaEstado();
   useTituloAcademia("Catálogo de materias");
@@ -199,6 +244,8 @@ export default function AcademiaCatalogo() {
   // lo que pasa el filtro de «dónde» (para contar los estados) y después el de estado
   const enLugar = grupos.filter((g) => ver === "todo" || g.id === ver || (ver === "especialidades" && !/^\d$/.test(g.id)));
   const visibles = enLugar.map((g) => ({ ...g, filas: g.filas.filter((x) => pasaEstado(x.r.estado, estado)) })).filter((g) => g.filas.length);
+  // (13-dic) abierto, el grupo donde el alumno está estudiando (si no, el primero); los demás, plegados
+  const abrir = Math.max(0, visibles.findIndex((g) => g.filas.some((x) => x.r.estado === "en-curso")));
   const total = visibles.reduce((a, g) => a + g.filas.length, 0);
   // con una búsqueda, una sola lista ordenada por relevancia (cada tarjeta dice su nivel o especialidad)
   const resultados = ts.length
@@ -228,7 +275,7 @@ export default function AcademiaCatalogo() {
         <div className="relative z-10 max-w-6xl mx-auto px-4">
           {e.conSesion && <PestanasClases actual="academia" className="mb-6" />}
           <Volver a="/academia" texto="Academia" />
-          <h1 className="heading-display font-display text-4xl md:text-5xl mt-2" data-testid="catalogo-titulo">Catálogo de materias</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="catalogo-titulo">Catálogo de materias</h1>
           <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline" data-testid="catalogo-recursos">
             <Library className="w-4 h-4" /> Ver todos los recursos de estudio: videos, lecturas y lecturas ampliadas
           </Link>
@@ -332,27 +379,9 @@ export default function AcademiaCatalogo() {
             {resultados.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} conLugar />)}
           </div>
         ) : (
-          <div className="space-y-10">
-            {visibles.map((g) => (
-              <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid={`catalogo-grupo-${g.id}`}>
-                <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
-                  <div>
-                    <p className="data-label text-orange-600 dark:text-orange-300">{g.antetitulo}</p>
-                    <h2 id={`grupo-${g.id}`} className="font-display text-2xl font-bold">{g.titulo}</h2>
-                  </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="text-muted-foreground">{g.filas.length} {g.filas.length === 1 ? "materia" : "materias"}</span>
-                    {g.enlace && (
-                      <Link href={g.enlace} className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline underline-offset-2">
-                        {/^\d$/.test(g.id) ? "Ver el nivel" : "Ver la especialidad"} <ArrowRight className="w-4 h-4" />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {g.filas.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} />)}
-                </div>
-              </section>
+          <div className="space-y-3">
+            {visibles.map((g, i) => (
+              <GrupoCatalogo key={`${g.id}-${ver}-${estado}`} g={g} ts={ts} abiertoInicial={visibles.length === 1 || i === abrir} />
             ))}
           </div>
         )}

@@ -105,7 +105,7 @@ export function PantallaCerrada({ mensaje }: { mensaje?: string }) {
       <section className="relative overflow-hidden section-aurora py-24">
         <div className="relative z-10 max-w-2xl mx-auto px-4 text-center">
           <GraduationCap className="w-12 h-12 mx-auto text-orange-500 mb-5" />
-          <h1 className="heading-display font-display text-4xl md:text-5xl mb-4">
+          <h1 className="titulo-academia text-3xl md:text-4xl mb-4">
             Academia <span className="fire-text">Avivando el Fuego</span>
           </h1>
           <p className="text-lg text-muted-foreground mb-6">{mensaje ?? "La academia abre muy pronto."}</p>
