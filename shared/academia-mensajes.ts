@@ -86,6 +86,23 @@ export const PLANTILLAS: readonly { id: string; nombre: string; tipo: TipoMensaj
 export type DatosParaRellenar = { nombre: string; materia: string | null; dias: number | null };
 
 /** Completa {nombre}, {materia} y {dias} con los datos de un alumno (lo demás queda tal cual). */
+/**
+ * (13-dic) El mensaje típico que va con las alertas de un alumno en «Necesitan ayuda»: si dejó de estudiar, «Te
+ * extrañamos»; si se atoró o le cuesta, ánimo; si no cumple su meta o su repaso, que no abandone.
+ */
+export const PLANTILLA_DE_ALERTA: readonly [clave: string, plantilla: string][] = [
+  ["inactivo", "extranamos"],
+  ["sin-empezar", "extranamos"],
+  ["atorado", "animo"],
+  ["promedio", "animo"],
+  ["meta", "no-abandones"],
+  ["repaso", "no-abandones"],
+];
+export function plantillaParaAlertas(claves: string[]): string {
+  for (const [clave, plantilla] of PLANTILLA_DE_ALERTA) if (claves.includes(clave)) return plantilla;
+  return "animo";
+}
+
 export function rellenar(texto: string, d: DatosParaRellenar): string {
   const nombre = (d.nombre || "").trim().split(/\s+/)[0] || "estudiante";
   const dias = d.dias == null || d.dias < 1 ? "unos días" : d.dias === 1 ? "1 día" : `${d.dias} días`;

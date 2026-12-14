@@ -1555,20 +1555,8 @@ function registerPanelRoutes(app: Express) {
     }
   });
 
-  // Lo que un alumno lleva de las prácticas (para su perfil en el panel y para su informe de materia).
-  app.get("/api/academia/direccion/practicas/alumno/:userId/:materiaId", async (req, res) => {
-    try {
-      const p = await permisoDe(req, res, "avance");
-      if (!p) return;
-      const m = materiaPorId(String(req.params.materiaId));
-      const userId = Number(req.params.userId);
-      if (!m || !Number.isInteger(userId)) return res.status(404).json({ message: "No se encontró." });
-      enviar(res, await informeAlumno(userId, m));
-    } catch (err) {
-      console.error("[academia] prácticas, alumno:", err);
-      res.sendStatus(500);
-    }
-  });
+  // (13-dic) Lo que un alumno lleva de las prácticas ya no tiene ruta propia: va en el informe de su materia
+  // (GET /api/academia/direccion/alumno/:alumnoId/informe/:materiaId), que cuida el alcance de cada iglesia.
 }
 
 export type InformePracticas = {

@@ -6,9 +6,10 @@ import { useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowLeft, Ban, BookOpen, CheckCircle2, ChevronRight, Clock, MessageSquarePlus, RotateCcw, ShieldCheck, ShieldOff, XCircle,
+  AlertTriangle, Ban, BookOpen, CheckCircle2, ChevronRight, Clock, MessageSquarePlus, RotateCcw, ShieldCheck, ShieldOff, XCircle,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { Volver } from "@/components/volver";
 import { AprobarMateria } from "@/components/academia/panel-aprobar";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -600,9 +601,7 @@ export default function AcademiaDireccionContenido() {
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-44 md:pb-16 space-y-6">
-        <Link href="/admin/academia?tab=contenido" className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Revisión del contenido
-        </Link>
+        <Volver a="/admin/academia?tab=contenido" texto="Revisión del contenido" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <p className="data-label text-orange-600 dark:text-orange-300">{m.nivel ? `Nivel ${m.nivel}` : "Especialidad"} · Revisión del contenido</p>

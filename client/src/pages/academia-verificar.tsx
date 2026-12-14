@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { localeFechas as es } from "@/idioma/fechas";
 import { Award, CheckCircle2, Search, ShieldAlert, XCircle } from "lucide-react";
 import { Layout } from "@/components/layout";
+import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +42,10 @@ export default function AcademiaVerificar() {
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto px-4 pt-10 pb-16">
-        <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
+      <div className="max-w-2xl mx-auto px-4 pt-6 md:pt-10 pb-16">
+        {/* (13-dic) también aquí se puede volver (quien llega por el código QR vuelve a la academia) */}
+        <Volver a="/academia" texto="Academia" />
+        <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
         <h1 className="titulo-academia text-3xl md:text-4xl mt-2 mb-6 flex items-center gap-3"><Award className="w-8 h-8 text-orange-500" /> Verificar un documento</h1>
 
         <div className="flex gap-2 mb-6">

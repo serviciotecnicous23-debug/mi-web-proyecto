@@ -14,6 +14,7 @@
 import type { Express, Request } from "express";
 import { pool } from "./db";
 import { pesosDeAlumno } from "./academia-practicas-nota";
+import { informeAlumno } from "./academia-practicas";
 import {
   APRUEBA, APRUEBA_INTEGRAL, ESPECIALIDADES, NIVELES, NOMBRE_COMPONENTE, apruebaSuficiencia, leccionPorId, materiaPorId, type Bloom, type MateriaDef,
 } from "@shared/academia";
@@ -22,7 +23,7 @@ import { ACTIVIDADES_NIVEL, requisitosDeActividades } from "@shared/academia-act
 import {
   LIMITES_SEGUIMIENTO, NOMBRE_BLOOM, TIPOS_SEGUIMIENTO, agruparAciertos, alertasDe, diasEntre, diasRecientes, lunesDe, porciento, rachaVigente, semanasDe,
   tipoDeClave, type Acierto, type EspecialidadAvance, type InformeMateria, type IntentoExamen, type MateriaNotas, type NivelAvance, type NotaSeguimiento,
-  type PerfilAlumno, type PreguntaDificil, type TipoSeguimiento,
+  type MensajeAlumno, type PerfilAlumno, type PreguntaDificil, type TipoSeguimiento,
 } from "@shared/academia-perfil";
 import { BANCOS } from "./academia/index";
 import { CASOS } from "./academia/casos";
@@ -95,6 +96,26 @@ type Permiso = NonNullable<Awaited<ReturnType<typeof permisoDe>>>;
 const puede = (p: Permiso, c: Capacidad) => alcanceDe(p.role, c) !== "no";
 
 /** El perfil completo de un alumno que el permiso deja ver (o null si no existe o no es de su iglesia). */
+/** (13-dic) Los últimos 10 mensajes de la academia a un alumno (enviados y programados), con quién y si los leyó. */
+async function mensajesDe(id: number): Promise<MensajeAlumno[]> {
+  const { rows } = await pool.query(
+    `SELECT m.id, m.tipo, m.titulo, m.enviar_at, m.leido_at, (m.enviar_at > now()) AS programado, u.display_name AS de
+       FROM academia_mensajes m LEFT JOIN users u ON u.id = m.autor_id
+      WHERE m.alumno_id = $1 ORDER BY m.enviar_at DESC LIMIT 10`,
+    [id],
+  );
+  return rows.map((r: any) => ({
+    id: Number(r.id),
+    tipo: String(r.tipo),
+    titulo: String(r.titulo),
+    de: cargoONombre(r.de),
+    cuando: new Date(r.enviar_at).toISOString(),
+    programado: !!r.programado,
+    leido: r.leido_at ? new Date(r.leido_at).toISOString() : null,
+  }));
+}
+const cargoONombre = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "Academia Avivando el Fuego");
+
 export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | null> {
   const [fila] = await filasDe(p, false, id);
   if (!fila) return null;
@@ -409,6 +430,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
     cuaderno: { notas: Number((cua[0] as any)?.notas ?? 0), resaltados: Number((cua[0] as any)?.resaltados ?? 0) },
     actividades,
     alertas,
+    mensajes: puede(p, "mensajes") ? await mensajesDe(id) : null,
     logros,
     proximo,
     reflexiones,
@@ -452,6 +474,12 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
     : null;
   const comps: Record<string, number | undefined> = mat ? await componentesDe(id, m) : {};
   const pesos = await pesosDeAlumno(id, m);
+  // (13-dic) sus prácticas de cada lección (antes solo se veía el total en la nota)
+  const prac = await informeAlumno(id, m).catch((err) => {
+    console.error("[academia] informe, prácticas:", err);
+    return null;
+  });
+  const porPractica = new Map((prac?.lecciones ?? []).map((x) => [x.id, x]));
   const idx = indicePreguntas();
   const objetivas = new Map([...(banco?.final ?? []), ...Object.values(banco?.mini ?? {}).flat(), ...(CASOS[m.id] ?? [])].map((q) => [q.id, q]));
   const porLeccion = new Map(lec.map((r) => [String(r.leccion_id), r]));
@@ -471,6 +499,11 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
       videoSeg: Number(r?.video_seg ?? 0),
       repaso: { bien: preguntas.filter((q) => q.bien).length, total: preguntas.length, preguntas },
       reflexion: admin && typeof r?.reflexion === "string" && r.reflexion.trim() ? String(r.reflexion).trim() : null,
+      practica: (() => {
+        const x = porPractica.get(l.id);
+        if (!x) return null;
+        return { hecha: x.guiada, mejor: x.mejor, estrellas: x.estrellas, objetivos: x.objetivos.map((o) => ({ texto: o.texto, estado: o.estado })) };
+      })(),
     };
   });
   const intentos = ints.map((r) => {
@@ -542,6 +575,7 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
       : null,
     repasoDia: { total: Number(rep?.total ?? 0), dominadas: Number(rep?.dominadas ?? 0), aciertos: Number(rep?.aciertos ?? 0), fallos: Number(rep?.fallos ?? 0) },
     tiempo: { lectura: lecciones.reduce((s, l) => s + l.segundos, 0), examenes: intentos.reduce((s, x) => s + (x.segundos ?? 0), 0) },
+    practicas: prac ? { cuentan: prac.cuenta, mision: prac.mision } : null,
     completo: admin,
   };
 }

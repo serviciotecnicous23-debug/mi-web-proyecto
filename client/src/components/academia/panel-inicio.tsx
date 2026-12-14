@@ -4,9 +4,10 @@
 // estatus, país e iglesia. Pensado primero para el teléfono.
 import { useState } from "react";
 import { Link } from "wouter";
-import { AlertCircle, AlertTriangle, BookCheck, CheckCircle2, ChevronRight, ClipboardCheck, FileWarning, Inbox, MessageSquareWarning, PenLine, ScrollText, Users } from "lucide-react";
+import { AlertCircle, AlertTriangle, BookCheck, CheckCircle2, ChevronRight, ClipboardCheck, FileWarning, Inbox, Mail, MessageSquareWarning, PenLine, ScrollText, Users } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import type { DireccionResumen } from "@shared/academia-direccion";
+import { plantillaParaAlertas } from "@shared/academia-mensajes";
 import { useContenido } from "@/components/academia/api";
 import { Barras, Indicador, ListaActividad, numero } from "@/components/academia/seguimiento";
 import { BarrasSemanas } from "@/components/academia/perfil-graficos";
@@ -25,7 +26,10 @@ export const PENDIENTE_ACTIVIDAD: Record<string, { uno: string; varios: string }
   defensa: { uno: "defensa del proyecto por evaluar", varios: "defensas del proyecto por evaluar" },
 };
 
-export type IrA = (destino: string, opciones?: { alumnos?: Record<string, unknown>; materias?: VerMaterias; ancla?: string }) => void;
+export type IrA = (
+  destino: string,
+  opciones?: { alumnos?: Record<string, unknown>; materias?: VerMaterias; ancla?: string; mensaje?: { para: number; plantilla?: string } },
+) => void;
 type Tarea = { clave: string; icono: typeof Inbox; titulo: string; detalle: string; accion: () => void };
 
 /** Lo que espera a la Administración: cada cosa es un botón grande que lleva a resolverla. */
@@ -116,8 +120,8 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
       </div>
       <ul className="space-y-2">
         {d.ayuda.slice(0, 5).map((a) => (
-          <li key={a.userId}>
-            <Link href={enlaceAlumno(a.userId)} className="block glass-card p-4 hover:border-orange-500/50 border border-transparent transition">
+          <li key={a.userId} className="glass-card border border-transparent hover:border-orange-500/50 transition">
+            <Link href={enlaceAlumno(a.userId)} className="block p-4 pb-3">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="font-semibold">{a.nombre}</span>
                 <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 self-center" aria-hidden="true" />
@@ -132,6 +136,19 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
                 ))}
               </span>
             </Link>
+            {/* (13-dic) escribirle desde aquí, con el mensaje típico que va con su alerta (Mensajes, con el alumno ya elegido) */}
+            {d.puede.mensajes && (
+              <div className="px-4 pb-3">
+                <button
+                  type="button"
+                  className="h-10 px-3.5 rounded-full border border-orange-500/40 text-sm font-medium text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5 hover:bg-orange-500/10 transition"
+                  onClick={() => irA("mensajes", { mensaje: { para: a.userId, plantilla: plantillaParaAlertas(a.alertas.map((x) => x.clave)) } })}
+                  data-testid="ayuda-escribirle"
+                >
+                  <Mail className="w-4 h-4" aria-hidden="true" /> Escribirle
+                </button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

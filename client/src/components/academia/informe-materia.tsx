@@ -2,6 +2,7 @@
 // (cuándo la abrió y la terminó, cuánto leyó, el video, su repaso y su reflexión) y en cada examen (cada intento, cuánto
 // tardó y cada pregunta: si la acertó, cuánto tardó y, para la Administración, qué decía, qué respondió y la correcta),
 // sus respuestas escritas, el versículo y su repaso del día. Cada lección y cada intento se abren con un toque.
+// (13-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
 import { useState } from "react";
 import { CheckCircle2, ChevronRight, Circle, Clock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,13 @@ import { Medidor } from "@/components/academia/seguimiento";
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
 const RESUMEN = "flex items-start gap-3 cursor-pointer list-none p-3 sm:p-4 rounded-xl hover:bg-muted/50 [&::-webkit-details-marker]:hidden";
+/** Cómo va en cada objetivo de la práctica (los mismos nombres y colores del resultado de una práctica). */
+const OBJETIVO: Record<NonNullable<LeccionInforme["practica"]>["objetivos"][number]["estado"], { nombre: string; color: string }> = {
+  nuevo: { nombre: "Nuevo", color: "bg-muted text-muted-foreground" },
+  aprendiendo: { nombre: "Aprendiendo", color: "bg-amber-500/15 text-amber-800 dark:text-amber-200" },
+  dominado: { nombre: "Dominado", color: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" },
+  firme: { nombre: "Firme", color: "bg-orange-600 text-white" },
+};
 
 /** De abrirla a terminarla: si fue el mismo día, cuánto pasó; si no, cuántos días después. */
 function entreFechas(desde: string | null, hasta: string | null): string | null {
@@ -39,6 +47,7 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
               {l.segundos > 0 ? ` · leyó ${duracion(l.segundos)}` : ""}
               {l.videoSeg > 0 ? ` · video ${duracion(l.videoSeg)}` : ""}
               {l.repaso.total ? ` · repaso ${l.repaso.bien} de ${l.repaso.total} a la primera` : ""}
+              {l.practica ? (l.practica.hecha ? ` · práctica ${l.practica.mejor ?? 0} de 100` : " · práctica sin hacer") : ""}
             </span>
           </span>
           <ChevronRight className="w-4 h-4 mt-1 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
@@ -63,6 +72,25 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {l.practica && (
+            <div data-testid="informe-practica">
+              <p className="font-medium">
+                {l.practica.hecha
+                  ? `Práctica de la lección: su mejor nota es ${l.practica.mejor ?? 0} de 100 (${l.practica.estrellas} ${l.practica.estrellas === 1 ? "estrella" : "estrellas"}).`
+                  : "Práctica de la lección: todavía no la hizo."}
+              </p>
+              {l.practica.objetivos.length > 0 && (
+                <ul className="mt-1 space-y-1">
+                  {l.practica.objetivos.map((o) => (
+                    <li key={o.texto} className="flex items-start gap-2">
+                      <span className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${OBJETIVO[o.estado].color}`}>{OBJETIVO[o.estado].nombre}</span>
+                      <span>{o.texto}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
           {l.reflexion && (
@@ -156,6 +184,12 @@ function Contenido({ r }: { r: InformeMateria }) {
 
       <section>
         <h4 className="font-semibold mb-1">Las lecciones</h4>
+        {r.practicas && (
+          <p className="text-xs text-muted-foreground mb-1.5">
+            {r.practicas.cuentan ? "Sus prácticas ya cuentan para la nota de la materia." : "Sus prácticas todavía no cuentan para la nota de la materia."}
+            {r.practicas.mision != null ? ` Misión de la materia: ${r.practicas.mision} de 100.` : ""}
+          </p>
+        )}
         <ol className="rounded-xl border border-border">{r.lecciones.map((l) => <Leccion key={l.id} l={l} completo={r.completo} />)}</ol>
       </section>
 

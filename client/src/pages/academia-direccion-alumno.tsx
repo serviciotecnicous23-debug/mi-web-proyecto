@@ -5,11 +5,12 @@ import { Link, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
+import { AlertTriangle, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
 import { usePerfilAlumno } from "@/components/academia/api-perfil";
 import { ActividadesPerfil, AprendizajePerfil, BitacoraPerfil, ResumenPerfil } from "@/components/academia/perfil-alumno";
 import { InformePorMateria } from "@/components/academia/informe-materia";
 import { Layout } from "@/components/layout";
+import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -199,7 +200,10 @@ export default function AcademiaDireccionAlumno() {
   const area = useArea();
   const q = useDireccionAlumno(alumnoId);
   const perfil = usePerfilAlumno(alumnoId, !!q.data);
-  useTituloAcademia(area.base === "/admin/academia" ? "Perfil del alumno · Administración" : "Perfil del alumno");
+  // (13-dic) con el nombre del alumno: así lo nombra también el «Volver» de la página siguiente (Mensajes, una materia)
+  const tituloPerfil = area.base === "/admin/academia" ? "Perfil del alumno · Administración" : "Perfil del alumno";
+  const nombreAlumno = q.data?.fila?.nombre?.trim();
+  useTituloAcademia(nombreAlumno ? `${nombreAlumno} · ${tituloPerfil}` : tituloPerfil);
   // la materia que la Administración está gestionando (el panel lateral)
   const [materiaGestion, setMateriaGestion] = useState<string | null>(null);
   const [tab, setTabEstado] = useState<PestanaPerfil>(() => pestanaDe(new URLSearchParams(window.location.search).get("tab")));
@@ -242,7 +246,7 @@ export default function AcademiaDireccionAlumno() {
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-5">
-        <Link href={`${area.base}?tab=alumnos`} className="text-sm text-muted-foreground hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> Los alumnos</Link>
+        <Volver a={`${area.base}?tab=alumnos`} texto="Los alumnos" />
         <header className="flex items-start gap-3 sm:gap-4">
           {d.ficha?.foto && <img src={d.ficha.foto} alt={`Foto del carné de ${a.nombre}`} className="w-16 h-20 sm:w-20 sm:h-[100px] rounded-xl object-cover border border-orange-500/40 shrink-0" data-testid="alumno-foto" />}
           <div className="min-w-0">

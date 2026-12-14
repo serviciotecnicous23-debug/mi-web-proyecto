@@ -192,3 +192,7 @@ Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
    - las inscripciones, las lecciones y los minutos de cada semana;
    - en qué lección se detienen los alumnos de cada materia.
 4. **El resto del panel general:** probar cada pestaña con datos, y rehacerlo para el teléfono.
+
+## El cableado (13-dic)
+
+La revisión de las conexiones entre la academia y los paneles está en `docs/academia-cableado.md`. Cuenta qué se revisó (llamadas, enlaces, avisos y dependencias), qué se arregló y cómo repetirla. La prueba `server/academia-cableado.test.ts` la deja vigilada.

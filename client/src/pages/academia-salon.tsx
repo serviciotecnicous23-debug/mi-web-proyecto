@@ -435,7 +435,7 @@ export default function AcademiaSalon() {
   useTituloAcademia("Mi salón");
   const e = q.data;
   const inscrito = !!e?.matricula && !!e?.ficha;
-  const carne = useCarne();
+  const carne = useCarne(inscrito);
   const estudio = useEstudio(inscrito);
   const versos = useRepasoVersiculos(inscrito);
   const repasoDia = useRepasoDelDia(inscrito);

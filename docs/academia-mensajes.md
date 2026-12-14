@@ -82,3 +82,9 @@ correo.
   - La alumna vio el sobre con 2 sin leer, la cartelera, los 2 avisos en la campana y sus mensajes con su nombre y
     su materia.
   - Al volver al salón ya no quedaba nada sin leer, y el programado salió solo al minuto.
+
+## Conectado con los informes (13-dic)
+
+- **«Necesitan ayuda»** (el inicio del panel) trae en cada alumno el botón «Escribirle». Abre Mensajes con el alumno ya elegido y el mensaje típico que va con su alerta (`plantillaParaAlertas`, en `shared/academia-mensajes.ts`).
+- **El perfil del alumno** muestra los últimos mensajes que le escribió la academia: quién, cuándo y si lo leyó o está programado (`mensajes` en `perfilDe`). Lo ve quien tiene el permiso de mensajes, dentro de su alcance.
+- Más en `docs/academia-cableado.md`.
