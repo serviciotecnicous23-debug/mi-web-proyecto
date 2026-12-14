@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { loginUrl } from "@/lib/login-redirect";
 import {
-  APRUEBA, ESCRITO_BREVE, MINI_PRUEBA, NOMBRE_COMPONENTE, SUFICIENCIA, esLeccionPublica, examenDe, miniPruebasDe, parteEscrita, textoSegundos, tieneEscritoBreve,
-  type MateriaDetalle, type Pesos,
+  APRUEBA, ESCRITO_BREVE, MINI_PRUEBA, SUFICIENCIA, esLeccionPublica, examenDe, miniPruebasDe, parteEscrita, textoSegundos, tieneEscritoBreve,
+  type MateriaDetalle,
   listaConY,
 } from "@shared/academia-base";
 import {
@@ -27,6 +27,7 @@ import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
 import { CaminoPracticas } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
+import { ComoSeEvalua, TuNota } from "@/components/academia/tu-nota";
 
 const BLOOM: Record<string, string> = { recordar: "Recordar", comprender: "Comprender", aplicar: "Aplicar", analizar: "Analizar", evaluar: "Evaluar", crear: "Crear" };
 
@@ -139,41 +140,6 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
   );
 }
 
-function Nota({ d }: { d: MateriaDetalle }) {
-  const filas = (Object.keys(d.pesos) as (keyof Pesos)[]).filter((k) => d.pesos[k] > 0);
-  return (
-    <div className="glass-card p-5">
-      <h3 className="font-semibold flex items-center gap-2 mb-3"><ClipboardCheck className="w-4 h-4 text-orange-500" /> Cómo sale tu nota</h3>
-      <table className="w-full text-sm">
-        <tbody>
-          {filas.map((k) => {
-            const ajuste = d.ajustes?.find((a) => a.componente === k);
-            return (
-              <tr key={k} className="border-b border-border/60 last:border-0 align-top">
-                <td className="py-2">
-                  {NOMBRE_COMPONENTE[k]}
-                  {ajuste && <span className="block text-xs text-orange-700 dark:text-orange-300">Ajustada por la Administración: «{ajuste.motivo}»</span>}
-                </td>
-                <td className="py-2 text-muted-foreground text-right">{d.pesos[k]} %</td>
-                <td className="py-2 text-right font-semibold w-16">{d.componentes[k] != null && d.inscrita ? d.componentes[k] : "—"}{ajuste ? "*" : ""}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {!!d.ajustes?.length && (
-        <p className="text-xs text-muted-foreground mt-2" data-testid="nota-ajustes">* La Administración de la academia ajustó esa parte de tu nota; el motivo queda en tu historial.</p>
-      )}
-      <p className="text-xs text-muted-foreground mt-3">
-        Se aprueba con {APRUEBA} de nota y el examen final aprobado.
-        {d.pesos.repasos ? " Repasos: 60 por hacerlos todos y hasta 40 más por los aciertos a la primera." : ""}
-        {d.pesos.mini ? " Mini pruebas: el promedio de la mejor nota de cada una (la que no se da cuenta 0)." : ""}
-        {d.pesos.escritos ? " Escrito breve: la mejor de sus entregas." : ""}
-      </p>
-    </div>
-  );
-}
-
 const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
 /** La presentación de la materia: lo que se aprende, cómo es, cómo se evalúa y para quién es (antes de inscribirse). */
@@ -234,7 +200,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
         )}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Nota d={d} />
+        <ComoSeEvalua d={d} />
         <div className="glass-card p-5 space-y-4">
           {especialidad && (
             <div>
@@ -417,6 +383,9 @@ export default function AcademiaMateria() {
 
         {m.disponible && !inscrito && <Presentacion d={d} />}
 
+        {/* (13-dic) tu nota, arriba: lo hecho con su nota, lo que falta y cuánto vale cada parte */}
+        {m.disponible && inscrito && <TuNota d={d} />}
+
         {/* Lecciones (una materia en preparación sin lecciones todavía no muestra la lista vacía) */}
         {m.lecciones.length > 0 && <section>
           <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2"><BookOpen className="w-5 h-5 text-orange-500" /> Lecciones</h2>
@@ -557,7 +526,6 @@ export default function AcademiaMateria() {
           </section>
         )}
 
-        {m.disponible && inscrito && <Nota d={d} />}
 
         {/* Sílabo */}
         {m.silabo && (

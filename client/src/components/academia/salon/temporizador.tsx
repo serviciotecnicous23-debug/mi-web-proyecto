@@ -56,6 +56,12 @@ function campana() {
 
 const mmss = (s: number) => `${String(Math.floor(Math.max(0, s) / 60)).padStart(2, "0")}:${String(Math.max(0, Math.ceil(s)) % 60).padStart(2, "0")}`;
 
+/** Si hay una sesión corriendo (el salón abre sola su sesión de estudio). */
+export function temporizadorEnMarcha(): boolean {
+  const e = leer();
+  return e.fin != null && e.fin > Date.now();
+}
+
 export function Temporizador({ alSumar }: { alSumar: (minutos: number) => Promise<void> }) {
   const { toast } = useToast();
   const [e, setE] = useState<Estado>(leer);
