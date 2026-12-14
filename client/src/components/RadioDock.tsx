@@ -1,5 +1,6 @@
 import { enLaRadio } from "@/lib/incrustado";
-import { useEffect, useState } from "react";
+import { leerMensajeDeLaRadio, SALUDO_DE_LA_WEB } from "@/lib/radio-mensajes";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Radio, X } from "lucide-react";
@@ -15,7 +16,9 @@ export const RADIO_PATH = "/radio";
 /**
  * La radio de la web es la ORIGINAL: la página pública de AzuraCast con el tema de
  * fuego. Se muestra en un iframe para que cualquier cambio de diseño de la radio se vea
- * aquí sin tocar la web.
+ * aquí sin tocar la web. Desde la v20 del tema se ve igual que en su propia dirección,
+ * con sus cuatro botones: la radio saluda, la web contesta, y «Juegos» y «Ministerio»
+ * abren esas páginas aquí mismo sin cortar la radio (ver lib/radio-mensajes.ts).
  *
  * El iframe vive en App.tsx, fuera de las páginas (cada página monta su propio
  * <Layout>), y NO se desmonta al cambiar de página: así la radio sigue sonando
@@ -64,7 +67,7 @@ export function RadioDock() {
 }
 
 function RadioDockWeb() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const onRadio = location === RADIO_PATH;
   const [alive, setAlive] = useState(onRadio);
   const [loaded, setLoaded] = useState(false);
@@ -103,6 +106,30 @@ function RadioDockWeb() {
   const src = station.data ?? (station.isError ? DEFAULT_AZURACAST_STATION_URL : undefined);
   const onAir = useOnAir(src, alive && !onRadio);
 
+  // v20 del tema: la radio saluda al cargar; la web contesta, y desde entonces sus botones
+  // «Juegos» y «Ministerio» piden abrir esas páginas aquí (la radio sigue sonando debajo).
+  // Solo se escucha al marco de la radio, desde su dirección, y solo las rutas de la lista.
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (!src) return;
+    let origenRadio: string;
+    try {
+      origenRadio = new URL(src).origin;
+    } catch {
+      return;
+    }
+    const onMessage = (e: MessageEvent) => {
+      const marco = frameRef.current?.contentWindow;
+      if (!marco || e.source !== marco || e.origin !== origenRadio) return;
+      const mensaje = leerMensajeDeLaRadio(e.data);
+      if (!mensaje) return;
+      if (mensaje.tipo === "hola") marco.postMessage(SALUDO_DE_LA_WEB, origenRadio);
+      else setLocation(mensaje.ruta);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [src, setLocation]);
+
   if (!alive) return null;
 
   const close = () => {
@@ -126,6 +153,7 @@ function RadioDockWeb() {
         )}
         {src && !paused && (
           <iframe
+            ref={frameRef}
             src={src}
             title="Radio Avivando el Fuego"
             // web-share y clipboard-write: el botón "Compartir" de la radio abre la ventana
