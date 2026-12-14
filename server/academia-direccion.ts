@@ -497,6 +497,7 @@ export function registerAcademiaDireccionRoutes(app: Express) {
         puede: {
           exportar: puede(p, "exportar"), contacto: puede(p, "contacto"), revisar: puede(p, "revisar"), documentos: puede(p, "documentos"), abrir: puede(p, "abrir"),
           contenido: puede(p, "contenido"), aprobar: puede(p, "aprobar"), banco: puede(p, "banco"), mentores: puede(p, "mentores"),
+          mensajes: puede(p, "mensajes"), cartelera: puede(p, "cartelera"),
         },
       };
       res.setHeader("Cache-Control", "no-store");
@@ -553,7 +554,7 @@ export function registerAcademiaDireccionRoutes(app: Express) {
       res.setHeader("Cache-Control", "no-store");
       res.json({
         ...detalle,
-        puede: { contacto, revisar: puede(p, "revisar"), documentos: puede(p, "documentos"), mentores: puede(p, "mentores"), gestionar },
+        puede: { contacto, revisar: puede(p, "revisar"), documentos: puede(p, "documentos"), mentores: puede(p, "mentores"), gestionar, mensajes: puede(p, "mensajes") },
         gestion: gestionar ? await gestionAlumnoDe(id, detalle.materias.map((m) => m.id)) : null,
       });
     } catch (err) {

@@ -24,7 +24,7 @@ export class ErrorAcademia extends Error {
   }
 }
 
-export async function pedir<T>(metodo: "GET" | "POST", url: string, cuerpo?: unknown): Promise<T> {
+export async function pedir<T>(metodo: "GET" | "POST" | "DELETE", url: string, cuerpo?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -485,6 +485,55 @@ export function useEstudio(activo = true) {
     refetchOnMount: "always",
   });
 }
+// (13-dic) La cartelera del salón y los mensajes de la academia (server/academia-mensajes.ts)
+export function useCartelera(activo = true) {
+  return useQuery<import("@shared/academia-mensajes").CarteleraVista, ErrorAcademia>({
+    queryKey: ["academia", "cartelera"],
+    queryFn: () => pedir("GET", "/api/academia/cartelera"),
+    enabled: activo,
+    retry: false,
+    refetchOnMount: "always",
+  });
+}
+export function useMisMensajes() {
+  return useQuery<import("@shared/academia-mensajes").MensajeVista[], ErrorAcademia>({
+    queryKey: ["academia", "mensajes"],
+    queryFn: () => pedir("GET", "/api/academia/mensajes"),
+    retry: false,
+    refetchOnMount: "always",
+  });
+}
+export const marcarMensajesLeidos = (ids?: number[]) => pedir<{ ok: true }>("POST", "/api/academia/mensajes/leidos", ids ? { ids } : {});
+export function useMensajesPanel(activo = true) {
+  return useQuery<import("@shared/academia-mensajes").MensajesPanelVista, ErrorAcademia>({
+    queryKey: ["academia", "direccion", "mensajes"],
+    queryFn: () => pedir("GET", "/api/academia/direccion/mensajes"),
+    enabled: activo,
+    retry: false,
+  });
+}
+export type EnvioMensaje = {
+  tipo: import("@shared/academia-mensajes").TipoMensaje;
+  titulo: string;
+  texto: string;
+  para?: number[];
+  grupo?: import("@shared/academia-mensajes").GrupoMensaje;
+  enviarAt?: string | null;
+};
+export const enviarMensaje = (envio: EnvioMensaje) => pedir<{ ok: true; enviados: number; programado: boolean }>("POST", "/api/academia/direccion/mensajes", envio);
+export const quitarMensaje = (id: number, lote = false) => pedir<{ ok: true; quitados: number }>("DELETE", `/api/academia/direccion/mensajes/${id}?lote=${lote ? 1 : 0}`);
+export type EnvioAnuncio = {
+  tipo: import("@shared/academia-mensajes").TipoAnuncio;
+  titulo: string;
+  texto: string;
+  enlace?: string;
+  fijado?: boolean;
+  desde?: string | null;
+  hasta?: string | null;
+};
+export const publicarAnuncio = (a: EnvioAnuncio) => pedir<{ ok: true; id: number }>("POST", "/api/academia/direccion/anuncios", a);
+export const quitarAnuncio = (id: number) => pedir<{ ok: true }>("DELETE", `/api/academia/direccion/anuncios/${id}`);
+
 export const sumarEstudio = (minutos: number) => pedir<import("@shared/academia-salon").EstudioVista>("POST", "/api/academia/estudio", { minutos });
 export const cambiarMetaEstudio = (meta: number) => pedir<import("@shared/academia-salon").EstudioVista>("POST", "/api/academia/estudio/meta", { meta });
 

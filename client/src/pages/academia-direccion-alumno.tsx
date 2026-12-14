@@ -5,7 +5,7 @@ import { Link, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
 import { usePerfilAlumno } from "@/components/academia/api-perfil";
 import { ActividadesPerfil, AprendizajePerfil, BitacoraPerfil, ResumenPerfil } from "@/components/academia/perfil-alumno";
 import { InformePorMateria } from "@/components/academia/informe-materia";
@@ -253,6 +253,13 @@ export default function AcademiaDireccionAlumno() {
               <span className="text-muted-foreground">Última actividad {hace(a.ultima)}</span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{[a.iglesia, a.pais, `inscrito el ${fecha(a.desde)}`].filter(Boolean).join(" · ")}</p>
+            {d.puede.mensajes && !propio && (
+              <Button asChild variant="outline" className="mt-3 h-11 gap-2">
+                <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-testid="alumno-escribirle">
+                  <Mail className="w-4 h-4" aria-hidden="true" /> Escribirle un mensaje
+                </Link>
+              </Button>
+            )}
           </div>
         </header>
 

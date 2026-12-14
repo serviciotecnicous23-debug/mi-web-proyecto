@@ -14,7 +14,7 @@ export type RolAcademia = "direccion" | "equipo" | "iglesia" | "alumno";
 export type Alcance = "todos" | "iglesia" | "propio" | "no";
 export type Capacidad =
   | "panel" | "avance" | "notas" | "contacto" | "exportar" | "avisos" | "revisar" | "gestionar" | "documentos" | "contenido" | "aprobar" | "banco" | "mentores"
-  | "abrir";
+  | "abrir" | "mensajes" | "cartelera";
 
 export type RolDef = { id: RolAcademia; nombre: string; quienes: string; roles: readonly string[] };
 
@@ -91,6 +91,19 @@ export const CAPACIDADES: readonly CapacidadDef[] = [
     texto: "Recibir un aviso con cada inscripción",
     detalle: "En la campana de la web: quién se inscribió en la academia o en una materia. La Administración recibe además las actividades por confirmar, los pedidos de revisión y las observaciones del contenido.",
     alcance: { direccion: "todos", equipo: "no", iglesia: "iglesia", alumno: "no" },
+  },
+  {
+    // (13-dic) pedido de Luis: el director, la Administración, los maestros y los cargos pueden escribirle al alumno
+    id: "mensajes",
+    texto: "Escribirle a un alumno",
+    detalle: "Mensajes y recordatorios en su academia (con aviso en la campana y en el teléfono): a uno, a varios o a los que no estudian hace días, ahora o a una hora programada. Las iglesias, solo a sus alumnos.",
+    alcance: { direccion: "todos", equipo: "todos", iglesia: "iglesia", alumno: "no" },
+  },
+  {
+    id: "cartelera",
+    texto: "Publicar en la cartelera",
+    detalle: "Los anuncios que todos los alumnos ven en su salón, con fecha para empezar y para terminar.",
+    alcance: { direccion: "todos", equipo: "todos", iglesia: "no", alumno: "no" },
   },
   {
     id: "revisar",
