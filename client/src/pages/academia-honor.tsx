@@ -135,7 +135,7 @@ function Clasificacion() {
           <button
             type="button"
             onClick={() => void cambiarVisible(!c.yo!.visible)}
-            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200 hover:underline"
+            className="-mt-1 -mb-3 py-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200 hover:underline"
             data-testid="honor-visible"
           >
             {c.yo.visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />} {c.yo.visible ? "Ocultarme del cuadro" : "Mostrarme en el cuadro"}

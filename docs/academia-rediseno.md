@@ -56,4 +56,9 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - La materia con el encabezado más compacto: «Tu nota» queda en la primera pantalla.
   - En la lección, el botón del cuaderno es un círculo en el teléfono (antes una píldora que tapaba el texto).
   - El emblema de la academia (`components/academia/emblema.tsx`): una llama que sale de un libro abierto, sin nada que parezca una cruz; en la portada y, de marca de agua, en el encabezado del salón.
-- **Queda:** la fase 3.
+- **Fase 3, los botones (13-dic):**
+  - Revisión automática de los 167 enlaces fijos de la academia contra las 41 rutas de `App.tsx`: todos llevan a una página que existe (no hay ruta comodín).
+  - Revisión en el teléfono de 16 páginas: ningún botón sin nombre. Los enlaces de texto de 20 px («Mis notas», «Catálogo», «Abrir», «Leer el capítulo», «Ver las materias del nivel», «Ocultarme del cuadro», el siguiente paso de cada materia) ahora tienen 44 px para el dedo sin mover nada (relleno y margen negativo).
+  - Los botones grandes que iban dentro de un enlace («Sigue donde ibas», «Practicar ahora» de la lección, el examen integral del nivel) ahora son un solo enlace con forma de botón; probados con un toque de verdad.
+  - «Ir al examen final» decía otra cosa de lo que hacía (lleva a la materia, donde «Tu nota» muestra lo que falta antes del examen): ahora dice «Prepararme para el examen final».
+  - Queda para después: el mismo arreglo de «botón dentro de un enlace» en el resto de la academia (unos 100 lugares que funcionan bien; se cambian de a poco).
