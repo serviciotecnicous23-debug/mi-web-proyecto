@@ -55,4 +55,5 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - Los recursos plegados por materia (se abren al buscar, al elegir una materia o si quedan pocas): de ~106 000 px a ~12 800 px.
   - La materia con el encabezado más compacto: «Tu nota» queda en la primera pantalla.
   - En la lección, el botón del cuaderno es un círculo en el teléfono (antes una píldora que tapaba el texto).
-- **Queda:** el emblema de la academia (llama y libro abierto, sin nada que parezca una cruz) y la fase 3.
+  - El emblema de la academia (`components/academia/emblema.tsx`): una llama que sale de un libro abierto, sin nada que parezca una cruz; en la portada y, de marca de agua, en el encabezado del salón.
+- **Queda:** la fase 3.

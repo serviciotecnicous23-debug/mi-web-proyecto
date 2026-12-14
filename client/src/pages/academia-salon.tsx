@@ -34,6 +34,7 @@ import { useResumenDelDia } from "@/components/practicas/api";
 import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
 import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
+import { EmblemaAcademia } from "@/components/academia/emblema";
 
 type Icono = React.ComponentType<{ className?: string }>;
 type Continuar = NonNullable<AcademiaEstado["continuar"]>;
@@ -500,6 +501,8 @@ export default function AcademiaSalon() {
         <Bloque i={0}>
           <header className="rounded-3xl p-4 md:p-6 bg-gradient-to-br from-[#2a1207] via-[#3b1606] to-[#160b05] text-white relative overflow-hidden" data-testid="salon-encabezado">
             <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-orange-500/25 blur-3xl" aria-hidden="true" />
+            {/* (13-dic) el emblema de la academia, de marca de agua */}
+            <EmblemaAcademia className="absolute -right-3 -bottom-5 w-28 h-28 opacity-[0.14] pointer-events-none" />
             <div className="relative flex items-center gap-3.5">
               <Link href={aspecto ? "/academia/logros" : "/academia/personaje"} className="shrink-0 rounded-full" aria-label={aspecto ? "Mis logros y mi personaje" : "Crear mi personaje"}>
                 {aspecto ? (
