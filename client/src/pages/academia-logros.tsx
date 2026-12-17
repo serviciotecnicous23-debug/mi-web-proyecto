@@ -1,4 +1,4 @@
-// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio (en 3D desde el 9-dic), la vitrina para
+// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio (en 3D desde el 9-dic y vivo en 2D desde el 17-dic), la vitrina para
 // mostrar en el cuadro de honor, lo que viene, los 16 logros con sus 5 rangos y los especiales. Los logros no cambian la
 // nota.
 import { useEffect, useMemo, useState } from "react";
@@ -10,7 +10,7 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
-import { Personaje3D } from "@/components/academia/personaje3d";
+import { Personaje2D } from "@/components/academia/personaje2d";
 import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarVitrina as guardarLaVitrina, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
 import { Volver } from "@/components/volver";
 import { ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro } from "@shared/academia-logros";
@@ -96,12 +96,12 @@ export default function AcademiaLogros() {
               data-testid="logros-heroe"
             >
               <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                <Personaje3D
+                <Personaje2D
                   aspecto={r.aspecto}
                   alto={210}
                   ancho={130}
                   girable
-                  etiqueta="Tu personaje de estudio. Gíralo con el dedo o con las flechas."
+                  etiqueta="Tu personaje de estudio. Tócalo y te saluda."
                 />
               </span>
               <div className="min-w-0 flex-1">

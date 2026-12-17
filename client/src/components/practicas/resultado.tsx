@@ -10,7 +10,7 @@
 // para la siguiente). «Repasa lo que fallaste»: cada error en una tarjeta que se voltea con la respuesta y la frase de
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
-import { Personaje3D } from "@/components/academia/personaje3d";
+import { Personaje2D } from "@/components/academia/personaje2d";
 import type { Aspecto } from "@shared/academia-personaje";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -553,7 +553,7 @@ function NivelFuego({
             aria-label="Ver mi personaje y mis logros"
             data-testid="resultado-personaje"
           >
-            <Personaje3D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
+            <Personaje2D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
           </Link>
         )}
       </div>

@@ -28,7 +28,7 @@ import { TarjetaAcompanados } from "@/components/academia/mentores";
 import { BarraAvance, Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { TarjetaMisLogros } from "@/components/academia/logros";
-import { FotoPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje } from "@/components/academia/personaje2d";
 import { PartesNota } from "@/components/academia/tu-nota";
 import { PasoCorto, useRutaMateria } from "@/components/academia/ruta-materia";
 import { MapaDeNiveles } from "@/components/academia/salon/mapa-niveles";

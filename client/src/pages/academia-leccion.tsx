@@ -12,7 +12,8 @@ import { loginUrl } from "@/lib/login-redirect";
 import { idYouTube, type BloqueoRepaso, type LeccionVista, type RespuestaRepaso } from "@shared/academia-base";
 import { avanceVideo, completarLeccion, guardarReflexion, inscribirmeEnMateria, responderRepaso, useLeccion } from "@/components/academia/api";
 import { BarraAvance, BloqueLeccion, Cargando, Minutos, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
-import { HerramientasLectura, useTamanoLetra } from "@/components/academia/lectura";
+import { HerramientasLectura, useTamanoLetra, type EstadoLectura } from "@/components/academia/lectura";
+import { GuiaFinLeccion, GuiaLeccion } from "@/components/academia/guia-leccion";
 import { CuadernoEnLeccion, useMarcasDeLeccion } from "@/components/cuaderno/en-leccion";
 import { conMarcas } from "@/components/cuaderno/marcas";
 import { usePracticaLeccion } from "@/components/practicas/api";
@@ -173,6 +174,7 @@ export default function AcademiaLeccion() {
   useTiempoDeLectura(leccionId, !!q.data?.progreso);
   // el tamaño de la letra de la lectura (A− y A+), recordado en este aparato
   const [tamano, setTamano] = useTamanoLetra();
+  const [lectura, setLectura] = useState<EstadoLectura>("parado");
 
   useEffect(() => {
     if (q.data) {
@@ -331,7 +333,10 @@ export default function AcademiaLeccion() {
           alCambiarTamano={setTamano}
           narracion={l.narracion}
           leccion={{ id: l.leccion.id, titulo: l.leccion.titulo, materia: l.materia.titulo }}
+          alCambiarEstado={setLectura}
         />
+        {/* (17-dic) el compañero de estudio: saluda, lee con el alumno y al tocarlo da un consejo */}
+        <GuiaLeccion key={`guia-${l.leccion.id}`} activo={conSesion && !l.docente} lectura={lectura} />
 
         {!conSesion && l.publica && (
           <div className="glass-card p-4 mb-6 text-sm">Estás leyendo una lección abierta. <a href={loginUrl()} className="text-orange-600 dark:text-orange-300 font-medium hover:underline">Entra o crea tu cuenta</a> para guardar tu avance y recibir tu certificado.</div>
@@ -470,7 +475,10 @@ export default function AcademiaLeccion() {
         {conSesion && l.inscrita && l.matriculado && !todas && <p className="text-xs text-muted-foreground mt-2 text-right">Termina el repaso para continuar.</p>}
         {/* (16-dic) terminada la lección: lo que toca en la materia, la materia y el salón */}
         {conSesion && completada && l.inscrita && l.matriculado && !l.docente && (
-          <LoQueSigue materiaId={l.materia.id} materia={l.materia.titulo} aqui={`/academia/leccion/${l.leccion.id}`} />
+          <>
+            <GuiaFinLeccion key={`fin-${l.leccion.id}`} activo />
+            <LoQueSigue materiaId={l.materia.id} materia={l.materia.titulo} aqui={`/academia/leccion/${l.leccion.id}`} />
+          </>
         )}
       </article>
       {conSesion && <CuadernoEnLeccion leccionId={l.leccion.id} leccionTitulo={l.leccion.titulo} contenedor={texto} />}

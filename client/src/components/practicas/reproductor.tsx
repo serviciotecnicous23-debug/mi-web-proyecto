@@ -679,6 +679,13 @@ export function Reproductor({
     }, 700);
     return () => window.clearTimeout(t);
   }, [aspectoCompanero, resultado, ayuda]);
+  // (17-dic) con cada actividad nueva el compañero la presenta y después mira atento cómo responde (después del saludo)
+  useEffect(() => {
+    if (!enJuego || devolucion || !aspectoCompanero || !saludo.current || ayuda) return;
+    const t = window.setTimeout(() => reaccionar("pregunta"), 380);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enJuego, n, clavePaso, aspectoCompanero, ayuda]);
   // si se queda mucho rato en una actividad, el compañero le recuerda que no hay prisa (y la pista, si la puede pedir)
   useEffect(() => {
     if (!enJuego || devolucion || !aspectoCompanero) return;
@@ -1381,7 +1388,17 @@ export function Reproductor({
           )}
         </div>
       </div>
-      {verCompanero && aspectoCompanero && <Companero aspecto={aspectoCompanero} reaccion={reaccion} abajo={!!devolucion && !callada} alDecir={setDicho} />}
+      {verCompanero && aspectoCompanero && (
+        <Companero
+          aspecto={aspectoCompanero}
+          reaccion={reaccion}
+          abajo={!!devolucion && !callada}
+          alDecir={setDicho}
+          pieza={vista?.pieza ?? null}
+          formato={vista?.formato ?? null}
+          tocable={!portada && !(vista && (CALLADAS.has(vista.formato) || vista.formato === "atrapa" || vista.formato === "globos"))}
+        />
+      )}
       </div>
 
       {/* abajo: comprobar o la devolución */}
