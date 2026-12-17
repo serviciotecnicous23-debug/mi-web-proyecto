@@ -11,7 +11,7 @@ import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
 import { LlamaViva } from "./escena";
-import { FotoPersonaje, TituloPersonaje, VerPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje, TituloPersonaje, VerPersonaje } from "@/components/academia/personaje2d";
 import { MedallaLogro } from "@/components/academia/logros";
 
 type Parada = CaminoMateria["paradas"][number];

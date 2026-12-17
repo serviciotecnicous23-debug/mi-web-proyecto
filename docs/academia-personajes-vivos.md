@@ -85,6 +85,60 @@ llegar al final y celebra al terminarla, junto a «Lo que sigue».
    chaqueta de la academia. Piden agregar piezas al catálogo y decir con qué logro se abre cada una, y eso cambia lo
    que se gana.
 
+## 5 bis. Lo hecho en la fase 1 (17-dic-2026)
+
+**El motor** (`client/src/components/academia/personaje2d/`, SVG con resortes, sin dependencias nuevas):
+
+| Archivo | Qué tiene |
+|---|---|
+| `svg.ts` | El dibujo como árbol de datos (`Nodo`), colores (`claro`, `oscuro`, `borde`) y degradados con nombre único por figura (`Pinceles`). |
+| `estados.ts` | Los 23 estados (los 15 pedidos más los gestos que ya se ganaban), con la cara, las dos manos, el cuerpo y su ciclo; `DE_GESTO` lleva cada gesto del catálogo a su estado. |
+| `rig.ts` | El esqueleto: brazos de dos piezas que buscan su ancla, la vida de fondo (respira, parpadea, mira, se mece) y `Vida`, que pasa de un estado a otro con resortes y vuelve sola al de siempre. |
+| `partes.ts`, `alumno.ts`, `llama.ts` | Las piezas (ojos, boca, manos, mangas, libro, signos, confeti) y las dos figuras: el alumno con su `Aspecto` de siempre (cada prenda del catálogo tiene su dibujo) y la llama propuesta. |
+| `dibujo.ts`, `index.tsx` | La foto quieta (SVG en `data:`, recordada) y el componente vivo: `Personaje2D`, `FotoPersonaje`, `VerPersonaje` y `useRetrato`, con las mismas propiedades que tenía el 3D. |
+
+- Se mueve a 30 cuadros por segundo cuando es chico o acompaña, y a 60 cuando se ve en grande; solo cuando está en la
+  pantalla y la pestaña se ve. Con «reducir movimiento» queda la foto quieta.
+- El banco de comparación del 3D sigue en el panel (`admin/personaje-banco.tsx`); el resto de la academia ya no carga el
+  motor 3D.
+- Pruebas: `personaje2d/personaje2d.test.ts` (que nadie pierda una prenda o un gesto, que el dibujo salga completo y que
+  los gestos vuelvan solos) y `practicas/companero.test.ts`.
+
+**El compañero de práctica** (`practicas/companero.tsx`): el reproductor solo avisa lo que ya pasaba más «actividad
+nueva» (`pregunta`); el motor de prácticas, la nota y lo que se gana no cambiaron.
+
+| Lo que pasa | Gesto | Después queda |
+|---|---|---|
+| Abre la práctica | saluda («¡Vamos juntos!») | conversa y luego atento |
+| Actividad nueva | — | explica un momento y luego atento |
+| Acierta | feliz, asiente o pulgar (va cambiando); aplaude si antes falló | atento |
+| Racha de 3, 5 y 10 | su gesto de fiesta o aplaude; celebra con confeti; baila | atento |
+| Casi (medio) | anima | conversa mientras se lee lo que dijo |
+| Falla | corrige con cariño; si vuelve a fallar, anima | conversa (lo que dice va dentro de la hoja) |
+| Pide la pista | asiente | reflexiona y luego atento |
+| Tarda 45 s en una actividad | — | reflexiona («Tómate tu tiempo.» o le recuerda la pista) y luego atento |
+| Antes de la última | anima | atento |
+| Lo tocan | saluda, pulgar, feliz o asiente | dice un consejo de la forma de actividad |
+
+- **Consejos sin revelar** (`CONSEJOS` por clase de actividad y `CONSEJOS_FORMA` para sopa, crucigrama, anagrama,
+  armar, memoria y escribir): dicen cómo encararla, nunca qué contestar, porque no miran la actividad, solo su forma.
+- En sus tres primeras prácticas (en cada aparato) avisa «Si necesitas un consejo, tócame.».
+- En los juegos de toda la pantalla (memoria, adivina, laberinto, carrera, atrapa) no se le puede tocar, para no
+  estorbar.
+
+**El compañero en la lección** (`academia/guia-leccion.tsx`): arriba saluda; mientras suena «Escuchar la lección» lee
+con su libro (la barra de lectura avisa con `alCambiarEstado`) y en pausa mira atento; al tocarlo da un consejo para
+estudiar; al terminar la lección celebra antes de «Lo que sigue». Se quita igual que en las prácticas («Practicar sin
+mi compañero»).
+
+**La galería del panel** (`admin/personajes-vivos.tsx`, en `/admin/academia?tab=personaje`, encima del banco del 3D):
+la llama, el alumno, la alumna y el uniforme de la radio, cada uno vivo con un botón por estado y las fotos de sus 23
+estados.
+
+**Para el tutor virtual**: usar `Personaje2D` con `figura` (cuando haya maestros), `estado` (el de fondo, por ejemplo
+`conversa` mientras habla o `explica` al presentar) y `reaccion={{ estado, n }}` para un gesto de un momento (cambiar
+`n` lo repite). La lista de estados está en `ESTADOS` y sus nombres en `NOMBRE_ESTADO`.
+
 ## 6. Lo que necesita el visto bueno de Luis
 
 - El diseño de la llama, con su hoja de expresiones en la galería del panel.

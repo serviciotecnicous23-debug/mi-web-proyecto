@@ -550,6 +550,33 @@ export const DEF: Record<Estado, DefEstado> = {
 
 export const ESTADOS: readonly Estado[] = Object.keys(DEF) as Estado[];
 
+/** El nombre de cada estado, para la galería del panel. */
+export const NOMBRE_ESTADO: Record<Estado, string> = {
+  reposo: "Reposo",
+  saluda: "Saluda",
+  conversa: "Conversa",
+  explica: "Explica",
+  lee: "Lee",
+  concentrado: "Concentrado",
+  atento: "Atento",
+  reflexiona: "Reflexiona",
+  sorpresa: "Sorpresa",
+  feliz: "Feliz",
+  celebra: "Celebra",
+  anima: "Anima",
+  corrige: "Corrige con cariño",
+  despide: "Se despide",
+  ora: "Ora",
+  aplaude: "Aplaude",
+  pulgar: "Pulgar arriba",
+  brazos: "Brazos cruzados",
+  salto: "Salta",
+  reverencia: "Reverencia",
+  alaba: "Alaba",
+  asiente: "Asiente",
+  baila: "Baila",
+};
+
 /** Los 15 estados que piden las instrucciones (sección 6); el parpadeo y la respiración van siempre. */
 export const ESTADOS_PEDIDOS = [
   "reposo",

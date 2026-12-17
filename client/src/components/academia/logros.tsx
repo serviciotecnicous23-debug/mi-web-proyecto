@@ -12,7 +12,7 @@ import {
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
-import { ENCUADRE_RANURA, FotoPersonaje, Personaje3D, TituloPersonaje, useRetrato } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, TituloPersonaje, useRetrato } from "@/components/academia/personaje2d";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
@@ -397,7 +397,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
             {actual && (
               <div className="relative">
                 <motion.div initial={false} animate={fase === "llega" ? { opacity: 0, scale: 0.9 } : { opacity: 1, scale: 1 }} transition={{ duration: 0.35 }}>
-                  <Personaje3D
+                  <Personaje2D
                     aspecto={conLoNuevo}
                     alto={176}
                     vivo
@@ -450,7 +450,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
               )}
               {!actual ? (
                 <>
-                  <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje en 3D para ponértelo.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje para ponértelo.</p>
                   <button type="button" onClick={() => ir("/academia/personaje")} className="mt-2 h-10 px-4 rounded-xl bg-amber-500 text-white font-bold" data-testid="celebracion-crear">
                     Crear mi personaje
                   </button>
@@ -522,7 +522,7 @@ export function CelebrarSiHay({ nuevos, aspecto, retraso = 600 }: { nuevos: Logr
 
 const CLAVE_INVITACION = "academia:invitacion-personaje-3d";
 
-/** Una sola vez en cada aparato: «Tu personaje ahora es 3D», con hombre o mujer para empezar. */
+/** Una sola vez en cada aparato: «Crea tu personaje de estudio», con hombre o mujer para empezar. */
 function InvitarPersonaje() {
   const [abierta, setAbierta] = useState(false);
   useEffect(() => {
@@ -556,7 +556,7 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
       irDesdeCapa(href);
     });
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/55 sm:p-4" role="dialog" aria-modal="true" aria-label="Tu personaje ahora es 3D" onClick={() => cerrarYa()} data-testid="invitacion-personaje">
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/55 sm:p-4" role="dialog" aria-modal="true" aria-label="Crea tu personaje de estudio" onClick={() => cerrarYa()} data-testid="invitacion-personaje">
       <motion.div
         onClick={(e) => e.stopPropagation()}
         initial={quieto ? false : { y: 60, opacity: 0 }}
@@ -565,12 +565,12 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
         className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-card text-card-foreground shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <p className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 text-center">Nuevo en la academia</p>
-        <p className="mt-1 font-display text-2xl font-bold text-center leading-tight">Tu personaje ahora es 3D</p>
-        <p className="mt-1 text-sm text-muted-foreground text-center">Elige si eres hombre o mujer y hazlo a tu manera. La ropa, los botones y las medallas se ganan estudiando.</p>
+        <p className="mt-1 font-display text-2xl font-bold text-center leading-tight">Crea tu personaje de estudio</p>
+        <p className="mt-1 text-sm text-muted-foreground text-center">Elige si eres hombre o mujer y hazlo a tu manera. Saluda, celebra contigo y te acompaña en las prácticas. La ropa, los botones y las medallas se ganan estudiando.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(["h", "m"] as const).map((b) => (
             <button key={b} type="button" onClick={() => ir(`/academia/personaje?base=${b}`)} className="rounded-2xl border-2 border-border hover:border-amber-500 overflow-hidden text-center" data-testid={`invitacion-${b}`}>
-              <Personaje3D aspecto={aspectoInicial(b)} alto={170} llenar className="w-full" etiqueta={b === "h" ? "Personaje de hombre" : "Personaje de mujer"} />
+              <Personaje2D aspecto={aspectoInicial(b)} alto={170} llenar className="w-full" etiqueta={b === "h" ? "Personaje de hombre" : "Personaje de mujer"} />
               <span className="block py-2 font-bold">{b === "h" ? "Hombre" : "Mujer"}</span>
             </button>
           ))}
@@ -618,11 +618,11 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
         <span className="rounded-2xl overflow-hidden shrink-0 flex">
           {sinCrear ? (
             <>
-              <Personaje3D aspecto={aspectoInicial("h")} alto={112} ancho={52} etiqueta="Personaje de hombre" />
-              <Personaje3D aspecto={aspectoInicial("m")} alto={112} ancho={52} etiqueta="Personaje de mujer" />
+              <Personaje2D aspecto={aspectoInicial("h")} alto={112} ancho={52} etiqueta="Personaje de hombre" />
+              <Personaje2D aspecto={aspectoInicial("m")} alto={112} ancho={52} etiqueta="Personaje de mujer" />
             </>
           ) : (
-            <Personaje3D aspecto={r.aspecto} alto={112} vivo etiqueta="Tu personaje de estudio" />
+            <Personaje2D aspecto={r.aspecto} alto={112} vivo etiqueta="Tu personaje de estudio" />
           )}
         </span>
         <span className="min-w-0 flex-1">
@@ -634,7 +634,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
             <span>{r.total === 1 ? "1 logro ganado" : `${r.total} logros ganados`}</span> · <span>{r.fuego.nombre}</span>
           </span>
           {sinCrear ? (
-            <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300" data-testid="tarjeta-crear-personaje">Nuevo: crea tu personaje en 3D</span>
+            <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300" data-testid="tarjeta-crear-personaje">Nuevo: crea tu personaje</span>
           ) : (
             <>
               {tramo ? (
@@ -702,7 +702,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
         {piezas > 0 && (
           <p className="mt-2 text-sm text-center text-amber-800 dark:text-amber-200">
             {!a
-              ? piezas === 1 ? "Abriste algo nuevo para tu personaje. Créalo en 3D para ponértelo." : `Abriste ${piezas} cosas nuevas para tu personaje. Créalo en 3D para ponértelas.`
+              ? piezas === 1 ? "Abriste algo nuevo para tu personaje. Créalo para ponértelo." : `Abriste ${piezas} cosas nuevas para tu personaje. Créalo para ponértelas.`
               : puestas === piezas
                 ? piezas === 1 ? "Abriste algo nuevo y tu personaje ya se lo puso." : `Abriste ${piezas} cosas nuevas y tu personaje ya se las puso.`
                 : piezas === 1 ? "Abriste algo nuevo para tu personaje." : `Abriste ${piezas} cosas nuevas para tu personaje.`}

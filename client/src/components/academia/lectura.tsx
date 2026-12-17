@@ -51,7 +51,8 @@ function vozEspanol(): SpeechSynthesisVoice | null {
   return es.sort((a, b) => puntos(a) - puntos(b))[0] ?? null;
 }
 
-type Estado = "parado" | "leyendo" | "pausa";
+export type EstadoLectura = "parado" | "leyendo" | "pausa";
+type Estado = EstadoLectura;
 
 /**
  * La barra de lectura de la lección: escuchar (con pausa, detener y velocidad) y el tamaño de la letra.
@@ -64,12 +65,15 @@ export function HerramientasLectura({
   alCambiarTamano,
   narracion = null,
   leccion,
+  alCambiarEstado,
 }: {
   contenedor: RefObject<HTMLElement | null>;
   tamano: number;
   alCambiarTamano: (n: number) => void;
   narracion?: NarracionVista | null;
   leccion?: { id: string; titulo: string; materia: string };
+  /** (17-dic) Avisa si está leyendo, en pausa o parada (el compañero de la lección lee con el alumno). */
+  alCambiarEstado?: (e: EstadoLectura) => void;
 }) {
   const { toast } = useToast();
   // la voz grabada, mientras cargue bien; si falla, la del aparato
@@ -78,6 +82,7 @@ export function HerramientasLectura({
   useEffect(() => setGrabada(!!narracion && !!leccion), [narracion?.url, leccion?.id]);
   const [soportado, setSoportado] = useState(false);
   const [estado, setEstado] = useState<Estado>("parado");
+  useEffect(() => alCambiarEstado?.(estado), [estado]); // eslint-disable-line react-hooks/exhaustive-deps
   const [velocidad, setVelocidad] = useState(() => leer(CLAVE_VELOCIDAD, VELOCIDADES, 1));
   const [lugar, setLugar] = useState<{ n: number; de: number } | null>(null);
   // la lectura en curso: los bloques, el que se lee y una marca para cancelar lo que quedó en la cola

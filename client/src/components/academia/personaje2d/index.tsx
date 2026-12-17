@@ -21,7 +21,7 @@ import { estadoDeGesto, type Estado } from "./estados";
 
 export { ChipPrenda, ENCUADRE_RANURA, TEXTO_RAREZA, TituloPersonaje, loQueLleva };
 export type { Encuadre, Estado, Quien };
-export { ESTADOS, ESTADOS_PEDIDOS, estadoDeGesto } from "./estados";
+export { DEF, ESTADOS, ESTADOS_PEDIDOS, NOMBRE_ESTADO, estadoDeGesto } from "./estados";
 export { retratoURL } from "./dibujo";
 
 /** Las figuras de la academia que no son el alumno (la llama, mientras Luis no la apruebe, solo en el panel). */

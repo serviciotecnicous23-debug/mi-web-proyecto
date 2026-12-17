@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CuadroHonor, CuadroPracticas, EstudianteCuadro, FilaHonor, FilaPracticas } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
-import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { marcoDe } from "@shared/academia-personaje";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
