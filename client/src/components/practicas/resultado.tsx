@@ -800,6 +800,10 @@ export function Resultado({
     locale: info.locale,
   };
   const textoCompartir = `${t("Mi logro en la Academia Avivando el Fuego")}: ${r.puntaje}/100 · ministerioavivandoelfuego.com/academia`;
+  // el tutor ofrece repasar lo que se le pasó (docs/academia-tutor.md): después de «Repasa lo que fallaste» o, si no está
+  // (se retomó una práctica ya respondida), después de los objetivos; nunca junto al personaje del nivel de fuego, para
+  // que no queden dos personajes juntos
+  const avisoTutor = r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba ? <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} /> : null;
   return (
     <div className="text-center pt-1" data-testid="resultado-practica">
       <motion.div initial={quieto ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18 }}>
@@ -897,11 +901,8 @@ export function Resultado({
         />
       )}
 
-
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
-      {/* (después de ver lo que se le pasó, el tutor le ofrece repasarlo; lejos del personaje del nivel de fuego, para que no
-          queden dos personajes juntos) */}
-      {r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba && <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} />}
+      {fallos.length > 0 && avisoTutor}
 
       {r.objetivos.length > 0 && (
         <div className="mt-6 text-left rounded-3xl border border-border bg-card/70 p-4">
@@ -921,6 +922,8 @@ export function Resultado({
           </ul>
         </div>
       )}
+
+      {fallos.length === 0 && avisoTutor}
 
       {r.logros && r.logros.length > 0 && <AvisoLogrosNuevos nuevos={r.logros} aspecto={r.aspecto} alIr={alIr ? (href) => alIr(href, false) : undefined} />}
 

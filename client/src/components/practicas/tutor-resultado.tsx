@@ -84,10 +84,10 @@ export function ResultadoDelTutor({
           </p>
           <ul className="mt-2 space-y-1.5 text-[14px]">
             {t.bonos.map((b) => (
-              <li key={`b-${b.materia}`}>{`Tu nota de prácticas en ${b.titulo}: de ${b.antes} a ${b.ahora}.`}</li>
+              <li key={`b-${b.materia}`}>{`Tu nota de prácticas en «${b.titulo}»: de ${b.antes} a ${b.ahora}.`}</li>
             ))}
             {t.notas.map((x) => (
-              <li key={`n-${x.materia}`} className="font-semibold">{`Tu nota de ${x.titulo}: de ${x.antes ?? 0} a ${x.ahora ?? 0}.`}</li>
+              <li key={`n-${x.materia}`} className="font-semibold">{`Tu nota de «${x.titulo}»: de ${x.antes ?? 0} a ${x.ahora ?? 0}.`}</li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted-foreground">El tutor suma 1 a tu nota de prácticas por cada lección que corriges con él, hasta 3 por materia.</p>
