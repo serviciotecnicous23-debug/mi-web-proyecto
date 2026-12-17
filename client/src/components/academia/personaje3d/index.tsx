@@ -520,7 +520,7 @@ export function FotoPersonaje({
 /** Desde qué tamaño se mueven los marcos: en las fotos chicas de las listas largas no se notaría y gastaría batería. */
 const MARCO_VIVO_DESDE = 52;
 
-function MarcoDeFoto({ dibujo: d, tam }: { dibujo: DibujoMarco; tam: number }) {
+export function MarcoDeFoto({ dibujo: d, tam }: { dibujo: DibujoMarco; tam: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const vivo = tam >= MARCO_VIVO_DESDE;
   const g = d.grosor;
