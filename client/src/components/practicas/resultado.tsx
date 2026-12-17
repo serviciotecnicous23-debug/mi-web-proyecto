@@ -11,7 +11,7 @@
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
 // (17-dic) Si quedaron errores, el tutor ofrece repasarlos con él (./tutor, no es obligatorio).
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
-import { Personaje3D } from "@/components/academia/personaje3d";
+import { Personaje2D } from "@/components/academia/personaje2d";
 import type { Aspecto } from "@shared/academia-personaje";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -555,7 +555,7 @@ export function NivelFuego({
             aria-label="Ver mi personaje y mis logros"
             data-testid="resultado-personaje"
           >
-            <Personaje3D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
+            <Personaje2D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
           </Link>
         )}
       </div>
@@ -897,9 +897,11 @@ export function Resultado({
         />
       )}
 
-      {r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba && <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} />}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
+      {/* (después de ver lo que se le pasó, el tutor le ofrece repasarlo; lejos del personaje del nivel de fuego, para que no
+          queden dos personajes juntos) */}
+      {r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba && <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} />}
 
       {r.objetivos.length > 0 && (
         <div className="mt-6 text-left rounded-3xl border border-border bg-card/70 p-4">

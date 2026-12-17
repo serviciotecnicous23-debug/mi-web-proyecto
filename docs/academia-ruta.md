@@ -69,4 +69,4 @@ Se abre con `/academia/cuadro-de-honor?tab=practicas`. Hay enlaces desde la expl
 
 ## Lo que viene
 
-El tutor virtual con el personaje: repasar los errores de las prácticas, sin ser obligatorio y sumando unos pocos puntos. Luis lo pidió para después.
+El tutor virtual ya está hecho (17-dic): Bernabé repasa con el alumno los errores de sus prácticas, sin ser obligatorio y sumando unos pocos puntos. Está en docs/academia-tutor.md.

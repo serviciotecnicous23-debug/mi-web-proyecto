@@ -10,12 +10,14 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
-import { Personaje3D } from "@/components/academia/personaje3d";
 import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
-import { ElegirTutor, GloboTutor, NombreTutor, enlaceRepaso, useTutor, useTutorVista } from "@/components/practicas/tutor";
+import { ElegirTutor, FiguraTutor, GloboTutor, NombreTutor, enlaceRepaso, useTutor, useTutorVista } from "@/components/practicas/tutor";
 import { NOMBRE_PIEZA } from "@shared/practicas";
 import { BERNABE, type ErrorPendiente } from "@shared/academia-tutor";
+
+/** Al llegar a su página, el tutor saluda una vez. */
+const SALUDO = { estado: "saluda" as const, n: 1 };
 
 const hace = (iso: string | null) => {
   if (!iso) return null;
@@ -109,7 +111,7 @@ export default function AcademiaTutor() {
               <NombreTutor esBernabe={esBernabe} className="text-sky-700 dark:text-sky-300" />
               <div className="mt-1 flex items-end gap-1">
                 <div className="shrink-0 -ml-2 -mb-4">
-                  <Personaje3D aspecto={aspecto} alto={230} encuadre="cuerpo" vivo girable sinFondo etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+                  <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={230} encuadre="cuerpo" girable reaccion={SALUDO} />
                 </div>
                 <GloboTutor className="flex-1 mb-16 text-[15px]" testId="tutor-saludo">
                   {n === 0

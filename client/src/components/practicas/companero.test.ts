@@ -1,36 +1,64 @@
-// El compañero de práctica (companero.tsx): cada reacción tiene un gesto que el motor sabe hacer, las frases no se
-// repiten seguidas, un acierto más no habla (solo asiente) y nada de lo que dice tiene género.
+// El compañero de práctica (companero.tsx): cada reacción tiene un estado que el personaje 2D sabe hacer, las frases no se
+// repiten seguidas, un acierto más no habla (solo se alegra), los consejos no dicen la respuesta y nada de lo que dice
+// tiene género.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DICHOS, dichosDe, duracionGlobo, elegirDicho, gestoDe, type Reaccion, type TipoReaccion } from "./companero";
-import { PLAN_GESTO } from "../academia/personaje3d/ropa";
+import { CONSEJOS, CONSEJOS_FORMA, DICHOS, consejosDe, dichosDe, duracionGlobo, elegirDicho, estadoDe, fondoDe, type Reaccion, type TipoReaccion } from "./companero";
+import { DEF } from "../academia/personaje2d/estados";
 import { GESTOS_3D } from "@shared/academia-personaje";
+import { FORMATOS, PIEZAS } from "@shared/practicas";
 
 const r = (tipo: TipoReaccion, extra: Partial<Reaccion> = {}): Reaccion => ({ tipo, n: 1, ...extra });
+const TIPOS: TipoReaccion[] = ["inicio", "pregunta", "bien", "medio", "mal", "ultima", "pista", "espera", "toque"];
 
-test("cada reacción pide un gesto que el motor sabe hacer", () => {
-  const tipos: TipoReaccion[] = ["inicio", "bien", "medio", "mal", "ultima", "pista", "espera"];
-  for (const t of tipos) {
+test("cada reacción pide un estado que el personaje sabe hacer, y los gestos terminan solos", () => {
+  for (const t of TIPOS) {
     for (const s of [1, 2, 3, 4, 5, 9, 10, 15]) {
-      for (const propio of [undefined, ...GESTOS_3D.map((g) => g.id)]) {
-        const g = gestoDe(r(t, { seguidas: s }), propio);
-        assert.ok(PLAN_GESTO[g], `${t} ${s} ${propio}: sin plan para ${g}`);
+      for (const antes of [null, "bien", "medio", "mal"] as const) {
+        for (const propio of [undefined, ...GESTOS_3D.map((g) => g.id)]) {
+          for (const n of [1, 2, 3, 4, 5]) {
+            const g = estadoDe(r(t, { seguidas: s, n }), antes, propio);
+            if (g === null) continue;
+            assert.ok(DEF[g], `${t} ${s} ${propio}: sin estado ${g}`);
+            assert.ok(DEF[g].dura, `${t}: «${g}» no termina solo`);
+          }
+        }
+      }
+      for (const habla of [true, false]) {
+        const f = fondoDe(r(t, { seguidas: s }), habla);
+        assert.ok(DEF[f] && !DEF[f].dura, `${t}: el fondo «${f}» tiene que quedarse`);
       }
     }
   }
 });
 
-test("las rachas se celebran más fuerte, y la primera con su propio gesto si es de fiesta", () => {
-  assert.equal(gestoDe(r("bien", { seguidas: 1 })), "asiente");
-  assert.equal(gestoDe(r("bien", { seguidas: 3 })), "celebrar");
-  assert.equal(gestoDe(r("bien", { seguidas: 3 }), "aplaude"), "aplaude");
-  assert.equal(gestoDe(r("bien", { seguidas: 3 }), "ora"), "celebrar", "orar no es para celebrar una racha");
-  assert.equal(gestoDe(r("bien", { seguidas: 5 }), "aplaude"), "celebrar");
-  assert.equal(gestoDe(r("bien", { seguidas: 10 })), "baila");
-  assert.equal(gestoDe(r("bien", { seguidas: 15 })), "baila");
-  assert.equal(gestoDe(r("bien", { seguidas: 11 })), "asiente");
-  assert.equal(gestoDe(r("mal")), "explica");
-  assert.equal(gestoDe(r("inicio")), "saluda");
+test("las rachas se celebran más fuerte, la primera con su propio gesto si es de fiesta, y al fallar corrige con cariño", () => {
+  assert.ok(["feliz", "asiente", "pulgar"].includes(estadoDe(r("bien", { seguidas: 1 }))!));
+  assert.equal(estadoDe(r("bien", { seguidas: 1 }), "mal"), "aplaude", "acertar después de fallar se aplaude");
+  assert.equal(estadoDe(r("bien", { seguidas: 3 })), "aplaude");
+  assert.equal(estadoDe(r("bien", { seguidas: 3 }), null, "salto"), "salto");
+  assert.equal(estadoDe(r("bien", { seguidas: 3 }), null, "ora"), "aplaude", "orar no es para celebrar una racha");
+  assert.equal(estadoDe(r("bien", { seguidas: 5 }), null, "aplaude"), "celebra");
+  assert.equal(estadoDe(r("bien", { seguidas: 10 })), "baila");
+  assert.equal(estadoDe(r("bien", { seguidas: 15 })), "baila");
+  assert.notEqual(estadoDe(r("bien", { seguidas: 11 })), "baila");
+  assert.equal(estadoDe(r("mal")), "corrige");
+  assert.equal(estadoDe(r("mal"), "mal"), "anima");
+  assert.equal(estadoDe(r("inicio")), "saluda");
+  assert.equal(estadoDe(r("pregunta")), null);
+  assert.equal(fondoDe(r("pregunta"), false), "explica");
+  assert.equal(fondoDe(r("espera"), true), "reflexiona");
+  assert.equal(fondoDe(r("mal"), true), "conversa");
+  assert.equal(fondoDe(r("bien"), false), "atento");
+});
+
+test("hay consejos para cada clase de actividad (y los de cada forma existen)", () => {
+  for (const p of PIEZAS) assert.ok(CONSEJOS[p]?.length >= 2, p);
+  const formas = new Set<string>(Object.values(FORMATOS).flat());
+  for (const f of Object.keys(CONSEJOS_FORMA)) assert.ok(formas.has(f), f);
+  assert.equal(consejosDe("completa", "sopa"), CONSEJOS_FORMA.sopa);
+  assert.equal(consejosDe("completa", "banco"), CONSEJOS.completa);
+  assert.equal(consejosDe(null, null), DICHOS.toqueHoja);
 });
 
 test("un acierto más no habla; acertar después de fallar sí, y fallar dos veces pide calma", () => {
@@ -58,7 +86,7 @@ test("no repite la frase que acaba de decir", () => {
 
 test("lo que dice vale para todos: frases cortas, enteras y sin adjetivos con género", () => {
   const conGenero = /\b(tranquil|list|cansad|segur|content|preparad|atent|motivad|animad)[oa]s?\b/i;
-  for (const [clave, lista] of Object.entries(DICHOS)) {
+  for (const [clave, lista] of [...Object.entries(DICHOS), ...Object.entries(CONSEJOS), ...Object.entries(CONSEJOS_FORMA)] as [string, readonly string[]][]) {
     for (const t of lista) {
       assert.ok(t.length <= 48, `${clave}: «${t}» es largo para el globo`);
       assert.ok(!conGenero.test(t), `${clave}: «${t}» tiene género`);

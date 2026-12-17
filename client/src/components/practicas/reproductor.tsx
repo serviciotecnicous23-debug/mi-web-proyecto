@@ -697,6 +697,14 @@ export function Reproductor({
     }, 700);
     return () => window.clearTimeout(t);
   }, [aspectoCompanero, resultado, ayuda, enFicha]);
+  // (17-dic) con cada actividad nueva el compañero la presenta y después mira atento cómo responde (después del saludo;
+  // con el tutor, después de su ficha)
+  useEffect(() => {
+    if (!enJuego || devolucion || !aspectoCompanero || !saludo.current || ayuda || enFicha) return;
+    const t = window.setTimeout(() => reaccionar("pregunta"), 380);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enJuego, n, clavePaso, aspectoCompanero, ayuda, enFicha]);
   // si se queda mucho rato en una actividad, el compañero le recuerda que no hay prisa (y la pista, si la puede pedir)
   useEffect(() => {
     if (!enJuego || devolucion || !aspectoCompanero) return;
@@ -1449,8 +1457,12 @@ export function Reproductor({
           reaccion={reaccion}
           abajo={!!devolucion && !callada}
           alDecir={setDicho}
+          pieza={vista?.pieza ?? null}
+          formato={vista?.formato ?? null}
+          tocable={!portada && !(vista && (CALLADAS.has(vista.formato) || vista.formato === "atrapa" || vista.formato === "globos"))}
           dichos={esTutor ? DICHOS_TUTOR : undefined}
           etiqueta={esTutor ? (tutor.esBernabe ? "Bernabé, tu tutor" : "Tu tutor") : undefined}
+          etiquetaToque={esTutor ? (tutor.esBernabe ? "Bernabé, tu tutor: tócalo y te da un consejo" : "Tu tutor: tócalo y te da un consejo") : undefined}
           corrige={esTutor}
         />
       )}

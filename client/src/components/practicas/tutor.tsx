@@ -1,6 +1,7 @@
-// El tutor virtual (17-dic, docs/academia-tutor.md): Bernabé, el tutor de la academia, o el personaje 3D del alumno,
-// le ayuda con lo que se le pasó en las prácticas. Aquí están sus piezas en pantalla:
+// El tutor virtual (17-dic, docs/academia-tutor.md): Bernabé, el tutor de la academia, o el personaje del alumno, le
+// ayuda con lo que se le pasó en las prácticas. Aquí están sus piezas en pantalla:
 // - `useTutor`: quién es el tutor (se elige en su página y se recuerda en este equipo);
+// - `FiguraTutor`: el único lugar que lo dibuja (personaje 2D vivo, docs/academia-personajes-vivos.md);
 // - `TarjetaTutor`: el tutor en el salón y en Practicar, con lo que espera su repaso;
 // - `AvisoDelTutor`: al terminar una práctica con errores, el tutor ofrece repasarlos;
 // - `FichaDelTutor`: antes de cada actividad del repaso, qué se falló, cuándo, qué se eligió y su consejo;
@@ -12,7 +13,7 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CheckCheck, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Sparkles } from "lucide-react";
-import { Personaje3D } from "@/components/academia/personaje3d";
+import { Personaje2D, type Encuadre, type Estado } from "@/components/academia/personaje2d";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { REPRODUCTOR, type IntentoVista } from "@shared/practicas";
 import type { Aspecto } from "@shared/academia-personaje";
@@ -84,6 +85,49 @@ export const enlaceRepaso = (pedido: { intento?: number | null; materia?: string
 
 // ---------------------------------------------------------------- piezas
 
+type Gesto = { estado: Estado; n: number } | null;
+
+/**
+ * La figura del tutor, en un solo lugar: Bernabé con el personaje 2D de la academia y su aspecto (`ASPECTO_BERNABE`), o
+ * el personaje del alumno si lo eligió. `estado` es el de fondo (al que vuelve solo) y `reaccion` un gesto de un momento.
+ * Cuando lleguen los maestros bíblicos con su propio dibujo (fase 2 de docs/academia-personajes-vivos.md), Bernabé se
+ * cambia aquí y en ningún otro lado.
+ */
+export function FiguraTutor({
+  aspecto,
+  esBernabe,
+  alto,
+  encuadre = "medio",
+  estado = "reposo",
+  reaccion = null,
+  vivo = true,
+  girable = false,
+}: {
+  aspecto: Aspecto;
+  esBernabe: boolean;
+  alto: number;
+  encuadre?: Encuadre;
+  estado?: Estado;
+  reaccion?: Gesto;
+  vivo?: boolean;
+  girable?: boolean;
+}) {
+  return (
+    <Personaje2D
+      aspecto={aspecto}
+      alto={alto}
+      encuadre={encuadre}
+      vivo={vivo}
+      girable={girable}
+      acompana={!girable}
+      estado={estado}
+      reaccion={reaccion}
+      sinFondo
+      etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"}
+    />
+  );
+}
+
 /** Lo que dice el tutor, en un globo que sale de su lado. */
 export function GloboTutor({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
   const quieto = useReducedMotion();
@@ -120,7 +164,7 @@ export function TarjetaTutor({ activo, className = "" }: { activo: boolean; clas
     <section className={`relative overflow-hidden rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-500/[0.10] via-indigo-500/[0.05] to-transparent p-4 ${className}`} aria-labelledby="tarjeta-tutor" data-testid="tarjeta-tutor">
       <div className="flex items-end gap-3">
         <Link href="/academia/tutor" className="shrink-0 -mb-4 -ml-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
-          <Personaje3D aspecto={aspecto} alto={128} encuadre="medio" sinFondo etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+          <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={128} />
         </Link>
         <div className="flex-1 min-w-0 pb-1">
           <div className="flex items-center justify-between gap-2">
@@ -161,7 +205,7 @@ export function TarjetaTutor({ activo, className = "" }: { activo: boolean; clas
 /** Al terminar una práctica con errores: el tutor ofrece repasarlos (no es obligatorio). */
 export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; intentoId: number; alIr?: (href: string, comoSalida: boolean) => void }) {
   const { aspecto, esBernabe } = useTutor();
-  const [gesto] = useState(() => ({ id: "saluda", n: 1 }));
+  const [saluda] = useState<Gesto>(() => ({ estado: "saluda", n: 1 }));
   const href = enlaceRepaso({ intento: intentoId });
   const n = aviso.pendientes;
   const lleno = aviso.hoy >= aviso.tope;
@@ -170,7 +214,7 @@ export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; i
       <NombreTutor esBernabe={esBernabe} className="text-sky-700 dark:text-sky-300" />
       <div className="mt-1 flex items-end gap-2">
         <div className="shrink-0 -mb-4 -ml-2">
-          <Personaje3D aspecto={aspecto} alto={118} encuadre="medio" vivo acompana sinFondo gesto={gesto} etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+          <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={118} estado="atento" reaccion={saluda} />
         </div>
         <GloboTutor className="flex-1 mb-2 text-[14px]">
           {n === 1 ? "Se te pasó una actividad. ¿La repasamos juntos ahora?" : `Se te pasaron ${n} actividades. ¿Las repasamos juntos ahora?`}
@@ -220,7 +264,8 @@ export function FichaDelTutor({
   alSeguir: () => void;
 }) {
   const quieto = useReducedMotion();
-  const [gesto] = useState(() => ({ id: n === 0 ? "saluda" : "explica", n: n + 1 }));
+  // (la primera ficha saluda; la que ya se pasó varias veces anima; las demás, solo la presenta)
+  const [gesto] = useState<Gesto>(() => (n === 0 ? { estado: "saluda", n: 1 } : ficha.veces >= 2 ? { estado: "anima", n: n + 1 } : null));
   const cuando = hace(ficha.fallado);
   return (
     <motion.div
@@ -237,7 +282,7 @@ export function FichaDelTutor({
       </div>
       <div className="mt-1 flex items-end gap-2">
         <div className="shrink-0 -ml-2">
-          <Personaje3D aspecto={aspecto} alto={150} encuadre="medio" vivo acompana sinFondo gesto={gesto} etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+          <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={150} estado="explica" reaccion={gesto} />
         </div>
         <GloboTutor className="flex-1 mb-6" testId="ficha-tutor-globo">
           {ficha.intro}
@@ -315,7 +360,7 @@ export function ElegirTutor({ className = "" }: { className?: string }) {
             >
               <span className="flex justify-center h-[92px] overflow-hidden">
                 {o.aspecto ? (
-                  <Personaje3D aspecto={o.aspecto} alto={92} encuadre="busto" sinFondo etiqueta={o.texto} />
+                  <FiguraTutor aspecto={o.aspecto} esBernabe={o.q === "bernabe"} alto={92} encuadre="busto" vivo={false} />
                 ) : (
                   <Sparkles className="w-8 h-8 mt-7 text-muted-foreground" aria-hidden />
                 )}

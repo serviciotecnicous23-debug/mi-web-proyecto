@@ -35,6 +35,8 @@ import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
+// (17-dic) la galería de los personajes vivos en 2D, con la llama propuesta, encima del banco del 3D
+const PersonajesVivos = lazy(() => import("@/components/admin/personajes-vivos"));
 
 const ORDEN_ESTATUS: EstatusAlumno[] = ["aspirante", "activo", "pausa", "egresado", "graduado", "retirado"];
 const SELECT =
@@ -740,7 +742,10 @@ export default function AcademiaDireccion() {
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}
           {seccion === "personaje" && administra && (
             <Suspense fallback={<Cargando />}>
-              <BancoPersonaje />
+              <div className="space-y-6">
+                <PersonajesVivos />
+                <BancoPersonaje />
+              </div>
             </Suspense>
           )}
           {seccion === "historial" && <HistorialSeccion d={d} />}

@@ -244,6 +244,8 @@ Cuando todas las lecciones de una materia tienen práctica, la materia queda **c
   cursaba termina con la fórmula de antes.
 - El componente «Prácticas» es el promedio de la mejor práctica que cuenta de cada lección (la que falta cuenta 0).
   Como se puede repetir (vale la mejor), ayuda a subir la nota a quien va abajo, según su peso.
+- **El tutor virtual** (17-dic, docs/academia-tutor.md) sube el componente «Prácticas» en 1 por cada lección con un
+  error corregido con él, hasta 3 por materia y sin pasar de 100. No toca la nota de ninguna lección.
 - **Los puntos extra** se suman a la nota de la materia aprobada (`recalcularMateria` y `reconsiderarMateria`):
   `nota = nota sin extra + extra`, hasta 100. Las aprobadas por suficiencia o convalidadas no tienen reto.
 - Pesos por defecto (`PESOS_CON_PRACTICAS`, en %, equilibrados el 23-nov): Nivel 1: final 40, prácticas 30, repasos
@@ -355,3 +357,12 @@ en Practicar (la tarjeta "Metas de hoy") y en el resultado de cada práctica, qu
   2. contarla en `progresoDe` (y en `HechosDelDia`, si necesita un dato nuevo);
   3. darle su ícono en `ICONO`;
   4. traducir su texto.
+
+## 9. El tutor virtual (17-dic)
+
+Bernabé, el tutor de la academia (o el personaje del alumno, si lo prefiere), repasa con el alumno lo que se le pasó en
+las prácticas: antes de cada actividad le muestra qué falló, de qué lección y un consejo; se la deja intentar otra vez
+y se la explica con la frase de la lección. No es obligatorio. Da 5 puntos por error corregido y 2 si queda a medias,
+con un tope de 30 al día, que suman al nivel de fuego y a la pestaña «Prácticas» del cuadro de honor. El repaso es un
+intento con el modo `tutor` y no entra en la nota de las lecciones ni en las metas del día. Todo está en
+docs/academia-tutor.md.

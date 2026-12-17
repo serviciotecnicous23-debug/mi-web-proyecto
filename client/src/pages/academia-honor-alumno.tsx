@@ -9,7 +9,7 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { VitrinaInsignias } from "@/components/academia/insignias";
-import { ChipPrenda, FotoPersonaje, Personaje3D, TituloPersonaje, loQueLleva } from "@/components/academia/personaje3d";
+import { ChipPrenda, FotoPersonaje, Personaje2D, TituloPersonaje, loQueLleva } from "@/components/academia/personaje2d";
 import { marcoDe } from "@shared/academia-personaje";
 import { MedallaLogro } from "@/components/academia/logros";
 import { nombreLogro } from "@shared/academia-logros";
@@ -107,12 +107,12 @@ export default function AcademiaHonorAlumno() {
               <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-orange-500" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
               <div className="rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center">
                 <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                  <Personaje3D
+                  <Personaje2D
                     aspecto={p.logros?.aspecto}
                     alto={230}
                     ancho={142}
                     girable
-                    etiqueta={p.propio ? "Tu personaje de estudio. Gíralo con el dedo o con las flechas." : "Su personaje de estudio. Gíralo con el dedo o con las flechas."}
+                    etiqueta={p.propio ? "Tu personaje de estudio. Tócalo y te saluda." : "Su personaje de estudio. Tócalo y te saluda."}
                   />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -137,7 +137,7 @@ export default function AcademiaHonorAlumno() {
                     </>
                   )}
                   {!p.logros?.aspecto && (
-                    <p className="mt-2 text-xs text-muted-foreground">{p.propio ? "Todavía no has creado tu personaje en 3D." : "Todavía no ha creado su personaje."}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">{p.propio ? "Todavía no has creado tu personaje." : "Todavía no ha creado su personaje."}</p>
                   )}
                   {p.propio && !p.logros?.aspecto && (
                     <Link href="/academia/personaje" className="mt-2 flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 text-[13px] font-extrabold text-white" data-testid="perfil-crear-personaje">

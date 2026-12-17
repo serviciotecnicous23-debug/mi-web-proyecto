@@ -1,6 +1,6 @@
 /**
  * El tutor virtual de la academia (16-dic-2026, pedido de Luis «para luego»; docs/academia-tutor.md). Al estilo de
- * Duolingo, pero el tutor es un personaje: Bernabé, el tutor de la academia, o el personaje 3D del alumno.
+ * Duolingo, pero el tutor es un personaje: Bernabé, el tutor de la academia, o el personaje del alumno.
  *
  * - Ayuda con lo que se falló en las prácticas: lo muestra (qué fue, de qué lección, qué se eligió), lo repasa con el
  *   alumno (la misma actividad, en su forma de siempre) y lo explica (la corrección, la frase de la lección y, si hace

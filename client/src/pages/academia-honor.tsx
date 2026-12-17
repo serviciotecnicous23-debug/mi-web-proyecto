@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CuadroHonor, CuadroPracticas, EstudianteCuadro, FilaHonor, FilaPracticas } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
-import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje3d";
+import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { marcoDe } from "@shared/academia-personaje";
 import { TUTOR } from "@shared/academia-tutor";
 

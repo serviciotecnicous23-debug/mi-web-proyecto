@@ -4,12 +4,11 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
 import { CheckCheck, RotateCcw, TrendingUp } from "lucide-react";
-import { Personaje3D } from "@/components/academia/personaje3d";
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
 import type { ResultadoPractica } from "@shared/practicas";
 import type { Aspecto } from "@shared/academia-personaje";
 import { NivelFuego, RepasoFallos, type FalloRepaso } from "./resultado";
-import { GloboTutor } from "./tutor";
+import { FiguraTutor, GloboTutor } from "./tutor";
 
 export function ResultadoDelTutor({
   r,
@@ -32,8 +31,10 @@ export function ResultadoDelTutor({
 }) {
   const quieto = useReducedMotion();
   const t = r.tutor;
-  const [celebrar] = useState(() => (t && t.corregidas > 0 ? 1 : 0));
-  const [gesto] = useState(() => (t && t.corregidas > 0 ? null : { id: "explica", n: 1 }));
+  // (celebra si corrigió todo, se alegra si corrigió algo y, si no salió ninguna, anima)
+  const [gesto] = useState(() =>
+    t ? { estado: t.total > 0 && t.corregidas === t.total ? ("celebra" as const) : t.corregidas > 0 ? ("feliz" as const) : ("anima" as const), n: 1 } : null,
+  );
   if (!t) return null;
   const todo = t.total > 0 && t.corregidas === t.total;
   const titulo = todo ? "¡Todo corregido!" : t.corregidas > 0 ? "¡Buen repaso!" : "Repaso hecho";
@@ -47,7 +48,7 @@ export function ResultadoDelTutor({
     <div className="text-center pt-1" data-testid="resultado-tutor">
       <div className="flex items-end justify-center gap-1">
         <div className="shrink-0">
-          <Personaje3D aspecto={aspecto} alto={170} encuadre="medio" vivo acompana sinFondo gesto={gesto} celebrar={celebrar} etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+          <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={170} estado="conversa" reaccion={gesto} />
         </div>
         <GloboTutor className="mb-10 max-w-[200px] text-left text-[14px]" testId="resultado-tutor-globo">
           {dice}

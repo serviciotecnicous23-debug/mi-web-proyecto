@@ -14,7 +14,7 @@ import { useAcademiaEstado, useInscripcion } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
-import { ENCUADRE_RANURA, FotoPersonaje, Personaje3D, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje3d";
+import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje2d";
 import { useAuth } from "@/hooks/use-auth";
 import { nombreDeCuadro } from "@shared/academia-honor";
 import { NIVELES_FUEGO } from "@shared/practicas";
@@ -214,7 +214,7 @@ function Crear({ r }: { r: RespuestaLogros }) {
                 className={`rounded-3xl border-2 overflow-hidden text-center transition hover:border-amber-500 ${base === b.id ? "border-amber-500" : "border-border"}`}
                 data-testid={`crear-base-${b.id}`}
               >
-                <Personaje3D aspecto={aspectoInicial(b.id)} alto={250} llenar vivo className="w-full" etiqueta={`Personaje de ${b.nombre.toLowerCase()}`} />
+                <Personaje2D aspecto={aspectoInicial(b.id)} alto={250} llenar vivo className="w-full" etiqueta={`Personaje de ${b.nombre.toLowerCase()}`} />
                 <span className="block py-3 text-lg font-bold">{b.nombre}</span>
               </button>
             ))}
@@ -228,7 +228,7 @@ function Crear({ r }: { r: RespuestaLogros }) {
       ) : (
         <>
           <div className="mt-3 rounded-3xl border border-amber-300/60 overflow-hidden">
-            <Personaje3D aspecto={a} alto={290} llenar girable encuadre={ENCUADRE_PASO[paso] ?? "cuerpo"} className="w-full" etiqueta="Tu personaje. Gíralo con el dedo o con las flechas." />
+            <Personaje2D aspecto={a} alto={290} llenar girable encuadre={ENCUADRE_PASO[paso] ?? "cuerpo"} className="w-full" etiqueta="Tu personaje. Tócalo y te saluda." />
           </div>
           <div className="mt-4">
             {paso === 1 && (
@@ -392,7 +392,7 @@ function Ficha({
         className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"} ${prenda?.rareza === 4 ? "brillo-legendario" : ""}`}
         style={especial ? { background: `radial-gradient(circle at 50% 38%, ${especial.color}66, ${especial.color}24 58%, ${especial.color}10)` } : undefined}
       >
-        <Personaje3D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
+        <Personaje2D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
       </span>
       {especial ? (
         <span className="mx-auto mt-1 inline-flex items-center gap-1 text-[10px] font-bold leading-none text-muted-foreground">
@@ -457,7 +457,7 @@ function TarjetaConjunto({
           className={`shrink-0 w-[84px] h-[112px] rounded-xl overflow-hidden border-2 ${completo ? "" : "grayscale-[.35]"} ${premio?.rareza === 4 ? "brillo-legendario" : ""}`}
           style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
         >
-          <Personaje3D aspecto={vista} alto={112} ancho={84} encuadre="cuerpo" sinFondo etiqueta={c.nombre} />
+          <Personaje2D aspecto={vista} alto={112} ancho={84} encuadre="cuerpo" sinFondo etiqueta={c.nombre} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{c.tipo === "traje" ? "Traje" : "Colección"}</p>
@@ -574,7 +574,7 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
           ) : p?.ranura === "titulo" ? (
             <ScrollText className="w-7 h-7" style={{ color: rareza?.color }} aria-hidden />
           ) : p ? (
-            <Personaje3D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
+            <Personaje2D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
           ) : (
             <Icono className="w-7 h-7 text-amber-700 dark:text-amber-300" aria-hidden />
           )}
@@ -862,7 +862,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
       {/* lo que se ve (arriba en el teléfono, al lado en la computadora) */}
       <div className="sticky top-[72px] z-30 md:top-24">
         <div className="relative rounded-3xl border border-amber-300/60 overflow-hidden shadow-sm bg-card">
-          <Personaje3D
+          <Personaje2D
             aspecto={prueba?.vista ?? a}
             alto={250}
             llenar
@@ -870,7 +870,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             gesto={gesto}
             encuadre={ENCUADRE_PESTANA[pestana]}
             className="w-full md:!h-[440px]"
-            etiqueta="Tu personaje. Gíralo con el dedo o con las flechas."
+            etiqueta="Tu personaje. Tócalo y te saluda."
           />
           {pestana === "foto" && <ComoTeVen aspecto={prueba?.vista ?? a} />}
           <p className="pointer-events-none absolute left-3 top-2.5 text-[11px] font-semibold text-muted-foreground" data-testid="vestidor-estado" aria-live="polite">
