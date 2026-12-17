@@ -9,6 +9,7 @@
 // (6-dic, tarde) La nota cuenta con su tic y aterriza con un golpe; después se encienden las estrellas (con lo que falta
 // para la siguiente). «Repasa lo que fallaste»: cada error en una tarjeta que se voltea con la respuesta y la frase de
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
+// (17-dic) Si quedaron errores, el tutor ofrece repasarlos con él (./tutor, no es obligatorio).
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
 import { Personaje3D } from "@/components/academia/personaje3d";
 import type { Aspecto } from "@shared/academia-personaje";
@@ -23,6 +24,7 @@ import { sonarAterriza, sonarEstrella, sonarFinal, sonarNivel, sonarTic, sonarVo
 import { LlamaViva, TONO_CHISPAS, nivelDeRacha } from "./escena";
 import { compartirImagen, dibujarLogro, guardarImagen, puedeCompartirImagen, type DatosLogro } from "./tarjeta-logro";
 import { MetasDelResultado } from "./metas";
+import { AvisoDelTutor } from "./tutor";
 
 const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-muted text-muted-foreground",
@@ -351,7 +353,7 @@ function TarjetaRepaso({ f, k, alVoltear }: { f: FalloRepaso; k: number; alVolte
   );
 }
 
-function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
+export function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
   const quieto = useReducedMotion();
   const [vistas, setVistas] = useState(0);
   const todas = vistas >= fallos.length;
@@ -473,7 +475,7 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
  * La tarjeta del nivel: la barra de todas sus prácticas se llena con lo que ganó en esta y, si sube, lo celebra. (8-dic)
  * Al lado, su personaje 3D (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
  */
-function NivelFuego({
+export function NivelFuego({
   antes,
   ahora,
   alEstallar,
@@ -894,6 +896,8 @@ export function Resultado({
           fiestaDeMetas={!!r.metas?.bonoNuevo}
         />
       )}
+
+      {r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba && <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} />}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
 

@@ -11,6 +11,9 @@
 // última actividad se anuncia, y lo que falló se junta para repasarlo en el resultado.
 // (12-dic) El compañero de práctica (./companero): el personaje del alumno lo acompaña de pie en la esquina de abajo y
 // reacciona a cada respuesta, a las rachas, a la última y a la pista.
+// (17-dic) El repaso con el tutor (modo «tutor», ./tutor): sin portada; antes de cada actividad, la ficha del tutor (qué
+// se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
+// suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
@@ -34,6 +37,9 @@ import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Globos,
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
 import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
 import { Resultado, type FalloRepaso } from "./resultado";
+import { FichaDelTutor, useTutor } from "./tutor";
+import { ResultadoDelTutor } from "./tutor-resultado";
+import { CORREGIDA, DICHOS_TUTOR } from "@shared/academia-tutor";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
 const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
@@ -400,6 +406,7 @@ function Devolucion_({
   ultimo,
   extra = null,
   tituloBien = null,
+  tituloMedio = null,
   boton = null,
   tonoActividad = false,
   dicho = null,
@@ -411,6 +418,8 @@ function Devolucion_({
   extra?: ReactNode;
   /** El título cuando salió bien (el concurso: «¡Respuesta correcta!»). */
   tituloBien?: string | null;
+  /** (17-dic) El título cuando salió a medias pero ya vale (con el tutor, de 80 a 99 queda corregida). */
+  tituloMedio?: string | null;
   boton?: string | null;
   /** El laberinto y la carrera terminan con el panel de toda la actividad: el tono es el de toda la actividad. */
   tonoActividad?: boolean;
@@ -421,7 +430,7 @@ function Devolucion_({
   const deTodo = tonoActividad && d.terminada && d.puntajeActividad != null;
   const puntaje = deTodo ? d.puntajeActividad! : d.puntaje;
   const tono = (deTodo ? puntaje >= 0.999 : d.bien) ? "bien" : puntaje >= 0.5 ? "medio" : "mal";
-  const titulo = tono === "bien" ? (tituloBien ?? ["¡Muy bien!", "¡Excelente!", "¡Así es!"][Math.floor(puntaje * 10) % 3]) : tono === "medio" ? "Casi: mira lo que faltó" : "Repasemos esto";
+  const titulo = tono === "bien" ? (tituloBien ?? ["¡Muy bien!", "¡Excelente!", "¡Así es!"][Math.floor(puntaje * 10) % 3]) : tono === "medio" ? (tituloMedio ?? "Casi: mira lo que faltó") : "Repasemos esto";
   const cls =
     tono === "bien"
       ? "bg-emerald-50 dark:bg-emerald-950/70 border-emerald-500/60 text-emerald-950 dark:text-emerald-50"
@@ -538,6 +547,9 @@ export function Reproductor({
   // antes, como «Salir» (lo respondido queda guardado). `cerrarYa` cierra una sola vez.
   const cerrarYa = useCerrarConAtras(alSalir, () => quiereSalir());
   const modalidad: Modalidad = intento.modalidad ?? "camino";
+  /** (17-dic) El repaso con el tutor. */
+  const esTutor = intento.modo === "tutor";
+  const tutor = useTutor();
   const claveBono = `academia:bono:${intento.id}`;
   const [vistas, setVistas] = useState<ItemVista[]>(() => intento.items.map((i) => i.vista));
   const [hechas, setHechas] = useState<boolean[]>(() => intento.items.map((i) => i.hecha));
@@ -578,7 +590,8 @@ export function Reproductor({
   /** Lo último que dijo el compañero (va dentro de la hoja de la respuesta). */
   const [dicho, setDicho] = useState<string | null>(null);
   const reaccionar = (tipo: Reaccion["tipo"], extra: Omit<Reaccion, "tipo" | "n"> = {}) => setReaccion((r) => ({ ...extra, tipo, n: (r?.n ?? 0) + 1 }));
-  const aspectoCompanero = conCompanero ? (datosAspecto?.aspecto ?? null) : null;
+  // (en el repaso con el tutor acompaña el tutor, siempre)
+  const aspectoCompanero = esTutor ? tutor.aspecto : conCompanero ? (datosAspecto?.aspecto ?? null) : null;
   const saludo = useRef(false);
   // ---- la escena viva (6-dic)
   const chispas = useRef<ChispasRef>(null);
@@ -599,8 +612,9 @@ export function Reproductor({
   const [fin, setFin] = useState<number | null>(null);
   const { conocida, conocer } = useFormasVistas();
   const total = intento.items.length;
-  // cada intento empieza con su portada (qué se juega y con qué modalidad), si no se empezó todavía
-  const [portada, setPortada] = useState(() => intento.items.every((i) => !i.hecha));
+  // cada intento empieza con su portada (qué se juega y con qué modalidad), si no se empezó todavía (el repaso con el
+  // tutor no: su primera ficha es la portada)
+  const [portada, setPortada] = useState(() => !esTutor && intento.items.every((i) => !i.hecha));
   // ---- las modalidades que cuentan por actividad: el concurso, la ruleta, las cajas y la sala de escape (4-dic)
   /** Cómo le fue en cada actividad terminada (0 a 1; al retomar, lo que dice el servidor). */
   const [resultados, setResultados] = useState<(number | null)[]>(() => intento.items.map((i) => (i.hecha ? (i.puntaje ?? null) : null)));
@@ -615,8 +629,12 @@ export function Reproductor({
   /** Los puntos de la actividad en juego (los ×2 de la ruleta y de las cajas los doblan). */
   const puntosDeEsta = useRef(0);
   const enRuleta = modalidad === "ruleta" && !portada && !resultado && n < total && !giradas.includes(n);
+  /** (el tutor) Las actividades cuya ficha ya se leyó (al volver a entrar, se ve otra vez). */
+  const [fichasLeidas, setFichasLeidas] = useState<number[]>([]);
+  const fichaTutor = esTutor && n < total ? (intento.items[n]?.tutor ?? null) : null;
+  const enFicha = !!fichaTutor && !portada && !resultado && paso === 0 && !fichasLeidas.includes(n);
   const zona = useRef<HTMLDivElement>(null);
-  const vista = n < total && !eligiendo && !enRuleta ? vistas[n] : null;
+  const vista = n < total && !eligiendo && !enRuleta && !enFicha ? vistas[n] : null;
   const enJuego = !portada && !resultado && !!vista;
   // (escribir con sus palabras no va contra el reloj: nadie escribe 15 palabras en 20 segundos)
   const sinReloj = !!vista && (SIN_RELOJ.has(vista.formato) || vista.pieza === "caso");
@@ -672,13 +690,13 @@ export function Reproductor({
   }, [anuncioUltima]);
   // el compañero saluda al abrir la práctica (una vez, y no detrás de «Así se juega»)
   useEffect(() => {
-    if (!aspectoCompanero || saludo.current || resultado || ayuda) return;
+    if (!aspectoCompanero || saludo.current || resultado || ayuda || enFicha) return;
     const t = window.setTimeout(() => {
       saludo.current = true;
       reaccionar("inicio");
     }, 700);
     return () => window.clearTimeout(t);
-  }, [aspectoCompanero, resultado, ayuda]);
+  }, [aspectoCompanero, resultado, ayuda, enFicha]);
   // si se queda mucho rato en una actividad, el compañero le recuerda que no hay prisa (y la pista, si la puede pedir)
   useEffect(() => {
     if (!enJuego || devolucion || !aspectoCompanero) return;
@@ -910,8 +928,13 @@ export function Reproductor({
         }
       }
       if (!aviso && d.bien && (s === 3 || s === 5 || s === 10)) aviso = `¡${s} seguidas!`;
-      setPuntos((p) => p + base + bono);
-      if (base + bono > 0) setGanados({ k: Date.now(), n: base + bono });
+      // (el tutor) la actividad que se había fallado ahora salió bien: se festeja (los puntos los da el servidor al final)
+      if (esTutor && d.terminada && (d.puntajeActividad ?? d.puntaje) >= CORREGIDA - 1e-9) aviso = "¡Corregida!";
+      // (en el repaso con el tutor no hay puntos de práctica: los del tutor los da el servidor al terminar)
+      if (!esTutor) {
+        setPuntos((p) => p + base + bono);
+        if (base + bono > 0) setGanados({ k: Date.now(), n: base + bono });
+      }
       if (bono) guardarBono(claveBono, leerBono(claveBono) + bono);
       if (aviso) festejar(aviso);
     } catch (e: any) {
@@ -1053,7 +1076,7 @@ export function Reproductor({
   // las brasas del fondo: pocas al empezar, más con cada acierto seguido y muchas si dominó
   const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09 + (enJuego && ultimaActividad && total > 2 ? 0.25 : 0));
   const nivelLlama = nivelDeRacha(seguidas);
-  const verCompanero = !!aspectoCompanero && !resultado && cuenta == null;
+  const verCompanero = !!aspectoCompanero && !resultado && cuenta == null && !enFicha;
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
   const contenido = (
@@ -1106,7 +1129,7 @@ export function Reproductor({
           {!portada && !resultado && modalidad === "cajas" && <CajasDeArriba abiertas={hechas.filter(Boolean).length} total={total} />}
           {!portada && !resultado && modalidad === "escape" && <CandadoDeArriba encendidas={encendidas} total={total} />}
           {!portada && !resultado && modalidad !== "racha" && <Seguidas n={seguidas} />}
-          <span className="relative shrink-0">
+          <span className={`relative shrink-0 ${esTutor ? "hidden" : ""}`}>
             <motion.span key={puntos} initial={quieto ? false : { scale: 1.35 }} animate={{ scale: 1 }} className="block min-w-[40px] text-right font-black text-amber-600 tabular-nums" aria-label={`${puntos} puntos`} data-testid="puntos">
               {puntos}
             </motion.span>
@@ -1264,6 +1287,17 @@ export function Reproductor({
                 </button>
               )}
             </motion.div>
+          ) : resultado && esTutor ? (
+            <ResultadoDelTutor
+              r={resultado}
+              aspecto={tutor.aspecto}
+              esBernabe={tutor.esBernabe}
+              fallos={fallos}
+              alEstallar={(x, y, fuerza, tono) => chispas.current?.estallar(x, y, fuerza, tono)}
+              alSalir={() => cerrarYa()}
+              alOtraVez={alOtraVez}
+              alIr={irDesdeResultado}
+            />
           ) : resultado ? (
             <Resultado
               r={resultado}
@@ -1281,6 +1315,20 @@ export function Reproductor({
             <motion.div key="cajas" initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
               <PantallaCajas intento={intento} hechas={hechas} resultados={resultados} alAbrir={abrirCaja} alEstallar={(x, y) => chispas.current?.estallar(x, y, 0.55, TONO_CHISPAS[0])} />
             </motion.div>
+          ) : enFicha && fichaTutor ? (
+            <FichaDelTutor
+              key={`ficha-${n}`}
+              ficha={fichaTutor}
+              n={n}
+              total={total}
+              aspecto={tutor.aspecto}
+              esBernabe={tutor.esBernabe}
+              alSeguir={() => {
+                // (lo que dijo el tutor en la actividad anterior no se repite al volver: empieza callado)
+                setReaccion(null);
+                setFichasLeidas((f) => [...f, n]);
+              }}
+            />
           ) : enRuleta ? (
             <PantallaRuleta key={`ruleta-${n}`} intentoId={intento.id} n={n} total={total} alJugar={() => setGiradas((g) => [...g, n])} />
           ) : vista && item ? (
@@ -1324,7 +1372,9 @@ export function Reproductor({
                   <div className="mb-3">
                     {pista ? (
                       <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 flex items-center gap-1"><Lightbulb className="w-3.5 h-3.5" /> Pista: lo dice la lección</p>
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 flex items-center gap-1">
+                          <Lightbulb className="w-3.5 h-3.5" /> {esTutor ? "La ayuda de tu tutor: lo dice la lección" : "Pista: lo dice la lección"}
+                        </p>
                         <p className="text-[14px] italic leading-snug" data-solo-fijos>
                           {pista}
                         </p>
@@ -1343,7 +1393,19 @@ export function Reproductor({
                         className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:underline"
                         data-testid="pista"
                       >
-                        <Lightbulb className="w-4 h-4" /> Ver una pista{intento.modo === "cuenta" && <span className="font-normal text-muted-foreground"> (esta actividad valdrá la mitad)</span>}
+                        <Lightbulb className="w-4 h-4 shrink-0" />
+                        {/* (un solo bloque de texto: así lo de entre paréntesis sigue en la misma línea y no hace otra columna) */}
+                        <span className="text-left">
+                          {esTutor ? (
+                            <>
+                              Pedir ayuda a tu tutor<span className="font-normal text-muted-foreground"> (con ayuda vale hasta 2 puntos)</span>
+                            </>
+                          ) : (
+                            <>
+                              Ver una pista{intento.modo === "cuenta" && <span className="font-normal text-muted-foreground"> (esta actividad valdrá la mitad)</span>}
+                            </>
+                          )}
+                        </span>
                       </button>
                     )}
                   </div>
@@ -1381,7 +1443,17 @@ export function Reproductor({
           )}
         </div>
       </div>
-      {verCompanero && aspectoCompanero && <Companero aspecto={aspectoCompanero} reaccion={reaccion} abajo={!!devolucion && !callada} alDecir={setDicho} />}
+      {verCompanero && aspectoCompanero && (
+        <Companero
+          aspecto={aspectoCompanero}
+          reaccion={reaccion}
+          abajo={!!devolucion && !callada}
+          alDecir={setDicho}
+          dichos={esTutor ? DICHOS_TUTOR : undefined}
+          etiqueta={esTutor ? (tutor.esBernabe ? "Bernabé, tu tutor" : "Tu tutor") : undefined}
+          corrige={esTutor}
+        />
+      )}
       </div>
 
       {/* abajo: comprobar o la devolución */}
@@ -1394,6 +1466,7 @@ export function Reproductor({
             ultimo={ultimaActividad}
             extra={tira && devolucion.terminada ? <TiraModalidad tira={tira} intentoId={intento.id} /> : null}
             tituloBien={tira?.tipo === "concurso" && tira.ahora > tira.antes ? "¡Respuesta correcta!" : null}
+            tituloMedio={esTutor && devolucion.terminada && (devolucion.puntajeActividad ?? devolucion.puntaje) >= CORREGIDA - 1e-9 ? "Corregida: mira el detalle que faltó" : null}
             boton={modalidad === "cajas" && !devolucion.siguiente && !ultimaActividad ? "Volver a las cajas" : null}
             tonoActividad={vista?.formato === "laberinto" || vista?.formato === "carrera"}
             dicho={verCompanero ? dicho : null}

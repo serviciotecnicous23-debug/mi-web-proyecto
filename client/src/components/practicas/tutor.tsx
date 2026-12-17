@@ -1,0 +1,352 @@
+// El tutor virtual (17-dic, docs/academia-tutor.md): Bernabé, el tutor de la academia, o el personaje 3D del alumno,
+// le ayuda con lo que se le pasó en las prácticas. Aquí están sus piezas en pantalla:
+// - `useTutor`: quién es el tutor (se elige en su página y se recuerda en este equipo);
+// - `TarjetaTutor`: el tutor en el salón y en Practicar, con lo que espera su repaso;
+// - `AvisoDelTutor`: al terminar una práctica con errores, el tutor ofrece repasarlos;
+// - `FichaDelTutor`: antes de cada actividad del repaso, qué se falló, cuándo, qué se eligió y su consejo;
+// - `ElegirTutor`: Bernabé o el propio personaje.
+// (El final del repaso está en tutor-resultado.tsx.)
+// Solo muestra: lo que se da lo decide el servidor (server/academia-tutor.ts).
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ArrowRight, CheckCheck, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Sparkles } from "lucide-react";
+import { Personaje3D } from "@/components/academia/personaje3d";
+import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { REPRODUCTOR, type IntentoVista } from "@shared/practicas";
+import type { Aspecto } from "@shared/academia-personaje";
+import { ASPECTO_BERNABE, type AvisoTutor, type FichaTutor, type QuienTutor, type TutorVista } from "@shared/academia-tutor";
+
+// ---------------------------------------------------------------- quién es el tutor
+
+const CLAVE = "academia:tutor";
+const EVENTO = "academia:tutor";
+
+export function tutorElegido(): QuienTutor {
+  try {
+    return localStorage.getItem(CLAVE) === "propio" ? "propio" : "bernabe";
+  } catch {
+    return "bernabe";
+  }
+}
+
+function guardarTutor(q: QuienTutor) {
+  try {
+    localStorage.setItem(CLAVE, q);
+  } catch {
+    // sin almacenamiento: queda Bernabé
+  }
+  window.dispatchEvent(new Event(EVENTO));
+}
+
+/** El tutor de este alumno: Bernabé, o su propio personaje si lo eligió y ya lo creó. */
+export function useTutor() {
+  const { data } = useQuery<{ aspecto: Aspecto | null } | null>({ queryKey: ["/api/academia/aspecto"], staleTime: 5 * 60_000 });
+  const [quien, setQuien] = useState<QuienTutor>(tutorElegido);
+  useEffect(() => {
+    const cambio = () => setQuien(tutorElegido());
+    window.addEventListener(EVENTO, cambio);
+    return () => window.removeEventListener(EVENTO, cambio);
+  }, []);
+  const propio = data?.aspecto ?? null;
+  const esBernabe = !(quien === "propio" && propio);
+  return {
+    aspecto: esBernabe ? ASPECTO_BERNABE : propio!,
+    esBernabe,
+    /** Su personaje, si ya lo creó (para ofrecerlo como tutor). */
+    propio,
+    elegir: (q: QuienTutor) => {
+      guardarTutor(q);
+      setQuien(q);
+    },
+  };
+}
+
+// ---------------------------------------------------------------- lo que pide al servidor
+
+export function useTutorVista(activo = true) {
+  return useQuery<TutorVista, ErrorAcademia>({
+    queryKey: ["academia", "tutor"],
+    queryFn: () => pedir("GET", "/api/academia/tutor"),
+    enabled: activo,
+    retry: false,
+    staleTime: 30_000,
+  });
+}
+
+export const empezarRepaso = (pedido: { intento?: number | null; materia?: string | null; retomar?: boolean }) =>
+  pedir<IntentoVista>("POST", "/api/academia/tutor/empezar", { ...pedido, reproductor: REPRODUCTOR });
+
+/** La dirección del repaso con el tutor (de una práctica, de una materia o lo más reciente). */
+export const enlaceRepaso = (pedido: { intento?: number | null; materia?: string | null } = {}) =>
+  pedido.intento ? `/academia/tutor/repaso?intento=${pedido.intento}` : pedido.materia ? `/academia/tutor/repaso?materia=${encodeURIComponent(pedido.materia)}` : "/academia/tutor/repaso";
+
+// ---------------------------------------------------------------- piezas
+
+/** Lo que dice el tutor, en un globo que sale de su lado. */
+export function GloboTutor({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
+  const quieto = useReducedMotion();
+  return (
+    <motion.div
+      initial={quieto ? false : { opacity: 0, scale: 0.85, x: -8 }}
+      animate={{ opacity: 1, scale: 1, x: 0 }}
+      transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.15 }}
+      className={`relative rounded-2xl rounded-bl-sm bg-white text-zinc-900 px-3.5 py-2.5 text-[15px] font-semibold leading-snug shadow-lg shadow-black/15 ring-1 ring-black/10 ${className}`}
+      data-testid={testId}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** El nombre del tutor como etiqueta pequeña («Bernabé, tu tutor» o «Tu personaje, tu tutor»). */
+export function NombreTutor({ esBernabe, className = "" }: { esBernabe: boolean; className?: string }) {
+  return <p className={`text-[11px] font-bold uppercase tracking-wide ${className}`}>{esBernabe ? "Bernabé, tu tutor" : "Tu personaje, tu tutor"}</p>;
+}
+
+/**
+ * El tutor en el salón y en Practicar: su retrato, lo que dice y el botón para repasar. Si no hay nada que repasar, lo
+ * dice y queda a mano para cuando haga falta.
+ */
+export function TarjetaTutor({ activo, className = "" }: { activo: boolean; className?: string }) {
+  const q = useTutorVista(activo);
+  const { aspecto, esBernabe } = useTutor();
+  const d = q.data;
+  if (!activo || !d) return null;
+  const n = d.pendientes;
+  const lleno = d.hoy.puntos >= d.hoy.tope;
+  return (
+    <section className={`relative overflow-hidden rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-500/[0.10] via-indigo-500/[0.05] to-transparent p-4 ${className}`} aria-labelledby="tarjeta-tutor" data-testid="tarjeta-tutor">
+      <div className="flex items-end gap-3">
+        <Link href="/academia/tutor" className="shrink-0 -mb-4 -ml-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
+          <Personaje3D aspecto={aspecto} alto={128} encuadre="medio" sinFondo etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+        </Link>
+        <div className="flex-1 min-w-0 pb-1">
+          <div className="flex items-center justify-between gap-2">
+            <p id="tarjeta-tutor" className="data-label flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
+              <HeartHandshake className="w-3.5 h-3.5" /> Tu tutor
+            </p>
+            <Link href="/academia/tutor" className="inline-flex items-center gap-0.5 min-h-[32px] text-xs font-bold text-sky-700 dark:text-sky-300 hover:underline" data-testid="tarjeta-tutor-ver">
+              Ver más <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <GloboTutor className="mt-1 text-[14px]" testId="tarjeta-tutor-globo">
+            {n === 0
+              ? "No tienes errores por repasar. Cuando algo se te pase en una práctica, lo vemos juntos."
+              : n === 1
+                ? "Tienes 1 error por repasar. ¿Lo vemos juntos?"
+                : `Tienes ${n} errores por repasar. ¿Los vemos juntos?`}
+          </GloboTutor>
+        </div>
+      </div>
+      {n > 0 && (
+        <Link
+          href={enlaceRepaso()}
+          className="relative mt-5 h-12 w-full rounded-2xl font-bold text-white bg-gradient-to-r from-sky-600 to-indigo-600 shadow-md shadow-sky-600/20 flex items-center justify-center gap-2"
+          data-testid="tarjeta-tutor-repasar"
+        >
+          <RotateCcw className="w-4 h-4" /> {esBernabe ? "Repasar con Bernabé" : "Repasar con mi tutor"}
+        </Link>
+      )}
+      {n > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="tarjeta-tutor-hoy">
+          {lleno ? `Hoy ya ganaste tus ${d.hoy.tope} puntos del tutor. Repasar igual te ayuda.` : `Cada error corregido te da ${d.reglas.bien} puntos. Hoy llevas ${d.hoy.puntos} de ${d.hoy.tope}.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Al terminar una práctica con errores: el tutor ofrece repasarlos (no es obligatorio). */
+export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; intentoId: number; alIr?: (href: string, comoSalida: boolean) => void }) {
+  const { aspecto, esBernabe } = useTutor();
+  const [gesto] = useState(() => ({ id: "saluda", n: 1 }));
+  const href = enlaceRepaso({ intento: intentoId });
+  const n = aviso.pendientes;
+  const lleno = aviso.hoy >= aviso.tope;
+  return (
+    <div className="mt-6 text-left rounded-3xl border border-sky-500/35 bg-gradient-to-br from-sky-500/[0.10] to-indigo-500/[0.04] p-4" data-testid="aviso-tutor">
+      <NombreTutor esBernabe={esBernabe} className="text-sky-700 dark:text-sky-300" />
+      <div className="mt-1 flex items-end gap-2">
+        <div className="shrink-0 -mb-4 -ml-2">
+          <Personaje3D aspecto={aspecto} alto={118} encuadre="medio" vivo acompana sinFondo gesto={gesto} etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+        </div>
+        <GloboTutor className="flex-1 mb-2 text-[14px]">
+          {n === 1 ? "Se te pasó una actividad. ¿La repasamos juntos ahora?" : `Se te pasaron ${n} actividades. ¿Las repasamos juntos ahora?`}
+        </GloboTutor>
+      </div>
+      <p className="relative mt-5 text-[13px] text-muted-foreground">
+        {lleno
+          ? `Hoy ya ganaste tus ${aviso.tope} puntos del tutor, pero repasar siempre ayuda a que no se te olvide.`
+          : "Cada una que corrijas te da 5 puntos, y tu nota de prácticas puede subir un poco. No es obligatorio."}
+      </p>
+      <Link
+        href={href}
+        onClick={(e) => {
+          if (!alIr) return;
+          e.preventDefault();
+          alIr(href, false);
+        }}
+        className="mt-3 h-12 w-full rounded-2xl font-bold text-white bg-gradient-to-r from-sky-600 to-indigo-600 flex items-center justify-center gap-2 shadow-md shadow-sky-600/20"
+        data-testid="repasar-con-tutor"
+      >
+        <RotateCcw className="w-4 h-4" /> {esBernabe ? "Repasar con Bernabé" : "Repasar con mi tutor"}
+      </Link>
+    </div>
+  );
+}
+
+const hace = (iso: string | null) => {
+  if (!iso) return null;
+  const dias = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+  return dias <= 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${dias} días`;
+};
+
+/** Antes de cada actividad del repaso: qué se falló, de qué lección, qué se eligió y el consejo del tutor. */
+export function FichaDelTutor({
+  ficha,
+  n,
+  total,
+  aspecto,
+  esBernabe,
+  alSeguir,
+}: {
+  ficha: FichaTutor;
+  n: number;
+  total: number;
+  aspecto: Aspecto;
+  esBernabe: boolean;
+  alSeguir: () => void;
+}) {
+  const quieto = useReducedMotion();
+  const [gesto] = useState(() => ({ id: n === 0 ? "saluda" : "explica", n: n + 1 }));
+  const cuando = hace(ficha.fallado);
+  return (
+    <motion.div
+      key={`ficha-${n}`}
+      initial={quieto ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 28 }}
+      className="pt-1"
+      data-testid="ficha-tutor"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <NombreTutor esBernabe={esBernabe} className="text-sky-700 dark:text-sky-300" />
+        <span className="text-xs text-muted-foreground tabular-nums">{`${n + 1}/${total}`}</span>
+      </div>
+      <div className="mt-1 flex items-end gap-2">
+        <div className="shrink-0 -ml-2">
+          <Personaje3D aspecto={aspecto} alto={150} encuadre="medio" vivo acompana sinFondo gesto={gesto} etiqueta={esBernabe ? "Bernabé, tu tutor" : "Tu tutor"} />
+        </div>
+        <GloboTutor className="flex-1 mb-6" testId="ficha-tutor-globo">
+          {ficha.intro}
+        </GloboTutor>
+      </div>
+      <div className="-mt-2 rounded-3xl border border-border bg-card/80 p-4 shadow-sm">
+        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+          <History className="w-3.5 h-3.5" /> Lo que se te pasó
+        </p>
+        <p className="mt-1.5 font-bold leading-snug">{`Lección ${ficha.leccion.n}: ${ficha.leccion.titulo}`}</p>
+        <p className="text-sm text-muted-foreground">{ficha.materia}</p>
+        {ficha.objetivo && (
+          <p className="mt-2 text-[14px] leading-snug">
+            <span className="font-semibold">Lo que practica: </span>
+            {/* (el objetivo es contenido de la lección: se queda en español, como la lección) */}
+            <span data-no-traducir>{ficha.objetivo}</span>
+          </p>
+        )}
+        <p className="mt-2 text-[13px] text-muted-foreground">
+          {ficha.veces === 1 ? (cuando ? `Se te pasó una vez, ${cuando}.` : "Se te pasó una vez.") : cuando ? `Se te pasó ${ficha.veces} veces; la última, ${cuando}.` : `Se te pasó ${ficha.veces} veces.`}
+        </p>
+        {ficha.antes && (
+          <div className="mt-3 rounded-2xl bg-rose-500/[0.08] ring-1 ring-rose-500/25 px-3 py-2" data-testid="ficha-tutor-antes">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300">La vez pasada elegiste esta, y no era</p>
+            <p className="text-[14px] leading-snug line-through decoration-rose-500/60" data-solo-fijos>
+              {ficha.antes}
+            </p>
+          </div>
+        )}
+        <div className="mt-3 rounded-2xl bg-amber-500/10 ring-1 ring-amber-500/30 px-3 py-2">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200 flex items-center gap-1">
+            <Lightbulb className="w-3.5 h-3.5" /> El consejo de tu tutor
+          </p>
+          <p className="text-[14px] leading-snug">{ficha.consejo}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={alSeguir}
+        className="mt-5 w-full h-13 min-h-[52px] rounded-2xl font-bold text-[17px] text-white bg-gradient-to-r from-sky-600 to-indigo-600 shadow-lg shadow-sky-600/20 inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+        data-testid="ficha-tutor-seguir"
+      >
+        <MousePointerClick className="w-5 h-5" /> Intentarla otra vez
+      </button>
+    </motion.div>
+  );
+}
+
+/** Elegir el tutor: Bernabé o el propio personaje (si ya lo creó). */
+export function ElegirTutor({ className = "" }: { className?: string }) {
+  const { esBernabe, propio, elegir } = useTutor();
+  const quieto = useReducedMotion();
+  return (
+    <div className={className} data-testid="elegir-tutor">
+      <p className="text-sm font-bold">¿Quién te acompaña?</p>
+      <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tu tutor">
+        {(
+          [
+            { q: "bernabe" as const, texto: "Bernabé", detalle: "El tutor de la academia", aspecto: ASPECTO_BERNABE },
+            { q: "propio" as const, texto: "Mi personaje", detalle: propio ? "Tu personaje de estudio" : "Créalo primero", aspecto: propio },
+          ] as const
+        ).map((o) => {
+          const activo = o.q === "bernabe" ? esBernabe : !esBernabe;
+          const deshabilitado = o.q === "propio" && !propio;
+          return (
+            <button
+              key={o.q}
+              type="button"
+              role="radio"
+              aria-checked={activo}
+              disabled={deshabilitado}
+              onClick={() => elegir(o.q)}
+              className={`relative rounded-2xl border-2 p-2 pt-1 text-center transition-colors disabled:opacity-60 ${activo ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-sky-500/50"}`}
+              data-testid={`elegir-tutor-${o.q}`}
+            >
+              <span className="flex justify-center h-[92px] overflow-hidden">
+                {o.aspecto ? (
+                  <Personaje3D aspecto={o.aspecto} alto={92} encuadre="busto" sinFondo etiqueta={o.texto} />
+                ) : (
+                  <Sparkles className="w-8 h-8 mt-7 text-muted-foreground" aria-hidden />
+                )}
+              </span>
+              <span className="block font-bold text-sm">{o.texto}</span>
+              <span className="block text-[11px] text-muted-foreground leading-tight">{o.detalle}</span>
+              <AnimatePresence>
+                {activo && (
+                  <motion.span
+                    initial={quieto ? false : { scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0 }}
+                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center"
+                    aria-hidden
+                  >
+                    <CheckCheck className="w-3.5 h-3.5" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+          );
+        })}
+      </div>
+      {!propio && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          <Link href="/academia/personaje" className="font-semibold text-sky-700 dark:text-sky-300 hover:underline">
+            Crea tu personaje
+          </Link>{" "}
+          y también puede ser tu tutor.
+        </p>
+      )}
+    </div>
+  );
+}

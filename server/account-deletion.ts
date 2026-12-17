@@ -54,6 +54,9 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["academia_practicas_marcas", (id) => sql`user_id = ${id}`],
   ["academia_practicas_medallas", (id) => sql`user_id = ${id}`],
   ["academia_metas_dia", (id) => sql`user_id = ${id}`],
+  // el tutor virtual: los errores que esperan su repaso y los puntos que dio (server/academia-tutor.ts)
+  ["academia_tutor_puntos", (id) => sql`user_id = ${id}`],
+  ["academia_tutor_errores", (id) => sql`user_id = ${id}`],
   // los logros y el personaje de estudio (server/academia-logros.ts)
   ["academia_logros", (id) => sql`user_id = ${id}`],
   ["academia_personajes", (id) => sql`user_id = ${id}`],

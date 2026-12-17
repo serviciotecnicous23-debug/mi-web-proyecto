@@ -82,7 +82,10 @@ export type FilaPracticas = {
   nivel: number;
   pais: string;
   iglesia: string;
+  /** La suma de sus mejores notas en cada práctica, más los puntos del tutor. */
   puntos: number;
+  /** (17-dic) De esos puntos, los que ganó repasando sus errores con el tutor. */
+  tutor?: number;
   estrellas: number;
   /** Cuántas prácticas hizo (las de cada lección y las finales). */
   practicas: number;
@@ -94,7 +97,7 @@ export type CuadroPracticas = {
   total: number;
   filas: FilaPracticas[];
   /** El estudiante que mira (null si es la Administración sin inscripción). */
-  yo: { puesto: number | null; puntos: number; estrellas: number; practicas: number; visible: boolean } | null;
+  yo: { puesto: number | null; puntos: number; tutor?: number; estrellas: number; practicas: number; visible: boolean } | null;
 };
 
 /** Un estudiante de la comunidad (activos y egresados). */

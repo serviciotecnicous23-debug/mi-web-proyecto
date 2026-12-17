@@ -60,6 +60,9 @@ export const DICHOS = {
   esperaPista: ["Si te atoras, arriba tienes una pista.", "Sin prisa. Si hace falta, pide la pista."],
 } as const satisfies Record<string, readonly string[]>;
 
+/** Un banco de frases con las mismas ocasiones que `DICHOS` (el tutor trae el suyo: `DICHOS_TUTOR`). */
+export type BancoDichos = Record<keyof typeof DICHOS, readonly string[]>;
+
 /** Los gestos propios que son de fiesta: con ellos celebra la primera racha. */
 const DE_FIESTA = new Set(["aplaude", "pulgar", "salto", "alaba"]);
 
@@ -81,27 +84,27 @@ export function gestoDe(r: Reaccion, propio?: string | null): string {
  * Las frases que tocan, o null si reacciona sin hablar: un acierto más se celebra solo con el gesto. `antes` es cómo
  * salió la respuesta anterior (acertar después de fallar se celebra; fallar dos veces seguidas pide calma).
  */
-export function dichosDe(r: Reaccion, antes: TipoReaccion | null): readonly string[] | null {
+export function dichosDe(r: Reaccion, antes: TipoReaccion | null, banco: BancoDichos = DICHOS): readonly string[] | null {
   switch (r.tipo) {
     case "inicio":
-      return DICHOS.inicio;
+      return banco.inicio;
     case "bien": {
       const s = r.seguidas ?? 1;
-      if (s >= 10 && s % 5 === 0) return DICHOS.racha10;
-      if (s === 5) return DICHOS.racha5;
-      if (s === 3) return DICHOS.racha3;
-      return antes === "mal" || antes === "medio" ? DICHOS.recupera : null;
+      if (s >= 10 && s % 5 === 0) return banco.racha10;
+      if (s === 5) return banco.racha5;
+      if (s === 3) return banco.racha3;
+      return antes === "mal" || antes === "medio" ? banco.recupera : null;
     }
     case "medio":
-      return DICHOS.medio;
+      return banco.medio;
     case "mal":
-      return antes === "mal" ? DICHOS.mal2 : DICHOS.mal;
+      return antes === "mal" ? banco.mal2 : banco.mal;
     case "ultima":
-      return DICHOS.ultima;
+      return banco.ultima;
     case "pista":
-      return DICHOS.pista;
+      return banco.pista;
     case "espera":
-      return r.conPista ? DICHOS.esperaPista : DICHOS.espera;
+      return r.conPista ? banco.esperaPista : banco.espera;
   }
 }
 
@@ -120,6 +123,9 @@ export function Companero({
   alto = 112,
   abajo = false,
   alDecir,
+  dichos = DICHOS,
+  etiqueta = "Tu compañero de práctica",
+  corrige = false,
 }: {
   aspecto: Aspecto;
   reaccion: Reaccion | null;
@@ -128,6 +134,12 @@ export function Companero({
   abajo?: boolean;
   /** Lo que acaba de decir (o null si reaccionó sin hablar), para mostrarlo dentro de la hoja. */
   alDecir?: (texto: string | null) => void;
+  /** (el tutor, 17-dic) Sus frases, si no son las del compañero. */
+  dichos?: BancoDichos;
+  /** Cómo lo nombra el lector de pantalla. */
+  etiqueta?: string;
+  /** (el tutor) Todo lo que se juega ya se había fallado: cada acierto es corregirlo, y se celebra. */
+  corrige?: boolean;
 }) {
   const quieto = !!useReducedMotion();
   const [gesto, setGesto] = useState<{ id: string; n: number } | null>(null);
@@ -140,7 +152,7 @@ export function Companero({
     if (!reaccion) return;
     const m = memoria.current;
     if (!quieto) setGesto({ id: gestoDe(reaccion, aspecto.gesto), n: reaccion.n });
-    const lista = dichosDe(reaccion, m.respuesta);
+    const lista = dichosDe(reaccion, corrige && reaccion.tipo === "bien" ? "mal" : m.respuesta, dichos);
     if (lista) {
       const texto = elegirDicho(lista, m.dicho);
       m.dicho = texto;
@@ -197,7 +209,7 @@ export function Companero({
       >
         {/* (el piso de luz se desvanece abajo en vez de cortarse en el borde de la figura) */}
         <div ref={caja} className="origin-bottom [mask-image:linear-gradient(to_bottom,black_86%,transparent)]">
-          <Personaje3D aspecto={aspecto} alto={alto} vivo acompana sinFondo gesto={gesto} etiqueta="Tu compañero de práctica" />
+          <Personaje3D aspecto={aspecto} alto={alto} vivo acompana sinFondo gesto={gesto} etiqueta={etiqueta} />
         </div>
       </motion.div>
     </motion.div>
