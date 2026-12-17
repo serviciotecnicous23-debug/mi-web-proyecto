@@ -42,14 +42,17 @@ export const PUNTOS_METAS_SQL = `SELECT COALESCE(SUM(premio), 0) FROM academia_m
 
 const BONO = 3;
 
-/** Lo que el alumno hizo desde `inicio` (el comienzo del día de Texas). Las pruebas de la Administración no cuentan. */
+/**
+ * Lo que el alumno hizo desde `inicio` (el comienzo del día de Texas). Las pruebas de la Administración no cuentan, ni
+ * (17-dic) los repasos con el tutor: dan sus propios puntos (con su tope) y sus respuestas no se guardan como las demás.
+ */
 async function hechosDesde(userId: number, inicio: Date): Promise<HechosDelDia> {
   const [{ rows }, { rows: filas }] = await Promise.all([
     pool.query(
       // (una práctica cuenta si se contestó algo en ella: cerrar una sin responder nada no cumple metas)
       `WITH i AS (
          SELECT modo, leccion_id, puntaje, created_at, terminado_at FROM academia_practicas_intentos it
-          WHERE user_id = $1 AND NOT prueba AND terminado_at IS NOT NULL AND terminado_at >= $2
+          WHERE user_id = $1 AND NOT prueba AND modo <> 'tutor' AND terminado_at IS NOT NULL AND terminado_at >= $2
             AND EXISTS (
               SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(it.items) = 'array' THEN it.items ELSE '[]'::jsonb END) AS e(item)
                WHERE jsonb_typeof(e.item->'puntajes') = 'array' AND jsonb_array_length(e.item->'puntajes') > 0
@@ -113,7 +116,7 @@ export async function metasDelDia(userId: number, inicio: Date, ahora = new Date
     const { rows: c } = await pool.query(
       `SELECT
          (SELECT count(*) FROM academia_practicas_intentos
-           WHERE user_id = $1 AND NOT prueba AND terminado_at IS NOT NULL AND terminado_at >= $2::timestamp - interval '7 days' AND terminado_at < $2)::int AS semana,
+           WHERE user_id = $1 AND NOT prueba AND modo <> 'tutor' AND terminado_at IS NOT NULL AND terminado_at >= $2::timestamp - interval '7 days' AND terminado_at < $2)::int AS semana,
          (SELECT count(*) FROM academia_practicas_items WHERE user_id = $1 AND proximo_at <= now())::int AS repasos`,
       [userId, inicio],
     );

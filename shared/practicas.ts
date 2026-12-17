@@ -13,6 +13,7 @@ import type { LogroNuevo, Personaje } from "./academia-logros";
 import type { Aspecto } from "./academia-personaje";
 import type { NivelN, Pesos } from "./academia-base";
 import type { MetasDelDia } from "./academia-metas";
+import type { AvisoTutor, FichaTutor, ResultadoTutor } from "./academia-tutor";
 
 // ---------------------------------------------------------------- las piezas
 
@@ -216,7 +217,8 @@ export const reproductorDe = (x: unknown) => {
 
 /** Las modalidades que pueden tocar en un modo (el reto de dominio va sin adornos; en la que cuenta no hay reloj). */
 export function modalidadesPara(modo: ModoPractica, reproductor: number = REPRODUCTOR): Modalidad[] {
-  if (modo === "reto") return ["camino"];
+  // (el repaso con el tutor tampoco: va con calma, una actividad a la vez)
+  if (modo === "reto" || modo === "tutor") return ["camino"];
   return MODALIDADES.filter((x) => (modo !== "cuenta" || x !== "reloj") && conoce(reproductor, x));
 }
 
@@ -322,13 +324,15 @@ export const PRACTICAS = {
   fallosAyuda: 3,
 } as const;
 
-export type ModoPractica = "guiada" | "cuenta" | "dia" | "mision" | "reto";
+/** (17-dic) «tutor»: el repaso de los errores con el tutor (shared/academia-tutor.ts): no entra en la nota de la lección. */
+export type ModoPractica = "guiada" | "cuenta" | "dia" | "mision" | "reto" | "tutor";
 export const NOMBRE_MODO: Record<ModoPractica, string> = {
   guiada: "Práctica guiada",
   cuenta: "Práctica de la lección",
   dia: "Práctica del día",
   mision: "Misión de la materia",
   reto: "Reto de dominio",
+  tutor: "Repaso con tu tutor",
 };
 
 /**
@@ -485,6 +489,8 @@ export type IntentoVista = {
     hecha: boolean;
     /** Cómo le fue (0 a 1) si ya la terminó: las modalidades lo usan al retomar (el concurso, las cajas, el candado). */
     puntaje?: number | null;
+    /** (17-dic) En el repaso con el tutor: lo que muestra antes de la actividad (qué se falló, cuándo y su consejo). */
+    tutor?: FichaTutor | null;
   }[];
   /** En la guiada se puede pedir una pista (la frase de la lección). */
   pistas: boolean;
@@ -519,7 +525,7 @@ export type ResultadoPractica = {
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;
   /** (16-dic) Lo que toca después: la lección que sigue, la práctica que quedó, la práctica final, la materia o el día. */
-  siguiente: { tipo: "leccion" | "practica" | "mision" | "materia" | "dia"; href: string; texto: string } | null;
+  siguiente: { tipo: "leccion" | "practica" | "mision" | "materia" | "dia" | "tutor"; href: string; texto: string } | null;
   prueba: boolean;
   /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
   academia?: { antes: number; ahora: number } | null;
@@ -537,6 +543,10 @@ export type ResultadoPractica = {
     cuenta?: boolean;
     aprobada?: boolean;
   } | null;
+  /** (17-dic) Los errores de esta práctica que esperan su repaso con el tutor (null si no quedó ninguno). */
+  avisoTutor?: AvisoTutor | null;
+  /** (17-dic) En el repaso con el tutor: lo que se corrigió, los puntos que dio y lo que subió en la nota. */
+  tutor?: ResultadoTutor | null;
 };
 
 // ---------------------------------------------------------------- la práctica de una lección y el camino

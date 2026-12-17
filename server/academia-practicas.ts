@@ -10,9 +10,9 @@ import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
-  ESCALON_FIRME, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
+  ESCALON_FIRME, FORMATOS, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
   componenteMateria, conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
-  type CaminoMateria, type Devolucion, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
+  type CaminoMateria, type Devolucion, type Formato, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
   type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
@@ -33,6 +33,8 @@ import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
 import { logrosAlTerminar, logrosPublicosDe } from "./academia-logros";
 import { PUNTOS_METAS_SQL, metasDelDia } from "./academia-metas";
+import { PUNTOS_TUTOR_SQL, anotarRespuesta, avisoTutorDe, bonoTutorDe, cerrarRepaso, fichaTutor, pendientesDe, sembrarErrores, tutorVista } from "./academia-tutor";
+import { TUTOR, conBonoTutor, type ResultadoTutor } from "@shared/academia-tutor";
 import { normalizarPersonaje, type LogrosPublicos } from "@shared/academia-logros";
 
 /** Las tablas del motor (aditivas; se borran con la cuenta: server/account-deletion.ts). */
@@ -246,16 +248,17 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
 /**
  * (6-dic) Los puntos de todas las prácticas terminadas del alumno (los de sus aciertos, como `puntosDeIntento`): su
  * nivel de fuego. Las pruebas de la Administración no cuentan. (12-dic) Más los de las metas del día que cumplió.
+ * (17-dic) Más los del tutor (con su tope del día); los repasos con el tutor no suman por sus aciertos.
  */
 async function puntosAcademiaDe(userId: number): Promise<number> {
   const { rows } = await pool.query(
     // (solo cuenta lo que tiene la forma de siempre: una lista de actividades, cada una con su lista de números; algo
     // con otra forma se salta en vez de dar error y dejar al alumno sin su página)
-    `SELECT (COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) + (${PUNTOS_METAS_SQL}))::int AS total
+    `SELECT (COALESCE(SUM(ROUND((p.v #>> '{}')::numeric * 10)), 0) + (${PUNTOS_METAS_SQL}) + (${PUNTOS_TUTOR_SQL}))::int AS total
        FROM academia_practicas_intentos i
        CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(i.items) = 'array' THEN i.items ELSE '[]'::jsonb END) AS e(item)
        CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(e.item->'puntajes') = 'array' THEN e.item->'puntajes' ELSE '[]'::jsonb END) AS p(v)
-      WHERE i.user_id = $1 AND NOT i.prueba AND i.terminado_at IS NOT NULL AND jsonb_typeof(p.v) = 'number'`,
+      WHERE i.user_id = $1 AND NOT i.prueba AND i.modo <> 'tutor' AND i.terminado_at IS NOT NULL AND jsonb_typeof(p.v) = 'number'`,
     [userId],
   );
   return Number(rows[0]?.total ?? 0);
@@ -288,9 +291,17 @@ function vistaIntento(f: FilaIntento): IntentoVista {
   const l = f.leccion_id ? leccionPorId(f.leccion_id) : undefined;
   const mision = f.modo === "mision" ? PRACTICAS_POR_MATERIA.get(f.materia_id)?.mision : undefined;
   const titulo =
-    f.modo === "guiada" || f.modo === "cuenta" || f.modo === "reto" ? l?.leccion.titulo ?? "Práctica" : f.modo === "mision" ? mision?.titulo ?? `Práctica final: ${m?.titulo ?? ""}` : "Práctica del día";
+    f.modo === "guiada" || f.modo === "cuenta" || f.modo === "reto"
+      ? l?.leccion.titulo ?? "Práctica"
+      : f.modo === "mision"
+        ? mision?.titulo ?? `Práctica final: ${m?.titulo ?? ""}`
+        : f.modo === "tutor"
+          ? "Repaso con tu tutor"
+          : "Práctica del día";
   const subtitulo =
-    f.modo === "mision"
+    f.modo === "tutor"
+      ? "Lo que se te pasó en tus prácticas, una actividad a la vez y con calma."
+      : f.modo === "mision"
       ? mision?.intro ?? "Un reto con lo de todas las lecciones de la materia."
       : f.modo === "dia"
         ? "Lo que el motor te trae hoy para no olvidarlo."
@@ -318,10 +329,12 @@ function vistaIntento(f: FilaIntento): IntentoVista {
         hecha: e.terminada,
         // (las modalidades lo usan al retomar un intento a medias: el escalón del concurso, las cajas, el candado)
         puntaje: e.terminada ? (e.puntaje ?? 0) : null,
+        // (17-dic) en el repaso con el tutor: lo que muestra antes de la actividad
+        ...(f.modo === "tutor" ? { tutor: fichaTutor(e, a, i) } : {}),
       };
     }),
-    // (en la que cuenta, la actividad con pista vale la mitad)
-    pistas: f.modo === "guiada" || f.modo === "cuenta",
+    // (en la que cuenta, la actividad con pista vale la mitad; con el tutor, la ayuda deja esa actividad en lo de a medias)
+    pistas: f.modo === "guiada" || f.modo === "cuenta" || f.modo === "tutor",
     cierre: f.modo === "mision" ? mision?.cierre ?? null : null,
     modalidad: (MODALIDADES as readonly string[]).includes(String(f.modalidad)) ? (f.modalidad as Modalidad) : "camino",
     // (como en el reproductor: 10 por cada paso bien; los puntos de más de la modalidad los lleva el teléfono)
@@ -513,19 +526,29 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
   }
   // falló otra vez el mismo objetivo: le ofrece releer justo esa parte de la lección (antes de que `repasar` cuente este
   // fallo; con el intento como estaba antes de esta respuesta)
+  // (17-dic) con el tutor, siempre: lo que se falla otra vez se explica con la lección a la mano
   if (salida.estado.terminada && esCalificable(a.pieza) && (salida.estado.puntaje ?? 0) < 0.5 && f.modo !== "reto" && salida.devolucion.apoyo) {
-    if (await yaLoFallo(userId, f, n, a)) salida.devolucion.releer = parteDeLeccion(e.leccion, salida.devolucion.apoyo);
+    if (f.modo === "tutor" || (await yaLoFallo(userId, f, n, a))) salida.devolucion.releer = parteDeLeccion(e.leccion, salida.devolucion.apoyo);
   }
   const items = [...f.items];
   // (la devolución queda con su clave: si la misma respuesta llega otra vez, se devuelve igual)
   items[n] = { ...salida.estado, ultima: clave ? { clave, devolucion: salida.devolucion } : null };
   await pool.query(`UPDATE academia_practicas_intentos SET items = $2::jsonb WHERE id = $1`, [id, JSON.stringify(items)]);
-  if (esCalificable(a.pieza)) {
+  const resumen = resumenRespuesta(a, e, r) as Record<string, unknown> | null;
+  // (17-dic) las respuestas del repaso con el tutor no se guardan aquí: son con ayuda, y no deben mover las metas del día,
+  // las medallas ni lo que mira la Administración de cada actividad
+  if (esCalificable(a.pieza) && f.modo !== "tutor") {
     await pool.query(
       `INSERT INTO academia_practicas_respuestas (intento_id, user_id, materia_id, leccion_id, clave, version, paso, pieza, modo, prueba, puntaje, respuesta)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)`,
-      [id, userId, f.materia_id, e.leccion, claveDe(e.leccion, a.id), e.version, e.paso, a.pieza, f.modo, f.prueba, salida.devolucion.puntaje, JSON.stringify(resumenRespuesta(a, e, r))],
+      [id, userId, f.materia_id, e.leccion, claveDe(e.leccion, a.id), e.version, e.paso, a.pieza, f.modo, f.prueba, salida.devolucion.puntaje, JSON.stringify(resumen)],
     );
+  }
+  // (17-dic) el tutor anota lo que se falló (y cierra lo que se corrigió solo). Lo que se eligió solo se guarda en las de
+  // un solo paso: en las de varios, la última elección pudo ser buena aunque la actividad saliera mal.
+  if (!f.prueba && f.modo !== "tutor" && salida.estado.terminada && esCalificable(a.pieza)) {
+    const elegida = salida.estado.puntajes.length === 1 && salida.devolucion.puntaje < 0.8 && typeof resumen?.elegida === "string" ? resumen.elegida : null;
+    await anotarRespuesta(userId, id, salida.estado, a, elegida).catch((err) => console.error("[academia] tutor, anotar:", err?.message ?? err));
   }
   if (!f.prueba && salida.estado.terminada && (f.modo === "dia" || f.modo === "mision") && esCalificable(a.pieza)) {
     await repasar(userId, e, a, salida.estado.puntaje ?? 0);
@@ -650,6 +673,7 @@ async function medallasNuevas(userId: number, materiaId: string): Promise<{ clav
 async function terminar(userId: number, id: number): Promise<{ error: number; message: string } | ResultadoPractica> {
   const f = await intentoDe(id, userId);
   if (!f) return { error: 404, message: "No se encontró esa práctica." };
+  if (f.modo === "tutor") return terminarTutor(userId, f);
   const calificables = f.items.filter((e) => {
     const a = actividadPorId(e.leccion, e.actividad);
     return a && esCalificable(a.pieza);
@@ -864,6 +888,129 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     prueba: f.prueba,
     academia,
     metas,
+    // (17-dic) lo que esta práctica dejó para repasar con el tutor
+    avisoTutor: f.prueba ? null : await avisoTutorDe(userId, id, diaTexas()).catch(() => null),
+  };
+}
+
+/**
+ * (17-dic) El repaso con el tutor (docs/academia-tutor.md): los errores que esperan (los de una práctica, los de una
+ * materia o los más recientes), cada uno en la versión en que se falló y en su forma de siempre. Un repaso a medias se
+ * retoma si es de lo mismo; si no, se cierra con lo que ya se respondió (que da lo suyo) y se arma el nuevo.
+ */
+async function empezarTutor(userId: number, pedido: { intento: number | null; materia: string | null; retomar?: boolean }, reproductor: number): Promise<{ error: number; message: string } | IntentoVista> {
+  // el repaso que dejó abierto: el de hoy se retoma (si ya respondió todo pero no vio el final, se le devuelve igual y el
+  // reproductor lo termina y le muestra lo que ganó); si pide otra cosa, o es de hace más de un día, se cierra con sus
+  // puntos y se arma uno nuevo. Con «retomar» (al volver a la página o recargarla) sigue el que quedó abierto, sea cual sea.
+  const { rows: abiertos } = await pool.query(
+    `SELECT id, created_at > now() - interval '1 day' AS reciente FROM academia_practicas_intentos
+      WHERE user_id = $1 AND modo = 'tutor' AND terminado_at IS NULL ORDER BY id DESC LIMIT 5`,
+    [userId],
+  );
+  for (const [k, r] of (abiertos as { id: number; reciente: boolean }[]).entries()) {
+    const f = await intentoDe(Number(r.id), userId);
+    if (!f) continue;
+    const vigente = f.items.every((e) => actividadPorId(e.leccion, e.actividad));
+    const delMismo =
+      (pedido.intento == null || f.items.every((e) => e.tutor?.origen === pedido.intento)) &&
+      (pedido.materia == null || f.items.every((e) => leccionPorId(e.leccion)?.materia.id === pedido.materia));
+    if (k === 0 && r.reciente && vigente && (delMismo || pedido.retomar)) return vistaIntento(f);
+    await terminarTutor(userId, f);
+  }
+  await sembrarErrores().catch((err) => console.error("[academia] tutor, errores de antes:", err?.message ?? err));
+  const lista = await pendientesDe(userId, pedido, TUTOR.porSesion);
+  if (!lista.length) {
+    return { error: 409, message: pedido.intento != null ? "Ya no quedan errores de esa práctica por repasar. ¡Bien hecho!" : "No tienes errores por repasar. ¡Bien hecho!" };
+  }
+  const semilla = randomInt(1, 2 ** 31 - 1);
+  const items: EstadoItem[] = ordenVariado(lista, semilla).map((x) => {
+    const version = Math.max(0, Math.min(x.a.versiones.length - 1, x.version));
+    const formato = formatosPosibles(x.a, version, "tutor").find((fm) => conoce(reproductor, fm)) ?? (FORMATOS[x.a.pieza][0] as Formato);
+    return { ...nuevoEstado(x.leccion_id, x.a, version, semilla, formato), tutor: { veces: x.veces, fallado: x.fallado_at, antes: x.antes, origen: x.intento_id } };
+  });
+  const materia = leccionPorId(items[0].leccion)?.materia.id ?? lista[0].materia_id;
+  return vistaIntento(await crearIntento(userId, "tutor", materia, null, false, items, semilla, reproductor));
+}
+
+/**
+ * (17-dic) El final de un repaso con el tutor: los puntos de lo corregido (con el tope del día), los errores que se
+ * cierran y lo poco que sube la nota de prácticas de cada materia. No toca la nota de ninguna lección ni las metas.
+ */
+async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoPractica> {
+  const dia = diaTexas();
+  const ya = !!f.terminado_at;
+  const calificables = f.items.filter((e) => {
+    const a = actividadPorId(e.leccion, e.actividad);
+    return a && esCalificable(a.pieza);
+  });
+  const puntaje = notaIntento(calificables.map((e) => (e.terminada ? (e.puntaje ?? 0) : 0)));
+  const materiaDe = (e: EstadoItem) => leccionPorId(e.leccion)?.materia.id ?? f.materia_id;
+  // (lo de antes en cada materia del repaso donde las prácticas entran en la nota, para mostrar lo que subió)
+  const antes = new Map<string, { comp: number; nota: number | null }>();
+  if (!ya) {
+    for (const id of new Set(calificables.map(materiaDe))) {
+      const m = materiaPorId(id);
+      if (m && (await practicasCuentan(userId, m))) antes.set(id, { comp: await componentePracticasDe(userId, m), nota: (await materiaDelAlumno(userId, id)).nota });
+    }
+  }
+  const cierre = await cerrarRepaso(
+    userId,
+    f.id,
+    calificables.map((e) => ({ clave: claveDe(e.leccion, e.actividad), leccion: e.leccion, materia: materiaDe(e), puntaje: e.puntaje ?? 0, ayuda: !!e.pista, respondida: e.terminada })),
+    dia,
+  );
+  if (!ya) await pool.query(`UPDATE academia_practicas_intentos SET terminado_at = now(), puntaje = $2 WHERE id = $1 AND terminado_at IS NULL`, [f.id, puntaje]);
+  const bonos: ResultadoTutor["bonos"] = [];
+  const notas: ResultadoTutor["notas"] = [];
+  if (!ya) {
+    for (const id of cierre.materias) {
+      const m = materiaPorId(id);
+      const a = antes.get(id);
+      if (!m || !a) continue;
+      const comp = await componentePracticasDe(userId, m);
+      if (comp === a.comp) continue;
+      bonos.push({ materia: id, titulo: m.titulo, antes: a.comp, ahora: comp });
+      await recalcularMateria(userId, m).catch(() => undefined);
+      const nota = (await materiaDelAlumno(userId, id)).nota;
+      if (nota !== a.nota) notas.push({ materia: id, titulo: m.titulo, antes: a.nota, ahora: nota });
+    }
+    await marcarEstudio(userId);
+  }
+  const medallas = ya ? [] : await medallasNuevas(userId, f.materia_id);
+  const ahora = await puntosAcademiaDe(userId);
+  const lg = await logrosAlTerminar(userId);
+  const { rows: prox } = await pool.query(`SELECT min(proximo_at) AS p FROM academia_practicas_items WHERE user_id = $1 AND proximo_at IS NOT NULL`, [userId]);
+  return {
+    modo: "tutor",
+    puntaje,
+    estrellas: 0,
+    antes: 0,
+    objetivos: [],
+    proxima: iso(prox[0]?.p),
+    medallas,
+    logros: lg?.nuevos ?? [],
+    personaje: lg?.personaje ?? null,
+    aspecto: lg?.aspecto ?? null,
+    mejor: null,
+    extra: null,
+    cambios: null,
+    siguiente: cierre.quedan > 0 ? { tipo: "tutor", href: "/academia/tutor", texto: "Volver a mi tutor" } : { tipo: "dia", href: "/academia/practicar", texto: "Volver a Practicar" },
+    prueba: false,
+    academia: { antes: ya ? ahora : Math.max(0, ahora - cierre.puntos), ahora },
+    metas: null,
+    tutor: {
+      total: calificables.length,
+      corregidas: cierre.corregidas,
+      medias: cierre.medias,
+      puntos: cierre.puntos,
+      sinTope: cierre.sinTope,
+      hoy: cierre.hoy,
+      tope: TUTOR.topeDia,
+      bonos,
+      notas,
+      quedan: cierre.quedan,
+      faltaron: cierre.faltaron,
+    },
   };
 }
 
@@ -1000,7 +1147,11 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
     })() : null,
     obligatoria: cuenta && !aprobada && !!modo.userId,
     aprobada,
-    componente: cuenta && modo.userId ? componenteMateria(ids.map((id) => res.get(id)?.mejor ?? null), completa ? (mision?.mejor ?? null) : undefined) : null,
+    // (17-dic) con lo poco que suma el tutor, como en la nota (componentePracticasDe)
+    componente:
+      cuenta && modo.userId
+        ? conBonoTutor(componenteMateria(ids.map((id) => res.get(id)?.mejor ?? null), completa ? (mision?.mejor ?? null) : undefined), await bonoTutorDe(modo.userId, m.id))
+        : null,
   };
 }
 
@@ -1168,6 +1319,8 @@ async function conCuenta(req: Request, res: Response): Promise<(Acceso & { userI
 
 export function registerAcademiaPracticasRoutes(app: Express) {
   void asegurarConfig().catch((e) => console.error("[academia] prácticas, config:", e?.message));
+  // (17-dic) los errores de antes del tutor, una sola vez
+  void sembrarErrores().catch((e) => console.error("[academia] tutor, errores de antes:", e?.message));
 
   app.get("/api/academia/practicas/leccion/:leccionId", async (req, res) => {
     try {
@@ -1235,7 +1388,7 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       const out = await enFila(acceso.userId, async () => {
         const f = await intentoDe(id, acceso.userId);
         if (!f || f.terminado_at) return { error: 404, message: "No se encontró esa práctica." };
-        if (f.modo !== "guiada" && f.modo !== "cuenta") return { error: 409, message: "En esta práctica no hay pistas." };
+        if (f.modo !== "guiada" && f.modo !== "cuenta" && f.modo !== "tutor") return { error: 409, message: "En esta práctica no hay pistas." };
         const e = f.items[n];
         const a = e ? actividadPorId(e.leccion, e.actividad) : null;
         if (!e || !a) return { error: 400, message: "Esa actividad no está en la práctica." };
@@ -1283,6 +1436,34 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       enviar(res, await metasDelDia(acceso.userId, inicioDiaTexas()));
     } catch (err) {
       console.error("[academia] metas del día:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // (17-dic) el tutor virtual (docs/academia-tutor.md): lo que espera su repaso, y el repaso mismo
+  app.get("/api/academia/tutor", async (req, res) => {
+    try {
+      const acceso = await conCuenta(req, res);
+      if (!acceso) return;
+      enviar(res, await tutorVista(acceso.userId, diaTexas()));
+    } catch (err) {
+      console.error("[academia] tutor:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  app.post("/api/academia/tutor/empezar", async (req, res) => {
+    try {
+      const acceso = await conCuenta(req, res);
+      if (!acceso) return;
+      if (frenar(`tutor-empezar:${acceso.userId}`, 800)) return res.status(429).json({ message: "Espera un momento." });
+      const n = Number(req.body?.intento);
+      const intento = Number.isInteger(n) && n > 0 ? n : null;
+      const materia = typeof req.body?.materia === "string" && materiaPorId(req.body.materia) ? String(req.body.materia) : null;
+      const retomar = req.body?.retomar === true;
+      enviar(res, await enFila(acceso.userId, () => empezarTutor(acceso.userId, { intento, materia, retomar }, reproductorDe(req.body?.reproductor))));
+    } catch (err) {
+      console.error("[academia] tutor, empezar:", err);
       res.sendStatus(500);
     }
   });
@@ -1409,7 +1590,7 @@ function registerPanelRoutes(app: Express) {
       if (!p) return;
       const { rows } = await pool.query(
         `SELECT materia_id, count(DISTINCT user_id)::int AS alumnos, count(*)::int AS intentos, round(avg(puntaje) FILTER (WHERE modo = 'cuenta'))::int AS promedio
-           FROM academia_practicas_intentos WHERE NOT prueba AND terminado_at IS NOT NULL GROUP BY materia_id`,
+           FROM academia_practicas_intentos WHERE NOT prueba AND modo <> 'tutor' AND terminado_at IS NOT NULL GROUP BY materia_id`,
       );
       const stats = new Map((rows as any[]).map((r) => [String(r.materia_id), r]));
       const materias: MateriaPracticasFila[] = [];

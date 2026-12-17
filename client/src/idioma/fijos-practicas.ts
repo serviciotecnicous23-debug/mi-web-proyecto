@@ -290,6 +290,7 @@ export const FIJOS_PRACTICAS: readonly string[] = [
  "Recuadro: {0}",
  "Relaciona",
  "Relámpago",
+ "Repaso con tu tutor",
  "Respuestas",
  "Reto de dominio",
  "Reventados",

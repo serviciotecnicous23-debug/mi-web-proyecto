@@ -11,6 +11,8 @@
 // Lo que dice sale en un globo corto; con la hoja de la respuesta abierta, baja a su esquina (sin tapar la corrección) y
 // lo que dice va dentro de la hoja (`alDecir`). Solo acompaña: no da ni quita nada, porque eso lo decide el servidor. Se
 // puede quitar desde la portada de la práctica, y la elección se recuerda en este equipo.
+// (17-dic) En el repaso con el tutor (docs/academia-tutor.md) el compañero es el tutor: dice sus propias frases
+// (`dichos`), lleva su nombre (`etiqueta`) y cada acierto es una corrección que celebra (`corrige`).
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { Personaje2D, estadoDeGesto, type Estado } from "@/components/academia/personaje2d";
@@ -65,6 +67,9 @@ export const DICHOS = {
   /** Al tocarlo con la hoja de la respuesta abierta (ya no hace falta un consejo). */
   toqueHoja: ["¡Aquí estoy contigo!", "¡Vamos por la siguiente!", "Cada actividad te hace más fuerte."],
 } as const satisfies Record<string, readonly string[]>;
+
+/** Las frases de quien acompaña: las del compañero, o las del tutor, que puede cambiar las que quiera. */
+export type BancoDichos = { [K in keyof typeof DICHOS]: readonly string[] };
 
 /**
  * Los consejos al tocarlo: cómo encarar cada clase de actividad, sin decir nunca qué contestar (no miran la actividad,
@@ -150,27 +155,27 @@ export function fondoDe(r: Reaccion, habla: boolean): Estado {
  * Las frases que tocan, o null si reacciona sin hablar: un acierto más se celebra solo con el gesto. `antes` es cómo
  * salió la respuesta anterior (acertar después de fallar se celebra; fallar dos veces seguidas pide calma).
  */
-export function dichosDe(r: Reaccion, antes: TipoReaccion | null): readonly string[] | null {
+export function dichosDe(r: Reaccion, antes: TipoReaccion | null, banco: BancoDichos = DICHOS): readonly string[] | null {
   switch (r.tipo) {
     case "inicio":
-      return DICHOS.inicio;
+      return banco.inicio;
     case "bien": {
       const s = r.seguidas ?? 1;
-      if (s >= 10 && s % 5 === 0) return DICHOS.racha10;
-      if (s === 5) return DICHOS.racha5;
-      if (s === 3) return DICHOS.racha3;
-      return antes === "mal" || antes === "medio" ? DICHOS.recupera : null;
+      if (s >= 10 && s % 5 === 0) return banco.racha10;
+      if (s === 5) return banco.racha5;
+      if (s === 3) return banco.racha3;
+      return antes === "mal" || antes === "medio" ? banco.recupera : null;
     }
     case "medio":
-      return DICHOS.medio;
+      return banco.medio;
     case "mal":
-      return antes === "mal" ? DICHOS.mal2 : DICHOS.mal;
+      return antes === "mal" ? banco.mal2 : banco.mal;
     case "ultima":
-      return DICHOS.ultima;
+      return banco.ultima;
     case "pista":
-      return DICHOS.pista;
+      return banco.pista;
     case "espera":
-      return r.conPista ? DICHOS.esperaPista : DICHOS.espera;
+      return r.conPista ? banco.esperaPista : banco.espera;
     case "pregunta":
     case "toque":
       // (la actividad nueva no habla; el toque lo arma el compañero, que sabe qué actividad hay)
@@ -210,6 +215,10 @@ export function Companero({
   pieza = null,
   formato = null,
   tocable = true,
+  dichos,
+  etiqueta = "Tu compañero de práctica",
+  etiquetaToque = "Tu compañero de práctica: tócalo y te da un consejo",
+  corrige = false,
 }: {
   aspecto: Aspecto;
   reaccion: Reaccion | null;
@@ -223,7 +232,15 @@ export function Companero({
   formato?: Formato | null;
   /** Se le puede tocar (en los juegos de toda la pantalla no, para no estorbar). */
   tocable?: boolean;
+  /** (17-dic) Otras frases (las del tutor); las que no traiga son las del compañero. */
+  dichos?: Partial<BancoDichos>;
+  /** Cómo se llama para el lector de pantalla (el tutor: «Bernabé, tu tutor»), y lo que dice su botón (frase entera). */
+  etiqueta?: string;
+  etiquetaToque?: string;
+  /** Con el tutor todo lo que se responde se había fallado antes: cada acierto es una corrección y se celebra así. */
+  corrige?: boolean;
 }) {
+  const banco: BancoDichos = dichos ? { ...DICHOS, ...dichos } : DICHOS;
   const quieto = !!useReducedMotion();
   const [gesto, setGesto] = useState<{ estado: Estado; n: number } | null>(null);
   const [fondo, setFondo] = useState<Estado>("reposo");
@@ -257,14 +274,15 @@ export function Companero({
   useEffect(() => {
     if (!reaccion) return;
     const m = memoria.current;
-    const g = estadoDe(reaccion, m.respuesta, aspecto.gesto);
+    const antes = corrige && reaccion.tipo === "bien" ? "mal" : m.respuesta;
+    const g = estadoDe(reaccion, antes, aspecto.gesto);
     if (g && !quieto) setGesto({ estado: g, n: reaccion.n });
-    const lista = dichosDe(reaccion, m.respuesta);
+    const lista = dichosDe(reaccion, antes, banco);
     let texto = lista ? elegirDicho(lista, m.dicho) : null;
     // (en la primera actividad de sus primeras prácticas avisa que se le puede tocar)
     if (reaccion.tipo === "pregunta" && tocable && m.aviso === null) {
       m.aviso = avisarToque();
-      if (m.aviso) texto = m.dicho = DICHOS.tocame[0];
+      if (m.aviso) texto = m.dicho = banco.tocame[0];
     }
     if (reaccion.tipo === "pregunta") {
       // presenta la actividad un momento y después mira atento cómo responde
@@ -306,7 +324,7 @@ export function Companero({
     const r: Reaccion = { tipo: "toque", n: 1000 + m.toques };
     const g = estadoDe(r);
     if (g && !quieto) setGesto({ estado: g, n: r.n });
-    const lista = abajo ? DICHOS.toqueHoja : consejosDe(pieza, formato);
+    const lista = abajo ? banco.toqueHoja : consejosDe(pieza, formato);
     decir(elegirDicho(lista, m.dicho), r.n, "atento");
   };
 
@@ -347,13 +365,13 @@ export function Companero({
               type="button"
               onClick={tocar}
               className="pointer-events-auto block rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 [-webkit-tap-highlight-color:transparent]"
-              aria-label="Tu compañero de práctica: tócalo y te da un consejo"
+              aria-label={etiquetaToque}
               data-testid="companero-tocar"
             >
-              <Personaje2D aspecto={aspecto} alto={alto} vivo acompana sinFondo estado={fondo} reaccion={gesto} etiqueta="Tu compañero de práctica" />
+              <Personaje2D aspecto={aspecto} alto={alto} vivo acompana sinFondo estado={fondo} reaccion={gesto} etiqueta={etiqueta} />
             </button>
           ) : (
-            <Personaje2D aspecto={aspecto} alto={alto} vivo acompana sinFondo estado={fondo} reaccion={gesto} etiqueta="Tu compañero de práctica" />
+            <Personaje2D aspecto={aspecto} alto={alto} vivo acompana sinFondo estado={fondo} reaccion={gesto} etiqueta={etiqueta} />
           )}
         </div>
       </motion.div>

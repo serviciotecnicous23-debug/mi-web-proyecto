@@ -9,6 +9,7 @@
 // (6-dic, tarde) La nota cuenta con su tic y aterriza con un golpe; después se encienden las estrellas (con lo que falta
 // para la siguiente). «Repasa lo que fallaste»: cada error en una tarjeta que se voltea con la respuesta y la frase de
 // la lección. El nivel de fuego: la barra de todas sus prácticas se llena y, si sube de nivel, lo celebra.
+// (17-dic) Si quedaron errores, el tutor ofrece repasarlos con él (./tutor, no es obligatorio).
 import { AvisoLogrosNuevos } from "@/components/academia/logros";
 import { Personaje2D } from "@/components/academia/personaje2d";
 import type { Aspecto } from "@shared/academia-personaje";
@@ -23,6 +24,7 @@ import { sonarAterriza, sonarEstrella, sonarFinal, sonarNivel, sonarTic, sonarVo
 import { LlamaViva, TONO_CHISPAS, nivelDeRacha } from "./escena";
 import { compartirImagen, dibujarLogro, guardarImagen, puedeCompartirImagen, type DatosLogro } from "./tarjeta-logro";
 import { MetasDelResultado } from "./metas";
+import { AvisoDelTutor } from "./tutor";
 
 const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-muted text-muted-foreground",
@@ -351,7 +353,7 @@ function TarjetaRepaso({ f, k, alVoltear }: { f: FalloRepaso; k: number; alVolte
   );
 }
 
-function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
+export function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
   const quieto = useReducedMotion();
   const [vistas, setVistas] = useState(0);
   const todas = vistas >= fallos.length;
@@ -473,7 +475,7 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
  * La tarjeta del nivel: la barra de todas sus prácticas se llena con lo que ganó en esta y, si sube, lo celebra. (8-dic)
  * Al lado, su personaje 3D (como quedó después de esta práctica) salta cuando la barra se llena y lleva a sus logros.
  */
-function NivelFuego({
+export function NivelFuego({
   antes,
   ahora,
   alEstallar,
@@ -798,6 +800,10 @@ export function Resultado({
     locale: info.locale,
   };
   const textoCompartir = `${t("Mi logro en la Academia Avivando el Fuego")}: ${r.puntaje}/100 · ministerioavivandoelfuego.com/academia`;
+  // el tutor ofrece repasar lo que se le pasó (docs/academia-tutor.md): después de «Repasa lo que fallaste» o, si no está
+  // (se retomó una práctica ya respondida), después de los objetivos; nunca junto al personaje del nivel de fuego, para
+  // que no queden dos personajes juntos
+  const avisoTutor = r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba ? <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} /> : null;
   return (
     <div className="text-center pt-1" data-testid="resultado-practica">
       <motion.div initial={quieto ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18 }}>
@@ -896,6 +902,7 @@ export function Resultado({
       )}
 
       {fallos.length > 0 && <RepasoFallos fallos={fallos} />}
+      {fallos.length > 0 && avisoTutor}
 
       {r.objetivos.length > 0 && (
         <div className="mt-6 text-left rounded-3xl border border-border bg-card/70 p-4">
@@ -915,6 +922,8 @@ export function Resultado({
           </ul>
         </div>
       )}
+
+      {fallos.length === 0 && avisoTutor}
 
       {r.logros && r.logros.length > 0 && <AvisoLogrosNuevos nuevos={r.logros} aspecto={r.aspecto} alIr={alIr ? (href) => alIr(href, false) : undefined} />}
 

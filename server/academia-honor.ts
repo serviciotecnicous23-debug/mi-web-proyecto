@@ -224,9 +224,12 @@ export function registerAcademiaHonorRoutes(app: Express) {
       if (!quien) return;
       const [todos, { rows }] = await Promise.all([
         alumnos(),
+        // (17-dic) más los puntos del tutor: los que ganó repasando sus errores (con su tope del día)
         pool.query(
-          `SELECT user_id, SUM(mejor)::int AS puntos, SUM(estrellas)::int AS estrellas, count(*)::int AS practicas
-             FROM academia_practicas_lecciones WHERE mejor IS NOT NULL GROUP BY user_id`,
+          `SELECT p.user_id, p.puntos, p.estrellas, p.practicas, COALESCE(t.puntos, 0)::int AS tutor
+             FROM (SELECT user_id, SUM(mejor)::int AS puntos, SUM(estrellas)::int AS estrellas, count(*)::int AS practicas
+                     FROM academia_practicas_lecciones WHERE mejor IS NOT NULL GROUP BY user_id) p
+             LEFT JOIN (SELECT user_id, SUM(puntos)::int AS puntos FROM academia_tutor_puntos GROUP BY user_id) t ON t.user_id = p.user_id`,
         ),
       ]);
       const por = new Map((rows as any[]).map((r) => [Number(r.user_id), r]));
@@ -234,7 +237,8 @@ export function registerAcademiaHonorRoutes(app: Express) {
         .filter((a) => (a.visible || a.userId === quien.userId) && a.estatus.clave !== "retirado")
         .map((a) => {
           const r = por.get(a.userId);
-          return { a, puntos: Number(r?.puntos ?? 0), estrellas: Number(r?.estrellas ?? 0), practicas: Number(r?.practicas ?? 0) };
+          const tutor = Number(r?.tutor ?? 0);
+          return { a, puntos: Number(r?.puntos ?? 0) + tutor, tutor, estrellas: Number(r?.estrellas ?? 0), practicas: Number(r?.practicas ?? 0) };
         })
         .sort((x, y) => y.puntos - x.puntos || y.estrellas - x.estrellas || x.a.nombre.localeCompare(y.a.nombre, "es"));
       const puestoDe = (x: { puntos: number; estrellas: number }) => 1 + lista.filter((o) => o.puntos > x.puntos || (o.puntos === x.puntos && o.estrellas > x.estrellas)).length;
@@ -254,12 +258,13 @@ export function registerAcademiaHonorRoutes(app: Express) {
           pais: x.a.pais,
           iglesia: x.a.iglesia,
           puntos: x.puntos,
+          tutor: x.tutor,
           estrellas: x.estrellas,
           practicas: x.practicas,
           propio: x.a.userId === quien.userId,
           aspecto: caras.get(x.a.userId)?.aspecto ?? null,
         })),
-        yo: yo ? { puesto: puestoDe(yo), puntos: yo.puntos, estrellas: yo.estrellas, practicas: yo.practicas, visible: yo.a.visible } : null,
+        yo: yo ? { puesto: puestoDe(yo), puntos: yo.puntos, tutor: yo.tutor, estrellas: yo.estrellas, practicas: yo.practicas, visible: yo.a.visible } : null,
       };
       res.setHeader("Cache-Control", "no-store");
       res.json(out);

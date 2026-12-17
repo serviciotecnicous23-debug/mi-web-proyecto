@@ -33,6 +33,7 @@ import { PartesNota } from "@/components/academia/tu-nota";
 import { PasoCorto, useRutaMateria } from "@/components/academia/ruta-materia";
 import { MapaDeNiveles } from "@/components/academia/salon/mapa-niveles";
 import { useResumenDelDia } from "@/components/practicas/api";
+import { TarjetaTutor } from "@/components/practicas/tutor";
 import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
 import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
@@ -623,6 +624,11 @@ export default function AcademiaSalon() {
               )}
             </div>
           </section>
+        </Bloque>
+
+        {/* (17-dic) el tutor: lo que se le pasó en las prácticas, para repasarlo con él (no es obligatorio) */}
+        <Bloque i={2}>
+          <TarjetaTutor activo={inscrito} className="mt-6" />
         </Bloque>
 
         {/* mis materias */}

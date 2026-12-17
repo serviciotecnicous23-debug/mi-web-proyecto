@@ -19,6 +19,7 @@ import { numeroDe } from "./orden-examen";
 import { huecosDe } from "./academia/practicas/validar";
 import { PRACTICAS_POR_MATERIA, actividadesDe, materiaDeLeccion } from "./academia/practicas/index";
 import type { Actividad, VersionCaso, VersionEscenario } from "./academia/practicas/tipos";
+import type { DatoTutor } from "@shared/academia-tutor";
 
 /** El estado de una actividad dentro de un intento (se guarda en el intento como JSON). */
 export type EstadoItem = {
@@ -47,6 +48,8 @@ export type EstadoItem = {
    * vez (se cortó la señal antes de recibir la devolución), se devuelve igual, sin contarla dos veces.
    */
   ultima?: { clave: string; devolucion: Devolucion } | null;
+  /** (17-dic) En el repaso con el tutor: cuántas veces se falló, cuándo, qué se eligió y en qué intento. */
+  tutor?: DatoTutor | null;
 };
 
 /** Fin de un escenario: una opción con `siguiente: "fin"` termina antes de la última escena. */

@@ -6,12 +6,15 @@
  *   aprobar, se guardan los pesos con que aprobó: `pesos_aprobada`);
  * - la Administración puede sacarlas de la nota de una materia y cambiar los pesos de cada nivel (por defecto,
  *   `PESOS_CON_PRACTICAS`).
- * El componente es el promedio de la mejor práctica que cuenta de cada lección (la que falta cuenta 0).
+ * El componente es el promedio de la mejor práctica que cuenta de cada lección (la que falta cuenta 0), más lo poco que
+ * suma el tutor (17-dic): 1 por cada lección con un error corregido con él, hasta 3 por materia, sin pasar de 100.
  */
 import { pool } from "./db";
 import { PESOS_NIVEL, pesosDe, type MateriaDef, type NivelN, type Pesos } from "@shared/academia-base";
 import { PESOS_CON_PRACTICAS, PRACTICAS, componenteMateria, extraDeLecciones, problemaDePesos } from "@shared/practicas";
 import { materiaConPracticas, materiasConPracticas } from "./academia/practicas/index";
+import { conBonoTutor } from "@shared/academia-tutor";
+import { bonoTutorDe } from "./academia-tutor";
 
 export const PRACTICAS_NOTA_SQL = `
 CREATE TABLE IF NOT EXISTS academia_practicas_config (
@@ -184,7 +187,9 @@ export async function componentePracticasDe(userId: number, m: MateriaDef): Prom
   const final = materiaConPracticas(m.id) ? `mision:${m.id}` : null;
   const { rows } = await pool.query(`SELECT leccion_id, mejor FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id = ANY($2::text[])`, [userId, final ? [...ids, final] : ids]);
   const mejor = new Map((rows as any[]).map((r) => [String(r.leccion_id), r.mejor == null ? null : Number(r.mejor)]));
-  return componenteMateria(ids.map((id) => mejor.get(id) ?? null), final ? (mejor.get(final) ?? null) : undefined);
+  const base = componenteMateria(ids.map((id) => mejor.get(id) ?? null), final ? (mejor.get(final) ?? null) : undefined);
+  // (17-dic) lo que corrigió con el tutor: 1 por lección, hasta 3 (shared/academia-tutor.ts); nunca baja
+  return conBonoTutor(base, await bonoTutorDe(userId, m.id));
 }
 
 /**

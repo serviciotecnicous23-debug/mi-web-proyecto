@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Award, ChevronRight, Crown, Eye, EyeOff, Flame, Info, Medal, Search, Star, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Award, ChevronRight, Crown, Eye, EyeOff, Flame, HeartHandshake, Info, Medal, Search, Star, Trophy, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -16,6 +16,7 @@ import type { CuadroHonor, CuadroPracticas, EstudianteCuadro, FilaHonor, FilaPra
 import { Volver } from "@/components/volver";
 import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { marcoDe } from "@shared/academia-personaje";
+import { TUTOR } from "@shared/academia-tutor";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
 
@@ -255,6 +256,17 @@ function Practicas() {
               ? "Todavía no hiciste ninguna práctica: la de cada lección se abre al terminarla."
               : `${c.yo.puntos} puntos · ${c.yo.estrellas} estrellas · ${c.yo.practicas === 1 ? "1 práctica" : `${c.yo.practicas} prácticas`}`}
           </p>
+          {/* (17-dic) lo que suma el repaso con el tutor */}
+          {(c.yo.tutor ?? 0) > 0 && (
+            <p className="mt-1 text-xs font-semibold text-sky-700 dark:text-sky-300" data-testid="practicas-yo-tutor">
+              {c.yo.tutor === 1 ? "1 de tus puntos es del repaso con tu tutor." : `${c.yo.tutor} de tus puntos son del repaso con tu tutor.`}
+            </p>
+          )}
+          {c.yo.practicas > 0 && (
+            <Link href="/academia/tutor" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline" data-testid="practicas-yo-a-tutor">
+              <HeartHandshake className="w-3.5 h-3.5" /> Repasar con tu tutor también suma puntos
+            </Link>
+          )}
         </div>
       )}
       {q.isLoading ? (
@@ -278,6 +290,7 @@ function Practicas() {
         <ul className="mt-2 space-y-1.5 text-muted-foreground list-disc pl-5">
           <li>Están todos los estudiantes, también quien todavía no aprobó ninguna materia.</li>
           <li>Los puntos son la suma de tus mejores notas en cada práctica: la de cada lección y la práctica final de cada materia. Repetir una práctica sube tus puntos si superas tu mejor nota.</li>
+          <li>{`También suman los puntos del repaso con tu tutor: hasta ${TUTOR.topeDia} al día.`}</li>
           <li>A igual puntaje va primero quien tiene más estrellas.</li>
           <li>La clasificación de cada materia está al final de su camino de prácticas.</li>
         </ul>

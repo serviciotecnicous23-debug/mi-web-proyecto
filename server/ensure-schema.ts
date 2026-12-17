@@ -17,6 +17,7 @@ import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
 import { PRACTICAS_SQL } from "./academia-practicas";
 import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
+import { TUTOR_SQL } from "./academia-tutor";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1164,6 +1165,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(METAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (metas del día): ${err?.message}`);
+    }
+    try {
+      // El tutor virtual: los errores que esperan su repaso y los puntos que dio (después de las prácticas)
+      await pool.query(TUTOR_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (tutor): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {
