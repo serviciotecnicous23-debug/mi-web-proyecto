@@ -518,7 +518,8 @@ export type ResultadoPractica = {
   mejor: number | null;
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;
-  siguiente: { tipo: "leccion" | "materia" | "dia"; href: string; texto: string } | null;
+  /** (16-dic) Lo que toca después: la lección que sigue, la práctica que quedó, la práctica final, la materia o el día. */
+  siguiente: { tipo: "leccion" | "practica" | "mision" | "materia" | "dia"; href: string; texto: string } | null;
   prueba: boolean;
   /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
   academia?: { antes: number; ahora: number } | null;

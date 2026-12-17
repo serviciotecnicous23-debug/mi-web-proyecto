@@ -20,6 +20,7 @@ import { Estrellas } from "@/components/practicas/resultado";
 import { Volver } from "@/components/volver";
 import { SeguirDondeIbas } from "@/components/academia/seguir-donde-ibas";
 import { temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
+import { LoQueSigue } from "@/components/academia/ruta-materia";
 
 type Intento = { elegida: number; r: RespuestaRepaso };
 
@@ -467,6 +468,10 @@ export default function AcademiaLeccion() {
           <p className="text-xs text-muted-foreground mt-2 text-right">Esta lección se lee sin inscribirte; para completarla y seguir con las demás, inscríbete en la materia. Tu repaso no se pierde.</p>
         )}
         {conSesion && l.inscrita && l.matriculado && !todas && <p className="text-xs text-muted-foreground mt-2 text-right">Termina el repaso para continuar.</p>}
+        {/* (16-dic) terminada la lección: lo que toca en la materia, la materia y el salón */}
+        {conSesion && completada && l.inscrita && l.matriculado && !l.docente && (
+          <LoQueSigue materiaId={l.materia.id} materia={l.materia.titulo} aqui={`/academia/leccion/${l.leccion.id}`} />
+        )}
       </article>
       {conSesion && <CuadernoEnLeccion leccionId={l.leccion.id} leccionTitulo={l.leccion.titulo} contenedor={texto} />}
     </Layout>

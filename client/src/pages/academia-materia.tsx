@@ -29,6 +29,7 @@ import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { ComoSeEvalua, TuNota } from "@/components/academia/tu-nota";
+import { BotonSiguiente, CaminoParaAprobar, useBajarAlAncla, useRutaMateria } from "@/components/academia/ruta-materia";
 
 const BLOOM: Record<string, string> = { recordar: "Recordar", comprender: "Comprender", aplicar: "Aplicar", analizar: "Analizar", evaluar: "Evaluar", crear: "Crear" };
 
@@ -90,7 +91,7 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
   const libres = fichas.filter((f) => !elegidas.includes(f.id));
 
   return (
-    <div className="glass-card p-5" data-testid="versiculo-memoria">
+    <div id="versiculo" className="glass-card p-5 scroll-mt-20" data-testid="versiculo-memoria">
       <h3 className="font-semibold flex items-center gap-2 mb-1"><Sparkles className="w-4 h-4 text-orange-500" /> Versículo de memoria · {estado.ref}</h3>
       {fase === "inicio" && (
         <>
@@ -244,6 +245,9 @@ export default function AcademiaMateria() {
   const [inscribiendo, setInscribiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [recien, setRecien] = useState(false);
+  // (16-dic) el camino para aprobar: lo que toca ahora y los pasos en orden; y al llegar con #parte, bajar hasta ahí
+  const ruta = useRutaMateria(materiaId);
+  useBajarAlAncla(!!q.data);
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
@@ -289,7 +293,8 @@ export default function AcademiaMateria() {
         {/* (13-dic) el emblema vivo de la academia, de marca de agua */}
         <EmblemaAcademia animado className="absolute -right-4 top-10 w-28 h-28 md:w-40 md:h-40 md:right-[8%] opacity-[0.13] pointer-events-none" />
         <div className="relative z-10 max-w-4xl mx-auto px-4">
-          <Volver a="/academia" texto="Academia" />
+          {/* (16-dic) inscrito, sin página anterior: a su salón */}
+          <Volver a={inscrito ? "/academia/salon" : "/academia"} texto={inscrito ? "Mi salón" : "Academia"} />
           <p className="data-label mt-5">
             {m.nivel ? `Nivel ${m.nivel}` : ["Especialidad", d.lugar.especialidad?.nombre].filter(Boolean).join(" · ")} · Materia {m.orden}
           </p>
@@ -336,7 +341,13 @@ export default function AcademiaMateria() {
                 <Button size="lg" variant="outline" className="h-12" data-testid="materia-certificado"><Award className="w-4 h-4 mr-2" /> El certificado que se emitió</Button>
               </Link>
             )}
-            {m.disponible && inscrito && siguiente && (
+            {/* (16-dic) lo que toca de verdad: la lección que sigue, o la práctica que falta, la práctica final, el versículo o el examen */}
+            {m.disponible && inscrito && ruta?.siguiente && ruta.siguiente.clave !== "lecciones" && (
+              <div className="w-full max-w-md" data-testid="materia-continuar">
+                <BotonSiguiente paso={ruta.siguiente} />
+              </div>
+            )}
+            {m.disponible && inscrito && siguiente && (!ruta || ruta.siguiente?.clave === "lecciones") && (
               <Link href={`/academia/leccion/${siguiente.id}`}>
                 <Button size="lg" className="fire-btn-primary h-12" data-testid="materia-continuar">{hechas ? "Continuar" : "Empezar"}: {siguiente.titulo} <ArrowRight className="w-4 h-4 ml-2" /></Button>
               </Link>
@@ -388,6 +399,7 @@ export default function AcademiaMateria() {
         {m.disponible && !inscrito && <Presentacion d={d} />}
 
         {/* (13-dic) tu nota, arriba: lo hecho con su nota, lo que falta y cuánto vale cada parte */}
+        {m.disponible && inscrito && ruta && <CaminoParaAprobar ruta={ruta} conBoton={false} />}
         {m.disponible && inscrito && <TuNota d={d} />}
 
         {/* Lecciones (una materia en preparación sin lecciones todavía no muestra la lista vacía) */}
@@ -437,11 +449,15 @@ export default function AcademiaMateria() {
         )}
 
         {/* El camino de prácticas: la práctica de cada lección y la misión de la materia (solo si ya las tiene) */}
-        {m.disponible && <CaminoPracticas materiaId={m.id} />}
+        {m.disponible && (
+          <div id="practicas" className="scroll-mt-20">
+            <CaminoPracticas materiaId={m.id} />
+          </div>
+        )}
 
         {/* Nivel 2 en adelante: las mini pruebas y el escrito breve */}
         {m.disponible && inscrito && d.minis.length > 0 && (
-          <section className="glass-card p-5" data-testid="materia-minis">
+          <section id="mini-pruebas" className="glass-card p-5 scroll-mt-20" data-testid="materia-minis">
             <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ListChecks className="w-5 h-5 text-orange-500" /> Mini pruebas</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Cada {MINI_PRUEBA.cada} lecciones, {MINI_PRUEBA.objetivas} preguntas, {textoSegundos(MINI_PRUEBA)}. Tienes {MINI_PRUEBA.intentos} intentos, cada uno con
@@ -463,7 +479,7 @@ export default function AcademiaMateria() {
           </section>
         )}
         {m.disponible && inscrito && d.breve && (
-          <section className="glass-card p-5" data-testid="materia-breve">
+          <section id="escrito" className="glass-card p-5 scroll-mt-20" data-testid="materia-breve">
             <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-orange-500" /> Escrito breve</h2>
             <p className="text-sm text-muted-foreground">
               Una respuesta de 80 a 300 palabras, con tus palabras y con citas de la Biblia, después de las lecciones. {ESCRITO_BREVE.entregas} entregas; cuenta la mejor.
@@ -480,7 +496,7 @@ export default function AcademiaMateria() {
 
         {/* Examen final */}
         {m.disponible && inscrito && medida && (
-          <section className="glass-card p-5" data-testid="materia-examen">
+          <section id="examen" className="glass-card p-5 scroll-mt-20" data-testid="materia-examen">
             <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-orange-500" /> Examen final</h2>
             <ul className="text-sm text-muted-foreground space-y-1 mb-4">
               <li>Parte A: {medida.objetivas} preguntas objetivas, {textoSegundos(medida)}, repartidas por todas las lecciones.</li>

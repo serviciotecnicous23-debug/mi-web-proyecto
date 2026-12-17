@@ -13,7 +13,7 @@ import { MEDALLAS_PRACTICA } from "@shared/practicas";
 import { logrosDePerfil, logrosPublicosDe } from "./academia-logros";
 import type { LogrosPublicos } from "@shared/academia-logros";
 import {
-  compararHonor, nombreDeCuadro, puntosDeHonor, type CuadroHonor, type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
+  compararHonor, nombreDeCuadro, puntosDeHonor, type CuadroHonor, type CuadroPracticas, type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
 } from "@shared/academia-honor";
 import type { EstatusVista } from "@shared/academia-base";
 
@@ -212,6 +212,59 @@ export function registerAcademiaHonorRoutes(app: Express) {
       res.json(out);
     } catch (err) {
       console.error("[academia] cuadro de honor:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // (16-dic) La clasificación de las prácticas: todos (también quien todavía no aprobó una materia), por la suma de sus
+  // mejores notas en todas sus prácticas y, a igual suma, por sus estrellas (como la de cada materia, pero de todas).
+  app.get("/api/academia/honor/practicas", async (req, res) => {
+    try {
+      const quien = await quienMira(req, res);
+      if (!quien) return;
+      const [todos, { rows }] = await Promise.all([
+        alumnos(),
+        pool.query(
+          `SELECT user_id, SUM(mejor)::int AS puntos, SUM(estrellas)::int AS estrellas, count(*)::int AS practicas
+             FROM academia_practicas_lecciones WHERE mejor IS NOT NULL GROUP BY user_id`,
+        ),
+      ]);
+      const por = new Map((rows as any[]).map((r) => [Number(r.user_id), r]));
+      const lista = [...todos.values()]
+        .filter((a) => (a.visible || a.userId === quien.userId) && a.estatus.clave !== "retirado")
+        .map((a) => {
+          const r = por.get(a.userId);
+          return { a, puntos: Number(r?.puntos ?? 0), estrellas: Number(r?.estrellas ?? 0), practicas: Number(r?.practicas ?? 0) };
+        })
+        .sort((x, y) => y.puntos - x.puntos || y.estrellas - x.estrellas || x.a.nombre.localeCompare(y.a.nombre, "es"));
+      const puestoDe = (x: { puntos: number; estrellas: number }) => 1 + lista.filter((o) => o.puntos > x.puntos || (o.puntos === x.puntos && o.estrellas > x.estrellas)).length;
+      const primeros = lista.slice(0, 200);
+      const caras = await logrosPublicosDe(primeros.map(({ a }) => a.userId)).catch((err) => {
+        console.error("[academia] cuadro de las prácticas, personajes:", err);
+        return new Map<number, LogrosPublicos>();
+      });
+      const yo = lista.find((x) => x.a.userId === quien.userId);
+      const out: CuadroPracticas = {
+        total: lista.length,
+        filas: primeros.map((x) => ({
+          puesto: puestoDe(x),
+          userId: x.a.userId,
+          nombre: x.a.nombre,
+          nivel: x.a.estatus.nivel,
+          pais: x.a.pais,
+          iglesia: x.a.iglesia,
+          puntos: x.puntos,
+          estrellas: x.estrellas,
+          practicas: x.practicas,
+          propio: x.a.userId === quien.userId,
+          aspecto: caras.get(x.a.userId)?.aspecto ?? null,
+        })),
+        yo: yo ? { puesto: puestoDe(yo), puntos: yo.puntos, estrellas: yo.estrellas, practicas: yo.practicas, visible: yo.a.visible } : null,
+      };
+      res.setHeader("Cache-Control", "no-store");
+      res.json(out);
+    } catch (err) {
+      console.error("[academia] cuadro de las prácticas:", err);
       res.sendStatus(500);
     }
   });

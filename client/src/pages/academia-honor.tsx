@@ -2,17 +2,17 @@
 // nivel), la comunidad (activos y egresados, con buscador) y el lugar de quien mira, que puede ocultarse. Lo ven los
 // estudiantes inscritos y la Administración. Diseñado primero para el teléfono.
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Award, ChevronRight, Crown, Eye, EyeOff, Info, Medal, Search, Trophy, Users } from "lucide-react";
+import { ArrowLeft, Award, ChevronRight, Crown, Eye, EyeOff, Flame, Info, Medal, Search, Star, Trophy, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
-import type { CuadroHonor, EstudianteCuadro, FilaHonor } from "@shared/academia-honor";
+import type { CuadroHonor, CuadroPracticas, EstudianteCuadro, FilaHonor, FilaPracticas } from "@shared/academia-honor";
 import { Volver } from "@/components/volver";
 import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje3d";
 import { marcoDe } from "@shared/academia-personaje";
@@ -126,7 +126,7 @@ function Clasificacion() {
                 Puesto {c.yo.puesto} en la academia{c.yo.puestoNivel ? ` · ${c.yo.puestoNivel} en el Nivel ${c.yo.nivel}` : ""}
               </p>
             ) : (
-              <p className="mt-1 text-[15px] font-semibold">Aprueba tu primera materia para entrar al cuadro.</p>
+              <p className="mt-1 text-[15px] font-semibold">Aprueba tu primera materia para entrar a esta clasificación. En «Prácticas» ya apareces con tus puntos.</p>
             )
           ) : (
             <p className="mt-1 text-[15px] font-semibold">Estás oculto: los demás no te ven en el cuadro.</p>
@@ -186,6 +186,100 @@ function Clasificacion() {
           <li>Así, lo logrado con el curso y el examen pesa más que lo completado con práctica, pero practicar también suma.</li>
           <li>A igual puntaje va primero quien tiene mejor promedio sin puntos extra; después, quien aprobó más materias; y después, quien llegó antes.</li>
           <li>Cada estudiante decide si aparece en el cuadro. Solo se ve tu nombre corto, tu nivel, tu país y tu iglesia.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+/** (16-dic) Una fila de la clasificación de las prácticas: su foto, su nombre y la suma de sus mejores notas. */
+function FilaDePracticas({ f }: { f: FilaPracticas }) {
+  return (
+    <li>
+      <Link
+        href={`/academia/cuadro-de-honor/${f.userId}`}
+        className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-amber-500 bg-amber-500/10" : "border-border bg-card"}`}
+        data-testid="practicas-fila"
+      >
+        <Puesto n={f.puesto} chico />
+        <FotoPersonaje aspecto={f.aspecto} nombre={f.nombre} tam={42} />
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold leading-tight truncate">
+            {f.nombre}
+            {f.propio && <span className="ml-1.5 align-middle rounded-full bg-amber-500 text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
+          </span>
+          <TituloPersonaje aspecto={f.aspecto} className="text-[11px]" />
+          <span className="block text-xs text-muted-foreground truncate">
+            {f.practicas === 0 ? `Nivel ${f.nivel} · todavía sin prácticas` : f.practicas === 1 ? `Nivel ${f.nivel} · 1 práctica` : `Nivel ${f.nivel} · ${f.practicas} prácticas`}
+            {f.pais ? ` · ${f.pais}` : ""}
+          </span>
+        </span>
+        <span className="text-right shrink-0">
+          <span className={`block text-lg font-black tabular-nums ${f.puntos ? "text-amber-600" : "text-muted-foreground/60"}`}>{f.puntos}</span>
+          {f.estrellas > 0 ? (
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600 tabular-nums">
+              <Star className="w-3 h-3" fill="currentColor" aria-hidden /> {f.estrellas}
+            </span>
+          ) : (
+            <span className="block text-[10px] text-muted-foreground -mt-0.5">puntos</span>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * (16-dic, pedido de Luis) La clasificación de las prácticas: todos los estudiantes (también quien todavía no aprobó
+ * una materia), por la suma de sus mejores notas en todas sus prácticas.
+ */
+function Practicas() {
+  const q = useQuery<CuadroPracticas, ErrorAcademia>({
+    queryKey: ["honor", "practicas"],
+    queryFn: () => pedir("GET", "/api/academia/honor/practicas"),
+    retry: false,
+  });
+  const c = q.data;
+  return (
+    <div data-testid="honor-practicas">
+      {c?.yo && (
+        <div className="rounded-3xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/20 p-4 mb-5" data-testid="practicas-yo">
+          <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Tu lugar en las prácticas</p>
+          {c.yo.visible ? (
+            <p className="mt-1 text-[17px] font-black leading-snug">{`Puesto ${c.yo.puesto} de ${c.total}`}</p>
+          ) : (
+            <p className="mt-1 text-[15px] font-semibold">Estás oculto: los demás no te ven en el cuadro.</p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            {c.yo.practicas === 0
+              ? "Todavía no hiciste ninguna práctica: la de cada lección se abre al terminarla."
+              : `${c.yo.puntos} puntos · ${c.yo.estrellas} estrellas · ${c.yo.practicas === 1 ? "1 práctica" : `${c.yo.practicas} prácticas`}`}
+          </p>
+        </div>
+      )}
+      {q.isLoading ? (
+        <p className="text-center text-muted-foreground py-10">Cargando…</p>
+      ) : q.error ? (
+        <p className="rounded-2xl border border-border p-5 text-center">{q.error.message}</p>
+      ) : !c?.filas.length ? (
+        <p className="rounded-2xl border border-dashed border-border p-6 text-center text-muted-foreground">Todavía no hay estudiantes en el cuadro.</p>
+      ) : (
+        <>
+          <ol className="space-y-2" data-testid="practicas-lista">
+            {c.filas.map((f) => (
+              <FilaDePracticas key={f.userId} f={f} />
+            ))}
+          </ol>
+          {c.total > c.filas.length && <p className="mt-3 text-center text-xs text-muted-foreground">Se muestran los primeros {c.filas.length} de {c.total}.</p>}
+        </>
+      )}
+      <details className="mt-6 rounded-2xl border border-border p-4 text-sm">
+        <summary className="font-semibold cursor-pointer flex items-center gap-1.5"><Info className="w-4 h-4 text-amber-600" /> ¿Cómo se ordena?</summary>
+        <ul className="mt-2 space-y-1.5 text-muted-foreground list-disc pl-5">
+          <li>Están todos los estudiantes, también quien todavía no aprobó ninguna materia.</li>
+          <li>Los puntos son la suma de tus mejores notas en cada práctica: la de cada lección y la práctica final de cada materia. Repetir una práctica sube tus puntos si superas tu mejor nota.</li>
+          <li>A igual puntaje va primero quien tiene más estrellas.</li>
+          <li>La clasificación de cada materia está al final de su camino de prácticas.</li>
         </ul>
       </details>
     </div>
@@ -269,7 +363,9 @@ function Comunidad() {
 
 export default function AcademiaHonor() {
   useTituloAcademia("Cuadro de honor");
-  const [tab, setTab] = useState<"clasificacion" | "comunidad">("clasificacion");
+  // (16-dic) con ?tab=practicas se abre la clasificación de las prácticas (así la enlazan las prácticas)
+  const buscado = new URLSearchParams(useSearch()).get("tab");
+  const [tab, setTab] = useState<"clasificacion" | "practicas" | "comunidad">(buscado === "practicas" || buscado === "comunidad" ? buscado : "clasificacion");
   const prueba = useQuery<CuadroHonor, ErrorAcademia>({ queryKey: ["honor", "cuadro", null], queryFn: () => pedir("GET", "/api/academia/honor"), retry: false });
   if (prueba.isLoading) return <Cargando />;
   if (prueba.error?.status === 403 && /cerrada/i.test(prueba.error.message)) return <PantallaCerrada mensaje={prueba.error.message} />;
@@ -296,22 +392,23 @@ export default function AcademiaHonor() {
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 mb-5" role="tablist">
-              {(["clasificacion", "comunidad"] as const).map((t) => (
+            <div className="mt-5 grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1 mb-5" role="tablist">
+              {(["clasificacion", "practicas", "comunidad"] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   role="tab"
                   aria-selected={tab === t}
                   onClick={() => setTab(t)}
-                  className={`h-10 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 ${tab === t ? "bg-card shadow" : "text-muted-foreground"}`}
+                  className={`h-10 min-w-0 px-1 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 ${tab === t ? "bg-card shadow" : "text-muted-foreground"}`}
                   data-testid={`honor-tab-${t}`}
                 >
-                  {t === "clasificacion" ? <Trophy className="w-4 h-4" /> : <Users className="w-4 h-4" />} {t === "clasificacion" ? "Clasificación" : "Comunidad"}
+                  {t === "clasificacion" ? <Trophy className="w-4 h-4 shrink-0 hidden min-[400px]:block" /> : t === "practicas" ? <Flame className="w-4 h-4 shrink-0 hidden min-[400px]:block" /> : <Users className="w-4 h-4 shrink-0 hidden min-[400px]:block" />}
+                  <span className="truncate">{t === "clasificacion" ? "Materias" : t === "practicas" ? "Prácticas" : "Comunidad"}</span>
                 </button>
               ))}
             </div>
-            {tab === "clasificacion" ? <Clasificacion /> : <Comunidad />}
+            {tab === "clasificacion" ? <Clasificacion /> : tab === "practicas" ? <Practicas /> : <Comunidad />}
           </>
         )}
       </div>

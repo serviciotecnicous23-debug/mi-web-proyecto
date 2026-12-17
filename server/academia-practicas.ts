@@ -25,8 +25,8 @@ import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
 import { nombreDeCuadro } from "@shared/academia-honor";
 import {
-  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicasCuentan,
-  retoAbierto,
+  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicaFinalHecha,
+  practicasCuentan, practicasObligatorias, retoAbierto,
 } from "./academia-practicas-nota";
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
 import { permisoDe } from "./academia-direccion";
@@ -837,7 +837,12 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
   if (leccionId) {
     const l = leccionPorId(leccionId);
     const sig = l ? l.materia.lecciones[l.indice + 1] : undefined;
-    siguiente = sig ? { tipo: "leccion", href: `/academia/leccion/${sig.id}`, texto: "Ir a la próxima lección" } : { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
+    siguiente =
+      l && !f.prueba
+        ? await siguienteTrasLeccion(userId, l)
+        : sig
+          ? { tipo: "leccion", href: `/academia/leccion/${sig.id}`, texto: "Ir a la próxima lección" }
+          : { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
   } else if (f.modo === "mision") siguiente = { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
   else siguiente = { tipo: "dia", href: "/academia/practicar", texto: "Volver a Practicar" };
   const lg = f.prueba ? null : await logrosAlTerminar(userId);
@@ -915,6 +920,31 @@ async function practicaDelDia(userId: number, reproductor: number = 1): Promise<
     reproductor,
   );
   return vistaIntento(await crearIntento(userId, "dia", elegidas[0].materia, null, false, items, semilla, reproductor));
+}
+
+/**
+ * (16-dic, pedido de Luis: «al terminar no sabes qué hacer») Lo que toca después de la práctica de una lección: la
+ * lección que sigue sin terminar; leídas todas, la práctica que quedó sin hacer de otra lección y después la práctica
+ * final (obligatoria mientras las prácticas cuentan); con todo eso, la materia (ahí está el examen).
+ */
+async function siguienteTrasLeccion(userId: number, l: NonNullable<ReturnType<typeof leccionPorId>>): Promise<NonNullable<ResultadoPractica["siguiente"]>> {
+  const m = l.materia;
+  const ids = m.lecciones.map((x) => x.id);
+  const leidas = await completadas(userId, ids);
+  const proxima = m.lecciones[l.indice + 1];
+  if (proxima && !leidas.has(proxima.id)) return { tipo: "leccion", href: `/academia/leccion/${proxima.id}`, texto: "Ir a la próxima lección" };
+  const k = m.lecciones.findIndex((x) => !leidas.has(x.id));
+  if (k >= 0) return { tipo: "leccion", href: `/academia/leccion/${m.lecciones[k].id}`, texto: `Seguir con la lección ${k + 1}` };
+  if (materiaConPracticas(m.id)) {
+    const res = await resumenesDe(userId, ids);
+    const sin = m.lecciones.findIndex((x) => x.id !== l.leccion.id && !!actividadesDe(x.id) && res.get(x.id)?.mejor == null);
+    if (sin >= 0) return { tipo: "practica", href: `/academia/practica/${m.lecciones[sin].id}`, texto: `Hacer la práctica de la lección ${sin + 1}` };
+    if (!(await practicaFinalHecha(userId, m))) {
+      const obligatoria = await practicasObligatorias(userId, m);
+      return { tipo: "mision", href: `/academia/practicar/mision/${m.id}`, texto: obligatoria ? "Ahora, la práctica final (obligatoria)" : "Hacer la práctica final" };
+    }
+  }
+  return { tipo: "materia", href: `/academia/materia/${m.id}`, texto: "Volver a la materia" };
 }
 
 // ---------------------------------------------------------------- el camino y la misión

@@ -18,6 +18,8 @@ import { Reproductor } from "@/components/practicas/reproductor";
 import { ChipNivel, EstadoChip, Estrellas } from "@/components/practicas/resultado";
 import { Volver } from "@/components/volver";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
+import { LoQueSigue } from "@/components/academia/ruta-materia";
+import { ComoFuncionanLasPracticas } from "@/components/practicas/como-funcionan";
 
 export default function AcademiaPractica() {
   useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
@@ -236,6 +238,12 @@ export default function AcademiaPractica() {
             </ul>
             <p className="mt-3 text-xs text-muted-foreground">Nuevo, Aprendiendo, Dominado (80 o más en la práctica) y Firme (lo recuerdas a los 30 días).</p>
           </div>
+        )}
+
+        {/* (16-dic) cómo funcionan las prácticas; y hecha la práctica, lo que toca (siempre la materia y el salón) */}
+        {!p.prueba && <ComoFuncionanLasPracticas className="mt-6" abierta={p.mejor == null} />}
+        {p.conSesion && !p.prueba && (
+          <LoQueSigue materiaId={p.materia.id} materia={p.materia.titulo} aqui={`/academia/practica/${p.leccion.id}`} conSiguiente={p.mejor != null || !p.existe} />
         )}
 
         <div className="mt-6 flex flex-wrap gap-3 justify-center text-sm">
