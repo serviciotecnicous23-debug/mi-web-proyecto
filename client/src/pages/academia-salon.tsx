@@ -30,6 +30,8 @@ import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { TarjetaMisLogros } from "@/components/academia/logros";
 import { FotoPersonaje } from "@/components/academia/personaje3d";
 import { PartesNota } from "@/components/academia/tu-nota";
+import { PasoCorto, useRutaMateria } from "@/components/academia/ruta-materia";
+import { MapaDeNiveles } from "@/components/academia/salon/mapa-niveles";
 import { useResumenDelDia } from "@/components/practicas/api";
 import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
 import { SemanaEstudio } from "@/components/academia/salon/semana";
@@ -178,6 +180,8 @@ function ActividadesDeHoy({ nivel }: { nivel: number }) {
 function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }) {
   const q = useMateria(id);
   const d = q.data;
+  // (16-dic) lo que toca de verdad: la práctica que quedó, la lección, la práctica final (obligatoria), el versículo o el examen
+  const ruta = useRutaMateria(id);
   const hechas = d ? d.materia.lecciones.filter((l) => l.completada).length : resumen.hechas;
   const total = d ? d.materia.lecciones.length : resumen.lecciones;
   const siguiente = d?.materia.lecciones.find((l) => !l.completada);
@@ -202,7 +206,9 @@ function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }
       </div>
       <BarraAvance valor={hechas} de={total} etiqueta={`${hechas} de ${total} lecciones`} />
       {d ? <PartesNota d={d} /> : q.isLoading ? <div className="h-5 w-2/3 rounded-full bg-muted animate-pulse" /> : null}
-      {paso ? (
+      {ruta?.siguiente?.href ? (
+        <PasoCorto ruta={ruta} leccion={siguiente?.titulo} />
+      ) : paso ? (
         <Link href={paso.href} className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline" data-testid="salon-materia-sigue">
           <paso.icono className="w-4 h-4 shrink-0" /> <span className="truncate">{paso.texto}</span>
         </Link>
@@ -283,18 +289,12 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
         })}
       </ol>
       {actual && (
-        <Link href={`/academia/nivel/${actual.n}`} className="mt-3 flex items-center gap-3 group" data-testid="salon-mi-nivel">
-          <span className="flex-1 min-w-0">
-            <span className="block text-sm font-semibold group-hover:underline">
-              Nivel {actual.n} · {actual.nombre}
-            </span>
-            <span className="block text-xs text-muted-foreground">
-              {aprobadasActual} de {actual.materias.length} materias aprobadas
-            </span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-        </Link>
+        <p className="mt-3 text-sm font-semibold" data-testid="salon-mi-nivel">
+          {`Vas en el Nivel ${actual.n} · ${aprobadasActual} de ${actual.materias.length} materias aprobadas`}
+        </p>
       )}
+      {/* (16-dic) cada materia del nivel con lo que le toca, y los demás niveles plegados (los cerrados dicen qué piden) */}
+      <MapaDeNiveles niveles={e.niveles} actual={actual?.n ?? null} />
       {especialidades.map((x) => {
         const aprobadas = x.materias.filter((m) => m.estado === "aprobada").length;
         return (

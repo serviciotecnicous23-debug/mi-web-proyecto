@@ -69,6 +69,34 @@ export type CuadroHonor = {
   yo: { alumno: boolean; visible: boolean; puesto: number | null; puestoNivel: number | null; nivel: number | null; puntos: number } | null;
 };
 
+/**
+ * (16-dic, pedido de Luis: «no aparecen en el cuadro de honor de las prácticas ni su puntaje») La clasificación de las
+ * prácticas: todos los estudiantes que se muestran, también quien todavía no aprobó ninguna materia (en la general
+ * aparece al aprobar la primera), por la suma de sus mejores notas en todas sus prácticas y, a igual suma, por sus
+ * estrellas. Con la misma suma, el mismo puesto.
+ */
+export type FilaPracticas = {
+  puesto: number;
+  userId: number;
+  nombre: string;
+  nivel: number;
+  pais: string;
+  iglesia: string;
+  puntos: number;
+  estrellas: number;
+  /** Cuántas prácticas hizo (las de cada lección y las finales). */
+  practicas: number;
+  propio: boolean;
+  aspecto?: Aspecto | null;
+};
+
+export type CuadroPracticas = {
+  total: number;
+  filas: FilaPracticas[];
+  /** El estudiante que mira (null si es la Administración sin inscripción). */
+  yo: { puesto: number | null; puntos: number; estrellas: number; practicas: number; visible: boolean } | null;
+};
+
 /** Un estudiante de la comunidad (activos y egresados). */
 export type EstudianteCuadro = {
   userId: number;

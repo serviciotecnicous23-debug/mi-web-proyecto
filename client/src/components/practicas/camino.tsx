@@ -583,6 +583,9 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
         </Link>{" "}
         aparece como «Estudiante de la academia».
       </p>
+      <Link href="/academia/cuadro-de-honor?tab=practicas" className="mt-2 inline-flex items-center gap-1 py-2 -my-1 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:underline" data-testid="clasificacion-todas">
+        <Trophy className="w-4 h-4" /> Ver la clasificación de todas las prácticas
+      </Link>
       {visto && (
         <VerPersonaje
           aspecto={visto.aspecto}
