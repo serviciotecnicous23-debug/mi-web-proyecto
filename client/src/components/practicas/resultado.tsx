@@ -25,6 +25,9 @@ import { LlamaViva, TONO_CHISPAS, nivelDeRacha } from "./escena";
 import { compartirImagen, dibujarLogro, guardarImagen, puedeCompartirImagen, type DatosLogro } from "./tarjeta-logro";
 import { MetasDelResultado } from "./metas";
 import { AvisoDelTutor } from "./tutor";
+import { EscenaResultado } from "./escena-actores";
+import { companeroActivo } from "./companero";
+import { useCompanero } from "@/components/academia/actor";
 
 const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-ac-sup-2 text-ac-texto-2",
@@ -701,6 +704,9 @@ export function Resultado({
   /** Ir a otra página desde el resultado (`comoSalida`: es el «siguiente», que también cierra la práctica). */
   alIr?: (href: string, comoSalida: boolean) => void;
 }) {
+  // (18-dic) la anfitriona y el compañero elegido celebran el resultado
+  const companeroRes = useCompanero();
+  const [conCompaneroRes] = useState(companeroActivo);
   const quieto = useReducedMotion();
   const { info } = useIdioma();
   const anillo = useRef<HTMLDivElement>(null);
@@ -806,8 +812,9 @@ export function Resultado({
   const avisoTutor = r.avisoTutor && r.avisoTutor.pendientes > 0 && !r.prueba ? <AvisoDelTutor aviso={r.avisoTutor} intentoId={intento.id} alIr={alIr} /> : null;
   return (
     <div className="text-center pt-1" data-testid="resultado-practica">
+      <EscenaResultado companero={conCompaneroRes ? companeroRes : null} festejo={r.puntaje >= 70} />
       <motion.div initial={quieto ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 18 }}>
-        <h2 className="text-3xl font-black">{titulo}</h2>
+        <h2 className="ac-h-resultado">{titulo}</h2>
         <div ref={anillo} className="mt-3">
           <AnilloNota puntaje={r.puntaje} meta={meta} />
         </div>

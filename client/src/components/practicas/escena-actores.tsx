@@ -368,3 +368,61 @@ export function ElegirCompanero({ elegido, alElegir, className = "" }: { elegido
     </div>
   );
 }
+
+/** Lo que dicen al terminar la práctica: frases enteras y sin género, para que se traduzcan. */
+export const DICHOS_RESULTADO = {
+  festejo: ["¡Qué buen trabajo!", "¡Lo lograste!", "¡Así se aprende!"],
+  animo: ["Cada práctica te hace crecer.", "Vamos de nuevo: ya sabes más.", "Lo que repasas hoy se queda contigo."],
+} as const satisfies Record<string, readonly string[]>;
+
+/**
+ * (18-dic) El resultado de la práctica: la anfitriona y el compañero detrás de la mesa lo celebran (o animan a seguir,
+ * si la nota no llegó a 70). Solo acompañan: no dan ni quitan nada.
+ */
+export function EscenaResultado({ anfitrion = "llama", companero, festejo }: { anfitrion?: IdActor; companero: IdActor | null; festejo: boolean }) {
+  const quieto = !!useReducedMotion();
+  const alto = 150;
+  const mesa = 25;
+  const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
+  const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const [texto] = useState(() => elegirDicho(festejo ? DICHOS_RESULTADO.festejo : DICHOS_RESULTADO.animo, null));
+  const [gesto, setGesto] = useState<Gesto>(null);
+  const [habla, setHabla] = useState(false);
+  useEffect(() => {
+    const t1 = window.setTimeout(() => {
+      setGesto({ estado: festejo ? "celebra" : "anima", n: 1 });
+      setHabla(true);
+    }, 450);
+    const t2 = window.setTimeout(() => setHabla(false), 450 + duracionGlobo(texto) - 600);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [festejo, texto]);
+  const estado: Estado = festejo ? "feliz" : "atento";
+  return (
+    <div className="ac-escena relative mx-auto mb-3 w-full max-w-sm" style={{ height: alto }} data-testid="escena-resultado" data-festejo={festejo ? "si" : "no"}>
+      <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
+      <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
+        <Actor id={anfitrion} alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado={estado} reaccion={gesto} celebrar={festejo && gesto ? 1 : 0} hablando={habla} etiqueta={ELENCO[anfitrion].nombre} />
+      </div>
+      {companero && lC && (
+        <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
+          <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado={estado} reaccion={gesto} etiqueta={`${ELENCO[companero].nombre}, tu compañero de práctica`} />
+        </div>
+      )}
+      <div className="ac-mesa pointer-events-none absolute inset-x-0 bottom-0 z-20" style={{ height: mesa }} aria-hidden />
+      <motion.p
+        initial={quieto ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ delay: 0.45, duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left text-left"
+        style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: "14px" }}
+        aria-live="polite"
+        data-testid="resultado-globo"
+      >
+        {texto}
+      </motion.p>
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CheckCheck, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Star } from "lucide-react";
 import { Personaje2D, type Encuadre, type Estado } from "@/components/academia/personaje2d";
+import { Actor, tieneDibujo } from "@/components/academia/actor";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { REPRODUCTOR, type IntentoVista } from "@shared/practicas";
 import type { Aspecto } from "@shared/academia-personaje";
@@ -112,6 +113,20 @@ export function FiguraTutor({
   vivo?: boolean;
   girable?: boolean;
 }) {
+  // (18-dic) Bernabé pintado, como el resto del elenco, en cuanto tenga su dibujo; el tutor que eligió su propio
+  // personaje sigue con el suyo.
+  if (esBernabe && tieneDibujo("bernabe"))
+    return (
+      <Actor
+        id="bernabe"
+        alto={alto}
+        encuadre={encuadre === "cuerpo" ? "cuerpo" : "medio"}
+        estado={estado}
+        reaccion={reaccion}
+        vivo={vivo}
+        etiqueta="Bernabé, tu tutor"
+      />
+    );
   return (
     <Personaje2D
       aspecto={aspecto}
