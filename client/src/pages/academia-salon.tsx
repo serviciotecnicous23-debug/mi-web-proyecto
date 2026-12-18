@@ -4,6 +4,9 @@
 // y de arriba abajo va lo que más se usa: seguir donde iba, lo de hoy, sus materias con su nota, su camino, las
 // herramientas, el tiempo de estudio, el cuaderno y los certificados. Casi todo sale de lo que la academia ya sabe; el
 // tiempo de estudio se guarda en server/academia-salon.ts. El plan del rediseño está en docs/academia-rediseno.md.
+import { EscenaSalon } from "@/components/practicas/escena-actores";
+import { companeroActivo } from "@/components/practicas/companero";
+import { useCompanero } from "@/components/academia/actor";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -433,6 +436,8 @@ function MiCuaderno() {
 // ---------------------------------------------------------------- la página
 
 export default function AcademiaSalon() {
+  const companeroSalon = useCompanero();
+  const [conCompaneroSalon] = useState(companeroActivo);
   const q = useAcademiaEstado();
   useTituloAcademia("Mi salón");
   const e = q.data;
@@ -499,6 +504,12 @@ export default function AcademiaSalon() {
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
+        {/* (18-dic) la llama y el compañero reciben al alumno */}
+        <Bloque i={0}>
+          <div className="mb-3">
+            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} />
+          </div>
+        </Bloque>
         {/* quién soy en la academia */}
         <Bloque i={0}>
           <header className="rounded-3xl p-4 md:p-6 bg-gradient-to-br from-[#2a1207] via-[#3b1606] to-[#160b05] text-white relative overflow-hidden" data-testid="salon-encabezado">
