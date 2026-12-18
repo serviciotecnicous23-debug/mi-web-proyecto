@@ -22,6 +22,12 @@ export type FichaActor = {
   corte: "cuerpo" | "medio";
   /** El color de su fondo en las fotos redondas. */
   tono: string;
+  /**
+   * (18-dic) Dónde está la cara en la foto redonda, por pose, cuando no basta el encuadre de siempre (la mitad de arriba
+   * centrada en los pies): astas, antenas o la cabeza a un lado. x: del centro de los pies al centro de la cara; y: de
+   * arriba al centro de la cara; z: cuánto del alto cabe en el círculo. Todo en fracciones del alto.
+   */
+  foto?: Partial<Record<Pose, { x: number; y: number; z: number }>>;
 };
 
 export const ELENCO: Record<IdActor, FichaActor> = {
@@ -30,9 +36,9 @@ export const ELENCO: Record<IdActor, FichaActor> = {
   paloma: { id: "paloma", nombre: "Paloma", papel: "companero", lema: "Mansa y paciente: te acompaña con calma.", corte: "cuerpo", tono: "#A9C7F2" },
   cordero: { id: "cordero", nombre: "Cordero", papel: "companero", lema: "Tierno y fiel: sigue cada lección contigo.", corte: "cuerpo", tono: "#C9E3A6" },
   aguila: { id: "aguila", nombre: "Águila", papel: "companero", lema: "Mira lejos: te ayuda a ver la idea completa.", corte: "cuerpo", tono: "#9CC3E8" },
-  ciervo: { id: "ciervo", nombre: "Ciervo", papel: "companero", lema: "Busca el agua viva: le encanta aprender.", corte: "cuerpo", tono: "#E3C29B" },
-  hormiga: { id: "hormiga", nombre: "Hormiga", papel: "companero", lema: "Constante y trabajadora: un poco cada día.", corte: "cuerpo", tono: "#E8A08F" },
-  abeja: { id: "abeja", nombre: "Abeja", papel: "companero", lema: "Dulce y diligente: junta lo mejor de cada lección.", corte: "cuerpo", tono: "#FFD66B" },
+  ciervo: { id: "ciervo", nombre: "Ciervo", papel: "companero", lema: "Busca el agua viva: le encanta aprender.", corte: "cuerpo", tono: "#E3C29B", foto: { atento: { x: 0.21, y: 0.35, z: 0.4 } } },
+  hormiga: { id: "hormiga", nombre: "Hormiga", papel: "companero", lema: "Constante y trabajadora: un poco cada día.", corte: "cuerpo", tono: "#E8A08F", foto: { atento: { x: 0.17, y: 0.39, z: 0.46 } } },
+  abeja: { id: "abeja", nombre: "Abeja", papel: "companero", lema: "Dulce y diligente: junta lo mejor de cada lección.", corte: "cuerpo", tono: "#FFD66B", foto: { atento: { x: 0.26, y: 0.4, z: 0.56 } } },
   pez: { id: "pez", nombre: "Pez", papel: "companero", lema: "Alegre y sencillo: nada contigo hasta el final.", corte: "cuerpo", tono: "#8FD3E8" },
   camello: { id: "camello", nombre: "Camello", papel: "companero", lema: "Resistente: te acompaña en los caminos largos.", corte: "cuerpo", tono: "#E6C48F" },
   buey: { id: "buey", nombre: "Buey", papel: "companero", lema: "Fuerte y servicial: carga contigo lo difícil.", corte: "cuerpo", tono: "#C7A98C" },

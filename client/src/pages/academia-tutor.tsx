@@ -109,11 +109,13 @@ export default function AcademiaTutor() {
               data-testid="tutor-portada"
             >
               <NombreTutor esBernabe={esBernabe} className="text-sky-700 dark:text-sky-300" />
-              <div className="mt-1 flex items-end gap-1">
-                <div className="shrink-0 -ml-2 -mb-4">
+              {/* (18-dic) el tutor abajo a la izquierda y el globo arriba a la derecha, con la colita hacia él: así el globo
+                  tiene ancho para leerse de corrido aunque Bernabé pintado ocupe más que el de formas */}
+              <div className="relative mt-1" style={{ height: 236 }}>
+                <div className="absolute -left-2 -bottom-4">
                   <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={230} encuadre="cuerpo" girable reaccion={SALUDO} />
                 </div>
-                <GloboTutor className="flex-1 mb-16 text-[15px]" testId="tutor-saludo">
+                <GloboTutor className="absolute right-0 top-1" style={{ maxWidth: "56%" }} cola="izq" testId="tutor-saludo">
                   {n === 0
                     ? esBernabe
                       ? "¡Hola! Soy Bernabé. Por ahora no tienes nada que repasar. Cuando algo se te pase en una práctica, lo vemos juntos."
