@@ -17,9 +17,9 @@ function Punto({ icono: Icono, children }: { icono: LucideIcon; children: React.
 /** `peso`: cuánto valen las prácticas en la nota de la materia (%), si cuentan; `abierta`: ya desplegada. */
 export function ComoFuncionanLasPracticas({ peso = null, abierta = false, className = "" }: { peso?: number | null; abierta?: boolean; className?: string }) {
   return (
-    <details className={`group rounded-3xl border border-border bg-card ${className}`} open={abierta} data-testid="como-funcionan">
+    <details className={`group rounded-3xl border border-ac-borde bg-ac-sup ${className}`} open={abierta} data-testid="como-funcionan">
       <summary className="cursor-pointer list-none p-4 flex items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
-        <Lightbulb className="w-5 h-5 text-amber-500 shrink-0" aria-hidden />
+        <Lightbulb className="w-5 h-5 text-ac-casi-t shrink-0" aria-hidden />
         <span className="flex-1">Cómo funcionan las prácticas</span>
         <ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
       </summary>

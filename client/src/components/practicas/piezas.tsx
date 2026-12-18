@@ -4,7 +4,7 @@
 // (verdad o error) la envían sola con `alEnviar`.
 import { useEffect, useRef, useState } from "react";
 import { Reorder, motion, useDragControls, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowUp, Check, GripVertical, Hand, Mic, Minus, Quote, Square, X, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, GripVertical, Hand, Mic, Minus, Quote, Square } from "lucide-react";
 import type { Devolucion, Formato, ItemVista, RespuestaPractica } from "@shared/practicas";
 import { useDictado } from "./dictado";
 import { sonarMicro } from "./sonido";
@@ -29,28 +29,38 @@ export type PropsPieza<V extends ItemVista> = {
 
 /** Los colores de las parejas (siempre con su número: el color nunca va solo). */
 export const COLORES_PAREJA = [
-  "border-amber-500 bg-amber-500/15",
-  "border-sky-500 bg-sky-500/15",
-  "border-violet-500 bg-violet-500/15",
-  "border-emerald-500 bg-emerald-500/15",
-  "border-rose-500 bg-rose-500/15",
+  "border-ac-oro bg-ac-oro/15",
+  "border-ac-info-b bg-ac-info-f",
+  "border-ac-pri bg-ac-pri-suave",
   "border-teal-500 bg-teal-500/15",
+  "border-pink-500 bg-pink-500/15",
+  "border-lime-600 bg-lime-500/15",
 ];
 
-const bien = "border-emerald-500 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100";
-const mal = "border-rose-500 bg-rose-500/12 text-rose-900 dark:text-rose-100";
-const elegido = "border-amber-500 bg-amber-500/15 ring-2 ring-amber-500/40";
-const base = "border-border bg-card hover:border-amber-400/70";
+/** El signo del error: un signo de exclamación (nada con forma de cruz, ni una equis). */
+export function SignoError({ className = "w-4 h-4", strokeWidth = 3 }: { className?: string; strokeWidth?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" aria-hidden>
+      <path d="M12 4.5v10" />
+      <circle cx="12" cy="19.5" r="1.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+const bien = "border-ac-bien-b bg-ac-bien-f text-ac-bien-t ";
+const mal = "border-ac-mal-b bg-ac-mal-f text-ac-mal-t ";
+const elegido = "border-ac-pri bg-ac-pri-suave ring-2 ring-ac-pri/40";
+const base = "border-ac-borde bg-ac-sup hover:border-ac-borde-f";
 
 export function Marca({ ok, medio = false }: { ok: boolean; medio?: boolean }) {
   if (!ok && medio)
     return (
-      <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white" aria-label="A medias" data-fijo><Minus className="w-4 h-4" /></span>
+      <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-ac-casi-b text-white" aria-label="A medias" data-fijo><Minus className="w-4 h-4" /></span>
     );
   return ok ? (
-    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white" aria-label="Bien" data-fijo><Check className="w-4 h-4" /></span>
+    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-ac-bien-b text-white" aria-label="Bien" data-fijo><Check className="w-4 h-4" /></span>
   ) : (
-    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white" aria-label="No" data-fijo><X className="w-4 h-4" /></span>
+    <span className="inline-flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-ac-mal-b text-white" aria-label="No" data-fijo><SignoError className="w-4 h-4" /></span>
   );
 }
 
@@ -66,19 +76,20 @@ export function Relampago({ vista, correccion, bloqueado, alEnviar }: PropsPieza
   useEffect(() => setSel(null), [vista.pregunta]);
   return (
     <div data-testid="pieza-relampago">
-      <p className="text-xs font-semibold text-muted-foreground mb-2">Pregunta {vista.paso + 1} de {vista.pasos}</p>
-      <motion.div
+      <p className="ac-etiqueta text-ac-tenue mb-1.5">Pregunta {vista.paso + 1} de {vista.pasos}</p>
+      {/* (18-dic) la pregunta grande, como en la maqueta, y las respuestas con su letra */}
+      <motion.p
         key={vista.pregunta}
-        initial={quieto ? false : { opacity: 0, scale: 0.94 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="rounded-3xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 p-5 mb-4"
+        initial={quieto ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="ac-pregunta mb-4"
       >
-        <Zap className="w-6 h-6 text-amber-500 mb-1" fill="currentColor" fillOpacity={0.3} aria-hidden />
-        <p className="text-xl font-bold leading-snug">{vista.pregunta}</p>
-      </motion.div>
-      <div className="grid gap-2" role="radiogroup" aria-label="Respuestas">
+        {vista.pregunta}
+      </motion.p>
+      <div className="grid gap-2.5" role="radiogroup" aria-label="Respuestas">
         {vista.opciones.map((o, k) => {
-          const cls = correccion ? (k === correccion.correcta ? bien : sel === k ? mal : "border-border bg-card opacity-70") : sel === k ? elegido : base;
+          const estado = correccion ? (k === correccion.correcta ? "bien" : sel === k ? "mal" : "apagada") : sel === k ? "elegida" : "normal";
           return (
             <motion.button
               key={k}
@@ -91,10 +102,16 @@ export function Relampago({ vista, correccion, bloqueado, alEnviar }: PropsPieza
                 setSel(k);
                 alEnviar({ pieza: "tarjetas", opcion: k });
               }}
-              className={`text-left rounded-2xl border-2 px-4 py-3 text-[15px] leading-snug min-h-[52px] ${cls}`}
+              className="ac-opcion"
+              data-estado={estado}
               data-testid={`opcion-${k}`}
             >
-              {o}
+              <span className="ac-letra" aria-hidden>
+                {String.fromCharCode(65 + k)}
+              </span>
+              <span className="flex-1 min-w-0">{o}</span>
+              {estado === "bien" && <Marca ok />}
+              {estado === "mal" && <Marca ok={false} />}
             </motion.button>
           );
         })}
@@ -154,14 +171,14 @@ export function Completa({ vista, correccion, bloqueado, alCambiar }: PropsPieza
                 layout
                 onClick={() => quitar(h)}
                 className={`min-w-[84px] h-10 px-3 rounded-xl border-2 border-dashed text-base font-semibold transition-colors ${
-                  marca === true ? bien + " border-solid" : marca === false ? mal + " border-solid" : k != null ? "border-amber-500 border-solid bg-amber-500/15" : activo === h ? "border-amber-500 bg-amber-500/5" : "border-muted-foreground/40"
+                  marca === true ? bien + " border-solid" : marca === false ? mal + " border-solid" : k != null ? "border-ac-pri border-solid bg-ac-pri-suave" : activo === h ? "border-ac-pri bg-ac-pri-suave/60" : "border-muted-foreground/40"
                 }`}
                 aria-label={k != null ? `Hueco ${h + 1}: ${vista.banco[k]}. Toca para quitar.` : `Hueco ${h + 1}, vacío`}
                 data-testid={`hueco-${h}`}
               >
                 {k != null ? vista.banco[k] : " "}
               </motion.button>
-              {correccion && marca === false && <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 leading-tight -mt-1">{correccion.correctas[h]}</span>}
+              {correccion && marca === false && <span className="text-xs font-semibold text-ac-bien-t  leading-tight -mt-1">{correccion.correctas[h]}</span>}
             </span>
           );
           return pegada ? (
@@ -184,7 +201,7 @@ export function Completa({ vista, correccion, bloqueado, alCambiar }: PropsPieza
               whileTap={{ scale: 0.94 }}
               onClick={() => poner(k)}
               disabled={usados.has(k)}
-              className={`h-11 px-4 rounded-xl border-2 text-base font-semibold shadow-sm transition-opacity ${usados.has(k) ? "opacity-0 pointer-events-none" : "border-border bg-card"}`}
+              className={`h-11 px-4 rounded-xl border-2 text-base font-semibold shadow-sm transition-opacity ${usados.has(k) ? "opacity-0 pointer-events-none" : "border-ac-borde bg-ac-sup"}`}
               data-testid={`palabra-${k}`}
             >
               {w}
@@ -238,7 +255,7 @@ export function Relaciona({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               }`}
               data-testid={`izq-${i}`}
             >
-              {pares[i] != null && <span className="w-6 h-6 shrink-0 rounded-full bg-foreground/80 text-background text-xs flex items-center justify-center">{i + 1}</span>}
+              {pares[i] != null && <span className="w-6 h-6 shrink-0 rounded-full bg-ac-texto/80 text-background text-xs flex items-center justify-center">{i + 1}</span>}
               <span className="flex-1">{t}</span>
               {ok != null && <Marca ok={ok} />}
             </motion.button>
@@ -260,10 +277,10 @@ export function Relaciona({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               className={`w-full min-h-[56px] text-left rounded-2xl border-2 px-3 py-2 text-[14px] leading-snug flex items-center gap-2 ${ok === true ? bien : ok === false ? mal : de >= 0 ? colorDe(de) : base}`}
               data-testid={`der-${j}`}
             >
-              {de >= 0 && <span className="w-6 h-6 shrink-0 rounded-full bg-foreground/80 text-background text-xs flex items-center justify-center">{de + 1}</span>}
+              {de >= 0 && <span className="w-6 h-6 shrink-0 rounded-full bg-ac-texto/80 text-background text-xs flex items-center justify-center">{de + 1}</span>}
               <span className="flex-1">
                 {t}
-                {correccion && ok === false && correctaDe >= 0 && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1"><span data-fijo>Va con:</span> {vista.izquierda[correctaDe]}</span>}
+                {correccion && ok === false && correctaDe >= 0 && <span className="block text-xs font-semibold text-ac-bien-t  mt-1"><span data-fijo>Va con:</span> {vista.izquierda[correctaDe]}</span>}
               </span>
             </motion.button>
           );
@@ -277,7 +294,7 @@ export function Relaciona({ vista, correccion, bloqueado, alCambiar }: PropsPiez
 
 /** Los colores de los grupos (siempre con su nombre: el color nunca va solo). */
 const COLORES_GRUPO = [
-  { caja: "border-sky-400/70 bg-sky-500/5", titulo: "bg-sky-500 text-white" },
+  { caja: "border-ac-info-b/70 bg-ac-info-f/60", titulo: "bg-ac-info-b text-white" },
   { caja: "border-violet-400/70 bg-violet-500/5", titulo: "bg-violet-500 text-white" },
   { caja: "border-teal-400/70 bg-teal-500/5", titulo: "bg-teal-600 text-white" },
 ];
@@ -314,15 +331,15 @@ export function Clasifica({ vista, correccion, bloqueado, alCambiar }: PropsPiez
           if (!bloqueado) setSel(sel === k ? null : k);
         }}
         className={`text-left rounded-xl border-2 px-3 py-2 leading-snug flex items-start gap-2 ${enGrupo ? "text-[14px]" : "text-[15px]"} ${
-          ok === true ? bien : ok === false ? mal : sel === k ? elegido : "border-border bg-card"
+          ok === true ? bien : ok === false ? mal : sel === k ? elegido : "border-ac-borde bg-ac-sup"
         }`}
         aria-pressed={sel === k}
         data-testid={`frase-${k}`}
       >
         <span className="flex-1">
           {vista.frases[k]}
-          {correccion && ok === false && <span className="block text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1"><span data-fijo>Va en:</span> {vista.grupos[correccion.correctas[k]]}</span>}
-          {correccion && correccion.explicas[k] && <span className="block text-xs text-muted-foreground mt-1">{correccion.explicas[k]}</span>}
+          {correccion && ok === false && <span className="block text-xs font-semibold text-ac-bien-t  mt-1"><span data-fijo>Va en:</span> {vista.grupos[correccion.correctas[k]]}</span>}
+          {correccion && correccion.explicas[k] && <span className="block text-xs text-ac-texto-2 mt-1">{correccion.explicas[k]}</span>}
         </span>
         {ok != null && <Marca ok={ok} />}
       </motion.button>
@@ -344,14 +361,14 @@ export function Clasifica({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && llevar(gi)}
               animate={enciende && !quieto ? { scale: [1, 1.02, 1] } : { scale: 1 }}
               transition={enciende ? { repeat: Infinity, duration: 1.4 } : undefined}
-              className={`rounded-2xl border-2 overflow-hidden min-h-[110px] flex flex-col ${color.caja} ${enciende ? "ring-2 ring-amber-500/70 cursor-pointer" : ""}`}
+              className={`rounded-2xl border-2 overflow-hidden min-h-[110px] flex flex-col ${color.caja} ${enciende ? "ring-2 ring-ac-pri/70 cursor-pointer" : ""}`}
               aria-label={`Recuadro: ${g}`}
               data-testid={`grupo-${gi}`}
             >
               <p className={`px-3 py-1.5 text-[13px] font-bold leading-tight ${color.titulo}`}>{g}</p>
               <div className="p-2 flex flex-col gap-1.5 flex-1">
                 {grupoDe.map((x, k) => (x === gi ? ficha(k, true) : null))}
-                {enciende && <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-auto"><Hand className="w-3.5 h-3.5" /> Toca aquí para ponerla</p>}
+                {enciende && <p className="text-[12px] font-semibold text-ac-pri-texto  flex items-center gap-1 mt-auto"><Hand className="w-3.5 h-3.5" /> Toca aquí para ponerla</p>}
               </div>
             </motion.div>
           );
@@ -384,24 +401,24 @@ function FilaOrden({ id, texto, n, total, mover, bloqueado, estado, fecha, linea
       value={id}
       dragListener={false}
       dragControls={controles}
-      className={`relative flex items-center gap-2 rounded-2xl border-2 pl-1 pr-2 py-2 bg-card select-none ${estado === true ? bien : estado === false ? mal : "border-border"} ${linea ? "ml-6" : ""}`}
+      className={`relative flex items-center gap-2 rounded-2xl border-2 pl-1 pr-2 py-2 bg-ac-sup select-none ${estado === true ? bien : estado === false ? mal : "border-ac-borde"} ${linea ? "ml-6" : ""}`}
       whileDrag={{ scale: 1.03, boxShadow: "0 12px 28px rgba(0,0,0,0.18)" }}
       data-testid={`orden-${id}`}
     >
-      {linea && <span className="absolute -left-[22px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-amber-500 bg-background" aria-hidden />}
+      {linea && <span className="absolute -left-[22px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-ac-pri bg-ac-fondo" aria-hidden />}
       <button
         type="button"
-        className="touch-none w-9 h-11 flex items-center justify-center text-muted-foreground disabled:opacity-30"
+        className="touch-none w-9 h-11 flex items-center justify-center text-ac-texto-2 disabled:opacity-30"
         onPointerDown={(e) => !bloqueado && controles.start(e)}
         disabled={bloqueado}
         aria-label="Arrastrar"
       >
         <GripVertical className="w-5 h-5" />
       </button>
-      <span className="w-7 h-7 shrink-0 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200 text-sm font-bold flex items-center justify-center">{n + 1}</span>
+      <span className="w-7 h-7 shrink-0 rounded-full bg-ac-pri-suave text-ac-pri-texto  text-sm font-bold flex items-center justify-center">{n + 1}</span>
       <span className="flex-1 text-[15px] leading-snug font-medium">
         {texto}
-        {fecha && <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300 mt-0.5">{fecha}</span>}
+        {fecha && <span className="block text-xs font-semibold text-ac-pri-texto  mt-0.5">{fecha}</span>}
       </span>
       {estado != null ? (
         <Marca ok={estado} />
@@ -448,13 +465,13 @@ export function Ordena({ items, correcto, fechas, bloqueado, alCambiar, linea }:
         ))}
       </Reorder.Group>
       {correcto && correcto.some((id, pos) => orden[pos] !== id) && (
-        <div className="mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-3">
-          <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200 mb-1.5">El orden correcto</p>
+        <div className="mt-4 rounded-2xl border border-ac-bien-b/40 bg-ac-bien-f/60 p-3">
+          <p className="text-sm font-bold text-ac-bien-t  mb-1.5">El orden correcto</p>
           <ol className="space-y-1 text-sm list-decimal pl-5">
             {correcto.map((id) => (
               <li key={id}>
                 {items[id]}
-                {fechas && <span className="text-xs text-muted-foreground"> · {fechas[id]}</span>}
+                {fechas && <span className="text-xs text-ac-texto-2"> · {fechas[id]}</span>}
               </li>
             ))}
           </ol>
@@ -478,7 +495,7 @@ export function Verdad({ vista, correccion, devolucion, bloqueado, alEnviar }: P
   const ok = devolucion ? devolucion.bien : null;
   return (
     <div className="flex flex-col items-center" data-testid="pieza-verdad">
-      <p className="text-xs font-semibold text-muted-foreground mb-3">Afirmación {vista.paso + 1} de {vista.pasos}</p>
+      <p className="text-xs font-semibold text-ac-texto-2 mb-3">Afirmación {vista.paso + 1} de {vista.pasos}</p>
       <motion.div
         key={vista.afirmacion}
         drag={bloqueado || quieto ? false : "x"}
@@ -491,32 +508,32 @@ export function Verdad({ vista, correccion, devolucion, bloqueado, alEnviar }: P
         initial={quieto ? false : { opacity: 0, scale: 0.92, y: 16 }}
         animate={ok === false && !quieto ? { opacity: 1, scale: 1, y: 0, x: [0, -10, 10, -6, 6, 0] } : { opacity: 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 24 }}
-        className={`w-full min-h-[180px] rounded-3xl border-2 p-6 flex flex-col justify-center cursor-grab active:cursor-grabbing ${ok === true ? bien : ok === false ? mal : "border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30"}`}
+        className={`w-full min-h-[180px] rounded-3xl border-2 p-6 flex flex-col justify-center cursor-grab active:cursor-grabbing ${ok === true ? bien : ok === false ? mal : "border-ac-pri/60 bg-ac-sup-el"}`}
       >
-        <Quote className="w-6 h-6 text-amber-600/60 mb-2" aria-hidden />
+        <Quote className="w-6 h-6 text-ac-pri-texto/60 mb-2" aria-hidden />
         <p className="text-xl font-semibold leading-snug">{vista.afirmacion}</p>
         {correccion && (
           <p className="mt-4 text-sm font-bold">{correccion.verdad ? "Es verdad." : "Es un error."}</p>
         )}
       </motion.div>
-      {!bloqueado && !quieto && <p className="text-xs text-muted-foreground mt-2">También puedes deslizar: a la derecha es verdad, a la izquierda es un error.</p>}
+      {!bloqueado && !quieto && <p className="text-xs text-ac-texto-2 mt-2">También puedes deslizar: a la derecha es verdad, a la izquierda es un error.</p>}
       <div className="grid grid-cols-2 gap-3 w-full mt-4">
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
           onClick={() => enviar(false)}
           disabled={bloqueado}
-          className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === false ? "border-rose-500 bg-rose-500/15" : "border-rose-400/70 text-rose-700 dark:text-rose-300"} disabled:opacity-70`}
+          className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === false ? "border-ac-mal-b bg-ac-mal-f" : "border-ac-mal-b/70 text-ac-mal-t "} disabled:opacity-70`}
           data-testid="verdad-error"
         >
-          <X className="w-5 h-5" /> <span data-fijo>Error</span>
+          <SignoError className="w-5 h-5" /> <span data-fijo>Error</span>
         </motion.button>
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
           onClick={() => enviar(true)}
           disabled={bloqueado}
-          className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === true ? "border-emerald-500 bg-emerald-500/15" : "border-emerald-500/70 text-emerald-700 dark:text-emerald-300"} disabled:opacity-70`}
+          className={`h-14 rounded-2xl border-2 font-bold text-lg flex items-center justify-center gap-2 ${elegida === true ? "border-ac-bien-b bg-ac-bien-f" : "border-ac-bien-b/70 text-ac-bien-t "} disabled:opacity-70`}
           data-testid="verdad-verdad"
         >
           <Check className="w-5 h-5" /> <span data-fijo>Verdad</span>
@@ -538,7 +555,7 @@ export function EncuentraError({ vista, correccion, bloqueado, alCambiar }: Prop
     <div className="flex flex-col gap-2" role="radiogroup" aria-label="Frases" data-testid="pieza-error">
       {vista.frases.map((f, k) => {
         const esMalo = correccion ? correccion.malo === k : false;
-        const cls = correccion ? (esMalo ? mal : sel === k ? "border-border opacity-80" : "border-border bg-card") : sel === k ? elegido : base;
+        const cls = correccion ? (esMalo ? mal : sel === k ? "border-ac-borde opacity-80" : "border-ac-borde bg-ac-sup") : sel === k ? elegido : base;
         return (
           <motion.button
             key={k}
@@ -550,9 +567,9 @@ export function EncuentraError({ vista, correccion, bloqueado, alCambiar }: Prop
             className={`text-left rounded-2xl border-2 px-4 py-3 text-[15px] leading-snug ${cls}`}
             data-testid={`frase-${k}`}
           >
-            <span className={esMalo ? "line-through decoration-rose-500/70" : ""}>{f}</span>
-            {esMalo && <span className="block mt-2 text-sm font-semibold text-emerald-800 dark:text-emerald-200 no-underline">Debería decir: {correccion!.correccion}</span>}
-            {correccion && !esMalo && sel === k && <span className="block mt-1 text-xs font-semibold text-muted-foreground">Esta frase está bien.</span>}
+            <span className={esMalo ? "line-through decoration-ac-mal-b/70" : ""}>{f}</span>
+            {esMalo && <span className="block mt-2 text-sm font-semibold text-ac-bien-t  no-underline">Debería decir: {correccion!.correccion}</span>}
+            {correccion && !esMalo && sel === k && <span className="block mt-1 text-xs font-semibold text-ac-texto-2">Esta frase está bien.</span>}
           </motion.button>
         );
       })}
@@ -566,10 +583,13 @@ export function Opciones({ opciones, correcta, explicas, bloqueado, alElegir, ma
   const [sel, setSel] = useState<number | null>(null);
   useEffect(() => setSel(null), [opciones.join("|")]);
   return (
-    <div className="flex flex-col gap-2" role="radiogroup">
+    <div className="flex flex-col gap-2.5" role="radiogroup">
       {opciones.map((o, k) => {
         const ok = correcta != null ? k === correcta : marcarValor ? marcarValor(k) : null;
-        const cls = correcta != null || (marcarValor && marcarValor(k) != null) ? (ok ? bien : sel === k ? mal : "border-border bg-card opacity-80") : sel === k ? elegido : base;
+        const corregida = correcta != null || (marcarValor && marcarValor(k) != null);
+        // (18-dic) como en la maqueta: la letra en su círculo, la elegida en violeta y, al comprobar, la buena en verde
+        // y la que eligió mal con su signo de exclamación
+        const estado = corregida ? (ok ? "bien" : sel === k ? "mal" : "apagada") : sel === k ? "elegida" : "normal";
         return (
           <motion.button
             key={k}
@@ -582,16 +602,20 @@ export function Opciones({ opciones, correcta, explicas, bloqueado, alElegir, ma
               setSel(k);
               alElegir(k);
             }}
-            className={`text-left rounded-2xl border-2 px-4 py-3 text-[15px] leading-snug ${cls}`}
+            disabled={bloqueado && !corregida}
+            className="ac-opcion !items-start"
+            data-estado={estado}
             data-testid={`opcion-${k}`}
           >
-            <span className="flex items-start gap-3">
-              <span className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 ${sel === k ? "border-amber-500 bg-amber-500" : "border-muted-foreground/50"}`} aria-hidden />
-              <span className="flex-1">
-                {o}
-                {explicas && <span className="block mt-1.5 text-sm text-muted-foreground">{explicas[k]}</span>}
-              </span>
+            <span className="ac-letra mt-[-2px]" aria-hidden>
+              {String.fromCharCode(65 + k)}
             </span>
+            <span className="flex-1 min-w-0">
+              {o}
+              {explicas && <span className="block mt-1.5 text-[14px] font-medium leading-[20px] text-ac-texto-2">{explicas[k]}</span>}
+            </span>
+            {estado === "bien" && <Marca ok />}
+            {estado === "mal" && <Marca ok={false} />}
           </motion.button>
         );
       })}
@@ -602,11 +626,11 @@ export function Opciones({ opciones, correcta, explicas, bloqueado, alElegir, ma
 export function Situacion({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"situacion">>) {
   return (
     <div data-testid="pieza-situacion">
-      <div className="rounded-3xl bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-indigo-950/30 border border-sky-300/50 dark:border-sky-700/50 p-4 mb-4">
-        <Quote className="w-5 h-5 text-sky-600/70 mb-1" aria-hidden />
-        <p className="text-[16px] leading-relaxed">{vista.caso}</p>
+      <div className="rounded-3xl bg-gradient-to-br from-ac-info-f to-indigo-50  dark:to-indigo-950/30 border border-ac-info-b/50  p-4 mb-4">
+        <Quote className="w-5 h-5 text-ac-info-t/70 mb-1" aria-hidden />
+        <p className="font-ac-lectura text-[17px] leading-[27px]">{vista.caso}</p>
       </div>
-      <p className="font-bold text-lg mb-3">{vista.pregunta}</p>
+      <p className="ac-pregunta mb-3">{vista.pregunta}</p>
       <Opciones opciones={vista.opciones} correcta={correccion ? correccion.correcta : null} explicas={correccion ? correccion.explicas : null} bloqueado={bloqueado} alElegir={(k) => alCambiar({ pieza: "situacion", opcion: k })} />
     </div>
   );
@@ -640,10 +664,10 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
   }, [texto]);
   // el medidor: se llena hasta el mínimo (ámbar), queda verde entre el mínimo y el máximo y rojo si se pasa
   const lleno = Math.min(1, n / Math.max(1, max));
-  const colorMedidor = n > max ? "bg-rose-500" : n >= min ? "bg-emerald-500" : "bg-amber-500";
+  const colorMedidor = n > max ? "bg-ac-mal-b" : n >= min ? "bg-ac-bien-b" : "bg-ac-pri";
   return (
     <div data-testid="pieza-explica">
-      <p className="font-bold text-lg mb-3">{pregunta}</p>
+      <p className="ac-pregunta mb-3">{pregunta}</p>
       <div className="relative">
         <textarea
           ref={ref}
@@ -651,13 +675,13 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
           onChange={(e) => setTexto(e.target.value)}
           disabled={bloqueado}
           rows={5}
-          className={`w-full rounded-2xl border-2 bg-card p-4 text-[16px] leading-relaxed focus:outline-none focus:border-amber-500 disabled:opacity-90 ${dictado.escuchando ? "border-rose-500" : "border-border"}`}
+          className={`w-full rounded-2xl border-2 bg-ac-sup p-4 text-[16px] leading-relaxed focus:outline-none focus:border-ac-pri disabled:opacity-90 ${dictado.escuchando ? "border-ac-mal-b" : "border-ac-borde"}`}
           placeholder="Escribe aquí con tus palabras…"
           aria-label={pregunta}
           data-testid="explica-texto"
         />
         {dictado.escuchando && dictado.provisorio && (
-          <p className="px-1 -mt-1 mb-1 text-[14px] italic text-muted-foreground" aria-live="polite">
+          <p className="px-1 -mt-1 mb-1 text-[14px] italic text-ac-texto-2" aria-live="polite">
             {dictado.provisorio}…
           </p>
         )}
@@ -676,39 +700,39 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
               }
             }}
             className={`relative shrink-0 h-11 rounded-full pl-3 pr-4 inline-flex items-center gap-2 text-[14px] font-bold ${
-              dictado.escuchando ? "bg-rose-600 text-white" : "border-2 border-border bg-card text-foreground hover:border-amber-500"
+              dictado.escuchando ? "bg-ac-mal-b text-white" : "border-2 border-ac-borde bg-ac-sup text-ac-texto hover:border-ac-pri"
             }`}
             aria-pressed={dictado.escuchando}
             data-testid="dictar"
             data-fijo
           >
             {dictado.escuchando && !quieto && (
-              <motion.span className="absolute inset-0 rounded-full border-2 border-rose-500" initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.35, opacity: 0 }} transition={{ duration: 1.2, repeat: Infinity }} aria-hidden />
+              <motion.span className="absolute inset-0 rounded-full border-2 border-ac-mal-b" initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.35, opacity: 0 }} transition={{ duration: 1.2, repeat: Infinity }} aria-hidden />
             )}
-            {dictado.escuchando ? <Square className="w-4 h-4" fill="currentColor" /> : <Mic className="w-5 h-5 text-amber-600" />}
+            {dictado.escuchando ? <Square className="w-4 h-4" fill="currentColor" /> : <Mic className="w-5 h-5 text-ac-pri-texto" />}
             {dictado.escuchando ? "Escuchando… toca para parar" : "Dictar"}
           </button>
         )}
         <div className="flex-1 min-w-0" data-fijo>
-          <div className="relative h-2 rounded-full bg-foreground/10 overflow-hidden" aria-hidden>
+          <div className="relative h-2 rounded-full bg-ac-texto/10 overflow-hidden" aria-hidden>
             <motion.div className={`absolute inset-y-0 left-0 rounded-full ${colorMedidor}`} initial={false} animate={{ width: `${lleno * 100}%` }} transition={{ type: "spring", stiffness: 160, damping: 22 }} />
-            <span className="absolute inset-y-0 w-0.5 bg-foreground/35" style={{ left: `${(min / Math.max(1, max)) * 100}%` }} />
+            <span className="absolute inset-y-0 w-0.5 bg-ac-texto/35" style={{ left: `${(min / Math.max(1, max)) * 100}%` }} />
           </div>
-          <p className={`text-xs mt-1 text-right ${n > max ? "text-rose-600" : n >= min ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+          <p className={`text-xs mt-1 text-right ${n > max ? "text-ac-mal-t" : n >= min ? "text-ac-bien-t " : "text-ac-texto-2"}`}>
             {n} {n === 1 ? "palabra" : "palabras"} (de {min} a {max})
           </p>
         </div>
       </div>
       {dictado.aviso && (
-        <p className="mt-1 text-[13px] font-semibold text-amber-700 dark:text-amber-300" role="status">
+        <p className="mt-1 text-[13px] font-semibold text-ac-pri-texto " role="status">
           {dictado.aviso}
         </p>
       )}
       {correccion && (
         <div className="mt-3 space-y-3">
           <div className="flex items-center gap-3">
-            <span className={`text-3xl font-black ${correccion.nota >= 80 ? "text-emerald-600" : correccion.nota >= 50 ? "text-amber-600" : "text-rose-600"}`}>{correccion.nota}</span>
-            <span className="text-sm text-muted-foreground leading-tight">de 100: lo que tu respuesta dice de las ideas de la lección</span>
+            <span className={`text-3xl font-black ${correccion.nota >= 80 ? "text-ac-bien-t" : correccion.nota >= 50 ? "text-ac-pri-texto" : "text-ac-mal-t"}`}>{correccion.nota}</span>
+            <span className="text-sm text-ac-texto-2 leading-tight">de 100: lo que tu respuesta dice de las ideas de la lección</span>
           </div>
           <ul className="space-y-1.5">
             {correccion.ideas.map((i, k) => (
@@ -716,19 +740,19 @@ export function Escribir({ pregunta, min, max, correccion, bloqueado, alCambiar 
                 <Marca ok={i.ok} medio={i.medio} />
                 <span>
                   {i.texto}
-                  {!i.ok && i.medio && <span className="ml-1 text-xs font-semibold text-amber-700 dark:text-amber-300" data-fijo>(a medias)</span>}
+                  {!i.ok && i.medio && <span className="ml-1 text-xs font-semibold text-ac-pri-texto " data-fijo>(a medias)</span>}
                 </span>
               </li>
             ))}
           </ul>
           {!!correccion.avisos?.length && (
-            <ul className="text-sm text-amber-800 dark:text-amber-200 space-y-1">
+            <ul className="text-sm text-ac-pri-texto  space-y-1">
               {correccion.avisos.map((a, k) => (
                 <li key={k}>{a}</li>
               ))}
             </ul>
           )}
-          <details className="rounded-2xl border border-border p-3" open={correccion.nota < 80}>
+          <details className="rounded-2xl border border-ac-borde p-3" open={correccion.nota < 80}>
             <summary className="font-semibold text-sm cursor-pointer">Una buena respuesta</summary>
             <p className="mt-2 text-[15px] leading-relaxed">{correccion.modelo}</p>
           </details>

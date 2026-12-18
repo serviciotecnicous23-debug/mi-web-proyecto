@@ -1,0 +1,562 @@
+/* El sistema visual de la academia «Fuego y Sabiduría» (docs/academia-diseno.md). Todo lleva el prefijo ac- para no
+   tocar el resto de la web. Los colores cambian solos con el modo oscuro. */
+
+:root {
+  --ac-fondo: #fff9f1;
+  --ac-sup: #ffffff;
+  --ac-sup-el: #fffcf7;
+  --ac-sup-2: #f4ece5;
+  --ac-borde: #ded3ca;
+  --ac-borde-f: #b9a9c8;
+  --ac-texto: #231c31;
+  --ac-texto-2: #63596e;
+  --ac-tenue: #786d7c;
+  --ac-pri: #6537b3;
+  --ac-pri-hondo: #492481;
+  --ac-pri-suave: #f1e8ff;
+  --ac-pri-texto: #6537b3;
+  --ac-fuego: #f97316;
+  --ac-oro: #e5a11a;
+  --ac-foco: #8254d0;
+  --ac-bien-f: #e5f6ed;
+  --ac-bien-t: #146044;
+  --ac-bien-b: #39a875;
+  --ac-casi-f: #fff1d6;
+  --ac-casi-t: #745015;
+  --ac-casi-b: #d49a30;
+  --ac-mal-f: #fceae5;
+  --ac-mal-t: #8b3b2f;
+  --ac-mal-b: #d87565;
+  --ac-info-f: #e5f1ff;
+  --ac-info-t: #245c91;
+  --ac-info-b: #609bd4;
+  --ac-n1: #386c92;
+  --ac-n2: #2c7469;
+  --ac-n3: #926118;
+  --ac-n4: #9d477a;
+  --ac-n5: #713eaf;
+  --ac-sombra: 0 4px 12px #3820440d;
+  --ac-escena-a: #f6e7d4;
+  --ac-escena-b: #ecd3b3;
+}
+
+.dark {
+  --ac-fondo: #181420;
+  --ac-sup: #241d2e;
+  --ac-sup-el: #2b223c;
+  --ac-sup-2: #31283f;
+  --ac-borde: #463a55;
+  --ac-borde-f: #665477;
+  --ac-texto: #f8f2ff;
+  --ac-texto-2: #c8bdd5;
+  --ac-tenue: #a69ab5;
+  --ac-pri: #7444cd;
+  --ac-pri-hondo: #50309a;
+  --ac-pri-suave: #392752;
+  --ac-pri-texto: #c7a5ff;
+  --ac-fuego: #ff9b4a;
+  --ac-oro: #ffc857;
+  --ac-foco: #b9a0ff;
+  --ac-bien-f: #203a30;
+  --ac-bien-t: #9ee5b9;
+  --ac-bien-b: #4db788;
+  --ac-casi-f: #3b3022;
+  --ac-casi-t: #e9cb8a;
+  --ac-casi-b: #c99a48;
+  --ac-mal-f: #412627;
+  --ac-mal-t: #f4b4a6;
+  --ac-mal-b: #c66e63;
+  --ac-info-f: #223349;
+  --ac-info-t: #a7d1ff;
+  --ac-info-b: #679ed2;
+  --ac-n1: #8ac5f5;
+  --ac-n2: #77d4c1;
+  --ac-n3: #f4c46c;
+  --ac-n4: #e79fcb;
+  --ac-n5: #c7a5ff;
+  --ac-sombra: 0 4px 12px #00000026;
+  --ac-escena-a: #2b2040;
+  --ac-escena-b: #1d1729;
+}
+
+@theme {
+  --color-ac-fondo: var(--ac-fondo);
+  --color-ac-sup: var(--ac-sup);
+  --color-ac-sup-el: var(--ac-sup-el);
+  --color-ac-sup-2: var(--ac-sup-2);
+  --color-ac-borde: var(--ac-borde);
+  --color-ac-borde-f: var(--ac-borde-f);
+  --color-ac-texto: var(--ac-texto);
+  --color-ac-texto-2: var(--ac-texto-2);
+  --color-ac-tenue: var(--ac-tenue);
+  --color-ac-pri: var(--ac-pri);
+  --color-ac-pri-hondo: var(--ac-pri-hondo);
+  --color-ac-pri-suave: var(--ac-pri-suave);
+  --color-ac-pri-texto: var(--ac-pri-texto);
+  --color-ac-fuego: var(--ac-fuego);
+  --color-ac-oro: var(--ac-oro);
+  --color-ac-foco: var(--ac-foco);
+  --color-ac-bien-f: var(--ac-bien-f);
+  --color-ac-bien-t: var(--ac-bien-t);
+  --color-ac-bien-b: var(--ac-bien-b);
+  --color-ac-casi-f: var(--ac-casi-f);
+  --color-ac-casi-t: var(--ac-casi-t);
+  --color-ac-casi-b: var(--ac-casi-b);
+  --color-ac-mal-f: var(--ac-mal-f);
+  --color-ac-mal-t: var(--ac-mal-t);
+  --color-ac-mal-b: var(--ac-mal-b);
+  --color-ac-info-f: var(--ac-info-f);
+  --color-ac-info-t: var(--ac-info-t);
+  --color-ac-info-b: var(--ac-info-b);
+  --color-ac-n1: var(--ac-n1);
+  --color-ac-n2: var(--ac-n2);
+  --color-ac-n3: var(--ac-n3);
+  --color-ac-n4: var(--ac-n4);
+  --color-ac-n5: var(--ac-n5);
+
+  --font-ac-titulo: 'Plus Jakarta Sans', 'Archivo', system-ui, sans-serif;
+  --font-ac-ui: 'Inter', 'Archivo', system-ui, sans-serif;
+  --font-ac-lectura: 'Source Serif 4', 'Fraunces', Georgia, serif;
+
+  --animate-ac-entra: ac-entra 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ac-sube: ac-sube 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ac-pop: ac-pop 0.4s cubic-bezier(0.34, 1.32, 0.64, 1) both;
+  --animate-ac-sacude: ac-sacude 0.42s ease-in-out both;
+}
+
+@keyframes ac-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ac-sube {
+  from {
+    opacity: 0.4;
+    transform: translateY(100%);
+  }
+}
+@keyframes ac-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes ac-sacude {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes actor-pop {
+  0% {
+    transform: scale(0.95, 1.05);
+  }
+  55% {
+    transform: scale(1.03, 0.97);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes ac-brillo {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+@layer components {
+  /* ---- letras */
+  .ac-h-pantalla {
+    font: 800 26px/32px var(--font-ac-titulo);
+    letter-spacing: -0.01em;
+  }
+  .ac-h-resultado {
+    font: 800 30px/36px var(--font-ac-titulo);
+    letter-spacing: -0.015em;
+  }
+  .ac-h-seccion {
+    font: 700 20px/26px var(--font-ac-titulo);
+  }
+  .ac-pregunta {
+    font: 700 22px/29px var(--font-ac-titulo);
+    letter-spacing: -0.005em;
+  }
+  .ac-h-tarjeta {
+    font: 700 17px/23px var(--font-ac-titulo);
+  }
+  .ac-texto {
+    font: 400 15px/23px var(--font-ac-ui);
+  }
+  .ac-lectura {
+    font: 400 18px/30px var(--font-ac-lectura);
+  }
+  .ac-cita {
+    font: 500 19px/31px var(--font-ac-lectura);
+  }
+  .ac-etiqueta {
+    font: 600 12px/16px var(--font-ac-ui);
+    letter-spacing: 0.02em;
+  }
+  .ac-cifra {
+    font: 800 28px/34px var(--font-ac-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .ac-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- botones con su borde 3D */
+  .ac-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    margin-bottom: 4px;
+    padding: 0 20px;
+    border-radius: 16px;
+    font: 700 15px/20px var(--font-ac-ui);
+    letter-spacing: 0.01em;
+    color: #fff;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--ac-pri) 88%, #fff) 0%, var(--ac-pri) 55%);
+    box-shadow:
+      0 4px 0 var(--ac-pri-hondo),
+      0 3px 8px #00000014;
+    transition:
+      transform 0.1s ease-out,
+      box-shadow 0.1s ease-out,
+      filter 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .ac-btn:hover:not(:disabled) {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 0 var(--ac-pri-hondo),
+      0 4px 10px #0000001a;
+  }
+  .ac-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      0 1px 0 var(--ac-pri-hondo),
+      0 1px 3px #00000014;
+  }
+  .ac-btn:focus-visible,
+  .ac-btn-sec:focus-visible,
+  .ac-opcion:focus-visible {
+    outline: 3px solid var(--ac-foco);
+    outline-offset: 2px;
+  }
+  .ac-btn:disabled {
+    background: var(--ac-sup-2);
+    color: var(--ac-tenue);
+    box-shadow: 0 4px 0 color-mix(in oklab, var(--ac-borde) 70%, transparent);
+    cursor: not-allowed;
+  }
+  .ac-btn-fuego {
+    background: linear-gradient(135deg, #ffda70, #ff8a24 55%, #de431d);
+    color: #3a1500;
+    box-shadow:
+      0 4px 0 #a8360f,
+      0 3px 8px #00000014;
+  }
+  .ac-btn-fuego:hover:not(:disabled) {
+    box-shadow:
+      0 5px 0 #a8360f,
+      0 4px 10px #0000001a;
+  }
+  .ac-btn-fuego:active:not(:disabled) {
+    box-shadow: 0 1px 0 #a8360f;
+  }
+  .ac-btn-sec {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    margin-bottom: 3px;
+    padding: 0 18px;
+    border-radius: 14px;
+    border: 1.5px solid var(--ac-borde);
+    background: var(--ac-sup);
+    color: var(--ac-pri-texto);
+    font: 700 15px/20px var(--font-ac-ui);
+    box-shadow: 0 3px 0 var(--ac-borde);
+    transition:
+      transform 0.1s ease-out,
+      box-shadow 0.1s ease-out,
+      background-color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ac-btn-sec:hover:not(:disabled) {
+    background: var(--ac-sup-el);
+  }
+  .ac-btn-sec:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ac-borde);
+  }
+  .ac-btn-sec:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* ---- la opción de respuesta */
+  .ac-opcion {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    margin-bottom: 3px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1.5px solid var(--ac-borde);
+    background: var(--ac-sup);
+    color: var(--ac-texto);
+    text-align: left;
+    font: 600 16px/22px var(--font-ac-ui);
+    box-shadow: 0 3px 0 var(--ac-borde);
+    transition:
+      transform 0.15s ease-out,
+      box-shadow 0.15s ease-out,
+      background-color 0.15s ease-out,
+      border-color 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ac-opcion:hover:not(:disabled) {
+    border-color: var(--ac-borde-f);
+  }
+  .ac-opcion:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ac-borde);
+  }
+  .ac-opcion[data-estado='elegida'] {
+    background: var(--ac-pri-suave);
+    border-color: var(--ac-pri);
+    box-shadow:
+      0 3px 0 var(--ac-pri),
+      0 0 0 1px var(--ac-pri) inset;
+  }
+  .ac-opcion[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    border-color: var(--ac-bien-b);
+    color: var(--ac-bien-t);
+    box-shadow:
+      0 3px 0 var(--ac-bien-b),
+      0 0 0 1px var(--ac-bien-b) inset;
+  }
+  .ac-opcion[data-estado='casi'] {
+    background: var(--ac-casi-f);
+    border-color: var(--ac-casi-b);
+    color: var(--ac-casi-t);
+    box-shadow: 0 3px 0 var(--ac-casi-b);
+  }
+  .ac-opcion[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    border-color: var(--ac-mal-b);
+    color: var(--ac-mal-t);
+    box-shadow: 0 3px 0 var(--ac-mal-b);
+  }
+  .ac-opcion:disabled {
+    cursor: default;
+  }
+  .ac-opcion[data-estado='apagada'] {
+    opacity: 0.6;
+  }
+  .ac-letra {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ac-borde);
+    background: var(--ac-sup-2);
+    font: 700 13px/1 var(--font-ac-ui);
+    color: var(--ac-texto-2);
+  }
+  .ac-opcion[data-estado='elegida'] .ac-letra {
+    background: var(--ac-pri);
+    border-color: var(--ac-pri);
+    color: #fff;
+  }
+  .ac-opcion[data-estado='bien'] .ac-letra {
+    background: var(--ac-bien-b);
+    border-color: var(--ac-bien-b);
+    color: #fff;
+  }
+  .ac-opcion[data-estado='casi'] .ac-letra {
+    background: var(--ac-casi-b);
+    border-color: var(--ac-casi-b);
+    color: #fff;
+  }
+  .ac-opcion[data-estado='mal'] .ac-letra {
+    background: var(--ac-mal-b);
+    border-color: var(--ac-mal-b);
+    color: #fff;
+  }
+
+  /* ---- el globo del personaje (papel claro en los dos modos, como en la escena) */
+  .ac-globo {
+    position: relative;
+    max-width: 220px;
+    padding: 9px 12px;
+    border-radius: 16px;
+    border: 1.5px solid #e6d9c8;
+    background: #fffdf8;
+    color: #231c31;
+    font: 600 14px/20px var(--font-ac-ui);
+    box-shadow: 0 2px 6px #2a1b3a1f;
+  }
+  .ac-globo::after {
+    content: '';
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    background: inherit;
+    border: inherit;
+    border-top: 0;
+    border-left: 0;
+    bottom: -6.5px;
+    left: var(--cola, 28px);
+    transform: rotate(45deg);
+    border-radius: 0 0 3px 0;
+  }
+  .ac-globo[data-cola='izq']::after {
+    bottom: auto;
+    top: var(--cola, 50%);
+    left: -6.5px;
+    margin-top: -5.5px;
+    transform: rotate(135deg);
+  }
+  .ac-globo[data-cola='der']::after {
+    bottom: auto;
+    left: auto;
+    top: var(--cola, 50%);
+    right: -6.5px;
+    margin-top: -5.5px;
+    transform: rotate(-45deg);
+  }
+
+  /* ---- la barra de avance */
+  .ac-barra {
+    position: relative;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--ac-sup-2);
+  }
+  .ac-barra > i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg, #9161da, var(--ac-pri));
+    transition: width 0.3s ease-out;
+  }
+  .ac-barra > i::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 3px;
+    height: 3px;
+    border-radius: 999px;
+    background: #ffffff59;
+  }
+  .ac-barra[data-completa='si'] > i {
+    background: linear-gradient(135deg, #5fd39b, var(--ac-bien-b));
+  }
+
+  /* ---- chips y tarjetas */
+  .ac-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--ac-borde);
+    background: var(--ac-sup);
+    color: var(--ac-texto);
+    font: 700 13px/1 var(--font-ac-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .ac-tarjeta {
+    border-radius: 16px;
+    border: 1px solid var(--ac-borde);
+    background: var(--ac-sup);
+    box-shadow: var(--ac-sombra);
+  }
+
+  /* ---- la escena de la práctica (el fondo pintado va encima de este degradado cuando lo hay) */
+  .ac-escena {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    background:
+      radial-gradient(120% 90% at 30% 10%, #ffd9a033 0%, transparent 60%),
+      linear-gradient(180deg, var(--ac-escena-a), var(--ac-escena-b));
+    box-shadow:
+      inset 0 0 0 1px #ffffff14,
+      var(--ac-sombra);
+  }
+  .ac-escena::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 22%;
+    background: linear-gradient(180deg, transparent, #00000014);
+    pointer-events: none;
+  }
+  /* la luz cálida de la lámpara (arriba a la izquierda) y la penumbra de los lados */
+  .ac-escena-luz {
+    background:
+      radial-gradient(60% 80% at 18% 30%, #ffc56a40 0%, transparent 70%),
+      radial-gradient(50% 70% at 85% 20%, #b78cff1f 0%, transparent 70%),
+      linear-gradient(90deg, #00000014, transparent 18%, transparent 82%, #00000014);
+  }
+  /* la mesa de madera delante de los personajes */
+  .ac-mesa {
+    border-radius: 10px 10px 0 0;
+    background:
+      linear-gradient(180deg, #ffffff38 0, #ffffff38 2px, transparent 2px),
+      repeating-linear-gradient(90deg, #00000000 0 46px, #0000000d 46px 48px),
+      linear-gradient(180deg, #c98a52 0%, #a9683a 38%, #8c522c 100%);
+    box-shadow: 0 -3px 8px #2a160c40;
+  }
+  .dark .ac-mesa {
+    background:
+      linear-gradient(180deg, #ffffff26 0, #ffffff26 2px, transparent 2px),
+      repeating-linear-gradient(90deg, #00000000 0 46px, #00000014 46px 48px),
+      linear-gradient(180deg, #8a5634 0%, #6b3f24 40%, #4f2d19 100%);
+    box-shadow: 0 -3px 10px #00000059;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-btn,
+  .ac-btn-sec,
+  .ac-opcion {
+    transition: none;
+  }
+}

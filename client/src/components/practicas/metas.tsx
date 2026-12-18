@@ -64,7 +64,7 @@ function FilaMeta({
     <li className="flex items-center gap-3" data-testid={`meta-${m.id}`} data-hecha={hecha ? "si" : "no"}>
       <span
         className={`relative shrink-0 rounded-2xl flex items-center justify-center transition-colors duration-300 ${compacta ? "w-9 h-9" : "w-11 h-11"} ${
-          hecha ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/30" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+          hecha ? "bg-ac-bien-b text-white shadow-md shadow-ac-bien-b/30" : "bg-ac-oro/15 text-ac-casi-t "
         }`}
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -82,19 +82,19 @@ function FilaMeta({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className={`font-bold leading-tight ${compacta ? "text-[14px]" : "text-[15px]"}`}>{def.texto}</p>
-          <span className="shrink-0 inline-flex items-center gap-0.5 text-[13px] font-extrabold tabular-nums text-amber-700 dark:text-amber-300">
+          <span className="shrink-0 inline-flex items-center gap-0.5 text-[13px] font-extrabold tabular-nums text-ac-casi-t ">
             <Flame className="w-3.5 h-3.5" fill="currentColor" fillOpacity={0.3} aria-hidden />+{m.premio}
           </span>
         </div>
-        <div className="mt-1.5 h-2.5 rounded-full bg-foreground/10 overflow-hidden">
+        <div className="mt-1.5 h-2.5 rounded-full bg-ac-texto/10 overflow-hidden">
           <motion.div
-            className={`h-full rounded-full ${hecha ? "bg-emerald-500" : "bg-gradient-to-r from-amber-400 to-orange-500"}`}
+            className={`h-full rounded-full ${hecha ? "bg-ac-bien-b" : "bg-gradient-to-r from-amber-400 to-orange-500"}`}
             initial={false}
             animate={{ width: `${Math.max(4, pct * 100)}%` }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           />
         </div>
-        <p className={`mt-1 text-xs ${hecha ? "font-bold text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}>
+        <p className={`mt-1 text-xs ${hecha ? "font-bold text-ac-bien-t " : "text-ac-texto-2"}`}>
           {hecha ? (festejar ? "¡Cumplida con esta práctica!" : "¡Cumplida!") : cuantoLleva(m)}
         </p>
       </div>
@@ -116,7 +116,7 @@ function Bono({ d, festejar = false, listo = true, retraso = 0 }: { d: MetasDelD
       animate={hecho && festejar && !quieto ? { scale: [1, 1.06, 1] } : undefined}
       transition={{ duration: 0.5 }}
       className={`mt-4 flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-500 ${
-        hecho ? "bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25" : "bg-amber-500/10"
+        hecho ? "bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25" : "bg-ac-oro/15"
       }`}
       data-testid="metas-bono"
       data-hecho={hecho ? "si" : "no"}
@@ -124,7 +124,7 @@ function Bono({ d, festejar = false, listo = true, retraso = 0 }: { d: MetasDelD
       <Flame className={`w-7 h-7 shrink-0 ${hecho ? "" : "text-orange-500"}`} fill="currentColor" fillOpacity={hecho ? 0.45 : 0.2} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-extrabold leading-snug">{hecho ? "¡Cumpliste las tres metas de hoy!" : "Bono por cumplir las tres"}</p>
-        {!hecho && <p className="text-xs text-muted-foreground">{`${hechas} de 3 cumplidas`}</p>}
+        {!hecho && <p className="text-xs text-ac-texto-2">{`${hechas} de 3 cumplidas`}</p>}
       </div>
       <span className="font-black tabular-nums">+{d.bono.premio}</span>
     </motion.div>
@@ -138,14 +138,14 @@ export function TarjetaMetas({ activo, className = "" }: { activo: boolean; clas
   if (!activo || !d || d.metas.length === 0) return null;
   const quedan = horasQuedan();
   return (
-    <section className={`rounded-3xl border border-border bg-card p-4 shadow-sm ${className}`} data-testid="metas-del-dia">
+    <section className={`rounded-3xl border border-ac-borde bg-ac-sup p-4 shadow-sm ${className}`} data-testid="metas-del-dia">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-bold flex items-center gap-2">
-          <Target className="w-5 h-5 text-amber-600" aria-hidden /> Metas de hoy
+          <Target className="w-5 h-5 text-ac-casi-t" aria-hidden /> Metas de hoy
         </h2>
-        <span className="text-xs font-semibold text-muted-foreground">{quedan > 1 ? `Quedan ${quedan} horas` : "Queda menos de una hora"}</span>
+        <span className="text-xs font-semibold text-ac-texto-2">{quedan > 1 ? `Quedan ${quedan} horas` : "Queda menos de una hora"}</span>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">Cada meta te da puntos de fuego. Mañana tendrás otras.</p>
+      <p className="mt-1 text-sm text-ac-texto-2">Cada meta te da puntos de fuego. Mañana tendrás otras.</p>
       <ul className="mt-4 grid gap-4">
         {d.metas.map((m) => (
           <FilaMeta key={m.id} m={m} />
@@ -183,9 +183,9 @@ export function MetasDelResultado({ metas }: { metas: MetasDelDia }) {
   if (metas.nuevas.length === 0 && !metas.bonoNuevo && metas.bono.hecho) return null;
   let orden = 0;
   return (
-    <div ref={caja} className="mt-4 text-left rounded-3xl border border-border bg-card/80 p-4" data-testid="resultado-metas">
+    <div ref={caja} className="mt-4 text-left rounded-3xl border border-ac-borde bg-ac-sup/80 p-4" data-testid="resultado-metas">
       <p className="font-bold flex items-center gap-2">
-        <Target className="w-4 h-4 text-amber-600" aria-hidden /> {metas.nuevas.length > 0 ? "¡Avanzaste en tus metas de hoy!" : "Tus metas de hoy"}
+        <Target className="w-4 h-4 text-ac-casi-t" aria-hidden /> {metas.nuevas.length > 0 ? "¡Avanzaste en tus metas de hoy!" : "Tus metas de hoy"}
       </p>
       <ul className="mt-3 grid gap-3">
         {metas.metas.map((m) => {

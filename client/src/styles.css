@@ -1,5 +1,6 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
+@import './academia.css';
 
 /* Mismas rutas que el `content` de la configuración de Tailwind 3. */
 @source '../index.html';

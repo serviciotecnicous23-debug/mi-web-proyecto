@@ -147,27 +147,27 @@ export function AsiSeJuega({ vista, primera, alCerrar }: { vista: ItemVista; pri
         exit={quieto ? undefined : { y: "100%" }}
         transition={{ type: "spring", stiffness: 320, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-background border border-border px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-ac-fondo border border-ac-borde px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
         data-testid="asi-se-juega"
       >
         <div className="flex items-center gap-3">
-          <span className="w-14 h-14 shrink-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/25">
+          <span className="w-14 h-14 shrink-0 rounded-2xl bg-gradient-to-br from-[#9161DA] to-ac-pri text-white flex items-center justify-center shadow-[0_4px_0_var(--ac-pri-hondo)]">
             <Icono className="w-7 h-7" />
           </span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">{primera ? "Nueva forma de jugar" : "Así se juega"}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto ">{primera ? "Nueva forma de jugar" : "Así se juega"}</p>
             <p className="text-2xl font-black leading-tight">{nombreForma(vista)}</p>
           </div>
         </div>
         <ol className="mt-4 space-y-2.5">
           {(forma?.pasos ?? []).map((p, k) => (
             <motion.li key={k} initial={quieto ? false : { opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: quieto ? 0 : 0.12 + k * 0.12 }} className="flex items-start gap-3">
-              <span className="w-7 h-7 shrink-0 rounded-full bg-amber-500 text-white text-sm font-black flex items-center justify-center">{k + 1}</span>
+              <span className="w-7 h-7 shrink-0 rounded-full bg-ac-pri text-white text-sm font-black flex items-center justify-center">{k + 1}</span>
               <span className="text-[16px] leading-snug pt-0.5">{p}</span>
             </motion.li>
           ))}
         </ol>
-        <button type="button" onClick={alCerrar} autoFocus className="mt-5 w-full h-12 rounded-2xl font-black text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600" data-testid="entendido">
+        <button type="button" onClick={alCerrar} autoFocus className="ac-btn mt-5 w-full text-[17px]" data-testid="entendido">
           {primera ? "¡Entendido, a jugar!" : "Entendido"}
         </button>
       </motion.div>
@@ -180,15 +180,15 @@ export function TarjetaModalidad({ modalidad, children }: { modalidad: Modalidad
   const Icono = ICONO_MODALIDAD[modalidad];
   const m = NOMBRE_MODALIDAD[modalidad];
   return (
-    <div className="mt-5 mx-auto max-w-sm rounded-2xl border-2 border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-3 text-left" data-testid="modalidad">
+    <div className="mt-5 mx-auto max-w-sm rounded-2xl border-2 border-ac-pri/60 bg-ac-pri-suave/70  px-4 py-3 text-left" data-testid="modalidad">
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 shrink-0 rounded-xl bg-amber-500 text-white flex items-center justify-center">
+        <span className="w-10 h-10 shrink-0 rounded-xl bg-ac-pri text-white flex items-center justify-center">
           <Icono className="w-5 h-5" />
         </span>
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Modalidad de esta vez</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto ">Modalidad de esta vez</p>
           <p className="font-black leading-tight">{m.nombre}</p>
-          <p className="text-sm text-muted-foreground leading-snug mt-0.5">{m.regla}</p>
+          <p className="text-sm text-ac-texto-2 leading-snug mt-0.5">{m.regla}</p>
         </div>
       </div>
       {children && <div className="mt-3">{children}</div>}
