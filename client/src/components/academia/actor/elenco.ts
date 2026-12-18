@@ -39,8 +39,8 @@ export const ELENCO: Record<IdActor, FichaActor> = {
   ciervo: { id: "ciervo", nombre: "Ciervo", papel: "companero", lema: "Busca el agua viva: le encanta aprender.", corte: "cuerpo", tono: "#E3C29B", foto: { atento: { x: 0.21, y: 0.35, z: 0.4 } } },
   hormiga: { id: "hormiga", nombre: "Hormiga", papel: "companero", lema: "Constante y trabajadora: un poco cada día.", corte: "cuerpo", tono: "#E8A08F", foto: { atento: { x: 0.17, y: 0.39, z: 0.46 } } },
   abeja: { id: "abeja", nombre: "Abeja", papel: "companero", lema: "Dulce y diligente: junta lo mejor de cada lección.", corte: "cuerpo", tono: "#FFD66B", foto: { atento: { x: 0.26, y: 0.4, z: 0.56 } } },
-  pez: { id: "pez", nombre: "Pez", papel: "companero", lema: "Alegre y sencillo: nada contigo hasta el final.", corte: "cuerpo", tono: "#8FD3E8" },
-  camello: { id: "camello", nombre: "Camello", papel: "companero", lema: "Resistente: te acompaña en los caminos largos.", corte: "cuerpo", tono: "#E6C48F" },
+  pez: { id: "pez", nombre: "Pez", papel: "companero", lema: "Alegre y sencillo: nada contigo hasta el final.", corte: "cuerpo", tono: "#8FD3E8", foto: { atento: { x: 0.2, y: 0.23, z: 0.46 } } },
+  camello: { id: "camello", nombre: "Camello", papel: "companero", lema: "Resistente: te acompaña en los caminos largos.", corte: "cuerpo", tono: "#E6C48F", foto: { atento: { x: 0.28, y: 0.19, z: 0.44 } } },
   buey: { id: "buey", nombre: "Buey", papel: "companero", lema: "Fuerte y servicial: carga contigo lo difícil.", corte: "cuerpo", tono: "#C7A98C" },
   pablo: { id: "pablo", nombre: "Pablo", papel: "maestro", lema: "El maestro de la doctrina y de las misiones.", corte: "medio", tono: "#C9A7F5" },
   salomon: { id: "salomon", nombre: "Salomón", papel: "maestro", lema: "El maestro de la sabiduría y del liderazgo.", corte: "medio", tono: "#F5D27A" },
@@ -61,6 +61,11 @@ export function datosDe(id: IdActor): DatosActor | null {
 
 /** Si ya tiene su dibujo (los que faltan se ven con la llama mientras tanto). */
 export const tieneDibujo = (id: IdActor) => !!datosDe(id)?.poses && Object.keys(datosDe(id)!.poses).length > 0;
+/**
+ * (18-dic) Si ya puede enseñar una lección: tiene su hoja de reposo y explicación (con ojos y boca que se mueven). Con solo
+ * los gestos, su «reposo» sería otro gesto (la mano en la oreja, por ejemplo) y se vería raro durante toda la lección.
+ */
+export const puedeEnsenar = (id: IdActor) => !!datosDe(id)?.poses?.reposo && !!datosDe(id)?.poses?.explica;
 
 // ---------------------------------------------------------------- de los estados a las poses
 
