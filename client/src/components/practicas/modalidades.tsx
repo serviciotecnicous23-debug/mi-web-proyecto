@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { sonarCaja } from "./sonido";
-import { DoorClosed, DoorOpen, Gift, KeyRound, Lock, PackageOpen, Play, ShieldCheck, ShipWheel, Sparkles, Trophy } from "lucide-react";
+import { DoorClosed, DoorOpen, Gift, KeyRound, Lock, PackageOpen, Play, ShieldCheck, ShipWheel, Star, Trophy } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, codigoCandado, gajoRuleta, premioCaja, premioDe, premiosConcurso, salioBien, segurosConcurso,
   type ClaveDesafio, type IntentoVista,
@@ -34,19 +34,19 @@ export function EscaleraDePremios({ total, escalon }: { total: number; escalon: 
         const seguro = seguros.includes(n);
         return (
           <div key={k} className="flex flex-col items-center gap-0.5">
-            {seguro ? <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden /> : <span className="h-3.5" aria-hidden />}
+            {seguro ? <ShieldCheck className="w-3.5 h-3.5 text-ac-bien-t " aria-hidden /> : <span className="h-3.5" aria-hidden />}
             <motion.span
               initial={false}
               animate={aqui && !quieto ? { boxShadow: ["0 0 0px rgba(251,191,36,0)", "0 0 14px rgba(251,191,36,0.85)", "0 0 4px rgba(251,191,36,0.4)"] } : { boxShadow: "0 0 0px rgba(251,191,36,0)" }}
               transition={aqui && !quieto ? { duration: 1.6, repeat: Infinity, repeatType: "reverse" } : { duration: 0 }}
               className={`w-10 rounded-lg flex items-end justify-center pb-1 text-[12px] font-black tabular-nums ${
                 aqui
-                  ? "bg-gradient-to-t from-orange-600 to-amber-400 text-white ring-2 ring-amber-300"
+                  ? "bg-gradient-to-t from-orange-600 to-amber-400 text-white ring-2 ring-ac-oro"
                   : pasado
-                    ? "bg-amber-500/25 text-amber-900 dark:text-amber-100"
+                    ? "bg-ac-oro/15 text-ac-casi-t "
                     : seguro
-                      ? "border-2 border-dashed border-emerald-500/60 text-emerald-800 dark:text-emerald-200"
-                      : "bg-foreground/8 text-muted-foreground"
+                      ? "border-2 border-dashed border-ac-bien-b/60 text-ac-bien-t "
+                      : "bg-ac-texto/8 text-ac-texto-2"
               }`}
               style={{ height: 26 + Math.min(k, 11) * 4 }}
             >
@@ -72,7 +72,7 @@ export function Candado({ intentoId, total, encendidas, abierto = false }: { int
         initial={false}
         animate={abierto && !quieto ? { y: -6, rotate: -14 } : { y: abierto ? -6 : 0, rotate: abierto ? -14 : 0 }}
         style={{ originX: 0, originY: 1 }}
-        className={`block w-14 h-8 rounded-t-full border-[6px] border-b-0 ${abierto ? "border-emerald-500" : "border-zinc-400 dark:border-zinc-500"}`}
+        className={`block w-14 h-8 rounded-t-full border-[6px] border-b-0 ${abierto ? "border-ac-bien-b" : "border-zinc-400 dark:border-zinc-500"}`}
       />
       <div className="-mt-0.5 rounded-2xl bg-gradient-to-b from-zinc-700 to-zinc-900 border border-zinc-600 px-2.5 py-2 flex flex-wrap justify-center gap-1.5 max-w-[296px] shadow-md">
         {codigo.map((d, k) => {
@@ -83,7 +83,7 @@ export function Candado({ intentoId, total, encendidas, abierto = false }: { int
               initial={false}
               animate={luz && !quieto ? { scale: [1, 1.18, 1] } : { scale: 1 }}
               transition={{ duration: 0.35 }}
-              className={`w-8 h-10 rounded-lg flex items-center justify-center text-lg font-black tabular-nums ${luz ? "bg-amber-400 text-amber-950 shadow-[0_0_12px_rgba(251,191,36,0.75)]" : "bg-zinc-800 text-zinc-500 border border-zinc-600"}`}
+              className={`w-8 h-10 rounded-lg flex items-center justify-center text-lg font-black tabular-nums ${luz ? "bg-ac-oro text-ac-casi-t shadow-[0_0_12px_rgba(251,191,36,0.75)]" : "bg-zinc-800 text-zinc-500 border border-zinc-600"}`}
             >
               {luz ? d : "•"}
             </motion.span>
@@ -102,7 +102,7 @@ export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: n
   const seguro = escalon > 0 && segurosConcurso(total).includes(escalon);
   const premio = premioDe(escalon, total);
   return (
-    <span className={`${chip} ${escalon ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white" : "bg-foreground/10 text-muted-foreground"}`} aria-label={`Premio del concurso: ${premio} puntos${seguro ? ", asegurado" : ""}`} data-testid="concurso">
+    <span className={`${chip} ${escalon ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={`Premio del concurso: ${premio} puntos${seguro ? ", asegurado" : ""}`} data-testid="concurso">
       <Trophy className="w-3.5 h-3.5" />
       {premio}
       {seguro && <ShieldCheck className="w-3.5 h-3.5" />}
@@ -112,7 +112,7 @@ export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: n
 
 export function RuletaDeArriba({ clave }: { clave: ClaveDesafio | null }) {
   return (
-    <span className={`${chip} ${clave === "oro" ? "bg-gradient-to-r from-yellow-300 to-amber-500 text-amber-950" : clave ? "bg-amber-500 text-white" : "bg-foreground/10 text-muted-foreground"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
+    <span className={`${chip} ${clave === "oro" ? "bg-gradient-to-r from-yellow-300 to-amber-500 text-ac-casi-t" : clave ? "bg-ac-oro text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
       <ShipWheel className="w-3.5 h-3.5" />
       {clave ? DESAFIOS[clave].corto : ""}
     </span>
@@ -121,7 +121,7 @@ export function RuletaDeArriba({ clave }: { clave: ClaveDesafio | null }) {
 
 export function CajasDeArriba({ abiertas, total }: { abiertas: number; total: number }) {
   return (
-    <span className={`${chip} bg-foreground/10 text-amber-700 dark:text-amber-300`} aria-label={`Cajas abiertas: ${abiertas} de ${total}`} data-testid="cajas-arriba">
+    <span className={`${chip} bg-ac-texto/10 text-ac-casi-t `} aria-label={`Cajas abiertas: ${abiertas} de ${total}`} data-testid="cajas-arriba">
       <Gift className="w-3.5 h-3.5" />
       {abiertas}/{total}
     </span>
@@ -130,7 +130,7 @@ export function CajasDeArriba({ abiertas, total }: { abiertas: number; total: nu
 
 export function CandadoDeArriba({ encendidas, total }: { encendidas: number; total: number }) {
   return (
-    <span className={`${chip} bg-zinc-800 text-amber-300 dark:bg-zinc-700`} aria-label={`Candado: ${encendidas} de ${total} números`} data-testid="candado-arriba">
+    <span className={`${chip} bg-zinc-800 text-ac-casi-t dark:bg-zinc-700`} aria-label={`Candado: ${encendidas} de ${total} números`} data-testid="candado-arriba">
       <KeyRound className="w-3.5 h-3.5" />
       {encendidas}/{total}
     </span>
@@ -196,7 +196,7 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
   const oro = clave === "oro";
   return (
     <div className="text-center pt-2" data-testid="pantalla-ruleta">
-      <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+      <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t ">
         Ruleta de desafíos · Actividad {n + 1} de {total}
       </p>
       <h2 className="mt-1 text-[26px] font-black leading-tight">{estado === "hecha" ? (oro ? "¡Pregunta de oro!" : "¡Te tocó un desafío!") : "Gira la ruleta"}</h2>
@@ -218,17 +218,17 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
       {estado === "hecha" ? (
         <motion.div initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div
-            className={`mt-5 mx-auto max-w-sm rounded-2xl border-2 px-4 py-3 text-left flex items-start gap-3 ${oro ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40" : "border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/30"}`}
+            className={`mt-5 mx-auto max-w-sm rounded-2xl border-2 px-4 py-3 text-left flex items-start gap-3 ${oro ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40" : "border-ac-oro/60 bg-ac-oro/15 "}`}
             role="status"
             data-testid="desafio"
           >
-            <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center text-lg font-black ${oro ? "bg-gradient-to-br from-yellow-300 to-amber-500 text-amber-950" : "bg-amber-500 text-white"}`}>
-              {oro ? <Sparkles className="w-6 h-6" /> : d.corto}
+            <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center text-lg font-black ${oro ? "bg-gradient-to-br from-yellow-300 to-amber-500 text-ac-casi-t" : "bg-ac-oro text-white"}`}>
+              {oro ? <Star className="w-6 h-6" fill="currentColor" fillOpacity={0.35} /> : d.corto}
             </span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Tu desafío en esta actividad</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-ac-casi-t ">Tu desafío en esta actividad</p>
               <p className="font-black leading-tight">{d.nombre}</p>
-              <p className="text-sm text-muted-foreground leading-snug mt-0.5">{d.detalle}</p>
+              <p className="text-sm text-ac-texto-2 leading-snug mt-0.5">{d.detalle}</p>
             </div>
           </div>
           <button type="button" onClick={alJugar} autoFocus className="mt-5 h-14 px-8 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2 shadow-lg shadow-orange-500/25" data-testid="ruleta-jugar">
@@ -246,7 +246,7 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
           <ShipWheel className="w-5 h-5" /> {estado === "girando" ? "Girando…" : "Girar la ruleta"}
         </button>
       )}
-      <p className="mt-3 text-xs text-muted-foreground">Los desafíos son solo puntos: tu nota no cambia.</p>
+      <p className="mt-3 text-xs text-ac-texto-2">Los desafíos son solo puntos: tu nota no cambia.</p>
     </div>
   );
 }
@@ -307,12 +307,12 @@ export function PantallaCajas({
   };
   return (
     <div data-testid="pantalla-cajas">
-      <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+      <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t ">
         Abre las cajas · {abiertas} de {total} abiertas
       </p>
       <h2 className="mt-1 text-[26px] font-black leading-tight">{abiertas ? "Elige la próxima caja" : primeroRelampago ? "Empieza por la caja que brilla" : "Elige una caja"}</h2>
-      <p className="mt-1 text-[15px] text-muted-foreground leading-snug">Cada caja guarda una actividad y un premio. Si te sale bien, el premio es tuyo; algunas esconden ×2.</p>
-      {hayReglas && <p className="mt-1 text-xs text-muted-foreground">El Relámpago va primero y «Explícalo» al final; las demás, en el orden que quieras.</p>}
+      <p className="mt-1 text-[15px] text-ac-texto-2 leading-snug">Cada caja guarda una actividad y un premio. Si te sale bien, el premio es tuyo; algunas esconden ×2.</p>
+      {hayReglas && <p className="mt-1 text-xs text-ac-texto-2">El Relámpago va primero y «Explícalo» al final; las demás, en el orden que quieras.</p>}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         {intento.items.map((it, k) => {
           const caja = premioCaja(intento.id, k, total);
@@ -322,7 +322,7 @@ export function PantallaCajas({
             return (
               <div
                 key={k}
-                className={`min-h-[112px] rounded-2xl border-2 px-1.5 py-2 flex flex-col items-center justify-center text-center ${gano ? "border-emerald-500 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100" : "border-border bg-muted/50 text-muted-foreground"}`}
+                className={`min-h-[112px] rounded-2xl border-2 px-1.5 py-2 flex flex-col items-center justify-center text-center ${gano ? "border-ac-bien-b bg-ac-bien-f text-ac-bien-t " : "border-ac-borde bg-ac-sup-2/50 text-ac-texto-2"}`}
                 aria-label={`Caja ${k + 1}, abierta: ${gano ? `ganaste ${premio}` : `vacía, guardaba ${premio}`}`}
                 data-testid={`caja-${k}`}
               >
@@ -363,8 +363,8 @@ export function PantallaCajas({
                       : undefined
               }
               className={`relative min-h-[112px] rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center overflow-visible ${
-                abrir[k] ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-md shadow-orange-500/25" : "bg-muted text-muted-foreground border-2 border-dashed border-border"
-              } ${sigue ? "ring-4 ring-amber-300/70" : ""} ${esta ? "z-10 ring-4 ring-yellow-200" : ""}`}
+                abrir[k] ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-md shadow-orange-500/25" : "bg-ac-sup-2 text-ac-texto-2 border-2 border-dashed border-ac-borde"
+              } ${sigue ? "ring-4 ring-ac-oro/70" : ""} ${esta ? "z-10 ring-4 ring-yellow-200" : ""}`}
               aria-label={abrir[k] ? `Abrir la caja ${k + 1}` : `Caja ${k + 1}: ${porque[k] ?? "cerrada"}`}
               data-testid={`caja-${k}`}
             >
@@ -438,19 +438,19 @@ export function TiraModalidad({ tira, intentoId }: { tira: Tira; intentoId: numb
               ? `Te quedas en ${premio} puntos.`
               : "Sigues al pie de la escalera.";
       return (
-        <Recuadro icono={<Trophy className="w-4 h-4 text-amber-600" />}>
+        <Recuadro icono={<Trophy className="w-4 h-4 text-ac-casi-t" />}>
           <p className="text-[14px] font-bold leading-snug">{texto}</p>
           <div className="mt-2">
             <EscaleraDePremios total={tira.total} escalon={tira.ahora} />
           </div>
-          {tira.final != null && <p className="mt-2 text-[15px] font-black text-amber-700 dark:text-amber-300">{tira.final ? `¡Te llevas ${tira.final} puntos del concurso!` : "Esta vez el concurso termina sin premio."}</p>}
+          {tira.final != null && <p className="mt-2 text-[15px] font-black text-ac-casi-t ">{tira.final ? `¡Te llevas ${tira.final} puntos del concurso!` : "Esta vez el concurso termina sin premio."}</p>}
         </Recuadro>
       );
     }
     case "ruleta": {
       const d = DESAFIOS[tira.clave];
       return (
-        <Recuadro icono={<ShipWheel className="w-4 h-4 text-amber-600" />}>
+        <Recuadro icono={<ShipWheel className="w-4 h-4 text-ac-casi-t" />}>
           <p className="text-[14px] font-bold leading-snug">
             {tira.gano ? `¡Desafío cumplido! ${d.nombre}: +${tira.gano} puntos.` : `El desafío (${d.nombre}) no salió esta vez: se gana con el 80 % o más.`}
           </p>
@@ -460,7 +460,7 @@ export function TiraModalidad({ tira, intentoId }: { tira: Tira; intentoId: numb
     case "cajas": {
       const premio = tira.caja.doble ? "×2" : `+${tira.caja.valor}`;
       return (
-        <Recuadro icono={tira.gano ? <PackageOpen className="w-4 h-4 text-emerald-600" /> : <Gift className="w-4 h-4 text-muted-foreground" />}>
+        <Recuadro icono={tira.gano ? <PackageOpen className="w-4 h-4 text-ac-bien-t" /> : <Gift className="w-4 h-4 text-ac-texto-2" />}>
           <p className="text-[14px] font-bold leading-snug">
             {tira.gano ? `La caja ${tira.n + 1} guardaba ${premio}: ¡+${tira.gano} puntos para ti!` : `La caja ${tira.n + 1} guardaba ${premio}, pero esta vez no salió (se gana con el 80 % o más).`}
           </p>
@@ -469,7 +469,7 @@ export function TiraModalidad({ tira, intentoId }: { tira: Tira; intentoId: numb
     }
     case "escape":
       return (
-        <Recuadro icono={tira.final ? <DoorOpen className="w-4 h-4 text-emerald-600" /> : tira.final === false ? <DoorClosed className="w-4 h-4 text-rose-600" /> : <KeyRound className="w-4 h-4 text-amber-600" />}>
+        <Recuadro icono={tira.final ? <DoorOpen className="w-4 h-4 text-ac-bien-t" /> : tira.final === false ? <DoorClosed className="w-4 h-4 text-ac-mal-t" /> : <KeyRound className="w-4 h-4 text-ac-casi-t" />}>
           <p className="text-[14px] font-bold leading-snug">
             {tira.final === true
               ? `¡Escapaste! El código abrió la puerta: +${ESCAPE.premio} puntos.`

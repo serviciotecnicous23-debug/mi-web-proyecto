@@ -56,31 +56,31 @@ export function ResultadoDelTutor({
       </div>
       <h2 className="mt-1 text-3xl font-black">{titulo}</h2>
       <p className="mt-2 inline-flex items-center gap-2 text-lg font-bold" data-testid="resultado-tutor-corregidas">
-        <CheckCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+        <CheckCheck className="w-6 h-6 text-ac-bien-t " />
         {t.total === 1 ? (t.corregidas === 1 ? "Corregiste la actividad" : "Todavía no salió") : `Corregiste ${t.corregidas} de ${t.total}`}
       </p>
-      {t.medias > 0 && <p className="text-sm text-muted-foreground">{t.medias === 1 ? "Una quedó a medias." : `${t.medias} quedaron a medias.`}</p>}
+      {t.medias > 0 && <p className="text-sm text-ac-texto-2">{t.medias === 1 ? "Una quedó a medias." : `${t.medias} quedaron a medias.`}</p>}
 
       <motion.div
         initial={quieto ? false : { scale: 0.7, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 16, delay: 0.5 }}
-        className="mt-4 rounded-3xl border border-sky-500/35 bg-sky-500/[0.07] p-4"
+        className="mt-4 rounded-3xl border border-ac-info-b/35 bg-ac-info-b/[0.07] p-4"
         data-testid="resultado-tutor-puntos"
       >
-        <p className="text-3xl font-black text-sky-700 dark:text-sky-300 tabular-nums">{`+${t.puntos}`}</p>
+        <p className="text-3xl font-black text-ac-info-t  tabular-nums">{`+${t.puntos}`}</p>
         <p className="text-sm font-semibold">{t.puntos === 1 ? "punto del tutor" : "puntos del tutor"}</p>
-        <div className="mt-3 h-2.5 rounded-full bg-foreground/10 overflow-hidden" role="progressbar" aria-valuenow={t.hoy} aria-valuemin={0} aria-valuemax={t.tope} aria-label="Los puntos del tutor de hoy">
-          <motion.div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-indigo-500" initial={quieto ? false : { width: 0 }} animate={{ width: `${Math.min(100, (t.hoy / Math.max(1, t.tope)) * 100)}%` }} transition={{ duration: 0.9, delay: 0.8 }} />
+        <div className="mt-3 h-2.5 rounded-full bg-ac-texto/10 overflow-hidden" role="progressbar" aria-valuenow={t.hoy} aria-valuemin={0} aria-valuemax={t.tope} aria-label="Los puntos del tutor de hoy">
+          <motion.div className="h-full rounded-full bg-gradient-to-r from-ac-info-b to-indigo-500" initial={quieto ? false : { width: 0 }} animate={{ width: `${Math.min(100, (t.hoy / Math.max(1, t.tope)) * 100)}%` }} transition={{ duration: 0.9, delay: 0.8 }} />
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">{`Hoy llevas ${t.hoy} de ${t.tope} puntos del tutor.`}</p>
-        {llego && <p className="mt-1 text-xs font-semibold text-sky-800 dark:text-sky-200">Llegaste al tope de hoy: mañana puedes ganar más.</p>}
+        <p className="mt-1.5 text-xs text-ac-texto-2">{`Hoy llevas ${t.hoy} de ${t.tope} puntos del tutor.`}</p>
+        {llego && <p className="mt-1 text-xs font-semibold text-ac-info-t ">Llegaste al tope de hoy: mañana puedes ganar más.</p>}
       </motion.div>
 
       {(t.bonos.length > 0 || t.notas.length > 0) && (
-        <div className="mt-4 text-left rounded-3xl border border-emerald-500/35 bg-emerald-500/[0.07] p-4" data-testid="resultado-tutor-nota">
+        <div className="mt-4 text-left rounded-3xl border border-ac-bien-b/35 bg-ac-bien-b/[0.07] p-4" data-testid="resultado-tutor-nota">
           <p className="font-bold flex items-center gap-1.5">
-            <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Lo que subió en tus notas
+            <TrendingUp className="w-4 h-4 text-ac-bien-t " /> Lo que subió en tus notas
           </p>
           <ul className="mt-2 space-y-1.5 text-[14px]">
             {t.bonos.map((b) => (
@@ -90,7 +90,7 @@ export function ResultadoDelTutor({
               <li key={`n-${x.materia}`} className="font-semibold">{`Tu nota de «${x.titulo}»: de ${x.antes ?? 0} a ${x.ahora ?? 0}.`}</li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">El tutor suma 1 a tu nota de prácticas por cada lección que corriges con él, hasta 3 por materia.</p>
+          <p className="mt-2 text-xs text-ac-texto-2">El tutor suma 1 a tu nota de prácticas por cada lección que corriges con él, hasta 3 por materia.</p>
         </div>
       )}
 
@@ -105,7 +105,7 @@ export function ResultadoDelTutor({
           <button
             type="button"
             onClick={() => alOtraVez()}
-            className="h-12 rounded-2xl font-bold text-white bg-gradient-to-r from-sky-600 to-indigo-600 flex items-center justify-center gap-2"
+            className="h-12 rounded-2xl font-bold text-white bg-gradient-to-r from-ac-info-b to-indigo-600 flex items-center justify-center gap-2"
             data-testid="seguir-repasando"
           >
             <RotateCcw className="w-4 h-4" /> {t.quedan === 1 ? "Repasar el que queda" : `Seguir repasando (quedan ${t.quedan})`}
@@ -119,13 +119,13 @@ export function ResultadoDelTutor({
               e.preventDefault();
               alIr(r.siguiente!.href, true);
             }}
-            className={`h-12 rounded-2xl font-bold flex items-center justify-center ${t.quedan > 0 && alOtraVez ? "border-2 border-border" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}
+            className={`h-12 rounded-2xl font-bold flex items-center justify-center ${t.quedan > 0 && alOtraVez ? "border-2 border-ac-borde" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}
             data-testid="resultado-tutor-siguiente"
           >
             {r.siguiente.texto}
           </Link>
         )}
-        <button type="button" onClick={alSalir} className="h-11 rounded-2xl font-semibold text-muted-foreground hover:bg-muted" data-testid="cerrar-resultado">
+        <button type="button" onClick={alSalir} className="h-11 rounded-2xl font-semibold text-ac-texto-2 hover:bg-ac-sup-2" data-testid="cerrar-resultado">
           Cerrar
         </button>
       </div>
