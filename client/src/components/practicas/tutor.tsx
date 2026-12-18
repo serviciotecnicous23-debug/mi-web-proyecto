@@ -8,7 +8,7 @@
 // - `ElegirTutor`: Bernabé o el propio personaje.
 // (El final del repaso está en tutor-resultado.tsx.)
 // Solo muestra: lo que se da lo decide el servidor (server/academia-tutor.ts).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -144,14 +144,30 @@ export function FiguraTutor({
 }
 
 /** Lo que dice el tutor, en un globo que sale de su lado. */
-export function GloboTutor({ children, className = "", testId }: { children: ReactNode; className?: string; testId?: string }) {
+export function GloboTutor({
+  children,
+  className = "",
+  testId,
+  cola = "abajo",
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+  /** (18-dic) De qué lado sale la colita del globo: abajo (por defecto) o a la izquierda, hacia el tutor. */
+  cola?: "abajo" | "izq";
+  style?: CSSProperties;
+}) {
   const quieto = useReducedMotion();
   return (
     <motion.div
       initial={quieto ? false : { opacity: 0, scale: 0.85, x: -8 }}
       animate={{ opacity: 1, scale: 1, x: 0 }}
       transition={{ type: "spring", stiffness: 380, damping: 22, delay: 0.15 }}
-      className={`relative rounded-2xl rounded-bl-sm bg-white text-zinc-900 px-3.5 py-2.5 text-[15px] font-semibold leading-snug shadow-lg shadow-black/15 ring-1 ring-black/10 ${className}`}
+      // (18-dic) el globo del diseño nuevo (academia.css), el mismo de la práctica y la lección
+      className={`ac-globo text-[15px] leading-snug ${className}`}
+      style={{ maxWidth: "none", ...style }}
+      data-cola={cola === "izq" ? "izq" : undefined}
       data-testid={testId}
     >
       {children}

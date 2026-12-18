@@ -29,10 +29,13 @@ export function FotoActor({ id: pedido, tam = 40, pose = "reposo", className = "
   const p = d.poses[pose] ? pose : poseDe(d, "reposo");
   const dp = d.poses[p]!;
   const medio = ELENCO[id].corte === "medio";
-  // la cabeza ocupa el círculo: se amplía la parte de arriba de la pose
-  const cabeza = d.alto * (medio ? 0.62 : 0.5);
+  // la cabeza ocupa el círculo: se amplía la parte de arriba de la pose (o la cara que marca su ficha, si la marca)
+  const f = ELENCO[id].foto?.[p];
+  const cabeza = d.alto * (f?.z ?? (medio ? 0.62 : 0.5));
   const k = (tam * 1.05) / cabeza;
   const arriba = dp.py - d.alto;
+  const izq = f ? tam / 2 - (dp.px + f.x * d.alto) * k : tam / 2 - dp.px * k;
+  const sup = f ? tam / 2 - (arriba + f.y * d.alto) * k : -(arriba * k) + tam * 0.06;
   return (
     <span
       className={`relative inline-block shrink-0 overflow-hidden rounded-full ${className}`}
@@ -46,7 +49,7 @@ export function FotoActor({ id: pedido, tam = 40, pose = "reposo", className = "
         decoding="async"
         loading="lazy"
         className="absolute max-w-none"
-        style={{ width: dp.w * k, height: dp.h * k, left: tam / 2 - dp.px * k, top: -(arriba * k) + tam * 0.06 }}
+        style={{ width: dp.w * k, height: dp.h * k, left: izq, top: sup }}
       />
     </span>
   );
