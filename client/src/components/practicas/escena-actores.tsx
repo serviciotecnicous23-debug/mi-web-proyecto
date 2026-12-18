@@ -426,3 +426,83 @@ export function EscenaResultado({ anfitrion = "llama", companero, festejo }: { a
     </div>
   );
 }
+
+/** Lo que dicen en el salón al recibir al alumno, y los consejos al tocarlos (frases sin género, para traducirlas). */
+export const DICHOS_SALON = {
+  hola: ["¡Qué bueno verte! ¿Seguimos?", "¡Hola! Hoy también aprendemos juntos.", "¡Qué alegría tenerte de nuevo en el salón!"],
+  consejos: [
+    "Un poco cada día vale más que mucho de una vez.",
+    "Empieza por lo que te toca hoy: está arriba.",
+    "Si una práctica cuesta, repásala con calma y vuelve.",
+    "Lee la lección antes de practicar: se nota.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/**
+ * (18-dic) El salón: la llama y el compañero elegido reciben al alumno detrás de la mesa; al tocarlos dan un consejo para
+ * estudiar. Solo acompañan: no dan ni quitan nada.
+ */
+export function EscenaSalon({ companero }: { companero: IdActor | null }) {
+  const quieto = !!useReducedMotion();
+  const alto = 138;
+  const mesa = 23;
+  const lA = encuadreEscena("llama", alto, mesa, false, 1);
+  const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const [dicho, setDicho] = useState(() => ({ texto: elegirDicho(DICHOS_SALON.hola, null), k: 0 }));
+  const [gesto, setGesto] = useState<Gesto>(null);
+  const [habla, setHabla] = useState(false);
+  const toque = useRef(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setGesto({ estado: "saluda", n: 1 }), 500);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    setHabla(true);
+    const t = window.setTimeout(() => setHabla(false), duracionGlobo(dicho.texto) - 600);
+    return () => window.clearTimeout(t);
+  }, [dicho.k, dicho.texto]);
+  const tocar = () => {
+    const ahora = Date.now();
+    if (ahora - toque.current < 900) return;
+    toque.current = ahora;
+    setDicho((d) => ({ texto: elegirDicho(DICHOS_SALON.consejos, d.texto), k: d.k + 1 }));
+    setGesto((g) => ({ estado: (["pulgar", "explica", "feliz"] as const)[(g?.n ?? 0) % 3], n: (g?.n ?? 0) + 1 }));
+  };
+  return (
+    <div className="ac-escena relative w-full" style={{ height: alto }} data-testid="escena-salon">
+      <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
+      <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
+        <button
+          type="button"
+          onClick={tocar}
+          className="block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
+          aria-label={`${ELENCO.llama.nombre}: tócalo y te da un consejo`}
+          data-testid="salon-llama-tocar"
+        >
+          <Actor id="llama" alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado="atento" reaccion={gesto} hablando={habla} etiqueta={ELENCO.llama.nombre} />
+        </button>
+      </div>
+      {companero && lC && (
+        <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
+          <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado="atento" reaccion={gesto} etiqueta={`${ELENCO[companero].nombre}, tu compañero de estudio`} />
+        </div>
+      )}
+      <div className="ac-mesa pointer-events-none absolute inset-x-0 bottom-0 z-20" style={{ height: mesa }} aria-hidden />
+      <AnimatePresence mode="wait">
+        <motion.p
+          key={dicho.k}
+          initial={quieto ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.12 } }}
+          transition={{ delay: dicho.k === 0 ? 0.5 : 0, duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left"
+          style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: "14px" }}
+          aria-live="polite"
+          data-testid="salon-globo"
+        >
+          {dicho.texto}
+        </motion.p>
+      </AnimatePresence>
+    </div>
+  );
+}

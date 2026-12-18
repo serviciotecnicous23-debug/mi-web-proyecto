@@ -137,10 +137,10 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
     case "subtitulo":
       return <h2 className="font-display font-semibold text-xl md:text-2xl mt-8 mb-3">{b.texto}</h2>;
     case "parrafo":
-      return <p className="text-[17px] leading-8 mb-4">{conMarcas(b.texto, marcas)}</p>;
+      return <p className="font-ac-lectura text-[17px] leading-8 mb-4">{conMarcas(b.texto, marcas)}</p>;
     case "lista":
       return (
-        <ul className="list-disc pl-6 space-y-2 mb-4 text-[17px] leading-8">
+        <ul className="font-ac-lectura list-disc pl-6 space-y-2 mb-4 text-[17px] leading-8">
           {b.items.map((x) => <li key={x}>{conMarcas(x, marcas)}</li>)}
         </ul>
       );
