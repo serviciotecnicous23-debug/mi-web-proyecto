@@ -309,7 +309,7 @@ export function EscenaPractica({
             className={`ac-globo absolute top-2 z-30 ${compacta ? "!py-1.5 !text-[13px] !leading-[18px]" : ""} ${
               globo.lado === "anfitrion" ? "left-[30%] origin-bottom-left" : companero ? "right-[30%] origin-bottom-right" : "left-[30%] origin-bottom-left"
             }`}
-            style={{ maxWidth: compacta ? "48%" : "46%", ["--cola" as string]: globo.lado === "anfitrion" ? "14px" : "calc(100% - 26px)" }}
+            style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: globo.lado === "anfitrion" ? "14px" : "calc(100% - 26px)" }}
             aria-live="polite"
             data-testid="companero-globo"
             data-lado={globo.lado}

@@ -336,7 +336,7 @@ export default function AcademiaLeccion() {
           alCambiarEstado={setLectura}
         />
         {/* (17-dic) el compañero de estudio: saluda, lee con el alumno y al tocarlo da un consejo */}
-        <GuiaLeccion key={`guia-${l.leccion.id}`} activo={conSesion && !l.docente} lectura={lectura} />
+        <GuiaLeccion key={`guia-${l.leccion.id}`} activo={conSesion && !l.docente} lectura={lectura} materia={l.materia} />
 
         {!conSesion && l.publica && (
           <div className="glass-card p-4 mb-6 text-sm">Estás leyendo una lección abierta. <a href={loginUrl()} className="text-orange-600 dark:text-orange-300 font-medium hover:underline">Entra o crea tu cuenta</a> para guardar tu avance y recibir tu certificado.</div>
@@ -476,7 +476,7 @@ export default function AcademiaLeccion() {
         {/* (16-dic) terminada la lección: lo que toca en la materia, la materia y el salón */}
         {conSesion && completada && l.inscrita && l.matriculado && !l.docente && (
           <>
-            <GuiaFinLeccion key={`fin-${l.leccion.id}`} activo />
+            <GuiaFinLeccion key={`fin-${l.leccion.id}`} activo materia={l.materia} />
             <LoQueSigue materiaId={l.materia.id} materia={l.materia.titulo} aqui={`/academia/leccion/${l.leccion.id}`} />
           </>
         )}
