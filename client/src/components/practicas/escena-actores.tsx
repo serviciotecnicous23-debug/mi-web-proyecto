@@ -476,7 +476,7 @@ export function EscenaSalon({ companero }: { companero: IdActor | null }) {
           type="button"
           onClick={tocar}
           className="block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
-          aria-label={`${ELENCO.llama.nombre}: tócalo y te da un consejo`}
+          aria-label="Pedirle un consejo a la llama"
           data-testid="salon-llama-tocar"
         >
           <Actor id="llama" alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado="atento" reaccion={gesto} hablando={habla} etiqueta={ELENCO.llama.nombre} />
