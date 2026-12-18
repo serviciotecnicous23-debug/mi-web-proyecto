@@ -508,17 +508,23 @@
     box-shadow: var(--ac-sombra);
   }
 
-  /* ---- la escena de la práctica (el fondo pintado va encima de este degradado cuando lo hay) */
+  /* ---- la escena de la práctica: el estudio pintado (de día o de noche, como el tema) sobre el degradado de respaldo,
+     que se ve mientras llega la imagen. Lo de en medio queda despejado porque ahí van los personajes. */
   .ac-escena {
     position: relative;
     overflow: hidden;
     border-radius: 20px;
     background:
-      radial-gradient(120% 90% at 30% 10%, #ffd9a033 0%, transparent 60%),
+      url("./assets/academia/escena-dia.webp") center 62% / cover no-repeat,
       linear-gradient(180deg, var(--ac-escena-a), var(--ac-escena-b));
     box-shadow:
       inset 0 0 0 1px #ffffff14,
       var(--ac-sombra);
+  }
+  .dark .ac-escena {
+    background:
+      url("./assets/academia/escena-noche.webp") center 62% / cover no-repeat,
+      linear-gradient(180deg, var(--ac-escena-a), var(--ac-escena-b));
   }
   .ac-escena::after {
     content: '';
@@ -528,27 +534,27 @@
     background: linear-gradient(180deg, transparent, #00000014);
     pointer-events: none;
   }
-  /* la luz cálida de la lámpara (arriba a la izquierda) y la penumbra de los lados */
+  /* un poco de luz detrás de los personajes (para que se despeguen de la pared) y la penumbra de los lados */
   .ac-escena-luz {
     background:
-      radial-gradient(60% 80% at 18% 30%, #ffc56a40 0%, transparent 70%),
-      radial-gradient(50% 70% at 85% 20%, #b78cff1f 0%, transparent 70%),
-      linear-gradient(90deg, #00000014, transparent 18%, transparent 82%, #00000014);
+      radial-gradient(60% 75% at 50% 62%, #fff4dc2e 0%, transparent 72%),
+      linear-gradient(90deg, #0000001a, transparent 16%, transparent 84%, #0000001a);
   }
-  /* la mesa de madera delante de los personajes */
-  .ac-mesa {
-    border-radius: 10px 10px 0 0;
+  .dark .ac-escena-luz {
     background:
-      linear-gradient(180deg, #ffffff38 0, #ffffff38 2px, transparent 2px),
-      repeating-linear-gradient(90deg, #00000000 0 46px, #0000000d 46px 48px),
+      radial-gradient(60% 75% at 50% 62%, #ffc56a1c 0%, transparent 72%),
+      linear-gradient(90deg, #00000038, transparent 16%, transparent 84%, #00000038);
+  }
+  /* la mesa de madera pintada delante de los personajes: va de lado a lado y se ajusta al alto de cada escena (la
+     tabla, su canto con brillo y el frente se ven siempre enteros); de noche, en penumbra */
+  .ac-mesa {
+    background:
+      url("./assets/academia/mesa.webp") center / 100% 100% no-repeat,
       linear-gradient(180deg, #c98a52 0%, #a9683a 38%, #8c522c 100%);
-    box-shadow: 0 -3px 8px #2a160c40;
+    box-shadow: 0 -4px 10px #2a160c33;
   }
   .dark .ac-mesa {
-    background:
-      linear-gradient(180deg, #ffffff26 0, #ffffff26 2px, transparent 2px),
-      repeating-linear-gradient(90deg, #00000000 0 46px, #00000014 46px 48px),
-      linear-gradient(180deg, #8a5634 0%, #6b3f24 40%, #4f2d19 100%);
+    filter: brightness(0.7) saturate(0.9);
     box-shadow: 0 -3px 10px #00000059;
   }
 }
