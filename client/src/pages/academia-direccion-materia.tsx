@@ -1,7 +1,7 @@
 // Una materia en el panel de seguimiento: quiénes están inscritos y por dónde va cada uno (lecciones, versículo,
 // examen y nota), con sus cifras (server/academia-direccion.ts).
 import { Link, useParams } from "wouter";
-import { CheckCircle2, Download, Sparkles } from "lucide-react";
+import { CheckCircle2, Download, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -135,7 +135,7 @@ export default function AcademiaDireccionMateria() {
                       <span className="tabular-nums whitespace-nowrap">{a.avance.lecciones}/{a.avance.de}</span>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3">{a.avance.versiculo ? <span className="inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Sí</span> : <span className="text-muted-foreground">No</span>}</td>
+                  <td className="py-2.5 px-3">{a.avance.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Sí</span> : <span className="text-muted-foreground">No</span>}</td>
                   <td className="py-2.5 px-3 whitespace-nowrap">{a.avance.intentos ? `${a.avance.intentos} · mejor ${a.avance.mejor ?? "—"}` : <span className="text-muted-foreground">Sin dar</span>}</td>
                   <td className="py-2.5 px-3 text-right tabular-nums font-semibold">{a.avance.estado === "aprobada" && a.avance.nota != null ? a.avance.nota : "—"}</td>
                   <td className="py-2.5 px-3">{a.avance.estado === "aprobada" ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Aprobada</span> : "En curso"}</td>

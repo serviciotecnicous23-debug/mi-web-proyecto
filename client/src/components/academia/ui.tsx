@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
-import { BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, Headphones, History, ListOrdered, Lock, ShieldCheck, Sparkles, Table2, Video } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock, ExternalLink, GraduationCap, Headphones, History, ListOrdered, Lock, ShieldCheck, Table2, Video, Star } from "lucide-react";
 import { LinkEmbed } from "@/components/media/LinkEmbed";
 import { Layout } from "@/components/layout";
 import { VideoYouTube } from "./video-youtube";
@@ -147,7 +147,7 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
     case "nota":
       return (
         <aside className="glass-card p-5 my-6 border-l-4" style={{ borderLeftColor: "#ff7a1a" }}>
-          {b.titulo && <p className="data-label text-orange-600 dark:text-orange-300 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" />{b.titulo}</p>}
+          {b.titulo && <p className="data-label text-orange-600 dark:text-orange-300 mb-2 flex items-center gap-1.5"><Star className="w-3.5 h-3.5" />{b.titulo}</p>}
           <p className="text-[16px] leading-7">{conMarcas(b.texto, marcas)}</p>
         </aside>
       );

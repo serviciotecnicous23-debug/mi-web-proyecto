@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, CircleDashed, Clock, GraduationCap, PenLine, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, CircleDashed, Clock, GraduationCap, PenLine, Trash2, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -250,7 +250,7 @@ function VistaDelProfesor({ d }: { d: AsignacionesCurso }) {
         <FormularioAsignacion materias={libres} alGuardar={asignar} alCancelar={() => setAsignando(false)} ocupado={ocupado} error={error} boton="Asignar la materia" />
       ) : (
         libres.length > 0 && (
-          <Button className="fire-btn-primary" onClick={() => setAsignando(true)} data-testid="asignacion-nueva"><Plus className="w-4 h-4 mr-1.5" /> Asignar una materia de la academia</Button>
+          <Button className="fire-btn-primary" onClick={() => setAsignando(true)} data-testid="asignacion-nueva"><ChevronUp className="w-4 h-4 mr-1.5" /> Asignar una materia de la academia</Button>
         )
       )}
       {d.asignaciones.length === 0 ? (

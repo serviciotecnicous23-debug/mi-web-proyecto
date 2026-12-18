@@ -5,7 +5,7 @@
 // - El tamaño de la letra (A− y A+), que se recuerda en este aparato.
 // Lee los bloques marcados con data-bloque (los mismos que usa el cuaderno), en el orden de la página.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { Minus, Pause, Play, Plus, Square, Volume2 } from "lucide-react";
+import { Minus, Pause, Play, Square, Volume2, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { trozosDeLectura } from "@shared/lectura-voz";
@@ -253,7 +253,7 @@ function TamanoLetra({ iTamano, alCambiarTamano }: { tamano: number; iTamano: nu
         <Minus className="w-3.5 h-3.5" /><span className="text-xs font-semibold">A</span>
       </Button>
       <Button size="sm" variant="ghost" className="px-2" onClick={() => alCambiarTamano(TAMANOS[Math.min(TAMANOS.length - 1, iTamano + 1)])} disabled={iTamano >= TAMANOS.length - 1} aria-label="Letra más grande" data-testid="letra-mas">
-        <Plus className="w-3.5 h-3.5" /><span className="text-base font-semibold">A</span>
+        <ChevronUp className="w-3.5 h-3.5" /><span className="text-base font-semibold">A</span>
       </Button>
     </span>
   );

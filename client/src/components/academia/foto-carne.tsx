@@ -2,7 +2,7 @@
 // acerca con la barra) y se guarda recortada a 600 × 750 (POST /api/upload/file en la carpeta «academia» y después
 // POST /api/academia/foto). Se puede quitar para volver a la foto del perfil o a las iniciales.
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Trash2, X, ZoomIn } from "lucide-react";
+import { Camera, Check, Trash2, ZoomIn, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { uploadFile } from "@/components/media/upload";
 import { guardarFotoCarne } from "@/components/academia/api";
@@ -169,7 +169,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
                 <Check className="w-4 h-4 mr-1.5" /> {ocupado === "subiendo" ? "Subiendo…" : ocupado === "guardando" ? "Guardando…" : "Guardar esta foto"}
               </Button>
               <Button variant="outline" onClick={() => entrada.current?.click()} disabled={!!ocupado}>Elegir otra</Button>
-              <Button variant="ghost" onClick={cancelar} disabled={!!ocupado}><X className="w-4 h-4 mr-1" /> Cancelar</Button>
+              <Button variant="ghost" onClick={cancelar} disabled={!!ocupado}><Undo2 className="w-4 h-4 mr-1" /> Cancelar</Button>
             </div>
           </div>
         </div>

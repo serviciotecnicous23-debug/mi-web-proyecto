@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Copy, NotebookPen, X } from "lucide-react";
+import { Copy, NotebookPen, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
@@ -147,7 +147,7 @@ export function BarraSeleccionBiblia({ contenedor, libro, capitulo, alAbrirNota 
       <div className={`flex items-center gap-1 mt-0.5 ${tactil ? "justify-center" : ""}`}>
         <Button size="sm" variant="ghost" onClick={alCuaderno} data-testid="biblia-al-cuaderno"><NotebookPen className="w-4 h-4 mr-1" /> Al cuaderno</Button>
         <Button size="sm" variant="ghost" onClick={copiar} data-testid="biblia-copiar"><Copy className="w-4 h-4 mr-1" /> Copiar con la cita</Button>
-        <Button size="sm" variant="ghost" onClick={terminar} aria-label="Cerrar"><X className="w-4 h-4" /></Button>
+        <Button size="sm" variant="ghost" onClick={terminar} aria-label="Cerrar"><ChevronDown className="w-4 h-4" /></Button>
       </div>
     </div>,
     document.body,

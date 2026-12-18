@@ -5,11 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Award,
-  BookOpen, CheckCircle2, ChevronDown, ClipboardCheck, Clock, Hourglass, ListChecks, Loader2, MessageSquare, PenLine, RotateCcw, Scale, Settings2, ShieldCheck,
-  Timer, UserCheck, UserMinus, UserPlus, XCircle,
-} from "lucide-react";
+import { Award, BookOpen, CheckCircle2, ChevronDown, ClipboardCheck, Clock, Hourglass, ListChecks, Loader2, MessageSquare, PenLine, RotateCcw, Scale, Settings2, ShieldCheck, Timer, UserCheck, UserMinus, UserPlus, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -191,7 +187,7 @@ function TarjetaPrueba({ p, alAccion }: { p: PruebaGestion; alAccion: (accion: A
         </span>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        {p.fallos > 0 && <span className="inline-flex items-center gap-1"><XCircle className="w-3.5 h-3.5" /> {p.fallos} {p.fallos === 1 ? "fallo" : "fallos"}</span>}
+        {p.fallos > 0 && <span className="inline-flex items-center gap-1"><CircleAlert className="w-3.5 h-3.5" /> {p.fallos} {p.fallos === 1 ? "fallo" : "fallos"}</span>}
         {p.espera > 0 && <span className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300"><Hourglass className="w-3.5 h-3.5" /> Puede volver en {duracion(p.espera)}</span>}
         {p.pideRepaso && <span className="inline-flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> Pide volver a leer las lecciones</span>}
         {p.enCurso && <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300"><Clock className="w-3.5 h-3.5" /> Tiene un intento en curso</span>}
@@ -214,7 +210,7 @@ function TarjetaPrueba({ p, alAccion }: { p: PruebaGestion; alAccion: (accion: A
         )}
         {p.enCurso && (
           <Button size="sm" variant="outline" className="h-8 text-red-700 dark:text-red-300" onClick={() => alAccion("anular-en-curso", `Anular el intento en curso: ${minuscula(p.titulo)}`, "No cuenta: se borran sus respuestas de ese intento y puede empezarlo otra vez (con otras preguntas).", true)} data-testid="anular-en-curso">
-            <XCircle className="w-3.5 h-3.5 mr-1" /> Anular el intento en curso
+            <CircleAlert className="w-3.5 h-3.5 mr-1" /> Anular el intento en curso
           </Button>
         )}
       </div>

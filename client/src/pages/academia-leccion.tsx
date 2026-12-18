@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, Flame, IdCard, Lightbulb, ListChecks, Lock, PenLine, PlayCircle, Save, Target, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Eye, Flame, IdCard, Lightbulb, ListChecks, Lock, PenLine, PlayCircle, Save, Target, CircleAlert } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -101,7 +101,7 @@ function PreguntaRepaso({ leccionId, p, n, alResponder, alBloquear }: { leccionI
       {ultimo && (
         <div className={`mt-3 rounded-xl p-3 text-sm ${ultimo.r.bien ? "bg-emerald-500/10" : "bg-orange-500/10"}`} role="status">
           <p className="font-semibold flex items-center gap-1.5 mb-1">
-            {ultimo.r.bien ? <><CheckCircle2 className="w-4 h-4 text-emerald-600" /> ¡Correcto!</> : <><XCircle className="w-4 h-4 text-orange-600" /> Todavía no: vuelve a intentarlo.</>}
+            {ultimo.r.bien ? <><CheckCircle2 className="w-4 h-4 text-emerald-600" /> ¡Correcto!</> : <><CircleAlert className="w-4 h-4 text-orange-600" /> Todavía no: vuelve a intentarlo.</>}
           </p>
           {ultimo.r.bien && <p>{ultimo.r.explica} <span className="text-muted-foreground">({ultimo.r.ref})</span></p>}
         </div>

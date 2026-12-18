@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Brain, CheckCircle2, RotateCcw, Sparkles, Trophy, XCircle } from "lucide-react";
+import { ArrowRight, Brain, CheckCircle2, RotateCcw, Trophy, CircleAlert, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -123,7 +123,7 @@ export default function AcademiaRepasoDia() {
 
         {preguntas.length === 0 ? (
           <div className="glass-card p-6 mt-6 text-center" data-testid="repaso-dia-vacio">
-            <Sparkles className="w-10 h-10 mx-auto text-orange-500" />
+            <Star className="w-10 h-10 mx-auto text-orange-500" />
             {d.total === 0 ? (
               <p className="mt-3">Cuando termines tu primera lección, sus preguntas aparecerán aquí al día siguiente.</p>
             ) : (
@@ -181,7 +181,7 @@ export default function AcademiaRepasoDia() {
                     {respuesta.r.bien ? (
                       respuesta.r.dominada ? <><Trophy className="w-4 h-4 text-amber-500" /> ¡Dominada! Ya no vuelve.</> : <><CheckCircle2 className="w-4 h-4 text-emerald-600" /> ¡Correcto! Vuelve en {respuesta.r.dias} días.</>
                     ) : (
-                      <><XCircle className="w-4 h-4 text-orange-600" /> La respuesta es: «{respuesta.r.correcta}». Vuelve mañana.</>
+                      <><CircleAlert className="w-4 h-4 text-orange-600" /> La respuesta es: «{respuesta.r.correcta}». Vuelve mañana.</>
                     )}
                   </p>
                   <p>{respuesta.r.explica} <span className="text-muted-foreground">({respuesta.r.ref})</span></p>

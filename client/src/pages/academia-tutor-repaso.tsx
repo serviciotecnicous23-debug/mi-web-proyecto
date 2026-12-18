@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { HeartHandshake, Loader2, Play, Save, Sparkles } from "lucide-react";
+import { HeartHandshake, Loader2, Play, Save, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
@@ -88,7 +88,7 @@ export default function AcademiaTutorRepaso() {
           </>
         ) : alDia ? (
           <>
-            <Sparkles className="w-10 h-10 mx-auto text-sky-500" />
+            <Star className="w-10 h-10 mx-auto text-sky-500" />
             <p className="font-display text-2xl font-bold mt-3">¡Estás al día!</p>
             <p className="mt-2 text-muted-foreground" data-testid="tutor-al-dia">
               {alDia}

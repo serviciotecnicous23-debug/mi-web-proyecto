@@ -2,9 +2,7 @@
 // registro de actividad y el expediente (kárdex). Las barras van en un solo tono (naranja 600, validado en claro y en
 // oscuro), con el riel de los medidores en un tono más claro del mismo naranja; los números van en el color del texto.
 import { Link } from "wouter";
-import {
-  Award, BookOpen, CheckCircle2, ClipboardCheck, GraduationCap, PauseCircle, Sparkles, UserCheck, UserPlus, UserX,
-} from "lucide-react";
+import { Award, BookOpen, CheckCircle2, ClipboardCheck, GraduationCap, PauseCircle, UserCheck, UserPlus, UserX, Star } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno, type EstatusVista } from "@shared/academia-base";
 import type { ActividadItem, AlumnoDetalle, MateriaAvance, MateriaReporte } from "@shared/academia-direccion";
 
@@ -210,7 +208,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               <span className="inline-flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
+                <Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
               </span>
               <span className="inline-flex items-center gap-1">
                 <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -277,7 +275,7 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
                   <span className="tabular-nums whitespace-nowrap">{m.lecciones}/{m.de}</span>
                 </div>
               </td>
-              <td className="py-2.5 px-2">{m.versiculo ? <span className="inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Aprendido</span> : <span className="text-muted-foreground">Pendiente</span>}</td>
+              <td className="py-2.5 px-2">{m.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Aprendido</span> : <span className="text-muted-foreground">Pendiente</span>}</td>
               <td className="py-2.5 px-2">
                 {m.intentos ? (
                   <span className="inline-flex items-center gap-1 whitespace-nowrap"><ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" /> {m.intentos} {m.intentos === 1 ? "intento" : "intentos"}{m.mejor != null ? ` · mejor ${m.mejor}` : ""}</span>

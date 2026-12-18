@@ -4,7 +4,7 @@
 // dice de qué materia y de qué lección es.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, ExternalLink, FileText, Headphones, Layers, Library, Search, SearchX, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, ExternalLink, FileText, Headphones, Layers, Library, Search, SearchX, Video, Eraser } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -219,7 +219,7 @@ export default function AcademiaRecursos() {
             />
             {texto && (
               <button type="button" onClick={() => { setTexto(""); entrada.current?.focus(); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 hover:bg-muted" aria-label="Borrar la búsqueda">
-                <X className="w-4 h-4" />
+                <Eraser className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -234,7 +234,7 @@ export default function AcademiaRecursos() {
             {materia && (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Materia">
                 <Chip activo onClick={() => setMateria(null)}>
-                  <Library className="w-4 h-4" /> {tituloMateria ?? "Esta materia"} <X className="w-4 h-4" aria-hidden="true" /><span className="sr-only">(quitar el filtro de la materia)</span>
+                  <Library className="w-4 h-4" /> {tituloMateria ?? "Esta materia"} <ChevronDown className="w-4 h-4" aria-hidden="true" /><span className="sr-only">(quitar el filtro de la materia)</span>
                 </Chip>
               </div>
             )}

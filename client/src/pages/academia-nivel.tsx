@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, ClipboardCheck, GraduationCap, HandHeart, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, ClipboardCheck, GraduationCap, HandHeart, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,7 @@ export default function AcademiaNivel() {
             <GraduationCap className="w-12 h-12 mx-auto text-orange-500" />
             <h2 className="font-display text-2xl md:text-3xl font-bold mt-3">¡Completaste el Nivel {nv.n}!</h2>
             <p className="text-muted-foreground mt-2">El {fecha(e.completado)}, con un promedio de <strong className="text-foreground">{e.promedio}</strong>{e.honores ? ", con honores" : ""}.</p>
-            {e.honores && <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 dark:text-orange-300"><Sparkles className="w-4 h-4" /> Cuadro de honor: promedio de {HONORES} o más</p>}
+            {e.honores && <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 dark:text-orange-300"><Star className="w-4 h-4" /> Cuadro de honor: promedio de {HONORES} o más</p>}
             {e.certificado && (
               <Link href={`/academia/certificado/${e.certificado}`}>
                 <Button size="lg" className="fire-btn-primary h-12 px-7 mt-5" data-testid="nivel-certificado"><Award className="w-4 h-4 mr-2" /> Ver tu {nv.recibe.split(" ")[0].toLowerCase()} del nivel</Button>

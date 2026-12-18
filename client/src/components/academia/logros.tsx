@@ -5,10 +5,7 @@ import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  BadgeCheck, BookOpen, Brain, CalendarCheck, ChevronDown, CircleCheck, Compass, Crown, Flag, Flame, Footprints, Gem, GraduationCap, Heart, Hourglass,
-  Lock, Medal, MessageSquareText, Mountain, ShieldCheck, Sparkles, Sprout, Star, Target, Timer, Trophy, Zap, type LucideIcon,
-} from "lucide-react";
+import { BadgeCheck, BookOpen, Brain, CalendarCheck, ChevronDown, CircleCheck, Compass, Crown, Flag, Flame, Footprints, Gem, GraduationCap, Heart, Hourglass, Lock, Medal, MessageSquareText, Mountain, ShieldCheck, Sprout, Star, Target, Timer, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
@@ -272,7 +269,7 @@ function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
           className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl ${p.rareza >= 4 ? "brillo-legendario" : ""}`}
           style={{ background: `radial-gradient(circle at 50% 38%, ${color}66, ${color}24 58%, ${color}10)` }}
         >
-          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" draggable={false} /> : <Sparkles className="h-8 w-8" style={{ color }} />}
+          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" draggable={false} /> : <Star className="h-8 w-8" style={{ color }} />}
         </span>
       </span>
       {rareza && (

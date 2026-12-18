@@ -5,9 +5,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle, Ban, BookOpen, CheckCircle2, ChevronRight, Clock, MessageSquarePlus, RotateCcw, ShieldCheck, ShieldOff, XCircle,
-} from "lucide-react";
+import { AlertTriangle, Ban, BookOpen, CheckCircle2, ChevronRight, Clock, MessageSquarePlus, RotateCcw, ShieldCheck, ShieldOff, CircleAlert } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
 import { AprobarMateria } from "@/components/academia/panel-aprobar";
@@ -155,7 +153,7 @@ function TarjetaPregunta({ p, puedeBanco }: { p: PreguntaAnalisis; puedeBanco: b
         </li>
         {p.falsas.map((f) => (
           <li key={f} className="flex gap-2">
-            <XCircle className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" aria-label="Falsa" />
+            <CircleAlert className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" aria-label="Falsa" />
             <span>
               {f}
               {p.distractor?.texto === f && (
@@ -556,7 +554,7 @@ function Repaso({ d }: { d: ContenidoDetalle }) {
               <li key={p.id} className="text-sm space-y-1.5">
                 <p className="font-medium">{p.texto}</p>
                 <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La correcta" /> {p.correcta}</p>
-                {p.falsas.map((f) => <p key={f} className="flex gap-2"><XCircle className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" aria-label="Falsa" /> {f}</p>)}
+                {p.falsas.map((f) => <p key={f} className="flex gap-2"><CircleAlert className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" aria-label="Falsa" /> {f}</p>)}
                 <p className="text-muted-foreground">{p.explica} <span className="whitespace-nowrap">({p.ref})</span></p>
               </li>
             ))}

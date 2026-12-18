@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useParams } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Check, Flame, Heart, Play, RotateCcw, Timer, Trophy, X } from "lucide-react";
+import { ArrowLeft, Check, Flame, Heart, Play, RotateCcw, Timer, Trophy, CircleAlert } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { PRACTICAS, type JuegoPregunta, type JuegoVista } from "@shared/practicas";
@@ -30,7 +30,7 @@ function Pregunta({ p, alResponder, bloqueado, marca }: { p: JuegoPregunta; alRe
             const cls = marca ? (v === p.verdad ? "border-emerald-500 bg-emerald-500/15" : marca.k === k ? "border-rose-500 bg-rose-500/15" : "border-border opacity-60") : v ? "border-emerald-500/70" : "border-rose-400/70";
             return (
               <motion.button key={k} type="button" whileTap={{ scale: 0.94 }} onClick={() => elegir(v)} disabled={bloqueado} className={`h-16 rounded-2xl border-2 font-black text-lg flex items-center justify-center gap-2 ${cls}`} data-testid={v ? "juego-verdad" : "juego-error"}>
-                {v ? <Check className="w-5 h-5" /> : <X className="w-5 h-5" />} {v ? "Verdad" : "Error"}
+                {v ? <Check className="w-5 h-5" /> : <CircleAlert className="w-5 h-5" />} {v ? "Verdad" : "Error"}
               </motion.button>
             );
           })}
@@ -142,7 +142,7 @@ function Partida({ juego, datos, materia, alTerminar, alSalir }: { juego: Juego;
     <div className="fixed inset-0 z-50 bg-background flex flex-col" role="dialog" aria-modal="true" aria-label={NOMBRE[juego]} data-testid="partida">
       <div className="shrink-0 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 border-b border-border/60">
         <div className="max-w-xl mx-auto flex items-center gap-3">
-          <button type="button" onClick={alSalir} className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-muted" aria-label="Salir del juego"><X className="w-6 h-6" /></button>
+          <button type="button" onClick={alSalir} className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-muted" aria-label="Salir del juego"><ArrowLeft className="w-6 h-6" /></button>
           {juego === "carrera" ? (
             <div className="flex-1 flex items-center gap-2">
               <Timer className="w-5 h-5 text-orange-500" />

@@ -7,7 +7,7 @@
 // no carga el catálogo (shared/academia.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, GraduationCap, Layers, Library, Loader2, Search, SearchX, X } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, GraduationCap, Layers, Library, Loader2, Search, SearchX, Eraser } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -309,7 +309,7 @@ export default function AcademiaCatalogo() {
             />
             {texto ? (
               <button type="button" onClick={() => { setTexto(""); entrada.current?.focus(); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 hover:bg-muted" aria-label="Borrar la búsqueda" data-testid="catalogo-borrar">
-                <X className="w-4 h-4" />
+                <Eraser className="w-4 h-4" />
               </button>
             ) : (
               <kbd className="hidden md:inline-flex absolute right-4 top-1/2 -translate-y-1/2 rounded border border-border px-2 py-0.5 text-xs text-muted-foreground" aria-hidden="true">/</kbd>

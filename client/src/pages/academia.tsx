@@ -9,9 +9,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { motion } from "motion/react";
-import {
-  ArrowRight, Award, BellRing, BookOpen, CheckCircle2, ChevronDown, Compass, GraduationCap, IdCard, Layers, ListChecks, PenLine, ScrollText, Search, Sparkles, Timer, X,
-} from "lucide-react";
+import { ArrowRight, Award, BellRing, BookOpen, CheckCircle2, ChevronDown, Compass, GraduationCap, IdCard, Layers, ListChecks, PenLine, ScrollText, Search, Timer, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -258,7 +256,7 @@ function RecienAbiertas({ lista }: { lista: { id: string; titulo: string }[] }) 
           </ul>
         </div>
         <button type="button" onClick={() => setItems([])} aria-label="Cerrar el aviso" className="rounded-full p-1.5 hover:bg-muted shrink-0">
-          <X className="w-4 h-4" />
+          <ChevronDown className="w-4 h-4" />
         </button>
       </div>
     </section>
@@ -268,7 +266,7 @@ function RecienAbiertas({ lista }: { lista: { id: string; titulo: string }[] }) 
 const PASOS = [
   { icon: BookOpen, titulo: "Lecciones cortas", texto: "De unos 6 a 25 minutos (cada lección dice cuánto pide), con versículos de la Biblia, videos y una aplicación para la vida. Todas también se escuchan con la voz de la academia, aun con la pantalla apagada." },
   { icon: ListChecks, titulo: "Repaso", texto: "Al terminar cada lección, preguntas con la respuesta y la cita al instante; después vuelven en días espaciados en el «Repaso del día»." },
-  { icon: Sparkles, titulo: "Versículo de memoria", texto: "Uno por materia; vuelve a los 1, 3, 7 y 21 días para quedar en el corazón." },
+  { icon: Star, titulo: "Versículo de memoria", texto: "Uno por materia; vuelve a los 1, 3, 7 y 21 días para quedar en el corazón." },
   { icon: PenLine, titulo: "Examen final", texto: "Parte objetiva con reloj y parte escrita desde el celular, con corrección automática." },
   { icon: Award, titulo: "Certificado", texto: "Cada materia aprobada da su certificado; cada nivel, su diploma, y cada especialidad, su certificado de especialidad." },
 ];

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Play, Save, Sparkles } from "lucide-react";
+import { Loader2, Play, Save, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import type { IntentoVista, PracticaDelDiaResumen } from "@shared/practicas";
@@ -97,7 +97,7 @@ export default function AcademiaPracticarSesion() {
           </>
         ) : vacio ? (
           <>
-            <Sparkles className="w-10 h-10 mx-auto text-orange-500" />
+            <Star className="w-10 h-10 mx-auto text-orange-500" />
             <p className="font-display text-2xl font-bold mt-3">¡Estás al día!</p>
             <p className="mt-2 text-muted-foreground">
               {vacio.total > 0 ? `Hoy no te toca ninguna actividad. El próximo repaso llega ${vacio.proxima ? cuando(vacio.proxima) : "pronto"}.` : "Cuando hagas la práctica de una lección, sus actividades volverán aquí en días espaciados."}

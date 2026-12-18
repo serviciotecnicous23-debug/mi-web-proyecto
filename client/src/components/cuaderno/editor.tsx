@@ -5,10 +5,7 @@
 // importante o una línea) y deshacer. Se guarda solo (api.ts): una nota nueva se crea con lo primero que se escribe.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import {
-  AlertTriangle, Bold, BookOpen, Check, Cloud, CloudOff, Highlighter, Italic, Lightbulb, List, ListChecks, ListIndentDecrease, ListIndentIncrease,
-  ListOrdered, Loader2, Minus, Plus, Strikethrough, TextQuote, Underline, Undo2,
-} from "lucide-react";
+import { AlertTriangle, Bold, BookOpen, Check, Cloud, CloudOff, Highlighter, Italic, Lightbulb, List, ListChecks, ListIndentDecrease, ListIndentIncrease, ListOrdered, Loader2, Minus, Strikethrough, TextQuote, Underline, Undo2, ChevronUp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { bloque, citaEscrita, type BloqueCuaderno, type NotaCompleta, type TipoBloque } from "@shared/cuaderno";
@@ -349,7 +346,7 @@ export function EditorNota({ nota: inicial, compacto, alAbrirCita, alGuardar, re
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className={BOTON_BARRA} aria-label="Insertar" title="Insertar" data-testid="cuaderno-insertar"><Plus className="w-[18px] h-[18px]" /></button>
+              <button type="button" className={BOTON_BARRA} aria-label="Insertar" title="Insertar" data-testid="cuaderno-insertar"><ChevronUp className="w-[18px] h-[18px]" /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="notas-sistema w-60">
               <DropdownMenuItem onSelect={() => insertarDespues(enfocado ?? (bloques.length ? bloques[bloques.length - 1].id : null), bloque("versiculo", "", { ref: "" }))} data-testid="cuaderno-versiculo">
