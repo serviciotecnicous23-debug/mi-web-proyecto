@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChevronLeft, Ellipsis, Folder, NotebookPen, Pin, PinOff, RotateCcw, Search, SquarePen, Tag, Trash2, X } from "lucide-react";
+import { BookOpen, ChevronLeft, Ellipsis, Folder, NotebookPen, Pin, PinOff, RotateCcw, Search, SquarePen, Tag, Trash2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -161,7 +161,7 @@ export function Cuaderno({
               />
               {buscar && (
                 <button type="button" onClick={() => setBuscar("")} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground" aria-label="Borrar la búsqueda">
-                  <X className="w-4 h-4" />
+                  <ChevronDown className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -461,7 +461,7 @@ function VentanaEtiquetas({ nota, abierta, alCerrar, alCambiar }: { nota: NotaCo
             nota.etiquetas.map((e) => (
               <span key={e} className="pl-2.5 pr-1 py-1 rounded-full bg-muted inline-flex items-center gap-1 text-sm">
                 #{e}
-                <button type="button" onClick={() => quitar(e)} className="p-0.5 rounded-full hover:bg-background" aria-label={`Quitar la etiqueta ${e}`}><X className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => quitar(e)} className="p-0.5 rounded-full hover:bg-background" aria-label={`Quitar la etiqueta ${e}`}><ChevronDown className="w-3.5 h-3.5" /></button>
               </span>
             ))
           ) : (

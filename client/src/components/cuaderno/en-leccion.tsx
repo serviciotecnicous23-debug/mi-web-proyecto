@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Copy, ExternalLink, Highlighter, NotebookPen, Trash2, X } from "lucide-react";
+import { ChevronLeft, Copy, ExternalLink, Highlighter, NotebookPen, Trash2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ToastAction } from "@/components/ui/toast";
@@ -227,7 +227,7 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor }: { le
             <span className="mx-1 h-5 w-px bg-border" />
             <Button size="sm" variant="ghost" onClick={alCuaderno} data-testid="cuaderno-al-cuaderno"><NotebookPen className="w-4 h-4 mr-1" /> Al cuaderno</Button>
             <Button size="sm" variant="ghost" onClick={copiar} aria-label="Copiar"><Copy className="w-4 h-4" /></Button>
-            <Button size="sm" variant="ghost" onClick={terminar} aria-label="Cerrar"><X className="w-4 h-4" /></Button>
+            <Button size="sm" variant="ghost" onClick={terminar} aria-label="Cerrar"><ChevronDown className="w-4 h-4" /></Button>
           </div>
         </div>,
         document.body,

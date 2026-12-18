@@ -6,7 +6,7 @@
 // - sigue donde se quedó (en este aparato) y al terminar lleva al repaso.
 // Si el audio no carga, la página vuelve a la voz del aparato (`alFallar`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowDown, Headphones, Pause, Play, RotateCcw, RotateCw, X } from "lucide-react";
+import { ArrowDown, Headphones, Pause, Play, RotateCcw, RotateCw, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { NarracionVista } from "@shared/narracion";
 import { elementoDeLugar, llevarALaVista, resaltar } from "./resaltar";
@@ -320,7 +320,7 @@ export function EscucharGrabada({
           <p className="text-sm font-medium mr-auto">Terminaste de escuchar la lección.</p>
           <Button size="sm" className="fire-btn-primary" onClick={alRepaso} data-testid="lectura-ir-repaso"><ArrowDown className="w-4 h-4 mr-1.5" /> Ir al repaso</Button>
           <Button size="sm" variant="outline" onClick={() => void empezar(0)}><RotateCcw className="w-4 h-4 mr-1.5" /> Otra vez</Button>
-          <Button size="sm" variant="ghost" onClick={cerrar} aria-label="Cerrar el reproductor"><X className="w-4 h-4" /></Button>
+          <Button size="sm" variant="ghost" onClick={cerrar} aria-label="Cerrar el reproductor"><ChevronDown className="w-4 h-4" /></Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 w-full" data-testid="lectura-reproductor">
@@ -354,7 +354,7 @@ export function EscucharGrabada({
             <Button size="sm" variant="ghost" className="px-2" onClick={alCambiarVelocidad} aria-label={`Velocidad: ${velocidad}×. Tocar para cambiarla`} data-testid="lectura-velocidad">
               {String(velocidad).replace(".", ",")}×
             </Button>
-            <Button size="sm" variant="ghost" className="px-2" onClick={cerrar} aria-label="Cerrar el reproductor" data-testid="lectura-detener"><X className="w-4 h-4" /></Button>
+            <Button size="sm" variant="ghost" className="px-2" onClick={cerrar} aria-label="Cerrar el reproductor" data-testid="lectura-detener"><ChevronDown className="w-4 h-4" /></Button>
           </span>
         </div>
       )}

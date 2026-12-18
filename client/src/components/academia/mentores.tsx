@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, HeartHandshake, Search, UserRound, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, HeartHandshake, Search, UserRound, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -75,7 +75,7 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
         {puede && !buscando && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => setBuscando(true)} data-testid="mentor-elegir"><UserRound className="w-4 h-4 mr-1.5" /> {d.mentor ? "Cambiar" : "Elegir mentor"}</Button>
-            {d.mentor && <Button size="sm" variant="ghost" onClick={() => guardar(null)} disabled={ocupado} data-testid="mentor-quitar"><X className="w-4 h-4 mr-1.5" /> Quitar</Button>}
+            {d.mentor && <Button size="sm" variant="ghost" onClick={() => guardar(null)} disabled={ocupado} data-testid="mentor-quitar"><Undo2 className="w-4 h-4 mr-1.5" /> Quitar</Button>}
           </div>
         )}
       </div>

@@ -3,10 +3,7 @@
 // y sus exámenes; lo que aprende bien y lo que le cuesta; las actividades de su nivel; y la bitácora de seguimiento.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, CheckCircle2, Circle, ClipboardList, Clock, Flame, Info, Mail, MailOpen, MessageSquareText,
-  NotebookPen, Repeat, Sparkles, Trash2, XCircle,
-} from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, CheckCircle2, Circle, ClipboardList, Clock, Flame, Info, Mail, MailOpen, MessageSquareText, NotebookPen, Repeat, Trash2, CircleAlert, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -101,7 +98,7 @@ export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
             <section className="glass-card p-4">
               <p className="data-label text-orange-600 dark:text-orange-300 flex items-center gap-1.5"><Award className="w-3.5 h-3.5" aria-hidden="true" /> Logros</p>
               <ul className="mt-1.5 space-y-1 text-sm" data-testid="perfil-logros">
-                {p.logros.map((l) => <li key={l} className="flex items-start gap-2"><Sparkles className="w-3.5 h-3.5 mt-1 text-orange-600 shrink-0" aria-hidden="true" />{l}</li>)}
+                {p.logros.map((l) => <li key={l} className="flex items-start gap-2"><Star className="w-3.5 h-3.5 mt-1 text-orange-600 shrink-0" aria-hidden="true" />{l}</li>)}
               </ul>
             </section>
           )}
@@ -266,7 +263,7 @@ export function NotasPerfil({ p }: { p: PerfilAlumno }) {
                   <td className="py-2.5 px-3 text-right tabular-nums">{x.de ? `${x.aciertos} de ${x.de}` : "—"}</td>
                   <td className="py-2.5 px-3 text-right">
                     <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                      {x.aprobado ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> : <XCircle className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />}
+                      {x.aprobado ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />}
                       {x.nota}
                       <span className="sr-only">{x.aprobado ? "aprobado" : "reprobado"}</span>
                     </span>

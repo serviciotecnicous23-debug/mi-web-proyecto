@@ -4,9 +4,7 @@
 // aquí (su personaje 2D de antes no se pierde en la base, pero ya no se muestra).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import {
-  Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, Sparkles, ThumbsUp, UserRound, X, type LucideIcon,
-} from "lucide-react";
+import { Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, ThumbsUp, UserRound, type LucideIcon, ChevronDown, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -61,7 +59,7 @@ const ENCUADRE = ENCUADRE_RANURA;
 const PRUEBA_FOTO = "Así te verían. Todavía no lo tienes.";
 
 const ICONO_GESTO: Record<string, LucideIcon> = {
-  tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Sparkles, estudia: Armchair,
+  tranquilo: UserRound, conversa: MessageCircle, brazos: Hand, pulgar: ThumbsUp, salto: Star, estudia: Armchair,
   saluda: Smile, ora: Heart, aplaude: PartyPopper, reverencia: HandHeart, alaba: Music,
 };
 
@@ -547,7 +545,7 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
   const p = prenda3D(id);
   const g = p ? null : gesto3D(id.slice(6));
   const rareza = p ? RAREZAS[p.rareza - 1] : null;
-  const Icono = (g && ICONO_GESTO[g.id]) || Sparkles;
+  const Icono = (g && ICONO_GESTO[g.id]) || Star;
   // (v6) si con este logro completa un conjunto, se ve su premio
   const c = conjuntoDelPremio(id);
   const f = "logro" in t.req ? familiaLogro(t.req.logro) : null;
@@ -892,7 +890,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
               className="w-9 h-9 shrink-0 rounded-full border border-border bg-background flex items-center justify-center"
               data-testid="vestidor-quitar-prueba"
             >
-              <X className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -1015,7 +1013,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             {GESTOS_3D.map((g) => {
               const abierta = requisitoCumplido(g.req, abiertos);
               const puesta = a.gesto === g.id;
-              const Icono = ICONO_GESTO[g.id] ?? Sparkles;
+              const Icono = ICONO_GESTO[g.id] ?? Star;
               return (
                 <button
                   key={g.id}

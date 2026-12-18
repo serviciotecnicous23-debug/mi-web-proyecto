@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft, ArrowRight, Award, BookMarked, BookOpen, CheckCircle2, Circle, ClipboardCheck, ExternalLink, Eye, GraduationCap, Headphones, Library, Lock, RotateCcw,
-  Crown, ListChecks, PenLine, Sparkles, Target, Timer, Users, Video,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, BookMarked, BookOpen, CheckCircle2, Circle, ClipboardCheck, ExternalLink, Eye, GraduationCap, Headphones, Library, Lock, RotateCcw, Crown, ListChecks, PenLine, Target, Timer, Users, Video, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -92,7 +89,7 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
 
   return (
     <div id="versiculo" className="glass-card p-5 scroll-mt-20" data-testid="versiculo-memoria">
-      <h3 className="font-semibold flex items-center gap-2 mb-1"><Sparkles className="w-4 h-4 text-orange-500" /> Versículo de memoria · {estado.ref}</h3>
+      <h3 className="font-semibold flex items-center gap-2 mb-1"><Star className="w-4 h-4 text-orange-500" /> Versículo de memoria · {estado.ref}</h3>
       {fase === "inicio" && (
         <>
           <p className="text-sm text-muted-foreground mb-4">Primero lo lees varias veces en voz alta; después lo armas en orden, sin mirarlo.</p>
@@ -175,7 +172,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
         </div>
         {m.memoria && (
           <div className="glass-card p-5">
-            <Sparkles className="w-6 h-6 text-orange-500" />
+            <Star className="w-6 h-6 text-orange-500" />
             <p className="font-semibold mt-2">Versículo de memoria</p>
             <p className="text-sm text-muted-foreground mt-1">{m.memoria}: lo lees varias veces y después lo armas sin mirar.</p>
           </div>

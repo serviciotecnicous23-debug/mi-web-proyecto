@@ -5,7 +5,7 @@ import { useLocation, useParams } from "wouter";
 import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
-import { Award, CheckCircle2, Search, ShieldAlert, XCircle } from "lucide-react";
+import { Award, CheckCircle2, Search, ShieldAlert, CircleAlert } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -56,7 +56,7 @@ export default function AcademiaVerificar() {
         {buscando && <p className="text-muted-foreground">Verificando…</p>}
         {error && (
           <div className="glass-card p-5 border border-orange-500/40 flex gap-3" role="alert" data-testid="verificar-error">
-            <XCircle className="w-6 h-6 text-orange-500 shrink-0" />
+            <CircleAlert className="w-6 h-6 text-orange-500 shrink-0" />
             <p>{error}</p>
           </div>
         )}

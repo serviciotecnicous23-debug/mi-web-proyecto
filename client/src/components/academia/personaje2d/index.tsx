@@ -9,7 +9,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { UserRound, X } from "lucide-react";
+import { UserRound, ChevronDown } from "lucide-react";
 import { marcoDe, type Aspecto } from "@shared/academia-personaje";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
@@ -372,7 +372,7 @@ export function VerPersonaje({
             aria-label="Cerrar"
             data-testid="ver-personaje-cerrar"
           >
-            <X className="w-5 h-5" />
+            <ChevronDown className="w-5 h-5" />
           </button>
           {aspecto && !quieto && (
             <span className="pointer-events-none absolute left-3 bottom-3 rounded-full bg-background/80 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground backdrop-blur">Tócalo y te saluda</span>

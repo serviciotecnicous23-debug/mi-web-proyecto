@@ -4,7 +4,7 @@
 // sus respuestas escritas, el versículo y su repaso del día. Cada lección y cada intento se abren con un toque.
 // (13-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
 import { useState } from "react";
-import { CheckCircle2, ChevronRight, Circle, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, Clock, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { duracion, type InformeMateria, type IntentoInforme, type LeccionInforme, type MateriaNotas } from "@shared/academia-perfil";
 import { useInformeMateria } from "@/components/academia/api-perfil";
@@ -67,7 +67,7 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
               <ul className="mt-1 space-y-1">
                 {l.repaso.preguntas.map((q, i) => (
                   <li key={q.id} className="flex items-start gap-2">
-                    {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
+                    {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
                     <span>{q.texto ?? `Pregunta ${i + 1}`}<span className="sr-only">{q.bien ? " (bien)" : " (mal)"}</span></span>
                   </li>
                 ))}
@@ -110,7 +110,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
     <li className="border-b border-border/60 last:border-0">
       <details className="group">
         <summary className={RESUMEN}>
-          {x.aprobado ? <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" /> : <XCircle className="w-5 h-5 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />}
+          {x.aprobado ? <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="w-5 h-5 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />}
           <span className="flex-1 min-w-0">
             <span className="block font-medium leading-snug">{x.titulo} · intento {x.intento}</span>
             <span className="block text-xs text-muted-foreground mt-0.5">
@@ -131,7 +131,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
             <ol className="space-y-2.5">
               {x.preguntas.map((q, i) => (
                 <li key={`${q.id}-${i}`} className="flex items-start gap-2">
-                  {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
+                  {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
                   <span className="min-w-0">
                     <span className="block">
                       <span className="font-medium">{i + 1}.</span> {q.texto ?? (q.leccion ? `Pregunta de la lección ${q.leccion}` : "Pregunta")}

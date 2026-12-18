@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Volver } from "@/components/volver";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, CircleMinus, ClipboardCheck, Clock, Layers, MessageSquareQuote, PenLine, ShieldCheck, Timer, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleMinus, ClipboardCheck, Clock, Layers, MessageSquareQuote, PenLine, ShieldCheck, Timer, CircleAlert } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -234,12 +234,12 @@ export function EscritaCorregida({ w }: { w: ResultadoExamen["escritas"][number]
       <ul className="space-y-1 text-sm mb-2">
         {w.ideas.map((idea) => (
           <li key={idea.texto} className="flex items-start gap-2">
-            {idea.ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La dijiste" /> : idea.medio ? <CircleMinus className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" aria-label="A medias" /> : <XCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" aria-label="Faltó" />}
+            {idea.ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La dijiste" /> : idea.medio ? <CircleMinus className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" aria-label="A medias" /> : <CircleAlert className="w-4 h-4 text-red-500 mt-0.5 shrink-0" aria-label="Faltó" />}
             <span>{idea.texto}{!idea.ok && idea.medio && <span className="ml-1 text-xs font-semibold text-amber-700 dark:text-amber-300">(a medias: vale la mitad)</span>}</span>
           </li>
         ))}
         {w.cita.pedida && (
-          <li className="flex items-start gap-2">{w.cita.valida ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" /> : <XCircle className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />}<span>Una cita bíblica que lo enseñe{w.cita.encontrada ? `: ${w.cita.encontrada}` : ""}</span></li>
+          <li className="flex items-start gap-2">{w.cita.valida ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" /> : <CircleAlert className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />}<span>Una cita bíblica que lo enseñe{w.cita.encontrada ? `: ${w.cita.encontrada}` : ""}</span></li>
         )}
       </ul>
       {w.avisos.map((a) => <p key={a} className="text-sm text-orange-700 dark:text-orange-300">{a}</p>)}
@@ -288,7 +288,7 @@ function Resultado({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
       <ol className="space-y-3">
         {r.revision.map((x, i) => (
           <li key={i} className="glass-card p-4" data-testid="revision-objetiva">
-            <p className="font-medium mb-2 flex gap-2">{x.bien ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <XCircle className="w-5 h-5 text-red-500 shrink-0" />}<span>{i + 1}. {x.texto}</span></p>
+            <p className="font-medium mb-2 flex gap-2">{x.bien ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <CircleAlert className="w-5 h-5 text-red-500 shrink-0" />}<span>{i + 1}. {x.texto}</span></p>
             <ul className="space-y-1 text-sm ml-7">
               {x.opciones.map((op, k) => (
                 <li key={k} className={k === x.correcta ? "text-emerald-700 dark:text-emerald-300 font-medium" : k === x.elegida ? "text-red-600 line-through" : "text-muted-foreground"}>
