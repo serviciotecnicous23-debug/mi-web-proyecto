@@ -10,7 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Estado } from "@/components/academia/personaje2d";
 import { companeroActivo, duracionGlobo, elegirDicho } from "@/components/practicas/companero";
 import { encuadreEscena } from "@/components/practicas/escena-actores";
-import { Actor, ELENCO, maestroDe, tieneDibujo, useCompanero, type IdActor } from "@/components/academia/actor";
+import { Actor, ELENCO, maestroDe, puedeEnsenar, useCompanero, type IdActor } from "@/components/academia/actor";
 import type { EstadoLectura } from "@/components/academia/lectura";
 
 /** Lo que dice en la lección: frases enteras y sin género (como los dichos de las prácticas), para que se traduzcan. */
@@ -30,12 +30,12 @@ export const DICHOS_LECCION = {
 
 type Materia = { id: string; titulo: string; especialidad?: string | null };
 
-/** (18-dic) Quién enseña la lección: el maestro de la materia si ya tiene su dibujo, si no la llama. */
+/** (18-dic) Quién enseña la lección: el maestro de la materia si ya puede enseñar (tiene su reposo), si no la llama. */
 function useElenco(materia?: Materia | null) {
   const [conCompanero] = useState(companeroActivo);
   const companero = useCompanero();
   const maestro = materia ? maestroDe(materia) : null;
-  const anfitrion: IdActor = maestro && tieneDibujo(maestro) ? maestro : "llama";
+  const anfitrion: IdActor = maestro && puedeEnsenar(maestro) ? maestro : "llama";
   return { anfitrion, companero: conCompanero ? companero : null };
 }
 
