@@ -118,7 +118,7 @@ function mb(bytes: number) {
  */
 export async function handleFileUpload(req: Request, res: Response, field = "file") {
   if (typeof req.isAuthenticated !== "function" || !req.isAuthenticated()) return res.sendStatus(401);
-  if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta aún no está aprobada para subir archivos." });
+  if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede subir archivos." });
   let file: Express.Multer.File | undefined;
   try {
     file = await receive(req, res, field);

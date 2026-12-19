@@ -34,6 +34,8 @@ interface StoredUser {
 // `User`: se completa con los mismos valores por defecto que tiene la tabla.
 function toUser(u: StoredUser): User {
   return {
+    pendienteRevision: false,
+    desactivadaEn: null,
     displayName: null,
     bio: null,
     avatarUrl: null,

@@ -55,6 +55,7 @@ import { ALBUM_SQL } from "./album";
 import { GOZO_DIA_SQL } from "./gozo";
 import { CAMINO_SQL } from "./camino-dia";
 import { JUEGOS_GRUPO_SQL } from "./juegos-grupo";
+import { abrirCuentasSinDesactivar } from "./sesiones";
 
 const CREATE_TABLES_SQL = `
 -- Users (should already exist, but just in case)
@@ -67,6 +68,8 @@ CREATE TABLE IF NOT EXISTS "users" (
   "bio" text,
   "avatar_url" text,
   "is_active" boolean NOT NULL DEFAULT false,
+  "pendiente_revision" boolean NOT NULL DEFAULT false,
+  "desactivada_en" timestamp,
   "cargo" text,
   "country" text,
   "phone" text,
@@ -960,6 +963,9 @@ const ADD_COLUMNS_SQL = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "country" text`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "phone" text`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "email" text`,
+  // (18-dic) cuentas en revisión con acceso completo, y la fecha en que la Administración desactiva una
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "pendiente_revision" boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "desactivada_en" timestamp`,
   // Library resources - newer columns
   `ALTER TABLE "library_resources" ADD COLUMN IF NOT EXISTS "file_data" text`,
   `ALTER TABLE "library_resources" ADD COLUMN IF NOT EXISTS "file_url" text`,
@@ -1330,6 +1336,17 @@ export async function ensureDatabaseSchema(): Promise<void> {
           console.log(`  Migration note: ${err.message}`);
         }
       }
+    }
+
+    // Step 2b (18-dic): las cuentas nuevas entran activas mientras la Administración las revisa (pedido de Luis por la
+    // campaña). Las que esperaban su aprobación con el sistema viejo pasan a activas y siguen en «Solicitudes»
+    // (server/sesiones.ts). Corre en cada arranque: también recoge a quien se registre en la versión vieja mientras se
+    // publica la nueva. Nunca toca una cuenta que la Administración desactivó ni una que su dueño borró.
+    try {
+      const n = await abrirCuentasSinDesactivar(pool);
+      if (n > 0) console.log(`  Cuentas en revisión que ya pueden entrar: ${n}`);
+    } catch (err: any) {
+      console.log(`  Migration note (cuentas en revisión): ${err?.message}`);
     }
 
     // Step 3: Fix corrupted prayer_attendees records (bug: status was stored as "[object Object]")

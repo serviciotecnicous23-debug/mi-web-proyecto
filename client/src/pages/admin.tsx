@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import {
-  useAdminUsers, useToggleUserActive, useDeleteUser, useUpdateUserRole,
+  useAdminUsers, useToggleUserActive, useAprobarUsuario, useDeleteUser, useUpdateUserRole,
   useAdminMessages, useToggleMessageRead, useDeleteMessage,
   useMemberPosts, useDeleteMemberPost,
   useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
@@ -670,6 +670,7 @@ export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const { data: users, isLoading: isLoadingUsers } = useAdminUsers();
   const toggleActive = useToggleUserActive();
+  const aprobar = useAprobarUsuario();
   const deleteUser = useDeleteUser();
   const updateUserRole = useUpdateUserRole();
   const { data: contactMessages, isLoading: isLoadingMessages } = useAdminMessages();
@@ -755,7 +756,8 @@ export default function AdminDashboard() {
     );
   }
 
-  const pendingUsers = users?.filter((u: any) => !u.isActive) || [];
+  // (18-dic) las cuentas en revisión: ya usan todo mientras la Administración las aprueba o las rechaza
+  const pendingUsers = users?.filter((u: any) => u.pendienteRevision) || [];
   // se abre en el inicio (o en la parte que diga ?tab=, como el aviso de la campana de las denuncias)
   const pestanaActual = pestana ?? (tabDeLaUrl && (PARTES as string[]).includes(tabDeLaUrl) ? tabDeLaUrl : "inicio");
   /** Ir a una parte del panel (o al inicio); queda en la dirección para poder volver o compartirla. */
@@ -970,7 +972,7 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Solicitudes Pendientes</CardTitle>
-                <CardDescription>Usuarios que solicitan unirse al ministerio.</CardDescription>
+                <CardDescription>Personas que se unieron al ministerio. Ya pueden usar todo mientras las revisas: aprueba cada una o recházala (rechazar borra su cuenta).</CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 {isLoadingUsers ? (
@@ -992,9 +994,9 @@ export default function AdminDashboard() {
                             <p className="text-xs text-muted-foreground truncate">@{u.username}{u.email ? ` · ${u.email}` : ""}</p>
                           </div>
                         </div>
-                        <p className="text-xs text-muted-foreground">Pide: <Badge variant="outline">{ROLES[u.role as keyof typeof ROLES] || u.role}</Badge> · {u.createdAt ? new Date(u.createdAt).toLocaleDateString("es-ES") : "-"}</p>
+                        <div className="text-xs text-muted-foreground">Se unió como <Badge variant="outline">{ROLES[u.role as keyof typeof ROLES] || u.role}</Badge> · {u.createdAt ? new Date(u.createdAt).toLocaleDateString("es-ES") : "-"}</div>
                         <div className="grid grid-cols-2 gap-2">
-                          <Button className="h-11" onClick={() => toggleActive.mutate(u.id)} disabled={toggleActive.isPending} data-testid={`tarjeta-approve-${u.id}`}><CheckCircle2 className="h-4 w-4 mr-1.5" /> Aprobar</Button>
+                          <Button className="h-11" onClick={() => aprobar.mutate(u.id)} disabled={aprobar.isPending} data-testid={`tarjeta-approve-${u.id}`}><CheckCircle2 className="h-4 w-4 mr-1.5" /> Aprobar</Button>
                           <Button className="h-11" variant="destructive" onClick={() => confirmarAccion({ titulo: "¿Rechazar esta solicitud?", detalle: `Se borra la cuenta de ${u.displayName || u.username}. No se puede deshacer.`, boton: "Sí, rechazarla", accion: () => deleteUser.mutate(u.id) })} disabled={deleteUser.isPending} data-testid={`tarjeta-reject-${u.id}`}><XCircle className="h-4 w-4 mr-1.5" /> Rechazar</Button>
                         </div>
                       </li>
@@ -1036,7 +1038,7 @@ export default function AdminDashboard() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
-                              <Button size="sm" onClick={() => toggleActive.mutate(u.id)} disabled={toggleActive.isPending} data-testid={`button-approve-${u.id}`}>
+                              <Button size="sm" onClick={() => aprobar.mutate(u.id)} disabled={aprobar.isPending} data-testid={`button-approve-${u.id}`}>
                                 <CheckCircle2 className="h-4 w-4 mr-1" /> Aprobar
                               </Button>
                               <Button size="sm" variant="destructive" onClick={() => confirmarAccion({ titulo: "¿Rechazar esta solicitud?", detalle: `Se borra la cuenta de ${u.displayName || u.username}. No se puede deshacer.`, boton: "Sí, rechazarla", accion: () => deleteUser.mutate(u.id) })} disabled={deleteUser.isPending} data-testid={`button-reject-${u.id}`}>
@@ -1332,8 +1334,8 @@ export default function AdminDashboard() {
                             <p className="font-semibold leading-snug truncate">{u.displayName || u.username}</p>
                             <p className="text-xs text-muted-foreground truncate">@{u.username}{u.email ? ` · ${u.email}` : ""}{u.phone ? ` · ${u.phone}` : ""}</p>
                           </div>
-                          <span className={`inline-flex items-center gap-1 text-xs shrink-0 ${u.isActive ? "text-green-700 dark:text-green-400" : "text-primary"}`}>
-                            {u.isActive ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />} {u.isActive ? "Activo" : "Pendiente"}
+                          <span className={`inline-flex items-center gap-1 text-xs shrink-0 ${!u.isActive ? "text-muted-foreground" : u.pendienteRevision ? "text-primary" : "text-green-700 dark:text-green-400"}`}>
+                            {!u.isActive ? <XCircle className="h-3.5 w-3.5" /> : u.pendienteRevision ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />} {!u.isActive ? "Desactivada" : u.pendienteRevision ? "En revisión" : "Activo"}
                           </span>
                         </div>
                         <div className="space-y-1">
@@ -1513,9 +1515,9 @@ export default function AdminDashboard() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              {u.isActive ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Clock className="h-4 w-4 text-primary" />}
-                              <span className={`text-sm ${u.isActive ? "text-green-700 dark:text-green-400" : "text-primary"}`}>
-                                {u.isActive ? "Activo" : "Pendiente"}
+                              {!u.isActive ? <XCircle className="h-4 w-4 text-muted-foreground" /> : u.pendienteRevision ? <Clock className="h-4 w-4 text-primary" /> : <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                              <span className={`text-sm ${!u.isActive ? "text-muted-foreground" : u.pendienteRevision ? "text-primary" : "text-green-700 dark:text-green-400"}`}>
+                                {!u.isActive ? "Desactivada" : u.pendienteRevision ? "En revisión" : "Activo"}
                               </span>
                             </div>
                           </TableCell>
@@ -1628,7 +1630,7 @@ export default function AdminDashboard() {
                               {ROLES[userDetail.user.role as keyof typeof ROLES] || userDetail.user.role}
                             </Badge>
                             <Badge variant={userDetail.user.isActive ? "outline" : "destructive"} data-testid="badge-user-status">
-                              {userDetail.user.isActive ? "Activo" : "Pendiente"}
+                              {!userDetail.user.isActive ? "Desactivada" : userDetail.user.pendienteRevision ? "En revisión" : "Activo"}
                             </Badge>
                             {userDetail.user.emailVerified ? (
                               <Badge variant="outline" className="text-green-600 border-green-300">Email Verificado</Badge>
@@ -1767,10 +1769,12 @@ export default function AdminDashboard() {
                             </div>
                             <div>
                               <span className="text-muted-foreground block text-xs mb-0.5">Estado de Cuenta</span>
-                              {userDetail.user.isActive ? (
-                                <Badge variant="outline" className="text-green-600 border-green-300 text-xs"><CheckCircle2 className="h-3 w-3 mr-1" />Activa</Badge>
+                              {!userDetail.user.isActive ? (
+                                <Badge variant="outline" className="text-red-600 border-red-300 text-xs"><XCircle className="h-3 w-3 mr-1" />Desactivada</Badge>
+                              ) : userDetail.user.pendienteRevision ? (
+                                <Badge variant="outline" className="text-primary border-primary/40 text-xs"><Clock className="h-3 w-3 mr-1" />En revisión (ya usa todo)</Badge>
                               ) : (
-                                <Badge variant="outline" className="text-red-600 border-red-300 text-xs"><XCircle className="h-3 w-3 mr-1" />Inactiva</Badge>
+                                <Badge variant="outline" className="text-green-600 border-green-300 text-xs"><CheckCircle2 className="h-3 w-3 mr-1" />Activa</Badge>
                               )}
                             </div>
                           </div>

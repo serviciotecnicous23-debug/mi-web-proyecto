@@ -438,7 +438,7 @@ export default function Profile() {
                       {ROLES[user.role as keyof typeof ROLES] || user.role}
                     </Badge>
                     <Badge variant={user.isActive ? "outline" : "destructive"}>
-                      {user.isActive ? "Aprobado" : "Pre-aprobado"}
+                      {!user.isActive ? "Desactivada" : user.pendienteRevision ? "Cuenta activa" : "Aprobado"}
                     </Badge>
                   </div>
                   <InsigniaAcademia />
@@ -880,7 +880,7 @@ export default function Profile() {
 /* ─── Notifications Preferences Tab ─── */
 
 const NOTIFICATION_PREFS = [
-  { key: "emailNotifyAccountApproved", label: "Cuenta aprobada", description: "Recibir email cuando tu cuenta sea activada por un administrador." },
+  { key: "emailNotifyAccountApproved", label: "Cuenta aprobada", description: "Recibir un correo cuando la Administración apruebe tu cuenta." },
   { key: "emailNotifyDirectMessage", label: "Mensajes directos", description: "Recibir email cuando alguien te envíe un mensaje directo." },
   { key: "emailNotifyNewCourse", label: "Nuevos cursos", description: "Recibir email cuando se publique un nuevo curso o capacitación." },
   { key: "emailNotifyEventReminder", label: "Recordatorios de eventos", description: "Recibir email de confirmación cuando te registres a un evento." },

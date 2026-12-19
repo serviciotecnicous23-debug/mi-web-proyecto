@@ -753,7 +753,7 @@ export function registerSabioRoutes(app: Express) {
       return null;
     }
     if (!req.user!.isActive) {
-      res.status(403).json({ message: "Tu cuenta debe estar aprobada para jugar en línea." });
+      res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
       return null;
     }
     const ch = await personajeDe(req.user!.id);
@@ -1215,7 +1215,7 @@ export function registerSabioRoutes(app: Express) {
       return null;
     }
     if (!req.user!.isActive) {
-      res.status(403).json({ message: "Tu cuenta debe estar aprobada para jugar en línea." });
+      res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
       return null;
     }
     return req.user!.id;

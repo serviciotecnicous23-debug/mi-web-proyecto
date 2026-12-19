@@ -90,8 +90,8 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
 
         {!active && (
           <div className="today-card text-sm text-muted-foreground" data-testid="today-pending">
-            Tu cuenta está pendiente de aprobación. Mientras tanto puedes leer la Biblia, escuchar la radio y ver
-            los eventos del ministerio.
+            Tu cuenta está desactivada. Puedes leer la Biblia, escuchar la radio y ver los eventos del ministerio; si
+            crees que es un error, escríbenos desde Contacto.
           </div>
         )}
 

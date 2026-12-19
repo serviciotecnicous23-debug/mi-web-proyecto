@@ -884,8 +884,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false, { message: "Usuario o contraseña incorrectos" });
         }
+        // (18-dic) las cuentas nuevas entran activas mientras se revisan: solo una cuenta desactivada no entra
         if (!user.isActive) {
-          return done(null, false, { message: "Tu cuenta está pendiente de aprobación por un administrador" });
+          return done(null, false, { message: "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto." });
         }
         return done(null, user);
       } catch (err) {
@@ -1042,7 +1043,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           ...input,
           password: hashedPassword,
           role,
-          isActive: isFirstUser,
+          // (18-dic) entra activa, con todo, como una cuenta aprobada; la Administración la revisa en «Solicitudes»
+          isActive: true,
+          pendienteRevision: !isFirstUser,
           emailVerified: isFirstUser, // First user (admin) auto-verified
           emailVerifyToken: isFirstUser ? null : verifyToken,
           emailVerifyExpires: isFirstUser ? null : verifyExpires,
@@ -1053,7 +1056,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           ...input,
           password: hashedPassword,
           role,
-          isActive: isFirstUser,
+          isActive: true,
         });
       }
 
@@ -1684,9 +1687,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       console.log("Event create: user not authenticated. Session:", req.sessionID, "User:", req.user, "Authenticated:", req.isAuthenticated?.());
       return res.status(401).json({ message: "Debes iniciar sesión para crear eventos. Si ya iniciaste sesión, intenta cerrar sesión y volver a entrar." });
     }
-    // Una cuenta sin aprobar no publica en el calendario público (ni dispara avisos a todos).
+    // Una cuenta desactivada no publica en el calendario público (ni dispara avisos a todos).
     if (!req.user.isActive) {
-      return res.status(403).json({ message: "Tu cuenta aún no está aprobada. Cuando la aprueben podrás publicar eventos." });
+      return res.status(403).json({ message: "Tu cuenta está desactivada: no puede publicar eventos." });
     }
     try {
       const input = api.events.create.input.parse(req.body);
@@ -2768,14 +2771,35 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
     if (!actual) return res.sendStatus(404);
     if (esCuentaEliminada(actual)) return res.status(409).json({ message: "Esa cuenta la eliminó su dueño: no se puede activar." });
+    // activarla también la aprueba (sale de «Solicitudes»); desactivarla anota cuándo, para que nada la reactive
     const user = await storage.toggleUserActive(id);
     if (!user) return res.sendStatus(404);
 
-    // Send email when account is ACTIVATED (not deactivated)
-    if (user.isActive && user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
-      sendAccountApprovedEmail(user.email, user.displayName);
+    if (user.isActive) {
+      // Send email when account is ACTIVATED (not deactivated)
+      if (user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
+        sendAccountApprovedEmail(user.email, user.displayName);
+      }
+    } else {
+      // (18-dic) desactivada: deja de entrar ya, también en los teléfonos donde tenía la sesión abierta
+      await cerrarSesiones(id);
     }
 
+    res.json(paraElPanel(user));
+  });
+
+  // (18-dic) Aprobar una cuenta en revisión: ya usaba todo; sale de «Solicitudes» y recibe el correo de bienvenida.
+  app.patch(api.admin.aprobar.path, async (req, res) => {
+    if (!isAdmin(req)) return res.sendStatus(403);
+    const id = parseInt(req.params.id);
+    const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
+    if (!actual) return res.sendStatus(404);
+    if (esCuentaEliminada(actual)) return res.status(409).json({ message: "Esa cuenta la eliminó su dueño: no se puede aprobar." });
+    const user = await storage.aprobarUsuario(id);
+    if (!user) return res.sendStatus(404);
+    if (actual.pendienteRevision && user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
+      sendAccountApprovedEmail(user.email, user.displayName);
+    }
     res.json(paraElPanel(user));
   });
 
@@ -3378,9 +3402,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       console.log("Prayer create: user not authenticated. Session:", req.sessionID);
       return res.status(401).json({ message: "Debes iniciar sesión para crear actividades" });
     }
-    // Crear una actividad avisa a TODOS los miembros: solo cuentas aprobadas.
+    // Crear una actividad avisa a TODOS los miembros: una cuenta desactivada no puede.
     if (!req.user!.isActive) {
-      return res.status(403).json({ message: "Tu cuenta aún no está aprobada. Cuando la aprueben podrás crear actividades de oración." });
+      return res.status(403).json({ message: "Tu cuenta está desactivada: no puede crear actividades de oración." });
     }
     try {
       const input = api.prayerActivities.create.input.parse(req.body);
