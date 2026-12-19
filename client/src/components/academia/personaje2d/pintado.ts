@@ -1,41 +1,53 @@
-// El alumno pintado (docs/academia-personajes-ilustrados.md). Las piezas las pintó ChatGPT con el estilo del elenco
-// (cabeza, pelo, barba, camisa, brazos, siete manos, pantalón y botas) y el taller las recortó y tiñó de cada color
-// del catálogo (recursos-2d/personajes/alumno/alumno.py → client/public/personajes/alumno/v1). Cuelgan del mismo
-// esqueleto que el dibujo de formas, así que respira, parpadea, habla y hace todos los gestos igual.
-// - La cara (ojos, cejas, boca) se dibuja encima, con el estilo de los pintados, para que se mueva.
+// El alumno pintado (docs/academia-personajes-ilustrados.md), versión 2: el estilo del elenco. ChatGPT pintó una base
+// nueva (él y ella calvos, de pie, con la ropa de estudio) y después cada peinado, cada gesto de la cara y cada prenda
+// sobre esa misma base; el taller (recursos-2d/personajes/alumno2/taller.py) recortó cada pieza y la tiñó de cada color
+// del catálogo (client/public/personajes/alumno/v2). Cuelgan del mismo esqueleto que el dibujo de formas, así que
+// respira, parpadea, habla y hace todos los gestos igual.
+// - Cada figura tiene su cuerpo (ella, de cuello y hombros más finos): las piezas llevan su letra (cabeza-h, cabeza-m).
+// - La cara está pintada en la cabeza; lo que cambia son piezas pintadas encima: los ojos cerrados (parpadeo y guiño),
+//   los ojos y la boca de risa, la boca que habla y la de sorpresa. Las cejas, del color del pelo, suben, bajan y se
+//   inclinan con cada gesto; van debajo del pelo, como en el elenco.
 // - Los brazos son dos piezas que giran en el hombro y en el codo; la mano va debajo del puño de la manga.
-// - Lo que todavía no está pintado (otras camisas, sandalias, lo de la cabeza y los hombros) se ve con el dibujo de
-//   formas: `figuraAlumnoPintada` devuelve null y dibujo.ts usa el de siempre. Nadie pierde lo que eligió.
+// - Lo que todavía no está pintado (lo de la cabeza y los hombros) se ve con el dibujo de formas: `figuraAlumnoPintada`
+//   devuelve null y dibujo.ts usa el de siempre. Nadie pierde lo que eligió.
 // - Nada que parezca una cruz; sin aretes ni joyas.
 import { COLORES_OJOS_3D, COLORES_PELO_3D, PIELES_3D, type Aspecto } from "@shared/academia-personaje";
 import { aura, extrasAura, objetoEnMano, prendedor } from "./alumno";
 import type { Mano } from "./estados";
 import { MANOS_TODAS, confeti, fondoSuave, libroAbierto, piso, signos, vivo } from "./partes";
-import { BASE_PINTADA, ESQUELETO_PINTADO, MANOS_PINTADAS, PIEZAS_PINTADAS } from "./pintado-datos";
+import { BASE_PINTADA, CARA_PINTADA, CUERPO_PINTADO, MANO_ESCALA, MANOS_PINTADAS, PIEZAS_PINTADAS, TORSOS_PINTADOS } from "./pintado-datos";
 import { clamp, type Canales, type Figura, type Marco, type Medidas, type P, type Rostro } from "./rig";
-import { claro, el, g, mezcla, oscuro, r2, type Hijo, type Nodo, type Pinceles } from "./svg";
+import { el, g, r2, type Hijo, type Nodo, type Pinceles } from "./svg";
+
+type Fig = "h" | "m";
 
 // ---------------------------------------------------------------- de la base pintada al dibujo
 
-/** Píxeles de la base de ChatGPT → unidades del dibujo (las mismas del de formas: el piso en 304, el centro en 100). */
-const K = 0.28;
-const aX = (px: number) => (px - BASE_PINTADA.centroX) * K + 100;
+/** Píxeles de la base de ChatGPT → unidades del dibujo (las mismas del de formas: el piso en 304, el centro en 100).
+ *  Cada figura está en su mitad de la base, con su centro. */
+const K = 0.235;
+const aX = (s: Fig, px: number) => (px - BASE_PINTADA.centro[s]) * K + 100;
 const aY = (py: number) => (py - BASE_PINTADA.piso) * K + 304;
-const aP = ([x, y]: readonly [number, number]): P => [aX(x), aY(y)];
-const RUTA = "/personajes/alumno/v1/";
+const aP = (s: Fig, [x, y]: readonly [number, number]): P => [aX(s, x), aY(y)];
+const RUTA = "/personajes/alumno/v2/";
 const R = (v: number) => Math.round(v * 100) / 100;
 const grados = (a: number) => (a * 180) / Math.PI;
 const angulo = (a: P, b: P) => grados(Math.atan2(b[1] - a[1], b[0] - a[0]));
 const distancia = (a: P, b: P) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const suave = (a: number, b: number, v: number) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
 
-/** Una pieza pintada en su lugar (null si esa variante no existe todavía). */
-function pieza(nombre: string, variante: string): Nodo | null {
+/** Una pieza pintada en su lugar (null si esa variante no existe todavía). `origen`: se dibuja relativa a ese punto
+ *  (las cejas, que giran en su centro). */
+function pieza(s: Fig, nombre: string, variante: string, origen: P = [0, 0]): Nodo | null {
   const c = PIEZAS_PINTADAS[nombre];
   if (!c || !c.variantes.includes(variante)) return null;
   return el("image", {
     href: `${RUTA}${nombre}--${variante}.webp`,
-    x: r2(aX(c.x)),
-    y: r2(aY(c.y)),
+    x: r2(aX(s, c.x) - origen[0]),
+    y: r2(aY(c.y) - origen[1]),
     width: r2(c.w * K),
     height: r2(c.h * K),
     preserveAspectRatio: "none",
@@ -44,355 +56,162 @@ function pieza(nombre: string, variante: string): Nodo | null {
 const hay = (nombre: string, variante: string) => !!PIEZAS_PINTADAS[nombre]?.variantes.includes(variante);
 /** "torso:estudio-azul" → "estudio-azul" (el nombre de la variante en el taller). */
 const variante = (id: string) => id.slice(id.indexOf(":") + 1);
+/** De qué figura se pintó cada peinado (se pintaron sobre la cabeza de uno o de otra). */
+const PEINADO_DE: Record<string, Fig> = { "pelo-raya": "h", "pelo-rapado": "h", "pelo-largo": "m", "pelo-monos": "m" };
 
+type Brazo = { s: P; e: P; w: P };
 /** Las articulaciones de cada brazo tal como se pintaron (el B es su propia pieza, casi el espejo del A). */
-const BRAZOS = {
-  A: { s: aP(ESQUELETO_PINTADO.hombroA), e: aP(ESQUELETO_PINTADO.codoA), w: aP(ESQUELETO_PINTADO.munecaA) },
-  B: { s: aP(ESQUELETO_PINTADO.hombroB), e: aP(ESQUELETO_PINTADO.codoB), w: aP(ESQUELETO_PINTADO.munecaB) },
-} as const;
+function brazosDe(s: Fig): { A: Brazo; B: Brazo } {
+  const c = CUERPO_PINTADO[s];
+  return {
+    A: { s: aP(s, c.hombroA), e: aP(s, c.codoA), w: aP(s, c.munecaA) },
+    B: { s: aP(s, c.hombroB), e: aP(s, c.codoB), w: aP(s, c.munecaB) },
+  };
+}
+const BRAZOS = { h: brazosDe("h"), m: brazosDe("m") } as const;
 
 // ---------------------------------------------------------------- las medidas
 
 /**
- * El esqueleto del pintado: la cabeza grande y los brazos cortos del elenco, así que las anclas de los gestos son suyas
- * (la mano en la cadera, en el pecho, en el mentón o arriba) y quedan en el mismo lugar del cuerpo que en el de formas.
+ * El esqueleto de cada figura pintada. Las anclas de los gestos (la mano en la cadera, en el pecho, en el mentón o
+ * arriba) quedan en el mismo lugar del cuerpo que en el de formas; las de los lados siguen a los hombros de cada una.
  */
-export const MEDIDAS_PINTADAS: Medidas = {
-  pies: [100, 304],
-  cadera: [100, 178],
-  cuello: [100, 114],
-  hombro: BRAZOS.A.s,
-  eje: 100,
-  brazo: [distancia(BRAZOS.A.s, BRAZOS.A.e), distancia(BRAZOS.A.e, BRAZOS.A.w)],
-  anclas: {
-    lado: [R(BRAZOS.A.w[0] + 0.6), R(BRAZOS.A.w[1])],
-    cadera: [70, 186],
-    cintura: [82, 166],
-    frente: [91, 172],
-    pecho: [100, 170],
-    corazon: [110, 154],
-    cruzado: [114, 166],
-    menton: [95, 128],
-    cara: [82, 106],
-    alto: [51.3, 99.9],
-    arriba: [67.3, 75],
-  },
-  giro: 2.2,
-  signo: [150, 26],
-  mano: 1,
-  libro: 1.1,
-};
+function medidasPintadas(s: Fig): Medidas {
+  const b = BRAZOS[s].A;
+  const c = CUERPO_PINTADO[s];
+  const x = s === "m" ? 3 : 0;
+  return {
+    pies: [100, 304],
+    cadera: [100, R(aY(c.cadera[1]) - 2)],
+    cuello: [100, R(aY(c.menton[1]) + 3)],
+    hombro: b.s,
+    eje: 100,
+    brazo: [distancia(b.s, b.e), distancia(b.e, b.w)],
+    anclas: {
+      lado: [R(b.w[0] + 0.6), R(b.w[1])],
+      cadera: [78 + x, 151],
+      cintura: [84 + x / 2, 140],
+      frente: [92, 150],
+      pecho: [100, 125],
+      corazon: [110, 118],
+      cruzado: [114, 133],
+      menton: [96, 84],
+      cara: [82, 62],
+      alto: [R(b.s[0] - 32), R(b.s[1] - 51)],
+      arriba: [R(b.s[0] - 12.8), R(b.s[1] - 87.4)],
+    },
+    giro: 0,
+    signo: [138, 4],
+    mano: 1,
+    libro: 0.9,
+  };
+}
+export const MEDIDAS_PINTADAS = { h: medidasPintadas("h"), m: medidasPintadas("m") } as const;
 
-const rostroPintado = (m: boolean): Rostro => ({
-  ojoA: [83.1, 75],
-  ojoB: [115.9, 75],
-  rx: 8.3,
-  ry: 7.4,
-  cejaA: [m ? 82.4 : 83.4, m ? 59.4 : 60.6],
-  cejaB: [m ? 115.8 : 115.6, m ? 59.4 : 60.6],
-  boca: m ? [99.2, 100.2] : [99.8, 99.2],
-  bocaMin: 4.4,
-  bocaMax: 10.2,
-  bocaHondo: 5.6,
-  pestanas: m,
-});
+/** Los puntos de la cara (para las cejas, que giran en su centro; los ojos y la boca ya están pintados). */
+function rostroPintado(s: Fig): Rostro {
+  const c = CUERPO_PINTADO[s];
+  const cara = CARA_PINTADA[s];
+  return {
+    ojoA: aP(s, c.ojoA),
+    ojoB: aP(s, c.ojoB),
+    rx: 8,
+    ry: 6,
+    cejaA: aP(s, cara.cejaA),
+    cejaB: aP(s, cara.cejaB),
+    boca: aP(s, c.boca),
+    bocaMin: 3,
+    bocaMax: 7,
+    bocaHondo: 4,
+    pestanas: false,
+  };
+}
 
 /** Las vistas, con la misma proporción que las del de formas (las páginas no cambian de tamaño). */
 const VISTAS: Figura["vistas"] = {
   cuerpo: [-10, -8, 220, 318],
-  medio: [22, 0, 156, 204],
-  busto: [30, 4, 140, 154],
-  cara: [52, 21, 96, 96],
-  torso: [46, 98, 108, 120],
-  pecho: [72, 128, 56, 56],
-  piernas: [45, 176, 110, 136],
-  pies: [64, 246, 72, 72],
-  cabeza: [46, 8, 108, 108],
+  medio: [38, -4, 124, 162],
+  busto: [41, -8, 118, 130],
+  cara: [59, -3, 82, 82],
+  torso: [55, 68, 90, 100],
+  pecho: [70, 86, 40, 40],
+  piernas: [36, 146, 128, 158.2],
+  pies: [64, 252, 72, 72],
+  cabeza: [55, -10, 90, 90],
 };
 
-// ---------------------------------------------------------------- la cara (encima de la cabeza pintada)
-
-type ColoresCara = { iris: string; ceja: string; piel: string; mujer: boolean };
-
-/** Cejas pintadas (lado A: la punta gruesa adentro, hacia +x; el arco alto en el tercio de afuera). */
-const CEJA_EL = "M10.8 -1.2C6 -3.4 0 -4.8 -4 -4.4C-7.6 -4 -10.2 -1.9 -11.6 0.8C-9 -0.9 -6 -1.5 -3.2 -1.3C1.4 -0.9 6.6 0.9 10.2 3C11.8 2.4 12 0 10.8 -1.2Z";
-const CEJA_ELLA = "M10.6 -0.7C6 -3.7 0 -5.5 -4.2 -5.1C-7.8 -4.7 -10.2 -2.7 -11.4 0C-9 -2.1 -6.2 -2.9 -3.6 -2.9C1 -2.7 6.2 -0.5 10 1.7C11.2 1.3 11.4 0 10.6 -0.7Z";
-const PELOS_CEJA_EL = "M8.4 0.8C5 -1.2 1.4 -2.3 -2.2 -2.6M4.6 1C1.6 -0.6 -1.6 -1.6 -5.6 -1.7M9.6 -0.2C6.6 -1.8 3 -3 -0.6 -3.4";
-const PELOS_CEJA_ELLA = "M8.2 0.4C4.8 -1.6 1.2 -3 -2.4 -3.6M4.2 0C1 -1.8 -2.4 -3 -6 -3";
-
-/** La cara pintada: los ojos, la boca y las mejillas van bajo el pelo; las cejas, encima (como se dibujan en este
- *  estilo: se ven aunque el flequillo llegue a la frente). */
-function caraPintada(f0: Marco, p: Pinceles, r: Rostro, c: ColoresCara): { cara: Nodo[]; cejas: Nodo[] } {
-  const linea = "#1c110d";
-  const blanco = p.paradas(
-    "l",
-    [
-      [0, "#cfc4c8"],
-      [0.38, "#f8f4f2"],
-      [1, "#ffffff"],
-    ],
-    { x1: 0, y1: 0, x2: 0, y2: 1 },
-  );
-  const ir = r.rx * 0.7;
-  const iris = p.paradas(
-    "r",
-    [
-      [0, claro(c.iris, 0.55)],
-      [0.42, claro(c.iris, 0.16)],
-      [0.78, c.iris],
-      [1, oscuro(c.iris, 0.58)],
-    ],
-    { cx: 0.5, cy: 0.74, r: 0.62 },
-  );
-  const pliegue = oscuro(c.piel, 0.3);
-  const ojo = (k: string, [ex, ey]: P, izquierda: boolean): Nodo[] => {
-    const recorte = p.recorte(el("path", vivo(f0, `${k}-reg`)));
-    const afuera = izquierda ? -1 : 1;
-    return [
-      g(
-        vivo(f0, `${k}-ab`),
-        // (el pliegue del párpado, como en los pintados)
-        el("path", {
-          d: `M${R(ex - afuera * r.rx * 0.9)} ${R(ey - r.ry - 0.4)}Q${R(ex + afuera * 1.4)} ${R(ey - r.ry - 4.6)} ${R(ex + afuera * r.rx * 1.02)} ${R(ey - r.ry + 0.2)}`,
-          fill: "none",
-          stroke: pliegue,
-          "stroke-width": 0.9,
-          "stroke-linecap": "round",
-          opacity: 0.55,
-        }),
-        g(
-          { "clip-path": recorte },
-          el("ellipse", {
-            cx: ex,
-            cy: ey,
-            rx: r.rx * 1.4,
-            ry: r.ry * 1.5,
-            fill: blanco,
-          }),
-          g(
-            vivo(f0, `${k}-iris`),
-            el("circle", {
-              cx: ex,
-              cy: R(ey - 0.2),
-              r: R(ir),
-              fill: iris,
-              stroke: oscuro(c.iris, 0.62),
-              "stroke-width": 0.8,
-            }),
-            el("circle", { cx: ex, cy: ey, r: R(ir * 0.5), fill: "#120705" }),
-            el("ellipse", {
-              cx: R(ex + ir * 0.36),
-              cy: R(ey - ir * 0.4),
-              rx: R(ir * 0.31),
-              ry: R(ir * 0.28),
-              fill: "#ffffff",
-            }),
-            el("circle", {
-              cx: R(ex - ir * 0.4),
-              cy: R(ey + ir * 0.38),
-              r: R(ir * 0.13),
-              fill: "#ffffff",
-              opacity: 0.85,
-            }),
-          ),
-          // (la sombra del párpado de arriba sobre el blanco)
-          el("path", {
-            ...vivo(f0, `${k}-tapa`),
-            fill: "none",
-            stroke: "#4a2c28",
-            "stroke-opacity": 0.3,
-            "stroke-width": 5,
-            transform: "translate(0 2)",
-          }),
-        ),
-        el("path", {
-          ...vivo(f0, `${k}-baj`),
-          fill: "none",
-          stroke: linea,
-          "stroke-width": 0.9,
-          "stroke-linecap": "round",
-        }),
-        c.mujer
-          ? el("path", {
-              ...vivo(f0, `${k}-pest`),
-              fill: "none",
-              stroke: linea,
-              "stroke-width": 1.05,
-              "stroke-linecap": "round",
-            })
-          : null,
-        el("path", {
-          ...vivo(f0, `${k}-tapa`),
-          fill: "none",
-          stroke: linea,
-          "stroke-width": c.mujer ? 3.3 : 2.9,
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-        }),
-      ),
-      el("path", {
-        ...vivo(f0, `${k}-fe`),
-        d: `M${R(ex - r.rx * 0.88)} ${R(ey + 2.2)}Q${ex} ${R(ey - r.ry * 0.85)} ${R(ex + r.rx * 0.88)} ${R(ey + 2.2)}`,
-        fill: "none",
-        stroke: linea,
-        "stroke-width": 2.9,
-        "stroke-linecap": "round",
-      }),
-    ];
+/**
+ * La camisa por dentro de las costuras de los hombros (en unidades): va delante del brazo de arriba, así la manga sale
+ * de la costura en cualquier gesto y, al levantar el brazo, su punta queda tapada por la camisa. Lo de afuera de la
+ * costura (el hombro de la manga y el costado de debajo del brazo, que el taller deja en la pieza del torso) queda
+ * detrás del brazo: se ve solo donde el brazo se aparta, y nunca se dibuja encima de él.
+ */
+type Pt = [number, number];
+function dentroDeLasCosturas(s: Fig): string {
+  const c = CUERPO_PINTADO[s];
+  const puntos = (l: readonly (readonly number[])[]): Pt[] => l.map(([x, y]) => [aX(s, x), aY(y)]);
+  const a = puntos(c.costuraA);
+  const b = puntos(c.costuraB);
+  // (arriba, la costura sigue en la dirección de su primer tramo; debajo de la axila, derecho hacia abajo)
+  const alargada = (l: Pt[]): Pt => {
+    const [x0, y0] = l[0];
+    const [x1, y1] = l[Math.min(2, l.length - 1)];
+    return [x0 + ((x1 - x0) / Math.max(y1 - y0, 1e-6)) * (-40 - y0), -40];
   };
-  const recBoca = p.recorte(el("path", vivo(f0, "boca-c")));
-  const rubor = p.paradas(
-    "r",
-    [
-      [0, "#ff8a7a", 0.85],
-      [1, "#ff8a7a", 0],
-    ],
-    { cx: 0.5, cy: 0.5, r: 0.5 },
-  );
-  const cejaG = p.lineal(claro(c.ceja, 0.18), oscuro(c.ceja, 0.22), 0.5, 0, 0.5, 1);
-  const ceja = c.mujer ? CEJA_ELLA : CEJA_EL;
-  const pelosCeja = c.mujer ? PELOS_CEJA_ELLA : PELOS_CEJA_EL;
-  const labios = c.mujer ? mezcla(c.piel, "#d9616a", 0.55) : mezcla(c.piel, "#b65a4c", 0.32);
-  const [ax, ay] = r.ojoA;
-  const [bx, by] = r.ojoB;
-  const unaCeja = (k: "cejaA" | "cejaB") =>
-    g(
-      vivo(f0, k),
-      el("path", { d: ceja, fill: cejaG, stroke: oscuro(c.ceja, 0.35), "stroke-width": 0.5, "stroke-linejoin": "round" }),
-      el("path", { d: pelosCeja, fill: "none", stroke: claro(c.ceja, 0.3), "stroke-width": 0.5, "stroke-linecap": "round", opacity: 0.55 }),
-    );
-  const cara = [
-    g(
-      vivo(f0, "rubor"),
-      el("ellipse", { cx: R(ax - 3), cy: R(ay + r.ry + 5), rx: R(r.rx * 1.05), ry: R(r.ry * 0.55), fill: rubor }),
-      el("ellipse", { cx: R(bx + 3), cy: R(by + r.ry + 5), rx: R(r.rx * 1.05), ry: R(r.ry * 0.55), fill: rubor }),
-    ),
-    ...ojo("ojoA", r.ojoA, true),
-    ...ojo("ojoB", r.ojoB, false),
-    // la boca: los labios (un trazo ancho del color de la boca) bajo el interior, los dientes y la línea
-    el("path", {
-      ...vivo(f0, "boca-l"),
-      fill: "none",
-      stroke: labios,
-      "stroke-width": c.mujer ? 3.8 : 2.6,
-      "stroke-opacity": c.mujer ? 0.95 : 0.6,
-      "stroke-linejoin": "round",
-      "stroke-linecap": "round",
-    }),
-    el("path", { ...vivo(f0, "boca"), fill: "#5a1c19" }),
-    g(
-      { "clip-path": recBoca },
-      el("rect", {
-        ...vivo(f0, "dientes"),
-        x: -r.bocaMax,
-        y: -2.4,
-        width: r.bocaMax * 2,
-        height: 5.4,
-        rx: 1.6,
-        fill: "#fffdf7",
-      }),
-      el("ellipse", {
-        ...vivo(f0, "lengua"),
-        cx: 0,
-        cy: -1.2,
-        rx: r.bocaMax * 0.62,
-        ry: 3.8,
-        fill: "#e5726b",
-      }),
-    ),
-    el("path", {
-      ...vivo(f0, "boca-l"),
-      fill: "none",
-      stroke: c.mujer ? "#7c3431" : "#5a271f",
-      "stroke-width": c.mujer ? 1.3 : 1.5,
-      "stroke-linejoin": "round",
-      "stroke-linecap": "round",
-    }),
-  ];
-  return { cara, cejas: [unaCeja("cejaA"), unaCeja("cejaB")] };
+  const xA = aX(s, c.axilaA[0]);
+  const xB = aX(s, c.axilaB[0]);
+  const yA = a[a.length - 1][1];
+  const yB = b[b.length - 1][1];
+  const camino: Pt[] = [alargada(a), ...a, [xA, yA], [xA, 400], [xB, 400], [xB, yB], ...[...b].reverse(), alargada(b)];
+  return `M${camino.map(([x, y]) => `${R(x)} ${R(y)}`).join("L")}Z`;
 }
-
-/** Las pestañas de ella siguen al párpado: se calculan cada cuadro sobre la misma curva que el párpado (rig.ts, ojo). */
-function pestanas(f: Marco, k: string, [ex, ey]: P, r: Rostro, abre: number, izquierda: boolean) {
-  const rx = r.rx * (1 + 0.08 * Math.max(0, abre - 1));
-  const tope = -r.ry * Math.min(abre, 1.3) + 2.6 * (1 - Math.min(1, abre));
-  const kt = tope / 0.75;
-  const p0: P = [ex - rx, ey];
-  const p1: P = [ex - rx, ey + kt];
-  const p2: P = [ex + rx, ey + kt];
-  const p3: P = [ex + rx + 0.8, ey + 0.4];
-  const en = (t: number, i: 0 | 1) => {
-    const u = 1 - t;
-    return u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i];
-  };
-  const tan = (t: number, i: 0 | 1) => {
-    const u = 1 - t;
-    return 3 * u * u * (p1[i] - p0[i]) + 6 * u * t * (p2[i] - p1[i]) + 3 * t * t * (p3[i] - p2[i]);
-  };
-  const afuera = izquierda ? -1 : 1;
-  let d = "";
-  for (const [t0, largo] of [
-    [0.05, 3.6],
-    [0.13, 3.3],
-    [0.22, 2.9],
-    [0.32, 2.4],
-    [0.43, 1.9],
-  ] as const) {
-    const t = izquierda ? t0 : 1 - t0;
-    const x = en(t, 0);
-    const y = en(t, 1);
-    let nx = tan(t, 1);
-    let ny = -tan(t, 0);
-    const n = Math.hypot(nx, ny) || 1;
-    nx /= n;
-    ny /= n;
-    // (hacia afuera del ojo: arriba si está abierto, abajo si está cerrado)
-    if (nx * (x - ex) + ny * (y - ey - 0.6) < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const cx = x + nx * largo * 0.6;
-    const cy = y + ny * largo * 0.6;
-    const fx = x + nx * largo + afuera * largo * 0.55;
-    const fy = y + ny * largo * 0.85;
-    d += `M${R(x)} ${R(y)}Q${R(cx)} ${R(cy)} ${R(fx)} ${R(fy)}`;
-  }
-  f[`${k}-pest`] = { d };
-}
+const DENTRO = { h: dentroDeLasCosturas("h"), m: dentroDeLasCosturas("m") } as const;
 
 // ---------------------------------------------------------------- las manos
 
 /** Las fijas no siguen del todo al antebrazo: de qué lado entra el antebrazo en su dibujo (lado A, en grados). */
 const FIJA: Partial<Record<Mano, number>> = { saluda: 180, pulgar: -90, junta: 180 };
-/** Cuánto entra la mano bajo el puño de la manga (en unidades). */
-const BAJO_PUNO = 2.2;
+/** Cuánto entra la mano bajo el puño de la manga (en unidades): la suelta se cortó justo en el puño; las de la hoja
+ *  terminan en un corte recto que tiene que quedar tapado. */
+const BAJO_PUNO = { propia: 0.4, hoja: 1.2 } as const;
 
-function manoPintada(f0: Marco, k: "A" | "B", ip: number, objeto?: { detras?: Nodo[]; delante?: Nodo[] }): Hijo[] {
+function manoPintada(f0: Marco, k: "A" | "B", s: Fig, ip: number, objeto?: { detras?: Nodo[]; delante?: Nodo[] }): Hijo[] {
+  // (si lleva algo, la mano que cuelga se cierra en puño para agarrarlo: la suelta pintada es grande y lo taparía)
+  const agarra = Boolean(objeto?.detras?.length || objeto?.delante?.length) && Boolean(MANOS_PINTADAS.puno);
   const formas = MANOS_TODAS.map((forma) => {
-    const d = MANOS_PINTADAS[forma];
+    const pintada: Mano = forma === "suelta" && agarra ? "puno" : forma;
+    // (la suelta es la de cada figura; las demás se pintaron a la escala de él. Mientras una forma no esté pintada, va la suelta)
+    const propia = pintada === "suelta" || !MANOS_PINTADAS[pintada];
+    const nombre = propia ? `suelta-${s}` : pintada;
+    const d = MANOS_PINTADAS[nombre];
     if (!d) return null;
-    let x = -d.wx * K;
-    let y = -d.wy * K;
-    if (forma === "saluda" || forma === "junta") y += BAJO_PUNO;
-    else if (forma === "pulgar") x -= BAJO_PUNO;
-    else y -= BAJO_PUNO;
+    const e = propia ? 1 : MANO_ESCALA[s];
+    const w = d.w * K * e;
+    const h = d.h * K * e;
+    let x = -d.wx * K * e;
+    let y = -d.wy * K * e;
+    const como = propia ? "suelta" : pintada;
+    const bajo = propia ? BAJO_PUNO.propia : BAJO_PUNO.hoja;
+    if (como === "saluda" || como === "junta") y += bajo;
+    else if (como === "pulgar") x -= bajo;
+    else y -= bajo;
     // (las de la oración van cada una de su lado, palma con palma)
-    if (forma === "junta") x = -d.w * K + 0.5;
+    if (como === "junta") x = -w + 0.5;
     return g(
       vivo(f0, `mano${k}-${forma}`),
       el("image", {
-        href: `${RUTA}mano-${forma}--piel${ip}.webp`,
+        href: `${RUTA}mano-${nombre}--piel${ip}.webp`,
         x: r2(x),
         y: r2(y),
-        width: r2(d.w * K),
-        height: r2(d.h * K),
+        width: r2(w),
+        height: r2(h),
         preserveAspectRatio: "none",
       }),
     );
   });
-  // (lo que lleva en la mano: el dibujo de siempre, un poco más grande para la mano pintada)
+  // (lo que lleva en la mano: el dibujo de siempre, del tamaño de la mano pintada)
   const fija = (n?: Nodo[]) =>
-    n?.length ? g(vivo(f0, `mano${k}-fija`), g(vivo(f0, "objeto"), g({ transform: "translate(0 4.5) scale(1.28)" }, n))) : null;
+    n?.length ? g(vivo(f0, `mano${k}-fija`), g(vivo(f0, "objeto"), g({ transform: "translate(0 3.6) scale(1.12)" }, n))) : null;
   return [fija(objeto?.detras), g(vivo(f0, `mano${k}`), formas), fija(objeto?.delante)];
 }
 
@@ -402,53 +221,67 @@ const num = (v: string | number | undefined) => (typeof v === "number" ? v : Num
 
 /** El alumno pintado, o null si lleva algo que todavía no está pintado (entonces se ve con el de formas). */
 export function figuraAlumnoPintada(a: Aspecto): Figura | null {
-  const m = a.base === "m";
+  const s: Fig = a.base === "m" ? "m" : "h";
   const ip = Number.isInteger(a.piel) && a.piel >= 0 && a.piel < PIELES_3D.length ? a.piel : 3;
   const ic = Number.isInteger(a.colorPelo) && a.colorPelo >= 0 && a.colorPelo < COLORES_PELO_3D.length ? a.colorPelo : 2;
-  const camisa = variante(a.torso ?? "torso:estudio");
+  const io = Number.isInteger(a.ojos) && a.ojos > 0 && a.ojos < COLORES_OJOS_3D.length ? a.ojos : 0;
+  const ropa = TORSOS_PINTADOS[variante(a.torso ?? "torso:estudio")];
   const pant = variante(a.piernas ?? "piernas:estudio");
   const botas = variante(a.pies ?? "pies:botas");
-  const peinado = a.pelo === "largo" ? "pelo-largo" : `pelo-${a.pelo}`;
-  if (!hay("torso-tela", camisa) || !hay("pantalon", pant) || !hay("botas", botas)) return null;
-  if (!hay(peinado, `c${ic}`)) return null;
+  const peinado = `pelo-${a.pelo}`;
+  if (!ropa || !hay(`${ropa.pieza}-${s}`, ropa.variante) || !hay(`pantalon-${s}`, pant) || !hay(`botas-${s}`, botas)) return null;
+  if (PEINADO_DE[peinado] !== s || !hay(peinado, `c${ic}`) || !hay(`cabeza-${s}`, `piel${ip}`)) return null;
   if ((a.cabeza ?? "cabeza:nada") !== "cabeza:nada" || (a.hombros ?? "hombros:nada") !== "hombros:nada") return null;
-  const piel = PIELES_3D[ip];
-  const pelo = COLORES_PELO_3D[ic].color;
-  const iris = COLORES_OJOS_3D[a.ojos]?.color ?? "#6b4220";
-  const r = rostroPintado(m);
-  const ceja = mezcla(pelo, "#1f130c", ic >= 5 && ic !== 7 ? 0.3 : 0.45);
-  const barba = !m && a.barba;
+  const r = rostroPintado(s);
+  const barba = s === "h" && a.barba;
+  const brazos = BRAZOS[s];
 
   const dibujar = (f0: Marco, p: Pinceles, fondo: "nada" | "claro" | "oscuro"): Hijo[] => {
-    // los botones y medallas (hasta tres), del lado del corazón, un poco más chicos para la camisa pintada
+    // los botones y medallas (hasta tres), en el pecho derecho: el izquierdo lleva los escudos de los uniformes
     const lugares: [number, number][] = [
-      [110.6, 145],
-      [117.4, 155.4],
-      [106.2, 158.6],
+      [88.8, 101.5],
+      [83.6, 108.6],
+      [93.6, 109.8],
     ];
     const prendidos: Nodo[] = [];
     (a.pecho ?? []).slice(0, 3).forEach((id, i) => {
       const [x, y] = lugares[i];
       const n = prendedor(p, id, x, y);
-      if (n) prendidos.push(g({ transform: `translate(${x} ${y}) scale(0.78) translate(${-x} ${-y})` }, n));
+      if (n) prendidos.push(g({ transform: `translate(${x} ${y}) scale(0.62) translate(${-x} ${-y})` }, n));
     });
     const objeto = objetoEnMano(f0, p, a.mano);
-    // (el brazo de arriba sale de detrás del hombro de la camisa: así el hombro queda limpio en cualquier gesto; el
-    // antebrazo y la mano van delante de todo, con la mano bajo el puño de la manga)
-    const arriba = (k: "A" | "B") => g(vivo(f0, `pbr${k}-arr`), pieza(`brazo-${k.toLowerCase()}-arr`, camisa));
+    // (el brazo de arriba sale de debajo de la camisa, por la costura del hombro: así el hombro queda limpio en
+    // cualquier gesto; lo de afuera de la costura queda detrás del brazo. El antebrazo y la mano van delante de todo,
+    // con la mano bajo el puño de la manga)
+    const arriba = (k: "A" | "B") => g(vivo(f0, `pbr${k}-arr`), pieza(s, `brazo-${k.toLowerCase()}-arr-${s}`, ropa.mangas));
     const abajo = (k: "A" | "B") => [
-      ...manoPintada(f0, k, ip, k === "A" ? objeto : undefined),
-      g(vivo(f0, `pbr${k}-ant`), pieza(`brazo-${k.toLowerCase()}-ant`, camisa)),
+      ...manoPintada(f0, k, s, ip, k === "A" ? objeto : undefined),
+      g(vivo(f0, `pbr${k}-ant`), pieza(s, `brazo-${k.toLowerCase()}-ant-${s}`, ropa.mangas)),
     ];
-    const rasgos = caraPintada(f0, p, r, { iris, ceja, piel, mujer: m });
+    // (cada lado de la cara por separado: para el guiño)
+    const mitad = (lado: "A" | "B") => p.recorte(el("rect", { x: lado === "A" ? 0 : 100, y: -60, width: 100, height: 260 }));
+    const gesto = (clave: string, nombre: string, recorte?: string) =>
+      g({ ...vivo(f0, clave), ...(recorte ? { "clip-path": recorte } : {}) }, pieza(s, nombre, `piel${ip}`));
+    const recA = mitad("A");
+    const recB = mitad("B");
+    const costuras = p.recorte(el("path", { d: DENTRO[s] }));
+    const camisa = () => [pieza(s, `${ropa.pieza}-${s}`, ropa.variante), pieza(s, `${ropa.piel}-${s}`, `piel${ip}`)];
     const cabeza = g(
       vivo(f0, "cabeza"),
       // (el recogido se pintó sobre un cráneo más bajo: con él va la cabeza recortada hasta el pelo, y el moño queda arriba)
-      pieza(peinado === "pelo-monos" && hay("cabeza-m-recogido", `piel${ip}`) ? "cabeza-m-recogido" : m ? "cabeza-m" : "cabeza-h", `piel${ip}`),
-      barba ? pieza("barba", `c${ic}`) : null,
-      g(vivo(f0, "cara"), rasgos.cara),
-      g(vivo(f0, "peloFrente"), pieza(peinado, `c${ic}`)),
-      g(vivo(f0, "cara"), rasgos.cejas),
+      pieza(s, peinado === "pelo-monos" && hay("cabeza-m-recogido", `piel${ip}`) ? "cabeza-m-recogido" : `cabeza-${s}`, `piel${ip}`),
+      io ? pieza(s, `iris-${s}`, `o${io}`) : null,
+      gesto("p-cerrA", `ojos-cerrados-${s}`, recA),
+      gesto("p-cerrB", `ojos-cerrados-${s}`, recB),
+      gesto("p-felizA", `ojos-feliz-${s}`, recA),
+      gesto("p-felizB", `ojos-feliz-${s}`, recB),
+      gesto("p-boca-habla", `boca-habla-${s}`),
+      gesto("p-boca-o", `boca-o-${s}`),
+      gesto("p-boca-feliz", `boca-feliz-${s}`),
+      barba ? pieza(s, "barba", `c${ic}`) : null,
+      g(vivo(f0, "cejaA"), pieza(s, `ceja-a-${s}`, `c${ic}`, r.cejaA)),
+      g(vivo(f0, "cejaB"), g({ transform: "scale(-1 1)" }, pieza(s, `ceja-b-${s}`, `c${ic}`, r.cejaB))),
+      g(vivo(f0, "peloFrente"), pieza(s, peinado, `c${ic}`)),
       signos(f0),
     );
     return [
@@ -457,12 +290,13 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
       g(
         vivo(f0, "raiz"),
         aura(a.aura, f0, p),
-        a.pelo === "largo" ? g(vivo(f0, "peloAtras"), pieza("pelo-largo-atras", `c${ic}`)) : null,
-        pieza("botas", botas),
-        pieza("pantalon", pant),
+        a.pelo === "largo" ? g(vivo(f0, "peloAtras"), pieza(s, "pelo-largo-atras", `c${ic}`)) : null,
+        pieza(s, `botas-${s}`, botas),
+        pieza(s, `pantalon-${s}`, pant),
+        g(vivo(f0, "torso"), camisa()),
         arriba("B"),
         arriba("A"),
-        g(vivo(f0, "torso"), pieza("torso-tela", camisa), pieza("torso-piel", `piel${ip}`), prendidos),
+        g(vivo(f0, "torso"), g({ "clip-path": costuras }, camisa()), prendidos),
         cabeza,
         abajo("B"),
         abajo("A"),
@@ -474,17 +308,37 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
 
   const auraVive = extrasAura(a.aura);
   return {
-    m: MEDIDAS_PINTADAS,
+    m: MEDIDAS_PINTADAS[s],
     r,
     vistas: VISTAS,
     pintada: true,
     dibujar,
     extras: (t: number, c: Canales, f: Marco) => {
       auraVive(t, f);
-      const s = 1 + 0.08 * Math.sin(t * 9.1) + 0.04 * Math.sin(t * 15.3);
+      const ls = 1 + 0.08 * Math.sin(t * 9.1) + 0.04 * Math.sin(t * 15.3);
       f["obj-llama"] = {
-        transform: `scale(${Math.round((2 - s) * 1000) / 1000} ${Math.round(s * 1000) / 1000})`,
+        transform: `scale(${Math.round((2 - ls) * 1000) / 1000} ${Math.round(ls * 1000) / 1000})`,
       };
+      // la cara pintada: cada gesto aparece sobre la cara de siempre
+      const abre = clamp(c.abre * (1 - c.cierre), 0, 1.3);
+      const guino = clamp(c.guino, 0, 1);
+      const cerrado = (v: number) => R(suave(0.62, 0.2, v));
+      f["p-cerrA"] = { opacity: cerrado(abre) };
+      f["p-cerrB"] = { opacity: cerrado(abre * (1 - guino)) };
+      const feliz = clamp(c.feliz, 0, 1);
+      f["p-felizA"] = { opacity: R(suave(0.25, 0.7, feliz)) };
+      f["p-felizB"] = { opacity: R(suave(0.25, 0.7, Math.max(feliz, guino))) };
+      const ab = clamp(c.abreBoca, 0, 1.2);
+      const risa = suave(0.55, 0.95, c.sonrisa) * clamp(Math.max(c.dientes, ab * 1.4, feliz), 0, 1);
+      const o = suave(0.2, 0.5, clamp(c.redonda, 0, 1)) * (1 - risa);
+      f["p-boca-feliz"] = { opacity: R(risa) };
+      f["p-boca-o"] = { opacity: R(o) };
+      f["p-boca-habla"] = { opacity: R(suave(0.12, 0.3, ab) * (1 - o) * (1 - risa)) };
+      // las cejas pintadas suben, bajan y se inclinan en su centro (un poco menos que las de formas: la cara es más chica)
+      const [cax, cay] = r.cejaA;
+      const [cbx, cby] = r.cejaB;
+      f.cejaA = { transform: `translate(${R(cax)} ${R(cay + 0.8 * (c.cejaY - c.cejaDif))}) rotate(${R(-0.85 * c.cejaAng)})` };
+      f.cejaB = { transform: `translate(${R(cbx)} ${R(cby + 0.8 * c.cejaY)}) scale(-1 1) rotate(${R(-0.85 * c.cejaAng)})` };
       // los brazos pintados: cada pieza gira en su articulación (de las líneas que ya calculó el esqueleto)
       for (const k of ["A", "B"] as const) {
         const h = f[`br${k}-h`];
@@ -493,7 +347,7 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
         const s0: P = [num(h.x1), num(h.y1)];
         const e0: P = [num(h.x2), num(h.y2)];
         const w0: P = [num(an.x2), num(an.y2)];
-        const pz = BRAZOS[k];
+        const pz = brazos[k];
         f[`pbr${k}-arr`] = {
           transform: `translate(${R(s0[0])} ${R(s0[1])}) rotate(${R(angulo(s0, e0) - angulo(pz.s, pz.e))}) translate(${R(-pz.s[0])} ${R(-pz.s[1])})`,
         };
@@ -504,7 +358,7 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
         const forma = k === "A" ? c.manoA : c.manoB;
         const giroExtra = k === "A" ? c.arot : -c.brot;
         const sigue = grados(Math.atan2(-(w0[0] - e0[0]), w0[1] - e0[1]));
-        const natural = FIJA[forma];
+        const natural = MANOS_PINTADAS[forma] ? FIJA[forma] : undefined;
         let giro = sigue + giroExtra;
         if (natural !== undefined) {
           // (las de la oración, derechas y palma con palma: nunca se cruzan)
@@ -516,13 +370,6 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
           transform: `translate(${R(w0[0])} ${R(w0[1])}) rotate(${R(giro)})${k === "B" ? " scale(-1 1)" : ""}`,
         };
       }
-      // las pestañas de ella siguen al párpado
-      if (r.pestanas) {
-        const abre = clamp(c.abre * (1 - c.cierre), 0, 1.3);
-        pestanas(f, "ojoA", r.ojoA, r, abre, true);
-        pestanas(f, "ojoB", r.ojoB, r, abre * (1 - clamp(c.guino, 0, 1)), false);
-      }
     },
   };
 }
-
