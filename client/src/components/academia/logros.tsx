@@ -1,5 +1,5 @@
 // Las piezas de los logros (shared/academia-logros.ts): la medalla con el color de su rango, la tarjeta con su avance
-// y la celebración cuando se gana algo (el personaje 3D salta y se ve la prenda nueva para ponérsela).
+// y la celebración cuando se gana algo para la colección.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
@@ -59,13 +59,20 @@ export async function guardarVitrina(vitrina: string[]) {
 }
 
 /**
- * Guarda el personaje 3D (9-dic). Con `auto` se viste solo con lo mejor que gana; elegir una prenda a mano lo apaga.
+ * Guarda la selección del alumno y los ajustes de su colección.
  * El servidor revisa que todo esté abierto y devuelve cómo se ve.
  */
 export async function guardarAspecto(cambio: { aspecto?: Aspecto; auto?: boolean }) {
   const r = await pedir<{ aspecto: Aspecto; auto: boolean }>("POST", "/api/academia/aspecto", cambio);
+  // El salón y el tutor leen una consulta propia que se conserva cinco minutos. Una lectura
+  // previa al guardado no debe sustituir la respuesta nueva al terminar.
+  await queryClient.cancelQueries({ queryKey: ["/api/academia/aspecto"], exact: true });
+  queryClient.setQueryData(["/api/academia/aspecto"], { aspecto: r.aspecto });
   queryClient.setQueryData(["academia", "logros"], (v: RespuestaLogros | undefined) => (v ? { ...v, aspecto: r.aspecto, aspectoAuto: r.auto } : v));
   queryClient.setQueryData(["academia", "logros", "nuevos"], (v: any) => (v ? { ...v, aspecto: r.aspecto } : v));
+  // Estas listas incluyen las fotos de otros alumnos y respetan su configuración de privacidad.
+  void queryClient.invalidateQueries({ queryKey: ["honor"] });
+  void queryClient.invalidateQueries({ queryKey: ["practicas", "camino"] });
   return r;
 }
 
@@ -230,7 +237,7 @@ export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia
 
 // ---------------------------------------------------------------- la celebración
 
-/** Lo que abre un logro nuevo para el personaje 3D (lo manda el servidor; si no, se calcula igual). */
+/** Lo que abre un logro nuevo para la colección (lo manda el servidor; si no, se calcula igual). */
 export const prendasDe = (n: LogroNuevo): string[] => n.prendas ?? loQueAbre3D(n.id, n.rango);
 
 type AlIr = (href: string) => void;
@@ -281,7 +288,7 @@ function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
   );
 }
 
-/** El destello del color de la rareza cuando el personaje se pone lo nuevo. */
+/** El destello del color de la rareza al revelar el premio. */
 function Destello({ color }: { color: string }) {
   return (
     <motion.span
@@ -296,7 +303,7 @@ function Destello({ color }: { color: string }) {
 }
 
 /**
- * La fiesta de lo nuevo: la medalla entra girando, el personaje 3D salta con lo nuevo puesto y un botón lo deja así. Si
+ * La fiesta de lo nuevo muestra la medalla y permite aplicar el premio a la colección. Si
  * todavía no creó su personaje, lo invita a crearlo. Si hay varios, se pasa de uno en uno. El botón atrás del teléfono
  * la cierra.
  */
@@ -312,9 +319,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [cerrarYa]);
-  // el revelado: la prenda (la más rara, si son varias) llega con el color de su rareza y, al rato, el personaje se la
-  // pone con un destello, da una vuelta y salta; si el logro abre un gesto, lo hace. Con «reducir movimiento», nada de eso.
-  // (v7) el marco y el título no se ven en el cuerpo: no se revelan sobre el personaje, se muestran junto a su foto
+  // Se revela el premio más raro con un destello. El marco y el título se muestran junto a su foto.
   const vistas = nuevos[k] ? prendasDe(nuevos[k]).map(prenda3D).filter((p): p is Prenda3D => !!p && !esDeFoto(p)) : [];
   const mejor = vistas.length ? vistas.reduce((a, b) => (b.rareza > a.rareza ? b : a)) : null;
   const revela = !!actual && !!mejor && !quieto;
@@ -401,7 +406,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
                     vuelta={revela && fase === "puesta" ? vuelta : 0}
                     gesto={gestoNuevo ? { id: gestoNuevo, n: k + 1 } : null}
                     sinFondo
-                    etiqueta={prendas.length ? "Tu personaje con lo nuevo puesto" : "Tu personaje"}
+                    etiqueta="Tu personaje de estudio"
                   />
                 </motion.div>
                 <AnimatePresence>{fase === "llega" && mejor && conLoNuevo && <PrendaQueLlega key={`llega-${k}`} p={mejor} aspecto={conLoNuevo} />}</AnimatePresence>
@@ -421,7 +426,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
                   <span>{`¡Conjunto completo: ${c.nombre}!`}</span>
                 </p>
               ))}
-              <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Para tu personaje</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Colección</p>
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
                 {prendas.map((id) => {
                   const nombre = nombrePrenda(id, actual?.base);
@@ -444,21 +449,24 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
                   </span>
                 </span>
               )}
+              {(vistas.length > 0 || prendas.some(id => id.startsWith("gesto:"))) && (
+                <p className="mt-1 text-sm text-muted-foreground">Las prendas y los gestos se prueban en el maniquí de tu colección.</p>
+              )}
               {!actual ? (
                 <>
-                  <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje para ponértelo.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Primero crea tu personaje.</p>
                   <button type="button" onClick={() => ir("/academia/personaje")} className="ac-btn mt-2 min-h-[44px] px-4" data-testid="celebracion-crear">
                     Crear mi personaje
                   </button>
                 </>
               ) : yaLasTiene ? (
                 <p className="mt-1 text-sm font-semibold text-ac-bien-t flex items-center justify-center gap-1">
-                  <CircleCheck className="w-4 h-4" /> ¡Tu personaje ya lo tiene puesto!
+                  <CircleCheck className="w-4 h-4" /> Guardado
                 </p>
               ) : (
                 <>
                   <button type="button" onClick={ponerlas} disabled={guardando} className="ac-btn mt-2 min-h-[44px] px-4" data-testid="celebracion-poner">
-                    {guardando ? "Poniéndolo…" : "Ponérmelo ahora"}
+                    {guardando ? "Guardando…" : "Aplicar"}
                   </button>
                   {error && <p className="mt-1 text-xs text-ac-mal-t">No se pudo guardar. Inténtalo otra vez en «Mi personaje».</p>}
                 </>
@@ -562,7 +570,7 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
       >
         <p className="text-xs font-black uppercase tracking-wider text-ac-casi-t text-center">Nuevo en la academia</p>
         <p className="mt-1 font-display text-2xl font-bold text-center leading-tight">Crea tu personaje de estudio</p>
-        <p className="mt-1 text-sm text-muted-foreground text-center">Elige si eres hombre o mujer y hazlo a tu manera. Saluda, celebra contigo y te acompaña en las prácticas. La ropa, los botones y las medallas se ganan estudiando.</p>
+        <p className="mt-1 text-sm text-muted-foreground text-center">Tu personaje de estudio te acompaña en la academia. Puedes cambiarlo cuando quieras.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(["h", "m"] as const).map((b) => (
             <button key={b} type="button" onClick={() => ir(`/academia/personaje?base=${b}`)} className="rounded-2xl border-2 border-border hover:border-ac-pri overflow-hidden text-center" data-testid={`invitacion-${b}`}>
@@ -595,7 +603,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
       <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
         <span className="min-w-0 flex-1 p-2">
           <span className="block font-display text-lg font-bold leading-tight">Mis logros</span>
-          <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver logros y vestir a mi personaje</span>
+          <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver mi personaje y mis logros</span>
         </span>
       </Link>
     );
@@ -647,7 +655,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
                   </>
                 )
               )}
-              <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver logros y vestir a mi personaje</span>
+              <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver mi personaje y mis logros</span>
             </>
           )}
         </span>
@@ -667,9 +675,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
   if (!nuevos.length) return null;
   const abiertas = nuevos.flatMap(prendasDe).filter((id) => !id.startsWith("gesto:"));
   const piezas = abiertas.length;
-  // (si se viste solo, ya las lleva puestas: se dice así, para que se note que el personaje cambió)
   const a = aspecto !== undefined ? aspecto : (q.data?.aspecto ?? null);
-  const puestas = a ? abiertas.filter((id) => prendaPuesta(a, id)).length : 0;
   return (
     <>
       <motion.div
@@ -697,11 +703,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
         {nuevos.length > 3 && <p className="mt-1 text-xs text-muted-foreground">{nuevos.length - 3 === 1 ? "y 1 más" : `y ${nuevos.length - 3} más`}</p>}
         {piezas > 0 && (
           <p className="mt-2 text-sm text-center text-ac-casi-t">
-            {!a
-              ? piezas === 1 ? "Abriste algo nuevo para tu personaje. Créalo para ponértelo." : `Abriste ${piezas} cosas nuevas para tu personaje. Créalo para ponértelas.`
-              : puestas === piezas
-                ? piezas === 1 ? "Abriste algo nuevo y tu personaje ya se lo puso." : `Abriste ${piezas} cosas nuevas y tu personaje ya se las puso.`
-                : piezas === 1 ? "Abriste algo nuevo para tu personaje." : `Abriste ${piezas} cosas nuevas para tu personaje.`}
+            {piezas === 1 ? "Abriste algo nuevo para tu personaje." : `Abriste ${piezas} cosas nuevas para tu personaje.`}
           </p>
         )}
         {!vistos && q.data && (

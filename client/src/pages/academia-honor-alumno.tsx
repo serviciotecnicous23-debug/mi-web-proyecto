@@ -112,13 +112,13 @@ export default function AcademiaHonorAlumno() {
                     alto={230}
                     ancho={142}
                     girable
-                    etiqueta={p.propio ? "Tu personaje de estudio. Tócalo y te saluda." : "Su personaje de estudio. Tócalo y te saluda."}
+                    etiqueta={p.propio ? "Tu personaje de estudio" : "Su personaje de estudio"}
                   />
                 </span>
                 <div className="min-w-0 flex-1">
                   {!p.logros || p.logros.total === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      {p.propio ? "Practica para ganar tus primeros logros y vestir a tu personaje." : "Todavía no tiene logros."}
+                      {p.propio ? "Practica para ganar tus primeros logros." : "Todavía no tiene logros."}
                     </p>
                   ) : (
                     <>
@@ -153,7 +153,7 @@ export default function AcademiaHonorAlumno() {
               </div>
               {p.logros?.aspecto && loQueLleva(p.logros.aspecto).length > 0 && (
                 <div className="mt-3" data-testid="perfil-lleva">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Lo que lleva puesto</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Colección</p>
                   <ul className="mt-1.5 flex flex-wrap gap-1.5">
                     {loQueLleva(p.logros.aspecto).map((x) => (
                       <ChipPrenda key={x.id} p={x} />

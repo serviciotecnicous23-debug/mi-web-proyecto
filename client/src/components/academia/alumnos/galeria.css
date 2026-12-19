@@ -1,0 +1,153 @@
+.alumnos-ac {
+  --linea: color-mix(in srgb,var(--ac-texto) 13%,transparent);
+  --tit: var(--font-ac-titulo, "Segoe UI", system-ui, sans-serif);
+  color:var(--ac-texto); background:var(--ac-fondo); font: 500 16px/1.4 var(--font-ac-ui,"Segoe UI",system-ui,sans-serif);
+  container-type:inline-size;
+}
+.alumnos-ac *, .alumnos-ac *::before, .alumnos-ac *::after {box-sizing:border-box}
+.alumnos-ac img {display:block; user-select:none}
+.alumnos-ac button {cursor:pointer; background:none; color:inherit; border:0; padding:0; font:inherit; -webkit-tap-highlight-color:transparent}
+.alumnos-ac button:focus-visible, .alumnos-ac select:focus-visible {outline:3px solid var(--ac-foco);outline-offset:3px}
+.alumnos-ac button svg {display:block; width:19px;height:19px;flex-shrink:0}
+.alumnos-ac button:hover {color:var(--ac-pri-texto)}
+.alumnos-ac.al-sola {min-height:100svh}
+.al-contenido {max-width:1130px; margin:auto; padding:0 34px 32px}
+.al-seccion, .al-marca, .al-opciones, .al-todos, .al-navegar, .al-modos, .al-modos button, .alumnos-ac .al-enlace, .al-resultado {display:flex; align-items:center; gap:10px}
+.al-seccion, .al-navegar {justify-content:space-between}
+.al-cabecera {padding:20px 0 18px; border-bottom:1px solid var(--linea)}
+.al-marca img {height:50px;width:auto}
+.al-marca strong, .al-marca span {display:block}
+.al-marca strong {font:800 23px/1.1 var(--tit);letter-spacing:-.8px}
+.al-marca span {font-size:12px; font-weight:600;color:var(--ac-texto-2);margin-top:2px}
+.alumnos-ac .al-todos, .alumnos-ac .al-icono {justify-content:center; border:1px solid var(--linea);background:var(--ac-sup);height:42px; border-radius:23px; font-size:14px; font-weight:650}
+.alumnos-ac .al-todos {padding-inline:17px;gap:8px}
+.alumnos-ac .al-icono {display:grid;place-items:center;width:42px}
+.alumnos-ac .al-icono:hover, .alumnos-ac .al-todos:hover {border-color:var(--ac-foco)}
+.al-visor {display:grid;grid-template-columns:1.08fr 1fr;gap:15px 6%;align-items:center;margin-top:clamp(20px,4vh,44px)}
+.al-lamina {position:relative;border-radius:28px;isolation:isolate;overflow:hidden;box-shadow:0 12px 36px -18px #421e1854}
+.al-escena {position:relative;width:100%;aspect-ratio:1;overflow:hidden;background:var(--ac-escena-a)}
+.al-escena img {position:absolute; max-width:none;object-fit:contain}
+.al-patio {width:100%;height:100%;inset:0;object-fit:cover!important}
+.dark .al-patio {filter:brightness(.66) saturate(.8)}
+.al-entero .al-estudiante {height:87%;width:60%;left:15%;bottom:7%}
+.al-leon {height:34%;bottom:5.5%;left:60%;filter:drop-shadow(3px 7px 3px #481c1736)}
+.al-sombra {position:absolute;bottom:4.3%;left:24%;width:60%;height:5.6%;border-radius:100%;background:radial-gradient(ellipse,#46190770,transparent 69%);filter:blur(2px)}
+.al-clase .al-maestro {left:-7%;height:78%;bottom:-1%}
+.al-clase .al-busto {left:37%;width:74%;height:164%;top:20%}
+.al-foto {background:radial-gradient(ellipse at 50% 30%,var(--ac-escena-a),var(--ac-escena-b))}
+.al-fotos {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8%}
+.al-fotos img {position:static;object-fit:cover;border-radius:50%;background:#ffebc7}
+.al-grande {width:min(50%,218px);border-radius:50%;border:5px solid var(--ac-sup);box-shadow:0 8px 22px #29142d29}
+.al-grande img {width:100%}
+.al-muestras {display:flex;gap:30px;align-items:end}
+.al-muestras>div {display:grid;gap:8px;justify-items:center;font-weight:700;font-size:13px}
+.al-muestras img {box-shadow:0 0 0 2px var(--ac-sup);aspect-ratio:1}
+.al-navegar {background:var(--ac-sup);padding:10px 16px}
+.al-navegar strong {font:800 22px/1.2 var(--tit);letter-spacing:-.5px}
+.al-selector {grid-area:1/2/3/3}
+.alumnos-ac h1, .alumnos-ac h2 {font:800 clamp(36px,4.3cqw,50px)/1.1 var(--tit);letter-spacing:-.048em;margin:0}
+.alumnos-ac p {margin:10px 0 0;color:var(--ac-texto-2);font-size:16px}
+.al-caras {display:grid;grid-template-columns:repeat(4,1fr); gap:16px 18px;margin:28px 0 20px}
+.al-caras button {position:relative;font-size:14px;font-weight:650;display:grid;gap:6px;justify-items:center}
+.al-marco {display:block;position:relative;width:100%;aspect-ratio:1;background:#f6dcbf;border-radius:50%;overflow:hidden}
+.al-caras button:nth-child(4n + 2) .al-marco {background:#f5c89d}
+.al-caras button:nth-child(4n + 3) .al-marco {background:#dbd6ee}
+.al-caras button:nth-child(4n + 4) .al-marco {background:#e2dbc4}
+.al-caras button:nth-child(5n) .al-marco {background:#cedeeb}
+.al-marco img {position:absolute;bottom:0;left:2%;width:96%}
+.al-caras button:hover .al-marco {box-shadow:0 0 0 2px var(--ac-borde-f)}
+.al-caras button[aria-pressed=true] {color:var(--ac-pri-texto);font-weight:800}
+.al-caras button[aria-pressed=true] .al-marco {box-shadow:0 0 0 3px var(--ac-fondo),0 0 0 6px var(--ac-pri-texto)}
+.al-marca-activa {position:absolute;right:-2px;bottom:22%;border:2px solid var(--ac-fondo);background:var(--ac-pri);color:white;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.al-marca-activa svg {width:65%!important;height:65%!important}
+.al-modos {display:grid;grid-template-columns:1fr 1.38fr 1fr;gap:4px;padding:5px;border:1px solid var(--linea);border-radius:100px;background:var(--ac-sup)}
+.al-modos button {justify-content:center;font-size:14px;font-weight:650;height:42px;gap:8px;border-radius:60px}
+.al-modos button[aria-pressed=true], .al-resultado button {background:var(--ac-pri);color:white}
+.alumnos-ac .al-enlace {color:var(--ac-pri-texto);font-size:14px;font-weight:700;gap:8px;min-height:40px;margin:0 auto}
+.alumnos-ac .al-enlace:hover {text-decoration:underline}
+.al-confirmar {text-align:center;margin-bottom:5px}
+.al-confirmar button {display:flex;gap:8px;justify-content:center;align-items:center;width:100%;padding:11px 15px;min-height:46px;border-radius:24px;background:var(--ac-pri);font-weight:700;color:white}
+.al-confirmar button:hover {background:var(--ac-pri-hondo);color:white}
+.al-confirmar button:disabled {color:var(--ac-bien-t);background:var(--ac-bien-f);cursor:default}
+.al-confirmar p {color:var(--ac-mal-t);font-size:14px}
+.al-grupo {padding-top:24px;text-align:center}
+.al-grupo :is(h1,h2) {font-size:clamp(26px,3cqw,36px)}
+.al-reparto {display:grid;grid-template-columns:repeat(6,1fr);gap:22px 12px;margin-top:22px}
+.al-reparto button {font-weight:700;position:relative}
+.al-reparto img {position:relative;z-index:1;width:100%;height:min(29cqw,32svh,330px);object-fit:contain;object-position:center bottom;margin-bottom:10px}
+.al-reparto button::before {content:"";position:absolute;bottom:25px;left:10%;width:80%;height:16px;background:radial-gradient(ellipse,#b36f4140,transparent 69%)}
+.al-reparto button:hover::before {background:radial-gradient(ellipse,#9f6af48a,transparent 70%)}
+.al-dialogo {position:fixed;margin:auto;border:0;padding:24px;width:min(94vw,466px);border-radius:24px;background:var(--ac-sup);color:var(--ac-texto);box-shadow:0 18px 64px #21112e3d}
+.al-dialogo::backdrop {background:#231c3180}
+.al-dialogo strong {font-size:19px;letter-spacing:-.5px}
+.al-dialogo p {font-size:14px}
+.al-campos {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.al-campos label, .al-barba {font-size:13px;font-weight:700;min-width:0}
+.al-campos select {display:block;border:1px solid var(--linea);background:var(--ac-sup-el);color:inherit;width:100%;padding:10px 8px;margin-top:4px;border-radius:10px;font:inherit;font-weight:500;font-size:14px;min-height:42px}
+.al-barba {display:flex;align-items:center;gap:6px;margin-top:14px}
+.al-barba input {accent-color:var(--ac-pri);width:17px;height:17px}
+.al-nombre-tono {margin-top:14px;font-size:13px;font-weight:700}
+.al-tonos {display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin:10px 0 20px}
+.al-tonos button {aspect-ratio:1;border-radius:50%}
+.al-tonos button[aria-pressed=true] {box-shadow:0 0 0 2px var(--ac-sup),0 0 0 4px var(--ac-pri-texto)}
+.al-resultado {padding-top:16px;border-top:1px solid var(--linea)}
+.al-resultado img {width:60px;border-radius:50%;background:var(--ac-pri-suave)}
+.al-resultado button {padding:12px 16px;font-size:14px;font-weight:700;border-radius:30px;margin-left:auto}
+.al-resultado button:hover {background:var(--ac-pri-hondo);color:#fff}
+@container (max-width:900px) {
+  .al-contenido {padding-inline:22px}
+  .al-visor {column-gap:5%}
+  .al-caras {gap:12px 14px; margin:20px 0 12px}
+  .al-modos button {font-size:13px;gap:4px}
+  .al-selector p {font-size:14px}
+}
+@container (max-width:740px) {
+  .al-contenido {padding:0 16px 18px;max-width:560px}
+  .al-cabecera {padding:10px 0;border:none}
+  .al-marca {gap:7px}
+  .al-marca img {height:38px}
+  .al-marca strong {font-size:18px}
+  .al-marca span {font-size:10px}
+  .al-opciones {gap:6px}
+  .alumnos-ac .al-todos {font-size:12px;padding-inline:10px;gap:6px}
+  .alumnos-ac .al-todos svg {width:16px}
+  .al-visor {margin:4px 0 0;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .al-selector {display:contents}
+  .al-selector :is(h1,h2) {order:-1;font-size:25px;letter-spacing:-.6px}
+  .al-lamina {border-radius:22px}
+  .al-escena {aspect-ratio:auto;height:clamp(235px, min(76cqw,36svh),370px)}
+  .al-navegar {padding:4px 10px}
+  .al-navegar strong {font-size:19px}
+  .al-modos {padding:4px;order:1}
+  .al-modos button {height:36px;font-size:12px}
+  .al-modos button svg {width:16px}
+  .al-selector>p {display:none}
+  .al-caras {order:2;margin:5px auto 0;gap:10px 18px;width:min(100%,340px)}
+  .al-caras button {font-size:12px;gap:4px}
+  .al-marca-activa {width:21px;height:21px}
+  .al-caras button[aria-pressed=true] .al-marco {box-shadow:0 0 0 2px var(--ac-fondo),0 0 0 4px var(--ac-pri-texto)}
+  .al-confirmar {order:3;margin:0}
+  .al-enlace {order:4}
+  .al-grande {width:min(38%,18svh)}
+  .al-muestras {gap:18px}
+  .al-muestras>div {gap:4px;font-size:12px}
+  .al-clase .al-maestro {left:auto;right:39%}
+  .al-clase .al-busto {left:35%}
+  .al-reparto {grid-template-columns:repeat(3,1fr);gap:18px 10px}
+  .al-reparto img {height:54cqw;margin-bottom:5px}
+  .al-reparto button {font-size:13px}
+  .al-grupo {padding-top:12px}
+}
+@media (max-width:450px) {
+  .al-campos {grid-template-columns:1fr;gap:6px}
+  .al-campos select {font-size:16px}
+  .al-dialogo {padding:15px}
+  .al-tonos {grid-template-columns:repeat(5,1fr);gap:12px}
+  .al-tonos button {height:32px;justify-self:center}
+}
+@container (max-width:380px) {
+  .al-modos button svg {display:none}
+  .al-marca img {height:32px}
+  .al-caras {gap:12px 15px}
+  .al-resultado img {width:44px}
+}
