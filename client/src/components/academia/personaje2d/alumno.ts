@@ -319,7 +319,7 @@ function icono(nombre: string, tinta: string): Nodo {
   }
 }
 
-function prendedor(p: Pinceles, id: string, x: number, y: number): Nodo | null {
+export function prendedor(p: Pinceles, id: string, x: number, y: number): Nodo | null {
   const d = PECHO[id];
   if (!d) return null;
   if (d.tipo === "boton") {
@@ -401,7 +401,7 @@ function llamaViva(f0: Marco, p: Pinceles, x: number, y: number, escala: number)
 }
 
 /** Lo que lleva en la mano A, derecho, con la muñeca en (0, 0). */
-function objetoEnMano(f0: Marco, p: Pinceles, id: string): Objeto | undefined {
+export function objetoEnMano(f0: Marco, p: Pinceles, id: string): Objeto | undefined {
   const pergamino = p.lineal("#f6e7bf", "#d9bd85", 0, 0, 1, 0);
   const madera = "#7a5230";
   const barro = p.lineal("#d27a45", "#8f4521", 0.2, 0, 0.8, 1);
@@ -937,7 +937,7 @@ function enCabeza(id: string, p: Pinceles): Nodo[] {
 
 // ---------------------------------------------------------------- el aura (detrás de todo)
 
-function aura(id: string, f0: Marco, p: Pinceles): Nodo[] {
+export function aura(id: string, f0: Marco, p: Pinceles): Nodo[] {
   switch (id) {
     case "aura:brasas":
       return Array.from({ length: 8 }, (_, i) =>
@@ -1068,7 +1068,7 @@ function aura(id: string, f0: Marco, p: Pinceles): Nodo[] {
   }
 }
 
-function extrasAura(id: string) {
+export function extrasAura(id: string) {
   return (t: number, f: Marco) => {
     switch (id) {
       case "aura:brasas":

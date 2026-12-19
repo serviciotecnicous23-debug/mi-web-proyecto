@@ -3,6 +3,7 @@
 import { huellaAspecto, type Aspecto } from "@shared/academia-personaje";
 import { figuraAlumno } from "./alumno";
 import { figuraLlama } from "./llama";
+import { figuraAlumnoPintada } from "./pintado";
 import { canalesQuietos, marco, type Canales, type Encuadre, type Figura, type Fondo } from "./rig";
 import type { Estado } from "./estados";
 import { aTexto, Pinceles } from "./svg";
@@ -20,7 +21,8 @@ export function figuraDe(q: Quien): Figura {
   const k = claveQuien(q);
   let f = figuras.get(k);
   if (!f) {
-    f = q.tipo === "alumno" ? figuraAlumno(q.aspecto) : figuraLlama();
+    // (el pintado cuando todo lo que lleva ya está pintado; si no, el de formas de siempre)
+    f = q.tipo === "alumno" ? (figuraAlumnoPintada(q.aspecto) ?? figuraAlumno(q.aspecto)) : figuraLlama();
     if (figuras.size > 200) figuras.clear();
     figuras.set(k, f);
   }
@@ -69,4 +71,24 @@ export function retratoURL(q: Quien, encuadre: Encuadre, estado: Estado = "repos
   if (retratos.size > 400) retratos.clear();
   retratos.set(k, url);
   return url;
+}
+
+/** ¿Se dibuja con piezas pintadas? Entonces su foto quieta va dentro de la página (retratoSVG), no en una <img>. */
+export const esPintado = (q: Quien) => !!figuraDe(q).pintada;
+
+const textos = new Map<string, string>();
+
+/**
+ * La foto quieta como SVG para poner dentro de la página (las imágenes pintadas no cargan dentro de una <img>). Cada
+ * lugar de la página lleva su `prefijo` (los degradados y recortes no se pisan entre fotos). Se recuerda.
+ */
+export function retratoSVG(q: Quien, encuadre: Encuadre, prefijo: string, estado: Estado = "reposo", fondo: Fondo = "nada"): string {
+  const k = `${claveQuien(q)}|${encuadre}|${estado}|${fondo}|${prefijo}`;
+  const ya = textos.get(k);
+  if (ya) return ya;
+  const fig = figuraDe(q);
+  const svg = svgTexto(fig, canalesQuietos(fig.m, estado), 0, { prefijo, encuadre, fondo });
+  if (textos.size > 400) textos.clear();
+  textos.set(k, svg);
+  return svg;
 }

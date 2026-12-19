@@ -9,7 +9,7 @@ import { BadgeCheck, BookOpen, Brain, CalendarCheck, ChevronDown, CircleCheck, C
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
-import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, TituloPersonaje, useRetrato } from "@/components/academia/personaje2d";
+import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, RetratoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
@@ -239,7 +239,6 @@ type AlIr = (href: string) => void;
 function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
   const rareza = RAREZAS[p.rareza - 1];
   const color = rareza?.color ?? "#c9971c";
-  const foto = useRetrato(aspecto, ENCUADRE_RANURA[p.ranura], 96, 96);
   // los rayos: más fuertes cuanto más rara (la común no los tiene)
   const rayo = p.rareza >= 4 ? "cc" : p.rareza === 3 ? "a6" : "70";
   return (
@@ -269,7 +268,7 @@ function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
           className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl ${p.rareza >= 4 ? "brillo-legendario" : ""}`}
           style={{ background: `radial-gradient(circle at 50% 38%, ${color}66, ${color}24 58%, ${color}10)` }}
         >
-          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" draggable={false} /> : <Star className="h-8 w-8" style={{ color }} />}
+          {aspecto ? <RetratoPersonaje aspecto={aspecto} encuadre={ENCUADRE_RANURA[p.ranura]} className="h-full w-full object-cover" /> : <Star className="h-8 w-8" style={{ color }} />}
         </span>
       </span>
       {rareza && (

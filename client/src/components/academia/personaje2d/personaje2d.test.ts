@@ -4,11 +4,13 @@
 // - El dibujo sale completo: sin números rotos y con cada pieza que se mueve en su lugar.
 // - El esqueleto respeta el largo de los brazos y los gestos vuelven solos a su estado de siempre.
 import { test } from "node:test";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { COLORES_OJOS_3D, COLORES_PELO_3D, GESTOS_3D, PEINADOS_3D, PIELES_3D, PRENDAS_3D, aspectoInicial, type Aspecto } from "@shared/academia-personaje";
 import { PRENDAS_2D } from "./alumno";
 import { DE_GESTO, DEF, ESTADOS, ESTADOS_PEDIDOS, MANOS, type Estado } from "./estados";
-import { figuraDe, retratoURL, svgTexto, type Quien } from "./dibujo";
+import { esPintado, figuraDe, retratoSVG, retratoURL, svgTexto, type Quien } from "./dibujo";
 import { CONFETI, Vida, canalesQuietos, ik, marco } from "./rig";
 
 const RANURAS_CUERPO = new Set(["torso", "piernas", "pies", "cabeza", "hombros", "mano", "aura", "pecho"]);
@@ -144,4 +146,99 @@ test("la foto quieta es una imagen SVG que se recuerda", () => {
   assert.ok(u1.startsWith("data:image/svg+xml"));
   assert.equal(retratoURL(q, "cara"), u1);
   assert.notEqual(retratoURL(q, "cara", "feliz" as Estado), u1);
+});
+
+// ---------------------------------------------------------------- el alumno pintado (docs/academia-personajes-ilustrados.md)
+
+/** Las combinaciones que ya están pintadas: cada piel, cada color de pelo, cada peinado, camisa, pantalón y botas. */
+function muestraPintada(): Aspecto[] {
+  const out: Aspecto[] = [];
+  const camisas = ["torso:estudio", "torso:estudio-oliva", "torso:estudio-azul"];
+  const pantalones = PRENDAS_3D.filter((p) => p.ranura === "piernas").map((p) => p.id);
+  const botas = ["pies:botas", "pies:botas-oscuras"];
+  const manos = PRENDAS_3D.filter((p) => p.ranura === "mano").map((p) => p.id);
+  const auras = PRENDAS_3D.filter((p) => p.ranura === "aura").map((p) => p.id);
+  const pecho = PRENDAS_3D.filter((p) => p.ranura === "pecho").map((p) => p.id);
+  for (let i = 0; i < 12; i++) {
+    const base = i % 2 ? "m" : "h";
+    const peinados = PEINADOS_3D.filter((p) => p.base === base);
+    out.push(
+      A(base, {
+        piel: i % PIELES_3D.length,
+        colorPelo: (i * 3) % COLORES_PELO_3D.length,
+        pelo: peinados[Math.floor(i / 2) % peinados.length].id,
+        ojos: i % COLORES_OJOS_3D.length,
+        barba: base === "h" && i % 4 === 0,
+        torso: camisas[i % camisas.length],
+        piernas: pantalones[i % pantalones.length],
+        pies: botas[i % botas.length],
+        mano: manos[i % manos.length],
+        aura: auras[i % auras.length],
+        pecho: i % 3 ? [pecho[i % pecho.length], pecho[(i + 5) % pecho.length]] : [],
+      }),
+    );
+  }
+  return out;
+}
+
+test("el pintado se usa cuando todo lo que lleva ya está pintado (y si no, el de formas)", () => {
+  for (const base of ["h", "m"] as const) {
+    assert.equal(figuraDe({ tipo: "alumno", aspecto: aspectoInicial(base) }).pintada, true, base);
+    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { cabeza: "cabeza:olivo" }) }).pintada, `${base} con olivo`);
+    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { torso: "torso:uniforme" }) }).pintada, `${base} con uniforme`);
+  }
+  for (const a of muestraPintada()) assert.equal(figuraDe({ tipo: "alumno", aspecto: a }).pintada, true, JSON.stringify(a));
+});
+
+test("el pintado sale completo en todos los estados y cada pieza que nombra existe", () => {
+  const carpeta = fileURLToPath(new URL("../../../../public", import.meta.url));
+  const vistas = new Set<string>();
+  for (const a of muestraPintada()) {
+    const fig = figuraDe({ tipo: "alumno", aspecto: a });
+    for (const e of ESTADOS) {
+      const svg = svgTexto(fig, canalesQuietos(fig.m, e), 1.3, { prefijo: "t", encuadre: "cuerpo" });
+      assert.ok(!/NaN|undefined|Infinity|\[object/.test(svg), `${a.base} ${e}`);
+      for (const m of svg.matchAll(/href="([^"]+)"/g)) vistas.add(m[1]);
+    }
+  }
+  assert.ok(vistas.size > 60, `solo ${vistas.size} piezas`);
+  for (const u of vistas) assert.ok(existsSync(`${carpeta}${u}`), `falta ${u}`);
+});
+
+test("cada pieza que se mueve del pintado está en el dibujo (con pestañas, objeto, aura y prendedores)", () => {
+  for (const a of [A("m", { mano: "mano:antorcha", aura: "aura:brasas", pecho: ["pecho:boton-llama", "pecho:boton-libro"] }), A("h", { barba: true, pelo: "rapado", mano: "mano:libro" })]) {
+    const fig = figuraDe({ tipo: "alumno", aspecto: a });
+    assert.ok(fig.pintada);
+    const c = canalesQuietos(fig.m, "celebra");
+    c.confeti = 0.5;
+    const f = marco(c, fig, 1);
+    const svg = svgTexto(fig, c, 1, { prefijo: "t", encuadre: "cuerpo" });
+    const enDibujo = new Set([...svg.matchAll(/data-r="([^"]+)"/g)].map((m) => m[1]));
+    for (const r of enDibujo) assert.ok(r in f, `${a.base}: «${r}» no se mueve`);
+    for (const r of ["raiz", "cabeza", "ojoA-reg", "ojoB-tapa", "boca", "manoA", "manoB-saluda", "pbrA-arr", "pbrB-ant", "libro", "sig-piensa", "confeti"]) assert.ok(enDibujo.has(r), `${a.base}: falta «${r}»`);
+    if (a.base === "m") assert.ok(enDibujo.has("ojoA-pest") && String(f["ojoB-pest"].d).startsWith("M"), "las pestañas");
+  }
+});
+
+test("los brazos pintados no se separan: la mano va en la punta del antebrazo en todos los estados", () => {
+  const fig = figuraDe({ tipo: "alumno", aspecto: aspectoInicial("h") });
+  for (const e of ESTADOS) {
+    const f = marco(canalesQuietos(fig.m, e), fig, 0.7);
+    for (const k of ["A", "B"]) {
+      const a = f[`br${k}-a`];
+      const t = String(f[`mano${k}`].transform).match(/^translate\(([-\d.]+) ([-\d.]+)\)/);
+      assert.ok(t, `${e} ${k}`);
+      assert.ok(Math.abs(Number(t![1]) - Number(a.x2)) < 0.05 && Math.abs(Number(t![2]) - Number(a.y2)) < 0.05, `${e} ${k}`);
+      assert.ok(/^translate\([-\d.]+ [-\d.]+\) rotate\([-\d.]+\) translate\([-\d.]+ [-\d.]+\)$/.test(String(f[`pbr${k}-ant`].transform)), `${e} ${k}`);
+    }
+  }
+});
+
+test("la foto quieta del pintado va dentro de la página, con su prefijo, y se recuerda", () => {
+  const q: Quien = { tipo: "alumno", aspecto: aspectoInicial("m") };
+  assert.ok(esPintado(q));
+  const s1 = retratoSVG(q, "cara", "fx1");
+  assert.ok(s1.startsWith("<svg") && s1.includes('id="fx1') && s1.includes("/personajes/alumno/v1/cabeza-m--piel3.webp"));
+  assert.equal(retratoSVG(q, "cara", "fx1"), s1);
+  assert.ok(!retratoSVG(q, "cara", "fx2").includes('id="fx1'));
 });
