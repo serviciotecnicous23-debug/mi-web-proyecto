@@ -79,6 +79,53 @@
   --ac-escena-b: #1d1729;
 }
 
+/* (18-dic) La academia entera con «Fuego y Sabiduría»: dentro de su zona (useTituloAcademia pone data-zona en <html>),
+   los colores neutros de la web (fondo, tarjetas, bordes, textos y el foco) y sus letras toman los de la academia. Así
+   todas sus páginas quedan en el estilo nuevo aunque todavía usen las clases de siempre (bg-card, border-border,
+   text-muted-foreground…); el naranja del fuego (--primary) se queda igual. Fuera de la academia no cambia nada. */
+html[data-zona='academia'] {
+  --background: 34.3 100% 97.3%;
+  --foreground: 260 27.3% 15.1%;
+  --card: 0 0% 100%;
+  --card-foreground: 260 27.3% 15.1%;
+  --card-border: 27 23.3% 83.1%;
+  --popover: 37.5 100% 98.4%;
+  --popover-foreground: 260 27.3% 15.1%;
+  --popover-border: 27 23.3% 83.1%;
+  --secondary: 28 40.5% 92.7%;
+  --secondary-foreground: 260 27.3% 15.1%;
+  --muted: 28 40.5% 92.7%;
+  --muted-foreground: 268.6 10.6% 39%;
+  --border: 27 23.3% 83.1%;
+  --input: 27 23.3% 83.1%;
+  --ring: 262.3 56.9% 57.3%;
+  --font-sans: var(--font-ac-ui);
+  --font-display: var(--font-ac-titulo);
+}
+html.dark[data-zona='academia'] {
+  --background: 260 23.1% 10.2%;
+  --foreground: 267.7 100% 97.5%;
+  --card: 264.7 22.7% 14.7%;
+  --card-foreground: 267.7 100% 97.5%;
+  --card-border: 266.7 18.9% 28%;
+  --popover: 260.8 27.7% 18.4%;
+  --popover-foreground: 267.7 100% 97.5%;
+  --popover-border: 266.7 18.9% 28%;
+  --secondary: 263.5 22.3% 20.2%;
+  --secondary-foreground: 267.7 100% 97.5%;
+  --muted: 263.5 22.3% 20.2%;
+  --muted-foreground: 267.5 22.2% 78.8%;
+  --border: 266.7 18.9% 28%;
+  --input: 266.7 18.9% 28%;
+  --ring: 255.8 100% 81.4%;
+}
+/* los títulos de la academia, con la letra de títulos del estilo nuevo */
+html[data-zona='academia'] .titulo-academia {
+  font-family: var(--font-ac-titulo);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
 @theme {
   --color-ac-fondo: var(--ac-fondo);
   --color-ac-sup: var(--ac-sup);

@@ -103,10 +103,13 @@ export function FiguraTutor({
   reaccion = null,
   vivo = true,
   girable = false,
+  ancho,
 }: {
   aspecto: Aspecto;
   esBernabe: boolean;
   alto: number;
+  /** (18-dic) El ancho de su cuadro cuando va en una escena con mesa (encuadreEscena); el personaje propio lo ignora. */
+  ancho?: number;
   encuadre?: Encuadre;
   estado?: Estado;
   reaccion?: Gesto;
@@ -120,6 +123,7 @@ export function FiguraTutor({
       <Actor
         id="bernabe"
         alto={alto}
+        ancho={ancho}
         encuadre={encuadre === "cuerpo" ? "cuerpo" : "medio"}
         estado={estado}
         reaccion={reaccion}
@@ -192,17 +196,17 @@ export function TarjetaTutor({ activo, className = "" }: { activo: boolean; clas
   const n = d.pendientes;
   const lleno = d.hoy.puntos >= d.hoy.tope;
   return (
-    <section className={`relative overflow-hidden rounded-3xl border border-ac-info-b/30 bg-gradient-to-br from-ac-info-b/[0.10] via-indigo-500/[0.05] to-transparent p-4 ${className}`} aria-labelledby="tarjeta-tutor" data-testid="tarjeta-tutor">
+    <section className={`ac-tarjeta relative overflow-hidden bg-gradient-to-br from-ac-pri-suave/70 to-ac-sup p-4 ${className}`} aria-labelledby="tarjeta-tutor" data-testid="tarjeta-tutor">
       <div className="flex items-end gap-3">
         <Link href="/academia/tutor" className="shrink-0 -mb-4 -ml-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
           <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={128} />
         </Link>
         <div className="flex-1 min-w-0 pb-1">
           <div className="flex items-center justify-between gap-2">
-            <p id="tarjeta-tutor" className="data-label flex items-center gap-1.5 text-ac-info-t ">
+            <p id="tarjeta-tutor" className="ac-etiqueta flex items-center gap-1.5 text-ac-pri-texto">
               <HeartHandshake className="w-3.5 h-3.5" /> Tu tutor
             </p>
-            <Link href="/academia/tutor" className="inline-flex items-center gap-0.5 min-h-[32px] text-xs font-bold text-ac-info-t  hover:underline" data-testid="tarjeta-tutor-ver">
+            <Link href="/academia/tutor" className="inline-flex items-center gap-0.5 min-h-[32px] text-xs font-bold text-ac-pri-texto hover:underline" data-testid="tarjeta-tutor-ver">
               Ver más <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -218,7 +222,7 @@ export function TarjetaTutor({ activo, className = "" }: { activo: boolean; clas
       {n > 0 && (
         <Link
           href={enlaceRepaso()}
-          className="relative mt-5 h-12 w-full rounded-2xl font-bold text-white bg-gradient-to-r from-ac-info-b to-indigo-600 shadow-md shadow-ac-info-b/20 flex items-center justify-center gap-2"
+          className="ac-btn relative mt-5 w-full"
           data-testid="tarjeta-tutor-repasar"
         >
           <RotateCcw className="w-4 h-4" /> {esBernabe ? "Repasar con Bernabé" : "Repasar con mi tutor"}
@@ -241,8 +245,8 @@ export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; i
   const n = aviso.pendientes;
   const lleno = aviso.hoy >= aviso.tope;
   return (
-    <div className="mt-6 text-left rounded-3xl border border-ac-info-b/35 bg-gradient-to-br from-ac-info-b/[0.10] to-indigo-500/[0.04] p-4" data-testid="aviso-tutor">
-      <NombreTutor esBernabe={esBernabe} className="text-ac-info-t " />
+    <div className="ac-tarjeta mt-6 text-left bg-gradient-to-br from-ac-pri-suave/70 to-ac-sup p-4" data-testid="aviso-tutor">
+      <NombreTutor esBernabe={esBernabe} className="text-ac-pri-texto" />
       <div className="mt-1 flex items-end gap-2">
         <div className="shrink-0 -mb-4 -ml-2">
           <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={118} estado="atento" reaccion={saluda} />
@@ -263,7 +267,7 @@ export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; i
           e.preventDefault();
           alIr(href, false);
         }}
-        className="mt-3 h-12 w-full rounded-2xl font-bold text-white bg-gradient-to-r from-ac-info-b to-indigo-600 flex items-center justify-center gap-2 shadow-md shadow-ac-info-b/20"
+        className="ac-btn mt-3 w-full"
         data-testid="repasar-con-tutor"
       >
         <RotateCcw className="w-4 h-4" /> {esBernabe ? "Repasar con Bernabé" : "Repasar con mi tutor"}
@@ -308,7 +312,7 @@ export function FichaDelTutor({
       data-testid="ficha-tutor"
     >
       <div className="flex items-center justify-between gap-2">
-        <NombreTutor esBernabe={esBernabe} className="text-ac-info-t " />
+        <NombreTutor esBernabe={esBernabe} className="text-ac-pri-texto" />
         <span className="text-xs text-ac-texto-2 tabular-nums">{`${n + 1}/${total}`}</span>
       </div>
       <div className="mt-1 flex items-end gap-2">
@@ -319,7 +323,7 @@ export function FichaDelTutor({
           {ficha.intro}
         </GloboTutor>
       </div>
-      <div className="-mt-2 rounded-3xl border border-ac-borde bg-ac-sup/80 p-4 shadow-sm">
+      <div className="ac-tarjeta -mt-2 p-4">
         <p className="text-xs font-bold uppercase tracking-wide text-ac-texto-2 flex items-center gap-1.5">
           <History className="w-3.5 h-3.5" /> Lo que se te pasó
         </p>
@@ -353,7 +357,7 @@ export function FichaDelTutor({
       <button
         type="button"
         onClick={alSeguir}
-        className="mt-5 w-full h-13 min-h-[52px] rounded-2xl font-bold text-[17px] text-white bg-gradient-to-r from-ac-info-b to-indigo-600 shadow-lg shadow-ac-info-b/20 inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+        className="ac-btn mt-5 w-full text-[17px]"
         data-testid="ficha-tutor-seguir"
       >
         <MousePointerClick className="w-5 h-5" /> Intentarla otra vez
@@ -386,7 +390,7 @@ export function ElegirTutor({ className = "" }: { className?: string }) {
               aria-checked={activo}
               disabled={deshabilitado}
               onClick={() => elegir(o.q)}
-              className={`relative rounded-2xl border-2 p-2 pt-1 text-center transition-colors disabled:opacity-60 ${activo ? "border-ac-info-b bg-ac-info-f/60" : "border-ac-borde hover:border-ac-info-b/50"}`}
+              className={`relative rounded-2xl border-2 bg-ac-sup p-2 pt-1 text-center transition-colors disabled:opacity-60 ${activo ? "border-ac-pri bg-ac-pri-suave/60" : "border-ac-borde hover:border-ac-pri/50"}`}
               data-testid={`elegir-tutor-${o.q}`}
             >
               <span className="flex justify-center h-[92px] overflow-hidden">
@@ -404,7 +408,7 @@ export function ElegirTutor({ className = "" }: { className?: string }) {
                     initial={quieto ? false : { scale: 0 }}
                     animate={{ scale: 1 }}
                     exit={{ scale: 0 }}
-                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-ac-info-b text-white flex items-center justify-center"
+                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-ac-pri text-white flex items-center justify-center"
                     aria-hidden
                   >
                     <CheckCheck className="w-3.5 h-3.5" />
