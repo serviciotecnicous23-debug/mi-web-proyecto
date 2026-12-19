@@ -20,8 +20,8 @@ export type VerMaterias = "aprobar" | "observaciones" | "mirar" | "alumnos" | "n
 function EstadoDoctrinal({ c }: { c: ContenidoResumen | undefined }) {
   if (!c) return null;
   const CHIP = "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
-  if (c.aprobacion?.vigente) return <span className={`${CHIP} bg-emerald-500/15 text-emerald-800 dark:text-emerald-300`}><ShieldCheck className="w-3 h-3" aria-hidden="true" /> Aprobada</span>;
-  if (c.aprobacion) return <span className={`${CHIP} bg-orange-500/15 text-orange-800 dark:text-orange-300`}><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Cambió: aprobar otra vez</span>;
+  if (c.aprobacion?.vigente) return <span className={`${CHIP} bg-ac-bien-f text-emerald-800 dark:text-emerald-300`}><ShieldCheck className="w-3 h-3" aria-hidden="true" /> Aprobada</span>;
+  if (c.aprobacion) return <span className={`${CHIP} bg-ac-casi-f text-ac-casi-t`}><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Cambió: aprobar otra vez</span>;
   return <span className={`${CHIP} bg-muted`}><Clock className="w-3 h-3" aria-hidden="true" /> Por aprobar</span>;
 }
 
@@ -32,9 +32,9 @@ export function TarjetaDeclaracionSimple({ declaracion }: { declaracion: Conteni
   const a = declaracion.aprobacion;
   const vigente = !!a?.vigente;
   return (
-    <section id="contenido-declaracion" className={`glass-card p-4 sm:p-5 border scroll-mt-24 ${vigente ? "border-emerald-500/40" : "border-orange-500/50"}`} data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
+    <section id="contenido-declaracion" className={`glass-card p-4 sm:p-5 border scroll-mt-24 ${vigente ? "border-ac-bien-b/40" : "border-orange-500/50"}`} data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
       <div className="flex items-start gap-3">
-        {vigente ? <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" /> : <ScrollText className="w-6 h-6 text-orange-600 shrink-0" aria-hidden="true" />}
+        {vigente ? <ShieldCheck className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <ScrollText className="w-6 h-6 text-ac-pri-texto shrink-0" aria-hidden="true" />}
         <div className="flex-1 min-w-0">
           <p className="font-semibold">Declaración de fe · {vigente ? "aprobada" : a ? "su texto cambió" : "sin aprobar"}</p>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -119,7 +119,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
         <div className="grid gap-3 sm:grid-cols-2">
           <TarjetaDeclaracionSimple declaracion={contenido.data.declaracion} />
           <section className="glass-card p-4 sm:p-5" data-testid="resumen-revision">
-            <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-orange-600" aria-hidden="true" /> Revisión doctrinal</p>
+            <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Revisión doctrinal</p>
             <p className="text-3xl font-semibold mt-2">{numero(contenido.data.aprobadas)} <span className="text-base font-normal text-muted-foreground">de {numero(contenido.data.total)} aprobadas</span></p>
             <div className="mt-2"><Medidor valor={contenido.data.aprobadas} de={contenido.data.total} etiqueta={`${contenido.data.aprobadas} de ${contenido.data.total} materias aprobadas`} /></div>
             {porAprobar.length > 0 && ver !== "aprobar" && (
@@ -136,7 +136,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
             type="button"
             onClick={() => { setVer(f.id); setEligiendo(false); setElegidas(new Set()); }}
             aria-pressed={ver === f.id}
-            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${ver === f.id ? "bg-orange-600 border-orange-600 text-white" : "border-border bg-card hover:border-orange-500"}`}
+            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${ver === f.id ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
             data-testid={`materias-ver-${f.id}`}
           >
             {f.texto}
@@ -177,7 +177,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
       ) : (
         grupos.map((g) => (
           <section key={g} className="space-y-2">
-            <h3 className="data-label text-orange-600 dark:text-orange-300 pt-1">{g}</h3>
+            <h3 className="data-label text-ac-pri-texto pt-1">{g}</h3>
             <ul className="grid gap-3 md:grid-cols-2">
               {lista.filter((m) => m.grupo === g).map((m) => {
                 const c = porId.get(m.id);
@@ -208,7 +208,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
                           <p className="text-xs mt-2 text-muted-foreground">Sin alumnos todavía.</p>
                         )}
                         {admin && c && (c.abiertas > 0 || c.alertas > 0) && (
-                          <p className="text-xs mt-1.5 text-orange-700 dark:text-orange-300">
+                          <p className="text-xs mt-1.5 text-ac-pri-texto">
                             {[c.abiertas ? `${c.abiertas} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : "", c.alertas ? `${c.alertas} ${c.alertas === 1 ? "pregunta para mirar" : "preguntas para mirar"}` : ""].filter(Boolean).join(" · ")}
                           </p>
                         )}

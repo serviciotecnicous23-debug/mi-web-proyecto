@@ -36,20 +36,20 @@ const sitioDe = (url: string) => {
 function Estado({ a }: { a: ActividadVista }) {
   if (a.estado === "confirmada") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-bien-f text-ac-bien-t">
         <CheckCircle2 className="w-3.5 h-3.5" /> {a.tipo === "ensenanza" ? "Aprobada" : a.tipo === "sermon" || a.tipo === "proyecto" ? "Aprobado" : "Confirmada"}
       </span>
     );
   }
   if (a.estado === "rechazada") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-red-500/15 text-red-700 dark:text-red-300">
+      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-mal-f text-ac-mal-t">
         <Undo2 className="w-3.5 h-3.5" /> {a.tipo === "sermon" || a.tipo === "proyecto" ? (a.nota != null ? "Evaluado: no alcanzó" : "Devuelto") : "Devuelta"}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-amber-500/15 text-amber-700 dark:text-amber-300">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-casi-f text-ac-casi-t">
       <Clock className="w-3.5 h-3.5" />{" "}
       {a.tipo === "proyecto"
         ? a.defensa
@@ -71,13 +71,13 @@ function DefensaProyecto({ a }: { a: ActividadVista }) {
   return (
     <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1.5" data-testid="proyecto-defensa">
       <p className="flex items-start gap-1.5">
-        <CalendarClock className="w-4 h-4 mt-0.5 text-orange-500 shrink-0" />
+        <CalendarClock className="w-4 h-4 mt-0.5 text-ac-fuego shrink-0" />
         <span>
           Defensa {cuandoDefensa(d)}, {d.lugar ? `en ${d.lugar}` : "en línea"}, ante {d.profesores.join(" y ")}.
           {d.enlace && (
             <>
               {" "}
-              <a href={d.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline">
+              <a href={d.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" /> Entrar a la reunión ({sitioDe(d.enlace)})
               </a>
             </>
@@ -160,7 +160,7 @@ function Registrada({ a, alBorrar }: { a: ActividadVista; alBorrar: (id: number)
           {a.enlace && (
             <>
               {" · "}
-              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline">
+              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" /> Ver la grabación ({sitioDe(a.enlace)})
               </a>
             </>
@@ -174,7 +174,7 @@ function Registrada({ a, alBorrar }: { a: ActividadVista; alBorrar: (id: number)
           {a.enlace && (
             <>
               {" · "}
-              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline">
+              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" /> Ver el plan ({sitioDe(a.enlace)})
               </a>
             </>
@@ -184,7 +184,7 @@ function Registrada({ a, alBorrar }: { a: ActividadVista; alBorrar: (id: number)
       {a.tipo === "proyecto" && <DefensaProyecto a={a} />}
       {a.tipo === "ensenanza" && a.enlace && (
         <p className="text-xs">
-          <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline">
+          <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
             <ExternalLink className="w-3.5 h-3.5" /> Ver la grabación ({sitioDe(a.enlace)})
           </a>
           {a.lugar && <span className="text-muted-foreground"> · {a.lugar}</span>}
@@ -196,10 +196,10 @@ function Registrada({ a, alBorrar }: { a: ActividadVista; alBorrar: (id: number)
         </ul>
       )}
       <p className="text-sm text-muted-foreground whitespace-pre-line">{a.detalle}</p>
-      {a.estado === "rechazada" && a.motivo && <p className="text-sm text-red-700 dark:text-red-300">Motivo: {a.motivo}</p>}
-      {a.estado === "confirmada" && a.motivo && <p className="text-sm text-emerald-700 dark:text-emerald-300">Nota: {a.motivo}</p>}
+      {a.estado === "rechazada" && a.motivo && <p className="text-sm text-ac-mal-t">Motivo: {a.motivo}</p>}
+      {a.estado === "confirmada" && a.motivo && <p className="text-sm text-ac-bien-t">Nota: {a.motivo}</p>}
       {a.estado !== "confirmada" && (
-        <button type="button" onClick={() => alBorrar(a.id)} className="text-xs text-muted-foreground hover:text-red-600 inline-flex items-center gap-1" data-testid="actividad-borrar">
+        <button type="button" onClick={() => alBorrar(a.id)} className="text-xs text-muted-foreground hover:text-ac-mal-t inline-flex items-center gap-1" data-testid="actividad-borrar">
           <Trash2 className="w-3.5 h-3.5" /> Borrar
         </button>
       )}
@@ -355,7 +355,7 @@ function Formulario({ n, tipo, alGuardar }: { n: number; tipo: TipoActividad; al
                 key={r}
                 type="button"
                 onClick={() => setResultado(resultado === r ? "" : r)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${resultado === r ? "border-orange-500 bg-orange-500/15 text-orange-700 dark:text-orange-300" : "border-border text-muted-foreground"}`}
+                className={`rounded-full border px-3 py-1 text-xs transition ${resultado === r ? "border-ac-pri bg-ac-pri-suave text-ac-pri-texto" : "border-border text-muted-foreground"}`}
                 aria-pressed={resultado === r}
               >
                 {r}
@@ -395,7 +395,7 @@ function Formulario({ n, tipo, alGuardar }: { n: number; tipo: TipoActividad; al
                 key={m}
                 type="button"
                 onClick={() => setModo(m)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${modo === m ? "border-orange-500 bg-orange-500/15 text-orange-700 dark:text-orange-300" : "border-border text-muted-foreground"}`}
+                className={`rounded-full border px-3 py-1 text-xs transition ${modo === m ? "border-ac-pri bg-ac-pri-suave text-ac-pri-texto" : "border-border text-muted-foreground"}`}
                 aria-pressed={modo === m}
                 data-testid={`act-modo-${m}`}
               >
@@ -446,7 +446,7 @@ function Formulario({ n, tipo, alGuardar }: { n: number; tipo: TipoActividad; al
             {campoFecha("Cuándo lo terminaste")}
           </div>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={partes} onChange={(e) => setPartes(e.target.checked)} className="mt-0.5 h-4 w-4 accent-orange-600" data-testid="act-partes" />
+            <input type="checkbox" checked={partes} onChange={(e) => setPartes(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#6537b3]" data-testid="act-partes" />
             <span>Mi plan tiene sus {PARTES_PLAN.length} partes: {PARTES_PLAN.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(", ")}.</span>
           </label>
         </>
@@ -472,7 +472,7 @@ function Formulario({ n, tipo, alGuardar }: { n: number; tipo: TipoActividad; al
                     type="checkbox"
                     checked={pasos.includes(p.id)}
                     onChange={(e) => setPasos(e.target.checked ? [...pasos, p.id] : pasos.filter((x) => x !== p.id))}
-                    className="h-4 w-4 accent-orange-600"
+                    className="h-4 w-4 accent-[#6537b3]"
                     data-testid={`act-paso-${p.id}`}
                   />
                   {p.texto}
@@ -485,11 +485,11 @@ function Formulario({ n, tipo, alGuardar }: { n: number; tipo: TipoActividad; al
       <label className="block text-sm">
         <span className="font-medium">{FORMULARIO[tipo].detalle}</span>
         <Textarea value={detalle} onChange={(e) => setDetalle(e.target.value)} maxLength={LIMITES_ACTIVIDAD.detalleMax} rows={3} className="mt-1" data-testid="act-detalle" />
-        <span className={`block text-xs mt-1 ${detalle.trim().length < LIMITES_ACTIVIDAD.detalleMin ? "text-muted-foreground" : "text-emerald-700 dark:text-emerald-300"}`}>
+        <span className={`block text-xs mt-1 ${detalle.trim().length < LIMITES_ACTIVIDAD.detalleMin ? "text-muted-foreground" : "text-ac-bien-t"}`}>
           {detalle.trim().length} / al menos {LIMITES_ACTIVIDAD.detalleMin} letras
         </span>
       </label>
-      {error && <p className="text-sm text-orange-700 dark:text-orange-300" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-pri-texto" role="alert">{error}</p>}
       <Button type="submit" className="fire-btn-primary" disabled={ocupado} data-testid={`act-registrar-${tipo}`}>
         {FORMULARIO[tipo].boton}
       </Button>
@@ -518,7 +518,7 @@ function Seccion(props: {
   const Icono = props.icono;
   return (
     <div className="space-y-3" data-testid={`seccion-${tipo}`}>
-      <h3 className="font-semibold text-lg flex items-center gap-2"><Icono className="w-5 h-5 text-orange-500" /> {props.titulo}</h3>
+      <h3 className="font-semibold text-lg flex items-center gap-2"><Icono className="w-5 h-5 text-ac-fuego" /> {props.titulo}</h3>
       <p className="text-sm text-muted-foreground">{props.explica}</p>
       {props.avance}
       {lista.length > 0 && <ul className="space-y-2">{lista.map((a) => <Registrada key={a.id} a={a} alBorrar={props.borrar} />)}</ul>}
@@ -558,7 +558,7 @@ function Acompanar({ v }: { v: ActividadesNivel }) {
   };
   return (
     <div className="space-y-3" data-testid="seccion-acompanar">
-      <h3 className="font-semibold text-lg flex items-center gap-2"><Users className="w-5 h-5 text-orange-500" /> Acompañar a {pide} personas en su Nivel 1</h3>
+      <h3 className="font-semibold text-lg flex items-center gap-2"><Users className="w-5 h-5 text-ac-fuego" /> Acompañar a {pide} personas en su Nivel 1</h3>
       <p className="text-sm text-muted-foreground">
         La Administración te elige como mentor de personas que empiezan el Nivel 1. Acompáñalas en sus estudios, ora por ellas y anímalas: cuenta cada una
         que termina el Nivel 1 mientras la acompañas. No hace falta registrar nada.
@@ -625,7 +625,7 @@ export function ActividadesDelNivel({ n }: { n: number }) {
         <p className="text-muted-foreground mt-1 text-[15px]">
           {INTRO[n] ?? "Lo que aprendes se vive."} Registra cada actividad; la Administración la confirma y te llega un aviso.
         </p>
-        {!v.puedeRegistrar && v.motivo && <p className="mt-3 text-sm text-orange-700 dark:text-orange-300" data-testid="actividades-cerradas">{v.motivo}</p>}
+        {!v.puedeRegistrar && v.motivo && <p className="mt-3 text-sm text-ac-pri-texto" data-testid="actividades-cerradas">{v.motivo}</p>}
       </div>
 
       {tipos.includes("evangelismo") && (

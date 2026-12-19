@@ -68,7 +68,7 @@ function Pasos({ nombres, actual }: { nombres: string[]; actual: number }) {
       <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${nombres.length}, minmax(0, 1fr))` }}>
         {nombres.map((n, i) => (
           <li key={n} aria-current={i === actual ? "step" : undefined}>
-            <div className={`h-1.5 rounded-full ${i <= actual ? "bg-orange-500" : "bg-muted"}`} />
+            <div className={`h-1.5 rounded-full ${i <= actual ? "bg-ac-pri" : "bg-muted"}`} />
             <span className={`hidden sm:block text-xs mt-1.5 ${i === actual ? "font-semibold" : "text-muted-foreground"}`}>{n}</span>
           </li>
         ))}
@@ -82,12 +82,12 @@ function Campo({ id, etiqueta, obligatorio, ayuda, error, children }: { id: stri
     <div className="space-y-1.5">
       <label htmlFor={id} className="text-sm font-medium block">
         {etiqueta}
-        {obligatorio && <span className="text-orange-600 dark:text-orange-300" aria-hidden="true"> *</span>}
+        {obligatorio && <span className="text-ac-pri-texto" aria-hidden="true"> *</span>}
         {obligatorio && <span className="sr-only"> (obligatorio)</span>}
       </label>
       {children}
       {ayuda && !error && <p id={`${id}-ayuda`} className="text-xs text-muted-foreground">{ayuda}</p>}
-      {error && <p id={`${id}-error`} className="text-xs text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p id={`${id}-error`} className="text-xs text-ac-mal-t" role="alert">{error}</p>}
     </div>
   );
 }
@@ -101,7 +101,7 @@ function Opciones({ id, etiqueta, obligatorio, opciones, valor, cambiar, error }
     <div className="space-y-1.5">
       <p className="text-sm font-medium" id={`${id}-etiqueta`}>
         {etiqueta}
-        {obligatorio && <span className="text-orange-600 dark:text-orange-300" aria-hidden="true"> *</span>}
+        {obligatorio && <span className="text-ac-pri-texto" aria-hidden="true"> *</span>}
       </p>
       <div id={id} role="radiogroup" aria-labelledby={`${id}-etiqueta`} aria-required={obligatorio} aria-invalid={!!error} tabIndex={-1} className="flex flex-wrap gap-2 outline-none">
         {opciones.map((o) => (
@@ -111,14 +111,14 @@ function Opciones({ id, etiqueta, obligatorio, opciones, valor, cambiar, error }
             role="radio"
             aria-checked={valor === o.id}
             onClick={() => cambiar(valor === o.id && !obligatorio ? "" : o.id)}
-            className={`rounded-full px-4 py-2 text-sm border transition-colors ${valor === o.id ? "bg-orange-600 border-orange-600 text-white" : "border-border hover:border-orange-500"}`}
+            className={`rounded-full px-4 py-2 text-sm border transition-colors ${valor === o.id ? "bg-ac-pri border-ac-pri text-white" : "border-border hover:border-ac-pri"}`}
             data-testid={`${id}-${o.id}`}
           >
             {o.texto}
           </button>
         ))}
       </div>
-      {error && <p className="text-xs text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-xs text-ac-mal-t" role="alert">{error}</p>}
     </div>
   );
 }
@@ -164,8 +164,8 @@ function ResumenFicha({ f, iglesias, iglesiaNombre }: { f: FichaInscripcion; igl
 
 function AvisoPrivacidad() {
   return (
-    <aside className="glass-card p-5 border border-emerald-500/30 text-sm space-y-2" data-testid="inscripcion-privacidad">
-      <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-emerald-600" /> Tus datos, protegidos</p>
+    <aside className="glass-card p-5 border border-ac-bien-b/40 text-sm space-y-2" data-testid="inscripcion-privacidad">
+      <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-ac-bien-b" /> Tus datos, protegidos</p>
       <p>
         Los ven la Administración de la academia y, si eliges una iglesia aliada, quienes la dirigen. Se usan solo para acompañarte en tus estudios y para tus
         documentos: no se publican ni se comparten con nadie más.
@@ -197,7 +197,7 @@ function Bienvenida({ empezar, sinSesion, volver }: { empezar: () => void; sinSe
       <div className="grid gap-4 sm:grid-cols-2">
         {tarjetas.map(({ icono: Icono, titulo, texto }) => (
           <div key={titulo} className="glass-card p-5">
-            <Icono className="w-6 h-6 text-orange-500" />
+            <Icono className="w-6 h-6 text-ac-fuego" />
             <p className="font-semibold mt-2">{titulo}</p>
             <p className="text-sm text-muted-foreground mt-1">{texto}</p>
           </div>
@@ -212,13 +212,13 @@ function Bienvenida({ empezar, sinSesion, volver }: { empezar: () => void; sinSe
             ["La confirmación", "Revisas tus datos y recibes tu número de matrícula y tu carné."],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">
-              <span className="w-7 h-7 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 font-bold text-sm flex items-center justify-center shrink-0">{i + 1}</span>
+              <span className="w-7 h-7 rounded-full bg-ac-pri-suave text-ac-pri-texto font-bold text-sm flex items-center justify-center shrink-0">{i + 1}</span>
               <span><span className="font-semibold">{t}.</span> <span className="text-muted-foreground">{d}</span></span>
             </li>
           ))}
         </ol>
-        <p className="text-sm mt-4 flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" /> La inscripción queda aprobada al instante: puedes empezar hoy mismo.</p>
-        <p className="text-sm mt-2 flex items-start gap-2"><BookOpen className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> Después te inscribes en cada materia desde su página, donde ves lo que vas a aprender.</p>
+        <p className="text-sm mt-4 flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" /> La inscripción queda aprobada al instante: puedes empezar hoy mismo.</p>
+        <p className="text-sm mt-2 flex items-start gap-2"><BookOpen className="w-4 h-4 text-ac-fuego mt-0.5 shrink-0" /> Después te inscribes en cada materia desde su página, donde ves lo que vas a aprender.</p>
       </section>
       <div className="flex flex-col sm:flex-row gap-3">
         {sinSesion ? (
@@ -359,7 +359,7 @@ function PasoReglamento({ reglamento, honor, setReglamento, setHonor }: { reglam
   return (
     <section className="glass-card p-5 md:p-6 space-y-5" data-testid="inscripcion-reglamento">
       <div>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><ScrollText className="w-5 h-5 text-orange-500" /> {REGLAMENTO.titulo}</h2>
+        <h2 className="font-display text-xl font-bold flex items-center gap-2"><ScrollText className="w-5 h-5 text-ac-fuego" /> {REGLAMENTO.titulo}</h2>
         <p className="text-sm text-muted-foreground mt-1">Léelo con calma: dice cómo se avanza, cómo se evalúa, qué documentos recibes y cómo se cuidan tus datos.</p>
       </div>
       <div className="max-h-80 overflow-y-auto rounded-xl border border-border p-4 space-y-4 text-sm" tabIndex={0} aria-label="Texto del reglamento académico">
@@ -373,7 +373,7 @@ function PasoReglamento({ reglamento, honor, setReglamento, setHonor }: { reglam
       </div>
       <a href="/academia/reglamento" target="_blank" rel="noreferrer" className="text-sm underline inline-block">Abrir el reglamento en otra pestaña</a>
       <div className="rounded-xl border border-border p-4">
-        <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-orange-500" /> El código de honor</p>
+        <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-ac-fuego" /> El código de honor</p>
         <p className="text-[15px] mt-1 accent-serif">{CODIGO_HONOR}</p>
       </div>
       <label className="flex items-start gap-3 cursor-pointer">
@@ -406,7 +406,7 @@ function PasoConfirmar({ f, iglesias, editar, nueva }: { f: FichaInscripcion; ig
       </section>
       {nueva && (
         <p className="text-sm flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" />
           <span>Aceptaste el reglamento académico y el código de honor. Al confirmar, tu inscripción queda aprobada al instante y recibes tu número de matrícula.</span>
         </p>
       )}
@@ -418,8 +418,8 @@ function PasoConfirmar({ f, iglesias, editar, nueva }: { f: FichaInscripcion; ig
 function Listo({ m, volver, nueva, primera }: { m: MatriculaInfo; volver: string | null; nueva: boolean; primera: { id: string; titulo: string } | null }) {
   return (
     <div className="space-y-5">
-      <section className="glass-card p-6 text-center border border-emerald-500/30" data-testid="inscripcion-lista">
-        <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" />
+      <section className="glass-card p-6 text-center border border-ac-bien-b/40" data-testid="inscripcion-lista">
+        <CheckCircle2 className="w-12 h-12 mx-auto text-ac-bien-b" />
         <h2 className="font-display text-2xl md:text-3xl font-bold mt-3">¡Te damos la bienvenida a la academia!</h2>
         <p className="text-muted-foreground mt-2">Tu inscripción quedó aprobada. Tu número de matrícula es</p>
         <p className="font-display text-3xl font-bold tracking-wider fire-text mt-1" data-testid="inscripcion-numero">{m.numero}</p>
@@ -438,7 +438,7 @@ function Listo({ m, volver, nueva, primera }: { m: MatriculaInfo; volver: string
       </section>
       {primera && !volver && nueva && (
         <section className="glass-card p-5 flex flex-col sm:flex-row sm:items-center gap-4" data-testid="inscripcion-primera-materia">
-          <BookOpen className="w-8 h-8 text-orange-500 shrink-0" />
+          <BookOpen className="w-8 h-8 text-ac-fuego shrink-0" />
           <div className="flex-1">
             <p className="font-semibold">Tu siguiente paso: inscríbete en tu primera materia</p>
             <p className="text-sm text-muted-foreground mt-1">Te recomendamos empezar por «{primera.titulo}». En su página ves lo que vas a aprender y cómo se evalúa.</p>
@@ -554,7 +554,7 @@ export default function AcademiaInscripcion() {
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia" texto="Academia" />
-        <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
+        <p className="data-label text-ac-pri-texto mt-5">{NOMBRE_ACADEMIA}</p>
         <h1 className="titulo-academia text-3xl md:text-4xl mt-1 mb-6" data-testid="inscripcion-titulo">{titulo}</h1>
 
         {!sinSesion && !d ? (
@@ -563,10 +563,10 @@ export default function AcademiaInscripcion() {
           <Listo m={resultado.matricula} volver={volver} nueva={resultado.nueva} primera={resultado.empezarPor ?? null} />
         ) : actual === null && d?.matricula && d.ficha ? (
           <div className="space-y-5" data-testid="inscripcion-hecha">
-            {guardada && <p className="glass-card p-4 border border-emerald-500/30 text-sm flex items-center gap-2" role="status"><CheckCircle2 className="w-4 h-4 text-emerald-600" /> Tus datos quedaron guardados.</p>}
-            <section className="glass-card p-6 border border-emerald-500/30">
+            {guardada && <p className="glass-card p-4 border border-ac-bien-b/40 text-sm flex items-center gap-2" role="status"><CheckCircle2 className="w-4 h-4 text-ac-bien-b" /> Tus datos quedaron guardados.</p>}
+            <section className="glass-card p-6 border border-ac-bien-b/40">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-10 h-10 text-ac-bien-b shrink-0" />
                 <div className="flex-1">
                   <p className="font-semibold text-lg">Tu inscripción está al día</p>
                   <p className="text-sm text-muted-foreground">Matrícula <span className="font-semibold text-foreground tracking-wider" data-testid="inscripcion-numero">{d.matricula.numero}</span> · Promoción {d.matricula.promocion} · desde el {fechaLarga(d.matricula.desde)}</p>
@@ -580,7 +580,7 @@ export default function AcademiaInscripcion() {
             </section>
             <section className="glass-card p-5">
               <div className="flex items-center justify-between gap-3 mb-4">
-                <h2 className="font-semibold text-lg flex items-center gap-2"><UserRound className="w-5 h-5 text-orange-500" /> Mi ficha de inscripción</h2>
+                <h2 className="font-semibold text-lg flex items-center gap-2"><UserRound className="w-5 h-5 text-ac-fuego" /> Mi ficha de inscripción</h2>
                 <Button variant="outline" size="sm" onClick={() => { setGuardada(false); setEditando(true); setFicha(soloFicha(d.ficha!)); ir("datos"); }} data-testid="inscripcion-editar">
                   <Pencil className="w-4 h-4 mr-1.5" /> Corregir mis datos
                 </Button>
@@ -597,7 +597,7 @@ export default function AcademiaInscripcion() {
           <>
             {indice >= 0 && !sinSesion && <Pasos nombres={pasos.map((p) => NOMBRE_PASO[p])} actual={indice} />}
             {modo === "completar" && actual === "datos" && (
-              <p className="glass-card p-4 mb-5 text-sm border border-orange-500/30" role="note">
+              <p className="glass-card p-4 mb-5 text-sm border border-ac-pri/30" role="note">
                 Ya tienes tu matrícula <strong>{d!.matricula!.numero}</strong>. Para seguir guardando tu avance, completa tu ficha de inscripción: tus certificados
                 llevarán el nombre que escribas aquí.
               </p>
@@ -606,7 +606,7 @@ export default function AcademiaInscripcion() {
             {actual === "datos" && ficha && d && <FormularioFicha f={ficha} cambiar={cambiar} errores={errores} iglesias={d.iglesias} nombreFijo={d.nombreFijo} />}
             {actual === "reglamento" && <PasoReglamento reglamento={reglamento} honor={honor} setReglamento={setReglamento} setHonor={setHonor} />}
             {actual === "confirmar" && ficha && d && <PasoConfirmar f={ficha} iglesias={d.iglesias} editar={() => ir("datos")} nueva={modo === "nuevo"} />}
-            {error && <p className="mt-4 text-sm text-red-600 dark:text-red-400" role="alert" data-testid="inscripcion-error">{error}</p>}
+            {error && <p className="mt-4 text-sm text-ac-mal-t" role="alert" data-testid="inscripcion-error">{error}</p>}
             {actual && actual !== "bienvenida" && (
               <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-between gap-3">
                 <Button

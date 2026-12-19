@@ -61,7 +61,7 @@ export default function AcademiaCertificado() {
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a={volver.href} texto={volver.texto} />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><Award className="w-8 h-8 text-orange-500" /> {d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><Award className="w-8 h-8 text-ac-fuego" /> {d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
         <p className="text-muted-foreground mb-5">Código de verificación: <strong className="text-foreground tracking-wider" data-testid="certificado-codigo">{d.codigo}</strong></p>
         {d.revocado && (
           <div className="glass-card p-4 mb-5 border border-red-500/40 text-sm" role="alert">Este documento fue revocado{d.motivo ? `: ${d.motivo}` : "."}</div>
@@ -78,7 +78,7 @@ export default function AcademiaCertificado() {
           <DocumentoVista d={d} />
         </DocumentoAjustado>
         <p className="text-sm text-muted-foreground mt-6 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" />
+          <ShieldCheck className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" />
           <span>Cualquiera puede comprobar este documento con el código QR o en <Link href={`/academia/verificar/${d.codigo}`} className="underline">la página de verificación</Link>. La verificación muestra tu nombre, el documento y la fecha, sin la nota.</span>
         </p>
       </div>

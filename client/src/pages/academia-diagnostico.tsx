@@ -38,7 +38,7 @@ export default function AcademiaDiagnostico() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <Compass className="w-12 h-12 mx-auto text-orange-500" />
+          <Compass className="w-12 h-12 mx-auto text-ac-fuego" />
           <p className="text-lg mt-4 mb-6">Entra con tu cuenta para hacer la prueba diagnóstica.</p>
           <a href={loginUrl("/academia/diagnostico")}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>
         </div>
@@ -54,8 +54,8 @@ export default function AcademiaDiagnostico() {
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
         <Volver a="/academia" texto="Academia" />
         <header>
-          <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-orange-500" /> Prueba diagnóstica</h1>
+          <p className="data-label text-ac-pri-texto">{NOMBRE_ACADEMIA}</p>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-ac-fuego" /> Prueba diagnóstica</h1>
           <p className="text-muted-foreground mt-2">
             Unas preguntas de cada materia para saber por dónde te conviene empezar y qué materias ya conoces. Solo sugiere: no aprueba nada ni cambia tu
             avance.
@@ -68,7 +68,7 @@ export default function AcademiaDiagnostico() {
               <h2 className="font-semibold text-lg">Tu resultado del {fechaLarga(u.fecha)}</h2>
               <p className="text-sm text-muted-foreground">{u.aciertos} de {u.de} bien</p>
             </div>
-            <p className="rounded-xl bg-orange-500/10 p-4" data-testid="diagnostico-sugerencia">{u.sugerencia.texto}</p>
+            <p className="rounded-xl bg-ac-pri-suave p-4" data-testid="diagnostico-sugerencia">{u.sugerencia.texto}</p>
             <div className="flex flex-wrap gap-2">
               {u.sugerencia.empezar && (
                 <Link href={`/academia/materia/${u.sugerencia.empezar.materiaId}`}>
@@ -78,11 +78,11 @@ export default function AcademiaDiagnostico() {
             </div>
             {u.sugerencia.suficiencia.length > 0 && (
               <div>
-                <p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-orange-500" /> Podrías aprobarlas por suficiencia</p>
+                <p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-ac-fuego" /> Podrías aprobarlas por suficiencia</p>
                 <ul className="space-y-1.5">
                   {u.sugerencia.suficiencia.map((m) => (
                     <li key={m.materiaId}>
-                      <Link href={`/academia/suficiencia/${m.materiaId}`} className="text-sm inline-flex items-center gap-1 text-orange-600 dark:text-orange-300 hover:underline">
+                      <Link href={`/academia/suficiencia/${m.materiaId}`} className="text-sm inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
                         {m.titulo}: ver su examen de suficiencia <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </li>
@@ -98,7 +98,7 @@ export default function AcademiaDiagnostico() {
                     <span className="flex-1 min-w-0 truncate">{m.nivel ? `Nivel ${m.nivel} · ` : ""}{m.titulo}</span>
                     <span className="w-24 sm:w-32"><Medidor valor={m.aciertos} de={m.de} etiqueta={`${m.aciertos} de ${m.de}`} /></span>
                     <span className="tabular-nums w-10 text-right">{m.aciertos}/{m.de}</span>
-                    {m.aciertos === m.de && <CheckCircle2 className="w-4 h-4 text-emerald-600" aria-label="Todas bien" />}
+                    {m.aciertos === m.de && <CheckCircle2 className="w-4 h-4 text-ac-bien-b" aria-label="Todas bien" />}
                   </li>
                 ))}
               </ul>

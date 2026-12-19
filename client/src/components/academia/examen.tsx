@@ -83,7 +83,7 @@ function Objetiva({ p, alResponder, ocupado }: { p: PreguntaExamen; alResponder:
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
           <p className="data-label">Parte A · Pregunta {p.n} de {p.de}</p>
-          <div className="w-48 h-1.5 rounded-full bg-muted mt-2 overflow-hidden"><div className="h-full bg-orange-500" style={{ width: `${(100 * (p.n - 1)) / p.de}%` }} /></div>
+          <div className="w-48 h-1.5 rounded-full bg-muted mt-2 overflow-hidden"><div className="h-full bg-ac-pri" style={{ width: `${(100 * (p.n - 1)) / p.de}%` }} /></div>
         </div>
         <Reloj quedan={quedan} total={p.segundos} />
       </div>
@@ -95,10 +95,10 @@ function Objetiva({ p, alResponder, ocupado }: { p: PreguntaExamen; alResponder:
             type="button"
             onClick={() => setElegida(k)}
             disabled={ocupado}
-            className={`text-left rounded-xl border px-4 py-3.5 text-[16px] flex gap-3 items-start min-h-[52px] transition ${elegida === k ? "border-orange-500 bg-orange-500/10" : "border-border hover:border-orange-400"}`}
+            className={`text-left rounded-xl border px-4 py-3.5 text-[16px] flex gap-3 items-start min-h-[52px] transition ${elegida === k ? "border-ac-pri bg-ac-pri-suave" : "border-border hover:border-ac-pri"}`}
             data-opcion={k}
           >
-            <span className={`w-7 h-7 shrink-0 rounded-full border flex items-center justify-center text-sm font-semibold ${elegida === k ? "bg-orange-500 text-white border-orange-500" : ""}`}>{LETRAS[k]}</span>
+            <span className={`w-7 h-7 shrink-0 rounded-full border flex items-center justify-center text-sm font-semibold ${elegida === k ? "bg-ac-pri text-white border-ac-pri" : ""}`}>{LETRAS[k]}</span>
             <span className="pt-0.5">{op}</span>
           </button>
         ))}
@@ -141,10 +141,10 @@ function Escrita({ e, alEntregar, ocupado }: { e: EscritaExamen; alEntregar: (te
         data-testid="examen-texto"
       />
       <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-sm">
-        <span className={palabras < e.min ? "text-orange-600 dark:text-orange-300" : palabras > e.max ? "text-orange-600 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300"}>
+        <span className={palabras < e.min ? "text-ac-pri-texto" : palabras > e.max ? "text-ac-pri-texto" : "text-ac-bien-t"}>
           {palabras} palabras · entre {e.min} y {e.max}
         </span>
-        {pegado && <span className="text-xs text-orange-700 dark:text-orange-300 flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> Pegaste texto: quedará para revisión.</span>}
+        {pegado && <span className="text-xs text-ac-pri-texto flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5" /> Pegaste texto: quedará para revisión.</span>}
       </div>
       <div className="mt-5 flex justify-end">
         <Button size="lg" className="fire-btn-primary h-12 px-8" disabled={ocupado || palabras < 3} onClick={() => alEntregar(texto, pegado)} data-testid="examen-entregar">
@@ -160,10 +160,10 @@ function Veredicto({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
   const otraVez = `Repasa lo que falló y vuelve a intentarlo ${r.espera ? `en ${tiempoTexto(r.espera)}` : "cuando quieras"}: el próximo intento trae otras preguntas.`;
   if (destino.tipo === "suficiencia") {
     return (
-      <div className={`mt-5 rounded-xl p-4 ${r.aprobado ? "bg-emerald-500/10" : "bg-orange-500/10"}`} data-testid="suficiencia-veredicto">
+      <div className={`mt-5 rounded-xl p-4 ${r.aprobado ? "bg-ac-bien-f" : "bg-ac-pri-suave"}`} data-testid="suficiencia-veredicto">
         {r.aprobado ? (
           <>
-            <p className="font-semibold flex justify-center items-center gap-2 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste la materia por suficiencia con {r.nota}!</p>
+            <p className="font-semibold flex justify-center items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste la materia por suficiencia con {r.nota}!</p>
             <p className="text-sm mt-1">Ya tienes su certificado, que dice «aprobada por suficiencia».</p>
           </>
         ) : (
@@ -177,9 +177,9 @@ function Veredicto({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
   }
   if (r.materia) {
     return (
-      <div className={`mt-5 rounded-xl p-4 ${r.materia.aprobada ? "bg-emerald-500/10" : "bg-orange-500/10"}`}>
+      <div className={`mt-5 rounded-xl p-4 ${r.materia.aprobada ? "bg-ac-bien-f" : "bg-ac-pri-suave"}`}>
         {r.materia.aprobada ? (
-          <p className="font-semibold flex justify-center items-center gap-2 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste la materia con {r.materia.nota}!</p>
+          <p className="font-semibold flex justify-center items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste la materia con {r.materia.nota}!</p>
         ) : (
           <>
             <p className="font-semibold">Tu nota de la materia es {r.materia.nota}: se aprueba con {aprueba}.</p>
@@ -191,7 +191,7 @@ function Veredicto({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
   }
   if (destino.tipo === "mini") {
     return (
-      <div className="mt-5 rounded-xl p-4 bg-orange-500/10" data-testid="mini-veredicto">
+      <div className="mt-5 rounded-xl p-4 bg-ac-pri-suave" data-testid="mini-veredicto">
         <p className="font-semibold">De tus intentos cuenta el mejor, y entra en la nota de la materia.</p>
         <p className="text-sm mt-1">Mira abajo la explicación de cada pregunta: el próximo intento trae preguntas nuevas.</p>
       </div>
@@ -199,7 +199,7 @@ function Veredicto({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
   }
   if (destino.tipo === "diagnostico") {
     return (
-      <div className="mt-5 rounded-xl p-4 bg-orange-500/10" data-testid="diagnostico-veredicto">
+      <div className="mt-5 rounded-xl p-4 bg-ac-pri-suave" data-testid="diagnostico-veredicto">
         <p className="font-semibold">¡Listo! Ya tienes tu sugerencia de por dónde empezar.</p>
         <Link href="/academia/diagnostico"><Button className="fire-btn-primary mt-3">Ver mi sugerencia</Button></Link>
       </div>
@@ -207,10 +207,10 @@ function Veredicto({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
   }
   if (destino.tipo !== "integral") return null;
   return (
-    <div className={`mt-5 rounded-xl p-4 ${r.aprobado ? "bg-emerald-500/10" : "bg-orange-500/10"}`} data-testid="integral-veredicto">
+    <div className={`mt-5 rounded-xl p-4 ${r.aprobado ? "bg-ac-bien-f" : "bg-ac-pri-suave"}`} data-testid="integral-veredicto">
       {r.aprobado ? (
         <>
-          <p className="font-semibold flex justify-center items-center gap-2 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste el examen integral!</p>
+          <p className="font-semibold flex justify-center items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-5 h-5" /> ¡Aprobaste el examen integral!</p>
           <p className="text-sm mt-1">Mira en la página del nivel lo que falta para cerrarlo.</p>
           <Link href={destino.volver.href}><Button className="fire-btn-primary mt-3" data-testid="integral-ver-nivel">Ver lo que falta</Button></Link>
         </>
@@ -229,23 +229,23 @@ export function EscritaCorregida({ w }: { w: ResultadoExamen["escritas"][number]
   return (
     <div className="glass-card p-5 mb-4" data-testid="revision-escrita">
       <p className="font-medium mb-2">{w.pregunta}</p>
-      <blockquote className="border-l-4 border-orange-500/50 pl-3 text-[15px] italic mb-3 whitespace-pre-wrap">{w.texto || "(sin respuesta)"}</blockquote>
+      <blockquote className="border-l-4 border-ac-pri/40 pl-3 text-[15px] italic mb-3 whitespace-pre-wrap">{w.texto || "(sin respuesta)"}</blockquote>
       <p className="font-semibold mb-2">Nota: {w.nota} <span className="text-muted-foreground font-normal">· {w.palabras} palabras</span></p>
       <ul className="space-y-1 text-sm mb-2">
         {w.ideas.map((idea) => (
           <li key={idea.texto} className="flex items-start gap-2">
-            {idea.ok ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La dijiste" /> : idea.medio ? <CircleMinus className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" aria-label="A medias" /> : <CircleAlert className="w-4 h-4 text-red-500 mt-0.5 shrink-0" aria-label="Faltó" />}
-            <span>{idea.texto}{!idea.ok && idea.medio && <span className="ml-1 text-xs font-semibold text-amber-700 dark:text-amber-300">(a medias: vale la mitad)</span>}</span>
+            {idea.ok ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" aria-label="La dijiste" /> : idea.medio ? <CircleMinus className="w-4 h-4 text-ac-oro mt-0.5 shrink-0" aria-label="A medias" /> : <CircleAlert className="w-4 h-4 text-ac-mal-b mt-0.5 shrink-0" aria-label="Faltó" />}
+            <span>{idea.texto}{!idea.ok && idea.medio && <span className="ml-1 text-xs font-semibold text-ac-casi-t">(a medias: vale la mitad)</span>}</span>
           </li>
         ))}
         {w.cita.pedida && (
-          <li className="flex items-start gap-2">{w.cita.valida ? <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" /> : <CircleAlert className="w-4 h-4 text-red-500 mt-0.5 shrink-0" />}<span>Una cita bíblica que lo enseñe{w.cita.encontrada ? `: ${w.cita.encontrada}` : ""}</span></li>
+          <li className="flex items-start gap-2">{w.cita.valida ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" /> : <CircleAlert className="w-4 h-4 text-ac-mal-b mt-0.5 shrink-0" />}<span>Una cita bíblica que lo enseñe{w.cita.encontrada ? `: ${w.cita.encontrada}` : ""}</span></li>
         )}
       </ul>
-      {w.avisos.map((a) => <p key={a} className="text-sm text-orange-700 dark:text-orange-300">{a}</p>)}
+      {w.avisos.map((a) => <p key={a} className="text-sm text-ac-pri-texto">{a}</p>)}
       {w.revision && (
-        <p className="text-sm mt-2 rounded-lg bg-sky-500/10 px-3 py-2 flex items-start gap-2" data-testid="escrita-revisada">
-          <ShieldCheck className="w-4 h-4 mt-0.5 text-sky-600 shrink-0" />
+        <p className="text-sm mt-2 rounded-lg bg-ac-info-f px-3 py-2 flex items-start gap-2" data-testid="escrita-revisada">
+          <ShieldCheck className="w-4 h-4 mt-0.5 text-ac-info-b shrink-0" />
           <span>La revisó la Administración de la academia: tu nota pasó de {w.revision.antes} a {w.revision.nota}. Motivo: «{w.revision.motivo}»</span>
         </p>
       )}
@@ -288,15 +288,15 @@ function Resultado({ r, destino, aprueba }: { r: ResultadoExamen; destino: Desti
       <ol className="space-y-3">
         {r.revision.map((x, i) => (
           <li key={i} className="glass-card p-4" data-testid="revision-objetiva">
-            <p className="font-medium mb-2 flex gap-2">{x.bien ? <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" /> : <CircleAlert className="w-5 h-5 text-red-500 shrink-0" />}<span>{i + 1}. {x.texto}</span></p>
+            <p className="font-medium mb-2 flex gap-2">{x.bien ? <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" /> : <CircleAlert className="w-5 h-5 text-ac-mal-b shrink-0" />}<span>{i + 1}. {x.texto}</span></p>
             <ul className="space-y-1 text-sm ml-7">
               {x.opciones.map((op, k) => (
-                <li key={k} className={k === x.correcta ? "text-emerald-700 dark:text-emerald-300 font-medium" : k === x.elegida ? "text-red-600 line-through" : "text-muted-foreground"}>
+                <li key={k} className={k === x.correcta ? "text-ac-bien-t font-medium" : k === x.elegida ? "text-ac-mal-t line-through" : "text-muted-foreground"}>
                   {LETRAS[k]}. {op}{k === x.correcta ? " ✓" : ""}
                 </li>
               ))}
             </ul>
-            {x.elegida < 0 && <p className="text-xs text-orange-700 dark:text-orange-300 ml-7 mt-1">{x.tarde ? "Se acabó el tiempo." : "No respondida."}</p>}
+            {x.elegida < 0 && <p className="text-xs text-ac-pri-texto ml-7 mt-1">{x.tarde ? "Se acabó el tiempo." : "No respondida."}</p>}
             <p className="text-sm mt-2 ml-7">{x.explica} <span className="text-muted-foreground">({x.ref})</span></p>
           </li>
         ))}
@@ -322,8 +322,8 @@ function PedirRevision({ base, apelacion, apelable, alPedir }: { base: string; a
   const [error, setError] = useState<string | null>(null);
   if (apelacion) {
     return (
-      <section className={`glass-card p-5 mt-6 border ${apelacion.estado === "pendiente" ? "border-orange-500/40" : "border-emerald-500/40"}`} data-testid="examen-apelacion" data-estado={apelacion.estado}>
-        <p className="font-semibold flex items-center gap-2"><MessageSquareQuote className="w-4 h-4 text-orange-600" /> {apelacion.estado === "pendiente" ? "Pediste que se revise este examen" : "Respondieron tu pedido de revisión"}</p>
+      <section className={`glass-card p-5 mt-6 border ${apelacion.estado === "pendiente" ? "border-ac-pri/30" : "border-ac-bien-b/40"}`} data-testid="examen-apelacion" data-estado={apelacion.estado}>
+        <p className="font-semibold flex items-center gap-2"><MessageSquareQuote className="w-4 h-4 text-ac-pri-texto" /> {apelacion.estado === "pendiente" ? "Pediste que se revise este examen" : "Respondieron tu pedido de revisión"}</p>
         <p className="text-sm text-muted-foreground mt-1">El {fechaLarga(apelacion.creada)} escribiste: «{apelacion.mensaje}»</p>
         {apelacion.estado === "pendiente" ? (
           <p className="text-sm mt-2">La Administración de la academia lo está revisando. Te llegará un aviso a la campana con la respuesta.</p>
@@ -349,7 +349,7 @@ function PedirRevision({ base, apelacion, apelable, alPedir }: { base: string; a
   };
   return (
     <section className="glass-card p-5 mt-6" data-testid="examen-pedir-revision">
-      <p className="font-semibold flex items-center gap-2"><MessageSquareQuote className="w-4 h-4 text-orange-600" /> ¿No estás de acuerdo con tu nota?</p>
+      <p className="font-semibold flex items-center gap-2"><MessageSquareQuote className="w-4 h-4 text-ac-pri-texto" /> ¿No estás de acuerdo con tu nota?</p>
       <p className="text-sm text-muted-foreground mt-1">
         Puedes pedir que la Administración de la academia revise este examen, una sola vez{apelable.hasta ? `, hasta el ${fechaLarga(apelable.hasta)}` : ` y dentro de los ${DIAS_APELACION} días`}.
       </p>
@@ -364,7 +364,7 @@ function PedirRevision({ base, apelacion, apelable, alPedir }: { base: string; a
             <Button className="fire-btn-primary" onClick={enviar} disabled={ocupado || mensaje.trim().length < 15} data-testid="apelacion-enviar">{ocupado ? "Enviando…" : "Pedir la revisión"}</Button>
             <Button variant="ghost" onClick={() => setAbierto(false)} disabled={ocupado}>Cancelar</Button>
           </div>
-          {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+          {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
         </div>
       ) : (
         <Button variant="outline" className="mt-3" onClick={() => setAbierto(true)} data-testid="apelacion-abrir">Pedir que se revise</Button>
@@ -461,9 +461,9 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16">
         <Volver a={destino.volver.href} texto={destino.volver.texto} />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-6 flex items-center gap-3"><ClipboardCheck className="w-8 h-8 text-orange-500" /> {destino.titulo}</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-6 flex items-center gap-3"><ClipboardCheck className="w-8 h-8 text-ac-fuego" /> {destino.titulo}</h1>
 
-        {error && <div className="glass-card p-4 mb-5 border border-orange-500/40 text-sm" role="alert">{error}</div>}
+        {error && <div className="glass-card p-4 mb-5 border border-ac-mal-b/50 text-ac-mal-t text-sm" role="alert">{error}</div>}
 
         {paso?.paso === "objetiva" && <Objetiva p={paso.pregunta} ocupado={ocupado} alResponder={(k) => accion(() => responderExamen(base, k))} />}
         {paso?.paso === "escrita" && <Escrita e={paso.escrita} ocupado={ocupado} alEntregar={(t, pg) => accion(() => entregarEscrita(base, t, pg))} />}
@@ -478,7 +478,7 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
           <div className="space-y-5" data-testid="examen-inicio">
             {estado.aprobado ? (
               <div className="glass-card p-5">
-                <p className="font-semibold flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                <p className="font-semibold flex items-center gap-2 text-ac-bien-t">
                   <CheckCircle2 className="w-5 h-5" /> {destino.tipo === "integral" ? "Ya aprobaste el examen integral." : "Ya aprobaste esta materia."}
                 </p>
               </div>
@@ -486,14 +486,14 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
               <div className="glass-card p-5">
                 <h2 className="font-semibold text-lg mb-3">Antes de empezar</h2>
                 <ul className="space-y-2 text-[15px]">
-                  {destino.detalle && <li className="flex gap-2"><Layers className="w-4 h-4 mt-1 text-orange-500 shrink-0" />{destino.detalle}</li>}
-                  <li className="flex gap-2"><Timer className="w-4 h-4 mt-1 text-orange-500 shrink-0" />{medida.escritas > 0 ? "Parte A: " : ""}{medida.objetivas} preguntas, una por pantalla, {textoSegundos(medida)}.</li>
+                  {destino.detalle && <li className="flex gap-2"><Layers className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />{destino.detalle}</li>}
+                  <li className="flex gap-2"><Timer className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />{medida.escritas > 0 ? "Parte A: " : ""}{medida.objetivas} preguntas, una por pantalla, {textoSegundos(medida)}.</li>
                   {medida.escritas > 0 && (
-                    <li className="flex gap-2"><PenLine className="w-4 h-4 mt-1 text-orange-500 shrink-0" />Parte B: {parteEscrita(medida)}, con tus palabras.</li>
+                    <li className="flex gap-2"><PenLine className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />Parte B: {parteEscrita(medida)}, con tus palabras.</li>
                   )}
-                  <li className="flex gap-2"><Clock className="w-4 h-4 mt-1 text-orange-500 shrink-0" />Hazlo con tiempo y sin interrupciones: el reloj sigue aunque cierres la página.</li>
+                  <li className="flex gap-2"><Clock className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />Hazlo con tiempo y sin interrupciones: el reloj sigue aunque cierres la página.</li>
                   <li className="flex gap-2">
-                    <CheckCircle2 className="w-4 h-4 mt-1 text-orange-500 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />
                     {destino.tipo === "suficiencia"
                       ? `Se aprueba con ${SUFICIENCIA.apruebaObjetiva} en la parte A y ${SUFICIENCIA.apruebaEscrita} en la parte B, a la vez. Es una sola oportunidad: si no apruebas, cursas la materia.`
                       : destino.tipo === "diagnostico"
@@ -503,8 +503,8 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
                         : `Se aprueba con ${estado.aprueba}. Al terminar verás la revisión completa, con la explicación de cada pregunta.`}
                   </li>
                 </ul>
-                {estado.cerrado && <p className="mt-4 text-sm text-orange-700 dark:text-orange-300" data-testid="examen-cerrado">{estado.cerrado}</p>}
-                {!estado.cerrado && estado.falta.length > 0 && <p className="mt-4 text-sm text-orange-700 dark:text-orange-300">{destino.tipo === "mini" || destino.tipo === "diagnostico" ? "Para darla" : "Para darlo"} te falta {estado.falta.join(" y ")}.</p>}
+                {estado.cerrado && <p className="mt-4 text-sm text-ac-pri-texto" data-testid="examen-cerrado">{estado.cerrado}</p>}
+                {!estado.cerrado && estado.falta.length > 0 && <p className="mt-4 text-sm text-ac-pri-texto">{destino.tipo === "mini" || destino.tipo === "diagnostico" ? "Para darla" : "Para darlo"} te falta {estado.falta.join(" y ")}.</p>}
                 {estado.falta.includes("inscribirte en la academia") && (
                   <Link href={`/academia/inscripcion?volver=${encodeURIComponent(window.location.pathname)}`}>
                     <Button className="fire-btn-primary mt-3" data-testid="examen-inscribirme">Inscribirme en la academia</Button>
@@ -516,8 +516,8 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
                 {estado.falta.includes("inscribirte en esta materia") && (
                   <Link href={destino.volver.href}><Button className="fire-btn-primary mt-3" data-testid="examen-inscribirme-materia">Inscribirme en la materia</Button></Link>
                 )}
-                {estado.espera > 0 && <p className="mt-4 text-sm text-orange-700 dark:text-orange-300">Podrás intentarlo otra vez en {tiempoTexto(estado.espera)}.</p>}
-                {estado.repasar.length > 0 && <p className="mt-4 text-sm text-orange-700 dark:text-orange-300">Antes de intentarlo otra vez, vuelve a leer las lecciones de la materia.</p>}
+                {estado.espera > 0 && <p className="mt-4 text-sm text-ac-pri-texto">Podrás intentarlo otra vez en {tiempoTexto(estado.espera)}.</p>}
+                {estado.repasar.length > 0 && <p className="mt-4 text-sm text-ac-pri-texto">Antes de intentarlo otra vez, vuelve a leer las lecciones de la materia.</p>}
                 {!estado.cerrado && !estado.falta.length && !estado.espera && !estado.repasar.length && (
                   <>
                     <label className="mt-5 flex items-start gap-3 rounded-xl border border-border p-4 cursor-pointer" data-testid="examen-compromiso">

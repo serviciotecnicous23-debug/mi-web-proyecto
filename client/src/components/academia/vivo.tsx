@@ -83,7 +83,7 @@ export function FichaIcono({ icono: I, tam = "md", fuerte = false, className = "
       className={`relative shrink-0 flex items-center justify-center overflow-hidden ${t.caja} ${
         fuerte
           ? "bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-white shadow-[0_6px_16px_-6px_rgba(234,88,12,0.7)]"
-          : "bg-gradient-to-br from-orange-500/25 via-amber-400/15 to-orange-600/5 text-orange-600 dark:text-orange-300 ring-1 ring-inset ring-orange-500/25"
+          : "bg-gradient-to-br from-orange-500/25 via-amber-400/15 to-orange-600/5 text-ac-pri-texto ring-1 ring-inset ring-orange-500/25"
       } ${className}`}
       aria-hidden="true"
     >

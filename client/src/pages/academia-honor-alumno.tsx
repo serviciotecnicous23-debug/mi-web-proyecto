@@ -20,8 +20,8 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "nu
 
 function Dato({ valor, texto, destacado = false }: { valor: string | number; texto: string; destacado?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-3 text-center ${destacado ? "border-amber-400/70 bg-amber-500/10" : "border-border bg-card"}`}>
-      <p className={`text-2xl font-black tabular-nums ${destacado ? "text-amber-600" : ""}`}>{valor}</p>
+    <div className={`rounded-2xl border p-3 text-center ${destacado ? "border-amber-400/70 bg-ac-casi-f" : "border-border bg-card"}`}>
+      <p className={`text-2xl font-black tabular-nums ${destacado ? "text-ac-oro" : ""}`}>{valor}</p>
       <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{texto}</p>
     </div>
   );
@@ -83,12 +83,12 @@ export default function AcademiaHonorAlumno() {
               <Dato valor={p.aprobadas} texto={p.aprobadas === 1 ? "materia aprobada" : "materias aprobadas"} />
             </div>
             {p.extra > 0 && (
-              <p className="mt-2 text-sm text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><Crown className="w-4 h-4" /> +{p.extra} puntos extra ganados con los retos de dominio.</p>
+              <p className="mt-2 text-sm text-ac-casi-t flex items-center gap-1.5"><Crown className="w-4 h-4" /> +{p.extra} puntos extra ganados con los retos de dominio.</p>
             )}
 
             {p.niveles.length > 0 && (
               <section className="mt-6">
-                <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-orange-500" /> Niveles completos</h2>
+                <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-ac-fuego" /> Niveles completos</h2>
                 <div className="flex flex-wrap gap-2">
                   {p.niveles.map((n) => (
                     <span key={n.nivel} className={`rounded-full px-3 py-1 text-sm font-bold ${n.honores ? "bg-gradient-to-r from-yellow-400 to-amber-600 text-white" : "bg-muted"}`}>
@@ -104,7 +104,7 @@ export default function AcademiaHonorAlumno() {
             </div>
 
             <section className="mt-2" data-testid="perfil-logros">
-              <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-orange-500" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
+              <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-ac-fuego" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
               <div className="rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center">
                 <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
                   <Personaje2D
@@ -145,7 +145,7 @@ export default function AcademiaHonorAlumno() {
                     </Link>
                   )}
                   {p.propio && (
-                    <Link href="/academia/logros" className="mt-3 inline-flex text-sm font-bold text-amber-700 dark:text-amber-300 underline">
+                    <Link href="/academia/logros" className="mt-3 inline-flex text-sm font-bold text-ac-casi-t underline">
                       {p.logros?.vitrina.length ? "Cambiar mi vitrina" : "Ver mis logros"}
                     </Link>
                   )}

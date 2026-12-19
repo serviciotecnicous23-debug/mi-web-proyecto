@@ -52,7 +52,7 @@ function TarjetaMateria({ m }: { m: MateriaResumen }) {
 function Seccion({ id, antetitulo, titulo, texto, children, className = "" }: { id?: string; antetitulo: string; titulo: string; texto?: string; children: ReactNode; className?: string }) {
   return (
     <section id={id} className={`max-w-6xl mx-auto px-4 py-10 md:py-12 scroll-mt-24 ${className}`}>
-      <p className="data-label text-orange-600 dark:text-orange-300">{antetitulo}</p>
+      <p className="data-label text-ac-pri-texto">{antetitulo}</p>
       <h2 className="titulo-academia text-3xl md:text-4xl mt-1">{titulo}</h2>
       {texto && <p className="text-muted-foreground mt-2 max-w-3xl">{texto}</p>}
       <div className="mt-6">{children}</div>
@@ -72,12 +72,12 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
   const disponibles = n.materias.filter((m) => m.estado !== "en-preparacion").length;
   const aprobadas = n.materias.filter((m) => m.estado === "aprobada").length;
   const estado = n.cierre?.completado
-    ? { texto: "Completado", clase: "bg-emerald-500/15" }
+    ? { texto: "Completado", clase: "bg-ac-bien-f" }
     : !disponibles
       ? { texto: "En preparación", clase: "bg-muted" }
       : aprobadas
-        ? { texto: `${aprobadas} de ${n.materias.length} aprobadas`, clase: "bg-orange-500/15" }
-        : { texto: "Abierto", clase: "bg-orange-500/15" };
+        ? { texto: `${aprobadas} de ${n.materias.length} aprobadas`, clase: "bg-ac-pri-suave" }
+        : { texto: "Abierto", clase: "bg-ac-pri-suave" };
   const documento = n.recibe.toLowerCase().startsWith("diplomado") ? "diplomado" : n.recibe.toLowerCase().startsWith("diploma") ? "diploma" : "certificado";
   return (
     <div className="glass-card overflow-hidden" data-testid={`nivel-${n.n}`}>
@@ -86,14 +86,14 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
           <span className="data-label">Nivel {n.n} · {n.para}</span>
           <span className="block font-display text-xl md:text-2xl font-bold mt-1">{n.nombre}</span>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
-            <span className="inline-flex items-center gap-1"><Award className="w-4 h-4 text-orange-500" /> {n.recibe}</span>
+            <span className="inline-flex items-center gap-1"><Award className="w-4 h-4 text-ac-fuego" /> {n.recibe}</span>
             <span className="inline-flex items-center gap-1"><Timer className="w-4 h-4" /> {n.ritmo}</span>
             <span className="inline-flex items-center gap-1"><BookOpen className="w-4 h-4" /> {n.materias.length} materias</span>
           </span>
         </span>
         <span className="flex items-center gap-3 shrink-0">
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${estado.clase}`}>{estado.texto}</span>
-          <span className="inline-flex items-center gap-1 text-sm text-orange-600 dark:text-orange-300">
+          <span className="inline-flex items-center gap-1 text-sm text-ac-pri-texto">
             {abierto ? "Ocultar" : "Ver las materias"} <ChevronDown className={`w-4 h-4 transition ${abierto ? "rotate-180" : ""}`} />
           </span>
         </span>
@@ -109,18 +109,18 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
             <Link href={`/academia/nivel/${n.n}`} className="block mt-3" data-testid={`cierre-nivel-${n.n}`}>
               <div className="rounded-xl border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:-translate-y-0.5 transition">
                 <div className="flex items-center gap-2 font-semibold">
-                  {n.cierre.completado ? <GraduationCap className="w-5 h-5 text-emerald-600" /> : <ScrollText className="w-5 h-5 text-orange-500" />}
+                  {n.cierre.completado ? <GraduationCap className="w-5 h-5 text-ac-bien-b" /> : <ScrollText className="w-5 h-5 text-ac-fuego" />}
                   {n.cierre.completado ? `Nivel ${n.n} completado` : "Cierre del nivel"}
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground sm:ml-2">
-                  <span className="inline-flex items-center gap-1">{n.cierre.integralAprobado ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <ListChecks className="w-4 h-4" />} Examen integral</span>
+                  <span className="inline-flex items-center gap-1">{n.cierre.integralAprobado ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b" /> : <ListChecks className="w-4 h-4" />} Examen integral</span>
                   {PACTOS[n.n] ? (
-                    <span className="inline-flex items-center gap-1">{n.cierre.pacto ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <ListChecks className="w-4 h-4" />} Pacto</span>
+                    <span className="inline-flex items-center gap-1">{n.cierre.pacto ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b" /> : <ListChecks className="w-4 h-4" />} Pacto</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1">{n.cierre.completado ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : <ListChecks className="w-4 h-4" />} Actividades del nivel</span>
+                    <span className="inline-flex items-center gap-1">{n.cierre.completado ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b" /> : <ListChecks className="w-4 h-4" />} Actividades del nivel</span>
                   )}
                 </div>
-                <span className="sm:ml-auto text-sm text-orange-600 dark:text-orange-300 inline-flex items-center gap-1">Ver los requisitos <ArrowRight className="w-4 h-4" /></span>
+                <span className="sm:ml-auto text-sm text-ac-pri-texto inline-flex items-center gap-1">Ver los requisitos <ArrowRight className="w-4 h-4" /></span>
               </div>
             </Link>
           )}
@@ -162,12 +162,12 @@ function Especialidades({ e }: { e: AcademiaEstado }) {
             const empezadas = esp.materias.filter((m) => m.estado === "aprobada" || m.estado === "en-curso").length;
             return (
               <div key={esp.id} className="glass-card p-4" data-testid={`especialidad-${esp.id}`}>
-                <div className="flex items-center gap-2 mb-1"><Layers className="w-4 h-4 text-orange-500" /><h3 className="font-semibold">{esp.nombre}</h3></div>
+                <div className="flex items-center gap-2 mb-1"><Layers className="w-4 h-4 text-ac-fuego" /><h3 className="font-semibold">{esp.nombre}</h3></div>
                 <p className="text-sm text-muted-foreground mb-3">{esp.resumen}</p>
                 <ul className="space-y-1.5">
                   {esp.materias.map((m) => (
                     <li key={m.id} className="text-sm flex items-start gap-1.5">
-                      <span className="text-orange-500 mt-1">•</span>
+                      <span className="text-ac-fuego mt-1">•</span>
                       <Link href={`/academia/materia/${m.id}`} className="min-w-0 hover:underline underline-offset-2" data-testid={`materia-${m.id}`}>
                         <span className={m.estado === "en-preparacion" ? "" : "font-medium"}>{m.titulo}</span>
                         {m.avanzada ? <span className="text-xs text-muted-foreground"> · avanzada</span> : null}{" "}
@@ -187,7 +187,7 @@ function Especialidades({ e }: { e: AcademiaEstado }) {
                     <span className="text-xs text-muted-foreground">{esp.materias.length} materias y un trabajo final</span>
                   )}
                   {listas > 0 && (
-                    <Link href={`/academia/especialidad/${esp.id}`} className="text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2 inline-flex items-center gap-1" data-testid={`especialidad-ver-${esp.id}`}>
+                    <Link href={`/academia/especialidad/${esp.id}`} className="text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2 inline-flex items-center gap-1" data-testid={`especialidad-ver-${esp.id}`}>
                       Ver la especialidad <ArrowRight className="w-4 h-4" />
                     </Link>
                   )}
@@ -226,7 +226,7 @@ function BuscarEnPortada() {
         enterKeyHint="search"
         autoComplete="off"
         maxLength={80}
-        className="block w-full h-12 rounded-full border border-border bg-background/85 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+        className="block w-full h-12 rounded-full border border-border bg-background/85 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
       />
       {/* el botón va dentro de un contenedor fijo: .fire-btn-primary pone position: relative */}
       <span className="absolute right-1.5 top-1/2 -translate-y-1/2">
@@ -245,14 +245,14 @@ function RecienAbiertas({ lista }: { lista: { id: string; titulo: string }[] }) 
   if (!items.length) return null;
   return (
     <section className="max-w-6xl mx-auto px-4 pt-6" data-testid="recien-abiertas">
-      <div className="glass-card p-4 md:p-5 border border-emerald-500/40 flex items-start gap-3" role="status">
-        <BellRing className="w-6 h-6 text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="glass-card p-4 md:p-5 border border-ac-bien-b/40 flex items-start gap-3" role="status">
+        <BellRing className="w-6 h-6 text-ac-bien-t shrink-0 mt-0.5" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{items.length === 1 ? "Ya abrió la materia que esperabas" : "Ya abrieron las materias que esperabas"}</p>
           <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
             {items.map((m) => (
               <li key={m.id}>
-                <Link href={`/academia/materia/${m.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-300 hover:underline underline-offset-2">
+                <Link href={`/academia/materia/${m.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-ac-bien-t hover:underline underline-offset-2">
                   {m.titulo} <ArrowRight className="w-4 h-4" />
                 </Link>
               </li>
@@ -323,12 +323,12 @@ export default function AcademiaPage() {
                 <>
                   <span className="block font-display font-bold text-2xl fire-text leading-none">{c.v}</span>
                   <span className="block data-label mt-1.5 text-[10px] opacity-75">{c.t}</span>
-                  <span className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-orange-700 dark:text-orange-300 opacity-80 group-hover:opacity-100">
+                  <span className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-ac-pri-texto opacity-80 group-hover:opacity-100">
                     {c.ayuda} <ArrowRight className="w-3 h-3 transition group-hover:translate-x-0.5" />
                   </span>
                 </>
               );
-              const clase = "group glass-card px-2 py-3 block border border-transparent hover:border-orange-500/40 hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
+              const clase = "group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
               return c.href.startsWith("/academia")
                 ? <Link key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</Link>
                 : <a key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;
@@ -361,13 +361,13 @@ export default function AcademiaPage() {
       {inscrito && (
         <section className="max-w-6xl mx-auto px-4 mt-10">
           <Link href="/academia/salon">
-            <span className="rounded-2xl p-4 md:p-5 flex items-center gap-4 bg-gradient-to-r from-orange-500/15 to-amber-400/10 border border-orange-500/30 hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-entrar-salon">
-              <span className="w-11 h-11 rounded-xl bg-orange-500/20 flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6 text-orange-600 dark:text-orange-300" /></span>
+            <span className="rounded-2xl p-4 md:p-5 flex items-center gap-4 bg-gradient-to-r from-ac-pri-suave to-ac-sup border border-ac-pri/30 hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-entrar-salon">
+              <span className="w-11 h-11 rounded-xl bg-ac-pri/15 flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6 text-ac-pri-texto" /></span>
               <span className="flex-1 min-w-0">
                 <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
                 <span className="text-sm text-muted-foreground">Lo que sigue, tus materias con sus notas, tu cuaderno y tus herramientas, en un solo lugar.</span>
               </span>
-              <ArrowRight className="w-5 h-5 text-orange-600 shrink-0" />
+              <ArrowRight className="w-5 h-5 text-ac-pri-texto shrink-0" />
             </span>
           </Link>
         </section>
@@ -376,8 +376,8 @@ export default function AcademiaPage() {
       {/* ═══ LA INSCRIPCIÓN ═══ */}
       {e.conSesion && !inscrito && (
         <section className="max-w-6xl mx-auto px-4 pt-8" data-testid="inscripcion-invitacion">
-          <div className="glass-card p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 border border-orange-500/30">
-            <IdCard className="w-10 h-10 text-orange-500 shrink-0" />
+          <div className="glass-card p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 border border-ac-pri/30">
+            <IdCard className="w-10 h-10 text-ac-fuego shrink-0" />
             <div className="flex-1">
               <h2 className="font-display text-xl md:text-2xl font-bold">{e.matricula ? "Completa tu inscripción" : "Inscríbete en la academia"}</h2>
               <p className="text-sm text-muted-foreground mt-1">
@@ -386,7 +386,7 @@ export default function AcademiaPage() {
                   : "Llena tu ficha, acepta el reglamento académico y el código de honor, y recibe tu número de matrícula y tu carné. Es gratuita y queda aprobada al instante. Sin inscripción puedes leer la primera lección de cada materia del Nivel 1, pero no guardar tu avance."}
               </p>
               <p className="text-sm mt-2">
-                <Link href="/academia/diagnostico" className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-300 hover:underline">
+                <Link href="/academia/diagnostico" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
                   <Compass className="w-4 h-4" /> ¿No sabes por dónde empezar? Haz la prueba diagnóstica
                 </Link>
               </p>
@@ -406,7 +406,7 @@ export default function AcademiaPage() {
         titulo="Tu camino de formación"
         texto="Cinco niveles en tres etapas. Toca un nivel para ver sus materias; el tuyo ya viene abierto."
       >
-        <Link href="/academia/catalogo" className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2 mb-5" data-testid="plan-catalogo">
+        <Link href="/academia/catalogo" className="inline-flex items-center gap-1.5 text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2 mb-5" data-testid="plan-catalogo">
           <Search className="w-4 h-4" /> Buscar una materia o una lección en el catálogo
         </Link>
         <div className="space-y-8">
@@ -435,14 +435,14 @@ export default function AcademiaPage() {
           {PASOS.map((p, i) => (
             <li key={p.titulo} className="glass-card p-4">
               <p className="data-label mb-2">Paso {i + 1}</p>
-              <p className="font-semibold flex items-center gap-2"><p.icon className="w-4 h-4 text-orange-500" />{p.titulo}</p>
+              <p className="font-semibold flex items-center gap-2"><p.icon className="w-4 h-4 text-ac-fuego" />{p.titulo}</p>
               <p className="text-sm text-muted-foreground mt-1.5">{p.texto}</p>
             </li>
           ))}
         </ol>
         <div className="grid gap-4 md:grid-cols-2 mt-6">
           <div className="glass-card p-5">
-            <h3 className="font-semibold flex items-center gap-2 mb-2"><ScrollText className="w-4 h-4 text-orange-500" /> Así se evalúa</h3>
+            <h3 className="font-semibold flex items-center gap-2 mb-2"><ScrollText className="w-4 h-4 text-ac-fuego" /> Así se evalúa</h3>
             <ul className="text-sm space-y-2 text-muted-foreground">
               <li>Las notas van de 0 a 100: se aprueba con {APRUEBA} y desde {HONORES} es con honores.</li>
               <li>Las preguntas viven en el servidor y llegan de a una, con su reloj y sus opciones en otro orden en cada intento.</li>
@@ -451,7 +451,7 @@ export default function AcademiaPage() {
             </ul>
           </div>
           <div className="glass-card p-5">
-            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle2 className="w-4 h-4 text-orange-500" /> Con la Biblia en la mano</h3>
+            <h3 className="font-semibold flex items-center gap-2 mb-2"><CheckCircle2 className="w-4 h-4 text-ac-fuego" /> Con la Biblia en la mano</h3>
             <p className="text-sm text-muted-foreground">
               Cada lección se apoya en la Escritura: los versículos salen de la Reina-Valera 1960 de la Biblioteca de la web, y cada materia trae su
               sílabo, sus objetivos y su bibliografía. {NOMBRE_ACADEMIA} es formación ministerial del ministerio; no es un título universitario oficial.

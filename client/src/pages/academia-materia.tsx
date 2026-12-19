@@ -90,7 +90,7 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
 
   return (
     <div id="versiculo" className="glass-card p-5 scroll-mt-20" data-testid="versiculo-memoria">
-      <h3 className="font-semibold flex items-center gap-2 mb-1"><Star className="w-4 h-4 text-orange-500" /> Versículo de memoria · {estado.ref}</h3>
+      <h3 className="font-semibold flex items-center gap-2 mb-1"><Star className="w-4 h-4 text-ac-fuego" /> Versículo de memoria · {estado.ref}</h3>
       {fase === "inicio" && (
         <>
           <p className="text-sm text-muted-foreground mb-4">Primero lo lees varias veces en voz alta; después lo armas en orden, sin mirarlo.</p>
@@ -107,9 +107,9 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
       {fase === "practica" && (
         <>
           <p className="text-sm text-muted-foreground mt-1 mb-3">Toca las fichas en el orden correcto. Toca una ficha de arriba para quitarla.</p>
-          <div className="min-h-[56px] rounded-xl border border-dashed border-orange-500/40 p-2 flex flex-wrap gap-2 mb-3" data-testid="versiculo-armado">
+          <div className="min-h-[56px] rounded-xl border border-dashed border-ac-pri/30 p-2 flex flex-wrap gap-2 mb-3" data-testid="versiculo-armado">
             {elegidas.map((id) => (
-              <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-orange-500/15 hover:bg-orange-500/25">
+              <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-ac-pri-suave hover:bg-ac-pri/20">
                 {texto(id)}
               </button>
             ))}
@@ -117,7 +117,7 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
           </div>
           <div className="flex flex-wrap gap-2 mb-4" data-testid="versiculo-fichas">
             {libres.map((f) => (
-              <button key={f.id} type="button" onClick={() => setElegidas([...elegidas, f.id])} className="rounded-lg px-3 py-2 text-sm border border-border hover:border-orange-500" data-ficha={f.id}>
+              <button key={f.id} type="button" onClick={() => setElegidas([...elegidas, f.id])} className="rounded-lg px-3 py-2 text-sm border border-border hover:border-ac-pri" data-ficha={f.id}>
                 {f.t}
               </button>
             ))}
@@ -130,12 +130,12 @@ function Versiculo({ materiaId, estado }: { materiaId: string; estado: NonNullab
       )}
       {fase === "bien" && (
         <div className="mt-2">
-          <p className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-medium"><CheckCircle2 className="w-5 h-5" /> ¡Lo aprendiste!{puntaje != null ? ` Puntaje: ${puntaje}.` : ""}</p>
+          <p className="flex items-center gap-2 text-ac-bien-t font-medium"><CheckCircle2 className="w-5 h-5" /> ¡Lo aprendiste!{puntaje != null ? ` Puntaje: ${puntaje}.` : ""}</p>
           <p className="text-sm text-muted-foreground mt-1">Volverá a pedirse en unos días para que no se olvide.</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={estudiar} disabled={ocupado}><RotateCcw className="w-4 h-4 mr-1" /> Repasarlo</Button>
         </div>
       )}
-      {aviso && <p className="text-sm mt-3 text-orange-700 dark:text-orange-300" role="status">{aviso}</p>}
+      {aviso && <p className="text-sm mt-3 text-ac-pri-texto" role="status">{aviso}</p>}
     </div>
   );
 }
@@ -152,7 +152,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
   return (
     <section className="space-y-5" data-testid="materia-presentacion">
       <div>
-        <p className="data-label text-orange-600 dark:text-orange-300">Presentación de la materia</p>
+        <p className="data-label text-ac-pri-texto">Presentación de la materia</p>
         <h2 className="font-display text-2xl md:text-3xl font-bold mt-1">Lo que vas a aprender</h2>
       </div>
       {m.silabo && (
@@ -160,27 +160,27 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
           <p className="text-[15px] leading-7 mb-4">{m.silabo.proposito}</p>
           <ul className="space-y-2.5">
             {m.silabo.objetivos.map((o) => (
-              <li key={o.id} className="flex items-start gap-2.5 text-[15px]"><CheckCircle2 className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" /><span>{o.texto}</span></li>
+              <li key={o.id} className="flex items-start gap-2.5 text-[15px]"><CheckCircle2 className="w-5 h-5 text-ac-bien-b mt-0.5 shrink-0" /><span>{o.texto}</span></li>
             ))}
           </ul>
         </div>
       )}
       <div className="grid gap-4 md:grid-cols-3">
         <div className="glass-card p-5">
-          <BookOpen className="w-6 h-6 text-orange-500" />
+          <BookOpen className="w-6 h-6 text-ac-fuego" />
           <p className="font-semibold mt-2">{m.lecciones.length} lecciones</p>
           <p className="text-sm text-muted-foreground mt-1">Cortas, de unos {Math.round(minutos / Math.max(1, m.lecciones.length))} minutos cada una (unos {minutos} en total), con lectura de la Biblia y un repaso al final.</p>
         </div>
         {m.memoria && (
           <div className="glass-card p-5">
-            <Star className="w-6 h-6 text-orange-500" />
+            <Star className="w-6 h-6 text-ac-fuego" />
             <p className="font-semibold mt-2">Versículo de memoria</p>
             <p className="text-sm text-muted-foreground mt-1">{m.memoria}: lo lees varias veces y después lo armas sin mirar.</p>
           </div>
         )}
         {(miniPruebasDe(m).length > 0 || tieneEscritoBreve(m)) && (
           <div className="glass-card p-5">
-            <ListChecks className="w-6 h-6 text-orange-500" />
+            <ListChecks className="w-6 h-6 text-ac-fuego" />
             <p className="font-semibold mt-2">Mini pruebas y escrito breve</p>
             <p className="text-sm text-muted-foreground mt-1">
               Una mini prueba cada {MINI_PRUEBA.cada} lecciones ({MINI_PRUEBA.objetivas} preguntas, {MINI_PRUEBA.intentos} intentos, cuenta el mejor) y un escrito breve de
@@ -190,7 +190,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
         )}
         {medida && (
           <div className="glass-card p-5">
-            <ClipboardCheck className="w-6 h-6 text-orange-500" />
+            <ClipboardCheck className="w-6 h-6 text-ac-fuego" />
             <p className="font-semibold mt-2">Examen final</p>
             <p className="text-sm text-muted-foreground mt-1">
               {medida.objetivas} preguntas con reloj y {medida.breves ? "una respuesta corta y un escrito breve" : medida.escritas === 1 ? "una respuesta escrita" : `${medida.escritas} respuestas escritas`} desde tu celular,
@@ -204,7 +204,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
         <div className="glass-card p-5 space-y-4">
           {especialidad && (
             <div>
-              <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-orange-500" /> Para quién es</h3>
+              <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-ac-fuego" /> Para quién es</h3>
               <p className="text-sm text-muted-foreground mt-1">
                 Es una materia de la especialidad {especialidad.nombre}{m.avanzada ? ", de las avanzadas" : ""}. Se puede tomar sola, como electiva, o con las{" "}
                 <Link href={`/academia/especialidad/${especialidad.id}`} className="underline underline-offset-2">otras materias de la especialidad</Link>
@@ -214,7 +214,7 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
           )}
           {nivel && (
             <div>
-              <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-orange-500" /> Para quién es</h3>
+              <h3 className="font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-ac-fuego" /> Para quién es</h3>
               <p className="text-sm text-muted-foreground mt-1">
                 {nivel.para}. Es una materia del Nivel {nivel.n} · {nivel.nombre}
                 {d.requisitos.length ? `; para inscribirte hace falta ${d.requisitos.join(" y ")}.` : nivel.n === 1 ? ", sin requisitos previos." : "."}
@@ -222,11 +222,11 @@ function Presentacion({ d }: { d: MateriaDetalle }) {
             </div>
           )}
           <div>
-            <h3 className="font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-orange-500" /> Lo que recibes</h3>
+            <h3 className="font-semibold flex items-center gap-2"><Award className="w-4 h-4 text-ac-fuego" /> Lo que recibes</h3>
             <p className="text-sm text-muted-foreground mt-1">Al aprobarla, su insignia en tu vitrina, con tu nota y tu medalla. Al completar el nivel, su certificado, con un código QR que cualquiera puede verificar.</p>
           </div>
           <div>
-            <h3 className="font-semibold flex items-center gap-2"><GraduationCap className="w-4 h-4 text-orange-500" /> A tu ritmo</h3>
+            <h3 className="font-semibold flex items-center gap-2"><GraduationCap className="w-4 h-4 text-ac-fuego" /> A tu ritmo</h3>
             <p className="text-sm text-muted-foreground mt-1">Estudias cuando puedas, desde el teléfono o la computadora. Te recomendamos llevar una o dos materias a la vez.</p>
           </div>
         </div>
@@ -309,7 +309,7 @@ export default function AcademiaMateria() {
             <div className="mt-5">
               <NotaMedalla nota={d.nota} medalla={d.medalla} grande />
               {d.extra > 0 && (
-                <p className="mt-2 text-sm text-amber-700 dark:text-amber-300 flex items-center gap-1.5" data-testid="materia-extra">
+                <p className="mt-2 text-sm text-ac-casi-t flex items-center gap-1.5" data-testid="materia-extra">
                   <Crown className="w-4 h-4 shrink-0" /> Incluye +{d.extra} de puntos extra del reto de dominio.
                 </p>
               )}
@@ -321,7 +321,7 @@ export default function AcademiaMateria() {
               <div className="text-sm max-w-[220px]">
                 <p className="font-bold text-base">Tu insignia</p>
                 <p className="text-muted-foreground mt-1">Quedó en tu vitrina. El certificado llega al completar el nivel.</p>
-                <Link href="/academia/expediente" className="inline-block mt-2 font-semibold text-orange-700 dark:text-orange-300 hover:underline">Ver mi vitrina</Link>
+                <Link href="/academia/expediente" className="inline-block mt-2 font-semibold text-ac-pri-texto hover:underline">Ver mi vitrina</Link>
               </div>
             </div>
           )}
@@ -330,8 +330,8 @@ export default function AcademiaMateria() {
           )}
           <AsignacionDeMateria materiaId={m.id} activo={!!d.conSesion} />
           {recien && (
-            <p className="mt-5 glass-card p-4 border border-emerald-500/30 text-sm flex items-start gap-2 max-w-2xl" role="status" data-testid="materia-inscrita-aviso">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <p className="mt-5 glass-card p-4 border border-ac-bien-b/40 text-sm flex items-start gap-2 max-w-2xl" role="status" data-testid="materia-inscrita-aviso">
+              <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" />
               <span>¡Listo! Ya estás inscrito en «{m.titulo}». Empieza por la primera lección: al terminar cada una, responde su repaso.</span>
             </p>
           )}
@@ -375,9 +375,9 @@ export default function AcademiaMateria() {
             <p className="text-sm text-muted-foreground mt-3 max-w-2xl">Primero te inscribes en la academia (unos 2 minutos) y después, aquí mismo, en la materia. Ambas quedan aprobadas al instante.</p>
           )}
           {m.disponible && !inscrito && d.requisitos.length > 0 && d.matriculado && (
-            <p className="text-sm text-orange-700 dark:text-orange-300 mt-3">Para inscribirte te falta {d.requisitos.join(" y ")}.</p>
+            <p className="text-sm text-ac-pri-texto mt-3">Para inscribirte te falta {d.requisitos.join(" y ")}.</p>
           )}
-          {aviso && <p className="text-sm text-orange-700 dark:text-orange-300 mt-3" role="alert">{aviso}</p>}
+          {aviso && <p className="text-sm text-ac-pri-texto mt-3" role="alert">{aviso}</p>}
           {inscrito && d.inscrita && <p className="text-xs text-muted-foreground mt-3" data-testid="materia-inscrita-desde">Inscrito desde el {fechaLarga(d.inscrita)}.</p>}
         </div>
       </section>
@@ -387,8 +387,8 @@ export default function AcademiaMateria() {
       <div className="max-w-4xl mx-auto px-4 pt-4 pb-10 md:py-10 space-y-6 md:space-y-8">
         {!m.disponible && <EnPreparacion d={d} />}
         {m.disponible && !inscrito && d.docente && (
-          <div className="glass-card p-4 flex items-start gap-3 border border-sky-500/30" role="note" data-testid="materia-vista-docente">
-            <Eye className="w-5 h-5 text-sky-600 mt-0.5 shrink-0" />
+          <div className="glass-card p-4 flex items-start gap-3 border border-ac-info-b/40" role="note" data-testid="materia-vista-docente">
+            <Eye className="w-5 h-5 text-ac-info-b mt-0.5 shrink-0" />
             <p className="text-sm">
               <strong>Vista de la Administración.</strong> Como administrador puedes leer todas las lecciones sin inscribirte; no se guarda tu avance. Para
               cursarla como alumno, inscríbete en la materia: tu avance de alumno va aparte.
@@ -404,14 +404,14 @@ export default function AcademiaMateria() {
 
         {/* Lecciones (una materia en preparación sin lecciones todavía no muestra la lista vacía) */}
         {m.lecciones.length > 0 && <section>
-          <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2"><BookOpen className="w-5 h-5 text-orange-500" /> Lecciones</h2>
+          <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2"><BookOpen className="w-5 h-5 text-ac-fuego" /> Lecciones</h2>
           <ol className="space-y-2">
             {m.lecciones.map((l, i) => {
               const abre = m.disponible && (verLecciones || (primera?.id === l.id));
               const fila = (
                 <div className={`glass-card p-4 flex items-center gap-3 ${abre ? "" : "opacity-80"}`} data-testid={`leccion-${l.id}`}>
                   {l.completada ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" />
                   ) : abre ? (
                     <Circle className="w-5 h-5 text-muted-foreground shrink-0" />
                   ) : (
@@ -423,9 +423,9 @@ export default function AcademiaMateria() {
                   </div>
                   {/* en el teléfono, una debajo de la otra: así el título tiene lugar */}
                   <span className="flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3 shrink-0">
-                    {!inscrito && primera?.id === l.id && <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Abierta</span>}
+                    {!inscrito && primera?.id === l.id && <span className="text-xs font-medium text-ac-bien-t">Abierta</span>}
                     {l.escuchar ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-orange-700 dark:text-orange-300" title="Se puede escuchar con la voz de la academia" data-testid={`leccion-voz-${l.id}`}>
+                      <span className="inline-flex items-center gap-1 text-xs text-ac-pri-texto" title="Se puede escuchar con la voz de la academia" data-testid={`leccion-voz-${l.id}`}>
                         <Headphones className="w-3.5 h-3.5" aria-hidden="true" /> <span className="sr-only">Para escuchar: </span>{l.escuchar} min
                       </span>
                     ) : null}
@@ -458,7 +458,7 @@ export default function AcademiaMateria() {
         {/* Nivel 2 en adelante: las mini pruebas y el escrito breve */}
         {m.disponible && inscrito && d.minis.length > 0 && (
           <section id="mini-pruebas" className="glass-card p-5 scroll-mt-20" data-testid="materia-minis">
-            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ListChecks className="w-5 h-5 text-orange-500" /> Mini pruebas</h2>
+            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ListChecks className="w-5 h-5 text-ac-fuego" /> Mini pruebas</h2>
             <p className="text-sm text-muted-foreground mb-4">
               Cada {MINI_PRUEBA.cada} lecciones, {MINI_PRUEBA.objetivas} preguntas, {textoSegundos(MINI_PRUEBA)}. Tienes {MINI_PRUEBA.intentos} intentos, cada uno con
               preguntas nuevas, y cuenta el mejor. Juntas pesan el {d.pesos.mini} % de la nota.
@@ -480,7 +480,7 @@ export default function AcademiaMateria() {
         )}
         {m.disponible && inscrito && d.breve && (
           <section id="escrito" className="glass-card p-5 scroll-mt-20" data-testid="materia-breve">
-            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-orange-500" /> Escrito breve</h2>
+            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-ac-fuego" /> Escrito breve</h2>
             <p className="text-sm text-muted-foreground">
               Una respuesta de 80 a 300 palabras, con tus palabras y con citas de la Biblia, después de las lecciones. {ESCRITO_BREVE.entregas} entregas; cuenta la mejor.
               Pesa el {d.pesos.escritos} % de la nota.
@@ -497,7 +497,7 @@ export default function AcademiaMateria() {
         {/* Examen final */}
         {m.disponible && inscrito && medida && (
           <section id="examen" className="glass-card p-5 scroll-mt-20" data-testid="materia-examen">
-            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-orange-500" /> Examen final</h2>
+            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-ac-fuego" /> Examen final</h2>
             <ul className="text-sm text-muted-foreground space-y-1 mb-4">
               <li>Parte A: {medida.objetivas} preguntas objetivas, {textoSegundos(medida)}, repartidas por todas las lecciones.</li>
               <li>Parte B: {parteEscrita(medida)}, desde tu celular y con corrección automática.</li>
@@ -506,7 +506,7 @@ export default function AcademiaMateria() {
             {ex ? (
               <>
                 {ex.aprobado ? (
-                  <p className="text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-2" data-testid="materia-aprobada-via">
+                  <p className="text-ac-bien-t font-medium flex items-center gap-2" data-testid="materia-aprobada-via">
                     <CheckCircle2 className="w-5 h-5" /> {d.via === "suficiencia" ? "Aprobaste la materia por suficiencia." : "Aprobaste el examen y la materia."}
                   </p>
                 ) : ex.falta.length ? (
@@ -533,8 +533,8 @@ export default function AcademiaMateria() {
 
         {/* Suficiencia: para quien ya sabe lo que enseña la materia (una sola vez, antes del examen final) */}
         {m.disponible && inscrito && d.suficiencia && (
-          <section className="glass-card p-5 border border-orange-500/30" data-testid="materia-suficiencia">
-            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Award className="w-5 h-5 text-orange-500" /> ¿Ya sabes lo que enseña esta materia?</h2>
+          <section className="glass-card p-5 border border-ac-pri/30" data-testid="materia-suficiencia">
+            <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Award className="w-5 h-5 text-ac-fuego" /> ¿Ya sabes lo que enseña esta materia?</h2>
             <p className="text-sm text-muted-foreground">
               Puedes aprobarla con el examen de suficiencia: {SUFICIENCIA.objetivas} preguntas de todas sus lecciones y {SUFICIENCIA.escritas} respuestas escritas, después de
               aprender su versículo. Se aprueba con {SUFICIENCIA.apruebaObjetiva} en la parte A y {SUFICIENCIA.apruebaEscrita} en la B, y se da una sola vez, antes del examen
@@ -550,7 +550,7 @@ export default function AcademiaMateria() {
         {/* Sílabo */}
         {m.silabo && (
           <section>
-            <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2"><BookMarked className="w-5 h-5 text-orange-500" /> Sílabo de la materia</h2>
+            <h2 className="font-display text-2xl font-bold mb-4 flex items-center gap-2"><BookMarked className="w-5 h-5 text-ac-fuego" /> Sílabo de la materia</h2>
             <Accordion type="multiple" defaultValue={inscrito || !m.disponible ? ["proposito", "objetivos"] : []} className="glass-card px-4">
               <AccordionItem value="proposito">
                 <AccordionTrigger>Propósito</AccordionTrigger>
@@ -561,7 +561,7 @@ export default function AcademiaMateria() {
                 <AccordionContent>
                   <ul className="space-y-2">
                     {m.silabo.objetivos.map((o) => (
-                      <li key={o.id} className="flex items-start gap-2 text-[15px]"><Target className="w-4 h-4 text-orange-500 mt-1 shrink-0" /><span>{o.texto} <span className="text-xs text-muted-foreground">({BLOOM[o.bloom]})</span></span></li>
+                      <li key={o.id} className="flex items-start gap-2 text-[15px]"><Target className="w-4 h-4 text-ac-fuego mt-1 shrink-0" /><span>{o.texto} <span className="text-xs text-muted-foreground">({BLOOM[o.bloom]})</span></span></li>
                     ))}
                   </ul>
                 </AccordionContent>
@@ -580,7 +580,7 @@ export default function AcademiaMateria() {
                 <AccordionTrigger>Bibliografía</AccordionTrigger>
                 <AccordionContent>
                   <p className="data-label mb-2">Básica</p>
-                  <ul className="space-y-1 mb-4 text-[15px]">{m.silabo.bibliografia.basica.map((b) => <li key={b.titulo} className="flex gap-2"><Library className="w-4 h-4 mt-1 text-orange-500 shrink-0" /><span>{b.autor}, <em>{b.titulo}</em>{b.editorial ? ` (${b.editorial})` : ""}{b.nota ? `. ${b.nota}` : ""}</span></li>)}</ul>
+                  <ul className="space-y-1 mb-4 text-[15px]">{m.silabo.bibliografia.basica.map((b) => <li key={b.titulo} className="flex gap-2"><Library className="w-4 h-4 mt-1 text-ac-fuego shrink-0" /><span>{b.autor}, <em>{b.titulo}</em>{b.editorial ? ` (${b.editorial})` : ""}{b.nota ? `. ${b.nota}` : ""}</span></li>)}</ul>
                   {m.silabo.bibliografia.complementaria.length > 0 && (
                     <>
                       <p className="data-label mb-2">Complementaria</p>
@@ -595,7 +595,7 @@ export default function AcademiaMateria() {
                   <ul className="space-y-2 text-[15px]">
                     {m.silabo.recursos.map((r) => (
                       <li key={r.titulo} className="flex items-start gap-2">
-                        {r.tipo === "video" ? <Video className="w-4 h-4 mt-1 text-orange-500 shrink-0" /> : <BookOpen className="w-4 h-4 mt-1 text-orange-500 shrink-0" />}
+                        {r.tipo === "video" ? <Video className="w-4 h-4 mt-1 text-ac-fuego shrink-0" /> : <BookOpen className="w-4 h-4 mt-1 text-ac-fuego shrink-0" />}
                         <span>
                           {r.url ? (
                             r.url.startsWith("/") ? <Link href={r.url} className="hover:underline">{r.titulo}</Link> : <a href={r.url} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">{r.titulo} <ExternalLink className="w-3 h-3" /></a>
@@ -605,7 +605,7 @@ export default function AcademiaMateria() {
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/academia/recursos?materia=${encodeURIComponent(m.id)}`} className="mt-3 inline-flex items-center gap-1 text-sm text-orange-700 dark:text-orange-300 hover:underline">
+                  <Link href={`/academia/recursos?materia=${encodeURIComponent(m.id)}`} className="mt-3 inline-flex items-center gap-1 text-sm text-ac-pri-texto hover:underline">
                     <Library className="w-4 h-4" /> Ver todos los recursos de esta materia, con los videos de sus lecciones
                   </Link>
                 </AccordionContent>

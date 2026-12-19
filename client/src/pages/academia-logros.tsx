@@ -73,7 +73,7 @@ export default function AcademiaLogros() {
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
         <Volver a="/academia/practicar" texto="Practicar" />
         <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
-          <Trophy className="w-8 h-8 text-amber-500" /> Mis logros
+          <Trophy className="w-8 h-8 text-ac-oro" /> Mis logros
         </h1>
 
         {!conSesion ? (
@@ -83,7 +83,7 @@ export default function AcademiaLogros() {
             <a href={loginUrl("/academia/logros")} className="mt-4 ac-btn px-8">Entrar</a>
           </div>
         ) : !r ? (
-          q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
+          q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
         ) : (
           <>
             <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />
@@ -92,7 +92,7 @@ export default function AcademiaLogros() {
             <motion.section
               initial={quieto ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-5 rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center"
+              className="ac-tarjeta mt-5 rounded-3xl border-ac-oro/40 bg-gradient-to-br from-ac-casi-f to-ac-sup p-3 flex gap-3 items-center"
               data-testid="logros-heroe"
             >
               <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
@@ -105,9 +105,9 @@ export default function AcademiaLogros() {
                 />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Tu personaje de estudio</p>
-                <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-2.5 py-1 text-sm font-bold">
-                  <Flame className="w-4 h-4 text-orange-500" fill="currentColor" fillOpacity={0.3} /> {r.fuego.nombre}
+                <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Tu personaje de estudio</p>
+                <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ac-pri-suave px-2.5 py-1 text-sm font-bold">
+                  <Flame className="w-4 h-4 text-ac-fuego" fill="currentColor" fillOpacity={0.3} /> {r.fuego.nombre}
                 </p>
                 <p className="mt-3 text-3xl font-black leading-none" data-testid="logros-total">{r.total}</p>
                 <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
@@ -124,7 +124,7 @@ export default function AcademiaLogros() {
             </motion.section>
 
             {bienvenida > 0 && (
-              <div className="mt-3 rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm" data-testid="logros-bienvenida">
+              <div className="mt-3 rounded-2xl bg-ac-casi-f border border-ac-casi-b/50 p-3 text-sm" data-testid="logros-bienvenida">
                 <p className="font-bold">¡Llegaron los logros!</p>
                 <p className="text-muted-foreground">
                   {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}{" "}
@@ -138,7 +138,7 @@ export default function AcademiaLogros() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold">Mi vitrina</h2>
                 {ganables.length > 0 && !eligiendo && (
-                  <button type="button" onClick={() => setEligiendo(true)} className="text-sm font-bold text-amber-700 dark:text-amber-300" data-testid="vitrina-cambiar">
+                  <button type="button" onClick={() => setEligiendo(true)} className="text-sm font-bold text-ac-casi-t" data-testid="vitrina-cambiar">
                     {r.vitrina.length ? "Cambiar" : "Elegir"}
                   </button>
                 )}
@@ -148,7 +148,7 @@ export default function AcademiaLogros() {
                 {[0, 1, 2].map((k) => {
                   const v = eligiendo ? (elegida[k] ? { id: elegida[k], rango: ganables.find((g) => g.id === elegida[k])?.rango ?? 1 } : null) : r.vitrina[k];
                   return v ? (
-                    <div key={k} className="rounded-2xl border border-amber-400/60 bg-card p-2 flex flex-col items-center text-center">
+                    <div key={k} className="rounded-2xl border border-ac-oro/50 bg-card p-2 flex flex-col items-center text-center">
                       <MedallaLogro id={v.id} rango={v.rango} tam={50} />
                       <span className="mt-1 text-[11px] font-bold leading-tight line-clamp-2">{nombreLogro(v.id, v.rango)}</span>
                     </div>
@@ -167,7 +167,7 @@ export default function AcademiaLogros() {
                       const si = elegida.includes(g.id);
                       return (
                         <button key={g.id} type="button" onClick={() => alternar(g.id)} aria-pressed={si}
-                          className={`flex items-center gap-1.5 rounded-full border pl-1 pr-3 py-1 text-xs font-semibold ${si ? "border-amber-500 bg-amber-500/15" : "border-border"}`}>
+                          className={`flex items-center gap-1.5 rounded-full border pl-1 pr-3 py-1 text-xs font-semibold ${si ? "border-ac-oro bg-ac-casi-f" : "border-border"}`}>
                           <MedallaLogro id={g.id} rango={g.rango} tam={24} /> {nombreLogro(g.id, g.rango)}
                         </button>
                       );
@@ -175,7 +175,7 @@ export default function AcademiaLogros() {
                   </div>
                   <div className="mt-3 flex gap-2">
                     <button type="button" onClick={() => { setEligiendo(false); setVitrina(null); }} className="h-10 px-4 rounded-xl border border-border font-bold text-sm">Cancelar</button>
-                    <button type="button" onClick={guardarVitrina} disabled={guardando} className="h-10 px-4 rounded-xl bg-amber-500 text-white font-bold text-sm disabled:opacity-60" data-testid="vitrina-guardar">
+                    <button type="button" onClick={guardarVitrina} disabled={guardando} className="ac-btn min-h-[44px] px-4 text-sm" data-testid="vitrina-guardar">
                       {guardando ? "Guardando…" : "Guardar"}
                     </button>
                   </div>
@@ -201,7 +201,7 @@ export default function AcademiaLogros() {
                           <Barra pct={x.pct} className="mt-1.5" />
                           <span className="mt-0.5 flex justify-between text-[11px] text-muted-foreground">
                             <span className="tabular-nums">{`${mostrarValor(f, e2.valor)}/${mostrarValor(f, x.meta)}`}</span>
-                            {pieza && <span className="font-semibold text-amber-700 dark:text-amber-300">{`Abre: ${pieza}`}</span>}
+                            {pieza && <span className="font-semibold text-ac-casi-t">{`Abre: ${pieza}`}</span>}
                           </span>
                         </span>
                         <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -235,13 +235,13 @@ export default function AcademiaLogros() {
                   const at = r.especiales.find((y) => y.id === x.id)?.at ?? null;
                   const pieza = primeraQueAbre(`esp:${x.id}`, 1, r.aspecto?.base);
                   return (
-                    <div key={x.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${at ? "border-teal-400/60 bg-teal-50/50 dark:bg-teal-950/20" : "border-border"}`} data-testid={`especial-${x.id}`}>
+                    <div key={x.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${at ? "border-ac-bien-b/50 bg-ac-bien-f" : "border-border"}`} data-testid={`especial-${x.id}`}>
                       <MedallaLogro id={`esp:${x.id}`} rango={1} tam={40} apagada={!at} />
                       <span className="min-w-0">
                         <span className="block text-[13px] font-bold leading-tight">{x.nombre}</span>
                         <span className="block text-[11px] text-muted-foreground leading-snug">{x.detalle}</span>
-                        {at && <span className="block text-[11px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">{fecha(at)}</span>}
-                        {pieza && <span className="block text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">{`Abre: ${pieza}`}</span>}
+                        {at && <span className="block text-[11px] font-semibold text-ac-bien-t mt-0.5">{fecha(at)}</span>}
+                        {pieza && <span className="block text-[11px] font-semibold text-ac-casi-t mt-0.5">{`Abre: ${pieza}`}</span>}
                       </span>
                     </div>
                   );

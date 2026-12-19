@@ -70,7 +70,7 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   return (
     <section className="space-y-2" data-testid="lo-que-te-toca" data-tareas={tareas.length}>
       <h2 className="font-display text-xl font-bold flex items-center gap-2">
-        {tareas.length ? <Inbox className="w-5 h-5 text-orange-600" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />}
+        {tareas.length ? <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-ac-bien-b" aria-hidden="true" />}
         {tareas.length ? "Lo que te toca" : cargando ? "Revisando lo pendiente…" : "Todo al día"}
       </h2>
       {!tareas.length && !cargando && <p className="text-sm text-muted-foreground">No hay nada esperando tu aprobación ni tu revisión.</p>}
@@ -79,8 +79,8 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
           const Icono = t.icono;
           return (
             <li key={t.clave}>
-              <button type="button" onClick={t.accion} className="w-full glass-card border border-orange-500/40 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-orange-500 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid={`tarea-${t.clave}`}>
-                <span className="rounded-full bg-orange-500/15 p-2.5 shrink-0"><Icono className="w-5 h-5 text-orange-600" aria-hidden="true" /></span>
+              <button type="button" onClick={t.accion} className="w-full glass-card border border-ac-pri/30 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid={`tarea-${t.clave}`}>
+                <span className="rounded-full bg-ac-pri-suave p-2.5 shrink-0"><Icono className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /></span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold leading-snug">{t.titulo}</span>
                   <span className="block text-sm text-muted-foreground mt-0.5">{t.detalle}</span>
@@ -120,7 +120,7 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
       </div>
       <ul className="space-y-2">
         {d.ayuda.slice(0, 5).map((a) => (
-          <li key={a.userId} className="glass-card border border-transparent hover:border-orange-500/50 transition">
+          <li key={a.userId} className="glass-card border border-transparent hover:border-ac-pri transition">
             <Link href={enlaceAlumno(a.userId)} className="block p-4 pb-3">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="font-semibold">{a.nombre}</span>
@@ -130,7 +130,7 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
               <span className="mt-1.5 block space-y-0.5">
                 {a.alertas.map((x) => (
                   <span key={x.clave} className="flex items-start gap-1.5 text-sm">
-                    {x.gravedad === "alta" ? <AlertTriangle className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" /> : <AlertCircle className="w-4 h-4 mt-0.5 text-orange-600 shrink-0" aria-hidden="true" />}
+                    {x.gravedad === "alta" ? <AlertTriangle className="w-4 h-4 mt-0.5 text-ac-mal-t shrink-0" aria-hidden="true" /> : <AlertCircle className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" />}
                     <span><span className="sr-only">{x.gravedad === "alta" ? "Atender pronto: " : "Para mirar: "}</span>{x.titulo}</span>
                   </span>
                 ))}
@@ -141,7 +141,7 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
               <div className="px-4 pb-3">
                 <button
                   type="button"
-                  className="h-10 px-3.5 rounded-full border border-orange-500/40 text-sm font-medium text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5 hover:bg-orange-500/10 transition"
+                  className="h-10 px-3.5 rounded-full border border-ac-pri/30 text-sm font-medium text-ac-pri-texto inline-flex items-center gap-1.5 hover:bg-orange-500/10 transition"
                   onClick={() => irA("mensajes", { mensaje: { para: a.userId, plantilla: plantillaParaAlertas(a.alertas.map((x) => x.clave)) } })}
                   data-testid="ayuda-escribirle"
                 >

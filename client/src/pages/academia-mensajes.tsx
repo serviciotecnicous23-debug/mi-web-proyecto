@@ -23,11 +23,11 @@ function TarjetaMensaje({ m, nuevo, i }: { m: MensajeVista; nuevo: boolean; i: n
       initial={quieto ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: quieto ? 0 : Math.min(i, 6) * 0.05, ease: "easeOut" }}
-      className={`rounded-2xl border p-4 ${nuevo ? "border-orange-500/50 bg-orange-500/[0.06]" : "border-border bg-card"}`}
+      className={`rounded-2xl border p-4 ${nuevo ? "border-orange-500/50 bg-ac-pri-suave/40" : "border-border bg-card"}`}
       data-testid={`mensaje-${m.id}`}
     >
       <div className="flex items-center gap-2 text-xs">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${m.tipo === "recordatorio" ? "bg-amber-400/20 text-amber-800 dark:text-amber-200" : "bg-orange-500/15 text-orange-700 dark:text-orange-300"}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${m.tipo === "recordatorio" ? "bg-amber-400/20 text-ac-casi-t" : "bg-ac-pri-suave text-ac-pri-texto"}`}>
           <Icono className="w-3.5 h-3.5" aria-hidden="true" /> {m.tipo === "recordatorio" ? "Recordatorio" : "Mensaje"}
         </span>
         {nuevo && <span className="rounded-full bg-orange-600 text-white px-2 py-0.5 font-bold">Nuevo</span>}
@@ -75,7 +75,7 @@ export default function AcademiaMensajes() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <Mail className="w-12 h-12 mx-auto text-orange-500" aria-hidden="true" />
+          <Mail className="w-12 h-12 mx-auto text-ac-fuego" aria-hidden="true" />
           <p className="text-lg mt-4 mb-6">Entra con tu cuenta para ver tus mensajes de la academia.</p>
           <a href={loginUrl("/academia/mensajes")}>
             <Button className="fire-btn-primary h-12 px-7">Entrar</Button>
@@ -91,17 +91,17 @@ export default function AcademiaMensajes() {
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-8">
         <Volver a="/academia/salon" texto="Mi salón" />
         <header>
-          <p className="data-label text-orange-600 dark:text-orange-300">Academia Avivando el Fuego</p>
+          <p className="data-label text-ac-pri-texto">Academia Avivando el Fuego</p>
           <h1 className="titulo-academia text-3xl md:text-4xl mt-1">Mensajes y anuncios</h1>
           <p className="text-muted-foreground mt-1.5">Lo que la academia te escribe a ti y los anuncios para todos los alumnos.</p>
         </header>
 
         <section aria-labelledby="mis-mensajes" data-testid="mis-mensajes">
           <h2 id="mis-mensajes" className="font-display text-xl font-bold flex items-center gap-2">
-            <Inbox className="w-5 h-5 text-orange-600 dark:text-orange-300" aria-hidden="true" /> Tus mensajes
+            <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Tus mensajes
           </h2>
           {mensajes.error ? (
-            <p className="mt-3 text-sm text-red-600 dark:text-red-400">{mensajes.error.message}</p>
+            <p className="mt-3 text-sm text-ac-mal-t">{mensajes.error.message}</p>
           ) : lista.length ? (
             <div className="mt-3 space-y-3">
               {lista.map((m, i) => (
@@ -117,7 +117,7 @@ export default function AcademiaMensajes() {
 
         <section id="cartelera" className="scroll-mt-20" aria-labelledby="cartelera-titulo" data-testid="cartelera-completa">
           <h2 id="cartelera-titulo" className="font-display text-xl font-bold flex items-center gap-2">
-            <Megaphone className="w-5 h-5 text-orange-600 dark:text-orange-300" aria-hidden="true" /> Cartelera
+            <Megaphone className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Cartelera
           </h2>
           {anuncios.length ? (
             <div className="mt-3 space-y-3">

@@ -69,7 +69,7 @@ function Datos({ a }: { a: ActividadRevision }) {
           <Dato t="Grabada">{dia(a.fecha)}{a.lugar ? ` · ${a.lugar}` : ""}</Dato>
           {a.enlace && (
             <Dato t="Grabación">
-              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline" data-testid="actividad-enlace">
+              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline" data-testid="actividad-enlace">
                 Abrir <ExternalLink className="w-3.5 h-3.5" /> <span className="text-muted-foreground">({sitioDe(a.enlace)})</span>
               </a>
             </Dato>
@@ -84,7 +84,7 @@ function Datos({ a }: { a: ActividadRevision }) {
           {a.lider && <Dato t="Lo escuchó">{a.lider}</Dato>}
           {a.enlace && (
             <Dato t="Grabación">
-              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline" data-testid="actividad-enlace">
+              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline" data-testid="actividad-enlace">
                 Abrir <ExternalLink className="w-3.5 h-3.5" /> <span className="text-muted-foreground">({sitioDe(a.enlace)})</span>
               </a>
             </Dato>
@@ -100,7 +100,7 @@ function Datos({ a }: { a: ActividadRevision }) {
           <Dato t="Terminado">{dia(a.fecha)}</Dato>
           {a.enlace && (
             <Dato t="Plan escrito">
-              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 hover:underline" data-testid="actividad-enlace">
+              <a href={a.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline" data-testid="actividad-enlace">
                 Abrir <ExternalLink className="w-3.5 h-3.5" /> <span className="text-muted-foreground">({sitioDe(a.enlace)})</span>
               </a>
             </Dato>
@@ -108,7 +108,7 @@ function Datos({ a }: { a: ActividadRevision }) {
           {a.defensa && (
             <Dato t="Defensa">
               {cuandoDefensa(a.defensa)}, {a.defensa.lugar ? `en ${a.defensa.lugar}` : "en línea"}, ante {a.defensa.profesores.join(" y ")}
-              {a.defensa.enlace && <> · <a href={a.defensa.enlace} target="_blank" rel="noopener noreferrer" className="text-orange-700 dark:text-orange-300 hover:underline">enlace</a></>}
+              {a.defensa.enlace && <> · <a href={a.defensa.enlace} target="_blank" rel="noopener noreferrer" className="text-ac-pri-texto hover:underline">enlace</a></>}
             </Dato>
           )}
           {a.nota != null && (
@@ -375,17 +375,17 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
             {a.alumno.matricula && <span className="text-xs text-muted-foreground tracking-wider"> · {a.alumno.matricula}</span>}
           </p>
           <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Icono className="w-4 h-4 text-orange-500" />
+            <Icono className="w-4 h-4 text-ac-fuego" />
             {NOMBRE_ACTIVIDAD[a.tipo] ?? "Actividad"} · Nivel {a.nivel} · registrada {hace(a.creada)}
           </p>
         </div>
         {a.estado === "confirmada" && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-bien-f text-ac-bien-t">
             <CheckCircle2 className="w-3.5 h-3.5" /> {esEnsenanza ? "Aprobada" : esSermon || esProyecto ? "Aprobado" : "Confirmada"}
           </span>
         )}
         {a.estado === "rechazada" && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-red-500/15 text-red-700 dark:text-red-300">
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-red-500/15 text-ac-mal-t">
             <Undo2 className="w-3.5 h-3.5" /> {esSermon || esProyecto ? (a.nota != null ? "No alcanzó" : "Devuelto") : "Devuelta"}
           </span>
         )}
@@ -448,7 +448,7 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
       )}
       {a.estado === "pendiente" && !puedeRevisar && <p className="text-xs text-muted-foreground">Es tuya: la confirma la Administración.</p>}
       {a.estado === "pendiente" && puedeRevisar && propia && <AvisoLoSuyo />}
-      {error && <p className="text-sm text-orange-700 dark:text-orange-300" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-pri-texto" role="alert">{error}</p>}
     </article>
   );
 }
@@ -456,7 +456,7 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
 export function ActividadesPorConfirmar({ puede, propia }: { puede: (userId: number) => boolean; propia: (userId: number) => boolean }) {
   const q = useActividadesPanel();
   if (q.isLoading) return <p className="text-muted-foreground">Cargando las actividades…</p>;
-  if (!q.data) return <p className="text-sm text-red-600">{q.error?.message ?? "No se pudieron cargar las actividades."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudieron cargar las actividades."}</p>;
   const { pendientes, recientes } = q.data;
   return (
     <>

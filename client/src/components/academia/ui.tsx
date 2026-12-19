@@ -44,14 +44,14 @@ export function BarraAvance({ valor, de, etiqueta }: { valor: number; de: number
   const quieto = useReducedMotion();
   return (
     <div className="w-full" role="progressbar" aria-valuemin={0} aria-valuemax={de} aria-valuenow={valor} aria-label={etiqueta ?? `${valor} de ${de}`}>
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
+      <div className="h-2.5 rounded-full bg-ac-sup-2 overflow-hidden">
         {/* (13-dic) lo hecho brilla y un reflejo corre por encima (styles.css, av-barra) */}
         <motion.div
           className={`h-full rounded-full ${pct > 0 ? "av-barra" : ""}`}
           initial={quieto ? false : { width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.15 }}
-          style={{ background: "linear-gradient(90deg,#ea580c,#ff7a1a 45%,#ffb347)" }}
+          style={{ background: "linear-gradient(90deg, var(--ac-pri), color-mix(in oklab, var(--ac-pri) 62%, #fff))" }}
         />
       </div>
       {etiqueta && <p className="text-xs text-muted-foreground mt-1">{etiqueta}</p>}
@@ -64,9 +64,9 @@ const FILA_NORMAL = { fontFamily: "inherit", fontSize: "inherit", letterSpacing:
 
 const ESTADO: Record<EstadoMateria, { texto: string; clase: string }> = {
   "en-preparacion": { texto: "En preparación", clase: "bg-muted text-muted-foreground" },
-  disponible: { texto: "Disponible", clase: "bg-orange-500/15 text-orange-600 dark:text-orange-300" },
-  "en-curso": { texto: "En curso", clase: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  aprobada: { texto: "Aprobada", clase: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  disponible: { texto: "Disponible", clase: "bg-ac-pri-suave text-ac-pri-texto" },
+  "en-curso": { texto: "En curso", clase: "bg-ac-info-f text-ac-info-t" },
+  aprobada: { texto: "Aprobada", clase: "bg-ac-bien-f text-ac-bien-t" },
 };
 export function ChipEstado({ estado }: { estado: EstadoMateria }) {
   const e = ESTADO[estado];
@@ -79,10 +79,10 @@ export const enlaceInscripcion = (volver?: string) => (volver ? `/academia/inscr
 /** Para quien todavía no se inscribió en la academia: sin inscripción se lee, pero no se guarda el avance. */
 export function AvisoInscripcion({ texto, volver, boton = "Inscribirme" }: { texto: string; volver?: string; boton?: string }) {
   return (
-    <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 border border-orange-500/30" role="note" data-testid="aviso-inscripcion">
-      <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0" />
+    <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 border border-ac-pri/30" role="note" data-testid="aviso-inscripcion">
+      <ShieldCheck className="w-5 h-5 text-ac-fuego shrink-0" />
       <p className="text-sm flex-1">{texto}</p>
-      <Link href={enlaceInscripcion(volver)}><span className="inline-flex items-center rounded-md bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-4 py-2 cursor-pointer">{boton}</span></Link>
+      <Link href={enlaceInscripcion(volver)}><span className="ac-btn min-h-[44px] px-5 text-sm cursor-pointer">{boton}</span></Link>
     </div>
   );
 }
@@ -90,8 +90,8 @@ export function AvisoInscripcion({ texto, volver, boton = "Inscribirme" }: { tex
 export function AvisoVistaPrevia() {
   return (
     <div className="max-w-6xl mx-auto px-4 mt-6">
-      <div className="glass-card p-4 flex items-start gap-3 border border-orange-500/30" role="note" data-testid="academia-vista-previa">
-        <ShieldCheck className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
+      <div className="glass-card p-4 flex items-start gap-3 border border-ac-pri/30" role="note" data-testid="academia-vista-previa">
+        <ShieldCheck className="w-5 h-5 text-ac-fuego shrink-0 mt-0.5" />
         <p className="text-sm">
           <strong>Vista previa.</strong> La academia está cerrada al público: por ahora la ven solo la Administración y, para consultar, los maestros y
           las iglesias aliadas. La Administración la abre para todos desde su panel.
@@ -106,7 +106,7 @@ export function PantallaCerrada({ mensaje }: { mensaje?: string }) {
     <Layout>
       <section className="relative overflow-hidden section-aurora py-24">
         <div className="relative z-10 max-w-2xl mx-auto px-4 text-center">
-          <GraduationCap className="w-12 h-12 mx-auto text-orange-500 mb-5" />
+          <GraduationCap className="w-12 h-12 mx-auto text-ac-fuego mb-5" />
           <h1 className="titulo-academia text-3xl md:text-4xl mb-4">
             Academia <span className="fire-text">Avivando el Fuego</span>
           </h1>
@@ -147,18 +147,18 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
     case "nota":
       return (
         <aside className="glass-card p-5 my-6 border-l-4" style={{ borderLeftColor: "#ff7a1a" }}>
-          {b.titulo && <p className="data-label text-orange-600 dark:text-orange-300 mb-2 flex items-center gap-1.5"><Star className="w-3.5 h-3.5" />{b.titulo}</p>}
+          {b.titulo && <p className="data-label text-ac-pri-texto mb-2 flex items-center gap-1.5"><Star className="w-3.5 h-3.5" />{b.titulo}</p>}
           <p className="text-[16px] leading-7">{conMarcas(b.texto, marcas)}</p>
         </aside>
       );
     case "versiculo":
       return (
-        <figure className="my-6 rounded-2xl p-5 md:p-6 bg-orange-500/[0.07] border border-orange-500/20" data-testid="versiculo">
+        <figure className="my-6 rounded-2xl p-5 md:p-6 bg-ac-casi-f/70 border border-ac-casi-b/30" data-testid="versiculo">
           <blockquote className="accent-serif text-lg md:text-xl leading-8">{b.texto ? conMarcas(b.texto, marcas) : "No se pudo cargar el texto ahora; ábrelo en la Biblia."}</blockquote>
           <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-semibold">{b.ref} <span className="text-muted-foreground font-normal">· RV1960</span></span>
             {b.enlace && (
-              <Link href={b.enlace} className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-300 hover:underline py-3 -my-3">
+              <Link href={b.enlace} className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline py-3 -my-3">
                 <BookOpen className="w-4 h-4" /> Leer el capítulo
               </Link>
             )}
@@ -198,13 +198,13 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
     case "linea":
       return (
         <figure className="my-6 glass-card p-5" data-testid="esquema-linea">
-          <figcaption className="data-label text-orange-600 dark:text-orange-300 mb-4 flex items-center gap-1.5"><History className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
+          <figcaption className="data-label text-ac-pri-texto mb-4 flex items-center gap-1.5"><History className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
           {/* role="list": Safari les quita la semántica de lista a las que no tienen viñetas */}
-          <ol role="list" className="relative ml-2 border-l-2 border-orange-500/40 space-y-4">
+          <ol role="list" className="relative ml-2 border-l-2 border-ac-pri/30 space-y-4">
             {b.eventos.map((e, i) => (
               <li key={i} className="relative pl-5">
-                <span className="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-orange-500 ring-4 ring-background" aria-hidden="true" />
-                <p className="text-sm font-semibold text-orange-700 dark:text-orange-300">{conMarcas(e.fecha, marcas)}{" "}</p>
+                <span className="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full bg-ac-pri ring-4 ring-background" aria-hidden="true" />
+                <p className="text-sm font-semibold text-ac-pri-texto">{conMarcas(e.fecha, marcas)}{" "}</p>
                 <p className="text-[15px] leading-6">{conMarcas(e.texto, marcas)}{e.ref ? <span className="text-muted-foreground"> ({e.ref})</span> : null}{" "}</p>
               </li>
             ))}
@@ -216,12 +216,12 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
     case "pasos":
       return (
         <figure className="my-6 glass-card p-5" data-testid="esquema-pasos">
-          <figcaption className="data-label text-orange-600 dark:text-orange-300 mb-4 flex items-center gap-1.5"><ListOrdered className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
+          <figcaption className="data-label text-ac-pri-texto mb-4 flex items-center gap-1.5"><ListOrdered className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
           <ol role="list" className="space-y-3">
             {b.pasos.map((x, i) => (
               <li key={i} className="flex gap-3">
                 {/* el número se dibuja con CSS (no es texto: no se copia), y el lector de pantalla oye «Paso N» */}
-                <span data-n={i + 1} className="w-7 h-7 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 text-sm font-semibold flex items-center justify-center shrink-0 before:content-[attr(data-n)]" aria-hidden="true" />
+                <span data-n={i + 1} className="w-7 h-7 rounded-full bg-ac-pri-suave text-ac-pri-texto text-sm font-semibold flex items-center justify-center shrink-0 before:content-[attr(data-n)]" aria-hidden="true" />
                 <div>
                   <p className="font-semibold leading-7"><span className="sr-only">Paso {i + 1}: </span>{conMarcas(x.titulo, marcas)}{" "}</p>
                   <p className="text-[15px] leading-6 text-muted-foreground">{conMarcas(x.texto, marcas)}{" "}</p>
@@ -256,12 +256,12 @@ function Cuadro({ b, marcas }: { b: Extract<BloqueVista, { t: "cuadro" }>; marca
   const telefono = useAngosta();
   return (
     <figure className="my-6 glass-card p-4 md:p-5" data-testid="esquema-cuadro">
-      <figcaption className="data-label text-orange-600 dark:text-orange-300 mb-3 flex items-center gap-1.5"><Table2 className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
+      <figcaption className="data-label text-ac-pri-texto mb-3 flex items-center gap-1.5"><Table2 className="w-3.5 h-3.5" /> {b.titulo}</figcaption>
       {!telefono ? (
         <div className="overflow-x-auto relative">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr>{b.columnas.map((c, i) => <th key={i} scope="col" className="text-left align-bottom p-2 border-b-2 border-orange-500/40 font-semibold">{c}{" "}</th>)}</tr>
+              <tr>{b.columnas.map((c, i) => <th key={i} scope="col" className="text-left align-bottom p-2 border-b-2 border-ac-pri/30 font-semibold">{c}{" "}</th>)}</tr>
             </thead>
             <tbody>
               {b.filas.map((f, i) => (

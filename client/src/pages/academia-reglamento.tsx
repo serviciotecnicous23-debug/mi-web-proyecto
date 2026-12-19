@@ -14,12 +14,12 @@ export default function AcademiaReglamento() {
     <Layout>
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia" texto="Academia" />
-        <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3" data-testid="reglamento-titulo"><ScrollText className="w-9 h-9 text-orange-500" /> {REGLAMENTO.titulo}</h1>
+        <p className="data-label text-ac-pri-texto mt-5">{NOMBRE_ACADEMIA}</p>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3" data-testid="reglamento-titulo"><ScrollText className="w-9 h-9 text-ac-fuego" /> {REGLAMENTO.titulo}</h1>
         <p className="accent-serif text-lg mt-4">«{LEMA.frase}» <span className="text-sm not-italic text-muted-foreground">({LEMA.ref})</span></p>
         <p className="text-muted-foreground mt-4">{REGLAMENTO.intro}</p>
         <p className="mt-3 text-sm">
-          <Link href="/academia/declaracion-de-fe" className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-300 underline" data-testid="reglamento-declaracion">
+          <Link href="/academia/declaracion-de-fe" className="inline-flex items-center gap-1.5 text-ac-pri-texto underline" data-testid="reglamento-declaracion">
             <BookOpen className="w-4 h-4" /> Lo que la academia enseña: la declaración de fe del Ministerio
           </Link>
         </p>

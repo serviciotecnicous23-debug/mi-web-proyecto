@@ -121,7 +121,7 @@ function Bono({ d, festejar = false, listo = true, retraso = 0 }: { d: MetasDelD
       data-testid="metas-bono"
       data-hecho={hecho ? "si" : "no"}
     >
-      <Flame className={`w-7 h-7 shrink-0 ${hecho ? "" : "text-orange-500"}`} fill="currentColor" fillOpacity={hecho ? 0.45 : 0.2} aria-hidden />
+      <Flame className={`w-7 h-7 shrink-0 ${hecho ? "" : "text-ac-fuego"}`} fill="currentColor" fillOpacity={hecho ? 0.45 : 0.2} aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-extrabold leading-snug">{hecho ? "¡Cumpliste las tres metas de hoy!" : "Bono por cumplir las tres"}</p>
         {!hecho && <p className="text-xs text-ac-texto-2">{`${hechas} de 3 cumplidas`}</p>}

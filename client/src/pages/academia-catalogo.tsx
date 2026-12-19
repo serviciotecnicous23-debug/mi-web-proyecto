@@ -85,7 +85,7 @@ function Chip({ activo, onClick, children, testid }: { activo: boolean; onClick:
       aria-pressed={activo}
       data-testid={testid}
       className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-        activo ? "bg-orange-600 border-orange-600 text-white shadow-sm" : "bg-background/60 border-border text-foreground hover:border-orange-500/60"
+        activo ? "bg-ac-pri border-ac-pri text-white shadow-sm" : "bg-background/60 border-border text-foreground hover:border-ac-pri"
       }`}
     >
       {children}
@@ -98,10 +98,10 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
   return (
     <Link
       href={`/academia/materia/${r.id}`}
-      className={`glass-card h-full p-4 flex flex-col gap-2 border border-transparent hover:border-orange-500/40 hover:-translate-y-0.5 transition ${r.estado === "en-preparacion" ? "opacity-80" : ""}`}
+      className={`glass-card h-full p-4 flex flex-col gap-2 border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition ${r.estado === "en-preparacion" ? "opacity-80" : ""}`}
       data-testid={`catalogo-materia-${r.id}`}
     >
-      {conLugar && <p className="data-label text-[10px] text-orange-600 dark:text-orange-300">{f.lugar}</p>}
+      {conLugar && <p className="data-label text-[10px] text-ac-pri-texto">{f.lugar}</p>}
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold leading-snug"><Marcado texto={r.titulo} ts={ts} /></h3>
         <span className="flex shrink-0 items-center gap-1.5">
@@ -113,13 +113,13 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
       {coincide && (coincide.lecciones.length > 0 || coincide.memoria || coincide.libro) && (
         <ul className="text-xs space-y-1 rounded-lg bg-muted/50 p-2" data-testid="catalogo-coincide">
           {coincide.lecciones.map((l) => (
-            <li key={l.n} className="flex items-start gap-1.5"><BookOpen className="w-3.5 h-3.5 mt-0.5 text-orange-500 shrink-0" /><span>Lección {l.n}: <Marcado texto={l.titulo} ts={ts} /></span></li>
+            <li key={l.n} className="flex items-start gap-1.5"><BookOpen className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Lección {l.n}: <Marcado texto={l.titulo} ts={ts} /></span></li>
           ))}
           {coincide.memoria && b?.memoria && (
-            <li className="flex items-start gap-1.5"><BookMarked className="w-3.5 h-3.5 mt-0.5 text-orange-500 shrink-0" /><span>Versículo de memoria: <Marcado texto={b.memoria} ts={ts} /></span></li>
+            <li className="flex items-start gap-1.5"><BookMarked className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Versículo de memoria: <Marcado texto={b.memoria} ts={ts} /></span></li>
           )}
           {coincide.libro && (
-            <li className="flex items-start gap-1.5"><Library className="w-3.5 h-3.5 mt-0.5 text-orange-500 shrink-0" /><span>Bibliografía: <Marcado texto={`${coincide.libro.autor}, ${coincide.libro.titulo}`} ts={ts} /></span></li>
+            <li className="flex items-start gap-1.5"><Library className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Bibliografía: <Marcado texto={`${coincide.libro.autor}, ${coincide.libro.titulo}`} ts={ts} /></span></li>
           )}
         </ul>
       )}
@@ -153,7 +153,7 @@ function GrupoCatalogo({ g, ts, abiertoInicial }: { g: Grupo; ts: string[]; abie
           data-testid={`catalogo-plegar-${g.id}`}
         >
           <span className="min-w-0 flex-1">
-            <span className="block data-label text-orange-600 dark:text-orange-300">{g.antetitulo}</span>
+            <span className="block data-label text-ac-pri-texto">{g.antetitulo}</span>
             <span className="block titulo-academia text-xl md:text-2xl mt-0.5">{g.titulo}</span>
             <span className="block text-xs text-muted-foreground mt-1 font-normal">
               {g.filas.length === 1 ? "1 materia" : `${g.filas.length} materias`}
@@ -169,7 +169,7 @@ function GrupoCatalogo({ g, ts, abiertoInicial }: { g: Grupo; ts: string[]; abie
             {g.filas.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} />)}
           </div>
           {g.enlace && (
-            <Link href={g.enlace} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2">
+            <Link href={g.enlace} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2">
               {esNivel ? "Ver el nivel completo" : "Ver la especialidad completa"} <ArrowRight className="w-4 h-4" />
             </Link>
           )}
@@ -280,7 +280,7 @@ export default function AcademiaCatalogo() {
           {e.conSesion && <PestanasClases actual="academia" className="mb-6" />}
           <Volver a="/academia" texto="Academia" />
           <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="catalogo-titulo">Catálogo de materias</h1>
-          <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline" data-testid="catalogo-recursos">
+          <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-ac-pri-texto hover:underline" data-testid="catalogo-recursos">
             <Library className="w-4 h-4" /> Ver todos los recursos de estudio: videos, lecturas y lecturas ampliadas
           </Link>
           <p className="text-muted-foreground mt-2">
@@ -288,7 +288,7 @@ export default function AcademiaCatalogo() {
           </p>
           {e.alumno && (aprobadas > 0 || enCurso > 0) && (
             <p className="text-sm mt-1" data-testid="catalogo-mi-avance">
-              <GraduationCap className="w-4 h-4 inline -mt-0.5 text-orange-500" /> Tu avance: {aprobadas} {aprobadas === 1 ? "aprobada" : "aprobadas"} · {enCurso} en curso
+              <GraduationCap className="w-4 h-4 inline -mt-0.5 text-ac-fuego" /> Tu avance: {aprobadas} {aprobadas === 1 ? "aprobada" : "aprobadas"} · {enCurso} en curso
             </p>
           )}
 
@@ -308,7 +308,7 @@ export default function AcademiaCatalogo() {
               autoComplete="off"
               enterKeyHint="search"
               maxLength={80}
-              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
               data-testid="catalogo-buscar"
             />
             {texto ? (
@@ -361,7 +361,7 @@ export default function AcademiaCatalogo() {
             {!buscando && ts.length ? ` con «${texto.trim()}»` : ""}
           </p>
           {conFiltros && (
-            <button type="button" onClick={limpiar} className="text-sm text-orange-700 dark:text-orange-300 hover:underline underline-offset-2" data-testid="catalogo-limpiar">
+            <button type="button" onClick={limpiar} className="text-sm text-ac-pri-texto hover:underline underline-offset-2" data-testid="catalogo-limpiar">
               Quitar la búsqueda y los filtros
             </button>
           )}
@@ -369,7 +369,7 @@ export default function AcademiaCatalogo() {
 
         {buscando ? (
           <div className="py-16 flex items-center justify-center" data-testid="catalogo-buscando">
-            <Loader2 className="w-8 h-8 animate-spin text-orange-500" aria-hidden="true" />
+            <Loader2 className="w-8 h-8 animate-spin text-ac-fuego" aria-hidden="true" />
           </div>
         ) : total === 0 ? (
           <div className="glass-card p-8 text-center" data-testid="catalogo-vacio">

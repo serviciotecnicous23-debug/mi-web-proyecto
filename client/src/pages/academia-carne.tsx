@@ -127,7 +127,7 @@ export default function AcademiaCarne() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <IdCard className="w-12 h-12 mx-auto text-orange-500" />
+          <IdCard className="w-12 h-12 mx-auto text-ac-fuego" />
           <p className="text-lg mt-4 mb-5">{sinMatricula ? "Tu carné se entrega al inscribirte en la academia." : q.error?.message ?? "No se pudo cargar tu carné."}</p>
           {sinMatricula && <Link href="/academia/inscripcion?volver=%2Facademia%2Fcarne"><Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button></Link>}
           {sinSesion && <a href={loginUrl("/academia/carne")}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>}
@@ -150,11 +150,11 @@ export default function AcademiaCarne() {
     <Layout>
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia/salon" texto="Mi salón" />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-orange-500" /> Mi carné</h1>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-ac-fuego" /> Mi carné</h1>
         <p className="text-sm text-muted-foreground mb-5">Tu carné de estudiante de la academia, con su código QR para verificarlo.</p>
         {donde.enApp && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm mb-4 flex gap-2.5" role="note" data-testid="carne-aviso-app">
-            <Info className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
+            <Info className="w-4 h-4 mt-0.5 shrink-0 text-ac-oro" />
             <p>
               Estás en el navegador de una app (Facebook, Instagram, WhatsApp…), donde a veces las descargas no funcionan. Si no se descarga, abre
               esta página en Chrome o Safari: toca el menú (⋮ o ···) y elige «Abrir en el navegador». También puedes mantener el dedo sobre la
@@ -205,7 +205,7 @@ export default function AcademiaCarne() {
           <FotoCarne foto={c.foto} propia={c.fotoPropia} iniciales={iniciales(c.nombre)} alGuardar={() => void qc.invalidateQueries({ queryKey: ["academia"] })} />
         </div>
         <p className="text-sm text-muted-foreground mt-6 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" />
+          <ShieldCheck className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" />
           <span>
             El QR lleva a <Link href={`/academia/verificar/${c.codigo}`} className="underline">la verificación de tu carné</Link>: muestra tu nombre, tu matrícula y
             tu estatus de hoy, sin notas.

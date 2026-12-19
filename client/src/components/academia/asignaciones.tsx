@@ -47,13 +47,13 @@ export function cuandoVence(iso: string): string {
 export function ChipAvance({ a }: { a: AvanceAsignacion }) {
   if (a.estado === "aprobada") {
     return (
-      <span className={`${CHIP} bg-emerald-500/15 font-medium`} data-estado="aprobada">
+      <span className={`${CHIP} bg-ac-bien-f font-medium`} data-estado="aprobada">
         <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Aprobada{a.nota != null ? ` · ${a.nota}` : ""}{a.aTiempo === false ? " (tarde)" : ""}
       </span>
     );
   }
   if (a.estado === "vencida") {
-    return <span className={`${CHIP} bg-orange-500/15 font-medium`} data-estado="vencida"><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Vencida · {a.lecciones}/{a.de}</span>;
+    return <span className={`${CHIP} bg-ac-mal-f text-ac-mal-t font-medium`} data-estado="vencida"><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Vencida · {a.lecciones}/{a.de}</span>;
   }
   if (a.estado === "en-curso") return <span className={`${CHIP} bg-muted`} data-estado="en-curso"><Clock className="w-3 h-3" aria-hidden="true" /> En curso · {a.lecciones}/{a.de}</span>;
   return <span className={`${CHIP} bg-muted`} data-estado="sin-empezar"><CircleDashed className="w-3 h-3" aria-hidden="true" /> {TEXTO_ESTADO_ASIGNACION["sin-empezar"]}</span>;
@@ -72,7 +72,7 @@ function Barra({ valor, de, etiqueta }: { valor: number; de: number; etiqueta: s
 function DatosAsignacion({ a }: { a: Asignacion }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className={`${CHIP} ${a.obligatoria ? "bg-orange-500/15 font-medium" : "bg-muted"}`}>{a.obligatoria ? "Obligatoria" : "Opcional"}</span>
+      <span className={`${CHIP} ${a.obligatoria ? "bg-ac-pri-suave font-medium" : "bg-muted"}`}>{a.obligatoria ? "Obligatoria" : "Opcional"}</span>
       {a.materia.nivel && <span className={`${CHIP} bg-muted`}>Nivel {a.materia.nivel}</span>}
       <span className={`${CHIP} bg-muted`}><BookOpen className="w-3 h-3" aria-hidden="true" /> {a.materia.lecciones} lecciones</span>
       {a.venceAt ? (
@@ -133,7 +133,7 @@ function FormularioAsignacion({
         </Button>
         <Button variant="ghost" onClick={alCancelar} disabled={ocupado}>Cancelar</Button>
       </div>
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
     </div>
   );
 }
@@ -209,7 +209,7 @@ function TarjetaAsignacion({ a, cursoId }: { a: AsignacionesCurso["asignaciones"
             <Button size="sm" className="fire-btn-primary" onClick={quitar} disabled={ocupado} data-testid="asignacion-quitar-confirmar">{ocupado ? "Quitando…" : "Sí, quitarla"}</Button>
             <Button size="sm" variant="ghost" onClick={() => setModo("")} disabled={ocupado}>Cancelar</Button>
           </div>
-          {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+          {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
         </div>
       )}
     </article>
@@ -242,7 +242,7 @@ function VistaDelProfesor({ d }: { d: AsignacionesCurso }) {
   return (
     <div className="space-y-5">
       {!d.abierta && (
-        <p className="glass-card p-4 text-sm border border-orange-500/30" role="note" data-testid="asignaciones-vista-previa">
+        <p className="glass-card p-4 text-sm border border-ac-pri/30" role="note" data-testid="asignaciones-vista-previa">
           La academia está en vista previa: tus alumnos verán estas asignaciones cuando se abra para todos. Ya puedes prepararlas.
         </p>
       )}
@@ -296,7 +296,7 @@ function VistaDelProfesor({ d }: { d: AsignacionesCurso }) {
 
 function TarjetaMia({ a, avance, conCurso = false }: { a: Asignacion; avance: AvanceAsignacion; conCurso?: boolean }) {
   return (
-    <article className={`glass-card p-4 space-y-2.5 ${avance.estado === "vencida" ? "border border-orange-500/40" : ""}`} data-testid="asignacion-mia" data-materia={a.materia.id}>
+    <article className={`glass-card p-4 space-y-2.5 ${avance.estado === "vencida" ? "border border-ac-pri/30" : ""}`} data-testid="asignacion-mia" data-materia={a.materia.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {conCurso && <p className="text-xs text-muted-foreground">De tu curso «{a.curso.titulo}»</p>}
@@ -320,7 +320,7 @@ export function AulaAcademia({ d }: { d: AsignacionesCurso }) {
   return (
     <div className="space-y-4" data-testid="aula-academia">
       <div className="flex items-start gap-3">
-        <GraduationCap className="w-6 h-6 text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
+        <GraduationCap className="w-6 h-6 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <h2 className="font-semibold text-lg">Asignaciones de la Academia</h2>
           <p className="text-sm text-muted-foreground">
@@ -353,7 +353,7 @@ export function MisAsignacionesPortada({ activo }: { activo: boolean }) {
   const pendientes = lista.filter((a) => a.avance.estado !== "aprobada").length;
   return (
     <section className="max-w-6xl mx-auto px-4 pt-8" data-testid="mis-asignaciones">
-      <p className="data-label text-orange-600 dark:text-orange-300">Para tus cursos de la Escuela</p>
+      <p className="data-label text-ac-pri-texto">Para tus cursos de la Escuela</p>
       <h2 className="font-display text-2xl md:text-3xl font-bold mt-1 mb-1">Materias asignadas</h2>
       <p className="text-sm text-muted-foreground mb-4">
         {pendientes ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"} de ${lista.length}.` : "Las aprobaste todas."}
@@ -371,8 +371,8 @@ export function AsignacionDeMateria({ materiaId, activo }: { materiaId: string; 
   return (
     <div className="mt-5 space-y-2 max-w-2xl" data-testid="materia-asignada">
       {mias.map((a) => (
-        <p key={a.id} className={`glass-card p-4 text-sm flex items-start gap-2 ${a.avance.estado === "vencida" ? "border border-orange-500/40" : "border border-border"}`}>
-          <GraduationCap className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
+        <p key={a.id} className={`glass-card p-4 text-sm flex items-start gap-2 ${a.avance.estado === "vencida" ? "border border-ac-pri/30" : "border border-border"}`}>
+          <GraduationCap className="w-4 h-4 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
           <span className="flex-1">
             Tu curso «{a.curso.titulo}» te la asignó ({a.obligatoria ? "obligatoria" : "opcional"})
             {a.venceAt ? `: hasta el ${fechaLimite(a.venceAt)} (${cuandoVence(a.venceAt)}).` : "."}

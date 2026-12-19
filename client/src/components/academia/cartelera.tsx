@@ -12,26 +12,26 @@ export const ESTILO_ANUNCIO: Record<TipoAnuncio, { icono: typeof Megaphone; nomb
   anuncio: {
     icono: Megaphone,
     nombre: "Anuncio",
-    chip: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+    chip: "bg-ac-pri-suave text-ac-pri-texto",
     borde: "border-orange-500/25",
   },
   aviso: {
     icono: CircleAlert,
     nombre: "Aviso importante",
-    chip: "bg-red-500/15 text-red-700 dark:text-red-300",
+    chip: "bg-red-500/15 text-ac-mal-t",
     borde: "border-red-500/35",
   },
   celebracion: {
     icono: PartyPopper,
     nombre: "Celebración",
-    chip: "bg-amber-400/20 text-amber-800 dark:text-amber-200",
+    chip: "bg-amber-400/20 text-ac-casi-t",
     borde: "border-amber-400/40",
   },
 };
 
 /** Un enlace de un anuncio: una página de la web (con el router) o una dirección de afuera (en otra pestaña). */
 function EnlaceAnuncio({ href }: { href: string }) {
-  const clase = "inline-flex items-center gap-1 text-sm font-semibold text-orange-700 dark:text-orange-300 hover:underline py-3 -my-3";
+  const clase = "inline-flex items-center gap-1 text-sm font-semibold text-ac-pri-texto hover:underline py-3 -my-3";
   return href.startsWith("/") ? (
     <Link href={href} className={clase}>
       Abrir <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -56,7 +56,7 @@ export function TarjetaAnuncio({ a, compacto = false, children }: { a: AnuncioVi
         <p className="font-semibold leading-snug">
           {a.titulo}
           {/* (con palabra y no con una chincheta: su forma se parece a una cruz) */}
-          {a.fijado && <span className="ml-1.5 align-middle rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5">Fijado</span>}
+          {a.fijado && <span className="ml-1.5 align-middle rounded-full bg-ac-pri-suave text-ac-pri-texto text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5">Fijado</span>}
         </p>
         <p className={`text-sm text-muted-foreground mt-0.5 whitespace-pre-line break-words ${compacto ? "line-clamp-2" : ""}`}>{a.texto}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -109,11 +109,11 @@ export function CarteleraSalon() {
   return (
     <section className="mt-4 rounded-2xl border border-border/70 bg-card/70 p-3.5 md:p-4" aria-labelledby="salon-cartelera" data-testid="salon-cartelera">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="salon-cartelera" className="data-label flex items-center gap-1.5 text-orange-700 dark:text-orange-300">
+        <h2 id="salon-cartelera" className="data-label flex items-center gap-1.5 text-ac-pri-texto">
           <Megaphone className="w-3.5 h-3.5" aria-hidden="true" /> Cartelera
         </h2>
         {d.anuncios.length > 0 && (
-          <Link href="/academia/mensajes#cartelera" className="text-xs font-semibold text-orange-700 dark:text-orange-300 hover:underline py-3 -my-3" data-testid="cartelera-ver-todo">
+          <Link href="/academia/mensajes#cartelera" className="text-xs font-semibold text-ac-pri-texto hover:underline py-3 -my-3" data-testid="cartelera-ver-todo">
             {d.anuncios.length > 1 ? `Ver los ${d.anuncios.length}` : "Ver todo"}
           </Link>
         )}

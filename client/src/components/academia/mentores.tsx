@@ -66,7 +66,7 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
     <section className="glass-card p-5 space-y-3" data-testid="alumno-mentor">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold flex items-center gap-2"><HeartHandshake className="w-4 h-4 text-orange-600" aria-hidden="true" /> Mentor</h2>
+          <h2 className="font-semibold flex items-center gap-2"><HeartHandshake className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Mentor</h2>
           <p className="text-sm mt-1" data-testid="alumno-mentor-nombre">
             {d.mentor ? <>Lo acompaña <strong>{d.mentor.nombre}</strong>.</> : "Todavía no tiene mentor."}
           </p>
@@ -97,7 +97,7 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
                     role="option"
                     aria-selected={elegida?.id === p.id}
                     onClick={() => setElegida(p)}
-                    className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${elegida?.id === p.id ? "bg-orange-500/15" : ""}`}
+                    className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${elegida?.id === p.id ? "bg-ac-pri-suave" : ""}`}
                     data-testid="mentor-opcion"
                   >
                     <span className="font-medium">{p.nombre}</span> <span className="text-muted-foreground">@{p.usuario} · {p.rol}{p.iglesia ? ` · ${p.iglesia}` : ""}</span>
@@ -115,7 +115,7 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
           </div>
         </div>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
     </section>
   );
 }
@@ -129,11 +129,11 @@ export function TarjetaAcompanados({ activo }: { activo: boolean }) {
   return (
     <div className="max-w-6xl mx-auto px-4 mt-6">
       <Link href="/academia/acompanados">
-        <span className={`glass-card p-4 flex items-center gap-3 hover:-translate-y-0.5 transition cursor-pointer ${detenidos ? "border border-orange-500/40" : ""}`} data-testid="academia-acompanados">
-          <HeartHandshake className="w-5 h-5 text-orange-500 shrink-0" aria-hidden="true" />
+        <span className={`glass-card p-4 flex items-center gap-3 hover:-translate-y-0.5 transition cursor-pointer ${detenidos ? "border border-ac-pri/30" : ""}`} data-testid="academia-acompanados">
+          <HeartHandshake className="w-5 h-5 text-ac-fuego shrink-0" aria-hidden="true" />
           <span className="flex-1 text-sm">
             <strong>Mis acompañados.</strong> Acompañas a {lista.length} {lista.length === 1 ? "persona" : "personas"} en la academia
-            {detenidos ? <> · <AlertTriangle className="w-3.5 h-3.5 inline -mt-0.5 text-orange-500" aria-hidden="true" /> {detenidos} {detenidos === 1 ? "se detuvo" : "se detuvieron"}</> : ""}.
+            {detenidos ? <> · <AlertTriangle className="w-3.5 h-3.5 inline -mt-0.5 text-ac-fuego" aria-hidden="true" /> {detenidos} {detenidos === 1 ? "se detuvo" : "se detuvieron"}</> : ""}.
           </span>
           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
         </span>

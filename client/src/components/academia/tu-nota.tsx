@@ -55,7 +55,7 @@ function ValorParte({ p }: { p: ParteNota }) {
         {p.ajustada ? "*" : ""}
       </span>
       {p.enAvance && (
-        <span className="flex items-center justify-end gap-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+        <span className="flex items-center justify-end gap-0.5 text-[11px] text-ac-bien-t">
           <TrendingUp className="w-3 h-3" aria-hidden /> puede subir
         </span>
       )}
@@ -81,7 +81,7 @@ export function ComoSeEvalua({ d }: { d: MateriaDetalle }) {
   return (
     <div className="glass-card p-5" data-testid="como-se-evalua">
       <h3 className="font-semibold flex items-center gap-2 mb-2">
-        <ClipboardCheck className="w-4 h-4 text-orange-500" /> Cómo sale tu nota
+        <ClipboardCheck className="w-4 h-4 text-ac-fuego" /> Cómo sale tu nota
       </h3>
       <ul className="divide-y divide-border/60">
         {partes.map((k) => (
@@ -151,7 +151,7 @@ export function TuNota({ d, className = "" }: { d: MateriaDetalle; className?: s
               {p.nota == null ? (
                 <CircleDashed className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden />
               ) : (
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden />
+                <CheckCircle2 className="w-5 h-5 text-ac-bien-t shrink-0" aria-hidden />
               )}
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-medium leading-snug">{p.nombre}</span>
@@ -170,7 +170,7 @@ export function TuNota({ d, className = "" }: { d: MateriaDetalle; className?: s
       {d.ajustes
         ?.filter((a) => a.motivo)
         .map((a) => (
-          <p key={a.componente} className="text-xs text-orange-700 dark:text-orange-300 mt-1">
+          <p key={a.componente} className="text-xs text-ac-pri-texto mt-1">
             {a.texto}: «{a.motivo}»
           </p>
         ))}
@@ -188,7 +188,7 @@ export function PartesNota({ d }: { d: MateriaDetalle }) {
         <li
           key={p.parte}
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            p.nota == null ? "bg-muted text-muted-foreground" : "bg-emerald-500/12 text-emerald-800 dark:text-emerald-200"
+            p.nota == null ? "bg-muted text-muted-foreground" : "bg-ac-bien-f text-ac-bien-t"
           }`}
         >
           {p.nota == null ? <CircleDashed className="w-3 h-3" aria-hidden /> : <CheckCircle2 className="w-3 h-3" aria-hidden />}

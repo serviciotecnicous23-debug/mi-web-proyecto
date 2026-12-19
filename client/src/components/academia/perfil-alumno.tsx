@@ -16,16 +16,16 @@ import { BarrasSemanas, CalendarioEstudio, MedidorAcierto } from "@/components/a
 const minutos = (n: number) => (n >= 120 ? `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ""}`.trim() : `${n} min`);
 
 const ALERTA: Record<GravedadAlerta, { icono: typeof Info; etiqueta: string; borde: string; color: string }> = {
-  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", borde: "border-red-500/50", color: "text-red-600 dark:text-red-400" },
-  media: { icono: AlertCircle, etiqueta: "Para mirar", borde: "border-orange-500/50", color: "text-orange-600 dark:text-orange-300" },
-  info: { icono: Info, etiqueta: "Para saber", borde: "border-border", color: "text-sky-700 dark:text-sky-300" },
+  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", borde: "border-red-500/50", color: "text-ac-mal-t" },
+  media: { icono: AlertCircle, etiqueta: "Para mirar", borde: "border-orange-500/50", color: "text-ac-pri-texto" },
+  info: { icono: Info, etiqueta: "Para saber", borde: "border-border", color: "text-ac-info-t" },
 };
 
 function Alertas({ alertas }: { alertas: AlertaPerfil[] }) {
   if (!alertas.length) {
     return (
-      <section className="glass-card p-4 flex items-center gap-3 border border-emerald-500/30" data-testid="perfil-sin-alertas">
-        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true" />
+      <section className="glass-card p-4 flex items-center gap-3 border border-ac-bien-b/40" data-testid="perfil-sin-alertas">
+        <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" aria-hidden="true" />
         <p className="text-sm">Sin alertas: estudia con regularidad y le va bien en sus exámenes.</p>
       </section>
     );
@@ -54,14 +54,14 @@ function MensajesPerfil({ mensajes }: { mensajes: MensajeAlumno[] }) {
   if (!mensajes.length) return null;
   return (
     <section className="glass-card p-4 space-y-2" data-testid="perfil-mensajes">
-      <h3 className="font-semibold flex items-center gap-2"><Mail className="w-4 h-4 text-orange-500" aria-hidden="true" /> Mensajes de la academia</h3>
+      <h3 className="font-semibold flex items-center gap-2"><Mail className="w-4 h-4 text-ac-fuego" aria-hidden="true" /> Mensajes de la academia</h3>
       <ul className="divide-y divide-border/60">
         {mensajes.slice(0, 5).map((m) => {
           const estado = m.programado
             ? { icono: Clock, texto: `Programado para el ${fecha(m.cuando)}`, color: "text-muted-foreground" }
             : m.leido
-              ? { icono: MailOpen, texto: `Lo leyó ${hace(m.leido)}`, color: "text-emerald-700 dark:text-emerald-300" }
-              : { icono: Mail, texto: "Sin leer", color: "text-orange-600 dark:text-orange-300" };
+              ? { icono: MailOpen, texto: `Lo leyó ${hace(m.leido)}`, color: "text-ac-bien-t" }
+              : { icono: Mail, texto: "Sin leer", color: "text-ac-pri-texto" };
           return (
             <li key={m.id} className="py-2 flex items-start gap-2.5 text-sm">
               <estado.icono className={`w-4 h-4 mt-0.5 shrink-0 ${estado.color}`} aria-hidden="true" />
@@ -90,15 +90,15 @@ export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
         <div className="grid gap-4 md:grid-cols-2">
           {p.proximo && (
             <section className="glass-card p-4">
-              <p className="data-label text-orange-600 dark:text-orange-300 flex items-center gap-1.5"><ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /> Su próximo paso</p>
+              <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /> Su próximo paso</p>
               <p className="mt-1.5 text-[15px]" data-testid="perfil-proximo">{p.proximo}</p>
             </section>
           )}
           {p.logros.length > 0 && (
             <section className="glass-card p-4">
-              <p className="data-label text-orange-600 dark:text-orange-300 flex items-center gap-1.5"><Award className="w-3.5 h-3.5" aria-hidden="true" /> Logros</p>
+              <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><Award className="w-3.5 h-3.5" aria-hidden="true" /> Logros</p>
               <ul className="mt-1.5 space-y-1 text-sm" data-testid="perfil-logros">
-                {p.logros.map((l) => <li key={l} className="flex items-start gap-2"><Star className="w-3.5 h-3.5 mt-1 text-orange-600 shrink-0" aria-hidden="true" />{l}</li>)}
+                {p.logros.map((l) => <li key={l} className="flex items-start gap-2"><Star className="w-3.5 h-3.5 mt-1 text-ac-pri-texto shrink-0" aria-hidden="true" />{l}</li>)}
               </ul>
             </section>
           )}
@@ -263,7 +263,7 @@ export function NotasPerfil({ p }: { p: PerfilAlumno }) {
                   <td className="py-2.5 px-3 text-right tabular-nums">{x.de ? `${x.aciertos} de ${x.de}` : "—"}</td>
                   <td className="py-2.5 px-3 text-right">
                     <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                      {x.aprobado ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />}
+                      {x.aprobado ? <CheckCircle2 className="w-3.5 h-3.5 text-ac-bien-b" aria-hidden="true" /> : <CircleAlert className="w-3.5 h-3.5 text-ac-mal-t" aria-hidden="true" />}
                       {x.nota}
                       <span className="sr-only">{x.aprobado ? "aprobado" : "reprobado"}</span>
                     </span>
@@ -332,7 +332,7 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
       </div>
       {p.reflexiones && (
         <section className="glass-card p-5" data-testid="perfil-reflexiones">
-          <h3 className="font-semibold flex items-center gap-2"><NotebookPen className="w-4 h-4 text-orange-600" aria-hidden="true" /> Lo que escribe al terminar las lecciones</h3>
+          <h3 className="font-semibold flex items-center gap-2"><NotebookPen className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Lo que escribe al terminar las lecciones</h3>
           <p className="text-xs text-muted-foreground mt-1 mb-3">Sus reflexiones más recientes. Solo las ve la Administración: tratarlas con cuidado pastoral.</p>
           {p.reflexiones.length === 0 ? (
             <p className="text-sm text-muted-foreground">Todavía no escribió reflexiones.</p>
@@ -362,7 +362,7 @@ export function ActividadesPerfil({ p }: { p: PerfilAlumno }) {
           <ul className="mt-3 space-y-2.5 text-sm">
             {a.requisitos.map((q) => (
               <li key={q.texto} className="flex items-start gap-2.5">
-                {q.hecho ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <Circle className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" aria-hidden="true" />}
+                {q.hecho ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" aria-hidden="true" /> : <Circle className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" aria-hidden="true" />}
                 <span>
                   <span className="font-medium">{q.texto}</span>
                   <span className="sr-only">{q.hecho ? " (hecho)" : " (pendiente)"}</span>
@@ -418,7 +418,7 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
   const notas = p.seguimiento ?? [];
   return (
     <section className="glass-card p-5" data-testid="perfil-bitacora" id="perfil-bitacora">
-      <h3 className="font-semibold flex items-center gap-2"><ClipboardList className="w-4 h-4 text-orange-600" aria-hidden="true" /> Bitácora de seguimiento</h3>
+      <h3 className="font-semibold flex items-center gap-2"><ClipboardList className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Bitácora de seguimiento</h3>
       <p className="text-sm text-muted-foreground mt-1">
         Anota cada contacto con {nombre}: una llamada, un mensaje, una visita, una reunión o la oración por él. Solo la ve la Administración; {nombre} no la ve.
       </p>
@@ -430,7 +430,7 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
               type="button"
               onClick={() => setTipo(t.id)}
               aria-pressed={tipo === t.id}
-              className={`rounded-full px-3 py-1 text-sm border transition-colors ${tipo === t.id ? "bg-orange-600 border-orange-600 text-white" : "border-border hover:border-orange-500"}`}
+              className={`rounded-full px-3 py-1 text-sm border transition-colors ${tipo === t.id ? "bg-ac-pri border-ac-pri text-white" : "border-border hover:border-ac-pri"}`}
             >
               {t.texto}
             </button>
@@ -442,7 +442,7 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <Button className="fire-btn-primary" onClick={anotar} disabled={ocupado || texto.trim().length < LIMITES_SEGUIMIENTO.min} data-testid="bitacora-anotar">{ocupado ? "Guardando…" : "Anotar"}</Button>
-          {aviso && <p className={`text-sm ${aviso.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}`} role="status">{aviso.texto}</p>}
+          {aviso && <p className={`text-sm ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status">{aviso.texto}</p>}
         </div>
       </div>
       {notas.length === 0 ? (
@@ -453,7 +453,7 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
             const Icono = ICONO_SEGUIMIENTO[n.tipo] ?? ClipboardList;
             return (
               <li key={n.id} className="flex items-start gap-3 border-b border-border/60 pb-3 last:border-0">
-                <Icono className="w-4 h-4 mt-1 text-orange-600 shrink-0" aria-hidden="true" />
+                <Icono className="w-4 h-4 mt-1 text-ac-pri-texto shrink-0" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-muted-foreground">
                     <strong className="text-foreground">{TIPOS_SEGUIMIENTO.find((t) => t.id === n.tipo)?.texto ?? "Nota"}</strong> · {n.autor} · <time dateTime={n.fecha} title={new Date(n.fecha).toLocaleString("es")}>{fecha(n.fecha)} ({hace(n.fecha)})</time>

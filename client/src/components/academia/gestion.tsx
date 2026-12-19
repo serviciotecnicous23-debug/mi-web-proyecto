@@ -100,7 +100,7 @@ function CajaPendiente({ p, alCerrar, alTerminar }: { p: Pendiente; alCerrar: ()
         <Button size="sm" variant="ghost" onClick={alCerrar} disabled={ocupado}>Cancelar</Button>
         {motivo.trim().length < 8 && <span className="text-xs text-muted-foreground self-center">El motivo pide al menos 8 letras.</span>}
       </div>
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
     </section>
   );
 }
@@ -126,7 +126,7 @@ function useAcciones() {
       }}
     />
   ) : aviso ? (
-    <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-200 flex items-start gap-2" role="status" data-testid="gestion-aviso">
+    <p className="rounded-xl border border-ac-bien-b/40 bg-ac-bien-f p-3 text-sm text-ac-bien-t flex items-start gap-2" role="status" data-testid="gestion-aviso">
       <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> <span>{aviso}</span>
     </p>
   ) : null;
@@ -136,7 +136,7 @@ function useAcciones() {
 function Seccion({ icono: Icono, titulo, children, testid }: { icono: typeof BookOpen; titulo: string; children: ReactNode; testid?: string }) {
   return (
     <section className="space-y-2" data-testid={testid}>
-      <h3 className="font-semibold flex items-center gap-2"><Icono className="w-4 h-4 text-orange-600" /> {titulo}</h3>
+      <h3 className="font-semibold flex items-center gap-2"><Icono className="w-4 h-4 text-ac-pri-texto" /> {titulo}</h3>
       {children}
     </section>
   );
@@ -152,7 +152,7 @@ function FilaComponente({ c, fija, alAjustar, alQuitar }: { c: ComponenteGestion
         <span className="font-medium">{c.texto}</span>
         <span className="block text-xs text-muted-foreground">Pesa {c.peso} %</span>
         {c.ajuste && (
-          <span className="block text-xs text-orange-700 dark:text-orange-300 mt-0.5">
+          <span className="block text-xs text-ac-pri-texto mt-0.5">
             Ajustada por {c.ajuste.por} el {fecha(c.ajuste.fecha)}: «{c.ajuste.motivo}»
           </span>
         )}
@@ -188,9 +188,9 @@ function TarjetaPrueba({ p, alAccion }: { p: PruebaGestion; alAccion: (accion: A
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         {p.fallos > 0 && <span className="inline-flex items-center gap-1"><CircleAlert className="w-3.5 h-3.5" /> {p.fallos} {p.fallos === 1 ? "fallo" : "fallos"}</span>}
-        {p.espera > 0 && <span className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300"><Hourglass className="w-3.5 h-3.5" /> Puede volver en {duracion(p.espera)}</span>}
+        {p.espera > 0 && <span className="inline-flex items-center gap-1 text-ac-pri-texto"><Hourglass className="w-3.5 h-3.5" /> Puede volver en {duracion(p.espera)}</span>}
         {p.pideRepaso && <span className="inline-flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> Pide volver a leer las lecciones</span>}
-        {p.enCurso && <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300"><Clock className="w-3.5 h-3.5" /> Tiene un intento en curso</span>}
+        {p.enCurso && <span className="inline-flex items-center gap-1 text-ac-info-t"><Clock className="w-3.5 h-3.5" /> Tiene un intento en curso</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         {(p.tipo === "final" || p.tipo === "integral") && (p.espera > 0 || p.pideRepaso) && (
@@ -209,7 +209,7 @@ function TarjetaPrueba({ p, alAccion }: { p: PruebaGestion; alAccion: (accion: A
           </Button>
         )}
         {p.enCurso && (
-          <Button size="sm" variant="outline" className="h-8 text-red-700 dark:text-red-300" onClick={() => alAccion("anular-en-curso", `Anular el intento en curso: ${minuscula(p.titulo)}`, "No cuenta: se borran sus respuestas de ese intento y puede empezarlo otra vez (con otras preguntas).", true)} data-testid="anular-en-curso">
+          <Button size="sm" variant="outline" className="h-8 text-ac-mal-t" onClick={() => alAccion("anular-en-curso", `Anular el intento en curso: ${minuscula(p.titulo)}`, "No cuenta: se borran sus respuestas de ese intento y puede empezarlo otra vez (con otras preguntas).", true)} data-testid="anular-en-curso">
             <CircleAlert className="w-3.5 h-3.5 mr-1" /> Anular el intento en curso
           </Button>
         )}
@@ -235,7 +235,7 @@ function PanelMateria({ alumnoId, nombre, g }: { alumnoId: number; nombre: strin
         <div className="rounded-xl bg-muted/50 p-3">
           <p className="text-xs text-muted-foreground">Certificado</p>
           {g.certificado ? (
-            <Link href={`/academia/certificado/${g.certificado.codigo}`} className={`font-semibold underline text-xs tracking-wider ${g.certificado.revocado ? "line-through text-red-600" : ""}`}>{g.certificado.codigo}</Link>
+            <Link href={`/academia/certificado/${g.certificado.codigo}`} className={`font-semibold underline text-xs tracking-wider ${g.certificado.revocado ? "line-through text-ac-mal-t" : ""}`}>{g.certificado.codigo}</Link>
           ) : <p className="font-semibold">—</p>}
         </div>
       </div>
@@ -319,7 +319,7 @@ function PanelMateria({ alumnoId, nombre, g }: { alumnoId: number; nombre: strin
             <Button
               size="sm"
               variant="outline"
-              className="text-red-700 dark:text-red-300"
+              className="text-ac-mal-t"
               onClick={() =>
                 abrir({
                   titulo: `Quitar la convalidación de «${m.titulo}»`,
@@ -356,7 +356,7 @@ function PanelMateria({ alumnoId, nombre, g }: { alumnoId: number; nombre: strin
         <ul className="divide-y divide-border/60 rounded-xl border border-border">
           {g.lecciones.map((l) => (
             <li key={l.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-              {l.completada ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-label="Completada" /> : <span className="w-4 h-4 rounded-full border border-border shrink-0" aria-label="Sin completar" />}
+              {l.completada ? <CheckCircle2 className="w-4 h-4 text-ac-bien-b shrink-0" aria-label="Completada" /> : <span className="w-4 h-4 rounded-full border border-border shrink-0" aria-label="Sin completar" />}
               <span className="flex-1 min-w-0">{l.n}. {l.titulo}</span>
               <Button
                 size="sm"
@@ -395,7 +395,7 @@ function PanelMateria({ alumnoId, nombre, g }: { alumnoId: number; nombre: strin
           <Button
             size="sm"
             variant="outline"
-            className="text-red-700 dark:text-red-300"
+            className="text-ac-mal-t"
             onClick={() => abrir({ titulo: `Dar de baja a ${nombre} de «${m.titulo}»`, detalle: "Su avance en las lecciones queda guardado por si vuelve.", peligro: true, confirmar: (motivo) => inscripcionEnMateria(alumnoId, m.id, { accion: "baja", motivo }) })}
             data-testid="baja-materia"
           >
@@ -414,12 +414,12 @@ export function GestionMateriaPanel({ alumnoId, nombre, materiaId, alCerrar }: {
     <Sheet open={!!materiaId} onOpenChange={(abierto) => !abierto && alCerrar()}>
       <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto" data-testid="gestion-materia">
         <SheetHeader className="text-left">
-          <SheetDescription className="data-label text-orange-600 dark:text-orange-300">{q.data ? `${q.data.materia.grupo} · ${nombre}` : nombre}</SheetDescription>
+          <SheetDescription className="data-label text-ac-pri-texto">{q.data ? `${q.data.materia.grupo} · ${nombre}` : nombre}</SheetDescription>
           <SheetTitle className="font-display text-2xl">{q.data?.materia.titulo ?? "Cargando la materia…"}</SheetTitle>
         </SheetHeader>
         <div className="mt-5">
           {q.isLoading && <p className="text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando…</p>}
-          {q.error && <p className="text-red-600 dark:text-red-400" role="alert">{q.error.message}</p>}
+          {q.error && <p className="text-ac-mal-t" role="alert">{q.error.message}</p>}
           {q.data && <PanelMateria alumnoId={alumnoId} nombre={nombre} g={q.data} />}
         </div>
       </SheetContent>
@@ -485,7 +485,7 @@ function Mensaje({ alumnoId, nombre }: { alumnoId: number; nombre: string }) {
         </Button>
         <span className="text-xs text-muted-foreground">{texto.length}/1000</span>
       </div>
-      {aviso && <p className={`text-sm ${aviso.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}`} role="status">{aviso.texto}</p>}
+      {aviso && <p className={`text-sm ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status">{aviso.texto}</p>}
     </div>
   );
 }
@@ -500,9 +500,9 @@ export function HerramientasAlumno({ d, alGestionar }: { d: AlumnoDetalle; alGes
   const nombre = d.fila.nombre;
   const grupos = [...new Set(g.inscribibles.map((x) => x.grupo))];
   return (
-    <section className="glass-card p-5 space-y-5 border border-orange-500/30" data-testid="herramientas-alumno">
+    <section className="glass-card p-5 space-y-5 border border-ac-pri/30" data-testid="herramientas-alumno">
       <div>
-        <h2 className="font-semibold flex items-center gap-2"><Settings2 className="w-4 h-4 text-orange-600" /> Herramientas de la Administración</h2>
+        <h2 className="font-semibold flex items-center gap-2"><Settings2 className="w-4 h-4 text-ac-pri-texto" /> Herramientas de la Administración</h2>
         <p className="text-sm text-muted-foreground mt-1">Cada cambio pide un motivo, queda en el historial y le llega a {nombre} en la campana. Para su nota, sus exámenes y sus lecciones, toca «Gestionar» en cada materia.</p>
       </div>
       {caja}
@@ -513,7 +513,7 @@ export function HerramientasAlumno({ d, alGestionar }: { d: AlumnoDetalle; alGes
           <Button
             size="sm"
             variant="outline"
-            className={`mt-2 ${g.retirado ? "" : "text-red-700 dark:text-red-300"}`}
+            className={`mt-2 ${g.retirado ? "" : "text-ac-mal-t"}`}
             onClick={() =>
               abrir(
                 g.retirado

@@ -188,13 +188,17 @@ html:root.dark[data-zona='academia'] .glass-card:hover {
   box-shadow: 0 8px 20px #00000047;
 }
 /* las etiquetas pequeñas en mayúsculas (data-label), con la letra de la interfaz en lugar de la de máquina de escribir
-   (sin capa, como la regla de la web que reemplaza; su color se queda) */
+   (sin capa, como la regla de la web que reemplaza). (18-dic) Su color: el de su clase (text-…) y, sin clase, el violeta
+   de @layer components de abajo; revert-layer deshace el naranja fijo de la web. */
 html[data-zona='academia'] .data-label,
 html[data-zona='academia'] .glass-pill {
   font-family: var(--font-ac-ui);
   font-weight: 700;
   font-size: 0.7rem;
   letter-spacing: 0.08em;
+}
+html[data-zona='academia'] .data-label {
+  color: revert-layer;
 }
 html[data-zona='academia'] .glass-pill {
   border-radius: 999px;
@@ -204,6 +208,11 @@ html[data-zona='academia'] th {
   font-family: var(--font-ac-ui);
   letter-spacing: 0.06em;
 }
+/* (18-dic) La barra de avance brilla en violeta, como su relleno (el sitio le pone un brillo naranja sin capa). */
+html[data-zona='academia'] .av-barra {
+  box-shadow: 0 0 8px color-mix(in oklab, var(--ac-pri) 45%, transparent);
+}
+
 /* (18-dic) Las pestañas: el sitio les pone (sin capa) letra de máquina, mayúsculas y el degradado de fuego al activa;
    en la academia vuelven a lo que digan sus clases (revert-layer deshace solo esa regla del sitio) y la activa es
    blanca con letra violeta. */
@@ -336,6 +345,10 @@ html.dark[data-zona='academia'] [role='tablist'] {
 }
 
 @layer components {
+  /* (18-dic) el color de las etiquetas pequeñas cuando no traen el suyo (en capa: sus clases text-… le ganan) */
+  html[data-zona='academia'] .data-label {
+    color: var(--ac-pri-texto);
+  }
   /* ---- letras */
   .ac-h-pantalla {
     font: 800 26px/32px var(--font-ac-titulo);

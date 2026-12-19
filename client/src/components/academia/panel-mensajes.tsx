@@ -49,7 +49,7 @@ function Opciones<T extends string>({ valor, opciones, cambiar, nombre }: { valo
           role="radio"
           aria-checked={valor === o.id}
           onClick={() => cambiar(o.id)}
-          className={`h-11 px-4 rounded-full border text-sm font-medium transition-colors ${valor === o.id ? "bg-orange-600 border-orange-600 text-white" : "bg-background hover:border-orange-500/60"}`}
+          className={`h-11 px-4 rounded-full border text-sm font-medium transition-colors ${valor === o.id ? "bg-ac-pri border-ac-pri text-white" : "bg-background hover:border-ac-pri"}`}
         >
           {o.texto}
         </button>
@@ -165,7 +165,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
       {ventana}
       <div>
         <h2 id="mensajes-escribir" className="font-display text-xl font-bold flex items-center gap-2">
-          <Send className="w-5 h-5 text-orange-600 dark:text-orange-300" aria-hidden="true" /> Escribir a los alumnos
+          <Send className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Escribir a los alumnos
         </h2>
         <p className="text-sm text-muted-foreground mt-1">Les llega en su academia, en la campana de avisos y en su teléfono si activó los avisos.</p>
       </div>
@@ -180,7 +180,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
                 role="radio"
                 aria-checked={plantilla === p.id}
                 onClick={() => elegirPlantilla(p.id)}
-                className={`h-11 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-colors ${plantilla === p.id ? "bg-orange-600 border-orange-600 text-white" : "bg-background hover:border-orange-500/60"}`}
+                className={`h-11 px-4 rounded-full border text-sm font-medium whitespace-nowrap transition-colors ${plantilla === p.id ? "bg-ac-pri border-ac-pri text-white" : "bg-background hover:border-ac-pri"}`}
                 data-testid={`plantilla-${p.id}`}
               >
                 {p.nombre}
@@ -211,7 +211,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
                     role="radio"
                     aria-checked={grupo === g.id}
                     onClick={() => setGrupo(g.id)}
-                    className={`w-full min-h-11 flex items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors ${grupo === g.id ? "border-orange-500 bg-orange-500/[0.08]" : "hover:border-orange-500/50"}`}
+                    className={`w-full min-h-11 flex items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors ${grupo === g.id ? "border-orange-500 bg-ac-pri-suave/40" : "hover:border-ac-pri"}`}
                     data-testid={`grupo-${g.id}`}
                   >
                     <span className={`w-4 h-4 rounded-full border-2 shrink-0 ${grupo === g.id ? "border-orange-600 bg-orange-600 shadow-[inset_0_0_0_3px_white] dark:shadow-[inset_0_0_0_3px_black]" : "border-muted-foreground/50"}`} aria-hidden="true" />
@@ -305,7 +305,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
       </Campo>
 
       {aviso && (
-        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`} role="status" data-testid="mensaje-aviso">
+        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-ac-mal-t"}`} role="status" data-testid="mensaje-aviso">
           {aviso.texto}
         </p>
       )}
@@ -330,7 +330,7 @@ function TarjetaLote({ l, enlaceAlumno, quitar }: { l: Lote; enlaceAlumno: (id: 
   return (
     <li className="rounded-xl border p-3.5" data-testid="mensaje-lote">
       <div className="flex items-start gap-3">
-        <span className="shrink-0 w-9 h-9 rounded-xl bg-orange-500/15 text-orange-700 dark:text-orange-300 flex items-center justify-center" aria-hidden="true">
+        <span className="shrink-0 w-9 h-9 rounded-xl bg-ac-pri-suave text-ac-pri-texto flex items-center justify-center" aria-hidden="true">
           <Icono className="w-[18px] h-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -351,12 +351,12 @@ function TarjetaLote({ l, enlaceAlumno, quitar }: { l: Lote; enlaceAlumno: (id: 
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         {l.filas.length > 1 && (
-          <button type="button" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto} className="inline-flex items-center gap-1 text-sm font-semibold text-orange-700 dark:text-orange-300 py-3 -my-3">
+          <button type="button" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto} className="inline-flex items-center gap-1 text-sm font-semibold text-ac-pri-texto py-3 -my-3">
             {abierto ? "Ocultar los alumnos" : "Ver los alumnos"} <ChevronDown className={`w-4 h-4 transition-transform ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
         )}
         {programado && (
-          <button type="button" onClick={() => quitar(l)} className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-400 py-3 -my-3" data-testid="mensaje-quitar">
+          <button type="button" onClick={() => quitar(l)} className="inline-flex items-center gap-1 text-sm font-semibold text-ac-mal-t py-3 -my-3" data-testid="mensaje-quitar">
             <Trash2 className="w-4 h-4" aria-hidden="true" /> No enviarlo
           </button>
         )}
@@ -413,9 +413,9 @@ function Enviados({ enviados, enlaceAlumno }: { enviados: MensajeEnviado[]; enla
     <section className="rounded-2xl border bg-card p-4 md:p-5" aria-labelledby="mensajes-enviados" data-testid="mensajes-enviados">
       {ventana}
       <h2 id="mensajes-enviados" className="font-display text-xl font-bold flex items-center gap-2">
-        <UsersRound className="w-5 h-5 text-orange-600 dark:text-orange-300" aria-hidden="true" /> Enviados y programados
+        <UsersRound className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Enviados y programados
       </h2>
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-2">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-2">{error}</p>}
       {lotes.length ? (
         <>
           <ul className="mt-3 space-y-2.5">
@@ -486,8 +486,8 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
     });
   const vista: AnuncioVista = { id: 0, tipo, titulo: titulo || "El título del anuncio", texto: texto || "Lo que quieres decir a todos los alumnos.", enlace: null, fijado, de: "", cargo: cargoDe("admin"), desde: new Date().toISOString(), hasta: null };
   const ESTADO: Record<NonNullable<AnuncioVista["estado"]>, { texto: string; clase: string }> = {
-    visible: { texto: "Se ve ahora", clase: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-    programado: { texto: "Programado", clase: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+    visible: { texto: "Se ve ahora", clase: "bg-ac-bien-f text-ac-bien-t" },
+    programado: { texto: "Programado", clase: "bg-ac-info-f text-ac-info-t" },
     vencido: { texto: "Ya no se ve", clase: "bg-muted text-muted-foreground" },
   };
   return (
@@ -495,7 +495,7 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
       {ventana}
       <div>
         <h2 id="mensajes-cartelera" className="font-display text-xl font-bold flex items-center gap-2">
-          <Megaphone className="w-5 h-5 text-orange-600 dark:text-orange-300" aria-hidden="true" /> Cartelera del salón
+          <Megaphone className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Cartelera del salón
         </h2>
         <p className="text-sm text-muted-foreground mt-1">Los anuncios que ven todos los alumnos en su salón (los dos primeros) y completos en «Mensajes y anuncios».</p>
       </div>
@@ -530,7 +530,7 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
         </div>
       )}
       {aviso && (
-        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`} role="status" data-testid="anuncio-aviso">
+        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-ac-mal-t"}`} role="status" data-testid="anuncio-aviso">
           {aviso.texto}
         </p>
       )}
@@ -551,7 +551,7 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
                       <span className={`rounded-full px-2 py-0.5 font-semibold ${est.clase}`}>{est.texto}</span>
                       {a.estado === "programado" && <span className="text-muted-foreground">{`Sale el ${horaCorta(a.desde)}`}</span>}
                       {a.hasta && a.estado !== "vencido" && <span className="text-muted-foreground">{`Hasta el ${horaCorta(a.hasta)}`}</span>}
-                      <button type="button" onClick={() => quitar(a)} className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 dark:text-red-400 py-3 -my-3 ml-auto" data-testid="anuncio-quitar">
+                      <button type="button" onClick={() => quitar(a)} className="inline-flex items-center gap-1 text-sm font-semibold text-ac-mal-t py-3 -my-3 ml-auto" data-testid="anuncio-quitar">
                         <Trash2 className="w-4 h-4" aria-hidden="true" /> Quitar
                       </button>
                     </div>
@@ -579,7 +579,7 @@ export function PanelMensajes({ enlaceAlumno }: { enlaceAlumno: (id: number) => 
   // (13-dic) desde «Necesitan ayuda» llega también el mensaje típico que va con su alerta
   const [inicialPlantilla] = useState(() => new URLSearchParams(window.location.search).get("plantilla"));
   if (q.isLoading) return <Cargando />;
-  if (!q.data) return <p className="text-sm text-red-600 dark:text-red-400">{q.error?.message ?? "No se pudo cargar."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudo cargar."}</p>;
   const d = q.data;
   return (
     <div className="space-y-5" data-testid="panel-mensajes">

@@ -74,7 +74,7 @@ export function useBajarAlAncla(listo: boolean) {
 
 function Obligatoria({ clave }: { clave: ClavePaso }) {
   return (
-    <span className="shrink-0 rounded-full bg-orange-500/15 text-orange-800 dark:text-orange-200 px-2 py-0.5 text-[11px] font-bold" data-testid="paso-obligatorio">
+    <span className="shrink-0 rounded-full bg-ac-pri-suave text-ac-pri-texto px-2 py-0.5 text-[11px] font-bold" data-testid="paso-obligatorio">
       {clave === "practicas" ? "Obligatorias" : clave === "versiculo" ? "Obligatorio" : "Obligatoria"}
     </span>
   );
@@ -85,9 +85,9 @@ function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: bo
   // (la marca: hecho con su visto, lo que toca con su ícono encendido, lo cerrado con candado)
   const marca =
     p.estado === "hecho" ? (
-      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+      <CheckCircle2 className="w-5 h-5 text-ac-bien-t" aria-hidden />
     ) : p.estado === "abierto" ? (
-      <Icono className={`w-[18px] h-[18px] ${actual ? "text-white" : "text-orange-600 dark:text-orange-400"}`} aria-hidden />
+      <Icono className={`w-[18px] h-[18px] ${actual ? "text-white" : "text-ac-pri-texto"}`} aria-hidden />
     ) : (
       <Lock className="w-4 h-4 text-muted-foreground" aria-hidden />
     );
@@ -97,20 +97,20 @@ function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: bo
         <span
           className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
             p.estado === "hecho"
-              ? "bg-emerald-500/12"
+              ? "bg-ac-bien-f"
               : actual
-                ? "bg-gradient-to-br from-orange-500 to-amber-500 shadow-[0_6px_16px_-6px_rgba(234,88,12,0.8)]"
+                ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] shadow-[0_6px_16px_-6px_rgba(101,55,179,0.7)]"
                 : p.estado === "abierto"
-                  ? "bg-orange-500/12 ring-1 ring-orange-500/40"
+                  ? "bg-ac-pri-suave ring-1 ring-ac-pri/40"
                   : "bg-muted"
           }`}
         >
           {marca}
         </span>
-        {!ultimo && <span className={`w-0.5 flex-1 min-h-3 mt-1 rounded-full ${p.estado === "hecho" ? "bg-emerald-500/40" : "bg-border"}`} aria-hidden />}
+        {!ultimo && <span className={`w-0.5 flex-1 min-h-3 mt-1 rounded-full ${p.estado === "hecho" ? "bg-ac-bien-b/50" : "bg-border"}`} aria-hidden />}
       </span>
       <span className="flex-1 min-w-0 pb-4">
-        {actual && <span className="block text-[11px] font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300">Lo que sigue</span>}
+        {actual && <span className="block text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto">Lo que sigue</span>}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className={`font-semibold leading-snug ${p.estado === "cerrado" ? "text-muted-foreground" : ""}`}>{p.titulo}</span>
           {p.obligatorio && p.estado !== "hecho" && (p.clave === "practicas" || p.clave === "final" || p.clave === "versiculo") && <Obligatoria clave={p.clave} />}
@@ -124,7 +124,7 @@ function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: bo
           <span role="list" className={`mt-1 block space-y-0.5 text-sm leading-snug ${actual ? "text-foreground" : "text-muted-foreground"}`} data-testid={`ruta-faltan-${p.clave}`}>
             {p.faltan.map((f) => (
               <span key={f} role="listitem" className="flex items-start gap-2">
-                <span aria-hidden className="mt-[0.45em] w-1.5 h-1.5 shrink-0 rounded-full bg-orange-500/70" />
+                <span aria-hidden className="mt-[0.45em] w-1.5 h-1.5 shrink-0 rounded-full bg-ac-pri/60" />
                 <span className="min-w-0">{f}</span>
               </span>
             ))}
@@ -188,14 +188,14 @@ export function CaminoParaAprobar({ ruta, conBoton = true }: { ruta: RutaMateria
       data-testid="ruta-materia"
     >
       <h2 id="ruta-titulo" className="font-display text-lg font-bold leading-tight flex items-center gap-2">
-        <Compass className="w-5 h-5 text-orange-500 shrink-0" /> Tu camino para aprobar
+        <Compass className="w-5 h-5 text-ac-fuego shrink-0" /> Tu camino para aprobar
       </h2>
       <div className="mt-2">
         <BarraAvance valor={hechos} de={total} etiqueta={total === 1 ? `${hechos} de 1 paso que pide el examen` : `${hechos} de ${total} pasos que pide el examen`} />
       </div>
       {conBoton && ruta.siguiente && (
         <div className="mt-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-orange-700 dark:text-orange-300 mb-1.5">Lo que sigue</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-ac-pri-texto mb-1.5">Lo que sigue</p>
           <BotonSiguiente paso={ruta.siguiente} />
         </div>
       )}
@@ -219,7 +219,7 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
   return (
     <section className="mt-6 rounded-3xl border border-border bg-card p-4" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
       <h2 id="sigue-titulo" className="font-bold flex items-center gap-2">
-        <Compass className="w-5 h-5 text-orange-500 shrink-0" /> Lo que sigue
+        <Compass className="w-5 h-5 text-ac-fuego shrink-0" /> Lo que sigue
       </h2>
       {ruta?.aprobada ? (
         <p className="mt-1 text-sm text-muted-foreground">Ya aprobaste esta materia: repasa y practica cuando quieras.</p>
@@ -237,7 +237,7 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
           className="min-h-11 rounded-xl border-2 border-border px-3 py-2 inline-flex items-center gap-2 text-sm font-semibold hover:bg-muted/60 transition"
           data-testid="sigue-materia"
         >
-          <BookOpen className="w-4 h-4 shrink-0 text-orange-600" aria-hidden />
+          <BookOpen className="w-4 h-4 shrink-0 text-ac-pri-texto" aria-hidden />
           <span className="min-w-0 flex flex-col">
             <span>Ver la materia</span>
             <span className="truncate text-xs font-normal text-muted-foreground">{materia}</span>
@@ -248,7 +248,7 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
           className="min-h-11 rounded-xl border-2 border-border px-3 py-2 inline-flex items-center gap-2 text-sm font-semibold hover:bg-muted/60 transition"
           data-testid="sigue-salon"
         >
-          <DoorOpen className="w-4 h-4 shrink-0 text-orange-600" aria-hidden />
+          <DoorOpen className="w-4 h-4 shrink-0 text-ac-pri-texto" aria-hidden />
           <span>Volver a mi salón</span>
         </Link>
       </div>
@@ -268,12 +268,12 @@ export function PasoCorto({ ruta, leccion }: { ruta: RutaMateria | null; leccion
   return (
     <IrAlPaso
       href={p.href}
-      className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline min-w-0"
+      className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline min-w-0"
       testId="salon-materia-sigue"
     >
       <Icono className="w-4 h-4 shrink-0" /> <span className="truncate">{texto}</span>
       {p.obligatorio && p.clave === "final" && (
-        <span className="shrink-0 rounded-full bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-bold">Obligatoria</span>
+        <span className="shrink-0 rounded-full bg-ac-pri-suave px-1.5 py-0.5 text-[10px] font-bold">Obligatoria</span>
       )}
     </IrAlPaso>
   );
