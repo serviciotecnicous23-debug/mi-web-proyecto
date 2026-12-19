@@ -73,7 +73,7 @@ const TAM = {
 } as const;
 
 /**
- * La ficha de un ícono: un degradado de fuego con brillo arriba. `fuerte`: la llena (para los títulos); si no, suave
+ * La ficha de un ícono: (18-dic) el violeta de la academia con brillo arriba. `fuerte`: la llena (para los títulos); si no, suave
  * (para las filas y los accesos). Dentro de un `group`, al pasar el dedo o el ratón el ícono se mueve un poco.
  */
 export function FichaIcono({ icono: I, tam = "md", fuerte = false, className = "" }: { icono: ComponentType<{ className?: string }>; tam?: keyof typeof TAM; fuerte?: boolean; className?: string }) {
@@ -82,8 +82,8 @@ export function FichaIcono({ icono: I, tam = "md", fuerte = false, className = "
     <span
       className={`relative shrink-0 flex items-center justify-center overflow-hidden ${t.caja} ${
         fuerte
-          ? "bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-white shadow-[0_6px_16px_-6px_rgba(234,88,12,0.7)]"
-          : "bg-gradient-to-br from-orange-500/25 via-amber-400/15 to-orange-600/5 text-ac-pri-texto ring-1 ring-inset ring-orange-500/25"
+          ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white shadow-[0_6px_16px_-6px_rgba(101,55,179,0.6)]"
+          : "bg-ac-pri-suave text-ac-pri-texto ring-1 ring-inset ring-ac-pri/20"
       } ${className}`}
       aria-hidden="true"
     >

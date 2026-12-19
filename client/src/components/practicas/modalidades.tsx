@@ -41,7 +41,7 @@ export function EscaleraDePremios({ total, escalon }: { total: number; escalon: 
               transition={aqui && !quieto ? { duration: 1.6, repeat: Infinity, repeatType: "reverse" } : { duration: 0 }}
               className={`w-10 rounded-lg flex items-end justify-center pb-1 text-[12px] font-black tabular-nums ${
                 aqui
-                  ? "bg-gradient-to-t from-orange-600 to-amber-400 text-white ring-2 ring-ac-oro"
+                  ? "bg-gradient-to-t from-[#de431d] via-[#ff8a24] to-[#ffda70] text-[#3a1500] ring-2 ring-ac-oro"
                   : pasado
                     ? "bg-ac-oro/15 text-ac-casi-t "
                     : seguro
@@ -102,7 +102,7 @@ export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: n
   const seguro = escalon > 0 && segurosConcurso(total).includes(escalon);
   const premio = premioDe(escalon, total);
   return (
-    <span className={`${chip} ${escalon ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={`Premio del concurso: ${premio} puntos${seguro ? ", asegurado" : ""}`} data-testid="concurso">
+    <span className={`${chip} ${escalon ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500]" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={`Premio del concurso: ${premio} puntos${seguro ? ", asegurado" : ""}`} data-testid="concurso">
       <Trophy className="w-3.5 h-3.5" />
       {premio}
       {seguro && <ShieldCheck className="w-3.5 h-3.5" />}
@@ -112,7 +112,7 @@ export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: n
 
 export function RuletaDeArriba({ clave }: { clave: ClaveDesafio | null }) {
   return (
-    <span className={`${chip} ${clave === "oro" ? "bg-gradient-to-r from-yellow-300 to-amber-500 text-ac-casi-t" : clave ? "bg-ac-oro text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
+    <span className={`${chip} ${clave === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : clave ? "bg-ac-oro text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
       <ShipWheel className="w-3.5 h-3.5" />
       {clave ? DESAFIOS[clave].corto : ""}
     </span>
@@ -201,7 +201,7 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
       </p>
       <h2 className="mt-1 text-[26px] font-black leading-tight">{estado === "hecha" ? (oro ? "¡Pregunta de oro!" : "¡Te tocó un desafío!") : "Gira la ruleta"}</h2>
       <div className="relative mx-auto mt-4 w-[248px] h-[248px] max-w-full">
-        <span aria-hidden className="absolute left-1/2 -top-1 -translate-x-1/2 z-10 w-0 h-0 border-x-[13px] border-x-transparent border-t-[22px] border-t-rose-600 drop-shadow" />
+        <span aria-hidden className="absolute left-1/2 -top-1 -translate-x-1/2 z-10 w-0 h-0 border-x-[13px] border-x-transparent border-t-[22px] border-t-[#de431d] drop-shadow" />
         <motion.div
           className="w-full h-full"
           initial={false}
@@ -211,18 +211,18 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
         >
           <Rueda />
         </motion.div>
-        <span aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-orange-700">
+        <span aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-ac-pri-texto">
           <ShipWheel className="w-6 h-6" />
         </span>
       </div>
       {estado === "hecha" ? (
         <motion.div initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div
-            className={`mt-5 mx-auto max-w-sm rounded-2xl border-2 px-4 py-3 text-left flex items-start gap-3 ${oro ? "border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40" : "border-ac-oro/60 bg-ac-oro/15 "}`}
+            className={`mt-5 mx-auto max-w-sm rounded-2xl border-2 px-4 py-3 text-left flex items-start gap-3 ${oro ? "border-ac-oro bg-ac-casi-f" : "border-ac-oro/60 bg-ac-oro/15"}`}
             role="status"
             data-testid="desafio"
           >
-            <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center text-lg font-black ${oro ? "bg-gradient-to-br from-yellow-300 to-amber-500 text-ac-casi-t" : "bg-ac-oro text-white"}`}>
+            <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center text-lg font-black ${oro ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-oro text-white"}`}>
               {oro ? <Star className="w-6 h-6" fill="currentColor" fillOpacity={0.35} /> : d.corto}
             </span>
             <div>
@@ -363,8 +363,8 @@ export function PantallaCajas({
                       : undefined
               }
               className={`relative min-h-[112px] rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center overflow-visible ${
-                abrir[k] ? "bg-gradient-to-br from-amber-400 to-orange-600 text-white shadow-md shadow-orange-500/25" : "bg-ac-sup-2 text-ac-texto-2 border-2 border-dashed border-ac-borde"
-              } ${sigue ? "ring-4 ring-ac-oro/70" : ""} ${esta ? "z-10 ring-4 ring-yellow-200" : ""}`}
+                abrir[k] ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white shadow-md shadow-[#6537b3]/25" : "bg-ac-sup-2 text-ac-texto-2 border-2 border-dashed border-ac-borde"
+              } ${sigue ? "ring-4 ring-ac-oro/70" : ""} ${esta ? "z-10 ring-4 ring-ac-oro/50" : ""}`}
               aria-label={abrir[k] ? `Abrir la caja ${k + 1}` : `Caja ${k + 1}: ${porque[k] ?? "cerrada"}`}
               data-testid={`caja-${k}`}
             >

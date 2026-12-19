@@ -20,7 +20,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "nu
 
 function Dato({ valor, texto, destacado = false }: { valor: string | number; texto: string; destacado?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-3 text-center ${destacado ? "border-amber-400/70 bg-ac-casi-f" : "border-border bg-card"}`}>
+    <div className={`rounded-2xl border p-3 text-center ${destacado ? "border-ac-oro/60 bg-ac-casi-f" : "border-border bg-card"}`}>
       <p className={`text-2xl font-black tabular-nums ${destacado ? "text-ac-oro" : ""}`}>{valor}</p>
       <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{texto}</p>
     </div>
@@ -51,14 +51,14 @@ export default function AcademiaHonorAlumno() {
               {marcoDe(p.logros?.aspecto) ? (
                 <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={72} />
               ) : (
-                <span className="shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 p-[3px] shadow-lg">
+                <span className="shrink-0 rounded-full bg-[linear-gradient(135deg,#9161da,#6537b3)] p-[3px] shadow-lg">
                   <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={66} />
                 </span>
               )}
               <div className="min-w-0">
                 <h1 className="font-display text-2xl font-bold leading-tight">
                   {p.nombre}
-                  {p.propio && <span className="ml-2 align-middle rounded-full bg-amber-500 text-white px-2 py-0.5 text-[11px] font-bold">Tú</span>}
+                  {p.propio && <span className="ml-2 align-middle rounded-full bg-ac-pri text-white px-2 py-0.5 text-[11px] font-bold">Tú</span>}
                 </h1>
                 <TituloPersonaje aspecto={p.logros?.aspecto} className="text-sm" lineas={2} />
                 <p className="text-sm text-muted-foreground leading-snug">{p.estatusTexto}</p>
@@ -68,7 +68,7 @@ export default function AcademiaHonorAlumno() {
             <p className="mt-2 text-xs text-muted-foreground">En la academia desde el {fecha(p.desde)}.</p>
 
             {p.puesto != null && (
-              <div className="mt-4 rounded-3xl bg-gradient-to-r from-yellow-400 to-amber-600 text-white p-4 flex items-center gap-3 shadow-md" data-testid="perfil-puesto">
+              <div className="mt-4 rounded-3xl bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500] p-4 flex items-center gap-3 shadow-md" data-testid="perfil-puesto">
                 <Trophy className="w-9 h-9 shrink-0" />
                 <div>
                   <p className="text-xl font-black leading-tight">Puesto {p.puesto} en la academia</p>
@@ -91,7 +91,7 @@ export default function AcademiaHonorAlumno() {
                 <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-ac-fuego" /> Niveles completos</h2>
                 <div className="flex flex-wrap gap-2">
                   {p.niveles.map((n) => (
-                    <span key={n.nivel} className={`rounded-full px-3 py-1 text-sm font-bold ${n.honores ? "bg-gradient-to-r from-yellow-400 to-amber-600 text-white" : "bg-muted"}`}>
+                    <span key={n.nivel} className={`rounded-full px-3 py-1 text-sm font-bold ${n.honores ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-muted"}`}>
                       Nivel {n.nivel}{n.honores ? " · con honores" : ""}
                     </span>
                   ))}
@@ -105,7 +105,7 @@ export default function AcademiaHonorAlumno() {
 
             <section className="mt-2" data-testid="perfil-logros">
               <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-ac-fuego" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
-              <div className="rounded-3xl border border-amber-300/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-3 flex gap-3 items-center">
+              <div className="rounded-3xl border border-ac-oro/40 bg-ac-casi-f p-3 flex gap-3 items-center">
                 <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
                   <Personaje2D
                     aspecto={p.logros?.aspecto}

@@ -104,7 +104,7 @@ export function DetallePracticas({ id, volver }: { id: string; volver?: () => vo
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-bold">Lección {l.n}: {l.titulo}</p>
             {l.actividades.length > 0 && (
-              <Link href={`/academia/practica/${l.id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-orange-600 text-white text-sm font-semibold" data-testid={`probar-${l.id}`}><Play className="w-4 h-4" /> Probar como alumno</Link>
+              <Link href={`/academia/practica/${l.id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-ac-pri text-white text-sm font-semibold" data-testid={`probar-${l.id}`}><Play className="w-4 h-4" /> Probar como alumno</Link>
             )}
           </div>
           {l.actividades.length === 0 ? (
@@ -180,7 +180,7 @@ function EditorPesos({ nivel, p, alGuardar }: { nivel: string; p: { actual: Peso
         <span className={`text-xs font-semibold ${suma === 100 ? "text-ac-bien-t " : "text-ac-mal-t"}`}>Suman {suma}</span>
         <span className="flex-1" />
         <button type="button" onClick={() => enviar(true)} disabled={guardando} className="h-9 px-3 rounded-full text-xs border border-ac-borde">Los de siempre</button>
-        <button type="button" onClick={() => enviar()} disabled={guardando || suma !== 100} className="h-9 px-3 rounded-full text-xs bg-orange-600 text-white font-semibold disabled:opacity-50 inline-flex items-center gap-1"><Save className="w-3.5 h-3.5" /> Guardar</button>
+        <button type="button" onClick={() => enviar()} disabled={guardando || suma !== 100} className="h-9 px-3 rounded-full text-xs bg-ac-pri text-white font-semibold disabled:opacity-50 inline-flex items-center gap-1"><Save className="w-3.5 h-3.5" /> Guardar</button>
       </div>
     </div>
   );

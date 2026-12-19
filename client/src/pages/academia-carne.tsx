@@ -153,7 +153,7 @@ export default function AcademiaCarne() {
         <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><IdCard className="w-8 h-8 text-ac-fuego" /> Mi carné</h1>
         <p className="text-sm text-muted-foreground mb-5">Tu carné de estudiante de la academia, con su código QR para verificarlo.</p>
         {donde.enApp && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm mb-4 flex gap-2.5" role="note" data-testid="carne-aviso-app">
+          <div className="rounded-xl border border-ac-casi-b/50 bg-ac-casi-f p-3 text-sm mb-4 flex gap-2.5" role="note" data-testid="carne-aviso-app">
             <Info className="w-4 h-4 mt-0.5 shrink-0 text-ac-oro" />
             <p>
               Estás en el navegador de una app (Facebook, Instagram, WhatsApp…), donde a veces las descargas no funcionan. Si no se descarga, abre

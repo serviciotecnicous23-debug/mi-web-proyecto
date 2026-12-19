@@ -843,7 +843,7 @@ export function Memoria({ vista, correccion, bloqueado, alEnviar, alSeguir }: Pr
                   <motion.span
                     key="dorso"
                     {...voltear}
-                    className="absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow-md"
+                    className="absolute inset-0 rounded-2xl bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white flex items-center justify-center shadow-md"
                     aria-hidden
                   >
                     <Flame className="w-7 h-7 opacity-90" fill="currentColor" fillOpacity={0.3} />
@@ -1058,7 +1058,7 @@ export function Atrapalas({ vista, correccion, bloqueado, alEnviar }: PropsPieza
 
 function Cartel({ pregunta, grupo }: { pregunta: string | null; grupo: string }) {
   return (
-    <div className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white px-4 py-3 shadow-md">
+    <div className="rounded-2xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-4 py-3 shadow-md">
       {pregunta && <p className="text-[13px] opacity-90 leading-snug">{pregunta}</p>}
       <p className="text-[11px] font-bold uppercase tracking-wide opacity-90 mt-0.5 flex items-center gap-1">
         <HandGrab className="w-3.5 h-3.5" /> Atrapa solo las que son
@@ -1174,7 +1174,7 @@ export function Adivina({ vista, correccion, bloqueado, alEnviar }: PropsPieza<V
       </div>
       <div className="mt-4 flex items-center justify-center gap-3" aria-label={`Aceite de la lámpara: ${quedan} de ${vista.gotas} gotas`} data-testid="lampara">
         <Flame
-          className={`w-9 h-9 transition-transform ${quedan ? "text-orange-500" : "text-ac-texto-2/40"}`}
+          className={`w-9 h-9 transition-transform ${quedan ? "text-ac-fuego" : "text-ac-texto-2/40"}`}
           style={{ transform: `scale(${quedan ? 0.6 + (0.4 * quedan) / vista.gotas : 0.55})` }}
           fill="currentColor"
           fillOpacity={quedan ? 0.35 : 0}
@@ -1218,7 +1218,7 @@ type Recorrido = { verdadera: string; falsa: string; acierto: boolean; explica: 
 function CaminoDelLaberinto({ pasados, paso, pasos, actual }: { pasados: boolean[]; paso: number; pasos: number; actual: boolean | null }) {
   const quieto = useReducedMotion();
   const estados = Array.from({ length: pasos }, (_, k) => (k < pasados.length ? pasados[k] : k === paso ? actual : null));
-  const tramo = (lleno: boolean) => <span aria-hidden className={`flex-1 h-1.5 min-w-[10px] rounded-full ${lleno ? "bg-gradient-to-r from-amber-400 to-orange-500" : "bg-ac-texto/12"}`} />;
+  const tramo = (lleno: boolean) => <span aria-hidden className={`flex-1 h-1.5 min-w-[10px] rounded-full ${lleno ? "bg-[linear-gradient(90deg,#ffda70,#ff8a24)]" : "bg-ac-texto/12"}`} />;
   const salio = estados.every((x) => x != null);
   return (
     <div className="rounded-2xl border-2 border-ac-borde bg-ac-sup px-3 py-2.5" role="img" aria-label={`Cruce ${paso + 1} de ${pasos} del laberinto`} data-testid="camino-laberinto">
@@ -1240,7 +1240,7 @@ function CaminoDelLaberinto({ pasados, paso, pasos, actual }: { pasados: boolean
                   : x === false
                     ? "border-ac-mal-b bg-ac-mal-b text-white"
                     : k === paso
-                      ? "border-ac-pri bg-ac-pri-suave text-orange-600  "
+                      ? "border-ac-pri bg-ac-pri-suave text-ac-pri-texto"
                       : "border-ac-texto/20 bg-ac-fondo text-ac-texto-2"
               }`}
             >
@@ -1370,11 +1370,11 @@ function PistaDeCarrera({ aciertos, pasos, segundos }: { aciertos: number; pasos
       <div className="flex items-center gap-2">
         <div className="relative flex-1 h-8" role="img" aria-label={`La llama lleva ${aciertos} de ${pasos} aciertos`}>
           <span aria-hidden className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-ac-texto/10" />
-          <motion.span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" initial={false} animate={{ width: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }} />
+          <motion.span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-[linear-gradient(90deg,#ffda70,#ff8a24,#de431d)]" initial={false} animate={{ width: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }} />
           {Array.from({ length: Math.max(0, pasos - 1) }, (_, k) => (
             <span key={k} aria-hidden className="absolute top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full bg-ac-fondo" style={{ left: `calc(${((k + 1) * 100) / pasos}% - 1.5px)` }} />
           ))}
-          <motion.span aria-hidden className="absolute top-1/2 text-orange-500 drop-shadow" style={{ translateY: "-50%", translateX: "-50%" }} initial={false} animate={{ left: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }}>
+          <motion.span aria-hidden className="absolute top-1/2 text-ac-fuego drop-shadow" style={{ translateY: "-50%", translateX: "-50%" }} initial={false} animate={{ left: `${pct}%` }} transition={quieto ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 18 }}>
             <Flame className="w-7 h-7" fill="currentColor" fillOpacity={0.35} />
           </motion.span>
         </div>
@@ -1457,10 +1457,10 @@ export function Carrera({ vista, correccion, bloqueado, alEnviar, alSeguir }: Pr
               animate={{ opacity: 1, x: 0 }}
               exit={quieto ? undefined : { opacity: 0, x: 48 }}
               transition={{ duration: 0.22 }}
-              className="mt-1 rounded-3xl border-2 border-violet-400/60 bg-violet-500/10 px-4 py-3"
+              className="mt-1 rounded-3xl border-2 border-ac-pri/40 bg-ac-pri-suave/60 px-4 py-3"
               data-testid="carrera-idea"
             >
-              <p className="text-[11px] font-bold uppercase tracking-wide text-violet-700 dark:text-violet-300">En la pista: ¿qué va con esto?</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto">En la pista: ¿qué va con esto?</p>
               <p className="text-xl font-black leading-snug">{vista.idea}</p>
             </motion.div>
           </AnimatePresence>

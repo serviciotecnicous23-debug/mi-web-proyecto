@@ -146,7 +146,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
             width={VISTA * 2}
             height={(VISTA * 2) / PROPORCION}
             style={{ width: VISTA, height: VISTA / PROPORCION, touchAction: "none" }}
-            className="rounded-xl border-2 border-orange-500 cursor-grab active:cursor-grabbing bg-muted"
+            className="rounded-xl border-2 border-ac-pri cursor-grab active:cursor-grabbing bg-muted"
             onPointerDown={tocar}
             onPointerMove={mover}
             onPointerUp={soltar}
@@ -161,7 +161,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
               <input
                 type="range" min={1} max={3} step={0.01} value={enc.zoom}
                 onChange={(e) => setEnc(limitar(img, { ...enc, zoom: Number(e.target.value) }))}
-                className="w-full accent-orange-600" data-testid="foto-carne-zoom"
+                className="w-full accent-[#6537b3]" data-testid="foto-carne-zoom"
               />
             </label>
             <div className="flex flex-wrap gap-2">
@@ -175,8 +175,8 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-4">
-          <div className="w-16 h-20 rounded-lg overflow-hidden bg-orange-200 dark:bg-orange-900/60 border border-ac-pri/30 flex items-center justify-center shrink-0">
-            {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <span className="font-bold text-orange-800 dark:text-orange-200">{iniciales}</span>}
+          <div className="w-16 h-20 rounded-lg overflow-hidden bg-ac-pri-suave border border-ac-pri/30 flex items-center justify-center shrink-0">
+            {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <span className="font-bold text-ac-pri-texto">{iniciales}</span>}
           </div>
           <div className="flex-1">
             <p className="text-sm" data-testid="foto-carne-estado">{propia ? "Tienes tu foto en el carné." : foto ? "Tu carné usa la foto de tu perfil." : "Tu carné muestra tus iniciales."}</p>

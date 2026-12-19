@@ -294,7 +294,7 @@ export default function AcademiaPage() {
       {/* ═══ PORTADA ═══ */}
       <section className="relative overflow-hidden section-aurora pt-12 pb-12 md:pt-16 md:pb-14">
         <div className="hero-grid-bg absolute inset-0" />
-        <div className="glow-orb w-[420px] h-[420px] -top-40 left-1/2 -translate-x-1/2 bg-orange-600/20" />
+        <div className="glow-orb w-[420px] h-[420px] -top-40 left-1/2 -translate-x-1/2 bg-ac-pri/15" />
         <motion.div className="relative z-10 max-w-5xl mx-auto px-4 text-center" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           {e.conSesion && <PestanasClases actual="academia" className="mb-8" />}
           <span className="glass-pill inline-flex items-center gap-2 mb-5 text-xs"><EmblemaAcademia animado className="w-5 h-5" /> Instituto de formación ministerial</span>
@@ -328,7 +328,7 @@ export default function AcademiaPage() {
                   </span>
                 </>
               );
-              const clase = "group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
+              const clase = "group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco";
               return c.href.startsWith("/academia")
                 ? <Link key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</Link>
                 : <a key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;

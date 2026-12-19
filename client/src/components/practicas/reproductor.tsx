@@ -303,7 +303,7 @@ function EscaleraDeArriba({ escalon }: { escalon: number }) {
           key={k}
           initial={false}
           animate={{ scale: !quieto && k === escalon - 1 ? [1, 1.25, 1] : 1 }}
-          className={`w-[7px] rounded-sm ${k < escalon ? "bg-gradient-to-t from-orange-500 to-amber-400" : "bg-ac-texto/15"}`}
+          className={`w-[7px] rounded-sm ${k < escalon ? "bg-gradient-to-t from-[#de431d] via-[#ff8a24] to-[#ffda70]" : "bg-ac-texto/15"}`}
           style={{ height: `${8 + k * 4.5}px` }}
         />
       ))}
@@ -315,7 +315,7 @@ function RachaDeArriba({ seguidas }: { seguidas: number }) {
   const x = multiplicador(seguidas);
   return (
     <span
-      className={`shrink-0 h-7 px-2 rounded-full flex items-center gap-0.5 text-[13px] font-black tabular-nums ${x === 3 ? "bg-gradient-to-r from-orange-500 to-red-600 text-white" : x === 2 ? "bg-ac-pri text-white" : "bg-ac-texto/10 text-ac-texto-2"}`}
+      className={`shrink-0 h-7 px-2 rounded-full flex items-center gap-0.5 text-[13px] font-black tabular-nums ${x === 3 ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500]" : x === 2 ? "bg-ac-pri text-white" : "bg-ac-texto/10 text-ac-texto-2"}`}
       aria-label={`Racha de ${seguidas}: tus puntos valen por ${x}`}
       data-testid="racha"
     >
@@ -1376,7 +1376,7 @@ export function Reproductor({
                 </div>
                 {claveDesafio && (
                   <p
-                    className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${claveDesafio === "oro" ? "bg-gradient-to-r from-yellow-300 to-amber-400 text-ac-pri-texto" : "bg-ac-pri-suave text-ac-pri-texto "}`}
+                    className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${claveDesafio === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-pri-suave text-ac-pri-texto "}`}
                     data-testid="desafio-actividad"
                   >
                     <ShipWheel className="w-3.5 h-3.5 shrink-0" /> {claveDesafio === "oro" ? DESAFIOS.oro.breve : `Desafío: ${DESAFIOS[claveDesafio].breve}`}
@@ -1503,7 +1503,7 @@ export function Reproductor({
             initial={{ opacity: 0, scale: 0.6, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: -20 }}
-            className="pointer-events-none fixed left-1/2 top-24 -translate-x-1/2 z-[80] rounded-full bg-gradient-to-r from-amber-500 to-red-500 text-white px-5 py-2 font-black text-lg shadow-xl flex items-center gap-2 whitespace-nowrap"
+            className="pointer-events-none fixed left-1/2 top-24 -translate-x-1/2 z-[80] rounded-full bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-5 py-2 font-black text-lg shadow-xl flex items-center gap-2 whitespace-nowrap"
             aria-live="polite"
           >
             <Flame className="w-5 h-5" fill="currentColor" /> {festejo}
@@ -1524,11 +1524,11 @@ export function Reproductor({
             aria-live="polite"
             data-testid="anuncio-ultima"
           >
-            <span className="rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 px-7 py-3.5 text-white shadow-[0_18px_50px_-10px_rgba(234,88,12,0.75)] flex items-center gap-2.5">
+            <span className="rounded-3xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-7 py-3.5 shadow-[0_18px_50px_-10px_rgba(222,67,29,0.6)] flex items-center gap-2.5">
               <LlamaViva nivel={3} className="w-9 h-9" />
               <span className="text-left leading-tight">
                 <span className="block text-[28px] font-black">¡La última!</span>
-                <span className="block text-sm font-semibold text-white/90">Termina con todo</span>
+                <span className="block text-sm font-semibold opacity-85">Termina con todo</span>
               </span>
             </span>
           </motion.div>
@@ -1573,7 +1573,7 @@ export function Reproductor({
                   animate={{ scale: 1, opacity: 1 }}
                   exit={quieto ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 320, damping: 20 }}
-                  className="text-[110px] font-black leading-none tabular-nums bg-gradient-to-b from-amber-400 to-red-600 bg-clip-text text-transparent"
+                  className="text-[110px] font-black leading-none tabular-nums bg-gradient-to-b from-[#ff8a24] to-[#de431d] bg-clip-text text-transparent"
                   aria-live="assertive"
                 >
                   {cuenta > 0 ? cuenta : "¡Ya!"}

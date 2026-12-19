@@ -94,7 +94,7 @@ export default function AcademiaTutorRepaso() {
               {alDia}
             </p>
             <div className="mt-5 flex flex-col items-center gap-2">
-              <Link href={volver} onClick={alVolver(volver)} className="inline-flex h-12 px-6 items-center gap-2 rounded-2xl font-bold text-white bg-gradient-to-r from-sky-600 to-indigo-600">
+              <Link href={volver} onClick={alVolver(volver)} className="ac-btn h-12 px-6 gap-2">
                 <HeartHandshake className="w-5 h-5" aria-hidden="true" /> Volver a mi tutor
               </Link>
               <Link href="/academia/practicar" onClick={alVolver("/academia/practicar")} className="inline-flex h-11 px-6 items-center rounded-2xl font-semibold border-2 border-border">
@@ -114,7 +114,7 @@ export default function AcademiaTutorRepaso() {
                   setEnPausa(false);
                   void abrir({ ...pedido, retomar: true });
                 }}
-                className="inline-flex h-12 px-6 items-center gap-2 rounded-2xl font-bold text-white bg-gradient-to-r from-sky-600 to-indigo-600"
+                className="ac-btn h-12 px-6 gap-2"
                 data-testid="seguir-repaso"
               >
                 <Play className="w-5 h-5" aria-hidden="true" /> Seguir el repaso

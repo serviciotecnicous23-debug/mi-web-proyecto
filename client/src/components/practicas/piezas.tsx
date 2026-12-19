@@ -447,7 +447,7 @@ export function Ordena({ items, correcto, fechas, bloqueado, alCambiar, linea }:
   };
   return (
     <div className={linea ? "relative" : ""}>
-      {linea && <span className="absolute left-[7px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-amber-400 to-orange-600 rounded-full" aria-hidden />}
+      {linea && <span className="absolute left-[7px] top-3 bottom-3 w-0.5 bg-gradient-to-b from-[#9161da] to-[#6537b3] rounded-full" aria-hidden />}
       <Reorder.Group axis="y" values={orden} onReorder={(o) => !bloqueado && setOrden(o)} className="flex flex-col gap-2">
         {orden.map((id, pos) => (
           <FilaOrden
@@ -626,7 +626,7 @@ export function Opciones({ opciones, correcta, explicas, bloqueado, alElegir, ma
 export function Situacion({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"situacion">>) {
   return (
     <div data-testid="pieza-situacion">
-      <div className="rounded-3xl bg-gradient-to-br from-ac-info-f to-indigo-50  dark:to-indigo-950/30 border border-ac-info-b/50  p-4 mb-4">
+      <div className="rounded-3xl bg-gradient-to-br from-ac-info-f to-ac-sup border border-ac-info-b/50  p-4 mb-4">
         <Quote className="w-5 h-5 text-ac-info-t/70 mb-1" aria-hidden />
         <p className="font-ac-lectura text-[17px] leading-[27px]">{vista.caso}</p>
       </div>
