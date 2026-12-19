@@ -60,40 +60,72 @@ personajes); la nota, los puntos, lo que se gana y el contenido siguen iguales.
 ## 5. El personaje del alumno, pintado (pedido del 19-dic)
 
 Luis pidió el personaje de cada alumno con el mismo acabado que el elenco, con todos los detalles y los uniformes
-desglosados, y que cada alumno conserve lo que ya eligió. Se hace por partes:
+desglosados, y que cada alumno conserve lo que ya eligió. La primera versión (v1, PR #354) salió cabezona y con ojos
+de muñeco; Luis la vio «fea, no se parece al estilo de los otros», así que se rehízo entera (v2) sobre una base nueva
+con las proporciones y la pintura de Timoteo y Priscila. Se hace por partes:
 
 | parte | qué lleva | estado |
 |---|---|---|
-| A1 | las dos cabezas (él y ella) en las 10 pieles, los 4 peinados y la barba en los 10 colores, la ropa de estudio (camisa en 3 colores, pantalón en 6, botas en 2) y las 7 manos | publicada |
-| A2 | los demás torsos (chalecos, polos, túnica de lino, ropa de honor) y las sandalias | sigue |
+| A1 (v2) | él y ella con su propio cuerpo en las 10 pieles; los 4 peinados y la barba en los 10 colores; la cara pintada con sus gestos (parpadeo, guiño, risa, habla, sorpresa), las cejas del color del pelo y el iris de los 8 colores; las 7 manos; todos los torsos (camisa en 3 colores, chaleco en 5, uniforme del ministerio, uniforme de la radio, camisa de lino, chaleco de honor), el pantalón en 6 y el calzado en 4 | publicada |
 | A3 | lo de la cabeza y los hombros, las cosas de la mano y los prendedores pintados | sigue |
 
-**El taller** (`C:\Users\luis2\recursos-2d\personajes\alumno\`, fuera del repositorio):
+**El taller** (`C:\Users\luis2\recursos-2d\personajes\alumno2\`, fuera del repositorio):
 
-1. `entrada/base-3.png`: él y ella calvos, en la misma pose, pintados con ChatGPT sobre las referencias del elenco.
-   Todo lo demás se pidió **editando siempre esa misma imagen** (misma pose y encuadre): `pelo-1.png`, `pelo-2.png`
-   (peinados y barba) y `manos-1.png` (las 7 manos sobre fondo transparente).
-2. `alumno.py` saca cada pieza por diferencia contra la base (máscaras), la limpia (motas, costuras, la tapa redonda
-   del hombro, el solape del codo), la tiñe por opción en Lab conservando el sombreado (la piel en proporción, las
-   luces sin quemar) y la guarda en WebP en `client/public/personajes/alumno/v1/<pieza>--<variante>.webp`. Escribe
-   `pintado-datos.ts` (la caja de cada pieza en la base, sus variantes, las manos y el esqueleto). Se corre con
-   `python -I alumno.py`; no se edita a mano lo que genera.
-3. Las dos figuras comparten el cuerpo de él; ella cambia la cabeza y el pelo. El recogido se pintó sobre un cráneo
-   más bajo: con él va `cabeza-m-recogido` (la cabeza recortada hasta el pelo), así el moño queda arriba.
+1. `entrada/base-a.png`: él (a la izquierda, centro en x=257,5) y ella (a la derecha, centro en x=766) calvos, de pie,
+   con la ropa de estudio, pintados por ChatGPT al estilo del elenco. Todo lo demás se pidió **editando siempre esa
+   misma imagen** (misma pose, tamaño y lugar, fondo transparente): `pelo-a.png` (raya y largo), `pelo-b.png` (rapado
+   con barba y recogido), `cara-cerrados.png`, `cara-feliz.png`, `habla.png`, `boca-o.png`, `chaleco-a.png`,
+   `uniforme-a.png`, `radio-a.png`, `lino-a.png` y `honor-a.png` (este, sobre la de lino). La hoja `manos-a.png` trae
+   las 7 manos en el orden de `MANOS_HOJA`. `trabajo/alinear2.py <archivo>` comprueba que una edición quedó en su
+   lugar (desplazamiento 0,0).
+2. `medidas.py` mide la base: costuras de los hombros, brazos (hombro, codo, muñeca), mandíbula, cinturón, ruedo y
+   la cara de cada figura. `taller.py` saca cada pieza por diferencia contra la base, la limpia, la tiñe por opción en
+   Lab conservando el sombreado (la piel en proporción, la ropa por tono y croma) y la guarda en WebP en
+   `client/public/personajes/alumno/v2/<pieza>--<variante>.webp`; escribe `pintado-datos.ts` (cajas, variantes,
+   manos, el cuerpo y la cara de cada figura, los torsos). Se corre con `python -I taller.py` (unos 6 minutos) y deja
+   `trabajo/control.jpg` y `trabajo/control-caras.jpg` para revisar. No se edita a mano lo que genera.
+3. Detalles que importan: el borde del pelo se separa de la piel por proyección (cuánto es pelo y cuánto piel con su
+   sombra), así queda limpio en cualquier color; la sombra que el pelo deja en la frente va en la misma pieza como
+   capa oscura medio transparente. Las cejas salen de la cabeza (que queda rellena debajo) para moverse. Las piezas
+   de la cara (ojos cerrados, risa, bocas) son lo que cambió en cada edición, con el borde difuminado y el color
+   igualado al de la base. El recogido se pintó sobre un cráneo más bajo: con él va `cabeza-m-recogido`.
+4. Los brazos y el torso: el torso no lleva nada del brazo (ni la manga entre la axila y el codo), y en las prendas
+   con mangas propias se quita también la manga medida sobre la imagen de la prenda. Detrás de cada hombro, el
+   taller rellena el costado de la camisa hasta un arco (con borde suave y contorno hacia adentro) y le suma la punta
+   de la manga que queda sobre la articulación; así, al levantar o cruzar el brazo, el hombro y el costado se ven
+   enteros. La tapa redonda del brazo de arriba solo crece hacia afuera de la costura. El relleno del pelo de atrás
+   termina en la línea entre las puntas más bajas de cada lado, con un difuminado corto. Las cejas se tiñen en Lab
+   hacia un tono sacado del pelo (`ceja_de_pelo`: más oscuro y algo más cálido). `pintado-datos.ts` guarda también
+   las costuras de los hombros (`costuraA`, `costuraB`).
 
 **En la web** (`client/src/components/academia/personaje2d/pintado.ts`):
 
-- `figuraAlumnoPintada(aspecto)` arma la figura sobre el mismo esqueleto del 2D (brazos con IK, cabeza, torso): las
-  piezas son `<image>` y la cara (ojos, cejas, boca, pestañas) sigue en vector, con el acabado pintado, para que
-  hable, parpadee y cambie de gesto. Las cejas van sobre el pelo, como se dibujan en este estilo.
-- Si algo de lo que lleva el alumno todavía no está pintado, devuelve `null` y se usa la figura vectorial de
-  siempre: nadie pierde lo suyo mientras llegan A2 y A3. Lo de la mano, el aura y los prendedores se reutilizan en
-  vector sobre la figura pintada.
+- `figuraAlumnoPintada(aspecto)` arma la figura sobre el mismo esqueleto del 2D (brazos con IK, cabeza, torso), con
+  las medidas de cada figura (`MEDIDAS_PINTADAS.h` y `.m`). Las piezas son `<image>`; las de cada cuerpo llevan su
+  letra (`cabeza-h`, `torso-tela-m`...).
+- La cara es la pintada. Encima, cada gesto es una pieza que aparece con su canal: los ojos cerrados con el
+  parpadeo (cada ojo recortado por su mitad, para el guiño), los de risa con `feliz`, la boca que habla con
+  `abreBoca`, la de sorpresa con `redonda` y la de risa con la sonrisa grande. Las cejas giran y suben en su centro
+  (`cejaA`/`cejaB`) y van debajo del pelo.
+- El orden de las capas: el torso entero va detrás de los brazos; encima de los brazos de arriba va otra copia de la
+  camisa (con la piel del cuello y los prendedores) recortada por dentro de las costuras de los hombros
+  (`dentroDeLasCosturas`). Así el brazo sale de debajo de la camisa en cualquier gesto, lo de afuera de la costura se
+  ve solo donde el brazo se aparta, y el brazo cruzado delante del pecho no deja doble borde. El antebrazo y la mano
+  van delante de todo, con la mano bajo el puño de la manga (`BAJO_PUNO`).
+- La mano que lleva algo (el rollo, el libro...) usa el puño pintado, así el objeto se ve agarrado y no tapado por
+  la mano abierta.
+- Si algo de lo que lleva el alumno todavía no está pintado (lo de la cabeza o los hombros, o un peinado de la otra
+  figura), devuelve `null` y se usa la figura vectorial de siempre: nadie pierde lo suyo. Lo de la mano, el aura y
+  los prendedores se reutilizan en vector sobre la figura pintada (los prendedores, en el pecho derecho: el izquierdo
+  lleva los escudos de los uniformes).
 - Las fotos quietas de una figura pintada van **dentro de la página** (`retratoSVG`, `RetratoPersonaje`), no en una
   `<img>`: dentro de una imagen SVG no cargan otras imágenes. Cada copia lleva su propio prefijo de ids.
-- `personaje2d.test.ts` vigila que se elija bien entre pintada y vectorial, que esté completa en todos los estados,
-  que cada archivo exista, que las piezas que se mueven estén en el dibujo y que la mano siga la punta del brazo.
+- `personaje2d.test.ts` vigila que se elija bien entre pintada y vectorial, que esté completa en todos los estados
+  con cada torso, pantalón y calzado, que cada archivo exista, que las piezas que se mueven estén en el dibujo (y
+  que en la fiesta se ría), y que la mano siga la punta del brazo.
 
-Para sumar una prenda: pedirla en ChatGPT editando `base-3.png`, sacarla en `alumno.py` como las demás y volver a
-correr el taller. La figura pintada la usa sola en cuanto su variante aparece en `pintado-datos.ts` (`hay()`); lo de
-la cabeza y los hombros, además, necesita su sitio en `figuraAlumnoPintada` (hoy solo acepta «nada»).
+Para sumar una prenda: pedirla en ChatGPT editando `base-a.png` (o la imagen de la prenda que va debajo), ponerla en
+`TORSOS_EXTRA` de `taller.py` y volver a correr el taller. La figura pintada la usa sola en cuanto su variante
+aparece en `pintado-datos.ts` (`hay()`); lo de la cabeza y los hombros, además, necesita su sitio en
+`figuraAlumnoPintada` (hoy solo acepta «nada»). La v1 queda en `client/public/personajes/alumno/v1/` hasta que se
+borre en una entrega aparte (nunca se pisa una versión publicada).

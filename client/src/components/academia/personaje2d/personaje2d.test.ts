@@ -118,7 +118,8 @@ test("el dibujo sale completo, sin números rotos, para todos y en todos los est
 });
 
 test("cada pieza que se mueve está en el dibujo (y no hay piezas huérfanas)", () => {
-  for (const q of [{ tipo: "alumno", aspecto: A("m", { mano: "mano:cayado", aura: "aura:brasas", torso: "torso:uniforme" }) }, { tipo: "llama" }] as Quien[]) {
+  // (la estola todavía no está pintada: este alumno se ve con el de formas, que es el que se revisa aquí)
+  for (const q of [{ tipo: "alumno", aspecto: A("m", { mano: "mano:cayado", aura: "aura:brasas", torso: "torso:uniforme", hombros: "hombros:estola" }) }, { tipo: "llama" }] as Quien[]) {
     const fig = figuraDe(q);
     const c = canalesQuietos(fig.m, "celebra");
     c.confeti = 0.5;
@@ -150,16 +151,17 @@ test("la foto quieta es una imagen SVG que se recuerda", () => {
 
 // ---------------------------------------------------------------- el alumno pintado (docs/academia-personajes-ilustrados.md)
 
-/** Las combinaciones que ya están pintadas: cada piel, cada color de pelo, cada peinado, camisa, pantalón y botas. */
+/** Las combinaciones que ya están pintadas: cada piel, cada color de pelo, cada peinado, cada torso (camisas, chalecos,
+ *  uniformes, lino y honor), pantalón y calzado. */
 function muestraPintada(): Aspecto[] {
   const out: Aspecto[] = [];
-  const camisas = ["torso:estudio", "torso:estudio-oliva", "torso:estudio-azul"];
+  const camisas = PRENDAS_3D.filter((p) => p.ranura === "torso").map((p) => p.id);
   const pantalones = PRENDAS_3D.filter((p) => p.ranura === "piernas").map((p) => p.id);
-  const botas = ["pies:botas", "pies:botas-oscuras"];
+  const botas = PRENDAS_3D.filter((p) => p.ranura === "pies").map((p) => p.id);
   const manos = PRENDAS_3D.filter((p) => p.ranura === "mano").map((p) => p.id);
   const auras = PRENDAS_3D.filter((p) => p.ranura === "aura").map((p) => p.id);
   const pecho = PRENDAS_3D.filter((p) => p.ranura === "pecho").map((p) => p.id);
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 24; i++) {
     const base = i % 2 ? "m" : "h";
     const peinados = PEINADOS_3D.filter((p) => p.base === base);
     out.push(
@@ -185,7 +187,7 @@ test("el pintado se usa cuando todo lo que lleva ya está pintado (y si no, el d
   for (const base of ["h", "m"] as const) {
     assert.equal(figuraDe({ tipo: "alumno", aspecto: aspectoInicial(base) }).pintada, true, base);
     assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { cabeza: "cabeza:olivo" }) }).pintada, `${base} con olivo`);
-    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { torso: "torso:uniforme" }) }).pintada, `${base} con uniforme`);
+    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { hombros: "hombros:estola" }) }).pintada, `${base} con estola`);
   }
   for (const a of muestraPintada()) assert.equal(figuraDe({ tipo: "alumno", aspecto: a }).pintada, true, JSON.stringify(a));
 });
@@ -215,8 +217,10 @@ test("cada pieza que se mueve del pintado está en el dibujo (con pestañas, obj
     const svg = svgTexto(fig, c, 1, { prefijo: "t", encuadre: "cuerpo" });
     const enDibujo = new Set([...svg.matchAll(/data-r="([^"]+)"/g)].map((m) => m[1]));
     for (const r of enDibujo) assert.ok(r in f, `${a.base}: «${r}» no se mueve`);
-    for (const r of ["raiz", "cabeza", "ojoA-reg", "ojoB-tapa", "boca", "manoA", "manoB-saluda", "pbrA-arr", "pbrB-ant", "libro", "sig-piensa", "confeti"]) assert.ok(enDibujo.has(r), `${a.base}: falta «${r}»`);
-    if (a.base === "m") assert.ok(enDibujo.has("ojoA-pest") && String(f["ojoB-pest"].d).startsWith("M"), "las pestañas");
+    for (const r of ["raiz", "cabeza", "cejaA", "cejaB", "p-cerrA", "p-felizB", "p-boca-habla", "p-boca-feliz", "manoA", "manoB-saluda", "pbrA-arr", "pbrB-ant", "libro", "sig-piensa", "confeti"])
+      assert.ok(enDibujo.has(r), `${a.base}: falta «${r}»`);
+    // (en la fiesta se ríe: la boca de risa se ve y la que habla no)
+    assert.ok(Number(f["p-boca-feliz"].opacity) > 0.5 && Number(f["p-boca-habla"].opacity) < 0.5, `${a.base}: la risa`);
   }
 });
 
@@ -238,7 +242,7 @@ test("la foto quieta del pintado va dentro de la página, con su prefijo, y se r
   const q: Quien = { tipo: "alumno", aspecto: aspectoInicial("m") };
   assert.ok(esPintado(q));
   const s1 = retratoSVG(q, "cara", "fx1");
-  assert.ok(s1.startsWith("<svg") && s1.includes('id="fx1') && s1.includes("/personajes/alumno/v1/cabeza-m--piel3.webp"));
+  assert.ok(s1.startsWith("<svg") && s1.includes('id="fx1') && s1.includes("/personajes/alumno/v2/cabeza-m--piel3.webp"));
   assert.equal(retratoSVG(q, "cara", "fx1"), s1);
   assert.ok(!retratoSVG(q, "cara", "fx2").includes('id="fx1'));
 });
