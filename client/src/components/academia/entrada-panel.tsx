@@ -23,11 +23,11 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
   return (
     <Link href={administra ? "/admin/academia" : base}>
       <span
-        className="glass-card mb-4 sm:mb-8 p-4 md:p-6 flex flex-row items-center gap-3 sm:gap-4 border border-orange-500/40 hover:-translate-y-0.5 transition cursor-pointer"
+        className="glass-card mb-4 sm:mb-8 p-4 md:p-6 flex flex-row items-center gap-3 sm:gap-4 border border-ac-pri/30 hover:-translate-y-0.5 transition cursor-pointer"
         data-testid="panel-academia"
       >
-        <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-orange-500/15 flex items-center justify-center shrink-0">
-          <GraduationCap className="w-7 h-7 text-orange-500" aria-hidden="true" />
+        <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-ac-pri-suave flex items-center justify-center shrink-0">
+          <GraduationCap className="w-7 h-7 text-ac-fuego" aria-hidden="true" />
         </span>
         <span className="flex-1 min-w-0">
           <span className="flex flex-wrap items-center gap-2">

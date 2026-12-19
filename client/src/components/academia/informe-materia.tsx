@@ -16,8 +16,8 @@ const RESUMEN = "flex items-start gap-3 cursor-pointer list-none p-3 sm:p-4 roun
 /** Cómo va en cada objetivo de la práctica (los mismos nombres y colores del resultado de una práctica). */
 const OBJETIVO: Record<NonNullable<LeccionInforme["practica"]>["objetivos"][number]["estado"], { nombre: string; color: string }> = {
   nuevo: { nombre: "Nuevo", color: "bg-muted text-muted-foreground" },
-  aprendiendo: { nombre: "Aprendiendo", color: "bg-amber-500/15 text-amber-800 dark:text-amber-200" },
-  dominado: { nombre: "Dominado", color: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" },
+  aprendiendo: { nombre: "Aprendiendo", color: "bg-ac-casi-f text-ac-casi-t" },
+  dominado: { nombre: "Dominado", color: "bg-ac-bien-f text-ac-bien-t" },
   firme: { nombre: "Firme", color: "bg-orange-600 text-white" },
 };
 
@@ -34,7 +34,7 @@ function entreFechas(desde: string | null, hasta: string | null): string | null 
 function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
   const estado = l.completada ? "Terminada" : l.abierta ? "Abierta, sin terminar" : "Sin abrir";
   const Icono = l.completada ? CheckCircle2 : l.abierta ? Clock : Circle;
-  const color = l.completada ? "text-emerald-600" : l.abierta ? "text-orange-600" : "text-muted-foreground";
+  const color = l.completada ? "text-ac-bien-b" : l.abierta ? "text-ac-pri-texto" : "text-muted-foreground";
   return (
     <li className="border-b border-border/60 last:border-0">
       <details className="group">
@@ -67,7 +67,7 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
               <ul className="mt-1 space-y-1">
                 {l.repaso.preguntas.map((q, i) => (
                   <li key={q.id} className="flex items-start gap-2">
-                    {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
+                    {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-ac-mal-t shrink-0" aria-hidden="true" />}
                     <span>{q.texto ?? `Pregunta ${i + 1}`}<span className="sr-only">{q.bien ? " (bien)" : " (mal)"}</span></span>
                   </li>
                 ))}
@@ -110,7 +110,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
     <li className="border-b border-border/60 last:border-0">
       <details className="group">
         <summary className={RESUMEN}>
-          {x.aprobado ? <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="w-5 h-5 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />}
+          {x.aprobado ? <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-ac-bien-b" aria-hidden="true" /> : <CircleAlert className="w-5 h-5 shrink-0 mt-0.5 text-ac-mal-t" aria-hidden="true" />}
           <span className="flex-1 min-w-0">
             <span className="block font-medium leading-snug">{x.titulo} · intento {x.intento}</span>
             <span className="block text-xs text-muted-foreground mt-0.5">
@@ -131,7 +131,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
             <ol className="space-y-2.5">
               {x.preguntas.map((q, i) => (
                 <li key={`${q.id}-${i}`} className="flex items-start gap-2">
-                  {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-red-600 shrink-0" aria-hidden="true" />}
+                  {q.bien ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" aria-hidden="true" /> : <CircleAlert className="w-4 h-4 mt-0.5 text-ac-mal-t shrink-0" aria-hidden="true" />}
                   <span className="min-w-0">
                     <span className="block">
                       <span className="font-medium">{i + 1}.</span> {q.texto ?? (q.leccion ? `Pregunta de la lección ${q.leccion}` : "Pregunta")}
@@ -139,7 +139,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
                     </span>
                     {completo && (
                       <span className="block text-xs mt-0.5">
-                        {q.elegida ? <>Respondió: <strong className={q.bien ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}>{q.elegida}</strong></> : <span className="text-red-700 dark:text-red-300">{q.tarde ? "Se le acabó el tiempo" : "No respondió"}</span>}
+                        {q.elegida ? <>Respondió: <strong className={q.bien ? "text-ac-bien-t" : "text-ac-mal-t"}>{q.elegida}</strong></> : <span className="text-ac-mal-t">{q.tarde ? "Se le acabó el tiempo" : "No respondió"}</span>}
                         {!q.bien && q.correcta ? <> · Correcta: <strong>{q.correcta}</strong></> : null}
                       </span>
                     )}
@@ -251,7 +251,7 @@ function Contenido({ r }: { r: InformeMateria }) {
 export function InformeMateriaVista({ alumnoId, materiaId }: { alumnoId: number; materiaId: string }) {
   const q = useInformeMateria(alumnoId, materiaId, true);
   if (q.isLoading) return <p className="text-sm text-muted-foreground py-3">Preparando el informe…</p>;
-  if (!q.data) return <p className="text-sm text-red-600 py-3">{q.error?.message ?? "No se pudo preparar el informe."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t py-3">{q.error?.message ?? "No se pudo preparar el informe."}</p>;
   return <Contenido r={q.data} />;
 }
 

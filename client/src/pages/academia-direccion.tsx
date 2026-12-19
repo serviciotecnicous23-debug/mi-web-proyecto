@@ -96,9 +96,9 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
     }
   };
   return (
-    <section className={`glass-card p-4 sm:p-5 border ${abierta ? "border-emerald-500/40" : "border-orange-500/40"}`} data-testid="direccion-apertura" data-abierta={abierta}>
+    <section className={`glass-card p-4 sm:p-5 border ${abierta ? "border-ac-bien-b/40" : "border-ac-pri/30"}`} data-testid="direccion-apertura" data-abierta={abierta}>
       <div className="flex items-start gap-3">
-        {abierta ? <LockOpen className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" /> : <Lock className="w-6 h-6 text-orange-500 shrink-0" aria-hidden="true" />}
+        {abierta ? <LockOpen className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <Lock className="w-6 h-6 text-ac-fuego shrink-0" aria-hidden="true" />}
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{abierta ? "La academia está abierta para todos" : "La academia está en vista previa"}</p>
           <p className="text-sm text-muted-foreground">
@@ -128,7 +128,7 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
           </p>
           {!abierta && faltan > 0 && (
             <p className="text-sm font-medium" data-testid="apertura-faltan">
-              <AlertTriangle className="w-4 h-4 inline -mt-0.5 mr-1 text-orange-500" aria-hidden="true" />
+              <AlertTriangle className="w-4 h-4 inline -mt-0.5 mr-1 text-ac-fuego" aria-hidden="true" />
               Faltan {faltan === 1 ? "1 materia" : `${faltan} materias`} por aprobar en la revisión doctrinal. Puedes abrirla igual, pero lo recomendado es aprobarlas antes.
             </p>
           )}
@@ -140,7 +140,7 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
           </div>
         </div>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-3" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-3" role="alert">{error}</p>}
     </section>
   );
 }
@@ -161,8 +161,8 @@ function AlertasDeFila({ a }: { a: AlumnoFila }) {
   if (!a.alertas) return null;
   return (
     <span className="inline-flex items-center gap-2 text-xs" title={a.alertas.titulos.join(" · ")}>
-      {a.alertas.alta > 0 && <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.alta}<span className="sr-only"> para atender pronto</span></span>}
-      {a.alertas.media > 0 && <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-300"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.media}<span className="sr-only"> para mirar</span></span>}
+      {a.alertas.alta > 0 && <span className="inline-flex items-center gap-1 text-ac-mal-t"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.alta}<span className="sr-only"> para atender pronto</span></span>}
+      {a.alertas.media > 0 && <span className="inline-flex items-center gap-1 text-ac-pri-texto"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.media}<span className="sr-only"> para mirar</span></span>}
     </span>
   );
 }
@@ -205,7 +205,7 @@ function Alumnos({ resumen, inicial }: { resumen: DireccionResumen; inicial?: Fi
   const limpiar = () => { setTexto(""); setEstatus(""); setMateria(""); setIglesia(""); setPais(""); setConAlertas(false); };
   const cuantosConAlertas = lista.filter((a) => !!a.alertas).length;
   if (q.isLoading) return <p className="text-muted-foreground">Cargando a los alumnos…</p>;
-  if (q.error) return <p className="text-sm text-red-600">{q.error.message}</p>;
+  if (q.error) return <p className="text-sm text-ac-mal-t">{q.error.message}</p>;
   return (
     <div className="space-y-3 pb-24" data-testid="direccion-alumnos">
       <div className="flex gap-2">
@@ -245,7 +245,7 @@ function Alumnos({ resumen, inicial }: { resumen: DireccionResumen; inicial?: Fi
           type="button"
           onClick={() => setConAlertas((v) => !v)}
           aria-pressed={conAlertas}
-          className={`rounded-full px-3.5 h-10 text-sm border transition-colors inline-flex items-center gap-1.5 ${conAlertas ? "bg-orange-600 border-orange-600 text-white" : "border-border bg-card hover:border-orange-500"}`}
+          className={`rounded-full px-3.5 h-10 text-sm border transition-colors inline-flex items-center gap-1.5 ${conAlertas ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
           data-testid="alumnos-con-alertas"
         >
           <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Necesitan ayuda ({numero(cuantosConAlertas)})
@@ -264,7 +264,7 @@ function Alumnos({ resumen, inicial }: { resumen: DireccionResumen; inicial?: Fi
       <ul className="space-y-2 md:hidden" data-testid="tarjetas-alumnos">
         {filtrados.map((a) => (
           <li key={a.userId}>
-            <Link href={enlaces.alumno(a.userId)} className="block glass-card p-4 border border-transparent hover:border-orange-500/50 transition">
+            <Link href={enlaces.alumno(a.userId)} className="block glass-card p-4 border border-transparent hover:border-ac-pri transition">
               <span className="flex items-start justify-between gap-2">
                 <span className="min-w-0">
                   <span className="block font-semibold leading-snug">{a.nombre}</span>
@@ -347,8 +347,8 @@ function Pendientes({ d, irA }: { d: DireccionResumen; irA: IrA }) {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-bold">Aprobaciones</h2>
           <TarjetaDeclaracionSimple declaracion={c.declaracion} />
-          <button type="button" onClick={() => irA("materias", { materias: faltan ? "aprobar" : "todas" })} className="w-full glass-card border border-border p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-orange-500 transition" data-testid="pendientes-materias">
-            <span className="rounded-full bg-orange-500/15 p-2.5 shrink-0"><BookCheck className="w-5 h-5 text-orange-600" aria-hidden="true" /></span>
+          <button type="button" onClick={() => irA("materias", { materias: faltan ? "aprobar" : "todas" })} className="w-full glass-card border border-border p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition" data-testid="pendientes-materias">
+            <span className="rounded-full bg-ac-pri-suave p-2.5 shrink-0"><BookCheck className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /></span>
             <span className="flex-1 min-w-0">
               <span className="block font-semibold">{faltan ? `${numero(faltan)} ${faltan === 1 ? "materia" : "materias"} por aprobar` : "Todas las materias están aprobadas"}</span>
               <span className="block text-sm text-muted-foreground">Revisión doctrinal: {numero(c.aprobadas)} de {numero(c.total)} aprobadas{c.abiertas ? ` · ${c.abiertas} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : ""}</span>
@@ -380,8 +380,8 @@ function AQuienAcompanar() {
         <ul className="space-y-2">
           {x.esperan.map((a) => (
             <li key={a.userId}>
-              <Link href={enlaces.alumno(a.userId)} className="glass-card p-3 flex items-center gap-3 border border-orange-500/40 hover:border-orange-500 transition">
-                <Users className="w-5 h-5 text-orange-600 shrink-0" aria-hidden="true" />
+              <Link href={enlaces.alumno(a.userId)} className="glass-card p-3 flex items-center gap-3 border border-ac-pri/30 hover:border-ac-pri transition">
+                <Users className="w-5 h-5 text-ac-pri-texto shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold truncate">{a.nombre}</span>
                   <span className="block text-xs text-muted-foreground">Lo pidió {hace(a.pedido)} · acompaña a {a.acompana} de {x.pide}{a.matricula ? ` · ${a.matricula}` : ""}</span>
@@ -405,7 +405,7 @@ function AQuienAcompanar() {
                     <span className="block font-medium truncate">{s.nombre}</span>
                     <span className="block text-xs text-muted-foreground">Empezó {hace(s.desde)}{s.matricula ? ` · ${s.matricula}` : ""}</span>
                   </span>
-                  <span className="text-sm text-orange-700 dark:text-orange-300 shrink-0">Elegir mentor</span>
+                  <span className="text-sm text-ac-pri-texto shrink-0">Elegir mentor</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                 </Link>
               </li>
@@ -425,7 +425,7 @@ function Revisar() {
   const propia = (userId: number) => !!user && user.id === userId;
   const puede = (userId: number) => !propia(userId) || revisaLoSuyo(user?.role);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando lo que hay para revisar…</p>;
-  if (!q.data) return <p className="text-sm text-red-600">{q.error?.message ?? "No se pudo cargar."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudo cargar."}</p>;
   const { pendientes, apelaciones, recientes } = q.data;
   const abiertas = apelaciones.filter((a) => a.estado === "pendiente");
   const cerradas = apelaciones.filter((a) => a.estado !== "pendiente");
@@ -459,7 +459,7 @@ function Historial() {
   const enlaces = useEnlaces();
   const q = useHistorial();
   if (q.isLoading) return <p className="text-muted-foreground">Cargando el historial…</p>;
-  if (!q.data) return <p className="text-sm text-red-600">{q.error?.message ?? "No se pudo cargar."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudo cargar."}</p>;
   const items = q.data.historial;
   return (
     <section className="glass-card p-4 sm:p-5" data-testid="direccion-historial">
@@ -499,7 +499,7 @@ function Registro() {
   const q = useDireccionActividad();
   const [tipo, setTipo] = useState<"" | ActividadItem["tipo"]>("");
   if (q.isLoading) return <p className="text-muted-foreground">Cargando el registro…</p>;
-  if (q.error) return <p className="text-sm text-red-600">{q.error.message}</p>;
+  if (q.error) return <p className="text-sm text-ac-mal-t">{q.error.message}</p>;
   const items = (q.data?.actividad ?? []).filter((a) => !tipo || a.tipo === tipo);
   return (
     <div className="space-y-3">
@@ -510,7 +510,7 @@ function Registro() {
             type="button"
             onClick={() => setTipo(f.id)}
             aria-pressed={tipo === f.id}
-            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${tipo === f.id ? "bg-orange-600 border-orange-600 text-white" : "border-border bg-card hover:border-orange-500"}`}
+            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${tipo === f.id ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
           >
             {f.texto}
           </button>
@@ -547,7 +547,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
   return (
     <div className="space-y-5 pb-24" data-testid="direccion-permisos">
       <section className="glass-card p-4 sm:p-5">
-        <h2 className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-orange-600" aria-hidden="true" /> Quién es quién en la academia</h2>
+        <h2 className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Quién es quién en la academia</h2>
         <p className="text-sm text-muted-foreground mt-1">
           En la <strong>academia</strong> se estudia: cada alumno ve solo lo suyo. La <strong>administración de la academia</strong> la maneja solo la Administración; los maestros, los líderes y las iglesias aliadas solo ven el seguimiento.
         </p>
@@ -651,7 +651,7 @@ export default function AcademiaDireccion() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <Lock className="w-12 h-12 mx-auto text-orange-500" aria-hidden="true" />
+          <Lock className="w-12 h-12 mx-auto text-ac-fuego" aria-hidden="true" />
           <p className="text-lg mt-4 mb-6">{q.error?.message ?? "No se pudo cargar el panel."}</p>
           {sinSesion ? (
             <a href={loginUrl(area.base)}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>
@@ -684,7 +684,7 @@ export default function AcademiaDireccion() {
         <Volver a={area.volver.href} texto={area.volver.texto} />
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
+            <p className="data-label text-ac-pri-texto">{NOMBRE_ACADEMIA}</p>
             <h1 className="titulo-academia text-2xl sm:text-4xl mt-1" data-testid="direccion-titulo">
               {administra ? "Administración" : d.alcance === "iglesia" ? "Los alumnos de tu iglesia" : "Seguimiento"}
             </h1>
@@ -710,11 +710,11 @@ export default function AcademiaDireccion() {
                     type="button"
                     onClick={() => irA(s.id)}
                     aria-current={activa ? "page" : undefined}
-                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`}
+                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-ac-pri border-ac-pri text-white" : "bg-card border-border hover:border-ac-pri"}`}
                     data-testid={`seccion-${s.id}`}
                   >
                     <Icono className="w-4 h-4" aria-hidden="true" /> {s.texto}
-                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-orange-700" : "bg-orange-600 text-white"}`}>{numero(s.badge)}</span> : null}
+                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-orange-600 text-white"}`}>{numero(s.badge)}</span> : null}
                   </button>
                 </li>
               );

@@ -39,7 +39,7 @@ function Banderas({ banderas }: { banderas: string[] }) {
   return (
     <>
       {banderas.map((b) => (
-        <span key={b} className={`${CHIP} ${GRAVES.has(b) ? "bg-orange-500/15 font-medium" : "bg-muted"}`}>
+        <span key={b} className={`${CHIP} ${GRAVES.has(b) ? "bg-ac-pri-suave font-medium" : "bg-muted"}`}>
           {esPocos(b) ? <Clock className="w-3 h-3" aria-hidden="true" /> : <AlertTriangle className="w-3 h-3" aria-hidden="true" />} {b}
         </span>
       ))}
@@ -123,7 +123,7 @@ function AccionBanco({ id, retirada, noSeRetira }: { id: string; retirada: boole
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setAbierto(false)} disabled={ocupado}>Cancelar</Button>
       </div>
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
     </div>
   );
 }
@@ -148,7 +148,7 @@ function TarjetaPregunta({ p, puedeBanco }: { p: PreguntaAnalisis; puedeBanco: b
       <p className="font-medium">{p.texto}</p>
       <ul className="space-y-1.5 text-sm">
         <li className="flex gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La correcta" />
+          <CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" aria-label="La correcta" />
           <span>{p.correcta}</span>
         </li>
         {p.falsas.map((f) => (
@@ -157,7 +157,7 @@ function TarjetaPregunta({ p, puedeBanco }: { p: PreguntaAnalisis; puedeBanco: b
             <span>
               {f}
               {p.distractor?.texto === f && (
-                <span className={`${CHIP} bg-orange-500/15 ml-2 align-middle`} data-testid="pregunta-distractor">
+                <span className={`${CHIP} bg-ac-pri-suave ml-2 align-middle`} data-testid="pregunta-distractor">
                   La eligieron {p.distractor.veces} ({p.distractor.parte} % de los errores)
                 </span>
               )}
@@ -252,9 +252,9 @@ function Aprobacion({ d }: { d: ContenidoDetalle }) {
   const [ventana, setVentana] = useState(false);
   const grupo = d.materia.nivel ? `Nivel ${d.materia.nivel}` : "Especialidad";
   return (
-    <section className={`glass-card p-5 border ${vigente ? "border-emerald-500/40" : "border-orange-500/40"}`} data-testid="contenido-aprobacion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
+    <section className={`glass-card p-5 border ${vigente ? "border-ac-bien-b/40" : "border-ac-pri/30"}`} data-testid="contenido-aprobacion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
       <div className="flex flex-col md:flex-row md:items-start gap-3">
-        {vigente ? <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" aria-hidden="true" /> : <ShieldOff className="w-6 h-6 text-orange-500 shrink-0" aria-hidden="true" />}
+        {vigente ? <ShieldCheck className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <ShieldOff className="w-6 h-6 text-ac-fuego shrink-0" aria-hidden="true" />}
         <div className="flex-1 min-w-0">
           <p className="font-semibold">
             {vigente ? "Aprobada en la revisión doctrinal" : a ? "El contenido cambió después de la aprobación" : "Sin aprobar en la revisión doctrinal"}
@@ -286,7 +286,7 @@ function Aprobacion({ d }: { d: ContenidoDetalle }) {
       </div>
       {d.puede.aprobar && !vigente && abiertas > 0 && !modo && (
         <p className="text-sm mt-3" data-testid="contenido-abiertas-aviso">
-          <AlertTriangle className="w-4 h-4 inline -mt-0.5 mr-1 text-orange-500" aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 inline -mt-0.5 mr-1 text-ac-fuego" aria-hidden="true" />
           Antes de aprobarla, resuelve {abiertas === 1 ? "la observación abierta" : `las ${abiertas} observaciones abiertas`}.
         </p>
       )}
@@ -304,7 +304,7 @@ function Aprobacion({ d }: { d: ContenidoDetalle }) {
           </div>
         </div>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-3" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-3" role="alert">{error}</p>}
       {d.puede.aprobar && !vigente && (
         // en el teléfono, mientras se leen las lecciones, el botón de aprobar queda siempre a mano
         <div className="md:hidden fixed inset-x-0 bottom-[4.75rem] z-40 px-4">
@@ -351,13 +351,13 @@ function TarjetaObservacion({ o }: { o: ObservacionContenido & { puedeResolver: 
         </p>
         <div className="flex flex-wrap gap-1.5">
           <span className={`${CHIP} bg-muted`}><BookOpen className="w-3 h-3" aria-hidden="true" /> {o.leccion ?? "Toda la materia"}</span>
-          <span className={`${CHIP} ${o.resuelta ? "bg-muted" : "bg-orange-500/15 font-medium"}`}>{o.resuelta ? "Resuelta" : "Abierta"}</span>
+          <span className={`${CHIP} ${o.resuelta ? "bg-muted" : "bg-ac-pri-suave font-medium"}`}>{o.resuelta ? "Resuelta" : "Abierta"}</span>
         </div>
       </div>
       <p className="text-[15px] whitespace-pre-wrap break-words">{o.texto}</p>
       {o.resuelta ? (
         <p className="text-sm text-muted-foreground">
-          <CheckCircle2 className="w-4 h-4 inline -mt-0.5 mr-1 text-emerald-600" aria-hidden="true" />
+          <CheckCircle2 className="w-4 h-4 inline -mt-0.5 mr-1 text-ac-bien-b" aria-hidden="true" />
           Resuelta por {o.resuelta.por} el {fecha(o.resuelta.fecha)}{o.resuelta.respuesta ? `: «${o.resuelta.respuesta}»` : "."}
         </p>
       ) : (
@@ -374,7 +374,7 @@ function TarjetaObservacion({ o }: { o: ObservacionContenido & { puedeResolver: 
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setAbierto(false)} disabled={ocupado}>Cancelar</Button>
             </div>
-            {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
           </div>
         ) : (
           <Button size="sm" variant="outline" onClick={() => setAbierto(true)} data-testid="observacion-resolver">
@@ -473,7 +473,7 @@ function Lecciones({ d }: { d: ContenidoDetalle }) {
             <Button className="fire-btn-primary" onClick={enviar} disabled={ocupado || texto.trim().length < 8} data-testid="observacion-enviar">
               <MessageSquarePlus className="w-4 h-4 mr-1.5" /> {ocupado ? "Guardando…" : "Dejar la observación"}
             </Button>
-            {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
           </div>
         )}
         {d.observaciones.length === 0 ? (
@@ -553,7 +553,7 @@ function Repaso({ d }: { d: ContenidoDetalle }) {
             {r.preguntas.map((p) => (
               <li key={p.id} className="text-sm space-y-1.5">
                 <p className="font-medium">{p.texto}</p>
-                <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" aria-label="La correcta" /> {p.correcta}</p>
+                <p className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" aria-label="La correcta" /> {p.correcta}</p>
                 {p.falsas.map((f) => <p key={f} className="flex gap-2"><CircleAlert className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" aria-label="Falsa" /> {f}</p>)}
                 <p className="text-muted-foreground">{p.explica} <span className="whitespace-nowrap">({p.ref})</span></p>
               </li>
@@ -602,7 +602,7 @@ export default function AcademiaDireccionContenido() {
         <Volver a="/admin/academia?tab=contenido" texto="Revisión del contenido" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
-            <p className="data-label text-orange-600 dark:text-orange-300">{m.nivel ? `Nivel ${m.nivel}` : "Especialidad"} · Revisión del contenido</p>
+            <p className="data-label text-ac-pri-texto">{m.nivel ? `Nivel ${m.nivel}` : "Especialidad"} · Revisión del contenido</p>
             <h1 className="titulo-academia text-3xl md:text-4xl mt-1" data-testid="contenido-titulo">{m.titulo}</h1>
             <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{m.resumen}</p>
             {m.memoria && <p className="text-sm mt-1">Versículo de memoria: <strong>{m.memoria}</strong></p>}

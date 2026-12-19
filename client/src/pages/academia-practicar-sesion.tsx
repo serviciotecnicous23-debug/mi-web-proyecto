@@ -75,7 +75,7 @@ export default function AcademiaPracticarSesion() {
           </>
         ) : enPausa ? (
           <>
-            <Save className="w-10 h-10 mx-auto text-orange-500" />
+            <Save className="w-10 h-10 mx-auto text-ac-fuego" />
             <p className="font-display text-2xl font-bold mt-3">{esMision ? "La práctica final de la materia" : "La práctica del día"}</p>
             <p className="mt-2 text-muted-foreground">Lo que ya respondiste queda guardado. Puedes seguir cuando quieras.</p>
             <div className="mt-5 flex flex-col items-center gap-2">
@@ -97,7 +97,7 @@ export default function AcademiaPracticarSesion() {
           </>
         ) : vacio ? (
           <>
-            <Star className="w-10 h-10 mx-auto text-orange-500" />
+            <Star className="w-10 h-10 mx-auto text-ac-fuego" />
             <p className="font-display text-2xl font-bold mt-3">¡Estás al día!</p>
             <p className="mt-2 text-muted-foreground">
               {vacio.total > 0 ? `Hoy no te toca ninguna actividad. El próximo repaso llega ${vacio.proxima ? cuando(vacio.proxima) : "pronto"}.` : "Cuando hagas la práctica de una lección, sus actividades volverán aquí en días espaciados."}

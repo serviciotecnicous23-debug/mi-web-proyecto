@@ -115,7 +115,7 @@ export default function AcademiaPersonaje() {
             <a href={loginUrl("/academia/personaje")} className="mt-4 ac-btn px-8">Entrar</a>
           </div>
         ) : !r ? (
-          q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
+          q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
         ) : r.aspecto ? (
           <Vestidor r={r} aspecto={r.aspecto} />
         ) : (
@@ -191,10 +191,10 @@ function Crear({ r }: { r: RespuestaLogros }) {
   return (
     <div className="mt-4" data-testid="crear-personaje">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-amber-700 dark:text-amber-300">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
+        <p className="text-sm font-bold text-ac-casi-t">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
         <div className="flex gap-1.5" aria-hidden>
           {PASOS.map((_, k) => (
-            <span key={k} className={`h-2 rounded-full transition-all ${k === paso ? "w-6 bg-amber-500" : k < paso ? "w-2 bg-amber-500/70" : "w-2 bg-muted-foreground/25"}`} />
+            <span key={k} className={`h-2 rounded-full transition-all ${k === paso ? "w-6 bg-ac-pri" : k < paso ? "w-2 bg-ac-pri/60" : "w-2 bg-muted-foreground/25"}`} />
           ))}
         </div>
       </div>
@@ -209,7 +209,7 @@ function Crear({ r }: { r: RespuestaLogros }) {
                 key={b.id}
                 type="button"
                 onClick={() => ir(b.id, 1)}
-                className={`rounded-3xl border-2 overflow-hidden text-center transition hover:border-amber-500 ${base === b.id ? "border-amber-500" : "border-border"}`}
+                className={`rounded-3xl border-2 overflow-hidden text-center transition hover:border-ac-pri ${base === b.id ? "border-ac-pri" : "border-border"}`}
                 data-testid={`crear-base-${b.id}`}
               >
                 <Personaje2D aspecto={aspectoInicial(b.id)} alto={250} llenar vivo className="w-full" etiqueta={`Personaje de ${b.nombre.toLowerCase()}`} />
@@ -218,14 +218,14 @@ function Crear({ r }: { r: RespuestaLogros }) {
             ))}
           </div>
           {ganadas > 0 && (
-            <p className="mt-4 rounded-2xl bg-amber-500/10 border border-amber-400/50 p-3 text-sm">
+            <p className="mt-4 rounded-2xl bg-ac-casi-f border border-ac-casi-b/50 p-3 text-sm">
               {ganadas === 1 ? "Con lo que ya estudiaste tienes 1 prenda ganada esperándote." : `Con lo que ya estudiaste tienes ${ganadas} prendas ganadas esperándote.`}
             </p>
           )}
         </>
       ) : (
         <>
-          <div className="mt-3 rounded-3xl border border-amber-300/60 overflow-hidden">
+          <div className="mt-3 rounded-3xl border border-ac-borde overflow-hidden">
             <Personaje2D aspecto={a} alto={290} llenar girable encuadre={ENCUADRE_PASO[paso] ?? "cuerpo"} className="w-full" etiqueta="Tu personaje. Tócalo y te saluda." />
           </div>
           <div className="mt-4">
@@ -249,7 +249,7 @@ function Crear({ r }: { r: RespuestaLogros }) {
               </>
             )}
           </div>
-          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+          {error && <p className="mt-3 text-sm text-ac-mal-t">{error}</p>}
           <div className="mt-5 flex gap-2">
             <button type="button" onClick={atras} className="ac-btn-sec min-h-[52px] px-4 gap-1" data-testid="crear-atras">
               <ChevronLeft className="w-5 h-5" /> Atrás
@@ -280,7 +280,7 @@ function ElegirPiel({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>)
           onClick={() => cambiar({ piel: k })}
           aria-label={`Tono de piel ${k + 1} de ${PIELES_3D.length}`}
           aria-pressed={a.piel === k}
-          className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.piel === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+          className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.piel === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
           style={{ background: c }}
           data-testid={`piel-${k}`}
         />
@@ -306,7 +306,7 @@ function ElegirOjos({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>)
             aria-label={c.nombre}
             title={c.nombre}
             aria-pressed={actual === k}
-            className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${actual === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+            className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${actual === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
             style={{ background: muestraOjo(c.color) }}
             data-testid={`ojos-${k}`}
           />
@@ -339,7 +339,7 @@ function ElegirPelo({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>)
               aria-label={c.nombre}
               title={c.nombre}
               aria-pressed={a.colorPelo === k}
-              className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.colorPelo === k ? "border-amber-500 scale-105" : "border-background ring-1 ring-border"}`}
+              className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.colorPelo === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
               style={{ background: c.color }}
               data-testid={`color-pelo-${k}`}
             />
@@ -377,7 +377,7 @@ function Ficha({
       aria-label={abierta ? texto : `${texto}, todavía no la tienes`}
       onClick={alTocar}
       className={`relative rounded-2xl border-2 p-1 flex flex-col items-stretch text-center transition ${
-        puesta ? "border-amber-500 bg-amber-500/10" : probando ? "border-sky-500 bg-sky-500/10" : especial ? "hover:brightness-105" : "border-border hover:border-amber-400/70"
+        puesta ? "border-ac-pri bg-ac-pri-suave" : probando ? "border-ac-info-b bg-ac-info-f" : especial ? "hover:brightness-105" : "border-border hover:border-ac-pri"
       }`}
       style={
         especial && !puesta && !probando
@@ -407,7 +407,7 @@ function Ficha({
         </span>
       )}
       {puesta && (
-        <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-500 p-1 text-white shadow-sm">
+        <span className="absolute top-1.5 right-1.5 rounded-full bg-ac-pri p-1 text-white shadow-sm">
           <Check className="w-3.5 h-3.5" strokeWidth={3} />
         </span>
       )}
@@ -447,7 +447,7 @@ function TarjetaConjunto({
   const vista = useMemo(() => conElConjunto(a, c), [a, c]);
   return (
     <li
-      className={`rounded-2xl border p-3 ${completo ? "border-amber-400/80 bg-amber-50/60 dark:bg-amber-950/20" : probando ? "border-sky-500 bg-sky-500/10" : "border-border bg-card"}`}
+      className={`rounded-2xl border p-3 ${completo ? "border-ac-oro/60 bg-ac-casi-f" : probando ? "border-ac-info-b bg-ac-info-f" : "border-border bg-card"}`}
       data-testid={`conjunto-${c.id}`}
     >
       <div className="flex items-start gap-3">
@@ -475,7 +475,7 @@ function TarjetaConjunto({
         {c.piezas.map((id) => (
           <li key={id}>
             {tiene.includes(id) ? (
-              <span className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-900 dark:text-amber-100">
+              <span className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-full text-[11px] font-semibold bg-ac-casi-f text-ac-casi-t">
                 <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={3} aria-hidden />
                 {nombrePrenda(id)}
               </span>
@@ -496,11 +496,11 @@ function TarjetaConjunto({
       </ul>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {completo && lleva ? (
-          <p className="h-10 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+          <p className="h-10 inline-flex items-center gap-1.5 text-sm font-bold text-ac-bien-t">
             <CircleCheck className="w-4 h-4" aria-hidden /> Lo llevas puesto
           </p>
         ) : pone.length > 0 && !lleva ? (
-          <button type="button" onClick={() => alPoner(c)} className="h-10 px-4 rounded-xl bg-amber-500 text-white text-sm font-bold" data-testid={`conjunto-poner-${c.id}`}>
+          <button type="button" onClick={() => alPoner(c)} className="ac-btn min-h-[44px] px-4 text-sm" data-testid={`conjunto-poner-${c.id}`}>
             {completo ? (c.tipo === "traje" ? "Ponerme el conjunto" : "Ponerme el premio") : "Ponerme lo que tengo"}
           </button>
         ) : null}
@@ -509,7 +509,7 @@ function TarjetaConjunto({
             type="button"
             onClick={() => alProbar(c)}
             aria-pressed={probando}
-            className="h-10 px-4 rounded-xl border-2 border-sky-500/70 text-sm font-bold text-sky-700 dark:text-sky-300"
+            className="ac-btn-sec min-h-[44px] px-4 text-sm"
             data-testid={`conjunto-ver-${c.id}`}
           >
             {c.tipo === "traje" ? "Ver el conjunto completo" : "Ver el premio"}
@@ -560,11 +560,11 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
         type="button"
         onClick={() => alVer(id, t.req)}
         aria-pressed={probando}
-        className={`w-full h-full rounded-2xl border p-2.5 text-left flex items-start gap-2.5 ${probando ? "border-sky-500 bg-sky-500/10" : "border-border bg-card hover:border-amber-400/70"}`}
+        className={`w-full h-full rounded-2xl border p-2.5 text-left flex items-start gap-2.5 ${probando ? "border-ac-info-b bg-ac-info-f" : "border-border bg-card hover:border-ac-pri"}`}
         data-testid={`camino-${id}`}
       >
         <span
-          className={`shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 flex items-center justify-center ${rareza ? "" : "border-border bg-amber-500/10"}`}
+          className={`shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 flex items-center justify-center ${rareza ? "" : "border-border bg-ac-casi-f"}`}
           style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
         >
           {p?.ranura === "marco" ? (
@@ -574,13 +574,13 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
           ) : p ? (
             <Personaje2D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
           ) : (
-            <Icono className="w-7 h-7 text-amber-700 dark:text-amber-300" aria-hidden />
+            <Icono className="w-7 h-7 text-ac-casi-t" aria-hidden />
           )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-bold leading-tight">{nombrePrenda(id, a.base)}</span>
           {c ? (
-            <span className="block text-[11px] font-semibold leading-tight text-amber-700 dark:text-amber-300">{`Completa «${c.nombre}»`}</span>
+            <span className="block text-[11px] font-semibold leading-tight text-ac-casi-t">{`Completa «${c.nombre}»`}</span>
           ) : (
             t.ids.length > 1 && <span className="block text-[11px] text-muted-foreground">{`y ${t.ids.length - 1} más`}</span>
           )}
@@ -668,7 +668,7 @@ function MarcoYTitulo({
                 aria-label={abierta ? x.nombre : `${x.nombre}, todavía no lo tienes`}
                 onClick={() => tocar(x)}
                 className={`relative rounded-2xl border-2 px-1 pt-3 pb-2 flex flex-col items-center text-center ${
-                  puesta ? "border-amber-500 bg-amber-500/10" : probando === x.id ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+                  puesta ? "border-ac-pri bg-ac-pri-suave" : probando === x.id ? "border-ac-info-b bg-ac-info-f" : "border-border hover:border-ac-pri"
                 }`}
                 data-testid={`marco-${x.id}`}
               >
@@ -690,7 +690,7 @@ function MarcoYTitulo({
                   </span>
                 )}
                 {puesta && (
-                  <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-500 p-1 text-white shadow-sm">
+                  <span className="absolute top-1.5 right-1.5 rounded-full bg-ac-pri p-1 text-white shadow-sm">
                     <Check className="w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 )}
@@ -717,7 +717,7 @@ function MarcoYTitulo({
                   aria-pressed={puesta}
                   onClick={() => tocar(x)}
                   className={`w-full h-full rounded-2xl border-2 px-3 py-2.5 flex items-center gap-2.5 text-left ${
-                    puesta ? "border-amber-500 bg-amber-500/10" : probando === x.id ? "border-sky-500 bg-sky-500/10" : "border-border hover:border-amber-400/70"
+                    puesta ? "border-ac-pri bg-ac-pri-suave" : probando === x.id ? "border-ac-info-b bg-ac-info-f" : "border-border hover:border-ac-pri"
                   }`}
                   data-testid={`titulo-${x.id}`}
                 >
@@ -731,7 +731,7 @@ function MarcoYTitulo({
                     </span>
                   </span>
                   {!abierta && <Lock className="w-4 h-4 shrink-0 text-muted-foreground" />}
-                  {puesta && <Check className="w-4 h-4 shrink-0 text-amber-600" strokeWidth={3} />}
+                  {puesta && <Check className="w-4 h-4 shrink-0 text-ac-oro" strokeWidth={3} />}
                 </button>
               </li>
             );
@@ -859,7 +859,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
     <div className="mt-4 md:grid md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-6 md:items-start">
       {/* lo que se ve (arriba en el teléfono, al lado en la computadora) */}
       <div className="sticky top-[72px] z-30 md:top-24">
-        <div className="relative rounded-3xl border border-amber-300/60 overflow-hidden shadow-sm bg-card">
+        <div className="relative rounded-3xl border border-ac-borde overflow-hidden shadow-sm bg-card">
           <Personaje2D
             aspecto={prueba?.vista ?? a}
             alto={250}
@@ -876,8 +876,8 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           </p>
         </div>
         {prueba && (
-          <div className="mt-2 rounded-2xl border border-sky-400/70 bg-card p-2.5 shadow-md flex items-start gap-2.5 text-left" data-testid="vestidor-prueba" aria-live="polite">
-            <Lock className="w-4 h-4 mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" />
+          <div className="mt-2 rounded-2xl border border-ac-info-b/60 bg-card p-2.5 shadow-md flex items-start gap-2.5 text-left" data-testid="vestidor-prueba" aria-live="polite">
+            <Lock className="w-4 h-4 mt-0.5 shrink-0 text-ac-info-b" />
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-bold leading-tight">{prueba.titulo ?? "Así se vería. Todavía no la tienes."}</p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{prueba.texto}</p>
@@ -915,7 +915,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
               {auto ? "Cada vez que ganas algo, tu personaje se pone lo mejor que tienes." : "Lo vistes tú: lo que ganes te espera aquí."}
             </span>
           </span>
-          <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-amber-500" : "bg-muted-foreground/30"}`} aria-hidden>
+          <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-ac-pri" : "bg-muted-foreground/30"}`} aria-hidden>
             <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${auto ? "left-[22px]" : "left-0.5"}`} />
           </span>
         </button>
@@ -933,12 +933,12 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
                 setPestana(t.id);
                 setPrueba(null);
               }}
-              className={`shrink-0 h-10 px-3.5 rounded-full text-sm font-bold border ${pestana === t.id ? "bg-amber-500 text-white border-amber-500" : "border-border bg-card"}`}
+              className={`shrink-0 h-10 px-3.5 rounded-full text-sm font-bold border ${pestana === t.id ? "bg-ac-pri text-white border-ac-pri" : "border-border bg-card"}`}
               data-testid={`pestana-${t.id}`}
             >
               {t.nombre}
               {t.id === "foto" && avisoFoto && pestana !== "foto" && (
-                <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle ring-2 ring-card" aria-label="tienes algo nuevo" data-testid="aviso-foto" />
+                <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-[#de431d] align-middle ring-2 ring-card" aria-label="tienes algo nuevo" data-testid="aviso-foto" />
               )}
             </button>
           ))}
@@ -969,7 +969,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
                     type="button"
                     aria-pressed={a.base === b.id}
                     onClick={() => a.base !== b.id && cambiar({ base: b.id, pelo: aspectoInicial(b.id).pelo, barba: false }, false)}
-                    className={`h-11 rounded-2xl border-2 font-bold ${a.base === b.id ? "border-amber-500 bg-amber-500/10" : "border-border"}`}
+                    className={`h-11 rounded-2xl border-2 font-bold ${a.base === b.id ? "border-ac-pri bg-ac-pri-suave" : "border-border"}`}
                     data-testid={`vestidor-base-${b.id}`}
                   >
                     {b.nombre}
@@ -1025,10 +1025,10 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
                     } else probar({ ...a, gesto: g.id }, `gesto:${g.id}`, g.req);
                     lucirGesto(g.id);
                   }}
-                  className={`relative rounded-2xl border-2 p-3 flex items-center gap-2.5 text-left ${puesta ? "border-amber-500 bg-amber-500/10" : prueba?.id === `gesto:${g.id}` ? "border-sky-500 bg-sky-500/10" : "border-border"}`}
+                  className={`relative rounded-2xl border-2 p-3 flex items-center gap-2.5 text-left ${puesta ? "border-ac-pri bg-ac-pri-suave" : prueba?.id === `gesto:${g.id}` ? "border-ac-info-b bg-ac-info-f" : "border-border"}`}
                   data-testid={`gesto-${g.id}`}
                 >
-                  <span className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${abierta ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>
+                  <span className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${abierta ? "bg-ac-casi-f text-ac-casi-t" : "bg-muted text-muted-foreground"}`}>
                     <Icono className="w-5 h-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -1036,7 +1036,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
                     <span className="block text-[11px] text-muted-foreground leading-tight mt-0.5">{abierta ? (puesta ? "Lo hace de vez en cuando" : "Toca para verlo") : comoSeAbre(g.req)}</span>
                   </span>
                   {!abierta && <Lock className="w-4 h-4 shrink-0 text-muted-foreground" />}
-                  {puesta && <Check className="w-4 h-4 shrink-0 text-amber-600" strokeWidth={3} />}
+                  {puesta && <Check className="w-4 h-4 shrink-0 text-ac-oro" strokeWidth={3} />}
                 </button>
               );
             })}

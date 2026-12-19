@@ -46,7 +46,7 @@ export default function AcademiaDireccionMateria() {
         <Volver a={`${area.base}?tab=materias`} texto="Las materias" />
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
-            <p className="data-label text-orange-600 dark:text-orange-300">{m.grupo ?? (m.nivel ? `Nivel ${m.nivel}` : "Especialidad")} · Seguimiento de la materia</p>
+            <p className="data-label text-ac-pri-texto">{m.grupo ?? (m.nivel ? `Nivel ${m.nivel}` : "Especialidad")} · Seguimiento de la materia</p>
             <h1 className="titulo-academia text-2xl sm:text-4xl mt-1 leading-tight" data-testid="materia-seguimiento-titulo">{m.titulo}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -74,7 +74,7 @@ export default function AcademiaDireccionMateria() {
                 <li key={l.n} className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] sm:grid-cols-[minmax(0,1fr)_12rem_3rem] items-center gap-3 text-sm">
                   <span className="min-w-0">
                     <span className="block truncate">Lección {l.n}: {l.titulo}</span>
-                    {i === masCae && <span className="block text-xs text-orange-700 dark:text-orange-300">Aquí se detienen más: {embudo[i - 1].completaron - l.completaron} no la completaron</span>}
+                    {i === masCae && <span className="block text-xs text-ac-pri-texto">Aquí se detienen más: {embudo[i - 1].completaron - l.completaron} no la completaron</span>}
                   </span>
                   <Medidor valor={l.completaron} de={m.inscritos} etiqueta={`${l.completaron} de ${m.inscritos} completaron la lección ${l.n}`} />
                   <span className="tabular-nums text-right">{l.completaron}</span>
@@ -88,7 +88,7 @@ export default function AcademiaDireccionMateria() {
         <ul className="space-y-2 md:hidden" data-testid="tarjetas-materia-alumnos">
           {alumnos.map((a) => (
             <li key={a.userId}>
-              <Link href={`${area.base}/alumno/${a.userId}?tab=informe&materia=${encodeURIComponent(m.id)}`} className="block glass-card p-4 border border-transparent hover:border-orange-500/50 transition">
+              <Link href={`${area.base}/alumno/${a.userId}?tab=informe&materia=${encodeURIComponent(m.id)}`} className="block glass-card p-4 border border-transparent hover:border-ac-pri transition">
                 <span className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block font-semibold leading-snug">{a.nombre}</span>
@@ -135,7 +135,7 @@ export default function AcademiaDireccionMateria() {
                       <span className="tabular-nums whitespace-nowrap">{a.avance.lecciones}/{a.avance.de}</span>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3">{a.avance.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Sí</span> : <span className="text-muted-foreground">No</span>}</td>
+                  <td className="py-2.5 px-3">{a.avance.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-ac-pri-texto" aria-hidden="true" /> Sí</span> : <span className="text-muted-foreground">No</span>}</td>
                   <td className="py-2.5 px-3 whitespace-nowrap">{a.avance.intentos ? `${a.avance.intentos} · mejor ${a.avance.mejor ?? "—"}` : <span className="text-muted-foreground">Sin dar</span>}</td>
                   <td className="py-2.5 px-3 text-right tabular-nums font-semibold">{a.avance.estado === "aprobada" && a.avance.nota != null ? a.avance.nota : "—"}</td>
                   <td className="py-2.5 px-3">{a.avance.estado === "aprobada" ? <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Aprobada</span> : "En curso"}</td>

@@ -45,8 +45,8 @@ export default function AcademiaVerificar() {
       <div className="max-w-2xl mx-auto px-4 pt-6 md:pt-10 pb-16">
         {/* (13-dic) también aquí se puede volver (quien llega por el código QR vuelve a la academia) */}
         <Volver a="/academia" texto="Academia" />
-        <p className="data-label text-orange-600 dark:text-orange-300 mt-5">{NOMBRE_ACADEMIA}</p>
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-2 mb-6 flex items-center gap-3"><Award className="w-8 h-8 text-orange-500" /> Verificar un documento</h1>
+        <p className="data-label text-ac-pri-texto mt-5">{NOMBRE_ACADEMIA}</p>
+        <h1 className="titulo-academia text-3xl md:text-4xl mt-2 mb-6 flex items-center gap-3"><Award className="w-8 h-8 text-ac-fuego" /> Verificar un documento</h1>
 
         <div className="flex gap-2 mb-6">
           <Input value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar()} placeholder="AAF-XXXX-XXXX" aria-label="Código del documento" autoComplete="off" autoCapitalize="characters" spellCheck={false} className="text-[16px] uppercase" data-testid="verificar-codigo" />
@@ -55,17 +55,17 @@ export default function AcademiaVerificar() {
 
         {buscando && <p className="text-muted-foreground">Verificando…</p>}
         {error && (
-          <div className="glass-card p-5 border border-orange-500/40 flex gap-3" role="alert" data-testid="verificar-error">
-            <CircleAlert className="w-6 h-6 text-orange-500 shrink-0" />
+          <div className="glass-card p-5 border border-ac-mal-b/50 flex gap-3" role="alert" data-testid="verificar-error">
+            <CircleAlert className="w-6 h-6 text-ac-mal-b shrink-0" />
             <p>{error}</p>
           </div>
         )}
         {resultado && (
-          <div className={`glass-card p-6 border ${resultado.valido ? "border-emerald-500/40" : "border-red-500/40"}`} data-testid="verificar-resultado" data-valido={resultado.valido}>
+          <div className={`glass-card p-6 border ${resultado.valido ? "border-ac-bien-b/40" : "border-red-500/40"}`} data-testid="verificar-resultado" data-valido={resultado.valido}>
             {resultado.valido ? (
-              <p className="font-semibold text-lg flex items-center gap-2 text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="w-6 h-6" /> Documento válido</p>
+              <p className="font-semibold text-lg flex items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-6 h-6" /> Documento válido</p>
             ) : (
-              <p className="font-semibold text-lg flex items-center gap-2 text-red-600"><ShieldAlert className="w-6 h-6" /> Documento revocado{resultado.revocado ? ` el ${format(new Date(resultado.revocado), "dd/MM/yyyy")}` : ""}</p>
+              <p className="font-semibold text-lg flex items-center gap-2 text-ac-mal-t"><ShieldAlert className="w-6 h-6" /> Documento revocado{resultado.revocado ? ` el ${format(new Date(resultado.revocado), "dd/MM/yyyy")}` : ""}</p>
             )}
             <dl className="mt-4 grid gap-2 text-[15px]">
               <div><dt className="text-sm text-muted-foreground">Alumno</dt><dd className="font-semibold">{resultado.nombre}</dd></div>

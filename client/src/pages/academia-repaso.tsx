@@ -57,9 +57,9 @@ function Repasar({ v, alTerminar }: { v: VersiculoRepaso; alTerminar: (materiaId
   const libres = fichas.filter((f) => !elegidas.includes(f.id));
   if (resultado) {
     return (
-      <div className={`rounded-xl p-4 mt-3 ${resultado.bien ? "bg-emerald-500/10" : "bg-orange-500/10"}`} role="status" data-testid="repaso-resultado">
+      <div className={`rounded-xl p-4 mt-3 ${resultado.bien ? "bg-ac-bien-f" : "bg-ac-pri-suave"}`} role="status" data-testid="repaso-resultado">
         {resultado.bien ? (
-          <p className="font-semibold flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+          <p className="font-semibold flex items-center gap-2 text-ac-bien-t">
             {resultado.dominado ? <Trophy className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
             {resultado.dominado ? "¡Dominado! Ya lo tienes guardado en el corazón." : `¡Bien! Vuelve en ${resultado.dias} ${resultado.dias === 1 ? "día" : "días"}.`}
           </p>
@@ -82,19 +82,19 @@ function Repasar({ v, alTerminar }: { v: VersiculoRepaso; alTerminar: (materiaId
   return (
     <div className="mt-3">
       <p className="text-sm text-muted-foreground mb-2">Arma el versículo tocando las fichas en orden, sin mirarlo. Toca una ficha de arriba para quitarla.</p>
-      <div className="min-h-[56px] rounded-xl border border-dashed border-orange-500/40 p-2 flex flex-wrap gap-2 mb-3" data-testid="repaso-armado">
+      <div className="min-h-[56px] rounded-xl border border-dashed border-ac-pri/30 p-2 flex flex-wrap gap-2 mb-3" data-testid="repaso-armado">
         {elegidas.map((id) => (
-          <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-orange-500/15 hover:bg-orange-500/25">{texto(id)}</button>
+          <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-ac-pri-suave hover:bg-orange-500/25">{texto(id)}</button>
         ))}
         {!elegidas.length && <span className="text-sm text-muted-foreground px-1 py-2">Tu versículo aparecerá aquí.</span>}
       </div>
       <div className="flex flex-wrap gap-2 mb-3" data-testid="repaso-fichas">
         {libres.map((f) => (
-          <button key={f.id} type="button" onClick={() => setElegidas([...elegidas, f.id])} className="rounded-lg px-3 py-2 text-sm border border-border hover:border-orange-500" data-ficha={f.id}>{f.t}</button>
+          <button key={f.id} type="button" onClick={() => setElegidas([...elegidas, f.id])} className="rounded-lg px-3 py-2 text-sm border border-border hover:border-ac-pri" data-ficha={f.id}>{f.t}</button>
         ))}
       </div>
       <Button onClick={comprobar} disabled={ocupado || elegidas.length !== fichas.length} className="fire-btn-primary" data-testid="repaso-comprobar">Comprobar</Button>
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-2" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-2" role="alert">{error}</p>}
     </div>
   );
 }
@@ -122,8 +122,8 @@ export default function AcademiaRepaso() {
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
         <Volver a="/academia/salon" texto="Mi salón" />
         <header>
-          <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Star className="w-8 h-8 text-orange-500" /> Mis versículos</h1>
+          <p className="data-label text-ac-pri-texto">{NOMBRE_ACADEMIA}</p>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Star className="w-8 h-8 text-ac-fuego" /> Mis versículos</h1>
           <p className="text-muted-foreground mt-2">
             Cada versículo que aprendes vuelve a los {REPASO_VERSICULO_DIAS.join(", ").replace(/, (\d+)$/, " y $1")} días, para que no se olvide. Si lo armas bien,
             pasa al siguiente repaso; si no, vuelve mañana. Al pasar el último, queda dominado.
@@ -134,7 +134,7 @@ export default function AcademiaRepaso() {
         ) : (
           <>
             <section className="space-y-3" data-testid="repaso-hoy">
-              <h2 className="font-semibold text-lg flex items-center gap-2"><BookOpen className="w-5 h-5 text-orange-500" /> Para repasar hoy ({faltan})</h2>
+              <h2 className="font-semibold text-lg flex items-center gap-2"><BookOpen className="w-5 h-5 text-ac-fuego" /> Para repasar hoy ({faltan})</h2>
               {tocan.length === 0 && <p className="text-sm text-muted-foreground">Nada para hoy. ¡Vuelve cuando toque!</p>}
               {tocan.map((v) => (
                 <article key={v.materiaId} className="glass-card p-5" data-testid="repaso-versiculo" data-materia={v.materiaId}>
@@ -152,7 +152,7 @@ export default function AcademiaRepaso() {
                     <li key={v.materiaId} className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span><strong>{v.ref}</strong> <span className="text-muted-foreground">· {v.materia}</span></span>
                       {v.caja >= CAJA_DOMINADO ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium"><Trophy className="w-3 h-3" /> Dominado</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-ac-bien-f px-2.5 py-0.5 text-xs font-medium"><Trophy className="w-3 h-3" /> Dominado</span>
                       ) : v.proximo ? (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Clock className="w-3 h-3" /> Vuelve {cuando(v.proximo)}</span>
                       ) : null}

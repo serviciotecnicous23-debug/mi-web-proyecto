@@ -30,17 +30,17 @@ const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.ma
 /** Mientras no se lee la lección (y no se ve el video, si tiene), el repaso queda cerrado: lo cuenta el servidor. */
 function RepasoCerrado({ lectura, video, videoPide, sinVideo }: { lectura: number; video: number | null; videoPide: number | null; sinVideo: number | null }) {
   return (
-    <div className="glass-card p-5 border border-orange-500/40" role="status" data-testid="repaso-cerrado">
-      <p className="font-semibold flex items-center gap-2"><Lock className="w-4 h-4 text-orange-500" /> El repaso se abre cuando termines la lección</p>
+    <div className="glass-card p-5 border border-ac-pri/30" role="status" data-testid="repaso-cerrado">
+      <p className="font-semibold flex items-center gap-2"><Lock className="w-4 h-4 text-ac-fuego" /> El repaso se abre cuando termines la lección</p>
       <p className="text-sm text-muted-foreground mt-1">Lee la lección con calma{videoPide ? " y mira el video" : ""}: así el repaso te sirve de verdad.</p>
       <ul className="mt-3 space-y-1.5 text-sm">
         <li className="flex items-center gap-2" data-testid="repaso-falta-lectura">
-          {lectura > 0 ? <Clock className="w-4 h-4 text-orange-500" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+          {lectura > 0 ? <Clock className="w-4 h-4 text-ac-fuego" /> : <CheckCircle2 className="w-4 h-4 text-ac-bien-b" />}
           {lectura > 0 ? `Lectura: faltan ${mmss(lectura)}` : "Lectura: lista"}
         </li>
         {videoPide != null && video != null && (
           <li className="flex items-center gap-2" data-testid="repaso-falta-video">
-            {video > 0 ? <PlayCircle className="w-4 h-4 text-orange-500" /> : <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+            {video > 0 ? <PlayCircle className="w-4 h-4 text-ac-fuego" /> : <CheckCircle2 className="w-4 h-4 text-ac-bien-b" />}
             {video > 0
               ? `Video: mira de corrido sus primeros ${videoPide >= 120 ? "2 minutos" : mmss(videoPide)} (faltan ${mmss(video)}; adelantarlo no cuenta)`
               : "Video: listo"}
@@ -77,7 +77,7 @@ function PreguntaRepaso({ leccionId, p, n, alResponder, alBloquear }: { leccionI
   };
   return (
     <div className="glass-card p-5" data-testid={`repaso-${p.id}`}>
-      <p className="font-medium mb-3" data-no-traducir><span className="text-orange-500 mr-1">{n}.</span> {p.texto}</p>
+      <p className="font-medium mb-3" data-no-traducir><span className="text-ac-fuego mr-1">{n}.</span> {p.texto}</p>
       <div className="grid gap-2" data-no-traducir>
         {p.opciones.map((op, k) => {
           const elegidaMal = intentos.some((i) => i.elegida === k && !i.r.bien);
@@ -89,7 +89,7 @@ function PreguntaRepaso({ leccionId, p, n, alResponder, alBloquear }: { leccionI
               disabled={resuelta || elegidaMal || ocupado}
               onClick={() => responder(k)}
               className={`text-left rounded-xl border px-4 py-3 text-[15px] transition min-h-[48px] ${
-                elegidaBien ? "border-emerald-500 bg-emerald-500/10" : elegidaMal ? "border-red-400/60 bg-red-500/5 line-through opacity-70" : "border-border hover:border-orange-500"
+                elegidaBien ? "border-ac-bien-b bg-ac-bien-f" : elegidaMal ? "border-ac-mal-b bg-ac-mal-f line-through opacity-70" : "border-border hover:border-ac-pri"
               }`}
               data-opcion={k}
             >
@@ -99,15 +99,15 @@ function PreguntaRepaso({ leccionId, p, n, alResponder, alBloquear }: { leccionI
         })}
       </div>
       {ultimo && (
-        <div className={`mt-3 rounded-xl p-3 text-sm ${ultimo.r.bien ? "bg-emerald-500/10" : "bg-orange-500/10"}`} role="status">
+        <div className={`mt-3 rounded-xl p-3 text-sm ${ultimo.r.bien ? "bg-ac-bien-f" : "bg-ac-pri-suave"}`} role="status">
           <p className="font-semibold flex items-center gap-1.5 mb-1">
-            {ultimo.r.bien ? <><CheckCircle2 className="w-4 h-4 text-emerald-600" /> ¡Correcto!</> : <><CircleAlert className="w-4 h-4 text-orange-600" /> Todavía no: vuelve a intentarlo.</>}
+            {ultimo.r.bien ? <><CheckCircle2 className="w-4 h-4 text-ac-bien-b" /> ¡Correcto!</> : <><CircleAlert className="w-4 h-4 text-ac-pri-texto" /> Todavía no: vuelve a intentarlo.</>}
           </p>
           {ultimo.r.bien && <p>{ultimo.r.explica} <span className="text-muted-foreground">({ultimo.r.ref})</span></p>}
         </div>
       )}
-      {p.hecha && !intentos.length && <p className="mt-3 text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Ya la respondiste bien.</p>}
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {p.hecha && !intentos.length && <p className="mt-3 text-sm text-ac-bien-t flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Ya la respondiste bien.</p>}
+      {error && <p className="mt-2 text-sm text-ac-mal-t">{error}</p>}
     </div>
   );
 }
@@ -219,7 +219,7 @@ export default function AcademiaLeccion() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center" data-testid="leccion-cerrada">
-          <Lock className="w-12 h-12 mx-auto text-orange-500" />
+          <Lock className="w-12 h-12 mx-auto text-ac-fuego" />
           <p className="text-lg mt-4 mb-6">{q.error.message}</p>
           <div className="flex flex-col sm:flex-row justify-center gap-3">
             {datos.inscripcion === false ? (
@@ -339,18 +339,18 @@ export default function AcademiaLeccion() {
         <GuiaLeccion key={`guia-${l.leccion.id}`} activo={conSesion && !l.docente} lectura={lectura} materia={l.materia} />
 
         {!conSesion && l.publica && (
-          <div className="glass-card p-4 mb-6 text-sm">Estás leyendo una lección abierta. <a href={loginUrl()} className="text-orange-600 dark:text-orange-300 font-medium hover:underline">Entra o crea tu cuenta</a> para guardar tu avance y recibir tu certificado.</div>
+          <div className="glass-card p-4 mb-6 text-sm">Estás leyendo una lección abierta. <a href={loginUrl()} className="text-ac-pri-texto font-medium hover:underline">Entra o crea tu cuenta</a> para guardar tu avance y recibir tu certificado.</div>
         )}
         {l.docente && (
-          <div className="glass-card p-4 mb-6 text-sm flex items-start gap-3 border border-sky-500/30" role="note" data-testid="leccion-vista-docente">
-            <Eye className="w-5 h-5 text-sky-600 shrink-0" />
+          <div className="glass-card p-4 mb-6 text-sm flex items-start gap-3 border border-ac-info-b/40" role="note" data-testid="leccion-vista-docente">
+            <Eye className="w-5 h-5 text-ac-info-b shrink-0" />
             <span><strong>Vista de la Administración.</strong> Lees la lección sin estar inscrito, para revisarla: puedes responder el repaso, pero no se guarda nada. Para cursarla como alumno, inscríbete en la materia.</span>
           </div>
         )}
 
         <section className="glass-card p-5 mb-8" data-narra="objetivos">
           <p className="data-label mb-2 flex items-center gap-1.5"><Target className="w-3.5 h-3.5" /> Al terminar esta lección podrás</p>
-          <ul className="space-y-1.5" data-no-traducir>{l.objetivos.map((o) => <li key={o} className="flex gap-2 text-[15px]"><span className="text-orange-500">•</span>{o}</li>)}</ul>
+          <ul className="space-y-1.5" data-no-traducir>{l.objetivos.map((o) => <li key={o} className="flex gap-2 text-[15px]"><span className="text-ac-fuego">•</span>{o}</li>)}</ul>
         </section>
 
         {/* la lectura, con el tamaño de letra que eligió el alumno */}
@@ -368,13 +368,13 @@ export default function AcademiaLeccion() {
           ))}
         </section>
 
-        <section className="my-10 rounded-2xl p-6 text-center bg-gradient-to-br from-orange-500/15 to-amber-400/10 border border-orange-500/20" data-testid="idea-clave">
+        <section className="my-10 rounded-2xl p-6 text-center bg-gradient-to-br from-ac-casi-f to-ac-sup border border-ac-casi-b/40" data-testid="idea-clave">
           <p className="data-label mb-2 flex justify-center items-center gap-1.5"><Lightbulb className="w-4 h-4" /> La idea clave</p>
           <p className="font-display text-xl md:text-2xl font-semibold leading-snug" data-bloque={-2} data-no-traducir>{marcas.get(-2) ? conMarcas(l.ideaClave, marcas.get(-2)) : l.ideaClave}</p>
         </section>
 
         <section className="mb-10" data-narra="vida">
-          <h2 className="font-display text-2xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-orange-500" /> Para la vida</h2>
+          <h2 className="font-display text-2xl font-bold mb-2 flex items-center gap-2"><PenLine className="w-5 h-5 text-ac-fuego" /> Para la vida</h2>
           <p className="text-[16px] leading-7 mb-3" data-no-traducir>{l.paraLaVida.texto}</p>
           <label className="block text-sm font-medium mb-2" htmlFor="reflexion" data-no-traducir>{l.paraLaVida.pregunta}</label>
           {conSesion && !l.docente ? (
@@ -392,7 +392,7 @@ export default function AcademiaLeccion() {
         </div>
 
         <section className="mb-10 scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-testid="repaso">
-          <h2 className="font-display text-2xl font-bold mb-1 flex items-center gap-2"><ListChecks className="w-5 h-5 text-orange-500" /> Repaso</h2>
+          <h2 className="font-display text-2xl font-bold mb-1 flex items-center gap-2"><ListChecks className="w-5 h-5 text-ac-fuego" /> Repaso</h2>
           <p className="text-sm text-muted-foreground mb-4">Responde bien cada pregunta para terminar la lección. Cuenta lo que aciertes a la primera.</p>
           {!repasoAbierto && bloqueo ? (
             <RepasoCerrado lectura={bloqueo.lectura} video={bloqueo.video} videoPide={bloqueo.videoPide} sinVideo={bloqueo.sinVideo} />
@@ -415,9 +415,9 @@ export default function AcademiaLeccion() {
         </section>
 
         {prac.data?.existe && (
-          <section className="mb-8 rounded-3xl border-2 border-amber-400/50 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20 p-5" data-testid="leccion-practica">
+          <section className="mb-8 rounded-3xl border-2 border-ac-pri/30 bg-gradient-to-br from-ac-pri-suave to-ac-sup p-5" data-testid="leccion-practica">
             <div className="flex items-start gap-3">
-              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shrink-0"><Flame className="w-6 h-6" fill="currentColor" fillOpacity={0.3} /></span>
+              <span className="w-11 h-11 rounded-2xl bg-[linear-gradient(135deg,#ffda70,#ff8a24_55%,#de431d)] text-[#3a1500] shadow-[0_3px_0_#a8360f] flex items-center justify-center shrink-0"><Flame className="w-6 h-6" fill="currentColor" fillOpacity={0.3} /></span>
               <div className="flex-1">
                 <h2 className="font-display text-xl font-bold leading-tight">Práctica de la lección</h2>
                 <p className="text-sm text-muted-foreground mt-0.5">

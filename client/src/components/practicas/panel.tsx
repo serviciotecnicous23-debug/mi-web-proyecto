@@ -96,7 +96,7 @@ export function DetallePracticas({ id, volver }: { id: string; volver?: () => vo
           <h3 className="font-display text-2xl font-bold">{d.materia.titulo}</h3>
           <p className="text-sm text-ac-texto-2">{d.config.completa ? (d.config.cuenta ? `Cuenta en la nota desde el ${fecha(d.config.desde)}` : "Completa, pero no cuenta en la nota") : "Todavía no tiene la práctica de todas sus lecciones"}</p>
         </div>
-        <a href={`/api/academia/direccion/practicas/materia/${encodeURIComponent(d.materia.id)}/resultados.csv`} download className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-ac-borde text-sm font-semibold hover:border-orange-500"><Download className="w-4 h-4" /> Planilla de resultados</a>
+        <a href={`/api/academia/direccion/practicas/materia/${encodeURIComponent(d.materia.id)}/resultados.csv`} download className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-ac-borde text-sm font-semibold hover:border-ac-pri"><Download className="w-4 h-4" /> Planilla de resultados</a>
       </div>
       {d.mision && <p className="text-sm rounded-2xl bg-ac-sup-2/40 p-3"><strong>Misión:</strong> {d.mision.titulo}. {d.mision.intro}</p>}
       {d.lecciones.map((l) => (
@@ -120,7 +120,7 @@ export function DetallePracticas({ id, volver }: { id: string; volver?: () => vo
                       <span className="flex-1 min-w-[180px] text-ac-texto-2">Objetivo {a.objetivo + 1}: {l.objetivos[a.objetivo]}</span>
                       <span>{a.respuestas} {a.respuestas === 1 ? "respuesta" : "respuestas"}</span>
                       <span className={a.acierto == null ? "text-ac-texto-2" : a.acierto < 50 ? "text-ac-mal-t font-bold" : a.acierto < 70 ? "text-ac-casi-t font-semibold" : "text-ac-bien-t  font-semibold"}>{a.acierto == null ? "—" : `${a.acierto} % de acierto`}</span>
-                      <button type="button" onClick={() => setAbierta(abierta === clave ? null : clave)} className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300 font-semibold"><Eye className="w-4 h-4" /> {abierta === clave ? "Ocultar" : `Ver las ${a.versiones} versiones`}</button>
+                      <button type="button" onClick={() => setAbierta(abierta === clave ? null : clave)} className="inline-flex items-center gap-1 text-ac-pri-texto font-semibold"><Eye className="w-4 h-4" /> {abierta === clave ? "Ocultar" : `Ver las ${a.versiones} versiones`}</button>
                     </div>
                     {a.errado?.texto && (
                       <p className="text-xs mt-1 text-ac-mal-t ">El error más elegido ({a.errado.veces} {a.errado.veces === 1 ? "vez" : "veces"}): {a.errado.texto}</p>
@@ -208,7 +208,7 @@ export function PanelPracticas({ enlaceAlumno }: { enlaceAlumno?: (id: number) =
   return (
     <div className="space-y-8 pb-20" data-testid="panel-practicas">
       <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Flame className="w-5 h-5 text-orange-500" /> Las prácticas de cada materia</h2>
+        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Flame className="w-5 h-5 text-ac-fuego" /> Las prácticas de cada materia</h2>
         <p className="text-sm text-ac-texto-2 mt-1">Cuando una materia tiene la práctica de todas sus lecciones, sus prácticas pueden entrar en la nota de quien la empiece desde ese día.</p>
         <div className="mt-3 grid gap-2">
           {d.materias.map((f) => (
@@ -227,14 +227,14 @@ export function PanelPracticas({ enlaceAlumno }: { enlaceAlumno?: (id: number) =
               ) : (
                 <span className="text-xs text-ac-texto-2">En preparación</span>
               )}
-              <button type="button" onClick={() => setMateria(f.id)} className="h-9 px-3 rounded-full border border-ac-borde text-sm font-semibold hover:border-orange-500">Ver</button>
+              <button type="button" onClick={() => setMateria(f.id)} className="h-9 px-3 rounded-full border border-ac-borde text-sm font-semibold hover:border-ac-pri">Ver</button>
             </div>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Scale className="w-5 h-5 text-orange-500" /> Los pesos de la nota con prácticas</h2>
+        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Scale className="w-5 h-5 text-ac-fuego" /> Los pesos de la nota con prácticas</h2>
         <p className="text-sm text-ac-texto-2 mt-1">Valen para quien empieza una materia con todas sus prácticas. Deben sumar 100.</p>
         <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {["1", "2", "3", "4", "5"].map((n) => d.pesos[n] && <EditorPesos key={n} nivel={n} p={d.pesos[n]} alGuardar={() => void qc.invalidateQueries({ queryKey: ["practicas", "panel"] })} />)}
@@ -242,7 +242,7 @@ export function PanelPracticas({ enlaceAlumno }: { enlaceAlumno?: (id: number) =
       </section>
 
       <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><LifeBuoy className="w-5 h-5 text-orange-500" /> Necesitan ayuda</h2>
+        <h2 className="font-display text-xl font-bold flex items-center gap-2"><LifeBuoy className="w-5 h-5 text-ac-fuego" /> Necesitan ayuda</h2>
         <p className="text-sm text-ac-texto-2 mt-1">Quien falló tres veces seguidas el mismo objetivo.</p>
         {d.ayuda.length === 0 ? (
           <p className="mt-2 text-sm">Nadie por ahora.</p>

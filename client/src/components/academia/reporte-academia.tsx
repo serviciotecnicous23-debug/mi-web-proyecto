@@ -17,7 +17,7 @@ const REPORTES: { archivo: ReporteCsv; texto: string }[] = [
 export default function ReporteAcademia() {
   const q = useDireccionResumen();
   if (q.isLoading) return <p className="text-muted-foreground py-6">Cargando el reporte de la academia…</p>;
-  if (!q.data) return <p className="text-sm text-red-600 py-6">{q.error?.message ?? "No se pudo cargar el reporte de la academia."}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t py-6">{q.error?.message ?? "No se pudo cargar el reporte de la academia."}</p>;
   const d = q.data;
   const t = d.totales;
   return (

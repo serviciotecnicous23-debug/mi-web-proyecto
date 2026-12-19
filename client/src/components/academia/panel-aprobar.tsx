@@ -22,7 +22,7 @@ export type MateriaParaAprobar = { id: string; titulo: string; grupo: string; ab
 /** El interruptor grande para confirmar (se toca toda la fila). */
 function Confirmar({ marcado, alCambiar, children, testId }: { marcado: boolean; alCambiar: (v: boolean) => void; children: React.ReactNode; testId?: string }) {
   return (
-    <label className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer select-none transition-colors ${marcado ? "border-orange-500 bg-orange-500/10" : "border-border"}`}>
+    <label className={`flex items-start gap-3 rounded-xl border p-4 cursor-pointer select-none transition-colors ${marcado ? "border-ac-pri bg-ac-pri-suave" : "border-border"}`}>
       <Switch checked={marcado} onCheckedChange={alCambiar} className="mt-0.5 shrink-0" data-testid={testId} />
       <span className="text-sm leading-snug">{children}</span>
     </label>
@@ -33,7 +33,7 @@ function Confirmar({ marcado, alCambiar, children, testId }: { marcado: boolean;
 function Listo({ texto, alCerrar }: { texto: string; alCerrar: () => void }) {
   return (
     <div className="py-4 text-center space-y-4" role="status" data-testid="aprobacion-lista">
-      <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" aria-hidden="true" />
+      <CheckCircle2 className="w-12 h-12 mx-auto text-ac-bien-b" aria-hidden="true" />
       <p className="text-base font-medium">{texto}</p>
       <Button className="fire-btn-primary w-full h-12" onClick={alCerrar}>Listo</Button>
     </div>
@@ -75,7 +75,7 @@ export function AprobarDeclaracion({ abierto, alCerrar, cambio }: { abierto: boo
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-orange-600" aria-hidden="true" /> Aprobar la declaración de fe</DialogTitle>
+              <DialogTitle className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Aprobar la declaración de fe</DialogTitle>
               <DialogDescription>
                 {cambio
                   ? "Su texto cambió después de la última aprobación. Revisa estos puntos y apruébala otra vez."
@@ -98,7 +98,7 @@ export function AprobarDeclaracion({ abierto, alCerrar, cambio }: { abierto: boo
               Notas (opcional): con quién la revisaste
               <Textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" />
             </label>
-            {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
             <div className="sticky bottom-0 -mx-6 -mb-6 px-6 pb-6 pt-3 bg-background border-t border-border z-10 space-y-2">
               {!leida && <p className="text-xs text-muted-foreground text-center">Activa el interruptor de arriba para poder aprobar.</p>}
               <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
@@ -143,7 +143,7 @@ export function QuitarDeclaracion({ abierto, alCerrar }: { abierto: boolean; alC
           <DialogDescription>Los alumnos la volverán a ver como borrador. Escribe el motivo: queda en el historial.</DialogDescription>
         </DialogHeader>
         <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={500} className="text-[16px]" placeholder="Motivo" />
-        {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+        {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
         <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <Button variant="ghost" className="h-12" onClick={alCerrar} disabled={ocupado}>Cancelar</Button>
           <Button variant="destructive" className="h-12" onClick={quitar} disabled={ocupado || motivo.trim().length < 8}>{ocupado ? "Guardando…" : "Quitar la aprobación"}</Button>
@@ -191,8 +191,8 @@ export function AprobarMateria({ materia, alCerrar }: { materia: MateriaParaApro
               <DialogDescription>{materia.grupo} · revisión doctrinal: sus lecciones, el banco del examen y el repaso.</DialogDescription>
             </DialogHeader>
             {materia.abiertas > 0 ? (
-              <div className="rounded-xl border border-orange-500/50 bg-orange-500/10 p-4 text-sm space-y-3">
-                <p className="flex items-start gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 text-orange-600 shrink-0" aria-hidden="true" /> Tiene {materia.abiertas === 1 ? "una observación abierta" : `${materia.abiertas} observaciones abiertas`}. Resuélvelas en su página y después apruébala.</p>
+              <div className="rounded-xl border border-orange-500/50 bg-ac-pri-suave p-4 text-sm space-y-3">
+                <p className="flex items-start gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" /> Tiene {materia.abiertas === 1 ? "una observación abierta" : `${materia.abiertas} observaciones abiertas`}. Resuélvelas en su página y después apruébala.</p>
                 <Link href={`/admin/academia/contenido/${materia.id}`} onClick={cerrar}><Button className="fire-btn-primary w-full h-11">Ver las observaciones</Button></Link>
               </div>
             ) : (
@@ -205,7 +205,7 @@ export function AprobarMateria({ materia, alCerrar }: { materia: MateriaParaApro
                 </label>
               </>
             )}
-            {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
             {materia.abiertas === 0 && (
               <>
                 <div className="sticky bottom-0 -mx-6 -mb-6 px-6 pb-6 pt-3 bg-background border-t border-border z-10 space-y-2">
@@ -255,11 +255,11 @@ export function AprobarVarias({ materias, abierto, alCerrar, alTerminar }: { mat
         {resultado ? (
           <div className="space-y-4" role="status">
             <div className="text-center space-y-2">
-              <CheckCircle2 className="w-12 h-12 mx-auto text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="w-12 h-12 mx-auto text-ac-bien-b" aria-hidden="true" />
               <p className="text-base font-medium">{resultado.aprobadas.length === 1 ? "Quedó aprobada 1 materia." : `Quedaron aprobadas ${resultado.aprobadas.length} materias.`}</p>
             </div>
             {resultado.omitidas.length > 0 && (
-              <div className="rounded-xl border border-orange-500/50 bg-orange-500/10 p-3 text-sm">
+              <div className="rounded-xl border border-orange-500/50 bg-ac-pri-suave p-3 text-sm">
                 <p className="font-medium mb-1">No se aprobaron:</p>
                 <ul className="space-y-1">{resultado.omitidas.map((o) => <li key={o.id}>{o.titulo}: {o.motivo}</li>)}</ul>
               </div>
@@ -280,7 +280,7 @@ export function AprobarVarias({ materias, abierto, alCerrar, alTerminar }: { mat
               Notas (opcional)
               <Textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" />
             </label>
-            {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
             <div className="sticky bottom-0 -mx-6 -mb-6 px-6 pb-6 pt-3 bg-background border-t border-border z-10 space-y-2">
               {!revisadas && <p className="text-xs text-muted-foreground text-center">Activa el interruptor de arriba para poder aprobar.</p>}
               <DialogFooter className="flex-col-reverse sm:flex-row gap-2">

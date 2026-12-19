@@ -79,7 +79,7 @@ function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
   return (
     <section id="trabajo-final" className="space-y-4 scroll-mt-24" data-testid="trabajo-final">
       <div>
-        <h2 className="font-display text-2xl font-bold flex items-center gap-2"><PenLine className="w-6 h-6 text-orange-500" /> El trabajo final</h2>
+        <h2 className="font-display text-2xl font-bold flex items-center gap-2"><PenLine className="w-6 h-6 text-ac-fuego" /> El trabajo final</h2>
         <p className="text-muted-foreground mt-1">
           Un escrito de {t.min} a {t.max} palabras que une lo aprendido en las cinco materias, con tus palabras y con citas de la Biblia. Se entrega con las
           cinco materias aprobadas. Lo corrige el sistema idea por idea y lo puede revisar la Administración. Tienes {t.maxEntregas} entregas y cuenta la
@@ -123,7 +123,7 @@ function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
             data-testid="trabajo-texto"
           />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className={n < t.min || n > t.max ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300"} data-testid="trabajo-palabras">
+            <span className={n < t.min || n > t.max ? "text-ac-pri-texto" : "text-ac-bien-t"} data-testid="trabajo-palabras">
               {n} palabras (de {t.min} a {t.max})
             </span>
             {pegado && <span className="text-xs text-muted-foreground">Pegaste texto: queda anotado para la revisión.</span>}
@@ -131,7 +131,7 @@ function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
           <Button className="fire-btn-primary" disabled={ocupado || n < t.min || n > t.max} onClick={entregar} data-testid="trabajo-entregar">
             <Send className="w-4 h-4 mr-1.5" /> {ocupado ? "Corrigiendo…" : "Entregar"}
           </Button>
-          {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-ac-mal-t">{error}</p>}
         </div>
       )}
     </section>
@@ -164,8 +164,8 @@ export default function AcademiaEspecialidad() {
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-8">
         <Volver a="/academia" texto={NOMBRE_ACADEMIA} />
         <header>
-          <p className="data-label text-orange-600 dark:text-orange-300">Especialidad</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-orange-500 shrink-0" /> {d.nombre}</h1>
+          <p className="data-label text-ac-pri-texto">Especialidad</p>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-ac-fuego shrink-0" /> {d.nombre}</h1>
           <p className="text-muted-foreground mt-2 max-w-3xl">{d.resumen}</p>
           <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
             Tiene {total} materias y un trabajo final. Se abre al terminar el Nivel 2 (las materias avanzadas piden el Nivel 3), cada materia da su certificado
@@ -176,7 +176,7 @@ export default function AcademiaEspecialidad() {
         {!d.conSesion && (
           <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3" role="note">
             <p className="text-sm flex-1">Entra con tu cuenta para ver tu avance en la especialidad.</p>
-            <a href={loginUrl(volver)}><span className="inline-flex items-center rounded-md bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold px-4 py-2 cursor-pointer">Entrar</span></a>
+            <a href={loginUrl(volver)}><span className="ac-btn min-h-[44px] px-5 text-sm cursor-pointer">Entrar</span></a>
           </div>
         )}
         {d.conSesion && d.trabajo?.falta.includes("inscribirte en la academia") && (
@@ -184,10 +184,10 @@ export default function AcademiaEspecialidad() {
         )}
 
         {d.certificado && (
-          <section className="glass-card p-5 flex flex-col sm:flex-row sm:items-center gap-4 border border-orange-500/30" data-testid="especialidad-certificado">
+          <section className="glass-card p-5 flex flex-col sm:flex-row sm:items-center gap-4 border border-ac-pri/30" data-testid="especialidad-certificado">
             {d.nota != null && <NotaMedalla nota={d.nota} medalla={medallaDe(d.nota)} />}
             <div className="flex-1">
-              <p className="font-semibold flex items-center gap-2"><Award className="w-5 h-5 text-orange-500" /> Completaste la especialidad{d.honores ? ", con honores" : ""}</p>
+              <p className="font-semibold flex items-center gap-2"><Award className="w-5 h-5 text-ac-fuego" /> Completaste la especialidad{d.honores ? ", con honores" : ""}</p>
               <p className="text-sm text-muted-foreground">Tu nota es el promedio de las {total} materias y del trabajo final.</p>
             </div>
             <Link href={`/academia/certificado/${d.certificado}`}><Button className="fire-btn-primary">Ver mi certificado <ArrowRight className="w-4 h-4 ml-1.5" /></Button></Link>
@@ -212,7 +212,7 @@ export default function AcademiaEspecialidad() {
           <TrabajoFinal d={d} />
         ) : (
           <section className="glass-card p-5" data-testid="trabajo-en-preparacion">
-            <h2 className="font-display text-xl font-bold flex items-center gap-2"><PenLine className="w-5 h-5 text-orange-500" /> El trabajo final</h2>
+            <h2 className="font-display text-xl font-bold flex items-center gap-2"><PenLine className="w-5 h-5 text-ac-fuego" /> El trabajo final</h2>
             <p className="text-sm text-muted-foreground mt-1">Se publica cuando la especialidad tenga sus {total} materias listas.</p>
           </section>
         )}

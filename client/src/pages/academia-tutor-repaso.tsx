@@ -88,7 +88,7 @@ export default function AcademiaTutorRepaso() {
           </>
         ) : alDia ? (
           <>
-            <Star className="w-10 h-10 mx-auto text-sky-500" />
+            <Star className="w-10 h-10 mx-auto text-ac-info-b" />
             <p className="font-display text-2xl font-bold mt-3">¡Estás al día!</p>
             <p className="mt-2 text-muted-foreground" data-testid="tutor-al-dia">
               {alDia}
@@ -104,7 +104,7 @@ export default function AcademiaTutorRepaso() {
           </>
         ) : enPausa ? (
           <>
-            <Save className="w-10 h-10 mx-auto text-sky-500" />
+            <Save className="w-10 h-10 mx-auto text-ac-info-b" />
             <p className="font-display text-2xl font-bold mt-3">El repaso con tu tutor</p>
             <p className="mt-2 text-muted-foreground">Lo que ya respondiste queda guardado. Puedes seguir cuando quieras.</p>
             <div className="mt-5 flex flex-col items-center gap-2">

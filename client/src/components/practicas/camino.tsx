@@ -259,7 +259,7 @@ function FilaParada({ p, i, actual, visto }: { p: Parada; i: number; actual: boo
         </span>
         <span
           className={`block text-xs mt-0.5 font-semibold ${
-            actual ? "text-orange-600 dark:text-orange-400" : p.mejor != null && p.mejor >= PRACTICAS.domina ? "text-ac-bien-t " : "text-ac-texto-2"
+            actual ? "text-ac-pri-texto" : p.mejor != null && p.mejor >= PRACTICAS.domina ? "text-ac-bien-t " : "text-ac-texto-2"
           }`}
         >
           {estadoDe(p, actual)}
@@ -317,7 +317,7 @@ function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean
         <span className="relative">{m.abierta ? <LlamaViva nivel={Math.max(1, m.estrellas)} className="w-11 h-11" /> : <Lock className="w-8 h-8 text-ac-texto-2" />}</span>
         <Subio antes={antes} ahora={m.mejor} className="top-0 -right-3" />
       </motion.span>
-      <span className="mt-1 text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Práctica final</span>
+      <span className="mt-1 text-[11px] font-bold uppercase tracking-widest text-ac-pri-texto">Práctica final</span>
       <span className="text-lg font-black leading-tight">{m.titulo}</span>
       <span className="flex items-center gap-1.5 mt-1">
         <Estrellas n={m.estrellas} retraso={0.4} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
@@ -337,7 +337,7 @@ function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean
       {(m.obligatoria || m.cuenta) && (
         <span className="mt-2 inline-flex flex-wrap justify-center gap-1.5">
           {m.obligatoria && (
-            <span className="rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 px-2.5 py-0.5 text-[11px] font-bold">
+            <span className="rounded-full bg-ac-pri-suave text-ac-pri-texto px-2.5 py-0.5 text-[11px] font-bold">
               {m.mejor == null ? "Obligatoria para el examen" : "Lista para el examen"}
             </span>
           )}
@@ -635,7 +635,7 @@ export function CaminoPracticas({ materiaId }: { materiaId: string }) {
     <section id="camino-practicas" className="mb-10 scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-testid="camino-practicas">
       <div className="flex items-end justify-between gap-3 mb-3">
         <h2 className="font-display text-2xl font-bold">Camino de prácticas</h2>
-        {c.obligatoria && <span className="rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 px-2.5 py-1 text-xs font-bold">Obligatorias</span>}
+        {c.obligatoria && <span className="rounded-full bg-ac-pri-suave text-ac-pri-texto px-2.5 py-1 text-xs font-bold">Obligatorias</span>}
       </div>
       <Resumen c={c} visto={visto} />
       <ComoFunciona c={c} />

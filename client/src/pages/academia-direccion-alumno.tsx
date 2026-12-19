@@ -70,7 +70,7 @@ function CorregirNombre({ d }: { d: AlumnoDetalle }) {
       ) : (
         <Button size="sm" variant="outline" onClick={() => setAbierto(true)} data-testid="corregir-nombre-abrir"><PenLine className="w-4 h-4 mr-1.5" /> Corregir el nombre</Button>
       )}
-      {aviso && <p className={`text-sm mt-2 ${aviso.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400"}`} role="status">{aviso.texto}</p>}
+      {aviso && <p className={`text-sm mt-2 ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status">{aviso.texto}</p>}
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
   };
   return (
     <section className="glass-card p-5" data-testid="alumno-documentos">
-      <h2 className="font-semibold flex items-center gap-2 mb-3"><Award className="w-4 h-4 text-orange-600" /> Documentos</h2>
+      <h2 className="font-semibold flex items-center gap-2 mb-3"><Award className="w-4 h-4 text-ac-pri-texto" /> Documentos</h2>
       {d.certificados.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no tiene certificados.</p>
       ) : (
@@ -109,7 +109,7 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
                 <span className="min-w-0">
                   <Link href={`/academia/certificado/${c.codigo}`} className="font-medium hover:underline">{c.titulo}</Link>
                   <span className="block text-xs text-muted-foreground tracking-wider">{c.codigo} · {c.nombre}{c.nota != null ? ` · nota ${c.nota}` : ""}</span>
-                  {c.revocado && <span className="block text-xs text-red-600 dark:text-red-400">Revocado el {fecha(c.revocado)}{c.motivo ? `: «${c.motivo}»` : ""}</span>}
+                  {c.revocado && <span className="block text-xs text-ac-mal-t">Revocado el {fecha(c.revocado)}{c.motivo ? `: «${c.motivo}»` : ""}</span>}
                 </span>
                 {abierto !== c.codigo && (
                   <Button size="sm" variant="outline" onClick={() => { setAbierto(c.codigo); setMotivo(""); setError(null); }} data-testid="documento-accion">
@@ -132,7 +132,7 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
           ))}
         </ul>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-2" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-2" role="alert">{error}</p>}
     </section>
   );
 }
@@ -144,7 +144,7 @@ function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloq
   const lista = q.data?.escritas ?? [];
   return (
     <section className="space-y-3" data-testid="alumno-escritas">
-      <h2 className="font-semibold flex items-center gap-2"><PenLine className="w-4 h-4 text-orange-600" /> Respuestas escritas</h2>
+      <h2 className="font-semibold flex items-center gap-2"><PenLine className="w-4 h-4 text-ac-pri-texto" /> Respuestas escritas</h2>
       {lista.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no escribió en ningún examen.</p> : lista.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={!bloqueado} propia={propio} conAlumno={false} />)}
       {bloqueado && lista.length > 0 && <p className="text-xs text-muted-foreground">Son tus propias respuestas: las revisa la Administración.</p>}
     </section>
@@ -174,7 +174,7 @@ function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
       ];
   return (
     <section className="glass-card p-5" data-testid="alumno-ficha">
-      <h2 className="font-semibold flex items-center gap-2 mb-3"><UserRound className="w-4 h-4 text-orange-600" /> Ficha de inscripción</h2>
+      <h2 className="font-semibold flex items-center gap-2 mb-3"><UserRound className="w-4 h-4 text-ac-pri-texto" /> Ficha de inscripción</h2>
       <dl className="grid gap-3 sm:grid-cols-2 text-[15px]">
         {filas.map(([k, v]) => (
           <div key={k} className={k === "Lo que espera aprender" ? "sm:col-span-2" : ""}>
@@ -248,9 +248,9 @@ export default function AcademiaDireccionAlumno() {
       <div className="max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-5">
         <Volver a={`${area.base}?tab=alumnos`} texto="Los alumnos" />
         <header className="flex items-start gap-3 sm:gap-4">
-          {d.ficha?.foto && <img src={d.ficha.foto} alt={`Foto del carné de ${a.nombre}`} className="w-16 h-20 sm:w-20 sm:h-[100px] rounded-xl object-cover border border-orange-500/40 shrink-0" data-testid="alumno-foto" />}
+          {d.ficha?.foto && <img src={d.ficha.foto} alt={`Foto del carné de ${a.nombre}`} className="w-16 h-20 sm:w-20 sm:h-[100px] rounded-xl object-cover border border-ac-pri/30 shrink-0" data-testid="alumno-foto" />}
           <div className="min-w-0">
-            <p className="data-label text-orange-600 dark:text-orange-300">Matrícula {a.matricula}</p>
+            <p className="data-label text-ac-pri-texto">Matrícula {a.matricula}</p>
             <h1 className="titulo-academia text-2xl sm:text-4xl mt-1 leading-tight" data-testid="alumno-nombre">{a.nombre}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
               <ChipEstatus e={a.estatus} />
@@ -268,14 +268,14 @@ export default function AcademiaDireccionAlumno() {
         </header>
 
         {propio && !bloqueado && (
-          <p className="rounded-xl border border-sky-400/50 bg-sky-500/10 p-3 text-sm" data-testid="perfil-propio">
+          <p className="rounded-xl border border-sky-400/50 bg-ac-info-f p-3 text-sm" data-testid="perfil-propio">
             <span className="font-semibold">Es tu propio expediente.</span> <span>Como eres la Administración, puedes revisar y gestionar lo tuyo: cada cambio queda marcado en el historial.</span>
           </p>
         )}
 
         {altas.length > 0 && tab !== "resumen" && (
           <button type="button" onClick={() => setTab("resumen")} className="w-full text-left glass-card p-3 border border-red-500/50 text-sm flex items-center gap-2" data-testid="perfil-aviso-alertas">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+            <AlertTriangle className="w-4 h-4 text-ac-mal-t shrink-0" aria-hidden="true" />
             <span className="flex-1">{altas.map((x) => x.titulo).join(" · ")}</span>
             <span className="font-medium">Ver</span>
           </button>
@@ -292,11 +292,11 @@ export default function AcademiaDireccionAlumno() {
                     type="button"
                     onClick={() => setTab(s.id)}
                     aria-current={activa ? "page" : undefined}
-                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`}
+                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-ac-pri border-ac-pri text-white" : "bg-card border-border hover:border-ac-pri"}`}
                     data-testid={`perfil-tab-${s.id}`}
                   >
                     <Icono className="w-4 h-4" aria-hidden="true" /> {s.texto}
-                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-orange-700" : "bg-orange-600 text-white"}`}>{s.badge}</span> : null}
+                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-orange-600 text-white"}`}>{s.badge}</span> : null}
                   </button>
                 </li>
               );
@@ -305,7 +305,7 @@ export default function AcademiaDireccionAlumno() {
         </nav>
 
         <div>
-          {tab === "resumen" && (perfil.isLoading ? cargando : perfil.data ? <ResumenPerfil p={perfil.data} /> : <p className="text-sm text-red-600">{perfil.error?.message ?? "No se pudo preparar el perfil."}</p>)}
+          {tab === "resumen" && (perfil.isLoading ? cargando : perfil.data ? <ResumenPerfil p={perfil.data} /> : <p className="text-sm text-ac-mal-t">{perfil.error?.message ?? "No se pudo preparar el perfil."}</p>)}
           {tab === "informe" && (perfil.data ? <InformePorMateria alumnoId={a.userId} materias={perfil.data.materias} alGestionar={gestiona ? setMateriaGestion : undefined} /> : cargando)}
           {tab === "aprendizaje" && (perfil.data ? <AprendizajePerfil p={perfil.data} /> : cargando)}
           {tab === "actividades" && (perfil.data ? <ActividadesPerfil p={perfil.data} /> : cargando)}
@@ -315,7 +315,7 @@ export default function AcademiaDireccionAlumno() {
               {gestiona && <HerramientasAlumno d={d} alGestionar={(m) => { setMateriaGestion(m); setTab("informe"); }} />}
               <MentorAlumno d={d} bloqueado={bloqueado} />
               <section className="glass-card p-4 sm:p-5">
-                <h2 className="font-semibold flex items-center gap-2 mb-3"><History className="w-4 h-4 text-orange-600" aria-hidden="true" /> Su actividad</h2>
+                <h2 className="font-semibold flex items-center gap-2 mb-3"><History className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Su actividad</h2>
                 <ListaActividad items={d.actividad} />
               </section>
             </div>

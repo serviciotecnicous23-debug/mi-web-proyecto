@@ -194,7 +194,7 @@ export function HerramientasLectura({
       <div
         className={
           activo
-            ? "sticky z-30 top-[calc(var(--app-nav-h)+0.5rem)] mb-6 rounded-2xl border border-orange-500/30 bg-background/90 backdrop-blur-md shadow-lg px-2 py-1.5 flex flex-wrap items-center gap-2"
+            ? "sticky z-30 top-[calc(var(--app-nav-h)+0.5rem)] mb-6 rounded-2xl border border-ac-pri/30 bg-background/90 backdrop-blur-md shadow-lg px-2 py-1.5 flex flex-wrap items-center gap-2"
             : "flex flex-wrap items-center gap-2 mb-6"
         }
         role="toolbar"

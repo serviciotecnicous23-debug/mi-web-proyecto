@@ -22,7 +22,7 @@ export function hace(iso: string): string {
 }
 
 const PULSABLE =
-  "text-left w-full transition hover:-translate-y-0.5 hover:border-orange-500/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer";
+  "text-left w-full transition hover:-translate-y-0.5 hover:border-ac-pri focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer";
 
 /** Un indicador: la etiqueta, la cifra y una nota opcional. Con `alPulsar`, es un botón que lleva a la lista que cuenta. */
 export function Indicador({ etiqueta, valor, nota, testId, alPulsar, ayuda }: { etiqueta: string; valor: string | number; nota?: string; testId?: string; alPulsar?: () => void; ayuda?: string }) {
@@ -159,7 +159,7 @@ export function ListaActividad({ items, enlaceAlumno, vacio = "Todavía no hay a
         const Icono = ICONO_ACTIVIDAD[a.tipo];
         return (
           <li key={`${a.userId}-${a.tipo}-${a.fecha}-${i}`} className="flex items-start gap-3 text-sm">
-            <Icono className="w-4 h-4 mt-0.5 text-orange-600 shrink-0" aria-hidden="true" />
+            <Icono className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
               {enlaceAlumno ? <Link href={enlaceAlumno(a.userId)} className="font-medium hover:underline">{a.nombre}</Link> : <span className="font-medium">{a.nombre}</span>} {a.texto}
               {a.matricula && <span className="text-muted-foreground"> · {a.matricula}</span>}
@@ -197,7 +197,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
                   <span className="text-[11px] text-muted-foreground">nota final</span>
                 </span>
               ) : (
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${aprobada ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-sky-500/15 text-sky-700 dark:text-sky-300"}`}>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${aprobada ? "bg-ac-bien-f text-ac-bien-t" : "bg-ac-info-f text-ac-info-t"}`}>
                   {aprobada ? "Aprobada" : "En curso"}
                 </span>
               )}
@@ -208,7 +208,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               <span className="inline-flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
+                <Star className="w-3.5 h-3.5 text-ac-pri-texto" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
               </span>
               <span className="inline-flex items-center gap-1">
                 <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -219,7 +219,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
               <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                 {m.aprobada && (
                   <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" /> Aprobada el {fecha(m.aprobada)}
+                    <CheckCircle2 className="w-3.5 h-3.5 text-ac-bien-b" aria-hidden="true" /> Aprobada el {fecha(m.aprobada)}
                   </span>
                 )}
                 {conCertificado && m.certificado && <Link href={`/academia/certificado/${m.certificado}`} className="underline">Certificado</Link>}
@@ -229,7 +229,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
               <button
                 type="button"
                 onClick={() => alGestionar(m.id)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-orange-500/60 hover:text-orange-700 dark:hover:text-orange-300"
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-ac-pri hover:text-orange-700 dark:hover:text-orange-300"
                 data-testid={`gestionar-tarjeta-${m.id}`}
               >
                 Gestionar
@@ -275,7 +275,7 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
                   <span className="tabular-nums whitespace-nowrap">{m.lecciones}/{m.de}</span>
                 </div>
               </td>
-              <td className="py-2.5 px-2">{m.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" /> Aprendido</span> : <span className="text-muted-foreground">Pendiente</span>}</td>
+              <td className="py-2.5 px-2">{m.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-ac-pri-texto" aria-hidden="true" /> Aprendido</span> : <span className="text-muted-foreground">Pendiente</span>}</td>
               <td className="py-2.5 px-2">
                 {m.intentos ? (
                   <span className="inline-flex items-center gap-1 whitespace-nowrap"><ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" /> {m.intentos} {m.intentos === 1 ? "intento" : "intentos"}{m.mejor != null ? ` · mejor ${m.mejor}` : ""}</span>
@@ -300,7 +300,7 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
                   <button
                     type="button"
                     onClick={() => alGestionar(m.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:border-orange-500/60 hover:text-orange-700 dark:hover:text-orange-300 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:border-ac-pri hover:text-orange-700 dark:hover:text-orange-300 whitespace-nowrap"
                     data-testid={`gestionar-${m.id}`}
                   >
                     Gestionar
@@ -321,7 +321,7 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
   return (
     <div className={`grid gap-5 ${sinCertificados ? "" : "md:grid-cols-2"}`}>
       <section className="glass-card p-5">
-        <h3 className="font-semibold mb-3 flex items-center gap-2"><GraduationCap className="w-4 h-4 text-orange-600" /> Niveles</h3>
+        <h3 className="font-semibold mb-3 flex items-center gap-2"><GraduationCap className="w-4 h-4 text-ac-pri-texto" /> Niveles</h3>
         {d.niveles.filter((n) => n.completado).length === 0 ? (
           <p className="text-sm text-muted-foreground">{propio ? "Todavía no completaste ningún nivel." : "Todavía no completó ningún nivel."}</p>
         ) : (
@@ -336,7 +336,7 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
         )}
       </section>
       {!sinCertificados && <section className="glass-card p-5">
-        <h3 className="font-semibold mb-3 flex items-center gap-2"><Award className="w-4 h-4 text-orange-600" /> Certificados</h3>
+        <h3 className="font-semibold mb-3 flex items-center gap-2"><Award className="w-4 h-4 text-ac-pri-texto" /> Certificados</h3>
         {d.certificados.length === 0 ? (
           <p className="text-sm text-muted-foreground">{propio ? "Todavía no tienes certificados." : "Todavía no tiene certificados."}</p>
         ) : (

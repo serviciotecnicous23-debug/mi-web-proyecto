@@ -68,8 +68,8 @@ export default function AcademiaEscrito() {
       <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
         <Volver a={`/academia/materia/${v.materia.id}`} texto={v.materia.titulo} />
         <header>
-          <p className="data-label text-orange-600 dark:text-orange-300">{NOMBRE_ACADEMIA}</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><PenLine className="w-8 h-8 text-orange-500" /> Escrito breve</h1>
+          <p className="data-label text-ac-pri-texto">{NOMBRE_ACADEMIA}</p>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><PenLine className="w-8 h-8 text-ac-fuego" /> Escrito breve</h1>
           <p className="text-muted-foreground mt-2">
             Una respuesta de {v.min} a {v.max} palabras, con tus palabras y con citas de la Biblia. La corrige el sistema idea por idea y la puede revisar la
             Administración. Tienes {v.maxEntregas} entregas y cuenta la mejor. No tiene reloj: escríbelo con calma.
@@ -112,7 +112,7 @@ export default function AcademiaEscrito() {
               data-testid="escrito-texto"
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className={n < v.min || n > v.max ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300"} data-testid="escrito-palabras">
+              <span className={n < v.min || n > v.max ? "text-ac-pri-texto" : "text-ac-bien-t"} data-testid="escrito-palabras">
                 {n} palabras (de {v.min} a {v.max})
               </span>
               {pegado && <span className="text-xs text-muted-foreground">Pegaste texto: queda anotado para la revisión.</span>}
@@ -120,7 +120,7 @@ export default function AcademiaEscrito() {
             <Button className="fire-btn-primary" disabled={ocupado || n < v.min || n > v.max} onClick={entregar} data-testid="escrito-entregar">
               <Send className="w-4 h-4 mr-1.5" /> {ocupado ? "Corrigiendo…" : "Entregar"}
             </Button>
-            {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-sm text-ac-mal-t">{error}</p>}
           </section>
         )}
       </div>

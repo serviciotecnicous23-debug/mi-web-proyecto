@@ -34,9 +34,9 @@ export function EnPreparacion({ d }: { d: MateriaDetalle }) {
   };
 
   return (
-    <section className="glass-card p-5 md:p-6 border border-orange-500/30" data-testid="materia-en-preparacion">
+    <section className="glass-card p-5 md:p-6 border border-ac-pri/30" data-testid="materia-en-preparacion">
       <div className="flex items-start gap-3">
-        <Hourglass className="w-6 h-6 text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
+        <Hourglass className="w-6 h-6 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <h2 className="font-display text-xl font-bold">Esta materia está en preparación</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -60,8 +60,8 @@ export function EnPreparacion({ d }: { d: MateriaDetalle }) {
           <Button variant="ghost" data-testid="materia-ver-catalogo"><Search className="w-4 h-4 mr-2" /> Ver todo el catálogo</Button>
         </Link>
       </div>
-      {avisame && <p className="text-sm text-emerald-700 dark:text-emerald-300 mt-2" role="status">Listo: te avisaremos en la campana cuando abra.</p>}
-      {aviso && <p className="text-sm text-orange-700 dark:text-orange-300 mt-2" role="alert">{aviso}</p>}
+      {avisame && <p className="text-sm text-ac-bien-t mt-2" role="status">Listo: te avisaremos en la campana cuando abra.</p>}
+      {aviso && <p className="text-sm text-ac-pri-texto mt-2" role="alert">{aviso}</p>}
       {listas.length > 0 && (
         <div className="mt-6">
           <h3 className="font-semibold">
@@ -72,11 +72,11 @@ export function EnPreparacion({ d }: { d: MateriaDetalle }) {
               <li key={x.id}>
                 <Link
                   href={`/academia/materia/${x.id}`}
-                  className="glass-card p-3 flex items-center justify-between gap-2 border border-transparent hover:border-orange-500/40 transition"
+                  className="glass-card p-3 flex items-center justify-between gap-2 border border-transparent hover:border-ac-pri transition"
                   data-testid={`materia-lista-${x.id}`}
                 >
                   <span className="text-sm font-medium">{x.titulo}</span>
-                  <ArrowRight className="w-4 h-4 text-orange-500 shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-ac-fuego shrink-0" />
                 </Link>
               </li>
             ))}

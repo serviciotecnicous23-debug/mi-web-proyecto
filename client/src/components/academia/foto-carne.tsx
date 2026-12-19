@@ -135,7 +135,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
 
   return (
     <section className="glass-card p-5" data-testid="foto-carne">
-      <h2 className="font-semibold flex items-center gap-2"><Camera className="w-4 h-4 text-orange-600" /> La foto de tu carné</h2>
+      <h2 className="font-semibold flex items-center gap-2"><Camera className="w-4 h-4 text-ac-pri-texto" /> La foto de tu carné</h2>
       <p className="text-sm text-muted-foreground mt-1">De frente, con buena luz y el rostro despejado, como la foto de un documento. Solo se usa en tu carné.</p>
       <input ref={entrada} type="file" accept="image/*" className="hidden" onChange={(e) => elegir(e.target.files?.[0])} data-testid="foto-carne-archivo" />
 
@@ -175,7 +175,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
         </div>
       ) : (
         <div className="mt-4 flex items-center gap-4">
-          <div className="w-16 h-20 rounded-lg overflow-hidden bg-orange-200 dark:bg-orange-900/60 border border-orange-500/40 flex items-center justify-center shrink-0">
+          <div className="w-16 h-20 rounded-lg overflow-hidden bg-orange-200 dark:bg-orange-900/60 border border-ac-pri/30 flex items-center justify-center shrink-0">
             {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <span className="font-bold text-orange-800 dark:text-orange-200">{iniciales}</span>}
           </div>
           <div className="flex-1">
@@ -193,7 +193,7 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
           </div>
         </div>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400 mt-3" role="alert">{error}</p>}
+      {error && <p className="text-sm text-ac-mal-t mt-3" role="alert">{error}</p>}
     </section>
   );
 }

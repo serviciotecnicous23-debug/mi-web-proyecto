@@ -58,8 +58,8 @@ export function LecturaAmpliadaCard({ a, materiaId, conSesion }: { a: LecturaAmp
     }
   };
   return (
-    <section className="glass-card p-5 md:p-6 border border-orange-500/30" data-testid="lectura-ampliada">
-      <p className="data-label text-orange-600 dark:text-orange-300 flex items-center gap-1.5"><BookMarked className="w-3.5 h-3.5" /> Lectura ampliada</p>
+    <section className="glass-card p-5 md:p-6 border border-ac-pri/30" data-testid="lectura-ampliada">
+      <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><BookMarked className="w-3.5 h-3.5" /> Lectura ampliada</p>
       <h2 className="font-display text-xl font-bold mt-1">
         {a.url ? (
           a.url.startsWith("/") ? <Link href={a.url} className="hover:underline">{a.lectura}</Link> : <a href={a.url} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">{a.lectura} <ExternalLink className="w-4 h-4" /></a>
@@ -84,7 +84,7 @@ export function LecturaAmpliadaCard({ a, materiaId, conSesion }: { a: LecturaAmp
         ) : (
           <a href={loginUrl(`/academia/materia/${materiaId}`)}><Button variant="outline">Entra para escribir tu reporte</Button></a>
         )}
-        {error && <p className="text-sm text-red-600 mt-2" role="alert">{error}</p>}
+        {error && <p className="text-sm text-ac-mal-t mt-2" role="alert">{error}</p>}
       </div>
     </section>
   );

@@ -100,7 +100,7 @@ export const PILDORA_RANGO = [
   "bg-muted text-muted-foreground",
   "bg-[#c27a3c]/15 text-[#7b4519] dark:text-[#f3c793]",
   "bg-slate-400/20 text-slate-700 dark:text-slate-200",
-  "bg-amber-400/25 text-amber-800 dark:text-amber-200",
+  "bg-amber-400/25 text-ac-casi-t",
   "bg-blue-500/15 text-blue-800 dark:text-blue-200",
   "bg-orange-500/20 text-red-700 dark:text-orange-200",
 ];
@@ -142,7 +142,7 @@ export function PuntosRango({ rango }: { rango: number }) {
   return (
     <span className="inline-flex gap-1" aria-label={`Rango ${rango} de 5`}>
       {[1, 2, 3, 4, 5].map((k) => (
-        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= rango ? "bg-amber-500" : "bg-muted-foreground/25"}`} />
+        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= rango ? "bg-ac-oro" : "bg-muted-foreground/25"}`} />
       ))}
     </span>
   );
@@ -151,7 +151,7 @@ export function PuntosRango({ rango }: { rango: number }) {
 export function Barra({ pct, className = "" }: { pct: number; className?: string }) {
   return (
     <span className={`block h-2 rounded-full bg-muted overflow-hidden ${className}`}>
-      <span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500" style={{ width: `${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%` }} />
+      <span className="block h-full rounded-full bg-[linear-gradient(90deg,#ffda70,#ff8a24_60%,#de431d)]" style={{ width: `${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%` }} />
     </span>
   );
 }
@@ -165,7 +165,7 @@ export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia
   if (!f) return null;
   const s = siguienteDe(f, e.rango, e.valor);
   return (
-    <div className={`rounded-2xl border bg-card ${abierta ? "border-amber-400 sm:col-span-2" : "border-border"}`} data-testid={`logro-${e.id}`}>
+    <div className={`rounded-2xl border bg-card ${abierta ? "border-ac-oro sm:col-span-2" : "border-border"}`} data-testid={`logro-${e.id}`}>
       <button type="button" onClick={alTocar} className="w-full text-left p-3 flex items-center gap-3" aria-expanded={abierta}>
         <MedallaLogro id={e.id} rango={e.rango} tam={52} apagada={e.rango === 0} />
         <span className="min-w-0 flex-1">
@@ -188,7 +188,7 @@ export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia
               </span>
             </>
           ) : (
-            <span className="block mt-1 text-[12px] font-bold text-amber-700 dark:text-amber-300">¡Rango Fuego! Lo completaste.</span>
+            <span className="block mt-1 text-[12px] font-bold text-ac-casi-t">¡Rango Fuego! Lo completaste.</span>
           )}
           <span className="mt-1.5 flex items-center justify-between gap-2">
             <PuntosRango rango={e.rango} />
@@ -212,7 +212,7 @@ export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia
                   {piezas.length > 0 && (
                     <span className="mt-1 flex flex-wrap gap-1">
                       {piezas.map((p) => (
-                        <span key={p} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ganado ? "bg-amber-500/15 text-amber-800 dark:text-amber-200" : "bg-muted text-muted-foreground"}`}>
+                        <span key={p} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ganado ? "bg-ac-casi-f text-ac-casi-t" : "bg-muted text-muted-foreground"}`}>
                           {`Para tu personaje: ${nombrePrenda(p, base)}`}
                         </span>
                       ))}
@@ -378,8 +378,8 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
         transition={{ type: "spring", stiffness: 260, damping: 24 }}
         className="w-full max-w-sm max-h-[94dvh] overflow-y-auto rounded-3xl bg-card text-card-foreground shadow-2xl"
       >
-        <div className="relative bg-gradient-to-b from-amber-100 to-orange-50 dark:from-amber-950/60 dark:to-stone-900 pt-4 flex flex-col items-center">
-          <p className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+        <div className="relative bg-gradient-to-b from-ac-casi-f to-ac-sup pt-4 flex flex-col items-center">
+          <p className="text-xs font-black uppercase tracking-wider text-ac-casi-t">
             {nuevos.length > 1 ? `Logro nuevo · ${k + 1} de ${nuevos.length}` : "¡Logro nuevo!"}
           </p>
           <div className="mt-1 flex items-end gap-1">
@@ -415,14 +415,14 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
           <p className="font-display text-xl font-bold leading-tight" data-testid="celebracion-nombre">{nombreDeNuevo(n)}</p>
           <p className="mt-1 text-sm text-muted-foreground">{detalleDeNuevo(n)}</p>
           {nombres.length > 0 && (
-            <div className="mt-3 rounded-2xl border border-amber-400/60 bg-amber-50/70 dark:bg-amber-950/25 p-3">
+            <div className="mt-3 rounded-2xl border border-ac-oro/50 bg-ac-casi-f p-3">
               {completos.map((c) => (
-                <p key={c.id} className="mb-1.5 flex items-center justify-center gap-1.5 text-sm font-extrabold text-amber-800 dark:text-amber-200" data-testid="celebracion-conjunto">
+                <p key={c.id} className="mb-1.5 flex items-center justify-center gap-1.5 text-sm font-extrabold text-ac-casi-t" data-testid="celebracion-conjunto">
                   <Trophy className="w-4 h-4 shrink-0" aria-hidden />
                   <span>{`¡Conjunto completo: ${c.nombre}!`}</span>
                 </p>
               ))}
-              <p className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Para tu personaje</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Para tu personaje</p>
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-bold">
                 {prendas.map((id) => {
                   const nombre = nombrePrenda(id, actual?.base);
@@ -448,20 +448,20 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
               {!actual ? (
                 <>
                   <p className="mt-1 text-sm text-muted-foreground">Crea tu personaje para ponértelo.</p>
-                  <button type="button" onClick={() => ir("/academia/personaje")} className="mt-2 h-10 px-4 rounded-xl bg-amber-500 text-white font-bold" data-testid="celebracion-crear">
+                  <button type="button" onClick={() => ir("/academia/personaje")} className="ac-btn mt-2 min-h-[44px] px-4" data-testid="celebracion-crear">
                     Crear mi personaje
                   </button>
                 </>
               ) : yaLasTiene ? (
-                <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1">
+                <p className="mt-1 text-sm font-semibold text-ac-bien-t flex items-center justify-center gap-1">
                   <CircleCheck className="w-4 h-4" /> ¡Tu personaje ya lo tiene puesto!
                 </p>
               ) : (
                 <>
-                  <button type="button" onClick={ponerlas} disabled={guardando} className="mt-2 h-10 px-4 rounded-xl bg-amber-500 text-white font-bold disabled:opacity-60" data-testid="celebracion-poner">
+                  <button type="button" onClick={ponerlas} disabled={guardando} className="ac-btn mt-2 min-h-[44px] px-4" data-testid="celebracion-poner">
                     {guardando ? "Poniéndolo…" : "Ponérmelo ahora"}
                   </button>
-                  {error && <p className="mt-1 text-xs text-red-600">No se pudo guardar. Inténtalo otra vez en «Mi personaje».</p>}
+                  {error && <p className="mt-1 text-xs text-ac-mal-t">No se pudo guardar. Inténtalo otra vez en «Mi personaje».</p>}
                 </>
               )}
             </div>
@@ -561,12 +561,12 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
         transition={{ type: "spring", stiffness: 280, damping: 28 }}
         className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-card text-card-foreground shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        <p className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 text-center">Nuevo en la academia</p>
+        <p className="text-xs font-black uppercase tracking-wider text-ac-casi-t text-center">Nuevo en la academia</p>
         <p className="mt-1 font-display text-2xl font-bold text-center leading-tight">Crea tu personaje de estudio</p>
         <p className="mt-1 text-sm text-muted-foreground text-center">Elige si eres hombre o mujer y hazlo a tu manera. Saluda, celebra contigo y te acompaña en las prácticas. La ropa, los botones y las medallas se ganan estudiando.</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {(["h", "m"] as const).map((b) => (
-            <button key={b} type="button" onClick={() => ir(`/academia/personaje?base=${b}`)} className="rounded-2xl border-2 border-border hover:border-amber-500 overflow-hidden text-center" data-testid={`invitacion-${b}`}>
+            <button key={b} type="button" onClick={() => ir(`/academia/personaje?base=${b}`)} className="rounded-2xl border-2 border-border hover:border-ac-pri overflow-hidden text-center" data-testid={`invitacion-${b}`}>
               <Personaje2D aspecto={aspectoInicial(b)} alto={170} llenar className="w-full" etiqueta={b === "h" ? "Personaje de hombre" : "Personaje de mujer"} />
               <span className="block py-2 font-bold">{b === "h" ? "Hombre" : "Mujer"}</span>
             </button>
@@ -587,16 +587,16 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
 export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: boolean; className?: string }) {
   const q = useLogros(activo);
   const r = q.data;
-  const clase = `flex items-center gap-3 rounded-3xl border border-amber-300/60 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-stone-900 dark:to-amber-950/30 p-2.5 hover:border-amber-500 transition ${className}`;
+  const clase = `flex items-center gap-3 rounded-3xl border border-ac-oro/40 bg-gradient-to-r from-ac-casi-f to-ac-sup p-2.5 shadow-[var(--ac-sombra)] hover:border-ac-pri transition ${className}`;
   if (!activo) return null;
   if (!r) {
     // (mientras llega, el lugar guardado para que nada salte; si no llega, igual lleva a sus logros)
-    if (!q.isError) return <div className={`h-[136px] rounded-3xl border border-amber-300/40 bg-amber-50/50 dark:bg-stone-900/50 animate-pulse ${className}`} aria-hidden />;
+    if (!q.isError) return <div className={`h-[136px] rounded-3xl border border-ac-borde bg-ac-sup-2 animate-pulse ${className}`} aria-hidden />;
     return (
       <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
         <span className="min-w-0 flex-1 p-2">
           <span className="block font-display text-lg font-bold leading-tight">Mis logros</span>
-          <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">Ver logros y vestir a mi personaje</span>
+          <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver logros y vestir a mi personaje</span>
         </span>
       </Link>
     );
@@ -625,13 +625,13 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="font-display text-lg font-bold leading-tight">Mis logros</span>
-            {hayNuevo && <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white" data-testid="logros-nuevo">Nuevo</span>}
+            {hayNuevo && <span className="rounded-full bg-[#de431d] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white" data-testid="logros-nuevo">Nuevo</span>}
           </span>
           <span className="block text-sm text-muted-foreground">
             <span>{r.total === 1 ? "1 logro ganado" : `${r.total} logros ganados`}</span> · <span>{r.fuego.nombre}</span>
           </span>
           {sinCrear ? (
-            <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300" data-testid="tarjeta-crear-personaje">Nuevo: crea tu personaje</span>
+            <span className="block mt-1.5 text-xs font-bold text-ac-casi-t" data-testid="tarjeta-crear-personaje">Nuevo: crea tu personaje</span>
           ) : (
             <>
               {tramo ? (
@@ -648,7 +648,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
                   </>
                 )
               )}
-              <span className="block mt-1.5 text-xs font-bold text-amber-700 dark:text-amber-300">Ver logros y vestir a mi personaje</span>
+              <span className="block mt-1.5 text-xs font-bold text-ac-casi-t">Ver logros y vestir a mi personaje</span>
             </>
           )}
         </span>
@@ -677,7 +677,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
         initial={quieto ? false : { opacity: 0, y: 14, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 240, damping: 20, delay: 1.2 }}
-        className="mt-4 rounded-3xl border border-amber-400/70 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-stone-900 p-4"
+        className="mt-4 rounded-3xl border border-ac-oro/50 bg-gradient-to-br from-ac-casi-f to-ac-sup p-4"
         data-testid="logros-nuevos"
       >
         <p className="font-display text-lg font-bold text-center">{nuevos.length === 1 ? "¡Ganaste un logro nuevo!" : `¡Ganaste ${nuevos.length} logros nuevos!`}</p>
@@ -697,7 +697,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
         </ul>
         {nuevos.length > 3 && <p className="mt-1 text-xs text-muted-foreground">{nuevos.length - 3 === 1 ? "y 1 más" : `y ${nuevos.length - 3} más`}</p>}
         {piezas > 0 && (
-          <p className="mt-2 text-sm text-center text-amber-800 dark:text-amber-200">
+          <p className="mt-2 text-sm text-center text-ac-casi-t">
             {!a
               ? piezas === 1 ? "Abriste algo nuevo para tu personaje. Créalo para ponértelo." : `Abriste ${piezas} cosas nuevas para tu personaje. Créalo para ponértelas.`
               : puestas === piezas
@@ -718,7 +718,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
               e.preventDefault();
               alIr("/academia/logros");
             }}
-            className="mt-3 w-full h-11 inline-flex items-center justify-center rounded-2xl border-2 border-amber-500 font-bold text-amber-700 dark:text-amber-300"
+            className="ac-btn-sec mt-3 w-full min-h-[46px]"
           >
             Ver mis logros
           </Link>

@@ -54,7 +54,7 @@ function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={activo}
-      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${activo ? "bg-orange-600 border-orange-600 text-white" : "bg-background/60 border-border hover:border-orange-500/60"}`}
+      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${activo ? "bg-ac-pri border-ac-pri text-white" : "bg-background/60 border-border hover:border-ac-pri"}`}
     >
       {children}
     </button>
@@ -66,7 +66,7 @@ function Recurso({ r, ts }: { r: RecursoListado; ts: string[] }) {
   const titulo = <Marcado texto={r.titulo} ts={ts} />;
   return (
     <li className="glass-card p-4 flex gap-3" data-testid="recurso">
-      <Icono className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
+      <Icono className="w-5 h-5 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-medium leading-snug">
           {r.url ? (
@@ -82,7 +82,7 @@ function Recurso({ r, ts }: { r: RecursoListado; ts: string[] }) {
           {r.minutos ? <span className="inline-flex items-center gap-0.5 ml-2"><Clock className="w-3 h-3" /> {r.minutos} min</span> : null}
         </p>
         <p className="text-xs mt-1.5">
-          <Link href={`/academia/materia/${r.materia.id}`} className="text-orange-700 dark:text-orange-300 hover:underline"><Marcado texto={r.materia.titulo} ts={ts} /></Link>
+          <Link href={`/academia/materia/${r.materia.id}`} className="text-ac-pri-texto hover:underline"><Marcado texto={r.materia.titulo} ts={ts} /></Link>
           {r.leccion && (
             <>
               {" · "}
@@ -112,9 +112,9 @@ function GrupoRecursos({ g, ts, abiertoInicial }: { g: { id: string; lugar: stri
           className="w-full flex items-center gap-3 p-4 text-left min-h-[64px] rounded-2xl hover:bg-muted/40 transition-colors"
           data-testid={`recursos-plegar-${g.id}`}
         >
-          <Library className="w-5 h-5 shrink-0 text-orange-500" aria-hidden="true" />
+          <Library className="w-5 h-5 shrink-0 text-ac-fuego" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <span className="block data-label text-orange-600 dark:text-orange-300">{g.lugar}</span>
+            <span className="block data-label text-ac-pri-texto">{g.lugar}</span>
             <span className="block titulo-academia text-lg mt-0.5">{g.titulo}</span>
             <span className="block text-xs text-muted-foreground mt-1 font-normal">{resumenDe(g.lista)}</span>
           </span>
@@ -126,7 +126,7 @@ function GrupoRecursos({ g, ts, abiertoInicial }: { g: { id: string; lugar: stri
           <ul className="grid gap-3 md:grid-cols-2">
             {g.lista.map((r, i) => <Recurso key={`${r.url ?? r.titulo}-${i}`} r={r} ts={ts} />)}
           </ul>
-          <Link href={`/academia/materia/${g.id}`} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-orange-700 dark:text-orange-300 hover:underline underline-offset-2">
+          <Link href={`/academia/materia/${g.id}`} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2">
             Ir a la materia <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

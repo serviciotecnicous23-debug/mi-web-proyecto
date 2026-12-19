@@ -22,12 +22,12 @@ export function SemanaEstudio({ e, alCambiarMeta }: { e: EstudioVista; alCambiar
           </p>
         </div>
         {e.racha > 0 && (
-          <p className="text-sm flex items-center gap-1 text-orange-700 dark:text-orange-300" data-testid="salon-racha-estudio">
+          <p className="text-sm flex items-center gap-1 text-ac-pri-texto" data-testid="salon-racha-estudio">
             <Flame className="w-4 h-4" /> {e.racha} {e.racha === 1 ? "día" : "días"} seguidos
           </p>
         )}
       </div>
-      <div className="mt-2 h-2.5 rounded-full bg-orange-500/15 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={e.meta} aria-valuenow={e.totalSemana} aria-label="Avance hacia la meta de la semana">
+      <div className="mt-2 h-2.5 rounded-full bg-ac-pri-suave overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={e.meta} aria-valuenow={e.totalSemana} aria-label="Avance hacia la meta de la semana">
         <div className="h-full rounded-full bg-orange-500 transition-all" style={{ width: `${avance * 100}%` }} />
       </div>
 
@@ -78,7 +78,7 @@ export function SemanaEstudio({ e, alCambiarMeta }: { e: EstudioVista; alCambiar
       </div>
 
       <label className="mt-4 flex items-center gap-2 text-sm">
-        <Target className="w-4 h-4 text-orange-600" /> Mi meta por semana:
+        <Target className="w-4 h-4 text-ac-pri-texto" /> Mi meta por semana:
         <select
           value={e.meta}
           onChange={(ev) => alCambiarMeta(Number(ev.target.value))}

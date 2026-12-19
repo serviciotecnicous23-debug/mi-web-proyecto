@@ -8,7 +8,7 @@ import { PRACTICAS } from "@shared/practicas";
 function Punto({ icono: Icono, children }: { icono: LucideIcon; children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-sm leading-snug">
-      <Icono className="w-4 h-4 mt-0.5 shrink-0 text-orange-600 dark:text-orange-400" aria-hidden />
+      <Icono className="w-4 h-4 mt-0.5 shrink-0 text-ac-pri-texto" aria-hidden />
       <span>{children}</span>
     </li>
   );
