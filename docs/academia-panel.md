@@ -196,3 +196,21 @@ Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 ## El cableado (13-dic)
 
 La revisión de las conexiones entre la academia y los paneles está en `docs/academia-cableado.md`. Cuenta qué se revisó (llamadas, enlaces, avisos y dependencias), qué se arregló y cómo repetirla. La prueba `server/academia-cableado.test.ts` la deja vigilada.
+
+## Cuentas nuevas con acceso completo (18-dic)
+
+Pedido de Luis por la campaña de publicidad: una persona que se registró escribió que no podía entrar porque su cuenta
+todavía no estaba aprobada. Ahora:
+
+- **Al registrarse, la cuenta queda activa con todo**, como una aprobada: la academia, la comunidad, el juego en línea,
+  todo. Queda «en revisión» (`users.pendiente_revision`) y aparece en **Personas → Solicitudes**.
+- **Aprobar** la saca de Solicitudes (le llega el correo de bienvenida si lo tiene activado). Ya podía usar todo.
+- **Rechazar** borra la cuenta, como antes.
+- **Desactivar** (en Miembros) la apaga: se le cierran las sesiones abiertas en todos sus aparatos al instante, no puede
+  volver a entrar («Tu cuenta está desactivada…») y se anota cuándo (`users.desactivada_en`). Activarla otra vez la
+  deja activa y aprobada.
+- En Miembros cada cuenta dice **Activo**, **En revisión** o **Desactivada**.
+- Al arrancar, el servidor pasa a «activa y en revisión» toda cuenta inactiva que la Administración no desactivó ni su
+  dueño borró (las que esperaban con el sistema viejo, y quien se registre en la versión vieja mientras se publica la
+  nueva): `abrirCuentasSinDesactivar` en `server/sesiones.ts`.
+

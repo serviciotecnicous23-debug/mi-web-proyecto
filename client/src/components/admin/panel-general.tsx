@@ -77,7 +77,7 @@ type Tarea = { clave: string; icono: typeof Inbox; uno: string; varios: string; 
  */
 export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos: Partial<Record<Parte, number>>; alElegir: (destino: string) => void; academia?: number }) {
   const tareas: Tarea[] = [
-    { clave: "cuentas", icono: UserPlus, uno: "cuenta nueva por aprobar", varios: "cuentas nuevas por aprobar", detalle: "Pidieron unirse al ministerio. Aprueba o rechaza cada una.", destino: "pending" as Parte, n: avisos.pending ?? 0 },
+    { clave: "cuentas", icono: UserPlus, uno: "cuenta nueva por aprobar", varios: "cuentas nuevas por aprobar", detalle: "Se unieron al ministerio y ya pueden usar todo. Aprueba o rechaza cada una.", destino: "pending" as Parte, n: avisos.pending ?? 0 },
     { clave: "alianzas", icono: Church, uno: "iglesia que pide ser aliada", varios: "iglesias que piden ser aliadas", detalle: "Llegaron desde la página «Alianza». Escríbele al pastor y decide.", destino: "alliance" as Parte, n: avisos.alliance ?? 0 },
     { clave: "inscripciones", icono: GraduationCap, uno: "inscripción a un curso por aprobar", varios: "inscripciones a cursos por aprobar", detalle: "El curso se abre solo, con los botones para aprobar o rechazar.", destino: "courses" as Parte, n: avisos.courses ?? 0 },
     { clave: "maestros", icono: BookOpen, uno: "obrero que pide enseñar un curso", varios: "obreros que piden enseñar un curso", detalle: "Al aprobar, queda como maestro del curso.", destino: "teacher-requests" as Parte, n: avisos["teacher-requests"] ?? 0 },

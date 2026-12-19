@@ -91,7 +91,7 @@ const PREGUNTAS = [
     id: "oracion",
     pregunta: "¿Cómo pido oración?",
     respuesta:
-      "Escríbenos desde Contacto eligiendo «Solicitud de oración»: una persona del ministerio la recibe y ora contigo. Si ya tienes tu cuenta aprobada, también puedes publicarla en el muro de oración para que la comunidad ore por ti.",
+      "Escríbenos desde Contacto eligiendo «Solicitud de oración»: una persona del ministerio la recibe y ora contigo. Si ya tienes tu cuenta, también puedes publicarla en el muro de oración para que la comunidad ore por ti.",
   },
   {
     id: "donde",
@@ -379,7 +379,7 @@ export default function Bienvenida() {
                   <p className="text-sm text-muted-foreground flex-1">
                     {user.isActive
                       ? "Tus clases, tu lectura de la Biblia y lo que viene en el ministerio te esperan en Hoy."
-                      : "Tu cuenta ya está creada. Un líder del ministerio la aprobará pronto para que participes en la comunidad."}
+                      : "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto."}
                   </p>
                   <Link href="/" className="mt-6">
                     <Button className="fire-btn-primary w-full" data-testid="bienvenida-ir-hoy">

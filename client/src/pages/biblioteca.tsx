@@ -1704,7 +1704,7 @@ const MEMBER_FEATURES = {
   recursos: { icon: FileText, title: "Recursos", text: "Libros, estudios y materiales que comparte la comunidad del ministerio." },
 } as const;
 
-/** Lo que pide cuenta: invitación para visitantes; aviso para cuentas sin aprobar. */
+/** Lo que pide cuenta: invitación para visitantes; aviso para cuentas desactivadas. */
 function MembersOnly({ feature, signedIn }: { feature: keyof typeof MEMBER_FEATURES; signedIn: boolean }) {
   const f = MEMBER_FEATURES[feature];
   const Icon = f.icon;
@@ -1718,7 +1718,7 @@ function MembersOnly({ feature, signedIn }: { feature: keyof typeof MEMBER_FEATU
         </div>
         {signedIn ? (
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Tu cuenta está pendiente de aprobación. Cuando la aprueben podrás usar esta sección; mientras tanto, la Biblia está abierta.
+            Tu cuenta está desactivada, así que esta sección no está disponible; la Biblia sigue abierta. Si crees que es un error, escríbenos desde Contacto.
           </p>
         ) : (
           <div className="flex flex-wrap items-center justify-center gap-3">

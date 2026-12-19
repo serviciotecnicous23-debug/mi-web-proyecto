@@ -94,12 +94,13 @@ export type CourseRosterRow = {
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: InsertUser & { pendienteRevision?: boolean }): Promise<User>;
   updateUser(id: number, updates: UpdateUser): Promise<User>;
   updateUserRole(id: number, role: string): Promise<User | undefined>;
   listUsers(): Promise<User[]>;
   listPendingUsers(): Promise<User[]>;
   toggleUserActive(id: number): Promise<User | undefined>;
+  aprobarUsuario(id: number): Promise<User | undefined>;
   deleteUser(id: number): Promise<void>;
 
   createMessage(message: InsertMessage): Promise<Message>;
@@ -467,7 +468,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser: InsertUser & { pendienteRevision?: boolean }): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
@@ -494,20 +495,29 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users).orderBy(desc(users.createdAt));
   }
 
-  async listPendingUsers(): Promise<User[]> {
-    return await db.select().from(users).where(eq(users.isActive, false)).orderBy(desc(users.createdAt));
-  }
-
+  /** Activar o desactivar una cuenta. Desactivarla la saca de «Solicitudes» y anota cuándo (así nada la reactiva);
+   *  activarla también la aprueba. */
   async toggleUserActive(id: number): Promise<User | undefined> {
     const user = await this.getUser(id);
     if (!user) return undefined;
-    const [updatedUser] = await db
-      .update(users)
-      .set({ isActive: !user.isActive })
-      .where(eq(users.id, id))
-      .returning();
-    return updatedUser;
+    const cambios = user.isActive
+      ? { isActive: false, pendienteRevision: false, desactivadaEn: new Date() }
+      : { isActive: true, pendienteRevision: false, desactivadaEn: null };
+    const [u] = await db.update(users).set(cambios).where(eq(users.id, id)).returning();
+    return u;
   }
+
+  /** Las cuentas que esperan la revisión de la Administración (18-dic: ya usan todo mientras tanto). */
+  async listPendingUsers(): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.pendienteRevision, true)).orderBy(desc(users.createdAt));
+  }
+
+  /** Aprobar una cuenta en revisión: sale de «Solicitudes» y queda activa. */
+  async aprobarUsuario(id: number): Promise<User | undefined> {
+    const [u] = await db.update(users).set({ isActive: true, pendienteRevision: false, desactivadaEn: null }).where(eq(users.id, id)).returning();
+    return u;
+  }
+
 
   async deleteUser(id: number): Promise<void> {
     await db.delete(postComments).where(eq(postComments.userId, id));

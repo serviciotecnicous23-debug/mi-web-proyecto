@@ -264,7 +264,7 @@ export function registerRegistroRoutes(app: Express) {
   // El registro de una persona, pedido con cualquiera de sus personajes.
   app.get("/api/jerusalen/registro/:personajeId", async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta todavía no está aprobada." });
+    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada." });
     const id = Number(req.params.personajeId);
     if (!Number.isInteger(id) || id < 1) return res.sendStatus(400);
     const yo = req.user!.id;

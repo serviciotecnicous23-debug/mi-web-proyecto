@@ -162,7 +162,7 @@ export async function eliminarCuentaPropia(userId: number, hashDeClaveImposible:
         display_name = 'Cuenta eliminada',
         bio = NULL, avatar_url = NULL, email = NULL, phone = NULL, cargo = NULL, country = NULL,
         facebook = NULL, instagram = NULL, youtube = NULL, tiktok = NULL, twitter = NULL, website = NULL,
-        is_active = false, email_verified = false, email_verify_token = NULL, email_verify_expires = NULL,
+        is_active = false, pendiente_revision = false, desactivada_en = now(), email_verified = false, email_verify_token = NULL, email_verify_expires = NULL,
         email_notify_account_approved = false, email_notify_direct_message = false,
         email_notify_new_course = false, email_notify_event_reminder = false
       WHERE id = ${userId}

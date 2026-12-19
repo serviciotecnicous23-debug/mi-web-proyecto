@@ -78,9 +78,28 @@ export function useToggleUserActive() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
       toast({
-        title: data.isActive ? "Usuario aprobado" : "Usuario desactivado",
-        description: data.isActive ? `${data.displayName || data.username} ahora puede acceder al sistema.` : `${data.displayName || data.username} ha sido desactivado.`,
+        title: data.isActive ? "Cuenta activada" : "Cuenta desactivada",
+        description: data.isActive ? `${data.displayName || data.username} ya puede entrar otra vez.` : `${data.displayName || data.username} ya no puede entrar.`,
       });
+    },
+    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+  });
+}
+
+/** (18-dic) Aprobar una cuenta en revisión: ya usaba todo; sale de «Solicitudes». */
+export function useAprobarUsuario() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const url = buildUrl(api.admin.aprobar.path, { id });
+      const res = await authFetch(url, { method: "PATCH" });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "No se pudo aprobar la cuenta");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya es miembro aprobado.` });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });

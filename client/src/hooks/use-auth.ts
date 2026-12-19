@@ -84,10 +84,10 @@ export function useAuth() {
       queryClient.setQueryData([RUTAS.auth.me], data);
       if (data.pending) {
         toast({
-          title: "Registro exitoso",
+          title: "¡Bienvenido!",
           description: data.email
-            ? "Te enviamos un correo de verificación. Revisa tu bandeja de entrada y spam."
-            : "Tu cuenta fue creada. Un administrador la activara para acceso completo.",
+            ? "Tu cuenta ya está lista: puedes usar la academia y todo el ministerio. Te enviamos un correo para verificar tu dirección (revisa también spam)."
+            : "Tu cuenta ya está lista: puedes usar la academia y todo el ministerio.",
           duration: 8000,
         });
       } else {

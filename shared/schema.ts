@@ -10,7 +10,14 @@ export const users = pgTable("users", {
   displayName: text("display_name"),
   bio: text("bio"),
   avatarUrl: text("avatar_url"),
+  // isActive: la cuenta puede usar la web. Solo la apaga la Administración («Desactivar»); rechazar una solicitud borra la cuenta.
   isActive: boolean("is_active").notNull().default(false),
+  // (18-dic) Pedido de Luis por la campaña: las cuentas nuevas entran activas, con todo, como una aprobada; quedan
+  // aquí, en «Solicitudes», hasta que la Administración las apruebe o las rechace.
+  pendienteRevision: boolean("pendiente_revision").notNull().default(false),
+  // Cuándo la Administración la desactivó («Desactivar»). Una cuenta inactiva sin esta fecha es de las que esperaban su
+  // aprobación con el sistema viejo: al arrancar el servidor pasa a activa y en revisión (server/sesiones.ts).
+  desactivadaEn: timestamp("desactivada_en"),
   emailVerified: boolean("email_verified").notNull().default(false),
   emailVerifyToken: text("email_verify_token"),
   emailVerifyExpires: timestamp("email_verify_expires"),

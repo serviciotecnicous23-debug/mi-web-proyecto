@@ -264,13 +264,13 @@ const EMAIL_HEADER = `
  */
 export function sendAccountApprovedEmail(to: string, displayName?: string | null): void {
   const name = displayName || "Hermano/a";
-  enqueueEmail(to, "Tu cuenta fue aprobada! 🎉 — Avivando el Fuego", `
+  enqueueEmail(to, "¡Tu cuenta fue aprobada! 🎉 — Avivando el Fuego", `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       ${EMAIL_HEADER}
       <h2 style="color: #333;">Hola ${name},</h2>
       <p style="color: #555; line-height: 1.6;">
-        Buenas noticias! Un administrador ha <strong>aprobado tu cuenta</strong>. 
-        Ahora tienes acceso completo a todos los recursos del ministerio.
+        ¡Buenas noticias! La Administración del ministerio <strong>aprobó tu cuenta</strong>: ya eres miembro aprobado.
+        Sigue aprovechando la academia y todos los recursos del ministerio.
       </p>
       <div style="text-align: center; margin: 30px 0;">
         <a href="${APP_URL}" 

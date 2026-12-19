@@ -39,6 +39,25 @@ export async function cerrarSesionesDe(db: ConsultaSesiones | null, userId: numb
   }
 }
 
+/** El usuario que deja «Eliminar mi cuenta», como patrón de PostgreSQL (`~`, distingue mayúsculas): lo usa
+ *  abrirCuentasSinDesactivar (18-dic) para no reactivar nunca una cuenta que su dueño borró. */
+export const PATRON_CUENTA_ELIMINADA = "^eliminada-[0-9]+-[0-9a-f]{8}$";
+
+/**
+ * (18-dic) Pedido de Luis por la campaña: las cuentas nuevas entran activas, con todo, mientras la Administración las
+ * revisa (users.pendiente_revision). Con el sistema viejo esperaban inactivas; esto las pasa a activas y «en
+ * revisión». Corre en cada arranque, así también recoge a quien se registre en la versión vieja mientras se publica la
+ * nueva. Nunca toca una cuenta que la Administración desactivó (tiene desactivada_en) ni la fila que deja «Eliminar mi
+ * cuenta». Devuelve cuántas cuentas pasaron.
+ */
+export async function abrirCuentasSinDesactivar(db: ConsultaSesiones): Promise<number> {
+  const r = await db.query(
+    `UPDATE "users" SET is_active = true, pendiente_revision = true WHERE is_active = false AND desactivada_en IS NULL AND username !~ $1`,
+    [PATRON_CUENTA_ELIMINADA],
+  );
+  return r.rowCount ?? 0;
+}
+
 /** ¿Es la fila anónima que deja «Eliminar mi cuenta»? Usuario `eliminada-<su id>-<8 hex>` y la cuenta inactiva. */
 export function esCuentaEliminada(u: { id: number; username?: string | null; isActive?: boolean | null } | null | undefined): boolean {
   if (!u || u.isActive) return false;

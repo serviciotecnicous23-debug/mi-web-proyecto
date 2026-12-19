@@ -86,7 +86,7 @@ export function registerRachaRoutes(app: Express) {
   app.get("/api/jerusalen/racha", async (req: Request, res: Response) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta debe estar aprobada para jugar en línea." });
+      if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
       const ch = await personajeDe(req.user!.id);
       if (!ch) return res.status(404).json({ message: "Primero crea tu personaje." });
       res.setHeader("Cache-Control", "no-store");
