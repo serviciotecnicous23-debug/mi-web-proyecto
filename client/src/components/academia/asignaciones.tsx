@@ -63,8 +63,8 @@ export function ChipAvance({ a }: { a: AvanceAsignacion }) {
 function Barra({ valor, de, etiqueta }: { valor: number; de: number; etiqueta: string }) {
   const pct = de > 0 ? Math.max(0, Math.min(100, (100 * valor) / de)) : 0;
   return (
-    <span className="block h-2.5 w-full min-w-16 rounded-r-[4px] bg-orange-300 dark:bg-orange-900" role="img" aria-label={etiqueta} title={etiqueta}>
-      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-orange-600" style={{ width: `${pct}%` }} />}
+    <span className="block h-2.5 w-full min-w-16 rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={etiqueta} title={etiqueta}>
+      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-pri" style={{ width: `${pct}%` }} />}
     </span>
   );
 }

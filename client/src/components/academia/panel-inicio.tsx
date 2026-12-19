@@ -79,7 +79,7 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
           const Icono = t.icono;
           return (
             <li key={t.clave}>
-              <button type="button" onClick={t.accion} className="w-full glass-card border border-ac-pri/30 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid={`tarea-${t.clave}`}>
+              <button type="button" onClick={t.accion} className="w-full glass-card border border-ac-pri/30 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco" data-testid={`tarea-${t.clave}`}>
                 <span className="rounded-full bg-ac-pri-suave p-2.5 shrink-0"><Icono className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /></span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold leading-snug">{t.titulo}</span>
@@ -141,7 +141,7 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
               <div className="px-4 pb-3">
                 <button
                   type="button"
-                  className="h-10 px-3.5 rounded-full border border-ac-pri/30 text-sm font-medium text-ac-pri-texto inline-flex items-center gap-1.5 hover:bg-orange-500/10 transition"
+                  className="h-10 px-3.5 rounded-full border border-ac-pri/30 text-sm font-medium text-ac-pri-texto inline-flex items-center gap-1.5 hover:bg-ac-pri-suave transition"
                   onClick={() => irA("mensajes", { mensaje: { para: a.userId, plantilla: plantillaParaAlertas(a.alertas.map((x) => x.clave)) } })}
                   data-testid="ayuda-escribirle"
                 >

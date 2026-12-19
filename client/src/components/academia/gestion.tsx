@@ -65,7 +65,7 @@ function CajaPendiente({ p, alCerrar, alTerminar }: { p: Pendiente; alCerrar: ()
     }
   };
   return (
-    <section ref={caja} aria-label="Confirmar la acción" className={`rounded-xl border-2 ${p.peligro ? "border-red-500/60" : "border-orange-500/60"} bg-background p-4 space-y-3 shadow-lg`} data-testid="gestion-pendiente">
+    <section ref={caja} aria-label="Confirmar la acción" className={`rounded-xl border-2 ${p.peligro ? "border-ac-mal-b/70" : "border-ac-pri/50"} bg-background p-4 space-y-3 shadow-lg`} data-testid="gestion-pendiente">
       <p className="font-semibold">{p.titulo}</p>
       {p.detalle && <p className="text-sm text-muted-foreground">{p.detalle}</p>}
       {p.nota && (

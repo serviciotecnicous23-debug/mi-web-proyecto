@@ -308,7 +308,7 @@ function Aprobacion({ d }: { d: ContenidoDetalle }) {
       {d.puede.aprobar && !vigente && (
         // en el teléfono, mientras se leen las lecciones, el botón de aprobar queda siempre a mano
         <div className="md:hidden fixed inset-x-0 bottom-[4.75rem] z-40 px-4">
-          <div className="glass-card border border-orange-500/60 p-3 flex items-center gap-3 shadow-xl">
+          <div className="glass-card border border-ac-pri/50 p-3 flex items-center gap-3 shadow-xl">
             <span className="flex-1 text-sm font-medium truncate">{abiertas ? `${abiertas} ${abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : "¿La revisaste?"}</span>
             <Button className="fire-btn-primary h-11" onClick={() => setVentana(true)} data-testid="contenido-aprobar-barra">Aprobar esta materia</Button>
           </div>
@@ -344,7 +344,7 @@ function TarjetaObservacion({ o }: { o: ObservacionContenido & { puedeResolver: 
     }
   };
   return (
-    <li className={`rounded-2xl border p-4 space-y-2 ${o.resuelta ? "border-border" : "border-orange-500/50"}`} data-testid="observacion" data-estado={o.resuelta ? "resuelta" : "abierta"}>
+    <li className={`rounded-2xl border p-4 space-y-2 ${o.resuelta ? "border-border" : "border-ac-casi-b/60"}`} data-testid="observacion" data-estado={o.resuelta ? "resuelta" : "abierta"}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm">
           <span className="font-semibold">{o.por}</span> <span className="text-muted-foreground">· {hace(o.fecha)}</span>
@@ -624,7 +624,7 @@ export default function AcademiaDireccionContenido() {
           <TabsList className="w-full flex flex-wrap h-auto gap-1 bg-muted/50 p-1 rounded-lg mb-6">
             <TabsTrigger value="lecciones" className="flex-1 min-w-[140px]" data-testid="contenido-tab-lecciones">
               Lecciones y observaciones
-              {abiertas > 0 && <span className="ml-1.5 rounded-full bg-orange-600 text-white text-[11px] px-1.5 leading-5">{abiertas}</span>}
+              {abiertas > 0 && <span className="ml-1.5 rounded-full bg-[#de431d] text-white text-[11px] px-1.5 leading-5">{abiertas}</span>}
             </TabsTrigger>
             <TabsTrigger value="examen" className="flex-1 min-w-[140px]" data-testid="contenido-tab-examen">Análisis del examen</TabsTrigger>
             <TabsTrigger value="escritas" className="flex-1 min-w-[140px]" data-testid="contenido-tab-escritas">Preguntas escritas</TabsTrigger>

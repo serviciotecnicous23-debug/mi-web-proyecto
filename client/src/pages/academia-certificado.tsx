@@ -64,7 +64,7 @@ export default function AcademiaCertificado() {
         <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><Award className="w-8 h-8 text-ac-fuego" /> {d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
         <p className="text-muted-foreground mb-5">Código de verificación: <strong className="text-foreground tracking-wider" data-testid="certificado-codigo">{d.codigo}</strong></p>
         {d.revocado && (
-          <div className="glass-card p-4 mb-5 border border-red-500/40 text-sm" role="alert">Este documento fue revocado{d.motivo ? `: ${d.motivo}` : "."}</div>
+          <div className="glass-card p-4 mb-5 border border-ac-mal-b/50 text-ac-mal-t text-sm" role="alert">Este documento fue revocado{d.motivo ? `: ${d.motivo}` : "."}</div>
         )}
         <div className="flex flex-wrap gap-2 mb-6">
           <Button asChild className="fire-btn-primary">

@@ -27,7 +27,7 @@ export default function AcademiaReglamento() {
           {REGLAMENTO.secciones.map((s) => (
             <section key={s.titulo} data-testid="reglamento-seccion">
               <h2 className="font-display text-xl md:text-2xl font-bold">{s.titulo}</h2>
-              <ul className="mt-3 space-y-2 list-disc pl-5 text-[15px] leading-7 marker:text-orange-500">
+              <ul className="mt-3 space-y-2 list-disc pl-5 text-[15px] leading-7 marker:text-ac-pri">
                 {s.puntos.map((p) => <li key={p}>{p}</li>)}
               </ul>
             </section>

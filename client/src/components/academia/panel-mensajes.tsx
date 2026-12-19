@@ -211,10 +211,10 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
                     role="radio"
                     aria-checked={grupo === g.id}
                     onClick={() => setGrupo(g.id)}
-                    className={`w-full min-h-11 flex items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors ${grupo === g.id ? "border-orange-500 bg-ac-pri-suave/40" : "hover:border-ac-pri"}`}
+                    className={`w-full min-h-11 flex items-center gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors ${grupo === g.id ? "border-ac-pri bg-ac-pri-suave/40" : "hover:border-ac-pri"}`}
                     data-testid={`grupo-${g.id}`}
                   >
-                    <span className={`w-4 h-4 rounded-full border-2 shrink-0 ${grupo === g.id ? "border-orange-600 bg-orange-600 shadow-[inset_0_0_0_3px_white] dark:shadow-[inset_0_0_0_3px_black]" : "border-muted-foreground/50"}`} aria-hidden="true" />
+                    <span className={`w-4 h-4 rounded-full border-2 shrink-0 ${grupo === g.id ? "border-ac-pri bg-ac-pri shadow-[inset_0_0_0_3px_white] dark:shadow-[inset_0_0_0_3px_black]" : "border-muted-foreground/50"}`} aria-hidden="true" />
                     <span className="flex-1">{g.nombre}</span>
                     <span className="text-muted-foreground tabular-nums">{cuantos}</span>
                   </button>
@@ -232,7 +232,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
               {filtrados.slice(0, 200).map((a) => (
                 <li key={a.userId}>
                   <label className="min-h-11 flex items-center gap-3 px-3.5 py-2 cursor-pointer hover:bg-muted/50">
-                    <input type="checkbox" checked={elegidos.has(a.userId)} onChange={() => alternar(a.userId)} className="w-5 h-5 accent-orange-600 shrink-0" />
+                    <input type="checkbox" checked={elegidos.has(a.userId)} onChange={() => alternar(a.userId)} className="w-5 h-5 accent-[#6537b3] shrink-0" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-medium truncate">{a.nombre}</span>
                       <span className="block text-xs text-muted-foreground truncate">
@@ -305,7 +305,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
       </Campo>
 
       {aviso && (
-        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-ac-mal-t"}`} role="status" data-testid="mensaje-aviso">
+        <p className={`text-sm font-medium ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status" data-testid="mensaje-aviso">
           {aviso.texto}
         </p>
       )}
@@ -369,7 +369,7 @@ function TarjetaLote({ l, enlaceAlumno, quitar }: { l: Lote; enlaceAlumno: (id: 
                 {f.alumno}
               </Link>
               {f.leidoAt ? (
-                <span className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-xs text-ac-bien-t">
                   <Check className="w-3.5 h-3.5" aria-hidden="true" /> Lo leyó
                 </span>
               ) : (
@@ -512,7 +512,7 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
         <Input id="anuncio-enlace" value={enlace} maxLength={LIMITES_MENSAJE.enlace} onChange={(e) => setEnlace(e.target.value)} placeholder="/academia/catalogo" className="h-11 text-[16px] sm:text-sm" />
       </Campo>
       <label className="flex items-center gap-3 min-h-11 cursor-pointer">
-        <input type="checkbox" checked={fijado} onChange={(e) => setFijado(e.target.checked)} className="w-5 h-5 accent-orange-600" data-testid="anuncio-fijado" />
+        <input type="checkbox" checked={fijado} onChange={(e) => setFijado(e.target.checked)} className="w-5 h-5 accent-[#6537b3]" data-testid="anuncio-fijado" />
         <span className="text-sm font-medium">Fijarlo arriba de la cartelera</span>
       </label>
       <div className="grid sm:grid-cols-2 gap-4">
@@ -530,7 +530,7 @@ function Cartelera({ anuncios }: { anuncios: AnuncioVista[] }) {
         </div>
       )}
       {aviso && (
-        <p className={`text-sm font-medium ${aviso.ok ? "text-emerald-700 dark:text-emerald-400" : "text-ac-mal-t"}`} role="status" data-testid="anuncio-aviso">
+        <p className={`text-sm font-medium ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status" data-testid="anuncio-aviso">
           {aviso.texto}
         </p>
       )}

@@ -191,7 +191,7 @@ export function AprobarMateria({ materia, alCerrar }: { materia: MateriaParaApro
               <DialogDescription>{materia.grupo} · revisión doctrinal: sus lecciones, el banco del examen y el repaso.</DialogDescription>
             </DialogHeader>
             {materia.abiertas > 0 ? (
-              <div className="rounded-xl border border-orange-500/50 bg-ac-pri-suave p-4 text-sm space-y-3">
+              <div className="rounded-xl border border-ac-pri/40 bg-ac-pri-suave p-4 text-sm space-y-3">
                 <p className="flex items-start gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" /> Tiene {materia.abiertas === 1 ? "una observación abierta" : `${materia.abiertas} observaciones abiertas`}. Resuélvelas en su página y después apruébala.</p>
                 <Link href={`/admin/academia/contenido/${materia.id}`} onClick={cerrar}><Button className="fire-btn-primary w-full h-11">Ver las observaciones</Button></Link>
               </div>
@@ -259,7 +259,7 @@ export function AprobarVarias({ materias, abierto, alCerrar, alTerminar }: { mat
               <p className="text-base font-medium">{resultado.aprobadas.length === 1 ? "Quedó aprobada 1 materia." : `Quedaron aprobadas ${resultado.aprobadas.length} materias.`}</p>
             </div>
             {resultado.omitidas.length > 0 && (
-              <div className="rounded-xl border border-orange-500/50 bg-ac-pri-suave p-3 text-sm">
+              <div className="rounded-xl border border-ac-pri/40 bg-ac-pri-suave p-3 text-sm">
                 <p className="font-medium mb-1">No se aprobaron:</p>
                 <ul className="space-y-1">{resultado.omitidas.map((o) => <li key={o.id}>{o.titulo}: {o.motivo}</li>)}</ul>
               </div>

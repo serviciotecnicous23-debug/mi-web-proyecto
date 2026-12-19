@@ -164,7 +164,7 @@ function EvaluarSermon({ ocupado, alGuardar }: { ocupado: boolean; alGuardar: (c
                 inputMode="numeric"
                 value={puntos[c.id] ?? ""}
                 onChange={(e) => setPuntos({ ...puntos, [c.id]: e.target.value })}
-                className={`w-16 text-right ${puntos[c.id] && !bien ? "border-red-500" : ""}`}
+                className={`w-16 text-right ${puntos[c.id] && !bien ? "border-ac-mal-b" : ""}`}
                 aria-label={`${c.corto}, de 0 a ${c.max}`}
                 data-testid={`rubrica-${c.id}`}
               />
@@ -385,7 +385,7 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
           </span>
         )}
         {a.estado === "rechazada" && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-red-500/15 text-ac-mal-t">
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-mal-f text-ac-mal-t">
             <Undo2 className="w-3.5 h-3.5" /> {esSermon || esProyecto ? (a.nota != null ? "No alcanzó" : "Devuelto") : "Devuelta"}
           </span>
         )}

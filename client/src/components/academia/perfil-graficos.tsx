@@ -43,7 +43,7 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
             <li key={s.inicio} className="flex-1 h-full">
               <button
                 type="button"
-                className="w-full h-full flex items-end rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="w-full h-full flex items-end rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco"
                 onMouseEnter={() => setActiva(i)}
                 onMouseLeave={() => setActiva(null)}
                 onFocus={() => setActiva(i)}
@@ -52,7 +52,7 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
                 title={texto(i)}
               >
                 <span
-                  className={`block w-full rounded-t-[4px] bg-orange-600 transition-opacity ${activa != null && activa !== i ? "opacity-50" : ""}`}
+                  className={`block w-full rounded-t-[4px] bg-ac-pri transition-opacity ${activa != null && activa !== i ? "opacity-50" : ""}`}
                   style={{ height: valores[i] > 0 ? `${Math.max(3, (100 * valores[i]) / tope)}%` : "0" }}
                 />
               </button>
@@ -69,7 +69,8 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
 }
 
 /** Los tonos del calendario: sin estudio, menos de 15, de 15 a 29, de 30 a 44 y 45 minutos o más. */
-const TONOS = ["bg-muted", "bg-orange-200 dark:bg-orange-900", "bg-orange-300 dark:bg-orange-700", "bg-orange-500 dark:bg-orange-500", "bg-orange-700 dark:bg-orange-300"];
+// (18-dic) un solo tono, el violeta de la academia, de claro a fuerte (en oscuro, de apagado a brillante)
+const TONOS = ["bg-muted", "bg-[#e9defa] dark:bg-[#3a2a5c]", "bg-[#c7aef0] dark:bg-[#5b3f93]", "bg-[#9161da] dark:bg-[#8f6ad6]", "bg-[#5a2fa3] dark:bg-[#c7a5ff]"];
 const TRAMOS = ["Sin estudio", "Menos de 15 min", "15 a 29 min", "30 a 44 min", "45 min o más"];
 const tramo = (m: number) => (m <= 0 ? 0 : m < 15 ? 1 : m < 30 ? 2 : m < 45 ? 3 : 4);
 const DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -104,7 +105,7 @@ export function CalendarioEstudio({ dias }: { dias: DiaEstudio[] }) {
                     key={d.dia}
                     type="button"
                     role="gridcell"
-                    className={`h-[14px] w-[14px] rounded-[3px] ${TONOS[tramo(d.minutos)]} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500`}
+                    className={`h-[14px] w-[14px] rounded-[3px] ${TONOS[tramo(d.minutos)]} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco`}
                     onMouseEnter={() => setActivo(d)}
                     onMouseLeave={() => setActivo(null)}
                     onFocus={() => setActivo(d)}
@@ -137,8 +138,8 @@ export function MedidorAcierto({ nombre, detalle, pct, bien, total }: { nombre: 
         <span className="block truncate">{nombre}</span>
         {detalle && <span className="block text-xs text-muted-foreground truncate">{detalle}</span>}
       </span>
-      <span className="block h-2.5 w-full rounded-r-[4px] bg-orange-300 dark:bg-orange-900" role="img" aria-label={`${pct} % bien, de ${total} respuestas`}>
-        {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-orange-600" style={{ width: `${pct}%` }} />}
+      <span className="block h-2.5 w-full rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={`${pct} % bien, de ${total} respuestas`}>
+        {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-pri" style={{ width: `${pct}%` }} />}
       </span>
       <span className="tabular-nums text-right">{pct} %<span className="block text-[11px] text-muted-foreground">de {total}</span></span>
     </li>

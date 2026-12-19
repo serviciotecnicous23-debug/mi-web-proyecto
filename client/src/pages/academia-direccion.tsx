@@ -553,7 +553,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
         </p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
           {ROLES_ACADEMIA.map((r) => (
-            <li key={r.id} className={`rounded-xl border p-3 ${r.id === mio ? "border-orange-500" : "border-border"}`}>
+            <li key={r.id} className={`rounded-xl border p-3 ${r.id === mio ? "border-ac-pri" : "border-border"}`}>
               <p className="font-semibold">{r.nombre}{r.id === mio ? " · tu rol" : ""}</p>
               <p className="text-muted-foreground mt-0.5">{r.quienes}</p>
             </li>
@@ -714,7 +714,7 @@ export default function AcademiaDireccion() {
                     data-testid={`seccion-${s.id}`}
                   >
                     <Icono className="w-4 h-4" aria-hidden="true" /> {s.texto}
-                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-orange-600 text-white"}`}>{numero(s.badge)}</span> : null}
+                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-[#de431d] text-white"}`}>{numero(s.badge)}</span> : null}
                   </button>
                 </li>
               );

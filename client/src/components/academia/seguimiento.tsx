@@ -22,7 +22,7 @@ export function hace(iso: string): string {
 }
 
 const PULSABLE =
-  "text-left w-full transition hover:-translate-y-0.5 hover:border-ac-pri focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500 cursor-pointer";
+  "text-left w-full transition hover:-translate-y-0.5 hover:border-ac-pri focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco cursor-pointer";
 
 /** Un indicador: la etiqueta, la cifra y una nota opcional. Con `alPulsar`, es un botón que lleva a la lista que cuenta. */
 export function Indicador({ etiqueta, valor, nota, testId, alPulsar, ayuda }: { etiqueta: string; valor: string | number; nota?: string; testId?: string; alPulsar?: () => void; ayuda?: string }) {
@@ -52,7 +52,7 @@ export function Barras({ titulo, filas, vacio = "Todavía no hay datos.", testId
     <>
       <span className="truncate">{f.nombre}</span>
       <span className="block h-3" aria-hidden="true">
-        {f.n > 0 && <span className="block h-3 rounded-r-[4px] bg-orange-600" style={{ width: `${Math.max(2, (100 * f.n) / tope)}%` }} />}
+        {f.n > 0 && <span className="block h-3 rounded-r-[4px] bg-ac-pri" style={{ width: `${Math.max(2, (100 * f.n) / tope)}%` }} />}
       </span>
       <span className="tabular-nums text-right">{numero(f.n)}</span>
     </>
@@ -68,7 +68,7 @@ export function Barras({ titulo, filas, vacio = "Todavía no hay datos.", testId
           {filas.map((f) => (
             <li key={f.nombre} title={`${f.nombre}: ${numero(f.n)}`}>
               {alElegir && f.nombre !== "Otros" && f.n > 0 ? (
-                <button type="button" onClick={() => alElegir(f.nombre)} className={`${COLUMNAS} w-full rounded-md px-1 py-1 text-left hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500`} aria-label={`${f.nombre}: ${numero(f.n)}. Ver la lista`}>
+                <button type="button" onClick={() => alElegir(f.nombre)} className={`${COLUMNAS} w-full rounded-md px-1 py-1 text-left hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco`} aria-label={`${f.nombre}: ${numero(f.n)}. Ver la lista`}>
                   {fila(f)}
                 </button>
               ) : (
@@ -86,8 +86,8 @@ export function Barras({ titulo, filas, vacio = "Todavía no hay datos.", testId
 export function Medidor({ valor, de = 100, etiqueta }: { valor: number; de?: number; etiqueta: string }) {
   const pct = de > 0 ? Math.max(0, Math.min(100, (100 * valor) / de)) : 0;
   return (
-    <span className="block h-2.5 w-full min-w-16 rounded-r-[4px] bg-orange-300 dark:bg-orange-900" role="img" aria-label={etiqueta} title={etiqueta}>
-      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-orange-600" style={{ width: `${pct}%` }} />}
+    <span className="block h-2.5 w-full min-w-16 rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={etiqueta} title={etiqueta}>
+      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-pri" style={{ width: `${pct}%` }} />}
     </span>
   );
 }
@@ -229,7 +229,7 @@ function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { mat
               <button
                 type="button"
                 onClick={() => alGestionar(m.id)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-ac-pri hover:text-orange-700 dark:hover:text-orange-300"
+                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-ac-pri hover:text-ac-pri-texto"
                 data-testid={`gestionar-tarjeta-${m.id}`}
               >
                 Gestionar
@@ -300,7 +300,7 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
                   <button
                     type="button"
                     onClick={() => alGestionar(m.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:border-ac-pri hover:text-orange-700 dark:hover:text-orange-300 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:border-ac-pri hover:text-ac-pri-texto whitespace-nowrap"
                     data-testid={`gestionar-${m.id}`}
                   >
                     Gestionar

@@ -16,8 +16,8 @@ import { BarrasSemanas, CalendarioEstudio, MedidorAcierto } from "@/components/a
 const minutos = (n: number) => (n >= 120 ? `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ""}`.trim() : `${n} min`);
 
 const ALERTA: Record<GravedadAlerta, { icono: typeof Info; etiqueta: string; borde: string; color: string }> = {
-  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", borde: "border-red-500/50", color: "text-ac-mal-t" },
-  media: { icono: AlertCircle, etiqueta: "Para mirar", borde: "border-orange-500/50", color: "text-ac-pri-texto" },
+  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", borde: "border-ac-mal-b/60", color: "text-ac-mal-t" },
+  media: { icono: AlertCircle, etiqueta: "Para mirar", borde: "border-ac-casi-b/60", color: "text-ac-casi-t" },
   info: { icono: Info, etiqueta: "Para saber", borde: "border-border", color: "text-ac-info-t" },
 };
 
