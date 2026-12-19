@@ -253,7 +253,7 @@ export function Seguidas({ n }: { n: number }) {
           animate={{ scale: 1, opacity: 1 }}
           exit={quieto ? undefined : { scale: 0.6, opacity: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 18 }}
-          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-orange-500/15 pl-1 pr-2 py-0.5 text-xs font-black text-orange-700 tabular-nums dark:text-orange-200"
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-ac-casi-f pl-1 pr-2 py-0.5 text-xs font-black text-ac-casi-t tabular-nums"
           aria-label={`Racha de ${n}`}
           title={`Racha de ${n}`}
           data-testid="seguidas"

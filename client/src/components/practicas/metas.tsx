@@ -88,7 +88,7 @@ function FilaMeta({
         </div>
         <div className="mt-1.5 h-2.5 rounded-full bg-ac-texto/10 overflow-hidden">
           <motion.div
-            className={`h-full rounded-full ${hecha ? "bg-ac-bien-b" : "bg-gradient-to-r from-amber-400 to-orange-500"}`}
+            className={`h-full rounded-full ${hecha ? "bg-ac-bien-b" : "bg-[linear-gradient(90deg,#ffda70,#ff8a24)]"}`}
             initial={false}
             animate={{ width: `${Math.max(4, pct * 100)}%` }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
@@ -116,7 +116,7 @@ function Bono({ d, festejar = false, listo = true, retraso = 0 }: { d: MetasDelD
       animate={hecho && festejar && !quieto ? { scale: [1, 1.06, 1] } : undefined}
       transition={{ duration: 0.5 }}
       className={`mt-4 flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors duration-500 ${
-        hecho ? "bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white shadow-lg shadow-orange-500/25" : "bg-ac-oro/15"
+        hecho ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] shadow-lg shadow-[#de431d]/25" : "bg-ac-oro/15"
       }`}
       data-testid="metas-bono"
       data-hecho={hecho ? "si" : "no"}

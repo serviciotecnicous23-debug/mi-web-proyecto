@@ -33,7 +33,7 @@ const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-ac-sup-2 text-ac-texto-2",
   aprendiendo: "bg-ac-oro/15 text-ac-casi-t ",
   dominado: "bg-ac-bien-f text-ac-bien-t ",
-  firme: "bg-orange-600 text-white",
+  firme: "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white",
 };
 
 /** Cuándo se enciende cada estrella nueva (en segundos): la primera a los `desde` y las demás cada 0,28. */
@@ -533,7 +533,7 @@ export function NivelFuego({
   const actual = fase === "nuevo" ? b : a;
   const ancho = fase === "antes" ? a.pct : fase === "llenando" ? (subio ? 1 : b.pct) : b.pct;
   return (
-    <div className="mt-4 text-left rounded-3xl border border-ac-oro/40 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 p-4" data-testid="nivel-fuego">
+    <div className="mt-4 text-left rounded-3xl border border-ac-oro/40 bg-[linear-gradient(135deg,color-mix(in_oklab,var(--ac-fuego)_13%,var(--ac-sup)),var(--ac-sup))] p-4" data-testid="nivel-fuego">
       <div className="flex items-center gap-3">
         <motion.span ref={emblema} key={actual.n} initial={quieto || fase !== "nuevo" ? false : { scale: 0.4, rotate: -25 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 300, damping: 12 }}>
           <EmblemaNivel n={actual.n} />
@@ -629,7 +629,7 @@ function LoQueGanaste({ r }: { r: ResultadoPractica }) {
   const alguna = filas.some((f) => f.ahora != null && (f.antes == null || f.ahora > f.antes));
   return (
     <motion.div
-      className="mt-5 text-left rounded-3xl border border-ac-bien-b/30 bg-gradient-to-br from-ac-bien-f to-teal-50  dark:to-teal-950/20 p-4"
+      className="mt-5 text-left rounded-3xl border border-ac-bien-b/30 bg-gradient-to-br from-ac-bien-f to-ac-sup p-4"
       initial={quieto ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.9 }}
@@ -820,13 +820,13 @@ export function Resultado({
         </div>
         <div className="mt-2 flex justify-center">
           {r.modo === "reto" ? (
-            <span className={`inline-flex w-14 h-14 rounded-full items-center justify-center shadow-lg ${domina ? "text-white bg-gradient-to-br from-yellow-400 to-amber-600" : "bg-ac-sup-2 text-ac-texto-2"}`}>
+            <span className={`inline-flex w-14 h-14 rounded-full items-center justify-center shadow-lg ${domina ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-sup-2 text-ac-texto-2"}`}>
               <Crown className="w-8 h-8" />
             </span>
           ) : conEstrellas ? (
             <Estrellas n={r.estrellas} antes={r.antes} grande desde={DESDE_ESTRELLAS} />
           ) : (
-            <span className="inline-flex w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-red-500 text-white items-center justify-center shadow-lg">
+            <span className="inline-flex w-14 h-14 rounded-full bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] items-center justify-center shadow-lg">
               <Flame className="w-8 h-8" fill="currentColor" fillOpacity={0.3} />
             </span>
           )}
@@ -865,7 +865,7 @@ export function Resultado({
             initial={quieto ? false : { opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 1.4, type: "spring", stiffness: 320, damping: 14 }}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-yellow-300 to-amber-500 text-ac-casi-t px-3 py-1 text-sm font-black shadow"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500] px-3 py-1 text-sm font-black shadow"
             data-testid="sin-errores"
           >
             <Star className="w-4 h-4" fill="currentColor" fillOpacity={0.35} /> Sin un solo error

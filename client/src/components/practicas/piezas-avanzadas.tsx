@@ -265,8 +265,8 @@ export function Escenario({ vista, correccion, bloqueado, alCambiar }: PropsPiez
   return (
     <div data-testid="pieza-escenario">
       {vista.paso === 0 && <p className="text-sm text-ac-texto-2 mb-3">{vista.situacion}</p>}
-      <motion.div key={vista.escena.id} initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-violet-300/60 dark:border-violet-700/60 bg-ac-sup-el p-4 mb-4">
-        <MessageCircle className="w-5 h-5 text-violet-600/70 mb-1" aria-hidden />
+      <motion.div key={vista.escena.id} initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-ac-pri/30 bg-ac-sup-el p-4 mb-4">
+        <MessageCircle className="w-5 h-5 text-ac-pri/70 mb-1" aria-hidden />
         <p className="font-ac-lectura text-[17px] leading-[27px]">{vista.escena.narra}</p>
       </motion.div>
       <p className="ac-pregunta mb-3">{vista.escena.pregunta}</p>
