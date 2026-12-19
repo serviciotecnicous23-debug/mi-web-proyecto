@@ -232,7 +232,7 @@ export default function AcademiaJuego() {
         {datos && datos.preguntas.length < 5 ? (
           <p className="mt-6 text-center text-muted-foreground">Termina tu primera lección para tener preguntas con que jugar.</p>
         ) : (
-          <button type="button" onClick={empezar} disabled={!datos} className="mt-6 w-full h-14 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 flex items-center justify-center gap-2 disabled:opacity-60" data-testid="juego-empezar">
+          <button type="button" onClick={empezar} disabled={!datos} className="ac-btn ac-btn-fuego mt-6 w-full min-h-[56px] text-lg" data-testid="juego-empezar">
             {final ? <RotateCcw className="w-5 h-5" /> : <Play className="w-5 h-5" fill="currentColor" />} {final ? "Jugar otra vez" : "Empezar"}
           </button>
         )}

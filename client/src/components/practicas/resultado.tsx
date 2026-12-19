@@ -244,7 +244,7 @@ function HojaCompartir({ datos, texto, alCerrar }: { datos: DatosLogro; texto: s
               onClick={async () => {
                 if (img && (await compartirImagen(img.blob, texto))) alCerrar();
               }}
-              className="h-12 rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 flex items-center justify-center gap-2"
+              className="ac-btn w-full"
               data-testid="compartir-tarjeta"
             >
               <Share2 className="w-4 h-4" /> Compartir
@@ -258,7 +258,7 @@ function HojaCompartir({ datos, texto, alCerrar }: { datos: DatosLogro; texto: s
               guardarImagen(img.blob);
               setAviso(IMAGEN_GUARDADA);
             }}
-            className={`h-12 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 ${sePuede ? "border-2 border-ac-borde" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}
+            className={`w-full min-h-[52px] ${sePuede ? "ac-btn-sec" : "ac-btn"}`}
             data-testid="guardar-tarjeta"
           >
             <Download className="w-4 h-4" /> Guardar la imagen
@@ -961,7 +961,7 @@ export function Resultado({
           <button
             type="button"
             onClick={() => alOtraVez!()}
-            className={`h-12 rounded-2xl font-bold flex items-center justify-center gap-2 ${otraPrimero ? "text-white bg-gradient-to-r from-amber-500 to-orange-600" : "border-2 border-ac-borde"}`}
+            className={`w-full min-h-[52px] ${otraPrimero ? "ac-btn" : "ac-btn-sec"}`}
             data-testid="otra-vez"
           >
             <RotateCcw className="w-4 h-4" /> {(r.mejor ?? 0) >= 100 ? "Practicar otra vez" : "Intentar otra vez (vale la mejor)"}
@@ -975,7 +975,7 @@ export function Resultado({
               e.preventDefault();
               alIr(r.siguiente!.href, true);
             }}
-            className={`h-12 rounded-2xl font-bold flex items-center justify-center ${otraPrimero ? "border-2 border-ac-borde" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}>
+            className={`w-full min-h-[52px] ${otraPrimero ? "ac-btn-sec" : "ac-btn"}`}>
             {r.siguiente.texto}
           </Link>
         )}

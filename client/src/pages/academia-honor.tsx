@@ -398,9 +398,9 @@ export default function AcademiaHonor() {
             <Users className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2 font-semibold">{prueba.error.message}</p>
             {prueba.error.status === 401 ? (
-              <a href={loginUrl("/academia/cuadro-de-honor")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+              <a href={loginUrl("/academia/cuadro-de-honor")} className="mt-4 ac-btn px-8">Entrar</a>
             ) : (
-              <Link href="/academia" className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Ir a la academia</Link>
+              <Link href="/academia" className="mt-4 ac-btn px-8">Ir a la academia</Link>
             )}
           </div>
         ) : (

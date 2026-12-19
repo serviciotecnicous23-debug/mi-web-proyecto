@@ -85,7 +85,7 @@ export default function AcademiaPracticarSesion() {
                   setEnPausa(false);
                   void abrir();
                 }}
-                className="inline-flex h-12 px-6 items-center gap-2 rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600"
+                className="ac-btn px-6"
                 data-testid="seguir-sesion"
               >
                 <Play className="w-5 h-5" aria-hidden="true" /> Seguir la práctica
@@ -102,7 +102,7 @@ export default function AcademiaPracticarSesion() {
             <p className="mt-2 text-muted-foreground">
               {vacio.total > 0 ? `Hoy no te toca ninguna actividad. El próximo repaso llega ${vacio.proxima ? cuando(vacio.proxima) : "pronto"}.` : "Cuando hagas la práctica de una lección, sus actividades volverán aquí en días espaciados."}
             </p>
-            <Link href="/academia/practicar" onClick={alVolver("/academia/practicar")} className="mt-5 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Volver a Practicar</Link>
+            <Link href="/academia/practicar" onClick={alVolver("/academia/practicar")} className="ac-btn mt-5 px-6">Volver a Practicar</Link>
           </>
         ) : (
           <p className="inline-flex items-center gap-2 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /> Preparando tu práctica…</p>

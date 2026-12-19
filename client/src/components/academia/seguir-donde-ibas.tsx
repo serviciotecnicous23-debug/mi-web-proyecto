@@ -63,7 +63,7 @@ export function SeguirDondeIbas({ leccionId, listo }: { leccionId: string; /** L
         window.scrollTo({ top: destino, behavior: suave() });
         setDestino(null);
       }}
-      className="mt-3 flex w-fit items-center gap-2 h-11 px-5 rounded-full whitespace-nowrap text-white font-bold shadow-md shadow-orange-900/20 bg-gradient-to-r from-amber-500 to-orange-600 active:scale-[0.98] transition"
+      className="ac-btn ac-btn-fuego mt-3 flex w-fit min-h-[46px] px-5 whitespace-nowrap"
       data-testid="seguir-donde-ibas"
     >
       <ArrowDown className="w-5 h-5" aria-hidden="true" />

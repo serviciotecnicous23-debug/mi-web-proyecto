@@ -24,6 +24,7 @@ import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
 import { CaminoPracticas } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
+import { MaestroDeMateria } from "@/components/academia/maestro-materia";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { ComoSeEvalua, TuNota } from "@/components/academia/tu-nota";
 import { BotonSiguiente, CaminoParaAprobar, useBajarAlAncla, useRutaMateria } from "@/components/academia/ruta-materia";
@@ -302,6 +303,8 @@ export default function AcademiaMateria() {
             {m.lecciones.length > 0 && <span className="text-sm text-muted-foreground">{m.lecciones.length} lecciones · unos {m.lecciones.reduce((a, l) => a + l.minutos, 0)} minutos</span>}
             {m.memoria && <span className="text-sm text-muted-foreground">Versículo: {m.memoria}</span>}
           </div>
+          {/* (18-dic) quién la enseña en sus lecciones, con el compañero del alumno */}
+          <MaestroDeMateria materia={m} className="mt-4" />
           {d.estado === "aprobada" && d.nota != null && (
             <div className="mt-5">
               <NotaMedalla nota={d.nota} medalla={d.medalla} grande />

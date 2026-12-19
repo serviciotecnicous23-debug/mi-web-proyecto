@@ -231,7 +231,7 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
               <p className="text-sm text-ac-texto-2 leading-snug mt-0.5">{d.detalle}</p>
             </div>
           </div>
-          <button type="button" onClick={alJugar} autoFocus className="mt-5 h-14 px-8 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2 shadow-lg shadow-orange-500/25" data-testid="ruleta-jugar">
+          <button type="button" onClick={alJugar} autoFocus className="ac-btn ac-btn-fuego mt-5 min-h-[56px] px-8 text-lg" data-testid="ruleta-jugar">
             <Play className="w-5 h-5" fill="currentColor" /> ¡A jugar!
           </button>
         </motion.div>
@@ -240,7 +240,7 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
           type="button"
           onClick={girar}
           disabled={estado === "girando"}
-          className="mt-6 h-14 px-8 rounded-2xl font-black text-lg text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2 shadow-lg shadow-orange-500/25 disabled:opacity-70"
+          className="ac-btn ac-btn-fuego mt-6 min-h-[56px] px-8 text-lg"
           data-testid="ruleta-girar"
         >
           <ShipWheel className="w-5 h-5" /> {estado === "girando" ? "Girando…" : "Girar la ruleta"}

@@ -119,7 +119,7 @@ export default function AcademiaPractica() {
                   onClick={() => void empezar("practica")}
                   disabled={!!abriendo}
                   whileTap={{ scale: 0.97 }}
-                  className="mt-4 w-full h-14 rounded-2xl font-black text-[17px] text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg shadow-orange-500/25 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="ac-btn mt-4 w-full min-h-[56px] text-[17px]"
                   data-testid="empezar-practica"
                 >
                   {abriendo === "practica" ? <Loader2 className="w-5 h-5 animate-spin" /> : p.guiada ? <RotateCcw className="w-5 h-5" /> : <Play className="w-5 h-5" fill="currentColor" />}
@@ -178,7 +178,7 @@ export default function AcademiaPractica() {
             <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2 font-semibold">{p.falta}</p>
             {!p.conSesion ? (
-              <a href={loginUrl(`/academia/practica/${p.leccion.id}`)} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+              <a href={loginUrl(`/academia/practica/${p.leccion.id}`)} className="mt-4 ac-btn px-8">Entrar</a>
             ) : (
               <Link href={`/academia/leccion/${p.leccion.id}`} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold border-2 border-border">Ir a la lección</Link>
             )}

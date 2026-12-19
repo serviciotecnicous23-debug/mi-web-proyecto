@@ -469,15 +469,15 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
           <div className="mt-4 flex gap-2">
             {ultimo ? (
               <>
-                <button type="button" onClick={() => ir("/academia/logros")} className="flex-1 h-11 inline-flex items-center justify-center rounded-2xl border-2 border-amber-500 font-bold text-amber-700 dark:text-amber-300">
+                <button type="button" onClick={() => ir("/academia/logros")} className="ac-btn-sec flex-1 min-h-[52px]">
                   Ver mis logros
                 </button>
-                <button type="button" onClick={() => cerrarYa()} className="flex-1 h-11 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold" data-testid="celebracion-seguir">
+                <button type="button" onClick={() => cerrarYa()} className="ac-btn flex-1" data-testid="celebracion-seguir">
                   Seguir
                 </button>
               </>
             ) : (
-              <button type="button" onClick={() => { setK(k + 1); setError(false); }} className="flex-1 h-11 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold" data-testid="celebracion-siguiente">
+              <button type="button" onClick={() => { setK(k + 1); setError(false); }} className="ac-btn flex-1" data-testid="celebracion-siguiente">
                 Siguiente
               </button>
             )}
@@ -706,7 +706,7 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
           </p>
         )}
         {!vistos && q.data && (
-          <button type="button" onClick={() => setAbierta(true)} className="mt-3 w-full h-11 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold" data-testid="celebrar-logros">
+          <button type="button" onClick={() => setAbierta(true)} className="ac-btn ac-btn-fuego mt-3 w-full" data-testid="celebrar-logros">
             Celebrar y ver
           </button>
         )}
