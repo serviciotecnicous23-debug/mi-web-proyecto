@@ -28,7 +28,7 @@ export function SemanaEstudio({ e, alCambiarMeta }: { e: EstudioVista; alCambiar
         )}
       </div>
       <div className="mt-2 h-2.5 rounded-full bg-ac-pri-suave overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={e.meta} aria-valuenow={e.totalSemana} aria-label="Avance hacia la meta de la semana">
-        <div className="h-full rounded-full bg-orange-500 transition-all" style={{ width: `${avance * 100}%` }} />
+        <div className="h-full rounded-full bg-ac-pri transition-all" style={{ width: `${avance * 100}%` }} />
       </div>
 
       {/* las barras: una por día; el valor aparece al pasar o tocar */}
@@ -54,7 +54,7 @@ export function SemanaEstudio({ e, alCambiarMeta }: { e: EstudioVista; alCambiar
                   </span>
                 )}
                 <span
-                  className={`w-full max-w-10 rounded-t ${hoy ? "bg-orange-500" : "bg-orange-400/60 dark:bg-orange-400/50"} ${sobre === i ? "ring-2 ring-orange-600/60" : ""}`}
+                  className={`w-full max-w-10 rounded-t ${hoy ? "bg-ac-pri" : "bg-ac-pri/45"} ${sobre === i ? "ring-2 ring-ac-pri/60" : ""}`}
                   style={{ height: d.minutos ? `${Math.max(4, (d.minutos / tope) * 100)}%` : "2px", opacity: d.minutos ? 1 : 0.35 }}
                 />
               </button>

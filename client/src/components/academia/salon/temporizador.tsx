@@ -129,7 +129,7 @@ export function Temporizador({ alSumar }: { alSumar: (minutos: number) => Promis
     <div className="flex flex-col sm:flex-row items-center gap-5" data-testid="salon-temporizador">
       <div className="relative w-36 h-36 shrink-0" role="timer" aria-live="off" aria-label={`${e.modo === "enfoque" ? "Estudio" : "Descanso"}: faltan ${mmss(restante)}`}>
         <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
-          <circle cx="60" cy="60" r={R} fill="none" strokeWidth="8" className="stroke-orange-500/15" />
+          <circle cx="60" cy="60" r={R} fill="none" strokeWidth="8" className="stroke-ac-pri/15" />
           <circle
             cx="60"
             cy="60"
@@ -137,7 +137,7 @@ export function Temporizador({ alSumar }: { alSumar: (minutos: number) => Promis
             fill="none"
             strokeWidth="8"
             strokeLinecap="round"
-            className={e.modo === "enfoque" ? "stroke-orange-500" : "stroke-emerald-500"}
+            className={e.modo === "enfoque" ? "stroke-ac-pri" : "stroke-ac-bien-b"}
             strokeDasharray={C}
             strokeDashoffset={C * (1 - Math.min(1, Math.max(0, avance)))}
           />
@@ -155,7 +155,7 @@ export function Temporizador({ alSumar }: { alSumar: (minutos: number) => Promis
                 key={m}
                 type="button"
                 onClick={() => reiniciar(m, "enfoque")}
-                className={`px-3 py-1.5 rounded-full text-sm border ${e.duracion === m * 60 ? "bg-orange-600 text-white border-orange-600" : "border-border hover:bg-muted"}`}
+                className={`px-3 py-1.5 rounded-full text-sm border ${e.duracion === m * 60 ? "bg-ac-pri text-white border-ac-pri" : "border-border hover:bg-muted"}`}
               >
                 {m} min
               </button>

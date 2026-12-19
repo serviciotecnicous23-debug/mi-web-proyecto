@@ -13,19 +13,19 @@ export const ESTILO_ANUNCIO: Record<TipoAnuncio, { icono: typeof Megaphone; nomb
     icono: Megaphone,
     nombre: "Anuncio",
     chip: "bg-ac-pri-suave text-ac-pri-texto",
-    borde: "border-orange-500/25",
+    borde: "border-ac-pri/25",
   },
   aviso: {
     icono: CircleAlert,
     nombre: "Aviso importante",
-    chip: "bg-red-500/15 text-ac-mal-t",
-    borde: "border-red-500/35",
+    chip: "bg-ac-mal-f text-ac-mal-t",
+    borde: "border-ac-mal-b/40",
   },
   celebracion: {
     icono: PartyPopper,
     nombre: "Celebración",
-    chip: "bg-amber-400/20 text-ac-casi-t",
-    borde: "border-amber-400/40",
+    chip: "bg-ac-casi-f text-ac-casi-t",
+    borde: "border-ac-oro/40",
   },
 };
 
@@ -89,7 +89,7 @@ export function BotonMensajes() {
           initial={quieto ? false : { scale: 0.4, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 520, damping: 18 }}
-          className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-orange-500 text-white text-[11px] font-bold leading-5 text-center ring-2 ring-[#2a1207]"
+          className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#de431d] text-white text-[11px] font-bold leading-5 text-center ring-2 ring-[#2b2040]"
           aria-hidden="true"
         >
           {sinLeer > 9 ? "9+" : sinLeer}
@@ -130,7 +130,7 @@ export function CarteleraSalon() {
       {d.sinLeer > 0 && (
         <Link
           href="/academia/mensajes"
-          className={`${visibles.length ? "mt-3" : "mt-2.5"} flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white px-3.5 min-h-11 text-sm font-semibold shadow-sm active:scale-[0.99] transition`}
+          className={`${visibles.length ? "mt-3" : "mt-2.5"} flex items-center gap-2.5 rounded-xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-3.5 min-h-11 text-sm font-semibold shadow-sm active:scale-[0.99] transition`}
           data-testid="cartelera-mensajes-nuevos"
         >
           <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
