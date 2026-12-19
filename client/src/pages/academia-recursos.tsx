@@ -214,7 +214,7 @@ export default function AcademiaRecursos() {
               autoComplete="off"
               enterKeyHint="search"
               maxLength={80}
-              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-12 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-12 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
               data-testid="recursos-buscar"
             />
             {texto && (

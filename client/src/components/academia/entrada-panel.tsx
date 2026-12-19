@@ -37,7 +37,7 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
               {administra ? "La administras tú" : "Solo ver"}
             </span>
             {administra && pendientes > 0 && (
-              <span className="rounded-full bg-orange-600 text-white text-xs font-semibold px-2 py-0.5" data-testid="panel-academia-pendientes">
+              <span className="rounded-full bg-[#de431d] text-white text-xs font-semibold px-2 py-0.5" data-testid="panel-academia-pendientes">
                 {pendientes} {pendientes === 1 ? "espera" : "esperan"}
               </span>
             )}
@@ -61,7 +61,7 @@ export function RedirigirPanelAcademia() {
   }, [isLoading, user?.role]);
   return (
     <div className="min-h-[50vh] flex items-center justify-center" role="status" aria-label="Cargando">
-      <div className="w-8 h-8 rounded-full border-2 border-orange-500 border-t-transparent animate-spin" />
+      <div className="w-8 h-8 rounded-full border-2 border-ac-pri border-t-transparent animate-spin" />
     </div>
   );
 }

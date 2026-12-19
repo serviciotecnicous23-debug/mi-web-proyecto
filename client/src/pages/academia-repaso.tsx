@@ -84,7 +84,7 @@ function Repasar({ v, alTerminar }: { v: VersiculoRepaso; alTerminar: (materiaId
       <p className="text-sm text-muted-foreground mb-2">Arma el versículo tocando las fichas en orden, sin mirarlo. Toca una ficha de arriba para quitarla.</p>
       <div className="min-h-[56px] rounded-xl border border-dashed border-ac-pri/30 p-2 flex flex-wrap gap-2 mb-3" data-testid="repaso-armado">
         {elegidas.map((id) => (
-          <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-ac-pri-suave hover:bg-orange-500/25">{texto(id)}</button>
+          <button key={id} type="button" onClick={() => setElegidas(elegidas.filter((x) => x !== id))} className="rounded-lg px-3 py-2 text-sm bg-ac-pri-suave hover:bg-ac-pri/20">{texto(id)}</button>
         ))}
         {!elegidas.length && <span className="text-sm text-muted-foreground px-1 py-2">Tu versículo aparecerá aquí.</span>}
       </div>

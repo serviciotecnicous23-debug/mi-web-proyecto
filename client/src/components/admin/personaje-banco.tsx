@@ -213,7 +213,7 @@ function VistaViva() {
   };
   return (
     <section className="rounded-2xl border bg-card p-4" data-testid="banco-vivo">
-      <h3 className="font-semibold flex items-center gap-2"><Sparkles className="w-4 h-4 text-orange-500" aria-hidden="true" /> En vivo</h3>
+      <h3 className="font-semibold flex items-center gap-2"><Sparkles className="w-4 h-4 text-ac-pri" aria-hidden="true" /> En vivo</h3>
       <p className="text-sm text-muted-foreground mt-1">Gíralo con el dedo, prueba cada gesto y mide lo que cuesta dibujarlo.</p>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
         {ESCENAS_BANCO.filter((e) => e.encuadre === "cuerpo").map((e) => (
@@ -221,7 +221,7 @@ function VistaViva() {
             key={e.id}
             type="button"
             onClick={() => setEscena(e)}
-            className={`shrink-0 rounded-full h-10 px-4 text-sm border ${escena.id === e.id ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border"}`}
+            className={`shrink-0 rounded-full h-10 px-4 text-sm border ${escena.id === e.id ? "bg-ac-pri border-ac-pri text-white" : "bg-card border-border"}`}
           >
             {e.titulo}
           </button>
@@ -296,7 +296,7 @@ export default function BancoPersonaje() {
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Antes ({ANTERIOR.id})</p><p className="text-2xl font-semibold">{a.toFixed(1)}</p></div>
-          <div className="rounded-xl bg-orange-500/10 p-3"><p className="text-xs text-muted-foreground">Ahora ({ACTUAL.id})</p><p className="text-2xl font-semibold text-orange-600 dark:text-orange-300">{h.toFixed(1)}</p></div>
+          <div className="rounded-xl bg-ac-pri-suave p-3"><p className="text-xs text-muted-foreground">Ahora ({ACTUAL.id})</p><p className="text-2xl font-semibold text-ac-pri-texto">{h.toFixed(1)}</p></div>
         </div>
         <ul className="mt-4 divide-y">
           {EVALUACION_PERSONAJE.map((d) => (
@@ -308,7 +308,7 @@ export default function BancoPersonaje() {
                 </div>
                 <div className="shrink-0 text-right space-y-1">
                   <Puntos n={d.antes} color="bg-stone-400" />
-                  <div><Puntos n={d.ahora} color="bg-orange-500" /></div>
+                  <div><Puntos n={d.ahora} color="bg-ac-pri" /></div>
                 </div>
               </div>
               <p className="text-sm mt-1"><span className="text-muted-foreground">Falta:</span> {d.falta}</p>
@@ -372,7 +372,7 @@ function GuardarVersion() {
       <p className="text-sm text-muted-foreground mt-1">
         Antes de cambiar el motor otra vez: descarga las fotos de esta versión y ponlas en su carpeta. Así la próxima versión se compara con esta.
       </p>
-      <button type="button" onClick={guardar} className="mt-3 h-10 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white">
+      <button type="button" onClick={guardar} className="mt-3 h-10 rounded-xl bg-ac-pri px-4 text-sm font-semibold text-white">
         Descargar las {ESCENAS_BANCO.length} fotos
       </button>
       {estado && <p className="mt-2 text-sm" aria-live="polite">{estado}</p>}

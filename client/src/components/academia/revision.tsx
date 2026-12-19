@@ -32,7 +32,7 @@ function porQueRevisar(marca: string): string {
 /** En lo propio de la Administración (cuando también estudia): puede revisarlo, y así queda en el historial. */
 export function AvisoLoSuyo() {
   return (
-    <p className="rounded-xl border border-sky-400/50 bg-ac-info-f p-3 text-sm" data-testid="aviso-lo-suyo">
+    <p className="rounded-xl border border-ac-info-b/50 bg-ac-info-f p-3 text-sm" data-testid="aviso-lo-suyo">
       <span className="font-semibold">Esto es tuyo.</span> <span>Como eres la Administración, puedes revisarlo: en el historial queda marcado que lo hiciste en lo tuyo.</span>
     </p>
   );
@@ -89,7 +89,7 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia =
       </header>
 
       {razones.length > 0 && (
-        <div className="rounded-xl border border-amber-400/60 bg-ac-casi-f p-3" data-testid="revision-por-que">
+        <div className="rounded-xl border border-ac-casi-b/60 bg-ac-casi-f p-3" data-testid="revision-por-que">
           <p className="text-sm font-semibold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-ac-oro shrink-0" aria-hidden="true" /> Por qué quedó para revisar</p>
           <ul className="mt-1 text-sm list-disc pl-5 space-y-0.5">{razones.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
@@ -195,7 +195,7 @@ export function TarjetaApelacion({ a, puedeRevisar, propia = false }: { a: Apela
     }
   };
   return (
-    <section className={`rounded-2xl border p-4 space-y-3 ${a.estado === "pendiente" ? "border-orange-500/50" : "border-border"}`} data-testid="tarjeta-apelacion" data-estado={a.estado}>
+    <section className={`rounded-2xl border p-4 space-y-3 ${a.estado === "pendiente" ? "border-ac-casi-b/60" : "border-border"}`} data-testid="tarjeta-apelacion" data-estado={a.estado}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">

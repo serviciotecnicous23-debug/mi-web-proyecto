@@ -71,7 +71,7 @@ export function ResultadoDelTutor({
         <p className="text-3xl font-black text-ac-info-t  tabular-nums">{`+${t.puntos}`}</p>
         <p className="text-sm font-semibold">{t.puntos === 1 ? "punto del tutor" : "puntos del tutor"}</p>
         <div className="mt-3 h-2.5 rounded-full bg-ac-texto/10 overflow-hidden" role="progressbar" aria-valuenow={t.hoy} aria-valuemin={0} aria-valuemax={t.tope} aria-label="Los puntos del tutor de hoy">
-          <motion.div className="h-full rounded-full bg-gradient-to-r from-ac-info-b to-indigo-500" initial={quieto ? false : { width: 0 }} animate={{ width: `${Math.min(100, (t.hoy / Math.max(1, t.tope)) * 100)}%` }} transition={{ duration: 0.9, delay: 0.8 }} />
+          <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,var(--ac-pri),color-mix(in_oklab,var(--ac-pri)_62%,#fff))]" initial={quieto ? false : { width: 0 }} animate={{ width: `${Math.min(100, (t.hoy / Math.max(1, t.tope)) * 100)}%` }} transition={{ duration: 0.9, delay: 0.8 }} />
         </div>
         <p className="mt-1.5 text-xs text-ac-texto-2">{`Hoy llevas ${t.hoy} de ${t.tope} puntos del tutor.`}</p>
         {llego && <p className="mt-1 text-xs font-semibold text-ac-info-t ">Llegaste al tope de hoy: mañana puedes ganar más.</p>}

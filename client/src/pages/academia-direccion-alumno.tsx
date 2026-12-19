@@ -268,13 +268,13 @@ export default function AcademiaDireccionAlumno() {
         </header>
 
         {propio && !bloqueado && (
-          <p className="rounded-xl border border-sky-400/50 bg-ac-info-f p-3 text-sm" data-testid="perfil-propio">
+          <p className="rounded-xl border border-ac-info-b/50 bg-ac-info-f p-3 text-sm" data-testid="perfil-propio">
             <span className="font-semibold">Es tu propio expediente.</span> <span>Como eres la Administración, puedes revisar y gestionar lo tuyo: cada cambio queda marcado en el historial.</span>
           </p>
         )}
 
         {altas.length > 0 && tab !== "resumen" && (
-          <button type="button" onClick={() => setTab("resumen")} className="w-full text-left glass-card p-3 border border-red-500/50 text-sm flex items-center gap-2" data-testid="perfil-aviso-alertas">
+          <button type="button" onClick={() => setTab("resumen")} className="w-full text-left glass-card p-3 border border-ac-mal-b/60 text-sm flex items-center gap-2" data-testid="perfil-aviso-alertas">
             <AlertTriangle className="w-4 h-4 text-ac-mal-t shrink-0" aria-hidden="true" />
             <span className="flex-1">{altas.map((x) => x.titulo).join(" · ")}</span>
             <span className="font-medium">Ver</span>
@@ -296,7 +296,7 @@ export default function AcademiaDireccionAlumno() {
                     data-testid={`perfil-tab-${s.id}`}
                   >
                     <Icono className="w-4 h-4" aria-hidden="true" /> {s.texto}
-                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-orange-600 text-white"}`}>{s.badge}</span> : null}
+                    {s.badge ? <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-ac-pri-texto" : "bg-[#de431d] text-white"}`}>{s.badge}</span> : null}
                   </button>
                 </li>
               );

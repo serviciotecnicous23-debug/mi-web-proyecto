@@ -20,7 +20,7 @@ export type VerMaterias = "aprobar" | "observaciones" | "mirar" | "alumnos" | "n
 function EstadoDoctrinal({ c }: { c: ContenidoResumen | undefined }) {
   if (!c) return null;
   const CHIP = "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
-  if (c.aprobacion?.vigente) return <span className={`${CHIP} bg-ac-bien-f text-emerald-800 dark:text-emerald-300`}><ShieldCheck className="w-3 h-3" aria-hidden="true" /> Aprobada</span>;
+  if (c.aprobacion?.vigente) return <span className={`${CHIP} bg-ac-bien-f text-ac-bien-t`}><ShieldCheck className="w-3 h-3" aria-hidden="true" /> Aprobada</span>;
   if (c.aprobacion) return <span className={`${CHIP} bg-ac-casi-f text-ac-casi-t`}><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Cambió: aprobar otra vez</span>;
   return <span className={`${CHIP} bg-muted`}><Clock className="w-3 h-3" aria-hidden="true" /> Por aprobar</span>;
 }
@@ -32,7 +32,7 @@ export function TarjetaDeclaracionSimple({ declaracion }: { declaracion: Conteni
   const a = declaracion.aprobacion;
   const vigente = !!a?.vigente;
   return (
-    <section id="contenido-declaracion" className={`glass-card p-4 sm:p-5 border scroll-mt-24 ${vigente ? "border-ac-bien-b/40" : "border-orange-500/50"}`} data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
+    <section id="contenido-declaracion" className={`glass-card p-4 sm:p-5 border scroll-mt-24 ${vigente ? "border-ac-bien-b/40" : "border-ac-casi-b/60"}`} data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
       <div className="flex items-start gap-3">
         {vigente ? <ShieldCheck className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <ScrollText className="w-6 h-6 text-ac-pri-texto shrink-0" aria-hidden="true" />}
         <div className="flex-1 min-w-0">
@@ -187,7 +187,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
                 return (
                   <li
                     key={m.id}
-                    className={`glass-card p-4 border transition-colors ${marcada ? "border-orange-500" : "border-transparent"} ${elegible ? "cursor-pointer" : ""}`}
+                    className={`glass-card p-4 border transition-colors ${marcada ? "border-ac-pri" : "border-transparent"} ${elegible ? "cursor-pointer" : ""}`}
                     onClick={elegible ? () => cambiarElegida(m.id, !marcada) : undefined}
                     data-testid={`tarjeta-materia-${m.id}`}
                   >
@@ -232,7 +232,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
 
       {eligiendo && elegidas.size > 0 && (
         <div className="fixed inset-x-0 bottom-[4.75rem] md:bottom-4 z-40 px-4">
-          <div className="max-w-md mx-auto glass-card border border-orange-500/60 p-3 flex items-center gap-3 shadow-xl">
+          <div className="max-w-md mx-auto glass-card border border-ac-pri/50 p-3 flex items-center gap-3 shadow-xl">
             <span className="flex-1 text-sm font-medium">{elegidas.size} {elegidas.size === 1 ? "elegida" : "elegidas"}</span>
             <Button className="fire-btn-primary h-11" onClick={() => setAprobarVarias(true)} data-testid="aprobar-elegidas">Aprobar {elegidas.size}</Button>
           </div>

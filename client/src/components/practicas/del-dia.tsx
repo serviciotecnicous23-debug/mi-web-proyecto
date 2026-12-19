@@ -11,7 +11,7 @@ export function PracticaDelDiaItem({ activo, testId }: { activo: boolean; testId
   return (
     <li>
       <Link href="/academia/practicar/dia" className="flex items-start gap-2 font-medium hover:underline" data-testid={testId}>
-        <Flame className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" /> Práctica del día: {n} {n === 1 ? "actividad" : "actividades"} para no olvidar
+        <Flame className="w-4 h-4 text-ac-fuego mt-0.5 shrink-0" /> Práctica del día: {n} {n === 1 ? "actividad" : "actividades"} para no olvidar
       </Link>
     </li>
   );

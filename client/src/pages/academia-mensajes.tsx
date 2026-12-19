@@ -23,14 +23,14 @@ function TarjetaMensaje({ m, nuevo, i }: { m: MensajeVista; nuevo: boolean; i: n
       initial={quieto ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: quieto ? 0 : Math.min(i, 6) * 0.05, ease: "easeOut" }}
-      className={`rounded-2xl border p-4 ${nuevo ? "border-orange-500/50 bg-ac-pri-suave/40" : "border-border bg-card"}`}
+      className={`rounded-2xl border p-4 ${nuevo ? "border-ac-pri/40 bg-ac-pri-suave/40" : "border-border bg-card"}`}
       data-testid={`mensaje-${m.id}`}
     >
       <div className="flex items-center gap-2 text-xs">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${m.tipo === "recordatorio" ? "bg-amber-400/20 text-ac-casi-t" : "bg-ac-pri-suave text-ac-pri-texto"}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${m.tipo === "recordatorio" ? "bg-ac-casi-f text-ac-casi-t" : "bg-ac-pri-suave text-ac-pri-texto"}`}>
           <Icono className="w-3.5 h-3.5" aria-hidden="true" /> {m.tipo === "recordatorio" ? "Recordatorio" : "Mensaje"}
         </span>
-        {nuevo && <span className="rounded-full bg-orange-600 text-white px-2 py-0.5 font-bold">Nuevo</span>}
+        {nuevo && <span className="rounded-full bg-[#de431d] text-white px-2 py-0.5 font-bold">Nuevo</span>}
         <time className="ml-auto text-muted-foreground" dateTime={m.fecha} title={fecha(m.fecha)}>
           {hace(m.fecha)}
         </time>

@@ -18,7 +18,7 @@ const OBJETIVO: Record<NonNullable<LeccionInforme["practica"]>["objetivos"][numb
   nuevo: { nombre: "Nuevo", color: "bg-muted text-muted-foreground" },
   aprendiendo: { nombre: "Aprendiendo", color: "bg-ac-casi-f text-ac-casi-t" },
   dominado: { nombre: "Dominado", color: "bg-ac-bien-f text-ac-bien-t" },
-  firme: { nombre: "Firme", color: "bg-orange-600 text-white" },
+  firme: { nombre: "Firme", color: "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white" },
 };
 
 /** De abrirla a terminarla: si fue el mismo día, cuánto pasó; si no, cuántos días después. */
@@ -270,7 +270,7 @@ export function InformePorMateria({ alumnoId, materias, alGestionar }: { alumnoI
         {materias.map((m) => {
           const abiertaYa = abierta === m.id;
           return (
-            <li key={m.id} className={`glass-card p-0 overflow-hidden border ${abiertaYa ? "border-orange-500/50" : "border-transparent"}`}>
+            <li key={m.id} className={`glass-card p-0 overflow-hidden border ${abiertaYa ? "border-ac-pri/40" : "border-transparent"}`}>
               <button type="button" onClick={() => setAbierta(abiertaYa ? null : m.id)} aria-expanded={abiertaYa} className="w-full text-left p-4 flex items-start gap-3" data-testid={`informe-abrir-${m.id}`}>
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold leading-snug">{m.titulo}</span>

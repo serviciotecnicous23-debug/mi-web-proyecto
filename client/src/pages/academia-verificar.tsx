@@ -61,7 +61,7 @@ export default function AcademiaVerificar() {
           </div>
         )}
         {resultado && (
-          <div className={`glass-card p-6 border ${resultado.valido ? "border-ac-bien-b/40" : "border-red-500/40"}`} data-testid="verificar-resultado" data-valido={resultado.valido}>
+          <div className={`glass-card p-6 border ${resultado.valido ? "border-ac-bien-b/40" : "border-ac-mal-b/50"}`} data-testid="verificar-resultado" data-valido={resultado.valido}>
             {resultado.valido ? (
               <p className="font-semibold text-lg flex items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-6 h-6" /> Documento válido</p>
             ) : (
