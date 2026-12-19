@@ -126,6 +126,85 @@ html[data-zona='academia'] .titulo-academia {
   letter-spacing: -0.015em;
 }
 
+/* (18-dic) Las piezas de siempre de la web, con las del estilo nuevo dentro de la academia:
+   - el botón principal (fire-btn-primary) es el principal de la guía: violeta con su borde 3D (el destello de la
+     academia sigue pasando por encima);
+   - las tarjetas de vidrio (glass-card) son tarjetas de la academia: superficie, borde fino, sombra suave y radio 16.
+   (html:root para ganarle a las reglas del modo claro de la web, que llevan :root:not(.dark).) */
+html:root[data-zona='academia'] .fire-btn-primary {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ac-pri) 88%, #fff) 0%, var(--ac-pri) 55%);
+  color: #fff;
+  font-family: var(--font-ac-ui);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 4px 0 var(--ac-pri-hondo),
+    0 3px 8px #00000014;
+  transition:
+    transform 0.1s ease-out,
+    box-shadow 0.1s ease-out,
+    filter 0.15s ease-out;
+}
+html:root[data-zona='academia'] .fire-btn-primary::before {
+  display: none;
+}
+html:root[data-zona='academia'] .fire-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 var(--ac-pri-hondo),
+    0 4px 10px #0000001a;
+}
+html:root[data-zona='academia'] .fire-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--ac-pri-hondo),
+    0 1px 3px #00000014;
+}
+html:root[data-zona='academia'] .fire-btn-primary:focus-visible {
+  outline: 3px solid var(--ac-foco);
+  outline-offset: 2px;
+}
+html:root[data-zona='academia'] .fire-btn-primary:disabled {
+  background: var(--ac-sup-2);
+  color: var(--ac-tenue);
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--ac-borde) 70%, transparent);
+  filter: none;
+}
+html:root[data-zona='academia'] .glass-card {
+  border-radius: 16px;
+  background: var(--ac-sup);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--ac-borde);
+  box-shadow: var(--ac-sombra);
+}
+html:root[data-zona='academia'] .glass-card:hover {
+  translate: 0 -2px;
+  border-color: var(--ac-borde-f);
+  box-shadow: 0 8px 20px #3820441a;
+}
+html:root.dark[data-zona='academia'] .glass-card:hover {
+  box-shadow: 0 8px 20px #00000047;
+}
+/* las etiquetas pequeñas en mayúsculas (data-label), con la letra de la interfaz en lugar de la de máquina de escribir
+   (sin capa, como la regla de la web que reemplaza; su color se queda) */
+html[data-zona='academia'] .data-label,
+html[data-zona='academia'] .glass-pill {
+  font-family: var(--font-ac-ui);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+html[data-zona='academia'] .glass-pill {
+  border-radius: 999px;
+  box-shadow: none;
+}
+html[data-zona='academia'] th {
+  font-family: var(--font-ac-ui);
+  letter-spacing: 0.06em;
+}
+
 @theme {
   --color-ac-fondo: var(--ac-fondo);
   --color-ac-sup: var(--ac-sup);

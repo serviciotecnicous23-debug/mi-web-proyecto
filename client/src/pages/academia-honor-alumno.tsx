@@ -140,7 +140,7 @@ export default function AcademiaHonorAlumno() {
                     <p className="mt-2 text-xs text-muted-foreground">{p.propio ? "Todavía no has creado tu personaje." : "Todavía no ha creado su personaje."}</p>
                   )}
                   {p.propio && !p.logros?.aspecto && (
-                    <Link href="/academia/personaje" className="mt-2 flex h-10 items-center justify-center rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 text-[13px] font-extrabold text-white" data-testid="perfil-crear-personaje">
+                    <Link href="/academia/personaje" className="ac-btn mt-2 flex w-full min-h-[44px] px-3 text-[13px]" data-testid="perfil-crear-personaje">
                       Crear mi personaje
                     </Link>
                   )}

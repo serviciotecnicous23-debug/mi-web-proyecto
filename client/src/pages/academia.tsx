@@ -19,6 +19,7 @@ import { useAcademiaEstado } from "@/components/academia/api";
 import { AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
+import { FotoMaestro } from "@/components/academia/maestro-materia";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
 
 type Nivel = AcademiaEstado["niveles"][number];
@@ -28,7 +29,10 @@ function TarjetaMateria({ m }: { m: MateriaResumen }) {
     <div className={`glass-card h-full p-4 flex flex-col gap-3 transition hover:-translate-y-0.5 ${m.estado === "en-preparacion" ? "opacity-75 hover:opacity-100" : ""}`} data-testid={`materia-${m.id}`}>
       <div className="flex items-start justify-between gap-2">
         <h4 className="font-semibold leading-snug">{m.titulo}</h4>
-        {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={m.medalla} /> : null}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={m.medalla} /> : null}
+          <FotoMaestro materia={m} />
+        </span>
       </div>
       {m.resumen && <p className="text-sm text-muted-foreground leading-6">{m.resumen}</p>}
       <div className="mt-auto space-y-2">

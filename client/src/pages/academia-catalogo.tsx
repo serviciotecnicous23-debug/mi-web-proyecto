@@ -17,6 +17,7 @@ import { useAcademiaEstado, useBuscadorAcademia } from "@/components/academia/ap
 import { BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
 import { Volver } from "@/components/volver";
+import { FotoMaestro } from "@/components/academia/maestro-materia";
 
 type FiltroEstado = "todas" | "abiertas" | "en-curso" | "aprobada" | "en-preparacion";
 const ESTADOS: { id: FiltroEstado; texto: string }[] = [
@@ -103,7 +104,10 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
       {conLugar && <p className="data-label text-[10px] text-orange-600 dark:text-orange-300">{f.lugar}</p>}
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold leading-snug"><Marcado texto={r.titulo} ts={ts} /></h3>
-        {r.estado === "aprobada" && r.nota != null && <NotaMedalla nota={r.nota} medalla={r.medalla} />}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {r.estado === "aprobada" && r.nota != null && <NotaMedalla nota={r.nota} medalla={r.medalla} />}
+          <FotoMaestro materia={r} />
+        </span>
       </div>
       {r.resumen && <p className="text-sm text-muted-foreground leading-6 line-clamp-3"><Marcado texto={r.resumen} ts={ts} /></p>}
       {coincide && (coincide.lecciones.length > 0 || coincide.memoria || coincide.libro) && (

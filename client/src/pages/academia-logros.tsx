@@ -80,7 +80,7 @@ export default function AcademiaLogros() {
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">
             <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2">Entra con tu cuenta para ver tus logros.</p>
-            <a href={loginUrl("/academia/logros")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+            <a href={loginUrl("/academia/logros")} className="mt-4 ac-btn px-8">Entrar</a>
           </div>
         ) : !r ? (
           q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
@@ -112,7 +112,7 @@ export default function AcademiaLogros() {
                 <p className="mt-3 text-3xl font-black leading-none" data-testid="logros-total">{r.total}</p>
                 <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
                 {altos > 0 && <p className="mt-1 text-xs text-muted-foreground">{altos === 1 ? "1 logro en Oro o más" : `${altos} logros en Oro o más`}</p>}
-                <Link href="/academia/personaje" className="mt-3 flex w-full h-10 px-3 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-[13px] font-extrabold whitespace-nowrap" data-testid="ir-vestidor">
+                <Link href="/academia/personaje" className="ac-btn mt-3 flex w-full min-h-[44px] px-3 gap-1.5 text-[13px] whitespace-nowrap" data-testid="ir-vestidor">
                   <Shirt className="w-4 h-4 shrink-0" /> {r.aspecto ? "Vestir personaje" : "Crear personaje"}
                 </Link>
                 {!r.aspecto ? (

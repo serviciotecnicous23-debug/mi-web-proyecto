@@ -112,7 +112,7 @@ export default function AcademiaPersonaje() {
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">
             <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2">Entra con tu cuenta para crear y vestir a tu personaje.</p>
-            <a href={loginUrl("/academia/personaje")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+            <a href={loginUrl("/academia/personaje")} className="mt-4 ac-btn px-8">Entrar</a>
           </div>
         ) : !r ? (
           q.error ? <p className="mt-6 text-sm text-red-600">{q.error.message}</p> : <Cargando />
@@ -251,15 +251,15 @@ function Crear({ r }: { r: RespuestaLogros }) {
           </div>
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           <div className="mt-5 flex gap-2">
-            <button type="button" onClick={atras} className="h-12 px-4 rounded-2xl border-2 border-border font-bold inline-flex items-center gap-1" data-testid="crear-atras">
+            <button type="button" onClick={atras} className="ac-btn-sec min-h-[52px] px-4 gap-1" data-testid="crear-atras">
               <ChevronLeft className="w-5 h-5" /> Atrás
             </button>
             {paso < 3 ? (
-              <button type="button" onClick={() => ir(a.base, paso + 1)} className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold inline-flex items-center justify-center gap-1" data-testid="crear-siguiente">
+              <button type="button" onClick={() => ir(a.base, paso + 1)} className="ac-btn flex-1 gap-1" data-testid="crear-siguiente">
                 Siguiente <ChevronRight className="w-5 h-5" />
               </button>
             ) : (
-              <button type="button" onClick={crear} disabled={guardando} className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-extrabold disabled:opacity-60" data-testid="crear-listo">
+              <button type="button" onClick={crear} disabled={guardando} className="ac-btn flex-1" data-testid="crear-listo">
                 {guardando ? "Creando…" : "Crear mi personaje"}
               </button>
             )}

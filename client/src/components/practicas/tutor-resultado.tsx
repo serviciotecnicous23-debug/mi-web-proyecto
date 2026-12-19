@@ -105,7 +105,7 @@ export function ResultadoDelTutor({
           <button
             type="button"
             onClick={() => alOtraVez()}
-            className="h-12 rounded-2xl font-bold text-white bg-gradient-to-r from-ac-info-b to-indigo-600 flex items-center justify-center gap-2"
+            className="ac-btn w-full"
             data-testid="seguir-repasando"
           >
             <RotateCcw className="w-4 h-4" /> {t.quedan === 1 ? "Repasar el que queda" : `Seguir repasando (quedan ${t.quedan})`}
@@ -119,7 +119,7 @@ export function ResultadoDelTutor({
               e.preventDefault();
               alIr(r.siguiente!.href, true);
             }}
-            className={`h-12 rounded-2xl font-bold flex items-center justify-center ${t.quedan > 0 && alOtraVez ? "border-2 border-ac-borde" : "text-white bg-gradient-to-r from-amber-500 to-orange-600"}`}
+            className={`w-full min-h-[52px] ${t.quedan > 0 && alOtraVez ? "ac-btn-sec" : "ac-btn"}`}
             data-testid="resultado-tutor-siguiente"
           >
             {r.siguiente.texto}

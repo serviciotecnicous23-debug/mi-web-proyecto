@@ -238,7 +238,7 @@ class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => 
             this.setState({ fallo: false });
             this.props.alReintentar();
           }}
-          className="mt-3 h-11 px-5 rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 inline-flex items-center gap-2"
+          className="ac-btn mt-3 px-5"
         >
           <RefreshCw className="w-4 h-4" /> Cargarla otra vez
         </button>

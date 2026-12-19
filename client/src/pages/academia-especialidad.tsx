@@ -16,6 +16,7 @@ import { entregarTrabajo, useEspecialidad } from "@/components/academia/api";
 import { EscritaCorregida } from "@/components/academia/examen";
 import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
+import { FotoMaestro } from "@/components/academia/maestro-materia";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
@@ -26,7 +27,10 @@ function TarjetaMateria({ m }: { m: Materia }) {
     <div className={`glass-card h-full p-4 flex flex-col gap-3 transition hover:-translate-y-0.5 ${m.estado === "en-preparacion" ? "opacity-75 hover:opacity-100" : ""}`} data-testid={`materia-${m.id}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold leading-snug">{m.titulo}</h3>
-        {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={medallaDe(m.nota)} /> : null}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={medallaDe(m.nota)} /> : null}
+          <FotoMaestro materia={m} />
+        </span>
       </div>
       {m.resumen && <p className="text-sm text-muted-foreground leading-6">{m.resumen}</p>}
       <div className="mt-auto space-y-2">

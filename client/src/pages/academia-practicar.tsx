@@ -55,7 +55,7 @@ export default function AcademiaPracticar() {
           <div className="mt-6 rounded-3xl border border-border p-6 text-center">
             <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2">Entra con tu cuenta para practicar.</p>
-            <a href={loginUrl("/academia/practicar")} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600">Entrar</a>
+            <a href={loginUrl("/academia/practicar")} className="mt-4 ac-btn px-8">Entrar</a>
           </div>
         ) : (
           <>
