@@ -12,7 +12,7 @@
 //   devuelve null y dibujo.ts usa el de siempre. Nadie pierde lo que eligió.
 // - Nada que parezca una cruz; sin aretes ni joyas.
 import { COLORES_OJOS_3D, COLORES_PELO_3D, PIELES_3D, type Aspecto } from "@shared/academia-personaje";
-import { aura, extrasAura, objetoEnMano, prendedor } from "./alumno";
+import { CAPUCHA_ATRAS, ESCALA_CABEZA, aura, extrasAura, objetoEnMano, prendasCabeza, prendasHombros, prendedor } from "./alumno";
 import type { Mano } from "./estados";
 import { MANOS_TODAS, confeti, fondoSuave, libroAbierto, piso, signos, vivo } from "./partes";
 import { BASE_PINTADA, CARA_PINTADA, CUERPO_PINTADO, MANO_ESCALA, MANOS_PINTADAS, PIEZAS_PINTADAS, TORSOS_PINTADOS } from "./pintado-datos";
@@ -167,6 +167,43 @@ function dentroDeLasCosturas(s: Fig): string {
 }
 const DENTRO = { h: dentroDeLasCosturas("h"), m: dentroDeLasCosturas("m") } as const;
 
+/**
+ * Lo de la cabeza y lo de los hombros todavía no está pintado: se pone el del dibujo de formas, llevado a la cabeza y al
+ * torso pintados de cada figura. La cabeza de formas (con su escala) va de la coronilla en 32,9 a la barbilla en 108,3 y
+ * mide 34 de cada lado; su torso va del cuello en 110 al cinturón en 198, con el hombro a 44,4 del centro.
+ */
+const R4 = (n: number) => Math.round(n * 1e4) / 1e4;
+const llevar = (sx: number, sy: number, y0: number, y1: number) => `matrix(${R4(sx)} 0 0 ${R4(sy)} ${R4(100 - 100 * sx)} ${R4(y1 - y0 * sy)})`;
+function marcosDeFormas(s: Fig): { cabeza: string; torso: string } {
+  const c = CUERPO_PINTADO[s];
+  const coronilla = aY(c.coronilla[1]);
+  const barbilla = aY(c.menton[1]);
+  const cuello = barbilla + 10;
+  const cinto = aY(c.cinto[1]);
+  const hombro = (aX(s, c.costuraB[0][0]) - aX(s, c.costuraA[0][0])) / 2;
+  return {
+    cabeza: llevar((c.anchoCabeza * K) / 2 / 34, (barbilla - coronilla) / (108.3 - 32.9), 32.9, coronilla),
+    torso: llevar(hombro / 44.4, (cinto - cuello) / (198 - 110), 110, cuello),
+  };
+}
+const MARCOS_DE_FORMAS = { h: marcosDeFormas("h"), m: marcosDeFormas("m") } as const;
+/** Ajustes sobre el pelo pintado: las bandas bajan a la frente sobre el copete de él y no pasan del pelo; la capucha,
+ *  un poco más ceñida a la cabeza pintada. */
+const AJUSTE_CABEZA: Record<string, { abajo: Record<Fig, number>; ancho: number; alto?: number }> = {
+  "cabeza:cinta": { abajo: { h: 5, m: 1 }, ancho: 0.9 },
+  "cabeza:diadema": { abajo: { h: 4, m: 0 }, ancho: 0.9 },
+  "cabeza:olivo": { abajo: { h: 3, m: 0 }, ancho: 1 },
+  "cabeza:capucha": { abajo: { h: 0, m: 0 }, ancho: 0.9, alto: 0.92 },
+  "cabeza:capucha-arena": { abajo: { h: 0, m: 0 }, ancho: 0.9, alto: 0.92 },
+};
+function marcoDeCabeza(s: Fig, id: string): string {
+  const aj = AJUSTE_CABEZA[id];
+  if (!aj) return MARCOS_DE_FORMAS[s].cabeza;
+  const alto = aj.alto ?? 1;
+  // (alrededor del centro de la cara: x=100, y=40)
+  return `translate(${R4(100 * (1 - aj.ancho))} ${R4(40 * (1 - alto) + aj.abajo[s])}) scale(${aj.ancho} ${alto}) ${MARCOS_DE_FORMAS[s].cabeza}`;
+}
+
 // ---------------------------------------------------------------- las manos
 
 /** Las fijas no siguen del todo al antebrazo: de qué lado entra el antebrazo en su dibujo (lado A, en grados). */
@@ -231,7 +268,6 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
   const peinado = `pelo-${a.pelo}`;
   if (!ropa || !hay(`${ropa.pieza}-${s}`, ropa.variante) || !hay(`pantalon-${s}`, pant) || !hay(`botas-${s}`, botas)) return null;
   if (PEINADO_DE[peinado] !== s || !hay(peinado, `c${ic}`) || !hay(`cabeza-${s}`, `piel${ip}`)) return null;
-  if ((a.cabeza ?? "cabeza:nada") !== "cabeza:nada" || (a.hombros ?? "hombros:nada") !== "hombros:nada") return null;
   const r = rostroPintado(s);
   const barba = s === "h" && a.barba;
   const brazos = BRAZOS[s];
@@ -266,8 +302,16 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
     const recB = mitad("B");
     const costuras = p.recorte(el("path", { d: DENTRO[s] }));
     const camisa = () => [pieza(s, `${ropa.pieza}-${s}`, ropa.variante), pieza(s, `${ropa.piel}-${s}`, `piel${ip}`)];
+    const deFormas = prendasCabeza(a.cabeza ?? "cabeza:nada", p);
+    const marco = { cabeza: marcoDeCabeza(s, a.cabeza ?? "cabeza:nada"), torso: MARCOS_DE_FORMAS[s].torso };
+    // (con capucha, lo del pelo que sale por arriba de ella no se ve: el moño, el copete)
+    const bajoCapucha = deFormas.atras
+      ? // (la capucha y, de y=60 para abajo, todo: así el pelo largo sigue cayendo por debajo de ella)
+        p.recorte(el("path", { d: `${CAPUCHA_ATRAS}M-117 56H317V500H-117Z`, transform: `${marco.cabeza} ${ESCALA_CABEZA}` }))
+      : null;
     const cabeza = g(
       vivo(f0, "cabeza"),
+      deFormas.atras ? g({ transform: marco.cabeza }, g({ transform: ESCALA_CABEZA }, deFormas.atras)) : null,
       // (el recogido se pintó sobre un cráneo más bajo: con él va la cabeza recortada hasta el pelo, y el moño queda arriba)
       pieza(s, peinado === "pelo-monos" && hay("cabeza-m-recogido", `piel${ip}`) ? "cabeza-m-recogido" : `cabeza-${s}`, `piel${ip}`),
       io ? pieza(s, `iris-${s}`, `o${io}`) : null,
@@ -281,7 +325,8 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
       barba ? pieza(s, "barba", `c${ic}`) : null,
       g(vivo(f0, "cejaA"), pieza(s, `ceja-a-${s}`, `c${ic}`, r.cejaA)),
       g(vivo(f0, "cejaB"), g({ transform: "scale(-1 1)" }, pieza(s, `ceja-b-${s}`, `c${ic}`, r.cejaB))),
-      g(vivo(f0, "peloFrente"), pieza(s, peinado, `c${ic}`)),
+      g(vivo(f0, "peloFrente"), bajoCapucha ? g({ "clip-path": bajoCapucha }, pieza(s, peinado, `c${ic}`)) : pieza(s, peinado, `c${ic}`)),
+      deFormas.encima.length ? g({ transform: marco.cabeza }, deFormas.encima) : null,
       signos(f0),
     );
     return [
@@ -296,7 +341,7 @@ export function figuraAlumnoPintada(a: Aspecto): Figura | null {
         g(vivo(f0, "torso"), camisa()),
         arriba("B"),
         arriba("A"),
-        g(vivo(f0, "torso"), g({ "clip-path": costuras }, camisa()), prendidos),
+        g(vivo(f0, "torso"), g({ "clip-path": costuras }, camisa()), g({ transform: marco.torso }, prendasHombros(a.hombros ?? "hombros:nada", p)), prendidos),
         cabeza,
         abajo("B"),
         abajo("A"),

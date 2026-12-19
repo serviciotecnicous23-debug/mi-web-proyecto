@@ -114,10 +114,13 @@ con las proporciones y la pintura de Timoteo y Priscila. Se hace por partes:
   van delante de todo, con la mano bajo el puño de la manga (`BAJO_PUNO`).
 - La mano que lleva algo (el rollo, el libro...) usa el puño pintado, así el objeto se ve agarrado y no tapado por
   la mano abierta.
-- Si algo de lo que lleva el alumno todavía no está pintado (lo de la cabeza o los hombros, o un peinado de la otra
-  figura), devuelve `null` y se usa la figura vectorial de siempre: nadie pierde lo suyo. Lo de la mano, el aura y
-  los prendedores se reutilizan en vector sobre la figura pintada (los prendedores, en el pecho derecho: el izquierdo
-  lleva los escudos de los uniformes).
+- Lo de la cabeza y los hombros, mientras no esté pintado, se pone del dibujo de formas sobre la figura pintada,
+  llevado a su cabeza (de la coronilla a la barbilla) y a su torso (del cuello al cinturón): `MARCOS_DE_FORMAS`, con
+  `AJUSTE_CABEZA` para bajar las bandas a la frente y ceñir la capucha; con capucha, lo del pelo que sale por arriba
+  (el moño, el copete) se recorta. Así todos ven la figura pintada con lo que llevan puesto («se viste solo» pone la
+  prenda más rara de cada ranura). Solo un peinado de la otra figura devuelve `null` y usa la figura vectorial. Lo de
+  la mano, el aura y los prendedores también se reutilizan en vector (los prendedores, en el pecho derecho: el
+  izquierdo lleva los escudos de los uniformes).
 - Las fotos quietas de una figura pintada van **dentro de la página** (`retratoSVG`, `RetratoPersonaje`), no en una
   `<img>`: dentro de una imagen SVG no cargan otras imágenes. Cada copia lleva su propio prefijo de ids.
 - `personaje2d.test.ts` vigila que se elija bien entre pintada y vectorial, que esté completa en todos los estados
@@ -127,5 +130,5 @@ con las proporciones y la pintura de Timoteo y Priscila. Se hace por partes:
 Para sumar una prenda: pedirla en ChatGPT editando `base-a.png` (o la imagen de la prenda que va debajo), ponerla en
 `TORSOS_EXTRA` de `taller.py` y volver a correr el taller. La figura pintada la usa sola en cuanto su variante
 aparece en `pintado-datos.ts` (`hay()`); lo de la cabeza y los hombros, además, necesita su sitio en
-`figuraAlumnoPintada` (hoy solo acepta «nada»). La v1 queda en `client/public/personajes/alumno/v1/` hasta que se
+`figuraAlumnoPintada` (hoy se pone el del dibujo de formas encima). La v1 queda en `client/public/personajes/alumno/v1/` hasta que se
 borre en una entrega aparte (nunca se pisa una versión publicada).
