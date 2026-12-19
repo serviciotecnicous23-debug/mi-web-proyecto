@@ -15,7 +15,7 @@ import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
 import { ChipPrenda, ENCUADRE_RANURA, MarcoDeFoto, TEXTO_RAREZA, TituloPersonaje, loQueLleva } from "@/components/academia/personaje3d";
 import { DIBUJO_MARCO } from "@/components/academia/personaje3d/marcos";
-import { claveQuien, figuraDe, retratoURL, svgTexto, type Quien } from "./dibujo";
+import { claveQuien, esPintado, figuraDe, retratoSVG, retratoURL, svgTexto, type Quien } from "./dibujo";
 import { Vida, marco, type Encuadre, type Figura, type Fondo, type Marco } from "./rig";
 import { estadoDeGesto, type Estado } from "./estados";
 
@@ -129,10 +129,16 @@ export function Personaje2D({
 
   // la foto quieta (sin movimiento): con la cara del estado o del gesto de ese momento
   const estadoQuieto: Estado = reaccion?.estado ?? (gesto ? estadoDeGesto(gesto.id) : (estado ?? "reposo"));
-  const foto = useMemo(
-    () => (quien && !conVivo ? retratoURL(quien, encuadre, estadoQuieto, fondo) : null),
+  // (el pintado va dentro de la página: sus imágenes no cargan dentro de una <img>)
+  const svgQuieto = useMemo(
+    () => (quien && !conVivo && esPintado(quien) ? retratoSVG(quien, encuadre, `q${uid}`, estadoQuieto, fondo) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [clave, conVivo, encuadre, estadoQuieto, fondo],
+    [clave, conVivo, encuadre, estadoQuieto, fondo, uid],
+  );
+  const foto = useMemo(
+    () => (quien && !conVivo && !svgQuieto ? retratoURL(quien, encuadre, estadoQuieto, fondo) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clave, conVivo, encuadre, estadoQuieto, fondo, svgQuieto],
   );
 
   // la vista viva: el dibujo entra una vez y después solo cambian los atributos de lo que se mueve
@@ -262,6 +268,16 @@ export function Personaje2D({
         (vacio ?? <Silueta tam={alto * 0.8} />)
       ) : conVivo ? (
         <div ref={lienzo} className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full" aria-hidden />
+      ) : svgQuieto ? (
+        <motion.div
+          key={celebrar && !quieto ? `c${celebrar}` : "r"}
+          className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full"
+          aria-hidden
+          dangerouslySetInnerHTML={{ __html: svgQuieto }}
+          initial={celebrar && !quieto ? { y: 0 } : false}
+          animate={celebrar && !quieto ? { y: [0, -alto * 0.08, 0, -alto * 0.04, 0] } : undefined}
+          transition={{ duration: 0.9, ease: "easeOut" }}
+        />
       ) : (
         foto && (
           <motion.img
@@ -295,7 +311,12 @@ export function FotoPersonaje({
   useEffect(() => {
     if (cerca) setVisto(true);
   }, [cerca]);
-  const url = useRetrato(aspecto ?? null, "cara", tam, tam, visto);
+  const quien: Quien | null = aspecto && visto ? { tipo: "alumno", aspecto } : null;
+  const clave = quien ? claveQuien(quien) : "";
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const svg = useMemo(() => (quien && esPintado(quien) ? retratoSVG(quien, "cara", `f${uid}`) : null), [clave, uid]);
+  const url = useRetrato(svg ? null : (aspecto ?? null), "cara", tam, tam, visto);
   const inicial = (nombre ?? "").trim().charAt(0).toUpperCase();
   const marcoFoto = sinMarco ? null : marcoDe(aspecto);
   const dibujo = marcoFoto ? DIBUJO_MARCO[marcoFoto] : undefined;
@@ -306,7 +327,9 @@ export function FotoPersonaje({
         className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
         style={{ width: dentro, height: dentro }}
       >
-        {url ? (
+        {svg ? (
+          <span className="block h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        ) : url ? (
           <img src={url} alt="" width={dentro} height={dentro} className="h-full w-full object-cover" draggable={false} decoding="async" />
         ) : inicial ? (
           <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>
@@ -326,6 +349,22 @@ export function useRetrato(a: Aspecto | null, encuadre: Encuadre, ancho: number,
   const clave = a && ancho > 0 && alto > 0 && activo ? `${claveQuien({ tipo: "alumno", aspecto: a })}|${encuadre}` : "";
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => (clave && a ? retratoURL({ tipo: "alumno", aspecto: a }, encuadre) : null), [clave]);
+}
+
+/** El retrato quieto de un aspecto en un encuadre (la miniatura de una prenda): dentro de la página si es pintado. */
+export function RetratoPersonaje({ aspecto, encuadre, className = "" }: { aspecto: Aspecto; encuadre: Encuadre; className?: string }) {
+  const quien: Quien = { tipo: "alumno", aspecto };
+  const clave = claveQuien(quien);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const svg = useMemo(() => (esPintado(quien) ? retratoSVG(quien, encuadre, `t${uid}`) : null), [clave, encuadre, uid]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const url = useMemo(() => (svg ? null : retratoURL(quien, encuadre)), [clave, encuadre, svg]);
+  return svg ? (
+    <span className={`block [&>svg]:h-full [&>svg]:w-full ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
+  ) : (
+    <img src={url ?? undefined} alt="" className={className} draggable={false} />
+  );
 }
 
 // ---------------------------------------------------------------- ver el personaje de otro

@@ -56,6 +56,8 @@ export type Figura = {
   dibujar: (f0: Marco, p: Pinceles, fondo: Fondo) => Hijo[];
   /** Lo propio de la figura que se mueve solo (las llamas, el aura). */
   extras?: (t: number, c: Canales, f: Marco) => void;
+  /** Lleva piezas pintadas (imágenes): la foto quieta va dentro de la página, no en una <img> (ahí no cargan). */
+  pintada?: boolean;
 };
 
 // ---------------------------------------------------------------- los canales
