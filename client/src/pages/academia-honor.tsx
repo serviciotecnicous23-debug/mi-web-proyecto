@@ -17,6 +17,9 @@ import { Volver } from "@/components/volver";
 import { FotoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { marcoDe } from "@shared/academia-personaje";
 import { TUTOR } from "@shared/academia-tutor";
+import { DICHOS_HONOR, EscenaSalon } from "@/components/practicas/escena-actores";
+import { companeroActivo } from "@/components/practicas/companero";
+import { useCompanero } from "@/components/academia/actor";
 
 const COLOR_PUESTO = ["from-yellow-300 to-amber-500 text-amber-950", "from-slate-200 to-slate-400 text-slate-900", "from-orange-300 to-amber-700 text-orange-950"];
 
@@ -44,7 +47,7 @@ function Podio({ filas }: { filas: FilaHonor[] }) {
       {orden.map((f, k) => (
         <motion.div key={f.userId} initial={quieto ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: quieto ? 0 : 0.1 * k }}>
           <Link href={`/academia/cuadro-de-honor/${f.userId}`} className="block text-center">
-            {f.puesto === 1 && <Crown className="w-6 h-6 mx-auto text-amber-500 mb-0.5" fill="currentColor" fillOpacity={0.3} />}
+            {f.puesto === 1 && <Crown className="w-6 h-6 mx-auto text-ac-oro mb-0.5" fill="currentColor" fillOpacity={0.3} />}
             {/* (v7) con su marco, el marco en vez del aro del puesto */}
             {marcoDe(f.aspecto) ? (
               <span className="mx-auto w-[60px] h-[60px] flex items-center justify-center">
@@ -71,7 +74,7 @@ function FilaCuadro({ f }: { f: FilaHonor }) {
     <li>
       <Link
         href={`/academia/cuadro-de-honor/${f.userId}`}
-        className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-amber-500 bg-amber-500/10" : "border-border bg-card"}`}
+        className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-ac-pri bg-ac-pri-suave/60" : "border-border bg-card"}`}
         data-testid="honor-fila"
       >
         <Puesto n={f.puesto} chico />
@@ -79,17 +82,17 @@ function FilaCuadro({ f }: { f: FilaHonor }) {
         <span className="flex-1 min-w-0">
           <span className="block font-bold leading-tight truncate">
             {f.nombre}
-            {f.propio && <span className="ml-1.5 align-middle rounded-full bg-amber-500 text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
+            {f.propio && <span className="ml-1.5 align-middle rounded-full bg-ac-pri text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
           </span>
           <TituloPersonaje aspecto={f.aspecto} className="text-[11px]" />
           <span className="block text-xs text-muted-foreground truncate">
             Nivel {f.nivel} · promedio {f.promedio} · {f.aprobadas} {f.aprobadas === 1 ? "materia" : "materias"}
             {f.pais ? ` · ${f.pais}` : ""}
           </span>
-          {f.extra > 0 && <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 text-[10px] font-bold"><Crown className="w-3 h-3" /> +{f.extra} con retos</span>}
+          {f.extra > 0 && <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-ac-casi-f text-ac-casi-t px-1.5 py-0.5 text-[10px] font-bold"><Crown className="w-3 h-3" /> +{f.extra} con retos</span>}
         </span>
         <span className="text-right shrink-0">
-          <span className="block text-lg font-black tabular-nums text-amber-600">{f.puntos}</span>
+          <span className="block font-ac-titulo text-lg font-extrabold tabular-nums text-ac-pri-texto">{f.puntos}</span>
           <span className="block text-[10px] text-muted-foreground -mt-0.5">puntos</span>
         </span>
       </Link>
@@ -119,8 +122,8 @@ function Clasificacion() {
   return (
     <div>
       {c?.yo && (
-        <div className="rounded-3xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/20 p-4 mb-5" data-testid="honor-yo">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Tu lugar</p>
+        <div className="rounded-3xl border-2 border-ac-pri/40 bg-gradient-to-br from-ac-pri-suave to-ac-sup p-4 mb-5" data-testid="honor-yo">
+          <p className="ac-etiqueta text-[12px] uppercase tracking-wide text-ac-pri-texto">Tu lugar</p>
           {c.yo.visible ? (
             c.yo.puesto ? (
               <p className="mt-1 text-[17px] font-black leading-snug">
@@ -136,7 +139,7 @@ function Clasificacion() {
           <button
             type="button"
             onClick={() => void cambiarVisible(!c.yo!.visible)}
-            className="-mt-1 -mb-3 py-3 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200 hover:underline"
+            className="-mt-1 -mb-3 py-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ac-pri-texto hover:underline"
             data-testid="honor-visible"
           >
             {c.yo.visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />} {c.yo.visible ? "Ocultarme del cuadro" : "Mostrarme en el cuadro"}
@@ -152,7 +155,7 @@ function Clasificacion() {
             role="tab"
             aria-selected={nivel === n}
             onClick={() => setNivel(n)}
-            className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold border ${nivel === n ? "bg-orange-600 text-white border-orange-600" : "border-border bg-card"}`}
+            className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold border ${nivel === n ? "bg-ac-pri text-white border-ac-pri" : "border-border bg-card"}`}
             data-testid={`honor-nivel-${n ?? "general"}`}
           >
             {n == null ? "General" : `Nivel ${n}`}
@@ -181,7 +184,7 @@ function Clasificacion() {
       )}
 
       <details className="mt-6 rounded-2xl border border-border p-4 text-sm">
-        <summary className="font-semibold cursor-pointer flex items-center gap-1.5"><Info className="w-4 h-4 text-amber-600" /> ¿Cómo se ordena?</summary>
+        <summary className="font-semibold cursor-pointer flex items-center gap-1.5"><Info className="w-4 h-4 text-ac-pri-texto" /> ¿Cómo se ordena?</summary>
         <ul className="mt-2 space-y-1.5 text-muted-foreground list-disc pl-5">
           <li>Los puntos de honor son la suma de tus notas de las materias aprobadas, sin los puntos extra, más la mitad de los puntos extra que ganaste con los retos de dominio.</li>
           <li>Así, lo logrado con el curso y el examen pesa más que lo completado con práctica, pero practicar también suma.</li>
@@ -199,7 +202,7 @@ function FilaDePracticas({ f }: { f: FilaPracticas }) {
     <li>
       <Link
         href={`/academia/cuadro-de-honor/${f.userId}`}
-        className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-amber-500 bg-amber-500/10" : "border-border bg-card"}`}
+        className={`flex items-center gap-3 rounded-2xl border p-3 hover:bg-muted/40 transition ${f.propio ? "border-ac-pri bg-ac-pri-suave/60" : "border-border bg-card"}`}
         data-testid="practicas-fila"
       >
         <Puesto n={f.puesto} chico />
@@ -207,7 +210,7 @@ function FilaDePracticas({ f }: { f: FilaPracticas }) {
         <span className="flex-1 min-w-0">
           <span className="block font-bold leading-tight truncate">
             {f.nombre}
-            {f.propio && <span className="ml-1.5 align-middle rounded-full bg-amber-500 text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
+            {f.propio && <span className="ml-1.5 align-middle rounded-full bg-ac-pri text-white px-1.5 py-0.5 text-[10px] font-bold">Tú</span>}
           </span>
           <TituloPersonaje aspecto={f.aspecto} className="text-[11px]" />
           <span className="block text-xs text-muted-foreground truncate">
@@ -216,9 +219,9 @@ function FilaDePracticas({ f }: { f: FilaPracticas }) {
           </span>
         </span>
         <span className="text-right shrink-0">
-          <span className={`block text-lg font-black tabular-nums ${f.puntos ? "text-amber-600" : "text-muted-foreground/60"}`}>{f.puntos}</span>
+          <span className={`block font-ac-titulo text-lg font-extrabold tabular-nums ${f.puntos ? "text-ac-pri-texto" : "text-muted-foreground/60"}`}>{f.puntos}</span>
           {f.estrellas > 0 ? (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600 tabular-nums">
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-ac-casi-t tabular-nums">
               <Star className="w-3 h-3" fill="currentColor" aria-hidden /> {f.estrellas}
             </span>
           ) : (
@@ -244,8 +247,8 @@ function Practicas() {
   return (
     <div data-testid="honor-practicas">
       {c?.yo && (
-        <div className="rounded-3xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/20 p-4 mb-5" data-testid="practicas-yo">
-          <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200">Tu lugar en las prácticas</p>
+        <div className="rounded-3xl border-2 border-ac-pri/40 bg-gradient-to-br from-ac-pri-suave to-ac-sup p-4 mb-5" data-testid="practicas-yo">
+          <p className="ac-etiqueta text-[12px] uppercase tracking-wide text-ac-pri-texto">Tu lugar en las prácticas</p>
           {c.yo.visible ? (
             <p className="mt-1 text-[17px] font-black leading-snug">{`Puesto ${c.yo.puesto} de ${c.total}`}</p>
           ) : (
@@ -258,12 +261,12 @@ function Practicas() {
           </p>
           {/* (17-dic) lo que suma el repaso con el tutor */}
           {(c.yo.tutor ?? 0) > 0 && (
-            <p className="mt-1 text-xs font-semibold text-sky-700 dark:text-sky-300" data-testid="practicas-yo-tutor">
+            <p className="mt-1 text-xs font-semibold text-ac-info-t" data-testid="practicas-yo-tutor">
               {c.yo.tutor === 1 ? "1 de tus puntos es del repaso con tu tutor." : `${c.yo.tutor} de tus puntos son del repaso con tu tutor.`}
             </p>
           )}
           {c.yo.practicas > 0 && (
-            <Link href="/academia/tutor" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline" data-testid="practicas-yo-a-tutor">
+            <Link href="/academia/tutor" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ac-info-t hover:underline" data-testid="practicas-yo-a-tutor">
               <HeartHandshake className="w-3.5 h-3.5" /> Repasar con tu tutor también suma puntos
             </Link>
           )}
@@ -286,7 +289,7 @@ function Practicas() {
         </>
       )}
       <details className="mt-6 rounded-2xl border border-border p-4 text-sm">
-        <summary className="font-semibold cursor-pointer flex items-center gap-1.5"><Info className="w-4 h-4 text-amber-600" /> ¿Cómo se ordena?</summary>
+        <summary className="font-semibold cursor-pointer flex items-center gap-1.5"><Info className="w-4 h-4 text-ac-pri-texto" /> ¿Cómo se ordena?</summary>
         <ul className="mt-2 space-y-1.5 text-muted-foreground list-disc pl-5">
           <li>Están todos los estudiantes, también quien todavía no aprobó ninguna materia.</li>
           <li>Los puntos son la suma de tus mejores notas en cada práctica: la de cada lección y la práctica final de cada materia. Repetir una práctica sube tus puntos si superas tu mejor nota.</li>
@@ -320,7 +323,7 @@ function Comunidad() {
             key={e}
             type="button"
             onClick={() => setEstado(e)}
-            className={`h-10 rounded-2xl text-sm font-bold border ${estado === e ? "bg-orange-600 text-white border-orange-600" : "border-border bg-card"}`}
+            className={`h-10 rounded-2xl text-sm font-bold border ${estado === e ? "bg-ac-pri text-white border-ac-pri" : "border-border bg-card"}`}
             data-testid={`honor-${e}`}
           >
             {e === "activos" ? "Estudiantes activos" : "Egresados"}
@@ -334,7 +337,7 @@ function Comunidad() {
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Buscar por nombre"
-          className="w-full h-11 rounded-2xl border border-border bg-card pl-9 pr-3 text-[16px] focus:outline-none focus:border-amber-500"
+          className="w-full h-11 rounded-2xl border border-border bg-card pl-9 pr-3 text-[16px] focus:outline-none focus:border-ac-pri"
           aria-label="Buscar un estudiante por su nombre"
           data-testid="honor-buscar"
         />
@@ -360,7 +363,7 @@ function Comunidad() {
                   <span className="block text-xs text-muted-foreground truncate">{[e.pais, e.iglesia].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="shrink-0 flex flex-col items-end gap-0.5 text-[11px] font-semibold text-muted-foreground">
-                  {e.puesto != null && <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-300"><Trophy className="w-3 h-3" /> {e.puesto}</span>}
+                  {e.puesto != null && <span className="inline-flex items-center gap-0.5 text-ac-casi-t"><Trophy className="w-3 h-3" /> {e.puesto}</span>}
                   <span className="inline-flex items-center gap-0.5"><Award className="w-3 h-3" /> {e.insignias}</span>
                   {e.medallas > 0 && <span className="inline-flex items-center gap-0.5"><Medal className="w-3 h-3" /> {e.medallas}</span>}
                 </span>
@@ -380,6 +383,8 @@ export default function AcademiaHonor() {
   const buscado = new URLSearchParams(useSearch()).get("tab");
   const [tab, setTab] = useState<"clasificacion" | "practicas" | "comunidad">(buscado === "practicas" || buscado === "comunidad" ? buscado : "clasificacion");
   const prueba = useQuery<CuadroHonor, ErrorAcademia>({ queryKey: ["honor", "cuadro", null], queryFn: () => pedir("GET", "/api/academia/honor"), retry: false });
+  const companero = useCompanero();
+  const [conCompanero] = useState(companeroActivo);
   if (prueba.isLoading) return <Cargando />;
   if (prueba.error?.status === 403 && /cerrada/i.test(prueba.error.message)) return <PantallaCerrada mensaje={prueba.error.message} />;
   return (
@@ -387,14 +392,14 @@ export default function AcademiaHonor() {
       <div className="max-w-xl mx-auto px-4 pt-5 pb-16" data-testid="academia-honor">
         <Volver a="/academia/salon" texto="Mi salón" />
         <div className="mt-4 flex items-center gap-3">
-          <span className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-600 text-white flex items-center justify-center shadow-lg"><Trophy className="w-8 h-8" /></span>
+          <span className="w-14 h-14 rounded-2xl bg-[linear-gradient(135deg,#ffda70,#e5a11a)] text-[#3a1500] flex items-center justify-center shadow-[0_4px_0_#a8700f]"><Trophy className="w-8 h-8" /></span>
           <div>
-            <h1 className="font-display text-3xl font-bold leading-tight">Cuadro de honor</h1>
+            <h1 className="titulo-academia text-3xl leading-tight">Cuadro de honor</h1>
             <p className="text-sm text-muted-foreground">Los estudiantes de la academia y sus logros</p>
           </div>
         </div>
         {prueba.error ? (
-          <div className="mt-6 rounded-3xl border border-border p-5 text-center" data-testid="honor-sin-acceso">
+          <div className="ac-tarjeta mt-6 p-5 text-center" data-testid="honor-sin-acceso">
             <Users className="w-8 h-8 mx-auto text-muted-foreground" />
             <p className="mt-2 font-semibold">{prueba.error.message}</p>
             {prueba.error.status === 401 ? (
@@ -405,6 +410,15 @@ export default function AcademiaHonor() {
           </div>
         ) : (
           <>
+            {/* (18-dic) la llama y el compañero celebran a todos (al tocar a la llama, un consejo) */}
+            <EscenaSalon
+              companero={conCompanero ? companero : null}
+              hola={DICHOS_HONOR.hola}
+              consejos={DICHOS_HONOR.consejos}
+              alto={138}
+              className="mt-5"
+              testid="escena-honor"
+            />
             <div className="mt-5 grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1 mb-5" role="tablist">
               {(["clasificacion", "practicas", "comunidad"] as const).map((t) => (
                 <button
@@ -413,7 +427,7 @@ export default function AcademiaHonor() {
                   role="tab"
                   aria-selected={tab === t}
                   onClick={() => setTab(t)}
-                  className={`h-10 min-w-0 px-1 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 ${tab === t ? "bg-card shadow" : "text-muted-foreground"}`}
+                  className={`h-10 min-w-0 px-1 rounded-xl text-[13px] font-bold flex items-center justify-center gap-1 ${tab === t ? "bg-card text-ac-pri-texto shadow" : "text-muted-foreground"}`}
                   data-testid={`honor-tab-${t}`}
                 >
                   {t === "clasificacion" ? <Trophy className="w-4 h-4 shrink-0 hidden min-[400px]:block" /> : t === "practicas" ? <Flame className="w-4 h-4 shrink-0 hidden min-[400px]:block" /> : <Users className="w-4 h-4 shrink-0 hidden min-[400px]:block" />}

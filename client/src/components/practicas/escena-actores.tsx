@@ -438,17 +438,83 @@ export const DICHOS_SALON = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
+/** (18-dic) Lo que dicen en «Practicar», según haya repaso hoy, esté al día o todavía no tenga repasos. */
+export const DICHOS_PRACTICAR = {
+  toca: ["¡Hoy toca repasar! Es rapidito.", "¿Repasamos juntos? Es un ratito.", "¡Vamos! Lo de hoy no se olvida."],
+  alDia: ["¡Estás al día! ¿Una carrera?", "Todo repasado. ¡Así se hace!", "Hoy cumpliste. ¿Jugamos un rato?"],
+  nuevo: ["Practica una lección y aquí la repasamos.", "Aquí repasamos lo que vayas practicando."],
+  consejos: [
+    "Repasar en días distintos fija lo aprendido.",
+    "Si fallas, no pasa nada: así se aprende.",
+    "Tu racha crece con un poco cada día.",
+    "En los juegos compites con tu propia marca.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/** (18-dic) Lo que dicen en los juegos libres (Carrera de la luz con el águila, Racha con la llama). */
+export const DICHOS_JUEGO = {
+  carrera: ["¡A volar! Acierta todo lo que puedas.", "¡Rápido y sin miedo: tú puedes!", "Cinco seguidos y los puntos se duplican."],
+  racha: ["Cuida tus llamas: ¡cada acierto cuenta!", "¿Hasta dónde llegas hoy?", "Con calma y sin parar. ¡Vamos!"],
+  consejos: [
+    "Si dudas, descarta lo que seguro no es.",
+    "Compites contra tu propia marca.",
+    "Los juegos no cambian tu nota: ¡a disfrutar!",
+    "Lo que falles aparece al final para repasar.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/** (18-dic) Lo que dicen en el cuadro de honor (sin decir cómo se cuentan los puntos: eso lo explica la página). */
+export const DICHOS_HONOR = {
+  hola: ["¡Aquí celebramos lo que aprendemos!", "¡Mira cuánto han avanzado todos!", "Cada lección te acerca a tu meta."],
+  consejos: [
+    "Lo importante es aprender, no correr.",
+    "Celebra a los demás: aprendemos juntos.",
+    "Un poco cada día te lleva lejos.",
+    "Los retos de dominio son para valientes.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/** (18-dic) Lo que dicen al abrir la práctica de una lección, antes de empezar (y sus consejos al tocar a la llama). */
+export const DICHOS_INICIO = {
+  hola: ["¡Vamos a practicar esta lección!", "Empezamos cuando quieras. ¡Te acompaño!", "Juntos sale mejor. ¿Empezamos?"],
+  consejos: [
+    "Si te trabas, pide una pista.",
+    "Lee con calma cada pregunta.",
+    "Cada vez se juega distinto: ¡a ver qué sale!",
+    "Lo que practicas hoy vuelve en el repaso.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
 /**
  * (18-dic) El salón: la llama y el compañero elegido reciben al alumno detrás de la mesa; al tocarlos dan un consejo para
- * estudiar. Solo acompañan: no dan ni quitan nada.
+ * estudiar. Solo acompañan: no dan ni quitan nada. Con otras frases sirve también en «Practicar».
  */
-export function EscenaSalon({ companero }: { companero: IdActor | null }) {
+export function EscenaSalon({
+  anfitrion = "llama",
+  companero: elegido,
+  invitado,
+  hola = DICHOS_SALON.hola,
+  consejos = DICHOS_SALON.consejos,
+  alto = 138,
+  className = "",
+  testid = "escena-salon",
+}: {
+  anfitrion?: IdActor;
+  companero: IdActor | null;
+  /** quien aparece a la derecha en lugar del compañero (el águila de la Carrera de la luz) */
+  invitado?: IdActor;
+  hola?: readonly string[];
+  consejos?: readonly string[];
+  alto?: number;
+  className?: string;
+  testid?: string;
+}) {
   const quieto = !!useReducedMotion();
-  const alto = 138;
-  const mesa = 23;
-  const lA = encuadreEscena("llama", alto, mesa, false, 1);
-  const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
-  const [dicho, setDicho] = useState(() => ({ texto: elegirDicho(DICHOS_SALON.hola, null), k: 0 }));
+  const companero = invitado ?? elegido;
+  const mesa = Math.round(alto / 6);
+  const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
+  const lC = companero && companero !== anfitrion ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const [dicho, setDicho] = useState(() => ({ texto: elegirDicho(hola, null), k: 0 }));
   const [gesto, setGesto] = useState<Gesto>(null);
   const [habla, setHabla] = useState(false);
   const toque = useRef(0);
@@ -465,26 +531,26 @@ export function EscenaSalon({ companero }: { companero: IdActor | null }) {
     const ahora = Date.now();
     if (ahora - toque.current < 900) return;
     toque.current = ahora;
-    setDicho((d) => ({ texto: elegirDicho(DICHOS_SALON.consejos, d.texto), k: d.k + 1 }));
+    setDicho((d) => ({ texto: elegirDicho(consejos, d.texto), k: d.k + 1 }));
     setGesto((g) => ({ estado: (["pulgar", "explica", "feliz"] as const)[(g?.n ?? 0) % 3], n: (g?.n ?? 0) + 1 }));
   };
   return (
-    <div className="ac-escena relative w-full" style={{ height: alto }} data-testid="escena-salon">
+    <div className={`ac-escena relative w-full ${className}`} style={{ height: alto }} data-testid={testid}>
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
       <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
         <button
           type="button"
           onClick={tocar}
           className="block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
-          aria-label="Pedirle un consejo a la llama"
+          aria-label={anfitrion === "llama" ? "Pedirle un consejo a la llama" : "Pedirle un consejo"}
           data-testid="salon-llama-tocar"
         >
-          <Actor id="llama" alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado="atento" reaccion={gesto} hablando={habla} etiqueta={ELENCO.llama.nombre} />
+          <Actor id={anfitrion} alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado="atento" reaccion={gesto} hablando={habla} etiqueta={ELENCO[anfitrion].nombre} />
         </button>
       </div>
       {companero && lC && (
         <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
-          <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado="atento" reaccion={gesto} etiqueta={`${ELENCO[companero].nombre}, tu compañero de estudio`} />
+          <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado="atento" reaccion={gesto} etiqueta={invitado ? ELENCO[invitado].nombre : `${ELENCO[companero].nombre}, tu compañero de estudio`} />
         </div>
       )}
       <div className="ac-mesa pointer-events-none absolute inset-x-0 bottom-0 z-20" style={{ height: mesa }} aria-hidden />
@@ -496,7 +562,7 @@ export function EscenaSalon({ companero }: { companero: IdActor | null }) {
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           transition={{ delay: dicho.k === 0 ? 0.5 : 0, duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left"
-          style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: "14px" }}
+          style={{ maxWidth: lC ? "41%" : "62%", ["--cola" as string]: "14px" }}
           aria-live="polite"
           data-testid="salon-globo"
         >

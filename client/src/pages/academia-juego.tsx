@@ -14,6 +14,12 @@ import { cargarJuego, guardarMarca } from "@/components/practicas/api";
 import { sonarBien, sonarFinal, sonarMal } from "@/components/practicas/sonido";
 import { Volver } from "@/components/volver";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
+import { DICHOS_JUEGO, EscenaSalon } from "@/components/practicas/escena-actores";
+import { companeroActivo } from "@/components/practicas/companero";
+import { Actor, useCompanero } from "@/components/academia/actor";
+
+/** (18-dic) El personaje de cada juego: el águila corre la Carrera de la luz; la llama cuida la Racha. */
+const PERSONAJE_JUEGO = { carrera: "aguila", racha: "llama" } as const;
 
 type Juego = "carrera" | "racha";
 const NOMBRE: Record<Juego, string> = { carrera: "Carrera de la luz", racha: "Racha" };
@@ -27,7 +33,7 @@ function Pregunta({ p, alResponder, bloqueado, marca }: { p: JuegoPregunta; alRe
         <div className="grid grid-cols-2 gap-3 mt-5">
           {[false, true].map((v) => {
             const k = v ? 1 : 0;
-            const cls = marca ? (v === p.verdad ? "border-emerald-500 bg-emerald-500/15" : marca.k === k ? "border-rose-500 bg-rose-500/15" : "border-border opacity-60") : v ? "border-emerald-500/70" : "border-rose-400/70";
+            const cls = marca ? (v === p.verdad ? "border-ac-bien-b bg-ac-bien-f" : marca.k === k ? "border-ac-mal-b bg-ac-mal-f" : "border-border opacity-60") : v ? "border-ac-bien-b/70" : "border-ac-mal-b/70";
             return (
               <motion.button key={k} type="button" whileTap={{ scale: 0.94 }} onClick={() => elegir(v)} disabled={bloqueado} className={`h-16 rounded-2xl border-2 font-black text-lg flex items-center justify-center gap-2 ${cls}`} data-testid={v ? "juego-verdad" : "juego-error"}>
                 {v ? <Check className="w-5 h-5" /> : <CircleAlert className="w-5 h-5" />} {v ? "Verdad" : "Error"}
@@ -43,7 +49,7 @@ function Pregunta({ p, alResponder, bloqueado, marca }: { p: JuegoPregunta; alRe
       <p className="text-xl font-bold leading-snug min-h-[72px]">{p.texto}</p>
       <div className="grid gap-2 mt-4">
         {p.opciones.map((o, k) => {
-          const cls = marca ? (k === p.correcta ? "border-emerald-500 bg-emerald-500/15" : marca.k === k ? "border-rose-500 bg-rose-500/15" : "border-border opacity-60") : "border-border bg-card";
+          const cls = marca ? (k === p.correcta ? "border-ac-bien-b bg-ac-bien-f" : marca.k === k ? "border-ac-mal-b bg-ac-mal-f" : "border-border opacity-60") : "border-border bg-card";
           return (
             <motion.button key={k} type="button" whileTap={{ scale: 0.97 }} onClick={() => !bloqueado && alResponder(k === p.correcta, k)} disabled={bloqueado} className={`min-h-[52px] text-left rounded-2xl border-2 px-4 py-2 text-[15px] font-semibold ${cls}`} data-testid={`juego-opcion-${k}`}>
               {o}
@@ -145,9 +151,9 @@ function Partida({ juego, datos, materia, alTerminar, alSalir }: { juego: Juego;
           <button type="button" onClick={alSalir} className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-muted" aria-label="Salir del juego"><ArrowLeft className="w-6 h-6" /></button>
           {juego === "carrera" ? (
             <div className="flex-1 flex items-center gap-2">
-              <Timer className="w-5 h-5 text-orange-500" />
+              <Timer className="w-5 h-5 text-ac-fuego" />
               <div className="flex-1 h-3 rounded-full bg-muted overflow-hidden">
-                <motion.div className="h-full bg-gradient-to-r from-yellow-400 to-orange-600" animate={{ width: `${(quedan / PRACTICAS.carreraSegundos) * 100}%` }} transition={{ ease: "linear", duration: 1 }} />
+                <motion.div className="h-full bg-[linear-gradient(90deg,#ffda70,#ff8a24,#de431d)]" animate={{ width: `${(quedan / PRACTICAS.carreraSegundos) * 100}%` }} transition={{ ease: "linear", duration: 1 }} />
               </div>
               <span className="w-8 text-right font-black tabular-nums" aria-label={`${quedan} segundos`}>{quedan}</span>
             </div>
@@ -155,12 +161,12 @@ function Partida({ juego, datos, materia, alTerminar, alSalir }: { juego: Juego;
             <div className="flex-1 flex items-center gap-1" aria-label={`${vidas} llamas`}>
               {Array.from({ length: PRACTICAS.rachaVidas }, (_, k) => (
                 <motion.span key={k} animate={{ scale: k < vidas ? 1 : 0.7, opacity: k < vidas ? 1 : 0.25 }}>
-                  <Flame className="w-7 h-7 text-orange-500" fill={k < vidas ? "currentColor" : "none"} />
+                  <Flame className="w-7 h-7 text-ac-fuego" fill={k < vidas ? "currentColor" : "none"} />
                 </motion.span>
               ))}
             </div>
           )}
-          <motion.span key={puntos} initial={quieto ? false : { scale: 1.4 }} animate={{ scale: 1 }} className="font-black text-xl text-amber-600 tabular-nums" data-testid="juego-puntos">
+          <motion.span key={puntos} initial={quieto ? false : { scale: 1.4 }} animate={{ scale: 1 }} className="font-ac-titulo font-extrabold text-xl text-ac-pri-texto tabular-nums" data-testid="juego-puntos">
             {juego === "carrera" ? puntos : aciertos}
           </motion.span>
         </div>
@@ -169,7 +175,7 @@ function Partida({ juego, datos, materia, alTerminar, alSalir }: { juego: Juego;
         <div className="max-w-xl mx-auto px-4 pt-6 pb-10">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs text-muted-foreground truncate">{p.leccion}</span>
-            {multiplicador > 1 && <span className="rounded-full bg-gradient-to-r from-amber-500 to-red-500 text-white text-xs font-black px-2.5 py-0.5 flex items-center gap-1"><Flame className="w-3.5 h-3.5" fill="currentColor" /> ×2</span>}
+            {multiplicador > 1 && <span className="rounded-full bg-[linear-gradient(135deg,#ff8a24,#de431d)] text-white text-xs font-black px-2.5 py-0.5 flex items-center gap-1"><Flame className="w-3.5 h-3.5" fill="currentColor" /> ×2</span>}
           </div>
           <AnimatePresence mode="wait">
             <motion.div key={i} initial={quieto ? false : { opacity: 0, x: 40 }} animate={marca && !marca.ok && !quieto ? { opacity: 1, x: [0, -10, 10, -6, 6, 0] } : { opacity: 1, x: 0 }} exit={quieto ? undefined : { opacity: 0, x: -40 }} transition={{ duration: 0.25 }}>
@@ -193,6 +199,9 @@ export default function AcademiaJuego() {
   const [error, setError] = useState<string | null>(null);
   const [jugando, setJugando] = useState(false);
   const [final, setFinal] = useState<{ puntos: number; aciertos: number; falladas: JuegoPregunta[]; mejor: number; nueva: boolean } | null>(null);
+  const companero = useCompanero();
+  const [conCompanero] = useState(companeroActivo);
+  const personaje = PERSONAJE_JUEGO[juego];
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -216,19 +225,31 @@ export default function AcademiaJuego() {
     <Layout>
       <div className="max-w-xl mx-auto px-4 pt-6 pb-16" data-testid="juego">
         <Volver a="/academia/practicar" texto="Practicar" />
-        <div className="mt-5 rounded-3xl p-6 text-white bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 text-center shadow-lg shadow-orange-500/25">
-          {juego === "carrera" ? <Timer className="w-12 h-12 mx-auto" /> : <Heart className="w-12 h-12 mx-auto" />}
-          <h1 className="font-display text-3xl font-black mt-2">{NOMBRE[juego]}</h1>
-          <p className="mt-2 text-[15px] opacity-95">
+        {/* (18-dic) el personaje del juego y el compañero, detrás de la mesa (al tocarlo, un consejo) */}
+        <EscenaSalon
+          key={juego}
+          invitado={personaje === "aguila" ? "aguila" : undefined}
+          companero={conCompanero ? companero : null}
+          hola={DICHOS_JUEGO[juego]}
+          consejos={DICHOS_JUEGO.consejos}
+          alto={150}
+          className="mt-5"
+          testid="escena-juego"
+        />
+        <div className="ac-tarjeta mt-3 p-5 text-center">
+          <h1 className="ac-h-pantalla flex items-center justify-center gap-2">
+            {juego === "carrera" ? <Timer className="w-6 h-6 text-ac-fuego" /> : <Heart className="w-6 h-6 text-ac-mal-b" />} {NOMBRE[juego]}
+          </h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">
             {juego === "carrera"
               ? `${PRACTICAS.carreraSegundos} segundos para acertar todo lo que puedas. Cada acierto suma 10; con 5 seguidos, los puntos se duplican.`
               : `Responde sin parar: cada error apaga una de tus ${PRACTICAS.rachaVidas} llamas. ¿Cuántas aciertas?`}
           </p>
-          {datos && <p className="mt-2 text-sm opacity-90">Con: {datos.alcance}</p>}
-          {marca != null && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-bold"><Trophy className="w-4 h-4" /> Tu mejor marca: {marca}</p>}
+          {datos && <p className="mt-2 text-sm text-muted-foreground">Con: {datos.alcance}</p>}
+          {marca != null && <p className="ac-chip mt-3"><Trophy className="w-4 h-4 text-ac-oro" /> Tu mejor marca: {marca}</p>}
         </div>
 
-        {error && <p className="mt-4 text-center text-rose-600">{error}</p>}
+        {error && <p className="mt-4 text-center text-ac-mal-t">{error}</p>}
         {datos && datos.preguntas.length < 5 ? (
           <p className="mt-6 text-center text-muted-foreground">Termina tu primera lección para tener preguntas con que jugar.</p>
         ) : (
@@ -238,10 +259,13 @@ export default function AcademiaJuego() {
         )}
 
         {final && (
-          <div className="mt-6 rounded-3xl border border-border p-5" data-testid="juego-final">
-            <p className="text-center text-4xl font-black text-amber-600">{juego === "carrera" ? final.puntos : final.aciertos}</p>
+          <div className="ac-tarjeta mt-6 p-5" data-testid="juego-final">
+            <div className="mx-auto w-fit">
+              <Actor id={personaje} alto={104} encuadre="cuerpo" estado={final.nueva ? "feliz" : "atento"} reaccion={final.nueva ? { estado: "celebra", n: 1 } : null} celebrar={final.nueva ? 1 : 0} etiqueta={personaje === "aguila" ? "Águila" : "La llama"} />
+            </div>
+            <p className="text-center font-ac-titulo text-4xl font-extrabold text-ac-pri-texto">{juego === "carrera" ? final.puntos : final.aciertos}</p>
             <p className="text-center text-sm text-muted-foreground">{juego === "carrera" ? `puntos · ${final.aciertos} aciertos` : `${final.aciertos === 1 ? "acierto" : "aciertos"} antes de que se apagaran tus llamas`}</p>
-            {final.nueva && <p className="text-center mt-2 font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5"><Trophy className="w-5 h-5" /> ¡Nueva marca personal!</p>}
+            {final.nueva && <p className="text-center mt-2 font-bold text-ac-bien-t flex items-center justify-center gap-1.5"><Trophy className="w-5 h-5" /> ¡Nueva marca personal!</p>}
             {!final.nueva && <p className="text-center mt-2 text-sm">Tu mejor marca: {final.mejor}</p>}
             {final.falladas.length > 0 && (
               <div className="mt-5">
@@ -250,7 +274,7 @@ export default function AcademiaJuego() {
                   {final.falladas.slice(0, 8).map((p, k) => (
                     <li key={k} className="rounded-2xl bg-muted/40 p-3 text-[14px]">
                       <p className="font-semibold">{p.texto}</p>
-                      <p className="mt-1 text-emerald-800 dark:text-emerald-200 font-semibold">{p.tipo === "verdad" ? (p.verdad ? "Es verdad." : "Es un error.") : `Respuesta: ${p.opciones[p.correcta]}`}</p>
+                      <p className="mt-1 text-ac-bien-t font-semibold">{p.tipo === "verdad" ? (p.verdad ? "Es verdad." : "Es un error.") : `Respuesta: ${p.opciones[p.correcta]}`}</p>
                       <p className="mt-1 text-muted-foreground">{p.explica}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{p.leccion}</p>
                     </li>

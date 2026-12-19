@@ -204,6 +204,33 @@ html[data-zona='academia'] th {
   font-family: var(--font-ac-ui);
   letter-spacing: 0.06em;
 }
+/* (18-dic) Las pestañas: el sitio les pone (sin capa) letra de máquina, mayúsculas y el degradado de fuego al activa;
+   en la academia vuelven a lo que digan sus clases (revert-layer deshace solo esa regla del sitio) y la activa es
+   blanca con letra violeta. */
+html[data-zona='academia'] [role='tab'] {
+  font-family: revert-layer;
+  text-transform: revert-layer;
+  letter-spacing: revert-layer;
+  font-size: revert-layer;
+  border-radius: revert-layer;
+}
+html[data-zona='academia'] [role='tab'][data-state='active'] {
+  background: var(--ac-sup) !important;
+  color: var(--ac-pri-texto) !important;
+  box-shadow: var(--ac-sombra);
+}
+html[data-zona='academia'] [role='tab']:focus-visible {
+  outline-color: var(--ac-foco);
+}
+html.dark[data-zona='academia'] [role='tablist'] {
+  background: revert-layer;
+  border: revert-layer;
+  -webkit-backdrop-filter: revert-layer;
+  backdrop-filter: revert-layer;
+  border-radius: revert-layer;
+  padding: revert-layer;
+  gap: revert-layer;
+}
 
 @theme {
   --color-ac-fondo: var(--ac-fondo);

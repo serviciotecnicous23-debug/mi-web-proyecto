@@ -43,6 +43,8 @@ import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { BotonMensajes, CarteleraSalon } from "@/components/academia/cartelera";
 import { AnilloFuego, Brasas, Contador, FichaIcono } from "@/components/academia/vivo";
+import { FotoMaestro } from "@/components/academia/maestro-materia";
+import { ELENCO, FotoActor, maestroDe, puedeEnsenar } from "@/components/academia/actor";
 
 type Icono = React.ComponentType<{ className?: string }>;
 type Continuar = NonNullable<AcademiaEstado["continuar"]>;
@@ -97,7 +99,7 @@ function Titulo({ id, texto, icono: I, accion }: { id: string; texto: string; ic
 
 function EnlaceTitulo({ href, children, testId }: { href: string; children: React.ReactNode; testId?: string }) {
   return (
-    <Link href={href} className="text-sm font-medium text-orange-700 dark:text-orange-300 inline-flex items-center gap-0.5 hover:underline shrink-0 py-3 -my-3" data-testid={testId}>
+    <Link href={href} className="text-sm font-medium text-ac-pri-texto inline-flex items-center gap-0.5 hover:underline shrink-0 py-3 -my-3" data-testid={testId}>
       {children} <ChevronRight className="w-4 h-4" />
     </Link>
   );
@@ -110,7 +112,7 @@ function ItemHoy({ href, icono: I, children, testId, fuerte = true }: { href: st
       <Link href={href} className="flex items-center gap-3 py-2.5 min-h-[44px] group" data-testid={testId}>
         <FichaIcono icono={I} tam="sm" />
         <span className={`flex-1 min-w-0 text-sm leading-snug group-hover:underline ${fuerte ? "font-medium" : "text-muted-foreground"}`}>{children}</span>
-        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-orange-500" />
+        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ac-pri" />
       </Link>
     </li>
   );
@@ -200,24 +202,26 @@ function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }
     // min-w-0: el «Sigue: …» largo se corta con «…» en vez de ensanchar la tarjeta (en el teléfono se salía unos 10 px)
     <div className="glass-card p-4 flex flex-col gap-2.5 min-w-0" data-testid={`salon-materia-${id}`}>
       <div className="flex items-start gap-3">
+        {/* (18-dic) el maestro que la enseña */}
+        <FotoMaestro materia={resumen} tam={40} className="mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-xs text-muted-foreground">{lugar}</p>
           <Link href={`/academia/materia/${id}`} className="font-semibold leading-snug hover:underline">
             {resumen.titulo}
           </Link>
         </div>
-        <span className="rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 px-2.5 py-0.5 text-xs font-medium shrink-0">En curso</span>
+        <span className="rounded-full bg-ac-info-f text-ac-info-t px-2.5 py-0.5 text-xs font-semibold shrink-0">En curso</span>
       </div>
       <BarraAvance valor={hechas} de={total} etiqueta={`${hechas} de ${total} lecciones`} />
       {d ? <PartesNota d={d} /> : q.isLoading ? <div className="h-5 w-2/3 rounded-full bg-muted animate-pulse" /> : null}
       {ruta?.siguiente?.href ? (
         <PasoCorto ruta={ruta} leccion={siguiente?.titulo} />
       ) : paso ? (
-        <Link href={paso.href} className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline" data-testid="salon-materia-sigue">
+        <Link href={paso.href} className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline" data-testid="salon-materia-sigue">
           <paso.icono className="w-4 h-4 shrink-0" /> <span className="truncate">{paso.texto}</span>
         </Link>
       ) : (
-        <Link href={`/academia/materia/${id}`} className="mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-300 hover:underline">
+        <Link href={`/academia/materia/${id}`} className="mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline">
           <GraduationCap className="w-4 h-4" /> Abrir la materia
         </Link>
       )}
@@ -234,7 +238,7 @@ function Aprobadas({ materias }: { materias: MateriaResumen[] }) {
   return (
     <div className="glass-card mt-3" data-testid="salon-aprobadas">
       <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className="w-full flex items-center gap-3 p-4 text-left">
-        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" />
         <span className="flex-1 min-w-0">
           <span className="block font-semibold">{materias.length === 1 ? "1 materia aprobada" : `${materias.length} materias aprobadas`}</span>
           {promedio != null && <span className="block text-xs text-muted-foreground">Tu promedio: {promedio}</span>}
@@ -279,15 +283,15 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
                 aria-current={esActual ? "step" : undefined}
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-display font-bold shrink-0 transition active:scale-95 ${
                   hecho
-                    ? "bg-gradient-to-br from-orange-500 to-amber-400 text-white"
+                    ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white"
                     : esActual
-                      ? "border-2 border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300"
+                      ? "border-2 border-ac-pri bg-ac-pri-suave text-ac-pri-texto"
                       : "border border-border text-muted-foreground"
                 }`}
               >
                 {hecho ? <CheckCircle2 className="w-5 h-5" /> : n.n}
               </Link>
-              {i < e.niveles.length - 1 && <span className={`flex-1 h-0.5 mx-1 rounded-full ${hecho ? "bg-orange-500" : "bg-border"}`} aria-hidden />}
+              {i < e.niveles.length - 1 && <span className={`flex-1 h-0.5 mx-1 rounded-full ${hecho ? "bg-ac-pri" : "bg-border"}`} aria-hidden />}
             </li>
           );
         })}
@@ -303,7 +307,7 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
         const aprobadas = x.materias.filter((m) => m.estado === "aprobada").length;
         return (
           <Link key={x.id} href={`/academia/especialidad/${x.id}`} className="mt-2 pt-2 border-t border-border/60 flex items-center gap-3 group">
-            <Layers className="w-4 h-4 text-orange-500 shrink-0" />
+            <Layers className="w-4 h-4 text-ac-pri-texto shrink-0" />
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-semibold group-hover:underline truncate">{x.nombre}</span>
               <span className="block text-xs text-muted-foreground">
@@ -325,13 +329,13 @@ function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: I
   return (
     <Link
       href={href}
-      className="group relative flex flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-gradient-to-b from-card to-card/50 px-1.5 pt-3 pb-2.5 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-orange-500/50 hover:shadow-[0_10px_24px_-14px_rgba(234,88,12,0.55)] active:translate-y-0 active:scale-[0.97]"
+      className="group relative flex flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-gradient-to-b from-card to-card/50 px-1.5 pt-3 pb-2.5 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-ac-pri/60 hover:shadow-[0_10px_24px_-14px_rgba(234,88,12,0.55)] active:translate-y-0 active:scale-[0.97]"
       data-testid="salon-herramienta"
     >
       <FichaIcono icono={I} tam="lg" />
       <span className="text-xs font-medium leading-tight">{titulo}</span>
       {!!aviso && aviso > 0 && (
-        <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-orange-500 px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={`${aviso} para hoy`}>
+        <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-[#de431d] px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={`${aviso} para hoy`}>
           {aviso > 9 ? "9+" : aviso}
         </span>
       )}
@@ -457,7 +461,7 @@ export default function AcademiaSalon() {
     return (
       <Layout>
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <GraduationCap className="w-12 h-12 mx-auto text-orange-500" />
+          <GraduationCap className="w-12 h-12 mx-auto text-ac-pri-texto" />
           <h1 className="font-display text-2xl font-bold mt-4">Tu salón de la academia</h1>
           <p className="text-muted-foreground mt-2 mb-6">
             {e.conSesion
@@ -484,6 +488,10 @@ export default function AcademiaSalon() {
   }
 
   const todas = [...e.niveles.flatMap((n) => n.materias), ...e.especialidades.flatMap((x) => x.materias)];
+  // (18-dic) el maestro de la materia que sigue (con su especialidad, para que sea el mismo de la página de la materia)
+  const materiaSigue = e.continuar ? (todas.find((m) => m.id === e.continuar!.materiaId) ?? { id: e.continuar.materiaId, titulo: e.continuar.materia }) : null;
+  const maestroSigue = materiaSigue && !e.continuar?.nivel ? maestroDe(materiaSigue) : null;
+  const conMaestroSigue = maestroSigue && puedeEnsenar(maestroSigue) ? maestroSigue : null;
   const enCurso = todas.filter((m) => m.estado === "en-curso");
   const aprobadas = todas.filter((m) => m.estado === "aprobada");
   // las especialidades con sus cinco materias aprobadas (su trabajo final) y el nivel en curso (sus actividades)
@@ -512,10 +520,10 @@ export default function AcademiaSalon() {
         </Bloque>
         {/* quién soy en la academia */}
         <Bloque i={0}>
-          <header className="rounded-3xl p-4 md:p-6 bg-gradient-to-br from-[#2a1207] via-[#3b1606] to-[#160b05] text-white relative overflow-hidden" data-testid="salon-encabezado">
+          <header className="rounded-3xl p-4 md:p-6 bg-[linear-gradient(160deg,#2b2040,#181420)] text-white relative overflow-hidden" data-testid="salon-encabezado">
             {/* (13-dic) dos luces que se mueven despacio, brasas que suben y el emblema vivo de marca de agua */}
             <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-orange-500/30 blur-3xl av-aurora" aria-hidden="true" />
-            <div className="absolute -left-20 -bottom-28 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl av-aurora av-aurora-2" aria-hidden="true" />
+            <div className="absolute -left-20 -bottom-28 w-56 h-56 rounded-full bg-[#9161da]/25 blur-3xl av-aurora av-aurora-2" aria-hidden="true" />
             <Brasas />
             <EmblemaAcademia animado className="absolute -right-3 -bottom-5 w-28 h-28 opacity-[0.2] pointer-events-none" />
             <div className="relative flex items-center gap-3.5">
@@ -526,13 +534,13 @@ export default function AcademiaSalon() {
                   ) : carne.data?.foto ? (
                     <img src={carne.data.foto} alt="" className="w-[60px] h-[60px] rounded-full object-cover" />
                   ) : (
-                    <span className="w-[60px] h-[60px] rounded-full bg-orange-900/80 flex items-center justify-center font-bold text-lg text-orange-100">{iniciales(nombre || "A")}</span>
+                    <span className="w-[60px] h-[60px] rounded-full bg-[#3a2a5c] flex items-center justify-center font-bold text-lg text-[#f1e8ff]">{iniciales(nombre || "A")}</span>
                   )}
                 </AnilloFuego>
               </Link>
               <div className="flex-1 min-w-0">
                 <p className="text-amber-200/90 text-xs truncate">Mi salón · {e.matricula!.numero}</p>
-                <h1 className="font-display text-2xl md:text-3xl font-bold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
+                <h1 className="font-ac-titulo text-2xl md:text-3xl font-extrabold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
                 <p className="text-orange-100/90 text-xs mt-0.5 truncate">
                   {e.matricula!.estatus.texto}
                   {e.matricula!.estatus.honores ? " · Cuadro de honor" : ""}
@@ -543,7 +551,7 @@ export default function AcademiaSalon() {
             <ul className="relative mt-3.5 grid grid-cols-3 gap-2" data-testid="salon-cifras">
               {cifras.map((c) => (
                 <li key={c.texto} className="rounded-xl bg-gradient-to-b from-white/[0.12] to-white/[0.04] ring-1 ring-inset ring-white/10 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                  <span className="font-display text-xl font-bold leading-tight flex items-center gap-1">
+                  <span className="font-ac-titulo text-xl font-extrabold leading-tight flex items-center gap-1 tabular-nums">
                     <c.icono className={`w-4 h-4 text-orange-300 shrink-0 ${c.vivo ? "av-titila" : ""}`} />
                     <Contador texto={c.valor} />
                   </span>
@@ -567,12 +575,23 @@ export default function AcademiaSalon() {
         {/* sigue donde ibas */}
         <Bloque i={1}>
           {e.continuar ? (
-            <section className="mt-4 relative overflow-hidden rounded-2xl border border-orange-500/40 bg-gradient-to-br from-orange-500/[0.12] via-amber-400/[0.06] to-transparent p-4 md:p-5" aria-labelledby="salon-sigue" data-testid="salon-lo-que-sigue">
-              <p id="salon-sigue" className="data-label flex items-center gap-1.5 text-orange-700 dark:text-orange-300">
-                <PlayCircle className="w-3.5 h-3.5" /> Sigue donde ibas
-              </p>
-              <p className="font-display text-xl md:text-2xl font-bold mt-1.5 leading-snug">{e.continuar.titulo}</p>
-              <p className="text-sm text-muted-foreground">{e.continuar.materia}</p>
+            <section className="mt-4 relative overflow-hidden rounded-3xl border border-ac-pri/30 bg-gradient-to-br from-ac-pri-suave to-ac-sup p-4 md:p-5 shadow-[var(--ac-sombra)]" aria-labelledby="salon-sigue" data-testid="salon-lo-que-sigue">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p id="salon-sigue" className="data-label flex items-center gap-1.5 text-ac-pri-texto">
+                    <PlayCircle className="w-3.5 h-3.5" /> Sigue donde ibas
+                  </p>
+                  <p className="font-ac-titulo text-xl md:text-2xl font-extrabold mt-1.5 leading-snug">{e.continuar.titulo}</p>
+                  <p className="text-sm text-muted-foreground">{e.continuar.materia}</p>
+                </div>
+                {/* (18-dic) su maestro, a la vista */}
+                {conMaestroSigue && (
+                  <span className="flex shrink-0 flex-col items-center gap-1" data-testid="salon-sigue-maestro">
+                    <FotoActor id={conMaestroSigue} tam={72} pose="feliz" className="ring-[3px] ring-ac-sup shadow-md" />
+                    <span className="text-[11px] font-bold text-ac-texto-2">{ELENCO[conMaestroSigue].nombre}</span>
+                  </span>
+                )}
+              </div>
               {!!e.continuar.leccionId && e.continuar.de > 0 && (
                 <div className="mt-3 max-w-sm">
                   <BarraAvance valor={Math.max(0, e.continuar.n - 1)} de={e.continuar.de} />
@@ -587,7 +606,7 @@ export default function AcademiaSalon() {
             </section>
           ) : (
             <section className="mt-4 glass-card p-4 flex items-center gap-3" data-testid="salon-sin-pendientes">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-6 h-6 text-ac-bien-b shrink-0" />
               <p className="text-sm">No tienes nada pendiente por ahora. ¡Buen trabajo!</p>
             </section>
           )}
@@ -630,7 +649,7 @@ export default function AcademiaSalon() {
               {/* (solo cuando ya llegó lo de hoy, para no anunciarlo mientras carga) */}
               {versos.data && repasoDia.data && practicaDia.data && (
                 <p className="hidden peer-empty:flex items-center gap-2 py-3 text-sm text-muted-foreground" data-testid="salon-hoy-al-dia">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" /> Estás al día: nada pendiente para hoy.
+                  <CheckCircle2 className="w-4 h-4 text-ac-bien-b shrink-0" /> Estás al día: nada pendiente para hoy.
                 </p>
               )}
             </div>
@@ -664,7 +683,7 @@ export default function AcademiaSalon() {
             ) : (
               <div className="glass-card p-4 text-sm">
                 <p className="text-muted-foreground">No tienes materias en curso ahora.</p>
-                <Link href="/academia/catalogo" className="mt-2 inline-flex items-center gap-1 font-semibold text-orange-700 dark:text-orange-300 hover:underline">
+                <Link href="/academia/catalogo" className="mt-2 inline-flex items-center gap-1 font-semibold text-ac-pri-texto hover:underline">
                   <Search className="w-4 h-4" /> Buscar mi siguiente materia
                 </Link>
               </div>
@@ -729,8 +748,8 @@ export default function AcademiaSalon() {
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {docs.data.slice(0, 6).map((d) => (
                 <li key={d.codigo}>
-                  <Link href={`/academia/certificado/${d.codigo}`} className="glass-card p-3 flex items-center gap-2 hover:border-orange-500/50 transition" data-testid="certificado-enlace">
-                    {d.tipo === "nivel" ? <GraduationCap className="w-5 h-5 text-orange-500" /> : d.tipo === "especialidad" ? <Layers className="w-5 h-5 text-orange-500" /> : <Award className="w-5 h-5 text-orange-500" />}
+                  <Link href={`/academia/certificado/${d.codigo}`} className="glass-card p-3 flex items-center gap-2 hover:border-ac-pri transition" data-testid="certificado-enlace">
+                    {d.tipo === "nivel" ? <GraduationCap className="w-5 h-5 text-ac-pri-texto" /> : d.tipo === "especialidad" ? <Layers className="w-5 h-5 text-ac-pri-texto" /> : <Award className="w-5 h-5 text-ac-pri-texto" />}
                     <span className="text-sm font-medium flex-1 min-w-0 truncate">{d.titulo}</span>
                     <ArrowRight className="w-4 h-4 text-muted-foreground" />
                   </Link>
