@@ -1,3 +1,6 @@
+import {IconoCampus} from "@/components/academia/iconos-campus";
+import {GuiaCampus, PatioAcademia} from "@/components/academia/campus";
+import {FotoActor} from "@/components/academia/actor";
 // La portada de la Academia Avivando el Fuego (docs/academia.md), para quien todavía no estudia: quien ya está inscrito
 // entra a su salón (/academia/salon, desde el 13-dic-2026) y llega aquí solo con ?portada=1. Ordenada en partes:
 // - para el alumno que mira la portada, una sola entrada a su salón;
@@ -8,7 +11,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { EmblemaAcademia } from "@/components/academia/emblema";
-import { motion } from "motion/react";
 import { ArrowRight, Award, BellRing, BookOpen, CheckCircle2, ChevronDown, Compass, GraduationCap, IdCard, Layers, ListChecks, PenLine, ScrollText, Search, Timer, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -80,8 +82,9 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
         : { texto: "Abierto", clase: "bg-ac-pri-suave" };
   const documento = n.recibe.toLowerCase().startsWith("diplomado") ? "diplomado" : n.recibe.toLowerCase().startsWith("diploma") ? "diploma" : "certificado";
   return (
-    <div className="glass-card overflow-hidden" data-testid={`nivel-${n.n}`}>
+    <div className="glass-card overflow-hidden campus-nivel" data-testid={`nivel-${n.n}`}>
       <button type="button" onClick={() => setAbierto(!abierto)} className="w-full text-left p-5 flex flex-col md:flex-row md:items-center gap-3" aria-expanded={abierto} data-testid={`nivel-${n.n}-abrir`}>
+        <span className="campus-insignia" aria-hidden>{n.n}</span>
         <span className="flex-1 min-w-0">
           <span className="data-label">Nivel {n.n} · {n.para}</span>
           <span className="block font-display text-xl md:text-2xl font-bold mt-1">{n.nombre}</span>
@@ -146,11 +149,12 @@ function Especialidades({ e }: { e: AcademiaEstado }) {
   const [abierto, setAbierto] = useState(false);
   return (
     <Seccion
+      id="especialidades"
       antetitulo="Sin límite"
       titulo="Especialidades"
       texto="Se abren al terminar el Nivel 2 y puedes sacar todas las que quieras. Cada una tiene 5 materias y un trabajo final, y da su certificado de especialidad."
     >
-      <Button variant="outline" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} data-testid="especialidades-abrir">
+      <Button variant="outline" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} data-guia="especialidades" data-testid="especialidades-abrir">
         <Layers className="w-4 h-4 mr-1.5" /> {abierto ? "Ocultar las especialidades" : `Ver las ${e.especialidades.length} especialidades`}
         <ChevronDown className={`w-4 h-4 ml-1.5 transition ${abierto ? "rotate-180" : ""}`} />
       </Button>
@@ -213,7 +217,7 @@ function BuscarEnPortada() {
         navegar(t.trim() ? `/academia/catalogo?q=${encodeURIComponent(t.trim())}` : "/academia/catalogo");
       }}
       className="mt-7 max-w-xl mx-auto relative"
-      data-testid="portada-buscar"
+      data-guia="buscar" data-testid="portada-buscar"
     >
       <label htmlFor="portada-buscar-texto" className="sr-only">¿Qué quieres estudiar?</label>
       <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
@@ -291,24 +295,31 @@ export default function AcademiaPage() {
 
   return (
     <Layout>
-      {/* ═══ PORTADA ═══ */}
-      <section className="relative overflow-hidden section-aurora pt-12 pb-12 md:pt-16 md:pb-14">
-        <div className="hero-grid-bg absolute inset-0" />
-        <div className="glow-orb w-[420px] h-[420px] -top-40 left-1/2 -translate-x-1/2 bg-ac-pri/15" />
-        <motion.div className="relative z-10 max-w-5xl mx-auto px-4 text-center" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          {e.conSesion && <PestanasClases actual="academia" className="mb-8" />}
-          <span className="glass-pill inline-flex items-center gap-2 mb-5 text-xs"><EmblemaAcademia animado className="w-5 h-5" /> Instituto de formación ministerial</span>
-          <h1 className="heading-display font-display text-4xl md:text-6xl mb-4" data-testid="academia-titulo">
-            Academia <span className="fire-text">Avivando el Fuego</span>
-          </h1>
-          <p className="accent-serif text-xl md:text-2xl">«{LEMA.frase}»</p>
-          <p className="data-label mt-2 mb-5">{LEMA.ref}</p>
-          <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            Formación bíblica por niveles, desde los primeros pasos de la fe hasta el ministerio: lecciones cortas, exámenes con corrección automática y
-            certificados que se pueden verificar.
-          </p>
-          <BuscarEnPortada />
-          <nav aria-label="La academia en números" className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-2xl mx-auto">
+      <div className="campus-portada">
+        <div className="campus-marco">
+          {e.conSesion && <PestanasClases actual="academia" className="mb-4" />}
+          <section aria-labelledby="campus-nombre" className="campus-hero">
+            <PatioAcademia/>
+            <div className="campus-presentacion">
+              <div className="campus-kicker"><EmblemaAcademia animado className="w-6 h-6"/> Instituto de formación ministerial</div>
+              <h1 id="campus-nombre" data-testid="academia-titulo">Academia <span>Avivando el Fuego</span></h1>
+              <p>Estudia la Biblia a tu ritmo, desde los primeros pasos de la fe hasta el ministerio.</p>
+              <div className="campus-acciones">
+                {e.conSesion && !inscrito ? (
+                  <Link href="/academia/inscripcion" className="campus-cta" data-testid="academia-inscribirme">
+                    <IdCard size={20}/>{e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
+                  </Link>
+                ) : !e.conSesion ? (
+                  <a className="campus-cta" href={loginUrl("/academia")}>Entrar para estudiar <ArrowRight size={19}/></a>
+                ) : <Link href="/academia/salon" className="campus-cta" data-testid="academia-entrar-salon"><GraduationCap size={20}/> Entrar a mi salón</Link>}
+                <a href="#plan" className="campus-secundario">Ver el plan de estudios</a>
+              </div>
+              <blockquote>«{LEMA.frase}» <cite>{LEMA.ref}</cite></blockquote>
+            </div>
+          </section>
+          <GuiaCampus lugar="academia"/>
+          <div className="campus-buscar"><div><h2>Explora la Academia</h2><p>Encuentra una materia o una lección.</p></div><BuscarEnPortada/></div>
+          <nav aria-label="La academia en números" className="campus-cifras">
             {[
               { v: String(e.niveles.length), t: "Niveles", ayuda: "Ver el plan", href: "#plan", id: "niveles" },
               { v: String(totalMaterias), t: "Materias", ayuda: "Ver el catálogo", href: "/academia/catalogo", id: "materias" },
@@ -321,6 +332,7 @@ export default function AcademiaPage() {
             ].map((c) => {
               const cuerpo = (
                 <>
+                  <IconoCampus tipo={c.id==="niveles"?"camino":c.id==="materias"?"versos":c.id==="especialidades"?"honor":"materias"}/>
                   <span className="block font-display font-bold text-2xl fire-text leading-none">{c.v}</span>
                   <span className="block data-label mt-1.5 text-[10px] opacity-75">{c.t}</span>
                   <span className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-ac-pri-texto opacity-80 group-hover:opacity-100">
@@ -328,50 +340,15 @@ export default function AcademiaPage() {
                   </span>
                 </>
               );
-              const clase = "group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco";
+              const clase = "campus-cifra group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco";
               return c.href.startsWith("/academia")
                 ? <Link key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</Link>
                 : <a key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;
             })}
           </nav>
-          <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
-            {e.conSesion && !inscrito ? (
-              <Link href="/academia/inscripcion">
-                <Button size="lg" className="fire-btn-primary w-full sm:w-auto h-12 px-7 text-base" data-testid="academia-inscribirme">
-                  <IdCard className="w-5 h-5 mr-2" /> {e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
-                </Button>
-              </Link>
-            ) : !e.conSesion ? (
-              <a href={loginUrl("/academia")}>
-                <Button size="lg" className="fire-btn-primary w-full sm:w-auto h-12 px-7 text-base">Entrar para estudiar <ArrowRight className="w-4 h-4 ml-2" /></Button>
-              </a>
-            ) : null}
-            <a href="#plan">
-              <Button variant="outline" size="lg" className="btn-fire-glow w-full sm:w-auto h-12">Ver el plan de estudios</Button>
-            </a>
-          </div>
-        </motion.div>
-      </section>
-
+        </div>
       {e.vistaPrevia && <AvisoVistaPrevia />}
       <RecienAbiertas lista={e.recienAbiertas ?? []} />
-
-      {/* ═══ MI ESCRITORIO (el alumno inscrito) ═══ */}
-      {/* (13-dic) quien ya estudia vive en su salón; si mira la portada, una sola entrada a él (antes «Mi escritorio» repetía el salón) */}
-      {inscrito && (
-        <section className="max-w-6xl mx-auto px-4 mt-10">
-          <Link href="/academia/salon">
-            <span className="rounded-2xl p-4 md:p-5 flex items-center gap-4 bg-gradient-to-r from-ac-pri-suave to-ac-sup border border-ac-pri/30 hover:-translate-y-0.5 transition cursor-pointer" data-testid="academia-entrar-salon">
-              <span className="w-11 h-11 rounded-xl bg-ac-pri/15 flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6 text-ac-pri-texto" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
-                <span className="text-sm text-muted-foreground">Lo que sigue, tus materias con sus notas, tu cuaderno y tus herramientas, en un solo lugar.</span>
-              </span>
-              <ArrowRight className="w-5 h-5 text-ac-pri-texto shrink-0" />
-            </span>
-          </Link>
-        </section>
-      )}
 
       {/* ═══ LA INSCRIPCIÓN ═══ */}
       {e.conSesion && !inscrito && (
@@ -434,6 +411,7 @@ export default function AcademiaPage() {
         <ol className="grid gap-3 md:grid-cols-5">
           {PASOS.map((p, i) => (
             <li key={p.titulo} className="glass-card p-4">
+              <FotoActor id={(["bernabe","debora","leon","pablo","aguila"] as const)[i]??"llama"} tam={54} pose="feliz"/>
               <p className="data-label mb-2">Paso {i + 1}</p>
               <p className="font-semibold flex items-center gap-2"><p.icon className="w-4 h-4 text-ac-fuego" />{p.titulo}</p>
               <p className="text-sm text-muted-foreground mt-1.5">{p.texto}</p>
@@ -465,6 +443,7 @@ export default function AcademiaPage() {
           <Link href="/academia/recursos" className="inline-flex items-center gap-1.5 underline" data-testid="academia-recursos"><Search className="w-4 h-4" /> Recursos de estudio</Link>
         </p>
       </Seccion>
+      </div>
     </Layout>
   );
 }
