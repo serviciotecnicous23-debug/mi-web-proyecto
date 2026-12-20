@@ -13,6 +13,8 @@
  * Liviano y sin dependencias más que los logros: lo importan el servidor y las pantallas.
  */
 import { familiaLogro, nombreLogro, type Abiertos, type Requisito } from "./academia-logros";
+import { COLECCION, premioAbierto, type ProgresoColeccion } from "./academia-coleccion";
+import { RETRATOS_ALUMNO } from "./academia-retratos";
 
 export type Base = "h" | "m";
 export const BASES: readonly { id: Base; nombre: string }[] = [
@@ -304,6 +306,12 @@ export const gesto3D = (id: string) => GESTOS_3D.find((g) => g.id === id) ?? nul
 
 export type Aspecto = {
   base: Base;
+  /** La ilustración se fija al elegirla. Los perfiles anteriores siguen usando el retrato más parecido. */
+  ilustracion?: string;
+  cejas?: number;
+  peinado?: number;
+  traje?: string;
+  accesorio?: string;
   piel: number;
   pelo: string;
   colorPelo: number;
@@ -318,6 +326,10 @@ export type Aspecto = {
 export function aspectoInicial(base: Base): Aspecto {
   return {
     base,
+    cejas: 0,
+    peinado: 0,
+    traje: "original",
+    accesorio: "nada",
     piel: 3,
     pelo: base === "h" ? "raya" : "largo",
     colorPelo: 2,
@@ -459,7 +471,7 @@ export function loQueAbre3D(logro: string, rango: number): string[] {
  * Un aspecto válido con lo que llega (de la base o del teléfono), o null si todavía no eligió hombre o mujer.
  * Lo desconocido vuelve a lo de siempre y, si se sabe lo que tiene abierto, una prenda cerrada también.
  */
-export function normalizarAspecto(x: unknown, abiertos?: Abiertos): Aspecto | null {
+export function normalizarAspecto(x: unknown, abiertos?: Abiertos, avance?: ProgresoColeccion): Aspecto | null {
   const o = x && typeof x === "object" ? (x as Record<string, unknown>) : null;
   if (!o || (o.base !== "h" && o.base !== "m")) return null;
   const base = o.base as Base;
@@ -467,12 +479,21 @@ export function normalizarAspecto(x: unknown, abiertos?: Abiertos): Aspecto | nu
   const entero = (v: unknown, max: number, d: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < max ? (v as number) : d);
   const out: Aspecto = {
     ...def,
+    cejas: entero(o.cejas, 4, 0),
+    peinado: entero(o.peinado, 2, 0),
     piel: entero(o.piel, PIELES_3D.length, def.piel),
     pelo: PEINADOS_3D.some((p) => p.id === o.pelo && p.base === base) ? (o.pelo as string) : def.pelo,
     colorPelo: entero(o.colorPelo, COLORES_PELO_3D.length, def.colorPelo),
     ojos: entero(o.ojos, COLORES_OJOS_3D.length, def.ojos),
     barba: base === "h" && o.barba === true,
   };
+  const figura = RETRATOS_ALUMNO.find((r) => r.id === o.ilustracion && r.base === base);
+  if (figura) out.ilustracion = figura.id;
+  const progreso = { lecciones: 0, materias: 0, niveles: 0, ...avance, rangos: abiertos?.rangos ?? avance?.rangos };
+  for (const tipo of ["traje", "accesorio"] as const) {
+    const premio = COLECCION.find((p) => p.tipo === tipo && p.id === o[tipo]);
+    if (premio && ((!abiertos && !avance) || premioAbierto(premio, progreso))) out[tipo] = premio.id;
+  }
   const g = typeof o.gesto === "string" ? gesto3D(o.gesto) : null;
   if (g && (!abiertos || requisitoCumplido(g.req, abiertos))) out.gesto = g.id;
   for (const r of RANURAS_3D) {
@@ -559,14 +580,19 @@ export function marcoDe(a: Aspecto | null | undefined): string | null {
 export const esDeFoto = (p: Prenda3D) => p.ranura === "marco" || p.ranura === "titulo";
 
 /**
- * Lo que guarda una página de antes de la v7 (abierta desde antes, o guardada en el teléfono) no trae el marco ni el
- * título: se quedan los que ya tenía, en vez de volver a «sin marco» y «sin título». Lo demás, como llega.
+ * Las páginas anteriores omiten los campos nuevos. Se conservan del perfil, respetando una
+ * elección explícita como «original», «sin accesorio» o el cero de cejas y peinado.
  */
 export function conMarcoYTituloDe(pedido: unknown, antes: unknown): unknown {
   if (!pedido || typeof pedido !== "object" || Array.isArray(pedido) || !antes || typeof antes !== "object") return pedido;
   const p = pedido as Record<string, unknown>;
   const a = antes as Record<string, unknown>;
-  return { ...p, marco: "marco" in p ? p.marco : a.marco, titulo: "titulo" in p ? p.titulo : a.titulo };
+  const unido = { ...p };
+  for (const campo of ["marco", "titulo", "ilustracion", "cejas", "peinado", "traje", "accesorio"]) {
+    if (campo === "ilustracion" && p.base !== a.base) continue;
+    if (!(campo in p) && campo in a) unido[campo] = a[campo];
+  }
+  return unido;
 }
 
 /** Si ya lleva puesta una prenda (o tiene ese gesto). */
@@ -595,8 +621,8 @@ export function conPrendas(a: Aspecto, ids: string[]): Aspecto {
 }
 
 /** El aspecto como se ve: lo guardado, arreglado, y vestido solo si así lo tiene (null si no lo ha creado). */
-export function aspectoQueSeVe(guardado: unknown, a: Abiertos): Aspecto | null {
-  const p = normalizarAspecto(guardado, a);
+export function aspectoQueSeVe(guardado: unknown, a: Abiertos, avance?: ProgresoColeccion): Aspecto | null {
+  const p = normalizarAspecto(guardado, a, avance);
   if (!p) return null;
   const auto = !(guardado && typeof guardado === "object" && (guardado as Record<string, unknown>).auto === false);
   return auto ? vestirSolo3D(p, a) : p;
@@ -607,7 +633,8 @@ export const aspectoAuto = (guardado: unknown) => !(guardado && typeof guardado 
 
 /** Una huella corta del aspecto (para guardar su retrato en el aparato). */
 export function huellaAspecto(p: Aspecto): string {
-  const s = JSON.stringify([p.base, p.piel, p.pelo, p.colorPelo, p.ojos ?? 0, p.barba, ...RANURAS_3D.map((r) => p[r.id]), p.pecho]);
+  const s = JSON.stringify([p.base, p.piel, p.pelo, p.colorPelo, p.ojos ?? 0, p.barba, ...RANURAS_3D.map((r) => p[r.id]), p.pecho,
+    p.ilustracion, p.cejas ?? 0, p.peinado ?? 0, p.traje ?? "original", p.accesorio ?? "nada"]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);

@@ -1,6 +1,8 @@
 /** Subconjunto de Aspecto. Los personajes anteriores a v2 no guardaban el color de ojos. */
 export type RasgosAlumno = {
   base: "h" | "m";
+  /** Ilustración elegida por el alumno, aunque después cambie sus rasgos. */
+  ilustracion?: string;
   piel: number;
   pelo: string;
   barba: boolean;
@@ -8,7 +10,7 @@ export type RasgosAlumno = {
   ojos?: number;
 };
 
-export type RetratoAlumno = Readonly<Required<RasgosAlumno> & { id: string; nombre: string }>;
+export type RetratoAlumno = Readonly<Required<Omit<RasgosAlumno, "ilustracion">> & { id: string; nombre: string }>;
 
 /** Las claves de piel, pelo y ojos corresponden a las paletas de academia-personaje. */
 export const RETRATOS_ALUMNO: readonly RetratoAlumno[] = [
@@ -32,6 +34,8 @@ const FAMILIA_PELO = ["oscuro", "oscuro", "oscuro", "castaño", "castaño", "rub
 /** Selección visual sobre el aspecto ya normalizado. No asigna nada a quien aún no ha creado personaje. */
 export function retratoAlumno(a: RasgosAlumno | null | undefined): RetratoAlumno | null {
   if (!a) return null;
+  const elegido = a.ilustracion && RETRATOS_ALUMNO.find((r) => r.id === a.ilustracion && r.base === a.base);
+  if (elegido) return elegido;
   let mejor: RetratoAlumno | null = null;
   let minimo = Infinity;
   for (const r of RETRATOS_ALUMNO) {
@@ -54,5 +58,5 @@ export function conRetratoAlumno<T extends RasgosAlumno>(
   actual: T, retrato: RetratoAlumno,
 ): Omit<T, keyof RasgosAlumno> & Required<RasgosAlumno> {
   const { base, piel, pelo, barba, colorPelo, ojos } = retrato;
-  return { ...actual, base, piel, pelo, barba, colorPelo, ojos };
+  return { ...actual, base, piel, pelo, barba, colorPelo, ojos, ilustracion: retrato.id };
 }

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { UserRound, ChevronDown } from "lucide-react";
 import { marcoDe, type Aspecto } from "@shared/academia-personaje";
+import { IlustracionAlumno } from "../alumnos/ilustracion";
 import { retratoAlumno } from "@shared/academia-retratos";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
@@ -83,7 +84,9 @@ function AlumnoIlustrado({
   const clases = `relative block overflow-hidden select-none ${sinFondo ? "" : FONDO} ${className}`;
   // En el repaso se ve al tutor de cintura para arriba. La cara siempre queda en el cuadro.
   const escala = encuadre === "medio" ? "180%" : encuadre === "busto" ? "225%" : "94%";
-  const imagen = url && fallo !== url ? (
+  const imagen = aspecto?.ilustracion ? (
+    <IlustracionAlumno aspecto={aspecto} vista={encuadre === "cara" || encuadre === "medio" || encuadre === "busto" ? encuadre : "cuerpo"} />
+  ) : url && fallo !== url ? (
     <img
       src={url}
       alt=""
@@ -371,7 +374,9 @@ export function FotoPersonaje({
         className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
         style={{ width: dentro, height: dentro }}
       >
-        {url && fallo !== url ? (
+        {aspecto?.ilustracion ? (
+          <IlustracionAlumno aspecto={aspecto} vista="cara" />
+        ) : url && fallo !== url ? (
           <img src={url} alt="" width={dentro} height={dentro} className="h-full w-full object-cover" draggable={false} decoding="async" loading="lazy" onError={() => marcarFallo(url)} />
         ) : inicial ? (
           <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>

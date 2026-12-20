@@ -30,10 +30,18 @@ test("cada ilustración se puede escoger y recuperar sin perder el resto del asp
   for (const r of RETRATOS_ALUMNO) {
     const copia = conRetratoAlumno(original, r);
     const { base, piel, pelo, barba, colorPelo, ojos } = r;
-    assert.deepEqual(copia, { ...otros, base, piel, pelo, barba, colorPelo, ojos });
+    assert.deepEqual(copia, { ...otros, base, piel, pelo, barba, colorPelo, ojos, ilustracion: r.id });
     assert.equal(retratoAlumno(copia)?.id, r.id);
     assert.deepEqual(original, { ...inicial, ...otros });
   }
+});
+
+test("personalizar rasgos conserva la ilustración elegida, solo si existe y coincide la base", () => {
+  const antes = { ...inicial, piel: 8, pelo: "rapado", colorPelo: 0, ojos: 1 };
+  assert.equal(retratoAlumno(antes)?.id, "samuel");
+  assert.equal(retratoAlumno({ ...antes, ilustracion: "mateo" })?.id, "mateo");
+  assert.equal(retratoAlumno({ ...antes, ilustracion: "noemi" })?.id, "samuel");
+  assert.equal(retratoAlumno({ ...antes, ilustracion: "ausente" })?.id, "samuel");
 });
 
 test("todas las combinaciones guardables conservan la base y quedan cerca del tono disponible", () => {

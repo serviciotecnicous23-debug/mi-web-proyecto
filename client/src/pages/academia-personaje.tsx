@@ -1,4 +1,4 @@
-// La galería elige la identidad. El maniquí de la colección conserva las pruebas de prendas y gestos.
+// El editor de la ilustración y el probador de la colección clásica comparten el mismo aspecto guardado.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Armchair, Award, Check, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, ThumbsUp, UserRound, type LucideIcon, ChevronDown, Star } from "lucide-react";
@@ -6,7 +6,6 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado, useInscripcion } from "@/components/academia/api";
-import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
 import { ENCUADRE_RANURA, FotoPersonaje, ManiquiPrendas, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje2d";
@@ -15,14 +14,13 @@ import { nombreDeCuadro } from "@shared/academia-honor";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre,
+  CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, comoSeAbre,
   conPrendas, conjunto3D, conjuntoDelPremio, esDeFoto, gesto3D, nombrePrenda, piezasAbiertasDe, prenda3D, prendaAbierta, prendaPuesta, principalDe, requisitoCumplido, textoTitulo, vestirSolo3D,
   type Aspecto,
   type Conjunto3D, type Prenda3D, type RanuraAspecto, type Requisito3D, type TramoCamino,
 } from "@shared/academia-personaje";
 
-import { GaleriaAlumnos } from "@/components/academia/alumnos/galeria";
-import { conRetratoAlumno, type RetratoAlumno } from "@shared/academia-retratos";
+import { EditorAlumno } from "@/components/academia/alumnos/editor";
 
 type Pestana = "conjuntos" | "foto" | RanuraAspecto | "pecho" | "gestos";
 
@@ -104,39 +102,25 @@ export default function AcademiaPersonaje() {
   const r = conSesion ? q.data : undefined;
   const coleccion = !!r?.aspecto && busqueda.get("coleccion") === "1";
   const base = busqueda.get("base");
-  const inicial = !r?.aspecto && (base === "h" || base === "m") ? aspectoInicial(base) : undefined;
-  const guardar = async (retrato: RetratoAlumno) => {
-    if (!r) return;
-    const anterior = r.aspecto ?? aspectoInicial(retrato.base);
-    await guardarAspecto({
-      aspecto: conRetratoAlumno(anterior, retrato),
-      auto: r.aspecto ? r.aspectoAuto : true,
-    });
-  };
+  const inicial = !r?.aspecto && (base === "h" || base === "m") ? base : undefined;
   return (
     <Layout>
       <div className="mx-auto w-full pt-4 pb-16" style={{ maxWidth: 1130 }} data-testid="vestidor">
         <div className="px-4 flex flex-wrap gap-2 items-center justify-between">
           {coleccion ? <Link className="ac-btn-sec min-h-11 px-4" href="/academia/personaje">Mi personaje</Link>
             : <Volver a="/academia/logros" texto="Mis logros" className="min-w-0 max-w-[54%]" porRuta />}
-          {r?.aspecto && !coleccion && <Link href="/academia/personaje?coleccion=1" className="ac-btn-sec min-h-11 px-3 text-sm"><span className="sm:hidden">Mi colección</span><span className="hidden sm:inline">Probar prendas y gestos</span></Link>}
+          {r?.aspecto && !coleccion && <Link href="/academia/personaje?coleccion=1" className="ac-btn-sec min-h-11 px-3 text-sm"><span className="sm:hidden">Mi colección</span><span className="hidden sm:inline">Colección clásica y gestos</span></Link>}
         </div>
         {conSesion && !r ? (
           q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
         ) : coleccion && r?.aspecto ? (
           <div className="max-w-3xl mx-auto px-4">
             <h1 className="titulo-academia text-3xl mt-3">Mi colección</h1>
-            <p className="mt-2 text-sm text-ac-texto-2">Las prendas y los gestos se muestran en un maniquí. Tu ilustración se mantiene igual.</p>
+            <p className="mt-2 text-sm text-ac-texto-2">Prueba los conjuntos clásicos y los gestos en el maniquí. El calzado, el color del pantalón y los prendedores también se ven en tu ilustración.</p>
             <Vestidor r={r} aspecto={r.aspecto} />
           </div>
         ) : (
-          <>
-            <GaleriaAlumnos aspecto={r?.aspecto} inicial={inicial} alGuardar={r ? guardar : undefined} />
-            {!conSesion && <div className="text-center px-4">
-              <p>Entra para guardar tu personaje.</p>
-              <a href={loginUrl("/academia/personaje")} className="mt-3 ac-btn px-8">Entrar</a>
-            </div>}
-          </>
+          <EditorAlumno r={r} baseInicial={inicial} requisito={comoLoAbro} />
         )}
       </div>
     </Layout>
@@ -694,7 +678,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-sm">Se viste solo</span>
             <span className="block text-xs text-muted-foreground mt-0.5">
-              {auto ? "Cada vez que ganas algo, tu personaje se pone lo mejor que tienes." : "Lo vistes tú: lo que ganes te espera aquí."}
+              {auto ? "Usa los premios de tu colección clásica automáticamente." : "Elige los premios que quieres llevar."}
             </span>
           </span>
           <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-ac-pri" : "bg-muted-foreground/30"}`} aria-hidden>
