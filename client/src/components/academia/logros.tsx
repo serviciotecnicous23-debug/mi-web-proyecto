@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BadgeCheck, BookOpen, Brain, CalendarCheck, ChevronDown, CircleCheck, Compass, Crown, Flag, Flame, Footprints, Gem, GraduationCap, Heart, Hourglass, Lock, Medal, MessageSquareText, Mountain, ShieldCheck, Sprout, Star, Target, Timer, Trophy, Zap, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleCheck } from "lucide-react";
+import { Medallon } from "./medallon";
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
@@ -21,11 +22,6 @@ import {
   RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, esDeFoto, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Base, type Conjunto3D, type Prenda3D,
   type TramoCamino,
 } from "@shared/academia-personaje";
-
-export const ICONOS_LOGRO: Record<string, LucideIcon> = {
-  Flame, CalendarCheck, Hourglass, Target, BadgeCheck, Star, Compass, MessageSquareText, Crown, Brain, Flag, Mountain, BookOpen, GraduationCap, Medal,
-  Footprints, Sprout, CircleCheck, Heart, ShieldCheck, Gem, Timer, Zap,
-};
 
 // ---------------------------------------------------------------- lo que se pide al servidor
 
@@ -94,15 +90,6 @@ export function caminoDe(r: RespuestaLogros, cuantos = 5): TramoCamino[] {
 
 // ---------------------------------------------------------------- la medalla
 
-const COLOR_RANGO = [
-  "from-stone-200 to-stone-400 text-stone-500 dark:from-stone-700 dark:to-stone-800 dark:text-stone-400",
-  "from-[#f3c793] via-[#c27a3c] to-[#7b4519] text-[#3a1d08] shadow-[#9a5a26]/40",
-  "from-slate-100 via-slate-300 to-slate-500 text-slate-800 shadow-slate-400/40",
-  "from-yellow-200 via-amber-400 to-amber-600 text-amber-950 shadow-amber-500/50",
-  "from-sky-300 via-blue-500 to-indigo-700 text-white shadow-blue-500/40",
-  "from-amber-300 via-orange-500 to-red-600 text-white shadow-orange-500/60",
-];
-const COLOR_ESPECIAL = "from-teal-200 via-teal-400 to-emerald-700 text-emerald-950 shadow-teal-500/40";
 /** La etiqueta del rango con su color (bronce, plata, oro, zafiro y fuego). */
 export const PILDORA_RANGO = [
   "bg-muted text-muted-foreground",
@@ -130,19 +117,7 @@ export function MedallaLogro({ id, rango, tam = 56, apagada = false }: { id: str
   const esp = id.startsWith("esp:");
   const fuego = id === "fuego";
   const icono = esp ? especialLogro(id.slice(4))?.icono : fuego ? "Flame" : familiaLogro(id)?.icono;
-  const Icono = ICONOS_LOGRO[icono ?? ""] ?? Trophy;
-  const color = apagada ? COLOR_RANGO[0] : esp ? COLOR_ESPECIAL : fuego ? COLOR_RANGO[5] : COLOR_RANGO[Math.max(0, Math.min(5, rango))];
-  return (
-    <span
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-md ${color} ${!apagada && rango >= 5 && !esp ? "ring-2 ring-amber-300/70" : ""}`}
-      style={{ width: tam, height: tam }}
-      aria-hidden
-    >
-      <span className="absolute inset-[4px] rounded-full border-2 border-white/45" />
-      <Icono style={{ width: tam * 0.44, height: tam * 0.44 }} strokeWidth={2.2} />
-      {apagada && <Lock className="absolute -bottom-0.5 -right-0.5 rounded-full bg-background p-0.5 text-muted-foreground" style={{ width: tam * 0.34, height: tam * 0.34 }} />}
-    </span>
-  );
+  return <Medallon motivo={icono} tam={tam} bloqueado={apagada} nivel={esp ? 6 : fuego ? 5 : Math.max(0, Math.min(5, rango))} />;
 }
 
 /** Los cinco puntos del rango debajo del nombre. */
@@ -278,7 +253,7 @@ function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
         >
           {p.ranura === "pecho" ? <MiniaturaAccesorio id={p.id} tam={88} />
             : aspecto ? <RetratoPersonaje aspecto={aspecto} encuadre={ENCUADRE_RANURA[p.ranura]} className="h-full w-full object-cover" />
-            : <Star className="h-8 w-8" style={{ color }} />}
+            : <Medallon motivo="Star" tam={34} />}
         </span>
       </span>
       {rareza && (
@@ -425,7 +400,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
             <div className="mt-3 rounded-2xl border border-ac-oro/50 bg-ac-casi-f p-3">
               {completos.map((c) => (
                 <p key={c.id} className="mb-1.5 flex items-center justify-center gap-1.5 text-sm font-extrabold text-ac-casi-t" data-testid="celebracion-conjunto">
-                  <Trophy className="w-4 h-4 shrink-0" aria-hidden />
+                  <Medallon tam={22} />
                   <span>{`¡Conjunto completo: ${c.nombre}!`}</span>
                 </p>
               ))}
@@ -746,4 +721,3 @@ export function AvisoLogrosNuevos({ nuevos, aspecto, alIr }: { nuevos: LogroNuev
     </>
   );
 }
-

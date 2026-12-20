@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, CircleUserRound, Flame, Lock, Trophy } from "lucide-react";
+import { ArrowRight, CircleUserRound, Lock } from "lucide-react";
+import { Medallon } from "@/components/academia/medallon";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -73,7 +74,7 @@ export default function AcademiaLogros() {
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
         <Volver a="/academia/practicar" texto="Practicar" />
         <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
-          <Trophy className="w-8 h-8 text-ac-oro" /> Mis logros
+          <Medallon tam={44} /> Mis logros
         </h1>
 
         {!conSesion ? (
@@ -107,7 +108,7 @@ export default function AcademiaLogros() {
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Tu personaje de estudio</p>
                 <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ac-pri-suave px-2.5 py-1 text-sm font-bold">
-                  <Flame className="w-4 h-4 text-ac-fuego" fill="currentColor" fillOpacity={0.3} /> {r.fuego.nombre}
+                  <Medallon motivo="Flame" nivel={5} tam={24} /> {r.fuego.nombre}
                 </p>
                 <p className="mt-3 text-3xl font-black leading-none" data-testid="logros-total">{r.total}</p>
                 <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
