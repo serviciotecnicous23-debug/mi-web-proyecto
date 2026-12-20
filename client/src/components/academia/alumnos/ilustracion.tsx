@@ -1,109 +1,68 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useId } from "react";
 import type { Aspecto } from "@shared/academia-personaje";
-import { retratoAlumno, type RetratoAlumno } from "@shared/academia-retratos";
-import { pintarAccesorios } from "./accesorios";
-import { personalizar } from "./materiales";
-import { ZONAS } from "./zonas";
+import { conRetratoAlumno, retratoAlumno } from "@shared/academia-retratos";
+import { Adorno } from "./adornos";
+import { FondoPelo, FrentePelo, Patillas } from "./cabello";
+import { cortesDe } from "./cortes";
+import { CuerpoH } from "./cuerpos-h";
+import { CuerpoM } from "./cuerpos-m";
+import { Rostro } from "./rostro";
+import { tintasAlumno } from "./tintas";
 
-type Vista = "cuerpo" | "cara" | "busto" | "medio";
+type Vista = "cuerpo" | "cara" | "busto" | "medio" | "foto" | "muestra";
 type Props = { aspecto: Aspecto; className?: string; vista?: Vista; etiqueta?: string };
-const uniformes = new Set(["mision", "radio", "honor", "graduacion"]);
-const imagenes = new Map<string, Promise<HTMLImageElement>>();
-const laminas = new Map<string, HTMLCanvasElement>();
+const GIRO: Record<string,number> = {
+  mateo: 7, noemi: -13, samuel: -8, sara: -12, elias: -5, ines: -10,
+  david: -7, ruth: -9, andres: -8, miriam: -14, joel: -6, ester: -9,
+};
 
-function cargar(url: string) {
-  const previa = imagenes.get(url);
-  if (previa) return previa;
-  const img = new Image();
-  const lista = new Promise<HTMLImageElement>((resolve, reject) => {
-    img.onload = () => resolve(img);
-    img.onerror = () => { imagenes.delete(url); reject(new Error("No se pudo abrir la lámina")); };
-    img.src = url;
-  });
-  if (imagenes.size >= 10) imagenes.delete(imagenes.keys().next().value!);
-  imagenes.set(url, lista);
-  return lista;
-}
-
-function variante(a: Aspecto) {
-  return uniformes.has(a.traje ?? "") ? (a.peinado ? "ambos" : "ropa") : a.peinado ? "pelo" : "";
-}
-
-function dibujar(canvas: HTMLCanvasElement, img: HTMLImageElement, modelo: RetratoAlumno, a: Aspecto, vista: Vista) {
-  const id = modelo.id, z = ZONAS[id];
-  const [izq,arriba,cx,lado] = z.recorte;
-  const col = Math.floor(cx/512)*512;
-  const varianteActual = variante(a);
-  const uniforme = varianteActual === "ropa" || varianteActual === "ambos";
-  // Registro de las láminas alternativas con respecto a la posición de los ojos.
-  const ajuste = uniforme ? ({elias:26, ines:20, ester:23} as Record<string,number>)[id] ?? 0
-    : a.peinado && (id==="mateo" || id==="noemi") ? 2 : 0;
-  const desfaseCara = varianteActual === "ambos" ? (id==="sara" ? -15 : id==="david" ? -4 : 0) : 0;
-  const llave = JSON.stringify([id,varianteActual,a.piel,a.colorPelo,a.ojos,a.cejas,a.traje,a.piernas,a.pies,vista==="cara"]);
-  let lamina = laminas.get(llave);
-  const origen=col-10;
-  if (!lamina) {
-    lamina = document.createElement("canvas");
-    lamina.width = 544;
-    lamina.height = vista==="cara" ? 330 : 1024;
-    const ctx = lamina.getContext("2d",{willReadFrequently:true})!;
-    const x = varianteActual ? col+ajuste-(id==="ines" && uniforme ? 24 : 0) : izq;
-    ctx.drawImage(img, x-origen, varianteActual ? 0 : arriba);
-    personalizar(ctx, origen, a, modelo, z, uniforme, desfaseCara);
-    if (laminas.size>=8) laminas.delete(laminas.keys().next().value!);
-    laminas.set(llave,lamina);
+function encuadre(vista:Vista, alto:boolean, y:number) {
+  if(vista==="muestra")return [123,y-129,254,254];
+  const margen=alto ? (vista==="foto"?46:34) : 0;
+  if(vista==="foto" || vista==="cara") {
+    const lado = (vista==="foto"?232:268)+margen;
+    return [250-lado/2,y-(vista==="foto"?125:133)-margen,lado,lado];
   }
-  const alto = a.accesorio==="corona" || a.accesorio==="birrete";
-  const margen = alto ? 48 : 12;
-  const cara = vista==="cara";
-  const ancho = cara ? lado+margen : vista==="busto" ? 390 : 512;
-  canvas.width = ancho;
-  canvas.height = cara ? ancho : (vista==="busto" ? 442 : vista==="medio" ? 570 : 1024) + margen;
-  const ctx = canvas.getContext("2d")!;
-  const centro = cara ? cx+desfaseCara : vista==="busto" ? cx : col+256;
-  ctx.translate(Math.round(ancho/2-centro), margen-(cara ? arriba : 0));
-  ctx.drawImage(lamina,origen,0);
-  ctx.translate(izq+desfaseCara,arriba);
-  pintarAccesorios(ctx,id,a);
+  if(vista==="busto")return [43,-margen,418,435+margen];
+  if(vista==="medio")return [0,-margen,512,565+margen];
+  return [0,-margen,512,1024+margen];
 }
 
-/** El editor y la Academia usan el mismo dibujo. En listas solo se cargan
- * los retratos cercanos. Un archivo lento no puede sustituir una elección posterior. */
-export function IlustracionAlumno({ aspecto, className, vista="cuerpo", etiqueta }: Props) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [fallo, error] = useState("");
-  const modelo = retratoAlumno(aspecto);
-  const varianteActual = variante(aspecto);
-  const base = "/personajes/alumno/v3/"+modelo?.id;
-  const url = varianteActual ? "/personajes/alumno/v4/"+modelo?.id+"-"+varianteActual+".webp" : base+".webp";
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas || !modelo) return;
-    let activo=true;
-    delete canvas.dataset.listo;
-    const iniciar = () => {
-      cargar(url).then(img => {
-        if (!activo) return;
-        dibujar(canvas,img,modelo,aspecto,vista);
-        canvas.dataset.listo=modelo.id;
-        error("");
-      }).catch(() => { if (activo) error(url); });
-    };
-    let observador: IntersectionObserver | undefined;
-    if (!etiqueta && vista==="cara" && typeof IntersectionObserver!=="undefined") {
-      observador = new IntersectionObserver(entries => {
-        if(entries.some(e=>e.isIntersecting)) { observador?.disconnect(); iniciar(); }
-      },{rootMargin:"200px"});
-      observador.observe(canvas);
-    } else iniciar();
-    return () => { activo=false; observador?.disconnect(); };
-  },[modelo,aspecto,vista,url,etiqueta]);
-
-  if (!modelo) return null;
-  const style = { width:"100%", height:"100%", display:"block", objectFit:"contain" as const };
-  return <>
-    <canvas ref={ref} role={etiqueta ? "img" : undefined} aria-label={etiqueta} aria-hidden={!etiqueta}
-      className={className} style={{...style,display:fallo===url ? "none" : "block"}} />
-    {fallo===url && <img src={base+(vista==="cara" ? "-cara.webp" : ".webp")} style={style} alt={etiqueta??""} />}
-  </>;
-}
+/** El cuerpo y el retrato comparten la misma geometría. Los adornos se insertan entre
+ * los planos que los sujetan. Ni la identidad ni el encuadre dependen del color. */
+export const IlustracionAlumno = memo(function IlustracionAlumno({aspecto,className,vista="cuerpo",etiqueta}:Props) {
+  const recorte="sombrero"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
+  const modelo=retratoAlumno(aspecto);
+  if(!modelo) return null;
+  const id=modelo.id;
+  const a=aspecto.ilustracion ? aspecto : conRetratoAlumno(aspecto,modelo);
+  const p=tintasAlumno(id,a);
+  const cortes=cortesDe(id);
+  const corte=(cortes[a.peinado??0]??cortes[0]).corte;
+  const mujer=a.base==="m";
+  const y=mujer?136:124;
+  const cabeza="translate(256 "+y+") rotate("+GIRO[id]+")";
+  const birrete=a.accesorio==="birrete";
+  const vistaAlta=birrete || a.accesorio==="corona";
+  const clip=birrete ? "url(#"+recorte+")" : undefined;
+  const cuerpo={id,a,p};
+  const pelo={h:p.pelo,corte,diadema:!["birrete","laurel","auriculares","corona"].includes(a.accesorio??"")};
+  return <svg xmlns="http://www.w3.org/2000/svg" data-listo={id} data-corte={corte}
+    viewBox={encuadre(vista,vistaAlta,y).join(" ")} preserveAspectRatio={vista==="foto"?"xMidYMid meet":"xMidYMax meet"}
+    role={etiqueta?"img":undefined} aria-label={etiqueta} aria-hidden={!etiqueta}
+    className={className} style={{display:"block",width:"100%",height:"100%"}}
+    strokeLinecap="round" strokeLinejoin="round">
+    {birrete && <defs><clipPath id={recorte}><path d="M-230 -63L-99 -80 -78 -85 -68 -64 54 -64 68 -87 230 -60V360H-230Z"/></clipPath></defs>}
+    <g transform={cabeza} clipPath={clip}><FondoPelo {...pelo}/></g>
+    {vista==="muestra" ? <g transform={"translate(256 "+y+")"}><path d="M-40 22H28V91L63 125H-81L-39 88Z" fill={p.piel.sombra}/><path d="M-42 88 Q-13 118 31 87L88 118V129H-93L-89 108Z" fill={p.ropa.base}/></g> : mujer ? <CuerpoM {...cuerpo}/> : <CuerpoH {...cuerpo}/>}
+    <g transform={cabeza}>
+      <Adorno id={id} a={a} capa="fondo"/>
+      <Rostro {...cuerpo} id={a.rostro ?? id}/>
+      <Adorno id={id} a={a} capa="sienes"/>
+      <g clipPath={clip}><FrentePelo {...pelo}/></g>
+      <Adorno id={id} a={a} capa="frente"/>
+      <Patillas {...pelo}/>
+      <Adorno id={id} a={a} capa="superior"/>
+    </g>
+  </svg>;
+});

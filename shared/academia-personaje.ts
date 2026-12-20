@@ -308,7 +308,13 @@ export type Aspecto = {
   base: Base;
   /** La ilustración se fija al elegirla. Los perfiles anteriores siguen usando el retrato más parecido. */
   ilustracion?: string;
+  rostro?: string;
+  edadVisual?: 0 | 1 | 2;
+  lentes?: boolean;
+  bigote?: boolean;
+  estilo3d?: 0 | 1 | 2;
   cejas?: number;
+  formaOjos?: number;
   peinado?: number;
   traje?: string;
   accesorio?: string;
@@ -327,6 +333,7 @@ export function aspectoInicial(base: Base): Aspecto {
   return {
     base,
     cejas: 0,
+    formaOjos: 0,
     peinado: 0,
     traje: "original",
     accesorio: "nada",
@@ -480,7 +487,8 @@ export function normalizarAspecto(x: unknown, abiertos?: Abiertos, avance?: Prog
   const out: Aspecto = {
     ...def,
     cejas: entero(o.cejas, 4, 0),
-    peinado: entero(o.peinado, 2, 0),
+    formaOjos: entero(o.formaOjos, 4, 0),
+    peinado: entero(o.peinado, 12, 0),
     piel: entero(o.piel, PIELES_3D.length, def.piel),
     pelo: PEINADOS_3D.some((p) => p.id === o.pelo && p.base === base) ? (o.pelo as string) : def.pelo,
     colorPelo: entero(o.colorPelo, COLORES_PELO_3D.length, def.colorPelo),
@@ -489,6 +497,12 @@ export function normalizarAspecto(x: unknown, abiertos?: Abiertos, avance?: Prog
   };
   const figura = RETRATOS_ALUMNO.find((r) => r.id === o.ilustracion && r.base === base);
   if (figura) out.ilustracion = figura.id;
+  const cara = RETRATOS_ALUMNO.find(r => r.id === o.rostro && r.base === base);
+  if (cara) out.rostro = cara.id;
+  if (o.edadVisual === 0 || o.edadVisual === 1 || o.edadVisual === 2) out.edadVisual = o.edadVisual;
+  if(typeof o.bigote==="boolean")out.bigote=base==="h" && o.bigote;
+  if(o.estilo3d===0||o.estilo3d===1||o.estilo3d===2)out.estilo3d=o.estilo3d;
+  if (typeof o.lentes === "boolean") out.lentes = o.lentes;
   const progreso = { lecciones: 0, materias: 0, niveles: 0, ...avance, rangos: abiertos?.rangos ?? avance?.rangos };
   for (const tipo of ["traje", "accesorio"] as const) {
     const premio = COLECCION.find((p) => p.tipo === tipo && p.id === o[tipo]);
@@ -588,8 +602,8 @@ export function conMarcoYTituloDe(pedido: unknown, antes: unknown): unknown {
   const p = pedido as Record<string, unknown>;
   const a = antes as Record<string, unknown>;
   const unido = { ...p };
-  for (const campo of ["marco", "titulo", "ilustracion", "cejas", "peinado", "traje", "accesorio"]) {
-    if (campo === "ilustracion" && p.base !== a.base) continue;
+  for (const campo of ["marco", "titulo", "ilustracion", "rostro", "edadVisual", "bigote", "estilo3d", "lentes", "cejas", "formaOjos", "peinado", "traje", "accesorio"]) {
+    if ((campo === "ilustracion" || campo === "rostro" || campo === "bigote") && p.base !== a.base) continue;
     if (!(campo in p) && campo in a) unido[campo] = a[campo];
   }
   return unido;
@@ -634,7 +648,7 @@ export const aspectoAuto = (guardado: unknown) => !(guardado && typeof guardado 
 /** Una huella corta del aspecto (para guardar su retrato en el aparato). */
 export function huellaAspecto(p: Aspecto): string {
   const s = JSON.stringify([p.base, p.piel, p.pelo, p.colorPelo, p.ojos ?? 0, p.barba, ...RANURAS_3D.map((r) => p[r.id]), p.pecho,
-    p.ilustracion, p.cejas ?? 0, p.peinado ?? 0, p.traje ?? "original", p.accesorio ?? "nada"]);
+    p.ilustracion, p.rostro, p.edadVisual, p.bigote, p.estilo3d, p.lentes, p.cejas ?? 0, p.formaOjos ?? 0, p.peinado ?? 0, p.traje ?? "original", p.accesorio ?? "nada"]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);

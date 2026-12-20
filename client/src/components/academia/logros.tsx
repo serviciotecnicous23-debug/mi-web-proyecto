@@ -10,7 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, RetratoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
-import { MiniaturaAccesorio } from "@/components/academia/alumnos/accesorios";
+import { MiniaturaAccesorio } from "@/components/academia/alumnos/adornos";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {

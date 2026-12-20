@@ -61,9 +61,9 @@ test("cada torso ganado abre su equivalente, sin conceder accesorios por logros 
 
 test("el aspecto siempre valida los rangos, la ranura y los identificadores de ilustración", () => {
   const a = aspectoInicial("m");
-  const invalido = normalizarAspecto({ ...a, ilustracion: "mateo", cejas: 4, peinado: 2, traje: "corona", accesorio: "marino" });
+  const invalido = normalizarAspecto({ ...a, ilustracion: "mateo", cejas: 4, formaOjos: 4, peinado: 12, traje: "corona", accesorio: "marino" });
   assert.deepEqual(invalido, a);
-  for (const cambio of [{ ilustracion: "noemi" }, { cejas: 1 }, { peinado: 1 }, { traje: "estudio" }, { accesorio: "gafas" }]) {
+  for (const cambio of [{ ilustracion: "noemi" }, { cejas: 1 }, { formaOjos: 3 }, { peinado: 11 }, { traje: "estudio" }, { accesorio: "gafas" }]) {
     assert.notEqual(huellaAspecto(a), huellaAspecto({ ...a, ...cambio }));
   }
 });

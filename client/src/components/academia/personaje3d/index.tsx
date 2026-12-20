@@ -18,7 +18,7 @@ import { DIBUJO_MARCO, anguloRayo, arcoMarco, estrellaMarco, hojasOlivo, puntoMa
 export type { Encuadre };
 
 /** Sube si cambia cómo se dibuja el personaje: los retratos guardados en los aparatos se hacen de nuevo. */
-const VERSION_RETRATO = 2;
+const VERSION_RETRATO = 3;
 
 // ---------------------------------------------------------------- el motor y lo que puede el aparato
 
