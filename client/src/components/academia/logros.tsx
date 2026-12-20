@@ -10,6 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, RetratoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
+import { MiniaturaAccesorio } from "@/components/academia/alumnos/accesorios";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
@@ -275,7 +276,9 @@ function PrendaQueLlega({ p, aspecto }: { p: Prenda3D; aspecto: Aspecto }) {
           className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl ${p.rareza >= 4 ? "brillo-legendario" : ""}`}
           style={{ background: `radial-gradient(circle at 50% 38%, ${color}66, ${color}24 58%, ${color}10)` }}
         >
-          {aspecto ? <RetratoPersonaje aspecto={aspecto} encuadre={ENCUADRE_RANURA[p.ranura]} className="h-full w-full object-cover" /> : <Star className="h-8 w-8" style={{ color }} />}
+          {p.ranura === "pecho" ? <MiniaturaAccesorio id={p.id} tam={88} />
+            : aspecto ? <RetratoPersonaje aspecto={aspecto} encuadre={ENCUADRE_RANURA[p.ranura]} className="h-full w-full object-cover" />
+            : <Star className="h-8 w-8" style={{ color }} />}
         </span>
       </span>
       {rareza && (
@@ -450,7 +453,7 @@ export function CelebracionLogros({ nuevos, aspecto, alCerrar, alIr }: { nuevos:
                 </span>
               )}
               {(vistas.length > 0 || prendas.some(id => id.startsWith("gesto:"))) && (
-                <p className="mt-1 text-sm text-muted-foreground">Las prendas y los gestos se prueban en el maniquí de tu colección.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Prueba tus premios en «Mi personaje».</p>
               )}
               {!actual ? (
                 <>

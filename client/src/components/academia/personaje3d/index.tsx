@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { UserRound, ChevronDown } from "lucide-react";
 import { RANURAS_3D, RAREZAS, huellaAspecto, marcoDe, prenda3D, tituloDe, type Aspecto, type Prenda3D, type RanuraPrenda, type Rareza } from "@shared/academia-personaje";
+import { COLECCION, type PremioColeccion } from "@shared/academia-coleccion";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
 import type { Encuadre, Escenario } from "./motor";
@@ -648,9 +649,11 @@ export function TituloPersonaje({ aspecto, className = "", lineas = 1 }: { aspec
 
 // ---------------------------------------------------------------- ver el personaje de otro
 
-/** Lo que lleva puesto que se ganó (sin lo de estudio), con los botones y medallas al final. */
-export function loQueLleva(a: Aspecto): Prenda3D[] {
-  const out: Prenda3D[] = [];
+type PiezaVisible = Prenda3D | PremioColeccion;
+
+/** El traje y el accesorio de la ilustración, seguidos de los premios de la colección clásica. */
+export function loQueLleva(a: Aspecto): PiezaVisible[] {
+  const out: PiezaVisible[] = COLECCION.filter(p => p.id === a[p.tipo] && p.id !== "original" && p.id !== "nada");
   for (const r of RANURAS_3D) {
     const p = prenda3D(a[r.id]);
     if (p?.req) out.push(p);
@@ -666,11 +669,11 @@ export function loQueLleva(a: Aspecto): Prenda3D[] {
   return out;
 }
 
-export function ChipPrenda({ p }: { p: Prenda3D }) {
-  const r = RAREZAS[p.rareza - 1];
+export function ChipPrenda({ p }: { p: PiezaVisible }) {
+  const color = "rareza" in p ? RAREZAS[p.rareza - 1]?.color : "var(--ac-pri-texto)";
   return (
     <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[12px] font-semibold">
-      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r?.color }} aria-hidden />
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
       {p.nombre}
     </li>
   );
