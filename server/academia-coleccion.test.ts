@@ -65,7 +65,7 @@ test("la petición no puede dar acceso por sí misma ni sustituir un traje por u
   assert.equal(ok.guardado.traje, "bosque");
   assert.ok(!("rangos" in ok.guardado || "lecciones" in ok.guardado));
   for (const invalido of [
-    { base: "otro" }, { ilustracion: "ines" }, { ilustracion: "fuera" }, { peinado: 2 }, { cejas: 0.5 },
+    { base: "otro" }, { ilustracion: "ines" }, { ilustracion: "fuera" }, { peinado: 12 }, { formaOjos: 4 }, { cejas: 0.5 },
     { cejas: -1 }, { traje: "gafas" }, { accesorio: "bosque" }, { traje: false }, { accesorio: ["gafas"] },
   ]) assert.ok("error" in prepararAspecto({ aspecto: { ...modelo, ...invalido } }, null, sinLogros, tres));
   for (const cuerpo of [null, "mal", [], {}, { auto: 1 }, { aspecto: null }, { aspecto: [] }, { auto: true }]) {
@@ -99,4 +99,42 @@ test("cambiar y retirar trajes y accesorios en los doce personajes deja intactos
       }
     }
   }
+});
+
+test("la edad, los lentes y el rostro se guardan aparte del cuerpo y sobreviven al modo automático", () => {
+  for (const base of ["h","m"] as const) {
+    const [cuerpo,cara] = RETRATOS_ALUMNO.filter(r => r.base===base);
+    for (const edadVisual of [0,1,2] as const) for (const lentes of [true,false]) {
+      const rasgos = {ilustracion:cuerpo.id, rostro:cara.id, edadVisual, lentes, peinado:10};
+      const aspecto = {...aspectoInicial(base), ...rasgos};
+      const resultado = prepararAspecto({aspecto},null,sinLogros,inicio);
+      assert.ok("guardado" in resultado);
+      assert.deepEqual(resultado.guardado,aspecto);
+      const auto = vestirSolo3D(resultado.guardado,sinLogros);
+      assert.deepEqual(auto,{...auto,...rasgos});
+    }
+  }
+});
+test("rechaza rasgos fuera del catálogo", () => {
+  for (const cambio of [{edadVisual:3},{rostro:"ines"},{lentes:"sí"}]) {
+    const aspecto = {...aspectoInicial("h"),ilustracion:"mateo",...cambio};
+    assert.ok("error" in prepararAspecto({aspecto},null,sinLogros,inicio));
+  }
+});
+
+test("el uniforme requiere una materia y los rasgos se guardan de forma independiente", () => {
+  const aspecto = {...aspectoInicial("h"), bigote:true, barba:false, estilo3d:2, traje:"ministerio"};
+  assert.ok("error" in prepararAspecto({aspecto},null,sinLogros,inicio));
+  const progreso = {...inicio,materias:1};
+  for(const barba of [true,false])for(const bigote of [true,false]){
+    const pedido={...aspecto,barba,bigote};
+    assert.deepEqual(prepararAspecto({aspecto:pedido,auto:false},null,sinLogros,progreso),{guardado:pedido,auto:false});
+  }
+  assert.ok("error" in prepararAspecto({aspecto:{...aspecto,estilo3d:5}},null,sinLogros,progreso));
+});
+test("Bosque se gana con la primera lección o el primer rango de prácticas",()=>{
+  const aspecto={...aspectoInicial("m"),traje:"bosque"};
+  assert.ok("error" in prepararAspecto({aspecto},null,sinLogros,inicio));
+  assert.ok("guardado" in prepararAspecto({aspecto},null,sinLogros,{...inicio,lecciones:1}));
+  assert.ok("guardado" in prepararAspecto({aspecto},null,{...sinLogros,rangos:{practicas:1}},inicio));
 });

@@ -25,7 +25,7 @@ export function prepararAspecto(
   const guardado = normalizarAspecto(conMarcoYTituloDe(pedido, antes), abiertos, avance);
   if (!objeto(pedido) || !guardado) return { error: "Elige un personaje de la Academia." };
   // Una pieza bloqueada no debe reemplazar en silencio la elección anterior.
-  for (const campo of ["ilustracion", "cejas", "peinado", "traje", "accesorio"] as const) {
+  for (const campo of ["ilustracion", "rostro", "edadVisual", "bigote", "estilo3d", "lentes", "cejas", "formaOjos", "peinado", "traje", "accesorio"] as const) {
     if (campo in pedido && pedido[campo] !== guardado[campo]) {
       return { error: campo === "traje" || campo === "accesorio"
         ? "Elige una pieza disponible en tu colección."

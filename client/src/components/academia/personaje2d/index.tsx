@@ -1,3 +1,5 @@
+import {Visor} from "../alumnos/visor";
+import {RetratoTaller} from "../alumnos/retrato-taller";
 // La ilustración completa identifica al alumno en la academia. El maniquí del probador
 // conserva las piezas y los gestos de la colección en un componente independiente.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode } from "react";
@@ -70,6 +72,12 @@ export function retratoURL(q: Quien, encuadre: Encuadre, estado?: Estado, fondo?
 }
 
 export function Personaje2D(props: PropsPersonaje2D) {
+  if (!props.figura && props.aspecto && (props.vivo||props.girable)) {
+    const vista=props.encuadre??"cuerpo";
+    return <span className={"relative block overflow-hidden "+(props.className??"")} style={{width:props.llenar?"100%":props.ancho??Math.round(props.alto*RAZON[vista]),height:props.alto}}>
+      <Visor aspecto={props.aspecto} vista={vista}/>
+    </span>;
+  }
   return props.figura ? <ManiquiPrendas {...props} /> : <AlumnoIlustrado {...props} />;
 }
 
@@ -77,27 +85,12 @@ function AlumnoIlustrado({
   aspecto, alto, ancho, llenar, encuadre = "cuerpo", girable, etiqueta, className = "", sinFondo, vacio,
 }: PropsPersonaje2D) {
   const [abierta, abrir] = useState(false);
-  const [fallo, marcarFallo] = useState<string>();
-  const url = urlAlumno(aspecto, encuadre);
   const nombre = etiqueta ?? "Personaje de estudio";
   const tamano = { width: llenar ? "100%" : Math.round(ancho ?? alto * RAZON[encuadre]), height: alto };
   const clases = `relative block overflow-hidden select-none ${sinFondo ? "" : FONDO} ${className}`;
-  // En el repaso se ve al tutor de cintura para arriba. La cara siempre queda en el cuadro.
-  const escala = encuadre === "medio" ? "180%" : encuadre === "busto" ? "225%" : "94%";
-  const imagen = aspecto?.ilustracion ? (
-    <IlustracionAlumno aspecto={aspecto} vista={encuadre === "cara" || encuadre === "medio" || encuadre === "busto" ? encuadre : "cuerpo"} />
-  ) : url && fallo !== url ? (
-    <img
-      src={url}
-      alt=""
-      draggable={false}
-      decoding="async"
-      className="absolute inset-x-0 top-[3%] w-full object-contain object-top"
-      style={{ height: escala }}
-      onError={() => marcarFallo(url)}
-    />
-  ) : (vacio ?? <Silueta tam={alto * 0.8} />);
-  if (!girable || !url) {
+  const vista = encuadre==="cabeza" ? "cara" : encuadre==="medio" || encuadre==="busto" || encuadre==="cara" ? encuadre : "cuerpo";
+  const imagen = aspecto ? <RetratoTaller a={aspecto} vista={vista}/> : (vacio ?? <Silueta tam={alto*.8} />);
+  if (!girable || !aspecto) {
     return <span className={clases} style={tamano} role="img" aria-label={nombre} data-testid="personaje-2d">{imagen}</span>;
   }
   return (
@@ -362,22 +355,29 @@ export function ManiquiPrendas({
 export function FotoPersonaje({
   aspecto, nombre, tam = 40, className = "", sinMarco = false,
 }: { aspecto: Aspecto | null | undefined; nombre?: string; tam?: number; className?: string; /** Sin el marco (donde ya va otro aro). */ sinMarco?: boolean }) {
-  const url = useRetrato(aspecto ?? null, "cara", tam, tam);
-  const [fallo, marcarFallo] = useState<string>();
+  const marco = useRef<HTMLSpanElement>(null);
+  const [visible, ver] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const el=marco.current;
+    if (!el || visible) return;
+    const observador = new IntersectionObserver(([entrada]) => {
+      if(entrada.isIntersecting) { ver(true); observador.disconnect(); }
+    },{rootMargin:"180px"});
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [visible]);
   const inicial = (nombre ?? "").trim().charAt(0).toUpperCase();
   const marcoFoto = sinMarco ? null : marcoDe(aspecto);
   const dibujo = marcoFoto ? DIBUJO_MARCO[marcoFoto] : undefined;
   const dentro = dibujo ? Math.round(tam * (1 - (2 * dibujo.grosor) / 100)) : tam;
   return (
-    <span className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marcoFoto! : undefined}>
+    <span ref={marco} className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marcoFoto! : undefined}>
       <span
         className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
         style={{ width: dentro, height: dentro }}
       >
-        {aspecto?.ilustracion ? (
-          <IlustracionAlumno aspecto={aspecto} vista="cara" />
-        ) : url && fallo !== url ? (
-          <img src={url} alt="" width={dentro} height={dentro} className="h-full w-full object-cover" draggable={false} decoding="async" loading="lazy" onError={() => marcarFallo(url)} />
+        {aspecto && visible ? (
+          <RetratoTaller a={aspecto}/>
         ) : inicial ? (
           <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>
             {inicial}

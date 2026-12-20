@@ -25,6 +25,7 @@ export const COLECCION: readonly PremioColeccion[] = [
     alternativas: [{ logro: "constancia", rango: 2 }, { logro: "materias", rango: 1 }] },
   { tipo: "traje", id: "grana", nombre: "Grana", unidad: "lecciones", meta: 12,
     alternativas: [{ logro: "perfectas", rango: 2 }] },
+  { tipo: "traje", id: "ministerio", nombre: "Uniforme del Ministerio", unidad: "materias", meta: 1 },
   { tipo: "traje", id: "radio", nombre: "Radio", unidad: "materias", meta: 1,
     alternativas: [{ logro: "dias", rango: 2 }] },
   { tipo: "traje", id: "honor", nombre: "Gala de honor", unidad: "materias", meta: 3,

@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
+import { RETRATOS_ALUMNO } from "@shared/academia-retratos";
 import { COLORES_OJOS_3D, COLORES_PELO_3D, MAX_PECHO, PIELES_3D, type Aspecto } from "@shared/academia-personaje";
 import { PLAN_GESTO, POSE_DE_MANO, ROPA, ropaDe, type Ropa, type Tinte, type Traje } from "./ropa";
 import { CUELGA, accesorioDeCabeza, accesorioDeMano, banquito, cintaEstola, crearAura, materialEstola, prendedor, type Pieza } from "./accesorios";
@@ -171,13 +172,16 @@ function materialPara(nombre: string, parte: Parte | null, a: Aspecto, tex: Pide
   } else {
     m = std({ color: "#b9b2a8" });
   }
+  if(a.edadVisual===2 && ["pelo1","pelo2","cejas"].includes(nombre)) {
+    m.color.lerp(new THREE.Color("#aea7a2"),nombre==="cejas"?.18:.44);
+  }
   m.name = nombre;
   return m;
 }
 
 // ---------------------------------------------------------------- la figura
 
-const V = () => new THREE.Vector3();
+const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 /** Lo que dura un gesto (sus pasos, todos con sus segundos en los hechos a mano). */
 const duracionPlan = (plan: { pasos: { seg?: number }[] }) => plan.pasos.reduce((s, p) => s + (p.seg ?? 0), 0);
 const finito = (v: THREE.Vector3) => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
@@ -293,9 +297,11 @@ export class Figura {
       m.frustumCulled = false;
     }
     cuerpo.updateMatrixWorld(true);
+    f.expresion();
     f.medirVida();
     f.prepararUniforme();
     f.vestir();
+    f.personalizarCabeza();
     f.reposo = f.accion(POSE_DE_MANO[a.mano] ?? "Idle_Loop") ?? f.mezclador.clipAction(f.clips[0]);
     f.reposo.play();
     f.actual = f.reposo;
@@ -513,10 +519,96 @@ export class Figura {
 
   // ---- lo que lleva puesto además de la ropa
 
+  // Curvar las comisuras en coordenadas de reposo sin alterar la geometría compartida.
+  private expresion() {
+    const ojos=this.vertices(m=>(m.material as THREE.Material).name==="ojos");
+    if(!ojos.length)return;
+    const caja=new THREE.Box3().setFromPoints(ojos), centro=caja.getCenter(V());
+    const radio=(caja.max.x-caja.min.x)*.29;
+    this.cuerpo.traverse(o=>{
+      const m=o as THREE.SkinnedMesh;
+      if(!m.isSkinnedMesh)return;
+      const nombre=(m.material as THREE.Material).name;
+      if(nombre!=="piel-cabeza" && nombre!=="cejas" && m.userData.ranura!=="barba")return;
+      const g=m.geometry=m.geometry.clone();
+      this.geometrias.push(g);
+      const k=Figura.reposoDe(m), inv=k.clone().invert(),v=V();
+      const pos=g.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        v.fromBufferAttribute(pos,i).applyMatrix4(k);
+        const x=Math.abs(v.x-centro.x)/radio, y=(v.y-centro.y)/radio;
+        if(v.z<centro.z-radio)continue;
+        if(nombre==="cejas")v.y+=radio*(.09+.18*Math.exp(-x*x));
+        else {
+          const peso=Math.exp(-((x-.99)**2/.28+(y+2.13)**2/.38));
+          v.y+=radio*.21*peso;
+          v.x+=Math.sign(v.x)*radio*.05*peso;
+        }
+        v.applyMatrix4(inv);pos.setXYZ(i,v.x,v.y,v.z);
+      }
+      pos.needsUpdate=true;
+    });
+  }
+
+  private personalizarCabeza() {
+    const a=this.aspecto;
+    const cabeza=this.huesos.get("Head");
+    if(!cabeza)return;
+    const i=RETRATOS_ALUMNO.filter(r=>r.base===a.base).findIndex(r=>r.id===a.rostro);
+    const [ancho,alto,fondo]=[[1,1,1],[1.11,.94,1.04],[1.06,1.04,.95],[.94,1.1,1],[1.15,1.01,1.03],[.9,1.02,.96]][i]??[1,1,1];
+    const edad=a.edadVisual===0?1.11:a.edadVisual===2?.97:1;
+    const rot=cabeza.getWorldQuaternion(new THREE.Quaternion());
+    // El eje vertical del esqueleto puede diferir del eje Y de la escena.
+    const escala=(v:THREE.Vector3)=>{
+      v.applyQuaternion(rot);
+      return ESCALA_CABEZA*edad*Math.hypot(v.x*ancho,v.y*alto,v.z*fondo);
+    };
+    cabeza.scale.set(escala(V(1,0,0)),escala(V(0,1,0)),escala(V(0,0,1)));
+    this.alto+=.24*(edad*alto-1);
+  }
+
+  private complementos(cab:Medida) {
+    const a=this.aspecto;
+    if(!a.lentes && a.accesorio!=="gafas" && a.accesorio!=="auriculares")return;
+    const puntos=this.vertices(m=>(m.material as THREE.Material).name==="ojos");
+    if(!puntos.length)return;
+    const caja=new THREE.Box3().setFromPoints(puntos), centro=caja.getCenter(V());
+    const z=caja.max.z+.029;
+    centro.y+=.003;
+    const g=new THREE.Group();
+    const metal=new THREE.MeshStandardMaterial({color:a.accesorio==="gafas"?0xb67225:0x342135,roughness:.36,metalness:.38});
+    const cuero=new THREE.MeshStandardMaterial({color:0x312841,roughness:.68});
+    const aro=(x:number,y:number,z:number,r:number,grosor:number)=>{
+      const m=new THREE.Mesh(new THREE.TorusGeometry(r,grosor,8,40),metal);m.position.set(x,y,z);g.add(m);return m;
+    };
+    const tubo=(p:THREE.Vector3[],radio:number)=>{
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),24,radio,8,false),metal));
+    };
+    if(a.lentes||a.accesorio==="gafas"){
+      const dx=(caja.max.x-caja.min.x)*.315;
+      for(const s of [-1,1]){
+        aro(s*dx,centro.y,z,dx*.82,.0023).scale.y=.84;
+        tubo([V(s*dx*1.82,centro.y,z),V(s*cab.rx*.94,centro.y+.003,z-.024),V(s*cab.rx*.93,centro.y+.009,cab.cz)],.002);
+      }
+      tubo([V(-dx*.18,centro.y,z),V(0,centro.y+.004,z+.003),V(dx*.18,centro.y,z)],.002);
+    }
+    if(a.accesorio==="auriculares"){
+      const r=cab.rx+.014;
+      tubo([V(-r,centro.y,cab.cz),V(-r*.9,cab.arriba-.009,cab.cz),V(0,cab.arriba+.023,cab.cz),V(r*.9,cab.arriba-.009,cab.cz),V(r,centro.y,cab.cz)],.008);
+      for(const s of [-1,1]){
+        const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),cuero);
+        m.scale.set(.024,.043,.038);m.position.set(s*r,centro.y-.014,cab.cz);g.add(m);
+        aro(s*(r+.021),m.position.y,cab.cz,.016,.003).rotation.y=Math.PI/2;
+      }
+    }
+    this.atar({objeto:g,propios:[metal,cuero]},"Head");
+  }
+
   private vestir() {
     const a = this.aspecto;
     const cab = this.medirCabeza();
     this.alto = cab.arriba + 0.01;
+    this.complementos(cab);
     // en la cabeza
     const tocado = accesorioDeCabeza(a.cabeza);
     if (tocado) {
