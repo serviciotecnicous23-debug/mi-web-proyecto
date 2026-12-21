@@ -1,7 +1,7 @@
-import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Award, Check, CircleUserRound, Glasses, GraduationCap, Lock,
-  PersonStanding, RotateCcw, Shirt, Smile, UsersRound, X,
+  Check, CircleUserRound, GraduationCap, Lock,
+  PersonStanding, X,
 } from "lucide-react";
 import { abiertosDe, guardarAspecto } from "@/components/academia/logros";
 import { loginUrl } from "@/lib/login-redirect";
@@ -14,18 +14,19 @@ import {
 import { RETRATOS_ALUMNO, conRetratoAlumno, retratoAlumno, type RetratoAlumno } from "@shared/academia-retratos";
 import { COLECCION, CONJUNTOS_ALUMNO, avanceConjunto, premioAbierto, progresoColeccion, requisitoPremio } from "@shared/academia-coleccion";
 import { MiniaturaAccesorio } from "./adornos";
-import { IlustracionAlumno } from "./ilustracion";
+import { RetratoTaller } from "./retrato-taller";
+import { Medallon } from "../medallon";
 import { TEJIDOS } from "./tintas";
 import { Personalizar } from "./personalizar";
 import { Visor } from "./visor";
 import "./editor.css";
 
 const PESTANAS = [
-  { id: "personaje", nombre: "Personaje", icono: UsersRound },
-  { id: "rasgos", nombre: "Rasgos", icono: Smile },
-  { id: "trajes", nombre: "Trajes", icono: Shirt },
-  { id: "accesorios", nombre: "Accesorios", icono: Glasses },
-  { id: "prendedores", nombre: "Prendedores", icono: Award },
+  { id: "personaje", nombre: "Personaje" },
+  { id: "rasgos", nombre: "Rasgos" },
+  { id: "trajes", nombre: "Trajes" },
+  { id: "accesorios", nombre: "Accesorios" },
+  { id: "prendedores", nombre: "Prendedores" },
 ] as const;
 const VISTAS = [
   { id: "cuerpo", nombre: "De pie", icono: PersonStanding },
@@ -48,47 +49,8 @@ type Props = {
 
 const ORIGEN = "/personajes/alumno/v3/";
 
-/** Muestras de los dos cortes de ropa. El tinte se comparte con la ilustración. */
-function MiniaturaTraje({ id }: { id: string }) {
-  const tela = useId();
-  const color = id === "mision" ? "#d87526" : TEJIDOS[id];
-  const uniforme = ["mision", "radio", "honor", "graduacion"].includes(id);
-  const ribete = id === "estudio" ? "#243754" : "#fdb746";
-  return <svg className="ed-camisa" viewBox="0 0 72 72" aria-hidden="true" strokeLinejoin="round">
-    <defs>
-      <linearGradient id={tela} x1="0" x2=".8" y1="0" y2="1">
-        <stop stopColor="#fff7dd" stopOpacity=".45" />
-        <stop offset=".42" stopColor="#fff7dd" stopOpacity="0" />
-        <stop offset="1" stopColor="#190f21" stopOpacity=".35" />
-      </linearGradient>
-    </defs>
-    <path fill="#342338" d="M25 10Q36 3 47 10V28H25Z" />
-    <path fill="#fff5d7" d="M25 11Q36 18 47 11L36 41Z" />
-    {[false, true].map(derecha =>
-      <g key={String(derecha)} transform={derecha ? "translate(72 0) scale(-1 1)" : undefined}>
-        <path fill={color} stroke="#301d32" strokeWidth="1.35"
-          d="M25 10 13 15Q9 17 8 24L3 53 13 56 19 33 16 62Q25 65 36 64V31Z" />
-        <path fill={"url(#" + tela + ")"} d="M25 10 13 15Q9 17 8 24L3 53 13 56 19 33 16 62Q25 65 36 64V31Z" />
-        <path fill="#201627" opacity=".4" d="M11 53 18 25 20 35 16 44 13 55Z" />
-        <path fill="none" stroke={ribete} strokeWidth="2" d="M5 49 14 52M18 59 35 61" />
-        {uniforme ? <>
-          <path fill={color} stroke="#ffce74" strokeWidth="1.2" d="M25 8 18 20 24 20 22 24 36 33Z" />
-          <path stroke={ribete} strokeWidth="2.8" d="M11 17 21 13" />
-          <path fill="#3c221c" stroke="#db9848" d="M17 47 36 49 36 55 17 53Z" />
-          <path fill={color} stroke="#f3c785" d="M22 33 30 34 29 42 21 41Z" />
-          <circle cx="25.5" cy="36" r="1.5" fill="#ffce74" />
-        </> : <>
-          <path fill={color} stroke={ribete} strokeWidth="1.6" d="M26 9Q15 6 17 17L36 30Z" />
-          <path stroke="#f9efd9" strokeWidth="1.4" d="M29 25V38" />
-          <path stroke={ribete} strokeWidth="2.5" d="M21 52 28 46" />
-        </>}
-      </g>)}
-    <path stroke={ribete} strokeWidth="1.7" d="M36 31V63" />
-    {uniforme && <>
-      <path fill="none" stroke="#ffce74" strokeWidth="2" d="M32 49H40V55H32Z" />
-      <circle cx="36" cy="39" r="2" fill="#ffce74" />
-    </>}
-  </svg>;
+function Muestra({ a, vista }: { a: Aspecto; vista: string }) {
+  return <span className="ed-miniatura"><RetratoTaller a={a} vista={vista}/></span>;
 }
 
 function conBase(a: Aspecto, modelo: RetratoAlumno): Aspecto {
@@ -177,7 +139,7 @@ function Premios({ seccion, a, r, prueba, requisito, cambiar, probar, verVista }
         nombre: traje.nombre + " · " + accesorio.nombre,
         cambio: activa ? { traje: "original", accesorio: "nada" } : { traje: traje.id, accesorio: accesorio.id },
         texto: falta.map(p => requisitoPremio(p) + " (" + progreso[p.unidad] + " / " + p.meta + ")").join(" · "),
-        pct, muestra: <><MiniaturaTraje id={traje.id} /><span className="ed-complemento"><MiniaturaAccesorio id={accesorio.id} tam={34} /></span></>,
+        pct, muestra: <Muestra a={{ ...a, traje: traje.id, accesorio: accesorio.id }} vista="busto"/>,
       });
     }
   } else if (tipo === "traje" || tipo === "accesorio") {
@@ -193,8 +155,7 @@ function Premios({ seccion, a, r, prueba, requisito, cambiar, probar, verVista }
         texto: abierta ? "" : requisitoPremio(p),
         pct: p.meta > 0 ? avance / p.meta : null,
         avance: avance + " / " + p.meta,
-        muestra: tipo === "accesorio" ? <MiniaturaAccesorio id={p.id} tam={58} />
-          : <img className="taller-traje" src={"/personajes/taller/"+p.id+".webp"} alt=""/>,
+        muestra: <Muestra a={{ ...a, [tipo]: p.id }} vista={tipo==="traje" ? "torso" : p.id==="insignia" ? "busto" : "cara"}/>,
       });
     }
   } else {
@@ -210,12 +171,13 @@ function Premios({ seccion, a, r, prueba, requisito, cambiar, probar, verVista }
         ...detalle, id: "prenda-" + p.id, nombre: origen ? "Original" : p.nombre, activa, cambio, manual: true,
         abierta: prendaAbierta(p, abiertos),
         muestra: tipo === "pecho" ? <MiniaturaAccesorio id={p.id} tam={56} />
-          : <img className="taller-traje" src={"/personajes/taller/"+p.id.replace(":","-")+".webp"} alt=""/>,
+          : <Muestra a={{ ...a, ...cambio }} vista="piernas"/>,
       });
     }
   }
   const lleno = tipo === "pecho" && a.pecho.length >= MAX_PECHO;
   function elegir(op: Opcion) {
+    if (tipo==="traje" || tipo==="conjuntos" || tipo==="piernas" || tipo==="pies") verVista("cuerpo");
     if (tipo==="accesorio") verVista(op.cambio.accesorio==="insignia" ? "busto" : "cara");
     if (!op.abierta) return probar(op.id === prueba?.id ? null : op);
     if (op.activa && op.manual && tipo !== "pecho") return probar(null);
@@ -320,10 +282,16 @@ export function EditorAlumno({ r, baseInicial, requisito }: Props) {
       <div className="ed-opciones">
         <h1>Mi personaje</h1><p>Arrastra para girar · 360°</p>
         <div className="ed-tabs" role="group" aria-label="Qué quieres cambiar">
-          {PESTANAS.map(({ id, nombre, icono: Icono }) =>
+          {PESTANAS.map(({ id, nombre }) =>
             <button type="button" key={id} data-testid={"editor-tab-" + id} aria-pressed={pestana === id} onClick={() => {
               abrir(id); probar(null); ver(id === "personaje" ? "busto" : id === "rasgos" || id === "accesorios" ? "cara" : id === "prendedores" ? "busto" : "cuerpo");
-            }}><Icono />{nombre}</button>)}
+            }}>
+              <span className="ed-icono-tab" aria-hidden>
+                {id==="prendedores" ? <Medallon motivo="Medal" tam={28}/> :
+                 id==="accesorios" ? <MiniaturaAccesorio id="corona" tam={30}/> :
+                 <RetratoTaller a={a} vista={id==="personaje"?"busto":id==="rasgos"?"cara":"torso"}/>}
+              </span>{nombre}
+            </button>)}
         </div>
         <div key={pestana} className="ed-herramientas">
         {pestana === "personaje" ? <Personalizar a={a} cambiar={cambiar} />
