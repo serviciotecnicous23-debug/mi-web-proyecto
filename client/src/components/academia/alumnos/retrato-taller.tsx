@@ -13,6 +13,7 @@ function liberar(){
 export function RetratoTaller({a,vista="cara"}:{a:Aspecto;vista?:string}){
  const key=huellaAspecto(a)+"/"+vista;
  const [url,actualizar]=useState(cache.get(key));
+ const [fallo,marcarFallo]=useState(false);
  const ref=useRef<HTMLSpanElement>(null);
  useEffect(()=>{
   let fin=false;
@@ -31,8 +32,9 @@ export function RetratoTaller({a,vista="cara"}:{a:Aspecto;vista?:string}){
     cache.set(key,src);actualizar(src);
     clearTimeout(descanso);descanso=setTimeout(liberar,30000);
     await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
-   }).catch(liberar);
+   }).catch(()=>{liberar();if(!fin)marcarFallo(true)});
   };
+  marcarFallo(false);
   actualizar(cache.get(key));
   if(!window.IntersectionObserver){render();return ()=>{fin=true}}
   const obs=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){obs.disconnect();render()}},{rootMargin:"120px"});
@@ -40,6 +42,6 @@ export function RetratoTaller({a,vista="cara"}:{a:Aspecto;vista?:string}){
   return ()=>{fin=true;obs.disconnect()};
  },[key]);
  return <span ref={ref} style={{display:"block",width:"100%",height:"100%"}}>
- {url?<img alt="" src={url} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<IlustracionAlumno aspecto={a} vista={vista==="cara"?"foto":"cuerpo"}/>}
+ {url?<img alt="" src={url} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:fallo?<IlustracionAlumno aspecto={a} vista={vista==="cara"?"foto":"cuerpo"}/>:<span className="miniatura-pendiente" aria-hidden/>}
  </span>;
 }
