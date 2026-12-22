@@ -16,7 +16,7 @@ const X = (x: number) => 200 - x;
 
 /** La cabeza se dibuja un poco más chica que su trazo, desde el cuello (así se ve menos infantil). */
 const TAM_CABEZA = 0.92;
-const ESCALA_CABEZA = `translate(100 106) scale(${TAM_CABEZA}) translate(-100 -106)`;
+export const ESCALA_CABEZA = `translate(100 106) scale(${TAM_CABEZA}) translate(-100 -106)`;
 
 /** Las medidas de cada base: ellos con los hombros un poco más anchos. */
 export function medidasAlumno(mujer: boolean): Medidas {
@@ -838,6 +838,86 @@ function peinado(id: string, c: string, p: Pinceles, capucha: boolean): Peinado 
   }
 }
 
+// ---------------------------------------------------------------- lo de la cabeza y los hombros, en el marco de esta figura
+
+/** La capucha de atrás, en el marco de la cabeza (dentro de su escala). */
+export const CAPUCHA_ATRAS = "M54 78C50 44 70 16 100 15C130 16 150 44 146 78C146 92 142 104 134 114L66 114C58 104 54 92 54 78Z";
+
+/** Lo de la cabeza: la capucha de atrás (va dentro de la escala de la cabeza) y lo que va encima del pelo (fuera de
+ *  ella). La figura pintada lo usa también, llevado a su cabeza, mientras eso no esté pintado. */
+export function prendasCabeza(id: string, p: Pinceles): { atras: Nodo | null; encima: Nodo[] } {
+  const capucha = CAPUCHAS[id];
+  if (!capucha) return { atras: null, encima: enCabeza(id, p) };
+  const capuchaG = p.lineal(claro(capucha, 0.12), oscuro(capucha, 0.18), 0.3, 0, 0.7, 1);
+  return {
+    atras: el("path", {
+      d: CAPUCHA_ATRAS,
+      fill: capuchaG,
+      stroke: borde(capucha),
+      "stroke-width": 1.6,
+    }),
+    encima: [
+      el("path", {
+        d: "M60 82C58 50 74 26 100 25C126 26 142 50 140 82C138.4 87 136.6 89 134 91C134 62 120 40 100 39C80 40 66 62 66 91C63.4 89 61.6 87 60 82Z",
+        fill: capuchaG,
+        stroke: borde(capucha),
+        "stroke-width": 1.4,
+      }),
+      ...enCabeza(id, p),
+    ],
+  };
+}
+
+/** Lo que va sobre los hombros (la hombrera, las estolas), en el marco del torso de esta figura. */
+export function prendasHombros(id: string, p: Pinceles): Nodo[] {
+  const out: Nodo[] = [];
+  if (id === "hombros:hombrera") {
+    out.push(
+      el("path", {
+        d: "M124 124L76 196",
+        stroke: "#4e3320",
+        "stroke-width": 5.6,
+        "stroke-linecap": "round",
+      }),
+      el("path", {
+        d: "M124 124L76 196",
+        stroke: "#7a5233",
+        "stroke-width": 3.6,
+        "stroke-linecap": "round",
+      }),
+      el("path", {
+        d: "M119 112C130 106.6 143.6 113 144.4 126.4C138 123.6 130 124 123.4 128.6C121.6 122.4 120.6 117.4 119 112Z",
+        fill: p.lineal("#a0714a", "#5e3d24"),
+        stroke: "#3d2615",
+        "stroke-width": 1.2,
+      }),
+    );
+  }
+  const estola = ESTOLAS[id];
+  if (estola) {
+    const [c1, c2] = estola;
+    for (const d of [
+      "M91.6 110C90 130 88.4 160 87.6 198L95.8 198C96 160 97 130 98.6 112Z",
+      "M108.4 110C110 130 111.6 160 112.4 198L104.2 198C104 160 103 130 101.4 112Z",
+    ]) {
+      out.push(
+        el("path", {
+          d,
+          fill: p.lineal(claro(c1, 0.15), oscuro(c1, 0.15)),
+          stroke: c2,
+          "stroke-width": 1.3,
+          "stroke-linejoin": "round",
+        }),
+      );
+    }
+    out.push(
+      g({ transform: "translate(91.8 188) scale(0.34)" }, el("path", { d: LLAMITA, fill: c2 })),
+      g({ transform: "translate(108.2 188) scale(0.34)" }, el("path", { d: LLAMITA, fill: c2 })),
+    );
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- lo que va en la cabeza
 
 function enCabeza(id: string, p: Pinceles): Nodo[] {
@@ -1342,50 +1422,7 @@ export function figuraAlumno(a: Aspecto): Figura {
     }
 
     // lo que va sobre los hombros
-    if (a.hombros === "hombros:hombrera") {
-      ropa.push(
-        el("path", {
-          d: "M124 124L76 196",
-          stroke: "#4e3320",
-          "stroke-width": 5.6,
-          "stroke-linecap": "round",
-        }),
-        el("path", {
-          d: "M124 124L76 196",
-          stroke: "#7a5233",
-          "stroke-width": 3.6,
-          "stroke-linecap": "round",
-        }),
-        el("path", {
-          d: "M119 112C130 106.6 143.6 113 144.4 126.4C138 123.6 130 124 123.4 128.6C121.6 122.4 120.6 117.4 119 112Z",
-          fill: p.lineal("#a0714a", "#5e3d24"),
-          stroke: "#3d2615",
-          "stroke-width": 1.2,
-        }),
-      );
-    }
-    const estola = ESTOLAS[a.hombros];
-    if (estola) {
-      const [c1, c2] = estola;
-      for (const d of [
-        "M91.6 110C90 130 88.4 160 87.6 198L95.8 198C96 160 97 130 98.6 112Z",
-        "M108.4 110C110 130 111.6 160 112.4 198L104.2 198C104 160 103 130 101.4 112Z",
-      ]) {
-        ropa.push(
-          el("path", {
-            d,
-            fill: p.lineal(claro(c1, 0.15), oscuro(c1, 0.15)),
-            stroke: c2,
-            "stroke-width": 1.3,
-            "stroke-linejoin": "round",
-          }),
-        );
-      }
-      ropa.push(
-        g({ transform: "translate(91.8 188) scale(0.34)" }, el("path", { d: LLAMITA, fill: c2 })),
-        g({ transform: "translate(108.2 188) scale(0.34)" }, el("path", { d: LLAMITA, fill: c2 })),
-      );
-    }
+    ropa.push(...prendasHombros(a.hombros, p));
 
     // los botones y medallas (hasta tres), del lado del corazón
     const lugares: [number, number][] = [
@@ -1471,7 +1508,7 @@ export function figuraAlumno(a: Aspecto): Figura {
     const oreja = "M65 66C59 63.5 55.6 68 56.6 74C57.6 80 61 83.6 66 81.4Z";
     const orejaD = "M135 66C141 63.5 144.4 68 143.4 74C142.4 80 139 83.6 134 81.4Z";
     const pelado = peinado(a.pelo, pelo, p, !!capucha);
-    const capuchaG = capucha ? p.lineal(claro(capucha, 0.12), oscuro(capucha, 0.18), 0.3, 0, 0.7, 1) : "";
+    const prendas = prendasCabeza(a.cabeza, p);
     const barba =
       !m && a.barba
         ? {
@@ -1500,14 +1537,7 @@ export function figuraAlumno(a: Aspecto): Figura {
       vivo(f0, "cabeza"),
       g(
         { transform: ESCALA_CABEZA },
-        capucha
-          ? el("path", {
-              d: "M54 78C50 44 70 16 100 15C130 16 150 44 146 78C146 92 142 104 134 114L66 114C58 104 54 92 54 78Z",
-              fill: capuchaG,
-              stroke: borde(capucha),
-              "stroke-width": 1.6,
-            })
-          : null,
+        prendas.atras,
         el("path", {
           d: oreja,
           fill: pielG,
@@ -1568,15 +1598,7 @@ export function figuraAlumno(a: Aspecto): Figura {
           barba?.bigote ?? null,
         ),
         g(vivo(f0, "peloFrente"), pelado.frente),
-        capucha
-          ? el("path", {
-              d: "M60 82C58 50 74 26 100 25C126 26 142 50 140 82C138.4 87 136.6 89 134 91C134 62 120 40 100 39C80 40 66 62 66 91C63.4 89 61.6 87 60 82Z",
-              fill: capuchaG,
-              stroke: borde(capucha),
-              "stroke-width": 1.4,
-            })
-          : null,
-        enCabeza(a.cabeza, p),
+        prendas.encima,
       ),
       signos(f0),
     );

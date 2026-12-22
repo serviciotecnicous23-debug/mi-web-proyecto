@@ -118,8 +118,8 @@ test("el dibujo sale completo, sin números rotos, para todos y en todos los est
 });
 
 test("cada pieza que se mueve está en el dibujo (y no hay piezas huérfanas)", () => {
-  // (la estola todavía no está pintada: este alumno se ve con el de formas, que es el que se revisa aquí)
-  for (const q of [{ tipo: "alumno", aspecto: A("m", { mano: "mano:cayado", aura: "aura:brasas", torso: "torso:uniforme", hombros: "hombros:estola" }) }, { tipo: "llama" }] as Quien[]) {
+  // (con el peinado de la otra figura este alumno se ve con el de formas, que es el que se revisa aquí)
+  for (const q of [{ tipo: "alumno", aspecto: A("m", { mano: "mano:cayado", aura: "aura:brasas", torso: "torso:uniforme", pelo: "raya" }) }, { tipo: "llama" }] as Quien[]) {
     const fig = figuraDe(q);
     const c = canalesQuietos(fig.m, "celebra");
     c.confeti = 0.5;
@@ -183,11 +183,18 @@ function muestraPintada(): Aspecto[] {
   return out;
 }
 
-test("el pintado se usa cuando todo lo que lleva ya está pintado (y si no, el de formas)", () => {
+test("el pintado se usa siempre que el peinado es de su figura (lo de la cabeza y los hombros va encima, del de formas)", () => {
   for (const base of ["h", "m"] as const) {
     assert.equal(figuraDe({ tipo: "alumno", aspecto: aspectoInicial(base) }).pintada, true, base);
-    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { cabeza: "cabeza:olivo" }) }).pintada, `${base} con olivo`);
-    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { hombros: "hombros:estola" }) }).pintada, `${base} con estola`);
+    for (const cabeza of ["cabeza:cinta", "cabeza:capucha", "cabeza:capucha-arena", "cabeza:olivo", "cabeza:diadema", "cabeza:birrete"])
+      for (const hombros of ["hombros:nada", "hombros:hombrera", "hombros:estola", "hombros:estola-honor"]) {
+        const fig = figuraDe({ tipo: "alumno", aspecto: A(base, { cabeza, hombros }) });
+        assert.equal(fig.pintada, true, `${base} ${cabeza} ${hombros}`);
+        const svg = svgTexto(fig, canalesQuietos(fig.m, "saluda"), 1, { prefijo: "t", encuadre: "cuerpo" });
+        assert.ok(!/NaN|undefined|Infinity|\[object/.test(svg), `${base} ${cabeza} ${hombros}`);
+      }
+    // (el peinado de la otra figura todavía no está pintado sobre esta cabeza)
+    assert.ok(!figuraDe({ tipo: "alumno", aspecto: A(base, { pelo: base === "h" ? "largo" : "raya" }) }).pintada, `${base} con el peinado de la otra figura`);
   }
   for (const a of muestraPintada()) assert.equal(figuraDe({ tipo: "alumno", aspecto: a }).pintada, true, JSON.stringify(a));
 });
