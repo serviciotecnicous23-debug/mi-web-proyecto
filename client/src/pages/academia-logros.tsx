@@ -1,10 +1,11 @@
-// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio (en 3D desde el 9-dic y vivo en 2D desde el 17-dic), la vitrina para
+// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio, la vitrina para
 // mostrar en el cuadro de honor, lo que viene, los 16 logros con sus 5 rangos y los especiales. Los logros no cambian la
 // nota.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Flame, Lock, Shirt, Trophy } from "lucide-react";
+import { ArrowRight, CircleUserRound, Lock } from "lucide-react";
+import { Medallon } from "@/components/academia/medallon";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
@@ -73,7 +74,7 @@ export default function AcademiaLogros() {
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
         <Volver a="/academia/practicar" texto="Practicar" />
         <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
-          <Trophy className="w-8 h-8 text-ac-oro" /> Mis logros
+          <Medallon tam={44} /> Mis logros
         </h1>
 
         {!conSesion ? (
@@ -101,25 +102,23 @@ export default function AcademiaLogros() {
                   alto={210}
                   ancho={130}
                   girable
-                  etiqueta="Tu personaje de estudio. Tócalo y te saluda."
+                  etiqueta="Tu personaje de estudio"
                 />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Tu personaje de estudio</p>
                 <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ac-pri-suave px-2.5 py-1 text-sm font-bold">
-                  <Flame className="w-4 h-4 text-ac-fuego" fill="currentColor" fillOpacity={0.3} /> {r.fuego.nombre}
+                  <Medallon motivo="Flame" nivel={5} tam={24} /> {r.fuego.nombre}
                 </p>
                 <p className="mt-3 text-3xl font-black leading-none" data-testid="logros-total">{r.total}</p>
                 <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
                 {altos > 0 && <p className="mt-1 text-xs text-muted-foreground">{altos === 1 ? "1 logro en Oro o más" : `${altos} logros en Oro o más`}</p>}
                 <Link href="/academia/personaje" className="ac-btn mt-3 flex w-full min-h-[44px] px-3 gap-1.5 text-[13px] whitespace-nowrap" data-testid="ir-vestidor">
-                  <Shirt className="w-4 h-4 shrink-0" /> {r.aspecto ? "Vestir personaje" : "Crear personaje"}
+                  <CircleUserRound className="w-4 h-4 shrink-0" /> {r.aspecto ? "Mi personaje" : "Crear personaje"}
                 </Link>
-                {!r.aspecto ? (
-                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-crear">Elige si eres hombre o mujer y hazlo a tu manera.</p>
-                ) : r.aspectoAuto ? (
-                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-auto">Se viste solo con lo que ganas.</p>
-                ) : null}
+                {!r.aspecto && (
+                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-crear">Tu personaje de estudio te acompaña en la academia. Puedes cambiarlo cuando quieras.</p>
+                )}
               </div>
             </motion.section>
 
@@ -127,8 +126,7 @@ export default function AcademiaLogros() {
               <div className="mt-3 rounded-2xl bg-ac-casi-f border border-ac-casi-b/50 p-3 text-sm" data-testid="logros-bienvenida">
                 <p className="font-bold">¡Llegaron los logros!</p>
                 <p className="text-muted-foreground">
-                  {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}{" "}
-                  <span>{r.aspecto && r.aspectoAuto ? "Tu personaje ya se puso lo mejor que ganaste." : "Cada uno abre ropa y cosas para tu personaje."}</span>
+                  {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}
                 </p>
               </div>
             )}

@@ -1,0 +1,261 @@
+/* La portada y el salón comparten color y ritmo sin cambiar otros cursos. */
+.campus-portada,.campus-salon,.campus-acceso,.campus-tour {
+ --vino:#33204d;--miel:#ffcb69;--tinta:var(--ac-texto,#322442);--papel:var(--ac-sup,#fff);
+ --lila:var(--ac-pri-suave,#eee5ff);--acento:var(--ac-pri-texto,#6434b0);
+ --trazo:color-mix(in srgb,var(--tinta) 13%,transparent);
+ --sombra:0 4px 0 color-mix(in srgb,var(--tinta) 7%,transparent),0 12px 28px -21px #32195755;
+ --tit:var(--font-ac-titulo,"Segoe UI",system-ui,sans-serif);
+}
+.campus-marco{max-width:1152px;margin:auto;padding:22px 16px 4px}
+.campus-hero,.campus-saludo,.campus-acceso .campus-patio{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:var(--vino);box-shadow:0 12px 30px -18px #32144d78}
+.campus-patio{position:absolute;inset:0 0 0 39%;background:url('/personajes/alumno/v3/patio.webp') center 59% / cover;overflow:hidden}
+.campus-patio:before,.campus-compania:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#33204d 0%,#33204de6 15%,#33204d55 42%,transparent 73%)}
+.campus-maestro,.campus-leon{display:block;position:absolute;bottom:0;left:54%;transform:translateX(-50%);filter:drop-shadow(0 7px 9px #39102240)}
+.campus-leon{left:83%;bottom:3%}
+.campus-lucero{position:absolute;left:76%;top:14%;width:32px;height:32px;color:#ffec96;fill:#ffca5c;filter:drop-shadow(0 1px 3px #92420d)}
+.campus-presentacion{position:relative;width:57%;color:#fff;padding:clamp(26px,3.5vw,50px);padding-right:0;pointer-events:none}
+.campus-kicker,.campus-acciones,.campus-cta,.campus-secundario,.campus-ayuda,.campus-omitir,.campus-tour button,.campus-atajos button{display:flex;align-items:center;justify-content:center;gap:9px}
+.campus-kicker{justify-content:flex-start;color:#ffdfa2;font:800 12px/1.35 var(--tit);letter-spacing:1.35px;text-transform:uppercase}
+.campus-hero .campus-presentacion h1{font:900 clamp(40px,5.2vw,68px)/1.01 var(--tit);letter-spacing:-.04em;color:white;margin:18px 0 16px;text-wrap:balance}
+.campus-hero .campus-presentacion h1 span{display:block;font-size:.82em;color:#ffd283}
+.campus-presentacion>p{color:#f5ecff;line-height:1.6;max-width:430px;font-size:17px}
+.campus-acciones{justify-content:flex-start;flex-wrap:wrap;gap:12px;margin:23px 0;pointer-events:auto}
+.campus-hero .campus-cta,.campus-hero .campus-secundario{border-radius:15px;padding:12px 17px;min-height:49px;font:800 15px/1.25 var(--tit);text-decoration:none;text-align:center}
+.campus-hero .campus-cta{background:linear-gradient(#ffdc8c,#ffbb48);color:#392042;box-shadow:0 4px #c87226,inset 0 1px #fff6c2}
+.campus-hero .campus-secundario{background:#30204399;color:white;border:1px solid #ffffff68;box-shadow:0 3px #16092870}
+.campus-presentacion blockquote{color:#f3e8ff;font:italic 16px/1.5 Georgia,serif;margin:0;max-width:455px}
+.campus-presentacion cite{display:inline-block;color:#ffdb99;font:700 12px var(--tit)}
+.campus-buscar{display:flex;gap:22px;align-items:center;justify-content:space-between;margin:26px 0 18px}
+.campus-buscar h2,.campus-salon h2[id^=salon-]{font:850 23px/1.25 var(--tit);letter-spacing:-.025em}
+.campus-buscar p{font-size:14px;color:var(--ac-texto-2);margin-top:3px}
+.campus-buscar form{margin:0;flex:1;max-width:560px}
+.campus-buscar input{border-radius:18px;background:var(--papel);box-shadow:var(--sombra);min-height:54px;padding-right:98px}
+.campus-cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.campus-cifras .campus-cifra{display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:14px;padding:16px;border:1px solid var(--trazo);background:var(--papel);box-shadow:var(--sombra);border-radius:21px}
+.campus-insignia{display:grid;place-items:center;width:53px;height:53px;border-radius:18px;background:linear-gradient(145deg,#9260e0,#562da6);color:#fff;grid-row:1/4;box-shadow:inset 0 -4px #29174830,inset 0 2px #fff4}
+.campus-nivel:nth-child(2) .campus-insignia{background:linear-gradient(145deg,#2fb69f,#0d7168)}
+.campus-cifra .data-label{letter-spacing:.045em;opacity:1;font-size:11px}
+.campus-cifra>span:last-child{font-size:12px;font-weight:650;opacity:1}
+.campus-cifra .fire-text{background:none;color:var(--tinta);-webkit-text-fill-color:currentColor}
+.campus-portada .campus-nivel{border-radius:21px;background:var(--papel);border:1px solid var(--trazo);box-shadow:var(--sombra)}
+.campus-nivel>button[aria-expanded=true]{background:linear-gradient(115deg,var(--lila),transparent)}
+.campus-insignia{font:900 25px var(--tit);flex:none}
+.campus-portada [data-testid^="materia-"]{background:var(--papel);border-radius:18px;border:1px solid var(--trazo);box-shadow:var(--sombra)}
+.campus-portada [data-testid^="materia-"]:hover,.campus-cifras .campus-cifra:hover{border-color:var(--acento)}
+.campus-portada #metodo ol>li{border-radius:22px;box-shadow:var(--sombra);background:var(--papel)}
+.campus-portada #metodo ol>li>.data-label{margin-top:12px}
+.campus-portada #especialidades>div>button{min-height:46px;height:auto;text-wrap:wrap;border-radius:14px}
+.campus-portada #plan,.campus-portada #metodo{scroll-margin-top:86px}
+.campus-acceso{padding-block:30px}
+.campus-acceso .campus-patio{inset:auto;height:225px}
+.campus-acceso .campus-patio:before{display:none}
+.campus-acceso .campus-maestro{left:42%}
+.campus-acceso .campus-leon{left:70%}
+.campus-saludo{display:grid;grid-template-columns:1.25fr 1fr;background:linear-gradient(125deg,#23173c,#44215e 66%)}
+.campus-saludo header[data-testid]{background:none;border-radius:0;padding:25px;z-index:1}
+.campus-saludo [data-testid=salon-cifras] li{padding:12px 14px;background:#ffffff15;border-radius:16px}
+.campus-saludo [data-testid=salon-cifras] li>span:first-child{font-size:23px;margin-bottom:4px}
+.campus-compania{position:relative;display:flex;align-items:end;isolation:isolate;background:url('/personajes/alumno/v3/patio.webp') center 60% /cover}
+.campus-compania:before{background:linear-gradient(90deg,#42215c,transparent 34%)}
+.campus-compania [data-testid=escena-salon]{border:0;border-radius:0;background:transparent;box-shadow:none}
+.campus-compania .ac-escena-luz,.campus-compania .ac-mesa{opacity:0}
+.campus-compania .ac-globo{color:#3a2841;background:#fffbef;box-shadow:0 5px 0 #5c342d2b}
+.campus-atajos{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:15px 0}
+.campus-atajos button,.campus-salon [data-testid=salon-herramienta]{border:1px solid var(--trazo);background:var(--papel);border-radius:16px;min-height:55px;font:800 15px/1.3 var(--tit);box-shadow:var(--sombra);padding:9px}
+.campus-salon h2[id]{scroll-margin-top:92px}
+.campus-salon [data-testid=salon-lo-que-sigue]{background:radial-gradient(ellipse at 89% 30%,#ffd98546,transparent 45%),linear-gradient(120deg,var(--lila),var(--papel));border:1px solid color-mix(in srgb,var(--acento) 23%,transparent);box-shadow:var(--sombra)}
+.campus-salon [data-testid=salon-sigue-maestro]{background:linear-gradient(145deg,#ffe6a5,#ffd99655);border-radius:58px 58px 18px 18px;overflow:hidden}
+.campus-salon [data-testid=salon-sigue-maestro]>span{background:var(--papel);display:block;text-align:center;width:100%;padding:3px}
+.campus-salon [data-testid=salon-continuar]{white-space:normal;height:auto;min-height:50px;font:800 16px/1.3 var(--tit);padding-block:10px;border-radius:16px}
+.campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:106px;justify-content:center}
+.campus-salon .glass-card{border-radius:20px;border:1px solid var(--trazo);box-shadow:var(--sombra)}
+.campus-agenda [data-testid=salon-para-hoy] a{padding-block:15px}
+.campus-agenda [data-testid=salon-para-hoy] a:hover{color:var(--acento)}
+@media(min-width:900px){
+ .campus-agenda{display:grid;grid-template-columns:1.09fr 1fr;gap:24px;align-items:start}
+ .campus-agenda>div:nth-child(2) section{margin-top:16px}
+ .campus-agenda [data-testid=salon-lo-que-sigue]{padding:25px;min-height:238px}
+ .campus-agenda [data-testid=salon-continuar]{width:100%}
+ .campus-salon [aria-labelledby=salon-materias]{margin-top:32px}
+}
+.campus-guia{display:flex;align-items:center;justify-content:end;gap:14px;margin-top:12px}
+.campus-guia.bienvenida{background:linear-gradient(105deg,var(--lila),var(--papel));border:1px solid var(--trazo);border-radius:19px;padding:12px 16px}
+.campus-guia>div{flex:1}
+.campus-guia strong{font:800 16px var(--tit)}
+.campus-guia p{font-size:14px;line-height:1.4;color:var(--ac-texto-2)}
+.campus-ayuda,.campus-omitir{font:750 14px/1.3 var(--tit);color:var(--acento);min-height:42px;padding:7px 12px;border-radius:14px}
+.campus-ayuda svg,.campus-omitir svg{width:19px;height:19px}
+.bienvenida .campus-ayuda,.campus-tour .campus-sig{background:#6632b2;color:white;box-shadow:0 3px #442078}
+.campus-omitir:hover,.campus-tour button:not(.campus-sig):hover{background:#7c45af15}
+.campus-tour{position:fixed;inset:auto;width:min(430px,calc(100vw - 20px));margin:0;padding:0;overflow:visible;border:none;background:transparent;color:var(--tinta);max-width:none;max-height:none}
+.campus-tour::backdrop{background:transparent}
+html:has(.campus-tour[open]){overflow:hidden}
+.campus-foco{position:fixed;pointer-events:none;border-radius:17px;outline:3px solid #ffcf66;box-shadow:0 0 0 9999px #100922bb}
+.campus-ficha{position:relative;background:var(--papel);border:1px solid var(--trazo);border-radius:24px;padding:11px 18px 18px;box-shadow:0 12px 54px #0e05205c;max-height:calc(100dvh - 16px);overflow:auto}
+.campus-turno,.campus-pasos{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.campus-turno span{color:var(--acento);font:800 14px var(--tit)}
+.campus-tour button{font:750 14px/1.2 var(--tit);min-height:42px;min-width:42px;padding:7px 10px;border-radius:13px}
+.campus-explica{display:grid;grid-template-columns:99px 1fr;gap:15px;align-items:center;padding-block:7px 18px}
+.campus-interprete{border-radius:52px 52px 16px 16px;overflow:hidden;background:linear-gradient(#ffdc98,#fff1c9)}
+.campus-explica h2{font:850 21px/1.18 var(--tit);margin:0 0 6px}
+.campus-explica p{font-size:15px;line-height:1.45}
+.campus-pasos>div{flex:1;display:flex;gap:5px}
+.campus-pasos i{width:12px;height:7px;border-radius:9px;background:var(--trazo)}
+.campus-pasos .lleno{background:var(--acento)}
+.campus-tour .campus-sig{padding-inline:16px}
+.campus-tour button:focus-visible,.campus-guia button:focus-visible,.campus-salon button:focus-visible,.campus-hero a:focus-visible{outline:3px solid #ee9c22;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ .campus-lucero{animation:campus-brillo 4s ease-in-out infinite}
+ .campus-presentacion,.campus-interprete,.campus-ficha{animation:campus-aparece .36s ease-out both}
+ .campus-cta,.campus-secundario,.campus-atajos button,.campus-ayuda,.campus-sig,.campus-insignia{transition:transform .18s ease,filter .18s ease}
+ .campus-atajos button:hover,.campus-cta:hover,.campus-secundario:hover,.campus-ayuda:hover,.campus-sig:hover{transform:translateY(-2px);filter:brightness(1.06)}
+ .campus-atajos button:active,.campus-cta:active,.campus-secundario:active,.campus-ayuda:active,.campus-sig:active{transform:translateY(2px)}
+ .campus-nivel>button:hover .campus-insignia{transform:rotate(-5deg) scale(1.06)}
+ .campus-salon h2[tabindex]:focus{animation:campus-destino 1.35s}
+}
+@keyframes campus-aparece{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes campus-brillo{50%{transform:rotate(15deg) scale(.76);opacity:.68}}
+@keyframes campus-destino{30%{color:var(--acento);transform:translateX(5px)}}
+@media(max-width:960px){
+ .campus-cifras .campus-cifra{column-gap:9px;padding:12px}
+ .campus-cifra .campus-pieza{width:40px}
+ .campus-buscar form{max-width:460px}
+ .campus-saludo header[data-testid]{padding:17px}
+ .campus-saludo [data-testid=salon-cifras] li{padding:10px}
+}
+@media(max-width:759px){
+ .campus-marco{padding-top:12px}
+ .campus-hero,.campus-saludo{border-radius:22px}
+ .campus-hero .campus-patio{position:relative;inset:auto;height:165px;background-position:center 55%}
+ .campus-hero .campus-patio:before{background:linear-gradient(0deg,#33204d,transparent 32%)}
+ .campus-maestro{left:48%}.campus-leon{left:75%}
+ .campus-presentacion{width:auto;margin-top:0;padding:9px 20px 20px}
+ .campus-kicker{font-size:10px;letter-spacing:.85px}
+ .campus-hero .campus-presentacion h1{margin:9px 0 12px;font-size:clamp(30px,8.8vw,42px)}
+ .campus-presentacion>p{font-size:15px;line-height:1.42;max-width:none}
+ .campus-acciones{gap:9px;margin:16px 0}
+ .campus-hero .campus-cta,.campus-hero .campus-secundario{flex:1 1 131px;min-height:47px;font-size:13px;padding:9px 7px}
+ .campus-presentacion blockquote{font-size:14px;line-height:1.35}
+ .campus-cifras{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .campus-buscar{display:block;margin:23px 0 16px}
+ .campus-buscar form{max-width:none;margin-top:10px}
+ .campus-buscar input{font-size:16px;padding-left:40px}
+ .campus-cifra .data-label{letter-spacing:0;font-size:10px}
+ .campus-cifra>span:last-child{grid-column:1/-1}
+ .campus-cifra .campus-pieza{grid-row:1/3}
+ .campus-guia.bienvenida{display:grid;grid-template-columns:42px 1fr 32px;padding:12px;gap:8px 11px}
+ .campus-guia.bienvenida .campus-ayuda{grid-column:2/4;justify-self:start}
+ .campus-guia .campus-omitir{grid-column:3;grid-row:1;padding:3px}
+ .campus-guia p{font-size:13px}
+ .campus-portada .campus-nivel>button{display:grid;grid-template-columns:44px 1fr;padding:16px;gap:10px}
+ .campus-insignia{width:44px;height:46px;font-size:20px;border-radius:14px}
+ .campus-nivel>button>span:last-child{grid-column:1/-1;flex-wrap:wrap}
+ .campus-saludo{grid-template-columns:1fr}
+ .campus-compania:before{background:linear-gradient(180deg,#40205a,transparent 40%)}
+ .campus-compania{background-position:50% 76%}
+ .campus-atajos{gap:6px}
+ .campus-atajos button{flex-direction:column;gap:6px;font-size:clamp(10px,2.8vw,13px);padding:10px 1px;min-width:0;overflow-wrap:anywhere}
+ .campus-salon h2[id^=salon-]{font-size:20px}
+ .campus-salon [data-testid=salon-herramienta]{padding:8px 3px}
+ .campus-salon [data-testid=salon-cifras] li>span:first-child{font-size:19px}
+ .campus-salon [data-testid=salon-sigue-maestro]{width:76px}
+ .campus-explica{gap:10px;grid-template-columns:78px 1fr}
+ .campus-interprete{width:99px;transform-origin:left center;zoom:.78}
+ .campus-explica h2{font-size:18px}.campus-explica p{font-size:14px}
+ .campus-ficha{padding:7px 13px 14px;border-radius:20px}
+}
+@media(max-height:470px){
+ .campus-explica{padding-block:2px 5px}.campus-explica p{font-size:13px}
+ .campus-ficha{padding:4px 12px 9px}
+ .campus-interprete{zoom:.65}
+}
+@media(max-width:365px){.campus-cifras .campus-pieza{width:34px;margin-bottom:6px}.campus-cifras .campus-cifra{display:block}.campus-guia.bienvenida{grid-template-columns:1fr 32px}.campus-guia.bienvenida>span{display:none}.campus-guia.bienvenida .campus-ayuda{grid-column:1/3}.campus-guia .campus-omitir{grid-column:2}}
+
+.campus-saludo header[data-testid]:after{content:"";position:absolute;inset:0 0 0 auto;width:15%;pointer-events:none;background:linear-gradient(90deg,transparent,#42215c);z-index:-1}
+.campus-compania{container-type:inline-size}
+@container (max-width:425px){
+ .campus-compania [data-testid=escena-salon]>div.z-10{scale:.81;transform-origin:bottom left}
+ .campus-compania [data-testid=escena-salon]>div.z-10:nth-child(3){transform-origin:bottom right}
+ .campus-compania .ac-globo{font-size:12px;padding:8px;line-height:1.3}
+}
+@media(max-width:759px){
+ .campus-saludo header[data-testid]:after{display:none}
+ .campus-hero .campus-patio:after{content:"";position:absolute;inset:auto 0 0;height:22px;background:linear-gradient(transparent,#33204d);pointer-events:none}
+ .campus-hero .campus-leon{left:79%}
+}
+
+.campus-portada .campus-nivel [data-testid^="materia-"] h4{font:800 17px/1.26 var(--tit)}
+.campus-portada .campus-nivel [data-testid^="materia-"]>p{line-height:1.55}
+.campus-portada .campus-nivel [data-testid^="materia-"]>div:last-child{padding-top:10px;border-top:1px solid var(--trazo)}
+.campus-salon [data-testid=salon-camino] a[aria-current=step]{box-shadow:0 0 0 4px var(--lila),0 4px 0 color-mix(in srgb,var(--acento) 25%,transparent)}
+@media(max-width:400px){.campus-guia.bienvenida{gap:6px 11px}.campus-guia.bienvenida strong{font-size:15px}.campus-hero .campus-cta svg{display:none}}
+@media(prefers-reduced-motion:reduce){.campus-portada .campus-cifra,.campus-salon [data-testid=salon-herramienta],.campus-portada [data-testid^="materia-"]{transition:none;transform:none}}
+/* En la barra pública, el enlace Academia añade una opción. Se conserva el menú completo. */
+@media(min-width:1280px){
+ body:has(.campus-portada,.campus-acceso) .navbar-glass .nav-link{padding-inline:7px;letter-spacing:.045em}
+}
+/* Los enlaces siguen siendo el área táctil completa. El dibujo y la flecha son decorativos. */
+.campus-salon,.campus-portada{
+ --boton-fondo:linear-gradient(175deg,#fff 15%,#fbf9ff);
+ --boton-canto:#ded6e9;
+ --boton-borde:#e4ddee;
+ --boton-luz:#ffffff;
+ --boton-activo:#efe7ff;
+}
+.dark :is(.campus-salon,.campus-portada){
+ --boton-fondo:linear-gradient(170deg,#342847,#231b33);
+ --boton-canto:#0e0918;
+ --boton-borde:#554368;
+ --boton-luz:#ffffff13;
+ --boton-activo:#44305e;
+}
+.campus-pieza{flex:none;display:block;filter:drop-shadow(0 3px 3px #2c103326)}
+.campus-dibujo{filter:drop-shadow(0 2px 1px #331f493d);transform-origin:center}
+.campus-cifra>.campus-pieza{grid-row:1/4;width:52px}
+.campus-salon .campus-atajos button,.campus-salon .campus-recursos [data-testid=salon-herramienta],.campus-portada .campus-cifras .campus-cifra,.campus-salon .campus-tarea{
+ background:var(--boton-fondo);color:var(--tinta);border:1px solid var(--boton-borde);
+ box-shadow:0 4px var(--boton-canto),inset 0 2px var(--boton-luz),0 8px 15px -10px #2a163638;
+}
+.campus-atajos button>.campus-pieza{width:35px;height:auto}
+.campus-atajos button{padding:10px 14px;gap:12px}
+.campus-recursos [data-testid=salon-herramienta] .campus-pieza{width:57px;height:auto}
+.campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:124px;padding:16px 6px 12px;gap:10px}
+.campus-etiqueta{font:750 14px/1.2 var(--tit);text-wrap:balance;overflow-wrap:anywhere}
+.campus-flecha{position:absolute;left:9px;top:10px;color:var(--acento);opacity:.72}
+.campus-salon .campus-recursos>div:last-child{gap:16px 12px}
+.campus-salon [aria-labelledby=salon-hoy]>.glass-card{border:0;background:none;box-shadow:none;padding:0}
+.campus-salon [data-testid=salon-para-hoy]{display:grid;gap:11px}
+.campus-salon [data-testid=salon-para-hoy]>li{border:0}
+.campus-salon .campus-agenda [data-testid=salon-para-hoy] a.campus-tarea{border-radius:16px;padding:9px 13px;min-height:59px;text-decoration:none}
+.campus-tarea .campus-pieza{width:39px}
+.campus-tarea>span:nth-child(2){font-weight:650;line-height:1.35;text-decoration:none}
+.campus-ir{border-radius:50%;background:var(--lila);color:var(--acento);display:grid;place-items:center;width:30px;height:30px;flex-shrink:0}
+.campus-salon :is([data-testid=salon-materia-sigue],.campus-abrir){
+ background:var(--boton-activo);border:1px solid var(--boton-borde);color:var(--acento);padding:10px 14px;min-height:44px;
+ border-radius:13px;box-shadow:0 3px var(--boton-canto);margin:4px 0 3px;text-decoration:none;font-weight:750
+}
+.campus-salon [data-testid=salon-continuar]{box-shadow:0 4px #412075,inset 0 2px #fff3}
+.dark .campus-salon [data-testid=salon-continuar]{background:linear-gradient(#8152d3,#6031b3);color:white;box-shadow:0 4px #331868,inset 0 2px #fff3}
+.campus-salon :is(.campus-tarea,[data-testid=salon-herramienta],.campus-abrir,[data-testid=salon-materia-sigue]):focus-visible{outline:3px solid var(--ac-foco);outline-offset:4px}
+@media(hover:hover){
+ .campus-salon :is(.campus-atajos button,.campus-recursos [data-testid=salon-herramienta],.campus-tarea,[data-testid=salon-materia-sigue],.campus-abrir):hover,.campus-portada .campus-cifras .campus-cifra:hover{border-color:var(--acento);background:var(--boton-activo)}
+ .campus-tarea:hover .campus-ir{background:#6537b3;color:white}
+}
+@media(prefers-reduced-motion:no-preference){
+ .campus-tarea,.campus-dibujo,.campus-ir,.campus-flecha,.campus-abrir,[data-testid=salon-materia-sigue]{transition:transform .18s ease,background-color .18s}
+ .campus-salon :is(a,button):hover .campus-dibujo,.campus-cifra:hover .campus-dibujo{transform:translateY(-2px) rotate(-5deg)}
+ .campus-tarea:hover .campus-ir,[data-testid=salon-herramienta]:hover .campus-flecha{transform:translateX(2px)}
+ .campus-salon :is(.campus-atajos button,.campus-recursos [data-testid=salon-herramienta],.campus-tarea,[data-testid=salon-materia-sigue],.campus-abrir):active,.campus-portada .campus-cifras .campus-cifra:active{transform:translateY(3px);box-shadow:0 1px var(--boton-canto)}
+}
+@media(max-width:759px){
+ .campus-salon .campus-atajos button{padding:8px 2px;gap:6px}
+ .campus-atajos button>.campus-pieza{width:30px}
+ .campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:111px;gap:7px;padding:13px 4px 9px}
+ .campus-recursos [data-testid=salon-herramienta] .campus-pieza{width:46px}
+ .campus-flecha{display:none}.campus-etiqueta{font-size:12px}
+ .campus-salon .campus-recursos>div:last-child{gap:13px 8px}
+ .campus-salon .campus-agenda [data-testid=salon-para-hoy] a.campus-tarea{padding:9px;gap:9px}
+ .campus-tarea .campus-pieza{width:36px}
+ .campus-cifra>.campus-pieza{width:38px;grid-row:1/3}
+}
+@media(max-width:420px){.campus-cifra>.campus-pieza{width:31px}.campus-cifras .campus-cifra{padding:10px;column-gap:6px}}

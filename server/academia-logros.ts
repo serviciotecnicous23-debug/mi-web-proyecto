@@ -25,7 +25,8 @@ import {
   ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
-import { aspectoAuto, aspectoQueSeVe, conMarcoYTituloDe, conPremiosDeConjuntos, loQueAbre3D, normalizarAspecto, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
+import { aspectoAuto, aspectoQueSeVe, conPremiosDeConjuntos, loQueAbre3D, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
+import { AVANCE_COLECCION_SQL, prepararAspecto } from "./academia-coleccion";
 
 export const LOGROS_SQL = `
 CREATE TABLE IF NOT EXISTS academia_logros (
@@ -220,7 +221,9 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
     fuego: { n: nivel.n, nombre: nivel.nombre, puntos: m.puntos },
     personaje: personajeQueSeVe(pj[0]?.piezas, abiertos),
     auto: esAuto(pj[0]?.piezas),
-    aspecto: aspectoQueSeVe(pj[0]?.aspecto, abiertos),
+    aspecto: aspectoQueSeVe(pj[0]?.aspecto, abiertos, {
+      lecciones: m.valores.lector, materias: m.valores.materias, niveles: m.valores.niveles,
+    }),
     aspectoAuto: aspectoAuto(pj[0]?.aspecto),
     vitrina: normalizarVitrina(pj[0]?.vitrina, abiertos.rangos, abiertos.especiales),
     nuevos: nuevosDe(sinVer, abiertos),
@@ -260,7 +263,8 @@ export async function logrosPublicosDe(ids: number[]): Promise<Map<number, Logro
   const out = new Map<number, LogrosPublicos>();
   if (!ids.length) return out;
   const [{ rows: pj }, { rows: lg }] = await Promise.all([
-    pool.query(`SELECT user_id, piezas, vitrina, aspecto FROM academia_personajes WHERE user_id = ANY($1::int[])`, [ids]),
+    pool.query(`SELECT p.user_id, p.piezas, p.vitrina, p.aspecto, ${AVANCE_COLECCION_SQL}
+                FROM academia_personajes p WHERE p.user_id = ANY($1::int[])`, [ids]),
     pool.query(`SELECT user_id, logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = ANY($1::int[])`, [ids]),
   ]);
   const porAlumno = new Map<number, Fila[]>();
@@ -278,7 +282,7 @@ export async function logrosPublicosDe(ids: number[]): Promise<Map<number, Logro
       personaje: personajeQueSeVe(p?.piezas, a),
       vitrina: normalizarVitrina(p?.vitrina, a.rangos, a.especiales),
       total: filas.filter((f) => f.logro !== "fuego").length,
-      aspecto: aspectoQueSeVe(p?.aspecto, a),
+      aspecto: aspectoQueSeVe(p?.aspecto, a, p),
     });
   }
   return out;
@@ -402,16 +406,20 @@ export function registerAcademiaLogrosRoutes(app: Express) {
     try {
       const userId = await conCuenta(req, res);
       if (!userId) return;
+      // Una cuenta activa en revisión conserva el acceso. Una sesión desactivada después
+      // de iniciar sesión no puede modificar el perfil.
+      if (!req.user?.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto." });
       if (frenar(`aspecto:${userId}`, 250)) return res.status(429).json({ message: "Espera un momento." });
       const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
       const a = abiertosDe(rows as Fila[]);
-      const { rows: hoy } = await pool.query(`SELECT aspecto FROM academia_personajes WHERE user_id = $1`, [userId]);
-      const antes = hoy[0]?.aspecto ?? null;
-      // (v7: si la página es de antes y no manda el marco ni el título, se quedan los que tenía)
-      const guardado = normalizarAspecto(req.body?.aspecto !== undefined ? conMarcoYTituloDe(req.body.aspecto, antes) : antes, a);
-      if (!guardado) return res.status(400).json({ message: "Elige si eres hombre o mujer." });
-      // (si se viste solo: lo que pida el teléfono; si no lo dice, como ya estaba; al crearlo, se viste solo)
-      const auto = typeof req.body?.auto === "boolean" ? req.body.auto : antes ? aspectoAuto(antes) : true;
+      // También puede haber avance previo aunque esta sea la primera creación del personaje.
+      const { rows: hoy } = await pool.query(
+        `SELECT pj.aspecto, ${AVANCE_COLECCION_SQL} FROM (SELECT $1::int AS user_id) p
+          LEFT JOIN academia_personajes pj ON pj.user_id = p.user_id`, [userId],
+      );
+      const eleccion = prepararAspecto(req.body, hoy[0].aspecto, a, hoy[0]);
+      if ("error" in eleccion) return res.status(400).json({ message: eleccion.error });
+      const { guardado, auto } = eleccion;
       await pool.query(
         `INSERT INTO academia_personajes (user_id, aspecto, updated_at) VALUES ($1, $2::jsonb, now())
          ON CONFLICT (user_id) DO UPDATE SET aspecto = EXCLUDED.aspecto, updated_at = now()`,

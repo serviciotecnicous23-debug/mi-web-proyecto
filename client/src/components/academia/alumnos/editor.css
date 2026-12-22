@@ -1,0 +1,241 @@
+.ed-alumno {
+  --ed-borde: color-mix(in srgb, var(--ac-texto) 14%, transparent);
+  --ed-titulo: var(--font-ac-titulo, "Segoe UI", system-ui, sans-serif);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: clamp(22px, 4vw, 52px);
+  min-width: 0;
+  scroll-margin-top: 66px;
+  padding: 22px 18px 16px;
+  margin: 0;
+  border: 0;
+  color: var(--ac-texto);
+  font: 500 15px/1.4 var(--font-ac-ui, "Segoe UI", system-ui, sans-serif);
+}
+.ed-alumno * { box-sizing: border-box; min-width: 0 }
+.ed-alumno img { display: block; user-select: none }
+.ed-alumno button, .ed-alumno .ed-guardar {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  font: inherit; font-weight: 700; line-height: 1.25; color: inherit; text-decoration: none;
+  padding: 0; background: transparent; border: 0; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ed-alumno button:disabled { cursor: default }
+.ed-alumno button:focus-visible, .ed-alumno a:focus-visible { outline: 3px solid var(--ac-foco); outline-offset: 3px }
+.ed-alumno button > svg, .ed-prueba > svg { width: 18px; height: 18px; flex-shrink: 0 }
+.ed-alumno h1, .ed-alumno h2, .ed-alumno h3, .ed-alumno p { margin: 0 }
+.ed-alumno h1 { font: 800 clamp(31px, 3.3vw, 42px)/1.1 var(--ed-titulo); letter-spacing: -.045em }
+.ed-alumno h2 { font: 800 20px/1.2 var(--ed-titulo); letter-spacing: -.035em }
+.ed-alumno h3 { display: flex; align-items: center; gap: 9px; margin: 21px 0 8px; font-size: 15px; font-weight: 750 }
+.ed-alumno h3 span { font-size: 12px; font-weight: 600; color: var(--ac-texto-2) }
+
+.ed-complemento { position: absolute; display: grid; place-items: center; right: 3px; bottom: 1px; background: var(--ac-sup); border-radius: 50%; box-shadow: var(--ac-sombra) }
+/* El patio mantiene el encuadre y el avatar usa un único lienzo para las tres vistas. */
+.ed-panel { position: sticky; top: 76px; z-index: 20; background: var(--ac-fondo); padding: 4px 0 12px }
+.ed-lamina { position: relative; border-radius: 26px; box-shadow: 0 9px 26px -14px #4a242040; overflow: hidden; isolation: isolate }
+.ed-escena { position: relative; width: 100%; height: min(46vw, 61svh, 512px); background: var(--ac-escena-a) }
+.ed-escena img, .ed-figura { position: absolute; max-width: none; pointer-events: none }
+.ed-patio { width: 100%; height: 100%; inset: 0; object-fit: cover }
+.dark .ed-patio { filter: brightness(.63) saturate(.84) }
+.ed-sombra { position: absolute; bottom: 4.3%; left: 22%; width: 62%; height: 5.6%; border-radius: 100%; background: radial-gradient(ellipse, #46190770, transparent 69%); filter: blur(2px) }
+.ed-cuerpo .ed-figura { height: 88%; width: 55%; left: 16%; bottom: 6% }
+.ed-leon { height: 34%; width: auto; bottom: 5%; left: 60%; filter: drop-shadow(3px 7px 3px #481c1736) }
+.ed-bernabe { height: 79%; width: auto; right: 39%; bottom: -1% }
+.ed-busto .ed-figura { width: 68%; height: 89%; bottom: -1%; left: 39% }
+.ed-busto .ed-figura > *, .ed-cara .ed-figura > * { object-position: center bottom }
+.ed-cara .ed-figura { height: 91%; width: 93%; left: 3.5%; bottom: 0 }
+.ed-cara .ed-patio { filter: blur(5px); transform: scale(1.08) }
+.dark .ed-cara .ed-patio { filter: brightness(.62) blur(5px) }
+.ed-figura svg { overflow: hidden }
+.ed-cortes { display: grid; grid-template-columns:repeat(4,minmax(0,1fr));gap:8px }
+.ed-cortes button { justify-content:start; flex-direction:column; background:var(--ac-sup); padding:5px 3px 8px; font-size:12px; border:1px solid var(--ed-borde) }
+.ed-cortes button span {display:block; width:min(100%,86px);aspect-ratio:1; overflow:hidden; border-radius:12px; background:var(--ac-sup-2)}
+.ed-cortes button[aria-pressed=true] { color:var(--ac-pri-texto); background:var(--ac-pri-suave); border-color:currentColor; box-shadow:inset 0 0 0 1px }
+.ed-original { height:70px; width:70px }
+@media(max-width:420px){.ed-cortes{ grid-template-columns:repeat(3,minmax(0,1fr)) }}
+.ed-alumno .ed-prev, .ed-alumno .ed-next, .ed-nombre {
+  position: absolute; background: #fffcf4ef; color: #2d1e35;
+  border-radius: 99px; box-shadow: 0 2px 8px #25132821;
+}
+.ed-alumno .ed-prev, .ed-alumno .ed-next { width: 42px; height: 42px; top: calc(50% - 21px) }
+.ed-lamina .ed-escena:not(.ed-cuerpo) ~ button { top: auto; bottom: 12px }
+.ed-prev { left: 12px }
+.ed-next { right: 12px }
+.ed-nombre { padding: 5px 14px; top: 14px; left: 14px; font: 800 15px/1.35 var(--ed-titulo) }
+.ed-prueba {
+  position: relative; flex: 1; border-radius: 16px;
+  display: flex; align-items: center; gap: 9px; padding: 7px 9px 7px 13px;
+  background: color-mix(in srgb, var(--ac-sup) 97%, transparent);
+  color: var(--ac-texto); box-shadow: 0 2px 9px #4025352b;
+}
+.ed-prueba > svg { color: var(--ac-pri-texto) }
+.ed-prueba > div { flex: 1; display: grid; gap: 2px }
+.ed-prueba strong { font-size: 14px; line-height: 1.2 }
+.ed-prueba span { font-size: 12px; line-height: 1.35; color: var(--ac-texto-2) }
+.ed-alumno .ed-prueba button { width: 38px; height: 38px; background: var(--ac-sup-2); border-radius: 50%; flex-shrink: 0; padding: 0 }
+.ed-vistas, .ed-estilos { display: flex; gap: 3px; background: var(--ac-sup); border: 1px solid var(--ed-borde); padding: 4px; border-radius: 20px }
+.ed-vistas { margin-top: 12px }
+.ed-vistas button, .ed-estilos button { flex: 1 1 auto; min-height: 40px; padding: 4px 6px; font-size: 13px; color: var(--ac-texto-2) }
+.ed-vistas [aria-pressed=true], .ed-estilos [aria-pressed=true] { background: var(--ac-pri-suave); color: var(--ac-pri-texto) }
+.ed-acciones { display: flex; gap: 10px; margin-top: 12px }
+.ed-acciones > button, .ed-acciones .ed-guardar { font-size: 15px; min-height: 46px; padding: 8px 16px; border: 1px solid var(--ed-borde); background: var(--ac-sup) }
+.ed-acciones .ed-guardar { flex: 1; background: var(--ac-pri); color: #fff; box-shadow: 0 3px 0 var(--ac-pri-hondo); border: none }
+.ed-prueba + .ed-guardar { flex: 0 0 auto; width: 90px; font-size: 12px; padding: 6px; flex-direction: column }
+.ed-acciones .ed-guardar:disabled { background: var(--ac-sup-2); color: var(--ac-texto-2); box-shadow: none }
+.ed-alumno .ed-error { color: var(--ac-mal-t); margin-top: 8px; font-size: 13px; text-align: center }
+
+/* Selector y herramientas de dibujo */
+.ed-tabs { display: grid; grid-template-columns: repeat(3,1fr) 1.17fr 1.26fr; gap: 3px; border-bottom: 1px solid var(--ed-borde); margin: 14px 0 12px; padding: 0 0 10px }
+.ed-tabs button { flex-direction: column; color: var(--ac-texto-2); font-size: 12px; min-height: 63px; padding: 6px 1px; overflow-wrap: anywhere }
+.ed-tabs button > svg { width: 22px; height: 22px }
+.ed-tabs button[aria-pressed=true] { background: var(--ac-pri); color: white }
+.ed-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 43px }
+.ed-alumno .ed-link { color: var(--ac-pri-texto); min-height: 40px; font-size: 13px }
+.ed-alumno .ed-link svg { width: 16px }
+.ed-galeria { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px clamp(14px,1.8vw,24px); margin: 14px auto 0; max-width: 500px }
+.ed-galeria button { position: relative; flex-direction: column; font-size: 14px; gap: 7px; line-height: 18px }
+.ed-retrato { display: grid; justify-items: center; align-items: end; width: 100%; aspect-ratio: 1; background: #f4ddbd; border-radius: 50%; overflow: hidden }
+.ed-retrato { position:relative }
+.ed-retrato > svg { position:absolute; inset:0 }
+.ed-galeria button:nth-child(4n + 2) .ed-retrato { background: #f5c89d }
+.ed-galeria button:nth-child(4n + 3) .ed-retrato { background: #dbd6ee }
+.ed-galeria button:nth-child(4n + 4) .ed-retrato { background: #e2dbc4 }
+.ed-galeria button:nth-child(5n) .ed-retrato { background: #cedeeb }
+.ed-galeria [aria-pressed=true] .ed-retrato, .ed-colores [aria-pressed=true] > span { box-shadow: 0 0 0 2px var(--ac-fondo),0 0 0 5px var(--ac-pri-texto) }
+.ed-galeria [aria-pressed=true] { color: var(--ac-pri-texto) }
+.ed-elegido, .ed-candado { position: absolute; width: 24px; height: 24px; display: grid; place-items: center; right: 0; bottom: 26px; background: var(--ac-pri); color: white; border-radius: 50%; border: 2px solid var(--ac-fondo) }
+.ed-elegido svg, .ed-candado svg { width: 65%; height: 65%; stroke-width: 3 }
+.ed-grupo .ed-retrato { position: relative; aspect-ratio: .62; border-radius: 16px; background: var(--ac-escena-a)!important }
+.ed-grupo .ed-retrato svg { padding:4px }
+.ed-colores { display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); gap: 5px; padding: 0 2px }
+.ed-colores button { min-height: 42px }
+.ed-colores button span, .ed-tono {
+  display: block; width: min(85%, 36px); aspect-ratio: 1; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #2415301c; border: 1px solid #24153024;
+}
+.ed-iris { background-image: radial-gradient(circle at 37% 37%, white 0 7%, transparent 9%), radial-gradient(circle, #161415 0 28%, transparent 31% 55%, #141118 60%, white 64%) }
+.ed-rasgos h3 { justify-content: space-between }
+.ed-estilos button { min-height: 40px; padding: 5px 7px }
+.ed-nota { font-size: 13px; color: var(--ac-texto-2) }
+.ed-nota b { color: var(--ac-pri-texto); white-space: nowrap }
+
+/* Las prendas disponibles y las que faltan se distinguen por su etiqueta, candado y avance. */
+.ed-piezas { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px }
+.ed-piezas button { background: var(--ac-sup); border: 1px solid var(--ed-borde); flex-direction: column; justify-content: start; gap: 7px; padding: 9px 8px 11px; overflow-wrap: anywhere }
+.ed-piezas button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--ac-pri-texto); border-color: var(--ac-pri-texto); background: var(--ac-pri-suave) }
+.ed-piezas button[data-prueba=true] { box-shadow: inset 0 0 0 1px var(--ac-info-b); border-color: var(--ac-info-b); background: var(--ac-info-f) }
+.ed-muestra { position: relative; display: grid; place-items: center; width: 100%; height: 72px; border-radius: 10px; background: radial-gradient(ellipse at 40% 20%,var(--ac-sup-el),var(--ac-sup-2)); overflow: hidden }
+.ed-muestra img { width: 52px; height: 68px; object-fit: contain }
+.ed-muestra .ed-elegido, .ed-candado { top: 1px; right: 1px; width: 22px; height: 22px; border: 0 }
+.ed-candado { background: var(--ac-sup); color: var(--ac-texto-2); box-shadow: var(--ac-sombra) }
+.ed-camisa { width: 62px; height: 62px; filter: drop-shadow(0 2px 2px #32112238) }
+.ed-piezas strong { font-size: 13px; line-height: 1.3 }
+.ed-piezas small { color: var(--ac-texto-2); font-size: 12px; line-height: 1.35; font-weight: 500; margin-bottom: 4px }
+.ed-piezas progress { width: 95%; height: 6px; border: 0; border-radius: 5px; overflow: hidden; background: var(--ed-borde); margin-top: auto; accent-color: var(--ac-oro) }
+.ed-piezas progress::-webkit-progress-bar { background: var(--ed-borde) }
+.ed-piezas progress::-webkit-progress-value { background: var(--ac-oro) }
+.ed-alumno .ed-auto { width: 100%; justify-content: space-between; gap: 15px; padding: 12px; margin: 18px 0; text-align: left; border: 1px solid var(--ed-borde); background: var(--ac-sup) }
+.ed-auto strong { font-size: 14px }
+.ed-auto small { display: block; font-weight: 500; color: var(--ac-texto-2); margin-top: 4px }
+.ed-palanca { width: 46px; padding: 4px; border-radius: 18px; background: var(--ac-tenue); flex-shrink: 0 }
+.ed-palanca::after { content: ""; display: block; border-radius: 50%; width: 19px; height: 19px; background: white }
+.ed-auto[aria-checked=true] .ed-palanca { background: var(--ac-pri) }
+.ed-auto[aria-checked=true] .ed-palanca::after { margin-left: auto }
+/* En escritorio, una colección larga no debe desplazar la cara ni el botón de guardar.
+ * En el teléfono se mantiene un solo desplazamiento con espacio para la barra inferior. */
+@media (min-width:781px) and (min-height:580px) {
+  .ed-herramientas { max-height: max(300px, calc(100svh - 322px)); overflow-y:auto; padding:0 9px 12px; margin:0 -9px; scrollbar-width:thin; scrollbar-color:var(--ed-borde) transparent }
+  .ed-herramientas button { scroll-margin-block: 8px }
+  .ed-escena {height:min(46vw, max(230px, calc(100svh - 304px)),512px)}
+}
+@media (hover:hover) {
+  .ed-tabs button:hover:not([aria-pressed=true]), .ed-estilos button:hover, .ed-vistas button:hover { color: var(--ac-pri-texto); background: var(--ac-pri-suave) }
+  .ed-galeria button[aria-pressed=false]:hover .ed-retrato { box-shadow: 0 0 0 3px var(--ac-borde-f) }
+  .ed-piezas button:hover { border-color: var(--ac-pri-texto) }
+  .ed-acciones .ed-guardar:not(:disabled):hover { background: var(--ac-pri-hondo) }
+  .ed-alumno .ed-link:hover { text-decoration: underline }
+}
+@media (max-width: 930px) {
+  .ed-alumno { gap: 22px }
+  .ed-tabs button { font-size: 11px }
+  .ed-vistas button { font-size: 12px; padding: 3px }
+  .ed-estilos button { font-size: 12px; padding: 3px }
+  .ed-vistas button > svg { width: 16px; height: 16px }
+  .ed-piezas button { padding: 6px 5px 9px }
+  .ed-piezas strong { font-size: 12px }
+}
+@media (max-width: 780px) {
+  .ed-alumno { display: flex; flex-direction: column; align-items: stretch; padding: 10px 14px 20px; gap: 0; max-width: 560px; margin: auto }
+  .ed-alumno h1 { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+  .ed-panel { top: 64px; padding: 6px 0 9px }
+  .ed-lamina { border-radius: 18px }
+  .ed-escena { height: clamp(164px,min(31svh,75vw),325px) }
+  .ed-prev { left: 8px }
+  .ed-next { right: 8px }
+  .ed-nombre { top: 8px; left: 9px; font-size: 12px; padding: 4px 9px }
+  .ed-prueba { padding: 4px 4px 4px 10px; gap: 4px; border-radius: 12px }
+  .ed-prueba > svg { display: none }
+  .ed-alumno .ed-prueba + .ed-guardar { width: 72px; font-size: 11px; padding: 5px 3px; gap: 2px }
+  .ed-prueba strong { font-size: 12px }
+  .ed-prueba span { font-size: 11px }
+  .ed-vistas, .ed-acciones { margin-top: 7px }
+  .ed-vistas button { min-height: 33px }
+  .ed-acciones .ed-guardar, .ed-acciones button { min-height: 40px; padding: 7px; font-size: 13px }
+  .ed-tabs { margin: 0 0 6px; padding-bottom: 7px }
+  .ed-tabs button { min-height: 51px; gap: 4px }
+  .ed-tabs button > svg { width: 19px; height: 19px }
+  .ed-alumno h2 { font-size: 18px }
+  .ed-galeria { gap: 10px 17px; margin-top: 8px }
+  .ed-galeria button { font-size: 12px; gap: 5px }
+  .ed-elegido { width: 21px; height: 21px; bottom: 23px }
+  .ed-piezas { gap: 8px }
+  .ed-piezas small { font-size: 11px }
+  .ed-colores { gap: 3px }
+  .ed-alumno h3 { margin: 14px 0 6px }
+  .ed-acciones button, .ed-acciones a { scroll-margin-top: 80px }
+  .ed-opciones button { scroll-margin-bottom:94px; scroll-margin-top: calc(235px + min(31svh,75vw)) }
+}
+@media (max-width: 380px) {
+  .ed-tabs button { font-size: 10px; letter-spacing: -.22px }
+  .ed-vistas button > svg { display: none }
+  .ed-colores { grid-template-columns: repeat(5, minmax(0,1fr)) }
+  .ed-colores button span { width: 32px }
+  .ed-galeria { column-gap: 12px }
+}
+@media (max-width: 345px) {
+  .ed-piezas { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .ed-tabs { grid-template-columns: 1fr .82fr .74fr 1.09fr 1.25fr }
+  .ed-estilos { flex-wrap: wrap }
+}
+@media (max-height: 540px) {
+  .ed-panel { top: 64px }
+  .ed-escena { height: 32svh }
+  .ed-vistas, .ed-acciones { margin-top: 4px }
+  .ed-vistas button, .ed-acciones .ed-guardar, .ed-acciones button { min-height: 30px; padding: 3px }
+}
+@media (max-height: 460px) and (min-width: 540px) {
+  .ed-alumno { display: grid; margin: auto; gap: 14px; max-width: none; grid-template-columns: 40% minmax(0,1fr) }
+  .ed-escena { height: 45svh }
+  .ed-vistas button > svg { display: none }
+}
+.ed-cortes.ed-seis {grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.ed-cortes.ed-seis button{padding:3px}.ed-cortes.ed-seis span{width:100%}
+.taller-cartas {display:grid;gap:9px}
+.ed-alumno .taller-cartas button{position:relative;border:2px solid var(--ed-borde);border-radius:18px;background:var(--ac-sup);box-shadow:0 3px 0 var(--ed-borde);height:78px;overflow:hidden;padding:0;transition:transform .15s}
+.ed-alumno .taller-cartas button:hover{transform:translateY(-2px)}
+.ed-alumno .taller-cartas img{height:100%;width:auto;object-fit:contain}
+.ed-alumno .taller-cartas button[aria-pressed=true]{border-color:var(--ac-pri);box-shadow:0 3px 0 var(--ac-pri-hondo);background:var(--ac-pri-suave)}
+.taller-cartas button > svg{position:absolute;top:4px;right:4px;width:19px;height:19px;background:var(--ac-pri);color:white;border-radius:50%;padding:3px;stroke-width:4}
+.ed-alumno .ed-muestra img.taller-traje{height:72px;width:80px;object-fit:contain}
+.ed-alumno .ed-escena .ed-figura{width:100%;height:100%;bottom:0;left:0}
+.ed-alumno .ed-escena .ed-leon{left:auto;right:3%;height:22%;width:auto;pointer-events:none}
+.ed-alumno .ed-escena .ed-bernabe{display:none}
+@media(max-width:500px){.ed-alumno .taller-cartas button{height:63px}.ed-alumno .taller-cartas{gap:6px}.ed-alumno .taller-cartas button > svg{width:15px;height:15px}}
+
+.ed-miniatura { display:block; width:72px; height:72px; overflow:hidden }
+.ed-icono-tab { display:grid; place-items:center; width:30px; height:30px; border-radius:11px; background:#ffefd2; overflow:hidden; flex:none }
+.ed-alumno .ed-cuerpo .ed-figura { height:95%; bottom:3% }
+.ed-figura canvas { display:block; filter:drop-shadow(0 4px 7px #39173136) }
+.ed-alumno .taller-cartas button {background:linear-gradient(155deg,var(--ac-sup),var(--ac-pri-suave))}
+.ed-alumno .taller-cartas button > span, .ed-miniatura { position:relative; overflow:hidden }
+.miniatura-pendiente {display:block;width:100%;height:100%;background:radial-gradient(ellipse,#ae83e533,transparent 70%)}
+@media(max-width:520px){.ed-icono-tab {height:25px;width:25px}}

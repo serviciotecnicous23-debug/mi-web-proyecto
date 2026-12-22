@@ -1,28 +1,25 @@
-// El personaje 2D en la página (docs/academia-personajes-vivos.md, 17-dic-2026). Reemplaza al 3D en todo lo que ve el
-// alumno, con las mismas propiedades, y suma lo que pidió Luis: caras que expresan, gestos que se notan y estados para
-// acompañar la práctica y la lección.
-// - Es SVG: el mismo dibujo sale como foto quieta (una <img> que se recuerda) o vivo en la página, donde cada cuadro
-//   cambia solo los atributos de las piezas que se mueven. Sin WebGL y sin bajar nada aparte.
-// - Vivo: respira, parpadea, mira a los lados, hace su gesto de vez en cuando, celebra y reacciona; se pausa fuera de
-//   la pantalla y con la pestaña oculta. Con «reducir movimiento» queda quieto, pero su cara sigue cambiando de estado.
-// - Solo se ve: no da ni quita nada.
+import {Visor} from "../alumnos/visor";
+import {RetratoTaller} from "../alumnos/retrato-taller";
+// La ilustración completa identifica al alumno en la academia. El maniquí del probador
+// conserva las piezas y los gestos de la colección en un componente independiente.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { UserRound, ChevronDown } from "lucide-react";
 import { marcoDe, type Aspecto } from "@shared/academia-personaje";
+import { IlustracionAlumno } from "../alumnos/ilustracion";
+import { retratoAlumno } from "@shared/academia-retratos";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { useTheme } from "@/components/ThemeProvider";
 import { ChipPrenda, ENCUADRE_RANURA, MarcoDeFoto, TEXTO_RAREZA, TituloPersonaje, loQueLleva } from "@/components/academia/personaje3d";
 import { DIBUJO_MARCO } from "@/components/academia/personaje3d/marcos";
-import { claveQuien, esPintado, figuraDe, retratoSVG, retratoURL, svgTexto, type Quien } from "./dibujo";
+import { claveQuien, esPintado, figuraDe, retratoSVG, retratoURL as urlDibujo, svgTexto, type Quien } from "./dibujo";
 import { Vida, marco, type Encuadre, type Figura, type Fondo, type Marco } from "./rig";
 import { estadoDeGesto, type Estado } from "./estados";
 
 export { ChipPrenda, ENCUADRE_RANURA, TEXTO_RAREZA, TituloPersonaje, loQueLleva };
 export type { Encuadre, Estado, Quien };
 export { DEF, ESTADOS, ESTADOS_PEDIDOS, NOMBRE_ESTADO, estadoDeGesto } from "./estados";
-export { retratoURL } from "./dibujo";
 
 /** Las figuras de la academia que no son el alumno (la llama, mientras Luis no la apruebe, solo en el panel). */
 export type FiguraAcademia = "llama";
@@ -36,9 +33,9 @@ export type PropsPersonaje2D = {
   ancho?: number;
   llenar?: boolean;
   encuadre?: Encuadre;
-  /** Animado. Con «reducir movimiento» queda su foto, con la cara del estado. */
+  /** Movimiento y gestos para el maniquí o la mascota. */
   vivo?: boolean;
-  /** Se deja tocar: sigue el dedo con la mirada y saluda o festeja al tocarlo (es vivo). */
+  /** Abre la ficha del alumno. En el probador permite tocar el maniquí para que salude. */
   girable?: boolean;
   /** Cada vez que cambia (y no es 0), hace la fiesta de un logro. */
   celebrar?: number;
@@ -61,6 +58,58 @@ export type PropsPersonaje2D = {
 };
 
 const RAZON: Record<Encuadre, number> = { cuerpo: 0.66, medio: 0.8, busto: 0.9, cara: 1, torso: 0.9, pecho: 1, piernas: 0.8, pies: 1, cabeza: 1 };
+const FONDO = "bg-gradient-to-b from-amber-50 via-orange-50/70 to-stone-200/70 dark:from-stone-800 dark:via-stone-900 dark:to-stone-950";
+
+function urlAlumno(aspecto: Aspecto | null | undefined, encuadre: Encuadre): string | null {
+  const r = retratoAlumno(aspecto);
+  if (!r) return null;
+  const sufijo = encuadre === "cara" || encuadre === "cabeza" ? "-cara" : "";
+  return `/personajes/alumno/v3/${r.id}${sufijo}.webp`;
+}
+
+export function retratoURL(q: Quien, encuadre: Encuadre, estado?: Estado, fondo?: Fondo): string {
+  return q.tipo === "alumno" ? urlAlumno(q.aspecto, encuadre) ?? "" : urlDibujo(q, encuadre, estado, fondo);
+}
+
+export function Personaje2D(props: PropsPersonaje2D) {
+  if (!props.figura && props.aspecto && (props.vivo||props.girable)) {
+    const vista=props.encuadre??"cuerpo";
+    return <span className={"relative block overflow-hidden "+(props.className??"")} style={{width:props.llenar?"100%":props.ancho??Math.round(props.alto*RAZON[vista]),height:props.alto}}>
+      <Visor aspecto={props.aspecto} vista={vista}/>
+    </span>;
+  }
+  return props.figura ? <ManiquiPrendas {...props} /> : <AlumnoIlustrado {...props} />;
+}
+
+function AlumnoIlustrado({
+  aspecto, alto, ancho, llenar, encuadre = "cuerpo", girable, etiqueta, className = "", sinFondo, vacio,
+}: PropsPersonaje2D) {
+  const [abierta, abrir] = useState(false);
+  const nombre = etiqueta ?? "Personaje de estudio";
+  const tamano = { width: llenar ? "100%" : Math.round(ancho ?? alto * RAZON[encuadre]), height: alto };
+  const clases = `relative block overflow-hidden select-none ${sinFondo ? "" : FONDO} ${className}`;
+  const vista = encuadre==="cabeza" ? "cara" : encuadre==="medio" || encuadre==="busto" || encuadre==="cara" ? encuadre : "cuerpo";
+  const imagen = aspecto ? <RetratoTaller a={aspecto} vista={vista}/> : (vacio ?? <Silueta tam={alto*.8} />);
+  if (!girable || !aspecto) {
+    return <span className={clases} style={tamano} role="img" aria-label={nombre} data-testid="personaje-2d">{imagen}</span>;
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className={`${clases} cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ac-pri`}
+        style={tamano}
+        onClick={() => abrir(true)}
+        aria-label={`Ver ficha · ${nombre}`}
+        aria-haspopup="dialog"
+        data-testid="personaje-2d"
+      >
+        {imagen}
+      </button>
+      {abierta && <VerPersonaje aspecto={aspecto} nombre={nombre} alCerrar={() => abrir(false)} />}
+    </>
+  );
+}
 
 /** Los gestos que hace al tocarlo, por turno (empieza por el suyo). */
 const AL_TOCAR: Estado[] = ["saluda", "feliz", "pulgar", "baila", "celebra"];
@@ -96,7 +145,8 @@ function aplicar(v: Viva, f: Marco) {
   }
 }
 
-export function Personaje2D({
+/** Probador de las prendas y los gestos desbloqueados. No se utiliza como foto del alumno. */
+export function ManiquiPrendas({
   aspecto, figura, alto, ancho, llenar = false, encuadre = "cuerpo", vivo = false, girable = false, celebrar = 0, vuelta = 0, gesto = null, estado, reaccion = null, acompana = false, etiqueta, className = "", sinFondo = false, vacio,
 }: PropsPersonaje2D) {
   const quien = quienDe(aspecto, figura);
@@ -136,7 +186,7 @@ export function Personaje2D({
     [clave, conVivo, encuadre, estadoQuieto, fondo, uid],
   );
   const foto = useMemo(
-    () => (quien && !conVivo && !svgQuieto ? retratoURL(quien, encuadre, estadoQuieto, fondo) : null),
+    () => (quien && !conVivo && !svgQuieto ? urlDibujo(quien, encuadre, estadoQuieto, fondo) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [clave, conVivo, encuadre, estadoQuieto, fondo, svgQuieto],
   );
@@ -247,8 +297,8 @@ export function Personaje2D({
   };
 
   const tocable = girable && conVivo;
-  const claseFondo = sinFondo ? "" : "bg-gradient-to-b from-amber-50 via-orange-50/70 to-stone-200/70 dark:from-stone-800 dark:via-stone-900 dark:to-stone-950";
-  const nombre = etiqueta ?? (figura === "llama" ? "La llama de la academia" : tocable ? "Personaje de estudio. Tócalo y te saluda." : "Personaje de estudio");
+  const claseFondo = sinFondo ? "" : FONDO;
+  const nombre = etiqueta ?? (figura === "llama" ? "La llama de la academia" : tocable ? "Maniquí. Tócalo y te saluda." : "Maniquí del probador");
   return (
     <div
       ref={caja}
@@ -305,32 +355,29 @@ export function Personaje2D({
 export function FotoPersonaje({
   aspecto, nombre, tam = 40, className = "", sinMarco = false,
 }: { aspecto: Aspecto | null | undefined; nombre?: string; tam?: number; className?: string; /** Sin el marco (donde ya va otro aro). */ sinMarco?: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const cerca = useEnPantalla(ref, "300px");
-  const [visto, setVisto] = useState(false);
+  const marco = useRef<HTMLSpanElement>(null);
+  const [visible, ver] = useState(typeof IntersectionObserver === "undefined");
   useEffect(() => {
-    if (cerca) setVisto(true);
-  }, [cerca]);
-  const quien: Quien | null = aspecto && visto ? { tipo: "alumno", aspecto } : null;
-  const clave = quien ? claveQuien(quien) : "";
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const svg = useMemo(() => (quien && esPintado(quien) ? retratoSVG(quien, "cara", `f${uid}`) : null), [clave, uid]);
-  const url = useRetrato(svg ? null : (aspecto ?? null), "cara", tam, tam, visto);
+    const el=marco.current;
+    if (!el || visible) return;
+    const observador = new IntersectionObserver(([entrada]) => {
+      if(entrada.isIntersecting) { ver(true); observador.disconnect(); }
+    },{rootMargin:"180px"});
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [visible]);
   const inicial = (nombre ?? "").trim().charAt(0).toUpperCase();
   const marcoFoto = sinMarco ? null : marcoDe(aspecto);
   const dibujo = marcoFoto ? DIBUJO_MARCO[marcoFoto] : undefined;
   const dentro = dibujo ? Math.round(tam * (1 - (2 * dibujo.grosor) / 100)) : tam;
   return (
-    <span ref={ref} className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marcoFoto! : undefined}>
+    <span ref={marco} className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marcoFoto! : undefined}>
       <span
         className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
         style={{ width: dentro, height: dentro }}
       >
-        {svg ? (
-          <span className="block h-full w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-        ) : url ? (
-          <img src={url} alt="" width={dentro} height={dentro} className="h-full w-full object-cover" draggable={false} decoding="async" />
+        {aspecto && visible ? (
+          <RetratoTaller a={aspecto}/>
         ) : inicial ? (
           <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>
             {inicial}
@@ -344,14 +391,12 @@ export function FotoPersonaje({
   );
 }
 
-/** El retrato quieto de un aspecto (url de la imagen); null mientras no esté activo. Lo dibuja al momento. */
+/** Dirección de la ilustración o null mientras no esté activa. */
 export function useRetrato(a: Aspecto | null, encuadre: Encuadre, ancho: number, alto: number, activo = true, _soloGuardado = false): string | null {
-  const clave = a && ancho > 0 && alto > 0 && activo ? `${claveQuien({ tipo: "alumno", aspecto: a })}|${encuadre}` : "";
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => (clave && a ? retratoURL({ tipo: "alumno", aspecto: a }, encuadre) : null), [clave]);
+  return ancho > 0 && alto > 0 && activo ? urlAlumno(a, encuadre) : null;
 }
 
-/** El retrato quieto de un aspecto en un encuadre (la miniatura de una prenda): dentro de la página si es pintado. */
+/** Recorte del maniquí para mostrar una pieza de la colección cuando se gana. */
 export function RetratoPersonaje({ aspecto, encuadre, className = "" }: { aspecto: Aspecto; encuadre: Encuadre; className?: string }) {
   const quien: Quien = { tipo: "alumno", aspecto };
   const clave = claveQuien(quien);
@@ -359,7 +404,7 @@ export function RetratoPersonaje({ aspecto, encuadre, className = "" }: { aspect
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const svg = useMemo(() => (esPintado(quien) ? retratoSVG(quien, encuadre, `t${uid}`) : null), [clave, encuadre, uid]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const url = useMemo(() => (svg ? null : retratoURL(quien, encuadre)), [clave, encuadre, svg]);
+  const url = useMemo(() => (svg ? null : urlDibujo(quien, encuadre)), [clave, encuadre, svg]);
   return svg ? (
     <span className={`block [&>svg]:h-full [&>svg]:w-full ${className}`} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />
   ) : (
@@ -369,29 +414,31 @@ export function RetratoPersonaje({ aspecto, encuadre, className = "" }: { aspect
 
 // ---------------------------------------------------------------- ver el personaje de otro
 
-/**
- * La ficha para ver el personaje de otro alumno (desde una clasificación): grande y vivo, con lo que lleva puesto. Se
- * deja tocar (saluda). El botón atrás del teléfono la cierra.
- */
+/** Ficha de la ilustración y sus premios. El botón atrás del teléfono la cierra. */
 export function VerPersonaje({
   aspecto, nombre, detalle, pie, propio = false, alCerrar,
 }: { aspecto: Aspecto | null | undefined; nombre: string; detalle?: string; pie?: ReactNode; /** Es el del mismo alumno. */ propio?: boolean; alCerrar: () => void }) {
   const quieto = useReducedMotion();
   const cerrarYa = useCerrarConAtras(alCerrar);
+  const titulo = useId();
+  const botonCerrar = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    const previo = document.activeElement;
+    botonCerrar.current?.focus({ preventScroll: true });
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrarYa();
     window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
+    return () => {
+      window.removeEventListener("keydown", tecla);
+      if (previo instanceof HTMLElement) previo.focus({ preventScroll: true });
+    };
   }, [cerrarYa]);
   const lleva = aspecto ? loQueLleva(aspecto) : [];
-  // (al abrirla, saluda)
-  const [hola] = useState(() => ({ estado: "saluda" as Estado, n: 1 }));
   return createPortal(
     <div
       className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center bg-black/55 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label={`El personaje de ${nombre}`}
+      aria-labelledby={titulo}
       onClick={() => cerrarYa()}
       data-testid="ver-personaje"
     >
@@ -403,8 +450,9 @@ export function VerPersonaje({
         className="w-full sm:max-w-sm max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-card text-card-foreground shadow-2xl"
       >
         <div className="relative">
-          <Personaje2D aspecto={aspecto} alto={330} llenar girable reaccion={aspecto ? hola : null} className="w-full" etiqueta={`El personaje de ${nombre}. Tócalo y te saluda.`} />
+          <Personaje2D aspecto={aspecto} alto={330} llenar />
           <button
+            ref={botonCerrar}
             type="button"
             onClick={() => cerrarYa()}
             className="absolute right-3 top-3 h-11 w-11 rounded-full bg-background/85 backdrop-blur flex items-center justify-center shadow"
@@ -413,12 +461,9 @@ export function VerPersonaje({
           >
             <ChevronDown className="w-5 h-5" />
           </button>
-          {aspecto && !quieto && (
-            <span className="pointer-events-none absolute left-3 bottom-3 rounded-full bg-background/80 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground backdrop-blur">Tócalo y te saluda</span>
-          )}
         </div>
         <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <p className="font-display text-xl font-bold leading-tight">{nombre}</p>
+          <p id={titulo} className="font-display text-xl font-bold leading-tight">{nombre}</p>
           <TituloPersonaje aspecto={aspecto} className="mt-0.5 text-sm" />
           {detalle && <p className="mt-0.5 text-sm text-muted-foreground">{detalle}</p>}
           {!aspecto && propio ? (
@@ -441,16 +486,14 @@ export function VerPersonaje({
             <p className="mt-2 text-sm text-muted-foreground">Todavía no ha creado su personaje.</p>
           ) : lleva.length ? (
             <>
-              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">Lo que lleva puesto</p>
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">Premios seleccionados</p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {lleva.map((p) => (
                   <ChipPrenda key={p.id} p={p} />
                 ))}
               </ul>
             </>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Lleva el traje de estudio.</p>
-          )}
+          ) : null}
           {pie}
           <button type="button" onClick={() => cerrarYa()} className="mt-4 w-full h-11 rounded-2xl border-2 border-border font-bold">
             Cerrar

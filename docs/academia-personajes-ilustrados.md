@@ -1,5 +1,22 @@
 # Personajes ilustrados de la academia
 
+## Alumnos · Galería de ilustraciones completas (v3)
+
+En `/academia/personaje` cada diseño se presenta de pie, con Bernabé o en los recortes de perfil.
+Las doce figuras, sus doce retratos y el patio están en `client/public/personajes/alumno/v3/`.
+El nombre de cada diseño sirve para identificarlo en la galería. El nombre de cada alumno se conserva.
+
+- `shared/academia-retratos.ts` busca la figura más parecida al aspecto guardado a partir de la base,
+  el tono de piel, el peinado, la barba, el color del pelo y los ojos. Las prendas no intervienen.
+  Mostrar una ilustración no escribe en la cuenta. Quien todavía no tiene personaje conserva su estado.
+- Si el alumno confirma su elección, se copian los seis rasgos al aspecto y se usa la validación de siempre.
+  La colección, el modo automático, el marco y el título se mantienen. No hay migración de datos.
+- `Personaje2D` y `FotoPersonaje` muestran las ilustraciones completas y las caras. Los diseños son estáticos.
+  `ManiquiPrendas` conserva la prueba de piezas y gestos en `/academia/personaje?coleccion=1`.
+  La sección 5 documenta ese sistema anterior, que ya no compone la ilustración principal.
+- Al ampliar el catálogo, comprueba el resultado de las coincidencias de los perfiles actuales y evita repetir
+  combinaciones. Valida con `npx tsx --test shared/academia-retratos.test.ts`.
+
 Pedido de Luis (18-dic-2026): los personajes de la fase 1 (docs/academia-personajes-vivos.md) se ven «hechos con
 formas, líneas y colores, muy básicos». Los quiere **casi iguales a sus referencias**
 (`docs/referencias/personajes/01..07`), animados y alegres como en Duolingo pero propios, con todos los animales y

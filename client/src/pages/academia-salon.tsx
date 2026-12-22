@@ -1,3 +1,5 @@
+import {IconoCampus, claveCampus} from "@/components/academia/iconos-campus";
+import {GuiaCampus, AtajosSalon, PatioAcademia} from "@/components/academia/campus";
 // Mi salón (/academia/salon): la casa del alumno inscrito en la academia. Lo pidió Luis (15-nov): «su salón… su
 // espacio con diferentes recursos»; y se rehízo el 13-dic-2026 («que se vean las cosas claras como sus materias… las
 // notas… bien diseñada y de una manera práctica»): es la única entrada del alumno (la portada /academia lo trae aquí),
@@ -44,7 +46,7 @@ import { EmblemaAcademia } from "@/components/academia/emblema";
 import { BotonMensajes, CarteleraSalon } from "@/components/academia/cartelera";
 import { AnilloFuego, Brasas, Contador, FichaIcono } from "@/components/academia/vivo";
 import { FotoMaestro } from "@/components/academia/maestro-materia";
-import { ELENCO, FotoActor, maestroDe, puedeEnsenar } from "@/components/academia/actor";
+import { Actor, ELENCO, maestroDe, puedeEnsenar } from "@/components/academia/actor";
 
 type Icono = React.ComponentType<{ className?: string }>;
 type Continuar = NonNullable<AcademiaEstado["continuar"]>;
@@ -89,7 +91,7 @@ function Bloque({ i, children, className = "" }: { i: number; children: React.Re
 function Titulo({ id, texto, icono: I, accion }: { id: string; texto: string; icono: Icono; accion?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 mb-2.5">
-      <h2 id={id} className="font-display text-xl font-bold flex items-center gap-2.5">
+      <h2 id={id} tabIndex={-1} className="font-display text-xl font-bold flex items-center gap-2.5">
         <FichaIcono icono={I} tam="sm" fuerte /> {texto}
       </h2>
       {accion}
@@ -109,10 +111,10 @@ function EnlaceTitulo({ href, children, testId }: { href: string; children: Reac
 function ItemHoy({ href, icono: I, children, testId, fuerte = true }: { href: string; icono: Icono; children: React.ReactNode; testId?: string; fuerte?: boolean }) {
   return (
     <li>
-      <Link href={href} className="flex items-center gap-3 py-2.5 min-h-[44px] group" data-testid={testId}>
-        <FichaIcono icono={I} tam="sm" />
+      <Link href={href} className="campus-tarea flex items-center gap-3 py-2.5 min-h-[44px] group" data-testid={testId}>
+        {claveCampus(href) ? <IconoCampus tipo={claveCampus(href)}/> : <FichaIcono icono={I} tam="sm" fuerte/>}
         <span className={`flex-1 min-w-0 text-sm leading-snug group-hover:underline ${fuerte ? "font-medium" : "text-muted-foreground"}`}>{children}</span>
-        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-ac-pri" />
+        <span className="campus-ir" aria-hidden><ChevronRight size={18} strokeWidth={3}/></span>
       </Link>
     </li>
   );
@@ -221,7 +223,7 @@ function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }
           <paso.icono className="w-4 h-4 shrink-0" /> <span className="truncate">{paso.texto}</span>
         </Link>
       ) : (
-        <Link href={`/academia/materia/${id}`} className="mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline">
+        <Link href={`/academia/materia/${id}`} className="campus-abrir mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline">
           <GraduationCap className="w-4 h-4" /> Abrir la materia
         </Link>
       )}
@@ -332,8 +334,8 @@ function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: I
       className="group relative flex flex-col items-center gap-1.5 rounded-2xl border border-border/70 bg-gradient-to-b from-card to-card/50 px-1.5 pt-3 pb-2.5 text-center shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-ac-pri/60 hover:shadow-[0_10px_24px_-14px_rgba(234,88,12,0.55)] active:translate-y-0 active:scale-[0.97]"
       data-testid="salon-herramienta"
     >
-      <FichaIcono icono={I} tam="lg" />
-      <span className="text-xs font-medium leading-tight">{titulo}</span>
+      {claveCampus(href) ? <IconoCampus tipo={claveCampus(href)}/> : <FichaIcono icono={I} tam="lg"/>}
+      <span className="campus-etiqueta">{titulo}</span><ChevronRight aria-hidden className="campus-flecha" size={16}/>
       {!!aviso && aviso > 0 && (
         <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-[#de431d] px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={`${aviso} para hoy`}>
           {aviso > 9 ? "9+" : aviso}
@@ -460,8 +462,8 @@ export default function AcademiaSalon() {
   if (!e.conSesion || !inscrito) {
     return (
       <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <GraduationCap className="w-12 h-12 mx-auto text-ac-pri-texto" />
+        <div className="campus-acceso max-w-xl mx-auto px-4 py-20 text-center">
+          <PatioAcademia entrada/>
           <h1 className="font-display text-2xl font-bold mt-4">Tu salón de la academia</h1>
           <p className="text-muted-foreground mt-2 mb-6">
             {e.conSesion
@@ -511,15 +513,8 @@ export default function AcademiaSalon() {
 
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
-        {/* (18-dic) la llama y el compañero reciben al alumno */}
-        <Bloque i={0}>
-          <div className="mb-3">
-            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} />
-          </div>
-        </Bloque>
-        {/* quién soy en la academia */}
-        <Bloque i={0}>
+      <div className="campus-salon max-w-6xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
+        <Bloque i={0} className="campus-saludo">
           <header className="rounded-3xl p-4 md:p-6 bg-[linear-gradient(160deg,#2b2040,#181420)] text-white relative overflow-hidden" data-testid="salon-encabezado">
             {/* (13-dic) dos luces que se mueven despacio, brasas que suben y el emblema vivo de marca de agua */}
             <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-orange-500/30 blur-3xl av-aurora" aria-hidden="true" />
@@ -565,13 +560,19 @@ export default function AcademiaSalon() {
               </p>
             )}
           </header>
+          <div className="campus-compania">
+            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} alto={152} />
+          </div>
         </Bloque>
+        <GuiaCampus lugar="salon" maestro={conMaestroSigue??"bernabe"} animal={conCompaneroSalon?companeroSalon:"leon"}/>
+        <AtajosSalon/>
 
         {/* (13-dic) la cartelera: los anuncios de la academia y el aviso de los mensajes nuevos */}
         <Bloque i={1}>
           <CarteleraSalon />
         </Bloque>
 
+        <div className="campus-agenda">
         {/* sigue donde ibas */}
         <Bloque i={1}>
           {e.continuar ? (
@@ -587,7 +588,7 @@ export default function AcademiaSalon() {
                 {/* (18-dic) su maestro, a la vista */}
                 {conMaestroSigue && (
                   <span className="flex shrink-0 flex-col items-center gap-1" data-testid="salon-sigue-maestro">
-                    <FotoActor id={conMaestroSigue} tam={72} pose="feliz" className="ring-[3px] ring-ac-sup shadow-md" />
+                    <Actor id={conMaestroSigue} alto={108} ancho={100} estado="explica" tocable etiqueta={"Saludar a "+ELENCO[conMaestroSigue].nombre} sinSignos/>
                     <span className="text-[11px] font-bold text-ac-texto-2">{ELENCO[conMaestroSigue].nombre}</span>
                   </span>
                 )}
@@ -598,14 +599,14 @@ export default function AcademiaSalon() {
                 </div>
               )}
               {/* (13-dic) un solo enlace con forma de botón (antes un botón dentro de un enlace) */}
-              <Button asChild size="lg" className="fire-btn-primary av-destello-solo h-12 px-6 mt-4 w-full sm:w-auto" data-testid="salon-continuar">
+              <Button asChild size="lg" className="fire-btn-primary av-destello-solo h-12 px-6 mt-4 w-full sm:w-auto" data-guia="continuar" data-testid="salon-continuar">
                 <Link href={enlaceContinuar(e.continuar)}>
                   <PlayCircle className="w-5 h-5 mr-2" /> {textoContinuar(e.continuar, e.alumno?.materiasAprobadas ?? 0)}
                 </Link>
               </Button>
             </section>
           ) : (
-            <section className="mt-4 glass-card p-4 flex items-center gap-3" data-testid="salon-sin-pendientes">
+            <section className="mt-4 glass-card p-4 flex items-center gap-3" data-guia="al-dia" data-testid="salon-sin-pendientes">
               <CheckCircle2 className="w-6 h-6 text-ac-bien-b shrink-0" />
               <p className="text-sm">No tienes nada pendiente por ahora. ¡Buen trabajo!</p>
             </section>
@@ -656,6 +657,7 @@ export default function AcademiaSalon() {
           </section>
         </Bloque>
 
+        </div>
         {/* (17-dic) el tutor: lo que se le pasó en las prácticas, para repasarlo con él (no es obligatorio) */}
         <Bloque i={2}>
           <TarjetaTutor activo={inscrito} className="mt-6" />
@@ -715,7 +717,7 @@ export default function AcademiaSalon() {
 
         {/* mis herramientas */}
         <Bloque i={6}>
-          <section className="mt-6" aria-labelledby="salon-herramientas">
+          <section className="mt-6 campus-recursos" aria-labelledby="salon-herramientas">
             <Titulo id="salon-herramientas" texto="Mis herramientas" icono={Library} />
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
               <Herramienta href="/academia/practicar" icono={Flame} titulo="Practicar" aviso={pendientesPractica} />

@@ -1,33 +1,30 @@
-// «Mi personaje» (9-dic-2026, docs/academia-personaje.md): crear el personaje 3D (hombre o mujer, piel, pelo y la
-// camisa de estudio) y vestirlo con lo que gana. Lo libre se elige; la ropa, lo que lleva en la mano, los botones y
-// medallas, el resplandor y los gestos se abren con los logros. Se guarda solo. Los que ya estudiaban también lo crean
-// aquí (su personaje 2D de antes no se pierde en la base, pero ya no se muestra).
+// El editor de la ilustración y el probador de la colección clásica comparten el mismo aspecto guardado.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useSearch } from "wouter";
-import { Armchair, Award, Check, ChevronLeft, ChevronRight, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, ThumbsUp, UserRound, type LucideIcon, ChevronDown, Star } from "lucide-react";
+import { Link, useSearch } from "wouter";
+import { Armchair, Award, Check, CircleCheck, Hand, HandHeart, Heart, Lock, MessageCircle, Music, PartyPopper, ScrollText, Smile, ThumbsUp, UserRound, type LucideIcon, ChevronDown, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado, useInscripcion } from "@/components/academia/api";
-import { loginUrl } from "@/lib/login-redirect";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
-import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje2d";
+import { ENCUADRE_RANURA, FotoPersonaje, ManiquiPrendas, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje2d";
 import { useAuth } from "@/hooks/use-auth";
 import { nombreDeCuadro } from "@shared/academia-honor";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import { especialLogro, familiaLogro, mostrarValor, nombreLogro, type Abiertos, type RespuestaLogros } from "@shared/academia-logros";
 import {
-  BASES, COLORES_OJOS_3D, COLORES_PELO_3D, CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PEINADOS_3D, PIELES_3D, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, aspectoInicial, comoSeAbre,
+  CONJUNTOS_3D, GESTOS_3D, MAX_PECHO, PRENDAS_3D, RANURAS_3D, RANURA_PECHO, RAREZAS, comoSeAbre,
   conPrendas, conjunto3D, conjuntoDelPremio, esDeFoto, gesto3D, nombrePrenda, piezasAbiertasDe, prenda3D, prendaAbierta, prendaPuesta, principalDe, requisitoCumplido, textoTitulo, vestirSolo3D,
-  type Aspecto, type Base,
+  type Aspecto,
   type Conjunto3D, type Prenda3D, type RanuraAspecto, type Requisito3D, type TramoCamino,
 } from "@shared/academia-personaje";
 
-type Pestana = "tu" | "conjuntos" | "foto" | RanuraAspecto | "pecho" | "gestos";
+import { EditorAlumno } from "@/components/academia/alumnos/editor";
+
+type Pestana = "conjuntos" | "foto" | RanuraAspecto | "pecho" | "gestos";
 
 const PESTANAS: { id: Pestana; nombre: string }[] = [
-  { id: "tu", nombre: "Tú" },
   { id: "conjuntos", nombre: "Conjuntos" },
   { id: "foto", nombre: "Marco y título" },
   ...RANURAS_3D.filter((r) => r.id !== "aura").map((r) => ({ id: r.id as Pestana, nombre: r.nombre })),
@@ -38,7 +35,6 @@ const PESTANAS: { id: Pestana; nombre: string }[] = [
 
 /** Lo que mira la vista grande del vestidor en cada pestaña (se acerca a lo que se está eligiendo). */
 const ENCUADRE_PESTANA: Record<Pestana, Encuadre> = {
-  tu: "busto",
   conjuntos: "cuerpo",
   foto: "busto",
   torso: "medio",
@@ -97,267 +93,37 @@ function comoLoAbro(req: Requisito3D, r: RespuestaLogros): { texto: string; pct:
 
 export default function AcademiaPersonaje() {
   useTituloAcademia("Mi personaje");
+  const busqueda = new URLSearchParams(useSearch());
   const e = useAcademiaEstado();
   const conSesion = !!e.data?.conSesion;
   const q = useLogros(conSesion);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
-  const r = q.data;
+  const r = conSesion ? q.data : undefined;
+  const coleccion = !!r?.aspecto && busqueda.get("coleccion") === "1";
+  const base = busqueda.get("base");
+  const inicial = !r?.aspecto && (base === "h" || base === "m") ? base : undefined;
   return (
     <Layout>
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-16" data-testid="vestidor">
-        <Volver a="/academia/logros" texto="Mis logros" porRuta />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-3">Mi personaje</h1>
-        {!conSesion ? (
-          <div className="mt-6 rounded-3xl border border-border p-6 text-center">
-            <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
-            <p className="mt-2">Entra con tu cuenta para crear y vestir a tu personaje.</p>
-            <a href={loginUrl("/academia/personaje")} className="mt-4 ac-btn px-8">Entrar</a>
-          </div>
-        ) : !r ? (
+      <div className="mx-auto w-full pt-4 pb-16" style={{ maxWidth: 1130 }} data-testid="vestidor">
+        <div className="px-4 flex flex-wrap gap-2 items-center justify-between">
+          {coleccion ? <Link className="ac-btn-sec min-h-11 px-4" href="/academia/personaje">Mi personaje</Link>
+            : <Volver a="/academia/logros" texto="Mis logros" className="min-w-0 max-w-[54%]" porRuta />}
+          {r?.aspecto && !coleccion && <Link href="/academia/personaje?coleccion=1" className="ac-btn-sec min-h-11 px-3 text-sm"><span className="sm:hidden">Mi colección</span><span className="hidden sm:inline">Colección clásica y gestos</span></Link>}
+        </div>
+        {conSesion && !r ? (
           q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
-        ) : r.aspecto ? (
-          <Vestidor r={r} aspecto={r.aspecto} />
+        ) : coleccion && r?.aspecto ? (
+          <div className="max-w-3xl mx-auto px-4">
+            <h1 className="titulo-academia text-3xl mt-3">Mi colección</h1>
+            <p className="mt-2 text-sm text-ac-texto-2">Prueba los conjuntos clásicos y los gestos en el maniquí. El calzado, el color del pantalón y los prendedores también se ven en tu ilustración.</p>
+            <Vestidor r={r} aspecto={r.aspecto} />
+          </div>
         ) : (
-          <Crear r={r} />
+          <EditorAlumno r={r} baseInicial={inicial} requisito={comoLoAbro} />
         )}
       </div>
     </Layout>
-  );
-}
-
-// ---------------------------------------------------------------- crear el personaje (4 pasos)
-
-const PASOS = ["¿Eres hombre o mujer?", "Tu piel y tus ojos", "Tu pelo", "Tu camisa de estudio"];
-/** Lo que mira la cámara en cada paso (se acerca a lo que se está eligiendo). */
-const ENCUADRE_PASO: Encuadre[] = ["cuerpo", "cara", "cabeza", "medio"];
-
-function Crear({ r }: { r: RespuestaLogros }) {
-  const [, navegar] = useLocation();
-  const busqueda = new URLSearchParams(useSearch());
-  const baseUrl = busqueda.get("base");
-  const base: Base | null = baseUrl === "h" || baseUrl === "m" ? baseUrl : null;
-  // (cada paso es una entrada del historial: el botón atrás del teléfono vuelve al paso anterior)
-  const paso = base ? Math.max(1, Math.min(3, Number(busqueda.get("paso")) || 1)) : 0;
-  const [a, setA] = useState<Aspecto | null>(() => (base ? aspectoInicial(base) : null));
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    // al elegir otra base (o volver al primer paso y cambiarla), lo de la base anterior no sirve
-    if (base && a?.base !== base) setA(aspectoInicial(base));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base]);
-  // cada paso hacia adelante suma una entrada y cada «Atrás» la quita: al terminar se vuelve a la entrada con la que
-  // llegó, para que el botón atrás después no recorra los pasos otra vez
-  const pasoAlEntrar = useRef(paso);
-  const ir = (b: Base, p: number) => navegar(`/academia/personaje?base=${b}&paso=${p}`);
-  const atras = () => {
-    if (paso > pasoAlEntrar.current) {
-      history.back();
-      return;
-    }
-    pasoAlEntrar.current = Math.max(0, paso - 1);
-    navegar(paso <= 1 || !a ? "/academia/personaje" : `/academia/personaje?base=${a.base}&paso=${paso - 1}`, { replace: true });
-  };
-  const dejarLimpio = () => {
-    const n = paso - pasoAlEntrar.current;
-    if (n <= 0) return navegar("/academia/personaje", { replace: true });
-    const listo = () => {
-      window.removeEventListener("popstate", listo);
-      window.clearTimeout(t);
-      navegar("/academia/personaje", { replace: true });
-    };
-    window.addEventListener("popstate", listo);
-    const t = window.setTimeout(listo, 800);
-    history.go(-n);
-  };
-  const cambiar = (c: Partial<Aspecto>) => setA((x) => (x ? { ...x, ...c } : x));
-  const crear = async () => {
-    if (!a) return;
-    setGuardando(true);
-    setError("");
-    try {
-      await guardarAspecto({ aspecto: a, auto: true });
-      // (la página pasa sola al vestidor cuando llega el aspecto; la dirección queda limpia)
-      dejarLimpio();
-    } catch (err) {
-      setError((err as Error)?.message || "No se pudo guardar. Inténtalo otra vez.");
-    } finally {
-      setGuardando(false);
-    }
-  };
-  const ganadas = PRENDAS_3D.filter((x) => x.req && prendaAbierta(x, abiertosDe(r))).length;
-
-  return (
-    <div className="mt-4" data-testid="crear-personaje">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-ac-casi-t">{`Paso ${paso + 1} de ${PASOS.length}`}</p>
-        <div className="flex gap-1.5" aria-hidden>
-          {PASOS.map((_, k) => (
-            <span key={k} className={`h-2 rounded-full transition-all ${k === paso ? "w-6 bg-ac-pri" : k < paso ? "w-2 bg-ac-pri/60" : "w-2 bg-muted-foreground/25"}`} />
-          ))}
-        </div>
-      </div>
-      <h2 className="mt-1 font-display text-2xl font-bold leading-tight">{PASOS[paso]}</h2>
-
-      {paso === 0 || !a ? (
-        <>
-          <p className="mt-1 text-sm text-muted-foreground">Tu personaje de estudio te acompaña en la academia. Puedes cambiarlo cuando quieras.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {BASES.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => ir(b.id, 1)}
-                className={`rounded-3xl border-2 overflow-hidden text-center transition hover:border-ac-pri ${base === b.id ? "border-ac-pri" : "border-border"}`}
-                data-testid={`crear-base-${b.id}`}
-              >
-                <Personaje2D aspecto={aspectoInicial(b.id)} alto={250} llenar vivo className="w-full" etiqueta={`Personaje de ${b.nombre.toLowerCase()}`} />
-                <span className="block py-3 text-lg font-bold">{b.nombre}</span>
-              </button>
-            ))}
-          </div>
-          {ganadas > 0 && (
-            <p className="mt-4 rounded-2xl bg-ac-casi-f border border-ac-casi-b/50 p-3 text-sm">
-              {ganadas === 1 ? "Con lo que ya estudiaste tienes 1 prenda ganada esperándote." : `Con lo que ya estudiaste tienes ${ganadas} prendas ganadas esperándote.`}
-            </p>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="mt-3 rounded-3xl border border-ac-borde overflow-hidden">
-            <Personaje2D aspecto={a} alto={290} llenar girable encuadre={ENCUADRE_PASO[paso] ?? "cuerpo"} className="w-full" etiqueta="Tu personaje. Tócalo y te saluda." />
-          </div>
-          <div className="mt-4">
-            {paso === 1 && (
-              <div className="grid gap-5">
-                <ElegirPiel a={a} cambiar={cambiar} />
-                <ElegirOjos a={a} cambiar={cambiar} />
-              </div>
-            )}
-            {paso === 2 && <ElegirPelo a={a} cambiar={cambiar} />}
-            {paso === 3 && (
-              <>
-                <div className="grid grid-cols-3 gap-2">
-                  {PRENDAS_3D.filter((x) => x.ranura === "torso" && !x.req).map((x) => (
-                    <Ficha key={x.id} prenda={x} vista={{ ...a, torso: x.id }} encuadre="torso" abierta puesta={a.torso === x.id} alTocar={() => cambiar({ torso: x.id })} />
-                  ))}
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Lo demás lo ganas estudiando: chalecos, los uniformes del ministerio y de la radio, botones y medallas para el pecho, cosas para la mano, coronas y más.
-                </p>
-              </>
-            )}
-          </div>
-          {error && <p className="mt-3 text-sm text-ac-mal-t">{error}</p>}
-          <div className="mt-5 flex gap-2">
-            <button type="button" onClick={atras} className="ac-btn-sec min-h-[52px] px-4 gap-1" data-testid="crear-atras">
-              <ChevronLeft className="w-5 h-5" /> Atrás
-            </button>
-            {paso < 3 ? (
-              <button type="button" onClick={() => ir(a.base, paso + 1)} className="ac-btn flex-1 gap-1" data-testid="crear-siguiente">
-                Siguiente <ChevronRight className="w-5 h-5" />
-              </button>
-            ) : (
-              <button type="button" onClick={crear} disabled={guardando} className="ac-btn flex-1" data-testid="crear-listo">
-                {guardando ? "Creando…" : "Crear mi personaje"}
-              </button>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function ElegirPiel({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2.5" role="group" aria-label="Tono de piel">
-      {PIELES_3D.map((c, k) => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => cambiar({ piel: k })}
-          aria-label={`Tono de piel ${k + 1} de ${PIELES_3D.length}`}
-          aria-pressed={a.piel === k}
-          className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.piel === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
-          style={{ background: c }}
-          data-testid={`piel-${k}`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** El color de un ojo para su botón: la pupila, el iris y lo blanco. */
-const muestraOjo = (color: string | null) => `radial-gradient(circle, #141110 0 20%, ${color ?? "#6b4528"} 22% 58%, #f3eee8 61%)`;
-
-function ElegirOjos({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
-  const actual = a.ojos ?? 0;
-  return (
-    <div>
-      <p className="font-bold text-sm mb-2">Color de los ojos</p>
-      <div className="flex flex-wrap gap-2.5" role="group" aria-label="Color de los ojos">
-        {COLORES_OJOS_3D.map((c, k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => cambiar({ ojos: k })}
-            aria-label={c.nombre}
-            title={c.nombre}
-            aria-pressed={actual === k}
-            className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${actual === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
-            style={{ background: muestraOjo(c.color) }}
-            data-testid={`ojos-${k}`}
-          />
-        ))}
-      </div>
-      <p className="mt-1.5 text-xs text-muted-foreground">{COLORES_OJOS_3D[actual]?.nombre}</p>
-    </div>
-  );
-}
-
-function ElegirPelo({ a, cambiar }: { a: Aspecto; cambiar: (c: Partial<Aspecto>) => void }) {
-  return (
-    <div className="grid gap-5">
-      <div>
-        <p className="font-bold text-sm mb-2">Peinado</p>
-        <div className="grid grid-cols-3 gap-2">
-          {PEINADOS_3D.filter((x) => x.base === a.base).map((x) => (
-            <Ficha key={x.id} nombre={x.nombre} vista={{ ...a, pelo: x.id, cabeza: "cabeza:nada" }} encuadre="cabeza" abierta puesta={a.pelo === x.id} alTocar={() => cambiar({ pelo: x.id })} />
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="font-bold text-sm mb-2">Color del pelo</p>
-        <div className="flex flex-wrap gap-2.5" role="group" aria-label="Color del pelo">
-          {COLORES_PELO_3D.map((c, k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => cambiar({ colorPelo: k })}
-              aria-label={c.nombre}
-              title={c.nombre}
-              aria-pressed={a.colorPelo === k}
-              className={`w-12 h-12 rounded-full border-4 shadow-sm transition ${a.colorPelo === k ? "border-ac-pri scale-105" : "border-background ring-1 ring-border"}`}
-              style={{ background: c.color }}
-              data-testid={`color-pelo-${k}`}
-            />
-          ))}
-        </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">{COLORES_PELO_3D[a.colorPelo]?.nombre}</p>
-      </div>
-      {a.base === "h" && (
-        <div>
-          <p className="font-bold text-sm mb-2">Barba</p>
-          <div className="grid grid-cols-3 gap-2">
-            {[false, true].map((b) => (
-              <Ficha key={String(b)} nombre={b ? "Con barba" : "Sin barba"} vista={{ ...a, barba: b, cabeza: "cabeza:nada" }} encuadre="cara" abierta puesta={a.barba === b} alTocar={() => cambiar({ barba: b })} />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -390,7 +156,7 @@ function Ficha({
         className={`block rounded-xl overflow-hidden ${abierta ? "" : "opacity-60 grayscale-[.45]"} ${prenda?.rareza === 4 ? "brillo-legendario" : ""}`}
         style={especial ? { background: `radial-gradient(circle at 50% 38%, ${especial.color}66, ${especial.color}24 58%, ${especial.color}10)` } : undefined}
       >
-        <Personaje2D aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
+        <ManiquiPrendas aspecto={vista} alto={112} llenar encuadre={encuadre} className="w-full" etiqueta={texto} sinFondo={!!especial} />
       </span>
       {especial ? (
         <span className="mx-auto mt-1 inline-flex items-center gap-1 text-[10px] font-bold leading-none text-muted-foreground">
@@ -455,7 +221,7 @@ function TarjetaConjunto({
           className={`shrink-0 w-[84px] h-[112px] rounded-xl overflow-hidden border-2 ${completo ? "" : "grayscale-[.35]"} ${premio?.rareza === 4 ? "brillo-legendario" : ""}`}
           style={rareza ? { borderColor: `${rareza.color}a6`, background: `radial-gradient(circle at 50% 38%, ${rareza.color}55, ${rareza.color}1f 58%, transparent)` } : undefined}
         >
-          <Personaje2D aspecto={vista} alto={112} ancho={84} encuadre="cuerpo" sinFondo etiqueta={c.nombre} />
+          <ManiquiPrendas aspecto={vista} alto={112} ancho={84} encuadre="cuerpo" sinFondo etiqueta={c.nombre} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{c.tipo === "traje" ? "Traje" : "Colección"}</p>
@@ -572,7 +338,7 @@ function TramoDelCamino({ t, a, probando, alVer }: { t: TramoCamino; a: Aspecto;
           ) : p?.ranura === "titulo" ? (
             <ScrollText className="w-7 h-7" style={{ color: rareza?.color }} aria-hidden />
           ) : p ? (
-            <Personaje2D aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
+            <ManiquiPrendas aspecto={conPrendas(a, [id])} alto={64} ancho={64} encuadre={ENCUADRE_RANURA[p.ranura]} sinFondo etiqueta={p.nombre} />
           ) : (
             <Icono className="w-7 h-7 text-ac-casi-t" aria-hidden />
           )}
@@ -847,7 +613,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
   const ganables = [...PRENDAS_3D.filter((x) => x.req), ...GESTOS_3D.filter((g) => g.req)];
   const tiene = ganables.filter((x) => requisitoCumplido(x.req, abiertos)).length;
   const deRanura = (id: RanuraAspecto | "pecho") => PRENDAS_3D.filter((x) => x.ranura === id);
-  const deRopa = pestana !== "tu" && pestana !== "gestos" && pestana !== "conjuntos" && pestana !== "foto";
+  const deRopa = pestana !== "gestos" && pestana !== "conjuntos" && pestana !== "foto";
   const lista = deRopa ? deRanura(pestana) : [];
   const completos = CONJUNTOS_3D.filter((c) => requisitoCumplido({ conjunto: c.id }, abiertos)).length;
   // (v7) el punto en «Marco y título»: ya ganó alguno y todavía no lleva ni marco ni título
@@ -860,7 +626,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
       {/* lo que se ve (arriba en el teléfono, al lado en la computadora) */}
       <div className="sticky top-[72px] z-30 md:top-24">
         <div className="relative rounded-3xl border border-ac-borde overflow-hidden shadow-sm bg-card">
-          <Personaje2D
+          <ManiquiPrendas
             aspecto={prueba?.vista ?? a}
             alto={250}
             llenar
@@ -868,7 +634,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             gesto={gesto}
             encuadre={ENCUADRE_PESTANA[pestana]}
             className="w-full md:!h-[440px]"
-            etiqueta="Tu personaje. Tócalo y te saluda."
+            etiqueta="Mi colección"
           />
           {pestana === "foto" && <ComoTeVen aspecto={prueba?.vista ?? a} />}
           <p className="pointer-events-none absolute left-3 top-2.5 text-[11px] font-semibold text-muted-foreground" data-testid="vestidor-estado" aria-live="polite">
@@ -912,7 +678,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-sm">Se viste solo</span>
             <span className="block text-xs text-muted-foreground mt-0.5">
-              {auto ? "Cada vez que ganas algo, tu personaje se pone lo mejor que tienes." : "Lo vistes tú: lo que ganes te espera aquí."}
+              {auto ? "Usa los premios de tu colección clásica automáticamente." : "Elige los premios que quieres llevar."}
             </span>
           </span>
           <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${auto ? "bg-ac-pri" : "bg-muted-foreground/30"}`} aria-hidden>
@@ -944,8 +710,7 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
           ))}
         </div>
 
-        {pestana !== "tu" && (
-          <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-3 text-xs text-muted-foreground">
             {pestana === "conjuntos"
               ? `Junta todas las piezas de un conjunto y ganas su premio. Tienes ${completos} de ${CONJUNTOS_3D.length} completos.`
               : pestana === "foto"
@@ -956,35 +721,8 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
                 ? `Tienes ${tieneAqui} de ${totalAqui}. Toca uno para verlo.`
                 : `Tienes ${tieneAqui} de ${totalAqui}. Toca una que no tengas para ver cómo te quedaría.`}
           </p>
-        )}
 
-        {pestana === "tu" ? (
-          <div className="mt-4 grid gap-5" data-testid="vestidor-tu">
-            <div>
-              <p className="font-bold text-sm mb-2">Soy</p>
-              <div className="grid grid-cols-2 gap-2">
-                {BASES.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    aria-pressed={a.base === b.id}
-                    onClick={() => a.base !== b.id && cambiar({ base: b.id, pelo: aspectoInicial(b.id).pelo, barba: false }, false)}
-                    className={`h-11 rounded-2xl border-2 font-bold ${a.base === b.id ? "border-ac-pri bg-ac-pri-suave" : "border-border"}`}
-                    data-testid={`vestidor-base-${b.id}`}
-                  >
-                    {b.nombre}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="font-bold text-sm mb-2">Piel</p>
-              <ElegirPiel a={a} cambiar={(c) => cambiar(c, false)} />
-            </div>
-            <ElegirOjos a={a} cambiar={(c) => cambiar(c, false)} />
-            <ElegirPelo a={a} cambiar={(c) => cambiar(c, false)} />
-          </div>
-        ) : pestana === "conjuntos" ? (
+        {pestana === "conjuntos" ? (
           <ul className="mt-3 grid gap-3" data-testid="vestidor-conjuntos">
             {CONJUNTOS_3D.map((c) => (
               <TarjetaConjunto
@@ -1072,7 +810,6 @@ function Vestidor({ r, aspecto }: { r: RespuestaLogros; aspecto: Aspecto }) {
             ))}
           </div>
         )}
-        <p className="mt-4 text-xs text-center text-muted-foreground">Tu personaje se ve en tus logros, en el cuadro de honor y como tu foto en las clasificaciones. Todo es de adorno: no cambia tu nota.</p>
       </div>
     </div>
   );
