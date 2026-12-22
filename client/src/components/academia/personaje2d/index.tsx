@@ -370,21 +370,25 @@ export function FotoPersonaje({
   const marcoFoto = sinMarco ? null : marcoDe(aspecto);
   const dibujo = marcoFoto ? DIBUJO_MARCO[marcoFoto] : undefined;
   const dentro = dibujo ? Math.round(tam * (1 - (2 * dibujo.grosor) / 100)) : tam;
+  // sin personaje, o mientras se dibuja el suyo: la inicial (o la silueta), nunca un círculo vacío
+  const sinFoto = (
+    <span className="flex h-full w-full items-center justify-center">
+      {inicial ? (
+        <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>
+          {inicial}
+        </span>
+      ) : (
+        <UserRound className="text-amber-900/40 dark:text-amber-100/40" style={{ width: dentro * 0.55, height: dentro * 0.55 }} />
+      )}
+    </span>
+  );
   return (
     <span ref={marco} className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: tam, height: tam }} aria-hidden data-marco={dibujo ? marcoFoto! : undefined}>
       <span
         className="inline-flex items-center justify-center overflow-hidden rounded-full bg-gradient-to-b from-amber-100 to-orange-200 dark:from-stone-700 dark:to-stone-800"
         style={{ width: dentro, height: dentro }}
       >
-        {aspecto && visible ? (
-          <RetratoTaller a={aspecto}/>
-        ) : inicial ? (
-          <span className="font-black text-amber-800 dark:text-amber-200" style={{ fontSize: Math.round(dentro * 0.42) }}>
-            {inicial}
-          </span>
-        ) : (
-          <UserRound className="text-amber-900/40 dark:text-amber-100/40" style={{ width: dentro * 0.55, height: dentro * 0.55 }} />
-        )}
+        {aspecto && visible ? <RetratoTaller a={aspecto} espera={sinFoto}/> : sinFoto}
       </span>
       {dibujo && <MarcoDeFoto dibujo={dibujo} tam={tam} />}
     </span>

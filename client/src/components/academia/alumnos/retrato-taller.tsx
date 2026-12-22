@@ -1,4 +1,4 @@
-import {useState,useEffect,useRef} from "react";
+import {useState,useEffect,useRef,type ReactNode} from "react";
 import {huellaAspecto,type Aspecto} from "@shared/academia-personaje";
 import {IlustracionAlumno} from "./ilustracion";
 
@@ -10,7 +10,8 @@ let descanso:ReturnType<typeof setTimeout>;
 function liberar(){
  motor?.liberar();motor=undefined;lienzo=undefined;
 }
-export function RetratoTaller({a,vista="cara"}:{a:Aspecto;vista?:string}){
+/** `espera`: lo que se ve mientras se dibuja el retrato (en las fotos, la inicial del alumno). */
+export function RetratoTaller({a,vista="cara",espera}:{a:Aspecto;vista?:string;espera?:ReactNode}){
  const key=huellaAspecto(a)+"/"+vista;
  const [url,actualizar]=useState(cache.get(key));
  const [fallo,marcarFallo]=useState(false);
@@ -42,6 +43,6 @@ export function RetratoTaller({a,vista="cara"}:{a:Aspecto;vista?:string}){
   return ()=>{fin=true;obs.disconnect()};
  },[key]);
  return <span ref={ref} style={{display:"block",width:"100%",height:"100%"}}>
- {url?<img alt="" src={url} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:fallo?<IlustracionAlumno aspecto={a} vista={vista==="cara"?"foto":"cuerpo"}/>:<span className="miniatura-pendiente" aria-hidden/>}
+ {url?<img alt="" src={url} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:fallo?<IlustracionAlumno aspecto={a} vista={vista==="cara"?"foto":"cuerpo"}/>:espera??<span className="miniatura-pendiente" aria-hidden/>}
  </span>;
 }

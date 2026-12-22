@@ -295,6 +295,9 @@ export default function AcademiaPage() {
 
   return (
     <Layout>
+      {/* El orden lo fijó Luis (22-dic-2026): el título, el lema, qué es, el buscador, las cifras y el botón de
+          inscribirse, justo antes de «Inscríbete en la academia»; después, el plan. Lo nuevo no va en medio.
+          Lo vigila server/academia-orden-paginas.test.ts. */}
       <div className="campus-portada">
         <div className="campus-marco">
           {e.conSesion && <PestanasClases actual="academia" className="mb-4" />}
@@ -302,22 +305,11 @@ export default function AcademiaPage() {
             <PatioAcademia/>
             <div className="campus-presentacion">
               <div className="campus-kicker"><EmblemaAcademia animado className="w-6 h-6"/> Instituto de formación ministerial</div>
-              <h1 id="campus-nombre" data-testid="academia-titulo">Academia <span>Avivando el Fuego</span></h1>
-              <p>Estudia la Biblia a tu ritmo, desde los primeros pasos de la fe hasta el ministerio.</p>
-              <div className="campus-acciones">
-                {e.conSesion && !inscrito ? (
-                  <Link href="/academia/inscripcion" className="campus-cta" data-testid="academia-inscribirme">
-                    <IdCard size={20}/>{e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
-                  </Link>
-                ) : !e.conSesion ? (
-                  <a className="campus-cta" href={loginUrl("/academia")}>Entrar para estudiar <ArrowRight size={19}/></a>
-                ) : <Link href="/academia/salon" className="campus-cta" data-testid="academia-entrar-salon"><GraduationCap size={20}/> Entrar a mi salón</Link>}
-                <a href="#plan" className="campus-secundario">Ver el plan de estudios</a>
-              </div>
+              <h1 id="campus-nombre" tabIndex={-1} data-guia-foco data-testid="academia-titulo">Academia <span>Avivando el Fuego</span></h1>
               <blockquote>«{LEMA.frase}» <cite>{LEMA.ref}</cite></blockquote>
+              <p>Estudia la Biblia a tu ritmo, desde los primeros pasos de la fe hasta el ministerio.</p>
             </div>
           </section>
-          <GuiaCampus lugar="academia"/>
           <div className="campus-buscar"><div><h2>Explora la Academia</h2><p>Encuentra una materia o una lección.</p></div><BuscarEnPortada/></div>
           <nav aria-label="La academia en números" className="campus-cifras">
             {[
@@ -346,9 +338,34 @@ export default function AcademiaPage() {
                 : <a key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;
             })}
           </nav>
+          <div className="campus-acciones">
+            {e.conSesion && !inscrito ? (
+              <Link href="/academia/inscripcion" className="campus-cta" data-guia="inscribirse" data-testid="academia-inscribirme">
+                <IdCard size={20}/>{e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
+              </Link>
+            ) : !e.conSesion ? (
+              <a className="campus-cta" href={loginUrl("/academia")} data-guia="entrar">Entrar para estudiar <ArrowRight size={19}/></a>
+            ) : null}
+            <a href="#plan" className="campus-secundario">Ver el plan de estudios</a>
+          </div>
+          {!inscrito && <GuiaCampus lugar="academia"/>}
         </div>
       {e.vistaPrevia && <AvisoVistaPrevia />}
       <RecienAbiertas lista={e.recienAbiertas ?? []} />
+
+      {/* (13-dic) quien ya estudia vive en su salón; si mira la portada, una sola entrada a él */}
+      {inscrito && (
+        <section className="max-w-6xl mx-auto px-4 mt-8">
+          <Link href="/academia/salon" className="campus-entrar" data-testid="academia-entrar-salon">
+            <IconoCampus tipo="materias"/>
+            <span className="flex-1 min-w-0">
+              <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
+              <span className="block text-sm text-muted-foreground">Lo que sigue, tus materias con sus notas, tu cuaderno y tus herramientas, en un solo lugar.</span>
+            </span>
+            <span className="campus-ir" aria-hidden><ArrowRight size={18} strokeWidth={3}/></span>
+          </Link>
+        </section>
+      )}
 
       {/* ═══ LA INSCRIPCIÓN ═══ */}
       {e.conSesion && !inscrito && (
@@ -441,6 +458,7 @@ export default function AcademiaPage() {
           <Link href="/academia/declaracion-de-fe" className="inline-flex items-center gap-1.5 underline" data-testid="academia-declaracion"><BookOpen className="w-4 h-4" /> Declaración de fe</Link>
           <Link href="/academia/verificar" className="inline-flex items-center gap-1.5 underline"><Award className="w-4 h-4" /> Verificar un documento</Link>
           <Link href="/academia/recursos" className="inline-flex items-center gap-1.5 underline" data-testid="academia-recursos"><Search className="w-4 h-4" /> Recursos de estudio</Link>
+          <GuiaCampus lugar="academia" enlace/>
         </p>
       </Seccion>
       </div>
