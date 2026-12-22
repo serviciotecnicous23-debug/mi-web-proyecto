@@ -1041,6 +1041,8 @@
     background-color: rgba(14, 16, 26, 0.55);
     backdrop-filter: blur(8px);
   }
+  /* El difuminado pinta el campo por encima del ícono que lleva dentro (la lupa de los buscadores): el ícono, delante. */
+  .dark svg.absolute:has(+ input) { z-index: 1; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea,
   select {
