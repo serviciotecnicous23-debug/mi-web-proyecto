@@ -8,7 +8,9 @@ import "./campus.css";
 type Lugar = "academia" | "salon";
 type Paso = {donde:string; actor:IdActor; titulo:string; texto:string};
 const portada:Paso[]=[
-  {donde:'[data-guia="buscar"]',actor:"bernabe",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración». Si dejas la búsqueda vacía, verás el catálogo completo."},
+  {donde:'[data-guia="inscribirse"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Con este botón llenas tu ficha y recibes tu matrícula y tu carné. Es gratis."},
+  {donde:'[data-guia="entrar"]',actor:"bernabe",titulo:"Entra para estudiar",texto:"Entra con tu cuenta o crea una. Así te inscribes y guardas tu avance."},
+  {donde:'[data-guia="buscar"]',actor:"priscila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración». Si dejas la búsqueda vacía, verás el catálogo completo."},
   {donde:'#plan > h2',actor:"aguila",titulo:"Explora los niveles",texto:"Abre un nivel para ver sus materias. Cada tarjeta te muestra el maestro y las lecciones que incluye."},
   {donde:'[data-guia="especialidades"]',actor:"debora",titulo:"Elige una especialidad",texto:"Puedes consultar las opciones desde ahora. Al terminar el segundo nivel podrás cursarlas."},
   {donde:'#metodo > h2',actor:"pablo",titulo:"Conoce la evaluación",texto:"Aquí tienes los pasos de estudio, las calificaciones y los requisitos para obtener tu certificado."},
@@ -25,14 +27,23 @@ function pasosSalon(maestro:IdActor,animal:IdActor):Paso[]{
 const memoria=(lugar:Lugar)=>"academia:visita:v1:"+lugar;
 function visto(lugar:Lugar){try{return localStorage.getItem(memoria(lugar))==="1"}catch{return false}}
 
-/** Solo la invitación se recuerda. No se envía ninguna acción al perfil del alumno. */
-export function GuiaCampus({lugar,maestro="bernabe",animal="leon"}:{lugar:Lugar;maestro?:IdActor;animal?:IdActor}){
+const VISTA="academia:visita";
+/** Solo la invitación se recuerda. No se envía ninguna acción al perfil del alumno.
+ *  La invitación se ve hasta que se abre o se omite; después queda «Repetir guía» con los enlaces del final (`enlace`). */
+export function GuiaCampus({lugar,maestro="bernabe",animal="leon",enlace=false}:{lugar:Lugar;maestro?:IdActor;animal?:IdActor;enlace?:boolean}){
  const [mostrar,invitar]=useState(()=>!visto(lugar));
  const [pasos,abrir]=useState<Paso[]>([]);
  const boton=useRef<HTMLButtonElement>(null);
- function recordar(){
+ useEffect(()=>{
+   const alVer=(e:Event)=>{if((e as CustomEvent<Lugar>).detail===lugar)invitar(false)};
+   window.addEventListener(VISTA,alVer);
+   return ()=>window.removeEventListener(VISTA,alVer);
+ },[lugar]);
+ function cerrar(){
+   abrir([]);
    try{localStorage.setItem(memoria(lugar),"1")}catch{/* navegación privada */}
-   invitar(false);
+   window.dispatchEvent(new CustomEvent(VISTA,{detail:lugar}));
+   requestAnimationFrame(()=>(boton.current??document.querySelector<HTMLElement>("[data-guia-foco]"))?.focus({preventScroll:true}));
  }
  function iniciar(){
    const lista=lugar==="academia"?portada:pasosSalon(maestro,animal);
@@ -42,16 +53,21 @@ export function GuiaCampus({lugar,maestro="bernabe",animal="leon"}:{lugar:Lugar;
    }
    abrir(disponibles);
  }
- return <div className={"campus-guia"+(mostrar?" bienvenida":"")} data-testid={"guia-"+lugar}>
-   {mostrar&&<><FotoActor id={lugar==="academia"?"bernabe":animal} tam={46} pose="feliz"/>
-     <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Te enseño tu salón?"}</strong>
-       <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Descubre dónde continuar, practicar y consultar tus notas."}</p>
-     </div></>}
-   <button type="button" ref={boton} onClick={iniciar} className="campus-ayuda" data-testid="iniciar-guia">
-    {mostrar?<Compass/>:<CircleHelp/>}{mostrar?"Ver recorrido":"Repetir guía"}
-   </button>
-   {mostrar&&<button type="button" aria-label="Omitir invitación" className="campus-omitir" onClick={()=>{recordar();boton.current?.focus()}}><X/></button>}
-   {pasos.length>0&&createPortal(<Recorrido pasos={pasos} salir={()=>{abrir([]);recordar();requestAnimationFrame(()=>boton.current?.focus({preventScroll:true}))}}/>,document.body)}
+ const recorrido=pasos.length>0&&createPortal(<Recorrido pasos={pasos} salir={cerrar}/>,document.body);
+ if(enlace)return <>
+   <button type="button" ref={boton} onClick={iniciar} className="inline-flex items-center gap-1.5 hover:underline" data-testid={"repetir-guia-"+lugar}>
+     <CircleHelp className="w-4 h-4"/> {mostrar?"Ver recorrido":"Repetir guía"}
+   </button>{recorrido}
+ </>;
+ if(!mostrar&&!recorrido)return null;
+ return <div className="campus-guia bienvenida" data-testid={"guia-"+lugar}>
+   <FotoActor id={lugar==="academia"?"bernabe":animal} tam={46} pose="feliz"/>
+   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Te enseño tu salón?"}</strong>
+     <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Descubre dónde continuar, practicar y consultar tus notas."}</p>
+   </div>
+   <button type="button" ref={boton} onClick={iniciar} className="campus-ayuda" data-testid="iniciar-guia"><Compass/>Ver recorrido</button>
+   <button type="button" aria-label="Omitir invitación" className="campus-omitir" onClick={cerrar}><X/></button>
+   {recorrido}
  </div>
 }
 
@@ -117,9 +133,10 @@ export function PatioAcademia({entrada=false}:{entrada?:boolean}){
    <Sparkles aria-hidden className="campus-lucero"/>
  </div>
 }
+/** Los atajos a lo que sigue en el salón: van después de «Para hoy» y por eso no lo nombran. */
 export function AtajosSalon(){
  return <nav aria-label="Secciones de mi salón" className="campus-atajos">
-  {([["salon-hoy","Para hoy","hoy"],["salon-materias","Materias","materias"],["salon-camino-titulo","Camino","camino"],["salon-herramientas","Herramientas","herramientas"]] as const).map(([id,titulo,tipo])=>
+  {([["salon-materias","Materias","materias"],["salon-camino-titulo","Camino","camino"],["salon-herramientas","Herramientas","herramientas"],["salon-cuaderno","Mi cuaderno","cuaderno"]] as const).map(([id,titulo,tipo])=>
    <button key={id} type="button" onClick={()=>{
     const destino=document.getElementById(id);
     destino?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});

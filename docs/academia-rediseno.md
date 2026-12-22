@@ -76,3 +76,18 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - El encabezado del salón: dos luces que se mueven despacio, brasas que suben (`Brasas`), un anillo de fuego que gira alrededor de la foto (`AnilloFuego`), cifras de cristal con números que cuentan al aparecer (`Contador`) y la llama de la racha que titila.
   - Los íconos en fichas con degradado de fuego y brillo arriba (`FichaIcono`): en los títulos (llenas), en «Para hoy», en las herramientas, en el tiempo de estudio y en el cuaderno; al tocarlas se levantan y el ícono gira un poco.
   - Los botones principales de la academia: un destello pasa al tocarlos; en «Sigue donde ibas», cada 6 segundos. Las barras de avance brillan y un reflejo corre por lo hecho. Los bloques del salón entran con resorte.
+
+## El orden, como siempre (22-dic-2026)
+
+El diseño del campus (#360) le gustó a Luis, pero movió las partes de lugar. Varios administradores pidieron el orden de
+antes, porque la gente ya sabía dónde inscribirse. Quedó el orden de antes con el diseño nuevo:
+
+- **Salón:** la escena, quién soy, la cartelera, «Sigue donde ibas» y «Para hoy», en una sola columna. En un teléfono de
+  375×812 el botón de inscribirse está en la primera pantalla (con el campus había bajado a la segunda). La invitación
+  al recorrido y los atajos van después de «Para hoy».
+- **Portada:** el título, el lema, qué es, el buscador, las cifras y los botones, justo antes de «Inscríbete en la
+  academia». Quien ya estudia ve ahí «Entrar a mi salón». El recorrido empieza por «Inscríbete aquí».
+- **Mi personaje:** en el teléfono, primero el título y después el personaje.
+- Las fotos de los alumnos muestran su inicial mientras se dibuja el retrato 3D (antes, un círculo vacío).
+
+El orden lo vigila `server/academia-orden-paginas.test.ts`.

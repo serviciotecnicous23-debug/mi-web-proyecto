@@ -406,7 +406,7 @@ function MiCuaderno() {
   return (
     <section className="glass-card p-4" data-testid="salon-mi-cuaderno">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="font-semibold flex items-center gap-2.5">
+        <h3 id="salon-cuaderno" tabIndex={-1} className="font-semibold flex items-center gap-2.5">
           <FichaIcono icono={NotebookPen} tam="sm" /> Mi cuaderno
         </h3>
         <EnlaceTitulo href="/academia/cuaderno">Abrir</EnlaceTitulo>
@@ -511,10 +511,20 @@ export default function AcademiaSalon() {
     { icono: Timer, valor: estudio.data ? `${estudio.data.totalSemana}′` : "—", texto: "esta semana" },
   ];
 
+  const guia = { maestro: conMaestroSigue ?? "bernabe", animal: conCompaneroSalon ? companeroSalon : "leon" } as const;
+
   return (
     <Layout>
-      <div className="campus-salon max-w-6xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
+      {/* El orden lo fijó Luis (22-dic-2026): la escena, quién soy, la cartelera, «Sigue donde ibas» (con el botón de
+          inscribirse en la primera pantalla del teléfono) y «Para hoy». Lo nuevo va después, nunca en medio.
+          Lo vigila server/academia-orden-paginas.test.ts. */}
+      <div className="campus-salon max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
         <Bloque i={0} className="campus-saludo">
+          {/* (18-dic) la llama y el compañero reciben al alumno */}
+          <div className="campus-compania">
+            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} />
+          </div>
+          {/* quién soy en la academia */}
           <header className="rounded-3xl p-4 md:p-6 bg-[linear-gradient(160deg,#2b2040,#181420)] text-white relative overflow-hidden" data-testid="salon-encabezado">
             {/* (13-dic) dos luces que se mueven despacio, brasas que suben y el emblema vivo de marca de agua */}
             <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-orange-500/30 blur-3xl av-aurora" aria-hidden="true" />
@@ -535,7 +545,7 @@ export default function AcademiaSalon() {
               </Link>
               <div className="flex-1 min-w-0">
                 <p className="text-amber-200/90 text-xs truncate">Mi salón · {e.matricula!.numero}</p>
-                <h1 className="font-ac-titulo text-2xl md:text-3xl font-extrabold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
+                <h1 tabIndex={-1} data-guia-foco className="font-ac-titulo text-2xl md:text-3xl font-extrabold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
                 <p className="text-orange-100/90 text-xs mt-0.5 truncate">
                   {e.matricula!.estatus.texto}
                   {e.matricula!.estatus.honores ? " · Cuadro de honor" : ""}
@@ -560,12 +570,7 @@ export default function AcademiaSalon() {
               </p>
             )}
           </header>
-          <div className="campus-compania">
-            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} alto={152} />
-          </div>
         </Bloque>
-        <GuiaCampus lugar="salon" maestro={conMaestroSigue??"bernabe"} animal={conCompaneroSalon?companeroSalon:"leon"}/>
-        <AtajosSalon/>
 
         {/* (13-dic) la cartelera: los anuncios de la academia y el aviso de los mensajes nuevos */}
         <Bloque i={1}>
@@ -658,6 +663,11 @@ export default function AcademiaSalon() {
         </Bloque>
 
         </div>
+
+        {/* (22-dic) la guía y los atajos a lo que sigue en la página */}
+        <GuiaCampus lugar="salon" {...guia} />
+        <AtajosSalon />
+
         {/* (17-dic) el tutor: lo que se le pasó en las prácticas, para repasarlo con él (no es obligatorio) */}
         <Bloque i={2}>
           <TarjetaTutor activo={inscrito} className="mt-6" />
@@ -772,6 +782,7 @@ export default function AcademiaSalon() {
           <Link href="/academia?portada=1" className="inline-flex items-center gap-1.5 hover:underline" data-testid="salon-portada">
             <GraduationCap className="w-4 h-4" /> La portada de la academia
           </Link>
+          <GuiaCampus lugar="salon" enlace {...guia} />
         </nav>
       </div>
     </Layout>
