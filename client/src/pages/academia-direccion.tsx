@@ -34,6 +34,7 @@ import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/com
 import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
 import { TablaAlumnos, type FiltroAlumnos } from "@/components/academia/direccion/tabla-alumnos";
+import { SIN_BARRA, TiraPestanas } from "@/components/academia/direccion/tira";
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
 // (17-dic) la galería de los personajes vivos en 2D, con la llama propuesta, encima del banco del 3D
@@ -310,7 +311,7 @@ function Registro() {
   const items = (q.data?.actividad ?? []).filter((a) => !tipo || a.tipo === tipo);
   return (
     <div className="space-y-3">
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group" aria-label="Filtrar el registro">
+      <div className={`flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 ${SIN_BARRA}`} role="group" aria-label="Filtrar el registro">
         {FILTRO_REGISTRO.map((f) => (
           <button
             key={f.id || "todo"}
@@ -506,7 +507,7 @@ export default function AcademiaDireccion() {
           {d.puede.exportar && <MenuDescargas />}
         </div>
 
-        <nav id="panel-secciones" className="mt-4 -mx-4 px-4 overflow-x-auto scroll-mt-20" aria-label="Secciones del panel">
+        <TiraPestanas id="panel-secciones" activa={seccion} className="mt-4 scroll-mt-20" aria-label="Secciones del panel">
           <ul className="flex gap-2 w-max pb-1">
             {items.filter((s) => s.si !== false).map((s) => {
               const Icono = s.icono;
@@ -527,7 +528,7 @@ export default function AcademiaDireccion() {
               );
             })}
           </ul>
-        </nav>
+        </TiraPestanas>
 
         <div className="mt-5">
           {seccion === "inicio" && (

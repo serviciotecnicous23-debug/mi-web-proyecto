@@ -15,6 +15,7 @@ import { useDireccionAlumnos } from "@/components/academia/api";
 import type { IrA } from "@/components/academia/panel-inicio";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
 import { AvanceNivel, ChipSituacion, FotoAlumno, MiniSemanas } from "./graficos-alumno";
+import { SIN_BARRA } from "./tira";
 import { VistazoDeAlumno } from "./vistazo-alumno";
 
 const ORDEN_ESTATUS: EstatusAlumno[] = ["aspirante", "activo", "pausa", "egresado", "graduado", "retirado"];
@@ -139,7 +140,7 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
   };
 
   // esta semana, en el grupo que se mira
-  const estudiaron = delGrupo.filter((a) => (a.tabla.semanas[a.tabla.semanas.length - 1] ?? 0) > 0).length;
+  const estudiaron = filtrados.filter((a) => (a.tabla.semanas[a.tabla.semanas.length - 1] ?? 0) > 0).length;
 
   // el alumno abierto se busca en toda la lista: si un filtro lo deja fuera, su ventana no se cierra sola
   const indice = abierto == null ? -1 : filtrados.findIndex((a) => a.userId === abierto);
@@ -197,12 +198,12 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
         </div>
       )}
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="group" aria-label="Ver un nivel" data-testid="alumnos-niveles">
+      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0 ${SIN_BARRA}`} role="group" aria-label="Ver un nivel" data-testid="alumnos-niveles">
         <Pastilla activa={grupo === 0} texto="Todos" n={lista.length} alElegir={() => cambia({ grupo: 0 })} testId="nivel-todos" />
         {niveles.map((x) => <Pastilla key={x.n} activa={grupo === x.n} texto={`Nivel ${x.n}`} n={x.cuantos} alElegir={() => cambia({ grupo: grupo === x.n ? 0 : x.n })} testId={`nivel-${x.n}`} />)}
         {conEspecialidad > 0 && <Pastilla activa={grupo === ESPECIALIDADES} texto="Especialidades" n={conEspecialidad} alElegir={() => cambia({ grupo: grupo === ESPECIALIDADES ? 0 : ESPECIALIDADES })} testId="nivel-especialidades" />}
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5" role="group" aria-label="Ver un grupo" data-testid="alumnos-atajos">
+      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0 ${SIN_BARRA}`} role="group" aria-label="Ver un grupo" data-testid="alumnos-atajos">
         {ATAJOS.map((x) => {
           const n = delGrupo.filter((a) => x.cumple(a)).length;
           return n > 0 || atajo === x.id ? <Pastilla key={x.id} activa={atajo === x.id} texto={x.texto} n={n} alElegir={() => cambia({ atajo: atajo === x.id ? "" : x.id })} testId={x.id === "ayuda" ? "alumnos-con-alertas" : `atajo-${x.id}`} /> : null;
@@ -238,7 +239,7 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
                   <Puesto n={puestos.get(a.userId)} />
                   <FotoAlumno nombre={a.nombre} foto={a.tabla.foto} />
                   <Link href={enlaceAlumno(a.userId)} className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold leading-snug">{a.nombre}</span>
+                    <span className="line-clamp-2 font-semibold leading-snug">{a.nombre}</span>
                     <span className="block truncate text-xs text-muted-foreground">{[a.matricula, a.pais].filter(Boolean).join(" · ")}</span>
                   </Link>
                   <span className="shrink-0 text-right">
@@ -293,8 +294,8 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
                         <span className="flex items-center gap-2.5">
                           <FotoAlumno nombre={a.nombre} foto={a.tabla.foto} className="h-9 w-9 text-xs" />
                           <span className="min-w-0">
-                            <Link href={enlaceAlumno(a.userId)} className="block max-w-[11.5rem] truncate font-medium hover:underline xl:max-w-[13rem]">{a.nombre}</Link>
-                            <span className="block max-w-[11.5rem] truncate text-xs text-muted-foreground xl:max-w-[13rem]">{[a.matricula, a.pais].filter(Boolean).join(" · ")}</span>
+                            <Link href={enlaceAlumno(a.userId)} className="block max-w-[10.5rem] truncate font-medium hover:underline">{a.nombre}</Link>
+                            <span className="block max-w-[10.5rem] truncate text-xs text-muted-foreground">{[a.matricula, a.pais].filter(Boolean).join(" · ")}</span>
                           </span>
                         </span>
                       </td>
