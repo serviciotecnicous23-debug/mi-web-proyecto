@@ -8,7 +8,7 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { loginUrl } from "@/lib/login-redirect";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import {
   APRUEBA, ESCRITO_BREVE, MINI_PRUEBA, SUFICIENCIA, esLeccionPublica, examenDe, miniPruebasDe, parteEscrita, textoSegundos, tieneEscritoBreve,
   type MateriaDetalle,
@@ -354,7 +354,10 @@ export default function AcademiaMateria() {
             )}
             {m.disponible && !inscrito && (
               !d.conSesion ? (
-                <a href={loginUrl(aqui)}><Button size="lg" className="fire-btn-primary h-12" data-testid="materia-entrar">Entrar para inscribirme</Button></a>
+                <>
+                  <a href={registroUrl(enlaceInscripcion(aqui))}><Button size="lg" className="fire-btn-primary h-12" data-testid="materia-inscribirme-gratis">Inscribirme gratis <ArrowRight className="w-4 h-4 ml-2" /></Button></a>
+                  <a href={loginUrl(aqui)} className="inline-flex items-center min-h-12 px-1 font-semibold text-ac-pri-texto underline underline-offset-4" data-testid="materia-entrar">Ya tengo cuenta: entrar</a>
+                </>
               ) : !d.matriculado ? (
                 <Link href={enlaceInscripcion(aqui)}>
                   <Button size="lg" className="fire-btn-primary h-12" data-testid="materia-inscribirme-academia">Inscribirme en la academia <ArrowRight className="w-4 h-4 ml-2" /></Button>

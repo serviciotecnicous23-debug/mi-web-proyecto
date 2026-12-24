@@ -1,8 +1,9 @@
 // El reglamento académico de la academia (shared/academia-reglamento.ts, REGLAMENTO): página pública, sin cuenta.
 import { Link } from "wouter";
-import { ArrowLeft, BookOpen, ScrollText } from "lucide-react";
+import { BookOpen, ScrollText } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
+import { enlaceInscripcion } from "@/components/academia/ui";
 import { Button } from "@/components/ui/button";
 import { LEMA, NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { REGLAMENTO } from "@shared/academia-reglamento";
@@ -34,7 +35,7 @@ export default function AcademiaReglamento() {
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-10">Versión {REGLAMENTO.version} del reglamento académico.</p>
-        <Link href="/academia/inscripcion"><Button className="fire-btn-primary mt-4 h-12 px-7">Inscribirme en la academia</Button></Link>
+        <Link href={enlaceInscripcion()}><Button className="fire-btn-primary mt-4 h-12 px-7">Inscribirme en la academia</Button></Link>
       </div>
     </Layout>
   );

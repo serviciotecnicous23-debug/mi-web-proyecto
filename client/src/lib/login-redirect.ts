@@ -7,6 +7,11 @@ export function loginUrl(path: string = window.location.pathname + window.locati
   return `/login?redirect=${encodeURIComponent(path)}`;
 }
 
+/** Como `loginUrl`, para quien todavía no tiene cuenta: la crea y sigue en `path`. */
+export function registroUrl(path: string): string {
+  return `/registro?redirect=${encodeURIComponent(path)}`;
+}
+
 export function postLoginPath(): string {
   const target = new URLSearchParams(window.location.search).get("redirect");
   if (target && target.startsWith("/") && !target.startsWith("//") && !target.startsWith("/\\") && !target.startsWith("/login")) {

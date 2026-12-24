@@ -161,7 +161,7 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
       estado: hecho ? "hecho" : abierto ? "abierto" : "cerrado",
       obligatorio: false,
       href: hecho || abierto ? `/academia/escrito/${id}` : parteDeMateria(id, "escrito"),
-      boton: abierto ? "Escribirlo" : null,
+      boton: abierto ? "Hacer el escrito breve" : null,
     });
   }
 

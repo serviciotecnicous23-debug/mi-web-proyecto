@@ -18,7 +18,7 @@ import {
   type PasoExamen, type PreguntaExamen, type ResultadoExamen,
 } from "@shared/academia-base";
 import { empezarExamen, entregarEscrita, pasoExamen, pedirRevision, responderExamen, tiempoTexto, useExamen, useMapaAcademia } from "@/components/academia/api";
-import { Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { Cargando, NotaMedalla, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 const LETRAS = ["A", "B", "C", "D", "E", "F"];
@@ -506,7 +506,7 @@ function Pantalla({ destino, q }: { destino: DestinoExamen | null; q: ReturnType
                 {estado.cerrado && <p className="mt-4 text-sm text-ac-pri-texto" data-testid="examen-cerrado">{estado.cerrado}</p>}
                 {!estado.cerrado && estado.falta.length > 0 && <p className="mt-4 text-sm text-ac-pri-texto">{destino.tipo === "mini" || destino.tipo === "diagnostico" ? "Para darla" : "Para darlo"} te falta {estado.falta.join(" y ")}.</p>}
                 {estado.falta.includes("inscribirte en la academia") && (
-                  <Link href={`/academia/inscripcion?volver=${encodeURIComponent(window.location.pathname)}`}>
+                  <Link href={enlaceInscripcion(window.location.pathname)}>
                     <Button className="fire-btn-primary mt-3" data-testid="examen-inscribirme">Inscribirme en la academia</Button>
                   </Link>
                 )}

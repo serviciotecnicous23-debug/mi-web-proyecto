@@ -16,6 +16,7 @@ import { contieneAlguno, contieneTodos, marcar, terminos } from "@shared/buscar-
 import { useAcademiaEstado, useBuscadorAcademia } from "@/components/academia/api";
 import { BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
+import { MenuAcademia } from "@/components/academia/menu-academia";
 import { Volver } from "@/components/volver";
 import { FotoMaestro } from "@/components/academia/maestro-materia";
 
@@ -102,8 +103,9 @@ function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; c
       data-testid={`catalogo-materia-${r.id}`}
     >
       {conLugar && <p className="data-label text-[10px] text-ac-pri-texto">{f.lugar}</p>}
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold leading-snug"><Marcado texto={r.titulo} ts={ts} /></h3>
+      {/* en teléfonos angostos, la nota y la foto bajan de renglón */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="min-w-0 flex-1 basis-32 font-semibold leading-snug"><Marcado texto={r.titulo} ts={ts} /></h3>
         <span className="flex shrink-0 items-center gap-1.5">
           {r.estado === "aprobada" && r.nota != null && <NotaMedalla nota={r.nota} medalla={r.medalla} />}
           <FotoMaestro materia={r} />
@@ -279,6 +281,7 @@ export default function AcademiaCatalogo() {
         <div className="relative z-10 max-w-6xl mx-auto px-4">
           {e.conSesion && <PestanasClases actual="academia" className="mb-6" />}
           <Volver a="/academia" texto="Academia" />
+          <MenuAcademia actual="materias" className="mt-3 mb-4" />
           <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="catalogo-titulo">Catálogo de materias</h1>
           <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-ac-pri-texto hover:underline" data-testid="catalogo-recursos">
             <Library className="w-4 h-4" /> Ver todos los recursos de estudio: videos, lecturas y lecturas ampliadas

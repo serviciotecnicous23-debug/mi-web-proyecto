@@ -8,7 +8,7 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { loginUrl } from "@/lib/login-redirect";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import { idYouTube, type BloqueoRepaso, type LeccionVista, type RespuestaRepaso } from "@shared/academia-base";
 import { avanceVideo, completarLeccion, guardarReflexion, inscribirmeEnMateria, responderRepaso, useLeccion } from "@/components/academia/api";
 import { BarraAvance, BloqueLeccion, Cargando, Minutos, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
@@ -463,7 +463,10 @@ export default function AcademiaLeccion() {
               {completada ? "Seguir" : "Completar lección"} <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           ) : (
-            <a href={loginUrl()}><Button size="lg" className="fire-btn-primary h-12 w-full">Entrar para guardar mi avance</Button></a>
+            <div className="grid gap-1 text-center">
+              <a href={registroUrl(enlaceInscripcion(materia))}><Button size="lg" className="fire-btn-primary h-12 w-full" data-testid="leccion-inscribirme-gratis">Inscribirme gratis para seguir <ArrowRight className="w-4 h-4 ml-2" /></Button></a>
+              <a href={loginUrl()} className="inline-flex items-center justify-center min-h-11 text-sm font-semibold text-ac-pri-texto underline underline-offset-4">Ya tengo cuenta: entrar</a>
+            </div>
           )}
         </div>
         {conSesion && !l.docente && !l.matriculado && (

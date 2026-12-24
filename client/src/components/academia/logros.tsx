@@ -590,12 +590,14 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
   const f = sig ? familiaLogro(sig.id) : null;
   const hayNuevo = r.nuevos.length > 0 || r.iniciales > 0;
   const sinCrear = !r.aspecto;
+  // (22-dic) la invitación a crear el personaje espera a la primera lección: antes, lo que hace falta es saber estudiar
+  const yaEstudio = r.familias.some((x) => x.id === "lector" && x.valor > 0);
   // (lo próximo es lo que se gana para el personaje; si ya lo tiene todo, el próximo logro)
   const tramo = sinCrear ? undefined : caminoDe(r, 1)[0];
   return (
     <>
       <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />
-      {sinCrear && !r.nuevos.length && <InvitarPersonaje />}
+      {yaEstudio && sinCrear && !r.nuevos.length && <InvitarPersonaje />}
       <Link href={sinCrear ? "/academia/personaje" : "/academia/logros"} className={clase} data-testid="tarjeta-mis-logros">
         <span className="rounded-2xl overflow-hidden shrink-0 flex">
           {sinCrear ? (

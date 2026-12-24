@@ -1,12 +1,12 @@
-import {IconoCampus, claveCampus} from "@/components/academia/iconos-campus";
-import {GuiaCampus, AtajosSalon, PatioAcademia} from "@/components/academia/campus";
 // Mi salón (/academia/salon): la casa del alumno inscrito en la academia. Lo pidió Luis (15-nov): «su salón… su
-// espacio con diferentes recursos»; y se rehízo el 13-dic-2026 («que se vean las cosas claras como sus materias… las
-// notas… bien diseñada y de una manera práctica»): es la única entrada del alumno (la portada /academia lo trae aquí),
-// y de arriba abajo va lo que más se usa: seguir donde iba, lo de hoy, sus materias con su nota, su camino, las
-// herramientas, el tiempo de estudio, el cuaderno y los certificados. Casi todo sale de lo que la academia ya sabe; el
-// tiempo de estudio se guarda en server/academia-salon.ts. El plan del rediseño está en docs/academia-rediseno.md.
-import { EscenaSalon } from "@/components/practicas/escena-actores";
+// espacio con diferentes recursos»; se rehízo el 13-dic-2026 y otra vez el 22-dic-2026: «que las materias estén a la
+// vista, que cuando entre alguien nuevo sepa de una vez dónde inscribirse… y al que ya tiene la continuación, ese resumen
+// claro entre las materias y la información que lleva». De arriba abajo: quién soy, el menú, la materia que toca con su
+// botón dorado, mis materias (el nivel con cada una), y después el camino, el tutor, los logros y las herramientas.
+// Los personajes solo guían (qué hacer ahora y el recorrido). Casi todo sale de lo que la academia ya sabe; el tiempo de
+// estudio se guarda en server/academia-salon.ts. El plan está en docs/academia-rediseno.md.
+import { IconoCampus, claveCampus } from "@/components/academia/iconos-campus";
+import { GuiaCampus, PatioAcademia } from "@/components/academia/campus";
 import { companeroActivo } from "@/components/practicas/companero";
 import { useCompanero } from "@/components/academia/actor";
 import { useState } from "react";
@@ -14,8 +14,8 @@ import { Link, useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight, Award, BookOpen, BookOpenCheck, Brain, CalendarCheck2, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Compass, FileText, Flame,
-  GraduationCap, Highlighter, IdCard, Layers, Library, ListChecks, NotebookPen, PenLine, PlayCircle, ScrollText, Search, Timer, Trophy, Users,
+  ArrowRight, Award, BookOpen, BookOpenCheck, Brain, CalendarCheck2, CheckCircle2, ChevronDown, ChevronRight, Compass, FileText, Flame,
+  GraduationCap, Highlighter, IdCard, Layers, Library, ListChecks, NotebookPen, ScrollText, Search, Timer, Trophy, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -23,20 +23,21 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import { PRACTICAS } from "@shared/practicas";
-import type { AcademiaEstado, MateriaResumen } from "@shared/academia-base";
+import type { AcademiaEstado } from "@shared/academia-base";
 import type { Aspecto } from "@shared/academia-personaje";
 import {
-  cambiarMetaEstudio, sumarEstudio, useAcademiaEstado, useActividades, useCarne, useCertificados, useDiagnostico, useEspecialidad, useEstudio, useMateria, useRepasoDelDia,
+  cambiarMetaEstudio, sumarEstudio, useAcademiaEstado, useActividades, useCarne, useCertificados, useDiagnostico, useEspecialidad, useEstudio, useRepasoDelDia,
   useRepasoVersiculos,
 } from "@/components/academia/api";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
-import { BarraAvance, Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { BarraAvance, Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { TarjetaMisLogros } from "@/components/academia/logros";
 import { FotoPersonaje } from "@/components/academia/personaje2d";
-import { PartesNota } from "@/components/academia/tu-nota";
-import { PasoCorto, useRutaMateria } from "@/components/academia/ruta-materia";
-import { MapaDeNiveles } from "@/components/academia/salon/mapa-niveles";
+import { MenuAcademia } from "@/components/academia/menu-academia";
+import { MapaDeNiveles, nivelActual } from "@/components/academia/salon/mapa-niveles";
+import { MateriaPrincipal } from "@/components/academia/salon/materia-principal";
+import { MisMaterias } from "@/components/academia/salon/mis-materias";
 import { useResumenDelDia } from "@/components/practicas/api";
 import { TarjetaTutor } from "@/components/practicas/tutor";
 import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
@@ -44,26 +45,10 @@ import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
 import { EmblemaAcademia } from "@/components/academia/emblema";
 import { BotonMensajes, CarteleraSalon } from "@/components/academia/cartelera";
-import { AnilloFuego, Brasas, Contador, FichaIcono } from "@/components/academia/vivo";
-import { FotoMaestro } from "@/components/academia/maestro-materia";
-import { Actor, ELENCO, maestroDe, puedeEnsenar } from "@/components/academia/actor";
+import { AnilloFuego, Contador, FichaIcono } from "@/components/academia/vivo";
 
 type Icono = React.ComponentType<{ className?: string }>;
-type Continuar = NonNullable<AcademiaEstado["continuar"]>;
 
-const enlaceContinuar = (c: Continuar) => (c.nivel ? `/academia/nivel/${c.nivel}` : c.leccionId ? `/academia/leccion/${c.leccionId}` : `/academia/materia/${c.materiaId}`);
-const textoContinuar = (c: Continuar, aprobadas: number) =>
-  c.nivel
-    ? c.titulo === "Lo que falta para cerrar el nivel"
-      ? "Ver lo que falta"
-      : `Cerrar el nivel: ${c.titulo.toLowerCase()}`
-    : c.inscribirse
-      ? aprobadas
-        ? "Inscribirme en la siguiente materia"
-        : "Inscribirme en mi primera materia"
-      : c.leccionId
-        ? `Continuar: lección ${c.n} de ${c.de}`
-        : "Prepararme para el examen final"; // (13-dic) lleva a la materia: ahí «Tu nota» dice lo que falta antes del examen
 const iniciales = (n: string) =>
   n
     .split(/\s+/)
@@ -107,59 +92,38 @@ function EnlaceTitulo({ href, children, testId }: { href: string; children: Reac
   );
 }
 
-/** Una fila de «Para hoy»: todo el renglón se toca (cómodo en el teléfono). */
-function ItemHoy({ href, icono: I, children, testId, fuerte = true }: { href: string; icono: Icono; children: React.ReactNode; testId?: string; fuerte?: boolean }) {
+/** Un aviso con algo que espera una respuesta: todo el renglón se toca (cómodo en el teléfono). */
+function Aviso({ href, icono: I, children, testId }: { href: string; icono: Icono; children: React.ReactNode; testId?: string }) {
   return (
     <li>
       <Link href={href} className="campus-tarea flex items-center gap-3 py-2.5 min-h-[44px] group" data-testid={testId}>
         {claveCampus(href) ? <IconoCampus tipo={claveCampus(href)}/> : <FichaIcono icono={I} tam="sm" fuerte/>}
-        <span className={`flex-1 min-w-0 text-sm leading-snug group-hover:underline ${fuerte ? "font-medium" : "text-muted-foreground"}`}>{children}</span>
+        <span className="flex-1 min-w-0 text-sm leading-snug font-medium group-hover:underline">{children}</span>
         <span className="campus-ir" aria-hidden><ChevronRight size={18} strokeWidth={3}/></span>
       </Link>
     </li>
   );
 }
 
-// ---------------------------------------------------------------- lo de hoy
-
-/** Lo que una materia en curso tiene listo para hoy: una mini prueba, el escrito breve o el examen final. */
-function PendientesMateria({ id }: { id: string }) {
-  const q = useMateria(id);
-  const d = q.data;
-  if (!d) return null;
-  const items: { href: string; texto: string; icono: Icono }[] = [];
-  for (const m of d.minis) if (!m.falta.length && m.mejor == null && !m.cerrado) items.push({ href: `/academia/mini/${id}/${m.n}`, texto: `Mini prueba ${m.n} de «${d.materia.titulo}» lista`, icono: ListChecks });
-  if (d.breve && !d.breve.falta.length && d.breve.entregas === 0) items.push({ href: `/academia/escrito/${id}`, texto: `El escrito breve de «${d.materia.titulo}»`, icono: PenLine });
-  if (d.examen && !d.examen.falta.length && !d.examen.aprobado) items.push({ href: `/academia/examen/${id}`, texto: `El examen final de «${d.materia.titulo}» está listo`, icono: ClipboardList });
-  if (!d.versiculo?.aprendido && d.materia.lecciones.every((l) => l.completada)) items.push({ href: `/academia/materia/${id}`, texto: `Aprender el versículo de «${d.materia.titulo}»`, icono: BookOpen });
-  return (
-    <>
-      {items.map((x) => (
-        <ItemHoy key={x.href + x.texto} href={x.href} icono={x.icono} testId="salon-pendiente">
-          {x.texto}
-        </ItemHoy>
-      ))}
-    </>
-  );
-}
+// ---------------------------------------------------------------- los avisos (solo si hay algo que responder)
 
 /** El trabajo final de una especialidad con sus cinco materias aprobadas, si ya se puede entregar y no se entregó. */
-function TrabajoFinalPendiente({ id }: { id: string }) {
+function AvisoTrabajoFinal({ id }: { id: string }) {
   const q = useEspecialidad(id);
   const d = q.data;
   const t = d?.trabajo;
   if (!d || !t || d.certificado || t.cerrado || t.falta.length || t.entregas > 0) return null;
   return (
-    <ItemHoy href={`/academia/especialidad/${id}#trabajo-final`} icono={Award} testId="salon-trabajo-final">
+    <Aviso href={`/academia/especialidad/${id}#trabajo-final`} icono={Award} testId="salon-trabajo-final">
       El trabajo final de «{d.nombre}» está listo
-    </ItemHoy>
+    </Aviso>
   );
 }
 
 const fechaLarga = (aaaammdd: string) => new Date(`${aaaammdd}T12:00:00`).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 
 /** Las actividades del nivel en curso: las devueltas, para corregirlas, y la defensa del proyecto, si ya tiene fecha. */
-function ActividadesDeHoy({ nivel }: { nivel: number }) {
+function AvisosDelNivel({ nivel }: { nivel: number }) {
   const q = useActividades(nivel);
   const a = q.data;
   if (!a) return null;
@@ -169,105 +133,23 @@ function ActividadesDeHoy({ nivel }: { nivel: number }) {
   return (
     <>
       {devueltas > 0 && (
-        <ItemHoy href={`/academia/nivel/${nivel}`} icono={ListChecks} testId="salon-actividad-devuelta">
+        <Aviso href={`/academia/nivel/${nivel}`} icono={ListChecks} testId="salon-actividad-devuelta">
           {devueltas === 1 ? "Una actividad del nivel volvió para que la corrijas" : `${devueltas} actividades del nivel volvieron para que las corrijas`}
-        </ItemHoy>
+        </Aviso>
       )}
       {defensa && (
-        <ItemHoy href={`/academia/nivel/${nivel}`} icono={CalendarCheck2} testId="salon-defensa">
+        <Aviso href={`/academia/nivel/${nivel}`} icono={CalendarCheck2} testId="salon-defensa">
           La defensa de tu proyecto: {fechaLarga(defensa.fecha)} a las {defensa.hora}
-        </ItemHoy>
+        </Aviso>
       )}
     </>
-  );
-}
-
-// ---------------------------------------------------------------- mis materias
-
-/** Una materia en curso: su avance, las partes de su nota y lo que sigue. */
-function MateriaEnCurso({ id, resumen }: { id: string; resumen: MateriaResumen }) {
-  const q = useMateria(id);
-  const d = q.data;
-  // (16-dic) lo que toca de verdad: la práctica que quedó, la lección, la práctica final (obligatoria), el versículo o el examen
-  const ruta = useRutaMateria(id);
-  const hechas = d ? d.materia.lecciones.filter((l) => l.completada).length : resumen.hechas;
-  const total = d ? d.materia.lecciones.length : resumen.lecciones;
-  const siguiente = d?.materia.lecciones.find((l) => !l.completada);
-  const lugar = resumen.nivel ? `Nivel ${resumen.nivel}` : d?.lugar.especialidad?.nombre ?? "Especialidad";
-  let paso: { href: string; texto: string; icono: Icono } | null = null;
-  if (d) {
-    if (siguiente) paso = { href: `/academia/leccion/${siguiente.id}`, texto: `Sigue: ${siguiente.titulo}`, icono: PlayCircle };
-    else if (d.examen && !d.examen.falta.length && !d.examen.aprobado) paso = { href: `/academia/examen/${id}`, texto: "El examen final está listo", icono: ClipboardList };
-    else paso = { href: `/academia/materia/${id}`, texto: "Lecciones terminadas: mira lo que falta", icono: CheckCircle2 };
-  }
-  return (
-    // min-w-0: el «Sigue: …» largo se corta con «…» en vez de ensanchar la tarjeta (en el teléfono se salía unos 10 px)
-    <div className="glass-card p-4 flex flex-col gap-2.5 min-w-0" data-testid={`salon-materia-${id}`}>
-      <div className="flex items-start gap-3">
-        {/* (18-dic) el maestro que la enseña */}
-        <FotoMaestro materia={resumen} tam={40} className="mt-0.5" />
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-muted-foreground">{lugar}</p>
-          <Link href={`/academia/materia/${id}`} className="font-semibold leading-snug hover:underline">
-            {resumen.titulo}
-          </Link>
-        </div>
-        <span className="rounded-full bg-ac-info-f text-ac-info-t px-2.5 py-0.5 text-xs font-semibold shrink-0">En curso</span>
-      </div>
-      <BarraAvance valor={hechas} de={total} etiqueta={`${hechas} de ${total} lecciones`} />
-      {d ? <PartesNota d={d} /> : q.isLoading ? <div className="h-5 w-2/3 rounded-full bg-muted animate-pulse" /> : null}
-      {ruta?.siguiente?.href ? (
-        <PasoCorto ruta={ruta} leccion={siguiente?.titulo} />
-      ) : paso ? (
-        <Link href={paso.href} className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline" data-testid="salon-materia-sigue">
-          <paso.icono className="w-4 h-4 shrink-0" /> <span className="truncate">{paso.texto}</span>
-        </Link>
-      ) : (
-        <Link href={`/academia/materia/${id}`} className="campus-abrir mt-0.5 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline">
-          <GraduationCap className="w-4 h-4" /> Abrir la materia
-        </Link>
-      )}
-    </div>
-  );
-}
-
-/** Las materias aprobadas, plegadas: cada una con su nota. */
-function Aprobadas({ materias }: { materias: MateriaResumen[] }) {
-  const [abierta, setAbierta] = useState(false);
-  if (!materias.length) return null;
-  const conNota = materias.filter((m) => m.nota != null);
-  const promedio = conNota.length ? Math.round(conNota.reduce((s, m) => s + (m.nota ?? 0), 0) / conNota.length) : null;
-  return (
-    <div className="glass-card mt-3" data-testid="salon-aprobadas">
-      <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} className="w-full flex items-center gap-3 p-4 text-left">
-        <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" />
-        <span className="flex-1 min-w-0">
-          <span className="block font-semibold">{materias.length === 1 ? "1 materia aprobada" : `${materias.length} materias aprobadas`}</span>
-          {promedio != null && <span className="block text-xs text-muted-foreground">Tu promedio: {promedio}</span>}
-        </span>
-        <ChevronDown className={`w-5 h-5 text-muted-foreground transition-transform ${abierta ? "rotate-180" : ""}`} />
-      </button>
-      {abierta && (
-        <ul className="px-4 pb-3 divide-y divide-border/60">
-          {materias.map((m) => (
-            <li key={m.id}>
-              <Link href={`/academia/materia/${m.id}`} className="flex items-center gap-3 py-2.5 group">
-                <span className="flex-1 min-w-0 text-sm font-medium leading-snug group-hover:underline">{m.titulo}</span>
-                {m.nota != null ? <NotaMedalla nota={m.nota} medalla={m.medalla} /> : <span className="text-xs text-muted-foreground">Convalidada</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
 // ---------------------------------------------------------------- mi camino
 
 function MiCamino({ e }: { e: AcademiaEstado }) {
-  const actual =
-    e.niveles.find((n) => !n.cierre?.completado && n.materias.some((m) => m.estado !== "en-preparacion")) ?? e.niveles.find((n) => !n.cierre?.completado) ?? null;
+  const actual = nivelActual(e);
   const aprobadasActual = actual ? actual.materias.filter((m) => m.estado === "aprobada").length : 0;
   // las especialidades que ya empezó
   const especialidades = e.especialidades.filter((x) => x.materias.some((m) => m.estado === "en-curso" || m.estado === "aprobada"));
@@ -303,7 +185,7 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
           {`Vas en el Nivel ${actual.n} · ${aprobadasActual} de ${actual.materias.length} materias aprobadas`}
         </p>
       )}
-      {/* (16-dic) cada materia del nivel con lo que le toca, y los demás niveles plegados (los cerrados dicen qué piden) */}
+      {/* (16-dic) los demás niveles, plegados con sus materias; los cerrados dicen qué piden */}
       <MapaDeNiveles niveles={e.niveles} actual={actual?.n ?? null} />
       {especialidades.map((x) => {
         const aprobadas = x.materias.filter((m) => m.estado === "aprobada").length;
@@ -320,6 +202,9 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
           </Link>
         );
       })}
+      <Link href="/academia/catalogo?ver=especialidades" className="mt-2 inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-ac-pri-texto hover:underline" data-testid="salon-especialidades">
+        <Layers className="w-4 h-4" /> {`Ver las ${e.especialidades.length} especialidades`}
+      </Link>
     </section>
   );
 }
@@ -471,7 +356,7 @@ export default function AcademiaSalon() {
               : "Entra con tu cuenta para abrir tu salón."}
           </p>
           {e.conSesion ? (
-            <Link href="/academia/inscripcion?volver=%2Facademia%2Fsalon">
+            <Link href={enlaceInscripcion("/academia/salon")}>
               <Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button>
             </Link>
           ) : (
@@ -489,13 +374,6 @@ export default function AcademiaSalon() {
     );
   }
 
-  const todas = [...e.niveles.flatMap((n) => n.materias), ...e.especialidades.flatMap((x) => x.materias)];
-  // (18-dic) el maestro de la materia que sigue (con su especialidad, para que sea el mismo de la página de la materia)
-  const materiaSigue = e.continuar ? (todas.find((m) => m.id === e.continuar!.materiaId) ?? { id: e.continuar.materiaId, titulo: e.continuar.materia }) : null;
-  const maestroSigue = materiaSigue && !e.continuar?.nivel ? maestroDe(materiaSigue) : null;
-  const conMaestroSigue = maestroSigue && puedeEnsenar(maestroSigue) ? maestroSigue : null;
-  const enCurso = todas.filter((m) => m.estado === "en-curso");
-  const aprobadas = todas.filter((m) => m.estado === "aprobada");
   // las especialidades con sus cinco materias aprobadas (su trabajo final) y el nivel en curso (sus actividades)
   const especialidadesListas = e.especialidades.filter((x) => x.materias.length > 0 && x.materias.every((m) => m.estado === "aprobada")).map((x) => x.id);
   const nivelEnCurso = e.niveles.find((n) => n.cierre && !n.cierre.completado && n.materias.some((m) => m.estado !== "en-preparacion"))?.n ?? null;
@@ -505,177 +383,92 @@ export default function AcademiaSalon() {
   const pendientesRepaso = Math.min(repasoDia.data?.pendientes ?? 0, 10);
   const pendientesPractica = Math.min(practicaDia.data?.pendientes ?? 0, PRACTICAS.porDia);
   const aspecto = datosAspecto?.aspecto ?? null;
+  const lecciones = e.alumno?.leccionesHechas ?? 0;
+  const racha = e.alumno?.racha ?? 0;
   const cifras: { icono: Icono; valor: string; texto: string; vivo?: boolean }[] = [
-    { icono: Flame, valor: String(e.alumno?.racha ?? 0), texto: (e.alumno?.racha ?? 0) === 1 ? "día seguido" : "días seguidos", vivo: (e.alumno?.racha ?? 0) > 0 },
-    { icono: BookOpenCheck, valor: String(e.alumno?.leccionesHechas ?? 0), texto: (e.alumno?.leccionesHechas ?? 0) === 1 ? "lección" : "lecciones" },
+    { icono: Flame, valor: String(racha), texto: racha === 1 ? "día seguido" : "días seguidos", vivo: racha > 0 },
+    { icono: BookOpenCheck, valor: String(lecciones), texto: lecciones === 1 ? "lección" : "lecciones" },
     { icono: Timer, valor: estudio.data ? `${estudio.data.totalSemana}′` : "—", texto: "esta semana" },
   ];
-
-  const guia = { maestro: conMaestroSigue ?? "bernabe", animal: conCompaneroSalon ? companeroSalon : "leon" } as const;
+  // recién llegado: sin lecciones terminadas ni materias aprobadas. Ve primero qué hacer; los números y los premios, después
+  const recien = !lecciones && !e.alumno?.materiasAprobadas;
+  const animal = conCompaneroSalon ? companeroSalon : "leon";
 
   return (
     <Layout>
-      {/* El orden lo fijó Luis (22-dic-2026): la escena, quién soy, la cartelera, «Sigue donde ibas» (con el botón de
-          inscribirse en la primera pantalla del teléfono) y «Para hoy». Lo nuevo va después, nunca en medio.
-          Lo vigila server/academia-orden-paginas.test.ts. */}
+      {/* El orden lo pidió Luis (22-dic-2026): lo primero es la materia que toca, con su botón, y enseguida las materias
+          del nivel con su resumen y dónde inscribirse. En la primera pantalla del teléfono cabe el botón dorado: nada
+          grande (dibujos, avisos largos) va antes. Lo vigila server/academia-orden-paginas.test.ts. */}
       <div className="campus-salon max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="salon">
         <Bloque i={0} className="campus-saludo">
-          {/* (18-dic) la llama y el compañero reciben al alumno */}
-          <div className="campus-compania">
-            <EscenaSalon companero={conCompaneroSalon ? companeroSalon : null} />
-          </div>
-          {/* quién soy en la academia */}
-          <header className="rounded-3xl p-4 md:p-6 bg-[linear-gradient(160deg,#2b2040,#181420)] text-white relative overflow-hidden" data-testid="salon-encabezado">
-            {/* (13-dic) dos luces que se mueven despacio, brasas que suben y el emblema vivo de marca de agua */}
-            <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-orange-500/30 blur-3xl av-aurora" aria-hidden="true" />
-            <div className="absolute -left-20 -bottom-28 w-56 h-56 rounded-full bg-[#9161da]/25 blur-3xl av-aurora av-aurora-2" aria-hidden="true" />
-            <Brasas />
-            <EmblemaAcademia animado className="absolute -right-3 -bottom-5 w-28 h-28 opacity-[0.2] pointer-events-none" />
-            <div className="relative flex items-center gap-3.5">
+          {/* quién soy en la academia, en poco espacio */}
+          <header className="relative overflow-hidden text-white" data-testid="salon-encabezado">
+            <EmblemaAcademia animado className="absolute -right-3 -bottom-5 w-24 h-24 opacity-[0.18] pointer-events-none" />
+            <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2.5">
               <Link href={aspecto ? "/academia/logros" : "/academia/personaje"} className="shrink-0 rounded-full" aria-label={aspecto ? "Mis logros y mi personaje" : "Crear mi personaje"}>
                 <AnilloFuego>
                   {aspecto ? (
-                    <FotoPersonaje aspecto={aspecto} nombre={nombre} tam={60} />
+                    <FotoPersonaje aspecto={aspecto} nombre={nombre} tam={46} />
                   ) : carne.data?.foto ? (
-                    <img src={carne.data.foto} alt="" className="w-[60px] h-[60px] rounded-full object-cover" />
+                    <img src={carne.data.foto} alt="" className="w-[46px] h-[46px] rounded-full object-cover" />
                   ) : (
-                    <span className="w-[60px] h-[60px] rounded-full bg-[#3a2a5c] flex items-center justify-center font-bold text-lg text-[#f1e8ff]">{iniciales(nombre || "A")}</span>
+                    <span className="w-[46px] h-[46px] rounded-full bg-[#3a2a5c] flex items-center justify-center font-bold text-base text-[#f1e8ff]">{iniciales(nombre || "A")}</span>
                   )}
                 </AnilloFuego>
               </Link>
               <div className="flex-1 min-w-0">
-                <p className="text-amber-200/90 text-xs truncate">Mi salón · {e.matricula!.numero}</p>
-                <h1 tabIndex={-1} data-guia-foco className="font-ac-titulo text-2xl md:text-3xl font-extrabold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
-                <p className="text-orange-100/90 text-xs mt-0.5 truncate">
+                <h1 tabIndex={-1} data-guia-foco className="font-ac-titulo text-xl md:text-2xl font-extrabold leading-tight truncate">{primerNombre ? `Hola, ${primerNombre}` : "Mi salón"}</h1>
+                <p className="text-orange-100/90 text-xs leading-snug mt-0.5 line-clamp-2">
                   {e.matricula!.estatus.texto}
                   {e.matricula!.estatus.honores ? " · Cuadro de honor" : ""}
                 </p>
               </div>
               <BotonMensajes />
+              {!recien && (
+                <ul className="basis-full grid grid-cols-3 gap-2 md:basis-auto" data-testid="salon-cifras">
+                  {cifras.map((c) => (
+                    <li key={c.texto}>
+                      <c.icono className={`w-4 h-4 text-orange-300 shrink-0 ${c.vivo ? "av-titila" : ""}`} />
+                      <span className="font-extrabold tabular-nums"><Contador texto={c.valor} /></span>
+                      <span className="truncate text-orange-100/85">{c.texto}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <ul className="relative mt-3.5 grid grid-cols-3 gap-2" data-testid="salon-cifras">
-              {cifras.map((c) => (
-                <li key={c.texto} className="rounded-xl bg-gradient-to-b from-white/[0.12] to-white/[0.04] ring-1 ring-inset ring-white/10 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                  <span className="font-ac-titulo text-xl font-extrabold leading-tight flex items-center gap-1 tabular-nums">
-                    <c.icono className={`w-4 h-4 text-orange-300 shrink-0 ${c.vivo ? "av-titila" : ""}`} />
-                    <Contador texto={c.valor} />
-                  </span>
-                  <span className="block text-[11px] text-orange-100/80 leading-tight">{c.texto}</span>
-                </li>
-              ))}
-            </ul>
             {e.alumno?.graciaHoy && (
-              <p className="relative mt-3 text-xs font-semibold text-amber-200" data-testid="salon-gracia">
+              <p className="relative mt-2.5 text-xs font-semibold text-amber-200" data-testid="salon-gracia">
                 Ayer no estudiaste: hoy tienes tu día de gracia. Estudia hoy y tu racha sigue.
               </p>
             )}
           </header>
         </Bloque>
 
-        {/* (13-dic) la cartelera: los anuncios de la academia y el aviso de los mensajes nuevos */}
+        {/* el menú: lo mismo, en el mismo orden, en cada página principal de la academia */}
+        <MenuAcademia actual="salon" practicar={pendientesPractica} className="mt-3" />
+
+        {/* (13-dic) la cartelera: el anuncio más nuevo en un renglón y el aviso de los mensajes sin leer */}
+        <CarteleraSalon />
+
+        {/* la materia que toca, con su botón */}
         <Bloque i={1}>
-          <CarteleraSalon />
+          <MateriaPrincipal e={e} />
         </Bloque>
 
-        <div className="campus-agenda">
-        {/* sigue donde ibas */}
-        <Bloque i={1}>
-          {e.continuar ? (
-            <section className="mt-4 relative overflow-hidden rounded-3xl border border-ac-pri/30 bg-gradient-to-br from-ac-pri-suave to-ac-sup p-4 md:p-5 shadow-[var(--ac-sombra)]" aria-labelledby="salon-sigue" data-testid="salon-lo-que-sigue">
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <p id="salon-sigue" className="data-label flex items-center gap-1.5 text-ac-pri-texto">
-                    <PlayCircle className="w-3.5 h-3.5" /> Sigue donde ibas
-                  </p>
-                  <p className="font-ac-titulo text-xl md:text-2xl font-extrabold mt-1.5 leading-snug">{e.continuar.titulo}</p>
-                  <p className="text-sm text-muted-foreground">{e.continuar.materia}</p>
-                </div>
-                {/* (18-dic) su maestro, a la vista */}
-                {conMaestroSigue && (
-                  <span className="flex shrink-0 flex-col items-center gap-1" data-testid="salon-sigue-maestro">
-                    <Actor id={conMaestroSigue} alto={108} ancho={100} estado="explica" tocable etiqueta={"Saludar a "+ELENCO[conMaestroSigue].nombre} sinSignos/>
-                    <span className="text-[11px] font-bold text-ac-texto-2">{ELENCO[conMaestroSigue].nombre}</span>
-                  </span>
-                )}
-              </div>
-              {!!e.continuar.leccionId && e.continuar.de > 0 && (
-                <div className="mt-3 max-w-sm">
-                  <BarraAvance valor={Math.max(0, e.continuar.n - 1)} de={e.continuar.de} />
-                </div>
-              )}
-              {/* (13-dic) un solo enlace con forma de botón (antes un botón dentro de un enlace) */}
-              <Button asChild size="lg" className="fire-btn-primary av-destello-solo h-12 px-6 mt-4 w-full sm:w-auto" data-guia="continuar" data-testid="salon-continuar">
-                <Link href={enlaceContinuar(e.continuar)}>
-                  <PlayCircle className="w-5 h-5 mr-2" /> {textoContinuar(e.continuar, e.alumno?.materiasAprobadas ?? 0)}
-                </Link>
-              </Button>
-            </section>
-          ) : (
-            <section className="mt-4 glass-card p-4 flex items-center gap-3" data-guia="al-dia" data-testid="salon-sin-pendientes">
-              <CheckCircle2 className="w-6 h-6 text-ac-bien-b shrink-0" />
-              <p className="text-sm">No tienes nada pendiente por ahora. ¡Buen trabajo!</p>
-            </section>
-          )}
-        </Bloque>
+        {/* lo que espera una respuesta suya: el trabajo final, una actividad devuelta, la fecha de su defensa */}
+        <ul className="mt-3 grid grid-cols-1 gap-2.5 empty:hidden" data-testid="salon-avisos">
+          {especialidadesListas.map((id) => (
+            <AvisoTrabajoFinal key={id} id={id} />
+          ))}
+          {nivelEnCurso && nivelEnCurso > 1 ? <AvisosDelNivel nivel={nivelEnCurso} /> : null}
+        </ul>
 
-        {/* para hoy */}
+        {/* (22-dic) el recorrido: a quien acaba de llegar se le abre solo una vez; a los demás se les ofrece */}
+        <GuiaCampus lugar="salon" animal={animal} sola={recien} />
+
+        {/* mis materias: el nivel con cada una, su resumen y dónde inscribirse */}
         <Bloque i={2}>
-          <section className="mt-6" aria-labelledby="salon-hoy">
-            <Titulo id="salon-hoy" texto="Para hoy" icono={CalendarCheck2} />
-            <div className="glass-card px-4 py-1.5">
-              <ul className="peer divide-y divide-border/60" data-testid="salon-para-hoy">
-                {pendientesPractica > 0 && (
-                  <ItemHoy href="/academia/practicar/dia" icono={Flame} testId="salon-practica-dia">
-                    Práctica del día: {pendientesPractica} {pendientesPractica === 1 ? "actividad" : "actividades"} para no olvidar
-                  </ItemHoy>
-                )}
-                {pendientesVersos > 0 && (
-                  <ItemHoy href="/academia/repaso" icono={BookOpen}>
-                    Repasar {pendientesVersos === 1 ? "1 versículo" : `${pendientesVersos} versículos`} de memoria
-                  </ItemHoy>
-                )}
-                {pendientesRepaso > 0 && (
-                  <ItemHoy href="/academia/repaso-del-dia" icono={Brain} testId="salon-repaso-del-dia">
-                    Repaso del día: {pendientesRepaso} {pendientesRepaso === 1 ? "pregunta" : "preguntas"} de tus lecciones
-                  </ItemHoy>
-                )}
-                {enCurso.map((m) => (
-                  <PendientesMateria key={m.id} id={m.id} />
-                ))}
-                {especialidadesListas.map((id) => (
-                  <TrabajoFinalPendiente key={id} id={id} />
-                ))}
-                {nivelEnCurso && nivelEnCurso > 1 ? <ActividadesDeHoy nivel={nivelEnCurso} /> : null}
-                {diag.data && !diag.data.ultimo && (
-                  <ItemHoy href="/academia/diagnostico" icono={Compass} fuerte={false}>
-                    ¿Por dónde sigo? La prueba diagnóstica
-                  </ItemHoy>
-                )}
-              </ul>
-              {/* (solo cuando ya llegó lo de hoy, para no anunciarlo mientras carga) */}
-              {versos.data && repasoDia.data && practicaDia.data && (
-                <p className="hidden peer-empty:flex items-center gap-2 py-3 text-sm text-muted-foreground" data-testid="salon-hoy-al-dia">
-                  <CheckCircle2 className="w-4 h-4 text-ac-bien-b shrink-0" /> Estás al día: nada pendiente para hoy.
-                </p>
-              )}
-            </div>
-          </section>
-        </Bloque>
-
-        </div>
-
-        {/* (22-dic) la guía y los atajos a lo que sigue en la página */}
-        <GuiaCampus lugar="salon" {...guia} />
-        <AtajosSalon />
-
-        {/* (17-dic) el tutor: lo que se le pasó en las prácticas, para repasarlo con él (no es obligatorio) */}
-        <Bloque i={2}>
-          <TarjetaTutor activo={inscrito} className="mt-6" />
-        </Bloque>
-
-        {/* mis materias */}
-        <Bloque i={3}>
-          <section className="mt-6" aria-labelledby="salon-materias">
+          <section className="mt-7" aria-labelledby="salon-materias">
             <Titulo
               id="salon-materias"
               texto="Mis materias"
@@ -686,35 +479,26 @@ export default function AcademiaSalon() {
                 </EnlaceTitulo>
               }
             />
-            {enCurso.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {enCurso.map((m) => (
-                  <MateriaEnCurso key={m.id} id={m.id} resumen={m} />
-                ))}
-              </div>
-            ) : (
-              <div className="glass-card p-4 text-sm">
-                <p className="text-muted-foreground">No tienes materias en curso ahora.</p>
-                <Link href="/academia/catalogo" className="mt-2 inline-flex items-center gap-1 font-semibold text-ac-pri-texto hover:underline">
-                  <Search className="w-4 h-4" /> Buscar mi siguiente materia
-                </Link>
-              </div>
-            )}
-            <Aprobadas materias={aprobadas} />
+            <MisMaterias e={e} diagnostico={!!diag.data && !diag.data.ultimo} />
           </section>
         </Bloque>
 
-        {/* mi personaje y mis logros */}
-        <Bloque i={4}>
-          <TarjetaMisLogros activo={inscrito} className="mt-6" />
-        </Bloque>
-
-        {/* mi camino */}
-        <Bloque i={5}>
-          <section className="mt-6" aria-labelledby="salon-camino-titulo">
+        {/* mi camino: los demás niveles y las especialidades */}
+        <Bloque i={3}>
+          <section className="mt-7" aria-labelledby="salon-camino-titulo">
             <Titulo id="salon-camino-titulo" texto="Mi camino" icono={Compass} accion={<EnlaceTitulo href="/academia/catalogo">Catálogo</EnlaceTitulo>} />
             <MiCamino e={e} />
           </section>
+        </Bloque>
+
+        {/* (17-dic) el tutor: lo que se le pasó en las prácticas, para repasarlo con él (no es obligatorio) */}
+        <Bloque i={4}>
+          <TarjetaTutor activo={inscrito && !recien} className="mt-7" />
+        </Bloque>
+
+        {/* mi personaje y mis logros (la invitación a crear el personaje espera a la primera lección terminada) */}
+        <Bloque i={5}>
+          <TarjetaMisLogros activo={inscrito} className="mt-6" />
         </Bloque>
 
         {/* las asignaciones de los cursos de la Escuela (si tiene) y a quién acompaña como mentor (si acompaña a alguien) */}
@@ -782,7 +566,7 @@ export default function AcademiaSalon() {
           <Link href="/academia?portada=1" className="inline-flex items-center gap-1.5 hover:underline" data-testid="salon-portada">
             <GraduationCap className="w-4 h-4" /> La portada de la academia
           </Link>
-          <GuiaCampus lugar="salon" enlace {...guia} />
+          <GuiaCampus lugar="salon" enlace animal={animal} />
         </nav>
       </div>
     </Layout>

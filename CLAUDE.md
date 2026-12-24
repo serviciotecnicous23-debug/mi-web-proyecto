@@ -14,9 +14,10 @@
   - aberturas de dos celdas o más;
   - ningún círculo que lleve a otro lado en medio del paso.
   Los choques de la casa y de los edificios salen de `client/src/games/templo/casa/choques.ts` (lo mismo usa el motor).
-- **El orden de la academia por fuera** (portada, salón y perfil) lo fijó Luis (22-dic-2026). El diseño puede mejorar;
-  el orden no cambia sin su permiso: la gente ya sabe dónde está cada cosa y dónde se inscribe. Lo nuevo va después de
-  lo de siempre, nunca en medio. Lo vigila `server/academia-orden-paginas.test.ts`.
+- **El orden de la academia por fuera** (portada y salón) lo fijó Luis (22-dic-2026): primero la materia que toca, con un
+  solo botón dorado que cabe en la primera pantalla del teléfono, y enseguida las materias con su resumen y dónde
+  inscribirse. Nada grande va antes, y los personajes solo guían. El diseño puede mejorar; el orden no cambia sin su
+  permiso. Lo vigila `server/academia-orden-paginas.test.ts` y se explica en `docs/academia-rediseno.md`.
 - Las citas bíblicas, literales de la Reina-Valera 1960, comprobadas con la Biblia del sitio.
 - **Idiomas** (botón de arriba): la web se escribe en español y el traductor propio la pasa a la lengua elegida con los
   catálogos de `client/src/idioma/catalogos`. Texto nuevo en pantalla: traducirlo con los pasos de `docs/idiomas.md`

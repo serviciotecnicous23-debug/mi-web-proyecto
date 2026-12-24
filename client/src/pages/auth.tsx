@@ -12,6 +12,8 @@ function conVuelta(ruta: string): string {
   const r = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
   return r ? `${ruta}?redirect=${encodeURIComponent(r)}` : ruta;
 }
+/** Viene de la academia, a inscribirse: se le dice para qué es la cuenta y, arriba, cómo entrar si ya tiene una. */
+const deLaAcademia = () => /^\/academia(?![\w-])/.test(postLoginPath());
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -79,7 +81,8 @@ export function LoginPage() {
   // Redirección segura: fuera del render para no romper los hooks de React.
   // Vuelve a la página de la que vino (?redirect=), si era de la propia web.
   useEffect(() => {
-    if (user) setLocation(postLoginPath());
+    // (toma el lugar de esta página: «Volver» no regresa a un formulario que ya no hace falta)
+    if (user) setLocation(postLoginPath(), { replace: true });
   }, [user, setLocation]);
 
   if (user) return null;
@@ -171,7 +174,7 @@ export function LoginPage() {
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <div>
             ¿No tienes cuenta?{" "}
-            <Link href={conVuelta("/registro")} className="text-primary hover:underline font-medium" data-testid="link-to-register">
+            <Link href={conVuelta("/registro")} replace className="text-primary hover:underline font-medium" data-testid="link-to-register">
               Regístrate
             </Link>
           </div>
@@ -203,6 +206,7 @@ const roleDescriptions: Record<string, { icon: any; desc: string }> = {
 export function RegisterPage() {
   const { register, isRegistering, user } = useAuth();
   const [, setLocation] = useLocation();
+  const [academia] = useState(deLaAcademia);
 
   const form = useForm<z.input<typeof registerSchema>, unknown, z.output<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -212,7 +216,8 @@ export function RegisterPage() {
   // Redirección segura: fuera del render para no romper los hooks de React.
   // Como al entrar, vuelve a la página de la que vino (?redirect=), si era de la propia web.
   useEffect(() => {
-    if (user) setLocation(postLoginPath());
+    // (toma el lugar de esta página: «Volver» no regresa a un formulario que ya no hace falta)
+    if (user) setLocation(postLoginPath(), { replace: true });
   }, [user, setLocation]);
 
   if (user) return null;
@@ -229,8 +234,16 @@ export function RegisterPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <LogoIcon className="w-10 h-10 mx-auto mb-2" />
-          <CardTitle className="text-2xl font-bold" data-testid="text-register-title">Unirse al Ministerio</CardTitle>
-          <CardDescription>Crea tu cuenta para ser parte de Avivando el Fuego</CardDescription>
+          <CardTitle className="text-2xl font-bold" data-testid="text-register-title">{academia ? "Crea tu cuenta" : "Unirse al Ministerio"}</CardTitle>
+          <CardDescription>{academia ? "Es gratis. Al terminar sigues en la academia." : "Crea tu cuenta para ser parte de Avivando el Fuego"}</CardDescription>
+          {academia && (
+            <p className="text-sm text-muted-foreground pt-1">
+              ¿Ya tienes cuenta?{" "}
+              <Link href={conVuelta("/login")} replace className="inline-flex items-center min-h-11 text-primary hover:underline font-semibold" data-testid="link-to-login-arriba">
+                Inicia sesión
+              </Link>
+            </p>
+          )}
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -381,7 +394,7 @@ export function RegisterPage() {
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <div>
             ¿Ya tienes cuenta?{" "}
-            <Link href={conVuelta("/login")} className="text-primary hover:underline font-medium" data-testid="link-to-login">
+            <Link href={conVuelta("/login")} replace className="text-primary hover:underline font-medium" data-testid="link-to-login">
               Inicia sesión
             </Link>
           </div>

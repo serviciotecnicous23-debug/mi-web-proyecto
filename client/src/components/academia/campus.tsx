@@ -1,4 +1,3 @@
-import {IconoCampus} from "./iconos-campus";
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {ArrowLeft, ArrowRight, Check, CircleHelp, Compass, Sparkles, X} from "lucide-react";
@@ -8,29 +7,39 @@ import "./campus.css";
 type Lugar = "academia" | "salon";
 type Paso = {donde:string; actor:IdActor; titulo:string; texto:string};
 const portada:Paso[]=[
-  {donde:'[data-guia="inscribirse"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Con este botón llenas tu ficha y recibes tu matrícula y tu carné. Es gratis."},
-  {donde:'[data-guia="entrar"]',actor:"bernabe",titulo:"Entra para estudiar",texto:"Entra con tu cuenta o crea una. Así te inscribes y guardas tu avance."},
+  {donde:'[data-guia="inscribirse"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Con el botón dorado llenas tu ficha y recibes tu matrícula y tu carné. Es gratis."},
+  {donde:'[data-guia="entrar"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Primero creas tu cuenta y después llenas tu ficha. Es gratis. Si ya tienes cuenta, entra con ella."},
   {donde:'[data-guia="buscar"]',actor:"priscila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración». Si dejas la búsqueda vacía, verás el catálogo completo."},
-  {donde:'#plan > h2',actor:"aguila",titulo:"Explora los niveles",texto:"Abre un nivel para ver sus materias. Cada tarjeta te muestra el maestro y las lecciones que incluye."},
+  {donde:'#plan > h2',actor:"aguila",titulo:"Mira lo que vas a estudiar",texto:"Aquí está cada nivel con sus materias. Toca «Ver qué trae» para leer lo que aprendes y sus lecciones."},
   {donde:'[data-guia="especialidades"]',actor:"debora",titulo:"Elige una especialidad",texto:"Puedes consultar las opciones desde ahora. Al terminar el segundo nivel podrás cursarlas."},
   {donde:'#metodo > h2',actor:"pablo",titulo:"Conoce la evaluación",texto:"Aquí tienes los pasos de estudio, las calificaciones y los requisitos para obtener tu certificado."},
 ];
-function pasosSalon(maestro:IdActor,animal:IdActor):Paso[]{
+// (22-dic) el recorrido del salón enseña a usarlo: dónde inscribirse, cómo abrir cada lección, dónde buscar y cómo volver
+function pasosSalon(animal:IdActor):Paso[]{
+ const paso=document.querySelector('[data-guia="continuar"]');
+ const nuevo=!!paso?.matches('[data-paso="inscribirse"]');
+ const primero:Paso=!paso
+  ?{donde:'[data-guia="al-dia"]',actor:"bernabe",titulo:"Estás al día",texto:"Cuando tengas una actividad pendiente, podrás retomarla desde aquí."}
+  :nuevo
+   ?{donde:'[data-guia="continuar"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Toca el botón dorado. Te inscribes en la materia y se abre tu primera lección."}
+   :{donde:'[data-guia="continuar"]',actor:"bernabe",titulo:"Tu próximo paso",texto:"El botón dorado te lleva siempre a lo que te toca: una lección, una práctica o tu examen."};
  return [
-  {donde:'[data-guia="continuar"],[data-guia="al-dia"]',actor:maestro,titulo:"Tu próximo paso",texto:"Este botón te lleva al siguiente paso de tu formación. El texto cambia según lo que te toque hacer."},
-  {donde:'#salon-hoy',actor:animal,titulo:"Organiza tu día",texto:"En Para hoy se reúnen las prácticas, los repasos y las tareas pendientes. Pulsa una actividad para abrirla."},
-  {donde:'#salon-materias',actor:"priscila",titulo:"Retoma tus materias",texto:"Consulta lo que llevas de cada materia. En Mis notas encontrarás tu expediente."},
-  {donde:'#salon-camino-titulo',actor:"aguila",titulo:"Mira tu camino",texto:"Aquí puedes consultar los niveles de la Academia y ubicarte en tu formación."},
-  {donde:'#salon-herramientas',actor:"abeja",titulo:"Ten tus recursos a mano",texto:"Desde aquí puedes practicar, abrir la Biblia o escribir en tu cuaderno. Repite esta guía cuando quieras."}
+  primero,
+  {donde:'[data-testid="salon-lo-que-sigue"] [data-guia="lecciones"]',actor:"pablo",titulo:"Así ves cada lección",texto:nuevo?"Aquí están las lecciones, en orden. Se abren al inscribirte, y puedes escucharlas o leerlas.":"Estas son las lecciones de tu materia. Toca una para abrirla. Las terminadas llevan su marca verde."},
+  {donde:'#salon-materias',actor:"priscila",titulo:"Todas tus materias",texto:"Cada tarjeta dice qué aprendes y cuánto dura. Toca «Inscribirme» en la que quieras estudiar."},
+  {donde:'[data-testid="mis-materias"] [data-guia="buscar"]',actor:"aguila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración», y verás las materias y las lecciones que hablan de eso."},
+  {donde:'[data-guia="menu"]',actor:animal,titulo:"Muévete por la academia",texto:"Este menú te acompaña en cada página. «Mi salón» te trae aquí, y «Volver» te regresa a donde estabas."}
  ];
 }
-const memoria=(lugar:Lugar)=>"academia:visita:v1:"+lugar;
+// (v2 en el salón: el 22-dic cambió lo que enseña, y se ofrece otra vez a quien ya había visto el anterior)
+const memoria=(lugar:Lugar)=>`academia:visita:${lugar==="salon"?"v2":"v1"}:${lugar}`;
 function visto(lugar:Lugar){try{return localStorage.getItem(memoria(lugar))==="1"}catch{return false}}
 
 const VISTA="academia:visita";
 /** Solo la invitación se recuerda. No se envía ninguna acción al perfil del alumno.
- *  La invitación se ve hasta que se abre o se omite; después queda «Repetir guía» con los enlaces del final (`enlace`). */
-export function GuiaCampus({lugar,maestro="bernabe",animal="leon",enlace=false}:{lugar:Lugar;maestro?:IdActor;animal?:IdActor;enlace?:boolean}){
+ *  La invitación se ve hasta que se abre o se omite; después queda «Repetir guía» con los enlaces del final (`enlace`).
+ *  `sola`: a quien acaba de llegar el recorrido se le abre solo, una vez. */
+export function GuiaCampus({lugar,animal="leon",enlace=false,sola=false}:{lugar:Lugar;animal?:IdActor;enlace?:boolean;sola?:boolean}){
  const [mostrar,invitar]=useState(()=>!visto(lugar));
  const [pasos,abrir]=useState<Paso[]>([]);
  const boton=useRef<HTMLButtonElement>(null);
@@ -39,20 +48,26 @@ export function GuiaCampus({lugar,maestro="bernabe",animal="leon",enlace=false}:
    window.addEventListener(VISTA,alVer);
    return ()=>window.removeEventListener(VISTA,alVer);
  },[lugar]);
+ function recordar(){try{localStorage.setItem(memoria(lugar),"1")}catch{/* navegación privada */}}
  function cerrar(){
    abrir([]);
-   try{localStorage.setItem(memoria(lugar),"1")}catch{/* navegación privada */}
+   recordar();
    window.dispatchEvent(new CustomEvent(VISTA,{detail:lugar}));
    requestAnimationFrame(()=>(boton.current??document.querySelector<HTMLElement>("[data-guia-foco]"))?.focus({preventScroll:true}));
  }
  function iniciar(){
-   const lista=lugar==="academia"?portada:pasosSalon(maestro,animal);
-   const disponibles=lista.filter(p=>document.querySelector(p.donde));
-   if(lugar==="salon" && document.querySelector('[data-guia="al-dia"]')){
-     disponibles[0]={...disponibles[0],titulo:"Estás al día",texto:"Cuando tengas una actividad pendiente, podrás retomarla desde aquí."};
-   }
-   abrir(disponibles);
+   const lista=lugar==="academia"?portada:pasosSalon(animal);
+   abrir(lista.filter(p=>document.querySelector(p.donde)));
  }
+ const alLlegar=useRef(iniciar);
+ // (se recuerda al abrirse: si se va a mitad, no se le abre solo otra vez)
+ alLlegar.current=()=>{iniciar();recordar()};
+ useEffect(()=>{
+   if(!sola||enlace||visto(lugar))return;
+   // (un momento para que vea su salón; si mientras tanto se abrió otra ventana, no se pone encima)
+   const t=setTimeout(()=>{if(!visto(lugar)&&!document.querySelector('[role="dialog"],dialog[open]'))alLlegar.current()},1400);
+   return ()=>clearTimeout(t);
+ },[sola,enlace,lugar]);
  const recorrido=pasos.length>0&&createPortal(<Recorrido pasos={pasos} salir={cerrar}/>,document.body);
  if(enlace)return <>
    <button type="button" ref={boton} onClick={iniciar} className="inline-flex items-center gap-1.5 hover:underline" data-testid={"repetir-guia-"+lugar}>
@@ -62,8 +77,8 @@ export function GuiaCampus({lugar,maestro="bernabe",animal="leon",enlace=false}:
  if(!mostrar&&!recorrido)return null;
  return <div className="campus-guia bienvenida" data-testid={"guia-"+lugar}>
    <FotoActor id={lugar==="academia"?"bernabe":animal} tam={46} pose="feliz"/>
-   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Te enseño tu salón?"}</strong>
-     <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Descubre dónde continuar, practicar y consultar tus notas."}</p>
+   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Te enseño cómo funciona?"}</strong>
+     <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Dónde inscribirte, cómo abrir cada lección, dónde buscar y cómo volver."}</p>
    </div>
    <button type="button" ref={boton} onClick={iniciar} className="campus-ayuda" data-testid="iniciar-guia"><Compass/>Ver recorrido</button>
    <button type="button" aria-label="Omitir invitación" className="campus-omitir" onClick={cerrar}><X/></button>
@@ -83,6 +98,8 @@ function Recorrido({pasos,salir}:{pasos:Paso[];salir:()=>void}){
  useLayoutEffect(()=>{
    const objetivo=document.querySelector<HTMLElement>(paso.donde);
    if(!objetivo)return;
+   // (en el teléfono las lecciones empiezan plegadas: se abren para que vea de qué le habla)
+   objetivo.querySelector<HTMLButtonElement>('.campus-plegable[aria-expanded="false"]')?.click();
    const caja=modal.current!,marca=foco.current!;
    const posicion=()=>{
      const alto=innerHeight,ancho=innerWidth,h=caja.offsetHeight;
@@ -126,21 +143,10 @@ function Recorrido({pasos,salir}:{pasos:Paso[];salir:()=>void}){
 export function PatioAcademia({entrada=false}:{entrada?:boolean}){
  const [compacto,ajustar]=useState(()=>typeof window!=="undefined" && window.innerWidth<760);
  useEffect(()=>{const media=matchMedia("(max-width:759px)");const f=()=>ajustar(media.matches);media.addEventListener("change",f);return()=>media.removeEventListener("change",f)},[]);
- const alto=entrada?180:compacto?160:354;
+ const alto=entrada?180:compacto?108:354;
  return <div className="campus-patio">
    <span className="campus-maestro"><Actor id="bernabe" alto={alto} ancho={Math.round(alto*1.08)} estado="saluda" principal tocable etiqueta="Saludar a Bernabé" sinSignos/></span>
    <span className="campus-leon"><Actor id="leon" alto={Math.round(alto*.49)} estado="feliz" tocable etiqueta="Saludar al león" sinSignos/></span>
    <Sparkles aria-hidden className="campus-lucero"/>
  </div>
-}
-/** Los atajos a lo que sigue en el salón: van después de «Para hoy» y por eso no lo nombran. */
-export function AtajosSalon(){
- return <nav aria-label="Secciones de mi salón" className="campus-atajos">
-  {([["salon-materias","Materias","materias"],["salon-camino-titulo","Camino","camino"],["salon-herramientas","Herramientas","herramientas"],["salon-cuaderno","Mi cuaderno","cuaderno"]] as const).map(([id,titulo,tipo])=>
-   <button key={id} type="button" onClick={()=>{
-    const destino=document.getElementById(id);
-    destino?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-    destino?.focus({preventScroll:true});
-   }}><IconoCampus tipo={tipo}/><span>{titulo}</span></button>)}
- </nav>
 }

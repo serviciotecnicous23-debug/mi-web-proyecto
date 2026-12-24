@@ -1,53 +1,47 @@
-import {IconoCampus} from "@/components/academia/iconos-campus";
-import {GuiaCampus, PatioAcademia} from "@/components/academia/campus";
-import {FotoActor} from "@/components/academia/actor";
 // La portada de la Academia Avivando el Fuego (docs/academia.md), para quien todavía no estudia: quien ya está inscrito
-// entra a su salón (/academia/salon, desde el 13-dic-2026) y llega aquí solo con ?portada=1. Ordenada en partes:
-// - para el alumno que mira la portada, una sola entrada a su salón;
-// - «Plan de estudios»: cada nivel plegado, con «Ver las materias»; viene abierto el nivel del alumno;
-// - «Especialidades», plegadas;
-// - «Cómo se estudia y se evalúa».
+// entra a su salón (/academia/salon, desde el 13-dic-2026) y llega aquí solo con ?portada=1. Desde el 22-dic-2026 va en
+// este orden, por pedido de Luis («lo primero que vean sea en dónde acceder, cómo inscribirse, sepan dónde buscar… la
+// información que va a adquirir y en qué se va a preparar»):
+// - qué es la academia y el botón dorado (inscribirse, o entrar a su salón), en la primera pantalla del teléfono;
+// - «Empieza en 3 pasos», con el paso en que va;
+// - el buscador y el plan de estudios: cada nivel plegado, el suyo abierto, y cada materia con lo que trae y su botón;
+// - «Especialidades», plegadas, y «Cómo se estudia y se evalúa».
 // Es solo para estudiar: la administración de la academia se abre desde el panel de administración de la web.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
-import { EmblemaAcademia } from "@/components/academia/emblema";
 import { ArrowRight, Award, BellRing, BookOpen, CheckCircle2, ChevronDown, Compass, GraduationCap, IdCard, Layers, ListChecks, PenLine, ScrollText, Search, Timer, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
-import { loginUrl } from "@/lib/login-redirect";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import { APRUEBA, HONORES, LEMA, NOMBRE_ACADEMIA, PACTOS, type AcademiaEstado, type MateriaResumen } from "@shared/academia-base";
-import { useAcademiaEstado } from "@/components/academia/api";
-import { AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
-import { PestanasClases } from "@/components/academia/pestanas-clases";
+import { FotoActor } from "@/components/academia/actor";
+import { pedirMateria, useAcademiaEstado } from "@/components/academia/api";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
-import { FotoMaestro } from "@/components/academia/maestro-materia";
+import { BuscarAcademia } from "@/components/academia/buscar-academia";
+import { GuiaCampus, PatioAcademia } from "@/components/academia/campus";
+import { EmblemaAcademia } from "@/components/academia/emblema";
+import { IconoCampus } from "@/components/academia/iconos-campus";
+import { useInscribirme } from "@/components/academia/inscribir-materia";
+import { FichaMateria, GuiaDice } from "@/components/academia/materia-a-la-vista";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
+import { PestanasClases } from "@/components/academia/pestanas-clases";
+import { nivelActual, nivelCerrado } from "@/components/academia/salon/mapa-niveles";
+import { AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 
 type Nivel = AcademiaEstado["niveles"][number];
 
-function TarjetaMateria({ m }: { m: MateriaResumen }) {
-  const contenido = (
-    <div className={`glass-card h-full p-4 flex flex-col gap-3 transition hover:-translate-y-0.5 ${m.estado === "en-preparacion" ? "opacity-75 hover:opacity-100" : ""}`} data-testid={`materia-${m.id}`}>
-      <div className="flex items-start justify-between gap-2">
-        <h4 className="font-semibold leading-snug">{m.titulo}</h4>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={m.medalla} /> : null}
-          <FotoMaestro materia={m} />
-        </span>
-      </div>
-      {m.resumen && <p className="text-sm text-muted-foreground leading-6">{m.resumen}</p>}
-      <div className="mt-auto space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ChipEstado estado={m.estado} />
-          {m.lecciones > 0 && <span className="text-xs text-muted-foreground">{m.lecciones} lecciones</span>}
-          {m.avanzada && <span className="text-xs text-muted-foreground">Avanzada</span>}
-        </div>
-        {(m.estado === "en-curso" || m.estado === "aprobada") && m.lecciones > 0 && <BarraAvance valor={m.hechas} de={m.lecciones} etiqueta={`${m.hechas} de ${m.lecciones} lecciones`} />}
-      </div>
-    </div>
-  );
-  return <Link href={`/academia/materia/${m.id}`} className="block h-full">{contenido}</Link>;
+const estaInscrito = (e: AcademiaEstado) => !!e.matricula && !!e.ficha;
+
+/** El botón de una materia: inscribirse (si faltan la cuenta o la ficha, pasa por ahí y vuelve a esta materia) o seguirla. */
+function BotonMateria({ m, e }: { m: MateriaResumen; e: AcademiaEstado }) {
+  const { inscribir, ocupada } = useInscribirme();
+  const materia = `/academia/materia/${m.id}`;
+  const datos = { className: "campus-inscribir", "data-testid": `materia-inscribirme-${m.id}` };
+  if (m.estado === "en-curso" || m.estado === "aprobada") return <Link href={materia} {...datos}>{m.estado === "en-curso" ? "Seguir" : "Ver"}</Link>;
+  if (!e.conSesion) return <a href={registroUrl(enlaceInscripcion(materia))} {...datos}>Inscribirme</a>;
+  if (!estaInscrito(e)) return <Link href={enlaceInscripcion(materia)} {...datos}>Inscribirme</Link>;
+  return <button type="button" onClick={() => void inscribir(m, true)} disabled={!!ocupada} {...datos}>{ocupada ? "Inscribiendo…" : "Inscribirme"}</button>;
 }
 
 /** El título de cada parte de la portada. */
@@ -62,15 +56,11 @@ function Seccion({ id, antetitulo, titulo, texto, children, className = "" }: { 
   );
 }
 
-/** El nivel que le toca al alumno: el primero que no completó y que ya tiene materias. */
-function nivelActual(e: AcademiaEstado): Nivel | null {
-  return e.niveles.find((n) => !n.cierre?.completado && n.materias.some((m) => m.estado !== "en-preparacion")) ?? null;
-}
-
 // ---------------------------------------------------------------- el plan de estudios
 
-function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlInicio: boolean; conSesion: boolean }) {
+function NivelPlegable({ n, e, abiertoAlInicio }: { n: Nivel; e: AcademiaEstado; abiertoAlInicio: boolean }) {
   const [abierto, setAbierto] = useState(abiertoAlInicio);
+  const cerrado = nivelCerrado(e.niveles, n.n);
   const disponibles = n.materias.filter((m) => m.estado !== "en-preparacion").length;
   const aprobadas = n.materias.filter((m) => m.estado === "aprobada").length;
   const estado = n.cierre?.completado
@@ -79,7 +69,9 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
       ? { texto: "En preparación", clase: "bg-muted" }
       : aprobadas
         ? { texto: `${aprobadas} de ${n.materias.length} aprobadas`, clase: "bg-ac-pri-suave" }
-        : { texto: "Abierto", clase: "bg-ac-pri-suave" };
+        : cerrado
+          ? { texto: `Después del Nivel ${n.n - 1}`, clase: "bg-muted" }
+          : { texto: "Abierto", clase: "bg-ac-pri-suave" };
   const documento = n.recibe.toLowerCase().startsWith("diplomado") ? "diplomado" : n.recibe.toLowerCase().startsWith("diploma") ? "diploma" : "certificado";
   return (
     <div className="glass-card overflow-hidden campus-nivel" data-testid={`nivel-${n.n}`}>
@@ -104,10 +96,26 @@ function NivelPlegable({ n, abiertoAlInicio, conSesion }: { n: Nivel; abiertoAlI
       {abierto && (
         <div className="px-5 pb-5 border-t border-border/60 pt-4">
           <p className="text-muted-foreground max-w-3xl mb-4">{n.descripcion}</p>
-          {conSesion && aprobadas > 0 && <div className="mb-4 max-w-md"><BarraAvance valor={aprobadas} de={n.materias.length} etiqueta={`${aprobadas} de ${n.materias.length} materias aprobadas`} /></div>}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {n.materias.map((m) => <TarjetaMateria key={m.id} m={m} />)}
-          </div>
+          {cerrado && <p className="-mt-2 mb-4 text-sm font-semibold text-ac-pri-texto">{cerrado}</p>}
+          {e.conSesion && aprobadas > 0 && <div className="mb-4 max-w-md"><BarraAvance valor={aprobadas} de={n.materias.length} etiqueta={`${aprobadas} de ${n.materias.length} materias aprobadas`} /></div>}
+          <ul className="campus-lista">
+            {n.materias.map((m, i) => (
+              <FichaMateria
+                key={m.id}
+                m={m}
+                numero={i + 1}
+                apagada={m.estado === "en-preparacion"}
+                estado={
+                  m.estado === "aprobada" && m.nota != null ? (
+                    <span className="mb-1 flex"><NotaMedalla nota={m.nota} medalla={m.medalla} /></span>
+                  ) : m.estado !== "disponible" ? (
+                    <span className="mb-1 flex"><ChipEstado estado={m.estado} /></span>
+                  ) : undefined
+                }
+                accion={m.estado === "en-preparacion" || (cerrado && m.estado === "disponible") ? undefined : <BotonMateria m={m} e={e} />}
+              />
+            ))}
+          </ul>
           {n.cierre && (
             <Link href={`/academia/nivel/${n.n}`} className="block mt-3" data-testid={`cierre-nivel-${n.n}`}>
               <div className="rounded-xl border border-border p-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:-translate-y-0.5 transition">
@@ -205,38 +213,80 @@ function Especialidades({ e }: { e: AcademiaEstado }) {
   );
 }
 
-/** «¿Qué quieres estudiar?»: busca en el catálogo (/academia/catalogo?q=…). */
-function BuscarEnPortada() {
-  const [, navegar] = useLocation();
-  const [t, setT] = useState("");
+/** El botón dorado de la portada: el siguiente paso de quien la mira. Va arriba y otra vez en «Empieza en 3 pasos». */
+function BotonEntrada({ e, guia = false }: { e: AcademiaEstado; /** El de arriba es el que señala el recorrido. */ guia?: boolean }) {
+  if (estaInscrito(e)) {
+    return <Link href="/academia/salon" className="campus-cta" data-testid="academia-entrar-salon"><GraduationCap aria-hidden /> Entrar a mi salón</Link>;
+  }
+  if (e.conSesion) {
+    return (
+      <Link href={enlaceInscripcion()} className="campus-cta" data-guia={guia ? "inscribirse" : undefined} data-testid={guia ? "academia-inscribirme" : "pasos-inscribirme"}>
+        <IdCard aria-hidden /> {e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
+      </Link>
+    );
+  }
   return (
-    <form
-      role="search"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        navegar(t.trim() ? `/academia/catalogo?q=${encodeURIComponent(t.trim())}` : "/academia/catalogo");
-      }}
-      className="mt-7 max-w-xl mx-auto relative"
-      data-guia="buscar" data-testid="portada-buscar"
-    >
-      <label htmlFor="portada-buscar-texto" className="sr-only">¿Qué quieres estudiar?</label>
-      <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
-      <input
-        id="portada-buscar-texto"
-        type="search"
-        value={t}
-        onChange={(ev) => setT(ev.target.value)}
-        placeholder="¿Qué quieres estudiar? Oración, profetas…"
-        enterKeyHint="search"
-        autoComplete="off"
-        maxLength={80}
-        className="block w-full h-12 rounded-full border border-border bg-background/85 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
-      />
-      {/* el botón va dentro de un contenedor fijo: .fire-btn-primary pone position: relative */}
-      <span className="absolute right-1.5 top-1/2 -translate-y-1/2">
-        <Button type="submit" size="sm" className="fire-btn-primary rounded-full h-9 px-4">Buscar</Button>
-      </span>
-    </form>
+    <a href={registroUrl(enlaceInscripcion())} className="campus-cta" data-guia={guia ? "entrar" : undefined} data-testid={guia ? "academia-inscribirme" : "pasos-inscribirme"}>
+      <IdCard aria-hidden /> Inscribirme gratis
+    </a>
+  );
+}
+
+/** «Empieza en 3 pasos»: la cuenta, la ficha y la primera materia, con el paso en que va marcado. */
+function EmpiezaAqui({ e }: { e: AcademiaEstado }) {
+  const [, navegar] = useLocation();
+  const paso = e.conSesion ? 2 : 1;
+  const primera = e.niveles[0]?.materias.find((m) => m.estado !== "en-preparacion");
+  const pasos = [
+    { titulo: "Crea tu cuenta", texto: "Gratis y en un minuto. Si ya tienes una, entra con ella." },
+    { titulo: "Llena tu ficha", texto: "Recibes al instante tu número de matrícula y tu carné." },
+    { titulo: "Elige tu primera materia", texto: "Te inscribes con un toque y se abre tu primera lección." },
+  ];
+  // (la primera lección de cada materia del Nivel 1 se lee sin inscribirse; se busca cuál es al tocar el enlace)
+  const probar = async (id: string) => {
+    const leccion = await pedirMateria(id).then((d) => d.materia.lecciones[0]?.id, () => undefined);
+    navegar(leccion ? `/academia/leccion/${leccion}` : `/academia/materia/${id}`);
+  };
+  return (
+    <section className="campus-empieza" aria-labelledby="empieza-aqui" data-testid="portada-pasos">
+      <h2 id="empieza-aqui">Empieza en 3 pasos</h2>
+      <ol>
+        {pasos.map((p, i) => {
+          const n = i + 1;
+          return (
+            <li key={p.titulo} data-paso={n < paso ? "hecho" : n === paso ? "ahora" : "despues"} aria-current={n === paso ? "step" : undefined}>
+              <span className="campus-numero" aria-hidden>{n < paso ? <CheckCircle2 /> : n}</span>
+              <div>
+                <h3>{p.titulo}</h3>
+                <p>{p.texto}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="campus-empieza-pie">
+        <GuiaDice>
+          {!e.conSesion
+            ? "Toca el botón dorado: creas tu cuenta y sigues con tu ficha."
+            : e.matricula
+              ? "Ya tienes tu matrícula. Solo te falta llenar tu ficha: tus certificados llevarán ese nombre."
+              : "Ya tienes tu cuenta. Toca el botón dorado y llena tu ficha: son unos 2 minutos."}
+        </GuiaDice>
+        <BotonEntrada e={e} />
+      </div>
+      <div className="flex flex-wrap gap-x-5">
+        {primera && (
+          <button type="button" className="campus-enlace" onClick={() => void probar(primera.id)} data-testid="portada-probar">
+            <BookOpen aria-hidden /> Leer una lección sin inscribirme
+          </button>
+        )}
+        {e.conSesion && (
+          <Link href="/academia/diagnostico" className="campus-enlace">
+            <Compass aria-hidden /> ¿No sabes por dónde empezar? Haz la prueba diagnóstica
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -290,13 +340,13 @@ export default function AcademiaPage() {
   if (e.conSesion && e.matricula && e.ficha && !verPortada) return <Redirect to="/academia/salon" replace />;
   // las de los niveles y las de las especialidades, como las cuenta el catálogo al que lleva la cifra
   const totalMaterias = e.niveles.reduce((a, n) => a + n.materias.length, 0) + e.especialidades.reduce((a, s) => a + s.materias.length, 0);
-  const inscrito = !!e.matricula && e.ficha;
+  const inscrito = estaInscrito(e);
   const actual = nivelActual(e);
 
   return (
     <Layout>
-      {/* El orden lo fijó Luis (22-dic-2026): el título, el lema, qué es, el buscador, las cifras y el botón de
-          inscribirse, justo antes de «Inscríbete en la academia»; después, el plan. Lo nuevo no va en medio.
+      {/* El orden lo pidió Luis (22-dic-2026): qué es la academia y el botón de inscribirse, en la primera pantalla del
+          teléfono; cómo empezar; dónde buscar, y las materias a la vista con su botón. Nada grande va antes.
           Lo vigila server/academia-orden-paginas.test.ts. */}
       <div className="campus-portada">
         <div className="campus-marco">
@@ -308,87 +358,37 @@ export default function AcademiaPage() {
               <h1 id="campus-nombre" tabIndex={-1} data-guia-foco data-testid="academia-titulo">Academia <span>Avivando el Fuego</span></h1>
               <blockquote>«{LEMA.frase}» <cite>{LEMA.ref}</cite></blockquote>
               <p>Estudia la Biblia a tu ritmo, desde los primeros pasos de la fe hasta el ministerio.</p>
+              <div className="campus-acciones">
+                <BotonEntrada e={e} guia />
+                {!e.conSesion && <a href={loginUrl("/academia")} className="campus-ya-alumno" data-testid="portada-entrar">Ya tengo cuenta: entrar</a>}
+              </div>
             </div>
           </section>
-          <div className="campus-buscar"><div><h2>Explora la Academia</h2><p>Encuentra una materia o una lección.</p></div><BuscarEnPortada/></div>
           <nav aria-label="La academia en números" className="campus-cifras">
             {[
               { v: String(e.niveles.length), t: "Niveles", ayuda: "Ver el plan", href: "#plan", id: "niveles" },
               { v: String(totalMaterias), t: "Materias", ayuda: "Ver el catálogo", href: "/academia/catalogo", id: "materias" },
               { v: String(e.especialidades.length), t: "Especialidades", ayuda: "Ver cuáles son", href: "/academia/catalogo?ver=especialidades", id: "especialidades" },
-              {
-                v: "$0", t: "Gratis", id: "gratis",
-                ayuda: inscrito ? "Cómo se estudia" : "Inscribirme",
-                href: inscrito ? "#metodo" : e.conSesion ? "/academia/inscripcion" : loginUrl("/academia/inscripcion"),
-              },
+              { v: "$0", t: "Gratis", ayuda: "Cómo se estudia", href: "#metodo", id: "gratis" },
             ].map((c) => {
               const cuerpo = (
                 <>
                   <IconoCampus tipo={c.id==="niveles"?"camino":c.id==="materias"?"versos":c.id==="especialidades"?"honor":"materias"}/>
-                  <span className="block font-display font-bold text-2xl fire-text leading-none">{c.v}</span>
-                  <span className="block data-label mt-1.5 text-[10px] opacity-75">{c.t}</span>
-                  <span className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-ac-pri-texto opacity-80 group-hover:opacity-100">
-                    {c.ayuda} <ArrowRight className="w-3 h-3 transition group-hover:translate-x-0.5" />
-                  </span>
+                  <strong>{c.v}</strong>
+                  <span>{c.t}</span>
+                  <span className="sr-only">{c.ayuda}</span>
                 </>
               );
-              const clase = "campus-cifra group glass-card px-2 py-3 block border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco";
               return c.href.startsWith("/academia")
-                ? <Link key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</Link>
-                : <a key={c.id} href={c.href} className={clase} data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;
+                ? <Link key={c.id} href={c.href} className="campus-cifra" data-testid={`portada-cifra-${c.id}`}>{cuerpo}</Link>
+                : <a key={c.id} href={c.href} className="campus-cifra" data-testid={`portada-cifra-${c.id}`}>{cuerpo}</a>;
             })}
           </nav>
-          <div className="campus-acciones">
-            {e.conSesion && !inscrito ? (
-              <Link href="/academia/inscripcion" className="campus-cta" data-guia="inscribirse" data-testid="academia-inscribirme">
-                <IdCard size={20}/>{e.matricula ? "Completar mi inscripción" : "Inscribirme en la academia"}
-              </Link>
-            ) : !e.conSesion ? (
-              <a className="campus-cta" href={loginUrl("/academia")} data-guia="entrar">Entrar para estudiar <ArrowRight size={19}/></a>
-            ) : null}
-            <a href="#plan" className="campus-secundario">Ver el plan de estudios</a>
-          </div>
+          {!inscrito && <EmpiezaAqui e={e} />}
           {!inscrito && <GuiaCampus lugar="academia"/>}
         </div>
       {e.vistaPrevia && <AvisoVistaPrevia />}
       <RecienAbiertas lista={e.recienAbiertas ?? []} />
-
-      {/* (13-dic) quien ya estudia vive en su salón; si mira la portada, una sola entrada a él */}
-      {inscrito && (
-        <section className="max-w-6xl mx-auto px-4 mt-8">
-          <Link href="/academia/salon" className="campus-entrar" data-testid="academia-entrar-salon">
-            <IconoCampus tipo="materias"/>
-            <span className="flex-1 min-w-0">
-              <span className="font-display text-lg font-bold block">Entrar a mi salón</span>
-              <span className="block text-sm text-muted-foreground">Lo que sigue, tus materias con sus notas, tu cuaderno y tus herramientas, en un solo lugar.</span>
-            </span>
-            <span className="campus-ir" aria-hidden><ArrowRight size={18} strokeWidth={3}/></span>
-          </Link>
-        </section>
-      )}
-
-      {/* ═══ LA INSCRIPCIÓN ═══ */}
-      {e.conSesion && !inscrito && (
-        <section className="max-w-6xl mx-auto px-4 pt-8" data-testid="inscripcion-invitacion">
-          <div className="glass-card p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 border border-ac-pri/30">
-            <IdCard className="w-10 h-10 text-ac-fuego shrink-0" />
-            <div className="flex-1">
-              <h2 className="font-display text-xl md:text-2xl font-bold">{e.matricula ? "Completa tu inscripción" : "Inscríbete en la academia"}</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                {e.matricula
-                  ? `Ya tienes tu matrícula ${e.matricula.numero}. Llena tu ficha de inscripción para seguir guardando tu avance: tus certificados llevarán ese nombre.`
-                  : "Llena tu ficha, acepta el reglamento académico y el código de honor, y recibe tu número de matrícula y tu carné. Es gratuita y queda aprobada al instante. Sin inscripción puedes leer la primera lección de cada materia del Nivel 1, pero no guardar tu avance."}
-              </p>
-              <p className="text-sm mt-2">
-                <Link href="/academia/diagnostico" className="inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
-                  <Compass className="w-4 h-4" /> ¿No sabes por dónde empezar? Haz la prueba diagnóstica
-                </Link>
-              </p>
-            </div>
-            <Link href="/academia/inscripcion"><Button className="fire-btn-primary h-12 px-7" data-testid="academia-inscripcion">{e.matricula ? "Completar mi ficha" : "Inscribirme"}</Button></Link>
-          </div>
-        </section>
-      )}
 
       {e.conSesion && <TarjetaAcompanados activo />}
       {e.conSesion && <MisAsignacionesPortada activo />}
@@ -400,9 +400,7 @@ export default function AcademiaPage() {
         titulo="Tu camino de formación"
         texto="Cinco niveles en tres etapas. Toca un nivel para ver sus materias; el tuyo ya viene abierto."
       >
-        <Link href="/academia/catalogo" className="inline-flex items-center gap-1.5 text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2 mb-5" data-testid="plan-catalogo">
-          <Search className="w-4 h-4" /> Buscar una materia o una lección en el catálogo
-        </Link>
+        <BuscarAcademia id="portada-buscar" className="mb-6" />
         <div className="space-y-8">
           {e.etapas.map((etapa) => (
             <div key={etapa.id}>
@@ -412,7 +410,7 @@ export default function AcademiaPage() {
               </div>
               <div className="space-y-3">
                 {e.niveles.filter((n) => n.etapa === etapa.id).map((n) => (
-                  <NivelPlegable key={n.n} n={n} conSesion={e.conSesion} abiertoAlInicio={actual ? n.n === actual.n : n.n === 1} />
+                  <NivelPlegable key={n.n} n={n} e={e} abiertoAlInicio={actual ? n.n === actual.n : n.n === 1} />
                 ))}
               </div>
             </div>

@@ -77,17 +77,50 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
   - Los íconos en fichas con degradado de fuego y brillo arriba (`FichaIcono`): en los títulos (llenas), en «Para hoy», en las herramientas, en el tiempo de estudio y en el cuaderno; al tocarlas se levantan y el ícono gira un poco.
   - Los botones principales de la academia: un destello pasa al tocarlos; en «Sigue donde ibas», cada 6 segundos. Las barras de avance brillan y un reflejo corre por lo hecho. Los bloques del salón entran con resorte.
 
-## El orden, como siempre (22-dic-2026)
+## Las materias primero (22-dic-2026)
 
-El diseño del campus (#360) le gustó a Luis, pero movió las partes de lugar. Varios administradores pidieron el orden de
-antes, porque la gente ya sabía dónde inscribirse. Quedó el orden de antes con el diseño nuevo:
+Luis pidió que quien entra sepa «de una vez» dónde inscribirse, qué va a aprender y cómo seguir, sin saltar entre
+botones. Quien ya estudia debe ver un resumen claro de lo que lleva. Esto reemplaza el orden anterior del salón y de la
+portada; «Para hoy» salió del salón.
 
-- **Salón:** la escena, quién soy, la cartelera, «Sigue donde ibas» y «Para hoy», en una sola columna. En un teléfono de
-  375×812 el botón de inscribirse está en la primera pantalla (con el campus había bajado a la segunda). La invitación
-  al recorrido y los atajos van después de «Para hoy».
-- **Portada:** el título, el lema, qué es, el buscador, las cifras y los botones, justo antes de «Inscríbete en la
-  academia». Quien ya estudia ve ahí «Entrar a mi salón». El recorrido empieza por «Inscríbete aquí».
-- **Mi personaje:** en el teléfono, primero el título y después el personaje.
-- Las fotos de los alumnos muestran su inicial mientras se dibuja el retrato 3D (antes, un círculo vacío).
+**Reglas**
+
+- Un solo botón dorado (`.campus-cta`): siempre es el siguiente paso. Los demás botones de inscribirse son morados
+  (`.campus-inscribir`).
+- En un teléfono de 375×812, el botón dorado cabe en la primera pantalla.
+- Inscribirse es un solo toque (`inscribir-materia.ts`): abre la primera lección, o cambia el botón a «Empezar» si se
+  inscribió desde la lista.
+- Quien no tiene cuenta hace todo seguido, sin perder la materia que eligió: «Inscribirme» → crear la cuenta → su ficha
+  en 3 pasos → la primera lección. Los enlaces los arman `registroUrl` (lib/login-redirect.ts) y `enlaceInscripcion`
+  (ui.tsx); quien ya tiene cuenta ve siempre «Ya tengo cuenta: entrar».
+- Los detalles se abren ahí mismo («Ver qué trae»), sin cambiar de página.
+- Los personajes solo guían: una frase corta con lo que toca (`GuiaDice`) y el recorrido (`GuiaCampus`), que a quien
+  acaba de llegar se le abre solo una vez. La invitación a crear el personaje de estudio espera a que termine su primera
+  lección: nunca tapa lo que tiene que hacer.
+- En «Practicar» también va primero lo que toca: la práctica del día o, si no hay repasos, la práctica o la lección de la
+  materia en que va. «Mis logros» queda después de las metas.
+
+**Salón, de arriba abajo**
+
+1. Quién soy y mis mensajes. Los números (racha, lecciones, tiempo) aparecen al terminar la primera lección.
+2. El menú (`MenuAcademia`), igual en el salón, las materias, las prácticas, las notas y el cuaderno.
+3. La cartelera, en un renglón.
+4. La materia que toca (`MateriaPrincipal`), con su botón:
+   - sin materias empezadas: la que sigue en el plan, lo que se aprende, sus lecciones y sus recursos;
+   - con una empezada: lo que toca, las lecciones hechas, lo que está aprendiendo y su nota por partes;
+   - con el nivel aprobado: cómo cerrarlo;
+   - con los cinco niveles completos: elegir una especialidad.
+5. «Mis materias» (`MisMaterias`): el buscador, el nivel en que va y cada materia con su resumen y su botón. Las
+   aprobadas quedan plegadas con su nota.
+6. «Mi camino», el tutor, los logros, las herramientas, el tiempo de estudio, el cuaderno y los certificados.
+
+**Portada, de arriba abajo**
+
+1. Qué es la academia y el botón de inscribirse (o «Entrar a mi salón»).
+2. Los números de la academia.
+3. «Empieza en 3 pasos», con el paso en que va.
+4. El buscador y el plan de estudios: cada materia con «Ver qué trae» y su botón. Quien no tiene cuenta o ficha pasa por
+   ahí y vuelve a la materia que eligió.
+5. Las especialidades y cómo se estudia.
 
 El orden lo vigila `server/academia-orden-paginas.test.ts`.

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileText, IdCard, ImageDown, Info, RotateCw, Share2, ShieldCheck } from "lucide-react";
+import { Download, FileText, IdCard, ImageDown, Info, RotateCw, Share2, ShieldCheck } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CarneVista } from "@shared/academia-base";
 import { useCarne } from "@/components/academia/api";
-import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { FotoCarne } from "@/components/academia/foto-carne";
 import { entornoDeDescarga } from "@/components/academia/descargas";
 import { Volver } from "@/components/volver";
@@ -129,7 +129,7 @@ export default function AcademiaCarne() {
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
           <IdCard className="w-12 h-12 mx-auto text-ac-fuego" />
           <p className="text-lg mt-4 mb-5">{sinMatricula ? "Tu carné se entrega al inscribirte en la academia." : q.error?.message ?? "No se pudo cargar tu carné."}</p>
-          {sinMatricula && <Link href="/academia/inscripcion?volver=%2Facademia%2Fcarne"><Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button></Link>}
+          {sinMatricula && <Link href={enlaceInscripcion("/academia/carne")}><Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button></Link>}
           {sinSesion && <a href={loginUrl("/academia/carne")}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>}
         </div>
       </Layout>
