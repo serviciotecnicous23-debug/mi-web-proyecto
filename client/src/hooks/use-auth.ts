@@ -86,8 +86,8 @@ export function useAuth() {
         toast({
           title: "¡Bienvenido!",
           description: data.email
-            ? "Tu cuenta ya está lista: puedes usar la academia y todo el ministerio. Te enviamos un correo para verificar tu dirección (revisa también spam)."
-            : "Tu cuenta ya está lista: puedes usar la academia y todo el ministerio.",
+            ? "Tu cuenta ya está lista: puedes inscribirte en la academia y empezar a estudiar. Te enviamos un correo para verificar tu dirección (revisa también spam)."
+            : "Tu cuenta ya está lista: puedes inscribirte en la academia y empezar a estudiar.",
           duration: 8000,
         });
       } else {

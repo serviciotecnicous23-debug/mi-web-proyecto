@@ -37,7 +37,7 @@ export const GRUPOS_DE_ROLES: readonly { nombre: string; roles: readonly { id: R
     nombre: "Enseñanza",
     roles: [
       { id: "maestro_ministerio", detalle: "El panel de maestro: sus cursos, las clases en vivo y los sermones. En la academia ve a los alumnos, sin cambiar nada." },
-      { id: "obrero", detalle: "Como el Maestro del Ministerio (es el nombre antiguo del rol)." },
+      { id: "obrero", detalle: "Igual que el Maestro del Ministerio: tiene su panel, sus cursos y las clases en vivo, y ve el avance de los alumnos." },
     ],
   },
   {

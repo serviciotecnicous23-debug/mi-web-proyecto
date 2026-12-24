@@ -78,7 +78,7 @@ export function registerReportRoutes(app: Express, helpers: { isAdmin: (req: Req
       const admins = filas<{ id: number }>(
         await db.execute(sql`
           SELECT u.id FROM users u
-          WHERE u.role IN ('admin', 'director', 'staff_global') AND u.is_active = true
+          WHERE u.role IN ('admin', 'director', 'staff_global') AND u.is_active = true AND NOT u.pendiente_revision
             AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = u.id AND n.type = 'denuncia' AND n.is_read = false)
         `),
       );

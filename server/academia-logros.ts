@@ -19,6 +19,7 @@ import { MENSAJE_CERRADA, accesoDe, frenar } from "./academia-comun";
 import { minutosReales } from "./academia-carga";
 import { PUNTOS_METAS_SQL } from "./academia-metas";
 import { PUNTOS_TUTOR_SQL } from "./academia-tutor";
+import { estaDesactivada } from "./cuenta-en-revision";
 import { leccionPorId } from "@shared/academia";
 import { ESCALON_FIRME, nivelDe } from "@shared/practicas";
 import {
@@ -406,9 +407,9 @@ export function registerAcademiaLogrosRoutes(app: Express) {
     try {
       const userId = await conCuenta(req, res);
       if (!userId) return;
-      // Una cuenta activa en revisión conserva el acceso. Una sesión desactivada después
+      // Una cuenta en revisión conserva el acceso. Una sesión desactivada después
       // de iniciar sesión no puede modificar el perfil.
-      if (!req.user?.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto." });
+      if (estaDesactivada(req.user)) return res.status(403).json({ message: "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto." });
       if (frenar(`aspecto:${userId}`, 250)) return res.status(429).json({ message: "Espera un momento." });
       const { rows } = await pool.query(`SELECT logro, rango, ganado_at, visto_at, inicial FROM academia_logros WHERE user_id = $1`, [userId]);
       const a = abiertosDe(rows as Fila[]);

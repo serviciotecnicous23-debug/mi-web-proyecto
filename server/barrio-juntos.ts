@@ -297,7 +297,7 @@ export function registerBarrioJuntosRoutes(app: Express) {
   // La copa de los barrios y la misión de hoy (para la ventana del barrio).
   app.get("/api/jerusalen/barrio/copa", async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
+    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe." });
     try {
       const ch = await personajeDe(req.user!.id);
       if (!ch) return res.status(404).json({ message: "Primero crea tu personaje." });

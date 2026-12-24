@@ -197,20 +197,44 @@ Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
 La revisión de las conexiones entre la academia y los paneles está en `docs/academia-cableado.md`. Cuenta qué se revisó (llamadas, enlaces, avisos y dependencias), qué se arregló y cómo repetirla. La prueba `server/academia-cableado.test.ts` la deja vigilada.
 
-## Cuentas nuevas con acceso completo (18-dic)
+## Cuentas nuevas: la academia sí, lo demás con aprobación (18-dic y 24-dic)
 
-Pedido de Luis por la campaña de publicidad: una persona que se registró escribió que no podía entrar porque su cuenta
-todavía no estaba aprobada. Ahora:
+El 18-dic, por la campaña de publicidad, Luis pidió que nadie tuviera que esperar la aprobación para usar la academia.
+Las cuentas nuevas quedaron con todo abierto, y eso dejó un hueco: quien se registraba pidiendo ser maestro recibía en
+el acto el panel de maestro y los datos de los alumnos. El 24-dic Luis lo precisó: «poder inscribirse en la academia,
+pero no ninguna función extra sin aprobación», sea cual sea la clasificación que haya pedido. Ahora:
 
-- **Al registrarse, la cuenta queda activa con todo**, como una aprobada: la academia, la comunidad, el juego en línea,
-  todo. Queda «en revisión» (`users.pendiente_revision`) y aparece en **Personas → Solicitudes**.
-- **Aprobar** la saca de Solicitudes (le llega el correo de bienvenida si lo tiene activado). Ya podía usar todo.
+- **Al registrarse, la persona entra enseguida.** Queda «en revisión» (`users.pendiente_revision`), aparece en
+  **Personas → Solicitudes** y a la Administración le llega un aviso en la campana (uno mientras no lo lea, no uno por
+  persona).
+- **En revisión puede:** entrar, completar su perfil, inscribirse en la academia y estudiar completo (lecciones,
+  prácticas, exámenes, tutor, cuaderno, carné con su foto), leer lo que cualquiera lee, avisar que va a un evento,
+  escribir por Contacto, dar una ofrenda, enviar su ficha ministerial y los juegos de una persona.
+- **En revisión no puede:** publicar ni comentar, mensajes privados, amigos, muro de oración, grupos, club y planes de
+  lectura, recursos, clases en vivo, Jerusalén en línea, subir archivos ni ninguna función de maestro o de
+  administración. Cuenta como miembro aunque haya pedido otra cosa.
+- **Aprobar** le abre todo, con el rol que pidió o con otro: la tarjeta dice «Pide ser…» y tiene «Aprobar como». Le
+  llegan el aviso en la campana y el correo (si lo tiene activado). Elegirle un rol en Miembros también la aprueba.
+  «Aprobar a los que piden ser miembros» aprueba juntas a todas las que no piden ningún cargo.
 - **Rechazar** borra la cuenta, como antes.
 - **Desactivar** (en Miembros) la apaga: se le cierran las sesiones abiertas en todos sus aparatos al instante, no puede
   volver a entrar («Tu cuenta está desactivada…») y se anota cuándo (`users.desactivada_en`). Activarla otra vez la
   deja activa y aprobada.
 - En Miembros cada cuenta dice **Activo**, **En revisión** o **Desactivada**.
-- Al arrancar, el servidor pasa a «activa y en revisión» toda cuenta inactiva que la Administración no desactivó ni su
-  dueño borró (las que esperaban con el sistema viejo, y quien se registre en la versión vieja mientras se publica la
-  nueva): `abrirCuentasSinDesactivar` en `server/sesiones.ts`.
+
+Cómo funciona por dentro (`server/cuenta-en-revision.ts`):
+
+- `cuentaEfectiva` cambia, en cada petición y en lo que recibe el navegador, la cuenta en revisión por la de un miembro
+  con `isActive: false`. En la base, `is_active` quiere decir «puede entrar»; en `req.user` y en `useAuth()` quiere decir
+  «aprobada». Por eso `if (!req.user!.isActive)` y `user?.isActive` cierran solos cualquier función nueva.
+- `limiteEnRevision` cierra además todo lo que escribe algo (POST, PUT, PATCH y DELETE), salvo la lista
+  `PERMITIDO_EN_REVISION`. La prueba `server/cuenta-en-revision.test.ts` lee todas las rutas del servidor y falla si a
+  una cuenta en revisión se le abre alguna que no esté en su lista.
+- Lo que lee el rol directo de la base pide `NOT pendiente_revision` (avisos a la administración, buscar mentor, buscar
+  amigos, entrar a la ciudad en línea).
+- Al arrancar, `abrirCuentasSinDesactivar` (`server/sesiones.ts`) deja entrar a toda cuenta inactiva que la
+  Administración no desactivó ni su dueño borró, y `aprobarCuentasConRolDado` da por aprobada a la que ya tenía un rol
+  que solo da la Administración.
+- Desde el perfil no se pueden cambiar la contraseña (pide la actual, en su propia ruta) ni la verificación del correo;
+  un correo nuevo vuelve a quedar sin verificar.
 

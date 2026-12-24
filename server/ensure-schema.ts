@@ -56,6 +56,7 @@ import { GOZO_DIA_SQL } from "./gozo";
 import { CAMINO_SQL } from "./camino-dia";
 import { JUEGOS_GRUPO_SQL } from "./juegos-grupo";
 import { abrirCuentasSinDesactivar } from "./sesiones";
+import { aprobarCuentasConRolDado } from "./cuenta-en-revision";
 
 const CREATE_TABLES_SQL = `
 -- Users (should already exist, but just in case)
@@ -1345,6 +1346,9 @@ export async function ensureDatabaseSchema(): Promise<void> {
     try {
       const n = await abrirCuentasSinDesactivar(pool);
       if (n > 0) console.log(`  Cuentas en revisión que ya pueden entrar: ${n}`);
+      // (24-dic) y las que recibieron su rol de la Administración quedan aprobadas (server/cuenta-en-revision.ts)
+      const dadas = await aprobarCuentasConRolDado(pool);
+      if (dadas > 0) console.log(`  Cuentas aprobadas por tener un rol dado por la Administración: ${dadas}`);
     } catch (err: any) {
       console.log(`  Migration note (cuentas en revisión): ${err?.message}`);
     }

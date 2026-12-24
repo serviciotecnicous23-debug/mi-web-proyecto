@@ -437,10 +437,15 @@ export default function Profile() {
                     <Badge variant={isAdminRole(user.role) ? "default" : "secondary"}>
                       {ROLES[user.role as keyof typeof ROLES] || user.role}
                     </Badge>
-                    <Badge variant={user.isActive ? "outline" : "destructive"}>
-                      {!user.isActive ? "Desactivada" : user.pendienteRevision ? "Cuenta activa" : "Aprobado"}
+                    <Badge variant={user.isActive || user.pendienteRevision ? "outline" : "destructive"} data-testid="badge-estado-cuenta">
+                      {user.pendienteRevision ? "En revisión" : user.isActive ? "Cuenta aprobada" : "Desactivada"}
                     </Badge>
                   </div>
+                  {user.pendienteRevision && (
+                    <p className="mt-2 text-xs text-muted-foreground" data-testid="aviso-en-revision">
+                      Ya puedes estudiar en la academia. Lo demás se abre cuando la Administración apruebe tu cuenta.
+                    </p>
+                  )}
                   <InsigniaAcademia />
                   {(user.email || user.phone) && (
                     <div className="mt-3 text-xs text-muted-foreground space-y-1">

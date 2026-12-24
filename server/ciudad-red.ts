@@ -83,7 +83,7 @@ type Jugador = { info: VecinoInfo; bloqueos: Set<number>; suspendido: boolean };
 async function cargarJugador(userId: number): Promise<Jugador | null> {
   const t = temporadaDe();
   const { rows } = await pool.query(
-    `SELECT u.id AS user_id, u.is_active, u.display_name, u.username, c.id, c.name, c.path, c.ropa, c.city_banned_at, h.barrio, h.plot,
+    `SELECT u.id AS user_id, u.is_active, u.pendiente_revision, u.display_name, u.username, c.id, c.name, c.path, c.ropa, c.city_banned_at, h.barrio, h.plot,
             COALESCE(sm.merit, 0)::int AS merito, o.office,
             EXISTS (SELECT 1 FROM game_rango_examenes rx WHERE rx.character_id = c.id AND rx.examen = COALESCE(c.path, 'sacerdocio') || '-2') AS turno_ok,
             (SELECT t.titulo FROM game_characters t WHERE t.id = h.character_id) AS titulo
@@ -97,7 +97,7 @@ async function cargarJugador(userId: number): Promise<Jugador | null> {
     [userId, JERUSALEN_JUEGO, t.n],
   );
   const r = rows[0];
-  if (!r || r.is_active !== true) return null;
+  if (!r || r.is_active !== true || r.pendiente_revision === true) return null;
   const { rows: b } = await pool.query(`SELECT blocker_id, blocked_id FROM user_blocks WHERE blocker_id = $1 OR blocked_id = $1`, [userId]);
   const bloqueos = new Set<number>(b.map((x) => (Number(x.blocker_id) === userId ? Number(x.blocked_id) : Number(x.blocker_id))));
   return {

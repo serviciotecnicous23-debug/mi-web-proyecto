@@ -521,9 +521,9 @@ export async function avisarA(userIds: number[], titulo: string, contenido: stri
   );
 }
 
-/** Las cuentas activas con alguno de esos roles (menos una). */
+/** Las cuentas aprobadas y activas con alguno de esos roles (menos una). */
 export async function cuentasConRoles(roles: readonly string[], excepto = 0): Promise<number[]> {
-  const { rows } = await pool.query(`SELECT id FROM users WHERE is_active AND role = ANY($1::text[]) AND id <> $2`, [[...roles], excepto]);
+  const { rows } = await pool.query(`SELECT id FROM users WHERE is_active AND NOT pendiente_revision AND role = ANY($1::text[]) AND id <> $2`, [[...roles], excepto]);
   return rows.map((r: any) => Number(r.id));
 }
 

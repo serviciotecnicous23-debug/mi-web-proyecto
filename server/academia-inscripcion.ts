@@ -119,7 +119,7 @@ export async function avisarInscripcion(alumnoId: number, titulo: string, conten
   await pool.query(
     `INSERT INTO notifications (user_id, type, title, content, link)
      SELECT u.id, 'academia', $3, $4, CASE WHEN u.role = ANY($2::text[]) THEN $5 ELSE $7 END FROM users u
-      WHERE u.is_active AND u.id <> $1
+      WHERE u.is_active AND NOT u.pendiente_revision AND u.id <> $1
         AND (u.role = ANY($2::text[])
              OR (u.role = ANY($6::text[]) AND u.church_id IS NOT NULL
                  AND u.church_id = (SELECT iglesia_id FROM academia_inscripciones WHERE user_id = $1)))`,

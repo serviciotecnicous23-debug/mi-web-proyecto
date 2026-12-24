@@ -86,20 +86,38 @@ export function useToggleUserActive() {
   });
 }
 
-/** (18-dic) Aprobar una cuenta en revisión: ya usaba todo; sale de «Solicitudes». */
+/** Aprobar una cuenta en revisión (24-dic: con el rol que pidió o con otro): sale de «Solicitudes» y se le abre todo. */
 export function useAprobarUsuario() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async ({ id, role }: { id: number; role?: string }) => {
       const url = buildUrl(api.admin.aprobar.path, { id });
-      const res = await authFetch(url, { method: "PATCH" });
+      const res = await authFetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(role ? { role } : {}) });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "No se pudo aprobar la cuenta");
       return res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
-      toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya es miembro aprobado.` });
+      toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya tiene abierta toda la web.` });
+    },
+    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+  });
+}
+
+/** (24-dic) Aprobar de una vez a quienes solo piden ser miembros; los que piden ser maestros siguen esperando. */
+export function useAprobarMiembros() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: async (): Promise<{ aprobadas: number }> => {
+      const res = await authFetch(api.admin.aprobarMiembros.path, { method: "POST" });
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "No se pudieron aprobar las cuentas");
+      return res.json();
+    },
+    onSuccess: ({ aprobadas }) => {
+      queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      toast({ title: "Cuentas aprobadas", description: aprobadas === 1 ? "Una persona ya tiene abierta toda la web." : `${aprobadas} personas ya tienen abierta toda la web.` });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
