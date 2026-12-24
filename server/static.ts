@@ -77,6 +77,8 @@ export function serveStatic(app: Express) {
     // páginas. Con max-age=1h la portada (y la app instalada) seguían mostrando la
     // versión vieja hasta una hora después de cada publicación.
     index: false,
+    // «/academia» es una página y también una carpeta de imágenes: sin esto, el enlace daba una vuelta (301 a «/academia/»).
+    redirect: false,
   }));
 
   // fall through to index.html if the file doesn't exist (SPA routing).

@@ -65,8 +65,8 @@ atrás y las notas. «A veces hasta para mí es un poquito complicado.»
 - **El reloj de estudio cuenta solo (13-dic, pedido de Luis: «los alumnos no lo hacen y yo soy uno de ellos»):**
   - Las lecciones ya medían su tiempo de lectura (página a la vista y algún uso en los últimos 2 minutos); ahora el servidor lo suma también al día del alumno (`academia_estudio.segundos`, columna nueva).
   - Las prácticas, los exámenes (final, integral, suficiencia, mini pruebas y la diagnóstica), el repaso del día, los versículos, el cuaderno y los escritos mandan su tiempo con `useEstudioAuto` (`components/academia/estudio-auto.ts`) a `POST /api/academia/estudio/auto`.
-  - El servidor nunca suma más que el tiempo que pasó de verdad (`segundosAceptados`, con prueba): dos pestañas no cuentan doble. Con el reloj de enfoque en marcha no se cuenta solo (ese suma sus minutos al terminar).
-  - En el salón la tarjeta se llama «Tu tiempo de estudio» (hoy y la semana); el reloj de enfoque queda adentro, para estudiar fuera de la pantalla. El panel (perfil del alumno, tendencias) ve los mismos minutos.
+  - El servidor nunca suma más que el tiempo que pasó de verdad (`segundosAceptados`, con prueba): dos pestañas no cuentan doble.
+  - En el salón la tarjeta se llama «Tu tiempo de estudio» (hoy y la semana). El panel (perfil del alumno, tendencias) ve los mismos minutos.
 - **La cartelera y los mensajes (13-dic, pedido de Luis: «una cartelera… y que a cada estudiante yo le pueda dejar un mensaje»):** todo en `docs/academia-mensajes.md`.
   - En el salón: un sobre en el encabezado con los mensajes sin leer y, debajo, la cartelera (un anuncio en el teléfono, dos en la computadora) con el aviso de los mensajes nuevos.
   - La página «Mensajes y anuncios» (`/academia/mensajes`) con los mensajes de cada alumno y la cartelera completa.
@@ -97,8 +97,8 @@ portada; «Para hoy» salió del salón.
 - Los personajes solo guían: una frase corta con lo que toca (`GuiaDice`) y el recorrido (`GuiaCampus`), que a quien
   acaba de llegar se le abre solo una vez. La invitación a crear el personaje de estudio espera a que termine su primera
   lección: nunca tapa lo que tiene que hacer.
-- En «Practicar» también va primero lo que toca: la práctica del día o, si no hay repasos, la práctica o la lección de la
-  materia en que va. «Mis logros» queda después de las metas.
+- En «Practicar» también va primero lo que toca: la práctica o la lección de la materia en que va. Después el tutor, las
+  prácticas de cada materia y, al final, cómo funcionan y «Mis logros».
 
 **Salón, de arriba abajo**
 
@@ -124,6 +124,27 @@ portada; «Para hoy» salió del salón.
 5. Las especialidades y cómo se estudia.
 
 El orden lo vigila `server/academia-orden-paginas.test.ts`.
+
+## Solo lo que cuenta (24-dic-2026)
+
+Pedido de Luis: «que lo esencial sea las lecciones, las prácticas, los exámenes, las evaluaciones y reparar los errores…
+retira todos esos pequeños sistemas que no están encargados de otorgar». El sistema es completo, y lo suelto confundía:
+la gente no sabía si estaba participando o no.
+
+| Se retiró | Qué queda en su lugar |
+| --- | --- |
+| La práctica del día y el estado «Firme» | La práctica de cada lección y la práctica final, que cuentan en la nota |
+| «Repaso del día» | El tutor, que vuelve sobre lo que falló |
+| «Mis versículos», la página aparte | El versículo de cada materia, dentro de la materia: sí cuenta en la nota |
+| Los juegos «Carrera de la luz» y «Racha» | Las 19 formas de jugar que ya traen las prácticas |
+| «Metas de hoy» | «Tu próxima práctica», con un solo botón |
+| El reloj de enfoque del salón | El tiempo de estudio, que se cuenta solo |
+
+- Nadie pierde nada: las tablas, las filas y los puntos de fuego ganados quedan como estaban, y las direcciones viejas
+  llevan a «Practicar».
+- Cinco logros que dependían de lo retirado ahora se ganan con lo que cuenta: dominar lecciones, sacar 80 o más en la
+  práctica final, terminar dos lecciones con su práctica el mismo día, tener al día las prácticas y corregir 10 errores
+  con el tutor. Quien ya los tenía los conserva.
 
 ## La bienvenida: de la web a la primera lección (24-dic-2026)
 

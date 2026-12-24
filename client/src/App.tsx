@@ -1,4 +1,4 @@
-import { Switch, Route, useLocation } from "wouter";
+import { Redirect, Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -99,13 +99,11 @@ const AcademiaHonorAlumno = lazy(() => import("@/pages/academia-honor-alumno"));
 const AcademiaSuficiencia = lazy(() => import("@/pages/academia-suficiencia"));
 const AcademiaDiagnostico = lazy(() => import("@/pages/academia-diagnostico"));
 const AcademiaDiagnosticoPrueba = lazy(() => import("@/pages/academia-diagnostico").then((m) => ({ default: m.AcademiaDiagnosticoPrueba })));
-const AcademiaRepaso = lazy(() => import("@/pages/academia-repaso"));
 const AcademiaDeclaracion = lazy(() => import("@/pages/academia-declaracion"));
 const AcademiaMini = lazy(() => import("@/pages/academia-mini"));
 const AcademiaEscrito = lazy(() => import("@/pages/academia-escrito"));
 const AcademiaEspecialidad = lazy(() => import("@/pages/academia-especialidad"));
 const AcademiaCatalogo = lazy(() => import("@/pages/academia-catalogo"));
-const AcademiaRepasoDia = lazy(() => import("@/pages/academia-repaso-dia"));
 const AcademiaPractica = lazy(() => import("@/pages/academia-practica"));
 const AcademiaPracticar = lazy(() => import("@/pages/academia-practicar"));
 const AcademiaLogros = lazy(() => import("@/pages/academia-logros"));
@@ -113,7 +111,6 @@ const AcademiaPersonaje = lazy(() => import("@/pages/academia-personaje"));
 const AcademiaPracticarSesion = lazy(() => import("@/pages/academia-practicar-sesion"));
 const AcademiaTutor = lazy(() => import("@/pages/academia-tutor"));
 const AcademiaTutorRepaso = lazy(() => import("@/pages/academia-tutor-repaso"));
-const AcademiaJuego = lazy(() => import("@/pages/academia-juego"));
 const AcademiaRecursos = lazy(() => import("@/pages/academia-recursos"));
 const AlianzaPage = lazy(() => import("@/pages/alianza"));
 const FichaMinisterialPage = lazy(() => import("@/pages/ficha-ministerial"));
@@ -140,6 +137,11 @@ function TituloDeLaRuta() {
     if (titulo !== null) document.title = titulo;
   }, [ruta]);
   return null;
+}
+
+/** (24-dic) Las direcciones de lo retirado en la academia llevan a «Practicar» (algunas quedaron guardadas en favoritos). */
+function IrAPracticar() {
+  return <Redirect to="/academia/practicar" replace />;
 }
 
 function Router() {
@@ -190,14 +192,11 @@ function Router() {
       <Route path="/certificados" component={CertificadosPage} />
       <Route path="/academia" component={AcademiaPage} />
       <Route path="/academia/catalogo" component={AcademiaCatalogo} />
-      <Route path="/academia/repaso-del-dia" component={AcademiaRepasoDia} />
       <Route path="/academia/practica/:leccionId" component={AcademiaPractica} />
       <Route path="/academia/practicar" component={AcademiaPracticar} />
       <Route path="/academia/logros" component={AcademiaLogros} />
       <Route path="/academia/personaje" component={AcademiaPersonaje} />
-      <Route path="/academia/practicar/dia" component={AcademiaPracticarSesion} />
       <Route path="/academia/practicar/mision/:materiaId" component={AcademiaPracticarSesion} />
-      <Route path="/academia/practicar/juego/:juego" component={AcademiaJuego} />
       <Route path="/academia/tutor" component={AcademiaTutor} />
       <Route path="/academia/tutor/repaso" component={AcademiaTutorRepaso} />
       <Route path="/academia/recursos" component={AcademiaRecursos} />
@@ -223,7 +222,11 @@ function Router() {
       <Route path="/academia/suficiencia/:materiaId" component={AcademiaSuficiencia} />
       <Route path="/academia/diagnostico/prueba" component={AcademiaDiagnosticoPrueba} />
       <Route path="/academia/diagnostico" component={AcademiaDiagnostico} />
-      <Route path="/academia/repaso" component={AcademiaRepaso} />
+      {/* (24-dic) lo que se retiró por no dar nota (la práctica y el repaso del día, los versículos aparte y los juegos) */}
+      <Route path="/academia/practicar/dia" component={IrAPracticar} />
+      <Route path="/academia/practicar/juego/:juego" component={IrAPracticar} />
+      <Route path="/academia/repaso-del-dia" component={IrAPracticar} />
+      <Route path="/academia/repaso" component={IrAPracticar} />
       <Route path="/academia/declaracion-de-fe" component={AcademiaDeclaracion} />
       <Route path="/academia/mini/:materiaId/:n" component={AcademiaMini} />
       <Route path="/academia/escrito/:materiaId" component={AcademiaEscrito} />

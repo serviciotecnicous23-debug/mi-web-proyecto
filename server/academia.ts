@@ -33,7 +33,6 @@ import { registerAcademiaDireccionRoutes } from "./academia-direccion";
 import { registerAcademiaPerfilRoutes } from "./academia-perfil";
 import { registerAcademiaRevisionRoutes } from "./academia-revision";
 import { registerAcademiaGestionRoutes } from "./academia-gestion";
-import { registerAcademiaRepasoDiaRoutes } from "./academia-repaso-dia";
 import { registerAcademiaPracticasRoutes } from "./academia-practicas";
 import { registerAcademiaLogrosRoutes } from "./academia-logros";
 import { registerAcademiaHonorRoutes } from "./academia-honor";
@@ -50,7 +49,6 @@ import { estadoMini, registerAcademiaMiniRoutes } from "./academia-mini";
 import { registerAcademiaEscritoRoutes, vistaBreve } from "./academia-escrito";
 import { registerAcademiaEspecialidadRoutes } from "./academia-especialidad";
 import { registerAcademiaDiagnosticoRoutes } from "./academia-diagnostico";
-import { registerAcademiaVersiculosRoutes } from "./academia-versiculos";
 import { estadoExamen, leerCurso, registerAcademiaExamenRoutes } from "./academia-examen";
 import { cierresDe, integralDisponible, registerAcademiaNivelRoutes } from "./academia-nivel";
 import { codigoDocumento, registerAcademiaDocumentosRoutes } from "./academia-documentos";
@@ -487,9 +485,8 @@ export function registerAcademiaRoutes(app: Express) {
       if (!seg) return res.json({ ok: true });
       if (frenar(`lt:${acceso.userId}`, 20_000)) return res.status(429).json({ message: "Espera un momento." });
       const r = await pool.query(`UPDATE academia_lecciones SET segundos = LEAST(segundos + $3, 86400) WHERE user_id = $1 AND leccion_id = $2`, [acceso.userId, id, seg]);
-      // (13-dic) también al tiempo de estudio del día (el reloj del salón cuenta solo), salvo con el reloj de enfoque en
-      // marcha: ese suma sus minutos al terminar
-      if (r.rowCount && !req.body?.enfoque) await sumarEstudioAuto(acceso.userId, seg);
+      // (13-dic) también al tiempo de estudio del día (el del salón se cuenta solo)
+      if (r.rowCount) await sumarEstudioAuto(acceso.userId, seg);
       res.json({ ok: true });
     } catch (err) {
       console.error("[academia] tiempo de la lección:", err);
@@ -670,7 +667,7 @@ export function registerAcademiaRoutes(app: Express) {
         if (bien && !rows[0].aprendido_at) {
           puntaje = puntajeVersiculo(Number(rows[0].fallos || 0));
           await pool.query(
-            `UPDATE academia_versiculos SET puntaje = $3, aprendido_at = now(), caja = 1, proximo_at = now() + interval '1 day' WHERE user_id = $1 AND materia_id = $2`,
+            `UPDATE academia_versiculos SET puntaje = $3, aprendido_at = now() WHERE user_id = $1 AND materia_id = $2`,
             [a.userId, m.id, puntaje],
           );
           await marcarEstudio(a.userId);
@@ -698,7 +695,6 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaPerfilRoutes(app);
   registerAcademiaRevisionRoutes(app);
   registerAcademiaGestionRoutes(app);
-  registerAcademiaRepasoDiaRoutes(app);
   registerAcademiaPracticasRoutes(app);
   registerAcademiaLogrosRoutes(app);
   registerAcademiaHonorRoutes(app);
@@ -720,5 +716,4 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaEscritoRoutes(app);
   registerAcademiaEspecialidadRoutes(app);
   registerAcademiaDiagnosticoRoutes(app);
-  registerAcademiaVersiculosRoutes(app);
 }

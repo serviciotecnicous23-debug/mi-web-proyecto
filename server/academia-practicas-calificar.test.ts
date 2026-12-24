@@ -6,9 +6,9 @@ import { contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOr
 import { actividadPorId } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import {
-  siguienteEscalon, intercalarPorLeccion, estrellasDe, estadoObjetivo, componentePracticas, problemaDePesos, PESOS_CON_PRACTICAS, MODALIDADES, NOMBRE_MODALIDAD, modalidadesPara,
+  siguienteEscalon, porLoQueCuesta, practicasPorHacer, queToca, pasoBien, estrellasDe, estadoObjetivo, componentePracticas, problemaDePesos, PESOS_CON_PRACTICAS, MODALIDADES, NOMBRE_MODALIDAD, modalidadesPara,
   premiosConcurso, segurosConcurso, escalonConcurso, escalonDe, premioDe, GAJOS_RULETA, DESAFIOS, gajoRuleta, puntosDesafio, premioCaja, puntosCaja, escapa, codigoCandado, salioBien,
-  REPRODUCTOR, conoce, reproductorDe,
+  REPRODUCTOR, conoce, reproductorDe, type PracticasDeMateria,
 } from "@shared/practicas";
 import { PESOS_NIVEL } from "@shared/academia-base";
 
@@ -215,21 +215,52 @@ test("escenario: cada decisión lleva a su escena y «fin» termina antes", () =
   assert.ok(!JSON.stringify(v).includes("valor"), "la vista no dice cuánto vale cada opción");
 });
 
-test("el calendario: sube con lo bien, repite a medias y vuelve mañana con lo mal", () => {
-  assert.deepEqual(siguienteEscalon(0, 1), { escalon: 1, dias: 3 });
-  assert.deepEqual(siguienteEscalon(3, 0.9), { escalon: 4, dias: 30 });
-  assert.deepEqual(siguienteEscalon(4, 1), { escalon: 5, dias: 60 });
-  assert.deepEqual(siguienteEscalon(5, 1), { escalon: 6, dias: null });
-  assert.deepEqual(siguienteEscalon(2, 0.6), { escalon: 2, dias: 7 });
-  assert.deepEqual(siguienteEscalon(4, 0), { escalon: 2, dias: 1 });
-  assert.deepEqual(siguienteEscalon(1, 0.2), { escalon: 0, dias: 1 });
+test("cuánto sabe de cada actividad: sube con lo bien, se queda a medias y baja dos con lo mal", () => {
+  assert.equal(siguienteEscalon(0, 1), 1);
+  assert.equal(siguienteEscalon(5, 0.8), 6);
+  assert.equal(siguienteEscalon(6, 1), 6, "no pasa del más alto");
+  assert.equal(siguienteEscalon(2, 0.6), 2);
+  assert.equal(siguienteEscalon(4, 0), 2);
+  assert.equal(siguienteEscalon(1, 0.2), 0);
 });
 
-test("la práctica del día no pone más de dos seguidas de la misma lección", () => {
-  const lista = ["a", "a", "a", "a", "b", "c"].map((leccion, i) => ({ leccion, i }));
-  const out = intercalarPorLeccion(lista, 6);
-  for (let i = 2; i < out.length; i++) assert.ok(!(out[i].leccion === out[i - 1].leccion && out[i].leccion === out[i - 2].leccion), JSON.stringify(out));
-  assert.equal(out.length, 6);
+test("la práctica final empieza por lo que más le cuesta al alumno", () => {
+  const x = (id: string, escalon: number, fallos: number, fallosSeguidos: number, azar = 0) => ({ id, escalon, fallos, fallosSeguidos, azar });
+  const orden = porLoQueCuesta([x("firme", 3, 0, 0), x("nueva", 0, 0, 0, 2), x("la falló antes", 0, 2, 0), x("la acaba de fallar", 1, 1, 1), x("nueva también", 0, 0, 0, 1)]);
+  assert.deepEqual(orden.map((y) => y.id), ["la acaba de fallar", "la falló antes", "nueva también", "nueva", "firme"]);
+});
+
+test("un paso sale bien si se acierta entero; «Explícalo», con 80 o más", () => {
+  assert.equal(pasoBien(1, "opciones"), true);
+  assert.equal(pasoBien(0.9, "opciones"), false);
+  assert.equal(pasoBien(0.8, "explica"), true);
+  assert.equal(pasoBien(0.79, "explica"), false);
+});
+
+test("las prácticas que puede hacer ya: las de lecciones terminadas y la final abierta, solo si cuentan en su nota", () => {
+  const l = (n: number) => ({ id: `l${n}`, n, titulo: `Lección ${n}` });
+  assert.equal(practicasPorHacer({ estado: "en-curso", cuenta: true, pendientes: [l(1), l(2)], final: { estado: "cerrada", mejor: null } }), 2);
+  assert.equal(practicasPorHacer({ estado: "en-curso", cuenta: true, pendientes: [], final: { estado: "abierta", mejor: null } }), 1);
+  assert.equal(practicasPorHacer({ estado: "en-curso", cuenta: true, pendientes: [], final: { estado: "hecha", mejor: 90 } }), 0);
+  assert.equal(practicasPorHacer({ estado: "en-curso", cuenta: false, pendientes: [l(1)], final: null }), 0, "no cuentan: nada pendiente");
+  assert.equal(practicasPorHacer({ estado: "aprobada", cuenta: true, pendientes: [l(1)], final: { estado: "abierta", mejor: null } }), 0, "aprobada: practica libre");
+});
+
+test("lo que toca practicar: primero en la materia en que va, después en las demás, y si no, la lección que sigue", () => {
+  const l = (n: number) => ({ id: `l${n}`, n, titulo: `Lección ${n}` });
+  const m = (id: string, x: Partial<PracticasDeMateria> = {}): PracticasDeMateria => ({
+    materia: { id, titulo: id, nivel: 1, especialidad: null }, estado: "en-curso", cuenta: true, lecciones: 6, hechas: 0, dominadas: 0, nota: null,
+    pendientes: [], final: { estado: "cerrada", mejor: null }, siguiente: l(3), extra: null, ...x,
+  });
+  assert.equal(queToca([]), null);
+  assert.equal(queToca([m("a", { estado: "aprobada", pendientes: [l(1)] })]), null, "aprobadas no piden nada");
+  // la materia en que va primero, aunque otra también tenga pendientes
+  assert.deepEqual(queToca([m("a", { pendientes: [l(1)] }), m("b", { pendientes: [l(2), l(4)] })], "b"), { tipo: "practica", materia: m("b").materia, leccion: l(2) });
+  // si en la que va no hay ninguna, la que tenga
+  assert.equal(queToca([m("a"), m("b", { pendientes: [l(2)] })], "a")?.materia.id, "b");
+  assert.equal(queToca([m("a", { siguiente: null, final: { estado: "abierta", mejor: null } })], "a")?.tipo, "final");
+  assert.deepEqual(queToca([m("a")], "a"), { tipo: "leer", materia: m("a").materia, leccion: l(3) });
+  assert.equal(queToca([m("a", { siguiente: null, final: { estado: "hecha", mejor: 90 } })], "a")?.tipo, "materia");
 });
 
 test("estrellas, estados, componente y pesos", () => {
@@ -237,9 +268,10 @@ test("estrellas, estados, componente y pesos", () => {
   assert.equal(estrellasDe(true, null), 1);
   assert.equal(estrellasDe(true, 85), 2);
   assert.equal(estrellasDe(true, 100), 3);
-  assert.equal(estadoObjetivo(true, 90, true), "firme");
-  assert.equal(estadoObjetivo(true, 90, false), "dominado");
-  assert.equal(estadoObjetivo(true, 60, true), "aprendiendo");
+  assert.equal(estadoObjetivo(true, 90), "dominado");
+  assert.equal(estadoObjetivo(true, 60), "aprendiendo");
+  assert.equal(estadoObjetivo(true, null), "aprendiendo");
+  assert.equal(estadoObjetivo(false, null), "nuevo");
   assert.equal(componentePracticas([100, 80, null, 60]), 60);
   for (const n of [1, 2, 3, 4, 5] as const) {
     assert.equal(problemaDePesos(PESOS_CON_PRACTICAS[n], PESOS_NIVEL[n]), null, `nivel ${n}`);

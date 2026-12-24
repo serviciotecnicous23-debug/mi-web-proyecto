@@ -7,7 +7,7 @@ import {
 
 const base: DatosAlertas = {
   diasSinEstudiar: 0, enCurso: [], lecciones: 10, diasInscrito: 30, reprobadas: [], notasRecientes: [], abiertas: [], minutosSemanas: [], metaSemanal: 120,
-  repasoVencido: 0, sinMentorEnNivel1: false, porRevisar: { escritas: 0, actividades: 0 },
+  sinMentorEnNivel1: false, porRevisar: { escritas: 0, actividades: 0 },
 };
 
 test("el lunes de cada semana y los últimos días con sus minutos", () => {
@@ -99,9 +99,9 @@ test("el promedio bajo mira los últimos cinco exámenes y pide al menos tres", 
   assert.ok(!alertasDe({ ...base, notasRecientes: [80, 75, 70, 72, 90, 10] }).some((x) => x.clave === "promedio"));
 });
 
-test("las de solo saber: repaso vencido, sin mentor y lo que espera revisión", () => {
-  const a = alertasDe({ ...base, repasoVencido: 25, sinMentorEnNivel1: true, porRevisar: { escritas: 1, actividades: 2 } });
-  assert.deepEqual(a.map((x) => x.gravedad), ["info", "info", "info"]);
+test("las de solo saber: sin mentor y lo que espera revisión", () => {
+  const a = alertasDe({ ...base, sinMentorEnNivel1: true, porRevisar: { escritas: 1, actividades: 2 } });
+  assert.deepEqual(a.map((x) => x.gravedad), ["info", "info"]);
   assert.match(a.find((x) => x.clave === "revision")!.titulo, /1 respuesta escrita y 2 actividades/);
 });
 

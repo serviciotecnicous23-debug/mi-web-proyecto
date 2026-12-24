@@ -438,28 +438,16 @@ export const DICHOS_SALON = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
-/** (18-dic) Lo que dicen en «Practicar», según haya repaso hoy, esté al día o todavía no tenga repasos. */
+/** (24-dic) Lo que dicen en «Practicar»: si le toca una práctica, si va al día o si todavía no tiene materias. */
 export const DICHOS_PRACTICAR = {
-  toca: ["¡Hoy toca repasar! Es rapidito.", "¿Repasamos juntos? Es un ratito.", "¡Vamos! Lo de hoy no se olvida."],
-  alDia: ["¡Estás al día! ¿Una carrera?", "Todo repasado. ¡Así se hace!", "Hoy cumpliste. ¿Jugamos un rato?"],
-  nuevo: ["Practica una lección y aquí la repasamos.", "Aquí repasamos lo que vayas practicando."],
+  toca: ["¡Hay una práctica esperándote!", "¿Practicamos juntos? Es un ratito.", "¡Vamos! Esta cuenta en tu nota."],
+  alDia: ["¡Vas al día! Así se hace.", "Todo practicado. ¿Seguimos con la lección?", "¡Muy bien! Paso a paso se llega."],
+  nuevo: ["Termina una lección y aquí la practicamos.", "Cada lección trae su práctica. ¡Vamos a empezar!"],
   consejos: [
-    "Repasar en días distintos fija lo aprendido.",
+    "Vale tu mejor intento: repite con confianza.",
     "Si fallas, no pasa nada: así se aprende.",
-    "Tu racha crece con un poco cada día.",
-    "En los juegos compites con tu propia marca.",
-  ],
-} as const satisfies Record<string, readonly string[]>;
-
-/** (18-dic) Lo que dicen en los juegos libres (Carrera de la luz con el águila, Racha con la llama). */
-export const DICHOS_JUEGO = {
-  carrera: ["¡A volar! Acierta todo lo que puedas.", "¡Rápido y sin miedo: tú puedes!", "Cinco seguidos y los puntos se duplican."],
-  racha: ["Cuida tus llamas: ¡cada acierto cuenta!", "¿Hasta dónde llegas hoy?", "Con calma y sin parar. ¡Vamos!"],
-  consejos: [
-    "Si dudas, descarta lo que seguro no es.",
-    "Compites contra tu propia marca.",
-    "Los juegos no cambian tu nota: ¡a disfrutar!",
-    "Lo que falles aparece al final para repasar.",
+    "Lo que se te pase lo corriges con tu tutor.",
+    "Lee la lección antes de practicar: se nota.",
   ],
 } as const satisfies Record<string, readonly string[]>;
 
@@ -501,7 +489,7 @@ export function EscenaSalon({
 }: {
   anfitrion?: IdActor;
   companero: IdActor | null;
-  /** quien aparece a la derecha en lugar del compañero (el águila de la Carrera de la luz) */
+  /** quien aparece a la derecha en lugar del compañero */
   invitado?: IdActor;
   hola?: readonly string[];
   consejos?: readonly string[];

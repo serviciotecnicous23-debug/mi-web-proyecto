@@ -10,11 +10,11 @@ const tonos = {
   vivo: ["#ff809b","#bf1f54"], reglas: ["#5abacb","#105975"],
   hoy:["#ff9c60","#cc3a39"], materias:["#51ccc2","#08786f"],
   camino:["#ffd156","#d46512"], herramientas:["#a882fc","#5527ac"],
+  logros:["#ffc94d","#c25a0c"],
 } as const;
 export type ClaveCampus=keyof typeof tonos;
 const rutas:Record<string,ClaveCampus>={
- "/academia/practicar":"practica","/academia/practicar/dia":"practica",
- "/academia/repaso-del-dia":"repaso","/academia/repaso":"versos",
+ "/academia/practicar":"practica","/academia/tutor":"repaso","/academia/logros":"logros",
  "/academia/cuaderno":"cuaderno","/academia/expediente":"notas",
  "/academia/carne":"carne","/biblioteca":"biblia","/academia/recursos":"recursos",
  "/academia/catalogo":"catalogo","/academia/cuadro-de-honor":"honor",
@@ -72,6 +72,11 @@ function Emblema({tipo}:{tipo:ClaveCampus}){
   <path d="M16 19H9q0 16 15 16m24-16h7q0 16-15 16" fill="none" stroke={oro} strokeWidth="4"/>
   <path d="M16 13h32q-1 25-13 27v6l9 3v4H20v-4l9-3v-6Q17 38 16 13" fill={oro}/>
   <path d="M19 15h13v22Q21 36 19 15" fill="#fff1aa"/><path d={estrella} transform="translate(19 13) scale(.4)" fill="#d58412"/>
+ </>;
+ case "logros":return <>
+  <path d="M14 8h13l9 21-10 5Z" fill="#fff1c9"/><path d="M50 8H37l-9 21 10 5Z" fill={coral}/>
+  <circle cx="32" cy="40" r="17" fill={tinta}/><circle cx="32" cy="39" r="16" fill={oro}/><circle cx="32" cy="39" r="11.5" fill="#fff3bd"/>
+  <path d={estrella} transform="translate(17.6 24.6) scale(.45)" fill="#e2761b"/>
  </>;
  case "vivo":return <>
   <rect x="7" y="15" width="50" height="33" rx="6" fill={blanco}/>

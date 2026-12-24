@@ -23,24 +23,23 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
   100 (`extraDeLecciones`: con todos dominados, la nota llega a 100). Los puntos extra nunca deciden si aprueba: eso lo
   deciden el examen final y la nota del curso. Se guardan aparte (`academia_materias.nota_base` y `extra`) y el cuadro
   de honor los pesa la mitad.
-- **La práctica del día** (`/academia/practicar/dia`): lo que toca repasar hoy, hasta 6 actividades, mezcladas (nunca más
-  de 2 seguidas de la misma lección). Vuelven a los 1, 3, 7, 15, 30 y 60 días: bien sube un escalón, a medias repite, mal
-  baja dos y vuelve mañana. Lo respondido bien después de 30 días queda **firme**. Lo que acertó dos veces seguidas
-  (desde el escalón 2 y sin un fallo pendiente) vuelve en su forma más difícil (`masDificilEntre`, la misma regla del
-  reto de dominio), siempre entre las formas que conoce el teléfono (5-dic).
 - **Releer esa parte** (5-dic): si falla otra vez el mismo objetivo (otra actividad del mismo objetivo en el mismo
   intento, o ya lo había fallado la última vez), la corrección le ofrece «Esto ya te costó antes: relee esa parte de la
   lección». Al tocarlo ve el párrafo (o la lista, la nota o el esquema) de la lección que tiene la frase de apoyo, con
   la frase resaltada y el subtítulo de su sección (`parteDeLeccion`, server/academia-parte-leccion.ts). Si la frase es
   toda la parte (casi siempre el «Para la vida»), no se ofrece: ya la ve en «Lo dice la lección». En el reto de dominio
-  tampoco. Mañana la actividad vuelve con otra versión.
-- **La misión de la materia** (al final del camino): se abre con todas las lecciones completadas; un reto con historia
+  tampoco. La actividad vuelve con el tutor, que la corrige con el alumno.
+- **La práctica final de la materia** (`mision` por dentro, al final del camino): se abre con todas las lecciones completadas; un reto con historia
   (`mision` del archivo de la materia) que junta actividades de todas las lecciones, lo más flojo primero.
-- **Los juegos libres** (`/academia/practicar`): «Carrera de la luz» (90 segundos; 5 aciertos seguidos duplican) y
-  «Racha» (hasta que se apagan 3 llamas), con las preguntas de las lecciones que ya terminó. Al final, lo fallado con su
-  explicación. Compite contra su propia marca; no cambian la nota.
 - **Medallas** solo por aprender: 7 y 30 días de racha, 50 respuestas escritas con 80 o más, 10 lecciones perfectas,
-  materia dominada, materia firme y misión cumplida.
+  materia dominada y práctica final cumplida.
+- **«Practicar»** (`/academia/practicar`, 24-dic) muestra solo lo que cuenta en la nota: la próxima práctica con su botón
+  (`queToca`, shared/practicas.ts: primero la materia en que va), el tutor con los errores por corregir y, por cada
+  materia en curso, cuántas prácticas lleva hechas, su nota y qué le falta. Las aprobadas quedan plegadas, con los puntos
+  extra que todavía puede sumar. Sale de `GET /api/academia/practicas/mias`.
+- **Lo que se retiró el 24-dic**, por pedido de Luis («confunden, son complejas y no ganan puntos»): la práctica del día,
+  los juegos «Carrera de la luz» y «Racha», las metas de hoy y el estado «Firme». Los puntos de fuego que dieron siguen
+  sumando (`PUNTOS_METAS_SQL`), sus tablas y sus filas quedan guardadas, y las direcciones viejas llevan a «Practicar».
 - La racha es la misma de la academia (`marcarEstudio`): practicar cuenta como día de estudio. Perdona **un día sin
   estudiar por semana** (5-dic): si falta un día, al siguiente la salva estudiando, siempre que no haya usado otro día
   de gracia en los 7 días de antes; el día perdonado no suma (`siguienteRacha` en shared/academia-perfil.ts, y el último
@@ -326,37 +325,10 @@ público.
 - Solo se muestra el nombre corto (primer nombre y primer apellido), el nivel, el país y la iglesia; nunca el teléfono ni
   el correo. Cada estudiante puede ocultarse (`academia_alumnos.en_cuadro`; por defecto se muestra).
 
-## 8. Las metas del día (12-dic)
+## 8. Las metas del día (12-dic, retiradas el 24-dic)
 
-Tres metas cortas para hoy, como las misiones diarias de Duolingo (la comparativa está en
-docs/academia-practicas-comparativa.md). Se llaman metas porque "misión" ya es la práctica final de cada materia. Se ven
-en Practicar (la tarjeta "Metas de hoy") y en el resultado de cada práctica, que festeja las que se cumplieron con ella.
-
-- **Cómo se eligen.** La primera vez que el alumno las mira en el día, o al terminar su primera práctica del día, el
-  servidor elige una de cada grupo:
-  - constancia: termina una práctica, termina dos o practica 10 minutos;
-  - precisión: acierta 5 u 8 seguidas, o saca 80 o 90 o más en una práctica;
-  - variedad: acierta 15 o 25 respuestas, practica dos lecciones distintas o haz la práctica del día (esta, solo si tiene
-    repasos).
-
-  Salen a la medida de su ritmo en los 7 días anteriores: nuevo (0 a 2 prácticas), constante (3 a 9) o fuerte (10 o
-  más). Son las mismas todo el día y cambian a medianoche de Texas.
-- **Cómo se cuentan.** Con lo que hizo hoy en el día de Texas. Una práctica cuenta si se contestó algo en ella, y las
-  pruebas de la Administración no cuentan. Las "seguidas" se cuentan como en el reproductor: cada práctica empieza de
-  cero, y los volteos de la memoria y las letras de "Adivina la palabra" que no aciertan no cortan la racha.
-- **Lo que dan.** 15 o 20 puntos de fuego cada una, y un bono de 30 por cumplir las tres. Entran en el nivel de fuego y en
-  los logros que lo usan. Se dan una sola vez: la fila se marca solo si estaba sin marcar.
-- **Nada corre de fondo**: se cuentan al mirarlas o al terminar una práctica.
-- **Por dentro**:
-  - `shared/academia-metas.ts`: el catálogo y las reglas, con sus pruebas;
-  - `server/academia-metas.ts`: la tabla `academia_metas_dia` (aditiva) y lo que hizo hoy;
-  - `GET /api/academia/metas` y el campo `metas` del resultado de `/terminar`;
-  - `client/src/components/practicas/metas.tsx`: la tarjeta y el bloque del resultado.
-- **Para agregar una meta**:
-  1. sumarla a `METAS` con su grupo, objetivo, premio y ritmos;
-  2. contarla en `progresoDe` (y en `HechosDelDia`, si necesita un dato nuevo);
-  3. darle su ícono en `ICONO`;
-  4. traducir su texto.
+Tres metas cortas por día que daban puntos de fuego. Luis pidió quitarlas el 24-dic porque no contaban en la nota y
+confundían. La tabla `academia_metas_dia` se queda con lo que cada alumno ganó, y esos puntos siguen en su nivel de fuego.
 
 ## 9. El tutor virtual (17-dic)
 

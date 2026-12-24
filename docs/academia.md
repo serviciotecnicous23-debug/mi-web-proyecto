@@ -70,11 +70,9 @@ Cada lección trata una sola idea y dura de 7 a 15 minutos según el nivel: cada
 5. **Para la vida:** una aplicación y una nota privada.
 6. **Repaso:** preguntas con la respuesta al instante. Sin el repaso respondido bien no se puede terminar la lección.
 
-**El «Repaso del día»** (`server/academia-repaso-dia.ts`, `shared/repaso-del-dia.ts`, página `/academia/repaso-del-dia`):
-las preguntas del repaso de cada lección terminada vuelven a los 1, 3, 7, 21 y 60 días (de a lo más 10 por día,
-intercaladas entre materias); acertada pasa a la caja siguiente, fallada vuelve mañana; después de la última queda
-dominada. No pone nota y nunca usa preguntas del examen final. Lo atrasado se reparte de a 10 por día. Aparece en «Lo
-de hoy» de la portada y en «Para hoy» del salón.
+**Para no olvidar lo aprendido** están la práctica final de cada materia (mezcla todas las lecciones y empieza por lo que
+más le cuesta) y el tutor, que vuelve sobre los errores de las prácticas. El «Repaso del día» y la página «Mis versículos»
+se retiraron el 24 de diciembre: no contaban en la nota y confundían (docs/academia-rediseno.md).
 
 **Los recursos de estudio** (`server/academia-recursos.ts`, `shared/academia-recursos.ts`, página `/academia/recursos`):
 los videos y audios de todas las lecciones, los recursos de cada sílabo y las lecturas ampliadas en una sola lista, con
@@ -259,25 +257,20 @@ la sincronización de la biblioteca»). Es el mismo cuaderno en la academia (`/a
 el espacio del alumno inscrito y perfecciona «Mi escritorio» de la portada, que ahora lleva a él.
 - **Arriba:** su foto del carné, el saludo, la matrícula, el estatus, la racha, las lecciones hechas y los minutos de
   estudio de la semana.
-- **Lo que sigue** (como en la portada) y **para hoy:** los versículos para repasar y lo que cada materia en curso tiene
-  listo (una mini prueba, el escrito breve, el examen final o el versículo), más la prueba diagnóstica si no la hizo.
-- **La sesión de estudio** (`components/academia/salon/temporizador.tsx`): un temporizador de enfoque de 15, 25 o 45
-  minutos con su descanso de 5.
-  - Sigue contando aunque se cambie de página o se cierre el teléfono, porque guarda cuándo termina.
-  - Al terminar suena una campanita suave, vibra el teléfono y se suman los minutos. «Terminé» suma lo estudiado.
-  - Debajo va la semana (`semana.tsx`): barras de un solo tono por día, con su valor al pasar o tocar, el avance hacia
-    la **meta de la semana** (la elige el alumno, de 1 a 10 horas) y los días seguidos estudiando.
+- **Lo que sigue:** la materia que toca, con su botón (docs/academia-rediseno.md, «El orden»).
+- **Tu tiempo de estudio** (`semana.tsx`): se cuenta solo mientras estudia. Barras de un solo tono por día, con su valor
+  al pasar o tocar, el avance hacia la **meta de la semana** (la elige el alumno, de 1 a 10 horas) y los días seguidos
+  estudiando. El temporizador de enfoque se retiró el 24 de diciembre.
 - **Mi cuaderno:** las últimas notas, «Notas de clase» (una nota nueva con la plantilla Cornell) y los resaltados.
 - **Las asignaciones** de los cursos de la Escuela, si tiene.
 - **Mis materias en curso:** el avance, la lección que sigue y los recursos del sílabo (videos y lecturas).
-- **Mis herramientas** (el cuaderno, la Biblia, los versículos, la diagnóstica, el carné, el expediente, las clases en
-  vivo y el reglamento) y **mis certificados**.
+- **Mis herramientas** (practicar, el tutor, los logros, el cuaderno, las notas, el carné, la Biblia, los recursos, el
+  catálogo, el cuadro de honor, las clases en vivo y el reglamento) y **mis certificados**.
 - Casi todo sale de lo que la academia ya sabe. Lo nuevo es el **tiempo de estudio** (`server/academia-salon.ts`,
   `shared/academia-salon.ts`):
   - Tablas `academia_estudio` (los minutos de cada día de Texas) y `academia_estudio_meta`, que se borran con la cuenta.
   - `GET /api/academia/estudio` da hoy, los 7 días, el total, la meta y la racha.
-  - `POST /api/academia/estudio {minutos}` suma de 1 a 60 por vez, un aviso cada 20 segundos como mucho y hasta 12 horas
-    por día.
+  - `POST /api/academia/estudio/auto` suma lo que estudió de verdad, hasta 12 horas por día.
   - `POST /api/academia/estudio/meta {meta}` cambia la meta.
   - Los días se cuentan sobre la fecha de Texas, así que los cambios de horario no los descuadran
     (`server/academia-salon.test.ts`).
@@ -369,7 +362,6 @@ Desde el Nivel 2, cada nivel pide, además de sus materias, actividades en la vi
 | Examen integral del nivel | Con todas las materias del nivel aprobadas: 40 preguntas, 5 de cada materia del Nivel 1, y 2 escritas de materias distintas; se aprueba con 75 | El sistema (revisable) |
 | Examen de suficiencia | Para aprobar una materia sin cursarla: 25 preguntas de todas sus lecciones y 2 escritas, una sola vez, antes del examen final; pide 85 y 75 a la vez | El sistema (revisable) |
 | Prueba diagnóstica | 2 preguntas de cada materia con contenido de los Niveles 1 y 2, de 45 a 90 segundos cada una según su largo, cada 30 días: solo sugiere por dónde empezar | El sistema |
-| Repaso del versículo | Vuelve a los 1, 3, 7 y 21 días de aprenderlo; al pasar el último queda dominado | El sistema |
 | Mini prueba (Nivel 2 en adelante) | Cada 3 lecciones: 6 preguntas de un banco de 18, de 60 a 120 s cada una según su largo, sin escritas; 3 intentos con preguntas nuevas y cuenta el mejor; revisión completa al terminar | El sistema |
 | Escrito breve (Nivel 2 en adelante) | De 80 a 300 palabras, con ideas y citas, después de las lecciones; 2 entregas y cuenta la mejor | El sistema (revisable) |
 | Trabajo final de una especialidad | De 300 a 1.200 palabras que unen sus cinco materias, con las cinco aprobadas; 3 entregas y cuenta la mejor; se aprueba con 70 | El sistema (revisable) |
@@ -845,11 +837,6 @@ La nota automática vale mientras quien tenga el cargo no la cambie.
   aprueba nada ni cambia el avance:** guarda el resultado por materia (`academia_diagnosticos`) y sugiere el nivel que
   le toca, por qué materia empezar y cuáles podría aprobar por suficiencia (las que respondió todas bien:
   `sugerenciaDiagnostico`, con su prueba). Se repite cada 30 días; la sugerencia se recalcula al leerla.
-- **El repaso espaciado del versículo** (`server/academia-versiculos.ts`, página `/academia/repaso`): cada versículo
-  aprendido vuelve a los 1, 3, 7 y 21 días (`siguienteRepaso`, con su prueba). Se repasa armando sus fichas en orden;
-  bien, pasa a la caja siguiente; mal, vuelve a la primera y a mañana (y se muestra el texto). Al pasar el de los 21
-  días queda dominado (`dominado_at`). No cambia la nota de la materia: el puntaje del versículo es el de cuando se
-  aprendió. La portada avisa cuántos tocan hoy.
 - **La declaración de fe** (`shared/academia-declaracion.ts`, página `/academia/declaracion-de-fe`): 17 artículos con
   sus citas (RV1960), escritos con la bibliografía pentecostal (Pearlman, Duffield y Van Cleave, Horton). Cinco artículos
   llevan `aConfirmar`, los puntos en que las iglesias pentecostales difieren: la perseverancia (6), las lenguas como
@@ -980,7 +967,6 @@ estabas, sino que a veces te manda al inicio»):**
   (`COMPLEMENTOS`, la bibliografía de más y la lectura ampliada; `aplicarComplementos` los suma al sílabo al cargar).
   `server/academia/index.ts` suma los dos primeros al contenido y al banco. Su prueba, `server/academia-esquemas.test.ts`.
 - `server/academia-carga.ts` y `shared/academia-carga.ts`: los minutos reales de cada lección.
-- `server/academia-repaso-dia.ts` y `shared/repaso-del-dia.ts`: el «Repaso del día».
 - `server/academia-recursos.ts` y `shared/academia-recursos.ts`: los recursos de estudio de toda la academia (la página
   `client/src/pages/academia-recursos.tsx`).
 - `server/academia-nivel.ts`: el cierre del nivel (integral, versículos, pacto y nivel completo).
@@ -1039,7 +1025,7 @@ estabas, sino que a veces te manda al inicio»):**
 | `academia_intentos` | Cada intento cerrado de un examen: la parte objetiva, la escrita, la nota (y la del corrector), los aciertos y cada respuesta objetiva (para el análisis de preguntas) |
 | `academia_apelaciones` | Los pedidos de revisión: el examen y el intento, el mensaje del alumno, la respuesta, quién respondió y cuándo (uno por examen) |
 | `academia_inscripciones` | La ficha de inscripción: nombres, apellidos, país, ciudad, teléfono, nacimiento, iglesia aliada u otra, pastor, tiempo en la fe, bautismo, ministerio, cómo conoció la academia, qué espera aprender, la foto del carné (`foto_url`) y sus fechas |
-| `academia_versiculos` | Intentos, fallos, puntaje, la caja del repaso espaciado, cuándo vuelve, cuántos repasos y cuándo quedó dominado |
+| `academia_versiculos` | Intentos, fallos, puntaje y cuándo se aprendió (la caja, cuándo vuelve y los repasos son del repaso espaciado, retirado el 24-dic) |
 | `academia_diagnosticos` | Cada prueba diagnóstica: la fecha, los aciertos por materia y el total |
 
 `academia_lecciones` también guarda cuándo se abrió la lección (`abierta_at`) y cuánto video se vio de corrido

@@ -8,9 +8,8 @@
  * Los índices que manda el alumno son los del orden en que se le mostró; aquí se traducen al orden original.
  */
 import { ordenDeOpciones } from "@shared/estudios";
-import { pasoBien } from "@shared/academia-metas";
 import {
-  CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_RETIRADOS, FORMATOS_SOLO_PARA_APRENDER,
+  CONSIGNA_PIEZA, COMO_SE_JUEGA, FORMATOS, FORMATOS_RETIRADOS, FORMATOS_SOLO_PARA_APRENDER, pasoBien,
   type Correccion, type Devolucion, type Formato, type ItemVista, type ModoPractica, type Pieza, type RespuestaPractica,
 } from "@shared/practicas";
 import { ESCRITA, materiaPorId } from "@shared/academia";

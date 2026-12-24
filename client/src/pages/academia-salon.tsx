@@ -14,20 +14,18 @@ import { Link, useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight, Award, BookOpen, BookOpenCheck, Brain, CalendarCheck2, CheckCircle2, ChevronDown, ChevronRight, Compass, FileText, Flame,
-  GraduationCap, Highlighter, IdCard, Layers, Library, ListChecks, NotebookPen, ScrollText, Search, Timer, Trophy, Users,
+  ArrowRight, Award, BookOpenCheck, CalendarCheck2, CheckCircle2, ChevronDown, ChevronRight, Compass, FileText, Flame,
+  GraduationCap, HeartHandshake, Highlighter, IdCard, Layers, Library, ListChecks, NotebookPen, ScrollText, Search, Timer, Trophy, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
-import { PRACTICAS } from "@shared/practicas";
 import type { AcademiaEstado } from "@shared/academia-base";
 import type { Aspecto } from "@shared/academia-personaje";
 import {
-  cambiarMetaEstudio, sumarEstudio, useAcademiaEstado, useActividades, useCarne, useCertificados, useDiagnostico, useEspecialidad, useEstudio, useRepasoDelDia,
-  useRepasoVersiculos,
+  cambiarMetaEstudio, useAcademiaEstado, useActividades, useCarne, useCertificados, useDiagnostico, useEspecialidad, useEstudio,
 } from "@/components/academia/api";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
 import { BarraAvance, Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
@@ -38,9 +36,8 @@ import { MenuAcademia } from "@/components/academia/menu-academia";
 import { MapaDeNiveles, nivelActual } from "@/components/academia/salon/mapa-niveles";
 import { MateriaPrincipal } from "@/components/academia/salon/materia-principal";
 import { MisMaterias } from "@/components/academia/salon/mis-materias";
-import { useResumenDelDia } from "@/components/practicas/api";
-import { TarjetaTutor } from "@/components/practicas/tutor";
-import { Temporizador, temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
+import { useMisPracticas } from "@/components/practicas/api";
+import { TarjetaTutor, useTutorVista } from "@/components/practicas/tutor";
 import { SemanaEstudio } from "@/components/academia/salon/semana";
 import { useCuaderno, useResaltados } from "@/components/cuaderno/api";
 import { EmblemaAcademia } from "@/components/academia/emblema";
@@ -211,7 +208,7 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
 
 // ---------------------------------------------------------------- las herramientas, el tiempo de estudio y el cuaderno
 
-/** Una herramienta en la cuadrícula: el ícono, su nombre y, si tiene algo para hoy, cuántos. */
+/** Una herramienta en la cuadrícula: el ícono, su nombre y, si tiene algo por hacer, cuántos. */
 function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: Icono; titulo: string; aviso?: number }) {
   return (
     <Link
@@ -222,7 +219,7 @@ function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: I
       {claveCampus(href) ? <IconoCampus tipo={claveCampus(href)}/> : <FichaIcono icono={I} tam="lg"/>}
       <span className="campus-etiqueta">{titulo}</span><ChevronRight aria-hidden className="campus-flecha" size={16}/>
       {!!aviso && aviso > 0 && (
-        <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-[#de431d] px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={`${aviso} para hoy`}>
+        <span className="absolute top-1.5 right-1.5 min-w-5 h-5 rounded-full bg-[#de431d] px-1 text-[11px] font-bold text-white flex items-center justify-center" aria-label={aviso === 1 ? "1 por hacer" : `${aviso} por hacer`}>
           {aviso > 9 ? "9+" : aviso}
         </span>
       )}
@@ -230,16 +227,12 @@ function Herramienta({ href, icono: I, titulo, aviso }: { href: string; icono: I
   );
 }
 
-/** El temporizador y la semana, plegados en una fila (se abre al tocarla; si hay una sesión corriendo, abierto). */
+/** Su tiempo de estudio, que se cuenta solo: la semana y su meta, plegadas en una fila (se abre al tocarla). */
 function SesionDeEstudio({ inscrito }: { inscrito: boolean }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const estudio = useEstudio(inscrito);
-  const [abierta, setAbierta] = useState(temporizadorEnMarcha);
-  const alSumar = async (minutos: number) => {
-    const r = await sumarEstudio(minutos);
-    qc.setQueryData(["academia", "estudio"], r);
-  };
+  const [abierta, setAbierta] = useState(false);
   const alCambiarMeta = async (meta: number) => {
     try {
       const r = await cambiarMetaEstudio(meta);
@@ -265,18 +258,11 @@ function SesionDeEstudio({ inscrito }: { inscrito: boolean }) {
           <p className="text-[11px] text-muted-foreground mt-1.5">Se cuenta solo mientras lees, practicas, repasas o das un examen.</p>
         </div>
       )}
-      {/* (plegado se esconde sin desmontarse: el reloj de enfoque sigue contando) */}
-      <div hidden={!abierta} className="px-4 pb-4">
-        {e && <SemanaEstudio e={e} alCambiarMeta={alCambiarMeta} />}
-        {/* (13-dic) el tiempo se cuenta solo; el reloj de enfoque queda para estudiar fuera de la pantalla */}
-        <div className={e ? "mt-5 pt-4 border-t border-border/60" : ""}>
-          <p className="font-semibold text-sm">Reloj de enfoque</p>
-          <p className="text-xs text-muted-foreground mt-0.5 mb-3">
-            Para estudiar fuera de la pantalla, con un libro o la Biblia impresa: al terminar se suman tus minutos. Mientras corre, el conteo automático espera para no contar dos veces.
-          </p>
-          <Temporizador alSumar={alSumar} />
+      {e && abierta && (
+        <div className="px-4 pb-4">
+          <SemanaEstudio e={e} alCambiarMeta={alCambiarMeta} />
         </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -335,9 +321,8 @@ export default function AcademiaSalon() {
   const inscrito = !!e?.matricula && !!e?.ficha;
   const carne = useCarne(inscrito);
   const estudio = useEstudio(inscrito);
-  const versos = useRepasoVersiculos(inscrito);
-  const repasoDia = useRepasoDelDia(inscrito);
-  const practicaDia = useResumenDelDia(inscrito);
+  const practicas = useMisPracticas(inscrito);
+  const tutor = useTutorVista(inscrito && !!(e?.alumno?.leccionesHechas || e?.alumno?.materiasAprobadas));
   const diag = useDiagnostico(inscrito);
   const docs = useCertificados(inscrito);
   const { data: datosAspecto } = useQuery<{ aspecto: Aspecto | null } | null>({ queryKey: ["/api/academia/aspecto"], staleTime: 5 * 60_000, enabled: inscrito });
@@ -379,9 +364,6 @@ export default function AcademiaSalon() {
   const nivelEnCurso = e.niveles.find((n) => n.cierre && !n.cierre.completado && n.materias.some((m) => m.estado !== "en-preparacion"))?.n ?? null;
   const nombre = carne.data?.nombre ?? "";
   const primerNombre = nombre.split(/\s+/)[0] ?? "";
-  const pendientesVersos = versos.data?.pendientes ?? 0;
-  const pendientesRepaso = Math.min(repasoDia.data?.pendientes ?? 0, 10);
-  const pendientesPractica = Math.min(practicaDia.data?.pendientes ?? 0, PRACTICAS.porDia);
   const aspecto = datosAspecto?.aspecto ?? null;
   const lecciones = e.alumno?.leccionesHechas ?? 0;
   const racha = e.alumno?.racha ?? 0;
@@ -445,7 +427,7 @@ export default function AcademiaSalon() {
         </Bloque>
 
         {/* el menú: lo mismo, en el mismo orden, en cada página principal de la academia */}
-        <MenuAcademia actual="salon" practicar={pendientesPractica} className="mt-3" />
+        <MenuAcademia actual="salon" className="mt-3" />
 
         {/* (13-dic) la cartelera: el anuncio más nuevo en un renglón y el aviso de los mensajes sin leer */}
         <CarteleraSalon />
@@ -514,9 +496,9 @@ export default function AcademiaSalon() {
           <section className="mt-6 campus-recursos" aria-labelledby="salon-herramientas">
             <Titulo id="salon-herramientas" texto="Mis herramientas" icono={Library} />
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
-              <Herramienta href="/academia/practicar" icono={Flame} titulo="Practicar" aviso={pendientesPractica} />
-              <Herramienta href="/academia/repaso-del-dia" icono={Brain} titulo="Repaso del día" aviso={pendientesRepaso} />
-              <Herramienta href="/academia/repaso" icono={BookOpen} titulo="Mis versículos" aviso={pendientesVersos} />
+              <Herramienta href="/academia/practicar" icono={Flame} titulo="Practicar" aviso={practicas.data?.pendientes} />
+              <Herramienta href="/academia/tutor" icono={HeartHandshake} titulo="Mi tutor" aviso={tutor.data?.pendientes} />
+              <Herramienta href="/academia/logros" icono={Award} titulo="Mis logros" />
               <Herramienta href="/academia/cuaderno" icono={NotebookPen} titulo="Mi cuaderno" />
               <Herramienta href="/academia/expediente" icono={FileText} titulo="Mis notas" />
               <Herramienta href="/academia/carne" icono={IdCard} titulo="Mi carné" />

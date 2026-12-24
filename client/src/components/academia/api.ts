@@ -11,8 +11,7 @@ import type {
 } from "@shared/academia-direccion";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
 import type { AsignacionesCurso, MiAsignacion, MisAcompanados } from "@shared/academia-escuela";
-import type { DiagnosticoVista, RepasoVersiculos } from "@shared/academia-base";
-import type { RepasoDelDia, RespuestaDelDia } from "@shared/repaso-del-dia";
+import type { DiagnosticoVista } from "@shared/academia-base";
 
 export class ErrorAcademia extends Error {
   status: number;
@@ -403,21 +402,6 @@ export function useDiagnostico(activo = true) {
   });
 }
 
-/** Mis versículos aprendidos con su repaso espaciado. */
-export function useRepasoVersiculos(activo = true) {
-  return useQuery<RepasoVersiculos, ErrorAcademia>({ queryKey: ["academia", "repaso-versiculos"], queryFn: () => pedir("GET", "/api/academia/versiculos/repaso"), enabled: activo, retry: false });
-}
-/** «Repaso del día»: las preguntas de las lecciones terminadas que tocan hoy (server/academia-repaso-dia.ts). */
-export function useRepasoDelDia(activo = true) {
-  return useQuery<RepasoDelDia, ErrorAcademia>({ queryKey: ["academia", "repaso-del-dia"], queryFn: () => pedir("GET", "/api/academia/repaso-del-dia"), enabled: activo, retry: false, staleTime: 0 });
-}
-export const responderRepasoDelDia = (preguntaId: string, opcion: number) =>
-  pedir<RespuestaDelDia>("POST", `/api/academia/repaso-del-dia/${encodeURIComponent(preguntaId)}`, { opcion });
-export type VersiculoParaRepasar = { materiaId: string; materia: string; ref: string; fichas: { id: string; t: string }[]; caja: number; toca: boolean };
-export const versiculoParaRepasar = (materiaId: string) => pedir<VersiculoParaRepasar>("GET", `/api/academia/versiculos/repaso/${encodeURIComponent(materiaId)}`);
-export const responderRepasoVersiculo = (materiaId: string, orden: string[]) =>
-  pedir<{ bien: boolean; hasta: number; total: number; caja: number; dominado: boolean; dias: number | null }>("POST", `/api/academia/versiculos/repaso/${encodeURIComponent(materiaId)}`, { orden });
-
 /** Si la declaración de fe ya está aprobada (si no, se muestra como borrador). */
 export function useDeclaracion() {
   return useQuery<{ aprobacion: { por: string; fecha: string } | null; cambio: boolean }, ErrorAcademia>({
@@ -538,7 +522,6 @@ export type EnvioAnuncio = {
 export const publicarAnuncio = (a: EnvioAnuncio) => pedir<{ ok: true; id: number }>("POST", "/api/academia/direccion/anuncios", a);
 export const quitarAnuncio = (id: number) => pedir<{ ok: true }>("DELETE", `/api/academia/direccion/anuncios/${id}`);
 
-export const sumarEstudio = (minutos: number) => pedir<import("@shared/academia-salon").EstudioVista>("POST", "/api/academia/estudio", { minutos });
 export const cambiarMetaEstudio = (meta: number) => pedir<import("@shared/academia-salon").EstudioVista>("POST", "/api/academia/estudio/meta", { meta });
 
 // ---------------------------------------------------------------- las actividades del nivel (Niveles 2 a 5)

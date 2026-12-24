@@ -112,16 +112,18 @@ function pesosGuardados(p: unknown, nivel: NivelN): Pesos | null {
  * - si todavía no la aprobó (o no se inscribió), con prácticas cuando la materia las tiene todas.
  */
 export async function pesosDeAlumno(userId: number | null, m: Pick<MateriaDef, "id" | "nivel">): Promise<Pesos> {
+  if (!userId) return pesosDeFila(undefined, m);
+  const { rows } = await pool.query(`SELECT estado, pesos_aprobada FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
+  return pesosDeFila(rows[0], m);
+}
+
+/** Lo mismo con la fila de la materia ya leída (para armar varias materias sin preguntar una por una). */
+export async function pesosDeFila(f: { estado?: unknown; pesos_aprobada?: unknown } | undefined, m: Pick<MateriaDef, "id" | "nivel">): Promise<Pesos> {
   const nivel = (m.nivel ?? 3) as NivelN;
-  if (userId) {
-    const { rows } = await pool.query(`SELECT estado, pesos_aprobada FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
-    const f = rows[0];
-    const guardados = f ? pesosGuardados(f.pesos_aprobada, nivel) : null;
-    if (guardados) return guardados;
-    if (f?.estado === "aprobada") return pesosDe(m);
-  }
-  if (await cuentanEnLaMateria(m)) return pesosConPracticas(nivel);
-  return pesosDe(m);
+  const guardados = f ? pesosGuardados(f.pesos_aprobada, nivel) : null;
+  if (guardados) return guardados;
+  if (f?.estado === "aprobada") return pesosDe(m);
+  return (await cuentanEnLaMateria(m)) ? pesosConPracticas(nivel) : pesosDe(m);
 }
 
 /** Si las prácticas entran en la nota de este alumno en esta materia. */

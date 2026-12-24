@@ -324,9 +324,8 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
           </ol>
         </section>
       )}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <Indicador etiqueta="Repaso del día" valor={p.repaso.total ? `${p.repaso.dominadas} de ${p.repaso.total}` : "—"} nota={p.repaso.total ? `preguntas dominadas · ${p.repaso.vencidas} vencidas` : "todavía no lo usa"} />
-        <Indicador etiqueta="Versículos de memoria" valor={`${p.versiculos.aprendidos} de ${p.versiculos.de}`} nota={`aprendidos · ${p.versiculos.dominados} dominados`} />
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <Indicador etiqueta="Versículos de memoria" valor={`${p.versiculos.aprendidos} de ${p.versiculos.de}`} nota="aprendidos" />
         <Indicador etiqueta="Video" valor={minutos(p.estudio.videoMinutos)} nota="vistos en las lecciones" />
         <Indicador etiqueta="Cuaderno" valor={p.cuaderno.notas} nota={`notas · ${p.cuaderno.resaltados} resaltados`} />
       </div>

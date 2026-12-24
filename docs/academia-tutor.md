@@ -68,8 +68,8 @@ Durante el repaso no se ven puntos: los decide el servidor al terminar.
 - Los puntos suman al nivel de fuego, a los logros por puntos y a la pestaña «Prácticas» del cuadro de honor.
 - Un error se cierra cuando se corrige con el tutor (da sus puntos) o cuando sale bien en una práctica normal (sin
   puntos: ya lo aprendió). Lo que vuelve a fallar en el repaso sigue guardado, con una vez más.
-- El repaso no entra en las metas del día, ni en la nota de ninguna lección, ni en las respuestas que mira la
-  Administración, ni en el calendario de repasos. Sí cuenta como tiempo y días de estudio.
+- El repaso no entra en la nota de ninguna lección ni en las respuestas que mira la Administración. Sí cuenta como tiempo
+  y días de estudio.
 
 ## 4. La parte técnica
 

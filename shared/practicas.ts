@@ -12,7 +12,6 @@
 import type { LogroNuevo, Personaje } from "./academia-logros";
 import type { Aspecto } from "./academia-personaje";
 import type { NivelN, Pesos } from "./academia-base";
-import type { MetasDelDia } from "./academia-metas";
 import type { AvisoTutor, FichaTutor, ResultadoTutor } from "./academia-tutor";
 
 // ---------------------------------------------------------------- las piezas
@@ -312,19 +311,14 @@ export const PRACTICAS = {
   domina: 80,
   /** Desde este porcentaje, el reto de dominio de una lección queda dominado (y da su parte de los puntos extra). */
   retoDomina: 90,
-  /** Actividades de la práctica del día, como máximo (junto con las preguntas del Repaso del día). */
-  porDia: 6,
-  /** Nunca más de estas seguidas de la misma lección en la práctica del día. */
-  seguidasMismaLeccion: 2,
-  /** Segundos de la Carrera de la luz. */
-  carreraSegundos: 90,
-  /** Fallos que terminan la Racha. */
-  rachaVidas: 3,
   /** Fallos del mismo objetivo que ponen al alumno en «Necesitan ayuda». */
   fallosAyuda: 3,
 } as const;
 
-/** (17-dic) «tutor»: el repaso de los errores con el tutor (shared/academia-tutor.ts): no entra en la nota de la lección. */
+/**
+ * (17-dic) «tutor»: el repaso de los errores con el tutor (shared/academia-tutor.ts): no entra en la nota de la lección.
+ * (24-dic) «dia»: la práctica del día, retirada (no daba nota y confundía). Quedan las que ya se hicieron, con sus puntos.
+ */
 export type ModoPractica = "guiada" | "cuenta" | "dia" | "mision" | "reto" | "tutor";
 export const NOMBRE_MODO: Record<ModoPractica, string> = {
   guiada: "Práctica guiada",
@@ -482,7 +476,7 @@ export type IntentoVista = {
     pieza: Pieza;
     formato: Formato;
     objetivo: string;
-    /** De qué lección es (en la práctica del día y en la misión se mezclan). */
+    /** De qué lección es (en la práctica final se mezclan). */
     leccion: string | null;
     vista: ItemVista;
     /** Ya contestada (al volver a un intento a medias). */
@@ -512,8 +506,6 @@ export type ResultadoPractica = {
   /** Las estrellas de la lección antes de este intento (para animar las nuevas). */
   antes: number;
   objetivos: ObjetivoResultado[];
-  /** Cuándo vuelve a preguntar el motor (ISO), si hay algo programado. */
-  proxima: string | null;
   medallas: { clave: string; nombre: string }[];
   /** (8-dic) Los logros nuevos (rangos y especiales) con las piezas del personaje que abren. */
   logros?: LogroNuevo[];
@@ -524,13 +516,11 @@ export type ResultadoPractica = {
   mejor: number | null;
   /** El reto de dominio: los puntos extra de la materia antes y después, y su nota nueva. */
   extra?: { antes: number; ahora: number; nota: number } | null;
-  /** (16-dic) Lo que toca después: la lección que sigue, la práctica que quedó, la práctica final, la materia o el día. */
-  siguiente: { tipo: "leccion" | "practica" | "mision" | "materia" | "dia" | "tutor"; href: string; texto: string } | null;
+  /** (16-dic) Lo que toca después: la lección que sigue, la práctica que quedó, la práctica final, la materia o «Practicar». */
+  siguiente: { tipo: "leccion" | "practica" | "mision" | "materia" | "practicar" | "tutor"; href: string; texto: string } | null;
   prueba: boolean;
   /** (6-dic) Los puntos de todas sus prácticas antes y después de esta: la barra de su nivel de fuego. */
   academia?: { antes: number; ahora: number } | null;
-  /** (12-dic) Las metas del día, contadas con esta práctica (las que se cumplieron con ella vienen en `nuevas`). */
-  metas?: MetasDelDia | null;
   /**
    * (8-dic) Lo que cambió con esta práctica: la mejor de la lección (o de la final), la nota de prácticas de la materia
    * (si entra en su nota) y la nota de la materia aprobada (con sus puntos extra).
@@ -551,12 +541,11 @@ export type ResultadoPractica = {
 
 // ---------------------------------------------------------------- la práctica de una lección y el camino
 
-export type EstadoObjetivo = "nuevo" | "aprendiendo" | "dominado" | "firme";
+export type EstadoObjetivo = "nuevo" | "aprendiendo" | "dominado";
 export const NOMBRE_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "Nuevo",
   aprendiendo: "Aprendiendo",
   dominado: "Dominado",
-  firme: "Firme",
 };
 
 export type PracticaLeccionVista = {
@@ -649,59 +638,83 @@ export type CaminoMateria = {
   componente: number | null;
 };
 
-export type PracticaDelDiaResumen = { pendientes: number; proxima: string | null; firmes: number; total: number };
-
-export type JuegoPregunta =
-  | { tipo: "eleccion"; id: string; texto: string; opciones: string[]; correcta: number; explica: string; leccion: string }
-  | { tipo: "verdad"; id: string; texto: string; verdad: boolean; explica: string; leccion: string };
-export type JuegoVista = { preguntas: JuegoPregunta[]; marcas: { carrera: number | null; racha: number | null }; alcance: string };
-
-export type MedallaPractica = { clave: string; nombre: string; detalle: string; fecha: string };
-
-// ---------------------------------------------------------------- el calendario de los repasos
-
-/** Los días de espera de cada escalón: lo aprendido vuelve a los 1, 3, 7, 15, 30 y 60 días. */
-export const DIAS_PRACTICA = [1, 3, 7, 15, 30, 60] as const;
-/** Desde este escalón, la actividad está firme (se respondió bien después de esperar 30 días). */
-export const ESCALON_FIRME = 5;
-/** Después del último repaso (60 días), la actividad se retira del calendario. */
-export const ESCALON_RETIRADO = 6;
+/**
+ * (24-dic) Lo que muestra «Practicar» de cada materia en que está inscrito: solo lo que cuenta en la nota (la práctica
+ * de cada lección, la práctica final y, ya aprobada, los puntos extra del reto de dominio).
+ */
+export type PracticasDeMateria = {
+  materia: { id: string; titulo: string; nivel: NivelN | null; especialidad: string | null };
+  estado: "en-curso" | "aprobada";
+  /** Entran en la nota de la materia. */
+  cuenta: boolean;
+  /** Las lecciones con práctica, cuántas hizo y cuántas domina (80 o más). */
+  lecciones: number;
+  hechas: number;
+  dominadas: number;
+  /** La nota de prácticas (0–100); null si no hizo ninguna o no cuentan. */
+  nota: number | null;
+  /** Las lecciones que ya terminó y a las que les falta su práctica, en orden. */
+  pendientes: { id: string; n: number; titulo: string }[];
+  /** La práctica final (null si la materia no tiene): cerrada mientras falten lecciones, abierta o hecha. */
+  final: { estado: "cerrada" | "abierta" | "hecha"; mejor: number | null } | null;
+  /** La lección que le toca leer (null si ya las leyó todas o aprobó la materia). */
+  siguiente: { id: string; n: number; titulo: string } | null;
+  /** Con la materia aprobada cursándola: los puntos extra que tiene y los que todavía puede sumar con el reto de dominio. */
+  extra: { tiene: number; puede: number } | null;
+};
+export type MisPracticas = {
+  materias: PracticasDeMateria[];
+  /** Las prácticas que puede hacer ahora en las materias que cursa (las de lección y la final). */
+  pendientes: number;
+};
 
 /**
- * El escalón siguiente de una actividad después de un repaso y los días que espera:
- * - bien (80 % o más): sube un escalón;
- * - a medias (50 a 79 %): repite el escalón;
- * - mal: baja dos escalones y vuelve mañana.
- * `dias` es null cuando la actividad queda retirada.
+ * Las prácticas que cuentan en la nota y se pueden hacer ya en una materia en curso: las de lección que faltan y la
+ * final, si está abierta. (Si la Administración sacó las prácticas de la nota de una materia, ahí no hay nada pendiente.)
  */
-export function siguienteEscalon(escalon: number, puntaje: number): { escalon: number; dias: number | null } {
-  const k = Math.max(0, Math.min(ESCALON_RETIRADO, Math.floor(escalon)));
-  if (puntaje >= 0.8) {
-    const s = Math.min(ESCALON_RETIRADO, k + 1);
-    return { escalon: s, dias: s >= ESCALON_RETIRADO ? null : DIAS_PRACTICA[s] };
-  }
-  if (puntaje >= 0.5) return { escalon: k, dias: DIAS_PRACTICA[Math.min(k, DIAS_PRACTICA.length - 1)] };
-  return { escalon: Math.max(0, k - 2), dias: 1 };
+export const practicasPorHacer = (m: Pick<PracticasDeMateria, "estado" | "cuenta" | "pendientes" | "final">): number =>
+  m.estado === "aprobada" || !m.cuenta ? 0 : m.pendientes.length + (m.final?.estado === "abierta" ? 1 : 0);
+
+/** Lo que toca practicar ahora: una práctica, la final, leer la lección que abre la próxima o, hecho todo, la materia. */
+export type TocaPracticar = {
+  tipo: "practica" | "final" | "leer" | "materia";
+  materia: PracticasDeMateria["materia"];
+  leccion: { id: string; n: number; titulo: string } | null;
+};
+/** Primero en la materia en que va el alumno (`actual`) y después en las demás que cursa; null si no cursa ninguna. */
+export function queToca(materias: PracticasDeMateria[], actual?: string | null): TocaPracticar | null {
+  const cursa = materias.filter((m) => m.estado === "en-curso");
+  const orden = [...cursa.filter((m) => m.materia.id === actual), ...cursa.filter((m) => m.materia.id !== actual)];
+  const con = orden.find((m) => practicasPorHacer(m) > 0);
+  if (con) return con.pendientes.length ? { tipo: "practica", materia: con.materia, leccion: con.pendientes[0] } : { tipo: "final", materia: con.materia, leccion: null };
+  const sigue = orden.find((m) => m.siguiente);
+  if (sigue) return { tipo: "leer", materia: sigue.materia, leccion: sigue.siguiente };
+  return orden.length ? { tipo: "materia", materia: orden[0].materia, leccion: null } : null;
+}
+
+// ---------------------------------------------------------------- cuánto sabe de cada actividad
+
+/** El escalón más alto de una actividad (la recuerda cada vez que le toca en la práctica final). */
+export const ESCALON_MAX = 6;
+
+/**
+ * El escalón de una actividad después de responderla en la práctica final: bien (80 % o más) sube uno; a medias (50 a
+ * 79 %) se queda; mal baja dos. Con él, la práctica final empieza por lo que más le cuesta al alumno.
+ */
+export function siguienteEscalon(escalon: number, puntaje: number): number {
+  const k = Math.max(0, Math.min(ESCALON_MAX, Math.floor(escalon)));
+  if (puntaje >= 0.8) return Math.min(ESCALON_MAX, k + 1);
+  return puntaje >= 0.5 ? k : Math.max(0, k - 2);
 }
 
 /**
- * Intercala la práctica del día: nunca más de `seguidas` actividades de la misma lección una tras otra (si se puede).
- * Respeta el orden de llegada (lo más atrasado primero) dentro de lo posible.
+ * Lo que más le cuesta, primero: lo que falló la última vez que lo hizo, después lo de escalón más bajo y, a igual
+ * escalón, lo que más veces falló. (`azar` desempata, para que la práctica final no sea siempre igual.)
  */
-export function intercalarPorLeccion<T extends { leccion: string }>(lista: T[], max: number, seguidas: number = PRACTICAS.seguidasMismaLeccion): T[] {
-  const quedan = [...lista];
-  const out: T[] = [];
-  while (out.length < max && quedan.length) {
-    const ultimas = out.slice(-seguidas).map((x) => x.leccion);
-    const repetiria = ultimas.length === seguidas && ultimas.every((l) => l === ultimas[0]);
-    let i = 0;
-    if (repetiria) {
-      const j = quedan.findIndex((x) => x.leccion !== ultimas[0]);
-      i = j >= 0 ? j : 0;
-    }
-    out.push(quedan.splice(i, 1)[0]);
-  }
-  return out;
+export function porLoQueCuesta<T extends { fallosSeguidos: number; escalon: number; fallos: number; azar: number }>(lista: T[]): T[] {
+  return [...lista].sort(
+    (a, b) => Number(b.fallosSeguidos > 0) - Number(a.fallosSeguidos > 0) || a.escalon - b.escalon || b.fallos - a.fallos || a.azar - b.azar,
+  );
 }
 
 // ---------------------------------------------------------------- el nivel de fuego (6-dic)
@@ -758,11 +771,13 @@ export function estrellasDe(guiada: boolean, mejor: number | null): number {
   return 1;
 }
 
-/** El estado de un objetivo: lo que sacó en la mejor práctica que cuenta y si sus actividades ya están firmes. */
-export function estadoObjetivo(guiada: boolean, pctMejor: number | null, firmes: boolean): EstadoObjetivo {
-  if (!guiada) return "nuevo";
-  if (pctMejor == null || pctMejor < PRACTICAS.domina) return "aprendiendo";
-  return firmes ? "firme" : "dominado";
+/** Un paso sale bien si se acierta entero; «Explícalo» también con 80 o más (su nota es de 0 a 100). */
+export const pasoBien = (puntaje: number, pieza: string) => puntaje >= 0.999 || (pieza === "explica" && puntaje >= 0.8);
+
+/** El estado de un objetivo: lo que sacó en su mejor práctica de la lección. */
+export function estadoObjetivo(hecha: boolean, pctMejor: number | null): EstadoObjetivo {
+  if (!hecha) return "nuevo";
+  return pctMejor == null || pctMejor < PRACTICAS.domina ? "aprendiendo" : "dominado";
 }
 
 /** La nota de un intento (0–100): el promedio de sus actividades calificables. */
@@ -833,8 +848,7 @@ export const MEDALLAS_PRACTICA: Record<string, { nombre: string; detalle: string
   "explica-50": { nombre: "Lo sabe explicar", detalle: "Cincuenta respuestas con tus palabras con 80 o más." },
   "perfectas-10": { nombre: "Diez lecciones perfectas", detalle: "Diez lecciones con las tres estrellas." },
   dominada: { nombre: "Materia dominada", detalle: "Todas las lecciones de una materia con dos estrellas o más." },
-  firme: { nombre: "Materia firme", detalle: "Todo lo de una materia lo recuerdas después de 30 días." },
-  mision: { nombre: "Misión cumplida", detalle: "La misión de una materia con 80 o más." },
+  mision: { nombre: "Misión cumplida", detalle: "La práctica final de una materia con 80 o más." },
 };
 
 /** El nombre de una medalla por su clave («dominada:n1-salvacion» → «Materia dominada»). */

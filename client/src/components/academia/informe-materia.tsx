@@ -18,7 +18,6 @@ const OBJETIVO: Record<NonNullable<LeccionInforme["practica"]>["objetivos"][numb
   nuevo: { nombre: "Nuevo", color: "bg-muted text-muted-foreground" },
   aprendiendo: { nombre: "Aprendiendo", color: "bg-ac-casi-f text-ac-casi-t" },
   dominado: { nombre: "Dominado", color: "bg-ac-bien-f text-ac-bien-t" },
-  firme: { nombre: "Firme", color: "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white" },
 };
 
 /** De abrirla a terminarla: si fue el mismo día, cuánto pasó; si no, cuántos días después. */
@@ -222,24 +221,18 @@ function Contenido({ r }: { r: InformeMateria }) {
         </section>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 text-sm">
+      <div className="text-sm">
         <section className="rounded-xl border border-border p-3">
           <h4 className="font-semibold">Versículo de memoria</h4>
           {r.versiculo ? (
             <p className="text-muted-foreground mt-1">
               {r.versiculo.ref}: {r.versiculo.aprendido ? `lo aprendió el ${fechaCorta(r.versiculo.aprendido)}` : "todavía no lo aprende"}
-              {r.versiculo.dominado ? ` y lo domina desde el ${fechaCorta(r.versiculo.dominado)}` : ""} · {r.versiculo.intentos} {r.versiculo.intentos === 1 ? "intento" : "intentos"}
+              {" · "}{r.versiculo.intentos} {r.versiculo.intentos === 1 ? "intento" : "intentos"}
               {r.versiculo.puntaje != null ? ` · mejor puntaje ${r.versiculo.puntaje}` : ""}
             </p>
           ) : (
             <p className="text-muted-foreground mt-1">Todavía no lo practicó.</p>
           )}
-        </section>
-        <section className="rounded-xl border border-border p-3">
-          <h4 className="font-semibold">Repaso del día</h4>
-          <p className="text-muted-foreground mt-1">
-            {r.repasoDia.total ? `${r.repasoDia.dominadas} de ${r.repasoDia.total} preguntas dominadas · ${r.repasoDia.aciertos} aciertos y ${r.repasoDia.fallos} fallos` : "Todavía no repasó preguntas de esta materia."}
-          </p>
         </section>
       </div>
       {!r.completo && <p className="text-xs text-muted-foreground">El texto de cada pregunta, lo que respondió y sus reflexiones los ve solo la Administración.</p>}

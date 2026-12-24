@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   REPRODUCTOR,
-  type CaminoMateria, type Devolucion, type IntentoVista, type JuegoVista, type MedallaPractica, type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica,
+  type CaminoMateria, type Devolucion, type IntentoVista, type MisPracticas, type PracticaLeccionVista, type RespuestaPractica,
   type ResultadoPractica,
 } from "@shared/practicas";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
@@ -25,19 +25,15 @@ export function useCamino(materiaId: string | undefined) {
   });
 }
 
-export function useResumenDelDia(activo = true) {
-  return useQuery<PracticaDelDiaResumen, ErrorAcademia>({
-    queryKey: ["practicas", "dia", "resumen"],
-    queryFn: () => pedir("GET", "/api/academia/practicas/dia/resumen"),
-    enabled: activo,
-    retry: false,
-  });
-}
-
-export function useMedallas(activo = true) {
-  return useQuery<{ medallas: MedallaPractica[]; posibles: number }, ErrorAcademia>({
-    queryKey: ["practicas", "medallas"],
-    queryFn: () => pedir("GET", "/api/academia/practicas/medallas"),
+/**
+ * (24-dic) Las prácticas que cuentan, materia por materia, y cuántas puede hacer ya (el número rojo de «Practicar»).
+ * Su clave empieza por «academia» para ponerse al día con todo lo demás: al terminar una lección, una práctica o al
+ * inscribirse en una materia.
+ */
+export function useMisPracticas(activo = true) {
+  return useQuery<MisPracticas, ErrorAcademia>({
+    queryKey: ["academia", "mis-practicas"],
+    queryFn: () => pedir("GET", "/api/academia/practicas/mias"),
     enabled: activo,
     retry: false,
   });
@@ -50,7 +46,6 @@ export const empezarReto = (leccionId: string) =>
   pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/reto`, {});
 export const empezarMision = (materiaId: string) =>
   pedir<IntentoVista>("POST", `/api/academia/practicas/materia/${encodeURIComponent(materiaId)}/mision`, { reproductor: REPRODUCTOR });
-export const practicaDelDia = () => pedir<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }>("GET", `/api/academia/practicas/dia?reproductor=${REPRODUCTOR}`);
 // (`clave`: la de esta respuesta; si se reenvía porque se cortó la señal, el servidor devuelve la misma devolución)
 export const responder = (intento: number, n: number, respuesta: RespuestaPractica, clave?: string) =>
   pedir<Devolucion>("POST", `/api/academia/practicas/intento/${intento}/responder`, { n, respuesta, ...(clave ? { clave } : {}) });
@@ -95,6 +90,3 @@ export async function conReintentos<T>(hacer: () => Promise<T>, alEsperar: (esta
 }
 export const pedirPista = (intento: number, n: number) => pedir<{ apoyo: string }>("POST", `/api/academia/practicas/intento/${intento}/pista`, { n });
 export const terminarIntento = (intento: number) => pedir<ResultadoPractica>("POST", `/api/academia/practicas/intento/${intento}/terminar`, {});
-export const cargarJuego = (materia?: string | null) => pedir<JuegoVista>("GET", `/api/academia/practicas/juego${materia ? `?materia=${encodeURIComponent(materia)}` : ""}`);
-export const guardarMarca = (juego: "carrera" | "racha", puntos: number, materia?: string | null) =>
-  pedir<{ mejor: number; nueva: boolean }>("POST", "/api/academia/practicas/juego/marca", { juego, puntos, materia: materia ?? null });
