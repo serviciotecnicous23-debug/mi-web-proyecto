@@ -26,6 +26,13 @@ async function comprobarSesionEnLaRadio(queryClient: QueryClient, toast: ReturnT
   });
 }
 
+/** Lo que no dejó crear la cuenta. Con `campo`, el formulario lo dice ahí mismo; `sugerencia` es un usuario libre. */
+export class ErrorRegistro extends Error {
+  constructor(mensaje: string, readonly campo?: string, readonly sugerencia?: string) {
+    super(mensaje);
+  }
+}
+
 export function useAuth() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -58,7 +65,7 @@ export function useAuth() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData([RUTAS.auth.me], data);
-      toast({ title: "¡Bienvenido!", description: `Sesión iniciada como ${data.username}` });
+      toast({ title: "¡Hola de nuevo!", description: `Entraste como ${data.username}.` });
       void comprobarSesionEnLaRadio(queryClient, toast);
     },
     onError: (error) => {
@@ -76,27 +83,22 @@ export function useAuth() {
       });
       const responseData = await res.json();
       if (!res.ok) {
-        throw new Error(responseData.message || "Error en el registro");
+        throw new ErrorRegistro(responseData.message || "Error en el registro", responseData.campo, responseData.sugerencia);
       }
       return responseData;
     },
     onSuccess: (data) => {
       queryClient.setQueryData([RUTAS.auth.me], data);
-      if (data.pending) {
-        toast({
-          title: "¡Bienvenido!",
-          description: data.email
-            ? "Tu cuenta ya está lista: puedes inscribirte en la academia y empezar a estudiar. Te enviamos un correo para verificar tu dirección (revisa también spam)."
-            : "Tu cuenta ya está lista: puedes inscribirte en la academia y empezar a estudiar.",
-          duration: 8000,
-        });
-      } else {
-        toast({ title: "Bienvenido!", description: "Cuenta creada exitosamente" });
-      }
+      toast({
+        title: "¡Tu cuenta está lista!",
+        description: `Tu usuario es ${data.username}. También puedes entrar con tu correo.`,
+        duration: 8000,
+      });
       void comprobarSesionEnLaRadio(queryClient, toast);
     },
     onError: (error) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      if (error instanceof ErrorRegistro && error.campo) return;
+      toast({ title: "No se pudo crear la cuenta", description: error.message, variant: "destructive" });
     },
   });
 

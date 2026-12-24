@@ -124,3 +124,29 @@ portada; «Para hoy» salió del salón.
 5. Las especialidades y cómo se estudia.
 
 El orden lo vigila `server/academia-orden-paginas.test.ts`.
+
+## La bienvenida: de la web a la primera lección (24-dic-2026)
+
+Pedido de Luis: que quien entra con el enlace de inicio pueda ingresar o crear su usuario fácil, con lo básico a la
+vista; que vea «Regístrate para participar en la academia», y que lo próximo que vea al registrarse sea su inscripción.
+
+**El camino, en cuatro pasos a la vista** (`<Recorrido>`, `components/academia/recorrido.tsx`): Tu cuenta → Tus datos →
+Confirmar → Tu materia.
+
+- **Inicio de la web, para una visita** (`components/home/PortadaVisita.tsx`): en la primera pantalla del teléfono, la
+  marca en una línea, la tarjeta de la academia con el botón dorado a `/registro` y «Ya tengo cuenta: entrar». Después lo
+  esencial de la web en una sola lista, la agenda, la radio y quiénes somos. Con la academia cerrada, la tarjeta invita a
+  crear la cuenta. Las áreas del ministerio están en `/bienvenida`.
+- **Registro** (`pages/auth.tsx`): nombre, correo, teléfono, país (propuesto por la zona horaria, `lib/pais-probable.ts`),
+  usuario (propuesto con el nombre, `lib/usuario-sugerido.ts`) y contraseña. Si el usuario propuesto está ocupado, se usa
+  el libre que da el servidor; si lo escribió la persona, se le ofrece. El tipo de cuenta es una línea al final: por
+  defecto, «Miembro».
+- **Entrar** sirve con el usuario o con el correo.
+- **Después de registrarse** (`trasRegistrarse`, `lib/login-redirect.ts`): a la inscripción, salvo que viniera de otra
+  parte de la web (una clase, los juegos, la Biblia), donde sigue.
+- **Inscripción** (`pages/academia-inscripcion.tsx`): solo lo obligatorio a la vista, y el resto en «Agregar más datos»;
+  el compromiso y la confirmación van en una sola página; al final sale la primera materia con «Inscribirme y empezar».
+- **Hoy**, el inicio de la web con cuenta (`components/home/MemberToday.tsx`): la primera tarjeta es siempre el siguiente
+  paso en la academia (`GET /api/academia/inicio`, `shared/academia-inicio.ts`): inscribirse, elegir la materia o seguir
+  la lección en la que quedó.
+- Los textos no suponen si es hombre o mujer: «Te damos la bienvenida», «Ya eres parte de la academia».

@@ -26,6 +26,9 @@ const VISITOR_TABS: Tab[] = [
   { href: "/juegos", label: "Juegos", icon: Gamepad2, testId: "tab-juegos" },
   { href: "/en-vivo", label: "En vivo", icon: Video, testId: "tab-en-vivo" },
 ];
+// (24-dic) con la academia abierta, quien no tiene cuenta también la tiene a mano; «En vivo» queda en «Más»
+const TAB_ACADEMIA_VISITA: Tab = { href: "/academia", label: "Academia", icon: GraduationCap, testId: "tab-academia" };
+const VISITOR_TABS_ACADEMIA: Tab[] = [VISITOR_TABS[0], TAB_ACADEMIA_VISITA, ...VISITOR_TABS.slice(1, 4)];
 
 const MEMBER_TABS: Tab[] = [
   { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" },
@@ -46,7 +49,7 @@ export function MobileTabBar() {
   const [location] = useLocation();
   const { user } = useAuth();
   const conLaAcademia = useAcademiaVisible();
-  const tabs = user ? (conLaAcademia ? MEMBER_TABS.map((t) => (t.testId === "tab-clases" ? TAB_ACADEMIA : t)) : MEMBER_TABS) : VISITOR_TABS;
+  const tabs = user ? (conLaAcademia ? MEMBER_TABS.map((t) => (t.testId === "tab-clases" ? TAB_ACADEMIA : t)) : MEMBER_TABS) : conLaAcademia ? VISITOR_TABS_ACADEMIA : VISITOR_TABS;
   // dentro de la radio la barra sobra (la radio pone la suya)
   const oculta = enLaRadio() || SIN_BARRA.some((p) => location === p || location.startsWith(p + "/"));
 

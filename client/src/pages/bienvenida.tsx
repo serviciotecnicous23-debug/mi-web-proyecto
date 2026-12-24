@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import {
   ArrowDown, ArrowRight, BookOpen, Calendar, Check, Church, Clock, Flame, Globe, GraduationCap,
-  HandHeart, Headphones, Heart, MapPin, MessageCircle, Radio, Sparkles, UserPlus, Users, Video,
+  HandHeart, HandHelping, Headphones, Heart, MapPin, Megaphone, MessageCircle, Radio, Sparkles, Tent, UserPlus, Users, Video,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,16 @@ const QUIENES = [
   },
 ];
 
+/** Las áreas del ministerio (hasta el 24-dic estaban en la portada). */
+const AREAS = [
+  { icon: Megaphone, titulo: "Evangelismo y alcance", texto: "El mensaje de salvación en plazas, hogares y comunidades. El corazón del ministerio desde el primer día." },
+  { icon: Radio, titulo: "Medios digitales", texto: "Radio, pódcast, YouTube y redes llevando el evangelio a todo lugar." },
+  { icon: HandHelping, titulo: "Obras sociales", texto: "Ayuda humanitaria, jornadas comunitarias y apoyo a los más necesitados." },
+  { icon: GraduationCap, titulo: "Formación de líderes", texto: "La academia, el discipulado y la capacitación de obreros fieles." },
+  { icon: Tent, titulo: "Retiros y encuentros", texto: "Vigilias, campamentos, congresos y tiempos de avivamiento." },
+  { icon: Globe, titulo: "Misiones", texto: "Expansión del ministerio a nuevas naciones y culturas." },
+];
+
 const ENCUENTRAS = [
   { href: "/biblioteca", icon: BookOpen, titulo: "Biblia en línea", texto: "Lee en RV1960, NTV, LBLA y RV1909 desde cualquier dispositivo.", conCuenta: false },
   { href: "/en-vivo", icon: Video, titulo: "Cultos en vivo", texto: "Adoración y enseñanza transmitidas cada semana.", conCuenta: false },
@@ -85,7 +95,7 @@ const PREGUNTAS = [
     id: "cuenta",
     pregunta: "¿Necesito crear una cuenta?",
     respuesta:
-      "Para escuchar la radio, leer la Biblia, ver los cultos en vivo o escribirnos, no. La cuenta (gratis) es para inscribirte en clases, seguir planes de lectura, unirte al Club de lectura y participar en la comunidad. Un líder del ministerio la aprueba para cuidar a todos.",
+      "Para escuchar la radio, leer la Biblia, ver los cultos en vivo o escribirnos, no. La cuenta (gratis) es para estudiar en la academia, que se abre al instante, y para participar en la comunidad y el Club de lectura, que se abren cuando la Administración la aprueba.",
   },
   {
     id: "oracion",
@@ -275,6 +285,16 @@ export default function Bienvenida() {
             ))}
           </div>
 
+          <h3 className="mt-12 mb-4 font-display text-2xl font-bold">En qué servimos</h3>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="bienvenida-areas">
+            {AREAS.map((a) => (
+              <li key={a.titulo} className="glass-card flex items-start gap-3 p-4">
+                <a.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <span><b className="block">{a.titulo}</b> <span className="text-sm text-muted-foreground">{a.texto}</span></span>
+              </li>
+            ))}
+          </ul>
+
           <div className="mt-8 grid gap-3 md:grid-cols-2">
             <p className="glass-card px-5 py-4 flex items-start gap-3 text-sm">
               <MapPin className="w-5 h-5 shrink-0 text-primary mt-0.5" />
@@ -360,19 +380,6 @@ export default function Bienvenida() {
           <ol className="grid gap-5 md:grid-cols-3" data-testid="bienvenida-pasos">
             <li className="glass-card gradient-ring p-7 flex flex-col">
               <span className="accent-serif fire-text text-5xl leading-none">01</span>
-              <h3 className="font-display font-bold uppercase tracking-wide text-lg mt-4 mb-2">Sigue escuchando</h3>
-              <p className="text-sm text-muted-foreground flex-1">
-                La radio está al aire las 24 horas con adoración, alabanza y prédicas. Gratis y sin cuenta.
-              </p>
-              <Link href="/radio" className="mt-6">
-                <Button variant="outline" className="btn-fire-glow w-full">
-                  <Radio className="w-4 h-4 mr-2" /> Escuchar la radio
-                </Button>
-              </Link>
-            </li>
-
-            <li className="glass-card gradient-ring p-7 flex flex-col">
-              <span className="accent-serif fire-text text-5xl leading-none">02</span>
               {user ? (
                 <>
                   <h3 className="font-display font-bold uppercase tracking-wide text-lg mt-4 mb-2">Ya tienes tu cuenta</h3>
@@ -389,18 +396,30 @@ export default function Bienvenida() {
                 </>
               ) : (
                 <>
-                  <h3 className="font-display font-bold uppercase tracking-wide text-lg mt-4 mb-2">Crea tu cuenta gratis</h3>
+                  <h3 className="font-display font-bold uppercase tracking-wide text-lg mt-4 mb-2">Regístrate en la academia</h3>
                   <p className="text-sm text-muted-foreground flex-1">
-                    Con tu cuenta te inscribes en clases, sigues planes de lectura y participas en la comunidad. Un líder
-                    del ministerio la aprueba para cuidar a todos.
+                    Crea tu cuenta gratis, inscríbete en un minuto y empieza tu primera lección hoy mismo.
                   </p>
                   <Link href="/registro" className="mt-6">
-                    <Button className="fire-btn-primary w-full" data-testid="bienvenida-registro">
-                      <UserPlus className="w-4 h-4 mr-2" /> Crear mi cuenta
+                    <Button className="fire-btn-primary w-full min-h-12" data-testid="bienvenida-registro">
+                      <UserPlus className="w-4 h-4 mr-2" /> Registrarme
                     </Button>
                   </Link>
                 </>
               )}
+            </li>
+
+            <li className="glass-card gradient-ring p-7 flex flex-col">
+              <span className="accent-serif fire-text text-5xl leading-none">02</span>
+              <h3 className="font-display font-bold uppercase tracking-wide text-lg mt-4 mb-2">Sigue escuchando</h3>
+              <p className="text-sm text-muted-foreground flex-1">
+                La radio está al aire las 24 horas con adoración, alabanza y prédicas. Gratis y sin cuenta.
+              </p>
+              <Link href="/radio" className="mt-6">
+                <Button variant="outline" className="btn-fire-glow w-full min-h-12">
+                  <Radio className="w-4 h-4 mr-2" /> Escuchar la radio
+                </Button>
+              </Link>
             </li>
 
             <li className="glass-card gradient-ring p-7 flex flex-col">

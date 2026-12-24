@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { RUTAS } from "@shared/rutas-livianas";
 import type { ClubSummary } from "@shared/club";
+import type { InicioAcademia } from "@shared/academia-base";
 
 class AuthError extends Error {}
 
@@ -39,6 +40,20 @@ export function useEvents() {
       if (!res.ok) throw new Error("Error al obtener eventos");
       return res.json();
     },
+  });
+}
+
+/** Lo que sigue para la persona en la academia: inscribirse, elegir su materia o seguir su lección. */
+export function useInicioAcademia(activo: boolean) {
+  return useQuery<InicioAcademia>({
+    queryKey: ["academia", "inicio"],
+    queryFn: async () => {
+      const res = await fetch("/api/academia/inicio", { credentials: "include" });
+      if (!res.ok) throw new Error("Error al obtener tu avance");
+      return res.json();
+    },
+    enabled: activo,
+    retry: false,
   });
 }
 
