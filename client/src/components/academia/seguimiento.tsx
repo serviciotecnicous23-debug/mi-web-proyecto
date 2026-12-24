@@ -1,6 +1,6 @@
 // Piezas del panel de seguimiento y del expediente: indicadores, barras, medidores, el estatus, la tabla de materias, el
-// registro de actividad y el expediente (kárdex). Las barras van en un solo tono (naranja 600, validado en claro y en
-// oscuro), con el riel de los medidores en un tono más claro del mismo naranja; los números van en el color del texto.
+// registro de actividad y el expediente (kárdex). Las barras van en un solo tono (--ac-dato, en academia.css: con
+// contraste de sobra en claro y en oscuro), con el riel de los medidores más claro; los números, en el color del texto.
 import { Link } from "wouter";
 import { Award, BookOpen, CheckCircle2, ClipboardCheck, GraduationCap, PauseCircle, UserCheck, UserPlus, UserX, Star } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno, type EstatusVista } from "@shared/academia-base";
@@ -52,7 +52,7 @@ export function Barras({ titulo, filas, vacio = "Todavía no hay datos.", testId
     <>
       <span className="truncate">{f.nombre}</span>
       <span className="block h-3" aria-hidden="true">
-        {f.n > 0 && <span className="block h-3 rounded-r-[4px] bg-ac-pri" style={{ width: `${Math.max(2, (100 * f.n) / tope)}%` }} />}
+        {f.n > 0 && <span className="block h-3 rounded-r-[4px] bg-ac-dato" style={{ width: `${Math.max(2, (100 * f.n) / tope)}%` }} />}
       </span>
       <span className="tabular-nums text-right">{numero(f.n)}</span>
     </>
@@ -87,7 +87,7 @@ export function Medidor({ valor, de = 100, etiqueta }: { valor: number; de?: num
   const pct = de > 0 ? Math.max(0, Math.min(100, (100 * valor) / de)) : 0;
   return (
     <span className="block h-2.5 w-full min-w-16 rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={etiqueta} title={etiqueta}>
-      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-pri" style={{ width: `${pct}%` }} />}
+      {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-dato" style={{ width: `${pct}%` }} />}
     </span>
   );
 }

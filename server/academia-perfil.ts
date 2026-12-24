@@ -69,7 +69,7 @@ function indicePreguntas(): Map<string, InfoPregunta> {
 }
 
 /** Si un intento aprobó: el integral pide 75; la suficiencia, 85 en la objetiva y 75 en la escrita; lo demás, 70. */
-function aproboIntento(clave: string, r: { nota: unknown; objetiva?: unknown; escrita?: unknown }): boolean {
+export function aproboIntento(clave: string, r: { nota: unknown; objetiva?: unknown; escrita?: unknown }): boolean {
   const tipo = tipoDeClave(clave);
   const nota = Number(r.nota);
   if (tipo === "integral") return nota >= APRUEBA_INTEGRAL;
@@ -78,7 +78,7 @@ function aproboIntento(clave: string, r: { nota: unknown; objetiva?: unknown; es
 }
 
 /** El título de un examen por su clave. */
-function tituloExamen(clave: string): string {
+export function tituloExamen(clave: string): string {
   const [ref] = clave.split(":");
   const tipo = tipoDeClave(clave);
   if (tipo === "integral") return `Examen integral del Nivel ${ref.replace("nivel-", "")}`;

@@ -1,52 +1,49 @@
 // El panel de la academia (server/academia-direccion.ts; docs/academia-panel.md). Siete secciones, pensadas primero para
 // el teléfono: Inicio (lo que te toca, las cifras, quiénes necesitan ayuda y las tendencias), Pendientes (aprobar y
-// revisar), Alumnos, Materias (su seguimiento y su revisión doctrinal, con «Aprobar» en cada una) e Historial. Cada rol
-// ve lo que le toca (shared/academia-permisos.ts): solo el administrador administra; el equipo del ministerio y las
-// iglesias aliadas solo consultan (las iglesias, a los alumnos de su iglesia).
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+// revisar), Alumnos (la tabla de clasificación, con el seguimiento de cada uno en su «ojito»: components/academia/direccion),
+// Materias (su seguimiento y su revisión doctrinal, con «Aprobar» en cada una) e Historial. Cada rol ve lo que le toca
+// (shared/academia-permisos.ts): solo el administrador administra; el equipo del ministerio y las iglesias aliadas solo
+// consultan (las iglesias, a los alumnos de su iglesia).
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Search, Shirt, ShieldCheck, SlidersHorizontal, Users,
+  AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Shirt, ShieldCheck, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
-import { NOMBRE_ACADEMIA, NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
+import { NOMBRE_ACADEMIA } from "@shared/academia-base";
 import { CAPACIDADES, ROLES_ACADEMIA, revisaLoSuyo, rolAcademia, textoCelda } from "@shared/academia-permisos";
 import { useArea } from "@/components/academia/area";
-import type { ActividadItem, AlumnoFila, DireccionResumen } from "@shared/academia-direccion";
+import type { ActividadItem, DireccionResumen } from "@shared/academia-direccion";
 import {
   useAcompanar,
-  cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionAlumnos, useDireccionResumen, useHistorial, useRevision, type ReporteCsv,
+  cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionResumen, useHistorial, useRevision, type ReporteCsv,
 } from "@/components/academia/api";
 import { MarcaLoSuyo, TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
 import { ActividadesPorConfirmar } from "@/components/academia/actividades-panel";
 import { Cargando } from "@/components/academia/ui";
-import { ChipEstatus, ListaActividad, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
+import { ListaActividad, hace, numero } from "@/components/academia/seguimiento";
 import { ActividadYDatos, Cifras, LoQueTeToca, NecesitanAyuda, Tendencias, type IrA } from "@/components/academia/panel-inicio";
 import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/components/academia/panel-materias";
 import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
+import { TablaAlumnos, type FiltroAlumnos } from "@/components/academia/direccion/tabla-alumnos";
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
 // (17-dic) la galería de los personajes vivos en 2D, con la llama propuesta, encima del banco del 3D
 const PersonajesVivos = lazy(() => import("@/components/admin/personajes-vivos"));
 
-const ORDEN_ESTATUS: EstatusAlumno[] = ["aspirante", "activo", "pausa", "egresado", "graduado", "retirado"];
-const SELECT =
-  "h-11 w-full rounded-md border border-input bg-background px-3 text-[16px] sm:text-sm ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 /** Los enlaces dentro del panel (en el área de quien mira: administración, maestro o «Mi iglesia»). */
 function useEnlaces() {
   const { base } = useArea();
   return { alumno: (id: number) => `${base}/alumno/${id}`, materia: (id: string) => `${base}/materia/${id}`, contenido: (id: string) => `${base}/contenido/${id}` };
 }
-const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const REPORTES: { archivo: ReporteCsv; texto: string }[] = [
   { archivo: "alumnos.csv", texto: "Los alumnos" },
@@ -142,196 +139,6 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
       )}
       {error && <p className="text-sm text-ac-mal-t mt-3" role="alert">{error}</p>}
     </section>
-  );
-}
-
-/** El orden de la lista de alumnos. */
-type OrdenAlumnos = "recientes" | "actividad" | "nombre" | "aprobadas" | "lecciones";
-const ORDENES: { id: OrdenAlumnos; texto: string }[] = [
-  { id: "recientes", texto: "Los inscritos más recientes" },
-  { id: "actividad", texto: "Actividad más reciente" },
-  { id: "nombre", texto: "Nombre (A a Z)" },
-  { id: "aprobadas", texto: "Más materias aprobadas" },
-  { id: "lecciones", texto: "Más lecciones completadas" },
-];
-/** Los filtros de la lista de alumnos: las cifras y las barras del inicio llevan a la lista ya filtrada. */
-export type FiltroAlumnos = { texto?: string; estatus?: string; materia?: string; iglesia?: string; pais?: string; orden?: OrdenAlumnos; conAlertas?: boolean };
-
-function AlertasDeFila({ a }: { a: AlumnoFila }) {
-  if (!a.alertas) return null;
-  return (
-    <span className="inline-flex items-center gap-2 text-xs" title={a.alertas.titulos.join(" · ")}>
-      {a.alertas.alta > 0 && <span className="inline-flex items-center gap-1 text-ac-mal-t"><AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.alta}<span className="sr-only"> para atender pronto</span></span>}
-      {a.alertas.media > 0 && <span className="inline-flex items-center gap-1 text-ac-pri-texto"><AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />{a.alertas.media}<span className="sr-only"> para mirar</span></span>}
-    </span>
-  );
-}
-
-function Alumnos({ resumen, inicial }: { resumen: DireccionResumen; inicial?: FiltroAlumnos | null }) {
-  const enlaces = useEnlaces();
-  const q = useDireccionAlumnos();
-  const [texto, setTexto] = useState(inicial?.texto ?? "");
-  const [estatus, setEstatus] = useState(inicial?.estatus ?? "");
-  const [materia, setMateria] = useState(inicial?.materia ?? "");
-  const [iglesia, setIglesia] = useState(inicial?.iglesia ?? "");
-  const [pais, setPais] = useState(inicial?.pais ?? "");
-  const [orden, setOrden] = useState<OrdenAlumnos>(inicial?.orden ?? "recientes");
-  const [conAlertas, setConAlertas] = useState(!!inicial?.conAlertas);
-  const [verFiltros, setVerFiltros] = useState(false);
-  const lista = q.data?.alumnos ?? [];
-  const contacto = !!q.data?.puede.contacto;
-  const filtrados = useMemo(() => {
-    const t = sinTildes(texto.trim());
-    const out = lista.filter(
-      (a) =>
-        (!t || sinTildes([a.nombre, a.matricula, a.correo ?? "", a.telefono ?? "", a.iglesia, a.ciudad].join(" ")).includes(t)) &&
-        (!estatus || a.estatus.clave === estatus) &&
-        (!materia || a.enCurso.includes(materia)) &&
-        (!iglesia || (a.iglesia || "Sin iglesia") === iglesia) &&
-        (!pais || a.pais === pais) &&
-        (!conAlertas || !!a.alertas),
-    );
-    const por: Record<OrdenAlumnos, (a: AlumnoFila, b: AlumnoFila) => number> = {
-      recientes: (a, b) => b.desde.localeCompare(a.desde),
-      actividad: (a, b) => b.ultima.localeCompare(a.ultima),
-      nombre: (a, b) => a.nombre.localeCompare(b.nombre, "es"),
-      aprobadas: (a, b) => b.aprobadas - a.aprobadas || b.lecciones - a.lecciones,
-      lecciones: (a, b) => b.lecciones - a.lecciones || b.aprobadas - a.aprobadas,
-    };
-    return out.sort(por[orden]);
-  }, [lista, texto, estatus, materia, iglesia, pais, orden, conAlertas]);
-  const activos = [estatus, materia, iglesia, pais].filter(Boolean).length;
-  const conFiltros = !!(texto || activos || conAlertas);
-  const limpiar = () => { setTexto(""); setEstatus(""); setMateria(""); setIglesia(""); setPais(""); setConAlertas(false); };
-  const cuantosConAlertas = lista.filter((a) => !!a.alertas).length;
-  if (q.isLoading) return <p className="text-muted-foreground">Cargando a los alumnos…</p>;
-  if (q.error) return <p className="text-sm text-ac-mal-t">{q.error.message}</p>;
-  return (
-    <div className="space-y-3 pb-24" data-testid="direccion-alumnos">
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-3.5 text-muted-foreground" aria-hidden="true" />
-          <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={contacto ? "Buscar por nombre, matrícula, correo o teléfono" : "Buscar por nombre o matrícula"} className="pl-9 h-11 text-[16px] sm:text-sm" aria-label="Buscar alumnos" data-testid="alumnos-buscar" />
-        </div>
-        <Button variant={verFiltros || activos ? "default" : "outline"} className={`h-11 gap-2 ${verFiltros || activos ? "fire-btn-primary" : ""}`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros} data-testid="alumnos-filtros">
-          <SlidersHorizontal className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Filtros</span>{activos ? ` (${activos})` : ""}
-        </Button>
-      </div>
-      {verFiltros && (
-        <div className="glass-card p-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <select className={SELECT} value={estatus} onChange={(e) => setEstatus(e.target.value)} aria-label="Filtrar por estatus" data-testid="alumnos-estatus">
-            <option value="">Todos los estatus</option>
-            {ORDEN_ESTATUS.map((k) => <option key={k} value={k}>{NOMBRE_ESTATUS[k]}</option>)}
-          </select>
-          <select className={SELECT} value={materia} onChange={(e) => setMateria(e.target.value)} aria-label="Filtrar por materia en curso">
-            <option value="">Cursando cualquier materia</option>
-            {resumen.materias.filter((m) => m.enCurso > 0 || m.titulo === materia).map((m) => <option key={m.id} value={m.titulo}>{m.titulo}</option>)}
-          </select>
-          <select className={SELECT} value={iglesia} onChange={(e) => setIglesia(e.target.value)} aria-label="Filtrar por iglesia" data-testid="alumnos-iglesia">
-            <option value="">Todas las iglesias</option>
-            {resumen.iglesias.map((x) => <option key={x.nombre} value={x.nombre}>{x.nombre}</option>)}
-          </select>
-          <select className={SELECT} value={pais} onChange={(e) => setPais(e.target.value)} aria-label="Filtrar por país" data-testid="alumnos-pais">
-            <option value="">Todos los países</option>
-            {resumen.paises.map((x) => <option key={x.nombre} value={x.nombre}>{x.nombre}</option>)}
-          </select>
-          <select className={SELECT} value={orden} onChange={(e) => setOrden(e.target.value as OrdenAlumnos)} aria-label="Ordenar la lista" data-testid="alumnos-orden">
-            {ORDENES.map((o) => <option key={o.id} value={o.id}>{o.texto}</option>)}
-          </select>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setConAlertas((v) => !v)}
-          aria-pressed={conAlertas}
-          className={`rounded-full px-3.5 h-10 text-sm border transition-colors inline-flex items-center gap-1.5 ${conAlertas ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
-          data-testid="alumnos-con-alertas"
-        >
-          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Necesitan ayuda ({numero(cuantosConAlertas)})
-        </button>
-        <p className="text-sm text-muted-foreground" data-testid="alumnos-cuantos">
-          {filtrados.length === lista.length ? `${numero(lista.length)} ${lista.length === 1 ? "alumno" : "alumnos"}` : `${numero(filtrados.length)} de ${numero(lista.length)}`}
-        </p>
-        {conFiltros && <Button variant="ghost" size="sm" className="h-10" onClick={limpiar} data-testid="alumnos-limpiar">Quitar los filtros</Button>}
-      </div>
-
-      {!filtrados.length && (
-        <p className="glass-card p-6 text-center text-sm text-muted-foreground">{lista.length ? "Nadie coincide con la búsqueda." : "Todavía no hay alumnos inscritos. Cuando alguien se inscriba en la academia, aparecerá aquí con su avance."}</p>
-      )}
-
-      {/* en el teléfono: una tarjeta por alumno */}
-      <ul className="space-y-2 md:hidden" data-testid="tarjetas-alumnos">
-        {filtrados.map((a) => (
-          <li key={a.userId}>
-            <Link href={enlaces.alumno(a.userId)} className="block glass-card p-4 border border-transparent hover:border-ac-pri transition">
-              <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="block font-semibold leading-snug">{a.nombre}</span>
-                  <span className="block text-xs text-muted-foreground">{[a.matricula, a.pais, a.iglesia].filter(Boolean).join(" · ")}</span>
-                </span>
-                <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
-              </span>
-              <span className="mt-2 flex flex-wrap items-center gap-2">
-                <ChipEstatus e={a.estatus} />
-                <AlertasDeFila a={a} />
-              </span>
-              <span className="mt-2.5 block">
-                <Medidor valor={a.aprobadas} de={Math.max(1, a.materias)} etiqueta={`${a.aprobadas} de ${a.materias} materias aprobadas`} />
-                <span className="block text-xs mt-1.5">{a.aprobadas} de {a.materias} {a.materias === 1 ? "materia aprobada" : "materias aprobadas"} · {a.lecciones} lecciones · {hace(a.ultima)}</span>
-              </span>
-              {a.enCurso.length > 0 && <span className="block text-xs text-muted-foreground mt-1 truncate">Cursando: {a.enCurso.join(" · ")}</span>}
-              {contacto && (a.telefono || a.correo) && <span className="block text-xs text-muted-foreground mt-1 truncate">{[a.telefono, a.correo].filter(Boolean).join(" · ")}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      {/* en la computadora: la tabla */}
-      {filtrados.length > 0 && (
-        <div className="glass-card p-0 overflow-x-auto hidden md:block">
-          <table className="w-full text-sm" data-testid="tabla-alumnos">
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2.5 px-4 font-medium">Alumno</th>
-                <th className="py-2.5 px-3 font-medium">Iglesia</th>
-                <th className="py-2.5 px-3 font-medium">Estatus</th>
-                <th className="py-2.5 px-3 font-medium">Alertas</th>
-                <th className="py-2.5 px-3 font-medium">Avance</th>
-                <th className="py-2.5 px-3 font-medium">En curso</th>
-                <th className="py-2.5 px-3 font-medium">Última actividad</th>
-                {contacto && <th className="py-2.5 px-4 font-medium">Contacto</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((a: AlumnoFila) => (
-                <tr key={a.userId} className="border-b border-border/60 last:border-0 align-top hover:bg-muted/40">
-                  <td className="py-2.5 px-4">
-                    <Link href={enlaces.alumno(a.userId)} className="font-medium hover:underline">{a.nombre}</Link>
-                    <span className="block text-xs text-muted-foreground tracking-wider">{a.matricula} · {a.pais}</span>
-                  </td>
-                  <td className="py-2.5 px-3">{a.iglesia || <span className="text-muted-foreground">—</span>}</td>
-                  <td className="py-2.5 px-3"><ChipEstatus e={a.estatus} /></td>
-                  <td className="py-2.5 px-3 whitespace-nowrap">{a.alertas ? <AlertasDeFila a={a} /> : <span className="text-muted-foreground">—</span>}</td>
-                  <td className="py-2.5 px-3 min-w-[9rem]">
-                    <Medidor valor={a.aprobadas} de={Math.max(1, a.materias)} etiqueta={`${a.aprobadas} de ${a.materias} materias aprobadas`} />
-                    <span className="block text-xs mt-1 tabular-nums">{a.aprobadas} de {a.materias} · {a.lecciones} lecciones</span>
-                  </td>
-                  <td className="py-2.5 px-3 max-w-[16rem]">{a.enCurso.length ? a.enCurso.join(" · ") : <span className="text-muted-foreground">—</span>}</td>
-                  <td className="py-2.5 px-3 whitespace-nowrap" title={fecha(a.ultima)}>{hace(a.ultima)}</td>
-                  {contacto && (
-                    <td className="py-2.5 px-4 text-xs">
-                      {a.telefono && <span className="block whitespace-nowrap">{a.telefono}</span>}
-                      {a.correo && <span className="block">{a.correo}</span>}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -736,7 +543,7 @@ export default function AcademiaDireccion() {
             </div>
           )}
           {seccion === "pendientes" && <Pendientes d={d} irA={irA} />}
-          {seccion === "alumnos" && <Alumnos key={filtroAlumnos?.vez ?? 0} resumen={d} inicial={filtroAlumnos?.f} />}
+          {seccion === "alumnos" && <TablaAlumnos key={filtroAlumnos?.vez ?? 0} resumen={d} inicial={filtroAlumnos?.f} irA={irA} enlaceAlumno={enlaces.alumno} />}
           {seccion === "mensajes" && d.puede.mensajes && <PanelMensajes enlaceAlumno={enlaces.alumno} />}
           {seccion === "materias" && <PanelMaterias key={verMaterias?.vez ?? 0} d={d} inicial={verMaterias?.v} />}
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}

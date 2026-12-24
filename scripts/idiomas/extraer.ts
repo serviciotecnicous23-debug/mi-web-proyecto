@@ -18,6 +18,9 @@ const SOLO_ADMIN = [
   /^client\/src\/pages\/(admin|finanzas|reportes|planillas)\.tsx$/,
   /^client\/src\/pages\/academia-direccion[\w-]*\.tsx$/,
   /^client\/src\/components\/(admin|moderacion|planillas)\//,
+  // la tabla de alumnos y el seguimiento de cada uno (panel de la academia)
+  /^client\/src\/components\/academia\/direccion\//,
+  /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];

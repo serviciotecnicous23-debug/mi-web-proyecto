@@ -3,8 +3,8 @@
 // - el calendario de estudio de las últimas 12 semanas: un solo tono, de claro a oscuro, con su leyenda;
 // - los medidores de acierto.
 // Cada gráfico dice su cifra al pasar el puntero o al recorrerlo con el teclado, y tiene su texto para quien no lo ve.
-// Los colores siguen la guía del panel (components/academia/seguimiento.tsx): naranja 600 en claro y en oscuro, y el
-// texto siempre en el color del texto.
+// Los colores siguen la guía del panel (components/academia/seguimiento.tsx): un solo tono para las marcas (--ac-dato, en
+// academia.css) y el texto siempre en el color del texto.
 import { useState } from "react";
 import type { DiaEstudio } from "@shared/academia-perfil";
 
@@ -52,7 +52,7 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
                 title={texto(i)}
               >
                 <span
-                  className={`block w-full rounded-t-[4px] bg-ac-pri transition-opacity ${activa != null && activa !== i ? "opacity-50" : ""}`}
+                  className={`block w-full rounded-t-[4px] bg-ac-dato transition-opacity ${activa != null && activa !== i ? "opacity-50" : ""}`}
                   style={{ height: valores[i] > 0 ? `${Math.max(3, (100 * valores[i]) / tope)}%` : "0" }}
                 />
               </button>
@@ -139,7 +139,7 @@ export function MedidorAcierto({ nombre, detalle, pct, bien, total }: { nombre: 
         {detalle && <span className="block text-xs text-muted-foreground truncate">{detalle}</span>}
       </span>
       <span className="block h-2.5 w-full rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={`${pct} % bien, de ${total} respuestas`}>
-        {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-pri" style={{ width: `${pct}%` }} />}
+        {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-dato" style={{ width: `${pct}%` }} />}
       </span>
       <span className="tabular-nums text-right">{pct} %<span className="block text-[11px] text-muted-foreground">de {total}</span></span>
     </li>

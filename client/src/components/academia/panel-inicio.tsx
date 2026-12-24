@@ -101,7 +101,7 @@ export function Cifras({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   const t = d.totales;
   return (
     <div className="grid gap-3 grid-cols-2 lg:grid-cols-4" data-testid="direccion-indicadores">
-      <Indicador etiqueta="Alumnos" valor={t.inscritos} nota={`${numero(t.nuevosSemana)} nuevos esta semana`} alPulsar={() => irA("alumnos", { alumnos: { orden: "recientes" } })} ayuda="Ver la lista de los alumnos" testId="indicador-inscritos" />
+      <Indicador etiqueta="Alumnos" valor={t.inscritos} nota={`${numero(t.nuevosSemana)} nuevos esta semana`} alPulsar={() => irA("alumnos", { alumnos: {} })} ayuda="Ver la tabla de los alumnos" testId="indicador-inscritos" />
       <Indicador etiqueta="Activos" valor={d.estatus.activo} nota={`${numero(d.estatus.pausa)} en pausa · ${numero(d.estatus.aspirante)} sin empezar`} alPulsar={() => irA("alumnos", { alumnos: { estatus: "activo" } })} ayuda="Ver solo a los alumnos activos" testId="indicador-activos" />
       <Indicador etiqueta="Necesitan ayuda" valor={d.ayudaTotal ?? d.ayuda.length} nota={d.ayuda.length ? "con alertas para mirar" : "nadie, por ahora"} alPulsar={() => irA("alumnos", { alumnos: { conAlertas: true } })} ayuda="Ver a los alumnos con alertas" testId="indicador-ayuda" />
       <Indicador etiqueta="Materias aprobadas" valor={t.aprobadas} nota={t.promedio != null ? `promedio ${t.promedio} · ${numero(t.lecciones)} lecciones` : `${numero(t.lecciones)} lecciones completadas`} alPulsar={() => irA("materias", { materias: "alumnos" })} ayuda="Ver las materias con sus alumnos" testId="indicador-aprobadas" />
