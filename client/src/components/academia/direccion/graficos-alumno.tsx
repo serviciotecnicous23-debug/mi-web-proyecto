@@ -243,7 +243,7 @@ export function LeccionPorLeccion({ materias, inicial }: { materias: MateriaVist
         )}
       </ul>
       <div className={`mt-3 hidden border-b border-border pb-1.5 text-xs text-muted-foreground ${COLUMNAS}`} aria-hidden="true">
-        <span>Tiempo</span><span>Práctica, de 0 a 100 (la raya: 70, con lo que se aprueba)</span>
+        <span>Tiempo</span><span>Práctica, de 0 a 100 (la raya marca 70)</span>
       </div>
       <ul>{abiertas.map((l) => <FilaLeccion key={l.id} l={l} tope={tope} conPracticas={m.conPracticas} />)}</ul>
       {(faltan > 0 || m.practicaFinal) && (

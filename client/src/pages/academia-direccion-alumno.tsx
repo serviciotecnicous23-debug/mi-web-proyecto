@@ -306,7 +306,7 @@ export default function AcademiaDireccionAlumno() {
         </TiraPestanas>
 
         <div>
-          {tab === "resumen" && (perfil.isLoading ? cargando : perfil.data ? <ResumenPerfil p={perfil.data} /> : <p className="text-sm text-ac-mal-t">{perfil.error?.message ?? "No se pudo preparar el perfil."}</p>)}
+          {tab === "resumen" && (perfil.isLoading ? cargando : perfil.data ? <ResumenPerfil p={perfil.data} id={a.userId} /> : <p className="text-sm text-ac-mal-t">{perfil.error?.message ?? "No se pudo preparar el perfil."}</p>)}
           {tab === "informe" && (perfil.data ? <InformePorMateria alumnoId={a.userId} materias={perfil.data.materias} alGestionar={gestiona ? setMateriaGestion : undefined} /> : cargando)}
           {tab === "aprendizaje" && (perfil.data ? <AprendizajePerfil p={perfil.data} /> : cargando)}
           {tab === "actividades" && (perfil.data ? <ActividadesPerfil p={perfil.data} /> : cargando)}
