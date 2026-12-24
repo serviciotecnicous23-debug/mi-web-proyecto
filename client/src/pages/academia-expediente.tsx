@@ -64,7 +64,7 @@ export default function AcademiaExpediente() {
             </div>
             {d.mentor && <p className="text-sm text-muted-foreground mt-1" data-testid="expediente-mentor">Tu mentor en la academia: <strong className="text-foreground">{d.mentor.nombre}</strong></p>}
           </div>
-          <div className="flex flex-wrap gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 md:shrink-0 print:hidden">
             <Link href="/academia/carne"><Button variant="outline" size="sm"><IdCard className="w-4 h-4 mr-1.5" /> Mi carné</Button></Link>
             <Button asChild size="sm" className="fire-btn-primary">
               <a href="/api/academia/expediente/pdf" download={`expediente-${a.matricula}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-") + ".pdf"} {...atributosDeDescarga()} data-testid="expediente-pdf">
