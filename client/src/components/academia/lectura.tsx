@@ -212,7 +212,7 @@ export function HerramientasLectura({
         />
         {!activo && (
           <>
-            <span className="w-px h-6 bg-border mx-1" aria-hidden="true" />
+            <span className="hidden sm:block w-px h-6 bg-border mx-1" aria-hidden="true" />
             <TamanoLetra tamano={tamano} iTamano={iTamano} alCambiarTamano={alCambiarTamano} />
           </>
         )}
@@ -238,7 +238,7 @@ export function HerramientasLectura({
             {String(velocidad).replace(".", ",")}×
           </Button>
           {lugar && <span className="text-xs text-muted-foreground" aria-live="polite" data-testid="lectura-lugar">Párrafo {lugar.n} de {lugar.de}</span>}
-          <span className="w-px h-6 bg-border mx-1" aria-hidden="true" />
+          <span className="hidden sm:block w-px h-6 bg-border mx-1" aria-hidden="true" />
         </>
       )}
       <TamanoLetra tamano={tamano} iTamano={iTamano} alCambiarTamano={alCambiarTamano} />

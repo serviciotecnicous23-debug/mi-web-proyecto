@@ -74,7 +74,8 @@ export function ChipEstado({ estado }: { estado: EstadoMateria }) {
 }
 
 /** La inscripción en la academia, con la vuelta a la página donde estaba. */
-export const enlaceInscripcion = (volver?: string) => (volver ? `/academia/inscripcion?volver=${encodeURIComponent(volver)}` : "/academia/inscripcion");
+/** A la inscripción en la academia, directo a la ficha: quien toca «Inscribirme» ya decidió (sin `empezar` sale primero la bienvenida). `volver`: a dónde regresa al terminar. */
+export const enlaceInscripcion = (volver?: string) => `/academia/inscripcion?empezar=1${volver ? `&volver=${encodeURIComponent(volver)}` : ""}`;
 
 /** Para quien todavía no se inscribió en la academia: sin inscripción se lee, pero no se guarda el avance. */
 export function AvisoInscripcion({ texto, volver, boton = "Inscribirme" }: { texto: string; volver?: string; boton?: string }) {

@@ -10,9 +10,9 @@ Luis pidió dos cosas en el salón del alumno:
 ## Lo que ve el alumno
 
 - **En el encabezado del salón**, un sobre con cuántos mensajes tiene sin leer (`BotonMensajes`).
-- **Debajo del encabezado, la cartelera** (`CarteleraSalon`). En el teléfono muestra un solo anuncio y en una pantalla
-  grande dos; los fijados van primero. Debajo va el aviso «Tienes N mensajes nuevos de la academia». Si no hay anuncios
-  ni mensajes nuevos, no aparece nada.
+- **Debajo del menú, la cartelera** (`CarteleraSalon`): el anuncio más nuevo en un renglón (los fijados van primero), que
+  abre la cartelera completa. Debajo va el aviso «Tienes N mensajes nuevos de la academia». Si no hay anuncios ni
+  mensajes nuevos, no aparece nada.
 - **En `/academia/mensajes` («Mensajes y anuncios»)**, sus mensajes completos y la cartelera completa (`#cartelera`).
   Al abrir la página, sus mensajes quedan leídos; los que llegaron sin leer siguen marcados «Nuevo» mientras la
   página está abierta.

@@ -327,7 +327,7 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
         ) : (
           <ul className="space-y-2 text-sm">
             {d.niveles.filter((n) => n.completado).map((n) => (
-              <li key={n.n} className="flex items-center justify-between gap-3">
+              <li key={n.n} className="flex flex-wrap items-center justify-between gap-x-3">
                 <span>Nivel {n.n} · {n.nombre}</span>
                 <span className="text-muted-foreground whitespace-nowrap">{n.promedio != null ? `Promedio ${n.promedio} · ` : ""}{fecha(n.completado!)}</span>
               </li>
@@ -342,8 +342,8 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
         ) : (
           <ul className="space-y-2 text-sm">
             {d.certificados.map((c) => (
-              <li key={c.codigo} className="flex items-center justify-between gap-3">
-                <Link href={`/academia/certificado/${c.codigo}`} className="hover:underline min-w-0 truncate">{c.titulo}</Link>
+              <li key={c.codigo} className="flex flex-wrap items-center justify-between gap-x-3">
+                <Link href={`/academia/certificado/${c.codigo}`} className="py-1 font-medium text-ac-pri-texto underline underline-offset-4">{c.titulo}</Link>
                 <span className="text-muted-foreground whitespace-nowrap tracking-wider text-xs">{c.revocado ? "Revocado" : c.codigo}</span>
               </li>
             ))}

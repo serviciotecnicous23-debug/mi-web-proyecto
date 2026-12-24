@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-redirect";
 import { ACLARACION_DOCUMENTOS } from "@shared/academia-base";
 import { useExpediente } from "@/components/academia/api";
-import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { ChipEstatus, NivelesYCertificados, TablaAvance, fecha } from "@/components/academia/seguimiento";
 import { atributosDeDescarga } from "@/components/academia/descargas";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
+import { MenuAcademia } from "@/components/academia/menu-academia";
 import { Volver } from "@/components/volver";
 
 export default function AcademiaExpediente() {
@@ -26,7 +27,7 @@ export default function AcademiaExpediente() {
         <div className="max-w-xl mx-auto px-4 py-20 text-center">
           <FileText className="w-12 h-12 mx-auto text-ac-fuego" />
           <p className="text-lg mt-4 mb-6">{sinInscripcion ? "Tu expediente empieza al inscribirte en la academia." : q.error?.message ?? "No se pudo cargar tu expediente."}</p>
-          {sinInscripcion && <Link href="/academia/inscripcion?volver=%2Facademia%2Fexpediente"><Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button></Link>}
+          {sinInscripcion && <Link href={enlaceInscripcion("/academia/expediente")}><Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button></Link>}
           {q.error?.status === 401 && <a href={loginUrl("/academia/expediente")}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>}
         </div>
       </Layout>
@@ -46,7 +47,10 @@ export default function AcademiaExpediente() {
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-6" id="expediente-academia">
-        <Volver a="/academia/salon" texto="Mi salón" className="print:hidden" />
+        <div className="print:hidden">
+          <Volver a="/academia/salon" texto="Mi salón" />
+          <MenuAcademia actual="notas" className="mt-3" />
+        </div>
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <p className="data-label text-ac-pri-texto">Expediente académico</p>

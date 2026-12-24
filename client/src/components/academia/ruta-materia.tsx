@@ -35,7 +35,9 @@ export function useRutaMateria(materiaId: string | undefined, activo = true): Ru
 }
 
 /** Ir a un paso: con `#`, a una parte de la página de la materia (si ya está en ella, baja hasta ahí). */
-export function IrAlPaso({ href, className, children, testId }: { href: string; className?: string; children: ReactNode; testId?: string }) {
+export function IrAlPaso({ href, className, children, testId, guia }: {
+  href: string; className?: string; children: ReactNode; testId?: string; /** El punto que señala el recorrido de la academia. */ guia?: string;
+}) {
   const [ruta] = useLocation();
   const [camino, parte] = href.split("#");
   if (parte && camino === ruta) {
@@ -47,6 +49,7 @@ export function IrAlPaso({ href, className, children, testId }: { href: string; 
           document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
         className={className}
+        data-guia={guia}
         data-testid={testId}
       >
         {children}
@@ -54,7 +57,7 @@ export function IrAlPaso({ href, className, children, testId }: { href: string; 
     );
   }
   return (
-    <Link href={href} className={className} data-testid={testId}>
+    <Link href={href} className={className} data-guia={guia} data-testid={testId}>
       {children}
     </Link>
   );

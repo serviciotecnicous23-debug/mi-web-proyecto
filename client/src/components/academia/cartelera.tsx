@@ -1,5 +1,5 @@
 // La cartelera del salón y el botón de los mensajes (13-dic-2026, pedido de Luis; docs/academia-mensajes.md).
-// Visible pero sin estorbar: en el salón van hasta dos anuncios (los fijados primero) y el aviso de los mensajes
+// Visible pero sin estorbar: en el salón van un anuncio en un renglón (el fijado, primero) y el aviso de los mensajes
 // nuevos; todo lo demás está en /academia/mensajes.
 import { Link } from "wouter";
 import { motion, useReducedMotion } from "motion/react";
@@ -43,12 +43,12 @@ function EnlaceAnuncio({ href }: { href: string }) {
   );
 }
 
-/** Un anuncio: en el salón, corto (dos líneas); en la página de los mensajes y en el panel, completo. */
-export function TarjetaAnuncio({ a, compacto = false, children }: { a: AnuncioVista; compacto?: boolean; children?: React.ReactNode }) {
+/** Un anuncio completo: en la página de los mensajes y en el panel. */
+export function TarjetaAnuncio({ a, children }: { a: AnuncioVista; children?: React.ReactNode }) {
   const e = ESTILO_ANUNCIO[a.tipo] ?? ESTILO_ANUNCIO.anuncio;
   const Icono = e.icono;
   return (
-    <article className={`relative flex gap-3 ${compacto ? "" : `rounded-2xl border ${e.borde} bg-card p-4`}`} data-testid={`anuncio-${a.id}`}>
+    <article className={`relative flex gap-3 rounded-2xl border ${e.borde} bg-card p-4`} data-testid={`anuncio-${a.id}`}>
       <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${e.chip}`} aria-hidden="true">
         <Icono className="w-[18px] h-[18px]" />
       </span>
@@ -58,12 +58,12 @@ export function TarjetaAnuncio({ a, compacto = false, children }: { a: AnuncioVi
           {/* (con palabra y no con una chincheta: su forma se parece a una cruz) */}
           {a.fijado && <span className="ml-1.5 align-middle rounded-full bg-ac-pri-suave text-ac-pri-texto text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5">Fijado</span>}
         </p>
-        <p className={`text-sm text-muted-foreground mt-0.5 whitespace-pre-line break-words ${compacto ? "line-clamp-2" : ""}`}>{a.texto}</p>
+        <p className="text-sm text-muted-foreground mt-0.5 whitespace-pre-line break-words">{a.texto}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>
             {a.cargo} · {hace(a.desde)}
           </span>
-          {!compacto && a.enlace && <EnlaceAnuncio href={a.enlace} />}
+          {a.enlace && <EnlaceAnuncio href={a.enlace} />}
         </div>
         {children}
       </div>
@@ -99,38 +99,41 @@ export function BotonMensajes() {
   );
 }
 
-/** La cartelera del salón: hasta dos anuncios y el aviso de los mensajes nuevos (nada, si no hay ni uno ni otro). */
+/**
+ * La cartelera del salón, en un renglón (22-dic): el anuncio fijado o el más nuevo, y el aviso de los mensajes sin leer.
+ * Se lee entera en «Mensajes y anuncios»; aquí no tapa las materias. Nada, si no hay ni uno ni otro.
+ */
 export function CarteleraSalon() {
   const q = useCartelera();
   const d = q.data;
   if (!d || (!d.anuncios.length && !d.sinLeer)) return null;
-  // en el teléfono, uno solo (el fijado o el más nuevo); en una pantalla grande, dos
-  const visibles = d.anuncios.slice(0, 2);
+  const a = d.anuncios[0];
+  const e = a ? (ESTILO_ANUNCIO[a.tipo] ?? ESTILO_ANUNCIO.anuncio) : null;
+  const Icono = e?.icono ?? Megaphone;
   return (
-    <section className="mt-4 rounded-2xl border border-border/70 bg-card/70 p-3.5 md:p-4" aria-labelledby="salon-cartelera" data-testid="salon-cartelera">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="salon-cartelera" className="data-label flex items-center gap-1.5 text-ac-pri-texto">
-          <Megaphone className="w-3.5 h-3.5" aria-hidden="true" /> Cartelera
-        </h2>
-        {d.anuncios.length > 0 && (
-          <Link href="/academia/mensajes#cartelera" className="text-xs font-semibold text-ac-pri-texto hover:underline py-3 -my-3" data-testid="cartelera-ver-todo">
-            {d.anuncios.length > 1 ? `Ver los ${d.anuncios.length}` : "Ver todo"}
-          </Link>
-        )}
-      </div>
-      {visibles.length > 0 && (
-        <ul className="mt-2.5 space-y-3">
-          {visibles.map((a, i) => (
-            <li key={a.id} className={i > 0 ? "hidden md:block" : undefined}>
-              <TarjetaAnuncio a={a} compacto />
-            </li>
-          ))}
-        </ul>
+    <section className="mt-3 grid grid-cols-1 gap-2" aria-label="Cartelera" data-testid="salon-cartelera">
+      {a && (
+        <Link
+          href="/academia/mensajes#cartelera"
+          className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/80 px-3 py-2 min-h-12 shadow-sm hover:border-ac-pri transition"
+          data-testid="cartelera-ver-todo"
+        >
+          <span className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center ${e!.chip}`} aria-hidden="true">
+            <Icono className="w-4 h-4" />
+          </span>
+          <span className="flex-1 min-w-0 leading-tight">
+            <span className="block text-[11px] font-bold text-ac-pri-texto">Cartelera</span>
+            <span className="line-clamp-2 text-sm font-semibold">{a.titulo}</span>
+          </span>
+          <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-ac-pri-texto">
+            {d.anuncios.length > 1 ? `Ver los ${d.anuncios.length}` : "Ver"} <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </span>
+        </Link>
       )}
       {d.sinLeer > 0 && (
         <Link
           href="/academia/mensajes"
-          className={`${visibles.length ? "mt-3" : "mt-2.5"} flex items-center gap-2.5 rounded-xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-3.5 min-h-11 text-sm font-semibold shadow-sm active:scale-[0.99] transition`}
+          className="flex items-center gap-2.5 rounded-xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-3.5 min-h-11 text-sm font-semibold shadow-sm active:scale-[0.99] transition"
           data-testid="cartelera-mensajes-nuevos"
         >
           <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />

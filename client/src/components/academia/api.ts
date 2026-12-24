@@ -51,10 +51,13 @@ export function useAcademiaEstado() {
   return useQuery<AcademiaEstado, ErrorAcademia>({ queryKey: ["academia", "estado"], queryFn: () => pedir("GET", "/api/academia/estado"), retry: false });
 }
 
+/** Una materia con su estado, sin guardarla (para saber cuál es su primera lección al inscribirse). */
+export const pedirMateria = (id: string) => pedir<MateriaDetalle>("GET", `/api/academia/materia/${encodeURIComponent(id)}`);
+
 export function useMateria(id: string | undefined) {
   return useQuery<MateriaDetalle, ErrorAcademia>({
     queryKey: ["academia", "materia", id],
-    queryFn: () => pedir("GET", `/api/academia/materia/${encodeURIComponent(id!)}`),
+    queryFn: () => pedirMateria(id!),
     enabled: !!id,
     retry: false,
   });

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ClipboardCheck, IdCard, Layers, Pencil, ScrollText, ShieldCheck, Smartphone, UserRound,
+  ArrowLeft, ArrowRight, Award, BookOpen, CheckCircle2, ClipboardCheck, GraduationCap, IdCard, Layers, Pencil, ScrollText, ShieldCheck, Smartphone, UserRound,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -13,15 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { loginUrl } from "@/lib/login-redirect";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import { ETAPAS, LEMA, NIVELES_N, NOMBRE_ACADEMIA, type MatriculaInfo } from "@shared/academia-base";
 import { CODIGO_HONOR, REGLAMENTO } from "@shared/academia-reglamento";
 import {
   BAUTISMO, COMO_CONOCIO, LIMITES, PAISES, TIEMPO_FE, etiquetaDe, nombreCompleto, validarFicha,
   type ErroresFicha, type FichaInscripcion, type FichaVista, type IglesiaOpcion,
 } from "@shared/academia-inscripcion";
-import { inscribirme, useInscripcion, type ResultadoInscripcion } from "@/components/academia/api";
-import { Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { inscribirme, useInscripcion, useMateria, type ResultadoInscripcion } from "@/components/academia/api";
+import { useInscribirme } from "@/components/academia/inscribir-materia";
+import { GuiaDice } from "@/components/academia/materia-a-la-vista";
+import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
 
 type Paso = "bienvenida" | "datos" | "reglamento" | "confirmar" | "listo";
@@ -184,15 +186,29 @@ function Bienvenida({ empezar, sinSesion, volver }: { empezar: () => void; sinSe
     { icono: ClipboardCheck, titulo: "Evaluación justa y al instante", texto: "Exámenes con corrección automática, también de lo que escribes. Si una nota no te parece, se revisa." },
     { icono: Award, titulo: "Certificados verificables", texto: "Cada materia, cada nivel y cada especialidad te dan su certificado con código QR, y recibes tu carné de estudiante." },
   ];
+  // (22-dic) el botón va arriba, a la vista al entrar, y otra vez al final para quien lee todo
+  const boton = (testId: string) =>
+    sinSesion ? (
+      <>
+        <a href={registroUrl(enlaceInscripcion(volver ?? undefined))} className="campus-cta" data-testid={testId}>Crear mi cuenta gratis <ArrowRight aria-hidden /></a>
+        <p className="text-center"><a href={loginUrl(enlaceInscripcion(volver ?? undefined))} className="campus-enlace">Ya tengo cuenta: entrar</a></p>
+      </>
+    ) : (
+      <button type="button" className="campus-cta" onClick={empezar} data-testid={testId}>Empezar mi inscripción <ArrowRight aria-hidden /></button>
+    );
   return (
     <div className="space-y-6" data-testid="inscripcion-bienvenida">
-      <section className="glass-card p-6 md:p-8 text-center">
+      <section className="glass-card p-5 md:p-8 text-center">
         <p className="accent-serif text-lg md:text-xl">«{LEMA.frase}»</p>
         <p className="text-sm text-muted-foreground mt-1">{LEMA.ref}</p>
-        <p className="mt-5 text-[15px] md:text-base max-w-2xl mx-auto">
+        <p className="mt-4 text-[15px] md:text-base max-w-2xl mx-auto">
           La {NOMBRE_ACADEMIA} es el instituto de formación del Ministerio Avivando el Fuego: te forma en la Palabra de Dios desde los primeros pasos de la fe
           hasta el ministerio, por niveles y a tu propio ritmo.
         </p>
+        <div className="mx-auto max-w-md text-left">
+          <GuiaDice>{sinSesion ? "Crea tu cuenta y sigues aquí mismo con tu ficha." : "Son unos 2 minutos. Queda aprobada al instante."}</GuiaDice>
+          {boton(sinSesion ? "inscripcion-crear-cuenta" : "inscripcion-empezar")}
+        </div>
       </section>
       <div className="grid gap-4 sm:grid-cols-2">
         {tarjetas.map(({ icono: Icono, titulo, texto }) => (
@@ -218,19 +234,12 @@ function Bienvenida({ empezar, sinSesion, volver }: { empezar: () => void; sinSe
           ))}
         </ol>
         <p className="text-sm mt-4 flex items-start gap-2"><CheckCircle2 className="w-4 h-4 text-ac-bien-b mt-0.5 shrink-0" /> La inscripción queda aprobada al instante: puedes empezar hoy mismo.</p>
-        <p className="text-sm mt-2 flex items-start gap-2"><BookOpen className="w-4 h-4 text-ac-fuego mt-0.5 shrink-0" /> Después te inscribes en cada materia desde su página, donde ves lo que vas a aprender.</p>
+        <p className="text-sm mt-2 flex items-start gap-2"><BookOpen className="w-4 h-4 text-ac-fuego mt-0.5 shrink-0" /> Después te inscribes en cada materia con un toque y se abre su primera lección.</p>
       </section>
-      <div className="flex flex-col sm:flex-row gap-3">
-        {sinSesion ? (
-          <a href={loginUrl(volver ? `/academia/inscripcion?volver=${encodeURIComponent(volver)}` : "/academia/inscripcion")} className="sm:w-auto">
-            <Button size="lg" className="fire-btn-primary h-12 px-8 w-full" data-testid="inscripcion-entrar">Entrar para inscribirme <ArrowRight className="w-4 h-4 ml-2" /></Button>
-          </a>
-        ) : (
-          <Button size="lg" className="fire-btn-primary h-12 px-8" onClick={empezar} data-testid="inscripcion-empezar">Empezar mi inscripción <ArrowRight className="w-4 h-4 ml-2" /></Button>
-        )}
-        <Link href="/academia/reglamento"><Button variant="outline" size="lg" className="h-12 w-full sm:w-auto"><ScrollText className="w-4 h-4 mr-2" /> Leer el reglamento</Button></Link>
+      <div className="mx-auto max-w-md grid gap-3">
+        {boton("inscripcion-empezar-abajo")}
+        <Link href="/academia/reglamento"><Button variant="outline" size="lg" className="h-12 w-full"><ScrollText className="w-4 h-4 mr-2" /> Leer el reglamento</Button></Link>
       </div>
-      {sinSesion && <p className="text-sm text-muted-foreground">¿No tienes cuenta? Al entrar puedes crearla en un minuto.</p>}
     </div>
   );
 }
@@ -414,39 +423,54 @@ function PasoConfirmar({ f, iglesias, editar, nueva }: { f: FichaInscripcion; ig
   );
 }
 
-/** `primera`: la primera materia abierta del Nivel 1 (la manda el servidor con la inscripción). */
+/**
+ * Inscrito: su matrícula y, de un toque, su primera lección (22-dic: «inscribirse fácilmente, sin estar saltando entre
+ * botones»). La materia es la que había elegido antes de inscribirse en la academia, si ya se puede cursar; si no,
+ * `primera`: la primera materia abierta del Nivel 1 (la manda el servidor con la inscripción).
+ */
 function Listo({ m, volver, nueva, primera }: { m: MatriculaInfo; volver: string | null; nueva: boolean; primera: { id: string; titulo: string } | null }) {
+  const { inscribir, ocupada } = useInscribirme();
+  const pedida = volver?.match(/^\/academia\/materia\/([a-z0-9-]+)$/)?.[1];
+  const q = useMateria(pedida);
+  const d = q.data;
+  const elegida = d && d.materia.disponible && !d.inscrita && !d.requisitos.length ? { id: d.materia.id, titulo: d.materia.titulo } : null;
+  const masAdelante = !!d && !d.inscrita && !elegida;
+  // (de su salón o de la portada no venía a algo en particular: se le ofrece su primera materia)
+  const sinDestino = !volver || volver === "/academia" || volver === "/academia/salon";
+  const materia = elegida ?? (nueva && (sinDestino || masAdelante) ? primera : null);
   return (
-    <div className="space-y-5">
-      <section className="glass-card p-6 text-center border border-ac-bien-b/40" data-testid="inscripcion-lista">
-        <CheckCircle2 className="w-12 h-12 mx-auto text-ac-bien-b" />
-        <h2 className="font-display text-2xl md:text-3xl font-bold mt-3">¡Te damos la bienvenida a la academia!</h2>
-        <p className="text-muted-foreground mt-2">Tu inscripción quedó aprobada. Tu número de matrícula es</p>
-        <p className="font-display text-3xl font-bold tracking-wider fire-text mt-1" data-testid="inscripcion-numero">{m.numero}</p>
-        <p className="text-sm text-muted-foreground mt-2">Promoción {m.promocion} · desde el {fechaLarga(m.desde)}</p>
-        <p className="mt-2 font-semibold">{m.estatus.texto}</p>
-        <p className="text-sm text-muted-foreground mt-3">En tu carné puedes poner tu foto: ábrelo y toca «Poner mi foto».</p>
-        <div className="mt-6 flex flex-col sm:flex-row justify-center gap-3">
-          {volver && (
-            <Link href={volver}><Button className="fire-btn-primary h-12 px-7 w-full sm:w-auto" data-testid="inscripcion-volver">Seguir donde estaba <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
-          )}
-          {!volver && !nueva && (
-            <Link href="/academia"><Button className="fire-btn-primary h-12 px-7 w-full sm:w-auto" data-testid="inscripcion-ir-estudiar">Ir a estudiar <ArrowRight className="w-4 h-4 ml-2" /></Button></Link>
-          )}
-          <Link href="/academia/carne"><Button variant={volver || !nueva ? "outline" : "default"} className={`h-12 px-7 w-full sm:w-auto ${volver || !nueva ? "" : "fire-btn-primary"}`} data-testid="inscripcion-ver-carne"><IdCard className="w-4 h-4 mr-2" /> Ver mi carné</Button></Link>
-        </div>
-      </section>
-      {primera && !volver && nueva && (
-        <section className="glass-card p-5 flex flex-col sm:flex-row sm:items-center gap-4" data-testid="inscripcion-primera-materia">
-          <BookOpen className="w-8 h-8 text-ac-fuego shrink-0" />
-          <div className="flex-1">
-            <p className="font-semibold">Tu siguiente paso: inscríbete en tu primera materia</p>
-            <p className="text-sm text-muted-foreground mt-1">Te recomendamos empezar por «{primera.titulo}». En su página ves lo que vas a aprender y cómo se evalúa.</p>
+    <section className="glass-card p-5 md:p-7 text-center border border-ac-bien-b/40" data-testid="inscripcion-lista">
+      <CheckCircle2 className="w-11 h-11 mx-auto text-ac-bien-b" />
+      <h2 className="font-display text-2xl md:text-3xl font-bold mt-2">¡Te damos la bienvenida a la academia!</h2>
+      <p className="text-muted-foreground mt-2">Tu inscripción quedó aprobada. Tu número de matrícula es</p>
+      <p className="font-display text-3xl font-bold tracking-wider fire-text mt-1" data-testid="inscripcion-numero">{m.numero}</p>
+      <p className="text-sm text-muted-foreground mt-1">Promoción {m.promocion} · desde el {fechaLarga(m.desde)}</p>
+      <div className="mt-5 mx-auto max-w-md">
+        {q.isLoading ? (
+          <div className="h-32 rounded-xl bg-muted animate-pulse" aria-hidden />
+        ) : materia ? (
+          <div data-testid="inscripcion-primera-materia">
+            <p className="data-label text-ac-pri-texto">{elegida ? "La materia que elegiste" : "Tu primera materia"}</p>
+            <p className="font-display text-xl font-bold leading-tight mt-1">{materia.titulo}</p>
+            <div className="text-left">
+              <GuiaDice>{masAdelante ? "La que viste se abre más adelante. Empieza por esta: el botón dorado te inscribe." : "Toca el botón dorado: te inscribes y se abre tu primera lección."}</GuiaDice>
+            </div>
+            <button type="button" className="campus-cta" onClick={() => void inscribir(materia, true)} disabled={!!ocupada} data-testid="inscripcion-empezar-materia">
+              {ocupada ? "Inscribiendo…" : "Inscribirme y empezar"} <ArrowRight aria-hidden />
+            </button>
           </div>
-          <Link href={`/academia/materia/${primera.id}`}><Button className="fire-btn-primary h-11 w-full sm:w-auto">Ver la materia <ArrowRight className="w-4 h-4 ml-1.5" /></Button></Link>
-        </section>
-      )}
-    </div>
+        ) : (
+          <Link href={volver ?? "/academia/salon"} className="campus-cta" data-testid={volver ? "inscripcion-volver" : "inscripcion-ir-estudiar"}>
+            {volver ? "Seguir donde estaba" : "Ir a estudiar"} <ArrowRight aria-hidden />
+          </Link>
+        )}
+      </div>
+      <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
+        <Link href="/academia/salon"><Button variant="outline" className="h-12 px-6 w-full sm:w-auto" data-testid="inscripcion-ver-salon"><GraduationCap className="w-4 h-4 mr-2" /> Ver mi salón</Button></Link>
+        <Link href="/academia/carne"><Button variant="outline" className="h-12 px-6 w-full sm:w-auto" data-testid="inscripcion-ver-carne"><IdCard className="w-4 h-4 mr-2" /> Ver mi carné</Button></Link>
+      </div>
+      <p className="text-sm text-muted-foreground mt-3">En tu carné puedes poner tu foto: ábrelo y toca «Poner mi foto».</p>
+    </section>
   );
 }
 
@@ -457,6 +481,8 @@ export default function AcademiaInscripcion() {
   const q = useInscripcion();
   useTituloAcademia("Inscripción");
   const volver = useMemo(() => volverDe(window.location.search), []);
+  // (22-dic) quien tocó «Inscribirme» ya decidió: empieza en su ficha, sin pasar por la bienvenida
+  const directo = useMemo(() => new URLSearchParams(window.location.search).has("empezar"), []);
   const [paso, setPaso] = useState<Paso | null>(null);
   const [editando, setEditando] = useState(false);
   const [ficha, setFicha] = useState<FichaInscripcion | null>(null);
@@ -488,8 +514,8 @@ export default function AcademiaInscripcion() {
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   const sinSesion = q.error?.status === 401;
 
-  const pasos: Exclude<Paso, "listo">[] = modo === "nuevo" ? ["bienvenida", "datos", "reglamento", "confirmar"] : ["datos", "confirmar"];
-  const actual: Paso | null = resultado && paso === "listo" ? "listo" : sinSesion ? "bienvenida" : paso ?? (modo === "nuevo" ? "bienvenida" : modo === "completar" ? "datos" : null);
+  const pasos: Exclude<Paso, "listo">[] = modo !== "nuevo" ? ["datos", "confirmar"] : directo ? ["datos", "reglamento", "confirmar"] : ["bienvenida", "datos", "reglamento", "confirmar"];
+  const actual: Paso | null = resultado && paso === "listo" ? "listo" : sinSesion ? "bienvenida" : paso ?? (modo === "nuevo" ? (directo ? "datos" : "bienvenida") : modo === "completar" ? "datos" : null);
   const ir = (p: Paso | null) => {
     setError(null);
     setPaso(p);
@@ -552,7 +578,7 @@ export default function AcademiaInscripcion() {
 
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
+      <div className="campus-pagina max-w-4xl mx-auto px-4 pt-6 pb-16">
         <Volver a="/academia" texto="Academia" />
         <p className="data-label text-ac-pri-texto mt-5">{NOMBRE_ACADEMIA}</p>
         <h1 className="titulo-academia text-3xl md:text-4xl mt-1 mb-6" data-testid="inscripcion-titulo">{titulo}</h1>
@@ -579,7 +605,7 @@ export default function AcademiaInscripcion() {
               </div>
             </section>
             <section className="glass-card p-5">
-              <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 className="font-semibold text-lg flex items-center gap-2"><UserRound className="w-5 h-5 text-ac-fuego" /> Mi ficha de inscripción</h2>
                 <Button variant="outline" size="sm" onClick={() => { setGuardada(false); setEditando(true); setFicha(soloFicha(d.ficha!)); ir("datos"); }} data-testid="inscripcion-editar">
                   <Pencil className="w-4 h-4 mr-1.5" /> Corregir mis datos
@@ -603,6 +629,7 @@ export default function AcademiaInscripcion() {
               </p>
             )}
             {actual === "bienvenida" && <Bienvenida empezar={() => ir("datos")} sinSesion={sinSesion} volver={volver} />}
+            {modo === "nuevo" && actual === "datos" && <GuiaDice>Solo es obligatorio lo que lleva *. Lo demás puedes llenarlo después.</GuiaDice>}
             {actual === "datos" && ficha && d && <FormularioFicha f={ficha} cambiar={cambiar} errores={errores} iglesias={d.iglesias} nombreFijo={d.nombreFijo} />}
             {actual === "reglamento" && <PasoReglamento reglamento={reglamento} honor={honor} setReglamento={setReglamento} setHonor={setHonor} />}
             {actual === "confirmar" && ficha && d && <PasoConfirmar f={ficha} iglesias={d.iglesias} editar={() => ir("datos")} nueva={modo === "nuevo"} />}

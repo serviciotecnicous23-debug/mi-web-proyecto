@@ -48,10 +48,12 @@
     <div class="flame"><img src="/icons/maskable-192.png" alt="" /></div>
     <h1>Sin conexión</h1>
     <p>No hay internet en este momento. Cuando vuelva la señal, la página se abre sola.</p>
-    <button type="button" onclick="location.reload()">Reintentar</button>
+    <button type="button">Reintentar</button>
     <small>Ministerio Avivando el Fuego</small>
   </main>
   <script>
+    // (aquí y no en un `onclick`: la política de seguridad de la web bloquea los `onclick` escritos en la página)
+    document.querySelector("button").addEventListener("click", function () { location.reload(); });
     window.addEventListener("online", function () { location.reload(); });
   </script>
 </body>

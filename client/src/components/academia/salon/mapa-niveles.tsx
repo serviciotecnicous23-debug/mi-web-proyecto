@@ -1,12 +1,16 @@
-// Las materias de cada nivel en el salón (16-dic-2026, pedido de Luis: «meterte en todas las materias, revisar, avanzar
-// en otra, ver qué te falta, inscribirte… inclusive los siguientes niveles, aunque estén bloqueados»). El nivel en que
-// va, abierto, con cada materia y lo que le toca (seguir, inscribirse, aprobada con su nota, en preparación); los demás
-// niveles, plegados, con sus materias y lo que piden para abrirse. Todo sale del estado de la academia (una consulta).
+// Los niveles en «Mi camino» del salón (16-dic-2026, pedido de Luis: «inclusive los siguientes niveles, aunque estén
+// bloqueados»): cada uno plegado, con sus materias y lo que pide para abrirse. El nivel en que va el alumno está arriba,
+// en «Mis materias» (desde el 22-dic, salon/mis-materias.tsx). Todo sale del estado de la academia (una consulta).
 import { Link } from "wouter";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, DoorOpen, Lock } from "lucide-react";
 import type { AcademiaEstado, MateriaResumen } from "@shared/academia-base";
 
 type NivelSalon = AcademiaEstado["niveles"][number];
+
+/** El nivel en que va: el primero sin completar que ya tiene materias (null si completó los cinco). */
+export function nivelActual(e: Pick<AcademiaEstado, "niveles">): NivelSalon | null {
+  return e.niveles.find((n) => !n.cierre?.completado && n.materias.some((m) => m.estado !== "en-preparacion")) ?? e.niveles.find((n) => !n.cierre?.completado) ?? null;
+}
 
 /** Lo que pide un nivel para abrirse (vacío si ya está abierto): el nivel anterior completo. */
 export function nivelCerrado(niveles: NivelSalon[], n: number): string | null {
@@ -76,29 +80,13 @@ function ListaMaterias({ nivel, cerrado }: { nivel: NivelSalon; cerrado: boolean
   );
 }
 
-/**
- * Las materias del nivel en que va (abiertas) y los demás niveles plegados. `actual`: el número del nivel en que va
- * (el primero sin completar que tiene materias abiertas).
- */
+/** Los demás niveles, plegados. `actual`: el número del nivel en que va, que está en «Mis materias». */
 export function MapaDeNiveles({ niveles, actual }: { niveles: NivelSalon[]; actual: number | null }) {
-  const nivel = niveles.find((x) => x.n === actual) ?? null;
   const otros = niveles.filter((x) => x.n !== actual);
   return (
     <div className="mt-3" data-testid="salon-mapa-niveles">
-      {nivel && (
-        <div className="rounded-2xl border border-ac-pri/30 bg-ac-pri-suave/40 p-3" data-testid="salon-nivel-actual">
-          <div className="flex items-center gap-2">
-            <p className="flex-1 min-w-0 text-sm font-bold">{`Nivel ${nivel.n} · ${nivel.nombre}`}</p>
-            <Link href={`/academia/nivel/${nivel.n}`} className="shrink-0 inline-flex items-center gap-0.5 py-2 -my-2 text-xs font-semibold text-ac-pri-texto hover:underline">
-              Ver el nivel <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <p className="text-xs text-muted-foreground mb-1">Toca una materia para ver lo que te falta, seguirla o inscribirte.</p>
-          <ListaMaterias nivel={nivel} cerrado={!!nivelCerrado(niveles, nivel.n)} />
-        </div>
-      )}
       {otros.length > 0 && (
-        <div className="mt-2 space-y-2">
+        <div className="space-y-2">
           {otros.map((x) => {
             const cerrado = nivelCerrado(niveles, x.n);
             const aprobadas = x.materias.filter((m) => m.estado === "aprobada").length;
