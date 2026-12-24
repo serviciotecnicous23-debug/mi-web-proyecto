@@ -94,6 +94,7 @@ export type CourseRosterRow = {
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  cuentasParaEntrar(texto: string): Promise<User[]>;
   createUser(user: InsertUser & { pendienteRevision?: boolean }): Promise<User>;
   updateUser(id: number, updates: UpdateUser): Promise<User>;
   updateUserRole(id: number, role: string): Promise<User | undefined>;
@@ -463,9 +464,20 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  // Sin distinguir mayúsculas, y sin comodines: con ILIKE, «ana_m» también encontraba a «anaxm» y esa persona no podía
+  // entrar (24-dic). Si hubiera dos que solo cambian en las mayúsculas, gana la que está escrita igual.
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(ilike(users.username, username));
-    return user;
+    const iguales = await db.select().from(users).where(sql`lower(${users.username}) = lower(${username})`).orderBy(users.id).limit(5);
+    return iguales.find((u) => u.username === username) ?? iguales[0];
+  }
+
+  /** (24-dic) Las cuentas con las que se puede entrar escribiendo esto: por usuario o, si no, por correo (que puede estar
+   *  en más de una cuenta: decide la contraseña). */
+  async cuentasParaEntrar(texto: string): Promise<User[]> {
+    const porUsuario = await this.getUserByUsername(texto);
+    if (porUsuario) return [porUsuario];
+    if (!texto.includes("@")) return [];
+    return db.select().from(users).where(sql`lower(${users.email}) = lower(${texto})`).orderBy(users.id).limit(5);
   }
 
   async createUser(insertUser: InsertUser & { pendienteRevision?: boolean }): Promise<User> {
@@ -2295,7 +2307,7 @@ export class DatabaseStorage implements IStorage {
   // ========== EMAIL VERIFICATION ==========
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(ilike(users.email, email));
+    const [user] = await db.select().from(users).where(sql`lower(${users.email}) = lower(${email})`).orderBy(desc(users.emailVerified), users.id).limit(1);
     return user;
   }
 

@@ -26,6 +26,7 @@ import { rachaEnGracia, rachaVigente } from "@shared/academia-perfil";
 import { matriculaDe, registerAcademiaMatriculaRoutes } from "./academia-matricula";
 import { registerAcademiaCarneRoutes } from "./academia-carne";
 import { registerAcademiaSalonRoutes } from "./academia-salon";
+import { registerAcademiaInicioRoutes } from "./academia-inicio";
 import { entregarPendientes, registerAcademiaMensajesRoutes } from "./academia-mensajes";
 import { nivelesCompletos, registerAcademiaInscripcionRoutes } from "./academia-inscripcion";
 import { registerAcademiaDireccionRoutes } from "./academia-direccion";
@@ -690,6 +691,7 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaMatriculaRoutes(app);
   registerAcademiaCarneRoutes(app);
   registerAcademiaSalonRoutes(app);
+  registerAcademiaInicioRoutes(app);
   registerAcademiaMensajesRoutes(app);
   registerAcademiaInscripcionRoutes(app);
   registerAcademiaDireccionRoutes(app);

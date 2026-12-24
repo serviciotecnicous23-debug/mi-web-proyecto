@@ -59,7 +59,7 @@ import { z } from "zod";
 import session from "express-session";
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { scrypt, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
@@ -875,16 +875,24 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        let user = null;
+        // (24-dic) se entra con el usuario o con el correo: mucha gente no recuerda qué usuario eligió
+        let candidatas: Express.User[] = [];
         try {
-          user = await storage.getUserByUsername(username);
+          candidatas = await storage.cuentasParaEntrar(username.trim());
         } catch (dbErr) {
           // Si la BD falla, usar almacenamiento en memoria
           console.log("Database unavailable, using memory storage");
-          user = await memoryStorage.getUserByUsername(username);
+          const u = await memoryStorage.getUserByUsername(username);
+          candidatas = u ? [u] : [];
         }
-        
-        if (!user || !(await comparePasswords(password, user.password))) {
+        let user: Express.User | null = null;
+        for (const c of candidatas) {
+          if (await comparePasswords(password, c.password)) {
+            user = c;
+            break;
+          }
+        }
+        if (!user) {
           return done(null, false, { message: "Usuario o contraseña incorrectos" });
         }
         // (18-dic) las cuentas nuevas pueden entrar mientras se revisan: solo una cuenta desactivada no entra
@@ -1019,7 +1027,14 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       if (existing) {
-        return res.status(400).json({ message: "Este nombre de usuario ya está en uso" });
+        // (24-dic) se le propone uno libre: así no tiene que adivinar
+        const base = input.username.trim().replace(/\d+$/, "").slice(0, 24) || "usuario";
+        let sugerencia: string | undefined;
+        for (let i = 0; i < 6 && !sugerencia; i++) {
+          const propuesta = `${base}${i < 3 ? 2 + i : randomInt(10, 9999)}`;
+          if (!(await storage.getUserByUsername(propuesta).catch(() => null))) sugerencia = propuesta;
+        }
+        return res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", sugerencia });
       }
 
       const hashedPassword = await hashPassword(input.password);

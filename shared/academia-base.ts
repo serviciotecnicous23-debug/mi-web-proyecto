@@ -997,3 +997,17 @@ export function listaConY(xs: readonly string[]): string {
   if (xs.length <= 1) return xs[0] ?? "";
   return `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
 }
+
+// ---------------------------------------------------------------- el siguiente paso, para el inicio de la web
+
+/** Lo que sigue para una persona, en pocas palabras (GET /api/academia/inicio): «Hoy» la lleva de una vez ahí. */
+export type InicioAcademia = {
+  /** inscribirse: le falta su ficha o su matrícula; elegir: ya es alumna y no cursa ninguna materia; estudiar: va en una. */
+  paso: "inscribirse" | "elegir" | "estudiar";
+  conMatricula: boolean;
+  aprobadas?: number;
+  /** La que cursa, o la primera que le toca si no cursa ninguna. */
+  materia?: { id: string; titulo: string; hechas: number; lecciones: number } | null;
+  /** La próxima lección; null cuando ya terminó todas y le falta su examen. */
+  leccion?: { id: string; titulo: string; n: number } | null;
+};

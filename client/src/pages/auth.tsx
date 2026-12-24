@@ -1,19 +1,21 @@
-import { useEffect, useState, forwardRef, type ComponentProps } from "react";
+import { useEffect, useRef, useState, forwardRef, type ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useAuth } from "@/hooks/use-auth";
+import { ErrorRegistro, useAuth } from "@/hooks/use-auth";
 import { useLocation, Link } from "wouter";
-import { postLoginPath } from "@/lib/login-redirect";
+import { postLoginPath, trasRegistrarse } from "@/lib/login-redirect";
 import { enLaRadio } from "@/lib/incrustado";
+import { useAcademiaVisible } from "@/lib/academia-visible";
+import { paisProbable } from "@/lib/pais-probable";
+import { usuarioDesde } from "@/lib/usuario-sugerido";
+import { Recorrido } from "@/components/academia/recorrido";
 
 /** El enlace a entrar o a registrarse conserva a dónde volver (?redirect=). */
 function conVuelta(ruta: string): string {
   const r = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
   return r ? `${ruta}?redirect=${encodeURIComponent(r)}` : ruta;
 }
-/** Viene de la academia, a inscribirse: se le dice para qué es la cuenta y, arriba, cómo entrar si ya tiene una. */
-const deLaAcademia = () => /^\/academia(?![\w-])/.test(postLoginPath());
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Users, BookOpen, Heart, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Check, Loader2, Eye, EyeOff } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { SelectorIdiomaEnEsquina } from "@/components/SelectorIdioma";
 import { ROLES, MINISTRY_COUNTRIES } from "@shared/schema";
@@ -43,15 +45,15 @@ import { withAccents } from "@shared/labels";
 // Campo de contraseña con botón para mostrarla. El botón no envía el formulario
 // (type="button") y se anuncia a los lectores de pantalla.
 const PasswordInput = forwardRef<HTMLInputElement, ComponentProps<typeof Input>>(
-  function PasswordInput(props, ref) {
+  function PasswordInput({ className, ...props }, ref) {
     const [visible, setVisible] = useState(false);
     return (
       <div className="relative">
-        <Input ref={ref} {...props} type={visible ? "text" : "password"} className="pr-10" />
+        <Input ref={ref} {...props} type={visible ? "text" : "password"} className={`pr-12 ${className ?? ""}`} />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+          className="absolute inset-y-0 right-0 flex items-center px-3.5 text-muted-foreground hover:text-foreground"
           aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           title={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           data-testid="button-toggle-password"
@@ -64,7 +66,7 @@ const PasswordInput = forwardRef<HTMLInputElement, ComponentProps<typeof Input>>
 );
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1, "Escribe tu usuario"),
+  username: z.string().trim().min(1, "Escribe tu usuario o tu correo"),
   password: z.string().min(1, "Escribe tu contraseña"),
   remember: z.boolean(),
 });
@@ -98,7 +100,7 @@ export function LoginPage() {
         <CardHeader className="text-center">
           <LogoIcon className="w-10 h-10 mx-auto mb-2" />
           <CardTitle className="text-2xl font-bold" data-testid="text-login-title">Iniciar sesión</CardTitle>
-          <CardDescription>Ingresa tus datos para acceder</CardDescription>
+          <CardDescription>Entra con tu usuario o con tu correo.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -108,10 +110,11 @@ export function LoginPage() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Usuario</FormLabel>
+                    <FormLabel>Usuario o correo</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Tu usuario"
+                        className="h-12"
+                        placeholder="Tu usuario o tu correo"
                         autoComplete="username"
                         autoCapitalize="none"
                         spellCheck={false}
@@ -130,12 +133,13 @@ export function LoginPage() {
                   <FormItem>
                     <div className="flex items-center justify-between">
                       <FormLabel>Contraseña</FormLabel>
-                      <Link href="/forgot-password" className="text-xs text-primary hover:underline">
+                      <Link href="/forgot-password" className="inline-flex min-h-9 items-center text-sm text-primary hover:underline">
                         ¿Olvidaste tu contraseña?
                       </Link>
                     </div>
                     <FormControl>
                       <PasswordInput
+                        className="h-12"
                         placeholder="Tu contraseña"
                         autoComplete="current-password"
                         {...field}
@@ -164,20 +168,18 @@ export function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isLoggingIn} data-testid="button-login">
+              <Button type="submit" size="lg" className="w-full h-12 text-base" disabled={isLoggingIn} data-testid="button-login">
                 {isLoggingIn ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Ingresar
+                Entrar
               </Button>
             </form>
           </Form>
         </CardContent>
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
-          <div>
-            ¿No tienes cuenta?{" "}
-            <Link href={conVuelta("/registro")} replace className="text-primary hover:underline font-medium" data-testid="link-to-register">
-              Regístrate
-            </Link>
-          </div>
+          <p>¿Todavía no tienes cuenta?</p>
+          <Link href={conVuelta("/registro")} replace className="w-full" data-testid="link-to-register">
+            <Button variant="outline" size="lg" className="w-full h-12 text-base" tabIndex={-1}>Crear mi cuenta gratis</Button>
+          </Link>
           <Link href={enLaRadio() ? "/juegos" : "/"} className="text-xs hover:text-foreground">
             {enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}
           </Link>
@@ -188,221 +190,290 @@ export function LoginPage() {
 }
 
 const registerSchema = z.object({
+  displayName: z.string().trim().min(1, "Escribe tu nombre"),
+  email: z.string().trim().email("Correo electrónico no válido"),
+  phone: z.string().trim().min(7, "Escribe tu teléfono"),
+  country: z.string().optional(),
   username: z.string().trim().min(3, "Mínimo 3 caracteres"),
   password: z.string().min(8, "Mínimo 8 caracteres"),
-  displayName: z.string().trim().min(1, "Escribe tu nombre"),
   role: z.string().default("miembro"),
-  country: z.string().optional(),
-  phone: z.string().trim().min(7, "Escribe tu teléfono"),
-  email: z.string().trim().email("Correo electrónico no válido"),
 });
 
-const roleDescriptions: Record<string, { icon: any; desc: string }> = {
-  miembro: { icon: Heart, desc: "Miembro del ministerio con acceso completo" },
-  usuario: { icon: Users, desc: "Acceso a recursos sin ser miembro oficial" },
-  obrero: { icon: BookOpen, desc: "Maestro o líder con experiencia ministerial" },
-};
+/** Cómo se registra cada quien: lo aprueba la Administración, y la academia se abre igual para todos. */
+const TIPOS = [
+  { id: "miembro", texto: "Soy parte del ministerio o quiero serlo." },
+  { id: "usuario", texto: "Quiero usar los recursos y estudiar, sin ser miembro." },
+  { id: "obrero", texto: "Sirvo como maestro o líder. La Administración lo aprueba." },
+] as const;
 
+/**
+ * Crear la cuenta (24-dic, pedido de Luis: «que sea fácil el ingresar a un usuario»): los datos en el orden en que se
+ * dicen, el usuario y el país ya propuestos y, al terminar, la inscripción en la academia (lib/login-redirect.ts).
+ */
 export function RegisterPage() {
   const { register, isRegistering, user } = useAuth();
   const [, setLocation] = useLocation();
-  const [academia] = useState(deLaAcademia);
+  const conAcademia = useAcademiaVisible();
+  // los cuatro pasos salen cuando al terminar se sigue en la academia
+  const [destino] = useState(postLoginPath);
+  const aLaAcademia = conAcademia && !enLaRadio() && (destino === "/" || /^\/academia(?![\w-])/.test(destino));
+  const enviado = useRef(false);
+  const usuarioPropio = useRef(false);
+  const [libre, setLibre] = useState<string | null>(null);
+  const [cambiarTipo, setCambiarTipo] = useState(false);
 
   const form = useForm<z.input<typeof registerSchema>, unknown, z.output<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { username: "", password: "", displayName: "", role: "miembro", country: "", phone: "", email: "" },
+    defaultValues: { username: "", password: "", displayName: "", role: "miembro", country: paisProbable(), phone: "", email: "" },
   });
 
-  // Redirección segura: fuera del render para no romper los hooks de React.
-  // Como al entrar, vuelve a la página de la que vino (?redirect=), si era de la propia web.
+  // Redirección segura: fuera del render para no romper los hooks de React. Toma el lugar de esta página: «Volver» no
+  // regresa a un formulario que ya no hace falta. Quien ya tenía la sesión abierta no pasa por la inscripción.
   useEffect(() => {
-    // (toma el lugar de esta página: «Volver» no regresa a un formulario que ya no hace falta)
-    if (user) setLocation(postLoginPath(), { replace: true });
-  }, [user, setLocation]);
+    if (user) setLocation(enviado.current ? trasRegistrarse(conAcademia && !enLaRadio()) : destino, { replace: true });
+  }, [user, setLocation, conAcademia, destino]);
 
   if (user) return null;
 
-  async function onSubmit(data: z.infer<typeof registerSchema>) {
+  async function onSubmit(data: z.output<typeof registerSchema>) {
+    enviado.current = true;
+    setLibre(null);
     try {
       await register(data);
-    } catch (e) {}
+    } catch (e) {
+      let fallo = e;
+      // el usuario lo había propuesto la página y ya estaba ocupado: se prueba con el que está libre
+      if (e instanceof ErrorRegistro && e.campo === "username" && e.sugerencia && !usuarioPropio.current) {
+        form.setValue("username", e.sugerencia);
+        try {
+          await register({ ...data, username: e.sugerencia });
+          return;
+        } catch (otra) {
+          fallo = otra;
+        }
+      }
+      enviado.current = false;
+      if (fallo instanceof ErrorRegistro && fallo.campo === "username") {
+        setLibre(fallo.sugerencia ?? null);
+        form.setError("username", { message: fallo.message }, { shouldFocus: true });
+      }
+    }
   }
 
+  const tipo = form.watch("role") ?? "miembro";
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+    <div className="min-h-screen bg-muted/30 lg:grid lg:grid-cols-2">
       <SelectorIdiomaEnEsquina />
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <LogoIcon className="w-10 h-10 mx-auto mb-2" />
-          <CardTitle className="text-2xl font-bold" data-testid="text-register-title">{academia ? "Crea tu cuenta" : "Unirse al Ministerio"}</CardTitle>
-          <CardDescription>{academia ? "Es gratis. Al terminar sigues en la academia." : "Crea tu cuenta para ser parte de Avivando el Fuego"}</CardDescription>
-          {academia && (
+      {aLaAcademia && (
+        <aside className="relative overflow-hidden bg-[#33204d] text-white lg:sticky lg:top-0 lg:h-screen lg:flex lg:flex-col lg:justify-center">
+          <img
+            src="/academia/portada/v1/entrada.webp" alt="" width={860} height={440}
+            className="w-full h-28 sm:h-44 lg:h-auto lg:aspect-[860/440] object-cover object-[50%_18%]"
+          />
+          <div className="hidden lg:block p-10 xl:p-14">
+            <h2 className="text-4xl font-extrabold leading-tight tracking-tight">Estudia la Biblia en la Academia Avivando el Fuego</h2>
+            <ul className="mt-6 grid gap-3 text-lg">
+              {["Lecciones para leer o escuchar", "Prácticas y exámenes que se corrigen al instante", "Certificados de cada nivel", "Es gratis y a tu ritmo"].map((x) => (
+                <li key={x} className="flex items-center gap-3"><Check className="h-5 w-5 shrink-0 text-[#ffdb99]" aria-hidden /> <span>{x}</span></li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )}
+      <main className={`px-4 pb-12 ${aLaAcademia ? "lg:py-12" : "flex min-h-screen items-center justify-center lg:col-span-2 py-8"}`}>
+        <Card className={`w-full max-w-xl mx-auto ${aLaAcademia ? "relative -mt-6 lg:mt-0" : ""}`}>
+          <CardHeader className="text-center px-4 sm:px-6 pb-4">
+            {!aLaAcademia && <LogoIcon className="w-10 h-10 mx-auto mb-2" />}
+            <CardTitle className="text-2xl font-bold" data-testid="text-register-title">Crea tu cuenta gratis</CardTitle>
+            <CardDescription className="text-[15px]">
+              {aLaAcademia ? "Al terminar sigues con tu inscripción en la academia." : "Para ser parte de Avivando el Fuego."}
+            </CardDescription>
+            {aLaAcademia && <div className="pt-3"><Recorrido actual={0} /></div>}
             <p className="text-sm text-muted-foreground pt-1">
               ¿Ya tienes cuenta?{" "}
-              <Link href={conVuelta("/login")} replace className="inline-flex items-center min-h-11 text-primary hover:underline font-semibold" data-testid="link-to-login-arriba">
-                Inicia sesión
+              <Link href={conVuelta("/login")} replace className="inline-flex items-center min-h-11 text-primary hover:underline font-semibold" data-testid="link-to-login">
+                Entra aquí
               </Link>
             </p>
-          )}
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="displayName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nombre completo</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Tu nombre" autoComplete="name" {...field} data-testid="input-display-name" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Usuario</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Elige un usuario"
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        {...field}
-                        data-testid="input-username"
-                      />
-                    </FormControl>
-                    <FormDescription>Con este usuario entrarás a la web.</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Contraseña</FormLabel>
-                    <FormControl>
-                      <PasswordInput
-                        placeholder="Mínimo 8 caracteres"
-                        autoComplete="new-password"
-                        {...field}
-                        data-testid="input-password"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tipo de registro</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+          </CardHeader>
+          <CardContent className="px-4 sm:px-6">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="displayName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nombre y apellido</FormLabel>
                       <FormControl>
-                        <SelectTrigger data-testid="select-role">
-                          <SelectValue placeholder="Selecciona tu rol" />
-                        </SelectTrigger>
+                        <Input
+                          className="h-12" placeholder="Tu nombre completo" autoComplete="name" {...field}
+                          onChange={(e) => {
+                            field.onChange(e);
+                            if (!usuarioPropio.current) form.setValue("username", usuarioDesde(e.target.value), { shouldValidate: form.formState.isSubmitted });
+                          }}
+                          data-testid="input-display-name"
+                        />
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="miembro" data-testid="option-miembro">
-                          {ROLES.miembro}
-                        </SelectItem>
-                        <SelectItem value="usuario" data-testid="option-usuario">
-                          {ROLES.usuario}
-                        </SelectItem>
-                        <SelectItem value="obrero" data-testid="option-obrero">
-                          {ROLES.obrero}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormDescription>
-                      {roleDescriptions[field.value ?? ""]?.desc || "Selecciona cómo deseas participar"}
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Correo electrónico</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="tu@correo.com" autoComplete="email" {...field} data-testid="input-email" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Teléfono</FormLabel>
-                    <FormControl>
-                      <Input type="tel" placeholder="+1 234 567 8900" autoComplete="tel" {...field} data-testid="input-phone" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>País</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Correo electrónico</FormLabel>
                       <FormControl>
-                        <SelectTrigger data-testid="select-country">
-                          <SelectValue placeholder="Selecciona tu país" />
-                        </SelectTrigger>
+                        <Input className="h-12" type="email" inputMode="email" placeholder="tu@correo.com" autoComplete="email" autoCapitalize="none" {...field} data-testid="input-email" />
                       </FormControl>
-                      <SelectContent>
-                        {MINISTRY_COUNTRIES.map(c => (
-                          <SelectItem key={c} value={c} data-testid={`option-country-${c}`}>{withAccents(c)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Teléfono o WhatsApp</FormLabel>
+                        <FormControl>
+                          <Input className="h-12" type="tel" inputMode="tel" placeholder="+1 512 555 0123" autoComplete="tel" {...field} data-testid="input-phone" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="country"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>País</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="h-12" data-testid="select-country">
+                              <SelectValue placeholder="Selecciona tu país" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {MINISTRY_COUNTRIES.map(c => (
+                              <SelectItem key={c} value={c} data-testid={`option-country-${c}`}>{withAccents(c)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Usuario</FormLabel>
+                        <FormControl>
+                          <Input
+                            className="h-12"
+                            placeholder="Elige un usuario"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            {...field}
+                            onChange={(e) => {
+                              usuarioPropio.current = e.target.value.trim() !== "";
+                              setLibre(null);
+                              field.onChange(e);
+                            }}
+                            data-testid="input-username"
+                          />
+                        </FormControl>
+                        {!libre && <FormDescription>Con él, o con tu correo, vas a entrar.</FormDescription>}
+                        <FormMessage />
+                        {libre && (
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:border-primary"
+                            onClick={() => {
+                              form.setValue("username", libre);
+                              form.clearErrors("username");
+                              setLibre(null);
+                            }}
+                            data-testid="button-usuario-libre"
+                          >
+                            <Check className="h-4 w-4 text-emerald-600" aria-hidden /> <span>Usar</span> <b translate="no">{libre}</b>
+                          </button>
+                        )}
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Contraseña</FormLabel>
+                        <FormControl>
+                          <PasswordInput
+                            className="h-12"
+                            placeholder="Mínimo 8 caracteres"
+                            autoComplete="new-password"
+                            {...field}
+                            data-testid="input-password"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {cambiarTipo ? (
+                  <fieldset className="space-y-2" data-testid="select-role">
+                    <legend className="text-sm font-medium">¿Cómo te registras?</legend>
+                    {TIPOS.map((x) => (
+                      <label key={x.id} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 ${tipo === x.id ? "border-primary bg-primary/5" : "hover:border-primary/60"}`}>
+                        <input type="radio" value={x.id} {...form.register("role")} className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" data-testid={`option-${x.id}`} />
+                        <span className="text-sm">
+                          <b className="block">{ROLES[x.id]}</b>
+                          <span className="text-muted-foreground">{x.texto}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <p className="text-sm text-muted-foreground" data-testid="tipo-registro">
+                    <span>Te registras como</span> <b className="text-foreground">{ROLES[tipo as keyof typeof ROLES]}</b>.{" "}
+                    <button type="button" onClick={() => setCambiarTipo(true)} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline" data-testid="button-cambiar-tipo">
+                      ¿Eres maestro o líder? Cámbialo
+                    </button>
+                  </p>
                 )}
-              />
-              <Button type="submit" className="w-full" disabled={isRegistering} data-testid="button-register">
-                {isRegistering ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Crear cuenta
-              </Button>
-              <p className="text-xs text-muted-foreground text-center" data-testid="text-register-terms">
-                Al crear tu cuenta aceptas los{" "}
-                <Link href="/terminos" className="text-primary hover:underline">Términos y normas de la comunidad</Link>{" "}
-                y la <Link href="/privacidad" className="text-primary hover:underline">Política de privacidad</Link>.
-              </p>
-            </form>
-          </Form>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
-          <div>
-            ¿Ya tienes cuenta?{" "}
-            <Link href={conVuelta("/login")} replace className="text-primary hover:underline font-medium" data-testid="link-to-login">
-              Inicia sesión
+
+                <button type="submit" className="boton-dorado" disabled={isRegistering} data-testid="button-register">
+                  {isRegistering ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                  <span>{aLaAcademia ? "Crear mi cuenta y seguir" : "Crear mi cuenta"}</span>
+                  {!isRegistering && <ArrowRight aria-hidden />}
+                </button>
+                <p className="text-xs text-muted-foreground text-center" data-testid="text-register-terms">
+                  Al crear tu cuenta aceptas los{" "}
+                  <Link href="/terminos" className="text-primary hover:underline">Términos y normas de la comunidad</Link>{" "}
+                  y la <Link href="/privacidad" className="text-primary hover:underline">Política de privacidad</Link>.
+                </p>
+              </form>
+            </Form>
+          </CardContent>
+          <CardFooter className="justify-center text-center text-sm text-muted-foreground">
+            <Link href={enLaRadio() ? "/juegos" : "/"} className="inline-flex min-h-11 items-center hover:text-foreground">
+              {enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}
             </Link>
-          </div>
-          <Link href={enLaRadio() ? "/juegos" : "/"} className="text-xs hover:text-foreground">
-            {enLaRadio() ? "Volver a los juegos" : "Volver al inicio"}
-          </Link>
-        </CardFooter>
-      </Card>
+          </CardFooter>
+        </Card>
+      </main>
     </div>
   );
 }

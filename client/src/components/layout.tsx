@@ -102,6 +102,16 @@ const publicDesktopNavItems: PublicDesktopNavItem[] = [
   { href: "/en-vivo", label: "En Vivo" },
 ];
 
+/**
+ * (24-dic) Con la academia abierta va la segunda, y «Conócenos» pasa a «Ministerio»: con los dos sueltos la barra medía
+ * más que la pantalla en 1.280 px, y «Registrarme» quedaba cortado.
+ */
+const publicDesktopNavItemsAcademia: PublicDesktopNavItem[] = publicDesktopNavItems.flatMap((item): PublicDesktopNavItem[] => {
+  if ("links" in item) return [{ ...item, links: [{ href: "/bienvenida", label: "Conócenos", icon: Sparkles }, ...item.links] }];
+  if (item.href === "/bienvenida") return [];
+  return item.href === "/" ? [item, { href: "/academia", label: "Academia" }] : [item];
+});
+
 // Desktop nav bar — MEMBERS (logged in)
 // Escritorio — MIEMBROS: los mismos grupos que el menú del celular, como menús
 // desplegables. Antes eran 10 enlaces sueltos y la barra medía ~1.600 px: entre 1024 y
@@ -541,7 +551,7 @@ function NotificationBell() {
 }
 
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoading: authLoading } = useAuth();
   const conLaAcademia = useAcademiaVisible();
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -645,10 +655,7 @@ export function Navbar() {
             ? conAcademia(memberDesktopNavGroups, conLaAcademia).map((group) => (
                 <DesktopNavGroup key={group.title} group={group} location={location} />
               ))
-            : (conLaAcademia
-                ? publicDesktopNavItems.flatMap((item) => ("href" in item && item.href === "/biblioteca" ? [item, { href: "/academia", label: "Academia" }] : [item]))
-                : publicDesktopNavItems
-              ).map((item) => {
+            : (conLaAcademia ? publicDesktopNavItemsAcademia : publicDesktopNavItems).map((item) => {
                 if ("links" in item) {
                   return <DesktopNavGroup key={item.title} group={item} location={location} />;
                 }
@@ -678,6 +685,12 @@ export function Navbar() {
           {user && <NotificationBell />}
           <SelectorIdioma />
           <ThemeToggle />
+          {/* (24-dic) en el teléfono, entrar también está a la vista en todas las páginas (antes, solo dentro de «Más») */}
+          {!user && !authLoading && (
+            <Link href={loginUrl()} className="md:hidden inline-flex min-h-11 items-center rounded-xl border border-primary/50 px-3 text-sm font-bold text-primary" data-testid="link-login-telefono">
+              Entrar
+            </Link>
+          )}
 
           {/* Desktop auth area */}
           <div className="hidden md:flex items-center gap-2">
@@ -810,13 +823,13 @@ export function Navbar() {
               <div className="flex items-center gap-2">
                 <Link href="/login">
                   <Button variant="ghost" size="sm" data-testid="link-login">
-                    Iniciar Sesión
+                    Entrar
                   </Button>
                 </Link>
                 <Link href="/registro">
                   <Button size="sm" className="fire-btn-primary" data-testid="link-register">
                     <LogoIcon className="w-4 h-4 mr-1" />
-                    Unirse
+                    Registrarme
                   </Button>
                 </Link>
               </div>
@@ -985,12 +998,12 @@ export function Navbar() {
               <div className="space-y-2">
                 <Link href="/login" onClick={closeMenu}>
                   <Button variant="ghost" className="w-full justify-start" size="sm" data-testid="link-mobile-login">
-                    Iniciar Sesión
+                    Entrar
                   </Button>
                 </Link>
                 <Link href="/registro" onClick={closeMenu}>
                   <Button className="w-full fire-btn-primary" size="sm" data-testid="link-mobile-register">
-                    <LogoIcon className="w-4 h-4 mr-1" /> Unirse al Ministerio
+                    <LogoIcon className="w-4 h-4 mr-1" /> Crear mi cuenta gratis
                   </Button>
                 </Link>
               </div>

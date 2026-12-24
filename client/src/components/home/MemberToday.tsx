@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import {
+  ArrowRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -14,10 +15,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useAcademiaVisible } from "@/lib/academia-visible";
-import { useClubSummary, useMyEnrollments } from "@/hooks/use-portada";
+import { useClubSummary, useInicioAcademia, useMyEnrollments } from "@/hooks/use-portada";
 import { bibleBookLabel } from "@shared/bible";
 import { IDIOMA_ORIGINAL } from "@shared/idioma";
 import { useIdioma } from "@/idioma/contexto";
+import { Recorrido } from "@/components/academia/recorrido";
 
 /**
  * "Hoy": el Inicio de quien tiene cuenta, como en las apps (YouVersion, Hallow, Church
@@ -45,6 +47,61 @@ function saludo(hora: number) {
 
 function plural(n: number, uno: string, varios: string) {
   return `${n} ${n === 1 ? uno : varios}`;
+}
+
+/**
+ * Lo primero de Inicio (24-dic, pedido de Luis: que lo próximo que se vea sea cómo inscribirse y por dónde sigue): el
+ * siguiente paso en la academia, uno solo, con su botón dorado (GET /api/academia/inicio).
+ */
+function SiguientePaso() {
+  const { data: d, isLoading } = useInicioAcademia(true);
+  if (isLoading) return <div className="today-card h-44 animate-pulse" aria-hidden="true" />;
+  if (!d) return null;
+  const m = d.materia;
+  const pct = m && m.lecciones ? Math.round((m.hechas / m.lecciones) * 100) : 0;
+  if (d.paso === "inscribirse") {
+    return (
+      <section className="today-card today-academia" aria-labelledby="hoy-academia" data-testid="today-academia" data-paso={d.paso}>
+        <p className="today-academia__sobre"><GraduationCap aria-hidden="true" /> <span>Academia Avivando el Fuego</span></p>
+        <h2 id="hoy-academia">{d.conMatricula ? "Completa tu inscripción" : "Inscríbete en la academia"}</h2>
+        <p className="today-academia__texto">Toma un minuto, es gratis y queda aprobada al instante. Después se abre tu primera lección.</p>
+        <div className="my-4"><Recorrido actual={1} /></div>
+        <Link href="/academia/inscripcion?empezar=1" className="boton-dorado" data-testid="today-inscribirme">
+          <span>Inscribirme ahora</span> <ArrowRight aria-hidden="true" />
+        </Link>
+      </section>
+    );
+  }
+  if (d.paso === "elegir") {
+    return (
+      <section className="today-card today-academia" aria-labelledby="hoy-academia" data-testid="today-academia" data-paso={d.paso}>
+        <p className="today-academia__sobre"><GraduationCap aria-hidden="true" /> <span>{d.aprobadas ? "Tu siguiente materia" : "Tu primera materia"}</span></p>
+        <h2 id="hoy-academia">{m?.titulo ?? "Tu academia"}</h2>
+        <p className="today-academia__texto">{d.aprobadas ? "Ya puedes inscribirte en la que sigue." : "Ya eres parte de la academia. Ahora inscríbete en tu primera materia."}</p>
+        <Link href="/academia/salon" className="boton-dorado mt-4" data-testid="today-elegir-materia">
+          <span>Ver mi materia e inscribirme</span> <ArrowRight aria-hidden="true" />
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <section className="today-card today-academia" aria-labelledby="hoy-academia" data-testid="today-academia" data-paso={d.paso}>
+      <p className="today-academia__sobre"><GraduationCap aria-hidden="true" /> <span>{m?.titulo}</span></p>
+      <h2 id="hoy-academia">{d.leccion ? <><span>Lección</span> {d.leccion.n}: <span>{d.leccion.titulo}</span></> : "Te falta tu examen"}</h2>
+      {m && (
+        <div className="mt-3">
+          <div className="h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de la materia">
+            <div className="h-full rounded-full bg-[#ffc55c]" style={{ width: `${Math.max(pct, 3)}%` }} />
+          </div>
+          <p className="today-academia__texto">{`${m.hechas} de ${m.lecciones} lecciones`}</p>
+        </div>
+      )}
+      <Link href={d.leccion ? `/academia/leccion/${d.leccion.id}` : `/academia/materia/${m?.id}`} className="boton-dorado mt-3" data-testid="today-seguir">
+        <span>{d.leccion ? (m?.hechas ? "Seguir estudiando" : "Empezar mi lección") : "Ir a mi materia"}</span> <ArrowRight aria-hidden="true" />
+      </Link>
+      <Link href="/academia/salon" className="today-academia__enlace" data-testid="today-salon"><span>Ver mi salón</span> <ChevronRight aria-hidden="true" /></Link>
+    </section>
+  );
 }
 
 export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
@@ -87,6 +144,8 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
             ) : null}
           </h1>
         </header>
+
+        {conLaAcademia && <SiguientePaso />}
 
         {!active && (
           <div className="today-card text-sm text-muted-foreground" data-testid="today-pending">
@@ -162,23 +221,14 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
           </div>
         )}
 
-        <div className="today-card" data-testid="today-classes">
+        {/* (24-dic) con la academia abierta, las clases en vivo salen solo si la persona está en alguna */}
+        {(!conLaAcademia || lista.length > 0) && <div className="today-card" data-testid="today-classes">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">Mis clases</h2>
+            <h2 className="font-semibold">{conLaAcademia ? "Mis clases en vivo" : "Mis clases"}</h2>
             <Link href="/mis-capacitaciones" className="today-link">
               Ver todas
             </Link>
           </div>
-          {conLaAcademia && (
-            <Link href="/academia/salon" className="today-row mb-1" data-testid="today-academia">
-              <GraduationCap className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">Mi salón de la academia</span>
-                <span className="block text-xs text-muted-foreground">Lo que sigue, el repaso del día y las prácticas</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
-          )}
           {clases.length > 0 ? (
             <ul className="space-y-1">
               {clases.map((e) => (
@@ -206,7 +256,7 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
               </Link>
             </p>
           )}
-        </div>
+        </div>}
 
         <div className="today-card" data-testid="today-agenda">
           <h2 className="mb-2 font-semibold">Próximas actividades</h2>
