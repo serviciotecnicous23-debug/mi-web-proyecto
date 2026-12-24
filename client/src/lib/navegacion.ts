@@ -416,6 +416,14 @@ export function irDesdeCapa(href: string): void {
   else history.pushState(null, "", href);
 }
 
+/**
+ * Hace algo en la misma página cuando la capa ya se cerró y su entrada salió del historial (pasar a otra sección, que
+ * cambia la dirección): antes de eso, el cambio caería en la entrada de la capa y se perdería con ella.
+ */
+export function trasCerrarCapa(accion: () => void): void {
+  window.setTimeout(() => void (quitando ?? Promise.resolve()).then(accion), 50);
+}
+
 function empujarCapa(): string | null {
   marcandoCapa = true;
   try {

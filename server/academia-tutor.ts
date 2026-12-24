@@ -202,6 +202,25 @@ export async function pendientesDe(userId: number, filtro: { intento?: number | 
   return out;
 }
 
+/** Cuántos errores esperan su repaso en cada lección, de varios alumnos a la vez (la tabla de alumnos del panel). */
+export async function erroresPorLeccion(ids: number[]): Promise<Map<number, Map<string, number>>> {
+  const out = new Map<number, Map<string, number>>();
+  if (!ids.length) return out;
+  const { rows } = await pool.query(
+    `SELECT user_id, clave, leccion_id FROM academia_tutor_errores
+      WHERE user_id = ANY($1::int[]) AND cerrado_at IS NULL AND fallado_at > now() - make_interval(days => $2::int)`,
+    [ids, TUTOR.dias],
+  );
+  for (const r of rows as any[]) {
+    const leccion = String(r.leccion_id);
+    if (!actividadDeError(leccion, String(r.clave))) continue;
+    const suyos = out.get(Number(r.user_id)) ?? new Map<string, number>();
+    suyos.set(leccion, (suyos.get(leccion) ?? 0) + 1);
+    out.set(Number(r.user_id), suyos);
+  }
+  return out;
+}
+
 /** Los puntos del tutor que ya ganó hoy (`dia`: el día de Texas, AAAA-MM-DD). */
 export async function puntosTutorHoy(userId: number, dia: string): Promise<number> {
   const { rows } = await pool.query(`SELECT COALESCE(SUM(puntos), 0)::int AS n FROM academia_tutor_puntos WHERE user_id = $1 AND dia = $2::date`, [userId, dia]);

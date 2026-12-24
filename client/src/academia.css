@@ -15,6 +15,8 @@
   --ac-pri-hondo: #492481;
   --ac-pri-suave: #f1e8ff;
   --ac-pri-texto: #6537b3;
+  /* las marcas de los gráficos: contraste de al menos 4,5 sobre la tarjeta en claro y en oscuro */
+  --ac-dato: #6537b3;
   --ac-fuego: #f97316;
   --ac-oro: #e5a11a;
   --ac-foco: #8254d0;
@@ -54,6 +56,7 @@
   --ac-pri-hondo: #50309a;
   --ac-pri-suave: #392752;
   --ac-pri-texto: #c7a5ff;
+  --ac-dato: #9b7be6;
   --ac-fuego: #ff9b4a;
   --ac-oro: #ffc857;
   --ac-foco: #b9a0ff;
@@ -255,6 +258,7 @@ html.dark[data-zona='academia'] [role='tablist'] {
   --color-ac-pri-hondo: var(--ac-pri-hondo);
   --color-ac-pri-suave: var(--ac-pri-suave);
   --color-ac-pri-texto: var(--ac-pri-texto);
+  --color-ac-dato: var(--ac-dato);
   --color-ac-fuego: var(--ac-fuego);
   --color-ac-oro: var(--ac-oro);
   --color-ac-foco: var(--ac-foco);

@@ -6,9 +6,10 @@ import type { EscritoBreveVista, EspecialidadDetalle,
 } from "@shared/academia-base";
 import type { FichaInscripcion, FichaVista, InscripcionEstado } from "@shared/academia-inscripcion";
 import type {
-  AcompanarPendientes, ActividadItem, AlumnoDetalle, AlumnoFila, ApelacionItem, DireccionResumen, GestionMateria, HistorialItem, ItemRevision, MateriaSeguimiento,
+  AcompanarPendientes, ActividadItem, AlumnoDetalle, ApelacionItem, DireccionResumen, GestionMateria, HistorialItem, ItemRevision, MateriaSeguimiento,
   ResultadoGestion, ResultadoRevision, RevisionPanel,
 } from "@shared/academia-direccion";
+import type { AlumnoTabla } from "@shared/academia-tabla";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
 import type { AsignacionesCurso, MiAsignacion, MisAcompanados } from "@shared/academia-escuela";
 import type { DiagnosticoVista } from "@shared/academia-base";
@@ -175,7 +176,7 @@ export function useDireccionResumen() {
 }
 
 export function useDireccionAlumnos(activo = true) {
-  return useQuery<{ alumnos: AlumnoFila[]; puede: { exportar: boolean; contacto: boolean } }, ErrorAcademia>({
+  return useQuery<{ alumnos: AlumnoTabla[]; puede: { exportar: boolean; contacto: boolean; mensajes: boolean } }, ErrorAcademia>({
     queryKey: ["academia", "direccion", "alumnos"],
     queryFn: () => pedir("GET", "/api/academia/direccion/alumnos"),
     enabled: activo,

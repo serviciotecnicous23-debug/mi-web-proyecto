@@ -31,6 +31,7 @@ import { entregarPendientes, registerAcademiaMensajesRoutes } from "./academia-m
 import { nivelesCompletos, registerAcademiaInscripcionRoutes } from "./academia-inscripcion";
 import { registerAcademiaDireccionRoutes } from "./academia-direccion";
 import { registerAcademiaPerfilRoutes } from "./academia-perfil";
+import { registerAcademiaVistazoRoutes } from "./academia-vistazo";
 import { registerAcademiaRevisionRoutes } from "./academia-revision";
 import { registerAcademiaGestionRoutes } from "./academia-gestion";
 import { registerAcademiaPracticasRoutes } from "./academia-practicas";
@@ -693,6 +694,7 @@ export function registerAcademiaRoutes(app: Express) {
   registerAcademiaInscripcionRoutes(app);
   registerAcademiaDireccionRoutes(app);
   registerAcademiaPerfilRoutes(app);
+  registerAcademiaVistazoRoutes(app);
   registerAcademiaRevisionRoutes(app);
   registerAcademiaGestionRoutes(app);
   registerAcademiaPracticasRoutes(app);

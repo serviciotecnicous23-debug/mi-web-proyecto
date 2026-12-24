@@ -22,6 +22,8 @@ import { fichaDe } from "./academia-inscripcion";
 import { aCsv } from "./academia-csv";
 import { archivoDelExpediente, enviarPdf, expedientePdf } from "./academia-pdf";
 import { alertasEnLote, embudoDe, resumenAlertas, tendenciasDe } from "./academia-alertas";
+import { conTabla } from "./academia-tabla";
+import { NOMBRE_SITUACION, enOrden, puestosDe, situacionDe } from "@shared/academia-tabla";
 
 type Permiso = { userId: number; role: string; alcance: Alcance; iglesiaId: number | null };
 
@@ -522,7 +524,7 @@ export function registerAcademiaDireccionRoutes(app: Express) {
     }
   });
 
-  // Los alumnos inscritos, con su avance (y su contacto, con permiso).
+  // Los alumnos inscritos, con su avance (y su contacto, con permiso): la tabla del panel.
   app.get("/api/academia/direccion/alumnos", async (req, res) => {
     try {
       const p = await permisoDe(req, res, "avance");
@@ -532,7 +534,9 @@ export function registerAcademiaDireccionRoutes(app: Express) {
       const filas = await filasDe(p, contacto);
       const alertas = await alertasEnLote(filas);
       for (const f of filas) f.alertas = resumenAlertas(alertas.get(f.userId));
-      res.json({ alumnos: filas, puede: { exportar: puede(p, "exportar"), contacto } });
+      // (24-dic) con su puntaje, su avance en el nivel y su estudio: la tabla de clasificación (shared/academia-tabla.ts)
+      const alumnos = await conTabla(filas, await avancesPorAlumno(filas.map((f) => f.userId)), contacto);
+      res.json({ alumnos, puede: { exportar: puede(p, "exportar"), contacto, mensajes: puede(p, "mensajes") } });
     } catch (err) {
       console.error("[academia] dirección, alumnos:", err);
       res.sendStatus(500);
@@ -608,14 +612,22 @@ export function registerAcademiaDireccionRoutes(app: Express) {
       const avances = await avancesPorAlumno(filas.map((f) => f.userId));
       let datos: unknown[][];
       if (archivo === "alumnos.csv") {
+        // en el orden de la tabla del panel: por puntaje, con el puesto de cada uno (24-dic)
+        const alertas = await alertasEnLote(filas);
+        for (const f of filas) f.alertas = resumenAlertas(alertas.get(f.userId));
+        const alumnos = enOrden(await conTabla(filas, avances, contacto), "puntaje");
+        const puestos = puestosDe(alumnos, "puntaje");
+        const minutosDe = (s: number | undefined) => (s == null ? "" : Math.round(s / 60));
         datos = [
           [
-            "Matrícula", "Nombre", "País", "Ciudad", "Iglesia", ...(contacto ? ["Teléfono", "Correo"] : []), "Estatus", "Materias inscritas",
-            "Materias aprobadas", "En curso", "Lecciones completadas", "Inscrito el", "Última actividad",
+            "Puesto", "Matrícula", "Nombre", "País", "Ciudad", "Iglesia", ...(contacto ? ["Teléfono", "Correo"] : []), "Estatus", "Cómo va", "Puntaje", "Promedio",
+            "Nivel", "Avance del nivel (%)", "Materias inscritas", "Materias aprobadas", "En curso", "Lecciones completadas", "Minutos de estudio",
+            "Minutos por lección", "Minutos esperados por lección", "Inscrito el", "Última actividad",
           ],
-          ...filas.map((f) => [
-            f.matricula, f.nombre, f.pais, f.ciudad, f.iglesia, ...(contacto ? [f.telefono ?? "", f.correo ?? ""] : []), f.estatus.texto, f.materias,
-            f.aprobadas, f.enCurso.join("; "), f.lecciones, fechaCorta(f.desde), fechaCorta(f.ultima),
+          ...alumnos.map((f) => [
+            puestos.get(f.userId) ?? "", f.matricula, f.nombre, f.pais, f.ciudad, f.iglesia, ...(contacto ? [f.telefono ?? "", f.correo ?? ""] : []), f.estatus.texto,
+            NOMBRE_SITUACION[situacionDe(f)], f.tabla.puntaje, f.tabla.promedio ?? "", f.tabla.nivel, f.tabla.nivelPct, f.materias, f.aprobadas, f.enCurso.join("; "),
+            f.lecciones, f.tabla.minutosTotal, minutosDe(f.tabla.porLeccion?.segundos), minutosDe(f.tabla.porLeccion?.esperado), fechaCorta(f.desde), fechaCorta(f.ultima),
           ]),
         ];
       } else if (archivo === "avance.csv") {

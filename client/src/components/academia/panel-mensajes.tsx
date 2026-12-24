@@ -12,6 +12,7 @@ import { useConfirmar } from "@/components/confirmar";
 import { Cargando } from "@/components/academia/ui";
 import { hace } from "@/components/academia/seguimiento";
 import { TarjetaAnuncio } from "@/components/academia/cartelera";
+import { SIN_BARRA } from "@/components/academia/direccion/tira";
 import { enviarMensaje, publicarAnuncio, quitarAnuncio, quitarMensaje, useMensajesPanel, type EnvioMensaje } from "@/components/academia/api";
 import {
   GRUPOS,
@@ -93,8 +94,10 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
   const n = destinatarios.length;
   const filtrados = useMemo(() => {
     const b = sinTildes(buscar.trim());
-    return b ? alumnos.filter((a) => sinTildes(`${a.nombre} ${a.matricula}`).includes(b)) : alumnos;
-  }, [alumnos, buscar]);
+    if (b) return alumnos.filter((a) => sinTildes(`${a.nombre} ${a.matricula}`).includes(b));
+    // el que ya viene elegido (desde la tabla o su perfil) va de primero, para que se vea
+    return inicialPara ? [...alumnos].sort((x, y) => Number(y.userId === inicialPara) - Number(x.userId === inicialPara)) : alumnos;
+  }, [alumnos, buscar, inicialPara]);
   // la vista previa, con los datos del primero (o sin datos: «estudiante», «tu materia»)
   const primero = destinatarios[0] ?? null;
   const muestra = primero ?? { nombre: "", materia: null, dias: null };
@@ -171,7 +174,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
       </div>
 
       <Campo titulo="Mensajes típicos">
-        <div className="-mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto">
+        <div className={`-mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto ${SIN_BARRA}`}>
           <div className="flex gap-2 w-max md:w-auto md:flex-wrap pb-1" role="radiogroup" aria-label="Mensajes típicos">
             {[{ id: "propio", nombre: "Escribir el mío" }, ...PLANTILLAS].map((p) => (
               <button
@@ -225,7 +228,7 @@ function Escribir({ alumnos, inicialPara, inicialPlantilla }: { alumnos: Destina
         ) : (
           <div className="mt-3">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none text-muted-foreground" aria-hidden="true" />
               <Input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar por nombre o matrícula" className="h-11 pl-9 text-[16px] sm:text-sm" aria-label="Buscar alumnos" data-testid="mensajes-buscar" />
             </div>
             <ul className="mt-2 max-h-72 overflow-y-auto rounded-xl border divide-y" aria-label="Los alumnos">

@@ -11,6 +11,7 @@ import type { DireccionResumen } from "@shared/academia-direccion";
 import type { ContenidoLista, ContenidoResumen } from "@shared/academia-calidad";
 import { useContenido } from "@/components/academia/api";
 import { useArea } from "@/components/academia/area";
+import { SIN_BARRA } from "@/components/academia/direccion/tira";
 import { Medidor, fecha, numero } from "@/components/academia/seguimiento";
 import { AprobarDeclaracion, AprobarMateria, AprobarVarias, QuitarDeclaracion, type MateriaParaAprobar } from "@/components/academia/panel-aprobar";
 
@@ -129,7 +130,7 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
         </div>
       )}
 
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group" aria-label="Qué materias ver">
+      <div className={`flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 ${SIN_BARRA}`} role="group" aria-label="Qué materias ver">
         {FILTROS.filter((f) => f.si !== false).map((f) => (
           <button
             key={f.id}

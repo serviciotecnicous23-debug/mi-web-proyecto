@@ -23,6 +23,7 @@ import { TarjetaRevision } from "@/components/academia/revision";
 import { MentorAlumno } from "@/components/academia/mentores";
 import { GestionMateriaPanel, HerramientasAlumno } from "@/components/academia/gestion";
 import { useArea } from "@/components/academia/area";
+import { TiraPestanas } from "@/components/academia/direccion/tira";
 import { Cargando } from "@/components/academia/ui";
 import { ChipEstatus, ListaActividad, NivelesYCertificados, fecha, hace } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
@@ -281,7 +282,7 @@ export default function AcademiaDireccionAlumno() {
           </button>
         )}
 
-        <nav className="-mx-4 px-4 overflow-x-auto" aria-label="Secciones del perfil" data-testid="perfil-pestanas">
+        <TiraPestanas activa={tab} aria-label="Secciones del perfil" data-testid="perfil-pestanas">
           <ul className="flex gap-2 w-max pb-1">
             {items.map((s) => {
               const Icono = s.icono;
@@ -302,7 +303,7 @@ export default function AcademiaDireccionAlumno() {
               );
             })}
           </ul>
-        </nav>
+        </TiraPestanas>
 
         <div>
           {tab === "resumen" && (perfil.isLoading ? cargando : perfil.data ? <ResumenPerfil p={perfil.data} /> : <p className="text-sm text-ac-mal-t">{perfil.error?.message ?? "No se pudo preparar el perfil."}</p>)}
