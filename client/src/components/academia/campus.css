@@ -190,7 +190,8 @@ html:has(.campus-tour[open]){overflow:hidden}
 .campus-saludo [data-testid=salon-cifras] li>span:nth-child(2){font-size:15px}
 
 /* El menú de la academia: las mismas cinco partes, en el mismo orden, en cada página principal. */
-.campus-menu{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+/* (el menú mira su propio ancho, no el de la pantalla: en una página angosta, como «Practicar», también va en columna) */
+.campus-menu{container:menu-academia/inline-size;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .campus-menu>a{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:52px;padding:7px 10px;border-radius:16px;border:1px solid var(--boton-borde);background:var(--boton-fondo);color:var(--tinta);font:750 14px/1.2 var(--tit);text-align:center;text-decoration:none;box-shadow:0 3px var(--boton-canto),inset 0 2px var(--boton-luz)}
 .campus-menu>a>.campus-pieza{width:30px;height:auto}
 .campus-menu>a[aria-current=page]{border-color:var(--acento);background:var(--boton-activo);color:var(--acento)}
@@ -268,10 +269,12 @@ html:has(.campus-tour[open]){overflow:hidden}
  .campus-lista{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  .campus-materia:has(.campus-dentro:not([hidden])){grid-column:1/-1}
 }
+@container menu-academia (max-width:759px){
+ .campus-menu>a{flex-direction:column;gap:3px;min-height:58px;padding:6px 1px;border-radius:14px;font-size:clamp(10px,2.95vw,13px)}
+ .campus-menu>a>.campus-pieza{width:27px}
+}
 @media(max-width:759px){
  .campus-menu{gap:6px}
- .campus-menu>a{flex-direction:column;gap:3px;min-height:58px;padding:6px 1px;border-radius:14px;font-size:clamp(10px,2.95vw,12px)}
- .campus-menu>a>.campus-pieza{width:27px}
  .campus-saludo [data-testid=salon-cifras] li{display:block;font-size:11px;line-height:1.25}
  .campus-saludo [data-testid=salon-cifras] li>svg{display:inline-block;margin-right:4px;vertical-align:-2px}
  .campus-saludo [data-testid=salon-cifras] li>span:last-child{display:block}
