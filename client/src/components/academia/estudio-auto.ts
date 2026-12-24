@@ -3,9 +3,7 @@
 // a la vista y usándola (tocó, escribió o se movió en los últimos 2 minutos), se juntan los segundos y se mandan de a
 // poco (POST /api/academia/estudio/auto). El servidor los suma a su día y nunca más que el tiempo que pasó de verdad
 // (segundosAceptados, shared/academia-salon.ts). Las lecciones mandan su tiempo de lectura y el servidor lo suma también.
-// Con el reloj de enfoque en marcha no se manda nada: ese reloj suma sus minutos al terminar (no se cuentan dos veces).
 import { useEffect } from "react";
-import { temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
 
 const PASO_MS = 5_000;
 const SIN_USO_MS = 120_000;
@@ -34,7 +32,7 @@ export function useEstudioAuto(activo = true): void {
       }).catch(() => undefined);
     };
     const reloj = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || Date.now() - ultimoUso > SIN_USO_MS || temporizadorEnMarcha()) return;
+      if (document.visibilityState !== "visible" || Date.now() - ultimoUso > SIN_USO_MS) return;
       acumulado += PASO_MS / 1000;
       if (Date.now() - ultimoEnvio >= ENVIO_MS) enviar();
     }, PASO_MS);

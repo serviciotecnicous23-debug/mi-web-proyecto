@@ -373,7 +373,7 @@ export function volverAtras(porRuta = false): boolean {
 }
 
 /**
- * Sale de una página de paso (la práctica del día, la misión de una materia): si se llegó desde `href`, vuelve a esa
+ * Sale de una página de paso (la práctica final de una materia, el repaso con el tutor): si se llegó desde `href`, vuelve a esa
  * página (donde estaba); si no, `href` toma el lugar de esta, para que volver atrás no abra otra práctica.
  */
 export function salirA(href: string): void {

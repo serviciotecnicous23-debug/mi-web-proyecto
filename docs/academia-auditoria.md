@@ -102,7 +102,8 @@ algo innovador, si se han puesto recursos o solamente en algunos». Se revisaron
   el PR #212, todas se pueden escuchar con la voz del aparato.
 - **La técnica de mayor utilidad que faltaba era el repaso espaciado de lo aprendido.** Solo los versículos volvían; las
   preguntas de cada lección se respondían una vez y no volvían hasta el examen.
-  - Ahora existe el **«Repaso del día»** (`server/academia-repaso-dia.ts`, página `/academia/repaso-del-dia`).
+  - Se hizo el **«Repaso del día»**. Se retiró el 24-dic por pedido de Luis: no contaba en la nota y confundía. Volver
+    sobre lo que falló quedó en el tutor y en la práctica final de la materia. Era así:
   - Las preguntas del repaso de cada lección terminada vuelven a los 1, 3, 7, 21 y 60 días, de a lo más 10 por día.
   - Vienen **mezcladas entre materias**, que es la práctica intercalada.
   - Si la acierta, vuelve más adelante; si la falla, vuelve mañana con la explicación y la cita. Después de la última
@@ -162,11 +163,11 @@ algo innovador, si se han puesto recursos o solamente en algunos». Se revisaron
 ## 3. Lo que se cambió en este PR
 
 1. **Los minutos reales de cada lección**, calculados con su contenido y mostrados en toda la academia, con su prueba.
-2. **El «Repaso del día»:**
+2. **El «Repaso del día»** (retirado el 24-dic; la tabla y sus filas quedan guardadas):
    - preguntas de las lecciones terminadas que vuelven en días espaciados, mezcladas entre materias, de a lo más 10 por
      día;
    - tabla nueva `academia_repaso_preguntas`, aditiva, que se borra con la cuenta;
-   - reglas en `shared/repaso-del-dia.ts`, con su prueba.
+   - sus reglas, con su prueba.
 3. **La portada** dice el tiempo real de las lecciones y explica que el repaso vuelve en días espaciados.
 
 ## 4. Lo que le falta a cada materia (para el contenido)

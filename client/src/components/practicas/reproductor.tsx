@@ -542,7 +542,7 @@ export function Reproductor({
   intento: IntentoVista;
   alSalir: () => void;
   alOtraVez?: () => void;
-  /** El enlace «siguiente» del resultado (la página de la práctica del día y de la misión sale por aquí). */
+  /** El enlace «siguiente» del resultado (la página de la práctica final sale por aquí). */
   alSeguir?: (href: string) => void;
 }) {
   const quieto = useReducedMotion();
@@ -1053,19 +1053,17 @@ export function Reproductor({
   const etiquetaModo =
     intento.modo === "mision"
       ? `Práctica final · ${intento.materia.titulo}`
-      : intento.modo === "dia"
-        ? "Práctica del día"
-        : intento.modo === "reto"
+      : intento.modo === "reto"
+        ? nLeccion != null
+          ? `Lección ${nLeccion} · Reto de dominio`
+          : "Reto de dominio"
+        : intento.modo === "cuenta"
           ? nLeccion != null
-            ? `Lección ${nLeccion} · Reto de dominio`
-            : "Reto de dominio"
-          : intento.modo === "cuenta"
-            ? nLeccion != null
-              ? `Lección ${nLeccion} · Cuenta para tu nota`
-              : "Cuenta para tu nota"
-            : nLeccion != null
-              ? `${NOMBRE_MODO[intento.modo]} · Lección ${nLeccion}`
-              : NOMBRE_MODO[intento.modo];
+            ? `Lección ${nLeccion} · Cuenta para tu nota`
+            : "Cuenta para tu nota"
+          : nLeccion != null
+            ? `${NOMBRE_MODO[intento.modo]} · Lección ${nLeccion}`
+            : NOMBRE_MODO[intento.modo];
   // lo que logró en la modalidad (se ve en el resultado, junto a los puntos)
   const logro =
     modalidad === "concurso"
@@ -1219,7 +1217,7 @@ export function Reproductor({
                 {etiquetaModo}
               </span>
               <h2 className="mt-3 ac-h-pantalla">{intento.titulo}</h2>
-              {(intento.modo === "mision" || intento.modo === "dia" || intento.modo === "reto") && <p className="mt-2 ac-texto text-ac-texto-2 max-w-md mx-auto">{intento.subtitulo}</p>}
+              {(intento.modo === "mision" || intento.modo === "reto") && <p className="mt-2 ac-texto text-ac-texto-2 max-w-md mx-auto">{intento.subtitulo}</p>}
               <p className="mt-2 text-sm font-semibold text-ac-texto-2">
                 {total === 1
                   ? "1 actividad"

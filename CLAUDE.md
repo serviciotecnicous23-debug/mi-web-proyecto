@@ -18,6 +18,9 @@
   solo botón dorado que cabe en la primera pantalla del teléfono, y enseguida las materias con su resumen y dónde
   inscribirse. Nada grande va antes, y los personajes solo guían. El diseño puede mejorar; el orden no cambia sin su
   permiso. Lo vigila `server/academia-orden-paginas.test.ts` y se explica en `docs/academia-rediseno.md`.
+- **La academia solo ofrece lo que cuenta** (24-dic-2026): las lecciones, las prácticas, los exámenes y las evaluaciones,
+  y corregir los errores con el tutor. Luis retiró lo suelto que no daba nota (práctica y repaso del día, versículos
+  aparte, juegos sueltos, metas de hoy, reloj de enfoque) porque confundía: no agregar nada parecido sin su permiso.
 - Las citas bíblicas, literales de la Reina-Valera 1960, comprobadas con la Biblia del sitio.
 - **Idiomas** (botón de arriba): la web se escribe en español y el traductor propio la pasa a la lengua elegida con los
   catálogos de `client/src/idioma/catalogos`. Texto nuevo en pantalla: traducirlo con los pasos de `docs/idiomas.md`

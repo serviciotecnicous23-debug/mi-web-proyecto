@@ -7,7 +7,7 @@
  *   poco que sube su nota de prácticas: `bonoTutorDe`);
  * - arma la página del tutor y la ficha que muestra antes de cada actividad del repaso.
  * El repaso es un intento del motor de prácticas con el modo «tutor» (server/academia-practicas.ts): no entra en la nota
- * de ninguna lección, ni en las metas del día, ni en las respuestas que mira la Administración, ni en el calendario.
+ * de ninguna lección ni en las respuestas que mira la Administración.
  * Todo lo que da lo decide el servidor. Las tablas son aditivas y se borran con la cuenta (server/account-deletion.ts).
  */
 import { pool } from "./db";
@@ -215,6 +215,12 @@ export async function bonoTutorDe(userId: number, materiaId: string): Promise<nu
     [userId, materiaId],
   );
   return bonoTutor(Number(rows[0]?.n ?? 0));
+}
+
+/** Lo mismo para todas sus materias a la vez (las que no están, 0). */
+export async function bonosTutorDe(userId: number): Promise<Map<string, number>> {
+  const { rows } = await pool.query(`SELECT materia_id, count(DISTINCT leccion_id)::int AS n FROM academia_tutor_puntos WHERE user_id = $1 AND corregido GROUP BY materia_id`, [userId]);
+  return new Map((rows as any[]).map((r) => [String(r.materia_id), bonoTutor(Number(r.n))]));
 }
 
 /** El aviso del tutor al terminar una práctica: cuántos de sus errores esperan (null si ninguno). */

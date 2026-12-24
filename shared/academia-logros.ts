@@ -58,8 +58,8 @@ export const FAMILIAS_LOGRO: readonly FamiliaLogro[] = [
   { id: "explica", grupo: "practica", nombre: "Lo sabe explicar", icono: "MessageSquareText", metas: [5, 15, 50, 120, 300], meta: (n) => `Explica con tus palabras ${n} veces con 80 o más` },
   // ---- tu dominio
   { id: "reto", grupo: "dominio", nombre: "Reto de dominio", icono: "Crown", metas: [1, 5, 15, 40, 100], meta: (n) => (n === 1 ? "Supera un reto de dominio con 90 o más" : `Supera ${n} retos de dominio con 90 o más`) },
-  { id: "firmes", grupo: "dominio", nombre: "Memoria firme", icono: "Brain", metas: [10, 50, 150, 400, 1000], meta: (n) => `Ten ${n} actividades firmes (las recuerdas a los 30 días)` },
-  { id: "misiones", grupo: "dominio", nombre: "Misión cumplida", icono: "Flag", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Cumple la misión de una materia con 80 o más" : `Cumple la misión de ${n} materias con 80 o más`) },
+  { id: "firmes", grupo: "dominio", nombre: "Memoria firme", icono: "Brain", metas: [3, 15, 50, 150, 350], meta: (n) => `Domina ${n} lecciones: 80 o más en su práctica` },
+  { id: "misiones", grupo: "dominio", nombre: "Misión cumplida", icono: "Flag", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Saca 80 o más en la práctica final de una materia" : `Saca 80 o más en la práctica final de ${n} materias`) },
   { id: "dominadas", grupo: "dominio", nombre: "Materias dominadas", icono: "Mountain", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Domina una materia: todas sus lecciones con 2 estrellas" : `Domina ${n} materias: todas sus lecciones con 2 estrellas`) },
   // ---- tu avance
   { id: "lector", grupo: "avance", nombre: "Lector", icono: "BookOpen", metas: [5, 25, 75, 200, 400], meta: (n) => `Termina ${n} lecciones` },
@@ -70,15 +70,22 @@ export const FAMILIAS_LOGRO: readonly FamiliaLogro[] = [
 
 export type EspecialLogro = { id: string; nombre: string; icono: string; detalle: string };
 
-/** Los especiales: se ganan una vez. */
+/** «Al día»: la práctica hecha en todas las lecciones terminadas, desde que tiene estas. */
+export const AL_DIA_DESDE = 3;
+/** «Luz veloz»: las lecciones terminadas con su práctica en un mismo día. */
+export const LECCIONES_EN_UN_DIA = 2;
+/** «Llama que no se apaga»: los errores corregidos con el tutor. */
+export const ERRORES_CON_TUTOR = 10;
+
+/** Los especiales: se ganan una vez. (24-dic: los del día y los de los juegos, ahora con lo que cuenta en la nota.) */
 export const ESPECIALES_LOGRO: readonly EspecialLogro[] = [
   { id: "primera", nombre: "Primer paso", icono: "Sprout", detalle: "Terminaste tu primera práctica." },
-  { id: "aldia", nombre: "Al día", icono: "CircleCheck", detalle: "Terminaste la práctica del día." },
+  { id: "aldia", nombre: "Al día", icono: "CircleCheck", detalle: "Hiciste la práctica de todas las lecciones que terminaste." },
   { id: "volviste", nombre: "¡Volviste!", icono: "Heart", detalle: "Volviste a practicar después de una semana o más sin hacerlo." },
   { id: "gracia", nombre: "Segunda oportunidad", icono: "ShieldCheck", detalle: "Tu día de gracia salvó tu racha." },
   { id: "maestria", nombre: "Maestría", icono: "Gem", detalle: "Sacaste 100 en un reto de dominio." },
-  { id: "carrera", nombre: "Luz veloz", icono: "Timer", detalle: "150 puntos o más en la Carrera de la luz." },
-  { id: "llamas", nombre: "Llama que no se apaga", icono: "Zap", detalle: "200 puntos o más en el juego Racha." },
+  { id: "carrera", nombre: "Luz veloz", icono: "Timer", detalle: "Terminaste dos lecciones con su práctica en un mismo día." },
+  { id: "llamas", nombre: "Llama que no se apaga", icono: "Zap", detalle: "Corregiste 10 errores con tu tutor." },
 ];
 
 export const familiaLogro = (id: string) => FAMILIAS_LOGRO.find((f) => f.id === id) ?? null;

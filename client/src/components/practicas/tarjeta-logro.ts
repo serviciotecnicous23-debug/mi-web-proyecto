@@ -17,7 +17,7 @@ export type DatosLogro = {
   materia: string;
   leccion: string | null;
   puntaje: number;
-  /** Las estrellas de la lección (0 a 3), o null si el modo no las da (misión, práctica del día, reto). */
+  /** Las estrellas de la lección (0 a 3), o null si el modo no las da (práctica final, reto). */
   estrellas: number | null;
   /** El reto de dominio: lleva su sello en vez de estrellas. */
   reto: boolean;

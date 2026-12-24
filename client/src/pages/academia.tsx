@@ -323,8 +323,8 @@ function RecienAbiertas({ lista }: { lista: { id: string; titulo: string }[] }) 
 
 const PASOS = [
   { icon: BookOpen, titulo: "Lecciones cortas", texto: "De unos 6 a 25 minutos (cada lección dice cuánto pide), con versículos de la Biblia, videos y una aplicación para la vida. Todas también se escuchan con la voz de la academia, aun con la pantalla apagada." },
-  { icon: ListChecks, titulo: "Repaso", texto: "Al terminar cada lección, preguntas con la respuesta y la cita al instante; después vuelven en días espaciados en el «Repaso del día»." },
-  { icon: Star, titulo: "Versículo de memoria", texto: "Uno por materia; vuelve a los 1, 3, 7 y 21 días para quedar en el corazón." },
+  { icon: ListChecks, titulo: "Prácticas", texto: "Cada lección trae su práctica, con la respuesta al instante. Cuenta en tu nota, vale tu mejor intento, y lo que falles lo corriges con tu tutor." },
+  { icon: Star, titulo: "Versículo de memoria", texto: "Uno por materia, para guardarlo en el corazón. También cuenta en tu nota." },
   { icon: PenLine, titulo: "Examen final", texto: "Parte objetiva con reloj y parte escrita desde el celular, con corrección automática." },
   { icon: Award, titulo: "Certificado", texto: "Cada materia aprobada da su certificado; cada nivel, su diploma, y cada especialidad, su certificado de especialidad." },
 ];

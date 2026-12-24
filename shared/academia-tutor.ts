@@ -28,7 +28,7 @@ export const TUTOR = {
   bonoPorLeccion: 1,
   /** Lo más que sube la nota de prácticas de una materia con el tutor. */
   bonoMax: 3,
-  /** Cuántos días espera un error sin corregir (después ya no se muestra; la práctica del día lo sigue trayendo). */
+  /** Cuántos días espera un error sin corregir (después ya no se muestra). */
   dias: 60,
   /** Cuántos errores se listan en la página del tutor. */
   lista: 30,

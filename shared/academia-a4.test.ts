@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CAJA_DOMINADO, LECTURA, NIVELES, REPASO_VERSICULO_DIAS, SUFICIENCIA, apruebaSuficiencia, bloqueoDe, idYouTube, segundosDeLectura, siguienteRepaso,
+  LECTURA, NIVELES, SUFICIENCIA, apruebaSuficiencia, bloqueoDe, idYouTube, segundosDeLectura,
   sugerenciaDiagnostico, videoQuePide, type DiagnosticoMateria,
 } from "./academia";
 import { DECLARACION_FE, PUNTOS_A_CONFIRMAR } from "./academia-declaracion";
@@ -63,20 +63,6 @@ test("con el Nivel 1 completo, sugiere el siguiente nivel que tenga contenido", 
   const n2 = NIVELES.find((n) => n.n === 2)!.materias.filter((m) => m.disponible);
   if (!n2.length) assert.equal(s.empezar, null);
   else assert.equal(s.empezar?.materiaId, n2[0].id);
-});
-
-test("el versículo vuelve a los 1, 3, 7 y 21 días; al pasar el último queda dominado", () => {
-  assert.deepEqual([...REPASO_VERSICULO_DIAS], [1, 3, 7, 21]);
-  assert.deepEqual(siguienteRepaso(1, true), { caja: 2, dias: 3 });
-  assert.deepEqual(siguienteRepaso(2, true), { caja: 3, dias: 7 });
-  assert.deepEqual(siguienteRepaso(3, true), { caja: 4, dias: 21 });
-  assert.deepEqual(siguienteRepaso(4, true), { caja: CAJA_DOMINADO, dias: null });
-  assert.deepEqual(siguienteRepaso(CAJA_DOMINADO, true), { caja: CAJA_DOMINADO, dias: null });
-  assert.deepEqual(siguienteRepaso(0, true), { caja: 2, dias: 3 });
-});
-
-test("si falla el repaso, el versículo vuelve a la primera caja y mañana", () => {
-  for (const caja of [1, 2, 3, 4]) assert.deepEqual(siguienteRepaso(caja, false), { caja: 1, dias: 1 }, `caja ${caja}`);
 });
 
 test("el repaso de la lección se abre tras leer el 40 % de sus minutos, entre 1 y 3 minutos", () => {

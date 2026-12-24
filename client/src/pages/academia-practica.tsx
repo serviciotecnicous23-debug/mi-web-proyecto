@@ -241,7 +241,7 @@ export default function AcademiaPractica() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted-foreground">Nuevo, Aprendiendo, Dominado (80 o más en la práctica) y Firme (lo recuerdas a los 30 días).</p>
+            <p className="mt-3 text-xs text-muted-foreground">Empiezas en Nuevo, pasas a Aprendiendo y, con 80 o más en la práctica, llegas a Dominado.</p>
           </div>
         )}
 
@@ -253,7 +253,7 @@ export default function AcademiaPractica() {
 
         <div className="mt-6 flex flex-wrap gap-3 justify-center text-sm">
           <Link href={`/academia/leccion/${p.leccion.id}`} className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><BookOpen className="w-4 h-4" /> Volver a leer la lección</Link>
-          <Link href="/academia/practicar" className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><Flame className="w-4 h-4" /> Practicar: el día, los juegos y las medallas</Link>
+          <Link href="/academia/practicar" className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><Flame className="w-4 h-4" /> Ver todas mis prácticas</Link>
         </div>
       </div>
       {intento && (

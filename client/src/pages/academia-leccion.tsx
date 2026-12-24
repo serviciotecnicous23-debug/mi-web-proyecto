@@ -20,7 +20,6 @@ import { usePracticaLeccion } from "@/components/practicas/api";
 import { Estrellas } from "@/components/practicas/resultado";
 import { Volver } from "@/components/volver";
 import { SeguirDondeIbas } from "@/components/academia/seguir-donde-ibas";
-import { temporizadorEnMarcha } from "@/components/academia/salon/temporizador";
 import { LoQueSigue } from "@/components/academia/ruta-materia";
 
 type Intento = { elegida: number; r: RespuestaRepaso };
@@ -127,8 +126,8 @@ function useTiempoDeLectura(leccionId: string | undefined, activo: boolean) {
       const segundos = Math.round(acumulado);
       acumulado = 0;
       void fetch(`/api/academia/leccion/${encodeURIComponent(leccionId)}/tiempo`, {
-        // (13-dic) el servidor suma este tiempo también al estudio del día, salvo con el reloj de enfoque en marcha
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ segundos, enfoque: temporizadorEnMarcha() }), credentials: "include", keepalive: true,
+        // (13-dic) el servidor suma este tiempo también al estudio del día
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ segundos }), credentials: "include", keepalive: true,
       }).catch(() => undefined);
     };
     const reloj = window.setInterval(() => {

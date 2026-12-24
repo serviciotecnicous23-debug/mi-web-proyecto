@@ -1,7 +1,8 @@
 /**
  * El motor de prácticas de la academia (docs/academia-practicas.md): la práctica de cada lección (una sola, que cuenta
- * y se repite sin límite: vale la mejor), la práctica del día, el camino y la misión de cada materia, los juegos libres, las medallas y lo que ve la
- * Administración. Arma y califica server/academia-practicas-calificar.ts; las respuestas viven en
+ * y se repite sin límite: vale la mejor), la práctica final y el camino de cada materia, los puntos extra, las medallas,
+ * lo que muestra «Practicar» y lo que ve la Administración. (24-dic) Solo lo que cuenta: se retiraron la práctica del
+ * día, las metas del día y los juegos libres, que no daban nota y confundían; sus tablas y sus puntos quedan. Arma y califica server/academia-practicas-calificar.ts; las respuestas viven en
  * server/academia/practicas/ y nunca se mandan antes de contestar. La Administración prueba sin inscribirse (sus
  * intentos quedan como prueba y no cuentan).
  */
@@ -10,13 +11,13 @@ import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
-  ESCALON_FIRME, FORMATOS, MEDALLAS_PRACTICA, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
-  componenteMateria, conoce, intercalarPorLeccion, medallaPractica, minutosDe, modalidadesPara, notaIntento, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
-  type CaminoMateria, type Devolucion, type Formato, type IntentoVista, type JuegoPregunta, type JuegoVista, type MedallaPractica, type ModoPractica, type ObjetivoResultado,
-  type PracticaDelDiaResumen, type PracticaLeccionVista, type RespuestaPractica, type ResultadoPractica,
+  FORMATOS, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
+  componenteMateria, conoce, medallaPractica, minutosDe, modalidadesPara, notaIntento, porLoQueCuesta, practicasPorHacer, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
+  type CaminoMateria, type Devolucion, type Formato, type IntentoVista, type MisPracticas, type ModoPractica, type ObjetivoResultado, type PracticaLeccionVista, type PracticasDeMateria,
+  type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
-import { BANCOS, CONTENIDO } from "./academia/index";
+import { CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
@@ -25,15 +26,15 @@ import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
 import { nombreDeCuadro } from "@shared/academia-honor";
 import {
-  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, practicaFinalHecha,
+  PRACTICAS_NOTA_SQL, asegurarConfig, componentePracticasDe, configDe, materiaAprobadaPor, materiaDelAlumno, olvidarConfig, pesosConPracticas, pesosDeAlumno, pesosDeFila, practicaFinalHecha,
   practicasCuentan, practicasObligatorias, retoAbierto,
 } from "./academia-practicas-nota";
 import { MENSAJE_CERRADA, accesoDe, diaTexas, enFila, estaInscrito, frenar, inscritaEnMateria, marcarEstudio, recalcularMateria, type Acceso } from "./academia-comun";
 import { permisoDe } from "./academia-direccion";
 import { registrar } from "./academia-revision";
 import { logrosAlTerminar, logrosPublicosDe } from "./academia-logros";
-import { PUNTOS_METAS_SQL, metasDelDia } from "./academia-metas";
-import { PUNTOS_TUTOR_SQL, anotarRespuesta, avisoTutorDe, bonoTutorDe, cerrarRepaso, fichaTutor, pendientesDe, sembrarErrores, tutorVista } from "./academia-tutor";
+import { PUNTOS_METAS_SQL } from "./academia-metas";
+import { PUNTOS_TUTOR_SQL, anotarRespuesta, avisoTutorDe, bonoTutorDe, bonosTutorDe, cerrarRepaso, fichaTutor, pendientesDe, sembrarErrores, tutorVista } from "./academia-tutor";
 import { TUTOR, conBonoTutor, type ResultadoTutor } from "@shared/academia-tutor";
 import { normalizarPersonaje, type LogrosPublicos } from "@shared/academia-logros";
 
@@ -122,22 +123,8 @@ UPDATE academia_practicas_lecciones
  WHERE reto_mejor IS NOT NULL AND (mejor IS NULL OR reto_mejor > mejor);
 ${PRACTICAS_NOTA_SQL}`;
 
-const DIA_MS = 86_400_000;
-const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 const claveDe = (leccion: string, actividad: string) => `${leccion}:${actividad}`;
 const leccionDeClave = (clave: string) => clave.slice(0, clave.lastIndexOf(":"));
-const actividadDeClave = (clave: string) => clave.slice(clave.lastIndexOf(":") + 1);
-
-/** El comienzo del día de Texas (la sede) en que estamos, como instante. */
-export function inicioDiaTexas(ahora = new Date()): Date {
-  const hoy = diaTexas(ahora);
-  const [y, m, d] = hoy.split("-").map(Number);
-  for (const h of [5, 6, 4, 7]) {
-    const t = new Date(Date.UTC(y, m - 1, d, h));
-    if (diaTexas(t) === hoy && diaTexas(new Date(t.getTime() - 1)) !== hoy) return t;
-  }
-  return new Date(Date.UTC(y, m - 1, d, 6));
-}
 
 // ---------------------------------------------------------------- quién practica
 
@@ -180,23 +167,11 @@ async function resumenesDe(userId: number, ids: string[]): Promise<Map<string, R
   );
 }
 
-/** Si todas las actividades calificables de cada objetivo están firmes (respondidas bien después de 30 días). */
-async function firmesPorObjetivo(userId: number, leccionId: string, actividades: Actividad[]): Promise<Map<number, boolean>> {
-  const { rows } = await pool.query(`SELECT clave, escalon FROM academia_practicas_items WHERE user_id = $1 AND leccion_id = $2`, [userId, leccionId]);
-  const escalon = new Map((rows as any[]).map((r) => [String(r.clave), Number(r.escalon)]));
-  const out = new Map<number, boolean>();
-  for (const a of actividades.filter((x) => esCalificable(x.pieza))) {
-    const firme = (escalon.get(claveDe(leccionId, a.id)) ?? 0) >= ESCALON_FIRME;
-    out.set(a.objetivo, (out.get(a.objetivo) ?? true) && firme);
-  }
-  return out;
-}
-
-function objetivosDe(leccionId: string, r: Resumen | undefined, firmes: Map<number, boolean>): ObjetivoResultado[] {
+function objetivosDe(leccionId: string, r: Resumen | undefined): ObjetivoResultado[] {
   const objetivos = CONTENIDO.get(leccionId)?.objetivos ?? [];
   return objetivos.map((texto, n) => {
     const pct = r?.objetivos?.[String(n)];
-    return { n, texto, pct: pct ?? 0, estado: estadoObjetivo(hecha(r), pct ?? null, firmes.get(n) ?? false) };
+    return { n, texto, pct: pct ?? 0, estado: estadoObjetivo(hecha(r), pct ?? null) };
   });
 }
 
@@ -210,7 +185,6 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
   const modo = await modoDe(acceso, m.id);
   const hechas = modo.userId && modo.inscrito ? await completadas(modo.userId, [leccionId]) : new Set<string>();
   const resumen = modo.userId && !modo.prueba ? (await resumenesDe(modo.userId, [leccionId])).get(leccionId) : undefined;
-  const firmes = modo.userId && !modo.prueba ? await firmesPorObjetivo(modo.userId, leccionId, actividades) : new Map<number, boolean>();
   const completada = hechas.has(leccionId);
   let falta: string | null = null;
   if (!acceso.userId) falta = "Entra con tu cuenta para practicar.";
@@ -232,7 +206,7 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
     mejor: resumen?.mejor ?? null,
     estrellas: estrellasDe(hecha(resumen), resumen?.mejor ?? null),
     intentos: resumen?.intentos ?? 0,
-    objetivos: objetivosDe(leccionId, resumen, firmes),
+    objetivos: objetivosDe(leccionId, resumen),
     falta,
     cuentaEnNota,
     obligatoria: cuentaEnNota && !aprobada && !!modo.userId,
@@ -247,8 +221,8 @@ async function practicaDeLeccion(acceso: Acceso, leccionId: string): Promise<Pra
 
 /**
  * (6-dic) Los puntos de todas las prácticas terminadas del alumno (los de sus aciertos, como `puntosDeIntento`): su
- * nivel de fuego. Las pruebas de la Administración no cuentan. (12-dic) Más los de las metas del día que cumplió.
- * (17-dic) Más los del tutor (con su tope del día); los repasos con el tutor no suman por sus aciertos.
+ * nivel de fuego. Las pruebas de la Administración no cuentan. (12-dic) Más los de las metas del día que cumplió
+ * mientras las hubo (se retiraron el 24-dic: lo ganado queda). (17-dic) Más los del tutor (con su tope del día); los repasos con el tutor no suman por sus aciertos.
  */
 async function puntosAcademiaDe(userId: number): Promise<number> {
   const { rows } = await pool.query(
@@ -487,21 +461,17 @@ async function empezarReto(acceso: Acceso, leccionId: string): Promise<{ error: 
   return vistaIntento(await crearIntento(userId, "reto", p.materia.id, leccionId, p.prueba, items, semilla));
 }
 
-/** Actualiza el calendario de una actividad después de responderla (en la práctica del día y en la misión). */
+/** Anota cuánto sabe de una actividad después de responderla en la práctica final (así la próxima empieza por lo que más le cuesta). */
 async function repasar(userId: number, e: EstadoItem, a: Actividad, puntaje: number) {
   const { rows } = await pool.query(`SELECT escalon FROM academia_practicas_items WHERE user_id = $1 AND clave = $2`, [userId, claveDe(e.leccion, a.id)]);
   if (!rows[0]) return;
-  const sig = siguienteEscalon(Number(rows[0].escalon), puntaje);
   const bien = puntaje >= 0.8;
   await pool.query(
     `UPDATE academia_practicas_items
         SET escalon = $3::int, vueltas = vueltas + 1, aciertos = aciertos + $4::int, fallos = fallos + $5::int,
-            fallos_seguidos = CASE WHEN $4::int = 1 THEN 0 ELSE fallos_seguidos + $5::int END,
-            proximo_at = CASE WHEN $6::int IS NULL THEN NULL ELSE now() + make_interval(days => $6::int) END,
-            firme_at = CASE WHEN firme_at IS NULL AND $3::int >= $7::int THEN now() ELSE firme_at END,
-            ultima_at = now()
+            fallos_seguidos = CASE WHEN $4::int = 1 THEN 0 ELSE fallos_seguidos + $5::int END, ultima_at = now()
       WHERE user_id = $1 AND clave = $2`,
-    [userId, claveDe(e.leccion, a.id), sig.escalon, bien ? 1 : 0, puntaje < 0.5 ? 1 : 0, sig.dias, ESCALON_FIRME],
+    [userId, claveDe(e.leccion, a.id), siguienteEscalon(Number(rows[0].escalon), puntaje), bien ? 1 : 0, puntaje < 0.5 ? 1 : 0],
   );
 }
 
@@ -535,8 +505,8 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
   items[n] = { ...salida.estado, ultima: clave ? { clave, devolucion: salida.devolucion } : null };
   await pool.query(`UPDATE academia_practicas_intentos SET items = $2::jsonb WHERE id = $1`, [id, JSON.stringify(items)]);
   const resumen = resumenRespuesta(a, e, r) as Record<string, unknown> | null;
-  // (17-dic) las respuestas del repaso con el tutor no se guardan aquí: son con ayuda, y no deben mover las metas del día,
-  // las medallas ni lo que mira la Administración de cada actividad
+  // (17-dic) las respuestas del repaso con el tutor no se guardan aquí: son con ayuda, y no deben mover las medallas ni lo
+  // que mira la Administración de cada actividad
   if (esCalificable(a.pieza) && f.modo !== "tutor") {
     await pool.query(
       `INSERT INTO academia_practicas_respuestas (intento_id, user_id, materia_id, leccion_id, clave, version, paso, pieza, modo, prueba, puntaje, respuesta)
@@ -657,12 +627,6 @@ async function medallasNuevas(userId: number, materiaId: string): Promise<{ clav
     const ids = m.lecciones.map((l) => l.id);
     const res = await resumenesDe(userId, ids);
     if (ids.every((id) => (res.get(id)?.estrellas ?? 0) >= 2)) quiere(`dominada:${m.id}`);
-    const { rows: fi } = await pool.query(
-      `SELECT count(*)::int AS total, (count(*) FILTER (WHERE escalon >= $3))::int AS firmes FROM academia_practicas_items WHERE user_id = $1 AND materia_id = $2`,
-      [userId, m.id, ESCALON_FIRME],
-    );
-    const calificables = ids.reduce((s, id) => s + (actividadesDe(id) ?? []).filter((a) => esCalificable(a.pieza)).length, 0);
-    if (calificables > 0 && Number(fi[0]?.firmes ?? 0) >= calificables) quiere(`firme:${m.id}`);
     const mision = (await resumenesDe(userId, [`mision:${m.id}`])).get(`mision:${m.id}`);
     if ((mision?.mejor ?? 0) >= PRACTICAS.domina) quiere(`mision:${m.id}`);
   }
@@ -743,12 +707,12 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
          ON CONFLICT (user_id, leccion_id) DO UPDATE SET guiada_at = COALESCE(academia_practicas_lecciones.guiada_at, now()), intentos = academia_practicas_lecciones.intentos + 1, updated_at = now()`,
         [userId, leccionId, f.materia_id],
       );
-      // lo practicado entra al calendario: vuelve mañana (si ya estaba, sigue su calendario)
+      // lo practicado queda anotado, para que la práctica final sepa qué le cuesta más
       const acts = (actividadesDe(leccionId) ?? []).filter((a) => esCalificable(a.pieza));
       if (acts.length) {
         await pool.query(
-          `INSERT INTO academia_practicas_items (user_id, clave, materia_id, leccion_id, objetivo, escalon, proximo_at)
-           SELECT $1, x.clave, $2, $3, x.objetivo, 0, now() + interval '1 day' FROM unnest($4::text[], $5::int[]) AS x(clave, objetivo)
+          `INSERT INTO academia_practicas_items (user_id, clave, materia_id, leccion_id, objetivo)
+           SELECT $1, x.clave, $2, $3, x.objetivo FROM unnest($4::text[], $5::int[]) AS x(clave, objetivo)
            ON CONFLICT (user_id, clave) DO NOTHING`,
           [userId, f.materia_id, leccionId, acts.map((a) => claveDe(leccionId, a.id)), acts.map((a) => a.objetivo)],
         );
@@ -762,13 +726,13 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
            intentos = academia_practicas_lecciones.intentos + 1, updated_at = now()`,
         [userId, clave, f.materia_id, puntaje, JSON.stringify(objetivosPct), f.modo === "mision" ? new Date() : null],
       );
-      // lo practicado entra al calendario (vuelve mañana; si ya estaba, sigue su calendario) y lo que falló vuelve mañana
+      // lo practicado queda anotado, y lo que falló baja: la práctica final empieza por eso
       if (f.modo === "cuenta" && leccionId) {
         const acts = (actividadesDe(leccionId) ?? []).filter((a) => esCalificable(a.pieza));
         if (acts.length) {
           await pool.query(
-            `INSERT INTO academia_practicas_items (user_id, clave, materia_id, leccion_id, objetivo, escalon, proximo_at)
-             SELECT $1, x.clave, $2, $3, x.objetivo, 0, now() + interval '1 day' FROM unnest($4::text[], $5::int[]) AS x(clave, objetivo)
+            `INSERT INTO academia_practicas_items (user_id, clave, materia_id, leccion_id, objetivo)
+             SELECT $1, x.clave, $2, $3, x.objetivo FROM unnest($4::text[], $5::int[]) AS x(clave, objetivo)
              ON CONFLICT (user_id, clave) DO NOTHING`,
             [userId, f.materia_id, leccionId, acts.map((a) => claveDe(leccionId, a.id)), acts.map((a) => a.objetivo)],
           );
@@ -779,7 +743,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
             continue;
           }
           await pool.query(
-            `UPDATE academia_practicas_items SET escalon = GREATEST(0, escalon - 2), proximo_at = now() + interval '1 day', fallos = fallos + 1, fallos_seguidos = fallos_seguidos + 1, ultima_at = now()
+            `UPDATE academia_practicas_items SET escalon = GREATEST(0, escalon - 2), fallos = fallos + 1, fallos_seguidos = fallos_seguidos + 1, ultima_at = now()
               WHERE user_id = $1 AND clave = $2`,
             [userId, claveDe(e.leccion, e.actividad)],
           );
@@ -831,32 +795,21 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
       aprobada,
     };
   }
-  // (12-dic) las metas del día, contadas con esta práctica ya terminada: sus puntos entran en el nivel de fuego
-  let metas: ResultadoPractica["metas"] = null;
-  if (!f.prueba) {
-    metas = await metasDelDia(userId, inicioDiaTexas()).catch((err) => {
-      console.error("[academia] metas del día al terminar:", err);
-      return null;
-    });
-  }
   let academia: ResultadoPractica["academia"] = null;
   if (!f.prueba) {
     const ahora = await puntosAcademiaDe(userId);
-    academia = { antes: ya ? ahora : Math.max(0, ahora - puntosDeIntento(f.items) - (metas?.ganado ?? 0)), ahora };
+    academia = { antes: ya ? ahora : Math.max(0, ahora - puntosDeIntento(f.items)), ahora };
   }
   // los estados de los objetivos
   let objetivos: ObjetivoResultado[] = [];
   if (leccionId && (f.modo === "guiada" || f.modo === "cuenta")) {
-    const acts = actividadesDe(leccionId) ?? [];
     const r = f.prueba ? undefined : (await resumenesDe(userId, [leccionId])).get(leccionId);
-    const firmes = f.prueba ? new Map<number, boolean>() : await firmesPorObjetivo(userId, leccionId, acts);
     objetivos = (CONTENIDO.get(leccionId)?.objetivos ?? []).map((texto, n) => {
       const pct = objetivosPct[String(n)] ?? 0;
       const mejorPct = r?.objetivos?.[String(n)] ?? null;
-      return { n, texto, pct, estado: estadoObjetivo(f.prueba ? true : hecha(r), f.prueba ? (f.modo === "guiada" ? null : pct) : mejorPct, firmes.get(n) ?? false) };
+      return { n, texto, pct, estado: estadoObjetivo(f.prueba ? true : hecha(r), f.prueba ? (f.modo === "guiada" ? null : pct) : mejorPct) };
     });
   }
-  const { rows: prox } = await pool.query(`SELECT min(proximo_at) AS p FROM academia_practicas_items WHERE user_id = $1 AND proximo_at IS NOT NULL`, [userId]);
   let siguiente: ResultadoPractica["siguiente"] = null;
   if (leccionId) {
     const l = leccionPorId(leccionId);
@@ -868,7 +821,7 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
           ? { tipo: "leccion", href: `/academia/leccion/${sig.id}`, texto: "Ir a la próxima lección" }
           : { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
   } else if (f.modo === "mision") siguiente = { tipo: "materia", href: `/academia/materia/${f.materia_id}`, texto: "Volver a la materia" };
-  else siguiente = { tipo: "dia", href: "/academia/practicar", texto: "Volver a Practicar" };
+  else siguiente = { tipo: "practicar", href: "/academia/practicar", texto: "Volver a Practicar" };
   const lg = f.prueba ? null : await logrosAlTerminar(userId);
   return {
     modo: f.modo,
@@ -876,7 +829,6 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     estrellas,
     antes,
     objetivos,
-    proxima: iso(prox[0]?.p),
     medallas,
     logros: lg?.nuevos ?? [],
     personaje: lg?.personaje ?? null,
@@ -887,7 +839,6 @@ async function terminar(userId: number, id: number): Promise<{ error: number; me
     siguiente,
     prueba: f.prueba,
     academia,
-    metas,
     // (17-dic) lo que esta práctica dejó para repasar con el tutor
     avisoTutor: f.prueba ? null : await avisoTutorDe(userId, id, diaTexas()).catch(() => null),
   };
@@ -934,7 +885,7 @@ async function empezarTutor(userId: number, pedido: { intento: number | null; ma
 
 /**
  * (17-dic) El final de un repaso con el tutor: los puntos de lo corregido (con el tope del día), los errores que se
- * cierran y lo poco que sube la nota de prácticas de cada materia. No toca la nota de ninguna lección ni las metas.
+ * cierran y lo poco que sube la nota de prácticas de cada materia. No toca la nota de ninguna lección.
  */
 async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoPractica> {
   const dia = diaTexas();
@@ -979,14 +930,12 @@ async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoP
   const medallas = ya ? [] : await medallasNuevas(userId, f.materia_id);
   const ahora = await puntosAcademiaDe(userId);
   const lg = await logrosAlTerminar(userId);
-  const { rows: prox } = await pool.query(`SELECT min(proximo_at) AS p FROM academia_practicas_items WHERE user_id = $1 AND proximo_at IS NOT NULL`, [userId]);
   return {
     modo: "tutor",
     puntaje,
     estrellas: 0,
     antes: 0,
     objetivos: [],
-    proxima: iso(prox[0]?.p),
     medallas,
     logros: lg?.nuevos ?? [],
     personaje: lg?.personaje ?? null,
@@ -994,10 +943,9 @@ async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoP
     mejor: null,
     extra: null,
     cambios: null,
-    siguiente: cierre.quedan > 0 ? { tipo: "tutor", href: "/academia/tutor", texto: "Volver a mi tutor" } : { tipo: "dia", href: "/academia/practicar", texto: "Volver a Practicar" },
+    siguiente: cierre.quedan > 0 ? { tipo: "tutor", href: "/academia/tutor", texto: "Volver a mi tutor" } : { tipo: "practicar", href: "/academia/practicar", texto: "Volver a Practicar" },
     prueba: false,
     academia: { antes: ya ? ahora : Math.max(0, ahora - cierre.puntos), ahora },
-    metas: null,
     tutor: {
       total: calificables.length,
       corregidas: cierre.corregidas,
@@ -1014,59 +962,53 @@ async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoP
   };
 }
 
-// ---------------------------------------------------------------- la práctica del día
+// ---------------------------------------------------------------- lo que muestra «Practicar» y lo que sigue
 
-async function resumenDelDia(userId: number): Promise<PracticaDelDiaResumen> {
+/**
+ * (24-dic) Lo que cuenta en la nota, materia por materia: la práctica de cada lección que ya terminó, la práctica final
+ * y, con la materia aprobada, los puntos extra. Todas las materias con las mismas cuatro consultas.
+ */
+async function misPracticas(userId: number): Promise<MisPracticas> {
   const { rows } = await pool.query(
-    `SELECT (count(*) FILTER (WHERE proximo_at <= now()))::int AS pendientes,
-            min(proximo_at) FILTER (WHERE proximo_at > now()) AS proxima,
-            (count(*) FILTER (WHERE escalon >= $2))::int AS firmes,
-            count(*)::int AS total
-       FROM academia_practicas_items WHERE user_id = $1`,
-    [userId, ESCALON_FIRME],
-  );
-  const f = rows[0] ?? {};
-  return { pendientes: Number(f.pendientes ?? 0), proxima: iso(f.proxima), firmes: Number(f.firmes ?? 0), total: Number(f.total ?? 0) };
-}
-
-async function practicaDelDia(userId: number, reproductor: number = 1): Promise<IntentoVista | { vacio: true; resumen: PracticaDelDiaResumen }> {
-  // la de hoy a medias se retoma
-  const { rows: abiertos } = await pool.query(
-    `SELECT id FROM academia_practicas_intentos WHERE user_id = $1 AND modo = 'dia' AND terminado_at IS NULL AND created_at >= $2 ORDER BY id DESC LIMIT 1`,
-    [userId, inicioDiaTexas()],
-  );
-  if (abiertos[0]) {
-    const f = await intentoDe(Number(abiertos[0].id), userId);
-    if (f && f.items.some((e) => !e.terminada) && f.items.every((e) => actividadPorId(e.leccion, e.actividad))) return vistaIntento(f);
-  }
-  const { rows } = await pool.query(
-    `SELECT clave, leccion_id, materia_id, vueltas, escalon, fallos_seguidos FROM academia_practicas_items WHERE user_id = $1 AND proximo_at <= now() ORDER BY proximo_at, clave LIMIT 60`,
+    `SELECT materia_id, estado, via, nota, nota_base, extra, pesos_aprobada FROM academia_materias
+      WHERE user_id = $1 ORDER BY (estado = 'aprobada'), COALESCE(aprobada_at, inicio_at) DESC`,
     [userId],
   );
-  const lista = (rows as any[])
-    .map((r) => ({
-      clave: String(r.clave),
-      leccion: String(r.leccion_id),
-      materia: String(r.materia_id),
-      vueltas: Number(r.vueltas),
-      // acertó dos seguidas (subió dos escalones) y no la falló la última vez: va en su forma más difícil
-      dificil: Number(r.escalon) >= 2 && Number(r.fallos_seguidos) === 0,
-    }))
-    .filter((x) => !!actividadPorId(x.leccion, actividadDeClave(x.clave)) && !!materiaPorId(x.materia)?.disponible);
-  const elegidas = intercalarPorLeccion(lista, PRACTICAS.porDia);
-  if (!elegidas.length) return { vacio: true, resumen: await resumenDelDia(userId) };
-  const semilla = randomInt(1, 2 ** 31 - 1);
-  // (la versión va rotando con cada repaso; el primero trae la de la guiada, no la que acaba de ver en la que cuenta)
-  const items = conFormatos(
-    elegidas.map((x) => {
-      const a = actividadPorId(x.leccion, actividadDeClave(x.clave))!;
-      return { leccion: x.leccion, a, version: versionPara(a, x.vueltas), dificil: x.dificil };
-    }),
-    "dia",
-    semilla,
-    reproductor,
-  );
-  return vistaIntento(await crearIntento(userId, "dia", elegidas[0].materia, null, false, items, semilla, reproductor));
+  const suyas = (rows as any[]).flatMap((r) => {
+    const m = materiaPorId(String(r.materia_id));
+    return m?.disponible && leccionesConPractica(m.id) > 0 ? [{ r, m }] : [];
+  });
+  const ids = suyas.flatMap(({ m }) => m.lecciones.map((l) => l.id));
+  const [leidas, res, bonos] = await Promise.all([completadas(userId, ids), resumenesDe(userId, [...ids, ...suyas.map(({ m }) => `mision:${m.id}`)]), bonosTutorDe(userId)]);
+  const mejorDe = (id: string) => res.get(id)?.mejor ?? null;
+  const materias: PracticasDeMateria[] = [];
+  for (const { r, m } of suyas) {
+    const lecciones = m.lecciones.map((l, i) => ({ id: l.id, n: i + 1, titulo: l.titulo }));
+    const conPractica = lecciones.filter((l) => !!actividadesDe(l.id));
+    const aprobada = r.estado === "aprobada";
+    const completa = materiaConPracticas(m.id);
+    const final = completa ? mejorDe(`mision:${m.id}`) : null;
+    const hechas = conPractica.filter((l) => mejorDe(l.id) != null).length;
+    const cuenta = (await pesosDeFila(r, m)).practicas > 0;
+    // (como en el camino de la materia: los puntos extra son de las materias aprobadas cursándolas)
+    const base = Number(r.nota_base ?? r.nota ?? 0);
+    const tiene = Number(r.extra ?? 0);
+    const sigue = aprobada ? undefined : lecciones.find((l) => !leidas.has(l.id));
+    materias.push({
+      materia: { id: m.id, titulo: m.titulo, nivel: (m.nivel ?? null) as NivelN | null, especialidad: m.especialidad ?? null },
+      estado: aprobada ? "aprobada" : "en-curso",
+      cuenta,
+      lecciones: conPractica.length,
+      hechas,
+      dominadas: conPractica.filter((l) => (mejorDe(l.id) ?? 0) >= PRACTICAS.domina).length,
+      nota: cuenta && (hechas > 0 || final != null) ? conBonoTutor(componenteMateria(m.lecciones.map((l) => mejorDe(l.id)), completa ? final : undefined), bonos.get(m.id) ?? 0) : null,
+      pendientes: conPractica.filter((l) => leidas.has(l.id) && mejorDe(l.id) == null),
+      final: completa ? { estado: final != null ? "hecha" : lecciones.every((l) => leidas.has(l.id)) ? "abierta" : "cerrada", mejor: final } : null,
+      siguiente: sigue ?? null,
+      extra: aprobada && completa && r.via !== "suficiencia" && r.via !== "convalidada" ? { tiene, puede: Math.max(0, 100 - base - tiene) } : null,
+    });
+  }
+  return { materias, pendientes: materias.reduce((s, x) => s + practicasPorHacer(x), 0) };
 }
 
 /**
@@ -1223,71 +1165,30 @@ async function empezarMision(acceso: Acceso, m: MateriaDef, reproductor: number 
   if (!modo.inscrito && !modo.prueba) return { error: 409, message: "Inscríbete en la materia para practicar." };
   if (!c.mision.abierta) return { error: 409, message: c.mision.falta ?? "La misión todavía no está abierta." };
   const userId = acceso.userId;
-  const { rows } = await pool.query(`SELECT clave, escalon FROM academia_practicas_items WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
-  const escalon = new Map((rows as any[]).map((r) => [String(r.clave), Number(r.escalon)]));
+  const { rows } = await pool.query(`SELECT clave, escalon, fallos, fallos_seguidos FROM academia_practicas_items WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
+  const lleva = new Map((rows as any[]).map((r) => [String(r.clave), { escalon: Number(r.escalon), fallos: Number(r.fallos), fallosSeguidos: Number(r.fallos_seguidos) }]));
   const semilla = randomInt(1, 2 ** 31 - 1);
-  // de cada lección, lo más flojo primero; después, hasta 6, lo que sigue más flojo de todas
+  // de cada lección, lo que más le cuesta primero; después, hasta 6, lo que sigue costándole más de todas
   const porLeccion = m.lecciones.map((l) =>
-    (actividadesDe(l.id) ?? [])
-      .filter((a) => esCalificable(a.pieza) && a.pieza !== "explica")
-      .map((a) => ({ l: l.id, a, k: escalon.get(claveDe(l.id, a.id)) ?? 0, r: (semilla ^ a.id.length * 7919 ^ l.id.length * 31) % 997 }))
-      .sort((x, y) => x.k - y.k || x.r - y.r),
+    porLoQueCuesta(
+      (actividadesDe(l.id) ?? [])
+        .filter((a) => esCalificable(a.pieza) && a.pieza !== "explica")
+        .map((a) => {
+          const clave = claveDe(l.id, a.id);
+          return { l: l.id, a, ...(lleva.get(clave) ?? { escalon: 0, fallos: 0, fallosSeguidos: 0 }), azar: numeroDe(`mision:${semilla}:${clave}`) };
+        }),
+    ),
   );
   const elegidas = porLeccion.map((lista) => lista[0]).filter(Boolean);
-  const resto = porLeccion.flatMap((lista) => lista.slice(1)).sort((x, y) => x.k - y.k || x.r - y.r);
+  const resto = porLoQueCuesta(porLeccion.flatMap((lista) => lista.slice(1)));
   while (elegidas.length < Math.max(6, m.lecciones.length) && resto.length) elegidas.push(resto.shift()!);
   const items = conFormatos(
-    elegidas.map((x) => ({ leccion: x.l, a: x.a, version: versionPara(x.a, (escalon.get(claveDe(x.l, x.a.id)) ?? 0) + 1) })),
+    elegidas.map((x) => ({ leccion: x.l, a: x.a, version: versionPara(x.a, x.escalon + 1) })),
     "mision",
     semilla,
     reproductor,
   );
   return vistaIntento(await crearIntento(userId, "mision", m.id, null, modo.prueba, items, semilla, reproductor));
-}
-
-// ---------------------------------------------------------------- los juegos libres
-
-const mezclar = <T,>(lista: T[]) => {
-  const out = [...lista];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = randomInt(0, i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-};
-
-async function juegoDe(acceso: Acceso, materiaId: string | null): Promise<JuegoVista> {
-  const userId = acceso.userId!;
-  const prueba = puedeRevisar(acceso.role);
-  // las lecciones terminadas del alumno (la Administración juega con las de la materia o con todo el Nivel 1)
-  let lecciones: string[];
-  const m = materiaId ? materiaPorId(materiaId) : undefined;
-  if (prueba) lecciones = m ? m.lecciones.map((l) => l.id) : [...PRACTICAS_POR_MATERIA.values()].flatMap((p) => Object.keys(p.lecciones));
-  else {
-    const { rows } = await pool.query(`SELECT leccion_id FROM academia_lecciones WHERE user_id = $1 AND completada_at IS NOT NULL`, [userId]);
-    lecciones = (rows as any[]).map((r) => String(r.leccion_id)).filter((id) => !m || leccionPorId(id)?.materia.id === m.id);
-  }
-  const preguntas: JuegoPregunta[] = [];
-  for (const id of lecciones) {
-    const l = leccionPorId(id);
-    if (!l || !l.materia.disponible) continue;
-    for (const p of BANCOS.get(l.materia.id)?.repaso[id] ?? []) {
-      const opciones = mezclar([p.correcta, ...p.falsas]);
-      preguntas.push({ tipo: "eleccion", id: p.id, texto: p.texto, opciones, correcta: opciones.indexOf(p.correcta), explica: p.explica, leccion: l.leccion.titulo });
-    }
-    for (const a of actividadesDe(id) ?? []) {
-      if (a.pieza !== "verdad") continue;
-      a.versiones.forEach((v, vi) =>
-        v.afirmaciones.forEach((af, ai) => preguntas.push({ tipo: "verdad", id: `${id}:${a.id}:${vi}:${ai}`, texto: af.texto, verdad: af.verdad, explica: af.explica, leccion: l.leccion.titulo })),
-      );
-    }
-  }
-  const { rows: marcas } = await pool.query(`SELECT juego, mejor FROM academia_practicas_marcas WHERE user_id = $1`, [userId]);
-  const marca = (j: string) => {
-    const r = (marcas as any[]).find((x) => x.juego === `${j}${m ? `:${m.id}` : ""}`);
-    return r ? Number(r.mejor) : null;
-  };
-  return { preguntas: mezclar(preguntas).slice(0, 80), marcas: { carrera: marca("carrera"), racha: marca("racha") }, alcance: m ? m.titulo : "Todo lo que ya estudiaste" };
 }
 
 // ---------------------------------------------------------------- las rutas del alumno
@@ -1417,25 +1318,14 @@ export function registerAcademiaPracticasRoutes(app: Express) {
     }
   });
 
-  app.get("/api/academia/practicas/dia", async (req, res) => {
+  // (24-dic) lo que muestra «Practicar»: las prácticas que cuentan, materia por materia, y cuántas puede hacer ya
+  app.get("/api/academia/practicas/mias", async (req, res) => {
     try {
       const acceso = await conCuenta(req, res);
       if (!acceso) return;
-      enviar(res, await enFila(acceso.userId, () => practicaDelDia(acceso.userId, reproductorDe(req.query?.reproductor))));
+      enviar(res, await misPracticas(acceso.userId));
     } catch (err) {
-      console.error("[academia] prácticas, del día:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // (12-dic) las metas del día: se eligen la primera vez del día y se cuentan al mirarlas
-  app.get("/api/academia/metas", async (req, res) => {
-    try {
-      const acceso = await conCuenta(req, res);
-      if (!acceso) return;
-      enviar(res, await metasDelDia(acceso.userId, inicioDiaTexas()));
-    } catch (err) {
-      console.error("[academia] metas del día:", err);
+      console.error("[academia] prácticas, las mías:", err);
       res.sendStatus(500);
     }
   });
@@ -1468,17 +1358,6 @@ export function registerAcademiaPracticasRoutes(app: Express) {
     }
   });
 
-  app.get("/api/academia/practicas/dia/resumen", async (req, res) => {
-    try {
-      const acceso = await conAcceso(req, res);
-      if (!acceso) return;
-      enviar(res, acceso.userId ? await resumenDelDia(acceso.userId) : { pendientes: 0, proxima: null, firmes: 0, total: 0 });
-    } catch (err) {
-      console.error("[academia] prácticas, resumen del día:", err);
-      res.sendStatus(500);
-    }
-  });
-
   app.get("/api/academia/practicas/materia/:materiaId", async (req, res) => {
     try {
       const acceso = await conAcceso(req, res);
@@ -1502,64 +1381,6 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       enviar(res, await enFila(acceso.userId, () => empezarMision(acceso, m, reproductorDe(req.body?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, misión:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  app.get("/api/academia/practicas/juego", async (req, res) => {
-    try {
-      const acceso = await conCuenta(req, res);
-      if (!acceso) return;
-      const materia = typeof req.query.materia === "string" && req.query.materia ? req.query.materia : null;
-      enviar(res, await juegoDe(acceso, materia));
-    } catch (err) {
-      console.error("[academia] prácticas, juego:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // La marca de un juego libre: solo se guarda si supera la anterior (no cuenta para la nota).
-  app.post("/api/academia/practicas/juego/marca", async (req, res) => {
-    try {
-      const acceso = await conCuenta(req, res);
-      if (!acceso) return;
-      const juego = req.body?.juego === "racha" ? "racha" : req.body?.juego === "carrera" ? "carrera" : null;
-      const puntos = Math.floor(Number(req.body?.puntos));
-      const materia = typeof req.body?.materia === "string" && materiaPorId(req.body.materia) ? req.body.materia : null;
-      if (!juego || !Number.isInteger(puntos) || puntos < 0 || puntos > 300) return res.status(400).json({ message: "Marca no válida." });
-      if (frenar(`prac-marca:${acceso.userId}`, 2000)) return res.status(429).json({ message: "Espera un momento." });
-      const clave = `${juego}${materia ? `:${materia}` : ""}`;
-      const { rows: antes } = await pool.query(`SELECT mejor FROM academia_practicas_marcas WHERE user_id = $1 AND juego = $2`, [acceso.userId, clave]);
-      const previa = antes[0] ? Number(antes[0].mejor) : null;
-      if (previa == null || puntos > previa) {
-        await pool.query(
-          `INSERT INTO academia_practicas_marcas (user_id, juego, mejor) VALUES ($1, $2, $3)
-           ON CONFLICT (user_id, juego) DO UPDATE SET mejor = GREATEST(academia_practicas_marcas.mejor, EXCLUDED.mejor), logrado_at = now()`,
-          [acceso.userId, clave, puntos],
-        );
-        await marcarEstudio(acceso.userId);
-      }
-      enviar(res, { mejor: Math.max(previa ?? 0, puntos), nueva: previa == null || puntos > previa });
-    } catch (err) {
-      console.error("[academia] prácticas, marca:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  app.get("/api/academia/practicas/medallas", async (req, res) => {
-    try {
-      const acceso = await conCuenta(req, res);
-      if (!acceso) return;
-      const { rows } = await pool.query(`SELECT clave, logrado_at FROM academia_practicas_medallas WHERE user_id = $1 ORDER BY logrado_at DESC`, [acceso.userId]);
-      const out: MedallaPractica[] = (rows as any[]).map((r) => {
-        const c = String(r.clave);
-        const def = medallaPractica(c);
-        const materia = c.includes(":") ? materiaPorId(c.split(":")[1])?.titulo : null;
-        return { clave: c, nombre: def?.nombre ?? c, detalle: materia ? `${def?.detalle ?? ""} (${materia})` : def?.detalle ?? "", fecha: iso(r.logrado_at)! };
-      });
-      enviar(res, { medallas: out, posibles: Object.keys(MEDALLAS_PRACTICA).length });
-    } catch (err) {
-      console.error("[academia] prácticas, medallas:", err);
       res.sendStatus(500);
     }
   });
@@ -1784,8 +1605,7 @@ export async function informeAlumno(userId: number, m: MateriaDef): Promise<Info
   const lecciones = [];
   for (const [i, l] of m.lecciones.entries()) {
     const r = res.get(l.id);
-    const firmes = await firmesPorObjetivo(userId, l.id, actividadesDe(l.id) ?? []);
-    lecciones.push({ id: l.id, n: i + 1, titulo: l.titulo, guiada: hecha(r), mejor: r?.mejor ?? null, estrellas: estrellasDe(hecha(r), r?.mejor ?? null), objetivos: objetivosDe(l.id, r, firmes) });
+    lecciones.push({ id: l.id, n: i + 1, titulo: l.titulo, guiada: hecha(r), mejor: r?.mejor ?? null, estrellas: estrellasDe(hecha(r), r?.mejor ?? null), objetivos: objetivosDe(l.id, r) });
   }
   return { cuenta: await practicasCuentan(userId, m), componente: await componentePracticasDe(userId, m), lecciones, mision: res.get(`mision:${m.id}`)?.mejor ?? null };
 }

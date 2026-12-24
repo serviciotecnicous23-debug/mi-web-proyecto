@@ -3,7 +3,7 @@
 //   - las estrellas, que se encienden una por una con su campanita;
 //   - los datos de la práctica: aciertos, mejor racha y tiempo;
 //   - cómo quedó cada objetivo de la lección y las medallas nuevas;
-//   - cuándo vuelve a preguntar el motor y qué sigue.
+//   - qué sigue.
 // (6-dic) Si domina, llueven chispas. Con «Compartir mi logro» se arma una tarjeta para WhatsApp o Instagram, sin el
 // nombre del alumno.
 // (6-dic, tarde) La nota cuenta con su tic y aterriza con un golpe; después se encienden las estrellas (con lo que falta
@@ -17,13 +17,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { AnimatePresence, animate, motion, useAnimate, useReducedMotion } from "motion/react";
-import { ArrowRight, Award, BookOpen, CalendarClock, Check, Crown, Download, Flame, Loader2, RotateCcw, Share2, Star, Target, Timer, ChevronDown } from "lucide-react";
+import { ArrowRight, Award, BookOpen, Check, Crown, Download, Flame, Loader2, RotateCcw, Share2, Star, Target, Timer, ChevronDown } from "lucide-react";
 import { NOMBRE_ESTADO, NOMBRE_MODALIDAD, PRACTICAS, nivelDe, type EstadoObjetivo, type IntentoVista, type ResultadoPractica } from "@shared/practicas";
 import { t, useIdioma } from "@/idioma/contexto";
 import { sonarAterriza, sonarEstrella, sonarFinal, sonarNivel, sonarTic, sonarVoltear } from "./sonido";
 import { LlamaViva, TONO_CHISPAS, nivelDeRacha } from "./escena";
 import { compartirImagen, dibujarLogro, guardarImagen, puedeCompartirImagen, type DatosLogro } from "./tarjeta-logro";
-import { MetasDelResultado } from "./metas";
 import { AvisoDelTutor } from "./tutor";
 import { EscenaResultado } from "./escena-actores";
 import { companeroActivo } from "./companero";
@@ -33,7 +32,6 @@ const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-ac-sup-2 text-ac-texto-2",
   aprendiendo: "bg-ac-oro/15 text-ac-casi-t ",
   dominado: "bg-ac-bien-f text-ac-bien-t ",
-  firme: "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white",
 };
 
 /** Cuándo se enciende cada estrella nueva (en segundos): la primera a los `desde` y las demás cada 0,28. */
@@ -77,7 +75,6 @@ export type Marca = { aciertos: number; respuestas: number; mejorRacha: number; 
 const IMAGEN_GUARDADA = "Listo: la imagen quedó guardada en tu equipo.";
 
 const reloj = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
 
 /** La nota en un anillo que se llena mientras el número cuenta; la marquita es la nota que hace falta para dominar. */
 function AnilloNota({ puntaje, meta }: { puntaje: number; meta: number }) {
@@ -484,18 +481,12 @@ export function NivelFuego({
   alEstallar,
   aspecto,
   alIr,
-  deMetas = 0,
-  fiestaDeMetas = false,
 }: {
   antes: number;
   ahora: number;
   alEstallar?: (x: number, y: number, fuerza: number, tono: number) => void;
   aspecto?: Aspecto | null;
   alIr?: (href: string, comoSalida: boolean) => void;
-  /** (12-dic) Los puntos que dieron las metas del día con esta práctica. */
-  deMetas?: number;
-  /** (12-dic) Cumplió las tres metas con esta práctica: el personaje aplaude. */
-  fiestaDeMetas?: boolean;
 }) {
   const quieto = useReducedMotion();
   const a = nivelDe(antes);
@@ -506,13 +497,6 @@ export function NivelFuego({
   /** antes: la barra en lo que tenía; llenando: sube; nuevo: ya en el nivel nuevo. */
   const [fase, setFase] = useState<"antes" | "llenando" | "nuevo">(quieto ? "nuevo" : "antes");
   const [fiesta, setFiesta] = useState(false);
-  const [gesto, setGesto] = useState<{ id: string; n: number } | null>(null);
-  // (12-dic) con el bono de las tres metas, el personaje aplaude después de celebrar
-  useEffect(() => {
-    if (quieto || !fiestaDeMetas) return;
-    const t = window.setTimeout(() => setGesto({ id: "aplaude", n: 1 }), 4200);
-    return () => window.clearTimeout(t);
-  }, [quieto, fiestaDeMetas]);
   useEffect(() => {
     if (quieto) return;
     const t1 = window.setTimeout(() => setFase("llenando"), 2300);
@@ -543,8 +527,7 @@ export function NivelFuego({
           <p className="text-lg font-black leading-tight">
             {`Nivel ${actual.n} · ${actual.nombre}`}
           </p>
-          {ganados - deMetas > 0 && <p className="text-[13px] font-semibold text-ac-texto-2">{`+${ganados - deMetas} puntos de tus aciertos`}</p>}
-          {deMetas > 0 && <p className="text-[13px] font-semibold text-ac-bien-t ">{`+${deMetas} puntos de tus metas del día`}</p>}
+          {ganados > 0 && <p className="text-[13px] font-semibold text-ac-texto-2">{`+${ganados} puntos de tus aciertos`}</p>}
         </div>
         {aspecto && (
           <Link
@@ -558,7 +541,7 @@ export function NivelFuego({
             aria-label="Ver mi personaje y mis logros"
             data-testid="resultado-personaje"
           >
-            <Personaje2D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} gesto={gesto} etiqueta="Tu personaje de estudio" />
+            <Personaje2D aspecto={aspecto} alto={96} vivo celebrar={fase !== "antes" ? 1 : 0} etiqueta="Tu personaje de estudio" />
           </Link>
         )}
       </div>
@@ -770,13 +753,13 @@ export function Resultado({
             ? r.puntaje >= PRACTICAS.retoDomina
               ? "¡Reto dominado!"
               : `Casi: necesitas ${PRACTICAS.retoDomina}`
-            : "Práctica del día hecha";
+            : "¡Buen trabajo!";
   const mensaje =
     r.modo === "guiada"
       ? "Practicaste lo de la lección. Cuando quieras, haz la práctica que cuenta para ganar las otras estrellas."
       : r.modo === "cuenta"
         ? r.puntaje >= PRACTICAS.domina
-          ? "Demostraste lo que aprendiste. El motor te lo volverá a preguntar para que no se te olvide."
+          ? "Demostraste lo que aprendiste. Te servirá en la práctica final y en el examen."
           : casi
             ? falta === 1
               ? "¡Te faltó solo 1 punto para dominarla! Repasa lo que faltó y vuelve a intentarlo: vale la mejor."
@@ -790,7 +773,7 @@ export function Resultado({
             ? r.puntaje >= PRACTICAS.retoDomina
               ? "Demostraste que dominas la lección, sin pistas y en su forma más difícil."
               : "Repasa lo que faltó y vuelve a intentarlo cuando quieras: vale tu mejor intento."
-            : "Lo que repasaste hoy queda más firme.";
+            : "Repasar lo aprendido te prepara para el examen.";
   const puedeOtra = (r.modo === "cuenta" || r.modo === "guiada" || r.modo === "reto") && alOtraVez;
   // sin dominarla todavía, lo primero es intentarlo otra vez; ya dominada, la lección siguiente
   const otraPrimero = !!puedeOtra && (r.mejor ?? 0) < PRACTICAS.domina;
@@ -888,14 +871,6 @@ export function Resultado({
       </motion.div>
 
       {r.cambios && !r.prueba && <LoQueGanaste r={r} />}
-      {r.modo === "dia" && !r.prueba && (
-        <p className="mt-4 rounded-2xl bg-ac-sup-2/60 px-4 py-3 text-sm text-ac-texto-2 text-left" data-testid="resultado-dia">
-          La práctica del día es repaso: suma puntos de fuego y te ayuda a no olvidar. No cambia la nota de las lecciones; para subirla, repite la práctica de la lección.
-        </p>
-      )}
-
-      {r.metas && !r.prueba && <MetasDelResultado metas={r.metas} />}
-
       {r.academia && !r.prueba && (
         <NivelFuego
           antes={r.academia.antes}
@@ -903,8 +878,6 @@ export function Resultado({
           alEstallar={alEstallar}
           aspecto={r.aspecto}
           alIr={alIr}
-          deMetas={r.metas?.ganado ?? 0}
-          fiestaDeMetas={!!r.metas?.bonoNuevo}
         />
       )}
 
@@ -948,12 +921,6 @@ export function Resultado({
             </motion.p>
           ))}
         </div>
-      )}
-
-      {r.proxima && !r.prueba && (
-        <p className="mt-4 text-sm text-ac-texto-2 flex items-center justify-center gap-1.5">
-          <CalendarClock className="w-4 h-4" /> Te traigo un repaso el {fecha(r.proxima)}.
-        </p>
       )}
 
       <div className="mt-6 flex flex-col gap-2">

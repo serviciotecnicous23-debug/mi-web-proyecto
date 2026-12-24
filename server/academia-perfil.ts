@@ -3,7 +3,7 @@
  * seguimiento. Junta lo que la academia ya guarda de cada alumno:
  * - sus días de estudio (academia_estudio) y su meta;
  * - las lecciones con su repaso, su video y su reflexión (academia_lecciones);
- * - cada intento de examen con cada respuesta (academia_intentos) y el repaso del día (academia_repaso_preguntas);
+ * - cada intento de examen con cada respuesta (academia_intentos) y lo que quedó del repaso del día (retirado el 24-dic);
  * - los versículos, el cuaderno, las actividades de su nivel y sus notas por partes.
  * De ahí salen su avance, su ritmo, sus fortalezas, lo que le cuesta, las alertas y su próximo paso.
  *
@@ -130,8 +130,8 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
   const meta = await uno(`SELECT minutos_semana FROM academia_estudio_meta WHERE user_id = $1`);
   const lec = await uno(`SELECT leccion_id, vista_at, abierta_at, completada_at, repaso, reflexion, video_seg FROM academia_lecciones WHERE user_id = $1`);
   const ints = await uno(`SELECT clave, intento, nota, objetiva, escrita, aciertos, de, respuestas, cerrado_at FROM academia_intentos WHERE user_id = $1 ORDER BY cerrado_at DESC`);
-  const rep = await uno(`SELECT pregunta_id, aciertos, fallos, proximo_at, dominada_at FROM academia_repaso_preguntas WHERE user_id = $1`);
-  const ver = await uno(`SELECT materia_id, aprendido_at, dominado_at FROM academia_versiculos WHERE user_id = $1`);
+  const rep = await uno(`SELECT pregunta_id, aciertos, fallos FROM academia_repaso_preguntas WHERE user_id = $1`);
+  const ver = await uno(`SELECT materia_id, aprendido_at FROM academia_versiculos WHERE user_id = $1`);
   const cua = await uno(
     `SELECT (SELECT count(*)::int FROM cuaderno_notas WHERE user_id = $1) AS notas, (SELECT count(*)::int FROM cuaderno_resaltados WHERE user_id = $1) AS resaltados`,
   ).catch(() => [{ notas: 0, resaltados: 0 }]);
@@ -300,15 +300,9 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
       });
   }
 
-  // ---- el repaso, los versículos y el cuaderno
-  const repaso = {
-    total: rep.length,
-    dominadas: (rep as any[]).filter((r) => r.dominada_at).length,
-    vencidas: (rep as any[]).filter((r) => !r.dominada_at && Date.parse(r.proximo_at) <= ahora).length,
-    fallos: (rep as any[]).reduce((s, r) => s + Number(r.fallos ?? 0), 0),
-  };
+  // ---- los versículos de memoria
   const conVersiculo = materias.filter((m) => materiaPorId(m.id)?.memoria).length;
-  const versiculos = { aprendidos: (ver as any[]).filter((r) => r.aprendido_at).length, dominados: (ver as any[]).filter((r) => r.dominado_at).length, de: conVersiculo };
+  const versiculos = { aprendidos: (ver as any[]).filter((r) => r.aprendido_at).length, de: conVersiculo };
 
   // ---- las actividades de los niveles (del 2 al 5) que ya empezó
   const actividades: PerfilAlumno["actividades"] = [];
@@ -369,7 +363,6 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
     // solo las semanas completas que terminaron después de inscribirse
     minutosSemanas: semanas.slice(0, -1).filter((s) => diasEntre(diaTexas(new Date(fila.desde)), s.inicio) >= -6).reverse().map((s) => s.minutos),
     metaSemanal,
-    repasoVencido: repaso.vencidas,
     sinMentorEnNivel1: (nivelActual?.n ?? 1) === 1 && !a?.mentor_user_id,
     porRevisar: admin ? { escritas: Number((pend[0] as any)?.escritas ?? 0), actividades: Number((pend[0] as any)?.actividades ?? 0) } : { escritas: 0, actividades: 0 },
   });
@@ -379,7 +372,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
   for (const e of especialidades.filter((x) => x.completada)) logros.push(`Completó la especialidad en ${e.nombre}`);
   if (fila.estatus.honores) logros.push("Está en el cuadro de honor");
   if (semanas.length && semanas[semanas.length - 1].minutos >= metaSemanal && metaSemanal > 0) logros.push(`Ya cumplió su meta de esta semana (${metaSemanal} minutos)`);
-  if (versiculos.dominados >= 5) logros.push(`Domina ${versiculos.dominados} versículos de memoria`);
+  if (versiculos.aprendidos >= 5) logros.push(`Aprendió ${versiculos.aprendidos} versículos de memoria`);
 
   let proximo: string | null = null;
   const reciente = [...enCurso].sort((x, y) => (materiasAv.find((v) => v.id === y.id)?.inscrita ?? "").localeCompare(materiasAv.find((v) => v.id === x.id)?.inscrita ?? ""))[0];
@@ -425,7 +418,6 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
     materias,
     examenes,
     aprendizaje: { respuestas: conInfo.length, porBloom, porLeccion, dificiles },
-    repaso,
     versiculos,
     cuaderno: { notas: Number((cua[0] as any)?.notas ?? 0), resaltados: Number((cua[0] as any)?.resaltados ?? 0) },
     actividades,
@@ -442,7 +434,7 @@ export async function perfilDe(p: Permiso, id: number): Promise<PerfilAlumno | n
 /**
  * El informe de una materia del alumno: cada lección (cuándo la abrió y la terminó, cuánto leyó, el video, su repaso y su
  * reflexión), cada intento de examen con cada pregunta (si la acertó y cuánto tardó; la Administración ve además el
- * texto, lo que respondió y la correcta), sus respuestas escritas, el versículo y su repaso del día.
+ * texto, lo que respondió y la correcta), sus respuestas escritas y el versículo.
  */
 export async function informeDe(p: Permiso, id: number, materiaId: string): Promise<InformeMateria | null> {
   const [fila] = await filasDe(p, false, id);
@@ -460,12 +452,7 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
     `SELECT clave, intento, nota, objetiva, escrita, aciertos, de, respuestas, cerrado_at, segundos FROM academia_intentos WHERE user_id = $1 AND clave LIKE $2 ORDER BY cerrado_at DESC`,
     [id, `${m.id}:%`],
   );
-  const [ver] = await uno(`SELECT ref, intentos, fallos, puntaje, aprendido_at, dominado_at FROM academia_versiculos WHERE user_id = $1 AND materia_id = $2`, [id, m.id]);
-  const [rep] = await uno(
-    `SELECT count(*)::int AS total, count(dominada_at)::int AS dominadas, COALESCE(sum(aciertos), 0)::int AS aciertos, COALESCE(sum(fallos), 0)::int AS fallos
-       FROM academia_repaso_preguntas WHERE user_id = $1 AND materia_id = $2`,
-    [id, m.id],
-  );
+  const [ver] = await uno(`SELECT ref, intentos, fallos, puntaje, aprendido_at FROM academia_versiculos WHERE user_id = $1 AND materia_id = $2`, [id, m.id]);
   const esc = admin
     ? await uno(
         `SELECT id, clave, pregunta_id, texto, nota_auto, nota_final, motivo, revisar, revisada_at, created_at FROM academia_respuestas WHERE user_id = $1 AND clave LIKE $2 ORDER BY created_at DESC`,
@@ -570,10 +557,8 @@ export async function informeDe(p: Permiso, id: number, materiaId: string): Prom
           fallos: Number(ver.fallos ?? 0),
           puntaje: ver.puntaje == null ? null : Number(ver.puntaje),
           aprendido: ver.aprendido_at ? iso(ver.aprendido_at) : null,
-          dominado: ver.dominado_at ? iso(ver.dominado_at) : null,
         }
       : null,
-    repasoDia: { total: Number(rep?.total ?? 0), dominadas: Number(rep?.dominadas ?? 0), aciertos: Number(rep?.aciertos ?? 0), fallos: Number(rep?.fallos ?? 0) },
     tiempo: { lectura: lecciones.reduce((s, l) => s + l.segundos, 0), examenes: intentos.reduce((s, x) => s + (x.segundos ?? 0), 0) },
     practicas: prac ? { cuentan: prac.cuenta, mision: prac.mision } : null,
     completo: admin,

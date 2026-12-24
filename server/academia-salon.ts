@@ -1,8 +1,8 @@
 /**
  * El salón del alumno (docs/academia.md, «El salón»): su espacio en la academia. Casi todo sale de lo que la academia
  * ya sabe (lo que sigue, los versículos, las mini pruebas, el cuaderno, los documentos); lo nuevo es el **tiempo de
- * estudio**: el temporizador de enfoque suma los minutos de cada día (el día de Texas), con una meta por semana que
- * elige el alumno. Se guarda en la cuenta (se ve igual en todos los equipos) y se borra con ella.
+ * estudio**, que se cuenta solo cada día (el día de Texas), con una meta por semana que elige el alumno. Se guarda en
+ * la cuenta (se ve igual en todos los equipos) y se borra con ella.
  */
 import type { Express } from "express";
 import { pool } from "./db";
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS "academia_estudio_meta" (
   "minutos_semana" integer NOT NULL DEFAULT 120
 );
 -- (13-dic) el tiempo que se cuenta solo (lecciones, prácticas, exámenes, repasos), en segundos; los minutos del día son
--- los del reloj de enfoque más estos, con el tope del día
+-- los que sumó el reloj de enfoque (retirado el 24-dic) más estos, con el tope del día
 ALTER TABLE "academia_estudio" ADD COLUMN IF NOT EXISTS "segundos" integer NOT NULL DEFAULT 0;
 `;
 
@@ -109,28 +109,6 @@ export function registerAcademiaSalonRoutes(app: Express) {
       res.json(await vistaDe(a.userId));
     } catch (err) {
       console.error("[academia] estudio:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // Sumar minutos de estudio (lo manda el temporizador al terminar una sesión o al pararla).
-  app.post("/api/academia/estudio", async (req, res) => {
-    try {
-      const a = await alumnoDe(req, res);
-      if (!a) return;
-      const minutos = Number(req.body?.minutos);
-      if (!Number.isInteger(minutos) || minutos < 1 || minutos > ESTUDIO.porAviso) return res.status(400).json({ message: `Se suman de 1 a ${ESTUDIO.porAviso} minutos por vez.` });
-      if (frenar(`ae:${a.userId}`, 20_000)) return res.status(429).json({ message: "Espera un momento antes de sumar más minutos." });
-      const dia = diaTexas();
-      await pool.query(
-        `INSERT INTO academia_estudio (user_id, dia, minutos, sesiones) VALUES ($1, $2, LEAST($3::int, $4::int), 1)
-         ON CONFLICT (user_id, dia) DO UPDATE SET minutos = LEAST(academia_estudio.minutos + $3::int, $4::int), sesiones = academia_estudio.sesiones + 1`,
-        [a.userId, dia, minutos, ESTUDIO.porDia],
-      );
-      res.setHeader("Cache-Control", "no-store");
-      res.json(await vistaDe(a.userId));
-    } catch (err) {
-      console.error("[academia] estudio (sumar):", err);
       res.sendStatus(500);
     }
   });

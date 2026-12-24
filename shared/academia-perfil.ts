@@ -1,6 +1,6 @@
 // El perfil completo de un alumno para la Dirección académica (server/academia-perfil.ts, docs/academia-panel.md, parte 2):
 // por dónde va y cuál es su próximo paso, sus notas por materia y cada intento de examen, su tiempo de estudio semana a
-// semana, sus fortalezas y lo que le cuesta (por lección y por tipo de pregunta), el repaso, los versículos, las
+// semana, sus fortalezas y lo que le cuesta (por lección y por tipo de pregunta), los versículos, las
 // actividades de su nivel, las alertas y la bitácora de seguimiento. Aquí van los tipos y las reglas (sin base de datos).
 import type { Bloom } from "./academia-base";
 import type { EstadoObjetivo } from "./practicas";
@@ -96,8 +96,7 @@ export type PerfilAlumno = {
   materias: MateriaNotas[];
   examenes: IntentoExamen[];
   aprendizaje: { respuestas: number; porBloom: Acierto[]; porLeccion: Acierto[]; dificiles: PreguntaDificil[] | null };
-  repaso: { total: number; dominadas: number; vencidas: number; fallos: number };
-  versiculos: { aprendidos: number; dominados: number; de: number };
+  versiculos: { aprendidos: number; de: number };
   cuaderno: { notas: number; resaltados: number };
   actividades: { nivel: number; nombre: string; requisitos: RequisitoNivel[] }[];
   alertas: AlertaPerfil[];
@@ -217,8 +216,6 @@ export const UMBRALES = {
   atorado: 14,
   /** Semanas seguidas (completas) sin cumplir su meta de minutos. */
   semanasSinMeta: 3,
-  /** Preguntas del repaso del día vencidas. */
-  repasoVencido: 20,
   /** Días desde que se inscribió sin empezar ninguna lección. */
   sinEmpezar: 7,
   /** Días de racha que se celebran. */
@@ -239,7 +236,6 @@ export type DatosAlertas = {
   /** Las semanas completas más recientes desde que se inscribió, de la más reciente a la más antigua (sin la actual). */
   minutosSemanas: number[];
   metaSemanal: number;
-  repasoVencido: number;
   sinMentorEnNivel1: boolean;
   porRevisar: { escritas: number; actividades: number };
 };
@@ -292,9 +288,6 @@ export function alertasDe(d: DatosAlertas): AlertaPerfil[] {
   }
   if (d.lecciones === 0 && d.diasInscrito >= u.sinEmpezar) {
     out.push({ clave: "sin-empezar", gravedad: "media", titulo: `Se inscribió hace ${d.diasInscrito} días y no empezó`, detalle: "Todavía no completó ninguna lección. Puede necesitar ayuda para empezar." });
-  }
-  if (d.repasoVencido >= u.repasoVencido) {
-    out.push({ clave: "repaso", gravedad: "info", titulo: `${d.repasoVencido} preguntas del repaso del día vencidas`, detalle: "Las preguntas vuelven para afirmar lo aprendido; conviene animarlo a ponerse al día." });
   }
   if (d.sinMentorEnNivel1) {
     out.push({ clave: "mentor", gravedad: "info", titulo: "Todavía no tiene mentor", detalle: "En el Nivel 1 cada alumno puede tener un mentor que lo acompañe." });
@@ -400,8 +393,7 @@ export type InformeMateria = {
   intentos: IntentoInforme[];
   /** Sus respuestas escritas (solo la Administración). */
   escritas: EscritaInforme[] | null;
-  versiculo: { ref: string; intentos: number; fallos: number; puntaje: number | null; aprendido: string | null; dominado: string | null } | null;
-  repasoDia: { total: number; dominadas: number; aciertos: number; fallos: number };
+  versiculo: { ref: string; intentos: number; fallos: number; puntaje: number | null; aprendido: string | null } | null;
   /** La suma del tiempo de lectura de sus lecciones y del tiempo en sus exámenes (segundos). */
   tiempo: { lectura: number; examenes: number };
   /** (13-dic) Las prácticas de la materia: si cuentan para su nota y su mejor nota en la misión (null: sin datos). */

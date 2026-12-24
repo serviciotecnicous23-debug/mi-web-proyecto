@@ -28,7 +28,8 @@ import {
   Radio,
   Sparkles,
   Gamepad2,
-  Brain,
+  Flame,
+  HeartHandshake,
   NotebookPen,
   BadgeCheck,
 } from "lucide-react";
@@ -66,7 +67,8 @@ const ACADEMIA_NAV_ITEMS = [
 ];
 const ACADEMIA_MIEMBRO_NAV_ITEMS = [
   { label: "Mi salón", href: "/academia/salon", icon: GraduationCap, category: "Academia" },
-  { label: "Repaso del día", href: "/academia/repaso-del-dia", icon: Brain, category: "Academia" },
+  { label: "Practicar", href: "/academia/practicar", icon: Flame, category: "Academia" },
+  { label: "Mi tutor", href: "/academia/tutor", icon: HeartHandshake, category: "Academia" },
   { label: "Mi cuaderno", href: "/academia/cuaderno", icon: NotebookPen, category: "Academia" },
 ];
 

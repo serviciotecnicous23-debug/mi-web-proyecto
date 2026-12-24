@@ -70,7 +70,6 @@ export async function alertasEnLote(filas: AlumnoFila[]): Promise<Map<number, Al
       abiertas: abiertasDe.get(u) ?? [],
       minutosSemanas: [],
       metaSemanal: 0,
-      repasoVencido: 0,
       sinMentorEnNivel1: false,
       porRevisar: { escritas: 0, actividades: 0 },
     }).filter((a) => a.gravedad !== "info");

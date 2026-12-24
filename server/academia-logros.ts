@@ -21,9 +21,9 @@ import { PUNTOS_METAS_SQL } from "./academia-metas";
 import { PUNTOS_TUTOR_SQL } from "./academia-tutor";
 import { estaDesactivada } from "./cuenta-en-revision";
 import { leccionPorId } from "@shared/academia";
-import { ESCALON_FIRME, nivelDe } from "@shared/practicas";
+import { PRACTICAS, nivelDe } from "@shared/practicas";
 import {
-  ESPECIALES_LOGRO, FAMILIAS_LOGRO, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
+  AL_DIA_DESDE, ERRORES_CON_TUTOR, ESPECIALES_LOGRO, FAMILIAS_LOGRO, LECCIONES_EN_UN_DIA, esAuto, normalizarPersonaje, normalizarVitrina, personajeQueSeVe, piezasDelFuego, piezasQueAbre, rangoDe, vestirSolo,
   type Abiertos, type LogroNuevo, type LogrosPublicos, type Personaje, type RespuestaLogros,
 } from "@shared/academia-logros";
 import { aspectoAuto, aspectoQueSeVe, conPremiosDeConjuntos, loQueAbre3D, vestirSolo3D, type Aspecto } from "@shared/academia-personaje";
@@ -60,7 +60,14 @@ const FUEGO_CON_PIEZAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => piezasDel
 
 type Metricas = { valores: Record<string, number>; especiales: string[]; puntos: number };
 
-/** Todo lo que cuentan los logros, en una sola consulta (cada parte con su índice por alumno). */
+/** El día de Texas (la sede) de una fecha de la base. */
+const DIA = (c: string) => `((${c} AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago')::date`;
+
+/**
+ * Todo lo que cuentan los logros, en una sola consulta (cada parte con su índice por alumno). (24-dic) Sin la práctica
+ * del día ni los juegos, «Memoria firme», «Al día», «Luz veloz» y «Llama que no se apaga» se ganan con las lecciones, sus
+ * prácticas y el tutor; quien ya los tenía los conserva.
+ */
 async function metricasDe(userId: number): Promise<Metricas> {
   const { rows } = await pool.query(
     // (17-dic) los repasos con el tutor (`modo` «tutor») cuentan como días y tiempo de estudio, pero no como prácticas ni
@@ -76,8 +83,7 @@ async function metricasDe(userId: number): Promise<Metricas> {
      SELECT
        (SELECT count(*) FROM i)::int AS practicas,
        (SELECT count(*) FROM i WHERE puntaje >= 100)::int AS perfectas,
-       (SELECT count(*) FROM i WHERE modo = 'dia')::int AS del_dia,
-       (SELECT count(DISTINCT ((terminado_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago')::date) FROM t)::int AS dias,
+       (SELECT count(DISTINCT ${DIA("terminado_at")}) FROM t)::int AS dias,
        (SELECT COALESCE(SUM(LEAST(GREATEST(EXTRACT(EPOCH FROM (terminado_at - created_at)), 0), 1800)), 0) FROM t)::float AS segundos,
        (SELECT COALESCE(MAX(g.dias), 0) FROM (SELECT EXTRACT(EPOCH FROM (terminado_at - lag(terminado_at) OVER (ORDER BY terminado_at))) / 86400 AS dias FROM t) g)::float AS regreso,
        (SELECT count(DISTINCT item->>'formato') FROM e WHERE item->>'formato' IS NOT NULL)::int AS formatos,
@@ -89,7 +95,16 @@ async function metricasDe(userId: number): Promise<Metricas> {
        (SELECT COALESCE(SUM(estrellas), 0) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%')::int AS estrellas,
        (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 90)::int AS retos,
        (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND reto_mejor >= 100)::int AS retos100,
-       (SELECT count(*) FROM academia_practicas_items WHERE user_id = $1 AND escalon >= $2)::int AS firmes,
+       (SELECT count(*) FROM academia_practicas_lecciones WHERE user_id = $1 AND leccion_id NOT LIKE 'mision:%' AND mejor >= $2)::int AS firmes,
+       -- (las lecciones terminadas sin su práctica, y el día en que terminó más lecciones con su práctica)
+       (SELECT count(*) FROM academia_lecciones x WHERE x.user_id = $1 AND x.completada_at IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM academia_practicas_lecciones p WHERE p.user_id = $1 AND p.leccion_id = x.leccion_id AND (p.mejor IS NOT NULL OR p.guiada_at IS NOT NULL)))::int AS sin_practica,
+       (SELECT COALESCE(MAX(d.n), 0) FROM (
+          SELECT count(DISTINCT x.leccion_id) AS n FROM academia_lecciones x
+            JOIN academia_practicas_intentos p ON p.user_id = x.user_id AND p.leccion_id = x.leccion_id AND p.modo = 'cuenta' AND NOT p.prueba AND p.terminado_at IS NOT NULL
+             AND ${DIA("p.terminado_at")} = ${DIA("x.completada_at")}
+           WHERE x.user_id = $1 GROUP BY ${DIA("x.completada_at")}) d)::int AS en_un_dia,
+       (SELECT count(DISTINCT clave) FROM academia_tutor_puntos WHERE user_id = $1 AND corregido)::int AS corregidos,
        (SELECT count(*) FROM academia_practicas_medallas WHERE user_id = $1 AND clave LIKE 'mision:%')::int AS misiones,
        (SELECT count(*) FROM academia_practicas_medallas WHERE user_id = $1 AND clave LIKE 'dominada:%')::int AS dominadas,
        (SELECT count(*) FROM academia_practicas_respuestas WHERE user_id = $1 AND pieza = 'explica' AND NOT prueba AND puntaje >= 0.8)::int AS explica,
@@ -98,10 +113,8 @@ async function metricasDe(userId: number): Promise<Metricas> {
        (SELECT count(*) FROM academia_niveles WHERE user_id = $1 AND completado_at IS NOT NULL)::int AS niveles,
        (SELECT array_agg(leccion_id) FROM academia_lecciones WHERE user_id = $1 AND completada_at IS NOT NULL) AS lecciones,
        (SELECT racha FROM academia_alumnos WHERE user_id = $1)::int AS racha,
-       (SELECT racha_gracia IS NOT NULL FROM academia_alumnos WHERE user_id = $1) AS gracia,
-       (SELECT MAX(mejor) FROM academia_practicas_marcas WHERE user_id = $1 AND (juego = 'carrera' OR juego LIKE 'carrera:%'))::int AS carrera,
-       (SELECT MAX(mejor) FROM academia_practicas_marcas WHERE user_id = $1 AND (juego = 'racha' OR juego LIKE 'racha:%'))::int AS juego_racha`,
-    [userId, ESCALON_FIRME],
+       (SELECT racha_gracia IS NOT NULL FROM academia_alumnos WHERE user_id = $1) AS gracia`,
+    [userId, PRACTICAS.domina],
   );
   const r = (rows[0] ?? {}) as Record<string, any>;
   const n = (k: string) => Number(r[k] ?? 0) || 0;
@@ -130,12 +143,12 @@ async function metricasDe(userId: number): Promise<Metricas> {
   };
   const especiales: string[] = [];
   if (n("practicas") >= 1) especiales.push("primera");
-  if (n("del_dia") >= 1) especiales.push("aldia");
+  if (lecciones.length >= AL_DIA_DESDE && n("sin_practica") === 0) especiales.push("aldia");
   if (n("regreso") >= 7) especiales.push("volviste");
   if (r.gracia === true) especiales.push("gracia");
   if (n("retos100") >= 1) especiales.push("maestria");
-  if (n("carrera") >= 150) especiales.push("carrera");
-  if (n("juego_racha") >= 200) especiales.push("llamas");
+  if (n("en_un_dia") >= LECCIONES_EN_UN_DIA) especiales.push("carrera");
+  if (n("corregidos") >= ERRORES_CON_TUTOR) especiales.push("llamas");
   return { valores, especiales, puntos: n("puntos") };
 }
 

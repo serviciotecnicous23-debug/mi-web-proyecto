@@ -412,23 +412,7 @@ export type DiagnosticoVista = {
   repetirDesde: string | null;
 };
 
-// ---------------------------------------------------------------- el repaso espaciado del versículo
-
-/** El versículo de memoria vuelve a los 1, 3, 7 y 21 días de aprenderlo; al pasar el último repaso queda dominado. */
-export const REPASO_VERSICULO_DIAS = [1, 3, 7, 21] as const;
-/** La caja de quien pasó todos los repasos. */
-export const CAJA_DOMINADO = REPASO_VERSICULO_DIAS.length + 1;
-
-/** La caja después de un repaso (bien: la siguiente; mal: vuelve a la primera) y en cuántos días vuelve (null: dominado). */
-export function siguienteRepaso(caja: number, bien: boolean): { caja: number; dias: number | null } {
-  if (!bien) return { caja: 1, dias: REPASO_VERSICULO_DIAS[0] };
-  const nueva = Math.min(Math.max(1, caja) + 1, CAJA_DOMINADO);
-  return { caja: nueva, dias: nueva >= CAJA_DOMINADO ? null : REPASO_VERSICULO_DIAS[nueva - 1] };
-}
-
-/** Un versículo aprendido, con su repaso. */
-export type VersiculoRepaso = { materiaId: string; materia: string; ref: string; caja: number; toca: boolean; proximo: string | null; dominado: string | null };
-export type RepasoVersiculos = { versiculos: VersiculoRepaso[]; pendientes: number; dominados: number };
+// ---------------------------------------------------------------- el versículo de memoria
 
 /** El versículo de memoria: puntaje según los intentos para ordenarlo (100, 80, 60 como mínimo). */
 export function puntajeVersiculo(intentosFallidos: number): number {

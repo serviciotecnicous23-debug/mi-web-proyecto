@@ -1,6 +1,6 @@
 // El repaso con el tutor (/academia/tutor/repaso, 17-dic, docs/academia-tutor.md): se pide al servidor lo que se le
 // pasó al alumno (de una práctica con ?intento=, de una materia con ?materia= o lo más reciente) y se juega en el
-// reproductor en modo «tutor». Es una página de paso, como la práctica del día: al salir vuelve a «Mi tutor» y, si se
+// reproductor en modo «tutor». Es una página de paso, como la práctica final: al salir vuelve a «Mi tutor» y, si se
 // llega con atrás o adelante (o se recarga), no abre sola otro repaso: «Seguir el repaso» retoma el que quedó abierto,
 // aunque la dirección todavía diga el de antes (tras «Seguir repasando» la dirección no cambia).
 import { useEffect, useRef, useState } from "react";
