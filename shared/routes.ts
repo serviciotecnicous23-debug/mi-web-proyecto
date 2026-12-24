@@ -224,8 +224,10 @@ export const api = {
   admin: {
     listUsers: { method: "GET" as const, path: "/api/admin/users" as const },
     toggleActive: { method: "PATCH" as const, path: "/api/admin/users/:id/toggle-active" as const },
-    // (18-dic) aprobar una cuenta en revisión: sale de «Solicitudes» (ya podía usar todo)
+    // aprobar una cuenta en revisión, con el rol que pidió o con otro: sale de «Solicitudes» y se le abre todo
     aprobar: { method: "PATCH" as const, path: "/api/admin/users/:id/aprobar" as const },
+    // (24-dic) aprobar de una vez a quienes solo piden ser miembros
+    aprobarMiembros: { method: "POST" as const, path: "/api/admin/users/aprobar-miembros" as const },
     updateRole: { method: "PATCH" as const, path: "/api/admin/users/:id/role" as const },
     updateUserInfo: { method: "PATCH" as const, path: "/api/admin/users/:id/info" as const },
     deleteUser: { method: "DELETE" as const, path: "/api/admin/users/:id" as const },

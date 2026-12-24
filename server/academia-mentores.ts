@@ -61,7 +61,7 @@ export async function acompanadosDe(mentorId: number): Promise<Acompanado[]> {
 }
 
 export function registerAcademiaMentoresRoutes(app: Express) {
-  // Buscar a quién elegir como mentor: cuentas activas (las de su iglesia, para una iglesia aliada).
+  // Buscar a quién elegir como mentor: cuentas aprobadas (las de su iglesia, para una iglesia aliada).
   app.get("/api/academia/direccion/personas", async (req, res) => {
     try {
       const p = await permisoDe(req, res, "mentores");
@@ -70,7 +70,7 @@ export function registerAcademiaMentoresRoutes(app: Express) {
       if (q.length < 2) return res.json({ personas: [] });
       const patron = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       const params: unknown[] = [patron];
-      let donde = `u.is_active AND (u.display_name ILIKE $1 OR u.username ILIKE $1)`;
+      let donde = `u.is_active AND NOT u.pendiente_revision AND (u.display_name ILIKE $1 OR u.username ILIKE $1)`;
       if (p.alcance === "iglesia") {
         if (!p.iglesiaId) return res.json({ personas: [] });
         params.push(p.iglesiaId);

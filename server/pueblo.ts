@@ -96,7 +96,7 @@ export function registerPuebloRoutes(app: Express) {
       return null;
     }
     if (!req.user!.isActive) {
-      res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
+      res.status(403).json({ message: "Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe." });
       return null;
     }
     const ch = await personajeDe(req.user!.id);

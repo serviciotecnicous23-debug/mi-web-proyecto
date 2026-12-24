@@ -238,7 +238,7 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
                     <Button className="w-full" variant="outline">Inicia sesión</Button>
                   </Link>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Tu cuenta debe estar activa para inscribirte.</p>
+                  <p className="text-sm text-muted-foreground">Tu cuenta está en revisión: podrás inscribirte en las clases en vivo cuando la Administración la apruebe. La academia ya está abierta para ti.</p>
                 )}
               </CardContent>
             </Card>

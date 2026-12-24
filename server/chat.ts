@@ -432,7 +432,7 @@ export function registerChatRoutes(app: Express) {
   app.post("/api/messages", async (req, res) => {
     const me = auth(req, res);
     if (me === null) return;
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede enviar mensajes." });
+    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás enviar mensajes cuando la Administración la apruebe." });
     try {
       const input = insertDirectMessageSchema.parse(req.body);
       if (input.receiverId === me) return res.status(400).json({ message: "No puedes enviarte mensajes a ti mismo" });

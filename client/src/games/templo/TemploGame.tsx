@@ -2950,7 +2950,7 @@ function EnLineaEntrada({ estado, onOnline }: { estado: JerusalenEstado; onOnlin
         <ChevronRight className="h-5 w-5 shrink-0" />
       </button>
     );
-  const texto = "Tu cuenta está desactivada: Jerusalén en línea no está disponible.";
+  const texto = "Tu cuenta está en revisión: Jerusalén en línea se abre cuando la Administración la apruebe.";
   return (
     <p className="flex max-w-xs items-start gap-1.5 text-left text-[11px] text-white/65" data-testid="templo-en-linea-cerrado">
       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {texto}

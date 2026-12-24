@@ -379,7 +379,7 @@ export default function Bienvenida() {
                   <p className="text-sm text-muted-foreground flex-1">
                     {user.isActive
                       ? "Tus clases, tu lectura de la Biblia y lo que viene en el ministerio te esperan en Hoy."
-                      : "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto."}
+                      : "Ya puedes estudiar en la academia. Lo demás se abre cuando la Administración apruebe tu cuenta."}
                   </p>
                   <Link href="/" className="mt-6">
                     <Button className="fire-btn-primary w-full" data-testid="bienvenida-ir-hoy">

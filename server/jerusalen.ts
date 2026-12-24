@@ -741,7 +741,7 @@ export function registerJerusalenRoutes(app: Express) {
       return null;
     }
     if (!req.user!.isActive) {
-      res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
+      res.status(403).json({ message: "Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe." });
       return null;
     }
     const ch = await personajeDe(req.user!.id);
@@ -764,7 +764,7 @@ export function registerJerusalenRoutes(app: Express) {
   // Crear el personaje (uno por cuenta en esta etapa) o cambiarle el nombre.
   async function guardarPersonaje(req: Request, res: Response, crear: boolean) {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
+    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe." });
     const nombre = typeof req.body?.nombre === "string" ? req.body.nombre : "";
     const me = req.user!.id;
     try {
@@ -808,7 +808,7 @@ export function registerJerusalenRoutes(app: Express) {
   // Elegir con qué personaje jugar (uno por camino).
   app.post("/api/jerusalen/personaje/elegir", async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede jugar en línea." });
+    if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe." });
     const id = Number(req.body?.id);
     if (!Number.isInteger(id) || id < 1) return res.status(400).json({ message: "Personaje no válido" });
     try {

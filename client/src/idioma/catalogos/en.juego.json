@@ -8730,8 +8730,6 @@
 "Tu código: {0}":"Your code: {0}",
 "tu compañero":"your partner",
 "Tu corazón dice una cosa… ¿y tu memoria qué dice?":"Your heart says one thing… and what does your memory say?",
-"Tu cuenta está desactivada: Jerusalén en línea no está disponible.":"Your account is deactivated: Jerusalem Online isn't available.",
-"Tu cuenta está desactivada: no puede jugar en línea.":"Your account is deactivated: it can't play online.",
 "Tu cuenta guarda una partida más avanzada":"Your account has a more advanced saved game",
 "Tu escalón cambió":"Your step changed",
 "Tu escalón en la temporada":"Your step this season",
@@ -9420,4 +9418,6 @@
 "Zif":"Zif",
 "Zilpa":"Zilpah",
 "Zurrón":"Satchel",
-"Zurrón de cuero":"Leather satchel"}
+"Zurrón de cuero":"Leather satchel",
+"Tu cuenta está en revisión: Jerusalén en línea se abre cuando la Administración la apruebe.":"Your account is under review: Jerusalem Online opens when the Administration approves it.",
+"Tu cuenta está en revisión: podrás jugar en línea cuando la Administración la apruebe.":"Your account is under review: you'll be able to play online when the Administration approves it."}

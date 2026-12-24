@@ -2851,6 +2851,7 @@ export class DatabaseStorage implements IStorage {
         and(
           ne(users.id, userId),
           eq(users.isActive, true),
+          eq(users.pendienteRevision, false),
           or(
             ilike(users.username, q),
             ilike(users.displayName, q)

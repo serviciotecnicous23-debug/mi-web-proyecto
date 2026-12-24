@@ -17,6 +17,7 @@ import { StorageFullError, serveStoredFile, storageStatus, safeFileName } from "
 import { getLinkPreview, getLinkPreviews, isValidPreviewUrl } from "./link-preview";
 import { fileExtension, fileTypeOf, FILE_TYPE_LABELS, type FileType } from "@shared/media";
 import { chatQuotaExceeded } from "./chat";
+import { permitidoEnRevision } from "./cuenta-en-revision";
 
 const MB = 1024 * 1024;
 const TMP_DIR = path.join(os.tmpdir(), "avivando-subidas");
@@ -118,7 +119,8 @@ function mb(bytes: number) {
  */
 export async function handleFileUpload(req: Request, res: Response, field = "file") {
   if (typeof req.isAuthenticated !== "function" || !req.isAuthenticated()) return res.sendStatus(401);
-  if (!req.user!.isActive) return res.status(403).json({ message: "Tu cuenta está desactivada: no puede subir archivos." });
+  // una cuenta en revisión solo sube la foto de su carné de la academia (server/cuenta-en-revision.ts)
+  if (!req.user!.isActive && !permitidoEnRevision("POST", "/api/upload/file", String(req.query.carpeta ?? ""))) return res.status(403).json({ message: "Tu cuenta está en revisión: podrás subir archivos cuando la Administración la apruebe." });
   let file: Express.Multer.File | undefined;
   try {
     file = await receive(req, res, field);

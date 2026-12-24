@@ -52,6 +52,7 @@ import { armarSitemap } from "./sitemap";
 import { academiaAbierta } from "./academia-comun";
 import { ESPECIALIDADES as ESPECIALIDADES_ACADEMIA, todasLasMaterias } from "@shared/academia";
 import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
+import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
 import { z } from "zod";
@@ -851,6 +852,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.use(passport.initialize() as RequestHandler);
   app.use(passport.session() as RequestHandler);
+  // (24-dic) una cuenta que la Administración todavía no aprobó: solo la academia y lo suyo (server/cuenta-en-revision.ts)
+  app.use(limiteEnRevision as RequestHandler);
   // El límite de cada persona: con la sesión ya leída, cuenta por cuenta (y por IP si no entró).
   app.use("/api/", apiLimiter as RequestHandler);
 
@@ -884,7 +887,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false, { message: "Usuario o contraseña incorrectos" });
         }
-        // (18-dic) las cuentas nuevas entran activas mientras se revisan: solo una cuenta desactivada no entra
+        // (18-dic) las cuentas nuevas pueden entrar mientras se revisan: solo una cuenta desactivada no entra
         if (!user.isActive) {
           return done(null, false, { message: "Tu cuenta está desactivada. Si crees que es un error, escríbenos desde Contacto." });
         }
@@ -922,7 +925,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // La fila anónima que deja «Eliminar mi cuenta» no tiene sesión: si quedara alguna (otro aparato, una sesión vieja),
       // passport la cierra al devolver false.
       if (user && esCuentaEliminada(user)) return done(null, false);
-      done(null, user);
+      // en revisión: miembro sin funciones extra, sea cual sea el rol que pidió (server/cuenta-en-revision.ts)
+      done(null, user ? cuentaEfectiva(user) : user);
     } catch (err) {
       console.error("deserializeUser error:", err);
       done(err);
@@ -997,7 +1001,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       req.logIn(user, (err) => {
         if (err) return next(err);
         if (req.body?.remember === false) req.session.cookie.expires = null;
-        const { password, ...safeUser } = user;
+        const { password, ...safeUser } = cuentaEfectiva(user);
         res.json(safeUser);
       });
     })(req, res, next);
@@ -1029,8 +1033,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       const isFirstUser = allUsers.length === 0;
-      const validRoles = ["miembro", "usuario", "obrero"];
-      const role = isFirstUser ? "admin" : (validRoles.includes(input.role || "") ? input.role! : "miembro");
+      const role = isFirstUser ? "admin" : ((ROLES_AL_REGISTRARSE as readonly string[]).includes(input.role || "") ? input.role! : "miembro");
       
       // Guardar en PostgreSQL (persistente)
       let user: Express.User;
@@ -1043,7 +1046,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           ...input,
           password: hashedPassword,
           role,
-          // (18-dic) entra activa, con todo, como una cuenta aprobada; la Administración la revisa en «Solicitudes»
+          // (18-dic) puede entrar ya; (24-dic) con la academia y sin funciones extra hasta que la Administración la
+          // apruebe en «Solicitudes» (server/cuenta-en-revision.ts)
           isActive: true,
           pendienteRevision: !isFirstUser,
           emailVerified: isFirstUser, // First user (admin) auto-verified
@@ -1074,9 +1078,17 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
       req.logIn(user, (err) => {
         if (err) throw err;
-        const { password: _, ...safeUser } = user;
+        const { password: _, ...safeUser } = cuentaEfectiva(user);
         res.status(201).json({ ...safeUser, pending: !isFirstUser });
       });
+      if (!isFirstUser) {
+        void avisarAdministracion(
+          "cuenta_nueva",
+          "Hay cuentas nuevas por aprobar",
+          `${input.displayName || input.username} se registró${role === "obrero" ? " y pide ser maestro" : ""}. Ya puede estudiar en la academia; lo demás espera tu aprobación.`,
+          "/admin?tab=pending",
+        );
+      }
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.issues[0].message });
@@ -1583,7 +1595,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const id = parseInt(req.params.id);
     const user = await storage.getUser(id);
     if (!user) return res.sendStatus(404);
-    const { password, emailVerifyToken, emailVerifyExpires, ...safeUser } = user;
+    // la Administración ve la cuenta como está; los demás (y ella misma), con el rol que tiene hoy, no con el que pidió
+    const { password, emailVerifyToken, emailVerifyExpires, ...safeUser } = isAdmin(req) ? user : cuentaEfectiva(user);
     if (req.user!.id === id || isAdmin(req)) return res.json(safeUser);
     // A los demás miembros, solo el perfil público: sin correo, teléfono ni avisos.
     const { email, phone, emailVerified, emailNotifyAccountApproved, emailNotifyDirectMessage,
@@ -1598,9 +1611,15 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       return res.sendStatus(403);
     }
     try {
-      const updates = api.users.update.input.parse(req.body);
-      const user = await storage.updateUser(id, updates);
-      res.json(user);
+      // Ni la contraseña (pide la actual, en /api/users/change-password) ni la verificación del correo se cambian desde
+      // el perfil. Un correo nuevo vuelve a estar sin verificar.
+      const { password: _p, emailVerified: _v, emailVerifyToken: _t, emailVerifyExpires: _e, ...updates } = api.users.update.input.parse(req.body);
+      const antes = await storage.getUser(id);
+      if (!antes) return res.sendStatus(404);
+      const correoNuevo = updates.email !== undefined && (updates.email ?? "").trim().toLowerCase() !== (antes.email ?? "").trim().toLowerCase();
+      const cambios = correoNuevo ? { ...updates, emailVerified: false } : updates;
+      const user = Object.keys(cambios).length ? await storage.updateUser(id, cambios) : antes;
+      res.json(isAdmin(req) ? user : cuentaEfectiva(user));
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
       res.sendStatus(500);
@@ -1689,7 +1708,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
     // Una cuenta desactivada no publica en el calendario público (ni dispara avisos a todos).
     if (!req.user.isActive) {
-      return res.status(403).json({ message: "Tu cuenta está desactivada: no puede publicar eventos." });
+      return res.status(403).json({ message: "Tu cuenta está en revisión: podrás publicar eventos cuando la Administración la apruebe." });
     }
     try {
       const input = api.events.create.input.parse(req.body);
@@ -2788,31 +2807,75 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(paraElPanel(user));
   });
 
-  // (18-dic) Aprobar una cuenta en revisión: ya usaba todo; sale de «Solicitudes» y recibe el correo de bienvenida.
+  /** Lo que recibe una persona cuando aprueban su cuenta: el correo (si lo tiene activado) y el aviso en la campana. */
+  async function avisarCuentaAprobada(user: Express.User): Promise<void> {
+    if (user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
+      sendAccountApprovedEmail(user.email, user.displayName);
+    }
+    try {
+      await storage.createNotification({
+        userId: user.id,
+        type: "cuenta_aprobada",
+        title: "¡Tu cuenta fue aprobada!",
+        content: "Ya tienes abierta toda la web: la comunidad, los mensajes, los planes de lectura y Jerusalén en línea.",
+        link: "/",
+      });
+    } catch (err) {
+      console.error("[admin] aviso de cuenta aprobada:", err);
+    }
+  }
+
+  // Aprobar una cuenta en revisión: sale de «Solicitudes» y se le abren todas las funciones. La Administración puede
+  // aprobarla con el rol que pidió o con otro (24-dic): `role` en el cuerpo.
   app.patch(api.admin.aprobar.path, async (req, res) => {
     if (!isAdmin(req)) return res.sendStatus(403);
     const id = parseInt(req.params.id);
+    const role: unknown = req.body?.role;
+    if (role !== undefined && !(ROLES_VALIDOS as readonly unknown[]).includes(role)) return res.status(400).json({ message: "Rol inválido" });
     const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
     if (!actual) return res.sendStatus(404);
     if (esCuentaEliminada(actual)) return res.status(409).json({ message: "Esa cuenta la eliminó su dueño: no se puede aprobar." });
+    if (typeof role === "string" && role !== actual.role) await storage.updateUserRole(id, role);
     const user = await storage.aprobarUsuario(id);
     if (!user) return res.sendStatus(404);
-    if (actual.pendienteRevision && user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
-      sendAccountApprovedEmail(user.email, user.displayName);
-    }
+    if (actual.pendienteRevision) await avisarCuentaAprobada(user);
     res.json(paraElPanel(user));
+  });
+
+  // (24-dic) Aprobar de una vez a quienes solo piden ser miembros. Quien pide ser maestro se decide uno por uno.
+  app.post(api.admin.aprobarMiembros.path, async (req, res) => {
+    if (!isAdmin(req)) return res.sendStatus(403);
+    try {
+      const esperan = (await storage.listPendingUsers()).filter((u) => (u.role === "miembro" || u.role === "usuario") && !esCuentaEliminada(u));
+      let aprobadas = 0;
+      for (const u of esperan) {
+        const user = await storage.aprobarUsuario(u.id);
+        if (!user) continue;
+        aprobadas++;
+        await avisarCuentaAprobada(user);
+      }
+      res.json({ aprobadas });
+    } catch (err) {
+      console.error("[admin] aprobar miembros:", err);
+      res.status(500).json({ message: "No se pudieron aprobar las cuentas. Intenta de nuevo." });
+    }
   });
 
   app.patch(api.admin.updateRole.path, async (req, res) => {
     if (!isAdmin(req)) return res.sendStatus(403);
     const id = parseInt(req.params.id);
     const { role } = req.body;
-    const validRoles = ["director", "staff_global", "admin_iglesia", "maestro_ministerio", "maestro_iglesia", "miembro", "usuario", "admin", "obrero"];
-    if (!validRoles.includes(role)) {
+    if (!(ROLES_VALIDOS as readonly unknown[]).includes(role)) {
       return res.status(400).json({ message: "Rol inválido" });
     }
-    const user = await storage.updateUserRole(id, role);
+    const actual = Number.isInteger(id) ? await storage.getUser(id) : undefined;
+    let user = actual && (await storage.updateUserRole(id, role));
     if (!user) return res.sendStatus(404);
+    // elegirle el rol a una cuenta en revisión también la aprueba: quien decide es la Administración
+    if (actual?.pendienteRevision) {
+      user = (await storage.aprobarUsuario(id)) ?? user;
+      await avisarCuentaAprobada(user);
+    }
     res.json(paraElPanel(user));
   });
 
@@ -3404,7 +3467,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
     // Crear una actividad avisa a TODOS los miembros: una cuenta desactivada no puede.
     if (!req.user!.isActive) {
-      return res.status(403).json({ message: "Tu cuenta está desactivada: no puede crear actividades de oración." });
+      return res.status(403).json({ message: "Tu cuenta está en revisión: podrás crear actividades de oración cuando la Administración la apruebe." });
     }
     try {
       const input = api.prayerActivities.create.input.parse(req.body);
@@ -4712,7 +4775,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     try {
       const { rows } = await pool.query(
         `SELECT u.id FROM users u
-          WHERE u.role IN ('admin', 'director', 'staff_global') AND u.is_active = true
+          WHERE u.role IN ('admin', 'director', 'staff_global') AND u.is_active = true AND NOT u.pendiente_revision
             AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = u.id AND n.type = $1 AND n.is_read = false)`,
         [tipo],
       );
