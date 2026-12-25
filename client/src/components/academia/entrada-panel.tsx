@@ -23,28 +23,28 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
   return (
     <Link href={administra ? "/admin/academia" : base}>
       <span
-        className="glass-card mb-4 sm:mb-8 p-4 md:p-6 flex flex-row items-center gap-3 sm:gap-4 border border-ac-pri/30 hover:-translate-y-0.5 transition cursor-pointer"
+        className="mb-4 flex cursor-pointer items-center gap-3 rounded-[20px] bg-[radial-gradient(130%_200%_at_100%_0%,#7a4bd0_0%,#5b33ab_45%,#3b1f7d_100%)] p-3 text-white shadow-[0_14px_26px_-18px_#2c1465] transition hover:-translate-y-0.5 active:scale-[.985] sm:mb-8 sm:gap-4 md:p-5"
         data-testid="panel-academia"
       >
-        <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-ac-pri-suave flex items-center justify-center shrink-0">
-          <GraduationCap className="w-7 h-7 text-ac-fuego" aria-hidden="true" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-white/18 sm:h-12 sm:w-12">
+          <GraduationCap className="h-6 w-6" aria-hidden="true" />
         </span>
-        <span className="flex-1 min-w-0">
-          <span className="flex flex-wrap items-center gap-2">
-            <strong className="text-base sm:text-lg leading-snug">{titulo}</strong>
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
-              {administra ? <ShieldCheck className="w-3 h-3" aria-hidden="true" /> : <Eye className="w-3 h-3" aria-hidden="true" />}
+        <span className="min-w-0 flex-1">
+          <strong className="block text-[15.5px] leading-tight sm:text-lg">{titulo}</strong>
+          <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/18 px-2 py-0.5 text-xs font-medium">
+              {administra ? <ShieldCheck className="h-3 w-3" aria-hidden="true" /> : <Eye className="h-3 w-3" aria-hidden="true" />}
               {administra ? "La administras tú" : "Solo ver"}
             </span>
             {administra && pendientes > 0 && (
-              <span className="rounded-full bg-[#de431d] text-white text-xs font-semibold px-2 py-0.5" data-testid="panel-academia-pendientes">
+              <span className="rounded-full bg-[#ffd166] px-2 py-0.5 text-xs font-bold text-[#3a2100]" data-testid="panel-academia-pendientes">
                 {pendientes} {pendientes === 1 ? "espera" : "esperan"}
               </span>
             )}
           </span>
-          <span className="hidden sm:block text-sm text-muted-foreground mt-1">{texto}</span>
+          <span className="mt-1.5 hidden text-sm text-white/85 sm:block">{texto}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-sm font-medium shrink-0">Entrar <ArrowRight className="w-4 h-4" aria-hidden="true" /></span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/18 p-2.5 text-sm font-semibold sm:px-4"><span className="max-sm:sr-only">Entrar</span> <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
       </span>
     </Link>
   );

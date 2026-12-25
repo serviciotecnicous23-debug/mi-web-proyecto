@@ -540,7 +540,7 @@ export default function AcademiaDireccion() {
               {d.puede.abrir && !d.abierta && <Apertura abierta={d.abierta} irA={irA} />}
               <div className="space-y-2.5">
                 <LoQueTeToca d={d} irA={irA} />
-                {administra && <TarjetaPorInscribir academia alAbrir={() => irA("correos")} />}
+                {administra && <TarjetaPorInscribir alAbrir={() => irA("correos")} />}
               </div>
               <Cifras d={d} irA={irA} />
               <NecesitanAyuda d={d} irA={irA} enlaceAlumno={enlaces.alumno} />

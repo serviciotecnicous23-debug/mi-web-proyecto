@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, Award, BookOpen, Brain, Cake, ChevronRight, Church, ClipboardList, Droplets, HandHeart, History, LayoutDashboard, ListChecks, Lock, Mail, MapPin, Megaphone, MessageSquareText, PenLine, Phone,
+  AlertTriangle, Award, BookOpen, Brain, Cake, ChevronRight, ClipboardList, Droplets, HandHeart, History, Landmark, LayoutDashboard, ListChecks, Lock, Mail, MapPin, Megaphone, MessageSquareText, PenLine, Phone,
   ShieldOff, ShieldCheck, Sprout, Target, Trophy, UserRound, type LucideIcon,
 } from "lucide-react";
 import { NOMBRE_SITUACION, situacionDe } from "@shared/academia-tabla";
@@ -167,7 +167,7 @@ function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
         [Mail, "Correo", a.correo ?? ""],
         [Cake, "Fecha de nacimiento", f.nacimiento ? fechaNacimiento(f.nacimiento) : ""],
         [MapPin, "País y ciudad", [f.pais, f.ciudad].filter(Boolean).join(" · ")],
-        [Church, "Iglesia", f.iglesiaNombre ?? f.iglesiaOtra],
+        [Landmark, "Iglesia", f.iglesiaNombre ?? f.iglesiaOtra],
         [UserRound, "Pastor o líder", f.pastor],
         [Sprout, "Tiempo en la fe", etiquetaDe(TIEMPO_FE, f.tiempoFe)],
         [Droplets, "Bautismo en agua", etiquetaDe(BAUTISMO, f.bautismo)],
@@ -177,7 +177,7 @@ function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
       ]
     : [
         [MapPin, "País y ciudad", [a.pais, a.ciudad].filter(Boolean).join(" · ")],
-        [Church, "Iglesia", a.iglesia],
+        [Landmark, "Iglesia", a.iglesia],
       ];
   // lo que dejó sin llenar va en una sola línea: un renglón vacío por dato no dice nada
   const faltan = filas.filter(([, , v]) => !v).map(([, k]) => k.toLocaleLowerCase("es"));

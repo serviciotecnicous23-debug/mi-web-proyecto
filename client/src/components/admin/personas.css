@@ -1,0 +1,138 @@
+/* Las personas en el panel general (24-dic-2026, pedido de Luis: que se vea «súper bien en el teléfono»): los miembros, las
+   solicitudes, los correos listos y la ventana de cada uno. Usan las mismas piezas que los alumnos de la academia
+   (academia/direccion/alumnos.css). Aquí van los colores del sitio para esas piezas (.pa-sitio, en la raíz de cada parte;
+   dentro de la academia no cambia nada: salen con los suyos) y lo que solo tienen las cuentas: su rol y sus acciones. */
+html:root:not([data-zona='academia']) .pa-sitio{
+  --ac-fondo:hsl(var(--background));--ac-sup:#fffdf9;--ac-sup-2:#efe8dc;--ac-borde:#ddd1c0;--ac-borde-f:#c4b29b;
+  --ac-texto:#201309;--ac-texto-2:#685749;--ac-tenue:#837264;
+  --ac-pri:#c2410c;--ac-pri-hondo:#8f2f0a;--ac-pri-suave:#ffe8d8;--ac-pri-texto:#ac3a08;--ac-dato:#dd5c0e;--ac-foco:#ef7d25;
+  --font-ac-titulo:var(--font-sans);--font-ac-ui:var(--font-sans);
+  --niv:var(--ac-pri-texto);--niv-vivo:#cb4a0d;--niv-hondo:#7a2a0a;--niv-claro:#ffc48d;
+  --s:#cb4a0d;--s-letra:#fff;
+}
+html:root.dark:not([data-zona='academia']) .pa-sitio{
+  --ac-sup:#18181f;--ac-sup-2:#26262f;--ac-borde:#33333f;--ac-borde-f:#50505f;
+  --ac-texto:#efe9dd;--ac-texto-2:#b5aea6;--ac-tenue:#918b87;
+  --ac-pri:#ea580c;--ac-pri-hondo:#9a3412;--ac-pri-suave:#3a2314;--ac-pri-texto:#ffa05c;--ac-dato:#f47a22;--ac-foco:#ffa05c;
+  --niv-vivo:#bd450e;--niv-hondo:#5a2009;
+  --pa-sombra:inset 0 0 0 1px #ffffff0f,0 8px 18px -14px #000;
+}
+
+/* el rol de cada cuenta: siempre con su nombre y su icono; el color solo ayuda a encontrarlo */
+[data-rol]{--rol:#3b5f88;--rol-f:#e2ebf6}
+[data-rol='administra']{--rol:#ac3a08;--rol-f:#ffe4d2}
+[data-rol='ensena']{--rol:#6537b3;--rol-f:#ece3ff}
+[data-rol='iglesia']{--rol:#0d6b61;--rol-f:#d5f1eb}
+.dark [data-rol]{--rol:#a9c8ec;--rol-f:#243246}
+.dark [data-rol='administra']{--rol:#ffa05c;--rol-f:#40250f}
+.dark [data-rol='ensena']{--rol:#c7a5ff;--rol-f:#352650}
+.dark [data-rol='iglesia']{--rol:#6fdccb;--rol-f:#15393a}
+
+/* una palabra con su icono: por dónde va, cómo está su cuenta */
+.pa-chip{display:inline-flex;max-width:100%;align-items:center;gap:5px;border-radius:99px;background:var(--s-f);padding:3px 10px 3px 7px;font-size:12px;font-weight:650;line-height:17px;color:var(--s-t)}
+.pa-chip>svg{width:14px;height:14px;flex-shrink:0}
+
+/* ---- la cabecera de una parte: qué es y cuántas hay */
+.ps-parte{display:flex;align-items:center;gap:11px}
+.ps-parte>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(150deg,color-mix(in oklab,var(--niv-vivo) 84%,#fff),var(--niv-vivo));color:#fff}
+.ps-parte>i>svg{width:21px;height:21px}
+.ps-parte>div{min-width:0;flex:1}
+.ps-parte h2{font:800 19px/23px var(--font-ac-titulo);letter-spacing:-.01em}
+.ps-parte p{margin-top:1px;font:500 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+
+/* ---- una cuenta: su foto con cómo está, su nombre, su rol y por dónde va */
+.ps-cabeza{position:relative}
+.ps-renglon{display:flex;align-items:center;gap:11px;padding:8px 8px 8px 10px}
+.ps-foto{position:relative;display:inline-flex;flex-shrink:0;border-radius:99px}
+.ps-foto>span:first-child,.ps-foto>img{background:var(--rol-f);color:var(--rol)}
+.ps-foto .pa-marca{right:-4px;bottom:-3px;width:19px;height:19px}
+.ps-foto .pa-marca>svg{width:12px;height:12px}
+.ps-rol{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--rol)}
+.ps-rol>svg{width:13px;height:13px;flex-shrink:0}
+.ps-etapa{display:inline-flex;align-items:center;gap:5px;font-weight:550}
+.ps-etapa::before{content:'';width:7px;height:7px;flex-shrink:0;border-radius:9px;background:var(--s)}
+.ps-redondo{position:relative;z-index:2;display:flex;width:36px;height:36px;flex-shrink:0;align-items:center;justify-content:center;border-radius:12px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ps-redondo::after{content:'';position:absolute;inset:-4px}
+.ps-redondo>svg{width:18px;height:18px}
+.ps-redondo:disabled{opacity:.4}
+.ps-flecha{width:18px;height:18px;flex-shrink:0;color:var(--ac-tenue);transition:rotate .18s}
+[aria-expanded='true']~.ps-renglon .ps-flecha,[aria-expanded='true']>.ps-flecha{rotate:180deg}
+.pa-fila[data-abierta]{box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--ac-pri-texto) 38%,transparent),var(--pa-sombra)}
+.pa-fila[data-apagada] .ps-renglon>:not(.ps-redondo):not(.ps-flecha){opacity:.62}
+:is(.ps-redondo,.ps-accion,.ps-boton,.ps-grupo,.ps-suave):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+/* ---- lo que se abre: sus datos, las cuatro acciones, su rol y su cargo */
+.ps-abre{display:grid;gap:9px;padding:3px 10px 11px}
+.ps-datos{display:flex;flex-wrap:wrap;gap:3px 13px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ps-datos>*{display:inline-flex;min-width:0;align-items:center;gap:5px;overflow-wrap:anywhere}
+.ps-datos svg{width:14px;height:14px;flex-shrink:0;opacity:.8}
+.ps-acciones{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px}
+.ps-accion{display:flex;min-width:0;flex-direction:column;align-items:center;gap:5px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 62%,var(--ac-sup));padding:9px 3px 8px;font:650 12px/15px var(--font-ac-ui);color:var(--ac-texto);-webkit-tap-highlight-color:transparent}
+.ps-accion:active{scale:.97}
+.ps-accion:disabled{opacity:.42}
+.ps-accion>svg{width:20px;height:20px;color:var(--ac-texto-2)}
+.ps-accion[data-tono='principal']{background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ps-accion[data-tono='principal']>svg{color:inherit}
+.ps-accion[data-tono='borrar'],.ps-accion[data-tono='borrar']>svg{color:var(--ac-mal-t)}
+.ps-bloque{display:grid;gap:7px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:10px 11px 11px}
+.ps-bloque>h4{display:flex;min-height:20px;align-items:center;justify-content:space-between;gap:8px;font:650 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ps-bloque>b{font:650 14.5px/19px var(--font-ac-ui)}
+
+/* los selectores dentro de una cuenta: sin raya, sobre la superficie */
+.ps-elegir{border:0!important;border-radius:12px!important;background:var(--ac-sup)!important;font-weight:600!important;color:var(--ac-texto);box-shadow:0 1px 2px #2b1a4024}
+.ps-elegir::after{display:none!important}
+.dark .ps-elegir{background:color-mix(in oklab,var(--ac-sup-2) 70%,#fff 7%)!important}
+
+/* ---- botones: el que hace falta, el suave y el que rechaza */
+.ps-boton,.ps-suave{display:inline-flex;height:40px;flex-shrink:0;align-items:center;justify-content:center;gap:7px;border-radius:13px;padding:0 15px;font:700 14px/1 var(--font-ac-ui);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ps-boton{background:linear-gradient(180deg,color-mix(in oklab,var(--niv-vivo) 88%,#fff),var(--niv-vivo));color:#fff;box-shadow:0 2px 0 var(--niv-hondo)}
+.ps-suave{background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ps-suave[data-tono='mal']{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.ps-suave[data-tono='bien']{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+:is(.ps-boton,.ps-suave)>svg{width:17px;height:17px;flex-shrink:0}
+:is(.ps-boton,.ps-suave):active{translate:0 1px}
+:is(.ps-boton,.ps-suave):disabled{opacity:.5;translate:none}
+
+/* ---- una solicitud: qué pide ser, y decidirlo */
+.ps-solicitud{display:grid;align-content:start;gap:11px;border-radius:20px;background:var(--ac-sup);padding:13px 12px 12px;box-shadow:var(--pa-sombra)}
+.ps-pide{display:inline-flex;max-width:100%;align-items:center;gap:5px;border-radius:99px;background:var(--rol-f);padding:3px 10px 3px 8px;font:700 12.5px/17px var(--font-ac-ui);color:var(--rol)}
+.ps-pide>svg{width:14px;height:14px;flex-shrink:0}
+
+/* ---- a quién escribirle: cuántos, qué les falta, quiénes son y el botón */
+.ps-grupo{display:grid;width:100%;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:11px;padding:10px 11px 8px 10px;text-align:left}
+.ps-cuantos{display:flex;width:42px;height:42px;align-items:center;justify-content:center;border-radius:14px;background:var(--s);font:800 18px/1 var(--font-ac-ui);font-style:normal;font-variant-numeric:tabular-nums;color:var(--s-letra)}
+.ps-grupo b{display:block;font:700 14.5px/18px var(--font-ac-titulo)}
+.ps-grupo small{display:block;margin-top:1px;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ps-grupo-pie{display:flex;align-items:center;gap:10px;padding:0 10px 10px}
+.ps-caras{display:flex;min-width:0;flex:1;align-items:center;padding-left:6px}
+.ps-caras>span{margin-left:-6px;border-radius:99px;box-shadow:0 0 0 2px var(--ac-sup)}
+.ps-caras>em{margin-left:7px;font:650 12.5px/16px var(--font-ac-ui);font-style:normal;color:var(--ac-texto-2)}
+.ps-gente{border-top:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent);padding:3px 10px 6px}
+.ps-gente>li{display:flex;align-items:center;gap:11px;padding:7px 0}
+.ps-gente>li+li{border-top:1px solid color-mix(in oklab,var(--ac-borde) 55%,transparent)}
+.ps-gente b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 14px/18px var(--font-ac-ui)}
+.ps-gente small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+
+/* ---- el camino: cada paso con su barra y cuántos se quedaron antes */
+.ps-pasos>li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:5px 11px;padding:8px 0}
+.ps-pasos>li>i{display:flex;width:34px;height:34px;grid-row:span 2;align-items:center;justify-content:center;border-radius:11px;background:color-mix(in oklab,var(--ac-dato) 14%,var(--ac-sup));color:var(--ac-pri-texto)}
+.ps-pasos>li>i>svg{width:18px;height:18px}
+.ps-pasos b{font:650 14px/18px var(--font-ac-ui)}
+.ps-pasos em{font:800 16px/18px var(--font-ac-ui);font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ps-pasos em>small{margin-left:5px;font:600 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ps-pasos .pa-barra{grid-column:2/-1;height:8px;--niv:var(--ac-dato)}
+.ps-quedaron{display:inline-flex;grid-column:2/-1;justify-self:start;align-items:center;gap:5px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ps-quedaron[data-tono]{border-radius:9px;background:var(--t-f);padding:4px 9px 4px 7px;font-weight:650;color:var(--t-t)}
+.ps-quedaron>svg{width:14px;height:14px;flex-shrink:0}
+
+/* ---- la tarjeta de siempre, en el sitio: superficie y sombra, sin rayas */
+.ps-tarjeta{border-radius:20px;background:var(--ac-sup);padding:14px;box-shadow:var(--pa-sombra)}
+@media (prefers-reduced-motion:reduce){.ps-flecha{transition:none}}
+
+/* una lista dentro de una tarjeta: fondo suave y solo una raya fina entre cada cosa */
+.ps-hueco{border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:4px 12px}
+.ps-hueco>li+li{border-top:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent)}
+/* cómo terminó un envío */
+.ps-como{display:flex;width:36px;height:36px;flex-shrink:0;align-items:center;justify-content:center;border-radius:12px;background:var(--s-f);color:var(--s-t)}
+.ps-como>svg{width:18px;height:18px}
+.ps-fondo{background:var(--ac-fondo)}

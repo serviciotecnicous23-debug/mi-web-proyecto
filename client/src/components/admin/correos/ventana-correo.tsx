@@ -2,13 +2,13 @@
 // especie de botón para yo enviarle un correo de varios tipos… y pueda seleccionar el enlace»). Se abre con el correo que
 // le toca ya elegido y su enlace puesto: basta un toque en «Enviar». Si hace falta, se elige otro correo, otro destino
 // para el botón, o se cambia el texto; la vista previa muestra lo que va a recibir. El mismo mensaje sale por WhatsApp.
-import { useMemo, useState } from "react";
-import { ChevronDown, Copy, Loader2, Mail, MailCheck, MailQuestion, PencilLine, RotateCcw, Users, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { BadgeCheck, ChevronDown, Clock, Copy, Eye, History, Loader2, Mail, MailCheck, MailQuestion, PencilLine, RotateCcw, Send, Users, X } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { useConfirmar } from "@/components/confirmar";
 import { useToast } from "@/hooks/use-toast";
 import { useCerrarConAtras } from "@/lib/navegacion";
@@ -20,9 +20,8 @@ import {
 } from "@shared/correos";
 import { paraWhatsapp } from "@/lib/whatsapp";
 import { useAnotarWhatsapp, useCorreos, useEnviarCorreo, useHistorialCorreos } from "./api-correos";
-import { ChipEtapa, CorreoSinConectar, cuandoFue, FotoPersona, ListaRecibidos, VistaPrevia } from "./piezas";
+import { ASPECTO_ETAPA, CorreoSinConectar, cuandoFue, FotoPersona, ListaRecibidos, VistaPrevia } from "./piezas";
 
-const SELECT = "h-12 w-full rounded-lg border border-input bg-background px-3 text-[16px] font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 const personasEn = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
 type Datos = {
@@ -43,7 +42,7 @@ export function VentanaCorreo({ ids, plantilla, grupo, alCerrar }: Datos) {
   }, [q.data, ids]);
   return (
     <Sheet open onOpenChange={(abierta) => { if (!abierta) cerrarYa(); }}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl [&>button.absolute]:hidden" onOpenAutoFocus={(e) => e.preventDefault()} data-testid="ventana-correo">
+      <SheetContent side="right" className="pa pa-sitio flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl [&>button.absolute]:hidden" onOpenAutoFocus={(e) => e.preventDefault()} data-testid="ventana-correo">
         {q.data && personas.length ? (
           <Escribir key={ids.join("-")} vista={q.data} personas={personas} inicial={plantilla} grupo={grupo} cerrar={() => cerrarYa()} />
         ) : (
@@ -53,7 +52,7 @@ export function VentanaCorreo({ ids, plantilla, grupo, alCerrar }: Datos) {
               {q.isLoading ? <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /> : (
                 <>
                   <p className="text-sm text-muted-foreground">{q.error?.message ?? "Esa cuenta no está activa: no se le puede escribir."}</p>
-                  {q.error && <Button variant="outline" className="h-11" onClick={() => void q.refetch()}>Probar otra vez</Button>}
+                  {q.error && <button type="button" className="ps-suave h-11!" onClick={() => void q.refetch()}>Probar otra vez</button>}
                 </>
               )}
             </div>
@@ -64,16 +63,29 @@ export function VentanaCorreo({ ids, plantilla, grupo, alCerrar }: Datos) {
   );
 }
 
-function Cabecera({ titulo, detalle, cerrar, foto }: { titulo: string; detalle: string; cerrar: () => void; foto?: PersonaCorreo }) {
+function Cabecera({ titulo, detalle, cerrar, foto, children }: { titulo: string; detalle: string; cerrar: () => void; foto?: PersonaCorreo; children?: ReactNode }) {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-5">
-      {foto ? <FotoPersona p={foto} className="h-12 w-12" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10"><Users className="h-5 w-5 text-primary" aria-hidden="true" /></span>}
-      <div className="min-w-0 flex-1">
-        <SheetTitle className="text-lg leading-tight" data-testid="correo-para">{titulo}</SheetTitle>
-        <SheetDescription className="break-words text-xs leading-snug">{detalle}</SheetDescription>
+    <header className="pa-cabeza shrink-0 px-4 pb-3.5 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-5">
+      <div className="flex items-center gap-3">
+        {foto ? <FotoPersona p={foto} className="h-12 w-12 ring-2 ring-white/45 [&>span]:bg-white [&>span]:text-sm [&>span]:text-[var(--niv-hondo)]" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20"><Users className="h-[22px] w-[22px]" aria-hidden="true" /></span>}
+        <div className="min-w-0 flex-1">
+          <SheetTitle className="pa-cabeza-nombre text-[18px]! leading-[22px]!" data-testid="correo-para">{titulo}</SheetTitle>
+          <SheetDescription className="pa-cabeza-dato break-words">{detalle}</SheetDescription>
+        </div>
+        <button type="button" className="pa-mando shrink-0 self-start" style={{ padding: "0 14px" }} onClick={cerrar} data-testid="correo-cerrar"><X className="h-4 w-4" aria-hidden="true" /> Cerrar</button>
       </div>
-      <Button variant="outline" className="h-11 shrink-0 gap-1.5 rounded-full px-4" onClick={cerrar} data-testid="correo-cerrar"><X className="h-4 w-4" aria-hidden="true" /> Cerrar</Button>
+      {children}
     </header>
+  );
+}
+
+/** Un selector grande para el teléfono, sin raya y con su flecha. */
+function Elegir({ id, valor, alCambiar, etiqueta, testId, children }: { id?: string; valor: string; alCambiar: (v: string) => void; etiqueta?: string; testId: string; children: ReactNode }) {
+  return (
+    <span className="pa-elegir">
+      <select id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta} data-testid={testId}>{children}</select>
+      <ChevronDown aria-hidden="true" />
+    </span>
   );
 }
 
@@ -83,6 +95,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
   const enviar = useEnviarCorreo();
   const anotar = useAnotarWhatsapp();
   const uno = personas.length === 1 ? personas[0] : null;
+  const etapa = uno ? ASPECTO_ETAPA[uno.etapa] : null;
   const toca = uno ? correoQueLeToca(uno) : inicial ?? "inscribete";
   const [plantillaId, setPlantillaId] = useState<PlantillaId>(inicial ?? toca);
   const [destino, setDestino] = useState<DestinoId | null>(null);
@@ -147,25 +160,22 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
         detalle={uno ? uno.correo ?? "Sin correo en su cuenta" : grupo ?? ""}
         foto={uno ?? undefined}
         cerrar={cerrar}
-      />
-      <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-        {uno && (
-          <div className="flex flex-wrap gap-2 text-xs" data-testid="correo-estado">
-            <ChipEtapa etapa={uno.etapa} />
-            <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5">{uno.aprobada ? "Cuenta aprobada" : "Cuenta en revisión"}</span>
-            {uno.correo && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5">
-                {uno.verificada ? <><MailCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Correo confirmado</> : <><MailQuestion className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" /> Correo sin confirmar (le llega igual)</>}
-              </span>
-            )}
+      >
+        {uno && etapa && (
+          <div className="pa-cabeza-chips mt-3!" data-testid="correo-estado">
+            <span data-s={etapa.s}><etapa.icono aria-hidden="true" />{etapa.corto}</span>
+            <span>{uno.aprobada ? <><BadgeCheck aria-hidden="true" />Cuenta aprobada</> : <><Clock aria-hidden="true" />Cuenta en revisión</>}</span>
+            {uno.correo && <span title={uno.verificada ? undefined : "Le llega igual"}>{uno.verificada ? <><MailCheck aria-hidden="true" />Correo confirmado</> : <><MailQuestion aria-hidden="true" />Correo sin confirmar</>}</span>}
           </div>
         )}
+      </Cabecera>
+      <div className="ps-fondo flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-5">
         {!vista.configurado && <CorreoSinConectar />}
 
-        <div className="space-y-1.5">
-          <label htmlFor="correo-cual" className="text-sm font-semibold">Qué correo</label>
-          <div className="relative">
-            <select id="correo-cual" className={SELECT} value={t.id} onChange={(e) => elegir(e.target.value as PlantillaId)} data-testid="correo-plantilla">
+        <div className="ps-tarjeta space-y-3.5">
+          <div className="space-y-1.5">
+            <label htmlFor="correo-cual" className="flex items-center gap-1.5 text-[13px] font-bold"><Mail className="h-4 w-4 text-[var(--ac-pri-texto)]" aria-hidden="true" /> Qué correo</label>
+            <Elegir id="correo-cual" valor={t.id} alCambiar={(v) => elegir(v as PlantillaId)} testId="correo-plantilla">
               {(["cuenta", "academia", "propio"] as const).map((g) => {
                 const suyas = PLANTILLAS_CORREO.filter((x) => x.grupo === g && opciones.includes(x.id));
                 return suyas.length ? (
@@ -174,62 +184,62 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
                   </optgroup>
                 ) : null;
               })}
-            </select>
+            </Elegir>
+            <p className="text-xs leading-snug text-muted-foreground">{t.cuando}{repetido ? ` Ya lo recibió ${cuandoFue(repetido)}.` : ""}</p>
           </div>
-          <p className="text-xs text-muted-foreground">{t.cuando}{repetido ? ` Ya lo recibió ${cuandoFue(repetido)}.` : ""}</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="correo-destino" className="text-sm font-semibold">Adónde la lleva el botón</label>
-          {personal ? (
-            <p className="rounded-lg border border-border bg-muted/50 px-3 py-3 text-sm" id="correo-destino">{elegido === "clave" ? "Un enlace solo suyo para crear otra contraseña." : "Un enlace solo suyo para confirmar su correo."}</p>
-          ) : (
-            <>
-              <select id="correo-destino" className={SELECT} value={deMateria ? "materia" : elegido} onChange={(e) => setDestino(e.target.value === "materia" ? (`materia:${ejemplo.materia?.id ?? vista.materias[0]?.id}` as DestinoId) : (e.target.value as DestinoId))} data-testid="correo-destino">
-                {DESTINOS.map((d) => <option key={d.id} value={d.id}>{d.texto}{d.id === t.destino ? " (recomendado)" : ""}</option>)}
-                <option value="materia">Una materia…</option>
-              </select>
-              {deMateria && (
-                <select className={SELECT} aria-label="Qué materia" value={elegido.slice(8)} onChange={(e) => setDestino(`materia:${e.target.value}`)} data-testid="correo-materia">
-                  {vista.materias.map((m) => <option key={m.id} value={m.id}>{m.titulo}</option>)}
-                </select>
-              )}
-            </>
-          )}
+          <div className="space-y-1.5">
+            <label htmlFor="correo-destino" className="flex items-center gap-1.5 text-[13px] font-bold"><Send className="h-4 w-4 text-[var(--ac-pri-texto)]" aria-hidden="true" /> Adónde la lleva el botón</label>
+            {personal ? (
+              <p className="ps-hueco py-3! text-sm" id="correo-destino">{elegido === "clave" ? "Un enlace solo suyo para crear otra contraseña." : "Un enlace solo suyo para confirmar su correo."}</p>
+            ) : (
+              <>
+                <Elegir id="correo-destino" valor={deMateria ? "materia" : elegido} alCambiar={(v) => setDestino(v === "materia" ? (`materia:${ejemplo.materia?.id ?? vista.materias[0]?.id}` as DestinoId) : (v as DestinoId))} testId="correo-destino">
+                  {DESTINOS.map((d) => <option key={d.id} value={d.id}>{d.texto}{d.id === t.destino ? " (recomendado)" : ""}</option>)}
+                  <option value="materia">Una materia…</option>
+                </Elegir>
+                {deMateria && (
+                  <Elegir etiqueta="Qué materia" valor={elegido.slice(8)} alCambiar={(v) => setDestino(`materia:${v}`)} testId="correo-materia">
+                    {vista.materias.map((m) => <option key={m.id} value={m.id}>{m.titulo}</option>)}
+                  </Elegir>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         {editando && (
-          <div className="space-y-2.5 rounded-xl border border-border bg-muted/30 p-3" data-testid="correo-editar">
+          <div className="ps-tarjeta space-y-2.5" data-testid="correo-editar">
             <div className="space-y-1">
-              <label htmlFor="correo-asunto" className="text-sm font-medium">Asunto</label>
-              <Input id="correo-asunto" className="h-11 bg-background text-[16px] sm:text-sm" maxLength={LIMITES_CORREO.asunto} value={asunto ?? ""} onChange={(e) => setAsunto(e.target.value)} />
+              <label htmlFor="correo-asunto" className="text-[13px] font-bold">Asunto</label>
+              <Input id="correo-asunto" className="h-11 rounded-xl bg-background text-[16px] sm:text-sm" maxLength={LIMITES_CORREO.asunto} value={asunto ?? ""} onChange={(e) => setAsunto(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <label htmlFor="correo-texto" className="text-sm font-medium">Mensaje</label>
-              <Textarea id="correo-texto" className="min-h-40 bg-background text-[16px] leading-relaxed sm:text-sm" maxLength={LIMITES_CORREO.texto} value={texto ?? ""} onChange={(e) => setTexto(e.target.value)} placeholder={propio ? "Escribe lo que quieres decirle. El saludo con su nombre ya va arriba." : undefined} />
+              <label htmlFor="correo-texto" className="text-[13px] font-bold">Mensaje</label>
+              <Textarea id="correo-texto" className="min-h-40 rounded-xl bg-background text-[16px] leading-relaxed sm:text-sm" maxLength={LIMITES_CORREO.texto} value={texto ?? ""} onChange={(e) => setTexto(e.target.value)} placeholder={propio ? "Escribe lo que quieres decirle. El saludo con su nombre ya va arriba." : undefined} />
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <span>Se completa solo:</span>
               {DATOS_TEXTO.map((d) => (
-                <button key={d.clave} type="button" onClick={() => setTexto((x) => `${x ?? ""}${x && !/\s$/.test(x) ? " " : ""}${d.clave}`)} className="min-h-8 rounded-full border border-border bg-background px-2.5 font-medium text-foreground hover:border-primary" title={`Agregar ${d.que}`}>{d.que}</button>
+                <button key={d.clave} type="button" onClick={() => setTexto((x) => `${x ?? ""}${x && !/\s$/.test(x) ? " " : ""}${d.clave}`)} className="ps-suave h-8! rounded-full! px-3! text-xs!" title={`Agregar ${d.que}`}>{d.que}</button>
               ))}
             </div>
-            {!propio && <Button variant="ghost" className="h-10 gap-1.5 px-2 text-sm" onClick={() => { setAsunto(null); setTexto(null); }}><RotateCcw className="h-4 w-4" aria-hidden="true" /> Volver al texto listo</Button>}
+            {!propio && <button type="button" className="ps-suave" onClick={() => { setAsunto(null); setTexto(null); }}><RotateCcw aria-hidden="true" /> Volver al texto listo</button>}
           </div>
         )}
 
         {!uno && (
-          <div className="rounded-xl border border-border">
-            <button type="button" onClick={() => setVerLista((v) => !v)} aria-expanded={verLista} className="flex min-h-12 w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm" data-testid="correo-quienes">
+          <div className="pa-fila">
+            <button type="button" onClick={() => setVerLista((v) => !v)} aria-expanded={verLista} className="flex min-h-12 w-full items-center gap-3 p-3 text-left text-sm" data-testid="correo-quienes">
+              <span className="ps-como" data-s="sin-empezar" aria-hidden="true"><Users /></span>
               <span className="flex-1">
                 <strong>{`Lo ${van.length === 1 ? "recibe" : "reciben"} ${personasEn(lista.length)}`}</strong>
                 {fuera.length + sin.size > 0 && <span className="text-muted-foreground">{fuera.length + sin.size === 1 ? ", 1 queda fuera" : `, ${fuera.length + sin.size} quedan fuera`}</span>}
                 {van.length > MAXIMO_POR_ENVIO && <span className="block text-xs text-muted-foreground">{`Son ${van.length}: salen ${MAXIMO_POR_ENVIO} en cada envío.`}</span>}
               </span>
-              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${verLista ? "rotate-180" : ""}`} aria-hidden="true" />
+              <ChevronDown className="ps-flecha" aria-hidden="true" />
             </button>
             {verLista && (
-              <ul className="max-h-72 divide-y divide-border overflow-y-auto border-t border-border">
+              <ul className="max-h-72 divide-y divide-[var(--ac-borde)] overflow-y-auto border-t border-[var(--ac-borde)]">
                 {personas.map((p) => {
                   const motivo = fuera.find((x) => x.id === p.id)?.motivo;
                   return (
@@ -249,28 +259,27 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
           </div>
         )}
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">{uno ? "Así lo va a recibir" : `Así lo recibe ${ejemplo.nombre}`}</h3>
-            {!editando && <Button variant="ghost" className="h-10 gap-1.5 px-2 text-sm" onClick={editar} data-testid="correo-cambiar-texto"><PencilLine className="h-4 w-4" aria-hidden="true" /> Cambiar el texto</Button>}
-          </div>
-          <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm"><span className="text-muted-foreground">Asunto: </span><strong data-testid="correo-asunto-listo">{correo.asunto || "(sin asunto)"}</strong></p>
+        <div className="ps-tarjeta space-y-2.5">
+          <TituloCuenta icono={Eye}>{uno ? "Así lo va a recibir" : `Así lo recibe ${ejemplo.nombre}`}</TituloCuenta>
+          {!editando && <button type="button" className="ps-suave w-full" onClick={editar} data-testid="correo-cambiar-texto"><PencilLine aria-hidden="true" /> Cambiar el texto</button>}
+          <p className="ps-hueco py-2.5! text-sm"><span className="text-muted-foreground">Asunto: </span><strong data-testid="correo-asunto-listo">{correo.asunto || "(sin asunto)"}</strong></p>
           <VistaPrevia html={htmlDeCorreo(vistaPrevia, base)} texto={textoDeCorreo(vistaPrevia, base)} />
         </div>
 
         {uno && !!historial.data?.correos.length && (
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Lo que ya recibió</h3>
+          <div className="ps-tarjeta">
+            <TituloCuenta icono={History}>Lo que ya recibió</TituloCuenta>
             <ListaRecibidos correos={historial.data.correos.slice(0, 6)} />
           </div>
         )}
       </div>
 
-      <footer className="shrink-0 space-y-2 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
-        {(impedimento || fallo) && <p className="text-sm text-rose-700 dark:text-rose-400" role="alert" data-testid="correo-aviso">{impedimento ?? fallo}</p>}
+      <footer className="shrink-0 space-y-2 bg-[var(--ac-sup)] shadow-[0_-10px_24px_-18px_#00000059] px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        {(impedimento || fallo) && <p className="text-sm text-ac-mal-t" role="alert" data-testid="correo-aviso">{impedimento ?? fallo}</p>}
         <div className="flex gap-2">
-          <Button
-            className="fire-btn-primary h-12 min-w-0 flex-1 gap-2 text-base"
+          <button
+            type="button"
+            className="ps-boton h-12! min-w-0 flex-1! text-base!"
             disabled={!vista.configurado || !!impedimento || falta || !lista.length || enviar.isPending}
             onClick={() => uno ? mandar() : pedir({
               titulo: `¿Enviar este correo a ${personasEn(lista.length)}?`,
@@ -279,15 +288,13 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
             })}
             data-testid="correo-enviar"
           >
-            {enviar.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Mail className="h-5 w-5" aria-hidden="true" />}
+            {enviar.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
             {enviar.isPending ? "Enviando…" : uno ? "Enviar correo" : lista.length ? `Enviar a ${personasEn(lista.length)}` : "Nadie por ahora"}
-          </Button>
+          </button>
           {porWhatsapp && (numero ? (
-            <Button asChild variant="outline" className="h-12 gap-2">
-              <a href={`https://wa.me/${numero}?text=${encodeURIComponent(porWhatsapp)}`} target="_blank" rel="noopener noreferrer" onClick={() => anotar.mutate({ ...pedido, para: [uno!.id] })} data-testid="correo-whatsapp"><SiWhatsapp className="h-5 w-5 text-emerald-600" aria-hidden="true" /> WhatsApp</a>
-            </Button>
+            <a href={`https://wa.me/${numero}?text=${encodeURIComponent(porWhatsapp)}`} target="_blank" rel="noopener noreferrer" className="ps-suave h-12!" data-tono="bien" onClick={() => anotar.mutate({ ...pedido, para: [uno!.id] })} data-testid="correo-whatsapp"><SiWhatsapp aria-hidden="true" /> WhatsApp</a>
           ) : (
-            <Button variant="outline" className="h-12 gap-2" onClick={() => void navigator.clipboard?.writeText(porWhatsapp).then(() => toast({ title: "Mensaje copiado", description: "Pégalo donde quieras enviarlo." }))} data-testid="correo-copiar"><Copy className="h-4 w-4" aria-hidden="true" /> Copiar</Button>
+            <button type="button" className="ps-suave h-12!" onClick={() => void navigator.clipboard?.writeText(porWhatsapp).then(() => toast({ title: "Mensaje copiado", description: "Pégalo donde quieras enviarlo." }))} data-testid="correo-copiar"><Copy aria-hidden="true" /> Copiar</button>
           ))}
         </div>
       </footer>
