@@ -9,7 +9,7 @@
 import { randomInt } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { pool } from "./db";
-import { leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
+import { ESPECIALIDADES, leccionPorId, materiaPorId, puedeRevisar, type MateriaDef, type NivelN } from "@shared/academia";
 import {
   FORMATOS, MODALIDADES, NOMBRE_FORMATO, extraDeLecciones, NOMBRE_MODO, NOMBRE_PIEZA, PESOS_CON_PRACTICAS, PIEZAS, PRACTICAS, componentePracticas, type Modalidad, esCalificable, estadoObjetivo, estrellasDe,
   componenteMateria, conoce, medallaPractica, minutosDe, modalidadesPara, notaIntento, porLoQueCuesta, practicasPorHacer, problemaDePesos, puntosDeIntento, reproductorDe, siguienteEscalon,
@@ -968,6 +968,16 @@ async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoP
  * (24-dic) Lo que cuenta en la nota, materia por materia: la práctica de cada lección que ya terminó, la práctica final
  * y, con la materia aprobada, los puntos extra. Todas las materias con las mismas cuatro consultas.
  */
+/** (24-dic) La materia con su lugar en el plan: su nivel y su número, o su especialidad. */
+const lugarDe = (m: MateriaDef): CaminoMateria["materia"] => ({
+  id: m.id,
+  titulo: m.titulo,
+  nivel: (m.nivel ?? null) as NivelN | null,
+  orden: m.orden,
+  especialidad: m.especialidad ?? null,
+  especialidadNombre: m.especialidad ? (ESPECIALIDADES.find((e) => e.id === m.especialidad)?.nombre ?? null) : null,
+});
+
 async function misPracticas(userId: number): Promise<MisPracticas> {
   const { rows } = await pool.query(
     `SELECT materia_id, estado, via, nota, nota_base, extra, pesos_aprobada FROM academia_materias
@@ -995,12 +1005,14 @@ async function misPracticas(userId: number): Promise<MisPracticas> {
     const tiene = Number(r.extra ?? 0);
     const sigue = aprobada ? undefined : lecciones.find((l) => !leidas.has(l.id));
     materias.push({
-      materia: { id: m.id, titulo: m.titulo, nivel: (m.nivel ?? null) as NivelN | null, especialidad: m.especialidad ?? null },
+      materia: lugarDe(m),
       estado: aprobada ? "aprobada" : "en-curso",
       cuenta,
       lecciones: conPractica.length,
       hechas,
       dominadas: conPractica.filter((l) => (mejorDe(l.id) ?? 0) >= PRACTICAS.domina).length,
+      estrellas: conPractica.reduce((s, l) => s + estrellasDe(hecha(res.get(l.id)), mejorDe(l.id)), 0) + (completa ? estrellasDe(final != null, final) : 0),
+      posibles: (conPractica.length + (completa ? 1 : 0)) * 3,
       nota: cuenta && (hechas > 0 || final != null) ? conBonoTutor(componenteMateria(m.lecciones.map((l) => mejorDe(l.id)), completa ? final : undefined), bonos.get(m.id) ?? 0) : null,
       pendientes: conPractica.filter((l) => leidas.has(l.id) && mejorDe(l.id) == null),
       final: completa ? { estado: final != null ? "hecha" : lecciones.every((l) => leidas.has(l.id)) ? "abierta" : "cerrada", mejor: final } : null,
@@ -1062,7 +1074,8 @@ async function caminoDe(acceso: Acceso, m: MateriaDef): Promise<CaminoMateria> {
   const aprobada = !modo.prueba && !!modo.userId && (await materiaAprobadaPor(modo.userId, m.id));
   const estrellasFinal = estrellasDe(mision?.mejor != null, mision?.mejor ?? null);
   return {
-    materia: { id: m.id, titulo: m.titulo, nivel: (m.nivel ?? null) as NivelN | null },
+    materia: lugarDe(m),
+    inscrito: !!modo.userId && modo.inscrito,
     paradas,
     completa,
     // (7-dic) la práctica final también tiene sus 3 estrellas

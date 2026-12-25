@@ -12,7 +12,7 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import type { IntentoVista } from "@shared/practicas";
 import { empezarMision } from "@/components/practicas/api";
 import { Reproductor } from "@/components/practicas/reproductor";
-import { llegoVolviendo, salirA } from "@/lib/navegacion";
+import { llegoVolviendo, paginaAnterior, salirA } from "@/lib/navegacion";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
 
 export default function AcademiaPracticarSesion() {
@@ -25,7 +25,10 @@ export default function AcademiaPracticarSesion() {
   /** Se llegó con atrás o adelante: espera a que la persona quiera seguir. */
   const [enPausa, setEnPausa] = useState(false);
   const pedido = useRef(false);
-  const volver = `/academia/materia/${materiaId}#camino-practicas`;
+  // (24-dic) de vuelta al camino de donde salió: el de la página de la materia o el de «Practicar», con esa materia elegida
+  const [volver] = useState(() =>
+    paginaAnterior()?.url.startsWith(`/academia/materia/${materiaId}`) ? `/academia/materia/${materiaId}#camino-practicas` : `/academia/practicar?materia=${materiaId}`,
+  );
 
   const abrir = async () => {
     try {
@@ -79,7 +82,7 @@ export default function AcademiaPracticarSesion() {
                 <Play className="w-5 h-5" aria-hidden="true" /> Seguir la práctica
               </button>
               <Link href={volver} onClick={alVolver} className="inline-flex h-11 px-6 items-center rounded-2xl font-semibold border-2 border-border">
-                Volver a la materia
+                Volver
               </Link>
             </div>
           </>

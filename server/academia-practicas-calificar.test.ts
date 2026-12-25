@@ -8,7 +8,7 @@ import type { Actividad } from "./academia/practicas/tipos";
 import {
   siguienteEscalon, porLoQueCuesta, practicasPorHacer, queToca, pasoBien, estrellasDe, estadoObjetivo, componentePracticas, problemaDePesos, PESOS_CON_PRACTICAS, MODALIDADES, NOMBRE_MODALIDAD, modalidadesPara,
   premiosConcurso, segurosConcurso, escalonConcurso, escalonDe, premioDe, GAJOS_RULETA, DESAFIOS, gajoRuleta, puntosDesafio, premioCaja, puntosCaja, escapa, codigoCandado, salioBien,
-  REPRODUCTOR, conoce, reproductorDe, type PracticasDeMateria,
+  REPRODUCTOR, conoce, reproductorDe, notaParaOtraEstrella, porGanar, type PracticasDeMateria,
 } from "@shared/practicas";
 import { PESOS_NIVEL } from "@shared/academia-base";
 
@@ -249,8 +249,8 @@ test("las prácticas que puede hacer ya: las de lecciones terminadas y la final 
 test("lo que toca practicar: primero en la materia en que va, después en las demás, y si no, la lección que sigue", () => {
   const l = (n: number) => ({ id: `l${n}`, n, titulo: `Lección ${n}` });
   const m = (id: string, x: Partial<PracticasDeMateria> = {}): PracticasDeMateria => ({
-    materia: { id, titulo: id, nivel: 1, especialidad: null }, estado: "en-curso", cuenta: true, lecciones: 6, hechas: 0, dominadas: 0, nota: null,
-    pendientes: [], final: { estado: "cerrada", mejor: null }, siguiente: l(3), extra: null, ...x,
+    materia: { id, titulo: id, nivel: 1, orden: 1, especialidad: null, especialidadNombre: null }, estado: "en-curso", cuenta: true, lecciones: 6, hechas: 0, dominadas: 0,
+    estrellas: 0, posibles: 21, nota: null, pendientes: [], final: { estado: "cerrada", mejor: null }, siguiente: l(3), extra: null, ...x,
   });
   assert.equal(queToca([]), null);
   assert.equal(queToca([m("a", { estado: "aprobada", pendientes: [l(1)] })]), null, "aprobadas no piden nada");
@@ -261,6 +261,27 @@ test("lo que toca practicar: primero en la materia en que va, después en las de
   assert.equal(queToca([m("a", { siguiente: null, final: { estado: "abierta", mejor: null } })], "a")?.tipo, "final");
   assert.deepEqual(queToca([m("a")], "a"), { tipo: "leer", materia: m("a").materia, leccion: l(3) });
   assert.equal(queToca([m("a", { siguiente: null, final: { estado: "hecha", mejor: 90 } })], "a")?.tipo, "materia");
+});
+
+test("el camino de estrellas: dónde puede ganar puntos en cada materia y con qué nota llega la próxima estrella", () => {
+  const l = (n: number) => ({ id: `l${n}`, n, titulo: `Lección ${n}` });
+  const m = (x: Partial<Parameters<typeof porGanar>[0]> = {}) =>
+    porGanar({ estado: "en-curso", pendientes: [], final: { estado: "cerrada", mejor: null }, siguiente: l(3), extra: null, estrellas: 4, posibles: 15, ...x });
+  assert.deepEqual(m({ pendientes: [l(1), l(2)] }), { tipo: "practicas", n: 2 }, "primero, lo que puede hacer ya");
+  assert.deepEqual(m({ siguiente: null, final: { estado: "abierta", mejor: null } }), { tipo: "final", n: 1 });
+  assert.deepEqual(m(), { tipo: "leer", n: 3 }, "al día: sigue su lección");
+  assert.deepEqual(m({ siguiente: null, final: { estado: "hecha", mejor: 85 } }), { tipo: "estrellas", n: 11 });
+  const aprobada = { estado: "aprobada", siguiente: null, final: { estado: "hecha", mejor: 90 } } as const;
+  assert.deepEqual(m({ ...aprobada, extra: { ganados: 1, puede: 6 } }), { tipo: "extra", n: 6 }, "aprobada: los puntos extra que le quedan");
+  assert.deepEqual(m({ ...aprobada, extra: { ganados: 7, puede: 0 }, estrellas: 14 }), { tipo: "estrellas", n: 1 });
+  assert.deepEqual(m({ ...aprobada, extra: { ganados: 7, puede: 0 }, estrellas: 15 }), { tipo: "nada", n: 0 });
+  // la nota de la próxima estrella es la de las reglas: con ella, `estrellasDe` da una más
+  for (const mejor of [0, 62, 79, 80, 99]) {
+    const otra = notaParaOtraEstrella(mejor);
+    assert.ok(otra != null && otra > mejor && estrellasDe(true, otra) === estrellasDe(true, mejor) + 1, `con ${mejor}`);
+    assert.equal(estrellasDe(true, otra - 1), estrellasDe(true, mejor), `con ${mejor}, un punto antes todavía no`);
+  }
+  assert.equal(notaParaOtraEstrella(100), null);
 });
 
 test("estrellas, estados, componente y pesos", () => {

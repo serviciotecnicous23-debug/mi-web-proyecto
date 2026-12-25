@@ -34,9 +34,20 @@ evidencia de cada decisión, está en el documento «Motor de prácticas de la A
 - **Medallas** solo por aprender: 7 y 30 días de racha, 50 respuestas escritas con 80 o más, 10 lecciones perfectas,
   materia dominada y práctica final cumplida.
 - **«Practicar»** (`/academia/practicar`, 24-dic) muestra solo lo que cuenta en la nota: la próxima práctica con su botón
-  (`queToca`, shared/practicas.ts: primero la materia en que va), el tutor con los errores por corregir y, por cada
-  materia en curso, cuántas prácticas lleva hechas, su nota y qué le falta. Las aprobadas quedan plegadas, con los puntos
-  extra que todavía puede sumar. Sale de `GET /api/academia/practicas/mias`.
+  (`queToca`, shared/practicas.ts: primero la materia en que va), los errores por corregir con el tutor y, a la vista,
+  **«Tu camino de estrellas»**. Sale de `GET /api/academia/practicas/mias`.
+- **El camino de estrellas** (24-dic, rediseñado por pedido de Luis: «ese sistema devuélvelo y mejóralo»; da puntos, así
+  que no se esconde: lo vigila `server/academia-orden-paginas.test.ts`):
+  - *Las materias* (`camino-materias.tsx`): tarjetas que se deslizan, con la foto de quien enseña, sus estrellas
+    (`estrellas` de `posibles`: tres por práctica, también la final) y dónde puede ganar puntos (`porGanar`: lo que le
+    falta hacer, los puntos extra de las aprobadas, la lección que sigue o las estrellas que quedan). «Ver todas mis
+    materias» las muestra en una lista por nivel. La elegida queda en la dirección (`?materia=`), así que al volver de una
+    práctica sigue ahí; sin elegir, es la que toca.
+  - *El camino de la elegida* (`camino.tsx`, el mismo de la página de la materia, que arriba tiene su atajo y en cada
+    lección sus estrellas): la cabecera con el color de su nivel, sus tres datos (estrellas, nota y práctica final), los
+    puntos extra si la aprobó y una parada por lección, con su mejor nota, sus estrellas, con qué nota llega la próxima
+    (`notaParaOtraEstrella`) y su botón: hacerla, repetirla, ganar puntos extra o leer la lección que la abre.
+  - *La práctica final* va siempre al fondo del camino, también cerrada: dice cuántas lecciones faltan y cuáles.
 - **Lo que se retiró el 24-dic**, por pedido de Luis («confunden, son complejas y no ganan puntos»): la práctica del día,
   los juegos «Carrera de la luz» y «Racha», las metas de hoy y el estado «Firme». Los puntos de fuego que dieron siguen
   sumando (`PUNTOS_METAS_SQL`), sus tablas y sus filas quedan guardadas, y las direcciones viejas llevan a «Practicar».

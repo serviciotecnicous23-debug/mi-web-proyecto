@@ -21,7 +21,7 @@ import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, 
 import { AsignacionDeMateria } from "@/components/academia/asignaciones";
 import { EnPreparacion } from "@/components/academia/en-preparacion";
 import { LecturaAmpliadaCard } from "@/components/academia/lectura-ampliada";
-import { CaminoPracticas } from "@/components/practicas/camino";
+import { AccesoCamino, CaminoPracticas, EstrellasDeLeccion } from "@/components/practicas/camino";
 import { InsigniaEnmarcada } from "@/components/academia/insignias";
 import { Volver } from "@/components/volver";
 import { MaestroDeMateria } from "@/components/academia/maestro-materia";
@@ -334,6 +334,8 @@ export default function AcademiaMateria() {
           {m.disponible && inscrito && m.lecciones.length > 0 && (
             <div className="mt-5 max-w-md"><BarraAvance valor={hechas} de={m.lecciones.length} etiqueta={`${hechas} de ${m.lecciones.length} lecciones`} /></div>
           )}
+          {/* (24-dic) sus estrellas y el atajo a su camino de prácticas, que va después de las lecciones */}
+          {m.disponible && inscrito && <AccesoCamino materiaId={m.id} className="mt-4" />}
           <AsignacionDeMateria materiaId={m.id} activo={!!d.conSesion} />
           {recien && (
             <p className="mt-5 glass-card p-4 border border-ac-bien-b/40 text-sm flex items-start gap-2 max-w-2xl" role="status" data-testid="materia-inscrita-aviso">
@@ -432,6 +434,7 @@ export default function AcademiaMateria() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{i + 1}. {l.titulo}</p>
                     <p className="text-xs text-muted-foreground">{l.base}</p>
+                    {inscrito && <EstrellasDeLeccion materiaId={m.id} leccionId={l.id} />}
                   </div>
                   {/* en el teléfono, una debajo de la otra: así el título tiene lugar */}
                   <span className="flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-3 shrink-0">
@@ -460,7 +463,7 @@ export default function AcademiaMateria() {
           />
         )}
 
-        {/* El camino de prácticas: la práctica de cada lección y la misión de la materia (solo si ya las tiene) */}
+        {/* El camino de estrellas: la práctica de cada lección y la práctica final (solo si ya las tiene) */}
         {m.disponible && (
           <div id="practicas" className="scroll-mt-20">
             <CaminoPracticas materiaId={m.id} />

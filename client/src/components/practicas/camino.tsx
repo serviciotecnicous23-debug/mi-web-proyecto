@@ -1,12 +1,15 @@
-// El camino de prácticas de una materia (7-dic, rediseñado): arriba, cómo vas (tu nota de prácticas, tus estrellas y tu
-// nivel de fuego) y cómo funciona; después, un sendero con una parada por lección (su mejor nota en un anillo, sus
-// estrellas y si ya la dominó) y la práctica final al fondo; al final, la clasificación de la materia. (8-dic) Lo que
-// subió desde la última visita se nota: los anillos y los números suben desde lo que vio y sale "+13" en la parada.
-import { useCallback, useEffect, useRef, useState } from "react";
+// El camino de estrellas de una materia (7-dic; rediseñado el 24-dic por pedido de Luis: «ese sistema devuélvelo y
+// mejóralo en cuanto a diseño»). Una tarjeta con el color de su nivel: la cabecera con su paisaje y quién la enseña, lo que
+// lleva (estrellas, nota de prácticas y práctica final), y el sendero con una parada por lección: el botón con su número,
+// su mejor nota en el anillo, sus tres estrellas, cuántos puntos faltan para otra y qué se hace ahí. Al fondo, siempre a la
+// vista aunque esté cerrada, la práctica final. Después, la clasificación de la materia. Sale en «Practicar» (la materia
+// que se elija: camino-materias.tsx) y en la página de la materia. (8-dic) Lo que subió desde la última visita se nota:
+// los anillos y los números suben desde lo que vio y sale "+13" en la parada. Los estilos, en camino.css.
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { ChevronDown, Crown, Info, Lock, Star, Trophy, User } from "lucide-react";
-import { PRACTICAS, type CaminoMateria } from "@shared/practicas";
+import { ArrowDown, ArrowRight, BookOpen, Check, ChevronDown, Crown, Flame, Info, Lock, RotateCcw, Star, Trophy, User } from "lucide-react";
+import { PRACTICAS, notaParaOtraEstrella, type CaminoMateria } from "@shared/practicas";
 import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
@@ -14,13 +17,18 @@ import { LlamaViva } from "./escena";
 import { FotoPersonaje, TituloPersonaje, VerPersonaje } from "@/components/academia/personaje2d";
 import { MedallaLogro } from "@/components/academia/logros";
 import { FotoActor, useCompanero } from "@/components/academia/actor";
+import { FotoMaestro } from "@/components/academia/maestro-materia";
 import type { IdAnimal } from "@/components/academia/actor/elenco";
+import "./camino.css";
 
 type Parada = CaminoMateria["paradas"][number];
+type MateriaCamino = CaminoMateria["materia"];
 
-/** Alto de cada parada del sendero y de la práctica final (en píxeles: el dibujo del camino se arma con ellos). */
-const ALTO = 124;
-const ALTO_FINAL = 200;
+/** Alto de cada parada del sendero y dónde queda el centro de su botón y el de la llama de la práctica final (en píxeles:
+ *  el dibujo del camino se arma con ellos; los tamaños, en camino.css). */
+const ALTO = 134;
+const CENTRO = ALTO / 2 - 7;
+const CENTRO_FINAL = 56;
 
 /** El ancho de una caja, al día (el sendero se dibuja en píxeles para que la línea no se deforme). Con una ref de
  *  función: la caja aparece cuando llegan los datos, no al montar. */
@@ -54,23 +62,41 @@ function Numero({ valor, desde = 0 }: { valor: number; desde?: number }) {
   return <>{v}</>;
 }
 
-/** Las estrellas; las que ganó desde la última visita (de `antes` en adelante) llegan después, más grandes y con brillo. */
-function Estrellas({ n, chica = false, retraso = 0, antes }: { n: number; chica?: boolean; retraso?: number; antes?: number }) {
+/** Una estrella: dorada si la ganó, apagada si todavía no. */
+export function Estrella({ llena, tam = 18 }: { llena: boolean; tam?: number }) {
+  const forma = "M12 2.6l2.75 5.75 6.3.85-4.6 4.4 1.15 6.25L12 16.8l-5.6 3.05 1.15-6.25-4.6-4.4 6.3-.85z";
+  return (
+    <svg width={tam} height={tam} viewBox="0 0 24 24" strokeLinejoin="round" className="overflow-visible" aria-hidden>
+      <path d={forma} fill="none" stroke="var(--ac-sup)" strokeWidth={6} />
+      <path
+        d={forma}
+        style={llena ? { fill: "#fbbd2c", stroke: "#b36f0c" } : { fill: "color-mix(in oklab, var(--ac-borde) 62%, var(--ac-sup))", stroke: "color-mix(in oklab, var(--ac-borde-f) 70%, var(--ac-sup))" }}
+        strokeWidth={1.7}
+      />
+      {llena && <path d="M12 4.9l1.75 3.7 1 .5-2.75 1.2-4.6-.3 2.9-.9z" fill="#fff6c9" opacity={0.85} />}
+    </svg>
+  );
+}
+
+/** Las tres estrellas, en arco (debajo del botón de cada parada) o en fila; las que ganó desde la última visita (de
+ *  `antes` en adelante) llegan después, más grandes y con brillo. */
+function Estrellas({ n, arco = false, tam = 20, retraso = 0, antes }: { n: number; arco?: boolean; tam?: number; retraso?: number; antes?: number }) {
   const quieto = useReducedMotion();
   const nueva = (k: number) => antes != null && k >= antes && k < n;
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${n} de 3 estrellas`}>
+    <span className={arco ? "ce-arco" : "inline-flex items-center"} role="img" aria-label={`${n} de 3 estrellas`}>
       {[0, 1, 2].map((k) => (
-        <motion.span
-          key={k}
-          initial={quieto || k >= n ? false : nueva(k) ? { scale: 0, rotate: -120 } : { scale: 0, rotate: -40 }}
-          whileInView={nueva(k) ? { scale: [0, 1.8, 1], rotate: 0 } : { scale: 1, rotate: 0 }}
-          viewport={{ once: true }}
-          transition={nueva(k) ? { duration: 0.7, delay: retraso + 1.2 + k * 0.25 } : { type: "spring", stiffness: 420, damping: 14, delay: retraso + k * 0.12 }}
-          className={nueva(k) ? "relative rounded-full shadow-[0_0_10px_3px_rgba(250,204,21,0.55)]" : undefined}
-        >
-          <Star className={`${chica ? "w-3.5 h-3.5" : "w-4 h-4"} ${k < n ? "text-ac-oro drop-shadow-[0_1px_2px_rgba(229,161,26,0.45)]" : "text-ac-texto-2/25"}`} fill={k < n ? "currentColor" : "none"} />
-        </motion.span>
+        <span key={k}>
+          <motion.span
+            className="flex"
+            initial={quieto || k >= n ? false : nueva(k) ? { scale: 0, rotate: -120 } : { scale: 0, rotate: -40 }}
+            whileInView={nueva(k) ? { scale: [0, 1.8, 1], rotate: 0 } : { scale: 1, rotate: 0 }}
+            viewport={{ once: true }}
+            transition={nueva(k) ? { duration: 0.7, delay: retraso + 1.2 + k * 0.25 } : { type: "spring", stiffness: 420, damping: 14, delay: retraso + k * 0.12 }}
+          >
+            <Estrella llena={k < n} tam={tam} />
+          </motion.span>
+        </span>
       ))}
     </span>
   );
@@ -180,22 +206,21 @@ function Subio({ antes, ahora, className = "" }: { antes: number | null | undefi
   );
 }
 
-function Medallon({ p, actual, retraso, antes, companero }: { p: Parada; actual: boolean; retraso: number; antes?: number | null; companero?: IdAnimal }) {
+/** Cómo va una parada: cerrada, sin hacer, con su primera estrella, dominada (80) o perfecta (100). */
+type Estado = "cerrada" | "nueva" | "empezada" | "dominada" | "perfecta";
+function comoVa(p: Parada): Estado {
+  if (!p.existe || !p.abierta) return "cerrada";
+  if (p.mejor == null) return "nueva";
+  return p.mejor >= 100 ? "perfecta" : p.mejor >= PRACTICAS.domina ? "dominada" : "empezada";
+}
+
+function Medallon({ p, estado, actual, retraso, antes, companero }: { p: Parada; estado: Estado; actual: boolean; retraso: number; antes?: number | null; companero?: IdAnimal }) {
   const quieto = useReducedMotion();
-  const abierta = p.existe && p.abierta;
-  // (18-dic) con el color del nivel de la materia: sin hacer, punteada; empezada, suave; dominada, llena; perfecta, en oro
-  const fondo = !abierta
-    ? "bg-ac-sup-2 text-ac-texto-2"
-    : p.mejor == null
-      ? "bg-ac-sup text-[color:var(--camino)] border-2 border-dashed border-[color:var(--camino)]"
-      : p.mejor >= 100
-        ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]"
-        : p.mejor >= PRACTICAS.domina
-          ? "bg-[color:var(--camino)] text-white dark:text-[#181420]"
-          : "bg-[color-mix(in_oklab,var(--camino)_20%,var(--ac-sup))] text-[color:var(--camino)]";
   return (
     <motion.span
-      className="relative w-[76px] h-[76px] flex items-center justify-center shrink-0"
+      className="ce-med"
+      data-estado={estado}
+      data-actual={actual ? "si" : "no"}
       initial={quieto ? false : { scale: 0.6, opacity: 0 }}
       whileInView={{ scale: 1, opacity: 1 }}
       viewport={{ once: true, margin: "-40px" }}
@@ -203,36 +228,35 @@ function Medallon({ p, actual, retraso, antes, companero }: { p: Parada; actual:
     >
       {actual && !quieto && (
         <motion.span
-          className="absolute inset-0 rounded-full"
-          style={{ background: "color-mix(in oklab, var(--camino) 32%, transparent)" }}
-          animate={{ scale: [1, 1.35, 1], opacity: [0.6, 0, 0.6] }}
+          className="absolute inset-1.5 rounded-full bg-ac-fuego/40"
+          animate={{ scale: [1, 1.32, 1], opacity: [0.7, 0, 0.7] }}
           transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
           aria-hidden
         />
       )}
-      {abierta && <Anillo valor={p.mejor} lado={76} grosor={6} tono={tonoDe(p.mejor)} retraso={retraso + 0.2} desde={antes} />}
+      {estado !== "cerrada" && !actual && <Anillo valor={p.mejor} lado={88} grosor={6} tono={tonoDe(p.mejor)} retraso={retraso + 0.2} desde={antes} />}
       <Subio antes={antes} ahora={p.mejor} className="-top-1 -right-2" />
       {/* (18-dic) tu compañero de estudio te espera en la lección que te toca */}
       {actual && companero && (
         <motion.span
-          className="absolute -top-3 -left-6 z-20 flex rounded-full ring-2 ring-ac-sup shadow-md"
+          className="absolute -top-3 -left-5 z-20 flex rounded-full ring-2 ring-ac-sup shadow-md"
           initial={quieto ? false : { scale: 0, rotate: -20 }}
           animate={quieto ? undefined : { scale: 1, rotate: 0, y: [0, -3, 0] }}
           transition={quieto ? undefined : { scale: { type: "spring", stiffness: 320, damping: 14, delay: retraso + 0.4 }, rotate: { delay: retraso + 0.4 }, y: { duration: 2.2, repeat: Infinity, ease: "easeInOut", delay: 1.2 } }}
           aria-hidden
           data-testid="camino-companero"
         >
-          <FotoActor id={companero} tam={38} pose="feliz" />
+          <FotoActor id={companero} tam={40} pose="feliz" />
         </motion.span>
       )}
       {p.reto != null && p.reto >= PRACTICAS.retoDomina && (
-        <span className="absolute -bottom-0.5 -right-0.5 z-10 w-6 h-6 rounded-full bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500] flex items-center justify-center shadow ring-2 ring-background" title="Reto de dominio dominado">
-          <Crown className="w-3.5 h-3.5" />
+        <span className="absolute top-0 right-0 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500] shadow ring-2 ring-ac-sup" title="Reto de dominio dominado">
+          <Crown className="w-4 h-4" />
         </span>
       )}
-      <span className={`relative w-[58px] h-[58px] rounded-full flex items-center justify-center text-[22px] font-black shadow-lg overflow-hidden ${fondo}`}>
-        {abierta ? p.leccion.n : <Lock className="w-6 h-6" />}
-        {p.mejor != null && p.mejor >= 100 && !quieto && (
+      <span className="ce-boton">
+        {estado === "cerrada" ? <Lock className="w-6 h-6" aria-hidden /> : p.leccion.n}
+        {estado === "perfecta" && !quieto && (
           <motion.span
             className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent skew-x-[-20deg]"
             animate={{ left: ["-60%", "160%"] }}
@@ -241,58 +265,57 @@ function Medallon({ p, actual, retraso, antes, companero }: { p: Parada; actual:
           />
         )}
       </span>
+      <Estrellas n={p.estrellas} arco tam={21} retraso={0.3} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
     </motion.span>
   );
 }
 
-function estadoDe(p: Parada, actual: boolean): string {
-  if (!p.existe) return "Práctica en preparación";
-  if (!p.abierta) return "Se abre al terminar la lección";
-  if (p.mejor == null) return actual ? (p.leccion.n > 1 ? "Sigue aquí" : "Empieza aquí") : "Sin hacer";
-  if (p.mejor >= 100) return "Perfecta";
-  if (p.mejor >= PRACTICAS.domina) return "Dominada";
-  return `Te faltan ${PRACTICAS.domina - p.mejor} para dominarla`;
+/** Lo que dice cada parada: qué falta para otra estrella o cómo se abre. */
+function DicePar({ p, estado }: { p: Parada; estado: Estado }) {
+  if (estado === "cerrada") return <span className="ce-estado">{p.existe ? "Se abre al terminarla" : "Práctica en preparación"}</span>;
+  if (p.mejor == null) return <span className="ce-estado">Gana hasta 3 estrellas</span>;
+  const otra = notaParaOtraEstrella(p.mejor);
+  return otra == null ? <span className="ce-estado" data-tono="bien">¡Perfecta!</span> : <span className="ce-estado">{`Otra estrella con ${otra}`}</span>;
 }
 
-function FilaParada({ p, i, actual, visto, companero }: { p: Parada; i: number; actual: boolean; visto: Visto | null; companero?: IdAnimal }) {
+/** El botón de cada parada: hacerla, repetirla, ganar los puntos extra o leer la lección que la abre. */
+function Pastilla({ estado, actual, conReto }: { estado: Estado; actual: boolean; conReto: boolean }) {
+  if (estado === "cerrada") return <span className="ce-pastilla"><BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden /> Leer la lección</span>;
+  if (estado === "nueva") return <span className="ce-pastilla" data-tono={actual ? "fuego" : undefined}>Hacer la práctica</span>;
+  if (conReto) return <span className="ce-pastilla"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden /> Puntos extra</span>;
+  return <span className="ce-pastilla"><RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden /> Repetir</span>;
+}
+
+function FilaParada({ c, p, i, actual, porLeer, visto, companero }: { c: CaminoMateria; p: Parada; i: number; actual: boolean; porLeer: boolean; visto: Visto | null; companero?: IdAnimal }) {
   // (lo que vio la última vez: undefined si es su primera visita al camino, y entonces no hay "+")
   const antes = visto ? (visto[p.leccion.id] ?? null) : undefined;
-  const izquierda = i % 2 === 0;
-  const abierta = p.existe && p.abierta;
+  const estado = comoVa(p);
+  // (con la materia aprobada, el reto de dominio de cada lección da puntos extra mientras no lo domine)
+  const conReto = !!c.reto && c.reto.posible > c.reto.extra && (p.reto ?? 0) < PRACTICAS.retoDomina;
+  const href = estado !== "cerrada" ? `/academia/practica/${p.leccion.id}` : porLeer ? `/academia/leccion/${p.leccion.id}` : null;
+  const lado = i % 2 === 0 ? "izq" : "der";
   const contenido = (
-    <span className={`grid grid-cols-2 items-center h-full ${izquierda ? "" : "[direction:rtl]"}`}>
-      <span className="flex justify-center [direction:ltr]">
-        <Medallon p={p} actual={actual} retraso={Math.min(i * 0.06, 0.4)} antes={antes} companero={companero} />
+    <>
+      <span className="flex justify-center">
+        <Medallon p={p} estado={estado} actual={actual} retraso={Math.min(i * 0.06, 0.4)} antes={antes} companero={companero} />
       </span>
-      <span className={`[direction:ltr] min-w-0 ${izquierda ? "pr-1" : "pl-1 text-right"}`}>
-        <span className="block text-[11px] font-bold uppercase tracking-wide text-ac-texto-2">{`Lección ${p.leccion.n}`}</span>
-        <span className="block text-[15px] font-bold leading-tight line-clamp-2">{p.leccion.titulo}</span>
-        <span className={`flex items-center gap-1.5 mt-1 ${izquierda ? "" : "justify-end"}`}>
-          <Estrellas n={p.estrellas} chica retraso={0.3} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
-          {p.mejor != null && <span className="text-xs font-black tabular-nums text-ac-texto/80">{p.mejor}</span>}
-        </span>
-        <span
-          className={`block text-xs mt-0.5 font-semibold ${
-            actual ? "text-ac-pri-texto" : p.mejor != null && p.mejor >= PRACTICAS.domina ? "text-ac-bien-t " : "text-ac-texto-2"
-          }`}
-        >
-          {estadoDe(p, actual)}
-        </span>
+      <span className="ce-texto">
+        <span className="ce-num">{`Lección ${p.leccion.n}`}</span>
+        {p.mejor != null && <span className="ml-1.5 text-[13px] font-black tabular-nums" aria-label={`Tu mejor nota: ${p.mejor}`}>{p.mejor}</span>}
+        <span className="ce-leccion">{p.leccion.titulo}</span>
+        <DicePar p={p} estado={estado} />
+        {href && <Pastilla estado={estado} actual={actual} conReto={conReto} />}
       </span>
-    </span>
+    </>
   );
   return (
     <li style={{ height: ALTO }}>
-      {abierta ? (
-        <Link
-          href={`/academia/practica/${p.leccion.id}`}
-          className="block h-full rounded-3xl transition-colors hover:bg-ac-sup-2/70 active:bg-ac-sup-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco"
-          data-testid={`parada-${p.leccion.n}`}
-        >
+      {href ? (
+        <Link href={href} className="ce-parada" data-lado={lado} data-testid={`parada-${p.leccion.n}`}>
           {contenido}
         </Link>
       ) : (
-        <div className="h-full" data-testid={`parada-${p.leccion.n}`}>
+        <div className="ce-parada" data-lado={lado} data-testid={`parada-${p.leccion.n}`}>
           {contenido}
         </div>
       )}
@@ -300,15 +323,20 @@ function FilaParada({ p, i, actual, visto, companero }: { p: Parada; i: number; 
   );
 }
 
-/** La práctica final, al fondo del camino: más grande, con su llama, sus estrellas y para qué sirve. */
+/**
+ * La meta del camino: la práctica final, el repaso de todas. (24-dic, Luis: «no lo veo») Se ve siempre: cerrada, dice
+ * cuántas lecciones faltan y cuáles; abierta, su botón; hecha, su nota, sus estrellas y cómo ganar otra.
+ */
 function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean; visto: Visto | null }) {
   const quieto = useReducedMotion();
   const m = c.mision;
   const antes = visto ? (visto.mision ?? null) : undefined;
-  const caja = (
-    <span className="flex flex-col items-center text-center px-3">
+  const faltan = c.paradas.filter((p) => !p.leccion.completada).length;
+  const otra = m.mejor == null ? null : notaParaOtraEstrella(m.mejor);
+  return (
+    <li id="practica-final" className="ce-meta scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-cerrada={m.abierta ? "no" : "si"} data-testid={m.abierta ? "mision-abierta" : "mision-cerrada"}>
       <motion.span
-        className="relative w-[104px] h-[104px] flex items-center justify-center"
+        className="ce-llama"
         initial={quieto ? false : { scale: 0.5, opacity: 0 }}
         whileInView={{ scale: 1, opacity: 1 }}
         viewport={{ once: true }}
@@ -316,70 +344,61 @@ function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean
       >
         {m.abierta && !quieto && (
           <motion.span
-            className="absolute inset-1 rounded-[30px] rotate-45 bg-ac-fuego/30 blur-md"
-            animate={{ opacity: actual ? [0.4, 1, 0.4] : [0.25, 0.5, 0.25], scale: actual ? [1, 1.12, 1] : 1 }}
+            className="absolute inset-2 rotate-45 rounded-[34px] bg-ac-fuego/50 blur-md"
+            animate={{ opacity: actual ? [0.5, 1, 0.5] : [0.3, 0.6, 0.3], scale: actual ? [1, 1.14, 1] : 1 }}
             transition={{ duration: 2.4, repeat: Infinity }}
             aria-hidden
           />
         )}
-        <span
-          className={`absolute inset-3 rounded-[26px] rotate-45 shadow-xl ${
-            m.abierta ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)]" : "bg-ac-sup-2"
-          } ${m.estrellas >= 3 ? "ring-4 ring-ac-oro/70" : ""}`}
-          aria-hidden
-        />
-        <span className="relative">{m.abierta ? <LlamaViva nivel={Math.max(1, m.estrellas)} className="w-11 h-11" /> : <Lock className="w-8 h-8 text-ac-texto-2" />}</span>
+        <i aria-hidden />
+        <span className="relative">{m.abierta ? <LlamaViva nivel={Math.max(1, m.estrellas)} className="w-12 h-12" /> : <Lock className="w-9 h-9 text-[#6d5c44]" aria-hidden />}</span>
         <Subio antes={antes} ahora={m.mejor} className="top-0 -right-3" />
       </motion.span>
-      <span className="mt-1 text-[11px] font-bold uppercase tracking-widest text-ac-pri-texto">Práctica final</span>
-      <span className="text-lg font-black leading-tight">{m.titulo}</span>
-      <span className="flex items-center gap-1.5 mt-1">
-        <Estrellas n={m.estrellas} retraso={0.4} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
-        {m.mejor != null && <span className="text-sm font-black tabular-nums">{m.mejor}</span>}
+      <p className="mt-3 text-[12px] font-bold uppercase tracking-widest text-[#ffe9b8]">Práctica final</p>
+      <h3 className="font-ac-titulo text-[22px] font-extrabold leading-tight">{m.titulo}</h3>
+      <span className="mt-1.5 flex items-center justify-center gap-2">
+        <Estrellas n={m.estrellas} tam={26} retraso={0.4} antes={antes === undefined ? undefined : estrellasDeNota(antes)} />
+        {m.mejor != null && <b className="text-lg font-black tabular-nums">{m.mejor}</b>}
       </span>
-      <span className="text-xs text-ac-texto-2 mt-1 max-w-[290px]">
-        {!m.abierta
-          ? c.completa
-            ? "Se abre al terminar todas las lecciones."
-            : "Se abre cuando todas las lecciones tengan su práctica."
-          : m.mejor == null
-            ? "Mezcla todas las lecciones, con lo que más te cuesta de cada una."
-            : m.mejor >= PRACTICAS.domina
-              ? "Dominada. Puedes repetirla cuando quieras: vale la mejor."
-              : `Te faltan ${PRACTICAS.domina - m.mejor} para dominarla. Vale la mejor: repítela cuando quieras.`}
-      </span>
-      {(m.obligatoria || m.cuenta) && (
-        <span className="mt-2 inline-flex flex-wrap justify-center gap-1.5">
-          {m.obligatoria && (
-            <span className="rounded-full bg-ac-pri-suave text-ac-pri-texto px-2.5 py-0.5 text-[11px] font-bold">
-              {m.mejor == null ? "Obligatoria para el examen" : "Lista para el examen"}
-            </span>
-          )}
-          {m.cuenta && <span className="rounded-full bg-ac-info-f text-ac-info-t px-2.5 py-0.5 text-[11px] font-bold">Cuenta en tu nota</span>}
-        </span>
-      )}
-    </span>
-  );
-  return (
-    <li style={{ minHeight: ALTO_FINAL }} className="flex items-start justify-center pt-2 pb-3">
+      <p className="mx-auto mt-2 max-w-[300px] text-[14px] leading-snug text-white/90">Es el repaso de todas las prácticas: mezcla las lecciones y empieza por lo que más te cuesta.</p>
       {m.abierta ? (
-        <Link href={`/academia/practicar/mision/${c.materia.id}`} className="block rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ac-foco" data-testid="mision-abierta">
-          {caja}
-        </Link>
+        <>
+          <Link href={`/academia/practicar/mision/${c.materia.id}`} className="ac-btn ac-btn-fuego mt-4 w-full max-w-[290px]" data-testid="mision-hacer">
+            {m.mejor == null ? <Flame className="h-5 w-5 shrink-0" aria-hidden /> : <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />}
+            <span>{m.mejor == null ? "Hacer la práctica final" : "Repetir la práctica final"}</span>
+          </Link>
+          {otra != null && <p className="mt-2 text-[13px] font-semibold text-white/90">{`Otra estrella con ${otra}`}</p>}
+        </>
       ) : (
-        <div data-testid="mision-cerrada">{caja}</div>
+        <>
+          <p className="mt-3 text-[15px] font-bold" data-testid="mision-falta">
+            {!c.completa ? "Se abre cuando todas las lecciones tengan su práctica." : faltan === 1 ? "Te falta 1 lección para abrirla" : `Te faltan ${faltan} lecciones para abrirla`}
+          </p>
+          <span className="ce-lecciones" aria-hidden>
+            {c.paradas.map((p) => (
+              <i key={p.leccion.id} data-hecha={p.leccion.completada ? "si" : "no"}>{p.leccion.completada ? <Check className="h-3.5 w-3.5" strokeWidth={3.5} /> : p.leccion.n}</i>
+            ))}
+          </span>
+        </>
+      )}
+      {(m.obligatoria || m.cuenta) && (
+        <span className="mt-4 flex flex-wrap justify-center gap-1.5">
+          {m.cuenta && <span className="ce-chip">Cuenta en tu nota</span>}
+          {m.obligatoria && <span className="ce-chip">{m.mejor == null ? "Obligatoria para el examen" : "Lista para el examen"}</span>}
+        </span>
       )}
     </li>
   );
 }
 
-/** El sendero que une las paradas: gris de fondo y, encima, el tramo ya recorrido en color (de la primera parada a la
- *  última hecha seguida, y hasta la final si ya la hizo), que se dibuja al verlo. */
+/** El sendero de piedras que une las paradas; encima, en dorado, el tramo ya recorrido (de la primera parada a la última
+ *  hecha seguida, y hasta la final si ya la hizo), que se va pintando al verlo. */
 function Sendero({ ancho, n, hechas }: { ancho: number; n: number; hechas: number }) {
   const quieto = useReducedMotion();
+  const id = `sendero-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   if (!ancho) return null;
-  const pts = Array.from({ length: n }, (_, i) => [i % 2 === 0 ? ancho * 0.25 : ancho * 0.75, ALTO * i + ALTO / 2]);
-  pts.push([ancho / 2, ALTO * n + 60]);
+  const pts = Array.from({ length: n }, (_, i) => [i % 2 === 0 ? ancho * 0.25 : ancho * 0.75, ALTO * i + CENTRO]);
+  pts.push([ancho / 2, ALTO * n + CENTRO_FINAL]);
   // (el trazo se arma con piezas sueltas: no es texto para traducir)
   const trazo = (q: number[][]) => {
     const partes: (string | number)[] = ["M", q[0][0], q[0][1]];
@@ -393,30 +412,32 @@ function Sendero({ ancho, n, hechas }: { ancho: number; n: number; hechas: numbe
   };
   const d = trazo(pts);
   const hecho = hechas >= 2 ? trazo(pts.slice(0, hechas)) : null;
-  const alto = ALTO * n + ALTO_FINAL;
+  const alto = ALTO * n + CENTRO_FINAL;
+  const piedras = { fill: "none", strokeWidth: 12, strokeLinecap: "round", strokeDasharray: "0.1 20" } as const;
   return (
-    <svg className="absolute inset-0 pointer-events-none" width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden>
-      <defs>
-        {/* (18-dic) el tramo recorrido, con el color del nivel de la materia */}
-        <linearGradient id="sendero-camino" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" style={{ stopColor: "color-mix(in oklab, var(--camino) 65%, #fff)" }} />
-          <stop offset="100%" style={{ stopColor: "var(--camino)" }} />
-        </linearGradient>
-      </defs>
-      <path d={d} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={14} strokeLinecap="round" />
-      <path d={d} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={2} strokeDasharray="2 9" strokeLinecap="round" />
+    <svg className="absolute inset-x-0 top-0 pointer-events-none overflow-visible" width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden>
+      <path d={d} fill="none" strokeWidth={24} strokeLinecap="round" style={{ stroke: "color-mix(in oklab, var(--camino) 13%, var(--ac-sup))" }} />
+      <path d={d} {...piedras} style={{ stroke: "color-mix(in oklab, var(--camino) 30%, var(--ac-borde))" }} />
       {hecho && (
-        <motion.path
-          d={hecho}
-          fill="none"
-          stroke="url(#sendero-camino)"
-          strokeWidth={8}
-          strokeLinecap="round"
-          initial={quieto ? false : { pathLength: 0 }}
-          whileInView={{ pathLength: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 + 0.35 * hechas, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-        />
+        <>
+          <mask id={id} maskUnits="userSpaceOnUse" x={0} y={-20} width={ancho} height={alto + 40}>
+            <motion.path
+              d={hecho}
+              fill="none"
+              stroke="#fff"
+              strokeWidth={26}
+              strokeLinecap="round"
+              initial={quieto ? false : { pathLength: 0 }}
+              whileInView={{ pathLength: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 + 0.35 * hechas, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+            />
+          </mask>
+          <g mask={`url(#${id})`}>
+            <path d={d} fill="none" strokeWidth={24} strokeLinecap="round" stroke="#fbbd2c" strokeOpacity={0.28} />
+            <path d={d} {...piedras} stroke="#eda21a" />
+          </g>
+        </>
       )}
     </svg>
   );
@@ -440,7 +461,7 @@ function ComoFunciona({ c }: { c: CaminoMateria }) {
         : "Tu nota de prácticas es el promedio de tus mejores notas (las lecciones y la final, que cuenta como una más).",
     );
   return (
-    <details className="group mb-4 rounded-2xl border border-ac-borde bg-ac-sup/70 open:bg-ac-sup" data-testid="camino-como-funciona">
+    <details className="group mt-3 rounded-2xl border border-ac-borde bg-ac-sup" data-testid="camino-como-funciona">
       <summary className="flex items-center gap-2 px-4 py-3 cursor-pointer list-none font-bold text-[15px]">
         <Info className="w-4 h-4 text-ac-info-b shrink-0" />
         <span className="flex-1">¿Cómo funciona el camino?</span>
@@ -458,54 +479,80 @@ function ComoFunciona({ c }: { c: CaminoMateria }) {
   );
 }
 
-function Resumen({ c, visto }: { c: CaminoMateria; visto: Visto | null }) {
-  // (la nota sale desde la primera práctica: antes, un 0 grande no dice nada y desanima)
-  const alguna = c.paradas.some((p) => p.mejor != null) || c.mision.mejor != null;
-  const nota = alguna ? c.componente : null;
-  const antes = visto ? (visto.nota ?? null) : undefined;
+/** Dónde está la materia en el plan, para su cabecera. */
+const lugarDe = (m: MateriaCamino) => (m.nivel ? `Nivel ${m.nivel} · Materia ${m.orden}` : `Especialidad · ${m.especialidadNombre ?? m.orden}`);
+
+/** La cabecera de la materia elegida: su lugar, su nombre y quién la enseña, sobre las colinas y con su color. */
+function Cabecera({ m }: { m: MateriaCamino }) {
   return (
-    <div
-      className="mb-4 rounded-3xl border border-ac-borde p-4 shadow-[var(--ac-sombra)]"
-      style={{ background: "linear-gradient(135deg, color-mix(in oklab, var(--camino) 14%, var(--ac-sup)), var(--ac-sup) 70%)" }}
-      data-testid="camino-resumen"
-    >
-      <div className="flex items-center gap-4">
-        {nota != null ? (
-          <span className="relative w-[92px] h-[92px] shrink-0 flex flex-col items-center justify-center">
-            <Anillo valor={nota} lado={92} grosor={9} tono={tonoDe(nota)} desde={antes ?? undefined} />
-            <span className="text-[28px] font-black leading-none tabular-nums">
-              <Numero valor={nota} desde={antes != null && antes < nota ? antes : 0} />
-            </span>
-            <span className="text-[10px] font-semibold text-ac-texto-2">/ 100</span>
-            <Subio antes={antes} ahora={nota} className="-top-1 -right-3" />
-          </span>
-        ) : (
-          <span className="shrink-0 flex rounded-full shadow-lg" aria-hidden>
-            <FotoActor id="llama" tam={72} pose="feliz" />
-          </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--camino)]">{nota != null ? "Tu nota de prácticas" : "Tus prácticas"}</p>
-          {c.pesoPracticas != null && c.cuentaEnNota && !c.aprobada && (
-            <p className="text-sm text-ac-texto-2 leading-snug">
-              {nota != null ? `Vale el ${c.pesoPracticas} % de tu nota` : `Tu nota de prácticas sale con la primera y vale el ${c.pesoPracticas} % de tu nota.`}
-            </p>
-          )}
-          {nota != null && c.aprobada && <p className="text-sm text-ac-texto-2 leading-snug">Si la mejoras, tu nota de la materia también sube.</p>}
-          {nota == null && (c.pesoPracticas == null || !c.cuentaEnNota || c.aprobada) && (
-            <p className="text-sm text-ac-texto-2 leading-snug">Cada práctica te da estrellas y puntos de fuego.</p>
-          )}
-          <p className="mt-1.5 flex items-center gap-1.5 text-sm font-bold">
-            <Star className="w-4 h-4 text-ac-oro" fill="currentColor" />
-            <span className="tabular-nums">{`${c.estrellas} de ${c.posibles} estrellas`}</span>
-          </p>
-        </div>
+    <div className="ce-cabeza">
+      <div className="min-w-0">
+        <p className="ce-lugar">{lugarDe(m)}</p>
+        <h3 className="ce-titulo">{m.titulo}</h3>
       </div>
-      {c.puntosAcademia != null && (
-        <div className="mt-3">
-          <ChipNivel puntos={c.puntosAcademia} />
-        </div>
-      )}
+      <span className="ce-maestro"><FotoMaestro materia={m} tam={62} /></span>
+    </div>
+  );
+}
+
+/** Lo que lleva en la materia: sus estrellas, su nota de prácticas y cómo va la práctica final (al tocarla, baja a ella). */
+function Datos({ c, visto }: { c: CaminoMateria; visto: Visto | null }) {
+  const nota = c.componente != null && (c.paradas.some((p) => p.mejor != null) || c.mision.mejor != null) ? c.componente : null;
+  const antes = visto ? (visto.nota ?? null) : undefined;
+  const leidas = c.paradas.filter((p) => p.leccion.completada).length;
+  const bajar = () => document.getElementById("practica-final")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  return (
+    <div className="ce-datos" data-testid="camino-resumen">
+      <div className="ce-dato">
+        <b><Estrella llena={c.estrellas > 0} tam={22} /> <Numero valor={c.estrellas} /></b>
+        <span>{`de ${c.posibles} estrellas`}</span>
+      </div>
+      <div className="ce-dato">
+        {c.reto ? (
+          <>
+            <b><Numero valor={c.reto.nota} /></b>
+            <span>tu nota de la materia</span>
+          </>
+        ) : nota != null ? (
+          <>
+            <b className="relative">
+              <Numero valor={nota} desde={antes != null && antes < nota ? antes : 0} />
+              {antes != null && <Subio antes={antes} ahora={nota} className="-top-1 left-full" />}
+            </b>
+            <span>{c.pesoPracticas != null && !c.aprobada ? `en prácticas: el ${c.pesoPracticas} % de tu nota` : "en prácticas"}</span>
+          </>
+        ) : (
+          <>
+            <b aria-hidden>–</b>
+            <span>{c.cuentaEnNota && !c.aprobada ? "tu nota sale con la primera" : "son un repaso: no cambian tu nota"}</span>
+          </>
+        )}
+      </div>
+      <button type="button" className="ce-dato" onClick={bajar} data-testid="camino-ir-final">
+        <b>
+          {c.mision.mejor != null ? <Numero valor={c.mision.mejor} /> : c.mision.abierta ? <Flame className="h-6 w-6 text-ac-fuego" fill="currentColor" aria-hidden /> : <><Lock className="h-4 w-4 text-ac-texto-2" aria-hidden /> <span className="sr-only">Cerrada: </span>{`${leidas}/${c.paradas.length}`}</>}
+        </b>
+        <span>{c.mision.mejor != null ? "práctica final" : c.mision.abierta ? "práctica final: ¡ya se abrió!" : "lecciones para la práctica final"}</span>
+      </button>
+    </div>
+  );
+}
+
+/** Con la materia aprobada: cuántos puntos extra puede ganar todavía y cómo. */
+function PuntosExtra({ c }: { c: CaminoMateria }) {
+  if (!c.reto) return null;
+  const quedan = Math.max(0, c.reto.posible - c.reto.extra);
+  return (
+    <div className="ce-extra" data-testid="camino-reto">
+      <Crown aria-hidden />
+      <div className="min-w-0 text-sm leading-snug">
+        <p className="text-[15px] font-bold">{quedan === 0 ? "Tu nota ya es 100." : quedan === 1 ? "Puedes ganar 1 punto extra" : `Puedes ganar hasta ${quedan} puntos extra`}</p>
+        <p className="mt-0.5 text-ac-texto-2">
+          {quedan === 0
+            ? "Repite las prácticas cuando quieras para no olvidar."
+            : `Entra a cada práctica y haz su reto de dominio: con ${PRACTICAS.retoDomina} o más, sin pistas, sube tu nota de la materia. Dominaste ${c.reto.dominadas} de ${c.reto.lecciones}.`}
+        </p>
+      </div>
     </div>
   );
 }
@@ -574,7 +621,7 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
                 <FotoPersonaje aspecto={x.aspecto} nombre={x.nombre} tam={36} />
               )}
               <span className="flex-1 min-w-0">
-                <span className={`block truncate ${x.oculto ? "italic text-ac-texto-2" : "font-semibold"}`}>
+                <span className={`line-clamp-2 leading-tight ${x.oculto ? "italic text-ac-texto-2" : "font-semibold"}`}>
                   {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
                 </span>
                 {(!x.oculto || x.yo) && <TituloPersonaje aspecto={x.aspecto} className="text-[10px]" />}
@@ -636,63 +683,109 @@ function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }
   );
 }
 
-export function CaminoPracticas({ materiaId }: { materiaId: string }) {
+/** Mientras llega el camino de la materia elegida: su cabecera ya puesta y el lugar de las paradas, para que nada salte. */
+function Esperando({ m }: { m: MateriaCamino }) {
+  return (
+    <div className="ce-tarjeta" data-testid="camino-esperando" aria-busy="true">
+      <Cabecera m={m} />
+      <div className="ce-datos" style={{ minHeight: 78 }} aria-hidden />
+      <div className="flex flex-col gap-14 px-10 py-8" style={{ minHeight: 900 }} aria-hidden>
+        {[0, 1, 2, 3, 4].map((k) => (
+          <span key={k} className={`h-16 w-16 animate-pulse rounded-full bg-ac-sup-2 ${k % 2 ? "ml-auto" : ""}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * El camino de una materia. En la página de la materia va con su título y «¿Cómo funciona?»; en «Practicar» (`previa`: la
+ * materia elegida, para poner su cabecera mientras carga) va debajo de las materias para elegir, que ya lo presentan.
+ */
+export function CaminoPracticas({ materiaId, previa }: { materiaId: string; previa?: MateriaCamino }) {
   const q = useCamino(materiaId);
   const companero = useCompanero();
   const [caja, ancho] = useAncho();
   const c = q.data;
   const { listo, visto } = useVisto(c);
-  if (!c || !c.paradas.some((p) => p.existe) || !listo) return null;
+  const nivel = (c?.materia ?? previa)?.nivel ?? undefined;
+  if (q.isError && previa) {
+    return (
+      <div className="ce-tarjeta p-6 text-center">
+        <p className="font-bold">No se pudo cargar el camino de esta materia</p>
+        <button type="button" onClick={() => void q.refetch()} className="ac-btn-sec mt-3">Volver a intentar</button>
+      </div>
+    );
+  }
+  if (!c || !listo) return previa ? <div className="ce" data-nivel={nivel}><Esperando m={previa} /></div> : null;
+  if (!c.paradas.some((p) => p.existe)) return null;
   const n = c.paradas.length;
   // por dónde va: la primera práctica abierta sin hacer; si están todas, la final
   const k = c.paradas.findIndex((p) => p.existe && p.abierta && p.mejor == null);
   const finalActual = k < 0 && c.mision.abierta && c.mision.mejor == null;
+  // (24-dic) la lección que le toca leer: su parada lleva a ella, porque al terminarla se abre su práctica
+  const leer = c.inscrito ? c.paradas.findIndex((p) => !p.leccion.completada) : -1;
   // lo recorrido: de la primera parada a la última hecha seguida (y la final, si ya está todo)
   let hechas = 0;
   while (hechas < n && c.paradas[hechas].mejor != null) hechas++;
   if (hechas === n && c.mision.mejor != null) hechas++;
   return (
-    <section
-      id="camino-practicas"
-      className="mb-10 scroll-mt-[calc(var(--app-nav-h)+1rem)]"
-      // (18-dic) el color del camino es el del nivel de la materia (las especialidades, el violeta de la academia)
-      style={{ ["--camino" as string]: c.materia.nivel ? `var(--ac-n${c.materia.nivel})` : "var(--ac-pri)" }}
-      data-testid="camino-practicas"
-    >
-      <div className="flex items-end justify-between gap-3 mb-3">
-        <h2 className="ac-h-seccion">Camino de prácticas</h2>
-        {c.obligatoria && <span className="rounded-full bg-ac-pri-suave text-ac-pri-texto px-2.5 py-1 text-xs font-bold">Obligatorias</span>}
+    // (18-dic) el color del camino es el del nivel de la materia (las especialidades, el violeta de la academia)
+    <section id="camino-practicas" className="ce scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-nivel={nivel} data-testid="camino-practicas" aria-label={previa ? `Camino de ${c.materia.titulo}` : undefined}>
+      {!previa && <h2 className="ac-h-seccion mb-3 flex items-center gap-2"><Estrella llena tam={24} /> Camino de estrellas</h2>}
+      <div className="ce-tarjeta">
+        <Cabecera m={c.materia} />
+        <Datos c={c} visto={visto} />
+        <PuntosExtra c={c} />
+        <div className="ce-camino">
+          <ol ref={caja} className="relative">
+            <Sendero ancho={ancho} n={n} hechas={hechas} />
+            {c.paradas.map((p, i) => (
+              <FilaParada key={p.leccion.id} c={c} p={p} i={i} actual={i === k} porLeer={i === leer} visto={visto} companero={companero} />
+            ))}
+            <PracticaFinal c={c} actual={finalActual} visto={visto} />
+          </ol>
+        </div>
       </div>
-      <Resumen c={c} visto={visto} />
-      <ComoFunciona c={c} />
-      {c.reto && (
-        <div className="mb-4 rounded-2xl border-2 border-ac-oro/50 bg-ac-casi-f px-4 py-3" data-testid="camino-reto">
-          <p className="font-bold flex items-center gap-2">
-            <Crown className="w-5 h-5 text-ac-casi-t shrink-0" /> {`Tu nota de la materia: ${c.reto.nota}`}
-          </p>
-          <p className="text-sm mt-0.5">
-            {c.reto.extra > 0 ? `${c.reto.base} de tus notas + ${c.reto.extra} extra del reto de dominio.` : `${c.reto.base} de tus notas, todavía sin puntos extra.`}
-          </p>
-          <p className="text-sm text-ac-texto-2 mt-1">
-            {c.reto.posible === 0
-              ? "Tu nota ya es 100."
-              : `Dominaste ${c.reto.dominadas} de ${c.reto.lecciones} retos. Cada reto de dominio (90 o más, sin pistas) completa su parte de lo que te falta para 100, y si sacas más que tu mejor, también sube la nota de la lección. Entra a la práctica de cada lección.`}
-          </p>
+      {c.puntosAcademia != null && (
+        <div className="mt-3">
+          <ChipNivel puntos={c.puntosAcademia} />
         </div>
       )}
-      <div
-        className="relative rounded-3xl border border-ac-borde px-2 py-3 overflow-hidden"
-        style={{ background: "linear-gradient(180deg, color-mix(in oklab, var(--camino) 10%, var(--ac-sup)), var(--ac-sup) 50%, color-mix(in oklab, var(--camino) 6%, var(--ac-sup)))" }}
-      >
-        <ol ref={caja} className="relative">
-          <Sendero ancho={ancho} n={n} hechas={hechas} />
-          {c.paradas.map((p, i) => (
-            <FilaParada key={p.leccion.id} p={p} i={i} actual={i === k} visto={visto} companero={companero} />
-          ))}
-          <PracticaFinal c={c} actual={finalActual} visto={visto} />
-        </ol>
-      </div>
+      {!previa && <ComoFunciona c={c} />}
       {c.clasificacion && c.clasificacion.filas.length > 0 && <Clasificacion r={c.clasificacion} />}
     </section>
+  );
+}
+
+/** En la página de la materia, arriba: cuántas estrellas lleva y el atajo a su camino, que queda más abajo. */
+export function AccesoCamino({ materiaId, className = "" }: { materiaId: string; className?: string }) {
+  const c = useCamino(materiaId).data;
+  if (!c || !c.inscrito || !c.paradas.some((p) => p.existe)) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => document.getElementById("camino-practicas")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border border-ac-borde bg-ac-sup px-3.5 text-left text-sm font-semibold shadow-[var(--ac-sombra)] transition hover:border-ac-pri ${className}`}
+      data-testid="materia-ir-camino"
+    >
+      <Estrella llena={c.estrellas > 0} tam={20} />
+      <span className="tabular-nums">{`${c.estrellas} de ${c.posibles} estrellas`}</span>
+      <span className="text-ac-pri-texto">Ver mi camino</span>
+      <ArrowDown className="h-4 w-4 shrink-0 text-ac-pri-texto" aria-hidden />
+    </button>
+  );
+}
+
+/** Las estrellas de la práctica de una lección, en su renglón de la página de la materia. */
+export function EstrellasDeLeccion({ materiaId, leccionId }: { materiaId: string; leccionId: string }) {
+  const c = useCamino(materiaId).data;
+  const p = c?.inscrito ? c.paradas.find((x) => x.leccion.id === leccionId) : undefined;
+  if (!p?.existe || !p.abierta) return null;
+  return (
+    <span className="inline-flex items-center gap-1" data-testid={`leccion-estrellas-${leccionId}`}>
+      <Estrellas n={p.estrellas} tam={15} />
+      {p.mejor == null && <span className="text-xs font-semibold text-ac-pri-texto">Falta su práctica</span>}
+    </span>
   );
 }
