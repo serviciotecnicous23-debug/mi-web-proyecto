@@ -253,7 +253,7 @@ export default function AcademiaPractica() {
 
         <div className="mt-6 flex flex-wrap gap-3 justify-center text-sm">
           <Link href={`/academia/leccion/${p.leccion.id}`} className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><BookOpen className="w-4 h-4" /> Volver a leer la lección</Link>
-          <Link href="/academia/practicar" className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><Flame className="w-4 h-4" /> Ver todas mis prácticas</Link>
+          <Link href={`/academia/practicar?materia=${p.materia.id}`} className="inline-flex items-center gap-1.5 font-semibold text-ac-pri-texto hover:underline"><Flame className="w-4 h-4" /> Ver todas mis prácticas</Link>
         </div>
       </div>
       {intento && (

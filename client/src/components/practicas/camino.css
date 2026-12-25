@@ -1,0 +1,108 @@
+/* El camino de estrellas (24-dic-2026, pedido de Luis: «ese sistema devuélvelo y mejóralo en cuanto a diseño, cómo se
+   muestran las materias, cómo se enfocan»): las materias para elegir, la cabecera con su color y su paisaje, las paradas
+   como botones con sus tres estrellas y, al fondo, la práctica final. Los colores salen del nivel de la materia
+   (data-nivel; las especialidades, el violeta de la academia): --camino se lee sobre la tarjeta en los dos temas; --vivo,
+   --hondo y --claro son para rellenos con letra blanca y no cambian con el tema. */
+.ce{--camino:var(--ac-pri-texto);--vivo:#6a3cc0;--hondo:#42257f;--claro:#a583ea;--oro-1:#ffe48a;--oro-2:#f3a712;--oro-3:#a8660a}
+.ce[data-nivel='1']{--camino:var(--ac-n1);--vivo:#3a75a0;--hondo:#23496a;--claro:#7fb8e0}
+.ce[data-nivel='2']{--camino:var(--ac-n2);--vivo:#2d7c6f;--hondo:#184b43;--claro:#6fc4b3}
+.ce[data-nivel='3']{--camino:var(--ac-n3);--vivo:#96621a;--hondo:#5e3d0c;--claro:#dfae58}
+.ce[data-nivel='4']{--camino:var(--ac-n4);--vivo:#a34a7e;--hondo:#682c51;--claro:#dd93bf}
+.ce[data-nivel='5']{--camino:var(--ac-n5);--vivo:#7642b4;--hondo:#482674;--claro:#b28be6}
+
+/* ---- las materias, para elegir: una al lado de la otra; la elegida, con su color y su flecha hacia el camino */
+.ce-materias{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:4px 16px 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ce-materias::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.ce-materias{scrollbar-width:thin}.ce-materias::-webkit-scrollbar{display:block;height:8px}.ce-materias::-webkit-scrollbar-thumb{background:var(--ac-borde);border-radius:9px}}
+.ce-materia{position:relative;display:flex;flex:0 0 162px;flex-direction:column;scroll-snap-align:center;border-radius:20px;border:1.5px solid var(--ac-borde);background:var(--ac-sup);padding:11px 12px 12px;text-align:left;box-shadow:0 4px 0 color-mix(in oklab,var(--ac-borde) 75%,transparent);transition:transform .12s ease-out,box-shadow .12s ease-out;-webkit-tap-highlight-color:transparent}
+.ce-materia:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ac-borde)}
+.ce-materia:focus-visible,.ce-fila:focus-visible,.ce-parada:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.ce-materia-arriba{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ce-materia-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:9px;min-height:37px;font:700 14.5px/18.5px var(--font-ac-titulo)}
+.ce-barra{display:block;height:7px;margin-top:9px;overflow:hidden;border-radius:9px;background:color-mix(in oklab,var(--camino) 20%,var(--ac-sup-2))}
+.ce-barra>i{display:block;height:100%;border-radius:9px;background:var(--camino)}
+.ce-materia-falta{display:block;margin-top:7px;font:600 12px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ce-materia-falta[data-tono='hay']{color:var(--ac-pri-texto)}
+.ce-materia-falta[data-tono='oro']{color:var(--ac-casi-t)}
+.ce-cuenta{display:inline-flex;align-items:center;gap:4px;font:800 13px/1 var(--font-ac-ui);font-variant-numeric:tabular-nums}
+.ce-materia[aria-pressed='true']{border-color:var(--hondo);background:linear-gradient(165deg,color-mix(in oklab,var(--claro) 55%,var(--vivo)),var(--vivo) 55%);color:#fff;box-shadow:0 4px 0 var(--hondo)}
+.ce-materia[aria-pressed='true']::after{content:'';position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);border:9px solid transparent;border-top-color:var(--hondo)}
+.ce-materia[aria-pressed='true'] .ce-barra{background:#ffffff40}
+.ce-materia[aria-pressed='true'] .ce-barra>i{background:linear-gradient(90deg,var(--oro-1),var(--oro-2))}
+.ce-materia[aria-pressed='true'] .ce-materia-falta{color:#fff}
+
+/* ---- todas las materias, en lista, por nivel */
+.ce-lista{margin-top:10px;overflow:hidden;border-radius:22px;border:1px solid var(--ac-borde);background:var(--ac-sup);box-shadow:var(--ac-sombra)}
+.ce-lista-t{padding:14px 16px 4px;font:700 12px/16px var(--font-ac-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ac-texto-2)}
+.ce-fila{display:flex;width:100%;align-items:center;gap:12px;min-height:60px;padding:8px 16px;text-align:left;border-left:4px solid transparent}
+.ce-fila+.ce-fila{border-top:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent)}
+.ce-fila[aria-pressed='true']{border-left-color:var(--camino);background:color-mix(in oklab,var(--camino) 10%,var(--ac-sup))}
+
+/* ---- la materia elegida: su cabecera con el paisaje y su color, lo que lleva y el camino */
+.ce-tarjeta{position:relative;overflow:hidden;border-radius:26px;border:1px solid var(--ac-borde);background:var(--ac-sup);box-shadow:0 5px 0 color-mix(in oklab,var(--ac-borde) 60%,transparent),0 16px 34px -24px #32195766}
+.ce-cabeza{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-height:136px;padding:18px 16px 16px;color:#fff;background:var(--hondo)}
+.ce-cabeza::before{content:'';position:absolute;inset:0;z-index:-2;background:url('/academia/camino/v1/colinas.webp') 72% 46%/cover}
+.ce-cabeza::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(98deg,var(--hondo) 12%,color-mix(in srgb,var(--hondo) 88%,transparent) 46%,color-mix(in srgb,var(--vivo) 34%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--hondo) 60%,transparent),transparent 60%)}
+@media (min-width:640px){.ce-cabeza::before{background-position:46% 40%;background-size:136% auto}}
+.dark .ce-cabeza::before{filter:brightness(.72) saturate(.95)}
+.ce-lugar{font:700 11.5px/15px var(--font-ac-ui);letter-spacing:.05em;text-transform:uppercase;color:#ffe9b8}
+.ce-titulo{margin-top:3px;font:800 23px/27px var(--font-ac-titulo);letter-spacing:-.01em;text-wrap:balance;text-shadow:0 1px 8px #0000004d}
+.ce-maestro{display:flex;flex-shrink:0;border-radius:999px;box-shadow:0 0 0 3px #fff,0 6px 14px #0000004d}
+.ce-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--ac-borde)}
+.ce-dato{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 6px 11px;text-align:center}
+.ce-dato+.ce-dato{border-left:1px solid color-mix(in oklab,var(--ac-borde) 70%,transparent)}
+.ce-dato b{display:flex;align-items:center;gap:4px;min-height:30px;font:800 23px/30px var(--font-ac-ui);font-variant-numeric:tabular-nums}
+.ce-dato span{font:600 12px/15.5px var(--font-ac-ui);color:var(--ac-texto-2)}
+button.ce-dato{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.ce-dato:hover{background:var(--ac-sup-2)}
+
+/* ---- el camino: las paradas en zigzag sobre un sendero de piedras */
+.ce-camino{position:relative;padding:14px 8px 0;background:linear-gradient(180deg,color-mix(in oklab,var(--camino) 11%,var(--ac-sup)),color-mix(in oklab,var(--camino) 3%,var(--ac-sup)) 60%)}
+.ce-parada{display:grid;grid-template-columns:1fr 1fr;align-items:center;height:100%;border-radius:24px;-webkit-tap-highlight-color:transparent}
+a.ce-parada:active .ce-boton{transform:translateY(4px);box-shadow:0 1px 0 var(--canto)}
+.ce-parada[data-lado='der']{direction:rtl}
+.ce-parada>*{direction:ltr}
+.ce-med{position:relative;display:flex;width:88px;height:88px;margin:-14px auto 0;align-items:center;justify-content:center}
+.ce-boton{--canto:var(--ac-borde-f);position:relative;display:flex;width:64px;height:64px;align-items:center;justify-content:center;overflow:hidden;border-radius:999px;font:900 25px/1 var(--font-ac-titulo);font-variant-numeric:tabular-nums;color:var(--ac-tenue);background:var(--ac-sup-2);box-shadow:0 5px 0 var(--canto),0 10px 16px -6px #2b1a4038;transition:transform .1s ease-out,box-shadow .1s ease-out}
+.ce-boton::before{content:'';position:absolute;inset:4px 9px auto;height:42%;border-radius:999px;background:linear-gradient(180deg,#ffffff59,#ffffff00);pointer-events:none}
+.ce-med[data-estado='cerrada'] .ce-boton{--canto:var(--ac-borde);box-shadow:0 4px 0 var(--canto)}
+.ce-med[data-estado='nueva'] .ce-boton{--canto:color-mix(in oklab,var(--camino) 55%,var(--ac-borde));color:var(--camino);background:var(--ac-sup);outline:2.5px dashed color-mix(in oklab,var(--camino) 70%,transparent);outline-offset:-5px}
+.ce-med[data-estado='empezada'] .ce-boton{--canto:color-mix(in oklab,var(--camino) 58%,var(--ac-sup));color:var(--camino);background:color-mix(in oklab,var(--camino) 26%,var(--ac-sup))}
+.ce-med[data-estado='dominada'] .ce-boton{--canto:var(--hondo);color:#fff;background:linear-gradient(160deg,color-mix(in oklab,var(--claro) 60%,var(--vivo)),var(--vivo) 60%)}
+.ce-med[data-estado='perfecta'] .ce-boton{--canto:var(--oro-3);color:#4a2500;background:linear-gradient(160deg,#fff0b4,#f9c33a 48%,#ee9d10)}
+.ce-med[data-actual='si'] .ce-boton{--canto:#a8360f;color:#3a1500;outline:0;background:linear-gradient(150deg,#ffe38c,#ff9a30 52%,#e8521f)}
+.ce-arco{position:absolute;left:50%;bottom:-13px;display:flex;align-items:flex-end;transform:translateX(-50%)}
+.ce-arco>*{display:flex;margin:0 -2px}
+.ce-arco>:nth-child(1){transform:rotate(-12deg)}
+.ce-arco>:nth-child(2){transform:translateY(5px) scale(1.16)}
+.ce-arco>:nth-child(3){transform:rotate(12deg)}
+.ce-texto{min-width:0;padding:0 6px 0 2px}
+.ce-parada[data-lado='der'] .ce-texto{padding:0 2px 0 6px;text-align:right}
+.ce-num{font:700 11.5px/15px var(--font-ac-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ac-texto-2)}
+.ce-leccion{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:700 15px/18px var(--font-ac-titulo)}
+.ce-estado{display:block;margin-top:2px;font:600 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ce-estado[data-tono='bien']{color:var(--ac-bien-t)}
+.ce-estado[data-tono='hay']{color:var(--ac-pri-texto)}
+.ce-pastilla{display:inline-flex;align-items:center;gap:5px;min-height:29px;margin-top:5px;padding:4px 11px;border-radius:999px;border:1.5px solid color-mix(in oklab,var(--camino) 45%,var(--ac-borde));background:var(--ac-sup);font:700 13px/17px var(--font-ac-ui);color:var(--camino)}
+.ce-pastilla[data-tono='fuego']{border-color:transparent;background:linear-gradient(135deg,#ffda70,#ff8a24 60%,#ee6a22);color:#3a1500;box-shadow:0 3px 0 #a8360f}
+
+/* ---- la meta: la práctica final, con su paisaje */
+.ce-meta{position:relative;isolation:isolate;margin:0 -8px;padding:0 18px 22px;color:#fff;text-align:center}
+.ce-meta::before{content:'';position:absolute;inset:26px 0 0;z-index:-2;background:url('/academia/camino/v1/meta.webp') 50% 30%/cover;-webkit-mask-image:linear-gradient(180deg,transparent,#000 90px);mask-image:linear-gradient(180deg,transparent,#000 90px)}
+.ce-meta::after{content:'';position:absolute;inset:26px 0 0;z-index:-1;background:linear-gradient(180deg,transparent 60px,color-mix(in srgb,var(--hondo) 58%,transparent) 128px,color-mix(in srgb,var(--hondo) 90%,transparent) 188px,var(--hondo))}
+.dark .ce-meta::before{filter:brightness(.7)}
+.ce-meta[data-cerrada='si']::before{filter:grayscale(.45) brightness(.96)}
+.dark .ce-meta[data-cerrada='si']::before{filter:grayscale(.45) brightness(.62)}
+.ce-llama{position:relative;display:flex;width:112px;height:112px;margin:0 auto;align-items:center;justify-content:center}
+.ce-llama>i{position:absolute;inset:15px;border-radius:27px;transform:rotate(45deg);background:linear-gradient(135deg,#ffe07a,#ff8a24 55%,#de431d);box-shadow:5px 5px 0 #a8360f,0 0 0 4px #fff,0 12px 26px #00000052}
+.ce-meta[data-cerrada='si'] .ce-llama>i{background:linear-gradient(135deg,#f4ecdd,#d9cbb4);box-shadow:5px 5px 0 #a99a82,0 0 0 4px #fff,0 12px 26px #0000003d}
+.ce-lecciones{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.ce-lecciones>i{display:flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:999px;border:2px solid #ffffff8c;font:800 12px/1 var(--font-ac-ui);font-style:normal;color:#fff}
+.ce-lecciones>i[data-hecha='si']{border-color:transparent;background:linear-gradient(160deg,#fff0b4,#f3a712);color:#4a2500}
+.ce-chip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 11px;background:#ffffff2e;font:700 12px/16px var(--font-ac-ui);color:#fff}
+
+/* ---- puntos extra (materia aprobada) */
+.ce-extra{display:flex;align-items:flex-start;gap:12px;border-bottom:1px solid var(--ac-borde);background:linear-gradient(100deg,var(--ac-casi-f),var(--ac-sup));padding:13px 16px}
+.ce-extra>svg{flex-shrink:0;width:26px;height:26px;margin-top:1px;color:var(--ac-casi-t)}
+
+@media (prefers-reduced-motion:reduce){.ce-materia,.ce-boton{transition:none}}

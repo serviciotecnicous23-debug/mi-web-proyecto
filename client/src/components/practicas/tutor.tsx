@@ -188,11 +188,12 @@ export function NombreTutor({ esBernabe, className = "" }: { esBernabe: boolean;
  * El tutor en el salón y en Practicar: su retrato, lo que dice y el botón para repasar. Si no hay nada que repasar, lo
  * dice y queda a mano para cuando haga falta.
  */
-export function TarjetaTutor({ activo, className = "" }: { activo: boolean; className?: string }) {
+export function TarjetaTutor({ activo, sinErrores = false, className = "" }: { activo: boolean; sinErrores?: boolean; className?: string }) {
   const q = useTutorVista(activo);
   const { aspecto, esBernabe } = useTutor();
   const d = q.data;
-  if (!activo || !d) return null;
+  // (`sinErrores`: solo cuando no hay nada que repasar; en «Practicar», si hay, va FilaTutor antes del camino)
+  if (!activo || !d || (sinErrores && d.pendientes > 0)) return null;
   const n = d.pendientes;
   const lleno = d.hoy.puntos >= d.hoy.tope;
   return (
@@ -233,6 +234,26 @@ export function TarjetaTutor({ activo, className = "" }: { activo: boolean; clas
           {lleno ? `Hoy ya ganaste tus ${d.hoy.tope} puntos del tutor. Repasar igual te ayuda.` : `Cada error corregido te da ${d.reglas.bien} puntos. Hoy llevas ${d.hoy.puntos} de ${d.hoy.tope}.`}
         </p>
       )}
+    </section>
+  );
+}
+
+/** (24-dic) En «Practicar», antes del camino: los errores que tiene por repasar, en un renglón con su botón. */
+export function FilaTutor({ activo, className = "" }: { activo: boolean; className?: string }) {
+  const { aspecto, esBernabe } = useTutor();
+  const d = useTutorVista(activo).data;
+  if (!activo || !d || !d.pendientes) return null;
+  const n = d.pendientes;
+  return (
+    <section className={`ac-tarjeta flex items-end gap-2 overflow-hidden bg-gradient-to-r from-ac-pri-suave/80 to-ac-sup pl-2 pr-3 ${className}`} aria-label="Tu tutor" data-testid="fila-tutor">
+      <Link href="/academia/tutor" className="shrink-0 pt-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
+        <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={78} />
+      </Link>
+      <div className="min-w-0 flex-1 self-center py-2.5">
+        <p className="text-[15px] font-bold leading-tight">{n === 1 ? "1 error por repasar" : `${n} errores por repasar`}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-ac-texto-2">{`Cada error corregido te da ${d.reglas.bien} puntos`}</p>
+      </div>
+      <Link href={enlaceRepaso()} className="ac-btn !mb-0 shrink-0 self-center !min-h-11 !px-4" data-testid="tarjeta-tutor-repasar">Repasar</Link>
     </section>
   );
 }

@@ -28,7 +28,7 @@ la visión. Puede ser un personaje carismático de la Biblia».
 | Dónde | Qué |
 |---|---|
 | Al terminar una práctica con errores | Después de «Repasa lo que fallaste», el tutor ofrece repasarlos: «Repasar con Bernabé» abre el repaso de esa práctica. Va lejos del personaje del nivel de fuego, para que no queden dos personajes juntos. |
-| Mi salón (después de «Para hoy») y Practicar | La tarjeta del tutor: cuántos errores esperan, el botón para repasar y los puntos de hoy. |
+| Mi salón y Practicar | La tarjeta del tutor: cuántos errores esperan, el botón para repasar y los puntos de hoy. En «Practicar», si hay errores, va en un renglón antes del camino de estrellas (`FilaTutor`); si no hay, la tarjeta va después. |
 | `/academia/tutor` («Mi tutor») | El tutor de pie con su saludo; por repasar, puntos de hoy y corregidos; quién te acompaña; lo que se te pasó por materia (con «Repasar esta materia»); cómo funciona y por qué se llama Bernabé. |
 | `/academia/tutor/repaso` | El repaso: hasta 6 errores (`?intento=` los de una práctica, `?materia=` los de una materia; sin nada, los más recientes). |
 | Cuadro de honor, pestaña «Prácticas» | Los puntos del tutor suman, con la línea «N de tus puntos son del repaso con tu tutor». |

@@ -86,3 +86,21 @@ test("la portada: qué es, el botón de inscribirse, cómo empezar y las materia
 test("el estilo no cambia el orden por su cuenta", () => {
   assert.doesNotMatch(leer("components/academia/campus.css"), /[{;\s]order\s*:|grid-template-areas/);
 });
+
+test("«Practicar» y la materia: el camino de estrellas a la vista, y la práctica final siempre al fondo", () => {
+  // (24-dic) Luis: «ese sistema devuélvelo… acuérdate que eso sí lleva punto… hay una práctica final, vuélvelo a poner»
+  enOrden("pages/academia-practicar.tsx", 'data-testid="practicar"', [
+    ["<MenuAcademia", "el menú"],
+    ["<LoQueToca", "la próxima práctica"],
+    ["<CaminoDeEstrellas", "«Tu camino de estrellas»"],
+    ["<ComoFuncionanLasPracticas", "cómo funcionan"],
+    ["<TarjetaMisLogros", "«Mis logros»"],
+  ]);
+  enOrden("pages/academia-materia.tsx", 'data-testid="materia-titulo"', [
+    ["<AccesoCamino", "el atajo a su camino"],
+    ['data-testid={`leccion-${l.id}`}', "las lecciones"],
+    ["<CaminoPracticas", "su camino de estrellas"],
+  ]);
+  // la práctica final se dibuja siempre (cerrada dice qué falta): su renglón no lleva condición
+  assert.match(leer("components/practicas/camino.tsx"), /\n\s*<PracticaFinal c=\{c\}/);
+});

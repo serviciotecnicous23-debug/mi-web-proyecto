@@ -594,7 +594,10 @@ export type ParadaCamino = {
 };
 
 export type CaminoMateria = {
-  materia: { id: string; titulo: string; nivel: NivelN | null };
+  /** (24-dic) Con su lugar en el plan: su número en el nivel o el nombre de su especialidad. */
+  materia: { id: string; titulo: string; nivel: NivelN | null; orden: number; especialidad: string | null; especialidadNombre: string | null };
+  /** (24-dic) Está inscrito en la materia: sus lecciones se le abren. */
+  inscrito: boolean;
   paradas: ParadaCamino[];
   completa: boolean;
   estrellas: number;
@@ -643,7 +646,7 @@ export type CaminoMateria = {
  * de cada lección, la práctica final y, ya aprobada, los puntos extra del reto de dominio).
  */
 export type PracticasDeMateria = {
-  materia: { id: string; titulo: string; nivel: NivelN | null; especialidad: string | null };
+  materia: CaminoMateria["materia"];
   estado: "en-curso" | "aprobada";
   /** Entran en la nota de la materia. */
   cuenta: boolean;
@@ -651,6 +654,9 @@ export type PracticasDeMateria = {
   lecciones: number;
   hechas: number;
   dominadas: number;
+  /** (24-dic) Sus estrellas en la materia y las que hay (tres por práctica, también la final). */
+  estrellas: number;
+  posibles: number;
   /** La nota de prácticas (0–100); null si no hizo ninguna o no cuentan. */
   nota: number | null;
   /** Las lecciones que ya terminó y a las que les falta su práctica, en orden. */
@@ -690,6 +696,23 @@ export function queToca(materias: PracticasDeMateria[], actual?: string | null):
   const sigue = orden.find((m) => m.siguiente);
   if (sigue) return { tipo: "leer", materia: sigue.materia, leccion: sigue.siguiente };
   return orden.length ? { tipo: "materia", materia: orden[0].materia, leccion: null } : null;
+}
+
+/** (24-dic) La nota con la que una práctica ya hecha gana su próxima estrella (null si ya tiene las tres). */
+export const notaParaOtraEstrella = (mejor: number): number | null => (mejor >= 100 ? null : mejor >= PRACTICAS.domina ? 100 : PRACTICAS.domina);
+
+/**
+ * (24-dic) Dónde puede ganar puntos en una materia, para el camino de estrellas: lo que puede hacer ya (las prácticas y la
+ * final), los puntos extra que le quedan si la aprobó o las estrellas que le faltan.
+ */
+export type PorGanar = { tipo: "practicas" | "final" | "extra" | "estrellas" | "leer" | "nada"; n: number };
+export function porGanar(m: Pick<PracticasDeMateria, "estado" | "pendientes" | "final" | "siguiente" | "extra" | "estrellas" | "posibles">): PorGanar {
+  if (m.estado === "en-curso" && m.pendientes.length) return { tipo: "practicas", n: m.pendientes.length };
+  if (m.estado === "en-curso" && m.final?.estado === "abierta") return { tipo: "final", n: 1 };
+  if (m.extra && m.extra.puede > 0) return { tipo: "extra", n: m.extra.puede };
+  if (m.estado === "en-curso" && m.siguiente) return { tipo: "leer", n: m.siguiente.n };
+  const faltan = m.posibles - m.estrellas;
+  return faltan > 0 ? { tipo: "estrellas", n: faltan } : { tipo: "nada", n: 0 };
 }
 
 // ---------------------------------------------------------------- cuánto sabe de cada actividad
