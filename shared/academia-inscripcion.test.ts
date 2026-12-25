@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DIAS_APELACION, NIVELES, REGLAMENTO, ESPECIALIDADES, requisitosMateria } from "./academia";
-import { EDAD_MINIMA, FICHA_VACIA, PAISES, edadEn, limpiarNombre, nombreCompleto, nombrePropio, paisDeCuenta, repartirNombre, validarFicha } from "./academia-inscripcion";
+import {
+  EDAD_MINIMA, FICHA_VACIA, PAISES, edadEn, limpiarNombre, loQueFaltaEnLaFicha, nombreCompleto, nombrePropio, paisDeCuenta, paisDeZona, repartirNombre, telefonoDeEjemplo, validarFicha,
+} from "./academia-inscripcion";
 
 const HOY = new Date(Date.UTC(2026, 10, 14));
 const buena = { ...FICHA_VACIA, nombres: "Luis Alberto", apellidos: "Rodríguez Pérez", pais: "Estados Unidos", tiempoFe: "1-3" };
@@ -46,6 +48,29 @@ test("el país sale de la lista, y el de la cuenta (sin tildes) se reconoce", ()
   assert.equal(paisDeCuenta("Republica Dominicana"), "República Dominicana");
   assert.equal(paisDeCuenta("Atlantis"), "");
   assert.ok(PAISES.includes("Estados Unidos"));
+});
+
+test("el país sale de la zona horaria del equipo, y lo que no se conoce queda para elegir", () => {
+  assert.equal(paisDeZona("America/Caracas"), "Venezuela");
+  assert.equal(paisDeZona("America/Chicago"), "Estados Unidos");
+  assert.equal(paisDeZona("America/Indiana/Indianapolis"), "Estados Unidos");
+  assert.equal(paisDeZona("America/Argentina/Salta"), "Argentina");
+  assert.equal(paisDeZona("Europe/Madrid"), "España");
+  for (const z of ["Europe/Paris", "UTC", "", undefined, null]) assert.equal(paisDeZona(z), "", String(z));
+  // cada país de la lista tiene su zona (menos «Otro»), y ninguna da un país que no esté
+  const con = new Set(Intl.supportedValuesOf("timeZone").map(paisDeZona).filter(Boolean));
+  for (const p of con) assert.ok((PAISES as readonly string[]).includes(p), p);
+  for (const p of PAISES) if (p !== "Otro") assert.ok(con.has(p), p);
+});
+
+test("el teléfono de ejemplo de cada país es uno que la ficha acepta", () => {
+  for (const p of PAISES) assert.ok(validarFicha({ ...buena, telefono: telefonoDeEjemplo(p) }, HOY).ok, `${p}: ${telefonoDeEjemplo(p)}`);
+});
+
+test("lo que falta en la ficha: solo lo opcional que está vacío", () => {
+  assert.equal(loQueFaltaEnLaFicha({ ...buena }).length, 8);
+  const casi = loQueFaltaEnLaFicha({ ...buena, telefono: "+1 512 555 0123", ciudad: "Austin", iglesiaOtra: "Casa de Dios", pastor: "Ana", nacimiento: "1990-03-12", bautismo: "si", ministerio: "alabanza" });
+  assert.deepEqual(casi.map((x) => x.campo), ["espera"]);
 });
 
 test("el teléfono: dígitos de verdad, con o sin código de país", () => {

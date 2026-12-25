@@ -216,6 +216,75 @@ export function validarFicha(entrada: unknown, hoy = new Date()): { ok: true; fi
   };
 }
 
+/** Las zonas horarias de cada país de la lista (las que no llevan el país en el nombre). */
+const ZONAS: Record<string, string> = {
+  "Estados Unidos":
+    "America/New_York America/Detroit America/Chicago America/Menominee America/Denver America/Boise America/Phoenix America/Los_Angeles America/Anchorage America/Juneau America/Sitka America/Nome America/Yakutat America/Metlakatla America/Adak Pacific/Honolulu America/Louisville America/Indianapolis America/Shiprock",
+  "México":
+    "America/Mexico_City America/Monterrey America/Merida America/Cancun America/Chihuahua America/Ciudad_Juarez America/Ojinaga America/Matamoros America/Mazatlan America/Bahia_Banderas America/Hermosillo America/Tijuana America/Ensenada America/Santa_Isabel",
+  "Guatemala": "America/Guatemala",
+  "Honduras": "America/Tegucigalpa",
+  "El Salvador": "America/El_Salvador",
+  "Nicaragua": "America/Managua",
+  "Costa Rica": "America/Costa_Rica",
+  "Panamá": "America/Panama",
+  "Cuba": "America/Havana",
+  "Puerto Rico": "America/Puerto_Rico",
+  "República Dominicana": "America/Santo_Domingo",
+  "Venezuela": "America/Caracas",
+  "Colombia": "America/Bogota",
+  "Ecuador": "America/Guayaquil Pacific/Galapagos",
+  "Perú": "America/Lima",
+  "Bolivia": "America/La_Paz",
+  "Chile": "America/Santiago America/Punta_Arenas America/Coyhaique Pacific/Easter",
+  "Argentina": "America/Buenos_Aires America/Cordoba America/Rosario America/Mendoza America/Jujuy America/Catamarca",
+  "Paraguay": "America/Asuncion",
+  "Uruguay": "America/Montevideo",
+  "Brasil":
+    "America/Sao_Paulo America/Bahia America/Fortaleza America/Recife America/Maceio America/Araguaina America/Belem America/Santarem America/Manaus America/Cuiaba America/Campo_Grande America/Porto_Velho America/Boa_Vista America/Rio_Branco America/Porto_Acre America/Eirunepe America/Noronha",
+  "España": "Europe/Madrid Atlantic/Canary Africa/Ceuta",
+  "Canadá":
+    "America/Toronto America/Montreal America/Vancouver America/Edmonton America/Calgary America/Winnipeg America/Regina America/Halifax America/Moncton America/Glace_Bay America/St_Johns America/Whitehorse America/Yellowknife America/Iqaluit America/Thunder_Bay America/Nipigon America/Swift_Current America/Dawson America/Dawson_Creek America/Fort_Nelson America/Inuvik America/Goose_Bay America/Rankin_Inlet America/Resolute America/Cambridge_Bay America/Creston America/Rainy_River America/Pangnirtung",
+};
+const PAIS_DE_ZONA = new Map(Object.entries(ZONAS).flatMap(([pais, zonas]) => zonas.split(" ").map((z) => [z, pais] as const)));
+
+/**
+ * El país que corresponde a la zona horaria del equipo, para no tener que buscarlo en la lista (la persona lo ve y lo
+ * cambia si no es el suyo). Se saca en el mismo teléfono: no se le pregunta a nadie. Vacío si no se reconoce.
+ */
+export function paisDeZona(zona: string | null | undefined): string {
+  if (!zona) return "";
+  const directo = PAIS_DE_ZONA.get(zona);
+  if (directo) return directo;
+  if (zona.startsWith("America/Argentina/")) return "Argentina";
+  return /^America\/(Indiana|Kentucky|North_Dakota)\//.test(zona) || zona.startsWith("US/") ? "Estados Unidos" : "";
+}
+
+/** Un teléfono de ejemplo del país elegido, con su código (así se ve cómo escribir el suyo para WhatsApp). */
+const TELEFONOS: Record<string, string> = {
+  "Estados Unidos": "+1 512 555 0123", "Canadá": "+1 416 555 0123", "Puerto Rico": "+1 787 555 0123", "República Dominicana": "+1 809 555 0123",
+  "México": "+52 55 5555 0123", "Guatemala": "+502 5555 0123", "Honduras": "+504 9555 0123", "El Salvador": "+503 7555 0123", "Nicaragua": "+505 8555 0123",
+  "Costa Rica": "+506 8555 0123", "Panamá": "+507 6555 0123", "Cuba": "+53 5555 0123", "Venezuela": "+58 412 555 0123", "Colombia": "+57 300 555 0123",
+  "Ecuador": "+593 99 555 0123", "Perú": "+51 955 550 123", "Bolivia": "+591 7555 0123", "Chile": "+56 9 5555 0123", "Argentina": "+54 9 11 5555 0123",
+  "Paraguay": "+595 981 555 012", "Uruguay": "+598 95 555 012", "Brasil": "+55 11 95555 0123", "España": "+34 655 550 123",
+};
+export const telefonoDeEjemplo = (pais: string) => TELEFONOS[pais] ?? TELEFONOS["Estados Unidos"]!;
+
+/** Lo opcional que todavía no puso en su ficha, en el orden en que más ayuda (para ofrecerlo en «Mi inscripción»). */
+export function loQueFaltaEnLaFicha(f: FichaInscripcion): { campo: keyof FichaInscripcion; texto: string }[] {
+  const lista: { campo: keyof FichaInscripcion; texto: string; tiene: boolean }[] = [
+    { campo: "telefono", texto: "Teléfono o WhatsApp", tiene: !!f.telefono },
+    { campo: "ciudad", texto: "Ciudad", tiene: !!f.ciudad },
+    { campo: "iglesiaId", texto: "Iglesia", tiene: !!f.iglesiaId || !!f.iglesiaOtra },
+    { campo: "pastor", texto: "Tu pastor o líder", tiene: !!f.pastor },
+    { campo: "nacimiento", texto: "Fecha de nacimiento", tiene: !!f.nacimiento },
+    { campo: "bautismo", texto: "Bautismo en agua", tiene: !!f.bautismo },
+    { campo: "ministerio", texto: "En qué sirves", tiene: !!f.ministerio },
+    { campo: "espera", texto: "Lo que esperas aprender", tiene: !!f.espera },
+  ];
+  return lista.filter((x) => !x.tiene).map(({ campo, texto }) => ({ campo, texto }));
+}
+
 /** El país guardado en la cuenta (sin tildes: «Peru», «Espana») como está en la lista. */
 export function paisDeCuenta(pais: string | null | undefined): string {
   if (!pais) return "";

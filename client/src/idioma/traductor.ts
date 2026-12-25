@@ -76,6 +76,8 @@ function fechaDelCodigo(v: string): string | null {
   const f = new Date(Number(m[3] ?? 2024), mes, Number(m[1]), 12).toLocaleDateString("es", { day: "numeric", month: "long", ...(m[3] ? { year: "numeric" } : {}) });
   return f === v ? null : f;
 }
+/** Una cita de la Biblia sola: su libro y lo demás («1 Juan», «1:9»; «Gálatas», «5:22-23»). */
+const CITA = /^((?:[1-3] )?\p{Lu}[\p{L} ]*) (\d{1,3}:\d{1,3}(?:[-–]\d{1,3}(?::\d{1,3})?)?(?:, ?\d{1,3}(?:[-–]\d{1,3})?)*)$/u;
 /** Un nombre, o varios separados por « · » («Hno. Marcos · Hna. Elena»). */
 const pareceNombres = (v: string) => v.split(" · ").every(pareceNombre);
 
@@ -147,7 +149,7 @@ export class Traductor {
     if (!n || !tieneLetras(n) || esNombre(n)) return null;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return enZona && !this.fijos.has(n) ? null : e;
-    const p = (enZona ? null : fechaDelCodigo(n)) ?? this.porPatron(n, soloLimpio, true, enZona);
+    const p = (enZona ? null : (fechaDelCodigo(n) ?? this.cita(n))) ?? this.porPatron(n, soloLimpio, true, enZona);
     if (p !== null || enZona) return p;
     // Una lista con « · » armada en el código («Día 140 · Sumo sacerdote · 14 lugares»): pieza por pieza.
     if (hueco) return this.suelto(n);
@@ -164,13 +166,33 @@ export class Traductor {
     return m && e !== undefined ? m[1] + e : null;
   }
 
+  /**
+   * Una cita de la Biblia, o varias («Colosenses 2:7», «Juan 3:16; Romanos 5:8»): el libro sale del catálogo (están los
+   * 66) y los números quedan igual. Así no hace falta apuntar cada cita.
+   */
+  private cita(n: string): string | null {
+    if (!/\d:\d/.test(n)) return null;
+    const partes = n.split("; ").map((c) => {
+      const m = c.match(CITA);
+      const libro = m ? this.exactas.get(m[1]) : undefined;
+      return m && libro !== undefined ? `${libro} ${m[2]}` : null;
+    });
+    return partes.every((c) => c !== null) ? partes.join("; ") : null;
+  }
+
+  /** ¿Se escribe igual en la otra lengua? («8 semanas» y «Romanos 8:28» en portugués): está traducido, aunque no cambie. */
+  private esIgual(v: string): boolean {
+    const n = normalizar(v);
+    return this.exactas.get(n) === n || this.cita(n) === n;
+  }
+
   /** Lo que cae en un hueco: se traduce si está en el catálogo (o si calza limpio con otra frase, o pieza por pieza). */
   private valor(v: string, hondo: boolean): string {
     const n = normalizar(v);
     if (!n || !tieneLetras(n) || esNombre(n)) return v;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return e;
-    const f = fechaDelCodigo(n);
+    const f = fechaDelCodigo(n) ?? this.cita(n);
     if (f !== null) return f;
     if (!hondo) return this.minuscula(n) ?? v;
     return this.porPatron(n, true, false) ?? this.suelto(n) ?? v;
@@ -252,7 +274,7 @@ export class Traductor {
       if (enZona) return rellenar(p.traduccion, crudos);
       const puestos = crudos.map((v) => this.valor(v, hondo));
       const frase = rellenar(p.traduccion, puestos);
-      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)) || pareceFecha(v));
+      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)) || pareceFecha(v) || this.esIgual(v));
       if (limpia) return frase;
       // Sucia solo vale si lo que queda en español parece un nombre o un dato («Hola, {0}» con «Luis Rodríguez»).
       // Con una frase del contenido en un hueco («Responder {0}» con «a tiempo»), o con una débil, saldría una

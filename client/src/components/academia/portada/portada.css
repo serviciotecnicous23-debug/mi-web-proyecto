@@ -1,0 +1,210 @@
+/* La portada de la academia (rehecha el 25-dic-2026): el patio con quien da la bienvenida y el botón dorado, los tres
+   pasos como un camino, el plan en las bandas de cada nivel (plan/plan.css), cómo se estudia y se evalúa, lo que se
+   recibe y las preguntas de siempre. El orden es de Luis: lo vigila server/academia-orden-paginas.test.ts. Usa las
+   piezas de salon/salon.css (.sa) con el violeta de la academia; cada nivel trae su color. */
+.po-marco{max-width:1152px;margin-inline:auto;padding:12px 16px 0}
+
+/* ---- la bienvenida: el patio arriba, y debajo quién es la academia con su botón, en la primera pantalla del teléfono */
+.po-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:linear-gradient(165deg,#5a36a4,#33204d 62%);color:#fff;box-shadow:0 22px 44px -30px #32144d}
+.po-hero .campus-patio{height:164px;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.po-presentacion{position:relative;margin-top:-15px;padding:0 18px 12px}
+.po-kicker{display:flex;align-items:center;gap:7px;color:#ffdfa2;font:800 11px/1.3 var(--sa-ui);letter-spacing:.06em;text-transform:uppercase}
+.po-hero h1{margin-top:7px;font:900 clamp(38px,11.4vw,48px)/.98 var(--sa-tit);letter-spacing:-.045em;text-wrap:balance}
+.po-hero h1:focus{outline:none}
+.po-hero h1 span{display:block;padding-bottom:.08em;font-size:.76em;line-height:1.06;background:linear-gradient(100deg,#ffeeb4,#ffc861 55%,#ff9c47);-webkit-background-clip:text;background-clip:text;color:transparent}
+.po-hero blockquote{margin-top:7px;color:#f5ecff;font:italic 500 16.5px/1.36 var(--font-ac-lectura)}
+.po-hero cite{display:inline-block;color:#ffdb99;font:700 12.5px/1.3 var(--sa-ui)}
+.po-hero blockquote+p{margin-top:7px;max-width:470px;color:#f0e7fb;font:500 15.5px/1.42 var(--sa-ui)}
+.po-acciones{display:grid;margin-top:14px}
+.po-ya{display:grid;place-items:center;min-height:46px;color:#ffe4b0;font:700 15px/1.3 var(--sa-ui);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.po-acciones>:only-child{margin-bottom:7px}
+.po-hero a:focus-visible{outline:3px solid #ffcf66;outline-offset:3px}
+
+/* la academia en números: cada uno lleva a verlo */
+.campus-cifras{display:grid;grid-template-columns:1fr 1fr 1.42fr 1fr;margin-top:12px;border-radius:22px;background:var(--ac-sup);box-shadow:var(--sa-sombra)}
+.campus-cifras>a{position:relative;display:grid;align-content:center;justify-items:center;gap:1px;min-height:64px;padding:9px 2px 10px;border-radius:22px;text-align:center}
+.campus-cifras>a+a::before{content:'';position:absolute;left:0;top:15px;bottom:15px;width:1px;background:var(--sa-raya)}
+.campus-cifras .campus-pieza{display:none}
+.campus-cifras strong{color:var(--ac-pri-texto);font:900 23px/1.12 var(--sa-tit);letter-spacing:-.02em}
+.campus-cifras strong+span{color:var(--ac-texto-2);font:650 clamp(11px,3.1vw,13px)/1.2 var(--sa-ui)}
+
+/* ---- empieza en 3 pasos: un camino, con el paso en que va encendido */
+.po-empieza{margin-top:18px;padding:18px 16px 16px}
+.po-empieza>h2{font:850 22px/1.2 var(--sa-tit);letter-spacing:-.025em}
+.po-pasos{display:grid;gap:15px;margin-top:15px}
+.po-pasos>li{position:relative;display:flex;align-items:flex-start;gap:13px}
+.po-pasos>li:not(:last-child)::before{content:'';position:absolute;left:21px;top:50px;bottom:-11px;width:4px;border-radius:9px;background:color-mix(in oklab,var(--niv) 20%,var(--ac-sup))}
+.po-pasos>li[data-paso='hecho']:not(:last-child)::before{background:var(--ac-bien-b)}
+.po-pasos>li>i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:99px;background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup));color:var(--niv)}
+.po-pasos>li>i svg{width:22px;height:22px}
+.po-pasos>li[data-paso='ahora']>i{background:linear-gradient(160deg,#ffe38c,#ff9a30 60%,#ee6a22);color:#3a1500;box-shadow:0 3px 0 #b9500f}
+.po-pasos>li[data-paso='hecho']>i{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.po-pasos h3{padding-top:2px;font:750 16.5px/1.3 var(--sa-tit)}
+.po-pasos p{margin-top:2px;color:var(--ac-texto-2);font:550 14px/1.42 var(--sa-ui)}
+.po-empieza .campus-dice{margin:17px 0 12px}
+.po-antes{display:grid;gap:9px;margin-top:14px}
+.po-antes>*{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 13px 9px 9px;border-radius:19px;background:color-mix(in oklab,var(--niv) 7%,var(--ac-sup));text-align:left;-webkit-tap-highlight-color:transparent;transition:background-color .15s,transform .12s}
+.po-antes>*:active{transform:scale(.985)}
+.po-antes>*>i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:99px;background:color-mix(in oklab,var(--niv) 14%,var(--ac-sup));color:var(--niv)}
+.po-antes>*>i svg{width:22px;height:22px}
+.po-antes>*>span:last-of-type{flex:1;min-width:0}
+.po-antes strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.po-antes small{display:block;margin-top:1px;color:var(--ac-texto-2);font:600 13px/1.38 var(--sa-ui)}
+.po-antes>*>svg{width:19px;height:19px;flex:none;color:var(--ac-tenue)}
+
+/* ---- cada parte de la portada */
+.po-seccion{max-width:1152px;margin-inline:auto;padding:38px 16px 0;scroll-margin-top:calc(var(--app-nav-h) - 14px)}
+.po-seccion>h2{font:850 27px/1.13 var(--sa-tit);letter-spacing:-.03em;text-wrap:balance}
+.po-seccion>h2:focus{outline:none}
+.po-ante{margin-bottom:3px;color:var(--niv);font:750 13px/1.35 var(--sa-ui)}
+.po-texto{margin-top:6px;max-width:660px;color:var(--ac-texto-2);font:500 15.5px/1.48 var(--sa-ui)}
+.po-seccion .sa-buscar{margin-top:15px}
+.po-ideas{display:flex;gap:8px;margin:9px -16px 0;padding:3px 16px 9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.po-ideas::-webkit-scrollbar{display:none}
+.po-ideas a{flex:none;display:grid;place-items:center;min-height:42px;padding:7px 15px;border-radius:99px;background:var(--ac-sup);color:var(--ac-pri-texto);box-shadow:var(--sa-sombra);font:700 14px/1.2 var(--sa-ui);-webkit-tap-highlight-color:transparent}
+.po-ideas a:active{transform:scale(.96)}
+
+/* el camino: cada etapa con su dibujo, y sus niveles unidos por un tramo del color del nivel */
+.po-etapa{margin-top:20px}
+.po-etapa-t{display:flex;align-items:center;gap:13px;padding-inline:4px}
+.po-etapa-t>i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:99px;background:linear-gradient(160deg,var(--oro-1),#ffb13b);color:#3a1500}
+.po-etapa-t>i svg{width:23px;height:23px}
+.po-etapa-t h3{font:800 18px/1.25 var(--sa-tit);letter-spacing:-.015em}
+.po-etapa-t p{margin-top:1px;color:var(--ac-texto-2);font:550 13.5px/1.4 var(--sa-ui)}
+.po-etapa .pl-niveles{margin-top:13px}
+.po-etapa .pl-nivel{position:relative}
+.po-etapa .pl-nivel::before{content:'';position:absolute;left:41px;top:-13px;width:5px;height:14px;background:var(--niv-vivo)}
+.po-esps>.sa{margin-top:16px}
+.po-esps[data-plegada] .pl-esps>li:nth-child(n+5){display:none}
+/* (en el teléfono y la tableta, las primeras y un botón para el resto; en la computadora caben todas) */
+.po-esps>.sa-boton{display:flex;width:100%;min-height:50px;margin-top:12px}
+.po-esps>.sa-boton svg{width:19px;height:19px;transition:rotate .2s}
+.po-esps>.sa-boton[aria-expanded='true'] svg{rotate:180deg}
+
+/* ---- cómo se estudia: el camino de una materia, cada paso con quien lo acompaña */
+.po-metodo{display:grid;gap:3px;margin-top:16px;padding:9px 16px 10px}
+.po-metodo>li{position:relative;display:flex;align-items:flex-start;gap:14px;padding:9px 0}
+.po-metodo>li:not(:last-child)::before{content:'';position:absolute;left:27px;top:70px;bottom:-9px;width:4px;border-radius:9px;background:color-mix(in oklab,var(--niv) 20%,var(--ac-sup))}
+.po-metodo .po-cara{position:relative;display:block;width:58px;height:58px;flex:none}
+.po-metodo .po-cara>b{position:absolute;right:-3px;bottom:-1px;display:grid;place-items:center;width:25px;height:25px;border-radius:99px;background:linear-gradient(160deg,var(--oro-1),var(--oro-2));color:#4a2500;font:900 13px/1 var(--sa-tit);box-shadow:0 0 0 2.5px var(--ac-sup)}
+.po-metodo h3{padding-top:3px;font:750 16.5px/1.3 var(--sa-tit)}
+.po-metodo p{margin-top:2px;color:var(--ac-texto-2);font:550 14px/1.45 var(--sa-ui)}
+.po-dos{display:grid;gap:12px;margin-top:12px}
+.po-ficha{padding:18px 16px 17px}
+.po-ficha h3{display:flex;align-items:center;gap:9px;font:800 18px/1.25 var(--sa-tit);letter-spacing:-.015em}
+.po-ficha h3 svg{width:21px;height:21px;flex:none;color:var(--niv)}
+.po-ficha>p{margin-top:6px;color:var(--ac-texto-2);font:500 14.5px/1.5 var(--sa-ui)}
+.po-medallas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.po-medallas>li{display:grid;justify-items:center;gap:1px;padding:13px 4px 11px;border-radius:18px;background:var(--ac-sup-2);text-align:center}
+.po-medallas .sa-medalla{width:50px;height:50px;margin-bottom:6px;font-size:17px;box-shadow:inset 0 0 0 2.5px #ffffff80,0 5px 12px -4px #0000004d}
+.po-medallas strong{font:750 14.5px/1.3 var(--sa-tit)}
+.po-medallas small{color:var(--ac-texto-2);font:600 12.5px/1.35 var(--sa-ui)}
+.po-puntos{display:grid;gap:10px;margin-top:15px;font:550 14.5px/1.45 var(--sa-ui)}
+.po-puntos>li{display:flex;align-items:flex-start;gap:10px}
+.po-puntos svg{width:19px;height:19px;flex:none;margin-top:1px;color:var(--niv)}
+.po-verso{margin-top:14px;padding:14px 16px;border-radius:18px;background:color-mix(in oklab,var(--niv) 8%,var(--ac-sup));font:italic 500 17px/1.45 var(--font-ac-lectura)}
+.po-verso cite{display:block;margin-top:4px;color:var(--niv);font:750 13px/1.35 var(--sa-ui);font-style:normal}
+.po-ficha>.campus-enlace{margin:7px 0 -9px}
+
+/* ---- lo que se recibe: la muestra y el documento de cada nivel */
+.po-recibes{margin-top:16px;padding:20px 16px 12px}
+.po-recibes ol{margin-top:14px}
+.po-recibes li{display:flex;align-items:center;gap:13px;min-height:58px;padding:9px 0}
+.po-recibes li+li{border-top:1px solid var(--sa-raya)}
+.po-recibes li>b{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:13px;background:linear-gradient(150deg,color-mix(in oklab,var(--niv-claro) 45%,var(--niv-vivo)),var(--niv-vivo));color:#fff;font:900 17px/1 var(--sa-tit);box-shadow:inset 0 -3px #0000002b}
+.po-recibes li strong{display:block;font:750 15.5px/1.3 var(--sa-tit)}
+.po-recibes li small{color:var(--ac-texto-2);font:600 13px/1.4 var(--sa-ui)}
+.po-recibes-pie{margin-top:6px;padding-top:12px;border-top:1px solid var(--sa-raya);color:var(--ac-texto-2);font:550 14px/1.45 var(--sa-ui)}
+
+/* ---- las preguntas de siempre */
+.po-preguntas{display:grid;gap:9px;margin-top:16px}
+.po-preguntas>details>p{margin-top:-5px;padding:0 17px 17px;color:var(--ac-texto-2);font:500 14.5px/1.5 var(--sa-ui)}
+.po-preguntas>details>p+p{margin-top:-9px}
+.po-preguntas>details[open]>summary{color:var(--ac-pri-texto)}
+
+/* ---- la despedida, con el mismo botón */
+.po-cierre{margin-top:34px;padding:26px 18px 20px;text-align:center}
+.po-cierre h2{font:850 26px/1.14 var(--sa-tit);letter-spacing:-.03em;text-wrap:balance;text-shadow:0 1px 8px #0000004d}
+.po-cierre>p{margin:7px auto 17px;max-width:460px;color:#ffffffeb;font:500 15px/1.46 var(--sa-ui);text-wrap:balance}
+.po-cierre>.sa-boton{width:100%;min-height:48px;margin-top:11px}
+.po-pie{max-width:1152px;margin-inline:auto;padding:0 16px 40px}
+
+/* ---- en el teléfono, el botón dorado acompaña mientras se lee: sube cuando no hay otro a la vista */
+.po-barra{position:fixed;left:0;right:0;bottom:var(--app-tabbar-h);z-index:39;display:flex;align-items:center;gap:13px;padding:10px 14px 12px;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--ac-sup) 93%,transparent);backdrop-filter:blur(14px);box-shadow:0 -12px 30px -16px #2b1a40a6;animation:po-sube .26s ease-out both}
+.po-barra>span{flex:none;color:var(--ac-texto);font:800 15px/1.2 var(--sa-tit)}
+.po-barra small{display:block;margin-top:1px;color:var(--ac-texto-2);font:600 12.5px/1.3 var(--sa-ui)}
+.sa.po-barra>.campus-cta{flex:1;width:auto;min-width:0;min-height:50px;padding:9px 12px;font-size:16px}
+html.radio-mini-open .po-barra{bottom:calc(var(--app-tabbar-h) + 82px);border-radius:24px}
+html:has(.po-barra) .back-to-top{bottom:calc(var(--app-tabbar-h) + 90px)}
+html.radio-mini-open:has(.po-barra) .back-to-top{bottom:calc(var(--app-tabbar-h) + 172px)}
+@keyframes po-sube{from{opacity:0;translate:0 100%}}
+@media (min-width:1024px){.po-barra{display:none}}
+
+@media (hover:hover){
+ .campus-cifras>a:hover{background:color-mix(in oklab,var(--niv) 7%,var(--ac-sup))}
+ .po-ya:hover{color:#fff}
+ .po-antes>*:hover{background:color-mix(in oklab,var(--niv) 12%,var(--ac-sup))}
+ .po-ideas a:hover{background:var(--ac-pri-suave)}
+ .po-preguntas summary:hover{color:var(--ac-pri-texto)}
+}
+@media (min-width:640px){
+ .po-esps[data-plegada] .pl-esps>li:nth-child(n+5){display:block}
+ .po-esps[data-plegada] .pl-esps>li:nth-child(n+7){display:none}
+ .po-esps>.sa-boton{display:inline-flex;width:auto}
+ .po-ideas{margin-inline:0;padding-inline:0;flex-wrap:wrap;overflow:visible}
+ .po-antes{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+ .po-cierre>.sa-boton{width:auto;min-width:300px}
+ .po-cierre>.campus-cta{max-width:380px;margin-inline:auto}
+}
+@media (min-width:760px){
+ .po-marco{padding-top:20px}
+ .po-hero{display:grid;align-items:center;min-height:436px}
+ .po-hero .campus-patio{position:absolute;inset:0 0 0 35%;height:auto;-webkit-mask-image:linear-gradient(90deg,transparent,#000 44%);mask-image:linear-gradient(90deg,transparent,#000 44%)}
+ .po-hero .campus-maestro{left:56%}
+ .po-hero .campus-leon{left:85%}
+ .po-presentacion{width:54%;margin:0;padding:36px 0 36px clamp(28px,4.4vw,58px)}
+ .po-kicker{font-size:12.5px}
+ .po-hero h1{margin-top:12px;font-size:clamp(46px,5.9vw,74px)}
+ .po-hero blockquote{margin-top:14px;font-size:19px}
+ .po-hero blockquote+p{margin-top:12px;max-width:330px;font-size:17px;line-height:1.5}
+ .po-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-top:22px}
+ .sa .po-acciones .campus-cta{width:auto;min-width:270px}
+ .campus-cifras{grid-template-columns:1fr 1.06fr 1.34fr 1fr;margin-top:14px}
+ .campus-cifras>a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:72px}
+ .campus-cifras .campus-pieza{display:block;width:38px;height:auto}
+ .campus-cifras strong{font-size:26px}
+ .campus-cifras strong+span{font-size:13.5px}
+ .po-empieza{padding:26px 28px 24px}
+ .po-empieza>h2{font-size:26px}
+ .po-pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+ .po-pasos>li{flex-direction:column;gap:11px}
+ .po-pasos>li:not(:last-child)::before{left:58px;top:21px;right:-14px;bottom:auto;width:auto;height:4px}
+ .po-empieza-pie{display:flex;align-items:center;gap:26px;margin-top:20px}
+ .po-empieza-pie .campus-dice{flex:1;margin:0}
+ .sa .po-empieza-pie .campus-cta{width:auto;min-width:290px}
+ .po-seccion{padding-top:56px}
+ .po-seccion>h2{font-size:36px}
+ .po-texto{font-size:16.5px}
+ .sa-buscar{max-width:640px}
+ .po-dos{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+ .po-ficha{padding:24px 26px}
+ .po-recibes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:center;gap:8px 44px;padding:30px 32px 22px}
+ .po-recibes ol{margin-top:0}
+ .po-recibes-pie{grid-column:1/-1}
+ .po-preguntas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+ .po-cierre{padding:46px 30px 40px}
+ .po-cierre h2{font-size:36px}
+ .po-cierre>p{font-size:16.5px}
+}
+@media (min-width:1024px){
+ .po-hero blockquote+p{max-width:470px}
+ .campus-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .campus-cifras>a{gap:10px}
+ .campus-cifras strong+span{font-size:14.5px}
+ .po-esps[data-plegada] .pl-esps>li:nth-child(n){display:block}
+ .po-esps>.sa-boton{display:none}
+ .po-metodo{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;padding:24px 24px 22px}
+ .po-metodo>li{flex-direction:column;gap:10px;padding:0}
+ .po-metodo>li:not(:last-child)::before{left:72px;top:28px;right:-12px;bottom:auto;width:auto;height:4px}
+}
+@media (prefers-reduced-motion:reduce){.po-barra{animation:none}}

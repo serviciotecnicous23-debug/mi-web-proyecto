@@ -178,3 +178,20 @@ test("una lista armada en el código se traduce pieza por pieza, o queda entera"
   // sin huecos, las comas de una oración no se parten
   assert.equal(t.traducir("Harina, aceite"), "Harina, aceite");
 });
+
+test("una cita de la Biblia se traduce con el nombre de su libro, sin apuntar cada cita", () => {
+  const en = con({ Colosenses: "Colossians", "1 Juan": "1 John", Juan: "John", "Mira {0} hoy.": "Look at {0} today." });
+  assert.equal(en.traducir("Colosenses 2:7"), "Colossians 2:7");
+  assert.equal(en.traducir("1 Juan 1:9; Juan 3:16-17"), "1 John 1:9; John 3:16-17");
+  assert.equal(en.traducir("Mira 1 Juan 1:9 hoy."), "Look at 1 John 1:9 today.");
+  // Un libro que no está en el catálogo, o un nombre con un número, quedan como están.
+  assert.equal(en.traducir("Juan 3:16; Tito 2:1"), "Juan 3:16; Tito 2:1");
+  assert.equal(en.traducir("Juan 3"), "Juan 3");
+});
+
+test("lo que se escribe igual en la otra lengua también cuenta como traducido", () => {
+  const pt = con({ "8 semanas": "8 semanas", Romanos: "Romanos", "El Nivel 1 toma {0}.": "O Nível 1 leva {0}.", "Lee {0} hoy.": "Leia {0} hoje." });
+  assert.equal(pt.traducir("El Nivel 1 toma 8 semanas."), "O Nível 1 leva 8 semanas.");
+  assert.equal(pt.traducir("Lee Romanos 8:28 hoy."), "Leia Romanos 8:28 hoje.");
+  assert.equal(pt.traducir("El Nivel 1 toma mucho tiempo."), "El Nivel 1 toma mucho tiempo.");
+});

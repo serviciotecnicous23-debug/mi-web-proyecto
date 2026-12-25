@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, CircleDashed, Clock, GraduationCap, PenLine, Trash2, ChevronUp } from "lucide-react";
+import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, CircleDashed, Clock, GraduationCap, PenLine, Trash2, ChevronRight, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -294,12 +294,11 @@ function VistaDelProfesor({ d }: { d: AsignacionesCurso }) {
 
 // ---------------------------------------------------------------- el aula: el alumno
 
-function TarjetaMia({ a, avance, conCurso = false }: { a: Asignacion; avance: AvanceAsignacion; conCurso?: boolean }) {
+function TarjetaMia({ a, avance }: { a: Asignacion; avance: AvanceAsignacion }) {
   return (
     <article className={`glass-card p-4 space-y-2.5 ${avance.estado === "vencida" ? "border border-ac-pri/30" : ""}`} data-testid="asignacion-mia" data-materia={a.materia.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          {conCurso && <p className="text-xs text-muted-foreground">De tu curso «{a.curso.titulo}»</p>}
           <p className="font-semibold">{a.materia.titulo}</p>
         </div>
         <ChipAvance a={avance} />
@@ -345,20 +344,34 @@ const pendientePrimero = (a: MiAsignacion, b: MiAsignacion) =>
   Number(a.avance.estado === "aprobada") - Number(b.avance.estado === "aprobada") ||
   (a.venceAt ? Date.parse(a.venceAt) : Infinity) - (b.venceAt ? Date.parse(b.venceAt) : Infinity);
 
-/** «Para tus cursos»: las materias que te asignaron tus cursos de la Escuela, primero las pendientes. */
+/** Las materias que te asignaron tus cursos de la Escuela, primero las pendientes. Sale en el salón y en la portada. */
 export function MisAsignacionesPortada({ activo }: { activo: boolean }) {
   const q = useMisAsignaciones(activo);
   const lista = [...(q.data?.asignaciones ?? [])].sort(pendientePrimero);
   if (!lista.length) return null;
-  const pendientes = lista.filter((a) => a.avance.estado !== "aprobada").length;
   return (
-    <section className="max-w-6xl mx-auto px-4 pt-8" data-testid="mis-asignaciones">
-      <p className="data-label text-ac-pri-texto">Para tus cursos de la Escuela</p>
-      <h2 className="font-display text-2xl md:text-3xl font-bold mt-1 mb-1">Materias asignadas</h2>
-      <p className="text-sm text-muted-foreground mb-4">
-        {pendientes ? `${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"} de ${lista.length}.` : "Las aprobaste todas."}
-      </p>
-      <div className="grid gap-3 md:grid-cols-2">{lista.map((a) => <TarjetaMia key={a.id} a={a} avance={a.avance} conCurso />)}</div>
+    <section className="sa" aria-labelledby="mis-asignaciones" data-testid="mis-asignaciones">
+      <div className="sa-titulo"><h2 id="mis-asignaciones">Materias de tus cursos</h2></div>
+      <ul className="grid gap-2.5">
+        {lista.map((a) => (
+          <li key={a.id}>
+            <Link href={`/academia/materia/${a.materia.id}`} className="sa-aviso" data-testid="asignacion-mia" data-materia={a.materia.id}>
+              <i aria-hidden><GraduationCap /></i>
+              <span>
+                <strong className="block">{a.materia.titulo}</strong>
+                <small>{`De tu curso «${a.curso.titulo}»`}</small>
+                {a.indicaciones && <small className="line-clamp-2">{a.indicaciones}</small>}
+                <small className="!mt-1.5 !flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <ChipAvance a={a.avance} />
+                  <span>{a.obligatoria ? "Obligatoria" : "Opcional"}</span>
+                  {a.venceAt && a.avance.estado !== "aprobada" && <span title={fechaLimite(a.venceAt)}>{cuandoVence(a.venceAt)}</span>}
+                </small>
+              </span>
+              <ChevronRight aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

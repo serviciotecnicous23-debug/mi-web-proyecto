@@ -1036,6 +1036,8 @@
   .dark select {
     background-color: rgba(14, 16, 26, 0.55);
     backdrop-filter: blur(8px);
+    /* (lo que dibuja el navegador —el calendario de las fechas, la lista de opciones— también en oscuro) */
+    color-scheme: dark;
   }
   /* El difuminado pinta el campo por encima del ícono que lleva dentro (la lupa de los buscadores): el ícono, delante. */
   .dark svg.absolute:has(+ input) { z-index: 1; }
