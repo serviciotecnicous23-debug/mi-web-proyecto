@@ -25,14 +25,16 @@ function pasosSalon(animal:IdActor):Paso[]{
    :{donde:'[data-guia="continuar"]',actor:"bernabe",titulo:"Tu próximo paso",texto:"El botón dorado te lleva siempre a lo que te toca: una lección, una práctica o tu examen."};
  return [
   primero,
-  {donde:'[data-testid="salon-lo-que-sigue"] [data-guia="lecciones"]',actor:"pablo",titulo:"Así ves cada lección",texto:nuevo?"Aquí están las lecciones, en orden. Se abren al inscribirte, y puedes escucharlas o leerlas.":"Estas son las lecciones de tu materia. Toca una para abrirla. Las terminadas llevan su marca verde."},
-  {donde:'#salon-materias',actor:"priscila",titulo:"Todas tus materias",texto:"Cada tarjeta dice qué aprendes y cuánto dura. Toca «Inscribirme» en la que quieras estudiar."},
+  nuevo
+   ?{donde:'[data-testid="salon-lo-que-sigue"] [data-guia="lecciones"]',actor:"pablo",titulo:"Así ves cada lección",texto:"Aquí están las lecciones, en orden. Se abren al inscribirte, y puedes escucharlas o leerlas."}
+   :{donde:'[data-testid="salon-lo-que-sigue"] [data-guia="pasos"]',actor:"pablo",titulo:"Los pasos para aprobar",texto:"Toca cualquiera y verás cómo vas. Si está cerrado, te dice qué falta y te lleva a hacerlo."},
+  {donde:'#salon-materias',actor:"priscila",titulo:"Todas tus materias",texto:"Toca una materia y se abre ahí mismo, con lo que aprendes y sus lecciones. Con «Inscribirme» empiezas la que quieras."},
   {donde:'[data-testid="mis-materias"] [data-guia="buscar"]',actor:"aguila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración», y verás las materias y las lecciones que hablan de eso."},
   {donde:'[data-guia="menu"]',actor:animal,titulo:"Muévete por la academia",texto:"Este menú te acompaña en cada página. «Mi salón» te trae aquí, y «Volver» te regresa a donde estabas."}
  ];
 }
-// (v2 en el salón: el 22-dic cambió lo que enseña, y se ofrece otra vez a quien ya había visto el anterior)
-const memoria=(lugar:Lugar)=>`academia:visita:${lugar==="salon"?"v2":"v1"}:${lugar}`;
+// (v3 en el salón: el 25-dic cambió lo que enseña, y se ofrece otra vez a quien ya había visto el anterior)
+const memoria=(lugar:Lugar)=>`academia:visita:${lugar==="salon"?"v3":"v1"}:${lugar}`;
 function visto(lugar:Lugar){try{return localStorage.getItem(memoria(lugar))==="1"}catch{return false}}
 
 const VISTA="academia:visita";
@@ -77,7 +79,7 @@ export function GuiaCampus({lugar,animal="leon",enlace=false,sola=false}:{lugar:
  if(!mostrar&&!recorrido)return null;
  return <div className="campus-guia bienvenida" data-testid={"guia-"+lugar}>
    <FotoActor id={lugar==="academia"?"bernabe":animal} tam={46} pose="feliz"/>
-   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Te enseño cómo funciona?"}</strong>
+   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Cómo funciona?"}</strong>
      <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Dónde inscribirte, cómo abrir cada lección, dónde buscar y cómo volver."}</p>
    </div>
    <button type="button" ref={boton} onClick={iniciar} className="campus-ayuda" data-testid="iniciar-guia"><Compass/>Ver recorrido</button>

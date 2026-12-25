@@ -111,34 +111,22 @@ export function CarteleraSalon() {
   const e = a ? (ESTILO_ANUNCIO[a.tipo] ?? ESTILO_ANUNCIO.anuncio) : null;
   const Icono = e?.icono ?? Megaphone;
   return (
-    <section className="mt-3 grid grid-cols-1 gap-2" aria-label="Cartelera" data-testid="salon-cartelera">
-      {a && (
-        <Link
-          href="/academia/mensajes#cartelera"
-          className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/80 px-3 py-2 min-h-12 shadow-sm hover:border-ac-pri transition"
-          data-testid="cartelera-ver-todo"
-        >
-          <span className={`shrink-0 w-8 h-8 rounded-xl flex items-center justify-center ${e!.chip}`} aria-hidden="true">
-            <Icono className="w-4 h-4" />
-          </span>
-          <span className="flex-1 min-w-0 leading-tight">
-            <span className="block text-[11px] font-bold text-ac-pri-texto">Cartelera</span>
-            <span className="line-clamp-2 text-sm font-semibold">{a.titulo}</span>
-          </span>
-          <span className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-ac-pri-texto">
-            {d.anuncios.length > 1 ? `Ver los ${d.anuncios.length}` : "Ver"} <ChevronRight className="w-4 h-4" aria-hidden="true" />
-          </span>
+    <section className="sa-avisos !mt-3" aria-label="Cartelera" data-testid="salon-cartelera">
+      {d.sinLeer > 0 && (
+        <Link href="/academia/mensajes" className="sa-aviso" data-tono="fuego" data-testid="cartelera-mensajes-nuevos">
+          <i aria-hidden="true"><Mail /></i>
+          <span>{d.sinLeer === 1 ? "Tienes 1 mensaje nuevo de la academia" : `Tienes ${d.sinLeer} mensajes nuevos de la academia`}</span>
+          <ChevronRight aria-hidden="true" />
         </Link>
       )}
-      {d.sinLeer > 0 && (
-        <Link
-          href="/academia/mensajes"
-          className="flex items-center gap-2.5 rounded-xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-3.5 min-h-11 text-sm font-semibold shadow-sm active:scale-[0.99] transition"
-          data-testid="cartelera-mensajes-nuevos"
-        >
-          <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{d.sinLeer === 1 ? "Tienes 1 mensaje nuevo de la academia" : `Tienes ${d.sinLeer} mensajes nuevos de la academia`}</span>
-          <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+      {a && (
+        <Link href="/academia/mensajes#cartelera" className="sa-aviso" data-testid="cartelera-ver-todo">
+          <i className={e!.chip} aria-hidden="true"><Icono /></i>
+          <span>
+            <span className="block text-[12px] font-bold text-ac-pri-texto">{d.anuncios.length > 1 ? `Cartelera: ${d.anuncios.length} anuncios` : "Cartelera"}</span>
+            <span className="line-clamp-2">{a.titulo}</span>
+          </span>
+          <ChevronRight aria-hidden="true" />
         </Link>
       )}
     </section>

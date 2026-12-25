@@ -7,7 +7,7 @@
  --tit:var(--font-ac-titulo,"Segoe UI",system-ui,sans-serif);
 }
 .campus-marco{max-width:1152px;margin:auto;padding:22px 16px 4px}
-.campus-hero,.campus-saludo,.campus-acceso .campus-patio{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:var(--vino);box-shadow:0 12px 30px -18px #32144d78}
+.campus-hero,.campus-acceso .campus-patio{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:var(--vino);box-shadow:0 12px 30px -18px #32144d78}
 .campus-patio{position:absolute;inset:0 0 0 39%;background:url('/personajes/alumno/v3/patio.webp') center 59% / cover;overflow:hidden}
 .campus-patio:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#33204d 0%,#33204de6 15%,#33204d55 42%,transparent 73%)}
 .campus-maestro,.campus-leon{display:block;position:absolute;bottom:0;left:54%;transform:translateX(-50%);filter:drop-shadow(0 7px 9px #39102240)}
@@ -44,17 +44,9 @@
 .campus-acceso .campus-patio:before{display:none}
 .campus-acceso .campus-maestro{left:42%}
 .campus-acceso .campus-leon{left:70%}
-.campus-saludo{background:linear-gradient(125deg,#23173c,#44215e 66%)}
-.campus-saludo header[data-testid]{background:none;border-radius:0;padding:13px 16px}
-.campus-salon [data-testid=salon-herramienta]{border:1px solid var(--trazo);background:var(--papel);border-radius:16px;min-height:55px;font:800 15px/1.3 var(--tit);box-shadow:var(--sombra);padding:9px}
 .campus-salon :is(h2,h3)[id]{scroll-margin-top:92px}
-.campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:106px;justify-content:center}
-.campus-salon .glass-card{border-radius:20px;border:1px solid var(--trazo);box-shadow:var(--sombra)}
-@media(min-width:900px){
- .campus-salon [aria-labelledby=salon-materias]{margin-top:32px}
-}
 .campus-guia{display:flex;align-items:center;justify-content:end;gap:14px;margin-top:24px}
-.campus-guia.bienvenida{background:linear-gradient(105deg,var(--lila),var(--papel));border:1px solid var(--trazo);border-radius:19px;padding:12px 16px}
+.campus-guia.bienvenida{margin-top:14px;background:var(--papel);border-radius:20px;padding:10px 14px;box-shadow:var(--ac-sombra-tarjeta)}
 .campus-guia>div{flex:1}
 .campus-guia strong{font:800 16px var(--tit)}
 .campus-guia p{font-size:14px;line-height:1.4;color:var(--ac-texto-2)}
@@ -93,7 +85,7 @@ html:has(.campus-tour[open]){overflow:hidden}
 @keyframes campus-destino{30%{color:var(--acento);transform:translateX(5px)}}
 @media(max-width:759px){
  .campus-marco{padding-top:12px}
- .campus-hero,.campus-saludo{border-radius:22px}
+ .campus-hero{border-radius:22px}
  .campus-hero .campus-patio{position:relative;inset:auto;height:112px;background-position:center 55%}
  .campus-hero .campus-patio:before{background:linear-gradient(0deg,#33204d,transparent 32%)}
  .campus-maestro{left:48%}.campus-leon{left:75%}
@@ -103,15 +95,15 @@ html:has(.campus-tour[open]){overflow:hidden}
  .campus-presentacion>p{font-size:15px;line-height:1.42;max-width:none}
  .campus-acciones{flex-direction:column;align-items:stretch;gap:4px;margin-top:14px}
  .campus-presentacion blockquote{font-size:15px;line-height:1.35;margin-bottom:9px}
- .campus-guia.bienvenida{display:grid;grid-template-columns:42px 1fr 32px;padding:12px;gap:8px 11px}
- .campus-guia.bienvenida .campus-ayuda{grid-column:2/4;justify-self:start}
- .campus-guia .campus-omitir{grid-column:3;grid-row:1;padding:3px}
+ .campus-guia.bienvenida{gap:10px;padding:8px 6px 8px 11px}
+ .campus-guia.bienvenida p{display:none}
+ .campus-guia.bienvenida .campus-ayuda{padding:7px 13px}.campus-guia.bienvenida .campus-ayuda svg{display:none}
+ .campus-guia .campus-omitir{min-width:36px;padding:3px}
  .campus-guia p{font-size:13px}
  .campus-portada .campus-nivel>button{display:grid;grid-template-columns:44px 1fr;padding:16px;gap:10px}
  .campus-insignia{width:44px;height:46px;font-size:20px;border-radius:14px}
  .campus-nivel>button>span:last-child{grid-column:1/-1;flex-wrap:wrap}
  .campus-salon h2[id^=salon-]{font-size:20px}
- .campus-salon [data-testid=salon-herramienta]{padding:8px 3px}
  .campus-explica{gap:10px;grid-template-columns:78px 1fr}
  .campus-interprete{width:99px;transform-origin:left center;zoom:.78}
  .campus-explica h2{font-size:18px}.campus-explica p{font-size:14px}
@@ -122,16 +114,15 @@ html:has(.campus-tour[open]){overflow:hidden}
  .campus-ficha{padding:4px 12px 9px}
  .campus-interprete{zoom:.65}
 }
-@media(max-width:365px){.campus-guia.bienvenida{grid-template-columns:1fr 32px}.campus-guia.bienvenida>span{display:none}.campus-guia.bienvenida .campus-ayuda{grid-column:1/3}.campus-guia .campus-omitir{grid-column:2}}
+@media(max-width:365px){.campus-guia.bienvenida>span{display:none}}
 
 @media(max-width:759px){
  .campus-hero .campus-patio:after{content:"";position:absolute;inset:auto 0 0;height:22px;background:linear-gradient(transparent,#33204d);pointer-events:none}
  .campus-hero .campus-leon{left:79%}
 }
 
-.campus-salon [data-testid=salon-camino] a[aria-current=step]{box-shadow:0 0 0 4px var(--lila),0 4px 0 color-mix(in srgb,var(--acento) 25%,transparent)}
-@media(max-width:400px){.campus-guia.bienvenida{gap:6px 11px}.campus-guia.bienvenida strong{font-size:15px}}
-@media(prefers-reduced-motion:reduce){.campus-cifra,.campus-salon [data-testid=salon-herramienta]{transition:none;transform:none}}
+@media(max-width:400px){.campus-guia.bienvenida strong{display:block;font-size:14.5px;line-height:1.25}}
+@media(prefers-reduced-motion:reduce){.campus-cifra{transition:none;transform:none}}
 /* En la barra pública, el enlace Academia añade una opción. Se conserva el menú completo. */
 @media(min-width:1280px){
  body:has(.campus-portada,.campus-acceso) .navbar-glass .nav-link{padding-inline:7px;letter-spacing:.045em}
@@ -153,49 +144,28 @@ html:has(.campus-tour[open]){overflow:hidden}
 }
 .campus-pieza{flex:none;display:block;filter:drop-shadow(0 3px 3px #2c103326)}
 .campus-dibujo{filter:drop-shadow(0 2px 1px #331f493d);transform-origin:center}
-.campus-salon .campus-recursos [data-testid=salon-herramienta],.campus-cifra,.campus-salon .campus-tarea{
+.campus-cifra{
  background:var(--boton-fondo);color:var(--tinta);border:1px solid var(--boton-borde);
  box-shadow:0 4px var(--boton-canto),inset 0 2px var(--boton-luz),0 8px 15px -10px #2a163638;
 }
-.campus-recursos [data-testid=salon-herramienta] .campus-pieza{width:57px;height:auto}
-.campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:124px;padding:16px 6px 12px;gap:10px}
-.campus-etiqueta{font:750 14px/1.2 var(--tit);text-wrap:balance;overflow-wrap:anywhere}
-.campus-flecha{position:absolute;left:9px;top:10px;color:var(--acento);opacity:.72}
-.campus-salon .campus-tarea{border-radius:16px;padding:9px 13px;min-height:56px;text-decoration:none}
-.campus-salon .campus-recursos>div:last-child{gap:16px 12px}
-.campus-tarea .campus-pieza{width:39px}
-.campus-tarea>span:nth-child(2){font-weight:650;line-height:1.35;text-decoration:none}
-.campus-ir{border-radius:50%;background:var(--lila);color:var(--acento);display:grid;place-items:center;width:30px;height:30px;flex-shrink:0}
-.campus-salon :is(.campus-tarea,[data-testid=salon-herramienta]):focus-visible{outline:3px solid var(--ac-foco);outline-offset:4px}
 @media(hover:hover){
- .campus-salon :is(.campus-recursos [data-testid=salon-herramienta],.campus-tarea):hover,.campus-cifra:hover{border-color:var(--acento);background:var(--boton-activo)}
- .campus-tarea:hover .campus-ir{background:#6537b3;color:white}
+ .campus-cifra:hover{border-color:var(--acento);background:var(--boton-activo)}
 }
 @media(prefers-reduced-motion:no-preference){
- .campus-tarea,.campus-dibujo,.campus-ir,.campus-flecha{transition:transform .18s ease,background-color .18s}
+ .campus-dibujo{transition:transform .18s ease,background-color .18s}
  .campus-salon :is(a,button):hover .campus-dibujo,.campus-cifra:hover .campus-dibujo{transform:translateY(-2px) rotate(-5deg)}
- .campus-tarea:hover .campus-ir,[data-testid=salon-herramienta]:hover .campus-flecha{transform:translateX(2px)}
- .campus-salon :is(.campus-recursos [data-testid=salon-herramienta],.campus-tarea):active,.campus-cifra:active{transform:translateY(3px);box-shadow:0 1px var(--boton-canto)}
-}
-@media(max-width:759px){
- .campus-salon .campus-recursos [data-testid=salon-herramienta]{min-height:111px;gap:7px;padding:13px 4px 9px}
- .campus-recursos [data-testid=salon-herramienta] .campus-pieza{width:46px}
- .campus-flecha{display:none}.campus-etiqueta{font-size:12px}
- .campus-salon .campus-recursos>div:last-child{gap:13px 8px}
- .campus-tarea .campus-pieza{width:36px}
+ .campus-cifra:active{transform:translateY(3px);box-shadow:0 1px var(--boton-canto)}
 }
 
 /* ---- (22-dic-2026) Lo esencial primero: el menú, la materia que toca y cada materia con su botón ---- */
-.campus-saludo [data-testid=salon-cifras] li{display:flex;align-items:center;gap:5px;min-width:0;padding:5px 10px;border-radius:11px;background:#ffffff17;font-size:12px;line-height:1.35;white-space:nowrap}
-.campus-saludo [data-testid=salon-cifras] li>span:nth-child(2){font-size:15px}
 
 /* El menú de la academia: las mismas cinco partes, en el mismo orden, en cada página principal. */
 /* (el menú mira su propio ancho, no el de la pantalla: en una página angosta, como «Practicar», también va en columna) */
-.campus-menu{container:menu-academia/inline-size;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.campus-menu>a{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:52px;padding:7px 10px;border-radius:16px;border:1px solid var(--boton-borde);background:var(--boton-fondo);color:var(--tinta);font:750 14px/1.2 var(--tit);text-align:center;text-decoration:none;box-shadow:0 3px var(--boton-canto),inset 0 2px var(--boton-luz)}
+.campus-menu{container:menu-academia/inline-size;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:5px;border-radius:22px;background:var(--papel);box-shadow:var(--ac-sombra-tarjeta)}
+.campus-menu>a{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:50px;padding:6px 10px;border-radius:17px;color:var(--ac-texto-2);font:700 14px/1.2 var(--tit);text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .campus-menu>a>.campus-pieza{width:30px;height:auto}
-.campus-menu>a[aria-current=page]{border-color:var(--acento);background:var(--boton-activo);color:var(--acento)}
-.campus-aviso{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#de431d;color:#fff;font:800 11px/20px var(--tit)}
+.campus-menu>a[aria-current=page]{background:var(--lila);color:var(--acento);font-weight:800}
+.campus-aviso{position:absolute;top:1px;left:calc(50% + 7px);min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#de431d;color:#fff;font:800 11px/20px var(--tit)}
 
 /* La materia que toca, con el botón dorado: en el salón, el dorado es siempre el siguiente paso. */
 .campus-principal{margin-top:12px;padding:16px;border-radius:24px;border:1px solid color-mix(in srgb,var(--acento) 28%,transparent);background:linear-gradient(140deg,var(--lila),var(--papel) 58%);box-shadow:var(--sombra)}
@@ -236,7 +206,7 @@ html:has(.campus-tour[open]){overflow:hidden}
 .campus-mas,.campus-enlace{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--acento);font:750 14px/1.3 var(--tit);text-align:left}
 :is(.campus-mas,.campus-enlace) svg{width:17px;height:17px;flex:none;transition:rotate .2s}
 :is(.campus-mas,.campus-enlace):hover{text-decoration:underline;text-underline-offset:3px}
-.campus-chip{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--boton-borde);background:var(--boton-fondo);color:var(--acento);font:750 13.5px/1.25 var(--tit);box-shadow:0 2px var(--boton-canto)}
+.campus-chip{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:99px;background:var(--lila);color:var(--acento);font:750 13.5px/1.25 var(--tit)}
 .campus-inscribir{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:14px;background:#6632b2;color:#fff;font:800 14.5px/1.2 var(--tit);text-decoration:none;box-shadow:0 3px #442078}
 .campus-inscribir svg{width:17px;height:17px}
 
@@ -270,21 +240,17 @@ html:has(.campus-tour[open]){overflow:hidden}
  .campus-materia:has(.campus-dentro:not([hidden])){grid-column:1/-1}
 }
 @container menu-academia (max-width:759px){
- .campus-menu>a{flex-direction:column;gap:3px;min-height:58px;padding:6px 1px;border-radius:14px;font-size:clamp(10px,2.95vw,13px)}
- .campus-menu>a>.campus-pieza{width:27px}
+ .campus-menu>a{flex-direction:column;gap:3px;min-height:56px;padding:6px 1px;font-size:clamp(10px,2.95vw,13px)}
+ .campus-menu>a>.campus-pieza{width:28px}
 }
 @media(max-width:759px){
- .campus-menu{gap:6px}
- .campus-saludo [data-testid=salon-cifras] li{display:block;font-size:11px;line-height:1.25}
- .campus-saludo [data-testid=salon-cifras] li>svg{display:inline-block;margin-right:4px;vertical-align:-2px}
- .campus-saludo [data-testid=salon-cifras] li>span:last-child{display:block}
 }
 @media(prefers-reduced-motion:no-preference){
  .campus-menu>a,.campus-inscribir,.campus-chip{transition:transform .18s ease,background-color .18s,border-color .18s}
  :is(.campus-menu>a,.campus-inscribir,.campus-chip):active{transform:translateY(2px)}
 }
 @media(hover:hover){
- .campus-menu>a:hover,.campus-chip:hover{border-color:var(--acento);background:var(--boton-activo)}
+ .campus-menu>a:hover,.campus-chip:hover{background:var(--boton-activo)}
  .campus-inscribir:hover{filter:brightness(1.1)}
 }
 
@@ -338,12 +304,10 @@ html:has(.campus-tour[open]){overflow:hidden}
 .campus-esp-acceso[data-abierto]{border-color:color-mix(in srgb,var(--ac-bien-b) 45%,transparent);background:linear-gradient(115deg,var(--ac-bien-f),var(--papel) 75%)}
 .campus-esp-acceso[data-abierto]>.campus-esp-icono{background:linear-gradient(145deg,#2fb69f,#0d7168)}
 .campus-esp-acceso .campus-resumen{font-size:14.5px}
-.campus-esp-puerta{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;border-radius:18px;border:1px solid var(--trazo);background:var(--papel);text-decoration:none}
-.campus-esp-puerta[data-abierta]{border-color:color-mix(in srgb,var(--ac-bien-b) 45%,transparent);background:linear-gradient(115deg,var(--ac-bien-f),var(--papel) 70%)}
 .campus-estado[data-tono=abierta]{background:var(--ac-bien-f);color:var(--ac-bien-t)}
 .campus-estado[data-tono=cerrada]{display:inline-flex;align-items:center;gap:5px}
 .campus-estado[data-tono=cerrada] svg{width:12px;height:12px;flex:none}
-:is(.campus-esp button,.campus-esp a,.campus-esp-puerta,.campus-esp-acceso a):focus-visible{outline:3px solid #ee9c22;outline-offset:-3px}
+:is(.campus-esp button,.campus-esp a,.campus-esp-acceso a):focus-visible{outline:3px solid #ee9c22;outline-offset:-3px}
 @media(min-width:900px){
  .campus-esps{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  .campus-esp:has(>button[aria-expanded=true]){grid-column:1/-1}

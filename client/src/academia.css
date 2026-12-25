@@ -38,6 +38,8 @@
   --ac-n4: #9d477a;
   --ac-n5: #713eaf;
   --ac-sombra: 0 4px 12px #3820440d;
+  /* (25-dic) las tarjetas se separan por su sombra, no por una raya */
+  --ac-sombra-tarjeta: 0 1px 2px #2b1a401c, 0 14px 28px -22px #2b1a4073;
   --ac-escena-a: #f6e7d4;
   --ac-escena-b: #ecd3b3;
 }
@@ -78,6 +80,7 @@
   --ac-n4: #e79fcb;
   --ac-n5: #c7a5ff;
   --ac-sombra: 0 4px 12px #00000026;
+  --ac-sombra-tarjeta: 0 1px 2px #0006, 0 14px 28px -20px #000;
   --ac-escena-a: #2b2040;
   --ac-escena-b: #1d1729;
 }
@@ -175,20 +178,18 @@ html:root[data-zona='academia'] .fire-btn-primary:disabled {
   filter: none;
 }
 html:root[data-zona='academia'] .glass-card {
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--ac-sup);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border: 1px solid var(--ac-borde);
-  box-shadow: var(--ac-sombra);
+  border: 0;
+  box-shadow: var(--ac-sombra-tarjeta);
 }
-html:root[data-zona='academia'] .glass-card:hover {
+html:root[data-zona='academia'] a.glass-card:hover {
   translate: 0 -2px;
-  border-color: var(--ac-borde-f);
-  box-shadow: 0 8px 20px #3820441a;
 }
-html:root.dark[data-zona='academia'] .glass-card:hover {
-  box-shadow: 0 8px 20px #00000047;
+html:root[data-zona='academia'] .glass-card:not(a):hover {
+  translate: none;
 }
 /* las etiquetas pequeñas en mayúsculas (data-label), con la letra de la interfaz en lugar de la de máquina de escribir
    (sin capa, como la regla de la web que reemplaza). (18-dic) Su color: el de su clase (text-…) y, sin clase, el violeta
@@ -672,10 +673,9 @@ html.dark[data-zona='academia'] [role='tablist'] {
     font-variant-numeric: tabular-nums;
   }
   .ac-tarjeta {
-    border-radius: 16px;
-    border: 1px solid var(--ac-borde);
+    border-radius: 22px;
     background: var(--ac-sup);
-    box-shadow: var(--ac-sombra);
+    box-shadow: var(--ac-sombra-tarjeta);
   }
 
   /* ---- la escena de la práctica: el estudio pintado (de día o de noche, como el tema) sobre el degradado de respaldo,

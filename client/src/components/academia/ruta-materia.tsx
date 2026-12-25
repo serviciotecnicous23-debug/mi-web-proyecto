@@ -13,7 +13,8 @@ import { useMateria } from "@/components/academia/api";
 import { useCamino } from "@/components/practicas/api";
 import { BarraAvance } from "@/components/academia/ui";
 
-const ICONO: Record<ClavePaso, LucideIcon> = {
+/** El icono de cada paso, el mismo en el salón y en la materia. */
+export const ICONO_PASO: Record<ClavePaso, LucideIcon> = {
   lecciones: BookOpen,
   practicas: Flame,
   final: Trophy,
@@ -84,7 +85,7 @@ function Obligatoria({ clave }: { clave: ClavePaso }) {
 }
 
 function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: boolean; actual: boolean }) {
-  const Icono = ICONO[p.clave];
+  const Icono = ICONO_PASO[p.clave];
   // (la marca: hecho con su visto, lo que toca con su ícono encendido, lo cerrado con candado)
   const marca =
     p.estado === "hecho" ? (
@@ -154,7 +155,7 @@ function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: bo
 
 /** El botón grande de lo que toca ahora (con «Obligatoria para el examen» debajo si es una práctica o la final). */
 export function BotonSiguiente({ paso, className = "" }: { paso: PasoRuta; className?: string }) {
-  const Icono = ICONO[paso.clave];
+  const Icono = ICONO_PASO[paso.clave];
   return (
     <IrAlPaso
       href={paso.href!}
@@ -256,28 +257,5 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
         </Link>
       </div>
     </section>
-  );
-}
-
-/**
- * El paso que toca en pocas palabras, para la tarjeta de la materia en el salón (null si no hay). Si toca una lección,
- * `leccion` es su título («Sigue: …»).
- */
-export function PasoCorto({ ruta, leccion }: { ruta: RutaMateria | null; leccion?: string | null }) {
-  const p = ruta?.siguiente;
-  if (!p?.href) return null;
-  const Icono = ICONO[p.clave];
-  const texto = p.clave === "lecciones" && leccion ? `Sigue: ${leccion}` : p.boton;
-  return (
-    <IrAlPaso
-      href={p.href}
-      className="pt-3 pb-3 -mt-2.5 -mb-3 text-sm font-semibold inline-flex items-center gap-1.5 text-ac-pri-texto hover:underline min-w-0"
-      testId="salon-materia-sigue"
-    >
-      <Icono className="w-4 h-4 shrink-0" /> <span className="truncate">{texto}</span>
-      {p.obligatorio && p.clave === "final" && (
-        <span className="shrink-0 rounded-full bg-ac-pri-suave px-1.5 py-0.5 text-[10px] font-bold">Obligatoria</span>
-      )}
-    </IrAlPaso>
   );
 }

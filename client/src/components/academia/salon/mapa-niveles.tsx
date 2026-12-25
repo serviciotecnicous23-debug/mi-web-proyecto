@@ -1,9 +1,12 @@
-// Los niveles en «Mi camino» del salón (16-dic-2026, pedido de Luis: «inclusive los siguientes niveles, aunque estén
-// bloqueados»): cada uno plegado, con sus materias y lo que pide para abrirse. El nivel en que va el alumno está arriba,
-// en «Mis materias» (desde el 22-dic, salon/mis-materias.tsx). Todo sale del estado de la academia (una consulta).
+// «Mi camino» en el salón (25-dic-2026; antes, cinco niveles plegados uno debajo de otro): los cinco niveles en tarjetas
+// que se tocan. Cada una muestra debajo para qué prepara, lo que recibe y sus materias. Un nivel cerrado también
+// responde: dice qué lo abre y lleva a lo que toca ahora. El nivel en que va el alumno está arriba, con sus botones, en
+// «Mis materias» (salon/mis-materias.tsx). Todo sale del estado de la academia (una consulta).
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, DoorOpen, Lock } from "lucide-react";
-import type { AcademiaEstado, MateriaResumen } from "@shared/academia-base";
+import { ArrowRight, Award, CheckCircle2, ChevronDown, ChevronRight, Layers, Lock, Timer } from "lucide-react";
+import type { AcademiaEstado } from "@shared/academia-base";
+import { Aro, MedallaNota, Tramos } from "@/components/academia/salon/piezas";
 
 type NivelSalon = AcademiaEstado["niveles"][number];
 
@@ -20,105 +23,156 @@ export function nivelCerrado(niveles: NivelSalon[], n: number): string | null {
   return `Se abre al completar el Nivel ${antes.n} · ${antes.nombre}.`;
 }
 
-function FilaMateria({ m, cerrado }: { m: MateriaResumen; cerrado: boolean }) {
-  const estado = m.estado;
-  const icono =
-    estado === "aprobada" ? (
-      <CheckCircle2 className="w-5 h-5 text-ac-bien-t" aria-hidden />
-    ) : estado === "en-curso" ? (
-      <BookOpen className="w-[18px] h-[18px] text-ac-pri-texto" aria-hidden />
-    ) : estado === "en-preparacion" ? (
-      <Clock className="w-4 h-4 text-muted-foreground" aria-hidden />
-    ) : cerrado ? (
-      <Lock className="w-4 h-4 text-muted-foreground" aria-hidden />
-    ) : (
-      <DoorOpen className="w-4 h-4 text-ac-pri-texto" aria-hidden />
-    );
-  const chip =
-    estado === "aprobada" ? (
-      <span className="shrink-0 rounded-full bg-ac-bien-f text-ac-bien-t px-2 py-0.5 text-xs font-bold tabular-nums">
-        {m.nota != null ? `Aprobada · ${m.nota}` : "Aprobada"}
-      </span>
-    ) : estado === "en-curso" ? (
-      <span className="shrink-0 rounded-full bg-ac-info-f text-ac-info-t px-2 py-0.5 text-xs font-semibold">Seguir</span>
-    ) : estado === "en-preparacion" ? (
-      <span className="shrink-0 rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-semibold">En preparación</span>
-    ) : cerrado ? (
-      <span className="shrink-0 rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-semibold">Ver</span>
-    ) : (
-      <span className="shrink-0 rounded-full bg-ac-pri-suave text-ac-pri-texto px-2 py-0.5 text-xs font-bold">Inscribirme</span>
-    );
+export const aprobadasDe = (materias: { estado: string }[]) => materias.filter((m) => m.estado === "aprobada").length;
+
+/** A dónde sigue ahora: lo mismo que abre el botón dorado de arriba. */
+function loQueToca(e: AcademiaEstado): { href: string; texto: string } | null {
+  const c = e.continuar;
+  if (!c) return null;
+  if (c.nivel) return { href: `/academia/nivel/${c.nivel}`, texto: "Cerrar mi nivel" };
+  if (c.inscribirse) return { href: `/academia/materia/${c.materiaId}`, texto: "Ver mi siguiente materia" };
+  return { href: c.leccionId ? `/academia/leccion/${c.leccionId}` : `/academia/materia/${c.materiaId}`, texto: "Seguir donde iba" };
+}
+
+/** Lo que se ve de un nivel al tocarlo. */
+function DelNivel({ e, n, id }: { e: AcademiaEstado; n: NivelSalon; id: string }) {
+  const cerrado = nivelCerrado(e.niveles, n.n);
+  const toca = cerrado ? loQueToca(e) : null;
   return (
-    <li>
-      <Link href={`/academia/materia/${m.id}`} className="flex items-center gap-3 rounded-xl px-2 py-2.5 -mx-2 hover:bg-muted/60 transition" data-testid={`nivel-materia-${m.id}`} data-estado={estado}>
-        <span
-          className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
-            estado === "aprobada" ? "bg-ac-bien-f" : estado === "en-curso" || (estado === "disponible" && !cerrado) ? "bg-ac-pri-suave" : "bg-muted"
-          }`}
-        >
-          {icono}
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className={`block text-sm font-semibold leading-snug ${estado === "en-preparacion" || cerrado ? "text-muted-foreground" : ""}`}>{m.titulo}</span>
-          {estado === "en-curso" && m.lecciones > 0 && (
-            <span className="block text-xs text-muted-foreground">{`${m.hechas} de ${m.lecciones} lecciones`}</span>
+    <div id={id} className="sa-tarjeta sa-niv-panel" data-nivel={n.n} data-testid="salon-nivel-panel">
+      <p className="sa-lugar-nivel">
+        <span>{`Nivel ${n.n}`}</span> · <span>{n.para}</span>
+      </p>
+      <h3>{n.nombre}</h3>
+      <p className="sa-recibe">{n.descripcion}</p>
+      <ul className="sa-datos mt-2.5">
+        <li className="sa-chip" data-tono="niv"><Award aria-hidden /> <span>{n.recibe}</span></li>
+        <li className="sa-chip" data-tono="niv"><Timer aria-hidden /> <span>{n.ritmo}</span></li>
+      </ul>
+      {cerrado && (
+        <div className="sa-cerrado" data-testid="salon-nivel-cerrado">
+          <span className="flex items-center gap-2"><Lock className="h-4 w-4 shrink-0" aria-hidden /> <span>{cerrado}</span></span>
+          {toca && (
+            <Link href={toca.href} className="sa-boton" data-testid="salon-nivel-abrirlo">
+              <span>{toca.texto}</span> <ArrowRight aria-hidden />
+            </Link>
           )}
-        </span>
-        {chip}
-      </Link>
-    </li>
-  );
-}
-
-function ListaMaterias({ nivel, cerrado }: { nivel: NivelSalon; cerrado: boolean }) {
-  return (
-    <ul className="divide-y divide-border/50" aria-label={`Las materias del Nivel ${nivel.n}`}>
-      {nivel.materias.map((m) => (
-        <FilaMateria key={m.id} m={m} cerrado={cerrado} />
-      ))}
-    </ul>
-  );
-}
-
-/** Los demás niveles, plegados. `actual`: el número del nivel en que va, que está en «Mis materias». */
-export function MapaDeNiveles({ niveles, actual }: { niveles: NivelSalon[]; actual: number | null }) {
-  const otros = niveles.filter((x) => x.n !== actual);
-  return (
-    <div className="mt-3" data-testid="salon-mapa-niveles">
-      {otros.length > 0 && (
-        <div className="space-y-2">
-          {otros.map((x) => {
-            const cerrado = nivelCerrado(niveles, x.n);
-            const aprobadas = x.materias.filter((m) => m.estado === "aprobada").length;
-            return (
-              <details key={x.n} className="group rounded-2xl border border-border" data-testid={`salon-nivel-${x.n}`}>
-                <summary className="cursor-pointer list-none p-3 flex items-center gap-3 [&::-webkit-details-marker]:hidden">
-                  <span
-                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-display font-bold ${
-                      x.cierre?.completado ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white" : cerrado ? "bg-muted text-muted-foreground" : "border-2 border-ac-pri/60 text-ac-pri-texto"
-                    }`}
-                  >
-                    {x.cierre?.completado ? <CheckCircle2 className="w-4 h-4" /> : cerrado ? <Lock className="w-3.5 h-3.5" /> : x.n}
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-sm font-semibold leading-snug">{`Nivel ${x.n} · ${x.nombre}`}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {x.cierre?.completado ? "Completado" : cerrado ?? `${aprobadas} de ${x.materias.length} materias aprobadas`}
-                    </span>
-                  </span>
-                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <div className="px-3 pb-3">
-                  <ListaMaterias nivel={x} cerrado={!!cerrado} />
-                  <Link href={`/academia/nivel/${x.n}`} className="mt-1 inline-flex items-center gap-0.5 py-2 text-xs font-semibold text-ac-pri-texto hover:underline">
-                    {`Ver el Nivel ${x.n}`} <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </details>
-            );
-          })}
         </div>
       )}
+      <ul className="sa-renglones" aria-label={`Las materias del Nivel ${n.n}`}>
+        {n.materias.map((m, i) => (
+          <li key={m.id}>
+            <Link href={`/academia/materia/${m.id}`} className="sa-renglon" data-testid={`nivel-materia-${m.id}`} data-estado={m.estado}>
+              {m.estado === "aprobada" ? (
+                <MedallaNota nota={m.nota} medalla={m.medalla} />
+              ) : (
+                <span className="sa-num" data-apagado={!!cerrado || m.estado === "en-preparacion" || undefined}>{i + 1}</span>
+              )}
+              <b>{m.titulo}</b>
+              {m.estado === "en-curso" ? (
+                <span className="sa-chip" data-tono="niv">{`${m.hechas} de ${m.lecciones}`}</span>
+              ) : m.estado === "en-preparacion" ? (
+                <span className="sa-chip">En preparación</span>
+              ) : null}
+              <ChevronRight aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link href={`/academia/nivel/${n.n}`} className="campus-enlace" data-testid="salon-ver-nivel">
+        <span>Lo que pide este nivel</span> <ArrowRight aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+/** Los cinco niveles en fila y, debajo, el que se toque. */
+export function CaminoNiveles({ e }: { e: AcademiaEstado }) {
+  const actual = nivelActual(e);
+  const [visto, setVisto] = useState<number | null>(null);
+  const panel = useId();
+  const fila = useRef<HTMLDivElement>(null);
+  // la fila empieza en el nivel en que va
+  useEffect(() => {
+    const f = fila.current;
+    const t = f?.querySelector<HTMLElement>("[data-aqui]");
+    if (f && t && f.scrollWidth > f.clientWidth) f.scrollTo({ left: t.offsetLeft - 16, behavior: "auto" });
+  }, [actual?.n]);
+  const n = e.niveles.find((x) => x.n === visto);
+  return (
+    <div data-testid="salon-mapa-niveles">
+      <div className="sa-niveles" ref={fila}>
+        {e.niveles.map((x) => {
+          const cerrado = !!nivelCerrado(e.niveles, x.n);
+          const hecho = !!x.cierre?.completado;
+          const aqui = x.n === actual?.n;
+          const aprobadas = aprobadasDe(x.materias);
+          return (
+            <button
+              key={x.n}
+              type="button"
+              className="sa-niv"
+              data-nivel={x.n}
+              data-aqui={aqui || undefined}
+              data-hecho={hecho || undefined}
+              aria-expanded={visto === x.n}
+              aria-controls={panel}
+              onClick={(ev) => {
+                setVisto((v) => (v === x.n ? null : x.n));
+                ev.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+              }}
+              data-testid={`salon-nivel-${x.n}`}
+            >
+              <span className="sa-niv-arriba">
+                <span>{`Nivel ${x.n}`}</span>
+                {hecho ? <CheckCircle2 aria-hidden /> : cerrado ? <Lock aria-hidden /> : <ChevronDown className={visto === x.n ? "rotate-180" : ""} aria-hidden />}
+              </span>
+              <span className="sa-niv-t">{x.nombre}</span>
+              <span className="sa-niv-d">{hecho ? "Completado" : aqui ? `Vas aquí: ${aprobadas} de ${x.materias.length}` : cerrado ? `Se abre con el Nivel ${x.n - 1}` : `${aprobadas} de ${x.materias.length} materias`}</span>
+              {!cerrado && <Tramos hechos={aprobadas} de={x.materias.length} etiqueta={`${aprobadas} de ${x.materias.length} materias aprobadas`} />}
+            </button>
+          );
+        })}
+      </div>
+      {n ? <DelNivel key={n.n} e={e} n={n} id={panel} /> : <p id={panel} className="sa-ayuda">Toca un nivel para ver sus materias.</p>}
+    </div>
+  );
+}
+
+/** Las especialidades que ya empezó, cada una con lo que lleva, y la puerta a todas. */
+export function CaminoEspecialidades({ e }: { e: AcademiaEstado }) {
+  const empezadas = e.especialidades.filter((x) => x.materias.some((m) => m.estado === "en-curso" || m.estado === "aprobada"));
+  const abierta = !!e.niveles.find((n) => n.n === 1)?.cierre?.completado;
+  return (
+    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+      {empezadas.map((x) => {
+        const aprobadas = aprobadasDe(x.materias);
+        return (
+          <Link key={x.id} href={`/academia/especialidad/${x.id}`} className="sa-aviso" data-nivel={0} data-testid={`salon-mi-especialidad-${x.id}`}>
+            <span className="sa-clara !flex-none">
+              <Aro pct={(100 * aprobadas) / Math.max(1, x.materias.length)} tam={40} grosor={4.5}>
+                <span className="text-[12px] font-extrabold tabular-nums">{aprobadas}</span>
+              </Aro>
+            </span>
+            <span>
+              <span className="block font-bold leading-snug">{x.nombre}</span>
+              <span className="block text-[12.5px] text-ac-texto-2">{`${aprobadas} de ${x.materias.length} materias aprobadas`}</span>
+            </span>
+            <ChevronRight aria-hidden />
+          </Link>
+        );
+      })}
+      {/* (24-dic) abiertas desde que completa el Nivel 1: se inscribe él mismo en las que quiera */}
+      <Link href="/academia/catalogo?ver=especialidades" className="sa-aviso" data-testid="salon-especialidades">
+        <i style={abierta ? { background: "var(--ac-bien-f)", color: "var(--ac-bien-t)" } : { background: "var(--ac-pri-suave)", color: "var(--ac-pri-texto)" }} aria-hidden>
+          {abierta ? <Layers /> : <Lock />}
+        </i>
+        <span>
+          <span className="block font-bold leading-snug">{abierta ? "Estudia una especialidad" : `Ver las ${e.especialidades.length} especialidades`}</span>
+          <span className="block text-[12.5px] text-ac-texto-2">{abierta ? "Ya puedes inscribirte en las que quieras" : "Se abren al completar el Nivel 1"}</span>
+        </span>
+        <ChevronRight aria-hidden />
+      </Link>
     </div>
   );
 }

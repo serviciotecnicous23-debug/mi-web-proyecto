@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PESOS_NIVEL } from "./academia-base";
-import { resumenNota, type DatosNota } from "./academia-notas";
+import { ORDEN_PARTES, metasExamen, resumenNota, type DatosNota } from "./academia-notas";
 
 const lecciones = (hechas: number, de = 8) => Array.from({ length: de }, (_, i) => ({ completada: i < hechas }));
 const examen = (intentos: number, mejor: number | null, aprobado = false) => ({ intentos, mejor, aprobado }) as unknown as DatosNota["examen"];
@@ -96,4 +96,32 @@ test("Nivel 2: las mini pruebas y el escrito solo cuentan cuando se dieron", () 
   assert.equal(mini.nota, 45);
   assert.equal(mini.enAvance, true, "queda una mini prueba por dar");
   assert.equal(r.partes.find((p) => p.parte === "escritos")!.nota, null);
+});
+
+test("cuánto necesito en el examen: con todo lo demás hecho, lo mínimo para aprobar y para cada medalla", () => {
+  const listo = { versiculo: { ref: "x", aprendido: true, puntaje: 100, intentos: 1 }, materia: { lecciones: lecciones(8) } };
+  // Nivel 1: 15 % repasos + 15 % versículo + 70 % examen. Con 100 y 100: 30 puntos ya ganados.
+  const bien = metasExamen(base({ ...listo, componentes: { repasos: 100, versiculo: 100, final: 0 } }))!;
+  assert.equal(bien.aprobar, 70, "el examen se aprueba con 70, aunque con menos llegara la nota");
+  assert.equal(bien.plata, 78); // 30 + 54,6 = 84,6 → 85
+  assert.equal(bien.oro, 93); // 30 + 65,1 = 95,1 → 95
+  // con lo demás flojo, la nota pide más que el examen y el oro ya no se alcanza
+  const flojo = metasExamen(base({ ...listo, componentes: { repasos: 40, versiculo: 60, final: 0 } }))!;
+  assert.equal(flojo.aprobar, 78); // 15 + 54,6 = 69,6 → 70
+  assert.equal(flojo.plata, 100); // 15 + 70 = 85
+  assert.equal(flojo.oro, null);
+});
+
+test("cuánto necesito en el examen: no se dice mientras otra parte puede cambiar, ni en una aprobada", () => {
+  assert.equal(metasExamen(base()), null, "le faltan lecciones y el versículo");
+  assert.equal(metasExamen(base({ componentes: { repasos: 90, versiculo: 0, final: 0 }, materia: { lecciones: lecciones(8) } })), null, "le falta el versículo");
+  assert.equal(metasExamen(base({ estado: "aprobada", nota: 90, via: "cursada", componentes: { repasos: 90, versiculo: 90, final: 90 }, materia: { lecciones: lecciones(8) } })), null);
+  // el examen dado y no aprobado se puede repetir: entonces sí
+  const repite = base({ componentes: { repasos: 90, versiculo: 100, final: 60 }, examen: examen(1, 60), versiculo: { ref: "x", aprendido: true, puntaje: 100, intentos: 1 }, materia: { lecciones: lecciones(8) } });
+  assert.equal(metasExamen(repite)?.aprobar, 70);
+});
+
+test("la barra de la nota lleva todas las partes, con el examen al final", () => {
+  assert.deepEqual([...ORDEN_PARTES].sort(), Object.keys(PESOS_NIVEL[1]).sort());
+  assert.equal(ORDEN_PARTES.at(-1), "final");
 });

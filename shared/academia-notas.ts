@@ -2,7 +2,7 @@
 // claras como sus materias… las notas»). El servidor da cada parte ya calculada (server/academia-comun.ts,
 // componentesDe), con 0 en lo que todavía no se hizo; aquí se separa lo hecho de lo que falta, para no mostrar un 0
 // donde solo hay algo pendiente. La nota final la sigue calculando el servidor (notaMateria).
-import { NOMBRE_COMPONENTE, notaMateria, type MateriaDetalle, type Pesos } from "./academia-base";
+import { APRUEBA, NOMBRE_COMPONENTE, medallaDe, notaMateria, type MateriaDetalle, type Medalla, type Pesos } from "./academia-base";
 
 /** El nombre corto de cada parte, para las etiquetas pequeñas. */
 export const NOMBRE_CORTO: Record<keyof Pesos, string> = {
@@ -96,4 +96,30 @@ export function resumenNota(d: DatosNota): ResumenNota {
   const explicada =
     !aprobada || (d.via !== "suficiencia" && d.via !== "convalidada" && d.nota != null && Math.abs(notaMateria(d.pesos, d.componentes) + (d.extra ?? 0) - d.nota) <= 1);
   return { partes, puntos, final: aprobada ? d.nota : null, falta, explicada };
+}
+
+/** El orden en que se hacen las partes (el examen final, al último): así la barra de la nota se llena de corrido. */
+export const ORDEN_PARTES: (keyof Pesos)[] = ["practicas", "repasos", "versiculo", "mini", "escritos", "final"];
+
+/** Lo que hay que sacar en el examen final para aprobar y para cada medalla (null: esa ya no se alcanza). */
+export type MetasExamen = { aprobar: number; plata: number | null; oro: number | null };
+
+/**
+ * «¿Cuánto necesito en el examen final?» (25-dic-2026). Solo cuando el examen es lo único que falta: antes, la respuesta
+ * depende de partes que todavía se mueven. Son las cuentas del servidor (`notaMateria`): la materia se aprueba con 70 de
+ * nota y 70 en el examen. Los puntos extra del reto no entran: nunca deciden si aprueba. Null si no toca decirlo.
+ */
+export function metasExamen(d: DatosNota): MetasExamen | null {
+  if (d.estado === "aprobada" || !d.pesos.final) return null;
+  const partes = resumenNota(d).partes.filter((p) => p.parte !== "final");
+  if (partes.some((p) => p.nota == null || (p.enAvance && p.parte !== "practicas"))) return null;
+  if (d.materia.lecciones.some((l) => !l.completada)) return null;
+  const nota = (final: number) => notaMateria(d.pesos, { ...d.componentes, final });
+  const minima = (llega: (n: number) => boolean): number | null => {
+    for (let x = APRUEBA; x <= 100; x++) if (llega(nota(x))) return x;
+    return null;
+  };
+  const conMedalla = (m: Medalla) => minima((n) => medallaDe(n) === m || (m === "plata" && medallaDe(n) === "oro"));
+  const aprobar = minima((n) => n >= APRUEBA);
+  return aprobar == null ? null : { aprobar, plata: conMedalla("plata"), oro: conMedalla("oro") };
 }
