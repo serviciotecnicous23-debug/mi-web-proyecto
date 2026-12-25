@@ -19,6 +19,7 @@
 [data-s='atender']{--s:#c8442e;--s-letra:#fff;--s-f:var(--ac-mal-f);--s-t:var(--ac-mal-t)}
 [data-s='sin-empezar']{--s:#3d78ab;--s-letra:#fff;--s-f:var(--ac-info-f);--s-t:var(--ac-info-t)}
 [data-s='graduado']{--s:#e9a81f;--s-letra:#3a2400;--s-f:var(--ac-casi-f);--s-t:var(--ac-casi-t)}
+[data-s='curso']{--s:#6a3cc0;--s-letra:#fff;--s-f:var(--ac-pri-suave);--s-t:var(--ac-pri-texto)}
 [data-s='pausa'],[data-s='retirado']{--s:#7b7086;--s-letra:#fff;--s-f:var(--ac-sup-2);--s-t:var(--ac-texto-2)}
 
 /* ---- la foto, con el avance de su nivel alrededor y cómo va en la esquina */
@@ -276,6 +277,7 @@ html:root[data-zona='academia'] .pa-zona .glass-card>:is(h2,h3).flex>svg{box-siz
 .pa-materia small{display:block;margin-top:1px;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
 .pa-materia>svg{width:20px;height:20px;flex-shrink:0;color:var(--ac-tenue);transition:rotate .15s}
 .pa-materia[aria-expanded='true']>svg{rotate:90deg}
+.pa-materia .pa-anillo circle:last-child{stroke:var(--niv,var(--ac-dato))}
 .pa-materia .pa-anillo[data-aprobada] circle:last-child{stroke:var(--ac-bien-b)}
 
 /* ---- los avisos de su perfil y sus niveles en renglones */
@@ -299,6 +301,129 @@ html:root[data-zona='academia'] .pa-zona .glass-card>:is(h2,h3).flex>svg{box-siz
 .pa-acierto em{text-align:right;font:750 14px/17px var(--font-ac-ui);font-variant-numeric:tabular-nums}
 .pa-acierto .pa-barra{grid-column:1/-1;height:7px}
 
+/* ---- elegir qué se ve o una opción: sin línea; la elegida va llena */
+.pa-filtros{display:flex;gap:7px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pa-filtros::-webkit-scrollbar{display:none}
+.pa-filtro>svg{width:16px;height:16px;flex-shrink:0}
+.pa-filtro{display:inline-flex;height:40px;flex-shrink:0;align-items:center;gap:7px;border-radius:99px;background:var(--ac-sup);padding:0 14px;font:650 13.5px/1 var(--font-ac-ui);white-space:nowrap;color:var(--ac-texto);box-shadow:var(--pa-sombra);-webkit-tap-highlight-color:transparent}
+.pa-filtro>em{font-style:normal!important;border-radius:99px;background:var(--ac-sup-2);padding:3px 7px;font:750 11.5px/14px var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto-2)}
+/* las pestañas del sitio traen su propia forma (academia.css): aquí llevan la de los filtros */
+html[data-zona='academia'] .pa-filtros[role='tablist']{height:auto;justify-content:flex-start;border:0;border-radius:0;background:none}
+html[data-zona='academia'] .pa-filtro[role='tab']{border-radius:99px;padding:0 14px;font:650 13.5px/1 var(--font-ac-ui);letter-spacing:0;text-transform:none}
+html[data-zona='academia'] .pa-filtro[role='tab'][data-state='active']{background:var(--ac-pri)!important;color:#fff!important;box-shadow:none}
+.pa-filtro>em[data-aviso]{background:var(--ac-mal-b,#c8442e);color:#fff}
+.pa-filtro:is([aria-pressed='true'],[aria-checked='true'],[data-state='active']){background:var(--ac-pri);color:#fff;box-shadow:none}
+.pa-filtro:is([aria-pressed='true'],[aria-checked='true'],[data-state='active'])>em{background:#ffffff2e;color:#fff}
+.pa-filtro:focus-visible,.pa-opcion:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.glass-card .pa-filtro:not([aria-checked='true'],[aria-pressed='true']){background:var(--ac-sup-2);box-shadow:none}
+.glass-card .pa-filtros{margin:0 -14px;padding-inline:14px}
+.pa-modo[data-ancho]{display:grid;width:100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto}
+.pa-modo[data-ancho]>button{padding:0 9px}
+.pa-modo>button>em{margin-left:5px;font-style:normal;font-weight:750;font-variant-numeric:tabular-nums;opacity:.8}
+.pa-modo>button:is([aria-checked='true'],[aria-current='true']){background:var(--ac-sup);color:var(--ac-pri-texto);box-shadow:0 1px 4px #2b1a4029}
+
+/* una opción por renglón: qué es, cuántos son y, si es la elegida, su marca */
+.pa-opciones{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;border-radius:16px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:4px}
+.pa-opcion{position:relative;display:flex;width:100%;min-height:42px;align-items:center;gap:11px;border-radius:13px;padding:7px 12px 7px 10px;text-align:left;font:600 14px/18px var(--font-ac-ui);color:var(--ac-texto);-webkit-tap-highlight-color:transparent}
+.pa-opcion>i{display:flex;width:20px;height:20px;flex-shrink:0;align-items:center;justify-content:center;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ac-borde-f);color:transparent}
+.pa-opcion>i>svg{width:13px;height:13px}
+.pa-opcion>span{min-width:0;flex:1}
+.pa-opcion>em{font:750 13.5px/17px var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto-2)}
+.pa-opcion:is([aria-checked='true'],[aria-selected='true'],:has(input:checked)){background:var(--ac-sup);color:var(--ac-pri-texto);box-shadow:0 1px 3px #2b1a4026}
+.pa-opcion:is([aria-checked='true'],[aria-selected='true'],:has(input:checked))>i{background:var(--ac-pri);box-shadow:none;color:#fff}
+.pa-opcion[aria-checked='true']>em{color:inherit}
+.pa-opcion small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+
+/* ---- una materia: su aro, cómo va y, abierta, sus cifras y lo que se puede hacer */
+.pa-fila>.flex>.pa-materia{min-width:0;flex:1}
+.pa-materia .pa-estado{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font:650 12px/15px var(--font-ac-ui);color:var(--t-t,var(--ac-texto-2))}
+.pa-materia .pa-estado>svg{width:13px;height:13px;flex-shrink:0}
+.pa-materia>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;margin:0 3px;border-radius:15px;background:color-mix(in oklab,var(--niv,var(--ac-pri-texto)) 13%,var(--ac-sup));font:800 17px/1 var(--font-ac-ui);font-style:normal;color:var(--niv,var(--ac-pri-texto))}
+.pa-materia>i>svg{width:21px;height:21px}
+.pa-materia>i.pa-elige{width:26px;height:26px;margin:0 12px;border-radius:9px;background:none;box-shadow:inset 0 0 0 2px var(--ac-borde-f);color:transparent}
+.pa-materia>i.pa-elige>svg{width:17px;height:17px}
+[data-elegida] .pa-materia>i.pa-elige{background:var(--ac-pri);box-shadow:none;color:#fff}
+.pa-materia b>svg{display:inline-block;width:15px;height:15px;margin:-2px 0 0 5px;color:var(--ac-bien-b);vertical-align:middle}
+.pa-materia:disabled{opacity:.55}
+.pa-estados{display:flex;flex-wrap:wrap;gap:0 10px}
+.pa-fila [role='switch'][data-state='checked']{background:var(--ac-bien-b)}
+.pa-fila[data-elegida]{box-shadow:inset 0 0 0 2px var(--ac-pri),var(--pa-sombra)}
+.pa-abre{display:grid;gap:9px;padding:0 11px 12px}
+.pa-abre .pa-dato{background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));box-shadow:none}
+.pa-abre>p{font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-cabecera{display:flex;align-items:center;gap:11px}
+.pa-cabecera>i{display:flex;width:38px;height:38px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--t-f,var(--ac-pri-suave));color:var(--t-t,var(--ac-pri-texto))}
+.pa-cabecera>i>svg{width:20px;height:20px}
+.pa-cabecera>span:not(.pa-anillo){min-width:0;flex:1}
+.pa-cabecera>.pa-n{align-self:center}
+.pa-cabecera b{display:block;font:700 15px/19px var(--font-ac-titulo)}
+.pa-cabecera small{display:block;margin-top:1px;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-cabecera .pa-anillo>small{display:none}
+.pa-cabecera .pa-anillo[data-aprobada] circle:last-child{stroke:var(--ac-bien-b)}
+.pa-cabecera .pa-anillo[data-aprobada]>span{color:var(--ac-bien-t)}
+
+/* ---- lo que se puede hacer: suave, y el que toca, lleno */
+.pa-botones{display:flex;flex-wrap:wrap;gap:7px}
+.pa-boton{display:inline-flex;height:42px;flex:1 1 auto;align-items:center;justify-content:center;gap:7px;border-radius:13px;background:var(--ac-pri-suave);padding:0 13px;font:700 14px/1 var(--font-ac-ui);white-space:nowrap;color:var(--ac-pri-texto);-webkit-tap-highlight-color:transparent}
+.pa-boton>svg{width:17px;height:17px;flex-shrink:0}
+.pa-boton[data-principal]{background:linear-gradient(180deg,color-mix(in oklab,var(--ac-pri) 88%,#fff),var(--ac-pri));color:#fff;box-shadow:0 2px 0 var(--ac-pri-hondo)}
+.pa-boton[data-tono]{background:var(--t-f);color:var(--t-t)}
+.pa-boton[data-principal][data-tono='atender']{background:#b93a26;color:#fff;box-shadow:0 2px 0 #7d2415}
+.pa-boton[data-quieto]{background:none;color:var(--ac-texto-2)}
+.pa-boton:active{translate:0 1px}
+.pa-boton:disabled{opacity:.5;translate:none}
+.pa-boton:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+/* ---- los pendientes: su nota de un vistazo, «nada pendiente» y la ayuda que se abre */
+.pa-hueco .pa-hueco{background:var(--ac-sup)}
+.pa-puntos{display:flex;min-width:50px;flex-shrink:0;flex-direction:column;align-items:center;border-radius:14px;background:var(--t-f,var(--ac-sup-2));padding:6px 8px;color:var(--t-t,var(--ac-texto-2))}
+.pa-puntos>b{font:800 19px/20px var(--font-ac-ui);font-variant-numeric:tabular-nums}
+.pa-puntos>small{font:600 11px/13px var(--font-ac-ui)}
+.pa-vacio{display:flex;align-items:center;gap:9px;border-radius:16px;background:color-mix(in oklab,var(--ac-bien-f) 62%,var(--ac-sup));padding:11px 13px;font:600 14px/18px var(--font-ac-ui);color:var(--ac-bien-t)}
+.pa-vacio>svg{width:18px;height:18px;flex-shrink:0}
+.pa-ayuda{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-ayuda>summary{display:inline-flex;align-items:center;gap:5px;padding:5px 0;cursor:pointer;list-style:none;font-weight:650;color:var(--ac-pri-texto)}
+.pa-ayuda>summary::-webkit-details-marker{display:none}
+.pa-ayuda>summary>svg{width:15px;height:15px}
+
+/* ---- confirmar un cambio en el expediente (y las ventanas de aprobar) */
+.pa-confirma{border-radius:20px;background:color-mix(in oklab,var(--ac-pri) 9%,var(--ac-sup));padding:14px;box-shadow:0 14px 34px -14px #2b1a4080}
+.pa-confirma[data-tono='atender']{background:color-mix(in oklab,var(--ac-mal-b) 13%,var(--ac-sup))}
+.pa-confirmo{display:flex;align-items:flex-start;gap:12px;border-radius:16px;background:color-mix(in oklab,var(--ac-sup-2) 62%,var(--ac-sup));padding:14px;cursor:pointer;user-select:none;font:500 14px/19px var(--font-ac-ui);-webkit-tap-highlight-color:transparent}
+.pa-confirmo[data-si]{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.pa-confirmo:has(:focus-visible){outline:3px solid var(--ac-foco);outline-offset:1px}
+.pa-confirmo [role='switch'][data-state='checked']{background:#2b8a5e}
+.pa-marca-lista{display:flex;width:24px;height:24px;flex-shrink:0;align-items:center;justify-content:center;border-radius:99px;box-shadow:inset 0 0 0 2px var(--ac-borde-f);font:750 11.5px/1 var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-marca-lista[data-lista]{background:#2b8a5e;box-shadow:none;color:#fff}
+.pa-marca-lista>svg{width:14px;height:14px}
+
+/* los anuncios de la cartelera, en el panel: sin raya */
+.pa-lista>li>article{border-color:transparent;box-shadow:var(--pa-sombra)}
+
+/* ---- las prácticas: cada actividad con su acierto, y los pesos de la nota */
+.pa-actividad{display:flex;width:100%;align-items:center;gap:10px;padding:9px 0;text-align:left;-webkit-tap-highlight-color:transparent}
+.pa-actividad:focus-visible{border-radius:10px;outline:3px solid var(--ac-foco)}
+.pa-actividad>span:first-child{min-width:0;flex:1}
+.pa-actividad b{display:block;font:700 14px/18px var(--font-ac-ui)}
+.pa-actividad small{display:block;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-actividad>svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-tenue);transition:rotate .15s}
+.pa-actividad[aria-expanded='true']>svg{rotate:90deg}
+.pa-nota:not([data-tono]){background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.pa-entre>li+li{border-top:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent)}
+.pa-pesos>label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;font:600 14px/18px var(--font-ac-ui)}
+.pa-pesos input{width:76px;height:40px;flex-shrink:0;border:0;border-radius:12px;background:var(--ac-sup-2);padding:0 12px;text-align:right;font:750 16px/1 var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto)}
+.pa-pesos input:focus-visible{outline:3px solid var(--ac-foco)}
+
+/* ---- un alumno en una materia: la nota o lo que lleva, a la derecha */
+.pa-lleva{display:flex;flex-shrink:0;min-width:44px;flex-direction:column;align-items:flex-end;text-align:right}
+.pa-lleva b{font:800 16.5px/19px var(--font-ac-ui);font-variant-numeric:tabular-nums}
+.pa-lleva small{font:500 11px/14px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-lleva[data-tono] b{color:var(--t-t)}
+.pa-pie [data-tono]{color:var(--t-t);font-weight:700}
+.pa-falta{display:block;margin-top:2px;font:500 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-alli{display:inline-flex;grid-column:1/-1;justify-self:start;align-items:center;gap:5px;border-radius:9px;background:var(--t-f);padding:3px 9px 3px 7px;font:650 12px/16px var(--font-ac-ui);color:var(--t-t)}
+.pa-alli>svg{width:14px;height:14px;flex-shrink:0}
+
 @media (min-width:640px){
   .pa-perfil{padding:24px}
   .pa-perfil .pa-cabeza-nombre{font-size:30px;line-height:36px}
@@ -319,6 +444,7 @@ html:root[data-zona='academia'] .pa-zona .glass-card>:is(h2,h3).flex>svg{box-siz
   .pa-dato b{font-size:22px;line-height:26px}
   .pa-elegir>select{font-size:14px}
 }
+@media (min-width:640px){.pa-boton{flex:0 0 auto;padding:0 18px}.glass-card .pa-filtros{margin:0 -20px;padding-inline:20px}}
 @media (min-width:1024px){.pa-cuadros,.pa-semanas{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:768px){.pa-tablero{flex-wrap:wrap;margin:0;padding:0;overflow:visible}}
+@media (min-width:768px){.pa-tablero,.pa-filtros,.glass-card .pa-filtros{flex-wrap:wrap;margin:0;padding:0;overflow:visible}.pa-modo[data-ancho]{display:inline-grid;width:auto}.pa-modo[data-ancho]>button{padding:0 16px}}
 @media (prefers-reduced-motion:reduce){.pa-teja{transition:none}}

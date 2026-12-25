@@ -1,30 +1,23 @@
 // La sección «Materias» del panel de la academia: en un solo lugar, el seguimiento de cada materia (inscritos, en curso,
 // aprobadas, promedio y avance) y su revisión doctrinal (aprobada o por aprobar, con «Aprobar» en cada una y «Aprobar
-// varias»). Tarjetas grandes para el teléfono; en la computadora van de a dos. También la tarjeta de la declaración de fe.
+// varias»). También la tarjeta de la declaración de fe.
+// (24-dic-2026, pedido de Luis: que se vea «súper bien en el teléfono») Un renglón por materia con el aro de lo que llevan
+// sus alumnos; al tocarlo se abren sus cifras y lo que se puede hacer con ella. En la computadora van de a dos, ya abiertas.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, CheckCircle2, Clock, ScrollText, Search, ShieldCheck, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle, BookOpen, Check, ChevronRight, Clock, GraduationCap, MessageSquareWarning, ScrollText, Search, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import type { DireccionResumen } from "@shared/academia-direccion";
+import type { DireccionResumen, MateriaReporte } from "@shared/academia-direccion";
 import type { ContenidoLista, ContenidoResumen } from "@shared/academia-calidad";
 import { useContenido } from "@/components/academia/api";
 import { useArea } from "@/components/academia/area";
-import { SIN_BARRA } from "@/components/academia/direccion/tira";
-import { Medidor, fecha, numero } from "@/components/academia/seguimiento";
+import { AroCifra, DatoAlumno } from "@/components/academia/direccion/graficos-alumno";
+import { fecha, numero } from "@/components/academia/seguimiento";
 import { AprobarDeclaracion, AprobarMateria, AprobarVarias, QuitarDeclaracion, type MateriaParaAprobar } from "@/components/academia/panel-aprobar";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { contiene } from "@shared/buscar-texto";
 
-const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 export type VerMaterias = "aprobar" | "observaciones" | "mirar" | "alumnos" | "niveles" | "especialidades" | "todas";
-
-function EstadoDoctrinal({ c }: { c: ContenidoResumen | undefined }) {
-  if (!c) return null;
-  const CHIP = "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
-  if (c.aprobacion?.vigente) return <span className={`${CHIP} bg-ac-bien-f text-ac-bien-t`}><ShieldCheck className="w-3 h-3" aria-hidden="true" /> Aprobada</span>;
-  if (c.aprobacion) return <span className={`${CHIP} bg-ac-casi-f text-ac-casi-t`}><AlertTriangle className="w-3 h-3" aria-hidden="true" /> Cambió: aprobar otra vez</span>;
-  return <span className={`${CHIP} bg-muted`}><Clock className="w-3 h-3" aria-hidden="true" /> Por aprobar</span>;
-}
 
 /** La declaración de fe: su estado y el botón para aprobarla (en una ventana) o quitar la aprobación. */
 export function TarjetaDeclaracionSimple({ declaracion }: { declaracion: ContenidoLista["declaracion"] }) {
@@ -33,28 +26,67 @@ export function TarjetaDeclaracionSimple({ declaracion }: { declaracion: Conteni
   const a = declaracion.aprobacion;
   const vigente = !!a?.vigente;
   return (
-    <section id="contenido-declaracion" className={`glass-card p-4 sm:p-5 border scroll-mt-24 ${vigente ? "border-ac-bien-b/40" : "border-ac-casi-b/60"}`} data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
-      <div className="flex items-start gap-3">
-        {vigente ? <ShieldCheck className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <ScrollText className="w-6 h-6 text-ac-pri-texto shrink-0" aria-hidden="true" />}
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold">Declaración de fe · {vigente ? "aprobada" : a ? "su texto cambió" : "sin aprobar"}</p>
-          <p className="text-sm text-muted-foreground mt-0.5">
+    <section id="contenido-declaracion" className="glass-card p-3.5 sm:p-5 scroll-mt-24" data-testid="tarjeta-declaracion" data-estado={vigente ? "aprobada" : a ? "cambio" : "pendiente"}>
+      <div className="pa-cabecera" data-tono={vigente ? "bien" : "mirar"}>
+        <i aria-hidden="true">{vigente ? <ShieldCheck /> : <ScrollText />}</i>
+        <span>
+          <b>Declaración de fe · {vigente ? "aprobada" : a ? "su texto cambió" : "sin aprobar"}</b>
+          <small>
             {vigente
               ? `La aprobó ${a!.por} el ${fecha(a!.fecha)}. Los alumnos la ven como la declaración oficial.`
               : a
                 ? `La aprobó ${a.por} el ${fecha(a.fecha)}, pero su texto cambió después. Hay que aprobarla otra vez.`
                 : "Mientras no la apruebes, los alumnos la ven como borrador."}
-          </p>
-        </div>
+          </small>
+        </span>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {!vigente && <Button className="fire-btn-primary h-11 flex-1 sm:flex-none" onClick={() => setAprobar(true)} data-testid="declaracion-abrir-aprobar">{a ? "Aprobarla otra vez" : "Aprobar la declaración"}</Button>}
-        <Link href="/academia/declaracion-de-fe" className="flex-1 sm:flex-none"><Button variant="outline" className="h-11 w-full">Leerla</Button></Link>
-        {a && <Button variant="ghost" className="h-11" onClick={() => setQuitar(true)}>Quitar la aprobación</Button>}
+      <div className="pa-botones mt-3">
+        {!vigente && <button type="button" className="pa-boton" data-principal="" onClick={() => setAprobar(true)} data-testid="declaracion-abrir-aprobar">{a ? "Aprobarla otra vez" : "Aprobar la declaración"}</button>}
+        <Link href="/academia/declaracion-de-fe" className="pa-boton">Leerla</Link>
+        {a && <button type="button" className="pa-boton" data-quieto="" onClick={() => setQuitar(true)}>Quitar la aprobación</button>}
       </div>
       <AprobarDeclaracion abierto={aprobar} alCerrar={() => setAprobar(false)} cambio={!!a} />
       <QuitarDeclaracion abierto={quitar} alCerrar={() => setQuitar(false)} />
     </section>
+  );
+}
+
+/** Lo que espera en una materia: si falta aprobarla, si tiene observaciones o preguntas para mirar. */
+function QueEspera({ c }: { c: ContenidoResumen }) {
+  const vigente = !!c.aprobacion?.vigente;
+  if (vigente && !c.abiertas && !c.alertas) return null;
+  return (
+    <span className="pa-estados">
+      {!vigente && (c.aprobacion
+        ? <span className="pa-estado" data-tono="mirar"><AlertTriangle aria-hidden="true" /> Cambió: aprobar otra vez</span>
+        : <span className="pa-estado" data-tono="dato"><Clock aria-hidden="true" /> Por aprobar</span>)}
+      {c.abiertas > 0 && <span className="pa-estado" data-tono="mirar"><MessageSquareWarning aria-hidden="true" /> {c.abiertas} {c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}</span>}
+      {c.alertas > 0 && <span className="pa-estado">{c.alertas} {c.alertas === 1 ? "pregunta para mirar" : "preguntas para mirar"}</span>}
+    </span>
+  );
+}
+
+/** El renglón de una materia: lo que llevan sus alumnos en el aro, su nombre y lo que espera. */
+function CuerpoMateria({ m, c, eligiendo }: { m: MateriaReporte; c?: ContenidoResumen; eligiendo: boolean }) {
+  return (
+    <>
+      {eligiendo ? (
+        <i className="pa-elige" aria-hidden="true"><Check strokeWidth={3} /></i>
+      ) : m.inscritos > 0 ? (
+        <AroCifra pct={m.avance} nota="avance"><span className={m.avance === 100 ? "text-[11.5px]" : "text-[13px]"}>{m.avance}%</span></AroCifra>
+      ) : (
+        <i aria-hidden="true"><BookOpen /></i>
+      )}
+      <span>
+        <b>{m.titulo}{c?.aprobacion?.vigente && <><ShieldCheck aria-hidden="true" /><span className="sr-only"> · contenido aprobado</span></>}</b>
+        <small>
+          {m.inscritos > 0
+            ? <>{m.inscritos} {m.inscritos === 1 ? "inscrito" : "inscritos"} · {m.aprobadas} {m.aprobadas === 1 ? "la aprobó" : "la aprobaron"}</>
+            : "Sin alumnos todavía."}
+        </small>
+        {c && <QueEspera c={c} />}
+      </span>
+    </>
   );
 }
 
@@ -77,11 +109,12 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
     if (ver === "aprobar" && porAprobar.length === 0) setVer("todas");
   }, [contenido.data]);
   const [texto, setTexto] = useState("");
+  const telefono = useIsMobile();
+  const [abierta, setAbierta] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
   const [elegidas, setElegidas] = useState<Set<string>>(new Set());
   const [aprobarUna, setAprobarUna] = useState<MateriaParaAprobar | null>(null);
   const [aprobarVarias, setAprobarVarias] = useState(false);
-  const t = sinTildes(texto.trim());
   const lista = d.materias.filter(
     (m) =>
       (ver === "todas" ||
@@ -96,70 +129,69 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
                 : ver === "niveles"
                   ? !m.especialidad
                   : !!m.especialidad)) &&
-      (!t || sinTildes(`${m.titulo} ${m.grupo}`).includes(t)),
+      contiene(texto, m.titulo, m.grupo),
   );
   const grupos = [...new Set(lista.map((m) => m.grupo))];
   const paraAprobar = (id: string): MateriaParaAprobar => {
     const m = d.materias.find((x) => x.id === id)!;
     return { id, titulo: m.titulo, grupo: m.grupo, abiertas: porId.get(id)?.abiertas ?? 0 };
   };
-  const FILTROS: { id: VerMaterias; texto: string; si?: boolean }[] = [
-    { id: "aprobar", texto: `Por aprobar (${porAprobar.length})`, si: admin },
-    { id: "observaciones", texto: `Con observaciones (${conObservaciones.length})`, si: admin && (conObservaciones.length > 0 || ver === "observaciones") },
-    { id: "mirar", texto: `Preguntas para mirar (${paraMirar.length})`, si: admin && (paraMirar.length > 0 || ver === "mirar") },
-    { id: "alumnos", texto: `Con alumnos (${conAlumnos.length})` },
+  const FILTROS: { id: VerMaterias; texto: string; n?: number; si?: boolean }[] = [
+    { id: "aprobar", texto: "Por aprobar", n: porAprobar.length, si: admin },
+    { id: "observaciones", texto: "Con observaciones", n: conObservaciones.length, si: admin && (conObservaciones.length > 0 || ver === "observaciones") },
+    { id: "mirar", texto: "Preguntas para mirar", n: paraMirar.length, si: admin && (paraMirar.length > 0 || ver === "mirar") },
+    { id: "alumnos", texto: "Con alumnos", n: conAlumnos.length },
     { id: "niveles", texto: "Niveles" },
     { id: "especialidades", texto: "Especialidades" },
-    { id: "todas", texto: `Todas (${d.materias.length})` },
+    { id: "todas", texto: "Todas", n: d.materias.length },
   ];
   const elegibles = lista.filter((m) => pendiente(m.id));
-  const cambiarElegida = (id: string, si: boolean) => setElegidas((s) => { const n = new Set(s); if (si) n.add(id); else n.delete(id); return n; });
+  const cambiarElegida = (id: string) => setElegidas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const revision = contenido.data;
+  const revisadas = revision ? Math.round((100 * revision.aprobadas) / Math.max(1, revision.total)) : 0;
   return (
-    <div className="space-y-4 pb-24" data-testid="direccion-materias">
-      {admin && contenido.data && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TarjetaDeclaracionSimple declaracion={contenido.data.declaracion} />
-          <section className="glass-card p-4 sm:p-5" data-testid="resumen-revision">
-            <p className="font-semibold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Revisión doctrinal</p>
-            <p className="text-3xl font-semibold mt-2">{numero(contenido.data.aprobadas)} <span className="text-base font-normal text-muted-foreground">de {numero(contenido.data.total)} aprobadas</span></p>
-            <div className="mt-2"><Medidor valor={contenido.data.aprobadas} de={contenido.data.total} etiqueta={`${contenido.data.aprobadas} de ${contenido.data.total} materias aprobadas`} /></div>
+    <div className="space-y-3.5 pb-24" data-testid="direccion-materias">
+      {revision && admin && (
+        <div className="grid items-start gap-2.5 sm:grid-cols-2 sm:gap-3">
+          <TarjetaDeclaracionSimple declaracion={revision.declaracion} />
+          <section className="glass-card p-3.5 sm:p-5" data-testid="resumen-revision">
+            <div className="pa-cabecera">
+              <AroCifra pct={revisadas} aprobada={porAprobar.length === 0} nota=""><span className={revisadas === 100 ? "text-[11.5px]" : "text-[13px]"}>{revisadas}%</span></AroCifra>
+              <span>
+                <b>Revisión doctrinal</b>
+                <small>{numero(revision.aprobadas)} de {numero(revision.total)} aprobadas</small>
+              </span>
+            </div>
             {porAprobar.length > 0 && ver !== "aprobar" && (
-              <Button className="fire-btn-primary h-11 w-full mt-3" onClick={() => setVer("aprobar")} data-testid="ver-por-aprobar">Ver las {numero(porAprobar.length)} por aprobar</Button>
+              <div className="pa-botones mt-3"><button type="button" className="pa-boton" data-principal="" onClick={() => setVer("aprobar")} data-testid="ver-por-aprobar">Ver las {numero(porAprobar.length)} por aprobar</button></div>
             )}
           </section>
         </div>
       )}
 
-      <div className={`flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 ${SIN_BARRA}`} role="group" aria-label="Qué materias ver">
+      <div className="pa-filtros" role="group" aria-label="Qué materias ver">
         {FILTROS.filter((f) => f.si !== false).map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => { setVer(f.id); setEligiendo(false); setElegidas(new Set()); }}
-            aria-pressed={ver === f.id}
-            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${ver === f.id ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
-            data-testid={`materias-ver-${f.id}`}
-          >
-            {f.texto}
+          <button key={f.id} type="button" className="pa-filtro" onClick={() => { setVer(f.id); setEligiendo(false); setElegidas(new Set()); }} aria-pressed={ver === f.id} data-testid={`materias-ver-${f.id}`}>
+            {f.texto}{f.n != null && <em>{numero(f.n)}</em>}
           </button>
         ))}
       </div>
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-3.5 text-muted-foreground" aria-hidden="true" />
-          <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar una materia" className="pl-9 h-11 text-[16px]" aria-label="Buscar una materia" data-testid="materias-buscar" />
+          <Search className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar una materia" className="h-11 rounded-xl pl-9 text-[16px]" aria-label="Buscar una materia" data-testid="materias-buscar" />
         </div>
         {admin && elegibles.length > 1 && (
-          <Button variant={eligiendo ? "default" : "outline"} className={`h-11 ${eligiendo ? "fire-btn-primary" : ""}`} onClick={() => { setEligiendo((v) => !v); setElegidas(new Set()); }} data-testid="aprobar-varias">
-            {eligiendo ? "Terminar de elegir" : "Aprobar varias"}
-          </Button>
+          <button type="button" className="pa-boton h-11! flex-none!" data-principal={eligiendo ? "" : undefined} onClick={() => { setEligiendo((v) => !v); setElegidas(new Set()); }} data-testid="aprobar-varias">
+            <ShieldCheck aria-hidden="true" /> {eligiendo ? "Terminar de elegir" : "Aprobar varias"}
+          </button>
         )}
       </div>
       {eligiendo && (
-        <div className="flex flex-wrap items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span>Toca las materias que revisaste.</span>
-          <button type="button" className="underline" onClick={() => setElegidas(new Set(elegibles.map((m) => m.id)))}>Elegir las {elegibles.length} de esta lista</button>
-          {elegidas.size > 0 && <button type="button" className="underline" onClick={() => setElegidas(new Set())}>Quitar la elección</button>}
+          <button type="button" className="h-9 font-semibold text-ac-pri-texto underline" onClick={() => setElegidas(new Set(elegibles.map((m) => m.id)))}>Elegir las {elegibles.length} de esta lista</button>
+          {elegidas.size > 0 && <button type="button" className="h-9 underline" onClick={() => setElegidas(new Set())}>Quitar la elección</button>}
         </div>
       )}
 
@@ -176,66 +208,68 @@ export function PanelMaterias({ d, inicial }: { d: DireccionResumen; inicial?: V
                   : "Ninguna materia coincide."}
         </p>
       ) : (
-        grupos.map((g) => (
-          <section key={g} className="space-y-2">
-            <h3 className="data-label text-ac-pri-texto pt-1">{g}</h3>
-            <ul className="grid gap-3 md:grid-cols-2">
-              {lista.filter((m) => m.grupo === g).map((m) => {
-                const c = porId.get(m.id);
-                const pend = pendiente(m.id);
-                const elegible = eligiendo && pend;
-                const marcada = elegidas.has(m.id);
-                return (
-                  <li
-                    key={m.id}
-                    className={`glass-card p-4 border transition-colors ${marcada ? "border-ac-pri" : "border-transparent"} ${elegible ? "cursor-pointer" : ""}`}
-                    onClick={elegible ? () => cambiarElegida(m.id, !marcada) : undefined}
-                    data-testid={`tarjeta-materia-${m.id}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      {elegible && <Checkbox checked={marcada} onCheckedChange={(v) => cambiarElegida(m.id, v === true)} onClick={(e) => e.stopPropagation()} className="mt-1 h-5 w-5" aria-label={`Elegir ${m.titulo}`} />}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-semibold leading-snug">{m.titulo}</p>
-                          {admin && <EstadoDoctrinal c={c} />}
+        grupos.map((g) => {
+          const delGrupo = lista.filter((m) => m.grupo === g);
+          const nivel = delGrupo[0].especialidad ? undefined : delGrupo[0].nivel ?? undefined;
+          return (
+            <section key={g} className="pa" data-nivel={nivel}>
+              <h3 className="pa-grupo mb-2">{nivel && <i aria-hidden="true">{nivel}</i>}<b className="min-w-0 truncate">{g}</b><span>{numero(delGrupo.length)}</span></h3>
+              <ul className="grid items-start gap-[7px] md:grid-cols-2 md:gap-3">
+                {delGrupo.map((m) => {
+                  const c = admin ? porId.get(m.id) : undefined;
+                  const pend = pendiente(m.id);
+                  const marcada = elegidas.has(m.id);
+                  // quien solo consulta tiene un solo destino: en el teléfono el renglón lleva directo a los alumnos
+                  const directo = telefono && !admin;
+                  const seAbre = telefono && admin && !eligiendo;
+                  const seVe = !eligiendo && (!telefono || (seAbre && abierta === m.id));
+                  const alumnos = `${base}/materia/${m.id}`;
+                  return (
+                    <li key={m.id} className="pa-fila" data-elegida={eligiendo && marcada ? "" : undefined} data-testid={`tarjeta-materia-${m.id}`}>
+                      {eligiendo ? (
+                        <button type="button" role="checkbox" aria-checked={marcada} disabled={!pend} className="pa-materia" onClick={() => cambiarElegida(m.id)}><CuerpoMateria m={m} c={c} eligiendo={pend} /></button>
+                      ) : directo ? (
+                        <Link href={alumnos} className="pa-materia"><CuerpoMateria m={m} c={c} eligiendo={false} /><ChevronRight aria-hidden="true" /></Link>
+                      ) : seAbre ? (
+                        <button type="button" className="pa-materia" aria-expanded={abierta === m.id} onClick={() => setAbierta(abierta === m.id ? null : m.id)}><CuerpoMateria m={m} c={c} eligiendo={false} /><ChevronRight aria-hidden="true" /></button>
+                      ) : (
+                        <div className="pa-materia"><CuerpoMateria m={m} c={c} eligiendo={false} /></div>
+                      )}
+                      {seVe && (
+                        <div className="pa-abre">
+                          {m.inscritos > 0 && (
+                            <dl className="pa-datos">
+                              <DatoAlumno icono={Users} etiqueta="Inscritos" valor={numero(m.inscritos)} nota={`${m.enCurso} en curso`} />
+                              <DatoAlumno icono={GraduationCap} etiqueta="Promedio" valor={m.promedio != null ? String(m.promedio) : "—"} nota="de quienes la aprobaron" />
+                              <DatoAlumno icono={TrendingUp} etiqueta="Avance" valor={`${m.avance} %`} nota="de las lecciones" pct={m.avance} />
+                            </dl>
+                          )}
+                          {c && (
+                            <p>
+                              {c.lecciones} lecciones{c.aprobacion?.vigente ? <> · aprobada por {c.aprobacion.por} el {fecha(c.aprobacion.fecha)}</> : null}
+                            </p>
+                          )}
+                          <div className="pa-botones">
+                            <Link href={alumnos} className="pa-boton"><Users aria-hidden="true" /> Ver alumnos</Link>
+                            {admin && <Link href={`${base}/contenido/${m.id}`} className="pa-boton"><BookOpen aria-hidden="true" /> Contenido</Link>}
+                            {pend && <button type="button" className="pa-boton" data-principal="" onClick={() => setAprobarUna(paraAprobar(m.id))} data-testid={`aprobar-${m.id}`}><ShieldCheck aria-hidden="true" /> Aprobar</button>}
+                          </div>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">{m.grupo}{c ? ` · ${c.lecciones} lecciones` : ""}</p>
-                        {m.inscritos > 0 ? (
-                          <div className="mt-2.5">
-                            <Medidor valor={m.avance} etiqueta={`${m.titulo}: avance medio de ${m.avance} %`} />
-                            <p className="text-xs mt-1.5"><Users className="w-3.5 h-3.5 inline -mt-0.5 mr-1" aria-hidden="true" />{m.inscritos} {m.inscritos === 1 ? "inscrito" : "inscritos"} · {m.enCurso} en curso · {m.aprobadas} {m.aprobadas === 1 ? "aprobada" : "aprobadas"}{m.promedio != null ? ` · promedio ${m.promedio}` : ""} · avance {m.avance} %</p>
-                          </div>
-                        ) : (
-                          <p className="text-xs mt-2 text-muted-foreground">Sin alumnos todavía.</p>
-                        )}
-                        {admin && c && (c.abiertas > 0 || c.alertas > 0) && (
-                          <p className="text-xs mt-1.5 text-ac-pri-texto">
-                            {[c.abiertas ? `${c.abiertas} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : "", c.alertas ? `${c.alertas} ${c.alertas === 1 ? "pregunta para mirar" : "preguntas para mirar"}` : ""].filter(Boolean).join(" · ")}
-                          </p>
-                        )}
-                        {admin && c?.aprobacion?.vigente && <p className="text-xs mt-1.5 text-muted-foreground flex items-center gap-1"><CheckCircle2 className="w-3 h-3" aria-hidden="true" /> {c.aprobacion.por} · {fecha(c.aprobacion.fecha)}</p>}
-                        {!eligiendo && (
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <Link href={`${base}/materia/${m.id}`}><Button size="sm" variant="outline" className="h-10 px-4">Ver alumnos</Button></Link>
-                            {admin && <Link href={`${base}/contenido/${m.id}`}><Button size="sm" variant="outline" className="h-10 px-4">Contenido</Button></Link>}
-                            {pend && <Button size="sm" className="fire-btn-primary h-10 px-4" onClick={() => setAprobarUna(paraAprobar(m.id))} data-testid={`aprobar-${m.id}`}>Aprobar</Button>}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })
       )}
 
       {eligiendo && elegidas.size > 0 && (
         <div className="fixed inset-x-0 bottom-[4.75rem] md:bottom-4 z-40 px-4">
-          <div className="max-w-md mx-auto glass-card border border-ac-pri/50 p-3 flex items-center gap-3 shadow-xl">
-            <span className="flex-1 text-sm font-medium">{elegidas.size} {elegidas.size === 1 ? "elegida" : "elegidas"}</span>
-            <Button className="fire-btn-primary h-11" onClick={() => setAprobarVarias(true)} data-testid="aprobar-elegidas">Aprobar {elegidas.size}</Button>
+          <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-card p-2.5 pl-4 shadow-[0_10px_34px_-8px_#2b1a40a6,0_0_0_1px_#2b1a4014]">
+            <span className="flex-1 text-sm font-bold">{elegidas.size} {elegidas.size === 1 ? "elegida" : "elegidas"}</span>
+            <button type="button" className="pa-boton flex-none!" data-principal="" onClick={() => setAprobarVarias(true)} data-testid="aprobar-elegidas">Aprobar {elegidas.size}</button>
           </div>
         </div>
       )}

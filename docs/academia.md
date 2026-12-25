@@ -617,8 +617,8 @@ la campana. Lo suyo lo gestiona solo la Administración, y queda marcado en el h
   (`reconsiderarMateria`, nivel y especialidad, con el certificado emitido o revocado). El ajuste se puede quitar. El
   alumno ve en su materia qué parte se ajustó y el motivo (`MateriaDetalle.ajustes`). La materia aprobada por suficiencia
   o convalidación tiene la nota fija (`viaFija`).
-- **La convalidación:** aprueba la materia con su nota (70 a 100), `via = 'convalidada'`, con su certificado; se puede
-  cambiar la nota o quitarla (el certificado se revoca y vuelve a contar lo cursado). Avisa si pasa el tope de los
+- **La convalidación:** aprueba la materia con su nota (70 a 100), `via = 'convalidada'`, con su insignia; se puede
+  cambiar la nota o quitarla (vuelve a contar lo cursado y, si tenía certificado de antes del 23-nov, se revoca). Avisa si pasa el tope de los
   Niveles 3 a 5, sin impedirlo.
 - **Los exámenes:** quitar la espera del final (y el repaso obligatorio), reiniciar sus fallos, dar un intento más en
   las pruebas con tope (mini pruebas, escrito breve, suficiencia y trabajo final: `academia_pruebas.extra`, hasta 5) y

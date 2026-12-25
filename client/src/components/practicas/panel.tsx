@@ -1,13 +1,18 @@
 // «Prácticas» en el panel de la academia (server/academia-practicas.ts): el estado de cada materia, si sus prácticas
 // cuentan en la nota, los pesos de la nota por nivel, quién necesita ayuda y, por materia, cada actividad con qué tan
 // clara es (el acierto y el error más elegido), su contenido para la revisión doctrinal y el botón para probarla.
+// (24-dic-2026, pedido de Luis: que se vea «súper bien en el teléfono») En tres partes, un renglón por materia con su
+// interruptor al lado; las piezas son las de los alumnos (academia/direccion/alumnos.css).
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Download, Eye, Flame, LifeBuoy, Play, Save, Scale } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Download, Flame, LifeBuoy, Play, Save, Scale, Search } from "lucide-react";
 import { NOMBRE_COMPONENTE, type Pesos } from "@shared/academia-base";
+import { contiene } from "@shared/buscar-texto";
 import { NOMBRE_PIEZA, type Pieza } from "@shared/practicas";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { AroCifra, FotoAlumno, TituloParte } from "@/components/academia/direccion/graficos-alumno";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 
@@ -89,46 +94,51 @@ export function DetallePracticas({ id, volver }: { id: string; volver?: () => vo
   if (!q.data) return <p>{q.error?.message ?? "No se pudo cargar."}</p>;
   const d = q.data;
   return (
-    <div className="space-y-4" data-testid="practicas-materia">
-      {volver && <button type="button" onClick={volver} className="text-sm text-ac-texto-2 hover:underline inline-flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Todas las materias</button>}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 className="font-display text-2xl font-bold">{d.materia.titulo}</h3>
-          <p className="text-sm text-ac-texto-2">{d.config.completa ? (d.config.cuenta ? `Cuenta en la nota desde el ${fecha(d.config.desde)}` : "Completa, pero no cuenta en la nota") : "Todavía no tiene la práctica de todas sus lecciones"}</p>
+    <div className="pa pa-zona space-y-3" data-nivel={d.materia.nivel ?? undefined} data-testid="practicas-materia">
+      {volver && <button type="button" onClick={volver} className="pa-boton h-10! flex-none! w-fit!"><ArrowLeft aria-hidden="true" /> Todas las materias</button>}
+      <section className="glass-card p-3.5 sm:p-5">
+        <div className="pa-cabecera">
+          <i aria-hidden="true"><Flame /></i>
+          <span>
+            <b>{d.materia.titulo}</b>
+            <small>{d.config.completa ? (d.config.cuenta ? `Cuenta en la nota desde el ${fecha(d.config.desde)}` : "Completa, pero no cuenta en la nota") : "Todavía no tiene la práctica de todas sus lecciones"}</small>
+          </span>
         </div>
-        <a href={`/api/academia/direccion/practicas/materia/${encodeURIComponent(d.materia.id)}/resultados.csv`} download className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-ac-borde text-sm font-semibold hover:border-ac-pri"><Download className="w-4 h-4" /> Planilla de resultados</a>
-      </div>
-      {d.mision && <p className="text-sm rounded-2xl bg-ac-sup-2/40 p-3"><strong>Misión:</strong> {d.mision.titulo}. {d.mision.intro}</p>}
+        {d.mision && <p className="pa-hueco mt-3 text-sm"><strong>Misión:</strong> {d.mision.titulo}. {d.mision.intro}</p>}
+        <div className="pa-botones mt-3"><a href={`/api/academia/direccion/practicas/materia/${encodeURIComponent(d.materia.id)}/resultados.csv`} download className="pa-boton"><Download aria-hidden="true" /> Planilla de resultados</a></div>
+      </section>
       {d.lecciones.map((l) => (
-        <div key={l.id} className="rounded-2xl border border-ac-borde p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-bold">Lección {l.n}: {l.titulo}</p>
+        <section key={l.id} className="glass-card p-3.5 sm:p-5">
+          <div className="pa-cabecera">
+            <span className="pa-n flex-none!" aria-hidden="true">{l.n}</span>
+            <span><b><span className="sr-only">Lección {l.n}: </span>{l.titulo}</b>{l.actividades.length === 0 && <small>Sin práctica todavía.</small>}</span>
             {l.actividades.length > 0 && (
-              <Link href={`/academia/practica/${l.id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-ac-pri text-white text-sm font-semibold" data-testid={`probar-${l.id}`}><Play className="w-4 h-4" /> Probar como alumno</Link>
+              <Link href={`/academia/practica/${l.id}`} className="pa-boton h-9! flex-none! px-3!" title="Probar como alumno" aria-label={`Probar como alumno: ${l.titulo}`} data-testid={`probar-${l.id}`}><Play aria-hidden="true" /> Probar</Link>
             )}
           </div>
-          {l.actividades.length === 0 ? (
-            <p className="text-sm text-ac-texto-2 mt-2">Sin práctica todavía.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-border">
+          {l.actividades.length > 0 && (
+            <ul className="pa-entre mt-1.5">
               {l.actividades.map((a) => {
                 const clave = `${l.id}:${a.id}`;
+                const ver = abierta === clave;
                 return (
-                  <li key={a.id} className="py-2.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                      <span className="rounded-full bg-ac-oro/15 px-2 py-0.5 text-xs font-bold">{NOMBRE_PIEZA[a.pieza]}</span>
-                      <span className="flex-1 min-w-[180px] text-ac-texto-2">Objetivo {a.objetivo + 1}: {l.objetivos[a.objetivo]}</span>
-                      <span>{a.respuestas} {a.respuestas === 1 ? "respuesta" : "respuestas"}</span>
-                      <span className={a.acierto == null ? "text-ac-texto-2" : a.acierto < 50 ? "text-ac-mal-t font-bold" : a.acierto < 70 ? "text-ac-casi-t font-semibold" : "text-ac-bien-t  font-semibold"}>{a.acierto == null ? "—" : `${a.acierto} % de acierto`}</span>
-                      <button type="button" onClick={() => setAbierta(abierta === clave ? null : clave)} className="inline-flex items-center gap-1 text-ac-pri-texto font-semibold"><Eye className="w-4 h-4" /> {abierta === clave ? "Ocultar" : `Ver las ${a.versiones} versiones`}</button>
-                    </div>
+                  <li key={a.id}>
+                    <button type="button" className="pa-actividad" onClick={() => setAbierta(ver ? null : clave)} aria-expanded={ver} title={ver ? "Ocultar" : `Ver las ${a.versiones} versiones`}>
+                      <span>
+                        <b>{NOMBRE_PIEZA[a.pieza]}</b>
+                        <small>Objetivo {a.objetivo + 1}: {l.objetivos[a.objetivo]}</small>
+                        <small>{a.respuestas} {a.respuestas === 1 ? "respuesta" : "respuestas"} · {a.versiones} versiones</small>
+                      </span>
+                      <span className="pa-nota" data-tono={a.acierto == null ? undefined : a.acierto < 50 ? "atender" : a.acierto < 70 ? "mirar" : "bien"}>{a.acierto == null ? "—" : <>{a.acierto} %<span className="sr-only"> de acierto</span></>}</span>
+                      <ChevronRight aria-hidden="true" />
+                    </button>
                     {a.errado?.texto && (
-                      <p className="text-xs mt-1 text-ac-mal-t ">El error más elegido ({a.errado.veces} {a.errado.veces === 1 ? "vez" : "veces"}): {a.errado.texto}</p>
+                      <p className="-mt-1 pb-2.5 text-xs text-ac-mal-t">El error más elegido ({a.errado.veces} {a.errado.veces === 1 ? "vez" : "veces"}): {a.errado.texto}</p>
                     )}
-                    {abierta === clave && (
-                      <div className="mt-2 grid gap-2">
+                    {ver && (
+                      <div className="grid gap-2 pb-3">
                         {a.contenido.map((v, k) => (
-                          <div key={k} className="rounded-xl bg-ac-sup-2/30 p-3 text-sm">
+                          <div key={k} className="pa-hueco text-sm">
                             <p className="text-xs font-bold mb-1">Versión {k + 1}</p>
                             <VersionLegible pieza={a.pieza} v={v} />
                           </div>
@@ -140,7 +150,7 @@ export function DetallePracticas({ id, volver }: { id: string; volver?: () => vo
               })}
             </ul>
           )}
-        </div>
+        </section>
       ))}
     </div>
   );
@@ -150,6 +160,7 @@ function EditorPesos({ nivel, p, alGuardar }: { nivel: string; p: { actual: Peso
   const { toast } = useToast();
   const [v, setV] = useState<Pesos>(p.actual);
   const [guardando, setGuardando] = useState(false);
+  const [abierto, setAbierto] = useState(false);
   const claves = (Object.keys(p.base) as (keyof Pesos)[]).filter((k) => p.sin[k] > 0 || k === "practicas");
   const suma = claves.reduce((a, k) => a + (Number(v[k]) || 0), 0);
   const enviar = async (restablecer = false) => {
@@ -166,23 +177,33 @@ function EditorPesos({ nivel, p, alGuardar }: { nivel: string; p: { actual: Peso
     }
   };
   return (
-    <div className="rounded-2xl border border-ac-borde p-3">
-      <p className="font-bold text-sm mb-2">{nivel === "3" ? "Niveles 3 a 5 y especialidades: Nivel 3" : `Nivel ${nivel}`}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {claves.map((k) => (
-          <label key={k} className="text-xs flex items-center justify-between gap-2">
-            <span>{NOMBRE_COMPONENTE[k]}</span>
-            <input type="number" min={0} max={100} value={v[k]} onChange={(e) => setV({ ...v, [k]: Math.round(Number(e.target.value)) })} className="w-16 h-9 rounded-lg border border-ac-borde bg-ac-fondo px-2 text-right text-sm" aria-label={`${NOMBRE_COMPONENTE[k]}, Nivel ${nivel}`} />
-          </label>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className={`text-xs font-semibold ${suma === 100 ? "text-ac-bien-t " : "text-ac-mal-t"}`}>Suman {suma}</span>
-        <span className="flex-1" />
-        <button type="button" onClick={() => enviar(true)} disabled={guardando} className="h-9 px-3 rounded-full text-xs border border-ac-borde">Los de siempre</button>
-        <button type="button" onClick={() => enviar()} disabled={guardando || suma !== 100} className="h-9 px-3 rounded-full text-xs bg-ac-pri text-white font-semibold disabled:opacity-50 inline-flex items-center gap-1"><Save className="w-3.5 h-3.5" /> Guardar</button>
-      </div>
-    </div>
+    <li className="pa pa-fila" data-nivel={nivel}>
+      <button type="button" className="pa-materia" aria-expanded={abierto} onClick={() => setAbierto((x) => !x)}>
+        <i aria-hidden="true">{nivel}</i>
+        <span>
+          <b>{nivel === "3" ? "Niveles 3 a 5 y especialidades: Nivel 3" : `Nivel ${nivel}`}</b>
+          {!abierto && <small>{claves.filter((k) => p.actual[k] > 0).map((k) => <span key={k} className="mr-2.5 inline-block">{NOMBRE_COMPONENTE[k]} <strong className="text-ac-texto">{p.actual[k]}</strong></span>)}</small>}
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </button>
+      {abierto && (
+        <div className="pa-abre">
+          <div className="pa-pesos">
+            {claves.map((k) => (
+              <label key={k}>
+                <span>{NOMBRE_COMPONENTE[k]}</span>
+                <input type="number" inputMode="numeric" min={0} max={100} value={v[k]} onChange={(e) => setV({ ...v, [k]: Math.round(Number(e.target.value)) })} aria-label={`${NOMBRE_COMPONENTE[k]}, Nivel ${nivel}`} />
+              </label>
+            ))}
+          </div>
+          <p className="flex justify-end"><span className="pa-nota" data-tono={suma === 100 ? "bien" : "atender"}>Suman {suma}</span></p>
+          <div className="pa-botones">
+            <button type="button" className="pa-boton" onClick={() => enviar(true)} disabled={guardando}>Los de siempre</button>
+            <button type="button" className="pa-boton" data-principal="" onClick={() => enviar()} disabled={guardando || suma !== 100}><Save aria-hidden="true" /> Guardar</button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -192,6 +213,9 @@ export function PanelPracticas({ enlaceAlumno }: { enlaceAlumno?: (id: number) =
   const q = useQuery<Resumen, ErrorAcademia>({ queryKey: ["practicas", "panel"], queryFn: () => pedir("GET", "/api/academia/direccion/practicas") });
   // (con `&pmateria=` en la dirección se abre directo esa materia)
   const [materia, setMateria] = useState<string | null>(() => new URLSearchParams(window.location.search).get("pmateria"));
+  const [parte, setParte] = useState<"materias" | "ayuda" | "pesos">("materias");
+  const [texto, setTexto] = useState("");
+  const [grupo, setGrupo] = useState<string | null>(null);
   if (materia) return <DetallePracticas id={materia} volver={() => setMateria(null)} />;
   if (q.isLoading) return <p className="text-ac-texto-2">Cargando…</p>;
   if (!q.data) return <p>{q.error?.message ?? "No se pudo cargar."}</p>;
@@ -205,59 +229,110 @@ export function PanelPracticas({ enlaceAlumno }: { enlaceAlumno?: (id: number) =
       toast({ title: "No se pudo cambiar", description: e?.message, variant: "destructive" });
     }
   };
+  // de entrada, las que ya tienen alumnos (son más de cien materias); buscar mira en todas
+  const conAlumnos = d.materias.filter((f) => f.alumnos > 0).length;
+  const verGrupo = grupo ?? (conAlumnos ? "alumnos" : "todas");
+  const deGrupo = (f: Fila, g: string) => g === "todas" || (g === "alumnos" ? f.alumnos > 0 : g === "especialidades" ? !f.nivel : f.nivel === Number(g));
+  const FILTROS = [
+    { id: "alumnos", texto: "Con alumnos" },
+    ...[1, 2, 3, 4, 5].map((n) => ({ id: String(n), texto: `Nivel ${n}` })),
+    { id: "especialidades", texto: "Especialidades" },
+    { id: "todas", texto: "Todas" },
+  ].map((x) => ({ ...x, n: d.materias.filter((f) => deGrupo(f, x.id)).length })).filter((x) => x.n > 0);
+  const lista = d.materias.filter((f) => (texto.trim() ? contiene(texto, f.titulo) : deGrupo(f, verGrupo)));
+  const grupos = [...new Set(lista.map((f) => f.nivel))];
   return (
-    <div className="space-y-8 pb-20" data-testid="panel-practicas">
-      <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Flame className="w-5 h-5 text-ac-fuego" /> Las prácticas de cada materia</h2>
-        <p className="text-sm text-ac-texto-2 mt-1">Cuando una materia tiene la práctica de todas sus lecciones, sus prácticas pueden entrar en la nota de quien la empiece desde ese día.</p>
-        <div className="mt-3 grid gap-2">
-          {d.materias.map((f) => (
-            <div key={f.id} className="rounded-2xl border border-ac-borde p-3 flex flex-wrap items-center gap-3" data-testid={`practicas-fila-${f.id}`}>
-              <button type="button" onClick={() => setMateria(f.id)} className="flex-1 min-w-[200px] text-left">
-                <span className="block font-semibold">{f.titulo}</span>
-                <span className="block text-xs text-ac-texto-2">
-                  {f.conPractica} de {f.lecciones} lecciones con práctica · {f.alumnos} {f.alumnos === 1 ? "alumno" : "alumnos"} · {f.intentos} intentos{f.promedio != null ? ` · promedio ${f.promedio}` : ""}
-                </span>
-              </button>
-              {f.completa ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={f.cuenta} onCheckedChange={(v) => void cambiarCuenta(f, v)} aria-label={`Que las prácticas de ${f.titulo} cuenten en la nota`} />
-                  {f.cuenta ? `En la nota desde el ${fecha(f.desde)}` : "No cuenta en la nota"}
-                </label>
-              ) : (
-                <span className="text-xs text-ac-texto-2">En preparación</span>
-              )}
-              <button type="button" onClick={() => setMateria(f.id)} className="h-9 px-3 rounded-full border border-ac-borde text-sm font-semibold hover:border-ac-pri">Ver</button>
+    <div className="space-y-3.5 pb-20" data-testid="panel-practicas">
+      <div className="pa-modo" data-ancho="" role="group" aria-label="Qué ver de las prácticas">
+        <button type="button" aria-pressed={parte === "materias"} onClick={() => setParte("materias")} data-testid="practicas-parte-materias">Materias</button>
+        <button type="button" aria-pressed={parte === "ayuda"} onClick={() => setParte("ayuda")} data-testid="practicas-parte-ayuda">Necesitan ayuda<em>{d.ayuda.length}</em></button>
+        <button type="button" aria-pressed={parte === "pesos"} onClick={() => setParte("pesos")} data-testid="practicas-parte-pesos">Pesos</button>
+      </div>
+
+      {parte === "materias" && (
+        <section className="space-y-3.5" aria-label="Las prácticas de cada materia">
+          <p className="text-[13px] leading-[18px] text-ac-texto-2">Cuando una materia tiene la práctica de todas sus lecciones, sus prácticas pueden entrar en la nota de quien la empiece desde ese día.</p>
+          {d.materias.length > 12 && (
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-ac-texto-2" aria-hidden="true" />
+              <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar una materia" aria-label="Buscar una materia" className="h-11 rounded-xl pl-9 text-[16px]" data-testid="practicas-buscar" />
             </div>
-          ))}
-        </div>
-      </section>
+          )}
+          {!texto.trim() && FILTROS.length > 2 && (
+            <div className="pa-filtros" role="group" aria-label="Qué materias ver">
+              {FILTROS.map((x) => (
+                <button key={x.id} type="button" className="pa-filtro" aria-pressed={verGrupo === x.id} onClick={() => setGrupo(x.id)} data-testid={`practicas-ver-${x.id}`}>{x.texto}<em>{x.n}</em></button>
+              ))}
+            </div>
+          )}
+          {lista.length === 0 && <p className="glass-card p-6 text-center text-sm text-ac-texto-2">Ninguna materia coincide.</p>}
+          {grupos.map((nivel) => {
+            const delGrupo = lista.filter((f) => f.nivel === nivel);
+            return (
+              <section key={nivel ?? 0} className="pa" data-nivel={nivel ?? undefined}>
+                <h3 className="pa-grupo mb-2">{nivel && <i aria-hidden="true">{nivel}</i>}<b className="min-w-0 truncate">{nivel ? `Nivel ${nivel}` : "Especialidades"}</b><span>{delGrupo.length}</span></h3>
+                <ul className="grid gap-[7px] md:grid-cols-2 md:gap-3">
+                  {delGrupo.map((f) => (
+                    <li key={f.id} className="pa-fila" data-testid={`practicas-fila-${f.id}`}>
+                      <div className="flex items-center">
+                        <button type="button" onClick={() => setMateria(f.id)} className="pa-materia">
+                          {f.promedio != null ? <AroCifra pct={f.promedio} nota="promedio">{f.promedio}</AroCifra> : <i aria-hidden="true"><Flame /></i>}
+                          <span>
+                            <b>{f.titulo}</b>
+                            <small>{f.alumnos} {f.alumnos === 1 ? "alumno" : "alumnos"} · {f.intentos} intentos</small>
+                            {!f.completa
+                              ? <small>En preparación: {f.conPractica} de {f.lecciones} lecciones con práctica</small>
+                              : f.cuenta
+                                ? <span className="pa-estado" data-tono="bien"><Check strokeWidth={3} aria-hidden="true" /> {`En la nota desde el ${fecha(f.desde)}`}</span>
+                                : <span className="pa-estado">No cuenta en la nota</span>}
+                          </span>
+                        </button>
+                        {f.completa && <span className="shrink-0 py-3 pr-3"><Switch checked={f.cuenta} onCheckedChange={(v) => void cambiarCuenta(f, v)} aria-label={`Que las prácticas de ${f.titulo} cuenten en la nota`} /></span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </section>
+      )}
 
-      <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><Scale className="w-5 h-5 text-ac-fuego" /> Los pesos de la nota con prácticas</h2>
-        <p className="text-sm text-ac-texto-2 mt-1">Valen para quien empieza una materia con todas sus prácticas. Deben sumar 100.</p>
-        <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {["1", "2", "3", "4", "5"].map((n) => d.pesos[n] && <EditorPesos key={n} nivel={n} p={d.pesos[n]} alGuardar={() => void qc.invalidateQueries({ queryKey: ["practicas", "panel"] })} />)}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="font-display text-xl font-bold flex items-center gap-2"><LifeBuoy className="w-5 h-5 text-ac-fuego" /> Necesitan ayuda</h2>
-        <p className="text-sm text-ac-texto-2 mt-1">Quien falló tres veces seguidas el mismo objetivo.</p>
-        {d.ayuda.length === 0 ? (
-          <p className="mt-2 text-sm">Nadie por ahora.</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-border rounded-2xl border border-ac-borde">
-            {d.ayuda.map((a, k) => (
-              <li key={k} className="p-3 text-sm">
-                {enlaceAlumno ? <Link href={enlaceAlumno(a.userId)} className="font-semibold hover:underline">{a.nombre}</Link> : <span className="font-semibold">{a.nombre}</span>}
-                <span className="text-ac-texto-2"> · {a.materia} · {a.leccion}</span>
-                <span className="block text-xs mt-0.5">Objetivo: {a.objetivo} ({a.fallos} fallos seguidos)</span>
-              </li>
-            ))}
+      {parte === "pesos" && (
+        <section className="space-y-3">
+          <div className="px-0.5">
+            <TituloParte icono={Scale}>Los pesos de la nota con prácticas</TituloParte>
+            <p className="-mt-1 text-[13px] leading-[18px] text-ac-texto-2">Valen para quien empieza una materia con todas sus prácticas. Deben sumar 100.</p>
+          </div>
+          <ul className="grid items-start gap-[7px] md:grid-cols-2 md:gap-3">
+            {["1", "2", "3", "4", "5"].map((n) => d.pesos[n] && <EditorPesos key={n} nivel={n} p={d.pesos[n]} alGuardar={() => void qc.invalidateQueries({ queryKey: ["practicas", "panel"] })} />)}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
+
+      {parte === "ayuda" && (
+        <section className="glass-card p-3.5 sm:p-5">
+          <TituloParte icono={LifeBuoy}>Necesitan ayuda</TituloParte>
+          <p className="-mt-1 text-[13px] leading-[18px] text-ac-texto-2">Quien falló tres veces seguidas el mismo objetivo.</p>
+          {d.ayuda.length === 0 ? (
+            <p className="mt-2 text-sm">Nadie por ahora.</p>
+          ) : (
+            <ul className="pa-hechos mt-1">
+              {d.ayuda.map((a, k) => (
+                <li key={k} className="relative">
+                  <FotoAlumno nombre={a.nombre} foto={null} className="h-10 w-10 text-sm" />
+                  <span className="min-w-0 flex-1">
+                    {enlaceAlumno ? <Link href={enlaceAlumno(a.userId)} className="font-bold after:absolute after:inset-0 after:content-['']">{a.nombre}</Link> : <span className="font-bold">{a.nombre}</span>}
+                    <small>{a.materia} · {a.leccion}</small>
+                    <small>Objetivo: {a.objetivo}</small>
+                  </span>
+                  <span className="pa-nota" data-tono="mirar" title="Fallos seguidos">{a.fallos} fallos</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

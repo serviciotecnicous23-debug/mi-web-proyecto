@@ -274,7 +274,8 @@ Cuando todas las lecciones de una materia tienen práctica, la materia queda **c
 
 ## 5. El panel
 
-`/admin/academia?tab=practicas` (con `&pmateria=<id>` abre una materia):
+`/admin/academia?tab=practicas` (con `&pmateria=<id>` abre una materia). Va en tres partes: **Materias** (empieza por las que
+tienen alumnos, con buscador), **Necesitan ayuda** y **Pesos**.
 
 - el estado de cada materia (lecciones con práctica, alumnos, intentos, promedio) y el interruptor «en la nota»;
 - los pesos de la nota con prácticas, por nivel;

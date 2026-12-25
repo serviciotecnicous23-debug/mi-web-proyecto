@@ -317,9 +317,10 @@ export function TablaAvance({ materias, conCertificado = true, propio = false, a
 
 /** Los niveles completos y los certificados de un alumno (para su expediente, `propio`, y para la Dirección académica). */
 export function NivelesYCertificados({ d, propio = false, sinCertificados = false }: { d: AlumnoDetalle; propio?: boolean; sinCertificados?: boolean }) {
+  const caja = propio ? "glass-card p-5" : "glass-card p-3.5 sm:p-5"; // (en el panel, como las demás tarjetas de la ficha)
   return (
-    <div className={`grid gap-5 ${sinCertificados ? "" : "md:grid-cols-2"}`}>
-      <section className="glass-card p-5">
+    <div className={`grid ${propio ? "gap-5" : "gap-3 sm:gap-4"} ${sinCertificados ? "" : "md:grid-cols-2"}`}>
+      <section className={caja}>
         <h3 className="font-semibold mb-3 flex items-center gap-2"><GraduationCap className="w-4 h-4 text-ac-pri-texto" /> Niveles</h3>
         {d.niveles.filter((n) => n.completado).length === 0 ? (
           <p className="text-sm text-muted-foreground">{propio ? "Todavía no completaste ningún nivel." : "Todavía no completó ningún nivel."}</p>
@@ -334,7 +335,7 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
           </ul>
         )}
       </section>
-      {!sinCertificados && <section className="glass-card p-5">
+      {!sinCertificados && <section className={caja}>
         <h3 className="font-semibold mb-3 flex items-center gap-2"><Award className="w-4 h-4 text-ac-pri-texto" /> Certificados</h3>
         {d.certificados.length === 0 ? (
           <p className="text-sm text-muted-foreground">{propio ? "Todavía no tienes certificados." : "Todavía no tiene certificados."}</p>

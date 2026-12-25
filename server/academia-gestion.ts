@@ -4,7 +4,7 @@
  * queda en el historial (audit_log, entity_type «academia») y le llega al alumno en la campana:
  * - ajustar la nota de una parte de una materia (examen final, repasos, versículo, mini pruebas o escritos) o quitar el
  *   ajuste: el cálculo de la nota lo respeta (componentesDe, academia-comun.ts) y todo se recalcula en cadena, como en la
- *   revisión de una escrita (la materia con su certificado, el nivel y la especialidad);
+ *   revisión de una escrita (la materia con su insignia, el nivel y la especialidad);
  * - aprobar una materia por convalidación, o quitarla;
  * - los exámenes: quitar la espera, reiniciar los fallos, dar un intento más (en las pruebas con tope) o anular el intento
  *   en curso (no cuenta);
@@ -29,7 +29,7 @@ import {
 } from "./academia-comun";
 import { cierresDe, permisoDe } from "./academia-direccion";
 import { revisaLoSuyo } from "@shared/academia-permisos";
-import { MENSAJE_PROPIO, reconsiderarEspecialidad, reconsiderarMateria, reconsiderarNivel, registrar, revocarPorNota } from "./academia-revision";
+import { MENSAJE_PROPIO, fraseMateria, reconsiderarEspecialidad, reconsiderarMateria, reconsiderarNivel, registrar, revocarPorNota } from "./academia-revision";
 import { claveSuficiencia, topeSuficiencia } from "./academia-suficiencia";
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
@@ -206,13 +206,7 @@ async function nivelYEspecialidad(alumno: number, m: MateriaDef, motivo: string)
 /** Después de cambiar algo que pesa en la nota: la materia (que puede aprobarse o volver a estar en curso), su nivel y su especialidad. */
 async function enCadena(alumno: number, m: MateriaDef, motivo: string): Promise<string[]> {
   const r = await reconsiderarMateria(alumno, m, motivo);
-  const partes = [
-    r.cambio === "aprobada"
-      ? `La materia quedó aprobada con ${r.nota} y se emitió su certificado.`
-      : r.cambio === "desaprobada"
-        ? `La materia volvió a estar en curso (nota ${r.nota}) y su certificado quedó revocado.`
-        : `La nota de la materia es ${r.nota}${r.aprobada ? " (aprobada)" : ""}.`,
-  ];
+  const partes = [r.cambio === null && r.aprobada ? `La nota de la materia es ${r.nota} (aprobada).` : fraseMateria(r)];
   return [...partes, ...(await nivelYEspecialidad(alumno, m, motivo))];
 }
 
@@ -337,7 +331,7 @@ export function registerAcademiaGestionRoutes(app: Express) {
             `UPDATE academia_materias SET estado = 'en-curso', via = 'cursada', nota = NULL, componentes = '{}'::jsonb, aprobada_at = NULL WHERE user_id = $1 AND materia_id = $2`,
             [c.alumno, m.id],
           );
-          await revocarPorNota(c.alumno, "materia", m.id, c.motivo);
+          const certificado = await revocarPorNota(c.alumno, "materia", m.id, c.motivo);
           // si vuelve a valer (abajo, porque ya cumplía cursándola), su certificado dice «cursada», no «convalidada»
           await pool.query(`UPDATE academia_certificados SET via = 'cursada' WHERE user_id = $1 AND tipo = 'materia' AND ref = $2`, [c.alumno, m.id]);
           // vuelve a contar lo que hizo cursándola (si ya cumplía, queda aprobada así)
@@ -346,7 +340,7 @@ export function registerAcademiaGestionRoutes(app: Express) {
             texto: `Quitó la convalidación de «${m.titulo}» (era ${f.nota ?? "—"}).`,
             aviso: `La Administración quitó la convalidación de «${m.titulo}»: la materia se cursa.`,
             titulo: "Quitaron la convalidación de una materia",
-            recalculo,
+            recalculo: certificado ? ["Su certificado quedó revocado.", ...recalculo] : recalculo,
           };
         }
         if (f?.estado === "aprobada" && f.via === "cursada") return { error: "Ya la aprobó cursándola: no hace falta convalidarla." };
@@ -378,8 +372,8 @@ export function registerAcademiaGestionRoutes(app: Express) {
         }
         const cambio = f?.via === "convalidada" && f.estado === "aprobada";
         return {
-          texto: cambio ? `Cambió la nota de la convalidación de «${m.titulo}» de ${f?.nota ?? "—"} a ${nota}.` : `Aprobó «${m.titulo}» por convalidación con ${nota}, con su certificado.`,
-          aviso: cambio ? `La nota de la convalidación de «${m.titulo}» quedó en ${nota}.` : `La Administración aprobó «${m.titulo}» por convalidación con ${nota}: tu certificado ya está en tu expediente.`,
+          texto: cambio ? `Cambió la nota de la convalidación de «${m.titulo}» de ${f?.nota ?? "—"} a ${nota}.` : `Aprobó «${m.titulo}» por convalidación con ${nota}, con su insignia.`,
+          aviso: cambio ? `La nota de la convalidación de «${m.titulo}» quedó en ${nota}.` : `La Administración aprobó «${m.titulo}» por convalidación con ${nota}: su insignia ya está en tu vitrina.`,
           titulo: "Convalidaron una de tus materias",
           recalculo,
         };
@@ -558,14 +552,16 @@ export function registerAcademiaGestionRoutes(app: Express) {
       if (!accion) return void res.status(400).json({ message: "Elige inscribirlo o darlo de baja." });
       if (frenar(`agest:${c.porId}`, 500)) return void res.status(429).json({ message: "Espera un momento." });
       const out = await enFila(c.alumno, async (): Promise<Hecho | Fallo> => {
-        const { rows } = await pool.query(`SELECT estado FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [c.alumno, m.id]);
+        const { rows } = await pool.query(`SELECT estado, via FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [c.alumno, m.id]);
         if (accion === "inscribir") {
           if (rows[0]) return { error: "Ya está inscrito en esa materia." };
           await asegurarMateria(c.alumno, m.id);
           return { texto: `Lo inscribió en «${m.titulo}».`, aviso: `La Administración te inscribió en «${m.titulo}»: ya puedes empezar sus lecciones.`, titulo: "Te inscribieron en una materia" };
         }
         if (!rows[0]) return { error: "No está inscrito en esa materia." };
-        if (rows[0].estado === "aprobada") return { error: "Ya la aprobó: para quitarla, revoca su certificado o quita la convalidación." };
+        if (rows[0].estado === "aprobada") {
+          return { error: rows[0].via === "convalidada" ? "La aprobó por convalidación: quita primero la convalidación." : "Ya la aprobó: solo se da de baja de una materia en curso." };
+        }
         await pool.query(`DELETE FROM academia_materias WHERE user_id = $1 AND materia_id = $2 AND estado <> 'aprobada'`, [c.alumno, m.id]);
         return {
           texto: `Lo dio de baja de «${m.titulo}» (su avance en las lecciones queda guardado).`,

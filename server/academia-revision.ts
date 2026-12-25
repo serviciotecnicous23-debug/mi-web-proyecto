@@ -2,7 +2,7 @@
  * La revisión de la Dirección académica (docs/academia.md, «La revisión»):
  * - las respuestas escritas que el corrector dejó para revisar y los pedidos de revisión de los alumnos;
  * - el cambio de una nota con su motivo, que recalcula en cadena el intento, la mejor nota del examen, la materia (que
- *   puede quedar aprobada o volver a estar en curso, con su certificado emitido o revocado), el nivel y la especialidad
+ *   puede quedar aprobada o volver a estar en curso, con su insignia), el nivel y la especialidad
  *   (el trabajo final y las materias de una especialidad, con su certificado de especialidad);
  * - los documentos: revocar, restaurar y corregir el nombre;
  * - abrir o cerrar la academia para todos;
@@ -138,12 +138,16 @@ async function intentoDe(userId: number, clave: string, intento: number): Promis
   return { objetiva: res.objetiva, escrita: res.escrita, nota: res.nota };
 }
 
-/** El certificado de una materia, de un nivel o de una especialidad: revocado por una corrección de nota, o vuelto a valer si lo revocó otra. */
-export async function revocarPorNota(userId: number, tipo: TipoDocumento, ref: string, motivo: string): Promise<void> {
-  await pool.query(
+/**
+ * El certificado de una materia, de un nivel o de una especialidad: revocado por una corrección de nota, o vuelto a valer si
+ * lo revocó otra. Dice si había uno vigente (las materias aprobadas desde el 23-nov dan su insignia, no un certificado).
+ */
+export async function revocarPorNota(userId: number, tipo: TipoDocumento, ref: string, motivo: string): Promise<boolean> {
+  const { rowCount } = await pool.query(
     `UPDATE academia_certificados SET revocado_at = now(), motivo = $4 WHERE user_id = $1 AND tipo = $2 AND ref = $3 AND revocado_at IS NULL`,
     [userId, tipo, ref, `${PREFIJO_AUTO} ${motivo}`.slice(0, 600)],
   );
+  return !!rowCount;
 }
 /** (Los honores se ponen solo si se pasan: el certificado de una especialidad los lleva por su propia nota.) */
 export async function restaurarSiFueNota(userId: number, tipo: TipoDocumento, ref: string, nota: number | null, honores?: boolean): Promise<void> {
@@ -224,10 +228,10 @@ async function reconsiderarSuficiencia(userId: number, m: MateriaDef, objetiva: 
       `UPDATE academia_materias SET estado = 'en-curso', via = 'cursada', nota = NULL, componentes = '{}'::jsonb, aprobada_at = NULL WHERE user_id = $1 AND materia_id = $2`,
       [userId, m.id],
     );
-    await revocarPorNota(userId, "materia", m.id, motivo);
+    const certificado = await revocarPorNota(userId, "materia", m.id, motivo);
     // si después vuelve a valer cursándola, su certificado dice «cursada», no «suficiencia»
     await pool.query(`UPDATE academia_certificados SET via = 'cursada' WHERE user_id = $1 AND tipo = 'materia' AND ref = $2`, [userId, m.id]);
-    return { nota, aprobada: false, cambio: "desaprobada" };
+    return { nota, aprobada: false, cambio: "desaprobada", certificado };
   }
   return { nota, aprobada: estaba, cambio: null };
 }
@@ -259,14 +263,24 @@ export async function reconsiderarMateria(userId: number, m: MateriaDef, motivo:
     `UPDATE academia_pruebas SET aprobada_at = CASE WHEN $3 THEN COALESCE(aprobada_at, now()) ELSE NULL END WHERE user_id = $1 AND clave = $2`,
     [userId, claveFinal(m.id), aprobada],
   );
+  let certificado = false;
   if (aprobada) {
     const { rows: c } = await pool.query(`SELECT 1 FROM academia_certificados WHERE user_id = $1 AND tipo = 'materia' AND ref = $2`, [userId, m.id]);
     // (el certificado de la materia, si se emitió antes del 23-nov, vuelve a valer; uno nuevo ya no se emite)
     if (c.length) await restaurarSiFueNota(userId, "materia", m.id, nota);
   } else if (estaba) {
-    await revocarPorNota(userId, "materia", m.id, motivo);
+    certificado = await revocarPorNota(userId, "materia", m.id, motivo);
   }
-  return { nota, aprobada, cambio: aprobada && !estaba ? "aprobada" : !aprobada && estaba ? "desaprobada" : null };
+  return { nota, aprobada, cambio: aprobada && !estaba ? "aprobada" : !aprobada && estaba ? "desaprobada" : null, certificado };
+}
+
+/** Lo que se le dice a quien cambió la nota de una materia. Cada materia aprobada da su insignia; el certificado, solo las de antes del 23-nov. */
+export function fraseMateria(r: NonNullable<ResultadoRevision["materia"]>): string {
+  if (r.cambio === "aprobada") return `La materia quedó aprobada con ${r.nota} y ganó su insignia.`;
+  if (r.cambio === "desaprobada") {
+    return r.certificado ? `La materia volvió a estar en curso (nota ${r.nota}) y su certificado quedó revocado.` : `La materia volvió a estar en curso (nota ${r.nota}).`;
+  }
+  return `La nota de la materia es ${r.nota}.`;
 }
 
 /** Lleva la revisión al último resultado guardado (lo que el alumno ve al abrir su examen). */
@@ -365,15 +379,7 @@ function mensajeDe(r: Omit<ResultadoRevision, "item" | "mensaje">, cambio: boole
   if (!cambio) return "La nota quedó confirmada.";
   if (!r.recalculado) return "La nota de la respuesta quedó cambiada. Ese intento es de antes del registro de intentos: la nota del examen no se recalculó.";
   const partes = [`La nota de ese intento del examen pasó de ${r.examen.antes} a ${r.examen.despues}.`];
-  if (r.materia) {
-    partes.push(
-      r.materia.cambio === "aprobada"
-        ? `La materia quedó aprobada con ${r.materia.nota} y se emitió su certificado.`
-        : r.materia.cambio === "desaprobada"
-          ? `La materia volvió a estar en curso (nota ${r.materia.nota}) y su certificado quedó revocado.`
-          : `La nota de la materia es ${r.materia.nota}.`,
-    );
-  }
+  if (r.materia) partes.push(fraseMateria(r.materia));
   if (r.nivel === "completo") partes.push("El nivel quedó completo.");
   if (r.nivel === "reabierto") partes.push("El nivel ya no está completo y su certificado quedó revocado.");
   if (r.especialidad === "completa") partes.push("La especialidad quedó completa y su certificado vale.");

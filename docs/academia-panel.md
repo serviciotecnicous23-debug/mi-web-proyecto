@@ -142,6 +142,21 @@ lista, el «ojito», el perfil completo y las cuentas del panel general:
   lleva su icono y su palabra;
 - las tarjetas no llevan raya: se separan con el fondo y una sombra suave. Lo que está vacío va en una sola línea.
 
+Las demás secciones usan las mismas piezas (24-dic), para que todo el panel se lea igual:
+- **Una materia y sus alumnos** (`academia-direccion-materia.tsx`): hasta dónde llegan, lección por lección, y debajo sus
+  alumnos en renglones, con filtros de un toque (en curso, la aprobaron, sin empezar, se detuvieron);
+- **Materias, Prácticas y Mensajes**: por partes (`.pa-modo`) o por fichas con su cifra (`.pa-filtro`), nunca una lista de
+  las 105 materias de una vez;
+- **Pendientes** (`GrupoPendientes`): cada grupo con cuántos hay; en cada tarjeta, quién es, su nota a la derecha y los
+  botones abajo. La explicación larga se abre al tocarla;
+- **Gestionar una materia de un alumno** (`gestion.tsx`): ventana con el color del nivel y la nota por partes; se cierra
+  también con el botón «atrás» del teléfono;
+- **Historial**: de 25 en 25. **Quién puede ver y hacer qué**: en el teléfono, un rol a la vez.
+
+Las piezas: `.pa-cabecera` (ícono, título y una línea), `.pa-hueco` (caja suave dentro de una tarjeta), `.pa-boton`
+(principal, normal, de cuidado o callado) dentro de `.pa-botones`, `.pa-entre` (renglones separados) y `.pa-confirma`
+(la pregunta antes de un cambio).
+
 **Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
 «Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el
 grupo.

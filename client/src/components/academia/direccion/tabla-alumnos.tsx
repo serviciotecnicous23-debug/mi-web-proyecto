@@ -312,9 +312,11 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
       </p>
 
       {filtrados.length > cuantos && (
-        <Button variant="outline" className="h-12 w-full" onClick={() => setCuantos((n) => n + DE_A)} data-testid="alumnos-mas">
-          {`Ver ${Math.min(DE_A, filtrados.length - cuantos)} más (quedan ${numero(filtrados.length - cuantos)})`}
-        </Button>
+        <div className="pa-botones">
+          <button type="button" className="pa-boton" onClick={() => setCuantos((n) => n + DE_A)} data-testid="alumnos-mas">
+            {`Ver ${Math.min(DE_A, filtrados.length - cuantos)} más (quedan ${numero(filtrados.length - cuantos)})`}
+          </button>
+        </div>
       )}
 
       {alumno && (

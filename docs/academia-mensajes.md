@@ -21,6 +21,9 @@ Luis pidió dos cosas en el salón del alumno:
 
 ## Lo que hace quien escribe (panel de la academia → «Mensajes»)
 
+La sección tiene tres partes (24-dic): **Escribir**, **Enviados** y **Cartelera**. Al pasar de una a otra no se pierde lo que
+se estaba escribiendo.
+
 - **Escribir a los alumnos.**
   - Se elige un mensaje típico (`PLANTILLAS`) o se escribe uno propio.
   - Se elige a quién mandarlo: a un grupo («Todos mis alumnos» o «Sin estudiar hace 7, 14 o 30 días o más») o a

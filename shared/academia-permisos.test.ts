@@ -88,6 +88,11 @@ test("las celdas del panel dicen «solo ver» a quien solo ve", () => {
   assert.equal(textoCelda("iglesia", "iglesia"), "Solo los de su iglesia");
   assert.equal(textoCelda("alumno", "propio"), "Solo lo suyo");
   assert.equal(textoCelda("equipo", "no"), "—");
+  // Escribirle a un alumno o publicar en la cartelera se hace, no se mira.
+  for (const id of ["mensajes", "cartelera"]) {
+    const c = CAPACIDADES.find((x) => x.id === id)!;
+    assert.equal(textoCelda("equipo", c.alcance.equipo, c.accion), "Sí", id);
+  }
 });
 
 test("lo suyo lo revisa solo la Administración, también cuando es la suya (9-dic)", () => {
