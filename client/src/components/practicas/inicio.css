@@ -52,18 +52,6 @@
 .pr-objetivos li[data-estado='dominado']>div>span:first-child>i{background:var(--ac-bien-b)}
 .pr-objetivos li[data-estado='dominado']>div{color:var(--ac-bien-t)}
 
-/* sus intentos: una columna por cada uno y la línea de los 80 */
-.pr-intentos{position:relative;display:flex;gap:6px;height:152px;padding:22px 34px 0 0}
-.pr-intentos li{position:relative;z-index:1;display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:flex-end;max-width:60px;color:var(--ac-texto-2);font:750 13px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
-.pr-intentos li>span{display:flex;align-items:center;gap:2px;margin-bottom:5px}
-.pr-intentos li>span svg{width:12px;height:12px}
-.pr-intentos li>i{width:min(100%,30px);border-radius:6px 6px 2px 2px;background:color-mix(in oklab,var(--niv) 38%,var(--ac-sup))}
-.pr-intentos li>small{margin-top:7px;font:600 11px/1 var(--sa-ui);white-space:nowrap}
-.pr-intentos li[data-mejor]{color:var(--ac-texto)}
-.pr-intentos li[data-mejor]>i{background:var(--niv)}
-.pr-intentos>.pr-meta{position:absolute;left:0;right:0;bottom:calc(18px + (100% - 58px)*.8);z-index:0;display:block;max-width:none;border-top:2px dashed color-mix(in oklab,var(--ac-bien-b) 55%,transparent)}
-.pr-intentos>.pr-meta span{position:absolute;right:0;top:-11px;margin:0;padding:2px 7px;border-radius:99px;background:var(--ac-bien-f);color:var(--ac-bien-t);font:700 11px/1.25 var(--sa-ui)}
-
 /* el reto de dominio */
 .pr-reto[data-abierto]{background:linear-gradient(150deg,var(--ac-casi-f),var(--ac-sup) 62%)}
 .pr-reto .sa-boton{width:100%;min-height:50px;font-size:15.5px}
@@ -88,7 +76,6 @@
  .pr-panel{padding:20px 28px 24px}
  .pr-portada .mt-hacer{max-width:none;justify-items:center}
  .pr-portada .mt-hacer .campus-cta,.pr-portada .mt-hacer .sa-boton{width:auto;min-width:300px}
- .pr-intentos{gap:12px}
 }
 /* en la computadora: a la izquierda, practicar y lo que sigue; a la derecha, cómo va */
 @media (min-width:1024px){

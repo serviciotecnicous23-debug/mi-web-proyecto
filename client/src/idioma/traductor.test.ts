@@ -42,6 +42,16 @@ test("el título va entero, o por partes entre « — » y « · »", () => {
   assert.equal(t.traducirPorPartes("Nada que ver — Avivando el Fuego"), "Nada que ver — Avivando el Fuego");
 });
 
+test("un número con su palabra: queda el número y se traduce la palabra", () => {
+  const t = con({ preguntas: "questions", de: "of", "{0} de {1}": "{0} of {1}" });
+  assert.equal(t.traducir("15 preguntas"), "15 questions");
+  assert.equal(t.traducir("1.200 preguntas"), "1.200 questions");
+  assert.equal(t.traducir("3 de 6"), "3 of 6");
+  // lo que no es un número delante, o una palabra que no está, queda igual
+  assert.equal(t.traducir("Juan preguntas"), "Juan preguntas");
+  assert.equal(t.traducir("15 panes"), "15 panes");
+});
+
 test("lo que cae en un hueco se traduce también si calza con otra frase", () => {
   const t = con({ "{0} · Academia": "{0} · Academy", "Lección {0}": "Lesson {0}" });
   assert.equal(t.traducir("Lección 3 · Academia"), "Lesson 3 · Academy");

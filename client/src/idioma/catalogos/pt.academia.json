@@ -2875,7 +2875,6 @@
 "Llevas {0} de {1}. Cada una se abre al terminar su lección.":"Você tem {0} de {1}. Cada uma abre quando você termina a lição dela.",
 "Llevas {0} de {1}. Entran en tu nota.":"Você tem {0} de {1}. Contam na sua nota.",
 "Llevas {0} de {1}. Para la siguiente te falta:":"Você tem {0} de {1}. Para o próximo, falta:",
-"Llevas {0} de {1}. Te falta la de la lección {2}.":"Você tem {0} de {1}. Falta a da lição {2}.",
 "Lo aprobaste.":"Você foi aprovado.",
 "Lo básico del sonido, los micrófonos, la consola, los monitores, la proyección y la transmisión.":"O básico do som, dos microfones, da mesa, dos monitores, da projeção e da transmissão.",
 "Lo invité a la iglesia":"Convidei-o para a igreja",
@@ -4759,4 +4758,5 @@
 "La práctica de la lección {0} quedó a medias: vas en {1} de {2}.":"A prática da lição {0} ficou pela metade: você está em {1} de {2}.",
 "Quedó a medias: vas en {0} de {1}. Lo que respondiste está guardado.":"Ficou pela metade: você está em {0} de {1}. O que você respondeu está guardado.",
 "Seguir la práctica de la lección {0}":"Continuar a prática da lição {0}",
-"Seguir la práctica final":"Continuar a prática final"}
+"Seguir la práctica final":"Continuar a prática final",
+"Llevas {0} de {1}. Sigue la de la lección {2}.":"Você fez {0} de {1}. A próxima é a da lição {2}."}

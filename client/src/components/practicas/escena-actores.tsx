@@ -379,13 +379,15 @@ export const DICHOS_RESULTADO = {
  * (18-dic) El resultado de la práctica: la anfitriona y el compañero detrás de la mesa lo celebran (o animan a seguir,
  * si la nota no llegó a 70). Solo acompañan: no dan ni quitan nada.
  */
-export function EscenaResultado({ anfitrion = "llama", companero, festejo }: { anfitrion?: IdActor; companero: IdActor | null; festejo: boolean }) {
+export function EscenaResultado({ anfitrion = "llama", companero, festejo, dichos = DICHOS_RESULTADO }: {
+  anfitrion?: IdActor; companero: IdActor | null; festejo: boolean; dichos?: { festejo: readonly string[]; animo: readonly string[] };
+}) {
   const quieto = !!useReducedMotion();
   const alto = 150;
   const mesa = 25;
   const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
   const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
-  const [texto] = useState(() => elegirDicho(festejo ? DICHOS_RESULTADO.festejo : DICHOS_RESULTADO.animo, null));
+  const [texto] = useState(() => elegirDicho(festejo ? dichos.festejo : dichos.animo, null));
   const [gesto, setGesto] = useState<Gesto>(null);
   const [habla, setHabla] = useState(false);
   useEffect(() => {
@@ -426,6 +428,39 @@ export function EscenaResultado({ anfitrion = "llama", companero, festejo }: { a
     </div>
   );
 }
+
+/** Antes y después de un examen (25-dic). Los consejos nunca dicen qué contestar. */
+export const DICHOS_EXAMEN = {
+  hola: ["¡Llegó el momento! Respira y empieza.", "Estudiaste para esto. ¡Con calma!", "Lee cada pregunta despacio: tienes tiempo."],
+  aprobado: ["¡Aprobaste! Qué alegría.", "¡Lo lograste! Seguimos aprendiendo."],
+  consejos: [
+    "Si dudas entre dos, vuelve a leer la pregunta.",
+    "Busca un lugar tranquilo antes de empezar.",
+    "En la parte escrita, di la idea con tus palabras.",
+    "Una pregunta en blanco no suma: elige la mejor.",
+  ],
+  festejo: ["¡Lo lograste!", "¡Qué buen trabajo!", "¡Se nota lo que estudiaste!"],
+  animo: ["Ya sabes qué repasar. ¡Vamos!", "Repasa y vuelve: vas a poder.", "Lo que hoy costó, mañana lo sabes."],
+} as const satisfies Record<string, readonly string[]>;
+
+/** El escrito breve de una materia (25-dic): sin reloj, con tus palabras. */
+export const DICHOS_ESCRITO = {
+  hola: ["Aquí no hay reloj: escribe con calma.", "Cuéntalo como se lo dirías a un amigo.", "Piensa primero, y después escribe."],
+  consejos: [
+    "Di la idea principal en la primera frase.",
+    "Un versículo que lo enseñe hace más fuerte tu respuesta.",
+    "Al terminar, léelo en voz alta: se nota lo que falta.",
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
+/** La prueba diagnóstica (25-dic): antes de hacerla y con su resultado. */
+export const DICHOS_DIAGNOSTICO = {
+  hola: ["¿Por dónde empezamos? Vamos a verlo.", "Responde lo que sepas: aquí nadie reprueba.", "Con unas pocas preguntas encuentro tu lugar."],
+  listo: ["¡Ya sé por dónde te conviene empezar!", "Este es tu lugar. ¡Vamos!"],
+  consejos: ["Si no sabes una, elige la que más te suene y sigue.", "No estudies antes: queremos ver lo que ya sabes.", "Esto no cambia tu avance ni tus notas."],
+  festejo: ["¡Ya sé por dónde te conviene empezar!", "¡Listo! Mira lo que encontramos."],
+  animo: ["¡Ya sé por dónde te conviene empezar!"],
+} as const satisfies Record<string, readonly string[]>;
 
 /** Lo que dicen en el salón al recibir al alumno, y los consejos al tocarlos (frases sin género, para traducirlas). */
 export const DICHOS_SALON = {

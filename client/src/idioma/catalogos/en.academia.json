@@ -2875,7 +2875,6 @@
 "Llevas {0} de {1}. Cada una se abre al terminar su lección.":"You have {0} of {1}. Each one opens when you finish its lesson.",
 "Llevas {0} de {1}. Entran en tu nota.":"You have {0} of {1}. They count toward your grade.",
 "Llevas {0} de {1}. Para la siguiente te falta:":"You have {0} of {1}. For the next one you still need to:",
-"Llevas {0} de {1}. Te falta la de la lección {2}.":"You have {0} of {1}. You still need the one for lesson {2}.",
 "Lo aprobaste.":"You passed it.",
 "Lo básico del sonido, los micrófonos, la consola, los monitores, la proyección y la transmisión.":"The basics of sound, microphones, the mixing console, monitors, projection, and streaming.",
 "Lo invité a la iglesia":"I Invited Them to Church",
@@ -4759,4 +4758,5 @@
 "La práctica de la lección {0} quedó a medias: vas en {1} de {2}.":"Lesson {0}'s practice was left halfway: you're at {1} of {2}.",
 "Quedó a medias: vas en {0} de {1}. Lo que respondiste está guardado.":"Left halfway: you're at {0} of {1}. What you answered is saved.",
 "Seguir la práctica de la lección {0}":"Continue lesson {0}'s practice",
-"Seguir la práctica final":"Continue the final practice"}
+"Seguir la práctica final":"Continue the final practice",
+"Llevas {0} de {1}. Sigue la de la lección {2}.":"You have done {0} of {1}. Next is the one for lesson {2}."}

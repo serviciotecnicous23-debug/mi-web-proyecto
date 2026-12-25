@@ -4,9 +4,9 @@
 // de la materia los muestran el índice y el encabezado de cada parte (components/academia/materia).
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BookOpen, ClipboardList, DoorOpen, Flame, ListChecks, PenLine, ScrollText, Trophy, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, ClipboardList, DoorOpen, Flame, ListChecks, PenLine, ScrollText, Trophy, type LucideIcon } from "lucide-react";
 import { rutaDeMateria, type ClavePaso, type RutaMateria } from "@shared/academia-ruta";
-import { useMateria } from "@/components/academia/api";
+import { useAcademiaEstado, useMateria } from "@/components/academia/api";
 import { useCamino } from "@/components/practicas/api";
 import "@/components/academia/campus.css";
 import "@/components/academia/salon/salon.css";
@@ -75,6 +75,21 @@ export function useBajarAlAncla(listo: boolean) {
   }, [listo]);
 }
 
+/** Con la materia aprobada: la que sigue en el plan (o cerrar el nivel), como la ofrece el salón. */
+function DespuesDeAprobar({ materiaId }: { materiaId: string }) {
+  const c = useAcademiaEstado().data?.continuar;
+  if (!c || c.materiaId === materiaId) return null;
+  return (
+    <Link href={c.nivel ? `/academia/nivel/${c.nivel}` : `/academia/materia/${c.materiaId}`} className="campus-cta" data-testid="sigue-otra">
+      {c.nivel ? <Award aria-hidden /> : <BookOpen aria-hidden />}
+      <span>
+        <span>{c.nivel ? "Cerrar mi nivel" : c.inscribirse ? "Ver mi siguiente materia" : "Seguir con mi otra materia"}</span>
+        {!c.nivel && <small>{c.materia}</small>}
+      </span>
+    </Link>
+  );
+}
+
 /**
  * «Lo que sigue», al terminar una lección o su práctica: lo que toca ahora en la materia (salvo la página en la que
  * está), y siempre la materia y el salón, para no quedarse sin saber adónde ir.
@@ -91,12 +106,13 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true, esce
       <div className="sa-tarjeta sa-luego">
         {escena}
         <h2 id="sigue-titulo">Lo que sigue</h2>
-        {ruta?.aprobada ? <p>Ya aprobaste esta materia: repasa y practica cuando quieras.</p> : paso ? <p>{paso.detalle}</p> : null}
+        {ruta?.aprobada ? <p>Ya aprobaste esta materia: repasa y practica cuando quieras.</p> : paso ? <p><b>{paso.titulo}</b> <span>{paso.detalle}</span></p> : null}
         {paso?.href && Icono && (
           <IrAlPaso href={paso.href} className="campus-cta" testId="ruta-siguiente">
             <Icono aria-hidden /> <span>{paso.boton}</span>
           </IrAlPaso>
         )}
+        {ruta?.aprobada && <DespuesDeAprobar materiaId={materiaId} />}
         <div className="sa-luego-dos">
           <Link href={`/academia/materia/${materiaId}`} className="sa-boton" data-tono="suave" title={materia} data-testid="sigue-materia">
             <BookOpen aria-hidden /> <span>Ver la materia</span>

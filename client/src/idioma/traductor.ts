@@ -122,7 +122,18 @@ export class Traductor {
     const p = this.porPatron(n, soloLimpio, true, enZona);
     if (p !== null || enZona) return p;
     // Una lista con « · » armada en el código («Día 140 · Sumo sacerdote · 14 lugares»): pieza por pieza.
-    return hueco ? this.suelto(n) : n.includes(" · ") ? this.porPiezas(n, false) : null;
+    if (hueco) return this.suelto(n);
+    return (n.includes(" · ") ? this.porPiezas(n, false) : null) ?? this.conNumero(n);
+  }
+
+  /**
+   * Un número con su palabra, armados en un solo texto («15 preguntas», «2 escritas»): queda el número y se traduce la
+   * palabra, si está sola en el catálogo (el extractor la recoge así; con más de una palabra ya es una frase con hueco).
+   */
+  private conNumero(n: string): string | null {
+    const m = n.match(/^(\d[\d.,]*\s)(\p{Ll}{3,})$/u);
+    const e = m ? this.exactas.get(m[2]) : undefined;
+    return m && e !== undefined ? m[1] + e : null;
   }
 
   /** Lo que cae en un hueco: se traduce si está en el catálogo (o si calza limpio con otra frase, o pieza por pieza). */

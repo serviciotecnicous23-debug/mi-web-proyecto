@@ -28,7 +28,7 @@ test("el mapa trae cada materia con su título, su nivel y sus lecciones, y cada
   const mapa = mapaDeLaAcademia();
   const todas = todasLasMaterias();
   assert.equal(Object.keys(mapa.materias).length, todas.length);
-  for (const m of todas) assert.deepEqual(mapa.materias[m.id], { titulo: m.titulo, nivel: m.nivel, lecciones: m.lecciones.length }, m.id);
+  for (const m of todas) assert.deepEqual(mapa.materias[m.id], { titulo: m.titulo, nivel: m.nivel, lecciones: m.lecciones.length, ...(m.especialidad ? { especialidad: m.especialidad } : {}) }, m.id);
   assert.deepEqual(mapa.niveles, NIVELES.map((n) => ({ n: n.n, nombre: n.nombre, materias: n.materias.length })));
 });
 

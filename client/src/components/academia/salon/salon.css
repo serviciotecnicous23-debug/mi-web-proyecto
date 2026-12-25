@@ -108,6 +108,7 @@
 .sa-resumen{color:var(--ac-texto-2);font:450 15px/1.48 var(--sa-ui)}
 .sa-datos{display:flex;flex-wrap:wrap;gap:6px}
 .sa .campus-cta{width:100%}
+.sa .campus-cta small{display:block;margin-top:1px;font:650 13px/1.3 var(--sa-ui);opacity:.86}
 .sa-cuerpo>.campus-dice{margin:15px 0 0}
 .sa .campus-dice p{font-size:14px}
 
@@ -181,6 +182,7 @@
 .sa-luego{padding:17px 16px 16px}
 .sa-luego h2{font:800 19px/1.2 var(--sa-tit);letter-spacing:-.02em}
 .sa-luego p{margin-top:4px;color:var(--ac-texto-2);font:550 14.5px/1.45 var(--sa-ui)}
+.sa-luego p>b{display:block;margin-bottom:1px;color:var(--ac-texto);font:750 15px/1.35 var(--sa-ui)}
 .sa-luego .campus-cta{margin-top:13px}
 .sa-luego-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:11px}
 
@@ -370,3 +372,17 @@
  .sa-niveles,.sa-notas,.sa-pasos{scrollbar-width:thin}
 }
 @media (prefers-reduced-motion:reduce){.sa *{transition:none!important}}
+
+/* sus intentos: una columna por cada uno y la línea de la nota que se pide (columnas.tsx) */
+.sa-columnas{position:relative;display:flex;gap:6px;height:152px;padding-top:22px}
+.sa-columnas[data-meta]{padding-right:34px}
+.sa-columnas li{position:relative;z-index:1;display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:flex-end;max-width:60px;color:var(--ac-texto-2);font:750 13px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
+.sa-columnas li>span{display:flex;align-items:center;gap:2px;margin-bottom:5px}
+.sa-columnas li>span svg{width:12px;height:12px}
+.sa-columnas li>i{width:min(100%,30px);border-radius:6px 6px 2px 2px;background:color-mix(in oklab,var(--niv) 38%,var(--ac-sup))}
+.sa-columnas li>small{margin-top:7px;font:600 11px/1 var(--sa-ui);white-space:nowrap}
+.sa-columnas li[data-mejor]{color:var(--ac-texto)}
+.sa-columnas li[data-mejor]>i{background:var(--niv)}
+.sa-columnas>.sa-columnas-meta{position:absolute;left:0;right:0;z-index:0;display:block;max-width:none;border-top:2px dashed color-mix(in oklab,var(--ac-bien-b) 55%,transparent)}
+.sa-columnas>.sa-columnas-meta span{position:absolute;right:0;top:-11px;margin:0;padding:2px 7px;border-radius:99px;background:var(--ac-bien-f);color:var(--ac-bien-t);font:700 11px/1.25 var(--sa-ui)}
+@media (min-width:640px){.sa-columnas{gap:12px}}

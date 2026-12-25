@@ -87,7 +87,7 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
         : pendiente?.aMedias
           ? `La práctica de la lección ${pendiente.leccion.n} quedó a medias: vas en ${pendiente.aMedias.hechas} de ${pendiente.aMedias.de}.`
           : pendiente
-            ? `Llevas ${hechas} de ${conPractica.length}. Te falta la de la lección ${pendiente.leccion.n}.`
+            ? `Llevas ${hechas} de ${conPractica.length}. Sigue la de la lección ${pendiente.leccion.n}.`
             : `Llevas ${hechas} de ${conPractica.length}. Cada una se abre al terminar su lección.`,
       estado: todas ? "hecho" : pendiente ? "abierto" : "cerrado",
       obligatorio: obligatorias,

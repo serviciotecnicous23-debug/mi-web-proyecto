@@ -42,7 +42,7 @@ export function mapaDeLaAcademia(): MapaAcademia {
   if (mapa) return mapa;
   mapa = {
     niveles: NIVELES.map((n) => ({ n: n.n, nombre: n.nombre, materias: n.materias.length })),
-    materias: Object.fromEntries(todasLasMaterias().map((m) => [m.id, { titulo: m.titulo, nivel: m.nivel, lecciones: m.lecciones.length }])),
+    materias: Object.fromEntries(todasLasMaterias().map((m) => [m.id, { titulo: m.titulo, nivel: m.nivel, lecciones: m.lecciones.length, ...(m.especialidad ? { especialidad: m.especialidad } : {}) }])),
   };
   return mapa;
 }

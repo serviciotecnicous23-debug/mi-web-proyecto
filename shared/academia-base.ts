@@ -677,6 +677,8 @@ export type ExamenEstado = {
   repasar: string[];
   /** Si ya no se puede dar, por qué (la suficiencia se da una sola vez; la diagnóstica, cada 30 días). */
   cerrado?: string | null;
+  /** Cuántas veces se puede dar, si tiene un tope (las mini pruebas y la suficiencia). */
+  tope?: number;
 };
 
 export type MateriaDetalle = {
@@ -731,7 +733,8 @@ export type MateriaDetalle = {
  */
 export type MapaAcademia = {
   niveles: { n: NivelN; nombre: string; materias: number }[];
-  materias: Record<string, { titulo: string; nivel: NivelN | null; lecciones: number }>;
+  /** `especialidad`, solo en las suyas: así se sabe qué maestro la enseña. */
+  materias: Record<string, { titulo: string; nivel: NivelN | null; lecciones: number; especialidad?: string }>;
 };
 
 /**
@@ -916,7 +919,14 @@ export type CorreccionVista = {
 
 export type PreguntaExamen = PreguntaVista & { n: number; de: number; segundos: number; quedan: number };
 export type EscritaExamen = { id: string; texto: string; tipo: TipoEscrita; min: number; max: number; minutos: number; quedan: number; n: number; de: number };
-export type RevisionObjetiva = { texto: string; opciones: string[]; elegida: number; correcta: number; bien: boolean; tarde: boolean; explica: string; ref: string };
+/** La lección de donde sale una pregunta de un examen: así el resultado dice qué conviene volver a leer. */
+export type LeccionDePregunta = { id: string; n: number; titulo: string; materiaId: string; materia: string };
+export type RevisionObjetiva = {
+  texto: string; opciones: string[]; elegida: number; correcta: number; bien: boolean; tarde: boolean; explica: string; ref: string;
+  leccion?: LeccionDePregunta | null;
+};
+/** Un intento ya cerrado de un examen (para ver cómo va de uno a otro). */
+export type IntentoExamen = { n: number; nota: number; fecha: string; segundos: number | null };
 export type ResultadoExamen = {
   /** El número del intento (los resultados de antes del registro de intentos no lo traen). */
   intento?: number;
