@@ -832,7 +832,7 @@ function Journal({ onOpenChapter }: { onOpenChapter: OpenChapter }) {
       <div className="px-4 pb-4 space-y-2">
         {recent.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Aún no tienes notas. En la Biblia, toca un versículo y elige «Nota»: solo tú las ves.
+            Aún no tienes notas. En la Biblia, toca un versículo y elige «Mi nota»: solo tú las ves.
           </p>
         ) : (
           recent.map((note) => (
