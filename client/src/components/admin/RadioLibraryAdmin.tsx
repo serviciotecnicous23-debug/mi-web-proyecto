@@ -142,7 +142,7 @@ export function RadioLibraryAdmin({ confirmar }: { confirmar?: (c: Confirmacion)
             </div>
             <div className="rounded-lg border bg-background p-4">
               <p className="text-sm text-muted-foreground">Categoría activa</p>
-              <p className="mt-1 font-semibold">{currentCategory?.name || "Adoracion"}</p>
+              <p className="mt-1 font-semibold">{currentCategory?.name || "Adoración"}</p>
             </div>
             <div className="rounded-lg border bg-background p-4">
               <p className="text-sm text-muted-foreground">Señal pública</p>

@@ -83,7 +83,13 @@ function esClase(s: string): boolean {
  * (nunca tres letras seguidas, como en una palabra), nada más.
  */
 const esTrazoSvg = (n: string) =>
-  /^[Mm][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+  /^[MmLlHhVvCcSsQqTtAa][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+/** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
+const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
+/** Un pedazo de una consulta a la base. */
+const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(/.test(n);
+/** Notas para quien programa: nunca salen en la pantalla. */
+const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 
 /** ¿Parece un texto para personas (y no una clave, una clase, una ruta o código)? */
 export function pareceTexto(n: string, tipo = "cadena"): boolean {
@@ -96,7 +102,8 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
-  if (esTrazoSvg(n)) return false; // un dibujo
+  if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
+  if (esConsulta(n)) return false;
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -140,7 +147,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
-  if (esTrazoSvg(patron)) return; // un dibujo
+  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron)) return; // un dibujo o una consulta
   const c = (catalogos[cat] ??= {});
   const e = (c[patron] ??= { f: [], t: tipo });
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
@@ -259,7 +266,7 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
     if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) return;
     if (ts.isPropertyAssignment(n)) {
       const k = n.name.getText(sf).replace(/["']/g, "");
-      if (CLAVES_NO.has(k)) return;
+      if (CLAVES_NO.has(k) || NOTAS[rel]?.includes(k)) return;
       visitar(n.initializer);
       return;
     }

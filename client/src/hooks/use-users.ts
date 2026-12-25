@@ -399,7 +399,7 @@ export function useRsvpEvent() {
       queryClient.invalidateQueries({ queryKey: [api.eventRsvps.myRsvp.path, variables.eventId] });
       queryClient.invalidateQueries({ queryKey: [api.notifications.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.notifications.unreadCount.path] });
-      const statusMsg = variables.status === "no_asistire" ? "Has indicado que no asistiras" : variables.status === "tal_vez" ? "Has indicado que tal vez asistiras" : "Has confirmado tu asistencia";
+      const statusMsg = variables.status === "no_asistire" ? "Has indicado que no asistirás" : variables.status === "tal_vez" ? "Has indicado que tal vez asistirás" : "Has confirmado tu asistencia";
       toast({ title: "Asistencia registrada", description: statusMsg });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -415,7 +415,7 @@ export function useCancelRsvp() {
       const res = await authFetch(url, { method: "DELETE", credentials: "include" });
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
-        throw new Error(errData?.message || `Error al cancelar confirmacion (${res.status})`);
+        throw new Error(errData?.message || `Error al cancelar confirmación (${res.status})`);
       }
     },
     onSuccess: (_data, eventId) => {
@@ -802,13 +802,13 @@ export function useCreateEnrollment() {
       const res = await authFetch(api.enrollments.create.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId }) });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.message || "Error al solicitar inscripcion");
+        throw new Error(data?.message || "Error al solicitar inscripción");
       }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.enrollments.list.path] });
-      toast({ title: "Inscripción solicitada", description: "Tu solicitud sera revisada por el profesor o administrador." });
+      toast({ title: "Inscripción solicitada", description: "Tu solicitud será revisada por el profesor o por la Administración." });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -890,7 +890,7 @@ export function useCreateTeacherRequest() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
-      toast({ title: "Solicitud enviada", description: "Tu solicitud para ensenar este curso sera revisada por el administrador." });
+      toast({ title: "Solicitud enviada", description: "Tu solicitud para enseñar este curso será revisada por la Administración." });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -1332,12 +1332,12 @@ export function useCreateReadingClubPost() {
   return useMutation({
     mutationFn: async (data: InsertReadingClubPost) => {
       const res = await authFetch(api.readingClub.create.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error("Error al publicar reflexion");
+      if (!res.ok) throw new Error("Error al publicar reflexión");
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
-      toast({ title: "Reflexion publicada" });
+      toast({ title: "Reflexión publicada" });
     },
     onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -1349,7 +1349,7 @@ export function useDeleteReadingClubPost() {
     mutationFn: async (id: number) => {
       const url = buildUrl(api.readingClub.delete.path, { id });
       const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar reflexion");
+      if (!res.ok) throw new Error("Error al eliminar reflexión");
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] }); },
   });
@@ -1555,7 +1555,7 @@ export function useUpdateLiveStream() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.getLiveStream.path] });
-      toast({ title: "Transmision actualizada" });
+      toast({ title: "Transmisión actualizada" });
     },
     onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });

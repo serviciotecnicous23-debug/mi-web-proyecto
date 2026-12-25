@@ -608,7 +608,7 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
                 <CardDescription>Programa clases y agrega enlaces de reunión</CardDescription>
               </div>
               <Button size="sm" onClick={() => setSessionDialog(true)} data-testid="button-add-session">
-                <Plus className="w-4 h-4 mr-1" /> Nueva Sesion
+                <Plus className="w-4 h-4 mr-1" /> Nueva Sesión
               </Button>
             </CardHeader>
             <CardContent>

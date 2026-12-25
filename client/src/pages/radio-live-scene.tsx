@@ -24,7 +24,7 @@ function parseSnapshot(data: unknown): SceneSnapshot {
     online: Boolean(record.is_online),
     playlist: String(nowPlaying.playlist || "AzuraCast AutoDJ"),
     song: getSongText(nowPlaying.song) || "Avivando el Fuego Radio",
-    nextSong: getSongText(record.playing_next?.song) || "Programacion continua",
+    nextSong: getSongText(record.playing_next?.song) || "Programación continua",
   };
 }
 
@@ -50,7 +50,7 @@ export default function RadioLiveScene() {
     online: false,
     playlist: "AzuraCast AutoDJ",
     song: "Avivando el Fuego Radio",
-    nextSong: "Programacion continua",
+    nextSong: "Programación continua",
   });
   const [clock, setClock] = useState(() => new Date());
   const qrUrl = useMemo(() => {
@@ -120,7 +120,7 @@ export default function RadioLiveScene() {
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-6 text-center md:py-10">
           <div className="mb-5 inline-flex items-center gap-3 rounded-full border border-orange-300/25 bg-orange-500/15 px-5 py-3 text-xs font-semibold uppercase tracking-[0.22em] text-orange-100 md:mb-8 md:text-sm">
             <Signal className="h-5 w-5" />
-            {snapshot.online ? "Transmitiendo en vivo" : "Conectando senal"}
+            {snapshot.online ? "Transmitiendo en vivo" : "Conectando señal"}
           </div>
 
           <div className="mb-6 flex h-56 w-56 items-center justify-center overflow-hidden rounded-4xl border border-orange-300/35 bg-black/40 p-2 shadow-[0_0_100px_rgba(249,115,22,0.28),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-sm md:h-80 md:w-80 md:rounded-[2.8rem]">
@@ -162,7 +162,7 @@ export default function RadioLiveScene() {
               <p className="font-display text-xl uppercase tracking-[0.08em] md:text-3xl">Radio cristiana 24/7</p>
             </div>
             <p className="max-w-2xl text-base text-orange-50/85 md:text-2xl">
-              Adoracion, alabanza, palabra y avivamiento para toda la familia.
+              Adoración, alabanza, palabra y avivamiento para toda la familia.
             </p>
             <p className="mt-3 break-all text-sm text-orange-200 md:text-lg">ministerioavivandoelfuego.com/radio</p>
           </div>

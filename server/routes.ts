@@ -350,7 +350,7 @@ const radioAudioUpload = multer({
     destination: (req, _file, cb) => {
       const category = getRouteParam(req.params.category);
       if (!isRadioCategory(category)) {
-        cb(new Error("Categoría de radio no valida"), "");
+        cb(new Error("Categoría de radio no válida"), "");
         return;
       }
       cb(null, ensureRadioCategoryDir(category));
@@ -1382,10 +1382,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         return res.status(400).json({ message: "Subscription data inválida" });
       }
       await storage.createPushSubscription(req.user!.id, endpoint, keys.p256dh, keys.auth);
-      res.json({ message: "Subscripcion guardada" });
+      res.json({ message: "Suscripción guardada" });
     } catch (err) {
       console.error("Push subscribe error:", err);
-      res.status(500).json({ message: "Error al guardar subscripcion" });
+      res.status(500).json({ message: "Error al guardar suscripción" });
     }
   });
 
@@ -1395,10 +1395,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const { endpoint } = req.body;
       if (!endpoint) return res.status(400).json({ message: "Endpoint requerido" });
       await storage.deletePushSubscription(endpoint);
-      res.json({ message: "Subscripcion eliminada" });
+      res.json({ message: "Suscripción eliminada" });
     } catch (err) {
       console.error("Push unsubscribe error:", err);
-      res.status(500).json({ message: "Error al eliminar subscripcion" });
+      res.status(500).json({ message: "Error al eliminar suscripción" });
     }
   });
 
@@ -1731,7 +1731,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // Ensure eventDate is a valid date string
       const eventDateParsed = new Date(input.eventDate);
       if (isNaN(eventDateParsed.getTime())) {
-        return res.status(400).json({ message: "La fecha del evento no es valida" });
+        return res.status(400).json({ message: "La fecha del evento no es válida" });
       }
       const event = await storage.createEvent({ ...input, createdBy: req.user!.id });
       
@@ -1944,7 +1944,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       await storage.createNotificationForAll({
         type: "curso",
         title: "Nuevo Curso Disponible",
-        content: `Se abrio el curso: ${course.title}`,
+        content: `Se abrió el curso: ${course.title}`,
         link: `/capacitaciones/${course.id}`,
       });
       
@@ -2373,10 +2373,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const course = await storage.getCourse(input.courseId);
       if (!course) return res.status(404).json({ message: "Curso no encontrado" });
       if (course.enrollmentStatus === "closed") {
-        return res.status(400).json({ message: "Las inscripciones para este curso estan cerradas" });
+        return res.status(400).json({ message: "Las inscripciones para este curso están cerradas" });
       }
       if (course.enrollmentStatus === "scheduled") {
-        return res.status(400).json({ message: "Las inscripciones para este curso aún no estan abiertas" });
+        return res.status(400).json({ message: "Las inscripciones para este curso aún no están abiertas" });
       }
       const existing = await storage.getEnrollmentByUserAndCourse(req.user!.id, input.courseId);
       if (existing) {
@@ -3038,7 +3038,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     ((req, res, next) => {
       if (!isAdmin(req)) return res.sendStatus(403);
       if (!isRadioCategory(getRouteParam(req.params.category))) {
-        return res.status(400).json({ message: "Categoría de radio no valida" });
+        return res.status(400).json({ message: "Categoría de radio no válida" });
       }
       return next();
     }) as RequestHandler,
@@ -4050,7 +4050,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const postId = parseInt(req.params.id);
     const { reactionType } = req.body;
-    if (!reactionType) return res.status(400).json({ message: "Tipo de reaccion requerido" });
+    if (!reactionType) return res.status(400).json({ message: "Tipo de reacción requerido" });
     const result = await storage.toggleRegionPostReaction(postId, req.user!.id, reactionType);
     res.json(result);
   });
@@ -4225,7 +4225,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.json({ message: `Se generaron ${generated} certificados retroactivos` });
     } catch (err) {
       console.error("Backfill error:", err);
-      res.status(500).json({ message: "Error en la generacion retroactiva" });
+      res.status(500).json({ message: "Error en la generación retroactiva" });
     }
   });
 

@@ -282,7 +282,7 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
                   ) : showTeachRequestForm ? (
                     <div className="space-y-3">
                       <Textarea
-                        placeholder="Mensaje opcional: explica tu experiencia o motivacion para ensenar este curso..."
+                        placeholder="Mensaje opcional: explica tu experiencia o motivación para enseñar este curso..."
                         value={teachMessage}
                         onChange={(e) => setTeachMessage(e.target.value)}
                         className="resize-none"
@@ -315,7 +315,7 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
                       onClick={() => setShowTeachRequestForm(true)}
                       data-testid="button-request-teach"
                     >
-                      <Shield className="w-4 h-4 mr-1" /> Solicitar Ensenar
+                      <Shield className="w-4 h-4 mr-1" /> Solicitar Enseñar
                     </Button>
                   )}
                 </CardContent>
