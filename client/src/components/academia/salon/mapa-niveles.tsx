@@ -26,7 +26,7 @@ export function nivelCerrado(niveles: NivelSalon[], n: number): string | null {
 export const aprobadasDe = (materias: { estado: string }[]) => materias.filter((m) => m.estado === "aprobada").length;
 
 /** A dónde sigue ahora: lo mismo que abre el botón dorado de arriba. */
-function loQueToca(e: AcademiaEstado): { href: string; texto: string } | null {
+export function loQueToca(e: AcademiaEstado): { href: string; texto: string } | null {
   const c = e.continuar;
   if (!c) return null;
   if (c.nivel) return { href: `/academia/nivel/${c.nivel}`, texto: "Cerrar mi nivel" };

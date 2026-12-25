@@ -1,199 +1,165 @@
-// La página de una especialidad (server/academia-especialidad.ts): sus cinco materias con el avance del alumno, el
-// trabajo final que las integra y el Certificado de Especialidad, que sale solo con las cinco materias y el trabajo
-// aprobados. El trabajo se escribe aquí, con el contador de palabras: hay 3 entregas y cuenta la mejor; la respuesta
-// modelo se ve después de la última.
-import { useState } from "react";
+// Una especialidad (server/academia-especialidad.ts; rehecha el 25-dic-2026): la portada con su color y el botón dorado
+// con lo que toca (inscribirse, seguir su materia, escribir el trabajo final), sus pasos hasta el certificado, sus
+// materias con su botón o su candado, y el trabajo final. El certificado sale solo con las cinco materias y el trabajo.
 import { Link, useParams } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Award, PenLine, Send } from "lucide-react";
-import { Layout } from "@/components/layout";
+import { ArrowRight, Award, BookOpen, Layers, ListTodo, Lock, PenLine, Star } from "lucide-react";
+import { medallaDe, nivelQuePide, type AcademiaEstado, type EspecialidadDetalle, type MateriaResumen } from "@shared/academia-base";
+import { materiaQueSigue, pasoQueToca, pasosDeEspecialidad, type PasoPlan } from "@shared/academia-plan";
+import { useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
+import { estaInscrito } from "@/components/academia/boton-materia";
+import { useInscribirme } from "@/components/academia/inscribir-materia";
+import { CabezaParte } from "@/components/academia/materia/partes";
+import { IconoEspecialidad, MateriasEspecialidad } from "@/components/academia/plan/especialidad";
+import { nivelQueFalta } from "@/components/academia/plan/fila-materia";
+import { PasosDelPlan } from "@/components/academia/plan/pasos";
+import { TrabajoFinal } from "@/components/academia/plan/trabajo-final";
+import { IrAlPaso, useBajarAlAncla } from "@/components/academia/ruta-materia";
+import { Aro, MedallaNota } from "@/components/academia/salon/piezas";
 import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { loginUrl } from "@/lib/login-redirect";
-import { NOMBRE_ACADEMIA, medallaDe, type EspecialidadDetalle } from "@shared/academia-base";
-import { entregarTrabajo, useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
-import { AccesoEspecialidades, IconoEspecialidad, MateriasEspecialidad, nivelHecho } from "@/components/academia/especialidades";
-import { EscritaCorregida } from "@/components/academia/examen/revision";
-import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { AvisoVistaPrevia, Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
+import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
+import "@/components/academia/campus.css";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/materia/materia.css";
+import "@/components/academia/plan/plan.css";
 
-const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
-
-function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
-  const qc = useQueryClient();
-  const [texto, setTexto] = useState("");
-  const [pegado, setPegado] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const t = d.trabajo!;
-  const n = palabras(texto);
-  const puede = d.conSesion && !t.falta.length && !t.cerrado;
-  const entregar = async () => {
-    setOcupado(true);
-    setError(null);
-    try {
-      const nueva = await entregarTrabajo(d.id, texto, pegado);
-      qc.setQueryData(["academia", "especialidad", d.id], nueva);
-      void qc.invalidateQueries({ queryKey: ["academia", "estado"] });
-      void qc.invalidateQueries({ queryKey: ["academia", "certificados"] });
-      setTexto("");
-      setPegado(false);
-      document.getElementById("trabajo-final")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setOcupado(false);
-    }
-  };
+/** El botón dorado: lo que toca en la especialidad, según quién mira. */
+function LoQueTocaAqui({ d, e, materias, toca }: { d: EspecialidadDetalle; e: AcademiaEstado | undefined; materias: MateriaResumen[]; toca: PasoPlan | null }) {
+  const { inscribir, ocupada } = useInscribirme();
+  const aqui = `/academia/especialidad/${d.id}`;
+  if (d.certificado) return null;
+  if (!d.conSesion) {
+    return (
+      <div className="mt-hacer">
+        <a href={registroUrl(enlaceInscripcion())} className="campus-cta" data-testid="especialidad-inscribirme"><span>Inscribirme gratis</span> <ArrowRight aria-hidden /></a>
+        <a href={loginUrl(aqui)} className="mt-ya">Ya tengo cuenta: entrar</a>
+      </div>
+    );
+  }
+  if (!e) return null;
+  if (!estaInscrito(e)) {
+    return <div className="mt-hacer"><Link href={enlaceInscripcion(aqui)} className="campus-cta" data-testid="especialidad-inscribirme"><span>Inscribirme en la academia</span> <ArrowRight aria-hidden /></Link></div>;
+  }
+  if (toca?.href) {
+    return <div className="mt-hacer"><IrAlPaso href={toca.href} className="campus-cta" testId="especialidad-lo-que-toca"><PenLine aria-hidden /> <span>{toca.boton}</span></IrAlPaso></div>;
+  }
+  const abiertas = materias.filter((m) => m.estado === "en-curso" || (m.estado === "disponible" && !nivelQueFalta(e, m)));
+  const sigue = materiaQueSigue(abiertas);
+  if (sigue) {
+    return (
+      <div className="mt-hacer">
+        {sigue.estado === "en-curso" ? (
+          <Link href={`/academia/materia/${sigue.id}`} className="campus-cta" data-testid="especialidad-lo-que-toca"><BookOpen aria-hidden /> <span><span>Seguir con mi materia</span><small>{sigue.titulo}</small></span></Link>
+        ) : (
+          <button type="button" className="campus-cta" onClick={() => void inscribir(sigue, true)} disabled={!!ocupada} data-testid="especialidad-lo-que-toca">
+            <BookOpen aria-hidden /> <span><span>{ocupada ? "Inscribiendo…" : "Inscribirme y empezar"}</span><small>{sigue.titulo}</small></span>
+          </button>
+        )}
+      </div>
+    );
+  }
+  const cerradas = materias.filter((m) => m.estado === "disponible");
+  if (!cerradas.length) return null;
+  const pide = Math.min(...cerradas.map(nivelQuePide));
   return (
-    <section id="trabajo-final" className="space-y-4 scroll-mt-24" data-testid="trabajo-final">
-      <div>
-        <h2 className="font-display text-2xl font-bold flex items-center gap-2"><PenLine className="w-6 h-6 text-ac-fuego" /> El trabajo final</h2>
-        <p className="text-muted-foreground mt-1">
-          Un escrito de {t.min} a {t.max} palabras que une lo aprendido en las cinco materias, con tus palabras y con citas de la Biblia. Se entrega con las
-          cinco materias aprobadas. Lo corrige el sistema idea por idea y lo puede revisar la Administración. Tienes {t.maxEntregas} entregas y cuenta la
-          mejor; se aprueba con 70. No tiene reloj: escríbelo con calma.
-        </p>
-      </div>
-
-      <div className="glass-card p-5" data-testid="trabajo-consigna">
-        <p className="data-label mb-2">La consigna</p>
-        <p className="text-[16px] leading-7">{t.pregunta}</p>
-        {d.conSesion && <p className="text-xs text-muted-foreground mt-3">Entregas: {t.entregas} de {t.maxEntregas}{t.mejor != null ? ` · Mejor nota: ${t.mejor}` : ""}</p>}
-      </div>
-
-      {t.ultimo && (
-        <div data-testid="trabajo-resultado">
-          <div className="flex flex-wrap items-center gap-3 mb-3">
-            <h3 className="font-display text-xl font-bold">{t.entregas >= t.maxEntregas ? "Tu última entrega" : `Tu entrega ${t.entregas} de ${t.maxEntregas}`}</h3>
-            <NotaMedalla nota={t.ultimo.nota} medalla={t.ultimo.medalla} />
-          </div>
-          {t.ultimo.escritas.map((w, i) => <EscritaCorregida key={i} w={w} />)}
-          {t.entregas < t.maxEntregas && !d.certificado && (
-            <p className="text-sm text-muted-foreground">Mira qué ideas faltaron y vuelve a escribirlo: cuenta la mejor de tus entregas. La respuesta modelo se muestra después de la última.</p>
-          )}
-        </div>
-      )}
-
-      {d.conSesion && t.falta.length > 0 && <p className="glass-card p-4 text-sm" data-testid="trabajo-falta">Para entregarlo te falta {t.falta.join(" y ")}.</p>}
-      {t.cerrado && <p className="glass-card p-4 text-sm" data-testid="trabajo-cerrado">{t.cerrado}</p>}
-
-      {puede && (
-        <div className="glass-card p-5 space-y-3" data-testid="trabajo-formulario">
-          <label className="text-sm font-medium block" htmlFor="trabajo-texto">{t.entregas ? `Tu entrega ${t.entregas + 1} de ${t.maxEntregas}` : "Tu trabajo final"}</label>
-          <Textarea
-            id="trabajo-texto"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onPaste={() => setPegado(true)}
-            rows={18}
-            maxLength={14000}
-            className="text-[16px] leading-7"
-            data-testid="trabajo-texto"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className={n < t.min || n > t.max ? "text-ac-pri-texto" : "text-ac-bien-t"} data-testid="trabajo-palabras">
-              {n} palabras (de {t.min} a {t.max})
-            </span>
-            {pegado && <span className="text-xs text-muted-foreground">Pegaste texto: queda anotado para la revisión.</span>}
-          </div>
-          <Button className="fire-btn-primary" disabled={ocupado || n < t.min || n > t.max} onClick={entregar} data-testid="trabajo-entregar">
-            <Send className="w-4 h-4 mr-1.5" /> {ocupado ? "Corrigiendo…" : "Entregar"}
-          </Button>
-          {error && <p role="alert" className="text-sm text-ac-mal-t">{error}</p>}
-        </div>
-      )}
-    </section>
+    <div className="mt-hacer">
+      <p className="mt-cerrada" data-testid="especialidad-cerrada"><Lock aria-hidden /> <span>{d.aprobadas ? `Las que te faltan se abren al completar el Nivel ${pide}.` : `Se abre al completar el Nivel ${pide}, sin esperar a nadie.`}</span></p>
+      <Link href={`/academia/nivel/${pide}`} className="campus-cta" data-testid="especialidad-lo-que-falta"><span>Ver lo que me falta</span> <ArrowRight aria-hidden /></Link>
+    </div>
   );
 }
 
 export default function AcademiaEspecialidad() {
   const { especialidadId } = useParams<{ especialidadId: string }>();
   const q = useEspecialidad(especialidadId);
-  // (las materias con su botón y su candado, del mismo estado que usan la portada y el catálogo)
+  // (las materias con su botón y su candado, del mismo estado que usan el salón y el catálogo)
   const e = useAcademiaEstado().data;
-  const esp = e?.especialidades.find((x) => x.id === especialidadId);
-  useTituloAcademia(q.data ? `Especialidad · ${q.data.nombre}` : "Especialidad");
+  const d = q.data;
+  useTituloAcademia(d ? `Especialidad · ${d.nombre}` : "Especialidad");
+  useBajarAlAncla(!!d && !!e);
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (!q.data) {
+  if (!d) {
     return (
       <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <p className="text-lg mb-5">{q.error?.message ?? "No se encontró la especialidad."}</p>
-          <Link href="/academia"><Button variant="outline">Volver a la academia</Button></Link>
+        <div className="sa max-w-3xl mx-auto px-4 pt-6 pb-20">
+          <Volver a="/academia/catalogo?ver=especialidades" texto="Especialidades" />
+          <div className="sa-vacio mt-6">
+            <p>{q.error?.message ?? "No se encontró la especialidad."}</p>
+            <Link href="/academia/catalogo?ver=especialidades" className="sa-boton mt-4"><span>Ver las especialidades</span></Link>
+          </div>
         </div>
       </Layout>
     );
   }
-  const d = q.data;
+  const materias = e?.especialidades.find((x) => x.id === d.id)?.materias ?? [];
   const total = d.materias.length;
-  const listas = d.materias.filter((m) => m.estado !== "en-preparacion").length;
-  const volver = `/academia/especialidad/${d.id}`;
+  const inscrito = !!e && estaInscrito(e);
+  const pasos = pasosDeEspecialidad(d);
+  const toca = inscrito && !d.certificado ? pasoQueToca(pasos) : null;
+  const empezada = d.materias.some((m) => m.estado === "en-curso" || m.estado === "aprobada");
   return (
     <Layout>
-      {d.vistaPrevia && <AvisoVistaPrevia />}
-      <div className="campus-pagina max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-8">
-        <Volver a="/academia" texto={NOMBRE_ACADEMIA} />
-        <header>
-          <p className="data-label text-ac-pri-texto">Especialidad</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1.5 flex items-center gap-3"><IconoEspecialidad id={d.id} /> {d.nombre}</h1>
-          <p className="text-muted-foreground mt-2 max-w-3xl">{d.resumen}</p>
-          <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-            Tiene {total} materias y un trabajo final. Con las {total} y el trabajo final aprobados, recibes el Certificado de Especialidad en {d.nombre}.
-          </p>
-        </header>
-
-        {!d.conSesion && (
-          <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3" role="note">
-            <p className="text-sm flex-1">Entra con tu cuenta para ver tu avance en la especialidad.</p>
-            <a href={loginUrl(volver)}><span className="ac-btn min-h-[44px] px-5 text-sm cursor-pointer">Entrar</span></a>
-          </div>
-        )}
-        {d.conSesion && d.trabajo?.falta.includes("inscribirte en la academia") && (
-          <AvisoInscripcion texto="Para estudiar la especialidad y guardar tu avance, primero inscríbete en la academia." volver={volver} />
-        )}
-
-        {d.certificado && (
-          <section className="glass-card p-5 flex flex-col sm:flex-row sm:items-center gap-4 border border-ac-pri/30" data-testid="especialidad-certificado">
-            {d.nota != null && <NotaMedalla nota={d.nota} medalla={medallaDe(d.nota)} />}
-            <div className="flex-1">
-              <p className="font-semibold flex items-center gap-2"><Award className="w-5 h-5 text-ac-fuego" /> Completaste la especialidad{d.honores ? ", con honores" : ""}</p>
-              <p className="text-sm text-muted-foreground">Tu nota es el promedio de las {total} materias y del trabajo final.</p>
+      <div className="sa campus-pagina mx-auto max-w-6xl px-4 pb-16 pt-6" data-esp={d.id} data-testid="pagina-especialidad">
+        <div className="mb-3"><Volver a="/academia/catalogo?ver=especialidades" texto="Especialidades" /></div>
+        <header className="sa-hero pl-portada">
+          <div className="pl-portada-fila">
+            <IconoEspecialidad id={d.id} />
+            <div>
+              <p className="sa-ante">Especialidad</p>
+              <h1 tabIndex={-1} data-testid="especialidad-titulo">{d.nombre}</h1>
             </div>
-            <Link href={`/academia/certificado/${d.certificado}`}><Button className="fire-btn-primary">Ver mi certificado <ArrowRight className="w-4 h-4 ml-1.5" /></Button></Link>
-          </section>
-        )}
-
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 className="font-display text-2xl font-bold">Las materias</h2>
-            {d.conSesion ? (
-              <div className="w-full sm:w-64"><BarraAvance valor={d.aprobadas} de={total} etiqueta={`${d.aprobadas} de ${total} materias aprobadas`} /></div>
-            ) : (
-              <span className="text-sm text-muted-foreground">{listas < total ? `${listas} de ${total} materias abiertas` : `${total} materias y un trabajo final`}</span>
+            {empezada && (
+              <Aro pct={(100 * d.aprobadas) / Math.max(1, total)} tam={66} grosor={6} color="#ffcf66">
+                <span role="img" aria-label={`${d.aprobadas} de ${total} materias aprobadas`}><b aria-hidden>{d.aprobadas}</b><small aria-hidden>{`de ${total}`}</small></span>
+              </Aro>
             )}
           </div>
-          {e && esp ? (
-            <>
-              {/* (24-dic) quien no completó el Nivel 1 ve qué le falta; los demás, sus materias con el botón */}
-              {nivelHecho(e) < 1 && <AccesoEspecialidades e={e} />}
-              <MateriasEspecialidad e={e} materias={esp.materias} />
-            </>
-          ) : (
-            <div className="h-72 rounded-2xl bg-muted animate-pulse" aria-hidden />
-          )}
-        </section>
+          <p>{d.resumen}</p>
+          <ul className="sa-datos">
+            <li className="sa-chip"><BookOpen aria-hidden /> <span>{`${total} materias`}</span></li>
+            <li className="sa-chip"><PenLine aria-hidden /> <span>1 trabajo final</span></li>
+            <li className="sa-chip"><Award aria-hidden /> <span>Certificado de Especialidad</span></li>
+          </ul>
+          <LoQueTocaAqui d={d} e={e} materias={materias} toca={toca} />
+        </header>
+        {d.vistaPrevia && <div className="-mx-4"><AvisoVistaPrevia /></div>}
 
-        {d.trabajo ? (
-          <TrabajoFinal d={d} />
-        ) : (
-          <section className="glass-card p-5" data-testid="trabajo-en-preparacion">
-            <h2 className="font-display text-xl font-bold flex items-center gap-2"><PenLine className="w-5 h-5 text-ac-fuego" /> El trabajo final</h2>
-            <p className="text-sm text-muted-foreground mt-1">Se publica cuando la especialidad tenga sus {total} materias listas.</p>
+        {d.certificado && (
+          <section className="sa-tarjeta pl-completo" data-testid="especialidad-certificado">
+            {d.nota != null && <MedallaNota nota={d.nota} medalla={medallaDe(d.nota)} />}
+            <h2>¡Completaste la especialidad!</h2>
+            <p>Tu nota es el promedio de todas las materias y del trabajo final.</p>
+            {d.honores && <span className="sa-chip mt-2.5" data-tono="oro"><Star aria-hidden /> <span>Con honores</span></span>}
+            <Link href={`/academia/certificado/${d.certificado}`} className="campus-cta"><Award aria-hidden /> <span>Ver mi certificado</span></Link>
           </section>
         )}
+
+        <div className="pl-dos">
+          <aside className="pl-lado">
+            <section className="mt-parte" data-testid="especialidad-pasos">
+              <CabezaParte icono={ListTodo} titulo={d.certificado ? "Lo que cumpliste" : "Para completarla"} detalle={d.certificado ? "Los tres pasos, completos." : "Tres pasos, a tu ritmo."} estado={d.certificado ? "hecho" : undefined} />
+              <PasosDelPlan pasos={pasos} toca={toca?.id} />
+            </section>
+          </aside>
+          <div className="pl-cuerpo">
+            <section className="mt-parte" id="materias">
+              <CabezaParte
+                icono={BookOpen}
+                titulo="Las materias"
+                detalle={empezada ? `${d.aprobadas} de ${total} aprobadas` : "Toca una para ver lo que se aprende y sus lecciones."}
+                estado={d.aprobadas >= total ? "hecho" : undefined}
+              />
+              {e && materias.length ? <MateriasEspecialidad e={e} materias={materias} /> : <div className="sa-tarjeta h-72 animate-pulse" aria-hidden />}
+            </section>
+            <TrabajoFinal d={d} toca={toca?.id === "trabajo"} />
+          </div>
+        </div>
+        <p className="sa-mas">
+          <Link href="/academia/catalogo?ver=especialidades"><Layers aria-hidden /> <span>Ver las otras especialidades</span></Link>
+        </p>
       </div>
     </Layout>
   );

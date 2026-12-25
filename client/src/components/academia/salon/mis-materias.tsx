@@ -1,127 +1,17 @@
 // «Mis materias» en el salón (22-dic-2026, pedido de Luis: «que las materias estén a la vista… dónde inscribirse, el
 // resumen, lo que vas a ver»; rediseñado el 25-dic): el nivel en que va, con lo que lleva y lo que recibe al cerrarlo, y
-// cada materia en su renglón con su botón. Al tocar el renglón se abre ahí mismo: si ya la empezó, sus pasos y su nota;
-// si no, lo que se aprende y sus lecciones. Lo aprobado queda en una tira de medallas.
-import { useId, useState, type ReactNode } from "react";
+// cada materia en su renglón con su botón (plan/fila-materia.tsx: se abre ahí mismo al tocarlo). Lo aprobado queda en
+// una tira de medallas.
+import { useId, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, ChevronDown, ChevronRight, Compass, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, Search } from "lucide-react";
 import type { AcademiaEstado, MateriaResumen } from "@shared/academia-base";
-import { useMateria } from "@/components/academia/api";
 import { BuscarAcademia } from "@/components/academia/buscar-academia";
 import { useInscribirme } from "@/components/academia/inscribir-materia";
-import { LeccionesALaVista, LoQueAprendes, RecursosALaVista } from "@/components/academia/materia-a-la-vista";
-import { IrAlPaso, useRutaMateria } from "@/components/academia/ruta-materia";
+import { DentroNueva, Fila, FilaEnCurso, Trae } from "@/components/academia/plan/fila-materia";
 import { horas } from "@/components/academia/salon/cabecera";
 import { nivelActual } from "@/components/academia/salon/mapa-niveles";
-import { NotaEnBarra } from "@/components/academia/salon/nota-barra";
-import { PasosMateria } from "@/components/academia/salon/pasos-materia";
-import { Aro, MedallaNota, Tramos, tonoDe } from "@/components/academia/salon/piezas";
-
-const AlFinal = ({ id }: { id: string }) => (
-  <Link href={`/academia/materia/${id}`} className="campus-enlace -mb-2">
-    <span>Ver la materia completa</span> <ArrowRight aria-hidden />
-  </Link>
-);
-
-/** Un renglón de la lista: su número, su nombre y un detalle; se abre al tocarlo. `pie`: su avance y su botón. */
-function Fila({ m, numero, apagada = false, detalle, tono, pie, abierta, alAbrir, children }: {
-  m: MateriaResumen; numero: number; apagada?: boolean; detalle: ReactNode; tono?: "toca"; pie?: ReactNode; abierta: boolean; alAbrir: () => void; children: () => ReactNode;
-}) {
-  const panel = useId();
-  return (
-    <li className="sa-fila" data-nivel={tonoDe(m)} data-estado={m.estado} data-testid={`salon-materia-${m.id}`}>
-      <div className="sa-fila-arriba">
-        <span className="sa-num" data-apagado={apagada || undefined} aria-hidden>{numero}</span>
-        <button type="button" className="sa-fila-abrir" aria-expanded={abierta} aria-controls={panel} onClick={alAbrir} data-testid={`materia-abrir-${m.id}`}>
-          <span>
-            <span className="sa-fila-t">{m.titulo}</span>
-            <span className="sa-fila-d" data-tono={tono}>{detalle}</span>
-          </span>
-          <ChevronDown aria-hidden />
-        </button>
-      </div>
-      {pie && <div className="sa-fila-pie">{pie}</div>}
-      <div id={panel} hidden={!abierta} className="sa-dentro">{abierta && children()}</div>
-    </li>
-  );
-}
-
-const Esperando = () => <div className="h-28 rounded-xl bg-muted/70 animate-pulse" aria-hidden />;
-const SinDatos = () => <p className="text-sm text-ac-texto-2">No se pudo cargar. Ábrela para verla completa.</p>;
-
-/** Una materia empezada, por dentro: sus pasos (también los cerrados responden) y su nota hasta ahora. */
-function DentroEnCurso({ id }: { id: string }) {
-  const q = useMateria(id);
-  const ruta = useRutaMateria(id);
-  const d = q.data;
-  if (!d) return q.isLoading ? <Esperando /> : <><SinDatos /><AlFinal id={id} /></>;
-  const hechas = d.materia.lecciones.some((l) => l.completada);
-  return (
-    <div className="grid gap-4">
-      {ruta && <PasosMateria d={d} ruta={ruta} />}
-      {hechas && <NotaEnBarra d={d} />}
-      <AlFinal id={id} />
-    </div>
-  );
-}
-
-/** Una materia sin empezar, por dentro: lo que se aprende, sus lecciones y con qué se estudia. */
-function DentroNueva({ id }: { id: string }) {
-  const q = useMateria(id);
-  const d = q.data;
-  if (!d) return q.isLoading ? <Esperando /> : <><SinDatos /><AlFinal id={id} /></>;
-  return (
-    <div className="grid gap-4">
-      <LoQueAprendes d={d} />
-      <LeccionesALaVista d={d} />
-      <RecursosALaVista d={d} />
-      <AlFinal id={id} />
-    </div>
-  );
-}
-
-/** El renglón de una materia empezada: lo que le toca y «Seguir». */
-function FilaEnCurso({ m, numero, lugar, abierta, alAbrir }: { m: MateriaResumen; numero: number; lugar?: string; abierta: boolean; alAbrir: () => void }) {
-  const d = useMateria(m.id).data;
-  const ruta = useRutaMateria(m.id);
-  const paso = ruta?.siguiente ?? null;
-  const hechas = d ? d.materia.lecciones.filter((l) => l.completada).length : m.hechas;
-  const total = d?.materia.lecciones.length ?? m.lecciones;
-  const leccion = d?.materia.lecciones.find((l) => !l.completada);
-  const sigue = paso?.clave === "lecciones" && leccion ? leccion.titulo : paso?.titulo;
-  return (
-    <Fila
-      m={m}
-      numero={numero}
-      abierta={abierta}
-      alAbrir={alAbrir}
-      tono="toca"
-      detalle={
-        <>
-          {lugar && <><span>{lugar}</span> ·</>}
-          {sigue ? <span data-testid="salon-materia-sigue"><span>Te toca:</span> <span>{sigue}</span></span> : <span>En curso</span>}
-        </>
-      }
-      pie={
-        <>
-          <Tramos hechos={hechas} de={total} sigue={!paso || paso.clave === "lecciones"} etiqueta={`${hechas} de ${total} lecciones`}>{`${hechas} de ${total}`}</Tramos>
-          <IrAlPaso href={paso?.href ?? (leccion ? `/academia/leccion/${leccion.id}` : `/academia/materia/${m.id}`)} className="sa-boton" testId={`materia-seguir-${m.id}`}>
-            <span>{hechas ? "Seguir" : "Empezar"}</span> <ArrowRight aria-hidden />
-          </IrAlPaso>
-        </>
-      }
-    >
-      {() => <DentroEnCurso id={m.id} />}
-    </Fila>
-  );
-}
-
-const Trae = ({ m }: { m: MateriaResumen }) => (
-  <>
-    {m.lecciones > 0 && <span>{m.lecciones === 1 ? "1 lección" : `${m.lecciones} lecciones`}</span>}
-    {!!m.minutos && <> · <span>{`${m.minutos} min`}</span></>}
-  </>
-);
+import { Aro, MedallaNota } from "@/components/academia/salon/piezas";
 
 type Grupo = { titulo: string; materias: MateriaResumen[] };
 const promedioDe = (materias: MateriaResumen[]) => {
@@ -240,7 +130,7 @@ export function MisMaterias({ e, diagnostico }: { e: AcademiaEstado; diagnostico
                   key={m.id}
                   m={m}
                   numero={numero}
-                  apagada={cerrada}
+                  cerrada={cerrada}
                   abierta={vista === m.id}
                   alAbrir={() => abrir(m.id)}
                   detalle={cerrada ? <span>En preparación</span> : <span className="line-clamp-2">{m.resumen}</span>}

@@ -138,6 +138,9 @@ export function RevisionPreguntas({ revision, partes }: { revision: RevisionObje
 export function EscritaCorregida({ w, sola }: { w: ResultadoExamen["escritas"][number]; sola?: boolean }) {
   // (contadas igual que al escribirla: la corrección separa «8-9» en dos)
   const palabras = contarPalabras(w.texto);
+  // un escrito largo se muestra plegado: lo que importa es la corrección, que va debajo
+  const larga = palabras > 90;
+  const [entera, setEntera] = useState(false);
   return (
     <article className="sa sa-tarjeta ex-escrita" data-testid="revision-escrita">
       {!sola && (
@@ -146,8 +149,11 @@ export function EscritaCorregida({ w, sola }: { w: ResultadoExamen["escritas"][n
           <b data-tono={w.nota >= 70 ? "bien" : "casi"} aria-label={`Nota ${w.nota} de 100`}>{w.nota}</b>
         </div>
       )}
-      <blockquote><Quote aria-hidden /> <span data-solo-fijos>{w.texto || <i>Sin respuesta</i>}</span></blockquote>
-      <p className="ex-escrita-n">{palabras === 1 ? "1 palabra" : `${palabras} palabras`}</p>
+      <blockquote data-plegada={(larga && !entera) || undefined}><Quote aria-hidden /> <span data-solo-fijos>{w.texto || <i>Sin respuesta</i>}</span></blockquote>
+      <p className="ex-escrita-n">
+        <span>{palabras === 1 ? "1 palabra" : `${palabras} palabras`}</span>
+        {larga && <button type="button" onClick={() => setEntera((x) => !x)} aria-expanded={entera} data-testid="escrita-entera">{entera ? "Ver menos" : "Ver todo lo que escribí"}</button>}
+      </p>
       <ul className="ex-ideas">
         {w.ideas.map((idea) => (
           <li key={idea.texto} data-estado={idea.ok ? "bien" : idea.medio ? "casi" : "mal"}>

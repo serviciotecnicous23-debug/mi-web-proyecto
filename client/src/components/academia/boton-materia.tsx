@@ -8,10 +8,10 @@ import { registroUrl } from "@/lib/login-redirect";
 
 export const estaInscrito = (e: AcademiaEstado) => !!e.matricula && !!e.ficha;
 
-export function BotonMateria({ m, e }: { m: MateriaResumen; e: AcademiaEstado }) {
+export function BotonMateria({ m, e, className = "campus-inscribir" }: { m: MateriaResumen; e: AcademiaEstado; className?: string }) {
   const { inscribir, ocupada } = useInscribirme();
   const materia = `/academia/materia/${m.id}`;
-  const datos = { className: "campus-inscribir", "data-testid": `materia-inscribirme-${m.id}` };
+  const datos = { className, "data-testid": `materia-inscribirme-${m.id}` };
   if (m.estado === "en-curso" || m.estado === "aprobada") return <Link href={materia} {...datos}>{m.estado === "en-curso" ? "Seguir" : "Ver"}</Link>;
   if (!e.conSesion) return <a href={registroUrl(enlaceInscripcion(materia))} {...datos}>Inscribirme</a>;
   if (!estaInscrito(e)) return <Link href={enlaceInscripcion(materia)} {...datos}>Inscribirme</Link>;

@@ -22,7 +22,7 @@ import { BotonMateria, estaInscrito } from "@/components/academia/boton-materia"
 import { BuscarAcademia } from "@/components/academia/buscar-academia";
 import { GuiaCampus, PatioAcademia } from "@/components/academia/campus";
 import { EmblemaAcademia } from "@/components/academia/emblema";
-import { ListaEspecialidades } from "@/components/academia/especialidades";
+import { ListaEspecialidades } from "@/components/academia/plan/especialidad";
 import { IconoCampus } from "@/components/academia/iconos-campus";
 import { FichaMateria, GuiaDice } from "@/components/academia/materia-a-la-vista";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
