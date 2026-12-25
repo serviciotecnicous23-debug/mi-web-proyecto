@@ -20,3 +20,9 @@ export function useAcademiaVisible(): boolean {
   });
   return vistaPrevia || !!data?.abierta;
 }
+
+/** Solo cuando se sabe que la academia está cerrada: mientras llega la respuesta se muestra, que es lo normal. */
+export function useAcademiaCerrada(): boolean {
+  const { data } = useQuery<{ abierta: boolean }>({ queryKey: ["/api/academia/abierta"], staleTime: 5 * 60_000, retry: false });
+  return data?.abierta === false;
+}
