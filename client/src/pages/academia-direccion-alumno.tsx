@@ -261,11 +261,13 @@ export default function AcademiaDireccionAlumno() {
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{[a.iglesia, a.pais, `inscrito el ${fecha(a.desde)}`].filter(Boolean).join(" · ")}</p>
             {d.puede.mensajes && !propio && (
-              <div className="mt-3 grid max-w-sm grid-cols-2 gap-2">
-                <Button className="fire-btn-primary h-11 gap-2 px-3" onClick={() => correo([a.userId])} data-testid="alumno-enviar-correo">
-                  <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
-                </Button>
-                <Button asChild variant="outline" className="h-11 gap-2 px-3">
+              <div className={`mt-3 grid max-w-sm gap-2 ${d.puede.correos ? "grid-cols-2" : ""}`}>
+                {d.puede.correos && (
+                  <Button className="fire-btn-primary h-11 gap-2 px-3" onClick={() => correo([a.userId])} data-testid="alumno-enviar-correo">
+                    <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
+                  </Button>
+                )}
+                <Button asChild variant={d.puede.correos ? "outline" : "default"} className={`h-11 gap-2 px-3 ${d.puede.correos ? "" : "fire-btn-primary"}`}>
                   <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-testid="alumno-escribirle">
                     <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
                   </Link>

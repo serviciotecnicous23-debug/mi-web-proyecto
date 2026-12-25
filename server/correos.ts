@@ -19,7 +19,7 @@ import { APP_URL, enviarCorreo, isEmailConfigured } from "./email";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { inicioCon } from "@shared/academia-inicio";
 import { materiaPorId, todasLasMaterias } from "@shared/academia";
-import { ROLES_ADMIN_WEB } from "@shared/roles";
+import { administraWeb } from "@shared/roles";
 import { esc, htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
   LIMITES_CORREO, MAXIMO_POR_ENVIO, MINUTOS_EN_COLA,
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS "correos_baja" (
 `;
 
 /** La Administración de la web: los mismos que aprueban cuentas. */
-const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && (ROLES_ADMIN_WEB as readonly string[]).includes(req.user!.role);
+const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
 const limpio = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, max) : "");
 /** Una fecha de la base, en ISO y sin depender de la zona del equipo (se pide como segundos). */
 const isoDe = (segundos: unknown) => new Date(Number(segundos) * 1000).toISOString();
@@ -124,7 +124,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       avatar: r.avatar_url ?? null,
       verificada: !!r.email_verified,
       aprobada: !r.pendiente_revision,
-      administra: (ROLES_ADMIN_WEB as readonly string[]).includes(r.role),
+      administra: administraWeb(r.role),
       desde: isoDe(r.desde ?? 0),
       etapa: etapaDe({ inicio, estatus: r.estatus ?? null, dias }),
       materia: inicio.materia ?? null,

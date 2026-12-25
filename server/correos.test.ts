@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { CORREOS_SQL, firmaBaja, firmaValida, leerPedido } from "./correos";
 import { permitidoEnRevision } from "./cuenta-en-revision";
 import { MAXIMO_POR_ENVIO } from "@shared/correos";
+import { ROLES, administraWeb } from "@shared/roles";
 
 const fuente = readFileSync(new URL("./correos.ts", import.meta.url), "utf8");
 
@@ -52,6 +53,24 @@ test("solo la Administración usa el panel; el enlace de baja se abre sin cuenta
   }
   for (const metodo of ["GET", "POST"]) assert.ok(permitidoEnRevision(metodo, "/api/correos/baja/7/abc"));
   assert.ok(!permitidoEnRevision("POST", "/api/admin/correos/enviar"));
+});
+
+test("el botón de enviar un correo solo le sale a quien puede enviarlo (a un maestro le decía «No se pudo»)", () => {
+  assert.deepEqual(Object.keys(ROLES).filter(administraWeb), ["director", "staff_global", "admin"].sort((a, b) => Object.keys(ROLES).indexOf(a) - Object.keys(ROLES).indexOf(b)));
+  for (const nadie of ["maestro_ministerio", "obrero", "admin_iglesia", "maestro_iglesia", "miembro", "", null, undefined]) assert.equal(administraWeb(nadie), false, String(nadie));
+  // el servidor lo dice con la misma regla que usa al enviar, y las dos pantallas de los maestros lo miran
+  const lee = (ruta: string) => readFileSync(new URL(ruta, import.meta.url), "utf8");
+  assert.match(fuente, /const administra = .*&& administraWeb\(req\.user!\.role\);/);
+  assert.equal(lee("./academia-direccion.ts").match(/correos: administraWeb\(p\.role\)/g)?.length, 2);
+  for (const pantalla of ["../client/src/components/academia/direccion/tabla-alumnos.tsx", "../client/src/pages/academia-direccion-alumno.tsx"]) {
+    const t = lee(pantalla);
+    const botones = [...t.matchAll(/=> correo\(\[/g)];
+    assert.ok(botones.length > 0, pantalla);
+    for (const b of botones) {
+      const antes = t.slice(Math.max(0, b.index! - 260), b.index!);
+      assert.ok(/puede\??\.correos (\?|&&)/.test(antes), `${pantalla}: un botón de correo sin mirar «puede.correos»`);
+    }
+  }
 });
 
 test("las tablas se crean al arrancar, solo suman y se borran con la cuenta", () => {

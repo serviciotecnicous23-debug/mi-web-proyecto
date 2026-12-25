@@ -20,6 +20,9 @@ export type RolId = keyof typeof ROLES;
 /** Los roles que administran la web (el panel de administración, los reportes y las finanzas). */
 export const ROLES_ADMIN_WEB: readonly RolId[] = ["admin", "director", "staff_global"];
 
+/** ¿Este rol administra la web? Solo ellos envían los correos listos: los demás le escriben al alumno por la web. */
+export const administraWeb = (rol: string | null | undefined): boolean => (ROLES_ADMIN_WEB as readonly string[]).includes(rol ?? "");
+
 /**
  * Los roles agrupados para elegirlos en el panel de administración, con lo que puede hacer cada uno. La academia la
  * administra solo el rol «Administrador» (shared/academia-permisos.ts): los demás la ven, sin cambiar nada.
