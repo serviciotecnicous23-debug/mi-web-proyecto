@@ -2,11 +2,11 @@
 // - «Escuchar la lección»: si la lección tiene su narración grabada con la voz de la academia (escuchar.tsx), suena
 //   esa; si no, la lee la voz en español del teléfono o la computadora (la API de voz del navegador, sin costo ni
 //   servidor), párrafo por párrafo, resaltando el que va leyendo; con pausa, detener y velocidad.
-// - El tamaño de la letra (A− y A+), que se recuerda en este aparato.
-// Lee los bloques marcados con data-bloque (los mismos que usa el cuaderno), en el orden de la página.
+// - El tamaño de la letra (A más chica y más grande), que se recuerda en este aparato.
+// Lee los bloques marcados con data-bloque (los mismos que usa el cuaderno), en el orden de la página. En reposo es un
+// renglón con su botón grande; mientras suena, se queda arriba (estilos: leccion/leccion.css, `le-voz`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { Minus, Pause, Play, Square, Volume2, ChevronUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Pause, Play, Square, Volume2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { trozosDeLectura } from "@shared/lectura-voz";
 import type { NarracionVista } from "@shared/narracion";
@@ -66,6 +66,8 @@ export function HerramientasLectura({
   narracion = null,
   leccion,
   alCambiarEstado,
+  alCambiarActivo,
+  alTerminar,
 }: {
   contenedor: RefObject<HTMLElement | null>;
   tamano: number;
@@ -74,6 +76,10 @@ export function HerramientasLectura({
   leccion?: { id: string; titulo: string; materia: string };
   /** (17-dic) Avisa si está leyendo, en pausa o parada (el compañero de la lección lee con el alumno). */
   alCambiarEstado?: (e: EstadoLectura) => void;
+  /** (25-dic) Avisa cuando ocupa el lugar de arriba (suena o está en pausa). */
+  alCambiarActivo?: (activo: boolean) => void;
+  /** Qué hacer al terminar de escucharla (ir al repaso). */
+  alTerminar?: () => void;
 }) {
   const { toast } = useToast();
   // la voz grabada, mientras cargue bien; si falla, la del aparato
@@ -83,6 +89,8 @@ export function HerramientasLectura({
   const [soportado, setSoportado] = useState(false);
   const [estado, setEstado] = useState<Estado>("parado");
   useEffect(() => alCambiarEstado?.(estado), [estado]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ocupaArriba = activo || estado !== "parado";
+  useEffect(() => alCambiarActivo?.(ocupaArriba), [ocupaArriba]); // eslint-disable-line react-hooks/exhaustive-deps
   const [velocidad, setVelocidad] = useState(() => leer(CLAVE_VELOCIDAD, VELOCIDADES, 1));
   const [lugar, setLugar] = useState<{ n: number; de: number } | null>(null);
   // la lectura en curso: los bloques, el que se lee y una marca para cancelar lo que quedó en la cola
@@ -186,21 +194,13 @@ export function HerramientasLectura({
   const alFallar = useCallback(() => {
     setGrabada(false);
     setActivo(false);
+    setEstado("parado");
     toast({ title: "No se pudo cargar la voz grabada", description: "Puedes escucharla con la voz de tu aparato." });
   }, [toast]);
 
   if (grabada && narracion && leccion) {
     return (
-      <div
-        className={
-          activo
-            ? "sticky z-30 top-[calc(var(--app-nav-h)+0.5rem)] mb-6 rounded-2xl border border-ac-pri/30 bg-background/90 backdrop-blur-md shadow-lg px-2 py-1.5 flex flex-wrap items-center gap-2"
-            : "flex flex-wrap items-center gap-2 mb-6"
-        }
-        role="toolbar"
-        aria-label="Herramientas de lectura"
-        data-testid="herramientas-lectura"
-      >
+      <div className="sa-tarjeta le-voz" data-activa={activo || undefined} role="toolbar" aria-label="Herramientas de lectura" data-testid="herramientas-lectura">
         <EscucharGrabada
           narracion={narracion}
           leccion={leccion}
@@ -208,53 +208,48 @@ export function HerramientasLectura({
           velocidad={velocidad}
           alCambiarVelocidad={cambiarVelocidad}
           alCambiarActivo={setActivo}
+          alCambiarEstado={setEstado}
+          alTerminar={alTerminar}
           alFallar={alFallar}
         />
-        {!activo && (
-          <>
-            <span className="hidden sm:block w-px h-6 bg-border mx-1" aria-hidden="true" />
-            <TamanoLetra tamano={tamano} iTamano={iTamano} alCambiarTamano={alCambiarTamano} />
-          </>
-        )}
+        {!activo && <TamanoLetra iTamano={iTamano} alCambiarTamano={alCambiarTamano} />}
       </div>
     );
   }
 
+  const leyendo = estado === "leyendo";
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-6" role="toolbar" aria-label="Herramientas de lectura" data-testid="herramientas-lectura">
-      {soportado && (
+    <div className="sa-tarjeta le-voz" data-activa={estado !== "parado" || undefined} role="toolbar" aria-label="Herramientas de lectura" data-testid="herramientas-lectura">
+      {soportado ? (
         <>
-          {estado === "leyendo" ? (
-            <Button size="sm" variant="outline" onClick={pausar} data-testid="lectura-pausar"><Pause className="w-4 h-4 mr-1.5" /> Pausar</Button>
-          ) : (
-            <Button size="sm" variant="outline" onClick={empezar} data-testid="lectura-escuchar">
-              {estado === "pausa" ? <><Play className="w-4 h-4 mr-1.5" /> Seguir escuchando</> : <><Volume2 className="w-4 h-4 mr-1.5" /> Escuchar la lección</>}
-            </Button>
-          )}
+          <button type="button" className="le-voz-abrir" onClick={leyendo ? pausar : empezar} data-testid={leyendo ? "lectura-pausar" : "lectura-escuchar"}>
+            <i aria-hidden="true">{leyendo ? <Pause /> : estado === "pausa" ? <Play /> : <Volume2 />}</i>
+            <span>
+              <strong>{leyendo ? "Pausar" : estado === "pausa" ? "Seguir escuchando" : "Escuchar la lección"}</strong>
+              <small aria-live="polite" data-testid="lectura-lugar">{lugar ? `Párrafo ${lugar.n} de ${lugar.de}` : "Con la voz de tu aparato"}</small>
+            </span>
+          </button>
           {estado !== "parado" && (
-            <Button size="sm" variant="ghost" onClick={detener} aria-label="Detener la lectura" data-testid="lectura-detener"><Square className="w-4 h-4" /></Button>
+            <span className="le-mandos">
+              <button type="button" onClick={cambiarVelocidad} aria-label={`Velocidad de la voz: ${velocidad}×. Tocar para cambiarla`} data-testid="lectura-velocidad">{String(velocidad).replace(".", ",")}×</button>
+              <button type="button" onClick={detener} aria-label="Detener la lectura" data-testid="lectura-detener"><Square aria-hidden="true" /></button>
+            </span>
           )}
-          <Button size="sm" variant="ghost" onClick={cambiarVelocidad} aria-label={`Velocidad de la voz: ${velocidad}×. Tocar para cambiarla`} data-testid="lectura-velocidad">
-            {String(velocidad).replace(".", ",")}×
-          </Button>
-          {lugar && <span className="text-xs text-muted-foreground" aria-live="polite" data-testid="lectura-lugar">Párrafo {lugar.n} de {lugar.de}</span>}
-          <span className="hidden sm:block w-px h-6 bg-border mx-1" aria-hidden="true" />
         </>
+      ) : (
+        <span className="le-voz-letra">Tamaño de la letra</span>
       )}
-      <TamanoLetra tamano={tamano} iTamano={iTamano} alCambiarTamano={alCambiarTamano} />
+      {estado === "parado" && <TamanoLetra iTamano={iTamano} alCambiarTamano={alCambiarTamano} />}
     </div>
   );
 }
 
-function TamanoLetra({ iTamano, alCambiarTamano }: { tamano: number; iTamano: number; alCambiarTamano: (n: number) => void }) {
+/** Dos letras, una chica y una grande: se entiende sin leer nada. */
+function TamanoLetra({ iTamano, alCambiarTamano }: { iTamano: number; alCambiarTamano: (n: number) => void }) {
   return (
-    <span className="inline-flex items-center gap-1" role="group" aria-label="Tamaño de la letra">
-      <Button size="sm" variant="ghost" className="px-2" onClick={() => alCambiarTamano(TAMANOS[Math.max(0, iTamano - 1)])} disabled={iTamano <= 0} aria-label="Letra más pequeña" data-testid="letra-menos">
-        <Minus className="w-3.5 h-3.5" /><span className="text-xs font-semibold">A</span>
-      </Button>
-      <Button size="sm" variant="ghost" className="px-2" onClick={() => alCambiarTamano(TAMANOS[Math.min(TAMANOS.length - 1, iTamano + 1)])} disabled={iTamano >= TAMANOS.length - 1} aria-label="Letra más grande" data-testid="letra-mas">
-        <ChevronUp className="w-3.5 h-3.5" /><span className="text-base font-semibold">A</span>
-      </Button>
+    <span className="le-letra" role="group" aria-label="Tamaño de la letra">
+      <button type="button" onClick={() => alCambiarTamano(TAMANOS[Math.max(0, iTamano - 1)])} disabled={iTamano <= 0} aria-label="Letra más pequeña" data-testid="letra-menos">A</button>
+      <button type="button" onClick={() => alCambiarTamano(TAMANOS[Math.min(TAMANOS.length - 1, iTamano + 1)])} disabled={iTamano >= TAMANOS.length - 1} aria-label="Letra más grande" data-testid="letra-mas">A</button>
     </span>
   );
 }

@@ -6,9 +6,9 @@
 // - sigue donde se quedó (en este aparato) y al terminar lleva al repaso.
 // Si el audio no carga, la página vuelve a la voz del aparato (`alFallar`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowDown, Headphones, Pause, Play, RotateCcw, RotateCw, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowDown, CheckCircle2, Headphones, Loader2, Pause, Play, RotateCcw, RotateCw, X } from "lucide-react";
 import type { NarracionVista } from "@shared/narracion";
+import type { EstadoLectura } from "./lectura";
 import { elementoDeLugar, llevarALaVista, resaltar } from "./resaltar";
 
 type Estado = "parado" | "cargando" | "sonando" | "pausa" | "fin";
@@ -56,6 +56,8 @@ export function EscucharGrabada({
   velocidad,
   alCambiarVelocidad,
   alCambiarActivo,
+  alCambiarEstado,
+  alTerminar,
   alFallar,
 }: {
   narracion: NarracionVista;
@@ -64,6 +66,9 @@ export function EscucharGrabada({
   velocidad: number;
   alCambiarVelocidad: () => void;
   alCambiarActivo: (activo: boolean) => void;
+  /** (25-dic) Suena, en pausa o parada: los personajes de la lección leen con el alumno. */
+  alCambiarEstado?: (e: EstadoLectura) => void;
+  alTerminar?: () => void;
   alFallar: () => void;
 }) {
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -80,6 +85,8 @@ export function EscucharGrabada({
   const activo = estado !== "parado";
 
   useEffect(() => alCambiarActivo(activo), [activo, alCambiarActivo]);
+  const comoVa: EstadoLectura = estado === "sonando" || estado === "cargando" ? "leyendo" : estado === "pausa" ? "pausa" : "parado";
+  useEffect(() => alCambiarEstado?.(comoVa), [comoVa, alCambiarEstado]);
 
   // el alumno mueve la página: por un rato no se la movemos
   useEffect(() => {
@@ -109,7 +116,7 @@ export function EscucharGrabada({
       if (k < 0) return;
       const el = elementoDeLugar(contenedor.current, marcas[k][0]);
       resaltar(el, true);
-      if (el && Date.now() - gesto.current > 4000) llevarALaVista(el, 150);
+      if (el && Date.now() - gesto.current > 4000) llevarALaVista(el, 190);
     },
     [contenedor, marcas, quitarResaltado],
   );
@@ -179,7 +186,7 @@ export function EscucharGrabada({
   };
   const alRepaso = () => {
     cerrar();
-    document.querySelector<HTMLElement>('[data-testid="repaso"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    alTerminar?.();
   };
 
   // los controles de la pantalla de bloqueo y de los audífonos
@@ -304,37 +311,44 @@ export function EscucharGrabada({
         }}
       />
       {!activo ? (
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <Button size="sm" className="fire-btn-primary" onClick={() => void empezar(hayGuardado ? guardado : 0)} data-testid="lectura-escuchar" data-voz="grabada">
-            {hayGuardado ? <Play className="w-4 h-4 mr-1.5" /> : <Headphones className="w-4 h-4 mr-1.5" />}
-            {hayGuardado ? `Seguir escuchando (${reloj(guardado)})` : `Escuchar la lección · ${Math.max(1, Math.round(duracion / 60))} min`}
-          </Button>
+        <>
+          <button type="button" className="le-voz-abrir" onClick={() => void empezar(hayGuardado ? guardado : 0)} data-testid="lectura-escuchar" data-voz="grabada">
+            <i aria-hidden="true">{hayGuardado ? <Play className="fill-current" /> : <Headphones />}</i>
+            <span>
+              <strong>{hayGuardado ? "Seguir escuchando" : "Escuchar la lección"}</strong>
+              <small>{hayGuardado ? `Vas en ${reloj(guardado)} de ${reloj(duracion)}` : `${Math.max(1, Math.round(duracion / 60))} min de audio`}</small>
+            </span>
+          </button>
           {hayGuardado && (
-            <Button size="sm" variant="ghost" onClick={() => void empezar(0)} data-testid="lectura-desde-el-principio">
-              Desde el principio
-            </Button>
+            <span className="le-mandos le-solo-ancho">
+              <button type="button" onClick={() => void empezar(0)} aria-label="Escucharla desde el principio" data-testid="lectura-desde-el-principio"><RotateCcw aria-hidden="true" /></button>
+            </span>
           )}
-        </span>
+        </>
       ) : estado === "fin" ? (
-        <div className="flex flex-wrap items-center gap-2 w-full" role="status" data-testid="lectura-fin">
-          <p className="text-sm font-medium mr-auto">Terminaste de escuchar la lección.</p>
-          <Button size="sm" className="fire-btn-primary" onClick={alRepaso} data-testid="lectura-ir-repaso"><ArrowDown className="w-4 h-4 mr-1.5" /> Ir al repaso</Button>
-          <Button size="sm" variant="outline" onClick={() => void empezar(0)}><RotateCcw className="w-4 h-4 mr-1.5" /> Otra vez</Button>
-          <Button size="sm" variant="ghost" onClick={cerrar} aria-label="Cerrar el reproductor"><ChevronDown className="w-4 h-4" /></Button>
+        <div className="le-voz-fin" role="status" data-testid="lectura-fin">
+          <p><CheckCircle2 aria-hidden="true" /> <span>Terminaste de escuchar la lección.</span></p>
+          <button type="button" className="sa-boton" onClick={alRepaso} data-testid="lectura-ir-repaso"><ArrowDown aria-hidden="true" /> <span>Ir al repaso</span></button>
+          <span className="le-mandos">
+            <button type="button" onClick={() => void empezar(0)} aria-label="Escucharla otra vez"><RotateCcw aria-hidden="true" /></button>
+            <button type="button" onClick={cerrar} aria-label="Cerrar el reproductor"><X aria-hidden="true" /></button>
+          </span>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 w-full" data-testid="lectura-reproductor">
-          <span className="inline-flex items-center gap-0.5">
-            <Button size="sm" variant="ghost" className="px-2" onClick={() => saltar(-10)} aria-label="10 segundos atrás" data-testid="lectura-atras"><RotateCcw className="w-4 h-4" /></Button>
+        <div className="le-reproductor" data-testid="lectura-reproductor">
+          <span className="le-mandos">
+            <button type="button" onClick={() => saltar(-10)} aria-label="10 segundos atrás" data-testid="lectura-atras"><RotateCcw aria-hidden="true" /></button>
             {estado === "pausa" ? (
-              <Button size="sm" className="fire-btn-primary w-10 px-0" onClick={() => void empezar(0)} aria-label="Seguir escuchando" data-testid="lectura-seguir"><Play className="w-4 h-4" /></Button>
+              <button type="button" className="le-suena" onClick={() => void empezar(0)} aria-label="Seguir escuchando" data-testid="lectura-seguir"><Play className="fill-current" aria-hidden="true" /></button>
             ) : (
-              <Button size="sm" className="fire-btn-primary w-10 px-0" onClick={pausar} aria-label="Pausar" disabled={estado === "cargando"} data-testid="lectura-pausar"><Pause className="w-4 h-4" /></Button>
+              <button type="button" className="le-suena" onClick={pausar} aria-label="Pausar" disabled={estado === "cargando"} data-testid="lectura-pausar">
+                {estado === "cargando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Pause className="fill-current" aria-hidden="true" />}
+              </button>
             )}
-            <Button size="sm" variant="ghost" className="px-2" onClick={() => saltar(10)} aria-label="10 segundos adelante" data-testid="lectura-adelante"><RotateCw className="w-4 h-4" /></Button>
+            <button type="button" onClick={() => saltar(10)} aria-label="10 segundos adelante" data-testid="lectura-adelante"><RotateCw aria-hidden="true" /></button>
           </span>
-          <span className="order-last sm:order-none basis-full sm:basis-auto sm:flex-1 flex items-center gap-2 min-w-0 px-1">
-            <span className="text-xs tabular-nums text-muted-foreground w-9 text-right" aria-hidden="true">{reloj(tiempo)}</span>
+          <span className="le-tiempo">
+            <span aria-hidden="true">{reloj(tiempo)}</span>
             <input
               type="range"
               min={0}
@@ -342,19 +356,16 @@ export function EscucharGrabada({
               step={1}
               value={Math.floor(tiempo)}
               onChange={(e) => irA(Number(e.target.value))}
-              className="flex-1 min-w-0 accent-orange-500 h-1.5 cursor-pointer"
-              style={{ background: `linear-gradient(to right, rgb(249 115 22) ${fraccion * 100}%, rgb(249 115 22 / 0.2) ${fraccion * 100}%)`, borderRadius: 9999 }}
+              style={{ ["--va" as string]: `${fraccion * 100}%` }}
               aria-label="Avance de la lección"
               aria-valuetext={`${dicho(tiempo)} de ${dicho(duracion)}`}
               data-testid="lectura-avance"
             />
-            <span className="text-xs tabular-nums text-muted-foreground w-9" aria-hidden="true">{reloj(duracion)}</span>
+            <span aria-hidden="true">{reloj(duracion)}</span>
           </span>
-          <span className="inline-flex items-center gap-0.5 ml-auto sm:ml-0">
-            <Button size="sm" variant="ghost" className="px-2" onClick={alCambiarVelocidad} aria-label={`Velocidad: ${velocidad}×. Tocar para cambiarla`} data-testid="lectura-velocidad">
-              {String(velocidad).replace(".", ",")}×
-            </Button>
-            <Button size="sm" variant="ghost" className="px-2" onClick={cerrar} aria-label="Cerrar el reproductor" data-testid="lectura-detener"><ChevronDown className="w-4 h-4" /></Button>
+          <span className="le-mandos">
+            <button type="button" onClick={alCambiarVelocidad} aria-label={`Velocidad: ${velocidad}×. Tocar para cambiarla`} data-testid="lectura-velocidad">{String(velocidad).replace(".", ",")}×</button>
+            <button type="button" onClick={cerrar} aria-label="Cerrar el reproductor" data-testid="lectura-detener"><X aria-hidden="true" /></button>
           </span>
         </div>
       )}

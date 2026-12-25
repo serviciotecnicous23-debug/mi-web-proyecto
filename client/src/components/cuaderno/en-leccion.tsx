@@ -41,7 +41,9 @@ type Seleccion = SeleccionExacta;
 
 const esperar = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor }: { leccionId: string; leccionTitulo: string; contenedor: React.RefObject<HTMLElement | null> }) {
+export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte = false }: {
+  leccionId: string; leccionTitulo: string; contenedor: React.RefObject<HTMLElement | null>; /** Guarda el botón mientras se responde el repaso: ahí taparía las respuestas. */ aparte?: boolean;
+}) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const q = useCuadernoLeccion(leccionId);
@@ -234,7 +236,7 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor }: { le
       )}
 
       {/* fijo en una caja aparte: el botón con fuego lleva position: relative */}
-      <div className={`fixed z-40 right-4 bottom-24 md:bottom-6 ${sel ? "hidden" : ""}`}>
+      <div className={`fixed z-40 right-4 bottom-24 md:bottom-6 transition-[opacity,translate,visibility] duration-200 ${sel ? "hidden" : ""} ${aparte ? "invisible translate-y-4 opacity-0" : ""}`}>
         {/* (13-dic) en el teléfono, un círculo: tapa mucho menos texto de la lección que la píldora con el nombre */}
         <Button onClick={() => setAbierto(true)} className="rounded-full shadow-lg fire-btn-primary h-12 w-12 p-0 md:w-auto md:px-5" data-testid="cuaderno-abrir" aria-label="Abrir mi cuaderno de esta lección">
           <NotebookPen className="w-5 h-5 md:mr-1.5" /> <span className="hidden md:inline">Cuaderno</span>

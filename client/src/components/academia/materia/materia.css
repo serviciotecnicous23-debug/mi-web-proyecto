@@ -37,6 +37,7 @@
 .mt-indice>div{position:relative;display:flex;gap:7px;padding:8px 16px 9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .mt-indice>div::-webkit-scrollbar{display:none}
 .mt-indice a{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;padding:6px 13px 6px 10px;border-radius:99px;background:var(--ac-sup);color:var(--ac-texto-2);box-shadow:0 1px 3px #2b1a4024;font:700 13.5px/1.2 var(--sa-ui);transition:background-color .18s,color .18s;-webkit-tap-highlight-color:transparent}
+.mt-indice i{display:contents}
 .mt-indice svg{width:17px;height:17px;flex:none;color:var(--ac-tenue)}
 .mt-indice a[data-estado='hecho'] svg{color:var(--ac-bien-b)}
 .mt-indice a[data-estado='abierto'] svg{color:var(--niv)}

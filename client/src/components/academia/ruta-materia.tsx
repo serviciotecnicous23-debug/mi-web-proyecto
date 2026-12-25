@@ -10,6 +10,7 @@ import { useMateria } from "@/components/academia/api";
 import { useCamino } from "@/components/practicas/api";
 import "@/components/academia/campus.css";
 import "@/components/academia/salon/salon.css";
+import "@/components/academia/materia/materia.css";
 
 /** El icono de cada paso, el mismo en el salón y en la materia. */
 export const ICONO_PASO: Record<ClavePaso, LucideIcon> = {
@@ -78,14 +79,17 @@ export function useBajarAlAncla(listo: boolean) {
  * «Lo que sigue», al terminar una lección o su práctica: lo que toca ahora en la materia (salvo la página en la que
  * está), y siempre la materia y el salón, para no quedarse sin saber adónde ir.
  */
-export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { materiaId: string; materia: string; aqui: string; conSiguiente?: boolean }) {
+export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true, escena }: {
+  materiaId: string; materia: string; aqui: string; conSiguiente?: boolean; /** Quienes lo celebran, encima de la tarjeta. */ escena?: ReactNode;
+}) {
   const ruta = useRutaMateria(materiaId);
   // lo que toca, si no es esta misma página (en la práctica que falta, el botón de empezar ya está arriba)
   const paso = conSiguiente && ruta?.siguiente && ruta.siguiente.href?.split("#")[0] !== aqui ? ruta.siguiente : null;
   const Icono = paso ? ICONO_PASO[paso.clave] : null;
   return (
-    <section className="sa campus-pagina mt-6" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
+    <section id="lo-que-sigue" className="sa campus-pagina mt-parte" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
       <div className="sa-tarjeta sa-luego">
+        {escena}
         <h2 id="sigue-titulo">Lo que sigue</h2>
         {ruta?.aprobada ? <p>Ya aprobaste esta materia: repasa y practica cuando quieras.</p> : paso ? <p>{paso.detalle}</p> : null}
         {paso?.href && Icono && (

@@ -115,3 +115,19 @@ test("«Practicar» y la materia: el camino de estrellas a la vista, y la práct
   // la práctica final se dibuja siempre (cerrada dice qué falta): su renglón no lleva condición
   assert.match(leer("components/practicas/camino.tsx"), /\n\s*<PracticaFinal c=\{c\}/);
 });
+
+test("la lección: la portada, la voz, el camino que se queda arriba y, en orden, leer, responder, repasar y practicar", () => {
+  enOrden("pages/academia-leccion.tsx", 'data-testid="leccion"', [
+    ["<PortadaLeccion", "la portada con lo que toca"],
+    ["<HerramientasLectura", "la voz y el tamaño de la letra"],
+    ["<Indice", "el camino de la lección"],
+    ["<ObjetivosLeccion", "lo que va a aprender"],
+    ["<LecturaLeccion", "la lectura"],
+    ["<ParaLaVida", "«Para la vida»"],
+    ["<RepasoLeccion", "el repaso"],
+    ['data-testid="leccion-completar"', "el botón para completarla"],
+    ["<PracticaDeLaLeccion", "su práctica"],
+    ["<LoQueSigue", "lo que sigue"],
+    ["<Vecinas", "la lección anterior y la siguiente"],
+  ]);
+});
