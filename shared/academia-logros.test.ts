@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  BARBAS_PJ, ESPECIALES_LOGRO, FAMILIAS_LOGRO, PELOS_PJ, PERSONAJE_INICIAL, PIEZAS_PJ, RANURAS_PJ, esAuto, familiaLogro, loQueViene, normalizarPersonaje,
+  BARBAS_PJ, ESPECIALES_LOGRO, FAMILIAS_LOGRO, PELOS_PJ, PERSONAJE_INICIAL, PIEZAS_PJ, RANURAS_PJ, TOTAL_LOGROS, esAuto, familiaLogro, loQueFalta, loQueViene, masCerca, normalizarPersonaje,
   normalizarVitrina, nombreLogro, personajeQueSeVe, piezaAbierta, piezasDelFuego, piezasQueAbre, rangoDe, siguienteDe, vestirSolo, type Abiertos,
 } from "./academia-logros";
 
@@ -136,4 +136,31 @@ test("lo que viene: las metas más cercanas primero, sin las completas", () => {
   assert.deepEqual(v.map((x) => x.id), ["constancia", "lector", "practicas"]);
   assert.equal(v[0].rango, 2);
   assert.equal(v[0].meta, 7);
+});
+
+test("lo que falta se dice en palabras: uno, varios y las horas hacia arriba", () => {
+  const f = familiaLogro("lector")!;
+  assert.equal(loQueFalta(f, 1, 23), "Te faltan 2 lecciones");
+  assert.equal(loQueFalta(f, 1, 24), "Te falta 1 lección");
+  assert.equal(loQueFalta(f, 5, 900), null);
+  const t = familiaLogro("tiempo")!;
+  assert.equal(loQueFalta(t, 2, 482), "Te faltan 7 horas de estudio");
+  assert.equal(loQueFalta(t, 2, 899), "Te falta 1 hora de estudio");
+  // (la racha puede haber bajado del rango que ya tiene: cuenta desde hoy)
+  assert.equal(loQueFalta(familiaLogro("constancia")!, 2, 0), "Te faltan 14 días seguidos");
+  for (const x of FAMILIAS_LOGRO) {
+    assert.match(x.falta[0], /^Te falta 1 /, x.id);
+    assert.match(x.falta[1](4), /^Te faltan 4 /, x.id);
+  }
+  assert.equal(TOTAL_LOGROS, 87);
+});
+
+test("lo más cerca: a quien empieza, su primera práctica; después, lo más avanzado, con los especiales que se cuentan", () => {
+  const familias = FAMILIAS_LOGRO.map((f) => ({ id: f.id, valor: 0, rango: 0, ganados: [] }));
+  const especiales = ESPECIALES_LOGRO.map((e) => ({ id: e.id, at: null as string | null }));
+  assert.equal(masCerca({ familias, especiales })[0].id, "esp:primera");
+  const con = familias.map((f) => (f.id === "lector" ? { ...f, valor: 23, rango: 1 } : f));
+  const ya = [{ id: "primera", at: "2026-12-01T00:00:00.000Z" }, { id: "llamas", at: null, lleva: 9, de: 10 }, { id: "aldia", at: null, lleva: 0, de: 3 }];
+  assert.deepEqual(masCerca({ familias: con, especiales: ya }).map((x) => x.id).slice(0, 2), ["lector", "esp:llamas"]);
+  assert.equal(masCerca({ familias: con, especiales: ya }).some((x) => x.id === "esp:aldia"), false);
 });

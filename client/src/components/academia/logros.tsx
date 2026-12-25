@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ChevronDown, CircleCheck } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { Medallon } from "./medallon";
 import { queryClient } from "@/lib/queryClient";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
@@ -15,12 +15,11 @@ import { MiniaturaAccesorio } from "@/components/academia/alumnos/adornos";
 import { sonarLlega, sonarPuesta } from "@/components/practicas/sonido";
 import { NIVELES_FUEGO } from "@shared/practicas";
 import {
-  RANGOS_LOGRO, especialLogro, familiaLogro, loQueViene, mostrarValor, nombreLogro, siguienteDe, type Abiertos, type EstadoFamilia, type LogroNuevo,
-  type RespuestaLogros, type VitrinaLogro,
+  especialLogro, familiaLogro, loQueViene, nombreLogro, type Abiertos, type LogroNuevo, type RespuestaLogros, type VitrinaLogro,
 } from "@shared/academia-logros";
 import {
-  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, esDeFoto, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe, type Aspecto, type Base, type Conjunto3D, type Prenda3D,
-  type TramoCamino,
+  RAREZAS, aspectoInicial, caminoDe3D, conPrendas, conjuntoDelPremio, esDeFoto, loQueAbre3D, nombrePrenda, prenda3D, prendaPuesta, principalDe,
+  type Aspecto, type Conjunto3D, type Prenda3D, type TramoCamino,
 } from "@shared/academia-personaje";
 
 // ---------------------------------------------------------------- lo que se pide al servidor
@@ -90,16 +89,6 @@ export function caminoDe(r: RespuestaLogros, cuantos = 5): TramoCamino[] {
 
 // ---------------------------------------------------------------- la medalla
 
-/** La etiqueta del rango con su color (bronce, plata, oro, zafiro y fuego). */
-export const PILDORA_RANGO = [
-  "bg-muted text-muted-foreground",
-  "bg-[#c27a3c]/15 text-[#7b4519] dark:text-[#f3c793]",
-  "bg-slate-400/20 text-slate-700 dark:text-slate-200",
-  "bg-amber-400/25 text-ac-casi-t",
-  "bg-blue-500/15 text-blue-800 dark:text-blue-200",
-  "bg-orange-500/20 text-red-700 dark:text-orange-200",
-];
-
 /** El nombre de un logro nuevo para mostrarlo (el nivel de fuego también abre piezas). */
 export function nombreDeNuevo(n: { id: string; rango: number }): string {
   if (n.id === "fuego") return `Nivel de fuego: ${NIVELES_FUEGO[n.rango - 1]?.nombre ?? n.rango}`;
@@ -120,94 +109,11 @@ export function MedallaLogro({ id, rango, tam = 56, apagada = false }: { id: str
   return <Medallon motivo={icono} tam={tam} bloqueado={apagada} nivel={esp ? 6 : fuego ? 5 : Math.max(0, Math.min(5, rango))} />;
 }
 
-/** Los cinco puntos del rango debajo del nombre. */
-export function PuntosRango({ rango }: { rango: number }) {
-  return (
-    <span className="inline-flex gap-1" aria-label={`Rango ${rango} de 5`}>
-      {[1, 2, 3, 4, 5].map((k) => (
-        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= rango ? "bg-ac-oro" : "bg-muted-foreground/25"}`} />
-      ))}
-    </span>
-  );
-}
-
 export function Barra({ pct, className = "" }: { pct: number; className?: string }) {
   return (
     <span className={`block h-2 rounded-full bg-muted overflow-hidden ${className}`}>
       <span className="block h-full rounded-full bg-[linear-gradient(90deg,#ffda70,#ff8a24_60%,#de431d)]" style={{ width: `${Math.round(Math.max(0, Math.min(1, pct)) * 100)}%` }} />
     </span>
-  );
-}
-
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
-
-// ---------------------------------------------------------------- la tarjeta de un logro
-
-export function TarjetaFamilia({ e, abierta, alTocar, base }: { e: EstadoFamilia; abierta: boolean; alTocar: () => void; /** Hombre o mujer (para los títulos). */ base?: Base }) {
-  const f = familiaLogro(e.id);
-  if (!f) return null;
-  const s = siguienteDe(f, e.rango, e.valor);
-  return (
-    <div className={`rounded-2xl border bg-card ${abierta ? "border-ac-oro sm:col-span-2" : "border-border"}`} data-testid={`logro-${e.id}`}>
-      <button type="button" onClick={alTocar} className="w-full text-left p-3 flex items-center gap-3" aria-expanded={abierta}>
-        <MedallaLogro id={e.id} rango={e.rango} tam={52} apagada={e.rango === 0} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className="font-bold text-[15px] leading-tight">{f.nombre}</span>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${PILDORA_RANGO[Math.max(0, Math.min(5, e.rango))]}`}>
-              {e.rango > 0 ? RANGOS_LOGRO[e.rango - 1] : "Por empezar"}
-            </span>
-          </span>
-          {s ? (
-            <>
-              <span className="block mt-0.5 text-[12px] leading-snug text-muted-foreground">
-                {RANGOS_LOGRO[e.rango]}: {f.meta(s.meta)}
-              </span>
-              <span className="mt-1.5 flex items-center gap-2">
-                <Barra pct={s.pct} className="flex-1" />
-                <span className="shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {`${mostrarValor(f, e.valor)}/${mostrarValor(f, s.meta)}`}
-                </span>
-              </span>
-            </>
-          ) : (
-            <span className="block mt-1 text-[12px] font-bold text-ac-casi-t">¡Rango Fuego! Lo completaste.</span>
-          )}
-          <span className="mt-1.5 flex items-center justify-between gap-2">
-            <PuntosRango rango={e.rango} />
-            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${abierta ? "rotate-180" : ""}`} aria-hidden />
-          </span>
-        </span>
-      </button>
-      {abierta && (
-        <ol className="border-t border-border px-3 pb-3 pt-2 grid gap-2" data-testid={`rangos-${e.id}`}>
-          {f.metas.map((meta, k) => {
-            const ganado = e.ganados.find((g) => g.rango === k + 1);
-            const piezas = loQueAbre3D(e.id, k + 1);
-            return (
-              <li key={k} className="flex items-start gap-2.5">
-                <MedallaLogro id={e.id} rango={k + 1} tam={30} apagada={!ganado} />
-                <span className="min-w-0 flex-1 text-[13px] leading-snug">
-                  <span className="font-semibold">{RANGOS_LOGRO[k]}</span> · {f.meta(meta)}
-                  <span className="block text-[11px] text-muted-foreground">
-                    {ganado ? `Ganado el ${fechaCorta(ganado.at)}` : `Llevas ${mostrarValor(f, Math.min(e.valor, meta))} de ${mostrarValor(f, meta)}`}
-                  </span>
-                  {piezas.length > 0 && (
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {piezas.map((p) => (
-                        <span key={p} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ganado ? "bg-ac-casi-f text-ac-casi-t" : "bg-muted text-muted-foreground"}`}>
-                          {`Para tu personaje: ${nombrePrenda(p, base)}`}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </div>
   );
 }
 

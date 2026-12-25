@@ -44,7 +44,7 @@
 .sa-hero-nivel{margin-top:3px;color:#ffffffe0;font:600 12.5px/1.35 var(--sa-ui)}
 .sa-aro{position:relative;display:grid;place-items:center;flex:none;border-radius:99px}
 .sa-aro>svg{position:absolute;inset:0;rotate:-90deg}
-.sa-aro circle{fill:none;stroke-linecap:round}
+.sa-aro>svg>circle{fill:none;stroke-linecap:round}
 .sa-aro .sa-aro-pista{stroke:#ffffff3b}
 .sa-yo{position:relative;display:block;border-radius:99px;flex:none;transition:scale .15s}
 .sa-yo:active{scale:.95}
@@ -242,6 +242,17 @@
 
 .sa-ayuda{margin:-4px 2px 0;color:var(--ac-texto-2);font:600 13px/1.4 var(--sa-ui)}
 
+/* ---- la ventana de las páginas del alumno: sube desde abajo en el teléfono y va al centro en la computadora */
+.sa-ventana{display:flex;flex-direction:column;gap:0;max-height:min(90dvh,820px);margin-inline:auto;padding:0;overflow:hidden;border:0;border-radius:28px 28px 0 0;background:var(--ac-sup);color:var(--ac-texto);box-shadow:0 -18px 50px -20px #0009}
+.sa-ventana-arriba{display:flex;align-items:flex-start;gap:12px;flex:none;padding:18px 14px 10px 20px}
+.sa .sa-ventana-t,.sa-ventana .sa-ventana-t{font:800 21px/1.2 var(--sa-tit);letter-spacing:-.02em;color:var(--ac-texto);text-wrap:balance}
+.sa-ventana .sa-ventana-d{margin-top:3px;color:var(--ac-texto-2);font:550 13.5px/1.4 var(--sa-ui)}
+.sa-ventana-cerrar{display:grid;place-items:center;width:44px;height:44px;margin:-6px 0 -6px;flex:none;border-radius:99px;background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.sa-ventana-cerrar svg{width:20px;height:20px}
+.sa-ventana-cuerpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px calc(22px + env(safe-area-inset-bottom))}
+.sa-ventana-pie{display:flex;gap:10px;flex:none;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--sa-raya)}
+.sa-ventana-pie>.sa-boton{flex:1;min-height:48px}
+
 /* ---- las herramientas, el cuaderno y los certificados */
 .sa-herramientas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:9px 6px}
 .sa-herr{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:88px;padding:10px 3px 7px;border-radius:18px;font:650 12px/1.22 var(--sa-ui);text-align:center;text-wrap:balance;transition:background-color .15s,transform .12s;-webkit-tap-highlight-color:transparent}
@@ -274,6 +285,7 @@
  .sa-lecciones li>a:hover{background:color-mix(in oklab,var(--niv) 9%,var(--ac-sup))}
 }
 @media (min-width:640px){
+ .sa-ventana{max-width:520px;bottom:max(24px,calc(50dvh - 380px));border-radius:28px}
  .sa-hero-yo{padding:20px 22px 15px}
  .sa-hero h1{font-size:27px}
  .sa-semana{margin:0 14px 14px}

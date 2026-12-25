@@ -1,38 +1,29 @@
-// «Mis logros» (shared/academia-logros.ts, 8-dic-2026): el personaje de estudio, la vitrina para
-// mostrar en el cuadro de honor, lo que viene, los 16 logros con sus 5 rangos y los especiales. Los logros no cambian la
-// nota.
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, CircleUserRound, Lock } from "lucide-react";
-import { Medallon } from "@/components/academia/medallon";
+// «Mis logros» (rediseñada el 25-dic-2026; el catálogo está en shared/academia-logros.ts): su personaje, su nivel de fuego
+// y su vitrina; lo que tiene más cerca, con el botón que lleva adonde se gana; y todos los logros en medallas con su
+// avance alrededor. Al tocar una sale su ventana. Los logros no cambian la nota.
+import { useEffect, useState } from "react";
+import { Lock, PartyPopper } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { useAcademiaEstado } from "@/components/academia/api";
-import { loginUrl } from "@/lib/login-redirect";
-import { Personaje2D } from "@/components/academia/personaje2d";
-import { Barra, CelebrarSiHay, MedallaLogro, TarjetaFamilia, guardarVitrina as guardarLaVitrina, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
+import { CelebrarSiHay, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
+import { Especiales, Grupos, MasCerca } from "@/components/academia/mis-logros/coleccion";
+import { PortadaLogros } from "@/components/academia/mis-logros/portada";
+import { ElegirVitrina, VentanaLogro, paraVitrina } from "@/components/academia/mis-logros/ventanas";
+import { nivelActual } from "@/components/academia/salon/mapa-niveles";
 import { Volver } from "@/components/volver";
-import { ESPECIALES_LOGRO, GRUPOS_LOGRO, FAMILIAS_LOGRO, RANGOS_LOGRO, familiaLogro, loQueViene, mostrarValor, nombreLogro } from "@shared/academia-logros";
-import { loQueAbre3D, nombrePrenda, type Base } from "@shared/academia-personaje";
+import { loginUrl } from "@/lib/login-redirect";
 
-/** Lo primero que abre un logro para el personaje (para «Abre: …»; los títulos, en femenino si es mujer). */
-const primeraQueAbre = (logro: string, rango: number, base?: Base) => loQueAbre3D(logro, rango).map((id) => nombrePrenda(id, base)).filter(Boolean)[0];
-
-
-const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+/** La ventana abierta: un logro, la vitrina o ninguna. */
+type Abierta = { logro: string } | "vitrina" | null;
 
 export default function AcademiaLogros() {
   useTituloAcademia("Mis logros");
-  const quieto = useReducedMotion();
   const e = useAcademiaEstado();
   const conSesion = !!e.data?.conSesion;
   const q = useLogros(conSesion);
-  const [abierta, setAbierta] = useState<string | null>(null);
-  const [eligiendo, setEligiendo] = useState(false);
-  const [vitrina, setVitrina] = useState<string[] | null>(null);
-  const [guardando, setGuardando] = useState(false);
+  const [abierta, setAbierta] = useState<Abierta>(null);
   const r = q.data;
   // (lo que ya tenía cuando llegaron los logros se muestra junto aquí, sin una fiesta por cada uno)
   const [bienvenida, setBienvenida] = useState(0);
@@ -42,212 +33,49 @@ export default function AcademiaLogros() {
       if (!r.nuevos.length) void marcarLogrosVistos();
     }
   }, [r?.iniciales, r?.nuevos.length]);
-  const ganables = useMemo(() => {
-    if (!r) return [];
-    return [
-      ...r.familias.filter((f) => f.rango > 0).map((f) => ({ id: f.id, rango: f.rango })),
-      ...r.especiales.filter((x) => x.at).map((x) => ({ id: `esp:${x.id}`, rango: 1 })),
-    ];
-  }, [r]);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
-
-  const elegida = vitrina ?? r?.vitrina.map((v) => v.id) ?? [];
-  const alternar = (id: string) => setVitrina((v) => {
-    const ya = v ?? r?.vitrina.map((x) => x.id) ?? [];
-    return ya.includes(id) ? ya.filter((x) => x !== id) : ya.length >= 3 ? ya : [...ya, id];
-  });
-  const guardarVitrina = async () => {
-    setGuardando(true);
-    try {
-      await guardarLaVitrina(elegida);
-      setEligiendo(false);
-      setVitrina(null);
-    } finally {
-      setGuardando(false);
-    }
-  };
-  const altos = r ? r.familias.filter((f) => f.rango >= 3).length : 0;
+  const abrir = (logro: string) => setAbierta({ logro });
+  const cerrar = () => setAbierta(null);
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="mis-logros">
-        <Volver a="/academia/practicar" texto="Practicar" />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">
-          <Medallon tam={44} /> Mis logros
-        </h1>
-
+      <div className="sa max-w-6xl mx-auto px-4 pt-6 pb-14" data-testid="mis-logros">
+        <div className="mb-3"><Volver a="/academia/salon" texto="Mi salón" /></div>
         {!conSesion ? (
-          <div className="mt-6 rounded-3xl border border-border p-6 text-center">
-            <Lock className="w-8 h-8 mx-auto text-muted-foreground" />
+          <div className="sa-tarjeta mt-4 p-6 text-center">
+            <h1 className="titulo-academia text-2xl">Mis logros</h1>
+            <Lock className="mt-4 w-8 h-8 mx-auto text-muted-foreground" aria-hidden />
             <p className="mt-2">Entra con tu cuenta para ver tus logros.</p>
-            <a href={loginUrl("/academia/logros")} className="mt-4 ac-btn px-8">Entrar</a>
+            <a href={loginUrl("/academia/logros")} className="sa-boton mt-4"><span>Entrar</span></a>
           </div>
         ) : !r ? (
-          q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
+          q.error ? <p className="mt-6 text-sm text-ac-mal-t" role="alert">{q.error.message}</p> : <Cargando />
         ) : (
           <>
             <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />
-
-            {/* el personaje y lo que lleva */}
-            <motion.section
-              initial={quieto ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="ac-tarjeta mt-5 rounded-3xl border-ac-oro/40 bg-gradient-to-br from-ac-casi-f to-ac-sup p-3 flex gap-3 items-center"
-              data-testid="logros-heroe"
-            >
-              <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                <Personaje2D
-                  aspecto={r.aspecto}
-                  alto={210}
-                  ancho={130}
-                  girable
-                  etiqueta="Tu personaje de estudio"
-                />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t">Tu personaje de estudio</p>
-                <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-ac-pri-suave px-2.5 py-1 text-sm font-bold">
-                  <Medallon motivo="Flame" nivel={5} tam={24} /> {r.fuego.nombre}
-                </p>
-                <p className="mt-3 text-3xl font-black leading-none" data-testid="logros-total">{r.total}</p>
-                <p className="text-sm text-muted-foreground">{r.total === 1 ? "logro ganado" : "logros ganados"}</p>
-                {altos > 0 && <p className="mt-1 text-xs text-muted-foreground">{altos === 1 ? "1 logro en Oro o más" : `${altos} logros en Oro o más`}</p>}
-                <Link href="/academia/personaje" className="ac-btn mt-3 flex w-full min-h-[44px] px-3 gap-1.5 text-[13px] whitespace-nowrap" data-testid="ir-vestidor">
-                  <CircleUserRound className="w-4 h-4 shrink-0" /> {r.aspecto ? "Mi personaje" : "Crear personaje"}
-                </Link>
-                {!r.aspecto && (
-                  <p className="mt-1.5 text-[11px] leading-tight text-center text-muted-foreground" data-testid="logros-crear">Tu personaje de estudio te acompaña en la academia. Puedes cambiarlo cuando quieras.</p>
-                )}
-              </div>
-            </motion.section>
+            <PortadaLogros r={r} nivel={e.data ? nivelActual(e.data)?.n ?? 5 : 1} hayParaElegir={paraVitrina(r).length > 0} elegir={() => setAbierta("vitrina")} abrir={abrir} />
 
             {bienvenida > 0 && (
-              <div className="mt-3 rounded-2xl bg-ac-casi-f border border-ac-casi-b/50 p-3 text-sm" data-testid="logros-bienvenida">
-                <p className="font-bold">¡Llegaron los logros!</p>
-                <p className="text-muted-foreground">
-                  {bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}
-                </p>
-              </div>
+              <p className="sa-aviso mt-3.5" data-tono="fuego" data-testid="logros-bienvenida">
+                <i aria-hidden><PartyPopper /></i>
+                <span>{bienvenida === 1 ? "Con lo que ya estudiaste ganaste tu primer logro." : `Con lo que ya estudiaste ganaste ${bienvenida} logros.`}</span>
+              </p>
             )}
 
-            {/* la vitrina */}
-            <section className="mt-6" data-testid="vitrina">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold">Mi vitrina</h2>
-                {ganables.length > 0 && !eligiendo && (
-                  <button type="button" onClick={() => setEligiendo(true)} className="text-sm font-bold text-ac-casi-t" data-testid="vitrina-cambiar">
-                    {r.vitrina.length ? "Cambiar" : "Elegir"}
-                  </button>
-                )}
+            <div className="sa-dos">
+              <div>
+                <MasCerca r={r} abrir={abrir} />
+                <Grupos r={r} abrir={abrir} />
               </div>
-              <p className="text-xs text-muted-foreground">Hasta 3 logros que todos ven junto a tu personaje en el cuadro de honor.</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {[0, 1, 2].map((k) => {
-                  const v = eligiendo ? (elegida[k] ? { id: elegida[k], rango: ganables.find((g) => g.id === elegida[k])?.rango ?? 1 } : null) : r.vitrina[k];
-                  return v ? (
-                    <div key={k} className="rounded-2xl border border-ac-oro/50 bg-card p-2 flex flex-col items-center text-center">
-                      <MedallaLogro id={v.id} rango={v.rango} tam={50} />
-                      <span className="mt-1 text-[11px] font-bold leading-tight line-clamp-2">{nombreLogro(v.id, v.rango)}</span>
-                    </div>
-                  ) : (
-                    <div key={k} className="rounded-2xl border-2 border-dashed border-border p-2 flex items-center justify-center text-[11px] text-muted-foreground min-h-[92px]">
-                      {ganables.length ? "Libre" : "Gana tu primer logro"}
-                    </div>
-                  );
-                })}
+              <div className="lo-lado">
+                <Especiales r={r} abrir={abrir} />
+                <p className="mt-7 text-[13px] text-center text-muted-foreground">Los logros no cambian tu nota: celebran tu constancia y lo que aprendes.</p>
               </div>
-              {eligiendo && (
-                <div className="mt-3 rounded-2xl border border-border p-3" data-testid="vitrina-elegir">
-                  <p className="text-sm font-semibold">{`Toca para poner o quitar (${elegida.length} de 3)`}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {ganables.map((g) => {
-                      const si = elegida.includes(g.id);
-                      return (
-                        <button key={g.id} type="button" onClick={() => alternar(g.id)} aria-pressed={si}
-                          className={`flex items-center gap-1.5 rounded-full border pl-1 pr-3 py-1 text-xs font-semibold ${si ? "border-ac-oro bg-ac-casi-f" : "border-border"}`}>
-                          <MedallaLogro id={g.id} rango={g.rango} tam={24} /> {nombreLogro(g.id, g.rango)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={() => { setEligiendo(false); setVitrina(null); }} className="h-10 px-4 rounded-xl border border-border font-bold text-sm">Cancelar</button>
-                    <button type="button" onClick={guardarVitrina} disabled={guardando} className="ac-btn min-h-[44px] px-4 text-sm" data-testid="vitrina-guardar">
-                      {guardando ? "Guardando…" : "Guardar"}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
+            </div>
 
-            {/* lo que viene */}
-            {loQueViene(r.familias).length > 0 && (
-              <section className="mt-6" data-testid="lo-que-viene">
-                <h2 className="font-display text-xl font-bold mb-2">Lo que viene</h2>
-                <div className="grid gap-2">
-                  {loQueViene(r.familias).map((x) => {
-                    const f = familiaLogro(x.id)!;
-                    const e2 = r.familias.find((y) => y.id === x.id)!;
-                    const pieza = primeraQueAbre(x.id, x.rango, r.aspecto?.base);
-                    return (
-                      <button key={x.id} type="button" onClick={() => setAbierta(x.id)} className="rounded-2xl border border-border bg-card p-3 flex items-center gap-3 text-left">
-                        <MedallaLogro id={x.id} rango={x.rango} tam={44} apagada />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[14px] font-bold leading-tight">{f.nombre} · {RANGOS_LOGRO[x.rango - 1]}</span>
-                          <span className="block text-xs text-muted-foreground">{f.meta(x.meta)}</span>
-                          <Barra pct={x.pct} className="mt-1.5" />
-                          <span className="mt-0.5 flex justify-between text-[11px] text-muted-foreground">
-                            <span className="tabular-nums">{`${mostrarValor(f, e2.valor)}/${mostrarValor(f, x.meta)}`}</span>
-                            {pieza && <span className="font-semibold text-ac-casi-t">{`Abre: ${pieza}`}</span>}
-                          </span>
-                        </span>
-                        <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {/* los logros por grupo */}
-            {GRUPOS_LOGRO.map((g) => (
-              <section key={g.id} className="mt-7">
-                <h2 className="font-display text-xl font-bold">{g.nombre}</h2>
-                <p className="text-xs text-muted-foreground mb-2">{g.lema}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {FAMILIAS_LOGRO.filter((f) => f.grupo === g.id).map((f) => {
-                    const e2 = r.familias.find((x) => x.id === f.id);
-                    return e2 ? <TarjetaFamilia key={f.id} e={e2} abierta={abierta === f.id} alTocar={() => setAbierta(abierta === f.id ? null : f.id)} base={r.aspecto?.base} /> : null;
-                  })}
-                </div>
-              </section>
-            ))}
-
-            {/* los especiales */}
-            <section className="mt-7" data-testid="especiales">
-              <h2 className="font-display text-xl font-bold">Especiales</h2>
-              <p className="text-xs text-muted-foreground mb-2">Se ganan una sola vez.</p>
-              <div className="grid grid-cols-2 gap-2">
-                {ESPECIALES_LOGRO.map((x) => {
-                  const at = r.especiales.find((y) => y.id === x.id)?.at ?? null;
-                  const pieza = primeraQueAbre(`esp:${x.id}`, 1, r.aspecto?.base);
-                  return (
-                    <div key={x.id} className={`rounded-2xl border p-3 flex items-start gap-2.5 ${at ? "border-ac-bien-b/50 bg-ac-bien-f" : "border-border"}`} data-testid={`especial-${x.id}`}>
-                      <MedallaLogro id={`esp:${x.id}`} rango={1} tam={40} apagada={!at} />
-                      <span className="min-w-0">
-                        <span className="block text-[13px] font-bold leading-tight">{x.nombre}</span>
-                        <span className="block text-[11px] text-muted-foreground leading-snug">{x.detalle}</span>
-                        {at && <span className="block text-[11px] font-semibold text-ac-bien-t mt-0.5">{fecha(at)}</span>}
-                        {pieza && <span className="block text-[11px] font-semibold text-ac-casi-t mt-0.5">{`Abre: ${pieza}`}</span>}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <p className="mt-8 text-xs text-center text-muted-foreground">Los logros no cambian tu nota: celebran tu constancia y lo que aprendes.</p>
+            {abierta === "vitrina" && <ElegirVitrina r={r} alCerrar={cerrar} />}
+            {abierta && abierta !== "vitrina" && <VentanaLogro key={abierta.logro} id={abierta.logro} r={r} alCerrar={cerrar} elegirVitrina={() => setAbierta("vitrina")} />}
           </>
         )}
       </div>

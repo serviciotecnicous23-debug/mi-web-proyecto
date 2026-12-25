@@ -2,7 +2,7 @@
 // algo más actual… bastante profesional»; docs/academia-rediseno.md). Piezas pequeñas que comparten el salón y las
 // demás páginas: brasas que suben, el anillo de fuego de la foto, números que cuentan y las fichas de los íconos.
 // Las animaciones son de styles.css (clases av-*) y de Motion; con «reducir movimiento», todo queda quieto.
-import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
 import { animate, useReducedMotion } from "motion/react";
 
 /** Brasas que suben despacio por un fondo oscuro (posición, deriva, duración y pausa fijas: no cambian al dibujar). */
@@ -27,18 +27,6 @@ export function Brasas() {
         />
       ))}
     </div>
-  );
-}
-
-/** Un anillo de fuego que gira alrededor de la foto (o de lo que vaya adentro). */
-export function AnilloFuego({ children, fondo = "#2a1207" }: { children: ReactNode; fondo?: string }) {
-  return (
-    <span className="relative inline-flex rounded-full p-[3px] isolate">
-      <span className="absolute inset-0 rounded-full av-anillo -z-10" aria-hidden="true" />
-      <span className="relative inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${fondo}` }}>
-        {children}
-      </span>
-    </span>
   );
 }
 

@@ -118,7 +118,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
 }
 
 const ATRIB_NO = new Set(
-  "className class href src srcSet id key type name role variant size to path style htmlFor target rel method action autoComplete inputMode lang dir accept pattern form viewBox d fill stroke transform points xmlns side align orientation mode as loading decoding fetchPriority crossOrigin preload sizes media value defaultValue icon tono color clase ruta slug".split(" "),
+  "className class href src srcSet id key type name role variant size to path style htmlFor target rel method action autoComplete inputMode lang dir accept pattern form viewBox d fill stroke transform points xmlns side align orientation mode as loading decoding fetchPriority crossOrigin preload sizes media value defaultValue icon tono color clase ruta slug motivo".split(" "),
 );
 const LLAMADAS_NO = new Set(
   "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString".split(" "),

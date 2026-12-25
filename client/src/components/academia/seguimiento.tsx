@@ -2,9 +2,9 @@
 // registro de actividad y el expediente (kárdex). Las barras van en un solo tono (--ac-dato, en academia.css: con
 // contraste de sobra en claro y en oscuro), con el riel de los medidores más claro; los números, en el color del texto.
 import { Link } from "wouter";
-import { Award, BookOpen, CheckCircle2, ClipboardCheck, GraduationCap, PauseCircle, UserCheck, UserPlus, UserX, Star } from "lucide-react";
+import { Award, BookOpen, CheckCircle2, GraduationCap, PauseCircle, UserCheck, UserPlus, UserX } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno, type EstatusVista } from "@shared/academia-base";
-import type { ActividadItem, AlumnoDetalle, MateriaAvance, MateriaReporte } from "@shared/academia-direccion";
+import type { ActividadItem, AlumnoDetalle, MateriaReporte } from "@shared/academia-direccion";
 
 export const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
 export const numero = (n: number) => n.toLocaleString("es");
@@ -171,159 +171,15 @@ export function ListaActividad({ items, enlaceAlumno, vacio = "Todavía no hay a
   );
 }
 
-/** El avance de un alumno en cada materia: lecciones, versículo, examen, nota y certificado. */
-/** `alGestionar`: para la Administración, el botón «Gestionar» de cada materia (components/academia/gestion.tsx). */
-/** `enlace`: para el panel, el título de cada materia lleva a su página de seguimiento. */
-/**
- * Las materias en tarjetas, para el teléfono (13-dic-2026: la tabla no cabía y los nombres se partían palabra por
- * palabra). Lo mismo que la tabla: avance, versículo, examen, nota y estado.
- */
-function TarjetasAvance({ materias, conCertificado, alGestionar, enlace }: { materias: MateriaAvance[]; conCertificado: boolean; alGestionar?: (materiaId: string) => void; enlace?: (materiaId: string) => string }) {
+/** Los niveles completos y los certificados de un alumno (en su ficha del panel). */
+export function NivelesYCertificados({ d, sinCertificados = false }: { d: AlumnoDetalle; sinCertificados?: boolean }) {
+  const caja = "glass-card p-3.5 sm:p-5";
   return (
-    <ul className="space-y-2.5" data-testid="tarjetas-avance">
-      {materias.map((m) => {
-        const aprobada = m.estado === "aprobada";
-        return (
-          <li key={m.id} className="rounded-xl border border-border/70 p-3.5" data-testid="tarjeta-avance">
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0">
-                {enlace ? <Link href={enlace(m.id)} className="font-medium leading-snug hover:underline">{m.titulo}</Link> : <span className="font-medium leading-snug">{m.titulo}</span>}
-                <span className="block text-xs text-muted-foreground">Inscrito el {fecha(m.inscrita)}</span>
-              </div>
-              {aprobada && m.nota != null ? (
-                <span className="text-right shrink-0">
-                  <span className="block font-display text-2xl font-bold leading-none tabular-nums">{m.nota}</span>
-                  <span className="text-[11px] text-muted-foreground">nota final</span>
-                </span>
-              ) : (
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0 ${aprobada ? "bg-ac-bien-f text-ac-bien-t" : "bg-ac-info-f text-ac-info-t"}`}>
-                  {aprobada ? "Aprobada" : "En curso"}
-                </span>
-              )}
-            </div>
-            <div className="mt-2.5 flex items-center gap-2 text-xs">
-              <Medidor valor={m.lecciones} de={m.de} etiqueta={`${m.lecciones} de ${m.de} lecciones`} />
-              <span className="tabular-nums whitespace-nowrap text-muted-foreground">{m.lecciones} de {m.de} lecciones</span>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 text-ac-pri-texto" aria-hidden="true" /> Versículo: {m.versiculo ? "aprendido" : "pendiente"}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                {m.intentos ? `Examen: ${m.intentos} ${m.intentos === 1 ? "intento" : "intentos"}${m.mejor != null ? ` · mejor ${m.mejor}` : ""}` : "Examen: sin dar"}
-              </span>
-            </div>
-            {aprobada && (m.aprobada || (conCertificado && m.certificado)) && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-                {m.aprobada && (
-                  <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-ac-bien-b" aria-hidden="true" /> Aprobada el {fecha(m.aprobada)}
-                  </span>
-                )}
-                {conCertificado && m.certificado && <Link href={`/academia/certificado/${m.certificado}`} className="underline">Certificado</Link>}
-              </div>
-            )}
-            {alGestionar && (
-              <button
-                type="button"
-                onClick={() => alGestionar(m.id)}
-                className="mt-3 inline-flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:border-ac-pri hover:text-ac-pri-texto"
-                data-testid={`gestionar-tarjeta-${m.id}`}
-              >
-                Gestionar
-              </button>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-export function TablaAvance({ materias, conCertificado = true, propio = false, alGestionar, enlace }: { materias: MateriaAvance[]; conCertificado?: boolean; propio?: boolean; alGestionar?: (materiaId: string) => void; enlace?: (materiaId: string) => string }) {
-  if (!materias.length) return propio ? null : <p className="text-sm text-muted-foreground">Todavía no se inscribió en ninguna materia.</p>;
-  return (
-    <>
-    <div className="md:hidden">
-      <TarjetasAvance materias={materias} conCertificado={conCertificado} alGestionar={alGestionar} enlace={enlace} />
-    </div>
-    <div className="overflow-x-auto relative hidden md:block">
-      <table className="w-full text-sm" data-testid="tabla-avance">
-        <thead>
-          <tr className="text-left text-xs text-muted-foreground border-b border-border">
-            <th className="py-2 pr-3 font-medium">Materia</th>
-            <th className="py-2 px-2 font-medium w-[22%]">Lecciones</th>
-            <th className="py-2 px-2 font-medium">Versículo</th>
-            <th className="py-2 px-2 font-medium">Examen</th>
-            <th className="py-2 px-2 font-medium text-right">Nota</th>
-            <th className="py-2 pl-2 font-medium">Estado</th>
-            {alGestionar && <th className="py-2 pl-2"><span className="sr-only">Gestionar</span></th>}
-          </tr>
-        </thead>
-        <tbody>
-          {materias.map((m) => (
-            <tr key={m.id} className="border-b border-border/60 last:border-0 align-top">
-              <td className="py-2.5 pr-3">
-                {enlace ? <Link href={enlace(m.id)} className="font-medium hover:underline">{m.titulo}</Link> : <span className="font-medium">{m.titulo}</span>}
-                <span className="block text-xs text-muted-foreground">Inscrito el {fecha(m.inscrita)}</span>
-              </td>
-              <td className="py-2.5 px-2">
-                <div className="flex items-center gap-2">
-                  <Medidor valor={m.lecciones} de={m.de} etiqueta={`${m.lecciones} de ${m.de} lecciones`} />
-                  <span className="tabular-nums whitespace-nowrap">{m.lecciones}/{m.de}</span>
-                </div>
-              </td>
-              <td className="py-2.5 px-2">{m.versiculo ? <span className="inline-flex items-center gap-1"><Star className="w-3.5 h-3.5 text-ac-pri-texto" aria-hidden="true" /> Aprendido</span> : <span className="text-muted-foreground">Pendiente</span>}</td>
-              <td className="py-2.5 px-2">
-                {m.intentos ? (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap"><ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" /> {m.intentos} {m.intentos === 1 ? "intento" : "intentos"}{m.mejor != null ? ` · mejor ${m.mejor}` : ""}</span>
-                ) : (
-                  <span className="text-muted-foreground">Sin dar</span>
-                )}
-              </td>
-              <td className="py-2.5 px-2 text-right tabular-nums font-semibold">{m.estado === "aprobada" && m.nota != null ? m.nota : "—"}</td>
-              <td className="py-2.5 pl-2">
-                {m.estado === "aprobada" ? (
-                  <span className="inline-flex flex-col">
-                    <span className="inline-flex items-center gap-1 font-medium"><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Aprobada</span>
-                    {m.aprobada && <span className="text-xs text-muted-foreground">el {fecha(m.aprobada)}</span>}
-                    {conCertificado && m.certificado && <Link href={`/academia/certificado/${m.certificado}`} className="text-xs underline">Certificado</Link>}
-                  </span>
-                ) : (
-                  <span>En curso</span>
-                )}
-              </td>
-              {alGestionar && (
-                <td className="py-2.5 pl-2 text-right">
-                  <button
-                    type="button"
-                    onClick={() => alGestionar(m.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:border-ac-pri hover:text-ac-pri-texto whitespace-nowrap"
-                    data-testid={`gestionar-${m.id}`}
-                  >
-                    Gestionar
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    </>
-  );
-}
-
-/** Los niveles completos y los certificados de un alumno (para su expediente, `propio`, y para la Dirección académica). */
-export function NivelesYCertificados({ d, propio = false, sinCertificados = false }: { d: AlumnoDetalle; propio?: boolean; sinCertificados?: boolean }) {
-  const caja = propio ? "glass-card p-5" : "glass-card p-3.5 sm:p-5"; // (en el panel, como las demás tarjetas de la ficha)
-  return (
-    <div className={`grid ${propio ? "gap-5" : "gap-3 sm:gap-4"} ${sinCertificados ? "" : "md:grid-cols-2"}`}>
+    <div className={`grid gap-3 sm:gap-4 ${sinCertificados ? "" : "md:grid-cols-2"}`}>
       <section className={caja}>
         <h3 className="font-semibold mb-3 flex items-center gap-2"><GraduationCap className="w-4 h-4 text-ac-pri-texto" /> Niveles</h3>
         {d.niveles.filter((n) => n.completado).length === 0 ? (
-          <p className="text-sm text-muted-foreground">{propio ? "Todavía no completaste ningún nivel." : "Todavía no completó ningún nivel."}</p>
+          <p className="text-sm text-muted-foreground">Todavía no completó ningún nivel.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {d.niveles.filter((n) => n.completado).map((n) => (
@@ -338,7 +194,7 @@ export function NivelesYCertificados({ d, propio = false, sinCertificados = fals
       {!sinCertificados && <section className={caja}>
         <h3 className="font-semibold mb-3 flex items-center gap-2"><Award className="w-4 h-4 text-ac-pri-texto" /> Certificados</h3>
         {d.certificados.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{propio ? "Todavía no tienes certificados." : "Todavía no tiene certificados."}</p>
+          <p className="text-sm text-muted-foreground">Todavía no tiene certificados.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {d.certificados.map((c) => (
