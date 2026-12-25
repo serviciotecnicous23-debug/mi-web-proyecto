@@ -1,8 +1,10 @@
 /**
  * La Academia y la Escuela, conectadas (docs/academia.md, «Las asignaciones a los cursos de la Escuela» y «Los
  * mentores»): lo que responde el servidor (server/academia-asignaciones.ts y server/academia-mentores.ts) y el estado
- * de cada asignación. No importa nada: lo usan el aula, la planilla, la portada de la academia y el servidor.
+ * de cada asignación. No importa nada (solo un tipo): lo usan el aula, la planilla, la portada de la academia y el
+ * servidor.
  */
+import type { Aspecto } from "./academia-personaje";
 
 /** Cómo va un alumno en una materia que le asignó su curso. */
 export type EstadoAsignacion = "sin-empezar" | "en-curso" | "aprobada" | "vencida";
@@ -100,6 +102,8 @@ export function textoAvance(a: AvanceAsignacion | undefined | null): string {
 export type Acompanado = {
   userId: number;
   nombre: string;
+  /** Su personaje de estudio, si ya lo creó. */
+  aspecto: Aspecto | null;
   matricula: string | null;
   nivel: number;
   estatus: { clave: string; texto: string };
@@ -110,6 +114,8 @@ export type Acompanado = {
   ultima: string | null;
   /** Días sin estudiar, si tiene materias en curso y pasó el umbral. */
   detenido: number | null;
+  /** Le escribí en las últimas horas: por hoy ya está. */
+  animado: boolean;
 };
 
 export type MisAcompanados = { acompanados: Acompanado[]; umbral: number };

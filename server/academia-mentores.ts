@@ -4,14 +4,17 @@
  * avance de cada persona que acompaña —su estatus, sus materias en curso y sus lecciones—, sin notas ni datos de
  * contacto (el aviso de privacidad de la inscripción dice que esos los ven solo la Dirección y su iglesia). Ve también
  * quién se detuvo: quien tiene materias en curso y no estudia hace 7 días o más (se calcula al leerlo: nada corre de
- * fondo en el servidor).
+ * fondo en el servidor). Desde el 25-dic-2026 también le manda una palabra de ánimo con un toque.
  */
 import type { Express, Request } from "express";
 import { pool } from "./db";
 import { ROLES } from "@shared/roles";
 import { llano, patronLlano } from "./parecido";
 import { DIAS_DETENIDO_MENTOR, type Acompanado, type MisAcompanados } from "@shared/academia-escuela";
-import { accesoDe, avisarA, frenar, MENSAJE_CERRADA } from "./academia-comun";
+import { HORAS_ENTRE_ANIMOS, PALABRAS_DE_ANIMO, diasDesde, rellenar } from "@shared/academia-mensajes";
+import { accesoDe, avisarA, enFila, frenar, MENSAJE_CERRADA } from "./academia-comun";
+import { escritosHacePoco, mandarMensaje } from "./academia-mensajes";
+import { logrosPublicosDe } from "./academia-logros";
 import { avancesPorAlumno, filasDe, permisoDe } from "./academia-direccion";
 import { acompanamientoDe } from "./academia-actividades-datos";
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
@@ -32,8 +35,13 @@ export async function acompanadosDe(mentorId: number): Promise<Acompanado[]> {
   const filas = await filasDe({ userId: mentorId, role: "", alcance: "todos", iglesiaId: null }, false, undefined, mentorId);
   const ids = filas.map((f) => f.userId);
   // los días sin estudiar se cuentan en la base (las horas se guardan sin zona: restarlas aquí dependería del servidor)
-  const [avances, { rows: ds }] = await Promise.all([
+  const [avances, animados, caras, { rows: ds }] = await Promise.all([
     avancesPorAlumno(ids),
+    escritosHacePoco(mentorId, ids, HORAS_ENTRE_ANIMOS),
+    logrosPublicosDe(ids).catch((err) => {
+      console.error("[academia] los personajes de mis acompañados:", err);
+      return null;
+    }),
     ids.length
       ? pool.query(`SELECT user_id, EXTRACT(EPOCH FROM now() - ultima_at)::float / 86400 AS dias FROM academia_alumnos WHERE user_id = ANY($1::int[])`, [ids])
       : Promise.resolve({ rows: [] as any[] }),
@@ -47,6 +55,7 @@ export async function acompanadosDe(mentorId: number): Promise<Acompanado[]> {
       return {
         userId: f.userId,
         nombre: f.nombre,
+        aspecto: caras?.get(f.userId)?.aspecto ?? null,
         matricula: f.matricula,
         nivel: f.estatus.nivel,
         estatus: { clave: f.estatus.clave, texto: f.estatus.texto },
@@ -56,6 +65,7 @@ export async function acompanadosDe(mentorId: number): Promise<Acompanado[]> {
         enCurso,
         ultima: f.ultima,
         detenido: enCurso.length && dias >= DIAS_DETENIDO_MENTOR ? dias : null,
+        animado: animados.has(f.userId),
       };
     })
     .sort((a, b) => (b.detenido ?? -1) - (a.detenido ?? -1) || a.nombre.localeCompare(b.nombre, "es"));
@@ -148,6 +158,33 @@ export function registerAcademiaMentoresRoutes(app: Express) {
       res.json(out);
     } catch (err) {
       console.error("[academia] acompañados:", err);
+      res.sendStatus(500);
+    }
+  });
+
+  // Una palabra de ánimo a quien acompaño (25-dic-2026): solo las que ya están escritas, y una al día por persona. Llega a
+  // sus mensajes, a la campana y, si activó los avisos, al teléfono; no manda correos.
+  app.post("/api/academia/acompanados/:alumnoId/animo", async (req, res) => {
+    try {
+      const acceso = await accesoDe(req);
+      const mentorId = acceso.userId;
+      if (!mentorId) return res.status(401).json({ message: "Entra con tu cuenta." });
+      if (!acceso.ver) return res.status(403).json({ message: MENSAJE_CERRADA });
+      const alumnoId = Number(req.params.alumnoId);
+      const palabra = PALABRAS_DE_ANIMO.find((x) => x.id === req.body?.palabra);
+      if (!palabra) return res.status(400).json({ message: "Elige qué decirle." });
+      const falla = await enFila(mentorId, async () => {
+        const [fila] = Number.isInteger(alumnoId) && alumnoId > 0 ? await filasDe({ userId: mentorId, role: "", alcance: "todos", iglesiaId: null }, false, alumnoId, mentorId) : [];
+        if (!fila) return { status: 404, message: "No acompañas a esa persona." };
+        if ((await escritosHacePoco(mentorId, [alumnoId], HORAS_ENTRE_ANIMOS)).size) return { status: 409, message: "Ya le escribiste hoy. Mañana puedes mandarle otra palabra de ánimo." };
+        const datos = { nombre: fila.nombre, materia: fila.enCurso[0] ?? null, dias: diasDesde(fila.ultima) };
+        await mandarMensaje(mentorId, alumnoId, "animo", rellenar(palabra.titulo, datos), rellenar(palabra.texto, datos));
+        return null;
+      });
+      if (falla) return res.status(falla.status).json({ message: falla.message });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("[academia] palabra de ánimo:", err);
       res.sendStatus(500);
     }
   });

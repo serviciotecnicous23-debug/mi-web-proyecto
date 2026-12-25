@@ -27,6 +27,7 @@
 .sa-boton:disabled{opacity:.65;cursor:progress}
 .sa-boton[data-tono='suave']{background:var(--ac-pri-suave);color:var(--ac-pri-texto);box-shadow:none}
 .sa-boton[data-tono='oro']{background:linear-gradient(#ffdc8c,#ffbb48);color:#392042;box-shadow:0 3px 0 #c87226,inset 0 1px #fff6c2}
+.sa-boton[data-tono='vidrio']{background:#ffffff2e;color:#fff;box-shadow:none}
 .sa-chip{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:3px 10px;border-radius:99px;background:var(--ac-sup-2);color:var(--ac-texto-2);font:650 12.5px/1.4 var(--sa-ui)}
 .sa-chip svg{width:14px;height:14px;flex:none}
 .sa-chip[data-tono='niv']{background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup));color:var(--niv)}
@@ -239,6 +240,36 @@
 .sa-renglon>svg{width:17px;height:17px;flex:none;color:var(--ac-tenue)}
 .sa-renglon .sa-num{width:32px;height:32px;border-radius:11px;font-size:14px}
 .sa-renglon .sa-medalla{width:32px;height:32px;font-size:12px;box-shadow:inset 0 0 0 2px #ffffff80}
+
+/* ---- para elegir: las partes de una página (segmentos), los filtros y lo que se prende o se apaga */
+.sa-segmentos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:4px;border-radius:19px;background:var(--ac-sup-2)}
+.sa .sa-segmentos>button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 8px;border-radius:15px;color:var(--ac-texto-2);font:750 14px/1.2 var(--sa-tit);transition:background-color .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.sa .sa-segmentos>button[aria-selected='true']{background:var(--ac-sup);color:var(--ac-texto);box-shadow:0 1px 3px #2b1a4033}
+.sa-segmentos svg{width:17px;height:17px;flex:none;color:var(--niv)}
+.sa-segmentos small{min-width:20px;padding:3px 6px;border-radius:99px;background:color-mix(in oklab,var(--niv) 13%,transparent);color:var(--niv);font:800 11.5px/1.2 var(--sa-ui)}
+.sa-filtros{display:flex;gap:7px;margin-inline:-16px;padding:3px 16px 8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.sa-filtros::-webkit-scrollbar{display:none}
+.sa-filtros>button{flex:none;min-height:40px;padding:7px 15px;border-radius:99px;background:var(--ac-sup);color:var(--ac-texto-2);box-shadow:var(--sa-sombra);font:700 13.5px/1.2 var(--sa-ui);transition:background-color .15s,color .15s,transform .12s;-webkit-tap-highlight-color:transparent}
+.sa-filtros>button:active{transform:scale(.96)}
+.sa-filtros>button[aria-pressed='true']{background:var(--niv-vivo);color:#fff}
+.sa-filtros small{margin-left:4px;opacity:.8;font:650 12.5px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
+.sa-interruptor{display:flex;align-items:center;gap:14px;width:100%;padding:14px 15px;text-align:left}
+.sa-interruptor>span:first-child{flex:1;min-width:0}
+.sa-interruptor strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.sa-interruptor small{display:block;margin-top:2px;color:var(--ac-texto-2);font:550 13px/1.4 var(--sa-ui)}
+.sa-interruptor>i{position:relative;width:50px;height:30px;flex:none;border-radius:99px;background:var(--ac-tenue);transition:background-color .18s}
+.sa-interruptor>i::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:99px;background:#fff;box-shadow:0 1px 3px #0005;transition:translate .18s}
+.sa-interruptor[aria-checked='true']>i{background:var(--ac-bien-b)}
+.sa-interruptor[aria-checked='true']>i::after{translate:20px 0}
+.sa-detalle>summary{display:flex;align-items:center;gap:10px;min-height:54px;padding:12px 15px;cursor:pointer;list-style:none;font:750 15px/1.3 var(--sa-tit)}
+.sa-detalle>summary::-webkit-details-marker{display:none}
+.sa-detalle>summary>span{flex:1;min-width:0}
+.sa-detalle>summary>svg{width:19px;height:19px;flex:none;color:var(--ac-tenue);transition:rotate .2s}
+.sa-detalle[open]>summary>svg:last-child{rotate:180deg}
+.sa-detalle>ul{display:grid;gap:8px;padding:0 17px 17px;color:var(--ac-texto-2);font:500 14px/1.45 var(--sa-ui)}
+.sa-detalle>ul>li{position:relative;padding-left:15px}
+.sa-detalle>ul>li::before{content:'';position:absolute;left:1px;top:8px;width:5px;height:5px;border-radius:9px;background:var(--niv)}
+.sa-vacio{padding:26px 20px;border-radius:24px;background:var(--ac-sup-2);color:var(--ac-texto-2);font:600 14.5px/1.45 var(--sa-ui);text-align:center;text-wrap:balance}
 
 .sa-ayuda{margin:-4px 2px 0;color:var(--ac-texto-2);font:600 13px/1.4 var(--sa-ui)}
 

@@ -13,7 +13,8 @@ import { MEDALLAS_PRACTICA } from "@shared/practicas";
 import { logrosDePerfil, logrosPublicosDe } from "./academia-logros";
 import type { LogrosPublicos } from "@shared/academia-logros";
 import {
-  compararHonor, nombreDeCuadro, puntosDeHonor, type CuadroHonor, type CuadroPracticas, type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
+  cambioDePuesto, compararHonor, nombreDeCuadro, puntosDeHonor, type AlQueSigue, type AprobadaReciente, type ComunidadAcademia, type CuadroHonor, type CuadroPracticas,
+  type EstudianteCuadro, type FilaHonor, type MateriaHonor, type PerfilHonor,
 } from "@shared/academia-honor";
 import type { EstatusVista } from "@shared/academia-base";
 
@@ -113,11 +114,14 @@ async function alumnos(): Promise<Map<number, Alumno>> {
   return out;
 }
 
-/** La clasificación de un alcance (general o un nivel): solo quien se muestra, no está retirado y aprobó algo. */
-function clasificar(todos: Map<number, Alumno>, nivel: number | null): { a: Alumno; p: ReturnType<typeof puntosDeHonor> }[] {
+/**
+ * La clasificación de un alcance (general o un nivel): solo quien se muestra, no está retirado y aprobó algo. Con
+ * `hasta`, como estaba en esa fecha (para saber quién subió en la última semana).
+ */
+function clasificar(todos: Map<number, Alumno>, nivel: number | null, hasta?: string): { a: Alumno; p: ReturnType<typeof puntosDeHonor> }[] {
   return [...todos.values()]
     .filter((a) => a.visible && a.estatus.clave !== "retirado")
-    .map((a) => ({ a, p: puntosDeHonor(a.materias, nivel) }))
+    .map((a) => ({ a, p: puntosDeHonor(hasta ? a.materias.filter((m) => !m.fecha || m.fecha <= hasta) : a.materias, nivel) }))
     .filter((x) => x.p.aprobadas > 0)
     .sort((x, y) => compararHonor({ ...x.p, nombre: x.a.nombre }, { ...y.p, nombre: y.a.nombre }));
 }
@@ -126,6 +130,16 @@ const puestoEn = (lista: { a: Alumno }[], userId: number) => {
   const k = lista.findIndex((x) => x.a.userId === userId);
   return k < 0 ? null : k + 1;
 };
+
+const SEMANA = 7 * 86400_000;
+
+/** Quién va justo delante en una lista ordenada, y a cuántos puntos. */
+function alQueSigue<T extends { a: Alumno }>(lista: T[], userId: number, puntos: (x: T) => number): AlQueSigue | null {
+  const k = lista.findIndex((x) => x.a.userId === userId);
+  if (k <= 0) return null;
+  const otro = lista[k - 1];
+  return { userId: otro.a.userId, nombre: otro.a.nombre, faltan: Math.max(0, puntos(otro) - puntos(lista[k])) };
+}
 
 function insigniasDe(a: Alumno): InsigniaMateria[] {
   return a.materias
@@ -174,6 +188,13 @@ export function registerAcademiaHonorRoutes(app: Express) {
       const todos = await alumnos();
       const lista = clasificar(todos, nivel);
       const yo = todos.get(quien.userId);
+      // (25-dic) cómo estaba hace una semana; si entonces no había nadie, no se marca ningún cambio
+      const corte = new Date(Date.now() - SEMANA).toISOString();
+      const antes = clasificar(todos, nivel, corte);
+      const antesPuesto = new Map(antes.map((x, k) => [x.a.userId, k + 1]));
+      const cambio = (userId: number, puesto: number) => (antes.length ? cambioDePuesto(antesPuesto.get(userId) ?? null, puesto) : null);
+      const general = nivel == null ? lista : clasificar(todos, null);
+      const miPuesto = yo ? puestoEn(general, yo.userId) : null;
       const primeros = lista.slice(0, 100);
       // (9-dic) la foto de cada uno: su personaje 3D (si falla, el cuadro sale igual, con la inicial)
       const caras = await logrosPublicosDe(primeros.map(({ a }) => a.userId)).catch((err) => {
@@ -183,6 +204,7 @@ export function registerAcademiaHonorRoutes(app: Express) {
       const filas: FilaHonor[] = primeros.map(({ a, p }, k) => ({
         ...p,
         puesto: k + 1,
+        cambio: cambio(a.userId, k + 1),
         userId: a.userId,
         nombre: a.nombre,
         nivel: a.estatus.nivel,
@@ -201,10 +223,12 @@ export function registerAcademiaHonorRoutes(app: Express) {
           ? {
               alumno: true,
               visible: yo.visible,
-              puesto: puestoEn(nivel == null ? lista : clasificar(todos, null), yo.userId),
+              puesto: miPuesto,
               puestoNivel: puestoEn(clasificar(todos, yo.estatus.nivel), yo.userId),
               nivel: yo.estatus.nivel,
               puntos: puntosDeHonor(yo.materias).puntos,
+              sigue: alQueSigue(general, yo.userId, (x) => x.p.puntos),
+              cambio: nivel == null && miPuesto ? cambio(yo.userId, miPuesto) : null,
             }
           : null,
       };
@@ -264,7 +288,9 @@ export function registerAcademiaHonorRoutes(app: Express) {
           propio: x.a.userId === quien.userId,
           aspecto: caras.get(x.a.userId)?.aspecto ?? null,
         })),
-        yo: yo ? { puesto: puestoDe(yo), puntos: yo.puntos, tutor: yo.tutor, estrellas: yo.estrellas, practicas: yo.practicas, visible: yo.a.visible } : null,
+        yo: yo
+          ? { puesto: puestoDe(yo), puntos: yo.puntos, tutor: yo.tutor, estrellas: yo.estrellas, practicas: yo.practicas, visible: yo.a.visible, sigue: alQueSigue(lista, yo.a.userId, (x) => x.puntos) }
+          : null,
       };
       res.setHeader("Cache-Control", "no-store");
       res.json(out);
@@ -282,13 +308,23 @@ export function registerAcademiaHonorRoutes(app: Express) {
       const q = sinTildes(String(req.query.q ?? "").trim()).slice(0, 60);
       const todos = await alumnos();
       const general = clasificar(todos, null);
-      const lista0 = [...todos.values()]
-        .filter((a) => (a.visible || a.userId === quien.userId) && a.estatus.clave !== "retirado")
-        .filter((a) => (estado === "egresados" ? a.estatus.clave === "egresado" || a.estatus.clave === "graduado" : a.estatus.clave !== "egresado" && a.estatus.clave !== "graduado"))
+      const aLaVista = [...todos.values()].filter((a) => (a.visible || a.userId === quien.userId) && a.estatus.clave !== "retirado");
+      const esEgresado = (a: Alumno) => a.estatus.clave === "egresado" || a.estatus.clave === "graduado";
+      const egresados = aLaVista.filter(esEgresado).length;
+      const lista0 = aLaVista
+        .filter((a) => esEgresado(a) === (estado === "egresados"))
         .filter((a) => !q || a.nombreBusqueda.includes(q))
         .sort((x, y) => x.nombre.localeCompare(y.nombre, "es"))
         .slice(0, 200);
-      const caras = await logrosPublicosDe(lista0.map((a) => a.userId)).catch((err) => {
+      // (25-dic) lo último que aprobaron, para celebrarlo: las 8 más nuevas del último mes
+      const mes = new Date(Date.now() - 30 * 86400_000).toISOString();
+      const nuevas = q
+        ? []
+        : aLaVista
+            .flatMap((a) => a.materias.filter((m) => m.fecha && m.fecha >= mes && m.via === "cursada").map((m) => ({ a, m })))
+            .sort((x, y) => y.m.fecha!.localeCompare(x.m.fecha!))
+            .slice(0, 8);
+      const caras = await logrosPublicosDe([...new Set([...lista0.map((a) => a.userId), ...nuevas.map((x) => x.a.userId)])]).catch((err) => {
         console.error("[academia] comunidad, personajes:", err);
         return new Map<number, LogrosPublicos>();
       });
@@ -306,7 +342,17 @@ export function registerAcademiaHonorRoutes(app: Express) {
           aspecto: caras.get(a.userId)?.aspecto ?? null,
         }));
       res.setHeader("Cache-Control", "no-store");
-      res.json({ estado, estudiantes: lista });
+      const recientes: AprobadaReciente[] = nuevas.map(({ a, m }) => ({
+        userId: a.userId,
+        nombre: a.nombre,
+        aspecto: caras.get(a.userId)?.aspecto ?? null,
+        materia: materiaPorId(m.id)!.titulo,
+        medalla: medallaDe(m.nota),
+        fecha: m.fecha!,
+        propio: a.userId === quien.userId,
+      }));
+      const out: ComunidadAcademia = { estado, estudiantes: lista, totales: { activos: aLaVista.length - egresados, egresados }, recientes };
+      res.json(out);
     } catch (err) {
       console.error("[academia] cuadro de honor, estudiantes:", err);
       res.sendStatus(500);

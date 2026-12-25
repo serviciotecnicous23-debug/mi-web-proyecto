@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { BellRing, CalendarClock, Check, ChevronRight, Mail, Megaphone, Search, Send, Trash2 } from "lucide-react";
+import { BellRing, CalendarClock, Check, ChevronRight, HeartHandshake, Mail, Megaphone, Search, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -302,7 +302,7 @@ function TarjetaLote({ l, enlaceAlumno, quitar }: { l: Lote; enlaceAlumno: (id: 
   const varios = l.filas.length > 1;
   const leidos = l.filas.filter((f) => f.leidoAt).length;
   const programado = !p.enviado && Date.parse(p.enviarAt) > Date.now();
-  const Icono = programado ? CalendarClock : p.tipo === "recordatorio" ? BellRing : Mail;
+  const Icono = programado ? CalendarClock : p.tipo === "recordatorio" ? BellRing : p.tipo === "animo" ? HeartHandshake : Mail;
   return (
     <li className="pa-fila" data-testid="mensaje-lote">
       <button type="button" className="pa-materia" onClick={() => setAbierto((x) => !x)} aria-expanded={abierto} data-testid="mensaje-abrir">

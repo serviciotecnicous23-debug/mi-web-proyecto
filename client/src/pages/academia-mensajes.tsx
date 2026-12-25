@@ -1,11 +1,11 @@
-// Mis mensajes y la cartelera (13-dic-2026, pedido de Luis; docs/academia-mensajes.md): lo que la academia le escribe
-// a cada alumno (mensajes y recordatorios) y los anuncios para todos. Al abrirla, los mensajes quedan leídos.
+// Mis mensajes y la cartelera (13-dic-2026, pedido de Luis; docs/academia-mensajes.md; rediseñada el 25-dic): lo que la
+// academia o su mentor le escribe a cada alumno y los anuncios para todos, cada cosa en su pestaña. Al abrirla, los
+// mensajes quedan leídos; con #cartelera se abre la cartelera.
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { motion, useReducedMotion } from "motion/react";
-import { BellRing, Inbox, Mail, Megaphone } from "lucide-react";
+import { BellRing, ChevronRight, HeartHandshake, Inbox, Mail, Megaphone } from "lucide-react";
 import { Layout } from "@/components/layout";
-import { Button } from "@/components/ui/button";
 import { Volver } from "@/components/volver";
 import { loginUrl } from "@/lib/login-redirect";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -13,47 +13,49 @@ import { Cargando } from "@/components/academia/ui";
 import { marcarMensajesLeidos, useCartelera, useMisMensajes } from "@/components/academia/api";
 import { TarjetaAnuncio } from "@/components/academia/cartelera";
 import { fecha, hace } from "@/components/academia/seguimiento";
-import type { MensajeVista } from "@shared/academia-mensajes";
+import type { MensajeVista, TipoMensaje } from "@shared/academia-mensajes";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/mensajes.css";
 
-function TarjetaMensaje({ m, nuevo, i }: { m: MensajeVista; nuevo: boolean; i: number }) {
-  const quieto = useReducedMotion();
-  const Icono = m.tipo === "recordatorio" ? BellRing : Mail;
+const TIPOS: Record<TipoMensaje, { icono: typeof Mail; nombre: string }> = {
+  mensaje: { icono: Mail, nombre: "Mensaje" },
+  recordatorio: { icono: BellRing, nombre: "Recordatorio" },
+  animo: { icono: HeartHandshake, nombre: "Una palabra de ánimo" },
+};
+
+function Mensaje({ m, nuevo }: { m: MensajeVista; nuevo: boolean }) {
+  const t = TIPOS[m.tipo] ?? TIPOS.mensaje;
   return (
-    <motion.article
-      initial={quieto ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: quieto ? 0 : Math.min(i, 6) * 0.05, ease: "easeOut" }}
-      className={`rounded-2xl border p-4 ${nuevo ? "border-ac-pri/40 bg-ac-pri-suave/40" : "border-border bg-card"}`}
-      data-testid={`mensaje-${m.id}`}
-    >
-      <div className="flex items-center gap-2 text-xs">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${m.tipo === "recordatorio" ? "bg-ac-casi-f text-ac-casi-t" : "bg-ac-pri-suave text-ac-pri-texto"}`}>
-          <Icono className="w-3.5 h-3.5" aria-hidden="true" /> {m.tipo === "recordatorio" ? "Recordatorio" : "Mensaje"}
-        </span>
-        {nuevo && <span className="rounded-full bg-[#de431d] text-white px-2 py-0.5 font-bold">Nuevo</span>}
-        <time className="ml-auto text-muted-foreground" dateTime={m.fecha} title={fecha(m.fecha)}>
-          {hace(m.fecha)}
-        </time>
+    <li className="sa-tarjeta me-mensaje" data-tipo={m.tipo} data-nuevo={nuevo || undefined} data-testid={`mensaje-${m.id}`}>
+      <div className="me-arriba">
+        <i aria-hidden><t.icono /></i>
+        <div className="flex-1 min-w-0">
+          <p className="me-de"><span>{m.de}</span> <span>{m.cargo}</span></p>
+          <p className="me-cuando"><span>{t.nombre}</span> · <time dateTime={m.fecha} title={fecha(m.fecha)}>{hace(m.fecha)}</time></p>
+        </div>
+        {nuevo && <span className="me-nuevo">Nuevo</span>}
       </div>
-      <h3 className="font-semibold text-lg leading-snug mt-2">{m.titulo}</h3>
-      <p className="mt-1 whitespace-pre-line break-words leading-relaxed">{m.texto}</p>
-      <p className="mt-3 text-sm text-muted-foreground">
-        {m.de} · {m.cargo}
-      </p>
-    </motion.article>
+      <h3>{m.titulo}</h3>
+      <p className="me-texto">{m.texto}</p>
+      {/* un recordatorio o un ánimo invitan a seguir: el botón lleva adonde se sigue */}
+      {m.tipo !== "mensaje" && <Link href="/academia/salon" className="sa-boton" data-tono={nuevo ? undefined : "suave"}><span>Seguir con mi materia</span> <ChevronRight aria-hidden /></Link>}
+    </li>
   );
 }
+
+const enCartelera = () => typeof window !== "undefined" && window.location.hash === "#cartelera";
 
 export default function AcademiaMensajes() {
   useTituloAcademia("Mensajes y anuncios");
   const qc = useQueryClient();
   const mensajes = useMisMensajes();
   const cartelera = useCartelera();
+  const [parte, setParte] = useState<"mensajes" | "cartelera">(() => (enCartelera() ? "cartelera" : "mensajes"));
   // los que llegaron sin leer siguen marcados «Nuevo» mientras la página está abierta
   const [nuevos, setNuevos] = useState<Set<number> | null>(null);
   const marcados = useRef(false);
   useEffect(() => {
-    if (!mensajes.data || marcados.current) return;
+    if (!mensajes.data || marcados.current || parte !== "mensajes") return;
     marcados.current = true;
     const sinLeer = mensajes.data.filter((m) => !m.leido).map((m) => m.id);
     setNuevos(new Set(sinLeer));
@@ -62,73 +64,60 @@ export default function AcademiaMensajes() {
         .then(() => qc.invalidateQueries({ queryKey: ["academia", "cartelera"] }))
         .catch(() => undefined);
     }
-  }, [mensajes.data, qc]);
-  // al llegar desde «Ver todo» de la cartelera, ir a ella cuando ya está dibujada
+  }, [mensajes.data, parte, qc]);
   useEffect(() => {
-    if (window.location.hash === "#cartelera" && cartelera.data && mensajes.data) {
-      document.getElementById("cartelera")?.scrollIntoView({ block: "start" });
-    }
-  }, [cartelera.data, mensajes.data]);
+    const cambio = () => setParte(enCartelera() ? "cartelera" : "mensajes");
+    window.addEventListener("hashchange", cambio);
+    return () => window.removeEventListener("hashchange", cambio);
+  }, []);
 
   if (mensajes.isLoading) return <Cargando />;
   if (mensajes.error?.status === 401) {
     return (
       <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <Mail className="w-12 h-12 mx-auto text-ac-fuego" aria-hidden="true" />
-          <p className="text-lg mt-4 mb-6">Entra con tu cuenta para ver tus mensajes de la academia.</p>
-          <a href={loginUrl("/academia/mensajes")}>
-            <Button className="fire-btn-primary h-12 px-7">Entrar</Button>
-          </a>
+        <div className="sa max-w-xl mx-auto px-4 pt-6 pb-16">
+          <Volver a="/academia" texto="Academia" />
+          <div className="sa-tarjeta mt-4 p-6 text-center">
+            <h1 className="titulo-academia text-2xl">Mensajes y anuncios</h1>
+            <Mail className="w-9 h-9 mx-auto mt-4 text-ac-fuego" aria-hidden />
+            <p className="mt-3 font-semibold">Entra con tu cuenta para ver tus mensajes de la academia.</p>
+            <a href={loginUrl("/academia/mensajes")} className="sa-boton mt-4"><span>Entrar</span></a>
+          </div>
         </div>
       </Layout>
     );
   }
   const lista = mensajes.data ?? [];
   const anuncios = cartelera.data?.anuncios ?? [];
+  const porLeer = nuevos ? 0 : lista.filter((m) => !m.leido).length;
   return (
     <Layout>
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-8">
-        <Volver a="/academia/salon" texto="Mi salón" />
-        <header>
-          <p className="data-label text-ac-pri-texto">Academia Avivando el Fuego</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1">Mensajes y anuncios</h1>
-          <p className="text-muted-foreground mt-1.5">Lo que la academia te escribe a ti y los anuncios para todos los alumnos.</p>
-        </header>
-
-        <section aria-labelledby="mis-mensajes" data-testid="mis-mensajes">
-          <h2 id="mis-mensajes" className="font-display text-xl font-bold flex items-center gap-2">
-            <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Tus mensajes
-          </h2>
-          {mensajes.error ? (
-            <p className="mt-3 text-sm text-ac-mal-t">{mensajes.error.message}</p>
-          ) : lista.length ? (
-            <div className="mt-3 space-y-3">
-              {lista.map((m, i) => (
-                <TarjetaMensaje key={m.id} m={m} nuevo={!!nuevos?.has(m.id)} i={i} />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 rounded-2xl border border-dashed p-5 text-sm text-muted-foreground" data-testid="mensajes-vacio">
-              Todavía no tienes mensajes. Cuando la academia te escriba, lo verás aquí y en la campana de avisos.
-            </p>
-          )}
-        </section>
-
-        <section id="cartelera" className="scroll-mt-20" aria-labelledby="cartelera-titulo" data-testid="cartelera-completa">
-          <h2 id="cartelera-titulo" className="font-display text-xl font-bold flex items-center gap-2">
-            <Megaphone className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> Cartelera
-          </h2>
-          {anuncios.length ? (
-            <div className="mt-3 space-y-3">
-              {anuncios.map((a) => (
-                <TarjetaAnuncio key={a.id} a={a} />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">No hay anuncios por ahora.</p>
-          )}
-        </section>
+      <div className="sa max-w-3xl mx-auto px-4 pt-6 pb-14">
+        <div className="mb-3"><Volver a="/academia/salon" texto="Mi salón" /></div>
+        <h1 className="titulo-academia text-3xl md:text-4xl">Mensajes y anuncios</h1>
+        <div className="sa-segmentos mt-4" role="tablist" aria-label="Mensajes y anuncios">
+          <button type="button" role="tab" aria-selected={parte === "mensajes"} onClick={() => setParte("mensajes")} data-testid="mensajes-tab-mios">
+            <Inbox aria-hidden /> <span>Para mí</span>{porLeer > 0 && <small className="me-cuenta">{porLeer}</small>}
+          </button>
+          <button type="button" role="tab" aria-selected={parte === "cartelera"} onClick={() => setParte("cartelera")} data-testid="mensajes-tab-cartelera">
+            <Megaphone aria-hidden /> <span>Cartelera</span>{anuncios.length > 0 && <small>{anuncios.length}</small>}
+          </button>
+        </div>
+        {parte === "mensajes" ? (
+          <section className="mt-4" aria-label="Tus mensajes" data-testid="mis-mensajes">
+            {mensajes.error ? (
+              <p className="sa-vacio" role="alert">{mensajes.error.message}</p>
+            ) : lista.length ? (
+              <ul className="grid gap-3">{lista.map((m) => <Mensaje key={m.id} m={m} nuevo={!!nuevos?.has(m.id)} />)}</ul>
+            ) : (
+              <p className="sa-vacio" data-testid="mensajes-vacio">Todavía no tienes mensajes. Cuando la academia te escriba, lo verás aquí y en la campana de avisos.</p>
+            )}
+          </section>
+        ) : (
+          <section className="mt-4 grid gap-3" aria-label="Cartelera" data-testid="cartelera-completa">
+            {cartelera.isLoading ? <p className="py-10 text-center text-muted-foreground">Cargando…</p> : anuncios.length ? anuncios.map((a) => <TarjetaAnuncio key={a.id} a={a} />) : <p className="sa-vacio">No hay anuncios por ahora.</p>}
+          </section>
+        )}
       </div>
     </Layout>
   );
