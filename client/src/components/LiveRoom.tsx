@@ -311,7 +311,7 @@ export default function LiveRoom({
                   {joinLabel}
                 </Button>
                 <p className="text-xs text-muted-foreground mt-3">
-                  Se abrira una sala de video con camara y microfono
+                  Se abrirá una sala de video con cámara y micrófono
                 </p>
               </div>
             ) : (

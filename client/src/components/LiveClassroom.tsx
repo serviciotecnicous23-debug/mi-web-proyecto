@@ -279,7 +279,7 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
                   Unirse a la Clase en Vivo
                 </Button>
                 <p className="text-xs text-muted-foreground mt-3">
-                  Se abrira una sala de video con camara y microfono
+                  Se abrirá una sala de video con cámara y micrófono
                 </p>
               </div>
             ) : (
@@ -335,8 +335,8 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
                 <DialogHeader>
                   <DialogTitle>Iniciar Clase en Vivo</DialogTitle>
                   <DialogDescription>
-                    Se creara una sala de video donde los estudiantes inscritos podran conectarse.
-                    Los estudiantes recibiran una notificacion automatica.
+                    Se creará una sala de video donde los estudiantes inscritos podrán conectarse.
+                    Los estudiantes recibirán una notificación automática.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">

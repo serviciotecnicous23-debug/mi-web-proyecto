@@ -499,7 +499,7 @@ export default function AulaVirtual({ params }: { params: { id: string } }) {
                   <div className="text-center py-8">
                     <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
                     <p className="text-muted-foreground">No hay materiales disponibles aun.</p>
-                    {canManage && <p className="text-xs text-muted-foreground mt-1">Agrega documentos, videos, enlaces y mas para tus estudiantes.</p>}
+                    {canManage && <p className="text-xs text-muted-foreground mt-1">Agrega documentos, videos, enlaces y más para tus estudiantes.</p>}
                   </div>
                 )}
               </CardContent>
@@ -755,7 +755,7 @@ function CreateSessionDialog({ courseId, onSubmit, isPending }: { courseId: numb
         <div className="space-y-3">
           <div>
             <Label>Título *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Clase 1 - Introduccion" />
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Clase 1 - Introducción" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -793,7 +793,7 @@ function CreateSessionDialog({ courseId, onSubmit, isPending }: { courseId: numb
           <Button variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
           <Button onClick={handleSubmit} disabled={!title.trim() || !sessionDate || isPending}>
             {isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Plus className="w-4 h-4 mr-1" />}
-            Crear Sesion
+            Crear Sesión
           </Button>
         </DialogFooter>
       </DialogContent>

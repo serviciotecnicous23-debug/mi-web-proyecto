@@ -495,7 +495,7 @@ function RestreamPlayer({ sourceUrl }: { sourceUrl: string }) {
         className="w-full h-full"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen
-        title="Restream - Transmision en Vivo"
+        title="Restream - Transmisión en Vivo"
         data-testid="iframe-restream-player"
         style={{ border: "none" }}
       />
@@ -807,7 +807,7 @@ function VideoPlayer({ sourceType, sourceUrl }: { sourceType: string; sourceUrl:
           className="w-full h-full"
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
-          title="Transmision en Vivo"
+          title="Transmisión en Vivo"
           data-testid="iframe-custom-player"
         />
       </div>
@@ -953,7 +953,7 @@ export default function EnVivo() {
                   <LiveRoom
                     context="live"
                     contextId="main"
-                    roomTitle="Transmision en Vivo - Culto"
+                    roomTitle="Transmisión en Vivo - Culto"
                     canManage={isTeacherOrAdminRole(user.role)}
                     userName={user.displayName || user.username}
                     userEmail={user.email}

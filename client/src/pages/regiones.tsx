@@ -270,7 +270,7 @@ function RegionManagementPanel() {
             onClick={() => setShowAddDialog(true)}
             data-testid="button-add-region"
           >
-            <Plus className="w-4 h-4 mr-1" /> Nueva Region
+            <Plus className="w-4 h-4 mr-1" /> Nueva Región
           </Button>
         </CardHeader>
         <CardContent>
@@ -370,7 +370,7 @@ function RegionManagementPanel() {
               data-testid="button-confirm-add-region"
             >
               {createMutation.isPending && <Loader2 className="w-4 h-4 mr-1 animate-spin" />}
-              Crear Region
+              Crear Región
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -546,7 +546,7 @@ export default function RegionesPage() {
       toast({ title: "Eliminado", description: "El mensaje ha sido eliminado." });
     },
     onError: (error: Error) => {
-      toast({ title: "Error al eliminar", description: error.message || "No se pudo eliminar la publicacion.", variant: "destructive" });
+      toast({ title: "Error al eliminar", description: error.message || "No se pudo eliminar la publicación.", variant: "destructive" });
     },
   });
 
@@ -615,7 +615,7 @@ export default function RegionesPage() {
               <p className="text-lg font-medium">No hay regiones activas</p>
               <p className="text-muted-foreground text-sm mt-1">
                 {isAdminRole(user?.role)
-                  ? "Agrega regiones usando el boton 'Gestionar Regiones'."
+                  ? "Agrega regiones usando el botón 'Gestionar Regiones'."
                   : "No hay regiones disponibles en este momento."}
               </p>
             </CardContent>
@@ -689,7 +689,7 @@ export default function RegionesPage() {
                               {pollOptions.map((opt, i) => (
                                 <div key={i} className="flex items-center gap-2">
                                   <Input
-                                    placeholder={`Opcion ${i + 1}`}
+                                    placeholder={`Opción ${i + 1}`}
                                     value={opt}
                                     onChange={(e) => updatePollOption(i, e.target.value)}
                                     data-testid={`input-poll-option-${i}`}
@@ -715,7 +715,7 @@ export default function RegionesPage() {
                                   onClick={addPollOption}
                                   data-testid="button-add-poll-option"
                                 >
-                                  <Plus className="w-4 h-4 mr-1" /> Agregar opcion
+                                  <Plus className="w-4 h-4 mr-1" /> Agregar opción
                                 </Button>
                               )}
                             </div>

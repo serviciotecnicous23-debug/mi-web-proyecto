@@ -901,7 +901,7 @@ function HorariosTab() {
           {dayOrder.map((dayNum) => {
             const entries = byDay[dayNum] || [];
             if (!entries.length) return null;
-            const dayName = DAYS_OF_WEEK[dayNum as keyof typeof DAYS_OF_WEEK] || `Dia ${dayNum}`;
+            const dayName = DAYS_OF_WEEK[dayNum as keyof typeof DAYS_OF_WEEK] || `Día ${dayNum}`;
             const today = new Date().getDay();
             const isToday = dayNum === today;
 

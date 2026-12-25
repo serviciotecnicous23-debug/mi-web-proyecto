@@ -67,7 +67,7 @@ function EliminarCuenta({ esAdministracion }: { esAdministracion: boolean }) {
       setAbierto(false);
       queryClient.setQueryData(["/api/user"], null);
       queryClient.clear();
-      toast({ title: "Tu cuenta fue eliminada", description: "Gracias por haber sido parte. Aquí siempre serás bienvenido." });
+      toast({ title: "Tu cuenta fue eliminada", description: "Gracias por haber sido parte. Esta siempre será tu casa." });
       setLocation("/");
     },
     onError: (err: Error) => {
@@ -519,7 +519,7 @@ export default function Profile() {
                             <FormLabel>Biografia</FormLabel>
                             <FormControl>
                               <Textarea
-                                placeholder="Cuentanos sobre ti y tu llamado..."
+                                placeholder="Cuéntanos sobre ti y tu llamado..."
                                 className="resize-none min-h-[120px]"
                                 {...field}
                                 value={field.value || ""}

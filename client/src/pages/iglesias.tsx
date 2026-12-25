@@ -580,8 +580,8 @@ export default function IglesiasPage() {
             </h3>
             <p className="text-sm text-muted-foreground">
               {isAdmin
-                ? "Usa el panel de administracion para agregar iglesias."
-                : "El administrador puede agregar iglesias a esta seccion."}
+                ? "Usa el panel de administración para agregar iglesias."
+                : "El administrador puede agregar iglesias a esta sección."}
             </p>
           </CardContent>
         </Card>
