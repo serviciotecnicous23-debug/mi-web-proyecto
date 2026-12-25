@@ -145,6 +145,11 @@ español fluido, «tipo documental»):
 
   El mismo día se grabaron otra vez 14 lecciones de los Niveles 1 a 3 que leían mal «c.» («hacia el año»), un año
   («setecientos un antes de Cristo») o un libro con número sin capítulo («un Corintios» por «Primera de Corintios»).
+
+  El 24-dic-2026 se grabó otra vez la lección 2 de Didáctica (Nivel 5): decía que los versículos de memoria volvían a
+  los 1, 3, 7 y 21 días, y eso se retiró en el #369. Si se retira algo de la academia, `server/academia-banco.test.ts`
+  vigila que ninguna lección, pregunta ni práctica lo siga nombrando.
+
   Cuando cambia lo que dice la voz, `narrar.py` graba otra vez solo las lecciones cuyo guion cambió (guarda la huella
   del guion en `<lección>.marcas.json`). Para ver antes qué lecciones cambian, generar los guiones en otra carpeta y
   compararlos con los grabados.

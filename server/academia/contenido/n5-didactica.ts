@@ -91,7 +91,7 @@ export const N5_DIDACTICA: LeccionContenido[] = [
         t: "lista",
         items: [
           "Se aprende mejor tratando de recordar que solo releyendo: por eso cada lección de la academia termina con un repaso.",
-          "Repasar en días distintos, con espacios entre uno y otro, graba mejor que estudiar todo de una vez: por eso los versículos de memoria vuelven a los 1, 3, 7 y 21 días.",
+          "Repasar en días distintos, con espacios entre uno y otro, graba mejor que estudiar todo de una vez: por eso conviene volver al versículo de memoria varias veces en la semana, y no solo la noche antes del examen.",
           "Saber enseguida si uno acertó, y por qué, corrige el error a tiempo.",
           "Lo que se practica y se aplica se recuerda más que lo que solo se oye.",
         ],

@@ -19,7 +19,7 @@ export const BANCO_N5_DIDACTICA: BancoMateria = {
     ] as P[]).map(p),
     "n5-didactica-2": ([
       ["2-r1", 2, "o2", "recordar", "¿Qué mandó Dios a Israel hacer con sus palabras, según Deuteronomio 6:7?", "Repetirlas a sus hijos y hablar de ellas en la casa y en el camino", ["Guardarlas en secreto", "Decirlas solo en el templo", "Escribirlas y olvidarlas"], "«y las repetirás a tus hijos, y hablarás de ellas estando en tu casa, y andando por el camino».", "Deuteronomio 6:7"],
-      ["2-r2", 2, "o2", "comprender", "¿Por qué los versículos de memoria vuelven a los 1, 3, 7 y 21 días?", "Porque repasar con espacios entre un repaso y otro graba mejor que estudiar todo de una vez", ["Para que el alumno se canse", "Porque es más fácil para el sistema", "Para reemplazar las lecciones"], "Así lo muestran los estudios sobre la memoria.", "Deuteronomio 6:7"],
+      ["2-r2", 2, "o2", "comprender", "¿Por qué conviene volver al versículo de memoria varias veces en la semana?", "Porque repasar con espacios entre un repaso y otro graba mejor que estudiar todo de una vez", ["Para que el alumno se canse", "Porque así no hace falta entenderlo", "Para reemplazar las lecciones"], "Así lo muestran los estudios sobre la memoria.", "Deuteronomio 6:7"],
       ["2-r3", 2, "o2", "recordar", "¿Qué distingue Hebreos 5:12?", "La leche y el alimento sólido: lo básico y lo maduro", ["El agua y el vino", "La ley y los profetas", "El pan y los peces"], "«tenéis necesidad de leche, y no de alimento sólido».", "Hebreos 5:12"],
     ] as P[]).map(p),
     "n5-didactica-3": ([
@@ -176,7 +176,7 @@ export const BANCO_N5_DIDACTICA: BancoMateria = {
       pregunta: "Explica qué muestran los estudios sobre cómo se aprende y cómo lo aplicarías en una clase.",
       ideas: [
         { id: "recordar", peso: 25, texto: "Tratar de recordar enseña más que releer.", formas: ["tratar de recordar", "recordar", "recuerdan", "releer", "preguntas"] },
-        { id: "espaciado", peso: 25, texto: "Repasar con espacios graba mejor.", formas: ["espacio*", "espaciad*", "dias distintos", "varios dias", "21 dias", "repasar"] },
+        { id: "espaciado", peso: 25, texto: "Repasar con espacios graba mejor.", formas: ["espacio*", "espaciad*", "dias distintos", "varios dias", "varias veces", "21 dias", "repasar"] },
         { id: "inmediato", peso: 15, texto: "Saber enseguida si acertó corrige el error a tiempo.", formas: ["enseguida", "al instante", "corrige el error", "retroaliment*", "inmediat*"] },
         { id: "practica", peso: 25, texto: "Practicar y aplicar lo aprendido.", formas: ["practic*", "aplic*", "particip*", "haciendo"] },
       ],
