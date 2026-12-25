@@ -4,8 +4,7 @@
 // sus respuestas escritas y el versículo. Cada lección y cada intento se abren con un toque.
 // (13-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
 import { useState } from "react";
-import { BookOpen, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Clock, CircleAlert, PenLine, ScrollText } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BookOpen, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Clock, CircleAlert, PenLine, ScrollText, SlidersHorizontal } from "lucide-react";
 import { duracion, type InformeMateria, type IntentoInforme, type LeccionInforme, type MateriaNotas } from "@shared/academia-perfil";
 import { useInformeMateria } from "@/components/academia/api-perfil";
 import { AroCifra, TituloParte } from "@/components/academia/direccion/graficos-alumno";
@@ -274,7 +273,7 @@ export function InformePorMateria({ alumnoId, materias, alGestionar }: { alumnoI
               </button>
               {abiertaYa && (
                 <div className="px-3 sm:px-5 pb-4 pt-1 space-y-3">
-                  {alGestionar && <Button size="sm" variant="outline" className="h-11 w-full whitespace-normal leading-tight sm:w-auto" onClick={() => alGestionar(m.id)} data-testid={`gestionar-${m.id}`}>Gestionar su nota, sus intentos y sus lecciones</Button>}
+                  {alGestionar && <div className="pa-botones"><button type="button" className="pa-boton" onClick={() => alGestionar(m.id)} data-testid={`gestionar-${m.id}`}><SlidersHorizontal aria-hidden="true" /> Gestionar esta materia</button></div>}
                   <InformeMateriaVista alumnoId={alumnoId} materiaId={m.id} />
                 </div>
               )}

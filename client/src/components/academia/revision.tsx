@@ -3,20 +3,52 @@
 // el examen, la materia y el nivel), y la tarjeta de un pedido de revisión del alumno, con su respuesta.
 // (9-dic) Arriba de cada escrita, por qué quedó para revisar, dicho en claro; y en lo propio de la Administración, un
 // aviso de que también puede revisarlo (queda marcado en el historial).
-import { useState } from "react";
+// (24-dic) Con las piezas del panel (direccion/alumnos.css): la nota de un vistazo y todo sin recuadros con raya.
+import { useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, CircleMinus, MessageSquareQuote, PenLine, Send, CircleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle, Check, CheckCircle2, CircleHelp, CircleMinus, MessageSquareQuote, PenLine, Send, CircleAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import type { ApelacionItem, ItemRevision } from "@shared/academia-direccion";
 import { responderApelacion, revisarEscrita } from "@/components/academia/api";
+import { FotoAlumno } from "@/components/academia/direccion/graficos-alumno";
 import { fecha, hace } from "@/components/academia/seguimiento";
 import { useArea } from "@/components/academia/area";
 
 const CHIP = "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap";
+
+/** Un grupo de pendientes: qué es y cuántos hay, cómo se hace (corto a la vista; `mas`, al tocarlo) y sus tarjetas. */
+export function GrupoPendientes({ id, titulo, n, corto, mas, vacio, children, testId }: { id?: string; titulo: string; n: number; corto: string; mas?: { pregunta: string; texto: ReactNode }; vacio: string; children?: ReactNode; testId?: string }) {
+  return (
+    <section id={id} className="space-y-2.5 scroll-mt-24" data-testid={testId}>
+      <h2 className="pa-grupo pt-0!"><b>{titulo}</b><span>{n}</span></h2>
+      {(n > 0 || mas) && <p className="text-[13px] leading-[18px] text-muted-foreground px-0.5 -mt-1!">{corto}</p>}
+      {mas && (
+        <details className="pa-ayuda px-0.5 -mt-1.5!">
+          <summary><CircleHelp aria-hidden="true" /> {mas.pregunta}</summary>
+          <p>{mas.texto}</p>
+        </details>
+      )}
+      {n > 0 ? children : <p className="pa-vacio"><CheckCircle2 aria-hidden="true" /> {vacio}</p>}
+    </section>
+  );
+}
+
+/** De quién es: sus iniciales, su nombre (lleva a su seguimiento) y de qué se trata. */
+export function DeQuien({ alumno, children }: { alumno: { userId: number; nombre: string; matricula: string | null }; children: ReactNode }) {
+  const { base } = useArea();
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <FotoAlumno nombre={alumno.nombre} foto={null} />
+      <div className="min-w-0">
+        <p className="text-[15px] leading-[19px] font-bold"><Link href={`${base}/alumno/${alumno.userId}`} className="hover:underline" title={alumno.matricula ?? undefined}>{alumno.nombre}</Link></p>
+        <p className="mt-0.5 text-[12.5px] leading-[16px] text-muted-foreground">{children}</p>
+      </div>
+    </div>
+  );
+}
 
 /** Por qué el corrector la dejó para revisar, dicho en claro (las marcas salen de server/academia-correccion.ts). */
 function porQueRevisar(marca: string): string {
@@ -32,7 +64,7 @@ function porQueRevisar(marca: string): string {
 /** En lo propio de la Administración (cuando también estudia): puede revisarlo, y así queda en el historial. */
 export function AvisoLoSuyo() {
   return (
-    <p className="rounded-xl border border-ac-info-b/50 bg-ac-info-f p-3 text-sm" data-testid="aviso-lo-suyo">
+    <p className="rounded-2xl bg-ac-info-f p-3 text-sm text-ac-info-t" data-testid="aviso-lo-suyo">
       <span className="font-semibold">Esto es tuyo.</span> <span>Como eres la Administración, puedes revisarlo: en el historial queda marcado que lo hiciste en lo tuyo.</span>
     </p>
   );
@@ -43,9 +75,8 @@ export function MarcaLoSuyo() {
   return <span className={`${CHIP} bg-ac-info-f font-medium`} data-testid="marca-lo-suyo">en lo suyo</span>;
 }
 
-export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia = false }: { item: ItemRevision; puedeRevisar: boolean; conAlumno?: boolean; /** Es del que revisa. */ propia?: boolean }) {
+export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia = false, dentro = false }: { item: ItemRevision; puedeRevisar: boolean; conAlumno?: boolean; /** Es del que revisa. */ propia?: boolean; /** Dentro de otra tarjeta. */ dentro?: boolean }) {
   const qc = useQueryClient();
-  const { base } = useArea();
   const { toast } = useToast();
   const efectiva = item.notaFinal ?? item.notaAuto;
   const razones = [...new Set(item.marcas.map(porQueRevisar))];
@@ -74,32 +105,31 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia =
   };
 
   return (
-    <article className="glass-card p-5 space-y-3" data-testid="tarjeta-revision" data-respuesta={item.id}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          {conAlumno && (
-            <p className="font-semibold">
-              <Link href={`${base}/alumno/${item.alumno.userId}`} className="hover:underline">{item.alumno.nombre}</Link>
-              {item.alumno.matricula && <span className="text-xs text-muted-foreground tracking-wider"> · {item.alumno.matricula}</span>}
-            </p>
-          )}
-          <p className="text-sm text-muted-foreground">{item.examen.titulo} · intento {item.examen.intento} · {hace(item.fecha)}</p>
-        </div>
-        {item.apelacion && <span className={`${CHIP} bg-ac-pri-suave font-medium`}><MessageSquareQuote className="w-3 h-3" aria-hidden="true" /> Pidió revisión</span>}
+    <article className={dentro ? "pa-hueco space-y-3" : "glass-card p-3.5 sm:p-5 space-y-3"} data-testid="tarjeta-revision" data-respuesta={item.id}>
+      <header className="flex items-center gap-3">
+        {conAlumno ? (
+          <DeQuien alumno={item.alumno}>{item.examen.titulo} · intento {item.examen.intento} · {hace(item.fecha)}</DeQuien>
+        ) : (
+          <p className={dentro ? "min-w-0 flex-1 font-semibold" : "min-w-0 flex-1 text-[13px] leading-[17px] text-muted-foreground"}>{dentro ? item.pregunta : `${item.examen.titulo} · intento ${item.examen.intento} · ${hace(item.fecha)}`}</p>
+        )}
+        <span className="pa-puntos" data-tono={efectiva >= 70 ? "bien" : efectiva >= 40 ? "mirar" : "atender"}><b>{efectiva}</b><small>{item.notaFinal != null ? "revisada" : "su nota"}</small></span>
       </header>
+      {item.apelacion && !dentro && <span className={`${CHIP} bg-ac-pri-suave font-semibold text-ac-pri-texto`}><MessageSquareQuote className="w-3 h-3" aria-hidden="true" /> Pidió revisión</span>}
 
       {razones.length > 0 && (
-        <div className="rounded-xl border border-ac-casi-b/60 bg-ac-casi-f p-3" data-testid="revision-por-que">
-          <p className="text-sm font-semibold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 text-ac-oro shrink-0" aria-hidden="true" /> Por qué quedó para revisar</p>
+        <div className="rounded-2xl bg-ac-casi-f p-3 text-ac-casi-t" data-testid="revision-por-que">
+          <p className="text-sm font-semibold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" /> Por qué quedó para revisar</p>
           <ul className="mt-1 text-sm list-disc pl-5 space-y-0.5">{razones.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}
       {puedeRevisar && propia && <AvisoLoSuyo />}
       {puedeRevisar && !item.revision && <p className="text-xs text-muted-foreground" data-testid="revision-donde">Al final de la tarjeta puedes confirmar la nota o cambiarla (subirla o bajarla), con un motivo.</p>}
 
-      <p className="font-medium">{item.pregunta}</p>
-      <blockquote className="border-l-4 border-ac-pri/40 pl-3 text-[15px] italic whitespace-pre-wrap break-words">{item.texto || "(sin respuesta)"}</blockquote>
-      <p className="text-xs text-muted-foreground">{item.palabras} palabras</p>
+      {!dentro && <p className="font-semibold">{item.pregunta}</p>}
+      <div className="pa-hueco">
+        <blockquote className="text-[15px] leading-[21px] whitespace-pre-wrap break-words">{item.texto || "(sin respuesta)"}</blockquote>
+        <p className="mt-1.5 text-xs text-muted-foreground">Su respuesta · {item.palabras} palabras</p>
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <div>
@@ -140,32 +170,32 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia =
 
       {puedeRevisar &&
         (cambiando ? (
-          <div className="rounded-xl border border-border p-3 space-y-2">
-            <label className="text-sm block">
+          <div className="pa-hueco space-y-2.5">
+            <label className="text-sm font-semibold block">
               Nota nueva, de 0 a 100
-              <Input type="number" inputMode="numeric" min={0} max={100} value={nota} onChange={(e) => setNota(e.target.value)} className="h-10 w-28 mt-1 text-[16px]" data-testid="revision-nota" />
+              <Input type="number" inputMode="numeric" min={0} max={100} value={nota} onChange={(e) => setNota(e.target.value)} className="h-11 w-28 mt-1 rounded-xl bg-ac-sup text-[16px] font-bold" data-testid="revision-nota" />
             </label>
-            <label className="text-sm block">
+            <label className="text-sm font-semibold block">
               Motivo (queda registrado y lo ve el alumno)
-              <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" placeholder="Por ejemplo: expresa la idea del arrepentimiento con otras palabras." data-testid="revision-motivo" />
+              <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 rounded-xl bg-ac-sup text-[16px] font-normal" placeholder="Por ejemplo: expresa la idea del arrepentimiento con otras palabras." data-testid="revision-motivo" />
             </label>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" className="fire-btn-primary" onClick={() => enviar("cambiar")} disabled={ocupado || motivo.trim().length < 8 || nota.trim() === ""} data-testid="revision-guardar">
+            <div className="pa-botones">
+              <button type="button" className="pa-boton" data-quieto="" onClick={() => setCambiando(false)} disabled={ocupado}>Cancelar</button>
+              <button type="button" className="pa-boton" data-principal="" onClick={() => enviar("cambiar")} disabled={ocupado || motivo.trim().length < 8 || nota.trim() === ""} data-testid="revision-guardar">
                 {ocupado ? "Guardando…" : "Guardar la nota"}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setCambiando(false)} disabled={ocupado}>Cancelar</Button>
+              </button>
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="pa-botones">
             {!item.revision && (
-              <Button size="sm" variant="outline" onClick={() => enviar("confirmar")} disabled={ocupado} data-testid="revision-confirmar">
-                <CheckCircle2 className="w-4 h-4 mr-1.5" /> Confirmar la nota ({efectiva})
-              </Button>
+              <button type="button" className="pa-boton" data-principal="" onClick={() => enviar("confirmar")} disabled={ocupado} data-testid="revision-confirmar">
+                <Check aria-hidden="true" /> Confirmar el {efectiva}
+              </button>
             )}
-            <Button size="sm" variant="outline" onClick={() => setCambiando(true)} disabled={ocupado} data-testid="revision-cambiar">
-              <PenLine className="w-4 h-4 mr-1.5" /> Cambiar la nota
-            </Button>
+            <button type="button" className="pa-boton" onClick={() => setCambiando(true)} disabled={ocupado} data-testid="revision-cambiar">
+              <PenLine aria-hidden="true" /> Cambiar la nota
+            </button>
           </div>
         ))}
       {aviso && <p className={`text-sm ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status" data-testid="revision-aviso">{aviso.texto}</p>}
@@ -175,7 +205,6 @@ export function TarjetaRevision({ item, puedeRevisar, conAlumno = true, propia =
 
 export function TarjetaApelacion({ a, puedeRevisar, propia = false }: { a: ApelacionItem; puedeRevisar: boolean; /** Es del que revisa. */ propia?: boolean }) {
   const qc = useQueryClient();
-  const { base } = useArea();
   const { toast } = useToast();
   const [respuesta, setRespuesta] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -195,35 +224,31 @@ export function TarjetaApelacion({ a, puedeRevisar, propia = false }: { a: Apela
     }
   };
   return (
-    <section className={`rounded-2xl border p-4 space-y-3 ${a.estado === "pendiente" ? "border-ac-casi-b/60" : "border-border"}`} data-testid="tarjeta-apelacion" data-estado={a.estado}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-semibold">
-            <Link href={`${base}/alumno/${a.alumno.userId}`} className="hover:underline">{a.alumno.nombre}</Link>
-            {a.alumno.matricula && <span className="text-xs text-muted-foreground tracking-wider"> · {a.alumno.matricula}</span>}
-          </p>
-          <p className="text-sm text-muted-foreground">{a.examen.titulo} · intento {a.examen.intento} · pidió la revisión {hace(a.fecha)}</p>
-        </div>
-        <span className={`${CHIP} ${a.estado === "pendiente" ? "bg-ac-pri-suave font-medium" : "bg-muted"}`}>{a.estado === "pendiente" ? "Pendiente" : "Respondida"}</span>
+    <section className="glass-card p-3.5 sm:p-5 space-y-3" data-testid="tarjeta-apelacion" data-estado={a.estado}>
+      <header className="flex items-center gap-3">
+        <DeQuien alumno={a.alumno}>{a.examen.titulo} · intento {a.examen.intento} · lo pidió {hace(a.fecha)}</DeQuien>
+        <span className="pa-nota" data-tono={a.estado === "pendiente" ? "mirar" : "bien"}>{a.estado === "pendiente" ? "Pendiente" : "Respondida"}</span>
       </header>
-      <blockquote className="border-l-4 border-ac-pri/40 pl-3 text-[15px] whitespace-pre-wrap break-words"><MessageSquareQuote className="w-4 h-4 inline -mt-1 mr-1 text-ac-pri-texto" aria-hidden="true" />{a.mensaje}</blockquote>
+      <blockquote className="pa-hueco text-[15px] leading-[21px] whitespace-pre-wrap break-words"><MessageSquareQuote className="w-4 h-4 inline -mt-1 mr-1.5 text-ac-pri-texto" aria-hidden="true" />{a.mensaje}</blockquote>
       {a.estado === "pendiente" && puedeRevisar && propia && <AvisoLoSuyo />}
       {a.escritas.length > 0 && (
         <div className="space-y-3">
           <p className="text-sm font-semibold">Sus respuestas escritas de ese intento</p>
-          {a.escritas.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puedeRevisar && a.estado === "pendiente"} conAlumno={false} />)}
+          {a.escritas.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puedeRevisar && a.estado === "pendiente"} conAlumno={false} dentro />)}
         </div>
       )}
       {a.estado === "pendiente" ? (
         puedeRevisar && (
           <div className="space-y-2">
-            <label className="text-sm block">
+            <label className="text-sm font-semibold block">
               Tu respuesta al alumno: qué se revisó y qué se decidió
-              <Textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={3} maxLength={1000} className="mt-1 text-[16px]" data-testid="apelacion-respuesta" />
+              <Textarea value={respuesta} onChange={(e) => setRespuesta(e.target.value)} rows={3} maxLength={1000} className="mt-1 rounded-xl text-[16px] font-normal" data-testid="apelacion-respuesta" />
             </label>
-            <Button size="sm" className="fire-btn-primary" onClick={responder} disabled={ocupado || respuesta.trim().length < 8} data-testid="apelacion-responder">
-              <Send className="w-4 h-4 mr-1.5" /> {ocupado ? "Enviando…" : "Responder y cerrar el pedido"}
-            </Button>
+            <div className="pa-botones">
+              <button type="button" className="pa-boton" data-principal="" onClick={responder} disabled={ocupado || respuesta.trim().length < 8} data-testid="apelacion-responder">
+                <Send aria-hidden="true" /> {ocupado ? "Enviando…" : "Responder y cerrar el pedido"}
+              </button>
+            </div>
             {error && <p className="text-sm text-ac-mal-t" role="alert">{error}</p>}
           </div>
         )

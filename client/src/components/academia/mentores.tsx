@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, HeartHandshake, Search, UserRound, Undo2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AlertTriangle, ArrowRight, Check, HeartHandshake, Search, UserRound, Undo2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { AlumnoDetalle } from "@shared/academia-direccion";
@@ -74,23 +73,23 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
           <p className="text-xs text-muted-foreground mt-1">El mentor ve su avance y si se detiene, sin notas ni datos de contacto.</p>
         </div>
         {puede && !buscando && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={() => setBuscando(true)} data-testid="mentor-elegir"><UserRound className="w-4 h-4 mr-1.5" /> {d.mentor ? "Cambiar" : "Elegir mentor"}</Button>
-            {d.mentor && <Button size="sm" variant="ghost" onClick={() => guardar(null)} disabled={ocupado} data-testid="mentor-quitar"><Undo2 className="w-4 h-4 mr-1.5" /> Quitar</Button>}
+          <div className="pa-botones max-sm:w-full">
+            <button type="button" className="pa-boton" onClick={() => setBuscando(true)} data-testid="mentor-elegir"><UserRound aria-hidden="true" /> {d.mentor ? "Cambiar" : "Elegir mentor"}</button>
+            {d.mentor && <button type="button" className="pa-boton" data-quieto="" onClick={() => guardar(null)} disabled={ocupado} data-testid="mentor-quitar"><Undo2 aria-hidden="true" /> Quitar</button>}
           </div>
         )}
       </div>
       {buscando && (
-        <div className="rounded-xl border border-border p-3 space-y-3">
-          <label className="text-sm block">
+        <div className="pa-hueco space-y-3">
+          <label className="text-sm font-semibold block">
             Busca por nombre o usuario
             <span className="relative block mt-1">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" aria-hidden="true" />
-              <Input value={q} onChange={(e) => { setQ(e.target.value); setElegida(null); }} className="h-10 pl-9 text-[16px]" placeholder="Al menos 2 letras" data-testid="mentor-buscar" autoFocus />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 z-10 -translate-y-1/2 pointer-events-none text-muted-foreground" aria-hidden="true" />
+              <Input value={q} onChange={(e) => { setQ(e.target.value); setElegida(null); }} className="h-11 rounded-xl bg-ac-sup pl-9 text-[16px] font-normal" placeholder="Al menos 2 letras" data-testid="mentor-buscar" autoFocus />
             </span>
           </label>
           {personas.length > 0 && (
-            <ul className="divide-y divide-border/60 rounded-lg border border-border" role="listbox" aria-label="Personas encontradas">
+            <ul className="pa-opciones" role="listbox" aria-label="Personas encontradas">
               {personas.map((p) => (
                 <li key={p.id}>
                   <button
@@ -98,21 +97,22 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
                     role="option"
                     aria-selected={elegida?.id === p.id}
                     onClick={() => setElegida(p)}
-                    className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${elegida?.id === p.id ? "bg-ac-pri-suave" : ""}`}
+                    className="pa-opcion"
                     data-testid="mentor-opcion"
                   >
-                    <span className="font-medium">{p.nombre}</span> <span className="text-muted-foreground">@{p.usuario} · {p.rol}{p.iglesia ? ` · ${p.iglesia}` : ""}</span>
+                    <i aria-hidden="true"><Check strokeWidth={3.4} /></i>
+                    <span>{p.nombre}<small>@{p.usuario} · {p.rol}{p.iglesia ? ` · ${p.iglesia}` : ""}</small></span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
           {q.trim().length >= 2 && !personas.length && <p className="text-sm text-muted-foreground">Nadie con ese nombre (solo salen las cuentas activas).</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" className="fire-btn-primary" onClick={() => elegida && guardar(elegida.id)} disabled={ocupado || !elegida} data-testid="mentor-guardar">
-              {ocupado ? "Guardando…" : elegida ? `Elegir a ${elegida.nombre}` : "Elige a alguien de la lista"}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setBuscando(false); setQ(""); setElegida(null); }} disabled={ocupado}>Cancelar</Button>
+          <div className="pa-botones">
+            <button type="button" className="pa-boton" data-principal="" onClick={() => elegida && guardar(elegida.id)} disabled={ocupado || !elegida} data-testid="mentor-guardar">
+              <span className="truncate">{ocupado ? "Guardando…" : elegida ? `Elegir a ${elegida.nombre}` : "Elige a alguien de la lista"}</span>
+            </button>
+            <button type="button" className="pa-boton" data-quieto="" onClick={() => { setBuscando(false); setQ(""); setElegida(null); }} disabled={ocupado}>Cancelar</button>
           </div>
         </div>
       )}

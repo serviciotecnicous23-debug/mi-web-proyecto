@@ -50,6 +50,8 @@ export type CapacidadDef = {
   texto: string;
   detalle: string;
   alcance: Record<RolAcademia, Alcance>;
+  /** Es algo que se hace (escribir, publicar), no algo que se mira: su celda no dice «solo ver». */
+  accion?: boolean;
 };
 
 /** Lo que puede hacer solo la Administración. */
@@ -96,12 +98,14 @@ export const CAPACIDADES: readonly CapacidadDef[] = [
     // (13-dic) pedido de Luis: el director, la Administración, los maestros y los cargos pueden escribirle al alumno
     id: "mensajes",
     texto: "Escribirle a un alumno",
+    accion: true,
     detalle: "Mensajes y recordatorios en su academia (con aviso en la campana y en el teléfono): a uno, a varios o a los que no estudian hace días, ahora o a una hora programada. Las iglesias, solo a sus alumnos.",
     alcance: { direccion: "todos", equipo: "todos", iglesia: "iglesia", alumno: "no" },
   },
   {
     id: "cartelera",
     texto: "Publicar en la cartelera",
+    accion: true,
     detalle: "Los anuncios que todos los alumnos ven en su salón, con fecha para empezar y para terminar.",
     alcance: { direccion: "todos", equipo: "todos", iglesia: "no", alumno: "no" },
   },
@@ -181,9 +185,9 @@ export function revisaLoSuyo(role: string | null | undefined): boolean {
 }
 
 /** Cómo se muestra cada celda de la matriz en el panel. */
-export function textoCelda(rol: RolAcademia, a: Alcance): string {
+export function textoCelda(rol: RolAcademia, a: Alcance, accion = false): string {
   if (a === "no") return "—";
-  if (rol === "direccion") return "Sí";
+  if (rol === "direccion" || (accion && a === "todos")) return "Sí";
   if (a === "iglesia") return "Solo los de su iglesia";
   if (a === "propio") return "Solo lo suyo";
   return "Sí, solo ver";

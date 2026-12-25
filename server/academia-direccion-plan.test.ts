@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ESPECIALIDADES, NIVELES } from "@shared/academia";
 import { materiasDelPlan } from "./academia-direccion";
+import { fraseMateria } from "./academia-revision";
 
 test("el plan del panel tiene las materias de los niveles y de las especialidades, cada una con su grupo y sin repetir", () => {
   const plan = materiasDelPlan();
@@ -31,4 +32,13 @@ test("el resumen de las alertas de un alumno para la lista: cuántas de cada pri
     { clave: "promedio", gravedad: "media", titulo: "Promedio de 60", detalle: "" },
   ]);
   assert.deepEqual(r, { alta: 1, media: 2, titulos: ["Lleva 20 días sin estudiar", "Se detuvo en la lección «Génesis»", "Promedio de 60"] });
+});
+
+test("al cambiar una nota, la materia da su insignia; el certificado solo se nombra si de verdad había uno", () => {
+  const aprobada = fraseMateria({ nota: 84, aprobada: true, cambio: "aprobada" });
+  assert.equal(aprobada, "La materia quedó aprobada con 84 y ganó su insignia.");
+  assert.doesNotMatch(aprobada, /certificado/, "desde el 23-nov una materia no emite certificado");
+  assert.equal(fraseMateria({ nota: 52, aprobada: false, cambio: "desaprobada" }), "La materia volvió a estar en curso (nota 52).");
+  assert.equal(fraseMateria({ nota: 52, aprobada: false, cambio: "desaprobada", certificado: true }), "La materia volvió a estar en curso (nota 52) y su certificado quedó revocado.");
+  assert.equal(fraseMateria({ nota: 90, aprobada: true, cambio: null }), "La nota de la materia es 90.");
 });

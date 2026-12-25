@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, Brain, CalendarDays, Check, CheckCircle2, Circle, ClipboardList, Clock, Flame, GraduationCap, Info, Lightbulb, ListChecks, Mail, MailOpen, MessageSquareText, NotebookPen, Puzzle, Repeat, Route, ScrollText, ShieldQuestion, Timer, Trash2, CircleAlert, Star, TrendingUp, Video } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type AlertaPerfil, type GravedadAlerta, type MensajeAlumno, type PerfilAlumno, type TipoSeguimiento,
@@ -433,54 +432,53 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
         Anota cada contacto con {nombre}: una llamada, un mensaje, una visita, una reunión o la oración por él. Solo la ve la Administración; {nombre} no la ve.
       </p>
       <div className="mt-3 space-y-2">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Qué fue">
-          {TIPOS_SEGUIMIENTO.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTipo(t.id)}
-              aria-pressed={tipo === t.id}
-              className={`rounded-full px-3 py-1 text-sm border transition-colors ${tipo === t.id ? "bg-ac-pri border-ac-pri text-white" : "border-border hover:border-ac-pri"}`}
-            >
-              {t.texto}
-            </button>
-          ))}
+        <div className="pa-filtros" role="group" aria-label="Qué fue">
+          {TIPOS_SEGUIMIENTO.map((t) => {
+            const Icono = ICONO_SEGUIMIENTO[t.id] ?? ClipboardList;
+            return (
+              <button key={t.id} type="button" className="pa-filtro" onClick={() => setTipo(t.id)} aria-pressed={tipo === t.id}>
+                <Icono aria-hidden="true" /> {t.texto}
+              </button>
+            );
+          })}
         </div>
         <label className="block text-sm">
           <span className="sr-only">Qué pasó</span>
-          <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={LIMITES_SEGUIMIENTO.max} placeholder="Qué pasó, qué se habló o qué se acordó" className="text-[16px]" data-testid="bitacora-texto" />
+          <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={LIMITES_SEGUIMIENTO.max} placeholder="Qué pasó, qué se habló o qué se acordó" className="rounded-xl text-[16px]" data-testid="bitacora-texto" />
         </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button className="fire-btn-primary" onClick={anotar} disabled={ocupado || texto.trim().length < LIMITES_SEGUIMIENTO.min} data-testid="bitacora-anotar">{ocupado ? "Guardando…" : "Anotar"}</Button>
+        <div className="space-y-2">
+          <div className="pa-botones"><button type="button" className="pa-boton" data-principal="" onClick={anotar} disabled={ocupado || texto.trim().length < LIMITES_SEGUIMIENTO.min} data-testid="bitacora-anotar">{ocupado ? "Guardando…" : "Anotar"}</button></div>
           {aviso && <p className={`text-sm ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status">{aviso.texto}</p>}
         </div>
       </div>
       {notas.length === 0 ? (
         <p className="text-sm text-muted-foreground mt-4">Todavía no hay anotaciones.</p>
       ) : (
-        <ol className="mt-5 space-y-3" data-testid="bitacora-lista">
+        <ol className="mt-4 pa-entre" data-testid="bitacora-lista">
           {notas.map((n) => {
             const Icono = ICONO_SEGUIMIENTO[n.tipo] ?? ClipboardList;
             return (
-              <li key={n.id} className="flex items-start gap-3 border-b border-border/60 pb-3 last:border-0">
-                <Icono className="w-4 h-4 mt-1 text-ac-pri-texto shrink-0" aria-hidden="true" />
+              <li key={n.id} className="flex items-start gap-3 py-3 last:pb-0">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ac-pri-suave text-ac-pri-texto" aria-hidden="true"><Icono className="w-4 h-4" /></span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-muted-foreground">
                     <strong className="text-foreground">{TIPOS_SEGUIMIENTO.find((t) => t.id === n.tipo)?.texto ?? "Nota"}</strong> · {n.autor} · <time dateTime={n.fecha} title={new Date(n.fecha).toLocaleString("es")}>{fecha(n.fecha)} ({hace(n.fecha)})</time>
                   </p>
                   <p className="text-sm whitespace-pre-line mt-0.5">{n.texto}</p>
                   {borrando === n.id && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                      <span>¿Borrar esta anotación? Queda constancia en el historial.</span>
-                      <Button size="sm" variant="destructive" onClick={() => borrar(n.id)} disabled={ocupado}>Sí, borrarla</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setBorrando(null)} disabled={ocupado}>Cancelar</Button>
+                    <div className="pa-confirma mt-2" data-tono="atender">
+                      <p className="text-sm">¿Borrar esta anotación? Queda constancia en el historial.</p>
+                      <div className="pa-botones mt-2">
+                        <button type="button" className="pa-boton" data-quieto="" onClick={() => setBorrando(null)} disabled={ocupado}>Cancelar</button>
+                        <button type="button" className="pa-boton" data-principal="" data-tono="atender" onClick={() => borrar(n.id)} disabled={ocupado}>Sí, borrarla</button>
+                      </div>
                     </div>
                   )}
                 </div>
                 {borrando !== n.id && (
-                  <Button size="icon" variant="ghost" onClick={() => setBorrando(n.id)} aria-label="Borrar la anotación" title="Borrar la anotación">
+                  <button type="button" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ac-tenue transition-colors hover:text-ac-mal-t" onClick={() => setBorrando(n.id)} aria-label="Borrar la anotación" title="Borrar la anotación">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </Button>
+                  </button>
                 )}
               </li>
             );

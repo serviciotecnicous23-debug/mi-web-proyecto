@@ -247,7 +247,8 @@ export type ResultadoRevision = {
   item: ItemRevision;
   recalculado: boolean;
   examen: { antes: number | null; despues: number | null };
-  materia: { nota: number; aprobada: boolean; cambio: "aprobada" | "desaprobada" | null } | null;
+  /** `certificado`: la materia tenía certificado (solo las aprobadas antes del 23-nov) y el cambio lo revocó. */
+  materia: { nota: number; aprobada: boolean; cambio: "aprobada" | "desaprobada" | null; certificado?: boolean } | null;
   nivel: "completo" | "reabierto" | null;
   /** La especialidad del trabajo final o de la materia revisada: completa (con su certificado) o ya no. */
   especialidad?: "completa" | "reabierta" | null;

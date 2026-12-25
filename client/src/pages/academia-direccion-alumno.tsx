@@ -64,18 +64,18 @@ function CorregirNombre({ d }: { d: AlumnoDetalle }) {
       {abierto ? (
         <div className="pa-hueco space-y-2" data-testid="corregir-nombre">
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="text-sm">Nombres<Input value={nombres} onChange={(e) => setNombres(e.target.value)} className="mt-1 h-10 text-[16px]" /></label>
-            <label className="text-sm">Apellidos<Input value={apellidos} onChange={(e) => setApellidos(e.target.value)} className="mt-1 h-10 text-[16px]" /></label>
+            <label className="text-sm font-semibold">Nombres<Input value={nombres} onChange={(e) => setNombres(e.target.value)} className="mt-1 h-11 rounded-xl bg-ac-sup text-[16px] font-normal" /></label>
+            <label className="text-sm font-semibold">Apellidos<Input value={apellidos} onChange={(e) => setApellidos(e.target.value)} className="mt-1 h-11 rounded-xl bg-ac-sup text-[16px] font-normal" /></label>
           </div>
-          <label className="text-sm block">Motivo (queda registrado y lo ve el alumno)<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" /></label>
+          <label className="text-sm font-semibold block">Motivo (queda registrado y lo ve el alumno)<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 rounded-xl bg-ac-sup text-[16px] font-normal" /></label>
           <p className="text-xs text-muted-foreground">Cambia el nombre en la ficha y en todos sus documentos vigentes.</p>
-          <div className="flex gap-2">
-            <Button size="sm" className="fire-btn-primary" onClick={guardar} disabled={ocupado || motivo.trim().length < 8} data-testid="corregir-nombre-guardar">{ocupado ? "Guardando…" : "Guardar el nombre"}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setAbierto(false)} disabled={ocupado}>Cancelar</Button>
+          <div className="pa-botones">
+            <button type="button" className="pa-boton" data-quieto="" onClick={() => setAbierto(false)} disabled={ocupado}>Cancelar</button>
+            <button type="button" className="pa-boton" data-principal="" onClick={guardar} disabled={ocupado || motivo.trim().length < 8} data-testid="corregir-nombre-guardar">{ocupado ? "Guardando…" : "Guardar el nombre"}</button>
           </div>
         </div>
       ) : (
-        <Button size="sm" variant="outline" onClick={() => setAbierto(true)} data-testid="corregir-nombre-abrir"><PenLine className="w-4 h-4 mr-1.5" /> Corregir el nombre</Button>
+        <div className="pa-botones"><button type="button" className="pa-boton" onClick={() => setAbierto(true)} data-testid="corregir-nombre-abrir"><PenLine aria-hidden="true" /> Corregir el nombre</button></div>
       )}
       {aviso && <p className={`text-sm mt-2 ${aviso.ok ? "text-ac-bien-t" : "text-ac-mal-t"}`} role="status">{aviso.texto}</p>}
     </div>
@@ -107,31 +107,31 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
     <section className="glass-card p-3.5 sm:p-5" data-testid="alumno-documentos">
       <TituloParte icono={Award} nota={d.certificados.length || undefined}>Documentos</TituloParte>
       {d.certificados.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Todavía no tiene certificados.</p>
+        <p className="text-sm text-muted-foreground">Todavía no tiene certificados: salen solos al completar un nivel o una especialidad.</p>
       ) : (
-        <ul className="space-y-3 text-sm">
+        <ul className="pa-entre text-sm">
           {d.certificados.map((c) => (
-            <li key={c.codigo} className="border-b border-border/60 pb-3 last:border-0">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0">
-                  <Link href={`/academia/certificado/${c.codigo}`} className="font-medium hover:underline">{c.titulo}</Link>
+            <li key={c.codigo} className="py-2.5 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="min-w-[13rem] flex-1">
+                  <Link href={`/academia/certificado/${c.codigo}`} className="font-semibold hover:underline">{c.titulo}</Link>
                   <span className="block text-xs text-muted-foreground tracking-wider">{c.codigo} · {c.nombre}{c.nota != null ? ` · nota ${c.nota}` : ""}</span>
                   {c.revocado && <span className="block text-xs text-ac-mal-t">Revocado el {fecha(c.revocado)}{c.motivo ? `: «${c.motivo}»` : ""}</span>}
                 </span>
                 {abierto !== c.codigo && (
-                  <Button size="sm" variant="outline" onClick={() => { setAbierto(c.codigo); setMotivo(""); setError(null); }} data-testid="documento-accion">
-                    {c.revocado ? <><ShieldCheck className="w-4 h-4 mr-1.5" /> Volver a darlo por válido</> : <><ShieldOff className="w-4 h-4 mr-1.5" /> Revocar</>}
-                  </Button>
+                  <button type="button" className="pa-boton ml-auto h-10! flex-none! px-3! text-[13px]!" data-tono={c.revocado ? undefined : "atender"} onClick={() => { setAbierto(c.codigo); setMotivo(""); setError(null); }} data-testid="documento-accion">
+                    {c.revocado ? <><ShieldCheck aria-hidden="true" /> Darlo por válido</> : <><ShieldOff aria-hidden="true" /> Revocar</>}
+                  </button>
                 )}
               </div>
               {abierto === c.codigo && (
                 <div className="pa-hueco mt-2 space-y-2">
-                  <label className="text-sm block">Motivo (queda registrado y lo ve el alumno)<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" data-testid="documento-motivo" /></label>
-                  <div className="flex gap-2">
-                    <Button size="sm" className="fire-btn-primary" onClick={() => actuar(c.codigo, c.revocado ? "restaurar" : "revocar")} disabled={ocupado || motivo.trim().length < 8} data-testid="documento-confirmar">
+                  <label className="text-sm font-semibold block">Motivo (queda registrado y lo ve el alumno)<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 rounded-xl bg-ac-sup text-[16px] font-normal" data-testid="documento-motivo" /></label>
+                  <div className="pa-botones">
+                    <button type="button" className="pa-boton" data-quieto="" onClick={() => setAbierto(null)} disabled={ocupado}>Cancelar</button>
+                    <button type="button" className="pa-boton" data-principal="" data-tono={c.revocado ? undefined : "atender"} onClick={() => actuar(c.codigo, c.revocado ? "restaurar" : "revocar")} disabled={ocupado || motivo.trim().length < 8} data-testid="documento-confirmar">
                       {ocupado ? "Guardando…" : c.revocado ? "Sí, darlo por válido" : "Sí, revocarlo"}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAbierto(null)} disabled={ocupado}>Cancelar</Button>
+                    </button>
                   </div>
                 </div>
               )}
@@ -150,7 +150,7 @@ function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloq
   if (q.isLoading) return <p className="text-muted-foreground">Cargando sus respuestas escritas…</p>;
   const lista = q.data?.escritas ?? [];
   return (
-    <section className="space-y-3" data-testid="alumno-escritas">
+    <section className={lista.length ? "space-y-3" : "glass-card p-3.5 sm:p-5"} data-testid="alumno-escritas">
       <TituloParte icono={PenLine} nota={lista.length || undefined}>Respuestas escritas</TituloParte>
       {lista.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no escribió en ningún examen.</p> : lista.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={!bloqueado} propia={propio} conAlumno={false} />)}
       {bloqueado && lista.length > 0 && <p className="text-xs text-muted-foreground">Son tus propias respuestas: las revisa la Administración.</p>}

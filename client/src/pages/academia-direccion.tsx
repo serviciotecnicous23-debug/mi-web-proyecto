@@ -8,7 +8,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, MailPlus, Shirt, ShieldCheck, Users,
+  AlertTriangle, BookCheck, BookOpen, Check, ChevronRight, CircleHelp, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, MailPlus, Shirt, ShieldCheck, UserRoundSearch, Users, X,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
@@ -18,14 +18,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
 import { NOMBRE_ACADEMIA } from "@shared/academia-base";
-import { CAPACIDADES, ROLES_ACADEMIA, revisaLoSuyo, rolAcademia, textoCelda } from "@shared/academia-permisos";
+import { CAPACIDADES, ROLES_ACADEMIA, revisaLoSuyo, rolAcademia, textoCelda, type RolAcademia } from "@shared/academia-permisos";
 import { useArea } from "@/components/academia/area";
 import type { ActividadItem, DireccionResumen } from "@shared/academia-direccion";
 import {
   useAcompanar,
   cambiarApertura, enlaceReporte, useContenido, useDireccionActividad, useDireccionResumen, useHistorial, useRevision, type ReporteCsv,
 } from "@/components/academia/api";
-import { MarcaLoSuyo, TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
+import { GrupoPendientes, MarcaLoSuyo, TarjetaApelacion, TarjetaRevision } from "@/components/academia/revision";
 import { ActividadesPorConfirmar } from "@/components/academia/actividades-panel";
 import { Cargando } from "@/components/academia/ui";
 import { ListaActividad, hace, numero } from "@/components/academia/seguimiento";
@@ -34,7 +34,8 @@ import { PanelMaterias, TarjetaDeclaracionSimple, type VerMaterias } from "@/com
 import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
 import { TablaAlumnos, type FiltroAlumnos } from "@/components/academia/direccion/tabla-alumnos";
-import { SIN_BARRA, TiraPestanas } from "@/components/academia/direccion/tira";
+import { TiraPestanas } from "@/components/academia/direccion/tira";
+import { FotoAlumno, TituloParte } from "@/components/academia/direccion/graficos-alumno";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
@@ -59,7 +60,7 @@ function MenuDescargas() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-11 gap-2" data-testid="direccion-reportes"><Download className="w-4 h-4" aria-hidden="true" /> <span className="hidden sm:inline">Descargar</span></Button>
+        <button type="button" className="pa-boton flex-none!" data-testid="direccion-reportes" aria-label="Descargar en Excel (CSV)"><Download aria-hidden="true" /> <span className="hidden sm:inline">Descargar</span></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Descargar en Excel (CSV)</DropdownMenuLabel>
@@ -96,16 +97,16 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
     }
   };
   return (
-    <section className={`glass-card p-4 sm:p-5 border ${abierta ? "border-ac-bien-b/40" : "border-ac-pri/30"}`} data-testid="direccion-apertura" data-abierta={abierta}>
-      <div className="flex items-start gap-3">
-        {abierta ? <LockOpen className="w-6 h-6 text-ac-bien-b shrink-0" aria-hidden="true" /> : <Lock className="w-6 h-6 text-ac-fuego shrink-0" aria-hidden="true" />}
+    <section className="glass-card p-3.5 sm:p-5" data-testid="direccion-apertura" data-abierta={abierta}>
+      <div className="pa-cabecera items-start!" data-tono={abierta ? "bien" : "mirar"}>
+        <i aria-hidden="true">{abierta ? <LockOpen /> : <Lock />}</i>
         <div className="flex-1 min-w-0">
-          <p className="font-semibold">{abierta ? "La academia está abierta para todos" : "La academia está en vista previa"}</p>
-          <p className="text-sm text-muted-foreground">
+          <b>{abierta ? "La academia está abierta para todos" : "La academia está en vista previa"}</b>
+          <small>
             {abierta
               ? "Todos los miembros la ven en el menú y en la barra de la app, y los visitantes ven su catálogo."
               : "Por ahora la ven solo la Administración y, para consultar, los maestros y las iglesias aliadas."}
-          </p>
+          </small>
           {!abierta && c && (
             <p className="text-sm mt-1.5" data-testid="apertura-revision">
               Revisión doctrinal: {c.aprobadas} de {c.total} materias aprobadas.{" "}
@@ -115,12 +116,14 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
         </div>
       </div>
       {!confirmando && (
-        <Button variant={abierta ? "outline" : "default"} className={`mt-3 h-11 w-full sm:w-auto ${abierta ? "" : "fire-btn-primary"}`} onClick={() => setConfirmando(true)} data-testid="apertura-cambiar">
-          {abierta ? "Volver a la vista previa" : "Abrir la academia para todos"}
-        </Button>
+        <div className="pa-botones mt-3">
+          <button type="button" className="pa-boton" data-principal={abierta ? undefined : ""} onClick={() => setConfirmando(true)} data-testid="apertura-cambiar">
+            {abierta ? "Volver a la vista previa" : "Abrir la academia para todos"}
+          </button>
+        </div>
       )}
       {confirmando && (
-        <div className="mt-4 rounded-xl border border-border p-4 space-y-3">
+        <div className="mt-3 pa-hueco space-y-3">
           <p className="text-sm">
             {abierta
               ? "La academia dejará de verse para los miembros y los visitantes. Los alumnos inscritos no pierden nada de su avance."
@@ -132,11 +135,11 @@ function Apertura({ abierta, irA }: { abierta: boolean; irA: IrA }) {
               Faltan {faltan === 1 ? "1 materia" : `${faltan} materias`} por aprobar en la revisión doctrinal. Puedes abrirla igual, pero lo recomendado es aprobarlas antes.
             </p>
           )}
-          <div className="flex flex-col-reverse sm:flex-row gap-2">
-            <Button variant="ghost" className="h-11" onClick={() => setConfirmando(false)} disabled={ocupado}>Cancelar</Button>
-            <Button className="fire-btn-primary h-11" onClick={cambiar} disabled={ocupado} data-testid="apertura-confirmar">
+          <div className="pa-botones">
+            <button type="button" className="pa-boton" data-quieto="" onClick={() => setConfirmando(false)} disabled={ocupado}>Cancelar</button>
+            <button type="button" className="pa-boton" data-principal="" onClick={cambiar} disabled={ocupado} data-testid="apertura-confirmar">
               {ocupado ? "Guardando…" : abierta ? "Sí, volver a la vista previa" : "Sí, abrirla para todos"}
-            </Button>
+            </button>
           </div>
         </div>
       )}
@@ -152,10 +155,10 @@ function Pendientes({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   const faltan = c ? c.total - c.aprobadas : 0;
   if (!d.puede.revisar && !d.puede.contenido) return <p className="text-sm text-muted-foreground">Las aprobaciones y las revisiones las hace solo la Administración.</p>;
   return (
-    <div className="space-y-8 pb-24" data-testid="direccion-pendientes">
+    <div className="pa space-y-6 pb-24" data-testid="direccion-pendientes">
       {d.puede.contenido && c && (
-        <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold">Aprobaciones</h2>
+        <section className="space-y-2.5">
+          <h2 className="pa-grupo pt-0!"><b>Aprobaciones</b></h2>
           <TarjetaDeclaracionSimple declaracion={c.declaracion} />
           <button type="button" onClick={() => irA("materias", { materias: faltan ? "aprobar" : "todas" })} className="pa-tarea" data-testid="pendientes-materias">
             <i aria-hidden="true"><BookCheck /></i>
@@ -180,12 +183,15 @@ function AQuienAcompanar() {
   const x = q.data;
   if (!x || (!x.esperan.length && !x.sinMentor.length)) return null;
   return (
-    <section id="acompanar-pendientes" className="space-y-3 scroll-mt-24" data-testid="acompanar-pendientes">
-      <h2 className="font-display text-xl font-bold">A quién acompañar ({x.esperan.length})</h2>
-      <p className="text-sm text-muted-foreground">
-        En el Nivel 5 cada alumno acompaña a {x.pide} personas hasta que terminan el Nivel 1. Para elegirlo como mentor, abre el perfil de quien empieza
-        (la lista de abajo) y, en «Seguimiento», elige al mentor. El pedido se cumple solo cuando ya acompaña a {x.pide}.
+    <section id="acompanar-pendientes" className="space-y-2.5 scroll-mt-24" data-testid="acompanar-pendientes">
+      <h2 className="pa-grupo pt-0!"><b>A quién acompañar</b><span>{x.esperan.length}</span></h2>
+      <p className="text-[13px] leading-[18px] text-muted-foreground px-0.5 -mt-1!">
+        En el Nivel 5 cada alumno acompaña a {x.pide} personas hasta que terminan el Nivel 1.
       </p>
+      <details className="pa-ayuda px-0.5 -mt-1.5!">
+        <summary><CircleHelp aria-hidden="true" /> Cómo se elige a su mentor</summary>
+        <p>Abre el perfil de quien empieza (la lista de abajo) y, en «Seguimiento», elige al mentor. El pedido se cumple solo cuando ya acompaña a {x.pide}.</p>
+      </details>
       {x.esperan.length > 0 && (
         <ul className="space-y-2">
           {x.esperan.map((a) => (
@@ -202,21 +208,27 @@ function AQuienAcompanar() {
           ))}
         </ul>
       )}
-      <details className="glass-card p-4" open={x.esperan.length > 0} data-testid="sin-mentor">
-        <summary className="font-semibold cursor-pointer">En el Nivel 1 sin mentor ({x.sinMentor.length})</summary>
+      <details className="glass-card group p-3.5 sm:p-5" open={x.esperan.length > 0} data-testid="sin-mentor">
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span className="pa-cabecera">
+            <i aria-hidden="true"><UserRoundSearch /></i>
+            <span><b>En el Nivel 1 sin mentor</b><small>{x.sinMentor.length} {x.sinMentor.length === 1 ? "alumno" : "alumnos"}</small></span>
+            <ChevronRight className="w-5 h-5 shrink-0 text-ac-tenue transition group-open:rotate-90" aria-hidden="true" />
+          </span>
+        </summary>
         {x.sinMentor.length === 0 ? (
           <p className="text-sm text-muted-foreground mt-2">Todos los del Nivel 1 ya tienen mentor.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-border/60">
+          <ul className="mt-2 pa-entre">
             {x.sinMentor.map((s) => (
               <li key={s.userId}>
-                <Link href={`${enlaces.alumno(s.userId)}?tab=seguimiento`} className="flex items-center gap-3 py-2.5 hover:underline">
+                <Link href={`${enlaces.alumno(s.userId)}?tab=seguimiento`} className="flex items-center gap-2.5 py-2">
+                  <FotoAlumno nombre={s.nombre} foto={null} className="h-9 w-9 text-[13px]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium truncate">{s.nombre}</span>
-                    <span className="block text-xs text-muted-foreground">Empezó {hace(s.desde)}{s.matricula ? ` · ${s.matricula}` : ""}</span>
+                    <span className="block text-[14.5px] leading-[18px] font-semibold truncate">{s.nombre}</span>
+                    <span className="block text-xs text-muted-foreground">Empezó {hace(s.desde)}</span>
                   </span>
-                  <span className="text-sm text-ac-pri-texto shrink-0">Elegir mentor</span>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                  <span className="pa-boton h-9! flex-none! px-3! text-[13px]!">Elegir mentor</span>
                 </Link>
               </li>
             ))}
@@ -240,22 +252,34 @@ function Revisar() {
   const abiertas = apelaciones.filter((a) => a.estado === "pendiente");
   const cerradas = apelaciones.filter((a) => a.estado !== "pendiente");
   return (
-    <div className="space-y-8" data-testid="direccion-revisar">
-      <section id="pendientes-escritas" className="space-y-3 scroll-mt-24">
-        <h2 className="font-display text-xl font-bold">Respuestas escritas ({pendientes.length})</h2>
-        <p className="text-sm text-muted-foreground">El corrector las marcó (nota dudosa, texto pegado, copia de la pregunta o fuera de tiempo). Su nota automática vale mientras nadie la cambie; si la cambias, el alumno recibe un aviso con el motivo.</p>
-        {pendientes.length ? pendientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada pendiente.</p>}
-      </section>
-      <section id="pendientes-apelaciones" className="space-y-3 scroll-mt-24">
-        <h2 className="font-display text-xl font-bold">Pedidos de revisión de exámenes ({abiertas.length})</h2>
-        <p className="text-sm text-muted-foreground">Cada alumno puede pedirlo una vez por examen, dentro de los 7 días. Revisa sus respuestas, cambia la nota si corresponde y respóndele.</p>
-        {abiertas.length ? abiertas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">No hay pedidos pendientes.</p>}
-      </section>
+    <div className="space-y-6" data-testid="direccion-revisar">
+      <GrupoPendientes
+        id="pendientes-escritas"
+        titulo="Respuestas escritas"
+        n={pendientes.length}
+        vacio="Nada pendiente."
+        corto="El corrector las marcó (nota dudosa, texto pegado, copia de la pregunta o fuera de tiempo). Su nota automática vale mientras nadie la cambie; si la cambias, el alumno recibe un aviso con el motivo."
+      >
+        {pendientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />)}
+      </GrupoPendientes>
+      <GrupoPendientes
+        id="pendientes-apelaciones"
+        titulo="Pedidos de revisión"
+        n={abiertas.length}
+        vacio="No hay pedidos pendientes."
+        corto="Cada alumno puede pedirlo una vez por examen, dentro de los 7 días. Revisa sus respuestas, cambia la nota si corresponde y respóndele."
+      >
+        {abiertas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />)}
+      </GrupoPendientes>
       <ActividadesPorConfirmar puede={puede} propia={propia} />
       {(cerradas.length > 0 || recientes.length > 0) && (
-        <details className="glass-card p-4">
-          <summary className="font-semibold cursor-pointer">Lo que ya se revisó hace poco ({cerradas.length + recientes.length})</summary>
-          <div className="space-y-3 mt-3">
+        <details className="group space-y-2.5">
+          <summary className="pa-tarea cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <i aria-hidden="true"><History /></i>
+            <span><b>Lo que ya se revisó hace poco</b><small>{cerradas.length + recientes.length} {cerradas.length + recientes.length === 1 ? "revisión" : "revisiones"}</small></span>
+            <ChevronRight className="transition group-open:rotate-90" aria-hidden="true" />
+          </summary>
+          <div className="space-y-2.5">
             {cerradas.map((a) => <TarjetaApelacion key={a.id} a={a} puedeRevisar={false} />)}
             {recientes.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={puede(it.alumno.userId)} propia={propia(it.alumno.userId)} />)}
           </div>
@@ -268,29 +292,36 @@ function Revisar() {
 function Historial() {
   const enlaces = useEnlaces();
   const q = useHistorial();
+  const [cuantos, setCuantos] = useState(DE_A);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando el historial…</p>;
   if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudo cargar."}</p>;
   const items = q.data.historial;
   return (
-    <section className="glass-card p-4 sm:p-5" data-testid="direccion-historial">
-      <p className="text-sm text-muted-foreground mb-4">Cada decisión de la Administración, con quién la tomó, cuándo y por qué: notas cambiadas y pedidos respondidos, la gestión del expediente, las actividades confirmadas o devueltas, las evaluaciones del sermón y del proyecto, las defensas programadas, los mentores, la bitácora, los documentos revocados o restaurados, los nombres corregidos, las observaciones y aprobaciones del contenido, las preguntas retiradas y la apertura de la academia.</p>
+    <section className="glass-card p-3.5 sm:p-5" data-testid="direccion-historial">
+      <TituloParte icono={History}>Las decisiones</TituloParte>
+      <p className="-mt-1 text-[13px] leading-[18px] text-muted-foreground">Quién cambió qué, cuándo y por qué.</p>
+      <details className="pa-ayuda mb-1">
+        <summary><CircleHelp aria-hidden="true" /> Qué queda anotado aquí</summary>
+        <p>Notas cambiadas y pedidos respondidos, la gestión del expediente, las actividades confirmadas o devueltas, las evaluaciones del sermón y del proyecto, las defensas programadas, los mentores, la bitácora, los documentos revocados o restaurados, los nombres corregidos, las observaciones y aprobaciones del contenido, las preguntas retiradas y la apertura de la academia.</p>
+      </details>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no hay cambios.</p>
       ) : (
-        <ol className="space-y-4">
-          {items.map((h) => (
-            <li key={h.id} className="text-sm border-b border-border/60 pb-3 last:border-0">
+        <ol className="pa-entre">
+          {items.slice(0, cuantos).map((h) => (
+            <li key={h.id} className="py-2.5 text-sm">
               <p>
                 <span className="font-semibold">{h.por}</span> {h.texto.charAt(0).toLowerCase() + h.texto.slice(1)}
                 {h.alumno && <> · <Link href={enlaces.alumno(h.alumno.userId)} className="underline">{h.alumno.nombre}</Link></>}
                 {h.propio && <> <MarcaLoSuyo /></>}
               </p>
               {h.motivo && <p className="text-muted-foreground mt-0.5">Motivo: «{h.motivo}»</p>}
-              <p className="text-xs text-muted-foreground mt-0.5">{new Date(h.fecha).toLocaleString("es")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{new Date(h.fecha).toLocaleString("es", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}</p>
             </li>
           ))}
         </ol>
       )}
+      <VerMas quedan={items.length - cuantos} alVer={() => setCuantos((n) => n + DE_A)} />
     </section>
   );
 }
@@ -308,29 +339,38 @@ function Registro() {
   const enlaces = useEnlaces();
   const q = useDireccionActividad();
   const [tipo, setTipo] = useState<"" | ActividadItem["tipo"]>("");
+  const [cuantos, setCuantos] = useState(DE_A);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando el registro…</p>;
   if (q.error) return <p className="text-sm text-ac-mal-t">{q.error.message}</p>;
   const items = (q.data?.actividad ?? []).filter((a) => !tipo || a.tipo === tipo);
   return (
     <div className="space-y-3">
-      <div className={`flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 ${SIN_BARRA}`} role="group" aria-label="Filtrar el registro">
+      <div className="pa-filtros" role="group" aria-label="Filtrar el registro">
         {FILTRO_REGISTRO.map((f) => (
           <button
             key={f.id || "todo"}
             type="button"
-            onClick={() => setTipo(f.id)}
+            onClick={() => { setTipo(f.id); setCuantos(DE_A); }}
             aria-pressed={tipo === f.id}
-            className={`shrink-0 rounded-full px-4 h-10 text-sm border transition-colors ${tipo === f.id ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`}
+            className="pa-filtro"
           >
             {f.texto}
           </button>
         ))}
       </div>
-      <section className="glass-card p-4 sm:p-5" data-testid="direccion-registro">
-        <ListaActividad items={items} enlaceAlumno={enlaces.alumno} vacio="Nada en el registro con este filtro." />
+      <section className="glass-card p-3.5 sm:p-5" data-testid="direccion-registro">
+        <ListaActividad items={items.slice(0, cuantos)} enlaceAlumno={enlaces.alumno} vacio="Nada en el registro con este filtro." />
+        <VerMas quedan={items.length - cuantos} alVer={() => setCuantos((n) => n + DE_A)} />
       </section>
     </div>
   );
+}
+
+/** Las listas largas se abren de 25 en 25: en el teléfono no hay que bajar una página interminable. */
+const DE_A = 25;
+function VerMas({ quedan, alVer }: { quedan: number; alVer: () => void }) {
+  if (quedan <= 0) return null;
+  return <div className="pa-botones mt-3"><button type="button" className="pa-boton" onClick={alVer} data-testid="historial-mas">Ver {Math.min(DE_A, quedan)} más (quedan {quedan})</button></div>;
 }
 
 /** El historial: lo que hacen los alumnos (inscripciones y avances) y las decisiones de la Administración. */
@@ -339,9 +379,9 @@ function HistorialSeccion({ d }: { d: DireccionResumen }) {
   return (
     <div className="space-y-3 pb-24">
       {d.puede.revisar && (
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1" role="group" aria-label="Qué historial ver">
+        <div className="pa-modo" data-ancho="" role="group" aria-label="Qué historial ver">
           {[["alumnos", "De los alumnos"], ["administracion", "De la Administración"]].map(([id, texto]) => (
-            <button key={id} type="button" onClick={() => setVer(id as typeof ver)} aria-pressed={ver === id} className={`h-10 rounded-lg text-sm font-medium transition-colors ${ver === id ? "bg-background shadow" : "text-muted-foreground"}`}>{texto}</button>
+            <button key={id} type="button" onClick={() => setVer(id as typeof ver)} aria-pressed={ver === id}>{texto}</button>
           ))}
         </div>
       )}
@@ -354,24 +394,45 @@ function Permisos({ role }: { role: string | null | undefined }) {
   const mio = rolAcademia(role);
   // los alumnos no tienen columna: en la academia cada uno ve solo lo suyo
   const columnas = ROLES_ACADEMIA.filter((r) => r.id !== "alumno");
+  const [rol, setRol] = useState<RolAcademia>(mio === "alumno" ? "direccion" : mio);
   return (
-    <div className="space-y-5 pb-24" data-testid="direccion-permisos">
-      <section className="glass-card p-4 sm:p-5">
-        <h2 className="font-semibold flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Quién es quién en la academia</h2>
-        <p className="text-sm text-muted-foreground mt-1">
+    <div className="space-y-3.5 pb-24" data-testid="direccion-permisos">
+      <section className="glass-card p-3.5 sm:p-5">
+        <TituloParte icono={ShieldCheck}>Quién es quién en la academia</TituloParte>
+        <p className="-mt-1 text-[13px] leading-[18px] text-muted-foreground">
           En la <strong>academia</strong> se estudia: cada alumno ve solo lo suyo. La <strong>administración de la academia</strong> la maneja solo la Administración; los maestros, los líderes y las iglesias aliadas solo ven el seguimiento.
         </p>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2 text-sm">
           {ROLES_ACADEMIA.map((r) => (
-            <li key={r.id} className={`rounded-xl border p-3 ${r.id === mio ? "border-ac-pri" : "border-border"}`}>
-              <p className="font-semibold">{r.nombre}{r.id === mio ? " · tu rol" : ""}</p>
+            <li key={r.id} className="pa-hueco">
+              <p className="font-semibold">{r.nombre}{r.id === mio && <span className="pa-nota ml-2" data-tono="dato">Tu rol</span>}</p>
               <p className="text-muted-foreground mt-0.5">{r.quienes}</p>
             </li>
           ))}
         </ul>
         <p className="text-xs text-muted-foreground mt-3">El rol de cada cuenta se asigna en Administración → Personas → Miembros. El servidor comprueba estos permisos en cada consulta.</p>
       </section>
-      <section className="glass-card p-0 overflow-x-auto">
+      <section className="md:hidden space-y-2.5" aria-label="Qué puede hacer cada rol">
+        <div className="pa-filtros" role="group" aria-label="De qué rol">
+          {columnas.map((r) => <button key={r.id} type="button" className="pa-filtro" aria-pressed={rol === r.id} onClick={() => setRol(r.id)} data-testid={`permisos-${r.id}`}>{r.nombre.replace(" (solo ver)", "")}</button>)}
+        </div>
+        <ul className="glass-card px-3.5 py-1 pa-hechos">
+          {CAPACIDADES.map((c) => {
+            const a = c.alcance[rol];
+            return (
+              <li key={c.id} className="items-start!" data-tono={a === "no" ? undefined : "bien"}>
+                <span className="pa-marca-lista mt-0.5" data-lista={a === "no" ? undefined : ""} aria-hidden="true">{a === "no" ? <X strokeWidth={3} /> : <Check strokeWidth={3} />}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{c.texto}</span>
+                  <small>{c.detalle}</small>
+                </span>
+                <span className="pa-nota mt-0.5" data-tono={a === "no" ? undefined : "bien"}>{a === "no" ? "No" : textoCelda(rol, a, c.accion)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section className="glass-card p-0 overflow-x-auto max-md:hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -390,7 +451,7 @@ function Permisos({ role }: { role: string | null | undefined }) {
                 </td>
                 {columnas.map((r) => (
                   <td key={r.id} className={`py-2.5 px-3 whitespace-nowrap ${r.id === mio ? "font-semibold" : ""} ${c.alcance[r.id] === "no" ? "text-muted-foreground" : ""}`}>
-                    {textoCelda(r.id, c.alcance[r.id])}
+                    {textoCelda(r.id, c.alcance[r.id], c.accion)}
                   </td>
                 ))}
               </tr>
@@ -522,7 +583,7 @@ export default function AcademiaDireccion() {
                     type="button"
                     onClick={() => irA(s.id)}
                     aria-current={activa ? "page" : undefined}
-                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-ac-pri border-ac-pri text-white" : "bg-card border-border hover:border-ac-pri"}`}
+                    className={`inline-flex items-center gap-2 rounded-full h-11 px-4 lg:gap-1.5 lg:px-3 text-sm font-medium border whitespace-nowrap transition-colors ${activa ? "bg-ac-pri border-ac-pri text-white" : "bg-card border-border hover:border-ac-pri"}`}
                     data-testid={`seccion-${s.id}`}
                   >
                     <Icono className="w-4 h-4" aria-hidden="true" /> {s.texto}

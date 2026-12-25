@@ -5,10 +5,10 @@
 // vista aunque esté cerrada, la práctica final. Después, la clasificación de la materia. Sale en «Practicar» (la materia
 // que se elija: camino-materias.tsx) y en la página de la materia. (8-dic) Lo que subió desde la última visita se nota:
 // los anillos y los números suben desde lo que vio y sale "+13" en la parada. Los estilos, en camino.css.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowRight, BookOpen, Check, ChevronDown, Crown, Flame, Info, Lock, RotateCcw, Star, Trophy, User } from "lucide-react";
+import { ArrowDown, BookOpen, Check, ChevronDown, Crown, Flame, Info, Lock, RotateCcw, Star, Trophy, User } from "lucide-react";
 import { PRACTICAS, notaParaOtraEstrella, type CaminoMateria } from "@shared/practicas";
 import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";

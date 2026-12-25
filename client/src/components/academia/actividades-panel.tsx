@@ -4,10 +4,8 @@
 // defensa y la evalúan 2 profesores). Se confirman o se devuelven con un motivo; el alumno recibe un aviso. Lo suyo lo
 // confirma solo la Administración (9-dic), y queda marcado en el historial.
 import { useState } from "react";
-import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ExternalLink, GraduationCap, HandHeart, HeartHandshake, MessageCircleHeart, Mic, Sprout, Undo2, Video, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, CheckCircle2, ChevronRight, ExternalLink, GraduationCap, HandHeart, HeartHandshake, MessageCircleHeart, Mic, Sprout, Undo2, Video, type LucideIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -15,9 +13,8 @@ import {
   cuandoDefensa, horasDe, horasTexto, type ActividadRevision, type DefensaProyecto, type TipoActividad,
 } from "@shared/academia-actividades";
 import { revisarActividad, useActividadesPanel, type RevisionActividad } from "@/components/academia/api";
-import { AvisoLoSuyo } from "@/components/academia/revision";
+import { AvisoLoSuyo, DeQuien, GrupoPendientes } from "@/components/academia/revision";
 import { hace } from "@/components/academia/seguimiento";
-import { useArea } from "@/components/academia/area";
 
 const dia = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
 const ICONO: Record<TipoActividad, LucideIcon> = {
@@ -153,8 +150,8 @@ function EvaluarSermon({ ocupado, alGuardar }: { ocupado: boolean; alGuardar: (c
   const aprueba = completa && total >= APRUEBA_SERMON;
   const listo = completa && evaluador.trim().length >= 3 && (aprueba || comentario.trim().length >= 5);
   return (
-    <div className="space-y-2.5 rounded-lg bg-muted/50 p-3" data-testid="evaluar-sermon">
-      <p className="text-sm font-medium">La rúbrica (se aprueba con {APRUEBA_SERMON} de 100)</p>
+    <div className="pa-hueco space-y-2.5" data-testid="evaluar-sermon">
+      <p className="text-sm font-semibold">La rúbrica (se aprueba con {APRUEBA_SERMON} de 100)</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {valores.map(({ c, bien }) => (
           <label key={c.id} className="flex items-center justify-between gap-2 text-sm" title={c.texto}>
@@ -176,17 +173,19 @@ function EvaluarSermon({ ocupado, alGuardar }: { ocupado: boolean; alGuardar: (c
       <p className="text-sm font-semibold" data-testid="rubrica-total">
         Total: {total} de 100 {completa ? (aprueba ? "· aprobado" : `· no alcanza (${APRUEBA_SERMON})`) : ""}
       </p>
-      <Input value={evaluador} onChange={(e) => setEvaluador(e.target.value)} placeholder="Qué maestro de la academia lo evaluó" maxLength={80} data-testid="rubrica-evaluador" />
+      <Input value={evaluador} onChange={(e) => setEvaluador(e.target.value)} placeholder="Qué maestro lo evaluó" maxLength={80} data-testid="rubrica-evaluador" />
       <Input
         value={comentario}
         onChange={(e) => setComentario(e.target.value)}
-        placeholder={aprueba || !completa ? "Un comentario para el alumno (opcional)" : "Qué debe mejorar (el alumno lo recibe con su nota)"}
+        placeholder={aprueba || !completa ? "Un comentario (opcional)" : "Qué debe mejorar"}
         maxLength={400}
         data-testid="rubrica-comentario"
       />
-      <Button className="fire-btn-primary" disabled={ocupado || !listo} onClick={() => alGuardar({ accion: "evaluar", motivo: comentario, rubrica: puntos, evaluador })} data-testid="rubrica-guardar">
-        Guardar la evaluación
-      </Button>
+      <div className="pa-botones">
+        <button type="button" className="pa-boton" data-principal="" disabled={ocupado || !listo} onClick={() => alGuardar({ accion: "evaluar", motivo: comentario, rubrica: puntos, evaluador })} data-testid="rubrica-guardar">
+          Guardar la evaluación
+        </button>
+      </div>
     </div>
   );
 }
@@ -206,8 +205,8 @@ function ProgramarDefensa({ antes, ocupado, alGuardar, alCancelar }: {
   const [p2, setP2] = useState(antes?.profesores[1] ?? "");
   const listo = !!fecha && /^\d{2}:\d{2}$/.test(hora) && (lugar.trim().length >= 3 || enlace.trim().startsWith("https://")) && p1.trim().length >= 3 && p2.trim().length >= 3;
   return (
-    <div className="space-y-2.5 rounded-lg bg-muted/50 p-3" data-testid="programar-defensa">
-      <p className="text-sm font-medium">{antes ? "Cambiar la defensa" : "Programar la defensa"} (hora de Texas)</p>
+    <div className="pa-hueco space-y-2.5" data-testid="programar-defensa">
+      <p className="text-sm font-semibold">{antes ? "Cambiar la defensa" : "Programar la defensa"} (hora de Texas)</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-sm">
           <span className="block text-muted-foreground">Fecha</span>
@@ -234,16 +233,18 @@ function ProgramarDefensa({ antes, ocupado, alGuardar, alCancelar }: {
           <Input value={p2} onChange={(e) => setP2(e.target.value)} maxLength={80} className="mt-1" data-testid="defensa-profesor-2" />
         </label>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className="fire-btn-primary"
+      <div className="pa-botones">
+        {alCancelar && <button type="button" className="pa-boton" data-quieto="" onClick={alCancelar}>Cancelar</button>}
+        <button
+          type="button"
+          className="pa-boton"
+          data-principal=""
           disabled={ocupado || !listo}
           onClick={() => alGuardar({ accion: "programar", motivo: "", fecha, hora, lugar, enlace, profesores: [p1, p2] })}
           data-testid="defensa-guardar"
         >
           {antes ? "Guardar el cambio" : "Programar la defensa"}
-        </Button>
-        {alCancelar && <Button variant="ghost" onClick={alCancelar}>Cancelar</Button>}
+        </button>
       </div>
     </div>
   );
@@ -267,11 +268,11 @@ function EvaluarProyecto({ profesores, ocupado, alGuardar }: { profesores: strin
   const aprueba = completa && nota >= APRUEBA_PROYECTO;
   const listo = completa && (aprueba || comentario.trim().length >= 5);
   return (
-    <div className="space-y-2.5 rounded-lg bg-muted/50 p-3" data-testid="evaluar-proyecto">
-      <p className="text-sm font-medium">La evaluación de los {PROFESORES_DEFENSA} profesores (la nota es el promedio; se aprueba con {APRUEBA_PROYECTO})</p>
+    <div className="pa-hueco space-y-2.5" data-testid="evaluar-proyecto">
+      <p className="text-sm font-semibold">La evaluación de los {PROFESORES_DEFENSA} profesores (la nota es el promedio; se aprueba con {APRUEBA_PROYECTO})</p>
       <div className="grid gap-3 md:grid-cols-2">
         {nombres.map((nombre, i) => (
-          <div key={i} className="space-y-1.5 rounded-lg bg-background/40 p-2.5">
+          <div key={i} className="pa-hueco space-y-1.5">
             <Input
               value={nombre}
               onChange={(e) => setNombres(nombres.map((x, j) => (j === i ? e.target.value : x)))}
@@ -305,25 +306,26 @@ function EvaluarProyecto({ profesores, ocupado, alGuardar }: { profesores: strin
       <Input
         value={comentario}
         onChange={(e) => setComentario(e.target.value)}
-        placeholder={aprueba || !completa ? "Un comentario para el alumno (opcional)" : "Qué debe mejorar (el alumno lo recibe con su nota)"}
+        placeholder={aprueba || !completa ? "Un comentario (opcional)" : "Qué debe mejorar"}
         maxLength={400}
         data-testid="proyecto-comentario"
       />
-      <Button
-        className="fire-btn-primary"
+      <div className="pa-botones"><button
+        type="button"
+        className="pa-boton"
+        data-principal=""
         disabled={ocupado || !listo}
         onClick={() => alGuardar({ accion: "evaluar", motivo: comentario, evaluaciones: nombres.map((evaluador, i) => ({ evaluador, rubrica: puntos[i] })) })}
         data-testid="proyecto-guardar"
       >
         Guardar la evaluación
-      </Button>
+      </button></div>
     </div>
   );
 }
 
 function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRevision; puedeRevisar: boolean; propia?: boolean }) {
   const qc = useQueryClient();
-  const { base } = useArea();
   const { toast } = useToast();
   const [devolviendo, setDevolviendo] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -367,36 +369,27 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
     return h != null && h <= (a.horas ?? 0);
   })();
   return (
-    <article className="glass-card p-5 space-y-2.5" data-testid="tarjeta-actividad" data-actividad={a.id} data-tipo={a.tipo}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold">
-            <Link href={`${base}/alumno/${a.alumno.userId}`} className="hover:underline">{a.alumno.nombre}</Link>
-            {a.alumno.matricula && <span className="text-xs text-muted-foreground tracking-wider"> · {a.alumno.matricula}</span>}
-          </p>
-          <p className="text-sm text-muted-foreground flex items-center gap-1.5">
-            <Icono className="w-4 h-4 text-ac-fuego" />
-            {NOMBRE_ACTIVIDAD[a.tipo] ?? "Actividad"} · Nivel {a.nivel} · registrada {hace(a.creada)}
-          </p>
-        </div>
+    <article className="glass-card p-3.5 sm:p-5 space-y-3" data-testid="tarjeta-actividad" data-actividad={a.id} data-tipo={a.tipo}>
+      <header className="flex items-center gap-3">
+        <DeQuien alumno={a.alumno}><Icono className="w-3.5 h-3.5 inline -mt-0.5 mr-1 text-ac-pri-texto" aria-hidden="true" />{NOMBRE_ACTIVIDAD[a.tipo] ?? "Actividad"} · Nivel {a.nivel} · {hace(a.creada)}</DeQuien>
         {a.estado === "confirmada" && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-bien-f text-ac-bien-t">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-ac-bien-f text-ac-bien-t">
             <CheckCircle2 className="w-3.5 h-3.5" /> {esEnsenanza ? "Aprobada" : esSermon || esProyecto ? "Aprobado" : "Confirmada"}
           </span>
         )}
         {a.estado === "rechazada" && (
-          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs bg-ac-mal-f text-ac-mal-t">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-ac-mal-f text-ac-mal-t">
             <Undo2 className="w-3.5 h-3.5" /> {esSermon || esProyecto ? (a.nota != null ? "No alcanzó" : "Devuelto") : "Devuelta"}
           </span>
         )}
       </header>
-      <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+      <dl className="pa-hueco grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-2">
         <Datos a={a} />
       </dl>
       <p className="text-[15px] whitespace-pre-line">{a.detalle}</p>
       {esEnsenanza && a.estado === "pendiente" && (
-        <div className="rounded-lg bg-muted/50 p-3 text-sm">
-          <p className="font-medium">Para aprobarla, revisa que:</p>
+        <div className="pa-hueco text-sm">
+          <p className="font-semibold">Para aprobarla, revisa que:</p>
           <ul className="mt-1 list-disc pl-5 text-muted-foreground space-y-0.5">{PAUTAS_ENSENANZA.map((p) => <li key={p}>{p}.</li>)}</ul>
         </div>
       )}
@@ -405,9 +398,9 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
         devolviendo ? (
           <div className="space-y-2">
             <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por qué la devuelves (el alumno lo recibe)" maxLength={400} data-testid="actividad-motivo" />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="destructive" disabled={ocupado || motivo.trim().length < 5} onClick={() => decidir("rechazar")} data-testid="actividad-devolver-enviar">Devolver</Button>
-              <Button variant="ghost" onClick={() => setDevolviendo(false)}>Cancelar</Button>
+            <div className="pa-botones">
+              <button type="button" className="pa-boton" data-quieto="" onClick={() => setDevolviendo(false)}>Cancelar</button>
+              <button type="button" className="pa-boton" data-principal="" data-tono="atender" disabled={ocupado || motivo.trim().length < 5} onClick={() => decidir("rechazar")} data-testid="actividad-devolver-enviar"><Undo2 aria-hidden="true" /> Devolver</button>
             </div>
           </div>
         ) : esProyecto ? (
@@ -421,28 +414,31 @@ function TarjetaActividad({ a, puedeRevisar, propia = false }: { a: ActividadRev
                 ) : (
                   <p className="text-sm text-muted-foreground">Se evalúa después de la defensa, {cuandoDefensa(a.defensa)}.</p>
                 )}
-                <Button variant="outline" disabled={ocupado} onClick={() => setCambiando(true)} data-testid="defensa-cambiar">Cambiar la defensa</Button>
+                <div className="pa-botones"><button type="button" className="pa-boton" disabled={ocupado} onClick={() => setCambiando(true)} data-testid="defensa-cambiar">Cambiar la defensa</button></div>
               </>
             )}
-            <Button variant="outline" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver">Devolver sin evaluar</Button>
+            <div className="pa-botones"><button type="button" className="pa-boton" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver"><Undo2 aria-hidden="true" /> Devolver sin evaluar</button></div>
           </div>
         ) : esSermon ? (
           <div className="space-y-2">
             <EvaluarSermon ocupado={ocupado} alGuardar={enviar} />
-            <Button variant="outline" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver">Devolver sin evaluar (por ejemplo, si el enlace no abre)</Button>
+            <p className="text-xs text-muted-foreground">Si el enlace no abre, devuélvelo sin evaluar.</p>
+            <div className="pa-botones"><button type="button" className="pa-boton" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver"><Undo2 aria-hidden="true" /> Devolver sin evaluar</button></div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="space-y-2.5">
             {a.tipo === "practica" && (
-              <label className="text-sm">
-                <span className="block text-muted-foreground">Horas que confirmas</span>
-                <Input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} className="mt-1 w-24" data-testid="actividad-horas" />
+              <label className="flex items-center justify-between gap-3 text-sm font-semibold sm:justify-start">
+                Horas que confirmas
+                <Input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} className="h-11 w-24 rounded-xl text-center font-bold" data-testid="actividad-horas" />
               </label>
             )}
-            <Button className="fire-btn-primary" disabled={ocupado || !horasValidas} onClick={() => decidir("confirmar")} data-testid="actividad-confirmar">
-              {esEnsenanza ? "Aprobar" : "Confirmar"}
-            </Button>
-            <Button variant="outline" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver">Devolver con un motivo</Button>
+            <div className="pa-botones">
+              <button type="button" className="pa-boton" disabled={ocupado} onClick={() => setDevolviendo(true)} data-testid="actividad-devolver"><Undo2 aria-hidden="true" /> Devolver</button>
+              <button type="button" className="pa-boton" data-principal="" disabled={ocupado || !horasValidas} onClick={() => decidir("confirmar")} data-testid="actividad-confirmar">
+                <Check aria-hidden="true" /> {esEnsenanza ? "Aprobar" : "Confirmar"}
+              </button>
+            </div>
           </div>
         )
       )}
@@ -460,22 +456,31 @@ export function ActividadesPorConfirmar({ puede, propia }: { puede: (userId: num
   const { pendientes, recientes } = q.data;
   return (
     <>
-      <section id="actividades-por-confirmar" className="space-y-3 scroll-mt-24" data-testid="actividades-por-confirmar">
-        <h3 className="font-display text-xl font-bold">Actividades por confirmar ({pendientes.length})</h3>
-        <p className="text-sm text-muted-foreground">
+      <GrupoPendientes
+        id="actividades-por-confirmar"
+        testId="actividades-por-confirmar"
+        titulo="Actividades por confirmar"
+        n={pendientes.length}
+        vacio="Nada por confirmar."
+        corto="Confírmalas si son verdaderas (pregúntale al líder que el alumno nombra) o devuélvelas con un motivo."
+        mas={{ pregunta: "Qué se confirma en cada nivel", texto: <>
           Lo que piden los niveles además de sus materias: en el Nivel 2, las conversaciones de evangelismo y el servicio (cuenta cuando lo confirmas y se
           cumplen sus 28 días); en el Nivel 3, las horas de práctica, la enseñanza grabada y la consolidación de un nuevo creyente; en el Nivel 4, las horas
           de práctica y el sermón, que se evalúa con la rúbrica de Homilética II (se aprueba con {APRUEBA_SERMON}); en el Nivel 5, el proyecto final: programa su
-          defensa y, después de ella, pon la evaluación de los {PROFESORES_DEFENSA} profesores. Confírmalas si son verdaderas (pregúntale al líder que el alumno
-          nombra) o devuélvelas con un motivo. La práctica se puede confirmar con menos horas.
-        </p>
-        {pendientes.length ? pendientes.map((a) => <TarjetaActividad key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />) : <p className="text-sm text-muted-foreground">Nada por confirmar.</p>}
-      </section>
+          defensa y, después de ella, pon la evaluación de los {PROFESORES_DEFENSA} profesores. La práctica se puede confirmar con menos horas.
+        </> }}
+      >
+        {pendientes.map((a) => <TarjetaActividad key={a.id} a={a} puedeRevisar={puede(a.alumno.userId)} propia={propia(a.alumno.userId)} />)}
+      </GrupoPendientes>
       {recientes.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="font-display text-xl font-bold">Actividades revisadas hace poco</h3>
+        <details className="group space-y-2.5">
+          <summary className="pa-tarea cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <i aria-hidden="true"><CheckCircle2 /></i>
+            <span><b>Actividades revisadas hace poco</b><small>{recientes.length} {recientes.length === 1 ? "actividad" : "actividades"}</small></span>
+            <ChevronRight className="transition group-open:rotate-90" aria-hidden="true" />
+          </summary>
           {recientes.map((a) => <TarjetaActividad key={a.id} a={a} puedeRevisar={false} />)}
-        </section>
+        </details>
       )}
     </>
   );

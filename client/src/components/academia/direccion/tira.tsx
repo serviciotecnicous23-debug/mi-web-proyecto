@@ -1,8 +1,8 @@
 /** Las tiras de botones del panel: en el teléfono se desplazan con el dedo, sin la barra, y la activa queda a la vista. */
 import { useEffect, useRef, type ComponentProps } from "react";
 
-/** En el teléfono, sin la barra de desplazamiento; en la computadora se deja, para quien usa el ratón. */
-export const SIN_BARRA = "max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden";
+/** En el teléfono y en la tableta, sin la barra de desplazamiento; en la computadora se deja, para quien usa el ratón. */
+export const SIN_BARRA = "max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden pointer-coarse:[scrollbar-width:none] pointer-coarse:[&::-webkit-scrollbar]:hidden";
 
 /** Las pestañas de una página del panel. `activa`: la que se ve; la suya lleva aria-current="page". */
 export function TiraPestanas({ activa, className = "", children, ...resto }: ComponentProps<"nav"> & { activa: string }) {
