@@ -10,9 +10,11 @@ carpeta.
 | Paso | Quién | Estado (25-dic-2026) |
 |---|---|---|
 | Cuenta de desarrollador (25 USD, personal) | Luis | Pagada |
-| Las cuatro verificaciones de la cuenta (parte 2) | **Luis** | Pendientes: hasta entonces «Crear aplicación» no se enciende |
-| Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397 y #398) |
+| Verificar la identidad | Luis | Enviada: Google la revisa y avisa por correo en unos días |
+| Un teléfono Android y el número de contacto (parte 2) | **Luis** | Pendientes: hasta entonces «Crear aplicación» no se enciende |
+| Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397, #398 y #399) |
 | La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho |
+| El archivo para subir (versión 1.0.0), firmado con la llave del ministerio | — | Listo, en la carpeta de la firma |
 | Ficha, imágenes y respuestas de los formularios (partes 3 a 6) | — | Listas para pegar |
 | Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Después de las verificaciones |
 | Pedir la publicación | Luis | Después de la prueba |
@@ -21,16 +23,14 @@ carpeta.
 
 En [Play Console](https://play.google.com/console), con la cuenta del servicio técnico:
 
-1. **Identidad.** Pasaporte, licencia de conducir, identificación estatal o tarjeta verde, **de Estados Unidos** (el
-   país con el que se registró la cuenta) y sin vencer. Además, una prueba de la dirección de los **últimos 90 días**:
-   recibo de luz, agua, gas, internet o cable, estado de cuenta del banco o la tarjeta, o del seguro. El nombre y la
-   dirección tienen que ser **exactamente** los del perfil de pagos. Fotos a color, enteras (las cuatro esquinas), sin
-   brillo ni flash, por delante y por detrás. Google tarda unos 3 días y los intentos son limitados.
-2. **Comerciante o no comerciante.** La app no vende nada, no tiene anuncios y es de un ministerio: corresponde
-   «no comerciante». Es una declaración legal; se puede cambiar después.
-3. **Un teléfono Android** (10 o más nuevo; puede ser prestado): instalar «Google Play Console», entrar con esa cuenta y
+1. **Identidad** (enviada el 25-dic). Si Google la rechaza, se puede mandar otra vez, con intentos limitados: documento
+   **de Estados Unidos** sin vencer y una prueba de la dirección de los **últimos 90 días**, con el nombre y la dirección
+   **exactamente** como en el perfil de pagos. Fotos a color, enteras, sin brillo ni flash, por delante y por detrás.
+2. **Un teléfono Android** (10 o más nuevo; puede ser prestado): instalar «Google Play Console», entrar con esa cuenta y
    tocar «Verificar». Toma un minuto.
-4. **El teléfono de contacto**, con un código por mensaje o llamada (se abre cuando lo demás está aprobado).
+3. **El teléfono de contacto**, con un código por mensaje o llamada (se abre cuando lo demás está aprobado).
+4. Si pregunta otra vez si es **comerciante**: la app no vende nada, no tiene anuncios y es de un ministerio, así que
+   corresponde «no comerciante». Es una declaración legal; se puede cambiar después.
 
 También es suyo aceptar las políticas, la declaración de exportación y la firma de apps de Google Play, y elegir el
 **nombre público del desarrollador** (hoy «Lord_Luis.r»; recomendado: «Ministerio Avivando el Fuego»). En la ficha de una

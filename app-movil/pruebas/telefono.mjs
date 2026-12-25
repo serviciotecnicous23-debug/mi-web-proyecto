@@ -364,7 +364,7 @@ await paso("si se va el internet, la web sigue abierta y lo dice", async () => {
   await espera(5000);
   foto("16-sin-internet");
   await conectar();
-  await hasta("la página sin internet", enPantalla, 20_000);
+  await hasta("la página sin internet", () => haz("return /Sin conexión/.test(document.body.innerText) || !!document.querySelector('#root h1, #root h2')"), 20_000);
   tel("svc wifi enable; svc data enable");
   await hasta("que se quite el aviso", () => haz("return navigator.onLine && !/Sin conexión/.test(document.body.innerText)"), 60_000);
   foto("17-de-vuelta");
