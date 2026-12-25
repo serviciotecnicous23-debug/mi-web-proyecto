@@ -13,11 +13,20 @@ Luis pidió dos cosas en el salón del alumno:
 - **Debajo del menú, la cartelera** (`CarteleraSalon`): el anuncio más nuevo en un renglón (los fijados van primero), que
   abre la cartelera completa. Debajo va el aviso «Tienes N mensajes nuevos de la academia». Si no hay anuncios ni
   mensajes nuevos, no aparece nada.
-- **En `/academia/mensajes` («Mensajes y anuncios»)**, sus mensajes completos y la cartelera completa (`#cartelera`).
+- **En `/academia/mensajes` («Mensajes y anuncios»)**, dos pestañas: «Para mí», con sus mensajes completos, y la cartelera
+  completa (`#cartelera`). Los recordatorios y las palabras de ánimo llevan un botón para seguir con su materia.
   Al abrir la página, sus mensajes quedan leídos; los que llegaron sin leer siguen marcados «Nuevo» mientras la
   página está abierta.
 - **Cada mensaje** llega también a la campana de avisos de la web (`notifications`, enlace `/academia/mensajes`).
   También llega al teléfono si el alumno activó los avisos (`push_subscriptions`) y el servidor tiene las claves VAPID.
+
+## La palabra de ánimo del mentor (25-dic-2026)
+
+En «Mis acompañados», cada mentor le manda una palabra de ánimo con un toque a quien acompaña. Son frases ya escritas
+(`PALABRAS_DE_ANIMO`), completadas con el nombre, la materia y los días de esa persona; el mentor no escribe texto propio.
+Va una al día por persona (`HORAS_ENTRE_ANIMOS`). Se guarda en `academia_mensajes` con el tipo `animo`, así que llega a sus
+mensajes, a la campana y, si activó los avisos, al teléfono. La firma el mentor como «Tu mentor» y la Administración la ve en
+«Enviados». No manda correos.
 
 ## Lo que hace quien escribe (panel de la academia → «Mensajes»)
 

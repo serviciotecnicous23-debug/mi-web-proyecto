@@ -363,6 +363,8 @@ export function useAcompanados(activo = true) {
   return useQuery<MisAcompanados, ErrorAcademia>({ queryKey: ["academia", "acompanados"], queryFn: () => pedir("GET", "/api/academia/acompanados"), enabled: activo, retry: false });
 }
 
+export const mandarAnimo = (alumnoId: number, palabra: string) => pedir<{ ok: true }>("POST", `/api/academia/acompanados/${alumnoId}/animo`, { palabra });
+
 export type PersonaBuscada = { id: number; nombre: string; usuario: string; rol: string; iglesia: string | null };
 export const buscarPersonas = (q: string) => pedir<{ personas: PersonaBuscada[] }>("GET", `/api/academia/direccion/personas?q=${encodeURIComponent(q)}`);
 export const elegirMentor = (alumnoId: number, mentorId: number | null) =>

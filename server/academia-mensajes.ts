@@ -17,6 +17,7 @@ import { accesoDe, frenar } from "./academia-comun";
 import { filasDe, permisoDe } from "./academia-direccion";
 import { alcanceDe, rolAcademia } from "@shared/academia-permisos";
 import {
+  CARGO_MENTOR,
   GRUPOS,
   LIMITES_MENSAJE,
   TIPOS_ANUNCIO,
@@ -106,6 +107,27 @@ async function anunciosDe(todos: boolean): Promise<AnuncioVista[]> {
   }));
 }
 
+// ---------------------------------------------------------------- lo que mandan los mentores (academia-mentores.ts)
+
+/** A quiénes de esta lista les escribió esta persona en las últimas horas. */
+export async function escritosHacePoco(autorId: number, alumnos: number[], horas: number): Promise<Set<number>> {
+  if (!alumnos.length) return new Set();
+  const { rows } = await pool.query(
+    `SELECT DISTINCT alumno_id FROM academia_mensajes WHERE autor_id = $1 AND alumno_id = ANY($2::int[]) AND created_at > now() - ($3::int * interval '1 hour')`,
+    [autorId, alumnos, horas],
+  );
+  return new Set(rows.map((r: any) => Number(r.alumno_id)));
+}
+
+/** Un mensaje de una persona a un alumno, que sale ahora: a su bandeja, a la campana y, si activó los avisos, al teléfono. */
+export async function mandarMensaje(autorId: number, alumnoId: number, tipo: TipoMensaje, titulo: string, texto: string): Promise<void> {
+  const { rows } = await pool.query(
+    `INSERT INTO academia_mensajes (alumno_id, autor_id, tipo, titulo, texto, enviado) VALUES ($1, $2, $3, $4, $5, true) RETURNING id, alumno_id, titulo, texto`,
+    [alumnoId, autorId, tipo, titulo.slice(0, 200), texto.slice(0, 2400)],
+  );
+  await entregar(rows as PorEntregar[]);
+}
+
 // ---------------------------------------------------------------- la entrega (campana y teléfono)
 
 type PorEntregar = { id: number; alumno_id: number; titulo: string; texto: string };
@@ -192,7 +214,7 @@ export function registerAcademiaMensajesRoutes(app: Express) {
         titulo: r.titulo,
         texto: r.texto,
         de: nombreDe(r.de),
-        cargo: cargoDe(r.rol),
+        cargo: r.tipo === "animo" ? CARGO_MENTOR : cargoDe(r.rol),
         fecha: iso(r.enviar_at)!,
         leido: !!r.leido_at,
       }));

@@ -59,7 +59,7 @@ export function VitrinaInsignias({ insignias, propio = true }: { insignias: Insi
   return (
     <section data-testid="vitrina-insignias">
       <div className="flex items-center justify-between gap-3 mb-1">
-        <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-tight">{propio ? "Mi vitrina" : "Su vitrina"}</h2>
+        <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-tight">{propio ? "Mis insignias" : "Sus insignias"}</h2>
         <span className="text-sm font-semibold text-muted-foreground">{insignias.length === 1 ? "1 insignia" : `${insignias.length} insignias`}</span>
       </div>
       <p className="text-[13.5px] leading-snug text-muted-foreground mb-3">

@@ -1,23 +1,31 @@
-// Un documento de la academia (certificado de materia o de nivel): verlo, descargarlo en PDF, imprimirlo y compartir su
-// enlace de verificación (server/academia-documentos.ts).
+// Un documento de la academia (certificado de materia, de nivel o de especialidad): verlo, descargarlo en PDF y compartir
+// su enlace de verificación (server/academia-documentos.ts; rediseñado el 25-dic-2026).
 import { useState } from "react";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, Award, Check, Copy, Download, ShieldCheck } from "lucide-react";
+import { format } from "date-fns";
+// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
+import { localeFechas as es } from "@/idioma/fechas";
+import { Award, ChevronRight, CircleAlert, Copy, Download, QrCode, Share2 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import { useCertificado } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { DocumentoAjustado, DocumentoVista } from "@/components/academia/documento";
 import { atributosDeDescarga } from "@/components/academia/descargas";
 import { Volver } from "@/components/volver";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/carne/carne.css";
+
+const comparte = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
 export default function AcademiaCertificado() {
   const { codigo } = useParams<{ codigo: string }>();
   const q = useCertificado(codigo);
+  const { toast } = useToast();
+  const [conCompartir] = useState(comparte);
   useTituloAcademia(q.data ? (q.data.tipo === "materia" ? `Certificado · ${q.data.titulo}` : q.data.titulo) : "Documento de la academia");
-  const [copiado, setCopiado] = useState(false);
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
@@ -25,16 +33,20 @@ export default function AcademiaCertificado() {
     const sinSesion = q.error?.status === 401;
     return (
       <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <p className="text-lg mb-5">
-            {sinSesion
-              ? "El documento completo lo ve su dueño al entrar con su cuenta. Cualquiera puede comprobar que es válido con su código."
-              : (q.error?.message ?? "No encontramos ese documento.")}
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {sinSesion && <Button asChild className="fire-btn-primary"><a href={loginUrl()}>Entrar</a></Button>}
-            {codigo && <Button asChild variant="outline"><Link href={`/academia/verificar/${encodeURIComponent(codigo)}`}>Verificar este código</Link></Button>}
-            <Button asChild variant="outline"><Link href="/academia">Volver a la academia</Link></Button>
+        <div className="sa max-w-xl mx-auto px-4 pt-6 pb-16">
+          <Volver a="/academia" texto="Academia" />
+          <div className="sa-tarjeta mt-4 p-6 text-center">
+            <h1 className="titulo-academia text-2xl">Documento de la academia</h1>
+            <Award className="w-10 h-10 mx-auto mt-4 text-ac-fuego" aria-hidden />
+            <p className="mt-3 font-semibold">
+              {sinSesion
+                ? "El documento completo lo ve su dueño al entrar con su cuenta. Cualquiera puede comprobar que es válido con su código."
+                : (q.error?.message ?? "No encontramos ese documento.")}
+            </p>
+            <div className="cn-botones justify-center !mt-5">
+              {sinSesion && <a href={loginUrl()} className="sa-boton"><span>Entrar</span></a>}
+              {codigo && <Link href={`/academia/verificar/${encodeURIComponent(codigo)}`} className="sa-boton" data-tono="suave"><span>Verificar este código</span></Link>}
+            </div>
           </div>
         </div>
       </Layout>
@@ -48,39 +60,62 @@ export default function AcademiaCertificado() {
         ? { href: `/academia/especialidad/${d.ref}`, texto: d.especialidad ? `Especialidad en ${d.especialidad.nombre}` : "La especialidad" }
         : { href: `/academia/materia/${d.ref}`, texto: d.titulo };
   const archivo = `academia-${d.tipo === "materia" ? d.ref : `${d.tipo}-${d.ref}`}-${d.codigo}.pdf`.toLowerCase();
-  const copiar = async () => {
+  const alPortapapeles = async (texto: string, titulo: string) => {
     try {
-      await navigator.clipboard.writeText(d.verificar);
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 2500);
+      await navigator.clipboard.writeText(texto);
+      toast({ title: titulo });
     } catch {
-      window.prompt("Copia el enlace de verificación:", d.verificar);
+      window.prompt("Copia este texto:", texto);
+    }
+  };
+  const copiarCodigo = () => void alPortapapeles(d.codigo, "Código copiado");
+  const compartir = async () => {
+    if (!conCompartir) return alPortapapeles(d.verificar, "Enlace copiado");
+    try {
+      await navigator.share({ title: d.titulo, url: d.verificar });
+    } catch (e: any) {
+      if (e?.name !== "AbortError") void alPortapapeles(d.verificar, "Enlace copiado");
     }
   };
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-16">
-        <Volver a={volver.href} texto={volver.texto} />
-        <h1 className="titulo-academia text-3xl md:text-4xl mt-4 mb-2 flex items-center gap-3"><Award className="w-8 h-8 text-ac-fuego" /> {d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
-        <p className="text-muted-foreground mb-5">Código de verificación: <strong className="text-foreground tracking-wider" data-testid="certificado-codigo">{d.codigo}</strong></p>
+      <div className="sa max-w-4xl mx-auto px-4 pt-6 pb-14" data-nivel={d.nivel?.n ?? 5}>
+        <div className="mb-3"><Volver a={volver.href} texto={volver.texto} /></div>
         {d.revocado && (
-          <div className="glass-card p-4 mb-5 border border-ac-mal-b/50 text-ac-mal-t text-sm" role="alert">Este documento fue revocado{d.motivo ? `: ${d.motivo}` : "."}</div>
+          <div className="sa-aviso mb-3" role="alert">
+            <i className="!bg-ac-mal-f !text-ac-mal-t" aria-hidden><CircleAlert /></i>
+            <span><strong className="block">Este documento fue revocado</strong>{d.motivo && <span className="font-medium">{d.motivo}</span>}</span>
+          </div>
         )}
-        <div className="flex flex-wrap gap-2 mb-6">
-          <Button asChild className="fire-btn-primary">
-            <a href={`/api/academia/certificado/${encodeURIComponent(d.codigo)}/pdf`} download={archivo} {...atributosDeDescarga()} data-testid="certificado-pdf">
-              <Download className="w-4 h-4 mr-1.5" /> Descargar PDF
-            </a>
-          </Button>
-          <Button variant="outline" onClick={copiar}>{copiado ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />} {copiado ? "Enlace copiado" : "Copiar el enlace de verificación"}</Button>
-        </div>
-        <DocumentoAjustado>
-          <DocumentoVista d={d} />
-        </DocumentoAjustado>
-        <p className="text-sm text-muted-foreground mt-6 flex items-start gap-2">
-          <ShieldCheck className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" />
-          <span>Cualquiera puede comprobar este documento con el código QR o en <Link href={`/academia/verificar/${d.codigo}`} className="underline">la página de verificación</Link>. La verificación muestra tu nombre, el documento y la fecha, sin la nota.</span>
-        </p>
+        <header className="sa-hero cn-hero">
+          <h1 tabIndex={-1}>{d.tipo === "materia" ? "Certificado de la materia" : d.titulo}</h1>
+          <p>{`Otorgado el ${format(new Date(d.emitido), "dd 'de' MMMM 'de' yyyy", { locale: es })}`}</p>
+          <div className="cn-documento">
+            <DocumentoAjustado>
+              <DocumentoVista d={d} />
+            </DocumentoAjustado>
+          </div>
+          <div className="cn-pie">
+            <a href={`/api/academia/certificado/${encodeURIComponent(d.codigo)}/pdf`} download={archivo} {...atributosDeDescarga()} className="sa-boton" data-tono="oro" data-testid="certificado-pdf"><Download aria-hidden /> <span>Descargar PDF</span></a>
+            <button type="button" className="sa-boton" data-tono="vidrio" onClick={() => void compartir()} data-testid="certificado-compartir"><Share2 aria-hidden /> <span>Compartir</span></button>
+          </div>
+        </header>
+        <ul className="sa-tarjeta cn-lista mt-4">
+          <li>
+            <Link href={`/academia/verificar/${d.codigo}`} data-testid="certificado-verificar">
+              <i aria-hidden><QrCode /></i>
+              <span><strong>Lo que ve quien lo comprueba</strong><small>Tu nombre, el documento y la fecha, sin tus notas. Se abre con el código QR o con el enlace que compartes.</small></span>
+              <ChevronRight aria-hidden />
+            </Link>
+          </li>
+          <li>
+            <button type="button" onClick={copiarCodigo}>
+              <i aria-hidden><Award /></i>
+              <span><strong className="tracking-wider" data-testid="certificado-codigo">{d.codigo}</strong><small>El código de verificación</small></span>
+              <Copy aria-hidden />
+            </button>
+          </li>
+        </ul>
       </div>
     </Layout>
   );

@@ -1,0 +1,96 @@
+/* Mi carné y su foto, y «Mis acompañados» (25-dic-2026). El lenguaje común está en salon/salon.css. */
+.cn-hero{padding:16px 13px 13px}
+.cn-hero>h1{margin-inline:4px}
+.cn-hero>p{margin:3px 4px 13px;color:#ffffffe0;font:600 13px/1.4 var(--sa-ui)}
+/* en el teléfono, una tarjeta de verdad que se da vuelta; en la computadora, las dos caras juntas */
+.cn-tarjeta{perspective:1400px}
+.cn-giro{position:relative;aspect-ratio:1012/638;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.3,1.2,.4,1)}
+.cn-giro[data-reverso]{transform:rotateY(180deg)}
+.cn-cara{position:absolute;inset:0;overflow:hidden;border-radius:17px;background:#2a1207;box-shadow:0 14px 30px -14px #000000b8;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cn-cara+.cn-cara{transform:rotateY(180deg)}
+.cn-cara img{position:absolute;inset:0;width:100%;height:100%}
+.cn-cara>i{position:absolute;inset:0;background:linear-gradient(135deg,#160b05,#3b1606);animation:cn-late 1.3s ease-in-out infinite alternate}
+@keyframes cn-late{to{opacity:.55}}
+.cn-falla{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:11px;padding:16px;color:#ffedd5;font:600 14px/1.4 var(--sa-ui);text-align:center}
+.cn-pie{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.cn-pie>.sa-boton{flex:1 1 128px;min-height:48px;padding-inline:12px}
+.cn-pie>[data-tono='oro']{flex-grow:1.6}
+
+/* las descargas y los enlaces: un renglón por cosa, con su ícono */
+.cn-lista{padding:5px 14px}
+.cn-lista>li+li{border-top:1px solid var(--sa-raya)}
+.cn-lista>li>*{display:flex;width:100%;align-items:center;gap:12px;min-height:62px;padding:9px 0;text-align:left;-webkit-tap-highlight-color:transparent}
+.cn-lista i{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:14px;background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup));color:var(--niv)}
+.cn-lista i svg{width:20px;height:20px}
+.cn-lista span{flex:1;min-width:0}
+.cn-lista strong{display:block;font:750 15px/1.28 var(--sa-tit)}
+.cn-lista small{display:block;margin-top:2px;color:var(--ac-texto-2);font:600 12.5px/1.38 var(--sa-ui)}
+.cn-lista li>*>svg{width:18px;height:18px;flex:none;color:var(--ac-tenue)}
+
+/* la foto del carné */
+.cn-foto{display:flex;align-items:center;gap:14px;padding:14px}
+.cn-foto-marco{display:grid;place-items:center;width:76px;height:95px;flex:none;overflow:hidden;border-radius:17px;background:var(--ac-pri-suave);box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ac-pri) 26%,transparent);color:var(--ac-pri-texto);font:850 24px/1 var(--sa-tit)}
+.cn-foto-marco img{width:100%;height:100%;object-fit:cover}
+.cn-foto strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.cn-foto small{display:block;margin-top:2px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.cn-botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cn-encuadre{display:grid;justify-items:center;gap:14px;padding:16px}
+.cn-encuadre canvas{border-radius:22px;background:var(--ac-sup-2);box-shadow:0 0 0 3px var(--ac-pri),var(--sa-sombra);cursor:grab;touch-action:none}
+.cn-encuadre canvas:active{cursor:grabbing}
+.cn-encuadre>p{font:600 13.5px/1.42 var(--sa-ui);text-align:center;text-wrap:balance}
+.cn-encuadre label{display:flex;width:100%;max-width:330px;align-items:center;gap:11px;color:var(--ac-texto-2)}
+.cn-encuadre label svg{width:19px;height:19px;flex:none}
+.cn-encuadre input[type=range]{flex:1;height:32px;accent-color:var(--ac-pri)}
+.cn-encuadre .cn-botones{width:100%;max-width:330px;margin-top:0}
+.cn-encuadre .cn-botones>*{flex:1 1 40%}
+.cn-encuadre .cn-botones>:first-child{flex-basis:100%;min-height:48px}
+.cn-error{margin:0 14px 14px;padding:10px 13px;border-radius:15px;background:var(--ac-mal-f);color:var(--ac-mal-t);font:650 13.5px/1.4 var(--sa-ui)}
+
+/* mis acompañados */
+.cn-persona{padding:14px}
+.cn-persona-arriba{display:flex;align-items:center;gap:12px}
+.cn-persona-arriba>div{flex:1;min-width:0}
+.cn-persona h3{font:800 16.5px/1.25 var(--sa-tit);letter-spacing:-.01em}
+.cn-persona-arriba p{margin-top:2px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.cn-persona-datos{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.cn-materias{display:grid;gap:11px;margin-top:13px;padding:12px 13px;border-radius:17px;background:var(--ac-sup-2)}
+.cn-materias b{display:flex;justify-content:space-between;gap:12px;font:700 13.5px/1.3 var(--sa-tit)}
+.cn-materias b span:last-child{flex:none;color:var(--ac-texto-2);font:700 12.5px/1.4 var(--sa-ui);font-variant-numeric:tabular-nums}
+.cn-persona>.sa-boton{width:100%;margin-top:13px;min-height:46px}
+.cn-dicho{display:block;width:100%;padding:12px 14px;border-radius:18px;background:var(--ac-sup-2);text-align:left;box-shadow:inset 0 0 0 2px transparent;-webkit-tap-highlight-color:transparent;transition:box-shadow .15s,background-color .15s}
+.cn-dicho strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.cn-dicho small{display:block;margin-top:3px;color:var(--ac-texto-2);font:600 13px/1.42 var(--sa-ui)}
+.cn-dicho[aria-checked='true']{background:var(--ac-pri-suave);box-shadow:inset 0 0 0 2px var(--ac-pri)}
+
+@media (min-width:768px){
+ .cn-hero{padding:22px 20px 20px}
+ .cn-giro{display:grid;grid-template-columns:1fr 1fr;gap:16px;aspect-ratio:auto;transform:none!important}
+ .cn-cara,.cn-cara+.cn-cara{position:relative;inset:auto;aspect-ratio:1012/638;transform:none}
+ .cn-pie{margin-top:16px}
+ .cn-pie>.sa-boton{flex:0 0 auto;padding-inline:22px}
+ .cn-pie>.cn-voltear{display:none}
+}
+@media (prefers-reduced-motion:reduce){.cn-giro{transition:none}.cn-cara>i{animation:none}}
+@media (hover:hover){
+ .cn-lista a:hover strong,.cn-lista button:hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+}
+
+/* el certificado y su verificación pública */
+.cn-documento{display:block;border-radius:13px;overflow:hidden;box-shadow:0 14px 30px -14px #000000b8}
+.ve-hero{padding:18px 15px 15px}
+.ve-hero>p{margin:4px 0 14px;color:#ffffffe0;font:600 13.5px/1.42 var(--sa-ui)}
+.ve-buscar{display:flex;gap:8px}
+.ve-buscar input{flex:1;min-width:0;height:50px;padding:0 15px;border-radius:16px;background:#fff;color:#2b1a40;font:750 16px/1 var(--sa-ui);letter-spacing:.05em;text-transform:uppercase}
+.ve-buscar input::placeholder{color:#8d8496;opacity:1}
+.ve-buscar .sa-boton{flex:none;min-height:50px;padding-inline:17px}
+.ve-sello{display:flex;align-items:center;gap:13px;padding:16px;border-radius:24px 24px 0 0;background:var(--ac-bien-f);color:var(--ac-bien-t);font:800 19px/1.2 var(--sa-tit);letter-spacing:-.015em}
+.ve-sello>i{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:99px;background:var(--ac-bien-b);color:#fff}
+.ve-sello>i svg{width:25px;height:25px;stroke-width:3}
+.ve-sello[data-mal]{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.ve-sello[data-mal]>i{background:var(--ac-mal-b)}
+.ve-sello small{display:block;margin-top:2px;font:600 13px/1.35 var(--sa-ui);letter-spacing:0}
+.ve-datos{padding:4px 16px 14px}
+.ve-datos>div{padding:10px 0}
+.ve-datos>div+div{border-top:1px solid var(--sa-raya)}
+.ve-datos dt{color:var(--ac-texto-2);font:600 12.5px/1.35 var(--sa-ui)}
+.ve-datos dd{margin-top:1px;font:700 15.5px/1.35 var(--sa-tit);overflow-wrap:anywhere}

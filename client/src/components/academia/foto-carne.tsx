@@ -2,10 +2,11 @@
 // acerca con la barra) y se guarda recortada a 600 × 750 (POST /api/upload/file en la carpeta «academia» y después
 // POST /api/academia/foto). Se puede quitar para volver a la foto del perfil o a las iniciales.
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Trash2, ZoomIn, Undo2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Camera, Check, ZoomIn, ZoomOut } from "lucide-react";
 import { uploadFile } from "@/components/media/upload";
 import { guardarFotoCarne } from "@/components/academia/api";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/carne/carne.css";
 
 const ANCHO = 600;
 const ALTO = 750;
@@ -134,66 +135,61 @@ export function FotoCarne({ foto, propia, iniciales, alGuardar }: { foto: string
   };
 
   return (
-    <section className="glass-card p-5" data-testid="foto-carne">
-      <h2 className="font-semibold flex items-center gap-2"><Camera className="w-4 h-4 text-ac-pri-texto" /> La foto de tu carné</h2>
-      <p className="text-sm text-muted-foreground mt-1">De frente, con buena luz y el rostro despejado, como la foto de un documento. Solo se usa en tu carné.</p>
+    <section id="foto-del-carne" className="scroll-mt-24" data-testid="foto-carne" aria-labelledby="foto-carne-titulo">
+      <div className="sa-titulo"><h2 id="foto-carne-titulo">La foto de tu carné</h2></div>
       <input ref={entrada} type="file" accept="image/*" className="hidden" onChange={(e) => elegir(e.target.files?.[0])} data-testid="foto-carne-archivo" />
-
-      {img && enc ? (
-        <div className="mt-4 flex flex-col sm:flex-row gap-5 items-start">
-          <canvas
-            ref={lienzo}
-            width={VISTA * 2}
-            height={(VISTA * 2) / PROPORCION}
-            style={{ width: VISTA, height: VISTA / PROPORCION, touchAction: "none" }}
-            className="rounded-xl border-2 border-ac-pri cursor-grab active:cursor-grabbing bg-muted"
-            onPointerDown={tocar}
-            onPointerMove={mover}
-            onPointerUp={soltar}
-            onPointerCancel={soltar}
-            aria-label="Vista previa de la foto del carné: arrástrala para moverla"
-            data-testid="foto-carne-encuadre"
-          />
-          <div className="flex-1 w-full space-y-4">
-            <p className="text-sm">Arrastra la foto para centrar tu rostro y acércala con la barra.</p>
-            <label className="block text-sm">
-              <span className="flex items-center gap-1.5 mb-1.5"><ZoomIn className="w-4 h-4" /> Acercar</span>
+      <div className="sa-tarjeta">
+        {img && enc ? (
+          <div className="cn-encuadre">
+            <canvas
+              ref={lienzo}
+              width={VISTA * 2}
+              height={(VISTA * 2) / PROPORCION}
+              style={{ width: VISTA, height: VISTA / PROPORCION }}
+              onPointerDown={tocar}
+              onPointerMove={mover}
+              onPointerUp={soltar}
+              onPointerCancel={soltar}
+              aria-label="Vista previa de la foto del carné: arrástrala para moverla"
+              data-testid="foto-carne-encuadre"
+            />
+            <p>Arrastra la foto para centrar tu rostro y acércala con la barra.</p>
+            <label>
+              <ZoomOut aria-hidden />
               <input
-                type="range" min={1} max={3} step={0.01} value={enc.zoom}
+                type="range" min={1} max={3} step={0.01} value={enc.zoom} aria-label="Acercar"
                 onChange={(e) => setEnc(limitar(img, { ...enc, zoom: Number(e.target.value) }))}
-                className="w-full accent-[#6537b3]" data-testid="foto-carne-zoom"
+                data-testid="foto-carne-zoom"
               />
+              <ZoomIn aria-hidden />
             </label>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={guardar} disabled={!!ocupado} className="fire-btn-primary" data-testid="foto-carne-guardar">
-                <Check className="w-4 h-4 mr-1.5" /> {ocupado === "subiendo" ? "Subiendo…" : ocupado === "guardando" ? "Guardando…" : "Guardar esta foto"}
-              </Button>
-              <Button variant="outline" onClick={() => entrada.current?.click()} disabled={!!ocupado}>Elegir otra</Button>
-              <Button variant="ghost" onClick={cancelar} disabled={!!ocupado}><Undo2 className="w-4 h-4 mr-1" /> Cancelar</Button>
+            <div className="cn-botones">
+              <button type="button" className="sa-boton" onClick={guardar} disabled={!!ocupado} data-testid="foto-carne-guardar">
+                <Check aria-hidden /> <span>{ocupado === "subiendo" ? "Subiendo…" : ocupado === "guardando" ? "Guardando…" : "Guardar esta foto"}</span>
+              </button>
+              <button type="button" className="sa-boton" data-tono="suave" onClick={() => entrada.current?.click()} disabled={!!ocupado}><span>Elegir otra</span></button>
+              <button type="button" className="sa-boton" data-tono="suave" onClick={cancelar} disabled={!!ocupado}><span>Cancelar</span></button>
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="mt-4 flex items-center gap-4">
-          <div className="w-16 h-20 rounded-lg overflow-hidden bg-ac-pri-suave border border-ac-pri/30 flex items-center justify-center shrink-0">
-            {foto ? <img src={foto} alt="" className="w-full h-full object-cover" /> : <span className="font-bold text-ac-pri-texto">{iniciales}</span>}
-          </div>
-          <div className="flex-1">
-            <p className="text-sm" data-testid="foto-carne-estado">{propia ? "Tienes tu foto en el carné." : foto ? "Tu carné usa la foto de tu perfil." : "Tu carné muestra tus iniciales."}</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-              <Button size="sm" onClick={() => entrada.current?.click()} disabled={!!ocupado} className="fire-btn-primary" data-testid="foto-carne-elegir">
-                <Camera className="w-4 h-4 mr-1.5" /> {propia ? "Cambiar la foto" : "Poner mi foto"}
-              </Button>
-              {propia && (
-                <Button size="sm" variant="outline" onClick={quitar} disabled={!!ocupado} data-testid="foto-carne-quitar">
-                  <Trash2 className="w-4 h-4 mr-1.5" /> {ocupado === "quitando" ? "Quitando…" : "Quitar"}
-                </Button>
-              )}
+        ) : (
+          <div className="cn-foto">
+            <div className="cn-foto-marco">{foto ? <img src={foto} alt="" /> : <span>{iniciales}</span>}</div>
+            <div className="flex-1 min-w-0">
+              <strong data-testid="foto-carne-estado">{propia ? "Tienes tu foto en el carné." : foto ? "Tu carné usa la foto de tu perfil." : "Tu carné muestra tus iniciales."}</strong>
+              <small>De frente, con buena luz y el rostro despejado. Solo se usa en tu carné.</small>
+              <div className="cn-botones">
+                <button type="button" className="sa-boton" data-tono={foto ? "suave" : undefined} onClick={() => entrada.current?.click()} disabled={!!ocupado} data-testid="foto-carne-elegir">
+                  <Camera aria-hidden /> <span>{propia ? "Cambiar la foto" : "Poner mi foto"}</span>
+                </button>
+                {propia && (
+                  <button type="button" className="sa-boton" data-tono="suave" onClick={quitar} disabled={!!ocupado} data-testid="foto-carne-quitar"><span>{ocupado === "quitando" ? "Quitando…" : "Quitar"}</span></button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-      {error && <p className="text-sm text-ac-mal-t mt-3" role="alert">{error}</p>}
+        )}
+        {error && <p className="cn-error" role="alert">{error}</p>}
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLANTILLAS, PLANTILLA_DE_ALERTA, cargoDe, diasDesde, entraEnGrupo, plantillaParaAlertas, rellenar } from "./academia-mensajes";
+import { PALABRAS_DE_ANIMO, PLANTILLAS, PLANTILLA_DE_ALERTA, animoPara, cargoDe, diasDesde, entraEnGrupo, plantillaParaAlertas, rellenar } from "./academia-mensajes";
 
 test("rellenar: el primer nombre, la materia y los días", () => {
   const t = rellenar("Hola, {nombre}: hace {dias} que no sigues con {materia}.", { nombre: "  Ana María  Pérez", materia: "Fundamentos de la fe", dias: 9 });
@@ -19,6 +19,16 @@ test("las plantillas solo usan las marcas que se completan", () => {
     assert.ok(p.titulo.length <= 120 && p.texto.length <= 2000, p.id);
   }
   assert.equal(new Set(PLANTILLAS.map((p) => p.id)).size, PLANTILLAS.length);
+});
+
+test("las palabras de ánimo de un mentor: completas también para quien no cursa nada ni estudió nunca", () => {
+  for (const p of PALABRAS_DE_ANIMO) {
+    const lleno = rellenar(`${p.titulo} ${p.texto}`, { nombre: "Ana Ruiz", materia: null, dias: null });
+    assert.ok(!/[{}]/.test(lleno) && lleno.includes("Hola, Ana:"), p.id);
+  }
+  assert.equal(new Set(PALABRAS_DE_ANIMO.map((p) => p.id)).size, PALABRAS_DE_ANIMO.length);
+  assert.ok(PALABRAS_DE_ANIMO.some((p) => p.id === animoPara(true)) && PALABRAS_DE_ANIMO.some((p) => p.id === animoPara(false)));
+  assert.notEqual(animoPara(true), animoPara(false));
 });
 
 test("los grupos: todos, o los que no estudian hace tantos días (y los que nunca estudiaron)", () => {

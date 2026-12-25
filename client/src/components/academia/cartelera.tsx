@@ -8,24 +8,21 @@ import type { AnuncioVista, TipoAnuncio } from "@shared/academia-mensajes";
 import { useCartelera } from "@/components/academia/api";
 import { hace } from "@/components/academia/seguimiento";
 
-export const ESTILO_ANUNCIO: Record<TipoAnuncio, { icono: typeof Megaphone; nombre: string; chip: string; borde: string }> = {
+export const ESTILO_ANUNCIO: Record<TipoAnuncio, { icono: typeof Megaphone; nombre: string; chip: string }> = {
   anuncio: {
     icono: Megaphone,
     nombre: "Anuncio",
     chip: "bg-ac-pri-suave text-ac-pri-texto",
-    borde: "border-ac-pri/25",
   },
   aviso: {
     icono: CircleAlert,
     nombre: "Aviso importante",
     chip: "bg-ac-mal-f text-ac-mal-t",
-    borde: "border-ac-mal-b/40",
   },
   celebracion: {
     icono: PartyPopper,
     nombre: "Celebración",
     chip: "bg-ac-casi-f text-ac-casi-t",
-    borde: "border-ac-oro/40",
   },
 };
 
@@ -48,9 +45,9 @@ export function TarjetaAnuncio({ a, children }: { a: AnuncioVista; children?: Re
   const e = ESTILO_ANUNCIO[a.tipo] ?? ESTILO_ANUNCIO.anuncio;
   const Icono = e.icono;
   return (
-    <article className={`relative flex gap-3 rounded-2xl border ${e.borde} bg-card p-4`} data-testid={`anuncio-${a.id}`}>
-      <span className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${e.chip}`} aria-hidden="true">
-        <Icono className="w-[18px] h-[18px]" />
+    <article className="relative flex gap-3 rounded-3xl bg-card p-4 [box-shadow:var(--ac-sombra-tarjeta)]" data-testid={`anuncio-${a.id}`}>
+      <span className={`shrink-0 w-10 h-10 rounded-[14px] flex items-center justify-center ${e.chip}`} aria-hidden="true">
+        <Icono className="w-5 h-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-snug">

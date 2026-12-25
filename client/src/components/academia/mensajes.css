@@ -1,0 +1,16 @@
+/* Los mensajes del alumno (25-dic-2026). El lenguaje común está en salon/salon.css. */
+.me-mensaje{padding:15px}
+.me-mensaje[data-nuevo]{background:color-mix(in oklab,var(--ac-pri) 7%,var(--ac-sup));box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ac-pri) 34%,transparent),var(--sa-sombra)}
+.me-arriba{display:flex;align-items:center;gap:11px}
+.me-arriba>i{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:14px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.me-arriba>i svg{width:21px;height:21px}
+.me-mensaje[data-tipo='recordatorio'] .me-arriba>i{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.me-mensaje[data-tipo='animo'] .me-arriba>i{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.me-de{font:750 14.5px/1.3 var(--sa-tit)}
+.me-de span+span{display:block;color:var(--ac-texto-2);font:600 12.5px/1.3 var(--sa-ui)}
+.me-cuando{margin-top:1px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.me-nuevo{flex:none;padding:3px 9px;border-radius:99px;background:#de431d;color:#fff;font:800 11.5px/1.35 var(--sa-ui)}
+.me-mensaje h3{margin-top:12px;font:800 18px/1.25 var(--sa-tit);letter-spacing:-.015em}
+.me-texto{margin-top:4px;font:500 15px/1.5 var(--sa-ui);white-space:pre-line;overflow-wrap:break-word}
+.me-mensaje>.sa-boton{margin-top:13px}
+.sa .sa-segmentos .me-cuenta{background:#de431d;color:#fff}

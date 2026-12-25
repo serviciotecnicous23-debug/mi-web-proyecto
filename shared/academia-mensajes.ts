@@ -4,7 +4,8 @@
 /** Lo más largo de un mensaje o un anuncio, y a cuántos alumnos se le escribe de una vez. */
 export const LIMITES_MENSAJE = { titulo: 120, texto: 2000, destinatarios: 1000, enlace: 300, diasProgramar: 60 } as const;
 
-export type TipoMensaje = "mensaje" | "recordatorio";
+/** «animo»: la palabra de ánimo que manda su mentor desde «Mis acompañados» (25-dic-2026). */
+export type TipoMensaje = "mensaje" | "recordatorio" | "animo";
 export type TipoAnuncio = "anuncio" | "aviso" | "celebracion";
 
 export const TIPOS_MENSAJE: readonly { id: TipoMensaje; nombre: string }[] = [
@@ -83,6 +84,21 @@ export const PLANTILLAS: readonly { id: string; nombre: string; tipo: TipoMensaj
   },
 ];
 
+/**
+ * Las palabras de ánimo que un mentor manda con un toque a quien acompaña (25-dic-2026): solo estas, ya escritas, con el
+ * nombre, la materia y los días de cada uno. Una al día por persona (HORAS_ENTRE_ANIMOS).
+ */
+export const PALABRAS_DE_ANIMO: readonly { id: string; titulo: string; texto: string }[] = [
+  { id: "te-espero", titulo: "Te espero de vuelta", texto: "Hola, {nombre}: hace {dias} que no te veo por la academia. Retoma {materia} con una lección corta. ¡Tú puedes!" },
+  { id: "vas-bien", titulo: "¡Vas muy bien!", texto: "Hola, {nombre}: veo cómo avanzas en {materia}. ¡Sigue así, una lección a la vez!" },
+  { id: "oro-por-ti", titulo: "Estoy orando por ti", texto: "Hola, {nombre}: estoy orando por ti y por tus estudios. Cuenta conmigo." },
+  { id: "te-felicito", titulo: "¡Te felicito!", texto: "Hola, {nombre}: te felicito por tu esfuerzo. ¡Qué alegría acompañarte!" },
+];
+/** Lo que espera un mentor para volver a escribirle a la misma persona: así no se vuelve una molestia. */
+export const HORAS_ENTRE_ANIMOS = 20;
+/** La que conviene proponer primero: a quien se detuvo, que vuelva; a quien estudia, que siga. */
+export const animoPara = (detenido: boolean): string => (detenido ? "te-espero" : "vas-bien");
+
 export type DatosParaRellenar = { nombre: string; materia: string | null; dias: number | null };
 
 /** Completa {nombre}, {materia} y {dias} con los datos de un alumno (lo demás queda tal cual). */
@@ -120,6 +136,9 @@ const CARGOS: Record<string, string> = {
   maestro_iglesia: "Maestro de tu iglesia",
 };
 export const cargoDe = (role: string | null | undefined): string => CARGOS[role ?? ""] ?? "Academia Avivando el Fuego";
+
+/** Cómo firma el mentor en la palabra de ánimo que manda. */
+export const CARGO_MENTOR = "Tu mentor";
 
 /** Un mensaje en la bandeja del alumno. */
 export type MensajeVista = { id: number; tipo: TipoMensaje; titulo: string; texto: string; de: string; cargo: string; fecha: string; leido: boolean };

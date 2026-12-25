@@ -3520,7 +3520,6 @@
 "Practica en {0} días distintos":"Practice on {0} different days",
 "Práctica guiada":"Guided practice",
 "Práctica ministerial":"Ministry practice",
-"Practica para ganar tus primeros logros.":"Practice to earn your first achievements.",
 "Practicante":"Practitioner",
 "Practicar cada semana las disciplinas con un plan sencillo y servir a otros.":"Practice the disciplines every week with a simple plan and serve others.",
 "Practicar el ministerio de la presencia con la escucha que acompaña.":"Practice the ministry of presence with accompanying listening.",
@@ -4748,4 +4747,13 @@
 "Ten hecha la práctica de todas las lecciones que terminaste, desde 3 lecciones.":"Have the practice done for every lesson you've finished, starting from 3 lessons.",
 "Termina dos lecciones con su práctica en un mismo día.":"Finish two lessons with their practice on the same day.",
 "Termina tu primera práctica.":"Finish your first practice.",
-"Traje: {0}":"Outfit: {0}"}
+"Traje: {0}":"Outfit: {0}",
+"¡Te felicito!":"Congratulations!",
+"¡Vas muy bien!":"You're doing great!",
+"Estoy orando por ti":"I'm praying for you",
+"Hola, {nombre}: estoy orando por ti y por tus estudios. Cuenta conmigo.":"Hi, {nombre}: I'm praying for you and for your studies. You can count on me.",
+"Hola, {nombre}: hace {dias} que no te veo por la academia. Retoma {materia} con una lección corta. ¡Tú puedes!":"Hi, {nombre}: I haven't seen you at the academy in {dias}. Pick {materia} back up with a short lesson. You can do it!",
+"Hola, {nombre}: te felicito por tu esfuerzo. ¡Qué alegría acompañarte!":"Hi, {nombre}: congratulations on your effort. It's a joy to walk alongside you!",
+"Hola, {nombre}: veo cómo avanzas en {materia}. ¡Sigue así, una lección a la vez!":"Hi, {nombre}: I can see how you're moving forward in {materia}. Keep it up, one lesson at a time!",
+"Te espero de vuelta":"I'm waiting for you to come back",
+"Tu mentor":"Your mentor"}

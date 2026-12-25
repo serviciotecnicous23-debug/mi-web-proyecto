@@ -1,29 +1,89 @@
-// El perfil de un estudiante en el cuadro de honor (server/academia-honor.ts): su puesto, sus números, los niveles que
-// cerró, su vitrina de insignias y sus medallas. Solo lo ven los estudiantes inscritos y la Administración; nunca muestra
-// el teléfono ni el correo.
+// El perfil de un estudiante en el cuadro de honor (server/academia-honor.ts; rediseñado el 25-dic-2026): su personaje, su
+// puesto, sus números, la vitrina de logros que eligió, las insignias de sus materias y los niveles que cerró. Solo lo ven
+// los estudiantes inscritos y la Administración; nunca muestra el teléfono, el correo ni las notas por partes.
 import { Link, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Crown, GraduationCap, Medal, Trophy } from "lucide-react";
+import { GraduationCap, Star, Trophy } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
 import { VitrinaInsignias } from "@/components/academia/insignias";
-import { ChipPrenda, FotoPersonaje, Personaje2D, TituloPersonaje, loQueLleva } from "@/components/academia/personaje2d";
-import { marcoDe } from "@shared/academia-personaje";
 import { MedallaLogro } from "@/components/academia/logros";
+import { ChipPrenda, Personaje2D, loQueLleva } from "@/components/academia/personaje2d";
+import { Volver } from "@/components/volver";
 import { nombreLogro } from "@shared/academia-logros";
 import type { PerfilHonor } from "@shared/academia-honor";
-import { Volver } from "@/components/volver";
+import { tituloDe } from "@shared/academia-personaje";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/mis-logros/logros.css";
+import "@/components/academia/notas/notas.css";
+import "@/components/academia/honor/honor.css";
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
-function Dato({ valor, texto, destacado = false }: { valor: string | number; texto: string; destacado?: boolean }) {
+function Portada({ p }: { p: PerfilHonor }) {
+  const aspecto = p.logros?.aspecto ?? null;
+  const vitrina = p.logros?.vitrina ?? [];
+  const logros = p.logros?.total ?? 0;
   return (
-    <div className={`rounded-2xl border p-3 text-center ${destacado ? "border-ac-oro/60 bg-ac-casi-f" : "border-border bg-card"}`}>
-      <p className={`text-2xl font-black tabular-nums ${destacado ? "text-ac-oro" : ""}`}>{valor}</p>
-      <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{texto}</p>
-    </div>
+    <header className="sa-hero lo-hero ho-perfil" data-nivel={Math.min(5, Math.max(1, p.nivel))}>
+      <div className="lo-yo">
+        <div className="lo-figura">
+          {aspecto ? (
+            <Personaje2D aspecto={aspecto} alto={190} llenar vivo sinFondo etiqueta={p.propio ? "Tu personaje de estudio" : "Su personaje de estudio"} />
+          ) : (
+            <span className="ho-inicial" aria-hidden>{p.nombre.charAt(0)}</span>
+          )}
+        </div>
+        <div className="lo-dice">
+          <h1 tabIndex={-1}>{p.nombre}{p.propio && <span className="ho-tu">Tú</span>}</h1>
+          {tituloDe(aspecto) && <strong className="ho-titulo-suyo">{tituloDe(aspecto)!.texto}</strong>}
+          <p>
+            <span className="block">{p.estatusTexto}</span>
+            <span className="block">{[p.pais, p.iglesia].filter(Boolean).join(" · ")}</span>
+          </p>
+          {p.puesto != null && (
+            <span className="ho-lugar" data-testid="perfil-puesto">
+              <Trophy aria-hidden />
+              <span>
+                <span>{`Puesto ${p.puesto} en la academia`}</span>
+                {p.puestoNivel != null && <small>{`Puesto ${p.puestoNivel} en el Nivel ${p.nivel}`}</small>}
+              </span>
+            </span>
+          )}
+          {p.propio && (
+            <Link href="/academia/personaje" className="sa-boton" data-tono="oro" data-testid={aspecto ? "perfil-cambiar-personaje" : "perfil-crear-personaje"}>
+              <span>{aspecto ? "Cambiar mi personaje" : "Crear mi personaje"}</span>
+            </Link>
+          )}
+        </div>
+      </div>
+      <ul className="no-cifras">
+        <li><b>{p.puntos}</b><span>puntos</span></li>
+        <li><b>{p.aprobadas ? p.promedio : "—"}</b><span>promedio</span></li>
+        <li><b>{p.aprobadas}</b><span>{p.aprobadas === 1 ? "materia" : "materias"}</span></li>
+        <li><b>{logros}</b><span>{logros === 1 ? "logro" : "logros"}</span></li>
+      </ul>
+      {(p.propio || vitrina.length > 0) && (
+        <section className="lo-vitrina" data-testid="perfil-logros" aria-labelledby="perfil-vitrina">
+          <div className="lo-vitrina-dice">
+            <h2 id="perfil-vitrina">{p.propio ? "Mi vitrina" : "Su vitrina"}</h2>
+            {p.propio && <Link href="/academia/logros" className="sa-boton" data-tono="vidrio"><span>{vitrina.length ? "Cambiar" : "Elegir mis logros"}</span></Link>}
+          </div>
+          {vitrina.length > 0 && (
+            <ul className="lo-estante">
+              {vitrina.map((v) => (
+                <li key={v.id} className="lo-puesto">
+                  <MedallaLogro id={v.id} rango={v.rango} tam={50} />
+                  <span>{nombreLogro(v.id, v.rango)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </header>
   );
 }
 
@@ -38,130 +98,38 @@ export default function AcademiaHonorAlumno() {
   useTituloAcademia(q.data ? `${q.data.nombre} · Cuadro de honor` : "Cuadro de honor");
   if (q.isLoading) return <Cargando />;
   const p = q.data;
+  const lleva = p?.logros?.aspecto ? loQueLleva(p.logros.aspecto) : [];
   return (
     <Layout>
-      <div className="max-w-xl mx-auto px-4 pt-5 pb-16" data-testid="honor-perfil">
-        <Volver a="/academia/cuadro-de-honor" texto="Cuadro de honor" />
+      <div className="sa max-w-6xl mx-auto px-4 pt-6 pb-14" data-testid="honor-perfil">
+        <div className="mb-3"><Volver a="/academia/cuadro-de-honor" texto="Cuadro de honor" /></div>
         {!p ? (
-          <p className="mt-6 rounded-3xl border border-border p-6 text-center">{q.error?.message ?? "No se encontró ese estudiante."}</p>
+          <p className="sa-vacio">{q.error?.message ?? "No se encontró ese estudiante."}</p>
         ) : (
           <>
-            <div className="mt-5 flex items-center gap-4">
-              {/* (v7) con su marco, el marco en vez del aro */}
-              {marcoDe(p.logros?.aspecto) ? (
-                <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={72} />
-              ) : (
-                <span className="shrink-0 rounded-full bg-[linear-gradient(135deg,#9161da,#6537b3)] p-[3px] shadow-lg">
-                  <FotoPersonaje aspecto={p.logros?.aspecto} nombre={p.nombre} tam={66} />
-                </span>
-              )}
-              <div className="min-w-0">
-                <h1 className="font-display text-2xl font-bold leading-tight">
-                  {p.nombre}
-                  {p.propio && <span className="ml-2 align-middle rounded-full bg-ac-pri text-white px-2 py-0.5 text-[11px] font-bold">Tú</span>}
-                </h1>
-                <TituloPersonaje aspecto={p.logros?.aspecto} className="text-sm" lineas={2} />
-                <p className="text-sm text-muted-foreground leading-snug">{p.estatusTexto}</p>
-                <p className="text-xs text-muted-foreground">{[p.pais, p.iglesia].filter(Boolean).join(" · ")}</p>
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">En la academia desde el {fecha(p.desde)}.</p>
-
-            {p.puesto != null && (
-              <div className="mt-4 rounded-3xl bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500] p-4 flex items-center gap-3 shadow-md" data-testid="perfil-puesto">
-                <Trophy className="w-9 h-9 shrink-0" />
-                <div>
-                  <p className="text-xl font-black leading-tight">Puesto {p.puesto} en la academia</p>
-                  {p.puestoNivel != null && <p className="text-sm font-semibold opacity-95">Puesto {p.puestoNivel} en el Nivel {p.nivel}</p>}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <Dato valor={p.puntos} texto="puntos de honor" destacado />
-              <Dato valor={p.aprobadas ? p.promedio : "—"} texto="promedio (sin extra)" />
-              <Dato valor={p.aprobadas} texto={p.aprobadas === 1 ? "materia aprobada" : "materias aprobadas"} />
-            </div>
-            {p.extra > 0 && (
-              <p className="mt-2 text-sm text-ac-casi-t flex items-center gap-1.5"><Crown className="w-4 h-4" /> +{p.extra} puntos extra ganados con los retos de dominio.</p>
-            )}
-
+            <Portada p={p} />
             {p.niveles.length > 0 && (
-              <section className="mt-6">
-                <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-ac-fuego" /> Niveles completos</h2>
-                <div className="flex flex-wrap gap-2">
+              <section aria-labelledby="perfil-niveles">
+                <div className="sa-titulo"><h2 id="perfil-niveles">Niveles completos</h2></div>
+                <ul className="ho-niveles">
                   {p.niveles.map((n) => (
-                    <span key={n.nivel} className={`rounded-full px-3 py-1 text-sm font-bold ${n.honores ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-muted"}`}>
-                      Nivel {n.nivel}{n.honores ? " · con honores" : ""}
-                    </span>
+                    <li key={n.nivel} data-nivel={n.nivel} data-honores={n.honores ? "" : undefined}>
+                      {n.honores ? <Star fill="currentColor" aria-hidden /> : <GraduationCap aria-hidden />}
+                      <span>{n.honores ? `Nivel ${n.nivel} con honores` : `Nivel ${n.nivel}`}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             )}
-
-            <div className="mt-6">
-              <VitrinaInsignias insignias={p.insignias} propio={p.propio} />
-            </div>
-
-            <section className="mt-2" data-testid="perfil-logros">
-              <h2 className="font-display text-xl font-bold mb-2 flex items-center gap-2"><Medal className="w-5 h-5 text-ac-fuego" /> {p.propio ? "Tu personaje y tus logros" : "Su personaje y sus logros"}</h2>
-              <div className="rounded-3xl border border-ac-oro/40 bg-ac-casi-f p-3 flex gap-3 items-center">
-                <span className="rounded-2xl overflow-hidden shadow-md shrink-0">
-                  <Personaje2D
-                    aspecto={p.logros?.aspecto}
-                    alto={230}
-                    ancho={142}
-                    girable
-                    etiqueta={p.propio ? "Tu personaje de estudio" : "Su personaje de estudio"}
-                  />
-                </span>
-                <div className="min-w-0 flex-1">
-                  {!p.logros || p.logros.total === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {p.propio ? "Practica para ganar tus primeros logros." : "Todavía no tiene logros."}
-                    </p>
-                  ) : (
-                    <>
-                      <p className="text-3xl font-black leading-none">{p.logros.total}</p>
-                      <p className="text-sm text-muted-foreground">{p.logros.total === 1 ? "logro ganado" : "logros ganados"}</p>
-                      {p.logros.vitrina.length > 0 && (
-                        <ul className="mt-3 grid gap-2">
-                          {p.logros.vitrina.map((v) => (
-                            <li key={v.id} className="flex items-center gap-2">
-                              <MedallaLogro id={v.id} rango={v.rango} tam={34} />
-                              <span className="text-[13px] font-bold leading-tight">{nombreLogro(v.id, v.rango)}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  )}
-                  {!p.logros?.aspecto && (
-                    <p className="mt-2 text-xs text-muted-foreground">{p.propio ? "Todavía no has creado tu personaje." : "Todavía no ha creado su personaje."}</p>
-                  )}
-                  {p.propio && !p.logros?.aspecto && (
-                    <Link href="/academia/personaje" className="ac-btn mt-2 flex w-full min-h-[44px] px-3 text-[13px]" data-testid="perfil-crear-personaje">
-                      Crear mi personaje
-                    </Link>
-                  )}
-                  {p.propio && (
-                    <Link href="/academia/logros" className="mt-3 inline-flex text-sm font-bold text-ac-casi-t underline">
-                      {p.logros?.vitrina.length ? "Cambiar mi vitrina" : "Ver mis logros"}
-                    </Link>
-                  )}
-                </div>
-              </div>
-              {p.logros?.aspecto && loQueLleva(p.logros.aspecto).length > 0 && (
-                <div className="mt-3" data-testid="perfil-lleva">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Colección</p>
-                  <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                    {loQueLleva(p.logros.aspecto).map((x) => (
-                      <ChipPrenda key={x.id} p={x} />
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
+            <div className="mt-8"><VitrinaInsignias insignias={p.insignias} propio={p.propio} /></div>
+            {lleva.length > 0 && (
+              <section data-testid="perfil-lleva" aria-labelledby="perfil-lleva">
+                <div className="sa-titulo"><h2 id="perfil-lleva">{p.propio ? "Mi colección" : "Su colección"}</h2></div>
+                <ul className="flex flex-wrap gap-1.5">{lleva.map((x) => <ChipPrenda key={x.id} p={x} />)}</ul>
+              </section>
+            )}
+            {p.extra > 0 && <p className="sa-ayuda !mt-7 text-center">{`Tiene ${p.extra} puntos extra ganados con los retos de dominio.`}</p>}
+            <p className={`sa-ayuda text-center ${p.extra > 0 ? "!mt-1" : "!mt-7"}`}>{`En la academia desde el ${fecha(p.desde)}.`}</p>
           </>
         )}
       </div>
