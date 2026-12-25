@@ -57,22 +57,25 @@ export function InsigniaEnmarcada({ i, grande = false, indice = 0 }: { i: Insign
 /** La vitrina: todas las insignias del alumno, de a dos por fila en el teléfono. */
 export function VitrinaInsignias({ insignias, propio = true }: { insignias: InsigniaMateria[]; propio?: boolean }) {
   return (
-    <section className="mb-8" data-testid="vitrina-insignias">
-      <div className="flex items-end justify-between gap-3 mb-1">
-        <h2 className="font-display text-2xl font-bold">{propio ? "Mi vitrina" : "Su vitrina"}</h2>
-        <span className="text-sm font-semibold text-muted-foreground">{insignias.length} {insignias.length === 1 ? "insignia" : "insignias"}</span>
+    <section data-testid="vitrina-insignias">
+      <div className="flex items-center justify-between gap-3 mb-1">
+        <h2 className="font-display text-[21px] leading-tight font-extrabold tracking-tight">{propio ? "Mi vitrina" : "Su vitrina"}</h2>
+        <span className="text-sm font-semibold text-muted-foreground">{insignias.length === 1 ? "1 insignia" : `${insignias.length} insignias`}</span>
       </div>
-      <p className="text-sm text-muted-foreground mb-4">
-        Cada materia aprobada deja su insignia, con la nota y la medalla. Los certificados quedan para los logros mayores: el nivel completo, la especialidad y la graduación.
+      <p className="text-[13.5px] leading-snug text-muted-foreground mb-3">
+        {propio ? "Cada materia que apruebas deja aquí su insignia. Los certificados son para los niveles y las especialidades." : "Cada materia aprobada deja su insignia, con la nota y la medalla."}
       </p>
       {insignias.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+        <p className="rounded-[22px] bg-ac-sup-2 p-5 text-center text-sm text-muted-foreground">
           {propio ? "Cuando apruebes tu primera materia, su insignia aparecerá aquí." : "Todavía no aprobó ninguna materia."}
         </p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {insignias.map((i, k) => (
-            <InsigniaEnmarcada key={i.materiaId} i={i} indice={k} />
+        // (en el teléfono, un estante que se desliza; así la página no crece con cada materia)
+        <div className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0" tabIndex={0} role="group" aria-label={propio ? "Mis insignias" : "Sus insignias"}>
+          {[...insignias].reverse().map((i, k) => (
+            <div key={i.materiaId} className="w-[158px] shrink-0 snap-start sm:w-auto">
+              <InsigniaEnmarcada i={i} indice={k} />
+            </div>
           ))}
         </div>
       )}

@@ -1,0 +1,136 @@
+/* «Mis notas» (25-dic-2026): el promedio y las cifras en la portada, cada materia con su nota por partes, cómo estudia y
+   lo último que hizo. El lenguaje común está en salon/salon.css. */
+.no-yo{display:flex;align-items:center;gap:15px;padding:16px 16px 12px}
+.no-yo .sa-aro b{display:block;font:900 30px/1 var(--sa-tit);letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums}
+.no-yo .sa-aro small{display:block;margin-top:3px;color:#ffffffd9;font:700 10.5px/1 var(--sa-ui);text-align:center}
+.no-yo p{color:#ffffffe0;font:600 12.5px/1.45 var(--sa-ui)}
+.no-yo strong{display:block;margin-top:2px;color:#fff;font:700 15px/1.3 var(--sa-tit)}
+.no-medallero{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.no-medallero li{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;border-radius:99px;background:#ffffff26;font:750 12.5px/1.2 var(--sa-ui)}
+.no-medallero .sa-medalla{width:20px;height:20px;box-shadow:inset 0 0 0 1.5px #ffffff80}
+.no-medallero .sa-medalla svg{width:11px;height:11px}
+.no-cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 9px;border-radius:20px;background:#ffffff1f}
+.no-cifras li{position:relative;padding:10px 3px 11px;text-align:center}
+.no-cifras li+li::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:1px;background:#ffffff33}
+.no-cifras b{display:block;font:850 19px/1.15 var(--sa-tit);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.no-cifras span{display:block;margin-top:1px;color:#ffffffd6;font:600 11.5px/1.25 var(--sa-ui)}
+.no-botones{display:flex;gap:8px;padding:10px 9px 11px}
+.no-botones a{display:inline-flex;flex:1;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;border-radius:15px;background:#ffffff26;color:#fff;font:750 13.5px/1.2 var(--sa-tit);transition:background .15s,transform .12s}
+.no-botones a:active{transform:translateY(1px)}
+.no-botones a[data-tono='oro']{background:linear-gradient(#ffdc8c,#ffbb48);color:#392042}
+.no-botones svg{width:17px;height:17px;flex:none}
+.sa .no-botones a:focus-visible{outline-color:#ffcf66}
+
+/* cada materia que cursa: su nota hasta ahora y lo que le toca */
+.no-curso{padding:14px 15px 15px}
+.no-curso>*+*{margin-top:13px}
+.no-lista{display:grid;gap:11px}
+.no-grupo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px 4px}
+.no-grupo h3{font:800 16px/1.25 var(--sa-tit);letter-spacing:-.01em}
+.no-grupo span{flex:none}
+.no-notas{padding:0 15px 5px}
+.no-notas>li+li{border-top:1px solid var(--sa-raya)}
+.no-nota{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 0;text-align:left;border-radius:12px}
+.no-nota>span:nth-child(2){flex:1;min-width:0}
+.no-nota b{display:block;font:700 14.5px/1.3 var(--sa-tit)}
+.no-nota small{display:block;margin-top:2px;color:var(--ac-texto-2);font:600 12px/1.35 var(--sa-ui)}
+.no-nota .sa-medalla{width:40px;height:40px;font-size:14.5px;box-shadow:inset 0 0 0 2px #ffffff80,0 2px 5px #2b1a4026}
+.no-nota>svg{width:19px;height:19px;flex:none;color:var(--ac-tenue);transition:rotate .2s}
+.no-nota[aria-expanded='true']>svg{rotate:180deg}
+.no-notas .sa-dentro{margin:0 0 12px}
+.no-partes{display:grid;gap:9px}
+.no-partes li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;font:650 13.5px/1.3 var(--sa-ui)}
+.no-partes li>span small{color:var(--ac-texto-2);font:600 12px/1 var(--sa-ui)}
+.no-partes li>b{font-weight:800;font-variant-numeric:tabular-nums}
+.no-partes li>i{grid-column:1/-1;height:7px;border-radius:9px;overflow:hidden;background:color-mix(in oklab,var(--niv) 17%,var(--ac-sup))}
+.no-partes li>i>em{display:block;height:100%;border-radius:9px;background:var(--niv)}
+/* la práctica de cada lección, en una fila de estrellas con su nota */
+.no-practicas{display:flex;flex-wrap:wrap;gap:6px}
+.no-practicas a{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:5px 11px;border-radius:12px;background:var(--ac-sup);font:700 13px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
+.no-practicas a small{color:var(--ac-texto-2);font:650 12px/1 var(--sa-ui)}
+.no-practicas a[data-floja]{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.no-practicas a[data-floja] small{color:inherit}
+.no-sub{margin-bottom:8px;font:750 13.5px/1.3 var(--sa-tit)}
+
+/* cómo estudio: por semana o por día */
+.no-estudio{padding:14px 15px 15px}
+.no-estudio-arriba{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.no-modo{display:inline-flex;flex:none;padding:3px;border-radius:13px;background:var(--ac-sup-2)}
+.no-modo button{min-height:36px;padding:5px 13px;border-radius:10px;color:var(--ac-texto-2);font:700 13px/1.2 var(--sa-ui)}
+.no-modo button[aria-pressed='true']{background:var(--ac-sup);color:var(--ac-texto);box-shadow:0 1px 3px #2b1a4033}
+.no-dice{min-width:0}
+.no-dice b{display:block;font:850 23px/1.15 var(--sa-tit);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.no-dice span{display:block;color:var(--ac-texto-2);font:600 12.5px/1.35 var(--sa-ui)}
+.no-barras{position:relative;display:flex;align-items:flex-end;gap:4px;height:128px;margin-top:16px;border-bottom:1.5px solid var(--sa-raya)}
+.no-barras button{display:flex;flex:1;align-items:flex-end;height:100%;border-radius:7px 7px 0 0;-webkit-tap-highlight-color:transparent}
+.no-barras button>i{display:block;width:100%;max-width:20px;margin-inline:auto;min-height:3px;border-radius:5px 5px 0 0;background:color-mix(in oklab,var(--ac-dato) 38%,var(--ac-sup));transition:background .15s}
+.no-barras button[data-vacia]>i{background:var(--ac-sup-2)}
+.no-barras button[data-vista]>i{background:var(--ac-dato)}
+.no-metalinea{position:absolute;inset-inline:0;border-top:1.5px dashed color-mix(in oklab,var(--ac-texto) 42%,transparent);pointer-events:none}
+.no-metalinea span{position:absolute;right:0;bottom:3px;padding:1px 6px;border-radius:6px;background:color-mix(in oklab,var(--ac-sup) 86%,transparent);color:var(--ac-texto-2);font:650 11px/1.3 var(--sa-ui)}
+.no-eje{display:flex;justify-content:space-between;margin-top:6px;color:var(--ac-texto-2);font:600 11.5px/1.3 var(--sa-ui)}
+.no-dias{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:16px}
+.no-dias>*{aspect-ratio:1;max-height:30px;border-radius:6px;background:var(--ac-sup-2)}
+.no-dias>[data-t='1']{background:color-mix(in oklab,var(--ac-dato) 28%,var(--ac-sup))}
+.no-dias>[data-t='2']{background:color-mix(in oklab,var(--ac-dato) 52%,var(--ac-sup))}
+.no-dias>[data-t='3']{background:color-mix(in oklab,var(--ac-dato) 76%,var(--ac-sup))}
+.no-dias>[data-t='4']{background:var(--ac-dato)}
+.no-dias>[data-fuera]{background:none}
+.no-dias>[data-vista]{outline:2.5px solid var(--ac-texto);outline-offset:1px}
+.no-escala{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:9px;color:var(--ac-texto-2);font:600 11.5px/1 var(--sa-ui)}
+.no-escala i{width:12px;height:12px;border-radius:4px;background:var(--ac-sup-2)}
+.no-escala i[data-t='1']{background:color-mix(in oklab,var(--ac-dato) 28%,var(--ac-sup))}
+.no-escala i[data-t='2']{background:color-mix(in oklab,var(--ac-dato) 52%,var(--ac-sup))}
+.no-escala i[data-t='3']{background:color-mix(in oklab,var(--ac-dato) 76%,var(--ac-sup))}
+.no-escala i[data-t='4']{background:var(--ac-dato)}
+.no-escala span:first-child{margin-right:3px}.no-escala span:last-child{margin-left:3px}
+.no-datos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.no-datos li{padding:9px 10px;border-radius:15px;background:var(--ac-sup-2)}
+.no-datos b{display:block;font:800 16.5px/1.2 var(--sa-tit);font-variant-numeric:tabular-nums}
+.no-datos span{display:block;margin-top:2px;color:var(--ac-texto-2);font:600 11.5px/1.3 var(--sa-ui)}
+
+/* lo que conviene reforzar */
+.no-reforzar>li{padding:13px 0}
+.no-reforzar>li+li{border-top:1px solid var(--sa-raya)}
+.no-reforzar b{display:block;font:750 15px/1.3 var(--sa-tit)}
+.no-reforzar p{margin-top:1px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.no-reforzar .sa-datos{margin-top:8px}
+.no-reforzar .no-hacer{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+/* mis niveles: por dónde voy y lo que recibí */
+.no-nivel{display:flex;align-items:center;gap:13px;min-height:66px;padding:9px 0}
+.no-nivel>span:nth-child(2){flex:1;min-width:0}
+.no-nivel .sa-aro b{font:850 13px/1 var(--sa-tit);font-variant-numeric:tabular-nums}
+.no-nivel .sa-aro svg.lucide{position:static;width:19px;height:19px;rotate:none;color:var(--niv)}
+.no-nivel strong{display:block;font:750 14.5px/1.3 var(--sa-tit)}
+.no-nivel small{display:block;margin-top:1px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.no-nivel[data-cerrado] strong{color:var(--ac-texto-2)}
+.no-nivel>svg{width:17px;height:17px;flex:none;color:var(--ac-tenue)}
+
+/* lo último que hice */
+.no-hechos{padding:6px 15px}
+.no-hechos li{display:flex;align-items:flex-start;gap:12px;padding:10px 0}
+.no-hechos li+li{border-top:1px solid var(--sa-raya)}
+.no-hechos i{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.no-hechos i svg{width:17px;height:17px}
+.no-hechos li[data-tipo='aprobada'] i{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.no-hechos li>span{flex:1;min-width:0;font:650 14px/1.35 var(--sa-ui)}
+.no-hechos small{display:block;margin-top:2px;color:var(--ac-texto-2);font:600 12px/1.35 var(--sa-ui)}
+.no-hechos em{flex:none;align-self:center;font:800 14px/1 var(--sa-tit);font-style:normal;font-variant-numeric:tabular-nums}
+.no-ficha{margin-top:28px;color:var(--ac-texto-2);font:500 13px/1.5 var(--sa-ui);text-align:center}
+.no-ficha p+p{margin-top:6px}
+@media(hover:hover){
+ .no-botones a:hover{background:#ffffff3b}
+ .no-botones a[data-tono='oro']:hover{filter:brightness(1.04)}
+ .no-nota:hover b,.no-nivel:is(a):hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+ .no-barras button:hover>i{background:color-mix(in oklab,var(--ac-dato) 70%,var(--ac-sup))}
+ .no-barras button[data-vista]:hover>i{background:var(--ac-dato)}
+}
+@media(min-width:760px){
+ .no-portada{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;column-gap:14px}
+ .no-yo{grid-row:span 2;padding:22px}
+ .no-yo strong{font-size:17px}
+ .no-cifras{margin:14px 14px 0 0}
+ .no-botones{padding:9px 14px 14px 0}
+ .no-grupo,.no-notas,.no-hechos,.no-curso,.no-estudio{padding-inline:20px}
+}
