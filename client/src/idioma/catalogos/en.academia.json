@@ -4477,7 +4477,6 @@
 "Un método para estudiar casos con la Biblia, cuatro casos tomados de situaciones comunes del ministerio y el plan de ministerio propio de cada alumno.":"A method for studying cases with the Bible, four cases drawn from common ministry situations, and each student's own ministry plan.",
 "Un método para estudiar casos y las partes de un plan de ministerio.":"A method for studying cases and the parts of a ministry plan.",
 "Un nivel se cierra con honores cuando el promedio de sus materias es de {0} o más.":"A level is completed with honors when the average of its courses is {0} or higher.",
-"Un nivel se cierra con todas sus materias aprobadas, el examen integral, los versículos de memoria que pide, el pacto en el Nivel 1 y las actividades que pide en la vida de la iglesia (sección 11). Las especialidades se abren al terminar el Nivel 2.":"A level is completed when all its courses are passed, along with the comprehensive exam, the memory verses it requires, the covenant in Level 1, and the activities it requires in the life of the church (section 11). Specializations open after Level 2 is completed.",
 "Un obrero humilde y diligente ante la Palabra, que no la tuerce y se deja corregir por ella.":"A humble and diligent worker before the Word, who does not twist it and lets himself be corrected by it.",
 "Un obrero que depende del Espíritu y en quien crece el fruto del Espíritu.":"A worker who depends on the Spirit and in whom the fruit of the Spirit grows.",
 "Un pasaje en tres pasos: lo que dice, lo que significa y lo que harás.":"A passage in three steps: what it says, what it means, and what you will do.",
@@ -4639,7 +4638,6 @@
 "Explora los niveles":"Explore the levels",
 "Abre un nivel para ver sus materias. Cada tarjeta te muestra el maestro y las lecciones que incluye.":"Open a level to see its courses. Each card shows the teacher and the number of lessons.",
 "Elige una especialidad":"Choose a specialization",
-"Puedes consultar las opciones desde ahora. Al terminar el segundo nivel podrás cursarlas.":"Explore the options now. You can start a specialization once you finish Level 2.",
 "Conoce la evaluación":"How grading works",
 "Aquí tienes los pasos de estudio, las calificaciones y los requisitos para obtener tu certificado.":"See the steps to follow, how grades work and what you need to earn your certificate.",
 "Tu próximo paso":"Your next step",
@@ -4709,4 +4707,5 @@
 "Estudio":"Study",
 "Misión":"Mission",
 "Radio":"Radio",
-"castaño":"brown"}
+"castaño":"brown",
+"Un nivel se cierra con todas sus materias aprobadas, el examen integral, los versículos de memoria que pide, el pacto en el Nivel 1 y las actividades que pide en la vida de la iglesia (sección 11). Las especialidades se abren al completar el Nivel 1, y sus materias avanzadas, al completar el Nivel 3.":"A level is completed when all its courses are passed, along with the comprehensive exam, the memory verses it requires, the covenant in Level 1, and the activities it requires in the life of the church (section 11). Specializations open when Level 1 is completed, and their advanced courses when Level 3 is completed."}

@@ -5,50 +5,20 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Award, Layers, PenLine, Send } from "lucide-react";
+import { ArrowRight, Award, PenLine, Send } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { loginUrl } from "@/lib/login-redirect";
 import { NOMBRE_ACADEMIA, medallaDe, type EspecialidadDetalle } from "@shared/academia-base";
-import { entregarTrabajo, useEspecialidad } from "@/components/academia/api";
+import { entregarTrabajo, useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
+import { AccesoEspecialidades, IconoEspecialidad, MateriasEspecialidad, nivelHecho } from "@/components/academia/especialidades";
 import { EscritaCorregida } from "@/components/academia/examen";
-import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
+import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
-import { FotoMaestro } from "@/components/academia/maestro-materia";
 
 const palabras = (t: string) => t.split(/\s+/).filter(Boolean).length;
-
-type Materia = EspecialidadDetalle["materias"][number];
-
-function TarjetaMateria({ m }: { m: Materia }) {
-  const contenido = (
-    <div className={`glass-card h-full p-4 flex flex-col gap-3 transition hover:-translate-y-0.5 ${m.estado === "en-preparacion" ? "opacity-75 hover:opacity-100" : ""}`} data-testid={`materia-${m.id}`}>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold leading-snug">{m.titulo}</h3>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {m.estado === "aprobada" && m.nota != null ? <NotaMedalla nota={m.nota} medalla={medallaDe(m.nota)} /> : null}
-          <FotoMaestro materia={m} />
-        </span>
-      </div>
-      {m.resumen && <p className="text-sm text-muted-foreground leading-6">{m.resumen}</p>}
-      <div className="mt-auto space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ChipEstado estado={m.estado} />
-          {m.lecciones > 0 && <span className="text-xs text-muted-foreground">{m.lecciones} lecciones</span>}
-          {m.avanzada && <span className="text-xs text-muted-foreground">Avanzada</span>}
-        </div>
-        {(m.estado === "en-curso" || m.estado === "aprobada") && m.lecciones > 0 && <BarraAvance valor={m.hechas} de={m.lecciones} etiqueta={`${m.hechas} de ${m.lecciones} lecciones`} />}
-        {m.estado !== "aprobada" && m.estado !== "en-preparacion" && m.requisitos.length > 0 && (
-          <p className="text-xs text-muted-foreground">Para inscribirte: {m.requisitos.join(" y ")}.</p>
-        )}
-      </div>
-    </div>
-  );
-  // también la que está en preparación: su página dice lo que viene y tiene «Avísame cuando abra»
-  return <Link href={`/academia/materia/${m.id}`} className="block h-full">{contenido}</Link>;
-}
 
 function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
   const qc = useQueryClient();
@@ -141,6 +111,9 @@ function TrabajoFinal({ d }: { d: EspecialidadDetalle }) {
 export default function AcademiaEspecialidad() {
   const { especialidadId } = useParams<{ especialidadId: string }>();
   const q = useEspecialidad(especialidadId);
+  // (las materias con su botón y su candado, del mismo estado que usan la portada y el catálogo)
+  const e = useAcademiaEstado().data;
+  const esp = e?.especialidades.find((x) => x.id === especialidadId);
   useTituloAcademia(q.data ? `Especialidad · ${q.data.nombre}` : "Especialidad");
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
@@ -161,15 +134,14 @@ export default function AcademiaEspecialidad() {
   return (
     <Layout>
       {d.vistaPrevia && <AvisoVistaPrevia />}
-      <div className="max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-8">
+      <div className="campus-pagina max-w-5xl mx-auto px-4 pt-6 pb-16 space-y-8">
         <Volver a="/academia" texto={NOMBRE_ACADEMIA} />
         <header>
           <p className="data-label text-ac-pri-texto">Especialidad</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Layers className="w-8 h-8 text-ac-fuego shrink-0" /> {d.nombre}</h1>
+          <h1 className="titulo-academia text-3xl md:text-4xl mt-1.5 flex items-center gap-3"><IconoEspecialidad id={d.id} /> {d.nombre}</h1>
           <p className="text-muted-foreground mt-2 max-w-3xl">{d.resumen}</p>
           <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-            Tiene {total} materias y un trabajo final. Se abre al terminar el Nivel 2 (las materias avanzadas piden el Nivel 3), cada materia da su certificado
-            y, con las {total} y el trabajo final aprobados, recibes el Certificado de Especialidad en {d.nombre}.
+            Tiene {total} materias y un trabajo final. Con las {total} y el trabajo final aprobados, recibes el Certificado de Especialidad en {d.nombre}.
           </p>
         </header>
 
@@ -203,9 +175,15 @@ export default function AcademiaEspecialidad() {
               <span className="text-sm text-muted-foreground">{listas < total ? `${listas} de ${total} materias abiertas` : `${total} materias y un trabajo final`}</span>
             )}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {d.materias.map((m) => <TarjetaMateria key={m.id} m={m} />)}
-          </div>
+          {e && esp ? (
+            <>
+              {/* (24-dic) quien no completó el Nivel 1 ve qué le falta; los demás, sus materias con el botón */}
+              {nivelHecho(e) < 1 && <AccesoEspecialidades e={e} />}
+              <MateriasEspecialidad e={e} materias={esp.materias} />
+            </>
+          ) : (
+            <div className="h-72 rounded-2xl bg-muted animate-pulse" aria-hidden />
+          )}
         </section>
 
         {d.trabajo ? (

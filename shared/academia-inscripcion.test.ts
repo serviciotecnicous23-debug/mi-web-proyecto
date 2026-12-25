@@ -91,7 +91,7 @@ test("el nombre de la cuenta se reparte en nombres y apellidos como sugerencia",
   assert.deepEqual(repartirNombre("Luis"), { nombres: "Luis", apellidos: "" });
 });
 
-test("los requisitos de cada materia: el Nivel 1 no pide nada; los demás, el nivel anterior", () => {
+test("los requisitos de cada materia: el Nivel 1 no pide nada; los demás, el nivel anterior; las especialidades, el Nivel 1", () => {
   const n1 = NIVELES[0].materias[0];
   const n2 = NIVELES[1].materias[0];
   const n4 = NIVELES[3].materias[0];
@@ -101,8 +101,8 @@ test("los requisitos de cada materia: el Nivel 1 no pide nada; los demás, el ni
   assert.deepEqual(requisitosMateria(n2, [1]), []);
   assert.ok(requisitosMateria(n4, [1, 2])[0].includes("Nivel 3"));
   const esp = ESPECIALIDADES[0].materias.find((m) => !m.avanzada)!;
-  assert.ok(requisitosMateria(esp, [1])[0].includes("Nivel 2"));
-  assert.deepEqual(requisitosMateria(esp, [1, 2]), []);
+  assert.ok(requisitosMateria(esp, [])[0].includes("Nivel 1"));
+  assert.deepEqual(requisitosMateria(esp, [1]), []);
   const avanzada = ESPECIALIDADES.flatMap((e) => e.materias).find((m) => m.avanzada);
   if (avanzada) assert.ok(requisitosMateria(avanzada, [1, 2])[0].includes("Nivel 3"));
 });

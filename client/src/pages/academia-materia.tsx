@@ -12,7 +12,7 @@ import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import {
   APRUEBA, ESCRITO_BREVE, MINI_PRUEBA, SUFICIENCIA, esLeccionPublica, examenDe, miniPruebasDe, parteEscrita, textoSegundos, tieneEscritoBreve,
   type MateriaDetalle,
-  listaConY,
+  listaConY, nivelQuePide,
 } from "@shared/academia-base";
 import {
   inscribirmeEnMateria, responderVersiculo, tiempoTexto, useMateria, versiculoEstudio, versiculoPractica, type VersiculoEstudio, type VersiculoPractica,
@@ -268,6 +268,8 @@ export default function AcademiaMateria() {
   const verLecciones = inscrito || d.docente;
   const primera = m.lecciones[0] && esLeccionPublica(m.nivel, 0) ? m.lecciones[0] : null;
   const aqui = `/academia/materia/${m.id}`;
+  // (24-dic) la que pide un nivel que todavía no completó: se dice arriba, y al inscribirse en la academia va a lo suyo
+  const cerrada = m.disponible && !inscrito && d.requisitos.length > 0;
 
   const inscribir = async () => {
     setInscribiendo(true);
@@ -299,7 +301,11 @@ export default function AcademiaMateria() {
           <h1 className="titulo-academia text-3xl md:text-4xl mt-2 mb-3" data-testid="materia-titulo">{m.titulo}</h1>
           <p className="text-lg text-muted-foreground max-w-3xl">{m.resumen}</p>
           <div className="flex flex-wrap items-center gap-3 mt-4">
-            <ChipEstado estado={d.estado} />
+            {cerrada ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"><Lock className="w-3 h-3" aria-hidden /> {`Se abre con el Nivel ${nivelQuePide(m)}`}</span>
+            ) : (
+              <ChipEstado estado={d.estado} />
+            )}
             {m.lecciones.length > 0 && <span className="text-sm text-muted-foreground">{m.lecciones.length} lecciones · unos {m.lecciones.reduce((a, l) => a + l.minutos, 0)} minutos</span>}
             {m.memoria && <span className="text-sm text-muted-foreground">Versículo: {m.memoria}</span>}
           </div>
@@ -355,15 +361,15 @@ export default function AcademiaMateria() {
             {m.disponible && !inscrito && (
               !d.conSesion ? (
                 <>
-                  <a href={registroUrl(enlaceInscripcion(aqui))}><Button size="lg" className="fire-btn-primary h-12" data-testid="materia-inscribirme-gratis">Inscribirme gratis <ArrowRight className="w-4 h-4 ml-2" /></Button></a>
+                  <a href={registroUrl(enlaceInscripcion(cerrada ? undefined : aqui))}><Button size="lg" className="fire-btn-primary h-12" data-testid="materia-inscribirme-gratis">Inscribirme gratis <ArrowRight className="w-4 h-4 ml-2" /></Button></a>
                   <a href={loginUrl(aqui)} className="inline-flex items-center min-h-12 px-1 font-semibold text-ac-pri-texto underline underline-offset-4" data-testid="materia-entrar">Ya tengo cuenta: entrar</a>
                 </>
               ) : !d.matriculado ? (
-                <Link href={enlaceInscripcion(aqui)}>
+                <Link href={enlaceInscripcion(cerrada ? undefined : aqui)}>
                   <Button size="lg" className="fire-btn-primary h-12" data-testid="materia-inscribirme-academia">Inscribirme en la academia <ArrowRight className="w-4 h-4 ml-2" /></Button>
                 </Link>
-              ) : (
-                <Button size="lg" className="fire-btn-primary h-12" onClick={inscribir} disabled={inscribiendo || d.requisitos.length > 0} data-testid="materia-inscribirme">
+              ) : cerrada ? null : (
+                <Button size="lg" className="fire-btn-primary h-12" onClick={inscribir} disabled={inscribiendo} data-testid="materia-inscribirme">
                   {inscribiendo ? "Inscribiendo…" : "Inscribirme en esta materia"}
                 </Button>
               )
@@ -374,11 +380,14 @@ export default function AcademiaMateria() {
               </Link>
             )}
           </div>
-          {m.disponible && !inscrito && d.conSesion && !d.matriculado && (
+          {m.disponible && !inscrito && d.conSesion && !d.matriculado && !cerrada && (
             <p className="text-sm text-muted-foreground mt-3 max-w-2xl">Primero te inscribes en la academia (unos 2 minutos) y después, aquí mismo, en la materia. Ambas quedan aprobadas al instante.</p>
           )}
-          {m.disponible && !inscrito && d.requisitos.length > 0 && d.matriculado && (
-            <p className="text-sm text-ac-pri-texto mt-3">Para inscribirte te falta {d.requisitos.join(" y ")}.</p>
+          {cerrada && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-border bg-background/70 px-4 py-2.5" data-testid="materia-cerrada">
+              <p className="flex items-center gap-2 text-sm font-semibold"><Lock className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden /> <span>{d.matriculado ? `Para inscribirte te falta ${d.requisitos.join(" y ")}.` : `Esta materia se abre al ${d.requisitos.join(" y ")}. Empieza por el Nivel 1.`}</span></p>
+              {d.matriculado && <Link href={`/academia/nivel/${nivelQuePide(m)}`} className="inline-flex items-center gap-1 min-h-11 text-sm font-semibold text-ac-pri-texto underline underline-offset-4">Ver lo que me falta <ArrowRight className="w-4 h-4" /></Link>}
+            </div>
           )}
           {aviso && <p className="text-sm text-ac-pri-texto mt-3" role="alert">{aviso}</p>}
           {inscrito && d.inscrita && <p className="text-xs text-muted-foreground mt-3" data-testid="materia-inscrita-desde">Inscrito desde el {fechaLarga(d.inscrita)}.</p>}

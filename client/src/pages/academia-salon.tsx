@@ -33,6 +33,7 @@ import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { TarjetaMisLogros } from "@/components/academia/logros";
 import { FotoPersonaje } from "@/components/academia/personaje2d";
 import { MenuAcademia } from "@/components/academia/menu-academia";
+import { PuertaEspecialidades } from "@/components/academia/especialidades";
 import { MapaDeNiveles, nivelActual } from "@/components/academia/salon/mapa-niveles";
 import { MateriaPrincipal } from "@/components/academia/salon/materia-principal";
 import { MisMaterias } from "@/components/academia/salon/mis-materias";
@@ -199,9 +200,8 @@ function MiCamino({ e }: { e: AcademiaEstado }) {
           </Link>
         );
       })}
-      <Link href="/academia/catalogo?ver=especialidades" className="mt-2 inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-ac-pri-texto hover:underline" data-testid="salon-especialidades">
-        <Layers className="w-4 h-4" /> {`Ver las ${e.especialidades.length} especialidades`}
-      </Link>
+      {/* (24-dic) abiertas desde que completa el Nivel 1: se inscribe él mismo en las que quiera */}
+      <PuertaEspecialidades e={e} />
     </section>
   );
 }

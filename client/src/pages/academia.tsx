@@ -14,15 +14,16 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { loginUrl, registroUrl } from "@/lib/login-redirect";
-import { APRUEBA, HONORES, LEMA, NOMBRE_ACADEMIA, PACTOS, type AcademiaEstado, type MateriaResumen } from "@shared/academia-base";
+import { APRUEBA, HONORES, LEMA, NOMBRE_ACADEMIA, PACTOS, type AcademiaEstado } from "@shared/academia-base";
 import { FotoActor } from "@/components/academia/actor";
 import { pedirMateria, useAcademiaEstado } from "@/components/academia/api";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
+import { BotonMateria, estaInscrito } from "@/components/academia/boton-materia";
 import { BuscarAcademia } from "@/components/academia/buscar-academia";
 import { GuiaCampus, PatioAcademia } from "@/components/academia/campus";
 import { EmblemaAcademia } from "@/components/academia/emblema";
+import { ListaEspecialidades } from "@/components/academia/especialidades";
 import { IconoCampus } from "@/components/academia/iconos-campus";
-import { useInscribirme } from "@/components/academia/inscribir-materia";
 import { FichaMateria, GuiaDice } from "@/components/academia/materia-a-la-vista";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
 import { PestanasClases } from "@/components/academia/pestanas-clases";
@@ -30,19 +31,6 @@ import { nivelActual, nivelCerrado } from "@/components/academia/salon/mapa-nive
 import { AvisoVistaPrevia, BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 
 type Nivel = AcademiaEstado["niveles"][number];
-
-const estaInscrito = (e: AcademiaEstado) => !!e.matricula && !!e.ficha;
-
-/** El botón de una materia: inscribirse (si faltan la cuenta o la ficha, pasa por ahí y vuelve a esta materia) o seguirla. */
-function BotonMateria({ m, e }: { m: MateriaResumen; e: AcademiaEstado }) {
-  const { inscribir, ocupada } = useInscribirme();
-  const materia = `/academia/materia/${m.id}`;
-  const datos = { className: "campus-inscribir", "data-testid": `materia-inscribirme-${m.id}` };
-  if (m.estado === "en-curso" || m.estado === "aprobada") return <Link href={materia} {...datos}>{m.estado === "en-curso" ? "Seguir" : "Ver"}</Link>;
-  if (!e.conSesion) return <a href={registroUrl(enlaceInscripcion(materia))} {...datos}>Inscribirme</a>;
-  if (!estaInscrito(e)) return <Link href={enlaceInscripcion(materia)} {...datos}>Inscribirme</Link>;
-  return <button type="button" onClick={() => void inscribir(m, true)} disabled={!!ocupada} {...datos}>{ocupada ? "Inscribiendo…" : "Inscribirme"}</button>;
-}
 
 /** El título de cada parte de la portada. */
 function Seccion({ id, antetitulo, titulo, texto, children, className = "" }: { id?: string; antetitulo: string; titulo: string; texto?: string; children: ReactNode; className?: string }) {
@@ -153,62 +141,19 @@ function NivelPlegable({ n, e, abiertoAlInicio }: { n: Nivel; e: AcademiaEstado;
 }
 
 function Especialidades({ e }: { e: AcademiaEstado }) {
-  const conSesion = e.conSesion;
   const [abierto, setAbierto] = useState(false);
   return (
     <Seccion
       id="especialidades"
-      antetitulo="Sin límite"
+      antetitulo="Desde que completas el Nivel 1"
       titulo="Especialidades"
-      texto="Se abren al terminar el Nivel 2 y puedes sacar todas las que quieras. Cada una tiene 5 materias y un trabajo final, y da su certificado de especialidad."
+      texto="Al completar el Nivel 1 te inscribes en las que quieras, sin límite; solo las materias avanzadas piden el Nivel 3. Cada especialidad tiene 5 materias y un trabajo final, y da su certificado."
     >
       <Button variant="outline" onClick={() => setAbierto(!abierto)} aria-expanded={abierto} data-guia="especialidades" data-testid="especialidades-abrir">
         <Layers className="w-4 h-4 mr-1.5" /> {abierto ? "Ocultar las especialidades" : `Ver las ${e.especialidades.length} especialidades`}
         <ChevronDown className={`w-4 h-4 ml-1.5 transition ${abierto ? "rotate-180" : ""}`} />
       </Button>
-      {abierto && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-5">
-          {e.especialidades.map((esp) => {
-            const listas = esp.materias.filter((m) => m.estado !== "en-preparacion").length;
-            const aprobadasEsp = esp.materias.filter((m) => m.estado === "aprobada").length;
-            const empezadas = esp.materias.filter((m) => m.estado === "aprobada" || m.estado === "en-curso").length;
-            return (
-              <div key={esp.id} className="glass-card p-4" data-testid={`especialidad-${esp.id}`}>
-                <div className="flex items-center gap-2 mb-1"><Layers className="w-4 h-4 text-ac-fuego" /><h3 className="font-semibold">{esp.nombre}</h3></div>
-                <p className="text-sm text-muted-foreground mb-3">{esp.resumen}</p>
-                <ul className="space-y-1.5">
-                  {esp.materias.map((m) => (
-                    <li key={m.id} className="text-sm flex items-start gap-1.5">
-                      <span className="text-ac-fuego mt-1">•</span>
-                      <Link href={`/academia/materia/${m.id}`} className="min-w-0 hover:underline underline-offset-2" data-testid={`materia-${m.id}`}>
-                        <span className={m.estado === "en-preparacion" ? "" : "font-medium"}>{m.titulo}</span>
-                        {m.avanzada ? <span className="text-xs text-muted-foreground"> · avanzada</span> : null}{" "}
-                        {m.estado !== "en-preparacion" && <ChipEstado estado={m.estado} />}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  {!listas ? (
-                    <ChipEstado estado="en-preparacion" />
-                  ) : conSesion && empezadas ? (
-                    <span className="text-xs text-muted-foreground">{aprobadasEsp} de {esp.materias.length} materias aprobadas</span>
-                  ) : listas < esp.materias.length ? (
-                    <span className="text-xs text-muted-foreground">{listas} de {esp.materias.length} materias abiertas</span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">{esp.materias.length} materias y un trabajo final</span>
-                  )}
-                  {listas > 0 && (
-                    <Link href={`/academia/especialidad/${esp.id}`} className="text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2 inline-flex items-center gap-1" data-testid={`especialidad-ver-${esp.id}`}>
-                      Ver la especialidad <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  )}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {abierto && <div className="mt-5"><ListaEspecialidades e={e} /></div>}
     </Seccion>
   );
 }
@@ -326,7 +271,7 @@ const PASOS = [
   { icon: ListChecks, titulo: "Prácticas", texto: "Cada lección trae su práctica, con la respuesta al instante. Cuenta en tu nota, vale tu mejor intento, y lo que falles lo corriges con tu tutor." },
   { icon: Star, titulo: "Versículo de memoria", texto: "Uno por materia, para guardarlo en el corazón. También cuenta en tu nota." },
   { icon: PenLine, titulo: "Examen final", texto: "Parte objetiva con reloj y parte escrita desde el celular, con corrección automática." },
-  { icon: Award, titulo: "Certificado", texto: "Cada materia aprobada da su certificado; cada nivel, su diploma, y cada especialidad, su certificado de especialidad." },
+  { icon: Award, titulo: "Certificado", texto: "Cada materia aprobada te da su insignia. Cada nivel completo y cada especialidad te dan su certificado o su diploma." },
 ];
 
 export default function AcademiaPage() {

@@ -29,7 +29,7 @@ Academia Avivando el Fuego
 ├── Etapa 1 · Raíces (Colosenses 2:7) ....... Nivel 1 Fundamentos de la fe · Nivel 2 Discipulado
 ├── Etapa 2 · Servicio (Efesios 4:12) ....... Nivel 3 Formación de obreros
 ├── Etapa 3 · Ministerio (2 Timoteo 2:2) .... Nivel 4 Teología ministerial · Nivel 5 Liderazgo y docencia
-└── Especialidades (desde el Nivel 2) ....... 12 especialidades de 5 materias; se pueden sacar todas
+└── Especialidades (desde el Nivel 1) ....... 12 especialidades de 5 materias; se pueden sacar todas
 ```
 
 **La base bíblica:**
@@ -446,8 +446,11 @@ admisión con campos propios y, después, la matriculación en cada curso desde 
 - **En cada materia:** su página muestra primero la **presentación** (lo que se aprende, con los objetivos del sílabo;
   cómo es; cómo se evalúa; para quién es y lo que se recibe) y el botón «Inscribirme en esta materia». La fila de
   `academia_materias` es la inscripción (`inicio_at` es la fecha); lo que ya estaba en curso cuenta como inscrito.
-  - Requisitos (`requisitosMateria`): el Nivel 1 no pide nada; cada nivel pide el anterior completo; las
-    especialidades, el Nivel 2, y las avanzadas, el 3.
+  - Requisitos (`requisitosMateria`, con `nivelQuePide`): el Nivel 1 no pide nada; cada nivel pide el anterior completo;
+    las especialidades, el Nivel 1, y sus materias avanzadas, el 3. **Nada es por invitación** (Luis, 24-dic-2026: «que
+    todas las personas, después del primer nivel, puedan acceder a las especialidades que quieran»). Hasta ese día las
+    especialidades pedían el Nivel 2. Las páginas usan la misma cuenta (`nivelQueFalta`, `components/academia/
+    especialidades.tsx`): lo cerrado se ve con su candado y con el nivel que lo abre.
   - Se recomienda llevar una o dos materias a la vez, sin tope.
 
 **Los candados de la inscripción:**
@@ -803,6 +806,11 @@ La nota automática vale mientras quien tenga el cargo no la cambie.
 - **La página de la especialidad:** sus cinco materias con el avance del alumno (estado, lecciones, nota y lo que pide
   cada una para inscribirse), el trabajo final y el certificado. La portada y la página de cada materia de la
   especialidad llevan a ella.
+- **Dónde se eligen** (24-dic-2026): la misma lista plegable de las doce (`ListaEspecialidades`) está en la portada de la
+  academia y en el catálogo (`/academia/catalogo?ver=especialidades`), y el salón la abre desde «Mi camino» («Estudia
+  una especialidad»). Cada una dice cuántas materias tiene abiertas el alumno; adentro van primero las que ya puede
+  estudiar, con su botón «Inscribirme», y después las que se abren con el Nivel 3, con su candado. Al completar el
+  Nivel 1 (y el 3), la página del nivel dice «Ya se abrió para ti» y lleva a ellas.
 - **El trabajo final** (`server/academia/trabajos.ts`, solo servidor): una consigna por especialidad que une sus cinco
   materias, con su clave de tipo «trabajo» (300 a 1.200 palabras, `ESCRITA.trabajo`). Se publica cuando la especialidad
   tiene sus cinco materias listas. Se entrega con las cinco aprobadas, sin reloj; lo que no llega a 300 palabras o pasa
@@ -998,7 +1006,9 @@ estabas, sino que a veces te manda al inicio»):**
   las páginas `client/src/pages/academia-mini.tsx` y `academia-escrito.tsx` (la revisión de una escrita es
   `EscritaCorregida`, en `examen.tsx`).
 - `server/academia-especialidad.ts` y `server/academia/trabajos.ts`: la página de cada especialidad, el trabajo final
-  (con su clave, solo servidor) y el certificado de especialidad; la página `client/src/pages/academia-especialidad.tsx`.
+  (con su clave, solo servidor) y el certificado de especialidad; la página `client/src/pages/academia-especialidad.tsx`
+  y la lista de las doce, `client/src/components/academia/especialidades.tsx` (el botón de cada materia, en
+  `boton-materia.tsx`, es el mismo de la portada).
 - `server/academia-suficiencia.ts`, `server/academia-diagnostico.ts` y `server/academia-versiculos.ts`: la suficiencia,
   la prueba diagnóstica y el repaso espaciado (fase A4). `server/academia-orden.ts`: el reparto de la respuesta
   correcta en el repaso y los exámenes, con su prueba. `shared/academia-declaracion.ts`: la declaración de fe.
