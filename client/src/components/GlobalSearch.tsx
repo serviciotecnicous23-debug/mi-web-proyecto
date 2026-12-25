@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { isAdminRole } from "@/lib/utils";
+import { veVistaPrevia } from "@shared/academia-acceso";
+import { contiene } from "@shared/buscar-texto";
 import {
   CommandDialog,
   CommandEmpty,
@@ -32,6 +35,8 @@ import {
   HeartHandshake,
   NotebookPen,
   BadgeCheck,
+  MailPlus,
+  ShieldCheck,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,6 +88,16 @@ const MEMBER_NAV_ITEMS = [
   { label: "Mensajes", href: "/mensajes", icon: MessageSquare, category: "Comunidad" },
 ];
 
+// Lo de la Administración (24-dic): «correos» o «alumnos» llevan directo a su ventana
+const ADMIN_NAV_ITEMS = [
+  { label: "Panel de administración", href: "/admin", icon: ShieldCheck, category: "Administración" },
+  { label: "Solicitudes de cuentas", href: "/admin?tab=pending", icon: Users, category: "Administración" },
+  { label: "Miembros", href: "/admin?tab=users", icon: Users, category: "Administración" },
+  { label: "Correos listos", href: "/admin?tab=correos", icon: MailPlus, category: "Administración" },
+];
+// La academia la administra solo el Administrador; los maestros y los líderes ven el avance desde su panel
+const alumnosDe = (panel: string) => ({ label: "Alumnos de la academia: tabla y seguimiento", href: `${panel}?tab=alumnos`, icon: GraduationCap, category: "Administración" });
+
 interface SearchResult {
   id: number;
   type: "course" | "event" | "library" | "sermon" | "post" | "materia";
@@ -110,12 +125,15 @@ export function GlobalSearch() {
   const academia = useAcademiaVisible();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Build nav items based on auth state
+  // Build nav items based on auth state (una cuenta sin aprobar no tiene todavía las funciones de su rol)
+  const rol = user?.isActive ? user.role : "";
   const NAV_ITEMS = [
     ...PUBLIC_NAV_ITEMS,
     ...(academia ? ACADEMIA_NAV_ITEMS : []),
     ...(user ? MEMBER_NAV_ITEMS : []),
     ...(user && academia ? ACADEMIA_MIEMBRO_NAV_ITEMS : []),
+    ...(isAdminRole(rol) ? ADMIN_NAV_ITEMS : []),
+    ...(rol === "admin" ? [alumnosDe("/admin/academia")] : veVistaPrevia(rol) ? [alumnosDe("/maestro/academia")] : []),
   ];
 
   // ⌘K / Ctrl+K shortcut
@@ -161,14 +179,14 @@ export function GlobalSearch() {
     setOpen(false);
     setQuery("");
     setResults([]);
-    navigate(href);
+    // la misma página con otra pestaña («/admin?tab=correos» desde /admin) lee su dirección al abrir
+    if (href.includes("?") && href.split("?")[0] === window.location.pathname) window.location.assign(href);
+    else navigate(href);
   }
 
   // Filter nav items based on query
   const filteredNav = query.length > 0
-    ? NAV_ITEMS.filter((item) =>
-        item.label.toLowerCase().includes(query.toLowerCase())
-      )
+    ? NAV_ITEMS.filter((item) => contiene(query, item.label))
     : NAV_ITEMS;
 
   // Group nav items by category

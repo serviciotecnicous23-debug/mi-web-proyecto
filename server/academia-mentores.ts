@@ -9,6 +9,7 @@
 import type { Express, Request } from "express";
 import { pool } from "./db";
 import { ROLES } from "@shared/roles";
+import { llano, patronLlano } from "./parecido";
 import { DIAS_DETENIDO_MENTOR, type Acompanado, type MisAcompanados } from "@shared/academia-escuela";
 import { accesoDe, avisarA, frenar, MENSAJE_CERRADA } from "./academia-comun";
 import { avancesPorAlumno, filasDe, permisoDe } from "./academia-direccion";
@@ -68,9 +69,8 @@ export function registerAcademiaMentoresRoutes(app: Express) {
       if (!p) return;
       const q = typeof req.query.q === "string" ? req.query.q.replace(/\s+/g, " ").trim().slice(0, 60) : "";
       if (q.length < 2) return res.json({ personas: [] });
-      const patron = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      const params: unknown[] = [patron];
-      let donde = `u.is_active AND NOT u.pendiente_revision AND (u.display_name ILIKE $1 OR u.username ILIKE $1)`;
+      const params: unknown[] = [patronLlano(q)];
+      let donde = `u.is_active AND NOT u.pendiente_revision AND (${llano("u.display_name")} LIKE $1 OR ${llano("u.username")} LIKE $1)`;
       if (p.alcance === "iglesia") {
         if (!p.iglesiaId) return res.json({ personas: [] });
         params.push(p.iglesiaId);

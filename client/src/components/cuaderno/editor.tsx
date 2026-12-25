@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { bloque, citaEscrita, type BloqueCuaderno, type NotaCompleta, type TipoBloque } from "@shared/cuaderno";
 import { citaVisible } from "@shared/citas";
+import { contiene } from "@shared/buscar-texto";
 import { useNotaEditable, type EstadoGuardado } from "./api";
 import { TextoCuaderno, TextoDeCita, fondoDeColor, type AlAbrirCita } from "./texto";
 
@@ -596,7 +597,7 @@ function BloqueEditable({ b, numero, enfocado, ayuda, soloLeer, alEnfocar, alCam
       {cuerpo}
       {menuBarra && (
         <div className="absolute left-0 top-full z-30 mt-1 w-64 max-w-[85vw] rounded-xl border bg-popover p-1 shadow-lg" role="listbox" aria-label="Elegir el estilo del renglón">
-          {TIPOS.filter((x) => !filtro || x.nombre.toLowerCase().includes(filtro)).map((x) => (
+          {TIPOS.filter((x) => contiene(filtro, x.nombre)).map((x) => (
             <button
               key={x.t}
               type="button"

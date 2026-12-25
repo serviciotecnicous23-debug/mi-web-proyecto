@@ -66,7 +66,8 @@ import {
   auditLog, type AuditLog,
   memberProgress, type MemberProgressEntry,
 } from "@shared/schema";
-import { eq, desc, asc, and, ilike, or, sql, inArray, ne, lt } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, inArray, ne, lt } from "drizzle-orm";
+import { parecido } from "./parecido";
 
 /** Lo que cuelga de un curso y solo su maestro o la administración pueden cambiar. */
 export type CourseChildKind = "session" | "material" | "announcement" | "schedule";
@@ -864,8 +865,8 @@ export class DatabaseStorage implements IStorage {
     if (query) {
       conditions.push(
         or(
-          ilike(courses.title, `%${query}%`),
-          ilike(courses.description, `%${query}%`),
+          parecido(courses.title, query),
+          parecido(courses.description, query),
         )!
       );
     }
@@ -1780,7 +1781,7 @@ export class DatabaseStorage implements IStorage {
   async listLibraryResources(category?: string, search?: string): Promise<(LibraryResource & { user: { username: string; displayName: string | null }; likeCount: number })[]> {
     const conditions: any[] = [];
     if (category && category !== "all") conditions.push(eq(libraryResources.category, category));
-    if (search) conditions.push(or(ilike(libraryResources.title, `%${search}%`), ilike(libraryResources.description, `%${search}%`)));
+    if (search) conditions.push(or(parecido(libraryResources.title, search), parecido(libraryResources.description, search)));
 
     const query = db
       .select({
@@ -2504,7 +2505,7 @@ export class DatabaseStorage implements IStorage {
     if (filters?.category) conditions.push(eq(sermons.category, filters.category));
     if (filters?.preacherId) conditions.push(eq(sermons.preacherId, filters.preacherId));
     if (filters?.series) conditions.push(eq(sermons.seriesName, filters.series));
-    if (filters?.search) conditions.push(or(ilike(sermons.title, `%${filters.search}%`), ilike(sermons.description, `%${filters.search}%`)));
+    if (filters?.search) conditions.push(or(parecido(sermons.title, filters.search), parecido(sermons.description, filters.search)));
     return db.select().from(sermons).where(and(...conditions)).orderBy(desc(sermons.sermonDate));
   }
 
@@ -2850,7 +2851,7 @@ export class DatabaseStorage implements IStorage {
 
   async searchUsersForFriends(userId: number, query: string): Promise<any[]> {
     if (!query || query.trim().length === 0) return [];
-    const q = `%${query.trim()}%`;
+    const q = query.trim();
     const foundUsers = await db
       .select({
         id: users.id,
@@ -2865,8 +2866,8 @@ export class DatabaseStorage implements IStorage {
           eq(users.isActive, true),
           eq(users.pendienteRevision, false),
           or(
-            ilike(users.username, q),
-            ilike(users.displayName, q)
+            parecido(users.username, q),
+            parecido(users.displayName, q)
           )
         )
       )

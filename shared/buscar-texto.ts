@@ -6,6 +6,15 @@ export function normalizar(t: string): string {
   return t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+/**
+ * ¿Está lo que se escribió en alguno de los textos, sin importar tildes ni mayúsculas? («jose» encuentra a «José».) Sin
+ * nada escrito, sí. Es la búsqueda de las listas de personas, cursos e iglesias; en la base, server/parecido.ts.
+ */
+export function contiene(busqueda: string, ...textos: (string | null | undefined)[]): boolean {
+  const q = normalizar(busqueda).trim();
+  return !q || textos.some((t) => !!t && normalizar(t).includes(q));
+}
+
 // Las palabras que están en casi todo («la», «de»…): no se buscan ni se marcan, salvo que no se haya escrito otra cosa.
 const VACIAS = new Set([
   "de", "la", "el", "los", "las", "del", "al", "en", "un", "una", "unos", "unas", "por", "con", "para", "que", "mi", "mis", "su", "sus",

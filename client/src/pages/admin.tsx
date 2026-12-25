@@ -66,6 +66,7 @@ import { format } from "date-fns";
 import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
+import { contiene } from "@shared/buscar-texto";
 import { CifrasGenerales, LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
 
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
@@ -807,11 +808,7 @@ export default function AdminDashboard() {
     return !filtroEtapa || (!!p && !p.administra && (filtroEtapa === "sin-verificar" ? !p.verificada && !!p.correo : p.etapa === filtroEtapa));
   };
   const filteredUsers = users?.filter((u: any) => cumpleEtapa(u.id)).filter(
-    (u: any) =>
-      u.username.toLowerCase().includes(search.toLowerCase()) ||
-      (u.displayName && u.displayName.toLowerCase().includes(search.toLowerCase())) ||
-      (u.email && u.email.toLowerCase().includes(search.toLowerCase())) ||
-      (u.phone && u.phone.includes(search))
+    (u: any) => contiene(search, u.username, u.displayName, u.email, u.phone)
   );
 
   function openNewEventDialog() {
