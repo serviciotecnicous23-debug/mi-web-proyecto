@@ -1,0 +1,57 @@
+/* El reglamento y la declaración de fe (25-dic-2026): la portada, lo esencial en cifras, el código de honor y cada parte
+   plegada. El lenguaje común está en salon/salon.css. */
+.dc-pagina{max-width:760px;margin-inline:auto;padding:24px 16px 72px}
+.dc-hero{margin-top:14px;padding:18px 17px 18px}
+.sa .dc-hero .sa-ante{display:block}
+.sa .dc-hero h1{margin-top:4px;font-size:27px;line-height:1.12}
+.dc-hero>p{margin-top:10px;color:#ffffffeb;font:500 15px/1.5 var(--sa-ui)}
+.dc-hero blockquote{margin-top:12px;padding-left:12px;border-left:3px solid #ffd27a;font:italic 500 15.5px/1.45 var(--font-ac-lectura)}
+.dc-hero blockquote cite{display:block;margin-top:2px;color:#ffe9b8;font:700 12.5px/1.4 var(--sa-ui);font-style:normal}
+.dc-hero .sa-datos{margin-top:13px}
+.dc-hero .sa-chip{background:#ffffff29;color:#fff}
+
+/* lo esencial en cifras */
+.dc-cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dc-cifras li{padding:13px 14px 14px;border-radius:22px;background:var(--ac-sup);box-shadow:var(--sa-sombra)}
+.dc-cifras strong{display:block;color:var(--niv);font:900 29px/1 var(--sa-tit);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dc-cifras span{display:block;margin-top:6px;color:var(--ac-texto-2);font:600 13.5px/1.35 var(--sa-ui)}
+
+/* el código de honor */
+.dc-honor{position:relative;margin-top:22px;padding:18px 17px;overflow:hidden;background:linear-gradient(140deg,var(--ac-casi-f),var(--ac-sup) 74%)}
+.dc-honor h2{display:flex;align-items:center;gap:10px;font:800 18px/1.25 var(--sa-tit)}
+.dc-honor h2 svg{width:23px;height:23px;flex:none;color:var(--ac-casi-t)}
+.dc-honor blockquote{margin-top:11px;font:500 17px/1.52 var(--font-ac-lectura)}
+.dc-honor small{display:block;margin-top:10px;color:var(--ac-texto-2);font:600 13px/1.45 var(--sa-ui)}
+
+/* cada parte */
+.dc-partes{display:grid;gap:9px}
+.dc-parte{scroll-margin-top:calc(var(--app-nav-h) + 12px)}
+.sa .dc-parte>summary{gap:13px;min-height:62px;padding:10px 15px 10px 12px;font-size:16px}
+.dc-parte>summary>i{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:14px;background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup));color:var(--niv);font:850 16px/1 var(--sa-tit);font-style:normal}
+.dc-parte>summary>i svg{width:20px;height:20px}
+.dc-parte[open]>summary>i{background:var(--niv-vivo);color:#fff}
+.dc-dentro{padding:1px 17px 18px}
+.dc-dentro>ul{display:grid;gap:11px;font:500 15px/1.55 var(--sa-ui)}
+.dc-dentro>ul>li{position:relative;padding-left:17px}
+.dc-dentro>ul>li::before{content:'';position:absolute;left:2px;top:9px;width:6px;height:6px;border-radius:9px;background:var(--niv)}
+.dc-texto{font:450 17px/1.62 var(--font-ac-lectura)}
+.dc-citas{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.dc-cita{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 13px;border-radius:99px;background:color-mix(in oklab,var(--niv) 11%,var(--ac-sup));color:var(--niv);font:700 13.5px/1.2 var(--sa-ui);-webkit-tap-highlight-color:transparent}
+.dc-cita svg{width:15px;height:15px}
+.dc-cita:is(button):active{background:color-mix(in oklab,var(--niv) 22%,var(--ac-sup))}
+.dc-confirmar{margin-top:14px;padding:11px 13px;border-radius:15px;background:var(--ac-casi-f);color:var(--ac-casi-t);font:550 14px/1.48 var(--sa-ui)}
+.dc-pasaje{font:450 18px/1.62 var(--font-ac-lectura)}
+.dc-pasaje p{font:inherit}
+.dc-pasaje sup{color:var(--ac-casi-t);font:750 11.5px/1 var(--sa-ui)}
+.dc-version{margin-top:22px;color:var(--ac-texto-2);font:550 13px/1.5 var(--sa-ui);text-align:center}
+
+@media (min-width:640px){
+ .dc-pagina{padding-inline:24px}
+ .dc-hero{padding:24px 26px}
+ .sa .dc-hero h1{font-size:33px}
+ .dc-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .dc-honor{padding:22px 24px}
+ .dc-dentro{padding:2px 24px 22px 68px}
+}
+@media (hover:hover){.dc-cita:is(button):hover{background:color-mix(in oklab,var(--niv) 19%,var(--ac-sup))}}
+@media print{.dc-parte{break-inside:avoid}}

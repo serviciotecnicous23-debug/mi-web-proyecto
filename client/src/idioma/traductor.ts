@@ -346,10 +346,16 @@ export class Traductor {
    * («Crear cuenta — Avivando el Fuego» → «Create account — Avivando el Fuego»).
    */
   traducirPorPartes(titulo: string): string {
-    const entero = this.traducir(titulo, true);
-    if (entero !== titulo) return entero;
     const partes = titulo.split(/(\s+[—–·|-]\s+)/);
-    if (partes.length >= 3) {
+    const entero = this.exactas.get(normalizar(titulo));
+    // (si lo que nombra la página está tal cual en el catálogo, por partes: «Recursos de estudio · Academia Avivando el
+    // Fuego» calzaba entero con «{0} de {1}» y salía «Resources of study»)
+    const primera = partes.length >= 3 ? this.exactas.get(normalizar(partes[0])) : undefined;
+    if (entero === undefined && primera === undefined) {
+      const conPlantilla = this.traducir(titulo, true);
+      if (conPlantilla !== titulo) return conPlantilla;
+    }
+    if (entero === undefined && partes.length >= 3) {
       const porPartes = partes.map((p, k) => (k % 2 ? p : this.traducir(p))).join("");
       if (porPartes !== titulo) return porPartes;
     }

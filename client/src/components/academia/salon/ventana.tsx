@@ -15,11 +15,13 @@ export type DeVentana = {
   ir: (href: string) => (e: MouseEvent<HTMLAnchorElement>) => void;
 };
 
-export function Ventana({ titulo, sobre, testId, alCerrar, children, pie }: {
+export function Ventana({ titulo, sobre, testId, ancha, alCerrar, children, pie }: {
   titulo: string;
   /** Una línea debajo del título. */
   sobre?: string;
   testId?: string;
+  /** Más ancha en la computadora (la de un video). */
+  ancha?: boolean;
   alCerrar: () => void;
   children: (v: DeVentana) => ReactNode;
   /** Lo que queda fijo abajo (los botones de guardar). */
@@ -40,7 +42,7 @@ export function Ventana({ titulo, sobre, testId, alCerrar, children, pie }: {
   };
   return (
     <Sheet open onOpenChange={(abierta) => { if (!abierta) cerrarYa(); }}>
-      <SheetContent side="bottom" className="sa sa-ventana [&>button.absolute]:hidden" onOpenAutoFocus={(e) => e.preventDefault()} data-testid={testId}>
+      <SheetContent side="bottom" className="sa sa-ventana [&>button.absolute]:hidden" data-ancha={ancha || undefined} onOpenAutoFocus={(e) => e.preventDefault()} data-testid={testId}>
         <header className="sa-ventana-arriba">
           <div className="min-w-0 flex-1">
             <SheetTitle className="sa-ventana-t">{titulo}</SheetTitle>

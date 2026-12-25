@@ -3,17 +3,20 @@
 // reproductor en modo «tutor». Es una página de paso, como la práctica final: al salir vuelve a «Mi tutor» y, si se
 // llega con atrás o adelante (o se recarga), no abre sola otro repaso: «Seguir el repaso» retoma el que quedó abierto,
 // aunque la dirección todavía diga el de antes (tras «Seguir repasando» la dirección no cambia).
+// (25-dic) Mientras tanto, el tutor en su estudio dice qué pasa, con el botón que toca.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { HeartHandshake, Loader2, Play, Save, Star } from "lucide-react";
+import { ArrowRight, HeartHandshake, Play, RotateCcw } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
 import type { ErrorAcademia } from "@/components/academia/api";
+import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
 import type { IntentoVista } from "@shared/practicas";
 import { Reproductor } from "@/components/practicas/reproductor";
 import { empezarRepaso } from "@/components/practicas/tutor";
+import { PortadaTutor } from "@/components/practicas/tutor-portada";
 import { llegoVolviendo, salirA } from "@/lib/navegacion";
 
 /** Lo que pide la dirección: el repaso de una práctica (?intento=), de una materia (?materia=) o lo más reciente. */
@@ -76,58 +79,47 @@ export default function AcademiaTutorRepaso() {
     salirA(destino);
   };
 
+  if (error) {
+    return (
+      <PaginaCerrada icono={HeartHandshake} titulo="No se pudo abrir el repaso" mensaje={error} volver={{ a: volver, texto: "Mi tutor" }} testId="tutor-sesion">
+        <button type="button" className="sa-boton" onClick={() => void abrir()}><RotateCcw aria-hidden /> <span>Volver a intentar</span></button>
+      </PaginaCerrada>
+    );
+  }
   return (
     <Layout>
-      <div className="max-w-xl mx-auto px-4 py-16 text-center" data-testid="tutor-sesion">
-        {error ? (
-          <>
-            <p className="text-lg">{error}</p>
-            <Link href={volver} onClick={alVolver(volver)} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold border-2 border-border">
-              Volver a mi tutor
-            </Link>
-          </>
-        ) : alDia ? (
-          <>
-            <Star className="w-10 h-10 mx-auto text-ac-info-b" />
-            <p className="font-display text-2xl font-bold mt-3">¡Estás al día!</p>
-            <p className="mt-2 text-muted-foreground" data-testid="tutor-al-dia">
-              {alDia}
-            </p>
-            <div className="mt-5 flex flex-col items-center gap-2">
-              <Link href={volver} onClick={alVolver(volver)} className="ac-btn h-12 px-6 gap-2">
-                <HeartHandshake className="w-5 h-5" aria-hidden="true" /> Volver a mi tutor
-              </Link>
-              <Link href="/academia/practicar" onClick={alVolver("/academia/practicar")} className="inline-flex h-11 px-6 items-center rounded-2xl font-semibold border-2 border-border">
-                Ir a Practicar
-              </Link>
+      <div className="sa campus-pagina pr-pagina !max-w-[640px]" data-nivel={0} data-testid="tutor-sesion">
+        {alDia ? (
+          <PortadaTutor titulo="¡Estás al día!" dice="No te queda nada por repasar. ¡Así se aprende!">
+            <p className="pr-nota-pie mt-2" data-testid="tutor-al-dia">{alDia}</p>
+            <div className="mt-hacer">
+              <Link href="/academia/practicar" onClick={alVolver("/academia/practicar")} className="campus-cta"><span>Ir a mis prácticas</span> <ArrowRight aria-hidden /></Link>
+              <Link href={volver} onClick={alVolver(volver)} className="sa-boton" data-tono="vidrio"><span>Volver a mi tutor</span></Link>
             </div>
-          </>
+          </PortadaTutor>
         ) : enPausa ? (
-          <>
-            <Save className="w-10 h-10 mx-auto text-ac-info-b" />
-            <p className="font-display text-2xl font-bold mt-3">El repaso con tu tutor</p>
-            <p className="mt-2 text-muted-foreground">Lo que ya respondiste queda guardado. Puedes seguir cuando quieras.</p>
-            <div className="mt-5 flex flex-col items-center gap-2">
+          <PortadaTutor titulo="Tu repaso te espera" dice="Lo que ya respondiste queda guardado. ¿Seguimos?">
+            <div className="mt-hacer">
               <button
                 type="button"
                 onClick={() => {
                   setEnPausa(false);
                   void abrir({ ...pedido, retomar: true });
                 }}
-                className="ac-btn h-12 px-6 gap-2"
+                className="campus-cta"
                 data-testid="seguir-repaso"
               >
-                <Play className="w-5 h-5" aria-hidden="true" /> Seguir el repaso
+                <Play fill="currentColor" aria-hidden /> <span>Seguir el repaso</span>
               </button>
-              <Link href={volver} onClick={alVolver(volver)} className="inline-flex h-11 px-6 items-center rounded-2xl font-semibold border-2 border-border">
-                Volver a mi tutor
-              </Link>
+              <Link href={volver} onClick={alVolver(volver)} className="sa-boton" data-tono="vidrio"><span>Volver a mi tutor</span></Link>
             </div>
-          </>
+          </PortadaTutor>
         ) : (
-          <p className="inline-flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="w-5 h-5 animate-spin" /> Tu tutor prepara el repaso…
-          </p>
+          <PortadaTutor titulo="Preparando tu repaso" dice="Voy a buscar lo que se te pasó. Un momento.">
+            <div className="mt-hacer">
+              <span className="pr-cargando" role="progressbar" aria-label="Preparando tu repaso"><i /></span>
+            </div>
+          </PortadaTutor>
         )}
       </div>
       {intento && (

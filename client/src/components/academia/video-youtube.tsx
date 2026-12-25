@@ -29,7 +29,8 @@ function cargarYouTube(): Promise<any> {
   return cargando;
 }
 
-export function VideoYouTube({ id, titulo, alProgresar }: { id: string; titulo: string; alProgresar?: (segundos: number) => void }) {
+/** `enLeccion`: el que abre el repaso de la lección (si no carga, se dice que el repaso se abre igual). */
+export function VideoYouTube({ id, titulo, alProgresar, enLeccion = true }: { id: string; titulo: string; alProgresar?: (segundos: number) => void; enLeccion?: boolean }) {
   const caja = useRef<HTMLDivElement>(null);
   const avisar = useRef(alProgresar);
   avisar.current = alProgresar;
@@ -95,7 +96,7 @@ export function VideoYouTube({ id, titulo, alProgresar }: { id: string; titulo: 
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm text-white bg-black/85" role="status" data-testid="video-no-carga">
           <p>No se pudo cargar el video aquí.</p>
           <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer" className="underline font-medium">Verlo en YouTube</a>
-          <p className="text-xs text-white/70">El repaso se abre igual cuando pase el tiempo de la lección.</p>
+          {enLeccion && <p className="text-xs text-white/70">El repaso se abre igual cuando pase el tiempo de la lección.</p>}
         </div>
       )}
     </div>

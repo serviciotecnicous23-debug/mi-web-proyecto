@@ -40,6 +40,9 @@ test("el título va entero, o por partes entre « — » y « · »", () => {
   assert.equal(t.traducirPorPartes("(3) Mensajes · Avivando el Fuego"), "(3) Messages · Avivando el Fuego");
   assert.equal(t.traducirPorPartes("Página 2"), "Page 2");
   assert.equal(t.traducirPorPartes("Nada que ver — Avivando el Fuego"), "Nada que ver — Avivando el Fuego");
+  // una plantilla corta no se le adelanta al nombre de la página, si está tal cual en el catálogo (25-dic-2026)
+  const corta = con({ "{0} de {1}": "{0} of {1}", Recursos: "Resources", estudio: "study", "Recursos de estudio": "Study resources" });
+  assert.equal(corta.traducirPorPartes("Recursos de estudio · Academia Avivando el Fuego"), "Study resources · Academia Avivando el Fuego");
 });
 
 test("un número con su palabra: queda el número y se traduce la palabra", () => {

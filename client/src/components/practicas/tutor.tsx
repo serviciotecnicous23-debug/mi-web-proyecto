@@ -272,7 +272,8 @@ export function AvisoDelTutor({ aviso, intentoId, alIr }: { aviso: AvisoTutor; i
   );
 }
 
-const hace = (iso: string | null) => {
+/** Cuándo se le pasó, en palabras: «hoy», «ayer», «hace 3 días». */
+export const haceDias = (iso: string | null) => {
   if (!iso) return null;
   const dias = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
   return dias <= 0 ? "hoy" : dias === 1 ? "ayer" : `hace ${dias} días`;
@@ -297,7 +298,7 @@ export function FichaDelTutor({
   const quieto = useReducedMotion();
   // (la primera ficha saluda; la que ya se pasó varias veces anima; las demás, solo la presenta)
   const [gesto] = useState<Gesto>(() => (n === 0 ? { estado: "saluda", n: 1 } : ficha.veces >= 2 ? { estado: "anima", n: n + 1 } : null));
-  const cuando = hace(ficha.fallado);
+  const cuando = haceDias(ficha.fallado);
   return (
     <motion.div
       key={`ficha-${n}`}
