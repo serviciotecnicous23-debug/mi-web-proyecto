@@ -134,7 +134,8 @@ jobs:
           ram-size: 4096M
           disk-size: 6G
           emulator-build: ${{ matrix.equipo.emulador }}
-          emulator-options: -no-window -gpu swiftshader_indirect ${{ matrix.equipo.opciones }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Con swiftshader_indirect el simulador se cierra solo al dibujar la web; con swangle aguanta todo el recorrido.
+          emulator-options: -no-window -gpu ${{ matrix.equipo.gpu || 'swangle_indirect' }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
           disable-animations: true
           working-directory: app-movil
