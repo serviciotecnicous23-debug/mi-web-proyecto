@@ -87,6 +87,7 @@ async function conectar() {
   await orden("Runtime.enable");
   web = {
     cerrar: () => ws.close(),
+    caer: () => void orden("Page.crash").catch(() => {}),
     async haz(js, origen) {
       const contextId = origen ? [...marcos.values()].find((c) => c.origin === origen && c.auxData?.isDefault)?.id : undefined;
       if (origen && !contextId) throw new Error(`no hay un marco de ${origen}`);
@@ -121,6 +122,12 @@ const pasos = [];
 async function paso(nombre, hacer) {
   const empezo = Date.now();
   try {
+    adb("get-state");
+  } catch {
+    console.log("✖ el teléfono simulado se cerró (no la app): no se puede seguir");
+    process.exit(1);
+  }
+  try {
     const nota = await hacer();
     pasos.push({ bien: true, nombre });
     console.log(`✔ ${nombre} (${((Date.now() - empezo) / 1000).toFixed(1)} s)${nota ? ` · ${typeof nota === "string" ? nota : JSON.stringify(nota)}` : ""}`);
@@ -141,17 +148,36 @@ const cierto = (que, valor) => {
 console.log(`Android ${tel("getprop ro.build.version.release")} · WebView ${tel("dumpsys webviewupdate").match(/Current WebView package[^\n]*/)?.[0] ?? "?"}`);
 adb("install", "-r", APK);
 tel("settings put system show_touches 1");
-tel("settings put global window_animation_scale 1");
+tel("wm size 720x1600; wm density 280");
+await espera(3000);
+
+/** Graba la pantalla mientras se hace algo. */
+async function grabando(nombre, segundos, hacer) {
+  const camara = spawn("adb", ["shell", `screenrecord --bit-rate 6000000 --time-limit ${segundos} /sdcard/${nombre}.mp4`], { stdio: "ignore" });
+  await espera(1200);
+  try {
+    return await hacer();
+  } finally {
+    try {
+      tel("pkill -2 screenrecord || true");
+      await espera(2500);
+      adb("pull", `/sdcard/${nombre}.mp4`, `${SALIDA}/${nombre}.mp4`);
+    } catch (e) {
+      console.log(`  sin el video ${nombre}: ${e.message}`);
+    }
+    camara.kill();
+  }
+}
 
 await paso("se abre con el emblema y llega a la portada", async () => {
-  tel(`am start -n ${APP}/.MainActivity`);
-  await espera(900);
-  foto("01-inicio-emblema");
-  await conectar();
-  await hasta("la portada", () => haz("return !!document.querySelector('#root h1, #root h2')"), 40_000);
-  await espera(4000);
+  await grabando("inicio", 20, async () => {
+    tel(`am start -n ${APP}/.MainActivity`);
+    await conectar();
+    await hasta("la portada", () => haz("return !!document.querySelector('#root h1, #root h2')"), 40_000);
+    await espera(1500);
+  });
+  await espera(2500);
   foto("02-portada");
-  return tel("dumpsys activity activities").match(/displayId=0[\s\S]{0,60}/) ? undefined : "";
 });
 
 await paso("la web sabe que está en la app, y el teléfono le da lo que falta", async () => {
@@ -241,9 +267,10 @@ await paso("graba una nota de voz (con el permiso del teléfono)", async () => {
   cierto("no dejó grabar", (await hasta("el micrófono", () => haz("return window.__voz"))) === "bien");
 });
 
-// El video para Google Play: la persona abre la radio, le da play, sale de la app y la maneja desde la notificación.
-const video = spawn("adb", ["shell", "screenrecord --bit-rate 8000000 --time-limit 100 /sdcard/radio.mp4"], { stdio: "ignore" });
+const segundo = () => haz("return window.__afRadio._audio()?.currentTime ?? 0", RADIO);
 
+// El video para Google Play: la persona abre la radio, le da play, sale de la app y la maneja desde la notificación.
+await grabando("radio-en-segundo-plano", 120, async () => {
 await paso("la radio suena y el teléfono sabe qué suena", async () => {
   abrir(`${SITIO}/`);
   await hasta("la portada", async () => (await ruta()) === "/");
@@ -258,8 +285,6 @@ await paso("la radio suena y el teléfono sabe qué suena", async () => {
   foto("10-radio");
   return reproductor();
 });
-
-const segundo = () => haz("return window.__afRadio._audio()?.currentTime ?? 0", RADIO);
 
 await paso("sigue sonando fuera de la app, con sus botones en la notificación", async () => {
   tecla("HOME");
@@ -278,10 +303,7 @@ await paso("sigue sonando fuera de la app, con sus botones en la notificación",
   tel(`am start -n ${APP}/.MainActivity`);
   await espera(2500);
 });
-tel("pkill -2 screenrecord");
-await espera(2500);
-adb("pull", "/sdcard/radio.mp4", `${SALIDA}/radio-en-segundo-plano.mp4`);
-video.kill();
+});
 
 await paso("suena con la pantalla apagada, también con el teléfono dormido", async () => {
   tecla("SLEEP");
@@ -321,6 +343,17 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   await haz("document.querySelector('[data-testid=\"lectura-pausar\"]')?.click()");
   await hasta("la pausa", () => reproductor() && !reproductor().sonando);
   return suena;
+});
+
+await paso("si el teléfono cierra la página por falta de memoria, se abre otra vez donde iba", async () => {
+  abrir(`${SITIO}/oracion`);
+  await hasta("la oración", async () => (await ruta()) === "/oracion");
+  const pid = tel(`pidof ${APP}`);
+  web.caer();
+  await espera(4000);
+  await conectar();
+  await hasta("la misma página", () => haz("return location.pathname === '/oracion' && !!document.querySelector('#root h1, #root h2')"), 40_000);
+  cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
 });
 
 await paso("oscuro y claro: la hora se lee", async () => {

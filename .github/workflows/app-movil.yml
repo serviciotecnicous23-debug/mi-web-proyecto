@@ -21,6 +21,9 @@ on:
         type: choice
         options: [todo, android, telefono]
         default: todo
+      equipos:
+        description: Los teléfonos simulados (JSON)
+        default: '[{"api":36,"gpu":"swiftshader_indirect"}]'
 
 concurrency:
   group: app-movil-${{ github.ref }}
@@ -93,6 +96,10 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.trabajo != 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"gpu":"swiftshader_indirect"}]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,19 +127,22 @@ jobs:
       - name: Usar la app como una persona
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.equipo.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           ram-size: 4096M
           disk-size: 6G
-          disable-animations: false
+          emulator-build: ${{ matrix.equipo.emulador }}
+          emulator-options: -no-window -gpu ${{ matrix.equipo.gpu }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
+          disable-animations: true
           working-directory: app-movil
           script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fotos-del-telefono
+          name: fotos-del-telefono-${{ strategy.job-index }}
           path: app-movil/salida/
           if-no-files-found: ignore
 
