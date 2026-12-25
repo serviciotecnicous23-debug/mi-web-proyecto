@@ -1,4 +1,5 @@
 import { Layout } from "@/components/layout";
+import { useTexto } from "@/hooks/use-textos-web";
 import { motion } from "motion/react";
 import { Target, Eye, Flame } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
@@ -26,6 +27,7 @@ const fadeUp = {
 };
 
 export default function Historia() {
+  const introduccion = useTexto("historia_intro").texto;
   return (
     <Layout>
       {/* ═══ PORTADA ════════════════════════════════════════════════ */}
@@ -45,8 +47,7 @@ export default function Historia() {
             <span className="fire-text">y fuego</span>
           </h1>
           <p className="accent-serif text-lg md:text-2xl text-muted-foreground max-w-2xl mt-6">
-            Desde un pequeño grupo de oración en Venezuela hasta una red internacional
-            de obreros apasionados por el avivamiento.
+            {introduccion}
           </p>
         </div>
       </section>

@@ -22,7 +22,12 @@ test("cada cosa que hace la Administración queda dicha en una frase", () => {
   assert.equal(anota("POST", "/api/team-members", { cuerpo: { name: "Ana" } })?.texto, "Sumó al equipo a «Ana»");
   assert.equal(anota("DELETE", "/api/team-members/2", { antes: { nombre: "Ana" } })?.texto, "Quitó del equipo a «Ana»");
   assert.equal(anota("POST", "/api/library-resources", { cuerpo: { title: "Guía" } })?.texto, "Subió a la biblioteca «Guía»");
-  assert.equal(anota("PATCH", "/api/content/anuncio_general", { r: { sectionKey: "anuncio_general" } })?.texto, "Cambió el texto «Anuncio general»");
+  assert.equal(anota("PUT", "/api/admin/textos/anuncio_general", { cuerpo: { titulo: "Vigilia" }, r: { clave: "anuncio_general", quitado: false } })?.texto, "Puso un anuncio en la portada: «Vigilia»");
+  assert.equal(anota("PUT", "/api/admin/textos/anuncio_general", { cuerpo: { titulo: "" }, r: { clave: "anuncio_general", quitado: true } })?.texto, "Quitó el anuncio de la portada");
+  assert.equal(anota("PUT", "/api/admin/textos/home_verso", { r: { clave: "home_verso", quitado: true } })?.texto, "Volvió a dejar como siempre un texto de la web: «El versículo»");
+  assert.equal(anota("PUT", "/api/admin/textos/whatsapp_group_link", { r: { clave: "whatsapp_group_link", quitado: false } })?.texto, "Cambió el enlace del grupo de WhatsApp");
+  assert.equal(anota("POST", "/api/admin/avisos", { cuerpo: { titulo: "Estamos en vivo" }, r: { personas: 27 } })?.texto, "Mandó el aviso «Estamos en vivo» a 27 personas");
+  assert.equal(anota("POST", "/api/admin/messages/6/responder", {})?.texto, "Contestó un mensaje de contacto");
   assert.equal(anota("PATCH", "/api/admin/live-stream", { r: { isLive: true, sourceType: "youtube", title: "Culto" } })?.texto, "Puso la web en vivo por YouTube: «Culto»");
   assert.equal(anota("PATCH", "/api/admin/live-stream", { r: { isLive: false } })?.texto, "Dejó la web con la radio");
   assert.equal(anota("POST", "/api/admin/correos/enviar", { cuerpo: { para: [1, 2], plantilla: "aprobada" } })?.texto.endsWith("a 2 personas"), true);
@@ -50,8 +55,7 @@ test("ninguna ruta del panel que cambia algo se queda sin anotar", () => {
     const [metodo, ruta] = r.split(" ");
     return !SIN_ANOTAR.includes(ruta) && !reglaDe(metodo, ruta.replace(/:(category|fileName|key)/g, "algo").replace(/:\w+/g, "7"));
   });
-  // avisar a los teléfonos todavía no tiene pantalla
-  assert.deepEqual(sueltas, ["POST /api/admin/push/send"]);
+  assert.deepEqual(sueltas, []);
   assert.equal(new Set(REGLAS.map((r) => `${r.metodo} ${r.ruta}`)).size, REGLAS.length, "no hay dos reglas para la misma ruta");
 });
 

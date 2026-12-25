@@ -15,7 +15,7 @@ import { rolAcademia } from "@shared/academia-permisos";
 import { plantillaDe } from "@shared/correos";
 import { PERSONA, esGrupoHistorial, type GrupoHistorial, type Historial, type LineaHistorial } from "@shared/historial";
 import { ROLES, administraWeb, type RolId } from "@shared/roles";
-import { nombreDelTexto } from "@shared/textos-web";
+import { nombreDelTexto } from "@shared/textos-panel";
 
 type Antes = { nombre?: string | null; persona?: number | null };
 type Contexto = { antes: Antes; cuerpo: any; r: any };
@@ -99,14 +99,23 @@ export const REGLAS: Regla[] = [
   borrarDeOtro("/api/small-group-messages", "small_group_messages", `Borró un mensaje de ${PERSONA} en un grupo`),
   { metodo: "DELETE", ruta: /^\/api\/prayer-requests\/(\d+)$/, accion: "comunidad.oracion.borrar", antes: deQuien("prayer_requests"), deOtro: true, texto: () => "Borró una petición de oración" },
   { metodo: "DELETE", ruta: /^\/api\/admin\/messages\/(\d+)$/, accion: "comunidad.mensaje.borrar", texto: () => "Borró un mensaje de contacto" },
+  { metodo: "POST", ruta: /^\/api\/admin\/messages\/(\d+)\/responder$/, accion: "comunidad.mensaje.responder", texto: () => "Contestó un mensaje de contacto" },
+  { metodo: "POST", ruta: /^\/api\/admin\/avisos$/, accion: "comunidad.aviso", texto: ({ cuerpo, r }) => `Mandó el aviso ${c(cuerpo?.titulo)} a ${r?.personas === 1 ? "1 persona" : `${r?.personas ?? 0} personas`}` },
   { metodo: "PATCH", ruta: /^\/api\/admin\/reports\/(\d+)$/, accion: "comunidad.denuncia", texto: ({ cuerpo }) => (cuerpo?.status === "descartada" ? "Descartó una denuncia" : "Resolvió una denuncia") },
   ...deLista("comunidad", "/api/cartelera/announcements", "cartelera_announcements", "el anuncio de la cartelera"),
   ...deLista("comunidad", "/api/small-groups", "small_groups", "el grupo", "name"),
   ...deLista("comunidad", "/api/prayer-activities", "prayer_activities", "la reunión de oración"),
   // ---- el sitio
   ...deLista("sitio", "/api/events", "events", "el evento"),
-  { metodo: "PATCH", ruta: /^\/api\/content\/([\w-]+)$/, accion: "sitio.texto", texto: ({ r }) => `Cambió el texto ${c(nombreDelTexto(String(r?.sectionKey ?? "")))}` },
-  { metodo: "PATCH", ruta: /^\/api\/admin\/whatsapp-link$/, accion: "sitio.whatsapp", texto: ({ r }) => (r?.link ? "Cambió el enlace del grupo de WhatsApp" : "Quitó el enlace del grupo de WhatsApp") },
+  {
+    metodo: "PUT", ruta: /^\/api\/admin\/textos\/([\w-]+)$/, accion: "sitio.texto",
+    texto: ({ cuerpo, r }) => {
+      const clave = String(r?.clave ?? "");
+      if (clave === "anuncio_general") return r?.quitado ? "Quitó el anuncio de la portada" : `Puso un anuncio en la portada: ${c(cuerpo?.titulo)}`;
+      if (clave === "whatsapp_group_link") return r?.quitado ? "Quitó el enlace del grupo de WhatsApp" : "Cambió el enlace del grupo de WhatsApp";
+      return `${r?.quitado ? "Volvió a dejar como siempre" : "Cambió"} un texto de la web: ${c(nombreDelTexto(clave))}`;
+    },
+  },
   ...deLista("sitio", "/api/ministry-regions", "ministry_regions", "la región", "name"),
   ...deLista("sitio", "/api/ministry-churches", "ministry_churches", "la iglesia", "name"),
   ...deLista("sitio", "/api/team-members", "team_members", "del equipo a", "name"),

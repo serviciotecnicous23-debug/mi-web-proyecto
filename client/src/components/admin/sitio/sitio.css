@@ -1,0 +1,31 @@
+/* Sitio en el panel: eventos y textos (25-dic-2026). Van dentro de .pa-sitio, con las filas y los colores del panel. */
+.st-dia{display:flex;width:48px;height:52px;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(160deg,color-mix(in oklab,var(--niv-vivo) 84%,#fff),var(--niv-vivo));color:#fff}
+.st-dia>b{font:800 21px/22px var(--font-ac-titulo);font-variant-numeric:tabular-nums}
+.st-dia>small{margin-top:1px;font:700 11.5px/13px var(--font-ac-ui)}
+.st-dia[data-paso]{background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.st-marcas{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.st-marcas>span{display:inline-flex;height:22px;align-items:center;gap:4px;border-radius:99px;background:var(--ac-sup-2);padding:0 9px;font:700 12px/1 var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto-2)}
+.st-marcas>span[data-tono='viene']{background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.st-marcas>span[data-tono='borrador']{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.st-marcas svg{width:13px;height:13px}
+.st-foto{max-height:220px;width:100%;border-radius:15px;background:var(--ac-sup-2);object-fit:cover}
+.st-nadie{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.st-van{display:grid;gap:8px}
+.st-van>li{display:flex;align-items:flex-start;gap:8px;font:500 14px/20px var(--font-ac-ui);overflow-wrap:anywhere}
+.st-van b{font-weight:750}
+.st-van svg{width:17px;height:17px;flex-shrink:0;margin-top:1.5px;color:var(--ac-texto-2)}
+.st-van>li[data-s='al-dia'] svg{color:var(--ac-bien-t)}
+.st-van>li[data-s='mirar'] svg{color:var(--ac-casi-t)}
+@media (min-width:1024px){.st-eventos{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:9px}}
+
+.st-textos{display:grid;gap:12px}
+.st-cabeza{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.st-cabeza>h3{font:750 15.5px/20px var(--font-ac-titulo)}
+.st-cabeza>.pa-chip{flex-shrink:0}
+.st-dice{border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:11px 13px;font:500 15px/22px var(--font-ac-ui)}
+.st-dice>p{white-space:pre-line;overflow-wrap:anywhere}
+.st-dice>cite{display:block;margin-top:5px;font:700 13px/17px var(--font-ac-ui);font-style:normal;color:var(--ac-pri-texto)}
+.st-dice>cite[data-solo]{margin:0;font:750 16px/21px var(--font-ac-titulo);color:inherit}
+/* el anuncio de muestra lleva la letra del sitio; el botón, su color */
+.st-textos .anu{box-shadow:none}
+@media (min-width:1024px){.st-textos{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);align-items:start;gap:16px}}

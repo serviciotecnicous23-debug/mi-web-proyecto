@@ -81,6 +81,10 @@ import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerVisitasRoutes } from "./visitas";
 import { registerAdminMiembrosRoutes } from "./admin-miembros";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
+import { registerAvisosPanelRoutes } from "./avisos-panel";
+import { registerContactoRoutes } from "./contacto";
+import { avisarEventoPublicado, cuandoEs, diaDe, horaDe, registerEventosPanelRoutes } from "./eventos-panel";
+import { registerTextosRoutes } from "./textos-web";
 import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload } from "./push";
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
@@ -1400,46 +1404,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  // Admin: send test push notification
-  app.post("/api/admin/push/send", async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const { title, body, url } = req.body;
-      if (!title || !body) return res.status(400).json({ message: "Título y mensaje requeridos" });
-
-      const allSubs = await storage.getAllPushSubscriptions();
-      const payload: PushPayload = {
-        title,
-        body,
-        url: url || "/",
-        icon: "/icons/icon-192.png?v=6",
-      };
-
-      const subs = allSubs.map(s => ({
-        id: s.id,
-        subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-      }));
-
-      // Non-blocking: send in background, clean up expired
-      (async () => {
-        try {
-          const expiredIds = await sendPushToMany(subs, payload);
-          if (expiredIds.length > 0) {
-            await storage.deletePushSubscriptionsByIds(expiredIds);
-            console.log(`[push] Cleaned ${expiredIds.length} expired subscriptions`);
-          }
-        } catch (e) {
-          console.error("[push] Background send error:", e);
-        }
-      })();
-
-      res.json({ message: `Enviando a ${allSubs.length} dispositivos`, count: allSubs.length });
-    } catch (err) {
-      console.error("Push send error:", err);
-      res.status(500).json({ message: "Error al enviar notificación" });
-    }
-  });
-
   // ========== AVATAR UPLOAD ==========
   // (si la imagen no llega entera, se dice claro y queda en el registro, en vez de un error 500 sin explicación)
   const recibirAvatar: RequestHandler = (req, res, next) =>
@@ -1736,20 +1700,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         return res.status(400).json({ message: "La fecha del evento no es válida" });
       }
       const event = await storage.createEvent({ ...input, createdBy: req.user!.id });
-      
-      // Push notification for new event (non-blocking)
-      if (isPushConfigured) {
-        (async () => {
-          try {
-            const allSubs = await storage.getAllPushSubscriptions();
-            const payload: PushPayload = { title: "Nuevo Evento", body: event.title, url: "/eventos", icon: "/icons/icon-192.png?v=6" };
-            const subs = allSubs.map(s => ({ id: s.id, subscription: { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } } }));
-            const expired = await sendPushToMany(subs, payload);
-            if (expired.length > 0) await storage.deletePushSubscriptionsByIds(expired);
-          } catch (e) { console.error("[push] Event push error:", e); }
-        })();
-      }
-      
+      // a los teléfonos, solo cuando se publica: un borrador no avisa
+      if (event.isPublished) void avisarEventoPublicado(event);
       res.status(201).json(event);
     } catch (err: any) {
       console.error("Error creating event:", err);
@@ -1769,6 +1721,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const input = api.events.update.input.parse(req.body);
       const updated = await storage.updateEvent(eventId, input);
       if (!updated) return res.status(404).json({ message: "Evento no encontrado" });
+      if (updated.isPublished && !event.isPublished) void avisarEventoPublicado(updated);
       res.json(updated);
     } catch (err: any) {
       console.error("Error updating event:", err);
@@ -1796,7 +1749,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== EVENT RSVPS ==========
   app.get(api.eventRsvps.list.path, async (req, res) => {
     const eventId = parseInt(req.params.eventId);
-    const rsvps = await storage.listEventRsvps(eventId);
+    // quiénes van lo ven los miembros; sin entrar, solo cuántos
+    const rsvps = req.isAuthenticated() ? await storage.listEventRsvps(eventId) : [];
     const count = await storage.getEventRsvpCount(eventId);
     res.json({ rsvps, count });
   });
@@ -1825,14 +1779,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // Create reminder notification for the user (non-blocking)
       if (input.status !== "no_asistire") {
         try {
-          const eventDate = new Date(event.eventDate as string | Date);
-          const formattedDate = eventDate.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-          const formattedTime = eventDate.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
           await storage.createNotification({
             userId: req.user!.id,
             type: "evento_recordatorio",
             title: `Recordatorio: ${event.title}`,
-            content: `Te has confirmado para "${event.title}" el ${formattedDate} a las ${formattedTime}. Ubicación: ${event.location}${event.meetingUrl ? '. Enlace: ' + event.meetingUrl : ''}`,
+            content: `Te has confirmado para "${event.title}" el ${diaDe(event.eventDate)} a las ${horaDe(event.eventDate)} (hora de Texas). Ubicación: ${event.location}${event.meetingUrl ? '. Enlace: ' + event.meetingUrl : ''}`,
             link: "/eventos",
           });
           
@@ -1841,7 +1792,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
             sendEventReminderEmail(
               req.user!.email,
               event.title,
-              `${formattedDate} a las ${formattedTime}`,
+              cuandoEs(event.eventDate),
               req.user!.displayName
             );
           }
@@ -1872,27 +1823,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== SITE CONTENT ==========
-  app.get(api.siteContent.list.path, async (_req, res) => {
-    res.json(await storage.listSiteContent());
-  });
-
-  app.get(api.siteContent.get.path, async (req, res) => {
-    const content = await storage.getSiteContent(req.params.key);
-    res.json(content || { sectionKey: req.params.key, title: null, content: null });
-  });
-
-  app.patch(api.siteContent.update.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const input = api.siteContent.update.input.parse(req.body);
-      const content = await storage.upsertSiteContent(req.params.key, input, req.user!.id);
-      res.json(content);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
-      res.sendStatus(500);
-    }
-  });
-
   // ========== COURSES ==========
   app.get(api.courses.list.path, async (req, res) => {
     const { search, category, teacher } = req.query;
@@ -2953,16 +2883,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
+  // el grupo es de los miembros: sin entrar (o con la cuenta en revisión) no se da el enlace
   app.get(api.admin.getWhatsappLink.path, async (req, res) => {
+    if (!req.isAuthenticated() || req.user!.pendienteRevision) return res.json({ link: "" });
     const content = await storage.getSiteContent("whatsapp_group_link");
     res.json({ link: content?.content || "" });
-  });
-
-  app.patch(api.admin.updateWhatsappLink.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const { link } = req.body;
-    await storage.upsertSiteContent("whatsapp_group_link", { content: link || "" }, req.user!.id);
-    res.json({ link: link || "" });
   });
 
   app.get(api.admin.getLiveStream.path, async (_req, res) => {
@@ -3166,6 +3091,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerVisitasRoutes(app);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
   registerAdminMiembrosRoutes(app);
+  // Comunidad y Sitio en el panel: los avisos, contestar los mensajes, los textos de la web y quién va a cada evento
+  registerAvisosPanelRoutes(app);
+  registerContactoRoutes(app);
+  registerTextosRoutes(app);
+  registerEventosPanelRoutes(app);
   // Lo que hace la Administración, para leerlo (se anota en `anotarEnElHistorial`)
   registerHistorialRoutes(app);
   // Lo que se escucha en el carro (CarPlay y Android Auto) desde la app del ministerio (server/carro.ts).
@@ -3594,10 +3524,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         try {
           let dateInfo = "";
           if (activity.scheduledDate) {
-            const actDate = new Date(activity.scheduledDate as string | Date);
-            const formattedDate = actDate.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-            const formattedTime = actDate.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-            dateInfo = ` el ${formattedDate} a las ${formattedTime}`;
+            dateInfo = ` el ${cuandoEs(activity.scheduledDate)}`;
           }
           const statusLabel = input.status === "tal_vez" ? "indicado que tal vez asistiras" : "confirmado tu asistencia";
           await storage.createNotification({

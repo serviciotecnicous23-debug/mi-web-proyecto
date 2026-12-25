@@ -1,0 +1,19 @@
+/* El anuncio de la portada (25-dic-2026): arriba de todo, claro y corto, con los colores del sitio en los dos temas. */
+.anu-marco{margin:0 auto;max-width:72rem;padding:14px 16px 0}
+.anu{position:relative;display:flex;align-items:flex-start;gap:12px;overflow:hidden;border-radius:20px;background:linear-gradient(120deg,#ffe3cf,#fff3e6 70%);padding:13px 14px 14px 13px;color:#2b1607;box-shadow:0 1px 2px #2b16071f,0 10px 22px -16px #7a2a0a80}
+.dark .anu{background:linear-gradient(120deg,#3b2110,#211812 75%);color:#f6ebdd;box-shadow:inset 0 0 0 1px #ffffff12,0 10px 22px -16px #000}
+.anu>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(150deg,#e8691f,#c2410c);color:#fff}
+.anu>i>svg{width:21px;height:21px}
+.anu>div{min-width:0;flex:1}
+.anu-titulo{padding-right:30px;font:750 16px/21px var(--font-sans);text-wrap:balance}
+.anu-texto{margin-top:3px;white-space:pre-line;overflow-wrap:anywhere;font:500 14.5px/20px var(--font-sans);opacity:.88}
+.anu-boton{display:inline-flex;height:40px;align-items:center;gap:7px;margin-top:10px;border-radius:12px;background:#a5390a;padding:0 15px;font:700 14px/1 var(--font-sans);color:#fff}
+.dark .anu-boton{background:#c94b12}
+.anu-boton>svg{width:16px;height:16px}
+.anu>button{position:absolute;top:6px;right:6px;display:flex;width:40px;height:40px;align-items:center;justify-content:center;border-radius:12px;color:inherit;opacity:.7}
+.anu>button:hover{background:#0000000f;opacity:1}
+.dark .anu>button:hover{background:#ffffff14}
+.anu>button>svg{width:18px;height:18px}
+:is(.anu-boton,.anu>button):focus-visible{outline:3px solid #ef7d25;outline-offset:2px}
+@media (min-width:1024px){.anu-marco{padding-inline:32px}}
+@media (min-width:768px){.anu{align-items:center;padding:14px 56px 14px 15px}.anu>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:22px;align-items:center}.anu-titulo{padding:0}.anu-texto{grid-column:1}.anu-boton{grid-column:2;grid-row:1/span 2;margin:0}.anu>button{top:50%;translate:0 -50%;right:9px}}

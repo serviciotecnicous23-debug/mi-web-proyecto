@@ -12,6 +12,7 @@ import {
 import { Layout } from "@/components/layout";
 import { TarjetaAcademiaPanel } from "@/components/academia/entrada-panel";
 import { Link, useLocation } from "wouter";
+import { aIso, paraCampo } from "@/lib/fecha-campo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -338,7 +339,7 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
       courseId,
       title: sessionForm.title,
       description: sessionForm.description || undefined,
-      sessionDate: sessionForm.sessionDate,
+      sessionDate: aIso(sessionForm.sessionDate) ?? sessionForm.sessionDate,
       duration: sessionForm.duration ? parseInt(sessionForm.duration) : undefined,
       meetingUrl: sessionForm.meetingUrl || undefined,
       meetingPlatform: sessionForm.meetingPlatform,
@@ -887,10 +888,10 @@ function CourseConfig({ course, onUpdate }: { course: Course; onUpdate: (updates
   const [description, setDescription] = useState(course.description);
   const [enrollmentStatus, setEnrollmentStatus] = useState((course as any).enrollmentStatus || "open");
   const [enrollmentOpenDate, setEnrollmentOpenDate] = useState(
-    (course as any).enrollmentOpenDate ? new Date((course as any).enrollmentOpenDate).toISOString().slice(0, 16) : ""
+    paraCampo((course as any).enrollmentOpenDate)
   );
   const [enrollmentCloseDate, setEnrollmentCloseDate] = useState(
-    (course as any).enrollmentCloseDate ? new Date((course as any).enrollmentCloseDate).toISOString().slice(0, 16) : ""
+    paraCampo((course as any).enrollmentCloseDate)
   );
 
   return (

@@ -16,6 +16,8 @@
 .pv-secundario svg { flex: none; width: 20px; height: 20px; color: hsl(var(--primary)); }
 .pv-secundario--lleno { width: 100%; margin-top: 14px; }
 .pv-verso { order: 4; margin-top: 18px; font: italic 15px/1.5 Georgia, "Times New Roman", serif; color: hsl(var(--muted-foreground)); }
+.pv-verso > span::before { content: "«"; }
+.pv-verso > span::after { content: "»"; }
 .pv-verso cite { display: block; margin-top: 4px; font: 700 12px/1.4 inherit; font-style: normal; font-family: inherit; letter-spacing: 0.04em; color: hsl(var(--primary)); }
 
 .pv-academia { order: 2; overflow: hidden; border-radius: 24px; background: #33204d; color: #fff; box-shadow: 0 18px 44px -22px #32144dcc; }

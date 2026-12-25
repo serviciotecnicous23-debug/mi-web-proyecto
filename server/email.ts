@@ -12,7 +12,7 @@
  *   APP_URL         la dirección de la web para los enlaces
  */
 import { Resend } from "resend";
-import { nombreCorto, type CorreoArmado } from "@shared/correos";
+import { nombreCorto, parrafosDe, type CorreoArmado } from "@shared/correos";
 import { htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
@@ -127,9 +127,9 @@ export function getEmailStatus(): { configured: boolean; queueLength: number; fr
 type Suelto = Omit<CorreoArmado, "asunto" | "area"> & { area?: CorreoArmado["area"] };
 
 /** Un correo con el dibujo de la web, sin esperar a que salga. */
-function mandar(to: string, asunto: string, c: Suelto, deGrupo = false): void {
+function mandar(to: string, asunto: string, c: Suelto, deGrupo = false, alTerminar?: AlTerminar): void {
   const correo: CorreoArmado = { area: "ministerio", ...c, asunto: asunto.replace(/\s+/g, " ").trim() };
-  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, undefined, deGrupo);
+  enviarCorreo({ to, subject: correo.asunto, html: htmlDeCorreo(correo, APP_URL), text: textoDeCorreo(correo, APP_URL) }, alTerminar, deGrupo);
 }
 
 /** «Hola, María» (o «Hola», si la cuenta no tiene nombre). */
@@ -177,6 +177,16 @@ export function sendNewCourseEmail(to: string, courseName: string, courseId: num
     boton: { texto: "Ver el curso", enlace: `${APP_URL}/capacitaciones/${courseId}` },
     baja: `${APP_URL}/perfil?tab=notificaciones`,
   }, true); // a todos los miembros: detrás de los correos de una persona
+}
+
+/** La respuesta de la Administración a un mensaje del formulario de contacto, con lo que la persona escribió debajo. */
+export function sendContactReplyEmail(to: string, r: { nombre: string; asunto: string; texto: string; original: string }, alTerminar: AlTerminar): void {
+  mandar(to, "Te respondemos — Avivando el Fuego", {
+    titulo: hola(r.nombre),
+    parrafos: parrafosDe(r.texto),
+    recuadro: { texto: r.asunto, detalle: `Nos escribiste: «${r.original.length > 400 ? `${r.original.slice(0, 400)}…` : r.original}»` },
+    boton: { texto: "Escribirnos otra vez", enlace: `${APP_URL}/contacto` },
+  }, false, alTerminar);
 }
 
 export function sendEventReminderEmail(to: string, eventTitle: string, eventDate: string, receiverName?: string | null): void {

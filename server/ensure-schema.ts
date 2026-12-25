@@ -21,6 +21,7 @@ import { TUTOR_SQL } from "./academia-tutor";
 import { CORREOS_SQL } from "./correos";
 import { VISITAS_SQL } from "./visitas";
 import { MIEMBROS_SQL } from "./admin-miembros";
+import { CONTACTO_SQL } from "./contacto";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1199,6 +1200,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(MIEMBROS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (miembros): ${err?.message}`);
+    }
+    try {
+      // Lo que la Administración contesta a los mensajes del formulario de contacto
+      await pool.query(CONTACTO_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (contacto): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

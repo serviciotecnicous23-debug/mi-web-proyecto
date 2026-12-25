@@ -1,12 +1,21 @@
-/** Los textos de la web que la Administración puede cambiar (Sitio → Textos): dónde sale cada uno. */
-export type TextoWeb = { key: string; nombre: string; donde: string; /** La página donde se ve. */ ruta: string };
+/**
+ * Los textos de la web que la Administración puede cambiar (Sitio → Textos). Aquí, lo que dicen mientras no se cambian (con
+ * su traducción, como el resto de la web) y lo que las páginas reciben de `GET /api/textos`. Los nombres y los topes, que
+ * solo ve el panel, van en shared/textos-panel.ts.
+ */
+export type ParTexto = { titulo?: string; texto?: string };
 
-export const TEXTOS_WEB: TextoWeb[] = [
-  { key: "anuncio_general", nombre: "Anuncio general", donde: "Un aviso arriba en la portada. Vacío, no sale.", ruta: "/" },
-  { key: "home_hero", nombre: "Portada: el texto principal", donde: "El título y el versículo con que abre la portada.", ruta: "/" },
-  { key: "home_cta", nombre: "Portada: la invitación del final", donde: "La última parte de la portada.", ruta: "/" },
-  { key: "historia_intro", nombre: "Historia: la introducción", donde: "El comienzo de la página de la historia del ministerio.", ruta: "/historia" },
-  { key: "en_vivo_info", nombre: "En vivo: la información", donde: "Lo que se lee en la página de las transmisiones.", ruta: "/en-vivo" },
-  { key: "footer_info", nombre: "El pie de todas las páginas", donde: "La información de abajo, en toda la web.", ruta: "/" },
-];
-export const nombreDelTexto = (key: string) => TEXTOS_WEB.find((t) => t.key === key)?.nombre ?? key;
+export const TEXTOS_ORIGINALES = {
+  home_hero: { texto: "Somos una familia cristiana que sirve en varios países, con radio, Biblia y formación gratis." },
+  home_verso: { titulo: "1 Corintios 2:5", texto: "Para que vuestra fe no esté fundada en la sabiduría de los hombres, sino en el poder de Dios" },
+  home_cta: { titulo: "Empieza hoy mismo" },
+  historia_intro: { texto: "Desde un pequeño grupo de oración en Venezuela hasta una red internacional de obreros apasionados por el avivamiento." },
+  en_vivo_info: { texto: "Cultos, reuniones y eventos en tiempo real — y la radio sonando las 24 horas." },
+  footer_info: { texto: "Ministerio evangelístico internacional. Desde 2017, Ciudad Bolívar, Venezuela." },
+} satisfies Record<string, ParTexto>;
+export type ClaveTexto = keyof typeof TEXTOS_ORIGINALES;
+
+/** El anuncio de arriba de la portada. Con `hasta`, se quita solo al terminar ese día (hora de Texas). */
+export type Anuncio = { titulo: string; texto: string; /** La página que abre su botón; vacía, sin botón. */ ruta: string; hasta: string | null };
+/** Lo que reciben las páginas: solo lo que se cambió. */
+export type TextosPublicos = { textos: Partial<Record<ClaveTexto, ParTexto>>; anuncio: Anuncio | null };

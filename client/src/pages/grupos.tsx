@@ -3,6 +3,7 @@ import { RichText } from "@/components/media/RichText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Layout } from "@/components/layout";
+import { aIso } from "@/lib/fecha-campo";
 import { Moderar } from "@/components/moderacion/moderar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -260,7 +261,7 @@ export default function GruposPage() {
                       <form className="flex gap-2 mb-4" onSubmit={(e) => {
                         e.preventDefault();
                         const fd = new FormData(e.currentTarget);
-                        createMeetingMutation.mutate({ groupId: selectedGroup.id, title: fd.get("mtitle"), meetingDate: fd.get("mdate") });
+                        createMeetingMutation.mutate({ groupId: selectedGroup.id, title: fd.get("mtitle"), meetingDate: aIso(String(fd.get("mdate") ?? "")) });
                         e.currentTarget.reset();
                       }}>
                         <Input name="mtitle" placeholder="Título de reunión" required />

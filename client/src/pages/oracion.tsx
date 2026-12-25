@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Layout } from "@/components/layout";
+import { paraCampo } from "@/lib/fecha-campo";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
@@ -276,7 +277,7 @@ export default function OracionPage() {
                     description: a.description || "",
                     meetingUrl: a.meetingUrl || "",
                     meetingPlatform: a.meetingPlatform || "zoom",
-                    scheduledDate: a.scheduledDate ? new Date(a.scheduledDate).toISOString().slice(0, 16) : "",
+                    scheduledDate: paraCampo(a.scheduledDate),
                   });
                 }}
               />

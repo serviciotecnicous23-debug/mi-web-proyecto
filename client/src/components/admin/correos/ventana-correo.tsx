@@ -8,6 +8,7 @@ import { SiWhatsapp } from "react-icons/si";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { Elegir } from "@/components/admin/campos";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { useConfirmar } from "@/components/confirmar";
 import { useToast } from "@/hooks/use-toast";
@@ -76,16 +77,6 @@ function Cabecera({ titulo, detalle, cerrar, foto, children }: { titulo: string;
       </div>
       {children}
     </header>
-  );
-}
-
-/** Un selector grande para el teléfono, sin raya y con su flecha. */
-function Elegir({ id, valor, alCambiar, etiqueta, testId, children }: { id?: string; valor: string; alCambiar: (v: string) => void; etiqueta?: string; testId: string; children: ReactNode }) {
-  return (
-    <span className="pa-elegir">
-      <select id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta} data-testid={testId}>{children}</select>
-      <ChevronDown aria-hidden="true" />
-    </span>
   );
 }
 
