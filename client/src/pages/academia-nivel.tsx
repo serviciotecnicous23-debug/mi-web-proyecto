@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, ClipboardCheck, GraduationCap, HandHeart, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, ClipboardCheck, GraduationCap, HandHeart, Layers, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
@@ -147,6 +147,18 @@ export default function AcademiaNivel() {
               <Link href={`/academia/certificado/${e.certificado}`}>
                 <Button size="lg" className="fire-btn-primary h-12 px-7 mt-5" data-testid="nivel-certificado"><Award className="w-4 h-4 mr-2" /> Ver tu {nv.recibe.split(" ")[0].toLowerCase()} del nivel</Button>
               </Link>
+            )}
+            {/* (24-dic) lo que se le abrió al completarlo: el nivel siguiente y, desde el 1, las especialidades */}
+            {nv.n < 5 && (
+              <div className="mt-6 pt-5 border-t border-border/60" data-testid="nivel-se-abrio">
+                <p className="font-semibold">Ya se abrió para ti</p>
+                <div className="mt-3 flex flex-col sm:flex-row justify-center gap-2">
+                  <Link href="/academia/salon"><Button variant="outline" className="h-12 w-full sm:w-auto"><GraduationCap className="w-4 h-4 mr-2" /> {`El Nivel ${nv.n + 1}`}</Button></Link>
+                  {(nv.n === 1 || nv.n === 3) && (
+                    <Link href="/academia/catalogo?ver=especialidades"><Button variant="outline" className="h-12 w-full sm:w-auto" data-testid="nivel-especialidades"><Layers className="w-4 h-4 mr-2" /> {nv.n === 1 ? "Las especialidades" : "Las materias avanzadas de las especialidades"}</Button></Link>
+                  )}
+                </div>
+              </div>
             )}
           </section>
         )}

@@ -59,7 +59,7 @@ export type MateriaDef = {
   /** El nivel al que pertenece (null en las materias de una especialidad). */
   nivel: NivelN | null;
   especialidad?: EspecialidadId;
-  /** Materia de especialidad que pide el Nivel 3 terminado. */
+  /** Materia de especialidad que pide el Nivel 3 completo (las demás, el Nivel 1). */
   avanzada?: boolean;
   orden: number;
   titulo: string;
@@ -505,6 +505,14 @@ export type AcademiaEstado = {
   recienAbiertas?: { id: string; titulo: string }[];
 };
 
+/**
+ * El nivel que hay que tener completo para inscribirse en una materia (0: ninguno): el anterior, en las de un nivel; el
+ * Nivel 1, en las de una especialidad, y el 3, en sus avanzadas. Nada es por invitación (Luis, 24-dic-2026: «que todas las
+ * personas, después del primer nivel, puedan acceder a las especialidades que quieran»). La usan el servidor
+ * (`requisitosMateria`) y las páginas, para que el candado que se ve sea el mismo que se aplica.
+ */
+export const nivelQuePide = (m: { nivel: NivelN | null; avanzada?: boolean }): number => (m.nivel ? m.nivel - 1 : m.avanzada ? 3 : 1);
+
 /** El cierre de un nivel en la portada: null mientras el nivel no tiene todas sus materias disponibles. */
 export type CierreResumen = { integralAprobado: boolean; pacto: boolean; completado: string | null };
 
@@ -782,7 +790,7 @@ export type EspecialidadDetalle = {
     hechas: number;
     estado: EstadoMateria;
     nota: number | null;
-    /** Lo que falta para poder inscribirse (el Nivel 2, o el Nivel 3 en las avanzadas). */
+    /** Lo que falta para poder inscribirse (el Nivel 1, o el Nivel 3 en las avanzadas). */
     requisitos: string[];
   }[];
   /** Cuántas de sus materias aprobó el alumno. */

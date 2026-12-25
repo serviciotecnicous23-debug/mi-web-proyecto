@@ -11,7 +11,7 @@ const portada:Paso[]=[
   {donde:'[data-guia="entrar"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Primero creas tu cuenta y después llenas tu ficha. Es gratis. Si ya tienes cuenta, entra con ella."},
   {donde:'[data-guia="buscar"]',actor:"priscila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración». Si dejas la búsqueda vacía, verás el catálogo completo."},
   {donde:'#plan > h2',actor:"aguila",titulo:"Mira lo que vas a estudiar",texto:"Aquí está cada nivel con sus materias. Toca «Ver qué trae» para leer lo que aprendes y sus lecciones."},
-  {donde:'[data-guia="especialidades"]',actor:"debora",titulo:"Elige una especialidad",texto:"Puedes consultar las opciones desde ahora. Al terminar el segundo nivel podrás cursarlas."},
+  {donde:'[data-guia="especialidades"]',actor:"debora",titulo:"Elige una especialidad",texto:"Míralas desde ahora. Al completar el Nivel 1 te inscribes en las que quieras."},
   {donde:'#metodo > h2',actor:"pablo",titulo:"Conoce la evaluación",texto:"Aquí tienes los pasos de estudio, las calificaciones y los requisitos para obtener tu certificado."},
 ];
 // (22-dic) el recorrido del salón enseña a usarlo: dónde inscribirse, cómo abrir cada lección, dónde buscar y cómo volver

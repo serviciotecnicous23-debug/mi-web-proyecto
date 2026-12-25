@@ -44,11 +44,11 @@ test("Evangelismo y misiones tiene sus cinco materias, con la medida del Nivel 3
   assert.match(materias[4].silabo!.proposito, /declaración de fe por confirmar/);
 });
 
-test("las materias de especialidad piden el Nivel 2, y las avanzadas, el Nivel 3", () => {
+test("las materias de especialidad piden el Nivel 1, y las avanzadas, el Nivel 3: nada es por invitación (24-dic-2026)", () => {
   const personal = materiaPorId("evangelismo-misiones-1")!;
   const misiones = materiaPorId("evangelismo-misiones-3")!;
-  assert.deepEqual(requisitosMateria(personal, [1]), ["completar el Nivel 2 · Discipulado"]);
-  assert.deepEqual(requisitosMateria(personal, [1, 2]), []);
+  assert.deepEqual(requisitosMateria(personal, []), ["completar el Nivel 1 · Fundamentos de la fe"]);
+  assert.deepEqual(requisitosMateria(personal, [1]), []);
   assert.deepEqual(requisitosMateria(misiones, [1, 2]), ["completar el Nivel 3 · Formación de obreros"]);
   assert.deepEqual(requisitosMateria(misiones, [1, 2, 3]), []);
   for (const id of ["evangelismo-misiones-4", "evangelismo-misiones-5"]) {
@@ -56,7 +56,15 @@ test("las materias de especialidad piden el Nivel 2, y las avanzadas, el Nivel 3
   }
 });
 
-test("Alabanza y adoración tiene sus cinco materias, con la medida del Nivel 3 y el Nivel 2 como requisito", () => {
+test("con el Nivel 1 completo se puede empezar cualquier especialidad, y con el 3 no queda ninguna materia cerrada", () => {
+  for (const e of ESPECIALIDADES) {
+    const abiertas = e.materias.filter((m) => m.disponible && !requisitosMateria(m, [1]).length);
+    assert.ok(abiertas.length >= 2, `${e.nombre}: ${abiertas.length} abiertas con el Nivel 1`);
+    assert.deepEqual(e.materias.filter((m) => requisitosMateria(m, [1, 2, 3]).length).map((m) => m.id), [], e.nombre);
+  }
+});
+
+test("Alabanza y adoración tiene sus cinco materias, con la medida del Nivel 3 y el Nivel 1 como requisito", () => {
   const listas = alabanza.materias.filter((m) => m.disponible);
   assert.deepEqual(
     listas.map((m) => [m.titulo, m.memoria, m.lecciones.length, !!m.avanzada]),
@@ -75,8 +83,8 @@ test("Alabanza y adoración tiene sus cinco materias, con la medida del Nivel 3 
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, [1]), ["completar el Nivel 2 · Discipulado"], m.id);
-    assert.deepEqual(requisitosMateria(m, [1, 2]), [], m.id);
+    assert.deepEqual(requisitosMateria(m, []), ["completar el Nivel 1 · Fundamentos de la fe"], m.id);
+    assert.deepEqual(requisitosMateria(m, [1]), [], m.id);
   }
   // quién dirige la alabanza queda para la declaración de fe
   assert.match(listas[2].silabo!.proposito, /declaración de fe por confirmar/);
@@ -102,7 +110,7 @@ test("Intercesión y oración tiene sus cinco materias, con la medida del Nivel 
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // la oración en lenguas y la sanidad en la expiación quedan para la declaración de fe
   assert.match(listas[0].silabo!.proposito, /declaración de fe por confirmar/);
@@ -179,7 +187,7 @@ test("Ministerio pastoral termina con «Predicación pastoral», avanzada, y tie
   for (const x of e.materias) assert.ok(x.disponible, x.id);
 });
 
-test("Niñez tiene sus cinco materias, con la medida del Nivel 3 y el Nivel 2 como requisito", () => {
+test("Niñez tiene sus cinco materias, con la medida del Nivel 3 y el Nivel 1 como requisito", () => {
   const ninez = ESPECIALIDADES.find((x) => x.id === "ninez")!;
   const listas = ninez.materias.filter((m) => m.disponible);
   assert.deepEqual(
@@ -200,7 +208,7 @@ test("Niñez tiene sus cinco materias, con la medida del Nivel 3 y el Nivel 2 co
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, [1]), ["completar el Nivel 2 · Discipulado"], m.id);
+    assert.deepEqual(requisitosMateria(m, []), ["completar el Nivel 1 · Fundamentos de la fe"], m.id);
   }
   // las lenguas como señal inicial quedan para la declaración de fe
   assert.match(listas[1].silabo!.proposito, /declaración de fe por confirmar/);
@@ -231,7 +239,7 @@ test("Juventud tiene sus cinco materias, con la medida del Nivel 3 y la consejer
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // la consejería juvenil es avanzada: pide el Nivel 3, trae la ley de Texas y no es un consejo legal
   assert.deepEqual(requisitosMateria(juventud.materias[2], [1, 2, 3]), []);
@@ -264,7 +272,7 @@ test("Familia y consejería tiene sus cinco materias, con la medida del Nivel 3 
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // las avanzadas piden el Nivel 3
   for (const i of [0, 1, 3]) assert.deepEqual(requisitosMateria(familia.materias[i], [1, 2, 3]), [], familia.materias[i].id);
@@ -298,7 +306,7 @@ test("Capellanía tiene sus cinco materias, con la medida del Nivel 3 y dos mate
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // las avanzadas piden el Nivel 3
   for (const i of [1, 2]) assert.deepEqual(requisitosMateria(capellania.materias[i], [1, 2, 3]), [], capellania.materias[i].id);
@@ -334,7 +342,7 @@ test("Comunicaciones y medios tiene sus cinco materias, con la medida del Nivel 
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, [1]), ["completar el Nivel 2 · Discipulado"], m.id);
+    assert.deepEqual(requisitosMateria(m, []), ["completar el Nivel 1 · Fundamentos de la fe"], m.id);
     // todas tocan alguna ley: lo legal es una guía general, no un consejo legal
     assert.match(m.silabo!.proposito, /no un consejo legal/, m.id);
   }
@@ -369,7 +377,7 @@ test("Liderazgo y administración tiene sus cinco materias, con la medida del Ni
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // el marco legal, avanzado, pide el Nivel 3
   assert.deepEqual(requisitosMateria(listas[4], [1, 2, 3]), [], listas[4].id);
@@ -408,7 +416,7 @@ test("Obra social y misericordia tiene sus cinco materias, con la medida del Niv
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, [1]), ["completar el Nivel 2 · Discipulado"], m.id);
+    assert.deepEqual(requisitosMateria(m, []), ["completar el Nivel 1 · Fundamentos de la fe"], m.id);
     // el plazo de Texas es de 24 horas para los profesionales, nunca de 48
     assert.doesNotMatch(m.silabo!.proposito, /48 horas/, m.id);
   }
@@ -449,7 +457,7 @@ test("Estudios bíblicos avanzados tiene sus cinco materias, con la medida del N
     assert.deepEqual(pesosDe(m), PESOS_NIVEL[3], m.id);
     assert.deepEqual(miniPruebasDe(m), [{ n: 1, lecciones: [1, 2, 3] }, { n: 2, lecciones: [4, 5, 6] }], m.id);
     assert.equal(tieneEscritoBreve(m), true, m.id);
-    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : [1]), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "2 · Discipulado"}`], m.id);
+    assert.deepEqual(requisitosMateria(m, m.avanzada ? [1, 2] : []), [`completar el Nivel ${m.avanzada ? "3 · Formación de obreros" : "1 · Fundamentos de la fe"}`], m.id);
   }
   // las tres avanzadas piden el Nivel 3
   for (const i of [0, 1, 2]) assert.deepEqual(requisitosMateria(listas[i], [1, 2, 3]), [], listas[i].id);

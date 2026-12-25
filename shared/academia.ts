@@ -18,7 +18,7 @@
 
 import { aplicarComplementos } from "./academia-complementos";
 import {
-  DIAS_PAUSA, esLeccionPublica, SUFICIENCIA, type DatosEstatus, type DiagnosticoMateria, type EspecialidadDef, type EspecialidadId,
+  DIAS_PAUSA, esLeccionPublica, nivelQuePide, SUFICIENCIA, type DatosEstatus, type DiagnosticoMateria, type EspecialidadDef, type EspecialidadId,
   type EstatusVista, type LeccionDef, type Libro, type MateriaDef, type NivelDef, type NivelN,
   type SugerenciaDiagnostico,
 } from "./academia-base";
@@ -5718,7 +5718,7 @@ const especialidad = (id: EspecialidadId, nombre: string, resumen: string, mater
   ),
 });
 
-/** Las especialidades: se abren al terminar el Nivel 2 (las materias «avanzadas» piden el Nivel 3) y no tienen límite. */
+/** Las especialidades: se abren al completar el Nivel 1 (las materias «avanzadas» piden el Nivel 3) y no tienen límite. */
 export const ESPECIALIDADES: EspecialidadDef[] = [
   especialidad("evangelismo-misiones", "Evangelismo y misiones", "Ganar almas, campañas, misión transcultural y plantar iglesias.", [
     EV_PERSONAL_AVANZADO, CAMPANAS, TEOLOGIA_MISIONES, MISION_TRANSCULTURAL, PLANTACION,
@@ -5780,10 +5780,10 @@ export function nivelDe(n: NivelN): NivelDef {
 }
 /**
  * Lo que falta para inscribirse en una materia: el nivel anterior completo. Las materias de una especialidad piden el
- * Nivel 2, y las avanzadas, el 3 (docs/academia.md, «La inscripción»).
+ * Nivel 1, y las avanzadas, el 3 (`nivelQuePide`; docs/academia.md, «La inscripción»).
  */
 export function requisitosMateria(m: MateriaDef, nivelesCompletos: number[]): string[] {
-  const pide = m.nivel ? m.nivel - 1 : m.avanzada ? 3 : 2;
+  const pide = nivelQuePide(m);
   const hecho = nivelesCompletos.length ? Math.max(...nivelesCompletos) : 0;
   if (pide < 1 || hecho >= pide) return [];
   return [`completar el Nivel ${pide} · ${NIVELES[pide - 1]?.nombre ?? ""}`.trim()];
