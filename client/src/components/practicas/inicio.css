@@ -1,0 +1,99 @@
+/* La página de la práctica de una lección (25-dic-2026): la llama y el compañero en la portada, las tres estrellas con lo
+   que pide cada una, y debajo lo que se practica, los intentos, el reto de dominio y cómo se juega. El lenguaje común
+   está en academia/salon/salon.css; los encabezados de cada parte, en academia/materia/materia.css. */
+.pr-pagina{max-width:640px;margin-inline:auto;padding:24px 16px 72px}
+.pr-portada{margin-top:14px}
+.pr-portada .ac-escena{border-radius:0;box-shadow:none}
+.pr-panel{padding:16px 16px 17px;text-align:center}
+.pr-portada .sa-ante{display:block;text-wrap:balance}
+.sa .pr-portada h1{margin-top:4px;font-size:25px;line-height:1.13}
+.pr-portada .sa-datos{justify-content:center;margin-top:13px}
+.pr-portada .sa-datos{gap:5px}
+.pr-portada .sa-chip{gap:4px;padding-inline:8px;background:#ffffff29;color:#fff}
+.pr-portada .sa-chip[data-tono='oro']{background:#ffe3a3;color:#4a2500}
+.pr-portada .mt-hacer{margin-top:14px}
+.pr-nota-pie{color:#ffffffd6;font:550 13px/1.42 var(--sa-ui);text-wrap:balance}
+
+/* mientras se prepara la práctica final */
+.pr-cargando{display:block;width:min(100%,260px);height:9px;margin:6px auto 0;overflow:hidden;border-radius:9px;background:#ffffff2e}
+.pr-cargando>i{display:block;width:38%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--oro-1),var(--oro-2));animation:pr-va 1.3s ease-in-out infinite alternate}
+@keyframes pr-va{from{translate:-10%}to{translate:175%}}
+@media (prefers-reduced-motion:reduce){.pr-cargando>i{width:100%;animation:none;opacity:.7}}
+
+/* las tres estrellas: la del medio, más alta y grande; debajo, lo que pide cada una */
+.pr-estrellas{display:grid;grid-template-columns:repeat(3,minmax(0,92px));justify-content:center;align-items:end;margin-top:13px}
+.pr-estrellas li{display:flex;flex-direction:column;align-items:center;gap:5px;color:#ffffffd9;font:650 12.5px/1.25 var(--sa-ui)}
+.pr-estrellas li[data-si]{color:#ffe48a;font-weight:750}
+.pr-estrellas li:nth-child(2){translate:0 -5px}
+.pr-estrellas svg{filter:drop-shadow(0 4px 7px #00000038)}
+.pr-estrellas li[data-si] svg{filter:drop-shadow(0 0 11px #ffc94d8c) drop-shadow(0 3px 5px #00000038)}
+
+/* cómo cuenta, en una línea, y el nivel de fuego */
+.pr-cuenta{display:flex;align-items:flex-start;gap:9px;margin:13px 5px 0;color:var(--ac-texto-2);font:550 14px/1.45 var(--sa-ui)}
+.pr-cuenta svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--ac-bien-b)}
+.pr-nivel{display:flex;align-items:center;gap:13px;margin-top:14px;padding:13px 15px}
+.pr-nivel>div{flex:1;min-width:0}
+.pr-nivel strong{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:750 15.5px/1.25 var(--sa-tit)}
+.pr-nivel strong small{color:var(--ac-texto-2);font:650 12.5px/1 var(--sa-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr-nivel p{margin-top:6px;color:var(--ac-texto-2);font:550 13px/1.35 var(--sa-ui)}
+.pr-barra{display:block;height:8px;margin-top:8px;overflow:hidden;border-radius:9px;background:color-mix(in oklab,var(--oro-2) 22%,var(--ac-sup-2))}
+.pr-barra>i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffcf5a,#ff9a30 60%,#ee6a22)}
+
+/* lo que se practica: cada objetivo con su barra cuando ya se midió */
+.pr-objetivos{display:grid;gap:14px}
+.pr-objetivos li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 11px;font:550 15px/1.42 var(--sa-ui)}
+.pr-objetivos li>i{display:grid;place-items:center;width:30px;height:30px;border-radius:99px;background:color-mix(in oklab,var(--niv) 14%,var(--ac-sup));color:var(--niv);font:850 14px/1 var(--sa-tit);font-style:normal}
+.pr-objetivos li>i svg{width:16px;height:16px}
+.pr-objetivos li>p{padding-top:4px;text-wrap:pretty}
+.pr-objetivos li[data-estado='dominado']>i{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.pr-objetivos li>div{display:flex;grid-column:2;align-items:center;gap:10px;margin-top:7px;color:var(--ac-texto-2);font:700 12.5px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
+.pr-objetivos li>div>span:first-child{flex:1;height:8px;overflow:hidden;border-radius:9px;background:color-mix(in oklab,var(--niv) 16%,var(--ac-sup-2))}
+.pr-objetivos li>div>span:first-child>i{display:block;height:100%;border-radius:9px;background:var(--niv)}
+.pr-objetivos li[data-estado='dominado']>div>span:first-child>i{background:var(--ac-bien-b)}
+.pr-objetivos li[data-estado='dominado']>div{color:var(--ac-bien-t)}
+
+/* sus intentos: una columna por cada uno y la línea de los 80 */
+.pr-intentos{position:relative;display:flex;gap:6px;height:152px;padding:22px 34px 0 0}
+.pr-intentos li{position:relative;z-index:1;display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:flex-end;max-width:60px;color:var(--ac-texto-2);font:750 13px/1 var(--sa-ui);font-variant-numeric:tabular-nums}
+.pr-intentos li>span{display:flex;align-items:center;gap:2px;margin-bottom:5px}
+.pr-intentos li>span svg{width:12px;height:12px}
+.pr-intentos li>i{width:min(100%,30px);border-radius:6px 6px 2px 2px;background:color-mix(in oklab,var(--niv) 38%,var(--ac-sup))}
+.pr-intentos li>small{margin-top:7px;font:600 11px/1 var(--sa-ui);white-space:nowrap}
+.pr-intentos li[data-mejor]{color:var(--ac-texto)}
+.pr-intentos li[data-mejor]>i{background:var(--niv)}
+.pr-intentos>.pr-meta{position:absolute;left:0;right:0;bottom:calc(18px + (100% - 58px)*.8);z-index:0;display:block;max-width:none;border-top:2px dashed color-mix(in oklab,var(--ac-bien-b) 55%,transparent)}
+.pr-intentos>.pr-meta span{position:absolute;right:0;top:-11px;margin:0;padding:2px 7px;border-radius:99px;background:var(--ac-bien-f);color:var(--ac-bien-t);font:700 11px/1.25 var(--sa-ui)}
+
+/* el reto de dominio */
+.pr-reto[data-abierto]{background:linear-gradient(150deg,var(--ac-casi-f),var(--ac-sup) 62%)}
+.pr-reto .sa-boton{width:100%;min-height:50px;font-size:15.5px}
+
+/* cómo se juega */
+.pr-detalles{display:grid;gap:10px;margin-top:26px}
+.sa-detalle>summary>svg:first-child:not(:last-child){color:var(--niv)}
+.pr-formas{display:grid;gap:9px;padding:0 15px 17px}
+.pr-formas>p{color:var(--ac-texto-2);font:550 13.5px/1.42 var(--sa-ui)}
+.pr-formas>ul{display:flex;flex-wrap:wrap;gap:6px}
+.pr-formas>ul+p{margin-top:6px}
+.sa-detalle>.pr-puntos{gap:12px;color:var(--ac-texto);font-size:14.5px}
+.sa-detalle>.pr-puntos>li{display:flex;align-items:flex-start;gap:11px;padding-left:0}
+.sa-detalle>.pr-puntos>li::before{content:none}
+.pr-puntos svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--niv,var(--ac-pri-texto))}
+.pr-puntos a{font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.pr-ir{margin-top:24px}
+
+@media (min-width:640px){
+ .pr-pagina{padding-inline:24px}
+ .sa .pr-portada h1{font-size:30px}
+ .pr-panel{padding:20px 28px 24px}
+ .pr-portada .mt-hacer{max-width:none;justify-items:center}
+ .pr-portada .mt-hacer .campus-cta,.pr-portada .mt-hacer .sa-boton{width:auto;min-width:300px}
+ .pr-intentos{gap:12px}
+}
+/* en la computadora: a la izquierda, practicar y lo que sigue; a la derecha, cómo va */
+@media (min-width:1024px){
+ .pr-pagina{max-width:1064px}
+ .pr-dos{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0 30px;align-items:start}
+ .pr-dos>div{min-width:0}
+ .pr-dos>div:last-child>:first-child{margin-top:14px}
+}

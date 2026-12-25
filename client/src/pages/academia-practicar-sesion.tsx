@@ -3,25 +3,83 @@
 // (9-dic) Es una página de paso: al salir se vuelve a la página de antes (donde estaba) y, si se llega a ella con atrás o
 // adelante, no abre sola otra práctica (antes eso podía dejar a alguien dando vueltas entre la materia y la práctica).
 // (24-dic) La práctica del día, que también vivía aquí, se retiró: no daba nota y confundía.
+// (25-dic) Si no se puede abrir, dice por qué con el botón que lo resuelve; la que quedó a medias se retoma donde iba.
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Play, Save } from "lucide-react";
+import { ArrowRight, Play, RotateCcw } from "lucide-react";
 import { Layout } from "@/components/layout";
-import { useTituloAcademia } from "@/components/academia/titulo";
-import type { IntentoVista } from "@shared/practicas";
-import { empezarMision } from "@/components/practicas/api";
-import { Reproductor } from "@/components/practicas/reproductor";
-import { llegoVolviendo, paginaAnterior, salirA } from "@/lib/navegacion";
+import { useMateria } from "@/components/academia/api";
+import { useCompanero } from "@/components/academia/actor";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
+import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { ICONO_PASO, IrAlPaso, useRutaMateria } from "@/components/academia/ruta-materia";
+import { tonoDe } from "@/components/academia/salon/piezas";
+import { useTituloAcademia } from "@/components/academia/titulo";
+import { enlaceInscripcion } from "@/components/academia/ui";
+import type { IntentoVista } from "@shared/practicas";
+import { empezarMision, useCamino } from "@/components/practicas/api";
+import { companeroActivo } from "@/components/practicas/companero";
+import { DICHOS_FINAL, EscenaSalon } from "@/components/practicas/escena-actores";
+import { Reproductor } from "@/components/practicas/reproductor";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
+import { llegoVolviendo, paginaAnterior, salirA } from "@/lib/navegacion";
+import "@/components/academia/campus.css";
+import "@/components/academia/materia/materia.css";
+import "@/components/practicas/inicio.css";
+
+/** Por qué no se abre la práctica final, y el botón que lo resuelve. */
+function FinalCerrada({ materiaId, estado, mensaje, volver, otraVez }: { materiaId: string; estado: number; mensaje: string; volver: string; otraVez: () => void }) {
+  const q = useMateria(materiaId);
+  const ruta = useRutaMateria(materiaId);
+  const m = q.data?.materia;
+  const pagina = `/academia/materia/${materiaId}`;
+  const cual = { ante: m?.titulo, nivel: m?.nivel, volver: { a: volver, texto: m?.titulo ?? "Practicar" }, testId: "final-cerrada" };
+  const primero = ruta?.siguiente;
+  if (estado === 401) {
+    return (
+      <PaginaCerrada {...cual} titulo="La práctica final" mensaje="Con tu cuenta gratis practicas cada lección, ganas sus estrellas y guardas tu nota.">
+        <a href={registroUrl(enlaceInscripcion(pagina))} className="campus-cta"><span>Crear mi cuenta gratis</span> <ArrowRight aria-hidden /></a>
+        <a href={loginUrl(`/academia/practicar/mision/${materiaId}`)} className="sa-enlace">Ya tengo cuenta: entrar</a>
+      </PaginaCerrada>
+    );
+  }
+  if (estado === 409 && q.data && !q.data.inscrita) {
+    return (
+      <PaginaCerrada {...cual} titulo="La práctica final" mensaje="Se abre al terminar todas las lecciones de la materia. Primero, inscríbete.">
+        <Link href={pagina} className="campus-cta"><span>Ir a la materia</span> <ArrowRight aria-hidden /></Link>
+      </PaginaCerrada>
+    );
+  }
+  if (estado === 409 && primero?.href && primero.boton) {
+    const Icono = ICONO_PASO[primero.clave];
+    return (
+      <PaginaCerrada {...cual} titulo="La práctica final" mensaje="Se abre al terminar todas las lecciones: mezcla lo que aprendiste en cada una.">
+        <IrAlPaso href={primero.href} className="campus-cta"><Icono aria-hidden /> <span>{primero.boton}</span></IrAlPaso>
+        <div className="sa-puerta-dos">
+          <Link href={pagina} className="sa-boton" data-tono="suave"><span>Ver la materia</span></Link>
+          <Link href={`/academia/practicar?materia=${materiaId}`} className="sa-boton" data-tono="suave"><span>Mis prácticas</span></Link>
+        </div>
+      </PaginaCerrada>
+    );
+  }
+  return (
+    <PaginaCerrada {...cual} titulo="No se pudo abrir la práctica" mensaje={mensaje}>
+      <button type="button" className="sa-boton" onClick={otraVez}><RotateCcw aria-hidden /> <span>Volver a intentar</span></button>
+    </PaginaCerrada>
+  );
+}
 
 export default function AcademiaPracticarSesion() {
   useEstudioAuto(); // (13-dic) el tiempo de estudio se cuenta solo
   const { materiaId } = useParams<{ materiaId: string }>();
   const qc = useQueryClient();
   useTituloAcademia("Práctica final de la materia");
+  const camino = useCamino(materiaId);
+  const companero = useCompanero();
+  const [conCompanero] = useState(companeroActivo);
   const [intento, setIntento] = useState<IntentoVista | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ estado: number; mensaje: string } | null>(null);
   /** Se llegó con atrás o adelante: espera a que la persona quiera seguir. */
   const [enPausa, setEnPausa] = useState(false);
   const pedido = useRef(false);
@@ -31,10 +89,11 @@ export default function AcademiaPracticarSesion() {
   );
 
   const abrir = async () => {
+    setError(null);
     try {
       setIntento(await empezarMision(materiaId));
     } catch (e: any) {
-      setError(e?.message || "No se pudo abrir la práctica.");
+      setError({ estado: Number(e?.status) || 0, mensaje: e?.message || "No se pudo abrir la práctica." });
     }
   };
 
@@ -50,45 +109,48 @@ export default function AcademiaPracticarSesion() {
     void qc.invalidateQueries({ queryKey: ["academia"] });
     salirA(volver);
   };
-  /** Los enlaces de volver de esta página también vuelven atrás (no dejan la práctica en el camino de vuelta). */
-  const alVolver = (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-    salirA(volver);
-  };
+  if (error) return <FinalCerrada materiaId={materiaId} {...error} volver={volver} otraVez={() => void abrir()} />;
 
+  const m = camino.data?.materia;
+  const medias = camino.data?.mision.aMedias;
   return (
     <Layout>
-      <div className="max-w-xl mx-auto px-4 py-16 text-center" data-testid="practicar-sesion">
-        {error ? (
-          <>
-            <p className="text-lg">{error}</p>
-            <Link href={volver} onClick={alVolver} className="mt-4 inline-flex h-11 px-6 items-center rounded-2xl font-bold border-2 border-border">Volver</Link>
-          </>
-        ) : enPausa ? (
-          <>
-            <Save className="w-10 h-10 mx-auto text-ac-fuego" />
-            <p className="font-display text-2xl font-bold mt-3">La práctica final de la materia</p>
-            <p className="mt-2 text-muted-foreground">Lo que ya respondiste queda guardado. Puedes seguir cuando quieras.</p>
-            <div className="mt-5 flex flex-col items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEnPausa(false);
-                  void abrir();
-                }}
-                className="ac-btn px-6"
-                data-testid="seguir-sesion"
-              >
-                <Play className="w-5 h-5" aria-hidden="true" /> Seguir la práctica
-              </button>
-              <Link href={volver} onClick={alVolver} className="inline-flex h-11 px-6 items-center rounded-2xl font-semibold border-2 border-border">
-                Volver
-              </Link>
+      <div className="sa campus-pagina pr-pagina" data-nivel={tonoDe({ nivel: m?.nivel ?? null })} data-testid="practicar-sesion">
+        <header className="sa-hero pr-portada">
+          <EscenaSalon companero={conCompanero ? companero : null} hola={DICHOS_FINAL.hola} consejos={DICHOS_FINAL.consejos} alto={138} testid="escena-final" />
+          <div className="pr-panel">
+            {m && <p className="sa-ante">{m.titulo}</p>}
+            <h1>La práctica final</h1>
+            <div className="mt-hacer">
+              {enPausa ? (
+                <>
+                  <button
+                    type="button"
+                    className="campus-cta"
+                    onClick={() => {
+                      setEnPausa(false);
+                      void abrir();
+                    }}
+                    data-testid="seguir-sesion"
+                  >
+                    <Play fill="currentColor" aria-hidden />
+                    <span>
+                      <span>{medias ? "Seguir la práctica" : "Empezar la práctica"}</span>
+                      {medias && <small>{`Vas en ${medias.hechas} de ${medias.de}`}</small>}
+                    </span>
+                  </button>
+                  {/* (vuelve atrás: no deja esta página de paso en el camino de vuelta) */}
+                  <button type="button" className="sa-boton" data-tono="vidrio" onClick={() => salirA(volver)}><span>Volver</span></button>
+                </>
+              ) : (
+                <>
+                  <span className="pr-cargando" role="progressbar" aria-label="Preparando tu práctica…"><i /></span>
+                  <p className="pr-nota-pie">Preparando tu práctica…</p>
+                </>
+              )}
             </div>
-          </>
-        ) : (
-          <p className="inline-flex items-center gap-2 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /> Preparando tu práctica…</p>
-        )}
+          </div>
+        </header>
       </div>
       {intento && <Reproductor intento={intento} alSalir={salir} alSeguir={salir} />}
     </Layout>

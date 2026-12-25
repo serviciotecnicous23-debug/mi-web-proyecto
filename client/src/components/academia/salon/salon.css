@@ -167,6 +167,7 @@
 .sa-aviso>i svg{width:19px;height:19px}
 .sa-aviso[data-tono='fuego']{background:linear-gradient(105deg,#ffe29a,#ffb457 55%,#ff8f3f);color:#3a1500}
 .sa-aviso[data-tono='fuego']>i{background:#fff6;color:#7a2d00}.sa-aviso[data-tono='fuego']>svg{color:#7a2d00}
+.sa-aviso[data-tono='fuego'] small{color:#5a2700}
 .sa-aviso>span{flex:1;min-width:0}
 .sa-aviso>svg{width:18px;height:18px;flex:none;color:var(--ac-tenue)}
 .sa-aviso small{display:block;margin-top:1px;color:var(--ac-texto-2);font:550 13px/1.4 var(--sa-ui)}
@@ -182,6 +183,18 @@
 .sa-luego p{margin-top:4px;color:var(--ac-texto-2);font:550 14.5px/1.45 var(--sa-ui)}
 .sa-luego .campus-cta{margin-top:13px}
 .sa-luego-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:11px}
+
+/* ---- la página que no se puede abrir: por qué, y el botón que lo resuelve (pagina-cerrada.tsx) */
+.sa-puerta{margin-top:22px;padding:26px 20px 22px;text-align:center}
+.sa-puerta>i{display:grid;place-items:center;width:70px;height:70px;margin:0 auto 15px;border-radius:99px;background:linear-gradient(160deg,#ffe38c,#ff9a30 60%,#ee6a22);color:#3a1500}
+.sa-puerta>i svg{width:30px;height:30px}
+.sa-puerta h1{font:800 24px/1.18 var(--sa-tit);letter-spacing:-.02em;text-wrap:balance}
+.sa-puerta>p{margin:9px 0 19px;color:var(--ac-texto-2);font:500 15.5px/1.5 var(--sa-ui);text-wrap:pretty}
+.sa-puerta>.sa-puerta-ante{margin:0 0 6px;color:var(--niv);font:750 13px/1.35 var(--sa-ui)}
+.sa-puerta>.sa-boton{min-height:48px;padding-inline:22px}
+.sa-puerta-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin-top:12px}
+.sa-enlace{display:grid;place-items:center;min-height:44px;color:var(--ac-pri-texto);font:700 14px/1.3 var(--sa-ui);text-align:center;text-decoration:underline;text-underline-offset:4px}
+@media (min-width:640px){.sa-puerta{padding:36px 40px 32px}}
 
 /* ---- mis materias: el nivel, lo aprobado en medallas y cada materia en su renglón */
 .sa-nivel-actual{display:flex;align-items:center;gap:14px;padding:14px 15px}

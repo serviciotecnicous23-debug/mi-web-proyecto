@@ -548,8 +548,15 @@ export const NOMBRE_ESTADO: Record<EstadoObjetivo, string> = {
   dominado: "Dominado",
 };
 
+/** (25-dic) Una práctica que quedó a medias: cuántas actividades lleva respondidas. Se retoma durante un día. */
+export type AMedias = { hechas: number; de: number };
+
+/** (25-dic) Por qué todavía no se puede practicar, para que la página ponga el botón que lo resuelve. */
+export type PorqueNoPractica = "cuenta" | "sin-practica" | "academia" | "materia" | "leccion";
+
 export type PracticaLeccionVista = {
-  leccion: { id: string; titulo: string; n: number; completada: boolean };
+  /** `de`: cuántas lecciones tiene la materia. */
+  leccion: { id: string; titulo: string; n: number; de: number; completada: boolean };
   materia: { id: string; titulo: string; nivel: NivelN | null };
   existe: boolean;
   actividades: number;
@@ -563,6 +570,12 @@ export type PracticaLeccionVista = {
   objetivos: ObjetivoResultado[];
   /** Lo que falta para empezar, o null si se puede. */
   falta: string | null;
+  porque: PorqueNoPractica | null;
+  aMedias: AMedias | null;
+  /** (25-dic) Sus últimos intentos que cuentan, del más viejo al más nuevo (hasta 8). */
+  historial: { nota: number; reto: boolean; fecha: string }[];
+  /** (25-dic) Los errores de esta lección que esperan su repaso con el tutor. */
+  errores: number;
   /** Si la práctica de esta materia entra en la nota del alumno. */
   cuentaEnNota: boolean;
   /**
@@ -591,6 +604,7 @@ export type ParadaCamino = {
   abierta: boolean;
   /** (8-dic) Su mejor reto de dominio (con 90 o más, la lección lleva corona). */
   reto: number | null;
+  aMedias: AMedias | null;
 };
 
 export type CaminoMateria = {
@@ -606,7 +620,7 @@ export type CaminoMateria = {
    * La práctica final de la materia (la misión): mezcla todas las lecciones y empieza por lo que más le cuesta. (7-dic)
    * Es obligatoria para el examen final y entra en la nota de prácticas como una más (si las prácticas cuentan).
    */
-  mision: { abierta: boolean; mejor: number | null; falta: string | null; titulo: string; estrellas: number; obligatoria: boolean; cuenta: boolean };
+  mision: { abierta: boolean; mejor: number | null; falta: string | null; titulo: string; estrellas: number; obligatoria: boolean; cuenta: boolean; aMedias: AMedias | null };
   cuentaEnNota: boolean;
   /** (7-dic) El nivel de fuego del alumno: los puntos de los aciertos de todas sus prácticas. */
   puntosAcademia: number | null;
@@ -660,9 +674,9 @@ export type PracticasDeMateria = {
   /** La nota de prácticas (0–100); null si no hizo ninguna o no cuentan. */
   nota: number | null;
   /** Las lecciones que ya terminó y a las que les falta su práctica, en orden. */
-  pendientes: { id: string; n: number; titulo: string }[];
+  pendientes: { id: string; n: number; titulo: string; aMedias?: AMedias | null }[];
   /** La práctica final (null si la materia no tiene): cerrada mientras falten lecciones, abierta o hecha. */
-  final: { estado: "cerrada" | "abierta" | "hecha"; mejor: number | null } | null;
+  final: { estado: "cerrada" | "abierta" | "hecha"; mejor: number | null; aMedias?: AMedias | null } | null;
   /** La lección que le toca leer (null si ya las leyó todas o aprobó la materia). */
   siguiente: { id: string; n: number; titulo: string } | null;
   /** Con la materia aprobada cursándola: los puntos extra que tiene y los que todavía puede sumar con el reto de dominio. */
@@ -685,14 +699,23 @@ export const practicasPorHacer = (m: Pick<PracticasDeMateria, "estado" | "cuenta
 export type TocaPracticar = {
   tipo: "practica" | "final" | "leer" | "materia";
   materia: PracticasDeMateria["materia"];
-  leccion: { id: string; n: number; titulo: string } | null;
+  leccion: { id: string; n: number; titulo: string; aMedias?: AMedias | null } | null;
+  /** (25-dic) Si es la final y quedó a medias. */
+  aMedias?: AMedias | null;
 };
-/** Primero en la materia en que va el alumno (`actual`) y después en las demás que cursa; null si no cursa ninguna. */
+/**
+ * Primero en la materia en que va el alumno (`actual`) y después en las demás que cursa; null si no cursa ninguna. (25-dic)
+ * De una materia, antes la que quedó a medias.
+ */
 export function queToca(materias: PracticasDeMateria[], actual?: string | null): TocaPracticar | null {
   const cursa = materias.filter((m) => m.estado === "en-curso");
   const orden = [...cursa.filter((m) => m.materia.id === actual), ...cursa.filter((m) => m.materia.id !== actual)];
   const con = orden.find((m) => practicasPorHacer(m) > 0);
-  if (con) return con.pendientes.length ? { tipo: "practica", materia: con.materia, leccion: con.pendientes[0] } : { tipo: "final", materia: con.materia, leccion: null };
+  if (con) {
+    return con.pendientes.length
+      ? { tipo: "practica", materia: con.materia, leccion: con.pendientes.find((p) => p.aMedias) ?? con.pendientes[0] }
+      : { tipo: "final", materia: con.materia, leccion: null, aMedias: con.final?.aMedias };
+  }
   const sigue = orden.find((m) => m.siguiente);
   if (sigue) return { tipo: "leer", materia: sigue.materia, leccion: sigue.siguiente };
   return orden.length ? { tipo: "materia", materia: orden[0].materia, leccion: null } : null;

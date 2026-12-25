@@ -33,14 +33,15 @@ const BOTON_FUEGO =
 /** La tarjeta de fuego: la práctica que toca ahora, de qué materia es y su botón. Una sola cosa a la vez. */
 function LoQueToca({ toca, inscrito, aprobadas }: { toca: TocaPracticar | null; inscrito: boolean; aprobadas: number }) {
   const materia = toca && <p className="mt-1 text-[15px] font-semibold leading-snug">{toca.materia.titulo}</p>;
+  const medias = toca?.leccion?.aMedias ?? toca?.aMedias;
   if (toca?.tipo === "practica" && toca.leccion) {
     return (
       <>
         <p className="font-ac-titulo text-2xl font-extrabold mt-1 leading-tight">{`Práctica de la lección ${toca.leccion.n}`}</p>
         {materia}
-        <p className="text-sm mt-1">Cuenta en tu nota, y vale tu mejor intento.</p>
+        <p className="text-sm mt-1">{medias ? `Quedó a medias: vas en ${medias.hechas} de ${medias.de}.` : "Cuenta en tu nota, y vale tu mejor intento."}</p>
         <IrAlPaso href={`/academia/practica/${toca.leccion.id}`} className={BOTON_FUEGO} testId="practicar-lo-que-toca">
-          Hacer la práctica <ArrowRight className="w-4 h-4 shrink-0" />
+          {medias ? "Seguir la práctica" : "Hacer la práctica"} <ArrowRight className="w-4 h-4 shrink-0" />
         </IrAlPaso>
       </>
     );
@@ -50,9 +51,9 @@ function LoQueToca({ toca, inscrito, aprobadas }: { toca: TocaPracticar | null; 
       <>
         <p className="font-ac-titulo text-2xl font-extrabold mt-1 leading-tight">La práctica final</p>
         {materia}
-        <p className="text-sm mt-1">Mezcla todas las lecciones y empieza por lo que más te cuesta. Cuenta en tu nota.</p>
+        <p className="text-sm mt-1">{medias ? `Quedó a medias: vas en ${medias.hechas} de ${medias.de}.` : "Mezcla todas las lecciones y empieza por lo que más te cuesta. Cuenta en tu nota."}</p>
         <IrAlPaso href={`/academia/practicar/mision/${toca.materia.id}`} className={BOTON_FUEGO} testId="practicar-lo-que-toca">
-          Hacer la práctica final <ArrowRight className="w-4 h-4 shrink-0" />
+          {medias ? "Seguir la práctica final" : "Hacer la práctica final"} <ArrowRight className="w-4 h-4 shrink-0" />
         </IrAlPaso>
       </>
     );
@@ -104,7 +105,7 @@ export default function AcademiaPracticar() {
   const momento = !d ? null : toca?.tipo === "practica" || toca?.tipo === "final" ? "toca" : toca || aprobadas.length ? "alDia" : "nuevo";
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="practicar">
+      <div className="sa max-w-2xl mx-auto px-4 pt-6 pb-16" data-testid="practicar">
         <Volver a="/academia/salon" texto="Mi salón" />
         <MenuAcademia actual="practicar" className="mt-3" />
         <h1 className="titulo-academia text-3xl md:text-4xl mt-3 flex items-center gap-2">

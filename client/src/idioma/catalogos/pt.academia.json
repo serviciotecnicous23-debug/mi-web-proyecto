@@ -4755,4 +4755,8 @@
 "Hola, {nombre}: te felicito por tu esfuerzo. ¡Qué alegría acompañarte!":"Olá, {nombre}: parabéns pelo seu esforço. Que alegria acompanhar você!",
 "Hola, {nombre}: veo cómo avanzas en {materia}. ¡Sigue así, una lección a la vez!":"Olá, {nombre}: vejo como você avança em {materia}. Continue assim, uma lição de cada vez!",
 "Te espero de vuelta":"Espero você de volta",
-"Tu mentor":"Seu mentor"}
+"Tu mentor":"Seu mentor",
+"La práctica de la lección {0} quedó a medias: vas en {1} de {2}.":"A prática da lição {0} ficou pela metade: você está em {1} de {2}.",
+"Quedó a medias: vas en {0} de {1}. Lo que respondiste está guardado.":"Ficou pela metade: você está em {0} de {1}. O que você respondeu está guardado.",
+"Seguir la práctica de la lección {0}":"Continuar a prática da lição {0}",
+"Seguir la práctica final":"Continuar a prática final"}

@@ -1,29 +1,24 @@
 // «Cómo funcionan las prácticas» (16-dic-2026, pedido de Luis: «falta la explicación de las prácticas»): lo que hay
-// que saber en pocas líneas, plegado para no tapar nada. Sale en la práctica de cada lección y en el camino de la
-// materia. Lo que dice sale de las mismas reglas que usa el servidor (PRACTICAS).
+// que saber en pocas líneas, plegado para no tapar nada. Sale en la práctica de cada lección, en «Practicar» y en el
+// camino de la materia. Lo que dice sale de las mismas reglas que usa el servidor (PRACTICAS). (25-dic) Va dentro de una
+// página con la clase `sa` (salon.css).
+import type { ReactNode } from "react";
 import { BookOpen, ChevronDown, Crown, Flame, Lightbulb, Percent, RotateCcw, Trophy, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { PRACTICAS } from "@shared/practicas";
+import "@/components/academia/salon/salon.css";
+import "@/components/practicas/inicio.css";
 
-function Punto({ icono: Icono, children }: { icono: LucideIcon; children: React.ReactNode }) {
-  return (
-    <li className="flex items-start gap-2.5 text-sm leading-snug">
-      <Icono className="w-4 h-4 mt-0.5 shrink-0 text-ac-pri-texto" aria-hidden />
-      <span>{children}</span>
-    </li>
-  );
+function Punto({ icono: Icono, children }: { icono: LucideIcon; children: ReactNode }) {
+  return <li><Icono aria-hidden /> <span>{children}</span></li>;
 }
 
 /** `peso`: cuánto valen las prácticas en la nota de la materia (%), si cuentan; `abierta`: ya desplegada. */
 export function ComoFuncionanLasPracticas({ peso = null, abierta = false, className = "" }: { peso?: number | null; abierta?: boolean; className?: string }) {
   return (
-    <details className={`group rounded-3xl border border-ac-borde bg-ac-sup ${className}`} open={abierta} data-testid="como-funcionan">
-      <summary className="cursor-pointer list-none p-4 flex items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
-        <Lightbulb className="w-5 h-5 text-ac-casi-t shrink-0" aria-hidden />
-        <span className="flex-1">Cómo funcionan las prácticas</span>
-        <ChevronDown className="w-4 h-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-      <ul className="px-4 pb-4 space-y-2.5">
+    <details className={`sa-tarjeta sa-detalle ${className}`} open={abierta} data-testid="como-funcionan">
+      <summary><Lightbulb aria-hidden /> <span>Cómo funcionan las prácticas</span> <ChevronDown aria-hidden /></summary>
+      <ul className="pr-puntos">
         <Punto icono={BookOpen}>Cada lección tiene su práctica, y se abre cuando terminas la lección. La primera vez que la haces ya cuenta.</Punto>
         <Punto icono={RotateCcw}>{`Puedes repetirla cuando quieras: vale tu mejor intento. Con ${PRACTICAS.domina} o más dominas la lección y ganas sus estrellas.`}</Punto>
         <Punto icono={Trophy}>
@@ -35,9 +30,7 @@ export function ComoFuncionanLasPracticas({ peso = null, abierta = false, classN
         <Punto icono={Crown}>{`Con la materia aprobada se abre el reto de dominio: sin pistas y en la forma más difícil. Con ${PRACTICAS.retoDomina} o más sumas puntos extra a tu nota.`}</Punto>
         <Punto icono={Trophy}>
           Tus mejores notas suman en la clasificación de la materia y en el{" "}
-          <Link href="/academia/cuadro-de-honor?tab=practicas" className="font-semibold underline">
-            cuadro de honor de las prácticas
-          </Link>
+          <Link href="/academia/cuadro-de-honor?tab=practicas">cuadro de honor de las prácticas</Link>
           .
         </Punto>
       </ul>

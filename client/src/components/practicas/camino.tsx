@@ -273,14 +273,16 @@ function Medallon({ p, estado, actual, retraso, antes, companero }: { p: Parada;
 /** Lo que dice cada parada: qué falta para otra estrella o cómo se abre. */
 function DicePar({ p, estado }: { p: Parada; estado: Estado }) {
   if (estado === "cerrada") return <span className="ce-estado">{p.existe ? "Se abre al terminarla" : "Práctica en preparación"}</span>;
+  if (p.aMedias) return <span className="ce-estado">{`Vas en ${p.aMedias.hechas} de ${p.aMedias.de}`}</span>;
   if (p.mejor == null) return <span className="ce-estado">Gana hasta 3 estrellas</span>;
   const otra = notaParaOtraEstrella(p.mejor);
   return otra == null ? <span className="ce-estado" data-tono="bien">¡Perfecta!</span> : <span className="ce-estado">{`Otra estrella con ${otra}`}</span>;
 }
 
 /** El botón de cada parada: hacerla, repetirla, ganar los puntos extra o leer la lección que la abre. */
-function Pastilla({ estado, actual, conReto }: { estado: Estado; actual: boolean; conReto: boolean }) {
+function Pastilla({ estado, actual, conReto, aMedias }: { estado: Estado; actual: boolean; conReto: boolean; aMedias: boolean }) {
   if (estado === "cerrada") return <span className="ce-pastilla"><BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden /> Leer la lección</span>;
+  if (aMedias) return <span className="ce-pastilla" data-tono={actual || estado !== "nueva" ? "fuego" : undefined}>Seguir la práctica</span>;
   if (estado === "nueva") return <span className="ce-pastilla" data-tono={actual ? "fuego" : undefined}>Hacer la práctica</span>;
   if (conReto) return <span className="ce-pastilla"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden /> Puntos extra</span>;
   return <span className="ce-pastilla"><RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden /> Repetir</span>;
@@ -304,7 +306,7 @@ function FilaParada({ c, p, i, actual, porLeer, visto, companero }: { c: CaminoM
         {p.mejor != null && <span className="ml-1.5 text-[13px] font-black tabular-nums" aria-label={`Tu mejor nota: ${p.mejor}`}>{p.mejor}</span>}
         <span className="ce-leccion">{p.leccion.titulo}</span>
         <DicePar p={p} estado={estado} />
-        {href && <Pastilla estado={estado} actual={actual} conReto={conReto} />}
+        {href && <Pastilla estado={estado} actual={actual} conReto={conReto} aMedias={!!p.aMedias} />}
       </span>
     </>
   );
@@ -364,10 +366,11 @@ function PracticaFinal({ c, actual, visto }: { c: CaminoMateria; actual: boolean
       {m.abierta ? (
         <>
           <Link href={`/academia/practicar/mision/${c.materia.id}`} className="ac-btn ac-btn-fuego mt-4 w-full max-w-[290px]" data-testid="mision-hacer">
-            {m.mejor == null ? <Flame className="h-5 w-5 shrink-0" aria-hidden /> : <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />}
-            <span>{m.mejor == null ? "Hacer la práctica final" : "Repetir la práctica final"}</span>
+            {m.mejor == null || m.aMedias ? <Flame className="h-5 w-5 shrink-0" aria-hidden /> : <RotateCcw className="h-4 w-4 shrink-0" aria-hidden />}
+            <span>{m.aMedias ? "Seguir la práctica final" : m.mejor == null ? "Hacer la práctica final" : "Repetir la práctica final"}</span>
           </Link>
-          {otra != null && <p className="mt-2 text-[13px] font-semibold text-white/90">{`Otra estrella con ${otra}`}</p>}
+          {m.aMedias && <p className="mt-2 text-[13px] font-semibold text-white/90">{`Vas en ${m.aMedias.hechas} de ${m.aMedias.de}`}</p>}
+          {!m.aMedias && otra != null && <p className="mt-2 text-[13px] font-semibold text-white/90">{`Otra estrella con ${otra}`}</p>}
         </>
       ) : (
         <>

@@ -181,19 +181,10 @@
 .le-resueltas li>p:last-child{margin-top:3px;color:var(--ac-texto-2)}
 .le-practicar{min-height:48px}
 
-/* ---- el final, y la lección que no se puede abrir */
+/* ---- el final */
 .sa-luego{overflow:hidden}
 .sa-luego .ac-escena{margin:-17px -16px 15px;border-radius:0;box-shadow:none}
 .le-inscribir{margin-top:28px}
-.sa .le-inscribir .le-ya{color:var(--ac-pri-texto);margin-bottom:-8px}
-.le-cerrada{margin-top:22px;padding:26px 20px 22px;text-align:center}
-.le-cerrada>i{display:grid;place-items:center;width:70px;height:70px;margin:0 auto 15px;border-radius:99px;background:linear-gradient(160deg,#ffe38c,#ff9a30 60%,#ee6a22);color:#3a1500}
-.le-cerrada>i svg{width:30px;height:30px}
-.le-cerrada h1{font:800 24px/1.18 var(--sa-tit);letter-spacing:-.02em;text-wrap:balance}
-.le-cerrada>.le-cerrada-ante{margin:0 0 6px;color:var(--niv);font:750 13px/1.35 var(--sa-ui)}
-.sa .le-cerrada .le-ya{color:var(--ac-pri-texto)}
-.le-cerrada .mt-hacer-dos{margin-top:12px}
-.le-cerrada>p{margin:9px 0 19px;color:var(--ac-texto-2);font:500 15.5px/1.5 var(--sa-ui);text-wrap:pretty}
 
 @media (max-width:639.98px){
  .le-mandos.le-solo-ancho{display:none}
@@ -211,7 +202,6 @@
  .le-idea>p:last-child{font-size:24px}
  .le-listo{padding-inline:20px}
  .le-listo .campus-cta,.le-siguiente{justify-self:start;width:auto;min-width:260px}
- .le-cerrada{padding:36px 40px 32px}
 }
 /* en la computadora, el camino va al lado y acompaña toda la lectura */
 @media (min-width:1024px){
