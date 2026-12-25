@@ -12,6 +12,10 @@ final class CoordinadorWeb: NSObject, WKScriptMessageHandler {
     (function () {
       if (window.__carroWeb) return;
       window.__carroWeb = true;
+      // La página de la radio trae «Instalar app»: dentro de una app sobra, y esta clase suya lo quita.
+      document.addEventListener('DOMContentLoaded', function () {
+        if (/^radio\\./.test(location.hostname)) document.documentElement.classList.add('af-standalone');
+      });
       var avisar = function () {
         try { window.webkit.messageHandlers.carroWeb.postMessage('play'); } catch (e) {}
       };

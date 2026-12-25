@@ -8,7 +8,13 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -49,7 +55,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "Telefono")
 public class TelefonoPlugin extends Plugin {
 
-    private Integer fondo;
+    private Drawable fondo;
 
     @Override
     public void load() {
@@ -77,13 +83,14 @@ public class TelefonoPlugin extends Plugin {
     }
 
     /**
-     * El color de detrás de la hora y de los botones del teléfono. Solo se nota donde la página no llega hasta ahí (una
+     * Los colores de detrás de la hora y de los botones de abajo. Solo se notan donde la página no llega hasta ahí (una
      * vista web anterior a la 140, como en Android 9); Capacitor pone ahí el del teléfono, no el del tema de la web.
      */
     @PluginMethod
     public void fondo(PluginCall call) {
         try {
-            fondo = Color.parseColor(call.getString("color", ""));
+            String arriba = call.getString("color", "");
+            fondo = new Fondo(Color.parseColor(arriba), Color.parseColor(call.getString("abajo", arriba)));
         } catch (IllegalArgumentException e) {
             call.reject("No es un color", e);
             return;
@@ -93,7 +100,37 @@ public class TelefonoPlugin extends Plugin {
     }
 
     private void ponerFondo() {
-        if (fondo != null) getBridge().getWebView().post(() -> getActivity().getWindow().getDecorView().setBackgroundColor(fondo));
+        if (fondo != null) getBridge().getWebView().post(() -> getActivity().getWindow().getDecorView().setBackground(fondo));
+    }
+
+    /** Media pantalla de cada color: la página tapa el centro y solo asoman las orillas. */
+    private static final class Fondo extends Drawable {
+
+        private final Paint arriba = new Paint();
+        private final Paint abajo = new Paint();
+
+        Fondo(int colorArriba, int colorAbajo) {
+            arriba.setColor(colorArriba);
+            abajo.setColor(colorAbajo);
+        }
+
+        @Override
+        public void draw(Canvas lienzo) {
+            Rect zona = getBounds();
+            lienzo.drawRect(zona.left, zona.top, zona.right, zona.centerY(), arriba);
+            lienzo.drawRect(zona.left, zona.centerY(), zona.right, zona.bottom, abajo);
+        }
+
+        @Override
+        public void setAlpha(int transparencia) {}
+
+        @Override
+        public void setColorFilter(ColorFilter filtro) {}
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
+        }
     }
 
     /** Al girar el teléfono, Capacitor vuelve a poner el suyo. */

@@ -37,6 +37,10 @@ final class CoordinadorWeb {
         (function () {
           if (window.__carroWeb || typeof carroWeb === 'undefined') return;
           window.__carroWeb = true;
+          // La página de la radio trae «Instalar app»: dentro de una app sobra, y esta clase suya lo quita.
+          document.addEventListener('DOMContentLoaded', function () {
+            if (/^radio\\./.test(location.hostname)) document.documentElement.classList.add('af-standalone');
+          });
           var medios = [], seguidos = new WeakSet(), actual = null, acciones = {}, ultimo = '';
           var mandar = function (texto) { try { carroWeb.postMessage(texto); } catch (e) {} };
 

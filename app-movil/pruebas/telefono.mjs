@@ -2,7 +2,7 @@
 // maneja desde la notificación, comparte, guarda, imprime, vuelve atrás y se queda sin internet. Deja fotos de cada paso
 // y un video de la radio (el que Google Play pide para el audio en segundo plano).
 //
-//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos>
+//   node pruebas/telefono.mjs <app-debug.apk> <carpeta donde dejar las fotos> [parte: 1 la app, 2 el sonido; sin parte, todo]
 //
 // Abre la web en vivo como visitante: no entra con ninguna cuenta ni escribe nada en ella.
 import { execFileSync, spawn } from "node:child_process";
@@ -10,7 +10,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 
 const APP = "com.ministerioavivandoelfuego.app";
 const SITIO = "https://ministerioavivandoelfuego.com";
-const [APK, SALIDA] = process.argv.slice(2);
+const [APK, SALIDA, PARTE] = process.argv.slice(2);
+const parte = (n) => !PARTE || PARTE === String(n);
 mkdirSync(SALIDA, { recursive: true });
 
 // ---------------------------------------------------------------- el teléfono
@@ -148,8 +149,18 @@ const cierto = (que, valor) => {
 console.log(`Android ${tel("getprop ro.build.version.release")} · WebView ${tel("dumpsys webviewupdate").match(/Current WebView package[^\n]*/)?.[0] ?? "?"}`);
 adb("install", "-r", APK);
 tel("settings put system show_touches 1");
+tel("settings put secure immersive_mode_confirmations confirmed"); // sin el cartel de «pantalla completa» de la primera vez
 tel("wm size 720x1600; wm density 280");
 await espera(3000);
+
+/** El color de la pantalla pegado al borde de arriba (junto a la hora) y al de abajo (junto a los gestos). */
+function orillas() {
+  const crudo = execFileSync("adb", ["exec-out", "screencap"], { maxBuffer: 64 << 20 });
+  const [ancho, alto] = [crudo.readUInt32LE(0), crudo.readUInt32LE(4)];
+  const cabeza = crudo.length - ancho * alto * 4;
+  const en = (x, y) => `#${crudo.subarray(cabeza + (y * ancho + x) * 4, cabeza + (y * ancho + x) * 4 + 3).toString("hex")}`;
+  return { arriba: en(ancho >> 1, 6), abajo: en(12, alto - 6) };
+}
 
 /** Graba la pantalla mientras se hace algo. */
 async function grabando(nombre, segundos, hacer) {
@@ -169,6 +180,7 @@ async function grabando(nombre, segundos, hacer) {
   }
 }
 
+if (parte(1)) {
 await paso("se abre con el emblema y llega a la portada", async () => {
   await grabando("inicio", 20, async () => {
     tel(`am start -n ${APP}/.MainActivity`);
@@ -267,6 +279,54 @@ await paso("graba una nota de voz (con el permiso del teléfono)", async () => {
   cierto("no dejó grabar", (await hasta("el micrófono", () => haz("return window.__voz"))) === "bien");
 });
 
+await paso("si el teléfono cierra la página por falta de memoria, se abre otra vez donde iba", async () => {
+  abrir(`${SITIO}/oracion`);
+  await hasta("la oración", async () => (await ruta()) === "/oracion");
+  const pid = tel(`pidof ${APP}`);
+  web.caer();
+  await espera(4000);
+  await conectar();
+  await hasta("la misma página", () => haz("return location.pathname === '/oracion' && !!document.querySelector('#root h1, #root h2')"), 40_000);
+  cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
+});
+
+await paso("oscuro y claro: la hora se lee", async () => {
+  abrir(`${SITIO}/`);
+  await hasta("la portada", async () => (await ruta()) === "/");
+  await espera(1500);
+  const antes = orillas();
+  await haz("document.documentElement.classList.toggle('dark')");
+  await espera(1500);
+  foto("15-otro-tema");
+  const despues = orillas();
+  await haz("document.documentElement.classList.toggle('dark')");
+  return { antes, despues };
+});
+
+await paso("sin internet lo dice, y vuelve sola", async () => {
+  tel("svc wifi disable; svc data disable");
+  await espera(3000);
+  await haz("setTimeout(() => location.reload(), 50)");
+  await espera(5000);
+  foto("16-sin-internet");
+  await conectar();
+  const donde = await haz("return location.href");
+  tel("svc wifi enable; svc data enable");
+  await hasta("la web", async () => {
+    await conectar();
+    return haz(`return location.href.startsWith('${SITIO}') && !!document.querySelector('#root h1, #root h2')`);
+  }, 60_000);
+  foto("17-de-vuelta");
+  return donde;
+});
+}
+
+if (parte(2)) {
+if (PARTE) {
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la portada", () => haz("return !!document.querySelector('#root h1, #root h2')"), 60_000);
+}
 const segundo = () => haz("return window.__afRadio._audio()?.currentTime ?? 0", RADIO);
 
 // El video para Google Play: la persona abre la radio, le da play, sale de la app y la maneja desde la notificación.
@@ -344,43 +404,7 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   await hasta("la pausa", () => reproductor() && !reproductor().sonando);
   return suena;
 });
-
-await paso("si el teléfono cierra la página por falta de memoria, se abre otra vez donde iba", async () => {
-  abrir(`${SITIO}/oracion`);
-  await hasta("la oración", async () => (await ruta()) === "/oracion");
-  const pid = tel(`pidof ${APP}`);
-  web.caer();
-  await espera(4000);
-  await conectar();
-  await hasta("la misma página", () => haz("return location.pathname === '/oracion' && !!document.querySelector('#root h1, #root h2')"), 40_000);
-  cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
-});
-
-await paso("oscuro y claro: la hora se lee", async () => {
-  abrir(`${SITIO}/`);
-  await hasta("la portada", async () => (await ruta()) === "/");
-  await haz("document.documentElement.classList.toggle('dark')");
-  await espera(1500);
-  foto("15-otro-tema");
-  await haz("document.documentElement.classList.toggle('dark')");
-});
-
-await paso("sin internet lo dice, y vuelve sola", async () => {
-  tel("svc wifi disable; svc data disable");
-  await espera(3000);
-  await haz("setTimeout(() => location.reload(), 50)");
-  await espera(5000);
-  foto("16-sin-internet");
-  await conectar();
-  const donde = await haz("return location.href");
-  tel("svc wifi enable; svc data enable");
-  await hasta("la web", async () => {
-    await conectar();
-    return haz(`return location.href.startsWith('${SITIO}') && !!document.querySelector('#root h1, #root h2')`);
-  }, 60_000);
-  foto("17-de-vuelta");
-  return donde;
-});
+}
 
 const mal = pasos.filter((p) => !p.bien);
 console.log(`\n${pasos.length - mal.length} de ${pasos.length} pasos bien`);
