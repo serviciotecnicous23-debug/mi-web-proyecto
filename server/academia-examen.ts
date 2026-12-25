@@ -19,19 +19,20 @@ import { pool } from "./db";
 import {
   APRUEBA, DIAS_APELACION, ESCRITA, FALLOS_PARA_REPASAR, MARGEN_ESCRITA_SEGUNDOS, MARGEN_SEGUNDOS, conTiempoExtra, esperaFinalMin, examenDe, materiaPorId, medallaDe, minutosDe,
   segundosDePregunta,
-  notaExamen, type Apelable, type ApelacionVista, type CorreccionVista, type ExamenEstado, type MateriaDef, type MedidaExamen, type PasoExamen,
+  notaExamen, type Apelable, type ApelacionVista, type CorreccionVista, type ExamenEstado, type IntentoExamen, type LeccionDePregunta, type MateriaDef,
+  type MedidaExamen, type PasoExamen,
   type ResultadoExamen,
   listaConY,
 } from "@shared/academia";
 import { ROLES_ACADEMIA } from "@shared/academia-permisos";
-import { BANCOS, escritaPorId, preguntaPorId } from "./academia/index";
+import { BANCOS, escritaPorId, materiaDe, materiaDeMini, preguntaPorId } from "./academia/index";
 import type { PreguntaObjetiva } from "./academia/tipos";
 import { corregirEscrita, type ClaveEscrita } from "./academia-correccion";
 import { numeroDe, opcionesDeExamen } from "./orden-examen";
 import { lugaresDeLaBuena, opcionesConBuenaEn } from "./academia-orden";
 import { elegirEscritas, elegirEscritasConBreves, elegirFinal } from "./academia-eleccion";
 import {
-  alumnoDe, asegurarAlumno, asegurarMateria, avisarA, claveFinal, contextoExamen, cuentasConRoles, enFila, estaInscrito, frenar, inscritoDe, marcarEstudio,
+  alumnoDe, asegurarAlumno, asegurarMateria, avisarA, claveFinal, contextoExamen, cuentasConRoles, enFila, estaInscrito, faltanLecciones, faltanPracticas, frenar, inscritoDe, marcarEstudio,
   nombreAcademico, preguntasRetiradas, recalcularMateria,
 } from "./academia-comun";
 import { leccionesSinPractica, practicaFinalHecha, practicasObligatorias } from "./academia-practicas-nota";
@@ -191,12 +192,12 @@ export async function estadoExamen(userId: number, m: MateriaDef): Promise<Exame
   if (!(await estaInscrito(userId))) falta.push("inscribirte en la academia");
   else if (!mat[0]) falta.push("inscribirte en esta materia");
   const pendientes = ids.filter((id) => !completadas.has(id)).length;
-  if (pendientes) falta.push(pendientes === ids.length ? `completar las ${ids.length} lecciones` : `completar ${pendientes === 1 ? "1 lección" : `${pendientes} lecciones`}`);
+  if (pendientes) falta.push(faltanLecciones(pendientes, ids.length));
   if (m.memoria && !v[0]?.aprendido_at) falta.push("aprender el versículo de memoria");
   // las prácticas de las lecciones son obligatorias para quien todavía no aprobó la materia (si la materia las tiene)
   if (mat[0] && (await practicasObligatorias(userId, m))) {
     const sin = await leccionesSinPractica(userId, m);
-    if (sin) falta.push(sin === ids.length ? `hacer la práctica que cuenta de las ${ids.length} lecciones` : `hacer la práctica que cuenta de ${sin === 1 ? "1 lección" : `${sin} lecciones`}`);
+    if (sin) falta.push(faltanPracticas(sin, ids.length));
     // (7-dic) y la práctica final, que repasa todas las lecciones juntas antes del examen
     if (!(await practicaFinalHecha(userId, m))) falta.push("hacer la práctica final de la materia");
   }
@@ -329,6 +330,14 @@ function elegidaDe(r: RespuestaA, c: Curso, lugar: number): string | null {
   return p ? opcionesDe(p, c, lugar)[r.opcion] ?? null : null;
 }
 
+/** De qué lección sale una pregunta (null si ya no está en el banco o su materia cambió). */
+export function leccionDePregunta(id: string): LeccionDePregunta | null {
+  const p = preguntaPorId(id);
+  const m = materiaPorId(materiaDe(id) ?? materiaDeMini(id) ?? "");
+  const l = p && m ? m.lecciones[p.leccion - 1] : undefined;
+  return p && m && l ? { id: l.id, n: p.leccion, titulo: l.titulo, materiaId: m.id, materia: m.titulo } : null;
+}
+
 /** Cierra el intento: la nota del examen, lo que queda aprobado, la revisión completa y la espera si no aprobó. */
 async function cerrarIntento(userId: number, ev: Evaluacion, c: Curso): Promise<ResultadoExamen> {
   const { medida, clave } = ev;
@@ -376,7 +385,7 @@ async function cerrarIntento(userId: number, ev: Evaluacion, c: Curso): Promise<
     const p = preguntaPorId(r.id);
     if (!p) return { texto: "(pregunta retirada)", opciones: [], elegida: -1, correcta: -1, bien: false, tarde: r.tarde, explica: "", ref: "" };
     const opciones = opcionesDe(p, c, lugar);
-    return { texto: p.texto, opciones, elegida: r.opcion, correcta: opciones.indexOf(p.correcta), bien: r.bien, tarde: r.tarde, explica: p.explica, ref: p.ref };
+    return { texto: p.texto, opciones, elegida: r.opcion, correcta: opciones.indexOf(p.correcta), bien: r.bien, tarde: r.tarde, explica: p.explica, ref: p.ref, leccion: leccionDePregunta(r.id) };
   });
   const escritas = !completa ? [] : c.notasEscritas.map((n) => {
     const e = escritaPorId(n.id);
@@ -436,6 +445,27 @@ async function apelableDe(userId: number, clave: string, ev?: Evaluacion): Promi
   return { puede: true, hasta: hasta.toISOString(), porque: null, intento };
 }
 
+/** Cuántos intentos se muestran en «Tus intentos». */
+const INTENTOS_A_LA_VISTA = 8;
+
+/**
+ * Los últimos intentos cerrados, del más viejo al más nuevo, y la revisión del último con la lección de cada pregunta
+ * (la que se guardó antes del 25-dic no la trae: sale de las respuestas del intento, que van en el mismo orden).
+ */
+async function intentosDe(userId: number, clave: string, ultimo: ResultadoExamen | null): Promise<{ historial: IntentoExamen[]; ultimo: ResultadoExamen | null }> {
+  const { rows } = await pool.query(
+    `SELECT intento, nota, cerrado_at, segundos, respuestas FROM academia_intentos WHERE user_id = $1 AND clave = $2 ORDER BY intento DESC LIMIT ${INTENTOS_A_LA_VISTA}`,
+    [userId, clave],
+  );
+  const historial = rows
+    .map((r: any): IntentoExamen => ({ n: Number(r.intento), nota: Number(r.nota), fecha: new Date(r.cerrado_at).toISOString(), segundos: r.segundos == null ? null : Number(r.segundos) }))
+    .reverse();
+  const suyo = ultimo?.revision?.length && !ultimo.revision.some((x) => x.leccion) ? rows.find((r: any) => Number(r.intento) === (ultimo.intento ?? Number(rows[0]?.intento))) : null;
+  const ids: string[] = Array.isArray(suyo?.respuestas) ? suyo.respuestas.map((x: any) => String(x?.id ?? "")) : [];
+  if (!ultimo || ids.length !== ultimo.revision.length) return { historial, ultimo };
+  return { historial, ultimo: { ...ultimo, revision: ultimo.revision.map((x, k) => ({ ...x, leccion: leccionDePregunta(ids[k]) })) } };
+}
+
 // ---------------------------------------------------------------- las rutas
 
 function minutosTexto(seg: number): string {
@@ -484,8 +514,9 @@ export function rutasDeEvaluacion(app: Express, base: string, resolverBase: Reso
         apelableDe(a.userId, ev.clave, ev),
       ]);
       const { intento: _i, ...apelable } = ap;
+      const { historial, ultimo } = await intentosDe(a.userId, ev.clave, rows[0]?.resultado ?? null);
       res.setHeader("Cache-Control", "no-store");
-      res.json({ estado, ultimo: rows[0]?.resultado ?? null, apelacion, apelable });
+      res.json({ estado, ultimo, apelacion, apelable, historial });
     } catch (err) {
       console.error("[academia] examen:", err);
       res.sendStatus(500);

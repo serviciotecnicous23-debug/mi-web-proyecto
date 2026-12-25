@@ -15,7 +15,7 @@ import {
   APRUEBA, ESCRITA, ESCRITO_BREVE, materiaPorId, medallaDe, tieneEscritoBreve, type EscritoBreveVista, type MateriaDef, type ResultadoExamen,
 } from "@shared/academia";
 import { BANCOS } from "./academia/index";
-import { alumnoDe, asegurarMateria, claveBreve, enFila, estaInscrito, frenar, inscritoEnMateriaDe, marcarEstudio, recalcularMateria } from "./academia-comun";
+import { alumnoDe, asegurarMateria, claveBreve, enFila, estaInscrito, faltanLecciones, frenar, inscritoEnMateriaDe, marcarEstudio, recalcularMateria } from "./academia-comun";
 import { corregirEscrita } from "./academia-correccion";
 import { filaDe } from "./academia-examen";
 
@@ -36,7 +36,7 @@ export async function vistaBreve(userId: number, m: MateriaDef): Promise<Escrito
   if (!(await estaInscrito(userId))) falta.push("inscribirte en la academia");
   else if (!mat[0]) falta.push("inscribirte en esta materia");
   const pendientes = ids.length - Number(lec[0]?.n ?? 0);
-  if (pendientes > 0) falta.push(pendientes === ids.length ? `completar las ${ids.length} lecciones` : `completar ${pendientes === 1 ? "1 lección" : `${pendientes} lecciones`}`);
+  if (pendientes > 0) falta.push(faltanLecciones(pendientes, ids.length));
   const entregas = Number(f.intentos || 0);
   // (la Administración puede dar entregas de más: server/academia-gestion.ts)
   const maxEntregas = ESCRITO_BREVE.entregas + Number(f.extra || 0);

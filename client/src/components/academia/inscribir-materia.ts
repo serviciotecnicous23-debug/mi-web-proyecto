@@ -13,8 +13,11 @@ export function useInscribirme() {
   const [, navegar] = useLocation();
   const [ocupada, setOcupada] = useState<string | null>(null);
 
-  /** `empezar`: al inscribirse abre la primera lección; si no, se queda en la página y el botón pasa a «Empezar». */
-  const inscribir = async (m: { id: string; titulo: string }, empezar: boolean) => {
+  /**
+   * `empezar`: al inscribirse abre la primera lección; si no, se queda en la página y el botón pasa a «Empezar».
+   * `aviso`: lo que se le dice al quedarse, si en esa página toca otra cosa.
+   */
+  const inscribir = async (m: { id: string; titulo: string }, empezar: boolean, aviso = "Toca «Empezar» para abrir su primera lección.") => {
     if (ocupada) return;
     setOcupada(m.id);
     try {
@@ -24,7 +27,7 @@ export function useInscribirme() {
       const listo = qc.invalidateQueries({ queryKey: ["academia"] });
       toast({
         title: `Te inscribiste en «${m.titulo}»`,
-        description: empezar ? "Esta es tu primera lección. Al final, responde su repaso." : "Toca «Empezar» para abrir su primera lección.",
+        description: empezar ? "Esta es tu primera lección. Al final, responde su repaso." : aviso,
       });
       if (empezar) navegar(leccion ? `/academia/leccion/${leccion}` : `/academia/materia/${m.id}`);
       else await listo;

@@ -13,7 +13,15 @@ export default function AcademiaExamen() {
       destino={(mapa) => {
         const m = materiaId ? mapa?.materias[materiaId] : undefined;
         if (!base || (mapa && !m)) return null;
-        return { base, tipo: "materia", titulo: "Examen final", volver: { href: `/academia/materia/${materiaId}`, texto: m?.titulo ?? "la materia" } };
+        return {
+          base,
+          tipo: "materia",
+          titulo: "Examen final",
+          de: m?.titulo ?? "Tu materia",
+          volver: { href: `/academia/materia/${materiaId}`, texto: m?.titulo ?? "la materia" },
+          nivel: m?.nivel ?? null,
+          materia: { id: materiaId!, titulo: m?.titulo ?? "", especialidad: m?.especialidad },
+        };
       }}
     />
   );

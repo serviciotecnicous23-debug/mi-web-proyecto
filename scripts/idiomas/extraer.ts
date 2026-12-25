@@ -144,7 +144,12 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   const sinHuecos = normalizar(patron.replace(/\{\d+\}/g, " "));
   if (!sinHuecos || esClase(sinHuecos) || /^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP)\b/i.test(sinHuecos)) return;
   if (/^(https?:|\/|\.\/|@\/|#)/.test(patron) || /^[\w{}\-/.:?=&%]+$/.test(patron)) return;
-  if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) return;
+  if (!/\s/.test(sinHuecos) && /^[a-z]/.test(sinHuecos) && !/[áéíóúñü]/.test(sinHuecos)) {
+    // un número con su palabra («{0} preguntas»): se recoge la palabra sola (el traductor deja el número: conNumero)
+    const sola = patron.match(/^\{\d+\} ([a-z]{3,})$/);
+    if (sola && !UTILIDADES.has(sola[1])) agregar(cat, sola[1], donde, "palabra");
+    return;
+  }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron)) return; // un dibujo o una consulta

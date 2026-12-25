@@ -1,7 +1,7 @@
 // Lo que piden las pantallas de la academia al servidor (server/academia.ts y server/academia-examen.ts).
 import { useQuery } from "@tanstack/react-query";
 import type { EscritoBreveVista, EspecialidadDetalle,
-  AcademiaEstado, Apelable, ApelacionVista, BuscadorMateria, CarneVista, DocumentoAcademia, ExamenEstado, LeccionVista, MapaAcademia, MateriaDetalle, MatriculaInfo,
+  AcademiaEstado, Apelable, ApelacionVista, BuscadorMateria, CarneVista, DocumentoAcademia, ExamenEstado, IntentoExamen, LeccionVista, MapaAcademia, MateriaDetalle, MatriculaInfo,
   NivelEstado, PasoExamen, RespuestaRepaso, ResultadoExamen, VerificacionAcademia,
 } from "@shared/academia-base";
 import type { FichaInscripcion, FichaVista, InscripcionEstado } from "@shared/academia-inscripcion";
@@ -78,7 +78,7 @@ export const baseExamen = (materiaId: string) => `/api/academia/examen/${encodeU
 export const baseIntegral = (nivel: number | string) => `/api/academia/integral/${encodeURIComponent(String(nivel))}`;
 
 export function useExamen(base: string | undefined) {
-  return useQuery<{ estado: ExamenEstado; ultimo: ResultadoExamen | null; apelacion: ApelacionVista | null; apelable: Apelable }, ErrorAcademia>({
+  return useQuery<{ estado: ExamenEstado; ultimo: ResultadoExamen | null; apelacion: ApelacionVista | null; apelable: Apelable; historial?: IntentoExamen[] }, ErrorAcademia>({
     queryKey: ["academia", "examen", base],
     queryFn: () => pedir("GET", base!),
     enabled: !!base,

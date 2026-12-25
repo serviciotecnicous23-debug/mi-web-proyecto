@@ -1,19 +1,29 @@
-// La prueba diagnóstica (server/academia-diagnostico.ts): qué es, mi último resultado con la sugerencia de por dónde
-// empezar y qué materias podría aprobar por suficiencia. La prueba misma está en /academia/diagnostico/prueba.
+// La prueba diagnóstica (server/academia-diagnostico.ts; rediseñada el 25-dic-2026): qué es, mi último resultado con la
+// sugerencia de por dónde empezar, cómo me fue en cada materia y cuáles podría aprobar por suficiencia. La prueba misma
+// está en /academia/diagnostico/prueba.
+import { useState } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, Compass, RotateCcw } from "lucide-react";
-import { Layout } from "@/components/layout";
-import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
-import { loginUrl } from "@/lib/login-redirect";
-import { DIAGNOSTICO, NOMBRE_ACADEMIA, textoSegundos } from "@shared/academia-base";
-import { baseDiagnostico, useDiagnostico } from "@/components/academia/api";
+import { ArrowRight, Award, BarChart3, Check, Clock, Compass, ListChecks, Play, Repeat, ShieldCheck, Sprout, Target } from "lucide-react";
+import { DIAGNOSTICO, NOMBRE_ACADEMIA, textoSegundos, type DiagnosticoMateria } from "@shared/academia-base";
+import { useCompanero } from "@/components/academia/actor";
+import { baseDiagnostico, useDiagnostico, useMapaAcademia } from "@/components/academia/api";
 import { PantallaExamen } from "@/components/academia/examen";
+import { CabezaParte } from "@/components/academia/materia/partes";
+import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { Medidor } from "@/components/academia/seguimiento";
+import { Layout } from "@/components/layout";
+import { companeroActivo } from "@/components/practicas/companero";
+import { DICHOS_DIAGNOSTICO, EscenaSalon } from "@/components/practicas/escena-actores";
 import { Volver } from "@/components/volver";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
+import "@/components/academia/campus.css";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/materia/materia.css";
+import "@/components/practicas/inicio.css";
+import "@/components/academia/examen/examen.css";
 
-const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+const fechaLarga = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long" });
 
 export function AcademiaDiagnosticoPrueba() {
   return (
@@ -22,104 +32,152 @@ export function AcademiaDiagnosticoPrueba() {
         base: baseDiagnostico,
         tipo: "diagnostico",
         titulo: "Prueba diagnóstica",
+        de: NOMBRE_ACADEMIA,
         volver: { href: "/academia/diagnostico", texto: "La prueba diagnóstica" },
-        detalle: `${DIAGNOSTICO.porMateria} preguntas de cada materia de los Niveles 1 y 2, para saber por dónde te conviene empezar.`,
+        nivel: null,
+        detalle: `${DIAGNOSTICO.porMateria} preguntas de cada materia de los Niveles 1 y 2.`,
       }}
     />
   );
 }
 
-export default function AcademiaDiagnostico() {
-  const q = useDiagnostico();
-  useTituloAcademia("Prueba diagnóstica");
-  if (q.isLoading) return <Cargando />;
-  if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (q.error?.status === 401) {
-    return (
-      <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <Compass className="w-12 h-12 mx-auto text-ac-fuego" />
-          <p className="text-lg mt-4 mb-6">Entra con tu cuenta para hacer la prueba diagnóstica.</p>
-          <a href={loginUrl("/academia/diagnostico")}><Button className="fire-btn-primary h-12 px-7">Entrar</Button></a>
-        </div>
-      </Layout>
-    );
-  }
-  const d = q.data;
-  const u = d?.ultimo ?? null;
-  // el servidor los calcula con el tiempo de cada pregunta (más si es larga); si no llegan, el tiempo base
-  const minutos = d ? d.minutos ?? Math.ceil((d.preguntas * DIAGNOSTICO.segundos) / 60) : 0;
+/** Cómo le fue en cada materia, por nivel: un punto por cada pregunta, lleno si la respondió bien. */
+function PorMateria({ materias }: { materias: DiagnosticoMateria[] }) {
+  const nombres = useMapaAcademia().data?.niveles;
+  const niveles = [...new Set(materias.map((m) => m.nivel))].sort((a, b) => (a ?? 9) - (b ?? 9));
   return (
-    <Layout>
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <Volver a="/academia" texto="Academia" />
-        <header>
-          <p className="data-label text-ac-pri-texto">{NOMBRE_ACADEMIA}</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1 flex items-center gap-3"><Compass className="w-8 h-8 text-ac-fuego" /> Prueba diagnóstica</h1>
-          <p className="text-muted-foreground mt-2">
-            Unas preguntas de cada materia para saber por dónde te conviene empezar y qué materias ya conoces. Solo sugiere: no aprueba nada ni cambia tu
-            avance.
-          </p>
-        </header>
-
-        {u && (
-          <section className="glass-card p-5 space-y-4" data-testid="diagnostico-resultado">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-semibold text-lg">Tu resultado del {fechaLarga(u.fecha)}</h2>
-              <p className="text-sm text-muted-foreground">{u.aciertos} de {u.de} bien</p>
-            </div>
-            <p className="rounded-xl bg-ac-pri-suave p-4" data-testid="diagnostico-sugerencia">{u.sugerencia.texto}</p>
-            <div className="flex flex-wrap gap-2">
-              {u.sugerencia.empezar && (
-                <Link href={`/academia/materia/${u.sugerencia.empezar.materiaId}`}>
-                  <Button className="fire-btn-primary">Empezar por «{u.sugerencia.empezar.titulo}» <ArrowRight className="w-4 h-4 ml-1.5" /></Button>
-                </Link>
-              )}
-            </div>
-            {u.sugerencia.suficiencia.length > 0 && (
-              <div>
-                <p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-ac-fuego" /> Podrías aprobarlas por suficiencia</p>
-                <ul className="space-y-1.5">
-                  {u.sugerencia.suficiencia.map((m) => (
-                    <li key={m.materiaId}>
-                      <Link href={`/academia/suficiencia/${m.materiaId}`} className="text-sm inline-flex items-center gap-1 text-ac-pri-texto hover:underline">
-                        {m.titulo}: ver su examen de suficiencia <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div>
-              <p className="text-sm font-semibold mb-2">Cómo te fue en cada materia</p>
-              <ul className="space-y-2">
-                {u.porMateria.map((m) => (
-                  <li key={m.id} className="flex items-center gap-3 text-sm">
-                    <span className="flex-1 min-w-0 truncate">{m.nivel ? `Nivel ${m.nivel} · ` : ""}{m.titulo}</span>
-                    <span className="w-24 sm:w-32"><Medidor valor={m.aciertos} de={m.de} etiqueta={`${m.aciertos} de ${m.de}`} /></span>
-                    <span className="tabular-nums w-10 text-right">{m.aciertos}/{m.de}</span>
-                    {m.aciertos === m.de && <CheckCircle2 className="w-4 h-4 text-ac-bien-b" aria-label="Todas bien" />}
+    <section className="mt-parte" data-testid="diagnostico-materias">
+      <CabezaParte icono={BarChart3} titulo="Cómo te fue en cada materia" detalle="Un punto por cada pregunta: lleno, si la respondiste bien." />
+      <div className="ex-niveles">
+        {niveles.map((n) => {
+          const suyas = materias.filter((m) => m.nivel === n);
+          const bien = suyas.reduce((s, m) => s + m.aciertos, 0);
+          const de = suyas.reduce((s, m) => s + m.de, 0);
+          const nombre = nombres?.find((x) => x.n === n)?.nombre;
+          return (
+            <div key={n ?? 0} className="sa-tarjeta" data-nivel={n ?? 0}>
+              <h3><span>{nombre ? `Nivel ${n} · ${nombre}` : n ? `Nivel ${n}` : "Especialidades"}</span> <b>{`${bien} de ${de}`}</b></h3>
+              <ul>
+                {suyas.map((m) => (
+                  <li key={m.id}>
+                    <Link href={`/academia/materia/${m.id}`}>{m.titulo}</Link>
+                    <span role="img" aria-label={`${m.aciertos} de ${m.de} bien`}>
+                      {Array.from({ length: m.de }, (_, i) => <i key={i} data-si={i < m.aciertos || undefined} />)}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
-            {u.repetirDesde && <p className="text-xs text-muted-foreground">La puedes repetir desde el {fechaLarga(u.repetirDesde)}.</p>}
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function AcademiaDiagnostico() {
+  const q = useDiagnostico();
+  const companero = useCompanero();
+  const [conCompanero] = useState(companeroActivo);
+  useTituloAcademia("Prueba diagnóstica");
+  if (q.isLoading) return <Cargando />;
+  if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
+  if (!q.data) {
+    const sinCuenta = q.error?.status === 401;
+    return (
+      <PaginaCerrada
+        titulo="Prueba diagnóstica"
+        mensaje={sinCuenta ? "Entra con tu cuenta y, con unas pocas preguntas, sabrás por dónde te conviene empezar. Es gratis." : q.error?.message ?? "No se pudo abrir la prueba."}
+        volver={{ a: "/academia", texto: "Academia" }}
+        icono={Compass}
+        testId="diagnostico-sin-cuenta"
+      >
+        {sinCuenta ? (
+          <>
+            <a href={registroUrl("/academia/diagnostico")} className="campus-cta"><span>Crear mi cuenta gratis</span> <ArrowRight aria-hidden /></a>
+            <a href={loginUrl("/academia/diagnostico")} className="sa-enlace">Ya tengo cuenta: entrar</a>
+          </>
+        ) : (
+          <button type="button" className="campus-cta" onClick={() => void q.refetch()}><span>Intentar otra vez</span></button>
+        )}
+      </PaginaCerrada>
+    );
+  }
+  const d = q.data;
+  const u = d.ultimo;
+  const s = u?.sugerencia;
+  // el servidor los calcula con el tiempo de cada pregunta (más si es larga); si no llegan, el tiempo base
+  const minutos = Math.max(5, 5 * Math.round((d.minutos ?? (d.preguntas * DIAGNOSTICO.segundos) / 60) / 5));
+  const puede = !u?.repetirDesde;
+  return (
+    <Layout>
+      <div className="sa campus-pagina pr-pagina ex-pagina" data-nivel={s?.nivel ?? 0} data-vista="diagnostico" data-testid="pagina-diagnostico">
+        <Volver a="/academia" texto="Academia" />
+        <header className="sa-hero pr-portada ex-portada" data-escena="">
+          <EscenaSalon companero={conCompanero ? companero : null} hola={u ? DICHOS_DIAGNOSTICO.listo : DICHOS_DIAGNOSTICO.hola} consejos={DICHOS_DIAGNOSTICO.consejos} alto={132} testid="escena-diagnostico" />
+          <div className="pr-panel" data-testid={u ? "diagnostico-resultado" : undefined}>
+            <p className="sa-ante">{u ? `Tu resultado del ${fechaLarga(u.fecha)}` : NOMBRE_ACADEMIA}</p>
+            <h1>Prueba diagnóstica</h1>
+            <ul className="sa-datos">
+              {u ? (
+                <li className="sa-chip" data-tono="oro"><ListChecks aria-hidden /> <span>{`${u.aciertos} de ${u.de} bien`}</span></li>
+              ) : (
+                <>
+                  <li className="sa-chip"><ListChecks aria-hidden /> <span>{`${d.preguntas} preguntas`}</span></li>
+                  <li className="sa-chip"><Clock aria-hidden /> <span>{`Unos ${minutos} min`}</span></li>
+                  <li className="sa-chip"><ShieldCheck aria-hidden /> <span>Sin nota</span></li>
+                </>
+              )}
+            </ul>
+            <p className="ex-dice" data-testid={s ? "diagnostico-sugerencia" : undefined}>
+              {s ? s.texto : "Responde lo que sepas y te decimos por dónde te conviene empezar y qué materias ya conoces."}
+            </p>
+            <div className="mt-hacer">
+              {s?.empezar && (
+                <Link href={`/academia/materia/${s.empezar.materiaId}`} className="campus-cta" data-testid="diagnostico-ir">
+                  <Sprout aria-hidden /> <span><span>Empezar por aquí</span> <small>{s.empezar.titulo}</small></span>
+                </Link>
+              )}
+              {puede ? (
+                <Link href="/academia/diagnostico/prueba" className={s?.empezar ? "sa-boton" : "campus-cta"} data-tono={s?.empezar ? "vidrio" : undefined} data-testid="diagnostico-empezar">
+                  {u ? <Repeat aria-hidden /> : <Play fill="currentColor" aria-hidden />} <span>{u ? "Repetir la prueba" : "Hacer la prueba"}</span>
+                </Link>
+              ) : (
+                <p className="pr-nota-pie">{`La puedes repetir desde el ${fechaLarga(u!.repetirDesde!)}.`}</p>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {!!s?.suficiencia.length && (
+          <section className="mt-parte" data-testid="diagnostico-suficiencia">
+            <CabezaParte icono={Award} titulo="Podrías aprobarlas de una vez" detalle="Respondiste todo bien en estas materias: si ya las dominas, da su examen de suficiencia." />
+            <div className="sa-tarjeta ex-repasar">
+              <ul>
+                {s.suficiencia.map((m) => (
+                  <li key={m.materiaId}>
+                    <Link href={`/academia/suficiencia/${m.materiaId}`}>
+                      <i aria-hidden><Check strokeWidth={3} /></i>
+                      <span><strong>{m.titulo}</strong> <small>Ver su examen de suficiencia</small></span>
+                      <ArrowRight aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
         )}
 
-        {(!u || !u.repetirDesde) && (
-          <section className="glass-card p-5">
-            <h2 className="font-semibold text-lg">{u ? "Repetir la prueba" : "Cómo es"}</h2>
-            <ul className="text-sm text-muted-foreground mt-2 space-y-1.5 list-disc pl-5">
-              <li>{d?.preguntas ?? 0} preguntas ({DIAGNOSTICO.porMateria} de cada materia de los Niveles 1 y 2), {textoSegundos(DIAGNOSTICO)}: unos {minutos} minutos.</li>
-              <li>No tiene nota para aprobar: al terminar verás por dónde empezar y qué materias ya conoces.</li>
-              <li>Se puede repetir cada {DIAGNOSTICO.diasEntre} días.</li>
+        {u && <PorMateria materias={u.porMateria} />}
+
+        {puede && (
+          <section className="mt-parte" data-testid="diagnostico-como-es">
+            <CabezaParte icono={Compass} titulo="Cómo es" detalle={`${DIAGNOSTICO.porMateria} preguntas de cada materia de los Niveles 1 y 2.`} />
+            <ul className="sa-tarjeta ex-como">
+              <li><i aria-hidden><ListChecks /></i><span><strong>{`${d.preguntas} preguntas`}</strong> <small>{`Una por pantalla, ${textoSegundos(DIAGNOSTICO)}.`}</small></span></li>
+              <li><i aria-hidden><Target /></i><span><strong>Solo sugiere</strong> <small>No aprueba nada, no tiene nota y no cambia tu avance.</small></span></li>
+              <li><i aria-hidden><Repeat /></i><span><strong>{`La puedes repetir cada ${DIAGNOSTICO.diasEntre} días`}</strong> <small>Así ves cuánto has crecido.</small></span></li>
             </ul>
-            <Link href="/academia/diagnostico/prueba">
-              <Button className="fire-btn-primary mt-4 h-12 px-7" data-testid="diagnostico-empezar">
-                {u ? <><RotateCcw className="w-4 h-4 mr-2" /> Repetir la prueba</> : <>Hacer la prueba <ArrowRight className="w-4 h-4 ml-2" /></>}
-              </Button>
-            </Link>
           </section>
         )}
       </div>

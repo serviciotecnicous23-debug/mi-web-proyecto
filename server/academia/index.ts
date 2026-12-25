@@ -254,6 +254,8 @@ export const BANCOS = new Map(BANCOS_COMPLETOS.map((b) => [b.materia, b]));
 const PREGUNTAS = new Map<string, PreguntaObjetiva>();
 /** De qué materia es cada pregunta y cada escrita (el examen integral se reparte por materia). */
 const MATERIA_DE = new Map<string, string>();
+/** Las de las mini pruebas van aparte: no salen en el integral ni se retiran del banco del final. */
+const MATERIA_DE_MINI = new Map<string, string>();
 for (const b of BANCOS_COMPLETOS) {
   for (const lista of Object.values(b.repaso)) for (const p of lista) PREGUNTAS.set(p.id, p);
   for (const p of b.final) {
@@ -262,11 +264,17 @@ for (const b of BANCOS_COMPLETOS) {
   }
   for (const e of b.escritas) MATERIA_DE.set(e.id, b.materia);
   // las mini pruebas: sus preguntas se corrigen como las del final, pero no salen en el integral
-  for (const lista of Object.values(b.mini ?? {})) for (const p of lista) PREGUNTAS.set(p.id, p);
+  for (const lista of Object.values(b.mini ?? {})) for (const p of lista) {
+    PREGUNTAS.set(p.id, p);
+    MATERIA_DE_MINI.set(p.id, b.materia);
+  }
   if (b.breve) MATERIA_DE.set(b.breve.id, b.materia);
 }
 export function materiaDe(id: string): string | undefined {
   return MATERIA_DE.get(id);
+}
+export function materiaDeMini(id: string): string | undefined {
+  return MATERIA_DE_MINI.get(id);
 }
 export function preguntaPorId(id: string): PreguntaObjetiva | undefined {
   return PREGUNTAS.get(id);

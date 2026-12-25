@@ -373,6 +373,10 @@ export async function inscripcionDe(userId: number): Promise<{ matriculado: bool
   return { matriculado: !!rows[0]?.matriculado, ficha: !!rows[0]?.ficha };
 }
 
+/** Lo que falta para un examen o un escrito, con sus palabras completas (así se traduce entero). `n` de `de` lecciones. */
+export const faltanLecciones = (n: number, de: number): string => (n === de ? `completar las ${de} lecciones` : n === 1 ? "completar 1 lección" : `completar ${n} lecciones`);
+export const faltanPracticas = (n: number, de: number): string => (n === de ? `hacer la práctica de las ${de} lecciones` : n === 1 ? "hacer la práctica de 1 lección" : `hacer la práctica de ${n} lecciones`);
+
 export async function estaInscrito(userId: number): Promise<boolean> {
   const e = await inscripcionDe(userId);
   return e.matriculado && e.ficha;

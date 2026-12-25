@@ -18,9 +18,11 @@ export default function AcademiaIntegral() {
         return {
           base,
           tipo: "integral",
-          titulo: `Examen integral · Nivel ${n}`,
+          titulo: "Examen integral",
+          de: nv ? `Nivel ${n} · ${nv.nombre}` : `Nivel ${n}`,
           volver: { href: `/academia/nivel/${n}`, texto: nv ? `Nivel ${n} · ${nv.nombre}` : `Nivel ${n}` },
-          detalle: nv ? `Preguntas de las ${nv.materias} materias del nivel, repartidas por materia, y respuestas escritas de materias distintas.` : undefined,
+          nivel: n,
+          detalle: nv ? `Pregunta de las ${nv.materias} materias del nivel.` : undefined,
         };
       }}
     />

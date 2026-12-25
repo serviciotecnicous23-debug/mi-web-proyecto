@@ -7,6 +7,7 @@ import { ArrowRight, BookOpen, Check, ChevronDown, Clock, Crown, Eye, Flame, Hea
 import { NOMBRE_ESTADO, NOMBRE_MODALIDAD, PRACTICAS, modalidadesPara, nivelDe, notaParaOtraEstrella, type PracticaLeccionVista } from "@shared/practicas";
 import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
 import { CabezaParte } from "@/components/academia/materia/partes";
+import { ColumnasNotas } from "@/components/academia/salon/columnas";
 import { enlaceInscripcion } from "@/components/academia/ui";
 import { ICONO_MODALIDAD } from "@/components/practicas/asi-se-juega";
 import { Estrella } from "@/components/practicas/camino";
@@ -160,27 +161,15 @@ export function LoQuePracticas({ p }: { p: PracticaLeccionVista }) {
   );
 }
 
-const dia = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short" }).replace(".", "");
-
 /** Sus intentos en columnas, con la línea de la nota que domina. */
 export function TusIntentos({ p }: { p: PracticaLeccionVista }) {
   if (p.historial.length < 2) return null;
   const mejor = Math.max(...p.historial.map((x) => x.nota));
-  const cual = p.historial.findIndex((x) => x.nota === mejor);
   return (
     <section className="mt-parte" data-testid="practica-intentos">
       <CabezaParte icono={TrendingUp} titulo="Tus intentos" detalle={`Vale el mejor: ${p.mejor ?? mejor}.`} />
       <div className="sa-tarjeta mt-cuerpo">
-        <ol className="pr-intentos">
-          {p.historial.map((x, i) => (
-            <li key={i} data-mejor={i === cual || undefined}>
-              <span>{x.reto && <Crown aria-label="Reto de dominio" />}{x.nota}</span>
-              <i style={{ height: `calc((100% - 36px) * ${Math.max(3, x.nota) / 100})` }} aria-hidden />
-              <small>{dia(x.fecha)}</small>
-            </li>
-          ))}
-          <li className="pr-meta" aria-hidden><span>{PRACTICAS.domina}</span></li>
-        </ol>
+        <ColumnasNotas datos={p.historial.map((x) => ({ nota: x.nota, fecha: x.fecha, marca: x.reto && <Crown aria-label="Reto de dominio" /> }))} meta={PRACTICAS.domina} />
       </div>
     </section>
   );

@@ -14,7 +14,7 @@ import { loginUrl } from "@/lib/login-redirect";
 import { NOMBRE_ACADEMIA, medallaDe, type EspecialidadDetalle } from "@shared/academia-base";
 import { entregarTrabajo, useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
 import { AccesoEspecialidades, IconoEspecialidad, MateriasEspecialidad, nivelHecho } from "@/components/academia/especialidades";
-import { EscritaCorregida } from "@/components/academia/examen";
+import { EscritaCorregida } from "@/components/academia/examen/revision";
 import { AvisoInscripcion, AvisoVistaPrevia, BarraAvance, Cargando, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
 

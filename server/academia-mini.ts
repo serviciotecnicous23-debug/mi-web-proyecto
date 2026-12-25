@@ -30,7 +30,7 @@ export async function estadoMini(userId: number, m: MateriaDef, n: number, lecci
   if (pendientes > 0) {
     const desde = lecciones[0];
     const hasta = lecciones[lecciones.length - 1];
-    falta.push(`completar ${pendientes === 1 ? "1 lección" : `${pendientes} lecciones`} (de la ${desde} a la ${hasta})`);
+    falta.push(pendientes === 1 ? `completar 1 lección (de la ${desde} a la ${hasta})` : `completar ${pendientes} lecciones (de la ${desde} a la ${hasta})`);
   }
   const usados = Number(f.intentos || 0);
   // (la Administración puede dar intentos de más: server/academia-gestion.ts)
@@ -39,7 +39,7 @@ export async function estadoMini(userId: number, m: MateriaDef, n: number, lecci
     !base.enCurso && usados >= tope
       ? `Ya usaste los ${tope} intentos: cuenta tu mejor nota${base.mejor != null ? `, ${base.mejor}` : ""}.`
       : null;
-  return { ...base, espera: 0, falta, aprobado: false, repasar: [], cerrado };
+  return { ...base, espera: 0, falta, aprobado: false, repasar: [], cerrado, tope };
 }
 
 /** Una mini prueba como evaluación (null si la materia no la tiene). */
