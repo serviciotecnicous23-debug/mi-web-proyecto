@@ -85,7 +85,7 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
   const Icono = paso ? ICONO_PASO[paso.clave] : null;
   return (
     <section className="sa campus-pagina mt-6" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
-      <div className="sa-tarjeta sa-sigue">
+      <div className="sa-tarjeta sa-luego">
         <h2 id="sigue-titulo">Lo que sigue</h2>
         {ruta?.aprobada ? <p>Ya aprobaste esta materia: repasa y practica cuando quieras.</p> : paso ? <p>{paso.detalle}</p> : null}
         {paso?.href && Icono && (
@@ -93,7 +93,7 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
             <Icono aria-hidden /> <span>{paso.boton}</span>
           </IrAlPaso>
         )}
-        <div className="sa-sigue-dos">
+        <div className="sa-luego-dos">
           <Link href={`/academia/materia/${materiaId}`} className="sa-boton" data-tono="suave" title={materia} data-testid="sigue-materia">
             <BookOpen aria-hidden /> <span>Ver la materia</span>
           </Link>
