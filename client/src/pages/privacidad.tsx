@@ -36,6 +36,11 @@ const SECCIONES: LegalSection[] = [
           (resaltados, notas y lectura de la Biblia).
         </p>
         <p>
+          <b className="text-foreground">Las visitas:</b> contamos cuántas personas entran cada día a cada parte de la
+          web, sin guardar quiénes son. Si tienes cuenta, guardamos también los días en que entraste, durante un año, para
+          saber a quién le hace falta una mano.
+        </p>
+        <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
           vemos ni guardamos los datos de tu tarjeta. Guardamos el monto y la fecha para la contabilidad.
         </p>
@@ -80,6 +85,7 @@ const SECCIONES: LegalSection[] = [
           Tu correo y tu teléfono solo los ve la administración del ministerio; tus maestros ven tu correo para las
           clases. Si tu nombre de usuario es tu correo, los demás ven un alias en su lugar.
         </li>
+        <li>El día de tu última visita solo lo ve la administración del ministerio.</li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
       </ul>
@@ -112,7 +118,8 @@ const SECCIONES: LegalSection[] = [
     body: (
       <p>
         Solo usamos la cookie necesaria para mantener tu sesión iniciada. En tu navegador guardamos preferencias como el
-        tema claro u oscuro y el volumen de la radio. No usamos cookies de publicidad ni de seguimiento.
+        tema claro u oscuro y el volumen de la radio, y una marca del día para no contar dos veces la misma visita. No
+        usamos cookies de publicidad ni de seguimiento.
       </p>
     ),
   },
@@ -185,7 +192,7 @@ export default function Privacidad() {
           Política de <span className="fire-text">privacidad</span>
         </>
       }
-      updated="6 de noviembre de 2026"
+      updated="25 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

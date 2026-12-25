@@ -23,6 +23,9 @@ const SOLO_ADMIN = [
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
+  // el inicio del panel general y las visitas que cuenta la web
+  /^(shared|server)\/(admin-resumen|visitas)\.ts$/,
+  /^client\/src\/lib\/buscar-panel\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
 const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.ts$/];

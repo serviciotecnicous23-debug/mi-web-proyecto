@@ -1,0 +1,51 @@
+// Lo que encuentra el buscador del panel: las partes y las herramientas (con otras palabras para pedirlas), las personas, los
+// cursos, los eventos y los mensajes de contacto. Solo busca en lo que el panel ya tiene cargado.
+import { useMemo } from "react";
+import type { Course, Event as Evento, Message } from "@shared/schema";
+import { ROLES, type RolId } from "@shared/roles";
+import { withAccents } from "@shared/labels";
+import { FotoDeCuenta, type CuentaPanel } from "@/components/admin/personas-piezas";
+import type { Encontrable } from "./buscador";
+
+/** Las partes del panel y las páginas de la Administración: el id es la parte (?tab=) o la dirección. */
+const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: string][] = [
+  ["pending", "Solicitudes", "Las cuentas nuevas por aprobar", "aprobar cuentas nuevas registro pendientes"],
+  ["users", "Miembros", "Las personas con cuenta, sus roles y sus datos", "usuarios personas roles cuentas telefono grupo whatsapp enlace"],
+  ["correos", "Correos", "A quién escribirle y lo que ya se envió", "email correo enviar bienvenida recordatorio inscripcion"],
+  ["alliance", "Alianzas", "Las iglesias que piden ser aliadas", "iglesia aliada pastor solicitud"],
+  ["courses", "Cursos", "Los cursos, sus maestros y sus inscritos", "clases aula crear curso inscripciones certificados"],
+  ["teacher-requests", "Maestros", "Quienes piden enseñar un curso", "obreros enseñar profesor solicitud"],
+  ["fichas", "Fichas ministeriales", "Las fichas de los maestros", "ficha ministerial directorio obrero"],
+  ["messages", "Mensajes de contacto", "Lo que escriben en Contacto", "contacto formulario responder"],
+  ["posts", "Publicaciones", "Lo que publican en la comunidad", "comunidad muro borrar moderar"],
+  ["denuncias", "Denuncias", "Lo que los miembros denunciaron", "reportar abuso moderar"],
+  ["events", "Eventos", "Los eventos de la web", "calendario vigilia congreso crear evento culto"],
+  ["content", "Textos de la web", "La portada, la historia y los anuncios", "anuncio portada historia pie de pagina cambiar texto"],
+  ["radio-library", "Biblioteca de la radio", "La música y las cuñas de la radio", "canciones subir audio jingles"],
+  ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],
+  ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],
+  ["/finanzas", "Finanzas", "Diezmos, ofrendas y gastos", "dinero ofrenda diezmo presupuesto gastos"],
+  ["/planillas", "Planillas", "Las planillas para llenar e imprimir", "formularios imprimir documentos"],
+  ["/reportes", "Reportes", "Para ver o descargar", "estadisticas graficos descargar csv informe"],
+];
+
+const ASUNTO: Record<string, string> = { unirse: "Quiere unirse", oracion: "Pide oración", invitar: "Quiere invitar al ministerio", ofrenda: "Pregunta por las ofrendas" };
+const fecha = (d: unknown) => (d ? new Date(d as string).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "");
+
+export function useEncontrables({ personas, cursos, eventos, mensajes }: { personas?: CuentaPanel[]; cursos?: Course[]; eventos?: Evento[]; mensajes?: Message[] }): Encontrable[] {
+  return useMemo<Encontrable[]>(
+    () => [
+      ...PARTES_DEL_PANEL.map(([id, titulo, detalle, mas]): Encontrable => ({ clase: "parte", id, titulo, detalle, mas })),
+      ...(personas ?? []).map((u): Encontrable => ({
+        clase: "persona", id: String(u.id), titulo: u.displayName || u.username,
+        detalle: [u.pendienteRevision ? "Por aprobar" : ROLES[u.role as RolId] ?? u.role, u.country ? withAccents(u.country) : ""].filter(Boolean).join(" · "),
+        mas: [u.username, u.email, u.phone, u.cargo].filter(Boolean).join(" "),
+        dibujo: () => <FotoDeCuenta u={u} tam={38} />,
+      })),
+      ...(cursos ?? []).map((c): Encontrable => ({ clase: "curso", id: String(c.id), titulo: c.title, detalle: c.isActive ? "Abierto a los estudiantes" : "Oculto", mas: c.description })),
+      ...(eventos ?? []).map((e): Encontrable => ({ clase: "evento", id: String(e.id), titulo: e.title, detalle: [fecha(e.eventDate), e.location].filter(Boolean).join(" · "), mas: e.description })),
+      ...(mensajes ?? []).map((m): Encontrable => ({ clase: "mensaje", id: String(m.id), titulo: m.name, detalle: ASUNTO[m.subject] ?? m.subject, mas: `${m.email} ${m.content}` })),
+    ],
+    [personas, cursos, eventos, mensajes],
+  );
+}

@@ -3,7 +3,6 @@
 // - las secciones agrupadas en una sola fila (Inicio, Personas, Cursos, Comunidad, Sitio y Radio), cada una con sus
 //   partes en un selector simple debajo;
 // - «Lo que te toca»: lo que espera a la Administración, cada cosa con un toque que lleva a resolverla;
-// - las cifras compactas, con el mismo aspecto que los alumnos de la academia (academia/direccion/alumnos.css);
 // - la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar).
 import { Link } from "wouter";
 import {
@@ -30,7 +29,7 @@ export const grupoDe = (parte: string) => GRUPOS.find((g) => g.partes.some((p) =
 const PILDORA = "inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors";
 
 /** La fila de secciones y, debajo, las partes de la sección elegida. `actual` es «inicio» o una parte. */
-export function NavPanelGeneral({ actual, alElegir, avisos }: { actual: string; alElegir: (destino: string) => void; avisos: Partial<Record<Parte, number>> }) {
+export function NavPanelGeneral({ actual, alElegir, avisos, academia }: { actual: string; alElegir: (destino: string) => void; avisos: Partial<Record<Parte, number>>; /** Lo que espera en la academia; sin esto, no se muestra. */ academia?: number }) {
   const grupo = grupoDe(actual);
   const total = (g: Grupo) => g.partes.reduce((s, p) => s + (avisos[p.id] ?? 0), 0);
   return (
@@ -42,6 +41,14 @@ export function NavPanelGeneral({ actual, alElegir, avisos }: { actual: string; 
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" /> Inicio
             </button>
           </li>
+          {academia != null && (
+            <li>
+              <Link href="/admin/academia" className={`${PILDORA} bg-card border-border hover:border-orange-500`} data-testid="seccion-academia">
+                <BookOpen className="w-4 h-4" aria-hidden="true" /> Academia
+                {academia > 0 && <span className="rounded-full bg-orange-600 px-1.5 text-[11px] font-semibold leading-5 text-white">{academia > 99 ? "99+" : academia}</span>}
+              </Link>
+            </li>
+          )}
           {GRUPOS.map((g) => {
             const Icono = g.icono;
             const activa = grupo?.id === g.id;
@@ -125,25 +132,6 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
     </section>
   );
 }
-
-/** Las cifras del ministerio: pequeñas, y cada una lleva a su lista. Las que esperan algo cambian de color. */
-export function CifrasGenerales({ cifras, alElegir }: { cifras: { texto: string; valor: number; nota?: string; destino: Parte; espera?: boolean; testId: string }[]; alElegir: (destino: string) => void }) {
-  return (
-    <div className="pa-cuadros sm:grid-cols-3! lg:grid-cols-5!">
-      {cifras.map((c) => {
-        const Icono = ICONO_CIFRA[c.destino] ?? Users;
-        return (
-          <button key={c.testId} type="button" onClick={() => alElegir(c.destino)} className="pa-cuadro max-sm:last:odd:col-span-2" data-s={c.espera && c.valor > 0 ? "mirar" : undefined} data-testid={c.testId}>
-            <i aria-hidden="true"><Icono /></i>
-            <span><b>{c.valor}</b><em className="not-italic">{c.texto}</em></span>
-            {c.nota && <small>{c.nota}</small>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-const ICONO_CIFRA: Partial<Record<Parte, typeof Users>> = { users: Users, pending: UserPlus, courses: GraduationCap, events: Calendar, messages: Mail };
 
 // la ventana para confirmar vive en components/confirmar.tsx (la usa también el resto de la web)
 export { useConfirmar, type Confirmacion } from "@/components/confirmar";
