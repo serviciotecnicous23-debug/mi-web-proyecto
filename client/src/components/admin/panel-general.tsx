@@ -6,21 +6,21 @@
 // - la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar).
 import { Link } from "wouter";
 import {
-  BookOpen, Calendar, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, MessageSquare, Radio, UserCheck, UserPlus, Users,
+  BellRing, BookOpen, Calendar, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, MessageSquare, Radio, UserCheck, UserPlus, Users,
 } from "lucide-react";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
 import "./personas-piezas";
 
 /** Las partes del panel (las pestañas de siempre; sus nombres siguen sirviendo en ?tab=). */
 export type Parte =
-  | "pending" | "users" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "denuncias" | "events" | "content" | "radio-library" | "live";
+  | "pending" | "users" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "denuncias" | "events" | "content" | "historial" | "radio-library" | "live";
 export type Grupo = { id: string; texto: string; icono: typeof Users; partes: { id: Parte; texto: string }[] };
 
 export const GRUPOS: Grupo[] = [
   { id: "personas", texto: "Personas", icono: Users, partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "correos", texto: "Correos" }, { id: "alliance", texto: "Alianzas" }] },
   { id: "cursos", texto: "Cursos", icono: GraduationCap, partes: [{ id: "courses", texto: "Cursos" }, { id: "teacher-requests", texto: "Maestros" }, { id: "fichas", texto: "Fichas" }] },
   { id: "comunidad", texto: "Comunidad", icono: MessageSquare, partes: [{ id: "messages", texto: "Mensajes" }, { id: "posts", texto: "Publicaciones" }, { id: "denuncias", texto: "Denuncias" }] },
-  { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos de la web" }] },
+  { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos" }, { id: "historial", texto: "Historial" }] },
   { id: "radio", texto: "Radio", icono: Radio, partes: [{ id: "radio-library", texto: "Biblioteca" }, { id: "live", texto: "En vivo" }] },
 ];
 export const PARTES: Parte[] = GRUPOS.flatMap((g) => g.partes.map((p) => p.id));
@@ -87,6 +87,7 @@ type Tarea = { clave: string; icono: typeof Inbox; uno: string; varios: string; 
 export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos: Partial<Record<Parte, number>>; alElegir: (destino: string) => void; academia?: number }) {
   const tareas: Tarea[] = [
     { clave: "cuentas", icono: UserPlus, uno: "cuenta nueva por aprobar", varios: "cuentas nuevas por aprobar", detalle: "Ya estudian en la academia; lo demás se les abre cuando las apruebas.", destino: "pending" as Parte, n: avisos.pending ?? 0 },
+    { clave: "hablarles", icono: BellRing, uno: "persona a la que toca hablarle", varios: "personas a las que toca hablarles", detalle: "Lo dejaste anotado en su seguimiento.", destino: "users" as Parte, n: avisos.users ?? 0 },
     { clave: "alianzas", icono: Landmark, uno: "iglesia que pide ser aliada", varios: "iglesias que piden ser aliadas", detalle: "Llegaron desde la página «Alianza». Escríbele al pastor y decide.", destino: "alliance" as Parte, n: avisos.alliance ?? 0 },
     { clave: "inscripciones", icono: GraduationCap, uno: "inscripción a un curso por aprobar", varios: "inscripciones a cursos por aprobar", detalle: "El curso se abre solo, con los botones para aprobar o rechazar.", destino: "courses" as Parte, n: avisos.courses ?? 0 },
     { clave: "maestros", icono: BookOpen, uno: "obrero que pide enseñar un curso", varios: "obreros que piden enseñar un curso", detalle: "Al aprobar, queda como maestro del curso.", destino: "teacher-requests" as Parte, n: avisos["teacher-requests"] ?? 0 },

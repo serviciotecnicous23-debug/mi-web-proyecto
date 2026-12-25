@@ -231,14 +231,14 @@ Luis revisa el panel en el teléfono. Así se veía el panel general (`/admin`) 
 Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
 - **Se abre en «Inicio»**, rehecho el 25-dic: ver «El inicio del panel general», más abajo.
-- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes y Miembros; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos y Textos de la web; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
-- **En el teléfono, Miembros es una lista de renglones** (24-dic, `miembros-telefono.tsx`): la foto, el nombre, el rol y por dónde va en la academia, con el sobre para escribirle. Al tocar el renglón se abre lo demás: «Ver todo», «Correo», «Desactivar» o «Activar», «Eliminar», su rol, y su cargo y su país. Arriba, las fichas con cuántas personas van en cada paso filtran la lista. Con 29 cuentas pasó de unas 15 pantallas a cuatro y media. En la computadora sigue la tabla.
+- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes, Miembros, Correos y Alianzas; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos, Textos e Historial; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
+- **Miembros** (24 y 25-dic, `client/src/components/admin/miembros/`): en el teléfono, un renglón por cuenta con la foto, el nombre, el rol, por dónde va en la academia y cuándo vino, y el sobre para escribirle; al tocarlo se abre lo demás. En la computadora, una tabla. Ver «Las personas: notas, visitas, listas y Excel», más abajo.
 - **Solicitudes** va en tarjetas con lo que cada persona pide ser y los botones de aprobar y rechazar a la vista.
 - **Los colores del panel general** para las piezas `pa-` están en `client/src/components/admin/personas.css` (`.pa-sitio`), junto con lo que solo tienen las cuentas (clases `ps-`): su rol, sus acciones y la ventana de cada persona.
 - **Todo lo que no se puede deshacer pide confirmación** en una ventana con botones grandes. Desactivar una cuenta también la pide; activarla, no.
 - **Cursos:** primero van los cursos con inscripciones esperando. Al entrar, el primero de ellos se abre solo y la pantalla baja hasta sus botones de aprobar o rechazar.
 - **Borrar un curso que ya tiene alumnos aprobados o certificados solo lo desactiva**, para guardar sus notas y certificados. Eso ya era así, pero el aviso decía «Curso eliminado» aunque el curso seguía en la lista. Ahora el servidor dice qué pasó y el aviso dice «Curso desactivado».
-- **El «ojito» de un miembro** (`ventana-miembro.tsx`) se abre a pantalla completa en el teléfono y al lado de la lista en la computadora: quién es y cómo está su cuenta, cómo hablarle, su perfil en la academia, los correos listos, sus datos y lo que ha hecho en la web. El botón atrás la cierra. Los mensajes de contacto tienen un botón «Marcar leído» con nombre.
+- **El «ojito» de un miembro** (`ventana-miembro.tsx`) se abre a pantalla completa en el teléfono y al lado de la lista en la computadora: quién es y cómo está su cuenta, cómo hablarle, su perfil en la academia, cuándo viene, su seguimiento, los correos listos, sus datos, lo que ha hecho en la web y, al final, su rol y su acceso. El botón atrás la cierra. Los mensajes de contacto tienen un botón «Marcar leído» con nombre.
 
 ### El inicio del panel general (25-dic)
 
@@ -254,6 +254,15 @@ Luis pidió «más cosas y más herramientas» en el panel: «lo veo ahora como 
 Lo sirve `server/admin-resumen.ts` (`GET /api/admin/resumen?dias=` y `GET /api/admin/inicio`), solo para la Administración; las reglas de los periodos y de las comparaciones están en `shared/admin-resumen.ts`. El porcentaje de cambio solo se dice cuando antes hubo 20 o más; si no, la diferencia.
 
 **Las visitas** (`shared/visitas.ts`, `server/visitas.ts`): la web cuenta cuántas personas entran cada día a cada parte, sin guardar quiénes son. La marca del día queda en el navegador de cada persona y al servidor solo llega «es la primera vez de hoy». No cuentan los robots, los paneles ni lo que mira la propia Administración. De quien tiene cuenta se guarda, aparte, el día en que entró (`visitas_miembros`), durante un año: solo lo ve la Administración y se borra con la cuenta. La página de privacidad lo dice.
+
+### Las personas: notas, visitas, listas y Excel (25-dic)
+
+- **Filtros de Miembros:** el paso en la academia, cuándo vinieron (esta semana, este mes, hace más de un mes), el rol, el país, cómo está la cuenta y «Toca hablarles». Se combinan entre sí y con la búsqueda, y siguen puestos al ir a otra parte del panel y volver. El orden: más nuevas, por nombre, quienes vinieron hace menos y quienes hace más que no vienen.
+- **Elegir a varias personas** para escribirles juntas o bajarlas en Excel. En el teléfono, con «Elegir»; en la computadora las casillas están siempre. La barra de abajo dice cuántas van.
+- **La lista en Excel** (`server/excel.ts`, sin programas de fuera): nombre, usuario, correo, teléfono, país, cargo, rol, cuenta, paso en la academia y cuándo vino, con los filtros ya puestos. Cada descarga queda en el historial.
+- **Cuándo viene:** el último día que entró y un calendario de 12 semanas. Sale de la sesión de cada cuenta, de lo que hizo en la web y de `visitas_miembros`.
+- **Seguimiento:** notas de la Administración sobre una persona (nota, llamada, mensaje, visita, reunión u oración), con un día para volver a hablarle. Ese día sale en «Lo que te toca», arriba en Miembros y en su renglón, hasta que alguien toca «Ya le hablé». Las notas de la academia salen en la misma lista solo para quien administra la academia. Tabla `miembros_notas`; se borran con la cuenta.
+- **Historial** (Sitio → Historial, `server/historial.ts`): lo que la Administración hace en la web, quién y cuándo, por días. Se anota solo al terminar bien cada acción; se ve por tema, por persona o buscando un nombre. Una ruta nueva de `/api/admin` que cambie algo tiene que decir cómo se anota (`REGLAS`) o por qué no (`SIN_ANOTAR`): lo vigila `server/historial.test.ts`. Del texto de una nota, un mensaje o un correo nunca se copia lo que dice.
 
 ## El plan por partes
 

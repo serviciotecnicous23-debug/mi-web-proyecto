@@ -24,7 +24,7 @@ const SOLO_ADMIN = [
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
   // el inicio del panel general y las visitas que cuenta la web
-  /^(shared|server)\/(admin-resumen|visitas)\.ts$/,
+  /^(shared|server)\/(admin-(resumen|miembros)|visitas|miembros|historial|textos-web|excel)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.

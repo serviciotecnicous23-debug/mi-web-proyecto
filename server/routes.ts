@@ -78,6 +78,8 @@ import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, 
 import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
 import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerVisitasRoutes } from "./visitas";
+import { registerAdminMiembrosRoutes } from "./admin-miembros";
+import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
 import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload } from "./push";
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
@@ -848,6 +850,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.use(passport.session() as RequestHandler);
   // (24-dic) una cuenta que la Administración todavía no aprobó: solo la academia y lo suyo (server/cuenta-en-revision.ts)
   app.use(limiteEnRevision as RequestHandler);
+  // (25-dic) lo que cambia la Administración queda anotado con quién lo hizo (server/historial.ts)
+  app.use(anotarEnElHistorial as RequestHandler);
   // El límite de cada persona: con la sesión ya leída, cuenta por cuenta (y por IP si no entró).
   app.use("/api/", apiLimiter as RequestHandler);
 
@@ -3158,6 +3162,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerAdminResumenRoutes(app);
   // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
   registerVisitasRoutes(app);
+  // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
+  registerAdminMiembrosRoutes(app);
+  // Lo que hace la Administración, para leerlo (se anota en `anotarEnElHistorial`)
+  registerHistorialRoutes(app);
   // Lo que se escucha en el carro (CarPlay y Android Auto) desde la app del ministerio (server/carro.ts).
   registerCarroRoutes(app);
   // El cuaderno de apuntes: el mismo en la academia y en la Biblioteca (server/cuaderno.ts).
@@ -4864,7 +4872,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!isAdmin(req)) return res.sendStatus(403);
     const profile = await storage.approveTeacherProfile(parseInt(req.params.userId), req.user!.id);
     if (!profile) return res.sendStatus(404);
-    await storage.createAuditLog({ userId: req.user!.id, action: "approve", entityType: "teacher_profile", entityId: profile.id });
     res.json(profile);
   });
 
@@ -4895,7 +4902,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const data = updateAllianceRequestSchema.parse(req.body);
       const request = await storage.updateAllianceRequest(parseInt(req.params.id), data, req.user!.id);
       if (!request) return res.sendStatus(404);
-      await storage.createAuditLog({ userId: req.user!.id, action: "review_alliance", entityType: "alliance_request", entityId: request.id, details: data.status });
       res.json(request);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });

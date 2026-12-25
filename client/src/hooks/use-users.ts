@@ -78,6 +78,7 @@ export function useToggleUserActive() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.getUserDetail.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
       toast({
         title: data.isActive ? "Cuenta activada" : "Cuenta desactivada",
@@ -101,6 +102,7 @@ export function useAprobarUsuario() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.getUserDetail.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
       toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya tiene abierta toda la web.${avisoDelCorreo(data.correo)}` });
     },
@@ -139,6 +141,7 @@ export function useUpdateUserRole() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.getUserDetail.path] });
       queryClient.invalidateQueries({ queryKey: [api.courses.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
@@ -164,6 +167,7 @@ export function useDeleteUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
       toast({ title: "Usuario eliminado" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -1425,6 +1429,7 @@ export function useUpdateUserInfo() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: [api.admin.getUserDetail.path] });
       toast({ title: "Información actualizada" });
     },
     onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },

@@ -13,8 +13,8 @@ import { GRUPOS_DE_ROLES, ROLES, ROLES_ADMIN_WEB, detalleDeRol, type RolId } fro
 
 type Cuenta = { id: number; role: string; displayName?: string | null; username: string };
 
-/** `ancho`: en el teléfono, a todo lo ancho y sin raya (el estilo está en personas.css). */
-export function SelectorDeRol({ usuario, alCambiar, ancho = false }: { usuario: Cuenta; alCambiar: (role: string) => void; ancho?: boolean }) {
+/** `ancho`: a todo lo ancho y sin raya (el estilo está en personas.css). `compacto`: en una tabla, sin la explicación del rol. */
+export function SelectorDeRol({ usuario, alCambiar, ancho = false, compacto = false }: { usuario: Cuenta; alCambiar: (role: string) => void; ancho?: boolean; compacto?: boolean }) {
   const [pendiente, setPendiente] = useState<RolId | null>(null);
   const nombre = usuario.displayName || usuario.username;
   const elegir = (role: string) => {
@@ -25,7 +25,7 @@ export function SelectorDeRol({ usuario, alCambiar, ancho = false }: { usuario: 
   return (
     <div className={ancho ? "space-y-1.5" : "max-w-[230px] space-y-1"}>
       <Select value={usuario.role} onValueChange={elegir}>
-        <SelectTrigger className={ancho ? "ps-elegir h-11 w-full" : "w-[220px]"} data-testid={`select-role-${usuario.id}`} aria-label={`Rol de ${nombre}`}>
+        <SelectTrigger className={ancho ? "ps-elegir h-11 w-full" : compacto ? "mi-rol h-9 w-[208px]" : "w-[220px]"} data-testid={`select-role-${usuario.id}`} aria-label={`Rol de ${nombre}`}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -39,7 +39,7 @@ export function SelectorDeRol({ usuario, alCambiar, ancho = false }: { usuario: 
           ))}
         </SelectContent>
       </Select>
-      <p className={`${ancho ? "text-xs" : "text-[11px]"} leading-snug text-muted-foreground`} data-testid={`role-detalle-${usuario.id}`}>{detalleDeRol(usuario.role)}</p>
+      {!compacto && <p className={`${ancho ? "text-xs" : "text-[11px]"} leading-snug text-muted-foreground`} data-testid={`role-detalle-${usuario.id}`}>{detalleDeRol(usuario.role)}</p>}
       <AlertDialog open={!!pendiente} onOpenChange={(abierto) => !abierto && setPendiente(null)}>
         <AlertDialogContent className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl">
           <AlertDialogHeader>

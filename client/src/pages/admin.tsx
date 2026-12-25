@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
 import {
   useAdminUsers, useToggleUserActive, useDeleteUser, useUpdateUserRole,
@@ -21,20 +20,16 @@ import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components
 import { rolAcademia } from "@shared/academia-permisos";
 import { useQuery } from "@tanstack/react-query";
 import { RadioLibraryAdmin } from "@/components/admin/RadioLibraryAdmin";
-import { SelectorDeRol } from "@/components/admin/SelectorDeRol";
 import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
-import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
-import { EtapaDe, type PasoPersona } from "@/components/admin/correos/piezas";
-import { MiembrosTelefono } from "@/components/admin/miembros-telefono";
-import { FotoDeCuenta, RolDe, type CuentaPanel } from "@/components/admin/personas-piezas";
+import { useResumenMiembros } from "@/components/admin/miembros/api-miembros";
+import type { AccionesCuenta } from "@/components/admin/miembros/panel-miembros";
+import type { CuentaPanel } from "@/components/admin/personas-piezas";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
-import { NOMBRE_ETAPA, type EtapaPersona } from "@shared/correos";
+import { SIN_FILTROS, tocaHablarle, type FiltrosMiembros } from "@shared/miembros";
+import { diaDeLaSede } from "@shared/visitas";
 import { isAdminRole } from "@/lib/utils";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,8 +38,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import {
-  Loader2, Search, CheckCircle2, XCircle, UserPlus, Users, Mail,
-  MessageSquare, Trash2, Eye, EyeOff, Clock, Calendar,
+  Loader2, CheckCircle2, XCircle, UserPlus, Users, Mail,
+  MessageSquare, Trash2, Eye, EyeOff, Calendar,
   Plus, Pencil, FileText, Save, X, GraduationCap, BookOpen, Radio, Download,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -56,7 +51,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ROLES, COURSE_CATEGORIES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, TEACHER_REQUEST_STATUSES, MINISTRY_POSITIONS, MINISTRY_COUNTRIES } from "@shared/schema";
+import { ROLES, COURSE_CATEGORIES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, TEACHER_REQUEST_STATUSES } from "@shared/schema";
 import type { Event as EventType, SiteContent, Course } from "@shared/schema";
 import { SiWhatsapp } from "react-icons/si";
 import { ChevronDown, ChevronRight, Flag, Upload } from "lucide-react";
@@ -66,15 +61,17 @@ import { format } from "date-fns";
 import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
-import { contiene } from "@shared/buscar-texto";
 import { LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
 import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
 import { useEncontrables } from "@/components/admin/inicio/encontrables";
 import type { ClaseResultado } from "@/lib/buscar-panel";
 import type { Hecho } from "@shared/admin-resumen";
 
+const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
+const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
+const CARGANDO = <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>;
 
 // Inline Certificate Preview for Admin panel
 function CertificatePreview({ cert, containerId }: { cert: any; containerId: string }) {
@@ -729,16 +726,16 @@ export default function AdminDashboard() {
   const tabDeLaUrl = new URLSearchParams(useSearch()).get("tab");
   // (24-dic) los correos listos: por dónde va cada persona en la academia y la ventana para escribirle
   const { escribir, ventana: ventanaCorreo } = useCorreoListo();
-  const esTelefono = useIsMobile();
-  const [filtroEtapa, setFiltroEtapa] = useState<PasoPersona | "">("");
+  // (25-dic) lo que se busca y se filtra en Miembros: aquí, para que siga puesto al ir a otra parte y volver
+  const [filtrosMiembros, setFiltrosMiembros] = useState<FiltrosMiembros>(SIN_FILTROS);
+  const { data: resumenMiembros } = useResumenMiembros(esAdminWeb);
   // la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar)
   const { pedir: confirmarAccion, ventana: ventanaConfirmar } = useConfirmar();
   const { data: whatsappData } = useWhatsappLink();
   const updateWhatsappLink = useUpdateWhatsappLink();
-  const [search, setSearch] = useState("");
-  const [editingUserInfo, setEditingUserInfo] = useState<number | null>(null);
-  const [userInfoForm, setUserInfoForm] = useState({ cargo: "", country: "" });
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [abierta, setAbierta] = useState<{ id: number; parte?: "seguimiento" } | null>(null);
+  const selectedUserId = abierta?.id ?? null;
+  const setSelectedUserId = (id: number) => setAbierta({ id });
   const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(tabDeLaUrl ?? "")));
   const [whatsappLinkEdit, setWhatsappLinkEdit] = useState(false);
   const [whatsappLinkValue, setWhatsappLinkValue] = useState("");
@@ -802,19 +799,30 @@ export default function AdminDashboard() {
   // lo que espera en cada parte (los números de la fila de secciones y de «Lo que te toca»)
   const inscripcionesPorAprobar = allCourses?.reduce((n: number, c: any) => n + (c.pendingCount || 0), 0) ?? 0;
   const maestrosPorAprobar = teacherRequestsList?.filter((r: any) => r.status === "solicitado").length ?? 0;
+  const hoy = diaDeLaSede();
   const avisos: Partial<Record<Parte, number>> = {
     pending: pendingUsers.length, courses: inscripcionesPorAprobar, "teacher-requests": maestrosPorAprobar, messages: unreadMessages.length, denuncias: denunciasPendientes,
     alliance: alianzas?.filter((a) => a.status === "pendiente").length ?? 0,
     fichas: fichas?.filter((f) => !f.isApproved).length ?? 0,
+    users: resumenMiembros ? Object.values(resumenMiembros).filter((r) => tocaHablarle(r, hoy)).length : 0,
   };
 
-  const cumpleEtapa = (id: number) => {
-    const p = filtroEtapa ? personasCorreo.get(id) : undefined;
-    return !filtroEtapa || (!!p && !p.administra && (filtroEtapa === "sin-verificar" ? !p.verificada && !!p.correo : p.etapa === filtroEtapa));
+  const accionesCuenta: AccionesCuenta = {
+    ver: (id, parte) => setAbierta({ id, parte }),
+    escribir: (ids) => escribir(ids),
+    cambiarRol: (id, role) => updateUserRole.mutate({ id, role }),
+    guardarInfo: (id, info) => updateUserInfo.mutate({ id, ...info }),
+    alternar: (id) => toggleActive.mutate(id),
+    eliminar: (id, despues) => deleteUser.mutate(id, { onSuccess: despues }),
+    confirmar: confirmarAccion,
+    alternando: toggleActive.isPending,
+    eliminando: deleteUser.isPending,
   };
-  const filteredUsers = users?.filter((u: any) => cumpleEtapa(u.id)).filter(
-    (u: any) => contiene(search, u.username, u.displayName, u.email, u.phone)
-  );
+  /** Lo que te toca: a quién hablarle abre Miembros solo con esas personas; lo demás, su parte. */
+  const atender = (t: string) => {
+    if (t === "users") setFiltrosMiembros({ ...SIN_FILTROS, hablarles: true });
+    irAPestana(t);
+  };
 
   /** Las herramientas del inicio: cada una abre lo suyo. */
   function hacer(a: Accion) {
@@ -1011,7 +1019,7 @@ export default function AdminDashboard() {
               academia={<TarjetaAcademiaPanel base="/admin/academia" pendientes={academiaPendientes?.total ?? 0} />}
               tareas={
                 <div className="space-y-2">
-                  <LoQueTeTocaGeneral avisos={avisos} alElegir={irAPestana} academia={academiaPendientes?.total ?? 0} />
+                  <LoQueTeTocaGeneral avisos={avisos} alElegir={atender} academia={academiaPendientes?.total ?? 0} />
                   <TarjetaPorInscribir alAbrir={() => irAPestana("correos")} />
                 </div>
               }
@@ -1280,202 +1288,9 @@ export default function AdminDashboard() {
 
           {/* Miembros Tab - with role management */}
           <TabsContent value="users">
-            {esTelefono ? (
-              <MiembrosTelefono
-                todas={users ?? []}
-                visibles={filteredUsers ?? []}
-                cargando={isLoadingUsers}
-                yo={user?.id}
-                personas={personasCorreo}
-                texto={search}
-                alBuscar={setSearch}
-                paso={filtroEtapa}
-                alElegirPaso={setFiltroEtapa}
-                acciones={{
-                  ver: setSelectedUserId,
-                  escribir: (id) => escribir([id]),
-                  cambiarRol: (id, role) => updateUserRole.mutate({ id, role }),
-                  guardarInfo: (id, info) => updateUserInfo.mutate({ id, ...info }),
-                  alternar: (id) => toggleActive.mutate(id),
-                  eliminar: (id) => deleteUser.mutate(id),
-                  confirmar: confirmarAccion,
-                  alternando: toggleActive.isPending,
-                  eliminando: deleteUser.isPending,
-                }}
-              />
-            ) : (
-            <Card className="pa-sitio">
-              <CardHeader>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <CardTitle>Miembros del Ministerio</CardTitle>
-                    <CardDescription>Gestiona miembros, cambia roles, estados, cargos y países.</CardDescription>
-                  </div>
-                  <div className="grid w-full gap-2 md:w-auto md:grid-cols-[16rem_16rem]">
-                    <select
-                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-[16px] md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      value={filtroEtapa}
-                      onChange={(e) => setFiltroEtapa(e.target.value as PasoPersona | "")}
-                      aria-label="Ver según su paso en la academia"
-                      data-testid="select-etapa-users"
-                    >
-                      <option value="">Todas las cuentas</option>
-                      {(Object.keys(NOMBRE_ETAPA) as EtapaPersona[]).map((k) => {
-                        const n = [...personasCorreo.values()].filter((p) => p.etapa === k && !p.administra).length;
-                        return n > 0 || filtroEtapa === k ? <option key={k} value={k}>{`${NOMBRE_ETAPA[k]} (${n})`}</option> : null;
-                      })}
-                      <option value="sin-verificar">{`Sin confirmar su correo (${[...personasCorreo.values()].filter((p) => !p.verificada && p.correo && !p.administra).length})`}</option>
-                    </select>
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input placeholder="Buscar..." className="h-11 pl-9 md:h-10" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-search-users" />
-                    </div>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                {isLoadingUsers ? (
-                  <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Usuario</TableHead>
-                        <TableHead>Email / Teléfono</TableHead>
-                        <TableHead>Rol</TableHead>
-                        <TableHead>Cargo / País</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead className="text-right">Acciones</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredUsers?.map((u: any) => (
-                        <TableRow key={u.id} data-testid={`row-user-${u.id}`}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <FotoDeCuenta u={u} tam={36} />
-                              <div className="flex flex-col">
-                                <span className="font-semibold">{u.displayName || u.username}</span>
-                                <span className="text-xs text-muted-foreground">@{u.username}</span>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col gap-0.5">
-                              {u.email ? (
-                                <span className="text-xs text-muted-foreground truncate max-w-[180px]" title={u.email}>{u.email}</span>
-                              ) : (
-                                <span className="text-xs text-muted-foreground">-</span>
-                              )}
-                              {u.phone && (
-                                <span className="text-xs text-muted-foreground">{u.phone}</span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {u.id === user?.id ? (
-                              <RolDe rol={u.role} className="ps-pide" />
-                            ) : u.pendienteRevision ? (
-                              <AprobarCuenta usuario={u} />
-                            ) : (
-                              <SelectorDeRol usuario={u} alCambiar={(role) => updateUserRole.mutate({ id: u.id, role })} />
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {editingUserInfo === u.id ? (
-                              <div className="space-y-1">
-                                <Select value={userInfoForm.cargo || "none"} onValueChange={(v) => setUserInfoForm(f => ({ ...f, cargo: v === "none" ? "" : v }))}>
-                                  <SelectTrigger className="w-[160px]" data-testid={`select-cargo-${u.id}`}>
-                                    <SelectValue placeholder="Cargo..." />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="none">Sin cargo</SelectItem>
-                                    {MINISTRY_POSITIONS.map(p => <SelectItem key={p} value={p}>{withAccents(p)}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                                <Select value={userInfoForm.country || "none"} onValueChange={(v) => setUserInfoForm(f => ({ ...f, country: v === "none" ? "" : v }))}>
-                                  <SelectTrigger className="w-[160px]" data-testid={`select-country-${u.id}`}>
-                                    <SelectValue placeholder="País..." />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="none">Sin país</SelectItem>
-                                    {MINISTRY_COUNTRIES.map(c => <SelectItem key={c} value={c}>{withAccents(c)}</SelectItem>)}
-                                  </SelectContent>
-                                </Select>
-                                <div className="flex items-center gap-1">
-                                  <Button size="sm" variant="outline" onClick={() => {
-                                    updateUserInfo.mutate({ id: u.id, cargo: userInfoForm.cargo || null, country: userInfoForm.country || null });
-                                    setEditingUserInfo(null);
-                                  }} data-testid={`button-save-info-${u.id}`}>
-                                    <Save className="w-3 h-3 mr-1" /> Guardar
-                                  </Button>
-                                  <Button size="sm" variant="ghost" onClick={() => setEditingUserInfo(null)}>
-                                    <X className="w-3 h-3" />
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex flex-col gap-1">
-                                {u.cargo && <Badge variant="secondary" className="text-xs">{withAccents(u.cargo)}</Badge>}
-                                {u.country && <span className="text-xs text-muted-foreground">{withAccents(u.country)}</span>}
-                                {!u.cargo && !u.country && <span className="text-xs text-muted-foreground">-</span>}
-                                <Button size="sm" variant="ghost" className="w-fit p-0 h-auto text-xs text-muted-foreground" onClick={() => {
-                                  setEditingUserInfo(u.id);
-                                  setUserInfoForm({ cargo: u.cargo || "", country: u.country || "" });
-                                }} data-testid={`button-edit-info-${u.id}`}>
-                                  <Pencil className="w-3 h-3 mr-1" /> Editar
-                                </Button>
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {!u.isActive ? <XCircle className="h-4 w-4 text-muted-foreground" /> : u.pendienteRevision ? <Clock className="h-4 w-4 text-primary" /> : <CheckCircle2 className="h-4 w-4 text-green-500" />}
-                              <span className={`text-sm ${!u.isActive ? "text-muted-foreground" : u.pendienteRevision ? "text-primary" : "text-green-700 dark:text-green-400"}`}>
-                                {!u.isActive ? "Desactivada" : u.pendienteRevision ? "En revisión" : "Activo"}
-                              </span>
-                            </div>
-                            <EtapaDe p={personasCorreo.get(u.id)} className="mt-1.5" />
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button variant="ghost" size="icon" onClick={() => setSelectedUserId(u.id)} aria-label="Ver el detalle" title="Ver el detalle" data-testid={`button-view-detail-${u.id}`}>
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="icon" disabled={!u.isActive} onClick={() => escribir([u.id])} aria-label="Enviarle un correo" title="Enviarle un correo" data-testid={`button-correo-${u.id}`}>
-                                <Mail className="h-4 w-4 text-orange-600" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => (u.isActive
-                                  ? confirmarAccion({ titulo: `¿Desactivar a ${u.displayName || u.username}?`, detalle: "No podrá entrar hasta que la vuelvas a activar.", boton: "Sí, desactivarla", accion: () => toggleActive.mutate(u.id) })
-                                  : toggleActive.mutate(u.id))}
-                                disabled={u.id === user?.id || toggleActive.isPending}
-                                aria-label={u.isActive ? "Desactivar la cuenta" : "Activar la cuenta"}
-                                title={u.isActive ? "Desactivar la cuenta" : "Activar la cuenta"}
-                                data-testid={`button-toggle-${u.id}`}
-                              >
-                                {u.isActive ? <XCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-                              </Button>
-                              {u.id !== user?.id && (
-                                <Button variant="ghost" size="icon" onClick={() => confirmarAccion({ titulo: `¿Eliminar a ${u.displayName || u.username}?`, detalle: "Se borra su cuenta. No se puede deshacer.", boton: "Sí, eliminarla", accion: () => deleteUser.mutate(u.id) })} disabled={deleteUser.isPending} aria-label="Eliminar la cuenta" title="Eliminar la cuenta" data-testid={`button-delete-user-${u.id}`}>
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {filteredUsers?.length === 0 && (
-                        <TableRow><TableCell colSpan={6} className="h-24 text-center">No se encontraron usuarios.</TableCell></TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-            )}
+            <Suspense fallback={CARGANDO}>
+              <PanelMiembros todas={users ?? []} cargando={isLoadingUsers} yo={user?.id} personas={personasCorreo} filtros={filtrosMiembros} alFiltrar={setFiltrosMiembros} acciones={accionesCuenta} />
+            </Suspense>
 
             {/* WhatsApp Group Link Management */}
             <Card className="mt-4">
@@ -1529,7 +1344,7 @@ export default function AdminDashboard() {
 
           {/* Los correos listos: a quién le falta cada paso y lo enviado */}
           <TabsContent value="correos">
-            <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}><PanelCorreos /></Suspense>
+            <Suspense fallback={CARGANDO}><PanelCorreos /></Suspense>
           </TabsContent>
 
           {/* Mensajes de contacto */}
@@ -1636,12 +1451,17 @@ export default function AdminDashboard() {
           <TabsContent value="live">
             <LiveStreamAdmin />
           </TabsContent>
+
+          {/* Lo que hace la Administración, quién y cuándo */}
+          <TabsContent value="historial">
+            <Suspense fallback={CARGANDO}><HistorialAdmin yo={user?.id} academia={rolAcademia(user?.role) === "direccion"} alVer={setSelectedUserId} /></Suspense>
+          </TabsContent>
         </Tabs>
 
         {/* el ojito: todo sobre una cuenta. Va fuera de las pestañas para abrirse también desde «Solicitudes» */}
         {selectedUserId !== null && (
           <Suspense fallback={null}>
-            <VentanaMiembro id={selectedUserId} persona={personasCorreo.get(selectedUserId)} escribir={escribir} alCerrar={() => setSelectedUserId(null)} />
+            <VentanaMiembro key={selectedUserId} id={selectedUserId} persona={personasCorreo.get(selectedUserId)} acciones={accionesCuenta} soyYo={selectedUserId === user?.id} parte={abierta?.parte} alCerrar={() => setAbierta(null)} />
           </Suspense>
         )}
       </div>

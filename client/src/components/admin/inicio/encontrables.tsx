@@ -10,7 +10,7 @@ import type { Encontrable } from "./buscador";
 /** Las partes del panel y las páginas de la Administración: el id es la parte (?tab=) o la dirección. */
 const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: string][] = [
   ["pending", "Solicitudes", "Las cuentas nuevas por aprobar", "aprobar cuentas nuevas registro pendientes"],
-  ["users", "Miembros", "Las personas con cuenta, sus roles y sus datos", "usuarios personas roles cuentas telefono grupo whatsapp enlace"],
+  ["users", "Miembros", "Las personas con cuenta, sus roles y sus notas", "usuarios personas roles cuentas telefono grupo whatsapp enlace notas seguimiento recordatorios excel descargar lista ultima vez"],
   ["correos", "Correos", "A quién escribirle y lo que ya se envió", "email correo enviar bienvenida recordatorio inscripcion"],
   ["alliance", "Alianzas", "Las iglesias que piden ser aliadas", "iglesia aliada pastor solicitud"],
   ["courses", "Cursos", "Los cursos, sus maestros y sus inscritos", "clases aula crear curso inscripciones certificados"],
@@ -21,6 +21,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["denuncias", "Denuncias", "Lo que los miembros denunciaron", "reportar abuso moderar"],
   ["events", "Eventos", "Los eventos de la web", "calendario vigilia congreso crear evento culto"],
   ["content", "Textos de la web", "La portada, la historia y los anuncios", "anuncio portada historia pie de pagina cambiar texto"],
+  ["historial", "Historial", "Lo que hace la Administración, quién y cuándo", "auditoria registro cambios quien hizo actividad administradores"],
   ["radio-library", "Biblioteca de la radio", "La música y las cuñas de la radio", "canciones subir audio jingles"],
   ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],
   ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],
