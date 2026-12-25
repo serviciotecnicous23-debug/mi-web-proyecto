@@ -20,6 +20,7 @@ import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
 import { CORREOS_SQL } from "./correos";
 import { VISITAS_SQL } from "./visitas";
+import { MIEMBROS_SQL } from "./admin-miembros";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1192,6 +1193,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(VISITAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (visitas): ${err?.message}`);
+    }
+    try {
+      // Las notas y los recordatorios que la Administración lleva de cada persona
+      await pool.query(MIEMBROS_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (miembros): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

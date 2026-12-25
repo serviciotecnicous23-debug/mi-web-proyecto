@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS "academia_seguimiento" (
 CREATE INDEX IF NOT EXISTS "academia_seguimiento_alumno" ON "academia_seguimiento" ("alumno_id", "created_at" DESC);
 `;
 let tablaLista: Promise<unknown> | null = null;
-const asegurarTabla = () => (tablaLista ??= pool.query(SQL_SEGUIMIENTO).catch((e) => { tablaLista = null; throw e; }));
+/** La bitácora se crea la primera vez que alguien la usa. */
+export const asegurarTabla = () => (tablaLista ??= pool.query(SQL_SEGUIMIENTO).catch((e) => { tablaLista = null; throw e; }));
 
 const iso = (v: unknown) => new Date(v as string).toISOString();
 const limpio = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "");

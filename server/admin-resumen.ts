@@ -28,12 +28,12 @@ const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendien
 
 /** Una fecha de la base (sin zona), en la hora de Texas. */
 const EN_TEXAS = (col: string) => `((${col} AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'America/Chicago')`;
-const DIA = (col: string) => `to_char(${EN_TEXAS(col)}, 'YYYY-MM-DD')`;
-const SEGUNDOS = (col: string) => `EXTRACT(EPOCH FROM (${col} AT TIME ZONE current_setting('TimeZone')))::float8`;
-const isoDe = (segundos: unknown) => new Date(Number(segundos) * 1000).toISOString();
+export const DIA = (col: string) => `to_char(${EN_TEXAS(col)}, 'YYYY-MM-DD')`;
+export const SEGUNDOS = (col: string) => `EXTRACT(EPOCH FROM (${col} AT TIME ZONE current_setting('TimeZone')))::float8`;
+export const isoDe = (segundos: unknown) => new Date(Number(segundos) * 1000).toISOString();
 
 /** Dónde queda anotado que una persona participó: la tabla, cuándo y quién. */
-const PARTICIPACION: [tabla: string, cuando: string, quien?: string][] = [
+export const PARTICIPACION: [tabla: string, cuando: string, quien?: string][] = [
   ["academia_inscripciones", "created_at"],
   ["academia_materias", "inicio_at"],
   ["academia_lecciones", "vista_at"],

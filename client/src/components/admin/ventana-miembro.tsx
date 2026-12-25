@@ -1,20 +1,27 @@
-// El ojito de una cuenta (Personas → Miembros y Solicitudes): todo sobre una persona, sin salir de la lista. Arriba, quién
-// es y cómo está su cuenta; después cómo hablarle, su paso por la academia, los correos listos, sus datos y lo que ha hecho
-// en la web. Lo que no tiene va en una sola línea, para no llenar la pantalla de vacíos. El botón atrás la cierra.
-import type { CSSProperties, MouseEvent } from "react";
+// El ojito de una cuenta (Personas → Miembros y Solicitudes, el inicio y el historial): todo sobre una persona, sin salir de
+// donde se estaba. Arriba, quién es y cómo está su cuenta; después cómo hablarle, su paso por la academia, cuándo viene, lo
+// que se anotó de ella, los correos listos, sus datos, lo que ha hecho en la web y, al final, su rol y su acceso. Lo que no
+// tiene va en una sola línea, para no llenar la pantalla de vacíos. El botón atrás la cierra.
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import {
   Activity, AtSign, BadgeCheck, Ban, Briefcase, CalendarCheck2, CalendarDays, ChevronRight, Clock, FileBadge2, Globe, GraduationCap, KeyRound, Link2, MailCheck, MailQuestion, MapPin, MessageSquare,
   Phone, ShieldCheck, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp, SiX, SiYoutube } from "react-icons/si";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { CorreosDePersona, type EscribirCorreo } from "@/components/admin/correos/correo-listo";
+import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
+import { CorreosDePersona } from "@/components/admin/correos/correo-listo";
+import { useSeguimientoMiembro } from "@/components/admin/miembros/api-miembros";
+import { AdministrarCuenta } from "@/components/admin/miembros/cuenta-persona";
+import type { AccionesCuenta } from "@/components/admin/miembros/panel-miembros";
+import { CuandoViene, SeguimientoPersona } from "@/components/admin/miembros/seguimiento-persona";
 import { aspectoDeRol, FotoDeCuenta, TituloCuenta } from "@/components/admin/personas-piezas";
 import { useAdminUserDetail } from "@/hooks/use-users";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { paraWhatsapp } from "@/lib/whatsapp";
 import type { PersonaCorreo } from "@shared/correos";
 import { withAccents } from "@shared/labels";
+import { haceTanto } from "@shared/miembros";
 import { ROLES, type RolId } from "@shared/roles";
 import { ENROLLMENT_STATUSES } from "@shared/schema";
 
@@ -31,11 +38,24 @@ const REDES: { clave: string; nombre: string; icono: LucideIcon | typeof SiX; ba
   { clave: "website", nombre: "Su página", icono: Globe, base: "https://" },
 ];
 
-export function VentanaMiembro({ id, persona, escribir, alCerrar }: { id: number; persona?: PersonaCorreo; escribir: EscribirCorreo; alCerrar: () => void }) {
+export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }: {
+  id: number; persona?: PersonaCorreo; acciones: AccionesCuenta; soyYo: boolean;
+  /** Se abre en sus notas, para anotar algo. */
+  parte?: "seguimiento";
+  alCerrar: () => void;
+}) {
   const cerrarYa = useCerrarConAtras(alCerrar);
   const q = useAdminUserDetail(id);
+  const seguimiento = useSeguimientoMiembro(id);
+  const s = seguimiento.data;
   const d = q.data;
   const u = d?.user;
+  const yaFue = useRef(false);
+  useEffect(() => {
+    if (parte !== "seguimiento" || yaFue.current || !u || !s) return;
+    yaFue.current = true;
+    document.getElementById("seguimiento-persona")?.scrollIntoView({ block: "start" });
+  }, [parte, u, s]);
   const rol = u ? aspectoDeRol(u.role) : null;
   const IconoRol = rol?.icono;
   // el perfil del alumno toma el lugar de esta ventana en el historial: «Volver» regresa a la lista
@@ -67,6 +87,7 @@ export function VentanaMiembro({ id, persona, escribir, alCerrar }: { id: number
               <span data-testid="badge-user-role">{IconoRol && <IconoRol aria-hidden="true" />}{u.isActive && u.pendienteRevision ? "Pide ser " : ""}{ROLES[u.role as RolId] || u.role}</span>
               <span data-s={!u.isActive ? "retirado" : u.pendienteRevision ? "mirar" : "al-dia"} data-testid="badge-user-status">{!u.isActive ? <><Ban aria-hidden="true" />Desactivada</> : u.pendienteRevision ? <><Clock aria-hidden="true" />En revisión</> : <><BadgeCheck aria-hidden="true" />Activa</>}</span>
               <span>{u.emailVerified ? <><MailCheck aria-hidden="true" />Correo confirmado</> : <><MailQuestion aria-hidden="true" />Correo sin confirmar</>}</span>
+              {s?.ultima && <span><CalendarCheck2 aria-hidden="true" />{`Vino ${haceTanto(s.ultima)}`}</span>}
             </div>
           )}
         </header>
@@ -81,6 +102,12 @@ export function VentanaMiembro({ id, persona, escribir, alCerrar }: { id: number
             <div className="space-y-3" role="status" aria-label="Cargando sus datos">{["h-[86px]", "h-[62px]", "h-44", "h-64"].map((h) => <div key={h} className={`${h} animate-pulse rounded-[20px] bg-[var(--ac-sup-2)] motion-reduce:animate-none`} />)}</div>
           ) : (
             <>
+              {u.isActive && u.pendienteRevision && (
+                <section className="ps-tarjeta" data-testid="miembro-por-aprobar">
+                  <TituloCuenta icono={Clock}>Espera tu aprobación</TituloCuenta>
+                  <AprobarCuenta usuario={u} />
+                </section>
+              )}
               <Contacto u={u} />
               {d.academia && (
                 <a href={`/admin/academia/alumno/${id}`} onClick={alPerfil} className="pa-tarea" data-testid="miembro-academia">
@@ -89,10 +116,24 @@ export function VentanaMiembro({ id, persona, escribir, alCerrar }: { id: number
                   <ChevronRight aria-hidden="true" />
                 </a>
               )}
-              {persona && <CorreosDePersona p={persona} escribir={escribir} />}
+              {s ? (
+                <>
+                  <CuandoViene s={s} />
+                  <SeguimientoPersona id={id} nombre={(u.displayName || u.username).split(" ")[0]} s={s} confirmar={acciones.confirmar} anotando={parte === "seguimiento"} />
+                </>
+              ) : seguimiento.error ? (
+                <div className="ps-tarjeta flex items-center justify-between gap-3">
+                  <p className="text-sm text-muted-foreground">No se pudo cargar cuándo viene ni sus notas.</p>
+                  <button type="button" className="ps-suave" onClick={() => void seguimiento.refetch()}>Probar otra vez</button>
+                </div>
+              ) : (
+                <div className="h-56 animate-pulse rounded-[20px] bg-[var(--ac-sup-2)] motion-reduce:animate-none" role="status" aria-label="Cargando cuándo viene" />
+              )}
+              {persona && <CorreosDePersona p={persona} escribir={(ids) => acciones.escribir(ids)} />}
               <Datos u={u} />
               <Redes u={u} />
               <EnLaWeb d={d} />
+              <AdministrarCuenta u={u} soyYo={soyYo} acciones={acciones} alEliminar={() => cerrarYa()} />
             </>
           )}
         </div>
