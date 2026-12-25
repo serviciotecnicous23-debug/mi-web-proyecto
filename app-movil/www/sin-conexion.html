@@ -5,20 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Sin conexión · Avivando el Fuego</title>
     <style>
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 30% 10%, #5b1a0b, #0b0507 60%); color: #fff; font-family: system-ui, -apple-system, sans-serif; text-align: center; }
-      main { padding: 2rem; max-width: 26rem; }
-      img { width: 96px; height: 96px; border-radius: 22px; }
-      h1 { font-size: 1.4rem; margin: 1rem 0 0.5rem; }
-      p { color: #f5d9c8; line-height: 1.5; }
-      button { margin-top: 1.25rem; padding: 0.9rem 1.6rem; border: 0; border-radius: 999px; background: #ff5b00; color: #fff; font-size: 1rem; font-weight: 700; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #4a1509, #0b0507 62%); color: #fff; font-family: system-ui, -apple-system, sans-serif; text-align: center; }
+      main { padding: 2rem; max-width: 24rem; }
+      img { width: 104px; height: 104px; border-radius: 26px; }
+      h1 { font-size: 1.45rem; margin: 1.25rem 0 0.5rem; }
+      p { margin: 0; color: #f5d9c8; line-height: 1.5; }
+      button { margin-top: 1.75rem; min-height: 52px; padding: 0 2rem; border: 0; border-radius: 999px; background: linear-gradient(135deg, #fbbf24, #f97316 55%, #ea580c); color: #1c0a04; font: inherit; font-weight: 700; }
     </style>
   </head>
   <body>
     <main>
       <img src="icon.png" alt="" />
-      <h1>Sin conexión a internet</h1>
-      <p>Cuando vuelva la señal, toca «Intentar de nuevo». La radio sigue disponible en el carro (CarPlay o Android Auto) apenas haya internet.</p>
-      <button type="button" onclick="location.href='https://ministerioavivandoelfuego.com'">Intentar de nuevo</button>
+      <h1 id="titulo">Sin conexión a internet</h1>
+      <p id="texto">En cuanto vuelva la señal, la aplicación se abre sola.</p>
+      <button type="button" id="boton">Intentar de nuevo</button>
     </main>
+    <script>
+      var SITIO = "https://ministerioavivandoelfuego.com";
+      var textos = {
+        en: ["No internet connection", "As soon as the signal is back, the app opens by itself.", "Try again"],
+        pt: ["Sem conexão com a internet", "Assim que o sinal voltar, o aplicativo abre sozinho.", "Tentar novamente"],
+      }[navigator.language.slice(0, 2)];
+      if (textos) {
+        document.documentElement.lang = navigator.language.slice(0, 2);
+        ["titulo", "texto", "boton"].forEach(function (id, i) { document.getElementById(id).textContent = textos[i]; });
+      }
+      function abrir() { location.replace(SITIO); }
+      // Prueba sola cada pocos segundos, y al instante cuando el teléfono avisa que volvió la señal.
+      function probar() { fetch(SITIO + "/api/salud", { mode: "no-cors", cache: "no-store" }).then(abrir, function () {}); }
+      document.getElementById("boton").addEventListener("click", abrir);
+      window.addEventListener("online", probar);
+      setInterval(probar, 8000);
+    </script>
   </body>
 </html>

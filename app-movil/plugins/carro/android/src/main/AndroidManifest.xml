@@ -26,6 +26,13 @@
             </intent-filter>
         </service>
 
+        <!-- Lo que suena en la página de la app (la radio, «Escuchar la lección») sigue sonando con la pantalla
+             apagada y con sus botones. Solo lo usa la propia app. -->
+        <service
+            android:name=".ServicioSonidoWeb"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- El botón de play del volante o de los audífonos con la app cerrada: vuelve a sonar. -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"

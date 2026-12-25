@@ -145,6 +145,9 @@ async function imprimir() {
   }
 }
 
+/** El color de la barra de arriba de la web (`.navbar-glass`) en cada tema. */
+const BARRA = { DARK: "#090a12", LIGHT: "#faf9f5" };
+
 /** La hora y la batería, claras u oscuras según el tema de la web (no según el del teléfono). */
 function seguirElTema() {
   let ultimo = "";
@@ -152,14 +155,28 @@ function seguirElTema() {
     const estilo = document.documentElement.classList.contains("dark") ? "DARK" : "LIGHT";
     if (estilo === ultimo) return;
     ultimo = estilo;
-    void nativo("SystemBars", "setStyle", { style: estilo }).catch(() => {});
+    void nativo("SystemBars", "setStyle", { style: estilo })
+      .then(() => (sabe("Telefono", "fondo") ? nativo("Telefono", "fondo", { color: BARRA[estilo] }) : null))
+      .catch(() => {});
   };
   poner();
   new MutationObserver(poner).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 }
 
+/** El emblema del inicio se quita cuando ya hay una página que ver, no mientras carga. */
+function avisarLista() {
+  const lista = () => {
+    if (!document.querySelector("#root h1, #root h2")) return false;
+    requestAnimationFrame(() => requestAnimationFrame(() => void nativo("Telefono", "lista").catch(() => {})));
+    return true;
+  };
+  const ojo = new MutationObserver(() => lista() && ojo.disconnect());
+  ojo.observe(document.getElementById("root")!, { childList: true, subtree: true });
+}
+
 export function prepararApp() {
   if (!puente()) return;
+  if (sabe("Telefono", "lista")) avisarLista();
   if (sabe("Telefono", "guardar")) prepararDescargas();
   if (sabe("Telefono", "compartir")) {
     Object.defineProperty(navigator, "share", { value: compartir, configurable: true });

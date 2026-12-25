@@ -57,6 +57,9 @@ const config: CapacitorConfig = {
   // Solo la página de respaldo (sin internet): la app abre la web oficial.
   webDir: "www",
   backgroundColor: "#0b0507",
+  // La web sabe que está dentro de la app (client/src/lib/en-la-app.ts): ahí no salen las ofrendas ni «Instalar la app»,
+  // y pide al teléfono compartir, guardar e imprimir (client/src/lib/app-puente.tsx).
+  appendUserAgent: "AvivandoApp/1.0",
   server: {
     url: SITIO,
     cleartext: false,
@@ -70,6 +73,8 @@ const config: CapacitorConfig = {
     backgroundColor: "#0b0507",
   },
   plugins: {
+    // La web ocupa toda la pantalla y deja su sitio a la hora y a los botones del teléfono (viewport-fit=cover).
+    SystemBars: { initialViewportFitValueHint: "cover" },
     Carro: {
       titulo: "Avivando el Fuego",
       catalogo: CATALOGO_DE_FABRICA,

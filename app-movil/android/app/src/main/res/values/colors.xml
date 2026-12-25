@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- El mismo de backgroundColor en capacitor.config.ts. -->
+    <color name="fondo">#0B0507</color>
+</resources>
