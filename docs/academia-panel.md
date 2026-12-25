@@ -43,7 +43,8 @@ guarda; las reglas están en `shared/academia-perfil.ts`, con sus pruebas. Tiene
 
 - **Resumen:**
   - las alertas, de la más grave a la de solo saber;
-  - su próximo paso y sus logros;
+  - cómo va en pocas palabras, lo que le toca y sus logros;
+  - cuánto tarda y cómo le va en cada lección, y dónde tiene dificultad (lo mismo que abre el «ojito» de la tabla);
   - cinco cifras: el avance del programa (materias aprobadas de las 45 de los niveles), el nivel actual, el promedio, el estudio de los últimos 30 días y la racha;
   - el avance por nivel y por especialidad;
   - el calendario de estudio de las últimas 12 semanas;
@@ -61,9 +62,10 @@ guarda; las reglas están en `shared/academia-perfil.ts`, con sus pruebas. Tiene
   - el acierto por tipo de pregunta, de recordar a analizar;
   - las lecciones que más le cuestan y las que mejor domina;
   - las preguntas que más falla;
-  - el repaso del día, los versículos, el video, el cuaderno y sus reflexiones.
+  - los versículos, el video, el cuaderno y sus reflexiones.
 
-  Todo sale de sus respuestas en los exámenes, en el repaso de cada lección (la primera vez) y en el repaso del día.
+  Todo sale de sus respuestas en los exámenes y en el repaso de cada lección (la primera vez). El repaso del día se retiró el
+  24 de diciembre; lo que el alumno respondió allí antes sigue contando.
 - **Actividades del nivel:** lo que piden los Niveles 2 a 5 y por dónde va en cada cosa.
 - **Seguimiento:** la bitácora (tabla `academia_seguimiento`), las herramientas de la Administración, el mentor y su actividad.
   - En la bitácora se anota cada contacto: una nota, una llamada, un mensaje, una visita, una reunión o la oración.
@@ -81,7 +83,6 @@ guarda; las reglas están en `shared/academia-perfil.ts`, con sus pruebas. Tiene
 | Lección detenida | Una lección abierta hace 14 días o más sin terminar. | Media |
 | Meta sin cumplir | Tres semanas completas seguidas sin su meta de minutos. Solo cuentan las semanas desde que se inscribió. | Media |
 | No empezó | Siete días desde que se inscribió sin terminar ninguna lección. | Media |
-| Repaso vencido | 20 o más preguntas del repaso del día vencidas. | Solo saber |
 | Sin mentor | En el Nivel 1, si todavía no tiene mentor. | Solo saber |
 | Espera revisión | Tiene respuestas escritas o actividades por revisar. | Solo saber |
 
@@ -97,8 +98,43 @@ del perfil (`alertasDe`). Quedan fuera las de la meta semanal y las de solo sabe
 - **Resumen:**
   - «Necesitan ayuda»: quienes tienen alertas que piden actuar o mirar, los más urgentes primero, con «Ver en la lista». Reemplaza a «Se detuvieron».
   - «Las últimas 12 semanas»: las inscripciones, las lecciones completadas, los minutos de estudio y las materias aprobadas de cada semana.
-- **Alumnos:** la columna «Alertas», que dice cuántas tiene de cada prioridad (al pasar el puntero, cuáles son), y el filtro «Solo los que necesitan ayuda».
+- **Alumnos:** la tabla de clasificación de la sección siguiente, con la situación de cada uno y su porqué.
 - **Cada materia:** «Hasta dónde llegan» muestra cuántos inscritos completaron cada lección. Marca la lección donde más se detienen, si dos o más no la completaron.
+
+## La tabla de los alumnos y su seguimiento (24-dic)
+
+La pestaña «Alumnos» es una tabla de clasificación con todos los inscritos. Las reglas están en `shared/academia-tabla.ts`
+(la tabla) y `shared/academia-vistazo.ts` (el seguimiento); los datos los arman `server/academia-tabla.ts` y
+`server/academia-vistazo.ts`; las pantallas están en `client/src/components/academia/direccion/`. No cambian ninguna nota.
+
+**La tabla.**
+- **Por puntaje:** suma la nota de las materias aprobadas y lo que ya ganó en las que cursa (hasta 100 por materia). A igual puntaje, va antes quien tiene mejor promedio en las aprobadas y, si sigue igual, quien va más adelante.
+- **Por avance:** separada por nivel, desde el que va más adelante. Cuenta las lecciones, los exámenes finales y el cierre del nivel.
+- **Cómo va cada uno:** «Al día», «Para mirar», «Atender pronto», «Sin empezar», «En pausa», «Graduado» o «Retirado», con el motivo escrito debajo cuando hay algo que atender. Sale de sus alertas y de las lecciones que le cuestan (desde dos pasa a «Para mirar»).
+- **Grupos de un toque:** necesitan ayuda, sin empezar, 7 días sin estudiar, con dificultad, les falta poco y al día.
+- Quien no empezó o se retiró sale al final, sin puesto. La vista y los filtros se conservan al volver de un perfil.
+
+**El «ojito».** Abre el seguimiento al lado de la lista (en el teléfono, a pantalla completa), con flechas para pasar de un
+alumno a otro:
+- en pocas palabras cómo va y lo que le toca;
+- sus cifras: puntaje, avance, estudio de la semana, minutos por lección, días de estudio y última actividad;
+- dónde tiene dificultad y por qué;
+- cuánto tardó en cada lección frente a lo que se espera, y de qué nota a qué nota subió en cada práctica;
+- cuánto estudia cada semana, su avance por nivel y lo último que hizo.
+
+**Cuándo una lección «le cuesta»** (`senalesDe`): su mejor práctica no llega a 70, tiene errores sin reparar con el tutor,
+acertó menos de 60 % en el repaso o tardó casi el doble de lo que se espera (1,8 veces, y al menos 10 minutos). Una señal
+sola y pequeña no basta.
+
+**La descarga** «Los alumnos» (CSV) lleva las mismas columnas, por puntaje. El teléfono y el correo solo salen con permiso
+de ver los datos de contacto.
+
+**En el perfil completo**, la pestaña «Resumen» abre con lo mismo que el «ojito»: cómo va en pocas palabras, cuánto tardó en
+cada lección y lo que le cuesta.
+
+**Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
+«Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el
+grupo.
 
 ## El laboratorio ministerial (21-nov, retirado el 13-dic)
 

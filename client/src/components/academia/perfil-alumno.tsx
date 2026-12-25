@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type AlertaPerfil, type GravedadAlerta, type MensajeAlumno, type PerfilAlumno, type TipoSeguimiento,
 } from "@shared/academia-perfil";
-import { anotarSeguimiento, borrarSeguimiento } from "@/components/academia/api-perfil";
+import { anotarSeguimiento, borrarSeguimiento, useVistazo } from "@/components/academia/api-perfil";
+import { EnPocasPalabras, LeccionPorLeccion, LoQueLeCuesta } from "@/components/academia/direccion/graficos-alumno";
 import { Indicador, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
 import { BarrasSemanas, CalendarioEstudio, MedidorAcierto } from "@/components/academia/perfil-graficos";
 
@@ -79,16 +80,17 @@ function MensajesPerfil({ mensajes }: { mensajes: MensajeAlumno[] }) {
   );
 }
 
-export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
+export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
   const r = p.resumen;
   const e = p.estudio;
+  // lo mismo que abre el «ojito» de la tabla: cómo va en pocas palabras, lo que tarda y lo que le cuesta
+  const { data: v } = useVistazo(id);
   return (
     <div className="space-y-6" data-testid="perfil-resumen">
       <Alertas alertas={p.alertas} />
-      {p.mensajes && <MensajesPerfil mensajes={p.mensajes} />}
-      {(p.proximo || p.logros.length > 0) && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {p.proximo && (
+      {(v || p.proximo || p.logros.length > 0) && (
+        <div className={p.logros.length > 0 ? "grid items-start gap-4 md:grid-cols-2" : "grid gap-4"}>
+          {v ? <EnPocasPalabras frases={v.frases} proximo={v.proximo} /> : p.proximo && (
             <section className="glass-card p-4">
               <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /> Su próximo paso</p>
               <p className="mt-1.5 text-[15px]" data-testid="perfil-proximo">{p.proximo}</p>
@@ -111,6 +113,15 @@ export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
         <Indicador etiqueta="Estudio en 30 días" valor={minutos(e.minutos30)} nota={`${e.diasActivos30} ${e.diasActivos30 === 1 ? "día" : "días"} · ${e.sesiones30} ${e.sesiones30 === 1 ? "sesión" : "sesiones"}`} />
         <Indicador etiqueta="Racha" valor={r.racha ? `${r.racha} ${r.racha === 1 ? "día" : "días"}` : "—"} nota={r.racha ? "seguidos estudiando" : r.diasSinEstudiar ? `${r.diasSinEstudiar} ${r.diasSinEstudiar === 1 ? "día" : "días"} sin estudiar` : "estudió hoy"} />
       </div>
+
+      {v && (v.dificultades.length > 0 ? (
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <LeccionPorLeccion materias={v.materias} />
+          <LoQueLeCuesta dificultades={v.dificultades} />
+        </div>
+      ) : (
+        <LeccionPorLeccion materias={v.materias} />
+      ))}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="glass-card p-5" data-testid="perfil-niveles">
@@ -179,6 +190,7 @@ export function ResumenPerfil({ p }: { p: PerfilAlumno }) {
       <p className="text-xs text-muted-foreground">
         En total estudió {minutos(e.minutosTotal)} y vio {minutos(e.videoMinutos)} de video. Se inscribió hace {r.diasInscrito} {r.diasInscrito === 1 ? "día" : "días"}. Su meta es de {e.metaSemanal} minutos por semana.
       </p>
+      {p.mensajes && <MensajesPerfil mensajes={p.mensajes} />}
     </div>
   );
 }
@@ -287,7 +299,7 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
     <div className="space-y-6" data-testid="perfil-aprendizaje">
       <p className="text-sm text-muted-foreground">
         {a.respuestas
-          ? `Sale de ${numero(a.respuestas)} respuestas suyas: las de sus exámenes, las del repaso de cada lección (la primera vez que respondió) y las del repaso del día.`
+          ? `Sale de ${numero(a.respuestas)} respuestas suyas: las de sus exámenes y las del repaso de cada lección (la primera vez que respondió).`
           : "Todavía no hay respuestas suyas para analizar: aparecen al hacer los repasos de las lecciones y los exámenes."}
       </p>
       {a.respuestas > 0 && (

@@ -18,6 +18,7 @@ import { PRACTICAS_SQL } from "./academia-practicas";
 import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
+import { CORREOS_SQL } from "./correos";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1178,6 +1179,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(TUTOR_SQL);
     } catch (err: any) {
       console.log(`  Migration note (tutor): ${err?.message}`);
+    }
+    try {
+      // Los correos listos de la Administración: lo enviado y quién no quiere recordatorios
+      await pool.query(CORREOS_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (correos): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

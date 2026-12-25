@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import {
@@ -14,7 +14,7 @@ import {
   useLiveStreamConfig, useUpdateLiveStream,
   useAdminUserDetail,
 } from "@/hooks/use-users";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
 import { TarjetaAcademiaPanel } from "@/components/academia/entrada-panel";
 import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components/admin/alianzas-fichas";
@@ -24,6 +24,13 @@ import { RadioLibraryAdmin } from "@/components/admin/RadioLibraryAdmin";
 import { SelectorDeRol } from "@/components/admin/SelectorDeRol";
 import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
+import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
+import { CorreosDePersona, useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { EtapaDe } from "@/components/admin/correos/piezas";
+import { CerrarConAtras } from "@/components/cerrar-con-atras";
+import { irDesdeCapa } from "@/lib/navegacion";
+import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
+import { NOMBRE_ETAPA, type EtapaPersona } from "@shared/correos";
 import { isAdminRole } from "@/lib/utils";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -60,6 +67,9 @@ import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
 import { CifrasGenerales, LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
+
+const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
+
 // Inline Certificate Preview for Admin panel
 function CertificatePreview({ cert, containerId }: { cert: any; containerId: string }) {
   const studentName = cert.studentName || "Estudiante";
@@ -712,6 +722,9 @@ export default function AdminDashboard() {
   const tabDeLaUrl = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
   // la pestaña que eligió quien mira (null: la que corresponde al abrir, según la dirección o si hay solicitudes)
   const [pestana, setPestana] = useState<string | null>(null);
+  // (24-dic) los correos listos: por dónde va cada persona en la academia y la ventana para escribirle
+  const { escribir, ventana: ventanaCorreo } = useCorreoListo();
+  const [filtroEtapa, setFiltroEtapa] = useState<EtapaPersona | "sin-verificar" | "">("");
   // la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar)
   const { pedir: confirmarAccion, ventana: ventanaConfirmar } = useConfirmar();
   const { data: whatsappData } = useWhatsappLink();
@@ -721,6 +734,7 @@ export default function AdminDashboard() {
   const [userInfoForm, setUserInfoForm] = useState({ cargo: "", country: "" });
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const { data: userDetail, isLoading: isLoadingDetail } = useAdminUserDetail(selectedUserId);
+  const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(pestana ?? tabDeLaUrl ?? "")));
   const [whatsappLinkEdit, setWhatsappLinkEdit] = useState(false);
   const [whatsappLinkValue, setWhatsappLinkValue] = useState("");
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
@@ -788,7 +802,11 @@ export default function AdminDashboard() {
     fichas: fichas?.filter((f) => !f.isApproved).length ?? 0,
   };
 
-  const filteredUsers = users?.filter(
+  const cumpleEtapa = (id: number) => {
+    const p = filtroEtapa ? personasCorreo.get(id) : undefined;
+    return !filtroEtapa || (!!p && !p.administra && (filtroEtapa === "sin-verificar" ? !p.verificada && !!p.correo : p.etapa === filtroEtapa));
+  };
+  const filteredUsers = users?.filter((u: any) => cumpleEtapa(u.id)).filter(
     (u: any) =>
       u.username.toLowerCase().includes(search.toLowerCase()) ||
       (u.displayName && u.displayName.toLowerCase().includes(search.toLowerCase())) ||
@@ -906,6 +924,7 @@ export default function AdminDashboard() {
         <TarjetaAcademiaPanel base="/admin/academia" pendientes={academiaPendientes?.total ?? 0} />
 
         {ventanaConfirmar}
+        {ventanaCorreo}
         <NavPanelGeneral actual={pestanaActual} alElegir={irAPestana} avisos={avisos} />
 
         <Tabs value={pestanaActual} onValueChange={irAPestana}>
@@ -956,6 +975,7 @@ export default function AdminDashboard() {
           {/* El inicio: lo que te toca y las cifras */}
           <TabsContent value="inicio" className="space-y-6">
             <LoQueTeTocaGeneral avisos={avisos} alElegir={irAPestana} academia={academiaPendientes?.total ?? 0} />
+            <TarjetaPorInscribir alAbrir={() => irAPestana("correos")} />
             <CifrasGenerales
               alElegir={irAPestana}
               cifras={[
@@ -977,6 +997,7 @@ export default function AdminDashboard() {
               alRechazar={(id) => deleteUser.mutate(id)}
               rechazando={deleteUser.isPending}
               alVer={setSelectedUserId}
+              alEscribir={(id) => escribir([id])}
             />
           </TabsContent>
 
@@ -1233,9 +1254,25 @@ export default function AdminDashboard() {
                     <CardTitle>Miembros del Ministerio</CardTitle>
                     <CardDescription>Gestiona miembros, cambia roles, estados, cargos y países.</CardDescription>
                   </div>
-                  <div className="relative w-full md:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Buscar..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-search-users" />
+                  <div className="grid w-full gap-2 md:w-auto md:grid-cols-[16rem_16rem]">
+                    <select
+                      className="h-11 w-full rounded-md border border-input bg-background px-3 text-[16px] md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      value={filtroEtapa}
+                      onChange={(e) => setFiltroEtapa(e.target.value as EtapaPersona | "sin-verificar" | "")}
+                      aria-label="Ver según su paso en la academia"
+                      data-testid="select-etapa-users"
+                    >
+                      <option value="">Todas las cuentas</option>
+                      {(Object.keys(NOMBRE_ETAPA) as EtapaPersona[]).map((k) => {
+                        const n = [...personasCorreo.values()].filter((p) => p.etapa === k && !p.administra).length;
+                        return n > 0 || filtroEtapa === k ? <option key={k} value={k}>{`${NOMBRE_ETAPA[k]} (${n})`}</option> : null;
+                      })}
+                      <option value="sin-verificar">{`Sin confirmar su correo (${[...personasCorreo.values()].filter((p) => !p.verificada && p.correo && !p.administra).length})`}</option>
+                    </select>
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input placeholder="Buscar..." className="h-11 pl-9 md:h-10" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-search-users" />
+                    </div>
                   </div>
                 </div>
               </CardHeader>
@@ -1314,11 +1351,13 @@ export default function AdminDashboard() {
                             </Button>
                           </div>
                         )}
-                        <div className="grid grid-cols-3 gap-2">
-                          <Button variant="outline" className="h-10 px-2 text-xs" onClick={() => setSelectedUserId(u.id)} data-testid={`tarjeta-detail-${u.id}`}><Eye className="h-4 w-4 mr-1" /> Ver</Button>
+                        <EtapaDe p={personasCorreo.get(u.id)} />
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button variant="outline" className="h-11 px-2 text-sm" onClick={() => setSelectedUserId(u.id)} data-testid={`tarjeta-detail-${u.id}`}><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
+                          <Button variant="outline" className="h-11 border-orange-500/60 px-2 text-sm text-orange-700 dark:text-orange-400" disabled={!u.isActive} onClick={() => escribir([u.id])} data-testid={`tarjeta-correo-${u.id}`}><Mail className="h-4 w-4 mr-1.5" /> Enviar correo</Button>
                           <Button
                             variant="outline"
-                            className="h-10 px-2 text-xs"
+                            className="h-11 px-2 text-sm"
                             disabled={u.id === user?.id || toggleActive.isPending}
                             onClick={() => (u.isActive
                               ? confirmarAccion({ titulo: `¿Desactivar a ${u.displayName || u.username}?`, detalle: "No podrá entrar hasta que la vuelvas a activar.", boton: "Sí, desactivarla", accion: () => toggleActive.mutate(u.id) })
@@ -1329,7 +1368,7 @@ export default function AdminDashboard() {
                           </Button>
                           <Button
                             variant="outline"
-                            className="h-10 px-2 text-xs text-red-600 dark:text-red-400"
+                            className="h-11 px-2 text-sm text-red-600 dark:text-red-400"
                             disabled={u.id === user?.id || deleteUser.isPending}
                             onClick={() => confirmarAccion({ titulo: `¿Eliminar a ${u.displayName || u.username}?`, detalle: "Se borra su cuenta. No se puede deshacer.", boton: "Sí, eliminarla", accion: () => deleteUser.mutate(u.id) })}
                             data-testid={`tarjeta-delete-${u.id}`}
@@ -1445,11 +1484,15 @@ export default function AdminDashboard() {
                                 {!u.isActive ? "Desactivada" : u.pendienteRevision ? "En revisión" : "Activo"}
                               </span>
                             </div>
+                            <EtapaDe p={personasCorreo.get(u.id)} className="mt-1.5" />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
                               <Button variant="ghost" size="icon" onClick={() => setSelectedUserId(u.id)} aria-label="Ver el detalle" title="Ver el detalle" data-testid={`button-view-detail-${u.id}`}>
                                 <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" disabled={!u.isActive} onClick={() => escribir([u.id])} aria-label="Enviarle un correo" title="Enviarle un correo" data-testid={`button-correo-${u.id}`}>
+                                <Mail className="h-4 w-4 text-orange-600" />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -1534,7 +1577,12 @@ export default function AdminDashboard() {
             </Card>
           </TabsContent>
 
-          {/* Contacto Tab */}
+          {/* Los correos listos: a quién le falta cada paso y lo enviado */}
+          <TabsContent value="correos">
+            <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}><PanelCorreos /></Suspense>
+          </TabsContent>
+
+          {/* Mensajes de contacto */}
           <TabsContent value="messages">
             <Card>
               <CardHeader>
@@ -1643,6 +1691,7 @@ export default function AdminDashboard() {
         {/* el ojito: todo sobre una cuenta. Va fuera de las pestañas para abrirse también desde «Solicitudes» */}
         <Dialog open={!!selectedUserId} onOpenChange={(open) => { if (!open) setSelectedUserId(null); }}>
           <DialogContent className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 rounded-2xl">
+            {selectedUserId !== null && <CerrarConAtras alCerrar={() => setSelectedUserId(null)} />}
             {isLoadingDetail ? (
               <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
             ) : userDetail ? (
@@ -1681,14 +1730,15 @@ export default function AdminDashboard() {
                         Estudia en la academia: matrícula <strong>{userDetail.academia.matricula}</strong> · Nivel {userDetail.academia.nivel}
                         {userDetail.academia.retirado ? " · retirado" : ""}
                       </span>
-                      <Link href={`/admin/academia/alumno/${userDetail.user.id}`}>
-                        <Button size="sm" variant="outline" className="h-9">Su perfil en la academia</Button>
-                      </Link>
+                      <Button asChild size="sm" variant="outline" className="h-11 sm:h-9">
+                        <a href={`/admin/academia/alumno/${userDetail.user.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); irDesdeCapa(`/admin/academia/alumno/${userDetail.user.id}`); }}>Su perfil en la academia</a>
+                      </Button>
                     </div>
                   )}
                 </DialogHeader>
 
                 <div className="space-y-4">
+                  {personasCorreo.get(userDetail.user.id) && <CorreosDePersona p={personasCorreo.get(userDetail.user.id)!} escribir={escribir} />}
                   {/* Datos del Perfil */}
                   <Card>
                     <CardHeader className="pb-2">

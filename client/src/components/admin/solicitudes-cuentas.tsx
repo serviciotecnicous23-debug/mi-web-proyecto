@@ -3,7 +3,7 @@
  * puede inscribirse en la academia y estudiar, y nada más (server/cuenta-en-revision.ts). Cada tarjeta dice qué pidió
  * ser, y arriba se pueden aprobar juntas las que solo piden ser miembros: quien pide ser maestro se decide aparte.
  */
-import { CheckCircle2, Eye, Loader2, MailCheck, MailQuestion } from "lucide-react";
+import { CheckCircle2, Eye, Loader2, Mail, MailCheck, MailQuestion } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,10 @@ type Confirmar = (c: Confirmacion) => void;
 const esMiembro = (u: CuentaEnRevision) => u.role === "miembro" || u.role === "usuario";
 const nombreDe = (u: CuentaEnRevision) => u.displayName || u.username;
 
-export function SolicitudesDeCuentas({ cuentas, cargando, confirmar, alRechazar, rechazando, alVer }: {
+export function SolicitudesDeCuentas({ cuentas, cargando, confirmar, alRechazar, rechazando, alVer, alEscribir }: {
   cuentas: CuentaEnRevision[]; cargando: boolean; confirmar: Confirmar; alRechazar: (id: number) => void; rechazando: boolean; alVer: (id: number) => void;
+  /** Abre los correos listos para esa persona. */
+  alEscribir: (id: number) => void;
 }) {
   const aprobarMiembros = useAprobarMiembros();
   const miembros = cuentas.filter(esMiembro).length;
@@ -90,6 +92,9 @@ export function SolicitudesDeCuentas({ cuentas, cargando, confirmar, alRechazar,
                       <span>{u.createdAt ? new Date(u.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : ""}</span>
                       <Button variant="ghost" size="sm" className="h-9 px-2 text-xs" onClick={() => alVer(u.id)} data-testid={`ver-pending-${u.id}`}>
                         <Eye className="mr-1 h-4 w-4" /> Ver
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-9 px-2 text-xs" onClick={() => alEscribir(u.id)} data-testid={`correo-pending-${u.id}`}>
+                        <Mail className="mr-1 h-4 w-4" /> Escribirle
                       </Button>
                     </div>
                   </div>

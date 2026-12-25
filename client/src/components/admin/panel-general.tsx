@@ -12,11 +12,11 @@ import {
 
 /** Las partes del panel (las pestañas de siempre; sus nombres siguen sirviendo en ?tab=). */
 export type Parte =
-  | "pending" | "users" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "denuncias" | "events" | "content" | "radio-library" | "live";
+  | "pending" | "users" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "denuncias" | "events" | "content" | "radio-library" | "live";
 export type Grupo = { id: string; texto: string; icono: typeof Users; partes: { id: Parte; texto: string }[] };
 
 export const GRUPOS: Grupo[] = [
-  { id: "personas", texto: "Personas", icono: Users, partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "alliance", texto: "Alianzas" }] },
+  { id: "personas", texto: "Personas", icono: Users, partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "correos", texto: "Correos" }, { id: "alliance", texto: "Alianzas" }] },
   { id: "cursos", texto: "Cursos", icono: GraduationCap, partes: [{ id: "courses", texto: "Cursos" }, { id: "teacher-requests", texto: "Maestros" }, { id: "fichas", texto: "Fichas" }] },
   { id: "comunidad", texto: "Comunidad", icono: MessageSquare, partes: [{ id: "messages", texto: "Mensajes" }, { id: "posts", texto: "Publicaciones" }, { id: "denuncias", texto: "Denuncias" }] },
   { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos de la web" }] },
@@ -56,7 +56,7 @@ export function NavPanelGeneral({ actual, alElegir, avisos }: { actual: string; 
         </ul>
       </nav>
       {grupo && grupo.partes.length > 1 && (
-        <div className={`grid gap-1 rounded-xl bg-muted/60 p-1 ${grupo.partes.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={`Partes de ${grupo.texto}`}>
+        <div className={`grid gap-1 rounded-xl bg-muted/60 p-1 ${grupo.partes.length === 4 ? "grid-cols-2 sm:grid-cols-4" : grupo.partes.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={`Partes de ${grupo.texto}`}>
           {grupo.partes.map((p) => (
             <button key={p.id} type="button" onClick={() => alElegir(p.id)} aria-pressed={actual === p.id} className={`h-10 rounded-lg text-sm font-medium transition-colors inline-flex items-center justify-center gap-1.5 ${actual === p.id ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`parte-${p.id}`}>
               {p.texto}

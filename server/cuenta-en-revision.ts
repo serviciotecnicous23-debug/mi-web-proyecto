@@ -51,6 +51,7 @@ export const PERMITIDO_EN_REVISION: readonly Permiso[] = [
   { ruta: /^\/api\/users\/(change-password|\d+)$/, porque: "su perfil (la ruta solo deja cambiar el propio)" },
   { ruta: /^\/api\/upload\/avatar$/, porque: "su foto de perfil" },
   { ruta: /^\/api\/email-preferences$/, porque: "qué correos recibe" },
+  { ruta: /^\/api\/correos\/baja\//, porque: "dejar de recibir recordatorios, desde el enlace del correo" },
   { ruta: /^\/api\/push\/(subscribe|unsubscribe)$/, porque: "los avisos en su teléfono" },
   { ruta: /^\/api\/notifications\/(\d+\/read|read-all)$/, porque: "marcar sus avisos como leídos" },
   { ruta: /^\/api\/messages\/\d+\/read$/, porque: "leer lo que le escriben" },

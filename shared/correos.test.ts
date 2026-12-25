@@ -1,0 +1,232 @@
+// Los correos listos: por dónde va cada persona, qué correo le toca, qué dice y adónde lleva.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { NIVELES, leccionPorId, materiaPorId, todasLasMaterias } from "./academia";
+import { inicioCon } from "./academia-inicio";
+import { esc, htmlDeCorreo, textoDeCorreo } from "./correo-html";
+import {
+  DESTINOS, DIAS_PAUSA, DIAS_RECIENTE, ERRORES_AVISAR, GRUPOS_CORREO, LIMITES_CORREO, NOMBRE_ETAPA, PLANTILLAS_CORREO, RUTA_INSCRIPCION,
+  armarCorreo, caminoDe, correoQueLeToca, correosPara, destinoFinal, destinoValido, enlaceDe, etapaDe, llavesDesconocidas, logroDe, motivoDelFallo, noLeSirve,
+  noSePuedeEscribir, nombreCorto, personasDelGrupo, plantillaDe, porEnvio, repartir, resultadoDe, rutaDe, textoWhatsapp, yaLoRecibio,
+  type CorreoEnviado, type DestinoId, type EtapaPersona, type PersonaCorreo, type PlantillaId,
+} from "./correos";
+
+const BASE = "https://ejemplo.test";
+const DIA = 86_400_000;
+const hace = (dias: number) => new Date(Date.now() - dias * DIA).toISOString();
+const m1 = NIVELES[0].materias[0];
+
+const persona = (x: Partial<PersonaCorreo> = {}): PersonaCorreo => ({
+  id: 7, nombre: "María Fernanda López", usuario: "maria", correo: "maria@ejemplo.test", telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
+  administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {}, ...x,
+});
+const materia = { id: m1.id, titulo: m1.titulo, hechas: 0, lecciones: m1.lecciones.length };
+const leccion = { id: m1.lecciones[0].id, titulo: m1.lecciones[0].titulo, n: 1 };
+
+/** Una persona de cada etapa, como las arma el servidor. */
+const POR_ETAPA: Record<EtapaPersona, PersonaCorreo> = {
+  "sin-inscribirse": persona(),
+  "sin-materia": persona({ etapa: "sin-materia", materia, dias: 1 }),
+  "sin-empezar": persona({ etapa: "sin-empezar", materia, leccion, dias: 1 }),
+  estudiando: persona({ etapa: "estudiando", materia: { ...materia, hechas: 2 }, leccion, lecciones: 2, dias: 0 }),
+  "en-pausa": persona({ etapa: "en-pausa", materia: { ...materia, hechas: 2 }, leccion, lecciones: 2, dias: 15 }),
+  examen: persona({ etapa: "examen", materia: { ...materia, hechas: materia.lecciones }, lecciones: materia.lecciones, dias: 2 }),
+  "otra-materia": persona({ etapa: "otra-materia", materia, lecciones: materia.lecciones, aprobadas: 1, dias: 3 }),
+  aparte: persona({ etapa: "aparte", lecciones: 9, aprobadas: 2, dias: 80 }),
+};
+/** Las mismas, con y sin la cuenta aprobada, el correo confirmado y errores por reparar, y de cuenta nueva o vieja. */
+const TODAS = Object.values(POR_ETAPA).flatMap((p) =>
+  [true, false].flatMap((aprobada) => [true, false].flatMap((verificada) => [0, 1, 5].flatMap((errores) => [1, 60].map((d) => ({ ...p, aprobada, verificada, errores: p.lecciones ? errores : 0, desde: hace(d) }))))),
+);
+
+test("cada persona está en la parte del camino que le corresponde", () => {
+  const base = { matricula: "AF-1", ficha: true, materias: [], vistas: [] };
+  const etapa = (d: Parameters<typeof inicioCon>[0], estatus: string | null = "activo", dias: number | null = 0) => etapaDe({ inicio: inicioCon(d), estatus, dias });
+  const cursa = [{ materia_id: m1.id, estado: "en-curso", inicio_at: new Date() }];
+  const vistas = (n: number) => m1.lecciones.slice(0, n).map((l) => ({ leccion_id: l.id, vista_at: new Date(), completada_at: new Date() }));
+
+  assert.equal(etapa({ ...base, matricula: null, ficha: false }, null, null), "sin-inscribirse");
+  assert.equal(etapa({ ...base, ficha: false }), "sin-inscribirse", "con matrícula y sin ficha le falta completar la inscripción");
+  assert.equal(etapa(base), "sin-materia");
+  assert.equal(etapa({ ...base, materias: cursa }), "sin-empezar");
+  assert.equal(etapa({ ...base, materias: cursa, vistas: vistas(1) }), "estudiando");
+  assert.equal(etapa({ ...base, materias: cursa, vistas: vistas(1) }, "activo", DIAS_PAUSA - 1), "estudiando");
+  assert.equal(etapa({ ...base, materias: cursa, vistas: vistas(1) }, "activo", DIAS_PAUSA), "en-pausa");
+  assert.equal(etapa({ ...base, materias: cursa, vistas: vistas(m1.lecciones.length) }), "examen");
+  assert.equal(etapa({ ...base, materias: [{ materia_id: m1.id, estado: "aprobada", inicio_at: new Date() }] }), "otra-materia");
+  for (const estatus of ["retirado", "pausa", "egresado", "graduado"]) assert.equal(etapa({ ...base, materias: cursa, vistas: vistas(1) }, estatus, 40), "aparte");
+  // quien ya aprobó todo lo que hay no tiene un paso pendiente
+  const todas = todasLasMaterias().map((m) => ({ materia_id: m.id, estado: "aprobada", inicio_at: new Date() }));
+  assert.equal(etapa({ ...base, materias: todas }), "aparte");
+});
+
+test("a cada persona le toca un correo que le sirve, y su botón lleva a su próximo paso", () => {
+  for (const p of TODAS) {
+    const toca = correoQueLeToca(p);
+    assert.equal(noLeSirve(toca, p), null, `${p.etapa}: ${toca}`);
+    assert.equal(correosPara(p)[0], toca);
+    assert.equal(new Set(correosPara(p)).size, correosPara(p).length, "sin repetir");
+  }
+  const de = (etapa: EtapaPersona, x: Partial<PersonaCorreo> = {}) => correoQueLeToca({ ...POR_ETAPA[etapa], ...x });
+  assert.equal(de("sin-inscribirse"), "inscribete");
+  assert.equal(de("sin-inscribirse", { desde: hace(1) }), "aprobada-academia", "recién aprobada: lo que pidió Luis");
+  assert.equal(de("sin-inscribirse", { desde: hace(1), recibidos: { "aprobada-academia": hace(1) } }), "inscribete", "ya lo recibió: el recordatorio");
+  assert.equal(de("sin-inscribirse", { desde: hace(1), aprobada: false }), "bienvenida");
+  assert.equal(de("sin-inscribirse", { desde: hace(DIAS_RECIENTE + 1), aprobada: false }), "inscribete");
+  assert.equal(de("sin-materia"), "primera-materia");
+  assert.equal(de("sin-empezar"), "primera-leccion");
+  assert.equal(de("en-pausa"), "te-extranamos");
+  assert.equal(de("examen"), "examen");
+  assert.equal(de("estudiando", { errores: ERRORES_AVISAR }), "errores");
+  assert.equal(de("estudiando"), "felicitaciones");
+
+  assert.equal(rutaDe("siguiente", POR_ETAPA["sin-inscribirse"]), RUTA_INSCRIPCION);
+  assert.equal(rutaDe("siguiente", POR_ETAPA["sin-materia"]), "/academia/salon");
+  assert.equal(rutaDe("siguiente", POR_ETAPA["en-pausa"]), `/academia/leccion/${leccion.id}`);
+  assert.equal(rutaDe("siguiente", POR_ETAPA.examen), `/academia/materia/${m1.id}`);
+});
+
+test("ningún correo sale con datos por completar ni con frases a medias", () => {
+  for (const p of TODAS) {
+    for (const id of correosPara(p)) {
+      if (id === "propio") continue;
+      const t = plantillaDe(id)!;
+      const c = armarCorreo(t, p, BASE, {}, { personal: `${BASE}/verificar-email?token=abc`, baja: `${BASE}/baja` });
+      const todo = `${c.asunto}\n${textoDeCorreo(c, BASE)}`;
+      assert.ok(c.asunto && c.titulo && c.parrafos.length >= 2, `${id}: le falta una parte`);
+      assert.ok(c.asunto.length <= 78, `${id}: el asunto no cabe en el teléfono (${c.asunto.length})`);
+      assert.doesNotMatch(todo, /[{}]|undefined|null|NaN|\b0 lecciones/, `${id} en ${p.etapa}: ${todo}`);
+      assert.doesNotMatch(todo, /\b1 (lecciones|días|preguntas|materias)\b/, `${id} en ${p.etapa}: singular`);
+      assert.ok(c.boton?.enlace.startsWith(`${BASE}/`), `${id}: sin su enlace`);
+      assert.equal(!!c.baja, t.recordatorio, `${id}: solo los recordatorios se pueden dejar de recibir`);
+      assert.doesNotMatch(todo, /(?<!la )\bbienvenid[oa]s?\b|\binscrit[oa]\b(?! en)|\bquerid[oa]\b/i, `${id}: que sirva para hombres y mujeres`);
+    }
+  }
+});
+
+test("un solo error y un solo logro se dicen en singular", () => {
+  const p = { ...POR_ETAPA["en-pausa"], errores: 1, lecciones: 1, dias: 1 };
+  assert.match(armarCorreo(plantillaDe("errores")!, p, BASE).parrafos[0], /quedó 1 pregunta por repasar\. Bernabé, tu tutor, te la explica, y al corregirla sumas puntos/);
+  assert.equal(logroDe(p), "completaste tu primera lección");
+  assert.equal(logroDe({ lecciones: 9, aprobadas: 1 }), "aprobaste tu primera materia");
+  assert.equal(logroDe({ lecciones: 30, aprobadas: 4 }), "aprobaste 4 materias");
+});
+
+test("cada grupo se escribe con un correo que les sirve a todos sus integrantes", () => {
+  const personas = TODAS.map((p, i) => ({ ...p, id: i + 1 }));
+  for (const g of GRUPOS_CORREO) {
+    const gente = personasDelGrupo(g.id, personas);
+    assert.ok(gente.length > 0, `${g.id}: nadie de prueba`);
+    for (const p of gente) assert.equal(noLeSirve(g.plantilla, p), null, `${g.id}: ${p.etapa}`);
+  }
+  // la Administración no entra en los grupos ni en el camino
+  const jefe = persona({ id: 999, administra: true });
+  assert.equal(personasDelGrupo("sin-inscribirse", [jefe]).length, 0);
+  assert.equal(caminoDe([jefe])[0].n, 0);
+});
+
+test("el camino va de más a menos, y nadie se cuenta dos veces", () => {
+  const camino = caminoDe(Object.values(POR_ETAPA));
+  assert.deepEqual(camino.map((x) => x.n), [8, 7, 6, 5, 2]);
+  assert.equal(camino[0].pct, 100);
+  for (let i = 1; i < camino.length; i++) assert.ok(camino[i].n <= camino[i - 1].n);
+  assert.deepEqual(caminoDe([]).map((x) => x.pct), [0, 0, 0, 0, 0]);
+});
+
+test("a quién se le envía: sin correo, sin querer recordatorios o recién escrito queda fuera, con su porqué", () => {
+  const a = persona({ id: 1 });
+  const sinCorreo = persona({ id: 2, correo: null });
+  const noQuiere = persona({ id: 3, recordatorios: false });
+  const yaInscrita = { ...POR_ETAPA.estudiando, id: 4 };
+  const ayer = persona({ id: 5, recibidos: { inscribete: hace(1) } });
+  const { van, fuera } = repartir("inscribete", [a, sinCorreo, noQuiere, yaInscrita, ayer]);
+  assert.deepEqual(van.map((p) => p.id), [1]);
+  assert.deepEqual(fuera.map((x) => x.motivo), [
+    "No tiene correo en su cuenta.", "Pidió no recibir recordatorios por correo.", "Ya se inscribió en la academia.", "Lo recibió hace menos de 3 días.",
+  ]);
+  // a una sola persona se le puede repetir, menos si es el mismo toque dos veces
+  assert.equal(repartir("inscribete", [ayer]).van.length, 1);
+  assert.equal(repartir("inscribete", [persona({ recibidos: { inscribete: new Date().toISOString() } })]).van.length, 0);
+  // los correos de su cuenta le llegan aunque no quiera recordatorios
+  for (const t of PLANTILLAS_CORREO) assert.equal(noSePuedeEscribir(t.id, noQuiere) === null, !t.recordatorio, t.id);
+  assert.equal(yaLoRecibio("inscribete", ayer, 3), true);
+  assert.equal(yaLoRecibio("inscribete", ayer, 0.5), false);
+});
+
+test("los enlaces personales nunca van por WhatsApp ni los puede llevar otro correo", () => {
+  for (const t of PLANTILLAS_CORREO) {
+    const c = armarCorreo(t, POR_ETAPA["en-pausa"], BASE, { asunto: "Hola", texto: "Un texto" }, { personal: `${BASE}/reset-password?token=SECRETO` });
+    const wa = textoWhatsapp(c, BASE, t.id);
+    assert.doesNotMatch(wa ?? "", /SECRETO|token=/, t.id);
+    assert.equal(wa === null, t.id === "verificar");
+    for (const pedido of ["clave", "verificar"] as DestinoId[]) assert.equal(destinoFinal(t, pedido), t.destino, `${t.id} no puede llevar un enlace de ${pedido}`);
+  }
+  for (const id of ["clave", "verificar"] as PlantillaId[]) assert.equal(destinoFinal(plantillaDe(id)!, "salon"), id, "el suyo no se cambia");
+});
+
+test("el botón solo lleva a páginas de la web", () => {
+  const materias = { has: (id: string) => !!materiaPorId(id) };
+  for (const d of DESTINOS) assert.ok(destinoValido(d.id, materias), d.id);
+  assert.ok(destinoValido(`materia:${m1.id}`, materias));
+  for (const malo of ["materia:no-existe", "https://otro.sitio", "//otro.sitio", "javascript:alert(1)", "", null, 7, {}]) assert.equal(destinoValido(malo, materias), false, String(malo));
+  // lo que pide cuenta pasa por la entrada, que con la sesión abierta sigue de una vez
+  assert.equal(enlaceDe(RUTA_INSCRIPCION, BASE), `${BASE}/login?redirect=%2Facademia%2Finscripcion%3Fempezar%3D1`);
+  assert.equal(enlaceDe("/academia", BASE), `${BASE}/academia`);
+  assert.equal(armarCorreo(plantillaDe("sigue")!, POR_ETAPA.estudiando, BASE, { destino: "ninguno" }).boton, null);
+  assert.equal(armarCorreo(plantillaDe("sigue")!, POR_ETAPA.estudiando, BASE, { destino: `materia:${m1.id}` }).boton?.texto, "Ver la materia");
+});
+
+test("un nombre o un texto con código se ve como texto", () => {
+  const malo = `<img src=x onerror=alert(1)>"'&`;
+  const p = persona({ nombre: malo, usuario: malo });
+  const c = armarCorreo(plantillaDe("propio")!, p, BASE, { asunto: `Hola ${malo}`, texto: `Mira: ${malo}\notra línea` }, { baja: `${BASE}/baja?x="><script>` });
+  const html = htmlDeCorreo(c, BASE);
+  assert.doesNotMatch(html, /<img src=x|<script|onerror=alert\(1\)>/);
+  assert.ok(html.includes(esc(malo)));
+  assert.match(html, /Mira: .*<br>otra línea/);
+  // el asunto va en una sola línea: un salto no puede agregarle otra cabecera al correo
+  assert.doesNotMatch(armarCorreo(plantillaDe("propio")!, p, BASE, { asunto: "Hola\r\nBcc: otro@sitio.test", texto: "x" }).asunto, /[\r\n]/);
+  assert.ok(armarCorreo(plantillaDe("propio")!, p, BASE, { asunto: "a".repeat(900), texto: "x" }).asunto.length <= LIMITES_CORREO.asunto);
+});
+
+test("el saludo usa el primer nombre, con su título si lo escribió", () => {
+  const casos: [string, string][] = [["María Fernanda López", "María"], ["JOSÉ PÉREZ", "José"], ["ana", "Ana"], ["Pastor Juan Rivas", "Pastor Juan"], ["pastora RUTH gómez", "Pastora Ruth"], ["DeAndre Smith", "DeAndre"], ["  Luis  ", "Luis"], ["", ""]];
+  for (const [nombre, corto] of casos) assert.equal(nombreCorto(nombre), corto, nombre);
+  assert.match(armarCorreo(plantillaDe("inscribete")!, persona({ nombre: "", usuario: "luzdivina" }), BASE).asunto, /^luzdivina,/, "sin nombre, su usuario");
+});
+
+test("lo que se escribe a mano: solo los datos que se pueden completar", () => {
+  assert.deepEqual(llavesDesconocidas("Hola {nombre}, vas en {materia} con {apellido} y {}"), ["{apellido}", "{}"]);
+  assert.deepEqual(llavesDesconocidas(PLANTILLAS_CORREO.map((t) => `${t.asunto} ${t.titulo} ${t.texto}`).join(" ")), []);
+});
+
+test("lo enviado se junta por envío y dice si la persona dio el paso", () => {
+  const c = (x: Partial<CorreoEnviado>): CorreoEnviado => ({ id: 1, lote: "a", persona: { id: 1, nombre: "Ana" }, plantilla: "inscribete", asunto: "x", estado: "enviado", error: null, por: "Luis", cuando: hace(1), resultado: null, ...x });
+  const envios = porEnvio([c({ id: 3, lote: "b", cuando: hace(0) }), c({ id: 1, resultado: "Se inscribió" }), c({ id: 2, estado: "fallo" }), c({ id: 4, estado: "en-cola" })]);
+  assert.deepEqual(envios.map((e) => [e.lote, e.personas.length, e.enviados, e.fallos, e.enCola, e.respondieron]), [["b", 1, 1, 0, 0, 0], ["a", 3, 1, 1, 1, 1]]);
+  // en un grupo, el asunto propio se muestra como se escribió y no con el nombre de una sola persona
+  const propio = { plantilla: "propio" as const, asunto: "Ana, te esperamos", asuntoPropio: "{nombre}, te esperamos" };
+  assert.equal(porEnvio([c(propio), c({ ...propio, id: 2 })])[0].asunto, "{nombre}, te esperamos");
+  assert.equal(porEnvio([c(propio)])[0].asunto, "Ana, te esperamos");
+  const nada = { inscrita: false, materia: false, leccion: false, aprobo: false, estudio: false, verificada: false };
+  for (const t of PLANTILLAS_CORREO) assert.equal(resultadoDe(t.id, nada), null, t.id);
+  assert.equal(resultadoDe("aprobada-academia", { ...nada, inscrita: true }), "Se inscribió");
+  assert.equal(resultadoDe("te-extranamos", { ...nada, estudio: true }), "Volvió a estudiar");
+  assert.equal(resultadoDe("examen", { ...nada, aprobo: true, estudio: true }), "Aprobó");
+});
+
+test("los fallos del servicio se explican en palabras sencillas", () => {
+  assert.match(motivoDelFallo("daily_quota_exceeded: You have reached your daily email quota"), /correos de hoy/);
+  assert.match(motivoDelFallo("validation_error: The ejemplo.test domain is not verified."), /configuración/);
+  assert.match(motivoDelFallo("validation_error: Invalid `to` field."), /esa dirección/);
+  assert.match(motivoDelFallo("timeout: el servicio de correo no respondió"), /no respondió/);
+  for (const e of ["", null, undefined, "algo raro", "rate_limit_exceeded", "monthly_quota_exceeded", "se reinició", "fila llena", "invalid_api_key"]) assert.doesNotMatch(motivoDelFallo(e), /[a-z]_[a-z]/, "sin palabras del servicio");
+});
+
+test("las etapas y las plantillas tienen su nombre, y las lecciones se reconocen por su materia", () => {
+  assert.equal(new Set(PLANTILLAS_CORREO.map((t) => t.id)).size, PLANTILLAS_CORREO.length);
+  assert.equal(new Set(PLANTILLAS_CORREO.map((t) => t.nombre)).size, PLANTILLAS_CORREO.length);
+  for (const e of Object.keys(POR_ETAPA) as EtapaPersona[]) assert.ok(NOMBRE_ETAPA[e]);
+  // la consulta de server/correos.ts busca las lecciones de una materia por el comienzo de su clave
+  for (const m of todasLasMaterias()) for (const l of m.lecciones) assert.ok(l.id.startsWith(`${m.id}-`) && leccionPorId(l.id)?.materia.id === m.id, l.id);
+});

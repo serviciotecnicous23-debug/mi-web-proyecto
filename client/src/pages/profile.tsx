@@ -886,6 +886,7 @@ export default function Profile() {
 
 const NOTIFICATION_PREFS = [
   { key: "emailNotifyAccountApproved", label: "Cuenta aprobada", description: "Recibir un correo cuando la Administración apruebe tu cuenta." },
+  { key: "emailNotifyAcademia", label: "Recordatorios de la academia", description: "Recibir un correo cuando te falte un paso o lleves días sin estudiar." },
   { key: "emailNotifyDirectMessage", label: "Mensajes directos", description: "Recibir email cuando alguien te envíe un mensaje directo." },
   { key: "emailNotifyNewCourse", label: "Nuevos cursos", description: "Recibir email cuando se publique un nuevo curso o capacitación." },
   { key: "emailNotifyEventReminder", label: "Recordatorios de eventos", description: "Recibir email de confirmación cuando te registres a un evento." },
