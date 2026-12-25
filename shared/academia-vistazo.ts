@@ -7,7 +7,7 @@
  * Nada de esto cambia una nota ni lo ve el alumno: solo ayuda a quien lo acompaña a saber por dónde empezar.
  */
 import type { AlumnoFila } from "./academia-direccion";
-import type { AlertaPerfil, DiaEstudio, SemanaEstudio } from "./academia-perfil";
+import type { AlertaPerfil, DiaEstudio, SemanaEstudio, TipoIntento } from "./academia-perfil";
 import { enHoras, type DatosTabla } from "./academia-tabla";
 
 /** Una práctica que cuenta: la nota de la primera vez, la mejor, las veces que la hizo y lo que tarda (segundos). */
@@ -55,8 +55,10 @@ export type MateriaVista = {
 export type Dificultad = { leccionId: string; n: number; titulo: string; materiaId: string; materia: string; motivos: string[]; peso: number };
 
 export type TipoHecho = "leccion" | "practica" | "examen" | "versiculo" | "aprobada" | "inscripcion";
+/** De qué es un hecho, en datos (para decírselo al propio alumno: shared/academia-mi-avance.ts). `n`: la lección, la mini prueba o el nivel. */
+export type DatoHecho = { n: number | null; titulo: string | null; materia: string | null; examen: TipoIntento | null };
 /** Lo último que hizo: qué, cuándo, su nota y si aprobó (cuando tiene). */
-export type HechoVista = { tipo: TipoHecho; texto: string; detalle: string | null; fecha: string; nota: number | null; bien: boolean | null };
+export type HechoVista = { tipo: TipoHecho; texto: string; detalle: string | null; fecha: string; nota: number | null; bien: boolean | null; dato: DatoHecho };
 
 export type TonoFrase = "bien" | "mirar" | "atender" | "dato";
 export type FraseVista = { tono: TonoFrase; texto: string };

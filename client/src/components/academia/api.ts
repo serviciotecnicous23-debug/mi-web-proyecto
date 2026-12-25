@@ -9,6 +9,7 @@ import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, ApelacionItem, DireccionResumen, GestionMateria, HistorialItem, ItemRevision, MateriaSeguimiento,
   ResultadoGestion, ResultadoRevision, RevisionPanel,
 } from "@shared/academia-direccion";
+import type { MiAvance } from "@shared/academia-mi-avance";
 import type { AlumnoTabla } from "@shared/academia-tabla";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
 import type { AsignacionesCurso, MiAsignacion, MisAcompanados } from "@shared/academia-escuela";
@@ -214,6 +215,11 @@ export function useDireccionMateria(id: string | undefined) {
 /** Mi expediente académico (kárdex). */
 export function useExpediente() {
   return useQuery<AlumnoDetalle, ErrorAcademia>({ queryKey: ["academia", "expediente"], queryFn: () => pedir("GET", "/api/academia/expediente"), retry: false });
+}
+
+/** Mi avance: cómo estudio, mis prácticas, qué me conviene reforzar y lo último que hice (server/academia-vistazo.ts). */
+export function useMiAvance(activo = true) {
+  return useQuery<MiAvance, ErrorAcademia>({ queryKey: ["academia", "mi-avance"], queryFn: () => pedir("GET", "/api/academia/mi-avance"), enabled: activo, staleTime: 60_000, retry: false });
 }
 
 // ---------------------------------------------------------------- la revisión (fase A3)

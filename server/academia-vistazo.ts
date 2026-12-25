@@ -7,13 +7,14 @@ import type { Express } from "express";
 import { pool } from "./db";
 import { ESPECIALIDADES, NIVELES, leccionPorId, materiaPorId, miniPruebasDe, tieneEscritoBreve, type MateriaDef } from "@shared/academia";
 import { alcanceDe, type Capacidad } from "@shared/academia-permisos";
-import { diasRecientes, duracion, rachaVigente, semanasDe } from "@shared/academia-perfil";
+import { miAvanceDe } from "@shared/academia-mi-avance";
+import { diasRecientes, duracion, rachaVigente, semanasDe, tipoDeClave } from "@shared/academia-perfil";
 import { ESTUDIO } from "@shared/academia-salon";
 import { diasDesde, pctDeNivel } from "@shared/academia-tabla";
-import { dificultadesDe, frasesDe, muyRapida, pasoDeMateria, type HechoVista, type MateriaVista, type PracticaVista, type VistazoAlumno } from "@shared/academia-vistazo";
+import { dificultadesDe, frasesDe, muyRapida, pasoDeMateria, type DatoHecho, type HechoVista, type MateriaVista, type PracticaVista, type VistazoAlumno } from "@shared/academia-vistazo";
 import { materiaConPracticas } from "./academia/practicas/index";
 import { alertasEnLote } from "./academia-alertas";
-import { claveBreve, claveMini, diaTexas } from "./academia-comun";
+import { claveBreve, claveMini, diaTexas, inscritoDe } from "./academia-comun";
 import { avancesPorAlumno, filasDe, permisoDe } from "./academia-direccion";
 import { estadoNivel } from "./academia-nivel";
 import { aproboIntento, tituloExamen } from "./academia-perfil";
@@ -26,6 +27,15 @@ const iso = (v: unknown) => new Date(v as string).toISOString();
 const isoONada = (v: unknown) => (v ? iso(v) : null);
 const grupoDe = (m: MateriaDef) => (m.nivel ? `Nivel ${m.nivel}` : ESPECIALIDADES.find((e) => e.id === m.especialidad)?.nombre ?? "Especialidad");
 const ordinal = (n: number) => (n === 1 ? "primera vez" : `intento ${n}`);
+const dato = (d: Partial<DatoHecho>): DatoHecho => ({ n: null, titulo: null, materia: null, examen: null, ...d });
+/** De qué es un examen, en datos: la materia, el nivel o la especialidad, y el número de la mini prueba. */
+function datoDeExamen(clave: string): DatoHecho {
+  const [ref] = clave.split(":");
+  const examen = tipoDeClave(clave);
+  if (examen === "integral") return dato({ examen, n: Number(ref.replace("nivel-", "")) });
+  if (examen === "trabajo") return dato({ examen, titulo: ESPECIALIDADES.find((e) => `especialidad-${e.id}` === ref)?.nombre ?? null });
+  return dato({ examen, materia: materiaPorId(ref)?.titulo ?? null, n: examen === "mini" ? Number(clave.split("mini-")[1]) : null });
+}
 
 /** Una práctica dejada abierta no cuenta horas: lo más que se le cree a un intento. */
 const PRACTICA_TOPE_SEG = 1800;
@@ -163,7 +173,7 @@ export async function vistazoDe(p: Permiso, id: number): Promise<VistazoAlumno |
   const ultimas: HechoVista[] = [];
   for (const r of lec) {
     const l = r.completada_at ? nombreLeccion(String(r.leccion_id)) : null;
-    if (l) ultimas.push({ tipo: "leccion", texto: `Terminó la lección ${l.n}: «${l.titulo}»`, detalle: [l.materia, Number(r.segundos) > 0 ? duracion(Number(r.segundos)) : ""].filter(Boolean).join(" · "), fecha: iso(r.completada_at), nota: null, bien: null });
+    if (l) ultimas.push({ tipo: "leccion", texto: `Terminó la lección ${l.n}: «${l.titulo}»`, detalle: [l.materia, Number(r.segundos) > 0 ? duracion(Number(r.segundos)) : ""].filter(Boolean).join(" · "), fecha: iso(r.completada_at), nota: null, bien: null, dato: dato(l) });
   }
   const van = new Map<string, number>();
   for (const x of intentosPractica) {
@@ -171,15 +181,15 @@ export async function vistazoDe(p: Permiso, id: number): Promise<VistazoAlumno |
     van.set(x.clave, veces);
     const l = x.clave.startsWith("mision:") ? null : nombreLeccion(x.clave);
     const materia = materiaPorId(x.materiaId)?.titulo ?? "";
-    ultimas.push({ tipo: "practica", texto: l ? `Hizo la práctica de la lección ${l.n}: «${l.titulo}»` : `Hizo la práctica final de ${materia}`, detalle: [l ? materia : "", ordinal(veces)].filter(Boolean).join(" · "), fecha: x.fecha, nota: x.puntaje, bien: x.puntaje >= 70 });
+    ultimas.push({ tipo: "practica", texto: l ? `Hizo la práctica de la lección ${l.n}: «${l.titulo}»` : `Hizo la práctica final de ${materia}`, detalle: [l ? materia : "", ordinal(veces)].filter(Boolean).join(" · "), fecha: x.fecha, nota: x.puntaje, bien: x.puntaje >= 70, dato: dato(l ?? { materia }) });
   }
   for (const r of ints) {
-    ultimas.push({ tipo: "examen", texto: tituloExamen(String(r.clave)), detalle: [ordinal(Number(r.intento)), r.segundos == null ? "" : duracion(Number(r.segundos))].filter(Boolean).join(" · "), fecha: iso(r.cerrado_at), nota: Number(r.nota), bien: aproboIntento(String(r.clave), r) });
+    ultimas.push({ tipo: "examen", texto: tituloExamen(String(r.clave)), detalle: [ordinal(Number(r.intento)), r.segundos == null ? "" : duracion(Number(r.segundos))].filter(Boolean).join(" · "), fecha: iso(r.cerrado_at), nota: Number(r.nota), bien: aproboIntento(String(r.clave), r), dato: datoDeExamen(String(r.clave)) });
   }
-  for (const r of ver) ultimas.push({ tipo: "versiculo", texto: `Aprendió el versículo de memoria de ${materiaPorId(String(r.materia_id))?.titulo ?? "una materia"}`, detalle: null, fecha: iso(r.aprendido_at), nota: null, bien: null });
+  for (const r of ver) ultimas.push({ tipo: "versiculo", texto: `Aprendió el versículo de memoria de ${materiaPorId(String(r.materia_id))?.titulo ?? "una materia"}`, detalle: null, fecha: iso(r.aprendido_at), nota: null, bien: null, dato: dato({ materia: materiaPorId(String(r.materia_id))?.titulo ?? null }) });
   for (const x of suyas) {
-    ultimas.push({ tipo: "inscripcion", texto: `Se inscribió en ${x.titulo}`, detalle: null, fecha: x.inscrita, nota: null, bien: null });
-    if (x.aprobada) ultimas.push({ tipo: "aprobada", texto: `Aprobó ${x.titulo}`, detalle: null, fecha: x.aprobada, nota: x.nota, bien: true });
+    ultimas.push({ tipo: "inscripcion", texto: `Se inscribió en ${x.titulo}`, detalle: null, fecha: x.inscrita, nota: null, bien: null, dato: dato({ materia: x.titulo }) });
+    if (x.aprobada) ultimas.push({ tipo: "aprobada", texto: `Aprobó ${x.titulo}`, detalle: null, fecha: x.aprobada, nota: x.nota, bien: true, dato: dato({ materia: x.titulo }) });
   }
   ultimas.sort((x, y) => y.fecha.localeCompare(x.fecha));
 
@@ -235,6 +245,22 @@ export async function vistazoDe(p: Permiso, id: number): Promise<VistazoAlumno |
 }
 
 export function registerAcademiaVistazoRoutes(app: Express) {
+  // Mi propio avance, para «Mis notas»: lo mismo que ve la Administración de mí, en datos (shared/academia-mi-avance.ts).
+  app.get("/api/academia/mi-avance", async (req, res) => {
+    try {
+      const a = await inscritoDe(req, res);
+      if (!a) return;
+      const vistazo = await vistazoDe({ userId: a.userId, role: "", alcance: "todos", iglesiaId: null }, a.userId);
+      if (!vistazo) return res.status(404).json({ message: "Todavía no tienes expediente." });
+      res.setHeader("Cache-Control", "no-store");
+      res.json(miAvanceDe(vistazo));
+    } catch (err) {
+      console.error("[academia] mi avance:", err);
+      res.sendStatus(500);
+    }
+  });
+
+
   // El vistazo de un alumno (con permiso de ver el avance; las iglesias, solo a los suyos).
   app.get("/api/academia/direccion/alumno/:alumnoId/vistazo", async (req, res) => {
     try {
