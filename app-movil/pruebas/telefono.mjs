@@ -43,10 +43,11 @@ const abrir = (url) => tel(`am start -a android.intent.action.VIEW -d '${url}' $
 /** Lo que el teléfono cree que suena en la app: el reproductor de la notificación y de la pantalla bloqueada. */
 function reproductor() {
   const trozos = tel("dumpsys media_session").split(/\n(?=\s{4,}\S.*\(userId=)/);
-  const mio = trozos.find((t) => t.includes("sonido-web") && t.includes(APP));
+  const mio = trozos.find((t) => t.includes("sonido-web") && t.includes(APP) && t.includes("state=PlaybackState"));
   if (!mio) return null;
   return {
     sonando: /state=(PLAYING|3)\b|state=PLAYING\(3\)/.test(mio),
+    saltos: /custom actions=\[[^\]]*Action/i.test(mio),
     en: Number(mio.match(/position=(\d+)/)?.[1] ?? 0),
     ficha: mio.match(/description=([^\n]*)/)?.[1] ?? "",
   };
@@ -151,6 +152,11 @@ adb("install", "-r", APK);
 tel("settings put system show_touches 1");
 tel("settings put secure immersive_mode_confirmations confirmed"); // sin el cartel de «pantalla completa» de la primera vez
 tel("wm size 720x1600; wm density 280");
+try {
+  tel(`cmd locale set-app-locales ${APP} --user 0 --locales es-US`); // la app en español, como en el teléfono de la mayoría
+} catch {
+  // Antes de Android 13 no hay idioma por app.
+}
 await espera(3000);
 
 /** El color de la pantalla pegado al borde de arriba (junto a la hora) y al de abajo (junto a los gestos). */
@@ -180,12 +186,31 @@ async function grabando(nombre, segundos, hacer) {
   }
 }
 
+const enPantalla = () => haz("return !!document.querySelector('#root h1, #root h2')");
+
 if (parte(1)) {
+await paso("la primera vez, sin internet, lo dice; y al volver la señal se abre sola", async () => {
+  tel("svc wifi disable; svc data disable");
+  await espera(3000);
+  tel(`am start -n ${APP}/.MainActivity`);
+  await conectar();
+  await hasta("la página «sin conexión»", () => haz("return !!document.getElementById('boton')"));
+  await espera(1500);
+  foto("01-sin-conexion");
+  tel("svc wifi enable; svc data enable");
+  await hasta("la web", async () => {
+    await conectar();
+    return enPantalla();
+  }, 60_000);
+  web.cerrar();
+  tel(`pm clear ${APP}`); // como recién instalada, para lo que sigue
+});
+
 await paso("se abre con el emblema y llega a la portada", async () => {
   await grabando("inicio", 20, async () => {
     tel(`am start -n ${APP}/.MainActivity`);
     await conectar();
-    await hasta("la portada", () => haz("return !!document.querySelector('#root h1, #root h2')"), 40_000);
+    await hasta("la portada", enPantalla, 40_000);
     await espera(1500);
   });
   await espera(2500);
@@ -257,6 +282,16 @@ await paso("un enlace del ministerio abre su página aquí, sin recargar", async
   foto("07-academia");
 });
 
+await paso("un enlace, con la app cerrada, también abre su página", async () => {
+  web.cerrar();
+  tel(`am force-stop ${APP}`);
+  abrir(`${SITIO}/oracion`);
+  await conectar();
+  await hasta("la oración", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
+  abrir(`${SITIO}/academia`);
+  await hasta("la academia", async () => (await ruta()) === "/academia");
+});
+
 await paso("la pantalla completa se ve y «atrás» la cierra", async () => {
   await haz("const d = document.createElement('div'); d.id = 'cine'; d.style.background = '#123'; document.body.append(d); await d.requestFullscreen();");
   await hasta("la pantalla completa", () => haz("return document.fullscreenElement?.id === 'cine'"));
@@ -286,7 +321,7 @@ await paso("si el teléfono cierra la página por falta de memoria, se abre otra
   web.caer();
   await espera(4000);
   await conectar();
-  await hasta("la misma página", () => haz("return location.pathname === '/oracion' && !!document.querySelector('#root h1, #root h2')"), 40_000);
+  await hasta("la misma página", async () => (await ruta()) === "/oracion" && (await enPantalla()), 40_000);
   cierto("la app se cerró", tel(`pidof ${APP}`) === pid);
 });
 
@@ -303,21 +338,17 @@ await paso("oscuro y claro: la hora se lee", async () => {
   return { antes, despues };
 });
 
-await paso("sin internet lo dice, y vuelve sola", async () => {
+await paso("si se va el internet, la web sigue abierta y lo dice", async () => {
   tel("svc wifi disable; svc data disable");
   await espera(3000);
   await haz("setTimeout(() => location.reload(), 50)");
   await espera(5000);
   foto("16-sin-internet");
   await conectar();
-  const donde = await haz("return location.href");
+  cierto("no se abrió sin internet", await enPantalla());
   tel("svc wifi enable; svc data enable");
-  await hasta("la web", async () => {
-    await conectar();
-    return haz(`return location.href.startsWith('${SITIO}') && !!document.querySelector('#root h1, #root h2')`);
-  }, 60_000);
+  await hasta("que se quite el aviso", () => haz("return navigator.onLine && !/Sin conexión/.test(document.body.innerText)"), 60_000);
   foto("17-de-vuelta");
-  return donde;
 });
 }
 
@@ -325,7 +356,7 @@ if (parte(2)) {
 if (PARTE) {
   tel(`am start -n ${APP}/.MainActivity`);
   await conectar();
-  await hasta("la portada", () => haz("return !!document.querySelector('#root h1, #root h2')"), 60_000);
+  await hasta("la portada", enPantalla, 60_000);
 }
 const segundo = () => haz("return window.__afRadio._audio()?.currentTime ?? 0", RADIO);
 
@@ -343,6 +374,7 @@ await paso("la radio suena y el teléfono sabe qué suena", async () => {
   await hasta("el servicio en primer plano", servicioFirme);
   await espera(3000);
   foto("10-radio");
+  cierto("un directo no lleva saltos de 10 segundos", !reproductor().saltos);
   return reproductor();
 });
 
@@ -350,7 +382,7 @@ await paso("sigue sonando fuera de la app, con sus botones en la notificación",
   tecla("HOME");
   await espera(2500);
   tel("cmd statusbar expand-notifications");
-  await espera(3500);
+  await espera(8000);
   foto("11-notificacion");
   tecla("MEDIA_PAUSE");
   await hasta("la pausa", async () => !(await haz("return window.__afRadio.sonando()", RADIO)) && !reproductor()?.sonando);
@@ -399,6 +431,7 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   tel("cmd statusbar expand-notifications");
   await espera(3000);
   foto("14-leccion-notificacion");
+  cierto("faltan los saltos de 10 segundos", reproductor().saltos);
   tel("cmd statusbar collapse");
   await haz("document.querySelector('[data-testid=\"lectura-pausar\"]')?.click()");
   await hasta("la pausa", () => reproductor() && !reproductor().sonando);
@@ -408,5 +441,6 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
 
 const mal = pasos.filter((p) => !p.bien);
 console.log(`\n${pasos.length - mal.length} de ${pasos.length} pasos bien`);
-writeFileSync(`${SALIDA}/registro.txt`, adb("logcat", "-d", "-v", "time", "*:W"));
+writeFileSync(`${SALIDA}/registro.txt`, adb("logcat", "-d", "-v", "time", "*:W", "ActivityManager:I", "lowmemorykiller:I", "Zygote:I"));
+writeFileSync(`${SALIDA}/telefono.txt`, `${tel("dumpsys media_session")}\n\n${tel(`dumpsys activity exit-info ${APP}`)}\n\n${tel("cat /proc/meminfo")}`);
 process.exit(mal.length ? 1 : 0);

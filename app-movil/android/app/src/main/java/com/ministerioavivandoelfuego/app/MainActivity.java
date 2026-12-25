@@ -25,6 +25,8 @@ public class MainActivity extends BridgeActivity {
 
     private PantallaCompleta pantalla;
     private volatile boolean seVe;
+    /** La web ya está abierta (no solo pedida): se puede cambiar de página sin recargarla. */
+    private boolean abierta;
 
     @Override
     protected void onCreate(Bundle guardado) {
@@ -40,7 +42,8 @@ public class MainActivity extends BridgeActivity {
             new WebViewListener() {
                 @Override
                 public void onPageCommitVisible(WebView web, String url) {
-                    if (!url.startsWith("https://" + SITIO)) seVe(); // la página «sin conexión»
+                    abierta = url.startsWith("https://" + SITIO);
+                    if (!abierta) seVe(); // la página «sin conexión»
                 }
 
                 /** La web avisa cuando ya hay algo que ver (TelefonoPlugin.lista); por si no avisa: */
@@ -92,12 +95,11 @@ public class MainActivity extends BridgeActivity {
         Uri enlace = intento == null || !Intent.ACTION_VIEW.equals(intento.getAction()) ? null : intento.getData();
         if (enlace == null || bridge == null || !"https".equals(enlace.getScheme()) || !SITIO.equals(enlace.getHost())) return;
         WebView web = bridge.getWebView();
-        String donde = web.getUrl();
-        if (donde == null || !donde.startsWith("https://" + SITIO)) {
+        if (!abierta) {
             web.loadUrl(enlace.toString());
             return;
         }
-        // La web ya está abierta: cambia de página sin recargar (así la radio no se corta).
+        // Cambia de página sin recargar: así la radio no se corta.
         String ruta = enlace.getEncodedPath() == null || enlace.getEncodedPath().isEmpty() ? "/" : enlace.getEncodedPath();
         if (enlace.getEncodedQuery() != null) ruta += "?" + enlace.getEncodedQuery();
         if (enlace.getEncodedFragment() != null) ruta += "#" + enlace.getEncodedFragment();

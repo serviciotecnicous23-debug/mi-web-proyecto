@@ -78,18 +78,25 @@ final class SonidoWeb extends SimpleBasePlayer {
         titulo = dato.optString("titulo");
         artista = dato.optString("artista");
         imagen = dato.optString("imagen");
+        boolean semovia = seMueve();
         posicionMs = Math.round(dato.optDouble("posicion", 0) * 1000);
         duracionMs = Math.round(dato.optDouble("duracion", 0) * 1000);
         velocidad = (float) Math.max(0.25, Math.min(4, dato.optDouble("velocidad", 1)));
         invalidateState();
         h.removeCallbacksAndMessages(null);
-        if (sonando && !ServicioSonidoWeb.encendido) {
+        if (seMueve() != semovia) ServicioSonidoWeb.ponerSaltos(seMueve());
+        if (sonando && !ServicioSonidoWeb.encendido()) {
             try {
                 contexto.startService(new Intent(contexto, ServicioSonidoWeb.class));
             } catch (IllegalStateException e) {
                 // Empezó con la app en segundo plano: Android no deja encender el servicio desde ahí.
             }
         }
+    }
+
+    /** Una lección se adelanta y se atrasa; un directo, no. */
+    boolean seMueve() {
+        return duracionMs > 0;
     }
 
     /** Ya no suena nada en la página: se quitan los botones del teléfono. */
@@ -123,7 +130,7 @@ final class SonidoWeb extends SimpleBasePlayer {
             Player.COMMAND_GET_METADATA
         );
         if (hay) {
-            boolean seMueve = duracionMs > 0; // un directo no se adelanta ni se atrasa
+            boolean seMueve = seMueve();
             MediaMetadata ficha = new MediaMetadata.Builder()
                 .setTitle(titulo)
                 .setArtist(artista)
