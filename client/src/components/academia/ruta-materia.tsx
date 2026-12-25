@@ -1,17 +1,15 @@
 // El camino para aprobar una materia en pantalla (16-dic-2026, pedido de Luis: «una ruta clara: dónde salir, dónde
 // avanzar, dónde continuar, dónde volver»). Los pasos los arma shared/academia-ruta.ts con lo que decidió el servidor;
-// aquí: la tarjeta «Tu camino para aprobar» de la materia y «Lo que sigue» al terminar una lección o una práctica.
+// aquí: cómo ir a cada uno y «Lo que sigue» al terminar una lección o una práctica (rediseñado el 25-dic). En la página
+// de la materia los muestran el índice y el encabezado de cada parte (components/academia/materia).
 import { useEffect, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  ArrowRight, BookOpen, CheckCircle2, ClipboardList, Compass, DoorOpen, Flame, Lock, PenLine, ListChecks, ScrollText, Trophy,
-  type LucideIcon,
-} from "lucide-react";
-import { rutaDeMateria, type ClavePaso, type PasoRuta, type RutaMateria } from "@shared/academia-ruta";
+import { BookOpen, ClipboardList, DoorOpen, Flame, ListChecks, PenLine, ScrollText, Trophy, type LucideIcon } from "lucide-react";
+import { rutaDeMateria, type ClavePaso, type RutaMateria } from "@shared/academia-ruta";
 import { useMateria } from "@/components/academia/api";
 import { useCamino } from "@/components/practicas/api";
-import { BarraAvance } from "@/components/academia/ui";
+import "@/components/academia/campus.css";
+import "@/components/academia/salon/salon.css";
 
 /** El icono de cada paso, el mismo en el salón y en la materia. */
 export const ICONO_PASO: Record<ClavePaso, LucideIcon> = {
@@ -76,142 +74,6 @@ export function useBajarAlAncla(listo: boolean) {
   }, [listo]);
 }
 
-function Obligatoria({ clave }: { clave: ClavePaso }) {
-  return (
-    <span className="shrink-0 rounded-full bg-ac-pri-suave text-ac-pri-texto px-2 py-0.5 text-[11px] font-bold" data-testid="paso-obligatorio">
-      {clave === "practicas" ? "Obligatorias" : clave === "versiculo" ? "Obligatorio" : "Obligatoria"}
-    </span>
-  );
-}
-
-function FilaPaso({ p, i, ultimo, actual }: { p: PasoRuta; i: number; ultimo: boolean; actual: boolean }) {
-  const Icono = ICONO_PASO[p.clave];
-  // (la marca: hecho con su visto, lo que toca con su ícono encendido, lo cerrado con candado)
-  const marca =
-    p.estado === "hecho" ? (
-      <CheckCircle2 className="w-5 h-5 text-ac-bien-t" aria-hidden />
-    ) : p.estado === "abierto" ? (
-      <Icono className={`w-[18px] h-[18px] ${actual ? "text-white" : "text-ac-pri-texto"}`} aria-hidden />
-    ) : (
-      <Lock className="w-4 h-4 text-muted-foreground" aria-hidden />
-    );
-  const cuerpo = (
-    <>
-      <span className="relative flex flex-col items-center self-stretch">
-        <span
-          className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${
-            p.estado === "hecho"
-              ? "bg-ac-bien-f"
-              : actual
-                ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] shadow-[0_6px_16px_-6px_rgba(101,55,179,0.7)]"
-                : p.estado === "abierto"
-                  ? "bg-ac-pri-suave ring-1 ring-ac-pri/40"
-                  : "bg-muted"
-          }`}
-        >
-          {marca}
-        </span>
-        {!ultimo && <span className={`w-0.5 flex-1 min-h-3 mt-1 rounded-full ${p.estado === "hecho" ? "bg-ac-bien-b/50" : "bg-border"}`} aria-hidden />}
-      </span>
-      <span className="flex-1 min-w-0 pb-4">
-        {actual && <span className="block text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto">Lo que sigue</span>}
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={`font-semibold leading-snug ${p.estado === "cerrado" ? "text-muted-foreground" : ""}`}>{p.titulo}</span>
-          {p.obligatorio && p.estado !== "hecho" && (p.clave === "practicas" || p.clave === "final" || p.clave === "versiculo") && <Obligatoria clave={p.clave} />}
-          {!p.obligatorio && (p.clave === "minis" || p.clave === "breve") && p.estado !== "hecho" && (
-            <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Entra en tu nota</span>
-          )}
-        </span>
-        <span className={`block text-sm leading-snug mt-0.5 ${actual ? "text-foreground" : "text-muted-foreground"}`}>{p.detalle}</span>
-        {/* lo que falta, cada cosa en su renglón (así se lee de un vistazo y cada una se traduce sola) */}
-        {p.faltan?.length ? (
-          <span role="list" className={`mt-1 block space-y-0.5 text-sm leading-snug ${actual ? "text-foreground" : "text-muted-foreground"}`} data-testid={`ruta-faltan-${p.clave}`}>
-            {p.faltan.map((f) => (
-              <span key={f} role="listitem" className="flex items-start gap-2">
-                <span aria-hidden className="mt-[0.45em] w-1.5 h-1.5 shrink-0 rounded-full bg-ac-pri/60" />
-                <span className="min-w-0">{f}</span>
-              </span>
-            ))}
-          </span>
-        ) : null}
-      </span>
-      {p.href && <ArrowRight className="w-4 h-4 mt-2.5 shrink-0 text-muted-foreground" aria-hidden />}
-    </>
-  );
-  const clase = `flex items-start gap-3 rounded-2xl px-1.5 -mx-1.5 ${p.href ? "hover:bg-muted/50 transition" : ""}`;
-  return (
-    <li data-testid={`paso-${p.clave}`} data-estado={p.estado} aria-current={actual ? "step" : undefined}>
-      {p.href ? (
-        <IrAlPaso href={p.href} className={clase}>
-          <span className="sr-only">{`Paso ${i + 1}: `}</span>
-          {cuerpo}
-        </IrAlPaso>
-      ) : (
-        <div className={clase}>{cuerpo}</div>
-      )}
-    </li>
-  );
-}
-
-/** El botón grande de lo que toca ahora (con «Obligatoria para el examen» debajo si es una práctica o la final). */
-export function BotonSiguiente({ paso, className = "" }: { paso: PasoRuta; className?: string }) {
-  const Icono = ICONO_PASO[paso.clave];
-  return (
-    <IrAlPaso
-      href={paso.href!}
-      className={`fire-btn-primary av-destello-solo min-h-12 w-full rounded-xl px-4 py-2.5 flex flex-col items-center justify-center gap-1 text-center font-bold text-white ${className}`}
-      testId="ruta-siguiente"
-    >
-      <span className="inline-flex items-center justify-center gap-2">
-        <Icono className="w-5 h-5 shrink-0" aria-hidden />
-        <span>{paso.boton}</span>
-        <ArrowRight className="w-4 h-4 shrink-0" aria-hidden />
-      </span>
-      {paso.obligatorio && (paso.clave === "final" || paso.clave === "practicas") && (
-        <span className="rounded-full bg-white/25 px-2 py-0.5 text-[11px] font-bold">Obligatoria para el examen</span>
-      )}
-    </IrAlPaso>
-  );
-}
-
-/**
- * «Tu camino para aprobar», arriba en la página de la materia: cada paso en orden (hecho, lo que toca, lo que espera),
- * lo que toca ahora en grande y la práctica final marcada como obligatoria. Aprobada, no sale (está «Cómo salió tu nota»).
- */
-export function CaminoParaAprobar({ ruta, conBoton = true }: { ruta: RutaMateria; conBoton?: boolean }) {
-  const quieto = useReducedMotion();
-  if (ruta.aprobada) return null;
-  const k = ruta.siguiente ? ruta.pasos.indexOf(ruta.siguiente) : -1;
-  const { hechos, total } = ruta.obligatorios;
-  return (
-    <motion.section
-      initial={quieto ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="glass-card p-4 md:p-5"
-      aria-labelledby="ruta-titulo"
-      data-testid="ruta-materia"
-    >
-      <h2 id="ruta-titulo" className="font-display text-lg font-bold leading-tight flex items-center gap-2">
-        <Compass className="w-5 h-5 text-ac-fuego shrink-0" /> Tu camino para aprobar
-      </h2>
-      <div className="mt-2">
-        <BarraAvance valor={hechos} de={total} etiqueta={total === 1 ? `${hechos} de 1 paso que pide el examen` : `${hechos} de ${total} pasos que pide el examen`} />
-      </div>
-      {conBoton && ruta.siguiente && (
-        <div className="mt-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-ac-pri-texto mb-1.5">Lo que sigue</p>
-          <BotonSiguiente paso={ruta.siguiente} />
-        </div>
-      )}
-      <ol className="mt-4" aria-label="Los pasos de la materia">
-        {ruta.pasos.map((p, i) => (
-          <FilaPaso key={p.clave} p={p} i={i} ultimo={i === ruta.pasos.length - 1} actual={i === k} />
-        ))}
-      </ol>
-    </motion.section>
-  );
-}
-
 /**
  * «Lo que sigue», al terminar una lección o su práctica: lo que toca ahora en la materia (salvo la página en la que
  * está), y siempre la materia y el salón, para no quedarse sin saber adónde ir.
@@ -220,41 +82,25 @@ export function LoQueSigue({ materiaId, materia, aqui, conSiguiente = true }: { 
   const ruta = useRutaMateria(materiaId);
   // lo que toca, si no es esta misma página (en la práctica que falta, el botón de empezar ya está arriba)
   const paso = conSiguiente && ruta?.siguiente && ruta.siguiente.href?.split("#")[0] !== aqui ? ruta.siguiente : null;
+  const Icono = paso ? ICONO_PASO[paso.clave] : null;
   return (
-    <section className="mt-6 rounded-3xl border border-border bg-card p-4" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
-      <h2 id="sigue-titulo" className="font-bold flex items-center gap-2">
-        <Compass className="w-5 h-5 text-ac-fuego shrink-0" /> Lo que sigue
-      </h2>
-      {ruta?.aprobada ? (
-        <p className="mt-1 text-sm text-muted-foreground">Ya aprobaste esta materia: repasa y practica cuando quieras.</p>
-      ) : paso ? (
-        <p className="mt-1 text-sm text-muted-foreground">{paso.detalle}</p>
-      ) : null}
-      {paso && (
-        <div className="mt-3">
-          <BotonSiguiente paso={paso} />
+    <section className="sa campus-pagina mt-6" aria-labelledby="sigue-titulo" data-testid="lo-que-sigue">
+      <div className="sa-tarjeta sa-sigue">
+        <h2 id="sigue-titulo">Lo que sigue</h2>
+        {ruta?.aprobada ? <p>Ya aprobaste esta materia: repasa y practica cuando quieras.</p> : paso ? <p>{paso.detalle}</p> : null}
+        {paso?.href && Icono && (
+          <IrAlPaso href={paso.href} className="campus-cta" testId="ruta-siguiente">
+            <Icono aria-hidden /> <span>{paso.boton}</span>
+          </IrAlPaso>
+        )}
+        <div className="sa-sigue-dos">
+          <Link href={`/academia/materia/${materiaId}`} className="sa-boton" data-tono="suave" title={materia} data-testid="sigue-materia">
+            <BookOpen aria-hidden /> <span>Ver la materia</span>
+          </Link>
+          <Link href="/academia/salon" className="sa-boton" data-tono="suave" data-testid="sigue-salon">
+            <DoorOpen aria-hidden /> <span>Volver a mi salón</span>
+          </Link>
         </div>
-      )}
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Link
-          href={`/academia/materia/${materiaId}`}
-          className="min-h-11 rounded-xl border-2 border-border px-3 py-2 inline-flex items-center gap-2 text-sm font-semibold hover:bg-muted/60 transition"
-          data-testid="sigue-materia"
-        >
-          <BookOpen className="w-4 h-4 shrink-0 text-ac-pri-texto" aria-hidden />
-          <span className="min-w-0 flex flex-col">
-            <span>Ver la materia</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">{materia}</span>
-          </span>
-        </Link>
-        <Link
-          href="/academia/salon"
-          className="min-h-11 rounded-xl border-2 border-border px-3 py-2 inline-flex items-center gap-2 text-sm font-semibold hover:bg-muted/60 transition"
-          data-testid="sigue-salon"
-        >
-          <DoorOpen className="w-4 h-4 shrink-0 text-ac-pri-texto" aria-hidden />
-          <span>Volver a mi salón</span>
-        </Link>
       </div>
     </section>
   );

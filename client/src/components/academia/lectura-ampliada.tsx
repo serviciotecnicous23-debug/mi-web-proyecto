@@ -4,8 +4,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookMarked, Clock, ExternalLink, Loader2, NotebookPen } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BookMarked, ChevronDown, NotebookPen } from "lucide-react";
 import type { LecturaAmpliada } from "@shared/academia-base";
 import { LIMITES, bloque, type CuadernoLista } from "@shared/cuaderno";
 import { ErrorCuaderno, crearNota, pedir } from "@/components/cuaderno/api";
@@ -58,34 +57,36 @@ export function LecturaAmpliadaCard({ a, materiaId, conSesion }: { a: LecturaAmp
     }
   };
   return (
-    <section className="glass-card p-5 md:p-6 border border-ac-pri/30" data-testid="lectura-ampliada">
-      <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><BookMarked className="w-3.5 h-3.5" /> Lectura ampliada</p>
-      <h2 className="font-display text-xl font-bold mt-1">
-        {a.url ? (
-          a.url.startsWith("/") ? <Link href={a.url} className="hover:underline">{a.lectura}</Link> : <a href={a.url} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">{a.lectura} <ExternalLink className="w-4 h-4" /></a>
-        ) : a.lectura}
-      </h2>
-      <p className="text-sm text-muted-foreground mt-1 flex flex-wrap items-center gap-x-3">
-        <span>{a.fuente}</span>
-        <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> unos {a.minutos} minutos</span>
-      </p>
-      <p className="text-sm mt-3">Para profundizar la materia a nivel universitario: léela con calma y escribe un reporte de 150 a 300 palabras con estas preguntas como guía.</p>
-      <ol className="list-decimal pl-5 mt-2 space-y-1 text-[15px]">
-        {a.reporte.map((p) => <li key={p}>{p}</li>)}
-      </ol>
-      <div className="mt-4">
+    <details className="sa-tarjeta sa-detalle mt-3.5" data-testid="lectura-ampliada">
+      <summary>
+        <BookMarked aria-hidden style={{ color: "var(--niv)" }} />
+        <span>
+          <span>Lectura ampliada</span>
+          <small className="block text-[12.5px] font-semibold text-ac-texto-2"><span>Opcional</span> · <span>{`unos ${a.minutos} minutos`}</span></small>
+        </span>
+        <ChevronDown aria-hidden />
+      </summary>
+      <div className="mt-dentro">
+        <p className="font-bold text-ac-texto!">
+          {!a.url ? <span>{a.lectura}</span> : a.url.startsWith("/") ? <Link href={a.url}>{a.lectura}</Link> : <a href={a.url} target="_blank" rel="noopener noreferrer">{a.lectura}</a>}
+        </p>
+        <p>{a.fuente}</p>
+        <p>Para profundizar la materia a nivel universitario: léela con calma y escribe un reporte de 150 a 300 palabras con estas preguntas como guía.</p>
+        <ol className="mt-numeros">
+          {a.reporte.map((p) => <li key={p}>{p}</li>)}
+        </ol>
         {conSesion ? (
           <>
-            <Button onClick={escribir} disabled={ocupado} className="fire-btn-primary" data-testid="lectura-ampliada-reporte">
-              {ocupado ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <NotebookPen className="w-4 h-4 mr-2" />} Escribir mi reporte en el cuaderno
-            </Button>
-            <p className="text-xs text-muted-foreground mt-2">Si ya lo empezaste, se abre el mismo.</p>
+            <button type="button" onClick={escribir} disabled={ocupado} className="sa-boton" data-testid="lectura-ampliada-reporte">
+              <NotebookPen aria-hidden /> <span>Escribir mi reporte en el cuaderno</span>
+            </button>
+            <p className="text-[13px]!">Si ya lo empezaste, se abre el mismo.</p>
           </>
         ) : (
-          <a href={loginUrl(`/academia/materia/${materiaId}`)}><Button variant="outline">Entra para escribir tu reporte</Button></a>
+          <a href={loginUrl(`/academia/materia/${materiaId}`)} className="sa-boton" data-tono="suave"><span>Entra para escribir tu reporte</span></a>
         )}
-        {error && <p className="text-sm text-ac-mal-t mt-2" role="alert">{error}</p>}
+        {error && <p className="font-semibold text-ac-mal-t!" role="alert">{error}</p>}
       </div>
-    </section>
+    </details>
   );
 }

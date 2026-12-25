@@ -1,0 +1,220 @@
+/* La página de una materia (25-dic-2026): la portada con quien la enseña y su botón, el índice que se queda arriba, y cada
+   parte (lecciones, camino de estrellas, versículo, mini pruebas, escrito y examen) con cómo va y qué le falta. El
+   lenguaje común está en salon/salon.css. */
+.mt-portada{padding:16px}
+.mt-portada-arriba{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.mt-portada-arriba>div{min-width:0;flex:1}
+.sa .mt-portada h1{margin-top:5px;font-size:25px;line-height:1.13}
+.mt-portada-d{margin-top:9px;color:#ffffffeb;font:500 14.5px/1.47 var(--sa-ui)}
+.mt-portada .sa-datos{margin-top:11px}
+.mt-portada .sa-chip{background:#ffffff29;color:#fff}
+.mt-portada .sa-chip[data-tono='bien']{background:#c9f0d6;color:#0b4a26}
+.mt-portada .sa-chip[data-tono='oro']{background:#ffe3a3;color:#4a2500}
+.mt-portada .sa-tramos>i{background:#ffffff3d}
+.mt-portada .sa-tramos>i[data-si]{background:linear-gradient(90deg,var(--oro-1),#ffbe3d)}
+.mt-portada .sa-tramos>i[data-sigue]{background:linear-gradient(90deg,#ffd98a 34%,#ffffff3d 34%)}
+.mt-maestro{display:flex;flex:none;flex-direction:column;align-items:center;gap:7px;width:76px;font:600 11px/1.2 var(--sa-ui);color:#ffffffd6;text-align:center}
+.mt-maestro b{display:block;margin-top:1px;color:#fff;font:750 13.5px/1.15 var(--sa-tit)}
+.mt-maestro-foto{position:relative;display:flex;border-radius:99px;box-shadow:0 0 0 3px #fff,0 6px 14px #00000047}
+.mt-maestro-foto>span:last-child:not(:first-child){position:absolute;right:-7px;bottom:-5px;display:flex;border-radius:99px;box-shadow:0 0 0 2px #fff}
+.mt-hacer{display:grid;gap:9px;margin-top:15px}
+.mt-hacer .campus-cta{width:100%;min-height:54px;font-size:16.5px}
+.mt-hacer .campus-cta small{display:block;font:650 12px/1.3 var(--sa-ui);opacity:.86}
+.mt-hacer .sa-boton[data-tono='vidrio']{min-height:46px}
+.mt-hacer-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px}
+.mt-ya{color:#fff;font:700 14px/1.3 var(--sa-ui);text-align:center;text-decoration:underline;text-underline-offset:4px;min-height:44px;display:grid;place-items:center}
+.mt-nota-pie{color:#ffffffcf;font:550 12.5px/1.4 var(--sa-ui)}
+.mt-aprobada{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 13px;border-radius:20px;background:#ffffff24}
+.mt-aprobada .sa-medalla{width:62px;height:62px;font-size:23px;box-shadow:inset 0 0 0 3px #ffffff80,0 5px 14px #0000003d}
+.mt-aprobada .sa-medalla svg{width:28px;height:28px}
+.mt-aprobada strong{display:block;font:800 17px/1.22 var(--sa-tit)}
+.mt-aprobada small{display:block;margin-top:2px;color:#ffffffe0;font:600 13px/1.35 var(--sa-ui)}
+.mt-cerrada{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-radius:18px;background:#0000002e;font:650 14px/1.4 var(--sa-ui)}
+.mt-cerrada svg{width:18px;height:18px;flex:none;margin-top:1px}
+
+/* el índice: una píldora por parte, con su estado; se queda arriba al bajar y se enciende la que se está viendo */
+.mt-indice{position:sticky;top:var(--app-nav-h);z-index:20;margin:14px -16px 0;background:color-mix(in srgb,var(--ac-fondo) 90%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.mt-indice>div{position:relative;display:flex;gap:7px;padding:8px 16px 9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.mt-indice>div::-webkit-scrollbar{display:none}
+.mt-indice a{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:42px;padding:6px 13px 6px 10px;border-radius:99px;background:var(--ac-sup);color:var(--ac-texto-2);box-shadow:0 1px 3px #2b1a4024;font:700 13.5px/1.2 var(--sa-ui);transition:background-color .18s,color .18s;-webkit-tap-highlight-color:transparent}
+.mt-indice svg{width:17px;height:17px;flex:none;color:var(--ac-tenue)}
+.mt-indice a[data-estado='hecho'] svg{color:var(--ac-bien-b)}
+.mt-indice a[data-estado='abierto'] svg{color:var(--niv)}
+.mt-indice a[data-toca]{background:linear-gradient(160deg,#ffe9ab,#ffc65c);color:#3a1500}
+.mt-indice a[data-toca] svg{color:#a34a08}
+.mt-indice a[aria-current]{background:var(--niv-vivo);color:#fff}
+.mt-indice a[aria-current] svg{color:#fff}
+
+/* cada parte: su ícono con el estado, su título, cómo va y, a la derecha, si toca o ya está */
+.mt-parte{scroll-margin-top:calc(var(--app-nav-h) + 72px);margin-top:26px}
+.mt-parte :is(#camino-practicas,#practica-final){scroll-margin-top:calc(var(--app-nav-h) + 72px)}
+.mt-cabeza{display:flex;align-items:center;gap:12px;margin:0 2px 11px}
+.mt-cabeza>i{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:15px;background:color-mix(in oklab,var(--niv) 14%,var(--ac-sup));color:var(--niv)}
+.mt-cabeza>i svg{width:21px;height:21px}
+.mt-cabeza[data-estado='hecho']>i{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.mt-cabeza[data-estado='cerrado']>i{background:var(--ac-sup-2);color:var(--ac-tenue)}
+.mt-cabeza[data-toca]>i{background:linear-gradient(160deg,#ffe38c,#ff9a30 60%,#ee6a22);color:#3a1500;box-shadow:0 3px 0 #b9500f}
+.mt-cabeza>div{flex:1;min-width:0}
+.mt-cabeza :is(h2,h3){font:800 19px/1.2 var(--sa-tit);letter-spacing:-.02em;text-wrap:balance}
+.mt-cabeza p{margin-top:2px;color:var(--ac-texto-2);font:550 13.5px/1.4 var(--sa-ui)}
+.mt-cuerpo{padding:15px}
+.mt-cuerpo>*+*{margin-top:12px}
+.mt-dice{color:var(--ac-texto-2);font:500 14.5px/1.48 var(--sa-ui)}
+
+/* las lecciones: un renglón cada una, unidas por su línea */
+.mt-lecciones{padding:6px 0}
+.mt-lecciones>li{position:relative;display:flex;align-items:center;gap:8px;padding-right:13px}
+.mt-lecciones>li:not(:last-child)::before{content:'';position:absolute;left:33px;top:50%;height:100%;width:3px;border-radius:9px;background:var(--ac-sup-2)}
+.mt-lecciones>li[data-hecha]:not(:last-child)::before{background:color-mix(in oklab,var(--ac-bien-b) 55%,var(--ac-sup))}
+.mt-leccion{position:relative;display:flex;flex:1;align-items:center;gap:12px;min-width:0;min-height:66px;padding:9px 4px 9px 14px;text-align:left;-webkit-tap-highlight-color:transparent}
+.mt-leccion>b{position:relative;display:grid;place-items:center;width:41px;height:41px;flex:none;border-radius:99px;background:var(--ac-sup-2);color:var(--ac-texto-2);box-shadow:0 0 0 4px var(--ac-sup);font:850 16px/1 var(--sa-tit);transition:transform .12s}
+.mt-leccion>b svg{width:19px;height:19px}
+.mt-leccion:active>b{transform:scale(.93)}
+.mt-leccion>span:not(.sa-toca,.sa-chip){flex:1;min-width:0}
+.mt-leccion>:is(.sa-toca,.sa-chip){flex:none}
+.mt-leccion strong{display:block;font:700 15.5px/1.28 var(--sa-tit);text-wrap:pretty}
+.mt-leccion small{display:flex;flex-wrap:wrap;align-items:center;gap:1px 9px;margin-top:3px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.mt-leccion small span{display:inline-flex;align-items:center;gap:4px}
+.mt-leccion small svg{width:13px;height:13px;flex:none}
+.mt-lecciones>li[data-hecha] .mt-leccion>b{background:var(--ac-bien-b);color:#fff}
+.mt-lecciones>li[data-toca]{background:color-mix(in oklab,var(--niv) 7%,var(--ac-sup))}
+.mt-lecciones>li[data-toca] .mt-leccion>b{background:linear-gradient(160deg,#ffe38c,#ff9a30 60%,#ee6a22);color:#3a1500;box-shadow:0 0 0 4px color-mix(in oklab,var(--niv) 7%,var(--ac-sup))}
+.mt-lecciones>li[data-cerrada] .mt-leccion strong{color:var(--ac-texto-2)}
+.mt-lecciones .sa-boton{min-height:38px;padding:7px 12px;font-size:13px;flex:none}
+
+/* el versículo: el texto en grande y las fichas para armarlo */
+.mt-versiculo-t{position:relative;padding:6px 6px 4px 22px;font:500 21px/1.52 var(--font-ac-lectura);color:var(--ac-texto);text-wrap:pretty}
+.mt-versiculo-t::before{content:'';position:absolute;left:0;top:10px;bottom:8px;width:5px;border-radius:9px;background:linear-gradient(var(--oro-2),var(--niv-vivo))}
+.mt-armado{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;min-height:104px;padding:12px;border-radius:18px;background:var(--ac-sup-2)}
+.mt-armado>span{align-self:center;margin:auto;color:var(--ac-texto-2);font:600 14px/1.4 var(--sa-ui);text-align:center}
+.mt-fichas{display:flex;flex-wrap:wrap;gap:8px;min-height:46px}
+.mt-ficha{min-height:44px;padding:9px 14px;border-radius:14px;background:var(--ac-sup);color:var(--ac-texto);border:2px solid var(--ac-borde);border-bottom-width:4px;font:650 15px/1.25 var(--sa-ui);transition:transform .1s,border-width .1s;-webkit-tap-highlight-color:transparent}
+.mt-ficha:active{transform:translateY(2px);border-bottom-width:2px}
+.mt-armado .mt-ficha{border-color:color-mix(in oklab,var(--niv) 42%,var(--ac-borde))}
+.mt-botones{display:flex;flex-wrap:wrap;gap:9px}
+.mt-botones>.sa-boton{min-height:46px}
+.mt-bien{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:18px;background:var(--ac-bien-f);color:var(--ac-bien-t);font:700 15px/1.35 var(--sa-tit)}
+.mt-bien>svg{width:24px;height:24px;flex:none}
+.mt-bien small{display:block;margin-top:2px;font:550 13px/1.4 var(--sa-ui)}
+
+/* mini pruebas, escrito y examen */
+.mt-pruebas>li{display:flex;align-items:center;gap:12px;padding:13px 0}
+.mt-pruebas>li:first-child{padding-top:0}
+.mt-pruebas>li:last-child{padding-bottom:0}
+.mt-pruebas>li+li{border-top:1px solid var(--sa-raya)}
+.mt-pruebas .sa-num,.mt-pruebas .sa-medalla{width:44px;height:44px;font-size:16px}
+.mt-pruebas .sa-medalla{box-shadow:inset 0 0 0 2px #ffffff80,0 2px 5px #2b1a4026}
+.mt-pruebas>li>div{flex:1;min-width:0}
+.mt-pruebas strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.mt-pruebas p{margin-top:2px;color:var(--ac-texto-2);font:550 13px/1.42 var(--sa-ui)}
+.mt-pruebas .sa-boton{flex:none}
+.mt-espera{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:18px;background:var(--ac-casi-f);color:var(--ac-casi-t);font:650 14px/1.42 var(--sa-ui)}
+.mt-espera svg{width:20px;height:20px;flex:none}
+.mt-faltan{padding:13px 14px;border-radius:18px;background:var(--ac-sup-2)}
+.mt-faltan>p{font:700 14px/1.35 var(--sa-tit)}
+.mt-faltan .sa-boton{margin-top:12px}
+
+/* cómo salió la nota, por partes, y cómo se calcula */
+.mt-partes{display:grid;gap:10px}
+.mt-partes li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;font:650 13.5px/1.3 var(--sa-ui)}
+.mt-partes li>span small{color:var(--ac-texto-2);font:600 12px/1 var(--sa-ui)}
+.mt-partes li>b{font-weight:800;font-variant-numeric:tabular-nums}
+.mt-partes li>i{grid-column:1/-1;height:7px;overflow:hidden;border-radius:9px;background:color-mix(in oklab,var(--ac-dato) 15%,var(--ac-sup-2))}
+.mt-partes li>i>em{display:block;height:100%;border-radius:9px;background:var(--ac-dato)}
+.mt-explica summary{display:inline-flex;align-items:center;gap:5px;min-height:32px;cursor:pointer;list-style:none;color:var(--ac-pri-texto);font:700 13px/1.3 var(--sa-ui)}
+.mt-explica summary::-webkit-details-marker{display:none}
+.mt-explica svg{width:16px;height:16px;transition:rotate .2s}
+.mt-explica[open] svg{rotate:180deg}
+.mt-explica p{margin-top:4px;color:var(--ac-texto-2);font:500 13px/1.5 var(--sa-ui)}
+
+/* la insignia que ganó */
+.mt-insignia{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;gap:15px;padding-top:14px;border-top:1px solid var(--sa-raya)}
+.mt-insignia strong{display:block;font:800 17px/1.25 var(--sa-tit)}
+.mt-insignia p{margin:3px 0 11px;color:var(--ac-texto-2);font:500 14px/1.45 var(--sa-ui)}
+
+/* la materia por dentro: lo que se aprende, los recursos y la bibliografía */
+.mt-sobre>details+details{border-top:1px solid var(--sa-raya)}
+.mt-sobre>details>summary>svg:first-child{color:var(--niv)}
+.mt-dentro{padding:0 16px 17px;color:var(--ac-texto);font:450 14.5px/1.5 var(--sa-ui)}
+.mt-dentro>*+*{margin-top:12px}
+.mt-puntos{display:grid;gap:10px}
+.mt-puntos>li{display:flex;align-items:flex-start;gap:10px}
+.mt-puntos svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--ac-bien-b)}
+.mt-puntos[data-tono='niv'] svg{color:var(--niv)}
+.mt-puntos small{color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
+.mt-puntos :is(a){text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.mt-numeros{display:grid;gap:8px;list-style:decimal;padding-left:20px}
+.mt-numeros>li::marker{color:var(--niv);font-weight:800}
+.mt-dentro>p:not([class*='mt-sub']){color:var(--ac-texto-2)}
+.mt-dentro>p a{text-decoration:underline;text-underline-offset:3px}
+.mt-tres{display:grid;gap:11px}
+.mt-tres dt{color:var(--niv);font:750 14px/1.3 var(--sa-tit)}
+.mt-tres dd{margin-top:2px;color:var(--ac-texto-2)}
+.mt-sub{color:var(--ac-texto-2);font:750 12.5px/1.3 var(--sa-ui)}
+
+/* su presentación, antes de inscribirse: cómo se estudia, de principio a fin */
+.mt-asi{position:relative}
+.mt-asi>li{position:relative;display:flex;gap:13px;padding:0 0 17px}
+.mt-asi>li:last-child{padding-bottom:0}
+.mt-asi>li:not(:last-child)::before{content:'';position:absolute;left:19px;top:42px;bottom:2px;width:3px;border-radius:9px;background:color-mix(in oklab,var(--niv) 20%,var(--ac-sup-2))}
+.mt-asi i{display:grid;place-items:center;width:41px;height:41px;flex:none;border-radius:15px;background:color-mix(in oklab,var(--niv) 14%,var(--ac-sup));color:var(--niv)}
+.mt-asi li:last-child i{background:linear-gradient(160deg,var(--oro-1),var(--oro-2));color:#4a2500}
+.mt-asi i svg{width:20px;height:20px}
+.mt-asi strong{display:block;font:750 15.5px/1.3 var(--sa-tit)}
+.mt-asi p{margin-top:2px;color:var(--ac-texto-2);font:500 14px/1.45 var(--sa-ui)}
+.mt-pesos{display:flex;gap:3px}
+.mt-pesos i{height:16px;border-radius:5px;background:var(--ac-dato)}
+.mt-pesos i:first-child{border-radius:9px 5px 5px 9px}
+.mt-pesos i:last-child{border-radius:5px 9px 9px 5px}
+.mt-pesos-l{display:grid;gap:7px;font:600 14px/1.35 var(--sa-ui)}
+.mt-pesos-l li{display:flex;align-items:center;gap:9px}
+.mt-pesos-l li>i{width:11px;height:11px;flex:none;border-radius:4px;background:var(--ac-dato)}
+.mt-pesos-l li>b{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.mt-razones>li{display:flex;gap:12px;padding:13px 0}
+.mt-razones>li:first-child{padding-top:2px}
+.mt-razones>li:last-child{padding-bottom:2px}
+.mt-razones>li+li{border-top:1px solid var(--sa-raya)}
+.mt-razones>li>svg{width:21px;height:21px;flex:none;margin-top:1px;color:var(--niv)}
+.mt-razones strong{display:block;font:750 15px/1.3 var(--sa-tit)}
+.mt-razones p{margin-top:2px;color:var(--ac-texto-2);font:500 14px/1.46 var(--sa-ui)}
+.mt-razones a{text-decoration:underline;text-underline-offset:3px}
+
+/* de esta materia a la de antes y a la que sigue */
+.mt-plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:26px}
+.mt-plan a{display:flex;flex-direction:column;gap:4px;min-height:84px;padding:12px 14px;border-radius:20px;background:var(--ac-sup);box-shadow:var(--sa-sombra);font:750 14.5px/1.28 var(--sa-tit);transition:transform .12s;-webkit-tap-highlight-color:transparent}
+.mt-plan a:active{transform:scale(.98)}
+.mt-plan small{display:flex;align-items:center;gap:5px;color:var(--ac-texto-2);font:650 12.5px/1.3 var(--sa-ui)}
+.mt-plan small svg{width:15px;height:15px;flex:none}
+.mt-plan a[data-lado='sigue']{text-align:right;align-items:flex-end}
+.mt-plan a:only-child{grid-column:1/-1}
+
+@media (hover:hover){
+ .mt-leccion:is(a):hover strong,.mt-plan a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+ .mt-indice a:hover:not([aria-current]){color:var(--ac-texto)}
+}
+@media (hover:hover) and (pointer:fine){.mt-indice>div{scrollbar-width:thin}}
+@media (min-width:640px){
+ .mt-portada{padding:24px 26px}
+ .sa .mt-portada h1{font-size:34px}
+ .mt-portada-d{max-width:660px;font-size:16px}
+ .mt-maestro{width:104px;font-size:12px}
+ .mt-maestro b{font-size:16px}
+ .mt-hacer{max-width:430px}
+ .mt-cuerpo{padding:20px}
+ .mt-dentro{padding:0 20px 20px}
+ .mt-leccion{padding-left:20px}
+ .mt-lecciones>li{padding-right:20px}
+ .mt-lecciones>li:not(:last-child)::before{left:39px}
+ .mt-aprobada{max-width:430px}
+}
+@media (min-width:1024px){
+ .mt-indice{margin-inline:0}
+ .mt-indice>div{padding-inline:2px;flex-wrap:wrap}
+ .mt-dos{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 28px;align-items:start}
+ .mt-dos>*{min-width:0}
+ .mt-dos>.mt-al-lado{grid-column:2;grid-row:1}
+ .mt-dos>.mt-principal{grid-column:1;grid-row:1/span 2}
+ .mt-dos>.mt-abajo{grid-column:2;grid-row:2}
+ .mt-dos>.mt-solo{grid-row:1}
+}
+@media (prefers-reduced-motion:reduce){.mt-indice a,.mt-leccion>b,.mt-ficha{transition:none}}

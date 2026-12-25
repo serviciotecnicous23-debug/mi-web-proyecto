@@ -9,6 +9,7 @@ import { VideoYouTube } from "./video-youtube";
 import { EmblemaAcademia } from "./emblema";
 import { LEMA, NOMBRE_MEDALLA, calificacion, type BloqueVista, type EstadoMateria, type Medalla, idYouTube } from "@shared/academia-base";
 import { conMarcas, type Marca } from "@/components/cuaderno/marcas";
+import "@/components/academia/salon/salon.css";
 
 // El número va con el color del texto del tema (se lee en claro y en oscuro); la medalla la dan el aro y el fondo.
 const COLOR_MEDALLA: Record<Medalla, { aro: string; fondo: string }> = {
@@ -80,23 +81,25 @@ export const enlaceInscripcion = (volver?: string) => `/academia/inscripcion?emp
 /** Para quien todavía no se inscribió en la academia: sin inscripción se lee, pero no se guarda el avance. */
 export function AvisoInscripcion({ texto, volver, boton = "Inscribirme" }: { texto: string; volver?: string; boton?: string }) {
   return (
-    <div className="glass-card p-4 flex flex-col sm:flex-row sm:items-center gap-3 border border-ac-pri/30" role="note" data-testid="aviso-inscripcion">
-      <ShieldCheck className="w-5 h-5 text-ac-fuego shrink-0" />
-      <p className="text-sm flex-1">{texto}</p>
-      <Link href={enlaceInscripcion(volver)}><span className="ac-btn min-h-[44px] px-5 text-sm cursor-pointer">{boton}</span></Link>
+    <div className="sa">
+      <div className="sa-aviso" data-boton="" role="note" data-testid="aviso-inscripcion">
+        <i aria-hidden><ShieldCheck /></i>
+        <span>{texto}</span>
+        <Link href={enlaceInscripcion(volver)} className="sa-boton"><span>{boton}</span></Link>
+      </div>
     </div>
   );
 }
 
 export function AvisoVistaPrevia() {
   return (
-    <div className="max-w-6xl mx-auto px-4 mt-6">
-      <div className="glass-card p-4 flex items-start gap-3 border border-ac-pri/30" role="note" data-testid="academia-vista-previa">
-        <ShieldCheck className="w-5 h-5 text-ac-fuego shrink-0 mt-0.5" />
-        <p className="text-sm">
+    <div className="sa max-w-6xl mx-auto px-4 mt-6">
+      <div className="sa-aviso" role="note" data-testid="academia-vista-previa">
+        <i aria-hidden><ShieldCheck /></i>
+        <span>
           <strong>Vista previa.</strong> La academia está cerrada al público: por ahora la ven solo la Administración y, para consultar, los maestros y
           las iglesias aliadas. La Administración la abre para todos desde su panel.
-        </p>
+        </span>
       </div>
     </div>
   );

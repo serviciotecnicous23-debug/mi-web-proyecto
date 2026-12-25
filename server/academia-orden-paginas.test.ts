@@ -96,11 +96,22 @@ test("«Practicar» y la materia: el camino de estrellas a la vista, y la práct
     ["<ComoFuncionanLasPracticas", "cómo funcionan"],
     ["<TarjetaMisLogros", "«Mis logros»"],
   ]);
-  enOrden("pages/academia-materia.tsx", 'data-testid="materia-titulo"', [
-    ["<AccesoCamino", "el atajo a su camino"],
-    ['data-testid={`leccion-${l.id}`}', "las lecciones"],
+  enOrden("pages/academia-materia.tsx", 'data-testid="materia"', [
+    ["<PortadaMateria", "la portada con lo que toca"],
+    ["<IndiceMateria", "el índice de la materia"],
+    ["<TuNota", "su nota"],
+    ["<LeccionesMateria", "las lecciones"],
     ["<CaminoPracticas", "su camino de estrellas"],
+    ["<VersiculoMateria", "el versículo"],
+    ["<ExamenMateria", "el examen final"],
   ]);
+  enOrden("components/academia/materia/portada.tsx", "export function PortadaMateria(", [
+    ['data-testid="materia-titulo"', "el nombre de la materia"],
+    ["<BotonInscribirme", "el botón de inscribirse"],
+    ['className="campus-cta" data-testid="materia-continuar"', "el botón dorado para seguir"],
+    ["<AccesoCamino", "el atajo a su camino"],
+  ]);
+  assert.match(leer("components/academia/materia/partes.tsx"), /data-testid=\{`leccion-\$\{l\.id\}`\}/);
   // la práctica final se dibuja siempre (cerrada dice qué falta): su renglón no lleva condición
   assert.match(leer("components/practicas/camino.tsx"), /\n\s*<PracticaFinal c=\{c\}/);
 });

@@ -335,7 +335,7 @@ export default function AcademiaPage() {
       {e.vistaPrevia && <AvisoVistaPrevia />}
       <RecienAbiertas lista={e.recienAbiertas ?? []} />
 
-      {e.conSesion && <TarjetaAcompanados activo />}
+      {e.conSesion && <TarjetaAcompanados activo className="max-w-6xl mx-auto px-4 mt-6" />}
       {e.conSesion && <MisAsignacionesPortada activo />}
 
       {/* ═══ PLAN DE ESTUDIOS ═══ */}

@@ -5,7 +5,7 @@
 // vista aunque esté cerrada, la práctica final. Después, la clasificación de la materia. Sale en «Practicar» (la materia
 // que se elija: camino-materias.tsx) y en la página de la materia. (8-dic) Lo que subió desde la última visita se nota:
 // los anillos y los números suben desde lo que vio y sale "+13" en la parada. Los estilos, en camino.css.
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { animate, motion, useReducedMotion } from "motion/react";
 import { ArrowDown, BookOpen, Check, ChevronDown, Crown, Flame, Info, Lock, RotateCcw, Star, Trophy, User } from "lucide-react";
@@ -564,14 +564,15 @@ const MEDALLA = ["from-yellow-300 to-amber-500 text-ac-casi-t", "from-slate-200 
  * "los mejores": que nadie se sienta fuera). Se ven los 10 primeros y el alumno con los que tiene cerca; "Ver a todos"
  * abre la lista entera.
  */
-function Clasificacion({ r }: { r: NonNullable<CaminoMateria["clasificacion"]> }) {
+function Clasificacion({ r, corta = false }: { r: NonNullable<CaminoMateria["clasificacion"]>; /** Los tres primeros y él; los demás, al pedirlos. */ corta?: boolean }) {
   const quieto = useReducedMotion();
   const [todos, setTodos] = useState(false);
   // (9-dic) al tocar a alguien se ve su personaje 3D grande, con lo que lleva puesto y su vitrina
   const [viendo, setViendo] = useState<number | null>(null);
   const visto = viendo !== null ? r.filas[viendo] : null;
   const k = r.filas.findIndex((x) => x.yo);
-  const ver = r.filas.map((x, i) => ({ x, i })).filter(({ i }) => todos || i < 10 || (k >= 10 && Math.abs(i - k) <= 1));
+  const [de, cerca] = corta ? [3, 0] : [10, 1];
+  const ver = r.filas.map((x, i) => ({ x, i })).filter(({ i }) => todos || i < de || (k >= de && Math.abs(i - k) <= cerca));
   return (
     <div className="mt-6 rounded-3xl border border-ac-borde bg-ac-sup p-4" data-testid="camino-clasificacion">
       <div className="flex items-start justify-between gap-3">
@@ -699,10 +700,13 @@ function Esperando({ m }: { m: MateriaCamino }) {
 }
 
 /**
- * El camino de una materia. En la página de la materia va con su título y «¿Cómo funciona?»; en «Practicar» (`previa`: la
+ * El camino de una materia. En la página de la materia va con su título (`titulo`) y «¿Cómo funciona?», y sin repetir su
+ * portada; en «Practicar» (`previa`: la
  * materia elegida, para poner su cabecera mientras carga) va debajo de las materias para elegir, que ya lo presentan.
  */
-export function CaminoPracticas({ materiaId, previa }: { materiaId: string; previa?: MateriaCamino }) {
+export function CaminoPracticas({ materiaId, previa, titulo, siPractico = false }: {
+  materiaId: string; previa?: MateriaCamino; titulo?: ReactNode; /** Solo si ya hizo alguna (la materia en la que todavía no se inscribe). */ siPractico?: boolean;
+}) {
   const q = useCamino(materiaId);
   const companero = useCompanero();
   const [caja, ancho] = useAncho();
@@ -718,7 +722,7 @@ export function CaminoPracticas({ materiaId, previa }: { materiaId: string; prev
     );
   }
   if (!c || !listo) return previa ? <div className="ce" data-nivel={nivel}><Esperando m={previa} /></div> : null;
-  if (!c.paradas.some((p) => p.existe)) return null;
+  if (!c.paradas.some((p) => p.existe) || (siPractico && !c.paradas.some((p) => p.mejor != null))) return null;
   const n = c.paradas.length;
   // por dónde va: la primera práctica abierta sin hacer; si están todas, la final
   const k = c.paradas.findIndex((p) => p.existe && p.abierta && p.mejor == null);
@@ -732,9 +736,9 @@ export function CaminoPracticas({ materiaId, previa }: { materiaId: string; prev
   return (
     // (18-dic) el color del camino es el del nivel de la materia (las especialidades, el violeta de la academia)
     <section id="camino-practicas" className="ce scroll-mt-[calc(var(--app-nav-h)+1rem)]" data-nivel={nivel} data-testid="camino-practicas" aria-label={previa ? `Camino de ${c.materia.titulo}` : undefined}>
-      {!previa && <h2 className="ac-h-seccion mb-3 flex items-center gap-2"><Estrella llena tam={24} /> Camino de estrellas</h2>}
+      {titulo}
       <div className="ce-tarjeta">
-        <Cabecera m={c.materia} />
+        {previa && <Cabecera m={c.materia} />}
         <Datos c={c} visto={visto} />
         <PuntosExtra c={c} />
         <div className="ce-camino">
@@ -753,26 +757,26 @@ export function CaminoPracticas({ materiaId, previa }: { materiaId: string; prev
         </div>
       )}
       {!previa && <ComoFunciona c={c} />}
-      {c.clasificacion && c.clasificacion.filas.length > 0 && <Clasificacion r={c.clasificacion} />}
+      {c.clasificacion && c.clasificacion.filas.length > 0 && <Clasificacion r={c.clasificacion} corta={!previa} />}
     </section>
   );
 }
 
 /** En la página de la materia, arriba: cuántas estrellas lleva y el atajo a su camino, que queda más abajo. */
-export function AccesoCamino({ materiaId, className = "" }: { materiaId: string; className?: string }) {
+export function AccesoCamino({ materiaId }: { materiaId: string }) {
   const c = useCamino(materiaId).data;
   if (!c || !c.inscrito || !c.paradas.some((p) => p.existe)) return null;
   return (
     <button
       type="button"
       onClick={() => document.getElementById("camino-practicas")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border border-ac-borde bg-ac-sup px-3.5 text-left text-sm font-semibold shadow-[var(--ac-sombra)] transition hover:border-ac-pri ${className}`}
+      className="sa-boton"
+      data-tono="vidrio"
       data-testid="materia-ir-camino"
     >
-      <Estrella llena={c.estrellas > 0} tam={20} />
-      <span className="tabular-nums">{`${c.estrellas} de ${c.posibles} estrellas`}</span>
-      <span className="text-ac-pri-texto">Ver mi camino</span>
-      <ArrowDown className="h-4 w-4 shrink-0 text-ac-pri-texto" aria-hidden />
+      <Star className="fill-[#ffcf52] stroke-[#ffcf52]" aria-hidden />
+      <span className="tabular-nums">{`${c.estrellas} de ${c.posibles} estrellas`}</span> · <span>Ver mi camino</span>
+      <ArrowDown aria-hidden />
     </button>
   );
 }
@@ -781,11 +785,10 @@ export function AccesoCamino({ materiaId, className = "" }: { materiaId: string;
 export function EstrellasDeLeccion({ materiaId, leccionId }: { materiaId: string; leccionId: string }) {
   const c = useCamino(materiaId).data;
   const p = c?.inscrito ? c.paradas.find((x) => x.leccion.id === leccionId) : undefined;
-  if (!p?.existe || !p.abierta) return null;
+  if (!p?.existe || !p.abierta || p.mejor == null) return null;
   return (
-    <span className="inline-flex items-center gap-1" data-testid={`leccion-estrellas-${leccionId}`}>
-      <Estrellas n={p.estrellas} tam={15} />
-      {p.mejor == null && <span className="text-xs font-semibold text-ac-pri-texto">Falta su práctica</span>}
+    <span className="mt-1 inline-flex items-center" data-testid={`leccion-estrellas-${leccionId}`}>
+      <Estrellas n={p.estrellas} tam={16} />
     </span>
   );
 }

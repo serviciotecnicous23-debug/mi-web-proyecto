@@ -4,8 +4,8 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BellOff, BellRing, Hourglass, Loader2, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, BellOff, BellRing, Hourglass, Search } from "lucide-react";
+import { CabezaParte } from "@/components/academia/materia/partes";
 import { loginUrl } from "@/lib/login-redirect";
 import type { MateriaDetalle } from "@shared/academia-base";
 import { avisarmeMateria } from "./api";
@@ -34,54 +34,37 @@ export function EnPreparacion({ d }: { d: MateriaDetalle }) {
   };
 
   return (
-    <section className="glass-card p-5 md:p-6 border border-ac-pri/30" data-testid="materia-en-preparacion">
-      <div className="flex items-start gap-3">
-        <Hourglass className="w-6 h-6 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
-          <h2 className="font-display text-xl font-bold">Esta materia está en preparación</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Su contenido se está escribiendo y revisando, lección por lección, con la Biblia y su bibliografía. Cuando esté lista aparecerán aquí sus
-            lecciones, su versículo de memoria y su examen.
-          </p>
+    <section className="mt-parte" data-testid="materia-en-preparacion">
+      <CabezaParte icono={Hourglass} titulo="Esta materia está en preparación" />
+      <div className="sa-tarjeta mt-cuerpo">
+        <p className="mt-dice">
+          Su contenido se está escribiendo y revisando, lección por lección, con la Biblia y su bibliografía. Cuando esté lista aparecerán aquí sus
+          lecciones, su versículo de memoria y su examen.
+        </p>
+        <div className="mt-botones">
+          {d.conSesion ? (
+            <button type="button" onClick={cambiar} disabled={ocupado} className="sa-boton" data-tono={avisame ? "suave" : undefined} data-testid="materia-avisame">
+              {avisame ? <BellOff aria-hidden /> : <BellRing aria-hidden />} <span>{avisame ? "Ya no avisarme" : "Avísame cuando abra"}</span>
+            </button>
+          ) : (
+            <a href={loginUrl(`/academia/materia/${m.id}`)} className="sa-boton"><BellRing aria-hidden /> <span>Entra para que te avisemos</span></a>
+          )}
+          <Link href="/academia/catalogo" className="sa-boton" data-tono="suave" data-testid="materia-ver-catalogo"><Search aria-hidden /> <span>Ver todo el catálogo</span></Link>
         </div>
+        {avisame && <p className="text-sm font-semibold text-ac-bien-t" role="status">Listo: te avisaremos en la campana cuando abra.</p>}
+        {aviso && <p className="text-sm font-semibold text-ac-pri-texto" role="alert">{aviso}</p>}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {d.conSesion ? (
-          <Button onClick={cambiar} disabled={ocupado} variant={avisame ? "outline" : "default"} className={avisame ? "" : "fire-btn-primary"} data-testid="materia-avisame">
-            {ocupado ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : avisame ? <BellOff className="w-4 h-4 mr-2" /> : <BellRing className="w-4 h-4 mr-2" />}
-            {avisame ? "Ya no avisarme" : "Avísame cuando abra"}
-          </Button>
-        ) : (
-          <a href={loginUrl(`/academia/materia/${m.id}`)}>
-            <Button variant="outline"><BellRing className="w-4 h-4 mr-2" /> Entra para que te avisemos</Button>
-          </a>
-        )}
-        <Link href="/academia/catalogo">
-          <Button variant="ghost" data-testid="materia-ver-catalogo"><Search className="w-4 h-4 mr-2" /> Ver todo el catálogo</Button>
-        </Link>
-      </div>
-      {avisame && <p className="text-sm text-ac-bien-t mt-2" role="status">Listo: te avisaremos en la campana cuando abra.</p>}
-      {aviso && <p className="text-sm text-ac-pri-texto mt-2" role="alert">{aviso}</p>}
       {listas.length > 0 && (
-        <div className="mt-6">
-          <h3 className="font-semibold">
-            Mientras tanto, ya puedes estudiar {m.nivel ? `estas materias del Nivel ${m.nivel}` : "estas materias de la especialidad"}:
-          </h3>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        <>
+          <div className="sa-titulo"><h2>Mientras tanto, puedes estudiar</h2></div>
+          <ul className="sa-tarjeta px-4 sa-renglones mt-0!">
             {listas.slice(0, 10).map((x) => (
               <li key={x.id}>
-                <Link
-                  href={`/academia/materia/${x.id}`}
-                  className="glass-card p-3 flex items-center justify-between gap-2 border border-transparent hover:border-ac-pri transition"
-                  data-testid={`materia-lista-${x.id}`}
-                >
-                  <span className="text-sm font-medium">{x.titulo}</span>
-                  <ArrowRight className="w-4 h-4 text-ac-fuego shrink-0" />
-                </Link>
+                <Link href={`/academia/materia/${x.id}`} className="sa-renglon" data-testid={`materia-lista-${x.id}`}><b>{x.titulo}</b> <ArrowRight aria-hidden /></Link>
               </li>
             ))}
           </ul>
-        </div>
+        </>
       )}
     </section>
   );

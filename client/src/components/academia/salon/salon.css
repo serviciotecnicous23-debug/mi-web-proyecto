@@ -168,6 +168,19 @@
 .sa-aviso[data-tono='fuego']>i{background:#fff6;color:#7a2d00}.sa-aviso[data-tono='fuego']>svg{color:#7a2d00}
 .sa-aviso>span{flex:1;min-width:0}
 .sa-aviso>svg{width:18px;height:18px;flex:none;color:var(--ac-tenue)}
+.sa-aviso small{display:block;margin-top:1px;color:var(--ac-texto-2);font:550 13px/1.4 var(--sa-ui)}
+.sa-aviso>.sa-chip{flex:none}
+/* (con su botón: en el teléfono, debajo y a lo ancho) */
+.sa-aviso[data-boton]{flex-wrap:wrap;padding:13px}
+.sa-aviso[data-boton]>span{flex:1 0 calc(100% - 52px)}
+.sa-aviso[data-boton]>.sa-boton{flex:1 1 100%}
+@media (min-width:640px){.sa-aviso[data-boton]{flex-wrap:nowrap}.sa-aviso[data-boton]>span{flex:1}.sa-aviso[data-boton]>.sa-boton{flex:none}}
+/* al terminar una lección o una práctica: lo que toca ahora, y cómo volver */
+.sa-sigue{padding:17px 16px 16px}
+.sa-sigue h2{font:800 19px/1.2 var(--sa-tit);letter-spacing:-.02em}
+.sa-sigue p{margin-top:4px;color:var(--ac-texto-2);font:550 14.5px/1.45 var(--sa-ui)}
+.sa-sigue .campus-cta{margin-top:13px}
+.sa-sigue-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:11px}
 
 /* ---- mis materias: el nivel, lo aprobado en medallas y cada materia en su renglón */
 .sa-nivel-actual{display:flex;align-items:center;gap:14px;padding:14px 15px}
