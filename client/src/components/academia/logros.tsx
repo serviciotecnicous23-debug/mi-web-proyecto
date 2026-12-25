@@ -572,11 +572,11 @@ function HojaInvitacion({ alCerrar }: { alCerrar: () => void }) {
 export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: boolean; className?: string }) {
   const q = useLogros(activo);
   const r = q.data;
-  const clase = `flex items-center gap-3 rounded-3xl border border-ac-oro/40 bg-gradient-to-r from-ac-casi-f to-ac-sup p-2.5 shadow-[var(--ac-sombra)] hover:border-ac-pri transition ${className}`;
+  const clase = `flex items-center gap-3 rounded-[24px] bg-gradient-to-r from-ac-casi-f to-ac-sup p-2.5 shadow-[var(--ac-sombra-tarjeta)] transition active:scale-[0.99] ${className}`;
   if (!activo) return null;
   if (!r) {
     // (mientras llega, el lugar guardado para que nada salte; si no llega, igual lleva a sus logros)
-    if (!q.isError) return <div className={`h-[136px] rounded-3xl border border-ac-borde bg-ac-sup-2 animate-pulse ${className}`} aria-hidden />;
+    if (!q.isError) return <div className={`h-[120px] rounded-[24px] bg-ac-sup-2 animate-pulse ${className}`} aria-hidden />;
     return (
       <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
         <span className="min-w-0 flex-1 p-2">
@@ -602,11 +602,11 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
         <span className="rounded-2xl overflow-hidden shrink-0 flex">
           {sinCrear ? (
             <>
-              <Personaje2D aspecto={aspectoInicial("h")} alto={112} ancho={52} etiqueta="Personaje de hombre" />
-              <Personaje2D aspecto={aspectoInicial("m")} alto={112} ancho={52} etiqueta="Personaje de mujer" />
+              <Personaje2D aspecto={aspectoInicial("h")} alto={100} ancho={46} etiqueta="Personaje de hombre" />
+              <Personaje2D aspecto={aspectoInicial("m")} alto={100} ancho={46} etiqueta="Personaje de mujer" />
             </>
           ) : (
-            <Personaje2D aspecto={r.aspecto} alto={112} vivo etiqueta="Tu personaje de estudio" />
+            <Personaje2D aspecto={r.aspecto} alto={100} vivo etiqueta="Tu personaje de estudio" />
           )}
         </span>
         <span className="min-w-0 flex-1">

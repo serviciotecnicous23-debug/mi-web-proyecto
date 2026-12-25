@@ -12,7 +12,7 @@ import { useEffect, useState, type ReactNode, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, CheckCheck, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Star } from "lucide-react";
+import { CheckCheck, ChevronRight, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Star } from "lucide-react";
 import { Personaje2D, type Encuadre, type Estado } from "@/components/academia/personaje2d";
 import { Actor, tieneDibujo } from "@/components/academia/actor";
 import { pedir, type ErrorAcademia } from "@/components/academia/api";
@@ -184,78 +184,53 @@ export function NombreTutor({ esBernabe, className = "" }: { esBernabe: boolean;
   return <p className={`text-[11px] font-bold uppercase tracking-wide ${className}`}>{esBernabe ? "Bernabé, tu tutor" : "Tu personaje, tu tutor"}</p>;
 }
 
-/**
- * El tutor en el salón y en Practicar: su retrato, lo que dice y el botón para repasar. Si no hay nada que repasar, lo
- * dice y queda a mano para cuando haga falta.
- */
-export function TarjetaTutor({ activo, sinErrores = false, className = "" }: { activo: boolean; sinErrores?: boolean; className?: string }) {
-  const q = useTutorVista(activo);
+/** El tutor en un renglón: su figura, qué hay por repasar y lo que se gana. Con errores, lleva su botón; sin ellos, a su página. */
+function RenglonTutor({ d, className = "", testId }: { d: TutorVista; className?: string; testId: string }) {
   const { aspecto, esBernabe } = useTutor();
-  const d = q.data;
-  // (`sinErrores`: solo cuando no hay nada que repasar; en «Practicar», si hay, va FilaTutor antes del camino)
-  if (!activo || !d || (sinErrores && d.pendientes > 0)) return null;
   const n = d.pendientes;
   const lleno = d.hoy.puntos >= d.hoy.tope;
   return (
-    <section className={`ac-tarjeta relative overflow-hidden bg-gradient-to-br from-ac-pri-suave/70 to-ac-sup p-4 ${className}`} aria-labelledby="tarjeta-tutor" data-testid="tarjeta-tutor">
-      <div className="flex items-end gap-3">
-        <Link href="/academia/tutor" className="shrink-0 -mb-4 -ml-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
-          <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={128} />
-        </Link>
-        <div className="flex-1 min-w-0 pb-1">
-          <div className="flex items-center justify-between gap-2">
-            <p id="tarjeta-tutor" className="ac-etiqueta flex items-center gap-1.5 text-ac-pri-texto">
-              <HeartHandshake className="w-3.5 h-3.5" /> Tu tutor
-            </p>
-            <Link href="/academia/tutor" className="inline-flex items-center gap-0.5 min-h-[32px] text-xs font-bold text-ac-pri-texto hover:underline" data-testid="tarjeta-tutor-ver">
-              Ver más <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          <GloboTutor className="mt-1 text-[14px]" testId="tarjeta-tutor-globo">
-            {n === 0
-              ? "No tienes errores por repasar. Cuando algo se te pase en una práctica, lo vemos juntos."
-              : n === 1
-                ? "Tienes 1 error por repasar. ¿Lo vemos juntos?"
-                : `Tienes ${n} errores por repasar. ¿Los vemos juntos?`}
-          </GloboTutor>
-        </div>
-      </div>
-      {n > 0 && (
-        <Link
-          href={enlaceRepaso()}
-          className="ac-btn relative mt-5 w-full"
-          data-testid="tarjeta-tutor-repasar"
-        >
-          <RotateCcw className="w-4 h-4" /> {esBernabe ? "Repasar con Bernabé" : "Repasar con mi tutor"}
-        </Link>
-      )}
-      {n > 0 && (
-        <p className="mt-2 text-xs text-ac-texto-2" data-testid="tarjeta-tutor-hoy">
-          {lleno ? `Hoy ya ganaste tus ${d.hoy.tope} puntos del tutor. Repasar igual te ayuda.` : `Cada error corregido te da ${d.reglas.bien} puntos. Hoy llevas ${d.hoy.puntos} de ${d.hoy.tope}.`}
+    <section className={`ac-tarjeta relative flex items-end gap-2 overflow-hidden bg-gradient-to-r from-ac-pri-suave to-ac-sup pl-2 pr-3 ${className}`} aria-label="Tu tutor" data-testid={testId}>
+      <Link href="/academia/tutor" className="shrink-0 pt-1.5" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"} data-testid="tarjeta-tutor-ver">
+        <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={86} />
+      </Link>
+      <div className="min-w-0 flex-1 self-center py-3">
+        <p className="text-[12.5px] font-bold text-ac-pri-texto">Tu tutor</p>
+        <p className="font-ac-titulo text-[16px] font-extrabold leading-tight" data-testid="tarjeta-tutor-globo">
+          {n === 0 ? "No tienes errores por repasar" : n === 1 ? "1 error por repasar" : `${n} errores por repasar`}
         </p>
+        <p className="mt-0.5 text-[13px] leading-snug text-ac-texto-2" data-testid="tarjeta-tutor-hoy">
+          {n === 0
+            ? "Cuando algo se te pase en una práctica, lo vemos juntos."
+            : lleno
+              ? `Hoy ya ganaste tus ${d.hoy.tope} puntos del tutor. Repasar igual te ayuda.`
+              : `Cada error corregido te da ${d.reglas.bien} puntos. Hoy llevas ${d.hoy.puntos} de ${d.hoy.tope}.`}
+        </p>
+      </div>
+      {n > 0 ? (
+        <Link href={enlaceRepaso()} className="ac-btn !mb-0 shrink-0 self-center !min-h-11 !px-4" data-testid="tarjeta-tutor-repasar">Repasar</Link>
+      ) : (
+        <Link href="/academia/tutor" className="grid h-11 w-9 shrink-0 place-items-center self-center text-ac-tenue" aria-label="Abrir mi tutor"><ChevronRight className="h-5 w-5" aria-hidden /></Link>
       )}
     </section>
   );
 }
 
+/**
+ * El tutor en el salón y en Practicar. (`sinErrores`: solo cuando no hay nada que repasar; en «Practicar», si hay, va
+ * FilaTutor antes del camino.)
+ */
+export function TarjetaTutor({ activo, sinErrores = false, className = "" }: { activo: boolean; sinErrores?: boolean; className?: string }) {
+  const d = useTutorVista(activo).data;
+  if (!activo || !d || (sinErrores && d.pendientes > 0)) return null;
+  return <RenglonTutor d={d} className={className} testId="tarjeta-tutor" />;
+}
+
 /** (24-dic) En «Practicar», antes del camino: los errores que tiene por repasar, en un renglón con su botón. */
 export function FilaTutor({ activo, className = "" }: { activo: boolean; className?: string }) {
-  const { aspecto, esBernabe } = useTutor();
   const d = useTutorVista(activo).data;
   if (!activo || !d || !d.pendientes) return null;
-  const n = d.pendientes;
-  return (
-    <section className={`ac-tarjeta flex items-end gap-2 overflow-hidden bg-gradient-to-r from-ac-pri-suave/80 to-ac-sup pl-2 pr-3 ${className}`} aria-label="Tu tutor" data-testid="fila-tutor">
-      <Link href="/academia/tutor" className="shrink-0 pt-1" aria-label={esBernabe ? "Ver a Bernabé, mi tutor" : "Ver a mi tutor"}>
-        <FiguraTutor aspecto={aspecto} esBernabe={esBernabe} alto={78} />
-      </Link>
-      <div className="min-w-0 flex-1 self-center py-2.5">
-        <p className="text-[15px] font-bold leading-tight">{n === 1 ? "1 error por repasar" : `${n} errores por repasar`}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-ac-texto-2">{`Cada error corregido te da ${d.reglas.bien} puntos`}</p>
-      </div>
-      <Link href={enlaceRepaso()} className="ac-btn !mb-0 shrink-0 self-center !min-h-11 !px-4" data-testid="tarjeta-tutor-repasar">Repasar</Link>
-    </section>
-  );
+  return <RenglonTutor d={d} className={className} testId="fila-tutor" />;
 }
 
 /** Al terminar una práctica con errores: el tutor ofrece repasarlos (no es obligatorio). */

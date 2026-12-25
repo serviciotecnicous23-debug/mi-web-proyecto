@@ -26,7 +26,7 @@ function enOrden(ruta: string, desde: string, partes: [marca: string, nombre: st
 
 test("el salón: la materia que toca con su botón y, enseguida, todas las materias", () => {
   enOrden("pages/academia-salon.tsx", '<div className="campus-salon', [
-    ['data-testid="salon-encabezado"', "quién soy"],
+    ["<CabeceraSalon", "quién soy"],
     ["<MenuAcademia", "el menú"],
     ["<CarteleraSalon", "la cartelera"],
     ["<MateriaPrincipal", "la materia que toca"],

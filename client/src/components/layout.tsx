@@ -1069,11 +1069,23 @@ export function Footer() {
   );
 }
 
+// Es un recordatorio: quien lo cierra no lo vuelve a ver por tres días en ese equipo.
+const AVISO_CORREO = "aviso-correo:cerrado";
+function avisoCorreoCerrado(): boolean {
+  try {
+    return Date.now() - Number(localStorage.getItem(AVISO_CORREO) ?? 0) < 3 * 86_400_000;
+  } catch {
+    return false;
+  }
+}
+
+/** «Confirma tu correo», en un renglón: arriba de cada página no puede quitarle sitio a lo que la persona vino a hacer. */
 function EmailVerifyBanner() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const [dismissed, setDismissed] = useState(avisoCorreoCerrado);
   const correoActivo = useCorreoActivo();
 
   // no se muestra sin sesión, ya verificado, sin correo, cerrado, o si la web no puede mandar correos
@@ -1089,6 +1101,7 @@ function EmailVerifyBanner() {
       const data = await res.json();
       if (res.ok) {
         toast({ title: "Correo enviado", description: data.message });
+        setEnviado(true);
       } else {
         toast({ title: "Error", description: data.message, variant: "destructive" });
       }
@@ -1099,36 +1112,43 @@ function EmailVerifyBanner() {
     }
   }
 
+  const cerrar = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(AVISO_CORREO, String(Date.now()));
+    } catch {
+      /* navegación privada: se cierra solo en esta página */
+    }
+  };
+
   return (
-    <div className="bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800 px-4 py-2">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
-          <MailWarning className="w-4 h-4 shrink-0" />
-          <span>
-            Tu correo <strong>{user.email}</strong> no está verificado.
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-9 text-xs border-amber-300 hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
+    <div className="bg-amber-100/80 dark:bg-amber-950/50 pl-4 pr-1.5" data-testid="aviso-correo">
+      <div className="max-w-7xl mx-auto flex items-center gap-2.5 min-h-11 text-[13.5px] font-semibold text-amber-900 dark:text-amber-100">
+        <MailWarning className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <p className="flex-1 min-w-0 truncate">
+          {enviado ? (
+            "Te enviamos el enlace: revisa tu correo"
+          ) : (
+            <>
+              <span>Confirma tu correo</span> <span className="hidden font-normal opacity-80 sm:inline">{user.email}</span>
+            </>
+          )}
+        </p>
+        {!enviado && (
+          <button
+            type="button"
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"
             onClick={handleResend}
             disabled={sending}
+            data-testid="aviso-correo-enviar"
           >
-            {sending ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
-            Enviar verificación
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs text-amber-600 hover:text-amber-800"
-            onClick={() => setDismissed(true)}
-            aria-label="Cerrar el aviso"
-          >
-            <X className="w-3 h-3" />
-          </Button>
-        </div>
+            {sending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+            Enviar enlace
+          </button>
+        )}
+        <button type="button" className="shrink-0 grid h-11 w-10 place-items-center rounded-full" onClick={cerrar} aria-label="Cerrar el aviso">
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

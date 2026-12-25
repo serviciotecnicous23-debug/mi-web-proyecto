@@ -186,20 +186,3 @@ export function ListaEspecialidades({ e }: { e: AcademiaEstado }) {
     </div>
   );
 }
-
-/** La puerta a las especialidades en «Mi camino» del salón: abierta desde que completa el Nivel 1. */
-export function PuertaEspecialidades({ e }: { e: AcademiaEstado }) {
-  const abierta = nivelHecho(e) >= 1;
-  return (
-    <Link href="/academia/catalogo?ver=especialidades" className="campus-esp-puerta" data-abierta={abierta || undefined} data-testid="salon-especialidades">
-      <span className="campus-esp-icono" data-cerrada={!abierta || undefined} aria-hidden>{abierta ? <Layers /> : <Lock />}</span>
-      <span className="min-w-0 flex-1">
-        <span className="campus-esp-nombre">{abierta ? "Estudia una especialidad" : `Ver las ${e.especialidades.length} especialidades`}</span>
-        <span className="campus-esp-linea" data-tono={abierta ? "abierta" : undefined}>
-          <span>{abierta ? "Ya puedes inscribirte en las que quieras" : "Se abren al completar el Nivel 1"}</span>
-        </span>
-      </span>
-      <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
-    </Link>
-  );
-}
