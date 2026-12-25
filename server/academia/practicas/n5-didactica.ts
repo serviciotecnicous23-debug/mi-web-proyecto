@@ -318,7 +318,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
           {
             tarjetas: [
               { frente: "¿Cómo es la enseñanza bíblica, según Deuteronomio 6?", reverso: "Se repite, se conversa y se vive en el camino de cada día.", apoyo: "La enseñanza bíblica se repite, se conversa y se vive en el camino de cada día" },
-              { frente: "¿A los cuántos días vuelven los versículos de memoria en la academia?", reverso: "A los 1, 3, 7 y 21 días.", apoyo: "por eso los versículos de memoria vuelven a los 1, 3, 7 y 21 días" },
+              { frente: "¿Qué graba mejor: repasar en días distintos o estudiar todo de una vez?", reverso: "Repasar en días distintos, con espacios entre uno y otro.", apoyo: "Repasar en días distintos, con espacios entre uno y otro, graba mejor que estudiar todo de una vez" },
               { frente: "¿Qué se recuerda más que lo que solo se oye?", reverso: "Lo que se practica y se aplica.", apoyo: "Lo que se practica y se aplica se recuerda más que lo que solo se oye" },
               { frente: "¿Qué ayuda a los adultos a aprender mejor?", reverso: "Ver para qué sirve, relacionarlo con su experiencia y participar.", apoyo: "Los adultos aprenden mejor cuando ven para qué sirve lo que estudian, cuando pueden relacionarlo con su experiencia y cuando participan" },
             ],
@@ -343,7 +343,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
               "Escucha con atención la explicación del versículo",
               "Entiende qué es estudiar, obedecer y enseñar",
               "Lo pone en práctica esa misma semana",
-              "Lo repasa a los 1, 3, 7 y 21 días",
+              "Lo repasa en días distintos",
             ],
             apoyo: "Explicar cómo aprende una persona: atención, comprensión, práctica y repaso",
             explica: "Primero presta atención, después entiende, luego practica y al final repasa en días distintos: así se aprende.",
@@ -375,7 +375,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
             grupos: ["Ayuda a recordar más", "Ayuda menos a recordar"],
             frases: [
               { texto: "Al final, preguntas para que digan lo aprendido", grupo: 0 },
-              { texto: "Volver al versículo a los 1, 3, 7 y 21 días", grupo: 0 },
+              { texto: "Volver al versículo en días distintos", grupo: 0 },
               { texto: "Decirle enseguida al alumno si acertó, y por qué", grupo: 0 },
               { texto: "Aplicar la lección esa misma semana", grupo: 0 },
               { texto: "Releer los apuntes una y otra vez", grupo: 1 },

@@ -119,3 +119,17 @@ test("el laboratorio ministerial (retirado) ya no entra en la huella de sus tres
     assert.ok(!JSON.stringify(m).includes("laboratorio"), id);
   }
 });
+
+test("ninguna lección, pregunta ni práctica habla de lo que la academia ya no tiene (24-dic-2026)", () => {
+  // los versículos que volvían solos, el repaso y la práctica del día, las metas y los juegos que no daban nota
+  const yaNoEsta = /1, 3, 7|repaso del d[ií]a|pr[aá]ctica del d[ií]a|metas de hoy|mis vers[ií]culos|carrera de la luz|reloj de enfoque/i;
+  let mirados = 0;
+  for (const mapa of [CONTENIDO, BANCOS, PRACTICAS_POR_MATERIA] as Map<string, unknown>[]) {
+    for (const [id, contenido] of mapa) {
+      const hallado = JSON.stringify(contenido).match(yaNoEsta)?.[0];
+      assert.equal(hallado, undefined, `${id} todavía dice «${hallado}»`);
+      mirados++;
+    }
+  }
+  assert.ok(mirados > 800, `solo se miraron ${mirados}`);
+});
