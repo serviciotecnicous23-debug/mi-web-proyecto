@@ -5,9 +5,9 @@
 // volver sigue igual: ?ver=especialidades, ?ver=mias, ?ver=2 (el Nivel 2 abierto) y ?q=oración.
 // Las materias llegan con el estado de la academia y lo que encuentra el buscador, con /api/academia/buscador: la página
 // no carga el catálogo (shared/academia.ts).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { BookOpenText, ChevronRight, Compass, GraduationCap, Layers, Library, Loader2, PlayCircle, ScrollText, Search, SearchX, Video, X } from "lucide-react";
+import { ChevronRight, Compass, GraduationCap, Library, Loader2, PlayCircle, ScrollText, SearchX, Video } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { ESPECIALIDAD_IDS, type AcademiaEstado, type BuscadorMateria, type MateriaResumen } from "@shared/academia-base";
@@ -15,6 +15,7 @@ import { contieneAlguno, contieneTodos, marcar, terminos } from "@shared/buscar-
 import { useAcademiaEstado, useBuscadorAcademia } from "@/components/academia/api";
 import { BotonMateria, estaInscrito } from "@/components/academia/boton-materia";
 import { MenuAcademia } from "@/components/academia/menu-academia";
+import { BuscadorDePortada } from "@/components/academia/plan/buscador";
 import { ListaEspecialidades } from "@/components/academia/plan/especialidad";
 import { CaraMateria, FilaAprobada, FilaEnCurso, nivelQueFalta } from "@/components/academia/plan/fila-materia";
 import { BandaNivel } from "@/components/academia/plan/nivel";
@@ -163,7 +164,6 @@ export default function AcademiaCatalogo() {
   const [vista, setVista] = useState<Vista>(inicial.vista);
   /** El nivel abierto; `undefined`: el del alumno (o el primero). */
   const [abierto, setAbierto] = useState<number | null | undefined>(inicial.nivel ?? undefined);
-  const entrada = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -173,19 +173,6 @@ export default function AcademiaCatalogo() {
     const url = `/academia/catalogo${p.toString() ? `?${p}` : ""}`;
     if (url !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, "", url);
   }, [texto, vista, abierto]);
-
-  // «/» lleva al buscador (como en los sitios profesionales), salvo que se esté escribiendo en otro lado
-  useEffect(() => {
-    const alTeclear = (ev: KeyboardEvent) => {
-      if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-      const t = ev.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
-      ev.preventDefault();
-      entrada.current?.focus();
-    };
-    window.addEventListener("keydown", alTeclear);
-    return () => window.removeEventListener("keydown", alTeclear);
-  }, []);
 
   const e = q.data;
   const ts = useMemo(() => terminos(texto), [texto]);
@@ -214,10 +201,6 @@ export default function AcademiaCatalogo() {
     ...(inscrito ? [{ id: "mias" as const, texto: "Las mías", n: mias }] : []),
   ];
   const ver = partes.some((p) => p.id === vista) ? vista : "niveles";
-  const borrar = () => {
-    setTexto("");
-    entrada.current?.focus();
-  };
 
   return (
     <Layout>
@@ -228,29 +211,7 @@ export default function AcademiaCatalogo() {
         <header className="sa-hero pl-hero">
           <h1 tabIndex={-1} data-testid="catalogo-titulo">Catálogo de materias</h1>
           <p><span>{`${plan.length} materias`}</span> · <span>{`${lecciones} lecciones`}</span></p>
-          <div className="pl-buscar">
-            <label htmlFor="catalogo-buscar" className="sr-only">Buscar una materia, una lección, un versículo o un autor</label>
-            <Search aria-hidden />
-            <input
-              ref={entrada}
-              id="catalogo-buscar"
-              type="search"
-              value={texto}
-              onChange={(ev) => setTexto(ev.target.value)}
-              onFocus={() => setQuiereBuscar(true)}
-              onKeyDown={(ev) => { if (ev.key === "Escape" && texto) { ev.preventDefault(); setTexto(""); } }}
-              placeholder="Materia, lección o versículo"
-              autoComplete="off"
-              enterKeyHint="search"
-              maxLength={80}
-              data-testid="catalogo-buscar"
-            />
-            {texto ? (
-              <button type="button" onClick={borrar} aria-label="Borrar la búsqueda" data-testid="catalogo-borrar"><X aria-hidden /></button>
-            ) : (
-              <kbd aria-hidden>/</kbd>
-            )}
-          </div>
+          <BuscadorDePortada id="catalogo-buscar" etiqueta="Buscar una materia, una lección, un versículo o un autor" ayuda="Materia, lección o versículo" texto={texto} alEscribir={setTexto} alEntrar={() => setQuiereBuscar(true)} />
         </header>
 
         {ts.length > 0 ? (
@@ -268,7 +229,7 @@ export default function AcademiaCatalogo() {
               <div className="sa-vacio" data-testid="catalogo-vacio">
                 <SearchX className="mx-auto mb-3 h-9 w-9 text-ac-tenue" aria-hidden />
                 <p>Prueba con otra palabra, por ejemplo oración, profetas, Romanos o Pearlman.</p>
-                <button type="button" className="sa-boton mt-4" onClick={borrar}><span>Ver todas las materias</span></button>
+                <button type="button" className="sa-boton mt-4" onClick={() => setTexto("")}><span>Ver todas las materias</span></button>
               </div>
             )}
           </section>

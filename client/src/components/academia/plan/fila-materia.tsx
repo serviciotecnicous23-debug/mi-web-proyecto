@@ -123,7 +123,7 @@ export function FilaEnCurso({ m, numero, lugar, abierta, alAbrir }: DeFila) {
       tono="toca"
       detalle={
         <>
-          {lugar && <><span>{lugar}</span> ·</>}
+          {lugar && <><span>{lugar}</span> · </>}
           {sigue ? <span data-testid="salon-materia-sigue"><span>Te toca:</span> <span>{sigue}</span></span> : <span>En curso</span>}
         </>
       }

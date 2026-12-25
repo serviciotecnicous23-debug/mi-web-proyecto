@@ -199,11 +199,19 @@
   }
 }
 
-.hover-elevate {
-  &:not(.no-default-hover-elevate) {
+/* (25-dic-2026) Su posición va en una capa: sin ella le ganaba a «fixed» y «absolute» de los botones, y el de «Volver
+   arriba» quedaba cortado al final de la página. */
+@layer components {
+  .hover-elevate:not(.no-default-hover-elevate),
+  .hover-elevate-2:not(.no-default-hover-elevate),
+  .active-elevate:not(.no-default-active-elevate),
+  .active-elevate-2:not(.no-default-active-elevate) {
     position: relative;
     z-index: 0;
   }
+}
+
+.hover-elevate {
   &:not(.no-default-hover-elevate)::after {
     content: '';
     pointer-events: none;
@@ -221,10 +229,6 @@
 }
 
 .active-elevate {
-  &:not(.no-default-active-elevate) {
-    position: relative;
-    z-index: 0;
-  }
   &:not(.no-default-active-elevate)::after {
     content: '';
     pointer-events: none;
@@ -242,10 +246,6 @@
 }
 
 .hover-elevate-2 {
-  &:not(.no-default-hover-elevate) {
-    position: relative;
-    z-index: 0;
-  }
   &:not(.no-default-hover-elevate)::after {
     content: '';
     pointer-events: none;
@@ -263,10 +263,6 @@
 }
 
 .active-elevate-2 {
-  &:not(.no-default-active-elevate) {
-    position: relative;
-    z-index: 0;
-  }
   &:not(.no-default-active-elevate)::after {
     content: '';
     pointer-events: none;
@@ -1779,6 +1775,29 @@ html.radio-immersive, html.radio-immersive body { overflow: hidden; overscroll-b
 html.radio-mini-open body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 /* alto de la barrita de la radio (los juegos lo restan para no quedar debajo) */
 html.radio-mini-open { --radio-mini-h: 76px; }
+/* «Volver arriba»: una pastilla en el centro, abajo (las esquinas son del cuaderno y de la radio); sale al subir */
+.back-to-top {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 17px 0 13px;
+  border-radius: 99px;
+  background: hsl(var(--foreground) / 0.9);
+  color: hsl(var(--background));
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.55);
+  translate: -50% 0;
+  animation: sube-pastilla 0.22s ease-out;
+}
+.back-to-top svg { width: 18px; height: 18px; }
+@keyframes sube-pastilla { from { opacity: 0; translate: -50% 14px; } }
+@media (prefers-reduced-motion: reduce) { .back-to-top { animation: none; } }
 html.radio-mini-open .back-to-top { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
 /* ── Zonas seguras (iPhone con muesca, app instalada) ─────────────────────────

@@ -1,273 +1,264 @@
-// Los recursos de estudio de toda la academia (/academia/recursos, server/academia-recursos.ts): los videos y audios de
-// las lecciones, los recursos de cada sílabo y las lecturas ampliadas, con un buscador (sin importar tildes) y filtros
-// por tipo, por nivel y por materia (?materia=<id>, el enlace de cada materia) que quedan en la dirección. Cada recurso
-// dice de qué materia y de qué lección es.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+// Los recursos de estudio de toda la academia (/academia/recursos, server/academia-recursos.ts; rehecha el 25-dic-2026):
+// los videos y audios de las lecciones, los recursos de cada sílabo y las lecturas ampliadas. Primero, los de la lección
+// que le toca al alumno; después, todos, en las mismas bandas de color del catálogo. El video se ve en una ventana, sin
+// salir de la página. El buscador (sin importar tildes) y el tipo elegido quedan en la dirección; ?materia=<id> es la
+// página de los recursos de una sola materia (la enlaza cada materia).
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowLeft, ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, ExternalLink, FileText, Headphones, Layers, Library, Search, SearchX, Video, Eraser } from "lucide-react";
+import { ArrowRight, BookMarked, ChevronDown, ChevronRight, Layers, Library, SearchX } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
-import type { RecursoListado, RecursosAcademia, TipoRecurso } from "@shared/academia-recursos";
-import { contieneTodos, marcar, terminos } from "@shared/buscar-texto";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { esLeccionPublica, type AcademiaEstado, type EspecialidadId, type MateriaResumen } from "@shared/academia-base";
+import { recursosParaAhora, videoDeYoutube, type RecursoListado, type RecursosAcademia, type TipoRecurso } from "@shared/academia-recursos";
+import { contieneTodos, terminos } from "@shared/buscar-texto";
+import { pedir, useAcademiaEstado, type ErrorAcademia } from "@/components/academia/api";
+import { estaInscrito } from "@/components/academia/boton-materia";
+import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { BuscadorDePortada } from "@/components/academia/plan/buscador";
+import { IconoEspecialidad } from "@/components/academia/plan/especialidad";
+import { Cuentas, GrupoMateria, ICONO_RECURSO, TarjetaVideo, VentanaVideo } from "@/components/academia/recursos/piezas";
+import { nivelActual } from "@/components/academia/salon/mapa-niveles";
+import { TituloSalon } from "@/components/academia/salon/piezas";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
 
-const TIPOS: { id: TipoRecurso | "todos"; texto: string }[] = [
-  { id: "todos", texto: "Todos" },
+const TIPOS: { id: TipoRecurso; texto: string }[] = [
   { id: "video", texto: "Videos" },
   { id: "lectura", texto: "Lecturas" },
-  { id: "ampliada", texto: "Lecturas ampliadas" },
+  { id: "ampliada", texto: "Ampliadas" },
   { id: "guia", texto: "Guías" },
   { id: "audio", texto: "Audios" },
 ];
-const LUGARES = ["todo", "1", "2", "3", "4", "5", "especialidades"] as const;
-type Lugar = (typeof LUGARES)[number];
+/** Cuántas materias se muestran de una búsqueda antes de «Ver más». */
+const DE_UNA_VEZ = 8;
 
-const NOMBRE: Record<TipoRecurso, [string, string]> = {
-  video: ["video", "videos"],
-  lectura: ["lectura", "lecturas"],
-  ampliada: ["lectura ampliada", "lecturas ampliadas"],
-  guia: ["guía", "guías"],
-  audio: ["audio", "audios"],
-};
-/** «227 videos, 109 lecturas y 16 lecturas ampliadas»: solo los tipos que hay. */
-function resumenDe(lista: RecursoListado[]): string {
-  const partes = (Object.keys(NOMBRE) as TipoRecurso[])
-    .map((t) => [t, lista.filter((r) => r.tipo === t).length] as const)
-    .filter(([, n]) => n > 0)
-    .map(([t, n]) => `${n} ${NOMBRE[t][n === 1 ? 0 : 1]}`);
-  return partes.length <= 1 ? partes.join("") : `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;
+type EnPlan = { m: MateriaResumen; numero: number };
+type Grupo = EnPlan & { lista: RecursoListado[] };
+
+/** Lo que estudia el alumno, en orden: la materia de «continuar» primero y la lección que le toca en cada una. */
+function loQueEstudia(e: AcademiaEstado, plan: EnPlan[]): { id: string; leccion: number }[] {
+  const lista = plan
+    .filter((x) => x.m.estado === "en-curso")
+    .map((x) => ({ id: x.m.id, leccion: Math.min(x.m.hechas + 1, x.m.lecciones) }));
+  const primera = e.continuar?.materiaId;
+  return lista.sort((a, b) => Number(b.id === primera) - Number(a.id === primera)).slice(0, 3);
 }
 
-const ICONO: Record<TipoRecurso, typeof Video> = { video: Video, audio: Headphones, lectura: BookOpen, guia: FileText, ampliada: BookMarked };
-
-function Marcado({ texto, ts }: { texto: string; ts: string[] }) {
-  return <>{marcar(texto, ts).map((p, i) => (p.m ? <mark key={i} className="bg-amber-300/70 dark:bg-amber-400/30 text-current rounded-sm px-0.5">{p.t}</mark> : <span key={i}>{p.t}</span>))}</>;
-}
-
-function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: ReactNode }) {
+/** Una banda del plan (la del catálogo) con los recursos de ese nivel o de las especialidades. */
+function Banda({ id, nivel, escudo, sobre, titulo, lista, abierta, alTocar, children }: {
+  id: string; nivel?: number; escudo: ReactNode; sobre: string; titulo: string; lista: RecursoListado[]; abierta: boolean; alTocar: () => void; children: ReactNode;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activo}
-      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${activo ? "bg-ac-pri border-ac-pri text-white" : "bg-background/60 border-border hover:border-ac-pri"}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Recurso({ r, ts }: { r: RecursoListado; ts: string[] }) {
-  const Icono = ICONO[r.tipo];
-  const titulo = <Marcado texto={r.titulo} ts={ts} />;
-  return (
-    <li className="glass-card p-4 flex gap-3" data-testid="recurso">
-      <Icono className="w-5 h-5 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="font-medium leading-snug">
-          {r.url ? (
-            r.url.startsWith("/") ? (
-              <Link href={r.url} className="hover:underline">{titulo}</Link>
-            ) : (
-              <a href={r.url} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-1">{titulo} <ExternalLink className="w-3.5 h-3.5 shrink-0" /></a>
-            )
-          ) : titulo}
-        </p>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          <Marcado texto={r.fuente} ts={ts} />
-          {r.minutos ? <span className="inline-flex items-center gap-0.5 ml-2"><Clock className="w-3 h-3" /> {r.minutos} min</span> : null}
-        </p>
-        <p className="text-xs mt-1.5">
-          <Link href={`/academia/materia/${r.materia.id}`} className="text-ac-pri-texto hover:underline"><Marcado texto={r.materia.titulo} ts={ts} /></Link>
-          {r.leccion && (
-            <>
-              {" · "}
-              <Link href={`/academia/leccion/${r.leccion.id}`} className="hover:underline">Lección {r.leccion.n}: <Marcado texto={r.leccion.titulo} ts={ts} /></Link>
-            </>
-          )}
-          <span className="text-muted-foreground"> · {r.materia.lugar}</span>
-        </p>
-      </div>
-    </li>
-  );
-}
-
-/** (13-dic) Los recursos de una materia, plegados (el patrón del acordeón): con las 105 materias abiertas la página medía
- *  más de 100 pantallas en el teléfono. Se abren solos al buscar, al elegir una materia o si quedan pocas. */
-function GrupoRecursos({ g, ts, abiertoInicial }: { g: { id: string; lugar: string; titulo: string; lista: RecursoListado[] }; ts: string[]; abiertoInicial: boolean }) {
-  const [abierto, setAbierto] = useState(abiertoInicial);
-  const panel = `recursos-panel-${g.id}`;
-  return (
-    <section className="rounded-2xl border border-border/70 bg-card/40" data-testid={`recursos-grupo-${g.id}`}>
-      <h2 id={`recursos-${g.id}`}>
-        <button
-          type="button"
-          onClick={() => setAbierto((a) => !a)}
-          aria-expanded={abierto}
-          aria-controls={panel}
-          className="w-full flex items-center gap-3 p-4 text-left min-h-[64px] rounded-2xl hover:bg-muted/40 transition-colors"
-          data-testid={`recursos-plegar-${g.id}`}
-        >
-          <Library className="w-5 h-5 shrink-0 text-ac-fuego" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block data-label text-ac-pri-texto">{g.lugar}</span>
-            <span className="block titulo-academia text-lg mt-0.5">{g.titulo}</span>
-            <span className="block text-xs text-muted-foreground mt-1 font-normal">{resumenDe(g.lista)}</span>
-          </span>
-          <ChevronDown className={`w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
+    <section className="pl-nivel" data-nivel={nivel ?? 0} data-testid={`recursos-banda-${id}`}>
+      <h2>
+        <button type="button" className="pl-banda" onClick={alTocar} aria-expanded={abierta} aria-controls={`recursos-${id}`} data-testid={`recursos-abrir-${id}`}>
+          <span className="pl-escudo" aria-hidden>{escudo}</span>
+          <span><small>{sobre}</small><strong>{titulo}</strong><Cuentas lista={lista} /></span>
+          <ChevronDown aria-hidden />
         </button>
       </h2>
-      {abierto && (
-        <div id={panel} className="px-3 pb-4 sm:px-4">
-          <ul className="grid gap-3 md:grid-cols-2">
-            {g.lista.map((r, i) => <Recurso key={`${r.url ?? r.titulo}-${i}`} r={r} ts={ts} />)}
-          </ul>
-          <Link href={`/academia/materia/${g.id}`} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2">
-            Ir a la materia <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      )}
+      <div id={`recursos-${id}`} hidden={!abierta} className="pl-dentro">{abierta && children}</div>
     </section>
   );
 }
 
 export default function AcademiaRecursos() {
-  const q = useQuery<RecursosAcademia, ErrorAcademia>({ queryKey: ["academia", "recursos"], queryFn: () => pedir("GET", "/api/academia/recursos"), retry: false });
-  const search = useSearch();
+  const estado = useAcademiaEstado();
+  const q = useQuery<RecursosAcademia, ErrorAcademia>({ queryKey: ["academia", "recursos"], queryFn: () => pedir("GET", "/api/academia/recursos"), retry: false, staleTime: 10 * 60_000 });
   useTituloAcademia("Recursos de estudio");
+  const search = useSearch();
   const inicial = useMemo(() => new URLSearchParams(search), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const materia = new URLSearchParams(search).get("materia");
   const [texto, setTexto] = useState(inicial.get("q") ?? "");
-  const [tipo, setTipo] = useState<TipoRecurso | "todos">(() => (TIPOS.find((t) => t.id === inicial.get("tipo"))?.id ?? "todos"));
-  const [lugar, setLugar] = useState<Lugar>(() => ((LUGARES as readonly string[]).includes(inicial.get("ver") ?? "") ? (inicial.get("ver") as Lugar) : "todo"));
-  // una sola materia, exacta (buscar su título traería también las de nombre parecido: «Homilética I» y «II»)
-  const [materia, setMateria] = useState<string | null>(() => inicial.get("materia"));
-  const entrada = useRef<HTMLInputElement>(null);
+  const [tipo, setTipo] = useState<TipoRecurso | null>(() => TIPOS.find((t) => t.id === inicial.get("tipo"))?.id ?? null);
+  /** La banda abierta: un nivel o las especialidades. `undefined`: la del alumno (o la primera). */
+  const [abierta, setAbierta] = useState<string | null | undefined>(() => (/^([1-5]|especialidades)$/.test(inicial.get("ver") ?? "") ? inicial.get("ver")! : undefined));
+  const [esp, setEsp] = useState<EspecialidadId | null>(null);
+  const [cuantas, setCuantas] = useState(DE_UNA_VEZ);
+  const [viendo, setViendo] = useState<RecursoListado | null>(null);
 
   useEffect(() => {
     const p = new URLSearchParams();
     if (texto.trim()) p.set("q", texto.trim());
-    if (tipo !== "todos") p.set("tipo", tipo);
-    if (lugar !== "todo") p.set("ver", lugar);
+    if (tipo) p.set("tipo", tipo);
+    if (abierta && !materia) p.set("ver", abierta);
     if (materia) p.set("materia", materia);
     const url = `/academia/recursos${p.toString() ? `?${p}` : ""}`;
     if (url !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, "", url);
-  }, [texto, tipo, lugar, materia]);
+  }, [texto, tipo, abierta, materia]);
+  useEffect(() => setCuantas(DE_UNA_VEZ), [texto, tipo]);
 
+  const e = estado.data;
   const ts = useMemo(() => terminos(texto), [texto]);
+  const plan = useMemo<EnPlan[]>(() => (e ? [...e.niveles, ...e.especialidades].flatMap((x) => x.materias.map((m, i) => ({ m, numero: i + 1 }))) : []), [e]);
+  const porId = useMemo(() => new Map(plan.map((x) => [x.m.id, x])), [plan]);
   const todos = q.data?.recursos ?? [];
-  const deLaMateria = materia ? todos.filter((r) => r.materia.id === materia) : todos;
-  const tituloMateria = materia ? (todos.find((r) => r.materia.id === materia)?.materia.titulo ?? null) : null;
-  const enLugar = deLaMateria.filter((r) => lugar === "todo" || (lugar === "especialidades" ? r.materia.nivel == null : String(r.materia.nivel) === lugar));
-  const buscados = enLugar.filter((r) => !ts.length || contieneTodos([r.titulo, r.fuente, r.materia.titulo, r.leccion?.titulo ?? "", r.materia.lugar].join("\n"), ts));
-  const visibles = buscados.filter((r) => tipo === "todos" || r.tipo === tipo);
-  // agrupados por materia, en el orden del plan de estudios
+  const visibles = useMemo(
+    () =>
+      todos.filter(
+        (r) =>
+          (!materia || r.materia.id === materia) &&
+          (!tipo || r.tipo === tipo) &&
+          (!ts.length || contieneTodos([r.titulo, r.fuente, r.materia.titulo, r.leccion?.titulo ?? "", r.materia.lugar].join("\n"), ts)),
+      ),
+    [todos, materia, tipo, ts],
+  );
+  /** Por materia, en el orden del plan de estudios (el del servidor). */
   const grupos = useMemo(() => {
-    const m = new Map<string, { titulo: string; lugar: string; id: string; lista: RecursoListado[] }>();
+    const g = new Map<string, Grupo>();
     for (const r of visibles) {
-      const g = m.get(r.materia.id) ?? { titulo: r.materia.titulo, lugar: r.materia.lugar, id: r.materia.id, lista: [] };
-      g.lista.push(r);
-      m.set(r.materia.id, g);
+      const x = porId.get(r.materia.id);
+      if (!x) continue;
+      if (!g.has(x.m.id)) g.set(x.m.id, { ...x, lista: [] });
+      g.get(x.m.id)!.lista.push(r);
     }
-    return [...m.values()];
-  }, [visibles]);
+    return [...g.values()];
+  }, [visibles, porId]);
 
-  if (q.isLoading) return <Cargando />;
-  if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (q.error || !q.data) {
+  if (q.isLoading || estado.isLoading) return <Cargando />;
+  if (q.error?.status === 403 || estado.error?.status === 403) return <PantallaCerrada mensaje={(q.error ?? estado.error)!.message} />;
+  if (!q.data || !e) {
     return (
-      <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center" role="alert">
-          <SearchX className="w-12 h-12 mx-auto text-muted-foreground" aria-hidden="true" />
-          <p className="text-lg mt-4">No se pudieron cargar los recursos de estudio.</p>
-          <p className="text-sm text-muted-foreground mt-1">Revisa tu conexión e inténtalo otra vez.</p>
-          <Button className="fire-btn-primary mt-6" onClick={() => q.refetch()}>Intentar otra vez</Button>
-        </div>
-      </Layout>
+      <PaginaCerrada icono={SearchX} titulo="No se pudieron cargar los recursos" mensaje="Revisa tu conexión e inténtalo otra vez." volver={{ a: "/academia/catalogo", texto: "Catálogo" }}>
+        <button type="button" className="sa-boton" onClick={() => { void q.refetch(); void estado.refetch(); }}><span>Intentar otra vez</span></button>
+      </PaginaCerrada>
     );
   }
-  const cuenta = (t: TipoRecurso | "todos") => buscados.filter((r) => t === "todos" || r.tipo === t).length;
+
+  const inscrito = estaInscrito(e);
+  const actual = nivelActual(e);
+  const una = materia ? porId.get(materia) ?? null : null;
+  const estudia = inscrito ? loQueEstudia(e, plan) : [];
+  // quien todavía no estudia ninguna ve los de las materias que puede empezar
+  const primeras = plan.filter((x) => x.m.estado === "disponible" && x.m.nivel === (inscrito ? actual?.n ?? 1 : 1)).map((x) => ({ id: x.m.id, leccion: 1 }));
+  const ahora = una || ts.length ? [] : recursosParaAhora(todos.filter((r) => videoDeYoutube(r.url)), estudia.length ? estudia : primeras);
+  const deBase = materia ? todos.filter((r) => r.materia.id === materia) : todos;
+  const abiertaYa = abierta === undefined ? String(actual?.n ?? 1) : abierta;
+  const tocar = (id: string) => setAbierta(abiertaYa === id ? null : id);
+  const quitarTodo = () => { setTexto(""); setTipo(null); };
+
+  /** Después del video: a su lección, si la puede leer; si no, a su materia. */
+  const destinoDe = (r: RecursoListado) => {
+    const m = porId.get(r.materia.id)?.m;
+    const puede = m && r.leccion && (m.estado === "en-curso" || m.estado === "aprobada" || esLeccionPublica(m.nivel, r.leccion.n - 1));
+    return puede ? { href: `/academia/leccion/${r.leccion!.id}`, texto: `Ir a la lección ${r.leccion!.n}` } : { href: `/academia/materia/${r.materia.id}`, texto: "Ver la materia" };
+  };
+  const sigueDe = (r: RecursoListado) => {
+    const videos = todos.filter((x) => x.materia.id === r.materia.id && videoDeYoutube(x.url));
+    return videos[videos.findIndex((x) => x.url === r.url) + 1] ?? null;
+  };
+  const Lista = ({ lista }: { lista: Grupo[] }) => (
+    <ul className="sa-lista">{lista.map((g) => <GrupoMateria key={g.m.id} m={g.m} numero={g.numero} lista={g.lista} alVer={setViendo} />)}</ul>
+  );
+  const deEspecialidades = grupos.filter((g) => g.m.especialidad);
+  const espAbierta = e.especialidades.find((x) => x.id === esp) ?? null;
 
   return (
     <Layout>
-      <section className="relative overflow-hidden section-aurora pt-10 pb-8">
-        <div className="hero-grid-bg absolute inset-0" />
-        <div className="relative z-10 max-w-6xl mx-auto px-4">
-          <Volver a="/academia/catalogo" texto="Catálogo" />
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="recursos-titulo">Recursos de estudio</h1>
-          <p className="text-muted-foreground mt-2">
-            {todos.length} recursos de las materias: {resumenDe(todos)}.
-          </p>
-          <div className="mt-6 relative max-w-3xl">
-            <label htmlFor="recursos-buscar" className="sr-only">Buscar un video, una lectura, una materia o una lección</label>
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
-            <input
-              ref={entrada}
-              id="recursos-buscar"
-              type="search"
-              value={texto}
-              onChange={(ev) => setTexto(ev.target.value)}
-              placeholder="Busca un video, una lectura, una materia o una lección"
-              autoComplete="off"
-              enterKeyHint="search"
-              maxLength={80}
-              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-12 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
-              data-testid="recursos-buscar"
-            />
-            {texto && (
-              <button type="button" onClick={() => { setTexto(""); entrada.current?.focus(); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 hover:bg-muted" aria-label="Borrar la búsqueda">
-                <Eraser className="w-4 h-4" />
+      <div className="sa campus-pagina mx-auto max-w-5xl px-4 pb-16 pt-6" data-nivel={una ? una.m.nivel ?? 0 : inscrito ? actual?.n ?? 0 : 0} data-esp={una?.m.especialidad} data-testid="pagina-recursos">
+        {una ? <Volver a={`/academia/materia/${una.m.id}`} texto="La materia" /> : <Volver a={inscrito ? "/academia/salon" : "/academia/catalogo"} texto={inscrito ? "Mi salón" : "Catálogo"} />}
+
+        <header className="sa-hero pl-hero">
+          {una && <span className="sa-ante">Recursos de estudio</span>}
+          <h1 tabIndex={-1} data-testid="recursos-titulo">{una ? una.m.titulo : "Recursos de estudio"}</h1>
+          <p>{una ? "Lo que acompaña a sus lecciones, en orden." : "Videos, lecturas y guías escogidos para cada materia."}</p>
+          {!una && <BuscadorDePortada id="recursos-buscar" etiqueta="Buscar un video, una lectura, una materia o una lección" ayuda="Video, lectura o materia" texto={texto} alEscribir={setTexto} />}
+        </header>
+
+        <div className="re-tipos" role="group" aria-label="Tipo de recurso">
+          {TIPOS.filter((t) => deBase.some((r) => r.tipo === t.id)).map((t) => {
+            const I = ICONO_RECURSO[t.id];
+            return (
+              <button key={t.id} type="button" className="re-tipo" aria-pressed={tipo === t.id} onClick={() => setTipo(tipo === t.id ? null : t.id)} data-testid={`recursos-tipo-${t.id}`}>
+                <I aria-hidden /> <strong>{deBase.filter((r) => r.tipo === t.id).length}</strong> <span>{t.texto}</span>
               </button>
-            )}
-          </div>
-          <div className="mt-4 space-y-2">
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Tipo de recurso">
-              {TIPOS.filter((t) => t.id === "todos" || tipo === t.id || todos.some((r) => r.tipo === t.id)).map((t) => (
-                <Chip key={t.id} activo={tipo === t.id} onClick={() => setTipo(t.id)}>
-                  {t.texto} <span className={`text-xs ${tipo === t.id ? "text-white/85" : "text-muted-foreground"}`}>{cuenta(t.id)}</span>
-                </Chip>
-              ))}
-            </div>
-            {materia && (
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Materia">
-                <Chip activo onClick={() => setMateria(null)}>
-                  <Library className="w-4 h-4" /> {tituloMateria ?? "Esta materia"} <ChevronDown className="w-4 h-4" aria-hidden="true" /><span className="sr-only">(quitar el filtro de la materia)</span>
-                </Chip>
+            );
+          })}
+        </div>
+
+        {ahora.length > 0 && (!tipo || tipo === "video") && (
+          <section aria-labelledby="recursos-ahora" data-testid="recursos-ahora">
+            <TituloSalon id="recursos-ahora">{estudia.length ? "Para lo que estudias ahora" : "Para empezar"}</TituloSalon>
+            <div className="re-tira">{ahora.map((r) => <TarjetaVideo key={r.url} r={r} alVer={setViendo} />)}</div>
+          </section>
+        )}
+
+        {una ? (
+          grupos.length ? (
+            <ul className="sa-tarjeta sa-lista mt-4" data-testid="recursos-materia">
+              <GrupoMateria m={una.m} numero={una.numero} lista={grupos[0].lista} fija alVer={setViendo} />
+            </ul>
+          ) : (
+            <div className="sa-vacio mt-4"><p>Esta materia no tiene recursos de ese tipo.</p><button type="button" className="sa-boton mt-4" onClick={quitarTodo}><span>Ver todos sus recursos</span></button></div>
+          )
+        ) : ts.length > 0 ? (
+          <section aria-label="Lo que encontramos">
+            <p className="pl-hallado" aria-live="polite" data-testid="recursos-total">
+              {visibles.length === 1 ? `1 recurso con «${texto.trim()}»` : visibles.length ? `${visibles.length} recursos con «${texto.trim()}»` : `Nada con «${texto.trim()}»`}
+            </p>
+            {grupos.length ? (
+              <>
+                <div className="pl-hallados" data-testid="recursos-resultados">
+                  {grupos.slice(0, cuantas).map((g, k) => (
+                    <ul key={`${g.m.id}-${texto}`} className="sa-tarjeta re-resultado"><GrupoMateria m={g.m} numero={g.numero} lista={g.lista} ts={ts} abiertaAlEntrar={k < 4} alVer={setViendo} /></ul>
+                  ))}
+                </div>
+                {grupos.length > cuantas && <button type="button" className="sa-boton mx-auto mt-4" data-tono="suave" onClick={() => setCuantas((c) => c + DE_UNA_VEZ)} data-testid="recursos-ver-mas"><span>{`Ver ${Math.min(DE_UNA_VEZ, grupos.length - cuantas)} materias más`}</span></button>}
+              </>
+            ) : (
+              <div className="sa-vacio" data-testid="recursos-vacio">
+                <SearchX className="mx-auto mb-3 h-9 w-9 text-ac-tenue" aria-hidden />
+                <p>Prueba con otra palabra, por ejemplo oración, Romanos o liderazgo.</p>
+                <button type="button" className="sa-boton mt-4" onClick={quitarTodo}><span>Ver todos los recursos</span></button>
               </div>
             )}
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Nivel">
-              {LUGARES.map((l) => (
-                <Chip key={l} activo={lugar === l} onClick={() => setLugar(l)}>
-                  {l === "todo" ? "Todo" : l === "especialidades" ? <><Layers className="w-4 h-4" /> Especialidades</> : `Nivel ${l}`}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-6xl mx-auto px-4 pb-16">
-        <p className="text-sm text-muted-foreground py-4" aria-live="polite" data-testid="recursos-total">
-          {visibles.length === 0 ? "Ningún recurso" : visibles.length === 1 ? "1 recurso" : `${visibles.length} recursos`}{ts.length ? ` con «${texto.trim()}»` : ""}
-        </p>
-        {visibles.length === 0 ? (
-          <div className="glass-card p-8 text-center">
-            <SearchX className="w-10 h-10 mx-auto text-muted-foreground" aria-hidden="true" />
-            <p className="font-semibold mt-3">{ts.length ? "No encontramos recursos con esa búsqueda." : "No hay recursos con esos filtros."}</p>
-            <Button variant="outline" className="mt-4" onClick={() => { setTexto(""); setTipo("todos"); setLugar("todo"); setMateria(null); }}>Quitar la búsqueda y los filtros</Button>
-          </div>
+          </section>
         ) : (
-          <div className="space-y-3">
-            {grupos.map((g) => {
-              const abrirTodo = ts.length > 0 || materia != null || grupos.length <= 3;
-              return <GrupoRecursos key={`${g.id}-${abrirTodo}`} g={g} ts={ts} abiertoInicial={abrirTodo} />;
-            })}
-          </div>
+          <section aria-labelledby="recursos-todos">
+            <TituloSalon id="recursos-todos">Todo el plan de estudios</TituloSalon>
+            <div className="pl-niveles !mt-0" data-testid="recursos-plan">
+              {e.niveles.map((n) => {
+                const suyos = grupos.filter((g) => g.m.nivel === n.n);
+                if (!suyos.length) return null;
+                return (
+                  <Banda key={n.n} id={String(n.n)} nivel={n.n} escudo={n.n} sobre={`Nivel ${n.n}`} titulo={n.nombre} lista={suyos.flatMap((g) => g.lista)} abierta={abiertaYa === String(n.n)} alTocar={() => tocar(String(n.n))}>
+                    <Lista lista={suyos} />
+                  </Banda>
+                );
+              })}
+              {deEspecialidades.length > 0 && (
+                <Banda id="especialidades" escudo={<Layers />} sobre="Para servir en un área" titulo="Especialidades" lista={deEspecialidades.flatMap((g) => g.lista)} abierta={abiertaYa === "especialidades"} alTocar={() => tocar("especialidades")}>
+                  <div className="re-esps" role="group" aria-label="Elige una especialidad">
+                    {e.especialidades.filter((x) => deEspecialidades.some((g) => g.m.especialidad === x.id)).map((x) => (
+                      <button key={x.id} type="button" className="re-esp" data-esp={x.id} aria-pressed={esp === x.id} onClick={() => setEsp(esp === x.id ? null : x.id)} data-testid={`recursos-esp-${x.id}`}>
+                        <IconoEspecialidad id={x.id} /> <span>{x.nombre}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {espAbierta && <Lista lista={deEspecialidades.filter((g) => g.m.especialidad === espAbierta.id)} />}
+                </Banda>
+              )}
+            </div>
+          </section>
         )}
+
+        <div className="pl-otras">
+          {una && (
+            <Link href="/academia/recursos" className="sa-aviso" data-testid="recursos-de-todas">
+              <i aria-hidden><Library /></i>
+              <span>Los recursos de todas las materias<small>Con su buscador, por niveles y especialidades.</small></span>
+              <ChevronRight aria-hidden />
+            </Link>
+          )}
+          <Link href="/biblioteca" className="sa-aviso" data-testid="recursos-biblioteca">
+            <i aria-hidden><BookMarked /></i>
+            <span>La Biblioteca<small>La Biblia completa para leer, buscar y resaltar.</small></span>
+            <ArrowRight aria-hidden />
+          </Link>
+        </div>
       </div>
+      {viendo && <VentanaVideo r={viendo} sigue={sigueDe(viendo)} destino={destinoDe(viendo)} alVer={setViendo} alCerrar={() => setViendo(null)} />}
     </Layout>
   );
 }

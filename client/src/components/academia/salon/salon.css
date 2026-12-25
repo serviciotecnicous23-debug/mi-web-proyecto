@@ -223,11 +223,11 @@
 .sa-fila-abrir[aria-expanded='true']>svg{rotate:180deg}
 .sa-fila-t{display:block;font:750 15.5px/1.28 var(--sa-tit)}
 .sa-fila-d{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-top:3px;color:var(--ac-texto-2);font:600 12.5px/1.4 var(--sa-ui)}
-.sa-fila-d[data-tono='toca']{color:var(--ac-casi-t)}
+.sa-fila-d[data-tono='toca']{display:block;color:var(--ac-casi-t);text-wrap:pretty}
 .sa-fila-pie{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 0 0 54px}
 .sa-fila-pie>.sa-tramos{flex:1;min-width:0;margin-top:0}
 .sa-fila-pie>.sa-boton{flex:none;margin-left:auto}
-.sa-dentro{margin:12px 0 2px;padding:14px;border-radius:18px;background:color-mix(in oklab,var(--niv) 7%,var(--ac-sup-2))}
+.sa-dentro{margin:12px 0 2px;padding:14px;border-radius:18px;background:color-mix(in oklab,var(--niv) 8%,var(--ac-sup))}
 .sa-dentro .campus-enlace{color:var(--niv)}
 .sa-medallas{display:flex;align-items:center;gap:12px;width:100%;padding:13px 15px;text-align:left;border-top:1px solid var(--sa-raya)}
 .sa-medallas>span:last-of-type{flex:1;min-width:0}
@@ -349,6 +349,7 @@
 }
 @media (min-width:640px){
  .sa-ventana{max-width:520px;bottom:max(24px,calc(50dvh - 380px));border-radius:28px}
+ .sa-ventana[data-ancha]{max-width:760px}
  .sa-hero-yo{padding:20px 22px 15px}
  .sa-hero h1{font-size:27px}
  .sa-semana{margin:0 14px 14px}
