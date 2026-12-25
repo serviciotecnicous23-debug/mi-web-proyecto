@@ -3,20 +3,14 @@
 // como regístrate para participar en la academia»). /registro ya lleva a inscribirse, paso a paso (lib/login-redirect.ts). En la primera pantalla del teléfono: quiénes somos en una línea, la
 // academia y el botón para registrarse. Después, qué hay aquí y quiénes somos, sin alargarse: lo demás vive en Conócenos.
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Check, Gamepad2, GraduationCap, HandHeart, Handshake, Headphones, LogIn, Radio, Smartphone, Users, Video } from "lucide-react";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
 import { RadioInstallActions } from "@/components/RadioInstallActions";
+import { useAcademiaCerrada } from "@/lib/academia-visible";
 import { RADIO_OFFICIAL_URL } from "@shared/radio";
 import type { TodayAgendaItem } from "@/components/home/MemberToday";
 import "@/components/academia/recorrido.css";
 import "./portada-visita.css";
-
-/** Solo cuando se sabe que la academia está cerrada: mientras llega la respuesta se muestra, que es lo normal. */
-function useAcademiaCerrada(): boolean {
-  const { data } = useQuery<{ abierta: boolean }>({ queryKey: ["/api/academia/abierta"], staleTime: 5 * 60_000, retry: false });
-  return data?.abierta === false;
-}
 
 const PASOS = [
   { titulo: "Crea tu cuenta", texto: "En un minuto" },

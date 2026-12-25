@@ -4,14 +4,15 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import {
-  ArrowDown, ArrowRight, BookOpen, Calendar, Check, Church, Clock, Flame, Globe, GraduationCap,
-  HandHeart, HandHelping, Headphones, Heart, MapPin, Megaphone, MessageCircle, Radio, Sparkles, Tent, UserPlus, Users, Video,
+  ArrowRight, BookOpen, Calendar, Check, Church, Clock, Flame, Globe, GraduationCap,
+  HandHeart, HandHelping, Headphones, Heart, LogIn, MapPin, Megaphone, MessageCircle, Radio, Sparkles, Tent, UserPlus, Users, Video,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useAuth } from "@/hooks/use-auth";
+import { useAcademiaCerrada } from "@/lib/academia-visible";
 
 // Bienvenida para quien llega al ministerio sin conocerlo, sobre todo desde la radio:
 // el botón "Ministerio" de la página de la radio trae ?desde=radio y la app de la radio,
@@ -179,26 +180,29 @@ function Equipo() {
 export default function Bienvenida() {
   const desdeRadio = useMemo(vieneDeLaRadio, []);
   const { user } = useAuth();
+  const cerrada = useAcademiaCerrada();
 
   return (
     <Layout>
-      {/* ═══ PORTADA ════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden section-aurora pt-14 pb-20 md:pt-24 md:pb-28">
+      {/* ═══ PORTADA ════════════════════════════════════════════════
+          Aquí llega la gente desde la radio: en la primera pantalla del teléfono, quiénes somos en una línea y el botón
+          para registrarse en la academia (24-dic, pedido de Luis). Antes el registro quedaba al final de la página. */}
+      <section className="relative overflow-hidden section-aurora pt-8 pb-16 md:pt-24 md:pb-28">
         <div className="hero-grid-bg absolute inset-0" />
         <div className="glow-orb w-[460px] h-[460px] -top-40 left-1/2 -translate-x-1/2 bg-orange-600/20" />
 
         <motion.div
-          className="relative z-10 max-w-6xl mx-auto px-4 grid gap-10 lg:grid-cols-[1.2fr_0.8fr] items-center text-center lg:text-left"
+          className="relative z-10 max-w-6xl mx-auto px-4 grid gap-6 md:gap-10 lg:grid-cols-[1.2fr_0.8fr] items-center text-center lg:text-left"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
           <div className="order-2 lg:order-1">
-            <span className="glass-pill inline-flex items-center gap-2 mb-6 text-xs" data-testid="bienvenida-origen">
+            <span className="glass-pill inline-flex items-center gap-2 mb-4 md:mb-6 text-xs" data-testid="bienvenida-origen">
               {desdeRadio ? (
                 <>
                   <span className="equalizer" aria-hidden="true"><span /><span /><span /><span /><span /></span>
-                  Vienes de Avivando el Fuego Radio
+                  Vienes de la radio
                 </>
               ) : (
                 <>
@@ -207,32 +211,42 @@ export default function Bienvenida() {
               )}
             </span>
 
-            <h1 className="heading-display font-display text-5xl md:text-7xl mb-6" data-testid="bienvenida-titulo">
+            <h1 className="heading-display font-display text-4xl sm:text-5xl md:text-7xl mb-4 md:mb-6" data-testid="bienvenida-titulo">
               Bienvenido a la <span className="fire-text">familia</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0">
+            <p className="text-base md:text-xl text-muted-foreground max-w-2xl mx-auto lg:mx-0">
               {desdeRadio
                 ? "La radio que escuchas es la voz del Ministerio Internacional Avivando el Fuego: una familia cristiana que nació en 2017 en Venezuela y hoy sirve en varios países, llevando el evangelio de Jesucristo con poder, compasión y verdad."
                 : "Somos el Ministerio Internacional Avivando el Fuego: una familia cristiana que nació en 2017 en Venezuela y hoy sirve en varios países, llevando el evangelio de Jesucristo con poder, compasión y verdad."}
             </p>
 
-            <div className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
-              <a href="#primer-paso">
-                <Button size="lg" className="fire-btn-primary w-full sm:w-auto px-8 h-12 text-base" data-testid="bienvenida-primer-paso" data-magnetic>
-                  Dar mi primer paso
-                  <ArrowDown className="w-4 h-4 ml-2" />
-                </Button>
-              </a>
-              <Link href="/radio">
-                <Button variant="outline" size="lg" className="btn-fire-glow w-full sm:w-auto h-12" data-testid="bienvenida-radio" data-magnetic>
+            {!user && !cerrada && (
+              <p className="mt-4 font-semibold max-w-xl mx-auto lg:mx-0">
+                Crea tu cuenta gratis, inscríbete en un minuto y empieza tu primera lección hoy mismo.
+              </p>
+            )}
+            <div className="mt-4 md:mt-6 flex flex-col sm:flex-row justify-center lg:justify-start gap-3">
+              <Button asChild size="lg" className="fire-btn-primary w-full sm:w-auto px-8 h-12 text-base" data-magnetic>
+                <Link href={user ? "/academia" : "/registro"} data-testid="bienvenida-primer-paso">
+                  {cerrada && !user ? <UserPlus className="w-4 h-4 mr-2" /> : <GraduationCap className="w-4 h-4 mr-2" />}
+                  <span>{user ? "Ir a la academia" : cerrada ? "Crear mi cuenta gratis" : "Regístrate en la academia"}</span>
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="btn-fire-glow w-full sm:w-auto h-12" data-magnetic>
+                <Link href="/radio" data-testid="bienvenida-radio">
                   <Headphones className="w-4 h-4 mr-2" />
-                  {desdeRadio ? "Seguir escuchando" : "Escuchar la radio"}
-                </Button>
-              </Link>
+                  <span>{desdeRadio ? "Seguir escuchando" : "Escuchar la radio"}</span>
+                </Link>
+              </Button>
             </div>
+            {!user && (
+              <Link href="/login" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline" data-testid="bienvenida-entrar">
+                <LogIn className="w-4 h-4" aria-hidden="true" /> <span>Ya tengo cuenta: entrar</span>
+              </Link>
+            )}
 
-            <dl className="mt-10 grid grid-cols-4 gap-2 max-w-md mx-auto lg:mx-0">
+            <dl className="mt-6 md:mt-10 grid grid-cols-4 gap-2 max-w-md mx-auto lg:mx-0">
               {CIFRAS.map((c) => (
                 <div key={c.texto} className="glass-card px-2 py-3 text-center">
                   <dt className="sr-only">{c.texto}</dt>
@@ -251,7 +265,7 @@ export default function Bienvenida() {
                 alt="Símbolo del ministerio: una llama sobre la Biblia abierta"
                 width={512}
                 height={512}
-                className="relative w-36 h-36 md:w-72 md:h-72 rounded-[2rem] md:rounded-[2.75rem] ring-1 ring-primary/30 shadow-[0_24px_80px_rgba(255,90,31,0.35)]"
+                className="relative w-24 h-24 md:w-72 md:h-72 rounded-[1.5rem] md:rounded-[2.75rem] ring-1 ring-primary/30 shadow-[0_24px_80px_rgba(255,90,31,0.35)]"
                 data-testid="bienvenida-simbolo"
               />
             </div>
