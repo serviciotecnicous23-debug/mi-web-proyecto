@@ -533,7 +533,7 @@ function BibleTab({ target, onOpenNote }: { target?: ChapterTarget | null; onOpe
               <p className="font-medium text-sm">
                 {bibleBookLabel(selectedBook)} {chapter}:{selectedVerse}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -550,7 +550,7 @@ function BibleTab({ target, onOpenNote }: { target?: ChapterTarget | null; onOpe
                   data-testid="button-add-note"
                 >
                   <StickyNote className="w-4 h-4 mr-1" />
-                  Nota
+                  Mi nota
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => alCuaderno(selectedVerse)} data-testid="button-al-cuaderno">
                   <NotebookPen className="w-4 h-4 mr-1" /> Al cuaderno

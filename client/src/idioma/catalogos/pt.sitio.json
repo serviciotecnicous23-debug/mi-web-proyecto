@@ -5,7 +5,7 @@
 ", aprobada por suficiencia":", aprovada por suficiência",
 ", aprobada por suficiencia.":", aprovada por suficiência.",
 ", asegurado":", garantido",
-", con «Pedir a quién acompañar».":", com «Pedir a quem acompanhar».",
+", con «Pedir a quién acompañar».":", com «Pedir quem acompanhar».",
 ", con honores":", com honras",
 ", con tus palabras.":", com suas próprias palavras.",
 ", con un promedio de":", com uma média de",
@@ -1226,7 +1226,6 @@
 "Aún no te has inscrito en ningún curso.":"Você ainda não se inscreveu em nenhum curso.",
 "Aún no tienes amigos. Busca usuarios arriba para agregarlos.":"Você ainda não tem amigos. Busque usuários acima para adicioná-los.",
 "Aún no tienes certificados.":"Você ainda não tem certificados.",
-"Aún no tienes notas. En la Biblia, toca un versículo y elige «Nota»: solo tú las ves.":"Você ainda não tem notas. Na Bíblia, toque em um versículo e escolha «Nota»: só você as vê.",
 "Aún no tienes planes de lectura":"Você ainda não tem planos de leitura",
 "Austin, Texas, USA":"Austin, Texas, EUA",
 "Autonomía Total":"Autonomia Total",
@@ -7074,7 +7073,7 @@
 "Registrarme":"Cadastrar-me",
 "Regístrate en la academia":"Cadastre-se na academia",
 "Regístrate para participar en la academia":"Cadastre-se para participar da academia",
-"Revisa tus datos y toca «Siguiente». Toma un minuto y queda aprobada al instante.":"Confira seus dados e toque em «Seguinte». Leva um minuto e é aprovada na hora.",
+"Revisa tus datos y toca «Siguiente». Toma un minuto y queda aprobada al instante.":"Confira seus dados e toque em «Próximo». Leva um minuto e é aprovada na hora.",
 "Se abre tu primera lección":"Sua primeira lição se abre",
 "Sé parte de Avivando el Fuego":"Faça parte de Avivando el Fuego",
 "Seguir estudiando":"Continuar estudando",
@@ -7625,4 +7624,5 @@
 "Vienes de la radio":"Você veio da rádio",
 "Alumnos de la academia: tabla y seguimiento":"Alunos da academia: tabela e acompanhamento",
 "Correos listos":"E-mails prontos",
-"Solicitudes de cuentas":"Solicitações de contas"}
+"Solicitudes de cuentas":"Solicitações de contas",
+"Aún no tienes notas. En la Biblia, toca un versículo y elige «Mi nota»: solo tú las ves.":"Você ainda não tem notas. Na Bíblia, toque em um versículo e escolha «Minha nota»: só você as vê."}
