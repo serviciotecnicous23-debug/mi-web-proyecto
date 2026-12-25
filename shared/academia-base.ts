@@ -856,18 +856,35 @@ export function bloqueoDe(minutos: number, pideVideo: number | null, leidos: num
   return { lectura, video: sinVideo === 0 ? 0 : Math.max(0, pideVideo - videoSeg), videoPide: pideVideo, sinVideo };
 }
 
+/** La lección que todavía no puede abrir (sin cuenta o sin inscripción): qué es, para decirle cómo seguir. */
+export type LeccionEnEspera = {
+  titulo: string; n: number; de: number; nivel: NivelN | null; materia: string; materiaId: string;
+  /** La primera lección de la materia, si se puede leer sin cuenta. */
+  abierta: string | null;
+  /** Lo que le falta para inscribirse en la materia: el nivel anterior, y su número. */
+  requisitos: string[];
+  nivelQueFalta: number;
+};
+
 export type LeccionVista = {
-  materia: { id: string; titulo: string };
+  /** (25-dic) Con su nivel o su especialidad: el color y el maestro son los de la materia. */
+  materia: { id: string; titulo: string; nivel: NivelN | null; especialidad: string | null };
   leccion: { id: string; titulo: string; n: number; de: number; minutos: number; base: string };
   objetivos: string[];
   paraEmpezar: string;
   bloques: BloqueVista[];
   ideaClave: string;
   paraLaVida: { texto: string; pregunta: string };
-  repaso: (PreguntaVista & { hecha: boolean })[];
+  /**
+   * `hecha`: ya la respondió bien (y si fue a la primera). `resuelta`: su respuesta con la explicación, para estudiarla
+   * cuando vuelve a la lección (solo de las que ya respondió bien).
+   */
+  repaso: (PreguntaVista & { hecha: boolean; primera: boolean; resuelta: { correcta: string; explica: string; ref: string } | null })[];
   progreso: { completada: boolean; reflexion: string } | null;
+  /** La lección de antes y la que sigue en la materia, y cómo se llaman. */
   anterior: string | null;
   siguiente: string | null;
+  vecinas: { anterior: string | null; siguiente: string | null };
   publica: boolean;
   conSesion: boolean;
   /** Inscrito en la academia (ficha y matrícula). */
@@ -882,7 +899,8 @@ export type LeccionVista = {
   narracion: NarracionVista | null;
 };
 
-export type RespuestaRepaso = { bien: boolean; correcta: string; explica: string; ref: string; todas: boolean };
+/** `primera`: la acertó sin haber fallado antes (null cuando no se guarda: sin inscripción o en la vista docente). */
+export type RespuestaRepaso = { bien: boolean; correcta: string; explica: string; ref: string; todas: boolean; primera: boolean | null };
 
 /** Una idea de la clave de corrección, como se le devuelve al alumno (sin sus formas aceptadas). */
 /** Una idea de la clave: la dijo (`ok`), la dijo a medias (`medio`, vale la mitad: se ve en amarillo) o no. */

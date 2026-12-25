@@ -10,8 +10,8 @@ import { pool } from "./db";
 import { pesosDeAlumno } from "./academia-practicas-nota";
 import {
   miniPruebasDe, NOMBRE_COMPONENTE, PACTOS, SUFICIENCIA,
-  ESPECIALIDADES, ETAPAS, NIVELES, leccionPorId, leccionPublica, materiaPorId, medallaDe, puedeRevisar, puntajeVersiculo, requisitosMateria,
-  type AcademiaEstado, type BloqueVista, type LeccionVista, type MateriaDef, type MateriaDetalle, type MateriaResumen, type RespuestaRepaso,
+  ESPECIALIDADES, ETAPAS, NIVELES, leccionPorId, leccionPublica, materiaPorId, medallaDe, nivelQuePide, puedeRevisar, puntajeVersiculo, requisitosMateria,
+  type AcademiaEstado, type BloqueVista, type LeccionEnEspera, type LeccionVista, type MateriaDef, type MateriaDetalle, type MateriaResumen, type RespuestaRepaso,
   bloqueoDe, segundosDeLectura, videoQuePide, type BloqueoRepaso,
 } from "@shared/academia";
 import { BANCOS, CONTENIDO } from "./academia/index";
@@ -373,17 +373,26 @@ export function registerAcademiaRoutes(app: Express) {
       if (!l || !contenido || !l.materia.disponible) return res.status(404).json({ message: "Esa lección todavía no está disponible." });
       const publica = leccionPublica(id);
       const userId = acceso.userId;
-      if (!userId && !publica) return res.status(401).json({ message: "Entra con tu cuenta para seguir con esta lección." });
+      const primera = l.materia.lecciones[0]?.id;
+      const leccion: LeccionEnEspera = {
+        titulo: l.leccion.titulo, n: l.indice + 1, de: l.materia.lecciones.length, nivel: l.materia.nivel ?? null, materia: l.materia.titulo, materiaId: l.materia.id,
+        abierta: primera && leccionPublica(primera) ? primera : null,
+        requisitos: [],
+        nivelQueFalta: nivelQuePide(l.materia),
+      };
+      if (!userId && !publica) return res.status(401).json({ message: "Entra con tu cuenta para seguir con esta lección.", leccion });
       // Las lecciones (salvo la primera, pública) piden la inscripción en la academia y en la materia. La Dirección
       // académica y los profesores las leen sin inscribirse, sin guardar nada (vista docente).
       const [matriculado, inscrita] = userId ? await Promise.all([estaInscrito(userId), inscritaEnMateria(userId, l.materia.id).then(Boolean)]) : [false, false];
       const docente = !publica && !!userId && !(matriculado && inscrita) && puedeRevisar(acceso.role);
       if (!publica && !(matriculado && inscrita) && !docente) {
+        if (userId && matriculado) leccion.requisitos = requisitosMateria(l.materia, await nivelesCompletos(userId));
         return res.status(409).json({
           message: matriculado ? `Esta lección es de «${l.materia.titulo}». ${MENSAJE_MATERIA}` : MENSAJE_INSCRIPCION,
           inscripcion: matriculado,
           materia: inscrita,
           materiaId: l.materia.id,
+          leccion,
         });
       }
       let fila: FilaLeccion | undefined;
@@ -412,10 +421,22 @@ export function registerAcademiaRoutes(app: Express) {
       );
       const banco = BANCOS.get(l.materia.id);
       const preguntasRepaso = banco?.repaso[id] ?? [];
-      const repaso = preguntasRepaso.map((p, i) => ({ id: p.id, texto: p.texto, opciones: opcionesRepaso(p, userId, i, id, preguntasRepaso.length), hecha: !!fila?.repaso?.[p.id]?.ok }));
+      const repaso = preguntasRepaso.map((p, i) => {
+        const suya = fila?.repaso?.[p.id];
+        const hecha = !!suya?.ok;
+        return {
+          id: p.id,
+          texto: p.texto,
+          opciones: opcionesRepaso(p, userId, i, id, preguntasRepaso.length),
+          hecha,
+          primera: hecha && !!suya?.primera,
+          // (25-dic) la que ya respondió bien vuelve resuelta, para estudiarla al releer la lección
+          resuelta: hecha ? { correcta: p.correcta, explica: p.explica, ref: p.ref } : null,
+        };
+      });
       const ms = l.materia.lecciones;
       const out: LeccionVista = {
-        materia: { id: l.materia.id, titulo: l.materia.titulo },
+        materia: { id: l.materia.id, titulo: l.materia.titulo, nivel: l.materia.nivel, especialidad: l.materia.especialidad ?? null },
         leccion: { id, titulo: l.leccion.titulo, n: l.indice + 1, de: ms.length, minutos, base: l.leccion.base },
         objetivos: contenido.objetivos,
         paraEmpezar: contenido.paraEmpezar,
@@ -426,6 +447,7 @@ export function registerAcademiaRoutes(app: Express) {
         progreso: fila ? { completada: !!fila.completada, reflexion: fila.reflexion ?? "" } : null,
         anterior: l.indice > 0 ? ms[l.indice - 1].id : null,
         siguiente: l.indice < ms.length - 1 ? ms[l.indice + 1].id : null,
+        vecinas: { anterior: ms[l.indice - 1]?.titulo ?? null, siguiente: ms[l.indice + 1]?.titulo ?? null },
         publica,
         conSesion: !!userId,
         matriculado,
@@ -533,6 +555,7 @@ export function registerAcademiaRoutes(app: Express) {
       }
       const bien = opciones[opcion] === p.correcta;
       let todas = false;
+      let primera: boolean | null = null;
       if (userId && (publica || inscrita)) {
         todas = await enFila(userId, async () => {
           const { rows } = await pool.query(
@@ -543,11 +566,12 @@ export function registerAcademiaRoutes(app: Express) {
           const repaso = (rows[0]?.repaso || {}) as Record<string, { primera?: boolean; ok?: boolean }>;
           const antes = repaso[p.id];
           repaso[p.id] = antes ? { primera: !!antes.primera, ok: !!antes.ok || bien } : { primera: bien, ok: bien };
+          primera = !!repaso[p.id].primera;
           await pool.query(`UPDATE academia_lecciones SET repaso = $3::jsonb WHERE user_id = $1 AND leccion_id = $2`, [userId, leccionId, JSON.stringify(repaso)]);
           return preguntas.every((q) => repaso[q.id]?.ok);
         });
       }
-      const out: RespuestaRepaso = { bien, correcta: p.correcta, explica: p.explica, ref: p.ref, todas };
+      const out: RespuestaRepaso = { bien, correcta: p.correcta, explica: p.explica, ref: p.ref, todas, primera };
       res.json(out);
     } catch (err) {
       console.error("[academia] repaso:", err);

@@ -21,20 +21,18 @@
 .campus-presentacion>p{color:#f5ecff;line-height:1.6;max-width:430px;font-size:17px}
 .campus-acciones{flex-wrap:wrap;justify-content:flex-start;gap:8px 20px;margin-top:20px;pointer-events:auto}
 .campus-ya-alumno{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#ffdfa2;font:750 15px/1.3 var(--tit);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.campus-cta{border-radius:16px;padding:14px 26px;min-height:56px;font:800 17px/1.25 var(--tit);text-decoration:none;text-align:center}
-.campus-cta{background:linear-gradient(#ffdc8c,#ffbb48);color:#392042;box-shadow:0 4px #c87226,inset 0 1px #fff6c2}
+.campus-cta{border-radius:16px;padding:14px 26px;min-height:56px;font:800 17px/1.25 var(--tit);text-decoration:none;text-align:center;background:linear-gradient(#ffdc8c,#ffbb48);color:#392042;box-shadow:0 4px #c87226,inset 0 1px #fff6c2}
 .campus-presentacion blockquote{color:#f3e8ff;font:italic 17px/1.5 Georgia,serif;margin:0 0 12px;max-width:455px}
 .campus-presentacion cite{display:inline-block;color:#ffdb99;font:700 12px var(--tit)}
 .campus-salon h2[id^=salon-],.campus-empieza h2{font:850 23px/1.25 var(--tit);letter-spacing:-.025em}
 .campus-cifras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
-.campus-cifra{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:58px;padding:7px 10px;border-radius:17px;font:750 14px/1.2 var(--tit);text-decoration:none}
+.campus-cifra{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:58px;padding:7px 10px;border-radius:17px;font:750 14px/1.2 var(--tit);text-decoration:none;background:var(--boton-fondo);color:var(--tinta);border:1px solid var(--boton-borde);box-shadow:0 4px var(--boton-canto),inset 0 2px var(--boton-luz),0 8px 15px -10px #2a163638}
 .campus-cifra>.campus-pieza{width:36px;height:auto}
 .campus-cifra strong{font:900 22px/1 var(--tit);color:var(--acento)}
-.campus-insignia{display:grid;place-items:center;width:53px;height:53px;border-radius:18px;background:linear-gradient(145deg,#9260e0,#562da6);color:#fff;grid-row:1/4;box-shadow:inset 0 -4px #29174830,inset 0 2px #fff4}
+.campus-insignia{display:grid;place-items:center;width:53px;height:53px;border-radius:18px;background:linear-gradient(145deg,#9260e0,#562da6);color:#fff;grid-row:1/4;box-shadow:inset 0 -4px #29174830,inset 0 2px #fff4;font:900 25px var(--tit);flex:none}
 .campus-nivel:nth-child(2) .campus-insignia{background:linear-gradient(145deg,#2fb69f,#0d7168)}
 .campus-portada .campus-nivel{border-radius:21px;background:var(--papel);border:1px solid var(--trazo);box-shadow:var(--sombra)}
 .campus-nivel>button[aria-expanded=true]{background:linear-gradient(115deg,var(--lila),transparent)}
-.campus-insignia{font:900 25px var(--tit);flex:none}
 .campus-portada #metodo ol>li{border-radius:22px;box-shadow:var(--sombra);background:var(--papel)}
 .campus-portada #metodo ol>li>.data-label{margin-top:12px}
 .campus-portada #especialidades>div>button{min-height:46px;height:auto;text-wrap:wrap;border-radius:14px}
@@ -144,10 +142,6 @@ html:has(.campus-tour[open]){overflow:hidden}
 }
 .campus-pieza{flex:none;display:block;filter:drop-shadow(0 3px 3px #2c103326)}
 .campus-dibujo{filter:drop-shadow(0 2px 1px #331f493d);transform-origin:center}
-.campus-cifra{
- background:var(--boton-fondo);color:var(--tinta);border:1px solid var(--boton-borde);
- box-shadow:0 4px var(--boton-canto),inset 0 2px var(--boton-luz),0 8px 15px -10px #2a163638;
-}
 @media(hover:hover){
  .campus-cifra:hover{border-color:var(--acento);background:var(--boton-activo)}
 }

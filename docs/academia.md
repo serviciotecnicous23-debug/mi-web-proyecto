@@ -946,7 +946,7 @@ estabas, sino que a veces te manda al inicio»):**
   resultado van con `irDesdeCapa` (la página nueva toma el lugar de la entrada de la práctica).
 - Una página de paso (la práctica del día, la misión) sale con `salirA(destino)`: vuelve a la página de antes si es ese
   destino (donde estaba); y si se llega a ella con atrás o adelante, no abre sola otra práctica (`llegoVolviendo`).
-- La lección recuerda en el aparato hasta dónde se leyó y, al abrirla otra vez, ofrece «Seguir donde ibas»
+- La lección recuerda en el aparato hasta dónde se leyó y, al abrirla otra vez, su portada ofrece «Seguir donde ibas»
   (`components/academia/seguir-donde-ibas.tsx`).
 
 **Archivos:**

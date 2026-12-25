@@ -92,7 +92,7 @@ function EscenaGuia({
   const nombre = ELENCO[anfitrion].nombre;
   const figuraA = <Actor id={anfitrion} alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado={estadoA} reaccion={gestoA} hablando={habla} etiqueta={nombre} />;
   return (
-    <div className="ac-escena relative mb-5 font-ac-ui" style={{ height: alto }} data-testid={testId}>
+    <div className="ac-escena relative font-ac-ui" style={{ height: alto }} data-testid={testId}>
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
       <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
         {alTocar ? (
@@ -189,7 +189,7 @@ export function GuiaFinLeccion({ activo, materia }: { activo: boolean; materia?:
   }, [activo, fiesta]);
   if (!activo) return null;
   return (
-    <div ref={caja} className="mt-6">
+    <div ref={caja}>
       <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA="atento" estadoC="atento" gestoA={fiesta} gestoC={fiesta} habla={!!fiesta} testId="guia-fin">
         <Globo texto={texto} k={0} angosto={!!companero} />
       </EscenaGuia>

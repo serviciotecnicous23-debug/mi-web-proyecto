@@ -1,8 +1,7 @@
 // «Seguir donde ibas» en la lección (9-dic-2026, Luis: «Cuando vuelves atrás no precisamente retomas donde estabas»).
 // Cada lección recuerda en este aparato hasta dónde se leyó. Al abrirla otra vez (no al volver a ella, que ya queda
-// donde estaba: lib/navegacion.ts), un botón arriba lleva a ese lugar.
-import { useEffect, useState } from "react";
-import { ArrowDown } from "lucide-react";
+// donde estaba: lib/navegacion.ts), la portada ofrece ir a ese lugar.
+import { useCallback, useEffect, useState } from "react";
 import { llegoVolviendo } from "@/lib/navegacion";
 
 const clave = (id: string) => `aaf-leccion-lugar:${id}`;
@@ -12,13 +11,14 @@ const DIAS = 45;
 const suave = (): ScrollBehavior =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? ("instant" as ScrollBehavior) : "smooth";
 
-export function SeguirDondeIbas({ leccionId, listo }: { leccionId: string; /** La lección ya se ve entera. */ listo: boolean }) {
+/** Lleva hasta donde quedó la lectura, o null si no quedó ninguna a medias. `listo`: la lección ya se ve entera. */
+export function useSeguirDondeIbas(leccionId: string | undefined, listo: boolean): (() => void) | null {
   const [destino, setDestino] = useState<number | null>(null);
 
   // al abrirla: ¿quedó un lugar para seguir? (lejos del principio y del final)
   useEffect(() => {
     setDestino(null);
-    if (!listo || llegoVolviendo()) return;
+    if (!leccionId || !listo || llegoVolviendo()) return;
     try {
       const g = JSON.parse(localStorage.getItem(clave(leccionId)) || "null");
       if (!g || typeof g.y !== "number" || Date.now() - Number(g.t) > DIAS * 86_400_000) return;
@@ -32,7 +32,7 @@ export function SeguirDondeIbas({ leccionId, listo }: { leccionId: string; /** L
 
   // guarda hasta dónde se lee (después de leer el lugar de antes)
   useEffect(() => {
-    if (!listo) return;
+    if (!leccionId || !listo) return;
     let t = 0;
     // el primer momento no cuenta: la página recién se acomoda (sube al principio)
     const desde = Date.now();
@@ -54,20 +54,10 @@ export function SeguirDondeIbas({ leccionId, listo }: { leccionId: string; /** L
     };
   }, [leccionId, listo]);
 
-  if (destino == null) return null;
-  // va arriba, debajo de «Volver» (se ve apenas se abre la lección y no tapa el botón del cuaderno)
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        window.scrollTo({ top: destino, behavior: suave() });
-        setDestino(null);
-      }}
-      className="ac-btn ac-btn-fuego mt-3 flex w-fit min-h-[46px] px-5 whitespace-nowrap"
-      data-testid="seguir-donde-ibas"
-    >
-      <ArrowDown className="w-5 h-5" aria-hidden="true" />
-      Seguir donde ibas
-    </button>
-  );
+  const ir = useCallback(() => {
+    if (destino == null) return;
+    window.scrollTo({ top: destino, behavior: suave() });
+    setDestino(null);
+  }, [destino]);
+  return destino == null ? null : ir;
 }

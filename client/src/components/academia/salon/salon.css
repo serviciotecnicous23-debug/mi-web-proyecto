@@ -93,6 +93,7 @@
 .sa-tramos{display:flex;align-items:center;gap:4px;margin-top:13px}
 .sa-tramos>i{flex:1;height:7px;border-radius:9px;background:color-mix(in oklab,var(--niv) 20%,var(--ac-sup-2))}
 .sa-tramos>i[data-si]{background:var(--niv)}
+.sa-tramos>i[data-sigue]{background:linear-gradient(90deg,color-mix(in oklab,var(--niv) 66%,var(--ac-sup-2)) 36%,color-mix(in oklab,var(--niv) 20%,var(--ac-sup-2)) 36%)}
 .sa-tramos>span{margin-left:6px;flex:none;font:700 12.5px/1.3 var(--sa-ui);font-variant-numeric:tabular-nums}
 .sa-portada .sa-tramos>i{background:#ffffff3d}
 .sa-portada .sa-tramos>i[data-si]{background:linear-gradient(90deg,var(--oro-1),#ffbe3d)}
