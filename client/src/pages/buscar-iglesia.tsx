@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { loginUrl } from "@/lib/login-redirect";
+import { contiene } from "@shared/buscar-texto";
 
 export default function BuscarIglesiaPage() {
   const { user } = useAuth();
@@ -50,11 +51,7 @@ export default function BuscarIglesiaPage() {
     },
   });
 
-  const filtered = churches?.filter((c: any) =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.city?.toLowerCase().includes(search.toLowerCase()) ||
-    c.country?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = churches?.filter((c: any) => contiene(search, c.name, c.city, c.country));
 
   return (
     <Layout>

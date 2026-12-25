@@ -20,6 +20,7 @@ import { Link } from "wouter";
 import { Settings, Pencil, Trash2, Plus, Loader2, Save, Users, Search, Flame } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { isAdminRole } from "@/lib/utils";
+import { contiene } from "@shared/buscar-texto";
 
 const emptyForm = { name: "", role: "", description: "", verse: "", initials: "", userId: null as number | null };
 
@@ -51,8 +52,7 @@ export default function Equipo() {
     if (editingMember?.userId === u.id) return true;
     if (existingUserIds.has(u.id)) return false;
     if (!userSearch.trim()) return false;
-    const q = userSearch.toLowerCase();
-    return (u.displayName || "").toLowerCase().includes(q) || u.username.toLowerCase().includes(q);
+    return contiene(userSearch, u.displayName, u.username);
   });
 
   const createMutation = useMutation({

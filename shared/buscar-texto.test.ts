@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contieneAlguno, contieneTodos, marcar, normalizar, terminos } from "./buscar-texto";
+import { contiene, contieneAlguno, contieneTodos, marcar, normalizar, terminos } from "./buscar-texto";
 
 test("normalizar quita tildes y mayúsculas", () => {
   assert.equal(normalizar("Oración y Ayuno"), "oracion y ayuno");
@@ -58,4 +58,14 @@ test("marcar respeta el texto original con sus tildes", () => {
   const p = marcar("✝️ Cruz 🙏 cruz", ["cruz"]);
   assert.equal(p.map((x) => x.t).join(""), "✝️ Cruz 🙏 cruz");
   assert.deepEqual(p.filter((x) => x.m).map((x) => x.t), ["Cruz", "cruz"]);
+});
+
+test("contiene: sin tildes, sin mayúsculas y en cualquiera de los textos", () => {
+  assert.ok(contiene("jose", "José Pérez"));
+  assert.ok(contiene("PEREZ", null, "José Pérez"));
+  assert.ok(contiene("Oración", "oracion por la familia"));
+  assert.ok(contiene("  ana ", undefined, "", "Ana María"));
+  assert.ok(contiene("", "lo que sea"), "sin nada escrito salen todos");
+  assert.ok(!contiene("luis", "José Pérez", null, undefined));
+  assert.ok(!contiene("x"), "sin textos no hay nada que encontrar");
 });

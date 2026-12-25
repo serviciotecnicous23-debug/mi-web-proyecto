@@ -1,3 +1,4 @@
+import { contiene } from "@shared/buscar-texto";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, MessageCircle, Search, UserPlus } from "lucide-react";
@@ -74,14 +75,14 @@ export function ConversationList({
   });
 
   const filtered = useMemo(
-    () => (q ? conversations.filter((c) => `${c.user.displayName || ""} ${c.user.username}`.toLowerCase().includes(q)) : conversations),
+    () => (q ? conversations.filter((c) => contiene(q, `${c.user.displayName || ""} ${c.user.username}`)) : conversations),
     [conversations, q],
   );
   const withChat = new Set(conversations.map((c) => c.user.id));
   const friendUsers: ChatUser[] = friends
     .map((f: any) => f.friend)
     .filter((u: any) => u && !withChat.has(u.id))
-    .filter((u: any) => !q || `${u.displayName || ""} ${u.username}`.toLowerCase().includes(q));
+    .filter((u: any) => contiene(q, `${u.displayName || ""} ${u.username}`));
   const found: ChatUser[] = (searchResults as any[])
     .filter((u) => u.friendshipStatus === "accepted" && !withChat.has(u.id) && !friendUsers.some((f) => f.id === u.id));
 

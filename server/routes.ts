@@ -55,6 +55,7 @@ import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
 import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
+import { contiene } from "@shared/buscar-texto";
 import { z } from "zod";
 import session from "express-session";
 import passport from "passport";
@@ -566,7 +567,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         description?: string;
         url: string;
       }> = [];
-      const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
       // esta ruta se registra antes que las sesiones: puede no saber quién pregunta
       const conSesion = typeof (req as any).isAuthenticated === "function" && req.isAuthenticated();
@@ -574,12 +574,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // Las materias de la academia abierta (primero, para que no las corte el límite)
       try {
         if (await academiaAbierta()) {
-          const nq = sinTildes(q);
           const lugar = new Map(ESPECIALIDADES_ACADEMIA.flatMap((e) => e.materias.map((m) => [m.id, e.nombre] as const)));
           todasLasMaterias()
             .map((m, i) => ({ m, i }))
-            .filter(({ m }) => m.disponible && (sinTildes(m.titulo).includes(nq) || sinTildes(m.resumen ?? "").includes(nq)))
-            .sort((a, b) => Number(sinTildes(b.m.titulo).includes(nq)) - Number(sinTildes(a.m.titulo).includes(nq)))
+            .filter(({ m }) => m.disponible && contiene(q, m.titulo, m.resumen))
+            .sort((a, b) => Number(contiene(q, b.m.titulo)) - Number(contiene(q, a.m.titulo)))
             .slice(0, 5)
             .forEach(({ m, i }) =>
               results.push({
@@ -600,10 +599,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const courses = await storage.listActiveCourses();
         courses
           .filter(
-            (c: any) =>
-              c.title?.toLowerCase().includes(q) ||
-              c.description?.toLowerCase().includes(q) ||
-              c.category?.toLowerCase().includes(q)
+            (c: any) => contiene(q, c.title, c.description, c.category)
           )
           .slice(0, 5)
           .forEach((c: any) =>
@@ -622,10 +618,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const events = await storage.listPublishedEvents();
         events
           .filter(
-            (e: any) =>
-              e.title?.toLowerCase().includes(q) ||
-              e.description?.toLowerCase().includes(q) ||
-              e.location?.toLowerCase().includes(q)
+            (e: any) => contiene(q, e.title, e.description, e.location)
           )
           .slice(0, 5)
           .forEach((e: any) =>
@@ -678,9 +671,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const posts = await storage.listMemberPosts();
         posts
           .filter(
-            (p: any) =>
-              p.content?.toLowerCase().includes(q) ||
-              p.title?.toLowerCase().includes(q)
+            (p: any) => contiene(q, p.content, p.title)
           )
           .slice(0, 3)
           .forEach((p: any) =>
