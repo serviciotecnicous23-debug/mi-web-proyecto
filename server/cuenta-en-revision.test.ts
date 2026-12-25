@@ -102,6 +102,7 @@ test("fuera de la academia, solo puede escribir lo de su cuenta y lo de un visit
     "POST /api/upload/avatar",
     "POST /api/users/change-password",
     "POST /api/verify-email",
+    "POST /api/visita",
     "PUT /api/juegos/:slug/partida",
   ]);
 });

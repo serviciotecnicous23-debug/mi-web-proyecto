@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/react";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { IdiomaProvider, pedirCatalogo } from "@/idioma/contexto";
 import { AvisoIdioma } from "@/components/AvisoIdioma";
+import { ContarVisita } from "@/components/contar-visita";
 import { RadioDock } from "@/components/RadioDock";
 import { AppStatus } from "@/components/AppStatus";
 import { MobileTabBar } from "@/components/MobileTabBar";
@@ -387,6 +388,7 @@ function App() {
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
             <CatalogosDeLaRuta />
+            <ContarVisita />
             <Toaster />
             <GlassCursor />
             <PageTransition>

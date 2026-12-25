@@ -76,6 +76,8 @@ import { uploadFile, isOwnFileUrl } from "./file-storage";
 import { registerMediaRoutes, registerFileServing, handleFileUpload } from "./media-routes";
 import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured } from "./email";
 import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
+import { registerAdminResumenRoutes } from "./admin-resumen";
+import { registerVisitasRoutes } from "./visitas";
 import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload } from "./push";
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
@@ -3152,6 +3154,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerAcademiaRoutes(app);
   // Los correos listos: la Administración le escribe a cada persona con el enlace de lo que le toca (server/correos.ts)
   registerCorreosRoutes(app);
+  // El inicio del panel de administración: cómo va todo, lo último que pasó y lo que viene (server/admin-resumen.ts)
+  registerAdminResumenRoutes(app);
+  // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
+  registerVisitasRoutes(app);
   // Lo que se escucha en el carro (CarPlay y Android Auto) desde la app del ministerio (server/carro.ts).
   registerCarroRoutes(app);
   // El cuaderno de apuntes: el mismo en la academia y en la Biblioteca (server/cuaderno.ts).

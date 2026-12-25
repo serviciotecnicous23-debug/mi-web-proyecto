@@ -61,6 +61,7 @@ export const PERMITIDO_EN_REVISION: readonly Permiso[] = [
   { ruta: /^\/api\/upload\/file$/, porque: "la foto de su carné", soloSi: (carpeta) => carpeta === "academia" },
   // lo mismo que un visitante, o que no le da ninguna función
   { ruta: /^\/api\/contact$/, porque: "escribir al ministerio" },
+  { ruta: /^\/api\/visita$/, porque: "contar que abrió una página (server/visitas.ts)" },
   { ruta: /^\/api\/link-previews$/, porque: "ver la vista previa de un enlace (solo lee)" },
   { ruta: /^\/api\/reports$/, porque: "denunciar un contenido" },
   { ruta: /^\/api\/(donations|stripe)\//, porque: "dar una ofrenda" },

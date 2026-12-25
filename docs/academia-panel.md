@@ -230,8 +230,8 @@ Luis revisa el panel en el teléfono. Así se veía el panel general (`/admin`) 
 
 Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
-- **Se abre en «Inicio».** Arriba va «Lo que te toca», con lo que espera a la Administración: cuentas nuevas, inscripciones a cursos, obreros que piden enseñar, mensajes sin leer y denuncias. Cada cosa se resuelve con un toque. Debajo van las cifras pequeñas, y cada una lleva a su lista.
-- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes y Miembros; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos y Textos de la web; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`), como antes, y el aviso de la campana sigue abriendo Denuncias.
+- **Se abre en «Inicio»**, rehecho el 25-dic: ver «El inicio del panel general», más abajo.
+- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes y Miembros; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos y Textos de la web; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
 - **En el teléfono, Miembros es una lista de renglones** (24-dic, `miembros-telefono.tsx`): la foto, el nombre, el rol y por dónde va en la academia, con el sobre para escribirle. Al tocar el renglón se abre lo demás: «Ver todo», «Correo», «Desactivar» o «Activar», «Eliminar», su rol, y su cargo y su país. Arriba, las fichas con cuántas personas van en cada paso filtran la lista. Con 29 cuentas pasó de unas 15 pantallas a cuatro y media. En la computadora sigue la tabla.
 - **Solicitudes** va en tarjetas con lo que cada persona pide ser y los botones de aprobar y rechazar a la vista.
 - **Los colores del panel general** para las piezas `pa-` están en `client/src/components/admin/personas.css` (`.pa-sitio`), junto con lo que solo tienen las cuentas (clases `ps-`): su rol, sus acciones y la ventana de cada persona.
@@ -239,6 +239,21 @@ Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 - **Cursos:** primero van los cursos con inscripciones esperando. Al entrar, el primero de ellos se abre solo y la pantalla baja hasta sus botones de aprobar o rechazar.
 - **Borrar un curso que ya tiene alumnos aprobados o certificados solo lo desactiva**, para guardar sus notas y certificados. Eso ya era así, pero el aviso decía «Curso eliminado» aunque el curso seguía en la lista. Ahora el servidor dice qué pasó y el aviso dice «Curso desactivado».
 - **El «ojito» de un miembro** (`ventana-miembro.tsx`) se abre a pantalla completa en el teléfono y al lado de la lista en la computadora: quién es y cómo está su cuenta, cómo hablarle, su perfil en la academia, los correos listos, sus datos y lo que ha hecho en la web. El botón atrás la cierra. Los mensajes de contacto tienen un botón «Marcar leído» con nombre.
+
+### El inicio del panel general (25-dic)
+
+Luis pidió «más cosas y más herramientas» en el panel: «lo veo ahora como más vacío». El inicio (`client/src/components/admin/inicio/`, clases `ig-`) tiene ahora, de arriba abajo:
+
+1. **El saludo**, con lo que pasó en los últimos 7 días y cuántas cosas esperan.
+2. **El buscador del panel:** una persona (por nombre, usuario, correo, teléfono o cargo), un curso, un evento, un mensaje de contacto o una parte del panel. La tecla «/» lleva a él; se maneja con las flechas, Enter y Escape. Las reglas están en `client/src/lib/buscar-panel.ts`.
+3. **«Lo que te toca»** y **las herramientas** de un toque: crear un evento o un curso, escribir correos, poner un anuncio, salir en vivo, ver miembros, ofrendas y reportes.
+4. **«Cómo va el ministerio»:** ocho medidas (cuentas nuevas, cuántas personas participaron, visitas, inscritos, lecciones, materias aprobadas, comunidad y oración) en 7 días, 30 días, 3 meses o 1 año, cada una con su cambio frente al periodo de antes. Al tocar una, el gráfico muestra la suya; sus números están también en una tabla.
+5. **«Lo último que pasó»** en toda la web, por clases, y **«Lo que viene»** en los próximos 60 días (eventos, clases, reuniones de oración y de los grupos). De una petición de oración nunca se copia lo que dice; si es anónima, sale «Alguien».
+6. **«El camino de cada persona»** (el mismo de Correos), **cuándo participan** (día y hora de Texas), **qué visitan**, **de dónde son** y **cómo está la web** (versión, base de datos, correo, avisos al teléfono y archivos).
+
+Lo sirve `server/admin-resumen.ts` (`GET /api/admin/resumen?dias=` y `GET /api/admin/inicio`), solo para la Administración; las reglas de los periodos y de las comparaciones están en `shared/admin-resumen.ts`. El porcentaje de cambio solo se dice cuando antes hubo 20 o más; si no, la diferencia.
+
+**Las visitas** (`shared/visitas.ts`, `server/visitas.ts`): la web cuenta cuántas personas entran cada día a cada parte, sin guardar quiénes son. La marca del día queda en el navegador de cada persona y al servidor solo llega «es la primera vez de hoy». No cuentan los robots, los paneles ni lo que mira la propia Administración. De quien tiene cuenta se guarda, aparte, el día en que entró (`visitas_miembros`), durante un año: solo lo ve la Administración y se borra con la cuenta. La página de privacidad lo dice.
 
 ## El plan por partes
 

@@ -19,6 +19,7 @@ import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
 import { CORREOS_SQL } from "./correos";
+import { VISITAS_SQL } from "./visitas";
 import { BIBLIA_SQL } from "./bible";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
@@ -1185,6 +1186,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(CORREOS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (correos): ${err?.message}`);
+    }
+    try {
+      // Las visitas de la web por día y parte, y el día en que entró cada persona con cuenta
+      await pool.query(VISITAS_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (visitas): ${err?.message}`);
     }
     // Puntajes de los juegos (una fila por persona y juego).
     try {

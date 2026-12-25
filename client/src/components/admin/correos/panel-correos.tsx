@@ -4,18 +4,18 @@
 // administración de la academia. Las reglas están en shared/correos.ts.
 import { useMemo, useState } from "react";
 import {
-  AlertTriangle, BookMarked, CheckCircle2, ChevronDown, Clock, GraduationCap, ListChecks, Loader2, Mail, MailCheck, MailX, PartyPopper, RefreshCw, Route, Search, Send, UserPlus, UserRound, Users,
-  type LucideIcon,
+  ChevronDown, Clock, Loader2, Mail, MailCheck, MailX, PartyPopper, RefreshCw, Search, Send, UserRound, Users,
 } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
-  GRUPOS_CORREO, caminoDe, personasDelGrupo, plantillaDe, porEnvio, repartir,
+  GRUPOS_CORREO, personasDelGrupo, plantillaDe, porEnvio, repartir,
   type EnvioCorreos, type GrupoCorreo, type PersonaCorreo,
 } from "@shared/correos";
 import { useCorreos, useHistorialCorreos, useReintentar } from "./api-correos";
+import { Camino } from "./camino";
 import { useCorreoListo, type EscribirCorreo } from "./correo-listo";
 import { ASPECTO_ETAPA, ChipEtapa, CorreoSinConectar, cuandoFue, EstadoEnvio, FotoPersona, type PasoPersona } from "./piezas";
 
@@ -61,40 +61,6 @@ export function PanelCorreos() {
       </div>
       {ventana}
     </div>
-  );
-}
-
-const ICONO_PASO: Record<string, LucideIcon> = { cuenta: UserPlus, inscrita: GraduationCap, materia: BookMarked, empezo: ListChecks, aprobo: CheckCircle2 };
-
-/** Cuántas personas llegan a cada paso; el paso en que se queda más gente va marcado. */
-function Camino({ personas }: { personas: PersonaCorreo[] }) {
-  const pasos = useMemo(() => caminoDe(personas), [personas]);
-  const faltan = pasos.map((x, i) => (i ? pasos[i - 1].n - x.n : 0));
-  const mayor = Math.max(...faltan);
-  return (
-    <section className="ps-tarjeta" aria-label="El camino de cada persona" data-testid="correos-camino">
-      <TituloCuenta icono={Route}>El camino de cada persona</TituloCuenta>
-      <ol className="ps-pasos -my-1">
-        {pasos.map((x, i) => {
-          const Icono = ICONO_PASO[x.id] ?? CheckCircle2;
-          const marcado = faltan[i] === mayor && pasos[0].n > 3;
-          return (
-            <li key={x.id} data-paso={x.id} data-n={x.n}>
-              <i aria-hidden="true"><Icono /></i>
-              <b>{x.texto}</b>
-              <em>{x.n}{i > 0 && <small>{`${x.pct} %`}</small>}</em>
-              <span className="pa-barra" aria-hidden="true"><span style={{ width: `${x.pct}%`, minWidth: x.n ? 6 : 0 }} /></span>
-              {faltan[i] > 0 && (
-                <span className="ps-quedaron" data-tono={marcado ? "mirar" : undefined}>
-                  {marcado && <AlertTriangle aria-hidden="true" />}
-                  {`${faltan[i] === 1 ? "1 se quedó" : `${faltan[i]} se quedaron`} antes de este paso${marcado ? ": es donde más se quedan" : ""}`}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 

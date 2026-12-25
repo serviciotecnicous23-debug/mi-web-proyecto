@@ -14,7 +14,7 @@ import {
   useUpdateUserInfo, useWhatsappLink, useUpdateWhatsappLink,
   useLiveStreamConfig, useUpdateLiveStream,
 } from "@/hooks/use-users";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Layout } from "@/components/layout";
 import { TarjetaAcademiaPanel } from "@/components/academia/entrada-panel";
 import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components/admin/alianzas-fichas";
@@ -28,7 +28,7 @@ import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
 import { EtapaDe, type PasoPersona } from "@/components/admin/correos/piezas";
 import { MiembrosTelefono } from "@/components/admin/miembros-telefono";
-import { FotoDeCuenta, RolDe } from "@/components/admin/personas-piezas";
+import { FotoDeCuenta, RolDe, type CuentaPanel } from "@/components/admin/personas-piezas";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
 import { NOMBRE_ETAPA, type EtapaPersona } from "@shared/correos";
 import { isAdminRole } from "@/lib/utils";
@@ -67,7 +67,11 @@ import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
 import { contiene } from "@shared/buscar-texto";
-import { CifrasGenerales, LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
+import { LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
+import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
+import { useEncontrables } from "@/components/admin/inicio/encontrables";
+import type { ClaseResultado } from "@/lib/buscar-panel";
+import type { Hecho } from "@shared/admin-resumen";
 
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
@@ -720,10 +724,9 @@ export default function AdminDashboard() {
     enabled: !!user && rolAcademia(user.role) === "direccion",
     retry: false,
   });
-  // /admin?tab=denuncias (el aviso de la campana) abre directo en Denuncias.
-  const tabDeLaUrl = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tab") : null;
-  // la pestaña que eligió quien mira (null: la que corresponde al abrir, según la dirección o si hay solicitudes)
-  const [pestana, setPestana] = useState<string | null>(null);
+  // La parte que se ve la dice la dirección (/admin?tab=denuncias, como el aviso de la campana): así el botón de atrás
+  // vuelve a la parte de antes.
+  const tabDeLaUrl = new URLSearchParams(useSearch()).get("tab");
   // (24-dic) los correos listos: por dónde va cada persona en la academia y la ventana para escribirle
   const { escribir, ventana: ventanaCorreo } = useCorreoListo();
   const esTelefono = useIsMobile();
@@ -736,7 +739,7 @@ export default function AdminDashboard() {
   const [editingUserInfo, setEditingUserInfo] = useState<number | null>(null);
   const [userInfoForm, setUserInfoForm] = useState({ cargo: "", country: "" });
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(pestana ?? tabDeLaUrl ?? "")));
+  const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(tabDeLaUrl ?? "")));
   const [whatsappLinkEdit, setWhatsappLinkEdit] = useState(false);
   const [whatsappLinkValue, setWhatsappLinkValue] = useState("");
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
@@ -757,6 +760,8 @@ export default function AdminDashboard() {
     enrollmentStatus: "open", enrollmentOpenDate: "", enrollmentCloseDate: "",
   });
 
+  const encontrables = useEncontrables({ personas: users as CuentaPanel[] | undefined, cursos: allCourses, eventos: allEvents, mensajes: contactMessages });
+
   useEffect(() => {
     if (!isLoading && (!user || !isAdminRole(user.role))) {
       setLocation("/");
@@ -776,23 +781,22 @@ export default function AdminDashboard() {
   // las cuentas en revisión: solo pueden estudiar en la academia hasta que la Administración las apruebe (24-dic)
   const pendingUsers = users?.filter((u: any) => u.pendienteRevision) || [];
   // se abre en el inicio (o en la parte que diga ?tab=, como el aviso de la campana de las denuncias)
-  const pestanaActual = pestana ?? (tabDeLaUrl && (PARTES as string[]).includes(tabDeLaUrl) ? tabDeLaUrl : "inicio");
-  /** Ir a una parte del panel (o al inicio); queda en la dirección para poder volver o compartirla. */
-  const irAPestana = (t: string) => {
-    setPestana(t);
-    let destino = "admin-pestanas";
+  const pestanaActual = tabDeLaUrl && (PARTES as string[]).includes(tabDeLaUrl) ? tabDeLaUrl : "inicio";
+  /** Ir a una parte del panel (o al inicio), hasta `lugar` si se pide. */
+  const irAPestana = (t: string, lugar?: string) => {
+    let destino = lugar ?? "admin-pestanas";
     // en Cursos, si hay inscripciones esperando, se abre el primer curso que las tiene y se va directo a él
-    if (t === "courses" && expandedCourse == null) {
+    if (t === "courses" && !lugar && expandedCourse == null) {
       const conPendientes = allCourses?.find((c: any) => (c.pendingCount || 0) > 0);
       if (conPendientes) {
         setExpandedCourse(conPendientes.id);
         destino = `curso-${conPendientes.id}`;
       }
     }
-    window.history.replaceState(null, "", t === "inicio" ? window.location.pathname : `${window.location.pathname}?tab=${t}`);
+    const url = t === "inicio" ? "/admin" : `/admin?tab=${t}`;
+    if (url !== window.location.pathname + window.location.search) setLocation(url);
     window.setTimeout(() => document.getElementById(destino)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
-  const activeUsers = users?.filter((u: any) => u.isActive) || [];
   const unreadMessages = contactMessages?.filter((m: any) => !m.isRead) || [];
   const obreros = users?.filter((u: any) => u.isActive && !u.pendienteRevision) || [];
   // lo que espera en cada parte (los números de la fila de secciones y de «Lo que te toca»)
@@ -811,6 +815,38 @@ export default function AdminDashboard() {
   const filteredUsers = users?.filter((u: any) => cumpleEtapa(u.id)).filter(
     (u: any) => contiene(search, u.username, u.displayName, u.email, u.phone)
   );
+
+  /** Las herramientas del inicio: cada una abre lo suyo. */
+  function hacer(a: Accion) {
+    if (a === "evento") openNewEventDialog();
+    else if (a === "curso") openNewCourseDialog();
+    else if (a === "anuncio") {
+      openContentEditor("anuncio_general");
+      irAPestana("content");
+    } else if (a === "finanzas" || a === "reportes") setLocation(`/${a}`);
+    else irAPestana(a === "en-vivo" ? "live" : a === "miembros" ? "users" : "correos");
+  }
+  /** Lo que se eligió en el buscador del inicio. */
+  function abrirEncontrado(clase: ClaseResultado, id: string) {
+    if (clase === "persona") setSelectedUserId(Number(id));
+    else if (clase === "curso") {
+      setExpandedCourse(Number(id));
+      irAPestana("courses", `curso-${id}`);
+    } else if (clase === "evento") {
+      const evento = allEvents?.find((e: EventType) => e.id === Number(id));
+      irAPestana("events");
+      if (evento) openEditEventDialog(evento);
+    } else if (clase === "mensaje") irAPestana("messages");
+    else if (id.startsWith("/")) setLocation(id);
+    else irAPestana(id);
+  }
+  /** Lo último que pasó: la persona abre su ficha; un mensaje o una iglesia, su solicitud. */
+  function abrirHecho(h: Hecho) {
+    if (h.tipo === "mensaje") irAPestana("messages");
+    else if (h.tipo === "iglesia") irAPestana("alliance");
+    else if (h.userId != null) setSelectedUserId(h.userId);
+    else if (h.tipo === "oracion") setLocation("/oracion");
+  }
 
   function openNewEventDialog() {
     setEditingEvent(null);
@@ -912,20 +948,16 @@ export default function AdminDashboard() {
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 pb-28 sm:py-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 sm:mb-8 gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-admin-title">Administración</h1>
-            <p className="hidden sm:block text-muted-foreground mt-1">Lo que te toca, las personas, los cursos, la comunidad, la web y la radio del ministerio.</p>
-          </div>
+        <div className="mb-3 sm:mb-5">
+          <h1 className="text-2xl sm:text-3xl font-bold" data-testid="text-admin-title">Administración</h1>
+          <p className="hidden sm:block text-muted-foreground mt-1">Lo que te toca, las personas, los cursos, la comunidad, la web y la radio del ministerio.</p>
         </div>
-
-        <TarjetaAcademiaPanel base="/admin/academia" pendientes={academiaPendientes?.total ?? 0} />
 
         {ventanaConfirmar}
         {ventanaCorreo}
-        <NavPanelGeneral actual={pestanaActual} alElegir={irAPestana} avisos={avisos} />
+        <NavPanelGeneral actual={pestanaActual} alElegir={irAPestana} avisos={avisos} academia={rolAcademia(user?.role) === "direccion" ? academiaPendientes?.total ?? 0 : undefined} />
 
-        <Tabs value={pestanaActual} onValueChange={irAPestana}>
+        <Tabs value={pestanaActual} onValueChange={(t) => irAPestana(t)}>
           {/* las pestañas de siempre quedan ocultas: se elige con la fila de secciones de arriba */}
           <TabsList className="hidden">
             <TabsTrigger value="pending" className="gap-2" data-testid="tab-pending">
@@ -970,19 +1002,22 @@ export default function AdminDashboard() {
             </TabsTrigger>
           </TabsList>
 
-          {/* El inicio: lo que te toca y las cifras */}
-          <TabsContent value="inicio" className="pa pa-sitio space-y-4">
-            <LoQueTeTocaGeneral avisos={avisos} alElegir={irAPestana} academia={academiaPendientes?.total ?? 0} />
-            <TarjetaPorInscribir alAbrir={() => irAPestana("correos")} />
-            <CifrasGenerales
-              alElegir={irAPestana}
-              cifras={[
-                { texto: "Miembros activos", valor: activeUsers.length, nota: `${users?.length || 0} cuentas en total`, destino: "users" as Parte, testId: "cifra-users-activos" },
-                { texto: "Cuentas por aprobar", valor: pendingUsers.length, destino: "pending" as Parte, espera: true, testId: "cifra-pending" },
-                { texto: "Cursos", valor: allCourses?.length || 0, nota: inscripcionesPorAprobar ? `${inscripcionesPorAprobar} inscripciones por aprobar` : undefined, destino: "courses" as Parte, testId: "cifra-courses-cursos" },
-                { texto: "Eventos", valor: allEvents?.length || 0, destino: "events" as Parte, testId: "cifra-events-eventos" },
-                { texto: "Mensajes sin leer", valor: unreadMessages.length, destino: "messages" as Parte, espera: true, testId: "cifra-messages-mensajes" },
-              ]}
+          {/* El inicio: lo que te toca, las herramientas, cómo va todo y lo último que pasó */}
+          <TabsContent value="inicio" className="pa pa-sitio">
+            <InicioGeneral
+              nombre={(user?.displayName || user?.username || "").trim().split(/\s+/)[0]}
+              pendientes={Object.values(avisos).reduce((s, n) => s + (n ?? 0), 0) + (academiaPendientes?.total ?? 0)}
+              cosas={encontrables}
+              academia={<TarjetaAcademiaPanel base="/admin/academia" pendientes={academiaPendientes?.total ?? 0} />}
+              tareas={
+                <div className="space-y-2">
+                  <LoQueTeTocaGeneral avisos={avisos} alElegir={irAPestana} academia={academiaPendientes?.total ?? 0} />
+                  <TarjetaPorInscribir alAbrir={() => irAPestana("correos")} />
+                </div>
+              }
+              alHacer={hacer}
+              alAbrir={abrirEncontrado}
+              alAbrirHecho={abrirHecho}
             />
           </TabsContent>
 
