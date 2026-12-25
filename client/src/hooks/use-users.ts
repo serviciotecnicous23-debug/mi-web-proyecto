@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, UpdateSiteContent, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertBibleHighlight, InsertBibleNote, InsertReadingPlan, InsertReadingPlanItem, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { avisoDeCorreos, avisoDelCorreo } from "@/components/admin/correos/aviso";
 
 // Wrapper around fetch that always includes credentials for auth cookies
 import { queryClient } from "@/lib/queryClient";
@@ -77,9 +78,10 @@ export function useToggleUserActive() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
       toast({
         title: data.isActive ? "Cuenta activada" : "Cuenta desactivada",
-        description: data.isActive ? `${data.displayName || data.username} ya puede entrar otra vez.` : `${data.displayName || data.username} ya no puede entrar.`,
+        description: data.isActive ? `${data.displayName || data.username} ya puede entrar otra vez.${avisoDelCorreo(data.correo)}` : `${data.displayName || data.username} ya no puede entrar.`,
       });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -99,7 +101,8 @@ export function useAprobarUsuario() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
-      toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya tiene abierta toda la web.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
+      toast({ title: "Cuenta aprobada", description: `${data.displayName || data.username} ya tiene abierta toda la web.${avisoDelCorreo(data.correo)}` });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -110,14 +113,15 @@ export function useAprobarMiembros() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (): Promise<{ aprobadas: number }> => {
+    mutationFn: async (): Promise<{ aprobadas: number; correos: number }> => {
       const res = await authFetch(api.admin.aprobarMiembros.path, { method: "POST" });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "No se pudieron aprobar las cuentas");
       return res.json();
     },
-    onSuccess: ({ aprobadas }) => {
+    onSuccess: ({ aprobadas, correos }) => {
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
-      toast({ title: "Cuentas aprobadas", description: aprobadas === 1 ? "Una persona ya tiene abierta toda la web." : `${aprobadas} personas ya tienen abierta toda la web.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
+      toast({ title: "Cuentas aprobadas", description: `${aprobadas === 1 ? "Una persona ya tiene abierta toda la web." : `${aprobadas} personas ya tienen abierta toda la web.`}${avisoDeCorreos(correos)}` });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -138,7 +142,8 @@ export function useUpdateUserRole() {
       queryClient.invalidateQueries({ queryKey: [api.courses.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
-      toast({ title: "Rol actualizado", description: `El rol de ${data.displayName || data.username} ha sido actualizado.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
+      toast({ title: "Rol actualizado", description: `El rol de ${data.displayName || data.username} ha sido actualizado.${avisoDelCorreo(data.correo)}` });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });

@@ -2,12 +2,13 @@
 // lista. Arriba, quién es y cómo va; después lo más importante en pocas palabras, sus cifras, cuánto estudia, cuánto
 // tarda en cada lección, qué le cuesta y lo último que hizo. Las flechas pasan al alumno siguiente de la lista, y abajo
 // están siempre las dos cosas que se hacen con él: escribirle y abrir su perfil completo. El botón atrás la cierra.
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Mail, MessageSquareText, Phone, X } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
+import { paraWhatsapp } from "@/lib/whatsapp";
 import { plantillaParaAlertas } from "@shared/academia-mensajes";
 import { duracion } from "@shared/academia-perfil";
 import { enHoras, type AlumnoTabla } from "@shared/academia-tabla";
@@ -16,19 +17,6 @@ import { useVistazo } from "@/components/academia/api-perfil";
 import { BarrasSemanas } from "@/components/academia/perfil-graficos";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
 import { AvancePorNivel, ChipSituacion, EnPocasPalabras, FotoAlumno, LeccionPorLeccion, LoQueLeCuesta, LoUltimoQueHizo } from "./graficos-alumno";
-
-/** El número para WhatsApp (solo si se sabe su código de país; si no, el enlace abriría el chat de otra persona). */
-export function paraWhatsapp(telefono: string | undefined, pais: string): string | null {
-  const t = (telefono ?? "").trim();
-  const digitos = t.replace(/\D/g, "");
-  if (t.startsWith("+") && digitos.length >= 8) return digitos;
-  if (digitos.startsWith("00") && digitos.length >= 10) return digitos.slice(2);
-  if (/^(estados unidos|canadá|puerto rico)$/i.test(pais.trim())) {
-    if (digitos.length === 10) return `1${digitos}`;
-    if (digitos.length === 11 && digitos.startsWith("1")) return digitos;
-  }
-  return null;
-}
 
 function Cifra({ etiqueta, valor, nota, testId }: { etiqueta: string; valor: string; nota: string; testId?: string }) {
   return (
@@ -93,12 +81,12 @@ export type VentanaAlumno = {
   enlace: string;
   /** Con permiso de escribir: cierra la ventana y abre Mensajes con el alumno y el mensaje que va con su alerta. */
   alEscribir: ((plantilla?: string) => void) | null;
+  /** Con permiso de escribir: abre los correos listos, encima de esta ventana. */
+  alCorreo: (() => void) | null;
   alCerrar: () => void;
-  /** Más acciones para el pie (los correos listos). */
-  children?: ReactNode;
 };
 
-export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguiente, enlace, alEscribir, alCerrar, children }: VentanaAlumno) {
+export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguiente, enlace, alEscribir, alCorreo, alCerrar }: VentanaAlumno) {
   const cerrarYa = useCerrarConAtras(alCerrar);
   const q = useVistazo(a.userId);
   const v = q.data;
@@ -163,16 +151,20 @@ export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguie
         </div>
 
         <footer className="shrink-0 border-t border-border bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
-          {children}
           <div className="flex gap-2">
-            {alEscribir && (
-              <Button className="fire-btn-primary h-12 flex-1 gap-2" onClick={() => alEscribir(v ? plantillaParaAlertas(v.alertas.map((x) => x.clave)) : undefined)} data-testid="vistazo-escribirle">
-                <MessageSquareText className="h-4 w-4" aria-hidden="true" /> Escribirle
+            {alCorreo && (
+              <Button className="fire-btn-primary h-12 min-w-0 flex-1 gap-2 px-3" onClick={alCorreo} data-testid="vistazo-correo">
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" /> Correo
               </Button>
             )}
-            <Button asChild variant="outline" className="h-12 flex-1 gap-2">
+            {alEscribir && (
+              <Button variant="outline" className="h-12 min-w-0 flex-1 gap-2 px-3" onClick={() => alEscribir(v ? plantillaParaAlertas(v.alertas.map((x) => x.clave)) : undefined)} title="Un mensaje dentro de la web" data-testid="vistazo-escribirle">
+                <MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" /> Mensaje
+              </Button>
+            )}
+            <Button asChild variant="outline" className="h-12 min-w-0 flex-1 gap-2 px-3">
               <a href={enlace} onClick={alPerfil} data-testid="vistazo-perfil">
-                <ExternalLink className="h-4 w-4" aria-hidden="true" /> Perfil completo
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" /> <span>Perfil<span className={alCorreo ? "hidden sm:inline" : ""}> completo</span></span>
               </a>
             </Button>
           </div>

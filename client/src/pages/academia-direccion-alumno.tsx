@@ -5,7 +5,7 @@ import { Link, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
+import { AlertTriangle, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, MessageSquareText, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
 import { usePerfilAlumno } from "@/components/academia/api-perfil";
 import { ActividadesPerfil, AprendizajePerfil, BitacoraPerfil, ResumenPerfil } from "@/components/academia/perfil-alumno";
 import { InformePorMateria } from "@/components/academia/informe-materia";
@@ -24,6 +24,7 @@ import { MentorAlumno } from "@/components/academia/mentores";
 import { GestionMateriaPanel, HerramientasAlumno } from "@/components/academia/gestion";
 import { useArea } from "@/components/academia/area";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
+import { useCorreoListo } from "@/components/admin/correos/correo-listo";
 import { Cargando } from "@/components/academia/ui";
 import { ChipEstatus, ListaActividad, NivelesYCertificados, fecha, hace } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
@@ -199,6 +200,7 @@ export default function AcademiaDireccionAlumno() {
   const { alumnoId } = useParams<{ alumnoId: string }>();
   const { user } = useAuth();
   const area = useArea();
+  const { escribir: correo, ventana: ventanaCorreo } = useCorreoListo();
   const q = useDireccionAlumno(alumnoId);
   const perfil = usePerfilAlumno(alumnoId, !!q.data);
   // (13-dic) con el nombre del alumno: así lo nombra también el «Volver» de la página siguiente (Mensajes, una materia)
@@ -259,11 +261,16 @@ export default function AcademiaDireccionAlumno() {
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">{[a.iglesia, a.pais, `inscrito el ${fecha(a.desde)}`].filter(Boolean).join(" · ")}</p>
             {d.puede.mensajes && !propio && (
-              <Button asChild variant="outline" className="mt-3 h-11 gap-2">
-                <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-testid="alumno-escribirle">
-                  <Mail className="w-4 h-4" aria-hidden="true" /> Escribirle un mensaje
-                </Link>
-              </Button>
+              <div className="mt-3 grid max-w-sm grid-cols-2 gap-2">
+                <Button className="fire-btn-primary h-11 gap-2 px-3" onClick={() => correo([a.userId])} data-testid="alumno-enviar-correo">
+                  <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
+                </Button>
+                <Button asChild variant="outline" className="h-11 gap-2 px-3">
+                  <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-testid="alumno-escribirle">
+                    <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
+                  </Link>
+                </Button>
+              </div>
             )}
           </div>
         </header>
@@ -332,6 +339,7 @@ export default function AcademiaDireccionAlumno() {
           )}
         </div>
         {gestiona && <GestionMateriaPanel alumnoId={a.userId} nombre={a.nombre} materiaId={materiaGestion} alCerrar={() => setMateriaGestion(null)} />}
+        {ventanaCorreo}
       </div>
     </Layout>
   );

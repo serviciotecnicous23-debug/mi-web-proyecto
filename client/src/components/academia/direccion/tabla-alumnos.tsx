@@ -11,6 +11,7 @@ import { trasCerrarCapa } from "@/lib/navegacion";
 import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import type { DireccionResumen } from "@shared/academia-direccion";
 import { ATAJOS, enHoras, enOrden, motivoDe, puestosDe, type AlumnoTabla, type AtajoAlumnos, type Clasificacion } from "@shared/academia-tabla";
+import { useCorreoListo } from "@/components/admin/correos/correo-listo";
 import { useDireccionAlumnos } from "@/components/academia/api";
 import type { IrA } from "@/components/academia/panel-inicio";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
@@ -80,6 +81,8 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
   const [verFiltros, setVerFiltros] = useState(false);
   const [cuantos, setCuantos] = useState(DE_A);
   const [abierto, setAbierto] = useState<number | null>(null);
+  // el sobre abre los correos listos; el mensaje dentro de la web está en su seguimiento
+  const { escribir: correo, ventana: ventanaCorreo } = useCorreoListo();
   useEffect(() => {
     filtroUsado = inicial ?? null;
   }, [inicial]);
@@ -256,7 +259,7 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
                 {motivo && <p className="mt-2 text-xs text-muted-foreground">{motivo}</p>}
                 <div className="mt-3 flex gap-2">
                   <Button variant="outline" className="h-11 flex-1 gap-2 border-ac-pri/40 text-ac-pri-texto" onClick={() => abrir(a.userId)} data-testid="alumno-ver"><Eye className="h-[18px] w-[18px]" aria-hidden="true" /> Ver su seguimiento</Button>
-                  {puede?.mensajes && <Button variant="outline" className="h-11 w-12 px-0" onClick={() => escribir(a)} aria-label={`Escribirle a ${a.nombre}`} data-testid="alumno-escribir"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>}
+                  {puede?.mensajes && <Button variant="outline" className="h-11 w-12 px-0" onClick={() => correo([a.userId])} aria-label={`Enviarle un correo a ${a.nombre}`} data-testid="alumno-escribir"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>}
                 </div>
               </li>
             </Fragment>
@@ -309,7 +312,7 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
                       <td className="py-2.5 pl-1 pr-3">
                         <span className="flex justify-end gap-1.5">
                           <Button variant="outline" size="icon" className="h-10 w-10 rounded-full border-ac-pri/40 text-ac-pri-texto" onClick={() => abrir(a.userId)} aria-label={`Ver el seguimiento de ${a.nombre}`} title="Ver su seguimiento" data-testid="alumno-ojito"><Eye className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
-                          {puede?.mensajes && <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => escribir(a)} aria-label={`Escribirle a ${a.nombre}`} title="Escribirle" data-testid="alumno-sobre"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>}
+                          {puede?.mensajes && <Button variant="outline" size="icon" className="h-10 w-10 rounded-full" onClick={() => correo([a.userId])} aria-label={`Enviarle un correo a ${a.nombre}`} title="Enviarle un correo" data-testid="alumno-sobre"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>}
                         </span>
                       </td>
                     </tr>
@@ -336,9 +339,11 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
           alSiguiente={indice >= 0 && indice < filtrados.length - 1 ? () => abrir(filtrados[indice + 1].userId) : null}
           enlace={enlaceAlumno(alumno.userId)}
           alEscribir={puede?.mensajes ? (plantilla) => escribir(alumno, plantilla) : null}
+          alCorreo={puede?.mensajes ? () => correo([alumno.userId]) : null}
           alCerrar={() => setAbierto(null)}
         />
       )}
+      {ventanaCorreo}
     </div>
   );
 }

@@ -73,7 +73,8 @@ import type { AuthenticatedRequest } from "./types";
 import "./types"; // side-effect: augment Express.User
 import { uploadFile, isOwnFileUrl } from "./file-storage";
 import { registerMediaRoutes, registerFileServing, handleFileUpload } from "./media-routes";
-import { sendPasswordResetEmail, sendVerificationEmail, sendWelcomeEmail, sendAccountApprovedEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, isEmailConfigured } from "./email";
+import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured } from "./email";
+import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
 import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload } from "./push";
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
@@ -1162,7 +1163,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       // Always return success (don't reveal if email exists)
-      const successMsg = { message: "Si el correo existe, recibiras instrucciones para restablecer tu contraseña" };
+      const successMsg = { message: "Si el correo existe, recibirás instrucciones para restablecer tu contraseña" };
 
       let user = null;
       try {
@@ -1240,25 +1241,22 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (!user) {
         return res.status(400).json({ message: "Enlace de verificación inválido" });
       }
+      // adónde sigue: a inscribirse en la academia si le falta, o a su lección
+      const siguiente = await proximoPaso(user.id);
       if (user.emailVerified) {
-        return res.json({ message: "El correo ya fue verificado", alreadyVerified: true });
+        return res.json({ message: "El correo ya fue verificado", alreadyVerified: true, siguiente });
       }
       if (user.emailVerifyExpires && user.emailVerifyExpires < new Date()) {
         return res.status(400).json({ message: "El enlace ha expirado. Solicita uno nuevo." });
       }
 
-      await storage.updateUser(user.id, {
-        emailVerified: true,
-        emailVerifyToken: null,
-        emailVerifyExpires: null,
-      });
+      // el código se queda guardado: quien toca el enlace otra vez ve que ya está confirmado, y no un error
+      await storage.updateUser(user.id, { emailVerified: true });
 
-      // Send welcome email (non-blocking)
-      if (user.email) {
-        sendWelcomeEmail(user.email, user.displayName);
-      }
+      // la bienvenida, con el enlace para inscribirse en la academia si le falta (sale sola, sin esperar)
+      void avisarPorCorreo(user.id, "bienvenida", null);
 
-      res.json({ message: "Correo verificado exitosamente!" });
+      res.json({ message: "Tu correo está confirmado", siguiente });
     } catch (err) {
       console.error("Verify email error:", err);
       res.status(500).json({ message: "Error interno del servidor" });
@@ -1273,7 +1271,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const user = await storage.getUserByEmail(email.trim());
       if (!user || user.emailVerified) {
         // Don't reveal user existence
-        return res.json({ message: "Si el correo existe y no está verificado, recibiras un nuevo enlace" });
+        return res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
       }
 
       const token = randomBytes(32).toString("hex");
@@ -1287,7 +1285,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         sendVerificationEmail(user.email, token, user.displayName);
       }
 
-      res.json({ message: "Si el correo existe y no está verificado, recibiras un nuevo enlace" });
+      res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
     } catch (err) {
       console.error("Resend verification error:", err);
       res.status(500).json({ message: "Error interno del servidor" });
@@ -1299,7 +1297,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!isAdmin(req)) {
       return res.status(403).json({ message: "Solo administradores" });
     }
-    const { getEmailStatus } = require("./email");
     res.json(getEmailStatus());
   });
 
@@ -1324,7 +1321,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         emailVerifyExpires: expires,
       });
       sendVerificationEmail(user.email, token, user.displayName);
-      res.json({ message: "Correo de verificación enviado! Revisa tu bandeja de entrada y spam." });
+      res.json({ message: "¡Te enviamos el correo! Revisa tu bandeja de entrada y la carpeta de spam." });
     } catch (err) {
       console.error("Resend my verification error:", err);
       res.status(500).json({ message: "Error al enviar correo de verificación" });
@@ -1332,10 +1329,12 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== EMAIL NOTIFICATION PREFERENCES ==========
-  app.get("/api/email-preferences", (req, res) => {
+  app.get("/api/email-preferences", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "No autenticado" });
     const user = req.user!;
     res.json({
+      // los recordatorios de la academia se guardan aparte: también se apagan desde el enlace del correo, sin entrar
+      emailNotifyAcademia: await aceptaRecordatorios(user.id).catch(() => true),
       emailNotifyAccountApproved: user.emailNotifyAccountApproved ?? true,
       emailNotifyDirectMessage: user.emailNotifyDirectMessage ?? true,
       emailNotifyNewCourse: user.emailNotifyNewCourse ?? true,
@@ -1345,18 +1344,20 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.patch("/api/email-preferences", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "No autenticado" });
-    const { emailNotifyAccountApproved, emailNotifyDirectMessage, emailNotifyNewCourse, emailNotifyEventReminder } = req.body;
+    const { emailNotifyAccountApproved, emailNotifyDirectMessage, emailNotifyNewCourse, emailNotifyEventReminder, emailNotifyAcademia } = req.body;
     try {
+      if (typeof emailNotifyAcademia === "boolean") await cambiarRecordatorios(req.user!.id, emailNotifyAcademia);
       const updates: Record<string, boolean> = {};
       if (typeof emailNotifyAccountApproved === "boolean") updates.emailNotifyAccountApproved = emailNotifyAccountApproved;
       if (typeof emailNotifyDirectMessage === "boolean") updates.emailNotifyDirectMessage = emailNotifyDirectMessage;
       if (typeof emailNotifyNewCourse === "boolean") updates.emailNotifyNewCourse = emailNotifyNewCourse;
       if (typeof emailNotifyEventReminder === "boolean") updates.emailNotifyEventReminder = emailNotifyEventReminder;
       
-      const updatedUser = await storage.updateUser(req.user!.id, updates as any);
+      const updatedUser = Object.keys(updates).length ? await storage.updateUser(req.user!.id, updates as any) : req.user!;
       // Update session user
       Object.assign(req.user!, updates);
       res.json({
+        emailNotifyAcademia: await aceptaRecordatorios(req.user!.id).catch(() => true),
         emailNotifyAccountApproved: updatedUser.emailNotifyAccountApproved,
         emailNotifyDirectMessage: updatedUser.emailNotifyDirectMessage,
         emailNotifyNewCourse: updatedUser.emailNotifyNewCourse,
@@ -1632,7 +1633,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const antes = await storage.getUser(id);
       if (!antes) return res.sendStatus(404);
       const correoNuevo = updates.email !== undefined && (updates.email ?? "").trim().toLowerCase() !== (antes.email ?? "").trim().toLowerCase();
-      const cambios = correoNuevo ? { ...updates, emailVerified: false } : updates;
+      const cambios = correoNuevo ? { ...updates, emailVerified: false, emailVerifyToken: null, emailVerifyExpires: null } : updates;
       const user = Object.keys(cambios).length ? await storage.updateUser(id, cambios) : antes;
       res.json(isAdmin(req) ? user : cuentaEfectiva(user));
     } catch (err) {
@@ -1967,7 +1968,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           const recipients = allUsers.filter(u => 
             u.email && u.isActive && u.emailNotifyNewCourse !== false && u.id !== req.user!.id
           );
-          // Queue all — rate-limited queue (1/sec) prevents API saturation
+          // todos a la fila del correo, que los manda de a dos por segundo (server/email.ts)
           for (const recipient of recipients) {
             sendNewCourseEmail(recipient.email!, course.title, course.id, recipient.displayName);
           }
@@ -2809,24 +2810,24 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const user = await storage.toggleUserActive(id);
     if (!user) return res.sendStatus(404);
 
+    let correo: AvisoCorreo | undefined;
     if (user.isActive) {
-      // Send email when account is ACTIVATED (not deactivated)
-      if (user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
-        sendAccountApprovedEmail(user.email, user.displayName);
-      }
+      // al activarla se le avisa, con el enlace para seguir donde le toca
+      if (user.emailNotifyAccountApproved !== false) correo = await avisarPorCorreo(user.id, "aprobada", req.user!.id);
     } else {
       // (18-dic) desactivada: deja de entrar ya, también en los teléfonos donde tenía la sesión abierta
       await cerrarSesiones(id);
     }
 
-    res.json(paraElPanel(user));
+    res.json({ ...paraElPanel(user), correo });
   });
 
-  /** Lo que recibe una persona cuando aprueban su cuenta: el correo (si lo tiene activado) y el aviso en la campana. */
-  async function avisarCuentaAprobada(user: Express.User): Promise<void> {
-    if (user.email && isEmailConfigured && user.emailNotifyAccountApproved !== false) {
-      sendAccountApprovedEmail(user.email, user.displayName);
-    }
+  /**
+   * Lo que recibe una persona cuando aprueban su cuenta: el correo (si lo tiene activado) y el aviso en la campana. Si le
+   * falta inscribirse en la academia, el correo la lleva directo a la inscripción (24-dic, server/correos.ts).
+   */
+  async function avisarCuentaAprobada(user: Express.User, autorId: number): Promise<AvisoCorreo> {
+    const correo = user.emailNotifyAccountApproved !== false ? await avisarPorCorreo(user.id, "aprobada", autorId) : "no-se-envio";
     try {
       await storage.createNotification({
         userId: user.id,
@@ -2838,6 +2839,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     } catch (err) {
       console.error("[admin] aviso de cuenta aprobada:", err);
     }
+    return correo;
   }
 
   // Aprobar una cuenta en revisión: sale de «Solicitudes» y se le abren todas las funciones. La Administración puede
@@ -2853,8 +2855,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (typeof role === "string" && role !== actual.role) await storage.updateUserRole(id, role);
     const user = await storage.aprobarUsuario(id);
     if (!user) return res.sendStatus(404);
-    if (actual.pendienteRevision) await avisarCuentaAprobada(user);
-    res.json(paraElPanel(user));
+    const correo = actual.pendienteRevision ? await avisarCuentaAprobada(user, req.user!.id) : undefined;
+    res.json({ ...paraElPanel(user), correo });
   });
 
   // (24-dic) Aprobar de una vez a quienes solo piden ser miembros. Quien pide ser maestro se decide uno por uno.
@@ -2863,13 +2865,14 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     try {
       const esperan = (await storage.listPendingUsers()).filter((u) => (u.role === "miembro" || u.role === "usuario") && !esCuentaEliminada(u));
       let aprobadas = 0;
+      let correos = 0;
       for (const u of esperan) {
         const user = await storage.aprobarUsuario(u.id);
         if (!user) continue;
         aprobadas++;
-        await avisarCuentaAprobada(user);
+        if ((await avisarCuentaAprobada(user, req.user!.id)) === "en-camino") correos++;
       }
-      res.json({ aprobadas });
+      res.json({ aprobadas, correos });
     } catch (err) {
       console.error("[admin] aprobar miembros:", err);
       res.status(500).json({ message: "No se pudieron aprobar las cuentas. Intenta de nuevo." });
@@ -2887,11 +2890,12 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     let user = actual && (await storage.updateUserRole(id, role));
     if (!user) return res.sendStatus(404);
     // elegirle el rol a una cuenta en revisión también la aprueba: quien decide es la Administración
+    let correo: AvisoCorreo | undefined;
     if (actual?.pendienteRevision) {
       user = (await storage.aprobarUsuario(id)) ?? user;
-      await avisarCuentaAprobada(user);
+      correo = await avisarCuentaAprobada(user, req.user!.id);
     }
-    res.json(paraElPanel(user));
+    res.json({ ...paraElPanel(user), correo });
   });
 
   app.patch(api.admin.updateUserInfo.path, async (req, res) => {
@@ -3155,6 +3159,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== ACADEMIA AVIVANDO EL FUEGO ==========
   // Niveles, materias, lecciones, repasos, versículos y exámenes con corrección automática (docs/academia.md).
   registerAcademiaRoutes(app);
+  // Los correos listos: la Administración le escribe a cada persona con el enlace de lo que le toca (server/correos.ts)
+  registerCorreosRoutes(app);
   // Lo que se escucha en el carro (CarPlay y Android Auto) desde la app del ministerio (server/carro.ts).
   registerCarroRoutes(app);
   // El cuaderno de apuntes: el mismo en la academia y en la Biblioteca (server/cuaderno.ts).

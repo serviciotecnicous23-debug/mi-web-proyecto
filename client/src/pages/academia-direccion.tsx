@@ -8,7 +8,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, Shirt, ShieldCheck, Users,
+  AlertTriangle, BookCheck, BookOpen, ChevronRight, Download, Flame, History, Inbox, LayoutDashboard, Lock, LockOpen, Mail, MailPlus, Shirt, ShieldCheck, Users,
 } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
@@ -35,6 +35,8 @@ import { PanelPracticas } from "@/components/practicas/panel";
 import { PanelMensajes } from "@/components/academia/panel-mensajes";
 import { TablaAlumnos, type FiltroAlumnos } from "@/components/academia/direccion/tabla-alumnos";
 import { SIN_BARRA, TiraPestanas } from "@/components/academia/direccion/tira";
+import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
+const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
 // (el banco del personaje trae el 3D: se baja solo al abrir su sección)
 const BancoPersonaje = lazy(() => import("@/components/admin/personaje-banco"));
 // (17-dic) la galería de los personajes vivos en 2D, con la llama propuesta, encima del banco del 3D
@@ -400,10 +402,10 @@ function Permisos({ role }: { role: string | null | undefined }) {
   );
 }
 
-const SECCIONES = ["inicio", "pendientes", "alumnos", "mensajes", "materias", "practicas", "personaje", "historial", "permisos"] as const;
+const SECCIONES = ["inicio", "pendientes", "alumnos", "correos", "mensajes", "materias", "practicas", "personaje", "historial", "permisos"] as const;
 /** El nombre de cada sección en el título de la página (el inicio no lo lleva). */
 const NOMBRE_SECCION: Record<(typeof SECCIONES)[number], string> = {
-  inicio: "", pendientes: "Pendientes", alumnos: "Alumnos", mensajes: "Mensajes", materias: "Materias", practicas: "Prácticas",
+  inicio: "", pendientes: "Pendientes", alumnos: "Alumnos", correos: "Correos", mensajes: "Mensajes", materias: "Materias", practicas: "Prácticas",
   personaje: "Personaje", historial: "Historial", permisos: "Quién puede ver y hacer qué",
 };
 type Seccion = (typeof SECCIONES)[number];
@@ -479,6 +481,8 @@ export default function AcademiaDireccion() {
     { id: "inicio", texto: "Inicio", icono: LayoutDashboard },
     { id: "pendientes", texto: "Pendientes", icono: Inbox, badge: pendientes, si: d.puede.revisar || d.puede.contenido },
     { id: "alumnos", texto: "Alumnos", icono: Users, badge: (d.ayudaTotal ?? d.ayuda.length) || undefined },
+    // (24-dic) los correos listos: de la cuenta a la inscripción y a la primera lección
+    { id: "correos", texto: "Correos", icono: MailPlus, si: administra },
     // (13-dic) escribirle a los alumnos y la cartelera del salón
     { id: "mensajes", texto: "Mensajes", icono: Mail, si: !!d.puede.mensajes },
     { id: "materias", texto: "Materias", icono: BookOpen },
@@ -534,7 +538,10 @@ export default function AcademiaDireccion() {
           {seccion === "inicio" && (
             <div className="space-y-6 pb-24" data-testid="direccion-inicio">
               {d.puede.abrir && !d.abierta && <Apertura abierta={d.abierta} irA={irA} />}
-              <LoQueTeToca d={d} irA={irA} />
+              <div className="space-y-2.5">
+                <LoQueTeToca d={d} irA={irA} />
+                {administra && <TarjetaPorInscribir academia alAbrir={() => irA("correos")} />}
+              </div>
               <Cifras d={d} irA={irA} />
               <NecesitanAyuda d={d} irA={irA} enlaceAlumno={enlaces.alumno} />
               <Tendencias d={d} />
@@ -545,6 +552,7 @@ export default function AcademiaDireccion() {
           )}
           {seccion === "pendientes" && <Pendientes d={d} irA={irA} />}
           {seccion === "alumnos" && <TablaAlumnos key={filtroAlumnos?.vez ?? 0} resumen={d} inicial={filtroAlumnos?.f} irA={irA} enlaceAlumno={enlaces.alumno} />}
+          {seccion === "correos" && administra && <Suspense fallback={<Cargando />}><PanelCorreos /></Suspense>}
           {seccion === "mensajes" && d.puede.mensajes && <PanelMensajes enlaceAlumno={enlaces.alumno} />}
           {seccion === "materias" && <PanelMaterias key={verMaterias?.vez ?? 0} d={d} inicial={verMaterias?.v} />}
           {seccion === "practicas" && d.puede.contenido && <PanelPracticas enlaceAlumno={enlaces.alumno} />}

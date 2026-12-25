@@ -129,6 +129,13 @@ sola y pequeña no basta.
 **La descarga** «Los alumnos» (CSV) lleva las mismas columnas, por puntaje. El teléfono y el correo solo salen con permiso
 de ver los datos de contacto.
 
+**En el perfil completo**, la pestaña «Resumen» abre con lo mismo que el «ojito»: cómo va en pocas palabras, cuánto tardó en
+cada lección y lo que le cuesta.
+
+**Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
+«Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el
+grupo.
+
 ## El laboratorio ministerial (21-nov, retirado el 13-dic)
 
 El piloto del laboratorio ministerial (prácticas de la vida real en Consejería básica, Homilética I y Protección de
