@@ -1,69 +1,213 @@
-// El cierre de un nivel de la academia (server/academia-nivel.ts): los requisitos con su avance, las actividades del nivel
-// (en el Nivel 2, evangelismo y servicio), el examen integral, el pacto y, al completarlo, el promedio del nivel.
-import { useState } from "react";
+// Un nivel de la academia (server/academia-nivel.ts; rehecho el 25-dic-2026): la portada con su color, lo que lleva el
+// alumno y el botón dorado con lo que toca ahora para completarlo; lo que pide, un paso por renglón que lleva a donde se
+// hace; sus materias con su botón, las actividades (desde el Nivel 2), el examen integral y el pacto. Al completarlo, la
+// fiesta con su certificado y lo que se le abrió. Lo que toca lo decide shared/academia-plan.ts.
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, ClipboardCheck, GraduationCap, HandHeart, Layers, Star } from "lucide-react";
-import { Layout } from "@/components/layout";
-import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { loginUrl } from "@/lib/login-redirect";
-import { HONORES, type NivelEstado } from "@shared/academia-base";
-import { aceptarPacto, tiempoTexto, useNivel } from "@/components/academia/api";
-import { AvisoVistaPrevia, BarraAvance, Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { ActividadesDelNivel } from "@/components/academia/actividades";
+import { ArrowRight, Award, BookOpen, CheckCircle2, ClipboardCheck, Clock, GraduationCap, HandHeart, Layers, ListChecks, ListTodo, Lock, PenLine, Star, Target, Timer } from "lucide-react";
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
+import { medallaDe, type AcademiaEstado, type NivelEstado } from "@shared/academia-base";
+import { pasoQueToca, pasosDeNivel, type PasoPlan } from "@shared/academia-plan";
+import { aceptarPacto, tiempoTexto, useAcademiaEstado, useActividades, useNivel } from "@/components/academia/api";
+import { estaInscrito } from "@/components/academia/boton-materia";
+import { CabezaParte } from "@/components/academia/materia/partes";
+import { ActividadesDelNivel } from "@/components/academia/plan/actividades";
+import { FilaDelPlan } from "@/components/academia/plan/fila-materia";
+import { ICONO_PLAN, PasosDelPlan } from "@/components/academia/plan/pasos";
+import { IrAlPaso, useBajarAlAncla } from "@/components/academia/ruta-materia";
+import { loQueToca, nivelCerrado } from "@/components/academia/salon/mapa-niveles";
+import { Aro, MedallaNota } from "@/components/academia/salon/piezas";
+import { useTituloAcademia } from "@/components/academia/titulo";
+import { AvisoVistaPrevia, Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
+import { Layout } from "@/components/layout";
 import { Volver } from "@/components/volver";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
+import "@/components/academia/campus.css";
+import "@/components/academia/salon/salon.css";
+import "@/components/academia/materia/materia.css";
+import "@/components/academia/plan/plan.css";
 
+type NivelDelPlan = AcademiaEstado["niveles"][number];
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
 
-function Integral({ e }: { e: NivelEstado }) {
-  const n = e.nivel.n;
-  const ex = e.integral;
+/** El botón dorado: lo que toca para completar el nivel, según quién mira. */
+function LoQueTocaAqui({ v, e, cerrado, toca, pasos }: { v: NivelEstado; e: AcademiaEstado | undefined; cerrado: string | null; toca: PasoPlan | null; pasos: PasoPlan[] }) {
+  if (v.completado) return null;
+  if (!v.conSesion) {
+    return (
+      <div className="mt-hacer">
+        <a href={registroUrl(enlaceInscripcion())} className="campus-cta" data-testid="nivel-inscribirme"><span>Inscribirme gratis</span> <ArrowRight aria-hidden /></a>
+        <a href={loginUrl(`/academia/nivel/${v.nivel.n}`)} className="mt-ya">Ya tengo cuenta: entrar</a>
+      </div>
+    );
+  }
+  if (e && !estaInscrito(e)) {
+    return (
+      <div className="mt-hacer">
+        <Link href={enlaceInscripcion(`/academia/nivel/${v.nivel.n}`)} className="campus-cta" data-testid="nivel-inscribirme"><span>Inscribirme en la academia</span> <ArrowRight aria-hidden /></Link>
+      </div>
+    );
+  }
+  if (cerrado) {
+    const ahora = e ? loQueToca(e) : null;
+    return (
+      <div className="mt-hacer">
+        <p className="mt-cerrada" data-testid="nivel-cerrado"><Lock aria-hidden /> <span>{cerrado}</span></p>
+        {ahora && <Link href={ahora.href} className="campus-cta" data-testid="nivel-lo-que-toca"><span>{ahora.texto}</span> <ArrowRight aria-hidden /></Link>}
+      </div>
+    );
+  }
+  if (!toca?.href) {
+    // ya hizo todo lo que podía hacer: falta que lo confirmen, o que pase el tiempo
+    const espera = pasos.some((p) => p.estado === "espera");
+    return espera ? <p className="mt-cerrada mt-3" data-testid="nivel-en-espera"><Clock aria-hidden /> <span>Ya hiciste lo tuyo. Te llegará un aviso en cuanto puedas seguir.</span></p> : null;
+  }
+  const Icono = ICONO_PLAN[toca.id] ?? Award;
   return (
-    <section className="glass-card p-5 md:p-6" data-testid="nivel-integral">
-      <h2 className="font-display text-2xl font-bold flex items-center gap-2"><ClipboardCheck className="w-6 h-6 text-ac-fuego" /> Examen integral</h2>
-      {!ex ? (
-        <p className="text-muted-foreground mt-3">Estará disponible cuando todas las materias del nivel estén listas.</p>
-      ) : (
-        <>
-          <p className="text-[15px] mt-3">
-            {ex.medida.objetivas} preguntas de las {e.materias.total} materias del nivel, repartidas por materia, y {ex.medida.escritas} respuestas escritas.
-            Se aprueba con {ex.aprueba}.
-          </p>
-          {ex.aprobado ? (
-            <p className="mt-4 font-semibold flex items-center gap-2 text-ac-bien-t"><CheckCircle2 className="w-5 h-5" /> Aprobado con {ex.mejor}.</p>
-          ) : ex.falta.length ? (
-            <p className="mt-4 text-sm text-ac-pri-texto">Para darlo te falta {ex.falta.join(" y ")}.</p>
-          ) : ex.espera > 0 ? (
-            <p className="mt-4 text-sm text-ac-pri-texto">Podrás intentarlo otra vez en {tiempoTexto(ex.espera)}.</p>
-          ) : null}
-          {e.conSesion && (
-            <Button asChild size="lg" className={`${ex.aprobado ? "" : "fire-btn-primary"} h-12 px-7 mt-4`} variant={ex.aprobado ? "outline" : "default"} data-testid="nivel-ir-integral">
-              <Link href={`/academia/integral/${n}`}>
-                {ex.aprobado ? "Ver el examen integral" : ex.enCurso ? "Seguir con el examen integral" : "Ir al examen integral"}
-              </Link>
-            </Button>
-          )}
-          {ex.intentos > 0 && <p className="text-xs text-muted-foreground mt-3">Intentos: {ex.intentos}{ex.mejor != null ? ` · Mejor nota: ${ex.mejor}` : ""}</p>}
-        </>
+    <div className="mt-hacer">
+      <IrAlPaso href={toca.href} className="campus-cta" testId="nivel-lo-que-toca">
+        <Icono aria-hidden /> <span><span>{toca.boton}</span>{toca.de && <small>{toca.de}</small>}</span>
+      </IrAlPaso>
+    </div>
+  );
+}
+
+function Portada({ v, e, cerrado, toca, pasos }: { v: NivelEstado; e: AcademiaEstado | undefined; cerrado: string | null; toca: PasoPlan | null; pasos: PasoPlan[] }) {
+  const nv = v.nivel;
+  const hechos = pasos.filter((p) => p.estado === "hecho").length;
+  const conAvance = v.conSesion && (!e || estaInscrito(e)) && !cerrado;
+  return (
+    <header className="sa-hero pl-portada">
+      <div className="pl-portada-fila">
+        <div>
+          <p className="sa-ante"><span>{`Nivel ${nv.n}`}</span> · <span>{nv.para}</span></p>
+          <h1 tabIndex={-1} data-testid="nivel-titulo">{nv.nombre}</h1>
+        </div>
+        {v.completado ? (
+          <span className="pl-escudo" data-hecho aria-hidden>{nv.n}</span>
+        ) : conAvance ? (
+          <Aro pct={(100 * hechos) / Math.max(1, pasos.length)} tam={76} grosor={7} color="#ffcf66">
+            <span role="img" aria-label={`${hechos} de ${pasos.length} requisitos cumplidos`}><b aria-hidden>{hechos}</b><small aria-hidden>{`de ${pasos.length}`}</small></span>
+          </Aro>
+        ) : (
+          <span className="pl-escudo" aria-hidden>{cerrado ? <Lock /> : nv.n}</span>
+        )}
+      </div>
+      {!v.completado && <p>{nv.descripcion}</p>}
+      <ul className="sa-datos">
+        <li className="sa-chip"><Award aria-hidden /> <span>{nv.recibe}</span></li>
+        <li className="sa-chip"><Timer aria-hidden /> <span>{nv.ritmo}</span></li>
+        <li className="sa-chip"><BookOpen aria-hidden /> <span>{`${v.materias.total} materias`}</span></li>
+      </ul>
+      <LoQueTocaAqui v={v} e={e} cerrado={cerrado} toca={toca} pasos={pasos} />
+    </header>
+  );
+}
+
+/** El nivel completo: su promedio, su certificado y lo que se le abrió (24-dic). */
+function Completado({ v }: { v: NivelEstado }) {
+  const nv = v.nivel;
+  return (
+    <section className="sa-tarjeta pl-completo" data-testid="nivel-completado">
+      {v.promedio != null ? <MedallaNota nota={v.promedio} medalla={medallaDe(v.promedio)} /> : <GraduationCap className="mx-auto h-14 w-14 text-ac-fuego" aria-hidden />}
+      <h2>{`¡Completaste el Nivel ${nv.n}!`}</h2>
+      <p>{fecha(v.completado!)}</p>
+      {v.honores && <span className="sa-chip mt-2.5" data-tono="oro"><Star aria-hidden /> <span>Con honores</span></span>}
+      {v.certificado && (
+        <Link href={`/academia/certificado/${v.certificado}`} className="campus-cta" data-testid="nivel-certificado"><Award aria-hidden /> <span>Ver mi certificado</span></Link>
+      )}
+      {nv.n < 5 && (
+        <div className="pl-abrio" data-testid="nivel-se-abrio">
+          <strong>Ya se abrió para ti</strong>
+          <div>
+            <Link href={`/academia/nivel/${nv.n + 1}`} className="sa-boton"><GraduationCap aria-hidden /> <span>{`El Nivel ${nv.n + 1}`}</span></Link>
+            {(nv.n === 1 || nv.n === 3) && (
+              <Link href="/academia/catalogo?ver=especialidades" className="sa-boton" data-tono="suave" data-testid="nivel-especialidades"><Layers aria-hidden /> <span>{nv.n === 1 ? "Las especialidades" : "Las materias avanzadas"}</span></Link>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );
 }
 
-function Pacto({ e, alAceptar }: { e: NivelEstado; alAceptar: (nuevo: NivelEstado) => void }) {
-  const p = e.pacto!;
+function Materias({ v, e, n, cerrado }: { v: NivelEstado; e: AcademiaEstado | undefined; n: NivelDelPlan | undefined; cerrado: string | null }) {
+  const [vista, setVista] = useState<string | null>(null);
+  const listas = v.materias.total > 0 && v.materias.aprobadas >= v.materias.total;
+  return (
+    <section className="mt-parte" id="materias" data-testid="nivel-materias">
+      <CabezaParte
+        icono={BookOpen}
+        titulo="Las materias"
+        detalle={v.conSesion && v.materias.aprobadas ? `${v.materias.aprobadas} de ${v.materias.total} aprobadas` : "Toca una para ver lo que se aprende y sus lecciones."}
+        estado={listas ? "hecho" : undefined}
+      />
+      {e && n ? (
+        <ul className="sa-tarjeta sa-lista">
+          {n.materias.map((m, i) => (
+            <FilaDelPlan key={m.id} e={e} m={m} numero={i + 1} yaDicho={!!cerrado && v.conSesion} abierta={vista === m.id} alAbrir={() => setVista((x) => (x === m.id ? null : m.id))} />
+          ))}
+        </ul>
+      ) : (
+        <div className="sa-tarjeta h-80 animate-pulse" aria-hidden />
+      )}
+    </section>
+  );
+}
+
+function Integral({ v }: { v: NivelEstado }) {
+  const x = v.integral;
+  let pie: ReactNode = null;
+  if (x && v.conSesion) {
+    pie = x.aprobado ? (
+      <p className="pl-lista-hecha"><CheckCircle2 aria-hidden /> <span>{`Aprobado con ${x.mejor}`}</span></p>
+    ) : x.falta.length ? (
+      <p className="mt-dice">Se abre cuando apruebes todas las materias del nivel.</p>
+    ) : x.espera > 0 ? (
+      <p className="mt-espera"><Clock aria-hidden /> <span>{`Podrás intentarlo otra vez en ${tiempoTexto(x.espera)}.`}</span></p>
+    ) : null;
+  }
+  return (
+    <section className="mt-parte" id="integral" data-testid="nivel-integral">
+      <CabezaParte icono={ClipboardCheck} titulo="El examen integral" detalle="Un solo examen con lo de todas las materias del nivel." estado={x?.aprobado ? "hecho" : !x || (v.conSesion && x.falta.length) ? "cerrado" : undefined} />
+      <div className="sa-tarjeta mt-cuerpo">
+        {!x ? (
+          <p className="mt-dice">Estará disponible cuando todas las materias del nivel estén listas.</p>
+        ) : (
+          <>
+            <ul className="sa-datos">
+              <li className="sa-chip"><ListChecks aria-hidden /> <span>{`${x.medida.objetivas} preguntas`}</span></li>
+              <li className="sa-chip"><PenLine aria-hidden /> <span>{`${x.medida.escritas} respuestas escritas`}</span></li>
+              <li className="sa-chip"><Target aria-hidden /> <span>{`Se aprueba con ${x.aprueba}`}</span></li>
+              {x.intentos > 0 && <li className="sa-chip"><span>{x.intentos === 1 ? "1 intento" : `${x.intentos} intentos`}</span></li>}
+              {x.mejor != null && !x.aprobado && <li className="sa-chip" data-tono="oro"><span>{`Tu mejor nota: ${x.mejor}`}</span></li>}
+            </ul>
+            {pie}
+            {v.conSesion && (
+              <Link href={`/academia/integral/${v.nivel.n}`} className="sa-boton" data-tono={x.aprobado || x.falta.length || x.espera > 0 || v.completado ? "suave" : undefined} data-testid="nivel-ir-integral">
+                <span>{x.aprobado ? "Ver el examen integral" : x.enCurso ? "Seguir con el examen integral" : x.falta.length ? "Ver cómo es" : "Ir al examen integral"}</span> <ArrowRight aria-hidden />
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Pacto({ v, alAceptar }: { v: NivelEstado; alAceptar: (nuevo: NivelEstado) => void }) {
+  const p = v.pacto!;
   const [acepto, setAcepto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const puede = !!e.integral?.aprobado && !p.aceptado && e.conSesion;
+  const puede = !!v.integral?.aprobado && !p.aceptado && v.conSesion;
   const aceptar = async () => {
     setOcupado(true);
     setError(null);
     try {
-      alAceptar(await aceptarPacto(e.nivel.n));
+      alAceptar(await aceptarPacto(v.nivel.n));
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -71,32 +215,34 @@ function Pacto({ e, alAceptar }: { e: NivelEstado; alAceptar: (nuevo: NivelEstad
     }
   };
   return (
-    <section className="glass-card p-5 md:p-6" data-testid="nivel-pacto">
-      <h2 className="font-display text-2xl font-bold flex items-center gap-2"><HandHeart className="w-6 h-6 text-ac-fuego" /> {p.titulo}</h2>
-      <p className="text-[15px] mt-3">{p.intro}</p>
-      <ol className="mt-3 space-y-2">
-        {p.compromisos.map((c, i) => (
-          <li key={c.ref} className="flex gap-3 text-[15px]">
-            <span className="w-6 h-6 shrink-0 rounded-full bg-ac-pri-suave text-ac-pri-texto text-xs font-semibold flex items-center justify-center">{i + 1}</span>
-            <span>{c.texto} <span className="text-muted-foreground">({c.ref})</span></span>
-          </li>
-        ))}
-      </ol>
-      <p className="accent-serif text-lg mt-4">{p.cierre}</p>
-      {p.aceptado ? (
-        <p className="mt-4 font-semibold flex items-center gap-2 text-ac-bien-t" data-testid="pacto-aceptado"><CheckCircle2 className="w-5 h-5" /> Aceptado el {fecha(p.aceptado)}.</p>
-      ) : puede ? (
-        <>
-          <label className="mt-5 flex items-start gap-3 rounded-xl border border-border p-4 cursor-pointer">
-            <Checkbox checked={acepto} onCheckedChange={(v) => setAcepto(v === true)} className="mt-0.5" data-testid="pacto-acepto" />
-            <span className="text-[15px]">Con la ayuda de Dios, hago mío este pacto.</span>
-          </label>
-          <Button size="lg" className="fire-btn-primary h-12 px-7 mt-4" disabled={!acepto || ocupado} onClick={aceptar} data-testid="pacto-aceptar">Aceptar el pacto</Button>
-          {error && <p className="text-sm text-ac-pri-texto mt-3" role="alert">{error}</p>}
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground mt-4">Lo aceptarás al final del nivel, después de aprobar el examen integral.</p>
-      )}
+    <section className="mt-parte" id="pacto" data-testid="nivel-pacto">
+      <CabezaParte
+        icono={HandHeart}
+        titulo={p.titulo}
+        detalle={p.aceptado ? undefined : puede ? "Ya puedes aceptarlo." : "Lo aceptarás al final del nivel, después del examen integral."}
+        estado={p.aceptado ? "hecho" : puede || !v.conSesion ? undefined : "cerrado"}
+      />
+      <div className="sa-tarjeta pl-pacto">
+        <p>{p.intro}</p>
+        <ol>
+          {p.compromisos.map((c, i) => (
+            <li key={c.ref}><b aria-hidden>{i + 1}</b> <span><span>{c.texto}</span> <small>({c.ref})</small></span></li>
+          ))}
+        </ol>
+        <p className="pl-cierre">{p.cierre}</p>
+        {p.aceptado ? (
+          <p className="pl-lista-hecha" data-testid="pacto-aceptado"><CheckCircle2 aria-hidden /> <span>{`Aceptado el ${fecha(p.aceptado)}`}</span></p>
+        ) : puede ? (
+          <>
+            <label className="pl-marca">
+              <input type="checkbox" checked={acepto} onChange={(ev) => setAcepto(ev.target.checked)} data-testid="pacto-acepto" />
+              <span>Con la ayuda de Dios, hago mío este pacto.</span>
+            </label>
+            {error && <p className="pl-mal" role="alert">{error}</p>}
+            <button type="button" className="campus-cta" disabled={!acepto || ocupado} onClick={() => void aceptar()} data-testid="pacto-aceptar"><HandHeart aria-hidden /> <span>Aceptar el pacto</span></button>
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -105,96 +251,65 @@ export default function AcademiaNivel() {
   const { n } = useParams<{ n: string }>();
   const qc = useQueryClient();
   const q = useNivel(n);
-  useTituloAcademia(q.data ? `Nivel ${q.data.nivel.n} · ${q.data.nivel.nombre}` : "Nivel");
+  const e = useAcademiaEstado().data;
+  const v = q.data;
+  useTituloAcademia(v ? `Nivel ${v.nivel.n} · ${v.nivel.nombre}` : "Nivel");
+  const conActividades = !!v && !!v.conSesion && !!ACTIVIDADES_NIVEL[v.nivel.n];
+  const actividades = useActividades(Number(n), conActividades);
+  useBajarAlAncla(!!v && !!e && (!conActividades || !actividades.isLoading));
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (!q.data) {
+  if (!v) {
     return (
       <Layout>
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <p className="text-lg mb-5">{q.error?.message ?? "No se encontró el nivel."}</p>
-          <Link href="/academia"><Button variant="outline">Volver a la academia</Button></Link>
+        <div className="sa max-w-3xl mx-auto px-4 pt-6 pb-20">
+          <Volver a="/academia/catalogo" texto="Catálogo" />
+          <div className="sa-vacio mt-6">
+            <p>{q.error?.message ?? "No se encontró el nivel."}</p>
+            <Link href="/academia/catalogo" className="sa-boton mt-4"><span>Ver todos los niveles</span></Link>
+          </div>
         </div>
       </Layout>
     );
   }
-  const e = q.data;
-  const nv = e.nivel;
+  const nv = v.nivel;
+  const delPlan = e?.niveles.find((x) => x.n === nv.n);
+  const inscrito = !!e && estaInscrito(e);
+  // (si la Administración ya le abrió una materia de este nivel, no se le dice que está cerrado)
+  const empezado = !!delPlan?.materias.some((m) => m.estado === "en-curso" || m.estado === "aprobada");
+  const cerrado = e && !v.completado && !empezado ? nivelCerrado(e.niveles, nv.n) : null;
+  // (con cuenta pero sin inscribirse en la academia, mira lo mismo que un visitante)
+  const pasos = pasosDeNivel(e && !inscrito ? { ...v, conSesion: false } : v, delPlan?.materias ?? [], actividades.data ?? null, !!cerrado);
+  const toca = v.completado ? null : pasoQueToca(pasos);
   const alAceptar = (nuevo: NivelEstado) => {
     qc.setQueryData(["academia", "nivel", n], nuevo);
     void qc.invalidateQueries({ queryKey: ["academia", "estado"] });
+    void qc.invalidateQueries({ queryKey: ["academia", "certificados"] });
   };
-
   return (
     <Layout>
-      <div className="max-w-3xl mx-auto px-4 pt-6 pb-16 space-y-6">
-        <div>
-          <Volver a="/academia" texto="Academia" />
-          <p className="data-label mt-4">Nivel {nv.n} · {nv.para}</p>
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-1">{nv.nombre}</h1>
-          <p className="text-muted-foreground mt-2 flex items-center gap-1.5"><Award className="w-4 h-4 text-ac-fuego" /> {nv.recibe}</p>
+      <div className="sa campus-pagina mx-auto max-w-6xl px-4 pb-16 pt-6" data-nivel={nv.n} data-testid="pagina-nivel">
+        <div className="mb-3"><Volver a={inscrito ? "/academia/salon" : "/academia/catalogo"} texto={inscrito ? "Mi salón" : "Catálogo"} /></div>
+        <Portada v={v} e={e} cerrado={cerrado} toca={toca} pasos={pasos} />
+        {v.vistaPrevia && <div className="-mx-4"><AvisoVistaPrevia /></div>}
+        {v.completado && <Completado v={v} />}
+        <div className="pl-dos">
+          <aside className="pl-lado">
+            <section className="mt-parte" data-testid="nivel-requisitos">
+              <CabezaParte icono={ListTodo} titulo={v.completado ? "Lo que cumpliste" : "Para completar el nivel"} detalle={(inscrito && !cerrado) || v.completado ? `${pasos.filter((p) => p.estado === "hecho").length} de ${pasos.length} cumplidos` : `Son ${pasos.length} cosas, a tu ritmo.`} estado={v.completado ? "hecho" : undefined} />
+              <PasosDelPlan pasos={pasos} toca={inscrito ? toca?.id : undefined} />
+            </section>
+          </aside>
+          <div className="pl-cuerpo">
+            <Materias v={v} e={e} n={delPlan} cerrado={cerrado} />
+            {conActividades && <ActividadesDelNivel n={nv.n} />}
+            <Integral v={v} />
+            {v.pacto && <Pacto v={v} alAceptar={alAceptar} />}
+          </div>
         </div>
-
-        {e.vistaPrevia && <AvisoVistaPrevia />}
-
-        {e.completado && (
-          <section className="glass-card p-6 text-center border border-ac-bien-b/40" data-testid="nivel-completado">
-            <GraduationCap className="w-12 h-12 mx-auto text-ac-fuego" />
-            <h2 className="font-display text-2xl md:text-3xl font-bold mt-3">¡Completaste el Nivel {nv.n}!</h2>
-            <p className="text-muted-foreground mt-2">El {fecha(e.completado)}, con un promedio de <strong className="text-foreground">{e.promedio}</strong>{e.honores ? ", con honores" : ""}.</p>
-            {e.honores && <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-ac-pri-texto"><Star className="w-4 h-4" /> Cuadro de honor: promedio de {HONORES} o más</p>}
-            {e.certificado && (
-              <Link href={`/academia/certificado/${e.certificado}`}>
-                <Button size="lg" className="fire-btn-primary h-12 px-7 mt-5" data-testid="nivel-certificado"><Award className="w-4 h-4 mr-2" /> Ver tu {nv.recibe.split(" ")[0].toLowerCase()} del nivel</Button>
-              </Link>
-            )}
-            {/* (24-dic) lo que se le abrió al completarlo: el nivel siguiente y, desde el 1, las especialidades */}
-            {nv.n < 5 && (
-              <div className="mt-6 pt-5 border-t border-border/60" data-testid="nivel-se-abrio">
-                <p className="font-semibold">Ya se abrió para ti</p>
-                <div className="mt-3 flex flex-col sm:flex-row justify-center gap-2">
-                  <Link href="/academia/salon"><Button variant="outline" className="h-12 w-full sm:w-auto"><GraduationCap className="w-4 h-4 mr-2" /> {`El Nivel ${nv.n + 1}`}</Button></Link>
-                  {(nv.n === 1 || nv.n === 3) && (
-                    <Link href="/academia/catalogo?ver=especialidades"><Button variant="outline" className="h-12 w-full sm:w-auto" data-testid="nivel-especialidades"><Layers className="w-4 h-4 mr-2" /> {nv.n === 1 ? "Las especialidades" : "Las materias avanzadas de las especialidades"}</Button></Link>
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        <section className="glass-card p-5 md:p-6" data-testid="nivel-requisitos">
-          <h2 className="font-display text-2xl font-bold">Para cerrar el nivel</h2>
-          <ul className="mt-4 space-y-3">
-            {e.requisitos.map((r) => (
-              <li key={r.id} className="flex items-start gap-3" data-testid={`requisito-${r.id}`} data-hecho={r.hecho}>
-                {r.hecho ? <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0 mt-0.5" /> : <Circle className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />}
-                <span className="flex-1">
-                  <span className="font-medium">{r.texto}</span>
-                  {e.conSesion && <span className="block text-sm text-muted-foreground">{r.detalle}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {e.conSesion && e.materias.total > 0 && (
-            <div className="mt-5 max-w-md">
-              <BarraAvance valor={e.materias.aprobadas} de={e.materias.total} etiqueta={`${e.materias.aprobadas} de ${e.materias.total} materias aprobadas${e.materias.promedio != null ? ` · promedio ${e.materias.promedio}` : ""}`} />
-            </div>
-          )}
-          {!e.conSesion && (
-            <a href={loginUrl(`/academia/nivel/${nv.n}`)}><Button className="fire-btn-primary mt-5">Entrar para estudiar</Button></a>
-          )}
-          <p className="mt-4">
-            <Link href={`/academia/catalogo?ver=${nv.n}`} className="text-sm font-medium text-ac-pri-texto hover:underline inline-flex items-center gap-1 py-3 -my-3" data-testid="nivel-ver-materias">
-              Ver las materias del nivel en el catálogo <ArrowRight className="w-4 h-4" />
-            </Link>
-          </p>
-        </section>
-
-        {e.conSesion && ACTIVIDADES_NIVEL[nv.n as 1 | 2 | 3 | 4 | 5] && <ActividadesDelNivel n={nv.n} />}
-
-        <Integral e={e} />
-        {e.pacto && <Pacto e={e} alAceptar={alAceptar} />}
+        <p className="sa-mas">
+          <Link href={`/academia/catalogo?ver=${nv.n}`} data-testid="nivel-ver-catalogo"><Layers aria-hidden /> <span>Ver todo el plan de estudios</span></Link>
+        </p>
       </div>
     </Layout>
   );

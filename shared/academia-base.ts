@@ -535,7 +535,8 @@ export const REQUISITOS_POR_HACER: Partial<Record<NivelN, RequisitoPorHacer[]>> 
 export type NivelEstado = {
   nivel: Omit<NivelDef, "materias">;
   materias: { total: number; disponibles: number; aprobadas: number; promedio: number | null };
-  versiculos: { pide: number; aprendidos: number };
+  /** `sigue`: la primera de sus materias en el nivel (en curso o aprobada) con el versículo sin aprender. */
+  versiculos: { pide: number; aprendidos: number; sigue: { materiaId: string; materia: string } | null };
   /** null mientras el nivel no tiene todas sus materias disponibles. */
   integral: ExamenEstado | null;
   pacto: (PactoDef & { aceptado: string | null }) | null;

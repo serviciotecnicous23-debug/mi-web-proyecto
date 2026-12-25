@@ -1,196 +1,152 @@
-// El catálogo de la academia (/academia/catalogo): todas las materias de los niveles y de las especialidades en una
-// sola página. El buscador encuentra también las lecciones, los versículos de memoria y los autores de la bibliografía
-// (sin importar tildes ni mayúsculas, shared/buscar-texto.ts); los filtros por nivel, especialidad y estado quedan en
-// la dirección, así el enlace se puede compartir (la portada abre «Especialidades» con ?ver=especialidades). Cada
-// materia muestra el avance del alumno y abre su página (también las que están en preparación, con «Avísame»).
+// El catálogo de la academia (/academia/catalogo; rehecho el 25-dic-2026): los cinco niveles en bandas de su color, las
+// doce especialidades y, para el alumno, «Las mías». El buscador encuentra también las lecciones, los versículos de
+// memoria y los autores de la bibliografía (sin importar tildes ni mayúsculas, shared/buscar-texto.ts) y la lección que
+// encuentra se abre de una vez. La vista y la búsqueda quedan en la dirección, así el enlace se puede compartir y al
+// volver sigue igual: ?ver=especialidades, ?ver=mias, ?ver=2 (el Nivel 2 abierto) y ?q=oración.
 // Las materias llegan con el estado de la academia y lo que encuentra el buscador, con /api/academia/buscador: la página
 // no carga el catálogo (shared/academia.ts).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { ArrowRight, BookMarked, BookOpen, ChevronDown, Clock, GraduationCap, Layers, Library, Loader2, Lock, Search, SearchX, Eraser } from "lucide-react";
+import { BookOpenText, ChevronRight, Compass, GraduationCap, Layers, Library, Loader2, PlayCircle, ScrollText, Search, SearchX, Video, X } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
-import { ESPECIALIDAD_IDS, type BuscadorMateria, type EstadoMateria, type MateriaResumen } from "@shared/academia-base";
+import { ESPECIALIDAD_IDS, type AcademiaEstado, type BuscadorMateria, type MateriaResumen } from "@shared/academia-base";
 import { contieneAlguno, contieneTodos, marcar, terminos } from "@shared/buscar-texto";
 import { useAcademiaEstado, useBuscadorAcademia } from "@/components/academia/api";
-import { ListaEspecialidades, nivelQueFalta } from "@/components/academia/especialidades";
-import { BarraAvance, Cargando, ChipEstado, NotaMedalla, PantallaCerrada } from "@/components/academia/ui";
-import { PestanasClases } from "@/components/academia/pestanas-clases";
+import { BotonMateria, estaInscrito } from "@/components/academia/boton-materia";
 import { MenuAcademia } from "@/components/academia/menu-academia";
+import { ListaEspecialidades } from "@/components/academia/plan/especialidad";
+import { CaraMateria, FilaAprobada, FilaEnCurso, nivelQueFalta } from "@/components/academia/plan/fila-materia";
+import { BandaNivel } from "@/components/academia/plan/nivel";
+import { loQueToca, nivelActual } from "@/components/academia/salon/mapa-niveles";
+import { MedallaNota } from "@/components/academia/salon/piezas";
+import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { Volver } from "@/components/volver";
-import { FotoMaestro } from "@/components/academia/maestro-materia";
+import { registroUrl } from "@/lib/login-redirect";
 
-type FiltroEstado = "todas" | "abiertas" | "en-curso" | "aprobada" | "en-preparacion";
-const ESTADOS: { id: FiltroEstado; texto: string }[] = [
-  { id: "todas", texto: "Todas" },
-  { id: "abiertas", texto: "Abiertas" },
-  { id: "en-curso", texto: "En curso" },
-  { id: "aprobada", texto: "Aprobadas" },
-  { id: "en-preparacion", texto: "En preparación" },
-];
-/** «todo», un nivel («1» a «5»), «especialidades» o el id de una especialidad. */
-const VER_VALIDOS = new Set<string>(["todo", "1", "2", "3", "4", "5", "especialidades", ...ESPECIALIDAD_IDS]);
+type Vista = "niveles" | "especialidades" | "mias";
 
-const pasaEstado = (e: EstadoMateria, f: FiltroEstado) => (f === "todas" ? true : f === "abiertas" ? e !== "en-preparacion" : e === f);
-const esEspecialidad = (ver: string) => ver === "especialidades" || (ESPECIALIDAD_IDS as readonly string[]).includes(ver);
+/** Lo que dice la dirección. Los enlaces de antes siguen valiendo (?ver=pastoral, ?estado=aprobada). */
+function deLaDireccion(p: URLSearchParams): { vista: Vista; nivel: number | null } {
+  const ver = p.get("ver") ?? "";
+  if (/^[1-5]$/.test(ver)) return { vista: "niveles", nivel: Number(ver) };
+  if (ver === "especialidades" || (ESPECIALIDAD_IDS as readonly string[]).includes(ver)) return { vista: "especialidades", nivel: null };
+  if (ver === "mias" || ["en-curso", "aprobada"].includes(p.get("estado") ?? "")) return { vista: "mias", nivel: null };
+  return { vista: "niveles", nivel: null };
+}
+
+/** Una materia y su lugar en el plan (su nivel o su especialidad). */
+type EnPlan = { m: MateriaResumen; numero: number; lugar: string; /** Para buscar: el nombre de su nivel o de su especialidad. */ grupo: string; orden: number };
+function planDe(e: AcademiaEstado): EnPlan[] {
+  const lista = [
+    ...e.niveles.flatMap((n) => n.materias.map((m, i) => ({ m, numero: i + 1, lugar: `Nivel ${n.n}`, grupo: `Nivel ${n.n} ${n.nombre}` }))),
+    ...e.especialidades.flatMap((x) => x.materias.map((m, i) => ({ m, numero: i + 1, lugar: x.nombre, grupo: `Especialidad ${x.nombre}` }))),
+  ];
+  return lista.map((x, orden) => ({ ...x, orden }));
+}
 
 /** Lo que la búsqueda encontró en la materia, con sus puntos para ordenar por relevancia. */
-type Coincide = { lecciones: { n: number; titulo: string }[]; memoria: boolean; libro: BuscadorMateria["libros"][number] | null; puntos: number };
-/**
- * `b`: lo que el buscador encuentra en la materia (sin él, la búsqueda mira su título, su resumen y su lugar). `lugar`:
- * su nivel o su especialidad (se ve en los resultados de una búsqueda); `orden`: su lugar en el plan.
- */
-type Fila = { r: MateriaResumen; b: BuscadorMateria | undefined; minutos: number; coincide: Coincide | null; lugar: string; orden: number; /** El nivel que le falta para inscribirse. */ falta: number | null };
-type Grupo = { id: string; antetitulo: string; titulo: string; enlace: string | null; filas: Fila[] };
-
-/** Lo que la búsqueda encontró en la materia (null si no la encuentra). Sin búsqueda, todo pasa. */
-function buscarEn(b: BuscadorMateria | undefined, r: MateriaResumen, grupo: string, ts: string[]): Coincide | null | "todo" {
-  if (!ts.length) return "todo";
+type Hallada = { en: EnPlan; lecciones: { n: number; titulo: string }[]; memoria: string | null; libro: BuscadorMateria["libros"][number] | null; puntos: number };
+function buscarEn(b: BuscadorMateria | undefined, en: EnPlan, ts: string[]): Hallada | null {
+  const { m, grupo } = en;
   const libros = b?.libros ?? [];
   const campos = [
-    r.titulo, r.resumen, grupo, b?.base ?? "", b?.memoria ?? "", r.antes ?? "", b?.proposito ?? "",
+    m.titulo, m.resumen, grupo, b?.base ?? "", b?.memoria ?? "", m.antes ?? "", b?.proposito ?? "",
     ...(b?.lecciones ?? []),
     ...libros.map((l) => `${l.autor} ${l.titulo}`),
   ];
   if (!contieneTodos(campos.join("\n"), ts)) return null;
   const lecciones = (b?.lecciones ?? []).map((titulo, i) => ({ n: i + 1, titulo })).filter((l) => contieneAlguno(l.titulo, ts));
-  const memoria = !!b?.memoria && contieneAlguno(b.memoria, ts);
+  const memoria = b?.memoria && contieneAlguno(b.memoria, ts) ? b.memoria : null;
   const libro = libros.find((l) => contieneAlguno(`${l.autor} ${l.titulo}`, ts)) ?? null;
   // primero lo que lo dice en el título, después en sus lecciones, su versículo, su resumen, su bibliografía y sus pasajes
   const puntos =
-    (contieneTodos(r.titulo, ts) ? 100 : contieneAlguno(r.titulo, ts) ? 40 : 0) +
+    (contieneTodos(m.titulo, ts) ? 100 : contieneAlguno(m.titulo, ts) ? 40 : 0) +
     15 * Math.min(lecciones.length, 4) +
     (memoria ? 10 : 0) +
-    (contieneAlguno(r.resumen, ts) ? 8 : 0) +
+    (contieneAlguno(m.resumen, ts) ? 8 : 0) +
     (libro ? 5 : 0) +
     (b?.base && contieneAlguno(b.base, ts) ? 3 : 0);
-  return { lecciones: lecciones.slice(0, 3), memoria, libro, puntos };
+  return { en, lecciones: lecciones.slice(0, 3), memoria, libro, puntos };
 }
 
 /** El texto con lo encontrado resaltado. */
-function Marcado({ texto, ts }: { texto: string; ts: string[] }) {
-  return (
-    <>
-      {marcar(texto, ts).map((p, i) =>
-        p.m ? <mark key={i} className="bg-amber-300/70 dark:bg-amber-400/30 text-current rounded-sm px-0.5">{p.t}</mark> : <span key={i}>{p.t}</span>,
-      )}
-    </>
-  );
-}
+const Marcado = ({ texto, ts }: { texto: string; ts: string[] }) => (
+  <>{marcar(texto, ts).map((p, i) => (p.m ? <mark key={i}>{p.t}</mark> : <span key={i}>{p.t}</span>))}</>
+);
 
-function Chip({ activo, onClick, children, testid }: { activo: boolean; onClick: () => void; children: ReactNode; testid?: string }) {
-  const boton = useRef<HTMLButtonElement>(null);
-  // (24-dic) en el teléfono la fila se desliza: el elegido se trae a la vista (antes «Especialidades» quedaba fuera)
-  useEffect(() => {
-    const b = boton.current;
-    const fila = b?.parentElement;
-    if (activo && b && fila) fila.scrollLeft = b.offsetLeft - fila.offsetLeft - (fila.clientWidth - b.clientWidth) / 2;
-  }, [activo]);
+/** Una materia encontrada: dónde está, lo que coincide (cada lección se abre) y su botón. */
+function Encontrada({ e, x, ts }: { e: AcademiaEstado; x: Hallada; ts: string[] }) {
+  const { m, numero, lugar } = x.en;
+  const falta = m.estado === "disponible" ? nivelQueFalta(e, m) : null;
+  const cerrada = m.estado === "en-preparacion" || !!falta;
   return (
-    <button
-      ref={boton}
-      type="button"
-      onClick={onClick}
-      aria-pressed={activo}
-      data-testid={testid}
-      className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-        activo ? "bg-ac-pri border-ac-pri text-white shadow-sm" : "bg-background/60 border-border text-foreground hover:border-ac-pri"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function TarjetaCatalogo({ f, ts, conLugar = false }: { f: Fila; ts: string[]; conLugar?: boolean }) {
-  const { r, b, coincide } = f;
-  return (
-    <Link
-      href={`/academia/materia/${r.id}`}
-      className={`glass-card h-full p-4 flex flex-col gap-2 border border-transparent hover:border-ac-pri hover:-translate-y-0.5 transition ${r.estado === "en-preparacion" ? "opacity-80" : ""}`}
-      data-testid={`catalogo-materia-${r.id}`}
-    >
-      {conLugar && <p className="data-label text-[10px] text-ac-pri-texto">{f.lugar}</p>}
-      {/* en teléfonos angostos, la nota y la foto bajan de renglón */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 flex-1 basis-32 font-semibold leading-snug"><Marcado texto={r.titulo} ts={ts} /></h3>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {r.estado === "aprobada" && r.nota != null && <NotaMedalla nota={r.nota} medalla={r.medalla} />}
-          <FotoMaestro materia={r} />
+    <li className="sa-tarjeta pl-res" data-nivel={m.nivel ?? undefined} data-esp={m.especialidad} data-testid={`catalogo-materia-${m.id}`}>
+      <Link href={`/academia/materia/${m.id}`} className="pl-res-materia">
+        <CaraMateria m={m} numero={numero} cerrada={cerrada} />
+        <span>
+          <small><span>{lugar}</span>{falta ? <> · <span>{`Se abre con el Nivel ${falta}`}</span></> : null}</small>
+          <strong><Marcado texto={m.titulo} ts={ts} /></strong>
         </span>
-      </div>
-      {r.resumen && <p className="text-sm text-muted-foreground leading-6 line-clamp-3"><Marcado texto={r.resumen} ts={ts} /></p>}
-      {coincide && (coincide.lecciones.length > 0 || coincide.memoria || coincide.libro) && (
-        <ul className="text-xs space-y-1 rounded-lg bg-muted/50 p-2" data-testid="catalogo-coincide">
-          {coincide.lecciones.map((l) => (
-            <li key={l.n} className="flex items-start gap-1.5"><BookOpen className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Lección {l.n}: <Marcado texto={l.titulo} ts={ts} /></span></li>
+        {m.estado === "aprobada" && <MedallaNota nota={m.nota} medalla={m.medalla} />}
+        <ChevronRight aria-hidden />
+      </Link>
+      {(x.lecciones.length > 0 || x.memoria || x.libro) && (
+        <ul className="pl-halladas" data-testid="catalogo-coincide">
+          {x.lecciones.map((l) => (
+            <li key={l.n}>
+              <Link href={`/academia/leccion/${m.id}-${l.n}`} data-testid={`catalogo-leccion-${m.id}-${l.n}`}>
+                <PlayCircle aria-hidden /> <span><small>{`Lección ${l.n}`}</small><br /><Marcado texto={l.titulo} ts={ts} /></span>
+              </Link>
+            </li>
           ))}
-          {coincide.memoria && b?.memoria && (
-            <li className="flex items-start gap-1.5"><BookMarked className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Versículo de memoria: <Marcado texto={b.memoria} ts={ts} /></span></li>
-          )}
-          {coincide.libro && (
-            <li className="flex items-start gap-1.5"><Library className="w-3.5 h-3.5 mt-0.5 text-ac-fuego shrink-0" /><span>Bibliografía: <Marcado texto={`${coincide.libro.autor}, ${coincide.libro.titulo}`} ts={ts} /></span></li>
-          )}
+          {x.memoria && <li><span><ScrollText aria-hidden /> <span><small>Versículo de memoria</small><br /><Marcado texto={x.memoria} ts={ts} /></span></span></li>}
+          {x.libro && <li><span><Library aria-hidden /> <span><small>Bibliografía</small><br /><Marcado texto={`${x.libro.autor}, ${x.libro.titulo}`} ts={ts} /></span></span></li>}
         </ul>
       )}
-      <div className="mt-auto pt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-        {/* (24-dic) la que todavía no puede cursar lo dice con su candado: antes todas salían «Disponible» */}
-        {f.falta && r.estado === "disponible" ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 font-medium"><Lock className="w-3 h-3" aria-hidden /> {`Se abre con el Nivel ${f.falta}`}</span>
-        ) : (
-          <ChipEstado estado={r.estado} />
-        )}
-        {r.lecciones > 0 && <span className="inline-flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> {r.lecciones} lecciones</span>}
-        {f.minutos > 0 && <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {f.minutos} min</span>}
-      </div>
-      {r.estado === "en-curso" && r.lecciones > 0 && <BarraAvance valor={r.hechas} de={r.lecciones} etiqueta={`${r.hechas} de ${r.lecciones} lecciones`} />}
-    </Link>
+      {!cerrada && m.estado !== "aprobada" && <div className="flex justify-end px-1.5 pb-1.5"><BotonMateria m={m} e={e} className="sa-boton" /></div>}
+    </li>
   );
 }
 
-/** (13-dic) Un grupo del catálogo que se pliega (el patrón del acordeón: el botón dentro del título). Con todo a la vista
- *  eran unas 27 pantallas en el teléfono; plegados, se ve de un vistazo cada nivel con cuántas materias tiene y cuántas aprobó. */
-function GrupoCatalogo({ g, ts, abiertoInicial }: { g: Grupo; ts: string[]; abiertoInicial: boolean }) {
-  const [abierto, setAbierto] = useState(abiertoInicial);
-  const aprobadas = g.filas.filter((x) => x.r.estado === "aprobada").length;
-  const panel = `grupo-panel-${g.id}`;
-  const esNivel = /^\d$/.test(g.id);
+/** «Las mías»: las que lleva empezadas, con su botón para seguir, y las aprobadas con su medalla. */
+function LasMias({ e, plan }: { e: AcademiaEstado; plan: EnPlan[] }) {
+  const [vista, setVista] = useState<string | null>(null);
+  const enCurso = plan.filter((x) => x.m.estado === "en-curso");
+  const aprobadas = plan.filter((x) => x.m.estado === "aprobada").reverse();
+  const toca = loQueToca(e);
+  if (!enCurso.length && !aprobadas.length) {
+    return (
+      <div className="sa-vacio mt-4" data-testid="catalogo-sin-materias">
+        <p>Todavía no te has inscrito en ninguna materia.</p>
+        {toca && <Link href={toca.href} className="sa-boton mt-4"><span>{toca.texto}</span></Link>}
+      </div>
+    );
+  }
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/40" data-testid={`catalogo-grupo-${g.id}`}>
-      <h2 id={`grupo-${g.id}`}>
-        <button
-          type="button"
-          onClick={() => setAbierto((a) => !a)}
-          aria-expanded={abierto}
-          aria-controls={panel}
-          className="w-full flex items-center gap-3 p-4 text-left min-h-[64px] rounded-2xl hover:bg-muted/40 transition-colors"
-          data-testid={`catalogo-plegar-${g.id}`}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block data-label text-ac-pri-texto">{g.antetitulo}</span>
-            <span className="block titulo-academia text-xl md:text-2xl mt-0.5">{g.titulo}</span>
-            <span className="block text-xs text-muted-foreground mt-1 font-normal">
-              {g.filas.length === 1 ? "1 materia" : `${g.filas.length} materias`}
-              {aprobadas === 1 ? " · 1 aprobada" : aprobadas > 1 ? ` · ${aprobadas} aprobadas` : ""}
-            </span>
-          </span>
-          <ChevronDown className={`w-5 h-5 shrink-0 text-muted-foreground transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} aria-hidden="true" />
-        </button>
-      </h2>
-      {abierto && (
-        <div id={panel} className="px-3 pb-4 sm:px-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {g.filas.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} />)}
-          </div>
-          {g.enlace && (
-            <Link href={g.enlace} className="mt-3 inline-flex items-center gap-1 min-h-[44px] text-sm font-medium text-ac-pri-texto hover:underline underline-offset-2">
-              {esNivel ? "Ver el nivel completo" : "Ver la especialidad completa"} <ArrowRight className="w-4 h-4" />
-            </Link>
-          )}
-        </div>
+    <>
+      {enCurso.length > 0 && (
+        <section aria-labelledby="mias-en-curso">
+          <div className="sa-titulo !mt-5"><h2 id="mias-en-curso">En curso</h2></div>
+          <ul className="sa-tarjeta sa-lista">
+            {enCurso.map(({ m, numero, lugar }) => (
+              <FilaEnCurso key={m.id} m={m} numero={numero} lugar={lugar} abierta={vista === m.id} alAbrir={() => setVista((v) => (v === m.id ? null : m.id))} />
+            ))}
+          </ul>
+        </section>
       )}
-    </section>
+      {aprobadas.length > 0 && (
+        <section aria-labelledby="mias-aprobadas">
+          <div className="sa-titulo">
+            <h2 id="mias-aprobadas">Aprobadas</h2>
+            <Link href="/academia/expediente" className="sa-ver"><span>Ver mis notas</span> <ChevronRight aria-hidden /></Link>
+          </div>
+          <ul className="sa-tarjeta sa-lista pl-lista-dos">
+            {aprobadas.map(({ m, numero, lugar }) => <FilaAprobada key={m.id} m={m} numero={numero} lugar={lugar} />)}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -198,21 +154,25 @@ export default function AcademiaCatalogo() {
   const q = useAcademiaEstado();
   useTituloAcademia("Catálogo de materias");
   const search = useSearch();
-  // los filtros salen de la dirección al entrar y la dirección sigue a los filtros (sin llenar el historial)
-  const inicial = useMemo(() => new URLSearchParams(search), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [texto, setTexto] = useState(inicial.get("q") ?? "");
-  const [ver, setVer] = useState(() => (VER_VALIDOS.has(inicial.get("ver") ?? "") ? inicial.get("ver")! : "todo"));
-  const [estado, setEstado] = useState<FiltroEstado>(() => (ESTADOS.find((x) => x.id === inicial.get("estado"))?.id ?? "todas"));
+  // la vista y la búsqueda salen de la dirección al entrar, y la dirección las sigue (sin llenar el historial)
+  const inicial = useMemo(() => {
+    const p = new URLSearchParams(search);
+    return { ...deLaDireccion(p), texto: p.get("q") ?? "" };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [texto, setTexto] = useState(inicial.texto);
+  const [vista, setVista] = useState<Vista>(inicial.vista);
+  /** El nivel abierto; `undefined`: el del alumno (o el primero). */
+  const [abierto, setAbierto] = useState<number | null | undefined>(inicial.nivel ?? undefined);
   const entrada = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const p = new URLSearchParams();
     if (texto.trim()) p.set("q", texto.trim());
-    if (ver !== "todo") p.set("ver", ver);
-    if (estado !== "todas") p.set("estado", estado);
+    if (vista !== "niveles") p.set("ver", vista);
+    else if (abierto) p.set("ver", String(abierto));
     const url = `/academia/catalogo${p.toString() ? `?${p}` : ""}`;
     if (url !== window.location.pathname + window.location.search) window.history.replaceState(window.history.state, "", url);
-  }, [texto, ver, estado]);
+  }, [texto, vista, abierto]);
 
   // «/» lleva al buscador (como en los sitios profesionales), salvo que se esté escribiendo en otro lado
   useEffect(() => {
@@ -227,94 +187,50 @@ export default function AcademiaCatalogo() {
     return () => window.removeEventListener("keydown", alTeclear);
   }, []);
 
-  const ts = useMemo(() => terminos(texto), [texto]);
   const e = q.data;
+  const ts = useMemo(() => terminos(texto), [texto]);
+  const plan = useMemo(() => (e ? planDe(e) : []), [e]);
   // lo que encuentra el buscador se pide al ir a buscar (al tocar el buscador, o con una búsqueda en la dirección): quien
   // solo mira el catálogo no lo baja. Una búsqueda antes de que llegue espera un momento (si no llega, busca sin él).
   const [quiereBuscar, setQuiereBuscar] = useState(false);
   const buscador = useBuscadorAcademia(quiereBuscar || ts.length > 0);
-  const indice = buscador.data;
   const buscando = ts.length > 0 && buscador.isLoading;
-
-  // todos los grupos (niveles y especialidades) con lo que pasa la búsqueda
-  const grupos = useMemo<Grupo[]>(() => {
-    if (!e) return [];
-    let orden = 0;
-    const fila = (r: MateriaResumen, grupo: string, lugar: string): Fila | null => {
-      const b = indice?.[r.id];
-      const c = buscarEn(b, r, grupo, ts);
-      orden++;
-      if (!c) return null;
-      // (los minutos reales de la materia los calcula el servidor)
-      return { r, b, minutos: r.minutos ?? 0, coincide: c === "todo" ? null : c, lugar, orden, falta: e.conSesion || r.especialidad ? nivelQueFalta(e, r) : null };
-    };
-    const niveles = e.niveles.map((n) => ({
-      id: String(n.n), antetitulo: `Nivel ${n.n} · ${n.para}`, titulo: n.nombre, enlace: `/academia/nivel/${n.n}`,
-      filas: n.materias.map((r) => fila(r, `Nivel ${n.n} ${n.nombre}`, `Nivel ${n.n} · ${n.nombre}`)).filter((x): x is Fila => !!x),
-    }));
-    const especialidades = e.especialidades.map((esp) => ({
-      id: esp.id, antetitulo: "Especialidad", titulo: esp.nombre,
-      enlace: esp.materias.some((m) => m.estado !== "en-preparacion") ? `/academia/especialidad/${esp.id}` : null,
-      filas: esp.materias.map((r) => fila(r, `Especialidad ${esp.nombre}`, `Especialidad · ${esp.nombre}`)).filter((x): x is Fila => !!x),
-    }));
-    return [...niveles, ...especialidades];
-  }, [e, ts, indice]);
-
-  // lo que pasa el filtro de «dónde» (para contar los estados) y después el de estado
-  const enLugar = grupos.filter((g) => ver === "todo" || g.id === ver || (ver === "especialidades" && !/^\d$/.test(g.id)));
-  const visibles = enLugar.map((g) => ({ ...g, filas: g.filas.filter((x) => pasaEstado(x.r.estado, estado)) })).filter((g) => g.filas.length);
-  // (13-dic) abierto, el grupo donde el alumno está estudiando (si no, el primero); los demás, plegados
-  const abrir = Math.max(0, visibles.findIndex((g) => g.filas.some((x) => x.r.estado === "en-curso")));
-  const total = visibles.reduce((a, g) => a + g.filas.length, 0);
-  // con una búsqueda, una sola lista ordenada por relevancia (cada tarjeta dice su nivel o especialidad)
-  const resultados = ts.length
-    ? visibles.flatMap((g) => g.filas).sort((a, b) => (b.coincide?.puntos ?? 0) - (a.coincide?.puntos ?? 0) || a.orden - b.orden)
-    : [];
-  const conFiltros = !!ts.length || ver !== "todo" || estado !== "todas";
-  // (24-dic) «Especialidades», sin buscar ni filtrar: la página es la lista de las doce, sin nada grande antes
-  const lista = ver === "especialidades" && !ts.length && estado === "todas";
+  const halladas = useMemo(
+    () => (ts.length ? plan.map((x) => buscarEn(buscador.data?.[x.m.id], x, ts)).filter((x): x is Hallada => !!x).sort((a, b) => b.puntos - a.puntos || a.en.orden - b.en.orden) : []),
+    [plan, ts, buscador.data],
+  );
 
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403 || !e) return <PantallaCerrada mensaje={q.error?.message} />;
 
-  const todas = [...e.niveles.flatMap((n) => n.materias), ...e.especialidades.flatMap((x) => x.materias)];
-  const abiertas = todas.filter((m) => m.estado !== "en-preparacion").length;
-  const lecciones = todas.reduce((a, m) => a + m.lecciones, 0);
-  const aprobadas = todas.filter((m) => m.estado === "aprobada").length;
-  const enCurso = todas.filter((m) => m.estado === "en-curso").length;
-  const limpiar = () => {
+  const inscrito = estaInscrito(e);
+  const actual = nivelActual(e);
+  const nivelAbierto = abierto === undefined ? actual?.n ?? 1 : abierto;
+  const lecciones = plan.reduce((a, x) => a + x.m.lecciones, 0);
+  const mias = plan.filter((x) => x.m.estado === "en-curso" || x.m.estado === "aprobada").length;
+  const partes: { id: Vista; texto: string; n: number }[] = [
+    { id: "niveles", texto: "Niveles", n: e.niveles.length },
+    { id: "especialidades", texto: "Especialidades", n: e.especialidades.length },
+    ...(inscrito ? [{ id: "mias" as const, texto: "Las mías", n: mias }] : []),
+  ];
+  const ver = partes.some((p) => p.id === vista) ? vista : "niveles";
+  const borrar = () => {
     setTexto("");
-    setVer("todo");
-    setEstado("todas");
     entrada.current?.focus();
   };
 
   return (
     <Layout>
-      <section className={`relative overflow-hidden section-aurora ${lista ? "pt-6 pb-5" : "pt-10 pb-8"}`}>
-        <div className="hero-grid-bg absolute inset-0" />
-        <div className="relative z-10 max-w-6xl mx-auto px-4">
-          {e.conSesion && <PestanasClases actual="academia" className="mb-6" />}
-          <Volver a="/academia" texto="Academia" />
-          <MenuAcademia actual="materias" className="mt-3 mb-4" />
-          <h1 className="titulo-academia text-3xl md:text-4xl mt-2" data-testid="catalogo-titulo">{lista ? "Especialidades" : "Catálogo de materias"}</h1>
-          {lista && <p className="text-muted-foreground mt-1">Prepárate para servir en un área del ministerio. Cada una tiene cinco materias, un trabajo final y su certificado.</p>}
-          {!lista && <Link href="/academia/recursos" className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-ac-pri-texto hover:underline" data-testid="catalogo-recursos">
-            <Library className="w-4 h-4" /> Ver todos los recursos de estudio: videos, lecturas y lecturas ampliadas
-          </Link>}
-          {!lista && <p className="text-muted-foreground mt-2">
-            {todas.length} materias en {e.niveles.length} niveles y {e.especialidades.length} especialidades{abiertas < todas.length ? ` · ${abiertas} abiertas` : ""} · {lecciones} lecciones
-          </p>}
-          {!lista && e.alumno && (aprobadas > 0 || enCurso > 0) && (
-            <p className="text-sm mt-1" data-testid="catalogo-mi-avance">
-              <GraduationCap className="w-4 h-4 inline -mt-0.5 text-ac-fuego" /> Tu avance: {aprobadas} {aprobadas === 1 ? "aprobada" : "aprobadas"} · {enCurso} en curso
-            </p>
-          )}
+      <div className="sa campus-pagina mx-auto max-w-5xl px-4 pb-16 pt-6" data-nivel={inscrito ? actual?.n ?? 0 : 0} data-testid="pagina-catalogo">
+        <Volver a={inscrito ? "/academia/salon" : "/academia"} texto={inscrito ? "Mi salón" : "Academia"} />
+        <MenuAcademia actual="materias" className="mt-3" />
 
-          {/* el buscador */}
-          <div className={`${lista ? "mt-4" : "mt-6"} relative max-w-3xl`}>
+        <header className="sa-hero pl-hero">
+          <h1 tabIndex={-1} data-testid="catalogo-titulo">Catálogo de materias</h1>
+          <p><span>{`${plan.length} materias`}</span> · <span>{`${lecciones} lecciones`}</span></p>
+          <div className="pl-buscar">
             <label htmlFor="catalogo-buscar" className="sr-only">Buscar una materia, una lección, un versículo o un autor</label>
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
+            <Search aria-hidden />
             <input
               ref={entrada}
               id="catalogo-buscar"
@@ -323,93 +239,85 @@ export default function AcademiaCatalogo() {
               onChange={(ev) => setTexto(ev.target.value)}
               onFocus={() => setQuiereBuscar(true)}
               onKeyDown={(ev) => { if (ev.key === "Escape" && texto) { ev.preventDefault(); setTexto(""); } }}
-              placeholder="Busca una materia, una lección, un versículo o un autor"
+              placeholder="Materia, lección o versículo"
               autoComplete="off"
               enterKeyHint="search"
               maxLength={80}
-              className="block w-full h-14 rounded-2xl border border-border bg-background/80 pl-12 pr-24 text-base shadow-sm focus:outline-none focus:ring-2 focus:ring-ac-foco"
               data-testid="catalogo-buscar"
             />
             {texto ? (
-              <button type="button" onClick={() => { setTexto(""); entrada.current?.focus(); }} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 hover:bg-muted" aria-label="Borrar la búsqueda" data-testid="catalogo-borrar">
-                <Eraser className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={borrar} aria-label="Borrar la búsqueda" data-testid="catalogo-borrar"><X aria-hidden /></button>
             ) : (
-              <kbd className="hidden md:inline-flex absolute right-4 top-1/2 -translate-y-1/2 rounded border border-border px-2 py-0.5 text-xs text-muted-foreground" aria-hidden="true">/</kbd>
+              <kbd aria-hidden>/</kbd>
             )}
           </div>
+        </header>
 
-          {/* los filtros: dónde y en qué estado */}
-          <div className="mt-4 space-y-2">
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Dónde buscar">
-              <Chip activo={ver === "todo"} onClick={() => setVer("todo")} testid="catalogo-ver-todo">Todo</Chip>
-              {e.niveles.map((n) => (
-                <Chip key={n.n} activo={ver === String(n.n)} onClick={() => setVer(String(n.n))} testid={`catalogo-ver-${n.n}`}>Nivel {n.n}</Chip>
-              ))}
-              <Chip activo={esEspecialidad(ver)} onClick={() => setVer("especialidades")} testid="catalogo-ver-especialidades"><Layers className="w-4 h-4" /> Especialidades</Chip>
-            </div>
-            {esEspecialidad(ver) && !lista && (
-              <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Especialidad">
-                <Chip activo={ver === "especialidades"} onClick={() => setVer("especialidades")}>Todas</Chip>
-                {e.especialidades.map((x) => (
-                  <Chip key={x.id} activo={ver === x.id} onClick={() => setVer(x.id)} testid={`catalogo-esp-${x.id}`}>{x.nombre}</Chip>
-                ))}
+        {ts.length > 0 ? (
+          <section aria-label="Lo que encontramos">
+            <p className="pl-hallado" aria-live="polite" data-testid="catalogo-total">
+              {buscando ? "Buscando…" : halladas.length === 1 ? `1 materia con «${texto.trim()}»` : halladas.length ? `${halladas.length} materias con «${texto.trim()}»` : `Nada con «${texto.trim()}»`}
+            </p>
+            {buscando ? (
+              <div className="grid place-items-center py-14" data-testid="catalogo-buscando"><Loader2 className="h-8 w-8 animate-spin text-ac-fuego" aria-hidden /></div>
+            ) : halladas.length ? (
+              <ul className="pl-hallados" data-testid="catalogo-resultados">
+                {halladas.map((x) => <Encontrada key={x.en.m.id} e={e} x={x} ts={ts} />)}
+              </ul>
+            ) : (
+              <div className="sa-vacio" data-testid="catalogo-vacio">
+                <SearchX className="mx-auto mb-3 h-9 w-9 text-ac-tenue" aria-hidden />
+                <p>Prueba con otra palabra, por ejemplo oración, profetas, Romanos o Pearlman.</p>
+                <button type="button" className="sa-boton mt-4" onClick={borrar}><span>Ver todas las materias</span></button>
               </div>
             )}
-            {!lista && <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Estado">
-              {ESTADOS.filter((x) => e.conSesion || (x.id !== "en-curso" && x.id !== "aprobada")).map((x) => {
-                const n = enLugar.reduce((a, g) => a + g.filas.filter((f) => pasaEstado(f.r.estado, x.id)).length, 0);
-                // con todas las materias abiertas, «Abiertas» repite «Todas» y «En preparación» lleva a una lista vacía
-                const todasAbiertas = abiertas === todas.length;
-                if (estado !== x.id && ((x.id === "abiertas" && todasAbiertas) || (x.id === "en-preparacion" && n === 0))) return null;
-                return (
-                  <Chip key={x.id} activo={estado === x.id} onClick={() => setEstado(x.id)} testid={`catalogo-estado-${x.id}`}>
-                    {x.texto} <span className={`text-xs ${estado === x.id ? "text-white/85" : "text-muted-foreground"}`}>{n}</span>
-                  </Chip>
-                );
-              })}
-            </div>}
-          </div>
-        </div>
-      </section>
-
-      <div className="max-w-6xl mx-auto px-4 pb-16">
-        {!lista && <div className="flex flex-wrap items-center justify-between gap-2 py-4">
-          <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="catalogo-total">
-            {buscando ? "Buscando…" : total === 0 ? "Ninguna materia" : total === 1 ? "1 materia" : `${total} materias`}
-            {!buscando && ts.length ? ` con «${texto.trim()}»` : ""}
-          </p>
-          {conFiltros && (
-            <button type="button" onClick={limpiar} className="text-sm text-ac-pri-texto hover:underline underline-offset-2" data-testid="catalogo-limpiar">
-              Quitar la búsqueda y los filtros
-            </button>
-          )}
-        </div>}
-
-        {buscando ? (
-          <div className="py-16 flex items-center justify-center" data-testid="catalogo-buscando">
-            <Loader2 className="w-8 h-8 animate-spin text-ac-fuego" aria-hidden="true" />
-          </div>
-        ) : total === 0 ? (
-          <div className="glass-card p-8 text-center" data-testid="catalogo-vacio">
-            <SearchX className="w-10 h-10 mx-auto text-muted-foreground" aria-hidden="true" />
-            <p className="font-semibold mt-3">No encontramos materias{ts.length ? ` con «${texto.trim()}»` : ""}{ver !== "todo" || estado !== "todas" ? " con estos filtros" : ""}.</p>
-            <p className="text-sm text-muted-foreground mt-1">Prueba con otra palabra, por ejemplo oración, profetas, Romanos o Pearlman, o quita los filtros.</p>
-            <Button variant="outline" className="mt-4" onClick={limpiar}>Quitar la búsqueda y los filtros</Button>
-          </div>
-        ) : lista ? (
-          <div className="campus-pagina"><ListaEspecialidades e={e} /></div>
-        ) : resultados.length ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="catalogo-resultados">
-            {resultados.map((f) => <TarjetaCatalogo key={f.r.id} f={f} ts={ts} conLugar />)}
-          </div>
+          </section>
         ) : (
-          <div className="space-y-3">
-            {visibles.map((g, i) => (
-              <GrupoCatalogo key={`${g.id}-${ver}-${estado}`} g={g} ts={ts} abiertoInicial={visibles.length === 1 || i === abrir} />
-            ))}
-          </div>
+          <>
+            <div className="sa-segmentos pl-partes" role="tablist" aria-label="Las materias">
+              {partes.map((p) => (
+                <button key={p.id} type="button" role="tab" id={`parte-${p.id}`} aria-selected={ver === p.id} aria-controls="catalogo-parte" onClick={() => setVista(p.id)} data-testid={`catalogo-ver-${p.id}`}>
+                  <span>{p.texto}</span> <small>{p.n}</small>
+                </button>
+              ))}
+            </div>
+            <div id="catalogo-parte" role="tabpanel" aria-labelledby={`parte-${ver}`}>
+              {ver === "niveles" ? (
+                <div className="pl-niveles" data-testid="catalogo-niveles">
+                  {e.niveles.map((n) => (
+                    <BandaNivel key={n.n} e={e} n={n} aqui={n.n === actual?.n} abierta={nivelAbierto === n.n} alTocar={() => setAbierto(nivelAbierto === n.n ? null : n.n)} />
+                  ))}
+                </div>
+              ) : ver === "especialidades" ? (
+                <div className="mt-3.5"><ListaEspecialidades e={e} /></div>
+              ) : (
+                <LasMias e={e} plan={plan} />
+              )}
+            </div>
+          </>
         )}
+
+        <div className="pl-otras">
+          {!e.conSesion && (
+            <div className="sa-aviso" data-boton>
+              <i aria-hidden><GraduationCap /></i>
+              <span>Estudiar es gratis<small>Crea tu cuenta, llena tu ficha y empieza hoy tu primera materia.</small></span>
+              <a href={registroUrl(enlaceInscripcion())} className="sa-boton" data-testid="catalogo-inscribirme"><span>Inscribirme gratis</span></a>
+            </div>
+          )}
+          {inscrito && !mias && (
+            <Link href="/academia/diagnostico" className="sa-aviso">
+              <i aria-hidden><Compass /></i>
+              <span>¿No sabes por cuál empezar?<small>La prueba diagnóstica te lo dice en media hora.</small></span>
+              <ChevronRight aria-hidden />
+            </Link>
+          )}
+          <Link href="/academia/recursos" className="sa-aviso" data-testid="catalogo-recursos">
+            <i aria-hidden><Video /></i>
+            <span>Recursos de estudio<small>Los videos, las lecturas y las guías de todas las materias.</small></span>
+            <ChevronRight aria-hidden />
+          </Link>
+        </div>
       </div>
     </Layout>
   );

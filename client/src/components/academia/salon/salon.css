@@ -33,10 +33,13 @@
 .sa-chip[data-tono='niv']{background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup));color:var(--niv)}
 .sa-chip[data-tono='bien']{background:var(--ac-bien-f);color:var(--ac-bien-t)}
 .sa-chip[data-tono='oro']{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.sa-chip[data-tono='mal']{background:var(--ac-mal-f);color:var(--ac-mal-t)}
 
 /* ---- quién soy: el paisaje con el color de mi nivel, mi foto con lo que llevo del nivel y mi semana */
 .sa-hero{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;color:#fff;background:var(--niv-hondo);box-shadow:0 14px 30px -20px var(--niv-hondo)}
 .sa-hero::before{content:'';position:absolute;inset:0;z-index:-2;background:url('/academia/camino/v1/colinas.webp') 78% 38%/cover}
+/* (en la computadora el paisaje se abre un poco más que la portada: la columna de la orilla queda fuera) */
+@media (min-width:1024px){.sa-hero::before{inset:0 -16% 0 -14%;background-position:50% 38%}}
 .sa-hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(102deg,var(--niv-hondo) 18%,color-mix(in srgb,var(--niv-hondo) 84%,transparent) 52%,color-mix(in srgb,var(--niv-vivo) 42%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--niv-hondo) 78%,transparent),transparent 72%)}
 .dark .sa-hero::before{filter:brightness(.72)}
 .sa-hero-yo{display:flex;align-items:center;gap:13px;padding:15px 15px 13px}
@@ -215,7 +218,7 @@
 .sa-num[data-apagado]{background:var(--ac-sup-2);color:var(--ac-tenue);box-shadow:none}
 .sa-num svg{width:18px;height:18px}
 .sa-fila-abrir{flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px;text-align:left;border-radius:12px;-webkit-tap-highlight-color:transparent}
-.sa-fila-abrir>span{flex:1;min-width:0}
+.sa-fila-abrir>span:not(.sa-medalla){flex:1;min-width:0}
 .sa-fila-abrir>svg{width:19px;height:19px;flex:none;margin-top:2px;color:var(--ac-tenue);transition:rotate .2s}
 .sa-fila-abrir[aria-expanded='true']>svg{rotate:180deg}
 .sa-fila-t{display:block;font:750 15.5px/1.28 var(--sa-tit)}

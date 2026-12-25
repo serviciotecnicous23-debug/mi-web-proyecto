@@ -91,17 +91,23 @@ export async function estadoNivel(userId: number | null, nv: NivelDef, vistaPrev
   const pactoDef = PACTOS[nv.n] ?? null;
   let aprobadas: { id: string; nota: number }[] = [];
   let aprendidos = 0;
+  let sigue: { materiaId: string; materia: string } | null = null;
   let integral: ExamenEstado | null = null;
   let pactoAt: string | null = null;
   let completado: string | null = null;
   let guardado: number | null = null;
   if (userId) {
     aprobadas = await aprobadasDe(userId, nv);
-    const { rows: v } = await pool.query(
-      `SELECT count(*)::int AS n FROM academia_versiculos WHERE user_id = $1 AND aprendido_at IS NOT NULL AND materia_id = ANY($2::text[])`,
-      [userId, ms.map((m) => m.id)],
-    );
-    aprendidos = Number(v[0]?.n || 0);
+    const ids = ms.map((m) => m.id);
+    const [{ rows: v }, { rows: suyas }] = await Promise.all([
+      pool.query(`SELECT materia_id FROM academia_versiculos WHERE user_id = $1 AND aprendido_at IS NOT NULL AND materia_id = ANY($2::text[])`, [userId, ids]),
+      pool.query(`SELECT materia_id FROM academia_materias WHERE user_id = $1 AND materia_id = ANY($2::text[])`, [userId, ids]),
+    ]);
+    const sabe = new Set(v.map((r: any) => String(r.materia_id)));
+    const inscritas = new Set(suyas.map((r: any) => String(r.materia_id)));
+    aprendidos = sabe.size;
+    const conVersiculo = ms.find((m) => !!m.memoria && inscritas.has(m.id) && !sabe.has(m.id));
+    if (conVersiculo) sigue = { materiaId: conVersiculo.id, materia: conVersiculo.titulo };
     if (integralDisponible(nv)) integral = await estadoIntegral(userId, nv);
     const { rows: nl } = await pool.query(`SELECT pacto_at, completado_at, promedio FROM academia_niveles WHERE user_id = $1 AND nivel = $2`, [userId, nv.n]);
     pactoAt = nl[0]?.pacto_at ? new Date(nl[0].pacto_at).toISOString() : null;
@@ -132,7 +138,7 @@ export async function estadoNivel(userId: number | null, nv: NivelDef, vistaPrev
   return {
     nivel,
     materias: { total: ms.length, disponibles: conBanco(nv).length, aprobadas: aprobadas.length, promedio: prom },
-    versiculos: { pide, aprendidos },
+    versiculos: { pide, aprendidos, sigue },
     integral,
     pacto: pactoDef ? { ...pactoDef, aceptado: pactoAt } : null,
     requisitos,

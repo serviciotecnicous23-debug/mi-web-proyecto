@@ -51,6 +51,34 @@ export function pareceNombre(v: string): boolean {
   });
 }
 
+// Una fecha que la página ya escribió en su lengua («1 de dezembro de 2026», «Friday, December 25, 2026»; ver fechas.ts):
+// no lleva español que traducir. Los meses y los días del inglés y del portugués, también abreviados, y lo que los une.
+const DE_FECHA = new Set(
+  (
+    "january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec " +
+    "monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun " +
+    "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro fev abr mai ago set out dez " +
+    "segunda terça quarta quinta sexta sábado domingo feira seg ter qua qui sex sáb dom"
+  ).split(" "),
+);
+const UNE_FECHA = new Set("de of at às am pm".split(" "));
+/** ¿Es una fecha ya escrita en la lengua de la página? Solo números, meses, días y sus uniones. */
+export function pareceFecha(v: string): boolean {
+  const ps = v.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? [];
+  return /\d/.test(v) && ps.some((p) => DE_FECHA.has(p)) && ps.every((p) => /^\d/.test(p) || DE_FECHA.has(p) || UNE_FECHA.has(p));
+}
+const MESES_ES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+/** Una fecha que el código escribió en español («9 de enero de 2027»), en la lengua elegida (la pone fechas.ts); null si no lo es. */
+function fechaDelCodigo(v: string): string | null {
+  const m = v.match(/^(\d{1,2}) de (\p{L}+)(?: de (\d{4}))?$/u);
+  const mes = m ? MESES_ES.indexOf(m[2]) : -1;
+  if (!m || mes < 0) return null;
+  const f = new Date(Number(m[3] ?? 2024), mes, Number(m[1]), 12).toLocaleDateString("es", { day: "numeric", month: "long", ...(m[3] ? { year: "numeric" } : {}) });
+  return f === v ? null : f;
+}
+/** Un nombre, o varios separados por « · » («Hno. Marcos · Hna. Elena»). */
+const pareceNombres = (v: string) => v.split(" · ").every(pareceNombre);
+
 /** (débil: lo fijo son solo palabras cortas, como «{0} de {1}»; ver esDebil) */
 type Patron = { re: RegExp; traduccion: string; es: string; debil: boolean };
 
@@ -119,7 +147,7 @@ export class Traductor {
     if (!n || !tieneLetras(n) || esNombre(n)) return null;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return enZona && !this.fijos.has(n) ? null : e;
-    const p = this.porPatron(n, soloLimpio, true, enZona);
+    const p = (enZona ? null : fechaDelCodigo(n)) ?? this.porPatron(n, soloLimpio, true, enZona);
     if (p !== null || enZona) return p;
     // Una lista con « · » armada en el código («Día 140 · Sumo sacerdote · 14 lugares»): pieza por pieza.
     if (hueco) return this.suelto(n);
@@ -142,6 +170,8 @@ export class Traductor {
     if (!n || !tieneLetras(n) || esNombre(n)) return v;
     const e = this.exactas.get(n);
     if (e !== undefined && !/\{\d+\}/.test(n)) return e;
+    const f = fechaDelCodigo(n);
+    if (f !== null) return f;
     if (!hondo) return this.minuscula(n) ?? v;
     return this.porPatron(n, true, false) ?? this.suelto(n) ?? v;
   }
@@ -222,12 +252,12 @@ export class Traductor {
       if (enZona) return rellenar(p.traduccion, crudos);
       const puestos = crudos.map((v) => this.valor(v, hondo));
       const frase = rellenar(p.traduccion, puestos);
-      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)));
+      const limpia = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || esNombre(normalizar(v)) || pareceFecha(v));
       if (limpia) return frase;
       // Sucia solo vale si lo que queda en español parece un nombre o un dato («Hola, {0}» con «Luis Rodríguez»).
       // Con una frase del contenido en un hueco («Responder {0}» con «a tiempo»), o con una débil, saldría una
       // mezcla («Reply to a tiempo», «…en tres days», «of» en medio de la oración): mejor dejarla entera en español.
-      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombre(v));
+      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombres(v) || pareceFecha(v));
       if (!p.debil && nombres) sucia ??= frase;
       return null;
     };
