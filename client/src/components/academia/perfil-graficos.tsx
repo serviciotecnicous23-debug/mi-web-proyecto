@@ -6,13 +6,16 @@
 // Los colores siguen la guía del panel (components/academia/seguimiento.tsx): un solo tono para las marcas (--ac-dato, en
 // academia.css) y el texto siempre en el color del texto.
 import { useState } from "react";
+import { BarChart3, CalendarDays, type LucideIcon } from "lucide-react";
+import { TituloParte } from "@/components/academia/direccion/graficos-alumno";
 import type { DiaEstudio } from "@shared/academia-perfil";
 
 export const fechaCorta = (dia: string) => new Date(`${dia}T12:00:00Z`).toLocaleDateString("es", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** Barras de las últimas semanas (la última es la actual, que todavía no termina). */
-export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, valor, unidad, meta, testId, compacto }: {
+export function BarrasSemanas<T extends { inicio: string }>({ titulo, icono = BarChart3, semanas, valor, unidad, meta, testId, compacto }: {
   titulo: string;
+  icono?: LucideIcon;
   semanas: T[];
   valor: (s: T) => number;
   unidad: (n: number) => string;
@@ -27,12 +30,10 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
   const total = valores.reduce((a, b) => a + b, 0);
   const texto = (i: number) => `Semana del ${fechaCorta(semanas[i].inicio)}${i === semanas.length - 1 ? " (esta semana)" : ""}: ${unidad(valores[i])}`;
   return (
-    <section className={`glass-card ${compacto ? "p-4" : "p-5"}`} data-testid={testId}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
-        <h3 className={compacto ? "font-semibold text-sm" : "font-semibold"}>{titulo}</h3>
-        <span className="text-xs text-muted-foreground" aria-live="polite">{activa != null ? texto(activa) : `En 12 semanas: ${unidad(total)}`}</span>
-      </div>
-      <div className={`relative ${compacto ? "h-20" : "h-36"}`}>
+    <section className="glass-card p-3.5 sm:p-5" data-testid={testId}>
+      <TituloParte icono={icono}>{titulo}</TituloParte>
+      <p className={`-mt-1.5 text-[13px] text-muted-foreground ${meta ? "mb-6" : "mb-3"}`} aria-live="polite">{activa != null ? texto(activa) : `En 12 semanas: ${unidad(total)}`}</p>
+      <div className={`relative ${compacto ? "h-20" : "h-28 sm:h-36"}`}>
         {meta ? (
           <div className="absolute inset-x-0 border-t border-dashed border-foreground/40 pointer-events-none z-10" style={{ bottom: `${(100 * meta) / tope}%` }} aria-hidden="true">
             <span className="absolute right-0 -top-[18px] rounded bg-background/80 px-1 text-[11px] text-muted-foreground">Meta: {unidad(meta)}</span>
@@ -68,6 +69,40 @@ export function BarrasSemanas<T extends { inicio: string }>({ titulo, semanas, v
   );
 }
 
+/** Las mismas 12 semanas en una tarjeta pequeña, para verlas de dos en dos en el teléfono: el total y, debajo, las barras. */
+export function SemanasEnChico<T extends { inicio: string }>({ titulo, semanas, valor, unidad }: { titulo: string; semanas: T[]; valor: (s: T) => number; unidad: (n: number) => string }) {
+  const [activa, setActiva] = useState<number | null>(null);
+  const valores = semanas.map(valor);
+  const tope = Math.max(1, ...valores);
+  const ultima = semanas.length - 1;
+  const texto = (i: number) => `${i === ultima ? "Esta semana" : `Semana del ${fechaCorta(semanas[i].inicio)}`}: ${unidad(valores[i])}`;
+  return (
+    <section className="pa-semana">
+      <h3>{titulo}</h3>
+      <p data-una={activa != null ? "" : undefined} aria-live="polite">{activa != null ? texto(activa).replace("Semana del ", "") : unidad(valores.reduce((a, b) => a + b, 0))}</p>
+      <ul className="mt-2 flex h-14 items-end gap-[2px]" aria-label={`${titulo}, semana por semana`}>
+        {semanas.map((s, i) => (
+          <li key={s.inicio} className="h-full flex-1">
+            <button
+              type="button"
+              className="flex h-full w-full items-end rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco"
+              onMouseEnter={() => setActiva(i)}
+              onMouseLeave={() => setActiva(null)}
+              onFocus={() => setActiva(i)}
+              onBlur={() => setActiva(null)}
+              aria-label={texto(i)}
+              title={texto(i)}
+            >
+              <span className={`block w-full rounded-t-[3px] ${valores[i] > 0 ? "bg-ac-dato" : "bg-ac-borde-f"} ${activa != null ? (activa === i ? "" : "opacity-45") : i === ultima ? "" : "opacity-60"}`} style={{ height: valores[i] > 0 ? `${Math.max(6, (100 * valores[i]) / tope)}%` : "2px" }} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1 flex justify-between text-[10.5px] leading-3 text-muted-foreground" aria-hidden="true"><span>{fechaCorta(semanas[0].inicio)}</span><span>Esta semana</span></div>
+    </section>
+  );
+}
+
 /** Los tonos del calendario: sin estudio, menos de 15, de 15 a 29, de 30 a 44 y 45 minutos o más. */
 // (18-dic) un solo tono, el violeta de la academia, de claro a fuerte (en oscuro, de apagado a brillante)
 const TONOS = ["bg-muted", "bg-[#e9defa] dark:bg-[#3a2a5c]", "bg-[#c7aef0] dark:bg-[#5b3f93]", "bg-[#9161da] dark:bg-[#8f6ad6]", "bg-[#5a2fa3] dark:bg-[#c7a5ff]"];
@@ -87,11 +122,9 @@ export function CalendarioEstudio({ dias }: { dias: DiaEstudio[] }) {
   const conEstudio = dias.filter((d) => d.minutos > 0).length;
   const texto = (d: DiaEstudio) => `${new Date(`${d.dia}T12:00:00Z`).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}: ${d.minutos ? `${d.minutos} minutos` : "sin estudio"}`;
   return (
-    <section className="glass-card p-5" data-testid="perfil-calendario">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3">
-        <h3 className="font-semibold">Días de estudio</h3>
-        <span className="text-xs text-muted-foreground" aria-live="polite">{activo ? texto(activo) : `${conEstudio} de los últimos ${dias.length} días con estudio`}</span>
-      </div>
+    <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-calendario">
+      <TituloParte icono={CalendarDays}>Días de estudio</TituloParte>
+      <p className="-mt-1.5 mb-3 text-[13px] text-muted-foreground" aria-live="polite">{activo ? texto(activo) : `${conEstudio} de los últimos ${dias.length} días con estudio`}</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         <div className="grid grid-rows-7 gap-[3px] text-[10px] text-muted-foreground pr-1" aria-hidden="true">
           {DIAS_SEMANA.map((d, i) => <span key={d} className="h-[14px] leading-[14px]">{i % 2 === 0 ? d : ""}</span>)}
@@ -133,15 +166,10 @@ export function CalendarioEstudio({ dias }: { dias: DiaEstudio[] }) {
 /** Un medidor de acierto con su porcentaje y de cuántas respuestas sale. */
 export function MedidorAcierto({ nombre, detalle, pct, bien, total }: { nombre: string; detalle?: string; pct: number; bien: number; total: number }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_7rem_3.5rem] sm:grid-cols-[minmax(0,1fr)_10rem_3.5rem] items-center gap-3 text-sm" title={`${nombre}: ${bien} de ${total} bien (${pct} %)`}>
-      <span className="min-w-0">
-        <span className="block truncate">{nombre}</span>
-        {detalle && <span className="block text-xs text-muted-foreground truncate">{detalle}</span>}
-      </span>
-      <span className="block h-2.5 w-full rounded-r-[4px] bg-ac-pri-suave" role="img" aria-label={`${pct} % bien, de ${total} respuestas`}>
-        {pct > 0 && <span className="block h-2.5 rounded-r-[4px] bg-ac-dato" style={{ width: `${pct}%` }} />}
-      </span>
-      <span className="tabular-nums text-right">{pct} %<span className="block text-[11px] text-muted-foreground">de {total}</span></span>
+    <li className="pa-acierto" title={`${nombre}: ${bien} de ${total} bien (${pct} %)`}>
+      <span className="min-w-0">{nombre}{detalle && <small>{detalle}</small>}</span>
+      <em className="not-italic">{pct} %<small>{bien} de {total}</small></em>
+      <span className="pa-barra" role="img" aria-label={`${pct} % bien, de ${total} respuestas`}>{pct > 0 && <span style={{ width: `${pct}%` }} />}</span>
     </li>
   );
 }

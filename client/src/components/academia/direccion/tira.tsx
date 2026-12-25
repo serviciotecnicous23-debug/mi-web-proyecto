@@ -15,5 +15,5 @@ export function TiraPestanas({ activa, className = "", children, ...resto }: Com
     const p = pestana.getBoundingClientRect();
     nav.scrollLeft += p.left - n.left - (n.width - p.width) / 2;
   }, [activa]);
-  return <nav ref={caja} className={`-mx-4 px-4 overflow-x-auto ${SIN_BARRA} ${className}`} {...resto}>{children}</nav>;
+  return <nav ref={caja} className={`pa-tira -mx-4 px-4 overflow-x-auto ${SIN_BARRA} ${className}`} {...resto}>{children}</nav>;
 }

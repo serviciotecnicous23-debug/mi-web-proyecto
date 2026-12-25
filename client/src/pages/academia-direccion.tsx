@@ -157,13 +157,13 @@ function Pendientes({ d, irA }: { d: DireccionResumen; irA: IrA }) {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-bold">Aprobaciones</h2>
           <TarjetaDeclaracionSimple declaracion={c.declaracion} />
-          <button type="button" onClick={() => irA("materias", { materias: faltan ? "aprobar" : "todas" })} className="w-full glass-card border border-border p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition" data-testid="pendientes-materias">
-            <span className="rounded-full bg-ac-pri-suave p-2.5 shrink-0"><BookCheck className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /></span>
-            <span className="flex-1 min-w-0">
-              <span className="block font-semibold">{faltan ? `${numero(faltan)} ${faltan === 1 ? "materia" : "materias"} por aprobar` : "Todas las materias están aprobadas"}</span>
-              <span className="block text-sm text-muted-foreground">Revisión doctrinal: {numero(c.aprobadas)} de {numero(c.total)} aprobadas{c.abiertas ? ` · ${c.abiertas} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : ""}</span>
+          <button type="button" onClick={() => irA("materias", { materias: faltan ? "aprobar" : "todas" })} className="pa-tarea" data-testid="pendientes-materias">
+            <i aria-hidden="true"><BookCheck /></i>
+            <span>
+              <b>{faltan ? `${numero(faltan)} ${faltan === 1 ? "materia" : "materias"} por aprobar` : "Todas las materias están aprobadas"}</b>
+              <small>Revisión doctrinal: {numero(c.aprobadas)} de {numero(c.total)} aprobadas{c.abiertas ? ` · ${c.abiertas} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"}` : ""}</small>
             </span>
-            <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+            <ChevronRight aria-hidden="true" />
           </button>
         </section>
       )}
@@ -190,13 +190,13 @@ function AQuienAcompanar() {
         <ul className="space-y-2">
           {x.esperan.map((a) => (
             <li key={a.userId}>
-              <Link href={enlaces.alumno(a.userId)} className="glass-card p-3 flex items-center gap-3 border border-ac-pri/30 hover:border-ac-pri transition">
-                <Users className="w-5 h-5 text-ac-pri-texto shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold truncate">{a.nombre}</span>
-                  <span className="block text-xs text-muted-foreground">Lo pidió {hace(a.pedido)} · acompaña a {a.acompana} de {x.pide}{a.matricula ? ` · ${a.matricula}` : ""}</span>
+              <Link href={enlaces.alumno(a.userId)} className="pa-tarea">
+                <i aria-hidden="true"><Users /></i>
+                <span>
+                  <b>{a.nombre}</b>
+                  <small>Lo pidió {hace(a.pedido)} · acompaña a {a.acompana} de {x.pide}{a.matricula ? ` · ${a.matricula}` : ""}</small>
                 </span>
-                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
+                <ChevronRight aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -492,7 +492,7 @@ export default function AcademiaDireccion() {
   ];
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto px-4 pt-4 sm:pt-6 pb-10">
+      <div className="pa-zona max-w-6xl mx-auto px-4 pt-4 sm:pt-6 pb-10">
         <Volver a={area.volver.href} texto={area.volver.texto} />
         <div className="mt-3 flex items-end justify-between gap-3">
           <div className="min-w-0">

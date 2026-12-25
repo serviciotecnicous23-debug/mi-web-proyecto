@@ -154,17 +154,16 @@ const ICONO_ACTIVIDAD: Record<ActividadItem["tipo"], typeof UserCheck> = { inscr
 export function ListaActividad({ items, enlaceAlumno, vacio = "Todavía no hay actividad." }: { items: ActividadItem[]; enlaceAlumno?: (id: number) => string; vacio?: string }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">{vacio}</p>;
   return (
-    <ol className="space-y-3" data-testid="lista-actividad">
+    <ol className="pa-hechos -my-2" data-testid="lista-actividad">
       {items.map((a, i) => {
         const Icono = ICONO_ACTIVIDAD[a.tipo];
         return (
-          <li key={`${a.userId}-${a.tipo}-${a.fecha}-${i}`} className="flex items-start gap-3 text-sm">
-            <Icono className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" />
-            <span className="flex-1 min-w-0">
-              {enlaceAlumno ? <Link href={enlaceAlumno(a.userId)} className="font-medium hover:underline">{a.nombre}</Link> : <span className="font-medium">{a.nombre}</span>} {a.texto}
-              {a.matricula && <span className="text-muted-foreground"> · {a.matricula}</span>}
+          <li key={`${a.userId}-${a.tipo}-${a.fecha}-${i}`}>
+            <i aria-hidden="true"><Icono /></i>
+            <span className="min-w-0 flex-1">
+              {enlaceAlumno ? <Link href={enlaceAlumno(a.userId)} className="font-semibold hover:underline">{a.nombre}</Link> : <span className="font-semibold">{a.nombre}</span>} {a.texto}
+              <small><time dateTime={a.fecha} title={new Date(a.fecha).toLocaleString("es")}>{hace(a.fecha)}</time>{a.matricula ? ` · ${a.matricula}` : ""}</small>
             </span>
-            <time className="text-xs text-muted-foreground whitespace-nowrap" dateTime={a.fecha} title={new Date(a.fecha).toLocaleString("es")}>{hace(a.fecha)}</time>
           </li>
         );
       })}
