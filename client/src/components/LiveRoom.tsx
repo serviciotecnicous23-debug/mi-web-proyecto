@@ -13,6 +13,7 @@ import {
   PhoneOff, Loader2,
 } from "lucide-react";
 import { useLiveRoom, useStartLiveRoom, useStopLiveRoom, useTrackLiveJoin, useTrackLiveLeave } from "@/hooks/use-users";
+import { enLaApp, salaDeVideo } from "@/lib/en-la-app";
 
 interface LiveRoomProps {
   /** Context type: "prayer" | "event" | "live" */
@@ -215,7 +216,8 @@ export default function LiveRoom({
 
   const handleJoin = () => {
     if (!roomName) return;
-    setJoined(true);
+    if (enLaApp()) window.open(salaDeVideo(roomName), "_blank");
+    else setJoined(true);
     // Track join for monitoring
     trackJoin.mutate({ context, contextId: String(contextId) });
   };

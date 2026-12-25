@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useLiveClassroom, useStartLiveClassroom, useStopLiveClassroom } from "@/hooks/use-users";
 import { toast } from "@/hooks/use-toast";
+import { enLaApp, salaDeVideo } from "@/lib/en-la-app";
 
 interface LiveClassroomProps {
   courseId: number;
@@ -187,6 +188,7 @@ export default function LiveClassroom({ courseId, courseTitle, canManage, userNa
 
   const handleJoinClass = () => {
     if (!roomName) return;
+    if (enLaApp()) return void window.open(salaDeVideo(roomName), "_blank");
     setJoined(true); // This triggers re-render → container appears → useEffect initializes Jitsi
   };
 
