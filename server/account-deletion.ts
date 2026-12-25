@@ -5,9 +5,10 @@ import { borrarArchivosExternos } from "./file-storage";
 
 // "Eliminar mi cuenta" (Perfil). Lo piden las tiendas de apps y es un derecho de cada persona.
 //
-// Se BORRA lo personal: lo que publicó en Comunidad, el Club y el muro de oración (con los
-// comentarios y oraciones que otros dejaron en eso), sus mensajes privados, amistades, avisos,
-// suscripciones de notificaciones y su estudio personal (resaltados, notas, lectura).
+// Se BORRA lo personal: lo que publicó en Comunidad, el Club, el muro de oración, las regiones, las iglesias
+// y los grupos (con los comentarios y oraciones que otros dejaron en eso), sus mensajes privados, amistades,
+// avisos, su ficha ministerial, su avance en la academia, su partida y su estudio personal (resaltados, notas,
+// lectura). Lo mismo dice /eliminar-cuenta (client/src/pages/eliminar-cuenta.tsx): si cambia uno, cambia el otro.
 // La fila de la cuenta queda ANÓNIMA ("Cuenta eliminada", sin correo, teléfono, foto ni redes
 // y sin poder entrar): así no se rompen los registros que deben quedar, como diezmos y
 // donaciones (contabilidad), certificados, asistencias y lo que enseñó como maestro.
@@ -22,10 +23,28 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["reading_club_posts", (id) => sql`user_id = ${id}`],
   ["prayer_request_prayers", (id) => sql`user_id = ${id} OR request_id IN (SELECT id FROM prayer_requests WHERE user_id = ${id})`],
   ["prayer_requests", (id) => sql`user_id = ${id}`],
+  // lo que publicó en las regiones y las iglesias (con las reacciones y la encuesta de cada publicación) y en los grupos
+  ["region_post_poll_votes", (id) => sql`user_id = ${id} OR option_id IN (SELECT id FROM region_post_poll_options WHERE poll_id IN (SELECT id FROM region_post_polls WHERE post_id IN (SELECT id FROM region_posts WHERE user_id = ${id})))`],
+  ["region_post_poll_options", (id) => sql`poll_id IN (SELECT id FROM region_post_polls WHERE post_id IN (SELECT id FROM region_posts WHERE user_id = ${id}))`],
+  ["region_post_polls", (id) => sql`post_id IN (SELECT id FROM region_posts WHERE user_id = ${id})`],
+  ["region_post_reactions", (id) => sql`user_id = ${id} OR post_id IN (SELECT id FROM region_posts WHERE user_id = ${id})`],
+  ["region_posts", (id) => sql`user_id = ${id}`],
+  ["church_posts", (id) => sql`user_id = ${id}`],
+  ["small_group_messages", (id) => sql`user_id = ${id}`],
+  ["small_group_members", (id) => sql`user_id = ${id}`],
   ["direct_messages", (id) => sql`sender_id = ${id} OR receiver_id = ${id}`],
   ["friendships", (id) => sql`requester_id = ${id} OR addressee_id = ${id}`],
   ["notifications", (id) => sql`user_id = ${id}`],
   ["push_subscriptions", (id) => sql`user_id = ${id}`],
+  // su lugar en el ministerio: la ficha, la iglesia, lo que pidió y a qué dijo que iba
+  ["teacher_profiles", (id) => sql`user_id = ${id}`],
+  ["teacher_requests", (id) => sql`user_id = ${id}`],
+  ["church_memberships", (id) => sql`user_id = ${id}`],
+  ["church_permissions", (id) => sql`user_id = ${id}`],
+  ["member_channeling", (id) => sql`user_id = ${id}`],
+  ["member_progress", (id) => sql`user_id = ${id}`],
+  ["event_rsvps", (id) => sql`user_id = ${id}`],
+  ["prayer_attendees", (id) => sql`user_id = ${id}`],
   ["game_avisos_pref", (id) => sql`user_id = ${id}`],
   ["game_avisos", (id) => sql`user_id = ${id}`],
   ["password_reset_tokens", (id) => sql`user_id = ${id}`],
@@ -81,6 +100,11 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["bible_notes", (id) => sql`user_id = ${id}`],
   ["sermon_notes", (id) => sql`user_id = ${id}`],
   ["bible_reading_log", (id) => sql`user_id = ${id}`],
+  ["reading_plan_items", (id) => sql`plan_id IN (SELECT id FROM reading_plans WHERE user_id = ${id})`],
+  ["reading_plans", (id) => sql`user_id = ${id}`],
+  ["club_challenge_members", (id) => sql`user_id = ${id}`],
+  ["club_memory_verses", (id) => sql`user_id = ${id}`],
+  ["library_resource_likes", (id) => sql`user_id = ${id}`],
   ["game_scores", (id) => sql`user_id = ${id}`],
   ["game_saves", (id) => sql`user_id = ${id}`],
   ["game_scores_week", (id) => sql`user_id = ${id}`],
@@ -107,8 +131,26 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["game_sabio", (id) => sql`character_id IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
   ["game_juegos_jugadores", (id) => sql`titular IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
   ["game_juegos_grupo", (id) => sql`titular IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
+  ["game_aprendices", (id) => sql`aprendiz_user = ${id} OR mentor_user = ${id}`],
+  ["game_mentores", (id) => sql`user_id = ${id}`],
+  ["game_invitaciones", (id) => sql`invitado_user = ${id} OR invitador_user = ${id}`],
+  ["game_invitar_codigos", (id) => sql`user_id = ${id}`],
   ["user_blocks", (id) => sql`blocker_id = ${id} OR blocked_id = ${id}`],
   ["game_characters", (id) => sql`user_id = ${id}`],
+];
+
+// Lo que se queda (contabilidad e historial), sin el nombre ni las notas de esa persona. Y su lugar a la vista: la página
+// del equipo y la iglesia que pastoreaba. Los mensajes de Contacto van por correo: se borran los de su correo, menos el
+// pedido de borrar la cuenta, que la Administración todavía tiene que contestar.
+const SIN_SU_NOMBRE: Array<[tabla: string, orden: (id: number) => ReturnType<typeof sql>]> = [
+  ["tithes", (id) => sql`UPDATE tithes SET donor_name = 'Cuenta eliminada', notes = NULL WHERE user_id = ${id}`],
+  ["certificates", (id) => sql`UPDATE certificates SET student_name_override = NULL WHERE user_id = ${id}`],
+  ["enrollments", (id) => sql`UPDATE enrollments SET observations = NULL WHERE user_id = ${id}`],
+  ["team_members", (id) => sql`UPDATE team_members SET user_id = NULL, is_active = false WHERE user_id = ${id}`],
+  ["ministry_churches", (id) => sql`UPDATE ministry_churches SET pastor_user_id = NULL WHERE pastor_user_id = ${id}`],
+  // si acompañaba a alguien en la academia como mentor, deja de hacerlo
+  ["academia_alumnos", (id) => sql`UPDATE academia_alumnos SET mentor_user_id = NULL WHERE mentor_user_id = ${id}`],
+  ["messages", (id) => sql`DELETE FROM messages WHERE subject <> 'cuenta' AND lower(email) = (SELECT lower(email) FROM users WHERE id = ${id})`],
 ];
 
 /** Borra los datos personales de la cuenta y la deja anónima. Todo o nada (transacción). */
@@ -124,7 +166,7 @@ export async function eliminarCuentaPropia(userId: number, hashDeClaveImposible:
       await tx.execute(sql`
         DELETE FROM stored_files f
         WHERE f.owner_id = ${userId}
-          AND (f.folder IN ('comunidad', 'avatars', 'chat', 'academia')
+          AND (f.folder IN ('comunidad', 'posts', 'avatars', 'chat', 'academia')
                OR EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.avatar_url LIKE '/files/' || f.id || '/%'))
           AND NOT EXISTS (
             SELECT 1 FROM member_posts p
@@ -140,7 +182,7 @@ export async function eliminarCuentaPropia(userId: number, hashDeClaveImposible:
       const borrados = await tx.execute(sql`
         DELETE FROM archivos_externos e
         WHERE e.owner_id = ${userId}
-          AND (e.folder IN ('comunidad', 'avatars', 'chat', 'academia')
+          AND (e.folder IN ('comunidad', 'posts', 'avatars', 'chat', 'academia')
                OR EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.avatar_url = e.url))
           AND NOT EXISTS (
             SELECT 1 FROM member_posts p
@@ -150,17 +192,14 @@ export async function eliminarCuentaPropia(userId: number, hashDeClaveImposible:
       `);
       externos = ((borrados as unknown as { rows?: Array<{ clave: string }> }).rows ?? []).map((r) => String(r.clave));
     }
+    // Una base vieja puede no tener alguna tabla todavía: se salta en lugar de fallar.
+    const existe = async (tabla: string) =>
+      !!((await tx.execute(sql`SELECT to_regclass(${`public.${tabla}`}) AS t`)) as unknown as { rows?: Array<{ t: string | null }> }).rows?.[0]?.t;
     for (const [tabla, condicion] of BORRADOS) {
-      // Una base vieja puede no tener alguna tabla todavía: se salta en lugar de fallar.
-      const existe = await tx.execute(sql`SELECT to_regclass(${`public.${tabla}`}) AS t`);
-      const fila = (existe as unknown as { rows?: Array<{ t: string | null }> }).rows?.[0];
-      if (!fila?.t) continue;
-      await tx.execute(sql`DELETE FROM ${sql.raw(`"${tabla}"`)} WHERE ${condicion(userId)}`);
+      if (await existe(tabla)) await tx.execute(sql`DELETE FROM ${sql.raw(`"${tabla}"`)} WHERE ${condicion(userId)}`);
     }
-    // si acompañaba a alguien en la academia como mentor, deja de hacerlo
-    const alumnos = await tx.execute(sql`SELECT to_regclass('public.academia_alumnos') AS t`);
-    if ((alumnos as unknown as { rows?: Array<{ t: string | null }> }).rows?.[0]?.t) {
-      await tx.execute(sql`UPDATE academia_alumnos SET mentor_user_id = NULL WHERE mentor_user_id = ${userId}`);
+    for (const [tabla, orden] of SIN_SU_NOMBRE) {
+      if (await existe(tabla)) await tx.execute(orden(userId));
     }
     await tx.execute(sql`
       UPDATE users SET
@@ -176,4 +215,41 @@ export async function eliminarCuentaPropia(userId: number, hashDeClaveImposible:
     `);
   });
   if (externos.length) await borrarArchivosExternos(externos);
+}
+
+const cuantas = (n: number, una: string, varias: string) => (n === 1 ? `1 ${una}` : `${n} ${varias}`);
+
+/** Lo que esa persona tiene en la web, en frases cortas: la Administración lo ve antes de borrar una cuenta con vida. */
+export async function loQueTiene(id: number): Promise<string[]> {
+  const { rows } = (await db.execute(sql`
+    SELECT (SELECT count(*)::int FROM academia_materias WHERE user_id = ${id}) AS materias,
+           (SELECT count(*)::int FROM enrollments WHERE user_id = ${id}) AS cursos,
+           (SELECT count(*)::int FROM courses WHERE teacher_id = ${id}) AS ensena,
+           (SELECT count(*)::int FROM certificates WHERE user_id = ${id}) AS certificados,
+           (SELECT count(*)::int FROM member_posts WHERE user_id = ${id}) + (SELECT count(*)::int FROM region_posts WHERE user_id = ${id})
+             + (SELECT count(*)::int FROM church_posts WHERE user_id = ${id}) AS publicaciones,
+           (SELECT count(*)::int FROM direct_messages WHERE sender_id = ${id} OR receiver_id = ${id}) AS mensajes,
+           (SELECT count(*)::int FROM tithes WHERE user_id = ${id}) AS ofrendas
+  `)) as unknown as { rows: Array<Record<string, number>> };
+  const c = rows[0];
+  return [
+    c.materias && cuantas(c.materias, "materia de la academia", "materias de la academia"),
+    c.cursos && cuantas(c.cursos, "inscripción a un curso", "inscripciones a cursos"),
+    c.ensena && cuantas(c.ensena, "curso que enseña", "cursos que enseña"),
+    c.certificados && cuantas(c.certificados, "certificado", "certificados"),
+    c.publicaciones && cuantas(c.publicaciones, "publicación", "publicaciones"),
+    c.mensajes && cuantas(c.mensajes, "mensaje privado", "mensajes privados"),
+    c.ofrendas && cuantas(c.ofrendas, "ofrenda anotada", "ofrendas anotadas"),
+  ].filter((x): x is string => !!x);
+}
+
+/** Borra la cuenta de otra persona: primero lo personal, y luego la fila. Si algo que debe quedar todavía la nombra (una ofrenda, un certificado, un curso que enseñó), la fila se queda, ya anónima. */
+export async function eliminarCuentaDeOtro(userId: number, hashDeClaveImposible: string): Promise<void> {
+  await eliminarCuentaPropia(userId, hashDeClaveImposible);
+  try {
+    await db.execute(sql`DELETE FROM users WHERE id = ${userId}`);
+  } catch (err) {
+    const codigo = (err as { cause?: { code?: string }; code?: string })?.cause?.code ?? (err as { code?: string })?.code;
+    if (codigo !== "23503") throw err;
+  }
 }

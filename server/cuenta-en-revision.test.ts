@@ -72,6 +72,7 @@ test("fuera de la academia, solo puede escribir lo de su cuenta y lo de un visit
     "PATCH /api/users/:id",
     "POST /api/account/delete",
     "POST /api/alliance-requests",
+    "POST /api/bloqueos",
     "POST /api/contact",
     "POST /api/correos/baja/:id/:firma",
     "POST /api/donations/public",

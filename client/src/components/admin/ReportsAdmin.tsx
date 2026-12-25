@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Flag, Loader2, Trash2 } from "lucide-react";
+import { Check, Flag, Loader2, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +30,8 @@ type Grupo = { clave: string; principal: Denuncia; denuncias: Denuncia[]; pendie
 
 const CLAVE_LISTA = ["/api/admin/reports"];
 
-const RUTA_PARA_BORRAR: Record<TipoDenunciable, (id: number) => string> = {
+/** Una persona no se borra desde aquí: se abre su ventana, donde se le habla, se desactiva o se elimina su cuenta. */
+const RUTA_PARA_BORRAR: Record<Exclude<TipoDenunciable, "persona">, (id: number) => string> = {
   publicacion: (id) => `/api/posts/${id}`,
   comentario: (id) => `/api/post-comments/${id}`,
   oracion: (id) => `/api/prayer-requests/${id}`,
@@ -38,14 +39,24 @@ const RUTA_PARA_BORRAR: Record<TipoDenunciable, (id: number) => string> = {
   jugador: (id) => `/api/jerusalen/admin/jugador/${id}`,
   // un mensaje de la charla de un barrio se oculta para todos
   mensaje: (id) => `/api/jerusalen/barrio/chat/${id}`,
+  club: (id) => `/api/reading-club/${id}`,
+  "club-comentario": (id) => `/api/reading-club-comments/${id}`,
+  grupo: (id) => `/api/small-group-messages/${id}`,
+  iglesia: (id) => `/api/church-posts/${id}`,
+  region: (id) => `/api/region-posts/${id}`,
 };
 
-const DONDE_VERLO: Record<TipoDenunciable, (d: Denuncia) => string> = {
+const DONDE_VERLO: Record<Exclude<TipoDenunciable, "persona">, (d: Denuncia) => string> = {
   publicacion: () => "/comunidad",
   comentario: () => "/comunidad",
   oracion: () => "/oracion",
   jugador: () => "/juegos/aprendiz-del-templo",
   mensaje: () => "/juegos/aprendiz-del-templo",
+  club: () => "/biblioteca?tab=club",
+  "club-comentario": () => "/biblioteca?tab=club",
+  grupo: () => "/grupos",
+  iglesia: () => "/iglesias",
+  region: () => "/regiones",
 };
 
 /** Agrupa las denuncias por contenido: pendientes primero. */
@@ -70,7 +81,7 @@ export function usePendingReportsCount(enabled: boolean): number {
   return useMemo(() => agrupar(data || []).filter((g) => g.pendiente).length, [data]);
 }
 
-export function ReportsAdmin({ confirmar }: { confirmar?: (c: Confirmacion) => void } = {}) {
+export function ReportsAdmin({ confirmar, abrirCuenta }: { confirmar?: (c: Confirmacion) => void; /** Abre la ventana de una persona. */ abrirCuenta?: (id: number) => void } = {}) {
   const { data, isLoading } = useQuery<Denuncia[]>({ queryKey: CLAVE_LISTA });
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -82,7 +93,7 @@ export function ReportsAdmin({ confirmar }: { confirmar?: (c: Confirmacion) => v
   const resolver = useMutation({
     mutationFn: async ({ grupo, accion }: { grupo: Grupo; accion: "borrar" | "descartar" | "sacar" }) => {
       const d = grupo.principal;
-      if ((accion === "borrar" || accion === "sacar") && d.content !== null) {
+      if ((accion === "borrar" || accion === "sacar") && d.content !== null && d.contentType !== "persona") {
         const r = await fetch(RUTA_PARA_BORRAR[d.contentType](d.contentId), { method: "DELETE", credentials: "include" });
         if (!r.ok && r.status !== 404) throw new Error("No se pudo borrar el contenido.");
       }
@@ -137,7 +148,17 @@ export function ReportsAdmin({ confirmar }: { confirmar?: (c: Confirmacion) => v
           </div>
           {g.pendiente && (
             <div className="flex flex-wrap gap-2">
-              {d.content !== null && (
+              {!!d.authorId && !!abrirCuenta && (
+                <Button variant={d.contentType === "persona" ? "default" : "outline"} size="sm" onClick={() => abrirCuenta(d.authorId!)} data-testid={`button-report-cuenta-${g.clave}`}>
+                  <UserRound className="mr-2 h-4 w-4" /> Ver su cuenta
+                </Button>
+              )}
+              {d.contentType === "persona" && (
+                <Button variant="outline" size="sm" disabled={resolver.isPending} onClick={() => resolver.mutate({ grupo: g, accion: "borrar" })} data-testid={`button-report-atendida-${g.clave}`}>
+                  <Check className="mr-2 h-4 w-4" /> Ya la atendí
+                </Button>
+              )}
+              {d.content !== null && d.contentType !== "persona" && (
                 <Button
                   variant="destructive"
                   size="sm"
@@ -177,7 +198,7 @@ export function ReportsAdmin({ confirmar }: { confirmar?: (c: Confirmacion) => v
               >
                 <Check className="mr-2 h-4 w-4" /> {d.content !== null ? "Dejarlo (no infringe)" : "Cerrar"}
               </Button>
-              <a href={DONDE_VERLO[d.contentType](d)} className="text-sm text-primary hover:underline self-center">Ver dónde está</a>
+              {d.contentType !== "persona" && <a href={DONDE_VERLO[d.contentType](d)} className="text-sm text-primary hover:underline self-center">Ver dónde está</a>}
             </div>
           )}
         </CardContent>
@@ -190,7 +211,7 @@ export function ReportsAdmin({ confirmar }: { confirmar?: (c: Confirmacion) => v
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Flag className="h-5 w-5" /> Denuncias</CardTitle>
         <CardDescription>
-          Lo que los miembros denunciaron en Comunidad, comentarios, el muro de oración, la ciudad del juego y la charla de los barrios. Revísalo pronto: las normas de la
+          Lo que los miembros denunciaron: publicaciones, comentarios, peticiones, mensajes, jugadores y personas. Revísalo pronto: las normas de la
           comunidad (y las tiendas de apps) piden responder a tiempo.
         </CardDescription>
       </CardHeader>

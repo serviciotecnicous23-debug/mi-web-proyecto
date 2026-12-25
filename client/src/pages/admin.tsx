@@ -677,6 +677,7 @@ const ASUNTO_CONTACTO: Record<string, string> = {
   oracion: "Pide oración",
   invitar: "Invita a su ciudad o iglesia",
   ofrenda: "Quiere dar una ofrenda",
+  cuenta: "Pide eliminar su cuenta",
   otro: "Otro",
 };
 
@@ -807,13 +808,27 @@ export default function AdminDashboard() {
     users: resumenMiembros ? Object.values(resumenMiembros).filter((r) => tocaHablarle(r, hoy)).length : 0,
   };
 
+  /** Borra una cuenta. Si tiene vida en la web, el servidor dice qué tiene y se pregunta otra vez, con todo a la vista. */
+  const eliminarCuenta = (id: number, despues?: () => void, todo = false) =>
+    deleteUser.mutate({ id, todo }, {
+      onSuccess: (tiene) => {
+        if (!tiene) return despues?.();
+        const nombre = users?.find((u: any) => u.id === id)?.displayName || "esta persona";
+        confirmarAccion({
+          titulo: `¿Borrar todo lo de ${nombre}?`,
+          detalle: `Tiene ${tiene.length > 1 ? `${tiene.slice(0, -1).join(", ")} y ${tiene.at(-1)}` : tiene[0]}. Se borran sus datos, sus mensajes, sus publicaciones y su avance en la academia. Las ofrendas, los certificados de cursos y las asistencias quedan sin su nombre. No se puede deshacer; si solo quieres que no entre, desactívala.`,
+          boton: "Sí, borrar todo",
+          accion: () => eliminarCuenta(id, despues, true),
+        });
+      },
+    });
   const accionesCuenta: AccionesCuenta = {
     ver: (id, parte) => setAbierta({ id, parte }),
     escribir: (ids) => escribir(ids),
     cambiarRol: (id, role) => updateUserRole.mutate({ id, role }),
     guardarInfo: (id, info) => updateUserInfo.mutate({ id, ...info }),
     alternar: (id) => toggleActive.mutate(id),
-    eliminar: (id, despues) => deleteUser.mutate(id, { onSuccess: despues }),
+    eliminar: (id, despues) => eliminarCuenta(id, despues),
     confirmar: confirmarAccion,
     alternando: toggleActive.isPending,
     eliminando: deleteUser.isPending,
@@ -1035,7 +1050,7 @@ export default function AdminDashboard() {
               cuentas={pendingUsers}
               cargando={isLoadingUsers}
               confirmar={confirmarAccion}
-              alRechazar={(id) => deleteUser.mutate(id)}
+              alRechazar={(id) => eliminarCuenta(id)}
               rechazando={deleteUser.isPending}
               alVer={setSelectedUserId}
               alEscribir={(id) => escribir([id])}
@@ -1439,7 +1454,7 @@ export default function AdminDashboard() {
 
           {/* Denuncias Tab */}
           <TabsContent value="denuncias">
-            <ReportsAdmin confirmar={confirmarAccion} />
+            <ReportsAdmin confirmar={confirmarAccion} abrirCuenta={(id) => setAbierta({ id })} />
           </TabsContent>
 
           {/* Biblioteca Radio Tab */}

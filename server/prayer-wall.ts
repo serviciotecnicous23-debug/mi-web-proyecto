@@ -1,6 +1,7 @@
 import type { Express, Request } from "express";
 import { z } from "zod";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { sinApartados } from "./bloqueos";
 import { db } from "./db";
 import { storage } from "./storage";
 import { users, notifications, prayerRequests, prayerRequestPrayers, PRAYER_CATEGORIES } from "@shared/schema";
@@ -46,7 +47,7 @@ export function registerPrayerWallRoutes(
       const userId = req.user!.id;
       const leader = helpers.isTeacherOrAdmin(req);
       const today = localDate(safeTimeZone(req.query.tz));
-      const rows = await db
+      const todas = await db
         .select({ request: prayerRequests, displayName: users.displayName, avatarUrl: users.avatarUrl })
         .from(prayerRequests)
         .innerJoin(users, eq(users.id, prayerRequests.userId))
@@ -57,6 +58,7 @@ export function registerPrayerWallRoutes(
         ))
         .orderBy(desc(prayerRequests.createdAt))
         .limit(100);
+      const rows = await sinApartados(req, todas, (r) => r.request.userId);
       const ids = rows.map((r) => r.request.id);
       const counts = ids.length
         ? await db
@@ -87,6 +89,8 @@ export function registerPrayerWallRoutes(
           answeredAt: r.answeredAt,
           createdAt: r.createdAt,
           author: showAuthor ? { displayName: displayName || "Miembro", avatarUrl } : null,
+          // para poder bloquear a quien la escribió; de una petición anónima no se dice de quién es, tampoco aquí
+          authorId: r.isAnonymous ? null : r.userId,
           mine,
           prayerCount: countOf.get(r.id) ?? 0,
           prayedToday: prayedToday.has(r.id),

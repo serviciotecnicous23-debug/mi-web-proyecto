@@ -150,6 +150,31 @@ jobs:
           fi
           echo "Guardada en R2: diario/$hoy.dump.gpg"
 
+      # /eliminar-cuenta y /privacidad prometen que una cuenta eliminada no queda en las copias más de 13 meses. Las reglas
+      # de ciclo de vida de R2 ya las borran (docs/vigilancia-y-respaldos.md); si un día faltaran, se borran aquí.
+      - name: Borrar las copias vencidas
+        if: steps.config.outputs.listo == 'si'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.RESPALDO_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.RESPALDO_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: ${{ secrets.RESPALDO_R2_ENDPOINT }}
+          BUCKET: ${{ secrets.RESPALDO_R2_BUCKET }}
+        run: |
+          vencidas() { # carpeta y días que se guarda
+            local limite; limite=$(date -u -d "-$2 days" +%F)
+            aws s3api list-objects-v2 --bucket "$BUCKET" --prefix "$1/" --endpoint-url "$ENDPOINT" --output text \
+              --query "Contents[?LastModified<'$limite'].Key" | tr '\t' '\n' | grep -E "^$1/[0-9-]+\.dump\.gpg$" || true
+          }
+          total=0
+          for clave in $(vencidas diario 36) $(vencidas mensual 396); do
+            aws s3 rm "s3://$BUCKET/$clave" --endpoint-url "$ENDPOINT" --only-show-errors
+            total=$((total + 1))
+          done
+          echo "Copias vencidas borradas: $total"
+
       - name: Avisar a Healthchecks que salió bien
         if: steps.config.outputs.listo == 'si'
         env:

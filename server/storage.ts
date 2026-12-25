@@ -103,7 +103,6 @@ export interface IStorage {
   listPendingUsers(): Promise<User[]>;
   toggleUserActive(id: number): Promise<User | undefined>;
   aprobarUsuario(id: number): Promise<User | undefined>;
-  deleteUser(id: number): Promise<void>;
 
   createMessage(message: InsertMessage): Promise<Message>;
   listMessages(): Promise<Message[]>;
@@ -531,20 +530,6 @@ export class DatabaseStorage implements IStorage {
     return u;
   }
 
-
-  async deleteUser(id: number): Promise<void> {
-    await db.delete(postComments).where(eq(postComments.userId, id));
-    await db.delete(directMessages).where(or(eq(directMessages.senderId, id), eq(directMessages.receiverId, id)));
-    await db.delete(enrollments).where(eq(enrollments.userId, id));
-    // Delete comments on user's posts first
-    const userPosts = await db.select({ id: memberPosts.id }).from(memberPosts).where(eq(memberPosts.userId, id));
-    if (userPosts.length > 0) {
-      const postIds = userPosts.map(p => p.id);
-      await db.delete(postComments).where(inArray(postComments.postId, postIds));
-    }
-    await db.delete(memberPosts).where(eq(memberPosts.userId, id));
-    await db.delete(users).where(eq(users.id, id));
-  }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
     const [message] = await db.insert(messages).values(insertMessage).returning();

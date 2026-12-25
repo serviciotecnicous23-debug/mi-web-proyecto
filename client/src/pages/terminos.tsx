@@ -9,8 +9,8 @@ const SECCIONES: LegalSection[] = [
     title: "Aceptación",
     body: (
       <p>
-        Al usar esta web, su app instalable o la app Avivando el Fuego Radio, o al crear una cuenta, aceptas estos
-        términos y nuestra{" "}
+        Al usar esta web, la aplicación Avivando el Fuego o la app Avivando el Fuego Radio, o al crear una cuenta, aceptas
+        estos términos y nuestra{" "}
         <Link href="/privacidad" className="text-primary font-semibold hover:underline">
           Política de privacidad
         </Link>
@@ -63,12 +63,16 @@ const SECCIONES: LegalSection[] = [
           estas normas, y suspender o cerrar cuentas.
         </p>
         <p>
-          Si ves algo que no debería estar, toca «Denunciar» en la publicación, el comentario o la petición de oración,
-          o escríbenos desde{" "}
+          Si ves algo que no debería estar, toca «Denunciar» en la publicación, el comentario, la petición de oración o la
+          conversación, o escríbenos desde{" "}
           <Link href="/contacto" className="text-primary font-semibold hover:underline">
             Contacto
           </Link>
           . Solo la administración ve quién denunció, y lo revisamos lo antes posible.
+        </p>
+        <p>
+          También puedes tocar «Bloquear» en lo que publica una persona o en su conversación: no podrá escribirte ni
+          pedirte amistad, y ninguno verá lo que publica el otro. No se le avisa.
         </p>
       </>
     ),
@@ -129,7 +133,7 @@ export default function Terminos() {
           Términos y normas de la <span className="fire-text">comunidad</span>
         </>
       }
-      updated="6 de noviembre de 2026"
+      updated="25 de diciembre de 2026"
       intro="Reglas sencillas para que la web y la radio sean un lugar seguro y de edificación para todos."
       sections={SECCIONES}
     />

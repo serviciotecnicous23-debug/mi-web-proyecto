@@ -156,16 +156,17 @@ export function useDeleteUser() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (id: number) => {
+    // Devuelve lo que la cuenta tiene (para preguntar otra vez) o null si ya se borró.
+    mutationFn: async ({ id, todo }: { id: number; todo?: boolean }): Promise<string[] | null> => {
       const url = buildUrl(api.admin.deleteUser.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) {
-        // El servidor explica por qué (p. ej. la cuenta tiene actividad y conviene desactivarla).
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.message || "Error al eliminar usuario");
-      }
+      const res = await authFetch(todo ? `${url}?todo=1` : url, { method: "DELETE" });
+      if (res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (res.status === 409 && Array.isArray(data?.tiene)) return data.tiene;
+      throw new Error(data?.message || "Error al eliminar usuario");
     },
-    onSuccess: () => {
+    onSuccess: (tiene) => {
+      if (tiene) return;
       queryClient.invalidateQueries({ queryKey: [api.admin.listUsers.path] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/correos/personas"] });
       toast({ title: "Usuario eliminado" });

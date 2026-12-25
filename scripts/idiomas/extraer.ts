@@ -17,14 +17,14 @@ const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const SOLO_ADMIN = [
   /^client\/src\/pages\/(admin|finanzas|reportes|planillas)\.tsx$/,
   /^client\/src\/pages\/academia-direccion[\w-]*\.tsx$/,
-  /^client\/src\/components\/(admin|moderacion|planillas)\//,
+  /^client\/src\/components\/(admin|planillas)\//,
   // la tabla de alumnos y el seguimiento de cada uno (panel de la academia)
   /^client\/src\/components\/academia\/direccion\//,
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
   // el inicio del panel general y las visitas que cuenta la web
-  /^(shared|server)\/(admin-(resumen|miembros)|visitas|miembros|historial|textos-web|excel)\.ts$/,
+  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|miembros|historial|textos-web|excel)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.

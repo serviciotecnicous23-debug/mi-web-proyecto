@@ -30,7 +30,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["/reportes", "Reportes", "Para ver o descargar", "estadisticas graficos descargar csv informe"],
 ];
 
-const ASUNTO: Record<string, string> = { unirse: "Quiere unirse", oracion: "Pide oración", invitar: "Quiere invitar al ministerio", ofrenda: "Pregunta por las ofrendas" };
+const ASUNTO: Record<string, string> = { unirse: "Quiere unirse", oracion: "Pide oración", invitar: "Quiere invitar al ministerio", cuenta: "Pide eliminar su cuenta", ofrenda: "Pregunta por las ofrendas" };
 const fecha = (d: unknown) => (d ? new Date(d as string).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 export function useEncontrables({ personas, cursos, eventos, mensajes }: { personas?: CuentaPanel[]; cursos?: Course[]; eventos?: Evento[]; mensajes?: Message[] }): Encontrable[] {

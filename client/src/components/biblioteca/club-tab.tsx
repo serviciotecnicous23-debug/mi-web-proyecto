@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
+import { Moderar } from "@/components/moderacion/moderar";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -601,6 +602,7 @@ function MemoryVerse({ summary, onOpenChapter }: { summary: ClubSummary; onOpenC
 // Reflexiones del club (ya existían en el servidor, pero no se mostraban).
 // ---------------------------------------------------------------------------
 function PostComments({ postId }: { postId: number }) {
+  const { user } = useAuth();
   const { data: comments = [], isLoading } = useReadingClubComments(postId);
   const create = useCreateReadingClubComment();
   const [text, setText] = useState("");
@@ -620,6 +622,7 @@ function PostComments({ postId }: { postId: number }) {
                 {c.user?.displayName || c.displayName || "Miembro"} <span className="font-normal text-muted-foreground">· {timeAgo(c.createdAt)}</span>
               </p>
               <RichText text={c.content} className="text-sm" compact maxEmbeds={1} />
+              {!!user && c.userId !== user.id && <Moderar tipo="club-comentario" id={c.id} userId={c.userId} autor={c.user} boton="text-[11px] min-h-8" />}
             </div>
           </div>
         ))
@@ -768,6 +771,7 @@ function Reflections({ defaultRef, onOpenChapter }: { defaultRef: { book: string
                           </Button>
                         )}
                       </div>
+                      {!!user && !mine && <Moderar tipo="club" id={p.id} userId={p.userId} autor={p.user} boton="text-xs min-h-9" />}
                       {openComments === p.id && <PostComments postId={p.id} />}
                     </div>
                   </div>

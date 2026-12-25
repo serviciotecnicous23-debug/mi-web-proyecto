@@ -1,6 +1,7 @@
 // Las descargas de la academia (el carné, el certificado y el expediente): los archivos se hacen en el servidor y se
 // bajan con un enlace de verdad, con su nombre (server/academia-carne.ts y server/academia-pdf.ts). Este módulo dice
 // dónde se abrió la página, para que la descarga nunca deje al teléfono en una pantalla sin salida.
+import { enLaApp } from "@/lib/en-la-app";
 
 /**
  * Dónde se abrió la página. En el navegador de una app (Facebook, Instagram, WhatsApp…) las descargas a veces no
@@ -9,7 +10,8 @@
 export function entornoDeDescarga() {
   if (typeof navigator === "undefined" || typeof window === "undefined") return { enApp: false, iosInstalada: false, tactil: false };
   const ua = navigator.userAgent || "";
-  const enApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua);
+  // nuestra propia aplicación sí sabe guardar archivos (lib/app-puente.ts)
+  const enApp = !enLaApp() && /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua);
   const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const instalada = (navigator as Navigator & { standalone?: boolean }).standalone === true || !!window.matchMedia?.("(display-mode: standalone)").matches;
   const tactil = !!window.matchMedia?.("(pointer: coarse)").matches;

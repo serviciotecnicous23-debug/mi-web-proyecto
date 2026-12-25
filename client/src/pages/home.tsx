@@ -4,6 +4,7 @@ import { MemberToday } from "@/components/home/MemberToday";
 import { CierreVisita, PortadaVisita } from "@/components/home/PortadaVisita";
 import { useQuery } from "@tanstack/react-query";
 import { useEvents } from "@/hooks/use-portada";
+import { enLaApp } from "@/lib/en-la-app";
 import { PublicDonationSection } from "@/components/PublicDonationSection";
 
 type AgendaItem = { key: string; d: string; t: string; s: string; href: string };
@@ -80,7 +81,7 @@ export default function Home() {
     return (
       <Layout>
         <MemberToday agenda={agenda} />
-        <DonationSection />
+        {!enLaApp() && <DonationSection />}
       </Layout>
     );
   }
@@ -88,7 +89,7 @@ export default function Home() {
   return (
     <Layout>
       <PortadaVisita agenda={agenda} />
-      <DonationSection />
+      {!enLaApp() && <DonationSection />}
       <CierreVisita />
     </Layout>
   );

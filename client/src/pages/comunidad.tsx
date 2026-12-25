@@ -21,7 +21,7 @@ import { RichText } from "@/components/media/RichText";
 import { FileAttachment } from "@/components/media/FileAttachment";
 import { AttachButton, AttachedFile, LinkDraftPreview } from "@/components/media/Composer";
 import type { UploadedFile } from "@/components/media/upload";
-import { ReportButton } from "@/components/moderacion/ReportButton";
+import { Moderar } from "@/components/moderacion/moderar";
 import { useConfirmar } from "@/components/confirmar";
 import { isAdminRole } from "@/lib/utils";
 
@@ -90,7 +90,7 @@ function PostComments({ postId, user }: { postId: number; user: any }) {
                   </button>
                 )}
                 {comment.userId !== user.id && (
-                  <ReportButton contentType="comentario" contentId={comment.id} className="text-[10px]" />
+                  <Moderar tipo="comentario" id={comment.id} userId={comment.userId} autor={comment.user} boton="text-[11px] min-h-8" />
                 )}
               </div>
             </div>
@@ -345,9 +345,9 @@ export default function Comunidad() {
                       <RichText text={post.content} className="text-sm" testId={`text-post-content-${post.id}`} />
                       {post.imageUrl && <FileAttachment url={post.imageUrl} name="Imagen de la publicación" fileType="image" className="mt-2" />}
                       {post.fileUrl && <FileAttachment url={post.fileUrl} name={post.fileName} size={post.fileSize} mime={post.fileMime} className="mt-2" />}
-                      <div className="flex items-center gap-3 mt-2">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                         <button
-                          className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 min-h-9 py-2 -my-2"
+                          className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 min-h-9 whitespace-nowrap"
                           onClick={() => toggleComments(post.id)}
                         >
                           <MessageSquare className="h-3.5 w-3.5" />
@@ -355,7 +355,7 @@ export default function Comunidad() {
                           {expandedComments.has(post.id) ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                         </button>
                         {user && post.userId !== user.id && (
-                          <ReportButton contentType="publicacion" contentId={post.id} className="text-xs min-h-9 py-2 -my-2 ml-auto" />
+                          <Moderar tipo="publicacion" id={post.id} userId={post.userId} autor={post.user} boton="text-xs min-h-9" />
                         )}
                       </div>
                       {expandedComments.has(post.id) && user && (

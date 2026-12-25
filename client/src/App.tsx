@@ -39,6 +39,7 @@ const Historia = lazy(() => import("@/pages/historia"));
 const Bienvenida = lazy(() => import("@/pages/bienvenida"));
 const Privacidad = lazy(() => import("@/pages/privacidad"));
 const Terminos = lazy(() => import("@/pages/terminos"));
+const EliminarCuentaPage = lazy(() => import("@/pages/eliminar-cuenta"));
 const Equipo = lazy(() => import("@/pages/equipo"));
 const EnVivo = lazy(() => import("@/pages/en-vivo"));
 const RadioPage = lazy(() => import("@/pages/radio"));
@@ -156,6 +157,7 @@ function Router() {
       <Route path="/bienvenida" component={Bienvenida} />
       <Route path="/privacidad" component={Privacidad} />
       <Route path="/terminos" component={Terminos} />
+      <Route path="/eliminar-cuenta" component={EliminarCuentaPage} />
       <Route path="/historia" component={Historia} />
       <Route path="/equipo" component={Equipo} />
       <Route path="/en-vivo" component={EnVivo} />

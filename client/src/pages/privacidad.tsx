@@ -10,7 +10,8 @@ const SECCIONES: LegalSection[] = [
     body: (
       <p>
         El Ministerio Internacional Avivando el Fuego (sede en Austin, Texas, EE. UU.) es responsable de los datos que
-        se tratan en esta web (ministerioavivandoelfuego.com), en su app instalable y en la app Avivando el Fuego Radio.
+        se tratan en esta web (ministerioavivandoelfuego.com), en la aplicación Avivando el Fuego y en la app Avivando el
+        Fuego Radio.
         Para cualquier asunto de privacidad, escríbenos desde Contacto.
       </p>
     ),
@@ -88,6 +89,7 @@ const SECCIONES: LegalSection[] = [
         <li>El día de tu última visita solo lo ve la administración del ministerio.</li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
+        <li>Si bloqueas a alguien, no se le avisa.</li>
       </ul>
     ),
   },
@@ -129,7 +131,8 @@ const SECCIONES: LegalSection[] = [
     body: (
       <p>
         Mientras tengas tu cuenta. Los registros de ofrendas se conservan el tiempo que exige la contabilidad, y los
-        registros técnicos por un tiempo limitado.
+        registros técnicos por un tiempo limitado. Las copias de seguridad van cifradas y se borran solas a los 13 meses
+        como máximo.
       </p>
     ),
   },
@@ -146,11 +149,15 @@ const SECCIONES: LegalSection[] = [
           . También puedes pedirnos una copia o cualquier aclaración desde Contacto.
         </p>
         <p>
-          <b className="text-foreground">Eliminar tu cuenta:</b> en Perfil, "Eliminar mi cuenta". Se borra lo que
-          publicaste (Comunidad, Club y muro de oración), tus mensajes privados, amistades, avisos y tu estudio personal,
-          y tu cuenta queda anónima ("Cuenta eliminada", sin correo, teléfono, foto ni forma de entrar). Lo que debe
-          quedar por contabilidad o historial (ofrendas, certificados, asistencias) se conserva sin tus datos
-          personales. Si no puedes entrar, escríbenos desde Contacto y lo hacemos por ti.
+          <b className="text-foreground">Eliminar tu cuenta:</b> en Perfil, «Eliminar mi cuenta». Se borra lo que
+          publicaste, tus mensajes privados, tus amistades, tu avance en la academia y tu estudio personal. Lo que debe
+          quedar por contabilidad o historial (ofrendas, certificados de cursos, asistencias) se conserva sin tu nombre.
+        </p>
+        <p>
+          <span>Si no puedes entrar, pídelo por escrito y lo hacemos por ti.</span>{" "}
+          <Link href="/eliminar-cuenta" className="text-primary font-semibold hover:underline">
+            Cómo eliminar tu cuenta
+          </Link>
         </p>
       </>
     ),
@@ -163,6 +170,22 @@ const SECCIONES: LegalSection[] = [
         La web no está dirigida a menores de 13 años. Si eres menor de edad, úsala con el permiso de tus padres o
         tutores.
       </p>
+    ),
+  },
+  {
+    id: "app",
+    title: "Aplicación Avivando el Fuego",
+    body: (
+      <>
+        <p>
+          La aplicación muestra esta misma web, con la misma cuenta: lo que haces en una se ve en la otra, y todo lo que
+          dice esta política vale también ahí. No tiene anuncios ni rastreadores.
+        </p>
+        <p>
+          Solo te pide permiso para usar el micrófono, y nada más cuando grabas una nota de voz. Las fotos y los archivos
+          los eliges tú: no ve los demás.
+        </p>
+      </>
     ),
   },
   {

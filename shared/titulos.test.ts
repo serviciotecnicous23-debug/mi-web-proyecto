@@ -17,7 +17,7 @@ function tituloDelHtml(html: string): string {
 }
 
 test("los títulos de server/seo.ts son los de shared/titulos.ts", () => {
-  assert.equal(Object.keys(PAGE_META).length, 16);
+  assert.equal(Object.keys(PAGE_META).length, 17);
   for (const [ruta, meta] of Object.entries(PAGE_META)) {
     assert.equal(meta.title, TITULOS[ruta as keyof typeof TITULOS], ruta);
     assert.equal(meta.title, tituloDeRuta(ruta), ruta);

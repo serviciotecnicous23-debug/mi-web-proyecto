@@ -1,6 +1,7 @@
 import type { Express, Request, Response, NextFunction, RequestHandler } from "express";
 import { createServer, type Server } from "http";
 import { storage, type CourseChildKind } from "./storage";
+import { apartadosDe, avisoDeBloqueo, bloqueoEntre, registerBloqueosRoutes, sinApartados } from "./bloqueos";
 import { registerChatRoutes } from "./chat";
 import { registerGameRoutes } from "./games";
 import { registerJerusalenRoutes } from "./jerusalen";
@@ -85,7 +86,7 @@ import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
 import { registerClubRoutes, notifyClubComment, readingClubPostAuthor } from "./club";
 import { registerPrayerWallRoutes } from "./prayer-wall";
-import { eliminarCuentaPropia } from "./account-deletion";
+import { eliminarCuentaDeOtro, eliminarCuentaPropia, loQueTiene } from "./account-deletion";
 import { registerReportRoutes } from "./reports";
 import { registerAcademiaRoutes } from "./academia";
 import { registerCarroRoutes } from "./carro";
@@ -1547,8 +1548,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const userId = req.user!.id;
     const q = (req.query.q as string) || "";
-    const users = await storage.searchUsersForFriends(userId, q);
-    res.json(users);
+    const [users, fuera] = await Promise.all([storage.searchUsersForFriends(userId, q), apartadosDe(req.user)]);
+    res.json(users.filter((u) => !fuera.has(u.id)));
   });
 
   app.post("/api/friends/request", async (req, res) => {
@@ -1559,6 +1560,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       return res.status(400).json({ message: "ID de usuario inválido" });
     }
     try {
+      const bloqueo = await bloqueoEntre(userId, Number(addresseeId));
+      if (bloqueo) return res.status(403).json({ message: avisoDeBloqueo(bloqueo) });
       const friendship = await storage.sendFriendRequest(userId, addresseeId);
       res.status(201).json(friendship);
     } catch (err: any) {
@@ -1645,6 +1648,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const input = api.contact.send.input.parse(req.body);
       await storage.createMessage(input);
       res.json({ success: true });
+      // Desde /eliminar-cuenta: quien no puede entrar pide que borremos la suya. Eso no puede quedarse sin ver.
+      if (input.subject === "cuenta") void avisarAdministracion("cuenta_borrar", "Alguien pide eliminar su cuenta", `${input.name} · ${input.email}`, "/admin?tab=messages");
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
       res.sendStatus(500);
@@ -1655,7 +1660,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.get(api.posts.list.path, async (req, res) => {
     // Public read access — anyone can view community posts
     const posts = await storage.listMemberPosts();
-    res.json(posts);
+    res.json(await sinApartados(req, posts, (p) => p.userId));
   });
 
   app.post(api.posts.create.path, async (req, res) => {
@@ -2933,19 +2938,16 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       return res.status(400).json({ message: "No puedes eliminarte a ti mismo" });
     }
     try {
-      await storage.deleteUser(id);
+      const cuenta = await storage.getUser(id);
+      if (!cuenta || esCuentaEliminada(cuenta)) return res.status(404).json({ message: "Esa cuenta ya no existe." });
+      // Una cuenta con vida en la web no se borra a la primera: se dice qué tiene, y se borra si lo confirman (?todo=1).
+      const tiene = req.query.todo === "1" ? [] : await loQueTiene(id);
+      if (tiene.length) return res.status(409).json({ message: "Esta cuenta tiene actividad en la web.", tiene });
+      await eliminarCuentaDeOtro(id, await hashPassword(randomBytes(32).toString("hex")));
       // Sin la cuenta, sus sesiones guardadas no sirven: se borran también.
       await cerrarSesiones(id);
       res.sendStatus(200);
     } catch (err: any) {
-      // Otra tabla aún apunta a la cuenta (notas, planes, cursos, diezmos…): borrarla
-      // exige decidir qué pasa con esos datos. Se explica en vez de mostrar el SQL.
-      const code = err?.cause?.code ?? err?.code;
-      if (code === "23503") {
-        return res.status(409).json({
-          message: "No se puede eliminar: esta cuenta tiene actividad en la web (notas, planes, publicaciones, cursos…). Desactívala en su lugar.",
-        });
-      }
       console.error("[admin] no se pudo eliminar el usuario:", err);
       res.status(500).json({ message: "No se pudo eliminar el usuario" });
     }
@@ -3354,7 +3356,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.get(api.readingClub.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     if (!req.user!.isActive) return res.sendStatus(403);
-    res.json(await storage.listReadingClubPosts());
+    res.json(await sinApartados(req, await storage.listReadingClubPosts(), (p) => p.userId));
   });
 
   app.post(api.readingClub.create.path, async (req, res) => {
@@ -3394,7 +3396,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.get(api.readingClub.listComments.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    res.json(await storage.listReadingClubComments(parseInt(req.params.id)));
+    res.json(await sinApartados(req, await storage.listReadingClubComments(parseInt(req.params.id)), (c) => c.userId));
   });
 
   app.post(api.readingClub.createComment.path, async (req, res) => {
@@ -3828,7 +3830,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // Public read access — anyone can view comments
     const postId = parseInt(req.params.postId);
     const comments = await storage.listPostComments(postId);
-    res.json(comments);
+    res.json(await sinApartados(req, comments, (c) => c.userId));
   });
 
   app.post(api.postComments.create.path, async (req, res) => {
@@ -3869,6 +3871,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== MENSAJES DIRECTOS (tipo WhatsApp, en tiempo real) ==========
   // Fotos, notas de voz, documentos, respuestas, reacciones, vistos: ver server/chat.ts.
   registerChatRoutes(app);
+  registerBloqueosRoutes(app);
 
   // ========== JUEGOS (puntajes y tabla de los mejores) ==========
   registerGameRoutes(app);
@@ -3988,7 +3991,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.get(api.churchPosts.list.path, async (req, res) => {
     const churchId = req.query.churchId ? parseInt(req.query.churchId as string) : undefined;
     const posts = await storage.listChurchPosts(churchId);
-    res.json(posts);
+    res.json(await sinApartados(req, posts, (p) => p.userId));
   });
 
   app.post(api.churchPosts.create.path, async (req, res) => {
@@ -4023,7 +4026,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.get(api.regionPosts.list.path, async (req, res) => {
     const region = req.query.region as string | undefined;
     const posts = await storage.listRegionPosts(region);
-    res.json(posts);
+    res.json(await sinApartados(req, posts, (p) => p.userId));
   });
 
   app.post(api.regionPosts.create.path, async (req, res) => {
@@ -4769,7 +4772,19 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       return res.status(403).json({ message: "Únete al grupo para ver sus mensajes" });
     }
     const msgs = await storage.listSmallGroupMessages(parseInt(req.params.id));
-    res.json(msgs);
+    res.json(await sinApartados(req, msgs, (m) => m.userId));
+  });
+
+  // Borrar un mensaje de un grupo: quien lo escribió, quien dirige el grupo o la administración (al revisar una denuncia).
+  app.delete("/api/small-group-messages/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const id = parseInt(req.params.id) || 0;
+    const { rows } = await pool.query(`SELECT m.user_id, g.leader_id FROM small_group_messages m LEFT JOIN small_groups g ON g.id = m.group_id WHERE m.id = $1`, [id]);
+    if (!rows[0]) return res.sendStatus(404);
+    const yo = req.user!.id;
+    if (Number(rows[0].user_id) !== yo && Number(rows[0].leader_id) !== yo && !isAdmin(req)) return res.sendStatus(403);
+    await pool.query(`DELETE FROM small_group_messages WHERE id = $1`, [id]);
+    res.json({ success: true });
   });
 
   app.post(api.smallGroups.sendMessage.path, async (req, res) => {

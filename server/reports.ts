@@ -28,18 +28,23 @@ const resolverInput = z.object({ status: z.enum(["revisada", "descartada"]) });
 type Filas<T> = { rows?: T[] };
 const filas = <T>(r: unknown): T[] => (r as Filas<T>).rows ?? [];
 
+/** La tabla donde vive cada cosa que se puede denunciar. Los nombres son fijos: nunca vienen de quien denuncia. */
+const TABLA: Record<Exclude<TipoDenunciable, "persona">, string> = {
+  publicacion: "member_posts",
+  comentario: "post_comments",
+  oracion: "prayer_requests",
+  jugador: "game_characters",
+  mensaje: "game_barrio_chat",
+  club: "reading_club_posts",
+  "club-comentario": "reading_club_comments",
+  grupo: "small_group_messages",
+  iglesia: "church_posts",
+  region: "region_posts",
+};
+
 /** Autor del contenido, o null si ya no existe. */
 async function autorDe(tipo: TipoDenunciable, id: number): Promise<number | null> {
-  const consulta =
-    tipo === "publicacion"
-      ? sql`SELECT user_id FROM member_posts WHERE id = ${id}`
-      : tipo === "comentario"
-        ? sql`SELECT user_id FROM post_comments WHERE id = ${id}`
-        : tipo === "jugador"
-          ? sql`SELECT user_id FROM game_characters WHERE id = ${id}`
-          : tipo === "mensaje"
-            ? sql`SELECT user_id FROM game_barrio_chat WHERE id = ${id}`
-            : sql`SELECT user_id FROM prayer_requests WHERE id = ${id}`;
+  const consulta = tipo === "persona" ? sql`SELECT id AS user_id FROM users WHERE id = ${id}` : sql`SELECT user_id FROM ${sql.raw(TABLA[tipo])} WHERE id = ${id}`;
   const [fila] = filas<{ user_id: number }>(await db.execute(consulta));
   return fila ? fila.user_id : null;
 }
@@ -105,11 +110,12 @@ export function registerReportRoutes(app: Express, helpers: { isAdmin: (req: Req
         SELECT r.id, r.content_type AS "contentType", r.content_id AS "contentId", r.reason, r.details, r.status,
                r.created_at AS "createdAt", r.reviewed_at AS "reviewedAt",
                rep.display_name AS "reporterName",
-               COALESCE(p.content, c.content, pr.content,
+               COALESCE(p.content, c.content, pr.content, cl.content, cc.content, gm.content, ip.content, rp.content,
                         CASE WHEN gc.id IS NOT NULL THEN 'Personaje «' || COALESCE(gc.name, au.display_name, 'sin nombre') || '» en la ciudad'
                              || CASE WHEN gc.city_banned_at IS NOT NULL THEN ' (ya fuera de la ciudad)' ELSE '' END END,
-                        CASE WHEN bm.id IS NOT NULL THEN bm.texto || CASE WHEN bm.hidden_at IS NOT NULL THEN ' (ya oculto en la charla)' ELSE '' END END) AS content,
-               COALESCE(p.user_id, c.user_id, pr.user_id, gc.user_id, bm.user_id) AS "authorId",
+                        CASE WHEN bm.id IS NOT NULL THEN bm.texto || CASE WHEN bm.hidden_at IS NOT NULL THEN ' (ya oculto en la charla)' ELSE '' END END,
+                        CASE WHEN pe.id IS NOT NULL THEN 'La cuenta de ' || COALESCE(pe.display_name, pe.username) END) AS content,
+               COALESCE(p.user_id, c.user_id, pr.user_id, gc.user_id, bm.user_id, cl.user_id, cc.user_id, gm.user_id, ip.user_id, rp.user_id, pe.id) AS "authorId",
                bm.character_id AS "gameCharacterId",
                au.display_name AS "authorName",
                c.post_id AS "postId",
@@ -122,7 +128,13 @@ export function registerReportRoutes(app: Express, helpers: { isAdmin: (req: Req
         LEFT JOIN prayer_requests pr ON r.content_type = 'oracion' AND pr.id = r.content_id
         LEFT JOIN game_characters gc ON r.content_type = 'jugador' AND gc.id = r.content_id
         LEFT JOIN game_barrio_chat bm ON r.content_type = 'mensaje' AND bm.id = r.content_id
-        LEFT JOIN users au ON au.id = COALESCE(p.user_id, c.user_id, pr.user_id, gc.user_id, bm.user_id)
+        LEFT JOIN reading_club_posts cl ON r.content_type = 'club' AND cl.id = r.content_id
+        LEFT JOIN reading_club_comments cc ON r.content_type = 'club-comentario' AND cc.id = r.content_id
+        LEFT JOIN small_group_messages gm ON r.content_type = 'grupo' AND gm.id = r.content_id
+        LEFT JOIN church_posts ip ON r.content_type = 'iglesia' AND ip.id = r.content_id
+        LEFT JOIN region_posts rp ON r.content_type = 'region' AND rp.id = r.content_id
+        LEFT JOIN users pe ON r.content_type = 'persona' AND pe.id = r.content_id
+        LEFT JOIN users au ON au.id = COALESCE(p.user_id, c.user_id, pr.user_id, gc.user_id, bm.user_id, cl.user_id, cc.user_id, gm.user_id, ip.user_id, rp.user_id, pe.id)
         ORDER BY (r.status = 'pendiente') DESC, r.created_at DESC
         LIMIT 200
       `),
