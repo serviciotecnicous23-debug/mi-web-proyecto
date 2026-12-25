@@ -110,8 +110,11 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // Si la persona eligió otra lengua, su catálogo se baja antes de pintar (como mucho 2,5 s), para no mostrar la
 // página un instante en español.
-// Dentro de la aplicación del teléfono, antes también se pone en su sitio lo que allí falta (compartir, guardar, imprimir).
-const listaLaApp = enLaApp() ? import("./lib/app-puente").then((m) => m.prepararApp()).catch(() => {}) : null;
+// Dentro de la aplicación del teléfono, antes también se pone en su sitio lo que allí falta (compartir, guardar, imprimir);
+// si ese archivo se demora, la página no lo espera.
+const listaLaApp = enLaApp()
+  ? Promise.race([import("./lib/app-puente").then((m) => m.prepararApp()).catch(() => {}), new Promise((r) => setTimeout(r, 4000))])
+  : null;
 void Promise.all([preparar(), listaLaApp]).finally(() => {
   createRoot(document.getElementById("root")!).render(<App />);
 });
