@@ -1,16 +1,14 @@
 // Una materia a la vista (22-dic-2026, pedido de Luis: «que se vea la información esencial de las materias, dónde
 // inscribirse, el recurso que lleve»): su resumen, lo que se aprende, sus lecciones, sus recursos y su botón, sin salir
-// de la página. La usan el salón (la materia que toca y la lista del nivel) y el plan de estudios de la portada.
+// de la página. La usan el salón (la materia que toca), el plan de estudios (plan/fila-materia.tsx) y la inscripción.
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import {
-  ArrowRight, BookMarked, BookOpen, CheckCircle2, ChevronDown, Circle, Clock, FileText, Headphones, Lock, PlayCircle, Star, Video,
+  BookOpen, CheckCircle2, ChevronDown, Circle, Clock, FileText, Headphones, Lock, PlayCircle, Star, Video,
 } from "lucide-react";
 import type { MateriaDetalle, MateriaResumen } from "@shared/academia-base";
 import { esLeccionPublica } from "@shared/academia-base";
-import { useMateria } from "@/components/academia/api";
 import { FotoActor, useCompanero } from "@/components/academia/actor";
-import { FotoMaestro } from "@/components/academia/maestro-materia";
 import { companeroActivo } from "@/components/practicas/companero";
 import "./campus.css";
 
@@ -180,73 +178,5 @@ export function RecursosALaVista({ d, plegable }: { d: MateriaDetalle; plegable?
         )}
       </ul>
     </Parte>
-  );
-}
-
-/** Lo de adentro de una materia, que se pide al abrirla: lo que se aprende, sus lecciones y sus recursos. */
-function QueTrae({ id }: { id: string }) {
-  const q = useMateria(id);
-  if (q.isLoading) return <div className="h-40 rounded-xl bg-muted animate-pulse" aria-hidden />;
-  const d = q.data;
-  return (
-    <>
-      {d ? (
-        <div className="grid gap-4 md:grid-cols-2 items-start">
-          <LoQueAprendes d={d} />
-          <LeccionesALaVista d={d} />
-          <RecursosALaVista d={d} />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">No se pudo cargar. Ábrela para verla completa.</p>
-      )}
-      <Link href={`/academia/materia/${id}`} className="campus-enlace">
-        <BookMarked aria-hidden /> Abrir la página de la materia <ArrowRight aria-hidden />
-      </Link>
-    </>
-  );
-}
-
-/**
- * La tarjeta de una materia en una lista: su número, su resumen, cuánto trae y su botón (`accion`); «Ver qué trae» la
- * abre ahí mismo. `estado` es la etiqueta de arriba; `children`, lo que va siempre a la vista (el avance).
- */
-export function FichaMateria({
-  m, numero, accion, estado, apagada = false, datos = true, children,
-}: {
-  m: MateriaResumen;
-  numero: number;
-  accion?: ReactNode;
-  estado?: ReactNode;
-  /** Todavía no se puede cursar (nivel cerrado o en preparación): se ve más tenue y con candado. */
-  apagada?: boolean;
-  /** false: sin «4 lecciones · 41 min» (en una materia empezada ya lo dice su avance). */
-  datos?: boolean;
-  children?: ReactNode;
-}) {
-  const [abierta, setAbierta] = useState(false);
-  const panel = useId();
-  return (
-    <li className="campus-materia" data-testid={`materia-${m.id}`} data-estado={m.estado} data-apagada={apagada || undefined}>
-      <div className="flex items-start gap-3">
-        <span className="campus-numero" aria-hidden>{apagada ? <Lock /> : numero}</span>
-        <div className="flex-1 min-w-0">
-          {estado}
-          <h4>
-            <Link href={`/academia/materia/${m.id}`}>{m.titulo}</Link>
-          </h4>
-          {m.resumen && <p className="campus-resumen">{m.resumen}</p>}
-        </div>
-        <FotoMaestro materia={m} tam={38} />
-      </div>
-      {children}
-      {datos && <DatosMateria m={m} />}
-      <div className="campus-pie">
-        <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} aria-controls={panel} className="campus-mas" data-testid={`materia-ver-${m.id}`}>
-          {abierta ? "Ver menos" : "Ver qué trae"} <ChevronDown className={abierta ? "rotate-180" : ""} aria-hidden />
-        </button>
-        {accion}
-      </div>
-      <div id={panel} hidden={!abierta} className="campus-dentro">{abierta && <QueTrae id={m.id} />}</div>
-    </li>
   );
 }

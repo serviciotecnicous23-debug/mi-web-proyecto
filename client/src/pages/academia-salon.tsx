@@ -13,12 +13,11 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
-import { Award, CalendarCheck2, ChevronRight, Compass, GraduationCap, Highlighter, IdCard, ListChecks, NotebookPen } from "lucide-react";
+import { ArrowRight, Award, CalendarCheck2, ChevronRight, Compass, GraduationCap, Highlighter, IdCard, ListChecks, NotebookPen } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { loginUrl } from "@/lib/login-redirect";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 import type { Aspecto } from "@shared/academia-personaje";
 import {
   cambiarMetaEstudio, useAcademiaEstado, useActividades, useCarne, useCertificados, useDiagnostico, useEspecialidad, useEstudio,
@@ -183,28 +182,25 @@ export default function AcademiaSalon() {
   if (!e.conSesion || !inscrito) {
     return (
       <Layout>
-        <div className="campus-acceso max-w-xl mx-auto px-4 py-20 text-center">
-          <PatioAcademia entrada/>
-          <h1 className="font-display text-2xl font-bold mt-4">Tu salón de la academia</h1>
-          <p className="text-muted-foreground mt-2 mb-6">
-            {e.conSesion
-              ? "Tu salón se abre al inscribirte: ahí tienes lo que sigue, tus materias con sus notas, tu cuaderno, tu tiempo de estudio y tus documentos."
-              : "Entra con tu cuenta para abrir tu salón."}
-          </p>
-          {e.conSesion ? (
-            <Link href={enlaceInscripcion("/academia/salon")}>
-              <Button className="fire-btn-primary h-12 px-7">Inscribirme en la academia</Button>
-            </Link>
-          ) : (
-            <a href={loginUrl("/academia/salon")}>
-              <Button className="fire-btn-primary h-12 px-7">Entrar</Button>
-            </a>
-          )}
-          <p className="mt-6">
-            <Link href="/academia?portada=1" className="text-sm text-muted-foreground hover:underline">
-              Conocer la academia
-            </Link>
-          </p>
+        <div className="sa campus-pagina campus-acceso max-w-xl mx-auto px-4 pt-6 pb-16" data-testid="salon-acceso">
+          <div className="sa-tarjeta sa-acceso">
+            <PatioAcademia entrada />
+            <div className="sa-acceso-dentro">
+              <h1>{e.conSesion ? "Tu salón se abre al inscribirte" : "Entra a tu salón"}</h1>
+              <p>
+                {e.conSesion
+                  ? "Ahí tienes lo que sigue, tus materias con sus notas, tu cuaderno y tus documentos."
+                  : "Ahí te esperan tus materias, tus notas y tu cuaderno, justo donde los dejaste."}
+              </p>
+              {e.conSesion ? (
+                <Link href={enlaceInscripcion("/academia/salon")} className="campus-cta" data-testid="salon-inscribirme"><span>Inscribirme gratis</span> <ArrowRight aria-hidden /></Link>
+              ) : (
+                <a href={loginUrl("/academia/salon")} className="campus-cta" data-testid="salon-entrar"><span>Entrar con mi cuenta</span> <ArrowRight aria-hidden /></a>
+              )}
+              {!e.conSesion && <a href={registroUrl(enlaceInscripcion("/academia/salon"))} className="sa-boton" data-tono="suave" data-testid="salon-crear-cuenta"><span>Soy nuevo: inscribirme gratis</span></a>}
+              <Link href="/academia?portada=1" className="campus-enlace"><span>Conocer la academia</span></Link>
+            </div>
+          </div>
         </div>
       </Layout>
     );

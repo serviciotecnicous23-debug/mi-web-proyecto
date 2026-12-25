@@ -113,6 +113,7 @@
 .sa .campus-cta{width:100%}
 .sa .campus-cta small{display:block;margin-top:1px;font:650 13px/1.3 var(--sa-ui);opacity:.86}
 .sa-cuerpo>.campus-dice{margin:15px 0 0}
+.sa-cuerpo>.campus-cta+.campus-datos{margin-top:19px}
 .sa .campus-dice p{font-size:14px}
 
 /* los pasos para aprobarla: en fila; tocar uno dice cómo va y qué hacer, también si está cerrado */
@@ -272,6 +273,28 @@
 .sa-renglon>svg{width:17px;height:17px;flex:none;color:var(--ac-tenue)}
 .sa-renglon .sa-num{width:32px;height:32px;border-radius:11px;font-size:14px}
 .sa-renglon .sa-medalla{width:32px;height:32px;font-size:12px;box-shadow:inset 0 0 0 2px #ffffff80}
+
+/* ---- «Mi salón» de quien no ha entrado o todavía no se inscribe: el patio, para qué sirve y su botón */
+.sa-acceso{overflow:hidden;text-align:center}
+.sa-acceso>.campus-patio{height:220px}
+.sa-acceso .campus-maestro{left:42%}
+.sa-acceso .campus-leon{left:71%}
+.sa-acceso-dentro{padding:22px 20px 12px}
+.sa-acceso h1{font:850 25px/1.16 var(--sa-tit);letter-spacing:-.025em;text-wrap:balance}
+.sa-acceso p{margin:8px 0 18px;color:var(--ac-texto-2);font:500 15.5px/1.5 var(--sa-ui);text-wrap:pretty}
+.sa .sa-acceso-dentro>.sa-boton{width:100%;min-height:50px;margin-top:12px}
+.sa-acceso-dentro>.campus-enlace{justify-content:center;margin-top:6px}
+@media (min-width:640px){.sa-acceso>.campus-patio{height:260px}.sa-acceso-dentro{padding:28px 44px 18px}}
+
+/* ---- «¿Qué quieres estudiar?»: el buscador que lleva al catálogo (buscar-academia.tsx) */
+.sa-buscar{position:relative}
+/* (z-index: en el oscuro los campos llevan un difuminado que, sin él, tapa la lupa) */
+.sa-buscar>svg{position:absolute;z-index:1;left:16px;top:50%;width:20px;height:20px;translate:0 -50%;color:var(--ac-pri-texto);pointer-events:none}
+.sa .sa-buscar>input{display:block;width:100%;height:56px;padding:0 104px 0 46px;border:0;border-radius:20px;background:var(--ac-sup);color:var(--ac-texto);font:600 16px/1.3 var(--sa-ui);box-shadow:var(--sa-sombra)}
+.sa-buscar>input::placeholder{color:var(--ac-texto-2);opacity:1}
+.sa-buscar>input::-webkit-search-cancel-button{display:none}
+.sa .sa-buscar>input:focus{outline:3px solid var(--ac-foco);outline-offset:1px}
+.sa .sa-buscar>.sa-boton{position:absolute;right:7px;top:6px}
 
 /* ---- para elegir: las partes de una página (segmentos), los filtros y lo que se prende o se apaga */
 .sa-segmentos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:4px;border-radius:19px;background:var(--ac-sup-2)}

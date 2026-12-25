@@ -69,7 +69,7 @@
 .ho-reciente span:not([class]){color:var(--ac-texto-2);font:600 13px/1.36 var(--sa-ui);text-wrap:balance}
 .ho-reciente small{margin-top:auto;padding-top:5px;color:var(--ac-texto-2);font:600 12px/1.3 var(--sa-ui)}
 .ho-buscar{position:relative;display:block;margin-top:4px}
-.ho-buscar svg{position:absolute;left:15px;top:50%;width:18px;height:18px;translate:0 -50%;color:var(--ac-tenue);pointer-events:none}
+.ho-buscar svg{position:absolute;z-index:1;left:15px;top:50%;width:18px;height:18px;translate:0 -50%;color:var(--ac-tenue);pointer-events:none}
 .ho-buscar input{width:100%;min-height:50px;padding:10px 16px 10px 44px;border:0;border-radius:18px;background:var(--ac-sup);color:var(--ac-texto);box-shadow:var(--sa-sombra);font:550 16px/1.3 var(--sa-ui)}
 .ho-buscar input::placeholder{color:var(--ac-texto-2)}
 

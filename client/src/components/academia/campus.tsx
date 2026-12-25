@@ -10,7 +10,7 @@ const portada:Paso[]=[
   {donde:'[data-guia="inscribirse"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Con el botón dorado llenas tu ficha y recibes tu matrícula y tu carné. Es gratis."},
   {donde:'[data-guia="entrar"]',actor:"bernabe",titulo:"Inscríbete aquí",texto:"Primero creas tu cuenta y después llenas tu ficha. Es gratis. Si ya tienes cuenta, entra con ella."},
   {donde:'[data-guia="buscar"]',actor:"priscila",titulo:"Busca un tema",texto:"Escribe una palabra, por ejemplo «oración». Si dejas la búsqueda vacía, verás el catálogo completo."},
-  {donde:'#plan > h2',actor:"aguila",titulo:"Mira lo que vas a estudiar",texto:"Aquí está cada nivel con sus materias. Toca «Ver qué trae» para leer lo que aprendes y sus lecciones."},
+  {donde:'#plan > h2',actor:"aguila",titulo:"Mira lo que vas a estudiar",texto:"Aquí está cada nivel con sus materias. Toca una materia para leer lo que aprendes y sus lecciones."},
   {donde:'[data-guia="especialidades"]',actor:"debora",titulo:"Elige una especialidad",texto:"Míralas desde ahora. Al completar el Nivel 1 te inscribes en las que quieras."},
   {donde:'#metodo > h2',actor:"pablo",titulo:"Conoce la evaluación",texto:"Aquí tienes los pasos de estudio, las calificaciones y los requisitos para obtener tu certificado."},
 ];
@@ -79,7 +79,7 @@ export function GuiaCampus({lugar,animal="leon",enlace=false,sola=false}:{lugar:
  if(!mostrar&&!recorrido)return null;
  return <div className="campus-guia bienvenida" data-testid={"guia-"+lugar}>
    <FotoActor id={lugar==="academia"?"bernabe":animal} tam={46} pose="feliz"/>
-   <div><strong>{lugar==="academia"?"¿Primera vez en la Academia?":"¿Cómo funciona?"}</strong>
+   <div><strong>{lugar==="academia"?"¿Primera vez aquí?":"¿Cómo funciona?"}</strong>
      <p>{lugar==="academia"?"Te mostramos dónde empezar y cómo encontrar una materia.":"Dónde inscribirte, cómo abrir cada lección, dónde buscar y cómo volver."}</p>
    </div>
    <button type="button" ref={boton} onClick={iniciar} className="campus-ayuda" data-testid="iniciar-guia"><Compass/>Ver recorrido</button>
@@ -145,7 +145,7 @@ function Recorrido({pasos,salir}:{pasos:Paso[];salir:()=>void}){
 export function PatioAcademia({entrada=false}:{entrada?:boolean}){
  const [compacto,ajustar]=useState(()=>typeof window!=="undefined" && window.innerWidth<760);
  useEffect(()=>{const media=matchMedia("(max-width:759px)");const f=()=>ajustar(media.matches);media.addEventListener("change",f);return()=>media.removeEventListener("change",f)},[]);
- const alto=entrada?180:compacto?108:354;
+ const alto=entrada?180:compacto?150:408;
  return <div className="campus-patio">
    <span className="campus-maestro"><Actor id="bernabe" alto={alto} ancho={Math.round(alto*1.08)} estado="saluda" principal tocable etiqueta="Saludar a Bernabé" sinSignos/></span>
    <span className="campus-leon"><Actor id="leon" alto={Math.round(alto*.49)} estado="feliz" tocable etiqueta="Saludar al león" sinSignos/></span>

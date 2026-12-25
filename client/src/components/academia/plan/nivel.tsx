@@ -13,9 +13,9 @@ import "./plan.css";
 
 type NivelDelPlan = AcademiaEstado["niveles"][number];
 
-/** `aqui`: el nivel en que va. `titulo`: el nivel del encabezado, según la página (h2 o h3). */
+/** `aqui`: el nivel en que va. `titulo`: el nivel del encabezado, según la página. */
 export function BandaNivel({ e, n, aqui, abierta, alTocar, titulo: Titulo = "h2" }: {
-  e: AcademiaEstado; n: NivelDelPlan; aqui: boolean; abierta: boolean; alTocar: () => void; titulo?: "h2" | "h3";
+  e: AcademiaEstado; n: NivelDelPlan; aqui: boolean; abierta: boolean; alTocar: () => void; titulo?: "h2" | "h3" | "h4";
 }) {
   const panel = useId();
   const [vista, setVista] = useState<string | null>(null);
