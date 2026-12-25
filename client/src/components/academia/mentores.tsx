@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Check, HeartHandshake, Search, UserRound, Undo2 } from "lucide-react";
+import { Check, ChevronRight, HeartHandshake, Search, UserRound, Undo2 } from "lucide-react";
+import "@/components/academia/salon/salon.css";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { AlumnoDetalle } from "@shared/academia-direccion";
@@ -121,23 +122,24 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
   );
 }
 
-/** En la portada: a cuántos acompaño y cuántos se detuvieron. */
-export function TarjetaAcompanados({ activo }: { activo: boolean }) {
+/** En el salón y en la portada: a cuántos acompaña y cuántos se detuvieron. */
+export function TarjetaAcompanados({ activo, className = "mt-3.5" }: { activo: boolean; className?: string }) {
   const q = useAcompanados(activo);
   const lista = q.data?.acompanados ?? [];
   if (!lista.length) return null;
   const detenidos = lista.filter((a) => a.detenido != null).length;
   return (
-    <div className="max-w-6xl mx-auto px-4 mt-6">
-      <Link href="/academia/acompanados">
-        <span className={`glass-card p-4 flex items-center gap-3 hover:-translate-y-0.5 transition cursor-pointer ${detenidos ? "border border-ac-pri/30" : ""}`} data-testid="academia-acompanados">
-          <HeartHandshake className="w-5 h-5 text-ac-fuego shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-sm">
-            <strong>Mis acompañados.</strong> Acompañas a {lista.length} {lista.length === 1 ? "persona" : "personas"} en la academia
-            {detenidos ? <> · <AlertTriangle className="w-3.5 h-3.5 inline -mt-0.5 text-ac-fuego" aria-hidden="true" /> {detenidos} {detenidos === 1 ? "se detuvo" : "se detuvieron"}</> : ""}.
-          </span>
-          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+    <div className={`sa ${className}`}>
+      <Link href="/academia/acompanados" className="sa-aviso" data-testid="academia-acompanados">
+        <i aria-hidden><HeartHandshake /></i>
+        <span>
+          <strong>Mis acompañados</strong>
+          <small>
+            <span>{lista.length === 1 ? "Acompañas a 1 persona" : `Acompañas a ${lista.length} personas`}</span>
+            {detenidos > 0 && <> · <span className="text-ac-casi-t">{detenidos === 1 ? "1 se detuvo" : `${detenidos} se detuvieron`}</span></>}
+          </small>
         </span>
+        <ChevronRight aria-hidden />
       </Link>
     </div>
   );

@@ -369,17 +369,20 @@ export function AsignacionDeMateria({ materiaId, activo }: { materiaId: string; 
   const mias = (q.data?.asignaciones ?? []).filter((a) => a.materia.id === materiaId);
   if (!mias.length) return null;
   return (
-    <div className="mt-5 space-y-2 max-w-2xl" data-testid="materia-asignada">
+    <div className="sa-avisos" data-testid="materia-asignada">
       {mias.map((a) => (
-        <p key={a.id} className={`glass-card p-4 text-sm flex items-start gap-2 ${a.avance.estado === "vencida" ? "border border-ac-pri/30" : "border border-border"}`}>
-          <GraduationCap className="w-4 h-4 text-ac-fuego shrink-0 mt-0.5" aria-hidden="true" />
-          <span className="flex-1">
-            Tu curso «{a.curso.titulo}» te la asignó ({a.obligatoria ? "obligatoria" : "opcional"})
-            {a.venceAt ? `: hasta el ${fechaLimite(a.venceAt)} (${cuandoVence(a.venceAt)}).` : "."}
-            {a.indicaciones ? ` ${a.indicaciones}` : ""}
+        <div key={a.id} className="sa-aviso">
+          <i aria-hidden><GraduationCap /></i>
+          <span>
+            <span>{`Te la asignó tu curso «${a.curso.titulo}»`}</span>
+            <small>
+              <span>{a.obligatoria ? "Obligatoria" : "Opcional"}</span>
+              {a.venceAt && <> · <span>{`hasta el ${fechaLimite(a.venceAt)} (${cuandoVence(a.venceAt)})`}</span></>}
+              {a.indicaciones && <span className="block">{a.indicaciones}</span>}
+            </small>
           </span>
           <ChipAvance a={a.avance} />
-        </p>
+        </div>
       ))}
     </div>
   );

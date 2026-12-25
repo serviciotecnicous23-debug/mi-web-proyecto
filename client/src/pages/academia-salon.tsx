@@ -288,9 +288,7 @@ export default function AcademiaSalon() {
             <div className="mt-2">
               <MisAsignacionesPortada activo />
             </div>
-            <div className="-mx-4">
-              <TarjetaAcompanados activo={inscrito} />
-            </div>
+            <TarjetaAcompanados activo={inscrito} />
 
             {/* mis herramientas (las que no están en el menú de arriba) */}
             <section aria-labelledby="salon-herramientas">
