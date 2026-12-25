@@ -28,6 +28,7 @@ import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
 import { PublicDonationSection } from "@/components/PublicDonationSection";
+import { enLaApp } from "@/lib/en-la-app";
 import { useConfirmar } from "@/components/confirmar";
 
 const COLORS = ["#f97316", "#eab308", "#22c55e", "#3b82f6", "#8b5cf6", "#ec4899", "#14b8a6", "#f43f5e"];
@@ -587,8 +588,8 @@ export default function FinanzasPage() {
           </p>
         </div>
 
-        {/* Public donation section — always visible */}
-        <PublicDonationSection />
+        {/* Las ofrendas: las ve cualquiera en la web, nunca dentro de la aplicación */}
+        {!enLaApp() ? <PublicDonationSection /> : !isAdmin && <p className="text-muted-foreground">Esta parte es de la Administración.</p>}
 
         {/* Admin financial dashboard */}
         {isAdmin && <AdminFinanceDashboard />}

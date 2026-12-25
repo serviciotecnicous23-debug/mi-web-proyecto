@@ -1059,6 +1059,7 @@ export function Footer() {
             <Link href="/contacto" className="text-muted-foreground hover:text-primary" data-testid="footer-link-contacto">Contacto</Link>
             <Link href="/privacidad" className="text-muted-foreground hover:text-primary" data-testid="footer-link-privacidad">Privacidad</Link>
             <Link href="/terminos" className="text-muted-foreground hover:text-primary" data-testid="footer-link-terminos">Términos</Link>
+            <Link href="/eliminar-cuenta" className="text-muted-foreground hover:text-primary" data-testid="footer-link-eliminar">Eliminar mi cuenta</Link>
           </nav>
           <p className="text-xs text-muted-foreground">
             Avivando el Fuego &mdash; Ministerio Evangelístico Internacional

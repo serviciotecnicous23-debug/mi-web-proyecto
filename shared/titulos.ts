@@ -28,6 +28,7 @@ export const TITULOS = {
   "/bienvenida": `Bienvenido al Ministerio ${MARCA}`,
   "/privacidad": conMarca("Política de privacidad"),
   "/terminos": conMarca("Términos y normas de la comunidad"),
+  "/eliminar-cuenta": conMarca("Eliminar tu cuenta"),
   "/historia": conMarca("Nuestra historia"),
   "/equipo": conMarca("Nuestro equipo"),
   "/regiones": conMarca("Regiones"),

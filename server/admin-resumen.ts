@@ -164,7 +164,7 @@ const HECHOS: [clase: string, sql: string][] = [
 ];
 /** En estas clases la referencia es la persona: lo que hizo (la materia, el nivel) distingue un hecho de otro. */
 const POR_PERSONA = new Set(["materia", "aprobada", "nivel"]);
-const ASUNTOS: Record<string, string> = { unirse: "quiere unirse", oracion: "pide oración", invitar: "quiere invitar al ministerio", ofrenda: "pregunta por las ofrendas" };
+const ASUNTOS: Record<string, string> = { unirse: "quiere unirse", oracion: "pide oración", invitar: "quiere invitar al ministerio", ofrenda: "pregunta por las ofrendas", cuenta: "pide eliminar su cuenta" };
 
 /** Un hecho, en palabras. */
 export function hechoDe(r: { clase: string; ref: number; u: number | null; a: string | null; b: string | null; seg: number; nombre: string | null; foto: string | null }): Hecho {

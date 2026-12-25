@@ -55,6 +55,7 @@ export const PERMITIDO_EN_REVISION: readonly Permiso[] = [
   { ruta: /^\/api\/push\/(subscribe|unsubscribe)$/, porque: "los avisos en su teléfono" },
   { ruta: /^\/api\/notifications\/(\d+\/read|read-all)$/, porque: "marcar sus avisos como leídos" },
   { ruta: /^\/api\/messages\/\d+\/read$/, porque: "leer lo que le escriben" },
+  { ruta: /^\/api\/bloqueos(\/\d+)?$/, porque: "bloquear a quien la molesta" },
   // la academia, que es para lo que entra: inscribirse, estudiar, practicar, los exámenes, su cuaderno y la foto del carné
   { ruta: /^\/api\/academia\//, porque: "la academia (el seguimiento pide su rol)" },
   { ruta: /^\/api\/cuaderno\//, porque: "su cuaderno de estudio" },

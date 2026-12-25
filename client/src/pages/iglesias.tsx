@@ -4,6 +4,7 @@ import { FileAttachment } from "@/components/media/FileAttachment";
 import { useAuth } from "@/hooks/use-auth";
 import { isAdminRole } from "@/lib/utils";
 import { Layout } from "@/components/layout";
+import { Moderar } from "@/components/moderacion/moderar";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CHURCH_TYPES, MINISTRY_COUNTRIES } from "@shared/schema";
@@ -717,6 +718,7 @@ export default function IglesiasPage() {
                           </div>
                           <RichText text={post.content} className="text-sm mt-1" />
                           {post.imageUrl && <FileAttachment url={post.imageUrl} name="Imagen de la publicación" fileType="image" className="mt-2" />}
+                          {!!user && post.userId !== user.id && <Moderar tipo="iglesia" id={post.id} userId={post.userId} autor={post.user} className="mt-1" boton="text-xs min-h-9" />}
                         </div>
                         {(post.userId === user?.id || isAdmin) && (
                           <Button

@@ -88,7 +88,12 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/privacidad": {
     title: TITULOS["/privacidad"],
     description:
-      "Qué datos tratamos en la web y en la app de la radio del Ministerio Avivando el Fuego, quién los ve, cómo los cuidamos y cómo eliminar tu cuenta.",
+      "Qué datos tratamos en la web y en las aplicaciones del Ministerio Avivando el Fuego, quién los ve, cómo los cuidamos y cómo eliminar tu cuenta.",
+  },
+  "/eliminar-cuenta": {
+    title: TITULOS["/eliminar-cuenta"],
+    description:
+      "Cómo eliminar tu cuenta de Avivando el Fuego, en la página o en la aplicación, aunque no puedas entrar: qué se borra, qué se queda y por cuánto tiempo.",
   },
   "/terminos": {
     title: TITULOS["/terminos"],

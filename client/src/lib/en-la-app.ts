@@ -1,0 +1,8 @@
+/**
+ * ¿La web está abierta dentro de la aplicación «Avivando el Fuego» (app-movil)? La aplicación muestra esta misma web,
+ * con las mismas cuentas y los mismos datos, y firma su navegador con «AvivandoApp» (capacitor.config.ts). Ahí no salen
+ * las ofrendas (las tiendas no dejan llevar a otra forma de pago), ni «Instalar la app», ni los avisos del navegador.
+ */
+export function enLaApp(): boolean {
+  return typeof navigator !== "undefined" && /\bAvivandoApp\b/.test(navigator.userAgent);
+}

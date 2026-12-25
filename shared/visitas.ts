@@ -41,7 +41,7 @@ const PARTE_DE_RUTA: Record<string, ParteWeb> = {
   "en-vivo": "en-vivo",
   sermones: "sermones",
   iglesias: "iglesias", regiones: "iglesias", "buscar-iglesia": "iglesias", alianza: "iglesias",
-  historia: "ministerio", equipo: "ministerio", contacto: "ministerio", bienvenida: "ministerio", privacidad: "ministerio", terminos: "ministerio",
+  historia: "ministerio", equipo: "ministerio", contacto: "ministerio", bienvenida: "ministerio", privacidad: "ministerio", terminos: "ministerio", "eliminar-cuenta": "ministerio",
   login: "entrar", registro: "entrar", "forgot-password": "entrar", "reset-password": "entrar", "verificar-email": "entrar",
   perfil: "perfil", "ficha-ministerial": "perfil",
 };

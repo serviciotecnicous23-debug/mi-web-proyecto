@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Bell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { enLaApp } from "@/lib/en-la-app";
 import { TIPOS_AVISO, type AvisosVista, type TipoAviso } from "@shared/avisos";
 import { gameStore } from "./store";
 import { Card } from "./ui";
@@ -82,6 +83,10 @@ export function AvisosView() {
         ) : !v.configurado ? (
           <p className="rounded-xl bg-amber-100 px-3 py-2 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200" data-testid="avisos-sin-servidor">
             Los avisos todavía no están encendidos en el servidor del ministerio. En cuanto lo estén, los activas aquí.
+          </p>
+        ) : enLaApp() ? (
+          <p className="rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800" data-testid="avisos-en-la-app">
+            La aplicación todavía no puede mandarte avisos al teléfono.
           </p>
         ) : !push.isSupported ? (
           <p className="rounded-xl bg-stone-100 px-3 py-2 dark:bg-stone-800" data-testid="avisos-sin-navegador">

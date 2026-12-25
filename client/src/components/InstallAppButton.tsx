@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
+import { enLaApp } from "@/lib/en-la-app";
 
 /**
  * "Instalar la app" para el menú lateral. Si ya está instalada (se abre como app), no
@@ -12,7 +13,7 @@ export function InstallAppButton({ onDone }: { onDone?: () => void }) {
   const { toast } = useToast();
   const { isInstalled, install } = usePwaInstall();
 
-  if (isInstalled) return null;
+  if (isInstalled || enLaApp()) return null;
 
   const handleInstall = async () => {
     const outcome = await install();

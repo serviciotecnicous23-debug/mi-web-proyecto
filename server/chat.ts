@@ -12,6 +12,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
+import { apartadosDe, avisoDeBloqueo, bloqueoEntre } from "./bloqueos";
 import { pool } from "./db";
 import { storage } from "./storage";
 import { archivoExternoPorUrl, borrarArchivosExternos, isOwnFileUrl, usoExterno } from "./file-storage";
@@ -344,6 +345,7 @@ export function registerChatRoutes(app: Express) {
           LIMIT 300`,
         [me],
       );
+      const fuera = await apartadosDe(req.user);
       res.json(
         rows.map((r) => ({
           user: { id: Number(r.other_id), username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url },
@@ -359,7 +361,7 @@ export function registerChatRoutes(app: Express) {
             readAt: r.read_at || null,
           },
           unreadCount: Number(r.unread_count) || 0,
-          online: isOnline(Number(r.other_id)),
+          online: isOnline(Number(r.other_id)) && !fuera.has(Number(r.other_id)),
         })),
       );
     } catch (err) {
@@ -389,7 +391,7 @@ export function registerChatRoutes(app: Express) {
           WHERE (sender_id = $1 AND receiver_id = $2) OR (sender_id = $2 AND receiver_id = $1) LIMIT 1`,
         [me, other],
       );
-      res.json({ online: rows.length > 0 && isOnline(other) });
+      res.json({ online: rows.length > 0 && isOnline(other) && !(await bloqueoEntre(me, other)) });
     } catch {
       res.json({ online: false });
     }
@@ -438,6 +440,8 @@ export function registerChatRoutes(app: Express) {
       if (input.receiverId === me) return res.status(400).json({ message: "No puedes enviarte mensajes a ti mismo" });
       const receiver = await storage.getUser(input.receiverId);
       if (!receiver) return res.status(404).json({ message: "Esa persona ya no está en la comunidad" });
+      const bloqueo = await bloqueoEntre(me, input.receiverId);
+      if (bloqueo) return res.status(403).json({ message: avisoDeBloqueo(bloqueo) });
 
       // Reintento del mismo envío: se devuelve el que ya se guardó.
       if (input.clientId) {
@@ -556,8 +560,8 @@ export function registerChatRoutes(app: Express) {
     const me = auth(req, res);
     if (me === null) return;
     const other = parseInt(req.params.userId);
-    if (other !== me) emit(other, "typing", { from: me });
     res.sendStatus(204);
+    if (other !== me) void bloqueoEntre(me, other).then((b) => b || emit(other, "typing", { from: me })).catch(() => {});
   });
 
   // Editar (quien lo mandó, hasta 15 minutos)

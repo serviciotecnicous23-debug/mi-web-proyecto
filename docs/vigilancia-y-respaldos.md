@@ -55,7 +55,9 @@ ni sube nada.
    ID», el «Secret Access Key» y la dirección S3, `https://<ID de la cuenta>.r2.cloudflarestorage.com`.
 3. En la carpeta, poner dos **reglas de ciclo de vida** que borren las copias viejas:
    - `diario/` a los 35 días;
-   - `mensual/` a los 400 días.
+   - `mensual/` a los 395 días (13 meses: lo prometen `/eliminar-cuenta` y `/privacidad`).
+
+   La tarea diaria también borra las vencidas (paso «Borrar las copias vencidas»), por si faltara una regla.
 4. **En Render**, abrir la base y copiar la **External Database URL**. Si en «Access Control» la base solo acepta
    ciertas direcciones IP, GitHub no podrá entrar, porque sus máquinas cambian de IP.
 5. Inventar una **clave larga** para cifrar y guardarla en un gestor de contraseñas. **Si se pierde, ninguna copia se

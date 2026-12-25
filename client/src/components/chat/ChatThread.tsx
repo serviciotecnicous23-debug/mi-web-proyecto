@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, Download, Loader2, MoreVertical, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, Ban, Download, Flag, Loader2, MoreVertical, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,9 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { useBloqueos } from "@/hooks/use-bloqueos";
+import { usePreguntarBloqueo } from "@/components/moderacion/bloquear";
+import { VentanaDenuncia } from "@/components/moderacion/ReportButton";
 import { MessageBubble } from "./MessageBubble";
 import { ChatComposer, type ComposerHandle } from "./ChatComposer";
 import { CONV_KEY, PAGE, UNREAD_KEY, chatFetch, mergeMessages, threadKey, useChatActions, useThread } from "./chat-api";
@@ -64,6 +67,10 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
   const lastTypingSent = useRef(0);
   const name = other.displayName || other.username;
   const messages = data?.messages || [];
+  const persona = { id: other.id, nombre: name };
+  const bloqueada = useBloqueos(true).some((b) => b.id === other.id);
+  const { preguntar, quitar, ventana: ventanaBloqueo, ocupado: cambiandoBloqueo } = usePreguntarBloqueo();
+  const [denunciar, setDenunciar] = useState(false);
 
   // Al cambiar de conversación: limpiar lo de la anterior
   useEffect(() => {
@@ -234,6 +241,12 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setDenunciar(true)} data-testid="chat-denunciar">
+              <Flag className="mr-2 h-4 w-4" /> Denunciar a esta persona
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => (bloqueada ? quitar(persona) : preguntar(persona))} data-testid="chat-bloquear">
+              <Ban className="mr-2 h-4 w-4" /> {bloqueada ? "Desbloquear a esta persona" : "Bloquear a esta persona"}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setClearAsk(true)}>
               <Trash2 className="mr-2 h-4 w-4" /> Vaciar chat (solo para mí)
             </DropdownMenuItem>
@@ -268,7 +281,7 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
                 Los mensajes son privados entre ustedes dos. Sé respetuoso: puedes denunciar abusos a la administración.
               </p>
             ) : null}
-            {!messages.length && (
+            {!messages.length && !bloqueada && (
               <div className="py-16 text-center">
                 <p className="text-sm text-muted-foreground">Todavía no hay mensajes. ¡Saluda a {name}! 👋</p>
               </div>
@@ -334,6 +347,15 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
         </div>
       )}
 
+      {ventanaBloqueo}
+      <VentanaDenuncia contentType="persona" contentId={other.id} abierto={denunciar} setAbierto={setDenunciar} />
+
+      {bloqueada ? (
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t px-4 py-4 text-center text-sm text-muted-foreground" data-testid="chat-bloqueada">
+          <span>Bloqueaste a esta persona: no pueden escribirse.</span>
+          <Button variant="outline" className="min-h-11" disabled={cambiandoBloqueo} onClick={() => quitar(persona)}>Desbloquear</Button>
+        </div>
+      ) : (
       <ChatComposer
         ref={composer}
         me={me}
@@ -365,6 +387,7 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
         }}
         onTyping={onTyping}
       />
+      )}
 
       {/* Foto en grande */}
       <Dialog open={!!viewer} onOpenChange={(o) => !o && setViewer(null)}>

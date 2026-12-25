@@ -1,6 +1,7 @@
 import { Radio, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { enLaApp } from "@/lib/en-la-app";
 
 type RadioInstallActionsProps = {
   /** Enlace oficial y propio de la radio (RADIO_OFFICIAL_URL), no el del ministerio. */
@@ -58,17 +59,19 @@ export function RadioInstallActions({
 
   return (
     <div className={compact ? "flex flex-wrap gap-2" : "flex flex-col gap-2 sm:flex-row"}>
-      <Button
-        asChild
-        className={compact ? "gap-2" : "gap-2 fire-btn-primary"}
-        variant={compact ? "outline" : "default"}
-        data-testid="button-install-radio-app"
-      >
-        <a href={url} target="_blank" rel="noopener" onClick={handleOpen}>
-          <Radio className="h-4 w-4" />
-          Instalar la radio
-        </a>
-      </Button>
+      {!enLaApp() && (
+        <Button
+          asChild
+          className={compact ? "gap-2" : "gap-2 fire-btn-primary"}
+          variant={compact ? "outline" : "default"}
+          data-testid="button-install-radio-app"
+        >
+          <a href={url} target="_blank" rel="noopener" onClick={handleOpen}>
+            <Radio className="h-4 w-4" />
+            Instalar la radio
+          </a>
+        </Button>
+      )}
       <Button
         type="button"
         variant="outline"

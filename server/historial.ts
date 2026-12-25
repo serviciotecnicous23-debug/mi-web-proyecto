@@ -96,6 +96,7 @@ export const REGLAS: Regla[] = [
   borrarDeOtro("/api/church-posts", "church_posts", `Borró una publicación de ${PERSONA} en las iglesias`),
   borrarDeOtro("/api/reading-club", "reading_club_posts", `Borró una publicación de ${PERSONA} en el club de lectura`),
   borrarDeOtro("/api/reading-club-comments", "reading_club_comments", `Borró un comentario de ${PERSONA} en el club de lectura`),
+  borrarDeOtro("/api/small-group-messages", "small_group_messages", `Borró un mensaje de ${PERSONA} en un grupo`),
   { metodo: "DELETE", ruta: /^\/api\/prayer-requests\/(\d+)$/, accion: "comunidad.oracion.borrar", antes: deQuien("prayer_requests"), deOtro: true, texto: () => "Borró una petición de oración" },
   { metodo: "DELETE", ruta: /^\/api\/admin\/messages\/(\d+)$/, accion: "comunidad.mensaje.borrar", texto: () => "Borró un mensaje de contacto" },
   { metodo: "PATCH", ruta: /^\/api\/admin\/reports\/(\d+)$/, accion: "comunidad.denuncia", texto: ({ cuerpo }) => (cuerpo?.status === "descartada" ? "Descartó una denuncia" : "Resolvió una denuncia") },

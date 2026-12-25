@@ -24,6 +24,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Globe, Heart, Loader2, Send } from "lucide-react";
 import { TituloResaltado } from "@/components/TituloResaltado";
+import { enLaApp } from "@/lib/en-la-app";
 
 const contactSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
@@ -46,7 +47,7 @@ const ASUNTOS = ["unirse", "oracion", "invitar", "ofrenda", "otro"] as const;
 function asuntoDeLaUrl(): string {
   if (typeof window === "undefined") return "";
   const asunto = new URLSearchParams(window.location.search).get("asunto") || "";
-  return (ASUNTOS as readonly string[]).includes(asunto) ? asunto : "";
+  return (ASUNTOS as readonly string[]).includes(asunto) && !(asunto === "ofrenda" && enLaApp()) ? asunto : "";
 }
 
 export default function Contacto() {
@@ -165,7 +166,7 @@ export default function Contacto() {
                           <SelectItem value="unirse">Quiero unirme al ministerio</SelectItem>
                           <SelectItem value="oracion">Solicitud de oración</SelectItem>
                           <SelectItem value="invitar">Invitar a mi ciudad/iglesia</SelectItem>
-                          <SelectItem value="ofrenda">Dar una ofrenda o apoyar una misión</SelectItem>
+                          {!enLaApp() && <SelectItem value="ofrenda">Dar una ofrenda o apoyar una misión</SelectItem>}
                           <SelectItem value="otro">Otro</SelectItem>
                         </SelectContent>
                       </Select>

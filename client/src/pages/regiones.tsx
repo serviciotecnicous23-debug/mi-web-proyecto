@@ -3,6 +3,7 @@ import { RichText } from "@/components/media/RichText";
 import { FileAttachment } from "@/components/media/FileAttachment";
 import { useAuth } from "@/hooks/use-auth";
 import { Layout } from "@/components/layout";
+import { Moderar } from "@/components/moderacion/moderar";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { REACTION_TYPES } from "@shared/schema";
@@ -805,6 +806,7 @@ export default function RegionesPage() {
                                 {post.imageUrl && <FileAttachment url={post.imageUrl} name="Imagen de la publicación" fileType="image" className="mt-2" />}
                                 <ReactionBar postId={post.id} user={user} />
                                 <PollDisplay postId={post.id} user={user} />
+                                {!!user && post.userId !== user.id && <Moderar tipo="region" id={post.id} userId={post.userId} autor={post.user} className="mt-1" boton="text-xs min-h-9" />}
                               </div>
                               {user && (isAdminRole(user.role) || user.id === post.userId) && (
                                 <Button

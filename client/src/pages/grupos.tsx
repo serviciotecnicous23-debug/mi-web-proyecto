@@ -3,6 +3,7 @@ import { RichText } from "@/components/media/RichText";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Layout } from "@/components/layout";
+import { Moderar } from "@/components/moderacion/moderar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -216,7 +217,10 @@ export default function GruposPage() {
                             <div className={`chat-bubble max-w-[70%] p-3 rounded-lg ${m.userId === user?.id ? "bg-orange-100 dark:bg-orange-900/20" : "bg-muted"}`}>
                               <p className="text-xs font-semibold mb-1">{m.user.displayName || m.user.username}</p>
                               <RichText text={m.content} className="text-sm" compact maxEmbeds={1} />
-                              <span className="text-[10px] text-muted-foreground">{m.createdAt ? format(new Date(m.createdAt), "HH:mm", { locale: es }) : ""}</span>
+                              <div className="flex flex-wrap items-center gap-x-3">
+                                <span className="text-[10px] text-muted-foreground">{m.createdAt ? format(new Date(m.createdAt), "HH:mm", { locale: es }) : ""}</span>
+                                {!!user && m.userId !== user.id && <Moderar tipo="grupo" id={m.id} userId={m.userId} autor={m.user} className="flex" boton="text-[11px] min-h-8" />}
+                              </div>
                             </div>
                           </div>
                         ))}

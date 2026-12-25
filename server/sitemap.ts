@@ -35,6 +35,7 @@ const FIJAS: Pagina[] = [
   { loc: "/juegos", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/privacidad", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/terminos", prioridad: "0.3", frecuencia: "yearly" },
+  { loc: "/eliminar-cuenta", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/login", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/registro", prioridad: "0.5", frecuencia: "yearly" },
 ];

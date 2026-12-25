@@ -1,6 +1,6 @@
 // Denuncias de contenido: lo que se puede denunciar y por qué (servidor y cliente).
 
-export const TIPOS_DENUNCIABLES = ["publicacion", "comentario", "oracion", "jugador", "mensaje"] as const;
+export const TIPOS_DENUNCIABLES = ["publicacion", "comentario", "oracion", "jugador", "mensaje", "persona", "club", "club-comentario", "grupo", "iglesia", "region"] as const;
 export type TipoDenunciable = (typeof TIPOS_DENUNCIABLES)[number];
 
 export const NOMBRE_DEL_TIPO: Record<TipoDenunciable, string> = {
@@ -9,6 +9,12 @@ export const NOMBRE_DEL_TIPO: Record<TipoDenunciable, string> = {
   oracion: "Petición del muro de oración",
   jugador: "Jugador de Jerusalén en línea",
   mensaje: "Mensaje de la charla de un barrio (Jerusalén en línea)",
+  persona: "Una persona, por sus mensajes o su conducta",
+  club: "Reflexión del club de lectura",
+  "club-comentario": "Comentario del club de lectura",
+  grupo: "Mensaje de un grupo",
+  iglesia: "Publicación en una iglesia",
+  region: "Publicación en una región",
 };
 
 export const MOTIVOS_DE_DENUNCIA = {
