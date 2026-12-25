@@ -80,6 +80,72 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Si un archivo de la página no llega (la señal cambió justo al abrir), se intenta otra vez solo; y si tampoco, se dice
+      // con un botón. Sin esto, la página quedaba en blanco para siempre, y en la aplicación no hay cómo recargarla.
+      (function () {
+        var CLAVE = "avivando:arranque", raiz = document.getElementById("root"), veces = 2, lengua = "es", caja, reloj;
+        try {
+          veces = Number(sessionStorage.getItem(CLAVE) || 0);
+          lengua = localStorage.getItem("avivando:idioma") || "es";
+        } catch (e) {}
+        var t = {
+          es: ["Abriendo…", "Está tardando más de lo normal", "Puede ser la señal. La página se abre sola cuando llegue; también puedes intentarlo otra vez.", "Intentar otra vez"],
+          en: ["Opening…", "This is taking longer than usual", "It may be your connection. The page will open on its own when it arrives; you can also try again.", "Try again"],
+          pt: ["Abrindo…", "Está demorando mais do que o normal", "Pode ser o sinal. A página abre sozinha quando ele chegar; você também pode tentar de novo.", "Tentar de novo"],
+        }[lengua] || null;
+        function recargar() {
+          try { sessionStorage.setItem(CLAVE, String(veces + 1)); } catch (e) {}
+          location.reload();
+        }
+        function poner(etiqueta, estilo, texto) {
+          var n = document.createElement(etiqueta);
+          n.style.cssText = estilo;
+          if (texto) n.textContent = texto;
+          caja.appendChild(n);
+          return n;
+        }
+        /** El emblema con lo que pasa; `falla`: además, el botón. */
+        function decir(falla) {
+          if (raiz.firstChild || !t) return;
+          if (caja) caja.remove();
+          caja = document.createElement("div");
+          caja.id = "arranque";
+          caja.setAttribute("role", "status");
+          caja.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:500 16px/1.5 system-ui,sans-serif;color:#fff7ed;background:radial-gradient(ellipse at 50% 35%,rgba(249,115,22,.2),transparent 60%),#0a0a0f";
+          var emblema = poner("img", "width:88px;height:88px;border-radius:22px");
+          emblema.alt = "";
+          emblema.onerror = function () { emblema.remove(); };
+          emblema.src = "/icons/icon-192.png?v=6";
+          poner("p", "margin:4px 0 0;font-size:" + (falla ? "20px;font-weight:700" : "15px;opacity:.75"), falla ? t[1] : t[0]);
+          if (falla) {
+            poner("p", "margin:0;max-width:20rem;opacity:.8", t[2]);
+            poner("button", "margin-top:8px;min-height:48px;padding:0 28px;border:0;border-radius:99px;font:inherit;font-weight:700;color:#16060a;background:linear-gradient(135deg,#fbbf24,#f97316 55%,#ea580c)", t[3]).onclick = recargar;
+          }
+          document.body.appendChild(caja);
+        }
+        function falto() {
+          if (raiz.firstChild || reloj) return;
+          var cuando = function () { navigator.onLine ? recargar() : addEventListener("online", recargar, { once: true }); };
+          if (veces < 2) reloj = setTimeout(cuando, 600 + 1800 * veces);
+          else addEventListener("online", recargar, { once: true });
+          decir(veces >= 2 || !navigator.onLine);
+        }
+        addEventListener("error", function (e) {
+          var x = e.target;
+          if (x && x.tagName === "SCRIPT" && x.type === "module") falto();
+        }, true);
+        var espera = setTimeout(function () { decir(true); }, 12000);
+        new MutationObserver(function (_, ojo) {
+          if (!raiz.firstChild) return;
+          ojo.disconnect();
+          clearTimeout(espera);
+          clearTimeout(reloj);
+          if (caja) caja.remove();
+          try { sessionStorage.removeItem(CLAVE); } catch (e) {}
+        }).observe(raiz, { childList: true });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
