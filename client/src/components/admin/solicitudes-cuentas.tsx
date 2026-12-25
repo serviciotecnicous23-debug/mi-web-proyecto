@@ -3,15 +3,11 @@
  * puede inscribirse en la academia y estudiar, y nada más (server/cuenta-en-revision.ts). Cada tarjeta dice qué pidió
  * ser, y arriba se pueden aprobar juntas las que solo piden ser miembros: quien pide ser maestro se decide aparte.
  */
-import { CheckCircle2, Eye, Loader2, Mail, MailCheck, MailQuestion } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AtSign, CalendarDays, CheckCircle2, Eye, Loader2, Mail, MailCheck, MailQuestion, MapPin, Phone, UserCheck } from "lucide-react";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
+import { FotoDeCuenta, RolDe } from "@/components/admin/personas-piezas";
 import type { Confirmacion } from "@/components/confirmar";
 import { useAprobarMiembros } from "@/hooks/use-users";
-import { ROLES } from "@shared/roles";
 import { withAccents } from "@shared/labels";
 
 export type CuentaEnRevision = {
@@ -34,81 +30,82 @@ export function SolicitudesDeCuentas({ cuentas, cargando, confirmar, alRechazar,
   // quien pide un cargo va primero: es lo que hay que decidir
   const orden = [...cuentas].sort((a, b) => Number(esMiembro(a)) - Number(esMiembro(b)));
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Solicitudes pendientes</CardTitle>
-        <CardDescription>
-          Ya pueden inscribirse en la academia y estudiar. La comunidad, los mensajes, los juegos en línea y las funciones de maestro se abren cuando las apruebas.
-        </CardDescription>
-        {miembros > 1 && (
-          <Button
-            variant="outline"
-            className="mt-2 h-11 w-full sm:w-fit"
-            disabled={aprobarMiembros.isPending}
-            onClick={() => confirmar({
-              titulo: `¿Aprobar a ${miembros} personas?`,
-              detalle: otros
-                ? "Son las que piden ser miembros. Las que piden ser maestros siguen esperando tu decisión."
-                : "Todas piden ser miembros. A cada una le llega el aviso de que su cuenta fue aprobada.",
-              boton: "Sí, aprobarlas",
-              accion: () => aprobarMiembros.mutate(),
-              tono: "normal",
-            })}
-            data-testid="button-aprobar-miembros"
-          >
-            {aprobarMiembros.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}
-            Aprobar a los que piden ser miembros ({miembros})
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="p-0">
-        {cargando ? (
-          <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-        ) : cuentas.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground">No hay solicitudes pendientes.</div>
-        ) : (
-          <ul className="divide-y divide-border border-t border-border" data-testid="tarjetas-solicitudes">
+    <section className="pa pa-sitio space-y-3" aria-label="Solicitudes pendientes">
+      <header className="ps-parte">
+        <i aria-hidden="true"><UserCheck /></i>
+        <div>
+          <h2>Solicitudes pendientes</h2>
+          <p>{cargando ? "Cargando…" : cuentas.length === 0 ? "Nadie espera tu aprobación" : cuentas.length === 1 ? "1 cuenta espera tu aprobación" : `${cuentas.length} cuentas esperan tu aprobación`}</p>
+        </div>
+      </header>
+      {miembros > 1 && (
+        <button
+          type="button"
+          className="ps-boton h-11! w-full sm:w-auto"
+          disabled={aprobarMiembros.isPending}
+          onClick={() => confirmar({
+            titulo: `¿Aprobar a ${miembros} personas?`,
+            detalle: otros
+              ? "Son las que piden ser miembros. Las que piden ser maestros siguen esperando tu decisión."
+              : "Todas piden ser miembros. A cada una le llega el aviso de que su cuenta fue aprobada.",
+            boton: "Sí, aprobarlas",
+            accion: () => aprobarMiembros.mutate(),
+            tono: "normal",
+          })}
+          data-testid="button-aprobar-miembros"
+        >
+          {aprobarMiembros.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+          {`Aprobar a los ${miembros} que piden ser miembros`}
+        </button>
+      )}
+      {cargando ? (
+        <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>
+      ) : cuentas.length === 0 ? (
+        <div className="ps-tarjeta flex flex-col items-center gap-2 px-6 py-9 text-center">
+          <CheckCircle2 className="h-9 w-9 text-ac-bien-b" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">No hay solicitudes pendientes.</p>
+        </div>
+      ) : (
+        <>
+          <ul className="grid gap-2.5 lg:grid-cols-2" data-testid="tarjetas-solicitudes">
             {orden.map((u) => (
-              <li key={u.id} className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-6 md:px-6" data-testid={`tarjeta-pending-${u.id}`}>
-                <div className="flex min-w-0 items-start gap-3">
-                  <Avatar className="h-11 w-11 shrink-0">
-                    {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt="" />}
-                    <AvatarFallback className="bg-primary/5 text-xs text-primary">{nombreDe(u).slice(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold leading-snug">{nombreDe(u)}</p>
-                    <p className="break-words text-xs text-muted-foreground">
-                      {[`@${u.username}`, u.phone, u.country ? withAccents(u.country) : null].filter(Boolean).join(" · ")}
-                    </p>
-                    {u.email && (
-                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                        {u.emailVerified ? <MailCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Correo verificado" /> : <MailQuestion className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Correo sin verificar" />}
-                        <span className="min-w-0 break-all">{u.email}</span>
-                      </p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-muted-foreground">
-                      <span>Pide ser</span>
-                      <Badge variant={esMiembro(u) ? "outline" : "default"} data-testid={`rol-pedido-${u.id}`}>{ROLES[u.role as keyof typeof ROLES] || u.role}</Badge>
-                      <span>{u.createdAt ? new Date(u.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : ""}</span>
-                      <Button variant="ghost" size="sm" className="h-9 px-2 text-xs" onClick={() => alVer(u.id)} data-testid={`ver-pending-${u.id}`}>
-                        <Eye className="mr-1 h-4 w-4" /> Ver
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-9 px-2 text-xs" onClick={() => alEscribir(u.id)} data-testid={`correo-pending-${u.id}`}>
-                        <Mail className="mr-1 h-4 w-4" /> Escribirle
-                      </Button>
-                    </div>
+              <li key={u.id} className="ps-solicitud" data-testid={`tarjeta-pending-${u.id}`}>
+                <div className="flex items-start gap-3">
+                  <FotoDeCuenta u={u} tam={48} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-bold leading-tight">{nombreDe(u)}</p>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">Pide ser <RolDe rol={u.role} className="ps-pide" testId={`rol-pedido-${u.id}`} /></p>
                   </div>
+                  <span className="flex shrink-0 gap-2">
+                    <button type="button" className="ps-redondo" onClick={() => alVer(u.id)} aria-label={`Ver todo sobre ${nombreDe(u)}`} title="Ver todo" data-testid={`ver-pending-${u.id}`}><Eye aria-hidden="true" /></button>
+                    <button type="button" className="ps-redondo" onClick={() => alEscribir(u.id)} aria-label={`Escribirle a ${nombreDe(u)}`} title="Escribirle" data-testid={`correo-pending-${u.id}`}><Mail aria-hidden="true" /></button>
+                  </span>
                 </div>
-                <AprobarCuenta
-                  usuario={u}
-                  rechazando={rechazando}
-                  alRechazar={() => confirmar({ titulo: "¿Rechazar esta solicitud?", detalle: `Se borra la cuenta de ${nombreDe(u)}. No se puede deshacer.`, boton: "Sí, rechazarla", accion: () => alRechazar(u.id) })}
-                />
+                <p className="ps-datos">
+                  <span><AtSign aria-hidden="true" />{u.username}</span>
+                  {u.email && (
+                    <span>
+                      {u.emailVerified ? <MailCheck className="text-ac-bien-b opacity-100!" aria-label="Correo confirmado" /> : <MailQuestion className="text-ac-casi-b opacity-100!" aria-label="Correo sin confirmar" />}
+                      {u.email}
+                    </span>
+                  )}
+                  {u.phone && <a href={`tel:${u.phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" />{u.phone}</a>}
+                  {u.country && <span><MapPin aria-hidden="true" />{withAccents(u.country)}</span>}
+                  {u.createdAt && <span><CalendarDays aria-hidden="true" />{new Date(u.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</span>}
+                </p>
+                <div className="ps-bloque">
+                  <AprobarCuenta
+                    usuario={u}
+                    rechazando={rechazando}
+                    alRechazar={() => confirmar({ titulo: "¿Rechazar esta solicitud?", detalle: `Se borra la cuenta de ${nombreDe(u)}. No se puede deshacer.`, boton: "Sí, rechazarla", accion: () => alRechazar(u.id) })}
+                  />
+                </div>
               </li>
             ))}
           </ul>
-        )}
-      </CardContent>
-    </Card>
+          <p className="text-xs leading-relaxed text-muted-foreground">Ya pueden inscribirse en la academia y estudiar. La comunidad, los mensajes, los juegos en línea y las funciones de maestro se abren cuando las apruebas.</p>
+        </>
+      )}
+    </section>
   );
 }

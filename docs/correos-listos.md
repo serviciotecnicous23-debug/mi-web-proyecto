@@ -33,9 +33,13 @@ Fuentes: [Canvas](https://teaching.usask.ca/articles/2024-09-17-using-canvas-new
 
 - **El camino de cada persona:** creó su cuenta → se inscribió → eligió materia → completó su primera lección → aprobó
   una materia. Dice cuántas se quedaron antes de cada paso y en cuál se quedan más.
-- **A quién escribirle:** los grupos que tienen algo pendiente, con «Quiénes son» y el botón que les escribe a todos.
+- **A quién escribirle:** los grupos que tienen algo pendiente, cada uno con cuántos son, sus fotos y el botón que les
+  escribe a todos. Al tocar el grupo se abre quiénes son, para escribirle a uno solo.
 - **Lo enviado:** cada correo con cómo terminó y con lo que la persona hizo después («Se inscribió», «Volvió a
   estudiar»). Los que no salieron dicen por qué y se vuelven a intentar con un botón.
+
+Cada paso tiene un solo aspecto en todas las listas (color, icono y nombre corto): `ASPECTO_ETAPA`, en
+`client/src/components/admin/correos/piezas.tsx`.
 
 ## Los correos
 

@@ -14,15 +14,10 @@ import {
   type Dificultad, type FraseVista, type HechoVista, type LeccionVista, type MateriaVista, type NivelVista, type PracticaVista, type TipoHecho, type TonoFrase, type VistazoAlumno,
 } from "@shared/academia-vistazo";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
+import { iniciales } from "@/lib/iniciales";
 import "./alumnos.css";
 
 // ---------------------------------------------------------------- la foto y cómo va
-
-/** Las dos letras de su nombre: la del primer nombre y la del primer apellido. */
-function iniciales(nombre: string): string {
-  const p = nombre.trim().split(/\s+/).filter(Boolean);
-  return ((p[0]?.[0] ?? "") + (p.length > 2 ? p[p.length - 2][0] : p[1]?.[0] ?? "")).toLocaleUpperCase("es") || "·";
-}
 
 export function FotoAlumno({ nombre, foto, className = "h-10 w-10 text-sm" }: { nombre: string; foto: string | null; className?: string }) {
   const [rota, setRota] = useState(false);

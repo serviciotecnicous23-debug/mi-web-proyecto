@@ -132,6 +132,16 @@ de ver los datos de contacto.
 **En el perfil completo**, la pestaña «Resumen» abre con lo mismo que el «ojito»: cómo va en pocas palabras, cuánto tardó en
 cada lección y lo que le cuesta.
 
+**Cómo se ve (24-dic).** Luis lo revisa en el teléfono y pidió que no se viera «básico, entre líneas»: que se leyera de un
+vistazo. El aspecto está en `client/src/components/academia/direccion/alumnos.css` (clases `pa-`) y lo usan el panel, la
+lista, el «ojito», el perfil completo y las cuentas del panel general:
+- cada alumno es un renglón con su foto, un anillo con lo que lleva avanzado y la marca de cómo va; el motivo sale debajo
+  solo cuando hay algo que atender;
+- los grupos de un toque son fichas con su cifra, y los tres primeros puestos van en un podio;
+- el color dice siempre lo mismo (verde al día, ámbar para mirar, rojo atender pronto, azul sin empezar) y nunca va solo:
+  lleva su icono y su palabra;
+- las tarjetas no llevan raya: se separan con el fondo y una sombra suave. Lo que está vacío va en una sola línea.
+
 **Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
 «Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el
 grupo.
@@ -207,11 +217,13 @@ Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
 - **Se abre en «Inicio».** Arriba va «Lo que te toca», con lo que espera a la Administración: cuentas nuevas, inscripciones a cursos, obreros que piden enseñar, mensajes sin leer y denuncias. Cada cosa se resuelve con un toque. Debajo van las cifras pequeñas, y cada una lleva a su lista.
 - **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes y Miembros; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos y Textos de la web; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`), como antes, y el aviso de la campana sigue abriendo Denuncias.
-- **En el teléfono, Solicitudes y Miembros van en tarjetas** con sus botones a la vista. La tarjeta de Miembros tiene «Ver», «Activar» o «Desactivar», «Eliminar», el rol, y el cargo y el país, que antes solo se podían editar en la computadora. En la computadora siguen las tablas.
+- **En el teléfono, Miembros es una lista de renglones** (24-dic, `miembros-telefono.tsx`): la foto, el nombre, el rol y por dónde va en la academia, con el sobre para escribirle. Al tocar el renglón se abre lo demás: «Ver todo», «Correo», «Desactivar» o «Activar», «Eliminar», su rol, y su cargo y su país. Arriba, las fichas con cuántas personas van en cada paso filtran la lista. Con 29 cuentas pasó de unas 15 pantallas a cuatro y media. En la computadora sigue la tabla.
+- **Solicitudes** va en tarjetas con lo que cada persona pide ser y los botones de aprobar y rechazar a la vista.
+- **Los colores del panel general** para las piezas `pa-` están en `client/src/components/admin/personas.css` (`.pa-sitio`), junto con lo que solo tienen las cuentas (clases `ps-`): su rol, sus acciones y la ventana de cada persona.
 - **Todo lo que no se puede deshacer pide confirmación** en una ventana con botones grandes. Desactivar una cuenta también la pide; activarla, no.
 - **Cursos:** primero van los cursos con inscripciones esperando. Al entrar, el primero de ellos se abre solo y la pantalla baja hasta sus botones de aprobar o rechazar.
 - **Borrar un curso que ya tiene alumnos aprobados o certificados solo lo desactiva**, para guardar sus notas y certificados. Eso ya era así, pero el aviso decía «Curso eliminado» aunque el curso seguía en la lista. Ahora el servidor dice qué pasó y el aviso dice «Curso desactivado».
-- La ventana «Ver» de un miembro ya cabe en el teléfono. Los mensajes de contacto tienen un botón «Marcar leído» con nombre.
+- **El «ojito» de un miembro** (`ventana-miembro.tsx`) se abre a pantalla completa en el teléfono y al lado de la lista en la computadora: quién es y cómo está su cuenta, cómo hablarle, su perfil en la academia, los correos listos, sus datos y lo que ha hecho en la web. El botón atrás la cierra. Los mensajes de contacto tienen un botón «Marcar leído» con nombre.
 
 ## El plan por partes
 

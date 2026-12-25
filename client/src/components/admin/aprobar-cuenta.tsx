@@ -5,9 +5,9 @@
  */
 import { useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAprobarUsuario } from "@/hooks/use-users";
+import "./personas-piezas";
 import { GRUPOS_DE_ROLES, ROLES, ROLES_ADMIN_WEB, detalleDeRol, type RolId } from "@shared/roles";
 
 type Cuenta = { id: number; role: string; displayName?: string | null; username: string };
@@ -21,10 +21,10 @@ export function AprobarCuenta({ usuario, alRechazar, rechazando }: { usuario: Cu
   const suyo = aprobar.isPending && aprobar.variables?.id === usuario.id;
   return (
     <div className="space-y-2" data-testid={`aprobar-cuenta-${usuario.id}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">Aprobar como</span>
+      <div className="flex items-center gap-2.5">
+        <span className="shrink-0 text-[13px] font-medium text-muted-foreground">Aprobar como</span>
         <Select value={rol} onValueChange={setRol}>
-          <SelectTrigger className="h-11 min-w-[190px] flex-1 md:h-9 md:flex-none" aria-label={`Rol para ${nombre}`} data-testid={`rol-aprobar-${usuario.id}`}>
+          <SelectTrigger className="ps-elegir h-11 min-w-0 flex-1 md:h-9" aria-label={`Rol para ${nombre}`} data-testid={`rol-aprobar-${usuario.id}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -39,15 +39,15 @@ export function AprobarCuenta({ usuario, alRechazar, rechazando }: { usuario: Cu
           </SelectContent>
         </Select>
       </div>
-      <p className="max-w-sm text-[11px] leading-snug text-muted-foreground">{detalleDeRol(rol as RolId)}</p>
-      <div className="grid grid-cols-2 gap-2 md:flex">
-        <Button className="h-11 md:h-9" onClick={() => aprobar.mutate({ id: usuario.id, role: rol })} disabled={aprobar.isPending} data-testid={`button-approve-${usuario.id}`}>
-          {suyo ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />} Aprobar
-        </Button>
+      <p className="max-w-md text-xs leading-snug text-muted-foreground">{detalleDeRol(rol as RolId)}</p>
+      <div className={`grid gap-2 ${alRechazar ? "grid-cols-[1.35fr_1fr]" : ""}`}>
+        <button type="button" className="ps-boton h-11!" onClick={() => aprobar.mutate({ id: usuario.id, role: rol })} disabled={aprobar.isPending} data-testid={`button-approve-${usuario.id}`}>
+          {suyo ? <Loader2 className="animate-spin" aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />} Aprobar
+        </button>
         {alRechazar && (
-          <Button className="h-11 md:h-9" variant="destructive" onClick={alRechazar} disabled={rechazando} data-testid={`button-reject-${usuario.id}`}>
-            <XCircle className="mr-1.5 h-4 w-4" /> Rechazar
-          </Button>
+          <button type="button" className="ps-suave h-11!" data-tono="mal" onClick={alRechazar} disabled={rechazando} data-testid={`button-reject-${usuario.id}`}>
+            <XCircle aria-hidden="true" /> Rechazar
+          </button>
         )}
       </div>
     </div>

@@ -2,7 +2,7 @@
 // usarla) y `CorreosDePersona` es el bloque de una sola persona: por dónde va, el botón y lo que ya recibió.
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Loader2, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { correoQueLeToca, plantillaDe, type PersonaCorreo, type PlantillaId } from "@shared/correos";
 import { useHistorialCorreos } from "./api-correos";
 import { ChipEtapa, ListaRecibidos } from "./piezas";
@@ -29,15 +29,13 @@ export function CorreosDePersona({ p, escribir }: { p: PersonaCorreo; escribir: 
   const historial = useHistorialCorreos(p.id);
   const enviados = historial.data?.correos ?? [];
   return (
-    <section className="space-y-3 rounded-xl border border-border p-3.5" data-testid="correos-de-persona">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="text-sm font-semibold">Correos listos</h3>
-          <ChipEtapa etapa={p.etapa} />
-        </div>
-        <Button className="fire-btn-primary h-11 w-full gap-2 sm:w-auto" onClick={() => escribir([p.id])} data-testid="correos-escribir"><Mail className="h-4 w-4" aria-hidden="true" /> Enviarle un correo</Button>
+    <section className="ps-tarjeta space-y-3" data-testid="correos-de-persona">
+      <TituloCuenta icono={Mail}>Correos listos</TituloCuenta>
+      <div className="space-y-1.5">
+        <ChipEtapa etapa={p.etapa} />
+        <p className="text-[13px] leading-snug text-muted-foreground">Le toca: «{plantillaDe(correoQueLeToca(p))!.nombre}». Puedes elegir otro.</p>
       </div>
-      <p className="text-xs text-muted-foreground">Le toca: «{plantillaDe(correoQueLeToca(p))!.nombre}». Puedes elegir otro.</p>
+      <button type="button" className="ps-boton h-11! w-full" onClick={() => escribir([p.id])} data-testid="correos-escribir"><Mail aria-hidden="true" /> Enviarle un correo</button>
       {enviados.length > 0 && <ListaRecibidos correos={enviados.slice(0, 5)} />}
     </section>
   );

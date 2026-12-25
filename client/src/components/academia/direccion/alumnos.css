@@ -32,7 +32,8 @@
 .pa-marca{position:absolute;right:-3px;bottom:-3px;display:flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:99px;background:var(--s);color:var(--s-letra);box-shadow:0 0 0 2px var(--ac-sup)}
 
 /* ---- el tablero: cuántos van de cada manera; tocar uno muestra a esos alumnos */
-.pa-tablero{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 6px;-webkit-overflow-scrolling:touch}
+.pa-tablero{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 16px;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pa-tablero::-webkit-scrollbar{display:none}
 .pa-teja{display:grid;flex:0 0 auto;grid-template-columns:34px auto;align-items:center;column-gap:9px;scroll-snap-align:start;border-radius:16px;border:1.5px solid color-mix(in oklab,var(--s-t) 20%,var(--ac-borde));background:linear-gradient(135deg,var(--s-f),var(--ac-sup) 75%);padding:8px 13px 8px 8px;text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out}
 .pa-teja:active{transform:scale(.97)}
 .pa-teja:focus-visible,.pa-toque:focus-visible,.pa-podio-uno:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}

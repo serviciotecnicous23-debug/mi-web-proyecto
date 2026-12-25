@@ -3,12 +3,14 @@
 // - las secciones agrupadas en una sola fila (Inicio, Personas, Cursos, Comunidad, Sitio y Radio), cada una con sus
 //   partes en un selector simple debajo;
 // - «Lo que te toca»: lo que espera a la Administración, cada cosa con un toque que lleva a resolverla;
-// - las cifras compactas;
+// - las cifras compactas, con el mismo aspecto que los alumnos de la academia (academia/direccion/alumnos.css);
 // - la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar).
 import { Link } from "wouter";
 import {
-  BookOpen, Calendar, CheckCircle2, ChevronRight, Church, Flag, GraduationCap, Inbox, LayoutDashboard, Mail, MessageSquare, Radio, UserCheck, UserPlus, Users,
+  BookOpen, Calendar, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, MessageSquare, Radio, UserCheck, UserPlus, Users,
 } from "lucide-react";
+import { TiraPestanas } from "@/components/academia/direccion/tira";
+import "./personas-piezas";
 
 /** Las partes del panel (las pestañas de siempre; sus nombres siguen sirviendo en ?tab=). */
 export type Parte =
@@ -32,9 +34,9 @@ export function NavPanelGeneral({ actual, alElegir, avisos }: { actual: string; 
   const grupo = grupoDe(actual);
   const total = (g: Grupo) => g.partes.reduce((s, p) => s + (avisos[p.id] ?? 0), 0);
   return (
-    <div id="admin-pestanas" className="scroll-mt-20 space-y-3 mb-5">
-      <nav className="-mx-4 px-4 overflow-x-auto" aria-label="Secciones del panel">
-        <ul className="flex gap-2 w-max pb-1">
+    <div id="admin-pestanas" className="scroll-mt-20 space-y-1 mb-5">
+      <TiraPestanas activa={grupo?.id ?? actual} aria-label="Secciones del panel">
+        <ul className="flex w-max gap-2 pb-3">
           <li>
             <button type="button" onClick={() => alElegir("inicio")} aria-current={actual === "inicio" ? "page" : undefined} className={`${PILDORA} ${actual === "inicio" ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`} data-testid="seccion-inicio">
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" /> Inicio
@@ -54,7 +56,7 @@ export function NavPanelGeneral({ actual, alElegir, avisos }: { actual: string; 
             );
           })}
         </ul>
-      </nav>
+      </TiraPestanas>
       {grupo && grupo.partes.length > 1 && (
         <div className={`grid gap-1 rounded-xl bg-muted/60 p-1 ${grupo.partes.length === 4 ? "grid-cols-2 sm:grid-cols-4" : grupo.partes.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={`Partes de ${grupo.texto}`}>
           {grupo.partes.map((p) => (
@@ -78,7 +80,7 @@ type Tarea = { clave: string; icono: typeof Inbox; uno: string; varios: string; 
 export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos: Partial<Record<Parte, number>>; alElegir: (destino: string) => void; academia?: number }) {
   const tareas: Tarea[] = [
     { clave: "cuentas", icono: UserPlus, uno: "cuenta nueva por aprobar", varios: "cuentas nuevas por aprobar", detalle: "Ya estudian en la academia; lo demás se les abre cuando las apruebas.", destino: "pending" as Parte, n: avisos.pending ?? 0 },
-    { clave: "alianzas", icono: Church, uno: "iglesia que pide ser aliada", varios: "iglesias que piden ser aliadas", detalle: "Llegaron desde la página «Alianza». Escríbele al pastor y decide.", destino: "alliance" as Parte, n: avisos.alliance ?? 0 },
+    { clave: "alianzas", icono: Landmark, uno: "iglesia que pide ser aliada", varios: "iglesias que piden ser aliadas", detalle: "Llegaron desde la página «Alianza». Escríbele al pastor y decide.", destino: "alliance" as Parte, n: avisos.alliance ?? 0 },
     { clave: "inscripciones", icono: GraduationCap, uno: "inscripción a un curso por aprobar", varios: "inscripciones a cursos por aprobar", detalle: "El curso se abre solo, con los botones para aprobar o rechazar.", destino: "courses" as Parte, n: avisos.courses ?? 0 },
     { clave: "maestros", icono: BookOpen, uno: "obrero que pide enseñar un curso", varios: "obreros que piden enseñar un curso", detalle: "Al aprobar, queda como maestro del curso.", destino: "teacher-requests" as Parte, n: avisos["teacher-requests"] ?? 0 },
     { clave: "fichas", icono: UserCheck, uno: "ficha ministerial por aprobar", varios: "fichas ministeriales por aprobar", detalle: "Al aprobarse, cada ficha aparece en el directorio de maestros.", destino: "fichas" as Parte, n: avisos.fichas ?? 0 },
@@ -87,8 +89,8 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
   ].filter((t) => t.n > 0);
   return (
     <section className="space-y-2" data-testid="lo-que-te-toca-general" data-tareas={tareas.length}>
-      <h2 className="text-xl font-bold flex items-center gap-2">
-        {tareas.length || academia ? <Inbox className="w-5 h-5 text-orange-600" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600" aria-hidden="true" />}
+      <h2 className="flex items-center gap-2 text-xl font-bold">
+        {tareas.length || academia ? <Inbox className="h-5 w-5 text-[var(--ac-pri-texto)]" aria-hidden="true" /> : <CheckCircle2 className="h-5 w-5 text-ac-bien-b" aria-hidden="true" />}
         {tareas.length || academia ? "Lo que te toca" : "Todo al día"}
       </h2>
       {!tareas.length && !academia && (
@@ -97,13 +99,13 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
       <ul className="space-y-2">
         {academia > 0 && (
           <li>
-            <Link href="/admin/academia?tab=pendientes" className="w-full glass-card border border-orange-500/40 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-orange-500 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid="tarea-general-academia">
-              <span className="rounded-full bg-orange-500/15 p-2.5 shrink-0"><GraduationCap className="w-5 h-5 text-orange-600" aria-hidden="true" /></span>
-              <span className="flex-1 min-w-0">
-                <span className="block font-semibold leading-snug">{academia} {academia === 1 ? "cosa espera en la academia" : "cosas esperan en la academia"}</span>
-                <span className="block text-sm text-muted-foreground mt-0.5">Respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</span>
+            <Link href="/admin/academia?tab=pendientes" className="pa-tarea" data-testid="tarea-general-academia">
+              <i aria-hidden="true"><GraduationCap /></i>
+              <span>
+                <b>{academia} {academia === 1 ? "cosa espera en la academia" : "cosas esperan en la academia"}</b>
+                <small>Respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</small>
               </span>
-              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+              <ChevronRight aria-hidden="true" />
             </Link>
           </li>
         )}
@@ -111,13 +113,10 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
           const Icono = t.icono;
           return (
             <li key={t.clave}>
-              <button type="button" onClick={() => alElegir(t.destino)} className="w-full glass-card border border-orange-500/40 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-orange-500 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid={`tarea-general-${t.clave}`}>
-                <span className="rounded-full bg-orange-500/15 p-2.5 shrink-0"><Icono className="w-5 h-5 text-orange-600" aria-hidden="true" /></span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold leading-snug">{t.n} {t.n === 1 ? t.uno : t.varios}</span>
-                  <span className="block text-sm text-muted-foreground mt-0.5">{t.detalle}</span>
-                </span>
-                <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+              <button type="button" onClick={() => alElegir(t.destino)} className="pa-tarea" data-testid={`tarea-general-${t.clave}`}>
+                <i aria-hidden="true"><Icono /></i>
+                <span><b>{t.n} {t.n === 1 ? t.uno : t.varios}</b><small>{t.detalle}</small></span>
+                <ChevronRight aria-hidden="true" />
               </button>
             </li>
           );
@@ -127,20 +126,24 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
   );
 }
 
-/** Las cifras del ministerio: pequeñas, y cada una lleva a su lista. */
-export function CifrasGenerales({ cifras, alElegir }: { cifras: { texto: string; valor: number; nota?: string; destino: Parte; testId: string }[]; alElegir: (destino: string) => void }) {
+/** Las cifras del ministerio: pequeñas, y cada una lleva a su lista. Las que esperan algo cambian de color. */
+export function CifrasGenerales({ cifras, alElegir }: { cifras: { texto: string; valor: number; nota?: string; destino: Parte; espera?: boolean; testId: string }[]; alElegir: (destino: string) => void }) {
   return (
-    <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-      {cifras.map((c) => (
-        <button key={c.testId} type="button" onClick={() => alElegir(c.destino)} className="glass-card p-3 flex flex-col items-start justify-start text-left border border-transparent hover:border-orange-500/50 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500" data-testid={c.testId}>
-          <span className="block text-xs text-muted-foreground">{c.texto}</span>
-          <span className="block text-2xl font-bold leading-tight mt-0.5">{c.valor}</span>
-          {c.nota && <span className="block text-xs text-muted-foreground">{c.nota}</span>}
-        </button>
-      ))}
+    <div className="pa-cuadros sm:grid-cols-3! lg:grid-cols-5!">
+      {cifras.map((c) => {
+        const Icono = ICONO_CIFRA[c.destino] ?? Users;
+        return (
+          <button key={c.testId} type="button" onClick={() => alElegir(c.destino)} className="pa-cuadro max-sm:last:odd:col-span-2" data-s={c.espera && c.valor > 0 ? "mirar" : undefined} data-testid={c.testId}>
+            <i aria-hidden="true"><Icono /></i>
+            <span><b>{c.valor}</b><em className="not-italic">{c.texto}</em></span>
+            {c.nota && <small>{c.nota}</small>}
+          </button>
+        );
+      })}
     </div>
   );
 }
+const ICONO_CIFRA: Partial<Record<Parte, typeof Users>> = { users: Users, pending: UserPlus, courses: GraduationCap, events: Calendar, messages: Mail };
 
 // la ventana para confirmar vive en components/confirmar.tsx (la usa también el resto de la web)
 export { useConfirmar, type Confirmacion } from "@/components/confirmar";

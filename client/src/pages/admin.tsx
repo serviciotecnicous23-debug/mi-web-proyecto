@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "@/hooks/use-toast";
 import {
   useAdminUsers, useToggleUserActive, useDeleteUser, useUpdateUserRole,
@@ -12,7 +13,6 @@ import {
   useTeacherRequests, useUpdateTeacherRequest, useDeleteTeacherRequest,
   useUpdateUserInfo, useWhatsappLink, useUpdateWhatsappLink,
   useLiveStreamConfig, useUpdateLiveStream,
-  useAdminUserDetail,
 } from "@/hooks/use-users";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
@@ -25,10 +25,10 @@ import { SelectorDeRol } from "@/components/admin/SelectorDeRol";
 import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
-import { CorreosDePersona, useCorreoListo } from "@/components/admin/correos/correo-listo";
-import { EtapaDe } from "@/components/admin/correos/piezas";
-import { CerrarConAtras } from "@/components/cerrar-con-atras";
-import { irDesdeCapa } from "@/lib/navegacion";
+import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { EtapaDe, type PasoPersona } from "@/components/admin/correos/piezas";
+import { MiembrosTelefono } from "@/components/admin/miembros-telefono";
+import { FotoDeCuenta, RolDe } from "@/components/admin/personas-piezas";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
 import { NOMBRE_ETAPA, type EtapaPersona } from "@shared/correos";
 import { isAdminRole } from "@/lib/utils";
@@ -59,7 +59,7 @@ import { Switch } from "@/components/ui/switch";
 import { ROLES, COURSE_CATEGORIES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, TEACHER_REQUEST_STATUSES, MINISTRY_POSITIONS, MINISTRY_COUNTRIES } from "@shared/schema";
 import type { Event as EventType, SiteContent, Course } from "@shared/schema";
 import { SiWhatsapp } from "react-icons/si";
-import { ChevronDown, ChevronRight, Flag, Shield, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Flag, Upload } from "lucide-react";
 import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
 import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
@@ -69,6 +69,7 @@ import { withAccents } from "@shared/labels";
 import { contiene } from "@shared/buscar-texto";
 import { CifrasGenerales, LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
 
+const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
 
 // Inline Certificate Preview for Admin panel
@@ -725,7 +726,8 @@ export default function AdminDashboard() {
   const [pestana, setPestana] = useState<string | null>(null);
   // (24-dic) los correos listos: por dónde va cada persona en la academia y la ventana para escribirle
   const { escribir, ventana: ventanaCorreo } = useCorreoListo();
-  const [filtroEtapa, setFiltroEtapa] = useState<EtapaPersona | "sin-verificar" | "">("");
+  const esTelefono = useIsMobile();
+  const [filtroEtapa, setFiltroEtapa] = useState<PasoPersona | "">("");
   // la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar)
   const { pedir: confirmarAccion, ventana: ventanaConfirmar } = useConfirmar();
   const { data: whatsappData } = useWhatsappLink();
@@ -734,7 +736,6 @@ export default function AdminDashboard() {
   const [editingUserInfo, setEditingUserInfo] = useState<number | null>(null);
   const [userInfoForm, setUserInfoForm] = useState({ cargo: "", country: "" });
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const { data: userDetail, isLoading: isLoadingDetail } = useAdminUserDetail(selectedUserId);
   const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(pestana ?? tabDeLaUrl ?? "")));
   const [whatsappLinkEdit, setWhatsappLinkEdit] = useState(false);
   const [whatsappLinkValue, setWhatsappLinkValue] = useState("");
@@ -970,17 +971,17 @@ export default function AdminDashboard() {
           </TabsList>
 
           {/* El inicio: lo que te toca y las cifras */}
-          <TabsContent value="inicio" className="space-y-6">
+          <TabsContent value="inicio" className="pa pa-sitio space-y-4">
             <LoQueTeTocaGeneral avisos={avisos} alElegir={irAPestana} academia={academiaPendientes?.total ?? 0} />
             <TarjetaPorInscribir alAbrir={() => irAPestana("correos")} />
             <CifrasGenerales
               alElegir={irAPestana}
               cifras={[
                 { texto: "Miembros activos", valor: activeUsers.length, nota: `${users?.length || 0} cuentas en total`, destino: "users" as Parte, testId: "cifra-users-activos" },
-                { texto: "Cuentas por aprobar", valor: pendingUsers.length, destino: "pending" as Parte, testId: "cifra-pending" },
+                { texto: "Cuentas por aprobar", valor: pendingUsers.length, destino: "pending" as Parte, espera: true, testId: "cifra-pending" },
                 { texto: "Cursos", valor: allCourses?.length || 0, nota: inscripcionesPorAprobar ? `${inscripcionesPorAprobar} inscripciones por aprobar` : undefined, destino: "courses" as Parte, testId: "cifra-courses-cursos" },
                 { texto: "Eventos", valor: allEvents?.length || 0, destino: "events" as Parte, testId: "cifra-events-eventos" },
-                { texto: "Mensajes sin leer", valor: unreadMessages.length, destino: "messages" as Parte, testId: "cifra-messages-mensajes" },
+                { texto: "Mensajes sin leer", valor: unreadMessages.length, destino: "messages" as Parte, espera: true, testId: "cifra-messages-mensajes" },
               ]}
             />
           </TabsContent>
@@ -1244,7 +1245,31 @@ export default function AdminDashboard() {
 
           {/* Miembros Tab - with role management */}
           <TabsContent value="users">
-            <Card>
+            {esTelefono ? (
+              <MiembrosTelefono
+                todas={users ?? []}
+                visibles={filteredUsers ?? []}
+                cargando={isLoadingUsers}
+                yo={user?.id}
+                personas={personasCorreo}
+                texto={search}
+                alBuscar={setSearch}
+                paso={filtroEtapa}
+                alElegirPaso={setFiltroEtapa}
+                acciones={{
+                  ver: setSelectedUserId,
+                  escribir: (id) => escribir([id]),
+                  cambiarRol: (id, role) => updateUserRole.mutate({ id, role }),
+                  guardarInfo: (id, info) => updateUserInfo.mutate({ id, ...info }),
+                  alternar: (id) => toggleActive.mutate(id),
+                  eliminar: (id) => deleteUser.mutate(id),
+                  confirmar: confirmarAccion,
+                  alternando: toggleActive.isPending,
+                  eliminando: deleteUser.isPending,
+                }}
+              />
+            ) : (
+            <Card className="pa-sitio">
               <CardHeader>
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
@@ -1255,7 +1280,7 @@ export default function AdminDashboard() {
                     <select
                       className="h-11 w-full rounded-md border border-input bg-background px-3 text-[16px] md:h-10 md:text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       value={filtroEtapa}
-                      onChange={(e) => setFiltroEtapa(e.target.value as EtapaPersona | "sin-verificar" | "")}
+                      onChange={(e) => setFiltroEtapa(e.target.value as PasoPersona | "")}
                       aria-label="Ver según su paso en la academia"
                       data-testid="select-etapa-users"
                     >
@@ -1277,107 +1302,6 @@ export default function AdminDashboard() {
                 {isLoadingUsers ? (
                   <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
                 ) : (
-                  <>
-                  {/* en el teléfono: una tarjeta por miembro, con sus acciones con nombre */}
-                  <ul className="md:hidden divide-y divide-border" data-testid="tarjetas-miembros">
-                    {filteredUsers?.map((u: any) => (
-                      <li key={u.id} className="p-4 space-y-3" data-testid={`tarjeta-user-${u.id}`}>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10">
-                            {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt={u.displayName || u.username} />}
-                            <AvatarFallback className="bg-primary/5 text-primary text-xs">{(u.displayName || u.username).slice(0, 2).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold leading-snug truncate">{u.displayName || u.username}</p>
-                            <p className="text-xs text-muted-foreground truncate">@{u.username}{u.email ? ` · ${u.email}` : ""}{u.phone ? ` · ${u.phone}` : ""}</p>
-                          </div>
-                          <span className={`inline-flex items-center gap-1 text-xs shrink-0 ${!u.isActive ? "text-muted-foreground" : u.pendienteRevision ? "text-primary" : "text-green-700 dark:text-green-400"}`}>
-                            {!u.isActive ? <XCircle className="h-3.5 w-3.5" /> : u.pendienteRevision ? <Clock className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />} {!u.isActive ? "Desactivada" : u.pendienteRevision ? "En revisión" : "Activo"}
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          <p className="text-xs text-muted-foreground">{u.pendienteRevision ? "Todavía sin aprobar" : "Rol"}</p>
-                          {u.id === user?.id ? <Badge variant="default">{ROLES[u.role as keyof typeof ROLES]}</Badge> : u.pendienteRevision ? <AprobarCuenta usuario={u} /> : <SelectorDeRol usuario={u} alCambiar={(role) => updateUserRole.mutate({ id: u.id, role })} />}
-                        </div>
-                        {editingUserInfo === u.id ? (
-                          <div className="space-y-2 rounded-lg border border-border p-3" data-testid={`tarjeta-editar-info-${u.id}`}>
-                            <Label className="text-xs">Cargo</Label>
-                            <Select value={userInfoForm.cargo || "none"} onValueChange={(v) => setUserInfoForm(f => ({ ...f, cargo: v === "none" ? "" : v }))}>
-                              <SelectTrigger className="h-11 w-full" aria-label="Cargo"><SelectValue placeholder="Cargo..." /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">Sin cargo</SelectItem>
-                                {MINISTRY_POSITIONS.map(p => <SelectItem key={p} value={p}>{withAccents(p)}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                            <Label className="text-xs">País</Label>
-                            <Select value={userInfoForm.country || "none"} onValueChange={(v) => setUserInfoForm(f => ({ ...f, country: v === "none" ? "" : v }))}>
-                              <SelectTrigger className="h-11 w-full" aria-label="País"><SelectValue placeholder="País..." /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="none">Sin país</SelectItem>
-                                {MINISTRY_COUNTRIES.map(c => <SelectItem key={c} value={c}>{withAccents(c)}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                              <Button variant="outline" className="h-11" onClick={() => setEditingUserInfo(null)}>Cancelar</Button>
-                              <Button
-                                className="h-11"
-                                onClick={() => {
-                                  updateUserInfo.mutate({ id: u.id, cargo: userInfoForm.cargo || null, country: userInfoForm.country || null });
-                                  setEditingUserInfo(null);
-                                }}
-                                data-testid={`tarjeta-save-info-${u.id}`}
-                              >
-                                <Save className="w-4 h-4 mr-1.5" /> Guardar
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs text-muted-foreground min-w-0">{[u.cargo ? withAccents(u.cargo) : "", u.country ? withAccents(u.country) : ""].filter(Boolean).join(" · ") || "Sin cargo ni país"}</p>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 px-2 text-xs shrink-0"
-                              onClick={() => {
-                                setEditingUserInfo(u.id);
-                                setUserInfoForm({ cargo: u.cargo || "", country: u.country || "" });
-                              }}
-                              data-testid={`tarjeta-edit-info-${u.id}`}
-                            >
-                              <Pencil className="w-3.5 h-3.5 mr-1" /> Cargo y país
-                            </Button>
-                          </div>
-                        )}
-                        <EtapaDe p={personasCorreo.get(u.id)} />
-                        <div className="grid grid-cols-2 gap-2">
-                          <Button variant="outline" className="h-11 px-2 text-sm" onClick={() => setSelectedUserId(u.id)} data-testid={`tarjeta-detail-${u.id}`}><Eye className="h-4 w-4 mr-1.5" /> Ver</Button>
-                          <Button variant="outline" className="h-11 border-orange-500/60 px-2 text-sm text-orange-700 dark:text-orange-400" disabled={!u.isActive} onClick={() => escribir([u.id])} data-testid={`tarjeta-correo-${u.id}`}><Mail className="h-4 w-4 mr-1.5" /> Enviar correo</Button>
-                          <Button
-                            variant="outline"
-                            className="h-11 px-2 text-sm"
-                            disabled={u.id === user?.id || toggleActive.isPending}
-                            onClick={() => (u.isActive
-                              ? confirmarAccion({ titulo: `¿Desactivar a ${u.displayName || u.username}?`, detalle: "No podrá entrar hasta que la vuelvas a activar.", boton: "Sí, desactivarla", accion: () => toggleActive.mutate(u.id) })
-                              : toggleActive.mutate(u.id))}
-                            data-testid={`tarjeta-toggle-${u.id}`}
-                          >
-                            {u.isActive ? <><XCircle className="h-4 w-4 mr-1" /> Desactivar</> : <><CheckCircle2 className="h-4 w-4 mr-1" /> Activar</>}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="h-11 px-2 text-sm text-red-600 dark:text-red-400"
-                            disabled={u.id === user?.id || deleteUser.isPending}
-                            onClick={() => confirmarAccion({ titulo: `¿Eliminar a ${u.displayName || u.username}?`, detalle: "Se borra su cuenta. No se puede deshacer.", boton: "Sí, eliminarla", accion: () => deleteUser.mutate(u.id) })}
-                            data-testid={`tarjeta-delete-${u.id}`}
-                          >
-                            <Trash2 className="h-4 w-4 mr-1" /> Eliminar
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                    {filteredUsers?.length === 0 && <li className="p-8 text-center text-sm text-muted-foreground">No se encontraron usuarios.</li>}
-                  </ul>
-                  <div className="hidden md:block">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1394,12 +1318,7 @@ export default function AdminDashboard() {
                         <TableRow key={u.id} data-testid={`row-user-${u.id}`}>
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <Avatar className="h-9 w-9">
-                                {u.avatarUrl && <AvatarImage src={u.avatarUrl} alt={u.displayName || u.username} />}
-                                <AvatarFallback className="bg-primary/5 text-primary text-xs">
-                                  {(u.displayName || u.username).slice(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                              </Avatar>
+                              <FotoDeCuenta u={u} tam={36} />
                               <div className="flex flex-col">
                                 <span className="font-semibold">{u.displayName || u.username}</span>
                                 <span className="text-xs text-muted-foreground">@{u.username}</span>
@@ -1420,7 +1339,7 @@ export default function AdminDashboard() {
                           </TableCell>
                           <TableCell>
                             {u.id === user?.id ? (
-                              <Badge variant="default">{ROLES[u.role as keyof typeof ROLES]}</Badge>
+                              <RolDe rol={u.role} className="ps-pide" />
                             ) : u.pendienteRevision ? (
                               <AprobarCuenta usuario={u} />
                             ) : (
@@ -1518,11 +1437,10 @@ export default function AdminDashboard() {
                       )}
                     </TableBody>
                   </Table>
-                  </div>
-                  </>
                 )}
               </CardContent>
             </Card>
+            )}
 
             {/* WhatsApp Group Link Management */}
             <Card className="mt-4">
@@ -1686,298 +1604,11 @@ export default function AdminDashboard() {
         </Tabs>
 
         {/* el ojito: todo sobre una cuenta. Va fuera de las pestañas para abrirse también desde «Solicitudes» */}
-        <Dialog open={!!selectedUserId} onOpenChange={(open) => { if (!open) setSelectedUserId(null); }}>
-          <DialogContent className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 rounded-2xl">
-            {selectedUserId !== null && <CerrarConAtras alCerrar={() => setSelectedUserId(null)} />}
-            {isLoadingDetail ? (
-              <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-            ) : userDetail ? (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-3" data-testid="text-user-detail-name">
-                    <Avatar className="h-14 w-14 border-2 border-primary/20">
-                      {userDetail.user.avatarUrl && <AvatarImage src={userDetail.user.avatarUrl} alt={userDetail.user.displayName || userDetail.user.username} />}
-                      <AvatarFallback className="bg-primary/10 text-primary text-lg">
-                        {(userDetail.user.displayName || userDetail.user.username).slice(0, 2).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 text-left">
-                      <span className="text-xl">{userDetail.user.displayName || userDetail.user.username}</span>
-                      <p className="text-sm text-muted-foreground font-normal break-all">@{userDetail.user.username} · ID: {userDetail.user.id}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        {userDetail.user.pendienteRevision && <span className="text-xs font-normal text-muted-foreground">Pide ser</span>}
-                        <Badge variant="secondary" data-testid="badge-user-role">
-                          {ROLES[userDetail.user.role as keyof typeof ROLES] || userDetail.user.role}
-                        </Badge>
-                        <Badge variant={userDetail.user.isActive ? "outline" : "destructive"} data-testid="badge-user-status">
-                          {!userDetail.user.isActive ? "Desactivada" : userDetail.user.pendienteRevision ? "En revisión" : "Activo"}
-                        </Badge>
-                        {userDetail.user.emailVerified ? (
-                          <Badge variant="outline" className="text-green-600 border-green-300">Email Verificado</Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-amber-600 border-amber-300">Email No Verificado</Badge>
-                        )}
-                      </div>
-                    </div>
-                  </DialogTitle>
-                  <DialogDescription>Información completa del usuario en el sistema</DialogDescription>
-                  {userDetail.academia && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-orange-500/40 bg-orange-500/5 px-3 py-2 text-sm" data-testid="miembro-academia">
-                      <span className="min-w-0 flex-1">
-                        Estudia en la academia: matrícula <strong>{userDetail.academia.matricula}</strong> · Nivel {userDetail.academia.nivel}
-                        {userDetail.academia.retirado ? " · retirado" : ""}
-                      </span>
-                      <Button asChild size="sm" variant="outline" className="h-11 sm:h-9">
-                        <a href={`/admin/academia/alumno/${userDetail.user.id}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); irDesdeCapa(`/admin/academia/alumno/${userDetail.user.id}`); }}>Su perfil en la academia</a>
-                      </Button>
-                    </div>
-                  )}
-                </DialogHeader>
-
-                <div className="space-y-4">
-                  {personasCorreo.get(userDetail.user.id) && <CorreosDePersona p={personasCorreo.get(userDetail.user.id)!} escribir={escribir} />}
-                  {/* Datos del Perfil */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><Users className="h-4 w-4" /> Datos del Perfil</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div data-testid="text-user-country">
-                          <span className="text-muted-foreground block text-xs mb-0.5">País</span>
-                          <span className="font-medium">{userDetail.user.country || "No especificado"}</span>
-                        </div>
-                        <div data-testid="text-user-cargo">
-                          <span className="text-muted-foreground block text-xs mb-0.5">Cargo</span>
-                          <span className="font-medium">{userDetail.user.cargo || "Sin cargo"}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Email</span>
-                          <span className="font-medium">{userDetail.user.email || "No registrado"}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Teléfono</span>
-                          <span className="font-medium">{userDetail.user.phone || "No registrado"}</span>
-                        </div>
-                        <div className="col-span-2" data-testid="text-user-bio">
-                          <span className="text-muted-foreground block text-xs mb-0.5">Biografía</span>
-                          <span className="font-medium">{userDetail.user.bio || "Sin biografía"}</span>
-                        </div>
-                        <div data-testid="text-user-registered">
-                          <span className="text-muted-foreground block text-xs mb-0.5">Fecha de Registro</span>
-                          <span className="font-medium">{userDetail.user.createdAt ? new Date(userDetail.user.createdAt).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" }) : "N/A"}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Nombre de Usuario</span>
-                          <span className="font-medium font-mono text-xs">@{userDetail.user.username}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Redes Sociales */}
-                  {(userDetail.user.facebook || userDetail.user.instagram || userDetail.user.youtube || userDetail.user.tiktok || userDetail.user.twitter || userDetail.user.website) && (
-                    <Card>
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-sm flex items-center gap-2"><Eye className="h-4 w-4" /> Redes Sociales</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-2 gap-2 text-sm">
-                          {userDetail.user.facebook && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">Facebook:</span>
-                              <a href={userDetail.user.facebook.startsWith("http") ? userDetail.user.facebook : `https://${userDetail.user.facebook}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.facebook}</a>
-                            </div>
-                          )}
-                          {userDetail.user.instagram && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">Instagram:</span>
-                              <a href={userDetail.user.instagram.startsWith("http") ? userDetail.user.instagram : `https://instagram.com/${userDetail.user.instagram}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.instagram}</a>
-                            </div>
-                          )}
-                          {userDetail.user.youtube && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">YouTube:</span>
-                              <a href={userDetail.user.youtube.startsWith("http") ? userDetail.user.youtube : `https://${userDetail.user.youtube}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.youtube}</a>
-                            </div>
-                          )}
-                          {userDetail.user.tiktok && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">TikTok:</span>
-                              <a href={userDetail.user.tiktok.startsWith("http") ? userDetail.user.tiktok : `https://tiktok.com/@${userDetail.user.tiktok}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.tiktok}</a>
-                            </div>
-                          )}
-                          {userDetail.user.twitter && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">Twitter/X:</span>
-                              <a href={userDetail.user.twitter.startsWith("http") ? userDetail.user.twitter : `https://x.com/${userDetail.user.twitter}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.twitter}</a>
-                            </div>
-                          )}
-                          {userDetail.user.website && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-muted-foreground text-xs">Sitio Web:</span>
-                              <a href={userDetail.user.website.startsWith("http") ? userDetail.user.website : `https://${userDetail.user.website}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline text-xs truncate">{userDetail.user.website}</a>
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* Credenciales del Sistema */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><Shield className="h-4 w-4" /> Credenciales del Sistema</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Usuario de Acceso</span>
-                          <span className="font-mono text-xs bg-muted px-2 py-1 rounded">{userDetail.user.username}</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Contraseña</span>
-                          <span className="font-mono text-xs bg-muted px-2 py-1 rounded text-muted-foreground">••••••••</span>
-                          <p className="text-[10px] text-muted-foreground mt-1">La contraseña está cifrada y no se puede ver, por seguridad.</p>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Verificación de Email</span>
-                          {userDetail.user.emailVerified ? (
-                            <Badge variant="outline" className="text-green-600 border-green-300 text-xs"><CheckCircle2 className="h-3 w-3 mr-1" />Verificado</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-amber-600 border-amber-300 text-xs"><Clock className="h-3 w-3 mr-1" />Pendiente</Badge>
-                          )}
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs mb-0.5">Estado de Cuenta</span>
-                          {!userDetail.user.isActive ? (
-                            <Badge variant="outline" className="text-red-600 border-red-300 text-xs"><XCircle className="h-3 w-3 mr-1" />Desactivada</Badge>
-                          ) : userDetail.user.pendienteRevision ? (
-                            <Badge variant="outline" className="text-primary border-primary/40 text-xs"><Clock className="h-3 w-3 mr-1" />En revisión (solo la academia)</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-green-600 border-green-300 text-xs"><CheckCircle2 className="h-3 w-3 mr-1" />Activa</Badge>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Inscripciones */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><GraduationCap className="h-4 w-4" /> Inscripciones en Cursos ({userDetail.enrollments?.length || 0})</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {userDetail.enrollments?.length > 0 ? (
-                        <div className="space-y-2">
-                          {userDetail.enrollments.map((e: any) => (
-                            <div key={e.id} className="flex items-center justify-between text-sm border-b pb-2 last:border-0" data-testid={`enrollment-${e.id}`}>
-                              <div>
-                                <span className="font-medium">{e.courseName}</span>
-                                <p className="text-xs text-muted-foreground">
-                                  Inscrito: {e.enrolledAt ? new Date(e.enrolledAt).toLocaleDateString("es") : "N/A"}
-                                </p>
-                              </div>
-                              <Badge variant={e.status === "aprobado" ? "default" : e.status === "completado" ? "outline" : "secondary"}>
-                                {ENROLLMENT_STATUSES[e.status as keyof typeof ENROLLMENT_STATUSES] || e.status}
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No tiene inscripciones.</p>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Certificados */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><Download className="h-4 w-4" /> Certificados ({userDetail.certificates?.length || 0})</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {userDetail.certificates?.length > 0 ? (
-                        <div className="space-y-2">
-                          {userDetail.certificates.map((c: any) => (
-                            <div key={c.id} className="flex items-center justify-between text-sm border-b pb-2 last:border-0">
-                              <div>
-                                <span className="font-medium">{c.course?.title || "Curso"}</span>
-                                <p className="text-xs text-muted-foreground">
-                                  Código: {c.certificateCode}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                {c.grade && <Badge variant="secondary" className="text-xs">Nota: {c.grade}</Badge>}
-                                <p className="text-[10px] text-muted-foreground mt-0.5">
-                                  {c.issuedAt ? new Date(c.issuedAt).toLocaleDateString("es") : ""}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No tiene certificados.</p>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Publicaciones */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><MessageSquare className="h-4 w-4" /> Publicaciones en Comunidad ({userDetail.posts?.length || 0})</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {userDetail.posts?.length > 0 ? (
-                        <div className="space-y-2 max-h-40 overflow-y-auto">
-                          {userDetail.posts.slice(0, 10).map((p: any) => (
-                            <div key={p.id} className="text-sm border-b pb-2 last:border-0" data-testid={`post-${p.id}`}>
-                              <p className="line-clamp-2">{p.content}</p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {p.createdAt ? new Date(p.createdAt).toLocaleDateString("es") : ""}
-                              </p>
-                            </div>
-                          ))}
-                          {userDetail.posts.length > 10 && (
-                            <p className="text-xs text-muted-foreground">...y {userDetail.posts.length - 10} publicaciones más.</p>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No tiene publicaciones.</p>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Asistencia */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-sm flex items-center gap-2"><Calendar className="h-4 w-4" /> Asistencia ({userDetail.attendance?.length || 0} registros)</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {userDetail.attendance?.length > 0 ? (
-                        <div className="space-y-1 max-h-32 overflow-y-auto">
-                          {userDetail.attendance.slice(0, 10).map((a: any) => (
-                            <div key={a.id} className="flex items-center justify-between text-sm" data-testid={`attendance-${a.id}`}>
-                              <span className="text-muted-foreground">{a.createdAt ? new Date(a.createdAt).toLocaleDateString("es") : ""}</span>
-                              <Badge variant={a.status === "presente" ? "outline" : a.status === "ausente" ? "destructive" : "secondary"}>
-                                {a.status}
-                              </Badge>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No tiene registros de asistencia.</p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setSelectedUserId(null)} data-testid="button-close-detail">Cerrar</Button>
-                </DialogFooter>
-              </>
-            ) : null}
-          </DialogContent>
-        </Dialog>
+        {selectedUserId !== null && (
+          <Suspense fallback={null}>
+            <VentanaMiembro id={selectedUserId} persona={personasCorreo.get(selectedUserId)} escribir={escribir} alCerrar={() => setSelectedUserId(null)} />
+          </Suspense>
+        )}
       </div>
 
       {/* Event Dialog */}
