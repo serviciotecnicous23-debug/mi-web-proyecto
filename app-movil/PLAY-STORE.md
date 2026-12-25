@@ -1,0 +1,307 @@
+# «Avivando el Fuego» en Google Play
+
+La guía para publicar la app de `app-movil` y todo lo que se pega en Play Console. La app abre la web oficial: **misma
+cuenta y misma base de datos**, así que lo que se hace en una (también como Administración) se ve en la otra, y cada
+cambio de la web llega a la app sin publicar otra versión. Solo hace falta una versión nueva cuando cambia algo de esta
+carpeta.
+
+## 1. En qué va
+
+| Paso | Quién | Estado (25-dic-2026) |
+|---|---|---|
+| Cuenta de desarrollador (25 USD, personal) | Luis | Pagada |
+| Las cuatro verificaciones de la cuenta (parte 2) | **Luis** | Pendientes: hasta entonces «Crear aplicación» no se enciende |
+| Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397 y #398) |
+| La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho |
+| Ficha, imágenes y respuestas de los formularios (partes 3 a 6) | — | Listas para pegar |
+| Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Después de las verificaciones |
+| Pedir la publicación | Luis | Después de la prueba |
+
+## 2. Lo que solo puede hacer el dueño de la cuenta
+
+En [Play Console](https://play.google.com/console), con la cuenta del servicio técnico:
+
+1. **Identidad.** Pasaporte, licencia de conducir, identificación estatal o tarjeta verde, **de Estados Unidos** (el
+   país con el que se registró la cuenta) y sin vencer. Además, una prueba de la dirección de los **últimos 90 días**:
+   recibo de luz, agua, gas, internet o cable, estado de cuenta del banco o la tarjeta, o del seguro. El nombre y la
+   dirección tienen que ser **exactamente** los del perfil de pagos. Fotos a color, enteras (las cuatro esquinas), sin
+   brillo ni flash, por delante y por detrás. Google tarda unos 3 días y los intentos son limitados.
+2. **Comerciante o no comerciante.** La app no vende nada, no tiene anuncios y es de un ministerio: corresponde
+   «no comerciante». Es una declaración legal; se puede cambiar después.
+3. **Un teléfono Android** (10 o más nuevo; puede ser prestado): instalar «Google Play Console», entrar con esa cuenta y
+   tocar «Verificar». Toma un minuto.
+4. **El teléfono de contacto**, con un código por mensaje o llamada (se abre cuando lo demás está aprobado).
+
+También es suyo aceptar las políticas, la declaración de exportación y la firma de apps de Google Play, y elegir el
+**nombre público del desarrollador** (hoy «Lord_Luis.r»; recomendado: «Ministerio Avivando el Fuego»). En la ficha de una
+cuenta personal que no cobra se ven el nombre público, el nombre legal, el país y el correo.
+
+## 3. La ficha
+
+- **Nombre** (30): `Avivando el Fuego`
+- **Categoría**: Educación. **Etiquetas**: Educación, Religión, Libros de referencia.
+- **Correo**: el del ministerio que alguien lea. **Web**: https://ministerioavivandoelfuego.com
+- **Idioma principal**: español (Latinoamérica). **Traducciones**: inglés (Estados Unidos) y portugués (Brasil).
+- **Países**: todos. **Precio**: gratis.
+
+### Español
+
+**Corta** (80): `Academia bíblica, Biblia, radio en vivo, oración y tu comunidad de fe.`
+
+**Completa**:
+
+```text
+Avivando el Fuego reúne en un solo lugar la academia bíblica, la Biblia, la radio y la comunidad del Ministerio Avivando el Fuego. Tu cuenta es la misma de la página web: lo que haces en el teléfono aparece en la web, y al revés.
+
+ACADEMIA BÍBLICA
+• Cinco niveles, de los fundamentos de la fe a la preparación para el ministerio, y doce especialidades: pastoral, evangelismo y misiones, alabanza, niñez, juventud, familia y más.
+• 105 materias y 614 lecciones para leer o escuchar, a tu ritmo.
+• Prácticas cortas que cuentan para tu nota, repasos y exámenes, con un maestro que te acompaña en cada materia.
+• Tu salón te dice qué sigue, cómo va tu nota y cuánto te falta para aprobar.
+• Carné de estudiante, logros y certificados que cualquiera puede verificar.
+
+LA BIBLIA
+• Lee, resalta con colores y guarda tus notas.
+• Sigue un plan de lectura, estudia con los recursos y lee en grupo en el club.
+
+RADIO EN VIVO
+• Alabanza, Palabra y prédicas, las 24 horas.
+• Sigue sonando con la pantalla apagada, con sus botones en la notificación y en la pantalla bloqueada.
+• También en el carro, con Android Auto.
+
+COMUNIDAD
+• Muro de oración: pide oración y ora por los demás.
+• Grupos, mensajes, eventos y prédicas.
+• Encuentra la iglesia del ministerio más cercana.
+
+JUEGOS BÍBLICOS
+• «El aprendiz del templo» y otros juegos para aprender la Biblia en familia.
+
+PARA TODOS
+• Menús en español, inglés y portugués. Las lecciones y su audio están en español.
+• Tema claro y oscuro, y letra más grande en las lecciones.
+• Sin anuncios y sin compras. Estudiar no cuesta nada.
+
+TU CUENTA ES TUYA
+• Puedes bloquear a una persona, denunciar un mensaje y eliminar tu cuenta cuando quieras.
+• Privacidad: https://ministerioavivandoelfuego.com/privacidad
+• Eliminar la cuenta: https://ministerioavivandoelfuego.com/eliminar-cuenta
+
+¿Una pregunta? Escríbenos: https://ministerioavivandoelfuego.com/contacto
+```
+
+### Inglés
+
+**Corta**: `Bible academy, Bible, live radio, prayer and your community of faith.`
+
+**Completa**:
+
+```text
+Avivando el Fuego brings together the Bible academy, the Bible, the radio and the community of Ministerio Avivando el Fuego. It is the same account as on our website: what you do on your phone shows up on the web, and the other way around.
+
+Please note: menus, grades and games are available in English, Spanish and Portuguese. The lessons, their audio and the Bible text are in Spanish.
+
+BIBLE ACADEMY
+• Five levels, from the foundations of the faith to preparation for ministry, and twelve specializations: pastoral, evangelism and missions, worship, children, youth, family and more.
+• 105 courses and 614 lessons to read or listen to, at your own pace.
+• Short practice activities that count toward your grade, reviews and exams, with a teacher who guides you in every course.
+• Your classroom tells you what is next, how your grade is going and what you still need to pass.
+• Student card, achievements and certificates anyone can verify.
+
+THE BIBLE
+• Read, highlight in color and keep your notes.
+• Follow a reading plan, study with the resources and read together in the club.
+
+LIVE RADIO
+• Worship, the Word and preaching, 24 hours a day.
+• Keeps playing with the screen off, with controls in the notification and on the lock screen.
+• In your car too, with Android Auto.
+
+COMMUNITY
+• Prayer wall: ask for prayer and pray for others.
+• Groups, messages, events and sermons.
+• Find the ministry's nearest church.
+
+BIBLE GAMES
+• “The Temple Apprentice” and other games to learn the Bible as a family.
+
+FOR EVERYONE
+• Light and dark theme, and larger text in the lessons.
+• No ads and no purchases. Studying costs nothing.
+
+YOUR ACCOUNT IS YOURS
+• You can block a person, report a message and delete your account at any time.
+• Privacy: https://ministerioavivandoelfuego.com/privacidad
+• Delete your account: https://ministerioavivandoelfuego.com/eliminar-cuenta
+
+Any questions? Write to us: https://ministerioavivandoelfuego.com/contacto
+```
+
+### Portugués
+
+**Corta**: `Academia bíblica, Bíblia, rádio ao vivo, oração e sua comunidade de fé.`
+
+**Completa**:
+
+```text
+O Avivando el Fuego reúne em um só lugar a academia bíblica, a Bíblia, a rádio e a comunidade do Ministerio Avivando el Fuego. A conta é a mesma do site: o que você faz no celular aparece no site, e vice-versa.
+
+Atenção: os menus, as notas e os jogos estão em português, espanhol e inglês. As lições, o áudio e o texto da Bíblia estão em espanhol.
+
+ACADEMIA BÍBLICA
+• Cinco níveis, dos fundamentos da fé à preparação para o ministério, e doze especializações: pastoral, evangelismo e missões, louvor, crianças, juventude, família e mais.
+• 105 matérias e 614 lições para ler ou ouvir, no seu ritmo.
+• Práticas curtas que contam para a sua nota, revisões e exames, com um professor que acompanha você em cada matéria.
+• Sua sala diz o que vem a seguir, como está a sua nota e quanto falta para ser aprovado.
+• Carteirinha de estudante, conquistas e certificados que qualquer pessoa pode verificar.
+
+A BÍBLIA
+• Leia, destaque com cores e guarde suas anotações.
+• Siga um plano de leitura, estude com os recursos e leia em grupo no clube.
+
+RÁDIO AO VIVO
+• Louvor, Palavra e pregações, 24 horas por dia.
+• Continua tocando com a tela apagada, com botões na notificação e na tela de bloqueio.
+• Também no carro, com o Android Auto.
+
+COMUNIDADE
+• Mural de oração: peça oração e ore pelos outros.
+• Grupos, mensagens, eventos e pregações.
+• Encontre a igreja do ministério mais próxima.
+
+JOGOS BÍBLICOS
+• “O Aprendiz do Templo” e outros jogos para aprender a Bíblia em família.
+
+PARA TODOS
+• Tema claro e escuro, e letra maior nas lições.
+• Sem anúncios e sem compras. Estudar não custa nada.
+
+SUA CONTA É SUA
+• Você pode bloquear uma pessoa, denunciar uma mensagem e excluir a sua conta quando quiser.
+• Privacidade: https://ministerioavivandoelfuego.com/privacidad
+• Excluir a conta: https://ministerioavivandoelfuego.com/eliminar-cuenta
+
+Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contacto
+```
+
+**Novedades de la versión 1.0.0**: `La primera versión: la academia bíblica, la Biblia, la radio en vivo y la comunidad, en tu teléfono.` ·
+`The first version: the Bible academy, the Bible, live radio and the community, on your phone.` ·
+`A primeira versão: a academia bíblica, a Bíblia, a rádio ao vivo e a comunidade, no seu celular.`
+
+## 4. Las imágenes
+
+Están en `play-store/`. Muestran la app real con alumnos inventados; en la de la radio va el nombre de la emisora, no el de
+un artista. El ícono y el gráfico son del emblema del ministerio.
+
+| Dónde va | Archivos | Medida |
+|---|---|---|
+| Ícono | `icono-512.png` | 512 × 512 |
+| Gráfico de funciones | `<idioma>/grafico-1024x500.jpg` | 1024 × 500 |
+| Teléfono | `<idioma>/telefono-*.jpg` (8 en español, 5 en inglés y 5 en portugués) | 1080 × 1920 |
+| Tableta de 7 y de 10 pulgadas (las mismas) | `es/tablet-*.jpg` | 1440 × 2560 |
+
+Texto alternativo (hasta 140), en el orden de los archivos:
+
+1. Mi salón: la bienvenida, los días seguidos y la práctica que sigue en la materia
+2. Una lección abierta, con su audio sonando y la maestra que acompaña
+3. Una práctica: tres frases para elegir la que es verdad
+4. La Biblia en Génesis 1, con los colores para resaltar
+5. La radio en vivo, con su botón para escuchar
+6. El muro de oración, con una petición y las personas que oraron
+7. La portada del juego «El aprendiz del templo», con el templo de noche
+8. El carné de estudiante, con el código para verificarlo
+
+## 5. Los formularios («Contenido de la app»)
+
+- **Política de privacidad**: `https://ministerioavivandoelfuego.com/privacidad`
+- **Anuncios**: no tiene.
+- **Acceso a la app**: una parte pide cuenta → parte 6.
+- **Clasificación de contenido** (correo del ministerio; categoría «Todos los demás tipos de apps»): sin violencia, sexo,
+  malas palabras, drogas ni apuestas. **Sí** hay contacto entre personas (mensajes, muro de oración, juego en línea) y
+  contenido de los usuarios, con bloqueo, denuncias y moderación. No comparte la ubicación con otras personas. No hay
+  compras.
+- **Público objetivo**: 13 a 15, 16 a 17, y 18 o más. No está hecha para menores de 13 (lo dice la política de
+  privacidad). ¿Puede atraer sin querer a niños? No.
+- **App de noticias**: no. **Gobierno**: no. **Funciones financieras**: ninguna (la app no lleva a las ofrendas).
+  **Salud**: ninguna. **Identificador de publicidad**: no lo usa.
+- **Servicio en primer plano**: «Reproducción de contenido multimedia» (`mediaPlayback`). Qué hace: «Mantiene sonando la
+  radio en vivo y el audio de las lecciones cuando la persona apaga la pantalla o abre otra app; ella misma le da play y
+  puede pararlo desde la notificación». Si se interrumpe: «El audio se corta en medio de la canción o de la lección».
+  Video: `https://ministerioavivandoelfuego.com/app/radio-en-segundo-plano.mp4`
+
+### Seguridad de los datos
+
+- ¿Recoge o comparte datos? **Recoge; no comparte** (Render, Cloudflare y el servicio de correo solo los guardan o los
+  entregan por encargo del ministerio).
+- ¿Van cifrados en camino? **Sí.** ¿Se puede pedir que se borren? **Sí**:
+  `https://ministerioavivandoelfuego.com/eliminar-cuenta` (también desde Mi perfil, dentro de la app).
+- Forma de crear la cuenta: usuario y contraseña.
+
+| Tipo de dato | ¿Obligatorio? | Para qué |
+|---|---|---|
+| Nombre, correo y nombre de usuario | Sí | Funciones de la app, administrar la cuenta, comunicaciones del ministerio |
+| Teléfono; país, ciudad y fecha de nacimiento | No | Administrar la cuenta y la matrícula |
+| Creencias religiosas (iglesia, tiempo en la fe, bautismo: el formulario de la academia) | No | La matrícula |
+| Mensajes dentro de la app | No | Funciones de la app |
+| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje |
+| Grabaciones de voz | No | Notas de voz en los mensajes |
+| Archivos y documentos | No | Lo que se adjunta a un mensaje |
+| Actividad en la app: páginas usadas y lo que la persona escribe (respuestas, peticiones, comentarios) | Sí | Funciones de la app y análisis propio |
+
+No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
+
+## 6. El acceso para quien revisa
+
+Google necesita una cuenta que funcione siempre, sin código ni segundo paso. La crea Luis (su clave no se escribe aquí):
+registrarse en la web como «Revisión de Google», aprobarla en Administración → Miembros como **Miembro** e inscribirla en la
+academia. En Play Console se pega el usuario, la clave y esto:
+
+```text
+The app opens in Spanish. To see it in English, tap the language button (the "A" icon at the top) and choose English.
+1. Tap "Entrar" (Log in) at the top right and use the username and password below.
+2. Bottom bar: Academia (Bible academy: lessons, practice, exams), Biblia (Bible), Radio (live radio), Juegos (games).
+3. "Más" (More) opens the rest: prayer wall, groups, messages, events, sermons and the profile.
+4. Background audio: open Radio, tap play and leave the app or turn off the screen. It keeps playing, with controls in the notification.
+5. Report or block: open a message or a prayer request and use "Denunciar" (Report) or "Bloquear" (Block).
+6. Delete the account: profile > "Eliminar mi cuenta", or https://ministerioavivandoelfuego.com/eliminar-cuenta
+No payment is needed and no part of the app is locked behind a purchase.
+```
+
+## 7. De la prueba a la tienda
+
+1. **Prueba interna** (sale en minutos): para probarla el equipo en sus teléfonos.
+2. **Prueba cerrada**: Google pide **12 personas o más, dentro de la prueba durante 14 días seguidos**. Conviene invitar a 15 o
+   20, por si alguna se sale. Cada una necesita un teléfono Android y su correo de Google (Gmail).
+3. **Pedir la publicación**: al cumplirse los 14 días se enciende «Solicitar acceso a producción», con preguntas sobre la prueba
+   (quiénes probaron, qué dijeron, qué se cambió) y sobre la app. Responden en unos 7 días.
+
+Mensaje para invitar (se pega el enlace que da Play Console):
+
+> ¡Dios te bendiga! Ya casi está lista la aplicación del ministerio para Android y necesito tu ayuda para probarla.
+> 1) Mándame tu correo de Gmail (el de tu teléfono). 2) Cuando te avise, abre este enlace y toca «Convertirme en
+> probador». 3) Instálala desde ahí y ábrela varias veces durante dos semanas: escucha la radio, haz una lección, pide
+> oración. Por favor no la desinstales ni te salgas de la prueba en esos 14 días. Si algo no funciona, escríbeme.
+
+## 8. Compilar, firmar y subir
+
+- GitHub Actions compila todo (`.github/workflows/app-movil.yml`): en «Artifacts» queda
+  `avivando-el-fuego-google-play-sin-firmar` (el `.aab`). **El repositorio es público: ninguna llave ni clave va aquí.**
+- La **llave de subida** vive solo en la computadora de Luis (`C:\Users\luis2\firma-app-avivando`, con su LEEME). Se firma
+  con `jarsigner`, desde WSL. Con la firma de apps de Google Play, la llave definitiva la guarda Google: si la de subida se
+  pierde, se pide otra.
+- Cada versión nueva sube `versionCode` y `versionName` en `android/app/build.gradle`.
+
+## 9. Después de publicar
+
+- Publicar en la web `/.well-known/assetlinks.json` con la huella de la firma de Google Play (Play Console → Integridad de
+  la app): así los enlaces del ministerio abren la app sin preguntar.
+- El botón «Instalar» de la web en Android lleva a Google Play.
+- Activar Android Auto en «Configuración avanzada → Tipos de dispositivo».
+
+## 10. Riesgos que decide el ministerio
+
+- **La música de la radio.** Transmite canciones de artistas comerciales. En Estados Unidos una radio por internet necesita
+  licencias (ASCAP, BMI, SESAC y GMR por las obras; SoundExchange por las grabaciones) o un proveedor que las incluya. Google
+  puede pedir la prueba, y sin ella rechazar o retirar la app.
+- **Las versiones de la Biblia.** La Reina-Valera 1909 es de dominio público; la RV1960, la NTV y la LBLA son de sus editores
+  y piden permiso. Las imágenes de la ficha usan la 1909.

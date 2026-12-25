@@ -12,6 +12,7 @@ test("la app abre la web oficial y pide el catálogo al servidor", () => {
   assert.equal(config.server.url, "https://ministerioavivandoelfuego.com");
   assert.equal(carro.catalogoUrl, "https://ministerioavivandoelfuego.com/api/carro/catalogo");
   assert.equal(carro.coordinarWeb, true);
+  assert.match(` ${config.appendUserAgent}`, /\bAvivandoApp\b/, "la web la reconoce por aquí (client/src/lib/en-la-app.ts)");
   for (const origen of carro.origenesWeb) assert.match(origen, /^https:\/\/[^/]+$/);
 });
 

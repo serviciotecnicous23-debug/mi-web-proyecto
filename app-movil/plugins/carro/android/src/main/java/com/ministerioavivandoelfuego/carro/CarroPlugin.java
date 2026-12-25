@@ -63,6 +63,7 @@ public class CarroPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         principal.removeCallbacksAndMessages(null);
+        if (coordinador != null) SonidoWeb.get(getContext()).terminar();
         if (futuro != null) MediaController.releaseFuture(futuro);
         control = null;
         super.handleOnDestroy();

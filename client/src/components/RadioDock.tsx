@@ -176,7 +176,7 @@ function RadioDockWeb() {
             <span className="radio-mini__text">
               <span className="radio-mini__title">Radio Avivando el Fuego</span>
               <span className="radio-mini__song">
-                {paused ? "En pausa mientras ves el video · Toca para volver" : onAir.data ? `En el aire: ${onAir.data}` : "Toca para volver a la radio"}
+                {paused ? "En pausa · Toca para volver a la radio" : onAir.data ? `En el aire: ${onAir.data}` : "Toca para volver a la radio"}
               </span>
             </span>
           </Link>

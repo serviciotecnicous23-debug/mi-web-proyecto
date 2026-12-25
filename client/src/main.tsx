@@ -18,15 +18,13 @@ if (SENTRY_DSN) {
     environment: import.meta.env.MODE,
     integrations: [
       Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        maskAllText: false,
-        blockAllMedia: false,
-      }),
+      // Los mensajes, las notas y las fotos son de la gente: la repetición de un error sale tapada.
+      Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true, blockAllMedia: true }),
     ],
     // Performance monitoring: 20% of transactions in production
     tracesSampleRate: import.meta.env.PROD ? 0.2 : 1.0,
-    // Session replay: 10% normal, 100% on error
-    replaysSessionSampleRate: 0.1,
+    // Session replay: only on error
+    replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
     // Sentry 11 recoge por defecto cookies, cuerpos de peticiones y datos de
     // usuario; esto mantiene lo que enviaba Sentry 10 sin `sendDefaultPii`.

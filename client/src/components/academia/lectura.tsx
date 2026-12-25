@@ -7,6 +7,7 @@
 // renglón con su botón grande; mientras suena, se queda arriba (estilos: leccion/leccion.css, `le-voz`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Pause, Play, Square, Volume2 } from "lucide-react";
+import { announcePlay } from "@/components/media/player-store";
 import { useToast } from "@/hooks/use-toast";
 import { trozosDeLectura } from "@shared/lectura-voz";
 import type { NarracionVista } from "@shared/narracion";
@@ -164,6 +165,7 @@ export function HerramientasLectura({
     // en el orden de la página: «Para empezar», cada bloque y «La idea clave» (los que tienen texto)
     bloques.current = [...caja.querySelectorAll<HTMLElement>("[data-bloque]")].filter((b) => b.innerText.trim().length > 0);
     if (!bloques.current.length) return;
+    announcePlay("lectura");
     setEstado("leyendo");
     leerDesde(estado === "pausa" ? indice.current : 0);
   };

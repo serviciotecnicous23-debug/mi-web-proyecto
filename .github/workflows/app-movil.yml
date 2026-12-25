@@ -3,6 +3,8 @@ name: App móvil (CarPlay y Android Auto)
 # Compila y prueba la app del ministerio (app-movil/) en la nube: no hace falta Mac ni Android Studio.
 # - android: el APK de prueba (se descarga desde «Artifacts») y la prueba en un teléfono simulado que se conecta al
 #   reproductor como Android Auto (recorre las carpetas, pide la radio por voz y la hace sonar de verdad).
+# - telefono: la app usada como una persona en un teléfono simulado (pruebas/telefono.mjs). En «Artifacts» deja las fotos
+#   de cada paso y el video de la radio en segundo plano.
 # - iphone: las pruebas del complemento «Carro» en el simulador y la app compilada (sin firma: falta la cuenta de
 #   Apple Developer y el permiso de CarPlay, ver app-movil/README.md).
 
@@ -13,6 +15,15 @@ on:
   pull_request:
     paths: ["app-movil/**", "server/carro*.ts", ".github/workflows/app-movil.yml"]
   workflow_dispatch:
+    inputs:
+      trabajo:
+        description: Qué correr
+        type: choice
+        options: [todo, android, telefono]
+        default: todo
+      equipos:
+        description: Los teléfonos simulados (JSON)
+        default: '[{"api":36,"parte":1},{"api":36,"parte":2}]'
 
 concurrency:
   group: app-movil-${{ github.ref }}
@@ -25,6 +36,7 @@ defaults:
 jobs:
   android:
     name: Android y Android Auto
+    if: github.event_name != 'workflow_dispatch' || inputs.trabajo != 'telefono'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -46,11 +58,16 @@ jobs:
         working-directory: app-movil/android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :capacitor-carro:testDebugUnitTest :app:assembleDebug
+          ./gradlew --no-daemon :capacitor-carro:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: avivando-el-fuego-android-prueba
           path: app-movil/android/app/build/outputs/apk/debug/app-debug.apk
+      # El archivo para Google Play, sin firmar: se firma en la computadora del ministerio (app-movil/README.md).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: avivando-el-fuego-google-play-sin-firmar
+          path: app-movil/android/app/build/outputs/bundle/release/app-release.aab
       - name: Permitir el teléfono simulado (KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -74,8 +91,65 @@ jobs:
             app-movil/plugins/carro/android/build/outputs/androidTest-results/
           if-no-files-found: ignore
 
+  telefono:
+    name: La app en un teléfono simulado
+    if: github.event_name != 'workflow_dispatch' || inputs.trabajo != 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        equipo: ${{ fromJSON(inputs.equipos || '[{"api":36,"parte":1},{"api":36,"parte":2}]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app-movil/package-lock.json
+      - run: npm ci
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar el APK
+        working-directory: app-movil/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Permitir el teléfono simulado (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Usar la app como una persona
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.equipo.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-build: ${{ matrix.equipo.emulador }}
+          # Con swiftshader_indirect el simulador se cierra solo al dibujar la web; con swangle aguanta todo el recorrido.
+          emulator-options: -no-window -gpu ${{ matrix.equipo.gpu || 'swangle_indirect' }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
+          disable-animations: true
+          working-directory: app-movil
+          script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida ${{ matrix.equipo.parte }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-del-telefono-${{ strategy.job-index }}
+          path: app-movil/salida/
+          if-no-files-found: ignore
+
   iphone:
     name: iPhone y CarPlay
+    if: github.event_name != 'workflow_dispatch' || inputs.trabajo == 'todo'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
