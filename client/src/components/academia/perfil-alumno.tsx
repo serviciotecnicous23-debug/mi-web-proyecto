@@ -3,46 +3,42 @@
 // y sus exámenes; lo que aprende bien y lo que le cuesta; las actividades de su nivel; y la bitácora de seguimiento.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, CheckCircle2, Circle, ClipboardList, Clock, Flame, Info, Mail, MailOpen, MessageSquareText, NotebookPen, Repeat, Trash2, CircleAlert, Star } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowRight, Award, BookOpenCheck, Brain, CalendarDays, Check, CheckCircle2, Circle, ClipboardList, Clock, Flame, GraduationCap, Info, Lightbulb, ListChecks, Mail, MailOpen, MessageSquareText, NotebookPen, Puzzle, Repeat, Route, ScrollText, ShieldQuestion, Timer, Trash2, CircleAlert, Star, TrendingUp, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type AlertaPerfil, type GravedadAlerta, type MensajeAlumno, type PerfilAlumno, type TipoSeguimiento,
 } from "@shared/academia-perfil";
 import { anotarSeguimiento, borrarSeguimiento, useVistazo } from "@/components/academia/api-perfil";
-import { EnPocasPalabras, LeccionPorLeccion, LoQueLeCuesta } from "@/components/academia/direccion/graficos-alumno";
-import { Indicador, Medidor, fecha, hace, numero } from "@/components/academia/seguimiento";
+import { DatoAlumno, EnPocasPalabras, LeccionPorLeccion, LoQueLeCuesta, TituloParte } from "@/components/academia/direccion/graficos-alumno";
+import { fecha, hace, numero } from "@/components/academia/seguimiento";
 import { BarrasSemanas, CalendarioEstudio, MedidorAcierto } from "@/components/academia/perfil-graficos";
 
 const minutos = (n: number) => (n >= 120 ? `${Math.floor(n / 60)} h ${n % 60 ? `${n % 60} min` : ""}`.trim() : `${n} min`);
 
-const ALERTA: Record<GravedadAlerta, { icono: typeof Info; etiqueta: string; borde: string; color: string }> = {
-  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", borde: "border-ac-mal-b/60", color: "text-ac-mal-t" },
-  media: { icono: AlertCircle, etiqueta: "Para mirar", borde: "border-ac-casi-b/60", color: "text-ac-casi-t" },
-  info: { icono: Info, etiqueta: "Para saber", borde: "border-border", color: "text-ac-info-t" },
+const ALERTA: Record<GravedadAlerta, { icono: typeof Info; etiqueta: string; tono: string }> = {
+  alta: { icono: AlertTriangle, etiqueta: "Atender pronto", tono: "atender" },
+  media: { icono: AlertCircle, etiqueta: "Para mirar", tono: "mirar" },
+  info: { icono: Info, etiqueta: "Para saber", tono: "dato" },
 };
 
 function Alertas({ alertas }: { alertas: AlertaPerfil[] }) {
   if (!alertas.length) {
     return (
-      <section className="glass-card p-4 flex items-center gap-3 border border-ac-bien-b/40" data-testid="perfil-sin-alertas">
-        <CheckCircle2 className="w-5 h-5 text-ac-bien-b shrink-0" aria-hidden="true" />
-        <p className="text-sm">Sin alertas: estudia con regularidad y le va bien en sus exámenes.</p>
+      <section className="pa-avisos" data-testid="perfil-sin-alertas">
+        <div data-tono="bien"><CheckCircle2 aria-hidden="true" /><span><b>Sin alertas</b><small>Estudia con regularidad y le va bien en sus exámenes.</small></span></div>
       </section>
     );
   }
   return (
-    <section className="space-y-2" data-testid="perfil-alertas" aria-label="Alertas">
+    <section className="pa-avisos" data-testid="perfil-alertas" aria-label="Alertas">
       {alertas.map((a) => {
         const x = ALERTA[a.gravedad];
         const Icono = x.icono;
         return (
-          <div key={a.clave} className={`glass-card p-4 flex items-start gap-3 border ${x.borde}`} data-gravedad={a.gravedad}>
-            <Icono className={`w-5 h-5 shrink-0 mt-0.5 ${x.color}`} aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="text-sm"><span className={`font-semibold ${x.color}`}>{x.etiqueta}:</span> <span className="font-medium">{a.titulo}</span></p>
-              <p className="text-sm text-muted-foreground mt-0.5">{a.detalle}</p>
-            </div>
+          <div key={a.clave} data-tono={x.tono} data-gravedad={a.gravedad}>
+            <Icono aria-hidden="true" />
+            <span className="min-w-0"><b><span className="sr-only">{x.etiqueta}: </span>{a.titulo}</b><small>{a.detalle}</small></span>
           </div>
         );
       })}
@@ -54,8 +50,8 @@ function Alertas({ alertas }: { alertas: AlertaPerfil[] }) {
 function MensajesPerfil({ mensajes }: { mensajes: MensajeAlumno[] }) {
   if (!mensajes.length) return null;
   return (
-    <section className="glass-card p-4 space-y-2" data-testid="perfil-mensajes">
-      <h3 className="font-semibold flex items-center gap-2"><Mail className="w-4 h-4 text-ac-fuego" aria-hidden="true" /> Mensajes de la academia</h3>
+    <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-mensajes">
+      <TituloParte icono={Mail}>Mensajes de la academia</TituloParte>
       <ul className="divide-y divide-border/60">
         {mensajes.slice(0, 5).map((m) => {
           const estado = m.programado
@@ -86,36 +82,37 @@ export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
   // lo mismo que abre el «ojito» de la tabla: cómo va en pocas palabras, lo que tarda y lo que le cuesta
   const { data: v } = useVistazo(id);
   return (
-    <div className="space-y-6" data-testid="perfil-resumen">
+    <div className="space-y-3 sm:space-y-4" data-testid="perfil-resumen">
       <Alertas alertas={p.alertas} />
       {(v || p.proximo || p.logros.length > 0) && (
-        <div className={p.logros.length > 0 ? "grid items-start gap-4 md:grid-cols-2" : "grid gap-4"}>
+        <div className={p.logros.length > 0 ? "grid items-start gap-3 sm:gap-4 md:grid-cols-2" : "grid gap-3 sm:gap-4"}>
           {v ? <EnPocasPalabras frases={v.frases} proximo={v.proximo} /> : p.proximo && (
-            <section className="glass-card p-4">
-              <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><ArrowRight className="w-3.5 h-3.5" aria-hidden="true" /> Su próximo paso</p>
-              <p className="mt-1.5 text-[15px]" data-testid="perfil-proximo">{p.proximo}</p>
+            <section className="glass-card p-3.5 sm:p-5">
+              <TituloParte icono={ArrowRight}>Su próximo paso</TituloParte>
+              <p className="text-[15px]" data-testid="perfil-proximo">{p.proximo}</p>
             </section>
           )}
           {p.logros.length > 0 && (
-            <section className="glass-card p-4">
-              <p className="data-label text-ac-pri-texto flex items-center gap-1.5"><Award className="w-3.5 h-3.5" aria-hidden="true" /> Logros</p>
-              <ul className="mt-1.5 space-y-1 text-sm" data-testid="perfil-logros">
-                {p.logros.map((l) => <li key={l} className="flex items-start gap-2"><Star className="w-3.5 h-3.5 mt-1 text-ac-pri-texto shrink-0" aria-hidden="true" />{l}</li>)}
+            <section className="glass-card p-3.5 sm:p-5">
+              <TituloParte icono={Award} nota={p.logros.length}>Logros</TituloParte>
+              <ul className="space-y-1.5 text-[14.5px] leading-snug" data-testid="perfil-logros">
+                {p.logros.map((l) => <li key={l} className="flex items-start gap-2.5"><Star className="mt-0.5 h-4 w-4 shrink-0 fill-ac-oro text-ac-oro" aria-hidden="true" />{l}</li>)}
               </ul>
             </section>
           )}
         </div>
       )}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5" data-testid="perfil-indicadores">
-        <Indicador etiqueta="Avance del programa" valor={`${r.programa.aprobadas} de ${r.programa.de}`} nota={`${r.programa.pct} % de las materias de los cinco niveles`} />
-        <Indicador etiqueta="Nivel actual" valor={r.nivelActual ? `Nivel ${r.nivelActual.n}` : "—"} nota={r.nivelActual?.nombre} />
-        <Indicador etiqueta="Promedio" valor={r.promedio ?? "—"} nota={r.aprobadas ? `de ${r.aprobadas} ${r.aprobadas === 1 ? "materia aprobada" : "materias aprobadas"}` : "todavía sin materias aprobadas"} />
-        <Indicador etiqueta="Estudio en 30 días" valor={minutos(e.minutos30)} nota={`${e.diasActivos30} ${e.diasActivos30 === 1 ? "día" : "días"} · ${e.sesiones30} ${e.sesiones30 === 1 ? "sesión" : "sesiones"}`} />
-        <Indicador etiqueta="Racha" valor={r.racha ? `${r.racha} ${r.racha === 1 ? "día" : "días"}` : "—"} nota={r.racha ? "seguidos estudiando" : r.diasSinEstudiar ? `${r.diasSinEstudiar} ${r.diasSinEstudiar === 1 ? "día" : "días"} sin estudiar` : "estudió hoy"} />
-      </div>
+      <dl className="pa-datos" data-testid="perfil-indicadores">
+        <DatoAlumno icono={GraduationCap} etiqueta="Programa" valor={`${r.programa.aprobadas} de ${r.programa.de}`} nota="materias de los cinco niveles" pct={r.programa.pct} />
+        <DatoAlumno icono={TrendingUp} etiqueta="Va por" valor={r.nivelActual ? `Nivel ${r.nivelActual.n}` : "—"} nota={r.nivelActual?.nombre ?? "todavía sin nivel"} />
+        <DatoAlumno icono={Star} etiqueta="Promedio" valor={String(r.promedio ?? "—")} nota={r.aprobadas ? `de ${r.aprobadas} ${r.aprobadas === 1 ? "materia aprobada" : "materias aprobadas"}` : "aún sin materias aprobadas"} />
+        <DatoAlumno icono={Timer} etiqueta="En 30 días" valor={minutos(e.minutos30)} nota={`${e.diasActivos30} ${e.diasActivos30 === 1 ? "día" : "días"} · ${e.sesiones30} ${e.sesiones30 === 1 ? "sesión" : "sesiones"}`} />
+        <DatoAlumno icono={Flame} etiqueta="Racha" valor={r.racha ? `${r.racha} ${r.racha === 1 ? "día" : "días"}` : "—"} nota={r.racha ? "seguidos estudiando" : r.diasSinEstudiar ? `${r.diasSinEstudiar} ${r.diasSinEstudiar === 1 ? "día" : "días"} sin estudiar` : "estudió hoy"} />
+        <DatoAlumno icono={CalendarDays} etiqueta="Inscrito" valor={`${r.diasInscrito} ${r.diasInscrito === 1 ? "día" : "días"}`} nota={`${minutos(e.minutosTotal)} de estudio en total`} />
+      </dl>
 
       {v && (v.dificultades.length > 0 ? (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
           <LeccionPorLeccion materias={v.materias} />
           <LoQueLeCuesta dificultades={v.dificultades} />
         </div>
@@ -123,15 +120,16 @@ export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
         <LeccionPorLeccion materias={v.materias} />
       ))}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="glass-card p-5" data-testid="perfil-niveles">
-          <h3 className="font-semibold mb-3">Su avance por nivel</h3>
-          <ul className="space-y-3 text-sm">
+      <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
+        <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-niveles">
+          <TituloParte icono={Route}>Su avance por nivel</TituloParte>
+          <ol className="pa-renglones -my-2">
             {p.niveles.map((n) => (
-              <li key={n.n} className="grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_9rem_4.5rem] items-center gap-3">
+              <li key={n.n} className="pa" data-nivel={n.n} data-actual={n.actual ? "" : undefined} data-completo={n.completado ? "" : undefined}>
+                <i aria-hidden="true">{n.completado ? <Check className="h-5 w-5" strokeWidth={3} /> : n.n}</i>
                 <span className="min-w-0">
-                  <span className={`block truncate ${n.actual ? "font-semibold" : ""}`}>Nivel {n.n} · {n.nombre}{n.actual ? " · cursando" : ""}</span>
-                  <span className="block text-xs text-muted-foreground">
+                  <b><span className="sr-only">Nivel {n.n}: </span>{n.nombre}</b>
+                  <small>
                     {n.completado
                       ? `Completo el ${fecha(n.completado)}${n.promedio != null ? ` · promedio ${n.promedio}` : ""}`
                       : n.de > 0 && n.aprobadas === n.de
@@ -143,22 +141,23 @@ export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
                         : n.aprobadas || n.enCurso
                           ? `En curso${n.enCurso ? ` · ${n.enCurso} ${n.enCurso === 1 ? "materia" : "materias"} cursando` : ""}`
                           : "Sin empezar"}
-                  </span>
+                  </small>
                 </span>
-                <Medidor valor={n.aprobadas} de={n.de} etiqueta={`Nivel ${n.n}: ${n.aprobadas} de ${n.de} materias aprobadas`} />
-                <span className="tabular-nums text-right">{n.aprobadas} de {n.de}</span>
+                <em className="not-italic">{n.aprobadas} de {n.de}</em>
+                <span className="pa-barra" role="img" aria-label={`Nivel ${n.n}: ${n.aprobadas} de ${n.de} materias aprobadas`}>{n.aprobadas > 0 && <span style={{ width: `${(100 * n.aprobadas) / Math.max(1, n.de)}%` }} />}</span>
               </li>
             ))}
-          </ul>
+          </ol>
           {p.especialidades.length > 0 && (
             <>
-              <h4 className="font-semibold mt-5 mb-2 text-sm">Especialidades</h4>
-              <ul className="space-y-3 text-sm">
+              <h4 className="mb-1 mt-5 font-semibold text-sm">Especialidades</h4>
+              <ul className="pa-renglones">
                 {p.especialidades.map((x) => (
-                  <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_9rem_4.5rem] items-center gap-3">
+                  <li key={x.id} className="pa" data-completo={x.completada ? "" : undefined}>
+                    <i aria-hidden="true">{x.completada ? <Check className="h-5 w-5" strokeWidth={3} /> : <Award className="h-[18px] w-[18px]" />}</i>
                     <span className="min-w-0">
-                      <span className="block truncate">{x.nombre}</span>
-                      <span className="block text-xs text-muted-foreground">
+                      <b>{x.nombre}</b>
+                      <small>
                         {x.completada
                           ? `Completa el ${fecha(x.completada)}`
                           : x.aprobadas === x.de
@@ -170,10 +169,10 @@ export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
                             : x.enCurso
                               ? `${x.enCurso} en curso`
                               : "Ninguna en curso ahora"}
-                      </span>
+                      </small>
                     </span>
-                    <Medidor valor={x.aprobadas} de={x.de} etiqueta={`${x.nombre}: ${x.aprobadas} de ${x.de} materias aprobadas`} />
-                    <span className="tabular-nums text-right">{x.aprobadas} de {x.de}</span>
+                    <em className="not-italic">{x.aprobadas} de {x.de}</em>
+                    <span className="pa-barra" role="img" aria-label={`${x.nombre}: ${x.aprobadas} de ${x.de} materias aprobadas`}>{x.aprobadas > 0 && <span style={{ width: `${(100 * x.aprobadas) / Math.max(1, x.de)}%` }} />}</span>
                   </li>
                 ))}
               </ul>
@@ -183,11 +182,11 @@ export function ResumenPerfil({ p, id }: { p: PerfilAlumno; id: number }) {
         <CalendarioEstudio dias={e.dias} />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <BarrasSemanas titulo="Minutos de estudio por semana" semanas={e.semanas} valor={(s) => s.minutos} unidad={minutos} meta={e.metaSemanal} testId="perfil-minutos" />
-        <BarrasSemanas titulo="Lecciones completadas por semana" semanas={e.semanas} valor={(s) => s.lecciones} unidad={(n) => `${n} ${n === 1 ? "lección" : "lecciones"}`} testId="perfil-lecciones" />
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <BarrasSemanas titulo="Cuánto estudia cada semana" icono={Timer} semanas={e.semanas} valor={(s) => s.minutos} unidad={minutos} meta={e.metaSemanal} testId="perfil-minutos" compacto />
+        <BarrasSemanas titulo="Lecciones por semana" icono={BookOpenCheck} semanas={e.semanas} valor={(s) => s.lecciones} unidad={(n) => `${n} ${n === 1 ? "lección" : "lecciones"}`} testId="perfil-lecciones" compacto />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="px-1 text-xs text-muted-foreground">
         En total estudió {minutos(e.minutosTotal)} y vio {minutos(e.videoMinutos)} de video. Se inscribió hace {r.diasInscrito} {r.diasInscrito === 1 ? "día" : "días"}. Su meta es de {e.metaSemanal} minutos por semana.
       </p>
       {p.mensajes && <MensajesPerfil mensajes={p.mensajes} />}
@@ -296,36 +295,36 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
   const cuestan = a.porLeccion.slice(0, 5);
   const domina = [...a.porLeccion].reverse().filter((l) => l.pct >= 80).slice(0, 5);
   return (
-    <div className="space-y-6" data-testid="perfil-aprendizaje">
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-3 sm:space-y-4" data-testid="perfil-aprendizaje">
+      <p className="px-1 text-sm text-muted-foreground">
         {a.respuestas
           ? `Sale de ${numero(a.respuestas)} respuestas suyas: las de sus exámenes y las del repaso de cada lección (la primera vez que respondió).`
           : "Todavía no hay respuestas suyas para analizar: aparecen al hacer los repasos de las lecciones y los exámenes."}
       </p>
       {a.respuestas > 0 && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <section className="glass-card p-5" data-testid="perfil-bloom">
-            <h3 className="font-semibold">Por tipo de pregunta</h3>
-            <p className="text-xs text-muted-foreground mt-1 mb-3">De recordar lo leído a aplicarlo y analizarlo: muestra si aprende de memoria o si ya usa lo que aprende.</p>
-            <ul className="space-y-2.5">{a.porBloom.map((b) => <MedidorAcierto key={b.clave} nombre={b.nombre} pct={b.pct} bien={b.bien} total={b.total} />)}</ul>
+        <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
+          <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-bloom">
+            <TituloParte icono={Brain}>Por tipo de pregunta</TituloParte>
+            <p className="text-xs text-muted-foreground -mt-1 mb-3">De recordar lo leído a aplicarlo y analizarlo: muestra si aprende de memoria o si ya usa lo que aprende.</p>
+            <ul className="space-y-3">{a.porBloom.map((b) => <MedidorAcierto key={b.clave} nombre={b.nombre} pct={b.pct} bien={b.bien} total={b.total} />)}</ul>
           </section>
-          <section className="glass-card p-5" data-testid="perfil-cuestan">
-            <h3 className="font-semibold">Las lecciones que más le cuestan</h3>
-            <p className="text-xs text-muted-foreground mt-1 mb-3">Las de menos aciertos (con al menos 3 respuestas). Son las que conviene repasar con él.</p>
-            {cuestan.length ? <ul className="space-y-2.5">{cuestan.map((l) => <MedidorAcierto key={l.clave} nombre={l.nombre} detalle={l.detalle} pct={l.pct} bien={l.bien} total={l.total} />)}</ul> : <p className="text-sm text-muted-foreground">Todavía no hay suficientes respuestas por lección.</p>}
+          <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-cuestan">
+            <TituloParte icono={Puzzle}>Las lecciones que más le cuestan</TituloParte>
+            <p className="text-xs text-muted-foreground -mt-1 mb-3">Las de menos aciertos (con al menos 3 respuestas). Son las que conviene repasar con él.</p>
+            {cuestan.length ? <ul className="space-y-3">{cuestan.map((l) => <MedidorAcierto key={l.clave} nombre={l.nombre} detalle={l.detalle} pct={l.pct} bien={l.bien} total={l.total} />)}</ul> : <p className="text-sm text-muted-foreground">Todavía no hay suficientes respuestas por lección.</p>}
           </section>
         </div>
       )}
       {domina.length > 0 && (
-        <section className="glass-card p-5" data-testid="perfil-domina">
-          <h3 className="font-semibold">Lo que mejor domina</h3>
-          <ul className="space-y-2.5 mt-3">{domina.map((l) => <MedidorAcierto key={l.clave} nombre={l.nombre} detalle={l.detalle} pct={l.pct} bien={l.bien} total={l.total} />)}</ul>
+        <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-domina">
+          <TituloParte icono={Lightbulb}>Lo que mejor domina</TituloParte>
+          <ul className="space-y-3">{domina.map((l) => <MedidorAcierto key={l.clave} nombre={l.nombre} detalle={l.detalle} pct={l.pct} bien={l.bien} total={l.total} />)}</ul>
         </section>
       )}
       {a.dificiles && a.dificiles.length > 0 && (
-        <section className="glass-card p-5" data-testid="perfil-dificiles">
-          <h3 className="font-semibold">Las preguntas que más falla</h3>
-          <p className="text-xs text-muted-foreground mt-1 mb-3">Solo las ve la Administración. Sirven para saber qué idea no le quedó clara.</p>
+        <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-dificiles">
+          <TituloParte icono={ShieldQuestion}>Las preguntas que más falla</TituloParte>
+          <p className="text-xs text-muted-foreground -mt-1 mb-3">Solo las ve la Administración. Sirven para saber qué idea no le quedó clara.</p>
           <ol className="space-y-3 text-sm">
             {a.dificiles.map((d) => (
               <li key={d.id} className="border-b border-border/60 pb-3 last:border-0">
@@ -336,15 +335,15 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
           </ol>
         </section>
       )}
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">
-        <Indicador etiqueta="Versículos de memoria" valor={`${p.versiculos.aprendidos} de ${p.versiculos.de}`} nota="aprendidos" />
-        <Indicador etiqueta="Video" valor={minutos(p.estudio.videoMinutos)} nota="vistos en las lecciones" />
-        <Indicador etiqueta="Cuaderno" valor={p.cuaderno.notas} nota={`notas · ${p.cuaderno.resaltados} resaltados`} />
-      </div>
+      <dl className="pa-datos">
+        <DatoAlumno icono={ScrollText} etiqueta="Versículos" valor={`${p.versiculos.aprendidos} de ${p.versiculos.de}`} nota="aprendidos de memoria" pct={(100 * p.versiculos.aprendidos) / Math.max(1, p.versiculos.de)} />
+        <DatoAlumno icono={Video} etiqueta="Video" valor={minutos(p.estudio.videoMinutos)} nota="vistos en las lecciones" />
+        <DatoAlumno icono={NotebookPen} etiqueta="Cuaderno" valor={numero(p.cuaderno.notas)} nota={`${p.cuaderno.notas === 1 ? "nota" : "notas"} · ${p.cuaderno.resaltados} ${p.cuaderno.resaltados === 1 ? "resaltado" : "resaltados"}`} />
+      </dl>
       {p.reflexiones && (
-        <section className="glass-card p-5" data-testid="perfil-reflexiones">
-          <h3 className="font-semibold flex items-center gap-2"><NotebookPen className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Lo que escribe al terminar las lecciones</h3>
-          <p className="text-xs text-muted-foreground mt-1 mb-3">Sus reflexiones más recientes. Solo las ve la Administración: tratarlas con cuidado pastoral.</p>
+        <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-reflexiones">
+          <TituloParte icono={NotebookPen}>Lo que escribe al terminar las lecciones</TituloParte>
+          <p className="text-xs text-muted-foreground -mt-1 mb-3">Sus reflexiones más recientes. Solo las ve la Administración: tratarlas con cuidado pastoral.</p>
           {p.reflexiones.length === 0 ? (
             <p className="text-sm text-muted-foreground">Todavía no escribió reflexiones.</p>
           ) : (
@@ -364,13 +363,13 @@ export function AprendizajePerfil({ p }: { p: PerfilAlumno }) {
 }
 
 export function ActividadesPerfil({ p }: { p: PerfilAlumno }) {
-  if (!p.actividades.length) return <p className="text-sm text-muted-foreground">Su nivel todavía no pide actividades fuera de las materias (empiezan en el Nivel 2).</p>;
+  if (!p.actividades.length) return <p className="glass-card p-4 text-sm text-muted-foreground">Su nivel todavía no pide actividades fuera de las materias (empiezan en el Nivel 2).</p>;
   return (
-    <div className="space-y-4" data-testid="perfil-actividades">
+    <div className="space-y-3 sm:space-y-4" data-testid="perfil-actividades">
       {p.actividades.map((a) => (
-        <section key={a.nivel} className="glass-card p-5">
-          <h3 className="font-semibold">Nivel {a.nivel} · {a.nombre}</h3>
-          <ul className="mt-3 space-y-2.5 text-sm">
+        <section key={a.nivel} className="pa glass-card p-3.5 sm:p-5" data-nivel={a.nivel}>
+          <TituloParte icono={ListChecks} nota={`${a.requisitos.filter((q) => q.hecho).length} de ${a.requisitos.length}`}>{`Nivel ${a.nivel} · ${a.nombre}`}</TituloParte>
+          <ul className="space-y-2.5 text-sm">
             {a.requisitos.map((q) => (
               <li key={q.texto} className="flex items-start gap-2.5">
                 {q.hecho ? <CheckCircle2 className="w-4 h-4 mt-0.5 text-ac-bien-b shrink-0" aria-hidden="true" /> : <Circle className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" aria-hidden="true" />}
@@ -428,9 +427,9 @@ export function BitacoraPerfil({ p, alumnoId, nombre }: { p: PerfilAlumno; alumn
   };
   const notas = p.seguimiento ?? [];
   return (
-    <section className="glass-card p-5" data-testid="perfil-bitacora" id="perfil-bitacora">
-      <h3 className="font-semibold flex items-center gap-2"><ClipboardList className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Bitácora de seguimiento</h3>
-      <p className="text-sm text-muted-foreground mt-1">
+    <section className="glass-card p-3.5 sm:p-5" data-testid="perfil-bitacora" id="perfil-bitacora">
+      <TituloParte icono={ClipboardList}>Bitácora de seguimiento</TituloParte>
+      <p className="text-sm text-muted-foreground">
         Anota cada contacto con {nombre}: una llamada, un mensaje, una visita, una reunión o la oración por él. Solo la ve la Administración; {nombre} no la ve.
       </p>
       <div className="mt-3 space-y-2">

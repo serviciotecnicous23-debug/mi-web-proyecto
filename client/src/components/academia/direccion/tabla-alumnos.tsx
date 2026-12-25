@@ -1,7 +1,7 @@
 // Los alumnos del panel de la academia en una tabla de clasificación (pedido de Luis, 24-dic-2026): todos, por su puntaje
 // o por su avance desde el Nivel 1, con cómo estudian y cómo van. El «ojito» de cada uno abre su seguimiento sin salir de
 // la lista (vistazo-alumno.tsx). Las reglas del puntaje, del avance y de los puestos están en shared/academia-tabla.ts.
-// En el teléfono, una tarjeta por alumno; en la computadora, la tabla.
+// En el teléfono, el tablero, los primeros lugares y un renglón por alumno (lista-telefono.tsx); en la computadora, la tabla.
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Eye, Mail, MessageSquareText, Search, SlidersHorizontal, X } from "lucide-react";
@@ -16,6 +16,7 @@ import { useDireccionAlumnos } from "@/components/academia/api";
 import type { IrA } from "@/components/academia/panel-inicio";
 import { fecha, hace, numero } from "@/components/academia/seguimiento";
 import { AvanceNivel, ChipSituacion, FotoAlumno, MiniSemanas } from "./graficos-alumno";
+import { FilaAlumno, GrupoAlumnos, PodioAlumnos, TableroAlumnos } from "./lista-telefono";
 import { SIN_BARRA } from "./tira";
 import { VistazoDeAlumno } from "./vistazo-alumno";
 
@@ -57,10 +58,11 @@ let filtroUsado: FiltroAlumnos | null = null;
 const enGrupo = (a: AlumnoTabla, g: Grupo) => g === 0 || (g === ESPECIALIDADES ? a.tabla.especialidades > 0 : a.tabla.nivel === g);
 const DE_A = 40;
 
-const PASTILLA = "shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 h-10 text-sm border transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco";
-function Pastilla({ activa, texto, n, alElegir, testId }: { activa: boolean; texto: string; n: number; alElegir: () => void; testId: string }) {
+const PASTILLA = "pa relative shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 h-9 text-sm font-medium border after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco";
+function Pastilla({ activa, texto, n, nivel, alElegir, testId }: { activa: boolean; texto: string; n: number; nivel?: number; alElegir: () => void; testId: string }) {
   return (
-    <button type="button" onClick={alElegir} aria-pressed={activa} className={`${PASTILLA} ${activa ? "bg-ac-pri border-ac-pri text-white" : "border-border bg-card hover:border-ac-pri"}`} data-testid={testId}>
+    <button type="button" onClick={alElegir} aria-pressed={activa} data-nivel={nivel} className={`${PASTILLA} ${activa ? "bg-(--niv-vivo) border-(--niv-hondo) text-white" : "border-border bg-card hover:border-ac-pri"}`} data-testid={testId}>
+      {nivel && !activa ? <span className="h-2.5 w-2.5 rounded-full bg-(--niv)" aria-hidden="true" /> : null}
       {texto} <span className={`tabular-nums text-xs ${activa ? "text-white/85" : "text-muted-foreground"}`}>{numero(n)}</span>
     </button>
   );
@@ -139,8 +141,10 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
   }, [filtrados, porNiveles, puestos]);
   const encabezado = (a: AlumnoTabla) => {
     const t = titulos.get(a.userId);
-    return t ? { texto: t.nivel ? `Nivel ${t.nivel} · ${t.nombre}` : t.nombre, n: t.n } : null;
+    return t ? { texto: t.nivel ? `Nivel ${t.nivel} · ${t.nombre}` : t.nombre, n: t.n, nivel: t.nivel } : null;
   };
+  // en el teléfono, los tres primeros lugares van en su podio cuando se mira la clasificación (sin buscar ni filtrar)
+  const conPodio = orden === "puesto" && !porNiveles && !texto && !atajo && !estatus && !materia && !iglesia && !pais && filtrados.slice(0, 3).every((a) => puestos.has(a.userId)) && filtrados.length > 3;
 
   // esta semana, en el grupo que se mira
   const estudiaron = filtrados.filter((a) => (a.tabla.semanas[a.tabla.semanas.length - 1] ?? 0) > 0).length;
@@ -160,21 +164,14 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
 
   return (
     <div className="space-y-3 pb-24" data-testid="direccion-alumnos">
-      <div className="grid gap-3 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1" role="group" aria-label="Cómo clasificar a los alumnos">
-          {([["puntaje", "Por puntaje"], ["avance", "Por avance"]] as const).map(([id, t]) => (
-            <button key={id} type="button" onClick={() => cambia({ por: id, orden: "puesto" })} aria-pressed={por === id} className={`h-10 rounded-lg text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco ${por === id ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`clasificar-${id}`}>{t}</button>
-          ))}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Input value={texto} onChange={(e) => cambia({ texto: e.target.value })} placeholder={puede?.contacto ? "Nombre, correo o teléfono" : "Nombre o matrícula"} className="h-11 rounded-xl pl-9 text-[16px] sm:text-sm" aria-label="Buscar alumnos" data-testid="alumnos-buscar" />
         </div>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <Input value={texto} onChange={(e) => cambia({ texto: e.target.value })} placeholder={puede?.contacto ? "Buscar por nombre, matrícula, correo o teléfono" : "Buscar por nombre o matrícula"} className="h-11 pl-9 text-[16px] sm:text-sm" aria-label="Buscar alumnos" data-testid="alumnos-buscar" />
-          </div>
-          <Button variant={verFiltros || activos ? "default" : "outline"} className={`h-11 gap-2 ${verFiltros || activos ? "fire-btn-primary" : ""}`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros} aria-label="Filtros y orden" data-testid="alumnos-filtros">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Filtros</span>{activos ? ` (${activos})` : ""}
-          </Button>
-        </div>
+        <Button variant={verFiltros || activos ? "default" : "outline"} className={`h-11 gap-2 rounded-xl ${verFiltros || activos ? "fire-btn-primary" : ""}`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros} aria-label="Filtros y orden" data-testid="alumnos-filtros">
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> <span className="hidden sm:inline">Filtros</span>{activos ? ` (${activos})` : ""}
+        </Button>
       </div>
 
       {verFiltros && (
@@ -201,71 +198,46 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
         </div>
       )}
 
-      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0 ${SIN_BARRA}`} role="group" aria-label="Ver un nivel" data-testid="alumnos-niveles">
+      <TableroAlumnos alumnos={delGrupo} atajo={atajo} alElegir={(x) => cambia({ atajo: x })} />
+
+      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:px-0 ${SIN_BARRA}`} role="group" aria-label="Ver un nivel" data-testid="alumnos-niveles">
         <Pastilla activa={grupo === 0} texto="Todos" n={lista.length} alElegir={() => cambia({ grupo: 0 })} testId="nivel-todos" />
-        {niveles.map((x) => <Pastilla key={x.n} activa={grupo === x.n} texto={`Nivel ${x.n}`} n={x.cuantos} alElegir={() => cambia({ grupo: grupo === x.n ? 0 : x.n })} testId={`nivel-${x.n}`} />)}
-        {conEspecialidad > 0 && <Pastilla activa={grupo === ESPECIALIDADES} texto="Especialidades" n={conEspecialidad} alElegir={() => cambia({ grupo: grupo === ESPECIALIDADES ? 0 : ESPECIALIDADES })} testId="nivel-especialidades" />}
-      </div>
-      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:px-0 ${SIN_BARRA}`} role="group" aria-label="Ver un grupo" data-testid="alumnos-atajos">
-        {ATAJOS.map((x) => {
-          const n = delGrupo.filter((a) => x.cumple(a)).length;
-          return n > 0 || atajo === x.id ? <Pastilla key={x.id} activa={atajo === x.id} texto={x.texto} n={n} alElegir={() => cambia({ atajo: atajo === x.id ? "" : x.id })} testId={x.id === "ayuda" ? "alumnos-con-alertas" : `atajo-${x.id}`} /> : null;
-        })}
+        {niveles.map((x) => <Pastilla key={x.n} activa={grupo === x.n} texto={`Nivel ${x.n}`} n={x.cuantos} nivel={x.n} alElegir={() => cambia({ grupo: grupo === x.n ? 0 : x.n })} testId={`nivel-${x.n}`} />)}
+        {conEspecialidad > 0 && <Pastilla activa={grupo === ESPECIALIDADES} texto="Especialidades" n={conEspecialidad} nivel={ESPECIALIDADES} alElegir={() => cambia({ grupo: grupo === ESPECIALIDADES ? 0 : ESPECIALIDADES })} testId="nivel-especialidades" />}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <p data-testid="alumnos-cuantos">
-          <span className="font-medium text-foreground">{filtrados.length === lista.length ? `${numero(lista.length)} ${lista.length === 1 ? "alumno" : "alumnos"}` : `${numero(filtrados.length)} de ${numero(lista.length)} alumnos`}</span>
-          {" · "}{estudiaron === 1 ? "1 estudió esta semana" : `${numero(estudiaron)} estudiaron esta semana`}
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 leading-tight" data-testid="alumnos-cuantos">
+          <span className="block text-[15px] font-bold">{filtrados.length === lista.length ? `${numero(lista.length)} ${lista.length === 1 ? "alumno" : "alumnos"}` : `${numero(filtrados.length)} de ${numero(lista.length)} alumnos`}</span>
+          <span className="mt-0.5 block text-xs text-muted-foreground">{estudiaron === 1 ? "1 estudió esta semana" : `${numero(estudiaron)} estudiaron esta semana`}</span>
         </p>
-        {conFiltros && <button type="button" className="inline-flex h-10 items-center gap-1 font-medium text-foreground underline" onClick={() => cambia({ ...VISTA, por })} data-testid="alumnos-limpiar"><X className="h-4 w-4" aria-hidden="true" /> Quitar los filtros</button>}
-        <p className="basis-full text-xs" data-testid="alumnos-explica">
-          {por === "puntaje"
-            ? "Puntaje: hasta 100 por materia. Suma la nota de las que aprobó y lo que ya ganó en las que cursa."
-            : "Avance: el nivel en que va y cuánto lleva de él, contando sus lecciones, los exámenes finales y el cierre del nivel."}
-        </p>
+        <div className="pa-modo shrink-0" role="group" aria-label="Cómo clasificar a los alumnos">
+          {([["puntaje", "Puntaje"], ["avance", "Avance"]] as const).map(([id, t]) => (
+            <button key={id} type="button" onClick={() => cambia({ por: id, orden: "puesto" })} aria-pressed={por === id} data-testid={`clasificar-${id}`}>{t}</button>
+          ))}
+        </div>
       </div>
+      {conFiltros && <button type="button" className="inline-flex h-10 items-center gap-1 text-sm font-medium underline" onClick={() => cambia({ ...VISTA, por })} data-testid="alumnos-limpiar"><X className="h-4 w-4" aria-hidden="true" /> Quitar los filtros</button>}
 
       {!filtrados.length && <p className="glass-card p-6 text-center text-sm text-muted-foreground">Nadie coincide con lo que buscas.</p>}
 
-      {/* en el teléfono: una tarjeta por alumno */}
-      <ul className="space-y-2.5 md:hidden" data-testid="tarjetas-alumnos">
-        {visibles.map((a) => {
+      {/* en el teléfono: los tres primeros lugares y un renglón por alumno */}
+      {conPodio && <PodioAlumnos primeros={visibles.slice(0, 3)} por={por} alAbrir={abrir} />}
+      <ul className="pa-lista md:hidden!" data-testid="tarjetas-alumnos">
+        {visibles.slice(conPodio ? 3 : 0).map((a) => {
           const h = encabezado(a);
-          const semana = a.tabla.semanas[a.tabla.semanas.length - 1] ?? 0;
-          const motivo = motivoDe(a);
           return (
             <Fragment key={a.userId}>
-              {h && <li className="pt-2 text-sm font-semibold">{h.texto} <span className="font-normal text-muted-foreground tabular-nums">({numero(h.n)})</span></li>}
-              <li className="glass-card p-3.5" data-testid="tarjeta-alumno">
-                <div className="flex items-center gap-2.5">
-                  <Puesto n={puestos.get(a.userId)} />
-                  <FotoAlumno nombre={a.nombre} foto={a.tabla.foto} />
-                  <Link href={enlaceAlumno(a.userId)} className="min-w-0 flex-1">
-                    <span className="line-clamp-2 font-semibold leading-snug">{a.nombre}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{[a.matricula, a.pais].filter(Boolean).join(" · ")}</span>
-                  </Link>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-xl font-semibold leading-none tabular-nums">{numero(a.tabla.puntaje)}</span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">{notaPuntaje(a)}</span>
-                  </span>
-                </div>
-                <div className="mt-3"><AvanceNivel nivel={a.tabla.nivel} nombre={a.tabla.nivelNombre} pct={a.tabla.nivelPct} /></div>
-                <div className="mt-3 flex items-center gap-2.5">
-                  <MiniSemanas semanas={a.tabla.semanas} meta={a.tabla.metaSemanal} />
-                  <span className="min-w-0 text-xs leading-snug text-muted-foreground"><span className="block">{semana > 0 ? `${enHoras(semana)} esta semana` : "Sin estudio esta semana"}</span><span className="block">Última vez: {hace(a.ultima)}</span></span>
-                  <span className="ml-auto"><ChipSituacion a={a} /></span>
-                </div>
-                {motivo && <p className="mt-2 text-xs text-muted-foreground">{motivo}</p>}
-                <div className="mt-3 flex gap-2">
-                  <Button variant="outline" className="h-11 flex-1 gap-2 border-ac-pri/40 text-ac-pri-texto" onClick={() => abrir(a.userId)} data-testid="alumno-ver"><Eye className="h-[18px] w-[18px]" aria-hidden="true" /> Ver su seguimiento</Button>
-                  {puede?.correos ? (
-                    <Button variant="outline" className="h-11 w-12 px-0" onClick={() => correo([a.userId])} aria-label={`Enviarle un correo a ${a.nombre}`} data-testid="alumno-escribir"><Mail className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
-                  ) : puede?.mensajes && (
-                    <Button variant="outline" className="h-11 w-12 px-0" onClick={() => escribir(a)} aria-label={`Escribirle un mensaje a ${a.nombre}`} data-testid="alumno-mensaje"><MessageSquareText className="h-[18px] w-[18px]" aria-hidden="true" /></Button>
-                  )}
-                </div>
-              </li>
+              {h && <GrupoAlumnos nivel={h.nivel} texto={h.texto} n={h.n} />}
+              <FilaAlumno
+                a={a}
+                puesto={puestos.get(a.userId)}
+                por={por}
+                enNivel={porNiveles && puestos.has(a.userId)}
+                alAbrir={() => abrir(a.userId)}
+                conCorreo={!!puede?.correos}
+                alEscribir={puede?.correos ? () => correo([a.userId]) : puede?.mensajes ? () => escribir(a) : null}
+              />
             </Fragment>
           );
         })}
@@ -331,6 +303,13 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
           </table>
         </div>
       )}
+
+      <p className="text-xs text-muted-foreground" data-testid="alumnos-explica">
+        {por === "puntaje"
+          ? "Puntaje: hasta 100 por materia. Suma la nota de las que aprobó y lo que ya ganó en las que cursa."
+          : "Avance: el nivel en que va y cuánto lleva de él, contando sus lecciones, los exámenes finales y el cierre del nivel."}
+        <span className="md:hidden"> El aro de cada foto es lo que lleva de su nivel.</span>
+      </p>
 
       {filtrados.length > cuantos && (
         <Button variant="outline" className="h-12 w-full" onClick={() => setCuantos((n) => n + DE_A)} data-testid="alumnos-mas">

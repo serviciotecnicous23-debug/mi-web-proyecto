@@ -15,6 +15,7 @@ import {
   accionCierre, accionLeccion, accionPrueba, ajustarComponente, cambiarEstatusAlumno, cambiarTiempoExtra, convalidarMateria, escribirAlumno, inscripcionEnMateria,
   useGestionMateria, useHistorialAlumno, type AccionPrueba,
 } from "./api";
+import { TituloParte } from "./direccion/graficos-alumno";
 import { fecha } from "./seguimiento";
 import { MarcaLoSuyo } from "./revision";
 
@@ -177,7 +178,7 @@ const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 function TarjetaPrueba({ p, alAccion }: { p: PruebaGestion; alAccion: (accion: AccionPrueba, titulo: string, detalle: string, peligro?: boolean) => void }) {
   const tope = p.tope != null ? p.tope + p.extra : null;
   return (
-    <li className="rounded-xl border border-border p-3 space-y-2" data-testid={`prueba-${p.tipo}`}>
+    <li className="pa-hueco space-y-2" data-testid={`prueba-${p.tipo}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium">{p.titulo}</span>
         <span className="text-sm text-muted-foreground tabular-nums">
@@ -500,14 +501,14 @@ export function HerramientasAlumno({ d, alGestionar }: { d: AlumnoDetalle; alGes
   const nombre = d.fila.nombre;
   const grupos = [...new Set(g.inscribibles.map((x) => x.grupo))];
   return (
-    <section className="glass-card p-5 space-y-5 border border-ac-pri/30" data-testid="herramientas-alumno">
+    <section className="glass-card p-3.5 sm:p-5 space-y-4" data-testid="herramientas-alumno">
       <div>
-        <h2 className="font-semibold flex items-center gap-2"><Settings2 className="w-4 h-4 text-ac-pri-texto" /> Herramientas de la Administración</h2>
-        <p className="text-sm text-muted-foreground mt-1">Cada cambio pide un motivo, queda en el historial y le llega a {nombre} en la campana. Para su nota, sus exámenes y sus lecciones, toca «Gestionar» en cada materia.</p>
+        <TituloParte icono={Settings2}>Herramientas de la Administración</TituloParte>
+        <p className="text-sm text-muted-foreground">Cada cambio pide un motivo, queda en el historial y le llega a {nombre} en la campana. Para su nota, sus exámenes y sus lecciones, toca «Gestionar» en cada materia.</p>
       </div>
       {caja}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border p-3">
+        <div className="pa-hueco">
           <p className="text-xs text-muted-foreground">Estatus</p>
           <p className="font-semibold">{g.retirado ? "Retirado" : "Activo"}</p>
           <Button
@@ -526,7 +527,7 @@ export function HerramientasAlumno({ d, alGestionar }: { d: AlumnoDetalle; alGes
             {g.retirado ? <><UserCheck className="w-3.5 h-3.5 mr-1" /> Reactivar</> : <><UserMinus className="w-3.5 h-3.5 mr-1" /> Registrar como retirado</>}
           </Button>
         </div>
-        <div className="rounded-xl border border-border p-3">
+        <div className="pa-hueco">
           <p className="text-xs text-muted-foreground">Tiempo en los exámenes</p>
           <p className="font-semibold">{g.tiempoExtra ? "Con tiempo extra (×1,5)" : "Normal"}</p>
           <Button

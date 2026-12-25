@@ -4,15 +4,15 @@
 // sus respuestas escritas, el versículo y su repaso del día. Cada lección y cada intento se abren con un toque.
 // (13-dic) Y la práctica de cada lección: su mejor nota, sus estrellas y cómo va en cada objetivo (antes solo el total).
 import { useState } from "react";
-import { CheckCircle2, ChevronRight, Circle, Clock, CircleAlert } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronRight, Circle, ClipboardCheck, Clock, CircleAlert, PenLine, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { duracion, type InformeMateria, type IntentoInforme, type LeccionInforme, type MateriaNotas } from "@shared/academia-perfil";
 import { useInformeMateria } from "@/components/academia/api-perfil";
-import { Medidor } from "@/components/academia/seguimiento";
+import { AroCifra, TituloParte } from "@/components/academia/direccion/graficos-alumno";
 
 const fechaHora = (iso: string) => new Date(iso).toLocaleString("es", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
-const RESUMEN = "flex items-start gap-3 cursor-pointer list-none p-3 sm:p-4 rounded-xl hover:bg-muted/50 [&::-webkit-details-marker]:hidden";
+const RESUMEN = "flex items-start gap-3 cursor-pointer list-none py-2.5 rounded-xl [&::-webkit-details-marker]:hidden";
 /** Cómo va en cada objetivo de la práctica (los mismos nombres y colores del resultado de una práctica). */
 const OBJETIVO: Record<NonNullable<LeccionInforme["practica"]>["objetivos"][number]["estado"], { nombre: string; color: string }> = {
   nuevo: { nombre: "Nuevo", color: "bg-muted text-muted-foreground" },
@@ -51,7 +51,7 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
           </span>
           <ChevronRight className="w-4 h-4 mt-1 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
         </summary>
-        <div className="px-3 sm:px-4 pb-4 pl-11 sm:pl-12 space-y-2 text-sm">
+        <div className="pb-4 pl-8 space-y-2 text-sm">
           <p>
             {l.abierta ? <>La abrió el {fechaHora(l.abierta)}.</> : "Todavía no la abrió."}{" "}
             {l.completada ? <>La terminó el {fechaHora(l.completada)}{entreFechas(l.abierta, l.completada) ? ` (${entreFechas(l.abierta, l.completada)})` : ""}.</> : null}
@@ -93,7 +93,7 @@ function Leccion({ l, completo }: { l: LeccionInforme; completo: boolean }) {
             </div>
           )}
           {l.reflexion && (
-            <div className="rounded-xl bg-muted/50 p-3">
+            <div className="pa-hueco">
               <p className="text-xs font-medium text-muted-foreground mb-1">Lo que escribió al terminarla</p>
               <p className="whitespace-pre-line">{l.reflexion}</p>
             </div>
@@ -120,7 +120,7 @@ function Intento({ x, completo }: { x: IntentoInforme; completo: boolean }) {
           </span>
           <ChevronRight className="w-4 h-4 mt-1 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
         </summary>
-        <div className="px-3 sm:px-4 pb-4 pl-11 sm:pl-12 text-sm">
+        <div className="pb-4 pl-8 text-sm">
           <p className="text-muted-foreground mb-2">
             Lo cerró el {fechaHora(x.fecha)}. {x.segundos != null ? `Tardó ${duracion(x.segundos)} en todo el examen.` : "Este intento es de antes de que se midiera su duración."}
           </p>
@@ -163,7 +163,7 @@ function Contenido({ r }: { r: InformeMateria }) {
   const hechas = r.lecciones.filter((l) => l.completada).length;
   return (
     <div className="space-y-4" data-testid="informe-materia">
-      <section className="rounded-xl border border-border p-3 sm:p-4 space-y-2 text-sm">
+      <section className="pa-hueco space-y-2 text-sm">
         <p>
           <span className="font-semibold">{r.estado === "aprobada" ? `Aprobada con ${r.nota ?? "—"}` : r.estado === "en-curso" ? "En curso" : "Sin inscribir"}</span>
           {r.inicio ? ` · empezó el ${fechaCorta(r.inicio)}` : ""}
@@ -175,41 +175,41 @@ function Contenido({ r }: { r: InformeMateria }) {
         {r.componentes.length > 0 && (
           <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Las partes de la nota">
             {r.componentes.map((c) => (
-              <li key={c.id} className="rounded-full bg-muted px-2.5 py-0.5 text-xs whitespace-nowrap">{c.texto} ({c.peso} %): <strong className="tabular-nums">{c.valor ?? "—"}</strong></li>
+              <li key={c.id} className="rounded-full bg-ac-sup px-2.5 py-1 text-xs whitespace-nowrap">{c.texto} ({c.peso} %): <strong className="tabular-nums">{c.valor ?? "—"}</strong></li>
             ))}
           </ul>
         )}
       </section>
 
       <section>
-        <h4 className="font-semibold mb-1">Las lecciones</h4>
+        <TituloParte icono={BookOpen} nota={`${hechas} de ${r.lecciones.length}`}>Las lecciones</TituloParte>
         {r.practicas && (
-          <p className="text-xs text-muted-foreground mb-1.5">
+          <p className="text-xs text-muted-foreground -mt-1 mb-1">
             {r.practicas.cuentan ? "Sus prácticas ya cuentan para la nota de la materia." : "Sus prácticas todavía no cuentan para la nota de la materia."}
             {r.practicas.mision != null ? ` Misión de la materia: ${r.practicas.mision} de 100.` : ""}
           </p>
         )}
-        <ol className="rounded-xl border border-border">{r.lecciones.map((l) => <Leccion key={l.id} l={l} completo={r.completo} />)}</ol>
+        <ol>{r.lecciones.map((l) => <Leccion key={l.id} l={l} completo={r.completo} />)}</ol>
       </section>
 
       <section>
-        <h4 className="font-semibold mb-1">Los exámenes ({r.intentos.length})</h4>
+        <TituloParte icono={ClipboardCheck} nota={r.intentos.length || undefined}>Los exámenes</TituloParte>
         {r.intentos.length === 0 ? (
-          <p className="text-sm text-muted-foreground rounded-xl border border-border p-3">Todavía no dio ningún examen de esta materia.</p>
+          <p className="text-sm text-muted-foreground">Todavía no dio ningún examen de esta materia.</p>
         ) : (
-          <ol className="rounded-xl border border-border">{r.intentos.map((x) => <Intento key={`${x.clave}-${x.intento}`} x={x} completo={r.completo} />)}</ol>
+          <ol className="-mt-1">{r.intentos.map((x) => <Intento key={`${x.clave}-${x.intento}`} x={x} completo={r.completo} />)}</ol>
         )}
       </section>
 
       {r.escritas && r.escritas.length > 0 && (
         <section>
-          <h4 className="font-semibold mb-1">Respuestas escritas ({r.escritas.length})</h4>
+          <TituloParte icono={PenLine} nota={r.escritas.length}>Respuestas escritas</TituloParte>
           <ol className="space-y-2">
             {r.escritas.map((e) => (
-              <li key={e.id} className="rounded-xl border border-border p-3 text-sm space-y-1">
+              <li key={e.id} className="pa-hueco text-sm space-y-1">
                 <p className="text-xs text-muted-foreground">{e.examen} · {fechaCorta(e.fecha)}</p>
                 <p className="font-medium">{e.pregunta}</p>
-                <p className="whitespace-pre-line rounded-lg bg-muted/50 p-2">{e.respuesta || "(sin respuesta)"}</p>
+                <p className="whitespace-pre-line rounded-lg bg-ac-sup p-2">{e.respuesta || "(sin respuesta)"}</p>
                 <p className="text-xs">
                   Nota {e.notaFinal ?? e.notaAuto}
                   {e.notaFinal != null && e.notaFinal !== e.notaAuto ? ` (el corrector le dio ${e.notaAuto}; se cambió${e.motivo ? `: «${e.motivo}»` : ""})` : " (del corrector)"}
@@ -221,20 +221,18 @@ function Contenido({ r }: { r: InformeMateria }) {
         </section>
       )}
 
-      <div className="text-sm">
-        <section className="rounded-xl border border-border p-3">
-          <h4 className="font-semibold">Versículo de memoria</h4>
-          {r.versiculo ? (
-            <p className="text-muted-foreground mt-1">
-              {r.versiculo.ref}: {r.versiculo.aprendido ? `lo aprendió el ${fechaCorta(r.versiculo.aprendido)}` : "todavía no lo aprende"}
-              {" · "}{r.versiculo.intentos} {r.versiculo.intentos === 1 ? "intento" : "intentos"}
-              {r.versiculo.puntaje != null ? ` · mejor puntaje ${r.versiculo.puntaje}` : ""}
-            </p>
-          ) : (
-            <p className="text-muted-foreground mt-1">Todavía no lo practicó.</p>
-          )}
-        </section>
-      </div>
+      <section className="text-sm">
+        <TituloParte icono={ScrollText}>Versículo de memoria</TituloParte>
+        {r.versiculo ? (
+          <p className="text-muted-foreground">
+            {r.versiculo.ref}: {r.versiculo.aprendido ? `lo aprendió el ${fechaCorta(r.versiculo.aprendido)}` : "todavía no lo aprende"}
+            {" · "}{r.versiculo.intentos} {r.versiculo.intentos === 1 ? "intento" : "intentos"}
+            {r.versiculo.puntaje != null ? ` · mejor puntaje ${r.versiculo.puntaje}` : ""}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Todavía no lo practicó.</p>
+        )}
+      </section>
       {!r.completo && <p className="text-xs text-muted-foreground">El texto de cada pregunta, lo que respondió y sus reflexiones los ve solo la Administración.</p>}
     </div>
   );
@@ -243,7 +241,7 @@ function Contenido({ r }: { r: InformeMateria }) {
 /** El informe de una materia: se pide al abrirlo. */
 export function InformeMateriaVista({ alumnoId, materiaId }: { alumnoId: number; materiaId: string }) {
   const q = useInformeMateria(alumnoId, materiaId, true);
-  if (q.isLoading) return <p className="text-sm text-muted-foreground py-3">Preparando el informe…</p>;
+  if (q.isLoading) return <div className="h-56 animate-pulse rounded-[15px] bg-ac-sup-2 motion-reduce:animate-none" role="status" aria-label="Preparando el informe" />;
   if (!q.data) return <p className="text-sm text-ac-mal-t py-3">{q.error?.message ?? "No se pudo preparar el informe."}</p>;
   return <Contenido r={q.data} />;
 }
@@ -258,27 +256,25 @@ export function InformePorMateria({ alumnoId, materias, alGestionar }: { alumnoI
   if (!materias.length) return <p className="glass-card p-6 text-center text-sm text-muted-foreground">Todavía no se inscribió en ninguna materia. Cuando empiece, aquí verás cada lección y cada examen.</p>;
   return (
     <div className="space-y-3" data-testid="informe-por-materia">
-      <p className="text-sm text-muted-foreground">Toca una materia para ver todo lo que hizo: cada lección (cuándo la abrió, cuánto leyó y su repaso), cada examen con cada respuesta y cuánto tardó.</p>
-      <ul className="space-y-3">
+      <p className="px-1 text-sm text-muted-foreground">Toca una materia para ver todo lo que hizo: cada lección (cuándo la abrió, cuánto leyó y su repaso), cada examen con cada respuesta y cuánto tardó.</p>
+      <ul className="space-y-2.5">
         {materias.map((m) => {
           const abiertaYa = abierta === m.id;
+          const aprobada = m.estado === "aprobada";
           return (
-            <li key={m.id} className={`glass-card p-0 overflow-hidden border ${abiertaYa ? "border-ac-pri/40" : "border-transparent"}`}>
-              <button type="button" onClick={() => setAbierta(abiertaYa ? null : m.id)} aria-expanded={abiertaYa} className="w-full text-left p-4 flex items-start gap-3" data-testid={`informe-abrir-${m.id}`}>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold leading-snug">{m.titulo}</span>
-                  <span className="block text-xs text-muted-foreground">{m.grupo}</span>
-                  <span className="block mt-2"><Medidor valor={m.lecciones} de={m.de} etiqueta={`${m.lecciones} de ${m.de} lecciones`} /></span>
-                  <span className="block text-xs mt-1.5">
-                    {m.estado === "aprobada" ? `Aprobada con ${m.nota ?? "—"}` : `${m.lecciones} de ${m.de} lecciones${m.siguiente ? ` · sigue: ${m.siguiente}` : " · le falta el examen final"}`}
-                    {m.intentosFinal ? ` · final: ${m.intentosFinal} ${m.intentosFinal === 1 ? "intento" : "intentos"}, mejor ${m.mejorFinal ?? "—"}` : ""}
-                  </span>
+            <li key={m.id} className="glass-card p-0 overflow-hidden">
+              <button type="button" onClick={() => setAbierta(abiertaYa ? null : m.id)} aria-expanded={abiertaYa} className="pa-materia" data-testid={`informe-abrir-${m.id}`}>
+                <AroCifra pct={aprobada ? 100 : (100 * m.lecciones) / Math.max(1, m.de)} aprobada={aprobada} nota={aprobada ? "nota" : "lecciones"}>{aprobada ? m.nota ?? "—" : `${m.lecciones}/${m.de}`}</AroCifra>
+                <span>
+                  <b>{m.titulo}</b>
+                  <small>{m.grupo}{aprobada ? " · aprobada" : ""}{m.intentosFinal ? ` · final: ${m.intentosFinal} ${m.intentosFinal === 1 ? "intento" : "intentos"}, mejor ${m.mejorFinal ?? "—"}` : ""}</small>
+                  {!aprobada && <small>{m.siguiente ? `Sigue: ${m.siguiente}` : "Le falta el examen final"}</small>}
                 </span>
-                <ChevronRight className={`w-5 h-5 mt-0.5 shrink-0 text-muted-foreground transition-transform ${abiertaYa ? "rotate-90" : ""}`} aria-hidden="true" />
+                <ChevronRight aria-hidden="true" />
               </button>
               {abiertaYa && (
-                <div className="px-3 sm:px-4 pb-4 pt-3 border-t border-border space-y-3">
-                  {alGestionar && <Button size="sm" variant="outline" className="h-10" onClick={() => alGestionar(m.id)} data-testid={`gestionar-${m.id}`}>Gestionar su nota, sus intentos y sus lecciones</Button>}
+                <div className="px-3 sm:px-5 pb-4 pt-1 space-y-3">
+                  {alGestionar && <Button size="sm" variant="outline" className="h-11 w-full whitespace-normal leading-tight sm:w-auto" onClick={() => alGestionar(m.id)} data-testid={`gestionar-${m.id}`}>Gestionar su nota, sus intentos y sus lecciones</Button>}
                   <InformeMateriaVista alumnoId={alumnoId} materiaId={m.id} />
                 </div>
               )}

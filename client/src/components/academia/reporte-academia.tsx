@@ -5,6 +5,7 @@ import { Download, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import { enlaceReporte, useDireccionResumen, type ReporteCsv } from "@/components/academia/api";
+import "@/components/academia/direccion/alumnos.css";
 import { Barras, Indicador, ListaActividad, TablaMaterias, numero } from "@/components/academia/seguimiento";
 
 const ORDEN_ESTATUS: EstatusAlumno[] = ["aspirante", "activo", "pausa", "egresado", "graduado", "retirado"];

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { AlumnoDetalle } from "@shared/academia-direccion";
+import { TituloParte } from "@/components/academia/direccion/graficos-alumno";
 import { buscarPersonas, elegirMentor, useAcompanados, type PersonaBuscada } from "@/components/academia/api";
 
 /**
@@ -63,11 +64,11 @@ export function MentorAlumno({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: bo
   };
 
   return (
-    <section className="glass-card p-5 space-y-3" data-testid="alumno-mentor">
+    <section className="glass-card p-3.5 sm:p-5 space-y-3" data-testid="alumno-mentor">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold flex items-center gap-2"><HeartHandshake className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Mentor</h2>
-          <p className="text-sm mt-1" data-testid="alumno-mentor-nombre">
+          <TituloParte icono={HeartHandshake}>Mentor</TituloParte>
+          <p className="text-sm" data-testid="alumno-mentor-nombre">
             {d.mentor ? <>Lo acompaña <strong>{d.mentor.nombre}</strong>.</> : "Todavía no tiene mentor."}
           </p>
           <p className="text-xs text-muted-foreground mt-1">El mentor ve su avance y si se detiene, sin notas ni datos de contacto.</p>

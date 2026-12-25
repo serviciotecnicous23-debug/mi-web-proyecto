@@ -4,13 +4,15 @@
 // estatus, país e iglesia. Pensado primero para el teléfono.
 import { useState } from "react";
 import { Link } from "wouter";
-import { AlertCircle, AlertTriangle, BookCheck, CheckCircle2, ChevronRight, ClipboardCheck, FileWarning, Inbox, Mail, MessageSquareWarning, PenLine, ScrollText, Users } from "lucide-react";
+import { AlertTriangle, BookCheck, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, FileWarning, Flame, HeartHandshake, Inbox, MessageSquareWarning, PenLine, ScrollText, Users, type LucideIcon } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import type { DireccionResumen } from "@shared/academia-direccion";
 import { plantillaParaAlertas } from "@shared/academia-mensajes";
 import { useContenido } from "@/components/academia/api";
-import { Barras, Indicador, ListaActividad, numero } from "@/components/academia/seguimiento";
-import { BarrasSemanas } from "@/components/academia/perfil-graficos";
+import { enHoras } from "@shared/academia-tabla";
+import { Barras, ListaActividad, numero } from "@/components/academia/seguimiento";
+import { SemanasEnChico } from "@/components/academia/perfil-graficos";
+import { FotoAlumno } from "@/components/academia/direccion/graficos-alumno";
 import { AprobarDeclaracion } from "@/components/academia/panel-aprobar";
 import type { VerMaterias } from "@/components/academia/panel-materias";
 
@@ -79,13 +81,10 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
           const Icono = t.icono;
           return (
             <li key={t.clave}>
-              <button type="button" onClick={t.accion} className="w-full glass-card border border-ac-pri/30 p-4 flex items-center gap-3 text-left min-h-[72px] hover:border-ac-pri transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco" data-testid={`tarea-${t.clave}`}>
-                <span className="rounded-full bg-ac-pri-suave p-2.5 shrink-0"><Icono className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /></span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold leading-snug">{t.titulo}</span>
-                  <span className="block text-sm text-muted-foreground mt-0.5">{t.detalle}</span>
-                </span>
-                <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />
+              <button type="button" onClick={t.accion} className="pa-tarea" data-testid={`tarea-${t.clave}`}>
+                <i aria-hidden="true"><Icono /></i>
+                <span><b>{t.titulo}</b><small>{t.detalle}</small></span>
+                <ChevronRight aria-hidden="true" />
               </button>
             </li>
           );
@@ -96,15 +95,26 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   );
 }
 
+/** Una cifra que se toca: su icono con color, el número, qué cuenta y una nota. */
+function Cuadro({ icono: Icono, s, etiqueta, valor, nota, alPulsar, ayuda, testId }: { icono: LucideIcon; s?: string; etiqueta: string; valor: number; nota: string; alPulsar: () => void; ayuda: string; testId: string }) {
+  return (
+    <button type="button" onClick={alPulsar} className="pa-cuadro" data-s={s} title={ayuda} aria-label={`${etiqueta}: ${numero(valor)}. ${ayuda}`} data-testid={testId}>
+      <i aria-hidden="true"><Icono /></i>
+      <span><b>{numero(valor)}</b><em className="not-italic">{etiqueta}</em></span>
+      <small>{nota}</small>
+    </button>
+  );
+}
+
 /** Las cuatro cifras: se tocan para ver su lista. */
 export function Cifras({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   const t = d.totales;
   return (
-    <div className="grid gap-3 grid-cols-2 lg:grid-cols-4" data-testid="direccion-indicadores">
-      <Indicador etiqueta="Alumnos" valor={t.inscritos} nota={`${numero(t.nuevosSemana)} nuevos esta semana`} alPulsar={() => irA("alumnos", { alumnos: {} })} ayuda="Ver la tabla de los alumnos" testId="indicador-inscritos" />
-      <Indicador etiqueta="Activos" valor={d.estatus.activo} nota={`${numero(d.estatus.pausa)} en pausa · ${numero(d.estatus.aspirante)} sin empezar`} alPulsar={() => irA("alumnos", { alumnos: { estatus: "activo" } })} ayuda="Ver solo a los alumnos activos" testId="indicador-activos" />
-      <Indicador etiqueta="Necesitan ayuda" valor={d.ayudaTotal ?? d.ayuda.length} nota={d.ayuda.length ? "con alertas para mirar" : "nadie, por ahora"} alPulsar={() => irA("alumnos", { alumnos: { conAlertas: true } })} ayuda="Ver a los alumnos con alertas" testId="indicador-ayuda" />
-      <Indicador etiqueta="Materias aprobadas" valor={t.aprobadas} nota={t.promedio != null ? `promedio ${t.promedio} · ${numero(t.lecciones)} lecciones` : `${numero(t.lecciones)} lecciones completadas`} alPulsar={() => irA("materias", { materias: "alumnos" })} ayuda="Ver las materias con sus alumnos" testId="indicador-aprobadas" />
+    <div className="pa-cuadros" data-testid="direccion-indicadores">
+      <Cuadro icono={Users} etiqueta="Alumnos" valor={t.inscritos} nota={t.nuevosSemana === 1 ? "1 nuevo esta semana" : `${numero(t.nuevosSemana)} nuevos esta semana`} alPulsar={() => irA("alumnos", { alumnos: {} })} ayuda="Ver la tabla de los alumnos" testId="indicador-inscritos" />
+      <Cuadro icono={Flame} s="al-dia" etiqueta="Activos" valor={d.estatus.activo} nota={d.estatus.pausa ? `${numero(d.estatus.pausa)} en pausa · ${numero(d.estatus.aspirante)} sin empezar` : `${numero(d.estatus.aspirante)} sin empezar`} alPulsar={() => irA("alumnos", { alumnos: { estatus: "activo" } })} ayuda="Ver solo a los alumnos activos" testId="indicador-activos" />
+      <Cuadro icono={HeartHandshake} s="atender" etiqueta="Necesitan ayuda" valor={d.ayudaTotal ?? d.ayuda.length} nota={d.ayuda.length ? "con alertas para mirar" : "nadie, por ahora"} alPulsar={() => irA("alumnos", { alumnos: { conAlertas: true } })} ayuda="Ver a los alumnos con alertas" testId="indicador-ayuda" />
+      <Cuadro icono={BookCheck} s="graduado" etiqueta="Aprobadas" valor={t.aprobadas} nota={t.promedio != null ? `materias · promedio ${t.promedio}` : "materias aprobadas"} alPulsar={() => irA("materias", { materias: "alumnos" })} ayuda={`Materias aprobadas; ${numero(t.lecciones)} lecciones completadas. Ver las materias con sus alumnos`} testId="indicador-aprobadas" />
     </div>
   );
 }
@@ -120,35 +130,32 @@ export function NecesitanAyuda({ d, irA, enlaceAlumno }: { d: DireccionResumen; 
       </div>
       <ul className="space-y-2">
         {d.ayuda.slice(0, 5).map((a) => (
-          <li key={a.userId} className="glass-card border border-transparent hover:border-ac-pri transition">
-            <Link href={enlaceAlumno(a.userId)} className="block p-4 pb-3">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">{a.nombre}</span>
-                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0 self-center" aria-hidden="true" />
-              </span>
-              <span className="block text-xs text-muted-foreground">{[a.matricula, a.iglesia].filter(Boolean).join(" · ")}</span>
-              <span className="mt-1.5 block space-y-0.5">
+          <li key={a.userId} className="pa pa-fila" data-s={a.alertas.some((x) => x.gravedad === "alta") ? "atender" : "mirar"}>
+            <Link href={enlaceAlumno(a.userId)} className="pa-toque" aria-label={`Ver el perfil de ${a.nombre}`} />
+            <div className="pa-pide">
+              <span className="pa-foto"><FotoAlumno nombre={a.nombre} foto={null} className="h-10 w-10 text-sm" /></span>
+              <span>
+                <span className="pa-nombre">{a.nombre}</span>
                 {a.alertas.map((x) => (
-                  <span key={x.clave} className="flex items-start gap-1.5 text-sm">
-                    {x.gravedad === "alta" ? <AlertTriangle className="w-4 h-4 mt-0.5 text-ac-mal-t shrink-0" aria-hidden="true" /> : <AlertCircle className="w-4 h-4 mt-0.5 text-ac-pri-texto shrink-0" aria-hidden="true" />}
+                  <span key={x.clave} className="pa-pide-porque" data-s={x.gravedad === "alta" ? "atender" : "mirar"}>
+                    {x.gravedad === "alta" ? <AlertTriangle aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
                     <span><span className="sr-only">{x.gravedad === "alta" ? "Atender pronto: " : "Para mirar: "}</span>{x.titulo}</span>
                   </span>
                 ))}
               </span>
-            </Link>
-            {/* (13-dic) escribirle desde aquí, con el mensaje típico que va con su alerta (Mensajes, con el alumno ya elegido) */}
-            {d.puede.mensajes && (
-              <div className="px-4 pb-3">
+              {/* (13-dic) escribirle desde aquí, con el mensaje típico que va con su alerta (Mensajes, con el alumno ya elegido) */}
+              {d.puede.mensajes && (
                 <button
                   type="button"
-                  className="h-10 px-3.5 rounded-full border border-ac-pri/30 text-sm font-medium text-ac-pri-texto inline-flex items-center gap-1.5 hover:bg-ac-pri-suave transition"
+                  className="pa-escribir"
                   onClick={() => irA("mensajes", { mensaje: { para: a.userId, plantilla: plantillaParaAlertas(a.alertas.map((x) => x.clave)) } })}
+                  aria-label={`Escribirle a ${a.nombre}`}
                   data-testid="ayuda-escribirle"
                 >
-                  <Mail className="w-4 h-4" aria-hidden="true" /> Escribirle
+                  Escribirle
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -161,11 +168,11 @@ export function Tendencias({ d }: { d: DireccionResumen }) {
   return (
     <section className="space-y-2" data-testid="direccion-tendencias">
       <h2 className="font-display text-xl font-bold">Las últimas 12 semanas</h2>
-      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-        <BarrasSemanas titulo="Lecciones completadas" semanas={d.tendencias} valor={(s) => s.lecciones} unidad={(n) => `${numero(n)} ${n === 1 ? "lección" : "lecciones"}`} compacto />
-        <BarrasSemanas titulo="Minutos de estudio" semanas={d.tendencias} valor={(s) => s.minutos} unidad={(n) => `${numero(n)} min`} compacto />
-        <BarrasSemanas titulo="Inscripciones" semanas={d.tendencias} valor={(s) => s.inscripciones} unidad={(n) => `${numero(n)} ${n === 1 ? "inscripción" : "inscripciones"}`} compacto />
-        <BarrasSemanas titulo="Materias aprobadas" semanas={d.tendencias} valor={(s) => s.aprobadas} unidad={(n) => `${numero(n)} ${n === 1 ? "materia" : "materias"}`} compacto />
+      <div className="pa-semanas">
+        <SemanasEnChico titulo="Lecciones" semanas={d.tendencias} valor={(s) => s.lecciones} unidad={numero} />
+        <SemanasEnChico titulo="Tiempo de estudio" semanas={d.tendencias} valor={(s) => s.minutos} unidad={(n) => (n >= 600 ? `${numero(Math.round(n / 60))} h` : enHoras(n))} />
+        <SemanasEnChico titulo="Inscripciones" semanas={d.tendencias} valor={(s) => s.inscripciones} unidad={numero} />
+        <SemanasEnChico titulo="Materias aprobadas" semanas={d.tendencias} valor={(s) => s.aprobadas} unidad={numero} />
       </div>
     </section>
   );

@@ -5,8 +5,13 @@ import { Link, useParams } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { revisaLoSuyo } from "@shared/academia-permisos";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Award, BookOpen, Brain, ClipboardList, History, LayoutDashboard, ListChecks, Lock, Mail, MessageSquareText, PenLine, ShieldOff, ShieldCheck, UserRound } from "lucide-react";
-import { usePerfilAlumno } from "@/components/academia/api-perfil";
+import {
+  AlertTriangle, Award, BookOpen, Brain, Cake, ChevronRight, Church, ClipboardList, Droplets, HandHeart, History, LayoutDashboard, ListChecks, Lock, Mail, MapPin, Megaphone, MessageSquareText, PenLine, Phone,
+  ShieldOff, ShieldCheck, Sprout, Target, Trophy, UserRound, type LucideIcon,
+} from "lucide-react";
+import { NOMBRE_SITUACION, situacionDe } from "@shared/academia-tabla";
+import { usePerfilAlumno, useVistazo } from "@/components/academia/api-perfil";
+import { FotoConAvance, Huecos, ICONO_SITUACION, TituloParte } from "@/components/academia/direccion/graficos-alumno";
 import { ActividadesPerfil, AprendizajePerfil, BitacoraPerfil, ResumenPerfil } from "@/components/academia/perfil-alumno";
 import { InformePorMateria } from "@/components/academia/informe-materia";
 import { Layout } from "@/components/layout";
@@ -26,7 +31,7 @@ import { useArea } from "@/components/academia/area";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
 import { Cargando } from "@/components/academia/ui";
-import { ChipEstatus, ListaActividad, NivelesYCertificados, fecha, hace } from "@/components/academia/seguimiento";
+import { ListaActividad, NivelesYCertificados, fecha, hace, numero } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
 
 const fechaNacimiento = (f: string) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -57,7 +62,7 @@ function CorregirNombre({ d }: { d: AlumnoDetalle }) {
   return (
     <div className="mt-4">
       {abierto ? (
-        <div className="rounded-xl border border-border p-3 space-y-2" data-testid="corregir-nombre">
+        <div className="pa-hueco space-y-2" data-testid="corregir-nombre">
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="text-sm">Nombres<Input value={nombres} onChange={(e) => setNombres(e.target.value)} className="mt-1 h-10 text-[16px]" /></label>
             <label className="text-sm">Apellidos<Input value={apellidos} onChange={(e) => setApellidos(e.target.value)} className="mt-1 h-10 text-[16px]" /></label>
@@ -99,8 +104,8 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
     }
   };
   return (
-    <section className="glass-card p-5" data-testid="alumno-documentos">
-      <h2 className="font-semibold flex items-center gap-2 mb-3"><Award className="w-4 h-4 text-ac-pri-texto" /> Documentos</h2>
+    <section className="glass-card p-3.5 sm:p-5" data-testid="alumno-documentos">
+      <TituloParte icono={Award} nota={d.certificados.length || undefined}>Documentos</TituloParte>
       {d.certificados.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no tiene certificados.</p>
       ) : (
@@ -120,7 +125,7 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
                 )}
               </div>
               {abierto === c.codigo && (
-                <div className="mt-2 rounded-xl border border-border p-3 space-y-2">
+                <div className="pa-hueco mt-2 space-y-2">
                   <label className="text-sm block">Motivo (queda registrado y lo ve el alumno)<Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} className="mt-1 text-[16px]" data-testid="documento-motivo" /></label>
                   <div className="flex gap-2">
                     <Button size="sm" className="fire-btn-primary" onClick={() => actuar(c.codigo, c.revocado ? "restaurar" : "revocar")} disabled={ocupado || motivo.trim().length < 8} data-testid="documento-confirmar">
@@ -146,7 +151,7 @@ function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloq
   const lista = q.data?.escritas ?? [];
   return (
     <section className="space-y-3" data-testid="alumno-escritas">
-      <h2 className="font-semibold flex items-center gap-2"><PenLine className="w-4 h-4 text-ac-pri-texto" /> Respuestas escritas</h2>
+      <TituloParte icono={PenLine} nota={lista.length || undefined}>Respuestas escritas</TituloParte>
       {lista.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no escribió en ningún examen.</p> : lista.map((it) => <TarjetaRevision key={it.id} item={it} puedeRevisar={!bloqueado} propia={propio} conAlumno={false} />)}
       {bloqueado && lista.length > 0 && <p className="text-xs text-muted-foreground">Son tus propias respuestas: las revisa la Administración.</p>}
     </section>
@@ -156,35 +161,39 @@ function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloq
 function Ficha({ d, bloqueado }: { d: AlumnoDetalle; bloqueado: boolean }) {
   const f = d.ficha;
   const a = d.fila;
-  const filas: [string, string][] = f
+  const filas: [LucideIcon, string, string][] = f
     ? [
-        ["Teléfono o WhatsApp", f.telefono],
-        ["Correo", a.correo ?? ""],
-        ["Fecha de nacimiento", f.nacimiento ? fechaNacimiento(f.nacimiento) : ""],
-        ["País y ciudad", [f.pais, f.ciudad].filter(Boolean).join(" · ")],
-        ["Iglesia", f.iglesiaNombre ?? f.iglesiaOtra],
-        ["Pastor o líder", f.pastor],
-        ["Tiempo en la fe", etiquetaDe(TIEMPO_FE, f.tiempoFe)],
-        ["Bautismo en agua", etiquetaDe(BAUTISMO, f.bautismo)],
-        ["Sirve en", f.ministerio],
-        ["Conoció la academia por", etiquetaDe(COMO_CONOCIO, f.comoConocio)],
-        ["Lo que espera aprender", f.espera],
+        [Phone, "Teléfono o WhatsApp", f.telefono],
+        [Mail, "Correo", a.correo ?? ""],
+        [Cake, "Fecha de nacimiento", f.nacimiento ? fechaNacimiento(f.nacimiento) : ""],
+        [MapPin, "País y ciudad", [f.pais, f.ciudad].filter(Boolean).join(" · ")],
+        [Church, "Iglesia", f.iglesiaNombre ?? f.iglesiaOtra],
+        [UserRound, "Pastor o líder", f.pastor],
+        [Sprout, "Tiempo en la fe", etiquetaDe(TIEMPO_FE, f.tiempoFe)],
+        [Droplets, "Bautismo en agua", etiquetaDe(BAUTISMO, f.bautismo)],
+        [HandHeart, "Sirve en", f.ministerio],
+        [Megaphone, "Conoció la academia por", etiquetaDe(COMO_CONOCIO, f.comoConocio)],
+        [Target, "Lo que espera aprender", f.espera],
       ]
     : [
-        ["País y ciudad", [a.pais, a.ciudad].filter(Boolean).join(" · ")],
-        ["Iglesia", a.iglesia],
+        [MapPin, "País y ciudad", [a.pais, a.ciudad].filter(Boolean).join(" · ")],
+        [Church, "Iglesia", a.iglesia],
       ];
+  // lo que dejó sin llenar va en una sola línea: un renglón vacío por dato no dice nada
+  const faltan = filas.filter(([, , v]) => !v).map(([, k]) => k.toLocaleLowerCase("es"));
   return (
-    <section className="glass-card p-5" data-testid="alumno-ficha">
-      <h2 className="font-semibold flex items-center gap-2 mb-3"><UserRound className="w-4 h-4 text-ac-pri-texto" /> Ficha de inscripción</h2>
-      <dl className="grid gap-3 sm:grid-cols-2 text-[15px]">
-        {filas.map(([k, v]) => (
-          <div key={k} className={k === "Lo que espera aprender" ? "sm:col-span-2" : ""}>
-            <dt className="text-xs text-muted-foreground">{k}</dt>
-            <dd className={v ? "whitespace-pre-line break-words" : "text-muted-foreground"}>{v || "—"}</dd>
+    <section className="glass-card p-3.5 sm:p-5" data-testid="alumno-ficha">
+      <TituloParte icono={ClipboardList}>Ficha de inscripción</TituloParte>
+      <dl className="pa-ficha -my-2">
+        {filas.filter(([, , v]) => v).map(([Icono, k, v]) => (
+          <div key={k} data-ancho={k === "Lo que espera aprender" ? "" : undefined}>
+            <Icono aria-hidden="true" />
+            <dt>{k}</dt>
+            <dd>{v}</dd>
           </div>
         ))}
       </dl>
+      {faltan.length > 0 && <p className="mt-4 text-sm text-muted-foreground">Sin anotar: {faltan.join(", ")}.</p>}
       {!f && <p className="text-xs text-muted-foreground mt-4 flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" /> Los datos de contacto los ven la Administración de la academia y la iglesia del alumno.</p>}
       {f && <p className="text-xs text-muted-foreground mt-4">Ficha actualizada el {fecha(f.actualizada)}.</p>}
       {d.puede.documentos && f && !bloqueado && <CorregirNombre d={d} />}
@@ -203,6 +212,8 @@ export default function AcademiaDireccionAlumno() {
   const { escribir: correo, ventana: ventanaCorreo } = useCorreoListo();
   const q = useDireccionAlumno(alumnoId);
   const perfil = usePerfilAlumno(alumnoId, !!q.data);
+  // lo mismo que pide su resumen (se comparte): de aquí salen su foto, su nivel, cómo va y su puntaje
+  const vistazo = useVistazo(q.data?.fila.userId);
   // (13-dic) con el nombre del alumno: así lo nombra también el «Volver» de la página siguiente (Mensajes, una materia)
   const tituloPerfil = area.base === "/admin/academia" ? "Perfil del alumno · Administración" : "Perfil del alumno";
   const nombreAlumno = q.data?.fila?.nombre?.trim();
@@ -245,49 +256,56 @@ export default function AcademiaDireccionAlumno() {
     { id: "seguimiento", texto: "Seguimiento", icono: ClipboardList },
     { id: "ficha", texto: "Ficha", icono: UserRound },
   ];
-  const cargando = <p className="text-muted-foreground">Preparando el perfil…</p>;
+  const cargando = <Huecos />;
+  const tabla = vistazo.data?.fila.tabla;
+  const nivel = tabla?.nivel ?? Math.min(d.niveles.length || 1, d.niveles.filter((n) => n.completado).length + 1);
+  const situacion = vistazo.data ? situacionDe(vistazo.data.fila) : null;
+  const IconoSituacion = situacion ? ICONO_SITUACION[situacion] : null;
+  const foto = d.ficha?.foto || tabla?.foto || null;
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-5">
+      <div className="pa pa-zona max-w-5xl mx-auto px-4 pt-4 sm:pt-6 pb-28 space-y-3.5 sm:space-y-5" data-nivel={nivel}>
         <Volver a={`${area.base}?tab=alumnos`} texto="Los alumnos" />
-        <header className="flex items-start gap-3 sm:gap-4">
-          {d.ficha?.foto && <img src={d.ficha.foto} alt={`Foto del carné de ${a.nombre}`} className="w-16 h-20 sm:w-20 sm:h-[100px] rounded-xl object-cover border border-ac-pri/30 shrink-0" data-testid="alumno-foto" />}
-          <div className="min-w-0">
-            <p className="data-label text-ac-pri-texto">Matrícula {a.matricula}</p>
-            <h1 className="titulo-academia text-2xl sm:text-4xl mt-1 leading-tight" data-testid="alumno-nombre">{a.nombre}</h1>
-            <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
-              <ChipEstatus e={a.estatus} />
-              <span className="text-muted-foreground">Última actividad {hace(a.ultima)}</span>
+        <header className="pa-cabeza pa-perfil">
+          <div className="flex items-center gap-3.5 sm:gap-5">
+            <span className="shrink-0" data-testid={foto ? "alumno-foto" : undefined}><FotoConAvance key={foto ?? "sin-foto"} nombre={a.nombre} foto={foto} pct={tabla?.nivelPct ?? 0} tam={76} claro /></span>
+            <div className="min-w-0 flex-1">
+              <h1 className="pa-cabeza-nombre" data-testid="alumno-nombre">{a.nombre}</h1>
+              <p className="pa-cabeza-dato">{[`Nivel ${nivel}`, a.matricula, a.pais, a.iglesia].filter(Boolean).join(" · ")}</p>
+              <span className="pa-cabeza-chips">
+                {situacion && IconoSituacion && <span data-s={situacion}><IconoSituacion aria-hidden="true" />{NOMBRE_SITUACION[situacion]}</span>}
+                {tabla && <span><Trophy aria-hidden="true" />{`${numero(tabla.puntaje)} ${tabla.puntaje === 1 ? "punto" : "puntos"}`}</span>}
+              </span>
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">{[a.iglesia, a.pais, `inscrito el ${fecha(a.desde)}`].filter(Boolean).join(" · ")}</p>
-            {d.puede.mensajes && !propio && (
-              <div className={`mt-3 grid max-w-sm gap-2 ${d.puede.correos ? "grid-cols-2" : ""}`}>
-                {d.puede.correos && (
-                  <Button className="fire-btn-primary h-11 gap-2 px-3" onClick={() => correo([a.userId])} data-testid="alumno-enviar-correo">
-                    <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
-                  </Button>
-                )}
-                <Button asChild variant={d.puede.correos ? "outline" : "default"} className={`h-11 gap-2 px-3 ${d.puede.correos ? "" : "fire-btn-primary"}`}>
-                  <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-testid="alumno-escribirle">
-                    <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
-                  </Link>
-                </Button>
-              </div>
-            )}
           </div>
+          <p className="pa-cabeza-dato">{`Inscrito el ${fecha(a.desde)} · última actividad ${hace(a.ultima)}`}</p>
+          {d.puede.mensajes && !propio && (
+            <div className="pa-cabeza-botones">
+              {d.puede.correos && (
+                <button type="button" data-principal="" onClick={() => correo([a.userId])} data-testid="alumno-enviar-correo">
+                  <Mail className="w-4 h-4" aria-hidden="true" /> Enviar correo
+                </button>
+              )}
+              <Link href={`${area.base}?tab=mensajes&para=${a.userId}`} data-principal={d.puede.correos ? undefined : ""} data-testid="alumno-escribirle">
+                <MessageSquareText className="w-4 h-4" aria-hidden="true" /> Mensaje
+              </Link>
+            </div>
+          )}
         </header>
 
         {propio && !bloqueado && (
-          <p className="rounded-xl border border-ac-info-b/50 bg-ac-info-f p-3 text-sm" data-testid="perfil-propio">
+          <p className="rounded-[17px] bg-ac-info-f p-3 text-sm text-ac-info-t" data-testid="perfil-propio">
             <span className="font-semibold">Es tu propio expediente.</span> <span>Como eres la Administración, puedes revisar y gestionar lo tuyo: cada cambio queda marcado en el historial.</span>
           </p>
         )}
 
         {altas.length > 0 && tab !== "resumen" && (
-          <button type="button" onClick={() => setTab("resumen")} className="w-full text-left glass-card p-3 border border-ac-mal-b/60 text-sm flex items-center gap-2" data-testid="perfil-aviso-alertas">
-            <AlertTriangle className="w-4 h-4 text-ac-mal-t shrink-0" aria-hidden="true" />
-            <span className="flex-1">{altas.map((x) => x.titulo).join(" · ")}</span>
-            <span className="font-medium">Ver</span>
+          <button type="button" onClick={() => setTab("resumen")} className="pa-avisos w-full text-left" data-testid="perfil-aviso-alertas">
+            <div data-tono="atender" style={{ alignItems: "center" }}>
+              <AlertTriangle aria-hidden="true" />
+              <span className="min-w-0 flex-1"><b>{altas.map((x) => x.titulo).join(" · ")}</b></span>
+              <span className="inline-flex shrink-0 items-center text-sm font-bold">Ver <ChevronRight aria-hidden="true" /></span>
+            </div>
           </button>
         )}
 
@@ -320,18 +338,18 @@ export default function AcademiaDireccionAlumno() {
           {tab === "aprendizaje" && (perfil.data ? <AprendizajePerfil p={perfil.data} /> : cargando)}
           {tab === "actividades" && (perfil.data ? <ActividadesPerfil p={perfil.data} /> : cargando)}
           {tab === "seguimiento" && (
-            <div className="space-y-5">
+            <div className="space-y-3 sm:space-y-4">
               {perfil.data?.puede.seguimiento && !propio && <BitacoraPerfil p={perfil.data} alumnoId={a.userId} nombre={a.nombre.split(" ")[0]} />}
               {gestiona && <HerramientasAlumno d={d} alGestionar={(m) => { setMateriaGestion(m); setTab("informe"); }} />}
               <MentorAlumno d={d} bloqueado={bloqueado} />
-              <section className="glass-card p-4 sm:p-5">
-                <h2 className="font-semibold flex items-center gap-2 mb-3"><History className="w-4 h-4 text-ac-pri-texto" aria-hidden="true" /> Su actividad</h2>
+              <section className="glass-card p-3.5 sm:p-5">
+                <TituloParte icono={History}>Su actividad</TituloParte>
                 <ListaActividad items={d.actividad} />
               </section>
             </div>
           )}
           {tab === "ficha" && (
-            <div className="space-y-5">
+            <div className="space-y-3 sm:space-y-4">
               <Ficha d={d} bloqueado={bloqueado} />
               <VitrinaInsignias insignias={insigniasDe(d.materias)} propio={propio} />
               <NivelesYCertificados d={d} sinCertificados={d.puede.documentos && !bloqueado} />
