@@ -474,6 +474,25 @@ export function loQueAbre3D(logro: string, rango: number): string[] {
   return [...PRENDAS_3D.filter((p) => igual(p.req)).map((p) => p.id), ...GESTOS_3D.filter((g) => igual(g.req)).map((g) => `gesto:${g.id}`)];
 }
 
+/** De la colección clásica, lo que también se ve hoy: en la ilustración del alumno o junto a su foto. */
+const SE_VE_HOY: ReadonlySet<string> = new Set(["piernas", "pies", "pecho", "marco", "titulo"]);
+const UNIDAD_DE: Record<string, string> = { lector: "lecciones", materias: "materias", niveles: "niveles" };
+
+/**
+ * Lo que abre un rango (o un especial), con su nombre para mostrarlo (25-dic): primero los trajes y accesorios de la
+ * ilustración y lo que se ve en ella; al final, con `coleccion`, lo que solo se prueba en «Mi colección».
+ */
+export function premiosDeLogro(logro: string, rango: number, base?: Base): { id: string; nombre: string; coleccion: boolean }[] {
+  const meta = familiaLogro(logro)?.metas[rango - 1];
+  const nuevos = COLECCION.filter(
+    (p) => p.meta > 0 && (p.alternativas?.some((a) => a.logro === logro && a.rango === rango) || (p.unidad === UNIDAD_DE[logro] && p.meta === meta)),
+  ).map((p) => ({ id: p.id, nombre: p.tipo === "traje" ? `Traje: ${p.nombre}` : p.nombre, coleccion: false }));
+  const clasicos = loQueAbre3D(logro, rango)
+    .map((id) => ({ id, nombre: nombrePrenda(id, base), coleccion: !SE_VE_HOY.has(prenda3D(id)?.ranura ?? "") }))
+    .filter((x) => x.nombre);
+  return [...nuevos, ...clasicos.filter((x) => !x.coleccion), ...clasicos.filter((x) => x.coleccion)];
+}
+
 /**
  * Un aspecto válido con lo que llega (de la base o del teléfono), o null si todavía no eligió hombre o mujer.
  * Lo desconocido vuelve a lo de siempre y, si se sabe lo que tiene abierto, una prenda cerrada también.

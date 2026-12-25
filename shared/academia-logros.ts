@@ -38,37 +38,40 @@ export type FamiliaLogro = {
   meta: (n: number) => string;
   /** Para mostrar el número (los minutos se muestran en horas). */
   escala?: number;
+  /** Lo que falta para el rango siguiente, en una frase: si es uno solo y si son varios. */
+  falta: readonly [string, (n: number) => string];
 };
 
 const horas = (min: number) => Math.round((min / 60) * 10) / 10;
 
 export const FAMILIAS_LOGRO: readonly FamiliaLogro[] = [
   // ---- tu constancia
-  { id: "constancia", grupo: "constancia", nombre: "Racha de fuego", icono: "Flame", metas: [3, 7, 14, 30, 100], meta: (n) => `Estudia ${n} días seguidos` },
-  { id: "dias", grupo: "constancia", nombre: "Fiel en lo poco", icono: "CalendarCheck", metas: [5, 15, 40, 100, 250], meta: (n) => `Practica en ${n} días distintos` },
+  { id: "constancia", grupo: "constancia", nombre: "Racha de fuego", icono: "Flame", metas: [3, 7, 14, 30, 100], meta: (n) => `Estudia ${n} días seguidos`, falta: ["Te falta 1 día seguido", (n) => `Te faltan ${n} días seguidos`] },
+  { id: "dias", grupo: "constancia", nombre: "Fiel en lo poco", icono: "CalendarCheck", metas: [5, 15, 40, 100, 250], meta: (n) => `Practica en ${n} días distintos`, falta: ["Te falta 1 día de práctica", (n) => `Te faltan ${n} días de práctica`] },
   {
     id: "tiempo", grupo: "constancia", nombre: "Horas de estudio", icono: "Hourglass", metas: [60, 300, 900, 2400, 6000], escala: 60,
     meta: (n) => (n === 60 ? "Suma 1 hora de estudio" : `Suma ${horas(n)} horas de estudio`),
+    falta: ["Te falta 1 hora de estudio", (n) => `Te faltan ${n} horas de estudio`],
   },
   // ---- tu práctica
-  { id: "practicas", grupo: "practica", nombre: "Practicante", icono: "Target", metas: [5, 25, 75, 200, 500], meta: (n) => `Termina ${n} prácticas` },
-  { id: "perfectas", grupo: "practica", nombre: "Sin una falla", icono: "BadgeCheck", metas: [1, 5, 20, 50, 150], meta: (n) => (n === 1 ? "Saca 100 en una práctica" : `Saca 100 en ${n} prácticas`) },
-  { id: "estrellas", grupo: "practica", nombre: "Coleccionista de estrellas", icono: "Star", metas: [10, 50, 150, 400, 1000], meta: (n) => `Junta ${n} estrellas en tus lecciones` },
-  { id: "explorador", grupo: "practica", nombre: "Explorador", icono: "Compass", metas: [3, 6, 10, 15, 20], meta: (n) => `Juega ${n} formas distintas de practicar` },
-  { id: "explica", grupo: "practica", nombre: "Lo sabe explicar", icono: "MessageSquareText", metas: [5, 15, 50, 120, 300], meta: (n) => `Explica con tus palabras ${n} veces con 80 o más` },
+  { id: "practicas", grupo: "practica", nombre: "Practicante", icono: "Target", metas: [5, 25, 75, 200, 500], meta: (n) => `Termina ${n} prácticas`, falta: ["Te falta 1 práctica", (n) => `Te faltan ${n} prácticas`] },
+  { id: "perfectas", grupo: "practica", nombre: "Sin una falla", icono: "BadgeCheck", metas: [1, 5, 20, 50, 150], meta: (n) => (n === 1 ? "Saca 100 en una práctica" : `Saca 100 en ${n} prácticas`), falta: ["Te falta 1 práctica con 100", (n) => `Te faltan ${n} prácticas con 100`] },
+  { id: "estrellas", grupo: "practica", nombre: "Coleccionista de estrellas", icono: "Star", metas: [10, 50, 150, 400, 1000], meta: (n) => `Junta ${n} estrellas en tus lecciones`, falta: ["Te falta 1 estrella", (n) => `Te faltan ${n} estrellas`] },
+  { id: "explorador", grupo: "practica", nombre: "Explorador", icono: "Compass", metas: [3, 6, 10, 15, 20], meta: (n) => `Juega ${n} formas distintas de practicar`, falta: ["Te falta 1 forma de practicar", (n) => `Te faltan ${n} formas de practicar`] },
+  { id: "explica", grupo: "practica", nombre: "Lo sabe explicar", icono: "MessageSquareText", metas: [5, 15, 50, 120, 300], meta: (n) => `Explica con tus palabras ${n} veces con 80 o más`, falta: ["Te falta 1 explicación con 80 o más", (n) => `Te faltan ${n} explicaciones con 80 o más`] },
   // ---- tu dominio
-  { id: "reto", grupo: "dominio", nombre: "Reto de dominio", icono: "Crown", metas: [1, 5, 15, 40, 100], meta: (n) => (n === 1 ? "Supera un reto de dominio con 90 o más" : `Supera ${n} retos de dominio con 90 o más`) },
-  { id: "firmes", grupo: "dominio", nombre: "Memoria firme", icono: "Brain", metas: [3, 15, 50, 150, 350], meta: (n) => `Domina ${n} lecciones: 80 o más en su práctica` },
-  { id: "misiones", grupo: "dominio", nombre: "Misión cumplida", icono: "Flag", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Saca 80 o más en la práctica final de una materia" : `Saca 80 o más en la práctica final de ${n} materias`) },
-  { id: "dominadas", grupo: "dominio", nombre: "Materias dominadas", icono: "Mountain", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Domina una materia: todas sus lecciones con 2 estrellas" : `Domina ${n} materias: todas sus lecciones con 2 estrellas`) },
+  { id: "reto", grupo: "dominio", nombre: "Reto de dominio", icono: "Crown", metas: [1, 5, 15, 40, 100], meta: (n) => (n === 1 ? "Supera un reto de dominio con 90 o más" : `Supera ${n} retos de dominio con 90 o más`), falta: ["Te falta 1 reto de dominio con 90 o más", (n) => `Te faltan ${n} retos de dominio con 90 o más`] },
+  { id: "firmes", grupo: "dominio", nombre: "Memoria firme", icono: "Brain", metas: [3, 15, 50, 150, 350], meta: (n) => `Domina ${n} lecciones: 80 o más en su práctica`, falta: ["Te falta 1 lección con 80 o más en su práctica", (n) => `Te faltan ${n} lecciones con 80 o más en su práctica`] },
+  { id: "misiones", grupo: "dominio", nombre: "Misión cumplida", icono: "Flag", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Saca 80 o más en la práctica final de una materia" : `Saca 80 o más en la práctica final de ${n} materias`), falta: ["Te falta 1 práctica final con 80 o más", (n) => `Te faltan ${n} prácticas finales con 80 o más`] },
+  { id: "dominadas", grupo: "dominio", nombre: "Materias dominadas", icono: "Mountain", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Domina una materia: todas sus lecciones con 2 estrellas" : `Domina ${n} materias: todas sus lecciones con 2 estrellas`), falta: ["Te falta 1 materia con 2 estrellas en todas sus lecciones", (n) => `Te faltan ${n} materias con 2 estrellas en todas sus lecciones`] },
   // ---- tu avance
-  { id: "lector", grupo: "avance", nombre: "Lector", icono: "BookOpen", metas: [5, 25, 75, 200, 400], meta: (n) => `Termina ${n} lecciones` },
-  { id: "materias", grupo: "avance", nombre: "Materias aprobadas", icono: "GraduationCap", metas: [1, 5, 10, 25, 50], meta: (n) => (n === 1 ? "Aprueba tu primera materia" : `Aprueba ${n} materias`) },
-  { id: "excelencia", grupo: "avance", nombre: "Excelencia", icono: "Medal", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Saca medalla de oro (95 o más) en una materia" : `Saca medalla de oro (95 o más) en ${n} materias`) },
-  { id: "niveles", grupo: "avance", nombre: "Peldaños", icono: "Footprints", metas: [1, 2, 3, 4, 5], meta: (n) => (n === 1 ? "Completa tu primer nivel" : `Completa ${n} niveles`) },
+  { id: "lector", grupo: "avance", nombre: "Lector", icono: "BookOpen", metas: [5, 25, 75, 200, 400], meta: (n) => `Termina ${n} lecciones`, falta: ["Te falta 1 lección", (n) => `Te faltan ${n} lecciones`] },
+  { id: "materias", grupo: "avance", nombre: "Materias aprobadas", icono: "GraduationCap", metas: [1, 5, 10, 25, 50], meta: (n) => (n === 1 ? "Aprueba tu primera materia" : `Aprueba ${n} materias`), falta: ["Te falta 1 materia", (n) => `Te faltan ${n} materias`] },
+  { id: "excelencia", grupo: "avance", nombre: "Excelencia", icono: "Medal", metas: [1, 3, 6, 12, 25], meta: (n) => (n === 1 ? "Saca medalla de oro (95 o más) en una materia" : `Saca medalla de oro (95 o más) en ${n} materias`), falta: ["Te falta 1 medalla de oro", (n) => `Te faltan ${n} medallas de oro`] },
+  { id: "niveles", grupo: "avance", nombre: "Peldaños", icono: "Footprints", metas: [1, 2, 3, 4, 5], meta: (n) => (n === 1 ? "Completa tu primer nivel" : `Completa ${n} niveles`), falta: ["Te falta 1 nivel", (n) => `Te faltan ${n} niveles`] },
 ];
 
-export type EspecialLogro = { id: string; nombre: string; icono: string; detalle: string };
+export type EspecialLogro = { id: string; nombre: string; icono: string; detalle: string; /** Cómo se gana (mientras no lo tiene). */ como: string };
 
 /** «Al día»: la práctica hecha en todas las lecciones terminadas, desde que tiene estas. */
 export const AL_DIA_DESDE = 3;
@@ -79,13 +82,13 @@ export const ERRORES_CON_TUTOR = 10;
 
 /** Los especiales: se ganan una vez. (24-dic: los del día y los de los juegos, ahora con lo que cuenta en la nota.) */
 export const ESPECIALES_LOGRO: readonly EspecialLogro[] = [
-  { id: "primera", nombre: "Primer paso", icono: "Sprout", detalle: "Terminaste tu primera práctica." },
-  { id: "aldia", nombre: "Al día", icono: "CircleCheck", detalle: "Hiciste la práctica de todas las lecciones que terminaste." },
-  { id: "volviste", nombre: "¡Volviste!", icono: "Heart", detalle: "Volviste a practicar después de una semana o más sin hacerlo." },
-  { id: "gracia", nombre: "Segunda oportunidad", icono: "ShieldCheck", detalle: "Tu día de gracia salvó tu racha." },
-  { id: "maestria", nombre: "Maestría", icono: "Gem", detalle: "Sacaste 100 en un reto de dominio." },
-  { id: "carrera", nombre: "Luz veloz", icono: "Timer", detalle: "Terminaste dos lecciones con su práctica en un mismo día." },
-  { id: "llamas", nombre: "Llama que no se apaga", icono: "Zap", detalle: "Corregiste 10 errores con tu tutor." },
+  { id: "primera", nombre: "Primer paso", icono: "Sprout", detalle: "Terminaste tu primera práctica.", como: "Termina tu primera práctica." },
+  { id: "aldia", nombre: "Al día", icono: "CircleCheck", detalle: "Hiciste la práctica de todas las lecciones que terminaste.", como: "Ten hecha la práctica de todas las lecciones que terminaste, desde 3 lecciones." },
+  { id: "volviste", nombre: "¡Volviste!", icono: "Heart", detalle: "Volviste a practicar después de una semana o más sin hacerlo.", como: "Es para quien vuelve a practicar después de una semana o más." },
+  { id: "gracia", nombre: "Segunda oportunidad", icono: "ShieldCheck", detalle: "Tu día de gracia salvó tu racha.", como: "Lo ganas cuando tu día de gracia salva tu racha." },
+  { id: "maestria", nombre: "Maestría", icono: "Gem", detalle: "Sacaste 100 en un reto de dominio.", como: "Saca 100 en un reto de dominio." },
+  { id: "carrera", nombre: "Luz veloz", icono: "Timer", detalle: "Terminaste dos lecciones con su práctica en un mismo día.", como: "Termina dos lecciones con su práctica en un mismo día." },
+  { id: "llamas", nombre: "Llama que no se apaga", icono: "Zap", detalle: "Corregiste 10 errores con tu tutor.", como: "Corrige 10 errores con tu tutor." },
 ];
 
 export const familiaLogro = (id: string) => FAMILIAS_LOGRO.find((f) => f.id === id) ?? null;
@@ -109,6 +112,18 @@ export function siguienteDe(f: FamiliaLogro, rango: number, valor: number): { me
 
 /** El número para mostrar (los minutos en horas enteras). */
 export const mostrarValor = (f: FamiliaLogro, v: number) => (f.escala ? Math.floor(v / f.escala) : v);
+
+/** Lo que falta para el rango siguiente, en palabras («Te faltan 2 lecciones»); null si ya tiene el último. */
+export function loQueFalta(f: FamiliaLogro, rango: number, valor: number): string | null {
+  const s = siguienteDe(f, rango, valor);
+  if (!s) return null;
+  // (los minutos que faltan, en horas hacia arriba: «1 hora» y no «0 horas» cuando quedan 20 minutos)
+  const n = Math.max(1, Math.ceil((s.meta - (Number(valor) || 0)) / (f.escala ?? 1)));
+  return n === 1 ? f.falta[0] : f.falta[1](n);
+}
+
+/** Todo lo que se puede ganar: cinco rangos por logro y los especiales. */
+export const TOTAL_LOGROS = FAMILIAS_LOGRO.length * RANGOS_LOGRO.length + ESPECIALES_LOGRO.length;
 
 // ---------------------------------------------------------------- lo que el servidor manda
 
@@ -138,7 +153,8 @@ export type VitrinaLogro = { id: string; rango: number };
 
 export type RespuestaLogros = {
   familias: EstadoFamilia[];
-  especiales: { id: string; at: string | null }[];
+  /** (25-dic) `lleva` de `de`: por dónde va en los que se pueden contar, mientras no lo tiene. */
+  especiales: { id: string; at: string | null; lleva?: number; de?: number }[];
   fuego: { n: number; nombre: string; puntos: number };
   personaje: Personaje;
   /** (8-dic) Si el personaje se viste solo con lo que gana (mientras el alumno no lo vista a mano). */
@@ -401,4 +417,18 @@ export function loQueViene(familias: readonly EstadoFamilia[], cuantas = 3): { i
     .filter((x): x is { id: string; rango: number; meta: number; pct: number } => !!x && x.pct < 1)
     .sort((a, b) => b.pct - a.pct || a.rango - b.rango)
     .slice(0, cuantas);
+}
+
+/**
+ * Lo que está más cerca de ganarse (25-dic), para decirle al alumno qué hacer: a quien empieza, su primera práctica;
+ * después, los rangos y los especiales que se cuentan, el más avanzado primero.
+ */
+export function masCerca(r: Pick<RespuestaLogros, "familias" | "especiales">, cuantos = 3): { id: string; rango: number; pct: number }[] {
+  const primera = r.especiales.find((e) => e.id === "primera");
+  const especiales = r.especiales
+    .filter((e) => !e.at && e.de)
+    .map((e) => ({ id: `esp:${e.id}`, rango: 1, pct: Math.min(1, (e.lleva ?? 0) / (e.de ?? 1)) }))
+    .filter((e) => e.pct > 0 && e.pct < 1);
+  const lista = [...loQueViene(r.familias, cuantos).map(({ id, rango, pct }) => ({ id, rango, pct })), ...especiales].sort((a, b) => b.pct - a.pct);
+  return [...(primera && !primera.at ? [{ id: "esp:primera", rango: 1, pct: 0 }] : []), ...lista].slice(0, cuantos);
 }

@@ -2145,10 +2145,6 @@ html[data-zona="academia"] .glass-card::before {
   100% { transform: translate3d(var(--av-dx, 12px), -170px, 0) scale(0.35); opacity: 0; }
 }
 
-/* El anillo de fuego alrededor de la foto del alumno: un degradado cónico que gira. */
-.av-anillo { background: conic-gradient(from 0deg, #fbbf24, #f97316, #dc2626, #f97316, #fbbf24); animation: av-gira 7s linear infinite; }
-@keyframes av-gira { to { transform: rotate(360deg); } }
-
 /* La llama de la racha titila. */
 .av-titila { transform-origin: 50% 90%; animation: av-titila 1.6s ease-in-out infinite; }
 @keyframes av-titila {
@@ -2192,7 +2188,7 @@ html[data-zona="academia"] .fire-btn-primary.av-destello-solo::after { animation
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .av-llama, .av-nucleo, .av-brillo, .av-aurora, .av-anillo, .av-titila, .av-barra::after,
+  .av-llama, .av-nucleo, .av-brillo, .av-aurora, .av-titila, .av-barra::after,
   html[data-zona="academia"] .fire-btn-primary::after { animation: none !important; }
   .av-chispa, .av-brasa { animation: none !important; opacity: 0; }
 }

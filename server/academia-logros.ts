@@ -58,7 +58,7 @@ ON CONFLICT DO NOTHING;
 // (los niveles de fuego que abren piezas del personaje, 2D o 3D, se guardan como «fuego» con su número)
 const FUEGO_CON_PIEZAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => piezasDelFuego(n).length > 0 || loQueAbre3D("fuego", n).length > 0);
 
-type Metricas = { valores: Record<string, number>; especiales: string[]; puntos: number };
+type Metricas = { valores: Record<string, number>; especiales: string[]; puntos: number; /** Por dónde va en los especiales que se cuentan. */ caminos: Record<string, [number, number]> };
 
 /** El día de Texas (la sede) de una fecha de la base. */
 const DIA = (c: string) => `((${c} AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago')::date`;
@@ -149,7 +149,12 @@ async function metricasDe(userId: number): Promise<Metricas> {
   if (n("retos100") >= 1) especiales.push("maestria");
   if (n("en_un_dia") >= LECCIONES_EN_UN_DIA) especiales.push("carrera");
   if (n("corregidos") >= ERRORES_CON_TUTOR) especiales.push("llamas");
-  return { valores, especiales, puntos: n("puntos") };
+  const conPractica = Math.max(0, lecciones.length - n("sin_practica"));
+  const caminos: Record<string, [number, number]> = {
+    aldia: [conPractica, Math.max(AL_DIA_DESDE, lecciones.length)],
+    llamas: [Math.min(n("corregidos"), ERRORES_CON_TUTOR), ERRORES_CON_TUTOR],
+  };
+  return { valores, especiales, puntos: n("puntos"), caminos };
 }
 
 type Fila = { logro: string; rango: number; ganado_at: Date | string; visto_at: Date | string | null; inicial: boolean };
@@ -230,7 +235,8 @@ export async function revisarLogros(userId: number): Promise<RespuestaLogros> {
     familias: FAMILIAS_LOGRO.map((f) => ({ id: f.id, valor: m.valores[f.id] ?? 0, rango: abiertos.rangos[f.id] ?? 0, ganados: ganadosDe(f.id) })),
     especiales: ESPECIALES_LOGRO.map((e) => {
       const f = filas.find((x) => x.logro === `esp:${e.id}`);
-      return { id: e.id, at: f ? iso(f.ganado_at) : null };
+      const c = m.caminos[e.id];
+      return { id: e.id, at: f ? iso(f.ganado_at) : null, ...(!f && c ? { lleva: c[0], de: c[1] } : {}) };
     }),
     fuego: { n: nivel.n, nombre: nivel.nombre, puntos: m.puntos },
     personaje: personajeQueSeVe(pj[0]?.piezas, abiertos),

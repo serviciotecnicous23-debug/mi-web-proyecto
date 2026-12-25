@@ -1,0 +1,110 @@
+/* «Mis logros» (25-dic-2026): cada logro es una medalla con su avance alrededor; lo de adentro sale en su ventana. Usa el
+   lenguaje de las páginas del alumno (salon.css); aquí va solo lo propio de los logros. */
+.lo-yo{display:flex;align-items:stretch;gap:14px;padding:14px 15px 13px 14px}
+.lo-figura{position:relative;display:flex;align-items:flex-end;justify-content:center;flex:0 0 118px;min-height:190px;overflow:hidden;border-radius:22px;background:linear-gradient(#ffffff38,#ffffff12)}
+.lo-mitad{display:flex;justify-content:center;flex:1 1 0;min-width:0;overflow:hidden}
+.lo-mitad>*{flex:none}
+.lo-dice{display:flex;flex:1;min-width:0;flex-direction:column}
+.lo-total{display:flex;align-items:baseline;gap:6px;margin-top:5px;font:650 14px/1.2 var(--sa-ui);color:#ffffffe0}
+.lo-total b{font:900 33px/1 var(--sa-tit);letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+.lo-barra{display:block;height:8px;overflow:hidden;border-radius:9px;background:#ffffff38}
+.lo-barra>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--oro-1),#ffb02e)}
+.lo-total+.lo-barra{margin-top:8px}
+.lo-fuego{display:flex;align-items:center;gap:9px;margin-block:12px}
+.lo-fuego>span{flex:1;min-width:0}
+.lo-fuego strong{display:block;font:800 14.5px/1.2 var(--sa-tit)}
+.lo-fuego small{display:block;margin-top:5px;color:#ffffffd9;font:600 12px/1.3 var(--sa-ui)}
+.lo-fuego .lo-barra{height:6px;margin-top:5px}
+.lo-dice>.sa-boton{margin-top:auto}
+.lo-vitrina{margin:0 9px 9px;padding:11px 10px 10px 13px;border-radius:20px;background:#ffffff1f}
+.lo-vitrina-dice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lo-vitrina-dice h2{font:800 15px/1.25 var(--sa-tit)}
+.lo-vitrina-dice p{color:#ffffffd1;font:550 12px/1.35 var(--sa-ui)}
+.lo-vitrina-dice button{flex:none;min-height:40px;padding:6px 14px;border-radius:99px;background:#ffffff2e;color:#fff;font:750 13px/1.2 var(--sa-tit)}
+.lo-estante{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+.lo-puesto{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:94px;padding:9px 4px 7px;border-radius:16px;background:#ffffff1f;color:#fff;font:650 11.5px/1.25 var(--sa-ui);text-align:center;text-wrap:balance;transition:scale .15s}
+.lo-puesto:active{scale:.96}
+.lo-puesto[data-libre]{justify-content:center;border:1.5px dashed #ffffff73;background:none;color:#ffffffd9}
+.lo-puesto[data-libre] svg{width:20px;height:20px}
+
+/* la medalla con su avance alrededor */
+.lo-aro{display:inline-flex}
+.lo-aro .sa-aro .sa-aro-pista{stroke:color-mix(in oklab,#f0a01e 20%,var(--ac-sup-2))}
+.lo-pildora{display:inline-flex;align-items:center;min-height:21px;padding:2px 9px;border-radius:99px;font:750 11.5px/1.3 var(--sa-ui);background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.lo-pildora[data-rango='1']{background:#c27a3c26;color:#7b4519}
+.lo-pildora[data-rango='2']{background:#8794b033;color:#3d4a63}
+.lo-pildora[data-rango='3']{background:#ffc42440;color:#7a4b00}
+.lo-pildora[data-rango='4']{background:#358fff2b;color:#1d4696}
+.lo-pildora[data-rango='5']{background:linear-gradient(100deg,#ffb02e,#ff7a2b);color:#3a1200}
+.dark .lo-pildora[data-rango='1']{color:#f3c793}
+.dark .lo-pildora[data-rango='2']{color:#dbe4f2}
+.dark .lo-pildora[data-rango='3']{color:#ffdc85}
+.dark .lo-pildora[data-rango='4']{color:#b6d3ff}
+
+/* lo que está más cerca */
+.lo-cerca>li+li{border-top:1px solid var(--sa-raya)}
+.lo-fila{display:flex;align-items:center;gap:13px;width:100%;min-height:86px;padding:13px 15px;text-align:left;-webkit-tap-highlight-color:transparent}
+.lo-fila>span:nth-child(2){flex:1;min-width:0}
+.lo-fila>svg{width:18px;height:18px;flex:none;color:var(--ac-tenue)}
+.lo-fila strong{display:block;font:750 15.5px/1.25 var(--sa-tit)}
+.lo-fila b{display:block;margin-top:3px;color:var(--ac-texto);font:600 13.5px/1.35 var(--sa-ui)}
+.lo-premio{display:flex;align-items:flex-start;gap:5px;margin-top:4px;color:var(--ac-casi-t);font:650 12.5px/1.35 var(--sa-ui)}
+.lo-premio svg{width:14px;height:14px;flex:none;margin-top:1px}
+.lo-cerca>li:first-child>.sa-boton{display:flex;margin:-1px 15px 15px}
+
+/* las medallas de cada grupo */
+.lo-lema{margin:-9px 2px 11px;color:var(--ac-texto-2);font:550 13.5px/1.4 var(--sa-ui)}
+.lo-rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.lo-logro{display:flex;width:100%;height:100%;flex-direction:column;align-items:center;gap:7px;padding:12px 5px 11px;border-radius:22px;background:var(--ac-sup);box-shadow:var(--sa-sombra);text-align:center;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.lo-logro:active{transform:scale(.96)}
+.lo-logro strong{display:grid;place-items:center;min-height:2.36em;font:750 13px/1.18 var(--sa-tit);text-wrap:balance;overflow-wrap:anywhere}
+.lo-logro .lo-pildora{margin-top:auto}
+.lo-logro[data-rango='0']{background:color-mix(in oklab,var(--ac-sup) 62%,transparent)}
+.lo-logro[data-rango='0'] strong{color:var(--ac-texto-2)}
+
+/* dentro de la ventana */
+.lo-v-sigue{display:flex;align-items:center;gap:15px;padding:14px;border-radius:20px;background:var(--ac-sup-2)}
+.lo-v-sigue>div{flex:1;min-width:0}
+.lo-v-sigue strong{display:block;font:800 16.5px/1.25 var(--sa-tit);text-wrap:balance}
+.lo-v-sigue p{margin-top:3px;color:var(--ac-texto-2);font:600 13.5px/1.4 var(--sa-ui)}
+.lo-v-acciones{display:flex;flex-wrap:wrap;gap:9px;margin-top:11px}
+.lo-v-acciones>.sa-boton{flex:1 1 150px;min-height:46px}
+.lo-rangos{position:relative;margin-top:20px}
+.lo-rangos>li{position:relative;display:flex;align-items:flex-start;gap:13px;padding-bottom:17px}
+.lo-rangos>li:last-child{padding-bottom:0}
+.lo-rangos>li:not(:last-child)::before{content:'';position:absolute;left:20px;top:42px;bottom:-1px;width:3px;margin-left:-1.5px;border-radius:9px;background:var(--ac-sup-2)}
+.lo-rangos>li[data-si]:not(:last-child)::before{background:linear-gradient(#ffc424,#ff9a30)}
+.lo-rangos>li>div{flex:1;min-width:0;padding-top:2px}
+.lo-rangos h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 10px;font:750 15px/1.3 var(--sa-tit)}
+.lo-rangos h3 small{color:var(--ac-texto-2);font:600 12.5px/1.3 var(--sa-ui)}
+.lo-rangos p{color:var(--ac-texto-2);font:500 14px/1.42 var(--sa-ui)}
+.lo-premios{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lo-leyenda{margin-top:18px;color:var(--ac-texto-2);font:500 12.5px/1.45 var(--sa-ui)}
+
+/* elegir la vitrina */
+.lo-elegir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.lo-elegir button{position:relative;display:flex;width:100%;height:100%;flex-direction:column;align-items:center;gap:6px;padding:12px 5px 10px;border-radius:20px;background:var(--ac-sup-2);font:650 12px/1.25 var(--sa-ui);text-align:center;text-wrap:balance;transition:transform .15s}
+.lo-elegir button:active:not(:disabled){transform:scale(.96)}
+.lo-elegir button[aria-pressed='true']{background:var(--ac-casi-f);box-shadow:inset 0 0 0 2.5px #f0a01e}
+.lo-elegir button:disabled{opacity:.5}
+.lo-elegir i{position:absolute;right:7px;top:7px;display:grid;place-items:center;width:24px;height:24px;border-radius:99px;background:linear-gradient(160deg,var(--oro-1),var(--oro-2));color:#4a2500;font:900 13px/1 var(--sa-tit)}
+
+@media (min-width:640px){
+ .lo-yo{gap:22px;padding:20px 22px 16px}
+ .lo-figura{flex-basis:150px;min-height:216px}
+ .lo-total b{font-size:40px}
+ .lo-dice>.sa-boton{align-self:flex-start;min-width:220px}
+ .lo-vitrina{margin:0 14px 14px;padding:14px 16px}
+ .lo-rejilla{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ .lo-fila{padding-inline:20px}
+ .lo-cerca>li:first-child>.sa-boton{margin-inline:20px}
+}
+@media (min-width:1024px){
+ .lo-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}
+ .lo-vitrina{margin:18px 18px 18px 0}
+ .lo-lado .lo-rejilla{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (hover:hover){
+ .lo-logro:hover{transform:translateY(-3px)}
+ .lo-fila:hover strong{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+}
