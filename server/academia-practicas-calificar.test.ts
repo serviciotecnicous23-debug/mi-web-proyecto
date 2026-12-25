@@ -258,6 +258,8 @@ test("lo que toca practicar: primero en la materia en que va, después en las de
   assert.deepEqual(queToca([m("a", { pendientes: [l(1)] }), m("b", { pendientes: [l(2), l(4)] })], "b"), { tipo: "practica", materia: m("b").materia, leccion: l(2) });
   // si en la que va no hay ninguna, la que tenga
   assert.equal(queToca([m("a"), m("b", { pendientes: [l(2)] })], "a")?.materia.id, "b");
+  // (25-dic) antes, la que quedó a medias
+  assert.equal(queToca([m("a", { pendientes: [l(1), { ...l(2), aMedias: { hechas: 2, de: 6 } }] })], "a")?.leccion?.n, 2);
   assert.equal(queToca([m("a", { siguiente: null, final: { estado: "abierta", mejor: null } })], "a")?.tipo, "final");
   assert.deepEqual(queToca([m("a")], "a"), { tipo: "leer", materia: m("a").materia, leccion: l(3) });
   assert.equal(queToca([m("a", { siguiente: null, final: { estado: "hecha", mejor: 90 } })], "a")?.tipo, "materia");

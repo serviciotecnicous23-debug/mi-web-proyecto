@@ -4755,4 +4755,8 @@
 "Hola, {nombre}: te felicito por tu esfuerzo. ¡Qué alegría acompañarte!":"Hi, {nombre}: congratulations on your effort. It's a joy to walk alongside you!",
 "Hola, {nombre}: veo cómo avanzas en {materia}. ¡Sigue así, una lección a la vez!":"Hi, {nombre}: I can see how you're moving forward in {materia}. Keep it up, one lesson at a time!",
 "Te espero de vuelta":"I'm waiting for you to come back",
-"Tu mentor":"Your mentor"}
+"Tu mentor":"Your mentor",
+"La práctica de la lección {0} quedó a medias: vas en {1} de {2}.":"Lesson {0}'s practice was left halfway: you're at {1} of {2}.",
+"Quedó a medias: vas en {0} de {1}. Lo que respondiste está guardado.":"Left halfway: you're at {0} of {1}. What you answered is saved.",
+"Seguir la práctica de la lección {0}":"Continue lesson {0}'s practice",
+"Seguir la práctica final":"Continue the final practice"}

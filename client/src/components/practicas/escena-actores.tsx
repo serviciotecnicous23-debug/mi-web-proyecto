@@ -473,6 +473,12 @@ export const DICHOS_INICIO = {
   ],
 } as const satisfies Record<string, readonly string[]>;
 
+/** (25-dic) Lo que dicen al abrir la práctica final. */
+export const DICHOS_FINAL = {
+  hola: ["¡Llegaste a la práctica final!", "Todas las lecciones juntas. ¡Tú puedes!"],
+  consejos: ["Empieza por lo que más te cuesta.", "Si te trabas, vuelve a la lección cuando termines."],
+} as const satisfies Record<string, readonly string[]>;
+
 /**
  * (18-dic) El salón: la llama y el compañero elegido reciben al alumno detrás de la mesa; al tocarlos dan un consejo para
  * estudiar. Solo acompañan: no dan ni quitan nada. Con otras frases sirve también en «Practicar».

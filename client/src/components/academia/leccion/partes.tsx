@@ -7,16 +7,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleAlert, Clock, Eye, Flame, Lightbulb, Lock, LockOpen, PenLine, Target, Video } from "lucide-react";
 import type { LeccionEnEspera, LeccionVista } from "@shared/academia-base";
 import type { PracticaLeccionVista } from "@shared/practicas";
-import { Layout } from "@/components/layout";
 import { guardarReflexion, inscribirmeEnMateria } from "@/components/academia/api";
 import { BloqueLeccion } from "@/components/academia/leccion/bloques";
 import { bajarA } from "@/components/academia/materia/indice";
 import { CabezaParte } from "@/components/academia/materia/partes";
-import { Tramos, tonoDe } from "@/components/academia/salon/piezas";
+import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { Tramos } from "@/components/academia/salon/piezas";
 import { enlaceInscripcion } from "@/components/academia/ui";
 import { conMarcas, type Marca } from "@/components/cuaderno/marcas";
 import { Estrellas } from "@/components/practicas/resultado";
-import { Volver } from "@/components/volver";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl, registroUrl } from "@/lib/login-redirect";
 
@@ -212,7 +211,7 @@ export function PracticaDeLaLeccion({ p, l }: { p: PracticaLeccionVista; l: Lecc
         detalle={`${p.actividades} actividades, unos ${p.minutos} minutos.`}
         estado={cerrada ? "cerrado" : hecha ? "hecho" : "abierto"}
         toca={terminada && !hecha}
-        lado={hecha ? <Estrellas n={p.estrellas} /> : undefined}
+        lado={p.aMedias && !cerrada ? <span className="sa-chip" data-tono="niv">{`${p.aMedias.hechas} de ${p.aMedias.de}`}</span> : hecha ? <Estrellas n={p.estrellas} /> : undefined}
       />
       <div className="sa-tarjeta mt-cuerpo">
         <p className="mt-dice">
@@ -227,8 +226,8 @@ export function PracticaDeLaLeccion({ p, l }: { p: PracticaLeccionVista; l: Lecc
         {cerrada ? (
           <p className="mt-espera"><Lock aria-hidden /> <span>Se abre cuando completes la lección.</span></p>
         ) : (
-          <Link href={`/academia/practica/${l.leccion.id}`} className="sa-boton le-practicar" data-tono={hecha ? "suave" : undefined} data-testid="leccion-ir-practica">
-            <Flame aria-hidden /> <span>{!hecha ? "Practicar ahora" : p.estrellas >= 3 ? "Practicar otra vez" : "Mejorar mis estrellas"}</span>
+          <Link href={`/academia/practica/${l.leccion.id}`} className="sa-boton le-practicar" data-tono={hecha && !p.aMedias ? "suave" : undefined} data-testid="leccion-ir-practica">
+            <Flame aria-hidden /> <span>{p.aMedias ? "Seguir la práctica" : !hecha ? "Practicar ahora" : p.estrellas >= 3 ? "Practicar otra vez" : "Mejorar mis estrellas"}</span>
           </Link>
         )}
       </div>
@@ -253,7 +252,7 @@ export function InscribirseAlFinal({ l, inscribir, ocupada }: { l: LeccionVista;
       <h2 id="inscribir-titulo">{l.conSesion && l.matriculado ? "Guarda esta lección en tu avance" : "Sigue con toda la materia"}</h2>
       <p>{l.conSesion ? "Al inscribirte la completas y se abren las demás. Tu repaso no se pierde." : "Es gratis: guardas tu avance, practicas cada lección y recibes tu certificado."}</p>
       {boton}
-      {!l.conSesion && <a href={loginUrl()} className="mt-ya le-ya">Ya tengo cuenta: entrar</a>}
+      {!l.conSesion && <a href={loginUrl()} className="sa-enlace">Ya tengo cuenta: entrar</a>}
     </section>
   );
 }
@@ -290,26 +289,6 @@ export function AccionesPortada({ l, enRepaso, seguir }: { l: LeccionVista; /** 
   }
   if (!seguir) return null;
   return <button type="button" className="campus-cta" onClick={seguir} data-testid="seguir-donde-ibas"><span>Seguir donde ibas</span> <ArrowDown aria-hidden /></button>;
-}
-
-/** La página que no se puede abrir: por qué, y a dónde ir. */
-export function PaginaCerrada({ ante, titulo, mensaje, volver, nivel = null, children, testId }: {
-  ante?: ReactNode; titulo: string; mensaje: string; volver: { a: string; texto: string }; nivel?: number | null; children?: ReactNode; testId?: string;
-}) {
-  return (
-    <Layout>
-      <div className="sa campus-pagina mx-auto max-w-xl px-4 pb-20 pt-6" data-nivel={tonoDe({ nivel })} data-testid={testId}>
-        <Volver a={volver.a} texto={volver.texto} />
-        <div className="sa-tarjeta le-cerrada">
-          <i aria-hidden><Lock /></i>
-          {ante && <p className="le-cerrada-ante">{ante}</p>}
-          <h1>{titulo}</h1>
-          <p>{mensaje}</p>
-          {children}
-        </div>
-      </div>
-    </Layout>
-  );
 }
 
 /** La lección que todavía no se abre (sin cuenta o sin inscripción): cuál es, y el botón que lo resuelve ahí mismo. */
@@ -349,7 +328,7 @@ export function LeccionEnEsperaDe({ l, falta }: { l: LeccionEnEspera; falta: "cu
       {falta === "cuenta" ? (
         <>
           <a href={registroUrl(enlaceInscripcion(materia))} className="campus-cta" data-testid="leccion-inscribirme-gratis"><span>Crear mi cuenta gratis</span> <ArrowRight aria-hidden /></a>
-          <a href={loginUrl()} className="mt-ya le-ya">Ya tengo cuenta: entrar</a>
+          <a href={loginUrl()} className="sa-enlace">Ya tengo cuenta: entrar</a>
         </>
       ) : falta === "academia" ? (
         <Link href={enlaceInscripcion(materia)} className="campus-cta" data-testid="leccion-inscribirme-academia"><span>Inscribirme en la academia</span> <ArrowRight aria-hidden /></Link>
@@ -358,7 +337,7 @@ export function LeccionEnEsperaDe({ l, falta }: { l: LeccionEnEspera; falta: "cu
       ) : (
         <button type="button" className="campus-cta" onClick={() => void inscribir()} disabled={ocupada} data-testid="leccion-inscribirme-materia"><span>{ocupada ? "Inscribiendo…" : "Inscribirme en esta materia"}</span> <ArrowRight aria-hidden /></button>
       )}
-      <div className="mt-hacer-dos">
+      <div className="sa-puerta-dos">
         <Link href={materia} className="sa-boton" data-tono="suave" data-testid="leccion-ir-materia"><span>Ver la materia</span></Link>
         {l.abierta && <Link href={`/academia/leccion/${l.abierta}`} className="sa-boton" data-tono="suave"><span>Leer la primera</span></Link>}
       </div>

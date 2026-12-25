@@ -52,6 +52,20 @@ function camino(o: { leidas?: number; practicas?: (number | null)[]; guiadas?: n
   } as unknown as CaminoMateria;
 }
 
+test("(25-dic) lo que quedó a medias va primero, y su botón es seguirlo", () => {
+  const c = camino({ leidas: 4, practicas: [null, null, null, null] });
+  c.paradas[2].aMedias = { hechas: 3, de: 6 };
+  const p = rutaDeMateria(materia({ leidas: 4 }), c)!.siguiente!;
+  assert.equal(p.boton, "Seguir la práctica de la lección 3");
+  assert.equal(p.href, "/academia/practica/n1-prueba-3");
+  assert.match(p.detalle, /vas en 3 de 6/);
+  const f = camino({ leidas: 4, practicas: [90, 90, 90, 90] });
+  f.mision.aMedias = { hechas: 2, de: 7 };
+  const final = rutaDeMateria(materia({ leidas: 4 }), f)!.siguiente!;
+  assert.equal(final.boton, "Seguir la práctica final");
+  assert.match(final.detalle, /vas en 2 de 7/);
+});
+
 test("sin inscripción en la materia no hay camino", () => {
   assert.equal(rutaDeMateria(materia({ inscrita: false }), camino()), null);
 });

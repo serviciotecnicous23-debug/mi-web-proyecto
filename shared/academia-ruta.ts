@@ -74,8 +74,9 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
   const conPractica = c ? c.paradas.filter((p) => p.existe) : [];
   if (c && conPractica.length) {
     const hechas = conPractica.filter((p) => conNota(p.mejor)).length;
-    // la que falta de una lección ya terminada (se abre al terminar su lección)
-    const pendiente = conPractica.find((p) => !conNota(p.mejor) && p.abierta && p.leccion.completada);
+    // la que falta de una lección ya terminada (se abre al terminar su lección); (25-dic) antes, la que quedó a medias
+    const porHacer = conPractica.filter((p) => !conNota(p.mejor) && p.abierta && p.leccion.completada);
+    const pendiente = porHacer.find((p) => p.aMedias) ?? porHacer[0];
     const todas = hechas === conPractica.length;
     const obligatorias = c.obligatoria;
     pasos.push({
@@ -83,13 +84,15 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
       titulo: "La práctica de cada lección",
       detalle: todas
         ? "Ya las hiciste todas. Puedes repetirlas cuando quieras: vale tu mejor intento."
-        : pendiente
-          ? `Llevas ${hechas} de ${conPractica.length}. Te falta la de la lección ${pendiente.leccion.n}.`
-          : `Llevas ${hechas} de ${conPractica.length}. Cada una se abre al terminar su lección.`,
+        : pendiente?.aMedias
+          ? `La práctica de la lección ${pendiente.leccion.n} quedó a medias: vas en ${pendiente.aMedias.hechas} de ${pendiente.aMedias.de}.`
+          : pendiente
+            ? `Llevas ${hechas} de ${conPractica.length}. Te falta la de la lección ${pendiente.leccion.n}.`
+            : `Llevas ${hechas} de ${conPractica.length}. Cada una se abre al terminar su lección.`,
       estado: todas ? "hecho" : pendiente ? "abierto" : "cerrado",
       obligatorio: obligatorias,
       href: pendiente ? `/academia/practica/${pendiente.leccion.id}` : parteDeMateria(id, "practicas"),
-      boton: pendiente ? `Hacer la práctica de la lección ${pendiente.leccion.n}` : null,
+      boton: pendiente?.aMedias ? `Seguir la práctica de la lección ${pendiente.leccion.n}` : pendiente ? `Hacer la práctica de la lección ${pendiente.leccion.n}` : null,
     });
     const m = c.mision;
     const hecha = conNota(m.mejor);
@@ -98,7 +101,9 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
       titulo: "La práctica final",
       detalle: hecha
         ? `Ya la hiciste: tu mejor es ${m.mejor}. Puedes repetirla cuando quieras: vale tu mejor intento.`
-        : m.abierta
+        : m.aMedias
+          ? `Quedó a medias: vas en ${m.aMedias.hechas} de ${m.aMedias.de}. Lo que respondiste está guardado.`
+          : m.abierta
           ? m.obligatoria
             ? "Mezcla todas las lecciones y empieza por lo que más te cuesta. Es obligatoria para el examen final."
             : "Mezcla todas las lecciones y empieza por lo que más te cuesta: es el mejor repaso antes del examen."
@@ -108,7 +113,7 @@ export function rutaDeMateria(d: MateriaDetalle, c: CaminoMateria | null | undef
       estado: hecha ? "hecho" : m.abierta ? "abierto" : "cerrado",
       obligatorio: m.obligatoria,
       href: m.abierta ? `/academia/practicar/mision/${id}` : parteDeMateria(id, "practicas"),
-      boton: !hecha && m.abierta ? "Hacer la práctica final" : null,
+      boton: hecha || !m.abierta ? null : m.aMedias ? "Seguir la práctica final" : "Hacer la práctica final",
     });
   }
 
