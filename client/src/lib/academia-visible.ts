@@ -18,7 +18,8 @@ export function useAcademiaVisible(): boolean {
     retry: false,
     enabled: !vistaPrevia,
   });
-  return vistaPrevia || !!data?.abierta;
+  // Mientras llega la respuesta se muestra, que es lo normal: así las barras y el menú no cambian de golpe al abrir la web.
+  return vistaPrevia || (data?.abierta ?? true);
 }
 
 /** Solo cuando se sabe que la academia está cerrada: mientras llega la respuesta se muestra, que es lo normal. */

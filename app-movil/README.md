@@ -1,7 +1,9 @@
 # App del Ministerio Avivando el Fuego (Google Play y App Store)
 
-La web oficial dentro de una app nativa (Capacitor 8), con lo que una web no puede hacer:
-**CarPlay y Android Auto**. En el carro se ven tres pestañas:
+La web oficial dentro de una app nativa (Capacitor 8): **la misma cuenta y los mismos datos**, y cada cambio de la web llega
+solo. Encima lleva lo que una web no puede hacer: la radio y las lecciones siguen sonando con la pantalla apagada, con sus
+botones en la notificación; compartir, guardar e imprimir con el teléfono; y **CarPlay y Android Auto**. En el carro se ven
+tres pestañas:
 
 | Pestaña | Qué suena | De dónde sale |
 |---|---|---|
@@ -23,19 +25,36 @@ académica y los profesores, todas.
   se haya abierto. Al abrirse, la app trae el catálogo al día del servidor (como mucho una vez por minuto).
 - Nunca suenan dos cosas a la vez: si se le da play a algo de la página (la radio o «Escuchar la lección»),
   se pausa el reproductor nativo, y al revés.
-- `www/`: solo la página de «sin conexión».
+- **El sonido de la página** (`SonidoWeb`, `ServicioSonidoWeb`, dentro del complemento): la página cuenta qué suena y el
+  teléfono lo muestra como un reproductor más, mantiene viva la app con la pantalla apagada y le devuelve los botones.
+- **El complemento «Telefono»** (`android/app/.../TelefonoPlugin.java`): guardar en Descargas, abrir, compartir, imprimir, el
+  color de las barras y quitar el emblema del inicio cuando la página ya se ve. Lo usa la web desde
+  `client/src/lib/app-puente.tsx`, que pregunta antes si la app instalada sabe hacerlo.
+- `MainActivity`: pantalla completa, el botón «atrás», los enlaces del ministerio (con la app abierta no recargan) y volver
+  a la misma página si el teléfono cierra la vista web por falta de memoria.
+- `www/sin-conexion.html`: lo que se ve si se abre sin internet por primera vez. Se reintenta sola.
 
 ## Comandos
 
 ```bash
 cd app-movil
 npm ci
-npm test          # el catálogo de fábrica
+npm test          # el catálogo de fábrica y el guion del sonido
 npx cap sync      # después de cambiar capacitor.config.ts o el complemento
 ```
 
 La compilación de Android y de iPhone corre en GitHub Actions (`.github/workflows/app-movil.yml`): no hace
-falta Mac. El APK de prueba se descarga desde la pestaña Actions → «Artifacts».
+falta Mac. El APK de prueba y el `.aab` para Google Play (sin firmar) se descargan desde Actions → «Artifacts».
+
+### La prueba en teléfonos simulados
+
+`pruebas/telefono.mjs` instala la app en un teléfono de verdad simulado, la usa como una persona (con el sitio en vivo) y
+deja fotos, un video y el registro en «Artifacts». La parte 1 recorre la app; la 2, el sonido. A mano:
+
+```bash
+gh workflow run app-movil.yml --ref <rama> -f trabajo=telefono \
+  -f equipos='[{"api":36,"parte":1},{"api":36,"parte":2},{"api":29,"parte":1}]'
+```
 
 ## Para publicarla (lo que necesita el ministerio)
 

@@ -159,8 +159,11 @@ export class Traductor {
   /**
    * Un número con su palabra, armados en un solo texto («15 preguntas», «2 escritas»): queda el número y se traduce la
    * palabra, si está sola en el catálogo (el extractor la recoge así; con más de una palabra ya es una frase con hueco).
+   * También el total que va junto a un número grande: el «de 87» de «22 de 87».
    */
   private conNumero(n: string): string | null {
+    const total = n.match(/^de (\d[\d.,]*)$/);
+    if (total) return this.exactas.has("de") ? `${this.exactas.get("de")} ${total[1]}` : null;
     const m = n.match(/^(\d[\d.,]*\s)(\p{Ll}{3,})$/u);
     const e = m ? this.exactas.get(m[2]) : undefined;
     return m && e !== undefined ? m[1] + e : null;

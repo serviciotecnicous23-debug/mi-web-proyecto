@@ -145,21 +145,29 @@ async function imprimir() {
   }
 }
 
-/** El color de la barra de arriba de la web (`.navbar-glass`) en cada tema. */
+/** Lo que hay junto al borde en cada tema: arriba `.navbar-glass`; abajo, la barra de secciones (`.tabbar`), oscura en los dos. */
 const BARRA = { DARK: "#090a12", LIGHT: "#faf9f5" };
+const BARRA_DE_ABAJO = { DARK: "#090a12", LIGHT: "#2b2b31" };
 
-/** La hora y la batería, claras u oscuras según el tema de la web (no según el del teléfono). */
+/** La hora y la batería (y los gestos de abajo), claros u oscuros según lo que la web tiene al lado, no según el teléfono. */
 function seguirElTema() {
+  const { classList } = document.documentElement;
+  const angosta = matchMedia("(max-width: 1023.98px)");
   let ultimo = "";
   const poner = () => {
-    const estilo = document.documentElement.classList.contains("dark") ? "DARK" : "LIGHT";
-    if (estilo === ultimo) return;
-    ultimo = estilo;
-    void nativo("SystemBars", "setStyle", { style: estilo })
-      .then(() => (sabe("Telefono", "fondo") ? nativo("Telefono", "fondo", { color: BARRA[estilo] }) : null))
-      .catch(() => {});
+    const tema = classList.contains("dark") ? "DARK" : "LIGHT";
+    const conSecciones = classList.contains("has-tabbar") && angosta.matches;
+    if (`${tema} ${conSecciones}` === ultimo) return;
+    ultimo = `${tema} ${conSecciones}`;
+    void (async () => {
+      // El iPhone no distingue la barra: manda la última, la de la hora.
+      await nativo("SystemBars", "setStyle", { style: conSecciones ? "DARK" : tema, bar: "NavigationBar" });
+      await nativo("SystemBars", "setStyle", { style: tema, bar: "StatusBar" });
+      if (sabe("Telefono", "fondo")) await nativo("Telefono", "fondo", { color: BARRA[tema], abajo: (conSecciones ? BARRA_DE_ABAJO : BARRA)[tema] });
+    })().catch(() => {});
   };
   poner();
+  angosta.addEventListener("change", poner);
   new MutationObserver(poner).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 }
 

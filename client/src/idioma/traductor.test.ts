@@ -50,6 +50,7 @@ test("un número con su palabra: queda el número y se traduce la palabra", () =
   assert.equal(t.traducir("15 preguntas"), "15 questions");
   assert.equal(t.traducir("1.200 preguntas"), "1.200 questions");
   assert.equal(t.traducir("3 de 6"), "3 of 6");
+  assert.equal(t.traducir("de 87"), "of 87"); // el total, junto a un número grande en otro elemento
   // lo que no es un número delante, o una palabra que no está, queda igual
   assert.equal(t.traducir("Juan preguntas"), "Juan preguntas");
   assert.equal(t.traducir("15 panes"), "15 panes");

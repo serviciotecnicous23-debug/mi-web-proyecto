@@ -7,6 +7,7 @@
 // Si el audio no carga, la página vuelve a la voz del aparato (`alFallar`).
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, CheckCircle2, Headphones, Loader2, Pause, Play, RotateCcw, RotateCw, X } from "lucide-react";
+import { announcePlay, useOnOtherPlay } from "@/components/media/player-store";
 import type { NarracionVista } from "@shared/narracion";
 import type { EstadoLectura } from "./lectura";
 import { elementoDeLugar, llevarALaVista, resaltar } from "./resaltar";
@@ -172,6 +173,8 @@ export function EscucharGrabada({
     }
   };
   const pausar = () => audio.current?.pause();
+  // Un solo sonido a la vez: al empezar la lección se calla la radio, y si suena otra cosa se pausa la lección.
+  useOnOtherPlay(narracion.url, pausar);
   const cerrar = () => {
     const a = audio.current;
     if (a) {
@@ -262,6 +265,7 @@ export function EscucharGrabada({
         ref={audio}
         src={narracion.url}
         preload="none"
+        onPlay={() => announcePlay(narracion.url)}
         onLoadedMetadata={(e) => {
           const a = e.currentTarget;
           if (Number.isFinite(a.duration)) setDuracion(a.duration);

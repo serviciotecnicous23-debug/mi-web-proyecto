@@ -52,7 +52,7 @@ function reproductor() {
     ficha: mio.match(/description=([^\n]*)/)?.[1] ?? "",
   };
 }
-const servicioFirme = () => /ServicioSonidoWeb[\s\S]*?isForeground=true[^\n]*types=0x0*2\b/.test(tel(`dumpsys activity services ${APP}`));
+const servicioFirme = () => /ServicioSonidoWeb[\s\S]*?isForeground=true[^\n]*types=(?:0x)?0*2\b/.test(tel(`dumpsys activity services ${APP}`));
 
 // ---------------------------------------------------------------- la página
 
@@ -188,6 +188,23 @@ async function grabando(nombre, segundos, hacer) {
 
 const enPantalla = () => haz("return !!document.querySelector('#root h1, #root h2')");
 
+/** El teléfono simulado está en inglés y la web ofrece pasarse: se queda en español, como dirá la mayoría. */
+const enEspanol = () => haz("const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Keep Spanish'); b?.click(); return !!b");
+
+const visor = Number(tel("dumpsys webviewupdate").match(/Current WebView package[^\n]*?(\d+)\.\d+\.\d+/)?.[1] ?? 0);
+if (visor && visor < 111) {
+  await paso("un teléfono con el visor de páginas viejo lo explica, en vez de quedarse en blanco", async () => {
+    tel(`am start -n ${APP}/.MainActivity`);
+    await conectar();
+    const texto = await hasta("la explicación", () => haz("const t = document.getElementById('titulo'); return t && /update|actualiza/i.test(t.textContent) ? t.textContent : null"));
+    cierto("falta el emblema", await haz("return document.images[0].naturalWidth > 0"));
+    await espera(2500);
+    foto("00-visor-viejo");
+    return `${visor}: ${texto}`;
+  });
+  terminar();
+}
+
 if (parte(1)) {
 await paso("la primera vez, sin internet, lo dice; y al volver la señal se abre sola", async () => {
   tel("svc wifi disable; svc data disable");
@@ -195,6 +212,7 @@ await paso("la primera vez, sin internet, lo dice; y al volver la señal se abre
   tel(`am start -n ${APP}/.MainActivity`);
   await conectar();
   await hasta("la página «sin conexión»", () => haz("return !!document.getElementById('boton')"));
+  cierto("falta el emblema", await haz("return document.images[0].naturalWidth > 0"));
   await espera(1500);
   foto("01-sin-conexion");
   tel("svc wifi enable; svc data enable");
@@ -213,6 +231,7 @@ await paso("se abre con el emblema y llega a la portada", async () => {
     await hasta("la portada", enPantalla, 40_000);
     await espera(1500);
   });
+  await hasta("el aviso del idioma", enEspanol, 8000).catch(() => {});
   await espera(2500);
   foto("02-portada");
 });
@@ -345,7 +364,7 @@ await paso("si se va el internet, la web sigue abierta y lo dice", async () => {
   await espera(5000);
   foto("16-sin-internet");
   await conectar();
-  cierto("no se abrió sin internet", await enPantalla());
+  await hasta("la página sin internet", enPantalla, 20_000);
   tel("svc wifi enable; svc data enable");
   await hasta("que se quite el aviso", () => haz("return navigator.onLine && !/Sin conexión/.test(document.body.innerText)"), 60_000);
   foto("17-de-vuelta");
@@ -357,6 +376,7 @@ if (PARTE) {
   tel(`am start -n ${APP}/.MainActivity`);
   await conectar();
   await hasta("la portada", enPantalla, 60_000);
+  await hasta("el aviso del idioma", enEspanol, 8000).catch(() => {});
 }
 const segundo = () => haz("return window.__afRadio._audio()?.currentTime ?? 0", RADIO);
 
@@ -425,7 +445,7 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
   await espera(2000);
   await toca('[data-testid="lectura-escuchar"]');
   const suena = await hasta("la lección en el teléfono", () => (reproductor()?.sonando && !/Radio/i.test(reproductor().ficha) ? reproductor() : null), 30_000);
-  cierto("la radio siguió sonando", !(await haz("return window.__afRadio.sonando()", RADIO).catch(() => false)));
+  await hasta("que se calle la radio", async () => !(await haz("return window.__afRadio.sonando()", RADIO).catch(() => false)), 8000);
   await espera(4000);
   foto("13-leccion");
   tel("cmd statusbar expand-notifications");
@@ -439,8 +459,14 @@ await paso("la lección cuenta su avance, y al sonar se pausa la radio", async (
 });
 }
 
+terminar();
+
+function terminar() {
 const mal = pasos.filter((p) => !p.bien);
 console.log(`\n${pasos.length - mal.length} de ${pasos.length} pasos bien`);
 writeFileSync(`${SALIDA}/registro.txt`, adb("logcat", "-d", "-v", "time", "*:W", "ActivityManager:I", "lowmemorykiller:I", "Zygote:I"));
 writeFileSync(`${SALIDA}/telefono.txt`, `${tel("dumpsys media_session")}\n\n${tel(`dumpsys activity exit-info ${APP}`)}\n\n${tel("cat /proc/meminfo")}`);
+  // De qué depende la app: si eso se cierra (los servicios de Google Play al actualizarse), Android la cierra también.
+  writeFileSync(`${SALIDA}/dependencias.txt`, tel(`dumpsys activity providers | grep -B 12 '${APP}/' | grep -E 'ContentProviderRecord|${APP}/' || true`));
 process.exit(mal.length ? 1 : 0);
+}

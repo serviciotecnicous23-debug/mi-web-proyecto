@@ -67,6 +67,8 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    // Lo que pide la web compilada (vite: «baseline-widely-available»). Con menos, `errorPath` explica qué actualizar.
+    minWebViewVersion: 111,
   },
   ios: {
     contentInset: "never",
