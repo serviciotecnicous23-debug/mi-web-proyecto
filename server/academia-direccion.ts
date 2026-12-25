@@ -14,6 +14,7 @@ import {
 } from "@shared/academia";
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
 import { alcanceDe, rolAcademia, type Alcance, type Capacidad } from "@shared/academia-permisos";
+import { administraWeb } from "@shared/roles";
 import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, AlumnoFila, DireccionResumen, GestionAlumno, MateriaAvance, MateriaReporte, MateriaSeguimiento, PruebaGestion,
 } from "@shared/academia-direccion";
@@ -536,7 +537,7 @@ export function registerAcademiaDireccionRoutes(app: Express) {
       for (const f of filas) f.alertas = resumenAlertas(alertas.get(f.userId));
       // (24-dic) con su puntaje, su avance en el nivel y su estudio: la tabla de clasificación (shared/academia-tabla.ts)
       const alumnos = await conTabla(filas, await avancesPorAlumno(filas.map((f) => f.userId)), contacto);
-      res.json({ alumnos, puede: { exportar: puede(p, "exportar"), contacto, mensajes: puede(p, "mensajes") } });
+      res.json({ alumnos, puede: { exportar: puede(p, "exportar"), contacto, mensajes: puede(p, "mensajes"), correos: administraWeb(p.role) } });
     } catch (err) {
       console.error("[academia] dirección, alumnos:", err);
       res.sendStatus(500);
@@ -558,7 +559,7 @@ export function registerAcademiaDireccionRoutes(app: Express) {
       res.setHeader("Cache-Control", "no-store");
       res.json({
         ...detalle,
-        puede: { contacto, revisar: puede(p, "revisar"), documentos: puede(p, "documentos"), mentores: puede(p, "mentores"), gestionar, mensajes: puede(p, "mensajes") },
+        puede: { contacto, revisar: puede(p, "revisar"), documentos: puede(p, "documentos"), mentores: puede(p, "mentores"), gestionar, mensajes: puede(p, "mensajes"), correos: administraWeb(p.role) },
         gestion: gestionar ? await gestionAlumnoDe(id, detalle.materias.map((m) => m.id)) : null,
       });
     } catch (err) {

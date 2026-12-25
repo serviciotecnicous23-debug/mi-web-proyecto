@@ -124,7 +124,7 @@ export type AlumnoDetalle = {
   actividad: ActividadItem[];
   /** Quien lo acompaña en la academia (su mentor), si tiene. */
   mentor: { userId: number; nombre: string } | null;
-  puede: { contacto: boolean; revisar: boolean; documentos: boolean; mentores: boolean; gestionar?: boolean; mensajes?: boolean };
+  puede: { contacto: boolean; revisar: boolean; documentos: boolean; mentores: boolean; gestionar?: boolean; mensajes?: boolean; /** Los correos listos: solo quien administra la web. */ correos?: boolean };
   /** Para la Administración (capacidad «gestionar»): lo que se puede cambiar del alumno. */
   gestion?: GestionAlumno | null;
 };

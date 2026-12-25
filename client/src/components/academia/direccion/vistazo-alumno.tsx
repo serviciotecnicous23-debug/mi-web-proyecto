@@ -158,7 +158,7 @@ export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguie
               </Button>
             )}
             {alEscribir && (
-              <Button variant="outline" className="h-12 min-w-0 flex-1 gap-2 px-3" onClick={() => alEscribir(v ? plantillaParaAlertas(v.alertas.map((x) => x.clave)) : undefined)} title="Un mensaje dentro de la web" data-testid="vistazo-escribirle">
+              <Button variant={alCorreo ? "outline" : "default"} className={`h-12 min-w-0 flex-1 gap-2 px-3 ${alCorreo ? "" : "fire-btn-primary"}`} onClick={() => alEscribir(v ? plantillaParaAlertas(v.alertas.map((x) => x.clave)) : undefined)} title="Un mensaje dentro de la web" data-testid="vistazo-escribirle">
                 <MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" /> Mensaje
               </Button>
             )}

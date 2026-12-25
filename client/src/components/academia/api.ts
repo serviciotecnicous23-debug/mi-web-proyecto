@@ -176,7 +176,7 @@ export function useDireccionResumen() {
 }
 
 export function useDireccionAlumnos(activo = true) {
-  return useQuery<{ alumnos: AlumnoTabla[]; puede: { exportar: boolean; contacto: boolean; mensajes: boolean } }, ErrorAcademia>({
+  return useQuery<{ alumnos: AlumnoTabla[]; puede: { exportar: boolean; contacto: boolean; mensajes: boolean; correos: boolean } }, ErrorAcademia>({
     queryKey: ["academia", "direccion", "alumnos"],
     queryFn: () => pedir("GET", "/api/academia/direccion/alumnos"),
     enabled: activo,
