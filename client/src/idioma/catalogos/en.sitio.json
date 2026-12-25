@@ -8051,4 +8051,14 @@
 "Una persona, por sus mensajes o su conducta":"A person, for their messages or conduct",
 "Van cifradas y solo se abren si algo se daña. Tus datos pueden seguir ahí hasta 13 meses, y después se borran solos.":"They are encrypted and are only opened if something breaks. Your data may remain there for up to 13 months, and is then deleted automatically.",
 "Ya no tienes bloqueada a {0}":"{0} is no longer blocked",
-"Ya tienes muchas personas bloqueadas. Desbloquea a alguna primero.":"You already have many people blocked. Unblock someone first."}
+"Ya tienes muchas personas bloqueadas. Desbloquea a alguna primero.":"You already have many people blocked. Unblock someone first.",
+"Se guardó en Descargas":"Saved to Downloads",
+"No se pudo guardar el archivo":"The file could not be saved",
+"Revisa que haya espacio en el teléfono e inténtalo de nuevo.":"Check that your phone has space and try again.",
+"Este teléfono no tiene con qué abrirlo":"This phone has no app to open it",
+"El archivo está en Descargas.":"The file is in Downloads.",
+"Descargando…":"Downloading…",
+"Lo encontrarás en Descargas.":"You will find it in Downloads.",
+"No se pudo descargar":"The download failed",
+"No se pudo crear el PDF":"The PDF could not be created",
+"Inténtalo de nuevo en un momento.":"Try again in a moment."}

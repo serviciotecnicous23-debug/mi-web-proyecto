@@ -6,6 +6,7 @@ import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { preparar } from "./idioma/contexto";
+import { enLaApp } from "./lib/en-la-app";
 import "./styles.css";
 import "./media.css";
 
@@ -111,6 +112,8 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // Si la persona eligió otra lengua, su catálogo se baja antes de pintar (como mucho 2,5 s), para no mostrar la
 // página un instante en español.
-void preparar().finally(() => {
+// Dentro de la aplicación del teléfono, antes también se pone en su sitio lo que allí falta (compartir, guardar, imprimir).
+const listaLaApp = enLaApp() ? import("./lib/app-puente").then((m) => m.prepararApp()).catch(() => {}) : null;
+void Promise.all([preparar(), listaLaApp]).finally(() => {
   createRoot(document.getElementById("root")!).render(<App />);
 });

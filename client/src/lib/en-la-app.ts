@@ -6,3 +6,6 @@
 export function enLaApp(): boolean {
   return typeof navigator !== "undefined" && /\bAvivandoApp\b/.test(navigator.userAgent);
 }
+
+/** La dirección de una sala de video. Dentro de la aplicación se abre aparte: en Jitsi si está instalado, o en el navegador. */
+export const salaDeVideo = (sala: string) => `https://meet.jit.si/${encodeURIComponent(sala)}`;

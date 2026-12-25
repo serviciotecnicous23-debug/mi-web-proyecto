@@ -10,6 +10,8 @@ import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
 import { useAuth } from "@/hooks/use-auth";
+import { enLaApp } from "@/lib/en-la-app";
+import { toast } from "@/hooks/use-toast";
 
 // ========== CERTIFICATE VISUAL COMPONENT ==========
 function CertificateView({
@@ -257,7 +259,8 @@ export default function CertificadosPage() {
       pdf.save(`certificado-${certName.replace(/\s+/g, "-").toLowerCase()}.pdf`);
     } catch (err) {
       console.error("PDF generation error:", err);
-      handlePrint();
+      if (enLaApp()) toast({ title: "No se pudo crear el PDF", description: "Inténtalo de nuevo en un momento.", variant: "destructive" });
+      else handlePrint();
     }
     setGeneratingPdf(false);
   }, [selectedCert]);
@@ -312,9 +315,11 @@ export default function CertificadosPage() {
                   <Download className="h-4 w-4 mr-1" />
                   {generatingPdf ? "Generando..." : "Descargar PDF"}
                 </Button>
-                <Button variant="outline" onClick={handlePrint}>
-                  <FileText className="h-4 w-4 mr-1" /> Imprimir
-                </Button>
+                {!enLaApp() && (
+                  <Button variant="outline" onClick={handlePrint}>
+                    <FileText className="h-4 w-4 mr-1" /> Imprimir
+                  </Button>
+                )}
                 <Button variant="ghost" size="icon" onClick={() => setSelectedCert(null)}>
                   <X className="h-4 w-4" />
                 </Button>
