@@ -31,15 +31,10 @@ import {
   type TipoAnuncio,
   type TipoMensaje,
 } from "@shared/academia-mensajes";
+import { aIso, paraCampo } from "@/lib/fecha-campo";
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const horaCorta = (iso: string) => new Date(iso).toLocaleString("es", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-/** «2026-12-13T09:30» (la hora de este equipo) para un campo de fecha y hora. */
-function paraCampo(ms: number): string {
-  const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000);
-  return d.toISOString().slice(0, 16);
-}
-const aIso = (v: string) => (v ? new Date(v).toISOString() : null);
 
 /** Elegir una de dos o tres opciones. */
 function Opciones<T extends string>({ valor, opciones, cambiar, nombre }: { valor: T; opciones: readonly { id: T; texto: string }[]; cambiar: (v: T) => void; nombre: string }) {

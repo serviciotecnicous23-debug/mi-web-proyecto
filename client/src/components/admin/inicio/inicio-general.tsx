@@ -4,7 +4,7 @@
 // cuándo participan, qué visitan y de dónde son; y cómo está la web. En la computadora va en dos columnas.
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, CalendarPlus, GraduationCap, HandCoins, Loader2, MailPlus, Megaphone, Plus, Radio, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BellRing, CalendarPlus, GraduationCap, HandCoins, Loader2, MailPlus, Megaphone, Plus, Radio, type LucideIcon } from "lucide-react";
 import { fraseDelResumen, type Hecho, type Periodo } from "@shared/admin-resumen";
 import { Camino } from "@/components/admin/correos/camino";
 import { useCorreos } from "@/components/admin/correos/api-correos";
@@ -16,14 +16,14 @@ import { CuandoParticipan, DeDondeSon, EstadoDeLaWeb, QueVisitan } from "./mapas
 import { LoQueViene, UltimosHechos } from "./movimiento";
 import "./inicio.css";
 
-export type Accion = "evento" | "curso" | "anuncio" | "en-vivo" | "correos" | "miembros" | "finanzas" | "reportes";
+export type Accion = "evento" | "curso" | "anuncio" | "en-vivo" | "correos" | "avisar" | "finanzas" | "reportes";
 const HERRAMIENTAS: { id: Accion; texto: string; icono: LucideIcon; para: string }[] = [
   { id: "evento", texto: "Crear evento", icono: CalendarPlus, para: "Un culto, una vigilia o un congreso" },
   { id: "curso", texto: "Crear curso", icono: Plus, para: "Con su maestro y sus cupos" },
   { id: "correos", texto: "Escribir correos", icono: MailPlus, para: "A quien se quedó en un paso" },
+  { id: "avisar", texto: "Mandar aviso", icono: BellRing, para: "A la campana y al teléfono" },
   { id: "anuncio", texto: "Poner un anuncio", icono: Megaphone, para: "El que se ve en la portada" },
   { id: "en-vivo", texto: "Salir en vivo", icono: Radio, para: "La transmisión de la web" },
-  { id: "miembros", texto: "Ver miembros", icono: Users, para: "Sus roles y sus datos" },
   { id: "finanzas", texto: "Ofrendas", icono: HandCoins, para: "Diezmos, ofrendas y gastos" },
   { id: "reportes", texto: "Reportes", icono: BarChart3, para: "Para ver o descargar" },
 ];

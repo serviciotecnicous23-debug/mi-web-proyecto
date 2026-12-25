@@ -22,6 +22,7 @@ import LiveRoom from "@/components/LiveRoom";
 import type { Event } from "@shared/schema";
 import { isAdminRole } from "@/lib/utils";
 import { TituloResaltado } from "@/components/TituloResaltado";
+import { paraCampo } from "@/lib/fecha-campo";
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr);
@@ -47,14 +48,6 @@ function isUpcoming(dateStr: string) {
 
 function isPast(dateStr: string) {
   return new Date(dateStr) < new Date();
-}
-
-function toDatetimeLocal(dateStr: string | null | undefined) {
-  if (!dateStr) return "";
-  const d = new Date(dateStr);
-  const offset = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - offset * 60000);
-  return local.toISOString().slice(0, 16);
 }
 
 function monthName(dateStr: string) {
@@ -130,8 +123,8 @@ export default function Eventos() {
     setForm({
       title: event.title,
       description: event.description,
-      eventDate: toDatetimeLocal(event.eventDate as any),
-      eventEndDate: toDatetimeLocal(event.eventEndDate as any),
+      eventDate: paraCampo(event.eventDate),
+      eventEndDate: paraCampo(event.eventEndDate),
       location: event.location,
       meetingUrl: (event as any).meetingUrl || "",
       meetingPlatform: (event as any).meetingPlatform || "",

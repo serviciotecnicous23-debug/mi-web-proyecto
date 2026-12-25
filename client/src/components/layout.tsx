@@ -4,6 +4,7 @@ import { InstallAppButton } from "@/components/InstallAppButton";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
+import { useTexto } from "@/hooks/use-textos-web";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -1016,6 +1017,7 @@ export function Navbar() {
 }
 
 export function Footer() {
+  const ministerio = useTexto("footer_info").texto;
   return (
     <footer className="border-t glass-panel mt-auto">
       <div className="max-w-7xl mx-auto px-4 py-10">
@@ -1031,7 +1033,7 @@ export function Footer() {
               </div>
             </div>
             <p className="text-sm text-muted-foreground">
-              Ministerio evangelístico internacional. Desde 2017, Ciudad Bolívar, Venezuela.
+              {ministerio}
             </p>
           </div>
           <div>

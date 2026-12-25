@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   insertUserSchema, updateUserSchema, users, changePasswordSchema,
   insertMessageSchema, insertMemberPostSchema,
-  insertEventSchema, updateEventSchema, insertEventRsvpSchema, updateSiteContentSchema,
+  insertEventSchema, updateEventSchema, insertEventRsvpSchema,
   insertCourseSchema, updateCourseSchema,
   insertCourseMaterialSchema, updateCourseMaterialSchema,
   insertCourseSessionSchema, updateCourseSessionSchema,
@@ -119,11 +119,6 @@ export const api = {
     upsert: { method: "POST" as const, path: "/api/events/:eventId/rsvp" as const, input: insertEventRsvpSchema },
     cancel: { method: "DELETE" as const, path: "/api/events/:eventId/rsvp" as const },
   },
-  siteContent: {
-    get: { method: "GET" as const, path: "/api/content/:key" as const },
-    list: { method: "GET" as const, path: "/api/content" as const },
-    update: { method: "PATCH" as const, path: "/api/content/:key" as const, input: updateSiteContentSchema },
-  },
   courses: {
     list: { method: "GET" as const, path: "/api/courses" as const },
     get: { method: "GET" as const, path: "/api/courses/:id" as const },
@@ -235,7 +230,6 @@ export const api = {
     toggleMessageRead: { method: "PATCH" as const, path: "/api/admin/messages/:id/toggle-read" as const },
     deleteMessage: { method: "DELETE" as const, path: "/api/admin/messages/:id" as const },
     getWhatsappLink: { method: "GET" as const, path: "/api/admin/whatsapp-link" as const },
-    updateWhatsappLink: { method: "PATCH" as const, path: "/api/admin/whatsapp-link" as const },
     getLiveStream: { method: "GET" as const, path: "/api/live-stream" as const },
     updateLiveStream: { method: "PATCH" as const, path: "/api/admin/live-stream" as const },
     listRadioLibrary: { method: "GET" as const, path: "/api/admin/radio-library" as const },

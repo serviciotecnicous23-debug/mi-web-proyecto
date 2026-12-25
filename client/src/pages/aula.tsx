@@ -18,6 +18,7 @@ import { Layout } from "@/components/layout";
 import { AulaAcademia } from "@/components/academia/asignaciones";
 import { useAsignacionesCurso } from "@/components/academia/api";
 import { Link, useLocation } from "wouter";
+import { aIso, paraCampo } from "@/lib/fecha-campo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -578,7 +579,7 @@ function SessionCard({
   const [meetingPlatform, setMeetingPlatform] = useState(session.meetingPlatform || "zoom");
   const [duration, setDuration] = useState(session.duration?.toString() || "60");
   const [sessionDate, setSessionDate] = useState(
-    new Date(session.sessionDate).toISOString().slice(0, 16)
+    paraCampo(session.sessionDate)
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -598,7 +599,7 @@ function SessionCard({
         meetingUrl: meetingUrl || undefined,
         meetingPlatform,
         duration: parseInt(duration) || 60,
-        sessionDate,
+        sessionDate: aIso(sessionDate) ?? undefined,
       },
     });
     setEditing(false);
@@ -733,7 +734,7 @@ function CreateSessionDialog({ courseId, onSubmit, isPending }: { courseId: numb
     onSubmit({
       courseId, title: title.trim(),
       description: description.trim() || undefined,
-      sessionDate,
+      sessionDate: aIso(sessionDate) ?? sessionDate,
       duration: parseInt(duration) || 60,
       meetingUrl: meetingUrl.trim() || undefined,
       meetingPlatform,

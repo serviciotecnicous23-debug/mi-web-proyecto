@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, UpdateSiteContent, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertBibleHighlight, InsertBibleNote, InsertReadingPlan, InsertReadingPlanItem, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
+import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertBibleHighlight, InsertBibleNote, InsertReadingPlan, InsertReadingPlanItem, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { avisoDeCorreos, avisoDelCorreo } from "@/components/admin/correos/aviso";
 
@@ -182,35 +182,6 @@ export function useAdminMessages() {
       const res = await authFetch(api.admin.listMessages.path);
       if (!res.ok) throw new Error("Error al obtener mensajes");
       return res.json();
-    },
-  });
-}
-
-export function useToggleMessageRead() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.admin.toggleMessageRead.path, { id });
-      const res = await authFetch(url, { method: "PATCH" });
-      if (!res.ok) throw new Error("Error al marcar mensaje");
-      return res.json();
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.admin.listMessages.path] }); },
-  });
-}
-
-export function useDeleteMessage() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.admin.deleteMessage.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar mensaje");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.admin.listMessages.path] });
-      toast({ title: "Mensaje eliminado" });
     },
   });
 }
@@ -499,48 +470,6 @@ export function useCancelPrayerAttendance() {
       queryClient.invalidateQueries({ queryKey: [api.prayerAttendees.list.path, activityId] });
       queryClient.invalidateQueries({ queryKey: [api.prayerAttendees.myAttendance.path, activityId] });
       toast({ title: "Asistencia cancelada" });
-    },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useSiteContent(key: string) {
-  return useQuery({
-    queryKey: [api.siteContent.get.path, key],
-    queryFn: async () => {
-      const url = buildUrl(api.siteContent.get.path, { key });
-      const res = await authFetch(url);
-      if (!res.ok) throw new Error("Error al obtener contenido");
-      return res.json();
-    },
-  });
-}
-
-export function useAllSiteContent() {
-  return useQuery({
-    queryKey: [api.siteContent.list.path],
-    queryFn: async () => {
-      const res = await authFetch(api.siteContent.list.path);
-      if (!res.ok) throw new Error("Error al obtener contenido");
-      return res.json();
-    },
-  });
-}
-
-export function useUpdateSiteContent() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async ({ key, data }: { key: string; data: UpdateSiteContent }) => {
-      const url = buildUrl(api.siteContent.update.path, { key });
-      const res = await authFetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error("Error al actualizar contenido");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.siteContent.get.path, variables.key] });
-      queryClient.invalidateQueries({ queryKey: [api.siteContent.list.path] });
-      toast({ title: "Contenido actualizado" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -1446,23 +1375,6 @@ export function useWhatsappLink() {
       if (!res.ok) return { link: "" };
       return res.json() as Promise<{ link: string }>;
     },
-  });
-}
-
-export function useUpdateWhatsappLink() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (link: string) => {
-      const res = await authFetch(api.admin.updateWhatsappLink.path, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ link }) });
-      if (!res.ok) throw new Error("Error al actualizar enlace");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.admin.getWhatsappLink.path] });
-      toast({ title: "Enlace de WhatsApp actualizado" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
 }
 

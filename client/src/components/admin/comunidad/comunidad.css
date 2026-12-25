@@ -1,0 +1,44 @@
+/* Comunidad en el panel: mensajes, publicaciones y avisos (25-dic-2026). Van dentro de .pa-sitio, con las filas y los colores del panel. */
+.cm-icono{display:flex;width:42px;height:42px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.cm-icono>svg{width:20px;height:20px}
+.cm-mensaje[data-nuevo] .cm-icono{background:var(--ac-pri);color:#fff}
+.cm-asunto{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:1px;font:650 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.cm-mensaje[data-nuevo] .cm-asunto{color:var(--ac-pri-texto)}
+.cm-asunto>em{display:inline-flex;align-items:center;gap:3px;font-style:normal;color:var(--ac-bien-t)}
+.cm-asunto>em>svg{width:13px;height:13px}
+.cm-asomo{display:block;overflow:hidden;margin-top:1px;text-overflow:ellipsis;white-space:nowrap;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.cm-carta{white-space:pre-line;overflow-wrap:anywhere;font:500 15px/22px var(--font-ac-ui)}
+.ps-abre>.cm-carta{border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:11px 13px}
+.cm-plazo{display:flex;align-items:flex-start;gap:8px;border-radius:13px;background:var(--ac-casi-f);padding:9px 11px;font:600 13px/18px var(--font-ac-ui);color:var(--ac-casi-t)}
+.cm-plazo[data-s='atender']{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.cm-plazo[data-s='al-dia']{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.cm-plazo>svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+.cm-respuesta{margin-left:22px;border-radius:15px 4px 15px 15px;background:var(--ac-bien-f);padding:10px 13px 9px}
+.cm-respuesta>p{white-space:pre-line;overflow-wrap:anywhere;font:500 14.5px/21px var(--font-ac-ui)}
+.cm-respuesta>small{display:block;margin-top:4px;font:600 12px/16px var(--font-ac-ui);color:var(--ac-bien-t)}
+
+.cm-lista{display:grid;gap:10px}
+.cm-post{display:grid;align-content:start;gap:9px}
+.cm-post-arriba{display:flex;align-items:center;gap:11px}
+.cm-post-arriba>div{min-width:0;flex:1}
+.cm-post-arriba small{display:block;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.cm-borrar{background:transparent;color:var(--ac-texto-2)}
+.cm-borrar:hover{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.cm-foto{max-height:320px;width:100%;border-radius:15px;background:var(--ac-sup-2);object-fit:cover}
+@media (min-width:1024px){.cm-lista[data-dos]{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+
+.cm-dos{display:grid;gap:12px}
+.cm-dos .mi-chips>button[aria-pressed='false']{background:var(--ac-sup-2);box-shadow:none}
+@media (min-width:900px){.cm-dos{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:16px}}
+/* cómo se ve el aviso en el teléfono */
+.cm-telefono{display:flex;gap:11px;border-radius:20px;background:linear-gradient(150deg,#ece6f4,#f7e9df);padding:12px 13px;color:#1d1a26}
+.dark .cm-telefono{background:linear-gradient(150deg,#2b2740,#3a2a22);color:#f4f0f7}
+.cm-telefono>img{width:38px;height:38px;flex-shrink:0;border-radius:10px}
+.cm-telefono>div{min-width:0;flex:1}
+.cm-telefono small{display:block;font:500 12px/16px var(--font-ac-ui);opacity:.72}
+.cm-telefono b{display:block;overflow-wrap:anywhere;font:700 15px/20px var(--font-ac-ui)}
+.cm-telefono p{white-space:pre-line;overflow-wrap:anywhere;font:500 14px/19px var(--font-ac-ui)}
+.cm-alcance{display:grid;gap:7px}
+.cm-alcance>li{display:flex;align-items:center;gap:9px;font:500 14px/19px var(--font-ac-ui)}
+.cm-alcance svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-pri-texto)}
+.cm-alcance b{font-weight:800;font-variant-numeric:tabular-nums}

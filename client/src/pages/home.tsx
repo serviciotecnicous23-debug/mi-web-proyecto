@@ -1,5 +1,6 @@
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
+import { AnuncioPortada } from "@/components/home/anuncio";
 import { MemberToday } from "@/components/home/MemberToday";
 import { CierreVisita, PortadaVisita } from "@/components/home/PortadaVisita";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export default function Home() {
   if (user) {
     return (
       <Layout>
+        <AnuncioPortada />
         <MemberToday agenda={agenda} />
         {!enLaApp() && <DonationSection />}
       </Layout>
@@ -88,6 +90,7 @@ export default function Home() {
 
   return (
     <Layout>
+      <AnuncioPortada />
       <PortadaVisita agenda={agenda} />
       {!enLaApp() && <DonationSection />}
       <CierreVisita />

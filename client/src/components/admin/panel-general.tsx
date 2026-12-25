@@ -5,26 +5,10 @@
 // - «Lo que te toca»: lo que espera a la Administración, cada cosa con un toque que lleva a resolverla;
 // - la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar).
 import { Link } from "wouter";
-import {
-  BellRing, BookOpen, Calendar, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, MessageSquare, Radio, UserCheck, UserPlus, Users,
-} from "lucide-react";
+import { BellRing, BookOpen, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, Radio, UserCheck, UserPlus } from "lucide-react";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
+import { GRUPOS, alAbrirGrupo, grupoDe, type Grupo, type Parte } from "./partes-panel";
 import "./personas-piezas";
-
-/** Las partes del panel (las pestañas de siempre; sus nombres siguen sirviendo en ?tab=). */
-export type Parte =
-  | "pending" | "users" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "denuncias" | "events" | "content" | "historial" | "radio-library" | "live";
-export type Grupo = { id: string; texto: string; icono: typeof Users; partes: { id: Parte; texto: string }[] };
-
-export const GRUPOS: Grupo[] = [
-  { id: "personas", texto: "Personas", icono: Users, partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "correos", texto: "Correos" }, { id: "alliance", texto: "Alianzas" }] },
-  { id: "cursos", texto: "Cursos", icono: GraduationCap, partes: [{ id: "courses", texto: "Cursos" }, { id: "teacher-requests", texto: "Maestros" }, { id: "fichas", texto: "Fichas" }] },
-  { id: "comunidad", texto: "Comunidad", icono: MessageSquare, partes: [{ id: "messages", texto: "Mensajes" }, { id: "posts", texto: "Publicaciones" }, { id: "denuncias", texto: "Denuncias" }] },
-  { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos" }, { id: "historial", texto: "Historial" }] },
-  { id: "radio", texto: "Radio", icono: Radio, partes: [{ id: "radio-library", texto: "Biblioteca" }, { id: "live", texto: "En vivo" }] },
-];
-export const PARTES: Parte[] = GRUPOS.flatMap((g) => g.partes.map((p) => p.id));
-export const grupoDe = (parte: string) => GRUPOS.find((g) => g.partes.some((p) => p.id === parte));
 
 const PILDORA = "inline-flex items-center gap-2 rounded-full h-11 px-4 text-sm font-medium border whitespace-nowrap transition-colors";
 
@@ -35,7 +19,7 @@ export function NavPanelGeneral({ actual, alElegir, avisos, academia }: { actual
   return (
     <div id="admin-pestanas" className="scroll-mt-20 space-y-1 mb-5">
       <TiraPestanas activa={grupo?.id ?? actual} aria-label="Secciones del panel">
-        <ul className="flex w-max gap-2 pb-3">
+        <ul className="flex w-max gap-2 pb-3 md:w-auto md:flex-wrap">
           <li>
             <button type="button" onClick={() => alElegir("inicio")} aria-current={actual === "inicio" ? "page" : undefined} className={`${PILDORA} ${actual === "inicio" ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`} data-testid="seccion-inicio">
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" /> Inicio
@@ -55,7 +39,7 @@ export function NavPanelGeneral({ actual, alElegir, avisos, academia }: { actual
             const n = total(g);
             return (
               <li key={g.id}>
-                <button type="button" onClick={() => alElegir(g.partes[0].id)} aria-current={activa ? "page" : undefined} className={`${PILDORA} ${activa ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`} data-testid={`seccion-${g.id}`}>
+                <button type="button" onClick={() => alElegir(alAbrirGrupo(g, avisos))} aria-current={activa ? "page" : undefined} className={`${PILDORA} ${activa ? "bg-orange-600 border-orange-600 text-white" : "bg-card border-border hover:border-orange-500"}`} data-testid={`seccion-${g.id}`}>
                   <Icono className="w-4 h-4" aria-hidden="true" /> {g.texto}
                   {n > 0 && <span className={`rounded-full text-[11px] px-1.5 leading-5 font-semibold ${activa ? "bg-white text-orange-700" : "bg-orange-600 text-white"}`}>{n}</span>}
                 </button>

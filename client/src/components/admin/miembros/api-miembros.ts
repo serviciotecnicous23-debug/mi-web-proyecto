@@ -8,13 +8,13 @@ import type { ResumenMiembros, SeguimientoMiembro } from "@shared/miembros";
 const BASE = "/api/admin/miembros";
 const CLAVE = ["admin", "miembros"];
 
-async function pedir(metodo: string, url: string, cuerpo?: unknown): Promise<Response> {
+export async function pedir(metodo: string, url: string, cuerpo?: unknown): Promise<Response> {
   const res = await fetch(url, { method: metodo, credentials: "include", ...(cuerpo === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }) });
   if (res.ok) return res;
   const datos = await res.json().catch(() => null);
   throw new Error(datos?.message || (res.status === 429 ? "Hiciste muchas cosas seguidas. Espera un minuto." : "No se pudo. Prueba otra vez."));
 }
-const leer = async <T>(url: string): Promise<T> => (await pedir("GET", url)).json();
+export const leer = async <T>(url: string): Promise<T> => (await pedir("GET", url)).json();
 
 /** De todas las cuentas: cuándo vino cada una, cuántas notas tiene y qué día toca hablarle. */
 export const useResumenMiembros = (activo = true) => useQuery<ResumenMiembros, Error>({ queryKey: [...CLAVE, "resumen"], queryFn: () => leer(`${BASE}/resumen`), enabled: activo, staleTime: 60_000 });

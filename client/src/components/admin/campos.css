@@ -1,0 +1,40 @@
+/* Los campos y la ventana de lado del panel general (25-dic-2026). Van dentro de .pa-sitio (personas.css), con sus colores. */
+.ca-campo{display:grid;gap:5px}
+.ca-campo>label{display:flex;align-items:baseline;gap:7px;font:700 13.5px/18px var(--font-ac-ui);color:var(--ac-texto)}
+.ca-campo>label>small{font:500 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ca-campo>p{display:flex;justify-content:space-between;gap:12px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ca-campo>p>em{margin-left:auto;flex-shrink:0;font-style:normal;font-variant-numeric:tabular-nums}
+.ca-campo>p>em[data-pasa]{font-weight:700;color:var(--ac-mal-t)}
+.pa.pa-sitio .ca-entrada{height:46px;border:0;border-radius:13px;background:var(--ac-sup-2);padding:0 13px;font:500 16px/1.35 var(--font-ac-ui);color:var(--ac-texto);box-shadow:none;backdrop-filter:none}
+.pa.pa-sitio .ca-entrada.ca-parrafo{height:auto;max-height:46vh;resize:vertical;field-sizing:content;padding:11px 13px;line-height:22px}
+.pa.pa-sitio .ca-entrada:focus-visible{outline:3px solid var(--ac-foco);outline-offset:1px;box-shadow:none}
+.ca-dos{display:grid;gap:12px}
+.ps-tarjeta.grid>.pa-titulo{margin:0}
+@media (min-width:480px){.ca-dos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ca-cabeza{display:flex;flex-shrink:0;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 14px 16px}
+.ca-cabeza>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:#ffffff26}
+.ca-cabeza>i>svg{width:23px;height:23px}
+.ca-cabeza>div{min-width:0;flex:1}
+.ca-cuerpo{display:grid;flex:1;align-content:start;gap:12px;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 20px}
+.ca-pie{display:grid;flex-shrink:0;gap:8px;background:var(--ac-sup);padding:11px 16px calc(11px + env(safe-area-inset-bottom));box-shadow:0 -10px 24px -18px #00000059}
+.ca-pie>p{font:600 13.5px/18px var(--font-ac-ui);color:var(--ac-mal-t)}
+.ca-pie>div{display:flex;gap:8px}
+.ca-pie .ps-boton{height:48px;flex:1;font-size:16px}
+.ca-pie .ps-suave{height:48px}
+
+/* sin buscador, los filtros ocupan todo el renglón */
+.mi-buscar>.mi-filtros:only-child{grid-column:1/-1}
+
+/* un interruptor con lo que pasa al ponerlo */
+.ca-si{display:flex;align-items:center;gap:12px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:11px 12px}
+.ca-si>label{min-width:0;flex:1;cursor:pointer}
+.ca-si b{display:block;font:700 14.5px/19px var(--font-ac-ui)}
+.ca-si small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa .ca-si>[role='switch'][data-state='checked']{background:var(--ac-bien-b)}
+
+.ca-vacio{display:flex;align-items:center;gap:13px}
+.ca-vacio>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ca-vacio>i>svg{width:22px;height:22px}
+.ca-vacio>div{min-width:0;flex:1;font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ca-vacio b{display:block;font:700 15px/20px var(--font-ac-titulo);color:var(--ac-texto)}

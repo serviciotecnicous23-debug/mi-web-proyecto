@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, type ReactNode } from "react";
 import Hls from "hls.js";
 import { Link } from "wouter";
 import { Layout } from "@/components/layout";
+import { useTexto } from "@/hooks/use-textos-web";
 import { Button } from "@/components/ui/button";
 import { useLiveStreamConfig } from "@/hooks/use-users";
 import { useAuth } from "@/hooks/use-auth";
@@ -848,6 +849,7 @@ function CinemaScreen({ children, live }: { children: ReactNode; live: boolean }
 }
 
 export default function EnVivo() {
+  const info = useTexto("en_vivo_info").texto;
   const { data: config, isLoading, isError } = useLiveStreamConfig();
   const { user } = useAuth();
 
@@ -888,7 +890,7 @@ export default function EnVivo() {
             <p className="accent-serif max-w-sm text-base text-orange-50/75 md:text-right md:text-lg">
               {isLive
                 ? "Estamos transmitiendo en vivo. Conéctate ahora y sé parte de este momento especial."
-                : "Cultos, reuniones y eventos en tiempo real — y la radio sonando las 24 horas."}
+                : info}
             </p>
           </div>
 

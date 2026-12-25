@@ -3,14 +3,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
 import {
   useAdminUsers, useToggleUserActive, useDeleteUser, useUpdateUserRole,
-  useAdminMessages, useToggleMessageRead, useDeleteMessage,
-  useMemberPosts, useDeleteMemberPost,
-  useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent,
-  useAllSiteContent, useUpdateSiteContent,
+  useAdminMessages, useMemberPosts, useDeleteMemberPost, useEvents, useDeleteEvent,
   useCourses, useCreateCourse, useUpdateCourse, useDeleteCourse,
   useCourseEnrollments, useUpdateEnrollment,
   useTeacherRequests, useUpdateTeacherRequest, useDeleteTeacherRequest,
-  useUpdateUserInfo, useWhatsappLink, useUpdateWhatsappLink,
+  useUpdateUserInfo,
   useLiveStreamConfig, useUpdateLiveStream,
 } from "@/hooks/use-users";
 import { useLocation, useSearch } from "wouter";
@@ -38,9 +35,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import {
-  Loader2, CheckCircle2, XCircle, UserPlus, Users, Mail,
-  MessageSquare, Trash2, Eye, EyeOff, Calendar,
-  Plus, Pencil, FileText, Save, X, GraduationCap, BookOpen, Radio, Download,
+  Loader2, CheckCircle2, XCircle, UserPlus, Users, Mail, MessageSquare, Trash2, Calendar, Plus, Pencil,
+  FileText, Save, X, GraduationCap, BookOpen, Radio, Download,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -52,8 +48,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ROLES, COURSE_CATEGORIES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, TEACHER_REQUEST_STATUSES } from "@shared/schema";
-import type { Event as EventType, SiteContent, Course } from "@shared/schema";
-import { SiWhatsapp } from "react-icons/si";
+import type { Event as EventType, Course } from "@shared/schema";
 import { ChevronDown, ChevronRight, Flag, Upload } from "lucide-react";
 import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
 import { format } from "date-fns";
@@ -61,15 +56,25 @@ import { format } from "date-fns";
 import { localeFechas as es } from "@/idioma/fechas";
 
 import { withAccents } from "@shared/labels";
-import { LoQueTeTocaGeneral, NavPanelGeneral, PARTES, useConfirmar, type Parte } from "@/components/admin/panel-general";
+import { LoQueTeTocaGeneral, NavPanelGeneral, useConfirmar } from "@/components/admin/panel-general";
+import { PARTES, type Parte } from "@/components/admin/partes-panel";
 import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
 import { useEncontrables } from "@/components/admin/inicio/encontrables";
 import type { ClaseResultado } from "@/lib/buscar-panel";
 import type { Hecho } from "@shared/admin-resumen";
+import type { Aviso } from "@shared/avisos-panel";
+import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
+import { aIso, paraCampo } from "@/lib/fecha-campo";
 
 const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
 const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
+const PanelMensajes = lazy(() => import("@/components/admin/comunidad/mensajes").then((m) => ({ default: m.PanelMensajes })));
+const PanelPublicaciones = lazy(() => import("@/components/admin/comunidad/publicaciones").then((m) => ({ default: m.PanelPublicaciones })));
+const PanelAvisos = lazy(() => import("@/components/admin/comunidad/avisos").then((m) => ({ default: m.PanelAvisos })));
+const PanelEventos = lazy(() => import("@/components/admin/sitio/eventos").then((m) => ({ default: m.PanelEventos })));
+const VentanaEvento = lazy(() => import("@/components/admin/sitio/ventana-evento").then((m) => ({ default: m.VentanaEvento })));
+const PanelTextos = lazy(() => import("@/components/admin/sitio/textos").then((m) => ({ default: m.PanelTextos })));
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
 const CARGANDO = <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>;
 
@@ -161,14 +166,6 @@ function CertificatePreview({ cert, containerId }: { cert: any; containerId: str
   );
 }
 
-const CONTENT_SECTIONS = [
-  { key: "home_hero", label: "Inicio - Hero Principal", description: "Texto principal y versículo de la página de inicio" },
-  { key: "home_cta", label: "Inicio - Llamado a la Acción", description: "Sección final de la página de inicio" },
-  { key: "historia_intro", label: "Historia - Introduccion", description: "Texto introductorio de la página de historia" },
-  { key: "en_vivo_info", label: "En Vivo - Información", description: "Información sobre transmisiones en vivo" },
-  { key: "footer_info", label: "Pie de Página", description: "Información del pie de página" },
-  { key: "anuncio_general", label: "Anuncio General", description: "Anuncio visible en la página de inicio" },
-];
 
 function LiveStreamAdmin() {
   const { data: config, isLoading } = useLiveStreamConfig();
@@ -671,16 +668,6 @@ function AdminCourseEnrollments({ courseId, updateEnrollment }: { courseId: numb
   );
 }
 
-/** Los asuntos del formulario de Contacto (client/src/pages/contacto.tsx), con su nombre. */
-const ASUNTO_CONTACTO: Record<string, string> = {
-  unirse: "Quiere unirse al ministerio",
-  oracion: "Pide oración",
-  invitar: "Invita a su ciudad o iglesia",
-  ofrenda: "Quiere dar una ofrenda",
-  cuenta: "Pide eliminar su cuenta",
-  otro: "Otro",
-};
-
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
@@ -689,16 +676,10 @@ export default function AdminDashboard() {
   const deleteUser = useDeleteUser();
   const updateUserRole = useUpdateUserRole();
   const { data: contactMessages, isLoading: isLoadingMessages } = useAdminMessages();
-  const toggleMessageRead = useToggleMessageRead();
-  const deleteMessage = useDeleteMessage();
   const { data: posts, isLoading: isLoadingPosts } = useMemberPosts();
   const deleteMemberPost = useDeleteMemberPost();
   const { data: allEvents, isLoading: isLoadingEvents } = useEvents();
-  const createEvent = useCreateEvent();
-  const updateEvent = useUpdateEvent();
   const deleteEvent = useDeleteEvent();
-  const { data: siteContentList } = useAllSiteContent();
-  const updateSiteContent = useUpdateSiteContent();
   const { data: allCourses, isLoading: isLoadingCourses } = useCourses();
   const createCourse = useCreateCourse();
   const updateCourse = useUpdateCourse();
@@ -732,24 +713,18 @@ export default function AdminDashboard() {
   const { data: resumenMiembros } = useResumenMiembros(esAdminWeb);
   // la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar)
   const { pedir: confirmarAccion, ventana: ventanaConfirmar } = useConfirmar();
-  const { data: whatsappData } = useWhatsappLink();
-  const updateWhatsappLink = useUpdateWhatsappLink();
   const [abierta, setAbierta] = useState<{ id: number; parte?: "seguimiento" } | null>(null);
   const selectedUserId = abierta?.id ?? null;
   const setSelectedUserId = (id: number) => setAbierta({ id });
   const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(tabDeLaUrl ?? "")));
-  const [whatsappLinkEdit, setWhatsappLinkEdit] = useState(false);
-  const [whatsappLinkValue, setWhatsappLinkValue] = useState("");
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
 
-  const [eventDialogOpen, setEventDialogOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<EventType | null>(null);
-  const [eventForm, setEventForm] = useState({
-    title: "", description: "", location: "", eventDate: "", eventEndDate: "", imageUrl: "", isPublished: true,
-  });
-
-  const [editingContent, setEditingContent] = useState<string | null>(null);
-  const [contentForm, setContentForm] = useState({ title: "", content: "" });
+  // (25-dic) el mensaje y el evento abiertos (también los abre el buscador), la ventana para crear o cambiar un evento y el
+  // aviso que se empieza desde uno
+  const [mensajeAbierto, setMensajeAbierto] = useState<number | null>(null);
+  const [eventoAbierto, setEventoAbierto] = useState<number | null>(null);
+  const [ventanaEvento, setVentanaEvento] = useState<{ evento: EventType | null; copia?: boolean } | null>(null);
+  const [avisoEmpezado, setAvisoEmpezado] = useState<Partial<Aviso> | undefined>();
 
   const [courseDialogOpen, setCourseDialogOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
@@ -841,13 +816,17 @@ export default function AdminDashboard() {
 
   /** Las herramientas del inicio: cada una abre lo suyo. */
   function hacer(a: Accion) {
-    if (a === "evento") openNewEventDialog();
+    if (a === "evento") {
+      irAPestana("events");
+      setVentanaEvento({ evento: null });
+    }
     else if (a === "curso") openNewCourseDialog();
-    else if (a === "anuncio") {
-      openContentEditor("anuncio_general");
-      irAPestana("content");
-    } else if (a === "finanzas" || a === "reportes") setLocation(`/${a}`);
-    else irAPestana(a === "en-vivo" ? "live" : a === "miembros" ? "users" : "correos");
+    else if (a === "avisar") {
+      setAvisoEmpezado(undefined);
+      irAPestana("avisos");
+    } else if (a === "anuncio") irAPestana("content");
+    else if (a === "finanzas" || a === "reportes") setLocation(`/${a}`);
+    else irAPestana(a === "en-vivo" ? "live" : "correos");
   }
   /** Lo que se eligió en el buscador del inicio. */
   function abrirEncontrado(clase: ClaseResultado, id: string) {
@@ -856,10 +835,12 @@ export default function AdminDashboard() {
       setExpandedCourse(Number(id));
       irAPestana("courses", `curso-${id}`);
     } else if (clase === "evento") {
-      const evento = allEvents?.find((e: EventType) => e.id === Number(id));
+      setEventoAbierto(Number(id));
       irAPestana("events");
-      if (evento) openEditEventDialog(evento);
-    } else if (clase === "mensaje") irAPestana("messages");
+    } else if (clase === "mensaje") {
+      setMensajeAbierto(Number(id));
+      irAPestana("messages");
+    }
     else if (id.startsWith("/")) setLocation(id);
     else irAPestana(id);
   }
@@ -869,59 +850,6 @@ export default function AdminDashboard() {
     else if (h.tipo === "iglesia") irAPestana("alliance");
     else if (h.userId != null) setSelectedUserId(h.userId);
     else if (h.tipo === "oracion") setLocation("/oracion");
-  }
-
-  function openNewEventDialog() {
-    setEditingEvent(null);
-    setEventForm({ title: "", description: "", location: "", eventDate: "", eventEndDate: "", imageUrl: "", isPublished: true });
-    setEventDialogOpen(true);
-  }
-
-  function openEditEventDialog(event: EventType) {
-    setEditingEvent(event);
-    setEventForm({
-      title: event.title,
-      description: event.description,
-      location: event.location,
-      eventDate: event.eventDate ? new Date(event.eventDate as any).toISOString().slice(0, 16) : "",
-      eventEndDate: event.eventEndDate ? new Date(event.eventEndDate as any).toISOString().slice(0, 16) : "",
-      imageUrl: event.imageUrl || "",
-      isPublished: event.isPublished,
-    });
-    setEventDialogOpen(true);
-  }
-
-  async function handleEventSubmit() {
-    const data = {
-      title: eventForm.title,
-      description: eventForm.description,
-      location: eventForm.location,
-      eventDate: eventForm.eventDate,
-      eventEndDate: eventForm.eventEndDate || null,
-      imageUrl: eventForm.imageUrl || null,
-      isPublished: eventForm.isPublished,
-    };
-    if (editingEvent) {
-      await updateEvent.mutateAsync({ id: editingEvent.id, updates: data });
-    } else {
-      await createEvent.mutateAsync(data);
-    }
-    setEventDialogOpen(false);
-  }
-
-  function openContentEditor(key: string) {
-    const existing = siteContentList?.find((c: SiteContent) => c.sectionKey === key);
-    setEditingContent(key);
-    setContentForm({ title: existing?.title || "", content: existing?.content || "" });
-  }
-
-  async function handleContentSave() {
-    if (!editingContent) return;
-    await updateSiteContent.mutateAsync({
-      key: editingContent,
-      data: { title: contentForm.title || null, content: contentForm.content || null },
-    });
-    setEditingContent(null);
   }
 
   function openNewCourseDialog() {
@@ -941,8 +869,8 @@ export default function AdminDashboard() {
       teacherId: course.teacherId ? String(course.teacherId) : "",
       isActive: course.isActive,
       enrollmentStatus: (course as any).enrollmentStatus || "open",
-      enrollmentOpenDate: (course as any).enrollmentOpenDate ? new Date((course as any).enrollmentOpenDate).toISOString().slice(0, 16) : "",
-      enrollmentCloseDate: (course as any).enrollmentCloseDate ? new Date((course as any).enrollmentCloseDate).toISOString().slice(0, 16) : "",
+      enrollmentOpenDate: paraCampo(course.enrollmentOpenDate),
+      enrollmentCloseDate: paraCampo(course.enrollmentCloseDate),
     });
     setCourseDialogOpen(true);
   }
@@ -957,8 +885,8 @@ export default function AdminDashboard() {
       teacherId: courseForm.teacherId && courseForm.teacherId !== "none" ? parseInt(courseForm.teacherId) : null,
       isActive: courseForm.isActive,
       enrollmentStatus: courseForm.enrollmentStatus,
-      enrollmentOpenDate: courseForm.enrollmentOpenDate || null,
-      enrollmentCloseDate: courseForm.enrollmentCloseDate || null,
+      enrollmentOpenDate: aIso(courseForm.enrollmentOpenDate),
+      enrollmentCloseDate: aIso(courseForm.enrollmentCloseDate),
     };
     if (editingCourse) {
       await updateCourse.mutateAsync({ id: editingCourse.id, updates: data });
@@ -1196,109 +1124,22 @@ export default function AdminDashboard() {
             </Card>
           </TabsContent>
 
-          {/* Eventos Tab */}
+          {/* Sitio: los eventos y los textos de la web */}
           <TabsContent value="events">
-            <Card>
-              <CardHeader>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <CardTitle>Gestión de Eventos</CardTitle>
-                    <CardDescription>Crea, edita y gestiona los eventos del ministerio.</CardDescription>
-                  </div>
-                  <Button onClick={openNewEventDialog} data-testid="button-new-event">
-                    <Plus className="h-4 w-4 mr-1" /> Nuevo Evento
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {isLoadingEvents ? (
-                  <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-                ) : !allEvents?.length ? (
-                  <div className="p-12 text-center text-muted-foreground">No hay eventos creados.</div>
-                ) : (
-                  <div className="space-y-3">
-                    {allEvents.map((event: EventType) => {
-                      const isPast = new Date(event.eventDate as any) < new Date();
-                      return (
-                        <Card key={event.id} className={isPast ? "opacity-60" : ""} data-testid={`admin-event-${event.id}`}>
-                          <CardContent className="pt-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  <span className="font-semibold">{event.title}</span>
-                                  {!event.isPublished && <Badge variant="secondary">Borrador</Badge>}
-                                  {isPast && <Badge variant="outline">Pasado</Badge>}
-                                </div>
-                                <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                                  <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{new Date(event.eventDate as any).toLocaleDateString("es-ES")}</span>
-                                  <span>{event.location}</span>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Button variant="ghost" size="icon" onClick={() => openEditEventDialog(event)} aria-label="Editar el evento" title="Editar el evento" data-testid={`button-edit-event-${event.id}`}><Pencil className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => confirmarAccion({ titulo: `¿Borrar el evento «${event.title}»?`, detalle: "Deja de verse en la web. No se puede deshacer.", boton: "Sí, borrarlo", accion: () => deleteEvent.mutate(event.id) })} disabled={deleteEvent.isPending} aria-label="Borrar el evento" title="Borrar el evento" data-testid={`button-delete-event-${event.id}`}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Suspense fallback={CARGANDO}>
+              <PanelEventos
+                eventos={allEvents ?? []} cargando={isLoadingEvents} abierto={eventoAbierto} alAbrir={setEventoAbierto}
+                alCrear={() => setVentanaEvento({ evento: null })} alEditar={(evento) => setVentanaEvento({ evento })} alRepetir={(evento) => setVentanaEvento({ evento, copia: true })}
+                alAvisar={(a) => {
+                  setAvisoEmpezado(a);
+                  irAPestana("avisos");
+                }}
+                borrar={(id) => deleteEvent.mutate(id)} borrando={deleteEvent.isPending} confirmar={confirmarAccion}
+              />
+            </Suspense>
           </TabsContent>
-
-          {/* Contenido Tab */}
           <TabsContent value="content">
-            <Card>
-              <CardHeader>
-                <CardTitle>Gestión de Contenido</CardTitle>
-                <CardDescription>Modifica el contenido de las secciones del sitio web.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {CONTENT_SECTIONS.map((section) => {
-                    const existing = siteContentList?.find((c: SiteContent) => c.sectionKey === section.key);
-                    const isEditing = editingContent === section.key;
-                    return (
-                      <Card key={section.key} data-testid={`content-section-${section.key}`}>
-                        <CardContent className="pt-4">
-                          {isEditing ? (
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <h4 className="font-semibold">{section.label}</h4>
-                                <div className="flex items-center gap-1">
-                                  <Button size="sm" onClick={handleContentSave} disabled={updateSiteContent.isPending} data-testid={`button-save-content-${section.key}`}>
-                                    <Save className="h-4 w-4 mr-1" /> Guardar
-                                  </Button>
-                                  <Button size="sm" variant="ghost" onClick={() => setEditingContent(null)}><X className="h-4 w-4" /></Button>
-                                </div>
-                              </div>
-                              <div className="space-y-2">
-                                <div><Label>Título</Label><Input value={contentForm.title} onChange={(e) => setContentForm({ ...contentForm, title: e.target.value })} data-testid={`input-content-title-${section.key}`} /></div>
-                                <div><Label>Contenido</Label><Textarea value={contentForm.content} onChange={(e) => setContentForm({ ...contentForm, content: e.target.value })} className="resize-none" rows={4} data-testid={`textarea-content-${section.key}`} /></div>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                              <div className="flex-1">
-                                <h4 className="font-semibold">{section.label}</h4>
-                                <p className="text-xs text-muted-foreground">{section.description}</p>
-                                {existing?.title && <p className="text-sm mt-1"><span className="text-muted-foreground">Título:</span> {existing.title}</p>}
-                                {existing?.content && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{existing.content}</p>}
-                                {!existing?.title && !existing?.content && <p className="text-xs text-muted-foreground mt-1 italic">Sin contenido personalizado</p>}
-                              </div>
-                              <Button variant="ghost" size="icon" onClick={() => openContentEditor(section.key)} data-testid={`button-edit-content-${section.key}`}><Pencil className="h-4 w-4" /></Button>
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+            <Suspense fallback={CARGANDO}><PanelTextos confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
           {/* Miembros Tab - with role management */}
@@ -1306,55 +1147,6 @@ export default function AdminDashboard() {
             <Suspense fallback={CARGANDO}>
               <PanelMiembros todas={users ?? []} cargando={isLoadingUsers} yo={user?.id} personas={personasCorreo} filtros={filtrosMiembros} alFiltrar={setFiltrosMiembros} acciones={accionesCuenta} />
             </Suspense>
-
-            {/* WhatsApp Group Link Management */}
-            <Card className="mt-4">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <SiWhatsapp className="h-5 w-5 text-green-500" />
-                  <CardTitle>Enlace de Grupo WhatsApp</CardTitle>
-                </div>
-                <CardDescription>Configura el enlace del grupo de WhatsApp del Club de Lectura. Los miembros podrán verlo y unirse desde la sección de Biblioteca.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {whatsappLinkEdit ? (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Input
-                      placeholder="https://chat.whatsapp.com/..."
-                      value={whatsappLinkValue}
-                      onChange={(e) => setWhatsappLinkValue(e.target.value)}
-                      className="flex-1"
-                      data-testid="input-whatsapp-link"
-                    />
-                    <Button size="sm" onClick={() => {
-                      updateWhatsappLink.mutate(whatsappLinkValue);
-                      setWhatsappLinkEdit(false);
-                    }} disabled={updateWhatsappLink.isPending} data-testid="button-save-whatsapp">
-                      <Save className="w-4 h-4 mr-1" /> Guardar
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setWhatsappLinkEdit(false)}>
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3 flex-wrap">
-                    {whatsappData?.link ? (
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-green-600 dark:text-green-400 truncate">{whatsappData.link}</p>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">No hay enlace configurado.</p>
-                    )}
-                    <Button size="sm" variant="outline" onClick={() => {
-                      setWhatsappLinkValue(whatsappData?.link || "");
-                      setWhatsappLinkEdit(true);
-                    }} data-testid="button-edit-whatsapp">
-                      <Pencil className="w-4 h-4 mr-1" /> {whatsappData?.link ? "Editar" : "Agregar"}
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
           </TabsContent>
 
           {/* Los correos listos: a quién le falta cada paso y lo enviado */}
@@ -1362,94 +1154,15 @@ export default function AdminDashboard() {
             <Suspense fallback={CARGANDO}><PanelCorreos /></Suspense>
           </TabsContent>
 
-          {/* Mensajes de contacto */}
+          {/* Comunidad: lo que escriben en Contacto, lo que publican y los avisos a los miembros */}
           <TabsContent value="messages">
-            <Card>
-              <CardHeader>
-                <CardTitle>Mensajes de Contacto</CardTitle>
-                <CardDescription>Mensajes recibidos a través del formulario de contacto.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoadingMessages ? (
-                  <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-                ) : !contactMessages?.length ? (
-                  <div className="p-12 text-center text-muted-foreground">No hay mensajes de contacto.</div>
-                ) : (
-                  <div className="space-y-4">
-                    {contactMessages.map((msg: any) => (
-                      <Card key={msg.id} className={msg.isRead ? "opacity-60" : ""} data-testid={`card-message-${msg.id}`}>
-                        <CardContent className="pt-4">
-                          <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                <span className="font-semibold">{msg.name}</span>
-                                <span className="text-xs text-muted-foreground break-all">({msg.email})</span>
-                                {!msg.isRead && <Badge variant="default">Nuevo</Badge>}
-                              </div>
-                              <div className="text-sm font-medium text-primary mb-1">{ASUNTO_CONTACTO[msg.subject] ?? msg.subject}</div>
-                              <p className="text-sm text-muted-foreground whitespace-pre-wrap break-words">{msg.content}</p>
-                              <span className="text-xs text-muted-foreground mt-2 block">{msg.createdAt ? new Date(msg.createdAt).toLocaleString('es-ES') : ''}</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Button variant="outline" size="sm" className="h-10 md:h-9" onClick={() => toggleMessageRead.mutate(msg.id)} data-testid={`button-toggle-read-${msg.id}`}>
-                                {msg.isRead ? <EyeOff className="h-4 w-4 mr-1.5" /> : <Eye className="h-4 w-4 mr-1.5" />}
-                                {msg.isRead ? "Marcar sin leer" : "Marcar leído"}
-                              </Button>
-                              <Button variant="ghost" size="icon" onClick={() => confirmarAccion({ titulo: "¿Borrar este mensaje?", detalle: `El mensaje de ${msg.name} se borra. No se puede deshacer.`, boton: "Sí, borrarlo", accion: () => deleteMessage.mutate(msg.id) })} aria-label="Borrar el mensaje" title="Borrar el mensaje" data-testid={`button-delete-message-${msg.id}`}>
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Suspense fallback={CARGANDO}><PanelMensajes mensajes={contactMessages ?? []} cargando={isLoadingMessages} cuentas={(users ?? []) as CuentaPanel[]} abierto={mensajeAbierto} alAbrir={setMensajeAbierto} alVerCuenta={setSelectedUserId} confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
-
-          {/* Publicaciones Tab */}
           <TabsContent value="posts">
-            <Card>
-              <CardHeader>
-                <CardTitle>Publicaciones de Miembros</CardTitle>
-                <CardDescription>Mensajes publicados por los miembros en la comunidad.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoadingPosts ? (
-                  <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-                ) : !posts?.length ? (
-                  <div className="p-12 text-center text-muted-foreground">No hay publicaciones aún.</div>
-                ) : (
-                  <div className="space-y-4">
-                    {posts.map((post: any) => (
-                      <Card key={post.id} data-testid={`card-post-${post.id}`}>
-                        <CardContent className="pt-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Avatar className="h-7 w-7">
-                                  <AvatarFallback className="bg-primary/5 text-primary text-xs">
-                                    {(post.user?.username || '??').slice(0, 2).toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <span className="font-semibold text-sm">{post.user?.displayName || post.user?.username || 'Usuario'}</span>
-                                <span className="text-xs text-muted-foreground">{post.createdAt ? new Date(post.createdAt).toLocaleString('es-ES') : ''}</span>
-                              </div>
-                              <p className="text-sm whitespace-pre-wrap">{post.content}</p>
-                            </div>
-                            <Button variant="ghost" size="icon" onClick={() => confirmarAccion({ titulo: "¿Borrar esta publicación?", detalle: `La publicación de ${post.user?.displayName || post.user?.username || "este miembro"} se borra de la comunidad. No se puede deshacer.`, boton: "Sí, borrarla", accion: () => deleteMemberPost.mutate(post.id) })} aria-label="Borrar la publicación" title="Borrar la publicación" data-testid={`button-delete-post-${post.id}`}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Suspense fallback={CARGANDO}><PanelPublicaciones publicaciones={(posts ?? []) as Publicacion[]} cargando={isLoadingPosts} cuentas={(users ?? []) as CuentaPanel[]} alVerCuenta={setSelectedUserId} borrar={(id) => deleteMemberPost.mutate(id)} borrando={deleteMemberPost.isPending} confirmar={confirmarAccion} /></Suspense>
+          </TabsContent>
+          <TabsContent value="avisos">
+            <Suspense fallback={CARGANDO}><PanelAvisos key={avisoEmpezado?.titulo ?? ""} inicial={avisoEmpezado} confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
           {/* Denuncias Tab */}
@@ -1481,36 +1194,11 @@ export default function AdminDashboard() {
         )}
       </div>
 
-      {/* Event Dialog */}
-      <Dialog open={eventDialogOpen} onOpenChange={setEventDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editingEvent ? "Editar Evento" : "Nuevo Evento"}</DialogTitle>
-            <DialogDescription>{editingEvent ? "Modifica los detalles del evento." : "Completa los datos para crear un nuevo evento."}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div><Label>Título *</Label><Input value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} data-testid="input-event-title" /></div>
-            <div><Label>Descripción *</Label><Textarea value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="resize-none" rows={3} data-testid="input-event-description" /></div>
-            <div><Label>Ubicación *</Label><Input value={eventForm.location} onChange={(e) => setEventForm({ ...eventForm, location: e.target.value })} data-testid="input-event-location" /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Fecha y Hora Inicio *</Label><Input type="datetime-local" value={eventForm.eventDate} onChange={(e) => setEventForm({ ...eventForm, eventDate: e.target.value })} data-testid="input-event-date" /></div>
-              <div><Label>Fecha y Hora Fin</Label><Input type="datetime-local" value={eventForm.eventEndDate} onChange={(e) => setEventForm({ ...eventForm, eventEndDate: e.target.value })} data-testid="input-event-end-date" /></div>
-            </div>
-            <div><Label>URL de Imagen (opcional)</Label><Input value={eventForm.imageUrl} onChange={(e) => setEventForm({ ...eventForm, imageUrl: e.target.value })} data-testid="input-event-image" /></div>
-            <div className="flex items-center gap-3">
-              <Switch checked={eventForm.isPublished} onCheckedChange={(checked) => setEventForm({ ...eventForm, isPublished: checked })} data-testid="switch-event-published" />
-              <Label>Publicar evento</Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEventDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleEventSubmit} disabled={!eventForm.title || !eventForm.description || !eventForm.location || !eventForm.eventDate || createEvent.isPending || updateEvent.isPending} data-testid="button-submit-event">
-              {createEvent.isPending || updateEvent.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              {editingEvent ? "Guardar Cambios" : "Crear Evento"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {ventanaEvento && (
+        <Suspense fallback={null}>
+          <VentanaEvento evento={ventanaEvento.evento} copia={ventanaEvento.copia} alCerrar={() => setVentanaEvento(null)} alGuardar={setEventoAbierto} />
+        </Suspense>
+      )}
 
       {/* Course Dialog */}
       <Dialog open={courseDialogOpen} onOpenChange={setCourseDialogOpen}>

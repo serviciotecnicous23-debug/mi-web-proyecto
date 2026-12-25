@@ -6,6 +6,7 @@ import { Link } from "wouter";
 import { ArrowRight, BookOpen, Check, Gamepad2, GraduationCap, HandHeart, Handshake, Headphones, LogIn, Radio, Smartphone, Users, Video } from "lucide-react";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
 import { RadioInstallActions } from "@/components/RadioInstallActions";
+import { useTexto } from "@/hooks/use-textos-web";
 import { useAcademiaCerrada } from "@/lib/academia-visible";
 import { RADIO_OFFICIAL_URL } from "@shared/radio";
 import type { TodayAgendaItem } from "@/components/home/MemberToday";
@@ -76,6 +77,8 @@ const NUMEROS = [
 
 export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
   const cerrada = useAcademiaCerrada();
+  const quienes = useTexto("home_hero");
+  const verso = useTexto("home_verso");
   return (
     <div className="pv">
       <section className="pv-entrada section-aurora">
@@ -85,14 +88,14 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
               <span className="pv-marca__llama"><FlameLogoSVG className="w-full h-full" animate /></span>
               <h1 data-testid="text-title" translate="no"><small>Ministerio</small> Avivando <span>el Fuego</span></h1>
             </div>
-            <p className="pv-marca__texto">Somos una familia cristiana que sirve en varios países, con radio, Biblia y formación gratis.</p>
+            <p className="pv-marca__texto">{quienes.texto}</p>
             <div className="pv-secundarios">
               <Link href="/radio" className="pv-secundario" data-testid="button-hero-radio"><Headphones aria-hidden /> <span>Escuchar la radio</span></Link>
               <Link href="/bienvenida" className="pv-secundario" data-testid="link-hero-bienvenida"><Users aria-hidden /> <span>Conoce el ministerio</span></Link>
             </div>
             <blockquote className="pv-verso">
-              «Para que vuestra fe no esté fundada en la sabiduría de los hombres, sino en el poder de Dios»
-              <cite>1 Corintios 2:5</cite>
+              <span>{verso.texto}</span>
+              {verso.titulo && <cite>{verso.titulo}</cite>}
             </blockquote>
           </div>
           {cerrada ? <TarjetaCuenta /> : <TarjetaAcademia />}
@@ -173,11 +176,12 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
 /** El cierre de la portada: la misma invitación, para quien leyó hasta el final. */
 export function CierreVisita() {
   const cerrada = useAcademiaCerrada();
+  const invitacion = useTexto("home_cta").titulo;
   return (
     <section className="pv-cierre section-aurora" aria-labelledby="pv-cierre">
       <div className="pv-marco">
         <Smartphone aria-hidden className="pv-cierre__icono" />
-        <h2 id="pv-cierre" className="pv-titulo">Empieza hoy mismo</h2>
+        <h2 id="pv-cierre" className="pv-titulo">{invitacion}</h2>
         <ul className="pv-cierre__lista">
           {["Gratis", "Sin horario fijo", "Con certificado"].map((t) => <li key={t}><Check aria-hidden /> <span>{t}</span></li>)}
         </ul>
