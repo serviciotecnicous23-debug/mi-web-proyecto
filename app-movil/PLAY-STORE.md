@@ -7,15 +7,15 @@ carpeta.
 
 ## 1. En qué va
 
-| Paso | Quién | Estado (25-dic-2026) |
+| Paso | Quién | Estado (26-dic-2026) |
 |---|---|---|
 | Cuenta de desarrollador (25 USD, personal) | Luis | Pagada |
-| Verificar la identidad | Luis | Enviada: Google la revisa y avisa por correo en unos días |
-| Un teléfono Android y el número de contacto (parte 2) | **Luis** | Pendientes: hasta entonces «Crear aplicación» no se enciende |
-| Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397, #398 y #399) |
-| La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho |
+| Verificar la identidad y entrar desde un Android | Luis | Hecho: Google aprobó la identidad el 26-dic |
+| **El teléfono de contacto** (parte 2) | **Luis** | **Lo único que falta** para que se encienda «Crear aplicación» |
+| Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397, #398 y #399); revisado el 26-dic, después de la remodelación |
+| La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho; repetido el 26-dic con la web remodelada: 36 de 36 pasos |
 | El archivo para subir (versión 1.0.0), firmado con la llave del ministerio | — | Listo, en la carpeta de la firma |
-| Ficha, imágenes y respuestas de los formularios (partes 3 a 6) | — | Listas para pegar |
+| Ficha, imágenes y respuestas de los formularios (partes 3 a 6) | — | Listas para pegar; las imágenes, renovadas el 26-dic |
 | Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Después de las verificaciones |
 | Pedir la publicación | Luis | Después de la prueba |
 
@@ -23,12 +23,11 @@ carpeta.
 
 En [Play Console](https://play.google.com/console), con la cuenta del servicio técnico:
 
-1. **Identidad** (enviada el 25-dic). Si Google la rechaza, se puede mandar otra vez, con intentos limitados: documento
-   **de Estados Unidos** sin vencer y una prueba de la dirección de los **últimos 90 días**, con el nombre y la dirección
-   **exactamente** como en el perfil de pagos. Fotos a color, enteras, sin brillo ni flash, por delante y por detrás.
-2. **Un teléfono Android** (10 o más nuevo; puede ser prestado): instalar «Google Play Console», entrar con esa cuenta y
-   tocar «Verificar». Toma un minuto.
-3. **El teléfono de contacto**, con un código por mensaje o llamada (se abre cuando lo demás está aprobado).
+1. **Identidad**: aprobada el 26-dic-2026.
+2. **Un teléfono Android**: hecho.
+3. **El teléfono de contacto** (falta): Cuenta de desarrollador → Detalles de la cuenta → Datos de contacto → «Verificar
+   número de teléfono». Llega un código por mensaje, o por llamada si se elige en el menú de al lado, y se escribe ahí.
+   Toma un minuto. En la página de inicio, «Verifica tu número de teléfono de contacto» lleva al mismo lugar.
 4. Si pregunta otra vez si es **comerciante**: la app no vende nada, no tiene anuncios y es de un ministerio, así que
    corresponde «no comerciante». Es una declaración legal; se puede cambiar después.
 
@@ -193,6 +192,10 @@ Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contact
 Están en `play-store/`. Muestran la app real con alumnos inventados; en la de la radio va el nombre de la emisora, no el de
 un artista. El ícono y el gráfico son del emblema del ministerio.
 
+Cuando una página de estas cambie de diseño, se toman otra vez con los guiones de la computadora del ministerio
+(`repos/herramientas-remodelacion/ficha-tienda`, con su LEEME) y se cambian también en Play Console: Google las revisa en
+poco tiempo y no hace falta otra versión de la app.
+
 | Dónde va | Archivos | Medida |
 |---|---|---|
 | Ícono | `icono-512.png` | 512 × 512 |
@@ -204,11 +207,11 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 
 1. Mi salón: la bienvenida, los días seguidos y la práctica que sigue en la materia
 2. Una lección abierta, con su audio sonando y la maestra que acompaña
-3. Una práctica: tres frases para elegir la que es verdad
-4. La Biblia en Génesis 1, con los colores para resaltar
+3. Una práctica: una pregunta con tres respuestas para elegir
+4. El Salmo 23 en la Biblia, con versículos resaltados en tres colores
 5. La radio en vivo, con su botón para escuchar
 6. El muro de oración, con una petición y las personas que oraron
-7. La portada del juego «El aprendiz del templo», con el templo de noche
+7. La portada del juego «El aprendiz del templo», con el templo al atardecer
 8. El carné de estudiante, con el código para verificarlo
 
 ## 5. Los formularios («Contenido de la app»)
@@ -290,6 +293,19 @@ Mensaje para invitar (se pega el enlace que da Play Console):
   con `jarsigner`, desde WSL. Con la firma de apps de Google Play, la llave definitiva la guarda Google: si la de subida se
   pierde, se pide otra.
 - Cada versión nueva sube `versionCode` y `versionName` en `android/app/build.gradle`.
+
+### Qué llega solo y qué pide una versión nueva
+
+- **La web** (academia, Biblia, oración, comunidad, juegos, panel…): llega sola a la app en cuanto se publica, sin subir
+  nada a Google. Vale también para lo que hagan otras sesiones de trabajo a la vez.
+- **Esta carpeta** (`app-movil/`: el reproductor, los permisos, Android Auto, los archivos y compartir): pide compilar,
+  firmar y subir otra versión, con su `versionCode` más alto.
+- Lo que la web no puede perder, porque Google lo revisa: denunciar y bloquear en todo lo que se escribe entre personas,
+  `/eliminar-cuenta`, `/privacidad`, el video de la radio y nada de ofrendas dentro de la app (`enLaApp()`).
+- Después de un cambio grande de la web, pasar la app por los teléfonos simulados:
+  `gh workflow run app-movil.yml -f trabajo=telefono -f 'equipos=[{"api":34,"parte":1},{"api":36,"parte":2}]'`.
+  Si las fotos muestran «System UI isn't responding» o el teléfono no recupera la señal, falló el simulador, no la app:
+  `gh run rerun <número> --failed`.
 
 ## 9. Después de publicar
 
