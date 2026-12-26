@@ -673,9 +673,9 @@ export function Reproductor({
       const marcados = [...caja.querySelectorAll("[data-estado='mal'], [data-estado='cerrada'], [data-estado='bien'], [data-estado='abierta']")];
       if (!ideas && !marcados.length) return;
       const mover = (top: number) => top && caja.scrollBy({ top, behavior: quieto ? "auto" : "smooth" });
-      // (un mapa que cabe se ve entero, en medio de lo que queda de pantalla)
+      // (un mapa que cabe, o casi, se ve entero, en medio de lo que queda de pantalla)
       const entero = caja.querySelector("[data-ver-entero]")?.getBoundingClientRect();
-      if (entero && entero.height <= z.height) return mover(entero.top - z.top - (z.height - entero.height) / 2);
+      if (entero && entero.height <= z.height + 24) return mover(entero.top - z.top - (z.height - entero.height) / 2);
       let r = lados(ideas ? [ideas] : marcados);
       // (no caben juntos: lo que la pieza pide ver primero —en un mapa, el lugar que era— o lo primero que quedó mal; y si
       // todo salió bien, se queda donde está)
