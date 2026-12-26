@@ -25,14 +25,14 @@ export function losQueEnsenan(personas: readonly CuentaPanel[]): CuentaPanel[] {
 }
 export const OpcionesDeMaestro = ({ personas }: { personas: readonly CuentaPanel[] }) => <>{personas.map((u) => <option key={u.id} value={u.id}>{`${u.displayName || u.username} · ${ROLES[u.role as RolId] ?? u.role}`}</option>)}</>;
 
-export function VentanaCurso({ curso, personas, alCerrar, alGuardar }: { curso: CursoPanel | null; personas: readonly CuentaPanel[]; alCerrar: () => void; alGuardar?: (id: number) => void }) {
+export function VentanaCurso({ curso, personas, mio, alCerrar, alGuardar }: { curso: CursoPanel | null; personas: readonly CuentaPanel[]; /** El maestro que crea o cambia su propio curso: no elige a otro ni avisa a todos los miembros. */ mio?: number; alCerrar: () => void; alGuardar?: (id: number) => void }) {
   const { crear, cambiar } = useCursos();
   const { toast } = useToast();
-  const { data: alcance } = useAlcance();
+  const { data: alcance } = useAlcance(!mio);
   const guardando = crear.isPending || cambiar.isPending;
   const [f, setF] = useState(() => ({
     titulo: curso?.title ?? "", descripcion: curso?.description ?? "", categoria: curso?.category ?? "general", foto: curso?.imageUrl ?? "", cupo: curso?.maxStudents ? String(curso.maxStudents) : "",
-    maestro: curso?.teacherId ? String(curso.teacherId) : "", visible: curso?.isActive ?? true, puerta: curso?.enrollmentStatus ?? "open", abre: paraCampo(curso?.enrollmentOpenDate), cierra: paraCampo(curso?.enrollmentCloseDate), avisar: true,
+    maestro: curso?.teacherId ? String(curso.teacherId) : mio ? String(mio) : "", visible: curso?.isActive ?? true, puerta: curso?.enrollmentStatus ?? "open", abre: paraCampo(curso?.enrollmentOpenDate), cierra: paraCampo(curso?.enrollmentCloseDate), avisar: !mio,
   }));
   const [subiendo, setSubiendo] = useState<number | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -76,7 +76,7 @@ export function VentanaCurso({ curso, personas, alCerrar, alGuardar }: { curso: 
               <Campo id="curso-descripcion" nombre="Qué se aprende"><Parrafo id="curso-descripcion" valor={f.descripcion} alCambiar={(descripcion) => poner({ descripcion })} lineas={4} pista="Para quién es, qué van a aprender y cuánto dura." testId="input-course-description" /></Campo>
               <div className="ca-dos">
                 <Campo id="curso-categoria" nombre="Tema"><Elegir id="curso-categoria" valor={f.categoria} alCambiar={(categoria) => poner({ categoria })} testId="select-course-category">{Object.entries(COURSE_CATEGORIES).map(([id, n]) => <option key={id} value={id}>{n}</option>)}</Elegir></Campo>
-                <Campo id="curso-maestro" nombre="Maestro"><Elegir id="curso-maestro" valor={f.maestro} alCambiar={(maestro) => poner({ maestro })} testId="select-course-teacher"><option value="">Sin maestro todavía</option><OpcionesDeMaestro personas={losQueEnsenan(personas)} /></Elegir></Campo>
+                {!mio && <Campo id="curso-maestro" nombre="Maestro"><Elegir id="curso-maestro" valor={f.maestro} alCambiar={(maestro) => poner({ maestro })} testId="select-course-teacher"><option value="">Sin maestro todavía</option><OpcionesDeMaestro personas={losQueEnsenan(personas)} /></Elegir></Campo>}
               </div>
             </div>
 
@@ -111,7 +111,7 @@ export function VentanaCurso({ curso, personas, alCerrar, alGuardar }: { curso: 
                 <label htmlFor="curso-visible"><b>Se ve en la página</b><small>{f.visible ? "Cualquiera lo encuentra en Cursos." : "Está oculto: solo se ve aquí."}</small></label>
                 <Switch id="curso-visible" checked={f.visible} onCheckedChange={(visible) => poner({ visible })} data-testid="switch-course-active" />
               </div>
-              {!curso && f.visible && (
+              {!curso && !mio && f.visible && (
                 <div className="ca-si">
                   <label htmlFor="curso-avisar"><b>Avisarles a los miembros</b><small>{f.avisar ? `Les llega a la campana, al teléfono y al correo${alcance ? ` (${alcance.todos.personas} personas)` : ""}.` : "Se publica sin avisar."}</small></label>
                   <Switch id="curso-avisar" checked={f.avisar} onCheckedChange={(avisar) => poner({ avisar })} data-testid="switch-course-avisar" />

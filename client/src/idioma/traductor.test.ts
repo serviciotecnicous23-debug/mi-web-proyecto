@@ -28,6 +28,12 @@ test("se prefiere la frase cuyos huecos quedan limpios", () => {
   assert.equal(t.traducir("Página no encontrada"), "Page not found");
 });
 
+test("lo que va entre comillas es un título: queda como está y lo demás se traduce", () => {
+  const t = con({ "¿Borrar «{0}»?": "Delete “{0}”?", "¿Borrar {0}?": "Delete {0}?" });
+  assert.equal(t.traducir("¿Borrar «Clase de repaso»?"), "Delete “Clase de repaso”?");
+  assert.equal(t.traducir("¿Borrar clase de repaso?"), "¿Borrar clase de repaso?");
+});
+
 test("el título va entero, o por partes entre « — » y « · »", () => {
   const t = con({
     "Página {0}": "Page {0}",

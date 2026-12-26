@@ -282,7 +282,8 @@ export class Traductor {
       // Sucia solo vale si lo que queda en español parece un nombre o un dato («Hola, {0}» con «Luis Rodríguez»).
       // Con una frase del contenido en un hueco («Responder {0}» con «a tiempo»), o con una débil, saldría una
       // mezcla («Reply to a tiempo», «…en tres days», «of» en medio de la oración): mejor dejarla entera en español.
-      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombres(v) || pareceFecha(v));
+      // (lo que va entre comillas es el título de algo: «¿Borrar «Clase de repaso»?»)
+      const nombres = crudos.every((v, k) => puestos[k] !== v || !tieneLetras(v) || pareceNombres(v) || pareceFecha(v) || p.es.includes(`«{${k}}»`));
       if (!p.debil && nombres) sucia ??= frase;
       return null;
     };

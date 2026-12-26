@@ -5,7 +5,9 @@ import { Award, Download, Loader2, PenLine, Pencil, Save, Trash2 } from "lucide-
 import { Campo, Cargando, Linea, Parrafo, VentanaLado } from "@/components/admin/campos";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { CertificadoAjustado, descargarCertificado } from "@/components/certificado/certificado";
+import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { isAdminRole } from "@/lib/utils";
 import { subirFirma, useCertificadoDe, useCursos, type CertificadoGuardado, type CursoPanel, type Inscrito } from "./api-cursos";
 import "./cursos.css";
 
@@ -21,6 +23,8 @@ export function VentanaCertificado({ inscrito, curso, alCerrar }: { inscrito: In
 
 function UnCertificado({ cert, alCerrar }: { cert: CertificadoGuardado; alCerrar: () => void }) {
   const { corregirCertificado: corregir } = useCursos();
+  // la imagen de la firma solo la sube la Administración
+  const administra = isAdminRole(useAuth().user?.role);
   const { toast } = useToast();
   const papel = useRef<HTMLDivElement>(null);
   const elegirFirma = useRef<HTMLInputElement>(null);
@@ -64,7 +68,7 @@ function UnCertificado({ cert, alCerrar }: { cert: CertificadoGuardado; alCerrar
                 </div>
                 <Campo id="cert-fecha" nombre="Fecha" opcional ayuda="Como quieres que salga: «24 de diciembre de 2026». Vacía: el día en que se creó."><Linea id="cert-fecha" valor={f.issuedDateOverride} alCambiar={(issuedDateOverride) => poner({ issuedDateOverride })} tope={60} testId="input-cert-date" /></Campo>
                 <Campo id="cert-mensaje" nombre="Mensaje" opcional valor={f.customMessage} tope={220}><Parrafo id="cert-mensaje" valor={f.customMessage} alCambiar={(customMessage) => poner({ customMessage })} tope={220} lineas={2} testId="input-cert-message" /></Campo>
-                <div className="grid gap-2">
+                {administra && <div className="grid gap-2">
                   <TituloCuenta icono={PenLine}>Firma del maestro</TituloCuenta>
                   {f.signatureUrl && <img src={f.signatureUrl} alt="La firma" className="cr-firma" />}
                   <input ref={elegirFirma} type="file" accept="image/*" className="hidden" onChange={(e) => { void firmar(e.target.files?.[0]); e.target.value = ""; }} data-testid="input-cert-signature" />
@@ -73,7 +77,7 @@ function UnCertificado({ cert, alCerrar }: { cert: CertificadoGuardado; alCerrar
                     {f.signatureUrl && <button type="button" className="ps-suave" onClick={() => poner({ signatureUrl: "" })} aria-label="Quitar la firma"><Trash2 aria-hidden="true" /></button>}
                   </div>
                   {!f.teacherName.trim() && <p className="cr-nadie">La firma sale sobre el nombre del maestro: escríbelo también.</p>}
-                </div>
+                </div>}
               </div>
             )}
           </>

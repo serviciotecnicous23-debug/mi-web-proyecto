@@ -25,7 +25,7 @@ export function useMensajes() {
 }
 
 const AVISOS = "/api/admin/avisos";
-export const useAlcance = () => useQuery<AlcanceAvisos, Error>({ queryKey: [AVISOS, "alcance"], queryFn: () => leer(`${AVISOS}/alcance`), staleTime: 60_000 });
+export const useAlcance = (enabled = true) => useQuery<AlcanceAvisos, Error>({ enabled, queryKey: [AVISOS, "alcance"], queryFn: () => leer(`${AVISOS}/alcance`), staleTime: 60_000 });
 export const useAvisosEnviados = () => useQuery<AvisoEnviado[], Error>({ queryKey: [AVISOS, "enviados"], queryFn: () => leer(AVISOS), staleTime: 30_000 });
 export function useMandarAviso() {
   const cliente = useQueryClient();

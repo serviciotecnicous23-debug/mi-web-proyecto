@@ -75,6 +75,7 @@ export function useSaveSessionAttendance(courseId: number) {
       }),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: [api.sessionAttendance.list.path, variables.sessionId] });
+      queryClient.invalidateQueries({ queryKey: ["maestro", "clases"] });
       queryClient.invalidateQueries({ queryKey: planillasKey(courseId) });
       toast({ title: "Asistencia guardada" });
     },

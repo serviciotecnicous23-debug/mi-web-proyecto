@@ -86,6 +86,7 @@ import { registerAdminMiembrosRoutes } from "./admin-miembros";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
 import { avisarPersona, registerAvisosPanelRoutes } from "./avisos-panel";
 import { registerCursosPanelRoutes } from "./cursos-panel";
+import { registerMaestroPanelRoutes } from "./maestro-panel";
 import { registerAlianzasPanelRoutes } from "./alianzas-panel";
 import { CLAVE_EN_VIVO, leerEnVivo, registerEnVivoRoutes } from "./en-vivo";
 import { avisarInscripcion, avisarQuePiden, estaLleno } from "./inscripciones";
@@ -2888,6 +2889,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerTextosRoutes(app);
   registerEventosPanelRoutes(app);
   registerCursosPanelRoutes(app);
+  registerMaestroPanelRoutes(app);
   registerAlianzasPanelRoutes(app);
   registerEnVivoRoutes(app, radioDeSiempre);
   // Lo que hace la Administración, para leerlo (se anota en `anotarEnElHistorial`)
