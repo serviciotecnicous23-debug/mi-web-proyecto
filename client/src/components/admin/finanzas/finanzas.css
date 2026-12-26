@@ -1,0 +1,20 @@
+/* Finanzas (26-dic-2026): sobre las piezas del panel, del inicio y de los reportes. Clases `fz-`. */
+.fz-icono{display:flex;width:42px;height:42px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--s-f);color:var(--s-t)}
+.fz-icono>svg{width:20px;height:20px}
+.fz-monto{flex-shrink:0;font:800 15.5px/20px var(--font-ac-ui);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.pa-fila[data-apagada] .fz-monto{font-weight:600;color:var(--ac-texto-2)}
+.fz-dia{margin:14px 2px 2px;font:700 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.fz-dia::first-letter{text-transform:uppercase}
+/* «Queda» arriba y a lo ancho en el teléfono; las tres en fila cuando caben */
+.fz-tejas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.fz-tejas>.ig-teja{min-width:0;grid-template-columns:minmax(0,1fr)}
+#movimientos{scroll-margin-top:calc(var(--app-nav-h,64px) + 14px)}
+.fz-tejas>.fz-queda{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 16px}
+.fz-queda>b{grid-column:2;grid-row:1/3;font-size:30px;line-height:34px}
+.ig-teja.fz-queda>span:first-child{align-self:end;grid-column:1}
+.fz-queda>small{font:500 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+@media (min-width:640px){.fz-tejas{grid-template-columns:1.25fr 1fr 1fr;gap:10px}.fz-tejas>.fz-queda{grid-column:auto}}
+.fz-monto-grande input{height:58px!important;font:800 26px/1 var(--font-ac-ui)!important;font-variant-numeric:tabular-nums}
+.fz-monto-grande .pa-elegir>select{height:58px}
+.fz-monto-grande .pa-elegir>svg{top:20px}
+.fz-monto-grande{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:9px}

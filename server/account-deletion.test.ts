@@ -16,6 +16,7 @@ const SE_QUEDA: Record<string, string> = {
   stored_files: "los archivos se borran aparte, al principio",
   audit_log: "el historial de la Administración (seguridad)",
   cartelera_announcements: "anuncios del ministerio",
+  gastos: "lo que gastó el ministerio; aquí solo queda quién lo anotó",
   club_challenges: "los retos los crean los líderes",
   content_reports: "las denuncias, para cuidar a las demás personas",
   course_announcements: "anuncios de un curso",

@@ -8,19 +8,18 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { cambioDe, type Tramo } from "@shared/admin-resumen";
+import { cambioDe } from "@shared/admin-resumen";
 import {
-  NOMBRE_GRANO, PLAZOS, SECCIONES, cifraDe, conCuales, enFrase, enPalabras, fechasDe, leerFechas, nombreDeFechas, textoParaCompartir,
-  type DefMedida, type Fechas, type Informe, type Plazo, type SeccionId,
+  NOMBRE_GRANO, SECCIONES, cifraDe, conCuales, enFrase, enPalabras, nombreDeFechas, textoParaCompartir, type DefMedida, type Informe, type SeccionId,
 } from "@shared/informe";
-import { diaDeLaSede } from "@shared/visitas";
-import { Campo, Cargando, Linea } from "../campos";
+import { Cargando } from "../campos";
 import { Barras } from "../inicio/barras";
 import { ChipCambio } from "../inicio/cifras";
 import { GraficoTramos } from "../inicio/grafico-tramos";
 import { guardarArchivo, leer, pedir } from "../miembros/api-miembros";
 import "../inicio/inicio.css";
 import "../personas-piezas";
+import { conMayuscula, ejeDeTramos, enFecha, nombresDeTramos, useFechas } from "./elegir-fechas";
 import { HojaInforme } from "./hoja-informe";
 import "./informe.css";
 import { Reuniones } from "./reuniones";
@@ -41,14 +40,8 @@ const DE_SECCION: Record<SeccionId, { icono: LucideIcon; enlaces: { href: string
 const DE_MEDIDA: Record<string, LucideIcon> = {
   cuentas: UserPlus, participaron: Users, visitas: Eye, inscritos: GraduationCap, lecciones: BookOpenCheck, aprobadas: Award, certificados: Award, pidieron: UserPlus, terminaron: GraduationCap,
   asistencias: CalendarCheck, comunidad: MessageSquare, oracion: HandHeart, respondidas: Sparkles, capitulos: BookOpen, iran: CalendarDays, salas: Video, conectados: Users, minutos: Clock,
-  dinero: CircleDollarSign, cuantas: ReceiptText,
+  dinero: CircleDollarSign, gastado: ReceiptText, cuantas: ReceiptText,
 };
-const conMayuscula = (x: string) => x.replace(/^./, (y) => y.toUpperCase());
-
-const f = (dia: string, o: Intl.DateTimeFormatOptions) => new Date(`${dia}T12:00:00Z`).toLocaleDateString("es", { ...o, timeZone: "UTC" });
-const enLargo = (t: Tramo, i: Informe) => (i.grano === "dia" ? (t.inicio === i.hoy ? "hoy" : f(t.inicio, { weekday: "long", day: "numeric", month: "long" })) : nombreDeFechas({ desde: t.inicio, hasta: t.fin }));
-const enCorto = (t: Tramo, i: Informe) => (i.grano === "mes" ? f(t.inicio, { month: "short", ...(i.tramos.length > 12 ? { year: "2-digit" } : {}) }) : t.fin === i.hoy ? (i.grano === "dia" ? "hoy" : "esta semana") : f(t.inicio, { day: "numeric", month: "short" }));
-
 function Parte({ i, id }: { i: Informe; id: SeccionId }) {
   const s = SECCIONES.find((x) => x.id === id)!;
   const medidas = s.medidas as readonly DefMedida[];
@@ -67,15 +60,15 @@ function Parte({ i, id }: { i: Informe; id: SeccionId }) {
             <button key={d.id} type="button" className="ig-teja" aria-pressed={cual === d.id} onClick={() => setCual(d.id)} title={d.que} data-testid={`informe-medida-${d.id}`}>
               <span><Icono aria-hidden="true" />{d.texto}</span>
               <b>{cifraDe(d, i.series[d.id].total)}</b>
-              <ChipCambio c={cambio(d)} />
+              <ChipCambio c={cambio(d)} neutro={d.neutra} />
             </button>
           );
         })}
       </div>
       <GraficoTramos
         key={`${cual}-${i.desde}-${i.hasta}`} id={cual} def={def} serie={serie} porCada={NOMBRE_GRANO[i.grano]}
-        nombres={i.tramos.map((t) => enLargo(t, i))} ejes={i.tramos.map((t) => enCorto(t, i))}
-        detalle={[cambio(def)?.largo ?? (cual === "visitas" && i.visitasDesde ? `Se cuentan desde el ${f(i.visitasDesde, { day: "numeric", month: "long" })}.` : ""), def.que].filter(Boolean).join(" ")}
+        nombres={nombresDeTramos(i)} ejes={ejeDeTramos(i)}
+        detalle={[cambio(def)?.largo ?? (cual === "visitas" && i.visitasDesde ? `Se cuentan desde el ${enFecha(i.visitasDesde, { day: "numeric", month: "long" })}.` : ""), def.que].filter(Boolean).join(" ")}
         ahora={conMayuscula(nombreDeFechas(i))} antes={conMayuscula(nombreDeFechas(i.antes))}
       />
       {id === "ofrendas" && (i.sinConfirmar > 0 || i.otrasMonedas.length > 0) && (
@@ -106,24 +99,15 @@ function Parte({ i, id }: { i: Informe; id: SeccionId }) {
 }
 
 export function PanelInforme() {
-  const hoy = diaDeLaSede();
   const { toast } = useToast();
-  const [plazo, setPlazo] = useState<Plazo>("mes");
-  const [escritas, setEscritas] = useState<Fechas>(() => fechasDe("mes", hoy));
+  const { fechas, enUrl, mandos } = useFechas();
   const [seccion, setSeccion] = useState<SeccionId>("personas");
   const [bajando, setBajando] = useState(false);
-  const fechas = plazo === "fechas" ? leerFechas(escritas.desde, escritas.hasta, hoy) : fechasDe(plazo, hoy);
-  const enUrl = fechas ? `desde=${fechas.desde}&hasta=${fechas.hasta}` : "";
   const q = useQuery<Informe, Error>({
     queryKey: ["admin", "informe", enUrl], queryFn: () => leer(`/api/admin/informe?${enUrl}`), enabled: !!fechas, staleTime: 60_000, placeholderData: keepPreviousData,
   });
   const i = q.data;
 
-  const elegir = (p: Plazo) => {
-    // «Elegir fechas» empieza en las que ya se estaban viendo
-    if (p === "fechas" && fechas) setEscritas(fechas);
-    setPlazo(p);
-  };
   const excel = async () => {
     setBajando(true);
     try {
@@ -148,18 +132,7 @@ export function PanelInforme() {
 
   return (
     <section className="pa pa-sitio space-y-4" aria-label="Reportes" data-testid="panel-informe">
-      <div className="mi-filtros mb-3!" role="group" aria-label="De qué fechas">
-        {PLAZOS.map((p) => <button key={p.id} type="button" className="mi-filtro" data-puesto={plazo === p.id || undefined} aria-pressed={plazo === p.id} onClick={() => elegir(p.id)} data-testid={`plazo-${p.id}`}>{p.id === "fechas" && <CalendarDays aria-hidden="true" />}{p.texto}</button>)}
-      </div>
-      {plazo === "fechas" && (
-        <div className="ps-tarjeta">
-          <div className="ca-dos">
-            <Campo id="informe-desde" nombre="Desde"><Linea id="informe-desde" tipo="date" valor={escritas.desde} alCambiar={(desde) => setEscritas((x) => ({ ...x, desde }))} testId="informe-desde" /></Campo>
-            <Campo id="informe-hasta" nombre="Hasta"><Linea id="informe-hasta" tipo="date" valor={escritas.hasta} alCambiar={(hasta) => setEscritas((x) => ({ ...x, hasta }))} testId="informe-hasta" /></Campo>
-          </div>
-          {!fechas && <p className="mt-2 text-sm text-muted-foreground" role="status">Escribe las dos fechas, que no pasen de hoy.</p>}
-        </div>
-      )}
+      {mandos}
 
       {q.isError && !i ? (
         <div className="ps-tarjeta space-y-3 text-center" role="alert">

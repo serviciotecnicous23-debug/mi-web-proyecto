@@ -105,7 +105,7 @@ export const conCuales = (f: Fechas) => `${nombreDeFechas(f).startsWith("del ") 
 
 // ---------------------------------------------------------------- lo que se mide
 
-export type DefMedida = { id: string; texto: string; uno: string; varios: string; que: string; dinero?: true };
+export type DefMedida = { id: string; texto: string; uno: string; varios: string; que: string; dinero?: true; /** Que suba no es bueno ni malo: la comparación va sin color. */ neutra?: true };
 const delInicio = (id: MedidaId): DefMedida => MEDIDAS.find((m) => m.id === id)!;
 
 export const SECCIONES = [
@@ -130,8 +130,9 @@ export const SECCIONES = [
     { id: "conectados", texto: "Conexiones", uno: "persona conectada", varios: "personas conectadas", que: "Quien entró a varias reuniones cuenta una vez en cada una." },
     { id: "minutos", texto: "Minutos", uno: "minuto en vivo", varios: "minutos en vivo", que: "Lo que duraron las reuniones que ya terminaron." },
   ] },
-  { id: "ofrendas", texto: "Ofrendas", medidas: [
+  { id: "ofrendas", texto: "Finanzas", medidas: [
     { id: "dinero", texto: "Entró", uno: "", varios: "", que: "Diezmos, ofrendas y donaciones confirmadas, en dólares.", dinero: true },
+    { id: "gastado", texto: "Salió", uno: "", varios: "", que: "Los gastos anotados en Finanzas, en dólares.", dinero: true, neutra: true },
     { id: "cuantas", texto: "Registros", uno: "ofrenda registrada", varios: "ofrendas registradas", que: "Cuántas se registraron, también en dólares." },
   ] },
 ] as const satisfies readonly { id: string; texto: string; medidas: readonly DefMedida[] }[];

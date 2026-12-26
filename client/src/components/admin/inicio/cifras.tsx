@@ -14,10 +14,10 @@ const CAMBIO: Record<Cambio["tono"], { icono: LucideIcon; tono: string }> = {
   sube: { icono: ArrowUpRight, tono: "bien" }, nuevo: { icono: Sparkles, tono: "bien" }, baja: { icono: ArrowDownRight, tono: "mirar" }, igual: { icono: Equal, tono: "nada" },
 };
 
-export function ChipCambio({ c }: { c: Cambio | null }) {
+export function ChipCambio({ c, neutro }: { c: Cambio | null; /** Subir no es bueno ni malo (los gastos): sin color. */ neutro?: boolean }) {
   if (!c) return null;
   const { icono: Icono, tono } = CAMBIO[c.tono];
-  return <span className="ig-cambio" data-tono={tono} title={c.largo}><Icono aria-hidden="true" /><span aria-hidden="true">{c.texto}</span><span className="sr-only">{c.largo}</span></span>;
+  return <span className="ig-cambio" data-tono={neutro ? undefined : tono} title={c.largo}><Icono aria-hidden="true" /><span aria-hidden="true">{c.texto}</span><span className="sr-only">{c.largo}</span></span>;
 }
 
 const f = (dia: string, o: Intl.DateTimeFormatOptions) => new Date(`${dia}T12:00:00Z`).toLocaleDateString("es", { ...o, timeZone: "UTC" });

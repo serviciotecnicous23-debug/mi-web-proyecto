@@ -1,6 +1,6 @@
 /**
- * La sección pública de donaciones (la portada y la página de finanzas). Vive aparte de la página de finanzas para que la
- * portada no cargue los gráficos de la administración (recharts) en cada visita.
+ * La sección pública de donaciones (la portada y la página de finanzas). Vive aparte de las finanzas de la Administración
+ * (components/admin/finanzas) para que la portada no las cargue en cada visita.
  */
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -12,13 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
-import {
-  DollarSign, Plus, Trash2, FileText, TrendingUp, TrendingDown,
-  Heart, HandCoins, Wallet, ArrowUpRight, ArrowDownRight,
-  Calculator, PiggyBank, CreditCard, Banknote, ChevronRight,
-  BarChart3, Receipt, Download, Shield, CheckCircle2, Loader2, Lock,
-} from "lucide-react";
+import { Heart, HandCoins, PiggyBank, CreditCard, Banknote, Shield, CheckCircle2, Loader2, Lock } from "lucide-react";
 
 export function PublicDonationSection() {
   const { toast } = useToast();
@@ -38,8 +32,6 @@ export function PublicDonationSection() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("payment") === "success") {
       setPaymentSuccess(true);
-      queryClient.invalidateQueries({ queryKey: ["/api/tithes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/tithes/report"] });
       // Clean URL
       window.history.replaceState({}, "", window.location.pathname);
     } else if (params.get("payment") === "cancelled") {

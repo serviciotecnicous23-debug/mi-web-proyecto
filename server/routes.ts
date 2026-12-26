@@ -79,6 +79,7 @@ import { registerMediaRoutes, registerFileServing, handleFileUpload } from "./me
 import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured } from "./email";
 import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
 import { registerAdminResumenRoutes } from "./admin-resumen";
+import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
 import { registerVisitasRoutes } from "./visitas";
 import { registerAdminMiembrosRoutes } from "./admin-miembros";
@@ -2876,6 +2877,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // El inicio del panel de administración: cómo va todo, lo último que pasó y lo que viene (server/admin-resumen.ts)
   registerAdminResumenRoutes(app);
   registerInformeRoutes(app);
+  registerFinanzasRoutes(app);
   // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
   registerVisitasRoutes(app);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
@@ -4010,69 +4012,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== TITHES ==========
-  app.get(api.tithes.list.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const { churchId, regionName, month } = req.query;
-    const list = await storage.listTithes({
-      churchId: churchId ? parseInt(churchId as string) : undefined,
-      regionName: regionName as string,
-      month: month as string,
-    });
-    res.json(list);
-  });
-
-  app.post(api.tithes.create.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const input = api.tithes.create.input.parse(req.body);
-      const tithe = await storage.createTithe({ ...input, recordedBy: req.user!.id });
-      res.status(201).json(tithe);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
-      res.sendStatus(500);
-    }
-  });
-
-  app.delete(api.tithes.delete.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    await storage.deleteTithe(parseInt(req.params.id));
-    res.json({ success: true });
-  });
-
-  app.get(api.tithes.report.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const { month, year } = req.query;
-    const report = await storage.getTitheReport(month as string, year as string);
-    res.json(report);
-  });
-
   // La donación «manual» sin pago ya no se registra: sin pedir sesión, cualquiera inflaba las cifras de Finanzas con dinero
   // que nunca llegó. Para dar, la web lleva a Contacto (asunto «ofrenda»); con Stripe, el pago con tarjeta se registra solo.
   app.post(api.tithes.publicDonate.path, (_req, res) => {
     res.status(410).json({ message: "Para dar una ofrenda, escríbenos en Contacto: te enviaremos los datos." });
-  });
-
-  // Budget summary for admin
-  app.get(api.tithes.budgetSummary.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const year = (req.query.year as string) || new Date().getFullYear().toString();
-      const report = await storage.getTitheReport(undefined, year);
-      // cada mes, con las mismas reglas que el total: en dólares y solo lo confirmado
-      const monthlyData: Record<string, number> = report.porMes ?? {};
-      const monthly = Object.entries(monthlyData)
-        .map(([month, total]) => ({ month, total }))
-        .sort((a, b) => a.month.localeCompare(b.month));
-      
-      res.json({
-        ...report,
-        monthly,
-        avgMonthly: monthly.length > 0 ? report.total / monthly.length : 0,
-      });
-    } catch (err) {
-      console.error("Budget summary error:", err);
-      res.sendStatus(500);
-    }
   });
 
   // ========== STRIPE INTEGRATION ==========

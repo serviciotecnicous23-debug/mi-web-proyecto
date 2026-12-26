@@ -23,7 +23,6 @@ import {
   insertTeamMemberSchema, updateTeamMemberSchema,
   insertPostCommentSchema, insertDirectMessageSchema,
   insertCarteleraAnnouncementSchema, updateCarteleraAnnouncementSchema,
-  insertTitheSchema,
   insertSermonSchema, updateSermonSchema, insertSermonNoteSchema,
   insertSmallGroupSchema, updateSmallGroupSchema, insertSmallGroupMeetingSchema, insertSmallGroupMessageSchema,
 } from "./schema";
@@ -322,10 +321,6 @@ export const api = {
   },
   // ========== FINANZAS (antes Diezmos y Ofrendas) ==========
   tithes: {
-    list: { method: "GET" as const, path: "/api/tithes" as const },
-    create: { method: "POST" as const, path: "/api/tithes" as const, input: insertTitheSchema },
-    delete: { method: "DELETE" as const, path: "/api/tithes/:id" as const },
-    report: { method: "GET" as const, path: "/api/tithes/report" as const },
     publicDonate: { method: "POST" as const, path: "/api/donations/public" as const, input: z.object({
       donorName: z.string().min(1),
       amount: z.string().min(1),
@@ -334,7 +329,6 @@ export const api = {
       notes: z.string().optional().nullable(),
       email: z.string().email().optional().nullable(),
     })},
-    budgetSummary: { method: "GET" as const, path: "/api/finance/budget-summary" as const },
     stripeCheckout: { method: "POST" as const, path: "/api/donations/stripe-checkout" as const, input: z.object({
       donorName: z.string().min(1),
       email: z.string().email(),
