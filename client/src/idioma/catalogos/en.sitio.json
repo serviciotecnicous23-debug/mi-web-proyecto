@@ -589,7 +589,6 @@
 "10 segundos adelante":"10 seconds forward",
 "10 segundos atrás":"10 seconds back",
 "101 - 300 miembros":"101 - 300 members",
-"120px":"120px",
 "15 a 29 min":"15 to 29 min",
 "150% 0px":"150% 0px",
 "16px \"{0}\"":"16px \"{0}\"",
@@ -617,7 +616,6 @@
 "30 a 44 min":"30 to 44 min",
 "301 - 500 miembros":"301 - 500 members",
 "30mb":"30mb",
-"38px":"38px",
 "3rem":"3rem",
 "400 28px {0}":"400 28px {0}",
 "400 32px \"Archivo\"":"400 32px \"Archivo\"",
@@ -8573,4 +8571,9 @@
 "Ver toda la comunidad":"See the whole community",
 "Ya hay 3 publicaciones fijadas arriba: suelta una antes.":"There are already 3 pinned posts: unpin one first.",
 "Ya lo ven los hermanos en la comunidad.":"Your brothers and sisters can already see it in the community.",
-"Más opciones":"More options"}
+"Más opciones":"More options",
+"En línea ahora":"Online now",
+"Enviada":"Sent",
+"Sala de":"Room of",
+"Sala de {0} · {1} de {2}":"{0}'s room · {1} of {2}",
+"Te esperan en su mesa":"They're waiting for you at their table"}

@@ -644,7 +644,7 @@ export function registerSabioDueloRoutes(app: Express) {
         const llego = avisarA(rival.u, { t: "duelo-reto", r: { id: Number(d.id), de: nombreDe(pr.ch), camino: pr.ch.camino, restantes: DUELO_RETO_S } });
         if (!llego) {
           await pool.query(`UPDATE game_sabio_duelos SET estado = 'cancelado', finished_at = now() WHERE id = $1`, [d.id]);
-          return { error: 409, message: `${rival.nombre} ya no estaba en la ciudad.` };
+          return { error: 409, message: `${rival.nombre} ya no estaba en línea.` };
         }
         // y al teléfono, por si tiene el juego en segundo plano (si activó los avisos de duelos)
         void avisarDuelo(rival.u, nombreDe(pr.ch), Number(d.id), DUELO_RETO_S).catch(() => {});

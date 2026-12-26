@@ -46,29 +46,21 @@ export function serveStatic(app: Express) {
     next(err);
   });
 
-  // La narración grabada de las lecciones (/voz/academia/<lección>-<huella>.m4a): el nombre cambia si cambia el
-  // contenido, así que se guarda un año. Se pide por partes (Range) para poder adelantar.
-  app.use("/voz", express.static(path.join(distPath, "voz"), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
-  app.use("/voz", (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const status = err?.status ?? err?.statusCode;
-    if (status === 404 || err?.code === "ENOENT") {
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(404).type("text/plain").send("No encontrado");
-    }
-    next(err);
-  });
-
-  // Los modelos 3D del personaje de estudio (/modelos/personaje/v1/…): la carpeta lleva la versión y cambia si
-  // cambian los archivos, así que se guardan un año.
-  app.use("/modelos", express.static(path.join(distPath, "modelos"), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
-  app.use("/modelos", (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const status = err?.status ?? err?.statusCode;
-    if (status === 404 || err?.code === "ENOENT") {
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(404).type("text/plain").send("No encontrado");
-    }
-    next(err);
-  });
+  // Lo que nunca cambia con el mismo nombre se guarda un año, y lo que no existe responde 404 corto:
+  // - /voz: la narración de las lecciones (el nombre lleva la huella del contenido); se pide por partes (Range) para adelantar.
+  // - /modelos: los modelos 3D del personaje de estudio, y /arte-juegos: las pinturas y los clips de los juegos (la carpeta
+  //   lleva la versión: una pintura nueva va en otra carpeta).
+  for (const carpeta of ["voz", "modelos", "arte-juegos"]) {
+    app.use(`/${carpeta}`, express.static(path.join(distPath, carpeta), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
+    app.use(`/${carpeta}`, (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const status = err?.status ?? err?.statusCode;
+      if (status === 404 || err?.code === "ENOENT") {
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(404).type("text/plain").send("No encontrado");
+      }
+      next(err);
+    });
+  }
 
   // Serve icons, manifest, SW with moderate caching
   app.use("/icons", express.static(path.join(distPath, "icons"), {

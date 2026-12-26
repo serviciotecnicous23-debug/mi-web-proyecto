@@ -883,7 +883,8 @@ variables (`--tpl-oro`, `--tpl-oro-viejo`, `--tpl-tinta`, `--tpl-cedro`, `--tpl-
 - **Los muros de cerca**: el relieve de la piedra y del revoque baja de cerca (a un tercio a 5 m) y vuelve entero a la
   distancia de la ciudad. Los fuegos alumbran con una normal más suave (`NORMAL_FUEGO`): una lámpara pegada a un muro le
   da de costado, y el revoque se veía arrugado.
-- **El estudio** (`estudio/estudio-sabio.ts`): las siete columnas con estrías (`columnaEstriada`), collarín y basa doble.
+- **El estudio** del concurso (`estudio/estudio-sabio.ts`): las siete columnas con estrías, collarín y basa doble. Desde el 26-dic
+  ese estudio de código ya no existe: es pintado y se mueve (`estudio/EstudioPintado.tsx`, `docs/arte-de-los-juegos.md`).
 
 ## 7o. El huerto, más vivo (14 de noviembre de 2026)
 

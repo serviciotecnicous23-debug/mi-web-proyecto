@@ -12,7 +12,7 @@ import { diaClave, enFila, evento, nombreDe, personajeDe, type PersonajeFila } f
 import { semanaClave } from "./misiones";
 import { sumarGozo } from "./gozo";
 import { casasDelBarrio } from "./ciudad";
-import { avisarA, presenciaDe } from "./ciudad-red";
+import { avisarA, enLineaDe } from "./ciudad-red";
 import { dondeEsta } from "./barrio";
 import { sumarALaCopa } from "./barrio-juntos";
 import { aplaudir, duenioDe, marcarMirando, publicoDe, registrarDuenio } from "./sabio-publico";
@@ -595,14 +595,14 @@ const relacionCon = (r: Relaciones, u: number): Relacion | null =>
 const ORDEN_RELACION: Record<Relacion, number> = { ambos: 0, amigo: 1, vecino: 2 };
 
 /**
- * A quién se le puede pedir consejo (o retar a un duelo) ahora: amigos y vecinos que están en la ciudad o en el
- * templo, sin bloqueos, que reciben llamadas y retos, y que no están jugando, en un duelo ni contestando otra llamada.
+ * A quién se le puede pedir consejo (o retar a un duelo) ahora: amigos y vecinos que están en la ciudad, en el
+ * templo o en los juegos de afuera, sin bloqueos, que reciben llamadas y retos, y que no están jugando, en un duelo ni contestando otra llamada.
  */
 export async function amigosPosibles(titular: number, cuenta: number): Promise<(AmigoPosible & { t: number; u: number })[]> {
   const r = await relacionesDe(titular, cuenta);
   const cuentas = [...new Set([...r.vecinos, ...r.amigos])].filter((u) => u !== cuenta && !r.bloqueados.has(u));
   if (!cuentas.length) return [];
-  const enLinea = presenciaDe(cuentas);
+  const enLinea = enLineaDe(cuentas);
   const ids = [...enLinea.keys()];
   if (!ids.length) return [];
   const { rows } = await pool.query(
@@ -1190,8 +1190,8 @@ export function registerSabioRoutes(app: Express) {
             l: { id: Number(p.id), de, camino: pr.ch.camino, n, texto: q.pregunta, opciones, quitadas: lista<number>(nueva.quitadas), restantes: LLAMADA_S },
           });
           if (!llego) {
-            // se fue de la ciudad justo ahora: aconseja Husai (y no se regalan los segundos de la llamada)
-            const husai = consejoDeHusai(nueva, q, `${llamar.nombre} ya no estaba en la ciudad.`);
+            // se fue justo ahora: aconseja Husai (y no se regalan los segundos de la llamada)
+            const husai = consejoDeHusai(nueva, q, `${llamar.nombre} ya no estaba en línea.`);
             const { rows: r2 } = await pool.query(
               `UPDATE game_sabio_partidas SET llamada = NULL, amigo = $2::jsonb, extra = GREATEST(0, extra - ${LLAMADA_S}) WHERE id = $1 RETURNING *, ${TIEMPOS}`,
               [p.id, JSON.stringify(husai)],
@@ -1236,7 +1236,7 @@ export function registerSabioRoutes(app: Express) {
     }),
   );
 
-  // A quién se le puede pedir consejo ahora (amigos y vecinos en la ciudad o en el templo).
+  // A quién se le puede pedir consejo ahora (amigos y vecinos en línea).
   app.get("/api/jerusalen/sabio/amigos", (req, res) =>
     responder(res, async () => {
       const pr = await persona(req, res);

@@ -391,11 +391,34 @@ export function ubicacionDe(personajeId: number): { u: number; x: number; z: num
  * Quien juega desde afuera (los juegos de mesa y «¿Quién es sabio?») no camina por la ciudad: se conecta con
  * `RED_RUTA?mesa=1`, solo recibe lo de su sala, sus duelos y sus llamadas, y nadie lo ve en la calle. Por cuenta, hasta 3 pantallas. (pj: su personaje, para poder sacarlo.)
  */
-const afuera = new Map<number, { pj: number; ws: Set<WebSocket> }>();
+const afuera = new Map<number, { pj: number; info: VecinoInfo; ws: Set<WebSocket> }>();
 const MAX_AFUERA = 3;
 
 /** ¿Tiene abiertos los juegos de mesa desde afuera? (para crear una sala o unirse sin entrar a la ciudad) */
 export const juegaAfuera = (cuenta: number) => [...(afuera.get(cuenta)?.ws ?? [])].some((ws) => ws.readyState === 1);
+
+/**
+ * Quiénes de estas cuentas están conectados ahora, en la ciudad o en el templo y, si no, en los juegos de afuera (canal
+ * `afuera`): para llamar, retar e invitar, que a los de afuera también les llega.
+ */
+export function enLineaDe(cuentas: number[]): ReturnType<typeof presenciaDe> {
+  const out = presenciaDe(cuentas);
+  for (const u of cuentas) {
+    const x = afuera.get(u);
+    if (x && !out.has(u) && juegaAfuera(u)) out.set(u, { personajeId: x.info.id, canal: AFUERA, a: 0, info: x.info });
+  }
+  return out;
+}
+/** El canal de quien juega desde afuera (no es un lugar de la ciudad). */
+export const AFUERA = "afuera";
+
+/** De quién es un personaje conectado, en la ciudad o en los juegos de afuera (para invitarlo a una sala). */
+export function conectadoDe(personajeId: number): { u: number; nombre: string; afuera: boolean } | null {
+  const c = conexiones.get(personajeId);
+  if (c) return { u: c.info.u, nombre: c.info.nombre, afuera: false };
+  for (const [u, x] of afuera) if (x.info.id === personajeId && juegaAfuera(u)) return { u, nombre: x.info.nombre, afuera: true };
+  return null;
+}
 
 function avisarAfuera(cuenta: number, msg: RedEntra): number {
   if (!/^(sala|sabio|duelo|noche)/.test(msg.t)) return 0;
@@ -408,8 +431,10 @@ function avisarAfuera(cuenta: number, msg: RedEntra): number {
   return n;
 }
 
-function conectarAfuera(ws: WebSocket, cuenta: number, pj: number) {
-  const mias = afuera.get(cuenta) ?? { pj, ws: new Set<WebSocket>() };
+function conectarAfuera(ws: WebSocket, cuenta: number, info: VecinoInfo) {
+  const mias = afuera.get(cuenta) ?? { pj: info.id, info, ws: new Set<WebSocket>() };
+  mias.pj = info.id;
+  mias.info = info;
   afuera.set(cuenta, mias);
   if (mias.ws.size >= MAX_AFUERA) [...mias.ws][0].close(4000, "otra");
   mias.ws.add(ws);
@@ -566,7 +591,7 @@ export function registrarRedCiudad(server: Server, sesion: RequestHandler) {
         .then((j) => {
           if (!j) return rechazar(socket, 403, "Forbidden");
           if (soloMesa && j.suspendido) return rechazar(socket, 403, "Forbidden");
-          wss.handleUpgrade(req, socket, head, (ws) => (soloMesa ? conectarAfuera(ws, userId, j.info.id) : conectar(ws, j)));
+          wss.handleUpgrade(req, socket, head, (ws) => (soloMesa ? conectarAfuera(ws, userId, j.info) : conectar(ws, j)));
         })
         .catch((err) => {
           console.error("[ciudad-red] entrar:", err);

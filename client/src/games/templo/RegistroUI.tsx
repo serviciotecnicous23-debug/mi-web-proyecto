@@ -67,7 +67,7 @@ export function NombreConRegistro({ personajeId, nombre, className = "" }: { per
       title={`Ver el registro de ${nombre}`}
       data-testid={`registro-de-${personajeId}`}
     >
-      {nombre}
+      <span translate="no">{nombre}</span>
     </button>
   );
 }

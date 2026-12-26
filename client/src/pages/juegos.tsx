@@ -14,6 +14,7 @@ import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { GameShell, readBest } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
+import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import "./juegos.css";
 
 // Los juegos con pantalla propia se descargan solo al abrirlos (y una sola vez).
@@ -322,6 +323,7 @@ export default function JuegosPage() {
     return (
       <Layout>
         <Sala />
+        <AvisosDeJuegos />
       </Layout>
     );
   }
