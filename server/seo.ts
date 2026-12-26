@@ -10,7 +10,7 @@ import { ESPECIALIDADES, NIVELES, leccionPorId, materiaPorId, todasLasMaterias }
 // Los títulos salen de shared/titulos.ts: son los mismos que pone la web al navegar
 // (shared/titulos.test.ts lo comprueba).
 
-type PageMeta = { title: string; description: string; jsonLd?: object };
+type PageMeta = { title: string; description: string; jsonLd?: object; /** La imagen de la vista previa al compartirla, si no es la general. */ imagen?: { ruta: string; ancho: number; alto: number; alt: string } };
 
 const LOGO = `${SITE_ORIGIN}/icons/icon-512.png?v=6`;
 
@@ -122,6 +122,11 @@ export const PAGE_META: Record<string, PageMeta> = {
   "/contacto": {
     title: TITULOS["/contacto"],
     description: "Escríbenos para pedir oración, información o ayuda.",
+  },
+  "/aplicacion": {
+    title: TITULOS["/aplicacion"],
+    description: "La aplicación del Ministerio Avivando el Fuego para tu teléfono: academia bíblica, Biblia, radio y oración, gratis. Mira cómo ponerla en Android y en iPhone.",
+    imagen: { ruta: "/app/portada-es.jpg", ancho: 1024, alto: 500, alt: "La aplicación Avivando el Fuego: academia bíblica, Biblia, radio y oración" },
   },
   "/registro": {
     title: TITULOS["/registro"],
@@ -357,6 +362,13 @@ export function renderPageHtml(
 
   const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path);
   if (!meta) return html;
+  if (meta.imagen) {
+    const { ruta, ancho, alto, alt } = meta.imagen;
+    for (const [cual, valor] of [["og:image", SITE_ORIGIN + ruta], ["og:image:width", ancho], ["og:image:height", alto], ["og:image:alt", alt]] as const) {
+      html = setMeta(html, new RegExp(`<meta property="${cual}" content="[^"]*"\\s*/?>`), `<meta property="${cual}" content="${escapeAttr(String(valor))}" />`);
+    }
+    html = setMeta(html, /<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${SITE_ORIGIN}${ruta}" />`);
+  }
 
   const title = escapeAttr(meta.title);
   const description = escapeAttr(meta.description);

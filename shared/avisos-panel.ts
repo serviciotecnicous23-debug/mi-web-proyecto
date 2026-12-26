@@ -30,6 +30,7 @@ export const LUGARES_AVISO: { ruta: string; texto: string }[] = [
   { ruta: "/comunidad", texto: "La comunidad" },
   { ruta: "/mensajes", texto: "Los mensajes" },
   { ruta: "/juegos", texto: "Los juegos" },
+  { ruta: "/aplicacion", texto: "La aplicación del teléfono" },
 ];
 
 /** Para no empezar en blanco: se elige y se cambia lo que haga falta. */

@@ -92,6 +92,9 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["correos_baja", (id) => sql`user_id = ${id}`],
   // los días en que entró a la web (server/visitas.ts)
   ["visitas_miembros", (id) => sql`user_id = ${id}`],
+  // si prueba la aplicación, con qué correo, y cuándo la usó (server/app-movil.ts)
+  ["app_probadores", (id) => sql`user_id = ${id}`],
+  ["app_usos", (id) => sql`user_id = ${id}`],
   // las notas que la Administración lleva de esta persona (server/admin-miembros.ts)
   ["miembros_notas", (id) => sql`user_id = ${id}`],
   // y cómo llegó al ministerio (la categoría que anotó la Administración o la red de la que vino)

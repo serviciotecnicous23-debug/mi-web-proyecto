@@ -1,0 +1,207 @@
+/**
+ * La aplicación del ministerio en la web (26-dic-2026; docs/aplicacion-en-la-web.md): en qué va, quién la prueba y quién ya
+ * la tiene.
+ *
+ * - Al principio está «en prueba»: Google pide que doce personas la usen catorce días antes de publicarla. Quien quiera se
+ *   anota en /aplicacion con su correo de Google, la Administración lo agrega en Google Play y le avisa.
+ * - El día que Google la publica, la web lo nota sola: con las visitas, como mucho una vez por hora, mira si su página de
+ *   Google Play ya se abre. Desde ahí «Descarga nuestra aplicación» lleva directo allí. Nada corre de fondo.
+ * - `/descargar` es el enlace corto de los correos, WhatsApp y el código QR: el servidor decide adónde va.
+ * - `/.well-known/assetlinks.json` le dice a Android que los enlaces de la web se abren en la aplicación.
+ * - De quien usa la aplicación con su cuenta se guarda el último día y cuántos días la ha abierto: así no se le invita otra
+ *   vez y se sabe si las pruebas van bien. Se borra con la cuenta (server/account-deletion.ts).
+ */
+import type { Express, Request } from "express";
+import {
+  ENLACES_DE_LA_APP, ENLACE_TIENDA, ESTADO_INICIAL, RUTA_APP, RUTA_DESCARGAR, aparatoDe, destinoDeDescarga, esLaAplicacion, leerCorreoGoogle, leerEstadoApp,
+  type AppDelPanel, type EstadoApp, type MiPrueba, type Probador,
+} from "@shared/app-movil";
+import { administraWeb } from "@shared/roles";
+import { diaDeLaSede } from "@shared/visitas";
+import { SEGUNDOS, isoDe } from "./admin-resumen";
+import { pool } from "./db";
+
+/** Quién se anotó para probarla y quién la usa (aditivas). */
+export const APP_MOVIL_SQL = `
+CREATE TABLE IF NOT EXISTS "app_probadores" (
+  "user_id" integer PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE,
+  "correo" text NOT NULL,
+  "created_at" timestamp NOT NULL DEFAULT now(),
+  "agregado_at" timestamp
+);
+CREATE TABLE IF NOT EXISTS "app_usos" (
+  "user_id" integer PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE,
+  "primera_at" timestamp NOT NULL DEFAULT now(),
+  "ultima_at" timestamp NOT NULL DEFAULT now(),
+  "ultimo_dia" text NOT NULL,
+  "dias" integer NOT NULL DEFAULT 1
+);
+`;
+
+/** Dónde se guarda en qué va (`site_content`, como los textos de la web). */
+export const CLAVE_APP = "app_movil";
+const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
+
+// ---------------------------------------------------------------- en qué va
+
+const HORA = 3_600_000;
+let guardado: { hasta: number; estado: EstadoApp } | null = null;
+let tienda: { cuando: number; esta: boolean | null } | null = null;
+
+/** ¿Google Play ya se la muestra a cualquiera? Mientras no, su página responde 404. null: no contestó. */
+async function mirarLaTienda(): Promise<boolean | null> {
+  let esta: boolean | null = null;
+  try {
+    const { status } = await fetch(`${ENLACE_TIENDA}&hl=es`, { method: "HEAD", signal: AbortSignal.timeout(6000) });
+    esta = status === 200 ? true : status === 404 ? false : null;
+  } catch (err) {
+    console.error("[aplicacion] Google Play no contestó:", err);
+  }
+  tienda = { cuando: Date.now(), esta };
+  return esta;
+}
+
+async function ponerEstado(estado: EstadoApp, quien: number | null): Promise<void> {
+  await pool.query(
+    `INSERT INTO site_content (section_key, content, updated_at, updated_by) VALUES ($1, $2, now(), $3)
+     ON CONFLICT (section_key) DO UPDATE SET content = EXCLUDED.content, updated_at = now(), updated_by = EXCLUDED.updated_by`,
+    [CLAVE_APP, estado, quien],
+  );
+  guardado = null;
+}
+
+/** En qué va la aplicación. Mientras está en prueba, una vez por hora y sin hacer esperar a nadie mira si Google la publicó. */
+export async function estadoDeLaApp(): Promise<EstadoApp> {
+  if (guardado && guardado.hasta > Date.now()) return guardado.estado;
+  const { rows } = await pool.query(`SELECT content FROM site_content WHERE section_key = $1`, [CLAVE_APP]);
+  const estado = leerEstadoApp(rows[0]?.content) ?? ESTADO_INICIAL;
+  guardado = { hasta: Date.now() + 60_000, estado };
+  if (estado === "prueba" && process.env.NODE_ENV === "production" && Date.now() - (tienda?.cuando ?? 0) > HORA) {
+    tienda = { cuando: Date.now(), esta: tienda?.esta ?? null }; // que otra visita no pregunte a la vez
+    void mirarLaTienda().then((esta) => (esta ? ponerEstado("publicada", null) : undefined)).catch((err) => console.error("[aplicacion] anotar que se publicó:", err));
+  }
+  return estado;
+}
+
+// ---------------------------------------------------------------- quién la usa
+
+/** Alguien con cuenta abrió una página dentro de la aplicación (lo llama server/visitas.ts). */
+export async function anotarUsoDeLaApp(userId: number, ahora = new Date()): Promise<void> {
+  await pool.query(
+    `INSERT INTO app_usos (user_id, ultimo_dia) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET ultima_at = now(), ultimo_dia = EXCLUDED.ultimo_dia,
+       dias = app_usos.dias + CASE WHEN app_usos.ultimo_dia = EXCLUDED.ultimo_dia THEN 0 ELSE 1 END`,
+    [userId, diaDeLaSede(ahora)],
+  );
+}
+
+// ---------------------------------------------------------------- las rutas
+
+type Avisar = (tipo: string, titulo: string, contenido: string, enlace: string) => Promise<void>;
+
+export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisar) {
+  app.get(RUTA_DESCARGAR, async (req, res) => {
+    const estado = await estadoDeLaApp().catch(() => ESTADO_INICIAL);
+    res.setHeader("Cache-Control", "no-store");
+    // con la aplicación instalada, Android abre este mismo enlace dentro de ella: ahí ya la tiene
+    const agente = req.get("user-agent") ?? "";
+    res.redirect(302, esLaAplicacion(agente) ? RUTA_APP : destinoDeDescarga(estado, aparatoDe(agente)));
+  });
+
+  app.get("/.well-known/assetlinks.json", (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.json(ENLACES_DE_LA_APP);
+  });
+
+  // ---- la persona que quiere probarla
+  app.get("/api/app/mia", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const { rows } = await pool.query(`SELECT correo, agregado_at FROM app_probadores WHERE user_id = $1`, [req.user!.id]);
+    const mia: MiPrueba = { correo: rows[0]?.correo ?? null, agregada: !!rows[0]?.agregado_at };
+    res.setHeader("Cache-Control", "no-store");
+    res.json(mia);
+  });
+
+  // Anotarse, o cambiar el correo: uno nuevo hay que volver a agregarlo en Google Play.
+  app.put("/api/app/mia", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const correo = leerCorreoGoogle(req.body?.correo);
+    if (!correo) return res.status(400).json({ message: "Revisa el correo: algo no está bien escrito." });
+    if ((await estadoDeLaApp()) !== "prueba") return res.status(409).json({ message: "La prueba ya terminó." });
+    const { rows } = await pool.query(
+      `INSERT INTO app_probadores (user_id, correo) VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET correo = EXCLUDED.correo, agregado_at = CASE WHEN app_probadores.correo = EXCLUDED.correo THEN app_probadores.agregado_at END
+       RETURNING correo, agregado_at`,
+      [req.user!.id, correo],
+    );
+    const mia: MiPrueba = { correo: rows[0].correo, agregada: !!rows[0].agregado_at };
+    res.json(mia);
+    if (!mia.agregada) void avisarAdministracion("app_prueba", "Alguien quiere probar la aplicación", "Agrega su correo en Google Play para que pueda instalarla.", "/admin?tab=app");
+  });
+
+  app.delete("/api/app/mia", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    await pool.query(`DELETE FROM app_probadores WHERE user_id = $1`, [req.user!.id]);
+    res.json({ correo: null, agregada: false } satisfies MiPrueba);
+  });
+
+  // ---- el panel (Sitio → Aplicación)
+  app.get("/api/admin/app", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const [estado, cambio, probadores, usan] = await Promise.all([
+      estadoDeLaApp(),
+      pool.query(
+        `SELECT ${SEGUNDOS("s.updated_at")} AS seg, COALESCE(NULLIF(u.display_name, ''), u.username) AS quien
+           FROM site_content s LEFT JOIN users u ON u.id = s.updated_by WHERE s.section_key = $1`,
+        [CLAVE_APP],
+      ),
+      pool.query(
+        `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.avatar_url, p.correo, x.dias,
+                ${SEGUNDOS("p.created_at")} AS anotada, ${SEGUNDOS("p.agregado_at")} AS agregada, ${SEGUNDOS("x.ultima_at")} AS abierta
+           FROM app_probadores p JOIN users u ON u.id = p.user_id LEFT JOIN app_usos x ON x.user_id = p.user_id
+          ORDER BY p.agregado_at IS NOT NULL, p.created_at`,
+      ),
+      pool.query(`SELECT count(*)::int AS n FROM app_usos`),
+    ]);
+    // lo que dice Google Play se recuerda unos minutos: abrir el panel no puede quedarse esperándolo cada vez
+    const enLaTienda = tienda && tienda.esta !== null && Date.now() - tienda.cuando < 5 * 60_000 ? tienda.esta : await mirarLaTienda();
+    if (enLaTienda && estado === "prueba") await ponerEstado("publicada", null);
+    const cuando = (seg: unknown) => (seg == null ? null : isoDe(seg));
+    const datos: AppDelPanel = {
+      estado: enLaTienda && estado === "prueba" ? "publicada" : estado,
+      cambiado: cambio.rows[0] ? { quien: cambio.rows[0].quien, cuando: isoDe(cambio.rows[0].seg) } : null,
+      enLaTienda,
+      probadores: probadores.rows.map((r: any): Probador => ({
+        id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
+        anotada: isoDe(r.anotada), agregada: cuando(r.agregada), abierta: cuando(r.abierta), dias: Number(r.dias ?? 0),
+      })),
+      laUsan: usan.rows[0].n,
+    };
+    res.setHeader("Cache-Control", "no-store");
+    res.json(datos);
+  });
+
+  // Ofrecerla en la web o quitarla. Si está en prueba o publicada no se elige: lo dice Google Play.
+  app.put("/api/admin/app", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const estado: EstadoApp = req.body?.ofrecer !== true ? "apagada" : (await mirarLaTienda()) ? "publicada" : "prueba";
+    await ponerEstado(estado, req.user!.id);
+    res.json({ estado });
+  });
+
+  // La Administración ya puso estos correos en la lista de Google Play: pueden instalarla.
+  app.post("/api/admin/app/agregados", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter((x: number) => Number.isInteger(x) && x > 0))] as number[];
+    if (!ids.length) return res.status(400).json({ message: "Elige a quién agregaste." });
+    const { rows } = await pool.query(`UPDATE app_probadores SET agregado_at = now() WHERE user_id = ANY($1::int[]) AND agregado_at IS NULL RETURNING user_id`, [ids]);
+    res.json({ ids: rows.map((r: any) => Number(r.user_id)) });
+  });
+
+  app.delete("/api/admin/app/probadores/:userId", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    await pool.query(`DELETE FROM app_probadores WHERE user_id = $1`, [Number(req.params.userId)]);
+    res.json({ ok: true });
+  });
+}
+
