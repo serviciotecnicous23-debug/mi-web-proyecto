@@ -5,7 +5,7 @@
  * El servidor corrige: aquí nunca está la respuesta antes de contestar.
  */
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Eye, ListOrdered, Loader2, Lock, Moon, Pause, PhoneCall, ScrollText, Shirt, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { Eye, ListOrdered, Loader2, Lock, Moon, Pause, PhoneCall, ScrollText, Shirt, Swords, Trophy, Volume2, VolumeX, X } from "lucide-react";
 import { Portrait } from "./Portrait";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
@@ -1298,21 +1298,28 @@ function Portada({
       </button>
       <button
         type="button"
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-800/80 to-indigo-800/80 py-3 text-sm font-black ring-1 ring-sky-300/50 hover:ring-sky-200"
+        className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-sky-800/90 to-indigo-800/90 px-4 py-3 text-left shadow-lg hover:brightness-110"
         onClick={onDuelos}
         data-testid="sabio-duelos-abrir"
       >
-        ⚔️ Duelo de sabios <span className="font-semibold text-sky-100/80">· con un amigo, con quien busque o contra la computadora</span>
+        <Swords className="h-6 w-6 shrink-0 text-amber-200" aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="block text-[15px] font-black">Duelo de sabios</span>
+          <span className="block text-[12.5px] font-semibold text-sky-100/85">Con un amigo, con quien busque o contra la computadora</span>
+        </span>
       </button>
       <button
         type="button"
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-900/85 to-violet-800/85 py-3 text-sm font-black ring-1 ring-violet-300/50 hover:ring-violet-200"
+        className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-indigo-900/90 to-violet-800/90 px-4 py-3 text-left shadow-lg hover:brightness-110"
         onClick={onNoches}
         data-testid="sabio-noches-abrir"
       >
-        <Moon className="h-4 w-4 text-amber-200" /> {NOMBRE_NOCHE}
-        <span className="font-semibold text-violet-100/80">
-          · de {NOCHE_MIN} a {NOCHE_MAX}, con tus amigos de la iglesia
+        <Moon className="h-6 w-6 shrink-0 text-amber-200" aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="block text-[15px] font-black">{NOMBRE_NOCHE}</span>
+          <span className="block text-[12.5px] font-semibold text-violet-100/85">
+            De {NOCHE_MIN} a {NOCHE_MAX}, con tus amigos de la iglesia
+          </span>
         </span>
       </button>
       <p className="text-center text-[11px] text-amber-100/70" data-testid="sabio-entradas">

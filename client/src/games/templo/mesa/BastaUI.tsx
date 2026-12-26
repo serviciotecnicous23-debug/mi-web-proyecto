@@ -8,12 +8,14 @@ import { Hand } from "lucide-react";
 import { BASTA, CATEGORIAS_BASTA, LETRAS_BASTA, NOMBRE_CAT_BASTA, limpiarRespuestaBasta, type CatBasta } from "@shared/mesa/basta-reglas";
 import type { BastaVista, JugadaBasta } from "@shared/mesa/basta";
 import { mesaSonido } from "./mesa-sonido";
-import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
-import { Ico } from "../iconos";
+import { Asiento, AvisoMesa, BotonSonido, Cara, Confeti, RelojAnillo, Sello, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, sinRobot, type PropsMesa } from "./vida";
+import { MARCO, pintada } from "./pintado";
 import { useIdioma } from "@/idioma/contexto";
 import { IDIOMA_ORIGINAL } from "@shared/idioma";
 
 type Resp = Record<CatBasta, string>;
+/** El dibujo de cada casilla (las mismas pinturas de la lotería). */
+const DIBUJO: Record<CatBasta, string> = { personaje: "lo-david", lugar: "lo-templo", libro: "lo-rollo", objeto: "lo-cantaro" };
 const vacio = (): Resp => ({ personaje: "", lugar: "", libro: "", objeto: "" });
 
 /** La letra que gira y cae (como una tómbola). */
@@ -38,9 +40,11 @@ function Letra({ letra, n }: { letra: string | null; n: number }) {
     return () => clearInterval(id);
   }, [letra, n]);
   return (
-    <div className={`relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#7a4a22] bg-gradient-to-b from-[#fff3c4] to-[#f1c232] shadow-xl sm:h-28 sm:w-28 ${gira ? "" : "mesa-pop"}`} data-testid="basta-letra">
-      <span key={vista} className={`font-serif text-6xl font-black text-[#7a2e1c] sm:text-7xl ${gira ? "mesa-letra" : ""}`}>
-        {vista}
+    <div className={`relative h-24 w-24 shrink-0 rounded-3xl p-2 sm:h-28 sm:w-28 ${gira ? "" : "mesa-pop"}`} style={MARCO} data-testid="basta-letra">
+      <span className="grid h-full w-full place-items-center overflow-hidden rounded-2xl" style={{ background: `url(${pintada("tx-miel")}) center/300% #d9a45a`, boxShadow: "var(--mesa-hueco)" }}>
+        <span key={vista} className={`font-serif text-6xl font-black text-[#5c1f10] sm:text-7xl ${gira ? "mesa-letra" : ""}`} style={{ textShadow: "0 2px 0 rgba(255,236,190,.75)" }}>
+          {vista}
+        </span>
       </span>
     </div>
   );
@@ -139,13 +143,13 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
         </span>
       </div>
 
-      <section className="mesa-papel flex items-center gap-4 rounded-3xl border border-amber-300/70 p-3 shadow-inner">
+      <section className="mesa-papel mesa-hoja flex items-center gap-4 rounded-3xl p-3">
         <Letra letra={v.letra} n={letraN} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-black uppercase tracking-wider text-amber-800">
+          <p className="text-[13px] font-bold text-[#8a4a12]">
             Ronda {v.ronda} de {v.rondas}
           </p>
-          <p className="font-serif text-lg font-black leading-tight text-[#3a2616]">
+          <p className="font-serif text-[19px] font-black leading-tight text-[#3a2616]">
             {v.fase === "preparar"
               ? "¡Prepárense! Va a salir la letra…"
               : v.fase === "escribir"
@@ -167,20 +171,18 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
 
       {/* En otra lengua: las palabras se validan con la lista en español (la Reina-Valera), así que se escriben en español. */}
       {info.codigo !== IDIOMA_ORIGINAL && (
-        <p className="rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-[12px] font-semibold leading-snug text-amber-900 dark:bg-amber-950/40 dark:text-amber-100" data-testid="basta-en-espanol">
+        <p className="mesa-dice" data-testid="basta-en-espanol">
           Este juego es en español: escribe las palabras como en la Biblia en español (por ejemplo, Moisés o Jerusalén).
         </p>
       )}
 
       {escribiendo && yo != null && (
-        <section className="grid gap-2 sm:grid-cols-2" aria-label="Tus respuestas">
+        <section className="grid gap-2.5 sm:grid-cols-2" aria-label="Tus respuestas">
           {CATEGORIAS_BASTA.map((c) => (
-            <label key={c} className="flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-white px-3 py-2 shadow-sm focus-within:border-amber-500 dark:bg-stone-900">
-              <span className="text-2xl" aria-hidden="true">
-                <Ico e={NOMBRE_CAT_BASTA[c].icono ?? ""} />
-              </span>
+            <label key={c} className="mesa-papel mesa-hoja mesa-renglon">
+              <img src={pintada(DIBUJO[c])} alt="" width={56} height={56} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-black uppercase tracking-wide text-amber-800">{NOMBRE_CAT_BASTA[c].nombre}</span>
+                <span className="block text-[13px] font-bold text-[#8a4a12]">{NOMBRE_CAT_BASTA[c].nombre}</span>
                 <input
                   value={r[c]}
                   onChange={(e) => {
@@ -195,7 +197,7 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
                   autoCorrect="off"
                   spellCheck={false}
                   autoCapitalize="words"
-                  className="w-full bg-transparent font-serif text-lg font-bold text-stone-900 outline-none placeholder:text-stone-300 dark:text-stone-50"
+                  className="font-serif"
                   aria-label={`${NOMBRE_CAT_BASTA[c].nombre} con la letra ${v.letra ?? ""}`}
                   data-testid={`basta-${c}`}
                 />
@@ -210,98 +212,83 @@ export function BastaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMes
           type="button"
           onClick={() => void basta()}
           disabled={!llenas}
-          className={`flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[#7a2e1c] bg-gradient-to-b from-[#e8563e] to-[#b8432f] py-3 font-serif text-2xl font-black tracking-wide text-white shadow-lg transition active:translate-y-0.5 active:border-b-2 disabled:opacity-45 ${llenas ? "mesa-late" : ""}`}
+          className={`mesa-boton rojo w-full font-serif ${llenas ? "mesa-late" : ""}`}
           data-testid="basta-basta"
         >
-          <Hand className="h-6 w-6" /> ¡Basta!
+          <Hand className="h-6 w-6" aria-hidden="true" /> ¡Basta!
         </button>
       )}
 
       {rev && (
-        <section className="mesa-papel overflow-x-auto rounded-2xl border border-amber-300/70 p-2 shadow-inner" aria-label="La revisión de la ronda" data-testid="basta-revision">
-          <p className="mb-1 px-1 font-serif text-[15px] font-black text-[#3a2616]">
-            La ronda de la «{rev.letra}»{rev.dijoBasta != null ? ` · «¡Basta!» de ${nombres[rev.dijoBasta]}` : ""}
+        <section className="mesa-papel mesa-hoja rounded-3xl p-3 text-[#3a2616]" aria-label="La revisión de la ronda" data-testid="basta-revision">
+          <p className="mb-2 px-1 font-serif text-[17px] font-black">
+            La ronda de la «{rev.letra}»{rev.dijoBasta != null ? ` · «¡Basta!» de ${sinRobot(nombres[rev.dijoBasta] ?? "")}` : ""}
           </p>
-          <table className="w-full border-collapse text-[12px]">
-            <thead>
-              <tr className="text-left text-[11px] uppercase text-amber-800">
-                <th className="px-1 py-1">Quién</th>
-                {CATEGORIAS_BASTA.map((c) => (
-                  <th key={c} className="px-1 py-1">
-                    <Ico e={NOMBRE_CAT_BASTA[c].icono ?? ""} /> {NOMBRE_CAT_BASTA[c].nombre.split(" ")[0]}
-                  </th>
-                ))}
-                <th className="px-1 py-1 text-right">Puntos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {nombres
-                .map((n, a) => ({ n, a }))
-                .sort((x, y) => (rev.total[y.a] ?? 0) - (rev.total[x.a] ?? 0))
-                .map(({ n, a }, k) => (
-                  <tr key={a} className={`border-t border-amber-300/50 ${a === yo ? "bg-amber-100/70" : ""}`}>
-                    <td className="truncate px-1 py-1 font-bold" style={{ color: colorDe(a) }}>
-                      {n.replace(/\s*🤖\s*$/u, "")}
-                    </td>
+          <ul className="space-y-2">
+            {nombres
+              .map((n, a) => ({ n, a }))
+              .sort((x, y) => (rev.total[y.a] ?? 0) - (rev.total[x.a] ?? 0))
+              .map(({ n, a }, k) => (
+                <li key={a} className={`rounded-2xl p-2 ${a === yo ? "bg-[#f6b73c66]" : "bg-[#ffffff80]"}`}>
+                  <div className="flex items-center gap-2">
+                    <Cara nombre={n} n={a} tam={32} />
+                    <b className="min-w-0 flex-1 truncate text-[15px]" translate="no">{sinRobot(n)}</b>
+                    <b className="font-serif text-[20px] tabular-nums">+{rev.total[a] ?? 0}</b>
+                  </div>
+                  <div className="mt-1.5 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-2 gap-y-1.5 text-[14px]">
                     {CATEGORIAS_BASTA.map((c) => {
                       const cas = rev.casillas[a]?.[c];
                       const mia = a === yo ? rev.miCrudo?.[c] : null;
                       return (
-                        <td key={c} className="px-1 py-1">
+                        <span key={c} className="flex items-center gap-1.5">
+                          <img src={pintada(DIBUJO[c])} alt={NOMBRE_CAT_BASTA[c].nombre} width={26} height={26} className="h-[26px] w-[26px] shrink-0 rounded-lg object-cover" />
                           {cas?.canon ? (
-                            <span className="mesa-pop inline-flex items-center gap-1" style={{ animationDelay: `${k * 120}ms` }}>
-                              <span className="font-semibold text-stone-800" translate="no">
-                                {cas.canon}
-                              </span>
-                              <span className={`rounded-full px-1.5 text-[10px] font-black text-white ${cas.repetida ? "bg-amber-500" : "bg-emerald-600"}`}>{cas.puntos}</span>
+                            <span className="mesa-pop flex min-w-0 items-center gap-1" style={{ animationDelay: `${k * 120}ms` }}>
+                              <span className="min-w-0 truncate font-bold" translate="no">{cas.canon}</span>
+                              <span className={`rounded-full px-1.5 text-[12px] font-black text-white ${cas.repetida ? "bg-[#9a5a08]" : "bg-[#1f7a48]"}`}>{cas.puntos}</span>
                             </span>
                           ) : mia ? (
-                            <span className="text-stone-400 line-through" title="No está en la lista o no empieza con la letra" translate="no">
-                              {mia}
-                            </span>
+                            <span className="min-w-0 truncate text-[#7a6650] line-through" title="No está en la lista o no empieza con la letra" translate="no">{mia}</span>
                           ) : (
-                            <span className="text-stone-300">—</span>
+                            <span className="text-[#7a6650]">—</span>
                           )}
-                        </td>
+                        </span>
                       );
                     })}
-                    <td className="px-1 py-1 text-right font-serif text-[14px] font-black tabular-nums" style={{ color: colorDe(a) }}>
-                      +{rev.total[a] ?? 0}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-          <p className="mt-1 px-1 text-[11px] text-stone-600">Lo que nadie más puso vale {BASTA.unica}; repetido, {BASTA.repetida}. Solo se muestran las palabras que están en la lista.</p>
+                  </div>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-2 px-1 text-[13px] text-[#6b5236]">Lo que nadie más puso vale {BASTA.unica}; repetido, {BASTA.repetida}. Solo se muestran las palabras que están en la lista.</p>
         </section>
       )}
 
       {v.historial.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-white/80 p-2 text-[12px] dark:bg-stone-900/70" aria-label="Los puntos de cada ronda">
+        <section className="mesa-papel mesa-hoja overflow-x-auto rounded-3xl p-3 text-[14px] text-[#3a2616]" aria-label="Los puntos de cada ronda">
           <table className="w-full">
             <thead>
-              <tr className="text-[11px] uppercase text-amber-800">
-                <th className="text-left">Quién</th>
+              <tr className="text-[13px] text-[#8a4a12]">
+                <th className="text-left font-bold">Quién</th>
                 {v.historial.map((h, i) => (
-                  <th key={i} className="text-center">
+                  <th key={i} className="text-center font-serif text-[16px]">
                     {h.letra}
                   </th>
                 ))}
-                <th className="text-right">Total</th>
+                <th className="text-right font-bold">Total</th>
               </tr>
             </thead>
             <tbody>
               {nombres.map((n, a) => (
-                <tr key={a} className="border-t border-amber-100">
-                  <td className="truncate font-bold" style={{ color: colorDe(a) }}>
-                    {n.replace(/\s*🤖\s*$/u, "")}
+                <tr key={a}>
+                  <td className="max-w-[8rem] truncate py-1 font-bold" translate="no">
+                    {sinRobot(n)}
                   </td>
                   {v.historial.map((h, i) => (
                     <td key={i} className="text-center tabular-nums">
                       {h.total[a] ?? 0}
                     </td>
                   ))}
-                  <td className="text-right font-black tabular-nums">{v.puntos[a] ?? 0}</td>
+                  <td className="text-right text-[16px] font-black tabular-nums">{v.puntos[a] ?? 0}</td>
                 </tr>
               ))}
             </tbody>

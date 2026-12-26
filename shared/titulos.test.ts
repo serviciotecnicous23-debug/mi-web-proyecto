@@ -83,6 +83,10 @@ test("busca la ruta como la encuentra wouter", () => {
   // Mensajes es una sola página y Juegos lleva a lo sumo el juego: lo de más abajo no existe
   assert.equal(tituloDeRuta("/mensajes/x"), TITULO_NO_ENCONTRADA);
   assert.equal(tituloDeRuta("/juegos/memoria/otra"), TITULO_NO_ENCONTRADA);
+  // los juegos de mesa ponen su título hasta en su sala (/juegos/mesa/sala/CODIGO), y nada más abajo
+  assert.equal(tituloDeRuta("/juegos/mesa/domino"), null);
+  assert.equal(tituloDeRuta("/juegos/mesa/sala/ABCDEF"), null);
+  assert.equal(tituloDeRuta("/juegos/mesa/sala/ABCDEF/otra"), TITULO_NO_ENCONTRADA);
 });
 
 test("la ruta se arregla igual que la canónica de server/seo.ts", () => {

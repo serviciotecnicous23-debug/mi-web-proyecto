@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ESCALERAS, ESCALERAS_JACOB, SERPIENTES, VERSO_LEVANTA, atajoEn, celdaDe, type EscalerasVista, type EvEscaleras, type JugadaEscaleras } from "@shared/mesa/escaleras";
 import { Dado } from "./Dado";
 import { mesaSonido } from "./mesa-sonido";
-import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, tono, useAhora, useAngosto, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
+import { caraDe, Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, tono, useAhora, useAngosto, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, sinRobot, type PropsMesa } from "./vida";
+import { Relleno } from "./pintado";
 
 type P = { x: number; y: number };
 const centro = (c: number): P => {
@@ -105,7 +106,7 @@ const COLOR_SERPIENTE = ["#5f9e3a", "#c46a2a", "#7a54b8", "#3a8fb0", "#b8432f", 
 /** Los colores claros de las casillas de color (el resto son de color crema), como un mosaico de barro pintado. */
 const TONOS_CASILLA = ["#f0d9a6", "#dde3b8", "#f1cfb4", "#d3e1df"];
 
-function Tablero({ fichas, ganador, resaltar, turno }: { fichas: { a: number; p: P }[]; ganador: number | null; resaltar: string | null; turno: number | null }) {
+function Tablero({ fichas, caras, ganador, resaltar, turno }: { fichas: { a: number; p: P }[]; caras: string[]; ganador: number | null; resaltar: string | null; turno: number | null }) {
   const serpientes = useMemo(
     () =>
       SERPIENTES.map((s, i) => {
@@ -126,20 +127,11 @@ function Tablero({ fichas, ganador, resaltar, turno }: { fichas: { a: number; p:
           <stop offset="0" stopColor="#fffbe0" stopOpacity=".95" />
           <stop offset="1" stopColor="#ffe9a0" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="esc-ficha" cx=".35" cy=".3" r=".75">
-          <stop offset="0" stopColor="#fff" stopOpacity=".9" />
-          <stop offset=".35" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="esc-ficha-cuerpo" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity=".38" />
-          <stop offset=".45" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".25" />
-        </linearGradient>
-        <linearGradient id="esc-marco" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9a6232" />
-          <stop offset=".5" stopColor="#7a4a22" />
-          <stop offset="1" stopColor="#4e2c12" />
-        </linearGradient>
+        <Relleno id="esc-marco" de="tx-oscura" x={-6} y={-3} lado={116} />
+        <Relleno id="esc-piedra" de="tx-piedra" />
+        <clipPath id="esc-cara">
+          <circle r="3.15" />
+        </clipPath>
         <radialGradient id="esc-cabeza" cx=".4" cy=".35" r=".7">
           <stop offset="0" stopColor="#fff" stopOpacity=".35" />
           <stop offset=".6" stopColor="#fff" stopOpacity="0" />
@@ -179,7 +171,9 @@ function Tablero({ fichas, ganador, resaltar, turno }: { fichas: { a: number; p:
           </g>
         );
       })}
-      <rect x="0" y="0" width="100" height="100" fill="none" stroke="#2a180a" strokeWidth=".5" />
+      {/* la piedra, encima de los colores: losas de verdad */}
+      <rect x="0" y="0" width="100" height="100" fill="url(#esc-piedra)" opacity=".5" style={{ mixBlendMode: "multiply" }} />
+      <rect x="0" y="0" width="100" height="100" fill="none" stroke="#e2b45f" strokeWidth=".6" />
       {/* la meta: la corona del vencedor (sin cruz) */}
       <g transform={`translate(${centro(100).x} ${centro(100).y + 0.6})`}>
         <circle r="6" fill="url(#esc-luz)" />
@@ -262,18 +256,17 @@ function Tablero({ fichas, ganador, resaltar, turno }: { fichas: { a: number; p:
           </g>
         );
       })}
-      {/* las fichas: un peón con su base, su luz y su sombra; la del que tira tiene un anillo dorado que late */}
+      {/* las fichas: la cara de cada uno en su medalla, con su sombra; la del que tira tiene un anillo dorado que late */}
       {fichas.map(({ a, p }) => (
         <g key={a} transform={`translate(${p.x} ${p.y})`}>
           <ellipse cx="0" cy="3" rx="2.7" ry=".95" fill="#000" opacity=".32" />
           {turno === a && <ellipse cx="0" cy="2.6" rx="3.4" ry="1.25" fill="none" stroke="#f1c232" strokeWidth=".45" className="mesa-late" style={{ transformOrigin: "0px 2.6px" }} />}
-          <ellipse cx="0" cy="2.55" rx="2.55" ry=".9" fill={tono(colorDe(a), 0.6)} stroke="#2a1a10" strokeWidth=".3" />
-          <path d="M-2.3 2.45 Q-2.5 -.4 -1.05 -1.2 L1.05 -1.2 Q2.5 -.4 2.3 2.45 Z" fill={colorDe(a)} stroke="#2a1a10" strokeWidth=".35" strokeLinejoin="round" />
-          <path d="M-2.3 2.45 Q-2.5 -.4 -1.05 -1.2 L1.05 -1.2 Q2.5 -.4 2.3 2.45 Z" fill="url(#esc-ficha-cuerpo)" />
-          <ellipse cx="0" cy="-1.2" rx="1.35" ry=".42" fill={tono(colorDe(a), 0.7)} stroke="#2a1a10" strokeWidth=".25" />
-          <circle cx="0" cy="-2.6" r="1.85" fill={colorDe(a)} stroke="#2a1a10" strokeWidth=".35" />
-          <circle cx="0" cy="-2.6" r="1.85" fill="url(#esc-ficha)" />
-          {ganador === a && <path d="M-1.6 -4.6 L-1.8 -6.2 L-.8 -5.3 L0 -6.6 L.8 -5.3 L1.8 -6.2 L1.6 -4.6 Z" fill="url(#esc-oro)" stroke="#6a4a1a" strokeWidth=".25" />}
+          <circle cx="0" cy="-.6" r="3.75" fill={tono(colorDe(a), 0.6)} />
+          <circle cx="0" cy="-.9" r="3.7" fill={colorDe(a)} stroke="#fff3cf" strokeWidth=".3" />
+          <g transform="translate(0 -.9)">
+            <image href={caras[a]} x="-3.15" y="-3.15" width="6.3" height="6.3" clipPath="url(#esc-cara)" />
+          </g>
+          {ganador === a && <path d="M-1.6 -4.4 L-1.8 -6 L-.8 -5.1 L0 -6.4 L.8 -5.1 L1.8 -6 L1.6 -4.4 Z" fill="url(#esc-oro)" stroke="#6a4a1a" strokeWidth=".25" />}
         </g>
       ))}
     </svg>
@@ -352,7 +345,7 @@ export function EscalerasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
         luego(t, () => {
           if (at.sube) mesaSonido.sube();
           else mesaSonido.baja();
-          setLeccion({ n: e.n, id: at.id, sube: at.sube, quien: nombres[e.a] ?? "" });
+          setLeccion({ n: e.n, id: at.id, sube: at.sube, quien: sinRobot(nombres[e.a] ?? "") });
         });
       }
     } else if (e.t === "turno") {
@@ -431,7 +424,7 @@ export function EscalerasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:items-start">
         <section className="mx-auto w-full max-w-[34rem] overflow-hidden rounded-2xl shadow-xl md:row-span-2" aria-label="El tablero">
           <div style={{ aspectRatio: "106 / 115" }}>
-            <Tablero fichas={dibujar} ganador={v.ganador} resaltar={leccion?.id ?? null} turno={v.fase === "jugando" ? v.turno : null} />
+            <Tablero fichas={dibujar} caras={nombres.map(caraDe)} ganador={v.ganador} resaltar={leccion?.id ?? null} turno={v.fase === "jugando" ? v.turno : null} />
           </div>
         </section>
         <section className="mesa-pano sticky bottom-0 z-20 flex items-center gap-2.5 rounded-3xl px-3 py-2 text-white md:static md:flex-col md:px-3 md:py-4" aria-label="El dado" data-testid="escaleras-dado">
@@ -449,7 +442,7 @@ export function EscalerasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
               type="button"
               onClick={() => void tirar()}
               disabled={ocupado}
-              className="shrink-0 rounded-full border-b-4 border-[#6a3a1c] bg-gradient-to-b from-[#c98b4e] to-[#8a5428] px-4 py-2 font-serif text-[15px] font-black text-white shadow-lg transition active:translate-y-0.5 active:border-b-2 disabled:opacity-60 md:px-6 md:py-2.5 md:text-lg"
+              className="mesa-boton shrink-0"
               data-testid="escaleras-tirar"
             >
               Tirar el dado

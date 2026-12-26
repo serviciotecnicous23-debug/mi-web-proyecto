@@ -17,7 +17,8 @@ import { cadenaDomino, caja, dondeIria, mitadLibre, type FichaPuesta } from "@sh
 import type { PantallaMesaProps } from "./index";
 import { TECLAS_ANIMACION } from "./tablero";
 import { mesaSonido } from "./mesa-sonido";
-import { Sello, colorDe, useJugadaNueva, useMiTurno } from "./vida";
+import { Cara, Sello, useJugadaNueva, useMiTurno } from "./vida";
+import { MARCO, PANO } from "./pintado";
 
 /** Los puntos de cada mitad, con la ficha acostada (columna y fila, de -1 a 1). Parada, la ficha gira con sus puntos. */
 const PUNTOS: Record<number, [number, number][]> = {
@@ -346,11 +347,24 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
           const p = vista.puntos[eq] ?? 0;
           return (
             <div key={eq} className={`min-w-[8rem] flex-1 rounded-xl px-2 py-1.5 text-[11px] shadow-sm sm:px-2.5 sm:text-[12px] ${mio ? "bg-amber-100 ring-2 ring-amber-400 dark:bg-amber-900/40" : "bg-white/80 dark:bg-stone-800"}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate">{vista.parejas ? (mio ? "Tu pareja" : "La otra pareja") : nombre(eq)}</span>
-                <span className="shrink-0 whitespace-nowrap tabular-nums">
-                  {p} / {vista.meta}
+              <div className="relative flex items-center gap-2">
+                {!vista.parejas && <Cara nombre={asientos[eq]?.nombre ?? ""} n={eq} tam={34} className={juegan.includes(eq) ? "mesa-late" : ""} />}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px]">{vista.parejas ? (mio ? "Tu pareja" : "La otra pareja") : nombre(eq)}</span>
+                  <span className="whitespace-nowrap tabular-nums">
+                    {p} / {vista.meta}
+                  </span>
                 </span>
+                {!vista.parejas && !mio && (
+                  <span className="flex shrink-0 items-center gap-1 text-[14px] tabular-nums" data-testid={`mesa-domino-rival-${eq}`}>
+                    <FichaDomino a={0} b={0} parada oculta className="h-[1.5rem] w-[0.78rem]" /> {vista.cuantas[eq]}
+                  </span>
+                )}
+                {!vista.parejas && !mio && dijo(eq) && (
+                  <span key={ultima?.n} className="absolute -bottom-6 right-2 z-10 rounded-full bg-amber-300 px-3 py-1 text-[12px] font-black text-amber-950 shadow-lg" style={{ animation: "mesa-aparece 220ms ease-out" }}>
+                    {dijo(eq)}
+                  </span>
+                )}
               </div>
               {vista.parejas && <p className="truncate text-[10px] font-semibold text-stone-500">{quienes.map(nombre).join(" y ")}</p>}
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-300/60">
@@ -362,8 +376,8 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
       </div>
       {/* los demás: su ficha de color, su nombre, sus fichas boca abajo y lo último que hicieron (en el teléfono, en una
           sola fila: así la mesa y la mano caben en la pantalla) */}
-      <div className="flex w-full justify-center gap-1 sm:flex-wrap sm:gap-1.5">
-        {otros.map((i) => {
+      <div className="flex w-full justify-center gap-1 empty:hidden sm:flex-wrap sm:gap-1.5">
+        {(vista.parejas ? otros : []).map((i) => {
           const activo = juegan.includes(i);
           const globo = dijo(i);
           return (
@@ -372,12 +386,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
               className={`relative flex min-w-0 max-w-[11rem] flex-1 items-center gap-1 rounded-2xl py-1 pl-1 pr-2 text-[12px] font-bold shadow-sm transition sm:flex-none sm:gap-1.5 sm:pr-2.5 ${activo ? "bg-amber-300 text-amber-950 shadow-[0_0_14px_rgba(251,191,36,0.75)] ring-2 ring-amber-500" : "bg-white/80 dark:bg-stone-800"}`}
               data-testid={`mesa-domino-rival-${i}`}
             >
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-white shadow-inner sm:h-7 sm:w-7 sm:text-[13px] ${activo ? "mesa-late" : ""} ${vista.parejas && yo >= 0 && equipo(i) === equipo(yo) ? "ring-2 ring-emerald-500 sm:ring-0" : ""}`}
-                style={{ background: `radial-gradient(circle at 35% 30%, ${colorDe(i)}cc, ${colorDe(i)})` }}
-              >
-                {nombre(i).trim().charAt(0).toUpperCase() || "?"}
-              </span>
+              <Cara nombre={asientos[i]?.nombre ?? ""} n={i} tam={30} className={activo ? "mesa-late" : ""} />
               <span className="min-w-0">
                 <span className="block max-w-[4.8rem] truncate leading-tight sm:max-w-[7rem]">{nombre(i)}</span>
                 <span className="flex items-center gap-1">
@@ -401,14 +410,13 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
         })}
       </div>
       {/* la mesa: borde de madera y paño, con la fila en su lugar */}
-      <div className="w-full rounded-[1.6rem] p-[9px] shadow-[0_10px_26px_rgba(0,0,0,0.35)]" style={{ background: "linear-gradient(145deg, #7a4a24, #4a2a12 55%, #6b3f1d)" }}>
+      <div className="w-full rounded-[1.6rem] p-[10px]" style={MARCO}>
         <div
           ref={paño}
           className="relative w-full overflow-hidden rounded-[1.15rem]"
           style={{
             height: altoMesa !== null ? `${altoMesa}px` : "clamp(12rem, calc(100dvh - 24rem), 27rem)",
-            background:
-              "radial-gradient(circle at 1px 1px, rgba(255,255,255,0.045) 1px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(ellipse at 50% 40%, #23855a 0%, #15653e 55%, #0b4127 100%)",
+            background: PANO,
             boxShadow: "inset 0 2px 18px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(0,0,0,0.25)",
           }}
           data-testid="mesa-domino-mesa"
@@ -479,7 +487,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
             ))}
           </div>
           {validas.includes("seguir") && (
-            <button type="button" className="mt-2 w-full rounded-xl bg-amber-900 py-2 text-[13px] font-black text-amber-50 shadow transition hover:bg-amber-800" onClick={() => jugar("seguir")} data-testid="mesa-domino-seguir">
+            <button type="button" className="mesa-boton chico mt-2 w-full" onClick={() => jugar("seguir")} data-testid="mesa-domino-seguir">
               Siguiente mano ▶
             </button>
           )}
@@ -489,8 +497,8 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
       {yo >= 0 && vista.fase === "jugando" && (
         <div ref={atril} className="sticky bottom-0 z-20 w-full pb-1" data-testid="mesa-domino-atril">
           <div
-            className="mx-auto w-full max-w-full rounded-2xl px-2 pb-2 pt-3 shadow-[inset_0_2px_6px_rgba(0,0,0,0.35),0_6px_14px_rgba(0,0,0,0.25)] sm:w-fit sm:px-2.5"
-            style={{ background: "linear-gradient(180deg, #8a5a30, #5e3818)" }}
+            className="mx-auto w-full max-w-full rounded-2xl px-2 pb-2 pt-3 sm:w-fit sm:px-2.5"
+            style={MARCO}
           >
             <div className="flex flex-wrap items-end justify-center gap-1 sm:gap-1.5" data-testid="mesa-domino-mano">
               {vista.miMano.map((f) => {
@@ -519,7 +527,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2" style={{ animation: "mesa-aparece 180ms ease-out" }}>
               <span className="text-[12px] font-bold text-stone-600 dark:text-stone-300">Casa en las dos puntas: toca su sombra en la mesa, o</span>
               {opcionesDe(elegida).map((j) => (
-                <button key={j.lado} type="button" className="rounded-xl bg-emerald-700 px-3 py-1.5 text-[12px] font-black text-white shadow hover:bg-emerald-600" onClick={() => jugar(j)} data-testid={`mesa-domino-${j.lado}`}>
+                <button key={j.lado} type="button" className="mesa-boton chico" onClick={() => jugar(j)} data-testid={`mesa-domino-${j.lado}`}>
                   {j.lado === "izq" ? `◀ En la punta del ${puntas[0]}` : `En la punta del ${puntas[1]} ▶`}
                 </button>
               ))}
@@ -528,11 +536,11 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
           {(validas.includes("robar") || validas.includes("pasar")) && (
             <div className="mt-2 flex justify-center">
               {validas.includes("robar") ? (
-                <button type="button" className="rounded-xl bg-amber-600 px-4 py-2 text-[13px] font-black text-white shadow hover:bg-amber-500" onClick={() => jugar("robar")} data-testid="mesa-domino-robar">
+                <button type="button" className="mesa-boton chico" onClick={() => jugar("robar")} data-testid="mesa-domino-robar">
                   No casa ninguna: robar del pozo ({vista.pozo})
                 </button>
               ) : (
-                <button type="button" className="rounded-xl bg-stone-600 px-4 py-2 text-[13px] font-black text-white shadow hover:bg-stone-500" onClick={() => jugar("pasar")} data-testid="mesa-domino-pasar">
+                <button type="button" className="mesa-boton chico" onClick={() => jugar("pasar")} data-testid="mesa-domino-pasar">
                   No casa ninguna: paso
                 </button>
               )}

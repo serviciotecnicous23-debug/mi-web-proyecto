@@ -6,31 +6,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { VistaDamas } from "@shared/mesa/damas";
 import type { PantallaMesaProps } from "./index";
-import { CoronaSvg, Estallido, TECLAS_ANIMACION, VetaMadera, usePiezasAnimadas } from "./tablero";
+import { Estallido, TECLAS_ANIMACION, usePiezasAnimadas } from "./tablero";
 import { mesaSonido } from "./mesa-sonido";
-import { useJugadaNueva, useMiTurno } from "./vida";
+import { Placa, useJugadaNueva, useMiTurno } from "./vida";
 import { Ico } from "../iconos";
+import { MARCO, losa, pintada } from "./pintado";
 
-const CLARA = "#efe0bf";
-const OSCURA = "#7a5230";
 
 function Ficha({ v }: { v: number }) {
-  const blanca = v > 0;
-  return (
-    <div className="h-full w-full p-[10%]">
-      <div
-        className="relative h-full w-full rounded-full"
-        style={{
-          background: blanca ? "radial-gradient(circle at 35% 30%, #fffdf7, #efe2c8 55%, #c4ae86)" : "radial-gradient(circle at 35% 30%, #6e5848, #2b1f17 60%, #120c08)",
-          border: blanca ? "2px solid #a58d66" : "2px solid #0b0705",
-          boxShadow: "0 3px 0 rgba(0,0,0,.35), inset 0 -3px 0 rgba(0,0,0,.18)",
-        }}
-      >
-        <span className="absolute inset-[22%] rounded-full" style={{ border: blanca ? "2px solid rgba(165,141,102,.65)" : "2px solid rgba(255,255,255,.14)" }} />
-        {Math.abs(v) === 2 && <CoronaSvg className="absolute left-[18%] top-[20%] h-[60%] w-[64%]" />}
-      </div>
-    </div>
-  );
+  return <img src={pintada(`da-${v > 0 ? "b" : "n"}${Math.abs(v) === 2 ? "k" : ""}`)} alt="" draggable={false} className="mesa-pieza h-full w-full p-[6%]" />;
 }
 
 /** ¿Este tramo come? (hay una ficha en medio) */
@@ -85,23 +69,17 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
     setCamino(origenes.has(sq) && !(camino.length === 1 && camino[0] === sq) ? [sq] : []);
   }
 
-  const color = (lado: 0 | 1) => (
-    <span className={`inline-block h-3 w-3 rounded-full border ${lado === 0 ? "border-stone-500 bg-[#f6ecd8]" : "border-stone-300 bg-[#2b1f17]"}`} />
-  );
   const fila = (lado: 0 | 1) => (
-    <div className={`flex w-full max-w-[32rem] items-center justify-between gap-2 rounded-full px-3 py-1 text-[12px] font-bold ${juegan.includes(lado) ? "bg-amber-100 ring-2 ring-amber-400 dark:bg-amber-900/40" : "bg-white/70 dark:bg-stone-800"}`}>
-      <span className="flex items-center gap-1.5">
-        {color(lado)} {asientos[lado]?.nombre ?? (lado === 0 ? "Blancas" : "Negras")}
-      </span>
-      <span className="tabular-nums text-stone-500">{vista.fichas[lado]} fichas</span>
-    </div>
+    <Placa nombre={asientos[lado]?.nombre ?? (lado === 0 ? "Blancas" : "Negras")} n={lado} bot={!!asientos[lado]?.bot} activo={juegan.includes(lado)} yo={lado === miAsiento} detalle={lado === 0 ? "Blancas" : "Negras"}>
+      <span className="shrink-0 text-[14px] font-extrabold tabular-nums">{vista.fichas[lado]} fichas</span>
+    </Placa>
   );
 
   return (
     <div className="flex flex-col items-center gap-2" data-testid="mesa-damas">
       {fila(alReves ? 0 : 1)}
-      <div className="relative aspect-square max-w-[32rem] select-none rounded-xl p-[3%] shadow-[0_10px_28px_rgba(0,0,0,0.35)]" style={{ width: "min(100%, max(17rem, calc(100dvh - 19rem)))", background: "linear-gradient(145deg, #5a3a1e, #2e1d0e)" }}>
-        <div className="relative h-full w-full overflow-hidden rounded-md">
+      <div className="relative aspect-square max-w-[32rem] select-none rounded-2xl p-[3.4%]" style={{ width: "min(100%, max(17rem, calc(100dvh - 19rem)))", ...MARCO }}>
+        <div className="relative h-full w-full overflow-hidden rounded-[4px] shadow-[0_0_0_2px_#e2b45f]">
           <div className="grid h-full w-full grid-cols-8 grid-rows-8">
             {Array.from({ length: 64 }, (_, k) => {
               const sq = alReves ? 63 - k : k;
@@ -118,7 +96,7 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
                   disabled={ocupado || !oscura}
                   aria-label={`Fila ${8 - (sq >> 3)}, columna ${(sq & 7) + 1}${vista.t[sq] ? (vista.t[sq] > 0 ? ": ficha blanca" : ": ficha negra") : ""}${siguiente ? " (puedes ir aquí)" : ""}`}
                   className="relative"
-                  style={{ background: oscura ? OSCURA : CLARA }}
+                  style={losa(oscura, sq)}
                   data-testid={`mesa-damas-${sq}`}
                 >
                   {enUltima && <span className="absolute inset-0 bg-amber-300/35" />}
@@ -131,7 +109,6 @@ export function DamasPantalla({ vista, jugadas, jugar, ultima, ocupado, asientos
               );
             })}
           </div>
-          <VetaMadera />
           {piezas.map((p) => {
             // mientras se elige una comida larga, la ficha elegida se ve en la última casilla del camino
             const sq = camino.length > 1 && p.sq === camino[0] && !p.sale ? camino[camino.length - 1] : p.sq;
