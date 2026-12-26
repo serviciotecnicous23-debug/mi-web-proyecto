@@ -134,14 +134,30 @@ const CLAVES_NO = new Set("className href src icon id key path url color testid 
 type Entrada = { f: string[]; t: string };
 const catalogos: Record<string, Record<string, Entrada>> = {};
 
+// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia
+// estos, nunca el contenido de la lección (ver SOLO_FIJOS en client/src/idioma/traductor.ts). Son los de las piezas
+// de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
+// servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
+const DE_ACTIVIDADES =
+  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas|partes)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
+const fijos = new Set<string>();
+
+/**
+ * Anota dónde sale un texto: tres lugares bastan para el catálogo, pero si es de las actividades, siempre se sabe. Una
+ * palabra sola en minúscula («palabras») no entra: también puede ser una ficha o una palabra de la lección.
+ */
+function anotar(e: Entrada, texto: string, donde: string) {
+  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  if (DE_ACTIVIDADES.test(donde) && !/^\p{Ll}+$/u.test(texto)) fijos.add(texto);
+}
+
 const HTML = /<\/?[a-z][\w-]*(\s[^>]*)?>/i;
 
 function agregar(cat: string, texto: string, donde: string, tipo: string) {
   const t = normalizar(texto);
   if (!pareceTexto(t, tipo) || HTML.test(t)) return;
   const c = (catalogos[cat] ??= {});
-  const e = (c[t] ??= { f: [], t: tipo });
-  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  anotar((c[t] ??= { f: [], t: tipo }), t, donde);
 }
 
 function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) {
@@ -160,8 +176,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron)) return; // un dibujo o una consulta
   const c = (catalogos[cat] ??= {});
-  const e = (c[patron] ??= { f: [], t: tipo });
-  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  anotar((c[patron] ??= { f: [], t: tipo }), patron, donde);
 }
 
 /** El texto que React pone en la página para un JsxText (reglas de espacios de JSX). */
@@ -330,14 +345,6 @@ for (const [cat, c] of Object.entries(catalogos)) {
 }
 console.log(JSON.stringify(resumen, null, 1));
 
-// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia
-// estos, nunca el contenido de la lección (ver SOLO_FIJOS en client/src/idioma/traductor.ts). Son los de las piezas
-// de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
-// servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
-const DE_ACTIVIDADES =
-  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas|partes)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
-const fijos = new Set<string>();
-for (const c of Object.values(catalogos)) for (const [texto, e] of Object.entries(c)) if (e.f.some((f) => DE_ACTIVIDADES.test(f))) fijos.add(texto);
 const listaFijos = [...fijos].sort((a, b) => a.localeCompare(b, "es"));
 fs.writeFileSync(
   path.join(REPO, "client/src/idioma/fijos-practicas.ts"),
