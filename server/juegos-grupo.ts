@@ -19,7 +19,7 @@ import { pool } from "./db";
 import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./jerusalen";
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
-import { avisarA, juegaAfuera, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { dondeEsta } from "./barrio";
 import { BANCO } from "./jerusalen-banco";
@@ -1679,6 +1679,8 @@ export function registerJuegosGrupoRoutes(app: Express) {
   }
   const vista = (s: Sala | null, u: number) => (s ? vistaPara(s, u, Date.now()) : null);
   const enLaCiudad = (u: number) => presenciaDe([u]).has(u) || juegaAfuera(u);
+  /** La carrera y el muro se juegan caminando por la ciudad: desde afuera no se puede. */
+  const seCamina = (juego: string | null | undefined) => juego === "carrera" || juego === "muro";
   const miembroNuevo = (pr: Persona, ahora: number): Miembro => ({
     u: pr.ch.user_id, pj: pr.ch.id, t: pr.titular, nombre: nombreDe(pr.ch), camino: pr.ch.camino, listo: false, equipo: null, entro: ahora, visto: ahora, bot: null,
   });
@@ -1802,7 +1804,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       if (s.miembros.length >= cupo && !s.miembros.some((m) => m.bot))
         return res.status(409).json({ message: `Esa sala ya está llena (${cupo} ${s.juego === "mesa" ? "asientos" : "personas"}).` });
       if (!enLaCiudad(u)) return res.status(409).json({ message: "Para jugar en el patio, entra a la ciudad de Jerusalén." });
-      if ((s.juego === "carrera" || s.juego === "muro") && !presenciaDe([u]).has(u))
+      if (seCamina(s.juego) && !presenciaDe([u]).has(u))
         return res.status(409).json({ message: "Ese juego se juega caminando por la ciudad: entra a Jerusalén en línea." });
       // se volvió a mirar después de esperar a la base: puede haber cambiado
       if (salas.get(codigo) !== s || s.miembros.some((m) => m.u === u) || salaDe.has(u)) return res.status(409).json({ message: "Intenta otra vez." });
@@ -2060,7 +2062,8 @@ export function registerJuegosGrupoRoutes(app: Express) {
     const r = await relacionesDe(pr.titular, pr.ch.user_id);
     const cuentas = [...new Set([...r.vecinos, ...r.amigos])].filter((x) => x !== pr.ch.user_id && !r.bloqueados.has(x) && !salaDe.has(x));
     if (!cuentas.length) return [];
-    const enLinea = presenciaDe(cuentas);
+    // a los que juegan desde afuera se les puede invitar a lo que no se juega caminando por la ciudad
+    const enLinea = seCamina(miSala(pr.ch.user_id, Date.now())?.juego) ? presenciaDe(cuentas) : enLineaDe(cuentas);
     const out: (InvitableSala & { u: number })[] = [];
     for (const [x, p] of enLinea) {
       const relacion = r.vecinos.has(x) && r.amigos.has(x) ? "ambos" : r.amigos.has(x) ? "amigo" : "vecino";
@@ -2089,9 +2092,9 @@ export function registerJuegosGrupoRoutes(app: Express) {
       if (s.miembros.length >= limites(s).max && !s.miembros.some((m) => m.bot)) return res.status(409).json({ message: "La sala ya está llena." });
       const a = Number(req.body?.a);
       if (!Number.isInteger(a) || a <= 0) return res.status(400).json({ message: "Elige a quién invitar." });
-      const pos = ubicacionDe(a);
-      const noEsta = { message: "Esa persona no está en la ciudad ahora." };
-      if (!pos) return res.status(404).json(noEsta);
+      const pos = conectadoDe(a);
+      const noEsta = { message: "Esa persona no está en línea ahora." };
+      if (!pos || (pos.afuera && seCamina(s.juego))) return res.status(404).json(noEsta);
       if (pos.u === u) return res.status(400).json({ message: "Ese eres tú." });
       const r = await relacionesDe(pr.titular, u);
       // con un bloqueo, como si no estuviera
@@ -2103,7 +2106,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
       if (ahora - (invitadas.get(clave) ?? 0) < INVITAR_SALA_CADA_MS) return res.status(429).json({ message: `Ya invitaste a ${pos.nombre}. Espera un momento.` });
       const mias = (invitacionesDe.get(u) ?? []).filter((t) => ahora - t < 60_000);
       if (mias.length >= INVITACIONES_SALA_POR_MINUTO) return res.status(429).json({ message: "Muchas invitaciones seguidas. Espera un minuto." });
-      const llego = avisarA(pos.u, { t: "sala-invitacion", i: { codigo: s.codigo, juego: s.juego, de: nombreDe(pr.ch), camino: pr.ch.camino, restantes: INVITACION_SALA_S } });
+      const llego = avisarA(pos.u, { t: "sala-invitacion", i: { codigo: s.codigo, juego: s.juego, mesa: s.mesa, de: nombreDe(pr.ch), camino: pr.ch.camino, restantes: INVITACION_SALA_S } });
       if (!llego) return res.status(404).json(noEsta);
       invitadas.set(clave, ahora);
       if (invitadas.size > 5000) invitadas.clear();

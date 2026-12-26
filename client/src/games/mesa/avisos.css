@@ -1,0 +1,5 @@
+/* los avisos de los juegos de afuera: por encima de todo, sin tapar lo que se toca detrás */
+.av { --tpl-st: env(safe-area-inset-top, 0px); position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.av-pie { position: absolute; inset: auto 14px max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 8px; }
+.av-pie p { max-width: 440px; padding: 11px 18px; border-radius: 20px; background: #ffe3b0; color: #4a2604; font-size: 15px; font-weight: 600; line-height: 1.35; text-align: center; box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.6); }
+@media (max-width: 767px) { .av-pie { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }

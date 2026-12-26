@@ -13,7 +13,7 @@ import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import { esAdmin, nombreDe, personajeDe, type PersonajeFila } from "./jerusalen";
 import { casasDelBarrio } from "./ciudad";
-import { difundirAlBarrio, presenciaDe } from "./ciudad-red";
+import { AFUERA, difundirAlBarrio, presenciaDe } from "./ciudad-red";
 import { JERUSALEN_JUEGO } from "@shared/jerusalen";
 import { ACTIVIDAD_CIUDAD_TEXTO, areaDeBarrio, fraseRapida, nombreDeBarrio } from "@shared/ciudad";
 import {
@@ -166,6 +166,7 @@ async function identidadDe(barrio: number): Promise<Identidad> {
 export function dondeEsta(canal: string, a: number): string {
   const que = a > 0 && ACTIVIDAD_CIUDAD_TEXTO[a] ? ` · ${ACTIVIDAD_CIUDAD_TEXTO[a]}` : "";
   if (canal === "templo") return "En el templo";
+  if (canal === AFUERA) return "En los juegos";
   if (canal.startsWith("barrio:")) return `En ${nombreDeBarrio(Number(canal.slice(7)))}${que}`;
   return `En la ciudad${que}`;
 }

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
 // Cambiar el número cuando cambie este archivo: así se borran las cachés viejas.
-const CACHE_NAME = "avivando-app-v10";
+const CACHE_NAME = "avivando-app-v11";
 const OFFLINE_URL = "/offline.html";
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -69,9 +69,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Archivos de Vite con huella (/assets/xxx-HASH.js) y modelos 3D del personaje (/modelos/…/v1/, la carpeta lleva la
-  // versión): primero la caché, nunca cambian.
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/modelos/")) {
+  // Archivos de Vite con huella (/assets/xxx-HASH.js), modelos 3D del personaje (/modelos/…/v1/) y las pinturas y los clips
+  // de los juegos (/arte-juegos/v1/…; la carpeta lleva la versión): primero la caché, nunca cambian.
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/modelos/") || url.pathname.startsWith("/arte-juegos/")) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;

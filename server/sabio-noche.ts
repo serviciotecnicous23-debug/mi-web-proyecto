@@ -730,7 +730,7 @@ export function registerSabioNocheRoutes(app: Express) {
         const js = jugadoresDe(n);
         if (js.length >= NOCHE_MAX) return { error: 409, message: `La sala ya está llena (${NOCHE_MAX} personas).` };
         const quien = (await amigosPosibles(pr.titular, me)).find((x) => x.personajeId === a);
-        if (!quien) return { error: 409, message: "Esa persona ya no está en la ciudad (o está jugando)." };
+        if (!quien) return { error: 409, message: "Esa persona ya no está en línea (o está jugando)." };
         if (js.some((j) => j.u === quien.u)) return { error: 409, message: `${quien.nombre} ya está en la sala.` };
         if (await bloqueadoCon(quien.u, js.map((j) => j.u))) return { error: 409, message: "Esa persona no puede entrar a esta sala." };
         const invitados = lista<Invitado>(n.invitados);
@@ -739,7 +739,7 @@ export function registerSabioNocheRoutes(app: Express) {
         if (invitados.length >= MAX_INVITADOS) return { error: 429, message: "Ya invitaste a muchas personas a esta sala." };
         const invitacion: InvitacionNoche = { id, codigo: n.codigo, de: nombreDe(pr.ch), camino: caminoDe(pr.ch.camino), jugadores: js.length, restantes: NOCHE_INVITA_S };
         const llego = avisarA(quien.u, { t: "noche-invita", i: invitacion });
-        if (!llego) return { error: 409, message: `${quien.nombre} ya no estaba en la ciudad.` };
+        if (!llego) return { error: 409, message: `${quien.nombre} ya no estaba en línea.` };
         void avisarNoche(quien.u, invitacion.de, id, n.codigo, NOCHE_INVITA_S).catch(() => {});
         const { rows } = await pool.query(`UPDATE game_sabio_noches SET invitados = $2::jsonb WHERE id = $1 RETURNING *`, [
           id,

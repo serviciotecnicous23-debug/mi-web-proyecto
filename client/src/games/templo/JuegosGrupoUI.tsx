@@ -17,6 +17,7 @@ import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
 import { ICONO_CAMINO } from "./barrio-chat";
 import { juegosRed, pedirJuegos, useAhora, useJuegos } from "./juegos-red";
+import { InvitaSala } from "./llega";
 import { VERSICULOS_RAPIDOS } from "@shared/ciudad";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
@@ -665,13 +666,13 @@ function InvitarPanel({ onAviso }: { onAviso: (t: string | null) => void }) {
   }
   return (
     <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50/70 p-3 dark:border-emerald-700/50 dark:bg-emerald-950/30" aria-label="Invitar a tus amistades y a la gente de tu barrio" data-testid="juegos-invitables">
-      <p className="mb-2 text-[13px] font-bold">Tus amistades y la gente de tu barrio que está en Jerusalén ahora:</p>
+      <p className="mb-2 text-[13px] font-bold">Tus amistades y la gente de tu barrio que está en línea ahora:</p>
       {lista === null ? (
         <p className="flex items-center gap-2 text-[13px]">
           <Loader2 className="h-4 w-4 animate-spin" /> Buscando…
         </p>
       ) : !lista.length ? (
-        <p className="text-[13px] text-stone-600 dark:text-stone-300">Nadie de tus amistades ni de tu barrio está en la ciudad ahora. Comparte el código para que entren.</p>
+        <p className="text-[13px] text-stone-600 dark:text-stone-300">Nadie de tus amistades ni de tu barrio está en línea ahora. Comparte el código para que entren.</p>
       ) : (
         <ul className="space-y-1.5">
           {lista.map((p) => (
@@ -1251,62 +1252,16 @@ export function JuegoChip() {
 
 /** Una invitación a jugar (arriba de la pantalla). */
 export function InvitacionSalaAviso() {
-  const { invitacion: inv } = useJuegos();
   const { city } = useContext(CiudadCtx);
-  const [restan, setRestan] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!inv) return;
-    const paso = () => {
-      setRestan(Math.max(0, Math.ceil((inv.hasta - Date.now()) / 1000)));
-      if (Date.now() > inv.hasta) juegosRed.cerrarInvitacion();
-    };
-    const t = setInterval(paso, 500);
-    paso();
-    return () => clearInterval(t);
-  }, [inv]);
-  useEffect(() => {
-    if (inv) city?.audio.page();
-    setError(null);
-  }, [inv, city]);
-  if (!inv) return null;
-  async function unirme() {
-    setOcupado(true);
-    const r = await juegosRed.accion("/sala/unirme", { codigo: inv!.codigo });
-    setOcupado(false);
-    if (!r.ok) {
-      setError(r.message);
-      return;
-    }
-    juegosRed.cerrarInvitacion();
-    if (gameStore.getSnapshot().modal?.kind !== "juegos") gameStore.push({ kind: "juegos" });
-  }
   return (
-    <div className="pointer-events-auto absolute inset-x-2 top-2 z-[64] mx-auto max-w-md rounded-2xl border border-violet-300/70 bg-gradient-to-b from-violet-900 to-violet-950 p-3 text-violet-50 shadow-2xl shadow-black/60" data-testid="ciudad-invitacion-juego" role="dialog" aria-label={`${inv.de} te invita a jugar`}>
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-500 text-xl shadow-lg" aria-hidden="true">
-          <Ico e={JUEGOS[inv.juego].icono ?? ""} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-violet-200">Te invitan a jugar · {restan} s</p>
-          <p className="text-[13px] leading-snug">
-            <b>
-              {ICONO_CAMINO[inv.camino]} {inv.de}
-            </b>{" "}
-            te invita a «{JUEGOS[inv.juego].nombre}» en el patio de los juegos (sala {inv.codigo}).
-          </p>
-          {error && <p className="mt-1 text-[12px] font-semibold text-amber-200">{error}</p>}
-        </div>
-      </div>
-      <div className="mt-2 flex justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={() => juegosRed.cerrarInvitacion()} data-testid="ciudad-invitacion-juego-no">
-          Ahora no
-        </Button>
-        <Button size="sm" className="tpl-btn-oro" disabled={ocupado} onClick={() => void unirme()} data-testid="ciudad-invitacion-juego-si">
-          {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />} Unirme
-        </Button>
-      </div>
-    </div>
+    <InvitaSala
+      suena={() => city?.audio.page()}
+      entrar={async (i) => {
+        const r = await juegosRed.accion("/sala/unirme", { codigo: i.codigo });
+        if (!r.ok) return r.message ?? "No se pudo.";
+        if (gameStore.getSnapshot().modal?.kind !== "juegos") gameStore.push({ kind: "juegos" });
+        return null;
+      }}
+    />
   );
 }

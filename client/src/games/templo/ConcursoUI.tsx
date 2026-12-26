@@ -1,19 +1,22 @@
 /**
- * El concurso bíblico de la semana, la pantalla (shared/concurso.ts): la tabla de la semana, los
- * campeones de la semana pasada y las 10 preguntas con su reloj. El servidor corrige y mide.
+ * El concurso bíblico de la semana (shared/concurso.ts), en el estudio pintado de «¿Quién es sabio?»: la tabla de la semana, los
+ * campeones de la semana pasada, las 10 preguntas con su reloj y la práctica con otras preguntas. El servidor corrige y mide.
+ * En la ciudad es su propia pantalla (ConcursoView); afuera se abre desde la portada del concurso (SabioUI.tsx).
  */
-import { useEffect, useRef, useState } from "react";
-import { Loader2, Medal, Timer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Loader2, Volume2, VolumeX, X } from "lucide-react";
 import { CONCURSO_PREGUNTAS, CONCURSO_PREMIOS, CONCURSO_SEGUNDOS, VERSO_CONCURSO, type ConcursoEstado, type ConcursoRespuesta } from "@shared/concurso";
 import { gameStore } from "./store";
-import { Card, VerseBox } from "./ui";
 import { NombreConRegistro } from "./RegistroUI";
 import { Ico } from "./iconos";
+import { sonido } from "./sabio-sonido";
+import { EstudioPintado } from "./estudio/EstudioPintado";
+import type { Estudio } from "./estudio/estudio";
+import { CaraSabio, Esperando, Explica, LogoSabio, Opciones, Pregunta, Puesto, Reloj, Saluda, VersoSabio, pinturaSabio, type EstadoOpcion } from "./sabio-comun";
 
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; data: (T & { message?: string }) | null }> {
   try {
-    const res = await fetch(`/api/jerusalen${path}`, {
+    const res = await fetch(`/api/jerusalen/concurso${path}`, {
       method: body === undefined ? "GET" : "POST",
       credentials: "include",
       cache: "no-store",
@@ -26,279 +29,348 @@ async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; da
   }
 }
 
-export function ConcursoView() {
-  const [e, setE] = useState<ConcursoEstado | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<ConcursoRespuesta | null>(null);
-  const [quedan, setQuedan] = useState(CONCURSO_SEGUNDOS);
-  const inicio = useRef(0);
-  useEffect(() => {
-    void pedir<ConcursoEstado>("/concurso").then((r) => (r.ok && r.data ? setE(r.data) : setError(r.data?.message || "No se pudo abrir el concurso.")));
-  }, []);
-  // el reloj de la pregunta (el servidor es quien manda; esto solo se muestra)
-  const n = e?.pregunta?.n ?? 0;
-  useEffect(() => {
-    if (!e?.pregunta || res) return;
-    // el reloj empieza en lo que dice el servidor (si se volvió a abrir, sigue donde iba)
-    const desde = e.pregunta.segundos;
-    inicio.current = Date.now();
-    setQuedan(desde);
-    const t = setInterval(() => setQuedan(Math.max(0, desde - Math.floor((Date.now() - inicio.current) / 1000))), 250);
-    return () => clearInterval(t);
-  }, [n, res, e?.pregunta]);
-  const empezar = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await pedir<ConcursoEstado>("/concurso/empezar", {});
-    setBusy(false);
-    if (r.ok && r.data) setE(r.data);
-    else setError(r.data?.message || "No se pudo empezar.");
-  };
-  const responder = async (opcion: string) => {
-    setBusy(true);
-    setError(null);
-    const r = await pedir<ConcursoRespuesta>("/concurso/responder", { opcion });
-    setBusy(false);
-    if (r.ok && r.data) {
-      setRes(r.data);
-      if (r.data.estado.mio?.terminado) gameStore.toast(`Terminaste el concurso: ${r.data.estado.mio.aciertos} de ${CONCURSO_PREGUNTAS}`, "gold");
-    } else setError(r.data?.message || "No se pudo enviar.");
-  };
-  /** La siguiente pregunta: el servidor la manda y su reloj empieza ahora. */
-  const siguiente = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await pedir<ConcursoEstado>("/concurso/siguiente", {});
-    setBusy(false);
-    if (r.ok && r.data) {
-      setE(r.data);
-      setRes(null);
-    } else setError(r.data?.message || "No se pudo pedir la pregunta.");
-  };
-  const seguir = () => {
-    if (res?.estado.mio?.terminado) {
-      setE(res.estado);
-      setRes(null);
-    } else void siguiente();
+const NOMBRE_SEMANA = "El concurso de la semana";
+/** Cómo se ve Etán al cerrar: celebra, felicita o anima. */
+const alCerrar = (aciertos: number, total: number) => (aciertos >= total * 0.8 ? "gano" : aciertos >= total / 2 ? "retiro" : "fin");
+
+/** Cuánto va, como la escalera de las gradas pero pareja. */
+function Avance({ van, total }: { van: number; total: number }) {
+  return (
+    <div className="sb-pasos parejo" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => <i key={i} data-es={i < van ? "subida" : i === van ? "ahora" : undefined} />)}
+    </div>
+  );
+}
+
+/** Una pregunta en la mesa: su pergamino, sus cuatro tablas y, al responder, por qué era esa. */
+function EnLaMesa({ numero, total, detalle, reloj, texto, opciones, elegida, cierre, elegir, seguir, ocupado, testid }: {
+  numero: number;
+  total: number;
+  detalle: ReactNode;
+  reloj?: ReactNode;
+  texto: string;
+  opciones: string[];
+  elegida: string | null;
+  cierre: { bien: boolean; titulo: string; correcta: string; explica: string; ref: string } | null;
+  elegir: (o: string) => void;
+  seguir: { texto: string; hacer: () => void };
+  ocupado: boolean;
+  testid: string;
+}) {
+  const estado = (o: string): EstadoOpcion | undefined => {
+    if (!cierre) return elegida === o ? "fija" : undefined;
+    return o === cierre.correcta ? "bien" : o === elegida ? "mal" : "tenue";
   };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Medal className="h-5 w-5" /> Concurso bíblico de la semana
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-concurso"
-    >
-      <div className="space-y-3 p-4 text-sm">
-        {/* el gran concurso de la casa de la sabiduría (SabioUI.tsx) */}
-        <button
-          type="button"
-          onClick={() => {
-            gameStore.close();
-            gameStore.push({ kind: "sabio" });
-          }}
-          className="w-full overflow-hidden rounded-2xl bg-gradient-to-r from-[#2a1d63] via-[#1d1450] to-[#120c2e] p-3 text-left text-amber-50 shadow-lg ring-1 ring-amber-300/60 transition hover:ring-amber-300"
-          data-testid="button-abrir-sabio"
-        >
-          <p className="font-serif text-lg font-black text-amber-200"><Ico e="🏛️" /> ¿Quién es sabio?</p>
-          <p className="text-xs text-amber-50/90">El gran concurso de la casa de la sabiduría: quince gradas, cuatro comodines, tablas y los trajes de los sabios.</p>
-        </button>
-        {error && <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{error}</p>}
-        {!e && !error && (
-          <p className="flex items-center gap-2 text-stone-500">
-            <Loader2 className="h-4 w-4 animate-spin" /> Preparando las preguntas…
-          </p>
-        )}
-        {e && res ? (
-          <div className="space-y-2" data-testid="concurso-resultado">
-            <p className={`rounded-xl p-3 font-bold ${res.correcta ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"}`}>
-              {res.correcta ? "¡Correcto!" : !res.aTiempo ? `Se acabó el tiempo. Era: ${res.respuesta}` : `Era: ${res.respuesta}`}
-            </p>
-            <p className="text-[13px]">{res.explica}</p>
-            <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{res.ref}</p>
-            <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy} onClick={seguir} data-testid="concurso-seguir">
-              {res.estado.mio?.terminado ? "Ver la tabla" : "Siguiente pregunta"}
-            </Button>
+    <section className="sb-panel" data-testid={testid}>
+      <div className="sb-mesa">
+        <div className="sb-tira">
+          <div>
+            <p className="sb-grada"><span>Pregunta {numero} de {total}</span></p>
+            <p className="sb-vale">{detalle}</p>
           </div>
-        ) : e?.pregunta ? (
-          <div className="space-y-2" data-testid="concurso-pregunta">
-            <p className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-              <span>
-                Pregunta {e.pregunta.n} de {CONCURSO_PREGUNTAS} · {e.mio?.aciertos ?? 0} {(e.mio?.aciertos ?? 0) === 1 ? "acierto" : "aciertos"}
-              </span>
-              <span className={`flex items-center gap-1 ${quedan <= 5 ? "text-red-600" : ""}`}>
-                <Timer className="h-3.5 w-3.5" /> {quedan} s
-              </span>
-            </p>
-            <div className="h-1.5 overflow-hidden rounded-full bg-amber-100 dark:bg-amber-950/50">
-              <div className="h-full rounded-full bg-amber-500 transition-all" style={{ width: `${(quedan / CONCURSO_SEGUNDOS) * 100}%` }} />
-            </div>
-            <p className="text-[15px] font-bold leading-snug">{e.pregunta.texto}</p>
-            <div className="grid gap-1.5">
-              {e.pregunta.opciones.map((o, i) => (
-                <button
-                  key={o}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void responder(o)}
-                  className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-left text-sm hover:border-amber-400 dark:border-stone-700 dark:bg-stone-900"
-                  data-testid={`concurso-op-${i}`}
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : e ? (
+          {reloj}
+        </div>
+        <Avance van={cierre ? numero : numero - 1} total={total} />
+        <Pregunta texto={texto} testid={`${testid}-texto`} />
+        <Opciones opciones={opciones} estado={estado} elegir={elegir} cerradas={!!cierre || elegida !== null || ocupado} testid={testid === "concurso-pregunta" ? "concurso-op" : "concurso-practica-op"} />
+        {cierre && (
           <>
-            <p className="text-[13px] leading-relaxed">
-              Las mismas {CONCURSO_PREGUNTAS} preguntas para todos esta semana, con {CONCURSO_SEGUNDOS} segundos cada una. Gana quien más acierta; si empatan, quien respondió más rápido. Al cerrar la semana, los tres primeros reciben {CONCURSO_PREMIOS.join(", ")} de gozo.
-            </p>
-            <p className="rounded-xl bg-stone-50 p-2.5 text-[11px] text-stone-600 dark:bg-stone-800/60 dark:text-stone-300">
-              Se da una vez por semana por persona (con cualquiera de tus personajes): si se pudiera repetir, quien conoce las preguntas tendría ventaja y la tabla no sería justa. Para practicar todo lo que quieras, usa la práctica de abajo: trae otras preguntas y no cuenta para la tabla.
-            </p>
-            {e.campeones && (
-              <p className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30" data-testid="concurso-campeones">
-                <Ico e="🏆" /> Campeones de la semana pasada: <b>{e.campeones.nombres.join(" · ")}</b>
-              </p>
-            )}
-            {e.mio?.esperando ? (
-              <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy} onClick={() => void siguiente()} data-testid="concurso-continuar">
-                Seguir con la pregunta {e.mio.respondidas + 1} de {CONCURSO_PREGUNTAS}
-              </Button>
-            ) : e.mio?.terminado ? (
-              <p className="rounded-xl bg-emerald-50 p-2.5 text-center font-bold text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" data-testid="concurso-mio">
-                Tu resultado: {e.mio.aciertos} de {CONCURSO_PREGUNTAS} en {e.mio.segundos} s. Vuelve el lunes para el concurso nuevo.
-              </p>
-            ) : (
-              <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy} onClick={() => void empezar()} data-testid="concurso-empezar">
-                {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Empezar el concurso
-              </Button>
-            )}
-            <div>
-              <p className="mb-1 font-black">
-                La tabla de la semana <span className="text-xs font-semibold text-stone-500">· cierra en {e.diasRestantes} {e.diasRestantes === 1 ? "día" : "días"}</span>
-              </p>
+            <Explica bien={cierre.bien} titulo={cierre.titulo} texto={cierre.explica} cita={cierre.ref} testid={`${testid}-cierre`} />
+            <div className="sb-pie">
+              <button type="button" className="sb-boton" disabled={ocupado} onClick={seguir.hacer} data-testid="concurso-seguir">
+                {ocupado ? <Loader2 className="animate-spin" aria-label="Cargando" /> : seguir.texto}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** El concurso de la semana en la mesa del estudio. `volver` lleva a la portada de «¿Quién es sabio?». */
+export function ConcursoSemana({ estudio, volver }: { estudio: Estudio | null; volver: () => void }) {
+  const [e, setE] = useState<ConcursoEstado | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [elegida, setElegida] = useState<string | null>(null);
+  const [res, setRes] = useState<ConcursoRespuesta | null>(null);
+  const [quedan, setQuedan] = useState(CONCURSO_SEGUNDOS);
+  const [practica, setPractica] = useState(false);
+  const [recien, setRecien] = useState(false);
+  const tic = useRef(-1);
+  useEffect(() => {
+    void pedir<ConcursoEstado>("").then((r) => (r.ok && r.data ? setE(r.data) : setError(r.data?.message || "No se pudo abrir el concurso. Revisa tu conexión.")));
+  }, []);
+  const mandar = useCallback(async (opcion: string) => {
+    setOcupado(true);
+    setError(null);
+    setElegida(opcion);
+    sonido.fijar();
+    const r = await pedir<ConcursoRespuesta>("/responder", { opcion });
+    setOcupado(false);
+    if (!r.ok || !r.data) {
+      setElegida(null);
+      setError(r.data?.message || "No se pudo enviar.");
+      return;
+    }
+    setRes(r.data);
+    if (r.data.correcta) sonido.bien();
+    else sonido.mal();
+  }, []);
+  // el reloj de la pregunta: empieza en lo que dice el servidor (si se volvió a abrir, sigue donde iba) y él es quien manda
+  const p = e?.pregunta;
+  useEffect(() => {
+    if (!p || elegida !== null) return;
+    const inicio = Date.now();
+    tic.current = -1;
+    setQuedan(p.segundos);
+    const t = setInterval(() => {
+      const s = Math.max(0, p.segundos - Math.floor((Date.now() - inicio) / 1000));
+      setQuedan(s);
+      if (s <= 5 && s > 0 && s !== tic.current) {
+        tic.current = s;
+        sonido.tic(true);
+      }
+      if (s <= 0) {
+        clearInterval(t);
+        void mandar("");
+      }
+    }, 250);
+    return () => clearInterval(t);
+  }, [p, elegida, mandar]);
+  const pide = async (ruta: string, falla: string) => {
+    setOcupado(true);
+    setError(null);
+    const r = await pedir<ConcursoEstado>(ruta, {});
+    setOcupado(false);
+    if (!r.ok || !r.data) return setError(r.data?.message || falla);
+    setE(r.data);
+    setRes(null);
+    setElegida(null);
+  };
+  const siguiente = () => void pide("/siguiente", "No se pudo pedir la pregunta.");
+  const seguir = () => {
+    if (!res?.estado.mio?.terminado) return siguiente();
+    setE(res.estado);
+    setRes(null);
+    setElegida(null);
+    setRecien(true);
+    sonido.ovacion();
+  };
+
+  // lo que se ve en el estudio
+  const mio = e?.mio;
+  const momento = practica ? null : res ? (res.correcta ? "bien" : "mal") : p ? "pregunta" : recien ? "final" : e ? "portada" : null;
+  useEffect(() => {
+    if (!estudio || !momento) return;
+    if (momento === "final" && mio) {
+      estudio.setFase(alCerrar(mio.aciertos, CONCURSO_PREGUNTAS));
+      estudio.mostrarMensaje(`${mio.aciertos} de ${CONCURSO_PREGUNTAS}`, `en ${mio.segundos} segundos`);
+    } else if (momento === "portada") {
+      estudio.setFase("portada");
+      estudio.mostrarMensaje(NOMBRE_SEMANA);
+    } else if (momento !== "final") {
+      estudio.setFase(momento);
+      estudio.sinLetrero();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudio, momento, p?.n]);
+
+  if (practica) return <Practica estudio={estudio} volver={() => setPractica(false)} />;
+  if (e && p)
+    return (
+      <EnLaMesa
+        numero={p.n}
+        total={CONCURSO_PREGUNTAS}
+        detalle={error ? <b>{error}</b> : <>Aciertos: <b>{res?.estado.mio?.aciertos ?? mio?.aciertos ?? 0}</b></>}
+        reloj={!res && <Reloj restan={quedan} total={CONCURSO_SEGUNDOS} />}
+        texto={p.texto}
+        opciones={p.opciones}
+        elegida={elegida}
+        cierre={res && { bien: res.correcta, titulo: res.correcta ? "¡Correcto!" : res.aTiempo && elegida ? `La respuesta era: ${res.respuesta}` : `Se acabó el tiempo. Era: ${res.respuesta}`, correcta: res.respuesta, explica: res.explica, ref: res.ref }}
+        elegir={(o) => void mandar(o)}
+        seguir={{ texto: res?.estado.mio?.terminado ? "Ver cómo quedaste" : "Siguiente pregunta", hacer: seguir }}
+        ocupado={ocupado}
+        testid="concurso-pregunta"
+      />
+    );
+  return (
+    <div className="sb-panel pagina" data-testid="concurso-semana">
+      {!e && !error && <Esperando />}
+      <div className="sb-mesa columnas">
+        <div className="sb-columna">
+          {e && (
+            <>
+              {mio?.terminado ? (
+                <div className="sb-hoja sb-premio" data-testid="concurso-mio">
+                  <strong className="font-serif">{mio.aciertos} de {CONCURSO_PREGUNTAS}</strong>
+                  <p>Lo hiciste en {mio.segundos} segundos. Vuelve el lunes para el concurso nuevo.</p>
+                </div>
+              ) : (
+                <>
+                  <Saluda dice={`Las mismas ${CONCURSO_PREGUNTAS} preguntas para todos, con ${CONCURSO_SEGUNDOS} segundos cada una. Gana quien más acierta; si empatan, quien respondió más rápido.`} />
+                  {mio?.esperando ? (
+                    <button type="button" className="sb-boton grande" disabled={ocupado} onClick={siguiente} data-testid="concurso-continuar">Seguir con la pregunta {mio.respondidas + 1}</button>
+                  ) : (
+                    <button type="button" className="sb-boton grande" disabled={ocupado} onClick={() => void pide("/empezar", "No se pudo empezar.")} data-testid="concurso-empezar">
+                      {ocupado ? <Loader2 className="animate-spin" aria-label="Cargando" /> : "Empezar el concurso"}
+                    </button>
+                  )}
+                  <p className="sb-nota">Se hace <b>una vez por semana</b>, con cualquiera de tus personajes: así la tabla es justa para todos.</p>
+                </>
+              )}
+              {error && <p className="sb-error">{error}</p>}
+              <div className="sb-datos tres" data-testid="concurso-premios">
+                {CONCURSO_PREMIOS.map((gozo, i) => (
+                  <div key={i} className="sb-dato"><small>{["Primer lugar", "Segundo", "Tercero"][i]}</small><p>+{gozo}</p></div>
+                ))}
+              </div>
+              <p className="sb-nota">El gozo se reparte al cerrar la semana.</p>
+              <button type="button" className="sb-carta larga" onClick={() => setPractica(true)} data-testid="concurso-practicar">
+                <img src={pinturaSabio("escucha-ancho")} alt="" width={1280} height={704} />
+                <span><b className="font-serif">Practicar</b><small>Otras preguntas, con la respuesta al momento. No cuenta para la tabla.</small></span>
+              </button>
+            </>
+          )}
+          {!e && error && <p className="sb-error">{error}</p>}
+        </div>
+        <div className="sb-columna">
+          {e?.campeones && (
+            <div className="sb-gana" data-testid="concurso-campeones">
+              <span><Ico e="🏆" /></span>
+              <p><small>Campeones de la semana pasada</small>{e.campeones.nombres.join(" · ")}</p>
+            </div>
+          )}
+          {e && (
+            <>
+              <h3 className="sb-rotulo">La tabla de la semana</h3>
               {e.tabla.length ? (
-                <ol className="space-y-1" data-testid="concurso-tabla">
+                <ol className="sb-filas" data-testid="concurso-tabla">
                   {e.tabla.map((f) => (
-                    <li key={f.puesto} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${f.isMe ? "bg-amber-100 font-bold dark:bg-amber-900/40" : "bg-stone-50 dark:bg-stone-800/50"}`}>
-                      <span className="w-5 text-center">{f.puesto <= 3 ? ["🥇", "🥈", "🥉"][f.puesto - 1] : f.puesto}</span>
-                      <span className="min-w-0 flex-1 truncate">{f.personajeId && !f.isMe ? <NombreConRegistro personajeId={f.personajeId} nombre={f.nombre} /> : f.nombre}</span>
-                      <span className="text-xs tabular-nums">
-                        {f.aciertos}/{CONCURSO_PREGUNTAS} · {f.segundos} s
-                      </span>
+                    <li key={f.puesto} className="sb-fila" data-yo={f.isMe || undefined}>
+                      <Puesto p={f.puesto} />
+                      <CaraSabio nombre={f.nombre} tam={38} />
+                      <div>
+                        <p>{f.personajeId && !f.isMe ? <NombreConRegistro personajeId={f.personajeId} nombre={f.nombre} /> : <><span translate="no">{f.nombre}</span> (tú)</>}</p>
+                        <small>en {f.segundos} segundos</small>
+                      </div>
+                      <strong>{f.aciertos}</strong>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="text-xs text-stone-500">Todavía nadie terminó esta semana. ¡Sé el primero!</p>
+                <p className="sb-caja sb-nota">Todavía nadie terminó esta semana. ¡Sé el primero!</p>
               )}
-            </div>
-            {!e.mio?.esperando && <Practica />}
-            <VerseBox text={VERSO_CONCURSO.text} refName={VERSO_CONCURSO.ref} />
-          </>
-        ) : null}
+              <p className="sb-nota">{e.diasRestantes === 1 ? "Cierra hoy." : `Cierra en ${e.diasRestantes} días.`}</p>
+            </>
+          )}
+          <VersoSabio v={VERSO_CONCURSO} />
+          <button type="button" className="sb-boton suave" onClick={volver} data-testid="button-abrir-sabio">Ir a la casa de la sabiduría</button>
+        </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
 type PreguntaPractica = { id: string; texto: string; opciones: string[]; correcta: string; explica: string; ref: string };
 
 /** La práctica del concurso: otras preguntas del banco, con la respuesta al momento. No cuenta para la tabla. */
-function Practica() {
+function Practica({ estudio, volver }: { estudio: Estudio | null; volver: () => void }) {
   const [ps, setPs] = useState<PreguntaPractica[] | null>(null);
   const [i, setI] = useState(0);
   const [elegida, setElegida] = useState<string | null>(null);
   const [aciertos, setAciertos] = useState(0);
-  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const empezar = async () => {
-    setCargando(true);
+  const traer = useCallback(async () => {
+    setPs(null);
     setError(null);
-    try {
-      const r = await fetch("/api/jerusalen/concurso/practica", { credentials: "include", cache: "no-store" });
-      const d = (await r.json().catch(() => null)) as { preguntas?: PreguntaPractica[]; message?: string } | null;
-      if (r.ok && d?.preguntas?.length) {
-        setPs(d.preguntas);
-        setI(0);
-        setElegida(null);
-        setAciertos(0);
-      } else setError(d?.message || "No se pudo traer la práctica.");
-    } catch {
-      setError("No se pudo traer la práctica. Revisa tu conexión.");
-    } finally {
-      setCargando(false);
+    const r = await pedir<{ preguntas?: PreguntaPractica[] }>("/practica");
+    if (!r.ok || !r.data?.preguntas?.length) return setError(r.data?.message || "No se pudo traer la práctica. Revisa tu conexión.");
+    setI(0);
+    setElegida(null);
+    setAciertos(0);
+    setPs(r.data.preguntas);
+  }, []);
+  useEffect(() => void traer(), [traer]);
+  const q = ps?.[i];
+  const momento = q ? (elegida === null ? "pregunta" : elegida === q.correcta ? "bien" : "mal") : ps ? "final" : null;
+  useEffect(() => {
+    if (!estudio || !momento || !ps) return;
+    if (momento === "final") {
+      estudio.setFase(alCerrar(aciertos, ps.length));
+      estudio.mostrarMensaje(`${aciertos} de ${ps.length}`, "en la práctica");
+    } else {
+      estudio.setFase(momento);
+      estudio.sinLetrero();
     }
-  };
-  if (!ps)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudio, momento, i]);
+  if (q && ps)
     return (
-      <div className="space-y-1.5" data-testid="concurso-practica">
-        {error && <p className="text-xs text-red-700 dark:text-red-300">{error}</p>}
-        <Button variant="secondary" className="w-full rounded-full" disabled={cargando} onClick={() => void empezar()} data-testid="concurso-practicar">
-          {cargando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Practicar con otras preguntas (no cuenta para la tabla)
-        </Button>
-      </div>
-    );
-  const q = ps[i];
-  if (!q)
-    return (
-      <div className="space-y-2 rounded-xl border border-stone-200 p-3 text-center dark:border-stone-700" data-testid="concurso-practica-fin">
-        <p className="font-black">
-          Práctica: {aciertos} de {ps.length}
-        </p>
-        <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={cargando} onClick={() => void empezar()}>
-          Otra práctica con preguntas nuevas
-        </Button>
-      </div>
+      <EnLaMesa
+        numero={i + 1}
+        total={ps.length}
+        detalle={<>Práctica · aciertos: <b>{aciertos}</b></>}
+        texto={q.texto}
+        opciones={q.opciones}
+        elegida={elegida}
+        cierre={elegida === null ? null : { bien: elegida === q.correcta, titulo: elegida === q.correcta ? "¡Correcto!" : `La respuesta era: ${q.correcta}`, correcta: q.correcta, explica: q.explica, ref: q.ref }}
+        elegir={(o) => {
+          setElegida(o);
+          if (o === q.correcta) {
+            setAciertos((a) => a + 1);
+            sonido.bien();
+          } else sonido.mal();
+        }}
+        seguir={{
+          texto: i + 1 >= ps.length ? "Ver cómo te fue" : "Siguiente pregunta",
+          hacer: () => {
+            setElegida(null);
+            setI((x) => x + 1);
+          },
+        }}
+        ocupado={false}
+        testid="concurso-practica-pregunta"
+      />
     );
   return (
-    <div className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid="concurso-practica-pregunta">
-      <p className="text-xs font-bold text-stone-500">
-        Práctica · pregunta {i + 1} de {ps.length}
-      </p>
-      <p className="font-bold leading-snug">{q.texto}</p>
-      <div className="grid gap-1.5">
-        {q.opciones.map((o) => {
-          const estado = elegida === null ? "" : o === q.correcta ? "bien" : o === elegida ? "mal" : "";
-          return (
-            <button
-              key={o}
-              type="button"
-              disabled={elegida !== null}
-              onClick={() => {
-                setElegida(o);
-                if (o === q.correcta) setAciertos((a) => a + 1);
-              }}
-              className={`rounded-lg border px-3 py-2 text-left text-sm ${estado === "bien" ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30" : estado === "mal" ? "border-red-400 bg-red-50 dark:bg-red-950/30" : "border-stone-300 bg-white hover:border-amber-400 dark:border-stone-700 dark:bg-stone-900"}`}
-            >
-              {o}
-            </button>
-          );
-        })}
+    <div className="sb-panel pagina" data-testid="concurso-practica-fin">
+      <div className="sb-mesa">
+        {error ? <p className="sb-error">{error}</p> : !ps ? <Esperando /> : (
+          <div className="sb-hoja sb-premio">
+            <strong className="font-serif">{aciertos} de {ps.length}</strong>
+            <p>Practica todo lo que quieras: siempre salen otras preguntas.</p>
+          </div>
+        )}
+        {(ps || error) && <button type="button" className="sb-boton" onClick={() => void traer()} data-testid="concurso-otra-practica">Otra práctica</button>}
+        <button type="button" className="sb-boton suave" onClick={volver} data-testid="concurso-practica-volver">Volver al concurso de la semana</button>
       </div>
-      {elegida !== null && (
-        <>
-          <p className={`text-xs ${elegida === q.correcta ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}`}>
-            {elegida === q.correcta ? "¡Bien! " : `Era: ${q.correcta}. `}
-            {q.explica} ({q.ref})
-          </p>
-          <Button
-            size="sm"
-            className="w-full"
-            onClick={() => {
-              setI((x) => x + 1);
-              setElegida(null);
-            }}
-          >
-            {i + 1 >= ps.length ? "Ver cómo te fue" : "Siguiente"}
-          </Button>
-        </>
-      )}
+    </div>
+  );
+}
+
+/** En la ciudad: el concurso de la semana con toda la pantalla del juego. */
+export function ConcursoView() {
+  const [estudio, setEstudio] = useState<Estudio | null>(null);
+  const [suena, setSuena] = useState(sonido.activo());
+  const [bajo, setBajo] = useState(false);
+  return (
+    <div className="sb pointer-events-auto" data-bajo={bajo || undefined} data-testid="ciudad-concurso">
+      <div className="sb-cabeza">
+        <div className="min-w-0"><LogoSabio /></div>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" className="sb-ico" onClick={() => setSuena(sonido.alternar())} aria-label={suena ? "Silenciar el concurso" : "Activar el sonido"}>
+            {suena ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+          </button>
+          <button type="button" className="sb-ico" onClick={() => gameStore.close()} aria-label="Salir del concurso" data-testid="concurso-cerrar"><X aria-hidden="true" /></button>
+        </div>
+      </div>
+      <div className="sb-rueda" onScroll={(e) => setBajo(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.2)}>
+        <div className="sb-escena"><EstudioPintado onListo={setEstudio} /></div>
+        <ConcursoSemana estudio={estudio} volver={() => gameStore.reemplazar({ kind: "sabio" })} />
+      </div>
     </div>
   );
 }

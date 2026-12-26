@@ -25,6 +25,9 @@ const alDuelo = new Set<(id: number) => void>();
 const alAbrirDuelo = new Set<(id: number) => void>();
 const alNoche = new Set<(id: number) => void>();
 const alAbrirNoche = new Set<(id: number) => void>();
+/** Cómo se abre el concurso cuando no está abierto: dentro del juego, su ventana; desde los juegos de afuera, su página. */
+let abrirConcurso: (() => void) | null = null;
+const abrirCasa = () => (abrirConcurso ? abrirConcurso() : gameStore.push({ kind: "sabio" }));
 /** Cuántas pantallas del concurso están abiertas (para saber si hay que abrir una al aceptar un reto). */
 let vistasAbiertas = 0;
 
@@ -110,7 +113,7 @@ export const sabioRed = {
   /** Se aceptó un reto: la pantalla del concurso entra al duelo (si no está abierta, se abre y lo encuentra sola). */
   abrirDuelo(id: number) {
     if (vistasAbiertas > 0) for (const f of alAbrirDuelo) f(id);
-    else gameStore.push({ kind: "sabio" });
+    else abrirCasa();
   },
   onAbrirDuelo(f: (id: number) => void): () => void {
     alAbrirDuelo.add(f);
@@ -118,6 +121,13 @@ export const sabioRed = {
     return () => {
       alAbrirDuelo.delete(f);
       vistasAbiertas--;
+    };
+  },
+  /** Desde los juegos de afuera (games/mesa/avisos.tsx): cómo ir al concurso al aceptar un reto o una invitación. */
+  abrirCon(f: () => void): () => void {
+    abrirConcurso = f;
+    return () => {
+      if (abrirConcurso === f) abrirConcurso = null;
     };
   },
   getInvitacion: (): InvitacionEntrante | null => invitacion,
@@ -136,7 +146,7 @@ export const sabioRed = {
   /** Se entró a una noche: la pantalla del concurso la abre (si no está abierta, se abre y la encuentra sola). */
   abrirNoche(id: number) {
     if (alAbrirNoche.size > 0) for (const f of alAbrirNoche) f(id);
-    else gameStore.push({ kind: "sabio" });
+    else abrirCasa();
   },
   onAbrirNoche(f: (id: number) => void): () => void {
     alAbrirNoche.add(f);

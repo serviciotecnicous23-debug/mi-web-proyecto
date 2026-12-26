@@ -13,7 +13,7 @@ import type { ComponentType, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
-  Amphora, Armchair, Bed, BookOpen, BrickWall, Brush, CalendarDays, Cloud, CloudRain, CloudSun, Coins, Crown, Dices, Droplet, Eye, Feather, Flame, Footprints, Gavel, Gift,
+  Amphora, Armchair, Bed, BookOpen, BrickWall, Brush, CalendarDays, Cloud, CloudRain, CloudSun, Coins, Crown, Dices, Droplet, Ear, Eye, Feather, Flame, Footprints, Gavel, Gift,
   GraduationCap, Grape, Hammer, HandHeart, Handshake, Hourglass, House, Key, Landmark, Leaf, Library, Mail, Map as Mapa, Medal, Megaphone,
   MessageCircle, Moon, Mountain, Music, Package, PenLine, Pickaxe, ScrollText, Search, Shield, Shirt, ShoppingBasket, Shovel, Soup, Sprout,
   Store, Sun, Tent, TreePine, Trophy, Users, Waves, Wheat, Wrench,
@@ -227,6 +227,8 @@ const ICONOS: Record<string, { c: Icono; color?: string }> = {
   "💎": { c: Gem, color: "#2f6aa8" },
   "🪕": { c: Music, color: "#8a5a32" },
   "⭐": { c: Star, color: "#b88a1e" },
+  "🌟": { c: Star, color: "#b88a1e" },
+  "👂": { c: Ear, color: "#8a5a32" },
   "🎴": { c: Layers, color: "#a3243b" },
   "🃏": { c: Brain, color: "#5b4a8a" },
   "🪜": { c: ChartNoAxesColumnIncreasing, color: "#8a5a32" },

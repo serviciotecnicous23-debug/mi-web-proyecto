@@ -2,27 +2,27 @@
  * «La noche de los sabios» (shared/sabio-noche.ts, server/sabio-noche.ts), dentro de la casa de la sabiduría: la entrada
  * (abrir una sala o entrar con un código), la sala (el código, quiénes están, a quién invitar y «Empezar»), la noche
  * (la pregunta con su reloj, quiénes ya respondieron, la respuesta con su cita y la tabla en vivo con los puestos que
- * suben y bajan) y el podio. Se pregunta al servidor cada segundo y la red de la ciudad avisa los cambios; aquí nunca
+ * suben y bajan) y el podio pintado. Se pregunta al servidor cada segundo y la red de la ciudad avisa los cambios; aquí nunca
  * está la respuesta antes de tiempo.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Crown, Eye, Loader2, LogIn, Moon, UserPlus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Crown, Eye, UserPlus, Users, X } from "lucide-react";
+import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import {
   NOCHE_MAX, NOCHE_MIN, NOCHE_PREGUNTAS, NOCHE_REVELAR_S, NOCHE_SEGUNDOS, NOCHES_DIA, NOCHE_GOZO, NOCHE_GOZO_RESTO, NOMBRE_NOCHE, VERSO_NOCHE, VERSO_SALA, LARGO_CODIGO,
   limpiarCodigo,
-  type InvitablesNoche, type InvitacionNoche, type NocheJugadorVista, type NocheVista,
+  type InvitablesNoche, type InvitacionNoche, type NocheEnVivo, type NocheJugadorVista, type NocheVista,
 } from "@shared/sabio-noche";
-import { GOZO_SABIO_DIA, MEDALLAS } from "@shared/sabio";
-import type { Camino } from "@shared/caminos";
-import { ICONO_CAMINO } from "./barrio-chat";
-import { LETRAS, Presentador, RELACION, Reloj, miles, pedir } from "./sabio-comun";
+import { GOZO_SABIO_DIA } from "@shared/sabio";
+import {
+  CaraSabio, Esperando, Explica, Opciones, Pregunta, Presentador, Puesto, RELACION, Reloj, Saluda, Ventana, VersoSabio, miles, pedir, sinRobot,
+} from "./sabio-comun";
 import { sabioRed } from "./sabio-red";
 import { sonido } from "./sabio-sonido";
-import type { EstudioSabio } from "./estudio/estudio-sabio";
-import type { FigureLook } from "./three/characters";
+import type { Estudio } from "./estudio/estudio";
 import { Ico } from "./iconos";
 
-const lookDe = (c: Camino): FigureLook => (c === "profecia" ? "profeta" : c === "realeza" ? "oficial" : "sacerdote");
+const NIVELES = Object.keys(NIVELES_BOT) as NivelBot[];
 type Entrada = { noche: NocheVista | null; invitaciones: InvitacionNoche[]; hoy: number; jugadas: number; ganadas: number };
 
 // ================================================================ la entrada: abrir una sala o entrar con un código
@@ -31,7 +31,7 @@ export function NocheEntrada({ onEntrar, onMirar, onVolver }: { onEntrar: (id: n
   const [codigo, setCodigo] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [enVivo, setEnVivo] = useState<import("@shared/sabio-noche").NocheEnVivo[]>([]);
+  const [enVivo, setEnVivo] = useState<NocheEnVivo[]>([]);
   const entrar = useRef(onEntrar);
   entrar.current = onEntrar;
 
@@ -41,7 +41,7 @@ export function NocheEntrada({ onEntrar, onMirar, onVolver }: { onEntrar: (id: n
       if (r.data.noche) return entrar.current(r.data.noche.id);
       setE(r.data);
     } else setAviso(r.data?.message || "No se pudo abrir la noche de los sabios. Revisa tu conexión.");
-    const v = await pedir<{ noches?: import("@shared/sabio-noche").NocheEnVivo[] }>("/en-vivo");
+    const v = await pedir<{ noches?: NocheEnVivo[] }>("/en-vivo");
     if (v.ok && v.data?.noches) setEnVivo(v.data.noches);
   }, []);
   useEffect(() => {
@@ -77,114 +77,93 @@ export function NocheEntrada({ onEntrar, onMirar, onVolver }: { onEntrar: (id: n
 
   const quedan = e ? Math.max(0, NOCHES_DIA - e.hoy) : 0;
   return (
-    <div className="sabio-panel mx-auto mt-[18vh] w-full max-w-2xl space-y-3 rounded-t-3xl px-2.5 pt-3" data-testid="noche-entrada">
-      <p className="sabio-titulo flex items-center justify-center gap-2 text-center font-serif text-2xl font-black">
-        <Moon className="h-6 w-6 text-amber-200" /> {NOMBRE_NOCHE}
-      </p>
-      <Presentador
-        dice={`Esta noche no sube una sola persona: suben todas. De ${NOCHE_MIN} a ${NOCHE_MAX}, las mismas ${NOCHE_PREGUNTAS} preguntas a la vez, y gana quien sepa más… y más rápido.`}
-        compacto
-      />
-      {!e ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
-        </div>
-      ) : (
-        <>
-          {e.invitaciones.length > 0 && (
-            <div className="space-y-1.5" data-testid="noche-invitaciones">
-              {e.invitaciones.map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  disabled={ocupado || quedan <= 0}
-                  onClick={() => void unirse(i.codigo)}
-                  className="flex w-full items-center gap-2 rounded-2xl bg-indigo-900/60 p-2.5 text-left ring-1 ring-indigo-300/50 hover:bg-indigo-900/80"
-                  data-testid={`noche-invitacion-${i.id}`}
-                >
-                  <span className="text-lg" aria-hidden="true">{ICONO_CAMINO[i.camino]}</span>
-                  <span className="min-w-0 flex-1 text-[12.5px]">
-                    <b>{i.de}</b> te invitó a su sala ({i.jugadores} {i.jugadores === 1 ? "persona" : "personas"})
-                  </span>
-                  <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-amber-950">Entrar</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <button type="button" className="sabio-boton flex w-full items-center justify-center gap-2 py-3" disabled={ocupado || quedan <= 0} onClick={() => void abrir()} data-testid="noche-abrir">
-            <Crown className="h-4 w-4" /> {quedan > 0 ? "Abrir una sala e invitar" : "Mañana hay más noches"}
-          </button>
-          <div className="rounded-2xl bg-black/30 p-2.5">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/80">¿Te pasaron un código?</p>
-            <div className="flex gap-2">
-              <input
-                value={codigo}
-                onChange={(x) => setCodigo(limpiarCodigo(x.target.value).slice(0, LARGO_CODIGO))}
-                onKeyDown={(x) => x.key === "Enter" && void unirse()}
-                placeholder="ABCDEF"
-                inputMode="text"
-                autoCapitalize="characters"
-                autoComplete="off"
-                aria-label={`El código de ${LARGO_CODIGO} letras`}
-                className="min-w-0 flex-1 rounded-xl border border-amber-300/50 bg-[#120c2e] px-3 py-2 text-center font-mono text-lg font-black uppercase tracking-[0.35em] text-amber-100 placeholder:text-amber-100/25 focus:outline-none focus:ring-2 focus:ring-amber-300"
-                data-testid="noche-codigo"
-              />
-              <button type="button" className="sabio-boton flex items-center gap-1.5 px-4" disabled={ocupado || codigo.length !== LARGO_CODIGO || quedan <= 0} onClick={() => void unirse()} data-testid="noche-unirse">
-                <LogIn className="h-4 w-4" /> Entrar
+    <div className="sb-panel pagina" data-testid="noche-entrada">
+      <div className="sb-mesa columnas">
+        <div className="sb-columna">
+          <Saluda dice={`Esta noche no sube una sola persona: suben todas. De ${NOCHE_MIN} a ${NOCHE_MAX}, las mismas ${NOCHE_PREGUNTAS} preguntas a la vez, y gana quien sepa más… y más rápido.`} />
+          {!e && !aviso && <Esperando />}
+          {e && (
+            <>
+              {e.invitaciones.length > 0 && (
+                <div className="sb-filas" data-testid="noche-invitaciones">
+                  {e.invitaciones.map((i) => (
+                    <button key={i.id} type="button" className="sb-fila" data-yo disabled={ocupado || quedan <= 0} onClick={() => void unirse(i.codigo)} data-testid={`noche-invitacion-${i.id}`}>
+                      <CaraSabio nombre={i.de} camino={i.camino} />
+                      <div><p>{i.de} te invitó a su sala</p><small>{i.jugadores} {i.jugadores === 1 ? "persona" : "personas"}</small></div>
+                      <span className="sb-chip">Entrar</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button type="button" className="sb-boton grande" disabled={ocupado || quedan <= 0} onClick={() => void abrir()} data-testid="noche-abrir">
+                {quedan > 0 ? "Abrir una sala" : "Mañana hay más noches"}
               </button>
-            </div>
-          </div>
-          {aviso && <p className="rounded-xl bg-red-950/70 px-3 py-2 text-center text-xs" data-testid="noche-aviso">{aviso}</p>}
-          <p className="text-center text-[11px] text-amber-100/70" data-testid="noche-hoy">
-            Noches de hoy: {e.hoy} de {NOCHES_DIA} · jugadas {e.jugadas} · ganadas {e.ganadas}
-          </p>
+              <div className="sb-caja sb-columna">
+                <h3 className="sb-rotulo mt-0">¿Te pasaron un código?</h3>
+                <div className="sb-entrar">
+                  <input
+                    value={codigo}
+                    onChange={(x) => setCodigo(limpiarCodigo(x.target.value).slice(0, LARGO_CODIGO))}
+                    onKeyDown={(x) => x.key === "Enter" && void unirse()}
+                    placeholder="ABCDEF"
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    aria-label={`El código de ${LARGO_CODIGO} letras`}
+                    translate="no"
+                    data-testid="noche-codigo"
+                  />
+                  <button type="button" className="sb-boton" disabled={ocupado || codigo.length !== LARGO_CODIGO || quedan <= 0} onClick={() => void unirse()} data-testid="noche-unirse">Entrar</button>
+                </div>
+              </div>
+            </>
+          )}
+          {aviso && <p className="sb-error" data-testid="noche-aviso">{aviso}</p>}
+          {e && <p className="sb-nota" data-testid="noche-hoy">Noches de hoy: <b>{e.hoy} de {NOCHES_DIA}</b> · jugadas <b>{e.jugadas}</b> · ganadas <b>{e.ganadas}</b></p>}
+        </div>
+        <div className="sb-columna">
           {enVivo.length > 0 && (
-            <div className="space-y-1.5" data-testid="noche-en-vivo">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">Noches en vivo</p>
-              {enVivo.map((n) => (
-                <button key={n.id} type="button" onClick={() => onMirar(n.id)} className="flex w-full items-center gap-2 rounded-xl bg-black/30 p-2 text-left hover:bg-black/50" data-testid={`noche-mirar-${n.id}`}>
-                  <span className="sabio-latido h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 text-[12px]">
-                    La noche de <b>{n.anfitrion}</b>: {n.jugadores} personas, pregunta {Math.max(1, n.ronda)} de {n.total}
-                    {n.primero ? ` · ${n.primero} va en el primer puesto` : ""}
-                  </span>
-                  <span className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[11px] font-black">
-                    <Eye className="h-3.5 w-3.5" /> Mirar
-                  </span>
-                </button>
-              ))}
+            <div className="sb-columna" data-testid="noche-en-vivo">
+              <h3 className="sb-rotulo mt-0">Noches en vivo</h3>
+              <div className="sb-filas">
+                {enVivo.map((n) => (
+                  <button key={n.id} type="button" className="sb-fila" onClick={() => onMirar(n.id)} data-testid={`noche-mirar-${n.id}`}>
+                    <CaraSabio nombre={n.anfitrion} camino={n.camino} />
+                    <div>
+                      <p>La noche de {n.anfitrion}</p>
+                      <small>{n.jugadores} personas · pregunta {Math.max(1, n.ronda)} de {n.total}{n.primero ? ` · primer puesto: ${sinRobot(n.primero)}` : ""}</small>
+                    </div>
+                    <span className="sb-chip"><Eye aria-hidden="true" /> Mirar</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <ReglasNoche />
-        </>
-      )}
-      <p className="text-center font-serif text-[12px] italic text-amber-100/70">
-        «{VERSO_NOCHE.text}» <span className="not-italic font-semibold text-amber-300">{VERSO_NOCHE.ref}</span>
-      </p>
-      <button type="button" className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20" onClick={onVolver} data-testid="noche-volver">
-        Volver a la casa de la sabiduría
-      </button>
+          <VersoSabio v={VERSO_NOCHE} />
+          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="noche-volver">Volver a la casa de la sabiduría</button>
+        </div>
+      </div>
     </div>
   );
 }
 
 function ReglasNoche() {
   return (
-    <div className="space-y-1 rounded-2xl bg-black/30 p-3 text-[12px] leading-snug" data-testid="noche-reglas">
-      <p>• Quien abre la sala recibe un código de {LARGO_CODIGO} letras: compártelo, o invita desde aquí a tus vecinos y amigos que estén en la ciudad. Son de {NOCHE_MIN} a {NOCHE_MAX} personas, y quien abrió la sala la empieza.</p>
-      <p>• {NOCHE_PREGUNTAS} preguntas, de la grada 1 a la {NOCHE_PREGUNTAS}, iguales para todos y a la vez. Tienes {NOCHE_SEGUNDOS} segundos en cada una.</p>
-      <p>• Si aciertas: 100 puntos y hasta 100 más por la rapidez. Después de cada pregunta, la tabla en vivo: mira cómo suben y bajan los puestos.</p>
-      <p>
-        • Al final, el podio. Gozo: {NOCHE_GOZO.join(", ")} para los tres primeros y {NOCHE_GOZO_RESTO} para los demás (dentro del tope de {GOZO_SABIO_DIA} por día del concurso), si respondiste al menos la mitad. Cada noche suma para la copa de tu barrio. {NOCHES_DIA} noches por día.
-      </p>
-    </div>
+    <section className="sb-regla" data-testid="noche-reglas">
+      <h3 className="font-serif">Cómo es la noche</h3>
+      <p>Quien abre la sala recibe un código de {LARGO_CODIGO} letras: compártelo, o invita desde aquí a tus vecinos y amigos que estén en línea. Son de {NOCHE_MIN} a {NOCHE_MAX} personas, y quien abrió la sala la empieza.</p>
+      <p>{NOCHE_PREGUNTAS} preguntas, de la grada 1 a la {NOCHE_PREGUNTAS}, iguales para todos y a la vez. Tienes {NOCHE_SEGUNDOS} segundos en cada una.</p>
+      <p>Si aciertas: 100 puntos y hasta 100 más por la rapidez. Después de cada pregunta, la tabla en vivo: mira cómo suben y bajan los puestos.</p>
+      <p>Al final, el podio. Gozo: {NOCHE_GOZO.join(", ")} para los tres primeros y {NOCHE_GOZO_RESTO} para los demás (dentro del tope de {GOZO_SABIO_DIA} por día del concurso), si respondiste al menos la mitad. Cada noche suma para la copa de tu barrio. {NOCHES_DIA} noches por día.</p>
+    </section>
   );
 }
 
 // ================================================================ la noche (la sala, las preguntas, la tabla y el podio)
 const TERMINADA = new Set(["terminada", "cancelada"]);
 
-export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number; onSalir: () => void; estudio: () => EstudioSabio | null; mirar?: boolean }) {
+export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number; onSalir: () => void; estudio: Estudio | null; mirar?: boolean }) {
   const [n, setN] = useState<NocheVista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restan, setRestan] = useState(0);
@@ -199,55 +178,63 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
   const termino = useRef(false);
   const ultimoTic = useRef(-1);
   const claveEstudio = useRef("");
+  const estudioRef = useRef(estudio);
+  estudioRef.current = estudio;
 
   /** El estudio sigue la noche: la sala, la pregunta, la respuesta y el podio. */
-  const moverEstudio = useCallback(
-    (x: NocheVista) => {
-      const e = estudio();
-      if (!e) return;
-      const k =
-        x.estado === "terminada"
-          ? "fin"
-          : x.revelado
-            ? `r${x.revelado.n}`
-            : x.pregunta
-              ? `p${x.pregunta.n}-${x.miRespuesta ?? ""}`
-              : `${x.estado}-${x.ronda}-${x.jugadores.length}-${x.anfitrion}`;
-      if (k === claveEstudio.current) return;
-      claveEstudio.current = k;
-      if (x.estado === "terminada") {
-        if (x.fin?.podio.length) e.mostrarPodio(x.fin.podio.map((p) => ({ nombre: p.nombre, look: lookDe(p.camino), puesto: p.puesto })));
-        else e.setFase("fin", { grada: NOCHE_PREGUNTAS });
-        return;
+  const moverEstudio = useCallback((x: NocheVista) => {
+    const e = estudioRef.current;
+    if (!e) return;
+    const k =
+      x.estado === "terminada"
+        ? "fin"
+        : x.revelado
+          ? `r${x.revelado.n}`
+          : x.pregunta
+            ? `p${x.pregunta.n}-${x.miRespuesta ?? ""}`
+            : `${x.estado}-${x.ronda}-${x.jugadores.length}-${x.anfitrion}`;
+    if (k === claveEstudio.current) return;
+    claveEstudio.current = k;
+    if (x.estado === "terminada") {
+      if (x.fin?.podio.length) e.mostrarPodio(x.fin.podio.map((p) => ({ nombre: p.nombre, puesto: p.puesto, cara: Math.max(0, x.jugadores.findIndex((j) => j.nombre === p.nombre)) })));
+      else {
+        e.setFase("noche");
+        e.mostrarMensaje("La noche terminó");
       }
-      if (x.estado === "sala" || x.estado === "cancelada") {
-        e.setFase("portada", { grada: 0 });
-        e.mostrarMensaje(NOMBRE_NOCHE, x.estado === "sala" ? `${x.jugadores.length} de ${NOCHE_MAX} · esperando a ${x.anfitrion}` : "La sala se cerró");
-        return;
-      }
-      const titulo = `LA NOCHE DE LOS SABIOS  ·  PREGUNTA ${Math.max(1, x.ronda)} DE ${NOCHE_PREGUNTAS}`;
-      if (x.revelado) {
-        const r = x.revelado;
-        const jugue = x.juego && r.mia !== null;
-        e.setFase(jugue ? (r.mia === r.correcta ? "bien" : "mal") : "entre", { grada: r.n });
-        e.mostrarPregunta({ n: r.n, titulo, texto: r.texto, opciones: r.opciones, quitadas: [], correcta: r.opciones.indexOf(r.correcta), mala: jugue && r.mia !== r.correcta ? r.opciones.indexOf(r.mia!) : null });
-      } else if (x.pregunta) {
-        e.setFase(x.miRespuesta ? "confirmar" : "pregunta", { grada: x.pregunta.n - 1 });
-        e.mostrarPregunta({ n: x.pregunta.n, titulo, texto: x.pregunta.texto, opciones: x.pregunta.opciones, quitadas: [], elegida: x.miRespuesta ? x.pregunta.opciones.indexOf(x.miRespuesta) : null });
-      } else {
-        e.setFase("entre", { grada: Math.max(0, x.ronda - 1) });
-        e.mostrarMensaje(`Pregunta ${Math.max(1, x.ronda)}`, "¡Prepárense!");
-      }
-    },
-    [estudio],
-  );
+    } else if (x.estado === "sala" || x.estado === "cancelada") {
+      e.setFase("noche");
+      e.mostrarMensaje(NOMBRE_NOCHE, x.estado === "sala" ? `${x.jugadores.length} de ${NOCHE_MAX} en la sala` : "La sala se cerró");
+    } else if (x.revelado) {
+      const r = x.revelado;
+      e.setFase(x.juego && r.mia !== null ? (r.mia === r.correcta ? "bien" : "mal") : "noche");
+      e.sinLetrero();
+    } else if (x.pregunta) {
+      e.setFase(x.miRespuesta ? "noche" : "pregunta");
+      e.sinLetrero();
+    } else {
+      e.setFase("noche");
+      e.mostrarMensaje(`Pregunta ${Math.max(1, x.ronda)}`, "¡Prepárense!");
+    }
+  }, []);
+  const ultima = useRef<NocheVista | null>(null);
+  // si el estudio llega después que la noche, se pone al día
+  useEffect(() => {
+    if (estudio && ultima.current) {
+      claveEstudio.current = "";
+      moverEstudio(ultima.current);
+    }
+  }, [estudio, moverEstudio]);
 
   const aplicar = useCallback(
     (x: NocheVista) => {
       setN(x);
       termino.current = TERMINADA.has(x.estado);
-      if (x.pregunta) finPregunta.current = Date.now() + x.pregunta.restantes * 1000;
+      if (x.pregunta) {
+        finPregunta.current = Date.now() + x.pregunta.restantes * 1000;
+        setRestan(Math.max(0, Math.ceil(x.pregunta.restantes)));
+      }
       finEspera.current = Date.now() + x.espera * 1000;
+      setEspera(Math.max(0, Math.ceil(x.espera)));
       // los sonidos: la primera pregunta, cada respuesta revelada (si acerté o no) y el final
       const k = x.revelado ? `r${x.revelado.n}` : x.pregunta ? `p${x.pregunta.n}` : x.estado;
       if (k !== clave.current) {
@@ -268,6 +255,7 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
         }
         clave.current = k;
       }
+      ultima.current = x;
       moverEstudio(x);
     },
     [moverEstudio],
@@ -355,7 +343,7 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
   }
 
   /** Quien abrió la sala agrega un compañero de la computadora (para jugar solo o completar la noche). */
-  async function agregarBot(nivel: "facil" | "normal" | "dificil") {
+  async function agregarBot(nivel: NivelBot) {
     setEnviando(true);
     setAviso(null);
     const r = await pedir<{ noche: NocheVista }>(`/noche/${id}/bot`, { nivel });
@@ -364,125 +352,103 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
     else setAviso(r.data?.message || "No se pudo agregar el compañero.");
   }
 
-  if (error)
+  if (error || !n)
     return (
-      <div className="sabio-panel mx-auto mt-[24vh] max-w-md space-y-3 rounded-t-3xl px-3 pt-6 text-center" data-testid="noche">
-        <p className="rounded-xl bg-white/5 p-4 text-sm" data-testid="noche-error">{error}</p>
-        <button type="button" className="sabio-boton w-full" onClick={onSalir} data-testid="noche-volver">
-          Volver
-        </button>
-      </div>
-    );
-  if (!n)
-    return (
-      <div className="flex h-full items-center justify-center" data-testid="noche">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-300" />
+      <div className="sb-panel pagina" data-testid="noche">
+        <div className="sb-mesa">
+          {error ? <p className="sb-error" data-testid="noche-error">{error}</p> : <Esperando />}
+          {error && <button type="button" className="sb-boton" onClick={onSalir} data-testid="noche-volver">Volver</button>}
+        </div>
       </div>
     );
 
   // ---------------------------------------------------------------- la sala
-  if (n.estado === "sala" || n.estado === "cancelada")
+  if (n.estado === "sala" || n.estado === "cancelada") {
+    const faltan = Math.max(0, NOCHE_MIN - n.jugadores.length);
     return (
-      <div className="sabio-panel mx-auto mt-[14vh] w-full max-w-2xl space-y-3 rounded-t-3xl px-2.5 pt-3" data-testid="noche">
-        <p className="sabio-titulo flex items-center justify-center gap-2 text-center font-serif text-2xl font-black">
-          <Moon className="h-6 w-6 text-amber-200" /> {NOMBRE_NOCHE}
-        </p>
-        {n.estado === "cancelada" ? (
-          <p className="rounded-xl bg-white/5 p-4 text-center text-sm" data-testid="noche-cancelada">La sala se cerró sin empezar.</p>
-        ) : (
-          <>
-            {n.codigo && <CodigoSala codigo={n.codigo} />}
-            <Presentador
-              dice={
-                n.jugadores.length < NOCHE_MIN
-                  ? `Faltan ${NOCHE_MIN - n.jugadores.length} para empezar. ¡Invita a tus vecinos y amigos!`
-                  : n.soyAnfitrion
-                    ? `Ya son ${n.jugadores.length}. Cuando quieras, empieza la noche.`
-                    : `Ya son ${n.jugadores.length}. Esperando a que ${n.anfitrion} empiece la noche…`
-              }
-              compacto
-            />
-            <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3" data-testid="noche-sala">
-              {n.jugadores.map((j) => (
-                <li key={j.pid} className={`flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[12.5px] ${j.yo ? "bg-amber-400/20 ring-1 ring-amber-300/60" : j.bot ? "bg-sky-900/40" : "bg-black/30"}`}>
-                  <span aria-hidden="true">{j.bot ? { facil: "🌱", normal: "🌿", dificil: "🌳" }[j.bot] : ICONO_CAMINO[j.camino]}</span>
-                  <span className="min-w-0 flex-1 truncate font-bold">{j.nombre}</span>
-                  {j.anfitrion && <Crown className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-label="abrió la sala" />}
-                  {n.soyAnfitrion && !j.yo && (
-                    <button type="button" className="rounded-full p-0.5 text-amber-100/60 hover:bg-white/10 hover:text-white" onClick={() => void quitar(j.pid, !!j.bot)} aria-label={j.bot ? `Quitar a ${j.nombre}` : `Sacar a ${j.nombre} de la sala`} data-testid={`noche-quitar-${j.pid}`}>
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </li>
-              ))}
-              {Array.from({ length: Math.max(0, NOCHE_MIN - n.jugadores.length) }, (_, i) => (
-                <li key={`vacio-${i}`} className="rounded-xl border border-dashed border-amber-200/30 px-2 py-1.5 text-center text-[11.5px] text-amber-100/50">
-                  esperando…
-                </li>
-              ))}
-            </ul>
-            <p className="text-center text-[11px] text-amber-100/70">
-              {n.jugadores.length} de {NOCHE_MAX} · la sala se cierra sola en {Math.ceil(espera / 60)} min si nadie la empieza
-            </p>
-            {n.soyAnfitrion && n.jugadores.length < NOCHE_MAX && (
-              <div className="space-y-1.5 rounded-xl bg-sky-950/40 p-2.5" data-testid="noche-companeros">
-                <p className="text-center text-[12px] font-bold text-sky-100">🤖 ¿No hay nadie? Juega con compañeros de la computadora</p>
-                <div className="flex justify-center gap-1.5">
-                  {(
-                    [
-                      ["facil", "🌱 Fácil"],
-                      ["normal", "🌿 Normal"],
-                      ["dificil", "🌳 Difícil"],
-                    ] as const
-                  ).map(([nivel, texto]) => (
-                    <button
-                      key={nivel}
-                      type="button"
-                      disabled={enviando}
-                      className="rounded-full bg-white/10 px-3 py-1 text-[12px] font-bold hover:bg-white/20 disabled:opacity-50"
-                      onClick={() => void agregarBot(nivel)}
-                      aria-label={`Agregar un compañero de la computadora, nivel ${texto.slice(3).toLowerCase()}`}
-                      data-testid={`noche-bot-${nivel}`}
-                    >
-                      {texto}
-                    </button>
+      <div className="sb-panel pagina" data-testid="noche">
+        <div className="sb-mesa columnas">
+          <div className="sb-columna">
+            {n.estado === "cancelada" ? (
+              <p className="sb-caja sb-nota" data-testid="noche-cancelada">La sala se cerró sin empezar.</p>
+            ) : (
+              <>
+                {n.codigo && <CodigoSala codigo={n.codigo} />}
+                <Saluda
+                  dice={
+                    faltan
+                      ? `${faltan === 1 ? "Falta 1 persona" : `Faltan ${faltan} personas`} para empezar. ¡Invita a tus vecinos y amigos!`
+                      : n.soyAnfitrion
+                        ? `Ya son ${n.jugadores.length}. Cuando quieras, empieza la noche.`
+                        : `Ya son ${n.jugadores.length}. Esperando a que ${n.anfitrion} empiece la noche…`
+                  }
+                />
+                {n.soyAnfitrion && (
+                  <button type="button" className="sb-boton grande" disabled={enviando || faltan > 0} onClick={() => void empezar()} data-testid="noche-empezar">
+                    {faltan === 1 ? "Falta 1 para empezar" : faltan ? `Faltan ${faltan} para empezar` : `Empezar con ${n.jugadores.length}`}
+                  </button>
+                )}
+                <ul className="sb-asientos" data-testid="noche-sala">
+                  {n.jugadores.map((j, i) => (
+                    <li key={j.pid} className="sb-asiento" data-yo={j.yo || undefined}>
+                      <CaraSabio nombre={j.nombre} lugar={i} camino={j.bot ? undefined : j.camino} tam={58} />
+                      <p translate="no">{sinRobot(j.nombre)}</p>
+                      {j.bot && <small>{NIVELES_BOT[j.bot].nombre}</small>}
+                      {j.anfitrion && <Crown aria-label="abrió la sala" />}
+                      {n.soyAnfitrion && !j.yo && (
+                        <button type="button" onClick={() => void quitar(j.pid, !!j.bot)} aria-label={j.bot ? `Quitar a ${sinRobot(j.nombre)}` : `Sacar a ${j.nombre} de la sala`} data-testid={`noche-quitar-${j.pid}`}><X aria-hidden="true" /></button>
+                      )}
+                    </li>
                   ))}
-                </div>
-                <p className="text-center text-[10.5px] text-sky-100/70">Con ellos la noche es de práctica: hasta 4 de gozo y sin puntos para la copa.</p>
-              </div>
+                  {Array.from({ length: faltan }, (_, i) => <li key={`vacio-${i}`} className="sb-asiento" data-vacio>esperando…</li>)}
+                </ul>
+              </>
             )}
-            <button type="button" className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20" onClick={() => setInvitar(true)} data-testid="noche-invitar-abrir">
-              <UserPlus className="h-4 w-4" /> Invitar a vecinos y amigos en línea
-            </button>
-            {n.soyAnfitrion && (
-              <button type="button" className="sabio-boton w-full py-3" disabled={enviando || n.jugadores.length < NOCHE_MIN} onClick={() => void empezar()} data-testid="noche-empezar">
-                {n.jugadores.length < NOCHE_MIN ? `Faltan ${NOCHE_MIN - n.jugadores.length} para empezar` : `🌙 Empezar la noche con ${n.jugadores.length}`}
-              </button>
+            {aviso && <p className="sb-error" data-testid="noche-aviso">{aviso}</p>}
+          </div>
+          <div className="sb-columna">
+            {n.estado === "sala" && (
+              <>
+                <button type="button" className="sb-boton suave" onClick={() => setInvitar(true)} data-testid="noche-invitar-abrir"><UserPlus aria-hidden="true" /> Invitar a vecinos y amigos</button>
+                {n.soyAnfitrion && n.jugadores.length < NOCHE_MAX && (
+                  <div className="sb-caja sb-columna" data-testid="noche-companeros">
+                    <h3 className="sb-rotulo mt-0">¿No hay nadie? Agrega compañeros de la computadora</h3>
+                    <div className="sb-niveles">
+                      {NIVELES.map((nivel) => (
+                        <button key={nivel} type="button" disabled={enviando} onClick={() => void agregarBot(nivel)} aria-label={`Agregar un compañero de la computadora, nivel ${NIVELES_BOT[nivel].nombre.toLowerCase()}`} data-testid={`noche-bot-${nivel}`}>
+                          <span aria-hidden="true"><Ico e={NIVELES_BOT[nivel].icono} /></span>
+                          <span>{NIVELES_BOT[nivel].nombre}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="sb-nota">Con ellos la noche es de práctica: hasta 4 de gozo y sin puntos para la copa.</p>
+                  </div>
+                )}
+                <p className="sb-nota">{n.jugadores.length} de {NOCHE_MAX} · la sala se cierra sola en {Math.ceil(espera / 60)} min si nadie la empieza</p>
+              </>
             )}
-          </>
-        )}
-        {aviso && <p className="rounded-xl bg-red-950/70 px-3 py-2 text-center text-xs" data-testid="noche-aviso">{aviso}</p>}
-        <p className="text-center font-serif text-[12px] italic text-amber-100/70">
-          «{VERSO_SALA.text}» <span className="not-italic font-semibold text-amber-300">{VERSO_SALA.ref}</span>
-        </p>
-        <button type="button" className="w-full rounded-xl bg-white/5 py-2 text-xs font-bold text-amber-100/80 hover:bg-white/10" onClick={() => void dejar()} data-testid="noche-salir">
-          {n.estado === "cancelada" ? "Volver" : "Salir de la sala"}
-        </button>
+            <VersoSabio v={VERSO_SALA} />
+            <button type="button" className="sb-enlace" onClick={() => void dejar()} data-testid="noche-salir">{n.estado === "cancelada" ? "Volver" : "Salir de la sala"}</button>
+          </div>
+        </div>
         {invitar && n.estado === "sala" && <Invitar id={id} onCerrar={() => setInvitar(false)} />}
       </div>
     );
+  }
 
   // ---------------------------------------------------------------- la noche
   const q = n.pregunta;
   const rv = n.revelado;
   const fin = n.fin;
   const terminada = n.estado === "terminada";
+  const ver = q ?? rv;
+  const cierre = q ? null : rv;
   const yo = n.jugadores.find((j) => j.yo);
   const dice = terminada
     ? fin?.podio[0]
       ? fin.puesto === 1
         ? "¡Ganaste la noche de los sabios!"
-        : `¡${fin.podio[0].nombre} ganó la noche de los sabios!`
+        : `¡${sinRobot(fin.podio[0].nombre)} ganó la noche de los sabios!`
       : "La noche terminó."
     : q
       ? n.miRespuesta
@@ -491,113 +457,73 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
           ? `Pregunta ${q.n}: ${n.respondieron} de ${n.activos} ya respondieron.`
           : `Pregunta ${q.n} de ${NOCHE_PREGUNTAS}: ${NOCHE_SEGUNDOS} segundos. ¡Respondan a la vez!`
       : rv
-        ? `${rv.bien} de ${n.activos} acertaron. ${rv.n >= NOCHE_PREGUNTAS ? "¡Y ahora, el podio!" : `La pregunta ${rv.n + 1} en ${espera}…`}`
-        : `¡Prepárense! La primera pregunta en ${espera}…`;
+        ? `${rv.bien} de ${n.activos} acertaron.`
+        : "¡Prepárense!";
+  // lo que falta para lo que sigue, junto a la cuenta de las preguntas (donde va el reloj)
+  const sigue = terminada || q ? null : !rv ? `La primera pregunta en ${espera}…` : rv.n >= NOCHE_PREGUNTAS ? "¡Y ahora, el podio!" : `La pregunta ${rv.n + 1} en ${espera}…`;
   return (
-    <div className="sabio-panel mx-auto mt-auto flex w-full max-w-3xl flex-col gap-2 rounded-t-3xl px-2 pb-1 pt-2" data-testid="noche">
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-[11px] font-bold uppercase tracking-widest text-amber-200/85" data-testid="noche-ronda">
-          {mirar && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-red-500 align-middle" aria-hidden="true" />}🌙 Pregunta {Math.max(1, n.ronda)} de {NOCHE_PREGUNTAS}
-          {yo ? ` · puesto ${yo.puesto} · ${miles(yo.puntos)} puntos` : ""}
-        </p>
-        <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold" title="Miran en vivo">
-          <Eye className="h-3.5 w-3.5" /> {n.mirando}
-        </span>
-      </div>
-      <Presentador dice={dice} compacto />
-      {q && !terminada && (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="sabio-pregunta min-w-0 flex-1 rounded-2xl px-3 py-2.5 text-center font-serif text-[15px] font-semibold leading-snug" data-testid="noche-pregunta">
-              {q.texto}
-            </div>
-            <Reloj restan={restan} total={q.segundos} />
+    <section className="sb-panel" data-grande={terminada || undefined} data-testid="noche">
+      <div className="sb-mesa" data-cierre={(!terminada && !!cierre) || undefined}>
+        <Presentador dice={dice} />
+        <div className="sb-tira">
+          <div>
+            <p className="sb-grada" data-testid="noche-ronda">{mirar && <i className="sb-vivo" aria-label="En vivo" />}<b>Pregunta {Math.max(1, n.ronda)} de {NOCHE_PREGUNTAS}</b></p>
+            {yo && <p className="sb-vale"><b>{miles(yo.puntos)} puntos</b> · puesto {yo.puesto}</p>}
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {q.opciones.map((o, i) => {
-              const mia = n.miRespuesta === o;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={mirar || !!n.miRespuesta || enviando || restan <= 0}
-                  onClick={() => void responder(o)}
-                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] font-semibold leading-tight transition ${mia ? "sabio-op-fija" : n.miRespuesta ? "sabio-op opacity-60" : "sabio-op"}`}
-                  data-testid={`noche-opcion-${i}`}
-                >
-                  <span className={`font-black ${mia ? "" : "text-amber-300"}`}>{LETRAS[i]}:</span>
-                  <span className="min-w-0 flex-1">{o}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-center text-[11.5px] font-bold text-amber-100/80" data-testid="noche-respondieron">
-            {n.respondieron} de {n.activos} ya respondieron
-          </p>
-        </>
-      )}
-      {!q && rv && (
-        <>
-          <div className="sabio-pregunta rounded-2xl px-3 py-2 text-center font-serif text-[14px] font-semibold leading-snug" data-testid="noche-revelado">
-            {rv.texto}
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            {rv.opciones.map((o, i) => {
-              const buena = o === rv.correcta;
-              return (
-                <div key={i} className={`flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 py-1 text-[12.5px] font-semibold leading-tight ${buena ? "sabio-op-bien" : o === rv.mia ? "sabio-op-mal" : "sabio-op opacity-60"}`}>
-                  <span className="font-black">{LETRAS[i]}:</span>
-                  <span className="min-w-0 flex-1">{o}</span>
-                  <span className="shrink-0 rounded-full bg-black/25 px-1.5 text-[10px] font-black" title="Cuántos la eligieron">{rv.conteo[i]}</span>
-                </div>
-              );
-            })}
-          </div>
-          {n.juego && (
-            <p className={`rounded-xl py-1 text-center text-[12.5px] font-black ${rv.misPuntos ? "bg-emerald-900/50" : "bg-white/5"}`} data-testid="noche-mis-puntos">
-              {rv.misPuntos ? `¡+${rv.misPuntos} puntos!` : rv.mia ? "Esa no era…" : "No alcanzaste a responder."}
-            </p>
-          )}
-          <p className="rounded-2xl bg-black/30 px-3 py-2 text-[12px] leading-snug">
-            {rv.explica} <span className="font-semibold text-amber-300">({rv.ref})</span>
-          </p>
-        </>
-      )}
-      {(rv || terminada) && <TablaEnVivo jugadores={n.jugadores} ronda={rv?.n ?? n.ronda} />}
-      {terminada && fin && (
-        <div className="space-y-1.5 rounded-2xl bg-amber-400/15 p-3 text-center" data-testid="noche-fin">
-          <p className="sabio-titulo font-serif text-xl font-black">{fin.puesto ? `Quedaste en el puesto ${fin.puesto}` : "La noche terminó"}</p>
-          {n.juego || fin.puesto ? (
-            <p className="text-sm font-bold" data-testid="noche-fin-gozo">
-              <Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}
-            </p>
-          ) : null}
-          <p className="font-serif text-[12px] italic text-amber-100/80">
-            «{VERSO_NOCHE.text}» <span className="not-italic font-semibold text-amber-300">{VERSO_NOCHE.ref}</span>
-          </p>
-          <button type="button" className="sabio-boton w-full" onClick={onSalir} data-testid="noche-volver">
-            Volver a la casa de la sabiduría
-          </button>
+          <span className="sb-ojo" title="Miran en vivo"><Eye aria-label="Miran en vivo" /> {n.mirando}</span>
+          {q && !terminada && <Reloj restan={restan} total={q.segundos} />}
+          {sigue && <p className="sb-sigue">{sigue}</p>}
         </div>
-      )}
-      {aviso && <p className="rounded-xl bg-red-950/70 px-3 py-2 text-center text-xs">{aviso}</p>}
-      {!terminada &&
-        (salir ? (
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-2 text-xs">
-            <p className="col-span-2 text-center">{mirar ? "¿Dejas de mirar?" : "Si sales ahora, dejas la noche y no ganas nada. ¿De verdad sales?"}</p>
-            <button type="button" className="rounded-xl bg-red-800/80 py-2 font-bold" onClick={() => void dejar()} data-testid="noche-salir-si">
-              Sí, salgo
-            </button>
-            <button type="button" className="rounded-xl bg-white/10 py-2 font-bold" onClick={() => setSalir(false)}>
-              Me quedo
-            </button>
+        {/* la misma pregunta mientras se responde y al cerrarla: solo cambia cómo se ve cada tabla */}
+        {!terminada && ver && (
+          <>
+            <Pregunta texto={ver.texto} testid={q ? "noche-pregunta" : "noche-revelado"} />
+            <Opciones
+              opciones={ver.opciones}
+              estado={(o) => (cierre ? (o === cierre.correcta ? "bien" : o === cierre.mia ? "mal" : "tenue") : n.miRespuesta === o ? "fija" : n.miRespuesta ? "tenue" : undefined)}
+              nota={(_o, i) => cierre && <small title="Cuántos la eligieron"><Users aria-hidden="true" /> {cierre.conteo[i]}</small>}
+              elegir={(o) => void responder(o)}
+              cerradas={!q || mirar || !!n.miRespuesta || enviando || restan <= 0}
+              testid="noche-opcion"
+            />
+            {q && (
+              <div className="sb-van" data-testid="noche-respondieron">
+                {n.jugadores.filter((j) => !j.fuera).map((j) => (
+                  <span key={j.pid} data-ya={j.respondio || undefined} title={sinRobot(j.nombre)}><CaraSabio nombre={j.nombre} lugar={n.jugadores.indexOf(j)} tam={34} /></span>
+                ))}
+                <p>{n.respondieron} de {n.activos} ya respondieron</p>
+              </div>
+            )}
+            {cierre && n.juego && <p className="sb-suma" data-bien={!!cierre.misPuntos || undefined} data-testid="noche-mis-puntos">{cierre.misPuntos ? `¡+${cierre.misPuntos} puntos!` : cierre.mia ? "Esa no era…" : "No alcanzaste a responder."}</p>}
+          </>
+        )}
+        {terminada && fin && (
+          <div className="sb-hoja sb-premio" data-testid="noche-fin">
+            <p className="sb-logro font-serif">{fin.puesto ? `Quedaste en el puesto ${fin.puesto}` : "La noche terminó"}</p>
+            {fin.gozo > 0 || fin.topeGozo ? <p data-testid="noche-fin-gozo"><Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}</p> : null}
           </div>
-        ) : (
-          <button type="button" className="w-full rounded-xl bg-white/5 py-1.5 text-xs font-bold text-amber-100/80 hover:bg-white/10" onClick={() => setSalir(true)} data-testid="noche-salir">
-            {mirar ? "Dejar de mirar" : "Dejar la noche"}
-          </button>
-        ))}
-    </div>
+        )}
+        {(rv || terminada) && <TablaEnVivo jugadores={n.jugadores} ronda={rv?.n ?? n.ronda} />}
+        {!terminada && cierre && <Explica bien={n.juego && cierre.mia !== null ? cierre.mia === cierre.correcta : true} texto={cierre.explica} cita={cierre.ref} />}
+        {terminada && fin && (
+          <>
+            <VersoSabio v={VERSO_NOCHE} />
+            <button type="button" className="sb-boton" onClick={onSalir} data-testid="noche-volver">Volver a la casa de la sabiduría</button>
+          </>
+        )}
+        {aviso && <p className="sb-error">{aviso}</p>}
+        {!terminada &&
+          (salir ? (
+            <div className="sb-par sb-caja">
+              <p>{mirar ? "¿Dejas de mirar?" : "Si sales ahora, dejas la noche y no ganas nada. ¿De verdad sales?"}</p>
+              <button type="button" className="sb-boton rojo" onClick={() => void dejar()} data-testid="noche-salir-si">Sí, salgo</button>
+              <button type="button" className="sb-boton suave" onClick={() => setSalir(false)}>Me quedo</button>
+            </div>
+          ) : (
+            <button type="button" className="sb-enlace" onClick={() => setSalir(true)} data-testid="noche-salir">{mirar ? "Dejar de mirar" : "Dejar la noche"}</button>
+          ))}
+      </div>
+    </section>
   );
 }
 
@@ -614,19 +540,15 @@ function CodigoSala({ codigo }: { codigo: string }) {
     }
   }
   return (
-    <div className="flex items-center justify-center gap-2 rounded-2xl bg-black/40 p-2.5 ring-1 ring-amber-300/50" data-testid="noche-codigo-sala">
-      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">Código</span>
-      <span className="font-mono text-2xl font-black tracking-[0.3em] text-amber-100" data-testid="noche-codigo-texto">
-        {codigo}
-      </span>
-      <button type="button" className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold hover:bg-white/20" onClick={() => void copiar()} aria-label="Copiar el código">
-        <Copy className="h-3.5 w-3.5" /> {copiado ? "¡Copiado!" : "Copiar"}
-      </button>
+    <div className="sb-hoja sb-codigo" data-testid="noche-codigo-sala">
+      <small>El código de la sala</small>
+      <strong translate="no" data-testid="noche-codigo-texto">{codigo}</strong>
+      <button type="button" onClick={() => void copiar()} aria-label="Copiar el código"><Copy aria-hidden="true" /> {copiado ? "¡Copiado!" : "Copiar"}</button>
     </div>
   );
 }
 
-/** A quién invitar: vecinos y amigos que están ahora en la ciudad (no los que juegan o están en otra sala). */
+/** A quién invitar: vecinos y amigos que están ahora en línea (no los que juegan o están en otra sala). */
 function Invitar({ id, onCerrar }: { id: number; onCerrar: () => void }) {
   const [amigos, setAmigos] = useState<InvitablesNoche[] | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -652,48 +574,28 @@ function Invitar({ id, onCerrar }: { id: number; onCerrar: () => void }) {
     }
   }
   return (
-    <div className="absolute inset-0 z-20 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={onCerrar} data-testid="noche-invitar">
-      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-amber-300/50 bg-[#150e36] p-3" onClick={(e) => e.stopPropagation()}>
-        <p className="font-serif text-lg font-black text-amber-200"><Ico e="🌙" /> ¿A quién invitas?</p>
-        <p className="text-[12px] text-amber-100/75">Les llega tu invitación con el código de la sala. También puedes pasarles el código por WhatsApp.</p>
-        {amigos === null ? (
-          <div className="flex justify-center py-4">
-            <Loader2 className="h-6 w-6 animate-spin text-amber-300" />
-          </div>
-        ) : amigos.length === 0 ? (
-          <p className="mt-2 rounded-xl bg-white/5 p-3 text-center text-[12px] text-amber-100/75" data-testid="noche-invitar-vacio">
-            Ahora ninguno de tus vecinos ni amigos está en la ciudad (o están jugando). Pásales el código.
-          </p>
-        ) : (
-          <ul className="mt-2 space-y-1.5" data-testid="noche-invitables">
-            {amigos.map((a) => (
-              <li key={a.personajeId}>
-                <button
-                  type="button"
-                  disabled={ocupado !== null || a.invitado}
-                  onClick={() => void invitar(a)}
-                  className="flex w-full items-center gap-2 rounded-xl bg-indigo-900/40 p-2 text-left ring-1 ring-indigo-300/30 hover:bg-indigo-900/70 disabled:opacity-60"
-                  data-testid={`noche-invitar-${a.personajeId}`}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">{ICONO_CAMINO[a.camino]}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-black">{a.nombre}</span>
-                    <span className="block truncate text-[11px] text-amber-100/70">
-                      {RELACION[a.relacion]} · {a.donde}
-                    </span>
-                  </span>
-                  <span className="shrink-0 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-black text-amber-950">{a.invitado ? "Invitado ✓" : ocupado === a.personajeId ? "…" : "Invitar"}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {aviso && <p className="mt-2 rounded-xl bg-white/10 px-3 py-2 text-center text-xs" data-testid="noche-invitar-aviso">{aviso}</p>}
-        <button type="button" className="mt-3 w-full rounded-xl bg-white/10 py-2 text-sm font-bold hover:bg-white/20" onClick={onCerrar}>
-          Listo
-        </button>
-      </div>
-    </div>
+    <Ventana titulo="¿A quién invitas?" onCerrar={onCerrar} testid="noche-invitar">
+      <p>Les llega tu invitación con el código de la sala. También puedes pasarles el código por WhatsApp.</p>
+      {amigos === null ? (
+        <Esperando />
+      ) : amigos.length === 0 ? (
+        <p className="sb-caja sb-nota" data-testid="noche-invitar-vacio">Ahora ninguno de tus vecinos ni amigos está en línea (o están jugando). Pásales el código.</p>
+      ) : (
+        <ul className="sb-filas" data-testid="noche-invitables">
+          {amigos.map((a) => (
+            <li key={a.personajeId}>
+              <button type="button" className="sb-fila" disabled={ocupado !== null || a.invitado} onClick={() => void invitar(a)} data-testid={`noche-invitar-${a.personajeId}`}>
+                <CaraSabio nombre={a.nombre} camino={a.camino} />
+                <div><p translate="no">{a.nombre}</p><small>{RELACION[a.relacion]} · {a.donde}</small></div>
+                <span className="sb-chip">{a.invitado ? <><Check aria-hidden="true" /> Invitado</> : ocupado === a.personajeId ? "…" : "Invitar"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {aviso && <p className="sb-caja sb-nota" data-testid="noche-invitar-aviso">{aviso}</p>}
+      <button type="button" className="sb-boton suave" onClick={onCerrar}>Listo</button>
+    </Ventana>
   );
 }
 
@@ -701,7 +603,7 @@ function Invitar({ id, onCerrar }: { id: number; onCerrar: () => void }) {
  * La tabla en vivo: cada fila se desliza a su puesto nuevo (primero se ve el orden de antes de la pregunta y luego el
  * de ahora), con flechas que dicen quién subió y quién bajó y los puntos que ganó cada uno en esta pregunta.
  */
-const ALTO_FILA = 34;
+const ALTO_FILA = 45;
 function TablaEnVivo({ jugadores, ronda }: { jugadores: NocheJugadorVista[]; ronda: number }) {
   const [deAntes, setDeAntes] = useState(true);
   useEffect(() => {
@@ -716,29 +618,20 @@ function TablaEnVivo({ jugadores, ronda }: { jugadores: NocheJugadorVista[]; ron
   }, [jugadores, deAntes]);
   const pos = new Map(orden.map((j, i) => [j.pid, i]));
   return (
-    <div className="relative rounded-2xl bg-black/35" style={{ height: jugadores.length * ALTO_FILA + 6 }} data-testid="noche-tabla" aria-label="La tabla en vivo">
-      {jugadores.map((j) => {
+    <div className="sb-tabla" style={{ height: jugadores.length * ALTO_FILA - 5 }} data-testid="noche-tabla" aria-label="La tabla en vivo">
+      {jugadores.map((j, i) => {
         const sube = j.antes !== null && j.puesto < j.antes;
         const baja = j.antes !== null && j.puesto > j.antes;
         return (
-          <div
-            key={j.pid}
-            className={`absolute inset-x-1 flex items-center gap-1.5 rounded-xl px-2 text-[12.5px] ${j.yo ? "bg-amber-400/25 ring-1 ring-amber-300/60" : ""} ${j.fuera ? "opacity-45" : ""}`}
-            style={{ height: ALTO_FILA - 2, top: 3, transform: `translateY(${(pos.get(j.pid) ?? 0) * ALTO_FILA}px)`, transition: "transform .75s cubic-bezier(.2,.8,.2,1)" }}
-            data-testid={`noche-fila-${j.pid}`}
-          >
-            <span className="w-6 shrink-0 text-center font-black">{j.fuera ? "–" : j.puesto <= 3 ? MEDALLAS[j.puesto - 1] : j.puesto}</span>
-            <span aria-hidden="true">{ICONO_CAMINO[j.camino]}</span>
-            <span className="min-w-0 flex-1 truncate font-bold">
-              {j.nombre}
-              {j.yo ? " (tú)" : ""}
-              {j.fuera ? " · se fue" : ""}
-            </span>
-            {!deAntes && sube && <span className="sabio-sube shrink-0 text-[11px] font-black text-emerald-300" aria-label={`subió ${j.antes! - j.puesto}`}>▲{j.antes! - j.puesto}</span>}
-            {!deAntes && baja && <span className="sabio-baja shrink-0 text-[11px] font-black text-red-300" aria-label={`bajó ${j.puesto - j.antes!}`}>▼{j.puesto - j.antes!}</span>}
-            {j.gano > 0 && <span className="shrink-0 rounded-full bg-emerald-900/60 px-1.5 text-[10.5px] font-black text-emerald-200">+{j.gano}</span>}
-            {j.bien === false && <span className="shrink-0 text-[10.5px] text-red-200/80">✗</span>}
-            <span className="w-14 shrink-0 text-right font-black tabular-nums">{miles(j.puntos)}</span>
+          <div key={j.pid} data-yo={j.yo || undefined} data-fuera={j.fuera || undefined} style={{ transform: `translateY(${(pos.get(j.pid) ?? 0) * ALTO_FILA}px)` }} data-testid={`noche-fila-${j.pid}`}>
+            <Puesto p={j.fuera ? "–" : j.puesto} />
+            <CaraSabio nombre={j.nombre} lugar={i} tam={30} />
+            <p><span translate="no">{sinRobot(j.nombre)}</span>{j.yo ? " (tú)" : ""}{j.fuera ? " · se fue" : ""}</p>
+            {!deAntes && sube && <small className="sb-sube" aria-label={`subió ${j.antes! - j.puesto}`}><ArrowUp aria-hidden="true" />{j.antes! - j.puesto}</small>}
+            {!deAntes && baja && <small className="sb-baja" aria-label={`bajó ${j.puesto - j.antes!}`}><ArrowDown aria-hidden="true" />{j.puesto - j.antes!}</small>}
+            {j.gano > 0 && <small className="sb-sube">+{j.gano}</small>}
+            {j.bien === false && <small className="sb-baja"><X aria-label="no acertó" /></small>}
+            <strong>{miles(j.puntos)}</strong>
           </div>
         );
       })}

@@ -589,7 +589,6 @@
 "10 segundos adelante":"10 seconds forward",
 "10 segundos atrás":"10 seconds back",
 "101 - 300 miembros":"101 - 300 members",
-"120px":"120px",
 "15 a 29 min":"15 to 29 min",
 "150% 0px":"150% 0px",
 "16px \"{0}\"":"16px \"{0}\"",
@@ -617,7 +616,6 @@
 "30 a 44 min":"30 to 44 min",
 "301 - 500 miembros":"301 - 500 members",
 "30mb":"30mb",
-"38px":"38px",
 "3rem":"3rem",
 "400 28px {0}":"400 28px {0}",
 "400 32px \"Archivo\"":"400 32px \"Archivo\"",
@@ -8511,4 +8509,9 @@
 "Cambiar de juego":"Change the game",
 "Cómo nos conociste:":"How you found us:",
 "La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste.":"Your ministry profile, your church, what you requested and how you found us.",
-"si llegaste desde una red social o un anuncio, tu navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del ministerio.":"if you came from a social network or an ad, your browser remembers it for 60 days and, if you create your account, we keep which one it was (for example, “an Instagram ad”). The administration can also note whether someone invited you. Only the ministry's administration can see it."}
+"si llegaste desde una red social o un anuncio, tu navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del ministerio.":"if you came from a social network or an ad, your browser remembers it for 60 days and, if you create your account, we keep which one it was (for example, “an Instagram ad”). The administration can also note whether someone invited you. Only the ministry's administration can see it.",
+"En línea ahora":"Online now",
+"Enviada":"Sent",
+"Sala de":"Room of",
+"Sala de {0} · {1} de {2}":"{0}'s room · {1} of {2}",
+"Te esperan en su mesa":"They're waiting for you at their table"}

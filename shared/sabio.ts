@@ -90,7 +90,7 @@ export const COMODINES: Record<Comodin, { nombre: string; icono: string; texto: 
   amigo: {
     nombre: "Un amigo",
     icono: "🤝",
-    texto: "Llama a un amigo o vecino de tu barrio que esté en la ciudad (tiene 30 segundos), o a Husai, el amigo del rey.",
+    texto: "Llama a un amigo o vecino de tu barrio que esté en línea (tiene 30 segundos), o a Husai, el amigo del rey.",
     verso: { text: "Así vino Husai amigo de David a la ciudad;", ref: "2 Samuel 15:37" },
   },
   rollo: {

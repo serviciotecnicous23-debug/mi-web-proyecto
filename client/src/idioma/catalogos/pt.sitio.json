@@ -589,7 +589,6 @@
 "10 segundos adelante":"10 segundos para frente",
 "10 segundos atrás":"10 segundos para trás",
 "101 - 300 miembros":"101 - 300 membros",
-"120px":"120px",
 "15 a 29 min":"15 a 29 min",
 "150% 0px":"150% 0px",
 "16px \"{0}\"":"16px \"{0}\"",
@@ -617,7 +616,6 @@
 "30 a 44 min":"30 a 44 min",
 "301 - 500 miembros":"301 - 500 membros",
 "30mb":"30mb",
-"38px":"38px",
 "3rem":"3rem",
 "400 28px {0}":"400 28px {0}",
 "400 32px \"Archivo\"":"400 32px \"Archivo\"",
@@ -8511,4 +8509,9 @@
 "Cambiar de juego":"Trocar de jogo",
 "Cómo nos conociste:":"Como você nos conheceu:",
 "La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste.":"A ficha ministerial, a sua igreja, o que você pediu e como você chegou até nós.",
-"si llegaste desde una red social o un anuncio, tu navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del ministerio.":"se você chegou por uma rede social ou por um anúncio, o seu navegador se lembra disso durante 60 dias e, se você criar a sua conta, guardamos qual foi (por exemplo, “um anúncio do Instagram”). A administração também pode anotar se alguém convidou você. Só a administração do ministério vê isso."}
+"si llegaste desde una red social o un anuncio, tu navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del ministerio.":"se você chegou por uma rede social ou por um anúncio, o seu navegador se lembra disso durante 60 dias e, se você criar a sua conta, guardamos qual foi (por exemplo, “um anúncio do Instagram”). A administração também pode anotar se alguém convidou você. Só a administração do ministério vê isso.",
+"En línea ahora":"Online agora",
+"Enviada":"Enviado",
+"Sala de":"Sala de",
+"Sala de {0} · {1} de {2}":"Sala de {0} · {1} de {2}",
+"Te esperan en su mesa":"Esperam você na mesa deles"}
