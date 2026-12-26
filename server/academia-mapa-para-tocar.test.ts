@@ -17,8 +17,10 @@ const medir = (texto: string) => {
   for (const l of letras) assert.ok(LETRAS[l], `falta la medida de «${l}»`);
   return letras.reduce((a, l) => a + LETRAS[l] * 13, 0);
 };
-/** El ancho del mapa y el alto de la pantalla, del teléfono más chico a la computadora (los topes de alto son los de `.fj-mapa`). */
-const PANTALLAS = [[288, 568], [328, 640], [343, 667], [343, 812], [358, 844], [398, 932], [544, 1024], [544, 800]] as const;
+/** El ancho del mapa y el alto de la pantalla, del teléfono más chico a la computadora (y un teléfono acostado). */
+const PANTALLAS = [[288, 568], [328, 640], [343, 667], [343, 812], [358, 844], [398, 932], [544, 1024], [544, 800], [544, 390]] as const;
+/** El alto del mapa: el de `.fj-mapa` (practicas.css). */
+const altoDe = (pantalla: number) => Math.max(300, Math.min(pantalla * 0.38, 440));
 
 const MAPAS_PARA_TOCAR = TODAS_LAS_PRACTICAS.flatMap((p) => Object.entries(p.lecciones).flatMap(([leccion, acts]) =>
   acts.filter((a) => a.pieza === "mapa").flatMap((a) => (a.versiones as VersionMapa[]).map((v, i) => ({ donde: `${leccion}/${a.id} v${i + 1}`, v })))));
@@ -29,7 +31,7 @@ test("los lugares de cada mapa caben enteros, sin pisarse, en todas las pantalla
   for (const { donde, v } of MAPAS_PARA_TOCAR) {
     const mapa = armarMapaParaTocar(v);
     for (const [w, pantalla] of PANTALLAS) {
-      const h = Math.min(Math.max(w * mapa.proporcion, 300), pantalla * 0.52, 460);
+      const h = altoDe(pantalla);
       const { sitios, cabe } = acomodar(mapa, w, h, medir);
       const aqui = `${donde} a ${w}×${Math.round(h)}`;
       if (!cabe) { problemas.push(`${aqui}: no caben los nombres`); continue; }

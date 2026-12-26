@@ -1544,8 +1544,8 @@
   /* ---- «En el mapa»: el dibujo es el del atlas (atlas.css); aquí, los lugares para tocar */
   .fj-mapa {
     --sa-ui: var(--font-ac-ui);
-    min-height: min(52vh, 300px);
-    max-height: min(52vh, 460px);
+    /* (en un teléfono caben la pregunta, el mapa entero y «Comprobar») */
+    height: clamp(300px, 38vh, 440px);
   }
   .fj-sitio {
     position: absolute;

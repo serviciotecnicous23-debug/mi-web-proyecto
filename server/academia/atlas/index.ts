@@ -2,7 +2,7 @@
  * El atlas de la academia: los mapas que acompañan a las lecciones, armados para la página. Cada mapa se escribe una vez
  * (con sus capas) y cada lección dice en server/academia/apoyos.ts cuáles capas usa.
  */
-import { aX, aY, encuadreDe, type Coordenada, type LugarVista, type MapaVista } from "@shared/academia-atlas";
+import { encuadreDe, type Coordenada, type LugarVista, type MapaVista } from "@shared/academia-atlas";
 import { citaVisible, enlaceBiblia, parsearCita } from "@shared/citas";
 import { EXILIO, EXODO, PATRIARCAS, REINO, TIERRA_PROMETIDA } from "./antiguo-testamento";
 import { IGLESIA_ANTIGUA, REFORMA } from "./historia-iglesia";
@@ -71,19 +71,17 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
 /** El mapa de una práctica: el fondo de uno del atlas, encuadrado en unos pocos lugares para tocar, sin nada que dé la respuesta. */
 export function armarMapaParaTocar({ mapa, lugares }: { mapa: string; lugares: readonly string[] }): MapaVista {
   const m = MAPAS.get(mapa)!;
-  // (sin aire: el teléfono le deja a cada lado lo que piden sus letreros)
-  const vista = encuadreDe(lugares.map((id) => lugarPorId(id)!.en), 0, m.plano ? 0.01 : 1);
-  const [oeste, sur, este, norte] = vista;
   return {
     id: m.id,
     titulo: m.titulo,
-    alt: m.alt,
-    proporcion: Math.round(Math.min(1.12, Math.max(0.86, (aY(sur) - aY(norte)) / (aX(este) - aX(oeste)))) * 100) / 100,
+    alt: "",
+    proporcion: m.proporcion ?? 0.9,
     lugares: lugares.map((id) => { const l = lugarPorId(id)!; return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad" }; }),
     rotulos: m.rotulos.filter((r) => !r.capa),
     zonas: [],
     trazos: [],
     ...(m.plano ? { plano: m.plano } : {}),
-    capas: [{ id: "practica", nombre: "", resumen: "", vista, paradas: [], ruta: false }],
+    // (sin aire: el teléfono le deja a cada lado lo que piden sus letreros)
+    capas: [{ id: "practica", nombre: "", resumen: "", vista: encuadreDe(lugares.map((id) => lugarPorId(id)!.en), 0, m.plano ? 0.01 : 1), paradas: [], ruta: false }],
   };
 }

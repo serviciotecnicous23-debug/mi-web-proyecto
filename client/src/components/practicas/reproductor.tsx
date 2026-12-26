@@ -660,8 +660,8 @@ export function Reproductor({
   // las formas de jugar distintas de este intento (para la portada)
   const formas = useMemo(() => new Set(intento.items.map((i) => claveForma(i.vista))).size, [intento.items]);
 
-  // con la devolución abierta, la corrección se acerca a la vista: las ideas de lo que escribió, lo elegido junto con lo
-  // que era (si caben los dos en lo que queda de pantalla) o, si no, lo primero que quedó mal
+  // con la devolución abierta, la corrección se acerca a la vista: el mapa entero, las ideas de lo que escribió, lo elegido
+  // junto con lo que era (si caben los dos en lo que queda de pantalla) o, si no, lo primero que quedó mal
   useEffect(() => {
     if (!devolucion) return;
     const t = window.setTimeout(() => {
@@ -672,6 +672,10 @@ export function Reproductor({
       const ideas = caja.querySelector("[data-ver]");
       const marcados = [...caja.querySelectorAll("[data-estado='mal'], [data-estado='cerrada'], [data-estado='bien'], [data-estado='abierta']")];
       if (!ideas && !marcados.length) return;
+      const mover = (top: number) => top && caja.scrollBy({ top, behavior: quieto ? "auto" : "smooth" });
+      // (un mapa que cabe se ve entero, en medio de lo que queda de pantalla)
+      const entero = caja.querySelector("[data-ver-entero]")?.getBoundingClientRect();
+      if (entero && entero.height <= z.height) return mover(entero.top - z.top - (z.height - entero.height) / 2);
       let r = lados(ideas ? [ideas] : marcados);
       // (no caben juntos: lo que la pieza pide ver primero —en un mapa, el lugar que era— o lo primero que quedó mal; y si
       // todo salió bien, se queda donde está)
@@ -680,8 +684,7 @@ export function Reproductor({
         if (!malo) return;
         r = lados([malo]);
       }
-      const baja = ideas || r.bottom - r.top > z.height - 20 ? r.top - z.top - 10 : r.bottom + 10 > z.bottom ? r.bottom + 10 - z.bottom : r.top - 10 < z.top ? r.top - 10 - z.top : 0;
-      if (baja) caja.scrollBy({ top: baja, behavior: quieto ? "auto" : "smooth" });
+      mover(ideas || r.bottom - r.top > z.height - 20 ? r.top - z.top - 10 : r.bottom + 10 > z.bottom ? r.bottom + 10 - z.bottom : r.top - 10 < z.top ? r.top - 10 - z.top : 0);
     }, 480);
     return () => window.clearTimeout(t);
   }, [devolucion, quieto]);

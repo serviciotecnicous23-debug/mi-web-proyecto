@@ -2,7 +2,7 @@
 // Todos llevan su nombre a la vista: se pregunta lo que dice la lección, no dónde queda cada uno. El mapa no se mueve ni
 // cambia entre una pregunta y la siguiente; lo ya respondido queda marcado y, si es un viaje, el camino los va uniendo.
 // El atlas se baja aparte (en-el-mapa.tsx).
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Check, MapPin } from "lucide-react";
 import { Plano, Rotulo, Tierra, Tonos, detalleDe, medidaDeRotulo, useLetras, useMedida } from "@/components/academia/atlas/atlas";
 import { enPantalla, medir, repartir, type Nombre } from "@/components/academia/atlas/dibujo";
@@ -70,7 +70,7 @@ export function MapaParaTocar({ vista, correccion, bloqueado, alCambiar }: Props
     <div data-testid="pieza-mapa">
       <Avance paso={paso} pasos={pasos}>{`Pregunta ${paso + 1} de ${pasos}`}</Avance>
       <p className="fj-ahora !mt-0"><MapPin aria-hidden /> <span data-fijo>Toca el lugar en el mapa.</span></p>
-      <div ref={caja} className="atl-lamina fj-mapa" data-plano={mapa.plano ? "" : undefined} data-quieto={bloqueado || undefined} style={{ "--atl-alto": mapa.proporcion } as CSSProperties} role="radiogroup" aria-label="Lugares del mapa" onClick={alTocar} data-testid="mapa-lamina">
+      <div ref={caja} className="atl-lamina fj-mapa" data-plano={mapa.plano ? "" : undefined} data-quieto={bloqueado || undefined} data-ver-entero="" role="radiogroup" aria-label="Lugares del mapa" onClick={alTocar} data-testid="mapa-lamina">
         {w > 0 && h > 0 && (
           <>
             <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
