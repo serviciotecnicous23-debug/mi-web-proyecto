@@ -5,12 +5,11 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { Link } from "wouter";
 import { useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Info, Map as IconoMapa, Maximize2, Minimize2, Route } from "lucide-react";
-import { aX, aY, encuadrar, encuadreDe, type Camara, type CapaVista, type Coordenada, type Encuadre, type MapaVista, type ParadaVista } from "@shared/academia-atlas";
+import { aLat, aX, aY, dentroDe, encuadrar, encuadreDe, GRADO, type Camara, type CapaVista, type Coordenada, type Encuadre, type MapaVista, type ParadaVista, type PlanoVista } from "@shared/academia-atlas";
 import { MANCHAS } from "./tierra";
-import { camino, curva, enPantalla, escala, lienzo, medir, montesPara, recta, repartir, type Nombre, type Puesto } from "./dibujo";
+import { camino, curva, enPantalla, escala, lienzo, medir, montesPara, olvidarMedidas, piezasDe, recta, repartir, type Nombre, type Puesto } from "./dibujo";
 import "./atlas.css";
 
-const LETRA = { lugar: "700 12.5px Figtree, Inter, sans-serif", aqui: "800 13.5px Figtree, Inter, sans-serif", region: "800 11px Figtree, Inter, sans-serif", mar: "italic 500 13px Lora, Georgia, serif" };
 const MARGEN = { arriba: 30, derecha: 30, abajo: 34, izquierda: 30 };
 
 function useMedida(ref: React.RefObject<HTMLElement | null>) {
@@ -25,6 +24,22 @@ function useMedida(ref: React.RefObject<HTMLElement | null>) {
     return () => ojo.disconnect();
   }, [ref]);
   return m;
+}
+
+/** Las letras de la página, para medir cada nombre antes de dibujarlo (y otra vez cuando terminan de bajar). */
+function useLetras(ref: React.RefObject<HTMLElement | null>) {
+  const [f, setF] = useState({ ui: "Inter, sans-serif", serif: "Georgia, serif", v: 0 });
+  useEffect(() => {
+    if (!ref.current) return;
+    const s = getComputedStyle(ref.current);
+    const ui = s.getPropertyValue("--sa-ui").trim() || "Inter, sans-serif", serif = s.getPropertyValue("--font-ac-lectura").trim() || "Georgia, serif";
+    let sigue = true;
+    const poner = () => { if (sigue) { olvidarMedidas(); setF((x) => ({ ui, serif, v: x.v + 1 })); } };
+    poner();
+    void Promise.all([`700 12px ${ui}`, `800 13px ${ui}`, `italic 500 13px ${serif}`].map((l) => document.fonts?.load(l).catch(() => null))).then(poner);
+    return () => { sigue = false; };
+  }, [ref]);
+  return useMemo(() => ({ v: f.v, lugar: `700 12.5px ${f.ui}`, aqui: `800 13.5px ${f.ui}`, region: `800 11px ${f.ui}`, mar: `italic 500 13px ${f.serif}` }), [f]);
 }
 
 /** La cámara va de un lugar a otro sin saltos (o salta, si la persona pidió menos movimiento o cambió el tamaño). */
@@ -101,6 +116,25 @@ const Tierra = memo(function Tierra({ id, cerca, k }: { id: string; cerca: numbe
   );
 });
 
+/** El plano de una ciudad o de un edificio, en el mismo sitio donde los mapas llevan la tierra. */
+const Plano = memo(function Plano({ id, plano }: { id: string; plano: PlanoVista }) {
+  const { origen, piezas } = useMemo(() => piezasDe(plano), [plano]);
+  return (
+    <g transform={`translate(${origen[0]} ${origen[1]}) scale(.001)`}>
+      <pattern id={`${id}casas`} width="96" height="84" patternUnits="userSpaceOnUse" patternTransform="rotate(9)">
+        <path className="atl-casas" d="M6 8h25v19H6zM38 5h21v27H38zM67 11h20v17H67zM11 39h19v28H11zM37 44h29v18H37zM73 38h15v30H73z" />
+      </pattern>
+      {piezas.map((p, i) => (
+        <g key={i} className="atl-pieza" data-clase={p.clase}>
+          <path d={p.d} />
+          {p.clase === "ciudad" && <path d={p.d} style={{ fill: `url(#${id}casas)` }} />}
+          {(p.clase === "muro" || p.clase === "lino") && <path className="atl-postes" d={p.d} />}
+        </g>
+      ))}
+    </g>
+  );
+});
+
 /** Lo que la parada enseña: su recorrido y sus lugares, con el lugar de donde se viene. */
 function vistaDeParada(mapa: MapaVista, capa: CapaVista, n: number): Encuadre {
   const p = capa.paradas[n];
@@ -109,16 +143,17 @@ function vistaDeParada(mapa: MapaVista, capa: CapaVista, n: number): Encuadre {
   const cs: Coordenada[] = [...p.tramos.flatMap((t) => t.linea), ...mapa.lugares.filter((l) => suyos.includes(l.id)).map((l) => l.en)];
   if (!cs.length) return capa.vista;
   const [o, , e] = capa.vista;
-  return encuadreDe(cs, 0.22, Math.max(0.35, (e - o) * 0.24));
+  return encuadreDe(cs, 0.22, mapa.plano ? (e - o) * 0.42 : Math.max(0.35, (e - o) * 0.24));
 }
 
 type PropsLamina = { mapa: MapaVista; capa: CapaVista; paso: number; libre?: boolean; alElegir: (paso: number) => void; children?: ReactNode };
 
 /** El dibujo. `paso` −1 es el mapa entero. `libre`: se mueve con el dedo o el ratón y se acerca con dos dedos o la rueda. */
-function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
+export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
   const id = useId().replace(/[^\w]/g, "");
   const caja = useRef<HTMLDivElement>(null);
   const { w, h } = useMedida(caja);
+  const letra = useLetras(caja);
   const quieto = !!useReducedMotion();
   const parada: ParadaVista | null = paso >= 0 ? capa.paradas[paso] : null;
   const vista = parada ? vistaDeParada(mapa, capa, paso) : capa.vista;
@@ -135,12 +170,13 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
   const fija = arrastra ?? suelta ?? meta;
   const vuela = !suelta && (cam.k !== meta.k || cam.dx !== meta.dx || cam.dy !== meta.dy);
   const toda = useMemo(() => encuadrar(capa.vista, w || 1, h || 1, MARGEN), [capa.vista, w, h]);
+  const cerca = toda.k * (mapa.plano ? 6 : 16);
   const limitar = useCallback((c: Camara): Camara => {
-    const k = Math.min(toda.k * 16, Math.max(toda.k * 0.7, c.k));
+    const k = Math.min(cerca, Math.max(toda.k * 0.7, c.k));
     const [o, s, e, n] = capa.vista;
     const x = Math.min(aX(e), Math.max(aX(o), (w / 2 - c.dx) / c.k)), y = Math.min(aY(s), Math.max(aY(n), (h / 2 - c.dy) / c.k));
     return { k, dx: w / 2 - x * k, dy: h / 2 - y * k };
-  }, [toda.k, capa.vista, w, h]);
+  }, [toda.k, cerca, capa.vista, w, h]);
   const enCaja = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = caja.current!.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * w, ((e.clientY - r.top) / r.height) * h];
@@ -148,10 +184,10 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
   const acercar = useCallback((veces: number, x: number, y: number) => {
     setSuelta((s) => {
       const c = s ?? cam;
-      const k = Math.min(toda.k * 16, Math.max(toda.k * 0.7, c.k * veces));
+      const k = Math.min(cerca, Math.max(toda.k * 0.7, c.k * veces));
       return limitar({ k, dx: x - ((x - c.dx) / c.k) * k, dy: y - ((y - c.dy) / c.k) * k });
     });
-  }, [cam, limitar, toda.k]);
+  }, [cam, limitar, cerca, toda.k]);
   const dedos = useRef(new Map<number, [number, number]>());
   const movio = useRef(false);
   const alBajar = (e: Puntero) => {
@@ -190,6 +226,11 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
       const d = Math.hypot(px - x, py - y) - (i === paso ? 0 : 0.5);
       if (d < mejor.d) mejor = { d, paso: i };
     }));
+    if (mejor.paso < 0) { // si no hay un lugar cerca, el territorio que se tocó
+      const en: Coordenada = [(x - cam.dx) / cam.k / GRADO, aLat((y - cam.dy) / cam.k)];
+      const z = zonas.find((q) => dentroDe(en, q.anillo) && capa.paradas.some((p) => p.zonas?.includes(q.nombre)));
+      if (z) mejor.paso = capa.paradas.findIndex((p) => p.zonas?.includes(z.nombre));
+    }
     if (mejor.paso >= 0) alElegir(mejor.paso);
   };
   useEffect(() => {
@@ -207,9 +248,15 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
   const vistos = deParadas(capa.paradas.slice(0, Math.max(0, paso + 1)));
   const principales = new Set(capa.paradas.flatMap((p) => p.lugares));
   const delRecorrido = deParadas(capa.paradas);
-  const salen = mapa.lugares.filter((l) => l.ancla || delRecorrido.has(l.id));
+  /** Lo que ocupa la marca de un lugar: las piezas de un plano ya tienen su dibujo y solo llevan un aro cuando toca verlas. */
+  const airePara = (l: (typeof mapa.lugares)[number], si: boolean) => (l.clase === "mueble" ? (si ? 17 : 9) : si ? 10 : 5.5);
+  // en un mapa de territorios mandan sus nombres: de los lugares, solo los de la parada y las anclas
+  const deTerritorios = capa.paradas.some((p) => p.zonas?.length);
+  const salen = mapa.lugares.filter((l) => l.ancla || (deTerritorios ? aqui.has(l.id) || depaso.has(l.id) : delRecorrido.has(l.id)));
   const zonas = mapa.zonas.filter((z) => !z.capa || z.capa === capa.id);
+  const estadoZona = (nombre: string) => (!parada?.zonas?.length ? undefined : parada.zonas.includes(nombre) ? "aqui" : "lejos");
   const trazos = mapa.trazos.filter((z) => !z.capa || z.capa === capa.id);
+  const rotulos = mapa.rotulos.filter((r) => !r.capa || r.capa === capa.id);
 
   // los nombres se reparten para donde va a quedar la cámara: así no brincan mientras se mueve
   const reparto = useMemo(() => {
@@ -219,28 +266,27 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
     const nombres: Nombre[] = orden.map((l) => {
       const [x, y] = enPantalla(l.en, fija);
       const si = aqui.has(l.id);
-      return { id: l.id, x, y, ancho: medir(l.nombre, si ? LETRA.aqui : LETRA.lugar) + (si ? 16 : 2), alto: si ? 24 : 15, aire: si ? 10 : 5.5, lados: ["e", "o", "n", "s", "ne", "se", "no", "so"], fijo: si };
+      return { id: l.id, x, y, ancho: medir(l.nombre, si ? letra.aqui : letra.lugar) + (si ? 16 : 2), alto: si ? 24 : 15, aire: airePara(l, si), lados: ["e", "o", "n", "s", "ne", "se", "no", "so"], fijo: si };
     });
-    zonas.forEach((z, i) => {
+    zonas.map((z, i) => ({ z, i, si: estadoZona(z.nombre) === "aqui" })).sort((a, b) => Number(b.si) - Number(a.si)).forEach(({ z, i }) => {
       if (!z.en) return;
       const [x, y] = enPantalla(z.en, fija);
-      nombres.push({ id: `z${i}`, x, y, ancho: medir(z.nombre.toUpperCase(), LETRA.region) + z.nombre.length * 1.3, alto: 14, aire: 0, lados: ["c"] });
+      const ls = (z.rotulo ?? z.nombre).toUpperCase().split("\n");
+      nombres.push({ id: `z${i}`, x, y, ancho: Math.max(...ls.map((t) => medir(t, letra.region) + t.length * 1.1)), alto: 13 * ls.length, aire: 0, lados: ["c"] });
     });
-    mapa.rotulos.forEach((r, i) => {
+    rotulos.forEach((r, i) => {
       if (fija.k * 100 < (r.desde ?? 0)) return;
       const [x, y] = enPantalla(r.en, fija);
       const lineas = r.texto.split("\n");
-      const ancho = Math.max(...lineas.map((t) => (r.clase === "mar" ? medir(t, LETRA.mar) : medir(r.clase === "region" ? t.toUpperCase() : t, LETRA.region) + t.length * (r.clase === "region" ? 1.6 : 0.2))));
+      const ancho = Math.max(...lineas.map((t) => (r.clase === "mar" ? medir(t, letra.mar) : medir(r.clase === "region" ? t.toUpperCase() : t, letra.region) + t.length * (r.clase === "region" ? 1.6 : 0.2))));
       nombres.push({ id: `r${i}`, x, y, ancho, alto: 14 * lineas.length, aire: 0, lados: ["c"] });
     });
     const rutas = capa.paradas.flatMap((p) => p.tramos.flatMap((t) => camino(t.linea.map((c) => enPantalla(c, fija))).pasos));
-    return repartir(nombres, w, h, [[0, h - 30, 118, h], [w - 40, 0, w, 40], ...(libre ? [] : [[w - 122, h - 50, w, h] as const])], rutas);
+    return repartir(nombres, w, h, [[0, h - 30, 160, h], [w - 40, 0, w, 40], ...(libre ? [] : [[w - 122, h - 50, w, h] as const])], rutas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave, w, h, fija.k, fija.dx, fija.dy, mapa]);
+  }, [clave, w, h, fija.k, fija.dx, fija.dy, mapa, letra]);
 
-  const esc = escala(cam, 0);
-  const medio = h ? (2 * Math.atan(Math.exp((((cam.dy - h / 2) / cam.k / 100) * Math.PI) / 180)) - Math.PI / 2) * (180 / Math.PI) : 0;
-  const regla = medio ? escala(cam, medio) : esc;
+  const regla = escala(cam, aLat((h / 2 - cam.dy) / cam.k), mapa.plano?.unidad);
   const lado = (x: number, y: number, aire: number, l: string): { x: number; y: number; ancla: "start" | "middle" | "end" } => {
     const g = aire + 3;
     const vx = l === "e" ? g : l === "o" ? -g : l === "ne" || l === "se" ? g * 0.7 : l === "no" || l === "so" ? -g * 0.7 : 0;
@@ -250,23 +296,23 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
 
   return (
     <div
-      ref={caja} className="atl-lamina" data-libre={libre || undefined} data-vuela={vuela || undefined} onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} data-testid="atlas-lamina"
+      ref={caja} className="atl-lamina" data-libre={libre || undefined} data-plano={mapa.plano ? "" : undefined} data-vuela={vuela || undefined} onPointerDown={alBajar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar} data-testid="atlas-lamina"
     >
       {w > 0 && h > 0 && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={mapa.alt}>
           <defs>
-            <clipPath id={`${id}t`}><path d={lienzo().tierra + lienzo().islas} clipRule="evenodd" /></clipPath>
-            {(["verde", "seco", "vivo"] as const).map((t) => (
+            {!mapa.plano && <clipPath id={`${id}t`}><path d={lienzo().tierra + lienzo().islas} clipRule="evenodd" /></clipPath>}
+            {!mapa.plano && (["verde", "seco", "vivo"] as const).map((t) => (
               <radialGradient key={t} id={`${id}${t}`}><stop className={`atl-${t}`} offset="0" stopOpacity="1" /><stop className={`atl-${t}`} offset=".55" stopOpacity=".62" /><stop className={`atl-${t}`} offset="1" stopOpacity="0" /></radialGradient>
             ))}
           </defs>
           <g transform={`translate(${cam.dx} ${cam.dy}) scale(${cam.k})`}>
-            <Tierra id={id} cerca={fija.k * 100} k={2 ** (Math.round(Math.log2(fija.k) * 3) / 3)} />
-            {zonas.map((z, i) => <path key={i} className="atl-zona" data-tono={z.tono} d={curva(z.anillo, true)} />)}
+            {mapa.plano ? <Plano id={id} plano={mapa.plano} /> : <Tierra id={id} cerca={fija.k * 100} k={2 ** (Math.round(Math.log2(fija.k) * 3) / 3)} />}
+            {zonas.length > 0 && <g clipPath={`url(#${id}t)`}>{zonas.map((z, i) => <path key={i} className="atl-zona" data-tono={z.tono} data-estado={estadoZona(z.nombre)} d={curva(z.anillo, true)} />)}</g>}
             {trazos.map((z, i) => <path key={i} className="atl-trazo" data-clase={z.clase} d={z.clase === "muro" ? recta(z.linea) : curva(z.linea)} />)}
           </g>
           {/* los nombres de las regiones y de los mares, debajo de las rutas */}
-          {mapa.rotulos.map((r, i) => {
+          {rotulos.map((r, i) => {
             const donde = reparto.get(`r${i}`);
             if (!donde) return null;
             const [x0, y0] = enPantalla(r.en, cam);
@@ -277,9 +323,10 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
           {zonas.map((z, i) => {
             const donde = reparto.get(`z${i}`);
             if (!z.en || !donde) return null;
+            const ls = (z.rotulo ?? z.nombre).toUpperCase().split("\n");
             const [x0, y0] = enPantalla(z.en, cam);
             const x = x0 + donde.dx, y = y0 + donde.dy;
-            return <text key={i} className="atl-rotulo" data-clase="zona" data-tono={z.tono} x={x} y={y} dy=".35em" textAnchor="middle">{z.nombre.toUpperCase()}</text>;
+            return <text key={i} className="atl-rotulo" data-clase="zona" data-tono={z.tono} data-estado={estadoZona(z.nombre)} x={x} y={y} textAnchor="middle">{ls.map((t, j) => <tspan key={j} x={x} dy={j === 0 ? `${0.35 - (ls.length - 1) * 0.55}em` : "1.15em"}>{t}</tspan>)}</text>;
           })}
           {/* el camino: lo que falta, tenue; lo andado, con su color; el tramo de esta parada se va dibujando */}
           <g className="atl-rutas">
@@ -302,12 +349,16 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
               const estado = aqui.has(l.id) ? "aqui" : vistos.has(l.id) ? "visto" : delRecorrido.has(l.id) ? "parada" : "fondo";
               const menor = !aqui.has(l.id) && !principales.has(l.id);
               const donde = reparto.get(l.id)?.lado;
-              const n = donde && lado(x, y, estado === "aqui" ? 10 : 5.5, donde);
-              const ancho = estado === "aqui" ? medir(l.nombre, LETRA.aqui) + 16 : 0;
+              const n = donde && lado(x, y, airePara(l, estado === "aqui"), donde);
+              const ancho = estado === "aqui" ? medir(l.nombre, letra.aqui) + 16 : 0;
               return (
                 <g key={l.id} data-estado={estado} data-dudoso={l.dudoso || undefined}>
-                  {estado === "aqui" && <circle className="atl-onda" cx={x} cy={y} r="9" style={{ transformOrigin: `${x}px ${y}px` }} />}
-                  <circle className="atl-punto" cx={x} cy={y} r={estado === "aqui" ? 7 : estado === "fondo" || menor ? 3 : 4.4} />
+                  {l.clase === "mueble" ? estado === "aqui" && <circle className="atl-aro" cx={x} cy={y} r="17" /> : (
+                    <>
+                      {estado === "aqui" && <circle className="atl-onda" cx={x} cy={y} r="9" style={{ transformOrigin: `${x}px ${y}px` }} />}
+                      <circle className="atl-punto" cx={x} cy={y} r={estado === "aqui" ? 7 : estado === "fondo" || menor ? 3 : 4.4} />
+                    </>
+                  )}
                   {n && estado === "aqui" && (
                     <rect className="atl-letrero" x={n.ancla === "start" ? n.x : n.ancla === "end" ? n.x - ancho : n.x - ancho / 2} y={n.y - 12 + (donde === "n" ? -4.5 : donde === "s" ? 4.5 : 0)} width={ancho} height="24" rx="12" />
                   )}
@@ -328,7 +379,7 @@ function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLamina) {
           </g>
           <g className="atl-regla" transform={`translate(12 ${h - 13})`} aria-hidden="true">
             <path d={`M0-4V0H${regla.ancho.toFixed(1)}V-4`} />
-            <text x={regla.ancho + 6} y="1">{regla.km.toLocaleString("es")} km</text>
+            <text x={regla.ancho + 6} y="1">{regla.texto}</text>
           </g>
           <g className="atl-norte" transform={`translate(${w - 21} 24)`} aria-hidden="true"><path d="M0-13 5 3 0 0-5 3Z" /><text y="14" textAnchor="middle">N</text></g>
         </svg>

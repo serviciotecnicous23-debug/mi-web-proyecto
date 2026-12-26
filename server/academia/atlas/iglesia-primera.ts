@@ -255,7 +255,61 @@ export const CARTAS: MapaDef = {
         },
       ],
     },
+    {
+      id: "prision",
+      nombre: "Desde la prisión",
+      resumen: "Pablo está preso, pero sus cartas viajan. Tres de ellas parecen haber salido juntas, con Tíquico y Onésimo; la de los Filipenses la lleva Epafrodito.",
+      vista: [11.6, 34.2, 34.2, 42.4],
+      paradas: [
+        {
+          titulo: "Roma",
+          texto: "Pablo vive en una casa alquilada, con un soldado que lo custodia. La tradición ubica aquí estas cartas; algunos proponen Éfeso o Cesarea.",
+          refs: ["Hechos 28:16", "Hechos 28:30-31"],
+          lugares: ["roma"],
+          vista: [9.0, 38.0, 19.0, 44.0],
+        },
+        {
+          titulo: "Éfeso",
+          texto: "Tíquico lleva la carta a los Efesios. Pablo lo envía también para que les cuente cómo está y les anime el corazón.",
+          refs: ["Efesios 6:21-22"],
+          lugares: ["efeso"],
+          tramos: [
+            { por: ["roma", "ostia"], aprox: true },
+            { por: ["ostia", [12.2, 41.6], [12.6, 41.1], [13.9, 40.6], [15.2, 39.2], [15.62, 38.28], "regio", [15.5, 37.75], [16.0, 37.45], [18.2, 36.8], [20.6, 36.3], [22.5, 36.05], [23.0, 35.98], [23.4, 36.25], [23.55, 36.9], [23.75, 37.4], [24.2, 37.5], [24.8, 37.43], [25.3, 37.42], [25.75, 37.76], [26.4, 37.9], [27.0, 37.9], "efeso"], mar: true, aprox: true },
+          ],
+        },
+        {
+          titulo: "Colosas",
+          texto: "Con Tíquico va Onésimo, el esclavo que vuelve a casa de Filemón. Pablo pide que lo reciban ya no como esclavo, sino como hermano amado.",
+          refs: ["Colosenses 4:7-9", "Filemón 1:10-16"],
+          lugares: ["colosas"],
+          depaso: ["laodicea"],
+          tramos: [{ por: ["efeso", [27.85, 37.86], [28.5, 37.9], "laodicea", "colosas"], aprox: true }],
+          vista: [26.4, 36.7, 30.6, 39.2],
+        },
+        {
+          titulo: "Laodicea",
+          texto: "Está muy cerca de Colosas. Pablo pide que las dos iglesias se presten sus cartas, para que se lean en las dos.",
+          refs: ["Colosenses 4:16"],
+          lugares: ["laodicea"],
+          depaso: ["colosas"],
+          vista: [28.3, 37.2, 30.0, 38.4],
+        },
+        {
+          titulo: "Filipos",
+          texto: "Epafrodito había llevado a Pablo la ofrenda de los filipenses y estuvo a punto de morir. Vuelve a casa con una carta llena de gozo.",
+          refs: ["Filipenses 2:25-30", "Filipenses 4:4", "Filipenses 4:18"],
+          lugares: ["filipos"],
+          tramos: [
+            { por: ["roma", [13.45, 41.35], [14.2, 41.1], [14.8, 41.13], [15.85, 40.95], [17.0, 40.6], "brindis"], aprox: true },
+            { por: ["brindis", [18.9, 41.05], "dirraquio"], mar: true, aprox: true },
+            { por: ["dirraquio", [20.6, 41.1], [21.3, 40.95], [22.1, 40.8], "tesalonica", "apolonia", "anfipolis", "filipos"], aprox: true },
+          ],
+        },
+      ],
+    },
   ],
+  aviso: "La Biblia no cuenta el camino que siguieron los mensajeros: la línea cortada marca uno posible.",
 };
 
 export const PLAN_DE_ROMANOS: MapaDef = {

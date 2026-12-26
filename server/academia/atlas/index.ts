@@ -4,15 +4,22 @@
  */
 import type { Coordenada, LugarVista, MapaVista } from "@shared/academia-atlas";
 import { citaVisible, enlaceBiblia, parsearCita } from "@shared/citas";
+import { EXILIO, EXODO, PATRIARCAS, REINO, TIERRA_PROMETIDA } from "./antiguo-testamento";
+import { IGLESIA_ANTIGUA, REFORMA } from "./historia-iglesia";
 import { CARTAS, HECHOS_1_12, PENTECOSTES, PLAN_DE_ROMANOS, SIETE_IGLESIAS } from "./iglesia-primera";
-import { LUGARES, type LugarId } from "./lugares";
+import { IMPERIOS } from "./imperios";
+import { JERUSALEN } from "./jerusalen";
+import { LUGARES } from "./lugares";
+import { MUEBLES, TABERNACULO } from "./tabernaculo";
+import { PUEBLOS_DEL_LAGO, TIERRA_DE_JESUS, TIERRA_DE_LA_BIBLIA } from "./tierra-de-israel";
 import type { LugarDef, MapaDef, PuntoCamino } from "./tipos";
 import { VIAJES_DE_PABLO } from "./viajes-de-pablo";
 
-export const MAPAS: ReadonlyMap<string, MapaDef> = new Map([VIAJES_DE_PABLO, HECHOS_1_12, PENTECOSTES, CARTAS, PLAN_DE_ROMANOS, SIETE_IGLESIAS].map((m) => [m.id, m]));
+export const MAPAS: ReadonlyMap<string, MapaDef> = new Map([VIAJES_DE_PABLO, HECHOS_1_12, PENTECOSTES, CARTAS, PLAN_DE_ROMANOS, SIETE_IGLESIAS, TIERRA_DE_LA_BIBLIA, TIERRA_DE_JESUS, PUEBLOS_DEL_LAGO, PATRIARCAS, EXODO, TIERRA_PROMETIDA, REINO, EXILIO, IMPERIOS, JERUSALEN, TABERNACULO, IGLESIA_ANTIGUA, REFORMA].map((m) => [m.id, m]));
 
-export const lugarPorId = (id: string): LugarDef | undefined => (LUGARES as Record<string, LugarDef>)[id];
-export const enCoordenadas = (p: PuntoCamino): Coordenada => (typeof p === "string" ? LUGARES[p as LugarId].en : p);
+const TODOS: Record<string, LugarDef> = { ...LUGARES, ...MUEBLES };
+export const lugarPorId = (id: string): LugarDef | undefined => TODOS[id];
+export const enCoordenadas = (p: PuntoCamino): Coordenada => (typeof p === "string" ? TODOS[p].en : p);
 
 /** Todos los lugares que nombra un mapa (los de sus paradas, los de paso y las anclas). */
 export function lugaresDe(m: MapaDef, capas = m.capas): string[] {
@@ -33,9 +40,10 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
       const l = lugarPorId(id)!;
       return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad", ...(l.dudoso ? { dudoso: true } : {}), ...(anclas.has(id) ? { ancla: true } : {}) };
     }),
-    rotulos: m.rotulos,
+    rotulos: m.rotulos.filter(deCapa),
     zonas: (m.zonas ?? []).filter(deCapa),
     trazos: (m.trazos ?? []).filter(deCapa),
+    ...(m.plano ? { plano: m.plano } : {}),
     capas: capas.map((c) => ({
       id: c.id,
       nombre: c.nombre,
@@ -53,6 +61,7 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
         depaso: p.depaso ?? [],
         tramos: (p.tramos ?? []).map((t) => ({ linea: t.por.map(enCoordenadas), ...(t.mar ? { mar: true } : {}), ...(t.aprox ? { aprox: true } : {}) })),
         ...(p.vista ? { vista: p.vista } : {}),
+        ...(p.zonas ? { zonas: p.zonas } : {}),
       })),
     })),
     ...(m.aviso ? { aviso: m.aviso } : {}),

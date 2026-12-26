@@ -1,12 +1,14 @@
 /* El atlas bíblico de las lecciones (26-dic-2026). Prefijo: atl. Los tonos del mapa son propios (papel de día, tinta de
    noche); lo demás usa las variables de la academia. */
 .atl{--atl-mar-a:#9ad4dd;--atl-mar-b:#5fb0c8;--atl-orilla:#ffffff;--atl-suelo:#f4e8cd;--atl-costa:#8d6d43;--atl-rio:#4e9fbe;--atl-verde:#c3cf94;--atl-seco:#ebcf9c;--atl-vivo:#9fc07c;
- --atl-monte:#dcc597;--atl-ladera:#a98a5d;--atl-tinta:#3b2a1c;--atl-halo:#fdf6e6;--atl-region:#8a6a44;--atl-mar-tinta:#1f6076;--atl-ruta:#c2410c;--atl-ruta-borde:#fffaf0;overflow:hidden}
+ --atl-monte:#dcc597;--atl-ladera:#a98a5d;--atl-tinta:#3b2a1c;--atl-halo:#fdf6e6;--atl-region:#8a6a44;--atl-mar-tinta:#1f6076;--atl-ruta:#c2410c;--atl-ruta-borde:#fffaf0;
+ --atl-ciudad:#ead0a3;--atl-piedra:#fdf4de;--atl-oro:#e0ab3e;--atl-bronce:#b87333;--atl-lino:#fffdf6;overflow:hidden}
 .atl[data-tono='1'],.atl-ventana[data-tono='1']{--atl-ruta:#6d28d9}
 .atl[data-tono='2'],.atl-ventana[data-tono='2']{--atl-ruta:#0f766e}
 .atl[data-tono='3'],.atl-ventana[data-tono='3']{--atl-ruta:#be185d}
 .dark .atl{--atl-mar-a:#1d4358;--atl-mar-b:#112a3d;--atl-orilla:#8fd3e6;--atl-suelo:#5b4d3f;--atl-costa:#d1b182;--atl-rio:#5aa3bf;--atl-verde:#56603f;--atl-seco:#705a3e;--atl-vivo:#5f7a48;
- --atl-monte:#8b7657;--atl-ladera:#46392d;--atl-tinta:#fff6e4;--atl-halo:#2c2320;--atl-region:#e3c795;--atl-mar-tinta:#a9deed;--atl-ruta:#ff9d5c;--atl-ruta-borde:#23170f}
+ --atl-monte:#8b7657;--atl-ladera:#46392d;--atl-tinta:#fff6e4;--atl-halo:#2c2320;--atl-region:#e3c795;--atl-mar-tinta:#a9deed;--atl-ruta:#ff9d5c;--atl-ruta-borde:#23170f;
+ --atl-ciudad:#6d5a45;--atl-piedra:#83705a;--atl-oro:#d9a441;--atl-bronce:#b5773c;--atl-lino:#d9cbb2}
 .dark .atl[data-tono='1'],.dark .atl-ventana[data-tono='1']{--atl-ruta:#cdb0ff}
 .dark .atl[data-tono='2'],.dark .atl-ventana[data-tono='2']{--atl-ruta:#6fe0cb}
 .dark .atl[data-tono='3'],.dark .atl-ventana[data-tono='3']{--atl-ruta:#ff9ec4}
@@ -32,7 +34,9 @@
 .atl-ladera{fill:var(--atl-ladera);opacity:.72}
 .atl-montes,.atl-rotulo,.atl-nombre,.atl-letrero{transition:opacity .22s}
 .atl-lamina[data-vuela] :is(.atl-montes,.atl-rotulo,.atl-nombre,.atl-letrero,.atl-punta){opacity:0}
-.atl-zona{--z:#c2410c;fill:var(--z);fill-opacity:.2;stroke:var(--z);stroke-width:1.6px;stroke-dasharray:5 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.atl-zona{--z:#c2410c;fill:var(--z);fill-opacity:.2;stroke:var(--z);stroke-width:1.6px;stroke-dasharray:5 4;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill-opacity .22s,stroke-opacity .22s}
+.atl-zona[data-estado='aqui']{fill-opacity:.36;stroke-width:2.4px;stroke-dasharray:none}
+.atl-zona[data-estado='lejos']{fill-opacity:.08;stroke-opacity:.45}
 .atl-trazo{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .atl-trazo[data-clase='camino']{stroke:var(--atl-costa);stroke-width:2px;stroke-dasharray:1 6;opacity:.85}
 .atl-trazo[data-clase='muro']{stroke:var(--atl-costa);stroke-width:4px}
@@ -42,6 +46,33 @@
 .atl-zona[data-tono='3'],.atl-rotulo[data-tono='3']{--z:#be185d}
 .atl-zona[data-tono='4'],.atl-rotulo[data-tono='4']{--z:#1d4ed8}
 .atl-zona[data-tono='5'],.atl-rotulo[data-tono='5']{--z:#a16207}
+.atl-zona[data-tono='6'],.atl-rotulo[data-tono='6']{--z:#4a7a1c}
+
+/* los planos (Jerusalén, el tabernáculo): los anchos sin «px fijo» van en la medida del plano y crecen al acercarse */
+.atl-lamina[data-plano]{background:var(--atl-suelo)}
+.atl-pieza path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.atl-pieza[data-clase='loma'] path{fill:var(--atl-ladera);fill-opacity:.13}
+.atl-pieza[data-clase='valle'] path{stroke:var(--atl-ladera);stroke-width:95;stroke-opacity:.2;vector-effect:none}
+.dark .atl-pieza[data-clase='loma'] path{fill:var(--atl-monte);fill-opacity:.17}
+.dark .atl-pieza[data-clase='valle'] path{stroke:#1d1613;stroke-opacity:.3}
+.atl-pieza[data-clase='arroyo'] path{stroke:var(--atl-rio);stroke-width:2px;stroke-dasharray:7 5}
+.atl-pieza[data-clase='camino'] path{stroke:var(--atl-costa);stroke-width:2px;stroke-dasharray:1 6;opacity:.8}
+.atl-pieza[data-clase='huerto'] path{fill:var(--atl-vivo);fill-opacity:.7}
+.atl-pieza[data-clase='ciudad'] path{fill:var(--atl-ciudad)}
+.atl-casas{fill:var(--atl-costa);fill-opacity:.2}
+.atl-pieza[data-clase='muro'] path{stroke:var(--atl-costa);stroke-width:3px}
+.atl-pieza[data-clase='muro'] .atl-postes{stroke-width:6px;stroke-linecap:square;stroke-dasharray:0 15}
+.atl-pieza[data-clase='explanada'] path{fill:var(--atl-piedra);stroke:var(--atl-costa);stroke-width:2.4px}
+.atl-pieza[data-clase='edificio'] path{fill:var(--atl-oro);stroke:var(--atl-costa);stroke-width:1.4px}
+.atl-pieza[data-clase='agua'] path{fill:var(--atl-mar-b);stroke:var(--atl-rio);stroke-width:1.4px}
+.atl-pieza[data-clase='suelo'] path{fill:var(--atl-seco);fill-opacity:.62}
+.atl-pieza[data-clase='sala'] path{fill:var(--atl-piedra);stroke:var(--atl-oro);stroke-width:4px}
+.atl-pieza[data-clase='santisimo'] path{fill:color-mix(in oklab,var(--atl-oro) 36%,var(--atl-piedra));stroke:var(--atl-oro);stroke-width:4px}
+.atl-pieza[data-clase='lino'] path{stroke:var(--atl-lino);stroke-width:4px}
+.atl-pieza[data-clase='lino'] .atl-postes{stroke:var(--atl-costa);stroke-width:85;stroke-dasharray:0 500;vector-effect:none}
+.atl-pieza[data-clase='cortina'] path{stroke:#6d4bb4;stroke-width:6px;stroke-linecap:butt}
+.atl-pieza[data-clase='bronce'] path{fill:var(--atl-bronce);stroke:var(--atl-tinta);stroke-opacity:.45;stroke-width:1.2px}
+.atl-pieza[data-clase='oro'] path{fill:var(--atl-oro);stroke:var(--atl-tinta);stroke-opacity:.45;stroke-width:1.2px}
 
 .atl-rotulo{fill:var(--atl-region);paint-order:stroke;stroke:var(--atl-halo);stroke-width:3px;stroke-linejoin:round;font:800 11px/1 var(--sa-ui)}
 .atl-rotulo[data-clase='region']{letter-spacing:.14em;stroke-opacity:.7;opacity:.92}
@@ -59,7 +90,9 @@
 .atl-lugares [data-estado='visto'] .atl-punto{fill:var(--atl-ruta)}
 .atl-lugares [data-estado='aqui'] .atl-punto{fill:var(--atl-ruta);stroke:var(--atl-ruta-borde);stroke-width:3px}
 .atl-lugares [data-estado='fondo'] .atl-punto{fill:var(--atl-tinta);stroke:var(--atl-halo);stroke-width:1.5px}
-.atl-lugares [data-dudoso] .atl-punto{stroke-dasharray:2.6 2.2}
+.atl-lugares [data-dudoso] .atl-punto{fill:var(--atl-ruta-borde);stroke:var(--atl-ruta);stroke-dasharray:2.6 2.2}
+.atl-lugares [data-dudoso][data-estado='fondo'] .atl-punto{stroke:var(--atl-tinta)}
+.atl-aro{fill:none;stroke:var(--atl-ruta);stroke-width:3px;paint-order:stroke}
 .atl-onda{fill:var(--atl-ruta);opacity:.28}
 .atl-nombre{fill:var(--atl-tinta);paint-order:stroke;stroke:var(--atl-halo);stroke-width:3.2px;stroke-linejoin:round;font:700 12.5px/1 var(--sa-ui)}
 .atl-lugares [data-estado='aqui'] .atl-nombre{fill:var(--atl-ruta-borde);stroke:none;font-size:13.5px;font-weight:800}

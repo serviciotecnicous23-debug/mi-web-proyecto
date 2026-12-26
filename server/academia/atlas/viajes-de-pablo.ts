@@ -4,7 +4,7 @@ import type { MapaDef, PuntoCamino } from "./tipos";
 // Los caminos que se repiten, con los pasos reales: las Puertas Sirias, el rodeo de Imbros y Samotracia, el estrecho de Samos.
 const ANTIOQUIA_A_TARSO: PuntoCamino[] = ["antioquia", [36.25, 36.5], [36.28, 36.75], [36.2, 36.95], [35.75, 36.99], [35.32, 37.0], "tarso"];
 const TARSO_A_DERBE: PuntoCamino[] = [[34.75, 37.3], [34.1, 37.52], "derbe"];
-const TROAS_A_NEAPOLIS: PuntoCamino[] = ["troas", [25.85, 39.95], [25.58, 40.12], [25.38, 40.36], [25.34, 40.53], [25.0, 40.74], [24.7, 40.825], "neapolis"];
+export const TROAS_A_NEAPOLIS: PuntoCamino[] = ["troas", [25.85, 39.95], [25.58, 40.12], [25.38, 40.36], [25.34, 40.53], [25.0, 40.74], [24.7, 40.825], "neapolis"];
 const NEAPOLIS_A_TROAS: PuntoCamino[] = [...TROAS_A_NEAPOLIS].reverse();
 
 /** Los nombres de las regiones y de los mares del Mediterráneo oriental (los comparten varios mapas). */

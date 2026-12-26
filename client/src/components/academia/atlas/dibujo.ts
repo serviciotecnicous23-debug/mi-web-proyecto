@@ -1,10 +1,11 @@
 // Las cuentas del dibujo del atlas: los caminos de las costas con su detalle, las líneas suaves de las rutas, los montes
 // que caben a cada distancia y dónde va cada nombre para que no se pisen.
-import { aX, aY, type Camara, type Coordenada } from "@shared/academia-atlas";
+import { aX, aY, type Camara, type ClasePieza, type Coordenada, type PlanoVista } from "@shared/academia-atlas";
 import { CADENAS, ISLAS, LAGOS, MARES, RIOS } from "./tierra";
 
 type XY = readonly [x: number, y: number];
 const r1 = (n: number) => Math.round(n * 10) / 10;
+const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Un número fijo entre −1 y 1 para cada tramo: la misma costa se dibuja siempre igual. */
 function azar(x: number, y: number): number {
@@ -17,7 +18,7 @@ function conDetalle(ps: readonly XY[], cierra: boolean, minimo: number, fuerza: 
   const out: XY[] = [];
   const partir = (a: XY, b: XY, nivel: number) => {
     const dx = b[0] - a[0], dy = b[1] - a[1], largo = Math.hypot(dx, dy);
-    if (largo < minimo || nivel > 4) return;
+    if (largo < minimo || nivel > 4 || (largo > 400 && (dx === 0 || dy === 0))) return; // (los bordes del mapa van rectos)
     const d = azar(a[0] + b[0], a[1] - b[1]) * largo * fuerza;
     const m: XY = [(a[0] + b[0]) / 2 - (dy / largo) * d, (a[1] + b[1]) / 2 + (dx / largo) * d];
     partir(a, m, nivel + 1);
@@ -36,25 +37,26 @@ function conDetalle(ps: readonly XY[], cierra: boolean, minimo: number, fuerza: 
 const alPlano = (cs: readonly Coordenada[]): XY[] => cs.map(([a, b]) => [aX(a), aY(b)] as const);
 const aCamino = (ps: readonly XY[], cierra: boolean) => ps.map((p, i) => `${i ? "L" : "M"}${r1(p[0])} ${r1(p[1])}`).join("") + (cierra ? "Z" : "");
 
-/** Una curva suave que pasa por todos los puntos (rutas, ríos y lagos). */
-export function curva(cs: readonly Coordenada[], cierra = false): string {
-  const p = alPlano(cs), n = p.length;
+/** Una curva suave que pasa por todos los puntos (ríos, lagos, territorios, lomas). */
+function suave(p: readonly XY[], cierra: boolean): string {
+  const n = p.length;
   if (n < 2) return "";
   const en = (i: number): XY => (cierra ? p[(i + n) % n] : p[Math.max(0, Math.min(n - 1, i))]);
-  let d = `M${r1(p[0][0])} ${r1(p[0][1])}`;
+  let d = `M${r2(p[0][0])} ${r2(p[0][1])}`;
   for (let i = 0; i < (cierra ? n : n - 1); i++) {
     const a = en(i - 1), b = en(i), c = en(i + 1), e = en(i + 2);
-    d += `C${r1(b[0] + (c[0] - a[0]) / 6)} ${r1(b[1] + (c[1] - a[1]) / 6)} ${r1(c[0] - (e[0] - b[0]) / 6)} ${r1(c[1] - (e[1] - b[1]) / 6)} ${r1(c[0])} ${r1(c[1])}`;
+    d += `C${r2(b[0] + (c[0] - a[0]) / 6)} ${r2(b[1] + (c[1] - a[1]) / 6)} ${r2(c[0] - (e[0] - b[0]) / 6)} ${r2(c[1] - (e[1] - b[1]) / 6)} ${r2(c[0])} ${r2(c[1])}`;
   }
   return d + (cierra ? "Z" : "");
 }
+export const curva = (cs: readonly Coordenada[], cierra = false): string => suave(alPlano(cs), cierra);
 export const recta = (cs: readonly Coordenada[], cierra = false): string => aCamino(alPlano(cs), cierra);
 
 /** Todo lo fijo del mapa, calculado una sola vez: la tierra (el rectángulo del mundo sin los mares), las islas, los lagos y los ríos. */
 let hecho: { tierra: string; islas: string; lagos: { id: string; d: string }[]; rios: { id: string; peso: number; desde: number; d: string }[] } | null = null;
 export function lienzo() {
   if (hecho) return hecho;
-  const x0 = aX(-32), x1 = aX(66), y0 = aY(62), y1 = aY(8);
+  const x0 = aX(-42), x1 = aX(98), y0 = aY(75), y1 = aY(-20);
   const marco = `M${x0} ${r1(y0)}L${x1} ${r1(y0)}L${x1} ${r1(y1)}L${x0} ${r1(y1)}Z`;
   hecho = {
     tierra: marco + MARES.map((m) => aCamino(conDetalle(alPlano(m), true, 9, 0.13), true)).join(""),
@@ -63,6 +65,21 @@ export function lienzo() {
     rios: RIOS.map((r) => ({ id: r.id, peso: r.peso, desde: r.desde ?? 0, d: curva(r.linea) })),
   };
   return hecho;
+}
+
+const SUAVES: ReadonlySet<ClasePieza> = new Set(["loma", "valle", "arroyo", "camino", "huerto"]);
+const ABIERTAS: ReadonlySet<ClasePieza> = new Set(["valle", "arroyo", "camino", "muro", "lino", "cortina"]);
+/** Las piezas de un plano, medidas desde su primer punto y en milésimas: a esa escala, las cuentas del navegador perderían los metros. */
+export function piezasDe(plano: PlanoVista): { origen: XY; piezas: { clase: ClasePieza; d: string }[] } {
+  const [[ox, oy]] = alPlano([plano.piezas[0].linea[0]]);
+  return {
+    origen: [ox, oy],
+    piezas: plano.piezas.map((z) => {
+      const ps = alPlano(z.linea).map(([x, y]) => [(x - ox) * 1000, (y - oy) * 1000] as const);
+      const cierra = !ABIERTAS.has(z.clase);
+      return { clase: z.clase, d: SUAVES.has(z.clase) ? suave(ps, cierra) : aCamino(ps, cierra) };
+    }),
+  };
 }
 
 /** El camino de una ruta en la pantalla: suave, y con la punta de la flecha un poco después de la mitad (si hay sitio). */
@@ -190,6 +207,8 @@ export function repartir(nombres: readonly Nombre[], ancho: number, alto: number
 
 let pincel: CanvasRenderingContext2D | null | undefined;
 const anchos = new Map<string, number>();
+/** Al llegar las letras de la página, lo medido con otras ya no vale. */
+export const olvidarMedidas = () => anchos.clear();
 /** Lo que mide un texto con su letra (para repartir los nombres antes de dibujarlos). */
 export function medir(texto: string, letra: string): number {
   const clave = `${letra}|${texto}`;
@@ -205,10 +224,13 @@ export function medir(texto: string, letra: string): number {
   return ancho;
 }
 
-/** La escala: una distancia redonda que mida entre 44 y 100 pixeles. */
-export function escala(cam: Camara, latitud: number): { km: number; ancho: number } {
-  const kmPorPixel = (111.32 * Math.cos((latitud * Math.PI) / 180)) / (cam.k * 100);
-  const pasos = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
-  const km = pasos.find((p) => p / kmPorPixel >= 44) ?? 2000;
-  return { km, ancho: km / kmPorPixel };
+/** La escala: una distancia redonda que mida entre 44 y 100 pixeles, dicha en metros, en kilómetros o en codos. */
+export function escala(cam: Camara, latitud: number, unidad?: "codos"): { texto: string; ancho: number } {
+  const redonda = (pasos: readonly number[], porPixel: number) => { const n = pasos.find((p) => p / porPixel >= 44) ?? pasos[pasos.length - 1]; return { n, ancho: n / porPixel }; };
+  if (unidad === "codos") {
+    const { n, ancho } = redonda([1, 2, 5, 10, 20, 50, 100], 10 / cam.k);
+    return { texto: `${n} ${n === 1 ? "codo" : "codos"}`, ancho };
+  }
+  const { n, ancho } = redonda([50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6, 2e6], (1113.2 * Math.cos((latitud * Math.PI) / 180)) / cam.k);
+  return { texto: n < 1000 ? `${n} m` : `${(n / 1000).toLocaleString("es")} km`, ancho };
 }

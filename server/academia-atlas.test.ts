@@ -2,7 +2,7 @@
 // lección con apoyos los reciba en su sitio. (Las costas están en client/src/components/academia/atlas/tierra.ts.)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aLat, aX, aY, encuadrar, encuadreDe, kilometros, type Coordenada } from "@shared/academia-atlas";
+import { aLat, aX, aY, dentroDe as dentro, encuadrar, encuadreDe, kilometros, type Coordenada } from "@shared/academia-atlas";
 import { leccionPorId, parsearCita } from "@shared/academia";
 import { ISLAS, LAGOS, MARES, RIOS } from "../client/src/components/academia/atlas/tierra";
 import { APOYOS, apoyosDe } from "./academia/apoyos";
@@ -12,14 +12,6 @@ import { problemasDeMapa } from "./academia/atlas/validar";
 import { CONTENIDO } from "./academia/index";
 import type { LugarDef } from "./academia/atlas/tipos";
 
-const dentro = ([x, y]: Coordenada, anillo: readonly Coordenada[]): boolean => {
-  let si = false;
-  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
-    const [xi, yi] = anillo[i], [xj, yj] = anillo[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) si = !si;
-  }
-  return si;
-};
 const enElAgua = (p: Coordenada): boolean => MARES.some((m) => dentro(p, m)) && !ISLAS.some((i) => dentro(p, i));
 /** Los puntos de una línea, cada `km` más o menos. */
 function* aLoLargo(linea: readonly Coordenada[], km: number): Generator<Coordenada> {

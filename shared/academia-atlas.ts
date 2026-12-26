@@ -10,7 +10,8 @@ export type Coordenada = readonly [lon: number, lat: number];
 /** Lo que se ve: oeste, sur, este y norte, en grados. */
 export type Encuadre = readonly [oeste: number, sur: number, este: number, norte: number];
 
-export type ClaseLugar = "ciudad" | "monte" | "sitio" | "isla";
+/** «mueble»: una pieza de un plano que ya tiene su dibujo (no lleva punto encima). */
+export type ClaseLugar = "ciudad" | "monte" | "sitio" | "isla" | "mueble";
 
 export type LugarVista = {
   id: string;
@@ -24,13 +25,21 @@ export type LugarVista = {
 };
 
 /** El nombre de una región, de un pueblo o de un mar, escrito sobre el mapa. */
-export type RotuloVista = { texto: string; en: Coordenada; clase: "region" | "mar" | "pueblo"; /** Desde qué tan cerca se ve (pixeles por grado). */ desde?: number };
+export type RotuloVista = { texto: string; en: Coordenada; clase: "region" | "mar" | "pueblo"; /** Desde qué tan cerca se ve (pixeles por grado). */ desde?: number; /** La capa donde se ve (si no dice, en todas). */ capa?: string };
 
 /** Un territorio (un reino, una tribu, un imperio) o el trazo de una ciudad. */
-export type ZonaVista = { nombre: string; tono: number; anillo: Coordenada[]; en?: Coordenada; /** La capa donde se ve (si no dice, en todas). */ capa?: string };
+export type ZonaVista = { nombre: string; tono: number; anillo: Coordenada[]; /** Dónde va escrito su nombre, y cómo (si va en dos renglones). */ en?: Coordenada; rotulo?: string; /** La capa donde se ve (si no dice, en todas). */ capa?: string };
 
 /** Un trazo suelto: un camino, un muro, la frontera. */
 export type TrazoVista = { nombre?: string; clase: "camino" | "muro" | "valle"; linea: Coordenada[]; capa?: string };
+
+/**
+ * El plano de una ciudad o de un edificio (Jerusalén, el tabernáculo): sin costas ni montes, con sus propias piezas. Las de
+ * línea son «valle», «arroyo», «camino», «muro», «lino» y «cortina»; las demás se cierran y se rellenan.
+ */
+export type ClasePieza = "loma" | "valle" | "arroyo" | "camino" | "huerto" | "ciudad" | "muro" | "explanada" | "edificio" | "agua" | "suelo" | "sala" | "santisimo" | "lino" | "cortina" | "bronce" | "oro";
+export type PiezaVista = { clase: ClasePieza; linea: Coordenada[] };
+export type PlanoVista = { piezas: PiezaVista[]; /** En qué se mide (si no dice, metros y kilómetros). Con codos, un codo es una milésima de grado. */ unidad?: "codos" };
 
 /** Cómo se llega a una parada desde la anterior. */
 export type TramoVista = { linea: Coordenada[]; mar?: boolean; /** Camino tradicional o que la Biblia no detalla. */ aprox?: boolean };
@@ -45,6 +54,8 @@ export type ParadaVista = {
   depaso: string[];
   tramos: TramoVista[];
   vista?: Encuadre;
+  /** Los territorios que se encienden (por su nombre); los demás se apagan. */
+  zonas?: string[];
 };
 
 export type CapaVista = { id: string; nombre: string; resumen: string; vista: Encuadre; paradas: ParadaVista[]; /** El recorrido se dibuja con flechas; si no, las paradas son lugares sueltos. */ ruta: boolean };
@@ -60,6 +71,7 @@ export type MapaVista = {
   rotulos: RotuloVista[];
   zonas: ZonaVista[];
   trazos: TrazoVista[];
+  plano?: PlanoVista;
   capas: CapaVista[];
   /** Lo que conviene saber al leerlo (rutas tradicionales, lugares discutidos, extensiones aproximadas). */
   aviso?: string;
@@ -93,6 +105,16 @@ export function kilometros(a: Coordenada, b: Coordenada): number {
   const dLat = (b[1] - a[1]) * RAD, dLon = (b[0] - a[0]) * RAD;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Si un punto cae dentro de un territorio. */
+export function dentroDe([x, y]: Coordenada, anillo: readonly Coordenada[]): boolean {
+  let si = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi, yi] = anillo[i], [xj, yj] = anillo[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) si = !si;
+  }
+  return si;
 }
 
 /** El encuadre que abarca unas coordenadas, con aire alrededor (en parte de su tamaño) y un tamaño mínimo en grados. */

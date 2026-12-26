@@ -2,7 +2,7 @@
  * Cómo se escribe un mapa del atlas (26-dic-2026). Los lugares salen del diccionario (lugares.ts) y cada parada dice qué
  * pasó allí, en pocas palabras, con su cita. Las reglas están en validar.ts y docs/academia.md («El atlas bíblico»).
  */
-import type { ClaseLugar, Coordenada, Encuadre, RotuloVista, TrazoVista, ZonaVista } from "@shared/academia-atlas";
+import type { ClaseLugar, Coordenada, Encuadre, PlanoVista, RotuloVista, TrazoVista, ZonaVista } from "@shared/academia-atlas";
 
 export type LugarDef = {
   nombre: string;
@@ -28,6 +28,8 @@ export type ParadaDef = {
   /** Cómo se llega desde la parada anterior. */
   tramos?: TramoDef[];
   vista?: Encuadre;
+  /** Los territorios del mapa que se encienden en esta parada (por su nombre). */
+  zonas?: string[];
 };
 
 export type CapaDef = {
@@ -37,6 +39,8 @@ export type CapaDef = {
   vista: Encuadre;
   /** Falso: las paradas son lugares sueltos (no un recorrido). */
   ruta?: false;
+  /** Historia de después de la Biblia: sus paradas pueden ir sin cita (el dato está en la lección). */
+  historia?: true;
   paradas: ParadaDef[];
 };
 
@@ -51,6 +55,8 @@ export type MapaDef = {
   rotulos: RotuloVista[];
   zonas?: ZonaVista[];
   trazos?: TrazoVista[];
+  /** Es el plano de una ciudad o de un edificio, y no un mapa de la tierra. */
+  plano?: PlanoVista;
   capas: CapaDef[];
   aviso?: string;
 };
