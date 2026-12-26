@@ -1277,7 +1277,7 @@ export const PRACTICAS_N4_SISTEMATICA_3: PracticasMateria = {
               { texto: "Crecer en santidad paso a paso", grupo: 1 },
               { texto: "Pablo reconoce que todavía no lo ha alcanzado", grupo: 1 },
               { texto: "El creyente será semejante a Cristo", grupo: 2 },
-              { texto: "Lo que el creyente espera para el día en que Cristo se manifieste", grupo: 2 },
+              { texto: "Veremos a Cristo tal como él es", grupo: 2 },
             ],
             apoyo: "Ya somos santos en Cristo, y estamos llegando a serlo en la vida diaria",
             explica: "Ya fuimos santificados por la ofrenda de Cristo (posicional), proseguimos a la meta cada día (progresiva) y, cuando Cristo se manifieste, seremos semejantes a él (final).",

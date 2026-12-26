@@ -288,7 +288,7 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_2: PracticasMateria = {
             explica: "Con presupuesto, el consejo decide de antemano, con oración, cómo servirá el dinero a la misión del año; sin presupuesto, la iglesia gasta en lo que se pide primero.",
           },
           {
-            consigna: "Completa lo que enseña la lección sobre calcular los gastos y sobre las deudas.",
+            consigna: "Completa la enseñanza de Lucas 14:28 y lo que pasa al gastar de más.",
             texto: "El que edifica se sienta primero y [[calcula]] los gastos, y una iglesia que gasta más de lo que entra termina [[atada]] a sus [[deudas]].",
             distractores: ["olvida", "ajena", "ofrendas"],
             errores: {
@@ -1497,11 +1497,11 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_2: PracticasMateria = {
           {
             consigna: "¿Qué regla se cumple en cada ejemplo? Une cada uno con su regla.",
             pares: [
-              ["El consejo designa por escrito la vivienda antes de pagarla", "La asignación para vivienda"],
+              ["El consejo designa por escrito, antes de pagar, la casa del pastor", "La asignación para vivienda"],
               ["El pastor guarda el recibo del viaje y devuelve lo que sobró", "Los reembolsos de gastos"],
               ["La iglesia retiene los impuestos del conserje", "Los empleados que no son ministros"],
               ["El pastor no vota cuando el consejo aprueba su salario", "Los conflictos de interés"],
-              ["El pastor paga el SECA como trabajador por cuenta propia", "El Seguro Social del pastor"],
+              ["Paga el SECA, como trabajador por cuenta propia", "El Seguro Social del pastor"],
             ],
             apoyo: "Los reembolsos de gastos: con un plan que pida que el gasto sea del ministerio, que tenga su comprobante y que se devuelva lo que sobre, lo reembolsado no es salario",
             explica: "Designar la vivienda por escrito antes de pagarla es la regla de la asignación para vivienda; guardar el recibo y devolver lo que sobra, la de los reembolsos; retener los impuestos del conserje, la de los empleados que no son ministros; que el pastor no vote su salario, la de los conflictos de interés; y pagar el SECA por cuenta propia, la del Seguro Social del pastor.",

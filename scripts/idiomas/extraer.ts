@@ -335,7 +335,7 @@ console.log(JSON.stringify(resumen, null, 1));
 // de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
 // servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
 const DE_ACTIVIDADES =
-  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
+  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas|partes)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
 const fijos = new Set<string>();
 for (const c of Object.values(catalogos)) for (const [texto, e] of Object.entries(c)) if (e.f.some((f) => DE_ACTIVIDADES.test(f))) fijos.add(texto);
 const listaFijos = [...fijos].sort((a, b) => a.localeCompare(b, "es"));

@@ -152,7 +152,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   recuadros: "Toca una frase y después el recuadro del grupo donde va.",
   desliza: "Lleva cada frase a su lado: deslízala o toca el grupo.",
   intruso: "Tres frases van juntas y una no. Toca la que no va.",
-  atrapa: "Las frases caen: atrapa solo las del grupo que se pide.",
+  atrapa: "Toca las frases que van en la cesta y deja fuera las demás.",
   lista: "Pon los pasos en orden: arrástralos o usa las flechas.",
   escalones: "Arma la escalera: toca lo que va en cada escalón, del primero al último.",
   "donde-va": "Un paso se salió de la lista. Toca el lugar donde va.",

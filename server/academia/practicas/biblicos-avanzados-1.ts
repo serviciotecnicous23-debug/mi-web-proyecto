@@ -128,16 +128,16 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_1: PracticasMateria = {
           },
           {
             consigna: "¿Qué propósito de la carta muestra cada frase? Lleva cada frase a su grupo.",
-            grupos: ["Preparar el viaje a España", "Unir a judíos y gentiles", "Pedir oración por la ofrenda"],
+            grupos: ["Preparar su próximo viaje", "Unir a judíos y gentiles", "Pedir oración por la ofrenda"],
             frases: [
               { texto: "«cuando vaya a España, iré a vosotros»", grupo: 0 },
               { texto: "Pedir apoyo para llevar el evangelio hasta España", grupo: 0 },
               { texto: "Visitar a los creyentes de Roma camino a España", grupo: 0 },
               { texto: "Que todos tengan una misma fe y una misma alabanza", grupo: 1 },
-              { texto: "Que judíos y gentiles se reciban unos a otros en Cristo", grupo: 1 },
+              { texto: "Que se reciban unos a otros, como Cristo los recibió", grupo: 1 },
               { texto: "Llamar a todos los creyentes de Roma a la misma fe", grupo: 1 },
               { texto: "Que oren por lo que Pablo lleva a los pobres de Jerusalén", grupo: 2 },
-              { texto: "Que acompañen en oración el viaje de la ofrenda", grupo: 2 },
+              { texto: "Que su servicio sea bien recibido en Jerusalén", grupo: 2 },
             ],
             apoyo: "Unir a los creyentes judíos y gentiles en una misma fe y una misma alabanza (Romanos 15:7-9)",
             ref: "Romanos 15:7-9",
@@ -354,7 +354,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_1: PracticasMateria = {
             explica: "Habacuc vivió cuando Babilonia amenazaba a Judá. Dios le respondió que el soberbio no permanecería, «mas el justo por su fe vivirá»: el que confía en Dios tiene vida aunque todo tiemble. Pablo usa esa palabra para mostrar que la vida viene por la fe.",
           },
           {
-            consigna: "Completa qué revela el evangelio, según el tema de Romanos.",
+            consigna: "Completa el tema de Romanos: dónde se revela la justicia de Dios.",
             texto: "En el [[evangelio]] se revela la justicia de Dios: el Dios justo actúa para [[salvar]] y [[declara]] justo al que cree.",
             distractores: ["templo", "castigar", "acusa"],
             errores: {
@@ -1086,7 +1086,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_1: PracticasMateria = {
             explica: "Lutero no entendía cómo un pecador podía estar en paz ante un Dios justo; al estudiar Romanos entendió que la justicia de Dios es la que él regala por la fe, y se sintió nacido de nuevo.",
           },
           {
-            consigna: "Completa por qué el descubrimiento de Lutero estuvo en el centro de la Reforma.",
+            consigna: "Completa lo que enseña Romanos y a quién le cambió la vida en la Reforma.",
             texto: "Romanos 3:28 enseña que el hombre es justificado por la fe, sin las [[obras]] de la ley; y [[Lutero]] contó que Romanos 1:17 le abrió la [[puerta]] de la gracia.",
             distractores: ["promesas", "Calvino", "deuda"],
             errores: {

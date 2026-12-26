@@ -14,7 +14,7 @@
 // (17-dic) El repaso con el tutor (modo «tutor», ./tutor): sin portada; antes de cada actividad, la ficha del tutor (qué
 // se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
 // suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
@@ -43,7 +43,7 @@ import { ResultadoDelTutor } from "./tutor-resultado";
 import { CORREGIDA, DICHOS_TUTOR } from "@shared/academia-tutor";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
-const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
+const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "adivina", "laberinto", "carrera"]);
 /** Las que llevan su tiempo y no van contra el reloj (buscar en la sopa, escribir el crucigrama, ver caer las frases). */
 const SIN_RELOJ = new Set<Formato>(["texto", "sopa", "crucigrama", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
 /** (18-dic) Las que necesitan la pantalla: con ellas la escena de arriba es más baja. */
@@ -85,7 +85,7 @@ function esperaCallada(vista: ItemVista | null, d: Devolucion): number {
 
 // (cada forma recibe su vista ya del tipo que le toca: el `switch` elige por `formato`)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { vista: ItemVista; correccion: any }) {
+export function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { vista: ItemVista; correccion: any }) {
   const v = props.vista;
   const p = props as any;
   switch (v.formato) {
@@ -152,7 +152,7 @@ function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { vista: I
     case "ordena":
       return (
         <div data-testid="pieza-ordena">
-          <p className="font-bold text-lg mb-3">{v.consigna}</p>
+          <p className="ac-pregunta mb-4">{v.consigna}</p>
           {v.formato === "lista" && (
             <OrdenaLista items={v.pasos} correcto={props.correccion?.correcto ?? null} bloqueado={props.bloqueado} alCambiar={(orden) => props.alCambiar({ pieza: "ordena", orden })} />
           )}
@@ -180,6 +180,8 @@ const ADENTRO = new Set<string>(["relampago", "escalones", "cual-falsa", "opcion
 function consignaArriba(v: ItemVista): string | null {
   if (ADENTRO.has(v.formato)) return null;
   if ((v.pieza === "ordena" && v.formato === "lista") || v.pieza === "escenario" || v.pieza === "caso") return null;
+  // (en «¡Atrápalas!» arriba va la pregunta de la lección; lo que hay que hacer lo dice la cesta)
+  if (v.formato === "atrapa") return v.pregunta ?? v.consigna;
   return v.consigna;
 }
 
@@ -229,9 +231,9 @@ class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => 
   render() {
     if (!this.state.fallo) return this.props.children;
     return (
-      <div className="rounded-2xl border-2 border-dashed border-ac-pri/50 bg-ac-pri-suave/60 p-5 text-center" role="alert" data-testid="pieza-fallo">
-        <p className="font-bold">Esta actividad no se pudo mostrar.</p>
-        <p className="mt-1 text-sm text-ac-texto-2">Lo que ya respondiste está guardado.</p>
+      <div className="ac-tarjeta p-5 text-center" role="alert" data-testid="pieza-fallo">
+        <p className="ac-h-tarjeta">Esta actividad no se pudo mostrar.</p>
+        <p className="mt-1 text-[15px] leading-[22px] text-ac-texto-2">Lo que ya respondiste está guardado.</p>
         <button
           type="button"
           onClick={() => {
@@ -289,7 +291,7 @@ function RelojDeArriba({ inicio, parado }: { inicio: number | null; parado: bool
         <circle cx="16" cy="16" r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth="3" />
         <circle cx="16" cy="16" r={r} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - fraccion)} />
       </svg>
-      {quedan > 0 ? <span className="text-[12px] font-black tabular-nums">{quedan}</span> : <Timer className="w-4 h-4" />}
+      {quedan > 0 ? <span className="text-[13px] font-extrabold tabular-nums">{quedan}</span> : <Timer className="w-4 h-4" />}
     </span>
   );
 }
@@ -315,7 +317,7 @@ function RachaDeArriba({ seguidas }: { seguidas: number }) {
   const x = multiplicador(seguidas);
   return (
     <span
-      className={`shrink-0 h-7 px-2 rounded-full flex items-center gap-0.5 text-[13px] font-black tabular-nums ${x === 3 ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500]" : x === 2 ? "bg-ac-pri text-white" : "bg-ac-texto/10 text-ac-texto-2"}`}
+      className={`shrink-0 h-7 px-2 rounded-full flex items-center gap-0.5 text-[13px] font-extrabold tabular-nums ${x === 3 ? "bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500]" : x === 2 ? "bg-ac-pri text-white" : "bg-ac-texto/10 text-ac-texto-2"}`}
       aria-label={`Racha de ${seguidas}: tus puntos valen por ${x}`}
       data-testid="racha"
     >
@@ -348,19 +350,19 @@ function Releer({ parte, frase }: { parte: ParteLeccion; frase: string }) {
       <button
         type="button"
         onClick={() => setAbierta(true)}
-        className="mt-2 w-full min-h-11 rounded-xl border-2 border-black/15 dark:border-white/20 bg-white/40 dark:bg-black/20 px-3 py-2 text-[14px] font-bold flex items-center justify-center gap-2"
+        className="mt-2 w-full min-h-12 rounded-[14px] bg-ac-sup/75 shadow-[inset_0_0_0_1.5px_currentColor] px-3 py-2 text-[15px] leading-[21px] font-bold flex items-center justify-center gap-2"
         data-testid="releer"
       >
         <BookOpen className="w-4 h-4 shrink-0" /> Esto ya te costó antes: relee esa parte de la lección
       </button>
     );
   return (
-    <div className="mt-2 rounded-xl bg-white/70 dark:bg-black/30 px-3 py-2" data-testid="releer-parte">
-      <p className="text-[11px] font-bold uppercase tracking-wide opacity-70 flex items-center gap-1">
-        <BookOpen className="w-3.5 h-3.5" /> {parte.titulo ?? "De la lección"}
+    <div className="mt-2 rounded-[14px] bg-ac-sup/80 px-3.5 py-3" data-testid="releer-parte">
+      <p className="text-[14px] leading-[20px] font-bold flex items-center gap-1.5">
+        <BookOpen className="w-4 h-4 shrink-0" /> {parte.titulo ?? "De la lección"}
       </p>
       {parte.textos.map((t, i) => (
-        <p key={i} className="text-[14px] leading-relaxed mt-1" data-solo-fijos>
+        <p key={i} className="mt-1.5 font-ac-lectura text-[16px] leading-[25px] text-ac-texto" data-solo-fijos>
           {conFrase(t, frase)}
         </p>
       ))}
@@ -489,7 +491,7 @@ function Devolucion_({
         )}
         {d.apoyo && (
           <div className="mt-2.5 rounded-2xl bg-ac-sup/70 border border-current/15 px-3 py-2">
-            <p className="text-[11px] font-bold uppercase tracking-wide opacity-70 flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> Lo dice la lección</p>
+            <p className="text-[13px] leading-[18px] font-bold opacity-85 flex items-center gap-1.5"><BookOpen className="w-4 h-4" /> Lo dice la lección</p>
             {/* (la frase de la lección a veces es un pedazo que empieza en minúscula: la mayúscula va con el estilo,
                 así el texto queda igual y el traductor lo sigue encontrando en el catálogo) */}
             <p className="font-ac-lectura text-[16px] leading-[25px] text-ac-texto first-letter:uppercase" data-solo-fijos>
@@ -653,13 +655,28 @@ export function Reproductor({
   // las formas de jugar distintas de este intento (para la portada)
   const formas = useMemo(() => new Set(intento.items.map((i) => claveForma(i.vista))).size, [intento.items]);
 
-  // con la devolución abierta, lo primero que quedó mal se acerca a la vista (para que el alumno vea su corrección)
+  // con la devolución abierta, la corrección se acerca a la vista: las ideas de lo que escribió, lo elegido junto con lo
+  // que era (si caben los dos en lo que queda de pantalla) o, si no, lo primero que quedó mal
   useEffect(() => {
-    if (!devolucion || devolucion.bien) return;
+    if (!devolucion) return;
     const t = window.setTimeout(() => {
-      const malo = zona.current?.querySelector<HTMLElement>(".border-ac-mal-b");
-      malo?.scrollIntoView({ block: "nearest", behavior: quieto ? "auto" : "smooth" });
-    }, 350);
+      const caja = zona.current;
+      if (!caja) return;
+      const z = caja.getBoundingClientRect();
+      const lados = (de: Element[]) => de.map((x) => x.getBoundingClientRect()).reduce((s, r) => ({ top: Math.min(s.top, r.top), bottom: Math.max(s.bottom, r.bottom) }), { top: Infinity, bottom: -Infinity });
+      const ideas = caja.querySelector("[data-ver]");
+      const marcados = [...caja.querySelectorAll("[data-estado='mal'], [data-estado='cerrada'], [data-estado='bien'], [data-estado='abierta']")];
+      if (!ideas && !marcados.length) return;
+      let r = lados(ideas ? [ideas] : marcados);
+      // (no caben juntos: lo primero que quedó mal; y si todo salió bien, se queda donde está)
+      if (!ideas && r.bottom - r.top > z.height - 20) {
+        const malo = caja.querySelector("[data-estado='mal'], [data-estado='cerrada']");
+        if (!malo) return;
+        r = lados([malo]);
+      }
+      const baja = ideas || r.bottom - r.top > z.height - 20 ? r.top - z.top - 10 : r.bottom + 10 > z.bottom ? r.bottom + 10 - z.bottom : r.top - 10 < z.top ? r.top - 10 - z.top : 0;
+      if (baja) caja.scrollBy({ top: baja, behavior: quieto ? "auto" : "smooth" });
+    }, 480);
     return () => window.clearTimeout(t);
   }, [devolucion, quieto]);
 
@@ -1085,9 +1102,10 @@ export function Reproductor({
   // las brasas del fondo: pocas al empezar, más con cada acierto seguido y muchas si dominó
   const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09 + (enJuego && ultimaActividad && total > 2 ? 0.25 : 0));
   const nivelLlama = nivelDeRacha(seguidas);
-  // la escena con los personajes: en la portada más grande; en los juegos que necesitan la pantalla, más baja
+  // la escena con los personajes: en la portada más grande; en los juegos que necesitan la pantalla, más baja, y también
+  // al corregir algo que no salió (así la corrección queda a la vista encima de la hoja)
   const verEscena = !resultado && cuenta == null && !enFicha;
-  const escenaCompacta = !portada && (eligiendo || enRuleta || (!!vista && (COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza))));
+  const escenaCompacta = !portada && (eligiendo || enRuleta || (!!devolucion && !devolucion.bien) || (!!vista && (COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza))));
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
   const contenido = (
@@ -1186,7 +1204,7 @@ export function Reproductor({
               reaccion={reaccion}
               pieza={vista?.pieza ?? null}
               formato={vista?.formato ?? null}
-              tocable={!(vista && (CALLADAS.has(vista.formato) || vista.formato === "atrapa" || vista.formato === "globos"))}
+              tocable={!(vista && CALLADAS.has(vista.formato))}
               compacta={escenaCompacta}
               grande={portada}
               dichos={esTutor ? DICHOS_TUTOR : undefined}
@@ -1238,29 +1256,34 @@ export function Reproductor({
               {/* el mapa del camino: una parada por actividad, con su forma de jugar, hasta la llama de la meta
                   (en «Abre las cajas» no: lo que hay en cada caja es sorpresa) */}
               {modalidad !== "cajas" && total > 1 && (
-                <div className="mt-4 -mx-4 px-4 overflow-x-auto [scrollbar-width:none]" data-testid="mapa-camino">
-                  <ol className="w-max mx-auto flex items-center py-1.5" aria-label="El camino de esta práctica">
+                <div className="mt-4 [container-type:inline-size]" data-testid="mapa-camino">
+                  {/* (cabe entero en cualquier teléfono: las paradas se achican y, si son muchas, van en dos filas) */}
+                  <ol
+                    className="flex flex-wrap items-center justify-center gap-y-2 py-1"
+                    aria-label="El camino de esta práctica"
+                    style={{ "--lado": `min(36px, calc((100cqi - ${total > 9 ? 0 : 52}px) / ${total > 9 ? Math.ceil((total + 1) / 2) : total} - 8px))` } as CSSProperties}
+                  >
                     {intento.items.map((it, k) => {
                       const Icono = iconoForma(it.vista);
                       return (
                         <li key={k} className="flex items-center">
-                          {k > 0 && <motion.span className="w-3 h-0.5 rounded-full bg-ac-borde-f origin-left" initial={quieto ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.12 + k * 0.05 }} aria-hidden />}
+                          {k > 0 && <motion.span className="w-2 h-0.5 rounded-full bg-ac-borde-f origin-left" initial={quieto ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.12 + k * 0.05 }} aria-hidden />}
                           <motion.span
                             initial={quieto ? false : { scale: 0, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ type: "spring", stiffness: 420, damping: 17, delay: 0.15 + k * 0.05 }}
-                            className="w-9 h-9 rounded-full bg-ac-pri-suave text-ac-pri-texto ring-1 ring-ac-borde-f flex items-center justify-center"
+                            className="w-[var(--lado)] h-[var(--lado)] rounded-full bg-ac-pri-suave text-ac-pri-texto ring-1 ring-ac-borde-f flex items-center justify-center"
                             role="img"
                             aria-label={nombreForma(it.vista)}
                             title={nombreForma(it.vista)}
                           >
-                            <Icono className="w-4 h-4" />
+                            <Icono className="w-[46%] h-[46%]" />
                           </motion.span>
                         </li>
                       );
                     })}
                     <li className="flex items-center">
-                      <span className="w-3 h-0.5 rounded-full bg-ac-borde-f" aria-hidden />
+                      <span className="w-2 h-0.5 rounded-full bg-ac-borde-f" aria-hidden />
                       <motion.span
                         initial={quieto ? false : { scale: 0, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -1282,15 +1305,6 @@ export function Reproductor({
                   {modalidad === "concurso" ? <EscaleraDePremios total={total} escalon={0} /> : modalidad === "escape" ? <Candado intentoId={intento.id} total={total} encendidas={0} /> : null}
                 </TarjetaModalidad>
               )}
-              <button
-                type="button"
-                onClick={(e) => empezar(e.currentTarget)}
-                disabled={cuenta != null}
-                className="ac-btn mt-6 w-full max-w-sm text-[17px]"
-                data-testid="empezar-portada"
-              >
-                <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
-              </button>
               {/* (18-dic) con quién practica: uno de los animales, o sin compañero (la llama siempre está) */}
               {!esTutor && (
                 <ElegirCompanero
@@ -1361,7 +1375,7 @@ export function Reproductor({
                   <button
                     type="button"
                     onClick={() => setAyuda("ver")}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-full bg-ac-pri-suave text-ac-pri-texto  pl-2 pr-1.5 py-0.5 text-xs font-bold hover:bg-ac-pri-suave"
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-ac-pri-suave text-ac-pri-texto pl-2.5 pr-2 h-8 text-[13px] font-bold"
                     aria-label={`${nombreForma(vista)}: ver cómo se juega`}
                     data-testid="forma"
                   >
@@ -1374,7 +1388,7 @@ export function Reproductor({
                 </div>
                 {claveDesafio && (
                   <p
-                    className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${claveDesafio === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-pri-suave text-ac-pri-texto "}`}
+                    className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] leading-[18px] font-bold ${claveDesafio === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-pri-suave text-ac-pri-texto "}`}
                     data-testid="desafio-actividad"
                   >
                     <ShipWheel className="w-3.5 h-3.5 shrink-0" /> {claveDesafio === "oro" ? DESAFIOS.oro.breve : `Desafío: ${DESAFIOS[claveDesafio].breve}`}
@@ -1388,11 +1402,11 @@ export function Reproductor({
                 {intento.pistas && !devolucion && (
                   <div className="mb-3">
                     {pista ? (
-                      <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-ac-pri/60 bg-ac-pri-suave  px-3 py-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-ac-pri-texto  flex items-center gap-1">
-                          <Lightbulb className="w-3.5 h-3.5" /> {esTutor ? "La ayuda de tu tutor: lo dice la lección" : "Pista: lo dice la lección"}
+                      <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-ac-pri-suave px-3.5 py-2.5">
+                        <p className="text-[13px] leading-[18px] font-bold text-ac-pri-texto flex items-center gap-1.5">
+                          <Lightbulb className="w-4 h-4" /> {esTutor ? "La ayuda de tu tutor: lo dice la lección" : "Pista: lo dice la lección"}
                         </p>
-                        <p className="text-[14px] italic leading-snug" data-solo-fijos>
+                        <p className="mt-0.5 font-ac-lectura text-[16px] leading-[25px] first-letter:uppercase" data-solo-fijos>
                           {pista}
                         </p>
                       </motion.div>
@@ -1464,7 +1478,22 @@ export function Reproductor({
 
       {/* abajo: comprobar o la devolución */}
       <AnimatePresence initial={false}>
-        {devolucion && callada ? null : devolucion ? (
+        {portada && !resultado ? (
+          // (26-dic) «Empezar» va abajo, donde después están «Comprobar» y «Continuar»: siempre a la vista
+          <div key="e" className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="max-w-xl mx-auto">
+              <button
+                type="button"
+                onClick={(e) => empezar(e.currentTarget)}
+                disabled={cuenta != null}
+                className="ac-btn w-full min-h-[56px] text-[17px]"
+                data-testid="empezar-portada"
+              >
+                <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
+              </button>
+            </div>
+          </div>
+        ) : devolucion && callada ? null : devolucion ? (
           <Devolucion_
             key="d"
             d={devolucion}
@@ -1501,7 +1530,7 @@ export function Reproductor({
             initial={{ opacity: 0, scale: 0.6, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: -20 }}
-            className="pointer-events-none fixed left-1/2 top-24 -translate-x-1/2 z-[80] rounded-full bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-5 py-2 font-black text-lg shadow-xl flex items-center gap-2 whitespace-nowrap"
+            className="pointer-events-none fixed left-1/2 top-24 -translate-x-1/2 z-[80] rounded-full bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-5 py-2 font-extrabold text-lg shadow-xl flex items-center gap-2 whitespace-nowrap"
             aria-live="polite"
           >
             <Flame className="w-5 h-5" fill="currentColor" /> {festejo}
@@ -1525,7 +1554,7 @@ export function Reproductor({
             <span className="rounded-3xl bg-[linear-gradient(135deg,#ffda70,#ff8a24,#de431d)] text-[#3a1500] px-7 py-3.5 shadow-[0_18px_50px_-10px_rgba(222,67,29,0.6)] flex items-center gap-2.5">
               <LlamaViva nivel={3} className="w-9 h-9" />
               <span className="text-left leading-tight">
-                <span className="block text-[28px] font-black">¡La última!</span>
+                <span className="block font-ac-titulo text-[28px] font-extrabold">¡La última!</span>
                 <span className="block text-sm font-semibold opacity-85">Termina con todo</span>
               </span>
             </span>
@@ -1571,7 +1600,7 @@ export function Reproductor({
                   animate={{ scale: 1, opacity: 1 }}
                   exit={quieto ? { opacity: 0 } : { scale: 0.4, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 320, damping: 20 }}
-                  className="text-[110px] font-black leading-none tabular-nums bg-gradient-to-b from-[#ff8a24] to-[#de431d] bg-clip-text text-transparent"
+                  className="font-ac-titulo text-[110px] font-extrabold leading-none tabular-nums bg-gradient-to-b from-[#ff8a24] to-[#de431d] bg-clip-text text-transparent"
                   aria-live="assertive"
                 >
                   {cuenta > 0 ? cuenta : "¡Ya!"}

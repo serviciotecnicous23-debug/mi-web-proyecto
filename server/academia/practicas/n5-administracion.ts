@@ -91,13 +91,13 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
               { texto: "Hace fácil participar, servir y crecer", grupo: 0 },
               { texto: "Todos saben cómo se decide y cómo se usa el dinero", grupo: 0 },
               { texto: "Sus reglas existen para servir a la obra", grupo: 0 },
-              { texto: "Sirve a la misión: hacer discípulos y servir al prójimo", grupo: 0 },
+              { texto: "Ayuda a la misión y cuida a las personas", grupo: 0 },
               { texto: "Pone reglas que le ponen trabas a la obra", grupo: 1 },
-              { texto: "Controla por controlar", grupo: 1 },
+              { texto: "Quiere mandar en todo, sin ayudar", grupo: 1 },
               { texto: "Hace difícil participar y servir", grupo: 1 },
             ],
             apoyo: "No controla por controlar: las reglas existen para servir, no para ponerle trabas a la obra",
-            explica: "Una administración que sirve sirve a la misión y a las personas, es transparente y no controla por controlar: sus reglas existen para servir, no para ponerle trabas a la obra.",
+            explica: "Una buena administración sirve a la misión y a las personas, es transparente y no controla por controlar: sus reglas existen para servir, no para ponerle trabas a la obra.",
           },
           {
             consigna: "En un ministerio, ¿cada decisión muestra una administración que sirve o una que solo controla? Lleva cada frase a su grupo.",
@@ -524,7 +524,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
               { texto: "Protegen al rebaño", grupo: 0 },
               { texto: "Atienden necesidades, como en Hechos 6", grupo: 1 },
               { texto: "Atienden a las viudas, como los siete de Hechos 6", grupo: 1 },
-              { texto: "Sirven para que los apóstoles sigan en la oración y la palabra", grupo: 1 },
+              { texto: "Ayudan para que otros sigan en la oración y la palabra", grupo: 1 },
             ],
             apoyo: "Desde muy temprano hubo dos clases de servicio reconocido: los que guían y los que sirven en lo práctico",
             ref: "Filipenses 1:1",
@@ -538,7 +538,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
               { texto: "Tomar decisiones para cuidar a la iglesia", grupo: 0 },
               { texto: "Proteger al rebaño de la iglesia", grupo: 0 },
               { texto: "Atender a las viudas que necesitan ayuda", grupo: 1 },
-              { texto: "Encargarse de lo práctico, como en Hechos 6", grupo: 1 },
+              { texto: "Repartir la ayuda de cada día, como en Hechos 6", grupo: 1 },
               { texto: "Atender una necesidad para que otros sigan en la palabra", grupo: 1 },
             ],
             apoyo: "Los ancianos enseñan, cuidan, deciden y protegen al rebaño, y los diáconos atienden necesidades como en Hechos 6",
@@ -553,7 +553,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que Pablo pide a los diáconos.",
+            consigna: "Completa lo que pide Pablo en 1 Timoteo 3:8-10.",
             texto: "Pablo pide que los [[diáconos]] sean [[honestos]], sin doblez, y que sean sometidos a [[prueba]] primero.",
             distractores: ["visitantes", "famosos", "presión"],
             errores: {
@@ -816,7 +816,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo se cuentan y se guardan las ofrendas.",
+            consigna: "Completa los pasos para cuidar bien las ofrendas.",
             texto: "Al menos dos personas que no son parientes [[cuentan]] la ofrenda y [[firman]] el registro, y el dinero se [[deposita]] pronto en la cuenta de la iglesia.",
             distractores: ["esconden", "rompen", "gasta"],
             errores: {
@@ -1123,7 +1123,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
             pares: [
               ["Nadie sabía la fecha del retiro", "Un calendario anual conocido por todos"],
               ["Faltan voluntarios para el campamento", "Invitarlos personalmente y prepararlos para su tarea"],
-              ["La reunión se fue en charlas sin orden", "Una agenda para la reunión"],
+              ["El consejo se fue en charlas sin orden", "Una agenda para la reunión"],
               ["Nadie recuerda quién iba a hacer qué", "Un acta: qué se decidió, quién lo hará y para cuándo"],
             ],
             apoyo: "Un calendario anual de la iglesia, conocido por todos y con tiempo para preparar cada actividad",
@@ -1249,7 +1249,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
             explica: "Lo que no se comunica, no existe para la iglesia: los anuncios son claros y a tiempo, por los medios que la gente usa, y las decisiones importantes se explican con sus razones.",
           },
           {
-            consigna: "Completa lo que enseña la lección sobre comunicar lo que se decide.",
+            consigna: "Completa cómo se informa a la congregación.",
             texto: "Lo que la iglesia [[decide]] se comunica con [[claridad]], y los anuncios llegan a [[tiempo]] por los medios que la gente usa.",
             distractores: ["olvida", "enojo", "medias"],
             errores: {

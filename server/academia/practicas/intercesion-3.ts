@@ -659,7 +659,7 @@ export const PRACTICAS_INTERCESION_3: PracticasMateria = {
             explica: "En Antioquía, la iglesia ayunaba mientras servía al Señor, y el Espíritu Santo habló: «Apartadme a Bernabé y a Saulo para la obra a que los he llamado». Antes de enviarlos, volvieron a ayunar y a orar.",
           },
           {
-            consigna: "Completa cómo se establecían los líderes de las iglesias nuevas.",
+            consigna: "Completa lo que se hacía en las iglesias nuevas, según Hechos 14:23.",
             texto: "Al establecer [[líderes]] en las iglesias nuevas, la iglesia oraba con [[ayunos]] y los encomendaba al [[Señor]].",
             distractores: ["enemigos", "bromas", "olvido"],
             errores: {
@@ -1189,7 +1189,7 @@ export const PRACTICAS_INTERCESION_3: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo se empieza un ayuno con propósito.",
+            consigna: "Completa cómo se prepara un ayuno.",
             texto: "Antes de ayunar, define el [[propósito]]: por qué vas a ayunar y por quién vas a [[orar]]; y empieza con [[poco]], una comida o un día.",
             distractores: ["menú", "pelear", "mucho"],
             errores: {

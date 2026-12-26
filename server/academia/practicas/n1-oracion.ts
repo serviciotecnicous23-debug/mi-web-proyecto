@@ -91,7 +91,7 @@ export const PRACTICAS_N1_ORACION: PracticasMateria = {
           },
           {
             consigna: "Jesús corrigió dos errores. ¿Cuál es cada ejemplo? Lleva cada frase a su recuadro.",
-            grupos: ["Orar para que otros te vean", "Creer que Dios oye por hablar mucho"],
+            grupos: ["El error de los hipócritas", "El error de los gentiles"],
             frases: [
               { texto: "Orar en las esquinas para que la gente te vea", grupo: 0, explica: "Así oraban los hipócritas, para ganar fama." },
               { texto: "Orar delante de todos para ganar fama", grupo: 0 },
@@ -292,7 +292,7 @@ export const PRACTICAS_N1_ORACION: PracticasMateria = {
           {
             consigna: "Une cada parte del Padre Nuestro con lo que enseña.",
             pares: [
-              ["Padre nuestro que estás en los cielos", "Nos acercamos a un Padre que nos ama y que es grande"],
+              ["Padre nuestro que estás en los cielos", "Nos acercamos con confianza a quien nos ama y es grande"],
               ["Santificado sea tu nombre", "Pedimos que Dios sea honrado como santo"],
               ["Venga tu reino", "Anhelamos que Dios reine en los corazones y en el mundo"],
               ["Hágase tu voluntad", "Rendimos nuestros planes a lo que Dios quiere"],
@@ -514,12 +514,12 @@ export const PRACTICAS_N1_ORACION: PracticasMateria = {
             explica: "Tener fe es confiar en Dios: Él oye, puede y responde de la mejor manera, conforme a su voluntad.",
           },
           {
-            consigna: "Completa las frases sobre la fe y la voluntad de Dios.",
-            texto: "La fe es [[confianza]] en Dios, no una fuerza para obligarlo. Jesús dice que tengamos fe en [[Dios]]. Si pedimos [[conforme]] a su voluntad, Él nos oye.",
-            distractores: ["presión", "nosotros", "contrario"],
+            consigna: "Completa qué es la fe y qué pasa si pedimos lo que Dios quiere.",
+            texto: "La fe es [[confianza]] en Dios, no una fuerza para obligarlo. Si pedimos [[conforme]] a su voluntad, Él nos [[oye]].",
+            distractores: ["presión", "ignora", "contrario"],
             errores: {
               presión: "La fe no es una fuerza para presionar u obligar a Dios: es confianza en Él.",
-              nosotros: "Jesús dice que tengamos fe en Dios: la fe es confianza en Él.",
+              ignora: "Dios no nos ignora: si pedimos conforme a su voluntad, Él nos oye.",
               contrario: "Dios nos oye cuando pedimos conforme a su voluntad.",
             },
             apoyo: "Y la fe se apoya en su voluntad: si pedimos conforme a ella, Él nos oye",

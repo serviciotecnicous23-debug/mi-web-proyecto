@@ -421,7 +421,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo nació la Biblia en español de la que viene la Reina-Valera.",
+            consigna: "Completa quiénes nos dieron la Biblia en español y qué hizo cada uno.",
             texto: "En España, Casiodoro de [[Reina]] publicó en 1569 la Biblia del Oso, y Cipriano de [[Valera]] la [[revisó]] en 1602.",
             distractores: ["Tyndale", "Calvino", "quemó"],
             errores: {
@@ -434,7 +434,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
             explica: "Casiodoro de Reina publicó en 1569 la primera Biblia completa traducida al español de los idiomas originales, la Biblia del Oso; Cipriano de Valera la revisó en 1602, y de esa obra viene la Reina-Valera.",
           },
           {
-            consigna: "Completa lo que hizo William Tyndale en Inglaterra.",
+            consigna: "Completa quién tradujo el Nuevo Testamento en 1526, a qué idioma y cómo murió.",
             texto: "William [[Tyndale]] tradujo el Nuevo Testamento al [[inglés]] en 1526, y en 1536 murió [[ejecutado]].",
             distractores: ["Calvino", "latín", "anciano"],
             errores: {
@@ -747,7 +747,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué pasó en el Gran Despertar.",
+            consigna: "Completa lo que pasó en América desde la década de 1730.",
             texto: "Desde la década de 1730 hubo un gran [[despertar]] espiritual en las colonias [[inglesas]] de América, donde Jonathan [[Edwards]] predicaba con profundidad.",
             distractores: ["silencio", "españolas", "Wesley"],
             errores: {
@@ -928,7 +928,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
               { texto: "Evangelistas como Finney y Moody", grupo: 0 },
               { texto: "Campamentos de oración y predicación", grupo: 0 },
               { texto: "Multitudes llamadas a la conversión", grupo: 0 },
-              { texto: "Un movimiento nacido del metodismo", grupo: 1 },
+              { texto: "Nació del metodismo", grupo: 1 },
               { texto: "Consagración y poder después de la conversión", grupo: 1 },
               { texto: "Oración por un nuevo derramamiento del Espíritu", grupo: 1 },
             ],
@@ -1049,7 +1049,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo comenzó el avivamiento de la calle Azusa.",
+            consigna: "Completa quién dirigió el avivamiento de Los Ángeles en 1906 y dónde.",
             texto: "En 1906, William J. [[Seymour]], un predicador afroamericano, hijo de antiguos [[esclavos]], dirigió en la calle [[Azusa]] de Los Ángeles un avivamiento que duró unos tres años.",
             distractores: ["Parham", "reyes", "Topeka"],
             errores: {
@@ -1062,7 +1062,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
             explica: "En 1906, William J. Seymour, un predicador afroamericano, hijo de antiguos esclavos, dirigió en la calle Azusa de Los Ángeles un avivamiento que duró unos tres años.",
           },
           {
-            consigna: "Completa cómo comenzó el movimiento pentecostal en Topeka.",
+            consigna: "Completa lo que pasó el 1 de enero de 1901 en una escuela bíblica de Kansas.",
             texto: "El 1 de enero de 1901, en una escuela bíblica de [[Topeka]], Kansas, dirigida por Charles [[Parham]], una estudiante, Agnes [[Ozman]], habló en lenguas mientras oraban por ella.",
             distractores: ["Azusa", "Seymour", "Semple"],
             errores: {
@@ -1331,7 +1331,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
             explica: "Con la independencia llegaron colportores y misioneros. Uno de los primeros fue el escocés Diego Thomson, que hacia 1820 repartió Biblias y promovió escuelas en varios países de América del Sur.",
           },
           {
-            consigna: "Completa qué fe llegó a América durante la colonia.",
+            consigna: "Completa qué fe llegó primero a América y en qué época.",
             texto: "Durante la [[colonia]], la fe que llegó a América fue la [[católica]], y los protestantes casi no podían entrar.",
             distractores: ["independencia", "protestante"],
             errores: {

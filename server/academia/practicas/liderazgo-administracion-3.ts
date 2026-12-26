@@ -1579,7 +1579,7 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_3: PracticasMateria = {
             explica: "La Biblia manda sujetarse a las autoridades, estar dispuestos a toda buena obra y ver el mal a tiempo: por eso la iglesia cumple las leyes que tocan a sus voluntarios.",
           },
           {
-            consigna: "Completa por qué la iglesia conoce las leyes que tocan a sus voluntarios.",
+            consigna: "Completa qué debe conocer la iglesia sobre sus voluntarios y para qué.",
             texto: "Los voluntarios sirven por [[amor]], pero también están bajo las [[leyes]] del país, y conocerlas ayuda a la iglesia a [[proteger]] a los que sirven.",
             distractores: ["fuerza", "modas", "castigar"],
             errores: {

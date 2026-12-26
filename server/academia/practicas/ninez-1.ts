@@ -251,7 +251,7 @@ export const PRACTICAS_NINEZ_1: PracticasMateria = {
               { texto: "Enseñar a los niños a amar a Dios con palabras de su edad", grupo: 0 },
               { texto: "Mostrar a los niños cómo seguir a Jesús en lo que hacen", grupo: 0 },
               { texto: "Poner una película para que no molesten en el culto", grupo: 1 },
-              { texto: "Cuidar a los niños durante el culto, y nada más", grupo: 1 },
+              { texto: "Tenerlos en una sala mientras dura el culto, y nada más", grupo: 1 },
               { texto: "Dejar a los niños jugar toda la hora para que no se aburran", grupo: 1 },
             ],
             apoyo: "Es ayudar a los niños a conocer a Dios, a amarlo y a seguir a Jesús, según su edad",

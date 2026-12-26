@@ -114,7 +114,7 @@ export const PRACTICAS_ALABANZA_1: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Es alabar o es adorar, como los distingue la lección? Lleva cada frase a su grupo.",
-            grupos: ["Alabar: celebrar a Dios", "Adorar: rendirse ante él"],
+            grupos: ["Alabar", "Adorar"],
             frases: [
               { texto: "Celebrar a Dios por lo que es", grupo: 0 },
               { texto: "Celebrar a Dios por lo que hace", grupo: 0 },
@@ -1567,7 +1567,7 @@ export const PRACTICAS_ALABANZA_1: PracticasMateria = {
             consigna: "¿Dónde adora a Dios cada persona con sus actos? Une cada ejemplo con su lugar.",
             pares: [
               ["Atiende con amor a su esposa y a sus hijos", "En la casa"],
-              ["Entrega su trabajo bien hecho, aunque nadie lo revise", "En el trabajo"],
+              ["Entrega bien hecho lo que le pidieron, aunque nadie lo revise", "En el trabajo"],
               ["Defiende al vecino al que le hacen una injusticia", "Con el prójimo"],
               ["Da de su sueldo con generosidad al necesitado", "Con el dinero"],
             ],
@@ -1583,7 +1583,7 @@ export const PRACTICAS_ALABANZA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña Romanos 12 sobre la adoración.",
+            consigna: "Completa lo que enseña Romanos 12 sobre la vida de todos los días.",
             texto: "Toda la vida es [[adoración]]: lo que hacemos con el [[cuerpo]] y con el [[tiempo]], y aun lo más sencillo.",
             distractores: ["rutina", "pasado", "domingo"],
             errores: {

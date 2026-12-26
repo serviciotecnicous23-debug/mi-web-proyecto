@@ -231,7 +231,7 @@ export const PRACTICAS_N4_SISTEMATICA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué la salvación necesita un Cristo que sea Dios.",
+            consigna: "Completa por qué la salvación depende de quién es Cristo.",
             texto: "Solo [[Dios]] puede salvar, y solo un sacrificio de valor [[infinito]] puede pagar por los [[pecados]] del mundo.",
             distractores: ["Abraham", "limitado", "méritos"],
             errores: {
@@ -583,7 +583,7 @@ export const PRACTICAS_N4_SISTEMATICA_2: PracticasMateria = {
             explica: "Pablo lo resume: al que no conoció pecado, por nosotros lo hizo pecado, para que fuésemos hechos justicia de Dios en él. Cristo murió en nuestro lugar.",
           },
           {
-            consigna: "Completa por qué a la obra de la cruz no le falta nada.",
+            consigna: "¿Por qué no hace falta otro sacrificio después de la cruz? Llena cada espacio.",
             texto: "La obra de la cruz está [[completa]]: Cristo entró una vez para [[siempre]] en el Lugar Santísimo y obtuvo eterna [[redención]].",
             distractores: ["pendiente", "empezar", "condena"],
             errores: {

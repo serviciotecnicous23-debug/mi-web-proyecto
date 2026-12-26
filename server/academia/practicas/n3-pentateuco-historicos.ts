@@ -98,7 +98,7 @@ export const PRACTICAS_N3_PENTATEUCO_HISTORICOS: PracticasMateria = {
             explica: "Por haber sido creado a imagen de Dios, el ser humano tiene dignidad, puede relacionarse con Dios y tiene la tarea de cuidar y administrar la creación.",
           },
           {
-            consigna: "Completa lo que enseña Génesis sobre la caída y la gracia.",
+            consigna: "Completa lo que se perdió en la caída y lo que Dios hizo enseguida.",
             texto: "La caída rompió la [[relación]] con Dios, con el prójimo y con la creación. Pero la [[gracia]] aparece desde el principio: Dios [[buscó]] a Adán y vistió a la pareja.",
             distractores: ["promesa", "ley", "olvidó"],
             errores: {

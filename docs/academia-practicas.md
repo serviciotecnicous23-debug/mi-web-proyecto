@@ -100,7 +100,7 @@ están en docs/academia-practicas-comparativa.md, y el código en `client/src/co
 | `tarjetas` | Relámpago: la pregunta de cada tarjeta con su respuesta y dos de otras tarjetas (no entra en la que cuenta) | Nivel 1 |
 | `completa` | Completa la idea (banco de palabras), Elige la palabra (dos por hueco), Escríbela (con la primera letra y cuántas letras; solo en el reto), Anagrama (las letras de cada palabra revueltas, de a una), Sopa de letras (con las palabras que no van escondidas también), Crucigrama (la frase arriba con el número de cada palabra), Arma la frase (una oración en trozos revueltos), Adivina la palabra (letra por letra, con la lámpara de aceite) | Nivel 1 |
 | `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Memoria (cartas boca abajo que se destapan de a dos), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
-| `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (las frases caen y se atrapan las del grupo que se pide; también de una lista, sin prisa) | Nivel 1 |
+| `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (una cesta con el nombre del grupo: se tocan las que van en ella y se dejan fuera las demás) | Nivel 1 |
 | `ordena` | Ordena (arrastrar), Escalones (qué va en cada escalón), ¿Dónde va? (un paso salió de la lista: se toca su lugar) | Nivel 1 |
 | `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Laberinto (en cada cruce, dos puertas: una verdad y un error) | Nivel 1 |
 | `error` | Encuentra el error, Detective (las frases seguidas, como un texto) | Nivel 1 |
@@ -138,9 +138,11 @@ Cuándo se puede cada una:
 - **Memoria** (`relaciona`): de 3 a 5 parejas con todos los textos distintos. Cada volteo es un paso (sin el panel de
   la devolución entre volteos); se perdonan los primeros errores (una vez y media las parejas) y después cada uno resta
   0,1, nunca por debajo de 0,5 (`notaMemoria`).
-- **¡Atrápalas!** (`clasifica`): el grupo con más frases (2 o más, y 2 o más de los otros grupos), hasta 8 frases. Cada
-  frase cae de 4 a 7 segundos según su largo; vale la parte de frases bien decididas (atrapada o dejada pasar). Con el
-  movimiento reducido del teléfono, o si el alumno lo prefiere, se eligen de una lista.
+- **¡Atrápalas!** (`clasifica`): el grupo con más frases (2 o más, y 2 o más de los otros grupos), hasta 8 frases. Desde
+  el 26-dic-2026 las frases **ya no caen**: había que leer con prisa, y quien pedía «sin prisa» veía una simple lista de
+  casillas (otra actividad). Ahora es una sola para todos: arriba, la cesta con el nombre del grupo; abajo, las frases.
+  La que se toca vuela a la cesta y, si se toca allí, vuelve. Al corregir, cada frase dice si iba o no. Vale lo mismo
+  que antes: la parte de frases bien decididas (en la cesta o fuera de ella).
 
 - **Adivina la palabra** (`completa`, el ahorcado del catálogo con una lámpara de aceite: nada de horca en la academia):
   se adivina UNA de las palabras que faltan (una sola palabra de 4 a 12 letras; las otras se muestran puestas en la
@@ -216,6 +218,10 @@ El modelo es `server/academia/practicas/n1-salvacion.ts` y el formato exacto, `s
    objetivos). La prueba busca que esté; el alumno la ve al corregir («Lo dice la lección»).
 5. Nada que la lección no diga. Las comillas « » solo para la RV1960 al pie de la letra.
 6. **Que se entienda en todas sus formas** (lo que aprendimos al revisar el Nivel 1):
+   - **Nada en la pantalla regala la respuesta** (26-dic: se corrigieron 128 consignas y unos 200 textos). La consigna no
+     dice la palabra que falta en `completa`, y ninguna frase repite la palabra que da nombre a su grupo o a su pareja:
+     con «Deben dinero en todas partes y ya no duermen» el alumno piensa; con «Las deudas ya no los dejan dormir», bajo
+     «La pérdida del trabajo y las deudas», solo empareja palabras iguales.
    - `consigna` en cada versión, con el criterio primero y como pregunta: «¿Es ayuno bíblico o no lo es? Lleva cada
      frase a su grupo.» (Desliza y ¿Cuál no va? toman solo la pregunta). Di «grupo», no «recuadro».
    - Los nombres de los grupos se entienden solos («Así se ayuna» / «Así no se ayuna»), y cada frase va en uno solo.

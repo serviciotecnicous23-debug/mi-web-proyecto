@@ -1535,7 +1535,7 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
       c = {
         puntaje: bien / frases.length,
         correccion: { pieza: "clasifica", formato: "atrapa", deGrupo, atrapadas },
-        explica: [bien < frases.length ? `Las del grupo ${v.grupos[r.grupo]} eran: ${del.map((x: string) => x.replace(/[.]+$/, "")).join("; ")}.` : "", v.explica].filter(Boolean).join(" "),
+        explica: [bien < frases.length ? `Iban en la cesta: ${del.map((x: string) => x.replace(/[.]+$/, "")).join("; ")}.` : "", v.explica].filter(Boolean).join(" "),
         apoyo: v.apoyo,
         ref: v.ref ?? null,
       };

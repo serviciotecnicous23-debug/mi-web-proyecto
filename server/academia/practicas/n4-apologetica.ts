@@ -324,7 +324,7 @@ export const PRACTICAS_N4_APOLOGETICA: PracticasMateria = {
             grupos: ["El argumento del comienzo", "El argumento del diseño", "El argumento moral"],
             frases: [
               { texto: "Lo que comienza a existir tiene una causa", grupo: 0 },
-              { texto: "La ciencia habla de un comienzo del universo", grupo: 0 },
+              { texto: "La ciencia habla de un universo que no existió siempre", grupo: 0 },
               { texto: "Se necesita una causa fuera del tiempo y del espacio", grupo: 0 },
               { texto: "Leyes estables y medidas exactas", grupo: 1 },
               { texto: "La información compleja del ADN", grupo: 1 },
@@ -344,7 +344,7 @@ export const PRACTICAS_N4_APOLOGETICA: PracticasMateria = {
               { texto: "Las medidas exactas que permiten la vida", grupo: 1 },
               { texto: "El orden y la precisión del universo", grupo: 1 },
               { texto: "Las leyes estables del mundo", grupo: 1 },
-              { texto: "La ley moral que todos reconocen", grupo: 2 },
+              { texto: "La ley que todos reconocen, aunque no la cumplan", grupo: 2 },
               { texto: "La conciencia que da testimonio", grupo: 2 },
               { texto: "Saber que torturar a un niño está mal", grupo: 2 },
             ],
@@ -962,7 +962,7 @@ export const PRACTICAS_N4_APOLOGETICA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué no se sostiene la idea del desmayo.",
+            consigna: "Completa una idea contra la resurrección y por qué no se sostiene.",
             texto: "Se ha dicho que Jesús solo se [[desmayó]], pero los soldados [[romanos]] sabían [[matar]].",
             distractores: ["escondió", "griegos", "curar"],
             errores: {
@@ -974,7 +974,7 @@ export const PRACTICAS_N4_APOLOGETICA: PracticasMateria = {
             explica: "Se ha dicho que Jesús solo se desmayó, pero los soldados romanos sabían matar, y un hombre medio muerto no convence a nadie de que venció a la muerte.",
           },
           {
-            consigna: "Completa cuál es la explicación que da cuenta de todos los hechos.",
+            consigna: "Completa cuál es la mejor explicación de lo que pasó con Jesús.",
             texto: "La explicación que da cuenta de todos los [[hechos]] es la de los [[testigos]]: Dios [[levantó]] a Jesús de los muertos.",
             distractores: ["mitos", "soldados", "olvidó"],
             errores: {
@@ -1109,7 +1109,7 @@ export const PRACTICAS_N4_APOLOGETICA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa la respuesta de la cruz al mal.",
+            consigna: "Completa cómo respondió Dios al problema del mal.",
             texto: "En la [[cruz]], el Hijo de Dios [[cargó]] el mal sobre sí y lo [[venció]] con su resurrección.",
             distractores: ["teoría", "olvidó", "ocultó"],
             errores: {

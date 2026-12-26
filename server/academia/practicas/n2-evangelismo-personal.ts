@@ -794,10 +794,10 @@ export const PRACTICAS_N2_EVANGELISMO_PERSONAL: PracticasMateria = {
           },
           {
             consigna: "Completa por qué no hace falta saberlo todo.",
-            texto: "Una pregunta sincera merece una respuesta [[sincera]], aunque sea un no lo sé. No hace falta inventar: la [[humildad]] abre más [[puertas]] que una respuesta inventada.",
-            distractores: ["rápida", "arrogancia", "discusiones"],
+            texto: "Una pregunta sincera merece una [[respuesta]] sincera, aunque sea un no lo sé. La [[humildad]] abre más [[puertas]] que inventar.",
+            distractores: ["excusa", "arrogancia", "discusiones"],
             errores: {
-              rápida: "Lo que importa no es la rapidez: una pregunta sincera merece una respuesta sincera.",
+              excusa: "No hace falta una excusa: una pregunta sincera merece una respuesta sincera, aunque sea un no lo sé.",
               arrogancia: "La arrogancia cierra la conversación; la humildad abre puertas.",
               discusiones: "La humildad no abre discusiones: abre puertas para seguir hablando.",
             },

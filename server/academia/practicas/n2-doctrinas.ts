@@ -875,7 +875,7 @@ export const PRACTICAS_N2_DOCTRINAS: PracticasMateria = {
             frases: [
               { texto: "Es un testimonio de la vida nueva del creyente", grupo: 0 },
               { texto: "Muestra que el creyente murió al pecado", grupo: 0 },
-              { texto: "Se practica sumergiendo en agua", grupo: 0, explica: "El bautismo en agua es por inmersión." },
+              { texto: "Se hace por inmersión", grupo: 0, explica: "El bautismo en agua es por inmersión." },
               { texto: "Es comunión con el Señor y con su pueblo", grupo: 1 },
               { texto: "Jesús mandó: «haced esto en memoria de mí»", grupo: 1 },
               { texto: "Anuncia que el Señor va a volver", grupo: 1, explica: "La Santa Cena es anuncio de su venida." },

@@ -1011,7 +1011,7 @@ export const PRACTICAS_CAPELLANIA_2: PracticasMateria = {
             explica: "Según la OMS, los cuidados paliativos mejoran la calidad de vida de los pacientes y de sus familias frente a una enfermedad potencialmente mortal, y atienden sus necesidades físicas, psicológicas, sociales y espirituales.",
           },
           {
-            consigna: "Completa cuándo se ofrece el hospicio de Medicare en los Estados Unidos.",
+            consigna: "Completa qué cuidado de Medicare es para el final de la vida y cuándo se ofrece.",
             texto: "El [[hospicio]] de Medicare se ofrece cuando el [[médico]] certifica que, si la enfermedad sigue su curso normal, a la persona le quedan [[seis]] meses de vida o menos.",
             distractores: ["hospital", "capellán", "doce"],
             errores: {

@@ -1362,7 +1362,7 @@ export const PRACTICAS_N3_EVANGELISMO_CONSOLIDACION: PracticasMateria = {
           {
             consigna: "¿Qué obstáculo enfrenta cada nuevo creyente? Une cada caso con su obstáculo.",
             pares: [
-              ["Su familia se burla de él por ir a la iglesia", "La oposición de la familia"],
+              ["En su casa se burlan de él por ir a la iglesia", "La oposición de la familia"],
               ["Sus amigos de antes lo buscan para volver a lo mismo", "Las antiguas amistades y costumbres"],
               ["Tiene preguntas sobre la Biblia que nadie le ha respondido", "Las dudas"],
               ["Cayó en un pecado y cree que Dios ya no lo perdona", "Las caídas"],

@@ -308,7 +308,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
               { texto: "Que eran ateos, porque no adoraban a los dioses", grupo: 0 },
               { texto: "Que eran enemigos del Imperio", grupo: 0, explica: "Los acusaban así porque no ofrecían sacrificios al emperador." },
               { texto: "Rumores falsos sobre sus reuniones", grupo: 0 },
-              { texto: "No respondieron con odio", grupo: 1 },
+              { texto: "No devolvieron odio por odio", grupo: 1 },
               { texto: "Siguieron el ejemplo de Esteban, que murió orando", grupo: 1 },
               { texto: "Fueron fieles hasta la muerte", grupo: 1 },
             ],
@@ -511,7 +511,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
               ["Ireneo", "Mostró que la fe de la iglesia era la de los apóstoles"],
               ["Marción", "Se quedó con parte de Lucas y diez cartas de Pablo"],
               ["Muchos gnósticos", "Negaban que Jesús hubiera tenido un cuerpo verdadero"],
-              ["Justino Mártir", "Murió como mártir en Roma"],
+              ["Justino", "Fue filósofo, se convirtió y murió por su fe en Roma"],
             ],
             apoyo: "viene el nombre de los apologistas, que escribieron para defender la fe",
             ref: "1 Pedro 3:15",
@@ -525,7 +525,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo reconoció la iglesia los libros del Nuevo Testamento.",
+            consigna: "Completa qué hizo la iglesia con los libros del Nuevo Testamento y en qué se fijó.",
             texto: "La iglesia [[reconoció]] los libros que Dios había [[inspirado]], por su origen apostólico, su enseñanza [[fiel]] y su uso en las iglesias de todas partes.",
             distractores: ["inventó", "rechazado", "secreta"],
             errores: {
@@ -538,7 +538,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
             explica: "La iglesia no inventó el canon: reconoció los libros que Dios había inspirado, por su origen apostólico, su enseñanza fiel y su uso en las iglesias de todas partes.",
           },
           {
-            consigna: "Completa cómo se fue reconociendo la lista del Nuevo Testamento.",
+            consigna: "Completa dos momentos de la historia del Nuevo Testamento.",
             texto: "Ya Pedro contaba las [[cartas]] de Pablo entre las Escrituras, y en el año 367 [[Atanasio]] escribió la [[lista]] de los 27 libros del Nuevo Testamento.",
             distractores: ["herejías", "Marción", "condena"],
             errores: {
@@ -1061,7 +1061,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa quién escribió la regla de los monasterios y qué ordenaba.",
+            consigna: "Completa quién ordenó la vida de los monasterios y cómo lo hizo.",
             texto: "[[Benito]] de Nursia escribió una [[regla]] para los monasterios que ordenaba la vida en oración, lectura y [[trabajo]].",
             distractores: ["Antonio", "canción", "riqueza"],
             errores: {

@@ -380,7 +380,7 @@ export const PRACTICAS_CAPELLANIA_1: PracticasMateria = {
             pasos: [
               "Presentarte con sencillez y preguntar si puedes quedarte un momento",
               "Si acepta, sentarte y acompañarlo en silencio, sin apurarlo",
-              "Después, hacer una pregunta abierta y suave: ¿cómo se siente hoy?",
+              "Hacer una pregunta abierta y suave: ¿cómo se siente hoy?",
               "Escuchar lo que diga, aunque sea enojo o miedo, sin corregirlo",
               "Ofrecerle una oración corta, y respetar si dice que no",
               "Despedirte diciéndole cuándo puedes volver, y cumplirlo",
@@ -893,7 +893,7 @@ export const PRACTICAS_CAPELLANIA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña Hechos 13 sobre el llamado.",
+            consigna: "Completa qué hace Dios y qué hace la iglesia, según Hechos 13.",
             texto: "El [[llamado]] es de Dios, y la iglesia lo [[confirma]] y lo [[envía]].",
             distractores: ["título", "inventa", "detiene"],
             errores: {
@@ -906,7 +906,7 @@ export const PRACTICAS_CAPELLANIA_1: PracticasMateria = {
             explica: "El Espíritu Santo dijo: «Apartadme a Bernabé y a Saulo para la obra a que los he llamado», y la iglesia, después de ayunar y orar, les impuso las manos y los despidió. El llamado es de Dios, y la iglesia lo confirma y envía.",
           },
           {
-            consigna: "Completa qué es el aval de la iglesia.",
+            consigna: "Completa qué documento de la iglesia piden muchas instituciones.",
             texto: "Muchas instituciones piden el [[aval]] de la iglesia: una [[carta]] que confirma que el capellán es un [[ministro]] en buen orden y que la iglesia lo envía.",
             distractores: ["dinero", "foto", "paciente"],
             errores: {
@@ -1391,7 +1391,7 @@ export const PRACTICAS_CAPELLANIA_1: PracticasMateria = {
               tipo: "corta",
               pregunta: "Acabas de visitar a un paciente que está muy angustiado. ¿Qué haces al terminar la visita?",
               ideas: [
-                { id: "cerrar", peso: 35, texto: "Me despido, le digo si voy a volver y me lavo las manos otra vez.", formas: ["(despide|despido|despedirse|despedirme|despedir|despidio|despedi|despedida)", "si (voy|vuelvo|volvere|va) a volver", "si (voy|vuelvo|volvere|regreso) ", "cuando (vuelvo|volvere|regreso|regresare)", "lav* las manos", "las manos"] },
+                { id: "cerrar", peso: 35, texto: "Me despido, le digo si voy a volver y me lavo las manos otra vez.", formas: ["(despide|despido|despedirse|despedirme|despedir|despidio|despedi|despedida)", "si (voy|vuelvo|volvere|va) a volver", "si (voy|vuelvo|volvere|regreso)", "cuando (vuelvo|volvere|regreso|regresare)", "lav* las manos", "las manos"] },
                 { id: "anotar", peso: 35, texto: "Anoto solo lo que pide el hospital.", formas: ["solo lo que pide*", "lo que pide (la|el)", "lo que piden", "anot* lo que", "anot* solo", "registr* lo que", "registr* solo"] },
                 { id: "avisar", peso: 30, texto: "Le cuento a la enfermera que el paciente está muy angustiado.", formas: ["avis* al (personal|medico|equipo)", "avis* a la (enfermera|enfermeria)", "avis* a los (enfermeros|medicos)", "(cuento|cuenta|digo|dice|aviso) a la enfermera", "(cuento|digo|aviso) al personal", "le (cuento|digo|aviso) a"] },
               ],

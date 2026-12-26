@@ -369,7 +369,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
             frases: [
               { texto: "Pentecostés y la primera iglesia", grupo: 0 },
               { texto: "La persecución y Esteban", grupo: 0 },
-              { texto: "Felipe en Samaria", grupo: 1 },
+              { texto: "Felipe sale a predicar a Cristo", grupo: 1 },
               { texto: "La conversión de Saulo", grupo: 1 },
               { texto: "Pedro en la casa de Cornelio", grupo: 1 },
               { texto: "La iglesia de Antioquía", grupo: 1 },
@@ -729,7 +729,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
               { texto: "Vino un estruendo como de viento", grupo: 0 },
               { texto: "Aparecieron lenguas como de fuego", grupo: 0 },
               { texto: "Los discípulos esperaban la promesa del Padre", grupo: 0 },
-              { texto: "El Espíritu cayó sobre un gentil y su casa", grupo: 1 },
+              { texto: "El Espíritu cayó sobre un gentil y los suyos", grupo: 1 },
               { texto: "El Espíritu cayó sobre los que oían el discurso", grupo: 1 },
               { texto: "Quedó claro que el evangelio también era para los gentiles", grupo: 1 },
             ],

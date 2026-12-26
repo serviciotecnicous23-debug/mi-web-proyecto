@@ -150,10 +150,10 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_5: PracticasMateria = {
             frases: [
               { texto: "Predicar sobre la vida, la justicia y la familia según la Biblia", grupo: 0 },
               { texto: "Orar en el culto por todos los candidatos", grupo: 0 },
-              { texto: "Animar a la iglesia a votar con conciencia", grupo: 0 },
+              { texto: "Animar a los hermanos a votar con conciencia", grupo: 0 },
               { texto: "Decir desde el púlpito por qué candidato votar", grupo: 1 },
               { texto: "Poner en el boletín la propaganda de un candidato", grupo: 1 },
-              { texto: "Usar el dinero de la iglesia para una campaña", grupo: 1 },
+              { texto: "Usar las ofrendas a favor de un candidato", grupo: 1 },
             ],
             apoyo: "Voz de la iglesia: orar por todos los candidatos. Campaña: poner en el boletín la propaganda de uno",
             explica: "La voz de la iglesia predica lo que la Biblia dice, ora por todos los candidatos y anima a votar con conciencia; la campaña dice desde el púlpito por quién votar o usa el boletín o el dinero de la iglesia para un candidato.",
@@ -724,7 +724,7 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué ingresos de la iglesia pueden pagar impuesto.",
+            consigna: "Completa con qué ingresos debe tener cuidado la iglesia.",
             texto: "Los ingresos de un [[negocio]] que no tiene que ver con el [[propósito]] de la iglesia pueden pagar [[impuesto]].",
             distractores: ["culto", "barrio", "diezmo"],
             errores: {

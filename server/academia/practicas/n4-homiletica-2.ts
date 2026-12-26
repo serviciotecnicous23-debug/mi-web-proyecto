@@ -1340,10 +1340,10 @@ export const PRACTICAS_N4_HOMILETICA_2: PracticasMateria = {
               { texto: "Esta semana, llama a tu hermano y pídele perdón", grupo: 0 },
               { texto: "El viernes, ora diez minutos con un amigo", grupo: 0 },
               { texto: "Mañana, en el trabajo, habla de Cristo con un compañero", grupo: 0 },
-              { texto: "Si eres joven, esta verdad te habla a ti", grupo: 1 },
+              { texto: "Si eres joven, esta verdad es también para ti", grupo: 1 },
               { texto: "Y tú, que hoy sufres, escucha lo que el texto te dice", grupo: 1 },
-              { texto: "Antes de pedirlo a otros, el predicador lo obedece", grupo: 2 },
-              { texto: "Yo soy el primero que necesita obedecer este pasaje", grupo: 2 },
+              { texto: "Antes de pedírselo a ustedes, tuve que obedecerlo yo", grupo: 2 },
+              { texto: "Este pasaje me corrige a mí también", grupo: 2 },
             ],
             apoyo: "Es específica: dice qué hacer, cuándo y con quién",
             explica: "Una aplicación precisa dice qué hacer, cuándo y con quién; habla a distintos oyentes, como el joven o el que sufre; y se aplica primero al predicador.",
@@ -1507,7 +1507,7 @@ export const PRACTICAS_N4_HOMILETICA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué todo sermón muestra lo que Cristo hizo.",
+            consigna: "Completa qué hace todo sermón y de dónde nace la obediencia.",
             texto: "Todo sermón debe [[mostrar]] lo que [[Cristo]] hizo, para que la obediencia nazca de la [[gracia]] y no solo del esfuerzo humano.",
             distractores: ["esconder", "Pablo", "culpa"],
             errores: {

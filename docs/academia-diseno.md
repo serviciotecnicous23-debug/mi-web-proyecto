@@ -108,6 +108,13 @@ principal de 88 a 106 px, el compañero del alumno de 60 a 76, globo a un lado, 
 Ver resultados). En juegos grandes la escena baja a una franja de 64 px. Lo largo se desliza; la barra de abajo nunca
 tapa una respuesta.
 
+**Las mismas piezas en todas las formas de jugar** (26-dic). Las 33 formas se arman con las piezas comunes de
+`client/src/components/practicas/partes.tsx` y los estilos de `practicas.css` (prefijo `fj-`): la opción de un toque, el
+espacio de una frase, la ficha, el recuadro de un grupo, la fila que se arrastra, la carta, la tecla y la casilla. Una
+forma nueva usa estas piezas; no trae su propia tarjeta ni su propio color. La respuesta buena va siempre en verde con
+su marca y lo que el alumno puso mal, en coral con el signo de exclamación. El botón principal («Empezar», «Comprobar»,
+«Continuar») está siempre en el mismo lugar, al pie, y se ve sin deslizar.
+
 ## 7. El salón del alumno
 
 Encabezado personal (saludo, su personaje de 44 px) · tres cifras (racha, puntos, nivel) de 58 px · **tarjeta de hoy**

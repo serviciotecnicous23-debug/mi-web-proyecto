@@ -696,7 +696,7 @@ export const PRACTICAS_N2_PANORAMA_NT: PracticasMateria = {
               { texto: "Pentecostés y la primera iglesia", grupo: 0 },
               { texto: "El testimonio de Esteban, el primer mártir", grupo: 0 },
               { texto: "La persecución esparce a los creyentes", grupo: 1 },
-              { texto: "Felipe predica en Samaria", grupo: 1 },
+              { texto: "Felipe sale a predicar a Cristo", grupo: 1 },
               { texto: "Pedro lleva el evangelio a Cornelio", grupo: 1 },
               { texto: "Los viajes misioneros de Pablo", grupo: 2 },
               { texto: "Pablo llega a Roma", grupo: 2 },
@@ -1024,7 +1024,7 @@ export const PRACTICAS_N2_PANORAMA_NT: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseñan Pablo y Santiago sobre la fe y las obras.",
+            consigna: "Completa lo que enseñan estos dos autores sobre la fe y las obras.",
             texto: "Pablo enseña que somos salvos por [[gracia]], por medio de la fe; [[Santiago]], que esa fe verdadera se [[demuestra]] con obras.",
             distractores: ["suerte", "Judas", "esconde"],
             errores: {

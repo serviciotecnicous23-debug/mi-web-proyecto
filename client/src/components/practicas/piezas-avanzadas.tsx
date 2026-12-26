@@ -2,12 +2,11 @@
 // ideas, el mapa bíblico, marcar en el pasaje, el escenario ministerial y el caso de estudio.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowDown, BookOpen, MapPin, MessageCircle } from "lucide-react";
+import { BookOpen, Link2, MapPin } from "lucide-react";
 import type { RespuestaPractica } from "@shared/practicas";
+import { Avance } from "./partes";
 import { Escribir, Opciones, Ordena, type PropsPieza, type VistaPieza } from "./piezas";
 
-const bien = "border-ac-bien-b bg-ac-bien-f";
-const mal = "border-ac-mal-b bg-ac-mal-f";
 
 // ---------------------------------------------------------------- línea del tiempo
 
@@ -84,18 +83,15 @@ export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
     setAbierto(sig < 0 ? null : sig);
   };
   const opciones = (i: number) => (
-    <div ref={elegir} className="mt-3 rounded-2xl border-2 border-ac-pri/60 bg-ac-sup p-3" data-testid="mapa-elegir">
-      <p className="text-sm font-semibold mb-2">
-        ¿Cómo se une «{nodo(vista.enlaces[i].de).texto}» con «{nodo(vista.enlaces[i].a).texto}»?
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <div ref={elegir} className="mt-3" data-testid="mapa-elegir">
+      {comoMapa && (
+        <p className="fj-ahora" data-fijo>
+          {`¿Cómo se une «${nodo(vista.enlaces[i].de).texto}» con «${nodo(vista.enlaces[i].a).texto}»?`}
+        </p>
+      )}
+      <div className="grid gap-2" role="radiogroup" aria-label="Respuestas">
         {vista.relaciones.map((r, k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => elegirRelacion(i, k)}
-            className="min-h-10 px-3 py-1.5 rounded-xl border-2 border-ac-borde text-sm font-semibold text-left leading-snug hover:border-ac-pri"
-          >
+          <button key={k} type="button" role="radio" aria-checked={elegidas[i] === k} onClick={() => elegirRelacion(i, k)} className="ac-opcion" data-denso data-estado={elegidas[i] === k ? "elegida" : "normal"} data-testid={`relacion-${k}`}>
             {r}
           </button>
         ))}
@@ -106,39 +102,32 @@ export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
     <div data-testid="pieza-mapa-ideas" ref={caja}>
       {!comoMapa ? (
         // en el teléfono, cada unión es una tarjeta: una idea, cómo se une y la otra idea, de arriba abajo
-        <div className="flex flex-col gap-2.5" data-testid="mapa-lista">
+        <div className="grid gap-3" data-testid="mapa-lista">
           {vista.enlaces.map((e, i) => {
-            const ok = correccion ? correccion.marcas[i] : null;
+            const ok: boolean | null = correccion ? correccion.marcas[i] : null;
             const k = elegidas[i];
+            const abre = abierto === i && !bloqueado;
             return (
-              <div
-                key={i}
-                className={`rounded-2xl border-2 p-3 ${ok === true ? bien : ok === false ? mal : abierto === i ? "border-ac-pri bg-ac-sup" : "border-ac-borde bg-ac-sup"}`}
-              >
-                <p className="text-[15px] font-bold leading-snug">{nodo(e.de).texto}</p>
-                <div className="my-2 flex items-center gap-2">
-                  <ArrowDown className="w-4 h-4 shrink-0 text-ac-texto-2" aria-hidden />
-                  <button
-                    type="button"
-                    onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)}
-                    className={`rounded-full border-2 px-3 py-1 text-sm font-semibold leading-snug text-left bg-ac-fondo ${k != null ? "border-ac-pri" : "border-dashed border-muted-foreground/60"}`}
-                    data-testid={`enlace-${i}`}
-                  >
-                    {k != null ? vista.relaciones[k] : "¿Cómo se unen?"}
-                  </button>
-                </div>
-                <p className="text-[15px] font-bold leading-snug">{nodo(e.a).texto}</p>
+              <div key={i} className="fj-union" data-estado={ok === true ? "bien" : ok === false ? "mal" : abre ? "abierta" : undefined}>
+                <p className="fj-union-idea">{nodo(e.de).texto}</p>
+                <button type="button" onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)} className="fj-union-lazo" data-vacio={k == null || undefined} aria-expanded={abre} data-testid={`enlace-${i}`}>
+                  <Link2 aria-hidden />
+                  {k != null ? <span>{vista.relaciones[k]}</span> : <span data-fijo>¿Cómo se unen?</span>}
+                </button>
                 {correccion && ok === false && (
-                  <p className="mt-2 text-sm font-semibold text-ac-bien-t ">Se unen así: {vista.relaciones[correccion.correctas[i]]}</p>
+                  <p className="fj-union-buena">
+                    <span data-fijo>Se unen así:</span> {vista.relaciones[correccion.correctas[i]]}
+                  </p>
                 )}
-                {abierto === i && !bloqueado && opciones(i)}
+                {abre && opciones(i)}
+                <p className="fj-union-idea">{nodo(e.a).texto}</p>
               </div>
             );
           })}
         </div>
       ) : (
         <>
-          <div ref={lienzo} className="relative w-full aspect-[4/3] rounded-3xl border-2 border-ac-borde bg-ac-sup-2/20 overflow-hidden">
+          <div ref={lienzo} className="fj-tablero relative w-full aspect-[4/3] overflow-hidden">
             <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
               {vista.enlaces.map((e, i) => {
                 const a = nodo(e.de);
@@ -147,7 +136,7 @@ export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               })}
             </svg>
             {vista.nodos.map((n) => (
-              <div key={n.id} className="absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] rounded-2xl border-2 border-ac-pri/70 bg-ac-sup px-3 py-2 text-center text-[13px] font-bold leading-tight shadow-sm" style={{ left: enX(n.x, 15), top: `${Math.max(8, Math.min(92, n.y))}%` }}>
+              <div key={n.id} className="fj-union-idea absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] !text-[14px] !leading-[18px]" style={{ left: enX(n.x, 15), top: `${Math.max(8, Math.min(92, n.y))}%` }}>
                 {n.texto}
               </div>
             ))}
@@ -161,12 +150,13 @@ export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
                   key={i}
                   type="button"
                   onClick={() => !bloqueado && setAbierto(abierto === i ? null : i)}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] rounded-full border-2 px-2.5 py-1 text-xs font-semibold leading-tight bg-ac-fondo ${ok === true ? bien : ok === false ? mal : k != null ? "border-ac-pri" : "border-dashed border-muted-foreground/60"}`}
+                  className="fj-buscada !absolute -translate-x-1/2 -translate-y-1/2 w-max max-w-[30%] !min-h-9 !px-3 !py-1.5 !text-[13px] !leading-[17px] !tracking-normal flex-col !gap-0"
+                  data-estado={ok === true ? "bien" : ok === false ? "mal" : k != null ? "toca" : undefined}
                   style={{ left: enX((a.x + b.x) / 2, 15), top: `${(a.y + b.y) / 2}%` }}
                   data-testid={`enlace-${i}`}
                 >
                   {k != null ? vista.relaciones[k] : "¿?"}
-                  {correccion && ok === false && <span className="block text-[11px] text-ac-bien-t ">{vista.relaciones[correccion.correctas[i]]}</span>}
+                  {correccion && ok === false && <span className="block text-ac-bien-t">{vista.relaciones[correccion.correctas[i]]}</span>}
                 </button>
               );
             })}
@@ -221,33 +211,47 @@ export function Pasaje({ vista, correccion, bloqueado, alCambiar }: PropsPieza<V
   const correctas = new Set(correccion?.correctas ?? []);
   return (
     <div data-testid="pieza-pasaje">
-      <p className="text-sm font-bold text-ac-pri-texto  flex items-center gap-1.5 mb-2"><BookOpen className="w-4 h-4" /> {vista.ref}</p>
-      <p className="text-xs text-ac-texto-2 mb-3" data-fijo>Marca {vista.cuantas} {vista.cuantas === 1 ? "palabra" : "palabras"}.</p>
-      <p className="text-[18px] leading-[2.2]">
-        {vista.palabras.map((w, k) => {
-          const marcada = sel.has(k);
-          const ok = correccion ? correctas.has(k) : null;
-          const cls = correccion ? (ok ? "bg-ac-bien-f underline decoration-ac-bien-b decoration-2" : marcada ? "bg-ac-mal-f line-through" : "") : marcada ? "bg-ac-pri/40 rounded" : "";
-          return (
-            <span key={k}>
-              <button
-                type="button"
-                onClick={() => {
-                  if (bloqueado) return;
-                  const s = new Set(sel);
-                  if (s.has(k)) s.delete(k);
-                  else s.add(k);
-                  setSel(s);
-                }}
-                className={`px-0.5 rounded transition-colors ${cls}`}
-                data-testid={`palabra-${k}`}
-              >
-                {w}
-              </button>{" "}
-            </span>
-          );
-        })}
-      </p>
+      <div className="fj-papel !text-[19px] !leading-[37px]">
+        <p className="fj-papel-t">
+          <BookOpen aria-hidden /> {vista.ref}
+        </p>
+        <p>
+          {vista.palabras.map((w, k) => {
+            const marcada = sel.has(k);
+            const estado = correccion ? (correctas.has(k) ? (marcada ? "bien" : "falto") : marcada ? "mal" : "nada") : marcada ? "elegida" : undefined;
+            return (
+              <span key={k}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (bloqueado) return;
+                    const s = new Set(sel);
+                    if (s.has(k)) s.delete(k);
+                    else s.add(k);
+                    setSel(s);
+                  }}
+                  className="fj-palabra"
+                  data-estado={estado}
+                  aria-pressed={marcada}
+                  data-testid={`palabra-${k}`}
+                >
+                  {w}
+                </button>{" "}
+              </span>
+            );
+          })}
+        </p>
+      </div>
+      {!correccion && (
+        <p className="fj-ahora" aria-live="polite">
+          <span className="fj-numero !w-auto min-w-6 !px-2 tabular-nums" data-lleno={sel.size >= vista.cuantas || undefined} aria-hidden>
+            {sel.size}/{vista.cuantas}
+          </span>
+          <span className="pt-0.5" data-fijo>
+            {vista.cuantas === 1 ? "Marca 1 palabra." : `Marca ${vista.cuantas} palabras.`}
+          </span>
+        </p>
+      )}
     </div>
   );
 }
@@ -255,22 +259,25 @@ export function Pasaje({ vista, correccion, bloqueado, alCambiar }: PropsPieza<V
 // ---------------------------------------------------------------- escenario ministerial
 
 const VALOR: Record<0 | 1 | 2, { texto: string; cls: string }> = {
-  2: { texto: "La mejor decisión", cls: "bg-ac-bien-b text-white" },
-  1: { texto: "Aceptable, pero había una mejor", cls: "bg-ac-pri text-white" },
-  0: { texto: "No era lo apropiado", cls: "bg-ac-mal-b text-white" },
+  2: { texto: "La mejor decisión", cls: "bg-ac-bien-f text-ac-bien-t" },
+  1: { texto: "Aceptable, pero había una mejor", cls: "bg-ac-casi-f text-ac-casi-t" },
+  0: { texto: "No era lo apropiado", cls: "bg-ac-mal-f text-ac-mal-t" },
 };
 
 export function Escenario({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"escenario">>) {
   const quieto = useReducedMotion();
   return (
     <div data-testid="pieza-escenario">
-      {vista.paso === 0 && <p className="text-sm text-ac-texto-2 mb-3">{vista.situacion}</p>}
-      <motion.div key={vista.escena.id} initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-ac-pri/30 bg-ac-sup-el p-4 mb-4">
-        <MessageCircle className="w-5 h-5 text-ac-pri/70 mb-1" aria-hidden />
-        <p className="font-ac-lectura text-[17px] leading-[27px]">{vista.escena.narra}</p>
+      {vista.paso === 0 && <p className="mb-3 text-[15px] leading-[22px] text-ac-texto-2">{vista.situacion}</p>}
+      <motion.div key={vista.escena.id} initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="fj-relato mb-4">
+        <p>{vista.escena.narra}</p>
       </motion.div>
-      <p className="ac-pregunta mb-3">{vista.escena.pregunta}</p>
-      {correccion && <p className={`inline-block rounded-full px-3 py-1 text-xs font-bold mb-3 ${VALOR[correccion.valor as 0 | 1 | 2].cls}`}>{VALOR[correccion.valor as 0 | 1 | 2].texto}</p>}
+      <p className="ac-pregunta mb-3.5">{vista.escena.pregunta}</p>
+      {correccion && (
+        <p className={`mb-3.5 inline-block rounded-full px-3.5 py-1.5 text-[14px] leading-[18px] font-bold ${VALOR[correccion.valor as 0 | 1 | 2].cls}`} data-fijo>
+          {VALOR[correccion.valor as 0 | 1 | 2].texto}
+        </p>
+      )}
       <Opciones
         opciones={vista.escena.opciones}
         correcta={correccion ? correccion.mejor : null}
@@ -290,18 +297,18 @@ export function Caso({ vista, correccion, bloqueado, alCambiar }: PropsPieza<Vis
   const actual = vista.actual;
   return (
     <div data-testid="pieza-caso">
-      <details open={abierto} onToggle={(e) => setAbierto((e.target as HTMLDetailsElement).open)} className="rounded-3xl border border-ac-borde bg-ac-sup-2/20 p-4 mb-4">
-        <summary className="font-bold cursor-pointer">{vista.titulo}</summary>
-        <div className="mt-2 space-y-2 text-[15px] leading-relaxed">
+      <details open={abierto} onToggle={(e) => setAbierto((e.target as HTMLDetailsElement).open)} className="fj-relato mb-4">
+        <summary className="cursor-pointer ac-h-tarjeta">{vista.titulo}</summary>
+        <div className="mt-2.5 space-y-2.5">
           {vista.relato.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
         </div>
       </details>
-      <p className="text-xs text-ac-texto-2 mb-2" data-fijo>Paso {vista.paso + 1} de {vista.pasos}</p>
+      <Avance paso={vista.paso} pasos={vista.pasos}>{`Paso ${vista.paso + 1} de ${vista.pasos}`}</Avance>
       {actual.tipo === "situacion" ? (
         <>
-          <p className="ac-pregunta mb-3">{actual.pregunta}</p>
+          <p className="ac-pregunta mb-3.5">{actual.pregunta}</p>
           <Opciones
             opciones={actual.opciones}
             correcta={correccion?.correcta ?? null}

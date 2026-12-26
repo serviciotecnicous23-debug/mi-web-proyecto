@@ -393,8 +393,8 @@ export const PRACTICAS_FAMILIA_CONSEJERIA_5: PracticasMateria = {
               { texto: "Un niño cuenta que en su casa lo golpean", grupo: 1 },
               { texto: "Una señora mayor dice que su hijo le quita su pensión", grupo: 1, explica: "Es la explotación de una persona mayor: en Texas se reporta enseguida (Código de Recursos Humanos, sección 48.051)." },
               { texto: "Un hombre con discapacidad no recibe comida ni cuidados", grupo: 1, explica: "Es la negligencia de una persona con discapacidad: en Texas se reporta enseguida (Código de Recursos Humanos, sección 48.051)." },
-              { texto: "Un juez ordena contar lo que se habló en una consejería", grupo: 2 },
-              { texto: "Llega una orden del juez para entregar tus notas", grupo: 2 },
+              { texto: "El tribunal te cita para contar lo que se habló en una consejería", grupo: 2 },
+              { texto: "Llega un papel del tribunal que te obliga a entregar tus notas", grupo: 2 },
             ],
             apoyo: "El consejero guarda lo que le confían, pero la confidencialidad tiene límites",
             explica: "La confidencialidad tiene límites: el peligro para una vida, si la persona piensa quitarse la vida o dañar a otro; el abuso de un niño, de una persona mayor o de alguien con discapacidad, que en Texas se reporta enseguida; y la orden de un juez.",
@@ -960,7 +960,7 @@ export const PRACTICAS_FAMILIA_CONSEJERIA_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué el consejero tiene poder sobre quien le pide consejo.",
+            consigna: "Completa cómo llega el que pide consejo y qué recibe el consejero.",
             texto: "El que viene a pedir consejo llega [[herido]] y [[confía]]: eso le da al consejero un [[poder]] grande, que es para servir.",
             distractores: ["feliz", "manda", "miedo"],
             errores: {

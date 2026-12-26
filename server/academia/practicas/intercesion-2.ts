@@ -745,7 +745,7 @@ export const PRACTICAS_INTERCESION_2: PracticasMateria = {
             explica: "Moisés no escondió el pecado del pueblo y se puso él mismo en juego: «que perdones ahora su pecado, y si no, ráeme ahora de tu libro que has escrito». Así ama el intercesor: se identifica con aquellos por quienes ora.",
           },
           {
-            consigna: "Completa qué hace el intercesor con los que cayeron.",
+            consigna: "Completa dónde se pone el intercesor, como hizo Moisés.",
             texto: "El intercesor se pone al [[lado]] de los que [[cayeron]] delante de Dios, como Moisés, que se [[interpuso]] por el pueblo.",
             distractores: ["margen", "triunfan", "apartó"],
             errores: {

@@ -69,7 +69,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
         versiones: [
           {
             consigna: "Completa cómo es el clima de la tierra de Israel.",
-            texto: "Las lluvias caen de [[octubre]] a [[mayo]], y la mayor parte cae en el [[invierno]]; el verano es seco.",
+            texto: "Las lluvias caen de [[octubre]] a [[mayo]], y la mayor parte cae en el [[invierno]].",
             distractores: ["junio", "agosto", "verano"],
             errores: {
               junio: "Las lluvias empiezan en octubre: la temprana cae al empezar.",
@@ -107,7 +107,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
               { texto: "Dependía del trabajo del hombre para regar", grupo: 0 },
               { texto: "Allí el pueblo era esclavo", grupo: 0 },
               { texto: "Bebía las aguas de la lluvia del cielo", grupo: 1 },
-              { texto: "Era tierra de montes y de vegas", grupo: 1 },
+              { texto: "Tenía montes y vegas", grupo: 1 },
               { texto: "Allí el pueblo debía vivir libre, obediente y confiado", grupo: 1 },
             ],
             apoyo: "Egipto dependía del río y del trabajo del hombre para regar; la tierra prometida dependía de la lluvia del cielo",
@@ -121,7 +121,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
               { texto: "El agua para los campos venía del río", grupo: 0 },
               { texto: "El hombre regaba con su propio trabajo", grupo: 0 },
               { texto: "El pueblo vivía en esclavitud", grupo: 0 },
-              { texto: "Jehová cuidaba la tierra, según Moisés", grupo: 1 },
+              { texto: "Jehová la cuidaba siempre, según Moisés", grupo: 1 },
               { texto: "Cada año se aprendía a depender de Dios", grupo: 1 },
               { texto: "Una sequía podía ser un llamado a volver a Dios", grupo: 1, explica: "La sequía en la Biblia muchas veces es un llamado a volver a Dios, como en los días de Elías." },
             ],
@@ -665,7 +665,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
             consigna: "¿De qué reino se habla: de Israel o de Judá? Lleva cada frase a su grupo.",
             grupos: ["Israel, el reino del norte", "Judá, el reino del sur"],
             frases: [
-              { texto: "Lo formaron las tribus del norte", grupo: 0 },
+              { texto: "Lo formaron diez tribus", grupo: 0 },
               { texto: "Asiria tomó su capital después de un largo sitio", grupo: 0 },
               { texto: "Cayó primero, en el 722 antes de Cristo", grupo: 0 },
               { texto: "Siguió con los reyes de la casa de David", grupo: 1 },

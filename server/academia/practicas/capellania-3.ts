@@ -427,7 +427,7 @@ export const PRACTICAS_CAPELLANIA_3: PracticasMateria = {
             consigna: "En Texas, ¿qué pide el sistema penitenciario del estado (TDCJ) a sus voluntarios? Une cada pregunta con su respuesta.",
             pares: [
               ["¿Qué edad deben tener?", "Al menos 18 años"],
-              ["¿Qué revisión deben pasar?", "Una revisión de antecedentes"],
+              ["¿Qué deben pasar antes de entrar?", "Una revisión de antecedentes"],
               ["¿Cómo puede ser la capacitación?", "En línea o presencial"],
               ["¿Cada cuánto se renueva la capacitación?", "Cada dos años"],
               ["¿Qué hacen además los mentores?", "Un curso propio, bajo la dirección del capellán"],
@@ -1238,8 +1238,8 @@ export const PRACTICAS_CAPELLANIA_3: PracticasMateria = {
             pares: [
               ["Nadie en su iglesia me trata como usted", "Un halago"],
               ["Mi hijo está grave: pásele este papel a mi esposa hoy", "Una historia de urgencia para romper una regla"],
-              ["Mándele un poco de dinero a mi familia", "Un pedido de dinero"],
-              ["Esto queda entre usted y yo; no se lo diga a su equipo", "Un intento de separarlo de su equipo"],
+              ["Mándele algo a mi familia; yo se lo pago al salir", "Un pedido de dinero"],
+              ["Esto queda entre usted y yo; no se lo cuente a nadie", "Un intento de separarlo de su equipo"],
             ],
             apoyo: "Las historias de urgencia para que el voluntario rompa una regla",
             explica: "El halago, la historia de urgencia para romper una regla, el pedido de dinero y el intento de separar al voluntario de su equipo son señales de manipulación.",
@@ -1518,7 +1518,7 @@ export const PRACTICAS_CAPELLANIA_3: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que hizo Bernabé con Saulo.",
+            consigna: "Completa quién le dio una oportunidad a Saulo y cómo lo hizo.",
             texto: "Cuando todos le tenían [[miedo]] a Saulo, [[Bernabé]] lo tomó y lo llevó a los [[apóstoles]].",
             distractores: ["cariño", "Pedro", "soldados"],
             errores: {
@@ -1531,7 +1531,7 @@ export const PRACTICAS_CAPELLANIA_3: PracticasMateria = {
             explica: "Cuando todos le tenían miedo a Saulo, Bernabé lo tomó y lo llevó a los apóstoles: alguien tiene que dar la cara por el que viene de un pasado difícil.",
           },
           {
-            consigna: "Completa lo que Pablo le pidió a Filemón.",
+            consigna: "Completa a quién le escribió Pablo por uno que había huido y qué le pidió.",
             texto: "Pablo le pidió a [[Filemón]] que recibiera de nuevo a [[Onésimo]] como a un [[hermano]] amado, como a él mismo.",
             distractores: ["Timoteo", "Bernabé", "esclavo"],
             errores: {
