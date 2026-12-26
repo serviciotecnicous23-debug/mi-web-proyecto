@@ -4,6 +4,7 @@
  * - Va aparte de los bloques de la lección: no se narra, no cambia la grabación ni mueve lo que el alumno marcó en su cuaderno.
  * - Solo donde aclara algo de esa lección (un camino, un territorio, una lista que se nombra y no se explica). Si no aclara, no va.
  * - Los datos salen de la Biblia (con su cita) o de lo que la lección ya dice; lo discutido o aproximado se avisa.
+ * - Se aprueba con su materia (entra en la huella del contenido) y no suma minutos: se mira si se quiere.
  */
 import type { AlfabetoVista, ApoyoVista } from "@shared/academia-base";
 import { armarAlfabeto } from "./alfabetos";
@@ -192,5 +193,14 @@ export function apoyosDe(leccionId: string): ApoyoVista[] {
     if ("mapa" in a) return { tras: a.tras, mapa: armarMapa(MAPAS.get(a.mapa)!, a) };
     if ("alfabeto" in a) return { tras: a.tras, alfabeto: armarAlfabeto(a.alfabeto) };
     return "fichas" in a ? { tras: a.tras, bloque: a.bloque, fichas: a.fichas } : { tras: a.tras, bloque: a.bloque };
+  });
+}
+
+/** Lo que se revisa de los apoyos de una lección: sus textos y sus citas, no su dibujo. Entra en la huella de su materia. */
+export function textosDeApoyos(leccionId: string): unknown[] {
+  return apoyosDe(leccionId).map((a) => {
+    if (!("mapa" in a)) return a;
+    const { titulo, capas } = a.mapa;
+    return { tras: a.tras, titulo, capas: capas.map((c) => [c.nombre, c.resumen, c.aviso ?? "", c.paradas.map((p) => [p.titulo, p.texto, p.refs.map((r) => r.ref)])]) };
   });
 }

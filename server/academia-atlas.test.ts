@@ -5,11 +5,13 @@ import assert from "node:assert/strict";
 import { aLat, aX, aY, dentroDe as dentro, encuadrar, encuadreDe, kilometros, type Coordenada } from "@shared/academia-atlas";
 import { leccionPorId, parsearCita } from "@shared/academia";
 import { ISLAS, LAGOS, MARES, RIOS } from "../client/src/components/academia/atlas/tierra";
+import { ALFABETOS, armarAlfabeto } from "./academia/alfabetos";
 import { APOYOS, apoyosDe } from "./academia/apoyos";
 import { armarMapa, enCoordenadas, lugaresDe, MAPAS } from "./academia/atlas/index";
 import { LUGARES } from "./academia/atlas/lugares";
 import { problemasDeMapa } from "./academia/atlas/validar";
 import { CONTENIDO } from "./academia/index";
+import { problemasDeBloque } from "./academia/validar-bloques";
 import type { LugarDef } from "./academia/atlas/tipos";
 
 const enElAgua = (p: Coordenada): boolean => MARES.some((m) => dentro(p, m)) && !ISLAS.some((i) => dentro(p, i));
@@ -90,6 +92,17 @@ test("los apoyos: cada uno en una lección que existe, después de uno de sus bl
       const [antes, despues] = [c.bloques[a.tras], c.bloques[a.tras + 1]];
       assert.notEqual(antes?.t, "subtitulo", `${id}: el apoyo va justo después de un subtítulo (${a.tras})`);
       assert.ok(!(antes?.t === "versiculo" && despues?.t === "parrafo"), `${id}: el apoyo separa un versículo de su explicación (${a.tras})`);
+      if ("bloque" in a) {
+        assert.deepEqual(problemasDeBloque(a.bloque), [], `${id}: ${"titulo" in a.bloque ? a.bloque.titulo : a.bloque.t}`);
+        // toda cita entre paréntesis existe y lleva al capítulo
+        for (const [, cita] of JSON.stringify(a.bloque).matchAll(/\(((?:[1-3] )?[A-ZÉ][a-zéíóú]+ \d[^()]*)\)/g)) {
+          for (const ref of cita.split("; ")) {
+            const uno = ref.replace(/ (y|al|a) .*$/, "");
+            assert.ok(parsearCita(uno.includes(":") ? uno : `${uno}:1`), `${id}: ${ref}`);
+          }
+        }
+      }
+      if ("fichas" in a) assert.equal(a.fichas.reduce((n, g) => n + g.cuantas, 0), a.bloque.filas.length, `${id}: los grupos no suman las filas`);
       if (!("mapa" in a)) continue;
       const m = MAPAS.get(a.mapa);
       assert.ok(m, `${id}: el mapa ${a.mapa} no existe`);
@@ -114,5 +127,26 @@ test("el mapa armado lleva cada cita con su enlace y todos los lugares que nombr
     const una = armarMapa(m, { capas: [m.capas[0].id] });
     assert.equal(una.capas.length, 1);
     assert.ok(una.lugares.length <= v.lugares.length);
+  }
+});
+
+test("los alfabetos: completos, con los nombres de su lección y las palabras escritas con sus letras", () => {
+  for (const [lengua, cuantas, leccion] of [["griego", 24, "n5-idiomas-3"], ["hebreo", 22, "n5-idiomas-2"]] as const) {
+    const a = armarAlfabeto(lengua);
+    const texto = JSON.stringify(CONTENIDO.get(leccion)).toLowerCase();
+    assert.equal(a.letras.length, cuantas);
+    assert.equal(new Set(a.letras.flatMap((l) => l.signos)).size, a.letras.flatMap((l) => l.signos).length, `${lengua}: ningún signo se repite`);
+    for (const l of a.letras) assert.ok(texto.includes(l.nombre), `${lengua}: la lección no nombra ${l.nombre}`);
+    for (const p of a.palabras) {
+      assert.ok(p.letras.length >= 3 && p.letras.every((l) => l.cual >= 0), `${lengua}: ${p.leida} lleva una letra que no está en la tabla`);
+      assert.ok(texto.includes(p.leida.toLowerCase()), `${lengua}: la lección no enseña ${p.leida}`);
+    }
+    // la forma final solo va al final de la palabra
+    for (const p of a.palabras) p.letras.forEach((l, i) => {
+      const signos = a.letras[l.cual].signos;
+      const final = lengua === "griego" ? signos[2] : signos[1];
+      if (final) assert.equal(l.signo === final, i === p.letras.length - 1, `${lengua}: ${p.leida}, letra ${i + 1}`);
+    });
+    assert.ok(ALFABETOS[lengua].palabras.length >= 6);
   }
 });
