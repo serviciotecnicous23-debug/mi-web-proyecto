@@ -7,6 +7,7 @@
  * lo registrara (y sin pago con tarjeta) no cuenta hasta que se confirma.
  */
 import { sumarEnTramos, type Tramo } from "./admin-resumen";
+import type { Suscripcion } from "./suscripciones";
 import { fechasDeAntes, granoDe, tramosDeFechas, type DefMedida, type Fechas, type FilaInforme, type Grano, type ListaInforme, type Serie } from "./informe";
 
 export const TIPOS_OFRENDA = { diezmo: "Diezmo", ofrenda: "Ofrenda", donacion: "Donación", mision: "Misiones" } as const;
@@ -39,6 +40,8 @@ export type Movimiento = {
   /** Llegó sola, con tarjeta: el monto no se cambia. */
   sola: boolean;
   anoto: string | null;
+  /** Es un pago de esta suscripción. */
+  suscripcion?: number | null;
 };
 export type MovimientoNuevo = Pick<Movimiento, "nombre" | "tipo" | "monto" | "moneda" | "forma" | "region" | "notas" | "dia">;
 
@@ -54,6 +57,10 @@ export type Finanzas = Fechas & {
   porConfirmar: Movimiento[];
   listas: ListaInforme[];
   movimientos: Movimiento[];
+  /** Los pagos que se repiten, de cualquier fecha. */
+  suscripciones: Suscripcion[];
+  /** Cuántos movimientos hay en total y de qué día es el primero: para avisar de los que no salen en estas fechas. */
+  anotados: { n: number; desde: string | null };
 };
 
 const dinero = (id: string, texto: string, que: string): DefMedida => ({ id, texto, uno: "", varios: "", que, dinero: true });
@@ -64,7 +71,7 @@ const redondo = (n: number) => Math.round(n * 100) / 100;
 const sumar = (l: { monto: number }[]) => redondo(l.reduce((s, x) => s + x.monto, 0));
 
 /** Las cuentas de un periodo, con todos los movimientos de ese periodo y del de antes. */
-export function armarFinanzas(todos: readonly Movimiento[], f: Fechas, hoy: string, porConfirmar: Movimiento[]): Finanzas {
+export function armarFinanzas(todos: readonly Movimiento[], f: Fechas, hoy: string, porConfirmar: Movimiento[], suscripciones: Suscripcion[] = [], anotados: Finanzas["anotados"] = { n: todos.length, desde: null }): Finanzas {
   const antes = fechasDeAntes(f);
   const grano = granoDe(f);
   const tramos = tramosDeFechas(f, grano);
@@ -103,7 +110,7 @@ export function armarFinanzas(todos: readonly Movimiento[], f: Fechas, hoy: stri
       lista("formas", "Cómo se dio", "Lo que entró, por forma de pago", por(mios("entrada"), (x) => nombreForma(x.forma))),
       lista("regiones", "De qué región", "Lo que entró, por región", por(mios("entrada").filter((x) => x.region), (x) => x.region!)),
     ],
-    movimientos: deAhora,
+    movimientos: deAhora, suscripciones, anotados,
   };
 }
 

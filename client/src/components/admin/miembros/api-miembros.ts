@@ -8,11 +8,16 @@ import type { ResumenMiembros, SeguimientoMiembro } from "@shared/miembros";
 const BASE = "/api/admin/miembros";
 const CLAVE = ["admin", "miembros"];
 
+const SE_CERRO = "Tu sesión se cerró. Entra otra vez y vuelve a probar.";
+const ACTUALIZANDO = "La página se está actualizando. Espera un minuto y prueba otra vez.";
+const MOTIVOS: Record<number, string> = { 401: SE_CERRO, 403: SE_CERRO, 429: "Hiciste muchas cosas seguidas. Espera un minuto.", 502: ACTUALIZANDO, 503: ACTUALIZANDO, 504: ACTUALIZANDO };
 export async function pedir(metodo: string, url: string, cuerpo?: unknown): Promise<Response> {
-  const res = await fetch(url, { method: metodo, credentials: "include", ...(cuerpo === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }) });
+  // sin conexión, el navegador lo dice en inglés («Load failed»)
+  const res = await fetch(url, { method: metodo, credentials: "include", ...(cuerpo === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }) })
+    .catch(() => Promise.reject(new Error("No hubo conexión con la página. Revisa tu internet y prueba otra vez.")));
   if (res.ok) return res;
   const datos = await res.json().catch(() => null);
-  throw new Error(datos?.message || (res.status === 429 ? "Hiciste muchas cosas seguidas. Espera un minuto." : "No se pudo. Prueba otra vez."));
+  throw new Error(datos?.message || (MOTIVOS[res.status] ?? "No se pudo. Prueba otra vez."));
 }
 export const leer = async <T>(url: string): Promise<T> => (await pedir("GET", url)).json();
 

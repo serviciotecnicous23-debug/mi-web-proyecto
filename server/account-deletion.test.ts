@@ -17,6 +17,7 @@ const SE_QUEDA: Record<string, string> = {
   audit_log: "el historial de la Administración (seguridad)",
   cartelera_announcements: "anuncios del ministerio",
   gastos: "lo que gastó el ministerio; aquí solo queda quién lo anotó",
+  suscripciones: "lo que el ministerio paga cada mes; aquí solo queda quién lo anotó",
   club_challenges: "los retos los crean los líderes",
   content_reports: "las denuncias, para cuidar a las demás personas",
   course_announcements: "anuncios de un curso",

@@ -1,8 +1,8 @@
 // De qué fechas se mira algo (Reportes y Finanzas): los plazos de siempre o dos días escritos a mano.
 import { useState } from "react";
 import { CalendarDays } from "lucide-react";
-import type { Tramo } from "@shared/admin-resumen";
-import { PLAZOS, fechasDe, leerFechas, nombreDeFechas, type Fechas, type Grano, type Plazo } from "@shared/informe";
+import { masDias, type Tramo } from "@shared/admin-resumen";
+import { MAX_DIAS, PLAZOS, fechasDe, leerFechas, nombreDeFechas, type Fechas, type Grano, type Plazo } from "@shared/informe";
 import { diaDeLaSede } from "@shared/visitas";
 import { Campo, Linea } from "../campos";
 
@@ -16,6 +16,12 @@ export function useFechas(alEmpezar: Exclude<Plazo, "fechas"> = "mes") {
     // «Elegir fechas» empieza en las que ya se estaban viendo
     if (p === "fechas" && fechas) setEscritas(fechas);
     setPlazo(p);
+  };
+  /** Mirar de un día a otro (como mucho, lo que se puede pedir de una vez). */
+  const verEntre = (desde: string, hasta: string) => {
+    const tope = masDias(hasta, 1 - MAX_DIAS);
+    setEscritas({ desde: desde < tope ? tope : desde, hasta });
+    setPlazo("fechas");
   };
   const mandos = (
     <>
@@ -33,7 +39,7 @@ export function useFechas(alEmpezar: Exclude<Plazo, "fechas"> = "mes") {
       )}
     </>
   );
-  return { fechas, enUrl: fechas ? `desde=${fechas.desde}&hasta=${fechas.hasta}` : "", mandos };
+  return { fechas, enUrl: fechas ? `desde=${fechas.desde}&hasta=${fechas.hasta}` : "", mandos, verEntre };
 }
 
 export const conMayuscula = (x: string) => x.replace(/^./, (y) => y.toUpperCase());

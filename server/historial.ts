@@ -127,13 +127,16 @@ export const REGLAS: Regla[] = [
   // ---- la radio y el en vivo
   { metodo: "PATCH", ruta: /^\/api\/admin\/live-stream$/, accion: "radio.en-vivo", texto: ({ r }) => (r?.horario ? "Cambió el horario de la semana" : r?.isLive ? `Puso la web en vivo por ${PLATAFORMA[r.sourceType] ?? "otra plataforma"}${r.title ? `: ${c(r.title)}` : ""}` : "Dejó la web con la radio") },
   // ---- las finanzas
-  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/entradas$/, accion: "finanzas.anotar", texto: () => "Anotó una ofrenda" },
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/entradas$/, accion: "finanzas.anotar", texto: ({ r }) => (r?.repetido ? null : "Anotó una ofrenda") },
   { metodo: "PATCH", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)$/, accion: "finanzas.corregir", texto: () => "Corrigió una ofrenda" },
   { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)\/confirmar$/, accion: "finanzas.confirmar", texto: () => "Confirmó una ofrenda anunciada" },
   { metodo: "DELETE", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)$/, accion: "finanzas.borrar", texto: () => "Borró una ofrenda anotada" },
-  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/gastos$/, accion: "finanzas.gasto", texto: ({ cuerpo }) => `Anotó un gasto: ${c(cuerpo?.nombre)}` },
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/gastos$/, accion: "finanzas.gasto", texto: ({ cuerpo, r }) => (r?.repetido ? null : `Anotó un gasto: ${c(cuerpo?.nombre)}`) },
   { metodo: "PATCH", ruta: /^\/api\/admin\/finanzas\/gastos\/(\d+)$/, accion: "finanzas.gasto.corregir", texto: ({ cuerpo }) => `Corrigió un gasto: ${c(cuerpo?.nombre)}` },
   { metodo: "DELETE", ruta: /^\/api\/admin\/finanzas\/gastos\/(\d+)$/, accion: "finanzas.gasto.borrar", texto: () => "Borró un gasto anotado" },
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/suscripciones$/, accion: "finanzas.suscripcion", texto: ({ cuerpo }) => `Anotó un pago que se repite: ${c(cuerpo?.nombre)}` },
+  { metodo: "PATCH", ruta: /^\/api\/admin\/finanzas\/suscripciones\/(\d+)$/, accion: "finanzas.suscripcion.cambiar", texto: ({ cuerpo }) => `Cambió un pago que se repite: ${c(cuerpo?.nombre)}` },
+  { metodo: "DELETE", ruta: /^\/api\/admin\/finanzas\/suscripciones\/(\d+)$/, accion: "finanzas.suscripcion.borrar", antes: con("suscripciones", "concepto"), texto: ({ antes }) => `Borró un pago que se repite: ${c(antes.nombre)}` },
 ];
 
 /** Rutas de /api/admin que cambian algo y no hace falta anotar: leer un mensaje, o lo que ya queda anotado en su lista. */

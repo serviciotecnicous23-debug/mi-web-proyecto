@@ -6,6 +6,8 @@
 .ca-campo>p>em{margin-left:auto;flex-shrink:0;font-style:normal;font-variant-numeric:tabular-nums}
 .ca-campo>p>em[data-pasa]{font-weight:700;color:var(--ac-mal-t)}
 .pa.pa-sitio .ca-entrada{min-width:0;height:46px;border:0;border-radius:13px;background:var(--ac-sup-2);padding:0 13px;font:500 16px/1.35 var(--font-ac-ui);color:var(--ac-texto);box-shadow:none;backdrop-filter:none}
+/* en oscuro la web pinta los campos casi negros con una regla más fuerte: aquí van como los de elegir */
+.dark .pa.pa-sitio .ca-entrada.ca-entrada{background:var(--ac-sup-2)}
 .pa.pa-sitio .ca-entrada.ca-parrafo{height:auto;max-height:46vh;resize:vertical;field-sizing:content;padding:11px 13px;line-height:22px}
 .pa.pa-sitio .ca-entrada:focus-visible{outline:3px solid var(--ac-foco);outline-offset:1px;box-shadow:none}
 .ca-dos{display:grid;gap:12px}
@@ -32,6 +34,8 @@
 .ca-si b{display:block;font:700 14.5px/19px var(--font-ac-ui)}
 .ca-si small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 .pa .ca-si>[role='switch'][data-state='checked']{background:var(--ac-bien-b)}
+.pa .ca-si>[role='switch'][data-state='unchecked']{background:color-mix(in oklab,var(--ac-texto-2) 48%,var(--ac-sup))}
+.pa .ca-si>[role='switch']>span{background:#fff}
 
 .ca-vacio{display:flex;align-items:center;gap:13px}
 .ca-vacio>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}

@@ -14,6 +14,22 @@
 .ig-teja.fz-queda>span:first-child{align-self:end;grid-column:1}
 .fz-queda>small{font:500 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 @media (min-width:640px){.fz-tejas{grid-template-columns:1.25fr 1fr 1fr;gap:10px}.fz-tejas>.fz-queda{grid-column:auto}}
+/* en los datos de cada fila, lo que se lee es el valor */
+.fz-datos dd{font-weight:650;color:var(--ac-texto)}
+/* un aviso con su botón: dónde quedó lo que se acaba de anotar */
+.fz-aviso{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:11px 12px}
+.fz-aviso>p{font:500 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2);overflow-wrap:anywhere}
+.fz-aviso>p>b{display:block;font:750 14.5px/19px var(--font-ac-ui);color:var(--ac-texto)}
+.fz-aviso>div{display:flex;grid-column:1/-1;gap:8px}
+.fz-aviso>div>button{height:44px;flex:1}
+/* los que hay en otras fechas, debajo de la lista */
+.fz-fuera{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;background:var(--ac-sup-2);padding:10px 10px 10px 14px}
+.fz-fuera>p{min-width:0;font:500 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.fz-fuera>p>b{color:var(--ac-texto)}
+/* los pagos que salen con lo que se lleva escrito */
+.fz-cuentas{display:flex;align-items:flex-start;gap:9px;border-radius:15px;background:var(--ac-pri-suave);padding:11px 13px;font:600 13.5px/19px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.fz-cuentas>svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+#suscripciones,.pa-fila[id^='suscripcion-']{scroll-margin-top:calc(var(--app-nav-h,64px) + 14px)}
 .fz-monto-grande input{height:58px!important;font:800 26px/1 var(--font-ac-ui)!important;font-variant-numeric:tabular-nums}
 .fz-monto-grande .pa-elegir>select{height:58px}
 .fz-monto-grande .pa-elegir>svg{top:20px}
