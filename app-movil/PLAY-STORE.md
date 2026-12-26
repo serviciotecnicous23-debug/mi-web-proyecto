@@ -307,8 +307,8 @@ Mensaje para invitar (se pega el enlace que da Play Console):
   `/eliminar-cuenta`, `/privacidad`, el video de la radio y nada de ofrendas dentro de la app (`enLaApp()`).
 - Después de un cambio grande de la web, pasar la app por los teléfonos simulados:
   `gh workflow run app-movil.yml -f trabajo=telefono -f 'equipos=[{"api":34,"parte":1},{"api":36,"parte":2}]'`.
-  Si las fotos muestran «System UI isn't responding» o el teléfono no recupera la señal, falló el simulador, no la app:
-  `gh run rerun <número> --failed`.
+  Si el teléfono simulado se atasca, la prueba se repite sola con otro. Si falla las dos veces, mirar las fotos: con «System
+  UI isn't responding» o sin señal sigue siendo el simulador (`gh run rerun <número> --failed`); si no, es la app.
 
 ## 9. Después de publicar
 
