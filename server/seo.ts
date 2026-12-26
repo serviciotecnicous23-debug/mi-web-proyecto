@@ -70,7 +70,11 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/eventos": {
     title: TITULOS["/eventos"],
-    description: "Próximas actividades, cultos y encuentros del Ministerio Avivando el Fuego.",
+    description: "Encuentros, retiros, vigilias y campañas del Ministerio Avivando el Fuego: avisa que vas, guárdalos en tu calendario y compártelos.",
+  },
+  "/calendario": {
+    title: TITULOS["/calendario"],
+    description: "El calendario del Ministerio Avivando el Fuego: eventos, reuniones de oración y clases en un solo lugar.",
   },
   "/oracion": {
     title: TITULOS["/oracion"],
@@ -240,17 +244,66 @@ export function metaDePublicacion(p: PublicacionCompartida): PageMeta & { url: s
   return { title, description, url: `${SITE_ORIGIN}/comunidad?p=${p.id}` };
 }
 
-export function renderPageHtml(indexHtml: string, rawPath: string, compartida?: PublicacionCompartida | null): string {
+/**
+ * Un evento que alguien compartió con su enlace (/eventos?ver=, 26-dic-2026): la vista previa dice cuál es, cuándo (en la
+ * hora de Texas, la del ministerio) y dónde, con su cartel si lo tiene. Lo busca server/eventos-compartidos.ts (solo los
+ * publicados) y lo pone server/static.ts.
+ */
+export type EventoCompartido = { id: number; titulo: string; fecha: Date; lugar: string; texto: string; foto: string | null };
+
+/** El número del evento, si la dirección es /eventos?ver=<número>. */
+export function eventoDeLaDireccion(rawUrl: string): number | null {
+  if (canonicalPath(rawUrl) !== "/eventos") return null;
+  const q = rawUrl.indexOf("?");
+  const v = q < 0 ? "" : new URLSearchParams(rawUrl.slice(q + 1)).get("ver") ?? "";
+  return /^\d{1,9}$/.test(v) && Number(v) > 0 ? Number(v) : null;
+}
+
+const FECHA_DE_TEXAS = new Intl.DateTimeFormat("es-US", { timeZone: "America/Chicago", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+
+/** Corta un texto sin partir palabras ni emojis. */
+function cortar(texto: string, largo: number): string {
+  const letras = Array.from(texto);
+  return letras.length <= largo ? texto : `${letras.slice(0, largo - 1).join("").replace(/\s+\S*$/, "")}…`;
+}
+
+/** Título y descripción de la vista previa del evento, y su cartel (solo una dirección web o de la propia página). */
+export function metaDeEvento(e: EventoCompartido): PageMeta & { url: string; imagen: string | null } {
+  const titulo = cortar(e.titulo.replace(/\s+/g, " ").trim(), 90) || "Evento";
+  const partes = FECHA_DE_TEXAS.formatToParts(e.fecha);
+  const parte = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
+  const dia = `${parte("weekday")} ${parte("day")} de ${parte("month")}`;
+  const cuando = `${dia.charAt(0).toUpperCase()}${dia.slice(1)}, ${parte("hour")}:${parte("minute")} ${parte("dayPeriod")}`.replace(/\s+/g, " ").trim();
+  const lugar = e.lugar.replace(/\s+/g, " ").trim();
+  const texto = e.texto.replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim();
+  const description = cortar([`${cuando} (hora de Texas)`, lugar, texto].filter(Boolean).join(" · "), LARGO_DESCRIPCION);
+  const foto = (e.foto ?? "").trim();
+  const imagen = /^https:\/\/[^\s"<>]+$/i.test(foto) ? foto : /^\/(?!\/)[^\s"<>]*$/.test(foto) ? `${SITE_ORIGIN}${foto}` : null;
+  return { title: `${titulo} · Eventos Avivando el Fuego`, description, url: `${SITE_ORIGIN}/eventos?ver=${e.id}`, imagen };
+}
+
+export function renderPageHtml(indexHtml: string, rawPath: string, compartida?: PublicacionCompartida | null, evento?: EventoCompartido | null): string {
   const path = canonicalPath(rawPath);
   const url = `${SITE_ORIGIN}${path === "/" ? "/" : path}`;
   let html = indexHtml;
   const deLaPublicacion = compartida && path === "/comunidad" ? metaDePublicacion(compartida) : null;
+  const delEvento = evento && path === "/eventos" ? metaDeEvento(evento) : null;
+  const propia = deLaPublicacion ?? delEvento;
 
-  // La canónica sigue siendo /comunidad; og:url lleva la publicación, porque Facebook arma la vista previa con lo de og:url.
+  // La canónica sigue siendo la de la página; og:url lleva lo compartido, porque Facebook arma la vista previa con lo de og:url.
   html = setMeta(html, /<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${escapeAttr(url)}" />`);
-  html = setMeta(html, /<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(deLaPublicacion?.url ?? url)}" />`);
+  html = setMeta(html, /<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(propia?.url ?? url)}" />`);
 
-  const meta: PageMeta | null = deLaPublicacion ? { title: deLaPublicacion.title, description: deLaPublicacion.description } : PAGE_META[path] ?? metaDeAcademia(path);
+  // el cartel del evento en lugar de la imagen general (sin el tamaño de la general, que no es el suyo)
+  if (delEvento?.imagen) {
+    const imagen = escapeAttr(delEvento.imagen);
+    html = setMeta(html, /<meta property="og:image" content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${imagen}" />`);
+    html = setMeta(html, /<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${imagen}" />`);
+    html = html.replace(/[ \t]*<meta property="og:image:(?:type|width|height)" content="[^"]*"\s*\/?>\n?/g, "");
+    html = setMeta(html, /<meta property="og:image:alt" content="[^"]*"\s*\/?>/, `<meta property="og:image:alt" content="${escapeAttr(`Cartel del evento «${delEvento.title.replace(/ · Eventos Avivando el Fuego$/, "")}»`)}" />`);
+  }
+
+  const meta: PageMeta | null = propia ? { title: propia.title, description: propia.description } : PAGE_META[path] ?? metaDeAcademia(path);
   if (!meta) return html;
 
   const title = escapeAttr(meta.title);

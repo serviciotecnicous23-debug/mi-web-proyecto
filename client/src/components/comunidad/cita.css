@@ -1,0 +1,41 @@
+/* Lo que comparten las reuniones de oración y los eventos (cita.tsx): van en la ventana de lado, fuera de la página. */
+.ci-rotulo{margin:0;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-aviso{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--ac-sup-2);padding:10px 12px;font:650 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-aviso[data-tono='vivo']{background:color-mix(in oklab,var(--ac-mal-t) 12%,var(--ac-sup));color:var(--ac-mal-t)}
+.ci-aviso>svg{width:18px;height:18px;flex-shrink:0}
+.ps-boton.ci-unirse{width:100%;height:52px;font-size:16px}
+.ci-unirse>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ci-unirse>svg{width:18px;height:18px;flex-shrink:0}
+.ci-texto{padding:12px 14px}
+.ci-organiza{padding:0 2px;font:500 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-organiza>b{font-weight:700;color:var(--ac-texto)}
+.ci-vas,.ci-van{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}
+.ci-respuestas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ci-respuestas>button{display:flex;height:48px;min-width:0;align-items:center;justify-content:center;gap:6px;border-radius:14px;background:var(--ac-sup-2);padding:0 6px;font:700 14px/1 var(--font-ac-ui);color:var(--ac-texto-2);-webkit-tap-highlight-color:transparent}
+.ci-respuestas>button>svg{width:17px;height:17px;flex-shrink:0}
+.ci-respuestas>button[aria-pressed='true']{background:var(--ac-pri);color:#fff}
+.ci-respuestas>button[data-respuesta='no_asistire'][aria-pressed='true']{background:var(--ac-texto-2);color:var(--ac-sup)}
+.ci-respuestas>button:disabled{opacity:.7}
+.ci-respuestas>button:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.ci-recuerda{display:flex;align-items:center;gap:6px;font:600 12.5px/17px var(--font-ac-ui);color:var(--ac-bien-t)}
+.ci-recuerda>svg{width:15px;height:15px;flex-shrink:0}
+.ci-van .ci-rotulo{display:flex;align-items:center;gap:6px}
+.ci-van .ci-rotulo>svg{width:16px;height:16px;flex-shrink:0}
+.ci-van .ci-rotulo>span{margin-left:auto;font-weight:600;color:var(--ac-tenue)}
+.ci-van ul{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ci-van li{display:flex;align-items:center;gap:10px}
+.ci-van li>b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 14px/18px var(--font-ac-ui)}
+.ci-van li>small{border-radius:99px;background:var(--ac-sup-2);padding:3px 9px;font:650 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-nadie{font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-nadie>a{font-weight:700;color:var(--ac-pri-texto);text-decoration:underline;text-underline-offset:3px}
+.ps-suave.ci-borrar{color:var(--ac-mal-t)}
+
+/* ---- la sala en vivo para abrirla */
+.ci-sala{display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--ac-sup);padding:12px 13px;box-shadow:var(--pa-sombra)}
+.ci-sala>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ci-sala>i>svg{width:20px;height:20px}
+.ci-sala>div{min-width:0;flex:1}
+.ci-sala b{display:block;font:750 15px/19px var(--font-ac-titulo)}
+.ci-sala small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ci-incluye{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px}
+.ci-incluye>ul{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-left:20px;font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2);list-style:disc}

@@ -1,15 +1,12 @@
 // Las reuniones de oración (rediseñadas el 26-dic-2026): las próximas arriba, con su día y su hora; al tocar una se abren sus
 // detalles (el enlace para unirse, el video si se puede ver aquí, «Asistiré», quiénes van) y, para quien la creó o la
 // Administración, editarla o borrarla. Crearlas sigue como antes: cualquier cuenta aprobada, y se avisa a todos.
-import { useState } from "react";
-import { Link } from "wouter";
-import {
-  Bell, CalendarClock, CalendarHeart, CalendarPlus, Check, ChevronDown, ChevronRight, CircleHelp, ExternalLink, LogIn, Pencil, Plus, Trash2, UsersRound,
-  Video, X,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { CalendarClock, CalendarHeart, CalendarPlus, ChevronDown, ChevronRight, Pencil, Plus, Trash2, Video } from "lucide-react";
 import { Campo, Cargando, Elegir, Linea, Parrafo, VentanaLado } from "@/components/admin/campos";
 import { useConfirmar } from "@/components/confirmar";
-import { Foto } from "@/components/comunidad/publicacion";
+import { Aviso, QuienesVan, TuRespuesta, Unirse, nombreDe } from "@/components/comunidad/cita";
 import { LiveStreamEmbed, isEmbeddableUrl } from "@/components/LiveStreamEmbed";
 import { RichText } from "@/components/media/RichText";
 import { useToast } from "@/hooks/use-toast";
@@ -17,7 +14,6 @@ import { useIdioma } from "@/idioma/contexto";
 import { localeFechas } from "@/idioma/fechas";
 import { paraCampo } from "@/lib/fecha-campo";
 import { trasCerrarCapa } from "@/lib/navegacion";
-import { loginUrl } from "@/lib/login-redirect";
 import { isAdminRole } from "@/lib/utils";
 import { useAsistentes, useAsistir, useBorrarReunion, useGuardarReunion, useReuniones, type Asistencia, type Reunion } from "./api-oracion";
 import type { MiradaOracion } from "./muro";
@@ -42,8 +38,6 @@ function momento(r: Reunion, ahora: number): Momento {
   if (t > ahora) return "proxima";
   return ahora - t < DURA ? "ahora" : "pasada";
 }
-/** El nombre que se muestra: nunca un correo (algunas cuentas viejas tienen el correo como usuario). */
-const nombreDe = (u: { displayName?: string | null; username?: string | null }) => u.displayName || (u.username && !u.username.includes("@") ? u.username : "") || "Miembro";
 const dia = (f: string) => new Date(f).toLocaleDateString(localeFechas?.code, { weekday: "long", day: "numeric", month: "long" });
 const hora = (f: string) => new Date(f).toLocaleTimeString(localeFechas?.code, { hour: "numeric", minute: "2-digit" });
 const mes = (f: string) => new Date(f).toLocaleDateString(localeFechas?.code, { month: "short" }).replace(".", "");
@@ -66,6 +60,18 @@ export function Reuniones({ mirada }: { mirada: MiradaOracion }) {
   const pasadas = conMomento.filter((x) => x.m === "pasada").sort((a, b) => fecha(b.r) - fecha(a.r));
   const una = lista.find((r) => r.id === abierta) ?? null;
   const puedeCrear = mirada.miembro;
+
+  // el enlace a una reunión (/oracion?reunion=7, desde el calendario) abre sus detalles; la dirección vuelve a /oracion
+  const [, navegar] = useLocation();
+  const busca = useSearch();
+  const pedida = Number(new URLSearchParams(busca).get("reunion")) || null;
+  useEffect(() => {
+    if (!pedida || !reuniones.data) return;
+    const q = new URLSearchParams(busca);
+    q.delete("reunion");
+    navegar(q.size ? `/oracion?${q}` : "/oracion", { replace: true });
+    if (reuniones.data.some((r) => r.id === pedida)) setAbierta(pedida);
+  }, [pedida, reuniones.data, busca, navegar]);
 
   return (
     <section className="or-reuniones" aria-labelledby="or-reuniones-t" data-testid="reuniones-oracion">
@@ -148,11 +154,6 @@ function FilaReunion({ r, m, alAbrir }: { r: Reunion; m: Momento; alAbrir: () =>
   );
 }
 
-const RESPUESTAS: { id: Asistencia; texto: string; icono: typeof Check }[] = [
-  { id: "confirmado", texto: "Asistiré", icono: Check },
-  { id: "tal_vez", texto: "Tal vez", icono: CircleHelp },
-  { id: "no_asistire", texto: "No podré", icono: X },
-];
 
 function DetalleReunion({ r, m, mirada, alCerrar, alEditar }: { r: Reunion; m: Momento; mirada: MiradaOracion; alCerrar: () => void; alEditar: () => void }) {
   useIdioma();
@@ -194,65 +195,42 @@ function DetalleReunion({ r, m, mirada, alCerrar, alEditar }: { r: Reunion; m: M
       {(cerrar) => ({
         cuerpo: (
           <>
-            {m === "ahora" && <p className="or-aviso" data-tono="vivo"><Video aria-hidden="true" />La reunión está en curso: únete ahora.</p>}
-            {pasada && <p className="or-aviso"><CalendarClock aria-hidden="true" />Esta reunión ya pasó.</p>}
-            {r.meetingUrl && !pasada && (
-              <a className="ps-boton or-unirse" href={r.meetingUrl} target="_blank" rel="noopener noreferrer" data-testid={`button-join-prayer-${r.id}`}>
-                <Video aria-hidden="true" />
-                <span>Unirse por <span translate="no">{textoPlataforma(r.meetingPlatform)}</span></span>
-                <ExternalLink aria-hidden="true" />
-              </a>
-            )}
+            {m === "ahora" && <Aviso tono="vivo" icono={Video}>La reunión está en curso: únete ahora.</Aviso>}
+            {pasada && <Aviso icono={CalendarClock}>Esta reunión ya pasó.</Aviso>}
+            {r.meetingUrl && !pasada && <Unirse url={r.meetingUrl} plataforma={textoPlataforma(r.meetingPlatform)} testId={`button-join-prayer-${r.id}`} />}
             {r.meetingUrl && isEmbeddableUrl(r.meetingUrl, r.meetingPlatform) && <LiveStreamEmbed url={r.meetingUrl} platformHint={r.meetingPlatform} title={r.title} compact />}
             {r.description && (
-              <div className="ps-tarjeta or-texto">
+              <div className="ps-tarjeta ci-texto">
                 <RichText text={r.description} className="ct-cuerpo" compact maxEmbeds={0} />
               </div>
             )}
-            {organiza && <p className="or-organiza">Organiza <b translate="no">{organiza}</b></p>}
+            {organiza && <p className="ci-organiza">Organiza <b translate="no">{organiza}</b></p>}
             {!pasada && (
-              <div className="ps-tarjeta or-vas">
-                <p className="or-rotulo">¿Vas a ir?</p>
-                {user ? (
-                  <>
-                    <div className="or-respuestas" role="group" aria-label="Tu respuesta">
-                      {RESPUESTAS.map((x) => (
-                        <button key={x.id} type="button" aria-pressed={mia === x.id} data-respuesta={x.id} disabled={asistir.isPending} onClick={() => responder(x.id)} data-testid={`asistir-${x.id}-${r.id}`}>
-                          <x.icono aria-hidden="true" />{x.texto}
-                        </button>
-                      ))}
-                    </div>
-                    {mia && mia !== "no_asistire" && <p className="or-recuerda"><Bell aria-hidden="true" />Tienes la fecha y el enlace en tus avisos.</p>}
-                  </>
-                ) : (
-                  <Link href={loginUrl("/oracion")} className="ps-suave"><LogIn aria-hidden="true" />Entra para avisar que vas</Link>
-                )}
-              </div>
+              <TuRespuesta
+                mia={mia}
+                ocupado={asistir.isPending}
+                alResponder={responder}
+                entrar={user ? null : "/oracion"}
+                recuerda="Tienes la fecha y el enlace en tus avisos."
+                prueba="asistir"
+                id={r.id}
+              />
             )}
-            <div className="ps-tarjeta or-van">
-              <p className="or-rotulo"><UsersRound aria-hidden="true" />{pasada ? "Iban a orar" : "Van a orar"}{confirmados > 0 && <span>{confirmados === 1 ? "1 confirmada" : `${confirmados} confirmadas`}</span>}</p>
-              {asistentes.isLoading ? null : van.length ? (
-                <ul>
-                  {van.map((a) => (
-                    <li key={a.id}>
-                      <Foto nombre={nombreDe(a.user)} url={a.user.avatarUrl} tam={32} />
-                      <b translate="no">{nombreDe(a.user)}</b>
-                      {a.status === "tal_vez" && <small>Tal vez</small>}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="or-nadie">{pasada ? "Nadie avisó que iba." : "Todavía nadie avisó. ¡Sé la primera persona!"}</p>
-              )}
-            </div>
+            <QuienesVan
+              titulo={pasada ? "Iban a orar" : "Van a orar"}
+              nota={confirmados > 0 ? (confirmados === 1 ? "1 confirmada" : `${confirmados} confirmadas`) : null}
+              gente={van.map((a) => ({ id: a.id, nombre: nombreDe(a.user), foto: a.user.avatarUrl, talVez: a.status === "tal_vez" }))}
+              cargando={asistentes.isLoading}
+              nadie={pasada ? "Nadie avisó que iba." : "Todavía nadie avisó. ¡Sé la primera persona!"}
+            />
             {ventana}
           </>
         ),
         pie: maneja ? (
-          <>
+          <div>
             <button
               type="button"
-              className="ps-suave or-borrar"
+              className="ps-suave ci-borrar"
               disabled={borrar.isPending}
               onClick={() =>
                 pedir({
@@ -284,7 +262,7 @@ function DetalleReunion({ r, m, mirada, alCerrar, alEditar }: { r: Reunion; m: M
             >
               <Pencil aria-hidden="true" />Editar
             </button>
-          </>
+          </div>
         ) : null,
       })}
     </VentanaLado>
@@ -358,12 +336,12 @@ function FormularioReunion({ r, alCerrar }: { r: Reunion | null; alCerrar: () =>
           </>
         ),
         pie: (
-          <>
+          <div>
             <button type="button" className="ps-suave" onClick={cerrar}>Cancelar</button>
             <button type="button" className="ps-boton" disabled={!listo} onClick={() => enviar(cerrar)} data-testid="button-submit-prayer">
               {guardar.isPending ? "Guardando…" : r ? "Guardar los cambios" : "Publicar la reunión"}
             </button>
-          </>
+          </div>
         ),
       })}
     </VentanaLado>

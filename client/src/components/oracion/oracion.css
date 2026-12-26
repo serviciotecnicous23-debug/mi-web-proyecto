@@ -13,7 +13,7 @@
 .or-pedir{order:2}
 .or-reuniones{order:3}
 .or-muro{display:grid;order:4;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
-.or-sala-lider,.or-sala-aviso{order:5}
+.or-dos .ci-sala,.or-sala-aviso{order:5}
 .or-como{order:6}
 @media (min-width:1024px){
   .or-dos{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:start;gap:20px}
@@ -148,48 +148,9 @@
 @media (prefers-reduced-motion:reduce){.or-pasadas>summary>svg{transition:none}}
 .or-como>ul{padding-bottom:10px}
 
-/* ---- los detalles de una reunión (en la ventana de lado) */
-.or-aviso{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--ac-sup-2);padding:10px 12px;font:650 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
-.or-aviso[data-tono='vivo']{background:color-mix(in oklab,var(--ac-mal-t) 12%,var(--ac-sup));color:var(--ac-mal-t)}
-.or-aviso>svg{width:18px;height:18px;flex-shrink:0}
-.ps-boton.or-unirse{width:100%;height:52px;font-size:16px}
-.or-unirse>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.or-unirse>svg{width:18px;height:18px;flex-shrink:0}
-.or-texto{padding:12px 14px}
-.or-organiza{padding:0 2px;font:500 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
-.or-organiza>b{font-weight:700;color:var(--ac-texto)}
-.or-vas,.or-van{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 14px}
-:is(.or-vas,.or-van) .or-rotulo{margin:0}
-.or-respuestas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.or-respuestas>button{display:flex;height:48px;min-width:0;align-items:center;justify-content:center;gap:6px;border-radius:14px;background:var(--ac-sup-2);padding:0 6px;font:700 14px/1 var(--font-ac-ui);color:var(--ac-texto-2);-webkit-tap-highlight-color:transparent}
-.or-respuestas>button>svg{width:17px;height:17px;flex-shrink:0}
-.or-respuestas>button[aria-pressed='true']{background:var(--ac-pri);color:#fff}
-.or-respuestas>button[data-respuesta='no_asistire'][aria-pressed='true']{background:var(--ac-texto-2);color:var(--ac-sup)}
-.or-respuestas>button:disabled{opacity:.7}
-.or-respuestas>button:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
-.or-recuerda{display:flex;align-items:center;gap:6px;font:600 12.5px/17px var(--font-ac-ui);color:var(--ac-bien-t)}
-.or-recuerda>svg{width:15px;height:15px;flex-shrink:0}
-.or-van .or-rotulo{display:flex;align-items:center;gap:6px}
-.or-van .or-rotulo>svg{width:16px;height:16px;flex-shrink:0}
-.or-van .or-rotulo>span{margin-left:auto;font-weight:600;color:var(--ac-tenue)}
-.or-van ul{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.or-van li{display:flex;align-items:center;gap:10px}
-.or-van li>b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 14px/18px var(--font-ac-ui)}
-.or-van li>small{border-radius:99px;background:var(--ac-sup-2);padding:3px 9px;font:650 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
-.or-nadie{font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
-.ps-suave.or-borrar{color:var(--ac-mal-t)}
+/* ---- los detalles de una reunión van en components/comunidad/cita.css */
 .or-ver-todas{display:flex;min-height:38px;align-items:center;justify-content:center;gap:5px;font:700 13px/17px var(--font-ac-ui);color:var(--ac-pri-texto)}
 .or-ver-todas>svg{width:16px;height:16px;transition:rotate .18s}
 .or-ver-todas[aria-expanded='true']>svg{rotate:180deg}
 @media (prefers-reduced-motion:reduce){.or-ver-todas>svg{transition:none}}
 
-/* ---- la sala en vivo para iniciarla (líderes y maestros) */
-.or-sala-lider{display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--ac-sup);padding:12px 13px;box-shadow:var(--pa-sombra)}
-.or-sala-lider>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
-.or-sala-lider>i>svg{width:20px;height:20px}
-.or-sala-lider>div{min-width:0;flex:1}
-.or-sala-lider b{display:block;font:750 15px/19px var(--font-ac-titulo)}
-.or-sala-lider small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
-.or-incluye{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px}
-.or-incluye>.or-rotulo{margin:0}
-.or-incluye>ul{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-left:20px;font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2);list-style:disc}
