@@ -1,7 +1,7 @@
 // El atlas bíblico dentro de una lección (26-dic-2026): un mapa dibujado por nosotros que va de lugar en lugar. Arriba, el
 // dibujo; abajo, lo que pasó allí con su cita, y dos botones para seguir. En grande se puede mover y acercar con los
 // dedos. El contenido llega del servidor (server/academia/atlas/); las costas están en tierra.ts y los estilos en atlas.css.
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Puntero, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as Puntero, type ReactNode, type Ref } from "react";
 import { Link } from "wouter";
 import { useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Info, Map as IconoMapa, Maximize2, Minimize2, Route } from "lucide-react";
@@ -417,12 +417,12 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
 }
 
 /** Lo que se lee debajo (o al lado) del mapa. Todas las paradas ocupan el mismo sitio: la página no brinca al pasar. */
-function Ficha({ mapa, capa, paso, grande, alPasar }: { mapa: MapaVista; capa: CapaVista; paso: number; grande?: boolean; alPasar: (paso: number) => void }) {
+function Ficha({ capa, paso, grande, alPasar, texto }: { capa: CapaVista; paso: number; grande?: boolean; alPasar: (paso: number) => void; texto?: Ref<HTMLDivElement> }) {
   const total = capa.paradas.length;
   const palabra = capa.ruta ? "Parada" : "Lugar";
   return (
     <div className="atl-lado">
-      <div className="atl-fichas" aria-live="polite">
+      <div ref={texto} className="atl-fichas" aria-live="polite">
         <div className="atl-ficha" data-ver={paso < 0 || undefined} aria-hidden={paso >= 0}>
           <p>{capa.resumen}</p>
           {capa.aviso && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{capa.aviso}</span></p>}
@@ -476,7 +476,11 @@ export function Atlas({ mapa }: { mapa: MapaVista }) {
   const [paso, setPaso] = useState(-1);
   const [grande, setGrande] = useState(false);
   const ventana = useRef<HTMLDialogElement>(null);
+  const texto = useRef<HTMLDivElement>(null);
+  const quieto = !!useReducedMotion();
   const c = mapa.capas[capa];
+  // al tocar un lugar, la página sube lo justo para que se lea lo suyo debajo del mapa
+  const tocar = (n: number) => { setPaso(n); texto.current?.children[n + 1]?.scrollIntoView({ block: "nearest", behavior: quieto ? "auto" : "smooth" }); };
   const otraCapa = (n: number) => { setCapa(n); setPaso(-1); };
   const abrir = () => { setGrande(true); ventana.current?.showModal(); };
   const cerrar = () => ventana.current?.close();
@@ -488,10 +492,10 @@ export function Atlas({ mapa }: { mapa: MapaVista }) {
     <figure className="sa-tarjeta le-esquema atl" style={{ "--atl-alto": mapa.proporcion } as CSSProperties} data-tono={capa} data-testid={`atlas-${mapa.id}`}>
       <figcaption><i aria-hidden="true"><IconoMapa /></i> <span>{mapa.titulo}</span></figcaption>
       <Capas mapa={mapa} capa={capa} alElegir={otraCapa} />
-      <Lamina mapa={mapa} capa={c} paso={paso} alElegir={setPaso}>
+      <Lamina mapa={mapa} capa={c} paso={paso} alElegir={tocar}>
         <button type="button" className="atl-abrir" onClick={abrir} data-testid="atlas-grande"><Maximize2 aria-hidden="true" /> <span>En grande</span></button>
       </Lamina>
-      <Ficha mapa={mapa} capa={c} paso={paso} alPasar={setPaso} />
+      <Ficha capa={c} paso={paso} alPasar={setPaso} texto={texto} />
       <dialog ref={ventana} className="atl-ventana" aria-label={mapa.titulo} onClose={() => setGrande(false)} onKeyDown={teclas} data-tono={capa}>
         {grande && (
           <>
@@ -501,7 +505,7 @@ export function Atlas({ mapa }: { mapa: MapaVista }) {
             </header>
             <Capas mapa={mapa} capa={capa} alElegir={otraCapa} />
             <Lamina mapa={mapa} capa={c} paso={paso} libre alElegir={setPaso} />
-            <Ficha mapa={mapa} capa={c} paso={paso} grande alPasar={setPaso} />
+            <Ficha capa={c} paso={paso} grande alPasar={setPaso} />
           </>
         )}
       </dialog>

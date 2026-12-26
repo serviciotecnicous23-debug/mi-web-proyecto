@@ -37,7 +37,7 @@ export const APOYOS: Readonly<Record<string, readonly ApoyoDef[]>> = {
       tras: 1,
       bloque: {
         t: "cuadro",
-        titulo: "Los nueve dones de 1 Corintios 12, uno por uno",
+        titulo: "Los nueve dones de 1 Corintios 12, con ejemplos",
         columnas: ["Don", "Cómo se suele explicar", "Un ejemplo en la Biblia"],
         filas: [
           ["Palabra de sabiduría", "El Espíritu da qué decir o qué hacer en una situación concreta.", "Nadie podía resistir la sabiduría y el Espíritu con que hablaba Esteban (Hechos 6:10)."],

@@ -112,7 +112,10 @@
 .atl-capas button{flex:1 0 auto;min-height:44px;padding:0 10px;border-radius:14px;background:var(--ac-sup-2);color:var(--ac-texto-2);font:750 14px/1.2 var(--sa-ui)}
 .atl-capas button[aria-pressed='true']{background:var(--atl-ruta);color:var(--atl-ruta-borde)}
 .atl-lado{padding-top:13px}
-.atl-fichas{display:grid}
+/* (los márgenes son lo que tapan la barra de arriba con los pasos, la de abajo y la radio) */
+.atl-fichas{display:grid;align-items:start}
+.atl-fichas>*{scroll-margin:calc(var(--app-nav-h,0px) + 86px) 0 calc(var(--app-tabbar-h,0px) + 14px)}
+html.radio-mini-open .atl-fichas>*{scroll-margin-bottom:calc(var(--app-tabbar-h,0px) + 96px)}
 .atl-ficha{grid-area:1/1;visibility:hidden;color:var(--ac-texto);font:500 15.5px/1.55 var(--sa-ui)}
 .atl-ficha[data-ver]{visibility:visible}
 .atl-cuenta{color:var(--ac-texto-2);font:700 13px/1.3 var(--sa-ui)}
