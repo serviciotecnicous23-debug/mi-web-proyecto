@@ -132,3 +132,19 @@ completa en una web; la ABS pide permiso escrito. Hay dos caminos:
 - pedir el permiso;
 - cambiar a versiones libres. open-bibles trae también la *Biblia en Español Sencillo* (CC BY 4.0) y la *Versión Biblia
   Libre* (CC BY-SA 4.0).
+
+
+## 5. Las erratas de la RV1960 (26-dic-2026)
+
+El texto de la RV1960 que manda Bolls trae algunas erratas: letras cambiadas («djio»), palabras pegadas («mandóa la
+gente»), el principio cortado de cinco versículos (Jueces 5:7-11), signos que faltan y un versículo que llega como
+«undefined» (Hechos 7:43). Están corregidas en `server/biblia-erratas.ts`:
+
+- **Se corrigen al servir el capítulo**; en `biblia_capitulos` queda como llegó. Para arreglar otra basta agregarla a la
+  lista: el versículo, lo que llega y cómo va.
+- Solo cambia la palabra entera y en su versículo. Si el proveedor la corrige algún día, no se toca nada.
+- Un versículo sin texto sale de la RV1909 y lo dice al final: «(Reina-Valera 1909)».
+- **Cómo se buscaron:** las palabras que salen una o dos veces y no están en la RV1909 ni en las
+  lecciones; los versículos que empiezan en minúscula después de un punto; y los signos pegados, sueltos o sin pareja.
+- **Van revisados 344 de los 1.189 capítulos**; falta el resto.
+- La prueba es `server/biblia-erratas.test.ts`.
