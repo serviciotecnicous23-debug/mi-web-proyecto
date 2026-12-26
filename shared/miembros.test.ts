@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SIN_FILTROS, SIN_PAIS, diasSin, elegirCuentas, haceTanto, hacePocoMas, hayFiltros, lapsoDe, tocaHablarle, type ResumenMiembros } from "./miembros";
+import { SIN_ORIGEN } from "./miembros-origen";
 
 const AHORA = new Date("2026-12-25T18:00:00Z"); // las 12 del día en Texas
 const hace = (dias: number) => new Date(AHORA.getTime() - dias * 86_400_000).toISOString();
@@ -54,4 +55,20 @@ test("qué cuenta como filtro y a quién toca hablarle", () => {
   assert.equal(hayFiltros({ ...SIN_FILTROS, orden: "nombre", texto: "  " }), false);
   assert.equal(hayFiltros({ ...SIN_FILTROS, hablarles: true }), true);
   assert.deepEqual([RESUMEN[1], RESUMEN[2], RESUMEN[4], undefined].map((r) => tocaHablarle(r, "2026-12-25")), [true, false, false, false]);
+});
+
+test("cómo llegó: filtra por la categoría, por las que nadie anotó y entra en la búsqueda", () => {
+  const llego = (categoria: string, mas = {}) => ({ categoria, porMedioDe: null, porMedio: null, detalle: null, automatico: false, fuente: null, fecha: hace(1), ...mas });
+  const resumen: ResumenMiembros = {
+    ...RESUMEN,
+    1: { ...RESUMEN[1], origen: llego("invitado", { porMedioDe: 2, porMedio: "Ángel" }) },
+    3: { ultima: null, notas: 0, hablarle: null, origen: llego("anuncio", { detalle: "Instagram · campaña «navidad»", automatico: true }) },
+  };
+  const con = (f: Partial<typeof SIN_FILTROS>) => elegirCuentas(TODAS, { ...SIN_FILTROS, ...f }, resumen, () => true, AHORA).map((u) => u.id);
+  assert.deepEqual(con({ origen: "invitado" }), [1]);
+  assert.deepEqual(con({ origen: "anuncio" }), [3]);
+  assert.deepEqual(con({ origen: SIN_ORIGEN }), [2, 4], "las que nadie clasificó");
+  assert.deepEqual(con({ texto: "instagram" }), [3], "el detalle también se busca");
+  assert.deepEqual(con({ texto: "invitado" }), [1]);
+  assert.equal(hayFiltros({ ...SIN_FILTROS, origen: "amigo" }), true);
 });

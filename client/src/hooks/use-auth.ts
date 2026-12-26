@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { RUTAS } from "@shared/rutas-livianas";
 import type { InsertUser } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
 import { enLaRadio } from "@/lib/incrustado";
 
 /**
@@ -78,7 +79,8 @@ export function useAuth() {
       const res = await fetch(RUTAS.auth.register, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        // con la red o el anuncio por el que llegó, si se sabe (lib/de-donde-viene.ts)
+        body: JSON.stringify({ ...data, llegada: llegadaGuardada() ?? undefined }),
         credentials: "include",
       });
       const responseData = await res.json();
@@ -88,6 +90,7 @@ export function useAuth() {
       return responseData;
     },
     onSuccess: (data) => {
+      olvidarLlegada();
       queryClient.setQueryData([RUTAS.auth.me], data);
       toast({
         title: "¡Tu cuenta está lista!",

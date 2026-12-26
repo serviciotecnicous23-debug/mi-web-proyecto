@@ -90,6 +90,8 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["visitas_miembros", (id) => sql`user_id = ${id}`],
   // las notas que la Administración lleva de esta persona (server/admin-miembros.ts)
   ["miembros_notas", (id) => sql`user_id = ${id}`],
+  // y cómo llegó al ministerio (la categoría que anotó la Administración o la red de la que vino)
+  ["miembros_origen", (id) => sql`user_id = ${id}`],
   ["academia_avisos_materia", (id) => sql`user_id = ${id}`],
   ["academia_ajustes", (id) => sql`user_id = ${id}`],
   ["academia_repaso_preguntas", (id) => sql`user_id = ${id}`],

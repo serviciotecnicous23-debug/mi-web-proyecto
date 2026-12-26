@@ -14,6 +14,7 @@ import { tocaHablarle, type OrdenMiembros, type ResumenMiembro, type ResumenMiem
 import { diaDeLaSede } from "@shared/visitas";
 import { preguntas } from "./cuenta-persona";
 import type { AccionesCuenta } from "./panel-miembros";
+import { EtiquetaOrigen } from "./origen-persona";
 import { CuandoVino, diaPara } from "./piezas-miembros";
 
 export function TablaMiembros({ cuentas, yo, personas, resumen, elegidas, alMarcar, todasMarcadas, alMarcarTodas, orden, alOrdenar, acciones }: {
@@ -70,6 +71,7 @@ function Fila({ u, p, r, soyYo, elegida, alMarcar, acciones: a }: { u: CuentaPan
           <span>
             <button type="button" className="mi-abre" onClick={() => a.ver(u.id)} data-testid={`button-view-detail-${u.id}`}>{nombre}{soyYo ? " (tú)" : ""}</button>
             <small>{[u.cargo ? withAccents(u.cargo) : "", u.country ? withAccents(u.country) : "", u.email || u.phone || `@${u.username}`].filter(Boolean).join(" · ")}</small>
+            <EtiquetaOrigen o={r?.origen} />
             {tocaHablarle(r, diaDeLaSede()) && <button type="button" className="mi-toca" onClick={() => a.ver(u.id, "seguimiento")}><BellRing aria-hidden="true" />{`Hablarle: ${diaPara(r!.hablarle!)}`}</button>}
           </span>
         </div>

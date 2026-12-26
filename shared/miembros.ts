@@ -5,10 +5,11 @@
  */
 import type { TipoSeguimiento } from "./academia-perfil";
 import { contiene } from "./buscar-texto";
+import { SIN_ORIGEN, textoOrigen, type OrigenMiembro } from "./miembros-origen";
 import { diaDeLaSede } from "./visitas";
 
-/** De una cuenta: la última vez que entró, cuántas notas tiene y el próximo día para hablarle (AAAA-MM-DD). */
-export type ResumenMiembro = { ultima: string | null; notas: number; hablarle: string | null };
+/** De una cuenta: la última vez que entró, cuántas notas tiene, el próximo día para hablarle (AAAA-MM-DD) y cómo llegó. */
+export type ResumenMiembro = { ultima: string | null; notas: number; hablarle: string | null; origen?: OrigenMiembro | null };
 export type ResumenMiembros = Record<number, ResumenMiembro>;
 export type NotaMiembro = {
   id: number; tipo: TipoSeguimiento; texto: string; autor: string; fecha: string;
@@ -76,12 +77,19 @@ export const ESTADOS_CUENTA: { id: EstadoCuenta; texto: string }[] = [
   { id: "desactivada", texto: "Desactivadas" },
 ];
 
-export type FiltrosMiembros = { texto: string; paso: string; rol: string; lapso: Lapso | ""; pais: string; estado: EstadoCuenta | ""; /** Solo a quienes ya toca hablarles. */ hablarles: boolean; orden: OrdenMiembros };
+export type FiltrosMiembros = {
+  texto: string; paso: string; rol: string; lapso: Lapso | ""; pais: string; estado: EstadoCuenta | "";
+  /** Cómo llegó (shared/miembros-origen.ts): su categoría, o SIN_ORIGEN para las que nadie clasificó. */
+  origen: string;
+  /** Solo a quienes ya toca hablarles. */
+  hablarles: boolean;
+  orden: OrdenMiembros;
+};
 /** El filtro de país para las cuentas que no lo tienen anotado. */
 export const SIN_PAIS = "-";
-export const SIN_FILTROS: FiltrosMiembros = { texto: "", paso: "", rol: "", lapso: "", pais: "", estado: "", hablarles: false, orden: "nuevas" };
+export const SIN_FILTROS: FiltrosMiembros = { texto: "", paso: "", rol: "", lapso: "", pais: "", estado: "", origen: "", hablarles: false, orden: "nuevas" };
 /** Si se está viendo solo una parte de las cuentas (el orden no cuenta). */
-export const hayFiltros = (f: FiltrosMiembros) => !!(f.texto.trim() || f.paso || f.rol || f.lapso || f.pais || f.estado || f.hablarles);
+export const hayFiltros = (f: FiltrosMiembros) => !!(f.texto.trim() || f.paso || f.rol || f.lapso || f.pais || f.estado || f.origen || f.hablarles);
 
 type Cuenta = { id: number; username: string; displayName?: string | null; email?: string | null; phone?: string | null; cargo?: string | null; country?: string | null; role: string; isActive: boolean; pendienteRevision?: boolean };
 export const estadoDe = (u: Pick<Cuenta, "isActive" | "pendienteRevision">): EstadoCuenta => (!u.isActive ? "desactivada" : u.pendienteRevision ? "revision" : "activa");
@@ -93,8 +101,9 @@ export function elegirCuentas<T extends Cuenta>(todas: readonly T[], f: FiltrosM
   const hoy = diaDeLaSede(ahora);
   const van = todas.filter(
     (u) =>
-      contiene(f.texto, u.username, u.displayName, u.email, u.phone, u.cargo, u.country) &&
+      contiene(f.texto, u.username, u.displayName, u.email, u.phone, u.cargo, u.country, textoOrigen(resumen[u.id]?.origen)) &&
       (!f.paso || cumplePaso(u.id)) &&
+      (!f.origen || (resumen[u.id]?.origen?.categoria ?? SIN_ORIGEN) === f.origen) &&
       (!f.rol || u.role === f.rol) &&
       (!f.pais || (u.country || SIN_PAIS) === f.pais) &&
       (!f.estado || estadoDe(u) === f.estado) &&

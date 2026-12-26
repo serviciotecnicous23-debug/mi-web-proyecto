@@ -42,6 +42,12 @@ const SECCIONES: LegalSection[] = [
           saber a quién le hace falta una mano.
         </p>
         <p>
+          <b className="text-foreground">Cómo nos conociste:</b> si llegaste desde una red social o un anuncio, tu
+          navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de
+          Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del
+          ministerio.
+        </p>
+        <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
           vemos ni guardamos los datos de tu tarjeta. Guardamos el monto y la fecha para la contabilidad.
         </p>

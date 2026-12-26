@@ -3,7 +3,7 @@
 // debajo, un renglón por cuenta en el teléfono y una tabla en la computadora. Se pueden elegir varias para escribirles
 // juntas o descargarlas en Excel. Al tocar a alguien se abre lo que se puede hacer con su cuenta.
 import { useMemo, useState } from "react";
-import { ArrowDownUp, BellRing, CalendarClock, CheckCheck, CircleUserRound, Download, ListChecks, Loader2, MailPlus, MapPin, Search, Users, X } from "lucide-react";
+import { ArrowDownUp, BellRing, CalendarClock, CheckCheck, CircleUserRound, Download, ListChecks, Loader2, MailPlus, MapPin, Route, Search, Users, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ASPECTO_ETAPA, type PasoPersona } from "@/components/admin/correos/piezas";
 import type { CuentaPanel } from "@/components/admin/personas-piezas";
@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { PersonaCorreo } from "@shared/correos";
 import { withAccents } from "@shared/labels";
 import { ESTADOS_CUENTA, LAPSOS, ORDENES, SIN_FILTROS, SIN_PAIS, elegirCuentas, enLapso, estadoDe, hayFiltros, tocaHablarle, type FiltrosMiembros, type OrdenMiembros, type ResumenMiembros } from "@shared/miembros";
+import { CATEGORIAS_ORIGEN, SIN_ORIGEN, esCategoriaFija } from "@shared/miembros-origen";
 import { GRUPOS_DE_ROLES, ROLES } from "@shared/roles";
 import { diaDeLaSede } from "@shared/visitas";
 import { descargarExcel, useResumenMiembros } from "./api-miembros";
@@ -82,11 +83,18 @@ export function PanelMiembros({ todas, cargando, yo, personas, filtros: f, alFil
     const roles = contar((u) => u.role);
     const paises = contar((u) => u.country || SIN_PAIS);
     const estados = contar(estadoDe);
+    const llegaron = contar((u) => resumen[u.id]?.origen?.categoria ?? SIN_ORIGEN);
     const quedan = (o: OpcionFiltro) => !!o.n;
     return {
       roles: GRUPOS_DE_ROLES.flatMap((g) => g.roles.map((r): OpcionFiltro => ({ id: r.id, texto: ROLES[r.id], n: roles.get(r.id) }))).filter(quedan),
       paises: [...paises].map(([id, n]): OpcionFiltro => ({ id, texto: id === SIN_PAIS ? "Sin país anotado" : withAccents(id), n })).sort((a, b) => Number(a.id === SIN_PAIS) - Number(b.id === SIN_PAIS) || a.texto.localeCompare(b.texto, "es")),
       estados: ESTADOS_CUENTA.map((e): OpcionFiltro => ({ ...e, n: estados.get(e.id) })).filter(quedan),
+      // cómo llegaron: las categorías fijas, las que escribió la Administración y, al final, las que nadie anotó
+      origenes: [
+        ...CATEGORIAS_ORIGEN.map((c): OpcionFiltro => ({ id: c.id, texto: c.texto, n: llegaron.get(c.id) })),
+        ...[...llegaron.keys()].filter((k) => k !== SIN_ORIGEN && !esCategoriaFija(k)).sort((a, b) => a.localeCompare(b, "es")).map((k): OpcionFiltro => ({ id: k, texto: k, n: llegaron.get(k) })),
+        { id: SIN_ORIGEN, texto: "Sin anotar", n: llegaron.get(SIN_ORIGEN) },
+      ].filter(quedan),
       lapsos: LAPSOS.map((l): OpcionFiltro => ({ ...l, n: todas.filter((u) => enLapso(resumen[u.id]?.ultima, l.id)).length })),
       hablarles: todas.filter((u) => tocaHablarle(resumen[u.id], hoy)).length,
     };
@@ -168,6 +176,7 @@ export function PanelMiembros({ todas, cargando, yo, personas, filtros: f, alFil
           <FiltroLista icono={CalendarClock} nombre="Cuándo vinieron" vacio="Vinieron o no, todas" valor={f.lapso} opciones={opciones.lapsos} alElegir={(v) => cambiar({ lapso: v as FiltrosMiembros["lapso"] })} testId="filtro-lapso" />
           <FiltroLista icono={CircleUserRound} nombre="Rol" vacio="Todos los roles" valor={f.rol} opciones={opciones.roles} alElegir={(rol) => cambiar({ rol })} testId="filtro-rol" />
           <FiltroLista icono={MapPin} nombre="País" vacio="Todos los países" valor={f.pais} opciones={opciones.paises} alElegir={(pais) => cambiar({ pais })} testId="filtro-pais" />
+          <FiltroLista icono={Route} nombre="Cómo llegó" vacio="Anotadas o no, todas" valor={f.origen} opciones={opciones.origenes} alElegir={(origen) => cambiar({ origen })} testId="filtro-origen" />
           {opciones.estados.length > 1 && <FiltroLista icono={CheckCheck} nombre="Cuenta" vacio="Activas o no, todas" valor={f.estado} opciones={opciones.estados} alElegir={(v) => cambiar({ estado: v as FiltrosMiembros["estado"] })} testId="filtro-estado" />}
         </div>
       </div>
