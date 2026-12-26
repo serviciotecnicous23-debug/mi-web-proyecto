@@ -1,10 +1,11 @@
 // «Cómo va el ministerio»: las medidas del periodo elegido, cada una con su cambio frente al periodo de antes, y el gráfico
 // de la que se toque. Una sola serie por gráfico (las barras), con una marca fina donde iba en el periodo de antes; al
 // pasar el dedo, el puntero o las flechas del teclado, arriba dice el tramo y su cifra. Los números, en una tabla.
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { ArrowDownRight, ArrowUpRight, Award, BookOpenCheck, ChevronDown, Equal, Eye, GraduationCap, HandHeart, MessageSquare, Sparkles, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Award, BookOpenCheck, Equal, Eye, GraduationCap, HandHeart, MessageSquare, Sparkles, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { MEDIDAS, PERIODOS, cambioDe, datosDelPeriodo, type Cambio, type MedidaId, type Periodo, type ResumenGeneral, type SerieMedida, type Tramo } from "@shared/admin-resumen";
 import { numero } from "@/components/academia/seguimiento";
+import { GraficoTramos } from "./grafico-tramos";
 
 const ICONO: Record<MedidaId, LucideIcon> = {
   cuentas: UserPlus, participaron: Users, visitas: Eye, inscritos: GraduationCap, lecciones: BookOpenCheck, aprobadas: Award, comunidad: MessageSquare, oracion: HandHeart,
@@ -28,88 +29,18 @@ export function nombreDelTramo(t: Tramo, periodo: Periodo, hoy: string): string 
 }
 const enElEje = (t: Tramo, periodo: Periodo, hoy: string) => (periodo === 365 ? f(t.inicio, { month: "short" }) : t.fin === hoy ? (periodo === 90 ? "esta semana" : "hoy") : f(t.inicio, { day: "numeric", month: "short" }));
 
+const conMayuscula = (x: string) => x.replace(/^los /, "").replace(/^./, (y) => y.toUpperCase());
 function Grafico({ r, m }: { r: ResumenGeneral; m: SerieMedida }) {
-  const [i, setI] = useState<number | null>(null);
   const def = MEDIDAS.find((x) => x.id === m.id)!;
   const p = datosDelPeriodo(r.periodo);
-  const compara = m.antes != null && m.valoresAntes.some((v) => v > 0);
-  const n = m.valores.length;
-  const tope = Math.max(1, ...m.valores, ...(compara ? m.valoresAntes : []));
-  const alto = (v: number) => `${(100 * v) / tope}%`;
-  const cuantos = (v: number) => `${numero(v)} ${v === 1 ? def.uno : def.varios}`;
-  const activo = i != null && i < n ? i : null;
-  const mover = (e: PointerEvent<HTMLDivElement>) => {
-    const c = e.currentTarget.getBoundingClientRect();
-    setI(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - c.left) / c.width) * n))));
-  };
-  const tecla = (e: KeyboardEvent) => {
-    const paso = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-    if (paso) {
-      e.preventDefault();
-      setI((x) => Math.max(0, Math.min(n - 1, (x ?? (paso > 0 ? -1 : n)) + paso)));
-    } else if (e.key === "Escape") setI(null);
-  };
   const c = cambioDe(m.total, m.antes, p.antes);
-  const enEje = [0, Math.floor((n - 1) / 2), n - 1];
   return (
-    <section className="ps-tarjeta" data-testid="grafico-medida" data-medida={m.id}>
-      <div className="ig-lectura">
-        {activo == null ? (
-          <>
-            <b>{cuantos(m.total)}</b>
-            <span>{c ? c.largo : m.id === "visitas" && r.visitasDesde ? `Se cuentan desde el ${f(r.visitasDesde, { day: "numeric", month: "long" })}.` : def.que}</span>
-          </>
-        ) : (
-          <>
-            <b>{cuantos(m.valores[activo])}</b>
-            <span>{nombreDelTramo(r.tramos[activo], r.periodo, r.hoy)}{compara ? ` · antes, ${numero(m.valoresAntes[activo])}` : ""}</span>
-          </>
-        )}
-      </div>
-      <div
-        className="ig-grafico"
-        role="slider"
-        tabIndex={0}
-        aria-label={`${def.texto}, por ${p.tramo}. Con las flechas se recorre.`}
-        aria-valuemin={1}
-        aria-valuemax={n}
-        aria-valuenow={(activo ?? n - 1) + 1}
-        aria-valuetext={`${nombreDelTramo(r.tramos[activo ?? n - 1], r.periodo, r.hoy)}: ${cuantos(m.valores[activo ?? n - 1])}`}
-        onPointerDown={mover}
-        onPointerMove={mover}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setI(null)}
-        onKeyDown={tecla}
-        onBlur={() => setI(null)}
-      >
-        <span className="ig-tope" aria-hidden="true">{numero(tope)}</span>
-        {m.valores.map((v, k) => (
-          <span key={r.tramos[k].inicio} className="ig-barra" data-activa={activo === k || undefined} data-apagada={(activo != null && activo !== k) || undefined}>
-            {v > 0 && <i style={{ height: alto(v) }} />}
-            {compara && <em style={{ bottom: alto(m.valoresAntes[k]) }} />}
-          </span>
-        ))}
-      </div>
-      <div className="ig-eje" aria-hidden="true">{enEje.map((k) => <span key={k}>{enElEje(r.tramos[k], r.periodo, r.hoy)}</span>)}</div>
-      {compara && (
-        <p className="ig-leyenda">
-          <span><i data-que="ahora" aria-hidden="true" />{p.frase.replace(/^los /, "").replace(/^./, (x) => x.toUpperCase())}</span>
-          <span><i data-que="antes" aria-hidden="true" />{p.antes.replace(/^los /, "").replace(/^./, (x) => x.toUpperCase())}</span>
-        </p>
-      )}
-      <details className="ig-tabla">
-        <summary>Ver los números <ChevronDown aria-hidden="true" /></summary>
-        <div>
-          <table>
-            <thead><tr><th scope="col">Cuándo</th><th scope="col">{def.texto}</th>{compara && <th scope="col">Antes</th>}</tr></thead>
-            <tbody>
-              {m.valores.map((v, k) => ({ v, k })).reverse().map(({ v, k }) => (
-                <tr key={k}><th scope="row">{nombreDelTramo(r.tramos[k], r.periodo, r.hoy)}</th><td>{numero(v)}</td>{compara && <td>{numero(m.valoresAntes[k])}</td>}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-    </section>
+    <GraficoTramos
+      id={m.id} def={def} serie={m} porCada={p.tramo} ahora={conMayuscula(p.frase)} antes={conMayuscula(p.antes)}
+      nombres={r.tramos.map((t) => nombreDelTramo(t, r.periodo, r.hoy))}
+      ejes={r.tramos.map((t) => enElEje(t, r.periodo, r.hoy))}
+      detalle={c ? c.largo : m.id === "visitas" && r.visitasDesde ? `Se cuentan desde el ${f(r.visitasDesde, { day: "numeric", month: "long" })}.` : def.que}
+    />
   );
 }
 

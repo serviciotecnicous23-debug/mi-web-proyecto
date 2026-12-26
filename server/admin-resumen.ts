@@ -24,7 +24,7 @@ import {
   type Cita, type EstadoWeb, type Hecho, type InicioAdmin, type MedidaId, type Periodo, type ResumenGeneral, type SerieMedida, type TipoCita, type TipoHecho,
 } from "@shared/admin-resumen";
 
-const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
+export const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
 
 /** Una fecha de la base (sin zona), en la hora de Texas. */
 const EN_TEXAS = (col: string) => `((${col} AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'America/Chicago')`;
@@ -55,11 +55,11 @@ export const PARTICIPACION: [tabla: string, cuando: string, quien?: string][] = 
   ["direct_messages", "created_at", "sender_id"],
   ["live_event_attendance", "joined_at"],
 ];
-const participacionDesde = (param: string) =>
-  PARTICIPACION.map(([tabla, cuando, quien = "user_id"]) => `SELECT ${quien} AS u, ${cuando} AS f FROM ${tabla} WHERE ${cuando} >= ${param}`).join(" UNION ALL ");
+export const participacionDesde = (param: string, antesDe?: string) =>
+  PARTICIPACION.map(([tabla, cuando, quien = "user_id"]) => `SELECT ${quien} AS u, ${cuando} AS f FROM ${tabla} WHERE ${cuando} >= ${param}${antesDe ? ` AND ${cuando} < ${antesDe}` : ""}`).join(" UNION ALL ");
 
 /** Lo que se cuenta por filas: cada medida puede salir de varias tablas. */
-const CONTAR: [medida: MedidaId, tabla: string, cuando: string, condicion?: string][] = [
+export const CONTAR: [medida: MedidaId, tabla: string, cuando: string, condicion?: string][] = [
   ["cuentas", "users", "created_at", `username !~ '${PATRON_CUENTA_ELIMINADA}'`],
   ["inscritos", "academia_inscripciones", "created_at"],
   ["lecciones", "academia_lecciones", "completada_at"],

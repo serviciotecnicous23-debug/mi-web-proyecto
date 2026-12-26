@@ -35,12 +35,14 @@ export function useNotasDe(id: number) {
 }
 
 /** Descarga la lista de esas personas en un libro de Excel, en el orden en que van. */
-export async function descargarExcel(ids: readonly number[]): Promise<void> {
-  const res = await pedir("POST", `${BASE}/excel`, { ids });
+export const descargarExcel = async (ids: readonly number[]) => guardarArchivo(await pedir("POST", `${BASE}/excel`, { ids }), "miembros.xlsx");
+
+/** Guarda en el equipo el archivo que mandó el servidor, con el nombre que trae. */
+export async function guardarArchivo(res: Response, nombre: string): Promise<void> {
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
   a.href = url;
-  a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "miembros.xlsx";
+  a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? nombre;
   document.body.append(a);
   a.click();
   a.remove();

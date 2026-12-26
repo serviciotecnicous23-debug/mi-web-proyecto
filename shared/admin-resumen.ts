@@ -12,11 +12,11 @@
 const aFecha = (dia: string) => new Date(`${dia}T12:00:00Z`);
 const aDia = (d: Date) => d.toISOString().slice(0, 10);
 export const masDias = (dia: string, n: number) => aDia(new Date(aFecha(dia).getTime() + n * 86_400_000));
-const primeroDelMes = (dia: string, mesesAntes = 0) => {
+export const primeroDelMes = (dia: string, mesesAntes = 0) => {
   const d = aFecha(dia);
   return aDia(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - mesesAntes, 1, 12)));
 };
-const ultimoDelMes = (dia: string) => {
+export const ultimoDelMes = (dia: string) => {
   const d = aFecha(dia);
   return aDia(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12)));
 };
@@ -123,18 +123,18 @@ export type Cambio = { texto: string; tono: "sube" | "baja" | "igual" | "nuevo";
  * Cómo cambió una cifra frente al periodo de antes. Con cifras pequeñas dice cuántas más o menos (de 1 a 4 no es
  * «300 %»); desde 20, el porcentaje.
  */
-export function cambioDe(ahora: number, antes: number | null, frase: string): Cambio | null {
+export function cambioDe(ahora: number, antes: number | null, frase: string, cifra: (n: number) => string = String): Cambio | null {
   if (antes == null) return null;
   const d = ahora - antes;
   if (d === 0) return { texto: "igual", tono: "igual", largo: `Igual que en ${frase}.` };
-  if (antes === 0) return { texto: `+${ahora}`, tono: "nuevo", largo: `En ${frase} no hubo.` };
+  if (antes === 0) return { texto: `+${cifra(ahora)}`, tono: "nuevo", largo: `En ${frase} no hubo.` };
   const pct = Math.round((100 * Math.abs(d)) / antes);
   const signo = d > 0 ? "+" : "−";
   const conPorcentaje = antes >= 20 && pct >= 1;
   return {
-    texto: conPorcentaje ? `${signo}${pct} %` : `${signo}${Math.abs(d)}`,
+    texto: conPorcentaje ? `${signo}${pct} %` : `${signo}${cifra(Math.abs(d))}`,
     tono: d > 0 ? "sube" : "baja",
-    largo: `${Math.abs(d)} ${d > 0 ? "más" : "menos"} que en ${frase} (fueron ${antes}).`,
+    largo: `${cifra(Math.abs(d))} ${d > 0 ? "más" : "menos"} que en ${frase} (fueron ${cifra(antes)}).`,
   };
 }
 

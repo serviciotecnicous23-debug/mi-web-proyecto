@@ -29,7 +29,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],
   ["/finanzas", "Finanzas", "Diezmos, ofrendas y gastos", "dinero ofrenda diezmo presupuesto gastos"],
   ["/planillas", "Planillas", "Las planillas para llenar e imprimir", "formularios imprimir documentos"],
-  ["/reportes", "Reportes", "Para ver o descargar", "estadisticas graficos descargar csv informe"],
+  ["/reportes", "Reportes", "De un mes, un año o las fechas que quieras", "estadisticas graficos descargar excel csv informe imprimir compartir mes ano numeros"],
 ];
 
 const fecha = (d: unknown) => (d ? new Date(d as string).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }) : "");
