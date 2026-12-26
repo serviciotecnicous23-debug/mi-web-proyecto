@@ -397,13 +397,6 @@ export interface IStorage {
   listSmallGroupMessages(groupId: number): Promise<(SmallGroupMessage & { user: { id: number; username: string; displayName: string | null; avatarUrl: string | null } })[]>;
   getUserSmallGroups(userId: number): Promise<number[]>;
 
-  // Reports
-  getReportDashboard(): Promise<any>;
-  getMemberGrowthReport(): Promise<any>;
-  getCourseStatsReport(): Promise<any>;
-  getAttendanceReport(): Promise<any>;
-  getPrayerStatsReport(): Promise<any>;
-  getLibraryStatsReport(): Promise<any>;
 
   // Live Event Monitoring
   createLiveEventSession(data: { context: string; contextId: string; title: string; roomName: string; startedBy: number }): Promise<LiveEventSession>;
@@ -411,8 +404,6 @@ export interface IStorage {
   getActiveLiveSession(context: string, contextId: string): Promise<LiveEventSession | undefined>;
   trackLiveEventJoin(sessionId: number, userId: number): Promise<LiveEventAttendance>;
   trackLiveEventLeave(sessionId: number, userId: number): Promise<void>;
-  getLiveEventReport(): Promise<any>;
-  getLiveEventSessionDetail(sessionId: number): Promise<any>;
 
   // Calendar
   getCalendarEvents(start?: string, end?: string): Promise<any[]>;
@@ -2642,96 +2633,6 @@ export class DatabaseStorage implements IStorage {
     return rows.map(r => r.groupId);
   }
 
-  // ========== REPORTS ==========
-
-  async getReportDashboard(): Promise<any> {
-    const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
-    const [activeUsers] = await db.select({ count: sql<number>`count(*)` }).from(users).where(eq(users.isActive, true));
-    const [courseCount] = await db.select({ count: sql<number>`count(*)` }).from(courses);
-    const [activeCourses] = await db.select({ count: sql<number>`count(*)` }).from(courses).where(eq(courses.isActive, true));
-    const [enrollmentCount] = await db.select({ count: sql<number>`count(*)` }).from(enrollments);
-    const [completedEnrollments] = await db.select({ count: sql<number>`count(*)` }).from(enrollments).where(eq(enrollments.status, "completado"));
-    const [eventCount] = await db.select({ count: sql<number>`count(*)` }).from(events);
-    const [prayerCount] = await db.select({ count: sql<number>`count(*)` }).from(prayerActivities);
-    const [sermonCount] = await db.select({ count: sql<number>`count(*)` }).from(sermons);
-    const [groupCount] = await db.select({ count: sql<number>`count(*)` }).from(smallGroups);
-    return {
-      totalUsers: Number(userCount.count),
-      activeUsers: Number(activeUsers.count),
-      totalCourses: Number(courseCount.count),
-      activeCourses: Number(activeCourses.count),
-      totalEnrollments: Number(enrollmentCount.count),
-      completedEnrollments: Number(completedEnrollments.count),
-      totalEvents: Number(eventCount.count),
-      totalPrayerActivities: Number(prayerCount.count),
-      totalSermons: Number(sermonCount.count),
-      totalSmallGroups: Number(groupCount.count),
-    };
-  }
-
-  async getMemberGrowthReport(): Promise<any> {
-    const rows = await db.select({
-      month: sql<string>`to_char(${users.createdAt}, 'YYYY-MM')`,
-      count: sql<number>`count(*)`,
-    }).from(users).groupBy(sql`to_char(${users.createdAt}, 'YYYY-MM')`).orderBy(sql`to_char(${users.createdAt}, 'YYYY-MM')`);
-    // Also by country
-    const byCountry = await db.select({
-      country: users.country,
-      count: sql<number>`count(*)`,
-    }).from(users).where(sql`${users.country} IS NOT NULL`).groupBy(users.country).orderBy(desc(sql`count(*)`));
-    return { monthly: rows, byCountry };
-  }
-
-  async getCourseStatsReport(): Promise<any> {
-    const courseRows = await db.select({
-      id: courses.id,
-      title: courses.title,
-      category: courses.category,
-      enrolled: sql<number>`(SELECT count(*) FROM enrollments WHERE course_id = ${courses.id} AND status = 'aprobado')`,
-      completed: sql<number>`(SELECT count(*) FROM enrollments WHERE course_id = ${courses.id} AND status = 'completado')`,
-      pending: sql<number>`(SELECT count(*) FROM enrollments WHERE course_id = ${courses.id} AND status = 'solicitado')`,
-    }).from(courses).orderBy(desc(sql`(SELECT count(*) FROM enrollments WHERE course_id = ${courses.id})`));
-    return courseRows;
-  }
-
-  async getAttendanceReport(): Promise<any> {
-    const rows = await db.select({
-      sessionId: sessionAttendance.sessionId,
-      status: sessionAttendance.status,
-      count: sql<number>`count(*)`,
-    }).from(sessionAttendance).groupBy(sessionAttendance.sessionId, sessionAttendance.status);
-    return rows;
-  }
-
-  async getPrayerStatsReport(): Promise<any> {
-    const activities = await db.select({
-      month: sql<string>`to_char(${prayerActivities.createdAt}, 'YYYY-MM')`,
-      count: sql<number>`count(*)`,
-    }).from(prayerActivities).groupBy(sql`to_char(${prayerActivities.createdAt}, 'YYYY-MM')`).orderBy(sql`to_char(${prayerActivities.createdAt}, 'YYYY-MM')`);
-    const attendees = await db.select({
-      month: sql<string>`to_char(${prayerAttendees.createdAt}, 'YYYY-MM')`,
-      count: sql<number>`count(*)`,
-    }).from(prayerAttendees).groupBy(sql`to_char(${prayerAttendees.createdAt}, 'YYYY-MM')`).orderBy(sql`to_char(${prayerAttendees.createdAt}, 'YYYY-MM')`);
-    return { activities, attendees };
-  }
-
-  async getLibraryStatsReport(): Promise<any> {
-    const byCategory = await db.select({
-      category: libraryResources.category,
-      count: sql<number>`count(*)`,
-    }).from(libraryResources).groupBy(libraryResources.category);
-    const topLiked = await db.select({
-      resourceId: libraryResourceLikes.resourceId,
-      count: sql<number>`count(*)`,
-    }).from(libraryResourceLikes).groupBy(libraryResourceLikes.resourceId).orderBy(desc(sql`count(*)`)).limit(10);
-    // Get reading plan completion
-    const planStats = await db.select({
-      total: sql<number>`count(*)`,
-      completed: sql<number>`count(*) FILTER (WHERE ${readingPlanItems.isCompleted} = true)`,
-    }).from(readingPlanItems);
-    return { byCategory, topLiked, planStats: planStats[0] };
-  }
-
   // ========== CALENDAR ==========
 
   async getCalendarEvents(start?: string, end?: string): Promise<any[]> {
@@ -3196,119 +3097,6 @@ export class DatabaseStorage implements IStorage {
           sql`left_at IS NULL`
         )
       );
-  }
-
-  async getLiveEventReport(): Promise<any> {
-    const sessions = await db
-      .select({
-        id: liveEventSessions.id,
-        context: liveEventSessions.context,
-        contextId: liveEventSessions.contextId,
-        title: liveEventSessions.title,
-        roomName: liveEventSessions.roomName,
-        startedBy: liveEventSessions.startedBy,
-        startedAt: liveEventSessions.startedAt,
-        endedAt: liveEventSessions.endedAt,
-        durationMinutes: liveEventSessions.durationMinutes,
-        peakViewers: liveEventSessions.peakViewers,
-        totalJoins: liveEventSessions.totalJoins,
-        status: liveEventSessions.status,
-        creatorName: sql<string>`COALESCE(${users.displayName}, ${users.username})`,
-        creatorUsername: users.username,
-      })
-      .from(liveEventSessions)
-      .innerJoin(users, eq(liveEventSessions.startedBy, users.id))
-      .orderBy(desc(liveEventSessions.startedAt));
-
-    // Get unique attendee counts per session
-    const attendeeCounts = await db
-      .select({
-        sessionId: liveEventAttendance.sessionId,
-        uniqueUsers: sql<number>`count(distinct user_id)::int`,
-        totalConnections: sql<number>`count(*)::int`,
-        avgDuration: sql<number>`COALESCE(AVG(duration_minutes), 0)::int`,
-      })
-      .from(liveEventAttendance)
-      .groupBy(liveEventAttendance.sessionId);
-
-    const countsMap = new Map(attendeeCounts.map(c => [c.sessionId, c]));
-
-    // Summary stats
-    const totalSessions = sessions.length;
-    const totalDuration = sessions.reduce((sum, s) => sum + (s.durationMinutes || 0), 0);
-    const activeSessions = sessions.filter(s => s.status === "active").length;
-    const totalUniqueAttendees = new Set(attendeeCounts.flatMap(c => [])).size; // Simplified
-
-    // Context labels
-    const contextLabels: Record<string, string> = { prayer: "Oración", event: "Evento", live: "En Vivo", classroom: "Aula" };
-
-    return {
-      sessions: sessions.map(s => ({
-        ...s,
-        contextLabel: contextLabels[s.context] || s.context,
-        uniqueAttendees: countsMap.get(s.id)?.uniqueUsers || 0,
-        totalConnections: countsMap.get(s.id)?.totalConnections || 0,
-        avgDuration: countsMap.get(s.id)?.avgDuration || 0,
-      })),
-      summary: {
-        totalSessions,
-        activeSessions,
-        totalDuration,
-        avgDuration: totalSessions > 0 ? Math.round(totalDuration / totalSessions) : 0,
-      },
-    };
-  }
-
-  async getLiveEventSessionDetail(sessionId: number): Promise<any> {
-    const [session] = await db
-      .select({
-        id: liveEventSessions.id,
-        context: liveEventSessions.context,
-        contextId: liveEventSessions.contextId,
-        title: liveEventSessions.title,
-        roomName: liveEventSessions.roomName,
-        startedBy: liveEventSessions.startedBy,
-        startedAt: liveEventSessions.startedAt,
-        endedAt: liveEventSessions.endedAt,
-        durationMinutes: liveEventSessions.durationMinutes,
-        peakViewers: liveEventSessions.peakViewers,
-        totalJoins: liveEventSessions.totalJoins,
-        status: liveEventSessions.status,
-        creatorName: sql<string>`COALESCE(${users.displayName}, ${users.username})`,
-        creatorUsername: users.username,
-      })
-      .from(liveEventSessions)
-      .innerJoin(users, eq(liveEventSessions.startedBy, users.id))
-      .where(eq(liveEventSessions.id, sessionId));
-
-    if (!session) return null;
-
-    const attendees = await db
-      .select({
-        id: liveEventAttendance.id,
-        userId: liveEventAttendance.userId,
-        joinedAt: liveEventAttendance.joinedAt,
-        leftAt: liveEventAttendance.leftAt,
-        durationMinutes: liveEventAttendance.durationMinutes,
-        joinCount: liveEventAttendance.joinCount,
-        userName: sql<string>`COALESCE(u2.display_name, u2.username)`,
-        userUsername: sql<string>`u2.username`,
-        userAvatar: sql<string>`u2.avatar_url`,
-      })
-      .from(liveEventAttendance)
-      .innerJoin(sql`users u2`, sql`u2.id = ${liveEventAttendance.userId}`)
-      .where(eq(liveEventAttendance.sessionId, sessionId))
-      .orderBy(desc(liveEventAttendance.joinedAt));
-
-    const contextLabels: Record<string, string> = { prayer: "Oración", event: "Evento", live: "En Vivo", classroom: "Aula" };
-
-    return {
-      ...session,
-      contextLabel: contextLabels[session.context] || session.context,
-      attendees,
-      uniqueAttendees: new Set(attendees.map(a => a.userId)).size,
-      totalConnections: attendees.length,
-    };
   }
 
   // ========== REFORMA MINISTERIAL: IMPLEMENTACIONES ==========

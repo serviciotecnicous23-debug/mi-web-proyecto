@@ -344,20 +344,6 @@ export const api = {
     stripeWebhook: { method: "POST" as const, path: "/api/stripe/webhook" as const },
     stripeConfig: { method: "GET" as const, path: "/api/stripe/config" as const },
   },
-  // ========== REPORTES ==========
-  reports: {
-    dashboard: { method: "GET" as const, path: "/api/reports/dashboard" as const },
-    memberGrowth: { method: "GET" as const, path: "/api/reports/member-growth" as const },
-    courseStats: { method: "GET" as const, path: "/api/reports/course-stats" as const },
-    attendanceStats: { method: "GET" as const, path: "/api/reports/attendance" as const },
-    prayerStats: { method: "GET" as const, path: "/api/reports/prayer" as const },
-    libraryStats: { method: "GET" as const, path: "/api/reports/library" as const },
-    enrollmentExport: { method: "GET" as const, path: "/api/reports/enrollments/export" as const },
-    liveEvents: { method: "GET" as const, path: "/api/reports/live-events" as const },
-    liveEventDetail: { method: "GET" as const, path: "/api/reports/live-events/:sessionId" as const },
-    liveEventExport: { method: "GET" as const, path: "/api/reports/live-events/export" as const },
-  },
-  // ========== SERMONES ==========
   sermons: {
     list: { method: "GET" as const, path: "/api/sermons" as const },
     get: { method: "GET" as const, path: "/api/sermons/:id" as const },

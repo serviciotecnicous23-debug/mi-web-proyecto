@@ -1,11 +1,12 @@
 // Cuándo participa la gente (día y hora), qué partes de la web visitan y de dónde son; y cómo está la web por dentro.
 // Cada gráfico lleva un solo color, con su cifra escrita al lado.
 import { useMemo, useState } from "react";
-import { BellRing, CalendarClock, ChevronDown, Database, Eye, Globe2, HardDrive, Mail, RefreshCw, Server, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarClock, Database, Eye, Globe2, HardDrive, Mail, RefreshCw, Server, type LucideIcon } from "lucide-react";
 import { datosDelPeriodo, horaEnPalabras, mejorMomento, type EstadoWeb, type InicioAdmin, type ResumenGeneral } from "@shared/admin-resumen";
 import { PARTES_WEB, esParteWeb } from "@shared/visitas";
 import { numero } from "@/components/academia/seguimiento";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
+import { Barras } from "./barras";
 import { hacePoco } from "./movimiento";
 
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -41,26 +42,6 @@ export function CuandoParticipan({ r }: { r: ResumenGeneral }) {
         </>
       )}
     </section>
-  );
-}
-
-/** Una lista con barras de una sola serie: el nombre, su cifra y su parte del total. */
-function Barras({ filas, de, corta = 6 }: { filas: { nombre: string; n: number; nota?: string }[]; de: number; corta?: number }) {
-  const [todas, setTodas] = useState(false);
-  const tope = Math.max(1, ...filas.map((f) => f.n));
-  return (
-    <>
-      <ul className="ig-barras">
-        {filas.slice(0, todas ? filas.length : corta).map((f) => (
-          <li key={f.nombre}>
-            <b>{f.nombre}</b>
-            <em>{numero(f.n)}<small>{f.nota ?? (de > 0 ? `${Math.round((100 * f.n) / de)} %` : "")}</small></em>
-            <span className="pa-barra" aria-hidden="true"><span style={{ width: `${Math.max(2, (100 * f.n) / tope)}%` }} /></span>
-          </li>
-        ))}
-      </ul>
-      {filas.length > corta && !todas && <button type="button" className="ig-mas" onClick={() => setTodas(true)}>Ver los otros {filas.length - corta} <ChevronDown aria-hidden="true" /></button>}
-    </>
   );
 }
 

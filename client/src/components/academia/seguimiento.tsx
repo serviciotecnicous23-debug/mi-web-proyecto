@@ -1,10 +1,10 @@
-// Piezas del panel de seguimiento y del expediente: indicadores, barras, medidores, el estatus, la tabla de materias, el
-// registro de actividad y el expediente (kárdex). Las barras van en un solo tono (--ac-dato, en academia.css: con
-// contraste de sobra en claro y en oscuro), con el riel de los medidores más claro; los números, en el color del texto.
+// Piezas del panel de seguimiento y del expediente: barras, medidores, el estatus, el registro de actividad y el expediente
+// (kárdex). Las barras van en un solo tono (--ac-dato, en academia.css: con contraste de sobra en claro y en oscuro), con el
+// riel de los medidores más claro; los números, en el color del texto.
 import { Link } from "wouter";
 import { Award, BookOpen, CheckCircle2, GraduationCap, PauseCircle, UserCheck, UserPlus, UserX } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno, type EstatusVista } from "@shared/academia-base";
-import type { ActividadItem, AlumnoDetalle, MateriaReporte } from "@shared/academia-direccion";
+import type { ActividadItem, AlumnoDetalle } from "@shared/academia-direccion";
 
 export const fecha = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
 export const numero = (n: number) => n.toLocaleString("es");
@@ -19,27 +19,6 @@ export function hace(iso: string): string {
   if (m < 12) return m === 1 ? "hace un mes" : `hace ${m} meses`;
   const a = Math.floor(m / 12);
   return a === 1 ? "hace un año" : `hace ${a} años`;
-}
-
-const PULSABLE =
-  "text-left w-full transition hover:-translate-y-0.5 hover:border-ac-pri focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ac-foco cursor-pointer";
-
-/** Un indicador: la etiqueta, la cifra y una nota opcional. Con `alPulsar`, es un botón que lleva a la lista que cuenta. */
-export function Indicador({ etiqueta, valor, nota, testId, alPulsar, ayuda }: { etiqueta: string; valor: string | number; nota?: string; testId?: string; alPulsar?: () => void; ayuda?: string }) {
-  const cifra = typeof valor === "number" ? numero(valor) : valor;
-  const cuerpo = (
-    <>
-      <p className="text-sm text-muted-foreground">{etiqueta}</p>
-      <p className="text-3xl font-semibold mt-1.5 leading-none">{cifra}</p>
-      {nota && <p className="text-xs text-muted-foreground mt-2">{nota}</p>}
-    </>
-  );
-  if (!alPulsar) return <div className="glass-card p-4" data-testid={testId}>{cuerpo}</div>;
-  return (
-    <button type="button" onClick={alPulsar} className={`glass-card p-4 border border-transparent ${PULSABLE}`} data-testid={testId} title={ayuda} aria-label={`${etiqueta}: ${cifra}.${ayuda ? ` ${ayuda}` : ""}`}>
-      {cuerpo}
-    </button>
-  );
 }
 
 /**
@@ -105,46 +84,6 @@ export function ChipEstatus({ e }: { e: EstatusVista }) {
       {NOMBRE_ESTATUS[e.clave]}
       {e.honores ? " · Cuadro de honor" : ""}
     </span>
-  );
-}
-
-/** La tabla de las materias: inscritos, en curso, aprobadas, promedio y avance medio, cada fila con su medidor. */
-export function TablaMaterias({ materias, enlace }: { materias: MateriaReporte[]; enlace?: (id: string) => string }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm" data-testid="tabla-materias">
-        <thead>
-          <tr className="text-left text-xs text-muted-foreground border-b border-border">
-            <th className="py-2 pr-3 font-medium">Materia</th>
-            <th className="py-2 px-2 font-medium text-right">Inscritos</th>
-            <th className="py-2 px-2 font-medium text-right">En curso</th>
-            <th className="py-2 px-2 font-medium text-right">Aprobadas</th>
-            <th className="py-2 px-2 font-medium text-right">Promedio</th>
-            <th className="py-2 pl-3 font-medium w-[28%]">Avance medio</th>
-          </tr>
-        </thead>
-        <tbody>
-          {materias.map((m) => (
-            <tr key={m.id} className="border-b border-border/60 last:border-0">
-              <td className="py-2.5 pr-3">
-                {enlace ? <Link href={enlace(m.id)} className="font-medium hover:underline">{m.titulo}</Link> : <span className="font-medium">{m.titulo}</span>}
-                <span className="block text-xs text-muted-foreground">{m.grupo ?? (m.nivel ? `Nivel ${m.nivel}` : "Especialidad")}</span>
-              </td>
-              <td className="py-2.5 px-2 text-right tabular-nums">{numero(m.inscritos)}</td>
-              <td className="py-2.5 px-2 text-right tabular-nums">{numero(m.enCurso)}</td>
-              <td className="py-2.5 px-2 text-right tabular-nums">{numero(m.aprobadas)}</td>
-              <td className="py-2.5 px-2 text-right tabular-nums">{m.promedio ?? "—"}</td>
-              <td className="py-2.5 pl-3">
-                <div className="flex items-center gap-2">
-                  <Medidor valor={m.avance} etiqueta={`${m.titulo}: avance medio de ${m.avance} % de las lecciones`} />
-                  <span className="tabular-nums w-12 text-right whitespace-nowrap">{m.avance} %</span>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

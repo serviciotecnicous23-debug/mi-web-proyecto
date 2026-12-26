@@ -1,0 +1,55 @@
+/* Los reportes (26-dic-2026): sobre las piezas del panel (personas.css) y del inicio (inicio.css). Clases `in-`. */
+.in-palabras>h3{font:800 17px/22px var(--font-ac-titulo);letter-spacing:-.01em}
+.in-palabras>ul{margin-top:7px}
+.in-palabras li{display:flex;gap:11px;padding:4px 0;font:500 15px/21px var(--font-ac-ui);text-wrap:pretty}
+.in-palabras li::before{content:'';width:7px;height:7px;flex-shrink:0;margin-top:7px;border-radius:99px;background:var(--ac-dato)}
+.in-palabras>p{margin-top:8px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+
+@media (min-width:640px){.ig-tejas.in-tejas{grid-template-columns:repeat(var(--cuantas),minmax(0,1fr));margin-bottom:12px}}
+.in-listas{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:860px){.in-listas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.in-listas h3{font:750 16px/21px var(--font-ac-titulo)}
+.in-listas h3+p{margin:1px 0 7px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.in-listas .ig-barras b{white-space:normal;text-wrap:pretty}
+.in-listas .ig-barras a{position:relative;color:var(--ac-pri-texto)}
+.in-listas .ig-barras a::after{content:'';position:absolute;inset:-9px 0}
+@media (hover:hover){.in-listas .ig-barras a:hover{text-decoration:underline;text-underline-offset:2px}}
+
+/* las reuniones y quién estuvo */
+.in-gente{display:grid;gap:2px}
+.in-gente>li{display:flex;align-items:center;gap:11px;padding:6px 0}
+.in-gente>li>span:last-child{min-width:0;flex:1}
+.in-gente b{display:block;overflow-wrap:anywhere;font:650 14.5px/19px var(--font-ac-ui)}
+.in-gente small{display:block;font:500 12.5px/16px var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto-2)}
+@media (min-width:640px){.in-gente{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
+
+/* lo que hay hoy */
+.in-totales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px}
+.in-totales>li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0}
+.in-totales span{min-width:0;font:500 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.in-totales b{font:800 17px/21px var(--font-ac-ui);font-variant-numeric:tabular-nums}
+@media (min-width:860px){.in-totales{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* en papel: solo la hoja del reporte */
+#hoja-informe{display:none}
+@media print{
+  @page{margin:13mm}
+  html:has(#hoja-informe),body:has(>#hoja-informe){min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
+  body:has(>#hoja-informe)>*:not(#hoja-informe){display:none!important}
+  #hoja-informe{display:block!important;color:#1d120a;font:400 10.5pt/1.4 Inter,system-ui,sans-serif}
+  #hoja-informe h1{font:800 19pt/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.01em}
+  #hoja-informe h2{margin:15pt 0 4pt;font:750 13pt/1.25 'Plus Jakarta Sans',system-ui,sans-serif;break-after:avoid}
+  #hoja-informe h3{margin:0 0 2pt;padding-top:8pt;font:700 10.5pt/1.3 Inter,system-ui,sans-serif}
+  #hoja-informe header>p{margin-top:2pt;color:#5d4a3b}
+  #hoja-informe ul[data-palabras]{margin:9pt 0 0;padding-left:14pt;list-style:disc}
+  #hoja-informe table{width:100%;border-collapse:collapse}
+  #hoja-informe :is(th,td){padding:3.5pt 0 3.5pt 10pt;border-bottom:.5pt solid #d9cbbd;text-align:right;font-weight:400;font-variant-numeric:tabular-nums;color:#1d120a;text-transform:none;letter-spacing:0;background:none}
+  #hoja-informe :is(th,td):first-child{padding-left:0;text-align:left}
+  #hoja-informe thead th{font:600 9pt/1.3 Inter,system-ui,sans-serif;color:#5d4a3b}
+  #hoja-informe td:nth-child(2){font-weight:700}
+  #hoja-informe tr{break-inside:avoid}
+  #hoja-informe [data-listas]{columns:2;column-gap:20pt}
+  #hoja-informe [data-listas]>section{break-inside:avoid}
+  #hoja-informe [data-listas] li{display:flex;justify-content:space-between;gap:10pt;border-bottom:.5pt solid #ebe1d6;padding:2pt 0;font-size:9.5pt}
+  #hoja-informe footer{margin-top:14pt;font-size:8.5pt;color:#5d4a3b}
+}

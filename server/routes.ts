@@ -79,6 +79,7 @@ import { registerMediaRoutes, registerFileServing, handleFileUpload } from "./me
 import { sendPasswordResetEmail, sendVerificationEmail, sendDirectMessageEmail, sendNewCourseEmail, sendEventReminderEmail, getEmailStatus, isEmailConfigured } from "./email";
 import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso, registerCorreosRoutes, type AvisoCorreo } from "./correos";
 import { registerAdminResumenRoutes } from "./admin-resumen";
+import { registerInformeRoutes } from "./informe";
 import { registerVisitasRoutes } from "./visitas";
 import { registerAdminMiembrosRoutes } from "./admin-miembros";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
@@ -2874,6 +2875,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerCorreosRoutes(app);
   // El inicio del panel de administración: cómo va todo, lo último que pasó y lo que viene (server/admin-resumen.ts)
   registerAdminResumenRoutes(app);
+  registerInformeRoutes(app);
   // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
   registerVisitasRoutes(app);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
@@ -4199,131 +4201,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
 
     res.json({ received: true });
-  });
-
-  // ========== REPORTS ==========
-  app.get(api.reports.dashboard.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getReportDashboard();
-    res.json(data);
-  });
-
-  app.get(api.reports.memberGrowth.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getMemberGrowthReport();
-    res.json(data);
-  });
-
-  app.get(api.reports.courseStats.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getCourseStatsReport();
-    res.json(data);
-  });
-
-  app.get(api.reports.attendanceStats.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getAttendanceReport();
-    res.json(data);
-  });
-
-  app.get(api.reports.prayerStats.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getPrayerStatsReport();
-    res.json(data);
-  });
-
-  app.get(api.reports.libraryStats.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const data = await storage.getLibraryStatsReport();
-    res.json(data);
-  });
-
-  app.get(api.reports.enrollmentExport.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const allCourses = await storage.listCourses();
-      const rows: any[] = [];
-      for (const course of allCourses) {
-        const enrollmentsList = await storage.listEnrollmentsByCourse(course.id);
-        for (const e of enrollmentsList) {
-          rows.push({
-            Curso: course.title,
-            Categoria: course.category,
-            Estudiante: e.user.displayName || e.user.username,
-            Estado: e.status,
-            Calificacion: e.grade || "",
-            FechaInscripcion: e.enrolledAt,
-            FechaCompletado: e.completedAt || "",
-          });
-        }
-      }
-      // Return as CSV
-      if (rows.length === 0) return res.status(200).send("Sin datos");
-      const headers = Object.keys(rows[0]);
-      const csv = [headers.join(","), ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(","))].join("\n");
-      res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader("Content-Disposition", "attachment; filename=inscripciones.csv");
-      res.send("\uFEFF" + csv); // BOM for Excel
-    } catch (err) {
-      console.error("Export error:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // Live Events Report
-  app.get(api.reports.liveEvents.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const data = await storage.getLiveEventReport();
-      res.json(data);
-    } catch (err) {
-      console.error("Live events report error:", err);
-      res.json({ sessions: [], summary: { totalSessions: 0, activeSessions: 0, totalDuration: 0, avgDuration: 0 } });
-    }
-  });
-
-  // Live Events Export CSV (va antes que /:sessionId: si no, "export" se tomaba como
-  // número de sesión y el botón Exportar de Reportes respondía 400).
-  app.get(api.reports.liveEventExport.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const data = await storage.getLiveEventReport();
-      const rows = data.sessions.map((s: any) => ({
-        Titulo: s.title,
-        Tipo: s.contextLabel,
-        Responsable: s.creatorName,
-        "Fecha Inicio": s.startedAt ? new Date(s.startedAt).toLocaleString("es") : "",
-        "Fecha Fin": s.endedAt ? new Date(s.endedAt).toLocaleString("es") : "Activa",
-        "Duracion (min)": s.durationMinutes || 0,
-        "Conectados Unicos": s.uniqueAttendees,
-        "Total Conexiones": s.totalConnections,
-        "Pico Conectados": s.peakViewers,
-        Estado: s.status === "active" ? "Activa" : "Finalizada",
-      }));
-      if (rows.length === 0) return res.status(200).send("Sin datos");
-      const headers = Object.keys(rows[0]);
-      const csv = [headers.join(","), ...rows.map((r: any) => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(","))].join("\n");
-      res.setHeader("Content-Type", "text/csv; charset=utf-8");
-      res.setHeader("Content-Disposition", "attachment; filename=eventos_en_vivo.csv");
-      res.send("\uFEFF" + csv);
-    } catch (err) {
-      console.error("Live events export error:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // Live Event Session Detail
-  app.get(api.reports.liveEventDetail.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    try {
-      const sessionId = parseInt(req.params.sessionId);
-      const data = await storage.getLiveEventSessionDetail(sessionId);
-      if (!data) return res.sendStatus(404);
-      res.json(data);
-    } catch (err) {
-      console.error("Live event detail error:", err);
-      res.sendStatus(500);
-    }
   });
 
   // ========== SERMONS ==========
