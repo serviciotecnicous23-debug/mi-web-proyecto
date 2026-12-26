@@ -3,24 +3,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import type { Invitacion, Muro, Publicacion, TipoPublicacion } from "@shared/comunidad";
+import { pedir, type Fallo } from "@/lib/pedir";
 
 export const MURO = "/api/comunidad/muro";
 const UNA = "/api/comunidad/publicacion";
 const INVITACION = "/api/comunidad/invitacion";
-
-const MOTIVOS: Record<number, string> = { 401: "Entra con tu cuenta para hacerlo.", 429: "Hiciste muchas cosas seguidas. Espera un minuto." };
-type Fallo = Error & { estado?: number };
-
-async function pedir<T>(metodo: string, url: string, cuerpo?: unknown): Promise<T> {
-  const res = await fetch(url, { method: metodo, credentials: "include", ...(cuerpo === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }) })
-    // sin conexión, el navegador lo dice en inglés («Load failed»)
-    .catch(() => Promise.reject(new Error("No hubo conexión con la página. Revisa tu internet y prueba otra vez.")));
-  if (!res.ok) {
-    const datos = await res.json().catch(() => null);
-    throw Object.assign(new Error(datos?.message || MOTIVOS[res.status] || "No se pudo. Prueba otra vez."), { estado: res.status });
-  }
-  return (await res.json().catch(() => undefined)) as T;
-}
 
 /** El muro: las fijadas arriba y las demás de 15 en 15, de la más nueva a la más vieja (de un tipo o de todos). */
 export function useMuro(tipo: TipoPublicacion | null) {
