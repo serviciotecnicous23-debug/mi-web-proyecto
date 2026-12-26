@@ -69,12 +69,13 @@ RADIO EN VIVO
 • También en el carro, con Android Auto.
 
 COMUNIDAD
-• Muro de oración: pide oración y ora por los demás.
+• Comparte testimonios y fotos, comenta y di «Amén».
+• Muro de oración, y reuniones de oración en vivo por video.
 • Grupos, mensajes, eventos y prédicas.
 • Encuentra la iglesia del ministerio más cercana.
 
 JUEGOS BÍBLICOS
-• «El aprendiz del templo» y otros juegos para aprender la Biblia en familia.
+• «El aprendiz del templo», «¿Quién es sabio?» y juegos de mesa para aprender la Biblia en familia: contra la computadora, con alguien en el mismo teléfono o en línea.
 
 PARA TODOS
 • Menús en español, inglés y portugués. Las lecciones y su audio están en español.
@@ -117,12 +118,13 @@ LIVE RADIO
 • In your car too, with Android Auto.
 
 COMMUNITY
-• Prayer wall: ask for prayer and pray for others.
+• Share testimonies and photos, comment and say “Amen”.
+• Prayer wall, plus live video prayer meetings.
 • Groups, messages, events and sermons.
 • Find the ministry's nearest church.
 
 BIBLE GAMES
-• “The Temple Apprentice” and other games to learn the Bible as a family.
+• “The Temple Apprentice”, “Who Is Wise?” and board games to learn the Bible as a family: against the computer, with someone on the same phone or online.
 
 FOR EVERYONE
 • Light and dark theme, and larger text in the lessons.
@@ -164,12 +166,13 @@ RÁDIO AO VIVO
 • Também no carro, com o Android Auto.
 
 COMUNIDADE
-• Mural de oração: peça oração e ore pelos outros.
+• Compartilhe testemunhos e fotos, comente e diga “Amém”.
+• Mural de oração e reuniões de oração ao vivo por vídeo.
 • Grupos, mensagens, eventos e pregações.
 • Encontre a igreja do ministério mais próxima.
 
 JOGOS BÍBLICOS
-• “O Aprendiz do Templo” e outros jogos para aprender a Bíblia em família.
+• “O Aprendiz do Templo”, “Quem é sábio?” e jogos de tabuleiro para aprender a Bíblia em família: contra o computador, com alguém no mesmo celular ou online.
 
 PARA TODOS
 • Tema claro e escuro, e letra maior nas lições.
@@ -245,10 +248,11 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Nombre, correo y nombre de usuario | Sí | Funciones de la app, administrar la cuenta, comunicaciones del ministerio |
 | Teléfono; país, ciudad y fecha de nacimiento | No | Administrar la cuenta y la matrícula |
 | Creencias religiosas (iglesia, tiempo en la fe, bautismo: el formulario de la academia) | No | La matrícula |
+| Otra información: de qué red social o anuncio llegó y quién la invitó (#413) | No | Análisis propio |
 | Mensajes dentro de la app | No | Funciones de la app |
-| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje |
+| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje o se publica en la comunidad |
 | Grabaciones de voz | No | Notas de voz en los mensajes |
-| Archivos y documentos | No | Lo que se adjunta a un mensaje |
+| Archivos y documentos | No | Lo que se adjunta a un mensaje o a una publicación |
 | Actividad en la app: páginas usadas y lo que la persona escribe (respuestas, peticiones, comentarios) | Sí | Funciones de la app y análisis propio |
 
 No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
@@ -304,8 +308,8 @@ Mensaje para invitar (se pega el enlace que da Play Console):
   `/eliminar-cuenta`, `/privacidad`, el video de la radio y nada de ofrendas dentro de la app (`enLaApp()`).
 - Después de un cambio grande de la web, pasar la app por los teléfonos simulados:
   `gh workflow run app-movil.yml -f trabajo=telefono -f 'equipos=[{"api":34,"parte":1},{"api":36,"parte":2}]'`.
-  Si las fotos muestran «System UI isn't responding» o el teléfono no recupera la señal, falló el simulador, no la app:
-  `gh run rerun <número> --failed`.
+  Si el teléfono simulado se atasca, la prueba se repite sola con otro. Si falla las dos veces, mirar las fotos: con «System
+  UI isn't responding» o sin señal sigue siendo el simulador (`gh run rerun <número> --failed`); si no, es la app.
 
 ## 9. Después de publicar
 
