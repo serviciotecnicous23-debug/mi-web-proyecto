@@ -2906,10 +2906,10 @@ export class CiudadWorld {
     (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
     this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
     // de noche la luna alumbra un poco más (que se vea por dónde se camina) y las antorchas ponen lo cálido
-    this.sun.intensity = 0.72 + 2.18 * day;
+    this.sun.intensity = 1.05 + 1.85 * day;
     this.hemi.color.set("#4d5f94").lerp(b.set("#cfe3ff"), day);
     this.hemi.groundColor.set("#3a3226").lerp(b.set("#b9a27a"), day);
-    this.hemi.intensity = 0.95 + 0.4 * day;
+    this.hemi.intensity = 1.45 - 0.1 * day;
     // cuando llueve, el cielo se nubla y el sol baja (shared/anio.ts dice qué días llueve)
     const ll = this.lluvia?.intensidad ?? 0;
     if (ll > 0) {

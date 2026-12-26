@@ -1,0 +1,97 @@
+/* La sala de juegos (pages/juegos.tsx), con el diseño nuevo de la web y arte pintado (26-dic-2026) */
+.jg{
+  --jg-sup:#fffdf9;--jg-sup-2:#f3ecdf;--jg-texto:#201309;--jg-texto-2:#685749;--jg-pri-texto:#ac3a08;--jg-pri-suave:#ffe8d8;--jg-foco:#ef7d25;
+  --jg-sombra:0 1px 2px #2b1a401f,0 8px 18px -14px #2b1a4059;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:70rem;margin-inline:auto;padding:16px 14px 40px;font-family:var(--font-sans);color:var(--jg-texto)
+}
+.dark .jg{
+  --jg-sup:#18181f;--jg-sup-2:#26262f;--jg-texto:#efe9dd;--jg-texto-2:#b5aea6;--jg-pri-texto:#ffa05c;--jg-pri-suave:#3a2314;--jg-foco:#ffa05c;
+  --jg-sombra:inset 0 0 0 1px #ffffff0f,0 8px 18px -14px #000
+}
+.jg :is(a,button):focus-visible,.jg-titulo a:focus-visible{outline:3px solid var(--jg-foco,#ef7d25);outline-offset:3px}
+.jg h1{font:800 30px/35px var(--font-sans);letter-spacing:-.025em}
+.jg h2{font:800 21px/26px var(--font-sans);letter-spacing:-.018em;text-wrap:balance}
+.jg-cabeza p{max-width:38rem;margin-top:4px;font:500 15.5px/23px var(--font-sans);color:var(--jg-texto-2);text-wrap:pretty}
+.jg-nota,.jg-mas{font:500 14.5px/21px var(--font-sans);color:var(--jg-texto-2)}
+.jg-nota a,.jg-mas a{font-weight:700;color:var(--jg-pri-texto);text-decoration:underline;text-underline-offset:3px}
+.jg-mas{text-align:center;text-wrap:balance}
+.jg-jugar{display:inline-flex;align-items:center;gap:8px;min-height:50px;margin-top:6px;padding:0 26px 0 20px;border-radius:99px;background:linear-gradient(180deg,#ffe29a,#f2ab35);box-shadow:inset 0 1px 0 #ffffffb3,0 10px 22px -10px #f0a02fcc;font:800 16.5px/20px var(--font-sans);color:#3a2004}
+.jg-jugar svg{width:19px;height:19px;fill:currentColor}
+
+/* ---- de portada, el juego grande */
+.jg-portada{position:relative;isolation:isolate;display:grid;min-height:min(163vw,640px);overflow:hidden;border-radius:30px;background:#1c0f24;box-shadow:0 24px 44px -24px #2b1a40cc;color:#fff}
+.jg-portada picture{position:absolute;inset:0;z-index:-1}
+.jg-portada picture img{position:absolute;inset:0 0 auto;z-index:-1;width:100%;height:83%;object-fit:cover;object-position:50% 100%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.jg-portada-pie{display:grid;align-self:end;justify-items:start;gap:6px;min-width:0;padding:84px 18px 20px;background:linear-gradient(transparent,#1c0f24e0 30%,#1c0f24 48%)}
+.jg-lema{font:700 14px/18px var(--font-sans);color:#ffd98f}
+.jg-portada h2{font:800 31px/33px var(--font-serif);letter-spacing:-.015em;text-shadow:0 2px 14px #1c0f24b3}
+.jg-portada-texto{max-width:30rem;font:500 15px/22px var(--font-sans);color:#f1e7f3;text-wrap:pretty}
+.jg-vivo{display:inline-flex;align-items:center;gap:8px;margin-bottom:4px;padding:6px 12px 6px 10px;border-radius:99px;background:#1c0f248c;backdrop-filter:blur(8px);font:700 13.5px/17px var(--font-sans)}
+.jg-vivo i{width:9px;height:9px;border-radius:99px;background:#5fe08d;animation:jg-late 1.8s ease-out infinite}
+@keyframes jg-late{from{box-shadow:0 0 0 0 #5fe08d99}to{box-shadow:0 0 0 9px #5fe08d00}}
+.jg-partida{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;width:100%;max-width:26rem;margin-top:4px;padding:9px 14px 9px 9px;border-radius:20px;background:#ffffff1f;backdrop-filter:blur(8px)}
+.jg-partida img{width:56px;height:56px;border-radius:16px}
+.jg-partida b{font:800 16px/20px var(--font-sans)}
+.jg-partida p{font:600 13.5px/18px var(--font-sans);color:#eadff0}
+.jg-barra{display:block;height:7px;margin-top:6px;overflow:hidden;border-radius:99px;background:#ffffff33}
+.jg-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f2ab35,#ffe29a)}
+@media (min-width:720px){
+  .jg{padding-top:26px;gap:30px}
+  .jg-portada{min-height:clamp(400px,42vw,500px)}
+  .jg-portada picture img{width:80%;height:100%;object-position:20% 60%}
+  .jg-portada-pie{align-self:stretch;align-content:center;justify-self:end;width:54%;padding:28px clamp(22px,4vw,54px) 28px clamp(70px,11vw,150px);background:linear-gradient(90deg,transparent,#1c0f24d9 34%,#1c0f24 58%)}
+  .jg-portada h2{font-size:42px;line-height:44px}
+}
+@media (hover:hover){.jg-portada:hover picture img{transform:scale(1.025)}}
+
+/* ---- lo que hay dentro: en el teléfono se pasa con el dedo */
+.jg-dentro{display:grid;grid-auto-flow:column;grid-auto-columns:76%;gap:12px;margin:12px -14px 0;padding:0 14px 12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:14px;scrollbar-width:none}
+.jg-dentro::-webkit-scrollbar{display:none}
+.jg-dentro li{min-width:0;scroll-snap-align:start}
+.jg-dentro a{display:block;height:100%;overflow:hidden;border-radius:24px;background:var(--jg-sup);box-shadow:var(--jg-sombra)}
+.jg-dentro img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.jg-dentro h3{padding:13px 15px 0;font:800 17px/22px var(--font-sans);letter-spacing:-.01em}
+.jg-dentro p{padding:3px 15px 16px;font:500 14.5px/20px var(--font-sans);color:var(--jg-texto-2);text-wrap:pretty}
+@media (min-width:720px){.jg-dentro{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-inline:0;padding:0 0 4px;overflow:visible}}
+
+/* ---- los demás juegos */
+.jg-otro{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;border-radius:28px;background:linear-gradient(160deg,#241a4d,#3d1c3a 60%,#6b2a16);box-shadow:var(--jg-sombra);color:#fff}
+.jg-otro>img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover}
+.jg-otro>div{display:grid;align-content:center;justify-items:start;gap:6px;min-width:0;padding:16px 18px 20px}
+.jg-otro h2{font-size:23px;line-height:28px}
+.jg-otro p{font:500 15px/22px var(--font-sans);color:#f0e4ec;text-wrap:pretty}
+.jg-otro .jg-mejor{display:flex;align-items:center;gap:7px;font-weight:700;color:#ffd98f}
+.jg-mejor svg{width:18px;height:18px}
+@media (min-width:720px){.jg-otro{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.jg-otro>div{padding:26px 34px}}
+
+/* ---- la comunidad */
+.jg-comunidad{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;border-radius:28px;background:var(--jg-sup);padding:18px 16px;box-shadow:var(--jg-sombra)}
+.jg-tablas{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:720px){.jg-comunidad{padding:22px 24px}.jg-tablas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.jg-tabla{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:13px}
+.jg-tabla>img{width:64px;height:64px;border-radius:20px;object-fit:cover}
+.jg-comunidad h3{font:750 16px/21px var(--font-sans)}
+.jg-tabla p{font:500 14.5px/20px var(--font-sans);color:var(--jg-texto-2)}
+.jg-tabla .jg-primero{display:flex;gap:7px;margin-top:5px;color:var(--jg-texto)}
+.jg-primero svg{width:18px;height:18px;flex-shrink:0;margin-top:1px;color:#c98a12}
+.jg-primero span{min-width:0;overflow-wrap:anywhere}
+.jg-comunidad small{font-size:13.5px;color:var(--jg-texto-2)}
+.jg-logros{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.jg-logros li{display:flex;align-items:center;gap:10px;border-radius:18px;background:var(--jg-sup-2);padding:10px 10px 10px 14px}
+.jg-logros p{flex:1;min-width:0;font:500 14.5px/20px var(--font-sans);overflow-wrap:anywhere}
+.jg-logros button{flex-shrink:0;min-height:42px;padding:0 14px;border-radius:99px;background:var(--jg-pri-suave);font:800 14.5px/18px var(--font-sans);color:var(--jg-pri-texto)}
+.jg-logros button:disabled{background:none;color:var(--jg-texto-2)}
+
+.jg-notas{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.jg-notas li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;font:500 14.5px/21px var(--font-sans);color:var(--jg-texto-2)}
+.jg-notas b{color:var(--jg-texto)}
+.jg-notas svg{width:22px;height:22px;margin-top:1px;color:var(--jg-pri-texto)}
+@media (min-width:720px){.jg-notas{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+
+/* ---- arriba de cada juego */
+.jg-titulo{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.jg-titulo a{display:inline-flex;flex-shrink:0;align-items:center;gap:6px;min-height:42px;padding:0 15px 0 11px;border-radius:99px;background:#7a4a2014;font:700 14.5px/18px var(--font-sans)}
+.dark .jg-titulo a{background:#ffffff14}
+.jg-titulo svg{width:18px;height:18px}
+.jg-titulo h1{min-width:0;font:800 17.5px/22px var(--font-sans);letter-spacing:-.01em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.jg *{animation:none!important;transition:none!important}}

@@ -214,11 +214,22 @@ const NORMAL_FUEGO = `vec3 nFuego = normal;
 }
 #endif`;
 
+const ACABADO = `{
+  float borde = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.4);
+  outgoingLight += reflectedLight.indirectDiffuse * borde * vec3(1.12, 1.04, 0.96) * 2.2 * CONTRALUZ;
+  float claro = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+  outgoingLight = max(mix(vec3(claro), outgoingLight, 1.17), 0.0) * mix(vec3(0.95, 0.985, 1.07), vec3(1.05, 1.01, 0.95), smoothstep(0.03, 0.6, claro));
+}`;
+
 /**
  * Agrega la luz de los fuegos a un material de three (Lambert o Phong): suma la luz tibia por el color propio de cada
  * punto, así la piedra clara se enciende y la junta sigue oscura, también en la sombra de la luna.
+ *
+ * Aquí va también el acabado de todo el juego (26-dic-2026): el contraluz, que recorta a las personas del fondo con la luz del
+ * cielo que haya (de noche casi no se nota), y el color: sombras apenas azules, luces apenas doradas y tonos más vivos. Se
+ * hace en el material y no con otra pasada de pantalla, que en un teléfono cuesta mucho más.
  */
-export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(mat: M, clave: string): M {
+export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(mat: M, clave: string, contraluz = 0.16): M {
   const antes = mat.onBeforeCompile;
   const claveAntes = mat.customProgramCacheKey;
   mat.onBeforeCompile = (shader, renderer) => {
@@ -245,9 +256,9 @@ export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongM
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FUEGOS_PARS}`)
       .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nirradiance *= bajoTecho(vFuegoP);")
-      .replace("#include <opaque_fragment>", `${NORMAL_FUEGO}\noutgoingLight += diffuseColor.rgb * luzDeFuegos(vFuegoP, nFuego) * 2.4;\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${NORMAL_FUEGO}\noutgoingLight += diffuseColor.rgb * luzDeFuegos(vFuegoP, nFuego) * 2.4;\n${ACABADO.replace("CONTRALUZ", contraluz.toFixed(2))}\n#include <opaque_fragment>`);
   };
   // la clave del material de antes (con sus detalles) más la de los fuegos: cada clase de material, su programa
-  mat.customProgramCacheKey = () => `${clave}-fuegos|${claveAntes.call(mat)}`;
+  mat.customProgramCacheKey = () => `${clave}-fuegos-${contraluz}|${claveAntes.call(mat)}`;
   return mat;
 }
