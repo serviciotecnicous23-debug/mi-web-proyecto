@@ -5,7 +5,7 @@ import { armarSitemap, paginasDelSitemap } from "./sitemap";
 import { esRutaInexistente, metaDeAcademia, renderPageHtml } from "./seo";
 import { ESPECIALIDADES, NIVELES, todasLasMaterias } from "@shared/academia";
 
-const CERRADAS_EN_ROBOTS = ["/admin", "/api/", "/perfil", "/mensajes", "/mis-capacitaciones", "/maestro", "/aula/", "/radio-live-scene"];
+const CERRADAS_EN_ROBOTS = ["/admin", "/api/", "/perfil", "/mensajes", "/amigos", "/mis-capacitaciones", "/maestro", "/aula/", "/radio-live-scene"];
 
 test("con la academia cerrada: solo las páginas públicas y la portada de la academia", () => {
   const locs = paginasDelSitemap(false).map((p) => p.loc);

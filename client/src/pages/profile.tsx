@@ -4,7 +4,7 @@ import { loginUrl } from "@/lib/login-redirect";
 import { useUpdateUser, useMyEnrollments } from "@/hooks/use-users";
 import { useLocation } from "wouter";
 import { Layout } from "@/components/layout";
-import { PersonasBloqueadas } from "@/components/moderacion/bloquear";
+import { PanelAmigos } from "@/components/amigos/panel-amigos";
 import { EliminarCuenta } from "@/components/cuenta/eliminar-cuenta";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Save, Camera, Lock, UserPlus, UserMinus, Check, X, Search, Users, GraduationCap, BookOpen, Award, Bell } from "lucide-react";
+import { Loader2, Save, Camera, Lock, GraduationCap, BookOpen, Award, Bell } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { SocialLinksDisplay, SocialLinksFormFields } from "@/components/SocialLinks";
@@ -38,7 +38,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { withAccents } from "@shared/labels";
 import { InsigniaAcademia } from "@/components/academia/insignia-perfil";
-import { useConfirmar } from "@/components/confirmar";
 import { isAdminRole } from "@/lib/utils";
 
 export default function Profile() {
@@ -60,11 +59,9 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: myEnrollments } = useMyEnrollments();
-  const { pedir, ventana } = useConfirmar();
 
   // complex Zod schema causes TypeScript recursion errors; use any for form type
   const form = useForm<any>({
@@ -74,94 +71,9 @@ export default function Profile() {
   });
 
   // Friends queries
-  const { data: friends = [] } = useQuery<any[]>({
-    queryKey: ["/api/friends"],
-    enabled: !!user,
-  });
-
   const { data: friendRequests = [] } = useQuery<any[]>({
     queryKey: ["/api/friends/requests"],
     enabled: !!user,
-  });
-
-  const { data: searchResults = [] } = useQuery<any[]>({
-    queryKey: ["/api/friends/search", searchQuery],
-    queryFn: async () => {
-      const res = await fetch(`/api/friends/search?q=${encodeURIComponent(searchQuery)}`, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error("Error al buscar usuarios");
-      return res.json();
-    },
-    enabled: !!user && searchQuery.length > 0,
-  });
-
-  const sendRequestMutation = useMutation({
-    mutationFn: async (addresseeId: number) => {
-      const res = await fetch("/api/friends/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ addresseeId }),
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Error al enviar solicitud");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/friends"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/friends/search"] });
-      toast({ title: "Solicitud enviada" });
-    },
-    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
-  });
-
-  const acceptMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await fetch(`/api/friends/${id}/accept`, { method: "PATCH", credentials: "include" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Error al aceptar solicitud");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/friends"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/friends/requests"] });
-      toast({ title: "Solicitud aceptada" });
-    },
-  });
-
-  const rejectMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await fetch(`/api/friends/${id}/reject`, { method: "PATCH", credentials: "include" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Error al rechazar solicitud");
-      }
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/friends/requests"] });
-      toast({ title: "Solicitud rechazada" });
-    },
-  });
-
-  const removeFriendMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await fetch(`/api/friends/${id}`, { method: "DELETE", credentials: "include" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || "Error al eliminar amigo");
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/friends"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/friends/search"] });
-      toast({ title: "Amigo eliminado" });
-    },
   });
 
   useEffect(() => {
@@ -605,123 +517,9 @@ export default function Profile() {
           </TabsContent>
 
           <TabsContent value="amigos">
-            <div className="space-y-6">
-              {/* Friend Requests */}
-              {friendRequests.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Solicitudes de Amistad ({friendRequests.length})</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {friendRequests.map((req: any) => (
-                      <div key={req.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10">
-                            {req.requester?.avatarUrl && <AvatarImage src={req.requester.avatarUrl} />}
-                            <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                              {(req.requester?.displayName || req.requester?.username || "?").slice(0, 2).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-medium text-sm">{req.requester?.displayName || req.requester?.username}</p>
-                            {req.requester?.country && <p className="text-xs text-muted-foreground">{withAccents(req.requester.country)}</p>}
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" onClick={() => acceptMutation.mutate(req.id)} disabled={acceptMutation.isPending}>
-                            <Check className="h-4 w-4 mr-1" /> Aceptar
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => rejectMutation.mutate(req.id)} disabled={rejectMutation.isPending}>
-                            <X className="h-4 w-4 mr-1" /> Rechazar
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Search Users */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Buscar Usuarios</CardTitle>
-                  <CardDescription>Busca otros miembros para agregarlos como amigos.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      className="pl-9"
-                      placeholder="Buscar por nombre o usuario..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-                  {searchQuery && searchResults.map((u: any) => (
-                    <div key={u.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
-                          {u.avatarUrl && <AvatarImage src={u.avatarUrl} />}
-                          <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                            {(u.displayName || u.username).slice(0, 2).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-medium text-sm">{u.displayName || u.username}</p>
-                          <p className="text-xs text-muted-foreground">@{u.username}</p>
-                        </div>
-                      </div>
-                      {u.friendshipStatus === "accepted" ? (
-                        <Badge variant="secondary">Amigos</Badge>
-                      ) : u.friendshipStatus === "pending" ? (
-                        <Badge variant="outline">Pendiente</Badge>
-                      ) : (
-                        <Button size="sm" onClick={() => sendRequestMutation.mutate(u.id)} disabled={sendRequestMutation.isPending}>
-                          <UserPlus className="h-4 w-4 mr-1" /> Agregar
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-
-              {/* My Friends */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Users className="h-5 w-5" /> Mis Amigos ({friends.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {friends.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">Aún no tienes amigos. Busca usuarios arriba para agregarlos.</p>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {friends.map((f: any) => (
-                        <div key={f.id} className="flex items-center justify-between p-3 rounded-lg border">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-10 w-10">
-                              {f.friend?.avatarUrl && <AvatarImage src={f.friend.avatarUrl} />}
-                              <AvatarFallback className="bg-primary/10 text-primary text-sm">
-                                {(f.friend?.displayName || f.friend?.username || "?").slice(0, 2).toUpperCase()}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-medium text-sm">{f.friend?.displayName || f.friend?.username}</p>
-                              {f.friend?.country && <p className="text-xs text-muted-foreground">{withAccents(f.friend.country)}</p>}
-                            </div>
-                          </div>
-                          <Button size="icon" variant="ghost" onClick={() => pedir({ titulo: `¿Quitar a ${f.friend?.displayName || f.friend?.username || "esta persona"} de tus amigos?`, detalle: "No se puede deshacer.", boton: "Quitar", accion: () => removeFriendMutation.mutate(f.id) })} title="Eliminar amigo">
-                            <UserMinus className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <PersonasBloqueadas />
+            {/* (26-dic-2026) lo mismo que la página /amigos */}
+            <div className="pa pa-sitio ct">
+              <PanelAmigos puedeAgregar={!!user.isActive} />
             </div>
           </TabsContent>
 
@@ -775,7 +573,6 @@ export default function Profile() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {ventana}
     </Layout>
   );
 }

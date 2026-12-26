@@ -33,7 +33,7 @@ const PARTE_DE_RUTA: Record<string, ParteWeb> = {
   academia: "academia",
   radio: "radio",
   biblioteca: "biblioteca",
-  comunidad: "comunidad", mensajes: "comunidad", grupos: "comunidad",
+  comunidad: "comunidad", mensajes: "comunidad", amigos: "comunidad", grupos: "comunidad",
   oracion: "oracion",
   eventos: "eventos", calendario: "eventos",
   capacitaciones: "cursos", "mis-capacitaciones": "cursos", aula: "cursos", certificados: "cursos",

@@ -1,7 +1,9 @@
 import { contiene } from "@shared/buscar-texto";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Loader2, MessageCircle, Search, UserPlus } from "lucide-react";
+import { nombreDe } from "@/components/comunidad/cita";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Ticks } from "./MessageBubble";
@@ -33,7 +35,8 @@ function Row({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-3 border-b px-3 py-2.5 text-left transition-colors hover:bg-muted/60 ${active ? "bg-muted" : ""}`}
+      className="ms-fila"
+      aria-current={active ? "true" : undefined}
       data-testid={`chat-row-${user.id}`}
     >
       <div className="relative shrink-0">
@@ -88,9 +91,10 @@ export function ConversationList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b p-2.5">
+      <div className="ms-buscar">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          {/* encima de la caja: con el tema claro, el fondo de la caja la tapaba */}
+          <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
             className="h-10 rounded-full pl-9"
             placeholder="Buscar un chat o un amigo"
@@ -100,7 +104,7 @@ export function ConversationList({
           />
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="ms-lista">
         {loading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -130,7 +134,7 @@ export function ConversationList({
                     </div>
                   }
                 >
-                  <p className="truncate font-medium">{c.user.displayName || c.user.username}</p>
+                  <p className="truncate font-medium" translate="no">{nombreDe(c.user)}</p>
                   <p className={`flex items-center gap-1 truncate text-sm ${typing ? "font-medium text-green-600 dark:text-green-400" : "text-muted-foreground"}`}>
                     {typing ? (
                       "escribiendo…"
@@ -146,26 +150,31 @@ export function ConversationList({
             })}
 
             {!filtered.length && !friendUsers.length && !found.length && (
-              <div className="px-4 py-10 text-center">
-                <MessageCircle className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">{q ? "No hay chats con ese nombre." : "Todavía no tienes conversaciones."}</p>
-                <p className="mt-1 text-xs text-muted-foreground">Busca a un amigo por su nombre para escribirle.</p>
+              <div className="ms-vacio" data-testid="chats-vacio">
+                <i aria-hidden="true"><MessageCircle /></i>
+                <b>{q ? "No hay chats con ese nombre" : "Todavía no tienes conversaciones"}</b>
+                <p>{q ? "Si todavía no son amigos, búscalo en Amigos y agrégalo." : "Agrega a los hermanos que conoces y aquí podrás escribirles."}</p>
+                <Link href="/amigos" className="ps-boton" data-testid="chats-buscar-amigos"><UserPlus aria-hidden="true" />Buscar amigos</Link>
               </div>
             )}
 
             {(friendUsers.length > 0 || found.length > 0) && (
               <>
-                <p className="flex items-center gap-1.5 border-b bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                  <UserPlus className="h-3.5 w-3.5" /> Empezar un chat
-                  {searching && <Loader2 className="h-3 w-3 animate-spin" />}
+                <p className="ms-seccion">
+                  <MessageCircle aria-hidden="true" /> Escribe a tus amigos
+                  {searching && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
                 </p>
                 {[...friendUsers, ...found].map((u) => (
                   <Row key={u.id} user={u} active={selectedId === u.id} onClick={() => onSelect(u)}>
-                    <p className="truncate font-medium">{u.displayName || u.username}</p>
-                    <p className="truncate text-xs text-muted-foreground">@{u.username}</p>
+                    <p className="truncate font-medium" translate="no">{nombreDe(u)}</p>
+                    <p className="truncate text-xs text-muted-foreground">Toca para escribirle</p>
                   </Row>
                 ))}
               </>
+            )}
+
+            {(filtered.length > 0 || friendUsers.length > 0 || found.length > 0) && (
+              <Link href="/amigos" className="ms-mas" data-testid="chats-mas-amigos"><UserPlus aria-hidden="true" />Buscar más amigos</Link>
             )}
           </>
         )}
