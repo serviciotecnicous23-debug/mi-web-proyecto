@@ -21,6 +21,9 @@ test("cada cosa que hace la Administración queda dicha en una frase", () => {
   assert.equal(anota("PATCH", "/api/enrollments/4", { cuerpo: { status: "rechazado" }, antes: { nombre: "Fe", persona: 9, estado: "solicitado" } })?.texto, "Rechazó la inscripción de {persona} en «Fe»");
   assert.equal(anota("DELETE", "/api/courses/3", { antes: { nombre: "Fe" }, r: { resultado: "desactivado" } })?.texto, "Desactivó el curso «Fe»");
   assert.equal(anota("POST", "/api/events", { cuerpo: { title: "Vigilia" } })?.texto, "Creó el evento «Vigilia»");
+  assert.equal(anota("POST", "/api/admin/finanzas/gastos", { cuerpo: { nombre: "Render" }, r: { id: 4 } })?.texto, "Anotó un gasto: «Render»");
+  assert.equal(anota("POST", "/api/admin/finanzas/gastos", { cuerpo: { nombre: "Render" }, r: { repetido: true } }), null, "se preguntó si era el mismo y no se guardó");
+  assert.equal(anota("DELETE", "/api/admin/finanzas/suscripciones/3", { antes: { nombre: "Claude" } })?.texto, "Borró un pago que se repite: «Claude»");
   assert.equal(anota("POST", "/api/team-members", { cuerpo: { name: "Ana" } })?.texto, "Sumó al equipo a «Ana»");
   assert.equal(anota("DELETE", "/api/team-members/2", { antes: { nombre: "Ana" } })?.texto, "Quitó del equipo a «Ana»");
   assert.equal(anota("POST", "/api/library-resources", { cuerpo: { title: "Guía" } })?.texto, "Subió a la biblioteca «Guía»");

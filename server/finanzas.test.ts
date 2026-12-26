@@ -57,7 +57,7 @@ test("los nombres y las cifras se dicen bien", () => {
 test("todas las rutas de las finanzas son solo para la Administración", () => {
   const codigo = readFileSync(new URL("./finanzas.ts", import.meta.url), "utf8");
   const rutas = [...codigo.matchAll(/app\.(?:get|post|patch|delete)\("([^"]+)", (\w+)\(/g)];
-  assert.equal(rutas.length, 10);
+  assert.equal(rutas.length, 13);
   for (const [, ruta, envuelve] of rutas) assert.equal(envuelve, "responder", ruta);
   assert.match(codigo, /if \(!administra\(req\)\) return res\.sendStatus\(403\);/);
 });

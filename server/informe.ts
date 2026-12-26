@@ -8,6 +8,7 @@
  */
 import type { Express, Request, Response } from "express";
 import { CONTAR as DEL_INICIO, DIA, SEGUNDOS, administra, isoDe, participacionDesde } from "./admin-resumen";
+import { anotarPagos } from "./suscripciones";
 import { pool } from "./db";
 import { TIPO_EXCEL, crearExcel, type HojaExcel } from "./excel";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
@@ -55,6 +56,8 @@ const NOMBRE = "COALESCE(NULLIF(u.display_name, ''), u.username)";
 const entre = (col: string) => `${col} >= ($1::date - 1) AND ${col} < ($2::date + 2) AND ${DIA(col)} BETWEEN $1::text AND $2::text`;
 
 export async function hacerInforme(f: Fechas, hoy = diaDeLaSede()): Promise<Informe> {
+  // los pagos que se repiten y ya tocaron también cuentan en lo que salió
+  await anotarPagos().catch((err) => console.error("[informe] suscripciones:", err));
   const antes = fechasDeAntes(f);
   const grano = granoDe(f);
   const tramos = tramosDeFechas(f, grano);

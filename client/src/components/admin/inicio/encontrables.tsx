@@ -27,7 +27,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["radio-library", "La radio", "Lo que suena, quién escucha y la programación", "canciones musica cuñas jingles oyentes azuracast programacion"],
   ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],
   ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],
-  ["/finanzas", "Finanzas", "Diezmos, ofrendas y gastos", "dinero ofrenda diezmo presupuesto gastos"],
+  ["/finanzas", "Finanzas", "Diezmos, ofrendas, gastos y suscripciones", "dinero ofrenda diezmo presupuesto gastos suscripciones pago mensual"],
   ["/planillas", "Planillas", "Las planillas para llenar e imprimir", "formularios imprimir documentos"],
   ["/reportes", "Reportes", "De un mes, un año o las fechas que quieras", "estadisticas graficos descargar excel csv informe imprimir compartir mes ano numeros"],
 ];
