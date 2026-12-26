@@ -373,6 +373,7 @@ export const TIERRA_PROMETIDA: MapaDef = {
     {
       id: "conquista",
       nombre: "El avance de Josué",
+      aviso: "El camino de Josué es el que parece más probable. El borde cortado marca los lugares cuyo sitio exacto se discute.",
       resumen: "Dios había prometido esta tierra a Abraham. La victoria no depende de la fuerza del pueblo, sino de creerle y obedecerle.",
       vista: [34.45, 31.25, 36.05, 33.25],
       paradas: [
@@ -438,6 +439,7 @@ export const TIERRA_PROMETIDA: MapaDef = {
     {
       id: "tribus",
       nombre: "Las doce tribus",
+      aviso: "Los límites de las tribus son aproximados: el libro de Josué los describe con ciudades, montes y arroyos, y no todos se han identificado.",
       resumen: "La tierra se repartió por suertes delante de Dios. Toca una tribu para ver qué recibió.",
       vista: [34.15, 30.95, 36.5, 33.4],
       ruta: false,
@@ -490,7 +492,6 @@ export const TIERRA_PROMETIDA: MapaDef = {
       ],
     },
   ],
-  aviso: "Los límites de las tribus son aproximados, y el camino de Josué es el que parece más probable. El borde cortado marca los lugares cuyo sitio exacto se discute.",
 };
 
 export const REINO: MapaDef = {
@@ -566,6 +567,7 @@ export const REINO: MapaDef = {
     {
       id: "dividido",
       nombre: "Dos reinos",
+      aviso: "Los límites de los dos reinos son aproximados: cambiaron varias veces con las guerras.",
       resumen: "Después de Salomón, el pueblo se parte en dos: Israel al norte y Judá al sur. Los dos se apartan de Dios, y los dos caen.",
       vista: [34.3, 30.85, 36.35, 33.4],
       ruta: false,
@@ -621,7 +623,6 @@ export const REINO: MapaDef = {
       ],
     },
   ],
-  aviso: "Los límites de los dos reinos son aproximados: cambiaron varias veces con las guerras.",
 };
 
 export const EXILIO: MapaDef = {

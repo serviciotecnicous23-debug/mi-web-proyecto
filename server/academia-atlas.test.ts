@@ -34,6 +34,11 @@ test("las cuentas del mapa: ida y vuelta, encuadres y distancias", () => {
   assert.ok(e - o >= 2 && n - s >= 1.5, "nunca se acerca de más");
 });
 
+test("el diccionario no repite un lugar: dos con el mismo nombre van lejos uno del otro", () => {
+  const todos = Object.entries(LUGARES) as [string, LugarDef][];
+  for (const [a, x] of todos) for (const [b, y] of todos) if (a < b && x.nombre === y.nombre) assert.ok(kilometros(x.en, y.en) > 20, `${a} y ${b} son el mismo lugar`);
+});
+
 test("los lugares del diccionario están en tierra firme (o en su isla), y los puertos junto al mar", () => {
   for (const [id, l] of Object.entries(LUGARES) as [string, LugarDef][]) {
     assert.match(id, /^[a-z]+(-[a-z]+)*$/, id);
@@ -81,6 +86,10 @@ test("los apoyos: cada uno en una lección que existe, después de uno de sus bl
     assert.ok(c, `${id} tiene contenido`);
     for (const a of lista) {
       assert.ok(a.tras >= -1 && a.tras < c.bloques.length, `${id}: el bloque ${a.tras} no existe (hay ${c.bloques.length})`);
+      // (ni pegado a un subtítulo, ni entre un versículo y el párrafo que lo explica)
+      const [antes, despues] = [c.bloques[a.tras], c.bloques[a.tras + 1]];
+      assert.notEqual(antes?.t, "subtitulo", `${id}: el apoyo va justo después de un subtítulo (${a.tras})`);
+      assert.ok(!(antes?.t === "versiculo" && despues?.t === "parrafo"), `${id}: el apoyo separa un versículo de su explicación (${a.tras})`);
       if (!("mapa" in a)) continue;
       const m = MAPAS.get(a.mapa);
       assert.ok(m, `${id}: el mapa ${a.mapa} no existe`);

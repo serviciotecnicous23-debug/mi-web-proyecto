@@ -58,7 +58,7 @@ export type ParadaVista = {
   zonas?: string[];
 };
 
-export type CapaVista = { id: string; nombre: string; resumen: string; vista: Encuadre; paradas: ParadaVista[]; /** El recorrido se dibuja con flechas; si no, las paradas son lugares sueltos. */ ruta: boolean };
+export type CapaVista = { id: string; nombre: string; resumen: string; /** Lo que conviene saber al leerla: rutas tradicionales, lugares discutidos, límites aproximados. */ aviso?: string; vista: Encuadre; paradas: ParadaVista[]; /** El recorrido se dibuja con flechas; si no, las paradas son lugares sueltos. */ ruta: boolean };
 
 export type MapaVista = {
   id: string;
@@ -73,8 +73,6 @@ export type MapaVista = {
   trazos: TrazoVista[];
   plano?: PlanoVista;
   capas: CapaVista[];
-  /** Lo que conviene saber al leerlo (rutas tradicionales, lugares discutidos, extensiones aproximadas). */
-  aviso?: string;
 };
 
 // ---------------------------------------------------------------- las cuentas

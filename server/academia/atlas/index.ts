@@ -48,6 +48,7 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
       id: c.id,
       nombre: c.nombre,
       resumen: c.resumen,
+      ...(c.aviso ?? m.aviso ? { aviso: c.aviso ?? m.aviso } : {}),
       vista: c.vista,
       ruta: c.ruta !== false,
       paradas: c.paradas.map((p) => ({
@@ -64,6 +65,5 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
         ...(p.zonas ? { zonas: p.zonas } : {}),
       })),
     })),
-    ...(m.aviso ? { aviso: m.aviso } : {}),
   };
 }

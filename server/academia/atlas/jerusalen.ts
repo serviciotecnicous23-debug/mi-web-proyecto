@@ -64,6 +64,7 @@ export const JERUSALEN: MapaDef = {
     {
       id: "semana",
       nombre: "La última semana",
+      aviso: "Los sitios son los tradicionales, y el trazo de los muros es aproximado. Algunos ponen el pretorio en la fortaleza Antonia, junto al templo.",
       resumen: "De la entrada en Jerusalén a la tumba vacía, todo sucede en muy poco espacio: se puede caminar de un lugar a otro en unos minutos.",
       vista: [35.2236, 31.7678, 35.2492, 31.7832],
       paradas: [
@@ -182,5 +183,5 @@ export const JERUSALEN: MapaDef = {
       ],
     },
   ],
-  aviso: "Los sitios de la última semana son los tradicionales, y el trazo de los muros es aproximado. Algunos ponen el pretorio en la fortaleza Antonia, junto al templo.",
+  aviso: "El trazo de los muros es aproximado. El borde cortado marca el lugar que no se conoce con seguridad.",
 };

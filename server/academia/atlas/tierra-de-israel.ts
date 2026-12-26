@@ -112,6 +112,7 @@ export const TIERRA_DE_JESUS: MapaDef = {
     {
       id: "vida",
       nombre: "La vida de Jesús",
+      aviso: "El borde cortado marca los lugares cuyo sitio exacto se discute.",
       resumen: "De Belén al monte de los Olivos: los lugares donde Jesús nació, creció, enseñó, sanó, murió y resucitó. Muchos se visitan todavía hoy.",
       vista: [34.35, 31.2, 36.15, 33.4],
       ruta: false,
@@ -176,7 +177,7 @@ export const TIERRA_DE_JESUS: MapaDef = {
           titulo: "Jerusalén",
           texto: "Celebra la Pascua con los suyos, muere en la cruz por nuestros pecados y resucita al tercer día. Cuarenta días después sube al cielo desde el monte de los Olivos.",
           refs: ["1 Corintios 15:3-4", "Hechos 1:3", "Hechos 1:9-12"],
-          lugares: ["jerusalen", "olivos"],
+          lugares: ["jerusalen", "monte-olivos"],
           vista: [34.98, 31.6, 35.5, 31.95],
         },
       ],

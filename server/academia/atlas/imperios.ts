@@ -102,6 +102,7 @@ export const IMPERIOS: MapaDef = {
     {
       id: "babilonia",
       nombre: "Babilonia",
+      aviso: "Las fronteras son aproximadas: muestran el imperio en su mayor extensión. El borde cortado marca un lugar cuyo sitio exacto se discute.",
       resumen: "Vence a Asiria y a Egipto, y domina unos setenta años, como había anunciado Jeremías. En ese tiempo caen Jerusalén y su templo.",
       vista: [31.4, 27.8, 50.4, 38.6],
       ruta: false,
@@ -230,6 +231,7 @@ export const IMPERIOS: MapaDef = {
     {
       id: "roma",
       nombre: "Roma",
+      aviso: "Las fronteras son aproximadas: muestran el imperio como era en tiempos de Jesús.",
       resumen: "Este es el mundo donde nació Jesús. Sus caminos y su mar unían a muchos pueblos, y por ellos corrió la buena noticia.",
       vista: [-11.4, 23.0, 41.0, 52.0],
       ruta: false,
@@ -268,5 +270,5 @@ export const IMPERIOS: MapaDef = {
       ],
     },
   ],
-  aviso: "Las fronteras son aproximadas. Los primeros cuatro imperios aparecen en su mayor extensión; el de Roma, como era en tiempos de Jesús.",
+  aviso: "Las fronteras son aproximadas: muestran el imperio en su mayor extensión.",
 };

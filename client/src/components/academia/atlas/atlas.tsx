@@ -430,7 +430,7 @@ function Ficha({ mapa, capa, paso, grande, alPasar }: { mapa: MapaVista; capa: C
           {capa.paradas.map((p, i) => <li key={i}><button type="button" aria-current={i === paso ? "step" : undefined} data-hecho={i < paso || undefined} onClick={() => alPasar(i)}><i aria-hidden="true">{i + 1}</i> <span>{p.titulo}</span></button></li>)}
         </ol>
       )}
-      {mapa.aviso && !grande && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{mapa.aviso}</span></p>}
+      {capa.aviso && !grande && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{capa.aviso}</span></p>}
     </div>
   );
 }

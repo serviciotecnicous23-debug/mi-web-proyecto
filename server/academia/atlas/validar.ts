@@ -29,9 +29,10 @@ export function problemasDeMapa(m: MapaDef): string[] {
   rango(m.capas.length, L.capas, "las capas");
   if (new Set(m.capas.map((c) => c.id)).size !== m.capas.length) p.push("dos capas con el mismo id");
   for (const z of [...(m.zonas ?? []), ...(m.trazos ?? []), ...m.rotulos]) if (z.capa && !m.capas.some((c) => c.id === z.capa)) p.push(`la capa «${z.capa}» de una zona, un trazo o un rótulo no existe`);
-  if (lugaresDe(m).some((id) => lugarPorId(id)!.dudoso) && !m.aviso) p.push("nombra lugares discutidos y no lleva aviso");
   for (const c of m.capas) {
     const donde = `capa ${c.id}`;
+    if (c.aviso) texto(c.aviso, L.aviso, `${donde}: el aviso`);
+    if (lugaresDe(m, [c]).some((id) => lugarPorId(id)!.dudoso) && !(c.aviso ?? m.aviso)) p.push(`${donde}: nombra lugares discutidos y no lleva aviso`);
     texto(c.nombre, L.nombreCapa, `${donde}: el nombre`);
     texto(c.resumen, L.resumen, `${donde}: el resumen`);
     if (c.resumen.length < L.resumenMinimo) p.push(`${donde}: el resumen es muy corto`);

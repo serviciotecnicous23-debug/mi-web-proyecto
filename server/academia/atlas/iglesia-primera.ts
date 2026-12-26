@@ -258,6 +258,7 @@ export const CARTAS: MapaDef = {
     {
       id: "prision",
       nombre: "Desde la prisión",
+      aviso: "La Biblia no cuenta el camino que siguieron los mensajeros: la línea cortada marca uno posible.",
       resumen: "Pablo está preso, pero sus cartas viajan. Tres de ellas parecen haber salido juntas, con Tíquico y Onésimo; la de los Filipenses la lleva Epafrodito.",
       vista: [11.6, 34.2, 34.2, 42.4],
       paradas: [
@@ -309,7 +310,6 @@ export const CARTAS: MapaDef = {
       ],
     },
   ],
-  aviso: "La Biblia no cuenta el camino que siguieron los mensajeros: la línea cortada marca uno posible.",
 };
 
 export const PLAN_DE_ROMANOS: MapaDef = {

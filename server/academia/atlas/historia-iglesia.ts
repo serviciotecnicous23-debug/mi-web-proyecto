@@ -22,6 +22,7 @@ export const IGLESIA_ANTIGUA: MapaDef = {
     {
       id: "padres",
       nombre: "Tras los apóstoles",
+      aviso: "No se conoce todo el camino de Ignacio: la línea cortada une los lugares donde se sabe que estuvo.",
       resumen: "Los Padres apostólicos enseñaron en la generación que siguió a los apóstoles. El mapa muestra dónde vivieron y el último viaje de Ignacio, preso, hasta Roma.",
       vista: [10.4, 30.2, 38.4, 43.8],
       historia: true,
@@ -189,6 +190,7 @@ export const IGLESIA_ANTIGUA: MapaDef = {
     {
       id: "gracia",
       nombre: "Agustín y la misión",
+      aviso: "Irlanda, Germania y el desierto de Egipto marcan la región, no un punto exacto: por eso llevan el borde cortado.",
       resumen: "Un hombre cambiado por la gracia, monasterios que copiaron la Biblia a mano y misioneros que llevaron el evangelio hasta el extremo de Europa.",
       vista: [-10.8, 26.0, 35.4, 55.8],
       ruta: false,
@@ -248,7 +250,6 @@ export const IGLESIA_ANTIGUA: MapaDef = {
       ],
     },
   ],
-  aviso: "No se conoce todo el camino de Ignacio: la línea cortada une los lugares donde se sabe que estuvo. Irlanda, Germania y el desierto de Egipto marcan la región, no un punto exacto.",
 };
 
 export const REFORMA: MapaDef = {

@@ -41,6 +41,8 @@ export type CapaDef = {
   ruta?: false;
   /** Historia de después de la Biblia: sus paradas pueden ir sin cita (el dato está en la lección). */
   historia?: true;
+  /** Lo aproximado o discutido de esta capa, cuando no es lo mismo que en el resto del mapa (va en lugar del aviso del mapa). */
+  aviso?: string;
   paradas: ParadaDef[];
 };
 
