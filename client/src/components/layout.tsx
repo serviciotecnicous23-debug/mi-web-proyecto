@@ -145,7 +145,7 @@ const memberDesktopNavGroups: DesktopNavGroupData[] = [
       { href: "/eventos", label: "Eventos", icon: Calendar },
       { href: "/grupos", label: "Grupos", icon: Users },
       { href: "/calendario", label: "Calendario", icon: Calendar },
-      { href: "/perfil?tab=amigos", label: "Amigos", icon: Users },
+      { href: "/amigos", label: "Amigos", icon: Users },
       { href: "/mensajes", label: "Mensajes", icon: Mail },
       { href: "/juegos", label: "Juegos", icon: Gamepad2 },
     ],
@@ -443,7 +443,7 @@ export function Navbar() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/perfil?tab=amigos" className="cursor-pointer">
+                      <Link href="/amigos" className="cursor-pointer">
                         <Users className="mr-2 h-4 w-4" aria-hidden="true" />
                         Amigos
                       </Link>

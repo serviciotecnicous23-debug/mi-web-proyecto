@@ -2,6 +2,7 @@ import type { Express, Request, Response, NextFunction, RequestHandler } from "e
 import { createServer, type Server } from "http";
 import { storage, type CourseChildKind } from "./storage";
 import { apartadosDe, avisoDeBloqueo, bloqueoEntre, registerBloqueosRoutes, sinApartados } from "./bloqueos";
+import { nombreParaAviso, solicitudesEnviadas, sugerenciasDeAmistad } from "./amigos";
 import { registerChatRoutes } from "./chat";
 import { registerGameRoutes } from "./games";
 import { registerJerusalenRoutes } from "./jerusalen";
@@ -366,6 +367,7 @@ Disallow: /admin
 Disallow: /api/
 Disallow: /perfil
 Disallow: /mensajes
+Disallow: /amigos
 Disallow: /mis-capacitaciones
 Disallow: /maestro
 Disallow: /aula/
@@ -1373,6 +1375,19 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(requests);
   });
 
+  // (26-dic-2026) Las solicitudes que mandé y siguen esperando respuesta (la página /amigos deja cancelarlas).
+  app.get("/api/friends/sent", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    res.json(await solicitudesEnviadas(req.user!.id));
+  });
+
+  // (26-dic-2026) «Quizás conozcas»: comparten contigo un grupo pequeño o la iglesia (server/amigos.ts).
+  app.get("/api/friends/sugerencias", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const [lista, fuera] = await Promise.all([sugerenciasDeAmistad(req.user!.id), apartadosDe(req.user)]);
+    res.json(lista.filter((p) => !fuera.has(p.id)));
+  });
+
   app.get("/api/friends/search", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const userId = req.user!.id;
@@ -1392,6 +1407,18 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const bloqueo = await bloqueoEntre(userId, Number(addresseeId));
       if (bloqueo) return res.status(403).json({ message: avisoDeBloqueo(bloqueo) });
       const friendship = await storage.sendFriendRequest(userId, addresseeId);
+      // (26-dic-2026) quien la recibe se entera en la campana
+      try {
+        await storage.createNotification({
+          userId: Number(addresseeId),
+          type: "amistad",
+          title: "Nueva solicitud de amistad",
+          content: `${nombreParaAviso(req.user!)} quiere ser tu amigo en la comunidad.`,
+          link: "/amigos",
+        });
+      } catch (e) {
+        console.error("[amigos] aviso de solicitud:", e);
+      }
       res.status(201).json(friendship);
     } catch (err: any) {
       res.status(400).json({ message: err.message || "Error al enviar solicitud" });
@@ -1404,6 +1431,18 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const friendshipId = parseInt(req.params.id);
     try {
       const result = await storage.acceptFriendRequest(friendshipId, userId);
+      // (26-dic-2026) quien la mandó se entera, y el aviso abre el chat con su nuevo amigo
+      try {
+        await storage.createNotification({
+          userId: result.requesterId,
+          type: "amistad",
+          title: "Solicitud aceptada",
+          content: `${nombreParaAviso(req.user!)} aceptó tu solicitud de amistad. Ya pueden escribirse.`,
+          link: `/mensajes?to=${userId}`,
+        });
+      } catch (e) {
+        console.error("[amigos] aviso de aceptada:", e);
+      }
       res.json(result);
     } catch (err: any) {
       res.status(400).json({ message: err.message || "Error al aceptar solicitud" });

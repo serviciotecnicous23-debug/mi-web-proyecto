@@ -63,7 +63,7 @@ export function seccionesDe(u: Cuenta, conLaAcademia: boolean): GrupoDeSecciones
       partes: [
         MENSAJES, COMUNIDAD, ORACION,
         { href: "/grupos", label: "Grupos", icon: UsersRound },
-        { href: "/perfil?tab=amigos", label: "Amigos", icon: UserRoundPlus },
+        { href: "/amigos", label: "Amigos", icon: UserRoundPlus },
         { href: "/biblioteca?tab=club", label: "Club de lectura", icon: Users },
         EVENTOS, CALENDARIO, EN_VIVO, RADIO, JUEGOS,
       ],

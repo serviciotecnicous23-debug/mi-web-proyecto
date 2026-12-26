@@ -19,6 +19,7 @@ import { MessageBubble } from "./MessageBubble";
 import { ChatComposer, type ComposerHandle } from "./ChatComposer";
 import { CONV_KEY, PAGE, UNREAD_KEY, chatFetch, mergeMessages, threadKey, useChatActions, useThread } from "./chat-api";
 import type { ChatMessage, ChatUser, Conversation, ThreadData } from "./types";
+import { nombreDe } from "@/components/comunidad/cita";
 
 function dayLabel(iso: string): string {
   const d = new Date(iso);
@@ -65,7 +66,8 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
     firstId: null, lastKey: null, height: 0, top: 0, count: 0,
   });
   const lastTypingSent = useRef(0);
-  const name = other.displayName || other.username;
+  // (26-dic-2026) nunca un correo: algunas cuentas viejas lo tienen como usuario
+  const name = nombreDe(other);
   const messages = data?.messages || [];
   const persona = { id: other.id, nombre: name };
   const bloqueada = useBloqueos(true).some((b) => b.id === other.id);
@@ -195,7 +197,7 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
     [jumpTo],
   );
 
-  const status = typing ? "escribiendo…" : online ? "en línea" : `@${other.username}`;
+  const status = typing ? "escribiendo…" : online ? "en línea" : other.username && !other.username.includes("@") ? `@${other.username}` : "";
 
   return (
     <div
@@ -229,7 +231,7 @@ export function ChatThread({ me, other, online, typing, onBack }: Props) {
           {online && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-green-500" aria-hidden="true" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold leading-tight" data-testid="text-chat-name">{name}</p>
+          <p className="truncate font-semibold leading-tight" data-testid="text-chat-name" translate="no">{name}</p>
           <p className={`truncate text-xs ${typing ? "font-medium text-green-600 dark:text-green-400" : "text-muted-foreground"}`} data-testid="text-chat-status">
             {status}
           </p>
