@@ -16,12 +16,13 @@ import {
 import type { PantallaMesaProps } from "./index";
 import { Dado } from "./Dado";
 import { mesaSonido } from "./mesa-sonido";
-import { BotonSonido, Confeti, Sello, useEventosNuevos } from "./vida";
+import { Cara, BotonSonido, Confeti, Sello, useEventosNuevos } from "./vida";
 import { Crown, House } from "lucide-react";
 import {
   CASA_FORMA, CLARO, COLOR, D, GEO, NOMBRE_COLOR, OSCURO, anguloCamino, anguloCasilla, centroCasa, f2, huecoCasa,
   huecosDe, lugarCompartido, lugarDe, punto, sector, type P,
 } from "./parchis-geo";
+import { Relleno, pintada } from "./pintado";
 
 type Ev = EvParchis & { n: number };
 type Clave = { t: number; p: P; salto?: number };
@@ -64,10 +65,11 @@ function Tablero({ giro, activos }: { giro: number; activos: boolean[] }) {
       {/* las casas, en las esquinas */}
       {[0, 1, 2, 3].map((c) => (
         <g key={c} transform={`rotate(${giro - 90 * c} 50 50)`} opacity={activos[c] ? 1 : 0.4}>
-          <path d={CASA_FORMA} fill={CLARO[c]} stroke={COLOR[c]} strokeWidth=".7" />
+          <path d={CASA_FORMA} fill={COLOR[c]} />
+          <path d={CASA_FORMA} fill="none" stroke="#fff4d6" strokeOpacity=".75" strokeWidth=".5" transform="translate(16.6 83.4) scale(.93) translate(-16.6 -83.4)" />
           {[0, 1, 2, 3].map((h) => {
             const p = huecoCasa(0, h, 0);
-            return <circle key={h} cx={f2(p.x)} cy={f2(p.y)} r="2.3" fill="#fffaf0" stroke={COLOR[c]} strokeWidth=".35" />;
+            return <circle key={h} cx={f2(p.x)} cy={f2(p.y)} r="3" fill="#fff6e2" stroke={OSCURO[c]} strokeWidth=".4" />;
           })}
         </g>
       ))}
@@ -93,7 +95,7 @@ function Tablero({ giro, activos }: { giro: number; activos: boolean[] }) {
         <g key={c} opacity={activos[c] ? 1 : 0.45}>
           {[1, 2, 3, 4, 5, 6, 7].map((i) => {
             const a = anguloCamino(c, i);
-            return <path key={i} d={sector(GEO.rl, GEO.ri, a - GEO.dl / 2, a + GEO.dl / 2, giro)} fill={i % 2 ? CLARO[c] : "#fffaf0"} stroke={COLOR[c]} strokeWidth=".35" />;
+            return <path key={i} d={sector(GEO.rl, GEO.ri, a - GEO.dl / 2, a + GEO.dl / 2, giro)} fill={COLOR[c]} fillOpacity={i % 2 ? 1 : .72} stroke="#fff4d6" strokeWidth=".35" />;
           })}
           {(() => {
             const a = anguloCasilla(PARCHIS.entrada[c]);
@@ -103,6 +105,8 @@ function Tablero({ giro, activos }: { giro: number; activos: boolean[] }) {
           })()}
         </g>
       ))}
+      {/* la piedra, encima de los colores: el estadio parece pintado sobre losa */}
+      <rect x="1.6" y="1.6" width="96.8" height="96.8" rx="4" fill="url(#pq-piedra)" opacity=".34" style={{ mixBlendMode: "multiply" }} />
       {/* la corona de laurel (la meta) y el paño del dado */}
       <circle cx="50" cy="50" r={GEO.rl} fill="#efe0bb" stroke="#a88552" strokeWidth=".3" />
       <circle cx="50" cy="50" r={GEO.corona} fill="none" stroke="url(#pq-oro)" strokeWidth="1.1" opacity=".75" />
@@ -114,19 +118,18 @@ function Tablero({ giro, activos }: { giro: number; activos: boolean[] }) {
   );
 }
 
-/** Una ficha: un disco de su color con brillo, su sombra en el tablero y (las mías) su número. */
+const PEON = ["amarillo", "azul", "rojo", "verde"];
+/** Una ficha: su peón pintado, de pie sobre la casilla, con su sombra y (las mías) su número en la base. */
 function Ficha({ p, h, color, n, brilla, apagada }: { p: P; h: number; color: number; n: number | null; brilla: boolean; apagada?: boolean }) {
-  const s = 1 + h * 0.09;
+  const s = 1 + h * 0.07;
   return (
     <g opacity={apagada ? 0.55 : 1}>
-      <ellipse cx={f2(p.x + 0.35 + h * 0.25)} cy={f2(p.y + 0.6 + h * 0.35)} rx={f2(1.75 * (1 - h * 0.04))} ry={f2(1.15 * (1 - h * 0.04))} fill="#000" opacity={f2(0.32 - h * 0.025)} />
+      <ellipse cx={f2(p.x + 0.5 + h * 0.25)} cy={f2(p.y + 0.9 + h * 0.35)} rx={f2(2.1 * (1 - h * 0.04))} ry={f2(1.15 * (1 - h * 0.04))} fill="#000" opacity={f2(0.42 - h * 0.03)} />
+      {brilla && <ellipse cx={f2(p.x)} cy={f2(p.y + 0.5)} rx="2.9" ry="1.9" fill="#fff1a0" fillOpacity=".5" stroke="#fff6c8" strokeWidth=".6" className="pq-late" />}
       <g transform={`translate(${f2(p.x)} ${f2(p.y - h)}) scale(${f2(s)})`}>
-        {brilla && <circle r="2.75" fill="none" stroke="#fff1a0" strokeWidth=".75" className="pq-late" />}
-        <circle r="1.8" fill={`url(#pq-ficha-${color})`} stroke={OSCURO[color]} strokeWidth=".38" />
-        <circle r="1.15" fill="none" stroke="#ffffff" strokeOpacity=".45" strokeWidth=".22" />
-        <circle cx="-.55" cy="-.6" r=".5" fill="#fff" opacity=".75" />
+        <image href={pintada(`pe-${PEON[color]}`)} x="-3" y="-6.4" width="6" height="8" />
         {n !== null && (
-          <text y=".72" textAnchor="middle" fontSize="2.05" fontWeight="900" fill="#fff" stroke={OSCURO[color]} strokeWidth=".32" paintOrder="stroke" fontFamily="system-ui, sans-serif">
+          <text y="1" textAnchor="middle" fontSize="1.9" fontWeight="900" fill="#fff" stroke={OSCURO[color]} strokeWidth=".45" paintOrder="stroke" fontFamily="system-ui, sans-serif">
             {n}
           </text>
         )}
@@ -495,15 +498,9 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
           <div ref={caja} className="relative aspect-square w-full overflow-hidden rounded-[18px] shadow-xl">
             <svg viewBox="0 0 100 100" className="block h-full w-full select-none" role="img" aria-label="El estadio: la pista redonda, los caminos de llegada y la corona del centro">
               <defs>
-                <linearGradient id="pq-madera" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#a8703a" />
-                  <stop offset=".5" stopColor="#8a5a2b" />
-                  <stop offset="1" stopColor="#6a4220" />
-                </linearGradient>
-                <radialGradient id="pq-pano" cx=".45" cy=".4" r=".7">
-                  <stop offset="0" stopColor="#3f8a5f" />
-                  <stop offset="1" stopColor="#1d5233" />
-                </radialGradient>
+                <Relleno id="pq-madera" de="tx-oscura" />
+                <Relleno id="pq-piedra" de="tx-piedra" />
+                <Relleno id="pq-pano" de="tx-pano" x={30} y={30} lado={40} />
                 <linearGradient id="pq-oro" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" stopColor="#fff1a8" />
                   <stop offset=".5" stopColor="#e5b23a" />
@@ -513,13 +510,6 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
                   <stop offset="0" stopColor="#fffbe0" stopOpacity=".95" />
                   <stop offset="1" stopColor="#ffe9a0" stopOpacity="0" />
                 </radialGradient>
-                {COLOR.map((c, k) => (
-                  <radialGradient key={k} id={`pq-ficha-${k}`} cx=".38" cy=".32" r=".75">
-                    <stop offset="0" stopColor={CLARO[k]} />
-                    <stop offset=".55" stopColor={c} />
-                    <stop offset="1" stopColor={OSCURO[k]} />
-                  </radialGradient>
-                ))}
               </defs>
               <Tablero giro={giro} activos={activos} />
               {/* el borde del paño dice de quién es el turno */}
@@ -575,7 +565,7 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
               {/* adónde llegaría la ficha elegida */}
               {pPrevia && <circle cx={f2(pPrevia.x)} cy={f2(pPrevia.y)} r="2.3" fill="none" stroke="#fff" strokeWidth=".6" strokeDasharray=".8 .6" className="pq-late" />}
               {/* las fichas */}
-              {fichas.map(({ a, f, p, h }) => (
+              {[...fichas].sort((x, y) => x.p.y - y.p.y).map(({ a, f, p, h }) => (
                 <Ficha key={`${a}-${f}`} p={p} h={h} color={v.colores[a]} n={a === mi ? f + 1 : null} brilla={a === mi && puede.has(f)} />
               ))}
               {/* donde se toca para mover */}
@@ -679,11 +669,10 @@ export function ParchisPantalla({ vista: v, jugadas, miAsiento, asientos, jugar,
               return (
                 <li key={a} className={`rounded-xl px-2.5 py-1.5 transition ${juega ? "bg-amber-100 shadow ring-2 ring-amber-400 dark:bg-amber-900/40" : "bg-white/70 dark:bg-stone-800/70"}`}>
                   <div className="flex items-center gap-2">
-                    <span className={`h-4 w-4 shrink-0 rounded-full shadow-inner ${juega ? "mesa-late" : ""}`} style={{ background: `radial-gradient(circle at 35% 30%, ${CLARO[c]}, ${COLOR[c]} 60%, ${OSCURO[c]})` }} />
+                    <Cara nombre={asientos[a]?.nombre ?? ""} n={a} tam={32} color={COLOR[c]} className={juega ? "mesa-late" : ""} />
                     <span className="min-w-0 flex-1 truncate text-[12px] font-bold sm:text-[13px]">
                       {nombre(a)}
-                      {asientos[a]?.bot ? " 🤖" : ""}
-                      {a === mi ? " (tú)" : ""}
+                      {a === mi && nombre(a) !== "Tú" ? " (tú)" : ""}
                     </span>
                     <span className="hidden text-[11px] font-semibold text-stone-500 sm:inline dark:text-stone-400">{NOMBRE_COLOR[c]}</span>
                   </div>

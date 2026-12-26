@@ -19,7 +19,7 @@ import { pool } from "./db";
 import { diaClave, enFila, nombreDe, personajeDe, type PersonajeFila } from "./jerusalen";
 import { sumarGozo } from "./gozo";
 import { sumarALaCopa } from "./barrio-juntos";
-import { avisarA, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
+import { avisarA, juegaAfuera, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { dondeEsta } from "./barrio";
 import { BANCO } from "./jerusalen-banco";
@@ -263,6 +263,8 @@ function fraseDeSala(id: string): { texto: string; ref?: string } | null {
 /** Quiénes de la sala están en la ciudad (o en el templo) ahora. */
 function conectados(s: Sala): Set<number> {
   const pres = new Set(presenciaDe(s.miembros.filter((m) => !m.bot).map((m) => m.u)).keys());
+  // (y quienes juegan desde la página de los juegos de mesa, sin entrar a la ciudad)
+  for (const m of s.miembros) if (!m.bot && juegaAfuera(m.u)) pres.add(m.u);
   for (const m of s.miembros) if (m.bot) pres.add(m.u);
   return pres;
 }
@@ -1676,7 +1678,7 @@ export function registerJuegosGrupoRoutes(app: Express) {
     return s;
   }
   const vista = (s: Sala | null, u: number) => (s ? vistaPara(s, u, Date.now()) : null);
-  const enLaCiudad = (u: number) => presenciaDe([u]).has(u);
+  const enLaCiudad = (u: number) => presenciaDe([u]).has(u) || juegaAfuera(u);
   const miembroNuevo = (pr: Persona, ahora: number): Miembro => ({
     u: pr.ch.user_id, pj: pr.ch.id, t: pr.titular, nombre: nombreDe(pr.ch), camino: pr.ch.camino, listo: false, equipo: null, entro: ahora, visto: ahora, bot: null,
   });
@@ -1800,6 +1802,8 @@ export function registerJuegosGrupoRoutes(app: Express) {
       if (s.miembros.length >= cupo && !s.miembros.some((m) => m.bot))
         return res.status(409).json({ message: `Esa sala ya está llena (${cupo} ${s.juego === "mesa" ? "asientos" : "personas"}).` });
       if (!enLaCiudad(u)) return res.status(409).json({ message: "Para jugar en el patio, entra a la ciudad de Jerusalén." });
+      if ((s.juego === "carrera" || s.juego === "muro") && !presenciaDe([u]).has(u))
+        return res.status(409).json({ message: "Ese juego se juega caminando por la ciudad: entra a Jerusalén en línea." });
       // se volvió a mirar después de esperar a la base: puede haber cambiado
       if (salas.get(codigo) !== s || s.miembros.some((m) => m.u === u) || salaDe.has(u)) return res.status(409).json({ message: "Intenta otra vez." });
       // (pudo empezar mientras se esperaba a la base)

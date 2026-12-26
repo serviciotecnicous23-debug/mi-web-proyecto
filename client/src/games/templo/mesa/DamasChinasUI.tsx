@@ -10,7 +10,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CELDAS, DAMAS_CHINAS, PUNTAS, enfrente, hoyosDePunta, movimientosDe, type DamasChinasVista, type EvDamasChinas, type JugadaDamasChinas, type MovDC } from "@shared/mesa/damas-chinas";
 import { mesaSonido } from "./mesa-sonido";
-import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, tono, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
+import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, tono, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, sinRobot, type PropsMesa } from "./vida";
+import { Relleno, pintada } from "./pintado";
 
 const ESC = 4;
 type P = { x: number; y: number };
@@ -69,37 +70,12 @@ const ESTRELLA: P[] = (() => {
 })();
 const caminoEstrella = (esc = 1, dx = 0, dy = 0) => `M${ESTRELLA.map((q) => `${(q.x * esc + dx).toFixed(2)} ${(q.y * esc + dy).toFixed(2)}`).join(" L")} Z`;
 /** La veta de la madera: líneas largas que ondulan un poco, siempre las mismas. */
-const VETAS = Array.from({ length: 24 }, (_, k) => {
-  const y0 = -60 + k * 5 + Math.sin(k * 12.99) * 1.3;
-  const a1 = Math.sin(k * 3.7) * 2.2;
-  const a2 = Math.cos(k * 5.1) * 2;
-  const a3 = Math.sin(k * 7.3) * 1.6;
-  return {
-    d: `M-62 ${y0.toFixed(2)} C-36 ${(y0 + a1).toFixed(2)} -18 ${(y0 - a2).toFixed(2)} 0 ${(y0 + a3 * 0.5).toFixed(2)} S38 ${(y0 + a2).toFixed(2)} 62 ${(y0 - a1 * 0.6).toFixed(2)}`,
-    w: 0.3 + ((k * 7) % 5) * 0.12,
-    o: 0.08 + ((k * 3) % 4) * 0.035,
-  };
-});
-
-/** Una canica de vidrio: el color con su hondura, el ojo de color adentro, la luz que pasa abajo y el brillo arriba. */
-function Canica({ x, y, a, r = 2.65, sombra = 0.3 }: { x: number; y: number; a: number; r?: number; sombra?: number }) {
-  const c = colorDe(a);
+/** Una canica de vidrio, pintada con el color de su asiento. */
+function Canica({ x, y, a, r = 2.75, sombra = 0.4 }: { x: number; y: number; a: number; r?: number; sombra?: number }) {
   return (
     <g pointerEvents="none">
-      {sombra > 0 && <ellipse cx={x + r * 0.17} cy={y + r * 0.36} rx={r * 0.96} ry={r * 0.82} fill="#000" opacity={sombra} />}
-      <circle cx={x} cy={y} r={r} fill={`url(#dc-canica-${a})`} />
-      <path
-        d={`M${(x - r * 0.58).toFixed(2)} ${(y + r * 0.22).toFixed(2)} Q${(x - r * 0.08).toFixed(2)} ${(y - r * 0.6).toFixed(2)} ${(x + r * 0.62).toFixed(2)} ${(y + r * 0.02).toFixed(2)}`}
-        fill="none"
-        stroke={tono(c, 1.5)}
-        strokeWidth={r * 0.17}
-        strokeLinecap="round"
-        opacity=".5"
-      />
-      <ellipse cx={x + r * 0.2} cy={y + r * 0.52} rx={r * 0.46} ry={r * 0.2} fill="#fff" opacity=".22" />
-      <ellipse cx={x - r * 0.36} cy={y - r * 0.4} rx={r * 0.34} ry={r * 0.21} transform={`rotate(-35 ${(x - r * 0.36).toFixed(2)} ${(y - r * 0.4).toFixed(2)})`} fill="#fff" opacity=".88" />
-      <circle cx={x + r * 0.42} cy={y - r * 0.5} r={r * 0.07} fill="#fff" opacity=".7" />
-      <circle cx={x} cy={y} r={r} fill="none" stroke={tono(c, 0.4)} strokeWidth=".22" opacity=".8" />
+      {sombra > 0 && <ellipse cx={x + r * 0.22} cy={y + r * 0.45} rx={r * 0.96} ry={r * 0.82} fill="#000" opacity={sombra} />}
+      <image href={pintada(`ca-${a % 6}`)} x={x - r} y={y - r} width={r * 2} height={r * 2} />
     </g>
   );
 }
@@ -221,12 +197,12 @@ export function DamasChinasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
           <BotonSonido />
         </span>
       </div>
-      <p className="text-center text-[13px] font-bold text-stone-700 dark:text-stone-200">
+      <p className="mesa-dice">
         {v.fase === "preparar"
           ? "¡A sus puntas!"
           : v.fase === "fin"
             ? v.ganador != null
-              ? `¡${nombres[v.ganador]} llevó sus diez canicas a la meta!`
+              ? `¡${sinRobot(nombres[v.ganador] ?? "")} llevó sus diez canicas a la meta!`
               : "Terminó la partida."
             : miTurno
               ? elegida == null
@@ -235,39 +211,19 @@ export function DamasChinasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Pr
               : `Juega ${(nombres[v.turno] ?? "").replace(/\s*🤖\s*$/u, "")}…`}
       </p>
       <section className="mx-auto w-full max-w-[29rem]" aria-label="La estrella">
-        <svg viewBox="-56 -60 112 122" className="h-auto w-full touch-manipulation" role="img" aria-label="El tablero de las damas chinas">
+        <svg viewBox="-51.5 -58.5 103 119" className="h-auto w-full touch-manipulation" role="img" aria-label="El tablero de las damas chinas">
           <defs>
-            <radialGradient id="dc-madera" cx=".5" cy=".42" r=".62">
-              <stop offset="0" stopColor="#edbf80" />
-              <stop offset=".62" stopColor="#d09456" />
-              <stop offset="1" stopColor="#9a622c" />
-            </radialGradient>
+            <Relleno id="dc-madera" de="tx-miel" x={-62} y={-62} lado={124} />
             <radialGradient id="dc-hoyo" cx=".5" cy=".3" r=".75">
               <stop offset="0" stopColor="#120803" />
               <stop offset=".6" stopColor="#2c170a" />
               <stop offset="1" stopColor="#6e4522" />
             </radialGradient>
-            <clipPath id="dc-recorte">
-              <path d={caminoEstrella()} />
-            </clipPath>
-            {nombres.map((_, a) => (
-              <radialGradient key={a} id={`dc-canica-${a}`} cx=".4" cy=".36" r=".72">
-                <stop offset="0" stopColor={tono(colorDe(a), 1.55)} />
-                <stop offset=".5" stopColor={colorDe(a)} />
-                <stop offset=".88" stopColor={tono(colorDe(a), 0.55)} />
-                <stop offset="1" stopColor={tono(colorDe(a), 0.42)} />
-              </radialGradient>
-            ))}
           </defs>
           {/* la sombra de la estrella en la mesa, la madera con su veta y el canto (oscuro afuera, con luz adentro) */}
           <path d={caminoEstrella(1, 0, 2.4)} fill="#000" opacity=".26" />
           <path d={caminoEstrella(1.012, 0, 1.2)} fill="#000" opacity=".2" />
           <path d={caminoEstrella()} fill="url(#dc-madera)" />
-          <g clipPath="url(#dc-recorte)">
-            {VETAS.map((veta, k) => (
-              <path key={k} d={veta.d} fill="none" stroke="#6a3c18" strokeWidth={veta.w} opacity={veta.o} />
-            ))}
-          </g>
           <path d={caminoEstrella()} fill="none" stroke="#5a3214" strokeWidth="1.3" strokeLinejoin="round" />
           <path d={caminoEstrella(0.976)} fill="none" stroke="#f8d6a0" strokeWidth=".45" strokeLinejoin="round" opacity=".6" />
           <path d={caminoEstrella(0.958)} fill="none" stroke="#7a4a20" strokeWidth=".28" strokeLinejoin="round" opacity=".35" />

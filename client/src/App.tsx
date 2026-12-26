@@ -68,6 +68,8 @@ const VerifyEmailPage = lazy(() => import("@/pages/verify-email"));
 const ReportesPage = lazy(() => import("@/pages/reportes"));
 const PlanillasPage = lazy(() => import("@/pages/planillas"));
 const JuegosPage = lazy(() => import("@/pages/juegos"));
+const QuienEsSabio = lazy(() => import("@/pages/quien-es-sabio"));
+const JuegosDeMesa = lazy(() => import("@/pages/juegos-de-mesa"));
 // solo en desarrollo: las mesas del patio corriendo en el navegador (no existe en la web publicada)
 const PruebaMesa = import.meta.env.DEV ? lazy(() => import("@/games/templo/mesa/PruebaMesa")) : null;
 const FinanzasPage = lazy(() => import("@/pages/finanzas"));
@@ -188,6 +190,10 @@ function Router() {
       <Route path="/reportes" component={ReportesPage} />
       <Route path="/planillas/:id" component={PlanillasPage} />
       <Route path="/juegos" component={JuegosPage} />
+      <Route path="/juegos/quien-es-sabio" component={QuienEsSabio} />
+      <Route path="/juegos/mesa" component={JuegosDeMesa} />
+      <Route path="/juegos/mesa/:juego" component={JuegosDeMesa} />
+      <Route path="/juegos/mesa/sala/:codigo" component={JuegosDeMesa} />
       <Route path="/juegos/:slug" component={JuegosPage} />
       {PruebaMesa && <Route path="/mesa-prueba/:juego" component={PruebaMesa} />}
       <Route path="/finanzas" component={FinanzasPage} />

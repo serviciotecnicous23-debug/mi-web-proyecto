@@ -7,27 +7,16 @@ import { useEffect, useRef, useState } from "react";
 import { COLUMNAS, FILAS, type VistaCuatro } from "@shared/mesa/cuatro-en-raya";
 import type { PantallaMesaProps } from "./index";
 import { mesaSonido } from "./mesa-sonido";
-import { useJugadaNueva, useMiTurno } from "./vida";
-import { VetaMadera } from "./tablero";
+import { Placa, useJugadaNueva, useMiTurno } from "./vida";
+import { MARCO, pintada } from "./pintado";
 
-const FICHA = [
-  { nombre: "granate", fondo: "radial-gradient(circle at 35% 30%, #fecaca, #dc2626 45%, #7f1d1d)", borde: "#7f1d1d" },
-  { nombre: "oro", fondo: "radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b 45%, #92400e)", borde: "#92400e" },
-] as const;
-
+/** Una ficha: rubí con su granada (el primero) u oro con su espiga. */
 function Disco({ quien, fantasma = false, brilla = false }: { quien: 0 | 1; fantasma?: boolean; brilla?: boolean }) {
   return (
     <span
-      className={`absolute inset-[7%] rounded-full ${brilla ? "animate-pulse ring-4 ring-amber-200" : ""}`}
-      style={{
-        background: FICHA[quien].fondo,
-        border: `2px solid ${FICHA[quien].borde}`,
-        boxShadow: brilla ? "0 0 18px rgba(253,230,138,.95)" : "inset 0 -3px 0 rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.35)",
-        opacity: fantasma ? 0.55 : 1,
-      }}
-    >
-      <span className="absolute inset-[24%] rounded-full border-2 border-white/25" />
-    </span>
+      className={`absolute inset-[3%] rounded-full bg-cover bg-center ${brilla ? "animate-pulse ring-4 ring-amber-200" : ""}`}
+      style={{ backgroundImage: `url(${pintada(`cu-${quien}`)})`, boxShadow: brilla ? "0 0 18px rgba(253,230,138,.95)" : "0 3px 5px rgba(0,0,0,.6)", opacity: fantasma ? 0.6 : 1 }}
+    />
   );
 }
 
@@ -52,14 +41,13 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
 
   return (
     <div className="flex flex-col items-center gap-2" data-testid="mesa-cuatro-en-raya">
-      <div className="flex gap-3 text-[12px] font-bold">
+      <div className="mesa-dos">
         {([0, 1] as const).map((n) => (
-          <span key={n} className={`flex items-center gap-1.5 rounded-full px-2 py-0.5 ${juegan.includes(n) ? "bg-amber-100 ring-2 ring-amber-400 dark:bg-amber-900/40" : "bg-white/70 dark:bg-stone-800"}`}>
-            <span className="relative inline-block h-4 w-4">
+          <Placa key={n} nombre={asientos[n]?.nombre ?? `Asiento ${n + 1}`} n={n} bot={!!asientos[n]?.bot} activo={juegan.includes(n)} yo={n === miAsiento}>
+            <span className="relative inline-block h-7 w-7 shrink-0">
               <Disco quien={n} />
             </span>
-            {asientos[n]?.nombre ?? `Asiento ${n + 1}`}
-          </span>
+          </Placa>
         ))}
       </div>
       <div className="relative max-w-[30rem] select-none" style={{ width: "min(100%, max(17rem, calc(100dvh - 18rem)))", aspectRatio: `${COLUMNAS} / ${FILAS + alto}` }} onMouseLeave={() => setEncima(null)}>
@@ -75,10 +63,9 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
           ))}
         </div>
         <div
-          className="absolute inset-x-0 bottom-0 grid grid-cols-7 grid-rows-6 gap-[1.6%] rounded-3xl p-[3%] shadow-[inset_0_2px_10px_rgba(0,0,0,0.45),0_10px_26px_rgba(0,0,0,0.3)]"
-          style={{ top: `${(alto / (FILAS + alto)) * 100}%`, background: "linear-gradient(160deg, #8b5a2b, #4a2c12)" }}
+          className="absolute inset-x-0 bottom-0 grid grid-cols-7 grid-rows-6 gap-[1.6%] rounded-3xl p-[3%]"
+          style={{ top: `${(alto / (FILAS + alto)) * 100}%`, ...MARCO }}
         >
-          <VetaMadera className="rounded-3xl" />
           {Array.from({ length: FILAS * COLUMNAS }, (_, k) => {
             const f = FILAS - 1 - Math.floor(k / COLUMNAS);
             const c = k % COLUMNAS;
@@ -86,7 +73,7 @@ export function CuatroEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, a
             const x = vista.t[i];
             const nueva = i === ultimaCasilla;
             return (
-              <div key={i} className={`relative rounded-full ${encima === c && puedo.has(c) ? "bg-amber-100/10" : ""}`} style={{ background: "radial-gradient(circle at 50% 38%, #1a0f07, #2e1c0d 70%)", boxShadow: "inset 0 3px 6px rgba(0,0,0,.6)" }}>
+              <div key={i} className={`relative rounded-full ${encima === c && puedo.has(c) ? "bg-amber-100/10" : ""}`} style={{ background: "radial-gradient(circle at 50% 38%, #0d0603, #24130a 74%)", boxShadow: "inset 0 5px 8px rgba(0,0,0,.8), 0 0 0 1.5px rgba(255,214,140,.38)" }}>
                 {x !== null && (
                   <span
                     key={nueva ? `n-${ultima?.n}` : "q"}

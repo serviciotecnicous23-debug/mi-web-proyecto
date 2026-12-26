@@ -149,6 +149,8 @@ export default function TemploGame({ game }: { game: GameDef }) {
   // Jerusalén en línea: el estado de la cuenta, la sala y la sesión mientras se juega en línea
   const [estado, setEstado] = useState<JerusalenEstado | null>(null);
   const [lobby, setLobby] = useState(false);
+  /** La tarjeta de «Jerusalén en línea» (/juegos) trae directo a la ciudad: ?ir=ciudad. */
+  const directo = useRef(new URLSearchParams(window.location.search).get("ir") === "ciudad");
   const [session, setSession] = useState<OnlineSession | null>(null);
   const sessionRef = useRef<OnlineSession | null>(null);
   sessionRef.current = session;
@@ -406,6 +408,13 @@ export default function TemploGame({ game }: { game: GameDef }) {
     [muted, music],
   );
   irACiudadRef.current = irACiudad;
+  useEffect(() => {
+    if (!directo.current || !estado) return;
+    directo.current = false;
+    // con personaje entra a su casa de una vez; sin él, a la sala donde se crea
+    setLobby(true);
+    if (estado.personaje) void irACiudadRef.current("casa", estado);
+  }, [estado]);
 
   // De la ciudad al templo por la escalinata: el mismo sacerdote y la misma sesión.
   const irAlTemplo = useCallback(async () => {

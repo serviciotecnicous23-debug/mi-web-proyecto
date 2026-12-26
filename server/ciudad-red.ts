@@ -80,7 +80,8 @@ function mismoOrigen(req: IncomingMessage): boolean {
 
 type Jugador = { info: VecinoInfo; bloqueos: Set<number>; suspendido: boolean };
 
-async function cargarJugador(userId: number): Promise<Jugador | null> {
+/** (`afuera`: quien solo juega desde /juegos/mesa puede no tener casa todavía: la ciudad se la da al entrar por primera vez.) */
+async function cargarJugador(userId: number, afuera = false): Promise<Jugador | null> {
   const t = temporadaDe();
   const { rows } = await pool.query(
     `SELECT u.id AS user_id, u.is_active, u.pendiente_revision, u.display_name, u.username, c.id, c.name, c.path, c.ropa, c.city_banned_at, h.barrio, h.plot,
@@ -89,7 +90,7 @@ async function cargarJugador(userId: number): Promise<Jugador | null> {
             (SELECT t.titulo FROM game_characters t WHERE t.id = h.character_id) AS titulo
        FROM users u
        JOIN game_characters c ON c.user_id = u.id AND c.game = $2
-       JOIN game_houses h ON h.character_id = (SELECT MIN(c2.id) FROM game_characters c2 WHERE c2.user_id = u.id AND c2.game = $2)
+       LEFT JOIN game_houses h ON h.character_id = (SELECT MIN(c2.id) FROM game_characters c2 WHERE c2.user_id = u.id AND c2.game = $2)
        LEFT JOIN game_season_merit sm ON sm.character_id = c.id AND sm.season = $3
        LEFT JOIN game_offices o ON o.character_id = c.id AND o.season = $3 AND o.office IS NOT NULL AND o.lost_at IS NULL
       WHERE u.id = $1
@@ -97,7 +98,7 @@ async function cargarJugador(userId: number): Promise<Jugador | null> {
     [userId, JERUSALEN_JUEGO, t.n],
   );
   const r = rows[0];
-  if (!r || r.is_active !== true || r.pendiente_revision === true) return null;
+  if (!r || r.is_active !== true || r.pendiente_revision === true || (!afuera && r.plot == null)) return null;
   const { rows: b } = await pool.query(`SELECT blocker_id, blocked_id FROM user_blocks WHERE blocker_id = $1 OR blocked_id = $1`, [userId]);
   const bloqueos = new Set<number>(b.map((x) => (Number(x.blocker_id) === userId ? Number(x.blocked_id) : Number(x.blocker_id))));
   return {
@@ -300,6 +301,7 @@ export function aplicarBloqueo(a: number, b: number, bloqueado: boolean) {
 
 /** La administración saca a un personaje de la ciudad: se cierra su conexión. */
 export function sacarDeLaCiudad(personajeId: number, motivo: string) {
+  for (const a of afuera.values()) if (a.pj === personajeId) for (const ws of a.ws) ws.close(4003, "fuera");
   const c = conexiones.get(personajeId);
   if (!c) return;
   // deja de verse ya, sin esperar a que su teléfono conteste el cierre
@@ -384,9 +386,53 @@ export function ubicacionDe(personajeId: number): { u: number; x: number; z: num
   return { u: c.info.u, x: c.x, z: c.z, canal: c.canal, a: c.a, nombre: c.info.nombre };
 }
 
-/** Manda algo a una persona conectada (por su cuenta). Devuelve si estaba en la ciudad o en el templo. */
-export function avisarA(cuenta: number, msg: RedEntra): boolean {
+// ---------------------------------------------------------------- los juegos de mesa, desde afuera (/juegos/mesa)
+/**
+ * Quien juega desde afuera (los juegos de mesa y «¿Quién es sabio?») no camina por la ciudad: se conecta con
+ * `RED_RUTA?mesa=1`, solo recibe lo de su sala, sus duelos y sus llamadas, y nadie lo ve en la calle. Por cuenta, hasta 3 pantallas. (pj: su personaje, para poder sacarlo.)
+ */
+const afuera = new Map<number, { pj: number; ws: Set<WebSocket> }>();
+const MAX_AFUERA = 3;
+
+/** ¿Tiene abiertos los juegos de mesa desde afuera? (para crear una sala o unirse sin entrar a la ciudad) */
+export const juegaAfuera = (cuenta: number) => [...(afuera.get(cuenta)?.ws ?? [])].some((ws) => ws.readyState === 1);
+
+function avisarAfuera(cuenta: number, msg: RedEntra): number {
+  if (!/^(sala|sabio|duelo|noche)/.test(msg.t)) return 0;
   let n = 0;
+  for (const ws of afuera.get(cuenta)?.ws ?? []) {
+    if (ws.readyState !== 1) continue;
+    ws.send(JSON.stringify(msg));
+    n++;
+  }
+  return n;
+}
+
+function conectarAfuera(ws: WebSocket, cuenta: number, pj: number) {
+  const mias = afuera.get(cuenta) ?? { pj, ws: new Set<WebSocket>() };
+  afuera.set(cuenta, mias);
+  if (mias.ws.size >= MAX_AFUERA) [...mias.ws][0].close(4000, "otra");
+  mias.ws.add(ws);
+  let vivo = true;
+  ws.on("pong", () => (vivo = true));
+  const latido = setInterval(() => {
+    if (!vivo) return ws.terminate();
+    vivo = false;
+    ws.ping();
+  }, 30_000);
+  latido.unref?.();
+  const salir = () => {
+    clearInterval(latido);
+    mias.ws.delete(ws);
+    if (!mias.ws.size && afuera.get(cuenta) === mias) afuera.delete(cuenta);
+  };
+  ws.on("close", salir);
+  ws.on("error", salir);
+}
+
+/** Manda algo a una persona conectada (por su cuenta). Devuelve si estaba en la ciudad, en el templo o en las mesas de afuera. */
+export function avisarA(cuenta: number, msg: RedEntra): boolean {
+  let n = avisarAfuera(cuenta, msg);
   for (const c of conexiones.values()) {
     if (c.info.u !== cuenta || c.ws.readyState !== 1) continue;
     mandar(c, msg);
@@ -509,16 +555,18 @@ export function registrarRedCiudad(server: Server, sesion: RequestHandler) {
     const ruta = (req.url || "").split("?")[0];
     if (ruta !== RED_RUTA) return; // otras conexiones (p. ej. la recarga de Vite) siguen su camino
     if (!mismoOrigen(req)) return rechazar(socket, 403, "Forbidden");
-    if (conexiones.size >= MAX_CONEXIONES) return rechazar(socket, 503, "Service Unavailable");
+    if (conexiones.size + afuera.size >= MAX_CONEXIONES) return rechazar(socket, 503, "Service Unavailable");
     // la misma sesión de la web (cookie): se lee con el middleware de express-session
     sesion(req as unknown as Request, {} as Response, () => {
       const pasaporte = (req as unknown as { session?: { passport?: { user?: unknown } } }).session?.passport;
       const userId = Number(pasaporte?.user);
       if (!Number.isInteger(userId) || userId <= 0) return rechazar(socket, 401, "Unauthorized");
-      void cargarJugador(userId)
+      const soloMesa = /[?&]mesa=1(&|$)/.test(req.url || "");
+      void cargarJugador(userId, soloMesa)
         .then((j) => {
           if (!j) return rechazar(socket, 403, "Forbidden");
-          wss.handleUpgrade(req, socket, head, (ws) => conectar(ws, j));
+          if (soloMesa && j.suspendido) return rechazar(socket, 403, "Forbidden");
+          wss.handleUpgrade(req, socket, head, (ws) => (soloMesa ? conectarAfuera(ws, userId, j.info.id) : conectar(ws, j)));
         })
         .catch((err) => {
           console.error("[ciudad-red] entrar:", err);

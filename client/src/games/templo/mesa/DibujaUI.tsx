@@ -3,11 +3,12 @@
  * ratón), la paleta de colores y grosores, los trazos que les llegan a los demás dibujándose solos, las ocho palabras
  * para elegir, y la palabra que se revela al final de cada ronda.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Eraser, Check } from "lucide-react";
 import { COLORES_DIBUJA, DIBUJA, GROSORES_DIBUJA, type DibujaVista, type JugadaDibuja, type Trazo } from "@shared/mesa/dibuja";
 import { mesaSonido } from "./mesa-sonido";
-import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
+import { MARCO } from "./pintado";
+import { Asiento, AvisoMesa, BotonSonido, Cara, Confeti, RelojAnillo, Sello, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
 
 const W = 1000;
 const H = 750;
@@ -106,7 +107,8 @@ function Lienzo({ trazos, puedo, color, grosor, alTrazo }: { trazos: Trazo[]; pu
     return [Math.round(((e.clientX - r.left) / r.width) * W), Math.round(((e.clientY - r.top) / r.height) * H)];
   };
   return (
-    <div ref={caja} className="relative w-full overflow-hidden rounded-2xl border-4 border-[#7a4a22] shadow-xl" style={{ background: "linear-gradient(135deg,#fffdf5,#f6ead0)" }}>
+    <div className="rounded-3xl p-2.5" style={MARCO}>
+    <div ref={caja} className="mesa-papel relative w-full overflow-hidden rounded-2xl">
       <canvas
         ref={ref}
         style={{ width: tam.w, height: tam.h, touchAction: "none", cursor: puedo ? "crosshair" : "default", display: "block" }}
@@ -148,6 +150,7 @@ function Lienzo({ trazos, puedo, color, grosor, alTrazo }: { trazos: Trazo[]; pu
           pintar();
         }}
       />
+    </div>
     </div>
   );
 }
@@ -210,42 +213,41 @@ export function DibujaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMe
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start">
         <div className="space-y-2">
-          <p className="text-center font-serif text-lg font-black text-[#3a2616] dark:text-amber-100">
+          <p className="mesa-dice font-serif" style={{ fontSize: 18 }}>
             {v.fase === "preparar"
               ? "Preparando los lápices…"
               : v.fase === "fin"
                 ? "¡Terminó!"
                 : dibujo
-                  ? (
-                      <span>
-                        Dibuja: <span className="rounded-lg bg-[#e06aa0] px-2 text-white">«{v.palabra}»</span>
-                      </span>
-                    )
+                  ? <span>Dibuja: <b className="text-[#ffd98a]">«{v.palabra}»</b></span>
                   : v.fase === "revelar"
-                    ? <span>Era: <span className="rounded-lg bg-emerald-600 px-2 text-white">«{v.palabra}»</span></span>
+                    ? <span>Era: <b className="text-[#9be8bb]">«{v.palabra}»</b></span>
                     : `Dibuja ${quien}… ¿qué será?`}
-            <span className="ml-2 text-[12px] font-bold text-stone-500">
+            <span className="ml-2 font-sans text-[13px] font-semibold opacity-80">
               ronda {v.ronda} de {v.rondas}
             </span>
           </p>
           <Lienzo trazos={v.trazos} puedo={dibujo} color={color} grosor={grosor} alTrazo={(t) => void mandar({ t: "trazo", ...t })} />
           {dibujo && (
-            <div className="flex flex-wrap items-center justify-center gap-2" aria-label="La paleta">
-              {COLORES_DIBUJA.map((c, i) => (
-                <button key={c} type="button" onClick={() => setColor(i)} aria-pressed={color === i} aria-label={`Color ${i + 1}`} className={`h-8 w-8 rounded-full border-2 shadow transition ${color === i ? "scale-110 border-amber-500 ring-2 ring-amber-300" : "border-white"}`} style={{ background: c }} />
-              ))}
-              <span className="mx-1 h-6 w-px bg-stone-300" aria-hidden="true" />
-              {GROSORES_DIBUJA.map((g) => (
-                <button key={g} type="button" onClick={() => setGrosor(g)} aria-pressed={grosor === g} aria-label={`Grosor ${g}`} className={`flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow ${grosor === g ? "border-amber-500 ring-2 ring-amber-300" : "border-stone-200"}`}>
-                  <span className="rounded-full" style={{ width: Math.min(22, g * 0.9 + 3), height: Math.min(22, g * 0.9 + 3), background: COLORES_DIBUJA[color] === "#ffffff" ? "#ddd" : COLORES_DIBUJA[color] }} />
+            <div className="mesa-paleta" style={MARCO} role="group" aria-label="La paleta">
+              <div>
+                {COLORES_DIBUJA.map((c, i) => (
+                  <button key={c} type="button" onClick={() => setColor(i)} aria-pressed={color === i} aria-label={`Color ${i + 1}`} className="mesa-pintura" style={{ "--c": c } as CSSProperties} />
+                ))}
+              </div>
+              <div>
+                {GROSORES_DIBUJA.map((g) => (
+                  <button key={g} type="button" onClick={() => setGrosor(g)} aria-pressed={grosor === g} aria-label={`Grosor ${g}`} className="mesa-grosor">
+                    <span style={{ width: Math.min(22, g * 0.9 + 3), height: Math.min(22, g * 0.9 + 3), background: COLORES_DIBUJA[color] === "#ffffff" ? "#cbb993" : COLORES_DIBUJA[color] }} />
+                  </button>
+                ))}
+                <button type="button" onClick={() => void mandar({ t: "borrar" })} className="mesa-boton chico" data-testid="dibuja-borrar">
+                  <Eraser className="h-5 w-5" aria-hidden="true" /> Borrar todo
                 </button>
-              ))}
-              <button type="button" onClick={() => void mandar({ t: "borrar" })} className="flex items-center gap-1 rounded-full border-2 border-stone-200 bg-white px-3 py-1.5 text-[13px] font-bold text-stone-700 shadow" data-testid="dibuja-borrar">
-                <Eraser className="h-4 w-4" /> Borrar todo
-              </button>
+              </div>
               {v.practica && (
-                <button type="button" onClick={() => void mandar({ t: "listo" })} className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-[13px] font-black text-white shadow" data-testid="dibuja-listo">
-                  <Check className="h-4 w-4" /> ¡Listo!
+                <button type="button" onClick={() => void mandar({ t: "listo" })} className="mesa-boton chico w-full" data-testid="dibuja-listo">
+                  <Check className="h-5 w-5" aria-hidden="true" /> ¡Listo!
                 </button>
               )}
             </div>
@@ -254,7 +256,7 @@ export function DibujaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMe
 
         <div className="space-y-2">
           {v.opciones && (
-            <section className="grid grid-cols-2 gap-2" aria-label="¿Qué está dibujando?">
+            <section className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5" aria-label="¿Qué está dibujando?">
               {v.opciones.map((op) => {
                 const mia = v.miEleccion === op.texto;
                 return (
@@ -264,9 +266,7 @@ export function DibujaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMe
                     disabled={v.miEleccion != null}
                     onClick={() => void mandar({ t: "adivinar", o: op.o })}
                     aria-pressed={mia}
-                    className={`min-h-[2.75rem] rounded-xl border-2 px-2 py-2 font-serif text-[14px] font-bold shadow-sm transition active:scale-95 ${
-                      mia ? (v.miAcierto ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "border-red-400 bg-red-50 text-red-900") : "border-amber-200 bg-white text-stone-800 hover:border-amber-400"
-                    } disabled:cursor-default`}
+                    className={`mesa-papel mesa-hoja mesa-opcion font-serif ${mia ? (v.miAcierto ? "bien" : "mal") : ""}`}
                     data-testid={`dibuja-opcion-${op.o}`}
                   >
                     {op.texto}
@@ -276,25 +276,25 @@ export function DibujaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsMe
             </section>
           )}
           {v.miEleccion && v.fase === "dibujar" && (
-            <p className={`mesa-pop rounded-xl px-3 py-2 text-center text-[14px] font-black ${v.miAcierto ? "bg-emerald-100 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+            <p className="mesa-pop mesa-dice" role="status">
               {v.miAcierto ? "¡Adivinaste! Espera a los demás…" : "No era esa. Espera la siguiente ronda."}
             </p>
           )}
           {v.practica && v.fase === "dibujar" && (
-            <p className="rounded-xl bg-white/80 px-3 py-2 text-center text-[13px] font-semibold text-stone-700 shadow-sm dark:bg-stone-900/70 dark:text-stone-200">
+            <p className="mesa-dice">
               Práctica: dibuja la palabra antes de que se acabe el reloj. En grupo, los demás la adivinan.
             </p>
           )}
           {(v.aciertos.length > 0 || v.fallaron.length > 0) && (
-            <section className="rounded-xl border border-amber-200 bg-white/85 p-2 text-[13px] dark:bg-stone-900/70" aria-label="Quiénes adivinaron">
+            <section className="mesa-papel mesa-hoja space-y-1.5 rounded-3xl p-3 text-[15px] text-[#3a2616]" aria-label="Quiénes adivinaron">
               {v.aciertos.map((a, k) => (
-                <p key={a} className="mesa-pop font-bold" style={{ color: colorDe(a) }}>
-                  {["🥇", "🥈", "🥉"][k] ?? "✓"} {limpio(nombres[a] ?? "")} adivinó
+                <p key={a} className="mesa-pop flex items-center gap-2 font-bold">
+                  <Cara nombre={nombres[a] ?? ""} n={a} tam={28} /> <span className="min-w-0 flex-1">{limpio(nombres[a] ?? "")} adivinó</span> {["🥇", "🥈", "🥉"][k] ?? <Check className="h-5 w-5 text-[#1f7a48]" aria-hidden="true" />}
                 </p>
               ))}
               {v.fallaron.map((a) => (
-                <p key={a} className="text-stone-500">
-                  {limpio(nombres[a] ?? "")} eligió otra
+                <p key={a} className="flex items-center gap-2 text-[#6b5236]">
+                  <Cara nombre={nombres[a] ?? ""} n={a} tam={28} /> {limpio(nombres[a] ?? "")} eligió otra
                 </p>
               ))}
             </section>

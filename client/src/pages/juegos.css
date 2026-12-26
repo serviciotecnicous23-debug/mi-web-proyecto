@@ -16,7 +16,8 @@
 .jg-nota a,.jg-mas a{font-weight:700;color:var(--jg-pri-texto);text-decoration:underline;text-underline-offset:3px}
 .jg-mas{text-align:center;text-wrap:balance}
 .jg-jugar{display:inline-flex;align-items:center;gap:8px;min-height:50px;margin-top:6px;padding:0 26px 0 20px;border-radius:99px;background:linear-gradient(180deg,#ffe29a,#f2ab35);box-shadow:inset 0 1px 0 #ffffffb3,0 10px 22px -10px #f0a02fcc;font:800 16.5px/20px var(--font-sans);color:#3a2004}
-.jg-jugar svg{width:19px;height:19px;fill:currentColor}
+.jg-jugar svg{width:19px;height:19px}
+.jg-jugar svg.lucide-play{fill:currentColor}
 
 /* ---- de portada, el juego grande */
 .jg-portada{position:relative;isolation:isolate;display:grid;min-height:min(163vw,640px);overflow:hidden;border-radius:30px;background:#1c0f24;box-shadow:0 24px 44px -24px #2b1a40cc;color:#fff}
@@ -95,3 +96,11 @@
 .jg-titulo svg{width:18px;height:18px}
 .jg-titulo h1{min-width:0;font:800 17.5px/22px var(--font-sans);letter-spacing:-.01em;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.jg *{animation:none!important;transition:none!important}}
+/* los juegos de mesa (todos en /juegos/mesa) */
+.jg-fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.jg-fila a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#f2b33d;color:#2b1606;font-size:15px;font-weight:800}
+.jg-mesas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.jg-mesas a{position:relative;display:block;overflow:hidden;border-radius:22px;color:#fff;box-shadow:0 14px 30px -20px #3a1f0b80}
+.jg-mesas img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.jg-mesas b{position:absolute;inset:auto 0 0;padding:34px 10px 11px;background:linear-gradient(transparent,#1c0f24e6 66%);font-size:14px;line-height:1.15}
+@media(min-width:720px){.jg-mesas{grid-template-columns:repeat(6,minmax(0,1fr))}}

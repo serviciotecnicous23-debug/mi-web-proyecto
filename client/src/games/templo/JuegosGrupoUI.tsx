@@ -416,7 +416,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
           </div>
         )}
         {sala.juego === "mesa" && sala.soyAnfitrion && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Elegir el juego de mesa">
+          <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(5,minmax(0,1fr))]" role="group" aria-label="Elegir el juego de mesa">
             {ORDEN_MESAS.map((id) => (
               <button
                 key={id}
@@ -424,15 +424,15 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
                 aria-pressed={id === sala.mesa}
                 disabled={ocupado}
                 onClick={() => id !== sala.mesa && void hacer("juego", { mesa: id })}
-                className={`rounded-xl border px-2.5 py-1.5 text-left text-[12px] font-bold shadow-sm ${
-                  id === sala.mesa ? "border-amber-500 bg-amber-100 dark:bg-amber-900/40" : "border-stone-200 bg-white hover:bg-amber-50 dark:border-stone-700 dark:bg-stone-800"
-                }`}
+                className={`mesa-portada ${id === sala.mesa ? "elegida" : ""}`}
                 data-testid={`juegos-mesa-${id}`}
               >
-                <span className="text-base"><Ico e={MESAS[id].icono ?? ""} /></span> {MESAS[id].nombre}
-                <span className="block text-[10px] font-semibold text-stone-500">
-                  {MESAS[id].min === MESAS[id].max ? `${MESAS[id].min} jugadores` : `de ${MESAS[id].min} a ${MESAS[id].max} jugadores`}
+                <img src={`/arte-juegos/v1/mesa-${id}.webp`} alt="" width={160} height={160} loading="lazy" />
+                <span>
+                  <b>{MESAS[id].nombre}</b>
+                  <small>{MESAS[id].min === MESAS[id].max ? `${MESAS[id].min} jugadores` : `de ${MESAS[id].min} a ${MESAS[id].max} jugadores`}</small>
                 </span>
+                {id === sala.mesa && <Check aria-hidden="true" />}
               </button>
             ))}
           </div>

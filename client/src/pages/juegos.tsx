@@ -32,9 +32,18 @@ const GRANDE = "aprendiz-del-templo";
 
 /** Lo que hay dentro del juego grande (la ciudad y lo que se juega con otros piden cuenta). */
 const DENTRO = [
-  { arte: "ciudad", titulo: "Jerusalén en línea", texto: "Tu casa, tu huerto, el mercado y vecinos de verdad." },
-  { arte: "sabio", titulo: "¿Quién es sabio?", texto: "El gran concurso de la Biblia: solo, en duelo o en grupo." },
-  { arte: "patio", titulo: "Los juegos del patio", texto: "Parchís y otros juegos de mesa con la familia y los amigos." },
+  { arte: "sabio", ir: "/juegos/quien-es-sabio", titulo: "¿Quién es sabio?", texto: "El gran concurso de la Biblia: solo, en duelo o en grupo." },
+  { arte: "ciudad", ir: "/juegos/aprendiz-del-templo?ir=ciudad", titulo: "Jerusalén en línea", texto: "Tu casa, tu huerto, el mercado y vecinos de verdad." },
+];
+
+/** Algunos de los juegos de mesa (todos, en /juegos/mesa). */
+const DE_MESA = [
+  { id: "ajedrez", nombre: "Ajedrez" },
+  { id: "domino", nombre: "Dominó" },
+  { id: "parchis", nombre: "Parchís" },
+  { id: "damas", nombre: "Damas" },
+  { id: "loteria", nombre: "Lotería bíblica" },
+  { id: "escaleras", nombre: "Escaleras de Jacob" },
 ];
 
 type Partida = { dia: number; rango: number; nombre: string; lugares: number; total: number };
@@ -109,12 +118,30 @@ function Sala() {
         </div>
       </Link>
 
+      <section aria-labelledby="jg-mesa">
+        <div className="jg-fila">
+          <h2 id="jg-mesa">Juegos de mesa</h2>
+          <Link href="/juegos/mesa" data-testid="link-juegos-de-mesa">Ver todos</Link>
+        </div>
+        <p className="jg-nota">Contra la computadora, en el mismo teléfono o en línea.</p>
+        <ul className="jg-mesas">
+          {DE_MESA.map((m) => (
+            <li key={m.id}>
+              <Link href={`/juegos/mesa/${m.id}`}>
+                <img src={`${ARTE}mesa-${m.id}.webp`} alt="" width={480} height={480} loading="lazy" />
+                <b>{m.nombre}</b>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="jg-dentro">
         <h2 id="jg-dentro">Lo que hay dentro</h2>
         <ul className="jg-dentro">
           {DENTRO.map((d) => (
             <li key={d.arte}>
-              <Link href={`/juegos/${GRANDE}`}>
+              <Link href={d.ir}>
                 <img src={`${ARTE}${d.arte}.webp`} alt="" width={960} height={540} loading="lazy" />
                 <h3>{d.titulo}</h3>
                 <p>{d.texto}</p>

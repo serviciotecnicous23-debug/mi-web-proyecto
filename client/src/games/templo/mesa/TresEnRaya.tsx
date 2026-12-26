@@ -8,40 +8,14 @@ import { useEffect, useRef } from "react";
 import type { VistaTres } from "@shared/mesa/tres-en-raya";
 import type { PantallaMesaProps } from "./index";
 import { mesaSonido } from "./mesa-sonido";
-import { useJugadaNueva, useMiTurno } from "./vida";
+import { Placa, useJugadaNueva, useMiTurno } from "./vida";
+import { PIEDRA, pintada } from "./pintado";
 
 const NOMBRE = ["la llama", "la gota"] as const;
 
-/** La llama y la gota, dibujadas en un cuadro de 100 × 100. */
+/** La llama (ámbar con su fuego adentro) y la gota (zafiro con su agua). */
 export function FichaTres({ quien, className = "", style }: { quien: 0 | 1; className?: string; style?: React.CSSProperties }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} style={style} aria-hidden="true">
-      <defs>
-        <radialGradient id="tres-llama" cx=".5" cy=".72" r=".7">
-          <stop offset="0" stopColor="#fff6c2" />
-          <stop offset=".45" stopColor="#f6a21b" />
-          <stop offset="1" stopColor="#c2410c" />
-        </radialGradient>
-        <radialGradient id="tres-gota" cx=".4" cy=".6" r=".75">
-          <stop offset="0" stopColor="#d9f7ff" />
-          <stop offset=".5" stopColor="#2aa7c7" />
-          <stop offset="1" stopColor="#0d5568" />
-        </radialGradient>
-      </defs>
-      {quien === 0 ? (
-        <g>
-          <path d="M50 7C58 22 77 36 77 60A27 27 0 0 1 23 60C23 46 30 37 39 28C40 39 44 45 50 47C46 33 46 19 50 7Z" fill="url(#tres-llama)" stroke="#8a3208" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M50 45C55 52 63 57 63 67A13 13 0 0 1 37 67C37 60 41 55 46 51C47 56 49 58 52 59C50 54 49 50 50 45Z" fill="#fff4c4" opacity=".92" />
-        </g>
-      ) : (
-        <g>
-          <path d="M50 7C50 7 80 44 80 63A30 30 0 0 1 20 63C20 44 50 7 50 7Z" fill="url(#tres-gota)" stroke="#0b4656" strokeWidth="3.2" strokeLinejoin="round" />
-          <path d="M35 62C35 51 41 42 46 35" fill="none" stroke="#effcff" strokeWidth="5.5" strokeLinecap="round" opacity=".8" />
-          <circle cx="36" cy="72" r="3.2" fill="#effcff" opacity=".7" />
-        </g>
-      )}
-    </svg>
-  );
+  return <img src={pintada(`tr-${quien}`)} alt="" draggable={false} className={`mesa-pieza ${className}`} style={style} />;
 }
 
 /** El centro de cada hoyo (en %), con el relleno del 5 % y la separación del 6 %. */
@@ -70,23 +44,17 @@ export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asi
 
   return (
     <div className="flex flex-col items-center gap-2.5" data-testid="mesa-tres-en-raya">
-      <div className="flex flex-wrap justify-center gap-2 text-[12px] font-bold">
+      <div className="mesa-dos">
         {([0, 1] as const).map((n) => (
-          <span
-            key={n}
-            className={`flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2.5 transition ${juegan.includes(n) ? "bg-amber-100 text-amber-950 ring-2 ring-amber-400 dark:bg-amber-900/50 dark:text-amber-50" : "bg-white/75 text-stone-700 dark:bg-stone-800 dark:text-stone-100"}`}
-          >
-            <FichaTres quien={n} className="h-6 w-6" />
-            {asientos[n]?.nombre ?? `Asiento ${n + 1}`}
-            <span className="font-semibold opacity-60">({NOMBRE[n]})</span>
-          </span>
+          <Placa key={n} nombre={asientos[n]?.nombre ?? `Asiento ${n + 1}`} n={n} bot={!!asientos[n]?.bot} activo={juegan.includes(n)} yo={n === miAsiento} detalle={NOMBRE[n]}>
+            <FichaTres quien={n} className="h-8 w-8 shrink-0" />
+          </Placa>
         ))}
       </div>
       <div
-        className="relative aspect-square w-full max-w-[20rem] select-none rounded-[26px] p-[5%] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),inset_0_-6px_12px_rgba(0,0,0,0.35),0_12px_26px_rgba(0,0,0,0.35)]"
-        style={{ background: "radial-gradient(ellipse at 28% 18%, #b07b44, #7a4b22 58%, #4e2f15)" }}
+        className="relative aspect-square w-full max-w-[24rem] select-none rounded-[26px] p-[5%] shadow-[inset_0_2px_0_rgba(255,255,255,0.18),inset_0_-6px_12px_rgba(0,0,0,0.35),0_12px_26px_rgba(0,0,0,0.35)]"
+        style={{ background: PIEDRA }}
       >
-        <div className="pointer-events-none absolute inset-0 rounded-[26px] opacity-30" style={{ background: "repeating-linear-gradient(98deg, rgba(40,20,5,.35) 0 1.5px, transparent 1.5px 10px)" }} />
         <div className="relative grid h-full w-full grid-cols-3 grid-rows-3 gap-[6%]">
           {vista.tablero.map((c, i) => {
             const puedo = libres.has(i);
@@ -100,7 +68,7 @@ export function TresEnRayaPantalla({ vista, jugadas, jugar, ultima, ocupado, asi
                 aria-label={c === null ? `Hoyo ${i + 1}, libre` : `Hoyo ${i + 1}: ${NOMBRE[c]}`}
                 className={`group relative rounded-full transition-transform duration-150 ${puedo ? "cursor-pointer active:scale-95" : "cursor-default"}`}
                 style={{
-                  background: enLinea.has(i) ? "radial-gradient(circle at 50% 42%, #5a3a10, #8a5a12 70%, #c9922a)" : "radial-gradient(circle at 50% 40%, #21130a, #3b2210 62%, #57331a)",
+                  background: enLinea.has(i) ? "radial-gradient(circle at 50% 42%, #7a4e14, #b67c1f 70%, #e9b949)" : "radial-gradient(circle at 50% 38%, #4a2f18, #7d5730 60%, #a87f4c)",
                   boxShadow: "inset 0 5px 9px rgba(0,0,0,.65), inset 0 -2px 3px rgba(255,220,160,.12), 0 1px 0 rgba(255,235,200,.22)",
                 }}
                 data-testid={`mesa-celda-${i}`}
