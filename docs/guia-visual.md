@@ -62,7 +62,7 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - Lo que alumbra (lámparas, fogón, brasero, horno) lleva su llama, su resplandor y una luz cálida en lo que la rodea.
 
 ## 6. Los personajes
-- **Proporciones de 5,5 a 6 cabezas** (personaje estilizado juvenil-adulto), no de 2 a 3. Hombros, cuello, codos,
+- **Proporciones de unas 4,5 cabezas** (desde el 26-dic-2026: como en las pinturas de docs/arte-de-los-juegos.md, para que la cara se lea en el teléfono; antes eran 5,5), nunca de 2 a 3. Hombros, cuello, codos,
   manos y pies creíbles; las niñas y los niños, de 4 a 4,5 cabezas.
 - Caras sobrias: ojos almendrados con brillo, cejas que expresan, nariz y boca discretas; sin mejillas pintadas de rosa.
 - Ropa de la época: túnica con caída y pliegues, manto que cuelga y se mueve, faja, tocado. La ropa nueva entra por las

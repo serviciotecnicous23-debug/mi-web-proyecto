@@ -15,8 +15,8 @@ export type GameDef = {
   load?: () => Promise<GameScene>;
   /** Juego con pantalla propia (3D, con partida guardada): se descarga solo al abrirlo. */
   component?: () => Promise<{ default: ComponentType<{ game: GameDef }> }>;
-  /** Dibujo de la portada en la sala de juegos. */
-  cover?: "fuego" | "templo";
+  /** Su pintura en la sala de juegos (client/public/arte-juegos/v1). */
+  arte?: string;
   verses: Verse[];
   colors: [string, string];
   badge?: string;
@@ -37,7 +37,6 @@ export const GAMES_LIST: GameDef[] = [
     ],
     aspect: 16 / 10,
     component: () => import("./templo/TemploGame"),
-    cover: "templo",
     verses: [
       { text: "Yo me alegré con los que me decían: A la casa de Jehová iremos.", ref: "Salmo 122:1" },
       { text: "El fuego arderá continuamente en el altar; no se apagará.", ref: "Levítico 6:13" },
@@ -66,6 +65,7 @@ export const GAMES_LIST: GameDef[] = [
       { text: "Vosotros sois la luz del mundo.", ref: "Mateo 5:14" },
       { text: "Estén ceñidos vuestros lomos, y vuestras lámparas encendidas.", ref: "Lucas 12:35" },
     ],
+    arte: "fuego",
     colors: ["#f97316", "#7c2d12"],
   },
 ];

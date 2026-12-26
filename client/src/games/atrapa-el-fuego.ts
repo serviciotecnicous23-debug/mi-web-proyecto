@@ -18,6 +18,37 @@ const FLAME_INNER = typeof Path2D !== "undefined"
   ? new Path2D("M20,15 C21.5,19.5 25.5,23 25.5,29.5 C25.5,35.5 23,40 20,42 C17,40 14.5,35.5 14.5,29.5 C14.5,23 18.5,19.5 20,15 Z")
   : null;
 
+/**
+ * Las piezas pintadas (26-dic-2026, client/public/arte-juegos/v1). Mientras bajan, o si no hay conexión, el juego se dibuja con
+ * las figuras de siempre.
+ */
+const PIEZAS = ["noche", "llama", "llama-oro", "aceite", "humo", "lampara"] as const;
+const arte = new Map<string, HTMLImageElement>();
+function traerArte() {
+  if (typeof Image === "undefined" || arte.size) return;
+  for (const n of PIEZAS) {
+    const i = new Image();
+    i.src = `/arte-juegos/v1/${n}.webp`;
+    arte.set(n, i);
+  }
+}
+/** La pieza, si ya bajó. */
+function pieza(n: (typeof PIEZAS)[number]) {
+  const i = arte.get(n);
+  return i?.complete && i.naturalWidth > 0 ? i : null;
+}
+/** Un resplandor redondo que suma luz. */
+function resplandor(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, fuerza: number) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${color}, ${fuerza})`);
+  g.addColorStop(1, `rgba(${color}, 0)`);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -44,6 +75,7 @@ export class AtrapaElFuego implements GameScene {
 
   init(api: GameApi) {
     this.api = api;
+    traerArte();
     this.lampX = this.width / 2;
     this.items = [];
     this.particles = [];
@@ -201,7 +233,27 @@ export class AtrapaElFuego implements GameScene {
     this.flash = Math.max(0, this.flash - dt);
   }
 
-  private drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, gold: boolean, time: number) {
+  private drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, gold: boolean, time: number, cae = false) {
+    const pintada = pieza(gold ? "llama-oro" : "llama");
+    if (pintada) {
+      const alto = size * 1.75, ancho = (alto * pintada.naturalWidth) / pintada.naturalHeight, base = y + size * 0.72;
+      const viva = 1 + Math.sin(time * 0.014 + x) * 0.07, ladea = Math.sin(time * 0.009 + x * 0.3) * 0.09;
+      resplandor(ctx, x, y, size * 1.9, gold ? "255, 214, 102" : "255, 122, 32", gold ? 0.5 : 0.36);
+      // la estela de la que viene cayendo
+      if (cae)
+        for (let k = 3; k > 0; k--) {
+          ctx.globalAlpha = 0.17 - k * 0.04;
+          ctx.drawImage(pintada, x - (ancho * (1 - k * 0.14)) / 2, base - alto - k * size * 0.42, ancho * (1 - k * 0.14), alto);
+        }
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.translate(x, base);
+      ctx.rotate(ladea);
+      ctx.scale(2 - viva, viva);
+      ctx.drawImage(pintada, -ancho / 2, -alto, ancho, alto);
+      ctx.restore();
+      return;
+    }
     if (!FLAME || !FLAME_INNER) return;
     const s = size / 26;
     const flick = 1 + Math.sin(time * 0.012 + x) * 0.06;
@@ -234,6 +286,13 @@ export class AtrapaElFuego implements GameScene {
   }
 
   private drawOil(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+    const gota = pieza("aceite");
+    if (gota) {
+      const alto = r * 3.5, ancho = (alto * gota.naturalWidth) / gota.naturalHeight;
+      resplandor(ctx, x, y, r * 2.6, "255, 196, 84", 0.42);
+      ctx.drawImage(gota, x - ancho / 2, y - alto * 0.56, ancho, alto);
+      return;
+    }
     ctx.save();
     ctx.shadowColor = "rgba(245, 158, 11, 0.7)";
     ctx.shadowBlur = 12;
@@ -251,6 +310,19 @@ export class AtrapaElFuego implements GameScene {
   }
 
   private drawSmoke(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, time: number) {
+    const nube = pieza("humo");
+    if (nube) {
+      const lado = r * 2.7 * (1 + Math.sin(time * 0.005 + x) * 0.05);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * 0.0015 + x) * 0.5);
+      // un borde claro, para que se vea contra la noche
+      ctx.shadowColor = "rgba(190, 200, 235, 0.55)";
+      ctx.shadowBlur = 9;
+      ctx.drawImage(nube, -lado / 2, -lado / 2, lado, (lado * nube.naturalHeight) / nube.naturalWidth);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     const puff = (dx: number, dy: number, rr: number, c: string) => {
       ctx.fillStyle = c;
@@ -270,6 +342,19 @@ export class AtrapaElFuego implements GameScene {
     const x = this.lampX;
     const y = this.lampY;
     const w = this.lampW;
+    const barro = pieza("lampara");
+    if (barro) {
+      const ancho = w * 1.62, alto = (ancho * barro.naturalHeight) / barro.naturalWidth, racha = Math.min(this.combo, 25);
+      const punta = { x: x + ancho * 0.45, y: y - 12 };
+      resplandor(ctx, punta.x, punta.y, 78 + racha * 3, "255, 138, 40", 0.36 + racha * 0.012);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+      ctx.beginPath();
+      ctx.ellipse(x, y - 15 + alto, ancho * 0.3, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(barro, x - ancho * 0.5, y - 17, ancho, alto);
+      this.drawFlame(ctx, punta.x, punta.y - 12, 15 + racha * 0.5, this.combo >= 25, time);
+      return;
+    }
     ctx.save();
     // resplandor en el piso
     const glow = ctx.createRadialGradient(x, y + 20, 4, x, y + 20, 90);
@@ -325,6 +410,9 @@ export class AtrapaElFuego implements GameScene {
     sky.addColorStop(1, "#3a1406");
     ctx.fillStyle = sky;
     ctx.fillRect(-10, -10, W + 20, H + 20);
+    // la noche pintada se corre un poco con la lámpara: da hondura
+    const noche = pieza("noche");
+    if (noche) ctx.drawImage(noche, -14 - (this.lampX - W / 2) * 0.06, -20, W + 28, H + 46);
     for (const s of this.stars) {
       ctx.globalAlpha = 0.35 + Math.sin(time * 0.002 + s.p) * 0.3;
       ctx.fillStyle = "#fef3c7";
@@ -333,19 +421,21 @@ export class AtrapaElFuego implements GameScene {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // cerros
-    ctx.fillStyle = "#120a12";
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    ctx.lineTo(0, H - 70);
-    ctx.quadraticCurveTo(W * 0.25, H - 120, W * 0.5, H - 78);
-    ctx.quadraticCurveTo(W * 0.78, H - 40, W, H - 96);
-    ctx.lineTo(W, H);
-    ctx.fill();
+    // los cerros (la noche pintada ya trae los suyos)
+    if (!noche) {
+      ctx.fillStyle = "#120a12";
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, H - 70);
+      ctx.quadraticCurveTo(W * 0.25, H - 120, W * 0.5, H - 78);
+      ctx.quadraticCurveTo(W * 0.78, H - 40, W, H - 96);
+      ctx.lineTo(W, H);
+      ctx.fill();
+    }
 
     for (const it of this.items) {
-      if (it.kind === "flame") this.drawFlame(ctx, it.x, it.y, it.r * 2, false, time);
-      else if (it.kind === "gold") this.drawFlame(ctx, it.x, it.y, it.r * 2.2, true, time);
+      if (it.kind === "flame") this.drawFlame(ctx, it.x, it.y, it.r * 2, false, time, true);
+      else if (it.kind === "gold") this.drawFlame(ctx, it.x, it.y, it.r * 2.2, true, time, true);
       else if (it.kind === "oil") this.drawOil(ctx, it.x, it.y, it.r);
       else this.drawSmoke(ctx, it.x, it.y, it.r, time);
     }

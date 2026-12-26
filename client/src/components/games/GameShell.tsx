@@ -23,7 +23,7 @@ type Phase = "loading" | "intro" | "playing" | "paused" | "over" | "error";
 const GAME_HEIGHT = "min(calc(100dvh - var(--app-nav-h, 64px) - var(--app-tabbar-h, 0px) - 84px), 780px)";
 
 const bestKey = (slug: string) => `juego-mejor:${slug}`;
-function readBest(slug: string): number {
+export function readBest(slug: string): number {
   try {
     return Number(localStorage.getItem(bestKey(slug))) || 0;
   } catch {

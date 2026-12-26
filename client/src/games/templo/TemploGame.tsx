@@ -28,7 +28,7 @@ import {
   type Respaldo, type SaveData,
 } from "./state";
 import { resumenPartida } from "@shared/partida";
-import { Portrait, TemploCover } from "./Portrait";
+import { Portrait } from "./Portrait";
 import { ADORNOS, COPA, LOGROS, goalDef, logroNivel, parSeconds, type Goal } from "./progress";
 import type { TempleWorld } from "./world";
 import {
@@ -47,7 +47,7 @@ import { Cruceta, PanelControles, elegirOrientacion, orientacionGuardada, textoA
 import { girarPantalla, orientacionActual } from "./motor/controles";
 import { NOMBRE_CALIDAD, calidadElegida, fijarCalidad, type Calidad } from "./motor/vista";
 import { AvisoVersionNueva, NovedadesAviso } from "./novedades";
-import { EmblemaJerusalen, EmblemaTemplo } from "./portada";
+import { EmblemaJerusalen } from "./portada";
 import { Medalla } from "./medalla";
 import "./templo.css";
 import { TempleAudio } from "./audio";
@@ -1055,17 +1055,18 @@ function TitleScreen(props: {
   }, []);
   const built = save ? STATIONS.filter((s) => save.built[s.id]).length : 0;
   return (
-    <div
-      className="absolute inset-0 z-30 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_0%,#5b2a6e_0%,#2b1a3a_45%,#120c08_100%)] text-white"
-      style={{ paddingTop: "var(--tpl-st, 0px)", paddingBottom: "var(--tpl-sb, 0px)" }}
-    >
-      <div className="mx-auto flex min-h-full max-w-lg flex-col items-center justify-center gap-4 px-5 py-6 text-center">
-        <TemploCover className="w-full max-w-sm rounded-2xl shadow-2xl shadow-black/60 ring-1 ring-amber-300/40" />
+    <div className="tpl-entrada">
+      <span className="tpl-entrada-arte" aria-hidden="true" />
+      <span className="tpl-brasas" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => (
+          <i key={i} style={{ left: `${(i * 37 + 8) % 100}%`, animationDelay: `${-(i * 1.7) % 9}s`, animationDuration: `${7 + (i % 5) * 1.3}s`, scale: String(0.6 + (i % 4) * 0.28) }} />
+        ))}
+      </span>
+      <div className="tpl-entrada-rollo" style={{ paddingTop: "var(--tpl-st, 0px)", paddingBottom: "var(--tpl-sb, 0px)" }}>
+      <div className="tpl-entrada-panel">
         <div className="flex flex-col items-center" data-testid="templo-logo">
-          <EmblemaTemplo className="-mt-14 h-20 w-20 drop-shadow-[0_6px_14px_rgba(0,0,0,.6)]" />
-          <p className="tpl-lema mt-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-amber-300">{game.tagline}</p>
-          <h2 className="tpl-logo-titulo mt-1 font-serif text-[2.15rem] font-black leading-tight tracking-tight sm:text-5xl">{game.title}</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-white/80">{game.description}</p>
+          <p className="tpl-lema text-xs font-bold text-amber-200">{game.tagline}</p>
+          <h2 className="tpl-logo-titulo mt-1 font-serif text-[2.1rem] font-black leading-[1.08] tracking-tight sm:text-5xl">{game.title}</h2>
         </div>
         {phase === "loading" || phase === "starting" ? (
           <div className="flex items-center gap-2 text-sm text-amber-100">
@@ -1113,12 +1114,13 @@ function TitleScreen(props: {
         {phase === "title" && !confirmNew && !props.dosPartidas && props.respaldo && <RecuperarPartida respaldo={props.respaldo} onRecuperar={props.onRecuperar} />}
         {phase === "title" && !confirmNew && <NovedadesAviso primeraVez={!has && !props.estado?.personaje} />}
         {phase === "title" && !confirmNew && loggedIn && props.estado && <EnLineaEntrada estado={props.estado} onOnline={props.onOnline} />}
+        <p className="mx-auto max-w-md text-[14.5px] leading-relaxed text-white/85">{game.description}</p>
         {ahora !== null && ahora > 0 && (
           <p className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-amber-100">
             <Ico e="🔥" /> {ahora} {ahora === 1 ? "persona sirviendo" : "personas sirviendo"} en el templo ahora
           </p>
         )}
-        <ul className="max-w-sm space-y-1 text-left text-xs text-white/75">
+        <ul className="max-w-sm space-y-1.5 rounded-2xl bg-white/[.07] p-3.5 text-left text-[13px] leading-snug text-white/85">
           {HOW_TO.slice(0, 4).map((h) => (
             <li key={h} className="flex gap-2">
               <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rotate-45 rounded-[2px] bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,.7)]" /> {h}
@@ -1136,6 +1138,7 @@ function TitleScreen(props: {
             </Link>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -1929,25 +1932,23 @@ function DialogView({ lines }: { lines: Line[] }) {
   return (
     <div
       role="dialog"
-      className="mb-2 w-full max-w-2xl cursor-pointer rounded-2xl border-2 border-amber-300/70 bg-[#fffaf0]/97 p-3 text-stone-800 shadow-2xl sm:p-4 dark:bg-[#1f1a12]/97 dark:text-stone-100"
+      className="tpl-dialogo"
       onClick={next}
       data-testid="templo-dialogo"
     >
-      <div className="flex gap-3">
-        <Portrait who={line.quien} size={64} />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">{SPEAKERS[line.quien]}</p>
-          <p className="mt-0.5 min-h-[3.5em] font-serif text-[15.5px] leading-relaxed sm:text-base">
-            {line.texto.slice(0, shown)}
-            <span className="opacity-0">{line.texto.slice(shown)}</span>
-          </p>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-amber-800/80 dark:text-amber-300/80">{line.ref || ""}</span>
-            <span className="flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
-              {i + 1}/{lines.length} {i < lines.length - 1 ? "Siguiente" : "Continuar"} <ChevronRight className="h-4 w-4 animate-pulse" />
-            </span>
-          </div>
-        </div>
+      <div className="tpl-dialogo-cabeza">
+        <Portrait key={line.quien} who={line.quien} size={92} forma="arco" />
+        <p className="tpl-dialogo-nombre">{SPEAKERS[line.quien]}</p>
+      </div>
+      <p className="tpl-dialogo-texto">
+        {line.texto.slice(0, shown)}
+        <span className="opacity-0">{line.texto.slice(shown)}</span>
+      </p>
+      <div className="tpl-dialogo-pie">
+        <span className="tpl-dialogo-ref">{line.ref || ""}</span>
+        <span className="tpl-dialogo-sigue">
+          {i + 1}/{lines.length} {i < lines.length - 1 ? "Siguiente" : "Continuar"} <ChevronRight className="h-4 w-4" />
+        </span>
       </div>
     </div>
   );

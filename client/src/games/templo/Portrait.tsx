@@ -1,10 +1,9 @@
 /**
- * Retratos dibujados (SVG) para los diálogos y la ceremonia de cada rango. Cada retrato lleva luz de estudio: la cara
- * con volumen (luz arriba a la izquierda, sombra bajo la barbilla), un foco detrás de la cabeza y un aro de oro con
- * brillo. La portada y el emblema del juego están en portada.tsx.
+ * Los retratos de los personajes: pintados (26-dic-2026) en client/public/arte-juegos/v1. Se hicieron con FLUX.2 Klein 4B
+ * (licencia Apache 2.0) en la computadora del ministerio; los encargos están en docs/arte-de-los-juegos.md. Si la imagen no
+ * baja (sin conexión), se ve el retrato dibujado de siempre: luz de estudio, un foco detrás y un aro de oro.
  */
-import { createContext, useContext, useId, type ReactElement } from "react";
-export { TemploCover } from "./portada";
+import { createContext, useContext, useId, useState, type ReactElement } from "react";
 
 /** El prefijo de los degradados de este retrato (para que dos retratos en pantalla no se mezclen). */
 const IdCtx = createContext("pr");
@@ -81,7 +80,16 @@ function HighPriest({ old }: { old: boolean }) {
   );
 }
 
-export function Portrait({ who, size = 64 }: { who: Who; size?: number }) {
+/** El retrato de un personaje. Con `forma="arco"` va de busto, para los diálogos. */
+export function Portrait({ who, size = 64, forma = "aro" }: { who: Who; size?: number; forma?: "aro" | "arco" }) {
+  const [sinArte, setSinArte] = useState(false);
+  if (sinArte) return <RetratoDibujado who={who} size={size} />;
+  return (
+    <img src={`/arte-juegos/v1/${who}.webp`} width={size} height={size} alt="" aria-hidden="true" decoding="async" draggable={false} onError={() => setSinArte(true)} className={`tpl-retrato ${forma === "arco" ? "tpl-retrato-arco" : ""}`} />
+  );
+}
+
+function RetratoDibujado({ who, size }: { who: Who; size: number }) {
   let body: ReactElement;
   let bg = "#f3e3bf";
   switch (who) {

@@ -3457,9 +3457,29 @@ export class TempleWorld {
     const r = this.player.rig;
     const portrait = this.camera.aspect < 0.85;
     // más cerca que antes (el aprendiz se ve el doble en el teléfono) y con el acercamiento del jugador
-    let dist = (portrait ? 18.5 : this.camera.aspect < 1.2 ? 17.5 : 16) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
-    let th = 0.36, ph = 0.98;
+    let dist = (portrait ? 12.4 : this.camera.aspect < 1.2 ? 13.2 : 12.8) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
+    let th = 0.36, ph = 0.88;
     const focus = new THREE.Vector3(r.x + this.player.vx * 0.22, r.y, r.z + this.player.vz * 0.22);
+    // la presentación al empezar: de frente y de cerca mientras dura la historia; al terminar (o si camina) se aleja girando
+    if (this.presenta > 0 && !gameStore.busy) this.presenta -= Math.abs(this.player.vx) + Math.abs(this.player.vz) > 0.1 ? this.presenta : dt;
+    const deCerca = this.presenta > 0 && !this.finale && this.ceremony <= 0;
+    if (deCerca) {
+      dist = 3.3;
+      ph = 0.16;
+      th = Math.PI / 2 - r.yaw + 0.35 + Math.sin(this.time * 0.4) * 0.3;
+      if (!this.camLista) {
+        // de cara a la luz: al sol de esa hora o, de noche, a la luna
+        const h = this.s.time, az = Math.PI * Math.min(1, Math.max(0, (h - 0.22) / 0.56)), noche = h < 0.22 || h > 0.78;
+        r.yaw = Math.atan2(noche ? -0.4 : Math.cos(az), noche ? -0.3 : 0.42);
+        th = Math.PI / 2 - r.yaw + 0.35;
+        this.camDist = 2.4;
+        this.camPh = 0.08;
+        this.camTh = th;
+        this.camSube = 0.5;
+        this.camTarget.copy(focus);
+      }
+    }
+    this.camLista = true;
     if (this.ceremony > 0) {
       dist = 6.5;
       ph = 0.42;
@@ -3480,19 +3500,24 @@ export class TempleWorld {
     this.camDist += (dist - this.camDist) * (1 - Math.exp(-dt * 3));
     this.camTh = turn(this.camTh, th, 1 - Math.exp(-dt * 3));
     this.camPh += (ph - this.camPh) * (1 - Math.exp(-dt * 3));
+    this.camSube += ((deCerca ? 0.42 : 0.8) - this.camSube) * (1 - Math.exp(-dt * 3));
     const d = this.camDist;
     this.camera.position.set(
       this.camTarget.x + Math.cos(this.camTh) * Math.cos(this.camPh) * d,
       this.camTarget.y + Math.sin(this.camPh) * d,
       this.camTarget.z + Math.sin(this.camTh) * Math.cos(this.camPh) * d,
     );
-    this.camera.lookAt(this.camTarget.x, this.camTarget.y + 0.8, this.camTarget.z);
+    this.camera.lookAt(this.camTarget.x, this.camTarget.y + this.camSube, this.camTarget.z);
     this.vis.sky.position.copy(this.camera.position);
     this.vis.stars.position.copy(this.camera.position);
   }
   private camDist = 17.5;
   private camTh = 0.36;
   private camPh = 0.98;
+  private camSube = 0.8;
+  /** Lo que queda de la presentación (segundos) y si la cámara ya tomó su lugar. */
+  private presenta = 1.6;
+  private camLista = false;
 
   private skyTmp = { a: new THREE.Color(), b: new THREE.Color(), c: new THREE.Color() };
   private updateSky() {
@@ -3519,11 +3544,12 @@ export class TempleWorld {
     (this.scene.fog as THREE.Fog).color.copy(a);
     (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
     // luces
-    this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
-    this.sun.intensity = 0.55 + 2.35 * day;
-    this.hemi.color.set("#40507e").lerp(b.set("#cfe3ff"), day);
-    this.hemi.groundColor.set("#2a2620").lerp(b.set("#b9a27a"), day);
-    this.hemi.intensity = 0.75 + 0.6 * day;
+    // (la noche, con luna clara: en el teléfono se tiene que ver por dónde se camina)
+    this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#a9bcff"), 1 - day);
+    this.sun.intensity = 1.35 + 1.55 * day;
+    this.hemi.color.set("#5b6ea8").lerp(b.set("#cfe3ff"), day);
+    this.hemi.groundColor.set("#3d3a48").lerp(b.set("#b9a27a"), day);
+    this.hemi.intensity = 2.1 - 0.75 * day;
     this.renderer.toneMappingExposure = 0.95 + 0.12 * day;
     // la sombra sigue a la cámara (en pasos para que no tiemble)
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;

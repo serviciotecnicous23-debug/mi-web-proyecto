@@ -6,18 +6,20 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, GeoFigura, matrixOf, shinyMat, shinyMatPropio, type Tf } from "./builder";
+import { barba, boca, cejas, craneo, flequillo, mano, nariz, ojos, orejas, parpados, pelo, type Pon } from "./cabeza";
 import { conFuegos } from "./luces";
 
 // ---------------------------------------------------------------- las proporciones (docs/guia-visual.md, sección 6)
 /**
  * Las figuras se arman con las medidas de siempre (cabeza grande con el centro en 0,97) y al final se proporcionan: la
  * cabeza, con la cara, el pelo y el tocado, se achica alrededor de su centro y queda con la coronilla a la misma altura;
- * el cuerpo se estira de los pies al cuello, y el cuello se afina de a poco. Así el personaje pasa de unas 3 cabezas a
- * unas 5,5 (los niños, a unas 4,5) sin cambiar la altura total, los pies, los asientos ni las etiquetas de los nombres.
+ * el cuerpo se estira de los pies al cuello, y el cuello se afina de a poco. Así el personaje queda de unas 4,5 cabezas (los
+ * niños, de unas 3,8), como en sus pinturas, sin cambiar la altura total, los pies, los asientos ni las etiquetas de los
+ * nombres. (Hasta el 26-dic-2026 eran 5,5: en el teléfono la cara no se leía.)
  */
 const Y_PIES = 0.05, Y_CORTE = 0.77, Y_CABEZA = 0.97, R_CABEZA = 0.2, Y_CORONILLA = 1.17;
-export const K_ADULTO = 0.56;
-export const K_NINO = 0.7;
+export const K_ADULTO = 0.66;
+export const K_NINO = 0.78;
 function medidasDe(k: number) {
   const r = R_CABEZA * k, centro = Y_CORONILLA - r;
   return { centro, f: (centro - r - Y_PIES) / (Y_CORTE - Y_PIES) };
@@ -69,6 +71,25 @@ export function proporcionarCuerpo<G extends THREE.BufferGeometry>(geo: G, k = K
   return geo;
 }
 
+/**
+ * Una pieza de la cabeza que baja de la barbilla (la barba): se corre para que, después de proporcionar el cuerpo, quede del
+ * tamaño de la cabeza y no del cuerpo. Es la cuenta de proporcionarCuerpo al revés.
+ */
+export function enCabeza<G extends THREE.BufferGeometry>(geo: G, k = K_ADULTO): G {
+  const { centro, f } = medidasDe(k);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y >= Y_CORTE) continue;
+    const antes = Math.min(Y_CORTE - 1e-4, Y_PIES + (centro + (y - Y_CABEZA) * k - Y_PIES) / f);
+    const u = Math.min(1, Math.max(0, (antes - (Y_CORTE - 0.06)) / 0.06));
+    const s = k / (1 + (k - 1) * u * u * (3 - 2 * u));
+    pos.setXYZ(i, pos.getX(i) * s, antes, pos.getZ(i) * s);
+  }
+  pos.needsUpdate = true;
+  return geo;
+}
+
 /** Proporciona un brazo (colgado del hombro en su origen): más largo hasta la mano; la mano y lo que tiene, iguales. */
 export function proporcionarBrazo<G extends THREE.BufferGeometry>(geo: G): G {
   const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -76,15 +97,17 @@ export function proporcionarBrazo<G extends THREE.BufferGeometry>(geo: G): G {
   const corte = -0.3;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
+    // el codo suelto: de ahí para abajo, el brazo va un poco hacia adelante
+    const dobla = y < -0.12 ? 0.05 * Math.min(1.2, Math.pow((-0.12 - y) / 0.25, 1.5)) : 0;
     if (y >= corte) {
       // la manga, más larga y más fina (la mano y lo que tiene quedan iguales)
-      pos.setXYZ(i, pos.getX(i) * BRAZO_FINO, y * ESTIRA_BRAZO, pos.getZ(i) * BRAZO_FINO);
+      pos.setXYZ(i, pos.getX(i) * BRAZO_FINO, y * ESTIRA_BRAZO, pos.getZ(i) * BRAZO_FINO + dobla);
       if (nor) {
         const nx = nor.getX(i) / BRAZO_FINO, ny = nor.getY(i) / ESTIRA_BRAZO, nz = nor.getZ(i) / BRAZO_FINO;
         const n = Math.hypot(nx, ny, nz) || 1;
         nor.setXYZ(i, nx / n, ny / n, nz / n);
       }
-    } else pos.setY(i, y + corte * (ESTIRA_BRAZO - 1));
+    } else pos.setXYZ(i, pos.getX(i), y + corte * (ESTIRA_BRAZO - 1), pos.getZ(i) + dobla);
   }
   pos.needsUpdate = true;
   if (nor) nor.needsUpdate = true;
@@ -352,7 +375,7 @@ function telaMate(u: { value: THREE.Vector4 }) {
     shader.vertexShader = parcheTela(shader.vertexShader, "uniform vec4 uTela;", "uTela");
   };
   mat.customProgramCacheKey = () => "templo-tela-mate";
-  return conFuegos(mat, "tela");
+  return conFuegos(mat, "tela", 1);
 }
 
 /** El oro que va en la ropa (la orla, las campanillas, el efod): brilla como el metal y se mueve con la tela. */
@@ -393,7 +416,7 @@ vColor.rgb = sc;`,
       );
   };
   mat.customProgramCacheKey = () => "templo-pueblo-tela";
-  return conFuegos(mat, "pueblo");
+  return conFuegos(mat, "pueblo", 1);
 }
 
 /** Como GeoBuilder, pero cada pieza guarda su casilla de color (5 = color fijo). */
@@ -448,10 +471,6 @@ const SKIN = 3, ROBE = 0, ACCENT = 1, HEAD = 2, HAIR = 4, FIXED = 5;
 /** Casquete abierto al frente (para que el cabello o el velo no tapen la cara). */
 const OPEN_START = Math.PI / 2 + 0.72;
 const OPEN_LEN = Math.PI * 2 - 1.44;
-const EYE = "#1d1a17";
-/** El color de la boca: más oscuro que cualquier piel, para que se vea en todas. */
-const BOCA = "#6b3328";
-
 /** Un torno con el perfil dado ([radio, alto]): la ropa lleva más lados que antes, para que se vean los pliegues. */
 function torno(pts: number[][], seg = 20, phiStart = 0, phiLength = Math.PI * 2): THREE.LatheGeometry {
   return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg, phiStart, phiLength);
@@ -491,29 +510,20 @@ function conPliegues<G extends THREE.LatheGeometry>(geo: G, n: number, hondo: nu
   return geo;
 }
 
-/**
- * La cara (docs/guia-visual.md, sección 6): ojos almendrados con su brillo, la nariz fina y una boca que sonríe apenas
- * (un arco chico). Sin mejillas pintadas.
- */
-function face(b: SlotBuilder, headY: number, r: number, big = 1) {
-  for (const sg of [-1, 1]) {
-    b.add(new THREE.SphereGeometry(0.03 * big, 10, 6), FIXED, EYE, { x: sg * 0.075, y: headY + 0.02, z: r * 0.88, sx: 1.2, sy: 0.85, sz: 0.55 });
-    b.add(new THREE.SphereGeometry(0.01 * big, 5, 4), FIXED, "#ffffff", { x: sg * 0.075 - 0.01, y: headY + 0.032, z: r * 0.9 + 0.012 });
-    b.add(new THREE.SphereGeometry(0.035, 6, 5), SKIN, "#fff", { x: sg * r * 0.98, y: headY - 0.01, z: 0, sz: 0.6 }); // orejas
-  }
-  b.add(new THREE.SphereGeometry(0.021, 6, 5), SKIN, "#fff", { x: 0, y: headY - 0.02, z: r * 0.98, sx: 0.7, sy: 1.2, sz: 0.9 });
-  b.add(new THREE.TorusGeometry(0.08, 0.0055, 3, 6, 0.55), FIXED, BOCA, { y: headY - 0.072 + 0.08, z: r * 0.915, rz: -Math.PI / 2 - 0.275 });
-}
-
-/** La mano: la palma un poco aplanada y el pulgar adelante (antes era una esfera). */
-function manoPueblo(b: SlotBuilder) {
-  b.add(new THREE.SphereGeometry(0.05, 8, 6), SKIN, "#fff", { y: -0.335, sx: 0.78, sy: 1.15, sz: 0.95 });
-  b.add(new THREE.SphereGeometry(0.02, 5, 4), SKIN, "#fff", { y: -0.318, z: 0.04, sy: 1.5 });
-}
+/** Las piezas de la cabeza (cabeza.ts) en las casillas de color de cada persona del pueblo. */
+const ponPueblo = (b: SlotBuilder, k: number): Pon => (geo, que, color, tf) => {
+  if (tf) geo.applyMatrix4(matrixOf(tf));
+  b.add(enCabeza(geo, k), que === "piel" ? SKIN : que === "pelo" ? HAIR : FIXED, color);
+};
 
 function robe(b: SlotBuilder, hem: number, top: number, slot = ROBE) {
-  b.add(conPliegues(torno([[0, 0.05], [hem, 0.05], [hem - 0.01, 0.2], [hem - 0.04, 0.42], [0.19, 0.58], [0.18, 0.68], [0.12, top], [0, top + 0.01]]), 9, 0.075, 0.42, 0.05), slot);
+  b.add(conPliegues(torno([[0, 0.075], [hem, 0.075], [hem - 0.012, 0.2], [hem - 0.045, 0.36], [0.178, 0.44], [0.186, 0.56], [0.188, 0.65], [0.166, 0.705], [0.118, top], [0, top + 0.01]]), 9, 0.075, 0.4, 0.075), slot);
 }
+
+/** La manga: del hombro redondo a la boca ancha del puño (la mano asoma por ella). */
+const MANGA = [[0, 0.062], [0.05, 0.046], [0.066, 0], [0.06, -0.1], [0.067, -0.2], [0.09, -0.287], [0.08, -0.291], [0.05, -0.25]];
+/** Los hombros: unen la túnica (o el manto) con las mangas. */
+const HOMBROS = [-1, 1].map((s): Tf => ({ x: s * 0.158, y: 0.668, sy: 0.92, sz: 0.86 }));
 
 export type CrowdVariant = "hombre" | "mujer" | "nino" | "anciano" | "levita" | "noble";
 
@@ -524,7 +534,8 @@ function bodyGeometry(v: CrowdVariant): THREE.BufferGeometry {
   else if (v === "nino") robe(b, 0.23, 0.74);
   else robe(b, 0.25, 0.75);
   // cinto o faja
-  b.add(new THREE.TorusGeometry(0.205, v === "levita" ? 0.04 : 0.026, 5, 16), ACCENT, "#fff", { y: 0.43, rx: Math.PI / 2 });
+  for (const h of HOMBROS) b.add(new THREE.SphereGeometry(0.072, 8, 6), v === "hombre" || v === "anciano" || v === "noble" ? ACCENT : ROBE, "#fff", h);
+  b.add(new THREE.TorusGeometry(0.19, v === "levita" ? 0.038 : 0.026, 5, 16), ACCENT, "#fff", { y: 0.43, rx: Math.PI / 2 });
   if (v === "levita") {
     b.add(new THREE.BoxGeometry(0.06, 0.26, 0.02), ACCENT, "#fff", { x: 0.08, y: 0.3, z: 0.2, rz: 0.1 });
     b.add(new THREE.BoxGeometry(0.06, 0.22, 0.02), ACCENT, "#fff", { x: 0.15, y: 0.31, z: 0.17, rz: -0.08 });
@@ -537,10 +548,13 @@ function bodyGeometry(v: CrowdVariant): THREE.BufferGeometry {
   if (v === "mujer") b.add(new THREE.TorusGeometry(0.21, 0.035, 5, 16), ACCENT, "#fff", { y: 0.46, rx: Math.PI / 2 });
   // cuello y cabeza
   b.add(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8), SKIN, "#fff", { y: 0.78 });
-  b.add(new THREE.SphereGeometry(r, 14, 10), SKIN, "#fff", { y: headY });
-  face(b, headY, r, v === "nino" ? 1.15 : 1);
-  // cejas
-  for (const sg of [-1, 1]) b.add(new THREE.BoxGeometry(0.06, 0.014, 0.01), HAIR, "#fff", { x: sg * 0.075, y: headY + 0.07, z: r * 0.875, rz: sg * -0.12 });
+  const pon = ponPueblo(b, v === "nino" ? K_NINO : K_ADULTO);
+  pon(craneo(14, 10), "piel");
+  ojos(pon, { grande: v === "nino" ? 1.14 : 1, fino: false });
+  cejas(pon, false);
+  nariz(pon, false);
+  boca(pon, false);
+  orejas(pon, false);
   switch (v) {
     case "hombre":
     case "anciano": {
@@ -549,39 +563,32 @@ function bodyGeometry(v: CrowdVariant): THREE.BufferGeometry {
       b.add(new THREE.SphereGeometry(r + 0.016, 14, 8, OPEN_START, OPEN_LEN, 0, 1.85), HEAD, "#fff", { y: headY + 0.01 });
       b.add(new THREE.BoxGeometry(0.34, 0.3, 0.04), HEAD, "#fff", { y: headY - 0.14, z: -0.17, rx: 0.12 });
       b.add(new THREE.TorusGeometry(r + 0.01, 0.018, 5, 16), ACCENT, "#fff", { y: headY + 0.085, rx: Math.PI / 2 + 0.06 });
-      if (v === "anciano") {
-        b.add(new THREE.ConeGeometry(0.13, 0.34, 10), HAIR, "#fff", { y: headY - 0.2, z: 0.1, rx: Math.PI + 0.25 });
-        b.add(new THREE.SphereGeometry(0.12, 10, 8), HAIR, "#fff", { y: headY - 0.09, z: 0.1, sx: 1.2, sy: 0.8, sz: 0.8 });
-      } else b.add(new THREE.SphereGeometry(0.12, 10, 8), HAIR, "#fff", { y: headY - 0.1, z: 0.1, sx: 1.15, sy: 0.85, sz: 0.75 });
+      barba(pon, v === "anciano" ? "larga" : "corta", false);
       break;
     }
     case "noble": {
       for (let k = 0; k < 3; k++) b.add(new THREE.TorusGeometry(r + 0.02 - k * 0.025, 0.04, 6, 16), HEAD, "#fff", { y: headY + 0.125 + k * 0.05, rx: Math.PI / 2 });
       b.add(new THREE.SphereGeometry(r * 0.75, 10, 6, 0, Math.PI * 2, 0, 1.4), HEAD, "#fff", { y: headY + 0.12 });
       b.add(new THREE.SphereGeometry(0.03, 6, 5), FIXED, C.oro, { y: headY + 0.13, z: r + 0.02 });
-      b.add(new THREE.SphereGeometry(0.12, 10, 8), HAIR, "#fff", { y: headY - 0.1, z: 0.1, sx: 1.15, sy: 0.85, sz: 0.75 });
+      barba(pon, "media", false);
       break;
     }
     case "mujer": {
       // velo que enmarca la cara y cae por la espalda
       b.add(new THREE.SphereGeometry(r + 0.025, 14, 6, 0, Math.PI * 2, 0, 1.1), HEAD, "#fff", { y: headY + 0.005 });
-      b.add(new THREE.SphereGeometry(r + 0.022, 14, 9, OPEN_START, OPEN_LEN, 0, 2.0), HEAD, "#fff", { y: headY + 0.005 });
-      b.add(new THREE.LatheGeometry([[0.2, 0.5], [0.23, 0.62], [0.24, 0.8], [0.22, 0.92]].map(([x, y]) => new THREE.Vector2(x, y)), 14, Math.PI * 0.6, Math.PI * 0.8), HEAD, "#fff");
-      b.add(new THREE.BoxGeometry(0.2, 0.03, 0.03), HAIR, "#fff", { y: headY + 0.12, z: r * 0.92 });
-      for (const sg of [-1, 1]) b.add(new THREE.SphereGeometry(0.018, 5, 4), FIXED, C.oro, { x: sg * 0.2, y: headY - 0.07, z: 0.01 });
+      b.add(new THREE.SphereGeometry(r + 0.036, 14, 9, OPEN_START, OPEN_LEN, 0, 2.0), HEAD, "#fff", { y: headY + 0.005 });
+      b.add(new THREE.LatheGeometry([[0.25, 0.52], [0.252, 0.63], [0.24, 0.7], [0.246, 0.74], [0.248, 0.762], [0.24, 0.78], [0.238, 0.92]].map(([x, y]) => new THREE.Vector2(x, y)), 16, 0.95, Math.PI * 2 - 1.9), HEAD, "#fff");
+      flequillo(pon, false, 1.08);
       break;
     }
     case "nino": {
-      b.add(new THREE.SphereGeometry(r + 0.012, 14, 6, 0, Math.PI * 2, 0, 1.15), HAIR, "#fff", { y: headY + 0.012 });
-      b.add(new THREE.SphereGeometry(r + 0.01, 14, 8, OPEN_START, OPEN_LEN, 0, 1.7), HAIR, "#fff", { y: headY + 0.012 });
-      b.add(new THREE.SphereGeometry(0.06, 6, 5), HAIR, "#fff", { y: headY + 0.19, z: 0.06 });
+      pelo(pon, "rizado", false);
       break;
     }
     case "levita": {
-      b.add(new THREE.SphereGeometry(r + 0.012, 14, 6, 0, Math.PI * 2, 0, 1.15), HAIR, "#fff", { y: headY + 0.01 });
-      b.add(new THREE.SphereGeometry(r + 0.01, 14, 8, OPEN_START, OPEN_LEN, 0, 1.7), HAIR, "#fff", { y: headY + 0.01 });
+      pelo(pon, "corto", false);
       b.add(new THREE.TorusGeometry(r + 0.012, 0.022, 5, 16), ACCENT, "#fff", { y: headY + 0.11, rx: Math.PI / 2 });
-      b.add(new THREE.SphereGeometry(0.11, 10, 8), HAIR, "#fff", { y: headY - 0.11, z: 0.1, sx: 1.1, sy: 0.7, sz: 0.7 });
+      barba(pon, "corta", false);
       break;
     }
   }
@@ -590,9 +597,8 @@ function bodyGeometry(v: CrowdVariant): THREE.BufferGeometry {
 
 function armGeometry(): THREE.BufferGeometry {
   const b = new SlotBuilder();
-  b.add(new THREE.CylinderGeometry(0.06, 0.078, 0.3, 8), ROBE, "#fff", { y: -0.14 });
-  b.add(new THREE.SphereGeometry(0.062, 8, 6), ROBE, "#fff", { y: 0 });
-  manoPueblo(b);
+  b.add(torno(MANGA, 8), ROBE);
+  mano((geo, tf) => b.add(geo, SKIN, "#fff", tf), false);
   return proporcionarBrazo(b.build());
 }
 
@@ -821,7 +827,12 @@ function figureParts(look: FigureLook, tocado = true) {
   // el profeta: vestido de pelo (2 Reyes 1:8); el siervo del rey: túnica azul
   if (look === "profeta") robeCol = "#6b4f35";
   if (look === "oficial") robeCol = "#2f5f8a";
-  m.add(conPliegues(torno([[0, 0.05], [0.26, 0.05], [0.25, 0.2], [0.22, 0.42], [0.19, 0.58], [0.18, 0.68], [0.12, 0.75], [0, 0.76]]), 9, 0.045, 0.42, 0.05), robeCol);
+  // hasta el tobillo (se ven las sandalias); la de los sacerdotes, hasta los pies
+  const ruedo = look === "aprendiz" || look === "profeta" || look === "oficial" ? 0.112 : 0.058;
+  m.add(conPliegues(torno([[0, ruedo], [0.245, ruedo], [0.236, 0.2], [0.206, 0.35], [0.176, 0.44], [0.186, 0.56], [0.19, 0.645], [0.168, 0.705], [0.118, 0.748], [0, 0.76]], 28), 9, 0.06, 0.4, ruedo), robeCol);
+  const hombro = high ? C.azul : look === "rey" ? C.carmesi : look === "profeta" ? "#8b6b47" : robeCol;
+  for (const h of HOMBROS) m.add(new THREE.SphereGeometry(high ? 0.076 : 0.072, 14, 10), hombro, h);
+  if (look === "aprendiz") m.torus(0.1, 0.011, "#cbb48a", { y: 0.751, rx: Math.PI / 2 }, 5, 18);
   if (high) {
     // manto del efod, todo de azul, con campanillas de oro y granadas en el borde (Éxodo 28:31-35)
     m.add(conPliegues(torno([[0.265, 0.2], [0.24, 0.42], [0.205, 0.58], [0.192, 0.7], [0.13, 0.765], [0.0, 0.77]]), 9, 0.03, 0.45, 0.2), C.azul);
@@ -848,19 +859,19 @@ function figureParts(look: FigureLook, tocado = true) {
   } else if (priestly) {
     // cinto de lino torcido, azul, púrpura y carmesí (Éxodo 39:29)
     const sash: [number, string][] = look === "lino" ? [[0.43, "#ffffff"], [0.46, "#f4f1ea"], [0.49, "#ffffff"]] : [[0.42, C.azul], [0.45, C.purpura], [0.48, C.carmesi]];
-    for (const [y, c] of sash) m.torus(0.208, 0.016, c, { y, rx: Math.PI / 2 }, 5, 18);
+    for (const [y, c] of sash) m.torus(0.19, 0.017, c, { y, rx: Math.PI / 2 }, 5, 18);
     m.box(0.05, 0.3, 0.015, look === "lino" ? "#ffffff" : C.carmesi, { x: 0.07, y: 0.28, z: 0.21, rz: 0.06 });
     m.box(0.05, 0.26, 0.015, look === "lino" ? "#f4f1ea" : C.azul, { x: 0.13, y: 0.3, z: 0.19, rz: -0.08 });
   } else if (look === "aprendiz") {
-    m.torus(0.206, 0.022, "#8a6a42", { y: 0.43, rx: Math.PI / 2 }, 5, 16);
+    m.torus(0.186, 0.02, "#8a6a42", { y: 0.43, rx: Math.PI / 2 }, 5, 16);
     m.box(0.03, 0.2, 0.02, "#8a6a42", { x: 0.09, y: 0.33, z: 0.2 });
   } else if (look === "profeta") {
     // cinto de cuero y manto sobre los hombros
-    m.torus(0.208, 0.024, "#4a2f1a", { y: 0.43, rx: Math.PI / 2 }, 5, 16);
+    m.torus(0.188, 0.024, "#4a2f1a", { y: 0.43, rx: Math.PI / 2 }, 5, 16);
     m.add(conPliegues(torno([[0.235, 0.36], [0.225, 0.5], [0.205, 0.62], [0.19, 0.7], [0.13, 0.76], [0.06, 0.775]]), 7, 0.055, 0.6, 0.36), "#8b6b47");
   } else if (look === "oficial") {
     // cinto bordado de oro y una franja clara
-    s.torus(0.21, 0.02, C.oro, { y: 0.43, rx: Math.PI / 2 }, 5, 18);
+    s.torus(0.19, 0.02, C.oro, { y: 0.43, rx: Math.PI / 2 }, 5, 18);
     m.box(0.05, 0.3, 0.015, "#e8d9b0", { x: 0.0, y: 0.27, z: 0.215 });
   } else if (look === "rey") {
     // manto carmesí con orla de oro
@@ -868,28 +879,24 @@ function figureParts(look: FigureLook, tocado = true) {
     s.torus(0.27, 0.014, C.oro, { y: 0.13, rx: Math.PI / 2 }, 4, 20);
     s.torus(0.21, 0.024, C.oro, { y: 0.45, rx: Math.PI / 2 }, 5, 18);
   }
-  // cuello y cabeza
-  m.cyl(0.06, 0.07, 0.08, skin, { y: 0.78 }, 8);
-  m.sphere(r, skin, { y: headY }, 16, 12);
-  // la cara (como la del pueblo): ojos almendrados con su brillo, la nariz fina y la boca (la barba la tapa)
-  for (const sg of [-1, 1]) {
-    m.sphere(0.03, EYE, { x: sg * 0.075, y: headY + 0.02, z: r * 0.88, sx: 1.2, sy: 0.85, sz: 0.55 }, 10, 6);
-    m.sphere(0.01, "#ffffff", { x: sg * 0.075 - 0.01, y: headY + 0.032, z: r * 0.9 + 0.012 }, 5, 4);
-    m.sphere(0.035, skin, { x: sg * r * 0.98, y: headY - 0.01, z: 0, sz: 0.6 }, 6, 5);
-    m.box(0.065, 0.016, 0.01, old ? "#f2efe8" : hair, { x: sg * 0.075, y: headY + 0.07, z: r * 0.875, rz: sg * -0.12 });
-  }
-  m.sphere(0.021, skin, { y: headY - 0.02, z: r * 0.98, sx: 0.7, sy: 1.2, sz: 0.9 }, 6, 5);
-  if (!old && look !== "rey") m.add(new THREE.TorusGeometry(0.08, 0.0055, 3, 6, 0.55), BOCA, { y: headY - 0.072 + 0.08, z: r * 0.915, rz: -Math.PI / 2 - 0.275 });
-  // barba y cabello
-  if (old) {
-    m.cone(0.14, 0.42, hair, { y: headY - 0.25, z: 0.1, rx: Math.PI + 0.22 }, 12);
-    m.sphere(0.13, hair, { y: headY - 0.09, z: 0.1, sx: 1.2, sy: 0.8, sz: 0.8 }, 10, 8);
-  } else if (look === "rey") {
-    m.sphere(0.12, hair, { y: headY - 0.1, z: 0.1, sx: 1.15, sy: 0.85, sz: 0.75 }, 10, 8);
-    m.cone(0.08, 0.16, hair, { y: headY - 0.2, z: 0.12, rx: Math.PI + 0.3 }, 8);
-  }
-  m.sphere(r + 0.012, hair, { y: headY + 0.012 }, 16, 6, Math.PI * 2, 1.15);
-  m.add(new THREE.SphereGeometry(r + 0.01, 16, 8, OPEN_START, OPEN_LEN, 0, 1.7), hair, { y: headY + 0.01 });
+  // cuello y cabeza (cabeza.ts). El aprendiz es un muchacho; de principal en adelante ya le salió la barba
+  m.cyl(0.06, 0.07, 0.08, skin, { y: 0.78 }, 10);
+  const pon = (en: GeoFigura): Pon => (geo, que, color, tf) => {
+    if (tf) geo.applyMatrix4(matrixOf(tf));
+    en.add(enCabeza(geo), que === "piel" ? skin : que === "pelo" ? hair : color ?? "#ffffff");
+  };
+  const cara = pon(m), cerrados = new GeoFigura();
+  parpados(pon(cerrados));
+  cara(craneo(), "piel");
+  ojos(cara);
+  cejas(cara);
+  nariz(cara);
+  boca(cara);
+  orejas(cara);
+  if (old) barba(cara, "larga");
+  else if (look === "rey") barba(cara, "media");
+  else if (look === "principal" || look === "sumo" || look === "lino") barba(cara, "corta");
+  pelo(cara, tocado && (look === "aprendiz" || look === "profeta" || look === "oficial") ? "rizado" : "corto");
   // tocados (sin tocado si lleva un turbante o un velo del mercado: shared/mercado.ts, la ropa de pies a cabeza)
   if (!tocado) {
     /* la cabeza la cubre la ropa */
@@ -916,14 +923,10 @@ function figureParts(look: FigureLook, tocado = true) {
   }
   // brazos: manga y mano
   const sleeve = high ? C.azul : robeCol;
-  for (const [bm, bs] of [[armM, armS], [armLM, armLS]] as [GeoBuilder, GeoBuilder][]) {
-    bm.cyl(0.06, 0.078, 0.3, sleeve, { y: -0.14 }, 8);
-    bm.sphere(0.062, sleeve, {}, 8, 6);
+  for (const [bm, lado] of [[armM, 1], [armLM, -1]] as [GeoBuilder, number][]) {
+    bm.add(torno(MANGA, 16), sleeve);
     if (high) bm.cyl(0.075, 0.078, 0.05, linen, { y: -0.29 }, 8);
-    // la mano: la palma un poco aplanada y el pulgar adelante
-    bm.sphere(0.05, skin, { y: -0.335, sx: 0.78, sy: 1.15, sz: 0.95 }, 8, 6);
-    bm.sphere(0.02, skin, { y: -0.318, z: 0.04, sy: 1.5 }, 5, 4);
-    void bs;
+    mano((geo, tf) => bm.add(geo, skin, tf), true, lado);
   }
   // trompeta de plata (sacerdote de turno) e incensario de oro (principal)
   if (look === "turno") {
@@ -938,7 +941,7 @@ function figureParts(look: FigureLook, tocado = true) {
   // el cayado del profeta y el rollo del siervo del rey
   if (look === "profeta") armS.cyl(0.016, 0.016, 1.05, "#7a5a3a", { y: -0.5, z: 0.07, rx: 0.12 }, 6);
   if (look === "oficial") armLS.cyl(0.032, 0.032, 0.2, "#efe3c2", { y: -0.36, z: 0.08, rz: Math.PI / 2 }, 8);
-  return { m, s, armM, armS, armLM, armLS, robe: robeCol };
+  return { m, s, armM, armS, armLM, armLS, cerrados, robe: robeCol };
 }
 
 function pick3(k: number) {
@@ -956,13 +959,16 @@ export class Figure {
   look: FigureLook | null = null;
   private ropa: RopaVista | null = null;
   private ropaG: THREE.Group | null = null;
-  /** Las sandalias (en cada pie) y lo que lleva en la mano por su ropa (el cayado o el rollo). */
+  /** Las sandalias (en cada pie), las mangas de la túnica y lo que lleva en la mano por su ropa (el cayado o el rollo). */
   private sandalias: THREE.Mesh[] = [];
   /** Lleva un turbante o un velo: la vestidura se dibuja sin su tocado (la tiara, la mitra, la corona o la cinta). */
   private sinTocado = false;
   private accesorio: { obj: THREE.Object3D; lado: "R" | "L" } | null = null;
   /** El regazo con la túnica (se ve cuando está sentado). */
   private regazo: THREE.Mesh | null = null;
+  /** Los ojos cerrados: parpadea cada tanto, y los cierra al orar o inclinarse. */
+  private parpados: THREE.Mesh | null = null;
+  private fase = Math.random() * 20;
   /** La tela que se mueve: el corrimiento de este personaje y sus materiales (el mate y el oro de la ropa). */
   private uTela = { value: new THREE.Vector4() };
   private matTela = telaMate(this.uTela);
@@ -974,8 +980,12 @@ export class Figure {
     this.armL.position.set(-0.215, HOMBRO_Y, 0);
     this.armR.position.set(0.215, HOMBRO_Y, 0);
     const fb = new GeoFigura();
-    fb.box(0.095, 0.05, 0.16, "#6a4a2c", { y: 0.025, z: 0.02 });
-    fb.sphere(0.045, "#d39a6c", { y: 0.04, z: 0.04, sz: 1.3 }, 6, 4, Math.PI * 2, Math.PI / 2);
+    // la suela, el pie y dos correas
+    fb.add(new THREE.CapsuleGeometry(0.047, 0.09, 3, 10), "#5a3d26", { y: 0.014, z: 0.03, rx: Math.PI / 2, sz: 0.32 });
+    fb.cyl(0.027, 0.032, 0.17, "#d39a6c", { y: 0.125, z: -0.004 }, 10);
+    fb.torus(0.034, 0.007, "#5a3d26", { y: 0.084, z: -0.002, rx: Math.PI / 2 }, 4, 12);
+    fb.sphere(0.042, "#d39a6c", { y: 0.038, z: 0.034, sx: 0.95, sy: 0.75, sz: 1.75 }, 10, 8);
+    for (const z of [0.0, 0.062]) fb.box(0.09, 0.012, 0.022, "#5a3d26", { y: 0.066, z });
     const fg = fb.build();
     for (const f of [this.footL, this.footR]) {
       const mesh = new THREE.Mesh(fg, matteFor());
@@ -1046,6 +1056,15 @@ export class Figure {
       const encima = perfil.map((v) => new THREE.Vector2(v.x + 0.004, v.y));
       for (const centro of [-0.42, 0.42]) b.add(pl(new THREE.LatheGeometry(encima.slice(0, 6), 4, centro - 0.055, 0.11)), franja);
       b.torus(0.271, 0.012, franja, { y: 0.085, rx: Math.PI / 2 }, 4, 22);
+      for (const h of HOMBROS) b.add(new THREE.SphereGeometry(0.0755, 12, 8), r.tunica, h);
+      for (const brazo of [this.armL, this.armR]) {
+        const mb = new GeoFigura();
+        mb.add(torno(MANGA.map(([x, y]) => [x && x + 0.004, y]), 16), r.tunica);
+        mb.torus(0.088, 0.007, franja, { y: -0.282, rx: Math.PI / 2 }, 4, 16);
+        const manga = new THREE.Mesh(proporcionarBrazo(mb.build()), matteFor());
+        brazo.add(manga);
+        this.sandalias.push(manga);
+      }
       if (r.bordado) {
         // los bordados: dos bandas de oro (en el ruedo y en el cuello) y flores de colores en el ruedo
         oro.torus(0.27, 0.007, C.oro, { y: 0.115, rx: Math.PI / 2 }, 3, 22);
@@ -1061,6 +1080,7 @@ export class Figure {
       const perfil = [[0.245, 0.24], [0.238, 0.42], [0.218, 0.58], [0.2, 0.7], [0.14, 0.768], [0.07, 0.785]].map(([x, y]) => new THREE.Vector2(x, y));
       const pm = (g: THREE.LatheGeometry) => conPliegues(g, 7, 0.035, 0.6, 0.24);
       b.add(pm(new THREE.LatheGeometry(perfil, 22, 0.75, Math.PI * 2 - 1.5)), r.manto);
+      for (const h of HOMBROS) b.add(new THREE.SphereGeometry(0.079, 12, 8), r.manto, h);
       if (r.mantoOro) {
         // el ruedo y los dos bordes de la abertura
         const ruedo = [[0.249, 0.235], [0.252, 0.25], [0.248, 0.29], [0.243, 0.29]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -1087,9 +1107,10 @@ export class Figure {
         b.sphere(0.04, r.cabeza.color, { y: hy + 0.16, z: 0.205, sx: 1.3 }, 6, 5);
       } else {
         // el velo: cubre la cabeza (deja la cara libre) y cae sobre los hombros y la espalda
-        b.add(new THREE.SphereGeometry(0.232, 16, 10, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, 2.15), r.cabeza.color, { y: hy + 0.01 });
-        const caida = [[0.21, 0.6], [0.235, 0.68], [0.24, 0.8], [0.232, 0.9]].map(([x, y]) => new THREE.Vector2(x, y));
-        b.add(new THREE.LatheGeometry(caida, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9), r.cabeza.color);
+        b.add(new THREE.SphereGeometry(0.246, 20, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, 2.15), r.cabeza.color, { y: hy + 0.01 });
+        // (el torno cuenta desde el frente y la esfera desde el costado: así la abertura queda centrada en la cara)
+        const caida = [[0.262, 0.54], [0.262, 0.63], [0.245, 0.7], [0.25, 0.74], [0.252, 0.762], [0.246, 0.78], [0.247, 0.9]].map(([x, y]) => new THREE.Vector2(x, y));
+        b.add(new THREE.LatheGeometry(caida, 20, 0.95, Math.PI * 2 - 1.9), r.cabeza.color);
       }
     }
     if (r.bolsa) {
@@ -1170,6 +1191,9 @@ export class Figure {
       if (!sb.empty) g.add(new THREE.Mesh(prop(sb.build()), brazo ? shinyMat() : this.oroTela));
     };
     put(this.body, p.m, p.s);
+    this.parpados = new THREE.Mesh(proporcionarCuerpo(p.cerrados.build()), matteFor());
+    this.parpados.visible = false;
+    this.body.add(this.parpados);
     // la ropa del mercado se vuelve a poner sobre la vestidura nueva (sin tocado si la vestidura ya tiene el suyo)
     if (this.ropa) this.ponerRopa(this.ropa);
     put(this.armR, p.armM, p.armS, true);
@@ -1229,6 +1253,10 @@ export class Figure {
     const p = computePose(r);
     const s = r.scale;
     if (this.regazo) this.regazo.visible = !!r.seated || r.pose === "sit";
+    if (this.parpados) {
+      const seg = performance.now() / 1000 + this.fase;
+      this.parpados.visible = r.pose === "kneel" || r.pose === "bow" || seg % 3.9 < 0.12 || seg % 11.3 < 0.1;
+    }
     this.root.position.set(r.x, r.y, r.z);
     this.root.rotation.y = r.yaw;
     this.root.scale.setScalar(s);
@@ -1248,10 +1276,11 @@ export class Figure {
   }
 }
 
-let figMat: THREE.MeshLambertMaterial | null = null;
+let matFigura: THREE.MeshLambertMaterial | null = null;
+/** El material de los brazos, los pies y lo que se lleva puesto: como la tela del cuerpo, con su contraluz. */
 function matteFor() {
-  if (!figMat) figMat = conFuegos(new THREE.MeshLambertMaterial({ vertexColors: true }), "figura");
-  return figMat;
+  matFigura ??= conFuegos(new THREE.MeshLambertMaterial({ vertexColors: true }), "figura", 1);
+  return matFigura;
 }
 
 // ---------------------------------------------------------------- instrumentos de los cantores
