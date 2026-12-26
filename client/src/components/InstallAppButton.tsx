@@ -1,5 +1,4 @@
-import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import { enLaApp } from "@/lib/en-la-app";
@@ -9,7 +8,7 @@ import { enLaApp } from "@/lib/en-la-app";
  * se muestra. En Android y en escritorio usa el aviso de instalación del navegador; en
  * iPhone (que no lo tiene) explica los dos toques de Safari.
  */
-export function InstallAppButton({ onDone }: { onDone?: () => void }) {
+export function InstallAppButton({ icono }: { icono: ReactNode }) {
   const { toast } = useToast();
   const { isInstalled, install } = usePwaInstall();
 
@@ -19,7 +18,6 @@ export function InstallAppButton({ onDone }: { onDone?: () => void }) {
     const outcome = await install();
     if (outcome === "accepted") {
       toast({ title: "App instalada", description: "Avivando el Fuego quedó en tu pantalla de inicio." });
-      onDone?.();
       return;
     }
     if (outcome === "dismissed") return;
@@ -34,8 +32,9 @@ export function InstallAppButton({ onDone }: { onDone?: () => void }) {
   };
 
   return (
-    <Button className="w-full justify-start gap-3 fire-btn-primary" size="sm" onClick={handleInstall} data-testid="button-install-app">
-      <Download className="w-4 h-4" aria-hidden="true" /> Instalar la app
-    </Button>
+    <button type="button" className="hy-fila" onClick={handleInstall} data-testid="button-install-app">
+      {icono}
+      <span><b>Instalar la app</b><small>Se abre desde tu pantalla de inicio, sin el navegador.</small></span>
+    </button>
   );
 }

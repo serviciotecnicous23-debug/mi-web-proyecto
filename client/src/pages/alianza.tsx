@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Church, Handshake, Shield, BookOpen, Users, CheckCircle, Globe, Heart } from "lucide-react";
+import { HouseHeart, Handshake, Shield, BookOpen, Users, CheckCircle, Globe, Heart } from "lucide-react";
 import { MINISTRY_COUNTRIES } from "@shared/schema";
 
 import { withAccents } from "@shared/labels";
@@ -130,7 +130,7 @@ export default function AlianzaPage() {
             <Card className="bg-card/50 border-orange-500/20">
               <CardHeader>
                 <div className="flex items-center gap-3">
-                  <Church className="w-8 h-8 text-orange-500" />
+                  <HouseHeart className="w-8 h-8 text-orange-500" />
                   <div>
                     <CardTitle className="text-foreground">Solicitud de Alianza</CardTitle>
                     <CardDescription>Complete el formulario para iniciar el proceso</CardDescription>

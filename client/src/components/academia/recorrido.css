@@ -19,17 +19,3 @@
 @media (prefers-reduced-motion: reduce) {
   .boton-dorado { transition: none; }
 }
-
-/* El siguiente paso en la academia, en «Hoy» (components/home/MemberToday.tsx): los colores de la academia. */
-html .today .today-card.today-academia { background: linear-gradient(150deg, #4a2a75, #33204d 62%); border-color: #ffffff1f; color: #fff; }
-.today-academia h2 { margin-top: 4px; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
-.today-academia__sobre { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: #ffdb99; }
-.today-academia__sobre svg { flex: none; width: 18px; height: 18px; }
-.today-academia__texto { margin-top: 7px; font-size: 14.5px; line-height: 1.45; color: #ece3f7; }
-.today-academia__enlace { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 46px; margin-top: 4px; font-size: 14.5px; font-weight: 700; color: #fff; }
-.today-academia__enlace svg { width: 17px; height: 17px; }
-.today-academia .recorrido li { color: #d9cbea; }
-.today-academia .recorrido li[data-estado="aqui"] { color: #fff; }
-.today-academia .recorrido__n, .today-academia .recorrido li + li::before { background: #ffffff2b; }
-.today-academia .recorrido li[data-estado="hecho"] + li::before { background: #35b57c; }
-.today-academia .recorrido li[data-estado="aqui"] .recorrido__n { background: #ffc55c; color: #33204d; box-shadow: 0 0 0 4px #ffc55c3d; }

@@ -9,8 +9,8 @@ test("cada página de la web tiene su parte y los paneles no se cuentan", () => 
   const rutas = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1].replace(/:[A-Za-z]+/g, "7"));
   assert.ok(rutas.length > 60, `${rutas.length} rutas`);
   const sinContar = [...new Set(rutas.filter((r) => parteDe(r) === null).map((r) => r.split("/")[1]))].sort();
-  // Si una página nueva cae aquí, ponla en PARTE_DE_RUTA (o déjala fuera a propósito: los paneles y la pantalla de la radio)
-  assert.deepEqual(sinContar, ["admin", "finanzas", "maestro", "mesa-prueba", "mi-iglesia", "planillas", "radio-live-scene", "reportes"]);
+  // Si una página nueva cae aquí, ponla en PARTE_DE_RUTA (o déjala fuera a propósito: los paneles, la pantalla de la radio y «Más», que es el menú)
+  assert.deepEqual(sinContar, ["admin", "finanzas", "maestro", "mas", "mesa-prueba", "mi-iglesia", "planillas", "radio-live-scene", "reportes"]);
   assert.equal(parteDe("/"), "inicio");
   assert.equal(parteDe("/academia/leccion/n1-salvacion-1?x=1"), "academia");
   assert.equal(parteDe("/Biblioteca#juan"), "biblioteca");

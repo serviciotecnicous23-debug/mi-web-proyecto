@@ -2,7 +2,7 @@
 // al aprobarla, entra en el directorio de iglesias) y las fichas ministeriales que esperan para salir en el de maestros.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, ChevronDown, Church, Clock, ExternalLink, Eye, Globe, GraduationCap, HandHeart, Loader2, Mail, MapPin, MessageCircle, Phone, RotateCcw, UserCheck, UserRound, Users, X } from "lucide-react";
+import { BookOpen, Check, ChevronDown, HouseHeart, Clock, ExternalLink, Eye, Globe, GraduationCap, HandHeart, Loader2, Mail, MapPin, MessageCircle, Phone, RotateCcw, UserCheck, UserRound, Users, X } from "lucide-react";
 import { Link } from "wouter";
 import { Campo, Cargando, Parrafo, Vacio } from "@/components/admin/campos";
 import { leer, pedir } from "@/components/admin/miembros/api-miembros";
@@ -48,10 +48,10 @@ export function AlianzasAdmin({ confirmar }: { confirmar: (c: Confirmacion) => v
       <header className="ps-parte">
         <i aria-hidden="true"><HandHeart /></i>
         <div><h2>Alianzas</h2><p>{isLoading ? "Cargando…" : resumen || "Ninguna iglesia espera respuesta"}</p></div>
-        <Link href="/iglesias" className="ps-suave px-3!" data-testid="alianzas-directorio"><Church aria-hidden="true" /> Directorio</Link>
+        <Link href="/iglesias" className="ps-suave px-3!" data-testid="alianzas-directorio"><HouseHeart aria-hidden="true" /> Directorio</Link>
       </header>
       {isLoading ? <Cargando que="las alianzas" /> : error ? <Falla que="las alianzas" error={error} alProbar={() => void refetch()} /> : !grupo ? (
-        <Vacio icono={Church} testId="alianzas-vacio"><b>Todavía no hay solicitudes</b>Las iglesias piden unirse desde la página «Alianza». Cuando llegue una, sale aquí y en tu campana.</Vacio>
+        <Vacio icono={HouseHeart} testId="alianzas-vacio"><b>Todavía no hay solicitudes</b>Las iglesias piden unirse desde la página «Alianza». Cuando llegue una, sale aquí y en tu campana.</Vacio>
       ) : (
         <>
           {grupos.length > 1 && (
@@ -94,7 +94,7 @@ function UnaAlianza({ a, abierta, alAbrir, confirmar }: { a: Alianza; abierta: b
       <div className="ps-cabeza">
         <button type="button" className="pa-toque" onClick={alAbrir} aria-expanded={abierta} aria-label={`${a.churchName}, de ${a.pastorName}`} />
         <div className="ps-renglon">
-          <i className="cm-icono" aria-hidden="true"><Church /></i>
+          <i className="cm-icono" aria-hidden="true"><HouseHeart /></i>
           <span className="pa-quien">
             <span className="mi-linea"><span className="pa-nombre">{a.churchName}</span>{a.createdAt && <span className="mi-cuando">{hacePocoMas(a.createdAt)}</span>}</span>
             <span className="pa-pie"><span className="truncate">{[a.pastorName, lugar].filter(Boolean).join(" · ")}</span></span>
@@ -109,7 +109,7 @@ function UnaAlianza({ a, abierta, alAbrir, confirmar }: { a: Alianza; abierta: b
           <div className="ps-datos">
             {lugar && <span><MapPin aria-hidden="true" />{lugar}</span>}
             {a.congregationSize && <span><Users aria-hidden="true" />{`Congregación: ${a.congregationSize}`}</span>}
-            {a.denomination && <span><Church aria-hidden="true" />{a.denomination}</span>}
+            {a.denomination && <span><HouseHeart aria-hidden="true" />{a.denomination}</span>}
             {web && <a href={web} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2"><Globe aria-hidden="true" />Su página</a>}
             {a.createdAt && <span><Clock aria-hidden="true" />{`Lo pidió ${haceTanto(a.createdAt)}`}</span>}
           </div>
@@ -131,8 +131,8 @@ function UnaAlianza({ a, abierta, alAbrir, confirmar }: { a: Alianza; abierta: b
                 onClick={() => confirmar({ titulo: `¿Aliarnos con ${a.churchName}?`, detalle: "Entra en el directorio de iglesias con su nombre, su pastor, su ciudad y su página. Su teléfono y su correo no se publican.", boton: "Sí, aprobar", tono: "normal", accion: () => aprobar.mutate() })}>{aprobar.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />} Aprobar</button>
             </div>
           ) : a.status === "aprobada" ? (
-            a.resultingChurchId ? <Link href="/iglesias" className="ps-suave h-11!"><Church aria-hidden="true" /> Verla en el directorio</Link>
-              : <button type="button" className="ps-boton h-11!" disabled={ocupado} onClick={() => aprobar.mutate()} data-testid={`alianza-directorio-${a.id}`}><Church aria-hidden="true" /> Agregarla al directorio</button>
+            a.resultingChurchId ? <Link href="/iglesias" className="ps-suave h-11!"><HouseHeart aria-hidden="true" /> Verla en el directorio</Link>
+              : <button type="button" className="ps-boton h-11!" disabled={ocupado} onClick={() => aprobar.mutate()} data-testid={`alianza-directorio-${a.id}`}><HouseHeart aria-hidden="true" /> Agregarla al directorio</button>
           ) : (
             <button type="button" className="ps-suave h-11!" disabled={ocupado} onClick={() => cambiar.mutate({ status: "en_revision" }, { onSuccess: () => toast({ title: "Vuelve a estar en revisión" }) })} data-testid={`alianza-volver-${a.id}`}><RotateCcw aria-hidden="true" /> Volver a revisarla</button>
           )}

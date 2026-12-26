@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { Church, MapPin, Globe, Users, Search, Heart, ExternalLink } from "lucide-react";
+import { HouseHeart, MapPin, Globe, Users, Search, Heart, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -59,7 +59,7 @@ export default function BuscarIglesiaPage() {
         <div className="max-w-6xl mx-auto px-4 py-8">
           {/* Header */}
           <div className="text-center mb-10">
-            <Church className="w-14 h-14 text-orange-500 mx-auto mb-4" />
+            <HouseHeart className="w-14 h-14 text-orange-500 mx-auto mb-4" />
             <h1 className="text-3xl font-bold text-foreground mb-2">Buscar Iglesia Aliada</h1>
             <p className="text-muted-foreground max-w-lg mx-auto">
               Encuentra una iglesia de la red de Avivando el Fuego cerca de ti y solicita unirte.

@@ -1,98 +1,80 @@
-import { enLaRadio } from "@/lib/incrustado";
-import { useEffect } from "react";
+import { useEffect, type MouseEvent } from "react";
+import { BookOpen, Gamepad2, GraduationCap, Home, LayoutGrid, Radio, Video, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { BookOpen, Gamepad2, GraduationCap, Home, Menu, Radio, Video } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useMensajesSinLeer } from "@/hooks/use-portada";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { enLaRadio } from "@/lib/incrustado";
 
 /**
- * Barra inferior del celular, como en las apps (YouVersion, Hallow, Church Center):
- * los destinos principales a mano del pulgar. "Más" abre el mismo menú lateral de
- * siempre (Navbar escucha el evento "avivando:open-menu"). Solo se ve por debajo de
- * 1024 px; en escritorio está la barra de arriba.
+ * La barra de abajo del teléfono: los destinos principales a mano del pulgar y «Más» (pages/mas.tsx) con todo lo demás. Solo
+ * se ve por debajo de 1024 px; en la computadora está la barra de arriba.
+ *   - La parte donde se está queda encendida; en una página que no está en la barra, se enciende «Más».
+ *   - Tocar la que ya está encendida sube al comienzo; desde más adentro, vuelve a la portada de esa parte.
  *
- * Vive en App.tsx, FUERA de las páginas: la transición entre páginas deja un `transform`
- * en el contenedor y, mientras dura, un `position: fixed` de dentro se colocaba al final
- * del contenido (la barra "desaparecía" en cada cambio de página).
+ * Vive en App.tsx, FUERA de las páginas: la transición entre páginas deja un `transform` en el contenedor y, mientras dura, un
+ * `position: fixed` de dentro se colocaba al final del contenido (la barra «desaparecía» en cada cambio de página).
  */
 // Pantallas de cuenta y la escena para transmisiones: van sin barra.
 const SIN_BARRA = ["/login", "/registro", "/forgot-password", "/reset-password", "/verificar-email", "/radio-live-scene"];
-type Tab = { href: string; label: string; icon: typeof Home; testId: string; tambien?: string[] };
+type Tab = { href: string; label: string; icon: LucideIcon; testId: string; tambien?: string[] };
 
-const VISITOR_TABS: Tab[] = [
-  { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" },
-  { href: "/biblioteca", label: "Biblia", icon: BookOpen, testId: "tab-biblia" },
-  { href: "/radio", label: "Radio", icon: Radio, testId: "tab-radio" },
-  { href: "/juegos", label: "Juegos", icon: Gamepad2, testId: "tab-juegos" },
-  { href: "/en-vivo", label: "En vivo", icon: Video, testId: "tab-en-vivo" },
-];
-// (24-dic) con la academia abierta, quien no tiene cuenta también la tiene a mano; «En vivo» queda en «Más»
-const TAB_ACADEMIA_VISITA: Tab = { href: "/academia", label: "Academia", icon: GraduationCap, testId: "tab-academia" };
-const VISITOR_TABS_ACADEMIA: Tab[] = [VISITOR_TABS[0], TAB_ACADEMIA_VISITA, ...VISITOR_TABS.slice(1, 4)];
-
-const MEMBER_TABS: Tab[] = [
-  { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" },
-  { href: "/biblioteca", label: "Biblia", icon: BookOpen, testId: "tab-biblia" },
-  { href: "/capacitaciones", label: "Clases", icon: GraduationCap, testId: "tab-clases" },
-  { href: "/radio", label: "Radio", icon: Radio, testId: "tab-radio" },
-  { href: "/juegos", label: "Juegos", icon: Gamepad2, testId: "tab-juegos" },
-];
-
+const INICIO: Tab = { href: "/", label: "Inicio", icon: Home, testId: "tab-inicio" };
+const BIBLIA: Tab = { href: "/biblioteca", label: "Biblia", icon: BookOpen, testId: "tab-biblia" };
+const RADIO: Tab = { href: "/radio", label: "Radio", icon: Radio, testId: "tab-radio" };
+const JUEGOS: Tab = { href: "/juegos", label: "Juegos", icon: Gamepad2, testId: "tab-juegos" };
+const EN_VIVO: Tab = { href: "/en-vivo", label: "En vivo", icon: Video, testId: "tab-en-vivo" };
+const CLASES: Tab = { href: "/capacitaciones", label: "Clases", icon: GraduationCap, testId: "tab-clases" };
 // Con la academia visible, «Clases» lleva a la Academia (y las clases en vivo quedan como su segunda pestaña).
-const TAB_ACADEMIA: Tab = { href: "/academia", label: "Academia", icon: GraduationCap, testId: "tab-clases", tambien: ["/capacitaciones", "/mis-capacitaciones"] };
+const ACADEMIA: Tab = { href: "/academia", label: "Academia", icon: GraduationCap, testId: "tab-academia", tambien: ["/capacitaciones", "/mis-capacitaciones"] };
 
-function isActive(location: string, href: string) {
-  return href === "/" ? location === "/" : location === href || location.startsWith(href + "/");
-}
+/** (24-dic) quien no tiene cuenta también tiene la academia a mano, de segunda; «En vivo» queda en «Más». */
+const partesDe = (conCuenta: boolean, conLaAcademia: boolean): Tab[] =>
+  conCuenta ? [INICIO, BIBLIA, conLaAcademia ? ACADEMIA : CLASES, RADIO, JUEGOS] : conLaAcademia ? [INICIO, ACADEMIA, BIBLIA, RADIO, JUEGOS] : [INICIO, BIBLIA, RADIO, JUEGOS, EN_VIVO];
+
+const estaEn = (location: string, href: string) => (href === "/" ? location === "/" : location === href || location.startsWith(href + "/"));
 
 export function MobileTabBar() {
   const [location] = useLocation();
   const { user } = useAuth();
-  const conLaAcademia = useAcademiaVisible();
-  const tabs = user ? (conLaAcademia ? MEMBER_TABS.map((t) => (t.testId === "tab-clases" ? TAB_ACADEMIA : t)) : MEMBER_TABS) : conLaAcademia ? VISITOR_TABS_ACADEMIA : VISITOR_TABS;
+  const tabs = partesDe(!!user, useAcademiaVisible());
+  const sinLeer = useMensajesSinLeer(!!user?.isActive);
   // dentro de la radio la barra sobra (la radio pone la suya)
-  const oculta = enLaRadio() || SIN_BARRA.some((p) => location === p || location.startsWith(p + "/"));
+  const oculta = enLaRadio() || SIN_BARRA.some((p) => estaEn(location, p));
+  // la radio es oscura siempre, y la barra la acompaña
+  const oscura = estaEn(location, "/radio");
 
-  // html.has-tabbar: la página deja sitio abajo solo cuando la barra se ve.
+  // html.has-tabbar: la página deja sitio abajo solo cuando la barra se ve. html.tabbar-oscura: la app pinta igual el borde del
+  // teléfono (lib/app-puente.tsx).
   useEffect(() => {
-    document.documentElement.classList.toggle("has-tabbar", !oculta);
-    return () => document.documentElement.classList.remove("has-tabbar");
-  }, [oculta]);
+    const { classList } = document.documentElement;
+    classList.toggle("has-tabbar", !oculta);
+    classList.toggle("tabbar-oscura", !oculta && oscura);
+    return () => classList.remove("has-tabbar", "tabbar-oscura");
+  }, [oculta, oscura]);
 
   if (oculta) return null;
 
+  const tocar = (href: string) => (e: MouseEvent) => {
+    if (location !== href || window.location.search) return;
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  const encendida = tabs.find((t) => estaEn(location, t.href) || t.tambien?.some((h) => estaEn(location, h)))?.href ?? "/mas";
+
   return (
     <nav className="tabbar" aria-label="Navegación principal del celular" data-testid="mobile-tabbar">
-      {tabs.map((tab) => {
-        const Icon = tab.icon;
-        const active = isActive(location, tab.href) || !!tab.tambien?.some((h) => isActive(location, h));
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className={`tabbar__item${active ? " tabbar__item--active" : ""}${tab.href === "/radio" ? " tabbar__item--radio" : ""}`}
-            aria-current={active ? "page" : undefined}
-            data-testid={tab.testId}
-          >
-            <span className="tabbar__icon" aria-hidden="true">
-              <Icon className="h-5 w-5" />
-              {tab.href === "/radio" && <span className="tabbar__live" />}
-            </span>
-            <span className="tabbar__label">{tab.label}</span>
-          </Link>
-        );
-      })}
-      <button
-        type="button"
-        className="tabbar__item"
-        onClick={() => window.dispatchEvent(new CustomEvent("avivando:open-menu"))}
-        data-testid="tab-mas"
-      >
-        <span className="tabbar__icon" aria-hidden="true">
-          <Menu className="h-5 w-5" />
-        </span>
-        <span className="tabbar__label">Más</span>
-      </button>
+      {[...tabs, { href: "/mas", label: "Más", icon: LayoutGrid, testId: "tab-mas" }].map(({ href, label, icon: Icono, testId }) => (
+        <Link key={href} href={href} onClick={tocar(href)} className="tabbar__item" aria-current={encendida === href ? "page" : undefined} data-testid={testId}>
+          <span className="tabbar__icon" aria-hidden="true">
+            <Icono />
+            {href === "/radio" && <span className="tabbar__live" />}
+            {href === "/mas" && sinLeer > 0 && <span className="tabbar__punto" />}
+          </span>
+          <span className="tabbar__label">{label}</span>
+          {href === "/mas" && sinLeer > 0 && <span className="sr-only">Tienes mensajes sin leer</span>}
+        </Link>
+      ))}
     </nav>
   );
 }

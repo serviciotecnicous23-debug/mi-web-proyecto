@@ -4,17 +4,16 @@
  */
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
-import { Link } from "wouter";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Renglon } from "@/components/home/piezas";
 import { useToast } from "@/hooks/use-toast";
-import { Heart, HandCoins, PiggyBank, CreditCard, Banknote, Shield, CheckCircle2, Loader2, Lock } from "lucide-react";
+import { CheckCircle2, ChevronRight, CreditCard, HandCoins, Heart, Loader2, Lock, Shield } from "lucide-react";
 
-export function PublicDonationSection() {
+export function PublicDonationSection({ pagina }: { /** Es una página entera (/finanzas), no una parte del inicio. */ pagina?: boolean }) {
   const { toast } = useToast();
   const [donateOpen, setDonateOpen] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
@@ -81,184 +80,108 @@ export function PublicDonationSection() {
     });
   };
 
+  const Titulo = pagina ? "h1" : "h2";
   return (
-    <div className="space-y-6">
-      {/* Payment success message */}
-      {paymentSuccess && (
-        <Card className="border-green-300 bg-green-50 dark:bg-green-950/30">
-          <CardContent className="p-4 flex items-center gap-3">
-            <CheckCircle2 className="h-6 w-6 text-green-600 shrink-0" />
-            <div>
-              <p className="font-semibold text-green-800 dark:text-green-200">¡Pago exitoso!</p>
-              <p className="text-sm text-green-700 dark:text-green-300">
-                Tu donación ha sido procesada correctamente. ¡Gracias por tu generosidad!
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setPaymentSuccess(false)}>✕</Button>
-          </CardContent>
-        </Card>
+    <section className="hy hy-apoyo" aria-labelledby="apoyo">
+      <header>
+        <Titulo id="apoyo">Apoya el ministerio</Titulo>
+        <p>Tu generosidad hace posible que el fuego del evangelio siga llegando a más personas.</p>
+      </header>
+      {(paymentSuccess || paymentCancelled) && (
+        <p className="hy-aviso" role="status">
+          {paymentSuccess ? <CheckCircle2 aria-hidden="true" /> : <Heart aria-hidden="true" />}
+          {paymentSuccess ? <span>Tu donación ha sido procesada correctamente. ¡Gracias por tu generosidad!</span> : <span>El pago fue cancelado. Puedes intentar de nuevo cuando lo desees.</span>}
+        </p>
       )}
+      <div className="hy-tarjeta">
+        {stripeEnabled && (
+          <button type="button" className="hy-fila" onClick={() => setDonateOpen(true)} data-testid="donar-tarjeta">
+            <i aria-hidden="true"><CreditCard /></i>
+            <span><b>Tarjeta de Crédito / Débito</b><small>Paga de forma segura con tu tarjeta a través de Stripe. Acepta Visa, MasterCard, American Express y más.</small></span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        )}
+        {/* sin Stripe no hay pago en línea: se escribe y la Administración manda los datos (antes prometía medios de pago que no hay) */}
+        <Renglon href="/contacto?asunto=ofrenda" icono={HandCoins} titulo={stripeEnabled ? "Transferencia u otro medio" : "Para dar una ofrenda"} detalle="Escríbenos y te enviaremos los datos para dar tu ofrenda o apoyar una misión." testId="donar-escribir" />
+      </div>
+      <Dialog open={donateOpen} onOpenChange={setDonateOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <HandCoins className="h-5 w-5 text-orange-500" /> Donar al Ministerio
+          </DialogTitle>
+          <DialogDescription>
+            Tu aporte ayuda a sostener la obra. Todas las donaciones son voluntarias y seguras.
+          </DialogDescription>
+        </DialogHeader>
 
-      {paymentCancelled && (
-        <Card className="border-orange-300 bg-orange-50 dark:bg-orange-950/30">
-          <CardContent className="p-4 flex items-center gap-3">
-            <Heart className="h-6 w-6 text-orange-600 shrink-0" />
+        {stripeEnabled ? (
+          /* ===== el pago con tarjeta (Stripe) ===== */
+          <form onSubmit={handleStripeDonate} className="space-y-3">
             <div>
-              <p className="font-semibold text-orange-800 dark:text-orange-200">Pago cancelado</p>
-              <p className="text-sm text-orange-700 dark:text-orange-300">
-                El pago fue cancelado. Puedes intentar de nuevo cuando lo desees.
-              </p>
+              <Label>Tu nombre</Label>
+              <Input name="donorName" required placeholder="Nombre completo" />
             </div>
-            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setPaymentCancelled(false)}>✕</Button>
-          </CardContent>
-        </Card>
-      )}
+            <div>
+              <Label>Email</Label>
+              <Input name="email" type="email" required placeholder="correo@ejemplo.com" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Monto</Label>
+                <Input name="amount" type="number" step="0.01" min="1" required placeholder="0.00" />
+              </div>
+              <div>
+                <Label>Moneda</Label>
+                <Select name="currency" defaultValue="usd">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="usd">USD</SelectItem>
+                    <SelectItem value="eur">EUR</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
 
-      {/* Ministry info */}
-      <Card className="border-orange-200 bg-linear-to-br from-orange-50/50 to-amber-50/30 dark:from-orange-950/20 dark:to-amber-950/10">
-        <CardHeader>
-          <CardTitle className="text-xl flex items-center gap-2">
-            <PiggyBank className="h-5 w-5 text-orange-500" /> Finanzas del Ministerio
-          </CardTitle>
-          <CardDescription>
-            Apoyamos la obra de Dios a través de la transparencia y la buena administración de los recursos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            {stripeEnabled && (
-              <Card className="bg-white/60 dark:bg-card/60 border-blue-200/50">
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-sm flex items-center gap-2 mb-2">
-                    <CreditCard className="h-4 w-4 text-blue-600" /> Tarjeta de Crédito / Débito
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Paga de forma segura con tu tarjeta a través de Stripe.
-                    Acepta Visa, MasterCard, American Express y más.
-                  </p>
-                  <div className="flex items-center gap-1 mt-2">
-                    <Lock className="h-3 w-3 text-green-600" />
-                    <span className="text-[10px] text-green-700">Pago 100% seguro con encriptación</span>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            {/* sin Stripe no hay pago en línea: se escribe y la Administración manda los datos (antes prometía medios de pago que no hay) */}
-            <Card className="bg-white/60 dark:bg-card/60 sm:col-span-2">
-              <CardContent className="p-4">
-                <h3 className="font-semibold text-sm flex items-center gap-2 mb-2">
-                  <Banknote className="h-4 w-4 text-green-600" /> {stripeEnabled ? "Transferencia u otro medio" : "Para dar una ofrenda"}
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Escríbenos y te enviaremos los datos para dar tu ofrenda o apoyar una misión.{" "}
-                  <Link href="/contacto?asunto=ofrenda" className="font-medium text-orange-700 dark:text-orange-300 underline">Escribir en Contacto</Link>
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Donation button */}
-          <div className="text-center pt-2">
-            {!stripeEnabled ? (
-              <Link href="/contacto?asunto=ofrenda">
-                <Button variant="outline" size="sm" className="text-orange-600 border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/30 gap-2">
-                  <Heart className="h-3.5 w-3.5" /> Apoyar el ministerio
-                </Button>
-              </Link>
-            ) : (
-            <Dialog open={donateOpen} onOpenChange={setDonateOpen}>
-              <DialogTrigger asChild>
+            {/* Quick amount buttons */}
+            <div className="flex gap-2 justify-center">
+              {[5, 10, 25, 50, 100].map((amt) => (
                 <Button
+                  key={amt}
+                  type="button"
                   variant="outline"
                   size="sm"
-                  className="text-orange-600 border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/30 gap-2"
+                  className="text-xs"
+                  onClick={(e) => {
+                    const form = (e.target as HTMLElement).closest("form");
+                    const input = form?.querySelector('input[name="amount"]') as HTMLInputElement;
+                    if (input) input.value = amt.toString();
+                  }}
                 >
-                  <Heart className="h-3.5 w-3.5" /> Apoyar el ministerio
+                  ${amt}
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle className="flex items-center gap-2">
-                    <HandCoins className="h-5 w-5 text-orange-500" /> Donar al Ministerio
-                  </DialogTitle>
-                  <DialogDescription>
-                    Tu aporte ayuda a sostener la obra. Todas las donaciones son voluntarias y seguras.
-                  </DialogDescription>
-                </DialogHeader>
+              ))}
+            </div>
 
-                {stripeEnabled ? (
-                  /* ===== el pago con tarjeta (Stripe) ===== */
-                  <form onSubmit={handleStripeDonate} className="space-y-3">
-                    <div>
-                      <Label>Tu nombre</Label>
-                      <Input name="donorName" required placeholder="Nombre completo" />
-                    </div>
-                    <div>
-                      <Label>Email</Label>
-                      <Input name="email" type="email" required placeholder="correo@ejemplo.com" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <Label>Monto</Label>
-                        <Input name="amount" type="number" step="0.01" min="1" required placeholder="0.00" />
-                      </div>
-                      <div>
-                        <Label>Moneda</Label>
-                        <Select name="currency" defaultValue="usd">
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="usd">USD</SelectItem>
-                            <SelectItem value="eur">EUR</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    {/* Quick amount buttons */}
-                    <div className="flex gap-2 justify-center">
-                      {[5, 10, 25, 50, 100].map((amt) => (
-                        <Button
-                          key={amt}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="text-xs"
-                          onClick={(e) => {
-                            const form = (e.target as HTMLElement).closest("form");
-                            const input = form?.querySelector('input[name="amount"]') as HTMLInputElement;
-                            if (input) input.value = amt.toString();
-                          }}
-                        >
-                          ${amt}
-                        </Button>
-                      ))}
-                    </div>
-
-                    <Button
-                      type="submit"
-                      disabled={stripeMutation.isPending}
-                      className="w-full bg-blue-600 hover:bg-blue-700 gap-2"
-                    >
-                      {stripeMutation.isPending ? (
-                        <><Loader2 className="h-4 w-4 animate-spin" /> Redirigiendo a pago seguro...</>
-                      ) : (
-                        <><Shield className="h-4 w-4" /> Pagar con Tarjeta (Stripe)</>
-                      )}
-                    </Button>
-                    <div className="flex items-center gap-2 justify-center text-[10px] text-muted-foreground">
-                      <Lock className="h-3 w-3" />
-                      <span>Pago seguro procesado por Stripe. No almacenamos datos de tu tarjeta.</span>
-                    </div>
-                  </form>
-                ) : null}
-              </DialogContent>
-            </Dialog>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            <Button
+              type="submit"
+              disabled={stripeMutation.isPending}
+              className="w-full bg-blue-600 hover:bg-blue-700 gap-2"
+            >
+              {stripeMutation.isPending ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Redirigiendo a pago seguro...</>
+              ) : (
+                <><Shield className="h-4 w-4" /> Pagar con Tarjeta (Stripe)</>
+              )}
+            </Button>
+            <div className="flex items-center gap-2 justify-center text-[10px] text-muted-foreground">
+              <Lock className="h-3 w-3" />
+              <span>Pago seguro procesado por Stripe. No almacenamos datos de tu tarjeta.</span>
+            </div>
+          </form>
+        ) : null}
+      </DialogContent>
+      </Dialog>
+    </section>
   );
 }
-
-// ===== ADMIN FINANCIAL DASHBOARD =====

@@ -39,7 +39,7 @@ export function Anillo({ v, tam = 52 }: { v: VistaPlan; tam?: number }) {
 
 const LETRA_DIA = ["D", "L", "M", "M", "J", "V", "S"];
 /** Los últimos siete días, con los que tuvieron lectura encendidos; a la izquierda, lo que se quiera decir. */
-export function Semana({ s, children }: { s: ClubSummary; children: ReactNode }) {
+export function Semana({ s, children, clase = "bi-semana" }: { s: ClubSummary; children: ReactNode; /** El inicio la viste con sus estilos. */ clase?: string }) {
   const { info } = useIdioma();
   const letra = (i: number) => {
     const f = new Date(`${addDays(s.today, i - 6)}T12:00:00Z`);
@@ -47,7 +47,7 @@ export function Semana({ s, children }: { s: ClubSummary; children: ReactNode })
     return info.codigo === IDIOMA_ORIGINAL ? LETRA_DIA[f.getUTCDay()] : f.toLocaleDateString(info.locale, { weekday: "narrow", timeZone: "UTC" });
   };
   return (
-    <div className="bi-semana">
+    <div className={clase}>
       <p>{children}</p>
       <ol role="img" aria-label={`Días que leíste en la última semana: ${s.streak.last7.filter(Boolean).length} de 7`}>{s.streak.last7.map((si, i) => <li key={i} data-si={si || undefined} data-hoy={i === 6 || undefined}>{letra(i)}</li>)}</ol>
     </div>
