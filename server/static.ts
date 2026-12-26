@@ -1,16 +1,20 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
-import { esRutaInexistente, publicacionDeLaDireccion, renderPageHtml, type PublicacionCompartida } from "./seo";
+import { esRutaInexistente, eventoDeLaDireccion, grupoDeLaDireccion, publicacionDeLaDireccion, renderPageHtml } from "./seo";
 import { publicacionCompartida } from "./comunidad";
+import { eventoCompartido } from "./eventos-compartidos";
+import { grupoCompartido } from "./grupos-compartidos";
 
-/** La publicación de un enlace compartido (/comunidad?p=) sin hacer esperar la página: si la base tarda o falla, sale la vista previa general. */
-async function compartidaDe(rawUrl: string): Promise<PublicacionCompartida | null> {
-  const id = publicacionDeLaDireccion(rawUrl);
+/**
+ * Lo de un enlace compartido (una publicación, /comunidad?p=, o un evento, /eventos?ver=) sin hacer esperar la página: si la
+ * base tarda o falla, sale la vista previa general.
+ */
+async function aTiempo<T>(id: number | null, buscar: (id: number) => Promise<T | null>): Promise<T | null> {
   if (!id) return null;
   let reloj: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([publicacionCompartida(id), new Promise<null>((listo) => { reloj = setTimeout(() => listo(null), 1500); })]);
+    return await Promise.race([buscar(id), new Promise<null>((listo) => { reloj = setTimeout(() => listo(null), 1500); })]);
   } catch {
     return null;
   } finally {
@@ -46,29 +50,21 @@ export function serveStatic(app: Express) {
     next(err);
   });
 
-  // La narración grabada de las lecciones (/voz/academia/<lección>-<huella>.m4a): el nombre cambia si cambia el
-  // contenido, así que se guarda un año. Se pide por partes (Range) para poder adelantar.
-  app.use("/voz", express.static(path.join(distPath, "voz"), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
-  app.use("/voz", (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const status = err?.status ?? err?.statusCode;
-    if (status === 404 || err?.code === "ENOENT") {
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(404).type("text/plain").send("No encontrado");
-    }
-    next(err);
-  });
-
-  // Los modelos 3D del personaje de estudio (/modelos/personaje/v1/…): la carpeta lleva la versión y cambia si
-  // cambian los archivos, así que se guardan un año.
-  app.use("/modelos", express.static(path.join(distPath, "modelos"), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
-  app.use("/modelos", (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const status = err?.status ?? err?.statusCode;
-    if (status === 404 || err?.code === "ENOENT") {
-      res.setHeader("Cache-Control", "no-store");
-      return res.status(404).type("text/plain").send("No encontrado");
-    }
-    next(err);
-  });
+  // Lo que nunca cambia con el mismo nombre se guarda un año, y lo que no existe responde 404 corto:
+  // - /voz: la narración de las lecciones (el nombre lleva la huella del contenido); se pide por partes (Range) para adelantar.
+  // - /modelos: los modelos 3D del personaje de estudio, y /arte-juegos: las pinturas y los clips de los juegos (la carpeta
+  //   lleva la versión: una pintura nueva va en otra carpeta).
+  for (const carpeta of ["voz", "modelos", "arte-juegos"]) {
+    app.use(`/${carpeta}`, express.static(path.join(distPath, carpeta), { maxAge: "1y", immutable: true, etag: true, fallthrough: false }));
+    app.use(`/${carpeta}`, (err: { status?: number; statusCode?: number; code?: string }, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+      const status = err?.status ?? err?.statusCode;
+      if (status === 404 || err?.code === "ENOENT") {
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(404).type("text/plain").send("No encontrado");
+      }
+      next(err);
+    });
+  }
 
   // Serve icons, manifest, SW with moderate caching
   app.use("/icons", express.static(path.join(distPath, "icons"), {
@@ -101,10 +97,13 @@ export function serveStatic(app: Express) {
   const indexHtml = fs.readFileSync(path.resolve(distPath, "index.html"), "utf-8");
   app.use("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
-    // Una publicación compartida (/comunidad?p=) sale con lo suyo en la vista previa de WhatsApp, Facebook y los demás.
-    const compartida = await compartidaDe(req.originalUrl);
+    // Una publicación (/comunidad?p=), un evento (/eventos?ver=) o un grupo (/grupos?grupo=) compartido sale con lo suyo en la vista previa de WhatsApp,
+    // Facebook y los demás.
+    const compartida = await aTiempo(publicacionDeLaDireccion(req.originalUrl), publicacionCompartida);
+    const evento = await aTiempo(eventoDeLaDireccion(req.originalUrl), eventoCompartido);
+    const grupo = await aTiempo(grupoDeLaDireccion(req.originalUrl), grupoCompartido);
     // req.path aquí siempre es "/" (app.use quita lo que coincide con /{*path}): usar la URL completa.
     // Una dirección que no es ninguna página responde 404 (con la misma página, que dice «Página no encontrada»).
-    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl, compartida));
+    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl, compartida, evento, grupo));
   });
 }

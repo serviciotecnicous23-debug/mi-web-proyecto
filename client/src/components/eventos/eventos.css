@@ -1,0 +1,123 @@
+/* Eventos (26-dic-2026): el próximo en grande, los que siguen en filas y los pasados plegados, con los colores del sitio
+   (.pa-sitio) y las piezas de la comunidad (comunidad.css: el vacío, «cómo funciona»). Sin rayas: superficies con sombra
+   suave. Lo de la ventana de lado (los detalles) no va dentro de .ev, porque se abre fuera de la página. */
+.ev :is(button,a,summary):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+/* ---- la página: en el teléfono una columna; en la computadora, los eventos y a su lado lo demás */
+.ev-acciones{display:flex;flex-wrap:wrap;gap:8px}
+.ev-acciones>*{flex:1 1 auto;height:46px}
+@media (min-width:640px){.ev-acciones>*{flex:0 0 auto;padding:0 20px}}
+.ev-dos{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ev-principal,.ev-lado{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px}
+.ev-dos>*,.ev-principal>*,.ev-lado>*{min-width:0}
+@media (min-width:1024px){
+  .ev-dos{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:20px}
+  .ev-lado{gap:12px}
+}
+
+/* ---- la transmisión en vivo */
+.ev-en-vivo{display:flex;align-items:center;gap:12px;border-radius:20px;background:color-mix(in oklab,var(--ac-mal-t) 12%,var(--ac-sup));padding:12px 13px;box-shadow:var(--pa-sombra);color:var(--ac-texto)}
+.ev-en-vivo>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:#c4321f;color:#fff}
+.ev-en-vivo>i>svg{width:20px;height:20px}
+.ev-en-vivo>span{min-width:0;flex:1}
+.ev-en-vivo b{display:block;font:750 15px/19px var(--font-ac-titulo)}
+.ev-en-vivo small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-en-vivo>svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-texto-2)}
+
+/* ---- el próximo evento, en grande: arriba su cartel (o un fondo de fuego) con el día */
+.ev-destacado{overflow:hidden;border-radius:24px;background:var(--ac-sup);box-shadow:var(--pa-sombra)}
+.ev-portada{position:relative;isolation:isolate;display:flex;min-height:132px;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px;color:#fff;background:radial-gradient(80% 130% at 100% 0,#ffb05a8c,transparent 70%),linear-gradient(140deg,#4a1a5c,#8f2f0a 62%,#cb4a0d)}
+.ev-portada[data-foto]{aspect-ratio:16/9;min-height:0}
+.ev-portada>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.ev-portada[data-foto]::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 40%,#000a)}
+.ev-dia-grande{display:flex;width:62px;height:68px;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;border-radius:16px;background:#fff;color:#8f2f0a;box-shadow:0 3px 0 #0003}
+.ev-dia-grande>small{font:800 11.5px/14px var(--font-ac-ui);letter-spacing:.06em;text-transform:uppercase}
+.ev-dia-grande>b{font:800 29px/31px var(--font-ac-titulo);font-variant-numeric:tabular-nums}
+.ev-sello{display:inline-flex;align-items:center;gap:7px;border-radius:99px;background:#0000004d;padding:6px 12px;font:750 13px/16px var(--font-ac-ui);backdrop-filter:blur(6px)}
+.ev-punto{width:8px;height:8px;border-radius:99px;background:#ff6b57;box-shadow:0 0 0 3px #ff6b5740}
+@media (prefers-reduced-motion:no-preference){.ev-punto{animation:ev-late 1.6s ease-in-out infinite}}
+@keyframes ev-late{50%{opacity:.35}}
+.ev-cuerpo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px 16px}
+.ev-cuerpo h2{font:800 22px/27px var(--font-ac-titulo);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.ev-cuerpo h2>button{text-align:left}
+@media (hover:hover){.ev-cuerpo h2>button:hover{color:var(--ac-pri-texto)}}
+.ev-donde{display:grid;gap:5px}
+.ev-donde>p{display:flex;align-items:flex-start;gap:8px;font:550 14px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-donde>p>svg{width:17px;height:17px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.ev-donde>p>span{min-width:0;overflow-wrap:anywhere}
+.ev-donde>p:first-child{color:var(--ac-texto);font-weight:650}
+.ev-cuenta{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.ev-cuenta>p{margin-right:3px;font:700 13px/1 var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-cuenta>span{display:flex;min-width:60px;flex-direction:column;align-items:center;border-radius:14px;background:var(--ac-sup-2);padding:7px 8px 6px}
+.ev-cuenta b{font:800 22px/25px var(--font-ac-titulo);font-variant-numeric:tabular-nums;color:var(--ac-texto)}
+.ev-cuenta small{font:650 11.5px/14px var(--font-ac-ui);color:var(--ac-texto-2)}
+/* «¿Vas a ir?» sin su tarjeta: ya está dentro de una */
+.ev-cuerpo>.ci-vas{padding:2px 0 0;background:none;box-shadow:none}
+.ev-van{margin-top:-4px;font:600 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-botones{display:flex;gap:8px}
+.ev-botones>*{flex:1;height:46px}
+.ev-botones>.ps-suave{flex:0 1 auto;padding:0 16px}
+
+/* ---- la lista de los que siguen y de los pasados */
+.ev-h2{margin:2px 2px 0;font:800 17px/22px var(--font-ac-titulo)}
+.ev-vienen{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ev-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ev-fila{display:flex;width:100%;align-items:center;gap:11px;border-radius:18px;background:var(--ac-sup);padding:9px 12px 9px 9px;text-align:left;box-shadow:var(--pa-sombra);-webkit-tap-highlight-color:transparent}
+.ev-fila:active{background:color-mix(in oklab,var(--ac-pri-suave) 60%,var(--ac-sup))}
+@media (hover:hover){.ev-fila:hover{background:color-mix(in oklab,var(--ac-pri-suave) 45%,var(--ac-sup))}}
+.ev-fila>svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-tenue)}
+.ev-fila[data-momento='pasado']{opacity:.8}
+.ev-dia{display:flex;width:48px;height:52px;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;border-radius:13px;background:var(--ac-pri-suave)}
+.ev-dia>small{font:800 10.5px/12px var(--font-ac-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--ac-pri-texto)}
+.ev-dia>b{font:800 20px/22px var(--font-ac-titulo);font-variant-numeric:tabular-nums;color:var(--ac-texto)}
+.ev-fila[data-momento='ahora'] .ev-dia{background:#c4321f}
+.ev-fila[data-momento='ahora'] .ev-dia>*{color:#fff}
+.ev-fila[data-momento='pasado'] .ev-dia{background:var(--ac-sup-2)}
+.ev-fila[data-momento='pasado'] .ev-dia>small{color:var(--ac-texto-2)}
+.ev-fila-txt{min-width:0;flex:1}
+.ev-fila-txt>b{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font:700 15px/19px var(--font-ac-ui)}
+.ev-fila-txt>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-fila-txt>small>*+*::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.ev-fila-txt em{font-style:normal;font-weight:750;color:var(--ac-mal-t)}
+.ev-voy{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;border-radius:99px;background:color-mix(in oklab,var(--ac-bien-t) 16%,var(--ac-sup));padding:4px 9px;font:750 12px/15px var(--font-ac-ui);color:var(--ac-bien-t)}
+.ev-voy[data-tal-vez]{background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.ev-voy>svg{width:13px;height:13px}
+.ev-pasados>summary{display:flex;min-height:44px;cursor:pointer;list-style:none;align-items:center;gap:6px;border-radius:16px;background:var(--ac-sup);padding:0 14px;box-shadow:var(--pa-sombra);font:650 13.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-pasados>summary::-webkit-details-marker{display:none}
+.ev-pasados>summary>svg{width:16px;height:16px;margin-left:auto;transition:rotate .18s}
+.ev-pasados[open]>summary{margin-bottom:8px}
+.ev-pasados[open]>summary>svg{rotate:180deg}
+@media (prefers-reduced-motion:reduce){.ev-pasados>summary>svg{transition:none}}
+.ev-vacio>.ps-boton{margin-top:6px}
+
+/* ---- al lado: crear cuenta, la cuenta en revisión, el calendario y cómo funciona */
+.ev-unete{display:grid;gap:6px;border-radius:20px;background:var(--ac-sup);padding:14px;box-shadow:var(--pa-sombra)}
+.ev-unete>b{font:750 15.5px/20px var(--font-ac-titulo)}
+.ev-unete>p{font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-unete>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ev-unete>div>*{flex:1 1 130px;height:44px}
+.ev-nota{display:flex;align-items:flex-start;gap:9px;border-radius:16px;background:var(--ac-sup);padding:11px 13px;box-shadow:var(--pa-sombra);font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-nota>svg{width:17px;height:17px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.ev-ir{display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--ac-sup);padding:12px 13px;box-shadow:var(--pa-sombra);color:var(--ac-texto)}
+.ev-ir>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ev-ir>i>svg{width:20px;height:20px}
+.ev-ir>span{min-width:0;flex:1}
+.ev-ir b{display:block;font:750 15px/19px var(--font-ac-titulo)}
+.ev-ir small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-ir>svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-tenue)}
+@media (hover:hover){.ev-ir:hover{background:color-mix(in oklab,var(--ac-pri-suave) 45%,var(--ac-sup))}}
+.ev-como>ul{padding-bottom:10px}
+
+/* ---- los detalles (en la ventana de lado) */
+.ev-cartel{width:100%;max-height:440px;border-radius:18px;background:var(--ac-sup-2);object-fit:contain}
+.ev-datos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 14px}
+.ev-datos>p{display:flex;align-items:flex-start;gap:10px}
+.ev-datos>p>svg{width:19px;height:19px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.ev-datos>p>span{display:grid;min-width:0;gap:3px}
+.ev-datos b{font:700 14.5px/19px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
+.ev-datos small{display:flex;align-items:center;gap:5px;font:550 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ev-datos small>svg{width:14px;height:14px}
+.ev-datos a{display:inline-flex;width:fit-content;align-items:center;gap:4px;font:700 13.5px/18px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.ev-datos a>svg{width:13px;height:13px}
+.ev-mas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ev-mas>button{height:auto;min-height:48px;padding:6px 10px;line-height:1.25;white-space:normal;text-align:center}

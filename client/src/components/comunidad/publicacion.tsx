@@ -28,14 +28,14 @@ export type Mirada = { user: { id: number; username: string; displayName?: strin
 /** El usuario se muestra con @ solo si no es un correo (hay cuentas cuyo usuario es su correo). */
 const arroba = (u?: string | null) => (u && !u.includes("@") ? `@${u}` : "");
 /** «hace 2 horas», en la lengua de la página; la fecha completa queda en el título. */
-function hace(fecha: string) {
+export function hace(fecha: string) {
   try {
     return formatDistanceToNow(new Date(fecha), { addSuffix: true, locale: localeFechas });
   } catch {
     return "";
   }
 }
-const fechaCompleta = (fecha: string) => new Date(fecha).toLocaleString(localeFechas?.code);
+export const fechaCompleta = (fecha: string) => new Date(fecha).toLocaleString(localeFechas?.code);
 
 export function Foto({ nombre, url, tam }: { nombre: string; url?: string | null; tam: number }) {
   const [rota, setRota] = useState(false);

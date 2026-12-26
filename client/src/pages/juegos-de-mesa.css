@@ -67,7 +67,6 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-reloj[data-poco]{background:#c93a2c}
 .jm-tablero{margin-block:auto;padding-block:12px;color:#fbf1e2}
 .jm-llena{position:fixed;inset:0;z-index:60;overflow:hidden;background:#1a1408}
-.jm-avisos{position:absolute;inset:auto 14px max(18px,env(safe-area-inset-bottom));z-index:75;pointer-events:none}
 .jm-espera{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px}
 .jm-aviso{margin-top:12px;padding:11px 16px;border-radius:18px;background:#ffe3b0;color:#4a2604;font-size:15px;text-align:center}
 .jm-tapa,.jm-final{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#1a0d21f5;color:#fff;text-align:center}
@@ -101,6 +100,11 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-gente{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
 .jm-gente li{display:flex;align-items:center;gap:13px;padding:8px;border-radius:999px;background:var(--papel);box-shadow:var(--sombra)}
 .jm-gente li>button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--hueso)}
+.jm-gente li>.jm-invita{width:auto;padding:0 18px;border-radius:999px;background:#3a1c4a;color:#fff;font-size:15px;font-weight:700}
+.jm-gente li>.jm-invita:disabled{background:none;color:var(--suave)}
+.jm-salas{display:grid;gap:8px;margin-top:20px}
+.jm-salas h2{font-size:18px;font-weight:800}
+.jm-salas .jm-gente,.jm-salas .jm-seguir{margin-top:0}
 .jm-libre{opacity:.75}
 .jm-libre-cara{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hueso);color:var(--suave)}
 .jm-salir{justify-content:center;width:100%;margin-top:10px;color:var(--suave)}

@@ -327,7 +327,8 @@ class GameStore {
     setTimeout(() => {
       this.snap = { ...this.snap, toasts: this.snap.toasts.filter((t) => t.id !== id) };
       this.emit();
-    }, 3200);
+      // (lo que se tarda en leer: unas 16 letras por segundo)
+    }, Math.min(7000, Math.max(3200, text.length * 62)));
   }
 
   reset() {

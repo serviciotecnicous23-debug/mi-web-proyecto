@@ -1803,8 +1803,8 @@ function ModalLayer() {
     modalKeys.set(modal, key);
   }
   const bottom = modal.kind === "dialog" || modal.kind === "rank";
-  // «¿Quién es sabio?» y el aula ocupan toda la pantalla del juego (su escenario maneja los bordes seguros)
-  if (modal.kind === "sabio" || modal.kind === "aula")
+  // «¿Quién es sabio?», el concurso de la semana y el aula ocupan toda la pantalla del juego (su escenario maneja los bordes seguros)
+  if (modal.kind === "sabio" || modal.kind === "concurso" || modal.kind === "aula")
     return (
       <div className="pointer-events-auto absolute inset-0 z-50">
         <ModalBody key={key} modal={modal} />

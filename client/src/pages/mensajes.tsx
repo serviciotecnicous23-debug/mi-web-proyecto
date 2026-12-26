@@ -4,13 +4,14 @@
  * En el celular: la lista sola y, al tocar un chat, el chat solo (con "volver").
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Lock, MessageCircle, Wifi, WifiOff } from "lucide-react";
+import { MessageCircle, UserPlus, UsersRound, Wifi, WifiOff } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
-import { Card } from "@/components/ui/card";
+import { Cargando } from "@/components/admin/campos";
+import "@/components/chat/mensajes.css";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ConversationList } from "@/components/chat/ConversationList";
 import {
@@ -254,8 +255,8 @@ export default function Mensajes() {
   if (isLoading || !user) {
     return (
       <Layout>
-        <div className="flex flex-1 items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="pa pa-sitio mx-auto w-full max-w-6xl px-4 py-8">
+          <Cargando que="tus mensajes" />
         </div>
       </Layout>
     );
@@ -266,69 +267,71 @@ export default function Mensajes() {
   return (
     <Layout>
       <div className="mx-auto max-w-6xl px-2 py-3 sm:px-4 sm:py-5">
-        <div className={`mb-3 flex items-end justify-between gap-3 px-1 ${selected ? "hidden md:flex" : "flex"}`}>
-          <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-              <MessageCircle className="h-7 w-7 text-primary" /> Mensajes
-            </h1>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              <Lock className="h-3 w-3" /> Privados entre ustedes dos · fotos, notas de voz y documentos
-            </p>
+        <section className="pa pa-sitio ms" aria-label="Mensajes">
+          {/* (26-dic-2026) la cabecera como en las demás páginas; en el celular se esconde con un chat abierto */}
+          <div className={`ms-cabeza ${selected ? "hidden md:flex" : "flex"}`}>
+            <header className="ps-parte">
+              <i aria-hidden="true"><MessageCircle /></i>
+              <div><h1 data-testid="text-mensajes-title">Mensajes</h1><p>Privados entre ustedes dos, con fotos, notas de voz y documentos</p></div>
+            </header>
+            <div className="ms-cabeza-lado">
+              <span
+                className="ms-vivo"
+                data-estado={live ? "vivo" : "espera"}
+                title={live ? "Los mensajes llegan al instante" : "Reconectando: los mensajes se revisan cada pocos segundos"}
+                data-testid="chat-live-status"
+              >
+                {live ? <Wifi aria-hidden="true" /> : <WifiOff aria-hidden="true" />}
+                {live ? "En vivo" : "Reconectando…"}
+              </span>
+              <Link href="/amigos" className="ps-suave" data-testid="ir-a-amigos"><UsersRound aria-hidden="true" />Amigos</Link>
+            </div>
           </div>
-          <span
-            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${live ? "bg-green-500/10 text-green-600 dark:text-green-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}
-            title={live ? "Los mensajes llegan al instante" : "Reconectando: los mensajes se revisan cada pocos segundos"}
-            data-testid="chat-live-status"
+
+          <div
+            ref={gridRef}
+            style={{ ["--chat-top" as string]: `${gridTop}px` }}
+            className="grid h-[calc(100dvh-var(--app-tabbar-h,0px)-var(--chat-top)-12px)] min-h-[380px] grid-cols-1 gap-3 md:min-h-[480px] md:grid-cols-[320px_1fr] lg:grid-cols-[340px_1fr]"
           >
-            {live ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-            {live ? "En vivo" : "Reconectando…"}
-          </span>
-        </div>
-
-        <div
-          ref={gridRef}
-          style={{ ["--chat-top" as string]: `${gridTop}px` }}
-          className="grid h-[calc(100dvh-var(--app-tabbar-h,0px)-var(--chat-top)-12px)] min-h-[380px] grid-cols-1 gap-3 md:min-h-[480px] md:grid-cols-[320px_1fr] lg:grid-cols-[340px_1fr]"
-        >
-          <Card className={`min-h-0 flex-col overflow-hidden ${selected ? "hidden md:flex" : "flex"}`}>
-            <ConversationList
-              me={me}
-              conversations={conversations}
-              loading={loadingConversations}
-              selectedId={selected?.id ?? null}
-              typingIds={typingIds}
-              onlineIds={online}
-              onSelect={(u) => choose(u)}
-            />
-          </Card>
-
-          <Card className={`min-h-0 flex-col overflow-hidden ${selected ? "flex" : "hidden md:flex"}`}>
-            {selected ? (
-              <ChatThread
-                key={selected.id}
+            <div className={`ms-caja ${selected ? "hidden md:flex" : "flex"}`}>
+              <ConversationList
                 me={me}
-                other={selected}
-                online={onlineOfSelected}
-                typing={typingIds.has(selected.id)}
-                onBack={() => {
-                  if (window.history.state?.chat) window.history.back();
-                  else setSelected(null);
-                }}
+                conversations={conversations}
+                loading={loadingConversations}
+                selectedId={selected?.id ?? null}
+                typingIds={typingIds}
+                onlineIds={online}
+                onSelect={(u) => choose(u)}
               />
-            ) : (
-              <div className="flex flex-1 items-center justify-center p-6">
-                <div className="max-w-sm text-center">
-                  <MessageCircle className="mx-auto mb-4 h-16 w-16 text-muted-foreground/60" />
-                  <h2 className="mb-1 text-lg font-semibold">Elige un chat</h2>
-                  <p className="text-sm text-muted-foreground">
+            </div>
+
+            <div className={`ms-caja ${selected ? "flex" : "hidden md:flex"}`}>
+              {selected ? (
+                <ChatThread
+                  key={selected.id}
+                  me={me}
+                  other={selected}
+                  online={onlineOfSelected}
+                  typing={typingIds.has(selected.id)}
+                  onBack={() => {
+                    if (window.history.state?.chat) window.history.back();
+                    else setSelected(null);
+                  }}
+                />
+              ) : (
+                <div className="ms-elige">
+                  <i aria-hidden="true"><MessageCircle /></i>
+                  <h2>Elige un chat</h2>
+                  <p>
                     Escribe, manda fotos, documentos o notas de voz. Toca la flechita de un mensaje (o déjalo presionado en el
                     celular) para responder, reaccionar, editar o eliminar.
                   </p>
+                  <Link href="/amigos" className="ps-suave" data-testid="elige-buscar-amigos"><UserPlus aria-hidden="true" />Buscar amigos</Link>
                 </div>
-              </div>
-            )}
-          </Card>
-        </div>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
     </Layout>
   );

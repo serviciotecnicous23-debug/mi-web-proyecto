@@ -180,7 +180,7 @@ export const LOGROS: LogroDef[] = [
   { id: "h-pascua", nombre: N["h-pascua"], icono: "🌙", historia: "pascua", texto: "Hubo gran regocijo en Jerusalén (2 Crónicas 30:26)" },
   { id: "h-rango3", nombre: N["h-rango3"], icono: "🏺", historia: "rango3", texto: "Principal de los sacerdotes" },
   { id: "h-rango4", nombre: N["h-rango4"], icono: "💎", historia: "rango4", texto: "Vestiduras para honra y hermosura (Éxodo 28:2)" },
-  { id: "h-velo", nombre: N["h-velo"], icono: "✝️", historia: "finale", texto: "El camino al Lugar Santísimo está abierto (Hebreos 10:19-20)" },
+  { id: "h-velo", nombre: N["h-velo"], icono: "🚪", historia: "finale", texto: "El camino al Lugar Santísimo está abierto (Hebreos 10:19-20)" },
   { id: "h-todo", nombre: N["h-todo"], icono: "🏛️", historia: "todo", texto: "Los catorce lugares del templo, restaurados" },
   { id: "h-levitas", nombre: N["h-levitas"], icono: "🤝", historia: "levitasTodos", texto: "Todos los levitas sirven contigo (2 Crónicas 29:34)" },
 ];

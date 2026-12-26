@@ -62,6 +62,7 @@ const OracionPage = lazy(() => import("@/pages/oracion"));
 const RegionesPage = lazy(() => import("@/pages/regiones"));
 const IglesiasPage = lazy(() => import("@/pages/iglesias"));
 const MensajesPage = lazy(() => import("@/pages/mensajes"));
+const AmigosPage = lazy(() => import("@/pages/amigos"));
 const ForgotPasswordPage = lazy(() => import("@/pages/forgot-password"));
 const ResetPasswordPage = lazy(() => import("@/pages/reset-password"));
 const VerifyEmailPage = lazy(() => import("@/pages/verify-email"));
@@ -187,6 +188,7 @@ function Router() {
       <Route path="/regiones" component={RegionesPage} />
       <Route path="/iglesias" component={IglesiasPage} />
       <Route path="/mensajes" component={MensajesPage} />
+      <Route path="/amigos" component={AmigosPage} />
       <Route path="/reportes" component={ReportesPage} />
       <Route path="/planillas/:id" component={PlanillasPage} />
       <Route path="/juegos" component={JuegosPage} />

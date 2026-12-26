@@ -12,12 +12,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { usarCatalogo } from "@/idioma/contexto";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
 import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type MesaVista, type NivelBot } from "@shared/mesa";
-import { limpiarCodigo, type SalaVista } from "@shared/juegos-grupo";
+import { limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
 import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
 import { BotonSonido, Cara, Confeti, conNombres, fijarCaras, sinRobot, sinRobots } from "@/games/templo/mesa/vida";
 import { CON_RELOJ, DE_TURNOS } from "@/games/mesa/pantallas";
 import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, leerMarcas, ultimaGuardada, usePartidaLocal, type Config } from "@/games/mesa/motor";
-import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
+import { AvisosDeJuegos } from "@/games/mesa/avisos";
+import { useConexionMesa, usePuerta, useSalasDeAmigos } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
 import "./juegos.css";
 import "./juegos-de-mesa.css";
@@ -40,6 +41,7 @@ function Cabeza({ a, texto, titulo }: { a: string; texto: string; titulo: string
 function Lista() {
   const [marcas] = useState(leerMarcas);
   const [seguir] = useState(ultimaGuardada);
+  const salas = useSalasDeAmigos();
   return (
     <div className="jm">
       <Cabeza a="/juegos" texto="Juegos" titulo="Juegos de mesa" />
@@ -57,6 +59,18 @@ function Lista() {
           <span><small>Tienes una partida sin terminar</small><b>{MESAS[seguir.cfg.juego].nombre}</b></span>
           <Play aria-hidden="true" />
         </Link>
+      )}
+      {salas.length > 0 && (
+        <section className="jm-salas" aria-labelledby="jm-salas" data-testid="mesa-salas">
+          <h2 id="jm-salas">Te esperan en su mesa</h2>
+          {salas.map((s) => (
+            <Link key={s.codigo} href={`/juegos/mesa/sala/${s.codigo}`} className="jm-seguir">
+              <img src={portada(s.mesa!)} alt="" width={64} height={64} />
+              <span><b>{MESAS[s.mesa!]?.nombre}</b><small>Sala de {s.anfitrion} · {s.jugadores} de {s.max}</small></span>
+              <Users aria-hidden="true" />
+            </Link>
+          ))}
+        </section>
       )}
       <ul className="jm-lista">
         {ORDEN_MESAS.map((id) => (
@@ -418,6 +432,7 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
           ))}
           {sala.miembros.length < sala.max && <li className="jm-libre"><span className="jm-libre-cara"><Plus aria-hidden="true" /></span><span><b>Asiento libre</b><small>Quedan {sala.max - sala.miembros.length}</small></span></li>}
         </ul>
+        {sala.miembros.length < sala.max && <EnLineaAhora desde={sala.miembros.length} avisar={setAviso} />}
         {sala.soyAnfitrion && sala.miembros.length < sala.max && <Fichas titulo="Sentar a la computadora" valores={(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => ({ id: n as string, nombre: NIVELES_BOT[n].nombre }))} elegido="" elegir={(n) => void hacer("bot", { nivel: n })} />}
         {sala.soyAnfitrion && (MESAS[id].opciones ?? []).map((o) => { const x = opcionesElegidas(MESAS[id], sala.opcionesMesa); return <Fichas key={o.id} titulo={o.nombre} valores={o.valores} elegido={x[o.id]} elegir={(v) => void hacer("juego", { opciones: { ...x, [o.id]: v } })} />; })}
         {aviso && <p className="jm-aviso" role="alert">{aviso}</p>}
@@ -436,6 +451,36 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
   );
 }
 
+/** Mis amistades y la gente de mi barrio que está en línea, para invitarla con un toque (le baja la tarjeta esté donde esté). */
+function EnLineaAhora({ desde, avisar }: { desde: number; avisar: (t: string | null) => void }) {
+  const [gente, setGente] = useState<InvitableSala[]>([]);
+  const [enviadas, setEnviadas] = useState<number[]>([]);
+  useEffect(() => {
+    const mirar = () => void pedirJuegos<{ invitables: InvitableSala[] }>("/invitables").then((r) => r.ok && r.data && setGente(r.data.invitables));
+    mirar();
+    const t = setInterval(() => !document.hidden && mirar(), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!gente.length) return null;
+  const invitar = async (a: number) => {
+    const r = await juegosRed.accion("/sala/invitar", { a });
+    avisar(r.ok ? null : r.message);
+    if (r.ok) setEnviadas((x) => [...x, a]);
+  };
+  return (
+    <section className="jm-salas" aria-labelledby="jm-ahora" data-testid="mesa-en-linea">
+      <h2 id="jm-ahora">En línea ahora</h2>
+      <ul className="jm-gente">
+        {gente.map((p, i) => (
+          <li key={p.personajeId}><Cara nombre="" n={desde + i} /><span><b translate="no">{p.nombre}</b><small>{p.donde}</small></span>
+            <button type="button" className="jm-invita" disabled={enviadas.includes(p.personajeId)} onClick={() => void invitar(p.personajeId)} data-testid={`mesa-invitar-${p.personajeId}`}>{enviadas.includes(p.personajeId) ? "Enviada" : "Invitar"}</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function JuegosDeMesa() {
   usarCatalogo("juego");
   const [enSala, s] = useRoute("/juegos/mesa/sala/:codigo");
@@ -445,6 +490,10 @@ export default function JuegosDeMesa() {
   useEffect(() => {
     document.title = `${titulo} · Juegos · Avivando el Fuego`;
   }, [titulo]);
-  if (enSala && s?.codigo) return <div className="jm"><Cabeza a="/juegos/mesa" texto="Juegos de mesa" titulo="" /><EnLinea codigo={limpiarCodigo(s.codigo) ?? s.codigo} /></div>;
-  return id ? <Juego key={id} id={id} /> : <Lista />;
+  return (
+    <>
+      {enSala && s?.codigo ? <div className="jm"><Cabeza a="/juegos/mesa" texto="Juegos de mesa" titulo="" /><EnLinea codigo={limpiarCodigo(s.codigo) ?? s.codigo} /></div> : id ? <Juego key={id} id={id} /> : <Lista />}
+      <AvisosDeJuegos />
+    </>
+  );
 }

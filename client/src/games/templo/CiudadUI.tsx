@@ -3,7 +3,7 @@
  * del púlpito de la plaza (los anuncios de la ciudad), de los ancianos de la puerta, de los
  * edificios que se abren en la etapa 3 y de «Ir a…». El mundo 3D está en ciudad/mundo.ts.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   Ban, CalendarDays, Check, ChevronRight, Crown, Flag, Footprints, Hand, Home, Landmark, Loader2, MapPin, Maximize2, MessageCircle, Minimize2, Pause, ScrollText,
@@ -87,15 +87,9 @@ function VisitaRegaloYBanquete({ personajeId }: { personajeId: number }) {
 }
 import { OBRAS, type ObrasEstado } from "@shared/obras";
 import { ConIcono, Ico } from "./iconos";
+import { CiudadCtx } from "./ciudad-ctx";
 
-/** La ciudad que corre y lo último que dijo el servidor de ella (con cómo cambiarlo). */
-export const CiudadCtx = createContext<{
-  city: CiudadWorld | null;
-  estado: CiudadEstado | null;
-  setEstado?: (e: CiudadEstado) => void;
-  /** Entrar a la casa por dentro (la tuya, o la de un vecino con su personajeId). */
-  entrarACasa?: (o?: { personajeId?: number; remodelar?: boolean }) => void;
-}>({ city: null, estado: null });
+export { CiudadCtx };
 
 function Boton({ label, onClick, children, testid, active, className = "flex" }: { label: string; onClick: () => void; children: React.ReactNode; testid?: string; active?: boolean; className?: string }) {
   const { city } = useContext(CiudadCtx);

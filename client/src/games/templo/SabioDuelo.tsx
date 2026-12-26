@@ -6,16 +6,18 @@
  * respuesta antes de tiempo (tampoco la del rival de la computadora: la decide el servidor).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Search, Swords } from "lucide-react";
+import { Check, Loader2, Search } from "lucide-react";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import {
   DUELO_RONDAS, DUELO_SEGUNDOS, DUELOS_DIA, DUELOS_MANTO, GOZO_DUELO, GOZO_PRACTICA_DUELO, VERSO_DUELO, type DueloVista, type DuelosEstado,
 } from "@shared/sabio";
-import { ICONO_CAMINO } from "./barrio-chat";
-import { LETRAS, Presentador, RELACION, Reloj, miles, pedir, primerNombre } from "./sabio-comun";
+import {
+  CaraSabio, Esperando, Explica, Opciones, Pregunta, Presentador, Puesto, RELACION, Reloj, Saluda, VersoSabio, miles, pedir, pinturaSabio, primerNombre, sinRobot,
+} from "./sabio-comun";
 import { sabioRed } from "./sabio-red";
 import { sonido } from "./sabio-sonido";
 import { Ico } from "./iconos";
+import type { Estudio } from "./estudio/estudio";
 
 /** Cómo juega el rival de la computadora en el duelo, por nivel (shared/sabio.ts, BOT_SABIO). */
 const COMO_JUEGA: Record<NivelBot, string> = {
@@ -39,7 +41,6 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [buscando, setBuscando] = useState(false);
-  const [practica, setPractica] = useState(false);
   const entrar = useRef(onEntrar);
   entrar.current = onEntrar;
 
@@ -128,152 +129,111 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
   }
 
   const quedan = e ? Math.max(0, DUELOS_DIA - e.hoy) : 0;
-  return (
-    <div className="mx-auto max-w-2xl space-y-3 pt-2" data-testid="sabio-duelos">
-      <p className="sabio-titulo text-center font-serif text-2xl font-black">⚔️ Duelo de sabios</p>
-      <Presentador dice={`Dos sabios, las mismas ${DUELO_RONDAS} preguntas a la vez. Acertar vale 100 puntos, y hasta 100 más si respondes rápido. ¿A quién retas?`} />
-      {!e ? (
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-8 w-8 animate-spin text-amber-300" />
-        </div>
+  // si hay alguien conocido en línea va primero; si no, la práctica
+  const enLinea = e && (
+    <>
+      <h3 className="sb-rotulo">Tus amigos y vecinos en línea</h3>
+      {e.rivales.length === 0 ? (
+        <p className="sb-caja sb-nota" data-testid="sabio-rivales-vacio">
+          Ahora ninguno de tus amigos ni vecinos está en línea (o están jugando). Busca a alguien con el botón de arriba, o practica contra la computadora.
+        </p>
       ) : (
-        <>
-          <div className="grid grid-cols-3 gap-2 text-center" data-testid="sabio-duelos-yo">
-            <div className="rounded-xl bg-white/10 px-2 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">Hoy</p>
-              <p className="text-sm font-black">
-                {e.hoy} de {DUELOS_DIA}
-              </p>
-            </div>
-            <div className="rounded-xl bg-white/10 px-2 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">Ganados</p>
-              <p className="text-sm font-black">{e.ganados}</p>
-            </div>
-            <div className="rounded-xl bg-white/10 px-2 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">Jugados</p>
-              <p className="text-sm font-black">{e.jugados}</p>
-            </div>
-          </div>
-          {e.ganados < DUELOS_MANTO && <p className="text-center text-[11px] text-amber-100/70">Gana {DUELOS_MANTO - e.ganados} duelos más para el manto azul de los vencedores.</p>}
-          {buscando ? (
-            <div className="flex items-center gap-2 rounded-2xl bg-sky-950/60 p-3 text-[13px]" data-testid="sabio-duelo-buscando">
-              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-sky-300" />
-              <p className="min-w-0 flex-1">Buscando a alguien que también quiera un duelo…</p>
-              <button type="button" className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold hover:bg-white/20" onClick={() => void dejarDeBuscar()} data-testid="sabio-duelo-dejar">
-                Dejar de buscar
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="sabio-boton flex w-full items-center justify-center gap-2" disabled={ocupado || quedan <= 0} onClick={() => void buscar()} data-testid="sabio-duelo-buscar">
-              <Search className="h-4 w-4" /> {quedan > 0 ? "Buscar a alguien para un duelo" : "Mañana hay más duelos"}
-            </button>
-          )}
-          <div className="space-y-2 rounded-2xl bg-sky-950/60 p-2" data-testid="sabio-duelo-practica">
-            <button
-              type="button"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20"
-              aria-expanded={practica}
-              onClick={() => setPractica((x) => !x)}
-              data-testid="sabio-duelo-practicar"
-            >
-              🤖 Practicar contra la computadora
-            </button>
-            {practica && (
-              <>
-                <div className="grid grid-cols-3 gap-1.5">
+        <ul className="sb-filas" data-testid="sabio-rivales">
+          {e.rivales.map((a) => (
+            <li key={a.personajeId} className="sb-fila">
+              <CaraSabio nombre={a.nombre} camino={a.camino} />
+              <div><p translate="no">{a.nombre}</p><small>{RELACION[a.relacion]} · {a.donde}</small></div>
+              <button type="button" className="sb-boton chico" disabled={ocupado || quedan <= 0} onClick={() => void retar(a.personajeId)} data-testid={`sabio-retar-${a.personajeId}`}>Retar</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+  return (
+    <div className="sb-panel pagina" data-testid="sabio-duelos">
+      <div className="sb-mesa columnas">
+        <div className="sb-columna">
+          <Saluda dice={`Dos sabios, las mismas ${DUELO_RONDAS} preguntas a la vez. Acertar vale 100 puntos, y hasta 100 más si respondes rápido. ¿A quién retas?`} />
+          {!e && !aviso && <Esperando />}
+          {e && (
+            <>
+              {buscando ? (
+                <div className="sb-consejo" data-testid="sabio-duelo-buscando">
+                  <Loader2 className="ml-1 h-7 w-7 shrink-0 animate-spin" aria-hidden="true" />
+                  <p>Buscando a alguien que también quiera un duelo…</p>
+                  <button type="button" className="sb-boton suave chico" onClick={() => void dejarDeBuscar()} data-testid="sabio-duelo-dejar">Dejar de buscar</button>
+                </div>
+              ) : (
+                <button type="button" className="sb-boton grande" disabled={ocupado || quedan <= 0} onClick={() => void buscar()} data-testid="sabio-duelo-buscar">
+                  <Search aria-hidden="true" /> {quedan > 0 ? "Buscar rival" : "Mañana hay más duelos"}
+                </button>
+              )}
+              {aviso && <p className="sb-error" data-testid="sabio-duelos-aviso">{aviso}</p>}
+              {e.rivales.length > 0 && enLinea}
+              <div className="sb-caja sb-columna" data-testid="sabio-duelo-practica">
+                <h3 className="sb-rotulo mt-0" data-testid="sabio-duelo-practicar">Practicar contra la computadora</h3>
+                <div className="sb-niveles">
                   {NIVELES.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      disabled={ocupado}
-                      onClick={() => void practicar(n)}
-                      className="rounded-xl bg-white/10 px-1.5 py-2 text-center text-[12.5px] font-black hover:bg-white/20 disabled:opacity-50"
-                      aria-label={`Practicar contra la computadora, nivel ${NIVELES_BOT[n].nombre.toLowerCase()}`}
-                      data-testid={`sabio-duelo-bot-${n}`}
-                    >
-                      <span className="block text-lg leading-none" aria-hidden="true">
-                        <Ico e={NIVELES_BOT[n].icono} />
-                      </span>
-                      <span className="mt-1 block">{NIVELES_BOT[n].nombre}</span>
-                      <span className="mt-0.5 block text-[10.5px] font-semibold leading-tight text-sky-100/75">{COMO_JUEGA[n]}</span>
+                    <button key={n} type="button" disabled={ocupado} onClick={() => void practicar(n)} aria-label={`Practicar contra la computadora, nivel ${NIVELES_BOT[n].nombre.toLowerCase()}`} data-testid={`sabio-duelo-bot-${n}`}>
+                      <span aria-hidden="true"><Ico e={NIVELES_BOT[n].icono} /></span>
+                      <span>{NIVELES_BOT[n].nombre}</span>
+                      <small>{COMO_JUEGA[n]}</small>
                     </button>
                   ))}
                 </div>
-                <p className="text-center text-[11px] leading-snug text-sky-100/80">
+                <p className="sb-nota">
                   Es de práctica: +{GOZO_PRACTICA_DUELO.gana} de gozo si ganas, +{GOZO_PRACTICA_DUELO.empate} si empatan y +{GOZO_PRACTICA_DUELO.pierde} por jugar. No gasta tus duelos del día ni cuenta para el manto ni para la tabla.
                 </p>
-              </>
-            )}
-          </div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">Retar a un amigo o vecino en línea</p>
-          {e.rivales.length === 0 ? (
-            <p className="rounded-xl bg-white/5 p-3 text-center text-[12px] text-amber-100/75" data-testid="sabio-rivales-vacio">
-              Ahora ninguno de tus amigos ni vecinos está en la ciudad (o están jugando). Busca a alguien con el botón de arriba, o practica contra la computadora.
-            </p>
-          ) : (
-            <ul className="space-y-1.5" data-testid="sabio-rivales">
-              {e.rivales.map((a) => (
-                <li key={a.personajeId} className="flex items-center gap-2 rounded-xl bg-black/30 p-2">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-lg" aria-hidden="true">
-                    {ICONO_CAMINO[a.camino]}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-black">{a.nombre}</span>
-                    <span className="block truncate text-[11px] text-amber-100/70">
-                      {RELACION[a.relacion]} · {a.donde}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={ocupado || quedan <= 0}
-                    onClick={() => void retar(a.personajeId)}
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-[11px] font-black text-amber-950 disabled:opacity-50"
-                    data-testid={`sabio-retar-${a.personajeId}`}
-                  >
-                    <Swords className="h-3.5 w-3.5" /> Retar
-                  </button>
-                </li>
-              ))}
-            </ul>
+              </div>
+              {!e.rivales.length && enLinea}
+            </>
           )}
-          {aviso && <p className="rounded-xl bg-red-950/70 px-3 py-2 text-center text-xs" data-testid="sabio-duelos-aviso">{aviso}</p>}
-          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">Duelos ganados esta semana</p>
-          {e.tabla.length === 0 ? (
-            <p className="rounded-2xl bg-black/30 py-3 text-center text-xs text-amber-100/70">Esta semana nadie ha ganado un duelo todavía. ¡Sé el primero!</p>
-          ) : (
-            <ol className="divide-y divide-white/10 rounded-2xl bg-black/30" data-testid="sabio-duelos-tabla">
-              {e.tabla.map((f) => (
-                <li key={`${f.puesto}-${f.nombre}`} className={`flex items-center gap-2 px-3 py-2 text-[13px] ${f.esYo ? "bg-amber-400/20" : ""}`}>
-                  <span className="w-6 text-center font-black">{f.puesto <= 3 ? ["🥇", "🥈", "🥉"][f.puesto - 1] : f.puesto}</span>
-                  <span className="min-w-0 flex-1 truncate font-bold">
-                    {f.nombre}
-                    {f.esYo ? " (tú)" : ""}
-                  </span>
-                  <span className="text-[11px] text-amber-200/70">de {f.jugados}</span>
-                  <span className="w-10 text-right font-black tabular-nums">{f.ganados} ⚔️</span>
-                </li>
-              ))}
-            </ol>
+        </div>
+        <div className="sb-columna">
+          {e && (
+            <>
+              <div className="sb-datos tres" data-testid="sabio-duelos-yo">
+                <div className="sb-dato"><small>Hoy</small><p>{e.hoy} de {DUELOS_DIA}</p></div>
+                <div className="sb-dato"><small>Ganados</small><p>{e.ganados}</p></div>
+                <div className="sb-dato"><small>Jugados</small><p>{e.jugados}</p></div>
+              </div>
+              {e.ganados < DUELOS_MANTO && (
+                <div className="sb-gana">
+                  <img src={pinturaSabio("tj-manto-vencedores")} alt="" width={62} height={62} />
+                  <p>Gana {DUELOS_MANTO - e.ganados} duelos más para el manto azul de los vencedores.</p>
+                </div>
+              )}
+              <h3 className="sb-rotulo">Duelos ganados esta semana</h3>
+              {e.tabla.length === 0 ? (
+                <p className="sb-caja sb-nota">Esta semana nadie ha ganado un duelo todavía. ¡Sé el primero!</p>
+              ) : (
+                <ol className="sb-filas" data-testid="sabio-duelos-tabla">
+                  {e.tabla.map((f) => (
+                    <li key={`${f.puesto}-${f.nombre}`} className="sb-fila" data-yo={f.esYo || undefined}>
+                      <Puesto p={f.puesto} />
+                      <CaraSabio nombre={f.nombre} tam={36} />
+                      <div><p><span translate="no">{f.nombre}</span>{f.esYo ? " (tú)" : ""}</p><small>de {f.jugados} jugados</small></div>
+                      <strong>{f.ganados}</strong>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              <section className="sb-regla" data-testid="sabio-duelos-reglas">
+                <h3 className="font-serif">Cómo es un duelo</h3>
+                <p>{DUELO_RONDAS} preguntas, de la grada 1 a la 10, las mismas para los dos y a la vez. Tienes {DUELO_SEGUNDOS} segundos en cada una.</p>
+                <p>Si aciertas: 100 puntos y hasta 100 más por la rapidez. Al cerrar cada ronda ves lo que respondió el otro.</p>
+                <p>Al terminar: +{GOZO_DUELO.gana} de gozo si ganas, +{GOZO_DUELO.empate} si empatan y +{GOZO_DUELO.pierde} por jugar (dentro del tope de gozo del concurso). Quien deja el duelo lo pierde.</p>
+                <p>{DUELOS_DIA} duelos por día. Las preguntas no se te repiten con las del atril.</p>
+                <p>Contra la computadora practicas cuando quieras, aunque no haya nadie en línea: el rival contesta con su propio tiempo y no siempre acierta. Hasta +{GOZO_PRACTICA_DUELO.gana} de gozo.</p>
+              </section>
+            </>
           )}
-          <div className="space-y-1 rounded-2xl bg-black/30 p-3 text-[12px] leading-snug" data-testid="sabio-duelos-reglas">
-            <p>• {DUELO_RONDAS} preguntas, de la grada 1 a la 10, las mismas para los dos y a la vez. Tienes {DUELO_SEGUNDOS} segundos en cada una.</p>
-            <p>• Si aciertas: 100 puntos y hasta 100 más por la rapidez. Al cerrar cada ronda ves lo que respondió el otro.</p>
-            <p>
-              • Al terminar: +{GOZO_DUELO.gana} de gozo si ganas, +{GOZO_DUELO.empate} si empatan y +{GOZO_DUELO.pierde} por jugar (dentro del tope de gozo del concurso). Quien deja el duelo lo pierde.
-            </p>
-            <p>• {DUELOS_DIA} duelos por día. Las preguntas no se te repiten con las del atril.</p>
-            <p>
-              • 🤖 Contra la computadora practicas cuando quieras, aunque no haya nadie en línea: el rival contesta con su propio tiempo y no siempre acierta. Hasta +{GOZO_PRACTICA_DUELO.gana} de gozo.
-            </p>
-          </div>
-        </>
-      )}
-      <p className="text-center font-serif text-[12px] italic text-amber-100/70">
-        «{VERSO_DUELO.text}» <span className="not-italic font-semibold text-amber-300">{VERSO_DUELO.ref}</span>
-      </p>
-      <button type="button" className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20" onClick={onVolver} data-testid="sabio-duelos-volver">
-        Volver a la casa de la sabiduría
-      </button>
+          {!e && aviso && <p className="sb-error" data-testid="sabio-duelos-aviso">{aviso}</p>}
+          <VersoSabio v={VERSO_DUELO} />
+          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="sabio-duelos-volver">Volver a la casa de la sabiduría</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -281,7 +241,7 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
 // ================================================================ el duelo
 const TERMINADOS = new Set(["terminado", "rechazado", "vencido", "cancelado"]);
 
-export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () => void; onCambiar: (id: number) => void }) {
+export function DueloView({ id, onSalir, onCambiar, estudio }: { id: number; onSalir: () => void; onCambiar: (id: number) => void; estudio: Estudio | null }) {
   const [d, setD] = useState<DueloVista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restan, setRestan] = useState(0);
@@ -299,8 +259,12 @@ export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () 
   const aplicar = useCallback((x: DueloVista) => {
     setD(x);
     termino.current = TERMINADOS.has(x.estado);
-    if (x.pregunta) finPregunta.current = Date.now() + x.pregunta.restantes * 1000;
+    if (x.pregunta) {
+      finPregunta.current = Date.now() + x.pregunta.restantes * 1000;
+      setRestan(Math.max(0, Math.ceil(x.pregunta.restantes)));
+    }
     finEspera.current = Date.now() + x.espera * 1000;
+    setEspera(Math.max(0, Math.ceil(x.espera)));
     // los sonidos: la primera pregunta, cada ronda cerrada (si acerté o no) y el final
     const k = x.revelado ? `r${x.revelado.n}` : x.pregunta ? `p${x.pregunta.n}` : x.estado;
     if (k !== clave.current) {
@@ -390,25 +354,49 @@ export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () 
     } else setAviso(r.data?.message || "No se pudo pedir la revancha.");
   }
 
-  if (error)
+  // el estudio: los dos frente a frente mientras se responde, y Etán al cerrar cada ronda
+  const momento = !d
+    ? null
+    : d.fin
+      ? "fin"
+      : d.estado !== "jugando"
+        ? "espera"
+        : d.pregunta
+          ? `p${d.pregunta.n}`
+          : d.revelado
+            ? `r${d.revelado.n}`
+            : "prepara";
+  useEffect(() => {
+    if (!estudio || !d || !momento) return;
+    if (d.fin) {
+      estudio.setFase(d.fin.gane ? "gano" : "duelo");
+      estudio.mostrarMensaje(tituloDuelo(d), `${miles(d.yo.puntos)} – ${miles(d.rival.puntos)}`);
+    } else if (momento === "espera") {
+      estudio.setFase("duelo");
+      estudio.mostrarMensaje("Duelo de sabios");
+    } else if (momento === "prepara") {
+      estudio.setFase("duelo");
+      estudio.mostrarMensaje("¡Prepárense!");
+    } else {
+      const rv = d.pregunta ? null : d.revelado;
+      estudio.setFase(!rv ? "duelo" : rv.mia === rv.correcta ? "bien" : "mal");
+      estudio.sinLetrero();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudio, momento]);
+
+  if (error || !d)
     return (
-      <div className="mx-auto max-w-md space-y-3 pt-8 text-center" data-testid="sabio-duelo">
-        <p className="rounded-xl bg-white/5 p-4 text-sm">{error}</p>
-        <button type="button" className="sabio-boton w-full" onClick={onSalir} data-testid="sabio-duelo-volver">
-          Volver a la sala de los duelos
-        </button>
-      </div>
-    );
-  if (!d)
-    return (
-      <div className="flex h-full items-center justify-center" data-testid="sabio-duelo">
-        <Loader2 className="h-8 w-8 animate-spin text-amber-300" />
+      <div className="sb-panel pagina" data-testid="sabio-duelo">
+        <div className="sb-mesa">
+          {error ? <p className="sb-error">{error}</p> : <Esperando />}
+          {error && <button type="button" className="sb-boton" onClick={onSalir} data-testid="sabio-duelo-volver">Volver a la sala de los duelos</button>}
+        </div>
       </div>
     );
 
-  // el rival de la computadora siempre se ve como tal: su nombre lleva 🤖
-  const rival = d.bot ? d.rival.nombre : primerNombre(d.rival.nombre);
-  const iconoRival = d.bot ? NIVELES_BOT[d.bot].icono : ICONO_CAMINO[d.rival.camino];
+  // el rival de la computadora siempre se ve como tal: su retrato pintado y «computadora» debajo del nombre
+  const rival = d.bot ? sinRobot(d.rival.nombre) : primerNombre(d.rival.nombre);
   // el reto que mandé: esperando que acepte
   if (d.estado === "invitado" || d.estado === "rechazado" || d.estado === "vencido" || d.estado === "cancelado") {
     const texto =
@@ -420,29 +408,21 @@ export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () 
             ? `${d.rival.nombre} no alcanzó a aceptar el reto.`
             : "El duelo se canceló.";
     return (
-      <div className="mx-auto max-w-md space-y-3 pt-4" data-testid="sabio-duelo">
-        <p className="sabio-titulo text-center font-serif text-2xl font-black">⚔️ Duelo de sabios</p>
-        <Presentador dice={texto} />
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-black/30 p-4" data-testid="sabio-duelo-espera">
-          <span className="text-3xl" aria-hidden="true">
-            {ICONO_CAMINO[d.yo.camino]}
-          </span>
-          <span className="font-serif text-xl font-black text-amber-300">vs</span>
-          <span className="text-3xl" aria-hidden="true">
-            {ICONO_CAMINO[d.rival.camino]}
-          </span>
-          {d.estado === "invitado" && <Loader2 className="h-5 w-5 animate-spin text-amber-300" />}
+      <section className="sb-panel" data-testid="sabio-duelo">
+        <div className="sb-mesa">
+          <Presentador dice={texto} />
+          <div className="sb-frente" data-testid="sabio-duelo-espera">
+            <span><CaraSabio nombre={d.yo.nombre} camino={d.yo.camino} tam={84} /><b>Tú</b></span>
+            <i className="font-serif">vs</i>
+            <span data-espera={d.estado === "invitado" || undefined}><CaraSabio nombre={d.rival.nombre} camino={d.rival.camino} tam={84} /><b translate="no">{d.rival.nombre}</b></span>
+          </div>
+          {d.estado === "invitado" ? (
+            <button type="button" className="sb-boton suave" onClick={() => void dejar()} data-testid="sabio-duelo-cancelar">Cancelar el reto</button>
+          ) : (
+            <button type="button" className="sb-boton" onClick={onSalir} data-testid="sabio-duelo-volver">Volver a la sala de los duelos</button>
+          )}
         </div>
-        {d.estado === "invitado" ? (
-          <button type="button" className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20" onClick={() => void dejar()} data-testid="sabio-duelo-cancelar">
-            Cancelar el reto
-          </button>
-        ) : (
-          <button type="button" className="sabio-boton w-full" onClick={onSalir} data-testid="sabio-duelo-volver">
-            Volver a la sala de los duelos
-          </button>
-        )}
-      </div>
+      </section>
     );
   }
 
@@ -450,16 +430,18 @@ export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () 
   const rv = d.revelado;
   const fin = d.fin;
   const terminado = d.estado === "terminado";
+  const ver = q ?? rv;
+  const cierre = q ? null : rv;
   const dice = terminado
     ? fin?.abandono
       ? fin.meFui
         ? "Dejaste el duelo… ¡la próxima vez será!"
-        : `${d.rival.nombre} dejó el duelo. ¡Ganas tú!`
+        : `${rival} dejó el duelo. ¡Ganas tú!`
       : fin?.gane
         ? "¡Ganaste el duelo de sabios!"
         : fin?.empate
           ? "¡Empate! Los dos supieron lo mismo."
-          : `${d.rival.nombre} ganó el duelo esta vez.`
+          : `${rival} ganó el duelo esta vez.`
     : q
       ? d.miRespuesta
         ? d.rival.respondio
@@ -472,162 +454,102 @@ export function DueloView({ id, onSalir, onCambiar }: { id: number; onSalir: () 
           : rv.mia
             ? "Esa no era…"
             : "Se acabó el tiempo…"
-        : `¡Prepárense! La primera pregunta en ${espera}…`;
+        : "¡Prepárense!";
   return (
-    <div className="mx-auto max-w-2xl space-y-2.5 pt-2" data-testid="sabio-duelo">
-      {/* el marcador */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2" data-testid="sabio-duelo-marcador">
-        <Lado nombre="Tú" detalle={d.yo.nombre} icono={ICONO_CAMINO[d.yo.camino]} puntos={d.yo.puntos} listo={!!q && d.yo.respondio} />
-        <div className="text-center">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-200/70">Ronda</p>
-          <p className="font-serif text-lg font-black text-amber-200" data-testid="sabio-duelo-ronda">
-            {Math.max(1, d.ronda)}/{DUELO_RONDAS}
-          </p>
+    <section className="sb-panel" data-testid="sabio-duelo">
+      <div className="sb-mesa">
+        <Presentador dice={dice} />
+        <div className="sb-marcador" data-testid="sabio-duelo-marcador">
+          <Uno nombre="Tú" cara={d.yo.nombre} camino={d.yo.camino} puntos={d.yo.puntos} listo={!!q && d.yo.respondio} />
+          <div>
+            {q && !terminado && <Reloj restan={restan} total={q.segundos} />}
+            <p data-testid="sabio-duelo-ronda">{(!q || terminado) && <small>Ronda</small>}{Math.max(1, d.ronda)} de {DUELO_RONDAS}</p>
+          </div>
+          <Uno nombre={rival} cara={d.rival.nombre} camino={d.bot ? undefined : d.rival.camino} puntos={d.rival.puntos} listo={!!q && d.rival.respondio} derecha />
         </div>
-        <Lado
-          nombre={rival}
-          detalle={d.bot ? `${d.rival.nombre} · computadora, nivel ${NIVELES_BOT[d.bot].nombre.toLowerCase()}` : d.rival.nombre}
-          icono={iconoRival}
-          puntos={d.rival.puntos}
-          listo={!!q && d.rival.respondio}
-          derecha
-        />
-      </div>
-      {d.bot && (
-        <p className="text-center text-[11px] font-bold text-sky-100/85" data-testid="sabio-duelo-de-practica">
-          🤖 Práctica contra la computadora · <Ico e={NIVELES_BOT[d.bot].icono} /> {NIVELES_BOT[d.bot].nombre}
-        </p>
-      )}
-      <Presentador dice={dice} />
-      {q && !terminado && (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="sabio-pregunta min-w-0 flex-1 rounded-2xl px-3 py-3 text-center font-serif text-[15px] font-semibold leading-snug" data-testid="sabio-duelo-pregunta">
-              {q.texto}
-            </div>
-            <Reloj restan={restan} total={q.segundos} />
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {q.opciones.map((o, i) => {
-              const mia = d.miRespuesta === o;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={!!d.miRespuesta || enviando || restan <= 0}
-                  onClick={() => void responder(o)}
-                  className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left text-[14px] font-semibold transition ${mia ? "sabio-op-fija" : d.miRespuesta ? "sabio-op opacity-60" : "sabio-op"}`}
-                  data-testid={`sabio-duelo-opcion-${i}`}
-                >
-                  <span className={`font-black ${mia ? "" : "text-amber-300"}`}>{LETRAS[i]}:</span>
-                  <span className="min-w-0 flex-1">{o}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {!q && rv && (
-        <>
-          <div className="sabio-pregunta rounded-2xl px-3 py-3 text-center font-serif text-[15px] font-semibold leading-snug" data-testid="sabio-duelo-revelado">
-            {rv.texto}
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {rv.opciones.map((o, i) => {
-              const buena = o === rv.correcta;
-              const clase = buena ? "sabio-op-bien" : o === rv.mia ? "sabio-op-mal" : "sabio-op opacity-60";
-              return (
-                <div key={i} className={`flex min-h-[40px] items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] font-semibold ${clase}`}>
-                  <span className="font-black">{LETRAS[i]}:</span>
-                  <span className="min-w-0 flex-1">{o}</span>
-                  {o === rv.mia && <span className="rounded-full bg-black/25 px-1.5 text-[10px] font-black">Tú</span>}
-                  {o === rv.suya && <span className="max-w-[5.5rem] truncate rounded-full bg-sky-900/70 px-1.5 text-[10px] font-black text-sky-100">{rival}</span>}
+        {!q && !rv && !terminado && <p className="sb-saluda font-serif">La primera pregunta en {espera}…</p>}
+        {d.bot && !q && !rv && <p className="sb-nota" data-testid="sabio-duelo-de-practica">Práctica contra la computadora · {NIVELES_BOT[d.bot].nombre}</p>}
+        {/* la misma pregunta mientras se responde y al cerrar la ronda: solo cambia cómo se ve cada tabla */}
+        {!terminado && ver && (
+          <>
+            <Pregunta texto={ver.texto} testid={q ? "sabio-duelo-pregunta" : "sabio-duelo-revelado"} />
+            <Opciones
+              opciones={ver.opciones}
+              estado={(o) => (cierre ? (o === cierre.correcta ? "bien" : o === cierre.mia ? "mal" : "tenue") : d.miRespuesta === o ? "fija" : d.miRespuesta ? "tenue" : undefined)}
+              nota={(o) =>
+                cierre && (
+                  <>
+                    {o === cierre.mia && <small>Tú</small>}
+                    {o === cierre.suya && <small translate="no">{rival}</small>}
+                  </>
+                )
+              }
+              elegir={(o) => void responder(o)}
+              cerradas={!q || !!d.miRespuesta || enviando || restan <= 0}
+              testid="sabio-duelo-opcion"
+            />
+            {cierre && (
+              <>
+                <div className="sb-par" data-testid="sabio-duelo-puntos-ronda">
+                  <p className="sb-suma" data-bien={!!cierre.misPuntos || undefined}>Tú: {cierre.misPuntos ? `+${cierre.misPuntos}` : cierre.mia ? "no era" : "sin responder"}</p>
+                  <p className="sb-suma" data-bien={!!cierre.susPuntos || undefined}>{rival}: {cierre.susPuntos ? `+${cierre.susPuntos}` : cierre.suya ? "no era" : "sin responder"}</p>
                 </div>
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-center text-[12px] font-bold" data-testid="sabio-duelo-puntos-ronda">
-            <p className={`rounded-xl py-1.5 ${rv.misPuntos ? "bg-emerald-900/50" : "bg-white/5"}`}>
-              Tú: {rv.misPuntos ? `+${rv.misPuntos}` : rv.mia ? "no era" : "sin responder"}
-            </p>
-            <p className={`rounded-xl py-1.5 ${rv.susPuntos ? "bg-emerald-900/50" : "bg-white/5"}`}>
-              {rival}: {rv.susPuntos ? `+${rv.susPuntos}` : rv.suya ? "no era" : "sin responder"}
-            </p>
-          </div>
-          <p className="rounded-2xl bg-black/30 p-3 text-[12.5px] leading-snug">
-            {rv.explica} <span className="font-semibold text-amber-300">({rv.ref})</span>
-          </p>
-          {!terminado && (
-            <p className="text-center text-[12px] font-bold text-amber-200/90" data-testid="sabio-duelo-siguiente">
-              {rv.n >= DUELO_RONDAS ? `El resultado en ${espera}…` : `La ronda ${rv.n + 1} empieza en ${espera}…`}
-            </p>
-          )}
-        </>
-      )}
-      {terminado && fin && (
-        <div className={`space-y-2 rounded-2xl p-4 text-center ${fin.gane ? "bg-amber-400/20" : "bg-white/5"}`} data-testid="sabio-duelo-fin">
-          <p className={`font-serif text-2xl font-black ${fin.gane ? "sabio-titulo" : ""}`}>{fin.gane ? "¡Ganaste!" : fin.empate ? "¡Empate!" : fin.meFui ? "Dejaste el duelo" : `Ganó ${rival}`}</p>
-          <p className="text-sm font-bold">
-            {miles(d.yo.puntos)} – {miles(d.rival.puntos)}
-          </p>
-          <p className="text-sm">
-            <Ico e="✨" /> +{fin.gozo} de gozo{d.bot ? " · de práctica" : ""}
-          </p>
-          {fin.premio && (
-            <p className="rounded-xl bg-amber-400/20 p-2 text-sm font-black" data-testid="sabio-duelo-premio">
-              ¡Ganaste el {fin.premio}! Ya está en el armario de tu casa.
-            </p>
-          )}
-          <p className="font-serif text-[12px] italic text-amber-100/80">
-            «{VERSO_DUELO.text}» <span className="not-italic font-semibold text-amber-300">{VERSO_DUELO.ref}</span>
-          </p>
-          <div className="grid gap-2 pt-1">
-            {d.bot ? (
-              <button type="button" className="sabio-boton w-full" onClick={() => void revancha()} data-testid="sabio-duelo-otra-practica">
-                🤖 Otra práctica · <Ico e={NIVELES_BOT[d.bot].icono} /> {NIVELES_BOT[d.bot].nombre}
-              </button>
-            ) : (
-              !fin.meFui && (
-                <button type="button" className="sabio-boton w-full" onClick={() => void revancha()} data-testid="sabio-duelo-revancha">
-                  ⚔️ Pedir la revancha a {rival}
-                </button>
-              )
+                <Explica bien={cierre.mia === cierre.correcta} texto={cierre.explica} cita={cierre.ref} />
+                <p className="sb-nota" data-testid="sabio-duelo-siguiente">{cierre.n >= DUELO_RONDAS ? `El resultado en ${espera}…` : `La ronda ${cierre.n + 1} empieza en ${espera}…`}</p>
+              </>
             )}
-            <button type="button" className="w-full rounded-xl bg-white/10 py-2.5 text-sm font-bold hover:bg-white/20" onClick={onSalir} data-testid="sabio-duelo-volver">
-              Volver a la sala de los duelos
-            </button>
+          </>
+        )}
+        {terminado && fin && (
+          <div className="sb-columna" data-testid="sabio-duelo-fin">
+            <div className="sb-hoja sb-premio">
+              <p>{tituloDuelo(d)}</p>
+              <strong className="font-serif">{miles(d.yo.puntos)} – {miles(d.rival.puntos)}</strong>
+              {fin.gozo > 0 && <p><Ico e="✨" /> +{fin.gozo} de gozo{d.bot ? " · de práctica" : ""}</p>}
+            </div>
+            {fin.premio && (
+              <div className="sb-gana" data-testid="sabio-duelo-premio">
+                <img src={pinturaSabio("tj-manto-vencedores")} alt="" width={62} height={62} />
+                <p>¡Ganaste el {fin.premio}! Ya está en el armario de tu casa.</p>
+              </div>
+            )}
+            <VersoSabio v={VERSO_DUELO} />
+            {d.bot ? (
+              <button type="button" className="sb-boton" onClick={() => void revancha()} data-testid="sabio-duelo-otra-practica">Otra práctica · {NIVELES_BOT[d.bot].nombre}</button>
+            ) : (
+              !fin.meFui && <button type="button" className="sb-boton" onClick={() => void revancha()} data-testid="sabio-duelo-revancha">Pedir la revancha a {rival}</button>
+            )}
+            <button type="button" className="sb-boton suave" onClick={onSalir} data-testid="sabio-duelo-volver">Volver a la sala de los duelos</button>
           </div>
-        </div>
-      )}
-      {aviso && <p className="rounded-xl bg-red-950/70 px-3 py-2 text-center text-xs">{aviso}</p>}
-      {!terminado &&
-        (salir ? (
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-2 text-xs">
-            <p className="col-span-2 text-center">{d.bot ? "Si sales ahora, la práctica termina sin gozo. ¿Seguro?" : "Si sales ahora, pierdes el duelo. ¿Seguro?"}</p>
-            <button type="button" className="rounded-xl bg-red-800/80 py-2 font-bold" onClick={() => void dejar()} data-testid="sabio-duelo-salir-si">
-              Sí, salgo
-            </button>
-            <button type="button" className="rounded-xl bg-white/10 py-2 font-bold" onClick={() => setSalir(false)}>
-              Sigo en el duelo
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="w-full rounded-xl bg-white/5 py-2 text-xs font-bold text-amber-100/80 hover:bg-white/10" onClick={() => setSalir(true)} data-testid="sabio-duelo-salir">
-            Salir del duelo
-          </button>
-        ))}
-    </div>
+        )}
+        {aviso && <p className="sb-error">{aviso}</p>}
+        {!terminado &&
+          (salir ? (
+            <div className="sb-par sb-caja">
+              <p>{d.bot ? "Si sales ahora, la práctica termina sin gozo. ¿Seguro?" : "Si sales ahora, pierdes el duelo. ¿Seguro?"}</p>
+              <button type="button" className="sb-boton rojo" onClick={() => void dejar()} data-testid="sabio-duelo-salir-si">Sí, salgo</button>
+              <button type="button" className="sb-boton suave" onClick={() => setSalir(false)}>Sigo en el duelo</button>
+            </div>
+          ) : (
+            <button type="button" className="sb-enlace" onClick={() => setSalir(true)} data-testid="sabio-duelo-salir">Salir del duelo</button>
+          ))}
+      </div>
+    </section>
   );
 }
 
-function Lado({ nombre, detalle, icono, puntos, listo, derecha }: { nombre: string; detalle: string; icono: string; puntos: number; listo: boolean; derecha?: boolean }) {
+const tituloDuelo = (d: DueloVista) => (d.fin?.gane ? "¡Ganaste!" : d.fin?.empate ? "¡Empate!" : d.fin?.meFui ? "Dejaste el duelo" : `Ganó ${d.bot ? sinRobot(d.rival.nombre) : primerNombre(d.rival.nombre)}`);
+
+/** Uno de los dos: su cara, su nombre, sus puntos y si ya respondió. */
+function Uno({ nombre, cara, camino, puntos, listo, derecha }: { nombre: string; cara: string; camino?: DueloVista["yo"]["camino"]; puntos: number; listo: boolean; derecha?: boolean }) {
   return (
-    <div className={`min-w-0 rounded-2xl bg-black/30 px-2.5 py-2 ${derecha ? "text-right" : ""}`} title={detalle}>
-      <p className={`flex items-center gap-1 truncate text-[12px] font-black ${derecha ? "justify-end" : ""}`}>
-        <span aria-hidden="true"><Ico e={icono} /></span> <span className="truncate">{nombre}</span>
-        {listo && <span className="text-emerald-300" aria-label="ya respondió">✓</span>}
-      </p>
-      <p className="font-serif text-xl font-black tabular-nums text-amber-200">{miles(puntos)}</p>
+    <div className="sb-uno" data-derecha={derecha || undefined} data-listo={listo || undefined} title={cara}>
+      <CaraSabio nombre={cara} camino={camino} tam={46} />
+      <div>
+        <p>{listo && <Check aria-label="ya respondió" />} {nombre === "Tú" ? "Tú" : <span translate="no">{nombre}</span>}</p>
+        <strong className="font-serif">{miles(puntos)}</strong>
+        {cara.includes("🤖") && <small>computadora</small>}
+      </div>
     </div>
   );
 }

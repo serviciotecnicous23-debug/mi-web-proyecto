@@ -55,6 +55,7 @@ export const TITULOS = {
   "/finanzas": conMarca("Finanzas"),
   "/sermones": conMarca("Sermones y prédicas"),
   "/grupos": conMarca("Grupos pequeños"),
+  "/amigos": conMarca("Amigos"),
   "/calendario": conMarca("Calendario"),
   "/certificados": conMarca("Mis certificados"),
   "/alianza": conMarca("Alianza para la Gran Comisión"),
