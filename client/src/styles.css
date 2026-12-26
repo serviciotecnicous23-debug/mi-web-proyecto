@@ -1876,6 +1876,11 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 @media (max-width: 1023.98px) {
   html.has-tabbar { --app-tabbar-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
   .tabbar {
+    --tb-fondo: rgba(255, 253, 249, 0.94);
+    --tb-texto: #6a5a4d;
+    --tb-vivo: #a83606;
+    --tb-pildora: #ffdcc4;
+    --tb-sombra: 0 -1px 0 rgba(70, 35, 10, 0.07), 0 -10px 28px rgba(70, 35, 10, 0.1);
     position: fixed;
     z-index: 46;
     left: 0;
@@ -1883,62 +1888,56 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     bottom: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     height: var(--app-tabbar-h);
-    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    background: rgba(9, 10, 18, 0.86);
-    border-top: 1px solid rgba(251, 146, 60, 0.18);
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+    padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+    background: var(--tb-fondo);
+    box-shadow: var(--tb-sombra);
     backdrop-filter: blur(18px) saturate(1.5);
   }
-  .tabbar::before {
-    content: "";
-    position: absolute;
-    left: 15%;
-    right: 15%;
-    top: -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.7), transparent);
+  .dark .tabbar, .tabbar-oscura .tabbar {
+    --tb-fondo: rgba(21, 20, 27, 0.94);
+    --tb-texto: #b9b0b3;
+    --tb-vivo: #ffb27a;
+    --tb-pildora: #4d2a14;
+    --tb-sombra: 0 -1px 0 rgba(255, 255, 255, 0.07), 0 -10px 30px rgba(0, 0, 0, 0.4);
   }
   .tabbar__item {
     position: relative;
     display: flex;
+    min-width: 0;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-height: 48px;
-    color: rgba(255, 237, 213, 0.62);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    color: var(--tb-texto);
+    font: 600 11.5px/14px var(--font-sans);
     text-decoration: none;
-    background: transparent;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.2s ease;
   }
-  .tabbar__icon { position: relative; display: grid; place-items: center; width: 44px; height: 28px; border-radius: 9999px; transition: background 0.25s ease, transform 0.15s ease; }
-  .tabbar__item:active .tabbar__icon { transform: scale(0.92); }
-  .tabbar__item--active { color: #fdba74; }
-  .tabbar__item--active .tabbar__icon {
-    color: #16060a;
-    background: linear-gradient(135deg, #fbbf24, #f97316 55%, #dc2626);
-    box-shadow: 0 0 18px rgba(249, 115, 22, 0.55);
-  }
-  .tabbar__item:focus-visible { outline: 2px solid #fb923c; outline-offset: -4px; border-radius: 12px; }
-  /* Puntito "en el aire" en Radio mientras la radio está abierta (RadioDock pone html.radio-alive). */
-  .tabbar__live {
-    display: none;
+  .tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabbar__icon { position: relative; isolation: isolate; display: grid; place-items: center; width: 54px; height: 30px; transition: transform 0.15s ease; }
+  .tabbar__icon > svg { width: 23px; height: 23px; stroke-width: 1.9; }
+  /* la parte donde se está: su píldora, el trazo más grueso y la letra más fuerte (nunca solo el color) */
+  .tabbar__icon::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 99px; background: var(--tb-pildora); opacity: 0; transform: scaleX(0.5); transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .tabbar__item:active .tabbar__icon { transform: scale(0.9); }
+  .tabbar__item[aria-current] { color: var(--tb-vivo); font-weight: 750; }
+  .tabbar__item[aria-current] .tabbar__icon::before { opacity: 1; transform: none; }
+  .tabbar__item[aria-current] .tabbar__icon > svg { stroke-width: 2.3; }
+  .tabbar__item:focus-visible { outline: 3px solid #ef7d25; outline-offset: -4px; border-radius: 16px; }
+  /* Puntito «en el aire» en Radio mientras la radio está abierta (RadioDock pone html.radio-alive), y el de «Más» con mensajes. */
+  .tabbar__live, .tabbar__punto {
     position: absolute;
     top: 1px;
-    right: 7px;
-    width: 8px;
-    height: 8px;
+    right: 11px;
+    width: 9px;
+    height: 9px;
     border-radius: 9999px;
-    background: #ef4444;
-    box-shadow: 0 0 0 2px rgba(9, 10, 18, 0.9), 0 0 10px rgba(239, 68, 68, 0.9);
-    animation: tabbar-live 1.6s ease-in-out infinite;
+    background: #dc2626;
+    box-shadow: 0 0 0 2px var(--tb-fondo);
   }
+  .tabbar__live { display: none; animation: tabbar-live 1.6s ease-in-out infinite; }
   html.radio-alive .tabbar__live { display: block; }
   @keyframes tabbar-live { 50% { opacity: 0.45; } }
 
@@ -1950,59 +1949,10 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 }
 @media (max-width: 1023.98px) and (prefers-reduced-motion: reduce) {
   .tabbar__live { animation: none; }
+  .tabbar__icon, .tabbar__icon::before { transition: none; }
 }
 
-/* ── Inicio "Hoy" (MemberToday) ─────────────────────────────────────────────── */
-.today-card {
-  position: relative;
-  padding: 16px;
-  border-radius: 20px;
-  background: hsl(var(--card) / 0.72);
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(12px);
-}
-.today-card--fire {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(hsl(var(--card) / 0.92), hsl(var(--card) / 0.92)) padding-box,
-    linear-gradient(135deg, rgba(251, 146, 60, 0.75), rgba(250, 204, 21, 0.35) 45%, rgba(220, 38, 38, 0.6)) border-box;
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22), 0 0 28px rgba(249, 115, 22, 0.14);
-}
-.today-flame {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 9999px;
-  color: #16060a;
-  background: linear-gradient(135deg, #fbbf24, #f97316 55%, #dc2626);
-  box-shadow: 0 0 18px rgba(249, 115, 22, 0.5);
-}
-.today-day {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  color: hsl(var(--muted-foreground));
-  background: hsl(var(--muted) / 0.6);
-}
-.today-day--on {
-  color: #16060a;
-  background: linear-gradient(135deg, #fbbf24, #f97316);
-}
-.today-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: hsl(var(--primary));
-}
+/* ── Las actividades de la portada de visita (PortadaVisita) ─────────────────── */
 .today-row {
   display: flex;
   align-items: center;
@@ -2024,27 +1974,7 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   letter-spacing: 0.08em;
   color: hsl(var(--primary));
 }
-.today-quick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 84px;
-  border-radius: 18px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  background: hsl(var(--card) / 0.72);
-  border: 1px solid hsl(var(--border));
-  transition: transform 0.15s ease, border-color 0.2s ease;
-}
-.today-quick svg { color: hsl(var(--primary)); }
-.today-quick:hover { border-color: hsl(var(--primary) / 0.6); }
-.today-quick:active { transform: scale(0.97); }
-.today-link:focus-visible, .today-row:focus-visible, .today-quick:focus-visible {
-  outline: 2px solid hsl(var(--primary));
-  outline-offset: 2px;
-}
+.today-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
 
 /* El cuaderno con el estilo de Notas de Apple (components/cuaderno): la letra del sistema y la hoja blanca, oscura en el
    tema oscuro. CSS normal, sin capa: en Tailwind 4 una utilidad del mismo elemento no la pisa. */

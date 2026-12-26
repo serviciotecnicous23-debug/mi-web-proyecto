@@ -46,7 +46,7 @@ const PARTE_DE_RUTA: Record<string, ParteWeb> = {
   perfil: "perfil", "ficha-ministerial": "perfil",
 };
 
-/** La parte de la web a la que pertenece una dirección. Los paneles y lo que no existe no se cuentan. */
+/** La parte de la web a la que pertenece una dirección. Los paneles, lo que no existe y «Más» (es el menú: se cuenta a donde lleva) no se cuentan. */
 export function parteDe(ruta: string): ParteWeb | null {
   const primera = ruta.split(/[?#]/)[0].replace(/^\/+/, "").split("/")[0].toLowerCase();
   return Object.prototype.hasOwnProperty.call(PARTE_DE_RUTA, primera) ? PARTE_DE_RUTA[primera] : null;

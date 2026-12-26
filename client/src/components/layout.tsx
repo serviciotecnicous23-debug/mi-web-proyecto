@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { useCorreoActivo } from "@/lib/correo";
-import { InstallAppButton } from "@/components/InstallAppButton";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
@@ -32,8 +31,7 @@ import {
   Home,
   Calendar,
   Video,
-  Church,
-  MapPin,
+  HouseHeart,
   FileText,
   Radio,
   Sparkles,
@@ -50,25 +48,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useState, useEffect, useRef, useCallback } from "react";
-import gsap from "gsap";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ROLES } from "@shared/roles";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { conMiIglesia } from "@/lib/secciones";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeProvider";
 import { SelectorIdioma } from "@/components/SelectorIdioma";
@@ -94,7 +79,7 @@ const publicDesktopNavItems: PublicDesktopNavItem[] = [
     title: "Ministerio",
     links: [
       { href: "/regiones", label: "Regiones", icon: Globe },
-      { href: "/iglesias", label: "Iglesias", icon: Church },
+      { href: "/iglesias", label: "Iglesias", icon: HouseHeart },
       { href: "/historia", label: "Historia", icon: BookOpen },
       { href: "/equipo", label: "Equipo", icon: Users },
     ],
@@ -169,7 +154,7 @@ const memberDesktopNavGroups: DesktopNavGroupData[] = [
     title: "Ministerio",
     links: [
       { href: "/regiones", label: "Regiones", icon: Globe },
-      { href: "/iglesias", label: "Iglesias", icon: Church },
+      { href: "/iglesias", label: "Iglesias", icon: HouseHeart },
       { href: "/historia", label: "Historia", icon: BookOpen },
       { href: "/equipo", label: "Equipo", icon: Users },
     ],
@@ -220,111 +205,6 @@ function DesktopNavGroup({ group, location }: { group: DesktopNavGroupData; loca
   );
 }
 
-// Mobile nav — PUBLIC (visitors)
-const publicMobileNavGroups = [
-  {
-    title: "Inicio",
-    icon: Home,
-    links: [{ href: "/", label: "Inicio", icon: Home }],
-    alwaysOpen: true,
-  },
-  {
-    title: "Formación",
-    icon: BookOpen,
-    links: [{ href: "/biblioteca", label: "Biblia", icon: BookOpen }],
-    alwaysOpen: true,
-  },
-  {
-    title: "Eventos",
-    icon: Calendar,
-    links: [
-      { href: "/eventos", label: "Eventos", icon: Calendar },
-      { href: "/calendario", label: "Calendario", icon: Calendar },
-    ],
-    alwaysOpen: true,
-  },
-  {
-    title: "Ministerio",
-    icon: Globe,
-    links: [
-      { href: "/regiones", label: "Regiones", icon: Globe },
-      { href: "/iglesias", label: "Iglesias", icon: Church },
-      { href: "/comunidad", label: "Comunidad", icon: Heart },
-    ],
-    alwaysOpen: true,
-  },
-  {
-    title: "Medios",
-    icon: Radio,
-    links: [
-      { href: "/radio", label: "Radio", icon: Radio },
-      { href: "/en-vivo", label: "En Vivo", icon: Video },
-    ],
-    alwaysOpen: true,
-  },
-  {
-    title: "Más",
-    icon: MapPin,
-    links: [
-      { href: "/bienvenida", label: "Conócenos", icon: Sparkles },
-      { href: "/contacto", label: "Contacto", icon: MapPin },
-      { href: "/historia", label: "Historia", icon: BookOpen },
-      { href: "/equipo", label: "Equipo", icon: Users },
-      { href: "/juegos", label: "Juegos", icon: Gamepad2 },
-    ],
-    alwaysOpen: true,
-  },
-];
-
-// Mobile nav — MEMBERS (logged in)
-const memberMobileNavGroups = [
-  {
-    title: "Inicio",
-    icon: Home,
-    links: [{ href: "/", label: "Inicio", icon: Home }],
-    alwaysOpen: true,
-  },
-  {
-    title: "Formación",
-    icon: GraduationCap,
-    links: [
-      { href: "/capacitaciones", label: "Capacitaciones", icon: GraduationCap },
-      { href: "/biblioteca", label: "Biblioteca", icon: Library },
-      { href: "/sermones", label: "Sermones", icon: FileText },
-      { href: "/radio", label: "Radio", icon: Radio },
-      { href: "/en-vivo", label: "En Vivo", icon: Video },
-    ],
-  },
-  {
-    title: "Comunidad",
-    icon: Heart,
-    links: [
-      { href: "/comunidad", label: "Comunidad", icon: MessageSquare },
-      { href: "/oracion", label: "Oración", icon: Heart },
-      { href: "/eventos", label: "Eventos", icon: Calendar },
-      { href: "/grupos", label: "Grupos", icon: Users },
-      { href: "/calendario", label: "Calendario", icon: Calendar },
-      { href: "/juegos", label: "Juegos", icon: Gamepad2 },
-    ],
-  },
-  {
-    title: "Ministerio",
-    icon: Globe,
-    links: [
-      { href: "/regiones", label: "Regiones", icon: Globe },
-      { href: "/iglesias", label: "Iglesias", icon: Church },
-      { href: "/historia", label: "Historia", icon: BookOpen },
-      { href: "/equipo", label: "Equipo", icon: Users },
-    ],
-  },
-  {
-    title: "Más",
-    icon: MapPin,
-    links: [{ href: "/contacto", label: "Contacto", icon: MapPin }],
-    alwaysOpen: true,
-  },
-];
-
 type Notification = {
   id: number;
   type: string;
@@ -334,99 +214,6 @@ type Notification = {
   isRead: boolean;
   createdAt: string;
 };
-
-// ========== MOBILE NAV GROUP COMPONENT ==========
-function MobileNavGroup({
-  group,
-  location,
-  onNavigate,
-}: {
-  group: (typeof memberMobileNavGroups)[number];
-  location: string;
-  onNavigate: () => void;
-}) {
-  // Check if any link in this group matches current location
-  const isActive = group.links.some(
-    (l) => l.href === location || (l.href !== "/" && location.startsWith(l.href))
-  );
-  const [open, setOpen] = useState(isActive || !!group.alwaysOpen);
-
-  if (group.alwaysOpen) {
-    return (
-      <div className="space-y-1">
-        {group.links.map((link) => {
-          const Icon = link.icon;
-          return (
-            <Link key={link.href} href={link.href} onClick={onNavigate}>
-              <Button
-                variant={
-                  link.href === location ||
-                  (link.href !== "/" && location.startsWith(link.href))
-                    ? "secondary"
-                    : "ghost"
-                }
-                className="w-full justify-start gap-3 mobile-nav-item"
-                size="sm"
-              >
-                <Icon className="w-4 h-4" />
-                {link.label}
-              </Button>
-            </Link>
-          );
-        })}
-      </div>
-    );
-  }
-
-  const GroupIcon = group.icon;
-
-  return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger asChild>
-        <Button
-          variant="ghost"
-          className={`w-full justify-between gap-2 font-semibold text-xs uppercase tracking-wider ${
-            isActive ? "text-primary" : "text-muted-foreground"
-          }`}
-          size="sm"
-        >
-          <span className="flex items-center gap-2">
-            <GroupIcon className="w-4 h-4" />
-            {group.title}
-          </span>
-          <ChevronDown
-            className={`w-4 h-4 transition-transform duration-200 ${
-              open ? "rotate-180" : ""
-            }`}
-          />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="pl-3 space-y-1 animate-in slide-in-from-top-2 duration-200">
-        {group.links.map((link) => {
-          const Icon = link.icon;
-          const active =
-            link.href === location ||
-            (link.href !== "/" && location.startsWith(link.href));
-          return (
-            <Link key={link.href} href={link.href} onClick={onNavigate}>
-              <Button
-                variant={active ? "secondary" : "ghost"}
-                className="w-full justify-start gap-3 mobile-nav-item"
-                size="sm"
-              >
-                <Icon className="w-4 h-4" />
-                {link.label}
-                {active && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
-                )}
-              </Button>
-            </Link>
-          );
-        })}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
 
 // Globo con el número de avisos sin leer en el ícono de la app instalada (Badging API:
 // Windows, macOS, ChromeOS y iPhone con permiso de avisos). Donde no existe, no hace nada.
@@ -438,10 +225,6 @@ function setAppIconBadge(count: number) {
   if (count > 0) nav.setAppBadge?.(count).catch(() => {});
   else nav.clearAppBadge?.().catch(() => {});
 }
-
-/** «Mi iglesia» (el panel de la iglesia: sus miembros, las solicitudes para unirse y su academia): para quien tiene iglesia,
- * para el administrador de una iglesia y para la Administración. */
-const conMiIglesia = (u: { churchId?: number | null; role: string }) => !!u.churchId || u.role === "admin_iglesia" || isAdminRole(u.role);
 
 // ========== NOTIFICATION BELL ==========
 function NotificationBell() {
@@ -555,24 +338,14 @@ export function Navbar() {
   const { user, logout, isLoading: authLoading } = useAuth();
   const conLaAcademia = useAcademiaVisible();
   const [location] = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
   // Sin sesión no hay avisos: el globo del ícono se borra.
   useEffect(() => {
     if (!user) setAppIconBadge(0);
   }, [user]);
 
-  // "Más" de la barra inferior del celular abre este mismo menú.
-  useEffect(() => {
-    const open = () => setMenuOpen(true);
-    window.addEventListener("avivando:open-menu", open);
-    return () => window.removeEventListener("avivando:open-menu", open);
-  }, []);
-  const menuRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
 
   const roleLabel = user ? (ROLES[user.role as keyof typeof ROLES] || user.role) : "";
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-
   // ── Scroll → intensify glass ──────────────────────────────────────
   useEffect(() => {
     const handleScroll = () => {
@@ -583,59 +356,6 @@ export function Navbar() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
-
-  // ── GSAP stagger on mobile menu open ─────────────────────────────
-  useEffect(() => {
-    if (!menuOpen) return;
-    const timer = setTimeout(() => {
-      if (typeof window === "undefined") return;
-      const items = document.querySelectorAll(".mobile-nav-item");
-      if (items.length > 0) {
-        gsap.fromTo(items,
-          { x: -18, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.3, stagger: 0.035, ease: "power2.out", clearProps: "all" }
-        );
-      }
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [menuOpen]);
-
-  // Focus trap for mobile menu (accessibility)
-  useEffect(() => {
-    if (!menuOpen) return;
-    const el = menuRef.current;
-    if (!el) return;
-
-    const focusable = el.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    function trapFocus(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        return;
-      }
-      if (e.key !== "Tab") return;
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    }
-
-    document.addEventListener("keydown", trapFocus);
-    // Auto-focus first item
-    setTimeout(() => first?.focus(), 100);
-    return () => document.removeEventListener("keydown", trapFocus);
-  }, [menuOpen]);
 
   return (
     <nav ref={navRef} className="navbar-glass sticky top-0 z-50" role="navigation" aria-label="Navegación principal">
@@ -773,7 +493,7 @@ export function Navbar() {
                     {conMiIglesia(user) && (
                       <DropdownMenuItem asChild>
                         <Link href="/mi-iglesia" className="cursor-pointer" data-testid="link-mi-iglesia">
-                          <Church className="mr-2 h-4 w-4" aria-hidden="true" />
+                          <HouseHeart className="mr-2 h-4 w-4" aria-hidden="true" />
                           Mi iglesia
                         </Link>
                       </DropdownMenuItem>
@@ -837,181 +557,15 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Botón de menú: solo visitantes entre 1.024 y 1.279 px (ver publicDesktopNavItems).
-              Por debajo de 1.024 px el menú se abre con "Más" de la barra inferior. */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={user ? "hidden" : "hidden lg:inline-flex xl:hidden"}
-            onClick={() => setMenuOpen(!menuOpen)}
-            data-testid="button-mobile-menu"
-            aria-label={menuOpen ? "Cerrar menú" : "Abrir menú de navegación"}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </Button>
+          {/* «Más» en la barra de arriba: solo visitantes entre 1.024 y 1.279 px (ver publicDesktopNavItems). Por debajo de
+              1.024 px está en la barra de abajo. */}
+          {!user && (
+            <Button asChild variant="ghost" size="icon" className="hidden lg:inline-flex xl:hidden">
+              <Link href="/mas" data-testid="button-mobile-menu" aria-label="Más"><Menu className="w-5 h-5" aria-hidden="true" /></Link>
+            </Button>
+          )}
         </div>
       </div>
-
-      {/* ========== MOBILE SHEET MENU ========== */}
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent
-          side="left"
-          className="w-[300px] sm:w-[340px] p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-          ref={menuRef}
-        >
-          <SheetHeader className="p-4 pb-2 border-b">
-            <SheetTitle className="flex items-center gap-2 text-left">
-              <FlameLogoSVG className="w-7 h-7" />
-              Avivando el Fuego
-            </SheetTitle>
-            <SheetDescription className="text-left text-xs">
-              Ministerio Evangelístico Internacional
-            </SheetDescription>
-          </SheetHeader>
-
-          <ScrollArea className="h-[calc(100vh-10rem)] px-3 py-3">
-            {/* User info card (if logged in) */}
-            {user && (
-              <div className="mb-4 p-3 rounded-lg bg-muted/50 flex items-center gap-3">
-                <Avatar className="h-10 w-10">
-                  {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.displayName || user.username} />}
-                  <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                    {(user.displayName || user.username).slice(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{user.displayName || user.username}</p>
-                  <p className="text-xs text-muted-foreground">{roleLabel}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Grouped navigation — dynamic by auth state */}
-            <div className="space-y-1">
-              {(user ? conAcademia(memberMobileNavGroups, conLaAcademia) : conAcademia(publicMobileNavGroups, conLaAcademia)).map((group) => (
-                <MobileNavGroup
-                  key={group.title}
-                  group={group}
-                  location={location}
-                  onNavigate={closeMenu}
-                />
-              ))}
-            </div>
-
-            {/* Authenticated links */}
-            {user && (
-              <>
-                <div className="my-3 border-t" />
-                <Collapsible defaultOpen>
-                  <CollapsibleTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-between gap-2 font-semibold text-xs uppercase tracking-wider text-muted-foreground"
-                      size="sm"
-                    >
-                      <span className="flex items-center gap-2">
-                        <User className="w-4 h-4" aria-hidden="true" />
-                        Mi Cuenta
-                      </span>
-                      <ChevronDown className="w-4 h-4 transition-transform duration-200 [[data-state=open]>&]:rotate-180" />
-                    </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="pl-3 space-y-1 animate-in slide-in-from-top-2 duration-200">
-                    <Link href="/perfil" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-perfil">
-                        <User className="w-4 h-4" aria-hidden="true" /> Mi Perfil
-                      </Button>
-                    </Link>
-                    <Link href="/mis-capacitaciones" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-mis-capacitaciones">
-                        <GraduationCap className="w-4 h-4" aria-hidden="true" /> Mis Capacitaciones
-                      </Button>
-                    </Link>
-                    <Link href="/certificados" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm">
-                        <Award className="w-4 h-4" aria-hidden="true" /> Certificados
-                      </Button>
-                    </Link>
-                    {conMiIglesia(user) && (
-                      <Link href="/mi-iglesia" onClick={closeMenu}>
-                        <Button variant="ghost" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-mi-iglesia">
-                          <Church className="w-4 h-4" aria-hidden="true" /> Mi iglesia
-                        </Button>
-                      </Link>
-                    )}
-                    <Link href="/mensajes" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-mensajes">
-                        <Mail className="w-4 h-4" aria-hidden="true" /> Mensajes
-                      </Button>
-                    </Link>
-                  </CollapsibleContent>
-                </Collapsible>
-
-                {/* Admin/Teacher panel links */}
-                {isTeacherOrAdminRole(user.role) && (
-                  <>
-                    <div className="my-2 border-t" />
-                    <Link href="/maestro" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-maestro">
-                        <BookOpen className="w-4 h-4" aria-hidden="true" /> Panel Maestro
-                      </Button>
-                    </Link>
-                  </>
-                )}
-                {isAdminRole(user.role) && (
-                  <div className="space-y-1">
-                    <Link href="/admin" onClick={closeMenu}>
-                      <Button variant="outline" className="w-full justify-start gap-3" size="sm" data-testid="link-mobile-admin">
-                        <Shield className="w-4 h-4" aria-hidden="true" /> Panel Admin
-                      </Button>
-                    </Link>
-                    <Link href="/reportes" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm">
-                        <BarChart3 className="w-4 h-4" aria-hidden="true" /> Reportes
-                      </Button>
-                    </Link>
-                    <Link href="/finanzas" onClick={closeMenu}>
-                      <Button variant="ghost" className="w-full justify-start gap-3" size="sm">
-                        <DollarSign className="w-4 h-4" aria-hidden="true" /> Finanzas
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </ScrollArea>
-
-          {/* Bottom action bar */}
-          <div className="border-t p-3 space-y-2">
-            <InstallAppButton onDone={closeMenu} />
-            {user ? (
-              <Button
-                variant="ghost"
-                className="w-full justify-start gap-3 text-destructive hover:text-destructive"
-                size="sm"
-                onClick={() => { logout(); closeMenu(); }}
-                data-testid="button-mobile-logout"
-              >
-                <LogOut className="w-4 h-4" aria-hidden="true" /> Cerrar Sesión
-              </Button>
-            ) : (
-              <div className="space-y-2">
-                <Link href="/login" onClick={closeMenu}>
-                  <Button variant="ghost" className="w-full justify-start" size="sm" data-testid="link-mobile-login">
-                    Entrar
-                  </Button>
-                </Link>
-                <Link href="/registro" onClick={closeMenu}>
-                  <Button className="w-full fire-btn-primary" size="sm" data-testid="link-mobile-register">
-                    <LogoIcon className="w-4 h-4 mr-1" /> Crear mi cuenta gratis
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
     </nav>
   );
 }
@@ -1192,13 +746,27 @@ function BarraDeLaRadio() {
   );
 }
 
+/** Una cuenta en revisión lee estas partes, pero todavía no escribe (server/cuenta-en-revision.ts): se le dice antes de que lo intente. */
+const SOLO_LEE_EN_REVISION = ["/comunidad", "/mensajes", "/grupos"];
+function AvisoEnRevision() {
+  const { user } = useAuth();
+  const [location] = useLocation();
+  if (!user || user.isActive || !SOLO_LEE_EN_REVISION.includes(location)) return null;
+  return (
+    <p className="bg-amber-100/80 px-4 py-2.5 text-center text-[13.5px]/5 font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-100" role="status" data-testid="aviso-en-revision">
+      Tu cuenta está en revisión. Ya puedes leer aquí; podrás escribir cuando la Administración la apruebe.
+    </p>
+  );
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   // una página nueva abre arriba; a la que se vuelve, queda donde estaba (lib/navegacion.ts)
   useMemoriaDeScroll();
   const radio = enLaRadio();
-  // En /radio la radio original ocupa la pantalla: sin pie ni botón de subir (y dentro de la radio, tampoco).
-  const immersive = location === "/radio" || radio;
+  // En /radio la radio original ocupa la pantalla: sin pie ni botón de subir (y dentro de la radio, tampoco). «Más» ya es la
+  // lista de todo: sin pie.
+  const immersive = location === "/radio" || location === "/mas" || radio;
 
   return (
     <div className="min-h-screen flex flex-col bg-background font-sans">
@@ -1244,6 +812,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
       {radio ? <BarraDeLaRadio /> : <Navbar />}
       {!radio && <EmailVerifyBanner />}
+      <AvisoEnRevision />
       <AnimatePresence mode="wait">
         <motion.main
           key={location}

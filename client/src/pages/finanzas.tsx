@@ -21,7 +21,7 @@ export default function FinanzasPage() {
     if (nada) setLocation("/");
   }, [nada, setLocation]);
   if (isLoading || nada) return <Layout>{CARGANDO}</Layout>;
-  if (!administra) return <Layout><div className="container mx-auto p-4 md:p-6"><PublicDonationSection /></div></Layout>;
+  if (!administra) return <Layout><PublicDonationSection pagina /></Layout>;
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 pb-28 sm:py-8">

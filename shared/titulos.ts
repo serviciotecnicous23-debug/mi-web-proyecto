@@ -42,6 +42,7 @@ export const TITULOS = {
   "/forgot-password": conMarca("Recuperar la contraseña"),
   "/reset-password": conMarca("Nueva contraseña"),
   "/verificar-email": conMarca("Verificar el correo"),
+  "/mas": conMarca("Más"),
   "/perfil": conMarca("Mi perfil"),
   "/admin": conMarca("Panel de administración"),
   "/mis-capacitaciones": conMarca("Mis capacitaciones"),

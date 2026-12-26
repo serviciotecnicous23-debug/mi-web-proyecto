@@ -6,7 +6,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { RUTAS } from "@shared/rutas-livianas";
-import type { ClubSummary } from "@shared/club";
+import { localDate, type ClubSummary } from "@shared/club";
+import type { PlanEnLista } from "@shared/lectura";
 import type { InicioAcademia } from "@shared/academia-base";
 
 class AuthError extends Error {}
@@ -79,4 +80,26 @@ export function useClubSummary(enabled = true) {
     enabled,
     refetchOnWindowFocus: true,
   });
+}
+
+/** Los planes de lectura que lleva, el de hoy primero (la misma consulta de components/biblioteca/datos.ts). */
+export function usePlanesDeHoy(activo: boolean) {
+  const hoy = localDate(userTimeZone());
+  return useQuery<PlanEnLista[]>({
+    queryKey: ["lectura", "planes", hoy],
+    queryFn: async () => (await apiRequest("GET", `/api/lectura/planes?hoy=${hoy}`)).json(),
+    enabled: activo,
+  });
+}
+
+/** Cuántos mensajes tiene sin leer: el punto de «Más» y el número de «Mensajes». */
+export function useMensajesSinLeer(activo: boolean): number {
+  const { data } = useQuery<{ count: number }>({
+    queryKey: ["/api/messages/unread-count"],
+    queryFn: async () => (await apiRequest("GET", "/api/messages/unread-count")).json(),
+    enabled: activo,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  return activo ? (data?.count ?? 0) : 0;
 }

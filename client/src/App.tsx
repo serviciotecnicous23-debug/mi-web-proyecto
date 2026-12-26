@@ -31,6 +31,7 @@ import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
+import MasPage from "@/pages/mas";
 import { Loader2 } from "lucide-react";
 
 // Cada página se descarga al visitarla (antes todo iba en un JS de 2,2 MB que el
@@ -154,6 +155,7 @@ function Router() {
     <TituloDeLaRuta />
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/mas" component={MasPage} />
       <Route path="/bienvenida" component={Bienvenida} />
       <Route path="/privacidad" component={Privacidad} />
       <Route path="/terminos" component={Terminos} />

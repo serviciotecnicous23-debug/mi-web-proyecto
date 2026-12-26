@@ -1,4 +1,4 @@
-import { BIBLE_BOOKS } from "./schema";
+import { BIBLE_BOOKS } from "./libros-biblia";
 import { BIBLE_BOOK_CHAPTERS } from "./bible";
 
 // Club de lectura "vivo": los desafíos se completan solos con lo que el miembro

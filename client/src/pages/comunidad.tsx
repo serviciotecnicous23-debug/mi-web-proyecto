@@ -219,7 +219,7 @@ export default function Comunidad() {
           </p>
         </div>
 
-        <Card className="mb-8">
+        {(!user || user.isActive) && <Card className="mb-8">
           <CardContent className="pt-6">
             {user ? (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -302,7 +302,7 @@ export default function Comunidad() {
               </div>
             )}
           </CardContent>
-        </Card>
+        </Card>}
 
         {isLoadingPosts ? (
           <div className="flex justify-center py-12">
@@ -312,8 +312,8 @@ export default function Comunidad() {
           <Card>
             <CardContent className="py-12 text-center">
               <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-1">Sin publicaciones aun</h3>
-              <p className="text-muted-foreground">Se el primero en compartir un mensaje con la comunidad.</p>
+              <h3 className="text-lg font-semibold mb-1">Todavía no hay publicaciones</h3>
+              <p className="text-muted-foreground">Sé el primero en compartir un mensaje con la comunidad.</p>
             </CardContent>
           </Card>
         ) : (
