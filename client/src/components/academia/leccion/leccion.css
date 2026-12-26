@@ -117,6 +117,45 @@
 .sa .le-tabla thead th{color:var(--niv);font:800 13.5px/1.35 var(--sa-tit);border-bottom:2px solid color-mix(in oklab,var(--niv) 30%,transparent)}
 .sa .le-tabla tbody th{color:var(--ac-texto);font-weight:750;font-size:14.5px}
 .le-tabla tbody tr:not(:last-child){border-bottom:1px solid var(--sa-raya)}
+/* un cuadro largo en el teléfono: sus filas por grupos, que se abren al tocarlas */
+.le-grupos{display:grid;gap:14px}
+.le-grupos>div{display:grid;gap:7px}
+.le-grupos>div>p{color:var(--ac-texto-2);font:700 13px/1.3 var(--sa-ui)}
+.le-ficha{border-radius:16px;background:var(--ac-sup-2)}
+.le-ficha>button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:9px 13px 9px 14px;border-radius:16px;color:var(--ac-texto);font:800 15.5px/1.3 var(--sa-tit);text-align:left;-webkit-tap-highlight-color:transparent}
+.le-ficha>button:active{background:color-mix(in oklab,var(--niv) 9%,transparent)}
+.le-ficha>button svg{width:19px;height:19px;flex:none;color:var(--niv);transition:rotate .2s}
+.le-ficha>button[aria-expanded='true'] svg{rotate:180deg}
+.le-ficha dl{display:grid;gap:7px;padding:0 14px 14px;font:500 14.5px/1.48 var(--sa-ui);animation:le-letra-entra .22s ease-out}
+.le-ficha dt{color:var(--niv);font:750 12.5px/1.4 var(--sa-ui)}
+.le-grupos-todo{display:block;min-height:44px;margin:6px auto -8px;padding:0 16px;border-radius:14px;color:var(--ac-pri-texto);font:750 14.5px/1 var(--sa-ui)}
+.le-grupos-todo:active{background:var(--ac-sup-2)}
+/* los alfabetos: la tabla de las letras y las palabras que se leen letra por letra */
+.le-letras,.le-palabras,.le-palabra{--idioma:'SBL Greek','SBL Hebrew','Noto Serif','Noto Serif Hebrew','Palatino Linotype','Times New Roman',serif}
+.le-letras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.le-letras>li{display:grid;justify-items:center;align-content:center;min-height:74px;padding:6px 2px 7px;border:1.5px solid transparent;border-radius:14px;background:var(--ac-sup-2);text-align:center;transition:background-color .18s,border-color .18s}
+.le-letras>li[data-suya]{border-color:var(--niv);background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup))}
+.le-letras b{font:500 23px/1.25 var(--idioma);white-space:nowrap}
+.le-letras b[lang='he']{font-size:28px;line-height:1.12}
+.le-letras span{font:750 13px/1.3 var(--sa-ui)}
+.le-letras small{color:var(--ac-texto-2);font:500 12.5px/1.25 var(--sa-ui)}
+.le-letras-pie{margin-top:11px;color:var(--ac-texto-2);font:500 14px/1.5 var(--sa-ui)}
+.le-palabras-t{margin:17px 0 9px;font:800 15.5px/1.32 var(--sa-tit)}
+.le-palabras{display:flex;flex-wrap:wrap;gap:8px}
+.le-palabras button{display:grid;justify-items:center;min-height:56px;padding:6px 13px 7px;border:1.5px solid var(--sa-raya);border-radius:15px;background:var(--ac-sup);color:var(--ac-texto);transition:background-color .15s,border-color .15s;-webkit-tap-highlight-color:transparent}
+.le-palabras button:active{background:var(--ac-sup-2)}
+.le-palabras button[aria-pressed='true']{border-color:var(--niv);background:color-mix(in oklab,var(--niv) 13%,var(--ac-sup))}
+.le-palabras b{font:500 21px/1.35 var(--idioma)}
+.le-palabras b[lang='he']{font-size:25px;line-height:1.25}
+.le-palabras span{color:var(--ac-texto-2);font:650 13px/1.3 var(--sa-ui)}
+.le-palabra{margin-top:12px;padding:14px;border-radius:17px;background:var(--ac-sup-2);font:500 15px/1.5 var(--sa-ui)}
+.le-palabra ol{display:flex;flex-wrap:wrap;gap:8px 4px;margin-bottom:11px}
+.le-palabra li{display:grid;justify-items:center;min-width:52px;animation:le-letra-entra .22s ease-out backwards}
+.le-palabra li b{font:500 28px/1.3 var(--idioma)}
+.le-palabra li b[lang='he']{font-size:33px;line-height:1.15}
+.le-palabra li span{color:var(--ac-texto-2);font:600 12.5px/1.3 var(--sa-ui)}
+@keyframes le-letra-entra{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.le-palabra li,.le-ficha dl{animation:none}}
 .le-video,.le-imagen{margin:22px 0;font:500 13.5px/1.45 var(--sa-ui);color:var(--ac-texto-2)}
 .le-video>p{display:flex;align-items:center;gap:7px;margin-bottom:9px;color:var(--ac-texto);font:800 15.5px/1.3 var(--sa-tit)}
 .le-video>p svg{width:18px;height:18px;color:var(--niv)}
@@ -198,6 +237,7 @@
  .mt-indice[data-lee]>div{max-width:560px;margin-inline:auto}
  .le-objetivos>div:last-child{padding:19px 24px 22px}
  .le-texto{font-size:18.5px}
+ .le-letras{grid-template-columns:repeat(8,minmax(0,1fr))}
  .le-esquema{padding:20px 22px 22px}
  .le-idea{padding:32px 40px 34px}
  .le-idea>p:last-child{font-size:24px}

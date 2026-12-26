@@ -10,7 +10,7 @@ import { LinkEmbed } from "@/components/media/LinkEmbed";
 import { VideoYouTube } from "@/components/academia/video-youtube";
 
 /** Un esquema en su tarjeta, con su título. */
-function Esquema({ icono: Icono, titulo, testId, children }: { icono: LucideIcon; titulo: string; testId?: string; children: ReactNode }) {
+export function Esquema({ icono: Icono, titulo, testId, children }: { icono: LucideIcon; titulo: string; testId?: string; children: ReactNode }) {
   return (
     <figure className="sa-tarjeta le-esquema" data-testid={testId}>
       <figcaption><i aria-hidden="true"><Icono /></i> <span>{titulo}</span></figcaption>
@@ -112,7 +112,7 @@ export function BloqueLeccion({ b, alVerVideo, marcas }: { b: BloqueVista; alVer
  */
 const ANGOSTA = "(max-width: 639.98px)";
 /** ¿La pantalla es angosta (menos de 640 px)? Se sabe desde el primer dibujo, sin saltos. */
-function useAngosta(): boolean {
+export function useAngosta(): boolean {
   const [angosta, setAngosta] = useState(() => typeof window !== "undefined" && window.matchMedia(ANGOSTA).matches);
   useEffect(() => {
     const mq = window.matchMedia(ANGOSTA);

@@ -1,11 +1,13 @@
-// El material que acompaña a la lectura (26-dic-2026): los mapas del atlas y los esquemas que van entre los bloques de la
-// lección (server/academia/apoyos.ts). No llevan data-bloque: ni se narran ni se marcan en el cuaderno. El atlas se baja
+// El material que acompaña a la lectura (26-dic-2026): los mapas del atlas, los esquemas y los alfabetos que van entre los bloques
+// de la lección (server/academia/apoyos.ts). No llevan data-bloque: ni se narran ni se marcan en el cuaderno. El atlas se baja
 // aparte, cuando la lección trae un mapa; si no carga, la lección sigue y se puede intentar otra vez.
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import { Map as IconoMapa } from "lucide-react";
 import type { ApoyoVista } from "@shared/academia-base";
 import type { MapaVista } from "@shared/academia-atlas";
+import { Alfabeto } from "@/components/academia/leccion/alfabeto";
 import { BloqueLeccion } from "@/components/academia/leccion/bloques";
+import { Fichas } from "@/components/academia/leccion/fichas";
 
 const traerAtlas = () => lazy(() => import("@/components/academia/atlas/atlas").then((m) => ({ default: m.Atlas })));
 let Atlas = traerAtlas();
@@ -44,7 +46,13 @@ function MapaDeLeccion({ mapa }: { mapa: MapaVista }) {
 export function Apoyos({ apoyos, tras }: { apoyos: ApoyoVista[] | undefined; tras: number }) {
   return (
     <>
-      {apoyos?.map((a, i) => a.tras === tras && ("mapa" in a ? <MapaDeLeccion key={i} mapa={a.mapa} /> : <BloqueLeccion key={i} b={a.bloque} />))}
+      {apoyos?.map((a, i) => {
+        if (a.tras !== tras) return null;
+        if ("mapa" in a) return <MapaDeLeccion key={i} mapa={a.mapa} />;
+        if ("alfabeto" in a) return <Alfabeto key={i} a={a.alfabeto} />;
+        if ("fichas" in a) return <Fichas key={i} a={a} />;
+        return <BloqueLeccion key={i} b={a.bloque} />;
+      })}
     </>
   );
 }
