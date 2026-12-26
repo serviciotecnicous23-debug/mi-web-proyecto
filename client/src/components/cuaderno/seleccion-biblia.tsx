@@ -47,11 +47,13 @@ function seleccionDelCapitulo(sel: Selection | null, caja: HTMLElement | null): 
   return { texto, desde, hasta, palabras: texto.split(/\s+/).filter(Boolean).length, rect: rango.getBoundingClientRect() };
 }
 
-export function BarraSeleccionBiblia({ contenedor, libro, capitulo, alAbrirNota }: {
+export function BarraSeleccionBiblia({ contenedor, libro, capitulo, version, alAbrirNota }: {
   contenedor: React.RefObject<HTMLElement | null>;
   /** El nombre del libro como se escribe en la cita («Juan», «1 Corintios»). */
   libro: string;
   capitulo: number;
+  /** La que se está leyendo («RV1960», «NTV»): va en lo que se copia. */
+  version: string;
   alAbrirNota?: (id: number) => void;
 }) {
   const { toast } = useToast();
@@ -121,7 +123,7 @@ export function BarraSeleccionBiblia({ contenedor, libro, capitulo, alAbrirNota 
     const s = sel;
     terminar();
     try {
-      await navigator.clipboard.writeText(`«${s.texto}» (${cita}, RV1960)`);
+      await navigator.clipboard.writeText(`«${s.texto}» (${cita}, ${version})`);
       toast({ title: "Copiado", description: "Con su cita, listo para pegar." });
     } catch {
       toast({ title: "No se pudo copiar", variant: "destructive" });

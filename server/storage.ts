@@ -3,7 +3,7 @@ import {
   users, messages, memberPosts, events, siteContent,
   courses, courseMaterials, courseSessions, enrollments, teacherRequests,
   courseAnnouncements, courseSchedule, sessionAttendance,
-  bibleHighlights, bibleNotes, readingPlans, readingPlanItems,
+  bibleHighlights, bibleNotes,
   readingClubPosts, readingClubComments, readingClubPostLikes, libraryResources, libraryResourceLikes,
   notifications, prayerActivities, regionPosts,
   regionPostReactions, regionPostPolls, regionPostPollOptions, regionPostPollVotes,
@@ -24,8 +24,6 @@ import {
   type SessionAttendance, type InsertSessionAttendance, type CourseGradeItem,
   type BibleHighlight, type InsertBibleHighlight,
   type BibleNote, type InsertBibleNote,
-  type ReadingPlan, type InsertReadingPlan,
-  type ReadingPlanItem, type InsertReadingPlanItem,
   type ReadingClubPost, type InsertReadingClubPost,
   type ReadingClubComment, type InsertReadingClubComment,
   type LibraryResource, type InsertLibraryResource,
@@ -198,18 +196,6 @@ export interface IStorage {
   listBibleNotes(userId: number, book?: string, chapter?: number): Promise<BibleNote[]>;
   updateBibleNote(id: number, userId: number, content: string): Promise<BibleNote | undefined>;
   deleteBibleNote(id: number, userId: number): Promise<void>;
-
-  createReadingPlan(userId: number, data: InsertReadingPlan): Promise<ReadingPlan>;
-  getReadingPlan(id: number): Promise<ReadingPlan | undefined>;
-  listReadingPlans(userId: number): Promise<ReadingPlan[]>;
-  listPublicReadingPlans(): Promise<(ReadingPlan & { user: { username: string; displayName: string | null } })[]>;
-  deleteReadingPlan(id: number): Promise<void>;
-  addReadingPlanItem(data: InsertReadingPlanItem): Promise<ReadingPlanItem>;
-  bulkAddReadingPlanItems(items: InsertReadingPlanItem[]): Promise<ReadingPlanItem[]>;
-  listReadingPlanItems(planId: number): Promise<ReadingPlanItem[]>;
-  getReadingPlanItem(id: number): Promise<ReadingPlanItem | undefined>;
-  toggleReadingPlanItem(id: number): Promise<ReadingPlanItem | undefined>;
-  deleteReadingPlanItem(id: number): Promise<void>;
 
   createReadingClubPost(userId: number, data: InsertReadingClubPost): Promise<ReadingClubPost>;
   listReadingClubPosts(): Promise<(ReadingClubPost & { user: { id: number; username: string; displayName: string | null; avatarUrl: string | null }; commentCount: number; likeCount: number })[]>;
@@ -1597,76 +1583,6 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBibleNote(id: number, userId: number): Promise<void> {
     await db.delete(bibleNotes).where(and(eq(bibleNotes.id, id), eq(bibleNotes.userId, userId)));
-  }
-
-  async createReadingPlan(userId: number, data: InsertReadingPlan): Promise<ReadingPlan> {
-    const [created] = await db.insert(readingPlans).values({ ...data, userId }).returning();
-    return created;
-  }
-
-  async getReadingPlan(id: number): Promise<ReadingPlan | undefined> {
-    const [plan] = await db.select().from(readingPlans).where(eq(readingPlans.id, id));
-    return plan;
-  }
-
-  async listReadingPlans(userId: number): Promise<ReadingPlan[]> {
-    return await db.select().from(readingPlans).where(eq(readingPlans.userId, userId)).orderBy(desc(readingPlans.createdAt));
-  }
-
-  async listPublicReadingPlans(): Promise<(ReadingPlan & { user: { username: string; displayName: string | null } })[]> {
-    const rows = await db
-      .select({
-        id: readingPlans.id, userId: readingPlans.userId, title: readingPlans.title,
-        description: readingPlans.description, isPublic: readingPlans.isPublic, createdAt: readingPlans.createdAt,
-        username: users.username, displayName: users.displayName,
-      })
-      .from(readingPlans)
-      .innerJoin(users, eq(readingPlans.userId, users.id))
-      .where(eq(readingPlans.isPublic, true))
-      .orderBy(desc(readingPlans.createdAt));
-    return rows.map(r => ({
-      id: r.id, userId: r.userId, title: r.title, description: r.description,
-      isPublic: r.isPublic, createdAt: r.createdAt,
-      user: { username: r.username, displayName: r.displayName },
-    }));
-  }
-
-  async deleteReadingPlan(id: number): Promise<void> {
-    await db.delete(readingPlanItems).where(eq(readingPlanItems.planId, id));
-    await db.delete(readingPlans).where(eq(readingPlans.id, id));
-  }
-
-  async addReadingPlanItem(data: InsertReadingPlanItem): Promise<ReadingPlanItem> {
-    const [created] = await db.insert(readingPlanItems).values(data).returning();
-    return created;
-  }
-
-  async bulkAddReadingPlanItems(items: InsertReadingPlanItem[]): Promise<ReadingPlanItem[]> {
-    if (items.length === 0) return [];
-    const created = await db.insert(readingPlanItems).values(items).returning();
-    return created;
-  }
-
-  async listReadingPlanItems(planId: number): Promise<ReadingPlanItem[]> {
-    return await db.select().from(readingPlanItems).where(eq(readingPlanItems.planId, planId)).orderBy(readingPlanItems.sortOrder);
-  }
-
-  async getReadingPlanItem(id: number): Promise<ReadingPlanItem | undefined> {
-    const [item] = await db.select().from(readingPlanItems).where(eq(readingPlanItems.id, id));
-    return item;
-  }
-
-  async toggleReadingPlanItem(id: number): Promise<ReadingPlanItem | undefined> {
-    const [item] = await db.select().from(readingPlanItems).where(eq(readingPlanItems.id, id));
-    if (!item) return undefined;
-    const [updated] = await db.update(readingPlanItems)
-      .set({ isCompleted: !item.isCompleted, completedAt: !item.isCompleted ? new Date() : null })
-      .where(eq(readingPlanItems.id, id)).returning();
-    return updated;
-  }
-
-  async deleteReadingPlanItem(id: number): Promise<void> {
-    await db.delete(readingPlanItems).where(eq(readingPlanItems.id, id));
   }
 
   async createReadingClubPost(userId: number, data: InsertReadingClubPost): Promise<ReadingClubPost> {

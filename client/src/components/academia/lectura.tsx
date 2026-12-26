@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { Pause, Play, Square, Volume2 } from "lucide-react";
 import { announcePlay } from "@/components/media/player-store";
 import { useToast } from "@/hooks/use-toast";
+import { vozEspanol } from "@/lib/voz-aparato";
 import { trozosDeLectura } from "@shared/lectura-voz";
 import type { NarracionVista } from "@shared/narracion";
 import { EscucharGrabada } from "./escuchar";
@@ -43,13 +44,6 @@ export function useTamanoLetra(): [number, (n: number) => void] {
     guardar(CLAVE_TAMANO, n);
   }, []);
   return [tamano, cambiar];
-}
-
-/** La voz en español que mejor suena: primero las naturales (en línea), después las de América. */
-function vozEspanol(): SpeechSynthesisVoice | null {
-  const es = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("es"));
-  const puntos = (v: SpeechSynthesisVoice) => (/natural|online|neural|premium|enhanced/i.test(v.name) ? 0 : 2) + (/es[-_](us|mx|419|co|ar|cl|pe|ve)/i.test(v.lang) ? 0 : 1);
-  return es.sort((a, b) => puntos(a) - puntos(b))[0] ?? null;
 }
 
 export type EstadoLectura = "parado" | "leyendo" | "pausa";

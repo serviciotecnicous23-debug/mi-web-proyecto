@@ -98,6 +98,7 @@ import { sendPushToMany, getVapidPublicKey, isPushConfigured, type PushPayload }
 import { registerAgentRoutes } from "./agent/routes";
 import { getBibleChapter, BibleRequestError } from "./bible";
 import { registerClubRoutes, notifyClubComment, readingClubPostAuthor } from "./club";
+import { esDe, registerLecturaRoutes } from "./lectura";
 import { registerPrayerWallRoutes } from "./prayer-wall";
 import { eliminarCuentaDeOtro, eliminarCuentaPropia, loQueTiene } from "./account-deletion";
 import { registerReportRoutes } from "./reports";
@@ -2866,6 +2867,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== BIBLIOTECA: CLUB DE LECTURA VIVO ==========
   // Lecturas comprobadas, desafíos del club, racha e insignias (server/club.ts).
   registerClubRoutes(app, { isTeacherOrAdmin });
+  // Buscar en la Biblia, lo que cada quien marcó, y los planes por días (server/lectura.ts).
+  registerLecturaRoutes(app);
 
   // ========== ORACIÓN: MURO DE PETICIONES ==========
   registerPrayerWallRoutes(app, { isTeacherOrAdmin, isAdmin });
@@ -2976,110 +2979,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.sendStatus(200);
   });
 
-  // ========== BIBLIOTECA: READING PLANS ==========
-  app.get(api.readingPlans.list.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const { public: isPublic } = req.query;
-    if (isPublic === "true") {
-      res.json(await storage.listPublicReadingPlans());
-    } else {
-      res.json(await storage.listReadingPlans(req.user!.id));
-    }
-  });
-
-  app.get(api.readingPlans.get.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const plan = await storage.getReadingPlan(parseInt(req.params.id));
-    if (!plan) return res.sendStatus(404);
-    const items = await storage.listReadingPlanItems(plan.id);
-    res.json({ ...plan, items });
-  });
-
-  app.post(api.readingPlans.create.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.sendStatus(403);
-    try {
-      const input = api.readingPlans.create.input.parse(req.body);
-      const plan = await storage.createReadingPlan(req.user!.id, input);
-      res.status(201).json(plan);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
-      res.sendStatus(500);
-    }
-  });
-
-  app.delete(api.readingPlans.delete.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    const plan = await storage.getReadingPlan(parseInt(req.params.id));
-    if (!plan) return res.sendStatus(404);
-    if (plan.userId !== req.user!.id && !isAdmin(req)) return res.sendStatus(403);
-    await storage.deleteReadingPlan(plan.id);
-    res.sendStatus(200);
-  });
-
-  app.post(api.readingPlans.addItem.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    try {
-      const planId = parseInt(req.params.id);
-      const plan = await storage.getReadingPlan(planId);
-      if (!plan || plan.userId !== req.user!.id) return res.sendStatus(404);
-      const input = api.readingPlans.addItem.input.parse({ ...req.body, planId });
-      const item = await storage.addReadingPlanItem(input);
-      res.status(201).json(item);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
-      res.sendStatus(500);
-    }
-  });
-
-  // Bulk add items to a reading plan
-  app.post(api.readingPlans.bulkAddItems.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.user!.isActive) return res.sendStatus(403);
-    try {
-      const planId = parseInt(req.params.id);
-      const plan = await storage.getReadingPlan(planId);
-      if (!plan) return res.sendStatus(404);
-      if (plan.userId !== req.user!.id) return res.sendStatus(403);
-      const { items } = req.body;
-      if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ message: "Se requiere un arreglo de items" });
-      const validItems = items.map((item: any, idx: number) => ({
-        planId,
-        book: String(item.book || ""),
-        chapter: Number(item.chapter || 1),
-        sortOrder: item.sortOrder ?? idx,
-      }));
-      const created = await storage.bulkAddReadingPlanItems(validItems);
-      res.status(201).json(created);
-    } catch (err) {
-      console.error("Bulk add items error:", err);
-      res.sendStatus(500);
-    }
-  });
-
-  // ¿El ítem pertenece a un plan de este usuario?
-  async function ownsReadingPlanItem(itemId: number, userId: number): Promise<boolean> {
-    const item = await storage.getReadingPlanItem(itemId);
-    if (!item) return false;
-    const plan = await storage.getReadingPlan(item.planId);
-    return !!plan && plan.userId === userId;
-  }
-
-  app.patch(api.readingPlans.toggleItem.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!(await ownsReadingPlanItem(parseInt(req.params.id), req.user!.id))) return res.sendStatus(404);
-    const item = await storage.toggleReadingPlanItem(parseInt(req.params.id));
-    if (!item) return res.sendStatus(404);
-    res.json(item);
-  });
-
-  app.delete(api.readingPlans.deleteItem.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!(await ownsReadingPlanItem(parseInt(req.params.id), req.user!.id))) return res.sendStatus(404);
-    await storage.deleteReadingPlanItem(parseInt(req.params.id));
-    res.sendStatus(200);
-  });
-
   // ========== BIBLIOTECA: READING CLUB ==========
   app.get(api.readingClub.list.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -3144,8 +3043,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.delete(api.readingClub.deleteComment.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!isAdmin(req)) return res.sendStatus(403);
-    await storage.deleteReadingClubComment(parseInt(req.params.id));
+    const id = parseInt(req.params.id);
+    if (!isAdmin(req) && !(await esDe("reading_club_comments", id, req.user!.id))) return res.sendStatus(403);
+    await storage.deleteReadingClubComment(id);
     res.sendStatus(200);
   });
 
@@ -3174,13 +3074,15 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.delete(api.libraryResources.delete.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!isAdmin(req)) return res.sendStatus(403);
-    await storage.deleteLibraryResource(parseInt(req.params.id));
+    const id = parseInt(req.params.id);
+    if (!isAdmin(req) && !(await esDe("library_resources", id, req.user!.id))) return res.sendStatus(403);
+    await storage.deleteLibraryResource(id);
     res.sendStatus(200);
   });
 
   app.post(api.libraryResources.toggleLike.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user!.isActive) return res.sendStatus(403);
     const result = await storage.toggleLibraryResourceLike(parseInt(req.params.id), req.user!.id);
     res.json(result);
   });

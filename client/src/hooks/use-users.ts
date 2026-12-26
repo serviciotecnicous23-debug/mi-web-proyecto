@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertBibleHighlight, InsertBibleNote, InsertReadingPlan, InsertReadingPlanItem, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
+import type { UpdateUser, InsertEvent, UpdateEvent, InsertEventRsvp, InsertCourse, UpdateCourse, InsertCourseMaterial, UpdateCourseMaterial, InsertCourseSession, UpdateCourseSession, UpdateEnrollment, UpdateTeacherRequest, InsertCourseAnnouncement, UpdateCourseAnnouncement, InsertCourseSchedule, UpdateCourseSchedule, InsertReadingClubPost, InsertReadingClubComment, InsertLibraryResource, InsertCarteleraAnnouncement, UpdateCarteleraAnnouncement } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { avisoDeCorreos, avisoDelCorreo } from "@/components/admin/correos/aviso";
 
@@ -977,218 +977,6 @@ export function useUpsertSessionAttendance() {
   });
 }
 
-// ========== BIBLIOTECA: BIBLE HIGHLIGHTS ==========
-/** `enabled`: false para visitantes (la Biblia se lee sin cuenta; resaltar no). */
-export function useBibleHighlights(book?: string, chapter?: number, enabled = true) {
-  const params = new URLSearchParams();
-  if (book) params.set("book", book);
-  if (chapter !== undefined) params.set("chapter", String(chapter));
-  const qs = params.toString();
-  return useQuery({
-    queryKey: [api.bibleHighlights.list.path, book || "", chapter ?? ""],
-    queryFn: async () => {
-      const res = await authFetch(`${api.bibleHighlights.list.path}${qs ? `?${qs}` : ""}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled,
-  });
-}
-
-export function useCreateBibleHighlight() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: InsertBibleHighlight) => {
-      const res = await authFetch(api.bibleHighlights.create.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error("Error al crear resaltado");
-      return res.json();
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.bibleHighlights.list.path] }); },
-  });
-}
-
-export function useDeleteBibleHighlight() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.bibleHighlights.delete.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar resaltado");
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.bibleHighlights.list.path] }); },
-  });
-}
-
-// ========== BIBLIOTECA: BIBLE NOTES ==========
-/** `enabled`: false para visitantes (la Biblia se lee sin cuenta; las notas son personales). */
-export function useBibleNotes(book?: string, chapter?: number, enabled = true) {
-  const params = new URLSearchParams();
-  if (book) params.set("book", book);
-  if (chapter !== undefined) params.set("chapter", String(chapter));
-  const qs = params.toString();
-  return useQuery({
-    queryKey: [api.bibleNotes.list.path, book || "", chapter ?? ""],
-    queryFn: async () => {
-      const res = await authFetch(`${api.bibleNotes.list.path}${qs ? `?${qs}` : ""}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-    enabled,
-  });
-}
-
-export function useCreateBibleNote() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (data: InsertBibleNote) => {
-      const res = await authFetch(api.bibleNotes.create.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error("Error al crear nota");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.bibleNotes.list.path] });
-      toast({ title: "Nota guardada" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useDeleteBibleNote() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.bibleNotes.delete.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar nota");
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.bibleNotes.list.path] }); },
-  });
-}
-
-// ========== BIBLIOTECA: READING PLANS ==========
-export function useReadingPlans(isPublic?: boolean) {
-  return useQuery({
-    queryKey: [api.readingPlans.list.path, isPublic ? "public" : "mine"],
-    queryFn: async () => {
-      const res = await authFetch(`${api.readingPlans.list.path}${isPublic ? "?public=true" : ""}`);
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-}
-
-export function useReadingPlan(id: number) {
-  return useQuery({
-    queryKey: [api.readingPlans.get.path, id],
-    queryFn: async () => {
-      const url = buildUrl(api.readingPlans.get.path, { id });
-      const res = await authFetch(url);
-      if (!res.ok) throw new Error("Error al obtener plan");
-      return res.json();
-    },
-    enabled: !!id,
-  });
-}
-
-export function useCreateReadingPlan() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (data: InsertReadingPlan) => {
-      const res = await authFetch(api.readingPlans.create.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error("Error al crear plan");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.list.path] });
-      toast({ title: "Plan de lectura creado" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useDeleteReadingPlan() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.readingPlans.delete.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar plan");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.list.path] });
-      toast({ title: "Plan eliminado" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useAddReadingPlanItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ planId, data }: { planId: number; data: Omit<InsertReadingPlanItem, "planId"> }) => {
-      const url = buildUrl(api.readingPlans.addItem.path, { id: planId });
-      const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, planId }) });
-      if (!res.ok) throw new Error("Error al agregar lectura");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.get.path, variables.planId] });
-    },
-  });
-}
-
-export function useToggleReadingPlanItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, planId }: { id: number; planId: number }) => {
-      const url = buildUrl(api.readingPlans.toggleItem.path, { id });
-      const res = await authFetch(url, { method: "PATCH" });
-      if (!res.ok) throw new Error("Error al actualizar lectura");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.get.path, variables.planId] });
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.list.path] });
-    },
-  });
-}
-
-export function useDeleteReadingPlanItem() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, planId }: { id: number; planId: number }) => {
-      const url = buildUrl(api.readingPlans.deleteItem.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar lectura");
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.get.path, variables.planId] });
-    },
-  });
-}
-
-export function useBulkAddReadingPlanItems() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async ({ planId, items }: { planId: number; items: { book: string; chapter: number; sortOrder: number }[] }) => {
-      const url = buildUrl(api.readingPlans.bulkAddItems.path, { id: planId });
-      const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
-      if (!res.ok) throw new Error("Error al agregar lecturas");
-      return res.json();
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.get.path, variables.planId] });
-      queryClient.invalidateQueries({ queryKey: [api.readingPlans.list.path] });
-      toast({ title: "Plan de lectura generado exitosamente" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
 // ========== BIBLIOTECA: READING CLUB ==========
 export function useReadingClubPosts() {
   return useQuery({
@@ -1260,6 +1048,20 @@ export function useCreateReadingClubComment() {
 }
 
 // ========== BIBLIOTECA: READING CLUB LIKES ==========
+export function useDeleteReadingClubComment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id }: { id: number; postId: number }) => {
+      const res = await authFetch(buildUrl(api.readingClub.deleteComment.path, { id }), { method: "DELETE" });
+      if (!res.ok) throw new Error("No se pudo borrar el comentario");
+    },
+    onSuccess: (_, { postId }) => {
+      queryClient.invalidateQueries({ queryKey: [api.readingClub.listComments.path, postId] });
+      queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
+    },
+  });
+}
+
 export function useReadingClubLikedPosts() {
   return useQuery({
     queryKey: ["/api/reading-club/my-likes"],

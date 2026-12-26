@@ -24,6 +24,7 @@ import { GASTOS_SQL } from "./finanzas";
 import { MIEMBROS_SQL } from "./admin-miembros";
 import { CONTACTO_SQL } from "./contacto";
 import { BIBLIA_SQL } from "./bible";
+import { LECTURA_SQL } from "./lectura";
 import { GAME_SAVES_SQL, GAME_SCORES_SQL } from "./games";
 import { JERUSALEN_SQL } from "./jerusalen";
 import { ESTUDIOS_SQL } from "./estudios";
@@ -1195,6 +1196,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(VISITAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (visitas): ${err?.message}`);
+    }
+    try {
+      // Los planes de lectura, con sus días y desde cuándo
+      await pool.query(LECTURA_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (lectura): ${err?.message}`);
     }
     try {
       // Los gastos del ministerio (Finanzas)
