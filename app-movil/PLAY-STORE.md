@@ -69,12 +69,13 @@ RADIO EN VIVO
 • También en el carro, con Android Auto.
 
 COMUNIDAD
-• Muro de oración: pide oración y ora por los demás.
+• Comparte testimonios y fotos, comenta y di «Amén».
+• Muro de oración, y reuniones de oración en vivo por video.
 • Grupos, mensajes, eventos y prédicas.
 • Encuentra la iglesia del ministerio más cercana.
 
 JUEGOS BÍBLICOS
-• «El aprendiz del templo» y otros juegos para aprender la Biblia en familia.
+• «El aprendiz del templo», «¿Quién es sabio?» y juegos de mesa para aprender la Biblia en familia: contra la computadora, con alguien en el mismo teléfono o en línea.
 
 PARA TODOS
 • Menús en español, inglés y portugués. Las lecciones y su audio están en español.
@@ -117,12 +118,13 @@ LIVE RADIO
 • In your car too, with Android Auto.
 
 COMMUNITY
-• Prayer wall: ask for prayer and pray for others.
+• Share testimonies and photos, comment and say “Amen”.
+• Prayer wall, plus live video prayer meetings.
 • Groups, messages, events and sermons.
 • Find the ministry's nearest church.
 
 BIBLE GAMES
-• “The Temple Apprentice” and other games to learn the Bible as a family.
+• “The Temple Apprentice”, “Who Is Wise?” and board games to learn the Bible as a family: against the computer, with someone on the same phone or online.
 
 FOR EVERYONE
 • Light and dark theme, and larger text in the lessons.
@@ -164,12 +166,13 @@ RÁDIO AO VIVO
 • Também no carro, com o Android Auto.
 
 COMUNIDADE
-• Mural de oração: peça oração e ore pelos outros.
+• Compartilhe testemunhos e fotos, comente e diga “Amém”.
+• Mural de oração e reuniões de oração ao vivo por vídeo.
 • Grupos, mensagens, eventos e pregações.
 • Encontre a igreja do ministério mais próxima.
 
 JOGOS BÍBLICOS
-• “O Aprendiz do Templo” e outros jogos para aprender a Bíblia em família.
+• “O Aprendiz do Templo”, “Quem é sábio?” e jogos de tabuleiro para aprender a Bíblia em família: contra o computador, com alguém no mesmo celular ou online.
 
 PARA TODOS
 • Tema claro e escuro, e letra maior nas lições.
