@@ -2,7 +2,7 @@
 // pestaña del perfil (que sigue y muestra lo mismo). Pide entrar con la cuenta, como Mensajes.
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Hourglass, MessageCircle, UsersRound } from "lucide-react";
+import { Hourglass, MessageCircle, UserRoundPlus } from "lucide-react";
 import { Cargando } from "@/components/admin/campos";
 import { PanelAmigos } from "@/components/amigos/panel-amigos";
 import { Layout } from "@/components/layout";
@@ -24,7 +24,7 @@ export default function AmigosPage() {
         <section className="pa pa-sitio ct space-y-4" aria-label="Amigos">
           <div className="am-cabeza">
             <header className="ps-parte">
-              <i aria-hidden="true"><UsersRound /></i>
+              <i aria-hidden="true"><UserRoundPlus /></i>
               <div><h1 data-testid="text-amigos-title">Amigos</h1><p>Encuentra a los hermanos que conoces y escríbeles</p></div>
             </header>
             {miembro && (

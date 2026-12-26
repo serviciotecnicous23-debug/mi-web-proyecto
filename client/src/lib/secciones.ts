@@ -1,7 +1,7 @@
 // Las partes de la web en un solo lugar: las usa «Más» (pages/mas.tsx) y los accesos del inicio (components/home/MemberToday.tsx).
 import {
   Award, BookOpen, BookOpenCheck, CalendarCheck2, CalendarDays, CalendarHeart, ChartColumn, ClipboardList, Gamepad2, Globe, GraduationCap, HandCoins,
-  HandHeart, HouseHeart, Mail, MapPin, MessagesSquare, Mic, MonitorPlay, NotebookPen, Presentation, Radio, ScrollText, Search, Shield, Sparkles,
+  HandHeart, HouseHeart, Mail, MapPin, MessageCircle, MessagesSquare, Mic, MonitorPlay, NotebookPen, Presentation, Radio, ScrollText, Search, Shield, Sparkles,
   UserRoundPlus, Users, UsersRound, type LucideIcon,
 } from "lucide-react";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
@@ -17,7 +17,7 @@ export const conMiIglesia = (u: { churchId?: number | null; role: string }) => !
 
 const ORACION: Seccion = { href: "/oracion", label: "Oración", icon: HandHeart };
 const COMUNIDAD: Seccion = { href: "/comunidad", label: "Comunidad", icon: MessagesSquare };
-const MENSAJES: Seccion = { href: "/mensajes", label: "Mensajes", icon: Mail };
+const MENSAJES: Seccion = { href: "/mensajes", label: "Mensajes", icon: MessageCircle };
 const EVENTOS: Seccion = { href: "/eventos", label: "Eventos", icon: CalendarHeart };
 const CALENDARIO: Seccion = { href: "/calendario", label: "Calendario", icon: CalendarDays };
 const EN_VIVO: Seccion = { href: "/en-vivo", label: "En vivo", icon: MonitorPlay };

@@ -4,7 +4,7 @@
 // cualquier cuenta aprobada, con la misma ventana del panel (sin borradores para quien no es de la Administración).
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { CalendarDays, CalendarHeart, CalendarRange, ChevronDown, ChevronRight, Hourglass, Info, LogIn, Plus, Radio, RefreshCw, UserPlus } from "lucide-react";
+import { CalendarDays, CalendarHeart, ChevronDown, ChevronRight, Hourglass, Info, LogIn, Plus, Radio, RefreshCw, UserPlus } from "lucide-react";
 import LiveRoom from "@/components/LiveRoom";
 import { Layout } from "@/components/layout";
 import { Cargando } from "@/components/admin/campos";
@@ -77,7 +77,7 @@ export default function Eventos() {
       <div className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:pt-7">
         <section className="pa pa-sitio ct ev space-y-4" aria-label="Eventos">
           <header className="ps-parte">
-            <i aria-hidden="true"><CalendarDays /></i>
+            <i aria-hidden="true"><CalendarHeart /></i>
             <div><h1 data-testid="text-eventos-title">Eventos</h1><p>Encuentros, retiros, vigilias y campañas del ministerio</p></div>
           </header>
           <div className="ev-acciones">
@@ -86,7 +86,7 @@ export default function Eventos() {
                 <Plus aria-hidden="true" />Publicar un evento
               </button>
             )}
-            <Link href="/calendario" className="ps-suave" data-testid="ir-al-calendario"><CalendarRange aria-hidden="true" />Calendario</Link>
+            <Link href="/calendario" className="ps-suave" data-testid="ir-al-calendario"><CalendarDays aria-hidden="true" />Calendario</Link>
           </div>
           <div className="ev-dos">
             <div className="ev-principal">
@@ -162,7 +162,7 @@ export default function Eventos() {
                 />
               )}
               <Link href="/calendario" className="ev-ir" data-testid="tarjeta-calendario">
-                <i aria-hidden="true"><CalendarRange /></i>
+                <i aria-hidden="true"><CalendarDays /></i>
                 <span><b>Calendario del ministerio</b><small>Eventos, reuniones de oración y clases en un solo lugar.</small></span>
                 <ChevronRight aria-hidden="true" />
               </Link>

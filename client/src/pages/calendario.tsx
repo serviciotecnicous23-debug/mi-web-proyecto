@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GraduationCap, HandHeart, Layers, MapPin, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarHeart, ChevronLeft, ChevronRight, GraduationCap, HandHeart, Layers, MapPin, type LucideIcon } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { Cargando } from "@/components/admin/campos";
 import "@/components/comunidad/comunidad.css";
@@ -18,7 +18,7 @@ type Tipo = "evento" | "oracion" | "sesion";
 type Actividad = { type: Tipo; id: number; title: string; date: string | null; endDate?: string | null; location?: string | null; link?: string };
 
 const TIPOS: Record<Tipo, { texto: string; uno: string; icono: LucideIcon }> = {
-  evento: { texto: "Eventos", uno: "Evento", icono: CalendarDays },
+  evento: { texto: "Eventos", uno: "Evento", icono: CalendarHeart },
   oracion: { texto: "Oración", uno: "Reunión de oración", icono: HandHeart },
   sesion: { texto: "Clases", uno: "Clase", icono: GraduationCap },
 };
@@ -90,7 +90,7 @@ export default function CalendarioPage() {
       <div className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:pt-7">
         <section className="pa pa-sitio ct cal space-y-4" aria-label="Calendario">
           <header className="ps-parte">
-            <i aria-hidden="true"><CalendarRange /></i>
+            <i aria-hidden="true"><CalendarDays /></i>
             <div><h1 data-testid="text-calendario-title">Calendario</h1><p>Eventos, reuniones de oración y clases del ministerio en un solo lugar</p></div>
           </header>
           <nav className="mi-filtros" aria-label="Qué ver">
