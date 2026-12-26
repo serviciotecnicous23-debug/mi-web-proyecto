@@ -208,15 +208,49 @@ export function esRutaInexistente(rawPath: string): boolean {
 }
 
 /** index.html con la canónica, el título, la descripción y los datos propios de la ruta. */
-export function renderPageHtml(indexHtml: string, rawPath: string): string {
+/**
+ * Una publicación de la comunidad que alguien compartió con su enlace (/comunidad?p=, 26-dic-2026): WhatsApp, Facebook y
+ * los demás enseñan qué es, de quién y lo que dice, en vez de la descripción general de la comunidad. La busca
+ * server/comunidad.ts (publicacionCompartida) y la pone server/static.ts.
+ */
+export type PublicacionCompartida = { id: number; tipo: string; nombre: string; texto: string };
+
+const TIPO_EN_EL_TITULO: Record<string, string> = { mensaje: "Mensaje", testimonio: "Testimonio", estudio: "Estudio", pregunta: "Pregunta" };
+const LARGO_DESCRIPCION = 200;
+
+/** El número de la publicación, si la dirección es /comunidad?p=<número>. */
+export function publicacionDeLaDireccion(rawUrl: string): number | null {
+  if (canonicalPath(rawUrl) !== "/comunidad") return null;
+  const q = rawUrl.indexOf("?");
+  const p = q < 0 ? "" : new URLSearchParams(rawUrl.slice(q + 1)).get("p") ?? "";
+  return /^\d{1,9}$/.test(p) && Number(p) > 0 ? Number(p) : null;
+}
+
+/** Título y descripción de la vista previa: qué es y de quién; y lo que escribió, cortado sin partir palabras. */
+export function metaDePublicacion(p: PublicacionCompartida): PageMeta & { url: string } {
+  const nombre = Array.from(p.nombre.replace(/\s+/g, " ").trim()).slice(0, 60).join("") || "la comunidad";
+  const title = p.tipo === "anuncio" ? "Anuncio del Ministerio Avivando el Fuego" : `${TIPO_EN_EL_TITULO[p.tipo] ?? "Mensaje"} de ${nombre} · Comunidad Avivando el Fuego`;
+  const texto = p.texto.replace(/\s+/g, " ").trim();
+  const letras = Array.from(texto);
+  const description = !texto.replace(/https?:\/\/\S+/g, "").trim()
+    ? "Entra a verlo en la comunidad del Ministerio Avivando el Fuego."
+    : letras.length <= LARGO_DESCRIPCION
+      ? texto
+      : `${letras.slice(0, LARGO_DESCRIPCION - 1).join("").replace(/\s+\S*$/, "")}…`;
+  return { title, description, url: `${SITE_ORIGIN}/comunidad?p=${p.id}` };
+}
+
+export function renderPageHtml(indexHtml: string, rawPath: string, compartida?: PublicacionCompartida | null): string {
   const path = canonicalPath(rawPath);
   const url = `${SITE_ORIGIN}${path === "/" ? "/" : path}`;
   let html = indexHtml;
+  const deLaPublicacion = compartida && path === "/comunidad" ? metaDePublicacion(compartida) : null;
 
+  // La canónica sigue siendo /comunidad; og:url lleva la publicación, porque Facebook arma la vista previa con lo de og:url.
   html = setMeta(html, /<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${escapeAttr(url)}" />`);
-  html = setMeta(html, /<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(url)}" />`);
+  html = setMeta(html, /<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${escapeAttr(deLaPublicacion?.url ?? url)}" />`);
 
-  const meta = PAGE_META[path] ?? metaDeAcademia(path);
+  const meta: PageMeta | null = deLaPublicacion ? { title: deLaPublicacion.title, description: deLaPublicacion.description } : PAGE_META[path] ?? metaDeAcademia(path);
   if (!meta) return html;
 
   const title = escapeAttr(meta.title);

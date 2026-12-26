@@ -18,6 +18,7 @@ import { apartadosDe } from "./bloqueos";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { MAX_FIJADAS, POR_PAGINA, esTipo, leerCodigo, tipoDe, type Invitacion, type Muro, type Publicacion } from "@shared/comunidad";
 import { administraWeb } from "@shared/roles";
+import type { PublicacionCompartida } from "./seo";
 
 export const COMUNIDAD_SQL = `
 CREATE TABLE IF NOT EXISTS "comunidad_publicaciones" (
@@ -99,6 +100,18 @@ export async function quienInvita(codigo: unknown, nueva: number): Promise<numbe
   );
   const id = rows[0] ? Number(rows[0].user_id) : null;
   return id && id !== nueva ? id : null;
+}
+
+/** Para la vista previa de un enlace compartido (server/static.ts): la publicación, si existe y su cuenta no se borró. */
+export async function publicacionCompartida(id: number): Promise<PublicacionCompartida | null> {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.content, COALESCE(x.tipo, 'mensaje') AS tipo, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre
+       FROM member_posts p JOIN users u ON u.id = p.user_id LEFT JOIN comunidad_publicaciones x ON x.post_id = p.id
+      WHERE p.id = $1 AND u.username !~ '${PATRON_CUENTA_ELIMINADA}'`,
+    [id],
+  );
+  const r = rows[0];
+  return r ? { id: Number(r.id), tipo: esTipo(r.tipo) ? r.tipo : "mensaje", nombre: String(r.nombre ?? ""), texto: String(r.content ?? "") } : null;
 }
 
 export function registerComunidadRoutes(app: Express) {
