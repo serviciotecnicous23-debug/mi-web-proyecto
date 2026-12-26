@@ -29,7 +29,7 @@ import { estacionesPara, type EdificioDef, type EstacionDef } from "./edificios"
 import type { SalaDef, SalaEstado } from "@shared/restauracion";
 import { Entrada, vibrar } from "../motor/entrada";
 import { haciaElPiso } from "../motor/camara";
-import { ASIENTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
+import { ASIENTO, ASIENTO_ALTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
 import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, type TramoMuro } from "./choques";
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
@@ -721,18 +721,37 @@ export class CasaWorld {
     this.reconstruirChoques();
   }
 
+  /** Lo alto del mueble para sentarse que hay ahí (en celdas del plano), si hay uno. */
+  private asientoEn(x: number, z: number): number | null {
+    for (const c of this.items) {
+      const alto = ASIENTO[muebleBase(c.m)], mu = pieza(c.m);
+      if (c.p === 0 && alto !== undefined && mu && celdasDe(c, mu).some(([cx, cz]) => x >= cx && x < cx + 1 && z >= cz && z < cz + 1)) return alto >= ASIENTO_ALTO ? alto : 0;
+    }
+    return null;
+  }
+
+  /** Un banquito para quien se sienta donde no hay mueble (el escriba en su pupitre). Devuelve lo alto del asiento. */
+  private banquito(x: number, z: number): number {
+    const g = new GeoBuilder(), alto = 0.26;
+    g.cyl(0.17, 0.17, 0.045, "#8a5a34", { x, y: alto - 0.0225, z }, 14);
+    for (let k = 0; k < 3; k++) g.cyl(0.02, 0.026, alto - 0.04, "#5e3a22", { x: x + Math.cos(k * 2.1) * 0.1, y: (alto - 0.04) / 2, z: z + Math.sin(k * 2.1) * 0.1 }, 7);
+    this.pisos[0].add(meshPair(g));
+    return alto;
+  }
+
   /** Las personas del edificio (el maestro, los alumnos, el pueblo), cada una en su lugar. */
   private crearPersonas(e: EdificioDef) {
     for (const pd of e.personas) {
       const base = randomVisitor();
       const colors = { ...base.colors, robe: pd.manto, head: pd.cabeza ?? base.colors.head, hair: pd.variante === "anciano" ? "#d9d4cc" : base.colors.hair };
-      const h = this.crowd.add(pd.variante, colors);
+      const h = this.crowd.add(pd.variante, colors, pd.modelo);
       if (!h) continue;
       const x = this.wx(pd.x), z = this.wz(pd.z);
       const rig = newRig(x, z, pd.variante === "nino" ? 0.74 : pd.variante === "anciano" ? 0.97 : 1);
       rig.yaw = pd.yaw;
       rig.pose = pd.pose;
       rig.y = pd.alto ?? 0;
+      if (pd.pose === "sit") rig.asiento = this.asientoEn(pd.x, pd.z) ?? this.banquito(x, z);
       this.siervos.push({ handle: h, rig, base: [x, z], tarea: pd.trabaja ? "trabaja" : "" });
       if (pd.nombre) {
         const el = this.overlay.make("tpl-tag");
@@ -905,6 +924,7 @@ export class CasaWorld {
         const rig = newRig(x, z, pd.variante === "nino" ? 0.74 : pd.variante === "anciano" ? 0.97 : 1);
         rig.yaw = pd.yaw;
         rig.pose = pd.pose;
+        if (pd.pose === "sit") rig.asiento = this.asientoEn(pd.x, pd.z) ?? 0;
         this.siervos.push({ handle: h, rig, base: [x, z], tarea: pd.trabaja ? "trabaja" : "" });
         this.personasResto.push({ handle: h, rig });
       }
@@ -1260,7 +1280,10 @@ export class CasaWorld {
     if (uso === "sentarse") {
       r.x = geo.cx + geo.fx * 0.04;
       r.z = geo.cz + geo.fz * 0.04;
-      r.y = y0 + (ASIENTO[base] ?? 0.2);
+      // en la silla o el banco, con los pies en el piso; en los cojines o la estera, en el suelo
+      const alto = ASIENTO[base] ?? 0.27;
+      r.asiento = alto >= ASIENTO_ALTO ? alto : 0;
+      r.y = y0 + (r.asiento ? 0 : alto);
       r.yaw = Math.atan2(geo.fx, geo.fz);
       r.seated = true;
       r.pose = "sit";

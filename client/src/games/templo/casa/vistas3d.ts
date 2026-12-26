@@ -39,7 +39,7 @@ function preparar() {
 }
 
 /** El modelo de un artículo (null si no tiene: semillas y letrero se quedan con su dibujo). */
-function modelo(id: string): { obj: THREE.Object3D; liberar: () => void } | null {
+async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () => void } | null> {
   const a = articulo(id);
   if (!a) return null;
   if (a.categoria === "mueble") {
@@ -60,13 +60,18 @@ function modelo(id: string): { obj: THREE.Object3D; liberar: () => void } | null
     r.yaw = 0.55;
     r.t = 0;
     f.update(r);
+    await f.listo();
+    if (!f.dibujado) {
+      f.dispose();
+      throw new Error("sin conexión");
+    }
     return { obj: f.root, liberar: () => f.dispose() };
   }
   return null;
 }
 
-function sacar(id: string): string | null {
-  const m = modelo(id);
+async function sacar(id: string): Promise<string | null> {
+  const m = await modelo(id);
   if (!m) return null;
   preparar();
   const e = escena!, cam = camara!, d = dibujante!;
@@ -100,19 +105,21 @@ export function vistaDe(id: string): Promise<string | null> {
   const p = (cola = cola.then(
     () =>
       new Promise<string | null>((listo) => {
-        const hacer = () => {
+        const hacer = async () => {
           let url: string | null = null;
           try {
-            url = sacar(id);
+            url = await sacar(id);
+            fotos.set(id, url);
           } catch (err) {
+            // si fue la conexión, la próxima vez que se mire se intenta de nuevo
             console.warn("[vistas] no se pudo dibujar", id, err);
+            pedidos.delete(id);
           }
-          fotos.set(id, url);
           listo(url);
         };
         const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-        if (ric) ric(hacer, { timeout: 300 });
-        else setTimeout(hacer, 16);
+        if (ric) ric(() => void hacer(), { timeout: 300 });
+        else setTimeout(() => void hacer(), 16);
       }),
   )) as Promise<string | null>;
   pedidos.set(id, p);

@@ -12,7 +12,7 @@
 import type { Camino } from "@shared/caminos";
 import type { CatedraArea } from "@shared/catedras";
 import type { Abertura, Colocado, Plano } from "@shared/casa-interior";
-import type { Pose } from "../three/characters";
+import type { NombreGente, Pose } from "../three/characters";
 import type { Line } from "../data";
 
 export type EdificioId = "escuela" | "palacio" | "camara";
@@ -43,7 +43,9 @@ export type PersonaDef = {
   cabeza?: string;
   /** Se inclina y vuelve (trabaja). */
   trabaja?: boolean;
-  /** Altura del asiento (el rey en su trono). */
+  /** Quien tiene su propia pintura sale tal cual (three/gente.ts). */
+  modelo?: NombreGente;
+  /** Lo alto de donde pone los pies (el rey, en la grada de su trono). */
   alto?: number;
 };
 
@@ -130,7 +132,7 @@ const ESCUELA_BASE: EdificioDef = {
     p("banco-cedro", 17, 13),
   ],
   personas: [
-    { nombre: "Isaías", x: 6.5, z: 0.55, yaw: 0, pose: "idle", variante: "anciano", manto: "#4a3b6a", cabeza: "#e8dcc0" },
+    { nombre: "Isaías", x: 6.5, z: 0.55, yaw: 0, pose: "idle", variante: "anciano", manto: "#4a3b6a", cabeza: "#e8dcc0", modelo: "profeta" },
     { x: 1.5, z: 4.5, yaw: Math.PI, pose: "sit", variante: "hombre", manto: "#8a7a5a" },
     { x: 3.6, z: 4.5, yaw: Math.PI, pose: "sit", variante: "hombre", manto: "#7a6a4a" },
     { x: 2.4, z: 6.5, yaw: Math.PI, pose: "sit", variante: "nino", manto: "#9a8a6a" },
@@ -215,8 +217,8 @@ const PALACIO_BASE: EdificioDef = {
     p("arcon", 0, 7),
   ],
   personas: [
-    { nombre: "El rey Ezequías", x: 11, z: 0.95, yaw: 0, pose: "sit", variante: "noble", manto: "#5b2a6e", cabeza: "#e2b33c", alto: 0.55 },
-    { nombre: "Eliaquim, mayordomo", x: 12.9, z: 2.6, yaw: -0.5, pose: "idle", variante: "noble", manto: "#27468f", cabeza: "#e8dcc0" },
+    { nombre: "El rey Ezequías", x: 11, z: 0.95, yaw: 0, pose: "sit", variante: "noble", manto: "#5b2a6e", cabeza: "#e2b33c", modelo: "rey", alto: 0.36 },
+    { nombre: "Eliaquim, mayordomo", x: 12.9, z: 2.6, yaw: -0.5, pose: "idle", variante: "noble", manto: "#27468f", cabeza: "#e8dcc0", modelo: "oficial" },
     { x: 9.2, z: 14.3, yaw: 0, pose: "idle", variante: "hombre", manto: "#7a2f2f", cabeza: "#5b3a2a" },
     { x: 12.8, z: 14.3, yaw: 0, pose: "idle", variante: "hombre", manto: "#7a2f2f", cabeza: "#5b3a2a" },
     // el pueblo que espera ser oído
