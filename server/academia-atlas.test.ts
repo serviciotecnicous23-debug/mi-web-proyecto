@@ -97,7 +97,7 @@ test("los apoyos: cada uno en una lección que existe, después de uno de sus bl
         // toda cita entre paréntesis existe y lleva al capítulo
         for (const [, cita] of JSON.stringify(a.bloque).matchAll(/\(((?:[1-3] )?[A-ZÉ][a-zéíóú]+ \d[^()]*)\)/g)) {
           for (const ref of cita.split("; ")) {
-            const uno = ref.replace(/ (y|al|a) .*$/, "");
+            const uno = ref.replace(/( (y|al|a)|,) .*$/, "");
             assert.ok(parsearCita(uno.includes(":") ? uno : `${uno}:1`), `${id}: ${ref}`);
           }
         }
