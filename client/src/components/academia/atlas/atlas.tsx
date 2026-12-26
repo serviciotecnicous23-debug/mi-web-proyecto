@@ -248,8 +248,17 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
   const vistos = deParadas(capa.paradas.slice(0, Math.max(0, paso + 1)));
   const principales = new Set(capa.paradas.flatMap((p) => p.lugares));
   const delRecorrido = deParadas(capa.paradas);
-  /** Lo que ocupa la marca de un lugar: las piezas de un plano ya tienen su dibujo y solo llevan un aro cuando toca verlas. */
-  const airePara = (l: (typeof mapa.lugares)[number], si: boolean) => (l.clase === "mueble" ? (si ? 17 : 9) : si ? 10 : 5.5);
+  /** De un recorrido, de dónde sale y a dónde llega: sus nombres no pueden faltar en la vista completa. */
+  const extremos = new Set(capa.ruta ? [...capa.paradas[0].lugares, ...capa.paradas[capa.paradas.length - 1].lugares] : []);
+  /** Lo que ocupa la marca de un lugar. Las piezas de un plano ya tienen su dibujo: el nombre va por fuera de ellas, y cuando toca verlas llevan un aro que las rodea. */
+  const airePara = (l: (typeof mapa.lugares)[number], si: boolean, c: Camara): { aire: number; airey?: number } => {
+    if (l.clase !== "mueble") return { aire: si ? 10 : 5.5 };
+    const [x0, y0] = enPantalla(l.en, c), [x1, y1] = enPantalla([l.en[0] + (l.medio?.[0] ?? 0), l.en[1] + (l.medio?.[1] ?? 0)], c);
+    const [mx, my] = [x1 - x0, y0 - y1];
+    if (!si) return { aire: Math.max(9, mx + 2), airey: Math.max(9, my + 2) };
+    const aro = Math.min(mx, my) < 4 ? 17 : Math.max(17, Math.hypot(mx, my) + 5); // (una cortina es una línea: el aro va en su centro)
+    return { aire: aro, airey: aro };
+  };
   // en un mapa de territorios mandan sus nombres: de los lugares, solo los de la parada y las anclas
   const deTerritorios = capa.paradas.some((p) => p.zonas?.length);
   const salen = mapa.lugares.filter((l) => l.ancla || (deTerritorios ? aqui.has(l.id) || depaso.has(l.id) : delRecorrido.has(l.id)));
@@ -261,12 +270,12 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
   // los nombres se reparten para donde va a quedar la cámara: así no brincan mientras se mueve
   const reparto = useMemo(() => {
     if (!w || !h) return new Map<string, Puesto>();
-    const peso = (l: (typeof salen)[number]) => (aqui.has(l.id) ? 16 : 0) + (depaso.has(l.id) ? 8 : 0) + (l.ancla ? 4 : 0) + (principales.has(l.id) ? 2 : 0) + (vistos.has(l.id) ? 1 : 0);
+    const peso = (l: (typeof salen)[number]) => (aqui.has(l.id) ? 16 : 0) + (depaso.has(l.id) ? 8 : 0) + (l.ancla ? 4 : 0) + (extremos.has(l.id) ? 3 : 0) + (principales.has(l.id) ? 2 : 0) + (vistos.has(l.id) ? 1 : 0);
     const orden = [...salen].sort((a, b) => peso(b) - peso(a));
     const nombres: Nombre[] = orden.map((l) => {
       const [x, y] = enPantalla(l.en, fija);
       const si = aqui.has(l.id);
-      return { id: l.id, x, y, ancho: medir(l.nombre, si ? letra.aqui : letra.lugar) + (si ? 16 : 2), alto: si ? 24 : 15, aire: airePara(l, si), lados: ["e", "o", "n", "s", "ne", "se", "no", "so"], fijo: si };
+      return { id: l.id, x, y, ancho: medir(l.nombre, si ? letra.aqui : letra.lugar) + (si ? 16 : 2), alto: si ? 24 : 15, ...airePara(l, si, fija), lados: ["e", "o", "n", "s", "ne", "se", "no", "so"], fijo: si };
     });
     zonas.map((z, i) => ({ z, i, si: estadoZona(z.nombre) === "aqui" })).sort((a, b) => Number(b.si) - Number(a.si)).forEach(({ z, i }) => {
       if (!z.en) return;
@@ -282,15 +291,17 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
       nombres.push({ id: `r${i}`, x, y, ancho, alto: 14 * lineas.length, aire: 0, lados: ["c"] });
     });
     const rutas = capa.paradas.flatMap((p) => p.tramos.flatMap((t) => camino(t.linea.map((c) => enPantalla(c, fija))).pasos));
-    return repartir(nombres, w, h, [[0, h - 30, 160, h], [w - 40, 0, w, 40], ...(libre ? [] : [[w - 122, h - 50, w, h] as const])], rutas);
+    // (en un plano, los nombres tampoco cruzan las cortinas)
+    const cortinas = (mapa.plano?.piezas ?? []).filter((p) => p.clase === "cortina").map((p) => { const ps = p.linea.map((c) => enPantalla(c, fija)), xs = ps.map((q) => q[0]), ys = ps.map((q) => q[1]); return [Math.min(...xs) - 2, Math.min(...ys), Math.max(...xs) + 2, Math.max(...ys)] as const; });
+    return repartir(nombres, w, h, [[0, h - 30, 160, h], [w - 40, 0, w, 40], ...(libre ? [] : [[w - 122, h - 50, w, h] as const]), ...cortinas], rutas);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, w, h, fija.k, fija.dx, fija.dy, mapa, letra]);
 
   const regla = escala(cam, aLat((h / 2 - cam.dy) / cam.k), mapa.plano?.unidad);
-  const lado = (x: number, y: number, aire: number, l: string): { x: number; y: number; ancla: "start" | "middle" | "end" } => {
-    const g = aire + 3;
+  const lado = (x: number, y: number, { aire, airey }: { aire: number; airey?: number }, l: string): { x: number; y: number; ancla: "start" | "middle" | "end" } => {
+    const g = aire + 3, gy = (airey ?? aire) + 3, ey = airey == null ? gy * 0.7 : gy;
     const vx = l === "e" ? g : l === "o" ? -g : l === "ne" || l === "se" ? g * 0.7 : l === "no" || l === "so" ? -g * 0.7 : 0;
-    const vy = l === "n" ? -g - 6.5 : l === "s" ? g + 6.5 : l === "ne" || l === "no" ? -g * 0.7 - 7.5 : l === "se" || l === "so" ? g * 0.7 + 7.5 : 0;
+    const vy = l === "n" ? -gy - 6.5 : l === "s" ? gy + 6.5 : l === "ne" || l === "no" ? -ey - 7.5 : l === "se" || l === "so" ? ey + 7.5 : 0;
     return { x: x + vx, y: y + vy, ancla: vx > 0 ? "start" : vx < 0 ? "end" : "middle" };
   };
 
@@ -349,14 +360,15 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
               const estado = aqui.has(l.id) ? "aqui" : vistos.has(l.id) ? "visto" : delRecorrido.has(l.id) ? "parada" : "fondo";
               const menor = !aqui.has(l.id) && !principales.has(l.id);
               const donde = reparto.get(l.id)?.lado;
-              const n = donde && lado(x, y, airePara(l, estado === "aqui"), donde);
+              const suyo = airePara(l, estado === "aqui", cam);
+              const n = donde && lado(x, y, suyo, donde);
               const ancho = estado === "aqui" ? medir(l.nombre, letra.aqui) + 16 : 0;
               return (
                 <g key={l.id} data-estado={estado} data-dudoso={l.dudoso || undefined}>
-                  {l.clase === "mueble" ? estado === "aqui" && <circle className="atl-aro" cx={x} cy={y} r="17" /> : (
+                  {l.clase === "mueble" ? estado === "aqui" && <circle className="atl-aro" cx={x} cy={y} r={suyo.aire} /> : (
                     <>
                       {estado === "aqui" && <circle className="atl-onda" cx={x} cy={y} r="9" style={{ transformOrigin: `${x}px ${y}px` }} />}
-                      <circle className="atl-punto" cx={x} cy={y} r={estado === "aqui" ? 7 : estado === "fondo" || menor ? 3 : 4.4} />
+                      <circle className="atl-punto" cx={x} cy={y} r={estado === "aqui" ? 7 : estado === "fondo" || menor ? 3 : 4.4} pathLength={30} />
                     </>
                   )}
                   {n && estado === "aqui" && (
@@ -398,6 +410,7 @@ function Ficha({ mapa, capa, paso, grande, alPasar }: { mapa: MapaVista; capa: C
       <div className="atl-fichas" aria-live="polite">
         <div className="atl-ficha" data-ver={paso < 0 || undefined} aria-hidden={paso >= 0}>
           <p>{capa.resumen}</p>
+          {capa.aviso && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{capa.aviso}</span></p>}
         </div>
         {capa.paradas.map((p, i) => (
           <div key={i} className="atl-ficha" data-ver={i === paso || undefined} aria-hidden={i !== paso}>
@@ -430,7 +443,6 @@ function Ficha({ mapa, capa, paso, grande, alPasar }: { mapa: MapaVista; capa: C
           {capa.paradas.map((p, i) => <li key={i}><button type="button" aria-current={i === paso ? "step" : undefined} data-hecho={i < paso || undefined} onClick={() => alPasar(i)}><i aria-hidden="true">{i + 1}</i> <span>{p.titulo}</span></button></li>)}
         </ol>
       )}
-      {capa.aviso && !grande && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{capa.aviso}</span></p>}
     </div>
   );
 }

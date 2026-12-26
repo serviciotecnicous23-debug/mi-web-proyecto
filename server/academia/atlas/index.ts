@@ -38,7 +38,7 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
     proporcion: m.proporcion ?? 0.9,
     lugares: lugaresDe(m, capas).map((id): LugarVista => {
       const l = lugarPorId(id)!;
-      return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad", ...(l.dudoso ? { dudoso: true } : {}), ...(anclas.has(id) ? { ancla: true } : {}) };
+      return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad", ...(l.dudoso ? { dudoso: true } : {}), ...(l.medio ? { medio: l.medio } : {}), ...(anclas.has(id) ? { ancla: true } : {}) };
     }),
     rotulos: m.rotulos.filter(deCapa),
     zonas: (m.zonas ?? []).filter(deCapa),

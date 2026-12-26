@@ -90,7 +90,8 @@
 .atl-lugares [data-estado='visto'] .atl-punto{fill:var(--atl-ruta)}
 .atl-lugares [data-estado='aqui'] .atl-punto{fill:var(--atl-ruta);stroke:var(--atl-ruta-borde);stroke-width:3px}
 .atl-lugares [data-estado='fondo'] .atl-punto{fill:var(--atl-tinta);stroke:var(--atl-halo);stroke-width:1.5px}
-.atl-lugares [data-dudoso] .atl-punto{fill:var(--atl-ruta-borde);stroke:var(--atl-ruta);stroke-dasharray:2.6 2.2}
+.atl-lugares [data-dudoso] .atl-punto{fill:var(--atl-ruta-borde);stroke:var(--atl-ruta);stroke-dasharray:3.4 1.6}
+.atl-lugares [data-dudoso][data-estado='aqui'] .atl-punto{stroke-width:2.6px}
 .atl-lugares [data-dudoso][data-estado='fondo'] .atl-punto{stroke:var(--atl-tinta)}
 .atl-aro{fill:none;stroke:var(--atl-ruta);stroke-width:3px;paint-order:stroke}
 .atl-onda{fill:var(--atl-ruta);opacity:.28}
@@ -114,7 +115,7 @@
 .atl-ficha[data-ver]{visibility:visible}
 .atl-cuenta{color:var(--ac-texto-2);font:700 13px/1.3 var(--sa-ui)}
 .atl-titulo{margin:2px 0 4px;font:800 18.5px/1.25 var(--sa-tit);letter-spacing:-.012em}
-.atl-aviso{display:flex;gap:7px;margin-top:15px;color:var(--ac-texto-2);font-size:13.5px;line-height:1.45}
+.atl-aviso{display:flex;gap:7px;margin-top:11px;color:var(--ac-texto-2);font-size:13.5px;line-height:1.45}
 .atl-aviso svg{width:16px;height:16px;flex:none;margin-top:2px}
 .atl-refs{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:3px}
 .atl-refs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--ac-pri-texto);font:700 14px/1.3 var(--sa-ui)}
@@ -146,6 +147,7 @@ html:has(.atl-ventana[open]){overflow:hidden}
 .atl-ventana>.atl-lado{padding:13px 16px max(16px,env(safe-area-inset-bottom));background:var(--ac-sup);box-shadow:0 -6px 20px #2b1a401a}
 .atl-ventana .atl-ficha{font-size:15px;line-height:1.45}
 .atl-ventana .atl-titulo{margin-bottom:2px;font-size:17.5px}
+.atl-ventana .atl-mandos{justify-content:stretch;grid-auto-columns:minmax(0,1fr)}
 
 @media (max-width:639.98px){
  .atl>.atl-lamina{width:calc(100% + 32px);margin-inline:-16px;border-radius:0}

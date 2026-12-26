@@ -155,23 +155,23 @@ export function montesPara(k: number): Monte[] {
 
 export type Lado = "e" | "o" | "n" | "s" | "ne" | "no" | "se" | "so" | "c";
 /** `lados`: los nombres de los lugares, al lado de su marca; los de las regiones y mares («c»), centrados y sin marca. */
-export type Nombre = { id: string; ancho: number; alto: number; x: number; y: number; /** Lo que ocupa la marca del lugar. */ aire: number; lados: readonly Lado[]; fijo?: boolean };
+export type Nombre = { id: string; ancho: number; alto: number; x: number; y: number; /** Lo que ocupa la marca del lugar. */ aire: number; /** Si es una pieza de un plano, lo que ocupa de alto (a lo ancho, `aire`). */ airey?: number; lados: readonly Lado[]; fijo?: boolean };
 export type Puesto = { lado: Lado; dx: number; dy: number };
 type Caja = readonly [x0: number, y0: number, x1: number, y1: number];
 /** Un nombre centrado puede correrse un poco para no quedar sobre una ruta o sobre otro nombre. */
 const CORRIDAS = [[0, 0], [0, -15], [0, 15], [-26, 0], [26, 0], [-26, -15], [26, -15], [-26, 15], [26, 15], [0, -30], [0, 30]] as const;
 
 const cajaEn = (n: Nombre, lado: Lado): Caja => {
-  const g = n.aire + 3, w = n.ancho, h = n.alto;
+  const g = n.aire + 3, gy = (n.airey ?? n.aire) + 3, ey = n.airey == null ? gy * 0.7 : gy, w = n.ancho, h = n.alto;
   const [x, y] =
     lado === "e" ? [n.x + g, n.y - h / 2]
     : lado === "o" ? [n.x - g - w, n.y - h / 2]
-    : lado === "n" ? [n.x - w / 2, n.y - g - h + 1]
-    : lado === "s" ? [n.x - w / 2, n.y + g - 1]
-    : lado === "ne" ? [n.x + g * 0.7, n.y - g * 0.7 - h]
-    : lado === "no" ? [n.x - g * 0.7 - w, n.y - g * 0.7 - h]
-    : lado === "se" ? [n.x + g * 0.7, n.y + g * 0.7]
-    : lado === "so" ? [n.x - g * 0.7 - w, n.y + g * 0.7]
+    : lado === "n" ? [n.x - w / 2, n.y - gy - h + 1]
+    : lado === "s" ? [n.x - w / 2, n.y + gy - 1]
+    : lado === "ne" ? [n.x + g * 0.7, n.y - ey - h]
+    : lado === "no" ? [n.x - g * 0.7 - w, n.y - ey - h]
+    : lado === "se" ? [n.x + g * 0.7, n.y + ey]
+    : lado === "so" ? [n.x - g * 0.7 - w, n.y + ey]
     : [n.x - w / 2, n.y - h / 2];
   return [x, y, x + w, y + h];
 };
@@ -185,7 +185,7 @@ const sePisan = (a: Caja, b: Caja, aire = 1.5) => a[0] < b[2] + aire && a[2] > b
 export function repartir(nombres: readonly Nombre[], ancho: number, alto: number, ocupado: readonly Caja[] = [], rutas: readonly XY[] = []): Map<string, Puesto> {
   const out = new Map<string, Puesto>();
   const puestas: Caja[] = [...ocupado];
-  const marcas = nombres.filter((n) => n.aire > 0).map((n) => ({ id: n.id, caja: [n.x - n.aire, n.y - n.aire, n.x + n.aire, n.y + n.aire] as Caja }));
+  const marcas = nombres.filter((n) => n.aire > 0).map((n) => ({ id: n.id, caja: [n.x - n.aire, n.y - (n.airey ?? n.aire), n.x + n.aire, n.y + (n.airey ?? n.aire)] as Caja }));
   for (const n of nombres) {
     if (n.x < -4 || n.y < -4 || n.x > ancho + 4 || n.y > alto + 4) continue;
     const suelto = n.lados[0] === "c";

@@ -18,6 +18,8 @@ export type LugarVista = {
   nombre: string;
   en: Coordenada;
   clase: ClaseLugar;
+  /** De una pieza de un plano, lo que mide a cada lado de su punto. */
+  medio?: Coordenada;
   /** Lugar aproximado o discutido: se dibuja con el borde cortado y se dice. */
   dudoso?: boolean;
   /** Se nombra siempre, aunque no sea una parada (Jerusalén en casi todos los mapas). */

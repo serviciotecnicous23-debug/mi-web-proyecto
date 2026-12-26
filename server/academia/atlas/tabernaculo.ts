@@ -11,14 +11,14 @@ const centrada = (x: number, y: number, ancho: number, alto: number) => caja(x -
 const redonda = (x: number, y: number, r: number): Coordenada[] => Array.from({ length: 20 }, (_, i) => c(x + r * Math.cos((i * Math.PI) / 10), y + r * Math.sin((i * Math.PI) / 10)));
 
 export const MUEBLES = {
-  "tab-puerta": { nombre: "Puerta del atrio", en: c(100, 25), clase: "mueble" },
-  "tab-altar": { nombre: "Altar del holocausto", en: c(80, 25), clase: "mueble" },
-  "tab-fuente": { nombre: "Fuente de bronce", en: c(63, 25), clase: "mueble" },
-  "tab-mesa": { nombre: "Mesa", en: c(40, 28), clase: "mueble" },
-  "tab-candelero": { nombre: "Candelero", en: c(40, 22), clase: "mueble" },
-  "tab-incienso": { nombre: "Altar del incienso", en: c(32, 25), clase: "mueble" },
-  "tab-velo": { nombre: "Velo", en: c(30, 25), clase: "mueble" },
-  "tab-arca": { nombre: "Arca del pacto", en: c(25, 25), clase: "mueble" },
+  "tab-puerta": { nombre: "Puerta del atrio", en: c(100, 25), clase: "mueble", medio: c(0.2, 10) },
+  "tab-altar": { nombre: "Altar del holocausto", en: c(80, 25), clase: "mueble", medio: c(2.5, 2.5) },
+  "tab-fuente": { nombre: "Fuente de bronce", en: c(63, 25), clase: "mueble", medio: c(1.9, 1.9) },
+  "tab-mesa": { nombre: "Mesa", en: c(40, 28), clase: "mueble", medio: c(1, 0.5) },
+  "tab-candelero": { nombre: "Candelero", en: c(40, 22), clase: "mueble", medio: c(1.75, 0.25) },
+  "tab-incienso": { nombre: "Altar del incienso", en: c(32, 25), clase: "mueble", medio: c(0.5, 0.5) },
+  "tab-velo": { nombre: "Velo", en: c(30, 25), clase: "mueble", medio: c(0.2, 5) },
+  "tab-arca": { nombre: "Arca del pacto", en: c(25, 25), clase: "mueble", medio: c(0.75, 1.25) },
 } satisfies Record<string, LugarDef>;
 
 const PIEZAS: PiezaVista[] = [
@@ -118,7 +118,7 @@ export const TABERNACULO: MapaDef = {
           texto: "Guarda las tablas de la ley, y encima está el propiciatorio. Solo entra aquí el sumo sacerdote, una vez al año, con la sangre del sacrificio.",
           refs: ["Éxodo 25:21-22", "Levítico 16:34", "Hebreos 9:7"],
           lugares: ["tab-arca"],
-          vista: LA_TIENDA,
+          vista: [0.0095, 0.0135, 0.0425, 0.0365], // (corrida al occidente: el nombre del arca cabe a su izquierda, sin cruzar el velo)
         },
       ],
     },

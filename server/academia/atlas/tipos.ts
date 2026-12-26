@@ -11,6 +11,8 @@ export type LugarDef = {
   clase?: ClaseLugar;
   /** El sitio exacto se discute o es el tradicional. */
   dudoso?: true;
+  /** De una pieza de un plano, lo que mide a cada lado de su punto (en grados): su nombre y su aro van por fuera de ella. */
+  medio?: Coordenada;
 };
 
 /** Un punto del camino: un lugar del diccionario o una coordenada suelta (un cabo que se rodea, un paso de montaña). */
