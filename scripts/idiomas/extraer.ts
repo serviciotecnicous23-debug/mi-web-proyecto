@@ -93,7 +93,7 @@ const esTrazoSvg = (n: string) =>
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
-const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(/.test(n);
+const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
 const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 

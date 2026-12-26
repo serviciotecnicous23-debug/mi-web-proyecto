@@ -49,7 +49,7 @@ const visto = (solo?: string) =>
   ].join(" UNION ALL ");
 
 /** La última vez de cada persona (o de una), en ISO. Nunca después de ahora, aunque el reloj de un aparato esté mal. */
-async function ultimasVeces(solo?: number): Promise<Map<number, string>> {
+export async function ultimasVeces(solo?: number): Promise<Map<number, string>> {
   const { rows } = await pool.query(`SELECT u, max(LEAST(${SEGUNDOS("f")}, EXTRACT(EPOCH FROM now())::float8)) AS t FROM (${visto(solo ? "$1" : undefined)}) x WHERE u IS NOT NULL GROUP BY u`, solo ? [solo] : []);
   return new Map(rows.map((r: any) => [Number(r.u), isoDe(r.t)]));
 }
