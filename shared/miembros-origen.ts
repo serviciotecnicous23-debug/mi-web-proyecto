@@ -94,6 +94,7 @@ export function origenDeLlegada(l: Llegada): { categoria: CategoriaOrigen; detal
 
 /** Lo que vio la web al llegar, dicho para la Administración: «un anuncio de Facebook», «Instagram». */
 export function textoFuente(fuente: string | null | undefined): string {
+  if (fuente === "invitacion") return "el enlace para invitar de un miembro";
   const [red, tipo] = String(fuente ?? "").split(":");
   const nombre = NOMBRE_FUENTE[red as Fuente];
   if (!nombre) return "";

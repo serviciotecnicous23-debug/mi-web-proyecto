@@ -43,4 +43,5 @@ test("cómo se dice en la lista y en la búsqueda", () => {
   assert.equal(textoFuente("google"), "una búsqueda en Google");
   assert.equal(textoFuente("tiktok"), "TikTok");
   assert.equal(textoFuente("nada"), "");
+  assert.equal(textoFuente("invitacion"), "el enlace para invitar de un miembro");
 });

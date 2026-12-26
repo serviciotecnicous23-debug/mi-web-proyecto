@@ -1,7 +1,22 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
-import { esRutaInexistente, renderPageHtml } from "./seo";
+import { esRutaInexistente, publicacionDeLaDireccion, renderPageHtml, type PublicacionCompartida } from "./seo";
+import { publicacionCompartida } from "./comunidad";
+
+/** La publicación de un enlace compartido (/comunidad?p=) sin hacer esperar la página: si la base tarda o falla, sale la vista previa general. */
+async function compartidaDe(rawUrl: string): Promise<PublicacionCompartida | null> {
+  const id = publicacionDeLaDireccion(rawUrl);
+  if (!id) return null;
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([publicacionCompartida(id), new Promise<null>((listo) => { reloj = setTimeout(() => listo(null), 1500); })]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(reloj);
+  }
+}
 
 export function serveStatic(app: Express) {
   const distPath = path.resolve(__dirname, "public");
@@ -76,10 +91,12 @@ export function serveStatic(app: Express) {
   // fall through to index.html if the file doesn't exist (SPA routing).
   // Cada ruta sale con su canónica, título y descripción (server/seo.ts).
   const indexHtml = fs.readFileSync(path.resolve(distPath, "index.html"), "utf-8");
-  app.use("/{*path}", (req, res) => {
+  app.use("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
+    // Una publicación compartida (/comunidad?p=) sale con lo suyo en la vista previa de WhatsApp, Facebook y los demás.
+    const compartida = await compartidaDe(req.originalUrl);
     // req.path aquí siempre es "/" (app.use quita lo que coincide con /{*path}): usar la URL completa.
     // Una dirección que no es ninguna página responde 404 (con la misma página, que dice «Página no encontrada»).
-    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl));
+    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl, compartida));
   });
 }
