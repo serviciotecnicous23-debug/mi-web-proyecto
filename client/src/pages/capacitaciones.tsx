@@ -703,7 +703,7 @@ function CursosTab({ user }: { user: any }) {
                       {COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}
                     </Badge>
                     <span className="text-xs text-muted-foreground flex items-center gap-1" data-testid={`text-capacity-${course.id}`}>
-                      <Users className="w-3 h-3" /> {(course as any).enrolledCount || 0}{course.maxStudents ? `/${course.maxStudents}` : ""} {((course as any).enrolledCount || 0) === 1 && !course.maxStudents ? "inscrito" : "inscritos"}
+                      <Users className="w-3 h-3" /> {course.maxStudents ? `${(course as any).ocupados ?? 0}/${course.maxStudents}` : (course as any).enrolledCount || 0} {((course as any).enrolledCount || 0) === 1 && !course.maxStudents ? "inscrito" : "inscritos"}
                     </span>
                   </div>
                   <CardTitle className="text-lg mt-2" data-testid={`text-course-title-${course.id}`}>{course.title}</CardTitle>
@@ -735,6 +735,8 @@ function CursosTab({ user }: { user: any }) {
                       <Badge variant="destructive" className="text-xs">Inscripciones Cerradas</Badge>
                     ) : (course as any).enrollmentStatus === "scheduled" ? (
                       <Badge variant="outline" className="text-xs">Inscripciones Programadas</Badge>
+                    ) : (course as any).lleno ? (
+                      <Badge variant="outline" className="text-xs" data-testid={`badge-lleno-${course.id}`}>Cupo lleno</Badge>
                     ) : user?.isActive ? (
                       <Button size="sm" onClick={() => createEnrollment.mutate(course.id)} disabled={createEnrollment.isPending} data-testid={`button-enroll-${course.id}`}>
                         {createEnrollment.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <GraduationCap className="w-4 h-4 mr-1" />}

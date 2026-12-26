@@ -7,19 +7,13 @@ import { Button } from "@/components/ui/button";
 import { useLiveStreamConfig } from "@/hooks/use-users";
 import { useAuth } from "@/hooks/use-auth";
 import LiveRoom from "@/components/LiveRoom";
+import { FUNCIONES, enOrden, horaFuncion } from "@shared/en-vivo";
 import { isTeacherOrAdminRole } from "@/lib/utils";
 import {
   Radio, Mic, Calendar, Video, Volume2, VolumeX,
   Play, Pause, Tv, Signal, Music, ExternalLink, AlertTriangle, Cast,
 } from "lucide-react";
 import { SiYoutube, SiFacebook, SiTiktok } from "react-icons/si";
-
-const schedule = [
-  { day: "Lunes a viernes", time: "12:00 PM", program: "Fuego al Mediodía", type: "Enseñanza bíblica" },
-  { day: "Sábado", time: "7:00 PM", program: "Noche de Avivamiento", type: "Culto en vivo" },
-  { day: "Domingo", time: "10:00 AM", program: "Culto Dominical", type: "Servicio principal" },
-  { day: "Miércoles", time: "8:00 PM", program: "Estudio Bíblico", type: "Enseñanza" },
-];
 
 function extractYouTubeId(url: string): string | null {
   try {
@@ -852,6 +846,7 @@ export default function EnVivo() {
   const info = useTexto("en_vivo_info").texto;
   const { data: config, isLoading, isError } = useLiveStreamConfig();
   const { user } = useAuth();
+  const funciones = enOrden(config?.funciones ?? FUNCIONES);
 
   const isLive = config?.isLive && config?.sourceType !== "radio" && config?.sourceUrl;
   const activeSource = isLive ? config.sourceType : "radio";
@@ -969,32 +964,28 @@ export default function EnVivo() {
 
             {/* ── Cartelera lateral ── */}
             <div className="space-y-6">
-              <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-schedule">
-                <div className="mb-5 flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 font-display text-lg font-black uppercase tracking-wide">
-                    <Calendar className="w-4 h-4 text-primary" />
-                    Funciones
-                  </h3>
-                  <p className="data-label">Semanal</p>
-                </div>
-                <div className="divide-y divide-white/10">
-                  {schedule.map((item) => (
-                    <div
-                      key={item.program}
-                      className="flex items-center gap-4 py-4"
-                      data-testid={`schedule-${item.program.replace(/\s/g, "-").toLowerCase()}`}
-                    >
-                      <p className="font-display w-24 shrink-0 text-xl font-black leading-none text-orange-300">
-                        {item.time}
-                      </p>
-                      <div className="min-w-0">
-                        <p className="truncate font-bold">{item.program}</p>
-                        <p className="data-label mt-1">{item.type} · {item.day}</p>
+              {funciones.length > 0 && (
+                <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-schedule">
+                  <div className="mb-5 flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 font-display text-lg font-black uppercase tracking-wide">
+                      <Calendar className="w-4 h-4 text-primary" />
+                      Funciones
+                    </h3>
+                    <p className="data-label">Semanal</p>
+                  </div>
+                  <div className="divide-y divide-white/10">
+                    {funciones.map((f, i) => (
+                      <div key={i} className="flex items-center gap-4 py-4" data-testid={`schedule-${i}`}>
+                        <p className="font-display w-24 shrink-0 text-xl font-black leading-none text-orange-300">{horaFuncion(f.hora)}</p>
+                        <div className="min-w-0">
+                          <p className="font-bold">{f.nombre}</p>
+                          <p className="data-label mt-1">{f.que && <><span>{f.que}</span> · </>}<span>{f.dia}</span></p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="hud-frame rounded-md bg-black/40 p-5" data-testid="card-connect-info">
                 <h3 className="mb-4 flex items-center gap-2 font-display text-lg font-black uppercase tracking-wide">

@@ -232,9 +232,6 @@ export const api = {
     getWhatsappLink: { method: "GET" as const, path: "/api/admin/whatsapp-link" as const },
     getLiveStream: { method: "GET" as const, path: "/api/live-stream" as const },
     updateLiveStream: { method: "PATCH" as const, path: "/api/admin/live-stream" as const },
-    listRadioLibrary: { method: "GET" as const, path: "/api/admin/radio-library" as const },
-    uploadRadioTrack: { method: "POST" as const, path: "/api/admin/radio-library/:category/upload" as const },
-    deleteRadioTrack: { method: "DELETE" as const, path: "/api/admin/radio-library/:category/:fileName" as const },
     getUserDetail: { method: "GET" as const, path: "/api/admin/users/:id/detail" as const },
   },
   notifications: {

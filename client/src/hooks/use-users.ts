@@ -13,10 +13,12 @@ export class AuthError extends Error {}
 function authFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, credentials: "include" }).then(res => {
     if (res.status === 401) {
-      // Clear the cached user immediately so UI can update to logged‑out state
-      queryClient.setQueryData([api.auth.me.path], null);
-      // Optionally clear everything else to avoid stale data after logout
-      queryClient.clear();
+      // Solo si había una cuenta se borra lo guardado: su sesión caducó. A un visitante, vaciarlo todo le cortaba lo que la
+      // página sí le podía enseñar (el curso que le compartieron se quedaba cargando para siempre).
+      if (queryClient.getQueryData([api.auth.me.path])) {
+        queryClient.setQueryData([api.auth.me.path], null);
+        queryClient.clear();
+      }
       throw new AuthError("Tu sesión ha expirado. Por favor, cierra sesión e inicia sesión nuevamente.");
     }
     return res;
@@ -545,29 +547,6 @@ export function useUpdateCourse() {
   });
 }
 
-export function useDeleteCourse() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.courses.delete.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar curso");
-      const cuerpo = await res.json().catch(() => ({}));
-      return cuerpo?.resultado as "borrado" | "desactivado" | undefined;
-    },
-    onSuccess: (resultado) => {
-      queryClient.invalidateQueries({ queryKey: [api.courses.list.path] });
-      if (resultado === "desactivado") {
-        toast({ title: "Curso desactivado", description: "Tenía alumnos aprobados o certificados: se guardan sus notas y certificados, pero el curso ya no se ve ni acepta inscripciones." });
-      } else {
-        toast({ title: "Curso eliminado" });
-      }
-    },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
 // ========== COURSE MATERIALS ==========
 // enabled=false para quien no puede verlos (el servidor responde 403 si no está inscrito).
 export function useCourseMaterials(courseId: number, enabled = true) {
@@ -637,7 +616,7 @@ export function useDeleteCourseMaterial() {
 }
 
 // ========== COURSE SESSIONS ==========
-export function useCourseSessions(courseId: number) {
+export function useCourseSessions(courseId: number, enabled = true) {
   return useQuery({
     queryKey: [api.courseSessions.list.path, courseId],
     queryFn: async () => {
@@ -646,7 +625,7 @@ export function useCourseSessions(courseId: number) {
       if (!res.ok) throw new Error("Error al obtener sesiones");
       return res.json();
     },
-    enabled: !!courseId,
+    enabled: !!courseId && enabled,
   });
 }
 
@@ -704,7 +683,7 @@ export function useDeleteCourseSession() {
 }
 
 // ========== ENROLLMENTS ==========
-export function useMyEnrollments() {
+export function useMyEnrollments(enabled = true) {
   return useQuery({
     queryKey: [api.enrollments.list.path],
     queryFn: async () => {
@@ -712,6 +691,7 @@ export function useMyEnrollments() {
       if (!res.ok) throw new Error("Error al obtener inscripciones");
       return res.json();
     },
+    enabled,
   });
 }
 
@@ -798,7 +778,7 @@ export function useTeacherRequests() {
   });
 }
 
-export function useMyTeacherRequests() {
+export function useMyTeacherRequests(enabled = true) {
   return useQuery({
     queryKey: [api.teacherRequests.myRequests.path],
     queryFn: async () => {
@@ -806,6 +786,7 @@ export function useMyTeacherRequests() {
       if (!res.ok) throw new Error("Error al obtener mis solicitudes");
       return res.json();
     },
+    enabled,
   });
 }
 
@@ -825,46 +806,6 @@ export function useCreateTeacherRequest() {
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
       queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
       toast({ title: "Solicitud enviada", description: "Tu solicitud para enseñar este curso será revisada por la Administración." });
-    },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useUpdateTeacherRequest() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async ({ id, updates }: { id: number; updates: UpdateTeacherRequest }) => {
-      const url = buildUrl(api.teacherRequests.update.path, { id });
-      const res = await authFetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updates) });
-      if (!res.ok) throw new Error("Error al actualizar solicitud");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
-      queryClient.invalidateQueries({ queryKey: [api.courses.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.courses.get.path] });
-      toast({ title: "Solicitud actualizada" });
-    },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
-  });
-}
-
-export function useDeleteTeacherRequest() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const url = buildUrl(api.teacherRequests.delete.path, { id });
-      const res = await authFetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Error al eliminar solicitud");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.teacherRequests.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.teacherRequests.myRequests.path] });
-      queryClient.invalidateQueries({ queryKey: [api.courses.list.path] });
-      toast({ title: "Solicitud eliminada" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
@@ -1455,27 +1396,6 @@ export function useLiveStreamConfig() {
     refetchInterval: 15000,
     retry: 2,
     staleTime: 10000,
-  });
-}
-
-export function useUpdateLiveStream() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
-    mutationFn: async (config: { sourceType: string; sourceUrl: string; radioUrl: string; title: string; isLive: boolean }) => {
-      const res = await authFetch(api.admin.updateLiveStream.path, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      if (!res.ok) throw new Error("Error al actualizar");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.admin.getLiveStream.path] });
-      toast({ title: "Transmisión actualizada" });
-    },
-    onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
 }
 

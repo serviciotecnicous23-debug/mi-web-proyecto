@@ -24,7 +24,7 @@ export function Campo({ id, nombre, ayuda, valor, tope, opcional, children }: { 
 }
 
 type DeTexto = { id: string; valor: string; alCambiar: (v: string) => void; testId: string; pista?: string; tope?: number };
-export const Linea = ({ id, valor, alCambiar, testId, pista, tope, tipo }: DeTexto & { tipo?: "datetime-local" | "date" | "url" }) => (
+export const Linea = ({ id, valor, alCambiar, testId, pista, tope, tipo }: DeTexto & { tipo?: "datetime-local" | "date" | "time" | "url" }) => (
   <Input id={id} type={tipo} value={valor} maxLength={tope} onChange={(e) => alCambiar(e.target.value)} placeholder={pista} className="ca-entrada" data-testid={testId} />
 );
 export const Parrafo = ({ id, valor, alCambiar, testId, pista, tope, lineas = 4 }: DeTexto & { lineas?: number }) => (

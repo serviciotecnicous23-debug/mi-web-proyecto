@@ -16,6 +16,7 @@ import { COURSE_CATEGORIES, ENROLLMENT_STATUSES, MATERIAL_TYPES, TEACHER_REQUEST
 import type { CourseMaterial, CourseSession } from "@shared/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
+import { loginUrl, registroUrl } from "@/lib/login-redirect";
 
 const materialIcons: Record<string, any> = {
   documento: FileText,
@@ -29,10 +30,10 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
   const courseId = parseInt(params.id);
   const { user } = useAuth();
   const { data: course, isLoading } = useCourse(courseId);
-  const { data: sessions } = useCourseSessions(courseId);
-  const { data: myEnrollments } = useMyEnrollments();
+  const { data: sessions } = useCourseSessions(courseId, !!user);
+  const { data: myEnrollments } = useMyEnrollments(!!user);
   const createEnrollment = useCreateEnrollment();
-  const { data: myTeacherRequests } = useMyTeacherRequests();
+  const { data: myTeacherRequests } = useMyTeacherRequests(!!user);
   const createTeacherRequest = useCreateTeacherRequest();
   const [showTeachRequestForm, setShowTeachRequestForm] = useState(false);
   const [teachMessage, setTeachMessage] = useState("");
@@ -40,7 +41,7 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
   const myEnrollment = myEnrollments?.find((e: any) => e.courseId === courseId);
   const myTeachRequest = myTeacherRequests?.find((r: any) => r.courseId === courseId);
   const isObrero = isTeacherOrAdminRole(user?.role);
-  const isTeacher = course?.teacherId === user?.id;
+  const isTeacher = !!user && course?.teacherId === user.id;
   const isEnrolled = myEnrollment && (myEnrollment.status === "aprobado" || myEnrollment.status === "completado");
   const isAdminUser = isAdminRole(user?.role);
   const { data: materials } = useCourseMaterials(courseId, !!(isEnrolled || isTeacher || isAdminUser));
@@ -72,11 +73,13 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <Link href="/capacitaciones">
-          <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-courses">
-            <ArrowLeft className="w-4 h-4 mr-1" /> Volver a Capacitaciones
-          </Button>
-        </Link>
+        {user && (
+          <Link href="/capacitaciones">
+            <Button variant="ghost" size="sm" className="mb-4" data-testid="button-back-courses">
+              <ArrowLeft className="w-4 h-4 mr-1" /> Volver a Capacitaciones
+            </Button>
+          </Link>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="md:col-span-2 space-y-6">
@@ -223,6 +226,12 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
                       </p>
                     )}
                   </div>
+                ) : (course as any).lleno ? (
+                  <div className="text-center py-2" data-testid="curso-lleno">
+                    <Badge variant="outline" className="mb-2">Cupo lleno</Badge>
+                    <p className="text-sm text-muted-foreground">Ya no quedan lugares en este curso. Escríbenos y te avisamos cuando se abra otro.</p>
+                    <Link href="/contacto"><Button className="mt-3 w-full" variant="outline">Escribirnos</Button></Link>
+                  </div>
                 ) : user?.isActive ? (
                   <Button
                     className="w-full"
@@ -234,9 +243,14 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
                     Solicitar inscripción
                   </Button>
                 ) : !user ? (
-                  <Link href="/login">
-                    <Button className="w-full" variant="outline">Inicia sesión</Button>
-                  </Link>
+                  <div className="space-y-2" data-testid="curso-sin-cuenta">
+                    <Link href={registroUrl(`/capacitaciones/${course.id}`)}>
+                      <Button className="w-full"><GraduationCap className="w-4 h-4 mr-1" /> Crear mi cuenta</Button>
+                    </Link>
+                    <Link href={loginUrl()}>
+                      <Button className="w-full" variant="outline">Ya tengo cuenta</Button>
+                    </Link>
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">Tu cuenta está en revisión: podrás inscribirte en las clases en vivo cuando la Administración la apruebe. La academia ya está abierta para ti.</p>
                 )}
@@ -246,7 +260,7 @@ export default function CursoDetalle({ params }: { params: { id: string } }) {
             <Card>
               <CardContent className="pt-6 space-y-2">
                 <div className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-enrolled-count">
-                  <Users className="w-4 h-4" /> Inscritos: {(course as any).enrolledCount || 0}{course.maxStudents ? ` / ${course.maxStudents}` : ""}
+                  <Users className="w-4 h-4" /> Inscritos: {course.maxStudents ? `${(course as any).ocupados ?? 0} / ${course.maxStudents}` : (course as any).enrolledCount || 0}
                 </div>
                 {(course as any).pendingCount > 0 && (
                   <div className="text-sm text-muted-foreground flex items-center gap-2" data-testid="text-pending-count">

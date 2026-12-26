@@ -24,7 +24,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["events", "Eventos", "Los eventos de la web", "calendario vigilia congreso crear evento culto"],
   ["content", "Textos de la web", "El anuncio, los textos y el grupo de WhatsApp", "anuncio portada historia versiculo pie de pagina cambiar texto grupo whatsapp enlace club"],
   ["historial", "Historial", "Lo que hace la Administración, quién y cuándo", "auditoria registro cambios quien hizo actividad administradores"],
-  ["radio-library", "Biblioteca de la radio", "La música y las cuñas de la radio", "canciones subir audio jingles"],
+  ["radio-library", "La radio", "Lo que suena, quién escucha y la programación", "canciones musica cuñas jingles oyentes azuracast programacion"],
   ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],
   ["/admin/academia", "Administración de la Academia", "Alumnos, notas, revisiones y contenido", "alumnos niveles materias mentores apertura"],
   ["/finanzas", "Finanzas", "Diezmos, ofrendas y gastos", "dinero ofrenda diezmo presupuesto gastos"],

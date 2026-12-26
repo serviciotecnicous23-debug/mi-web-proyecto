@@ -1,11 +1,11 @@
 /* Los campos y la ventana de lado del panel general (25-dic-2026). Van dentro de .pa-sitio (personas.css), con sus colores. */
-.ca-campo{display:grid;gap:5px}
+.ca-campo{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .ca-campo>label{display:flex;align-items:baseline;gap:7px;font:700 13.5px/18px var(--font-ac-ui);color:var(--ac-texto)}
 .ca-campo>label>small{font:500 12px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ca-campo>p{display:flex;justify-content:space-between;gap:12px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ca-campo>p>em{margin-left:auto;flex-shrink:0;font-style:normal;font-variant-numeric:tabular-nums}
 .ca-campo>p>em[data-pasa]{font-weight:700;color:var(--ac-mal-t)}
-.pa.pa-sitio .ca-entrada{height:46px;border:0;border-radius:13px;background:var(--ac-sup-2);padding:0 13px;font:500 16px/1.35 var(--font-ac-ui);color:var(--ac-texto);box-shadow:none;backdrop-filter:none}
+.pa.pa-sitio .ca-entrada{min-width:0;height:46px;border:0;border-radius:13px;background:var(--ac-sup-2);padding:0 13px;font:500 16px/1.35 var(--font-ac-ui);color:var(--ac-texto);box-shadow:none;backdrop-filter:none}
 .pa.pa-sitio .ca-entrada.ca-parrafo{height:auto;max-height:46vh;resize:vertical;field-sizing:content;padding:11px 13px;line-height:22px}
 .pa.pa-sitio .ca-entrada:focus-visible{outline:3px solid var(--ac-foco);outline-offset:1px;box-shadow:none}
 .ca-dos{display:grid;gap:12px}

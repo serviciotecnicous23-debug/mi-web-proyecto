@@ -42,6 +42,19 @@ async function alTelefono(ids: number[], titulo: string, texto: string, ruta: st
   }
 }
 
+type AvisoSuelto = { tipo: string; titulo: string; texto: string; ruta: string };
+/** Un aviso a una sola persona: a su campana y, si encendió los avisos, a su teléfono. */
+export async function avisarPersona(userId: number, { tipo, titulo, texto, ruta }: AvisoSuelto): Promise<void> {
+  await storage.createNotification({ userId, type: tipo, title: titulo, content: texto, link: ruta });
+  void alTelefono([userId], titulo, texto, ruta);
+}
+/** Un aviso a todas las cuentas activas. Devuelve a cuántas. */
+export async function avisarATodos({ tipo, titulo, texto, ruta }: AvisoSuelto): Promise<number> {
+  const { rows } = await pool.query(`INSERT INTO notifications (user_id, type, title, content, link) SELECT u.id, $1, $2, $3, $4 FROM users u WHERE ${GRUPO.todos} RETURNING user_id`, [tipo, titulo, texto, ruta]);
+  void alTelefono(rows.map((r) => Number(r.user_id)), titulo, texto, ruta);
+  return rows.length;
+}
+
 export function registerAvisosPanelRoutes(app: Express) {
   app.get("/api/admin/avisos/alcance", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);

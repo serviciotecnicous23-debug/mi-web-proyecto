@@ -1,0 +1,21 @@
+/* Las denuncias en el panel (25-dic-2026). Van dentro de .pa-sitio, con sus colores. */
+.dn-lista{display:grid;gap:10px}
+.dn-una{display:grid;align-content:start;gap:10px}
+.dn-una[data-resuelta]{box-shadow:none;opacity:.85}
+.dn-arriba{display:flex;align-items:center;gap:11px}
+.dn-arriba>i{display:flex;width:42px;height:42px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-mal-f);color:var(--ac-mal-t)}
+[data-resuelta]>.dn-arriba>i{background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.dn-arriba>i>svg{width:20px;height:20px}
+.dn-arriba>div{min-width:0;flex:1}
+.dn-arriba b{display:block;font:750 15px/20px var(--font-ac-titulo)}
+.dn-arriba small{display:block;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.dn-motivo{font:700 14px/19px var(--font-ac-ui)}
+.dn-una>blockquote{border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:10px 13px;white-space:pre-line;overflow-wrap:anywhere;font:500 14.5px/21px var(--font-ac-ui)}
+.dn-una>blockquote>small{display:block;font:650 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.dn-dijo{overflow-wrap:anywhere;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.dn-dijo>b{font-weight:700;color:var(--ac-texto)}
+.dn-hacer{display:flex;flex-wrap:wrap;gap:8px}
+.dn-hacer>button{height:44px;flex:1 1 auto}
+.dn-donde{display:inline-flex;min-height:28px;align-items:center;justify-self:start;gap:3px;font:650 13.5px/18px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.dn-donde>svg{width:15px;height:15px}
+@media (min-width:1024px){.dn-lista{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.dn-hacer>button{flex:0 1 auto}}

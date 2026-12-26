@@ -11,7 +11,7 @@ export const GRUPOS: Grupo[] = [
   { id: "cursos", texto: "Cursos", icono: GraduationCap, partes: [{ id: "courses", texto: "Cursos" }, { id: "teacher-requests", texto: "Maestros" }, { id: "fichas", texto: "Fichas" }] },
   { id: "comunidad", texto: "Comunidad", icono: MessageSquare, partes: [{ id: "messages", texto: "Mensajes" }, { id: "posts", texto: "Publicaciones" }, { id: "avisos", texto: "Avisos" }, { id: "denuncias", texto: "Denuncias" }] },
   { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos" }, { id: "historial", texto: "Historial" }] },
-  { id: "radio", texto: "Radio", icono: Radio, partes: [{ id: "radio-library", texto: "Biblioteca" }, { id: "live", texto: "En vivo" }] },
+  { id: "radio", texto: "Radio", icono: Radio, partes: [{ id: "radio-library", texto: "La radio" }, { id: "live", texto: "En vivo" }] },
 ];
 export const PARTES: Parte[] = GRUPOS.flatMap((g) => g.partes.map((p) => p.id));
 /** La parte que se abre al tocar una sección: la primera donde algo espera o, si no hay nada, la principal. */

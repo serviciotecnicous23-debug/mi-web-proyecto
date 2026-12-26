@@ -9,11 +9,24 @@ export function TiraPestanas({ activa, className = "", children, ...resto }: Com
   const caja = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = caja.current;
-    const pestana = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!nav || !pestana) return;
-    const n = nav.getBoundingClientRect();
-    const p = pestana.getBoundingClientRect();
-    nav.scrollLeft += p.left - n.left - (n.width - p.width) / 2;
+    if (!nav) return;
+    const centrar = () => {
+      const pestana = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!pestana) return;
+      const n = nav.getBoundingClientRect();
+      const p = pestana.getBoundingClientRect();
+      nav.scrollLeft += p.left - n.left - (n.width - p.width) / 2;
+    };
+    centrar();
+    // Los números de lo que espera llegan después y la ensanchan: se vuelve a centrar, si nadie la ha movido.
+    const dentro = nav.firstElementChild;
+    if (!dentro || typeof ResizeObserver === "undefined") return;
+    const ojo = new ResizeObserver(centrar);
+    const soltar = () => ojo.disconnect();
+    ojo.observe(dentro);
+    nav.addEventListener("pointerdown", soltar, { passive: true });
+    nav.addEventListener("wheel", soltar, { passive: true });
+    return () => { soltar(); nav.removeEventListener("pointerdown", soltar); nav.removeEventListener("wheel", soltar); };
   }, [activa]);
   return <nav ref={caja} className={`pa-tira -mx-4 px-4 overflow-x-auto ${SIN_BARRA} ${className}`} {...resto}>{children}</nav>;
 }
