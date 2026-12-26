@@ -10,6 +10,7 @@
  * - Sin drizzle ni zod: nunca lo importan el menú ni la portada de la web.
  */
 
+import type { MapaVista } from "./academia-atlas";
 import type { NarracionVista } from "./narracion";
 
 export const NOMBRE_ACADEMIA = "Academia Avivando el Fuego";
@@ -823,6 +824,12 @@ export type BloqueVista =
   | { t: "cuadro"; titulo: string; columnas: string[]; filas: string[][] }
   | { t: "pasos"; titulo: string; pasos: { titulo: string; texto: string }[] };
 
+/**
+ * El material que acompaña la lectura (26-dic-2026): un mapa del atlas o un esquema, puesto después del bloque `tras` (−1: antes
+ * del primero). Va aparte de `bloques` porque no se narra ni se marca en el cuaderno.
+ */
+export type ApoyoVista = { tras: number; mapa: MapaVista } | { tras: number; bloque: BloqueVista };
+
 export type PreguntaVista = { id: string; texto: string; opciones: string[] };
 
 /**
@@ -877,6 +884,7 @@ export type LeccionVista = {
   objetivos: string[];
   paraEmpezar: string;
   bloques: BloqueVista[];
+  apoyos: ApoyoVista[];
   ideaClave: string;
   paraLaVida: { texto: string; pregunta: string };
   /**

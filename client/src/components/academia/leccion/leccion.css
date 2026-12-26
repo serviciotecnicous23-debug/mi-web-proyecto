@@ -93,6 +93,7 @@
 .le-esquema>figcaption{display:flex;align-items:center;gap:10px;margin-bottom:14px;font:800 16.5px/1.28 var(--sa-tit);letter-spacing:-.01em}
 .le-esquema>figcaption i{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:13px;background:color-mix(in oklab,var(--niv) 14%,var(--ac-sup));color:var(--niv)}
 .le-esquema>figcaption svg{width:18px;height:18px}
+.le-mapa-espera{display:grid;place-content:center;justify-items:center;gap:12px;border-radius:20px;background:var(--ac-sup-2);color:var(--ac-texto-2);font:600 15px/1.4 var(--sa-ui)}
 .le-pasos>li{position:relative;padding:0 0 16px 45px;color:var(--ac-texto-2);font:500 15px/1.5 var(--sa-ui)}
 .le-pasos>li:last-child{padding-bottom:0}
 .le-pasos>li::before{content:attr(data-n);position:absolute;left:0;top:0;display:grid;place-items:center;width:32px;height:32px;border-radius:99px;background:linear-gradient(150deg,color-mix(in oklab,var(--niv-claro) 45%,var(--niv-vivo)),var(--niv-vivo));color:#fff;font:850 14.5px/1 var(--sa-tit)}

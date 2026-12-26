@@ -1,0 +1,56 @@
+/**
+ * Cómo se escribe un mapa del atlas (26-dic-2026). Los lugares salen del diccionario (lugares.ts) y cada parada dice qué
+ * pasó allí, en pocas palabras, con su cita. Las reglas están en validar.ts y docs/academia.md («El atlas bíblico»).
+ */
+import type { ClaseLugar, Coordenada, Encuadre, RotuloVista, TrazoVista, ZonaVista } from "@shared/academia-atlas";
+
+export type LugarDef = {
+  nombre: string;
+  en: Coordenada;
+  /** (si no dice, «ciudad») */
+  clase?: ClaseLugar;
+  /** El sitio exacto se discute o es el tradicional. */
+  dudoso?: true;
+};
+
+/** Un punto del camino: un lugar del diccionario o una coordenada suelta (un cabo que se rodea, un paso de montaña). */
+export type PuntoCamino = string | Coordenada;
+export type TramoDef = { por: PuntoCamino[]; mar?: true; /** La Biblia no detalla el camino, o es el tradicional. */ aprox?: true };
+
+export type ParadaDef = {
+  titulo: string;
+  texto: string;
+  refs: string[];
+  /** Los lugares de la parada. */
+  lugares: string[];
+  /** Por dónde se pasa para llegar (se nombran, sin resaltarlos). */
+  depaso?: string[];
+  /** Cómo se llega desde la parada anterior. */
+  tramos?: TramoDef[];
+  vista?: Encuadre;
+};
+
+export type CapaDef = {
+  id: string;
+  nombre: string;
+  resumen: string;
+  vista: Encuadre;
+  /** Falso: las paradas son lugares sueltos (no un recorrido). */
+  ruta?: false;
+  paradas: ParadaDef[];
+};
+
+export type MapaDef = {
+  id: string;
+  titulo: string;
+  alt: string;
+  /** Alto entre ancho en el teléfono (si no dice, 0,9). */
+  proporcion?: number;
+  /** Lugares que se nombran siempre. */
+  anclas?: string[];
+  rotulos: RotuloVista[];
+  zonas?: ZonaVista[];
+  trazos?: TrazoVista[];
+  capas: CapaDef[];
+  aviso?: string;
+};
