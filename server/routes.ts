@@ -83,6 +83,7 @@ import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
+import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
 import { avisarPersona, registerAvisosPanelRoutes } from "./avisos-panel";
 import { registerCursosPanelRoutes } from "./cursos-panel";
@@ -960,7 +961,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         res.status(201).json({ ...safeUser, pending: !isFirstUser });
       });
       // (26-dic) si llegó desde un anuncio o una red social, la Administración lo ve en Miembros como «cómo llegó»
-      if (enLaBase && !isFirstUser) void anotarLlegada(user.id, req.body?.llegada).catch((err) => console.error("[register] cómo llegó:", err));
+      // (26-dic) y si llegó con el enlace para invitar de un miembro, como «Invitado» por medio de esa persona
+      if (enLaBase && !isFirstUser)
+        void quienInvita(req.body?.invita, user.id).then((invito) => anotarLlegada(user.id, req.body?.llegada, invito)).catch((err) => console.error("[register] cómo llegó:", err));
       if (!isFirstUser) {
         void avisarAdministracion(
           "cuenta_nueva",
@@ -1509,6 +1512,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         fileSize: typeof input.fileSize === "number" && input.fileSize >= 0 ? Math.round(input.fileSize) : null,
         fileMime: (input.fileMime || "").slice(0, 120) || null,
       } : undefined);
+      // (26-dic) de qué tipo es: testimonio, estudio, pregunta o anuncio (server/comunidad.ts)
+      await guardarTipo(post.id, req.body?.tipo, req.user!.role).catch((err) => console.error("[posts] tipo:", err));
       res.status(201).json(post);
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
@@ -2891,6 +2896,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerVisitasRoutes(app);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
   registerAdminMiembrosRoutes(app);
+  registerComunidadRoutes(app);
   // Comunidad y Sitio en el panel: los avisos, contestar los mensajes, los textos de la web y quién va a cada evento
   registerAvisosPanelRoutes(app);
   registerContactoRoutes(app);

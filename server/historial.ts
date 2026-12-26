@@ -106,6 +106,7 @@ export const REGLAS: Regla[] = [
   { metodo: "DELETE", ruta: /^\/api\/admin\/messages\/(\d+)$/, accion: "comunidad.mensaje.borrar", texto: () => "Borró un mensaje de contacto" },
   { metodo: "POST", ruta: /^\/api\/admin\/messages\/(\d+)\/responder$/, accion: "comunidad.mensaje.responder", texto: () => "Contestó un mensaje de contacto" },
   { metodo: "POST", ruta: /^\/api\/admin\/avisos$/, accion: "comunidad.aviso", texto: ({ cuerpo, r }) => `Mandó el aviso ${c(cuerpo?.titulo)} a ${r?.personas === 1 ? "1 persona" : `${r?.personas ?? 0} personas`}` },
+  { metodo: "POST", ruta: /^\/api\/admin\/comunidad\/(\d+)\/fijar$/, accion: "comunidad.fijar", texto: ({ cuerpo }) => (cuerpo?.fijada === false ? "Soltó una publicación fijada de la comunidad" : "Fijó arriba una publicación de la comunidad") },
   { metodo: "PATCH", ruta: /^\/api\/admin\/reports\/(\d+)$/, accion: "comunidad.denuncia", texto: ({ cuerpo }) => (cuerpo?.status === "descartada" ? "Descartó una denuncia" : "Resolvió una denuncia") },
   ...deLista("comunidad", "/api/cartelera/announcements", "cartelera_announcements", "el anuncio de la cartelera"),
   ...deLista("comunidad", "/api/small-groups", "small_groups", "el grupo", "name"),

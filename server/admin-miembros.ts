@@ -100,11 +100,20 @@ async function resumenDeTodos(): Promise<ResumenMiembros> {
 }
 
 /**
- * Al crear una cuenta: si la persona llegó desde un anuncio o una red social (lo que mandó el navegador, ya revisado aquí),
- * se anota sola cómo llegó. Nunca pisa lo que ya estaba.
+ * Al crear una cuenta: si la persona llegó con el enlace para invitar de un miembro (server/comunidad.ts), como «Invitado»
+ * por medio de esa persona; si no, si llegó desde un anuncio o una red social (lo que mandó el navegador, ya revisado aquí).
+ * Se anota sola y nunca pisa lo que ya estaba.
  */
-export async function anotarLlegada(userId: number, cuerpo: unknown): Promise<void> {
+export async function anotarLlegada(userId: number, cuerpo: unknown, invitadaPor: number | null = null): Promise<void> {
   const llegada = leerLlegada(cuerpo);
+  if (invitadaPor) {
+    const detalle = ["Con su enlace para invitar", llegada ? origenDeLlegada(llegada).detalle : ""].filter(Boolean).join(" · ");
+    await pool.query(
+      `INSERT INTO miembros_origen (user_id, categoria, por_medio_de, detalle, automatico, fuente) VALUES ($1, 'invitado', $2, $3, true, 'invitacion') ON CONFLICT (user_id) DO NOTHING`,
+      [userId, invitadaPor, detalle],
+    );
+    return;
+  }
   if (!llegada) return;
   const { categoria, detalle, fuente } = origenDeLlegada(llegada);
   await pool.query(

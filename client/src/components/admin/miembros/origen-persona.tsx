@@ -159,7 +159,9 @@ function EditarOrigen({ u, o, alTerminar }: { u: CuentaPanel; o: OrigenMiembro |
       {porMedio.trim() && <p className="mg-nota" data-testid="origen-quien">{cuenta ? `Es la cuenta de ${cuenta.nombre}.` : "No es una cuenta de la web: se guarda el nombre tal cual."}</p>}
       <label className="mg-etiqueta" htmlFor={`mg-detalle-${u.id}`}>Detalle <small>(opcional)</small></label>
       <Input id={`mg-detalle-${u.id}`} value={detalle} onChange={(e) => setDetalle(e.target.value)} maxLength={LARGO_DETALLE} placeholder="Por ejemplo: vino a la vigilia del viernes" className="mg-campo" data-testid="origen-detalle" />
-      {o?.fuente && <p className="mg-nota"><MousePointerClick aria-hidden="true" />{`Al crear su cuenta, la web vio que llegó desde ${textoFuente(o.fuente)}.`}</p>}
+      {o && textoFuente(o.fuente) && (
+        <p className="mg-nota"><MousePointerClick aria-hidden="true" />{`Al crear su cuenta, la web vio que llegó ${o.fuente === "invitacion" ? "con" : "desde"} ${textoFuente(o.fuente)}.`}</p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="ps-suave" onClick={alTerminar}>Cancelar</button>
         <button type="button" className="ps-boton" disabled={!elegida || guardar.isPending} onClick={alGuardar} data-testid="origen-guardar"><Save aria-hidden="true" /> Guardar</button>
