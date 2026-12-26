@@ -248,10 +248,11 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 | Nombre, correo y nombre de usuario | Sí | Funciones de la app, administrar la cuenta, comunicaciones del ministerio |
 | Teléfono; país, ciudad y fecha de nacimiento | No | Administrar la cuenta y la matrícula |
 | Creencias religiosas (iglesia, tiempo en la fe, bautismo: el formulario de la academia) | No | La matrícula |
+| Otra información: de qué red social o anuncio llegó y quién la invitó (#413) | No | Análisis propio |
 | Mensajes dentro de la app | No | Funciones de la app |
-| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje |
+| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje o se publica en la comunidad |
 | Grabaciones de voz | No | Notas de voz en los mensajes |
-| Archivos y documentos | No | Lo que se adjunta a un mensaje |
+| Archivos y documentos | No | Lo que se adjunta a un mensaje o a una publicación |
 | Actividad en la app: páginas usadas y lo que la persona escribe (respuestas, peticiones, comentarios) | Sí | Funciones de la app y análisis propio |
 
 No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
