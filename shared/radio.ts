@@ -33,16 +33,6 @@ export type RotationSlot = {
   purpose: string;
 };
 
-export type RadioLibraryTrack = {
-  id: string;
-  title: string;
-  fileName: string;
-  category: RadioCategoryId;
-  url: string;
-  size: number;
-  createdAt: string;
-};
-
 export type RadioStationPayload = {
   name: string;
   slogan: string;
@@ -61,11 +51,6 @@ export type RadioStationPayload = {
     streamUrl: string;
     metadataUrl: string;
     isPrimary: boolean;
-  };
-  library: {
-    tracks: RadioLibraryTrack[];
-    trackCount: number;
-    hasUploadedAudio: boolean;
   };
   liveOverride: {
     isLive: boolean;

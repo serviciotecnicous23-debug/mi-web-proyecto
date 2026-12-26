@@ -17,6 +17,8 @@ test("cada cosa que hace la Administración queda dicha en una frase", () => {
   assert.equal(anota("POST", "/api/admin/users/aprobar-miembros", { r: { aprobadas: 0 } }), null, "si no había a quién aprobar, no se anota nada");
   assert.equal(anota("POST", "/api/admin/users/aprobar-miembros", { r: { aprobadas: 1 } })?.texto, "Aprobó de una vez a 1 persona");
   assert.deepEqual(anota("PATCH", "/api/enrollments/4", { cuerpo: { status: "completado" }, antes: { nombre: "Fe  viva", persona: 9 } }), { texto: "Dio por completado «Fe viva» a {persona}, con su certificado", persona: 9 });
+  assert.equal(anota("PATCH", "/api/enrollments/4", { cuerpo: { status: "rechazado" }, antes: { nombre: "Fe", persona: 9, estado: "aprobado" } })?.texto, "Sacó a {persona} de «Fe»: dejó el curso");
+  assert.equal(anota("PATCH", "/api/enrollments/4", { cuerpo: { status: "rechazado" }, antes: { nombre: "Fe", persona: 9, estado: "solicitado" } })?.texto, "Rechazó la inscripción de {persona} en «Fe»");
   assert.equal(anota("DELETE", "/api/courses/3", { antes: { nombre: "Fe" }, r: { resultado: "desactivado" } })?.texto, "Desactivó el curso «Fe»");
   assert.equal(anota("POST", "/api/events", { cuerpo: { title: "Vigilia" } })?.texto, "Creó el evento «Vigilia»");
   assert.equal(anota("POST", "/api/team-members", { cuerpo: { name: "Ana" } })?.texto, "Sumó al equipo a «Ana»");

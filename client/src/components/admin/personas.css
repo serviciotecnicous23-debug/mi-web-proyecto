@@ -62,7 +62,7 @@ html:root.dark:not([data-zona='academia']) .pa-sitio{
 :is(.ps-redondo,.ps-accion,.ps-boton,.ps-grupo,.ps-suave):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
 
 /* ---- lo que se abre: sus datos, las cuatro acciones, su rol y su cargo */
-.ps-abre{display:grid;gap:9px;padding:3px 10px 11px}
+.ps-abre{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:3px 10px 11px}
 .ps-datos{display:flex;flex-wrap:wrap;gap:3px 13px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ps-datos>*{display:inline-flex;min-width:0;align-items:center;gap:5px;overflow-wrap:anywhere}
 .ps-datos svg{width:14px;height:14px;flex-shrink:0;opacity:.8}
@@ -74,7 +74,7 @@ html:root.dark:not([data-zona='academia']) .pa-sitio{
 .ps-accion[data-tono='principal']{background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
 .ps-accion[data-tono='principal']>svg{color:inherit}
 .ps-accion[data-tono='borrar'],.ps-accion[data-tono='borrar']>svg{color:var(--ac-mal-t)}
-.ps-bloque{display:grid;gap:7px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:10px 11px 11px}
+.ps-bloque{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:10px 11px 11px}
 .ps-bloque>h4{display:flex;min-height:20px;align-items:center;justify-content:space-between;gap:8px;font:650 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
 .ps-bloque>b{font:650 14.5px/19px var(--font-ac-ui)}
 

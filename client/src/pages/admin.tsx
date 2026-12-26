@@ -1,70 +1,37 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { toast } from "@/hooks/use-toast";
-import {
-  useAdminUsers, useToggleUserActive, useDeleteUser, useUpdateUserRole,
-  useAdminMessages, useMemberPosts, useDeleteMemberPost, useEvents, useDeleteEvent,
-  useCourses, useCreateCourse, useUpdateCourse, useDeleteCourse,
-  useCourseEnrollments, useUpdateEnrollment,
-  useTeacherRequests, useUpdateTeacherRequest, useDeleteTeacherRequest,
-  useUpdateUserInfo,
-  useLiveStreamConfig, useUpdateLiveStream,
-} from "@/hooks/use-users";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { useLocation, useSearch } from "wouter";
 import { Layout } from "@/components/layout";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { TarjetaAcademiaPanel } from "@/components/academia/entrada-panel";
 import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components/admin/alianzas-fichas";
-import { rolAcademia } from "@shared/academia-permisos";
-import { useQuery } from "@tanstack/react-query";
-import { RadioLibraryAdmin } from "@/components/admin/RadioLibraryAdmin";
-import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
+import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
+import type { CursoPanel } from "@/components/admin/cursos/api-cursos";
+import { useEncontrables } from "@/components/admin/inicio/encontrables";
+import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
 import { useResumenMiembros } from "@/components/admin/miembros/api-miembros";
 import type { AccionesCuenta } from "@/components/admin/miembros/panel-miembros";
-import type { CuentaPanel } from "@/components/admin/personas-piezas";
-import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
-import { SIN_FILTROS, tocaHablarle, type FiltrosMiembros } from "@shared/miembros";
-import { diaDeLaSede } from "@shared/visitas";
-import { isAdminRole } from "@/lib/utils";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Label } from "@/components/ui/label";
-import {
-  Loader2, CheckCircle2, XCircle, UserPlus, Users, Mail, MessageSquare, Trash2, Calendar, Plus, Pencil,
-  FileText, Save, X, GraduationCap, BookOpen, Radio, Download,
-} from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { ROLES, COURSE_CATEGORIES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, TEACHER_REQUEST_STATUSES } from "@shared/schema";
-import type { Event as EventType, Course } from "@shared/schema";
-import { ChevronDown, ChevronRight, Flag, Upload } from "lucide-react";
-import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
-import { format } from "date-fns";
-// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
-import { localeFechas as es } from "@/idioma/fechas";
-
-import { withAccents } from "@shared/labels";
 import { LoQueTeTocaGeneral, NavPanelGeneral, useConfirmar } from "@/components/admin/panel-general";
 import { PARTES, type Parte } from "@/components/admin/partes-panel";
-import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
-import { useEncontrables } from "@/components/admin/inicio/encontrables";
+import type { CuentaPanel } from "@/components/admin/personas-piezas";
+import { ReportsAdmin, usePendingReportsCount } from "@/components/admin/ReportsAdmin";
+import { SolicitudesDeCuentas } from "@/components/admin/solicitudes-cuentas";
+import { useAuth } from "@/hooks/use-auth";
+import {
+  useAdminMessages, useAdminUsers, useCourses, useDeleteEvent, useDeleteMemberPost, useDeleteUser, useEvents, useMemberPosts, useTeacherRequests, useToggleUserActive, useUpdateUserInfo, useUpdateUserRole,
+} from "@/hooks/use-users";
 import type { ClaseResultado } from "@/lib/buscar-panel";
+import { isAdminRole } from "@/lib/utils";
+import { rolAcademia } from "@shared/academia-permisos";
 import type { Hecho } from "@shared/admin-resumen";
 import type { Aviso } from "@shared/avisos-panel";
-import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
-import { aIso, paraCampo } from "@/lib/fecha-campo";
+import { SIN_FILTROS, tocaHablarle, type FiltrosMiembros } from "@shared/miembros";
+import type { Event as EventType } from "@shared/schema";
+import { diaDeLaSede } from "@shared/visitas";
 
 const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
 const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
@@ -75,598 +42,13 @@ const PanelAvisos = lazy(() => import("@/components/admin/comunidad/avisos").the
 const PanelEventos = lazy(() => import("@/components/admin/sitio/eventos").then((m) => ({ default: m.PanelEventos })));
 const VentanaEvento = lazy(() => import("@/components/admin/sitio/ventana-evento").then((m) => ({ default: m.VentanaEvento })));
 const PanelTextos = lazy(() => import("@/components/admin/sitio/textos").then((m) => ({ default: m.PanelTextos })));
+const PanelCursos = lazy(() => import("@/components/admin/cursos/cursos").then((m) => ({ default: m.PanelCursos })));
+const VentanaCurso = lazy(() => import("@/components/admin/cursos/ventana-curso").then((m) => ({ default: m.VentanaCurso })));
+const PanelMaestros = lazy(() => import("@/components/admin/cursos/maestros").then((m) => ({ default: m.PanelMaestros })));
+const PanelLaRadio = lazy(() => import("@/components/admin/radio/la-radio").then((m) => ({ default: m.PanelLaRadio })));
+const PanelEnVivo = lazy(() => import("@/components/admin/radio/en-vivo").then((m) => ({ default: m.PanelEnVivo })));
 const PanelCorreos = lazy(() => import("@/components/admin/correos/panel-correos").then((m) => ({ default: m.PanelCorreos })));
 const CARGANDO = <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label="Cargando" /></div>;
-
-// Inline Certificate Preview for Admin panel
-function CertificatePreview({ cert, containerId }: { cert: any; containerId: string }) {
-  const studentName = cert.studentName || "Estudiante";
-  const courseName = cert.courseName || "Curso";
-  const teacherName = cert.teacherName || "";
-  const grade = cert.grade;
-  const customMessage = cert.customMessage || "";
-  const signatureUrl = cert.signatureUrl || "";
-  const issuedDate = cert.issuedDateOverride
-    ? cert.issuedDateOverride
-    : cert.issuedAt
-      ? format(new Date(cert.issuedAt), "dd 'de' MMMM 'de' yyyy", { locale: es })
-      : format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: es });
-  const code = cert.verificationCode || cert.certificateCode || "";
-
-  return (
-    <div id={containerId} style={{
-      width: "700px", minHeight: "495px",
-      background: "linear-gradient(135deg, #fffbeb 0%, #ffffff 40%, #fef3c7 70%, #fff7ed 100%)",
-      border: "4px solid #b45309", borderRadius: "12px", position: "relative", overflow: "hidden",
-      fontFamily: "'Georgia', 'Times New Roman', serif", boxSizing: "border-box",
-      boxShadow: "0 4px 24px rgba(180,83,9,0.12)",
-    }}>
-      {/* Decorative corner accents */}
-      <div style={{ position: "absolute", top: 0, left: 0, width: 70, height: 70, borderTop: "4px solid #f59e0b", borderLeft: "4px solid #f59e0b", borderTopLeftRadius: 12, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 0, right: 0, width: 70, height: 70, borderTop: "4px solid #f59e0b", borderRight: "4px solid #f59e0b", borderTopRightRadius: 12, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", bottom: 0, left: 0, width: 70, height: 70, borderBottom: "4px solid #f59e0b", borderLeft: "4px solid #f59e0b", borderBottomLeftRadius: 12, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", bottom: 0, right: 0, width: 70, height: 70, borderBottom: "4px solid #f59e0b", borderRight: "4px solid #f59e0b", borderBottomRightRadius: 12, pointerEvents: "none" }} />
-      {/* Inner border */}
-      <div style={{ position: "absolute", top: 10, left: 10, right: 10, bottom: 10, border: "1.5px solid #d9770633", borderRadius: 6, pointerEvents: "none" }} />
-
-      <div style={{ position: "relative", zIndex: 1, padding: "32px 40px", textAlign: "center" }}>
-        {/* Logo del ministerio */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginBottom: 6 }}>
-          <img
-            src="/icons/logo-transparent.png?v4"
-            alt="Logo Avivando el Fuego"
-            crossOrigin="anonymous"
-            style={{ width: 64, height: 64, objectFit: "contain", filter: "drop-shadow(0 2px 8px rgba(180,83,9,0.18))" }}
-          />
-        </div>
-        <h1 style={{ fontSize: "1.4em", color: "#92400e", margin: "0 0 2px", fontWeight: "bold", letterSpacing: 2, textTransform: "uppercase" }}>Avivando el Fuego</h1>
-        <p style={{ fontSize: "0.75em", color: "#a16207", margin: "0 0 4px", letterSpacing: 1 }}>Ministerio Evangelístico Internacional</p>
-        <div style={{ width: 160, height: 1, background: "linear-gradient(to right, transparent, #d97706, transparent)", margin: "10px auto" }} />
-        <h2 style={{ fontSize: "1.5em", color: "#78350f", margin: "6px 0", fontWeight: "normal", letterSpacing: 3, textTransform: "uppercase" }}>Certificado</h2>
-        <p style={{ fontSize: "0.8em", color: "#92400e", margin: "2px 0 12px", fontStyle: "italic" }}>de Finalización</p>
-        <p style={{ fontSize: "0.85em", color: "#78350f" }}>Se certifica que</p>
-        <div style={{ margin: "8px 0", padding: "6px 0", borderBottom: "2px solid #d97706" }}>
-          <p style={{ fontSize: "1.7em", color: "#1e3a5f", fontStyle: "italic", margin: 0, fontWeight: "bold" }}>{studentName}</p>
-        </div>
-        <p style={{ fontSize: "0.85em", color: "#78350f", margin: "10px 0 4px" }}>ha completado satisfactoriamente el curso</p>
-        <p style={{ fontSize: "1.3em", color: "#b45309", fontWeight: "bold", margin: "4px 0 10px" }}>«{courseName}»</p>
-        {grade && <p style={{ fontSize: "0.85em", color: "#78350f", margin: "4px 0" }}>Calificación: <strong style={{ color: "#b45309" }}>{grade}</strong></p>}
-        {customMessage && <p style={{ fontSize: "0.75em", color: "#78350f", margin: "4px 30px", fontStyle: "italic", lineHeight: 1.4 }}>{customMessage}</p>}
-        <p style={{ fontSize: "0.75em", color: "#92400e", margin: "6px 0 14px" }}>Otorgado el {issuedDate}</p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 60, marginTop: 16, alignItems: "flex-end" }}>
-          {teacherName && (
-            <div style={{ textAlign: "center" }}>
-              {signatureUrl && <img src={signatureUrl} alt="Firma" crossOrigin="anonymous" style={{ width: 120, height: 50, objectFit: "contain", margin: "0 auto 4px" }} />}
-              <div style={{ width: 160, borderTop: "2px solid #b4530966", margin: "0 auto", paddingTop: 4 }}>
-                <p style={{ margin: 0, fontWeight: "bold", color: "#1e3a5f", fontSize: "0.85em" }}>{teacherName}</p>
-                <p style={{ margin: "2px 0 0", fontSize: "0.65em", color: "#92400e" }}>Instructor</p>
-              </div>
-            </div>
-          )}
-          <div style={{ textAlign: "center" }}>
-            <img
-              src="/icons/icon-192.png?v=6"
-              alt=""
-              crossOrigin="anonymous"
-              style={{ width: 28, height: 28, objectFit: "contain", margin: "0 auto 4px", opacity: 0.7 }}
-            />
-            <div style={{ width: 160, borderTop: "2px solid #b4530966", margin: "0 auto", paddingTop: 4 }}>
-              <p style={{ margin: 0, fontWeight: "bold", color: "#1e3a5f", fontSize: "0.85em" }}>Avivando el Fuego</p>
-              <p style={{ margin: "2px 0 0", fontSize: "0.65em", color: "#92400e" }}>Ministerio</p>
-            </div>
-          </div>
-        </div>
-        {code && (
-          <div style={{ marginTop: 12, padding: "4px 12px", background: "rgba(180,83,9,0.08)", borderRadius: 4, display: "inline-block" }}>
-            <p style={{ fontSize: "0.6em", color: "#92400e", margin: 0 }}>Código: <strong>{code}</strong></p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-
-function LiveStreamAdmin() {
-  const { data: config, isLoading } = useLiveStreamConfig();
-  const updateLive = useUpdateLiveStream();
-  const [sourceType, setSourceType] = useState("radio");
-  const [sourceUrl, setSourceUrl] = useState("");
-  const [radioUrl, setRadioUrl] = useState("");
-  const [title, setTitle] = useState("");
-  const [isLive, setIsLive] = useState(false);
-
-  useEffect(() => {
-    if (config) {
-      setSourceType(config.sourceType || "radio");
-      setSourceUrl(config.sourceUrl || "");
-      setRadioUrl(config.radioUrl || "");
-      setTitle(config.title || "");
-      setIsLive(config.isLive || false);
-    }
-  }, [config]);
-
-  const handleSave = () => {
-    updateLive.mutate({ sourceType, sourceUrl, radioUrl, title, isLive });
-  };
-
-  const handleQuickSwitch = (type: string) => {
-    if (type === "radio") {
-      updateLive.mutate({ sourceType: "radio", sourceUrl: "", radioUrl, title: "", isLive: false });
-    } else {
-      setSourceType(type);
-      setIsLive(true);
-    }
-  };
-
-  const handleGoLive = () => {
-    if (sourceUrl.trim()) {
-      updateLive.mutate({ sourceType, sourceUrl, radioUrl, title, isLive: true });
-    }
-  };
-
-  if (isLoading) return <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
-
-  return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Radio className="h-5 w-5" /> Control de la transmisión en vivo
-          </CardTitle>
-          <CardDescription>
-            Administra la señal de radio y las transmisiones en vivo. Cambia entre radio y plataformas de streaming.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div>
-            <Label className="text-sm font-semibold mb-2 block">Cambio Rápido de Fuente</Label>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={sourceType === "radio" && !isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("radio")}
-                data-testid="button-quick-radio"
-              >
-                <Radio className="w-4 h-4 mr-1" /> Volver a Radio
-              </Button>
-              <Button
-                variant={sourceType === "youtube" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("youtube")}
-                data-testid="button-quick-youtube"
-              >
-                YouTube Live
-              </Button>
-              <Button
-                variant={sourceType === "facebook" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("facebook")}
-                data-testid="button-quick-facebook"
-              >
-                Facebook Live
-              </Button>
-              <Button
-                variant={sourceType === "tiktok" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("tiktok")}
-                data-testid="button-quick-tiktok"
-              >
-                TikTok Live
-              </Button>
-              <Button
-                variant={sourceType === "restream" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("restream")}
-                data-testid="button-quick-restream"
-              >
-                Restream
-              </Button>
-              <Button
-                variant={sourceType === "hls" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("hls")}
-                data-testid="button-quick-hls"
-              >
-                HLS Stream
-              </Button>
-              <Button
-                variant={sourceType === "custom" && isLive ? "default" : "outline"}
-                size="sm"
-                onClick={() => handleQuickSwitch("custom")}
-                data-testid="button-quick-custom"
-              >
-                Otra Plataforma
-              </Button>
-            </div>
-          </div>
-
-          <div className="border-t pt-4 space-y-4">
-            <div>
-              <Label>URL de la radio (señal de relleno 24/7)</Label>
-              <Input
-                value={radioUrl}
-                onChange={(e) => setRadioUrl(e.target.value)}
-                placeholder="https://stream.example.com/radio.mp3"
-                data-testid="input-radio-url"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                URL del stream de audio (MP3/AAC). Se reproduce cuando no hay transmisión en vivo.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Switch
-                checked={isLive}
-                onCheckedChange={setIsLive}
-                data-testid="switch-is-live"
-              />
-              <Label>Activar la transmisión en vivo (desactiva la radio temporal)</Label>
-            </div>
-
-            {isLive && (
-              <>
-                <div>
-                  <Label>Tipo de Fuente</Label>
-                  <Select value={sourceType} onValueChange={setSourceType}>
-                    <SelectTrigger data-testid="select-source-type"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="youtube">YouTube Live</SelectItem>
-                      <SelectItem value="facebook">Facebook Live</SelectItem>
-                      <SelectItem value="tiktok">TikTok Live</SelectItem>
-                      <SelectItem value="restream">Restream.io (retransmisión)</SelectItem>
-                      <SelectItem value="hls">HLS Stream (m3u8)</SelectItem>
-                      <SelectItem value="custom">Otra Plataforma (iframe)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label>URL de la transmisión</Label>
-                  <Input
-                    value={sourceUrl}
-                    onChange={(e) => setSourceUrl(e.target.value)}
-                    placeholder={
-                      sourceType === "youtube" ? "https://youtube.com/watch?v=XXXXX o https://youtube.com/live/XXXXX" :
-                      sourceType === "facebook" ? "https://www.facebook.com/user/videos/XXXXX" :
-                      sourceType === "tiktok" ? "https://www.tiktok.com/@user/live" :
-                      sourceType === "restream" ? "https://player.restream.io/player/xxxxxxxx" :
-                      sourceType === "hls" ? "https://tu-servidor.com/live/stream.m3u8" :
-                      "https://..."
-                    }
-                    data-testid="input-source-url"
-                  />
-                  {sourceType === "restream" && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Usa Restream.io para retransmitir a YouTube, Facebook y TikTok al mismo tiempo. Pega aquí la URL del player embebible que Restream te proporciona.
-                    </p>
-                  )}
-                  {sourceType === "hls" && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Pega la URL del stream HLS (.m3u8). Puedes obtenerla de servicios como Restream, Castr, o tu propio servidor RTMP con nginx-rtmp.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <Label>Título de la transmisión (opcional)</Label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ej: Culto Dominical, Noche de Avivamiento..."
-                    data-testid="input-stream-title"
-                  />
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3 border-t pt-4 flex-wrap">
-            <Button onClick={handleSave} disabled={updateLive.isPending} data-testid="button-save-live">
-              {updateLive.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Save className="h-4 w-4 mr-1" />}
-              Guardar Configuración
-            </Button>
-            {isLive && sourceUrl.trim() && (
-              <Button onClick={handleGoLive} disabled={updateLive.isPending} variant="destructive" data-testid="button-go-live">
-                <Radio className="h-4 w-4 mr-1" /> Transmitir Ahora
-              </Button>
-            )}
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <div className={`w-2 h-2 rounded-full ${isLive ? "bg-red-500" : "bg-green-500"}`} />
-              {isLive ? `En vivo por ${sourceType === "youtube" ? "YouTube" : sourceType === "facebook" ? "Facebook" : sourceType === "tiktok" ? "TikTok" : sourceType === "restream" ? "Restream" : sourceType === "hls" ? "HLS Stream" : "Otra plataforma"}` : "Radio activa"}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function AdminCourseEnrollments({ courseId, updateEnrollment }: { courseId: number; updateEnrollment: any }) {
-  const { data: enrollmentsList, isLoading } = useCourseEnrollments(courseId);
-  const [certPreview, setCertPreview] = useState<any>(null);
-  const [loadingCert, setLoadingCert] = useState<number | null>(null);
-  const [editingCert, setEditingCert] = useState(false);
-  const [certEdits, setCertEdits] = useState<Record<string, string>>({});
-  const [savingCert, setSavingCert] = useState(false);
-  const [uploadingSignature, setUploadingSignature] = useState(false);
-
-  const viewCertificate = async (enrollmentId: number) => {
-    setLoadingCert(enrollmentId);
-    try {
-      const res = await fetch(`/api/certificates/by-enrollment/${enrollmentId}`, { credentials: "include" });
-      if (res.ok) {
-        const cert = await res.json();
-        setCertPreview(cert);
-        setEditingCert(false);
-        setCertEdits({});
-      } else {
-        toast({ title: "Certificado aún no generado", description: "Marca la inscripción como «Completar y certificar» primero." });
-      }
-    } catch { toast({ title: "No se pudo cargar el certificado", variant: "destructive" }); }
-    setLoadingCert(null);
-  };
-
-  const openCertEditor = () => {
-    if (!certPreview) return;
-    setCertEdits({
-      studentName: certPreview.studentNameOverride || certPreview.studentName || "",
-      courseName: certPreview.courseNameOverride || certPreview.courseName || "",
-      teacherName: certPreview.teacherName || "",
-      grade: certPreview.grade || "",
-      customMessage: certPreview.customMessage || "",
-      issuedDateOverride: certPreview.issuedDateOverride || "",
-      signatureUrl: certPreview.signatureUrl || "",
-    });
-    setEditingCert(true);
-  };
-
-  const saveCertChanges = async () => {
-    if (!certPreview?.id) return;
-    setSavingCert(true);
-    try {
-      const res = await fetch(`/api/certificates/${certPreview.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          studentNameOverride: certEdits.studentName || null,
-          courseNameOverride: certEdits.courseName || null,
-          teacherName: certEdits.teacherName || null,
-          grade: certEdits.grade || null,
-          customMessage: certEdits.customMessage || null,
-          issuedDateOverride: certEdits.issuedDateOverride || null,
-          signatureUrl: certEdits.signatureUrl || null,
-        }),
-      });
-      if (res.ok) {
-        const updatedCert = await res.json();
-        setCertPreview(updatedCert);
-        setEditingCert(false);
-        setCertEdits({});
-      } else {
-        toast({ title: "No se pudieron guardar los cambios", variant: "destructive" });
-      }
-    } catch { toast({ title: "Sin conexión", description: "No se pudieron guardar los cambios. Inténtalo de nuevo.", variant: "destructive" }); }
-    setSavingCert(false);
-  };
-
-  const uploadSignature = async (file: File) => {
-    setUploadingSignature(true);
-    try {
-      const formData = new FormData();
-      formData.append("signature", file);
-      const res = await fetch("/api/upload/signature", {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      if (res.ok) {
-        const { url } = await res.json();
-        setCertEdits(prev => ({ ...prev, signatureUrl: url }));
-      } else {
-        toast({ title: "No se pudo subir la firma", variant: "destructive" });
-      }
-    } catch { toast({ title: "Sin conexión", description: "No se pudo subir la firma. Inténtalo de nuevo.", variant: "destructive" }); }
-    setUploadingSignature(false);
-  };
-
-  const downloadCertPdf = async () => {
-    const el = document.getElementById("admin-cert-preview");
-    if (!el) return;
-    try {
-      const html2canvas = (await import("html2canvas")).default;
-      const { jsPDF } = await import("jspdf");
-      const origStyle = el.getAttribute("style") || "";
-      el.style.width = "700px";
-      el.style.minHeight = "495px";
-      el.style.overflow = "visible";
-      el.style.transform = "none";
-      const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: "#fffbeb", logging: false, width: 700, height: el.scrollHeight, windowWidth: 800 });
-      el.setAttribute("style", origStyle);
-      const imgData = canvas.toDataURL("image/png");
-      const pdfW = 297;
-      const pdfH = (canvas.height / canvas.width) * pdfW;
-      const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [pdfW, pdfH] });
-      pdf.addImage(imgData, "PNG", 0, 0, pdfW, pdfH);
-      pdf.save(`certificado-${(certPreview?.studentName || "estudiante").replace(/\s+/g, "-").toLowerCase()}.pdf`);
-    } catch (err) {
-      console.error("PDF error:", err);
-    }
-  };
-
-  if (isLoading) return <div className="py-4 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
-  if (!enrollmentsList?.length) return <p className="text-muted-foreground text-sm py-4 text-center mt-3 border-t">No hay inscripciones en este curso.</p>;
-
-  return (
-    <div className="mt-4 pt-3 border-t space-y-2">
-      <h4 className="text-sm font-semibold mb-2">Inscripciones del Curso</h4>
-
-      {/* Certificate Preview Card */}
-      {certPreview && (
-        <div className="mb-4 p-4 border-2 border-orange-300 rounded-lg bg-orange-50/50">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h5 className="font-semibold text-orange-700 flex items-center gap-2">
-              <GraduationCap className="w-4 h-4" /> Certificado de {certPreview.studentName}
-            </h5>
-            <div className="flex gap-2">
-              {!editingCert && (
-                <Button size="sm" variant="outline" className="text-blue-600 border-blue-300 hover:bg-blue-50" onClick={openCertEditor}>
-                  <Pencil className="w-4 h-4 mr-1" /> Editar Certificado
-                </Button>
-              )}
-              <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={downloadCertPdf}>
-                <Download className="w-4 h-4 mr-1" /> Descargar PDF
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => { setCertPreview(null); setEditingCert(false); setCertEdits({}); }}>
-                <XCircle className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Certificate Editor Panel */}
-          {editingCert && (
-            <div className="mb-4 p-4 border rounded-lg bg-white dark:bg-gray-900 space-y-3">
-              <h6 className="font-semibold text-sm flex items-center gap-2 text-blue-700">
-                <Pencil className="w-4 h-4" /> Editar Certificado
-              </h6>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs">Nombre del Estudiante</Label>
-                  <Input value={certEdits.studentName || ""} onChange={(e) => setCertEdits(p => ({ ...p, studentName: e.target.value }))} placeholder="Nombre completo" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Nombre del Curso</Label>
-                  <Input value={certEdits.courseName || ""} onChange={(e) => setCertEdits(p => ({ ...p, courseName: e.target.value }))} placeholder="Nombre del curso" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Nombre del Instructor</Label>
-                  <Input value={certEdits.teacherName || ""} onChange={(e) => setCertEdits(p => ({ ...p, teacherName: e.target.value }))} placeholder="Nombre del instructor" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Calificación</Label>
-                  <Input value={certEdits.grade || ""} onChange={(e) => setCertEdits(p => ({ ...p, grade: e.target.value }))} placeholder="Ej: 95" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Fecha de Emisión (personalizada)</Label>
-                  <Input value={certEdits.issuedDateOverride || ""} onChange={(e) => setCertEdits(p => ({ ...p, issuedDateOverride: e.target.value }))} placeholder="Ej: 15 de febrero de 2026" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs">Firma del Instructor</Label>
-                  <div className="flex gap-2 items-center">
-                    {certEdits.signatureUrl && (
-                      <img src={certEdits.signatureUrl} alt="Firma" className="h-10 object-contain border rounded p-1" />
-                    )}
-                    <label className="cursor-pointer">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) uploadSignature(file);
-                        }}
-                      />
-                      <Button size="sm" variant="outline" asChild disabled={uploadingSignature}>
-                        <span>
-                          <Upload className="w-3 h-3 mr-1" />
-                          {uploadingSignature ? "Subiendo..." : certEdits.signatureUrl ? "Cambiar" : "Cargar Firma"}
-                        </span>
-                      </Button>
-                    </label>
-                    {certEdits.signatureUrl && (
-                      <Button size="sm" variant="ghost" onClick={() => setCertEdits(p => ({ ...p, signatureUrl: "" }))}>
-                        <X className="w-3 h-3" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">Mensaje Personalizado (opcional)</Label>
-                <Textarea value={certEdits.customMessage || ""} onChange={(e) => setCertEdits(p => ({ ...p, customMessage: e.target.value }))} placeholder="Ej: Por su destacada participación..." rows={2} />
-              </div>
-              <div className="flex gap-2 pt-2">
-                <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={saveCertChanges} disabled={savingCert}>
-                  {savingCert ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Save className="w-4 h-4 mr-1" />}
-                  Guardar Cambios
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => { setEditingCert(false); setCertEdits({}); }}>
-                  Cancelar
-                </Button>
-              </div>
-            </div>
-          )}
-
-          <div className="overflow-x-auto flex justify-center">
-            <CertificatePreview
-              cert={editingCert ? { ...certPreview, studentName: certEdits.studentName, courseName: certEdits.courseName, teacherName: certEdits.teacherName, grade: certEdits.grade, customMessage: certEdits.customMessage, signatureUrl: certEdits.signatureUrl, issuedDateOverride: certEdits.issuedDateOverride } : certPreview}
-              containerId="admin-cert-preview"
-            />
-          </div>
-        </div>
-      )}
-
-      {enrollmentsList.map((e: any) => (
-        <div key={e.id} className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md bg-muted/50" data-testid={`admin-enrollment-${e.id}`}>
-          <div className="flex items-start gap-3 flex-1 min-w-0">
-            <Avatar className="w-8 h-8 shrink-0">
-              <AvatarImage src={e.user.avatarUrl} />
-              <AvatarFallback className="text-xs">
-                {(e.user.displayName || e.user.username || "?").charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="font-medium text-sm">{e.user.displayName || e.user.username}</p>
-              <p className="text-xs text-muted-foreground">@{e.user.username} - {ROLES[e.user.role as keyof typeof ROLES]}</p>
-              {e.user.email && <p className="text-xs text-muted-foreground">{e.user.email}</p>}
-              {e.user.country && <p className="text-xs text-muted-foreground">{withAccents(e.user.country)}{e.user.cargo ? ` · ${withAccents(e.user.cargo)}` : ""}</p>}
-              {e.grade && <p className="text-xs mt-1">Calificación: <span className="font-semibold">{e.grade}</span></p>}
-              {e.observations && <p className="text-xs text-muted-foreground mt-1">{e.observations}</p>}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={e.status === "aprobado" ? "default" : e.status === "completado" ? "secondary" : e.status === "rechazado" ? "destructive" : "outline"}>
-              {ENROLLMENT_STATUSES[e.status as keyof typeof ENROLLMENT_STATUSES]}
-            </Badge>
-            {e.status === "solicitado" && (
-              <>
-                <Button size="sm" className="h-10 md:h-9 px-4" onClick={() => updateEnrollment.mutate({ id: e.id, courseId, updates: { status: "aprobado" } })} data-testid={`button-admin-approve-enrollment-${e.id}`}>
-                  <CheckCircle2 className="w-4 h-4 mr-1" /> Aprobar
-                </Button>
-                <Button size="sm" variant="outline" className="h-10 md:h-9 px-4" onClick={() => updateEnrollment.mutate({ id: e.id, courseId, updates: { status: "rechazado" } })} data-testid={`button-admin-reject-enrollment-${e.id}`}>
-                  <XCircle className="w-4 h-4 mr-1" /> Rechazar
-                </Button>
-              </>
-            )}
-            {e.status === "aprobado" && (
-              <>
-                <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => updateEnrollment.mutate({ id: e.id, courseId, updates: { status: "completado" } })} data-testid={`button-admin-complete-enrollment-${e.id}`}>
-                  <CheckCircle2 className="w-4 h-4 mr-1" /> Completar y Certificar
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => updateEnrollment.mutate({ id: e.id, courseId, updates: { status: "solicitado" } })} data-testid={`button-admin-revert-approved-${e.id}`}>
-                  <XCircle className="w-4 h-4 mr-1" /> Revertir
-                </Button>
-              </>
-            )}
-            {e.status === "completado" && (
-              <>
-                <Badge variant="secondary" className="bg-green-100 text-green-700 text-xs">Certificado Generado</Badge>
-                <Button size="sm" variant="outline" className="text-orange-600 border-orange-300 hover:bg-orange-50" onClick={() => viewCertificate(e.id)} disabled={loadingCert === e.id}>
-                  {loadingCert === e.id ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <GraduationCap className="w-4 h-4 mr-1" />}
-                  Ver Certificado
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => updateEnrollment.mutate({ id: e.id, courseId, updates: { status: "aprobado" } })} data-testid={`button-admin-revert-enrollment-${e.id}`}>
-                  <XCircle className="w-4 h-4 mr-1" /> Revertir
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function AdminDashboard() {
   const { user, isLoading } = useAuth();
@@ -681,13 +63,7 @@ export default function AdminDashboard() {
   const { data: allEvents, isLoading: isLoadingEvents } = useEvents();
   const deleteEvent = useDeleteEvent();
   const { data: allCourses, isLoading: isLoadingCourses } = useCourses();
-  const createCourse = useCreateCourse();
-  const updateCourse = useUpdateCourse();
-  const deleteCourse = useDeleteCourse();
-  const updateEnrollment = useUpdateEnrollment();
   const { data: teacherRequestsList } = useTeacherRequests();
-  const updateTeacherRequest = useUpdateTeacherRequest();
-  const deleteTeacherRequest = useDeleteTeacherRequest();
   const updateUserInfo = useUpdateUserInfo();
   const denunciasPendientes = usePendingReportsCount(!!user);
   // las solicitudes de alianza, las fichas ministeriales y lo que espera en la academia (revisión del 21-nov)
@@ -726,12 +102,7 @@ export default function AdminDashboard() {
   const [ventanaEvento, setVentanaEvento] = useState<{ evento: EventType | null; copia?: boolean } | null>(null);
   const [avisoEmpezado, setAvisoEmpezado] = useState<Partial<Aviso> | undefined>();
 
-  const [courseDialogOpen, setCourseDialogOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
-  const [courseForm, setCourseForm] = useState({
-    title: "", description: "", category: "general", imageUrl: "", maxStudents: "", teacherId: "", isActive: true,
-    enrollmentStatus: "open", enrollmentOpenDate: "", enrollmentCloseDate: "",
-  });
+  const [ventanaCurso, setVentanaCurso] = useState<{ curso: CursoPanel | null } | null>(null);
 
   const encontrables = useEncontrables({ personas: users as CuentaPanel[] | undefined, cursos: allCourses, eventos: allEvents, mensajes: contactMessages });
 
@@ -771,7 +142,6 @@ export default function AdminDashboard() {
     window.setTimeout(() => document.getElementById(destino)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
   const unreadMessages = contactMessages?.filter((m: any) => !m.isRead) || [];
-  const obreros = users?.filter((u: any) => u.isActive && !u.pendienteRevision) || [];
   // lo que espera en cada parte (los números de la fila de secciones y de «Lo que te toca»)
   const inscripcionesPorAprobar = allCourses?.reduce((n: number, c: any) => n + (c.pendingCount || 0), 0) ?? 0;
   const maestrosPorAprobar = teacherRequestsList?.filter((r: any) => r.status === "solicitado").length ?? 0;
@@ -820,7 +190,10 @@ export default function AdminDashboard() {
       irAPestana("events");
       setVentanaEvento({ evento: null });
     }
-    else if (a === "curso") openNewCourseDialog();
+    else if (a === "curso") {
+      irAPestana("courses");
+      setVentanaCurso({ curso: null });
+    }
     else if (a === "avisar") {
       setAvisoEmpezado(undefined);
       irAPestana("avisos");
@@ -852,50 +225,6 @@ export default function AdminDashboard() {
     else if (h.tipo === "oracion") setLocation("/oracion");
   }
 
-  function openNewCourseDialog() {
-    setEditingCourse(null);
-    setCourseForm({ title: "", description: "", category: "general", imageUrl: "", maxStudents: "", teacherId: "", isActive: true, enrollmentStatus: "open", enrollmentOpenDate: "", enrollmentCloseDate: "" });
-    setCourseDialogOpen(true);
-  }
-
-  function openEditCourseDialog(course: Course) {
-    setEditingCourse(course);
-    setCourseForm({
-      title: course.title,
-      description: course.description,
-      category: course.category,
-      imageUrl: course.imageUrl || "",
-      maxStudents: course.maxStudents ? String(course.maxStudents) : "",
-      teacherId: course.teacherId ? String(course.teacherId) : "",
-      isActive: course.isActive,
-      enrollmentStatus: (course as any).enrollmentStatus || "open",
-      enrollmentOpenDate: paraCampo(course.enrollmentOpenDate),
-      enrollmentCloseDate: paraCampo(course.enrollmentCloseDate),
-    });
-    setCourseDialogOpen(true);
-  }
-
-  async function handleCourseSubmit() {
-    const data: any = {
-      title: courseForm.title,
-      description: courseForm.description,
-      category: courseForm.category,
-      imageUrl: courseForm.imageUrl || null,
-      maxStudents: courseForm.maxStudents ? parseInt(courseForm.maxStudents) : null,
-      teacherId: courseForm.teacherId && courseForm.teacherId !== "none" ? parseInt(courseForm.teacherId) : null,
-      isActive: courseForm.isActive,
-      enrollmentStatus: courseForm.enrollmentStatus,
-      enrollmentOpenDate: aIso(courseForm.enrollmentOpenDate),
-      enrollmentCloseDate: aIso(courseForm.enrollmentCloseDate),
-    };
-    if (editingCourse) {
-      await updateCourse.mutateAsync({ id: editingCourse.id, updates: data });
-    } else {
-      await createCourse.mutateAsync(data);
-    }
-    setCourseDialogOpen(false);
-  }
-
   return (
     <Layout>
       <div className="max-w-6xl mx-auto px-4 pt-4 pb-28 sm:py-8">
@@ -909,50 +238,6 @@ export default function AdminDashboard() {
         <NavPanelGeneral actual={pestanaActual} alElegir={irAPestana} avisos={avisos} academia={rolAcademia(user?.role) === "direccion" ? academiaPendientes?.total ?? 0 : undefined} />
 
         <Tabs value={pestanaActual} onValueChange={(t) => irAPestana(t)}>
-          {/* las pestañas de siempre quedan ocultas: se elige con la fila de secciones de arriba */}
-          <TabsList className="hidden">
-            <TabsTrigger value="pending" className="gap-2" data-testid="tab-pending">
-              <UserPlus className="h-4 w-4" /> Solicitudes
-              {pendingUsers.length > 0 && <Badge variant="destructive" className="ml-1">{pendingUsers.length}</Badge>}
-            </TabsTrigger>
-            <TabsTrigger value="courses" className="gap-2" data-testid="tab-courses">
-              <GraduationCap className="h-4 w-4" /> Cursos
-              {allCourses && (() => { const pc = allCourses.reduce((s: number, c: any) => s + ((c as any).pendingCount || 0), 0); return pc > 0 ? <Badge variant="destructive" className="ml-1">{pc}</Badge> : null; })()}
-            </TabsTrigger>
-            <TabsTrigger value="teacher-requests" className="gap-2" data-testid="tab-teacher-requests">
-              <BookOpen className="h-4 w-4" /> Maestros
-              {teacherRequestsList?.filter((r: any) => r.status === "solicitado").length > 0 && (
-                <Badge variant="destructive" className="ml-1">{teacherRequestsList.filter((r: any) => r.status === "solicitado").length}</Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="events" className="gap-2" data-testid="tab-events">
-              <Calendar className="h-4 w-4" /> Eventos
-            </TabsTrigger>
-            <TabsTrigger value="content" className="gap-2" data-testid="tab-content">
-              <FileText className="h-4 w-4" /> Contenido
-            </TabsTrigger>
-            <TabsTrigger value="users" className="gap-2" data-testid="tab-users">
-              <Users className="h-4 w-4" /> Miembros
-            </TabsTrigger>
-            <TabsTrigger value="messages" className="gap-2" data-testid="tab-messages">
-              <Mail className="h-4 w-4" /> Contacto
-              {unreadMessages.length > 0 && <Badge variant="destructive" className="ml-1">{unreadMessages.length}</Badge>}
-            </TabsTrigger>
-            <TabsTrigger value="posts" className="gap-2" data-testid="tab-posts">
-              <MessageSquare className="h-4 w-4" /> Publicaciones
-            </TabsTrigger>
-            <TabsTrigger value="denuncias" className="gap-2" data-testid="tab-denuncias">
-              <Flag className="h-4 w-4" /> Denuncias
-              {denunciasPendientes > 0 && <Badge variant="destructive" className="ml-1">{denunciasPendientes}</Badge>}
-            </TabsTrigger>
-            <TabsTrigger value="radio-library" className="gap-2" data-testid="tab-radio-library">
-              <Upload className="h-4 w-4" /> Biblioteca Radio
-            </TabsTrigger>
-            <TabsTrigger value="live" className="gap-2" data-testid="tab-live">
-              <Radio className="h-4 w-4" /> En Vivo
-            </TabsTrigger>
-          </TabsList>
-
           {/* El inicio: lo que te toca, las herramientas, cómo va todo y lo último que pasó */}
           <TabsContent value="inicio" className="pa pa-sitio">
             <InicioGeneral
@@ -972,7 +257,7 @@ export default function AdminDashboard() {
             />
           </TabsContent>
 
-          {/* Solicitudes Tab */}
+          {/* Las cuentas nuevas por aprobar */}
           <TabsContent value="pending">
             <SolicitudesDeCuentas
               cuentas={pendingUsers}
@@ -985,143 +270,33 @@ export default function AdminDashboard() {
             />
           </TabsContent>
 
-          {/* Cursos Tab */}
+          {/* Cursos: los cursos con su gente, quién los enseña y las fichas de los maestros */}
           <TabsContent value="courses">
-            <Card>
-              <CardHeader>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <CardTitle>Gestión de Cursos</CardTitle>
-                    <CardDescription>Crea cursos y asigna maestros.</CardDescription>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button onClick={openNewCourseDialog} data-testid="button-new-course">
-                      <Plus className="h-4 w-4 mr-1" /> Nuevo Curso
-                    </Button>
-                    <Button variant="outline" onClick={async () => {
-                      try {
-                        const res = await fetch("/api/certificates/backfill", { method: "POST", credentials: "include" });
-                        const data = await res.json();
-                        toast({ title: data.message || "Certificados generados" });
-                      } catch { toast({ title: "No se pudieron generar los certificados", variant: "destructive" }); }
-                    }} data-testid="button-backfill-certs">
-                      <GraduationCap className="h-4 w-4 mr-1" /> Generar Certificados Retroactivos
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {isLoadingCourses ? (
-                  <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-                ) : !allCourses?.length ? (
-                  <div className="p-12 text-center text-muted-foreground">
-                    No hay cursos creados. Usa el botón «Nuevo Curso» para crear uno.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {/* primero los cursos con inscripciones esperando */}
-                    {[...allCourses].sort((a: any, b: any) => (b.pendingCount > 0 ? 1 : 0) - (a.pendingCount > 0 ? 1 : 0)).map((course: Course) => {
-                      const teacher = users?.find((u: any) => u.id === course.teacherId);
-                      const isExpanded = expandedCourse === course.id;
-                      return (
-                        <Card key={course.id} id={`curso-${course.id}`} className="scroll-mt-20" data-testid={`admin-course-${course.id}`}>
-                          <CardContent className="pt-4">
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  <span className="font-semibold">{course.title}</span>
-                                  <Badge variant="secondary">{COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}</Badge>
-                                  {!course.isActive && <Badge variant="outline">Inactivo</Badge>}
-                                </div>
-                                <p className="text-sm text-muted-foreground line-clamp-1">{course.description}</p>
-                                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mt-1">
-                                  {teacher && <span>Maestro: {teacher.displayName || teacher.username}</span>}
-                                  {!teacher && <span className="text-primary">Sin maestro asignado</span>}
-                                  <span>Inscritos: {(course as any).enrolledCount || 0}{course.maxStudents ? `/${course.maxStudents}` : ""}</span>
-                                  {(course as any).pendingCount > 0 && (
-                                    <Badge variant="destructive" className="text-xs animate-pulse">{(course as any).pendingCount} {(course as any).pendingCount === 1 ? "solicitud pendiente" : "solicitudes pendientes"}</Badge>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Button variant={(course as any).pendingCount > 0 ? "default" : "ghost"} size="sm" onClick={() => setExpandedCourse(isExpanded ? null : course.id)} data-testid={`button-expand-enrollments-${course.id}`}>
-                                  {isExpanded ? <ChevronDown className="h-4 w-4 mr-1" /> : <ChevronRight className="h-4 w-4 mr-1" />}
-                                  Inscripciones {(course as any).pendingCount > 0 && `(${(course as any).pendingCount})`}
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => openEditCourseDialog(course)} aria-label="Editar el curso" title="Editar el curso" data-testid={`button-edit-course-${course.id}`}>
-                                  <Pencil className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => confirmarAccion({ titulo: `¿Borrar el curso «${course.title}»?`, detalle: "Si ya tiene alumnos aprobados o certificados, solo se desactiva y se guardan sus notas y certificados. Si no, se borra con sus inscripciones y materiales, y no se puede deshacer.", boton: "Sí, borrarlo", accion: () => deleteCourse.mutate(course.id) })} disabled={deleteCourse.isPending} aria-label="Borrar el curso" title="Borrar el curso" data-testid={`button-delete-course-${course.id}`}>
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </div>
-                            </div>
-                            {isExpanded && (
-                              <AdminCourseEnrollments courseId={course.id} updateEnrollment={updateEnrollment} />
-                            )}
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Suspense fallback={CARGANDO}>
+              <PanelCursos
+                cursos={(allCourses ?? []) as CursoPanel[]} cargando={isLoadingCourses} abierto={expandedCourse} alAbrir={setExpandedCourse}
+                alCrear={() => setVentanaCurso({ curso: null })} alEditar={(curso) => setVentanaCurso({ curso })} alVer={setSelectedUserId} confirmar={confirmarAccion}
+              />
+            </Suspense>
           </TabsContent>
-
-          {/* Las solicitudes de alianza de las iglesias y las fichas ministeriales por aprobar */}
-          <TabsContent value="alliance">
-            <AlianzasAdmin confirmar={confirmarAccion} />
+          <TabsContent value="teacher-requests">
+            <Suspense fallback={CARGANDO}>
+              <PanelMaestros
+                pedidos={teacherRequestsList ?? []} cursos={(allCourses ?? []) as CursoPanel[]} personas={(users ?? []) as CuentaPanel[]} alVer={setSelectedUserId} confirmar={confirmarAccion}
+                alAbrirCurso={(id) => {
+                  setExpandedCourse(id);
+                  irAPestana("courses", `curso-${id}`);
+                }}
+              />
+            </Suspense>
           </TabsContent>
           <TabsContent value="fichas">
-            <FichasAdmin />
+            <FichasAdmin alVer={setSelectedUserId} />
           </TabsContent>
 
-          {/* Teacher Requests Tab */}
-          <TabsContent value="teacher-requests">
-            <Card>
-              <CardHeader>
-                <CardTitle>Solicitudes de Maestros</CardTitle>
-                <CardDescription>Obreros que solicitan enseñar un curso. Al aprobar, el obrero se asigna automáticamente como maestro del curso.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {!teacherRequestsList?.length ? (
-                  <div className="p-12 text-center text-muted-foreground">No hay solicitudes de maestros.</div>
-                ) : (
-                  <div className="space-y-3">
-                    {teacherRequestsList.map((req: any) => (
-                      <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-md bg-muted/50" data-testid={`teacher-request-${req.id}`}>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium">{req.user.displayName || req.user.username}</p>
-                          <p className="text-xs text-muted-foreground">@{req.user.username} - {ROLES[req.user.role as keyof typeof ROLES]}</p>
-                          <p className="text-sm mt-1">Curso: <span className="font-semibold">{req.course.title}</span></p>
-                          {req.message && <p className="text-sm text-muted-foreground mt-1 italic">"{req.message}"</p>}
-                          <span className="text-xs text-muted-foreground">{req.createdAt ? new Date(req.createdAt).toLocaleString('es-ES') : ''}</span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant={req.status === "aprobado" ? "default" : req.status === "rechazado" ? "destructive" : "outline"}>
-                            {TEACHER_REQUEST_STATUSES[req.status as keyof typeof TEACHER_REQUEST_STATUSES]}
-                          </Badge>
-                          {req.status === "solicitado" && (
-                            <>
-                              <Button size="sm" variant="outline" onClick={() => updateTeacherRequest.mutate({ id: req.id, updates: { status: "aprobado" } })} data-testid={`button-approve-teacher-${req.id}`}>
-                                <CheckCircle2 className="w-4 h-4 mr-1" /> Aprobar
-                              </Button>
-                              <Button size="sm" variant="ghost" onClick={() => updateTeacherRequest.mutate({ id: req.id, updates: { status: "rechazado" } })} data-testid={`button-reject-teacher-${req.id}`}>
-                                <XCircle className="w-4 h-4 mr-1" /> Rechazar
-                              </Button>
-                            </>
-                          )}
-                          <Button size="icon" variant="ghost" onClick={() => confirmarAccion({ titulo: "¿Borrar esta solicitud de maestro?", detalle: "La solicitud se borra. No se puede deshacer.", boton: "Sí, borrarla", accion: () => deleteTeacherRequest.mutate(req.id) })} aria-label="Borrar la solicitud" title="Borrar la solicitud" data-testid={`button-delete-teacher-request-${req.id}`}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+          {/* Las iglesias que piden ser aliadas */}
+          <TabsContent value="alliance">
+            <AlianzasAdmin confirmar={confirmarAccion} />
           </TabsContent>
 
           {/* Sitio: los eventos y los textos de la web */}
@@ -1142,7 +317,7 @@ export default function AdminDashboard() {
             <Suspense fallback={CARGANDO}><PanelTextos confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
-          {/* Miembros Tab - with role management */}
+          {/* Las personas con cuenta */}
           <TabsContent value="users">
             <Suspense fallback={CARGANDO}>
               <PanelMiembros todas={users ?? []} cargando={isLoadingUsers} yo={user?.id} personas={personasCorreo} filtros={filtrosMiembros} alFiltrar={setFiltrosMiembros} acciones={accionesCuenta} />
@@ -1165,19 +340,16 @@ export default function AdminDashboard() {
             <Suspense fallback={CARGANDO}><PanelAvisos key={avisoEmpezado?.titulo ?? ""} inicial={avisoEmpezado} confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
-          {/* Denuncias Tab */}
           <TabsContent value="denuncias">
             <ReportsAdmin confirmar={confirmarAccion} abrirCuenta={(id) => setAbierta({ id })} />
           </TabsContent>
 
-          {/* Biblioteca Radio Tab */}
+          {/* La radio: lo que suena y la transmisión en vivo */}
           <TabsContent value="radio-library">
-            <RadioLibraryAdmin confirmar={confirmarAccion} />
+            <Suspense fallback={CARGANDO}><PanelLaRadio /></Suspense>
           </TabsContent>
-
-          {/* En Vivo Tab */}
           <TabsContent value="live">
-            <LiveStreamAdmin />
+            <Suspense fallback={CARGANDO}><PanelEnVivo confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
           {/* Lo que hace la Administración, quién y cuándo */}
@@ -1200,73 +372,11 @@ export default function AdminDashboard() {
         </Suspense>
       )}
 
-      {/* Course Dialog */}
-      <Dialog open={courseDialogOpen} onOpenChange={setCourseDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingCourse ? "Editar Curso" : "Nuevo Curso"}</DialogTitle>
-            <DialogDescription>{editingCourse ? "Modifica los detalles del curso." : "Completa los datos para crear un nuevo curso de capacitación."}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div><Label>Título *</Label><Input value={courseForm.title} onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })} data-testid="input-course-title" /></div>
-            <div><Label>Descripción *</Label><Textarea value={courseForm.description} onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })} className="resize-none" rows={3} data-testid="input-course-description" /></div>
-            <div><Label>Categoría</Label>
-              <Select value={courseForm.category} onValueChange={(v) => setCourseForm({ ...courseForm, category: v })}>
-                <SelectTrigger data-testid="select-course-category"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(COURSE_CATEGORIES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>Maestro Asignado</Label>
-              <Select value={courseForm.teacherId} onValueChange={(v) => setCourseForm({ ...courseForm, teacherId: v })}>
-                <SelectTrigger data-testid="select-course-teacher"><SelectValue placeholder="Sin asignar" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Sin asignar</SelectItem>
-                  {obreros.map((u: any) => (
-                    <SelectItem key={u.id} value={String(u.id)}>{u.displayName || u.username} ({ROLES[u.role as keyof typeof ROLES]})</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>Inscripciones</Label>
-              <Select value={courseForm.enrollmentStatus} onValueChange={(v) => setCourseForm({ ...courseForm, enrollmentStatus: v })}>
-                <SelectTrigger data-testid="select-enrollment-status"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ENROLLMENT_MODES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            {courseForm.enrollmentStatus === "scheduled" && (
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>Fecha Apertura</Label><Input type="datetime-local" value={courseForm.enrollmentOpenDate} onChange={(e) => setCourseForm({ ...courseForm, enrollmentOpenDate: e.target.value })} data-testid="input-enrollment-open" /></div>
-                <div><Label>Fecha Cierre</Label><Input type="datetime-local" value={courseForm.enrollmentCloseDate} onChange={(e) => setCourseForm({ ...courseForm, enrollmentCloseDate: e.target.value })} data-testid="input-enrollment-close" /></div>
-              </div>
-            )}
-            {courseForm.enrollmentStatus === "open" && (
-              <div>
-                <Label>Fecha de Cierre Automático (opcional)</Label>
-                <Input type="datetime-local" value={courseForm.enrollmentCloseDate} onChange={(e) => setCourseForm({ ...courseForm, enrollmentCloseDate: e.target.value })} data-testid="input-enrollment-close-auto" />
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-3">
-              <div><Label>Máximo de estudiantes</Label><Input type="number" value={courseForm.maxStudents} onChange={(e) => setCourseForm({ ...courseForm, maxStudents: e.target.value })} placeholder="Ilimitado" data-testid="input-course-max-students" /></div>
-              <div><Label>URL de Imagen</Label><Input value={courseForm.imageUrl} onChange={(e) => setCourseForm({ ...courseForm, imageUrl: e.target.value })} placeholder="https://..." data-testid="input-course-image" /></div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Switch checked={courseForm.isActive} onCheckedChange={(checked) => setCourseForm({ ...courseForm, isActive: checked })} data-testid="switch-course-active" />
-              <Label>Curso activo (visible para estudiantes)</Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCourseDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleCourseSubmit} disabled={!courseForm.title || !courseForm.description || createCourse.isPending || updateCourse.isPending} data-testid="button-submit-course">
-              {createCourse.isPending || updateCourse.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
-              {editingCourse ? "Guardar Cambios" : "Crear Curso"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {ventanaCurso && (
+        <Suspense fallback={null}>
+          <VentanaCurso curso={ventanaCurso.curso} personas={(users ?? []) as CuentaPanel[]} alCerrar={() => setVentanaCurso(null)} alGuardar={setExpandedCourse} />
+        </Suspense>
+      )}
     </Layout>
   );
 }

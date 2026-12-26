@@ -10,14 +10,9 @@ export const RUTAS = {
   events: { list: "/api/events" },
   enrollments: { list: "/api/enrollments" },
   club: { summary: "/api/club/summary" },
-  admin: {
-    listRadioLibrary: "/api/admin/radio-library",
-    uploadRadioTrack: "/api/admin/radio-library/:category/upload",
-    deleteRadioTrack: "/api/admin/radio-library/:category/:fileName",
-  },
 } as const;
 
-/** Pone los parámetros en una ruta (":category" → valor), igual que buildUrl de shared/routes.ts. */
+/** Pone los parámetros en una ruta (":id" → valor), igual que buildUrl de shared/routes.ts. */
 export function conParametros(ruta: string, params?: Record<string, string | number>): string {
   let url = ruta;
   if (params) for (const [k, v] of Object.entries(params)) url = url.replace(`:${k}`, String(v));

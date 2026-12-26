@@ -57,6 +57,7 @@ import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision }
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
 import { contiene } from "@shared/buscar-texto";
+import { lugaresLibres } from "@shared/cursos-panel";
 import { z } from "zod";
 import session from "express-session";
 import passport from "passport";
@@ -81,7 +82,11 @@ import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerVisitasRoutes } from "./visitas";
 import { registerAdminMiembrosRoutes } from "./admin-miembros";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
-import { registerAvisosPanelRoutes } from "./avisos-panel";
+import { avisarPersona, registerAvisosPanelRoutes } from "./avisos-panel";
+import { registerCursosPanelRoutes } from "./cursos-panel";
+import { registerAlianzasPanelRoutes } from "./alianzas-panel";
+import { CLAVE_EN_VIVO, leerEnVivo, registerEnVivoRoutes } from "./en-vivo";
+import { avisarInscripcion, avisarQuePiden, estaLleno } from "./inscripciones";
 import { registerContactoRoutes } from "./contacto";
 import { avisarEventoPublicado, cuandoEs, diaDe, horaDe, registerEventosPanelRoutes } from "./eventos-panel";
 import { registerTextosRoutes } from "./textos-web";
@@ -112,8 +117,6 @@ import {
   RADIO_TIMEZONE,
   RADIO_WEEKLY_SCHEDULE,
   getRadioNow,
-  type RadioCategoryId,
-  type RadioLibraryTrack,
   type RadioStationPayload,
 } from "@shared/radio";
 
@@ -254,135 +257,6 @@ const libraryUpload = multer({
   },
 });
 
-const radioUploadRoot = path.join(process.cwd(), "uploads", "radio");
-const radioCategoryIds = new Set(RADIO_CATEGORIES.map((category) => category.id));
-const allowedRadioExtensions = new Set([".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".flac"]);
-const allowedRadioMimeTypes = new Set([
-  "audio/aac",
-  "audio/flac",
-  "audio/m4a",
-  "audio/mp3",
-  "audio/mpeg",
-  "audio/mp4",
-  "audio/ogg",
-  "audio/wav",
-  "audio/wave",
-  "audio/x-m4a",
-  "audio/x-wav",
-]);
-
-function isRadioCategory(value: string): value is RadioCategoryId {
-  return radioCategoryIds.has(value as RadioCategoryId);
-}
-
-function getRouteParam(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] || "" : value || "";
-}
-
-function ensureRadioCategoryDir(category: RadioCategoryId) {
-  const dir = path.join(radioUploadRoot, category);
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function sanitizeAudioFileName(originalName: string) {
-  const ext = path.extname(originalName).toLowerCase();
-  const base = path.basename(originalName, ext)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 90);
-
-  return `${Date.now()}-${base || "audio"}${ext}`;
-}
-
-function formatTrackTitle(fileName: string) {
-  const withoutExt = path.basename(fileName, path.extname(fileName));
-  return withoutExt
-    .replace(/^\d+-/, "")
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function listRadioLibraryTracks(): RadioLibraryTrack[] {
-  const tracks: RadioLibraryTrack[] = [];
-
-  for (const category of RADIO_CATEGORIES) {
-    const dir = ensureRadioCategoryDir(category.id);
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (!entry.isFile()) continue;
-      const ext = path.extname(entry.name).toLowerCase();
-      if (!allowedRadioExtensions.has(ext)) continue;
-
-      const filePath = path.join(dir, entry.name);
-      const stat = fs.statSync(filePath);
-      const encodedCategory = encodeURIComponent(category.id);
-      const encodedName = encodeURIComponent(entry.name);
-
-      tracks.push({
-        id: `${category.id}/${entry.name}`,
-        title: formatTrackTitle(entry.name),
-        fileName: entry.name,
-        category: category.id,
-        url: `/uploads/radio/${encodedCategory}/${encodedName}`,
-        size: stat.size,
-        createdAt: stat.birthtime.toISOString(),
-      });
-    }
-  }
-
-  return tracks.sort((a, b) => {
-    const categoryA = RADIO_CATEGORIES.findIndex((category) => category.id === a.category);
-    const categoryB = RADIO_CATEGORIES.findIndex((category) => category.id === b.category);
-    if (categoryA !== categoryB) return categoryA - categoryB;
-    return a.title.localeCompare(b.title, "es");
-  });
-}
-
-function getRadioTrackPath(category: string, fileName: string) {
-  if (!isRadioCategory(category)) return null;
-  if (!fileName || path.basename(fileName) !== fileName) return null;
-  const fullPath = path.join(ensureRadioCategoryDir(category), fileName);
-  const resolvedRoot = path.resolve(radioUploadRoot);
-  const resolvedPath = path.resolve(fullPath);
-  if (resolvedPath !== resolvedRoot && !resolvedPath.startsWith(`${resolvedRoot}${path.sep}`)) return null;
-  return fullPath;
-}
-
-const radioAudioUpload = multer({
-  storage: multer.diskStorage({
-    destination: (req, _file, cb) => {
-      const category = getRouteParam(req.params.category);
-      if (!isRadioCategory(category)) {
-        cb(new Error("Categoría de radio no válida"), "");
-        return;
-      }
-      cb(null, ensureRadioCategoryDir(category));
-    },
-    filename: (_req, file, cb) => {
-      cb(null, sanitizeAudioFileName(file.originalname));
-    },
-  }),
-  limits: {
-    fileSize: 250 * 1024 * 1024,
-    files: 12,
-  },
-  fileFilter: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedRadioExtensions.has(ext) || allowedRadioMimeTypes.has(file.mimetype)) {
-      cb(null, true);
-      return;
-    }
-    cb(new Error("Solo se permiten archivos de audio para radio."));
-  },
-});
-
 async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const buf = (await scryptAsync(password, salt, 64)) as Buffer;
@@ -444,36 +318,15 @@ function normalizeRadioStationUrl(url: string) {
   return cleanUrl;
 }
 
-function defaultLiveStreamConfig() {
-  const uploadedTrack = listRadioLibraryTracks()[0]?.url || "";
-  const envRadioUrl = normalizeRadioStreamUrl(process.env.RADIO_STREAM_URL || process.env.PUBLIC_RADIO_STREAM_URL || "");
-  const radioUrl = envRadioUrl || DEFAULT_AZURACAST_STREAM_URL || uploadedTrack || DEFAULT_PUBLIC_RADIO_STREAM;
-  return {
-    sourceType: "radio",
-    sourceUrl: "",
-    radioUrl,
-    title: "Avivando el Fuego Radio",
-    isLive: false,
-  };
-}
-
-function isRadioFallbackStream(url: string) {
-  return !url || url === DEFAULT_PUBLIC_RADIO_STREAM || url === LEGACY_PUBLIC_RADIO_STREAM || url.startsWith("/uploads/radio/");
-}
+/** La señal de la radio que suena cuando no hay transmisión. */
+const radioDeSiempre = () => normalizeRadioStreamUrl(process.env.RADIO_STREAM_URL || process.env.PUBLIC_RADIO_STREAM_URL || "") || DEFAULT_AZURACAST_STREAM_URL || DEFAULT_PUBLIC_RADIO_STREAM;
 
 async function readLiveStreamConfig() {
-  const defaults = defaultLiveStreamConfig();
-
-  try {
-    const content = await storage.getSiteContent("live_stream_config");
-    const parsed = content?.content ? JSON.parse(content.content) : {};
-    const config = { ...defaults, ...parsed };
-    return { ...config, radioUrl: config.radioUrl || defaults.radioUrl };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[radio] Using default live stream config: ${message}`);
-    return defaults;
-  }
+  const guardado = await storage.getSiteContent(CLAVE_EN_VIVO).catch((err) => {
+    console.warn("[en-vivo] no se pudo leer: queda la radio", err);
+    return undefined;
+  });
+  return leerEnVivo(guardado, radioDeSiempre());
 }
 
 export async function registerRoutes(
@@ -1847,7 +1700,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json(courseList.map(c => ({
       ...c,
       enrolledCount: counts[c.id]?.approved || 0,
+      ocupados: counts[c.id]?.studying || 0, // quienes terminaron ya no ocupan un lugar
       pendingCount: counts[c.id]?.pending || 0,
+      lleno: lugaresLibres(c.maxStudents, counts[c.id]?.studying || 0) === 0,
       teacher: c.teacherId && teacherMap[c.teacherId] ? teacherMap[c.teacherId] : null,
     })));
   });
@@ -1863,7 +1718,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({
       ...course,
       enrolledCount: counts[course.id]?.approved || 0,
+      ocupados: counts[course.id]?.studying || 0,
       pendingCount: counts[course.id]?.pending || 0,
+      lleno: lugaresLibres(course.maxStudents, counts[course.id]?.studying || 0) === 0,
       teacher: teacher ? { displayName: teacher.displayName, username: teacher.username, avatarUrl: teacher.avatarUrl, bio: teacher.bio } : null,
     });
   });
@@ -1873,6 +1730,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     try {
       const input = api.courses.create.input.parse(req.body);
       const course = await storage.createCourse({ ...input, createdBy: req.user!.id });
+      // un curso oculto, o creado con «Avisar» apagado, no le avisa a nadie
+      if (!course.isActive || req.body?.avisar === false) return res.status(201).json(course);
       await storage.createNotificationForAll({
         type: "curso",
         title: "Nuevo Curso Disponible",
@@ -2303,7 +2162,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const input = api.enrollments.create.input.parse(req.body);
       // Check if enrollment is open
       const course = await storage.getCourse(input.courseId);
-      if (!course) return res.status(404).json({ message: "Curso no encontrado" });
+      if (!course || !course.isActive) return res.status(404).json({ message: "Curso no encontrado" });
       if (course.enrollmentStatus === "closed") {
         return res.status(400).json({ message: "Las inscripciones para este curso están cerradas" });
       }
@@ -2314,8 +2173,12 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (existing) {
         return res.status(400).json({ message: "Ya tienes una inscripción en este curso" });
       }
+      if (await estaLleno(course)) {
+        return res.status(400).json({ message: "Este curso ya no tiene lugares. Escríbenos y te avisamos cuando se abra otro." });
+      }
       const enrollment = await storage.createEnrollment(req.user!.id, input.courseId);
       res.status(201).json(enrollment);
+      avisarQuePiden(course, { id: req.user!.id, nombre: req.user!.displayName || req.user!.username }).catch((e) => console.error("[cursos] aviso al maestro:", e));
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
       res.sendStatus(500);
@@ -2327,7 +2190,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // Solo el maestro de ESE curso (o la administración) cambia estado, nota u observaciones.
     const current = await storage.getEnrollment(parseInt(req.params.id));
     if (!current) return res.sendStatus(404);
-    if (!canManageCourse(req, await storage.getCourse(current.courseId))) return res.sendStatus(403);
+    const curso = await storage.getCourse(current.courseId);
+    if (!curso || !canManageCourse(req, curso)) return res.sendStatus(403);
     try {
       const input = api.enrollments.update.input.parse(req.body);
       const enrollment = await storage.updateEnrollment(parseInt(req.params.id), input);
@@ -2358,6 +2222,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       res.json({ ...enrollment, certificate: generatedCert });
+      avisarInscripcion(enrollment.userId, curso, current.status, enrollment.status).catch((e) => console.error("[cursos] aviso al alumno:", e));
     } catch (err) {
       if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
       res.sendStatus(500);
@@ -2423,7 +2288,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const request = await storage.updateTeacherRequest(id, input);
       if (!request) return res.sendStatus(404);
       if (input.status === "aprobado") {
-        await storage.updateCourse(request.courseId, { teacherId: request.userId });
+        const curso = await storage.updateCourse(request.courseId, { teacherId: request.userId });
+        if (curso) avisarPersona(request.userId, { tipo: "inscripcion", titulo: "Ya eres el maestro de un curso", texto: `Te confiaron «${curso.title}». Lo encuentras en tu panel de maestro.`, ruta: "/maestro" }).catch((e) => console.error("[cursos] aviso al maestro:", e));
       }
       res.json(request);
     } catch (err) {
@@ -2896,8 +2762,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.get(api.radio.station.path, async (_req, res) => {
     const liveConfig = await readLiveStreamConfig();
-    const libraryTracks = listRadioLibraryTracks();
-    const firstUploadedTrack = libraryTracks[0]?.url || "";
     const envStream = normalizeRadioStreamUrl(process.env.RADIO_STREAM_URL || process.env.PUBLIC_RADIO_STREAM_URL || "");
     const configuredStream = envStream || DEFAULT_AZURACAST_STREAM_URL;
     const stationUrl = normalizeRadioStationUrl(process.env.RADIO_STATION_URL || "") || DEFAULT_AZURACAST_STATION_URL;
@@ -2909,11 +2773,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       name: "Avivando el Fuego Radio",
       slogan: "Avivando el fuego del Espíritu Santo 24/7",
       timezone: process.env.RADIO_TIMEZONE || RADIO_TIMEZONE,
-      streamUrl: configuredStream || firstUploadedTrack || DEFAULT_PUBLIC_RADIO_STREAM,
+      streamUrl: configuredStream || DEFAULT_PUBLIC_RADIO_STREAM,
       lightStreamUrl: process.env.RADIO_LIGHT_STREAM_URL || (usesOwnAzuraCast ? DEFAULT_AZURACAST_LIGHT_STREAM_URL : null),
       hlsUrl: process.env.RADIO_HLS_URL || (usesOwnAzuraCast ? DEFAULT_AZURACAST_HLS_URL : null),
       metadataUrl,
-      isConfigured: Boolean(configuredStream || firstUploadedTrack),
+      isConfigured: Boolean(configuredStream),
       updatedAt: new Date().toISOString(),
       provider: {
         name: "AzuraCast",
@@ -2925,11 +2789,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           configuredStream.includes("sslip.io") ||
           configuredStream.includes("/listen/") ||
           configuredStream.includes("azuracast"),
-      },
-      library: {
-        tracks: libraryTracks,
-        trackCount: libraryTracks.length,
-        hasUploadedAudio: libraryTracks.length > 0,
       },
       liveOverride: {
         isLive: Boolean(liveConfig.isLive && liveConfig.sourceType !== "radio" && liveConfig.sourceUrl),
@@ -2944,78 +2803,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     };
 
     res.json(station);
-  });
-
-  app.get(api.admin.listRadioLibrary.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const tracks = listRadioLibraryTracks();
-    res.json({
-      categories: RADIO_CATEGORIES,
-      tracks,
-      trackCount: tracks.length,
-      uploadMaxMb: 250,
-    });
-  });
-
-  app.post(
-    api.admin.uploadRadioTrack.path,
-    ((req, res, next) => {
-      if (!isAdmin(req)) return res.sendStatus(403);
-      if (!isRadioCategory(getRouteParam(req.params.category))) {
-        return res.status(400).json({ message: "Categoría de radio no válida" });
-      }
-      return next();
-    }) as RequestHandler,
-    uploadLimiter as unknown as RequestHandler,
-    radioAudioUpload.array("files", 12) as unknown as RequestHandler,
-    async (req, res) => {
-      const files = (req.files || []) as Express.Multer.File[];
-      if (!files.length) {
-        return res.status(400).json({ message: "Sube al menos un archivo de audio" });
-      }
-
-      const tracks = listRadioLibraryTracks().filter((track) =>
-        files.some((file) => file.filename === track.fileName && track.category === getRouteParam(req.params.category)),
-      );
-
-      res.status(201).json({ uploaded: tracks, tracks: listRadioLibraryTracks() });
-    },
-  );
-
-  app.delete(api.admin.deleteRadioTrack.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-
-    const filePath = getRadioTrackPath(req.params.category, req.params.fileName);
-    if (!filePath || !fs.existsSync(filePath)) {
-      return res.status(404).json({ message: "Audio no encontrado" });
-    }
-
-    fs.unlinkSync(filePath);
-    res.json({ ok: true, tracks: listRadioLibraryTracks() });
-  });
-
-  app.patch(api.admin.updateLiveStream.path, async (req, res) => {
-    if (!isAdmin(req)) return res.sendStatus(403);
-    const { sourceType, sourceUrl, radioUrl, title, isLive } = req.body;
-    const validTypes = ["radio", "youtube", "facebook", "tiktok", "custom", "restream", "hls"];
-    const type = validTypes.includes(sourceType) ? sourceType : "radio";
-    const cleanUrl = (url: string) => {
-      if (!url || !url.trim()) return "";
-      let cleaned = url.trim();
-      if (!/^https?:\/\//i.test(cleaned)) cleaned = "https://" + cleaned;
-      try { const u = new URL(cleaned); return ["http:", "https:"].includes(u.protocol) ? cleaned : ""; } catch { return ""; }
-    };
-    const config = JSON.stringify({ sourceType: type, sourceUrl: cleanUrl(sourceUrl || ""), radioUrl: cleanUrl(radioUrl || ""), title: (title || "").slice(0, 200), isLive: !!isLive });
-    await storage.upsertSiteContent("live_stream_config", { content: config }, req.user!.id);
-    if (!!isLive && type !== "radio") {
-      await storage.createNotificationForAll({
-        type: "transmision",
-        title: "Nueva transmisión en vivo",
-        content: (title || "").slice(0, 200) || "Empezó una transmisión en vivo",
-        link: "/en-vivo",
-      });
-    }
-    res.json(JSON.parse(config));
   });
 
   app.get(api.admin.listMessages.path, async (req, res) => {
@@ -3096,6 +2883,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerContactoRoutes(app);
   registerTextosRoutes(app);
   registerEventosPanelRoutes(app);
+  registerCursosPanelRoutes(app);
+  registerAlianzasPanelRoutes(app);
+  registerEnVivoRoutes(app, radioDeSiempre);
   // Lo que hace la Administración, para leerlo (se anota en `anotarEnElHistorial`)
   registerHistorialRoutes(app);
   // Lo que se escucha en el carro (CarPlay y Android Auto) desde la app del ministerio (server/carro.ts).
@@ -4054,6 +3844,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!cert) return res.status(404).json({ message: "Certificado no encontrado para esta inscripción" });
     const certUser = await storage.getUser(cert.userId);
     const course = await storage.getCourse(cert.courseId);
+    // un maestro ve los de su curso, no los de otros
+    if (!canManageCourse(req, course)) return res.sendStatus(403);
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
@@ -4068,15 +3860,17 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   app.get(api.certificates.get.path, async (req, res) => {
+    // por su número (1, 2, 3…) solo lo abre su dueño o la Administración: a los demás se les da el código, que no se adivina
+    if (!req.isAuthenticated()) return res.sendStatus(401);
     const cert = await storage.getCertificate(parseInt(req.params.id));
-    if (!cert) return res.sendStatus(404);
+    if (!cert || (cert.userId !== req.user!.id && !isAdmin(req))) return res.sendStatus(404);
     const user = await storage.getUser(cert.userId);
     const course = await storage.getCourse(cert.courseId);
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
-      studentName: user?.displayName || user?.username || "Estudiante",
-      courseName: course?.title || "Curso",
+      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      courseName: cert.courseNameOverride || course?.title || "Curso",
       courseCategory: course?.category,
       user: { displayName: user?.displayName, username: user?.username },
       course: { title: course?.title, category: course?.category },
@@ -4088,19 +3882,14 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!cert) return res.status(404).json({ valid: false, message: "Certificado no encontrado" });
     const user = await storage.getUser(cert.userId);
     const course = await storage.getCourse(cert.courseId);
+    // lo mismo que dice el papel: si la Administración corrigió el nombre o la fecha, sale corregido
     res.json({
       valid: true,
-      certificate: {
-        ...cert,
-        verificationCode: cert.certificateCode,
-        studentName: user?.displayName || user?.username || "Estudiante",
-        courseName: course?.title || "Curso",
-      },
-      // Legacy flat fields for verify UI
-      studentName: user?.displayName || user?.username || "Estudiante",
-      courseName: course?.title || "Curso",
+      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      courseName: cert.courseNameOverride || course?.title || "Curso",
       grade: cert.grade,
       issuedAt: cert.issuedAt,
+      issuedDateOverride: cert.issuedDateOverride,
     });
   });
 
@@ -4814,6 +4603,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!isAdmin(req)) return res.sendStatus(403);
     const profile = await storage.approveTeacherProfile(parseInt(req.params.userId), req.user!.id);
     if (!profile) return res.sendStatus(404);
+    if (profile.userId !== req.user!.id) avisarPersona(profile.userId, { tipo: "ficha", titulo: "Aprobamos tu ficha ministerial", texto: "Ya sales en el directorio de maestros.", ruta: `/ficha-ministerial/${profile.userId}` }).catch((e) => console.error("[fichas] aviso al maestro:", e));
     res.json(profile);
   });
 

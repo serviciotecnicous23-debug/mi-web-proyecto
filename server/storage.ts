@@ -320,7 +320,7 @@ export interface IStorage {
   getCarteleraStats(): Promise<{ totalCourses: number; totalStudents: number; totalSessions: number; activeCourses: number }>;
 
   // Enrollment counts
-  getEnrollmentCounts(): Promise<Record<number, { total: number; approved: number; pending: number }>>;
+  getEnrollmentCounts(): Promise<Record<number, { total: number; approved: number; /** Los que están estudiando: los que ocupan un lugar. */ studying: number; pending: number }>>;
 
   // Game (legacy stubs)
   getOrCreateGameProfile(userId: number): Promise<any>;
@@ -2246,7 +2246,7 @@ export class DatabaseStorage implements IStorage {
   async getChapterProgress(_userId: number, _chapterId: number): Promise<any[]> { return []; }
   async saveStoryActivityProgress(_userId: number, _chapterId: number, _activityId: number, _userAnswer: string | null, _isCorrect: boolean | null): Promise<any> { return null; }
 
-  async getEnrollmentCounts(): Promise<Record<number, { total: number; approved: number; pending: number }>> {
+  async getEnrollmentCounts(): Promise<Record<number, { total: number; approved: number; studying: number; pending: number }>> {
     const rows = await db
       .select({
         courseId: enrollments.courseId,
@@ -2256,11 +2256,12 @@ export class DatabaseStorage implements IStorage {
       .from(enrollments)
       .groupBy(enrollments.courseId, enrollments.status);
 
-    const counts: Record<number, { total: number; approved: number; pending: number }> = {};
+    const counts: Record<number, { total: number; approved: number; studying: number; pending: number }> = {};
     for (const r of rows) {
-      if (!counts[r.courseId]) counts[r.courseId] = { total: 0, approved: 0, pending: 0 };
+      if (!counts[r.courseId]) counts[r.courseId] = { total: 0, approved: 0, studying: 0, pending: 0 };
       counts[r.courseId].total += r.count;
       if (r.status === "aprobado" || r.status === "completado") counts[r.courseId].approved += r.count;
+      if (r.status === "aprobado") counts[r.courseId].studying += r.count;
       if (r.status === "solicitado") counts[r.courseId].pending += r.count;
     }
     return counts;

@@ -17,7 +17,7 @@ import { PERSONA, esGrupoHistorial, type GrupoHistorial, type Historial, type Li
 import { ROLES, administraWeb, type RolId } from "@shared/roles";
 import { nombreDelTexto } from "@shared/textos-panel";
 
-type Antes = { nombre?: string | null; persona?: number | null };
+type Antes = { nombre?: string | null; persona?: number | null; /** De una inscripción: cómo estaba. */ estado?: string | null };
 type Contexto = { antes: Antes; cuerpo: any; r: any };
 type Regla = {
   metodo: "POST" | "PATCH" | "PUT" | "DELETE";
@@ -37,7 +37,7 @@ const c = (t: unknown) => `«${String(t ?? "").replace(/\s+/g, " ").trim().slice
 const personas = (n: number) => (n === 1 ? "1 persona" : `${n} personas`);
 const con = (tabla: string, columna = "title") => `SELECT ${columna} AS nombre FROM ${tabla} WHERE id = $1`;
 const deQuien = (tabla: string) => `SELECT user_id AS persona FROM ${tabla} WHERE id = $1`;
-const INSCRIPCION = `SELECT c.title AS nombre, e.user_id AS persona FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.id = $1`;
+const INSCRIPCION = `SELECT c.title AS nombre, e.user_id AS persona, e.status AS estado FROM enrollments e JOIN courses c ON c.id = e.course_id WHERE e.id = $1`;
 const PIDE_ENSENAR = `SELECT c.title AS nombre, t.user_id AS persona FROM teacher_requests t JOIN courses c ON c.id = t.course_id WHERE t.id = $1`;
 const NOTA = `SELECT user_id AS persona FROM miembros_notas WHERE id = $1`;
 const PLATAFORMA: Record<string, string> = { youtube: "YouTube", facebook: "Facebook", tiktok: "TikTok", restream: "Restream", hls: "una señal propia", custom: "otra plataforma" };
@@ -67,7 +67,8 @@ export const REGLAS: Regla[] = [
   { metodo: "DELETE", ruta: /^\/api\/admin\/miembros\/notas\/(\d+)$/, accion: "cuentas.nota-borrar", antes: NOTA, texto: () => `Borró una nota del seguimiento de ${PERSONA}` },
   { metodo: "POST", ruta: /^\/api\/admin\/miembros\/excel$/, accion: "cuentas.excel", texto: ({ cuerpo }) => `Descargó en Excel los datos de ${personas(Array.isArray(cuerpo?.ids) ? cuerpo.ids.length : 0)}` },
   { metodo: "POST", ruta: /^\/api\/admin\/correos\/enviar$/, accion: "cuentas.correo", texto: ({ cuerpo }) => `Envió el correo ${c(plantillaDe(cuerpo?.plantilla)?.nombre)} a ${personas(Array.isArray(cuerpo?.para) ? cuerpo.para.length : 1)}` },
-  { metodo: "PATCH", ruta: /^\/api\/alliance-requests\/(\d+)$/, accion: "cuentas.alianza", antes: con("alliance_requests", "church_name"), texto: ({ antes, r }) => `${r?.status === "aprobada" ? "Aprobó" : r?.status === "rechazada" ? "Rechazó" : "Revisó"} la alianza con ${c(antes.nombre)}` },
+  { metodo: "PATCH", ruta: /^\/api\/alliance-requests\/(\d+)$/, accion: "cuentas.alianza", antes: con("alliance_requests", "church_name"), texto: ({ antes, r, cuerpo }) => `${cuerpo?.reviewNotes !== undefined ? "Anotó algo de" : r?.status === "aprobada" ? "Aprobó" : r?.status === "rechazada" ? "Rechazó" : "Revisó"} la alianza con ${c(antes.nombre)}` },
+  { metodo: "POST", ruta: /^\/api\/admin\/alianzas\/(\d+)\/aprobar$/, accion: "cuentas.alianza-aprobar", antes: con("alliance_requests", "church_name"), texto: ({ antes }) => `Aprobó la alianza con ${c(antes.nombre)} y la puso en el directorio de iglesias` },
   // ---- los cursos
   { metodo: "POST", ruta: /^\/api\/courses$/, accion: "cursos.crear", texto: ({ cuerpo }) => `Creó el curso ${c(cuerpo?.title)}` },
   { metodo: "PATCH", ruta: /^\/api\/courses\/(\d+)$/, accion: "cursos.cambiar", antes: con("courses"), texto: ({ antes }) => `Cambió el curso ${c(antes.nombre)}` },
@@ -77,12 +78,13 @@ export const REGLAS: Regla[] = [
     texto: ({ antes, cuerpo }) => {
       const curso = c(antes.nombre);
       if (cuerpo?.status === "aprobado") return `Aprobó la inscripción de ${PERSONA} en ${curso}`;
-      if (cuerpo?.status === "rechazado") return `Rechazó la inscripción de ${PERSONA} en ${curso}`;
+      if (cuerpo?.status === "rechazado") return antes.estado === "aprobado" ? `Sacó a ${PERSONA} de ${curso}: dejó el curso` : `Rechazó la inscripción de ${PERSONA} en ${curso}`;
       if (cuerpo?.status === "completado") return `Dio por completado ${curso} a ${PERSONA}, con su certificado`;
       if (cuerpo?.status === "solicitado") return `Volvió a dejar por aprobar la inscripción de ${PERSONA} en ${curso}`;
       return `Cambió la nota o las observaciones de ${PERSONA} en ${curso}`;
     },
   },
+  { metodo: "POST", ruta: /^\/api\/admin\/cursos\/(\d+)\/aprobar-todos$/, accion: "cursos.inscripcion-varias", antes: con("courses"), texto: ({ antes, r }) => (r?.aprobados ? `Aprobó de una vez a ${personas(r.aprobados)} en ${c(antes.nombre)}` : null) },
   { metodo: "DELETE", ruta: /^\/api\/enrollments\/(\d+)$/, accion: "cursos.inscripcion-borrar", antes: INSCRIPCION, deOtro: true, texto: ({ antes }) => `Quitó la inscripción de ${PERSONA} en ${c(antes.nombre)}` },
   { metodo: "PATCH", ruta: /^\/api\/teacher-requests\/(\d+)$/, accion: "cursos.maestro", antes: PIDE_ENSENAR, texto: ({ antes, cuerpo }) => (cuerpo?.status === "aprobado" ? `Puso a ${PERSONA} como maestro de ${c(antes.nombre)}` : `Rechazó el pedido de ${PERSONA} para enseñar ${c(antes.nombre)}`) },
   { metodo: "DELETE", ruta: /^\/api\/teacher-requests\/(\d+)$/, accion: "cursos.maestro-borrar", antes: PIDE_ENSENAR, texto: ({ antes }) => `Borró el pedido de ${PERSONA} para enseñar ${c(antes.nombre)}` },
@@ -123,9 +125,7 @@ export const REGLAS: Regla[] = [
   ...deLista("sitio", "/api/library-resources", "library_resources", "de la biblioteca"),
   { metodo: "POST", ruta: /^\/api\/admin\/backups$/, accion: "sitio.copia", texto: () => "Hizo una copia de seguridad" },
   // ---- la radio y el en vivo
-  { metodo: "PATCH", ruta: /^\/api\/admin\/live-stream$/, accion: "radio.en-vivo", texto: ({ r }) => (r?.isLive ? `Puso la web en vivo por ${PLATAFORMA[r.sourceType] ?? "otra plataforma"}${r.title ? `: ${c(r.title)}` : ""}` : "Dejó la web con la radio") },
-  { metodo: "POST", ruta: /^\/api\/admin\/radio-library\/([^/]+)\/upload$/, accion: "radio.subir", texto: ({ r }) => ((r?.uploaded?.length ?? 1) === 1 ? "Subió un audio a la biblioteca de la radio" : `Subió ${r.uploaded.length} audios a la biblioteca de la radio`) },
-  { metodo: "DELETE", ruta: /^\/api\/admin\/radio-library\/[^/]+\/([^/]+)$/, accion: "radio.borrar", texto: () => "Borró un audio de la biblioteca de la radio" },
+  { metodo: "PATCH", ruta: /^\/api\/admin\/live-stream$/, accion: "radio.en-vivo", texto: ({ r }) => (r?.horario ? "Cambió el horario de la semana" : r?.isLive ? `Puso la web en vivo por ${PLATAFORMA[r.sourceType] ?? "otra plataforma"}${r.title ? `: ${c(r.title)}` : ""}` : "Dejó la web con la radio") },
   // ---- las ofrendas
   { metodo: "POST", ruta: /^\/api\/tithes$/, accion: "finanzas.anotar", texto: () => "Anotó una ofrenda" },
   { metodo: "DELETE", ruta: /^\/api\/tithes\/(\d+)$/, accion: "finanzas.borrar", texto: () => "Borró una ofrenda anotada" },

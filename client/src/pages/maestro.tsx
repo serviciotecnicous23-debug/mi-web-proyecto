@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useToast, toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -38,79 +38,12 @@ import {
 import { MATERIAL_TYPES, ENROLLMENT_STATUSES, ENROLLMENT_MODES, COURSE_CATEGORIES, DAYS_OF_WEEK, MEETING_PLATFORMS } from "@shared/schema";
 import type { Course, CourseMaterial, CourseSession, Enrollment, CourseAnnouncement, CourseScheduleEntry } from "@shared/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { format } from "date-fns";
-// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
-import { localeFechas as es } from "@/idioma/fechas";
+import { CertificadoAjustado, descargarCertificado } from "@/components/certificado/certificado";
 
 import { withAccents } from "@shared/labels";
 import { AttendanceDialog } from "@/components/planillas/AttendanceDialog";
 import { useConfirmar } from "@/components/confirmar";
 import { isTeacherOrAdminRole } from "@/lib/utils";
-// Inline Certificate Preview for Maestro panel
-function MaestroCertificatePreview({ cert, containerId }: { cert: any; containerId: string }) {
-  const studentName = cert.studentName || "Estudiante";
-  const courseName = cert.courseName || "Curso";
-  const teacherName = cert.teacherName || "";
-  const grade = cert.grade;
-  const issuedDate = cert.issuedAt
-    ? format(new Date(cert.issuedAt), "dd 'de' MMMM 'de' yyyy", { locale: es })
-    : format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: es });
-  const code = cert.verificationCode || cert.certificateCode || "";
-
-  return (
-    <div id={containerId} style={{
-      width: "700px", minHeight: "495px",
-      background: "linear-gradient(135deg, #fffbeb 0%, #fff 50%, #fef3c7 100%)",
-      border: "3px solid #b45309", borderRadius: "8px", position: "relative", overflow: "hidden",
-      fontFamily: "'Georgia', 'Times New Roman', serif", boxSizing: "border-box",
-    }}>
-      <div style={{ position: "absolute", top: 8, left: 8, right: 8, bottom: 8, border: "2px solid #d97706", borderRadius: 4, pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 16, left: 16, right: 16, bottom: 16, border: "1px solid #f59e0b", borderRadius: 2, pointerEvents: "none" }} />
-      <div style={{ position: "relative", zIndex: 1, padding: "32px 40px", textAlign: "center" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 6 }}>
-          <div style={{ width: 40, height: 40, background: "linear-gradient(135deg, #dc2626, #991b1b)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.15)" }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></svg>
-          </div>
-        </div>
-        <h1 style={{ fontSize: "1.4em", color: "#92400e", margin: "0 0 2px", fontWeight: "bold", letterSpacing: 2, textTransform: "uppercase" }}>Avivando el Fuego</h1>
-        <p style={{ fontSize: "0.75em", color: "#a16207", margin: "0 0 4px", letterSpacing: 1 }}>Ministerio Evangel\u00edstico Internacional</p>
-        <div style={{ width: 160, height: 1, background: "linear-gradient(to right, transparent, #d97706, transparent)", margin: "10px auto" }} />
-        <h2 style={{ fontSize: "1.5em", color: "#78350f", margin: "6px 0", fontWeight: "normal", letterSpacing: 3, textTransform: "uppercase" }}>Certificado</h2>
-        <p style={{ fontSize: "0.8em", color: "#92400e", margin: "2px 0 12px", fontStyle: "italic" }}>de Finalizaci\u00f3n</p>
-        <p style={{ fontSize: "0.85em", color: "#78350f" }}>Se certifica que</p>
-        <div style={{ margin: "8px 0", padding: "6px 0", borderBottom: "2px solid #d97706" }}>
-          <p style={{ fontSize: "1.7em", color: "#1e3a5f", fontStyle: "italic", margin: 0, fontWeight: "bold" }}>{studentName}</p>
-        </div>
-        <p style={{ fontSize: "0.85em", color: "#78350f", margin: "10px 0 4px" }}>ha completado satisfactoriamente el curso</p>
-        <p style={{ fontSize: "1.3em", color: "#b45309", fontWeight: "bold", margin: "4px 0 10px" }}>\u00ab{courseName}\u00bb</p>
-        {grade && <p style={{ fontSize: "0.85em", color: "#78350f", margin: "4px 0" }}>Calificaci\u00f3n: <strong style={{ color: "#b45309" }}>{grade}</strong></p>}
-        <p style={{ fontSize: "0.75em", color: "#92400e", margin: "6px 0 14px" }}>Otorgado el {issuedDate}</p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 60, marginTop: 16 }}>
-          {teacherName && (
-            <div style={{ textAlign: "center" }}>
-              <div style={{ width: 160, borderTop: "1px solid #92400e", margin: "0 auto", paddingTop: 4 }}>
-                <p style={{ margin: 0, fontWeight: "bold", color: "#1e3a5f", fontSize: "0.85em" }}>{teacherName}</p>
-                <p style={{ margin: "2px 0 0", fontSize: "0.65em", color: "#92400e" }}>Instructor</p>
-              </div>
-            </div>
-          )}
-          <div style={{ textAlign: "center" }}>
-            <div style={{ width: 160, borderTop: "1px solid #92400e", margin: "0 auto", paddingTop: 4 }}>
-              <p style={{ margin: 0, fontWeight: "bold", color: "#1e3a5f", fontSize: "0.85em" }}>Avivando el Fuego</p>
-              <p style={{ margin: "2px 0 0", fontSize: "0.65em", color: "#92400e" }}>Ministerio</p>
-            </div>
-          </div>
-        </div>
-        {code && (
-          <div style={{ marginTop: 12, padding: "4px 12px", background: "rgba(180,83,9,0.08)", borderRadius: 4, display: "inline-block" }}>
-            <p style={{ fontSize: "0.6em", color: "#92400e", margin: 0 }}>C\u00f3digo: <strong>{code}</strong></p>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function MaestroPanel() {
   const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
@@ -306,6 +239,7 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
   const [sessionDialog, setSessionDialog] = useState(false);
   const [gradeDialog, setGradeDialog] = useState<any>(null);
   const [certPreview, setCertPreview] = useState<any>(null);
+  const papel = useRef<HTMLDivElement>(null);
   const [loadingCert, setLoadingCert] = useState<number | null>(null);
   const [materialForm, setMaterialForm] = useState({ title: "", description: "", fileUrl: "", materialType: "documento" });
   const [sessionForm, setSessionForm] = useState({ title: "", description: "", sessionDate: "", duration: "", meetingUrl: "", meetingPlatform: "zoom" });
@@ -410,7 +344,7 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <Badge variant="secondary">{COURSE_CATEGORIES[course.category as keyof typeof COURSE_CATEGORIES] || course.category}</Badge>
             <span className="text-xs text-muted-foreground">
-              {(course as any).enrolledCount || 0}{course.maxStudents ? `/${course.maxStudents}` : ""} inscritos
+              {course.maxStudents ? `${(course as any).ocupados ?? 0}/${course.maxStudents}` : (course as any).enrolledCount || 0} inscritos
             </span>
             {(course as any).pendingCount > 0 && (
               <Badge variant="destructive" className="text-xs animate-pulse">{(course as any).pendingCount} pendiente(s)</Badge>
@@ -456,26 +390,8 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
                       <GraduationCap className="w-4 h-4" /> Certificado de {certPreview.studentName}
                     </h5>
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={async () => {
-                        const el = document.getElementById("maestro-cert-preview");
-                        if (!el) return;
-                        try {
-                          const html2canvas = (await import("html2canvas")).default;
-                          const { jsPDF } = await import("jspdf");
-                          const origStyle = el.getAttribute("style") || "";
-                          el.style.width = "700px";
-                          el.style.minHeight = "495px";
-                          el.style.overflow = "visible";
-                          el.style.transform = "none";
-                          const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: "#fffbeb", logging: false, width: 700, height: el.scrollHeight, windowWidth: 800 });
-                          el.setAttribute("style", origStyle);
-                          const imgData = canvas.toDataURL("image/png");
-                          const pdfW = 297;
-                          const pdfH = (canvas.height / canvas.width) * pdfW;
-                          const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: [pdfW, pdfH] });
-                          pdf.addImage(imgData, "PNG", 0, 0, pdfW, pdfH);
-                          pdf.save(`certificado-${(certPreview?.studentName || "estudiante").replace(/\s+/g, "-").toLowerCase()}.pdf`);
-                        } catch (err) { console.error("PDF error:", err); }
+                      <Button size="sm" className="bg-orange-600 hover:bg-orange-700 text-white" onClick={() => {
+                        if (papel.current) descargarCertificado(papel.current, certPreview?.studentName).catch(() => toast({ title: "No se pudo crear el PDF", description: "Inténtalo de nuevo en un momento.", variant: "destructive" }));
                       }}>
                         <Download className="w-4 h-4 mr-1" /> Descargar PDF
                       </Button>
@@ -484,9 +400,7 @@ function CourseManager({ courseId, onBack }: { courseId: number; onBack: () => v
                       </Button>
                     </div>
                   </div>
-                  <div className="overflow-x-auto flex justify-center">
-                    <MaestroCertificatePreview cert={certPreview} containerId="maestro-cert-preview" />
-                  </div>
+                  <CertificadoAjustado cert={certPreview} papel={papel} />
                 </div>
               )}
 

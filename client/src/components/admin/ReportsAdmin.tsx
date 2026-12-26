@@ -1,12 +1,14 @@
+// Comunidad → Denuncias: lo que los miembros denunciaron, junto cuando es de lo mismo, con la medida a un toque.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Flag, Loader2, Trash2, UserRound } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Check, ChevronDown, ChevronRight, Flag, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Link } from "wouter";
+import { Cargando, Vacio } from "@/components/admin/campos";
+import type { Confirmacion } from "@/components/confirmar";
 import { useToast } from "@/hooks/use-toast";
-import type { Confirmacion } from "./panel-general";
+import { haceTanto } from "@shared/miembros";
 import { MOTIVOS_DE_DENUNCIA, NOMBRE_DEL_TIPO, type MotivoDeDenuncia, type TipoDenunciable } from "@shared/reports";
+import "./denuncias.css";
 
 type Denuncia = {
   id: number;
@@ -81,8 +83,8 @@ export function usePendingReportsCount(enabled: boolean): number {
   return useMemo(() => agrupar(data || []).filter((g) => g.pendiente).length, [data]);
 }
 
-export function ReportsAdmin({ confirmar, abrirCuenta }: { confirmar?: (c: Confirmacion) => void; /** Abre la ventana de una persona. */ abrirCuenta?: (id: number) => void } = {}) {
-  const { data, isLoading } = useQuery<Denuncia[]>({ queryKey: CLAVE_LISTA });
+export function ReportsAdmin({ confirmar, abrirCuenta }: { confirmar: (c: Confirmacion) => void; /** Abre la ventana de una persona. */ abrirCuenta?: (id: number) => void }) {
+  const { data, isLoading, error, refetch } = useQuery<Denuncia[]>({ queryKey: CLAVE_LISTA });
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [verResueltas, setVerResueltas] = useState(false);
@@ -111,7 +113,7 @@ export function ReportsAdmin({ confirmar, abrirCuenta }: { confirmar?: (c: Confi
       if (!r.ok) throw new Error("No se pudo cerrar la denuncia.");
     },
     onSuccess: (_d, { accion }) => {
-      toast({ title: accion === "descartar" ? "Denuncia descartada" : "Listo: se aplicó la medida" });
+      toast({ title: accion === "descartar" ? "Queda como está" : "Denuncia atendida" });
       queryClient.invalidateQueries({ queryKey: CLAVE_LISTA });
       queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
     },
@@ -121,117 +123,60 @@ export function ReportsAdmin({ confirmar, abrirCuenta }: { confirmar?: (c: Confi
   const tarjeta = (g: Grupo) => {
     const d = g.principal;
     const motivos = [...new Set(g.denuncias.map((x) => MOTIVOS_DE_DENUNCIA[x.reason] || x.reason))];
+    const esPersona = d.contentType === "persona";
+    const medida = d.contentType === "jugador" ? "Sacarlo de la ciudad" : d.contentType === "mensaje" ? "Borrar el mensaje" : "Borrarlo";
     return (
-      <Card key={g.clave} data-testid={`report-${g.clave}`} className={g.pendiente ? "border-destructive/30" : "opacity-80"}>
-        <CardContent className="pt-4 space-y-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge variant="outline">{NOMBRE_DEL_TIPO[d.contentType]}</Badge>
-            <Badge variant={g.pendiente ? "destructive" : "secondary"}>
-              {g.denuncias.length} {g.denuncias.length === 1 ? "denuncia" : "denuncias"}
-            </Badge>
-            {!g.pendiente && <Badge variant="secondary">{d.status === "revisada" ? "Revisada" : "Descartada"}</Badge>}
-            <span className="text-muted-foreground">{new Date(d.createdAt).toLocaleString("es")}</span>
+      <li key={g.clave} className="ps-tarjeta dn-una" data-resuelta={!g.pendiente || undefined} data-testid={`report-${g.clave}`}>
+        <div className="dn-arriba">
+          <i aria-hidden="true">{esPersona ? <UserRound /> : <Flag />}</i>
+          <div>
+            <b>{NOMBRE_DEL_TIPO[d.contentType]}</b>
+            <small>{`${g.denuncias.length === 1 ? "1 denuncia" : `${g.denuncias.length} denuncias`} · ${haceTanto(d.createdAt)}`}</small>
           </div>
-          <div className="rounded-md bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground mb-1">Autor: <b className="text-foreground">{d.authorName || "—"}</b></p>
-            {d.content !== null ? (
-              <p className="text-sm whitespace-pre-wrap break-words">{d.content}</p>
-            ) : (
-              <p className="text-sm italic text-muted-foreground">El contenido ya no existe.</p>
-            )}
-          </div>
-          <div className="text-sm">
-            <p><span className="text-muted-foreground">Motivo:</span> {motivos.join(" · ")}</p>
-            {g.denuncias.filter((x) => x.details).map((x) => (
-              <p key={x.id} className="text-muted-foreground text-xs mt-1">“{x.details}” — {x.reporterName || "Miembro"}</p>
-            ))}
-          </div>
-          {g.pendiente && (
-            <div className="flex flex-wrap gap-2">
-              {!!d.authorId && !!abrirCuenta && (
-                <Button variant={d.contentType === "persona" ? "default" : "outline"} size="sm" onClick={() => abrirCuenta(d.authorId!)} data-testid={`button-report-cuenta-${g.clave}`}>
-                  <UserRound className="mr-2 h-4 w-4" /> Ver su cuenta
-                </Button>
+          {!g.pendiente && <span className="pa-chip" data-s={d.status === "revisada" ? "al-dia" : "pausa"}>{d.status === "revisada" ? "Atendida" : "Descartada"}</span>}
+        </div>
+        <p className="dn-motivo">{motivos.join(" · ")}</p>
+        {d.content !== null ? <blockquote><small>{d.authorName || "Sin autor"}</small>{d.content}</blockquote> : <p className="text-sm text-muted-foreground">Ya no existe.</p>}
+        {g.denuncias.filter((x) => x.details).map((x) => <p key={x.id} className="dn-dijo"><b translate="no">{x.reporterName || "Un miembro"}</b>{`: ${x.details}`}</p>)}
+        {g.pendiente && (
+          <>
+            <div className="dn-hacer">
+              {!!d.authorId && !!abrirCuenta && <button type="button" className={esPersona ? "ps-boton" : "ps-suave"} onClick={() => abrirCuenta(d.authorId!)} data-testid={`button-report-cuenta-${g.clave}`}><UserRound aria-hidden="true" /> Ver su cuenta</button>}
+              {esPersona && <button type="button" className="ps-suave" disabled={resolver.isPending} onClick={() => resolver.mutate({ grupo: g, accion: "borrar" })} data-testid={`button-report-atendida-${g.clave}`}><Check aria-hidden="true" /> Ya la atendí</button>}
+              {d.content !== null && !esPersona && (
+                <button type="button" className="ps-suave" data-tono="mal" disabled={resolver.isPending} data-testid={`button-report-borrar-${g.clave}`}
+                  onClick={() => confirmar({ titulo: `¿${medida}?`, detalle: "No se puede deshacer.", boton: medida, accion: () => resolver.mutate({ grupo: g, accion: "borrar" }) })}><Trash2 aria-hidden="true" /> {medida}</button>
               )}
-              {d.contentType === "persona" && (
-                <Button variant="outline" size="sm" disabled={resolver.isPending} onClick={() => resolver.mutate({ grupo: g, accion: "borrar" })} data-testid={`button-report-atendida-${g.clave}`}>
-                  <Check className="mr-2 h-4 w-4" /> Ya la atendí
-                </Button>
+              {d.contentType === "mensaje" && !!d.gameCharacterId && (
+                <button type="button" className="ps-suave" data-tono="mal" disabled={resolver.isPending} data-testid={`button-report-sacar-${g.clave}`}
+                  onClick={() => confirmar({ titulo: "¿Borrar el mensaje y sacar al autor de la ciudad?", detalle: "No se puede deshacer.", boton: "Borrar y sacar", accion: () => resolver.mutate({ grupo: g, accion: "sacar" }) })}><Trash2 aria-hidden="true" /> Borrarlo y sacar al autor</button>
               )}
-              {d.content !== null && d.contentType !== "persona" && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={resolver.isPending}
-                  onClick={() => {
-                    const hacer = () => resolver.mutate({ grupo: g, accion: "borrar" });
-                    const texto = d.contentType === "jugador" ? "sacarlo de la ciudad" : d.contentType === "mensaje" ? "borrar el mensaje" : "eliminar el contenido";
-                    if (!confirmar) return hacer();
-                    confirmar({ titulo: `¿Seguro que quieres ${texto}?`, detalle: "No se puede deshacer.", boton: texto.charAt(0).toUpperCase() + texto.slice(1), accion: hacer });
-                  }}
-                  data-testid={`button-report-borrar-${g.clave}`}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" /> {d.contentType === "jugador" ? "Sacarlo de la ciudad" : d.contentType === "mensaje" ? "Borrar el mensaje" : "Eliminar el contenido"}
-                </Button>
-              )}
-              {d.contentType === "mensaje" && d.gameCharacterId && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={resolver.isPending}
-                  onClick={() => {
-                    const hacer = () => resolver.mutate({ grupo: g, accion: "sacar" });
-                    if (!confirmar) return hacer();
-                    confirmar({ titulo: "¿Borrar el mensaje y sacar al autor de la ciudad?", detalle: "No se puede deshacer.", boton: "Borrar y sacar", accion: hacer });
-                  }}
-                  data-testid={`button-report-sacar-${g.clave}`}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" /> Borrarlo y sacar al autor de la ciudad
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={resolver.isPending}
-                onClick={() => resolver.mutate({ grupo: g, accion: "descartar" })}
-                data-testid={`button-report-descartar-${g.clave}`}
-              >
-                <Check className="mr-2 h-4 w-4" /> {d.content !== null ? "Dejarlo (no infringe)" : "Cerrar"}
-              </Button>
-              {d.contentType !== "persona" && <a href={DONDE_VERLO[d.contentType](d)} className="text-sm text-primary hover:underline self-center">Ver dónde está</a>}
+              <button type="button" className="ps-suave" data-tono="bien" disabled={resolver.isPending} onClick={() => resolver.mutate({ grupo: g, accion: "descartar" })} data-testid={`button-report-descartar-${g.clave}`}><Check aria-hidden="true" /> {d.content !== null ? "Está bien, dejarlo" : "Cerrar"}</button>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            {!esPersona && <Link href={DONDE_VERLO[d.contentType as Exclude<TipoDenunciable, "persona">](d)} className="dn-donde">Ver dónde está <ChevronRight aria-hidden="true" /></Link>}
+          </>
+        )}
+      </li>
     );
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Flag className="h-5 w-5" /> Denuncias</CardTitle>
-        <CardDescription>
-          Lo que los miembros denunciaron: publicaciones, comentarios, peticiones, mensajes, jugadores y personas. Revísalo pronto: las normas de la
-          comunidad (y las tiendas de apps) piden responder a tiempo.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {isLoading ? (
-          <div className="p-12 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-        ) : pendientes.length === 0 ? (
-          <p className="p-8 text-center text-muted-foreground" data-testid="reports-empty">No hay denuncias pendientes. 🙌</p>
-        ) : (
-          pendientes.map(tarjeta)
-        )}
-        {resueltas.length > 0 && (
-          <div className="pt-2">
-            <Button variant="ghost" size="sm" onClick={() => setVerResueltas((v) => !v)}>
-              {verResueltas ? "Ocultar" : "Ver"} las resueltas ({resueltas.length})
-            </Button>
-            {verResueltas && <div className="space-y-3 mt-3">{resueltas.map(tarjeta)}</div>}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <section className="pa pa-sitio space-y-3" aria-label="Denuncias" data-testid="panel-denuncias">
+      <header className="ps-parte">
+        <i aria-hidden="true"><ShieldCheck /></i>
+        <div><h2>Denuncias</h2><p>{isLoading ? "Cargando…" : pendientes.length ? (pendientes.length === 1 ? "1 por revisar" : `${pendientes.length} por revisar`) : "Nada por revisar"}</p></div>
+      </header>
+      {isLoading ? <Cargando que="las denuncias" /> : error ? (
+        <div className="ps-tarjeta ca-vacio" role="alert"><div><b>No se pudieron cargar</b>{(error as Error).message}</div><button type="button" className="ps-suave" onClick={() => void refetch()}>Probar otra vez</button></div>
+      ) : pendientes.length === 0 ? (
+        <Vacio icono={ShieldCheck} testId="reports-empty"><b>No hay denuncias por revisar</b>Cuando un miembro denuncie una publicación, un comentario, un mensaje o a una persona, sale aquí. Las tiendas de aplicaciones piden contestar en un día.</Vacio>
+      ) : <ul className="dn-lista">{pendientes.map(tarjeta)}</ul>}
+      {resueltas.length > 0 && (
+        <div className="space-y-2.5">
+          <button type="button" className="ps-suave h-12! w-full" aria-expanded={verResueltas} onClick={() => setVerResueltas((v) => !v)} data-testid="reports-resueltas">{verResueltas ? "Ocultar las resueltas" : `Ver las resueltas (${resueltas.length})`} <ChevronDown className={verResueltas ? "rotate-180" : ""} aria-hidden="true" /></button>
+          {verResueltas && <ul className="dn-lista">{resueltas.map(tarjeta)}</ul>}
+        </div>
+      )}
+    </section>
   );
 }
