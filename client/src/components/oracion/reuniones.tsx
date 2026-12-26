@@ -200,7 +200,7 @@ function DetalleReunion({ r, m, mirada, alCerrar, alEditar }: { r: Reunion; m: M
             {r.meetingUrl && !pasada && <Unirse url={r.meetingUrl} plataforma={textoPlataforma(r.meetingPlatform)} testId={`button-join-prayer-${r.id}`} />}
             {r.meetingUrl && isEmbeddableUrl(r.meetingUrl, r.meetingPlatform) && <LiveStreamEmbed url={r.meetingUrl} platformHint={r.meetingPlatform} title={r.title} compact />}
             {r.description && (
-              <div className="ps-tarjeta ci-texto">
+              <div className="ps-tarjeta ci-texto" data-no-traducir>
                 <RichText text={r.description} className="ct-cuerpo" compact maxEmbeds={0} />
               </div>
             )}

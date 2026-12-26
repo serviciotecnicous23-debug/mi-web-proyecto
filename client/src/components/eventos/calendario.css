@@ -58,7 +58,7 @@
 .cal-fila>span{min-width:0;flex:1}
 .cal-fila b{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font:700 14.5px/19px var(--font-ac-ui)}
 .cal-fila small{display:flex;flex-wrap:wrap;margin-top:2px;font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2);overflow-wrap:anywhere}
-.cal-fila small>*+*::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.cal-fila small:not(.cal-lugar)>*+*::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
 .cal-fila small>:first-child{font-weight:700;color:var(--t-t)}
 .cal-fila small.cal-lugar{flex-wrap:nowrap;align-items:flex-start;gap:4px;margin-top:1px;font-weight:500}
 .cal-fila small.cal-lugar>svg{width:12px;height:12px;flex-shrink:0;margin-top:2.5px;color:var(--ac-tenue)}

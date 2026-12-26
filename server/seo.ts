@@ -76,6 +76,10 @@ export const PAGE_META: Record<string, PageMeta> = {
     title: TITULOS["/calendario"],
     description: "El calendario del Ministerio Avivando el Fuego: eventos, reuniones de oración y clases en un solo lugar.",
   },
+  "/grupos": {
+    title: TITULOS["/grupos"],
+    description: "Grupos pequeños del Ministerio Avivando el Fuego: se reúnen cada semana, en una casa o por internet, para estudiar la Palabra, orar y acompañarse.",
+  },
   "/oracion": {
     title: TITULOS["/oracion"],
     description: "Pide oración y ora por otros en el muro de oración del Ministerio Avivando el Fuego.",
@@ -282,13 +286,61 @@ export function metaDeEvento(e: EventoCompartido): PageMeta & { url: string; ima
   return { title: `${titulo} · Eventos Avivando el Fuego`, description, url: `${SITE_ORIGIN}/eventos?ver=${e.id}`, imagen };
 }
 
-export function renderPageHtml(indexHtml: string, rawPath: string, compartida?: PublicacionCompartida | null, evento?: EventoCompartido | null): string {
+/**
+ * Un grupo que alguien compartió con su enlace (/grupos?grupo=, 26-dic-2026): la vista previa dice cuál es, cuándo se reúne
+ * cada semana, dónde y quién lo dirige (lo mismo que muestra la página a cualquiera). Lo busca server/grupos-compartidos.ts
+ * (solo los activos) y lo pone server/static.ts.
+ */
+export type GrupoCompartido = { id: number; nombre: string; lider: string; dia: number | null; hora: string | null; lugar: string; porInternet: boolean; texto: string };
+
+/** El número del grupo, si la dirección es /grupos?grupo=<número>. */
+export function grupoDeLaDireccion(rawUrl: string): number | null {
+  if (canonicalPath(rawUrl) !== "/grupos") return null;
+  const q = rawUrl.indexOf("?");
+  const v = q < 0 ? "" : new URLSearchParams(rawUrl.slice(q + 1)).get("grupo") ?? "";
+  return /^\d{1,9}$/.test(v) && Number(v) > 0 ? Number(v) : null;
+}
+
+const DIAS_DE_LA_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const HORA_DEL_RELOJ = new Intl.DateTimeFormat("es-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
+
+/** «19:30» como se dice («7:30 p.m.»); si no se entiende, tal cual. */
+function horaDeReloj(hora: string): string {
+  const [h, m] = hora.split(":").map((x) => Number.parseInt(x, 10));
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) return hora.trim();
+  const partes = HORA_DEL_RELOJ.formatToParts(new Date(Date.UTC(2000, 0, 1, h, m)));
+  const parte = (tipo: string) => partes.find((x) => x.type === tipo)?.value ?? "";
+  return `${parte("hour")}:${parte("minute")} ${parte("dayPeriod")}`.replace(/\s+/g, " ").trim();
+}
+
+/** Título y descripción de la vista previa del grupo. */
+export function metaDeGrupo(g: GrupoCompartido): PageMeta & { url: string } {
+  const nombre = cortar(g.nombre.replace(/\s+/g, " ").trim(), 90) || "Grupo";
+  const dia = g.dia != null ? DIAS_DE_LA_SEMANA[g.dia] : undefined;
+  const hora = g.hora?.trim() ? horaDeReloj(g.hora) : "";
+  const cuando = dia ? `Se reúne cada ${dia}${hora ? `, ${hora}` : ""}` : hora ? `Se reúne a las ${hora}` : "";
+  const lugar = g.lugar.replace(/\s+/g, " ").trim() || (g.porInternet ? "Por internet" : "");
+  const lider = g.lider.replace(/\s+/g, " ").trim();
+  const texto = g.texto.replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim();
+  const description = cortar([cuando, lugar, lider && `Dirige ${lider}`, texto].filter(Boolean).join(" · "), LARGO_DESCRIPCION)
+    || "Un grupo pequeño del Ministerio Avivando el Fuego. Entra para conocerlo y unirte.";
+  return { title: `${nombre} · Grupos Avivando el Fuego`, description, url: `${SITE_ORIGIN}/grupos?grupo=${g.id}` };
+}
+
+export function renderPageHtml(
+  indexHtml: string,
+  rawPath: string,
+  compartida?: PublicacionCompartida | null,
+  evento?: EventoCompartido | null,
+  grupo?: GrupoCompartido | null,
+): string {
   const path = canonicalPath(rawPath);
   const url = `${SITE_ORIGIN}${path === "/" ? "/" : path}`;
   let html = indexHtml;
   const deLaPublicacion = compartida && path === "/comunidad" ? metaDePublicacion(compartida) : null;
   const delEvento = evento && path === "/eventos" ? metaDeEvento(evento) : null;
-  const propia = deLaPublicacion ?? delEvento;
+  const delGrupo = grupo && path === "/grupos" ? metaDeGrupo(grupo) : null;
+  const propia = deLaPublicacion ?? delEvento ?? delGrupo;
 
   // La canónica sigue siendo la de la página; og:url lleva lo compartido, porque Facebook arma la vista previa con lo de og:url.
   html = setMeta(html, /<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${escapeAttr(url)}" />`);

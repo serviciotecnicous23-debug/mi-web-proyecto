@@ -15,6 +15,7 @@ import { RichText } from "@/components/media/RichText";
 import { useToast } from "@/hooks/use-toast";
 import { useIdioma } from "@/idioma/contexto";
 import { localeFechas } from "@/idioma/fechas";
+import { compartirEnlace, guardarEnCalendario, plataformaDelEnlace } from "@/lib/compartir-y-calendario";
 import { loginUrl } from "@/lib/login-redirect";
 import {
   esEnLinea, momentoDe, useAsistentesEvento, useBorrarEvento, useMiAsistencia, useResponderEvento, type Evento, type MomentoEvento,
@@ -35,77 +36,29 @@ const PLATAFORMAS: Record<string, string> = { zoom: "Zoom", google_meet: "Google
 /** De qué es el enlace: lo que se eligió al crearlo o, si no, lo que dice la dirección. */
 function plataformaDe(e: Evento): string | null {
   if (e.meetingPlatform && PLATAFORMAS[e.meetingPlatform]) return PLATAFORMAS[e.meetingPlatform];
-  const u = (e.meetingUrl ?? "").toLowerCase();
-  return u.includes("zoom.") ? "Zoom" : u.includes("meet.google") ? "Google Meet" : u.includes("youtu") ? "YouTube" : u.includes("facebook.") || u.includes("fb.") ? "Facebook" : u.includes("teams.") ? "Microsoft Teams" : null;
+  return plataformaDelEnlace(e.meetingUrl);
 }
 
 export const enlaceEvento = (id: number) => `${window.location.origin}/eventos?ver=${id}`;
 
-// ---- «Agregar a mi calendario»: en Android abre Google Calendar; en los demás, un archivo .ics que el teléfono abre solo
-const fechaIcs = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const textoIcs = (t: string) => t.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-/** Las líneas del archivo no pasan de 75 bytes: las largas siguen en la de abajo, empezando con un espacio. */
-function doblar(linea: string): string {
-  const bytes = new TextEncoder();
-  const partes: string[] = [];
-  let actual = "";
-  let largo = 0;
-  for (const letra of linea) {
-    const n = bytes.encode(letra).length;
-    if (largo + n > (partes.length ? 74 : 75)) {
-      partes.push(actual);
-      actual = "";
-      largo = 0;
-    }
-    actual += letra;
-    largo += n;
-  }
-  partes.push(actual);
-  return partes.join("\r\n ");
-}
+/** «Agregar a mi calendario» (lib/compartir-y-calendario.ts): dos horas si no dice cuándo termina. */
 export function agregarAlCalendario(e: Evento) {
   const empieza = new Date(e.eventDate);
-  const termina = e.eventEndDate ? new Date(e.eventEndDate) : new Date(empieza.getTime() + 2 * 60 * 60 * 1000);
   const enlace = enlaceEvento(e.id);
-  const detalle = `${e.description.replace(/\*\*|__/g, "").trim()}\n\n${enlace}`;
-  const lugar = esEnLinea(e.location) && e.meetingUrl ? e.meetingUrl : e.location;
-  if (/android/i.test(navigator.userAgent)) {
-    const q = new URLSearchParams({ action: "TEMPLATE", text: e.title, dates: `${fechaIcs(empieza)}/${fechaIcs(termina)}`, details: detalle.slice(0, 1500), location: lugar });
-    window.open(`https://calendar.google.com/calendar/render?${q}`, "_blank", "noopener,noreferrer");
-    return;
-  }
-  const lineas = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ministerio Avivando el Fuego//Eventos//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
-    `UID:evento-${e.id}@ministerioavivandoelfuego.com`, `DTSTAMP:${fechaIcs(new Date())}`, `DTSTART:${fechaIcs(empieza)}`, `DTEND:${fechaIcs(termina)}`,
-    `SUMMARY:${textoIcs(e.title)}`, `DESCRIPTION:${textoIcs(detalle)}`, `LOCATION:${textoIcs(lugar)}`, `URL:${enlace}`, "END:VEVENT", "END:VCALENDAR",
-  ];
-  const archivo = new Blob([`${lineas.map(doblar).join("\r\n")}\r\n`], { type: "text/calendar;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(archivo);
-  a.download = `${e.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60) || "evento"}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  guardarEnCalendario({
+    uid: `evento-${e.id}`,
+    titulo: e.title,
+    detalle: `${e.description.replace(/\*\*|__/g, "").trim()}\n\n${enlace}`,
+    lugar: esEnLinea(e.location) && e.meetingUrl ? e.meetingUrl : e.location,
+    empieza,
+    termina: e.eventEndDate ? new Date(e.eventEndDate) : new Date(empieza.getTime() + 2 * 60 * 60 * 1000),
+    enlace,
+  });
 }
 
 type Avisar = (t: { title: string; description?: string }) => void;
-export async function compartirEvento(e: Evento, avisar: Avisar) {
-  const url = enlaceEvento(e.id);
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: e.title, text: `${e.title} · ${diaLargo(e.eventDate)}, ${hora(e.eventDate)}`, url });
-      return;
-    } catch (err) {
-      if ((err as Error)?.name === "AbortError") return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    avisar({ title: "Enlace copiado", description: "Pégalo donde quieras compartirlo." });
-  } catch {
-    avisar({ title: "No se pudo copiar el enlace", description: url });
-  }
+export function compartirEvento(e: Evento, avisar: Avisar) {
+  return compartirEnlace({ titulo: e.title, texto: `${e.title} · ${diaLargo(e.eventDate)}, ${hora(e.eventDate)}`, url: enlaceEvento(e.id) }, avisar);
 }
 
 /** Lo que respondió quien mira y cómo cambiarlo, con su aviso. */
@@ -172,11 +125,11 @@ export function Destacado({ e, m, mirada, alAbrir }: { e: Evento; m: MomentoEven
       </div>
       <div className="ev-cuerpo">
         <h2 id={`ev-destacado-${e.id}`}>
-          <button type="button" onClick={alAbrir} data-testid={`text-event-title-${e.id}`}>{e.title}</button>
+          <button type="button" onClick={alAbrir} data-testid={`text-event-title-${e.id}`} data-no-traducir>{e.title}</button>
         </h2>
         <div className="ev-donde">
           <p><CalendarDays aria-hidden="true" /><span>{`${diaLargo(e.eventDate)} · ${hora(e.eventDate)}`}{e.eventEndDate && ` – ${hora(e.eventEndDate)}`}</span></p>
-          <p>{enLinea ? <Video aria-hidden="true" /> : <MapPin aria-hidden="true" />}<span>{e.location}</span></p>
+          <p>{enLinea ? <Video aria-hidden="true" /> : <MapPin aria-hidden="true" />}{enLinea ? <span>En línea</span> : <span data-no-traducir>{e.location}</span>}</p>
           {e.meetingUrl && !enLinea && <p><Video aria-hidden="true" /><span>También por internet</span></p>}
         </div>
         {m === "proximo" && <Cuenta fecha={e.eventDate} />}
@@ -208,10 +161,10 @@ export function FilaEvento({ e, m, conCuenta, alAbrir }: { e: Evento; m: Momento
       <button type="button" className="ev-fila" data-momento={m} onClick={alAbrir} data-testid={`card-event-${e.id}`}>
         <span className="ev-dia"><small>{mesCorto(e.eventDate)}</small><b>{new Date(e.eventDate).getDate()}</b></span>
         <span className="ev-fila-txt">
-          <b>{e.title}</b>
+          <b data-no-traducir>{e.title}</b>
           <small>
             {m === "ahora" ? <em>En curso</em> : <span>{`${diaCorto(e.eventDate)} · ${hora(e.eventDate)}`}</span>}
-            <span>{esEnLinea(e.location) ? "En línea" : e.location}</span>
+            {esEnLinea(e.location) ? <span>En línea</span> : <span data-no-traducir>{e.location}</span>}
           </small>
         </span>
         {mia === "confirmado" && <span className="ev-voy"><Check aria-hidden="true" />Vas</span>}
@@ -259,12 +212,12 @@ export function DetalleEvento({ e, mirada, alCerrar, alEditar }: { e: Evento; mi
               <p>
                 {enLinea ? <Video aria-hidden="true" /> : <MapPin aria-hidden="true" />}
                 <span>
-                  <b>{e.location}</b>
+                  {enLinea ? <b>En línea</b> : <b data-no-traducir>{e.location}</b>}
                   {!enLinea && <a href={mapa} target="_blank" rel="noopener noreferrer" data-testid="evento-como-llegar">Cómo llegar<ExternalLink aria-hidden="true" /></a>}
                 </span>
               </p>
             </div>
-            <div className="ps-tarjeta ci-texto">
+            <div className="ps-tarjeta ci-texto" data-no-traducir>
               <RichText text={e.description} className="ct-cuerpo" compact maxEmbeds={1} />
             </div>
             {!pasado && (

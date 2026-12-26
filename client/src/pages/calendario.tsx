@@ -8,6 +8,7 @@ import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GraduationCap, 
 import { Layout } from "@/components/layout";
 import { Cargando } from "@/components/admin/campos";
 import "@/components/comunidad/comunidad.css";
+import { esEnLinea } from "@/components/eventos/api-eventos";
 import "@/components/eventos/calendario.css";
 import { useIdioma } from "@/idioma/contexto";
 import { localeFechas } from "@/idioma/fechas";
@@ -193,12 +194,12 @@ function Fila({ a }: { a: Actividad }) {
       <Link href={enlaceDe(a)} className="cal-fila" data-tipo={a.type} data-testid={`cal-actividad-${a.type}-${a.id}`}>
         <i aria-hidden="true"><T.icono /></i>
         <span>
-          <b>{a.title}</b>
+          <b data-no-traducir>{a.title}</b>
           <small>
             <span>{T.uno}</span>
             <span>{hora(a.date!)}</span>
           </small>
-          {a.location && <small className="cal-lugar"><MapPin aria-hidden="true" />{a.location}</small>}
+          {a.location && <small className="cal-lugar"><MapPin aria-hidden="true" />{esEnLinea(a.location) ? <span>En línea</span> : <span data-no-traducir>{a.location}</span>}</small>}
         </span>
         <ChevronRight aria-hidden="true" />
       </Link>

@@ -1,9 +1,10 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
-import { esRutaInexistente, eventoDeLaDireccion, publicacionDeLaDireccion, renderPageHtml } from "./seo";
+import { esRutaInexistente, eventoDeLaDireccion, grupoDeLaDireccion, publicacionDeLaDireccion, renderPageHtml } from "./seo";
 import { publicacionCompartida } from "./comunidad";
 import { eventoCompartido } from "./eventos-compartidos";
+import { grupoCompartido } from "./grupos-compartidos";
 
 /**
  * Lo de un enlace compartido (una publicación, /comunidad?p=, o un evento, /eventos?ver=) sin hacer esperar la página: si la
@@ -96,12 +97,13 @@ export function serveStatic(app: Express) {
   const indexHtml = fs.readFileSync(path.resolve(distPath, "index.html"), "utf-8");
   app.use("/{*path}", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
-    // Una publicación (/comunidad?p=) o un evento (/eventos?ver=) compartido sale con lo suyo en la vista previa de WhatsApp,
+    // Una publicación (/comunidad?p=), un evento (/eventos?ver=) o un grupo (/grupos?grupo=) compartido sale con lo suyo en la vista previa de WhatsApp,
     // Facebook y los demás.
     const compartida = await aTiempo(publicacionDeLaDireccion(req.originalUrl), publicacionCompartida);
     const evento = await aTiempo(eventoDeLaDireccion(req.originalUrl), eventoCompartido);
+    const grupo = await aTiempo(grupoDeLaDireccion(req.originalUrl), grupoCompartido);
     // req.path aquí siempre es "/" (app.use quita lo que coincide con /{*path}): usar la URL completa.
     // Una dirección que no es ninguna página responde 404 (con la misma página, que dice «Página no encontrada»).
-    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl, compartida, evento));
+    res.status(esRutaInexistente(req.originalUrl) ? 404 : 200).type("html").send(renderPageHtml(indexHtml, req.originalUrl, compartida, evento, grupo));
   });
 }
