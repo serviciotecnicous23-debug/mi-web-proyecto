@@ -14,6 +14,7 @@ import { ROLES, type RolId } from "@shared/roles";
 import { diaDeLaSede } from "@shared/visitas";
 import { CargoYPais, preguntas } from "./cuenta-persona";
 import type { AccionesCuenta } from "./panel-miembros";
+import { EtiquetaOrigen, OrigenDePersona } from "./origen-persona";
 import { CuandoVino, diaPara } from "./piezas-miembros";
 
 export function ListaTelefono({ cuentas, yo, personas, resumen, eligiendo, elegidas, alMarcar, acciones }: {
@@ -63,6 +64,7 @@ function Cuenta({ u, p, r, soyYo, abierta, alAbrir, eligiendo, elegida, alMarcar
             <span className="pa-pie">
               {!enRevision && <RolDe rol={u.role} />}
               {!u.isActive ? <span>Cuenta desactivada</span> : etapa ? <span className="ps-etapa" data-s={etapa.s}>{etapa.corto}</span> : null}
+              <EtiquetaOrigen o={r?.origen} />
             </span>
           </span>
           {!eligiendo && (
@@ -109,6 +111,7 @@ function Cuenta({ u, p, r, soyYo, abierta, alAbrir, eligiendo, elegida, alMarcar
             {soyYo ? <><h4>Tu rol</h4><b><RolDe rol={u.role} /></b></> : u.pendienteRevision ? <><h4>Todavía sin aprobar</h4><AprobarCuenta usuario={u} /></> : <><h4>Su rol</h4><SelectorDeRol usuario={u} alCambiar={(rol) => a.cambiarRol(u.id, rol)} ancho /></>}
           </div>
           <CargoYPais u={u} guardar={(info) => a.guardarInfo(u.id, info)} />
+          <OrigenDePersona u={u} />
         </div>
       )}
     </li>

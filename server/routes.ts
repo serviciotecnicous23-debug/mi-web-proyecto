@@ -82,7 +82,7 @@ import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
 import { registerVisitasRoutes } from "./visitas";
-import { registerAdminMiembrosRoutes } from "./admin-miembros";
+import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
 import { avisarPersona, registerAvisosPanelRoutes } from "./avisos-panel";
 import { registerCursosPanelRoutes } from "./cursos-panel";
@@ -913,6 +913,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       
       // Guardar en PostgreSQL (persistente)
       let user: Express.User;
+      let enLaBase = false;
       // Generate email verification token
       const verifyToken = randomBytes(32).toString("hex");
       const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
@@ -930,6 +931,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
           emailVerifyToken: isFirstUser ? null : verifyToken,
           emailVerifyExpires: isFirstUser ? null : verifyExpires,
         });
+        enLaBase = true;
       } catch (dbErr) {
         console.log('storage.createUser failed, using memoryStorage fallback');
         user = await memoryStorage.createUser({
@@ -957,6 +959,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const { password: _, ...safeUser } = cuentaEfectiva(user);
         res.status(201).json({ ...safeUser, pending: !isFirstUser });
       });
+      // (26-dic) si llegó desde un anuncio o una red social, la Administración lo ve en Miembros como «cómo llegó»
+      if (enLaBase && !isFirstUser) void anotarLlegada(user.id, req.body?.llegada).catch((err) => console.error("[register] cómo llegó:", err));
       if (!isFirstUser) {
         void avisarAdministracion(
           "cuenta_nueva",

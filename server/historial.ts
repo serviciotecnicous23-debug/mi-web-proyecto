@@ -13,6 +13,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { pool } from "./db";
 import { rolAcademia } from "@shared/academia-permisos";
 import { plantillaDe } from "@shared/correos";
+import { textoCategoria } from "@shared/miembros-origen";
 import { PERSONA, esGrupoHistorial, type GrupoHistorial, type Historial, type LineaHistorial } from "@shared/historial";
 import { ROLES, administraWeb, type RolId } from "@shared/roles";
 import { nombreDelTexto } from "@shared/textos-panel";
@@ -65,6 +66,8 @@ export const REGLAS: Regla[] = [
   { metodo: "POST", ruta: /^\/api\/admin\/miembros\/(\d+)\/notas$/, accion: "cuentas.nota", persona: true, texto: () => `Anotó algo en el seguimiento de ${PERSONA}` },
   { metodo: "POST", ruta: /^\/api\/admin\/miembros\/notas\/(\d+)\/hecho$/, accion: "cuentas.recordatorio", antes: NOTA, texto: ({ cuerpo }) => (cuerpo?.hecho === false ? `Volvió a dejar pendiente hablarle a ${PERSONA}` : `Marcó que ya le habló a ${PERSONA}`) },
   { metodo: "DELETE", ruta: /^\/api\/admin\/miembros\/notas\/(\d+)$/, accion: "cuentas.nota-borrar", antes: NOTA, texto: () => `Borró una nota del seguimiento de ${PERSONA}` },
+  { metodo: "PUT", ruta: /^\/api\/admin\/miembros\/(\d+)\/origen$/, accion: "cuentas.origen", persona: true, texto: ({ r }) => `Anotó que ${PERSONA} llegó como ${c(textoCategoria(r?.categoria))}` },
+  { metodo: "DELETE", ruta: /^\/api\/admin\/miembros\/(\d+)\/origen$/, accion: "cuentas.origen-quitar", persona: true, texto: () => `Quitó lo anotado de cómo llegó ${PERSONA}` },
   { metodo: "POST", ruta: /^\/api\/admin\/miembros\/excel$/, accion: "cuentas.excel", texto: ({ cuerpo }) => `Descargó en Excel los datos de ${personas(Array.isArray(cuerpo?.ids) ? cuerpo.ids.length : 0)}` },
   { metodo: "POST", ruta: /^\/api\/admin\/correos\/enviar$/, accion: "cuentas.correo", texto: ({ cuerpo }) => `Envió el correo ${c(plantillaDe(cuerpo?.plantilla)?.nombre)} a ${personas(Array.isArray(cuerpo?.para) ? cuerpo.para.length : 1)}` },
   { metodo: "PATCH", ruta: /^\/api\/alliance-requests\/(\d+)$/, accion: "cuentas.alianza", antes: con("alliance_requests", "church_name"), texto: ({ antes, r, cuerpo }) => `${cuerpo?.reviewNotes !== undefined ? "Anotó algo de" : r?.status === "aprobada" ? "Aprobó" : r?.status === "rechazada" ? "Rechazó" : "Revisó"} la alianza con ${c(antes.nombre)}` },

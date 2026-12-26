@@ -7,6 +7,7 @@ import { RolDe, TituloCuenta, type CuentaPanel } from "@/components/admin/person
 import { SelectorDeRol } from "@/components/admin/SelectorDeRol";
 import { withAccents } from "@shared/labels";
 import { MINISTRY_COUNTRIES, MINISTRY_POSITIONS } from "@shared/schema";
+import { OrigenDePersona } from "./origen-persona";
 import type { AccionesCuenta } from "./panel-miembros";
 
 /** Desactivar y eliminar, con su pregunta. Activar no pregunta. */
@@ -69,6 +70,7 @@ export function AdministrarCuenta({ u, soyYo, acciones: a, alEliminar }: { u: Cu
         <div className="ps-bloque"><h4>Su rol</h4><SelectorDeRol usuario={u} alCambiar={(rol) => a.cambiarRol(u.id, rol)} ancho /></div>
       ) : null}
       <CargoYPais u={u} guardar={(info) => a.guardarInfo(u.id, info)} />
+      <OrigenDePersona u={u} />
       {!soyYo && (
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="ps-suave h-11!" data-tono={u.isActive ? undefined : "bien"} disabled={a.alternando} onClick={desactivar} data-testid="cuenta-alternar">{u.isActive ? <><XCircle aria-hidden="true" /> Desactivar</> : <><CheckCircle2 aria-hidden="true" /> Activar</>}</button>
