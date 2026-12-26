@@ -115,6 +115,11 @@ forma nueva usa estas piezas; no trae su propia tarjeta ni su propio color. La r
 su marca y lo que el alumno puso mal, en coral con el signo de exclamación. El botón principal («Empezar», «Comprobar»,
 «Continuar») está siempre en el mismo lugar, al pie, y se ve sin deslizar.
 
+**El mapa para tocar** («En el mapa», 26-dic): la pregunta, el mapa entero y «Comprobar» caben juntos en 375 × 812 (el alto
+del mapa es el 38 % de la pantalla, entre 300 y 440 px). Cada lugar es una marca con su nombre en un letrero blanco de 13
+px o más; se toca la marca o el letrero. Al corregir, la página lo deja entero encima de la explicación, con el camino
+dibujado si era un viaje. Los colores del mapa son los del atlas; los de la corrección, los de siempre.
+
 ## 7. El salón del alumno
 
 Encabezado personal (saludo, su personaje de 44 px) · tres cifras (racha, puntos, nivel) de 58 px · **tarjeta de hoy**

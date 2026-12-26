@@ -108,7 +108,7 @@ están en docs/academia-practicas-comparativa.md, y el código en `client/src/co
 | `explica` | Explícalo con tus palabras; se corrige con una clave | Nivel 1 |
 | `linea` | Línea del tiempo (ordenar los hechos; al corregir ve las fechas), Escalones y ¿Dónde va? (con la fecha al corregir) | Nivel 2 |
 | `mapa-ideas` | Elige la relación de cada enlace entre ideas | Nivel 2 |
-| `mapa` | Toca un lugar en una imagen (un mapa) | Nivel 2 |
+| `mapa` | En el mapa: cada pregunta se responde tocando un lugar del atlas; si es un viaje, el camino se va dibujando | Nivel 2 |
 | `pasaje` | Toca las palabras de un pasaje que responden | Nivel 2 |
 | `escenario` | Decide en escenas que se ramifican (valen 0, 1 o 2) | Nivel 3 |
 | `caso` | Lee un caso y responde por pasos | Nivel 4 |
@@ -209,7 +209,7 @@ si escapó), junto a los puntos.
 El modelo es `server/academia/practicas/n1-salvacion.ts` y el formato exacto, `server/academia/practicas/tipos.ts`.
 
 1. Lee la lección entera (su archivo en `server/academia/contenido/`): **es la única fuente**.
-2. Cada lección: de 5 a 7 actividades. Primero unas `tarjetas`, después **al menos una actividad que se califica por
+2. Cada lección: de 5 a 7 actividades (8 si una es el mapa). Primero unas `tarjetas`, después **al menos una actividad que se califica por
    cada objetivo** de la lección (`objetivo` = su número en `objetivos`, desde 0) y al final un `explica`. Usa las piezas
    que mejor sirven a lo que enseña la lección; no repitas una pieza sin motivo.
 3. Cada actividad trae **2 versiones o más**: el mismo objetivo con otras palabras y otros ejemplos (la guiada usa una;
@@ -239,13 +239,18 @@ El modelo es `server/academia/practicas/n1-salvacion.ts` y el formato exacto, `s
    - Los largos máximos (`LARGOS` en `validar.ts`): grupo 40, frase 90, pregunta de tarjeta 90, respuesta 120, idea del
      mapa 40, relación 28, fecha 30…
    - `pasaje`: solo con una cita escrita en la lección entre « » (los bloques `versiculo` traen solo la cita, sin el
-     texto); la prueba revisa que esté copiada. No hay imágenes para `mapa` todavía.
+     texto); la prueba revisa que esté copiada.
+   - `mapa` (26-dic): solo donde el lugar es parte de lo que la lección enseña. Lleva el id de un mapa del atlas, de 4 a 7
+     lugares y 3 o 4 preguntas; al menos dos lugares no son respuesta de ninguna. La pregunta no nombra el lugar, y no se
+     responde con un nombre que ya está escrito en el mapa. `ruta: true` si las respuestas, en orden, son un viaje. No
+     juntes lugares muy cercanos en un mapa grande: la prueba `server/academia-mapa-para-tocar.test.ts` revisa que en
+     ocho tamaños de pantalla los letreros quepan enteros, sin pisarse, y que cada marca se pueda tocar.
 7. `completa`: las palabras que no van deben ser claramente incorrectas en ese lugar; `errores` explica las típicas.
 8. `explica`: clave de tipo `"corta"` (15 a 60 palabras) con 2 o 3 ideas que suman 100 y una respuesta `modelo` que
    saque 90 o más con su propia clave. Ids: `pr-<leccionId>-<actividadId>-<n>`.
 9. Agrega `mision` (título, introducción y cierre) para la materia.
 10. Regístrala en `server/academia/practicas/index.ts` y corre
-    `npx tsx --test server/academia-practicas.test.ts server/academia-practicas-calificar.test.ts server/academia-practicas-formas.test.ts`.
+    `npx tsx --test server/academia-practicas.test.ts server/academia-practicas-calificar.test.ts server/academia-practicas-formas.test.ts server/academia-mapa-para-tocar.test.ts`.
     La de las formas juega cada actividad en todas sus formas, todo bien y todo mal, y revisa que nada delate la
     respuesta.
 11. Revísala en el panel (abajo) y pruébala como alumno. Las prácticas entran en la **huella de la aprobación
@@ -301,7 +306,7 @@ La revisión doctrinal de cada materia (`/admin/academia/contenido/<id>`) tiene 
 | Armar, mostrar y calificar cada pieza en cada forma | `server/academia-practicas-calificar.ts` |
 | Rutas, intentos, formas y modalidad de cada intento, calendario, medallas, panel | `server/academia-practicas.ts` |
 | La nota y si la práctica es obligatoria | `server/academia-practicas-nota.ts` |
-| Reproductor (modalidades), piezas, formas, «Así se juega», resultado, camino, panel | `client/src/components/practicas/` (las modalidades del catálogo, en `modalidades.tsx`; sus dinámicas, en `dinamicas.tsx`) |
+| Reproductor (modalidades), piezas, formas, «Así se juega», resultado, camino, panel | `client/src/components/practicas/` (las modalidades del catálogo, en `modalidades.tsx`; sus dinámicas, en `dinamicas.tsx`; el mapa, en `mapa-para-tocar.tsx`, que se baja aparte, y el lugar de cada letrero, en `sitios.ts`) |
 | Insignias y vitrina | `client/src/components/academia/insignias.tsx` |
 | El cuadro de honor (clasificación, comunidad y perfiles) | `shared/academia-honor.ts`, `server/academia-honor.ts`, `academia-honor.tsx`, `academia-honor-alumno.tsx` |
 | Páginas | `academia-practica.tsx`, `academia-practicar.tsx`, `academia-practicar-sesion.tsx`, `academia-juego.tsx` |
@@ -326,7 +331,7 @@ tiene el reproductor de antes, que no sabe jugar las formas ni las modalidades n
 versión al empezar (`reproductor` en `leccion/:id/empezar`, `materia/:id/mision` y `dia`) y el servidor solo le da lo que
 conoce (`conoce`, `modalidadesPara`): sin versión, es el de antes y le tocan las formas y modalidades de siempre. Al
 agregar una forma o modalidad que el reproductor de antes no sabría dibujar, se sube `REPRODUCTOR` y se anota en
-`DESDE_REPRODUCTOR`.
+`DESDE_REPRODUCTOR`. (Va por la 4, la de «En el mapa»: a un reproductor de antes esa actividad no le llega.)
 
 ## 7. El cuadro de honor
 
