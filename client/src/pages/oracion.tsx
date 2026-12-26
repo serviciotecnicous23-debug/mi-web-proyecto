@@ -12,7 +12,7 @@ import "@/components/oracion/oracion.css";
 import { usePeticiones } from "@/components/oracion/api-oracion";
 import { PedirOracion, TarjetaPeticion, type MiradaOracion } from "@/components/oracion/muro";
 import { Reuniones } from "@/components/oracion/reuniones";
-import { IniciarSala } from "@/components/oracion/iniciar-sala";
+import { IniciarSala } from "@/components/comunidad/cita";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 import { useIdioma } from "@/idioma/contexto";
@@ -160,7 +160,16 @@ export default function OracionPage() {
             </div>
             <div className="or-lado">
               <Reuniones mirada={mirada} />
-              {laSala && !enVivo && (lider ? <IniciarSala /> : (
+              {laSala && !enVivo && (lider ? (
+                <IniciarSala
+                  contexto="prayer"
+                  titulo="Sala de oración en vivo"
+                  detalle="Ábrela cuando quieras orar con los hermanos por video: se les avisa a todos."
+                  tituloVentana="Iniciar sala de oración"
+                  detalleVentana="Se creará una sala de video para la reunión de oración. Todos los usuarios recibirán una notificación."
+                  nombre="Sala de oración en vivo"
+                />
+              ) : (
                 <p className="or-sala-aviso"><Radio aria-hidden="true" />Cuando un líder abra la sala de oración en vivo, aparecerá aquí y te llegará un aviso.</p>
               ))}
               <details className="ct-normas or-como">

@@ -27,8 +27,11 @@ function enTexas(campo: string): string | null {
   return hora() === hora("America/Chicago") ? null : hora("America/Chicago");
 }
 
-/** `evento`: el que se cambia; con `copia`, uno nuevo que empieza con sus datos (sin fecha). */
-export function VentanaEvento({ evento, copia, alCerrar, alGuardar }: { evento: Evento | null; copia?: boolean; alCerrar: () => void; alGuardar?: (id: number) => void }) {
+/**
+ * `evento`: el que se cambia; con `copia`, uno nuevo que empieza con sus datos (sin fecha). `sinBorrador`: desde la página de
+ * eventos, para quien no es de la Administración: se publica siempre (un borrador solo se ve en el panel).
+ */
+export function VentanaEvento({ evento, copia, sinBorrador, alCerrar, alGuardar }: { evento: Evento | null; copia?: boolean; sinBorrador?: boolean; alCerrar: () => void; alGuardar?: (id: number) => void }) {
   const editando = !!evento && !copia;
   const crear = useCreateEvent();
   const cambiar = useUpdateEvent();
@@ -36,7 +39,7 @@ export function VentanaEvento({ evento, copia, alCerrar, alGuardar }: { evento: 
   const [f, setF] = useState(() => ({
     titulo: evento?.title ?? "", descripcion: evento?.description ?? "", lugar: evento?.location ?? "",
     empieza: editando ? paraCampo(evento.eventDate) : "", termina: editando ? paraCampo(evento.eventEndDate) : "",
-    enlace: evento?.meetingUrl ?? "", plataforma: evento?.meetingPlatform ?? "", foto: evento?.imageUrl ?? "", publicado: copia ? true : evento?.isPublished ?? true,
+    enlace: evento?.meetingUrl ?? "", plataforma: evento?.meetingPlatform ?? "", foto: evento?.imageUrl ?? "", publicado: copia || sinBorrador ? true : evento?.isPublished ?? true,
   }));
   const [subiendo, setSubiendo] = useState<number | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -107,12 +110,12 @@ export function VentanaEvento({ evento, copia, alCerrar, alGuardar }: { evento: 
               </div>
             </div>
 
-            <div className="ps-tarjeta p-2!">
+            {!sinBorrador && <div className="ps-tarjeta p-2!">
               <div className="ca-si">
                 <label htmlFor="evento-publicado"><b>Publicado</b><small>{f.publicado ? (editando && evento.isPublished ? "Se ve en la web." : "Se ve en la web y les avisa a los teléfonos con avisos encendidos.") : "Es un borrador: solo se ve aquí."}</small></label>
                 <Switch id="evento-publicado" checked={f.publicado} onCheckedChange={(publicado) => poner({ publicado })} data-testid="switch-event-published" />
               </div>
-            </div>
+            </div>}
           </>
         ),
         pie: (

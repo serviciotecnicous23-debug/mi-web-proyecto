@@ -1,195 +1,207 @@
-import { useState, useMemo } from "react";
+// El calendario del ministerio (rediseñado el 26-dic-2026): el mes con un punto de color por cada clase de actividad (eventos,
+// reuniones de oración y clases), lo del día que se toca y lo que viene. Cada actividad lleva su icono y su nombre (el color
+// solo ayuda) y abre su página: el evento o la reunión con sus detalles, la clase en su aula.
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, GraduationCap, HandHeart, Layers, MapPin, type LucideIcon } from "lucide-react";
 import { Layout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, MapPin, BookOpen, Heart, PartyPopper } from "lucide-react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths } from "date-fns";
-// Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
-import { localeFechas as es } from "@/idioma/fechas";
+import { Cargando } from "@/components/admin/campos";
+import "@/components/comunidad/comunidad.css";
+import "@/components/eventos/calendario.css";
+import { useIdioma } from "@/idioma/contexto";
+import { localeFechas } from "@/idioma/fechas";
+import { pedir } from "@/lib/pedir";
 
-const TYPE_ICONS: Record<string, any> = {
-  evento: PartyPopper,
-  sesion: BookOpen,
-  oracion: Heart,
-};
+type Tipo = "evento" | "oracion" | "sesion";
+type Actividad = { type: Tipo; id: number; title: string; date: string | null; endDate?: string | null; location?: string | null; link?: string };
 
-const TYPE_COLORS: Record<string, string> = {
-  evento: "bg-blue-500",
-  sesion: "bg-green-500",
-  oracion: "bg-purple-500",
+const TIPOS: Record<Tipo, { texto: string; uno: string; icono: LucideIcon }> = {
+  evento: { texto: "Eventos", uno: "Evento", icono: CalendarDays },
+  oracion: { texto: "Oración", uno: "Reunión de oración", icono: HandHeart },
+  sesion: { texto: "Clases", uno: "Clase", icono: GraduationCap },
 };
+const ORDEN: Tipo[] = ["evento", "oracion", "sesion"];
 
-const TYPE_LABELS: Record<string, string> = {
-  evento: "Evento",
-  sesion: "Sesión de Curso",
-  oracion: "Oración",
-};
+/** A dónde lleva cada actividad: el evento y la reunión se abren con sus detalles. */
+const enlaceDe = (a: Actividad) => (a.type === "evento" ? `/eventos?ver=${a.id}` : a.type === "oracion" ? `/oracion?reunion=${a.id}` : a.link || "/capacitaciones");
+
+const loc = () => localeFechas?.code;
+const inicioDelDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const mismoDia = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const claveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const hora = (f: string) => new Date(f).toLocaleTimeString(loc(), { hour: "numeric", minute: "2-digit" });
 
 export default function CalendarioPage() {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [filterType, setFilterType] = useState("all");
+  useIdioma(); // los nombres de los meses y los días se vuelven a escribir al cambiar la lengua
+  const hoy = inicioDelDia(new Date());
+  const [mes, setMes] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+  const [elegido, setElegido] = useState(hoy);
+  const [tipo, setTipo] = useState<Tipo | "todo">("todo");
+  const actividades = useQuery({ queryKey: ["/api/calendar/events"], queryFn: () => pedir<Actividad[]>("GET", "/api/calendar/events") });
 
-  const { data: calendarItems = [] } = useQuery<any[]>({
-    queryKey: ["/api/calendar/events"],
-  });
+  const visibles = useMemo(
+    () => (actividades.data ?? []).filter((a) => a.date && (tipo === "todo" || a.type === tipo)).sort((a, b) => new Date(a.date!).getTime() - new Date(b.date!).getTime()),
+    [actividades.data, tipo],
+  );
+  const porDia = useMemo(() => {
+    const m = new Map<string, Actividad[]>();
+    for (const a of visibles) {
+      const k = claveDia(new Date(a.date!));
+      m.set(k, [...(m.get(k) ?? []), a]);
+    }
+    return m;
+  }, [visibles]);
 
-  const filteredItems = useMemo(() => {
-    let items = calendarItems;
-    if (filterType !== "all") items = items.filter(i => i.type === filterType);
-    return items;
-  }, [calendarItems, filterType]);
+  // la cuadrícula del mes, empezando el lunes
+  const dias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  const antes = (mes.getDay() + 6) % 7;
+  const celdas: (Date | null)[] = [...Array(antes).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(mes.getFullYear(), mes.getMonth(), i + 1))];
+  while (celdas.length % 7) celdas.push(null);
+  const nombresDias = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: "short" }).replace(".", ""));
+  const nombreMes = mes.toLocaleDateString(loc(), { month: "long", year: "numeric" });
+  const esEsteMes = mes.getFullYear() === hoy.getFullYear() && mes.getMonth() === hoy.getMonth();
 
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const delDia = porDia.get(claveDia(elegido)) ?? [];
+  const ahora = Date.now();
+  const vienen = visibles.filter((a) => new Date(a.date!).getTime() >= ahora - 60 * 60 * 1000).slice(0, 8);
+  // agrupadas por día: «Hoy», «Mañana», «jue, 31 dic»
+  const grupos: { clave: string; dia: Date; lista: Actividad[] }[] = [];
+  for (const a of vienen) {
+    const dia = inicioDelDia(new Date(a.date!));
+    const clave = claveDia(dia);
+    const g = grupos.find((x) => x.clave === clave);
+    if (g) g.lista.push(a);
+    else grupos.push({ clave, dia, lista: [a] });
+  }
+  const manana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
 
-  // Fill leading empty days (to start week on Monday)
-  const startDayOfWeek = monthStart.getDay(); // 0=Sun
-  const leadingDays = startDayOfWeek === 0 ? 6 : startDayOfWeek - 1;
-
-  const getEventsForDay = (date: Date) => {
-    return filteredItems.filter(item => {
-      const itemDate = item.date ? new Date(item.date) : null;
-      return itemDate && isSameDay(itemDate, date);
-    });
-  };
-
-  const selectedDayEvents = selectedDate ? getEventsForDay(selectedDate) : [];
-
-  // Upcoming events (next 7 days from today)
-  const upcoming = useMemo(() => {
-    const now = new Date();
-    const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    return filteredItems.filter(item => {
-      const d = item.date ? new Date(item.date) : null;
-      return d && d >= now && d <= weekFromNow;
-    }).slice(0, 10);
-  }, [filteredItems]);
+  function mover(n: number) {
+    setMes((m) => new Date(m.getFullYear(), m.getMonth() + n, 1));
+  }
+  function irAHoy() {
+    setMes(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
+    setElegido(hoy);
+  }
 
   return (
     <Layout>
-      <div className="container mx-auto p-4 md:p-6 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-orange-600 flex items-center gap-2"><CalendarIcon className="h-8 w-8" /> Calendario Unificado</h1>
-            <p className="text-muted-foreground">Todos los eventos del ministerio en un solo lugar</p>
-          </div>
-          <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="evento">Eventos</SelectItem>
-              <SelectItem value="sesion">Sesiones de Curso</SelectItem>
-              <SelectItem value="oracion">Oración</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {/* Calendar Grid */}
-          <div className="md:col-span-2">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}><ChevronLeft className="h-4 w-4" /></Button>
-                <CardTitle className="text-lg">{format(currentMonth, "MMMM yyyy", { locale: es })}</CardTitle>
-                <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}><ChevronRight className="h-4 w-4" /></Button>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-7 gap-1">
-                  {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map(d => (
-                    <div key={d} className="text-center text-xs font-semibold text-muted-foreground py-2">{d}</div>
-                  ))}
-                  {Array.from({ length: leadingDays }).map((_, i) => <div key={`empty-${i}`} />)}
-                  {days.map(day => {
-                    const dayEvents = getEventsForDay(day);
-                    const isToday = isSameDay(day, new Date());
-                    const isSelected = selectedDate && isSameDay(day, selectedDate);
-                    return (
-                      <button
-                        key={day.toISOString()}
-                        onClick={() => setSelectedDate(day)}
-                        className={`relative p-2 text-center rounded-lg transition-colors min-h-[60px] ${isToday ? "bg-orange-100 dark:bg-orange-900/30 font-bold" : ""} ${isSelected ? "ring-2 ring-orange-500" : ""} ${!isSameMonth(day, currentMonth) ? "text-muted-foreground/50" : ""} hover:bg-muted`}
-                      >
-                        <span className="text-sm">{format(day, "d")}</span>
-                        {dayEvents.length > 0 && (
-                          <div className="flex gap-0.5 justify-center mt-1 flex-wrap">
-                            {dayEvents.slice(0, 3).map((e, i) => (
-                              <div key={i} className={`w-1.5 h-1.5 rounded-full ${TYPE_COLORS[e.type] || "bg-gray-400"}`} />
-                            ))}
-                            {dayEvents.length > 3 && <span className="text-[10px] text-muted-foreground">+{dayEvents.length - 3}</span>}
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex gap-4 mt-4 justify-center text-xs">
-                  {Object.entries(TYPE_LABELS).map(([k, v]) => (
-                    <div key={k} className="flex items-center gap-1">
-                      <div className={`w-2 h-2 rounded-full ${TYPE_COLORS[k]}`} />
-                      <span>{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-4">
-            {/* Selected Day Events */}
-            {selectedDate && (
-              <Card>
-                <CardHeader><CardTitle className="text-base">{format(selectedDate, "EEEE dd MMMM", { locale: es })}</CardTitle></CardHeader>
-                <CardContent className="space-y-2">
-                  {selectedDayEvents.length === 0 && <p className="text-sm text-muted-foreground">No hay actividades este día</p>}
-                  {selectedDayEvents.map((e, i) => {
-                    const Icon = TYPE_ICONS[e.type] || CalendarIcon;
-                    return (
-                      <a key={i} href={e.link || "#"} className="flex items-start gap-2 p-2 rounded-lg hover:bg-muted transition-colors">
-                        <Icon className="h-4 w-4 mt-0.5 text-orange-500" />
-                        <div>
-                          <p className="text-sm font-medium">{e.title}</p>
-                          <div className="flex gap-1 items-center">
-                            <Badge variant="secondary" className="text-[10px]">{TYPE_LABELS[e.type]}</Badge>
-                            {e.date && <span className="text-[10px] text-muted-foreground">{format(new Date(e.date), "HH:mm")}</span>}
-                          </div>
-                          {e.location && <span className="text-[10px] text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> {e.location}</span>}
-                        </div>
-                      </a>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Upcoming */}
-            <Card>
-              <CardHeader><CardTitle className="text-base">Próximos 7 días</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                {upcoming.length === 0 && <p className="text-sm text-muted-foreground">No hay actividades próximas</p>}
-                {upcoming.map((e, i) => {
-                  const Icon = TYPE_ICONS[e.type] || CalendarIcon;
+      <div className="mx-auto max-w-5xl px-4 pb-10 pt-4 sm:pt-7">
+        <section className="pa pa-sitio ct cal space-y-4" aria-label="Calendario">
+          <header className="ps-parte">
+            <i aria-hidden="true"><CalendarRange /></i>
+            <div><h1 data-testid="text-calendario-title">Calendario</h1><p>Eventos, reuniones de oración y clases del ministerio en un solo lugar</p></div>
+          </header>
+          <nav className="mi-filtros" aria-label="Qué ver">
+            <button type="button" className="mi-filtro" data-puesto={tipo === "todo" || undefined} aria-pressed={tipo === "todo"} onClick={() => setTipo("todo")} data-testid="cal-filtro-todo">
+              <Layers aria-hidden="true" />Todo
+            </button>
+            {ORDEN.map((t) => {
+              const T = TIPOS[t];
+              return (
+                <button key={t} type="button" className="mi-filtro" data-tipo={t} data-puesto={tipo === t || undefined} aria-pressed={tipo === t} onClick={() => setTipo(t)} data-testid={`cal-filtro-${t}`}>
+                  <T.icono aria-hidden="true" />{T.texto}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="cal-dos">
+            <section className="cal-mes" aria-label={nombreMes}>
+              <header>
+                <button type="button" onClick={() => mover(-1)} aria-label="Mes anterior" data-testid="cal-anterior"><ChevronLeft aria-hidden="true" /></button>
+                <h2 data-testid="cal-nombre-mes">{nombreMes}</h2>
+                {!esEsteMes && <button type="button" className="cal-hoy" onClick={irAHoy} data-testid="cal-hoy">Hoy</button>}
+                <button type="button" onClick={() => mover(1)} aria-label="Mes siguiente" data-testid="cal-siguiente"><ChevronRight aria-hidden="true" /></button>
+              </header>
+              <div className="cal-cuadro">
+                {nombresDias.map((d) => <span key={d} className="cal-sem" aria-hidden="true">{d}</span>)}
+                {celdas.map((d, i) => {
+                  if (!d) return <span key={`v${i}`} className="cal-vacia" aria-hidden="true" />;
+                  const suyas = porDia.get(claveDia(d)) ?? [];
+                  const tipos = ORDEN.filter((t) => suyas.some((a) => a.type === t));
+                  const etiqueta = `${d.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}${suyas.length ? `: ${suyas.length === 1 ? "1 actividad" : `${suyas.length} actividades`}` : ""}`;
                   return (
-                    <a key={i} href={e.link || "#"} className="flex items-start gap-2 p-2 rounded-lg hover:bg-muted transition-colors">
-                      <Icon className="h-4 w-4 mt-0.5 text-orange-500" />
-                      <div>
-                        <p className="text-sm font-medium line-clamp-1">{e.title}</p>
-                        <span className="text-[10px] text-muted-foreground">{e.date ? format(new Date(e.date), "EEE dd MMM, HH:mm", { locale: es }) : ""}</span>
-                        <Badge variant="secondary" className="text-[10px] ml-1">{TYPE_LABELS[e.type]}</Badge>
-                      </div>
-                    </a>
+                    <button
+                      key={d.getDate()}
+                      type="button"
+                      className="cal-dia"
+                      data-hoy={mismoDia(d, hoy) || undefined}
+                      data-elegido={mismoDia(d, elegido) || undefined}
+                      data-pasado={d < hoy || undefined}
+                      aria-pressed={mismoDia(d, elegido)}
+                      aria-current={mismoDia(d, hoy) ? "date" : undefined}
+                      aria-label={etiqueta}
+                      onClick={() => setElegido(d)}
+                      data-testid={`cal-dia-${d.getDate()}`}
+                    >
+                      <b>{d.getDate()}</b>
+                      {tipos.length > 0 && <span className="cal-puntos" aria-hidden="true">{tipos.map((t) => <i key={t} data-tipo={t} />)}</span>}
+                    </button>
                   );
                 })}
-              </CardContent>
-            </Card>
+              </div>
+              <ul className="cal-leyenda" aria-label="Qué es cada color">
+                {ORDEN.map((t) => <li key={t} data-tipo={t}><i aria-hidden="true" />{TIPOS[t].texto}</li>)}
+              </ul>
+            </section>
+            <div className="cal-lado">
+              <section className="cal-caja" aria-labelledby="cal-dia-t" data-testid="cal-dia-elegido">
+                <h2 id="cal-dia-t">
+                  {mismoDia(elegido, hoy) && <span className="cal-chip">Hoy</span>}
+                  <span className="cal-fecha">{elegido.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}</span>
+                </h2>
+                {actividades.isLoading ? (
+                  <Cargando que="el calendario" />
+                ) : delDia.length ? (
+                  <ul className="cal-lista">{delDia.map((a) => <Fila key={`${a.type}-${a.id}`} a={a} />)}</ul>
+                ) : (
+                  <p className="cal-nada">Nada programado este día.</p>
+                )}
+              </section>
+              <section className="cal-caja" aria-labelledby="cal-vienen-t" data-testid="cal-lo-que-viene">
+                <h2 id="cal-vienen-t">Lo que viene</h2>
+                {actividades.isLoading ? null : grupos.length ? (
+                  <ul className="cal-grupos">
+                    {grupos.map((g) => (
+                      <li key={g.clave}>
+                        <p className="cal-cuando">
+                          {mismoDia(g.dia, hoy) ? "Hoy" : mismoDia(g.dia, manana) ? "Mañana" : <span className="cal-fecha">{g.dia.toLocaleDateString(loc(), { weekday: "long", day: "numeric", month: "long" })}</span>}
+                        </p>
+                        <ul className="cal-lista">{g.lista.map((a) => <Fila key={`${a.type}-${a.id}`} a={a} />)}</ul>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="cal-nada">
+                    No hay nada programado por ahora. <Link href="/eventos">Ver los eventos</Link>
+                  </p>
+                )}
+              </section>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
     </Layout>
+  );
+}
+
+/** Una actividad: su clase con icono y su nombre, su hora y, si tiene, el lugar. */
+function Fila({ a }: { a: Actividad }) {
+  const T = TIPOS[a.type] ?? TIPOS.evento;
+  return (
+    <li>
+      <Link href={enlaceDe(a)} className="cal-fila" data-tipo={a.type} data-testid={`cal-actividad-${a.type}-${a.id}`}>
+        <i aria-hidden="true"><T.icono /></i>
+        <span>
+          <b>{a.title}</b>
+          <small>
+            <span>{T.uno}</span>
+            <span>{hora(a.date!)}</span>
+          </small>
+          {a.location && <small className="cal-lugar"><MapPin aria-hidden="true" />{a.location}</small>}
+        </span>
+        <ChevronRight aria-hidden="true" />
+      </Link>
+    </li>
   );
 }

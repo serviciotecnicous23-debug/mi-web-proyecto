@@ -128,7 +128,10 @@ export function useGuardarReunion() {
   const qc = useQueryClient();
   return useMutation<Reunion, Fallo, { id: number | null; datos: DatosReunion }>({
     mutationFn: ({ id, datos }) => (id ? pedir("PATCH", `${REUNIONES}/${id}`, datos) : pedir("POST", REUNIONES, datos)),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [REUNIONES] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [REUNIONES] });
+      void qc.invalidateQueries({ queryKey: ["/api/calendar/events"] }); // el calendario también las muestra
+    },
   });
 }
 
@@ -136,7 +139,10 @@ export function useBorrarReunion() {
   const qc = useQueryClient();
   return useMutation<unknown, Fallo, number>({
     mutationFn: (id) => pedir("DELETE", `${REUNIONES}/${id}`),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: [REUNIONES] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [REUNIONES] });
+      void qc.invalidateQueries({ queryKey: ["/api/calendar/events"] }); // el calendario también las muestra
+    },
   });
 }
 
