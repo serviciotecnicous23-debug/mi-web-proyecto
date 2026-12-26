@@ -1073,13 +1073,13 @@ export const HIGHLIGHT_COLORS = {
 
 export const RESOURCE_CATEGORIES = {
   general: "General",
-  estudio: "Estudio Biblico",
+  estudio: "Estudio bíblico",
   devocional: "Devocional",
-  teologia: "Teologia",
+  teologia: "Teología",
   sermones: "Sermones",
-  musica: "Musica",
-  jovenes: "Jovenes",
-  ninos: "Ninos",
+  musica: "Música",
+  jovenes: "Jóvenes",
+  ninos: "Niños",
 } as const;
 
 // Los libros de la Biblia viven en shared/libros-biblia.ts (liviano): la portada los usa sin cargar el esquema.

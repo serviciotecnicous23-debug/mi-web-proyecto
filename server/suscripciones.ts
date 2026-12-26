@@ -9,6 +9,7 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 import { DIA } from "./admin-resumen";
 import { pool } from "./db";
+import { deUnaVez } from "./de-una-vez";
 import { FORMAS, MONEDAS, TIPOS_GASTO } from "@shared/finanzas";
 import { leerFechas } from "@shared/informe";
 import { CADA, MARGEN, emparejar, mismaCosa, pagosHasta, yaTocaron, type Sobra, type Suscripcion } from "@shared/suscripciones";
@@ -56,20 +57,6 @@ export const FORMA_SUSCRIPCION = z.object({
 export type DatosSuscripcion = z.infer<typeof FORMA_SUSCRIPCION>;
 
 /** Todo o nada: si algo falla, no queda a medias. */
-async function deUnaVez<T>(hacer: (c: PoolClient) => Promise<T>): Promise<T> {
-  const c = await pool.connect();
-  try {
-    await c.query("BEGIN");
-    const r = await hacer(c);
-    await c.query("COMMIT");
-    return r;
-  } catch (err) {
-    await c.query("ROLLBACK").catch(() => undefined);
-    throw err;
-  } finally {
-    c.release();
-  }
-}
 
 /** Escribe los pagos de esos días y apunta hasta cuándo está hecho. */
 async function ponerPagos(c: PoolClient, id: number, dias: string[], hechoHasta: string) {

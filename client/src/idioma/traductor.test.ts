@@ -191,9 +191,13 @@ test("una cita de la Biblia se traduce con el nombre de su libro, sin apuntar ca
   assert.equal(en.traducir("Colosenses 2:7"), "Colossians 2:7");
   assert.equal(en.traducir("1 Juan 1:9; Juan 3:16-17"), "1 John 1:9; John 3:16-17");
   assert.equal(en.traducir("Mira 1 Juan 1:9 hoy."), "Look at 1 John 1:9 today.");
-  // Un libro que no está en el catálogo, o un nombre con un número, quedan como están.
+  // un capítulo entero, varios seguidos, o de un libro a otro
+  assert.equal(en.traducir("Juan 3"), "John 3");
+  assert.equal(en.traducir("Mira Juan 1-3 hoy."), "Look at John 1-3 today.");
+  assert.equal(en.traducir("Colosenses 4 – 1 Juan 2"), "Colossians 4 – 1 John 2");
+  // Un libro que no está en el catálogo, o una palabra cualquiera con un número, quedan como están.
   assert.equal(en.traducir("Juan 3:16; Tito 2:1"), "Juan 3:16; Tito 2:1");
-  assert.equal(en.traducir("Juan 3"), "Juan 3");
+  assert.equal(con({ Sala: "Room" }).traducir("Sala 3"), "Sala 3");
 });
 
 test("lo que se escribe igual en la otra lengua también cuenta como traducido", () => {

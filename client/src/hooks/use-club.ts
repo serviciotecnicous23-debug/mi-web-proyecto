@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@shared/routes";
 import type { ClubSummary, ReadingRecordResult } from "@shared/club";
 
 const SUMMARY_KEY = "/api/club/summary";
@@ -58,10 +57,8 @@ export function useRecordReading() {
     },
     onSuccess: (result) => {
       invalidate();
-      if (result.planItemsCompleted > 0) {
-        queryClient.invalidateQueries({ queryKey: [api.readingPlans.list.path] });
-        queryClient.invalidateQueries({ queryKey: [api.readingPlans.get.path] });
-      }
+      // sus planes, su avance por libros y su plan abierto (components/biblioteca/datos.ts)
+      queryClient.invalidateQueries({ queryKey: ["lectura"] });
       announce(result.newBadges);
     },
   });

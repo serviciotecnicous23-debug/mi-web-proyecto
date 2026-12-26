@@ -57,7 +57,7 @@ export function VentanaLado({ titulo, detalle, icono: Icono, alCerrar, testId, c
           <button type="button" className="pa-mando" onClick={() => cerrarYa()} aria-label="Cerrar" data-testid={`${testId}-cerrar`}><X className="h-5 w-5" aria-hidden="true" /></button>
         </header>
         <div className="ps-fondo ca-cuerpo">{cuerpo}</div>
-        <footer className="ca-pie">{pie}</footer>
+        {pie && <footer className="ca-pie">{pie}</footer>}
       </SheetContent>
     </Sheet>
   );

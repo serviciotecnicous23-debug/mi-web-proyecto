@@ -32,7 +32,7 @@ test("lo que cuesta al mes", () => {
 
 test("se reconoce lo que ya estaba anotado a mano, y nada más", () => {
   for (const [a, b, si] of [
-    ["Suscripción de Claude", "Claude", true], ["CLAUDE", "Suscripcion  mensual de claude", true], ["Supcripcion Extra De Agente de Claude", "Agente extra de Claude", true], ["Agente Extra", "Agente extra de Claude", true],
+    ["Suscripción de Claude", "Claude", true], ["CLAUDE", "Suscripcion  mensual de claude", true], ["Pago extra del agente de Claude", "Agente extra de Claude", true], ["Agente Extra", "Agente extra de Claude", true],
     ["Luz del local", "Alquiler del local", false], ["GitHub", "Render", false], ["Pago mensual", "Pago anual", false], ["Pago mensual", "Suscripción", false],
   ] as const) assert.equal(mismaCosa(a, b), si, `${a} / ${b}`);
   const a = { id: 4, dia: "2026-11-09" }, b = { id: 5, dia: "2026-11-09" }, c = { id: 6, dia: "2026-12-20" }, lejos = { id: 7, dia: "2026-06-01" };

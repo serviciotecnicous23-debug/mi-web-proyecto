@@ -5,6 +5,9 @@ import {
   BIBLE_BOOK_CHAPTERS, bibleBookNumber, isBibleVersion,
   type BibleChapterPayload, type BibleVersion,
 } from "@shared/bible";
+import { normalizar, terminos } from "@shared/buscar-texto";
+import type { Busqueda } from "@shared/lectura";
+import { BIBLE_BOOKS } from "@shared/libros-biblia";
 
 // Texto bíblico servido por la propia web. Antes cada navegador lo pedía a
 // bible-api.deno.dev, que dejó de existir (NXDOMAIN, nov. 2026) y dejó la Biblia
@@ -46,6 +49,39 @@ function cargarRv1909(): Rv1909 | null {
 export function capituloRv1909Local(libro: number, capitulo: number): Verse[] | null {
   const cap = cargarRv1909()?.[libro - 1]?.[capitulo - 1];
   return cap?.length ? cap.map(([verse, text]) => ({ verse, text })) : null;
+}
+
+// Para buscar: cada versículo sin tildes ni signos y entre espacios (« en el principio crio dios los cielos… »). Se arma la
+// primera vez que alguien busca y se queda en memoria (otros 4 MB).
+let planos: string[][][] | null = null;
+const aplanar = (t: string) => ` ${normalizar(t).replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+/** Los versículos que tienen todas las palabras; los que traen la frase tal cual, primero. Sin ninguno, por cómo empiezan. */
+export function buscarEnLaBiblia(q: string, { libro, desde = 0, cuantos = 40 }: { libro?: string; desde?: number; cuantos?: number } = {}): Busqueda {
+  const datos = cargarRv1909();
+  const palabras = terminos(q);
+  if (!datos || !palabras.length) return { total: 0, libros: [], hallazgos: [] };
+  planos ??= datos.map((l) => l.map((c) => c.map(([, t]) => aplanar(t))));
+  const frase = aplanar(q);
+  const mirar = (cierre: string) => {
+    const conFrase: [number, number, number][] = [];
+    const sueltas: [number, number, number][] = [];
+    planos!.forEach((caps, l) => caps.forEach((versos, c) => versos.forEach((v, i) => {
+      if (palabras.every((p) => v.includes(` ${p}${cierre}`))) (v.includes(frase) ? conFrase : sueltas).push([l, c, i]);
+    })));
+    return [...conFrase, ...sueltas];
+  };
+  const enteras = mirar(" ");
+  const todas = enteras.length ? enteras : mirar("");
+  const porLibro = new Map<number, number>();
+  for (const [l] of todas) porLibro.set(l, (porLibro.get(l) ?? 0) + 1);
+  const nombres = BIBLE_BOOKS as readonly string[];
+  const elegidas = libro ? todas.filter(([l]) => nombres[l] === libro) : todas;
+  return {
+    total: elegidas.length,
+    libros: [...porLibro].sort((a, b) => a[0] - b[0]).map(([l, n]) => ({ libro: nombres[l], n })),
+    hallazgos: elegidas.slice(desde, desde + cuantos).map(([l, c, i]) => ({ libro: nombres[l], capitulo: c + 1, verso: datos[l][c][i][0], texto: datos[l][c][i][1] })),
+  };
 }
 
 const TIMEOUT_MS = 8000;

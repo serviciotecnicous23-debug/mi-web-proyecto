@@ -8,6 +8,7 @@
 //   - en las actividades de las prácticas (data-solo-fijos) solo cambia los textos fijos de la interfaz, nunca el
 //     contenido de la lección (ver SOLO_FIJOS).
 // Las frases con huecos («Tienes {0} materias») se arman con los hijos de cada elemento (ver shared/idioma-texto).
+import { BIBLE_BOOK_CHAPTERS, bibleBookLabel } from "@shared/bible";
 import { esDebil, expresionDe, normalizar, palabraClave, palabrasDe, patronDe, piezasDe, rellenar, tieneLetras, type ParteDePatron } from "@shared/idioma-texto";
 
 export type Catalogo = Record<string, string>;
@@ -78,6 +79,9 @@ function fechaDelCodigo(v: string): string | null {
 }
 /** Una cita de la Biblia sola: su libro y lo demás («1 Juan», «1:9»; «Gálatas», «5:22-23»). */
 const CITA = /^((?:[1-3] )?\p{Lu}[\p{L} ]*) (\d{1,3}:\d{1,3}(?:[-–]\d{1,3}(?::\d{1,3})?)?(?:, ?\d{1,3}(?:[-–]\d{1,3})?)*)$/u;
+/** Un capítulo entero o varios seguidos («Juan 3», «Salmos 1-5»), solo de los 66 libros: «Nivel 3» no pasa por aquí. */
+const CAPITULO = /^((?:[1-3] )?\p{Lu}[\p{L} ]*) (\d{1,3}(?:[-–]\d{1,3})?)$/u;
+const LIBROS = new Set(Object.keys(BIBLE_BOOK_CHAPTERS).map(bibleBookLabel));
 /** Un nombre, o varios separados por « · » («Hno. Marcos · Hna. Elena»). */
 const pareceNombres = (v: string) => v.split(" · ").every(pareceNombre);
 
@@ -170,17 +174,18 @@ export class Traductor {
   }
 
   /**
-   * Una cita de la Biblia, o varias («Colosenses 2:7», «Juan 3:16; Romanos 5:8»): el libro sale del catálogo (están los
-   * 66) y los números quedan igual. Así no hace falta apuntar cada cita.
+   * Una cita de la Biblia, o varias («Colosenses 2:7», «Juan 3:16; Romanos 5:8», «Mateo 28 – Marcos 2»): el libro sale
+   * del catálogo (están los 66) y los números quedan igual. Así no hace falta apuntar cada cita.
    */
   private cita(n: string): string | null {
-    if (!/\d:\d/.test(n)) return null;
-    const partes = n.split("; ").map((c) => {
-      const m = c.match(CITA);
-      const libro = m ? this.exactas.get(m[1]) : undefined;
+    if (!/\p{L} \d.*\d$|\p{L} \d$/u.test(n)) return null;
+    const partes = n.split(/(; | – )/).map((c, i) => {
+      if (i % 2) return c;
+      const m = c.match(CITA) ?? c.match(CAPITULO);
+      const libro = m && (m[2].includes(":") || LIBROS.has(m[1])) ? this.exactas.get(m[1]) : undefined;
       return m && libro !== undefined ? `${libro} ${m[2]}` : null;
     });
-    return partes.every((c) => c !== null) ? partes.join("; ") : null;
+    return partes.every((c) => c !== null) ? partes.join("") : null;
   }
 
   /** ¿Se escribe igual en la otra lengua? («8 semanas» y «Romanos 8:28» en portugués): está traducido, aunque no cambie. */
