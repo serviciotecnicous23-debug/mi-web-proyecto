@@ -5,14 +5,15 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, 
 import { Link } from "wouter";
 import { useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Info, Map as IconoMapa, Maximize2, Minimize2, Route } from "lucide-react";
-import { aLat, aX, aY, dentroDe, encuadrar, encuadreDe, GRADO, type Camara, type CapaVista, type Coordenada, type Encuadre, type MapaVista, type ParadaVista, type PlanoVista } from "@shared/academia-atlas";
+import { aLat, aX, aY, dentroDe, encuadrar, encuadreDe, GRADO, type Camara, type CapaVista, type Coordenada, type Encuadre, type MapaVista, type ParadaVista, type PlanoVista, type RotuloVista } from "@shared/academia-atlas";
 import { MANCHAS } from "./tierra";
 import { camino, curva, enPantalla, escala, lienzo, medir, montesPara, olvidarMedidas, piezasDe, recta, repartir, type Nombre, type Puesto } from "./dibujo";
 import "./atlas.css";
 
 const MARGEN = { arriba: 30, derecha: 30, abajo: 34, izquierda: 30 };
 
-function useMedida(ref: React.RefObject<HTMLElement | null>) {
+/** El tamaño de una caja, al día. */
+export function useMedida(ref: React.RefObject<HTMLElement | null>) {
   const [m, setM] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
@@ -27,7 +28,7 @@ function useMedida(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** Las letras de la página, para medir cada nombre antes de dibujarlo (y otra vez cuando terminan de bajar). */
-function useLetras(ref: React.RefObject<HTMLElement | null>) {
+export function useLetras(ref: React.RefObject<HTMLElement | null>) {
   const [f, setF] = useState({ ui: "Inter, sans-serif", serif: "Georgia, serif", v: 0 });
   useEffect(() => {
     if (!ref.current) return;
@@ -39,7 +40,7 @@ function useLetras(ref: React.RefObject<HTMLElement | null>) {
     void Promise.all([`700 12px ${ui}`, `800 13px ${ui}`, `italic 500 13px ${serif}`].map((l) => document.fonts?.load(l).catch(() => null))).then(poner);
     return () => { sigue = false; };
   }, [ref]);
-  return useMemo(() => ({ v: f.v, lugar: `700 12.5px ${f.ui}`, aqui: `800 13.5px ${f.ui}`, region: `800 11px ${f.ui}`, mar: `italic 500 13px ${f.serif}` }), [f]);
+  return useMemo(() => ({ v: f.v, lugar: `700 12.5px ${f.ui}`, letrero: `700 13px ${f.ui}`, aqui: `800 13.5px ${f.ui}`, region: `800 11px ${f.ui}`, mar: `italic 500 13px ${f.serif}` }), [f]);
 }
 
 /** La cámara va de un lugar a otro sin saltos (o salta, si la persona pidió menos movimiento o cambió el tamaño). */
@@ -81,7 +82,7 @@ const MONTES = [
 ] as const;
 
 /** Lo que no cambia al moverse: el agua, la tierra con sus tonos, los ríos y los montes. */
-const Tierra = memo(function Tierra({ id, cerca, k }: { id: string; cerca: number; k: number }) {
+export const Tierra = memo(function Tierra({ id, cerca, k }: { id: string; cerca: number; k: number }) {
   const l = lienzo();
   const montes = useMemo(() => montesPara(k), [k]);
   return (
@@ -117,7 +118,7 @@ const Tierra = memo(function Tierra({ id, cerca, k }: { id: string; cerca: numbe
 });
 
 /** El plano de una ciudad o de un edificio, en el mismo sitio donde los mapas llevan la tierra. */
-const Plano = memo(function Plano({ id, plano }: { id: string; plano: PlanoVista }) {
+export const Plano = memo(function Plano({ id, plano }: { id: string; plano: PlanoVista }) {
   const { origen, piezas } = useMemo(() => piezasDe(plano), [plano]);
   return (
     <g transform={`translate(${origen[0]} ${origen[1]}) scale(.001)`}>
@@ -134,6 +135,29 @@ const Plano = memo(function Plano({ id, plano }: { id: string; plano: PlanoVista
     </g>
   );
 });
+
+/** Los recortes y los tonos que usa el dibujo de la tierra. */
+export const Tonos = ({ id }: { id: string }) => (
+  <defs>
+    <clipPath id={`${id}t`}><path d={lienzo().tierra + lienzo().islas} clipRule="evenodd" /></clipPath>
+    {(["verde", "seco", "vivo"] as const).map((t) => (
+      <radialGradient key={t} id={`${id}${t}`}><stop className={`atl-${t}`} offset="0" stopOpacity="1" /><stop className={`atl-${t}`} offset=".55" stopOpacity=".62" /><stop className={`atl-${t}`} offset="1" stopOpacity="0" /></radialGradient>
+    ))}
+  </defs>
+);
+/** La distancia a la que se dibujan los montes: cambia por escalones, para no rehacerlos en cada cuadro. */
+export const detalleDe = (k: number) => 2 ** (Math.round(Math.log2(k) * 3) / 3);
+
+type Letras = ReturnType<typeof useLetras>;
+/** Lo que ocupa el nombre de una región, de un mar o de un pueblo. */
+export function medidaDeRotulo(r: RotuloVista, letra: Letras): { ancho: number; alto: number } {
+  const lineas = r.texto.split("\n");
+  return { ancho: Math.max(...lineas.map((t) => (r.clase === "mar" ? medir(t, letra.mar) : medir(r.clase === "region" ? t.toUpperCase() : t, letra.region) + t.length * (r.clase === "region" ? 1.6 : 0.2)))), alto: 14 * lineas.length };
+}
+export function Rotulo({ r, x, y }: { r: RotuloVista; x: number; y: number }) {
+  const ls = r.texto.split("\n");
+  return <text className="atl-rotulo" data-clase={r.clase} x={x} y={y} textAnchor="middle">{ls.map((t, j) => <tspan key={j} x={x} dy={j === 0 ? `${0.35 - (ls.length - 1) * 0.5}em` : "1.05em"}>{r.clase === "region" ? t.toUpperCase() : t}</tspan>)}</text>;
+}
 
 /** Lo que la parada enseña: su recorrido y sus lugares, con el lugar de donde se viene. */
 function vistaDeParada(mapa: MapaVista, capa: CapaVista, n: number): Encuadre {
@@ -286,9 +310,7 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
     rotulos.forEach((r, i) => {
       if (fija.k * 100 < (r.desde ?? 0)) return;
       const [x, y] = enPantalla(r.en, fija);
-      const lineas = r.texto.split("\n");
-      const ancho = Math.max(...lineas.map((t) => (r.clase === "mar" ? medir(t, letra.mar) : medir(r.clase === "region" ? t.toUpperCase() : t, letra.region) + t.length * (r.clase === "region" ? 1.6 : 0.2))));
-      nombres.push({ id: `r${i}`, x, y, ancho, alto: 14 * lineas.length, aire: 0, lados: ["c"] });
+      nombres.push({ id: `r${i}`, x, y, ...medidaDeRotulo(r, letra), aire: 0, lados: ["c"] });
     });
     const rutas = capa.paradas.flatMap((p) => p.tramos.flatMap((t) => camino(t.linea.map((c) => enPantalla(c, fija))).pasos));
     // (en un plano, los nombres tampoco cruzan las cortinas)
@@ -311,14 +333,9 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
     >
       {w > 0 && h > 0 && (
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={mapa.alt}>
-          <defs>
-            {!mapa.plano && <clipPath id={`${id}t`}><path d={lienzo().tierra + lienzo().islas} clipRule="evenodd" /></clipPath>}
-            {!mapa.plano && (["verde", "seco", "vivo"] as const).map((t) => (
-              <radialGradient key={t} id={`${id}${t}`}><stop className={`atl-${t}`} offset="0" stopOpacity="1" /><stop className={`atl-${t}`} offset=".55" stopOpacity=".62" /><stop className={`atl-${t}`} offset="1" stopOpacity="0" /></radialGradient>
-            ))}
-          </defs>
+          {!mapa.plano && <Tonos id={id} />}
           <g transform={`translate(${cam.dx} ${cam.dy}) scale(${cam.k})`}>
-            {mapa.plano ? <Plano id={id} plano={mapa.plano} /> : <Tierra id={id} cerca={fija.k * 100} k={2 ** (Math.round(Math.log2(fija.k) * 3) / 3)} />}
+            {mapa.plano ? <Plano id={id} plano={mapa.plano} /> : <Tierra id={id} cerca={fija.k * 100} k={detalleDe(fija.k)} />}
             {zonas.length > 0 && <g clipPath={`url(#${id}t)`}>{zonas.map((z, i) => <path key={i} className="atl-zona" data-tono={z.tono} data-estado={estadoZona(z.nombre)} d={curva(z.anillo, true)} />)}</g>}
             {trazos.map((z, i) => <path key={i} className="atl-trazo" data-clase={z.clase} d={z.clase === "muro" ? recta(z.linea) : curva(z.linea)} />)}
           </g>
@@ -327,9 +344,7 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
             const donde = reparto.get(`r${i}`);
             if (!donde) return null;
             const [x0, y0] = enPantalla(r.en, cam);
-            const x = x0 + donde.dx, y = y0 + donde.dy;
-            const ls = r.texto.split("\n");
-            return <text key={i} className="atl-rotulo" data-clase={r.clase} x={x} y={y} textAnchor="middle">{ls.map((t, j) => <tspan key={j} x={x} dy={j === 0 ? `${0.35 - (ls.length - 1) * 0.5}em` : "1.05em"}>{r.clase === "region" ? t.toUpperCase() : t}</tspan>)}</text>;
+            return <Rotulo key={i} r={r} x={x0 + donde.dx} y={y0 + donde.dy} />;
           })}
           {zonas.map((z, i) => {
             const donde = reparto.get(`z${i}`);

@@ -511,6 +511,32 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 1,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "reforma",
+            lugares: ["sevilla", "basilea", "ginebra", "trento", "londres", "wittenberg"],
+            preguntas: [
+              { texto: "¿En qué ciudad abrazó la Reforma un grupo de monjes, entre ellos Reina y Valera?", lugar: "sevilla", explica: "Reina y Valera eran monjes de San Isidoro del Campo, en Sevilla. Abrazaron la Reforma y tuvieron que huir.", apoyo: "un grupo de monjes del monasterio de San Isidoro del Campo, en Sevilla" },
+              { texto: "¿Dónde publicó Casiodoro de Reina la Biblia del Oso, en 1569?", lugar: "basilea", explica: "En Basilea, en 1569, Casiodoro de Reina publicó la Biblia del Oso, la primera Biblia completa en español traducida de los originales.", apoyo: "En Basilea, Casiodoro de Reina publica la Biblia del Oso", ref: "Isaías 40:8" },
+              { texto: "¿En qué ciudad enseñó Juan Calvino?", lugar: "ginebra", explica: "Juan Calvino publicó la Institución de la religión cristiana en 1536 y enseñó en Ginebra.", apoyo: "Juan Calvino publicó la Institución de la religión cristiana (1536) y enseñó en Ginebra" },
+            ],
+          },
+          {
+            mapa: "reforma",
+            lugares: ["sevilla", "basilea", "trento", "ginebra", "londres", "wittenberg"],
+            preguntas: [
+              { texto: "¿De qué ciudad huyeron Reina, Valera y otros monjes por temor a la Inquisición?", lugar: "sevilla", explica: "En 1557, por temor a la Inquisición, huyeron monjes de San Isidoro del Campo, en Sevilla. Entre ellos iban Reina y Valera.", apoyo: "Por temor a la Inquisición, huyen monjes de San Isidoro del Campo, en Sevilla; entre ellos, Reina y Valera" },
+              { texto: "¿Dónde se publicó la primera Biblia completa en español traducida de los originales?", lugar: "basilea", explica: "Casiodoro de Reina la publicó en Basilea en 1569. Se la conoce como la Biblia del Oso.", apoyo: "En Basilea, Casiodoro de Reina publica la Biblia del Oso, la primera Biblia completa en español traducida de los originales", ref: "Isaías 40:8" },
+              { texto: "¿Qué ciudad da nombre al concilio que rechazó la justificación solo por la fe?", lugar: "trento", explica: "El Concilio de Trento (1545-1563) corrigió algunos abusos, pero rechazó la justificación solo por la fe.", apoyo: "El Concilio de Trento corrige algunos abusos, pero rechaza la justificación solo por la fe" },
+            ],
+          },
+        ],
+      },
       {
         id: "a7",
         objetivo: 0,

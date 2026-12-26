@@ -1,12 +1,13 @@
 /* El atlas bíblico de las lecciones (26-dic-2026). Prefijo: atl. Los tonos del mapa son propios (papel de día, tinta de
    noche); lo demás usa las variables de la academia. */
-.atl{--atl-mar-a:#9ad4dd;--atl-mar-b:#5fb0c8;--atl-orilla:#ffffff;--atl-suelo:#f4e8cd;--atl-costa:#8d6d43;--atl-rio:#4e9fbe;--atl-verde:#c3cf94;--atl-seco:#ebcf9c;--atl-vivo:#9fc07c;
+.atl{overflow:hidden}
+.atl,.fj-mapa{--atl-mar-a:#9ad4dd;--atl-mar-b:#5fb0c8;--atl-orilla:#ffffff;--atl-suelo:#f4e8cd;--atl-costa:#8d6d43;--atl-rio:#4e9fbe;--atl-verde:#c3cf94;--atl-seco:#ebcf9c;--atl-vivo:#9fc07c;
  --atl-monte:#dcc597;--atl-ladera:#a98a5d;--atl-tinta:#3b2a1c;--atl-halo:#fdf6e6;--atl-region:#8a6a44;--atl-mar-tinta:#1f6076;--atl-ruta:#c2410c;--atl-ruta-borde:#fffaf0;
- --atl-ciudad:#ead0a3;--atl-piedra:#fdf4de;--atl-oro:#e0ab3e;--atl-bronce:#b87333;--atl-lino:#fffdf6;overflow:hidden}
+ --atl-ciudad:#ead0a3;--atl-piedra:#fdf4de;--atl-oro:#e0ab3e;--atl-bronce:#b87333;--atl-lino:#fffdf6}
 .atl[data-tono='1'],.atl-ventana[data-tono='1']{--atl-ruta:#6d28d9}
 .atl[data-tono='2'],.atl-ventana[data-tono='2']{--atl-ruta:#0f766e}
 .atl[data-tono='3'],.atl-ventana[data-tono='3']{--atl-ruta:#be185d}
-.dark .atl{--atl-mar-a:#1d4358;--atl-mar-b:#112a3d;--atl-orilla:#8fd3e6;--atl-suelo:#5b4d3f;--atl-costa:#d1b182;--atl-rio:#5aa3bf;--atl-verde:#56603f;--atl-seco:#705a3e;--atl-vivo:#5f7a48;
+.dark .atl,.dark .fj-mapa{--atl-mar-a:#1d4358;--atl-mar-b:#112a3d;--atl-orilla:#8fd3e6;--atl-suelo:#5b4d3f;--atl-costa:#d1b182;--atl-rio:#5aa3bf;--atl-verde:#56603f;--atl-seco:#705a3e;--atl-vivo:#5f7a48;
  --atl-monte:#8b7657;--atl-ladera:#46392d;--atl-tinta:#fff6e4;--atl-halo:#2c2320;--atl-region:#e3c795;--atl-mar-tinta:#a9deed;--atl-ruta:#ff9d5c;--atl-ruta-borde:#23170f;
  --atl-ciudad:#6d5a45;--atl-piedra:#83705a;--atl-oro:#d9a441;--atl-bronce:#b5773c;--atl-lino:#d9cbb2}
 .dark .atl[data-tono='1'],.dark .atl-ventana[data-tono='1']{--atl-ruta:#cdb0ff}
@@ -14,6 +15,7 @@
 .dark .atl[data-tono='3'],.dark .atl-ventana[data-tono='3']{--atl-ruta:#ff9ec4}
 
 .atl-lamina{position:relative;overflow:hidden;width:100%;aspect-ratio:1/var(--atl-alto,.8);border-radius:20px;background:linear-gradient(var(--atl-mar-a),var(--atl-mar-b));cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.fj-mapa[data-quieto]{cursor:default}
 .atl-lamina[data-libre]{cursor:grab;touch-action:none}
 .atl-lamina[data-libre]:active{cursor:grabbing}
 .atl-lamina>svg{position:absolute;inset:0;display:block}

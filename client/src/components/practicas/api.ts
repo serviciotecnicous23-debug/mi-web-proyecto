@@ -43,7 +43,7 @@ export function useMisPracticas(activo = true) {
 export const empezarLeccion = (leccionId: string) =>
   pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/empezar`, { modo: "cuenta", reproductor: REPRODUCTOR });
 export const empezarReto = (leccionId: string) =>
-  pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/reto`, {});
+  pedir<IntentoVista>("POST", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId)}/reto`, { reproductor: REPRODUCTOR });
 export const empezarMision = (materiaId: string) =>
   pedir<IntentoVista>("POST", `/api/academia/practicas/materia/${encodeURIComponent(materiaId)}/mision`, { reproductor: REPRODUCTOR });
 // (`clave`: la de esta respuesta; si se reenvía porque se cortó la señal, el servidor devuelve la misma devolución)

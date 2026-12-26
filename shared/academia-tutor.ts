@@ -121,7 +121,7 @@ export const CONSEJO_PIEZA: Record<Pieza, string> = {
   explica: "Escríbelo con tus palabras y nombra la idea principal de la lección: no hace falta que sea largo.",
   linea: "Ubica primero los hechos que conoces mejor y acomoda los demás alrededor de ellos.",
   "mapa-ideas": "Lee cada flecha como una frase: la primera idea, la relación y la otra idea.",
-  mapa: "Ubica primero un lugar que conozcas bien y guíate desde ahí.",
+  mapa: "Recuerda qué cuenta la lección de cada lugar antes de tocar el mapa.",
   pasaje: "Lee el pasaje completo una vez antes de tocar las palabras.",
   escenario: "En cada escena, elige lo que enseña la lección, aunque no sea lo más fácil.",
   caso: "Lee el caso completo y busca qué parte de la lección le responde.",

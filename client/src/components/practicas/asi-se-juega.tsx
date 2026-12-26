@@ -92,7 +92,7 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
   texto: { icono: PencilLine, pasos: ["Lee la pregunta.", "Respóndela con tus palabras, sin copiar.", "Toca Comprobar: verás qué ideas tocaste y una respuesta modelo."] },
   "pieza:linea": { icono: CalendarRange, pasos: ["Los hechos están revueltos.", "Ordénalos del primero al último: arrástralos o usa las flechas.", "Cuando estén en orden, toca Comprobar."] },
   "pieza:mapa-ideas": { icono: Network, pasos: ["Las ideas van de dos en dos, unidas por una línea.", "Toca «¿Cómo se unen?» y elige lo que une a una con la otra.", "Cuando elijas en todas, toca Comprobar."] },
-  "pieza:mapa": { icono: MapPin, pasos: ["Arriba dice qué lugar buscar.", "Tócalo en el mapa.", "Toca Comprobar para ver dónde estaba."] },
+  lugar: { icono: MapPin, pasos: ["Lee la pregunta: habla de algo que pasó en un lugar.", "Toca ese lugar en el mapa: todos llevan su nombre.", "Toca Comprobar. Después viene otra pregunta en el mismo mapa."] },
   "pieza:pasaje": { icono: BookOpen, pasos: ["Lee el pasaje.", "Toca las palabras que responden (te decimos cuántas son).", "Toca Comprobar."] },
   "pieza:escenario": { icono: Clapperboard, pasos: ["Lee lo que pasa.", "En cada momento, elige qué harías.", "Cada decisión te lleva al momento siguiente."] },
   "pieza:caso": { icono: Briefcase, pasos: ["Lee el caso con calma (lo puedes volver a abrir).", "Responde cada paso: elige o escribe.", "Al final verás cómo te fue en el caso completo."] },

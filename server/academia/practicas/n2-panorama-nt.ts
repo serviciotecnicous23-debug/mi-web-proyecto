@@ -852,6 +852,35 @@ export const PRACTICAS_N2_PANORAMA_NT: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 2,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "de-jerusalen-a-antioquia",
+            lugares: ["jerusalen", "samaria", "damasco", "antioquia", "jope", "tarso"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿En qué ciudad nació la iglesia, el día de Pentecostés?", lugar: "jerusalen", explica: "En Jerusalén, el día de Pentecostés, vino el Espíritu Santo, nació la iglesia y unas tres mil personas fueron bautizadas.", apoyo: "En Jerusalén, el día de Pentecostés, viene el Espíritu Santo, nace la iglesia y unas tres mil personas son bautizadas", ref: "Hechos 2:41" },
+              { texto: "¿Dónde predicó Felipe cuando la persecución esparció a los creyentes?", lugar: "samaria", explica: "Los creyentes esparcidos anunciaban el evangelio por donde iban, y Felipe lo predicó en Samaria.", apoyo: "Felipe predica en Samaria", ref: "Hechos 8:4-5" },
+              { texto: "¿Camino a qué ciudad se encontró Saulo con Jesús?", lugar: "damasco", explica: "Saulo perseguía a la iglesia. Camino a Damasco se encontró con Jesús resucitado, que lo llamó a llevar el evangelio a los gentiles.", apoyo: "se encontró con Jesús resucitado camino a Damasco y fue llamado a llevar el evangelio a los gentiles", ref: "Hechos 9:15" },
+            ],
+          },
+          {
+            mapa: "viajes-de-pablo",
+            lugares: ["antioquia", "efeso", "cesarea", "roma", "corinto", "filipos"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿Qué iglesia envió a Bernabé y a Saulo al primer viaje?", lugar: "antioquia", explica: "La iglesia de Antioquía de Siria envió a Bernabé y a Saulo, llamado también Pablo, a Chipre y a Asia Menor.", apoyo: "la iglesia de Antioquía envía a Bernabé y a Saulo, llamado también Pablo, a Chipre y a Asia Menor", ref: "Hechos 13:2-3" },
+              { texto: "¿En qué ciudad enseñó Pablo unos tres años, en su tercer viaje?", lugar: "efeso", explica: "En el tercer viaje, Pablo enseñó unos tres años en Éfeso y volvió a visitar las iglesias de Macedonia y Grecia.", apoyo: "Pablo enseña unos tres años en Éfeso y vuelve a visitar las iglesias de Macedonia y Grecia", ref: "Hechos 20:31" },
+              { texto: "¿Dónde pasó Pablo dos años preso, hasta que apeló a César?", lugar: "cesarea", explica: "Después de su arresto en Jerusalén, Pablo pasó dos años preso en Cesarea, y allí apeló a César.", apoyo: "pasa dos años preso en Cesarea; allí apela a César", ref: "Hechos 25:11" },
+              { texto: "¿En qué ciudad predicó Pablo, preso en una casa alquilada?", lugar: "roma", explica: "El libro termina con Pablo preso en Roma, en una casa alquilada, predicando el reino de Dios con toda libertad.", apoyo: "Preso en Roma, en una casa alquilada, Pablo predica el reino de Dios con toda libertad durante dos años", ref: "Hechos 28:30-31" },
+            ],
+          },
+        ],
+      },
       {
         id: "a7",
         objetivo: 0,

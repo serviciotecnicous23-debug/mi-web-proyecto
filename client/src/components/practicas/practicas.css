@@ -1540,9 +1540,146 @@
     filter: saturate(0.55) brightness(0.9);
     opacity: 0.8;
   }
+
+  /* ---- «En el mapa»: el dibujo es el del atlas (atlas.css); aquí, los lugares para tocar */
+  .fj-mapa {
+    --sa-ui: var(--font-ac-ui);
+    min-height: min(52vh, 300px);
+    max-height: min(52vh, 460px);
+  }
+  .fj-sitio {
+    position: absolute;
+    pointer-events: none;
+  }
+  .fj-sitio > button {
+    pointer-events: auto;
+  }
+  .fj-sitio > i {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    translate: -50% -50%;
+    border-radius: 99px;
+    background: #fff;
+    box-shadow:
+      inset 0 0 0 3.5px var(--ac-pri),
+      0 0 0 1.5px #fff,
+      0 1px 4px #0006;
+    color: #fff;
+    pointer-events: none;
+    transition:
+      width 0.16s ease-out,
+      height 0.16s ease-out;
+  }
+  .fj-sitio > button {
+    position: absolute;
+    z-index: 1;
+    border-radius: 10px;
+    background: var(--ac-sup);
+    box-shadow:
+      0 0 0 1.5px var(--ac-borde-f),
+      0 2px 5px #0003;
+    color: var(--ac-texto);
+    text-align: center;
+    white-space: pre;
+    font: 700 13px/15px var(--font-ac-ui);
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-sitio[data-estado='elegida'] > i {
+    width: 21px;
+    height: 21px;
+    background: var(--ac-pri);
+    box-shadow:
+      inset 0 0 0 6.5px var(--ac-pri),
+      inset 0 0 0 9px #fff,
+      0 0 0 2.5px #fff,
+      0 1px 5px #0007;
+  }
+  .fj-sitio[data-estado='elegida'] > button {
+    background: var(--ac-pri);
+    box-shadow: 0 2px 7px #0005;
+    color: #fff;
+  }
+  .fj-sitio:is([data-estado='bien'], [data-estado='mal'], [data-estado='hecho']) > i {
+    width: 23px;
+    height: 23px;
+    background: var(--ac-bien-b);
+    box-shadow:
+      0 0 0 2px #fff,
+      0 1px 5px #0006;
+  }
+  .fj-sitio > i > svg {
+    width: 62%;
+    height: 62%;
+  }
+  .dark .fj-sitio:is([data-estado='bien'], [data-estado='hecho']) > i {
+    color: #10241b;
+  }
+  .fj-sitio[data-estado='bien'] > button {
+    background: var(--ac-bien-f);
+    box-shadow:
+      0 0 0 2px var(--ac-bien-b),
+      0 2px 6px #0004;
+    color: var(--ac-bien-t);
+  }
+  .fj-sitio[data-estado='mal'] > i {
+    background: var(--ac-mal-b);
+  }
+  .fj-sitio[data-estado='mal'] > button {
+    background: var(--ac-mal-f);
+    box-shadow:
+      0 0 0 2px var(--ac-mal-b),
+      0 2px 6px #0004;
+    color: var(--ac-mal-t);
+  }
+  .fj-sitio[data-estado='hecho'] > i {
+    width: 19px;
+    height: 19px;
+  }
+  .fj-sitio[data-estado='hecho'] > button {
+    background: color-mix(in oklab, var(--ac-sup) 78%, transparent);
+    box-shadow: none;
+    color: var(--ac-texto-2);
+  }
+  .fj-sitio[data-estado='apagada'] {
+    opacity: 0.55;
+  }
+  /* (lo que se acaba de tocar o de responder, por encima de los demás) */
+  .fj-sitio:is([data-estado='elegida'], [data-estado='bien'], [data-estado='mal']) > * {
+    z-index: 3;
+  }
+  .fj-viaje {
+    fill: none;
+    stroke: var(--ac-pri);
+    stroke-width: 2.6px;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+  .fj-viaje[data-ahora] {
+    stroke-dasharray: 1;
+    animation: fj-viaje 0.7s 0.1s ease-out both;
+  }
+  @keyframes fj-viaje {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fj-viaje[data-ahora] {
+    animation: none;
+  }
+  .fj-sitio > *,
   .fj-avance > i > b,
   .fj-espacio,
   .fj-elige > button,

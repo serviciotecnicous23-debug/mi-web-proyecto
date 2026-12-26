@@ -87,7 +87,7 @@ export const CONSEJOS: Record<Pieza, readonly string[]> = {
   explica: ["Explícalo con tus palabras, como a un amigo.", "Di primero la idea principal y luego un ejemplo."],
   linea: ["Ubica primero lo más antiguo y lo último.", "Piensa qué tuvo que pasar antes de cada cosa."],
   "mapa-ideas": ["Empieza por la idea central.", "Une cada idea con la que la explica."],
-  mapa: ["Ubica primero los lugares que mejor conoces.", "Recuerda qué dice la lección de cada lugar."],
+  mapa: ["Lee la pregunta y recuerda qué pasó en cada lugar.", "Descarta primero los lugares que no van."],
   pasaje: ["Lee el pasaje con la pregunta en mente.", "Está en el texto: búscalo con calma."],
   escenario: ["Imagina la escena antes de responder.", "¿Qué enseña la lección para un momento así?"],
   caso: ["Lee el caso entero antes de responder.", "¿Qué enseña la lección para un momento así?"],

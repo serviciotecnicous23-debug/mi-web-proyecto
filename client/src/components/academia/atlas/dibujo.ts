@@ -157,11 +157,12 @@ export type Lado = "e" | "o" | "n" | "s" | "ne" | "no" | "se" | "so" | "c";
 /** `lados`: los nombres de los lugares, al lado de su marca; los de las regiones y mares («c»), centrados y sin marca. */
 export type Nombre = { id: string; ancho: number; alto: number; x: number; y: number; /** Lo que ocupa la marca del lugar. */ aire: number; /** Si es una pieza de un plano, lo que ocupa de alto (a lo ancho, `aire`). */ airey?: number; lados: readonly Lado[]; fijo?: boolean };
 export type Puesto = { lado: Lado; dx: number; dy: number };
-type Caja = readonly [x0: number, y0: number, x1: number, y1: number];
+export type Caja = readonly [x0: number, y0: number, x1: number, y1: number];
 /** Un nombre centrado puede correrse un poco para no quedar sobre una ruta o sobre otro nombre. */
 const CORRIDAS = [[0, 0], [0, -15], [0, 15], [-26, 0], [26, 0], [-26, -15], [26, -15], [-26, 15], [26, 15], [0, -30], [0, 30]] as const;
 
-const cajaEn = (n: Nombre, lado: Lado): Caja => {
+/** El sitio que ocupa un nombre si va de un lado de su lugar. */
+export const cajaEn = (n: Nombre, lado: Lado): Caja => {
   const g = n.aire + 3, gy = (n.airey ?? n.aire) + 3, ey = n.airey == null ? gy * 0.7 : gy, w = n.ancho, h = n.alto;
   const [x, y] =
     lado === "e" ? [n.x + g, n.y - h / 2]

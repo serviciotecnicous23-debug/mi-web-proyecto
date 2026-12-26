@@ -33,7 +33,8 @@ import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedi
 import { Chispas, FondoDeBrasas, LlamaViva, Seguidas, TONO_CHISPAS, nivelDeRacha, type ChispasRef } from "./escena";
 import { Clasifica, Completa, EncuentraError, Explica, Relaciona, Relampago, Situacion, Verdad, Ordena as OrdenaLista, type PropsPieza } from "./piezas";
 import { Chat, CualFalsa, Desliza, Detective, DondeVa, EligePalabra, EligePareja, Escalones, Escribela, Intruso } from "./formas";
-import { Caso, Escenario, Linea, Mapa, MapaIdeas, Pasaje } from "./piezas-avanzadas";
+import { Caso, Escenario, Linea, MapaIdeas, Pasaje } from "./piezas-avanzadas";
+import { EnElMapa } from "./en-el-mapa";
 import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Globos, Laberinto, Memoria, Sopa } from "./dinamicas";
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
 import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
@@ -51,6 +52,8 @@ const COMPACTAS = new Set<Formato>(["sopa", "crucigrama", "memoria", "laberinto"
 const PIEZAS_COMPACTAS = new Set<string>(["mapa", "mapa-ideas", "pasaje", "escenario", "caso", "linea"]);
 /** Las que siguen solas de un paso al otro (sin el panel de la devolución) y no cambian de pantalla entre pasos. */
 const CALLADAS = new Set<Formato>(["memoria", "adivina", "laberinto", "carrera"]);
+/** Las que no cambian de pantalla entre un paso y otro: las que siguen solas y el mapa, que se queda en su sitio. */
+const MISMA_PANTALLA = new Set<Formato>([...CALLADAS, "lugar"]);
 
 /** La modalidad «Contra el reloj»: segundos para el premio y puntos que da. */
 const RELOJ_SEGUNDOS = 20;
@@ -163,7 +166,7 @@ export function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { v
     case "mapa-ideas":
       return <MapaIdeas {...p} />;
     case "mapa":
-      return <Mapa {...p} />;
+      return <EnElMapa {...p} />;
     case "pasaje":
       return <Pasaje {...p} />;
     case "escenario":
@@ -182,6 +185,7 @@ function consignaArriba(v: ItemVista): string | null {
   if ((v.pieza === "ordena" && v.formato === "lista") || v.pieza === "escenario" || v.pieza === "caso") return null;
   // (en «¡Atrápalas!» arriba va la pregunta de la lección; lo que hay que hacer lo dice la cesta)
   if (v.formato === "atrapa") return v.pregunta ?? v.consigna;
+  if (v.formato === "lugar") return v.pregunta;
   return v.consigna;
 }
 
@@ -192,6 +196,7 @@ function preguntaDe(v: ItemVista): string {
     case "opciones":
     case "chat":
     case "texto":
+    case "lugar":
       return v.pregunta;
     case "elige-pareja":
     case "carrera":
@@ -646,8 +651,8 @@ export function Reproductor({
   // (escribir con sus palabras no va contra el reloj: nadie escribe 15 palabras en 20 segundos)
   const sinReloj = !!vista && (SIN_RELOJ.has(vista.formato) || vista.pieza === "caso");
   // (la memoria no cambia de pantalla entre volteos, ni «Adivina la palabra» entre letras de la misma palabra, ni el
-  // laberinto entre cruces, ni la carrera entre parejas)
-  const clavePaso = vista && CALLADAS.has(vista.formato) ? vista.formato : paso;
+  // laberinto entre cruces, ni la carrera entre parejas, ni el mapa entre preguntas)
+  const clavePaso = vista && MISMA_PANTALLA.has(vista.formato) ? vista.formato : paso;
   // lo que llevan las modalidades por actividad
   const escalon = useMemo(() => escalonDe(completadas.map((k) => resultados[k] ?? 0), total), [completadas, resultados, total]);
   const encendidas = useMemo(() => completadas.filter((k) => salioBien(resultados[k])).length, [completadas, resultados]);
@@ -668,9 +673,10 @@ export function Reproductor({
       const marcados = [...caja.querySelectorAll("[data-estado='mal'], [data-estado='cerrada'], [data-estado='bien'], [data-estado='abierta']")];
       if (!ideas && !marcados.length) return;
       let r = lados(ideas ? [ideas] : marcados);
-      // (no caben juntos: lo primero que quedó mal; y si todo salió bien, se queda donde está)
+      // (no caben juntos: lo que la pieza pide ver primero —en un mapa, el lugar que era— o lo primero que quedó mal; y si
+      // todo salió bien, se queda donde está)
       if (!ideas && r.bottom - r.top > z.height - 20) {
-        const malo = caja.querySelector("[data-estado='mal'], [data-estado='cerrada']");
+        const malo = caja.querySelector("[data-ver-primero]") ?? caja.querySelector("[data-estado='mal'], [data-estado='cerrada']");
         if (!malo) return;
         r = lados([malo]);
       }
@@ -1395,9 +1401,9 @@ export function Reproductor({
                   </p>
                 )}
                 {consignaArriba(vista) && (
-                  <p className="ac-pregunta mb-4" data-solo-fijos>
+                  <motion.p key={consignaArriba(vista)} initial={quieto || paso === 0 || !MISMA_PANTALLA.has(vista.formato) ? false : { opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.24 }} className="ac-pregunta mb-4" data-solo-fijos>
                     {consignaArriba(vista)}
-                  </p>
+                  </motion.p>
                 )}
                 {intento.pistas && !devolucion && (
                   <div className="mb-3">

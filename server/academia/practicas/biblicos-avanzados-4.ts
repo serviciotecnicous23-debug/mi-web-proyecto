@@ -251,6 +251,34 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 0,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "tierra-de-la-biblia",
+            lugares: ["jope", "ela", "belen", "jerico", "nebo", "rabat-amon"],
+            ruta: true,
+            preguntas: [
+              { texto: "Cruza la tierra de oeste a este. ¿Qué ciudad está en la llanura costera?", lugar: "jope", explica: "La llanura costera es la tierra baja junto al mar. Allí están Jope y Cesarea.", apoyo: "Tierra baja junto al mar, por donde pasaba la gran ruta de la costa" },
+              { texto: "¿Qué lugar está en la Sefela, entre la costa y los montes?", lugar: "ela", explica: "La Sefela son las colinas bajas entre la costa y los montes. Allí está el valle de Ela.", apoyo: "Colinas bajas entre la costa y los montes" },
+              { texto: "¿Qué ciudad está en la región montañosa central?", lugar: "belen", explica: "En los montes centrales estaban muchas de las ciudades principales, como Jerusalén, Belén y Siquem.", apoyo: "Montes donde estaban muchas de las ciudades principales" },
+              { texto: "¿Qué ciudad está en el valle del Jordán?", lugar: "jerico", explica: "Jericó está en el valle del Jordán, una gran depresión, cerca del mar Muerto.", apoyo: "Jericó en el valle del Jordán, cerca del mar Muerto" },
+            ],
+          },
+          {
+            mapa: "tierra-de-la-biblia",
+            lugares: ["jerusalen", "jerico", "cesarea", "nebo", "ela", "gaza"],
+            preguntas: [
+              { texto: "En la parábola del buen samaritano, ¿de qué ciudad de los montes venía el hombre herido?", lugar: "jerusalen", explica: "Aquel hombre «descendía de Jerusalén a Jericó»: Jerusalén está en los montes.", apoyo: "un hombre descendía de Jerusalén a Jericó", ref: "Lucas 10:30" },
+              { texto: "En la parábola del buen samaritano, ¿a qué ciudad del valle del Jordán iba el hombre herido?", lugar: "jerico", explica: "Bajaba a Jericó, en el valle del Jordán, cerca del mar Muerto: en unos 25 kilómetros el camino baja más de mil metros.", apoyo: "Jericó en el valle del Jordán, cerca del mar Muerto", ref: "Lucas 10:30" },
+              { texto: "¿Cuál de estos lugares está en Transjordania?", lugar: "nebo", explica: "Transjordania son las mesetas al este del Jordán, y allí está el monte Nebo.", apoyo: "Mesetas al este del Jordán, por donde pasaba el camino real" },
+            ],
+          },
+        ],
+      },
       {
         id: "a7",
         objetivo: 1,
@@ -883,6 +911,32 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_4: PracticasMateria = {
                   { texto: "Que confíen en Dios, sin hablar del arrepentimiento que pedía Jeremías.", valor: 1, explica: "Confiar en su promesa es parte; pero Jeremías llamaba al arrepentimiento: volver a Dios." },
                 ],
               },
+            ],
+          },
+        ],
+      },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 1,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "exilio-y-regreso",
+            lugares: ["samaria", "jerusalen", "babilonia", "ninive", "ribla"],
+            preguntas: [
+              { texto: "¿Qué ciudad tomó el rey de Asiria en el 722 antes de Cristo?", lugar: "samaria", explica: "Asiria tomó Samaria, la capital del reino del norte, después de un largo sitio, y llevó cautivo a Israel.", apoyo: "«el rey de Asiria tomó Samaria, y llevó a Israel cautivo a Asiria»", ref: "2 Reyes 17:6" },
+              { texto: "¿En qué ciudad quemó el capitán de Nabucodonosor la casa de Jehová?", lugar: "jerusalen", explica: "Fue en Jerusalén, la capital de Judá, en el 587 o en el 586 antes de Cristo.", apoyo: "quemó la casa de Jehová, y la casa del rey, y todas las casas de Jerusalén", ref: "2 Reyes 25:8-9" },
+              { texto: "¿Adónde fueron llevados cautivos Ezequiel y Daniel?", lugar: "babilonia", explica: "Ezequiel y Daniel hablaron en el exilio, en Babilonia.", apoyo: "Ezequiel y Daniel, en el exilio en Babilonia" },
+            ],
+          },
+          {
+            mapa: "exilio-y-regreso",
+            lugares: ["samaria", "jerusalen", "babilonia", "ninive", "ribla"],
+            preguntas: [
+              { texto: "¿Cuál era la capital de Israel, el reino del norte?", lugar: "samaria", explica: "Israel, al norte, tenía diez tribus y su capital en Samaria.", apoyo: "diez tribus, su capital en Samaria" },
+              { texto: "¿Qué ciudad no cayó cuando Senaquerib invadió Judá, en el 701 antes de Cristo?", lugar: "jerusalen", explica: "Senaquerib, rey de Asiria, invadió Judá en los días de Ezequías, pero Jerusalén no cayó.", apoyo: "Senaquerib, rey de Asiria, invade Judá en los días de Ezequías, pero Jerusalén no cae", ref: "2 Reyes 18:13" },
+              { texto: "¿Adónde llevó Nabucodonosor a los primeros cautivos, entre ellos Daniel?", lugar: "babilonia", explica: "En el 605 antes de Cristo, Nabucodonosor sitió Jerusalén y llevó a Babilonia a los primeros cautivos, entre ellos Daniel.", apoyo: "Nabucodonosor sitia Jerusalén y lleva a Babilonia a los primeros cautivos, entre ellos Daniel", ref: "Daniel 1:1" },
             ],
           },
         ],

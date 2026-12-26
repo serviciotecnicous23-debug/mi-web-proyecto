@@ -1204,6 +1204,35 @@ export const PRACTICAS_N3_EVANGELIOS_HECHOS: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 2,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "de-jerusalen-a-antioquia",
+            lugares: ["jerusalen", "samaria", "damasco", "antioquia", "jope", "tarso"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿En qué ciudad tenía que empezar el testimonio, según Hechos 1:8?", lugar: "jerusalen", explica: "Jesús prometió el poder del Espíritu Santo para ser sus testigos «en Jerusalén, en toda Judea, en Samaria, y hasta lo último de la tierra». Todo empezó en Jerusalén.", apoyo: "para ser sus testigos «en Jerusalén, en toda Judea, en Samaria, y hasta lo último de la tierra»", ref: "Hechos 1:8" },
+              { texto: "¿Dónde predicó Felipe después de la muerte de Esteban?", lugar: "samaria", explica: "La persecución que siguió a la muerte de Esteban esparció a los creyentes, y Felipe predicó en Samaria.", apoyo: "Felipe predicó en Samaria y al etíope", ref: "Hechos 8:4-5" },
+              { texto: "¿Camino a qué ciudad se encontró Saulo con Jesús?", lugar: "damasco", explica: "Saulo, el perseguidor, se encontró con Jesús en el camino a Damasco.", apoyo: "Saulo, el perseguidor, se encontró con Jesús en el camino a Damasco", ref: "Hechos 9:3-5" },
+              { texto: "¿Dónde se llamó cristianos a los discípulos por primera vez?", lugar: "antioquia", explica: "En Antioquía de Siria nació una iglesia de judíos y gentiles, y allí «a los discípulos se les llamó cristianos por primera vez».", apoyo: "allí «a los discípulos se les llamó cristianos por primera vez»", ref: "Hechos 11:26" },
+            ],
+          },
+          {
+            mapa: "de-jerusalen-a-antioquia",
+            lugares: ["jerusalen", "samaria", "antioquia", "damasco", "jope", "tarso"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿En qué ciudad se añadieron como tres mil personas en un solo día?", lugar: "jerusalen", explica: "En Jerusalén, el día de Pentecostés, Pedro predicó a Cristo y se añadieron como tres mil personas.", apoyo: "Ese día se añadieron como tres mil personas", ref: "Hechos 2:41" },
+              { texto: "En el plan de Hechos 1:8, ¿qué región viene después de Judea?", lugar: "samaria", explica: "El plan es «en Jerusalén, en toda Judea, en Samaria, y hasta lo último de la tierra». Judea y Samaria ocupan los capítulos 8 al 12.", apoyo: "Judea y Samaria (8 al 12)", ref: "Hechos 1:8" },
+              { texto: "¿Qué iglesia, de judíos y gentiles, sería la base de las misiones?", lugar: "antioquia", explica: "En Antioquía de Siria nació una iglesia de judíos y gentiles. Bernabé y Saulo la enseñaron un año entero, y sería la base de las misiones.", apoyo: "Esa iglesia sería la base de las misiones", ref: "Hechos 11:26" },
+            ],
+          },
+        ],
+      },
       {
         id: "a7",
         objetivo: 0,
@@ -1473,6 +1502,36 @@ export const PRACTICAS_N3_EVANGELIOS_HECHOS: PracticasMateria = {
               { texto: "El libro queda abierto porque la misión sigue.", verdad: true, explica: "Cada generación de la iglesia escribe el capítulo siguiente.", apoyo: "el libro queda abierto, porque la misión sigue" },
               { texto: "Con la llegada de Pablo a Roma, la misión de la iglesia terminó.", verdad: false, explica: "La misión sigue: cada generación de la iglesia escribe el capítulo siguiente.", apoyo: "Cada generación de la iglesia escribe el capítulo siguiente" },
               { texto: "Pablo llegó a Roma libre, después de ganar sus juicios.", verdad: false, explica: "Llegó preso, después de los juicios ante Félix, Festo y Agripa, y con un naufragio en Malta.", apoyo: "preso, después de los juicios ante Félix, Festo y Agripa" },
+            ],
+          },
+        ],
+      },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 0,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "viajes-de-pablo",
+            lugares: ["antioquia", "mileto", "cesarea", "roma", "filipos", "malta"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿De qué ciudad salió Pablo con Bernabé en el primer viaje?", lugar: "antioquia", explica: "En el primer viaje, Pablo y Bernabé salieron de Antioquía de Siria hacia Chipre y las ciudades de Galacia.", apoyo: "con Bernabé, desde Antioquía a Chipre y a las ciudades de Galacia", ref: "Hechos 13:2-4" },
+              { texto: "¿Dónde se despidió Pablo de los ancianos de Éfeso?", lugar: "mileto", explica: "Al final del tercer viaje, Pablo se despidió en Mileto de los ancianos de la iglesia de Éfeso.", apoyo: "la despedida de los ancianos en Mileto", ref: "Hechos 20:17" },
+              { texto: "¿Dónde pasó Pablo dos años preso, hasta que apeló al César?", lugar: "cesarea", explica: "Pablo pasó dos años preso en Cesarea. Compareció ante Félix y Festo y, como ciudadano romano, apeló al César.", apoyo: "Dos años preso en Cesarea: comparece ante Félix y Festo, apela al César como ciudadano romano y habla ante Agripa", ref: "Hechos 25:11-12" },
+              { texto: "¿En qué ciudad termina el libro de Hechos?", lugar: "roma", explica: "Hechos termina con Pablo preso en una casa alquilada en Roma, anunciando el reino de Dios «abiertamente y sin impedimento».", apoyo: "Hechos termina con Pablo preso en una casa alquilada en Roma", ref: "Hechos 28:30-31" },
+            ],
+          },
+          {
+            mapa: "viajes-de-pablo",
+            lugares: ["jerusalen", "filipos", "efeso", "malta", "antioquia", "corinto"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿Dónde se reunieron los apóstoles para resolver si los gentiles debían guardar la ley?", lugar: "jerusalen", explica: "Hacia el año 49, los apóstoles y los ancianos se reunieron en Jerusalén y afirmaron que judíos y gentiles se salvan por la gracia del Señor Jesús.", apoyo: "Los apóstoles y los ancianos se reunieron en Jerusalén", ref: "Hechos 15:11" },
+              { texto: "¿En qué ciudad preguntó el carcelero qué debía hacer para ser salvo?", lugar: "filipos", explica: "Fue en Filipos, en el segundo viaje. La respuesta fue: «Cree en el Señor Jesucristo, y serás salvo, tú y tu casa».", apoyo: "En Filipos, el carcelero preguntó qué debía hacer para ser salvo", ref: "Hechos 16:31" },
+              { texto: "¿En qué ciudad pasó Pablo casi tres años de su tercer viaje?", lugar: "efeso", explica: "En el tercer viaje, Pablo pasó casi tres años en Éfeso.", apoyo: "casi tres años en Éfeso", ref: "Hechos 20:31" },
+              { texto: "¿En qué isla pasó Pablo tres meses después del naufragio?", lugar: "malta", explica: "En el viaje a Roma, después de la tormenta y el naufragio, pasaron tres meses en la isla de Malta antes de seguir.", apoyo: "tormenta y naufragio; pasan tres meses en la isla de Malta antes de seguir", ref: "Hechos 28:1-11" },
             ],
           },
         ],

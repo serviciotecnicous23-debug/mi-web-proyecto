@@ -1,12 +1,11 @@
-// Las piezas que estrenan los niveles siguientes (el motor ya las tiene listas): la línea del tiempo, el mapa de
-// ideas, el mapa bíblico, marcar en el pasaje, el escenario ministerial y el caso de estudio.
+// Las piezas de más pasos (el motor las tiene todas listas): la línea del tiempo, el mapa de
+// ideas, marcar en el pasaje, el escenario ministerial y el caso de estudio. (El mapa bíblico: en-el-mapa.tsx.)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { BookOpen, Link2, MapPin } from "lucide-react";
+import { BookOpen, Link2 } from "lucide-react";
 import type { RespuestaPractica } from "@shared/practicas";
 import { Avance } from "./partes";
 import { Escribir, Opciones, Ordena, type PropsPieza, type VistaPieza } from "./piezas";
-
 
 // ---------------------------------------------------------------- línea del tiempo
 
@@ -164,38 +163,6 @@ export function MapaIdeas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
           {abierto != null && !bloqueado && opciones(abierto)}
         </>
       )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- mapa bíblico
-
-export function Mapa({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"mapa">>) {
-  const [punto, setPunto] = useState<{ x: number; y: number } | null>(null);
-  const caja = useRef<HTMLDivElement>(null);
-  useEffect(() => setPunto(null), [vista.lugar, vista.paso]);
-  const tocar = (e: React.PointerEvent) => {
-    if (bloqueado || !caja.current) return;
-    const r = caja.current.getBoundingClientRect();
-    const p = { x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 10, y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 10 };
-    setPunto(p);
-    alCambiar({ pieza: "mapa", ...p });
-  };
-  return (
-    <div data-testid="pieza-mapa">
-      <p className="text-lg font-bold mb-2 flex items-center gap-2"><MapPin className="w-5 h-5 text-ac-pri-texto" /> <span data-fijo>Toca:</span> {vista.lugar}</p>
-      <p className="text-xs text-ac-texto-2 mb-2" data-fijo>Lugar {vista.paso + 1} de {vista.pasos}</p>
-      <div ref={caja} onPointerUp={tocar} className="relative w-full rounded-3xl border-2 border-ac-borde overflow-hidden touch-manipulation cursor-crosshair">
-        <img src={vista.imagen} alt={vista.alt} className="w-full h-auto block select-none pointer-events-none" draggable={false} />
-        {punto && (
-          <span className={`absolute -translate-x-1/2 -translate-y-full ${correccion ? (correccion.bien ? "text-ac-bien-t" : "text-ac-mal-t") : "text-ac-pri-texto"}`} style={{ left: `${punto.x}%`, top: `${punto.y}%` }} aria-hidden>
-            <MapPin className="w-8 h-8 drop-shadow" fill="currentColor" fillOpacity={0.25} />
-          </span>
-        )}
-        {correccion && (
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-4 border-ac-bien-b bg-ac-bien-f" style={{ left: `${correccion.x}%`, top: `${correccion.y}%` }} aria-label={`${vista.lugar} está aquí`} />
-        )}
-      </div>
     </div>
   );
 }
