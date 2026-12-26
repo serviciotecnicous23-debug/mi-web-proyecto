@@ -8,7 +8,7 @@ import { Dices } from "lucide-react";
 import { CATEGORIAS_GENERALA, EXPLICA_CAT_GENERALA, GENERALA, NOMBRE_CAT_GENERALA, type CatGenerala, type GeneralaVista, type JugadaGenerala } from "@shared/mesa/generala";
 import { mesaSonido } from "./mesa-sonido";
 import { Dado } from "./Dado";
-import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
+import { Cara, Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
 
 const nombreCorto = (n: string) => n.replace(/\s*🤖\s*$/u, "");
 
@@ -166,7 +166,7 @@ export function GeneralaUI({ vista: v, nombres, bots, jugar, recibidaEn }: Props
                 type="button"
                 onClick={() => void tirar()}
                 disabled={ocupado}
-                className="flex items-center gap-2 rounded-full border-b-4 border-[#6a3a1c] bg-gradient-to-b from-[#c98b4e] to-[#8a5428] px-6 py-2.5 font-serif text-lg font-black text-white shadow-lg transition active:translate-y-0.5 active:border-b-2 disabled:opacity-60"
+                className="mesa-boton"
                 data-testid="generala-tirar"
               >
                 <span key={sacude} className="mesa-sacude inline-flex">
@@ -179,16 +179,14 @@ export function GeneralaUI({ vista: v, nombres, bots, jugar, recibidaEn }: Props
         </section>
 
         {/* la planilla */}
-        <section className="mesa-papel overflow-x-auto rounded-2xl border border-amber-300/70 p-2 shadow-inner" aria-label="La planilla">
+        <section className="mesa-papel overflow-x-auto mesa-hoja rounded-3xl p-2" aria-label="La planilla">
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr>
                 <th className="px-1 py-1 text-left font-serif text-[13px] text-[#3a2616]">Planilla</th>
                 {nombres.map((n, a) => (
                   <th key={a} className={`px-0.5 py-1 text-center ${a === v.turno && v.fase === "jugando" ? "rounded-t-lg bg-amber-200/80" : ""}`} title={n}>
-                    <span className="mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black text-white" style={{ background: colorDe(a) }}>
-                      {nombreCorto(n).charAt(0)}
-                    </span>
+                    <Cara nombre={n} n={a} tam={28} className="mx-auto" />
                   </th>
                 ))}
               </tr>

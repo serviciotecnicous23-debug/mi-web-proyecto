@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MEMORIA, PAREJAS, type JugadaMemoria, type MemoriaVista } from "@shared/mesa/memoria";
 import { DorsoCarta } from "./Carta";
-import { DefsFiguras, Figura } from "./figuras";
+import { Figura } from "./pintado";
 import { mesaSonido } from "./mesa-sonido";
 import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
 
@@ -84,7 +84,6 @@ export function MemoriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
 
   return (
     <div className="mesa-raiz space-y-3" data-testid="mesa-memoria">
-      <DefsFiguras />
       <Confeti disparo={confeti} />
       {sello && <Sello llave={sello.n} texto={sello.texto} sub={sello.sub} color={sello.color} />}
       {/* los jugadores: en el teléfono, en una sola fila que se desliza de lado (así la mesa queda a la vista) */}

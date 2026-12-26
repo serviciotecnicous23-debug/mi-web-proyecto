@@ -14,7 +14,6 @@ import {
   type LoteriaVista,
 } from "@shared/mesa/loteria";
 import { CartaLoteria, DorsoCarta, Frijol } from "./Carta";
-import { DefsFiguras } from "./figuras";
 import { mesaSonido } from "./mesa-sonido";
 import { idiomaActual, t as tr } from "@/idioma/contexto";
 import {
@@ -32,7 +31,7 @@ import {
   useEventosNuevos,
   useMusicaDeJuego,
   useSonidoMesa,
-  type PropsMesa, useGolpeFinal } from "./vida";
+  type PropsMesa, useGolpeFinal, sinRobot } from "./vida";
 
 const CLAVE_VOZ = "jer-loteria-voz";
 function leerVoz() {
@@ -205,7 +204,6 @@ export function LoteriaUI({
 
   return (
     <div className="mesa-raiz space-y-3" data-testid="mesa-loteria">
-      <DefsFiguras />
       <Confeti disparo={confeti} />
       {sello && (
         <Sello
@@ -219,7 +217,7 @@ export function LoteriaUI({
       {/* en el teléfono, al bajar a la tabla: la carta que se cantó queda a la vista arriba (alto cero: no mueve nada) */}
       <div className="sticky top-0 z-30 h-0 md:hidden" aria-hidden={cantorVisible}>
         {!cantorVisible && actual && v.actual != null && (
-          <div className="mesa-pop absolute inset-x-0 top-0 flex items-center gap-2 rounded-xl border border-amber-300/70 bg-[#f6ead2]/95 px-2 py-1.5 shadow-lg backdrop-blur-sm" data-testid="loteria-barrita">
+          <div className="mesa-pop absolute inset-x-0 top-0 flex items-center gap-2 rounded-xl bg-[#f6ead2]/95 px-2 py-1.5 shadow-lg backdrop-blur-sm" data-testid="loteria-barrita">
             <div className="h-[3.1rem] w-[2.3rem] shrink-0">
               <CartaLoteria i={v.actual} tam="sm" />
             </div>
@@ -279,7 +277,7 @@ export function LoteriaUI({
           {/* el cantor */}
           <section
             ref={cantorRef}
-            className="mesa-papel relative overflow-hidden rounded-2xl border border-amber-300/70 p-3 shadow-inner"
+            className="mesa-papel relative overflow-hidden mesa-hoja rounded-3xl p-3"
             aria-live="polite"
             data-testid="loteria-cantor"
           >
@@ -365,9 +363,9 @@ export function LoteriaUI({
             >
               {/* (dos frases enteras, para que cada lengua la diga a su manera) */}
               {cuidado.length === 1 ? (
-                <>¡Cuidado! A {nombres[cuidado[0].a]} le falta una.</>
+                <>¡Cuidado! A {sinRobot(nombres[cuidado[0].a] ?? "")} le falta una.</>
               ) : (
-                <>¡Cuidado! A {cuidado.map((j) => nombres[j.a]).join(" y ")} les falta una.</>
+                <>¡Cuidado! A {cuidado.map((j) => sinRobot(nombres[j.a] ?? "")).join(" y ")} les falta una.</>
               )}
             </p>
           )}
@@ -431,7 +429,7 @@ export function LoteriaUI({
                     className="mb-1 truncate text-[11px] font-black"
                     style={{ color: colorDe(j.a) }}
                   >
-                    {nombres[j.a]} ·{" "}
+                    {sinRobot(nombres[j.a] ?? "")} ·{" "}
                     {j.gano
                       ? "¡Lotería!"
                       : j.faltan === 1

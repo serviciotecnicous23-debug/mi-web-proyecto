@@ -156,3 +156,29 @@ html:has(.mi-barra) .back-to-top{display:none}
 .mi-historial small{display:block;margin-top:1px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 @media (min-width:1024px){.mi-historial>li{align-items:center}.mi-historial>li>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;align-items:baseline}.mi-historial p[data-motivo]{grid-row:2}.mi-historial small{margin:0}}
 @media (prefers-reduced-motion:reduce){.mi-barra{animation:none}}
+
+/* ---- cómo llegó (26-dic-2026, origen-persona.tsx): la etiqueta pequeña de la lista y lo que se elige al anotarlo */
+.mg-chip{display:inline-flex;min-width:0;max-width:100%;align-items:center;gap:4px;border-radius:99px;background:color-mix(in oklab,#0d6b61 12%,var(--ac-sup));padding:1px 8px 1px 6px;font:650 11.5px/17px var(--font-ac-ui);color:#0b5c53}
+.mg-chip>svg{width:12px;height:12px;flex-shrink:0}
+.mg-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-chip[data-auto]{background:color-mix(in oklab,#3b5f88 12%,var(--ac-sup));color:#2f4f75}
+.dark .mg-chip{background:#15393a;color:#8fe3d6}
+.dark .mg-chip[data-auto]{background:#243246;color:#a9c8ec}
+.pa-pie>.mg-chip{max-width:min(100%,200px)}
+.mi-persona .mg-chip{margin:4px 6px 0 0;vertical-align:top}
+.mg-categorias{display:flex;flex-wrap:wrap;gap:6px}
+.mg-cat{display:inline-flex;height:36px;align-items:center;gap:5px;border-radius:99px;background:var(--ac-sup);padding:0 13px;font:650 13.5px/1 var(--font-ac-ui);color:var(--ac-texto);box-shadow:0 1px 2px #2b1a4024;-webkit-tap-highlight-color:transparent}
+.mg-cat>svg{width:15px;height:15px}
+.mg-cat[aria-checked='true']{background:var(--ac-pri);color:#fff;box-shadow:none}
+.mg-campo{height:44px!important;border:0!important;border-radius:12px!important;background:var(--ac-sup)!important;font-size:16px!important;box-shadow:0 1px 2px #2b1a4024}
+.dark .mg-campo{background:color-mix(in oklab,var(--ac-sup-2) 70%,#fff 7%)!important}
+.mg-etiqueta{margin-top:3px;font:650 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.mg-etiqueta>small{font-weight:500;color:var(--ac-tenue)}
+.mg-detalle{font:500 13.5px/18px var(--font-ac-ui);overflow-wrap:anywhere;color:var(--ac-texto)}
+.mg-nota{display:flex;align-items:flex-start;gap:6px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.mg-nota>svg{width:14px;height:14px;flex-shrink:0;margin-top:1.5px}
+.ps-bloque>b.mg-vacio{font-weight:550;color:var(--ac-texto-2)}
+.mg-quitar{display:inline-flex;height:36px;align-items:center;justify-self:start;gap:6px;border-radius:10px;padding:0 6px;font:650 13px/1 var(--font-ac-ui);color:#b42318}
+.dark .mg-quitar{color:#ff9b8f}
+.mg-quitar>svg{width:15px;height:15px}
+:is(.mg-cat,.mg-quitar):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}

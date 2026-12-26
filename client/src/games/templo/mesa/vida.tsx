@@ -3,10 +3,11 @@
  * computadora con 🤖), el reloj del turno como un anillo que se vacía, el confeti al ganar, el sello grande
  * («¡Lotería!», «¡Basta!»), el botón del sonido y la manera de animar solo lo nuevo que pasó.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { mesaSonido, oirSonidoMesa, ponerSonidoMesa, sonidoMesaApagado } from "./mesa-sonido";
 import "./mesa.css";
+import { NOMBRES_BOT } from "@shared/mesa";
 
 /** Un color por asiento (se ven bien sobre papel y sobre el paño). */
 export const COLORES_ASIENTO = ["#d9483a", "#2f7fd0", "#2e9e5b", "#e0a21a", "#8a54b8", "#e06aa0", "#1fa3a3", "#7a5230", "#5b6bd6", "#c4632a", "#4d8f2a", "#9a3a5a"];
@@ -113,24 +114,54 @@ export function RelojAnillo({ ms, total, tam = 34, children }: { ms: number; tot
   );
 }
 
-/** Una persona sentada a la mesa: su inicial y su color, el 🤖 si es compañero de la computadora, y si es su turno. */
+/** El nombre sin el 🤖 que trae el compañero de la computadora. */
+export const sinRobot = (s: string) => s.replace(/\s*🤖\s*$/u, "");
+/** Lo mismo dentro de una frase («¡Gana Natán 🤖!»). */
+export const sinRobots = (s: string) => s.replace(/\s*🤖/gu, "");
+
+/**
+ * La cara de quien juega, pintada (docs/arte-de-los-juegos.md): el retrato del compañero de la computadora (en el orden de
+ * NOMBRES_BOT) o, para cada persona, un animalito de la Biblia según su asiento. El aro es el color de su asiento.
+ */
+/** En una sala, cada quien conserva su animal aunque los asientos se sorteen (el orden de la sala es el mismo para todos). */
+const fijas = new Map<string, number>();
+export function fijarCaras(nombres: string[]) {
+  fijas.clear();
+  nombres.forEach((x, i) => fijas.set(sinRobot(x), i));
+}
+export function caraDe(nombre: string, n: number): string {
+  const bot = nombre.includes("🤖") ? NOMBRES_BOT.findIndex((b) => nombre.startsWith(b)) : -1;
+  return `/arte-juegos/v1/${bot >= 0 ? `bot${bot}` : `animal${(((fijas.get(sinRobot(nombre)) ?? n) % 12) + 12) % 12}`}.webp`;
+}
+export function Cara({ nombre, n, tam = 40, color, className = "" }: { nombre: string; n: number; tam?: number; color?: string; className?: string }) {
+  return <img src={caraDe(nombre, n)} alt="" width={tam} height={tam} draggable={false} className={`mesa-cara ${className}`} style={{ width: tam, height: tam, ["--c" as string]: color ?? colorDe(n) }} />;
+}
+
+/** La placa de quien juega: su cara, su nombre, si le toca y lo que lleva (ajedrez, damas, cuatro y tres en raya). */
+export function Placa({ nombre, n, bot, activo, yo, detalle, children }: { nombre: string; n: number; bot?: boolean; activo?: boolean; yo?: boolean; detalle?: string; children?: React.ReactNode }) {
+  return (
+    <div className="mesa-placa" data-juega={activo || undefined} data-testid={`mesa-asiento-${n}`}>
+      <Cara nombre={nombre} n={n} tam={42} />
+      <span className="min-w-0 flex-1">
+        <b className="block truncate" translate="no">{sinRobot(nombre)}</b>
+        <small className="block truncate">{activo ? yo ? <>Te toca</> : bot ? <>Pensando…</> : <>Su turno</> : detalle}</small>
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/** Una persona sentada a la mesa: su cara y su color, y si es su turno. */
 export function Asiento({ nombre, a, bot, activo, yo, extra, tam = 34 }: { nombre: string; a: number; bot?: boolean; activo?: boolean; yo?: boolean; extra?: React.ReactNode; tam?: number }) {
-  const limpio = nombre.replace(/\s*🤖\s*$/u, "");
-  const inicial = limpio.trim().charAt(0).toUpperCase() || "?";
+  const limpio = sinRobot(nombre);
   return (
     <div className={`flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 transition ${activo ? "bg-amber-200/90 shadow ring-2 ring-amber-400 dark:bg-amber-700/60" : "bg-white/70 dark:bg-stone-800/70"}`} data-testid={`mesa-asiento-${a}`}>
-      <span className={`relative flex shrink-0 items-center justify-center rounded-full font-black text-white shadow-inner ${activo ? "mesa-late" : ""}`} style={{ width: tam, height: tam, background: `radial-gradient(circle at 35% 30%, ${colorDe(a)}cc, ${colorDe(a)})`, fontSize: tam * 0.42 }}>
-        {inicial}
-        {bot && (
-          <span className="absolute -bottom-1 -right-1 rounded-full bg-white px-[2px] text-[11px] leading-none shadow" aria-label="compañero de la computadora">
-            🤖
-          </span>
-        )}
-      </span>
+      <Cara nombre={nombre} n={a} tam={tam} className={activo ? "mesa-late" : ""} />
+      {bot && <span className="sr-only">compañero de la computadora</span>}
       <span className="min-w-0">
         <span className={`block truncate text-[12px] font-bold leading-tight ${yo ? "text-amber-900 dark:text-amber-200" : "text-stone-800 dark:text-stone-100"}`}>
           {limpio}
-          {yo ? " (tú)" : ""}
+          {yo && limpio !== "Tú" ? " (tú)" : ""}
         </span>
         {extra != null && <span className="block truncate text-[11px] leading-tight text-stone-600 dark:text-stone-300">{extra}</span>}
       </span>
@@ -142,10 +173,10 @@ export function Asiento({ nombre, a, bot, activo, yo, extra, tam = 34 }: { nombr
 export function Sello({ texto, sub, color = "#d9483a", llave }: { texto: string; sub?: string; color?: string; llave: number | string }) {
   return (
     <div key={llave} className="mesa-sello text-center" role="status" aria-live="assertive">
-      <div className="whitespace-nowrap rounded-2xl border-[5px] px-5 py-2 font-serif text-4xl font-black tracking-wide shadow-2xl sm:text-5xl" style={{ color, borderColor: color, background: "rgba(255,250,235,.93)", textShadow: "0 2px 0 rgba(0,0,0,.12)" }}>
-        {texto}
+      <div className="mesa-sello-placa font-serif" style={{ "--c": color } as CSSProperties}>
+        {sinRobots(texto)}
       </div>
-      {sub && <div className="mt-1 rounded-full bg-black/65 px-3 py-1 text-sm font-bold text-white">{sub}</div>}
+      {sub && <div className="mt-2 rounded-full bg-black/75 px-4 py-1.5 text-[15px] font-bold text-white">{sinRobots(sub)}</div>}
     </div>
   );
 }
@@ -276,7 +307,7 @@ export function AvisoMesa({ texto }: { texto: string | null }) {
 }
 
 /** Pone los nombres en el título del final («¡Lotería de @2!» → «¡Lotería de Ana!»). */
-export const conNombres = (titulo: string, nombres: string[]) => titulo.replace(/@(\d+)/g, (_, i) => nombres[Number(i)] ?? "alguien");
+export const conNombres = (titulo: string, nombres: string[]) => titulo.replace(/@(\d+)/g, (_, i) => sinRobot(nombres[Number(i)] ?? "alguien"));
 
 /**
  * Al terminar la partida, la banda sonora da su golpe final («victoria» o «derrota»): una vez, solo si se estaba

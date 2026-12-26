@@ -29,7 +29,7 @@ import { memoria, PAREJAS } from "@shared/mesa/memoria";
 import { basta, ponerListaBasta } from "@shared/mesa/basta";
 import { dibuja } from "@shared/mesa/dibuja";
 import { CARTAS_LOTERIA } from "@shared/mesa/loteria-cartas";
-import { DefsFiguras, Figura, IDS_FIGURAS } from "./figuras";
+import { Figura } from "./pintado";
 import { CartaLoteria } from "./Carta";
 import { conNombres, type PropsMesa } from "./vida";
 import { UI_MESAS, type JuegoMesaId } from "./mesas";
@@ -275,8 +275,7 @@ function Galeria() {
   if (q.get("grande")) {
     return (
       <div className="grid grid-cols-4 gap-2">
-        <DefsFiguras />
-        {IDS_FIGURAS.slice(desde, desde + 8).map((id) => (
+        {CARTAS_LOTERIA.map((c) => c.id).slice(desde, desde + 8).map((id) => (
           <figure key={id} className="text-center text-xs">
             <Figura
               id={id}
@@ -290,7 +289,6 @@ function Galeria() {
   }
   return (
     <div className="space-y-4">
-      <DefsFiguras />
       <h2 className="font-serif text-xl font-bold">
         Las 54 cartas de la lotería
       </h2>
@@ -302,10 +300,10 @@ function Galeria() {
         ))}
       </div>
       <h2 className="font-serif text-xl font-bold">
-        Todas las figuras ({IDS_FIGURAS.length})
+        Todas las figuras ({CARTAS_LOTERIA.map((c) => c.id).length})
       </h2>
       <div className="grid grid-cols-6 gap-2 sm:grid-cols-10">
-        {IDS_FIGURAS.map((id) => (
+        {CARTAS_LOTERIA.map((c) => c.id).map((id) => (
           <figure key={id} className="text-center text-[10px]">
             <Figura id={id} className="aspect-square w-full rounded border" />
             <figcaption>{id}</figcaption>
@@ -314,7 +312,7 @@ function Galeria() {
       </div>
       <p className="text-xs">
         Parejas de la memoria sin dibujo propio:{" "}
-        {PAREJAS.filter((p) => !IDS_FIGURAS.includes(p.figura))
+        {PAREJAS.filter((p) => !CARTAS_LOTERIA.map((c) => c.id).includes(p.figura))
           .map((p) => p.id)
           .join(", ") || "ninguna"}
       </p>

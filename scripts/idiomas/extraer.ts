@@ -26,8 +26,8 @@ const SOLO_ADMIN = [
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
-  // el inicio del panel general y las visitas que cuenta la web
-  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|miembros|historial|textos-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
+  // el inicio del panel general, las visitas que cuenta la web y cómo llegó cada persona
+  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|miembros|miembros-origen|de-donde-viene|historial|textos-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.

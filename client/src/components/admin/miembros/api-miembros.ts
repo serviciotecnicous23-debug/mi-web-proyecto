@@ -39,6 +39,17 @@ export function useNotasDe(id: number) {
   };
 }
 
+export type OrigenNuevo = { categoria: string; porMedioDe: number | null; porMedioTexto: string | null; detalle: string | null };
+/** Anotar o quitar cómo llegó una persona (shared/miembros-origen.ts). */
+export function useOrigenDe(id: number) {
+  const cliente = useQueryClient();
+  const refrescar = () => cliente.invalidateQueries({ queryKey: [...CLAVE, "resumen"] });
+  return {
+    guardar: useMutation<unknown, Error, OrigenNuevo>({ mutationFn: (o) => pedir("PUT", `${BASE}/${id}/origen`, o), onSuccess: refrescar }),
+    quitar: useMutation<unknown, Error, void>({ mutationFn: () => pedir("DELETE", `${BASE}/${id}/origen`), onSuccess: refrescar }),
+  };
+}
+
 /** Descarga la lista de esas personas en un libro de Excel, en el orden en que van. */
 export const descargarExcel = async (ids: readonly number[]) => guardarArchivo(await pedir("POST", `${BASE}/excel`, { ids }), "miembros.xlsx");
 

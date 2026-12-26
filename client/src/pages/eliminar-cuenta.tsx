@@ -19,7 +19,7 @@ const SE_BORRA: Array<[que: string, detalle: string]> = [
   ["Tus conversaciones", "Los mensajes privados, las amistades y los avisos."],
   ["Tu academia", "La matrícula, el avance, las prácticas, los exámenes, los certificados de la academia y el carné."],
   ["Tu estudio personal", "Las notas, los resaltados, los planes y lo leído en la Biblia."],
-  ["Tu lugar en el ministerio", "La ficha ministerial, tu iglesia y lo que pediste."],
+  ["Tu lugar en el ministerio", "La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste."],
   ["Tus juegos", "La partida, la casa y los puntos."],
 ];
 

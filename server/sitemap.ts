@@ -33,6 +33,8 @@ const FIJAS: Pagina[] = [
   { loc: "/calendario", prioridad: "0.6", frecuencia: "weekly" },
   { loc: "/sermones", prioridad: "0.6", frecuencia: "weekly" },
   { loc: "/juegos", prioridad: "0.6", frecuencia: "monthly" },
+  { loc: "/juegos/mesa", prioridad: "0.6", frecuencia: "monthly" },
+  { loc: "/juegos/quien-es-sabio", prioridad: "0.6", frecuencia: "monthly" },
   { loc: "/privacidad", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/terminos", prioridad: "0.3", frecuencia: "yearly" },
   { loc: "/eliminar-cuenta", prioridad: "0.3", frecuencia: "yearly" },

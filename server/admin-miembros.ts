@@ -4,7 +4,8 @@
  * - GET  /api/admin/miembros/:id/seguimiento  de una: los días en que vino y sus notas (también las de la academia);
  * - POST /api/admin/miembros/:id/notas        anotar algo, con un día para volver a hablarle si se quiere;
  * - POST /api/admin/miembros/notas/:notaId/hecho y DELETE /api/admin/miembros/notas/:notaId;
- * - POST /api/admin/miembros/excel            la lista elegida, en un libro de Excel.
+ * - POST /api/admin/miembros/excel            la lista elegida, en un libro de Excel;
+ * - PUT y DELETE /api/admin/miembros/:id/origen  cómo llegó (26-dic: amigo, invitado, por medio de quién…; shared/miembros-origen.ts).
  *
  * «La última vez» sale de tres sitios: la sesión (cada visita la renueva por 30 días), las visitas anotadas
  * (server/visitas.ts) y lo último que hizo en la web. Todo esto es solo para la Administración, y lo que cambia algo queda
@@ -20,7 +21,9 @@ import { rolAcademia } from "@shared/academia-permisos";
 import { LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, type TipoSeguimiento } from "@shared/academia-perfil";
 import { masDias } from "@shared/admin-resumen";
 import { withAccents } from "@shared/labels";
+import { leerLlegada } from "@shared/de-donde-viene";
 import { DIAS_CALENDARIO, estadoDe, type NotaMiembro, type ResumenMiembros, type SeguimientoMiembro } from "@shared/miembros";
+import { leerOrigen, origenDeLlegada, textoCategoria, type OrigenMiembro } from "@shared/miembros-origen";
 import { ROLES, administraWeb, type RolId } from "@shared/roles";
 import { diaDeLaSede } from "@shared/visitas";
 
@@ -36,6 +39,18 @@ CREATE TABLE IF NOT EXISTS "miembros_notas" (
   "created_at" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS "miembros_notas_persona" ON "miembros_notas" ("user_id", "created_at" DESC);
+CREATE TABLE IF NOT EXISTS "miembros_origen" (
+  "user_id" integer PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE,
+  "categoria" text NOT NULL,
+  "por_medio_de" integer REFERENCES "users"("id") ON DELETE SET NULL,
+  "por_medio_texto" text,
+  "detalle" text,
+  "automatico" boolean NOT NULL DEFAULT false,
+  "fuente" text,
+  "autor_id" integer REFERENCES "users"("id") ON DELETE SET NULL,
+  "updated_at" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "miembros_origen_por_medio" ON "miembros_origen" ("por_medio_de");
 `;
 
 const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
@@ -54,13 +69,57 @@ export async function ultimasVeces(solo?: number): Promise<Map<number, string>> 
   return new Map(rows.map((r: any) => [Number(r.u), isoDe(r.t)]));
 }
 
+/** Cómo llegó cada persona (o una), con el nombre de la cuenta por medio de la cual vino. */
+export async function origenes(solo?: number): Promise<Map<number, OrigenMiembro>> {
+  const { rows } = await pool.query(
+    `SELECT o.user_id, o.categoria, o.por_medio_de, o.por_medio_texto, o.detalle, o.automatico, o.fuente, ${SEGUNDOS("o.updated_at")} AS t,
+            CASE WHEN p.id IS NULL THEN NULL WHEN p.username ~ '${PATRON_CUENTA_ELIMINADA}' THEN 'Cuenta eliminada' ELSE COALESCE(NULLIF(p.display_name, ''), p.username) END AS nombre
+       FROM miembros_origen o LEFT JOIN users p ON p.id = o.por_medio_de${solo ? " WHERE o.user_id = $1" : ""}`,
+    solo ? [solo] : [],
+  );
+  return new Map(
+    (rows as any[]).map((r) => [
+      Number(r.user_id),
+      {
+        categoria: String(r.categoria), porMedioDe: r.por_medio_de == null ? null : Number(r.por_medio_de), porMedio: r.nombre ?? r.por_medio_texto ?? null,
+        detalle: r.detalle ?? null, automatico: !!r.automatico, fuente: r.fuente ?? null, fecha: isoDe(r.t),
+      },
+    ]),
+  );
+}
+
 async function resumenDeTodos(): Promise<ResumenMiembros> {
   const ultimas = await ultimasVeces();
   const { rows } = await pool.query(`SELECT user_id, count(*)::int AS notas, min(hablarle) FILTER (WHERE hecho_at IS NULL) AS hablarle FROM miembros_notas GROUP BY user_id`);
+  const llegaron = await origenes();
   const todos: ResumenMiembros = {};
   for (const [id, ultima] of ultimas) todos[id] = { ultima, notas: 0, hablarle: null };
   for (const r of rows as any[]) todos[Number(r.user_id)] = { ultima: ultimas.get(Number(r.user_id)) ?? null, notas: Number(r.notas), hablarle: r.hablarle ?? null };
+  for (const [id, origen] of llegaron) todos[id] = { ...(todos[id] ?? { ultima: null, notas: 0, hablarle: null }), origen };
   return todos;
+}
+
+/**
+ * Al crear una cuenta: si la persona llegó con el enlace para invitar de un miembro (server/comunidad.ts), como «Invitado»
+ * por medio de esa persona; si no, si llegó desde un anuncio o una red social (lo que mandó el navegador, ya revisado aquí).
+ * Se anota sola y nunca pisa lo que ya estaba.
+ */
+export async function anotarLlegada(userId: number, cuerpo: unknown, invitadaPor: number | null = null): Promise<void> {
+  const llegada = leerLlegada(cuerpo);
+  if (invitadaPor) {
+    const detalle = ["Con su enlace para invitar", llegada ? origenDeLlegada(llegada).detalle : ""].filter(Boolean).join(" · ");
+    await pool.query(
+      `INSERT INTO miembros_origen (user_id, categoria, por_medio_de, detalle, automatico, fuente) VALUES ($1, 'invitado', $2, $3, true, 'invitacion') ON CONFLICT (user_id) DO NOTHING`,
+      [userId, invitadaPor, detalle],
+    );
+    return;
+  }
+  if (!llegada) return;
+  const { categoria, detalle, fuente } = origenDeLlegada(llegada);
+  await pool.query(
+    `INSERT INTO miembros_origen (user_id, categoria, detalle, automatico, fuente) VALUES ($1, $2, $3, true, $4) ON CONFLICT (user_id) DO NOTHING`,
+    [userId, categoria, detalle, fuente],
+  );
 }
 
 async function seguimientoDe(id: number, veAcademia: boolean): Promise<SeguimientoMiembro> {
@@ -110,6 +169,7 @@ async function libroDeMiembros(ids: number[]): Promise<Buffer> {
     [ids],
   );
   const ultimas = await ultimasVeces();
+  const llegaron = await origenes();
   const lugar = new Map(ids.map((id, i) => [id, i]));
   const COMO = { activa: "Activa", revision: "En revisión", desactivada: "Desactivada" } as const;
   return crearExcel([{
@@ -117,6 +177,7 @@ async function libroDeMiembros(ids: number[]): Promise<Buffer> {
     columnas: [
       { titulo: "Nombre", ancho: 30 }, { titulo: "Usuario", ancho: 20 }, { titulo: "Correo", ancho: 32 }, { titulo: "Teléfono", ancho: 20 }, { titulo: "País", ancho: 18 }, { titulo: "Rol", ancho: 26 }, { titulo: "Cargo", ancho: 20 },
       { titulo: "Cuenta", ancho: 14 }, { titulo: "Correo confirmado", ancho: 20 }, { titulo: "Se registró", ancho: 14 }, { titulo: "Vino por última vez", ancho: 20 }, { titulo: "Matrícula de la academia", ancho: 25 }, { titulo: "Nivel", ancho: 9 },
+      { titulo: "Cómo llegó", ancho: 18 }, { titulo: "Por medio de", ancho: 24 }, { titulo: "Detalle de cómo llegó", ancho: 36 },
     ],
     filas: (rows as any[])
       .sort((a, b) => lugar.get(Number(a.id))! - lugar.get(Number(b.id))!)
@@ -124,6 +185,7 @@ async function libroDeMiembros(ids: number[]): Promise<Buffer> {
         u.display_name || u.username, u.username, u.email, u.phone, u.country ? withAccents(u.country) : "", ROLES[u.role as RolId] ?? u.role, u.cargo ? withAccents(u.cargo) : "",
         COMO[estadoDe({ isActive: u.is_active, pendienteRevision: u.pendiente_revision })], u.email ? (u.email_verified ? "Sí" : "No") : "", u.alta != null ? new Date(Number(u.alta) * 1000) : null,
         ultimas.has(Number(u.id)) ? new Date(ultimas.get(Number(u.id))!) : null, u.matricula, u.matricula && u.nivel != null ? Number(u.nivel) : null,
+        textoCategoria(llegaron.get(Number(u.id))?.categoria), llegaron.get(Number(u.id))?.porMedio ?? "", llegaron.get(Number(u.id))?.detalle ?? "",
       ]),
   }]);
 }
@@ -171,6 +233,34 @@ export function registerAdminMiembrosRoutes(app: Express) {
   app.delete("/api/admin/miembros/notas/:notaId", ruta("borrar una nota", async (req, res) => {
     const { rowCount } = await pool.query(`DELETE FROM miembros_notas WHERE id = $1`, [numero(req.params.notaId)]);
     if (!rowCount) return res.status(404).json({ message: "Esa nota ya no está." });
+    res.json({ ok: true });
+  }));
+
+  // cómo llegó (shared/miembros-origen.ts): lo anotado a mano reemplaza lo que haya anotado la web
+  app.put("/api/admin/miembros/:id/origen", ruta("cómo llegó", async (req, res) => {
+    const id = numero(req.params.id);
+    const o = leerOrigen(req.body);
+    if (typeof o === "string") return res.status(400).json({ message: o });
+    if (o.porMedioDe === id) return res.status(400).json({ message: "Una persona no puede llegar por medio de sí misma." });
+    if (o.porMedioDe) {
+      const { rows } = await pool.query(`SELECT 1 FROM users WHERE id = $1 AND username !~ '${PATRON_CUENTA_ELIMINADA}'`, [o.porMedioDe]);
+      if (!rows[0]) return res.status(400).json({ message: "No se encontró a esa persona." });
+    }
+    const { rows } = await pool.query(
+      `INSERT INTO miembros_origen (user_id, categoria, por_medio_de, por_medio_texto, detalle, automatico, autor_id, updated_at)
+         SELECT id, $2, $3, $4, $5, false, $6::int, now() FROM users WHERE id = $1 AND username !~ '${PATRON_CUENTA_ELIMINADA}'
+       ON CONFLICT (user_id) DO UPDATE SET categoria = EXCLUDED.categoria, por_medio_de = EXCLUDED.por_medio_de, por_medio_texto = EXCLUDED.por_medio_texto,
+         detalle = EXCLUDED.detalle, automatico = false, autor_id = EXCLUDED.autor_id, updated_at = now()
+       RETURNING user_id`,
+      [id, o.categoria, o.porMedioDe, o.porMedioTexto, o.detalle, req.user!.id],
+    );
+    if (!rows[0]) return res.status(404).json({ message: "No existe esa cuenta." });
+    res.json((await origenes(id)).get(id) ?? null);
+  }));
+
+  app.delete("/api/admin/miembros/:id/origen", ruta("quitar cómo llegó", async (req, res) => {
+    const { rowCount } = await pool.query(`DELETE FROM miembros_origen WHERE user_id = $1`, [numero(req.params.id)]);
+    if (!rowCount) return res.status(404).json({ message: "No tenía anotado cómo llegó." });
     res.json({ ok: true });
   }));
 

@@ -8,10 +8,11 @@
 import { useContext, useEffect, useRef, useState, type ComponentType } from "react";
 import { Loader2 } from "lucide-react";
 import { MESAS } from "@shared/mesa/index";
-import { NIVELES_BOT, type MesaVista } from "@shared/mesa";
+import { type MesaVista } from "@shared/mesa";
 import type { MesaPartidaVista, ResultadoVista } from "@shared/juegos-grupo";
 import { CiudadCtx } from "../CiudadUI";
-import { juegosRed } from "../juegos-red";
+import { juegosRed, useJuegos } from "../juegos-red";
+import { fijarCaras } from "./vida";
 import { TresEnRayaPantalla } from "./TresEnRaya";
 import { AjedrezPantalla } from "./Ajedrez";
 import { DamasPantalla } from "./Damas";
@@ -44,12 +45,6 @@ export const PANTALLAS_MESA: Record<string, ComponentType<PantallaMesaProps<any,
   ...PANTALLAS_TRADICIONALES,
 };
 
-/**
- * Los juegos cuya pantalla ya muestra a cada jugador con lo suyo (el dominó: los puntos de cada pareja y las fichas de
- * cada rival): el marco no repite la lista de asientos, y así en el teléfono la mesa y la mano caben en la ventana.
- */
-const MUESTRAN_ASIENTOS = new Set(["domino"]);
-
 /** Avisa a la banda sonora qué juego está abierto (y que se cerró al salir). */
 export function useMusicaDeJuego(juego: string | null) {
   useEffect(() => {
@@ -63,6 +58,9 @@ export function useMusicaDeJuego(juego: string | null) {
 
 export function MesaJuego({ p }: { p: MesaPartidaVista }) {
   const { city } = useContext(CiudadCtx);
+  const { sala } = useJuegos();
+  // la misma cara que ven quienes juegan desde afuera (/juegos/mesa)
+  fijarCaras(sala?.miembros.map((x) => x.nombre) ?? []);
   const m = p.mesa;
   const juego = MESAS[m.id];
   const Pantalla = PANTALLAS_MESA[m.id];
@@ -95,7 +93,9 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
         <h3 className="font-serif text-lg font-black">
           <Ico e={juego.icono ?? ""} /> {juego.nombre}
         </h3>
-        <Pantalla vista={m.vista} jugadas={m.jugadas} miAsiento={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} jugar={(j) => void jugar(j)} ocupado={false} />
+        <div className="mesa-fondo dark">
+          <Pantalla vista={m.vista} jugadas={m.jugadas} miAsiento={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} jugar={(j) => void jugar(j)} ocupado={false} />
+        </div>
       </div>
     );
 
@@ -127,28 +127,12 @@ export function MesaJuego({ p }: { p: MesaPartidaVista }) {
           </span>
         )}
       </div>
-      <ul className={`flex flex-wrap gap-1.5 ${MUESTRAN_ASIENTOS.has(m.id) ? "sr-only" : ""}`} data-testid="mesa-asientos">
-        {m.asientos.map((a) => {
-          const juega = m.juegan.includes(a.n);
-          return (
-            <li
-              key={a.n}
-              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold transition-all ${
-                juega ? "scale-105 bg-amber-400 text-amber-950 shadow-[0_0_12px_rgba(251,191,36,0.7)]" : "bg-white text-stone-700 dark:bg-stone-800 dark:text-stone-200"
-              } ${a.yo ? "ring-2 ring-amber-600" : ""}`}
-            >
-              {a.bot ? <span title={`Compañero de la computadora · ${NIVELES_BOT[a.bot].nombre}`}>{NIVELES_BOT[a.bot].icono}</span> : null}
-              {a.nombre}
-              {a.yo ? " (tú)" : ""}
-              {juega && m.juegan.length === 1 && a.bot ? <Loader2 className="h-3 w-3 animate-spin" aria-label="pensando" /> : null}
-            </li>
-          );
-        })}
-      </ul>
-      <p className={`text-center text-[13px] font-bold ${meToca ? "text-amber-700 dark:text-amber-300" : "text-stone-500"}`} data-testid="mesa-turno">
+      <p className="sr-only" role="status" data-testid="mesa-turno">
         {meToca ? "¡Te toca!" : m.miAsiento === null ? "Estás mirando la partida." : turnoDe ? `Juega ${turnoDe.nombre}${turnoDe.bot ? " (pensando…)" : ""}` : "Esperando a los demás…"}
       </p>
-      <Pantalla vista={m.vista} jugadas={m.jugadas} miAsiento={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} jugar={(j) => void jugar(j)} ocupado={ocupado || !meToca} />
+      <div className="mesa-fondo dark">
+        <Pantalla vista={m.vista} jugadas={m.jugadas} miAsiento={m.miAsiento} juegan={m.juegan} asientos={m.asientos} ultima={m.ultima} jugar={(j) => void jugar(j)} ocupado={ocupado || !meToca} />
+      </div>
       {aviso && <p className="rounded-lg bg-amber-50 p-2 text-center text-[12px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{aviso}</p>}
     </div>
   );
@@ -161,7 +145,7 @@ export function MesaFinal({ r }: { r: ResultadoVista }) {
   if (!f || !Pantalla) return null;
   const yo = f.asientos.find((a) => a.yo)?.n ?? null;
   return (
-    <div className="pointer-events-none rounded-2xl bg-stone-900/5 p-2 dark:bg-white/5" aria-label="El tablero al terminar" data-testid="mesa-final">
+    <div className="mesa-fondo dark pointer-events-none" aria-label="El tablero al terminar" data-testid="mesa-final">
       <Pantalla vista={f.vista} jugadas={[]} miAsiento={yo} juegan={[]} asientos={f.asientos} ultima={f.ultima} jugar={() => {}} ocupado />
     </div>
   );

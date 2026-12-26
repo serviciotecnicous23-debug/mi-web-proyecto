@@ -2,6 +2,8 @@
 import "./idioma/proteccion";
 // volver atrás sin perder el lugar: envuelve el historial antes de la primera navegación
 import "./lib/navegacion";
+// de dónde llegó la persona (un anuncio, una red social), antes de que nada cambie la dirección
+import { anotarLlegada } from "./lib/de-donde-viene";
 import * as Sentry from "@sentry/react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -9,6 +11,8 @@ import { preparar } from "./idioma/contexto";
 import { enLaApp } from "./lib/en-la-app";
 import "./styles.css";
 import "./media.css";
+
+anotarLlegada();
 
 // ========== SENTRY ERROR MONITORING ==========
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
