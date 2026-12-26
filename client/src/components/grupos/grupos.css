@@ -1,0 +1,158 @@
+/* Grupos (26-dic-2026): las tarjetas de la lista y la vista de cada grupo, con los colores del sitio (.pa-sitio) y las piezas
+   de eventos y de la comunidad (las columnas, el vacío, «cómo funciona»). Cada grupo trae su color (--gr-tono) para la
+   insignia y un toque de fondo; el nombre siempre va al lado. Sin rayas: superficies con sombra suave. */
+.gr :is(button,a,summary,textarea):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+/* ---- la insignia: la inicial del grupo en su color */
+.gr-insignia{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--gr-tono,#e0601a);color:#fff;font:800 20px/1 var(--font-ac-titulo);box-shadow:inset 0 -3px 0 #0000002e}
+.gr-insignia[data-grande]{width:64px;height:64px;border-radius:20px;font-size:30px}
+
+/* ---- la lista: una columna en el teléfono, dos desde la tableta */
+.gr-seccion{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.gr-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:640px){.gr-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gr-tarjeta{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;border-radius:22px;padding:12px;box-shadow:var(--pa-sombra);background:linear-gradient(180deg,color-mix(in oklab,var(--gr-tono) 11%,var(--ac-sup)),var(--ac-sup) 74px)}
+.gr-tarjeta>*{min-width:0}
+.gr-tarjeta-abrir{display:flex;width:100%;align-items:center;gap:11px;text-align:left;-webkit-tap-highlight-color:transparent}
+.gr-tarjeta-abrir>svg{width:18px;height:18px;flex-shrink:0;color:var(--ac-tenue)}
+@media (hover:hover){.gr-tarjeta-abrir:hover b{color:var(--ac-pri-texto)}}
+.gr-tarjeta-txt{display:grid;min-width:0;flex:1;gap:1px}
+.gr-tarjeta-txt>b{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font:750 16px/20px var(--font-ac-titulo)}
+.gr-tarjeta-txt>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-desc{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-datos{display:grid;gap:5px}
+.gr-datos>li{display:flex;min-width:0;align-items:flex-start;gap:8px;font:600 13.5px/18px var(--font-ac-ui);color:var(--ac-texto)}
+.gr-datos>li>svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.gr-datos>li>span{min-width:0;overflow-wrap:anywhere}
+.gr-datos em{margin-left:auto;flex-shrink:0;border-radius:99px;background:var(--ac-sup-2);padding:1px 8px;font:700 11.5px/17px var(--font-ac-ui);font-style:normal;color:var(--ac-texto-2)}
+.gr-datos em[data-lleno]{background:color-mix(in oklab,var(--ac-mal-t) 14%,var(--ac-sup));color:var(--ac-mal-t)}
+.gr-horario>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.gr-tarjeta-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.gr-tarjeta-pie>.ps-boton,.gr-tarjeta-pie>.ps-suave{flex:1 1 auto;height:42px}
+.gr-tarjeta-pie>.gr-ya+.ps-suave{flex:0 1 auto;margin-left:auto;padding:0 14px}
+
+/* ---- sellos: «Eres parte», «Hoy se reúnen», «Reunidos ahora» */
+.gr-ya,.gr-sello{display:inline-flex;width:fit-content;align-items:center;gap:5px;border-radius:99px;padding:4px 10px;font:750 12px/15px var(--font-ac-ui)}
+.gr-ya{background:color-mix(in oklab,var(--ac-bien-t) 15%,var(--ac-sup));color:var(--ac-bien-t)}
+.gr-ya>svg{width:14px;height:14px}
+.gr-sello{background:color-mix(in oklab,var(--gr-tono) 16%,var(--ac-sup));color:var(--ac-texto)}
+.gr-sello[data-tono='vivo']{background:#c4321f;color:#fff}
+.gr-sello[data-tono='cuenta']{background:var(--ac-sup-2);color:var(--ac-texto-2)}
+.gr-sello>svg{width:14px;height:14px}
+.gr-sello>i{width:7px;height:7px;border-radius:99px;background:#fff;box-shadow:0 0 0 3px #ffffff4d}
+@media (prefers-reduced-motion:no-preference){.gr-sello>i{animation:ev-late 1.6s ease-in-out infinite}}
+
+/* ---- la vista de un grupo */
+.gr-vista{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gr-vista>*{min-width:0}
+.gr-volver{justify-self:start}
+.gr-cabeza{display:flex;align-items:center;gap:14px;border-radius:24px;padding:16px;box-shadow:var(--pa-sombra);background:radial-gradient(90% 140% at 100% 0,color-mix(in oklab,var(--gr-tono) 26%,transparent),transparent 70%),var(--ac-sup)}
+.gr-cabeza>div{display:grid;min-width:0;gap:3px}
+.gr-cabeza h1{font:800 23px/28px var(--font-ac-titulo);letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.gr-cabeza p{font:550 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2);overflow-wrap:anywhere}
+.gr-cabeza p b{font-weight:700;color:var(--ac-texto)}
+.gr-sellos{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.gr-sellos:empty{display:none}
+.gr-vista-dos{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gr-vista-dos>*{min-width:0}
+@media (min-width:1024px){
+  .gr-vista-dos{grid-template-columns:minmax(0,1fr) 320px;align-items:start;gap:20px}
+  .gr-info{grid-column:2;grid-row:1}
+  .gr-panel{grid-column:1;grid-row:1}
+}
+.gr-info{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.gr-datos-grandes{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}
+.gr-datos-grandes>p{display:flex;align-items:flex-start;gap:11px}
+.gr-datos-grandes>p>svg{width:20px;height:20px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.gr-datos-grandes>p>span{display:grid;min-width:0;justify-items:start;gap:2px}
+.gr-datos-grandes small{font:650 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-datos-grandes b{font:700 15px/20px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
+.gr-datos-grandes b::first-letter{text-transform:uppercase}
+.gr-cupo[data-lleno] b{color:var(--ac-mal-t)}
+.gr-datos-grandes>.ci-unirse{width:100%}
+.gr-enlace{display:inline-flex;min-height:32px;align-items:center;gap:5px;margin-top:2px;font:700 13.5px/18px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.gr-enlace>svg{width:15px;height:15px;flex-shrink:0}
+@media (hover:hover){.gr-enlace:hover{text-decoration:underline;text-underline-offset:3px}}
+.gr-texto{padding:12px 14px;font:500 14px/21px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
+.gr-unirme{width:100%;height:48px}
+.gr-nota{display:flex;align-items:flex-start;gap:9px;border-radius:16px;background:var(--ac-sup-2);padding:11px 13px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2);text-align:left}
+.gr-nota>svg{width:17px;height:17px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
+.gr-info>.gr-nota{background:var(--ac-sup);box-shadow:var(--pa-sombra)}
+.gr-acciones{display:flex;gap:8px}
+.gr-acciones>*{flex:1;height:44px}
+.gr-salida{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}
+.gr-salida>button{display:inline-flex;min-height:40px;align-items:center;gap:6px;padding:0 6px;font:650 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-salida>button>svg{width:15px;height:15px}
+.gr-salida>button[data-tono='peligro']{color:var(--ac-mal-t)}
+@media (hover:hover){.gr-salida>button:hover{text-decoration:underline;text-underline-offset:3px}}
+
+/* ---- las pestañas */
+.gr-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.gr-pestanas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:16px;background:var(--ac-sup-2);padding:4px}
+/* (sin las mayúsculas de [role=tab] del resto del sitio) */
+.gr-pestanas>button{display:flex;min-width:0;height:42px;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:0 6px;font:700 13.5px/1 var(--font-ac-ui);letter-spacing:normal;text-transform:none;white-space:nowrap;color:var(--ac-texto-2);-webkit-tap-highlight-color:transparent}
+.gr-pestanas>button>svg{width:16px;height:16px;flex-shrink:0}
+.gr-pestanas>button[aria-selected='true']{background:color-mix(in oklab,var(--ac-pri) 15%,var(--ac-sup));color:var(--ac-pri-texto);box-shadow:var(--pa-sombra)}
+@media (max-width:399px){.gr-pestanas>button>svg{display:none}}
+.gr-parte{min-width:0}
+
+/* ---- la conversación */
+.gr-chat{display:grid;grid-template-rows:minmax(0,1fr) auto;height:clamp(380px,64dvh,640px);overflow:hidden;border-radius:22px;background:var(--ac-sup);box-shadow:var(--pa-sombra)}
+.gr-mensajes{display:flex;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px}
+.gr-fila-msj{display:grid;grid-template-columns:minmax(0,1fr)}
+.gr-dia-sep{display:flex;justify-content:center;margin:12px 0 4px}
+.gr-dia-sep>span{border-radius:99px;background:var(--ac-sup-2);padding:4px 11px;font:700 12px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-dia-sep>span::first-letter{text-transform:uppercase}
+.gr-msj{display:flex;align-items:flex-end;gap:8px;margin-top:9px}
+.gr-msj[data-seguido]{margin-top:3px}
+.gr-msj[data-mio]{justify-content:flex-end}
+.gr-msj-hueco{width:32px;flex-shrink:0}
+.gr-burbuja{display:grid;min-width:0;max-width:min(84%,520px);gap:2px;border-radius:18px 18px 18px 6px;background:var(--ac-sup-2);padding:8px 12px 5px}
+.gr-msj[data-mio] .gr-burbuja{border-radius:18px 18px 6px 18px;background:color-mix(in oklab,var(--ac-pri) 17%,var(--ac-sup))}
+.gr-burbuja>b{font:750 12.5px/16px var(--font-ac-ui);color:var(--ac-pri-texto)}
+.gr-msj-texto{font:500 14.5px/20px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
+.gr-msj-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 10px}
+.gr-msj-pie>time{font:550 11.5px/24px var(--font-ac-ui);color:var(--ac-tenue);font-variant-numeric:tabular-nums}
+.gr-msj-pie .gr-msj-accion,.gr-msj-pie>span>*{min-height:24px;font:650 11.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+@media (hover:hover){.gr-msj-pie .gr-msj-accion:hover{text-decoration:underline;text-underline-offset:2px}}
+.gr-chat-vacio{display:grid;justify-items:center;gap:6px;margin:auto 0;padding:24px 10px;text-align:center}
+.gr-chat-vacio>svg{width:32px;height:32px;color:var(--ac-tenue)}
+.gr-chat-vacio>b{font:750 16px/21px var(--font-ac-titulo)}
+.gr-chat-vacio>p{max-width:34ch;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-chat-vacio>div{width:100%}
+.gr-escribir{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 10px;background:var(--ac-sup);box-shadow:0 -8px 16px -14px #0000004d}
+.gr-escribir>textarea{min-width:0;flex:1;min-height:44px;max-height:132px;resize:none;border-radius:22px;background:var(--ac-sup-2);padding:11px 16px;font:500 15px/21px var(--font-ac-ui);color:var(--ac-texto)}
+.gr-escribir>textarea::placeholder{color:var(--ac-tenue)}
+.gr-escribir>button{width:44px;height:44px;flex-shrink:0;border-radius:99px;padding:0}
+.gr-escribir>button>svg{width:19px;height:19px}
+
+/* ---- cuando está cerrado (la conversación sin ser parte, los miembros sin cuenta) o no hay nada */
+.gr-cerrado{display:grid;justify-items:center;gap:6px;border-radius:22px;background:var(--ac-sup);padding:26px 16px;text-align:center;box-shadow:var(--pa-sombra)}
+.gr-cerrado>svg{width:30px;height:30px;color:var(--ac-tenue)}
+.gr-cerrado>b{font:750 16px/21px var(--font-ac-titulo);text-wrap:balance}
+.gr-cerrado>p:not(.gr-nota){max-width:36ch;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-cerrado>.ps-boton,.gr-cerrado>.ps-suave{margin-top:6px;height:46px;padding:0 20px}
+.gr-cerrado>.gr-nota{margin-top:6px}
+
+/* ---- las reuniones */
+.gr-reuniones{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.gr-reuniones>.ps-boton{height:46px}
+.gr-lista-reuniones{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.gr-reunion{display:flex;align-items:flex-start;gap:11px;border-radius:18px;background:var(--ac-sup);padding:10px 12px 10px 10px;box-shadow:var(--pa-sombra)}
+.gr-reunion[data-pasada]{opacity:.8}
+.gr-reunion[data-pasada] .ev-dia{background:var(--ac-sup-2)}
+.gr-reunion>div{display:grid;min-width:0;flex:1;justify-items:start;gap:2px}
+.gr-reunion>div>b{font:700 15px/19px var(--font-ac-ui);overflow-wrap:anywhere}
+.gr-reunion>div>small{font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-reunion>div>small::first-letter{text-transform:uppercase}
+.gr-notas{margin-top:3px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2);overflow-wrap:anywhere}
+
+/* ---- los miembros */
+.gr-miembros{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.gr-miembros>li{display:flex;align-items:center;gap:10px;border-radius:16px;background:var(--ac-sup);padding:8px 12px 8px 8px;box-shadow:var(--pa-sombra)}
+.gr-miembros>li>b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 14.5px/19px var(--font-ac-ui)}
+.gr-chip{flex-shrink:0;border-radius:99px;background:var(--ac-sup-2);padding:3px 9px;font:700 11.5px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.gr-chip[data-tono='lider']{background:color-mix(in oklab,var(--gr-tono) 18%,var(--ac-sup));color:var(--ac-texto)}
+
+/* ---- en la ventana del formulario (fuera de la página) */
+.gr-form-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

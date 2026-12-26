@@ -4136,15 +4136,30 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // ========== SMALL GROUPS ==========
-  app.get(api.smallGroups.list.path, async (_req, res) => {
+  // (26-dic-2026) El enlace para entrar por internet (Zoom, Meet) solo lo reciben los miembros del grupo y la
+  // Administración; los demás saben que existe (tieneEnlace) para ver «Por internet».
+  async function conEnlaceSoloParaMiembros<T extends { id: number; meetingUrl: string | null }>(req: Request, grupos: T[]) {
+    if (isAdmin(req)) return grupos;
+    const mios = new Set(req.isAuthenticated() ? await storage.getUserSmallGroups(req.user!.id) : []);
+    return grupos.map((g) => (mios.has(g.id) ? g : { ...g, meetingUrl: null, tieneEnlace: !!g.meetingUrl }));
+  }
+
+  app.get(api.smallGroups.list.path, async (req, res) => {
     const groups = await storage.listSmallGroups();
-    res.json(groups);
+    res.json(await conEnlaceSoloParaMiembros(req, groups));
+  });
+
+  // (26-dic-2026) los grupos de quien mira, en una sola consulta (antes la página pedía los miembros de cada grupo).
+  // Va antes de /api/small-groups/:id, que si no la tomaría como un número.
+  app.get("/api/small-groups/mine", async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    res.json(await storage.getUserSmallGroups(req.user!.id));
   });
 
   app.get(api.smallGroups.get.path, async (req, res) => {
     const group = await storage.getSmallGroup(parseInt(req.params.id));
     if (!group) return res.sendStatus(404);
-    res.json(group);
+    res.json((await conEnlaceSoloParaMiembros(req, [group]))[0]);
   });
 
   app.post(api.smallGroups.create.path, async (req, res) => {
@@ -4180,7 +4195,17 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.post(api.smallGroups.join.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    const member = await storage.joinSmallGroup(parseInt(req.params.id), req.user!.id);
+    const id = parseInt(req.params.id);
+    const grupo = Number.isFinite(id) ? await storage.getSmallGroup(id) : undefined;
+    if (!grupo || !grupo.isActive) return res.status(404).json({ message: "Ese grupo ya no está." });
+    // (26-dic-2026) el cupo que puso quien lo abrió: lleno, ya no entra nadie más (quien ya es parte sigue siéndolo)
+    if (grupo.maxMembers) {
+      const miembros = await storage.listSmallGroupMembers(id);
+      if (!miembros.some((m) => m.userId === req.user!.id) && miembros.length >= grupo.maxMembers) {
+        return res.status(409).json({ message: "El grupo ya está completo." });
+      }
+    }
+    const member = await storage.joinSmallGroup(id, req.user!.id);
     res.json(member);
   });
 
