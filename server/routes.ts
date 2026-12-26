@@ -87,6 +87,7 @@ import { anotarEnElHistorial, registerHistorialRoutes } from "./historial";
 import { avisarPersona, registerAvisosPanelRoutes } from "./avisos-panel";
 import { registerCursosPanelRoutes } from "./cursos-panel";
 import { registerMaestroPanelRoutes } from "./maestro-panel";
+import { registerMiIglesiaRoutes } from "./mi-iglesia";
 import { registerAlianzasPanelRoutes } from "./alianzas-panel";
 import { CLAVE_EN_VIVO, leerEnVivo, registerEnVivoRoutes } from "./en-vivo";
 import { avisarInscripcion, avisarQuePiden, estaLleno } from "./inscripciones";
@@ -2890,6 +2891,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerEventosPanelRoutes(app);
   registerCursosPanelRoutes(app);
   registerMaestroPanelRoutes(app);
+  registerMiIglesiaRoutes(app);
   registerAlianzasPanelRoutes(app);
   registerEnVivoRoutes(app, radioDeSiempre);
   // Lo que hace la Administración, para leerlo (se anota en `anotarEnElHistorial`)
@@ -4511,20 +4513,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // --- Member Channeling ---
-  app.post("/api/member-channeling", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    try {
-      const { insertMemberChannelingSchema } = await import("@shared/schema");
-      const data = insertMemberChannelingSchema.parse(req.body);
-      const channeling = await storage.createMemberChanneling(req.user!.id, data);
-      await storage.createAuditLog({ userId: req.user!.id, action: "request_channeling", entityType: "member_channeling", entityId: channeling.id });
-      res.status(201).json(channeling);
-    } catch (err) {
-      if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues[0].message });
-      res.sendStatus(500);
-    }
-  });
-
   app.get("/api/member-channeling", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const churchId = req.query.churchId ? parseInt(req.query.churchId as string) : undefined;
@@ -4532,17 +4520,6 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!churchId && !isAdmin(req)) return res.sendStatus(403);
     const channelings = await storage.listMemberChannelings(churchId);
     res.json(channelings);
-  });
-
-  app.patch("/api/member-channeling/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!isAdmin(req) && !isTeacherOrAdmin(req)) return res.sendStatus(403);
-    const { status } = req.body;
-    if (!["aprobado", "rechazado"].includes(status)) return res.status(400).json({ message: "Estado inválido" });
-    const channeling = await storage.resolveMemberChanneling(parseInt(req.params.id), status, req.user!.id);
-    if (!channeling) return res.sendStatus(404);
-    await storage.createAuditLog({ userId: req.user!.id, action: "resolve_channeling", entityType: "member_channeling", entityId: channeling.id, details: status });
-    res.json(channeling);
   });
 
   // --- Course Teacher Assignments ---
