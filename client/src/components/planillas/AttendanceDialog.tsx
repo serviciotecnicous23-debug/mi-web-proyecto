@@ -1,161 +1,72 @@
 /**
- * Pasar asistencia de una clase: toda la lista en una pantalla, un toque por alumno
- * (Presente, Tardanza, Ausente, Justificado) y un solo "Guardar".
+ * Pasar lista en una clase: todos en una pantalla, un toque por alumno (Vino, Tarde, Faltó, Avisó) y un solo «Guardar».
+ * La usan el panel del maestro, el aula y las planillas.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, CheckCheck, Eraser } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { useCourseEnrollments, useSessionAttendance } from "@/hooks/use-users";
+import { CheckCheck, ClipboardCheck, Eraser, Loader2 } from "lucide-react";
+import { Cargando, VentanaLado } from "@/components/admin/campos";
+import { FotoDeCuenta } from "@/components/admin/personas-piezas";
 import { useSaveSessionAttendance } from "@/hooks/use-planillas";
-import { ATT_LABEL, ATT_ORDER, ATT_SHORT, fmtLongDate, type AttendanceStatus } from "./model";
+import { useCourseEnrollments, useSessionAttendance } from "@/hooks/use-users";
+import { ATT_ORDER, fmtLongDate, type AttendanceStatus } from "./model";
+import "./asistencia.css";
 
 type SessionLike = { id: number; title: string; sessionDate: string | Date };
+const COMO: Record<AttendanceStatus, string> = { presente: "Vino", tardanza: "Tarde", ausente: "Faltó", excusado: "Avisó" };
 
-const TONE: Record<AttendanceStatus, string> = {
-  presente: "bg-green-600 text-white border-green-600",
-  tardanza: "bg-amber-500 text-white border-amber-500",
-  ausente: "bg-red-600 text-white border-red-600",
-  excusado: "bg-blue-600 text-white border-blue-600",
-};
+export function AttendanceDialog({ courseId, session, open, onOpenChange }: { courseId: number; session: SessionLike | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  if (!open || !session) return null;
+  return <Lista key={session.id} courseId={courseId} session={session} alCerrar={() => onOpenChange(false)} />;
+}
 
-export function AttendanceDialog({
-  courseId, session, open, onOpenChange,
-}: {
-  courseId: number;
-  session: SessionLike | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const sessionId = session?.id ?? 0;
-  const { data: enrollments, isLoading: loadingRoster } = useCourseEnrollments(open ? courseId : 0);
-  const { data: attendance, isLoading: loadingMarks, isError: marksError } = useSessionAttendance(open ? sessionId : 0);
-  const save = useSaveSessionAttendance(courseId);
-  const [marks, setMarks] = useState<Record<number, AttendanceStatus | null>>({});
-  const [loadedFor, setLoadedFor] = useState<number | null>(null);
-
-  const students = useMemo(
-    () =>
-      ((enrollments as any[]) || [])
-        .filter((e) => e.status === "aprobado" || e.status === "completado")
-        .map((e) => ({ userId: e.userId as number, name: (e.user?.displayName || e.user?.username || "Alumno") as string }))
-        .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" })),
-    [enrollments],
-  );
-
-  // Carga las marcas guardadas una vez por clase (sin pisar lo que el maestro va marcando).
+function Lista({ courseId, session, alCerrar }: { courseId: number; session: SessionLike; alCerrar: () => void }) {
+  const { data: inscritos, isLoading: cargaGente } = useCourseEnrollments(courseId);
+  const { data: guardada, isError: falla } = useSessionAttendance(session.id);
+  const guardar = useSaveSessionAttendance(courseId);
+  /** `null` hasta que llega lo guardado: así no se pisa lo que el maestro va marcando. */
+  const [marcas, setMarcas] = useState<Record<number, AttendanceStatus | null> | null>(null);
   useEffect(() => {
-    if (!open) {
-      setLoadedFor(null);
-      return;
-    }
-    if (loadedFor === sessionId || !attendance) return;
-    const next: Record<number, AttendanceStatus | null> = {};
-    for (const a of attendance as { userId: number; status: AttendanceStatus }[]) next[a.userId] = a.status;
-    setMarks(next);
-    setLoadedFor(sessionId);
-  }, [open, attendance, sessionId, loadedFor]);
-
-  const counts = useMemo(() => {
-    const c: Record<AttendanceStatus | "sin", number> = { presente: 0, tardanza: 0, ausente: 0, excusado: 0, sin: 0 };
-    for (const s of students) c[marks[s.userId] || "sin"]++;
-    return c;
-  }, [students, marks]);
-
-  const setAll = (status: AttendanceStatus | null) => {
-    const next: Record<number, AttendanceStatus | null> = {};
-    for (const s of students) next[s.userId] = status;
-    setMarks(next);
-  };
-
-  const handleSave = () => {
-    if (!session) return;
-    save.mutate(
-      { sessionId: session.id, records: students.map((s) => ({ userId: s.userId, status: marks[s.userId] || null })) },
-      { onSuccess: () => onOpenChange(false) },
-    );
-  };
-
-  const loading = loadingRoster || loadingMarks || (open && !marksError && loadedFor !== sessionId);
-
+    if (guardada && !marcas) setMarcas(Object.fromEntries((guardada as { userId: number; status: AttendanceStatus }[]).map((a) => [a.userId, a.status])));
+  }, [guardada, marcas]);
+  const gente = useMemo(
+    () => ((inscritos as any[]) || []).filter((e) => e.status === "aprobado" || e.status === "completado").map((e) => ({ id: e.userId as number, u: e.user, nombre: (e.user?.displayName || e.user?.username || "Alumno") as string })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" })),
+    [inscritos],
+  );
+  const cargando = cargaGente || (!marcas && !falla);
+  const cuantos = (s: AttendanceStatus) => gente.filter((g) => marcas?.[g.id] === s).length;
+  const sin = gente.filter((g) => !marcas?.[g.id]).length;
+  const todos = (s: AttendanceStatus | null) => setMarcas(Object.fromEntries(gente.map((g) => [g.id, s])));
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Pasar asistencia</DialogTitle>
-          <DialogDescription>
-            {session ? `${session.title} · ${fmtLongDate(session.sessionDate)}` : ""}
-          </DialogDescription>
-        </DialogHeader>
-
-        {loading ? (
-          <div className="flex justify-center py-10">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
-          </div>
-        ) : marksError ? (
-          <p className="py-8 text-center text-sm text-destructive">
-            No se pudo cargar la asistencia de esta clase. Solo el maestro del curso o la administración pueden pasarla.
-          </p>
-        ) : !students.length ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Todavía no hay alumnos aprobados en este curso. Aprueba las inscripciones en la pestaña Estudiantes.
-          </p>
-        ) : (
+    <VentanaLado titulo="Pasar lista" detalle={`${session.title} · ${fmtLongDate(session.sessionDate)}`} icono={ClipboardCheck} alCerrar={alCerrar} testId="ventana-lista">
+      {(cerrar) => ({
+        cuerpo: falla ? <p className="ps-tarjeta text-sm" role="alert">No se pudo abrir la lista de esta clase. Solo la pasa el maestro del curso o la Administración.</p>
+          : cargando ? <Cargando que="la lista" />
+          : !gente.length ? <p className="ps-tarjeta text-sm">Todavía no hay alumnos aceptados en este curso.</p> : (
+            <>
+              <div className="flex gap-2">
+                <button type="button" className="ps-suave flex-1" onClick={() => todos("presente")} data-testid="button-attendance-all-present"><CheckCheck aria-hidden="true" />Vinieron todos</button>
+                <button type="button" className="ps-suave px-3!" onClick={() => todos(null)}><Eraser aria-hidden="true" />Limpiar</button>
+              </div>
+              <ul className="asi-lista" aria-label="Alumnos">
+                {gente.map((g) => (
+                  <li key={g.id} data-testid={`attendance-row-${g.id}`}>
+                    <div><FotoDeCuenta u={g.u} tam={34} /><b translate="no">{g.nombre}</b></div>
+                    <div role="radiogroup" aria-label={`Asistencia de ${g.nombre}`}>
+                      {ATT_ORDER.map((s) => <button key={s} type="button" role="radio" aria-checked={marcas?.[g.id] === s} data-como={s} onClick={() => setMarcas((m) => ({ ...m, [g.id]: m?.[g.id] === s ? null : s }))}>{COMO[s]}</button>)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ),
+        pie: (
           <>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => setAll("presente")} data-testid="button-attendance-all-present">
-                <CheckCheck className="mr-1 h-4 w-4" /> Todos presentes
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setAll(null)}>
-                <Eraser className="mr-1 h-4 w-4" /> Limpiar
-              </Button>
-            </div>
-            <ul className="-mx-1 flex-1 divide-y overflow-y-auto pr-1" aria-label="Lista de alumnos">
-              {students.map((s, i) => (
-                <li key={s.userId} className="flex items-center gap-2 px-1 py-2" data-testid={`attendance-row-${s.userId}`}>
-                  <span className="w-6 shrink-0 text-right text-xs text-muted-foreground">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>
-                  <div className="flex shrink-0 gap-1" role="radiogroup" aria-label={`Asistencia de ${s.name}`}>
-                    {ATT_ORDER.map((status) => {
-                      const active = marks[s.userId] === status;
-                      return (
-                        <button
-                          key={status}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          title={ATT_LABEL[status]}
-                          aria-label={ATT_LABEL[status]}
-                          onClick={() => setMarks((m) => ({ ...m, [s.userId]: active ? null : status }))}
-                          className={`h-8 w-8 rounded-md border text-xs font-bold transition-colors ${
-                            active ? TONE[status] : "border-border bg-background text-muted-foreground hover:bg-muted"
-                          }`}
-                        >
-                          {ATT_SHORT[status]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground">
-              Presentes {counts.presente} · Tardanzas {counts.tardanza} · Ausentes {counts.ausente} · Justificados {counts.excusado}
-              {counts.sin ? ` · Sin marcar ${counts.sin} (cuentan como ausentes)` : ""}
-            </p>
+            {!cargando && !falla && gente.length > 0 && <p className="text-[var(--ac-texto-2)]!" data-testid="lista-cuenta"><span>{`Vinieron ${cuantos("presente") + cuantos("tardanza")} de ${gente.length}`}</span>{sin > 0 && <span> · {sin === 1 ? "1 sin marcar cuenta como falta" : `${sin} sin marcar cuentan como falta`}</span>}</p>}
+            <div><button type="button" className="ps-boton" disabled={guardar.isPending || cargando || falla || !gente.length} data-testid="button-save-attendance"
+              onClick={() => guardar.mutate({ sessionId: session.id, records: gente.map((g) => ({ userId: g.id, status: marcas?.[g.id] || null })) }, { onSuccess: cerrar })}>{guardar.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}Guardar la lista</button></div>
           </>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button type="button" onClick={handleSave} disabled={save.isPending || loading || marksError || !students.length} data-testid="button-save-attendance">
-            {save.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-            Guardar asistencia
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ),
+      })}
+    </VentanaLado>
   );
 }

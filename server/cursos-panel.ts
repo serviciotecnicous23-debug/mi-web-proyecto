@@ -1,6 +1,6 @@
 /**
  * Los cursos en el panel (Cursos → Cursos): cuántos alumnos hay en cada estado y los certificados que faltan, aprobar de una vez
- * a los que esperan (hasta donde quepan) y la lista del curso en Excel. Ver la lista de un curso también lo puede su maestro.
+ * a los que esperan (hasta donde quepan) y la lista del curso en Excel. El maestro (/maestro) puede lo mismo, solo con sus cursos.
  */
 import type { Express, Request } from "express";
 import { SIN_NADIE, lugaresLibres, type AprobadosDeUnaVez, type PanoramaCursos } from "@shared/cursos-panel";
@@ -16,13 +16,14 @@ const cursoDe = async (id: string) => (await pool.query(`SELECT id, title, teach
 
 export function registerCursosPanelRoutes(app: Express) {
   app.get("/api/admin/cursos/panorama", async (req, res) => {
-    if (!administra(req)) return res.sendStatus(403);
+    if (!req.isAuthenticated() || req.user!.pendienteRevision) return res.sendStatus(403);
+    // quien no administra solo ve los cursos que da
     const { rows } = await pool.query(`
       SELECT c.id, count(e.id) FILTER (WHERE e.status = 'solicitado')::int AS esperan, count(e.id) FILTER (WHERE e.status = 'aprobado')::int AS estudian,
              count(e.id) FILTER (WHERE e.status = 'completado')::int AS terminaron, count(e.id) FILTER (WHERE e.status = 'rechazado')::int AS rechazadas,
              count(e.id) FILTER (WHERE e.status = 'completado' AND NOT EXISTS (SELECT 1 FROM certificates k WHERE k.enrollment_id = e.id))::int AS sin,
              (SELECT ${SEGUNDOS("min(s.session_date)")} FROM course_sessions s WHERE s.course_id = c.id AND NOT s.is_completed AND s.session_date > now()) AS proxima
-        FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id GROUP BY c.id`);
+        FROM courses c LEFT JOIN enrollments e ON e.course_id = c.id WHERE $1::int IS NULL OR c.teacher_id = $1 GROUP BY c.id`, [administra(req) ? null : req.user!.id]);
     const datos: PanoramaCursos = {};
     for (const r of rows) {
       datos[r.id] = { ...SIN_NADIE, esperan: r.esperan, estudian: r.estudian, terminaron: r.terminaron, rechazadas: r.rechazadas, sinCertificado: r.sin, proxima: r.proxima == null ? null : isoDe(r.proxima) };
@@ -32,8 +33,9 @@ export function registerCursosPanelRoutes(app: Express) {
 
   /** Los que llegaron primero, primero; quien no cabe sigue esperando. */
   app.post("/api/admin/cursos/:id/aprobar-todos", async (req, res) => {
-    if (!administra(req)) return res.sendStatus(403);
+    if (!req.isAuthenticated() || req.user!.pendienteRevision) return res.sendStatus(403);
     const curso = await cursoDe(req.params.id);
+    if (!administra(req) && curso?.teacherId !== req.user!.id) return res.sendStatus(403);
     if (!curso) return res.status(404).json({ message: "Ese curso ya no existe." });
     const cuenta = await pool.query(`SELECT count(*) FILTER (WHERE status = 'aprobado')::int AS estudian, count(*) FILTER (WHERE status = 'solicitado')::int AS esperan FROM enrollments WHERE course_id = $1`, [curso.id]);
     const { estudian, esperan } = cuenta.rows[0];

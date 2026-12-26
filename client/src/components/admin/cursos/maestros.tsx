@@ -8,9 +8,9 @@ import { FotoDeCuenta, RolDe, TituloCuenta, type CuentaPanel } from "@/component
 import type { Confirmacion } from "@/components/confirmar";
 import { useToast } from "@/hooks/use-toast";
 import { haceTanto } from "@shared/miembros";
-import { useCursos, usePanoramaCursos, type CursoPanel, type PideEnsenar } from "./api-cursos";
-import { OpcionesDeMaestro, losQueEnsenan } from "./ventana-curso";
-import "./cursos.css";
+import { useCursos, usePanoramaCursos, type CursoPanel, type PideEnsenar } from "@/components/cursos/api-cursos";
+import { OpcionesDeMaestro, losQueEnsenan } from "@/components/cursos/ventana-curso";
+import "@/components/cursos/cursos.css";
 
 export function PanelMaestros({ pedidos, cursos, personas, alVer, alAbrirCurso, confirmar }: {
   pedidos: readonly PideEnsenar[]; cursos: readonly CursoPanel[]; personas: readonly CuentaPanel[]; alVer: (id: number) => void; alAbrirCurso: (id: number) => void; confirmar: (c: Confirmacion) => void;

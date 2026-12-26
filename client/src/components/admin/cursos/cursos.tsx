@@ -10,21 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 import { contieneTodos, terminos } from "@shared/buscar-texto";
 import { SIN_NADIE, lugaresLibres, type CuentasCurso } from "@shared/cursos-panel";
 import { COURSE_CATEGORIES } from "@shared/schema";
-import { useCursos, usePanoramaCursos, type CursoPanel } from "./api-cursos";
-import { Inscritos } from "./inscritos";
-import "./cursos.css";
+import { CUANDO, entrada, useCursos, usePanoramaCursos, type CursoPanel } from "@/components/cursos/api-cursos";
+import { Inscritos } from "@/components/cursos/inscritos";
+import "@/components/cursos/cursos.css";
 
-const CUANDO = new Intl.DateTimeFormat("es-US", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 type Cuales = "todos" | "esperan" | "abiertos" | "cerrados" | "ocultos";
 const categoria = (c: string) => COURSE_CATEGORIES[c as keyof typeof COURSE_CATEGORIES] ?? c;
-
-/** Si se puede entrar hoy, y hasta o desde cuándo. */
-function entrada(c: CursoPanel): { texto: string; s: "al-dia" | "mirar" | "pausa" } {
-  if (!c.isActive) return { texto: "Oculto", s: "pausa" };
-  if (c.enrollmentStatus === "scheduled") return { texto: c.enrollmentOpenDate ? `Abre el ${CUANDO.format(new Date(c.enrollmentOpenDate))}` : "Sin fecha de apertura", s: "mirar" };
-  if (c.enrollmentStatus === "closed") return { texto: "Inscripciones cerradas", s: "pausa" };
-  return { texto: c.enrollmentCloseDate ? `Abierto hasta el ${CUANDO.format(new Date(c.enrollmentCloseDate))}` : "Inscripciones abiertas", s: "al-dia" };
-}
 
 export function PanelCursos({ cursos, cargando, abierto, alAbrir, alCrear, alEditar, alVer, confirmar }: {
   cursos: readonly CursoPanel[]; cargando: boolean; abierto: number | null; alAbrir: (id: number | null) => void;

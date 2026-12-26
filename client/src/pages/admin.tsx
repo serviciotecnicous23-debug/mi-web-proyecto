@@ -10,7 +10,7 @@ import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
-import type { CursoPanel } from "@/components/admin/cursos/api-cursos";
+import type { CursoPanel } from "@/components/cursos/api-cursos";
 import { useEncontrables } from "@/components/admin/inicio/encontrables";
 import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
 import { useResumenMiembros } from "@/components/admin/miembros/api-miembros";
@@ -43,7 +43,7 @@ const PanelEventos = lazy(() => import("@/components/admin/sitio/eventos").then(
 const VentanaEvento = lazy(() => import("@/components/admin/sitio/ventana-evento").then((m) => ({ default: m.VentanaEvento })));
 const PanelTextos = lazy(() => import("@/components/admin/sitio/textos").then((m) => ({ default: m.PanelTextos })));
 const PanelCursos = lazy(() => import("@/components/admin/cursos/cursos").then((m) => ({ default: m.PanelCursos })));
-const VentanaCurso = lazy(() => import("@/components/admin/cursos/ventana-curso").then((m) => ({ default: m.VentanaCurso })));
+const VentanaCurso = lazy(() => import("@/components/cursos/ventana-curso").then((m) => ({ default: m.VentanaCurso })));
 const PanelMaestros = lazy(() => import("@/components/admin/cursos/maestros").then((m) => ({ default: m.PanelMaestros })));
 const PanelLaRadio = lazy(() => import("@/components/admin/radio/la-radio").then((m) => ({ default: m.PanelLaRadio })));
 const PanelEnVivo = lazy(() => import("@/components/admin/radio/en-vivo").then((m) => ({ default: m.PanelEnVivo })));

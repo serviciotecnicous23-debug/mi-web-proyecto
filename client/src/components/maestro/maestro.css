@@ -1,0 +1,23 @@
+/* El panel del maestro (26-dic-2026): sobre las piezas del panel y de los cursos. Clases `pm-`. */
+.pm-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pm-cifras>div{border-radius:18px;background:var(--ac-sup);padding:11px 12px;box-shadow:var(--pa-sombra)}
+.pm-cifras dt{font:650 13px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pm-cifras dd{margin-top:5px;font:800 23px/26px var(--font-ac-ui);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pm-cifras dd>small{font:600 13px/16px var(--font-ac-ui);letter-spacing:0;color:var(--ac-texto-2)}
+.pm-toca{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.pm-toca>li>:is(button,a){display:flex;width:100%;align-items:center;gap:12px;border-radius:20px;background:var(--ac-sup);padding:12px 14px 12px 12px;text-align:left;box-shadow:var(--pa-sombra)}
+.pm-toca>li>:is(button,a):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.pm-toca>li>:is(button,a)>span:nth-child(2){min-width:0;flex:1}
+.pm-toca b{display:block;font:700 15px/20px var(--font-ac-ui)}
+.pm-toca small{display:block;overflow-wrap:anywhere;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pm-toca>li>:is(button,a)>svg{width:19px;height:19px;flex-shrink:0;opacity:.5}
+.pm-icono{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-casi-f);color:var(--ac-casi-t)}
+.pm-icono>svg{width:21px;height:21px}
+.pm-icono[data-tono='suave']{background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.pm-gente>.ps-bloque{border-radius:20px;background:var(--ac-sup);padding:13px;box-shadow:var(--pa-sombra)}
+.pm-gente>.cr-nadie{border-radius:20px;background:var(--ac-sup);padding:16px;box-shadow:var(--pa-sombra)}
+.pm-texto{overflow-wrap:anywhere;white-space:pre-line;font:500 14.5px/21px var(--font-ac-ui)}
+.pm-horas{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.pm-horas>li{display:flex;min-height:46px;align-items:center;gap:10px}
+.pm-horas>li>span{min-width:0;flex:1;font:500 14px/19px var(--font-ac-ui)}
+@media (min-width:1024px){.pm-toca{grid-template-columns:repeat(2,minmax(0,1fr))}}

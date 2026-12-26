@@ -44,7 +44,7 @@ export function TarjetaAcademiaPanel({ base, pendientes = 0 }: { base: string; p
           </span>
           <span className="mt-1.5 hidden text-sm text-white/85 sm:block">{texto}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/18 p-2.5 text-sm font-semibold sm:px-4"><span className="max-sm:sr-only">Entrar</span> <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/18 p-2.5 text-sm font-semibold sm:px-4"><span className="max-sm:sr-only">Abrir</span> <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
       </span>
     </Link>
   );

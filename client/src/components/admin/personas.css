@@ -37,7 +37,7 @@ html:root.dark:not([data-zona='academia']) .pa-sitio{
 .ps-parte>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:linear-gradient(150deg,color-mix(in oklab,var(--niv-vivo) 84%,#fff),var(--niv-vivo));color:#fff}
 .ps-parte>i>svg{width:21px;height:21px}
 .ps-parte>div{min-width:0;flex:1}
-.ps-parte h2{font:800 19px/23px var(--font-ac-titulo);letter-spacing:-.01em}
+.ps-parte :is(h1,h2){font:800 19px/23px var(--font-ac-titulo);letter-spacing:-.01em}
 .ps-parte p{margin-top:1px;font:500 13px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 
 /* ---- una cuenta: su foto con cómo está, su nombre, su rol y por dónde va */

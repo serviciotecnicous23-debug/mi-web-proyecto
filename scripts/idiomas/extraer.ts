@@ -17,7 +17,10 @@ const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const SOLO_ADMIN = [
   /^client\/src\/pages\/(admin|finanzas|reportes|planillas)\.tsx$/,
   /^client\/src\/pages\/academia-direccion[\w-]*\.tsx$/,
-  /^client\/src\/components\/(admin|planillas)\//,
+  // (pasar lista también se abre desde el aula y el panel del maestro, que se traducen)
+  /^client\/src\/components\/planillas\/(?!AttendanceDialog\.tsx)/,
+  // los campos y las ventanas del panel también los usa el maestro, que sí puede tener la web en otro idioma
+  /^client\/src\/components\/admin\/(?!campos\.tsx)/,
   // la tabla de alumnos y el seguimiento de cada uno (panel de la academia)
   /^client\/src\/components\/academia\/direccion\//,
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
@@ -256,7 +259,7 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
     }
     if (ts.isJsxAttribute(n)) {
       const nom = n.name.getText(sf);
-      if (ATRIB_NO.has(nom) || nom.startsWith("data-") || /^on[A-Z]/.test(nom)) return;
+      if (ATRIB_NO.has(nom) || nom.startsWith("data-")) return;
       const v = n.initializer;
       if (v && ts.isStringLiteral(v)) agregar(cat, v.text, linea(v), "atributo");
       else if (v) ts.forEachChild(v, visitar);

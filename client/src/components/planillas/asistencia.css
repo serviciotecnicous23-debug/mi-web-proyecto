@@ -1,0 +1,13 @@
+/* Pasar lista (26-dic-2026): cada alumno con sus cuatro botones grandes. */
+.asi-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.asi-lista>li{display:grid;gap:8px;border-radius:18px;background:var(--ac-sup);padding:10px;box-shadow:var(--pa-sombra)}
+.asi-lista>li>div:first-child{display:flex;min-width:0;align-items:center;gap:10px}
+.asi-lista b{min-width:0;overflow-wrap:anywhere;font:700 15px/19px var(--font-ac-ui)}
+.asi-lista [role='radiogroup']{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.asi-lista [role='radio']{height:42px;border-radius:13px;background:var(--ac-sup-2);font:700 13.5px/1 var(--font-ac-ui);color:var(--ac-texto-2)}
+.asi-lista [role='radio']:focus-visible{outline:3px solid var(--ac-foco);outline-offset:1px}
+.asi-lista [aria-checked='true']{background:var(--ac-bien-f);color:var(--ac-bien-t);box-shadow:inset 0 0 0 2px var(--ac-bien-t)}
+.asi-lista [aria-checked='true'][data-como='tardanza']{background:var(--ac-casi-f);color:var(--ac-casi-t);box-shadow:inset 0 0 0 2px var(--ac-casi-t)}
+.asi-lista [aria-checked='true'][data-como='ausente']{background:var(--ac-mal-f);color:var(--ac-mal-t);box-shadow:inset 0 0 0 2px var(--ac-mal-t)}
+.asi-lista [aria-checked='true'][data-como='excusado']{background:var(--ac-pri-suave);color:var(--ac-pri-texto);box-shadow:inset 0 0 0 2px var(--ac-pri-texto)}
+@media (min-width:560px){.asi-lista>li{grid-template-columns:minmax(0,1fr) 300px;align-items:center}}

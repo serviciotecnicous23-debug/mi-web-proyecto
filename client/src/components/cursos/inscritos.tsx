@@ -16,7 +16,7 @@ const GRUPOS: { id: Inscrito["status"]; texto: string; cuenta: keyof CuentasCurs
 ];
 const CABEN = 8;
 
-export function Inscritos({ curso, n, alVer, confirmar }: { curso: CursoPanel; n: CuentasCurso; alVer: (id: number) => void; confirmar: (c: Confirmacion) => void }) {
+export function Inscritos({ curso, n, alVer, confirmar, asistencia }: { curso: CursoPanel; n: CuentasCurso; alVer: (id: number, inscrito: Inscrito) => void; confirmar: (c: Confirmacion) => void; /** A cuántas clases vino, si se ha pasado lista (panel del maestro). */ asistencia?: (userId: number) => string | null }) {
   const { data, isLoading, error, refetch } = useInscritos(curso.id);
   const { contestar, aprobarTodos } = useCursos();
   const { toast } = useToast();
@@ -45,7 +45,7 @@ export function Inscritos({ curso, n, alVer, confirmar }: { curso: CursoPanel; n
   return (
     <div className="ps-bloque cr-gente" data-testid={`inscritos-${curso.id}`}>
       <div className="mi-filtros" role="group" aria-label="Qué alumnos ver">
-        {grupos.map((g) => <button key={g.id} type="button" className="mi-filtro" data-puesto={g.id === grupo.id ? "" : undefined} aria-pressed={g.id === grupo.id} onClick={() => { setElegido(g.id); setTodos(false); }} data-testid={`inscritos-${g.id}`}>{`${g.texto} (${g.son.length})`}</button>)}
+        {grupos.map((g) => <button key={g.id} type="button" className="mi-filtro" data-puesto={g.id === grupo.id ? "" : undefined} aria-pressed={g.id === grupo.id} onClick={() => { setElegido(g.id); setTodos(false); }} data-testid={`inscritos-${g.id}`}><span>{g.texto}</span>{`(${g.son.length})`}</button>)}
       </div>
       {grupo.id === "solicitado" && grupo.son.length > 1 && (
         <button type="button" className="ps-suave w-full" disabled={ocupado || libres === 0} data-testid={`inscritos-aprobar-todos-${curso.id}`}
@@ -63,11 +63,11 @@ export function Inscritos({ curso, n, alVer, confirmar }: { curso: CursoPanel; n
       <ul className="cr-inscritos">
         {muestra.map((e) => (
           <li key={e.id} data-testid={`enrollment-${e.id}`}>
-            <button type="button" className="cr-persona" onClick={() => alVer(e.userId)} aria-label={`Ver a ${nombre(e)}`}>
+            <button type="button" className="cr-persona" onClick={() => alVer(e.userId, e)} aria-label={`Ver a ${nombre(e)}`}>
               <FotoDeCuenta u={e.user} tam={38} />
               <span>
                 <b translate="no">{nombre(e)}</b>
-                <small>{grupo.id === "completado" ? (e.grade ? `Nota: ${e.grade}` : e.completedAt ? `Terminó ${haceTanto(e.completedAt)}` : "Terminó") : grupo.id === "aprobado" && e.grade ? `Nota: ${e.grade}` : e.enrolledAt ? `Lo pidió ${haceTanto(e.enrolledAt)}` : "Lo pidió"}</small>
+                <small>{grupo.id === "completado" ? (e.grade ? `Nota: ${e.grade}` : e.completedAt ? `Terminó ${haceTanto(e.completedAt)}` : "Terminó") : grupo.id === "aprobado" && (e.grade || asistencia?.(e.userId)) ? [e.grade && `Nota: ${e.grade}`, asistencia?.(e.userId)].filter(Boolean).join(" · ") : e.enrolledAt ? `Lo pidió ${haceTanto(e.enrolledAt)}` : "Lo pidió"}</small>
               </span>
             </button>
             {grupo.id === "solicitado" ? (
