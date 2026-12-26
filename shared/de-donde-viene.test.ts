@@ -19,6 +19,8 @@ test("sin marcas, la página de donde venía; también desde las aplicaciones de
   assert.equal(deDondeViene(web(), "https://t.co/abc", CASA)?.fuente, "x");
   assert.equal(deDondeViene(web(), "android-app://com.instagram.android", CASA)?.fuente, "instagram");
   assert.equal(deDondeViene(web(), "https://radio.ministerioavivandoelfuego.com/public/avivando", CASA)?.fuente, "radio");
+  assert.equal(deDondeViene(web("?desde=radio"), "", CASA)?.fuente, "radio", "el botón «Ministerio» de la página de la radio");
+  assert.equal(deDondeViene(web("?source=radio-app"), "", CASA)?.fuente, "radio", "la aplicación de la radio");
   assert.equal(deDondeViene(web(), "https://un-blog.org/articulo", CASA)?.fuente, "otra-web");
 });
 

@@ -78,7 +78,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/comunidad": {
     title: TITULOS["/comunidad"],
-    description: "La comunidad cristiana del Ministerio Avivando el Fuego: publicaciones, testimonios y reflexiones.",
+    description: "La comunidad cristiana del Ministerio Avivando el Fuego: testimonios, estudios, preguntas y mensajes de los hermanos.",
   },
   "/bienvenida": {
     title: TITULOS["/bienvenida"],

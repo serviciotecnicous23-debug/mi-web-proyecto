@@ -85,6 +85,8 @@ export function deDondeViene(direccion: string, deDonde: string, propio: string)
   const deFuera = !!sitio && !porSitio && sitio !== casa && !sitio.endsWith(`.${casa}`) && !DE_PASO.test(sitio) && !/^(localhost|127\.|\[::1\])|\.localhost$/.test(sitio);
 
   let fuente: Fuente | undefined = nombre ? POR_NOMBRE.find(([re]) => re.test(nombre))?.[1] ?? POR_NOMBRE.find(([re]) => re.test(medio))?.[1] ?? "otra-web" : undefined;
+  // los enlaces de la radio a la web (el botón «Ministerio» de su página y la aplicación de la radio)
+  if (!fuente && (q.get("desde") === "radio" || q.get("source") === "radio-app")) fuente = "radio";
   fuente ??= porSitio;
   if (!fuente && q.has("fbclid")) fuente = "facebook";
   if (!fuente && q.has("ttclid")) fuente = "tiktok";

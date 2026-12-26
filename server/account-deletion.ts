@@ -17,6 +17,10 @@ import { borrarArchivosExternos } from "./file-storage";
 // Los nombres de tabla son fijos (nunca vienen del usuario).
 const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<typeof sql>]> = [
   ["post_comments", (id) => sql`user_id = ${id} OR post_id IN (SELECT id FROM member_posts WHERE user_id = ${id})`],
+  // lo que se sumó a la comunidad (server/comunidad.ts): sus «Amén», lo de sus publicaciones y su enlace para invitar
+  ["comunidad_amen", (id) => sql`user_id = ${id} OR post_id IN (SELECT id FROM member_posts WHERE user_id = ${id})`],
+  ["comunidad_publicaciones", (id) => sql`post_id IN (SELECT id FROM member_posts WHERE user_id = ${id})`],
+  ["comunidad_invitaciones", (id) => sql`user_id = ${id}`],
   ["member_posts", (id) => sql`user_id = ${id}`],
   ["reading_club_post_likes", (id) => sql`user_id = ${id} OR post_id IN (SELECT id FROM reading_club_posts WHERE user_id = ${id})`],
   ["reading_club_comments", (id) => sql`user_id = ${id} OR post_id IN (SELECT id FROM reading_club_posts WHERE user_id = ${id})`],

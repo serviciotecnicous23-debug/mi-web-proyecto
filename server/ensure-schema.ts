@@ -22,6 +22,7 @@ import { CORREOS_SQL } from "./correos";
 import { VISITAS_SQL } from "./visitas";
 import { GASTOS_SQL } from "./finanzas";
 import { MIEMBROS_SQL } from "./admin-miembros";
+import { COMUNIDAD_SQL } from "./comunidad";
 import { CONTACTO_SQL } from "./contacto";
 import { BIBLIA_SQL } from "./bible";
 import { LECTURA_SQL } from "./lectura";
@@ -1214,6 +1215,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(MIEMBROS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (miembros): ${err?.message}`);
+    }
+    try {
+      // La comunidad: el tipo de cada publicación, las fijadas, el «Amén» y los enlaces para invitar
+      await pool.query(COMUNIDAD_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (comunidad): ${err?.message}`);
     }
     try {
       // Lo que la Administración contesta a los mensajes del formulario de contacto
