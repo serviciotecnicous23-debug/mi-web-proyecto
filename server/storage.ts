@@ -368,9 +368,6 @@ export interface IStorage {
 
   // Tithes
   createTithe(data: InsertTithe & { recordedBy: number }): Promise<Tithe>;
-  listTithes(filters?: { churchId?: number; regionName?: string; month?: string }): Promise<Tithe[]>;
-  deleteTithe(id: number): Promise<void>;
-  getTitheReport(month?: string, year?: string): Promise<any>;
 
   // Sermons
   createSermon(data: InsertSermon & { createdBy: number }): Promise<Sermon>;
@@ -2398,69 +2395,6 @@ export class DatabaseStorage implements IStorage {
   async createTithe(data: InsertTithe & { recordedBy: number }): Promise<Tithe> {
     const [t] = await db.insert(tithes).values(data).returning();
     return t;
-  }
-
-  async listTithes(filters?: { churchId?: number; regionName?: string; month?: string }): Promise<Tithe[]> {
-    let query = db.select().from(tithes).orderBy(desc(tithes.createdAt));
-    // filters are applied via SQL conditions
-    const conditions: any[] = [];
-    if (filters?.churchId) conditions.push(eq(tithes.churchId, filters.churchId));
-    if (filters?.regionName) conditions.push(eq(tithes.regionName, filters.regionName));
-    if (filters?.month) {
-      conditions.push(sql`to_char(${tithes.createdAt}, 'YYYY-MM') = ${filters.month}`);
-    }
-    if (conditions.length > 0) {
-      return db.select().from(tithes).where(and(...conditions)).orderBy(desc(tithes.createdAt));
-    }
-    return query;
-  }
-
-  async deleteTithe(id: number): Promise<void> {
-    await db.delete(tithes).where(eq(tithes.id, id));
-  }
-
-  async getTitheReport(month?: string, year?: string): Promise<any> {
-    const conditions: any[] = [];
-    if (month && year) {
-      conditions.push(sql`to_char(${tithes.createdAt}, 'YYYY-MM') = ${year + '-' + month.padStart(2, '0')}`);
-    } else if (year) {
-      conditions.push(sql`to_char(${tithes.createdAt}, 'YYYY') = ${year}`);
-    }
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-    const rows = whereClause 
-      ? await db.select().from(tithes).where(whereClause).orderBy(desc(tithes.createdAt))
-      : await db.select().from(tithes).orderBy(desc(tithes.createdAt));
-    
-    const totalByType: Record<string, number> = {};
-    const totalByMethod: Record<string, number> = {};
-    const totalByRegion: Record<string, number> = {};
-    const porMes: Record<string, number> = {};
-    // Los totales van en dólares y solo con lo confirmado: otra moneda no se suma a los dólares (va aparte, por moneda), y
-    // lo que alguien anunció en el formulario público sin pagar (sin quién lo registró y sin pago con tarjeta) no cuenta.
-    const otrasMonedas: Record<string, number> = {};
-    let sinConfirmar = 0;
-    let grandTotal = 0;
-    for (const r of rows) {
-      const amt = parseFloat(r.amount) || 0;
-      if (r.recordedBy == null && r.method !== "tarjeta") {
-        sinConfirmar++;
-        continue;
-      }
-      const moneda = (r.currency || "USD").toUpperCase();
-      if (moneda !== "USD") {
-        otrasMonedas[moneda] = (otrasMonedas[moneda] || 0) + amt;
-        continue;
-      }
-      grandTotal += amt;
-      totalByType[r.type] = (totalByType[r.type] || 0) + amt;
-      totalByMethod[r.method] = (totalByMethod[r.method] || 0) + amt;
-      if (r.regionName) totalByRegion[r.regionName] = (totalByRegion[r.regionName] || 0) + amt;
-      if (r.createdAt) {
-        const mes = new Date(r.createdAt).toISOString().slice(0, 7);
-        porMes[mes] = (porMes[mes] || 0) + amt;
-      }
-    }
-    return { total: grandTotal, count: rows.length, byType: totalByType, byMethod: totalByMethod, byRegion: totalByRegion, rows, porMes, otrasMonedas, sinConfirmar };
   }
 
   // ========== SERMONS ==========

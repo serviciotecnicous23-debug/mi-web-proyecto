@@ -30,26 +30,28 @@
 .in-totales b{font:800 17px/21px var(--font-ac-ui);font-variant-numeric:tabular-nums}
 @media (min-width:860px){.in-totales{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* en papel: solo la hoja del reporte */
-#hoja-informe{display:none}
+/* en papel: solo la hoja que se arma para imprimir (el reporte, o la constancia de Finanzas) */
+.in-papel{display:none}
 @media print{
   @page{margin:13mm}
-  html:has(#hoja-informe),body:has(>#hoja-informe){min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
-  body:has(>#hoja-informe)>*:not(#hoja-informe){display:none!important}
-  #hoja-informe{display:block!important;color:#1d120a;font:400 10.5pt/1.4 Inter,system-ui,sans-serif}
-  #hoja-informe h1{font:800 19pt/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.01em}
-  #hoja-informe h2{margin:15pt 0 4pt;font:750 13pt/1.25 'Plus Jakarta Sans',system-ui,sans-serif;break-after:avoid}
-  #hoja-informe h3{margin:0 0 2pt;padding-top:8pt;font:700 10.5pt/1.3 Inter,system-ui,sans-serif}
-  #hoja-informe header>p{margin-top:2pt;color:#5d4a3b}
-  #hoja-informe ul[data-palabras]{margin:9pt 0 0;padding-left:14pt;list-style:disc}
-  #hoja-informe table{width:100%;border-collapse:collapse}
-  #hoja-informe :is(th,td){padding:3.5pt 0 3.5pt 10pt;border-bottom:.5pt solid #d9cbbd;text-align:right;font-weight:400;font-variant-numeric:tabular-nums;color:#1d120a;text-transform:none;letter-spacing:0;background:none}
-  #hoja-informe :is(th,td):first-child{padding-left:0;text-align:left}
-  #hoja-informe thead th{font:600 9pt/1.3 Inter,system-ui,sans-serif;color:#5d4a3b}
-  #hoja-informe td:nth-child(2){font-weight:700}
-  #hoja-informe tr{break-inside:avoid}
-  #hoja-informe [data-listas]{columns:2;column-gap:20pt}
-  #hoja-informe [data-listas]>section{break-inside:avoid}
-  #hoja-informe [data-listas] li{display:flex;justify-content:space-between;gap:10pt;border-bottom:.5pt solid #ebe1d6;padding:2pt 0;font-size:9.5pt}
-  #hoja-informe footer{margin-top:14pt;font-size:8.5pt;color:#5d4a3b}
+  html:has(.in-papel),body:has(>.in-papel){min-height:0!important;height:auto!important;margin:0!important;padding:0!important;background:#fff!important}
+  body:has(>.in-papel)>*:not(.in-papel){display:none!important}
+  .in-papel{display:block!important;color:#1d120a;font:400 10.5pt/1.4 Inter,system-ui,sans-serif}
+  .in-papel h1{font:800 19pt/1.2 'Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:-.01em}
+  .in-papel h2{margin:15pt 0 4pt;font:750 13pt/1.25 'Plus Jakarta Sans',system-ui,sans-serif;break-after:avoid}
+  .in-papel h3{margin:0 0 2pt;padding-top:8pt;font:700 10.5pt/1.3 Inter,system-ui,sans-serif}
+  .in-papel header>p{margin-top:2pt;color:#5d4a3b}
+  .in-papel ul[data-palabras]{margin:9pt 0 0;padding-left:14pt;list-style:disc}
+  .in-papel table{width:100%;border-collapse:collapse}
+  .in-papel :is(th,td){padding:3.5pt 0 3.5pt 10pt;border-bottom:.5pt solid #d9cbbd;text-align:right;font-weight:400;font-variant-numeric:tabular-nums;color:#1d120a;text-transform:none;letter-spacing:0;background:none}
+  .in-papel :is(th,td):first-child{padding-left:0;text-align:left}
+  .in-papel thead th{font:600 9pt/1.3 Inter,system-ui,sans-serif;color:#5d4a3b}
+  .in-papel td:nth-child(2){font-weight:700}
+  .in-papel tr{break-inside:avoid}
+  .in-papel [data-listas]{columns:2;column-gap:20pt}
+  .in-papel [data-listas]>section{break-inside:avoid}
+  .in-papel [data-listas] li{display:flex;justify-content:space-between;gap:10pt;border-bottom:.5pt solid #ebe1d6;padding:2pt 0;font-size:9.5pt}
+  .in-papel [data-firma]{margin-top:44pt;width:62mm;border-top:.7pt solid #1d120a;padding-top:3pt;font-size:9.5pt}
+  .in-papel [data-total]{margin-top:8pt;text-align:right;font-size:12pt}
+  .in-papel footer{margin-top:14pt;font-size:8.5pt;color:#5d4a3b}
 }

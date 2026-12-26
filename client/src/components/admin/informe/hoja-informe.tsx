@@ -1,14 +1,13 @@
 // El reporte en papel (o en PDF): está siempre en la página, escondido, y es lo único que sale al imprimir.
 import { createPortal } from "react-dom";
 import { cambioDe } from "@shared/admin-resumen";
+import { conMayuscula } from "./elegir-fechas";
 import { SECCIONES, cifraDe, conCuales, enPalabras, nombreDeFechas, type DefMedida, type Informe } from "@shared/informe";
-
-const conMayuscula = (x: string) => x.replace(/^./, (y) => y.toUpperCase());
 
 export function HojaInforme({ i }: { i: Informe }) {
   const antes = nombreDeFechas(i.antes);
   return createPortal(
-    <div id="hoja-informe" aria-hidden="true">
+    <div className="in-papel" aria-hidden="true">
       <header>
         <h1>Reporte del Ministerio Avivando el Fuego</h1>
         <p>{conMayuscula(nombreDeFechas(i))}. Comparado con {conCuales(i.antes)}.</p>
@@ -26,7 +25,7 @@ export function HojaInforme({ i }: { i: Informe }) {
                   const x = i.series[d.id];
                   return (
                     <tr key={d.id}>
-                      <td>{d.dinero ? "Entró, en dólares" : d.id === "participaron" ? "Personas que participaron" : conMayuscula(d.varios)}</td>
+                      <td>{d.dinero ? `${d.texto}, en dólares` : d.id === "participaron" ? "Personas que participaron" : conMayuscula(d.varios)}</td>
                       <td>{cifraDe(d, x.total)}</td>
                       <td>{x.antes == null ? "" : cifraDe(d, x.antes)}</td>
                       <td>{cambioDe(x.total, x.antes, antes, (n) => cifraDe(d, n))?.texto ?? ""}</td>

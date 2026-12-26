@@ -1,0 +1,45 @@
+// De qué fechas se mira algo (Reportes y Finanzas): los plazos de siempre o dos días escritos a mano.
+import { useState } from "react";
+import { CalendarDays } from "lucide-react";
+import type { Tramo } from "@shared/admin-resumen";
+import { PLAZOS, fechasDe, leerFechas, nombreDeFechas, type Fechas, type Grano, type Plazo } from "@shared/informe";
+import { diaDeLaSede } from "@shared/visitas";
+import { Campo, Linea } from "../campos";
+
+/** Las fechas elegidas (`null` mientras falta escribir alguna) y los mandos para cambiarlas. */
+export function useFechas(alEmpezar: Exclude<Plazo, "fechas"> = "mes") {
+  const hoy = diaDeLaSede();
+  const [plazo, setPlazo] = useState<Plazo>(alEmpezar);
+  const [escritas, setEscritas] = useState<Fechas>(() => fechasDe(alEmpezar, hoy));
+  const fechas = plazo === "fechas" ? leerFechas(escritas.desde, escritas.hasta, hoy) : fechasDe(plazo, hoy);
+  const elegir = (p: Plazo) => {
+    // «Elegir fechas» empieza en las que ya se estaban viendo
+    if (p === "fechas" && fechas) setEscritas(fechas);
+    setPlazo(p);
+  };
+  const mandos = (
+    <>
+      <div className="mi-filtros mb-3!" role="group" aria-label="De qué fechas">
+        {PLAZOS.map((p) => <button key={p.id} type="button" className="mi-filtro" data-puesto={plazo === p.id || undefined} aria-pressed={plazo === p.id} onClick={() => elegir(p.id)} data-testid={`plazo-${p.id}`}>{p.id === "fechas" && <CalendarDays aria-hidden="true" />}{p.texto}</button>)}
+      </div>
+      {plazo === "fechas" && (
+        <div className="ps-tarjeta">
+          <div className="ca-dos">
+            <Campo id="informe-desde" nombre="Desde"><Linea id="informe-desde" tipo="date" valor={escritas.desde} alCambiar={(desde) => setEscritas((x) => ({ ...x, desde }))} testId="informe-desde" /></Campo>
+            <Campo id="informe-hasta" nombre="Hasta"><Linea id="informe-hasta" tipo="date" valor={escritas.hasta} alCambiar={(hasta) => setEscritas((x) => ({ ...x, hasta }))} testId="informe-hasta" /></Campo>
+          </div>
+          {!fechas && <p className="mt-2 text-sm text-muted-foreground" role="status">Escribe las dos fechas, que no pasen de hoy.</p>}
+        </div>
+      )}
+    </>
+  );
+  return { fechas, enUrl: fechas ? `desde=${fechas.desde}&hasta=${fechas.hasta}` : "", mandos };
+}
+
+export const conMayuscula = (x: string) => x.replace(/^./, (y) => y.toUpperCase());
+export const enFecha = (dia: string, o: Intl.DateTimeFormatOptions) => new Date(`${dia}T12:00:00Z`).toLocaleDateString("es", { ...o, timeZone: "UTC" });
+
+type ConTramos = { tramos: Tramo[]; grano: Grano; hoy: string };
+/** Cada tramo en palabras («jueves 18 de diciembre») y como va en el eje («18 dic»). */
+export const nombresDeTramos = ({ tramos, grano, hoy }: ConTramos) => tramos.map((t) => (grano === "dia" ? (t.inicio === hoy ? "hoy" : enFecha(t.inicio, { weekday: "long", day: "numeric", month: "long" })) : nombreDeFechas({ desde: t.inicio, hasta: t.fin })));
+export const ejeDeTramos = ({ tramos, grano, hoy }: ConTramos) => tramos.map((t) => (grano === "mes" ? enFecha(t.inicio, { month: "short", ...(tramos.length > 12 ? { year: "2-digit" } : {}) }) : t.fin === hoy ? (grano === "dia" ? "hoy" : "esta semana") : enFecha(t.inicio, { day: "numeric", month: "short" })));

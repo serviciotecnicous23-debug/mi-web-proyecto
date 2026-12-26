@@ -126,9 +126,14 @@ export const REGLAS: Regla[] = [
   { metodo: "POST", ruta: /^\/api\/admin\/backups$/, accion: "sitio.copia", texto: () => "Hizo una copia de seguridad" },
   // ---- la radio y el en vivo
   { metodo: "PATCH", ruta: /^\/api\/admin\/live-stream$/, accion: "radio.en-vivo", texto: ({ r }) => (r?.horario ? "Cambió el horario de la semana" : r?.isLive ? `Puso la web en vivo por ${PLATAFORMA[r.sourceType] ?? "otra plataforma"}${r.title ? `: ${c(r.title)}` : ""}` : "Dejó la web con la radio") },
-  // ---- las ofrendas
-  { metodo: "POST", ruta: /^\/api\/tithes$/, accion: "finanzas.anotar", texto: () => "Anotó una ofrenda" },
-  { metodo: "DELETE", ruta: /^\/api\/tithes\/(\d+)$/, accion: "finanzas.borrar", texto: () => "Borró una ofrenda anotada" },
+  // ---- las finanzas
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/entradas$/, accion: "finanzas.anotar", texto: () => "Anotó una ofrenda" },
+  { metodo: "PATCH", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)$/, accion: "finanzas.corregir", texto: () => "Corrigió una ofrenda" },
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)\/confirmar$/, accion: "finanzas.confirmar", texto: () => "Confirmó una ofrenda anunciada" },
+  { metodo: "DELETE", ruta: /^\/api\/admin\/finanzas\/entradas\/(\d+)$/, accion: "finanzas.borrar", texto: () => "Borró una ofrenda anotada" },
+  { metodo: "POST", ruta: /^\/api\/admin\/finanzas\/gastos$/, accion: "finanzas.gasto", texto: ({ cuerpo }) => `Anotó un gasto: ${c(cuerpo?.nombre)}` },
+  { metodo: "PATCH", ruta: /^\/api\/admin\/finanzas\/gastos\/(\d+)$/, accion: "finanzas.gasto.corregir", texto: ({ cuerpo }) => `Corrigió un gasto: ${c(cuerpo?.nombre)}` },
+  { metodo: "DELETE", ruta: /^\/api\/admin\/finanzas\/gastos\/(\d+)$/, accion: "finanzas.gasto.borrar", texto: () => "Borró un gasto anotado" },
 ];
 
 /** Rutas de /api/admin que cambian algo y no hace falta anotar: leer un mensaje, o lo que ya queda anotado en su lista. */

@@ -1532,21 +1532,6 @@ export const insertTitheSchema = z.object({
 export type Tithe = typeof tithes.$inferSelect;
 export type InsertTithe = z.infer<typeof insertTitheSchema>;
 
-export const TITHE_TYPES = {
-  diezmo: "Diezmo",
-  ofrenda: "Ofrenda",
-  donacion: "Donación",
-  mision: "Misiones",
-} as const;
-
-export const PAYMENT_METHODS = {
-  efectivo: "Efectivo",
-  transferencia: "Transferencia",
-  tarjeta: "Tarjeta",
-  paypal: "PayPal",
-  otro: "Otro",
-} as const;
-
 // ========== ARCHIVO DE SERMONES / PRÉDICAS ==========
 
 export const sermons = pgTable("sermons", {

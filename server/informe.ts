@@ -20,13 +20,14 @@ import {
   type DefMedida, type FilaInforme, type Fechas, type Informe, type SalaInforme, type SeccionId, type Serie,
 } from "@shared/informe";
 import { withAccents } from "@shared/labels";
-import { ENROLLMENT_STATUSES, PAYMENT_METHODS, PRAYER_CATEGORIES, TITHE_TYPES } from "@shared/schema";
+import { FORMAS, TIPOS_GASTO, TIPOS_OFRENDA, nombreForma, nombreTipo } from "@shared/finanzas";
+import { ENROLLMENT_STATUSES, PRAYER_CATEGORIES } from "@shared/schema";
 import { PARTES_WEB, diaDeLaSede, esParteWeb } from "@shared/visitas";
 
 /** Lo que alguien anunció sin pagar (sin quién lo registró y sin tarjeta) no cuenta; otra moneda no se suma a los dólares. */
-const CONFIRMADA = "(recorded_by IS NOT NULL OR method = 'tarjeta')";
-const MONEDA = "upper(COALESCE(NULLIF(trim(currency), ''), 'USD'))";
-const MONTO = "COALESCE(substring(trim(amount) from '^[0-9]+(?:[.][0-9]+)?')::numeric, 0)";
+export const CONFIRMADA = "(recorded_by IS NOT NULL OR method = 'tarjeta')";
+export const MONEDA = "upper(COALESCE(NULLIF(trim(currency), ''), 'USD'))";
+export const MONTO = "COALESCE(substring(trim(amount) from '^[0-9]+(?:[.][0-9]+)?')::numeric, 0)";
 
 /** De dónde sale cada medida: la tabla, cuándo y, si hace falta, cuáles y qué se suma. */
 export const FUENTES: [medida: string, tabla: string, cuando: string, cuales?: string, suma?: string][] = [
@@ -42,6 +43,7 @@ export const FUENTES: [medida: string, tabla: string, cuando: string, cuales?: s
   ["conectados", "live_event_attendance", "joined_at", undefined, "count(DISTINCT (session_id, user_id))"],
   ["minutos", "live_event_sessions", "started_at", undefined, "COALESCE(sum(duration_minutes), 0)"],
   ["dinero", "tithes", "created_at", `${CONFIRMADA} AND ${MONEDA} = 'USD'`, `sum(${MONTO})`],
+  ["gastado", "gastos", "created_at", "upper(moneda) = 'USD'", "sum(monto)"],
   ["cuantas", "tithes", "created_at", `${CONFIRMADA} AND ${MONEDA} = 'USD'`],
 ];
 const TIPO_SALA: Record<string, string> = { prayer: "Oración", event: "Evento", live: "En vivo", classroom: "Clase" };
@@ -147,6 +149,7 @@ async function hacerListas(f: Fechas, dias: Map<number, number>): Promise<Inform
   const quienes = await pedir(`SELECT ${NOMBRE} AS nombre, count(*)::int AS n FROM live_event_sessions s JOIN users u ON u.id = s.started_by WHERE ${entre("s.started_at")} GROUP BY u.id, 1`);
   const dinero = (col: string) => pedir(`SELECT ${col} AS nombre, sum(${MONTO})::float8 AS n FROM tithes WHERE ${CONFIRMADA} AND ${MONEDA} = 'USD' AND ${entre("created_at")} GROUP BY 1`);
   const tipos = await dinero("type"), formas = await dinero("method"), regiones = await dinero("region_name");
+  const enQue = await pedir(`SELECT categoria AS nombre, sum(monto)::float8 AS n FROM gastos WHERE upper(moneda) = 'USD' AND ${entre("created_at")} GROUP BY 1`);
   const de = (nombres: Record<string, string>) => (x: string) => nombres[x] ?? withAccents(x).replace(/^./, (y) => y.toUpperCase());
 
   const listas: Record<SeccionId, Informe["listas"][SeccionId]> = {
@@ -176,8 +179,9 @@ async function hacerListas(f: Fechas, dias: Map<number, number>): Promise<Inform
       { id: "quienes", titulo: "Quién las abrió", que: "Reuniones que abrió cada persona", filas: juntas(filas(quienes)) },
     ],
     ofrendas: [
-      { id: "tipos", titulo: "Qué fue", que: "Lo que entró, por tipo", dinero: true, filas: juntas(filas(tipos, de(TITHE_TYPES))) },
-      { id: "formas", titulo: "Cómo se dio", que: "Lo que entró, por forma de pago", dinero: true, filas: juntas(filas(formas, de(PAYMENT_METHODS))) },
+      { id: "tipos", titulo: "Qué fue", que: "Lo que entró, por tipo", dinero: true, filas: juntas(filas(tipos, de(TIPOS_OFRENDA))) },
+      { id: "gastos", titulo: "En qué se gastó", que: "Lo que salió, por clase", dinero: true, filas: juntas(filas(enQue, de(TIPOS_GASTO))) },
+      { id: "formas", titulo: "Cómo se dio", que: "Lo que entró, por forma de pago", dinero: true, filas: juntas(filas(formas, de(FORMAS))) },
       { id: "regiones", titulo: "De qué región", que: "Lo que entró, por región", dinero: true, filas: juntas(filas(regiones)) },
     ],
   };
@@ -263,7 +267,7 @@ export function registerInformeRoutes(app: Express) {
     const libro = crearExcel(hojasDelInforme(
       i,
       ins.map((r) => [r.title, r.alumno, ENROLLMENT_STATUSES[r.status as keyof typeof ENROLLMENT_STATUSES] ?? r.status, r.grade, cuando(r.pidio), cuando(r.termino)]),
-      ofr.map((r) => [cuando(r.f), r.donor_name, TITHE_TYPES[r.type as keyof typeof TITHE_TYPES] ?? r.type, redondo(Number(r.monto)), r.moneda, PAYMENT_METHODS[r.method as keyof typeof PAYMENT_METHODS] ?? r.method, r.region_name, r.si ? "Sí" : "No"]),
+      ofr.map((r) => [cuando(r.f), r.donor_name, nombreTipo("entrada", r.type), redondo(Number(r.monto)), r.moneda, nombreForma(r.method), r.region_name, r.si ? "Sí" : "No"]),
     ));
     res.setHeader("Content-Type", TIPO_EXCEL);
     res.setHeader("Content-Disposition", `attachment; filename="reporte-${f.desde}-a-${f.hasta}.xlsx"`);
