@@ -936,7 +936,8 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     // el capitel en forma de lirio: ocho pétalos que se vuelcan hacia afuera y ocho que asoman detrás (1 Reyes 7:19, 22)
     for (let k = 0; k < 16; k++) columnaS.add(k % 2 ? petaloDeLirio(0.46, 0.3, 0.12) : petaloDeLirio(0.62, 0.36, 0.34), k % 2 ? C.bronceOsc : C.bronce, new THREE.Matrix4().makeRotationY((k * Math.PI) / 8).setPosition(x, cy + 0.84, z).multiply(new THREE.Matrix4().makeTranslation(0.36, 0, 0)));
   }
-  out.pillarLabels = { jaquin: new THREE.Vector3(-2.95, F + 5.1, 2.55), boaz: new THREE.Vector3(-2.95, F + 5.1, -2.55) };
+  // sus nombres, a media columna: arriba del capitel quedaban fuera de la pantalla
+  out.pillarLabels = { jaquin: new THREE.Vector3(-2.5, F + 1.3, 2.55), boaz: new THREE.Vector3(-2.5, F + 1.3, -2.55) };
 
   addMeshes(root, solid, solidS, { cast: true });
   out.alFrente = [...addMeshes(root, columna, columnaS, { cast: true })];

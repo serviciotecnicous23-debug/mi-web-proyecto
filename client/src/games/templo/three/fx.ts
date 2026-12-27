@@ -15,6 +15,9 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = clamp(size * uScale / -mv.z, 1.0, 256.0);
   gl_Position = projectionMatrix * mv;
+  // cuenta como si estuviera un poco más cerca: si no, cada soplo se corta en línea recta contra el piso o el altar
+  vec4 cerca = projectionMatrix * vec4(mv.xy, mv.z + min(size * 0.5, -mv.z * 0.5), 1.0);
+  gl_Position.z = cerca.z / cerca.w * gl_Position.w;
 }`;
 
 const FRAG = `
