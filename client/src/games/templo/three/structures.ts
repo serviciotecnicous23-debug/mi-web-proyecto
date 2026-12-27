@@ -639,6 +639,42 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
 }
 
 // ---------------------------------------------------------------- la casa de Jehová
+/**
+ * Un querubín en relieve, de frente y con las alas de plumas alzadas (1 Reyes 6:29; 2 Crónicas 3:14).
+ * Mide cerca de 0,8 de alto; el 0 queda a la altura de la cintura y mira hacia +z del lugar donde se pone.
+ */
+function querubin(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number; sx?: number; sy?: number; sz?: number }, color: string, sombra: string) {
+  poner(m, t, (b) => {
+    b.con("metal");
+    // la túnica, que se abre hacia abajo, el pecho y la cabeza
+    b.lathe([[0.1, -0.3], [0.085, -0.2], [0.06, -0.02], [0.072, 0.07], [0.05, 0.13], [0.02, 0.15], [0, 0.15]], color, { sz: 0.36 }, 12);
+    for (const q of [-1, 0, 1]) b.sphere(1, sombra, { x: q * 0.045, y: -0.19, z: 0.03, sx: 0.008, sy: 0.1, sz: 0.008 }, 5, 4);
+    b.sphere(1, color, { y: 0.205, z: 0.008, sx: 0.046, sy: 0.056, sz: 0.035 }, 9, 7);
+    for (const q of [-1, 1]) {
+      // cinco plumas largas que suben en abanico y tres cortas encima
+      [0.34, 0.37, 0.35, 0.3, 0.23].forEach((l, k) => {
+        const a = q * (0.26 + k * 0.3);
+        b.sphere(1, k % 2 ? sombra : color, { x: q * 0.05 + (Math.sin(a) * l) / 2, y: 0.08 + (Math.cos(a) * l) / 2, z: 0.004 + k * 0.003, rz: -a, sx: 0.034, sy: l / 2, sz: 0.012 }, 6, 6);
+      });
+      for (let k = 0; k < 3; k++) {
+        const a = q * (0.42 + k * 0.42), l = 0.17;
+        b.sphere(1, color, { x: q * 0.045 + (Math.sin(a) * l) / 2, y: 0.08 + (Math.cos(a) * l) / 2, z: 0.022, rz: -a, sx: 0.028, sy: l / 2, sz: 0.012 }, 6, 5);
+      }
+    }
+  }, { cantos: 0, clave: `querubin:${color}:${sombra}` });
+}
+
+/** Un ala extendida a lo largo de z: el hueso arriba y tres hileras de plumas que caen, más cortas hacia la punta. */
+function ala(m: GeoBuilder, x: number, y: number, z: number, haciaZ: number, largo: number, sube: number) {
+  const n = Math.round(largo / 0.105);
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, zz = z + haciaZ * u * largo, yy = y + sube * Math.sin(u * 1.9), l = 0.62 * (1 - u * 0.62) * Math.min(1, 0.55 + u * 3);
+    m.sphere(1, k % 2 ? C.oroOsc : C.oro, { x: x - 0.012, y: yy - l / 2, z: zz + haciaZ * l * 0.16, rx: -haciaZ * 0.32, sx: 0.022, sy: l / 2, sz: 0.066 }, 6, 6);
+    m.sphere(1, C.oro, { x: x + 0.012, y: yy - l * 0.22, z: zz, rx: -haciaZ * 0.3, sx: 0.024, sy: l * 0.27, sz: 0.06 }, 6, 5);
+    m.sphere(1, C.oro, { x, y: yy + 0.01, z: zz, sx: 0.045 - u * 0.015, sy: 0.055 - u * 0.02, sz: 0.09 }, 7, 5);
+  }
+}
+
 function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   const solid = new GeoBuilder(), solidS = new GeoBuilder();
   const fade = new GeoBuilder(), fadeS = new GeoBuilder();
@@ -659,8 +695,8 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     solid.box((T.stepsX - T.porchX) / 3 + 0.02, h, 2 * outerHalf, vary(C.piedraClara, 0.04), { x: x0 - (T.stepsX - T.porchX) / 6, y: h / 2, z: 0 });
   }
   // piso de oro del interior (1 Reyes 6:30): láminas de oro pulido sobre el piso de ciprés, con sus juntas
-  solidS.box(T.frontX - T.backX, 0.02, 2 * T.halfW, "#8a6414", { x: (T.frontX + T.backX) / 2, y: F + 0.005, z: 0 });
-  solidS.raw(sinGastarAzar(() => tiles(T.backX, -T.halfW, T.frontX, T.halfW, 1.15, [C.oro, "#d9a832", C.oroOsc, "#e6bb4a"], F + 0.012, 0.008, 0.06)));
+  solidS.box(T.frontX - T.backX, 0.02, 2 * T.halfW, "#5e4628", { x: (T.frontX + T.backX) / 2, y: F + 0.005, z: 0 });
+  solidS.raw(sinGastarAzar(() => tiles(T.backX, -T.halfW, T.frontX, T.halfW, 1.15, ["#b48d58", "#a9814c", "#bd9762", "#a07a47"], F + 0.012, 0.008, 0.045)));
   // piso del pórtico
   solid.raw(tiles(T.frontX + T.wall, -T.halfW, T.porchX, T.halfW, 0.7, [C.piedraClara, C.piedra], F + 0.005, 0.025, 0.05));
 
@@ -725,7 +761,7 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   // interior cubierto de oro con querubines, palmeras y botones de flores (1 Reyes 6:29), en tableros enmarcados: el
   // fondo de cada tablero más oscuro y la talla en oro claro, para que se lea (oro sobre oro no se veía); abajo el
   // zócalo y arriba el friso con flores abiertas. Cada tablero tiene su marco aparte (no hay líneas que se crucen).
-  const FONDO = "#9a7016", TALLA = "#f0c95a";
+  const FONDO = "#7f5f35", TALLA = "#dfbb70";
   const carve = (b: GeoBuilder, axis: "x" | "z", from: number, to: number, at: number, faceSign: number) => {
     const len = to - from;
     if (axis === "x") b.box(len, H - 0.1, 0.03, C.oro, { x: (from + to) / 2, y: F + H / 2, z: at + faceSign * 0.016 });
@@ -768,10 +804,7 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
           for (const a of [-2.0, -1.3, -0.65, 0, 0.65, 1.3, 2.0]) put(Math.sin(a) * 0.17, 0.42 + Math.cos(a) * 0.16, 0.045, 0.34, -a);
         } else if (motif === 1) {
           // querubín con las alas hacia arriba
-          put(0, -0.05, 0.14, 0.4);
-          put(0, 0.25, 0.12, 0.12, 0.785);
-          put(-0.17, 0.15, 0.06, 0.46, 0.72);
-          put(0.17, 0.15, 0.06, 0.46, -0.72);
+          querubin(b, axis === "x" ? { x: p, y: y - 0.05, z: at + faceSign * 0.045, ry: faceSign > 0 ? 0 : Math.PI, sy: 1.25 } : { x: at + faceSign * 0.045, y: y - 0.05, z: p, ry: (faceSign * Math.PI) / 2, sy: 1.25 }, TALLA, C.oro);
         } else flor(p, y, 0.15, 0.052);
       }
     }
@@ -865,19 +898,23 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     const w = T.halfW / n;
     for (let i = 0; i < n; i++) {
       const lz = -sg * (i + 0.5) * w;
-      vm.box(0.06, veilH, w + 0.002, stripe[i % 4], { x: 0, y: veilH / 2, z: lz });
+      // la franja cae en pliegues que siguen de una a otra
+      const g = new THREE.BoxGeometry(0.03, veilH, w + 0.002, 1, 1, 6), p = g.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) + 0.035 * Math.sin((p.getZ(k) + lz) * 15));
+      g.computeVertexNormals();
+      vm.con("lana").add(g, stripe[i % 4], { y: veilH / 2, z: lz });
     }
     for (let r = 0; r < 4; r++)
       for (let q = 0; q < 3; q++) {
         const lz = -sg * (0.6 + q * 1.15);
         const y = 0.9 + r * 1.45;
         // querubín bordado: cuerpo, cabeza y alas hacia arriba
-        vs.box(0.07, 0.3, 0.12, C.oro, { x: 0.01, y, z: lz });
-        vs.box(0.07, 0.1, 0.1, C.oro, { x: 0.01, y: y + 0.24, z: lz, rx: 0.785 });
-        vs.box(0.07, 0.38, 0.06, C.oro, { x: 0.01, y: y + 0.14, z: lz - 0.16, rx: -0.72 });
-        vs.box(0.07, 0.38, 0.06, C.oro, { x: 0.01, y: y + 0.14, z: lz + 0.16, rx: 0.72 });
+        querubin(vs, { x: 0.045, y, z: lz, ry: Math.PI / 2, sx: 1.12, sy: 1.12 }, C.oro, C.oroOsc);
       }
-    vs.box(0.08, 0.1, T.halfW, C.oro, { x: 0, y: veilH - 0.05, z: -sg * T.halfW / 2 });
+    // la barra de la que cuelga, con sus corchetes de oro, y el fleco de abajo
+    vs.cyl(0.045, 0.045, T.halfW, C.oro, { x: 0, y: veilH - 0.05, z: -sg * T.halfW / 2, rx: Math.PI / 2 }, 12);
+    for (let k = 0; k < 14; k++) vs.torus(0.062, 0.013, C.oroOsc, { x: 0, y: veilH - 0.07, z: -sg * (0.14 + (k * (T.halfW - 0.25)) / 13) }, 5, 14);
+    for (let k = 0; k < 40; k++) vs.sphere(1, k % 2 ? C.oro : C.oroOsc, { x: 0.035 * Math.sin(-sg * (0.05 + (k * (T.halfW - 0.1)) / 39) * 15), y: 0.05, z: -sg * (0.05 + (k * (T.halfW - 0.1)) / 39), sx: 0.024, sy: 0.06, sz: 0.024 }, 6, 4);
     addMeshes(piv, vm, vs, { cast: false });
     root.add(piv);
     return piv;
@@ -894,25 +931,34 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   const holiest = new THREE.Group();
   const hm = new GeoBuilder(), hs = new GeoBuilder();
   const [ax, az] = POS.arca;
-  hs.box(0.68, 0.62, 1.12, C.oro, { x: ax, y: F + 0.31, z: az });
-  hs.box(0.74, 0.06, 1.18, C.oroOsc, { x: ax, y: F + 0.65, z: az }); // propiciatorio
+  // el arca de madera de acacia cubierta de oro, con su cornisa alrededor (Éxodo 25:10-11)
+  hs.con("metal").box(0.64, 0.5, 1.08, C.oro, { x: ax, y: F + 0.35, z: az });
+  hs.box(0.72, 0.07, 1.16, C.oroOsc, { x: ax, y: F + 0.09, z: az });
+  hs.box(0.7, 0.05, 1.14, C.oroOsc, { x: ax, y: F + 0.58, z: az });
+  hs.box(0.74, 0.06, 1.18, C.oro, { x: ax, y: F + 0.645, z: az }); // el propiciatorio
+  for (const q of [-1, 1]) {
+    for (let k = 0; k < 3; k++) hs.box(0.012, 0.34, 0.29, "#e2bd6c", { x: ax + q * 0.324, y: F + 0.34, z: az - 0.345 + k * 0.345 });
+    for (let k = 0; k < 15; k++) hs.sphere(0.018, C.oroOsc, { x: ax + q * 0.365, y: F + 0.69, z: az - 0.55 + (k * 1.1) / 14 }, 7, 5);
+    for (const p of [-1, 1]) hs.lathe([[0.05, 0], [0.06, 0.02], [0.035, 0.05], [0.045, 0.07]], C.oroOsc, { x: ax + q * 0.29, y: F, z: az + p * 0.5 }, 10);
+  }
   for (const sg of [-1, 1]) {
-    // querubines del propiciatorio, mirándose
-    hs.sphere(0.09, C.oro, { x: ax, y: F + 0.88, z: az + sg * 0.38 }, 8, 6);
-    hs.cone(0.12, 0.26, C.oro, { x: ax, y: F + 0.78, z: az + sg * 0.38 }, 8);
-    hs.box(0.5, 0.04, 0.3, C.oro, { x: ax, y: F + 0.95, z: az + sg * 0.2, rx: sg * 0.5 });
-    // varas que se ven desde el Lugar Santo
-    hs.cyl(0.03, 0.03, 2.4, C.oroOsc, { x: ax + 0.6, y: F + 0.3, z: az + sg * 0.42, rz: Math.PI / 2 }, 6);
-    // grandes querubines de olivo cubiertos de oro, de cara a la casa
+    // los querubines del propiciatorio, arrodillados frente a frente, con las alas extendidas por encima (Éxodo 25:18-20)
+    const kz = az + sg * 0.46;
+    hs.lathe([[0, 0], [0.13, 0], [0.12, 0.05], [0.085, 0.13], [0.07, 0.2], [0.03, 0.26], [0, 0.26]], C.oro, { x: ax, y: F + 0.675, z: kz }, 14);
+    hs.sphere(0.052, C.oro, { x: ax, y: F + 0.965, z: kz - sg * 0.03 }, 11, 9);
+    for (const q of [-1, 1]) for (let k = 0; k < 5; k++) hs.sphere(1, k % 2 ? C.oroOsc : C.oro, { x: ax + q * (0.055 + k * 0.034), y: F + 1.0 - k * 0.026, z: kz - sg * (0.17 - k * 0.012), rx: sg * 0.42, sx: 0.022, sy: 0.012, sz: 0.215 - k * 0.018 }, 7, 6);
+    // las varas, que se veían desde el Lugar Santo (1 Reyes 8:8), con sus anillos
+    hs.cyl(0.03, 0.03, 2.4, C.oroOsc, { x: ax + 0.6, y: F + 0.2, z: az + sg * 0.62, rz: Math.PI / 2 }, 12);
+    for (const p of [-0.24, 0.24]) hs.torus(0.045, 0.013, C.oroOsc, { x: ax + p, y: F + 0.2, z: az + sg * 0.6, ry: Math.PI / 2 }, 6, 14);
+    // los grandes querubines de olivo cubiertos de oro, de cara a la casa: un ala toca la pared y la otra, la del compañero (2 Crónicas 3:10-13)
     const cz = sg * 1.9;
-    hs.lathe([[0, 0], [0.42, 0], [0.36, 0.8], [0.26, 1.7], [0.18, 2.1], [0, 2.15]], C.oro, { x: ax, y: F, z: cz }, 14);
-    hs.sphere(0.22, C.oro, { x: ax, y: F + 2.35, z: cz }, 10, 8);
-    hs.box(0.12, 0.08, 1.95, C.oro, { x: ax, y: F + 2.55, z: cz - sg * 0.95, rx: sg * 0.18 }); // ala hacia el centro
-    hs.box(0.12, 0.08, 1.95, C.oro, { x: ax, y: F + 2.55, z: cz + sg * 0.95, rx: -sg * 0.18 }); // ala hacia la pared
-    for (let k = 0; k < 5; k++) {
-      hs.box(0.1, 0.06, 0.4, C.oroOsc, { x: ax, y: F + 2.42 - k * 0.04, z: cz - sg * (0.3 + k * 0.33) });
-      hs.box(0.1, 0.06, 0.4, C.oroOsc, { x: ax, y: F + 2.42 - k * 0.04, z: cz + sg * (0.3 + k * 0.33) });
-    }
+    hs.lathe([[0, 0], [0.44, 0], [0.43, 0.04], [0.36, 0.5], [0.3, 1.0], [0.23, 1.35], [0.26, 1.7], [0.24, 1.92], [0.12, 2.04], [0.085, 2.12], [0, 2.14]], C.oro, { x: ax, y: F, z: cz }, 26);
+    for (let k = 0; k < 9; k++) { const a = -1.2 + k * 0.3; hs.sphere(1, C.oroOsc, { x: ax + Math.cos(a) * 0.36, y: F + 0.62, z: cz + Math.sin(a) * 0.36, sx: 0.02, sy: 0.56, sz: 0.02, rz: 0.12 * Math.cos(a), rx: -0.12 * Math.sin(a) }, 6, 6); }
+    hs.torus(0.245, 0.03, C.oroOsc, { x: ax, y: F + 1.36, z: cz, rx: Math.PI / 2 }, 7, 24);
+    hs.sphere(1, C.oro, { x: ax + 0.02, y: F + 2.3, z: cz, sx: 0.16, sy: 0.2, sz: 0.155 }, 16, 12);
+    hs.sphere(1, C.oroOsc, { x: ax - 0.03, y: F + 2.35, z: cz, sx: 0.175, sy: 0.19, sz: 0.175 }, 14, 10);
+    ala(hs, ax - 0.08, F + 1.92, cz - sg * 0.16, -sg, 1.68, 0.5);
+    ala(hs, ax - 0.08, F + 1.92, cz + sg * 0.16, sg, T.halfW - 1.9 - 0.2, 0.5);
   }
   hm.box(0.02, 0.02, 0.02, C.oro, { x: ax, y: F, z: az });
   addMeshes(holiest, hm, hs, { cast: false });
