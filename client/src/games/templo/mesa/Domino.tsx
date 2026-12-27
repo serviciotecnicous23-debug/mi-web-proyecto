@@ -11,7 +11,7 @@
  *   casan levantadas;
  * - los puntos de cada pareja (o de cada uno) hasta la meta, y el final de cada mano con todas las fichas destapadas.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Ficha, JugadaColocar, JugadaDomino, VistaDomino } from "@shared/mesa/domino";
 import { cadenaDomino, caja, dondeIria, mitadLibre, type FichaPuesta } from "@shared/mesa/domino-cadena";
 import type { PantallaMesaProps } from "./index";
@@ -57,28 +57,40 @@ const PUNTOS: Record<number, [number, number][]> = {
 };
 
 /** El marfil, los puntos hundidos, el perno de bronce, el dorso y el brillo (los mismos en todas: vale el primero). */
+/**
+ * Cada dibujo lleva sus propios degradados, con su nombre: en el iPhone, una ficha que toma el color de otro dibujo de la
+ * página (si ese no está a la vista) se queda sin pintar, y así desaparecía la mano. El color de repuesto va siempre detrás.
+ */
+const Tinta = createContext("dom");
+const useTinta = () => {
+  const k = useContext(Tinta);
+  return (parte: string, repuesto = "") => `url(#${k}-${parte}) ${repuesto}`.trim();
+};
+const useNombreDeDibujo = () => `dom${useId().replace(/[^a-z0-9]/gi, "")}`;
+
 function DefsDomino() {
+  const k = useContext(Tinta);
   return (
     <defs>
-      <linearGradient id="dom-cara" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={`${k}-cara`} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fffdf8" />
         <stop offset="0.6" stopColor="#f6efe0" />
         <stop offset="1" stopColor="#e4d7bd" />
       </linearGradient>
-      <radialGradient id="dom-pip" cx="0.4" cy="0.35" r="0.7">
+      <radialGradient id={`${k}-pip`} cx="0.4" cy="0.35" r="0.7">
         <stop offset="0" stopColor="#040302" />
         <stop offset="0.68" stopColor="#1c140f" />
         <stop offset="1" stopColor="#56453a" />
       </radialGradient>
-      <radialGradient id="dom-perno" cx="0.35" cy="0.3" r="0.75">
+      <radialGradient id={`${k}-perno`} cx="0.35" cy="0.3" r="0.75">
         <stop offset="0" stopColor="#fbe7a6" />
         <stop offset="1" stopColor="#94681d" />
       </radialGradient>
-      <linearGradient id="dom-dorso" x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={`${k}-dorso`} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#8f3726" />
         <stop offset="1" stopColor="#4a1a10" />
       </linearGradient>
-      <filter id="dom-brillo" x="-60%" y="-60%" width="220%" height="220%">
+      <filter id={`${k}-brillo`} x="-60%" y="-60%" width="220%" height="220%">
         <feGaussianBlur stdDeviation="0.16" />
       </filter>
     </defs>
@@ -86,10 +98,11 @@ function DefsDomino() {
 }
 
 function Puntos({ n, cx }: { n: number; cx: number }) {
+  const tinta = useTinta();
   return (
     <>
       {(PUNTOS[n] ?? []).map(([i, j], k) => (
-        <circle key={k} cx={cx + i * 0.26} cy={j * 0.26} r={0.083} fill="url(#dom-pip)" />
+        <circle key={k} cx={cx + i * 0.26} cy={j * 0.26} r={0.083} fill={tinta("pip", "#14100c")} />
       ))}
     </>
   );
@@ -97,10 +110,11 @@ function Puntos({ n, cx }: { n: number; cx: number }) {
 
 /** La cara de una ficha acostada (2 × 1, con el centro en 0): `a` a la izquierda y `b` a la derecha; o el dorso. */
 function CaraFicha({ a, b, oculta = false }: { a: number; b: number; oculta?: boolean }) {
+  const tinta = useTinta();
   if (oculta)
     return (
       <>
-        <rect x={-0.97} y={-0.47} width={1.94} height={0.94} rx={0.13} fill="url(#dom-dorso)" stroke="#2e0f08" strokeWidth={0.03} />
+        <rect x={-0.97} y={-0.47} width={1.94} height={0.94} rx={0.13} fill={tinta("dorso", "#6d291a")} stroke="#2e0f08" strokeWidth={0.03} />
         <rect x={-0.84} y={-0.34} width={1.68} height={0.68} rx={0.08} fill="none" stroke="#e8b04a" strokeOpacity={0.6} strokeWidth={0.03} />
         <circle r={0.14} fill="none" stroke="#e8b04a" strokeOpacity={0.75} strokeWidth={0.03} />
         <circle r={0.05} fill="#e8b04a" fillOpacity={0.85} />
@@ -108,12 +122,12 @@ function CaraFicha({ a, b, oculta = false }: { a: number; b: number; oculta?: bo
     );
   return (
     <>
-      <rect x={-0.97} y={-0.47} width={1.94} height={0.94} rx={0.13} fill="url(#dom-cara)" stroke="#8a7458" strokeWidth={0.028} />
+      <rect x={-0.97} y={-0.47} width={1.94} height={0.94} rx={0.13} fill={tinta("cara", "#f8f2e4")} stroke="#8a7458" strokeWidth={0.028} />
       <rect x={-0.91} y={-0.41} width={1.82} height={0.82} rx={0.09} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={0.02} />
       {/* la raya del medio, hundida, y el perno de bronce */}
       <line x1={-0.012} y1={-0.33} x2={-0.012} y2={0.33} stroke="#a08a6c" strokeWidth={0.03} strokeLinecap="round" />
       <line x1={0.016} y1={-0.33} x2={0.016} y2={0.33} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.015} strokeLinecap="round" />
-      <circle r={0.058} fill="url(#dom-perno)" stroke="#6b4a18" strokeWidth={0.012} />
+      <circle r={0.058} fill={tinta("perno", "#c49a45")} stroke="#6b4a18" strokeWidth={0.012} />
       <Puntos n={a} cx={-0.5} />
       <Puntos n={b} cx={0.5} />
     </>
@@ -122,23 +136,28 @@ function CaraFicha({ a, b, oculta = false }: { a: number; b: number; oculta?: bo
 
 /** Una ficha de dominó suelta (en la mano, boca abajo o al final de la mano). Acostada: `a` a la izquierda; parada: arriba. */
 export function FichaDomino({ a, b, parada = false, oculta = false, className = "" }: { a: number; b: number; parada?: boolean; oculta?: boolean; className?: string }) {
+  const k = useNombreDeDibujo();
   return (
-    <svg viewBox={parada ? "-0.52 -1.02 1.04 2.04" : "-1.02 -0.52 2.04 1.04"} className={className} aria-hidden="true" style={{ filter: "drop-shadow(0 2px 1.5px rgba(0,0,0,.35))", overflow: "visible" }}>
-      <DefsDomino />
-      <g transform={parada ? "rotate(90)" : undefined}>
-        <CaraFicha a={a} b={b} oculta={oculta} />
-      </g>
-    </svg>
+    <Tinta.Provider value={k}>
+      <svg viewBox={parada ? "-0.52 -1.02 1.04 2.04" : "-1.02 -0.52 2.04 1.04"} className={className} aria-hidden="true" style={{ overflow: "visible" }}>
+        <DefsDomino />
+        <g transform={parada ? "rotate(90)" : undefined}>
+          <rect x={-0.95} y={-0.45} width={1.94} height={0.94} rx={0.13} fill="#000" opacity={0.35} transform={parada ? "translate(0.05 -0.03)" : "translate(0.03 0.05)"} />
+          <CaraFicha a={a} b={b} oculta={oculta} />
+        </g>
+      </svg>
+    </Tinta.Provider>
   );
 }
 
 /** Una ficha en la mesa: su sombra y su canto (siempre abajo a la derecha, como da la luz) y la cara, girada si va parada. */
 function FichaEnMesa({ p, nueva, desdeAbajo }: { p: FichaPuesta; nueva: boolean; desdeAbajo: boolean }) {
+  const tinta = useTinta();
   const c = caja(p);
   const w = c.x1 - c.x0, h = c.y1 - c.y0;
   return (
     <g className={nueva ? (desdeAbajo ? "dom-llega-abajo" : "dom-llega-arriba") : undefined}>
-      {nueva && <rect x={c.x0 - 0.1} y={c.y0 - 0.1} width={w + 0.2} height={h + 0.2} rx={0.22} fill="#fde68a" opacity={0.6} filter="url(#dom-brillo)" />}
+      {nueva && <rect x={c.x0 - 0.1} y={c.y0 - 0.1} width={w + 0.2} height={h + 0.2} rx={0.22} fill="#fde68a" opacity={0.6} filter={tinta("brillo")} />}
       <rect x={c.x0 + 0.07} y={c.y0 + 0.11} width={w - 0.05} height={h - 0.05} rx={0.14} fill="#000" opacity={0.3} />
       <rect x={c.x0 + 0.045} y={c.y0 + 0.07} width={w - 0.06} height={h - 0.06} rx={0.13} fill="#b3a07e" />
       <g transform={`translate(${p.x} ${p.y})${p.acostada ? "" : " rotate(90)"}`}>
@@ -511,7 +530,7 @@ export function DominoPantalla({ vista, jugadas, jugar, ocupado, asientos, juega
                     disabled={!puede}
                     onClick={() => tocar(f)}
                     aria-label={`Ficha ${f[0]} y ${f[1]}${puede ? " (casa)" : ""}`}
-                    className={`aspect-[1/2] w-[calc((100%-1.5rem)/7)] max-w-[2.45rem] rounded-lg transition-all duration-200 sm:w-[2.45rem] ${puede ? "-translate-y-1.5 cursor-pointer drop-shadow-[0_0_9px_rgba(251,191,36,0.9)] hover:-translate-y-3" : "opacity-75 saturate-[.6] brightness-90"} ${esta ? "-translate-y-4 ring-4 ring-amber-300" : ""}`}
+                    className={`aspect-[1/2] w-[calc((100%-1.5rem)/7)] max-w-[2.45rem] rounded-lg transition-all duration-200 sm:w-[2.45rem] ${puede ? "-translate-y-2 cursor-pointer shadow-[0_0_0_3px_#fbbf24,0_0_14px_4px_rgba(251,191,36,.75)] hover:-translate-y-3" : ""} ${esta ? "-translate-y-4 ring-4 ring-amber-300" : ""}`}
                     style={{ animation: "mesa-aparece 260ms ease-out" }}
                     data-testid={`mesa-ficha-${f[0]}-${f[1]}`}
                   >

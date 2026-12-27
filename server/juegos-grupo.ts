@@ -22,6 +22,7 @@ import { sumarALaCopa } from "./barrio-juntos";
 import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observarPosiciones, presenciaDe, ubicacionDe } from "./ciudad-red";
 import { relacionesDe } from "./sabio";
 import { dondeEsta } from "./barrio";
+import { ganarEnLinea, registerMesaVitrinaRoutes } from "./mesa-vitrina";
 import { BANCO } from "./jerusalen-banco";
 import { BANCO_SABIO } from "./sabio-banco";
 import { ESGRIMA_BANCO, QUIEN_BANCO } from "./juegos-grupo-banco";
@@ -1215,6 +1216,7 @@ async function anotarPremios(s: Sala, juego: JuegoId, ms: number, cumplido: bool
       );
       const { rows: gz } = await pool.query(`SELECT gozo FROM game_characters WHERE id = $1`, [f.t]);
       premio.gozoTotal = gz[0] ? Number(gz[0].gozo) : null;
+      if (juego === "mesa" && f.gano && !sinPremio && s.mesa) await ganarEnLinea(f.u, s.mesa);
       r.premios.set(f.u, premio);
     } catch (err) {
       console.error("[juegos] premio de", f.t, err);
@@ -1616,6 +1618,7 @@ async function aceptaInvitaciones(cuenta: number): Promise<boolean> {
 type Persona = { ch: PersonajeFila; titular: number };
 
 export function registerJuegosGrupoRoutes(app: Express) {
+  registerMesaVitrinaRoutes(app);
   observarPosiciones(alMoverse);
   // si alguien bloquea a otro de su sala, el bloqueado sale (sin decirle por qué)
   observarBloqueos((a, b, bloqueado) => {

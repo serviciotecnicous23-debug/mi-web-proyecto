@@ -251,6 +251,8 @@ export const DOMINO: JuegoDeMesa<EstadoDomino, JugadaDomino, VistaDomino> = {
   modo: "turnos",
   relojMs: 25_000,
   pensarMs: { facil: [700, 1400], normal: [800, 1600], dificil: [900, 1800] },
+  // la ficha que viaja; al empezar, el reparto; y al terminar la mano, ver las que le quedaron a cada uno
+  esperaMs: (e) => (e.fase === "finMano" ? 5500 : e.mesa.length ? 500 : 1700),
   estadoInicial(asientos, azar) {
     const parejas = asientos.length === 4;
     return repartir({ asientos, parejas, puntos: parejas ? [0, 0] : asientos.map(() => 0), meta: META_DOMINO, mano: 1 }, azar, null);

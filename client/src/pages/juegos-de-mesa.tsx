@@ -15,8 +15,10 @@ import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type MesaVista, type NivelB
 import { limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
 import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
 import { BotonSonido, Cara, Confeti, conNombres, fijarCaras, sinRobot, sinRobots } from "@/games/templo/mesa/vida";
-import { CON_RELOJ, DE_TURNOS } from "@/games/mesa/pantallas";
-import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, leerMarcas, ultimaGuardada, usePartidaLocal, type Config } from "@/games/mesa/motor";
+import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
+import { PremioDeVitrina } from "@/games/mesa3d/premio";
+import { CintaCtx } from "@/games/mesa/cinta";
+import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, leerMarcas, ultimaGuardada, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useConexionMesa, usePuerta, useSalasDeAmigos } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
@@ -123,8 +125,8 @@ function Juego({ id }: { id: string }) {
   const { user } = useAuth();
   const yo = (user as { firstName?: string | null } | null | undefined)?.firstName?.trim() || "Tú";
   const [guardada, setGuardada] = useState(() => leerGuardada(id));
-  const [mesa, setMesa] = useState<{ cfg: Config; e: unknown | null; llave: number } | null>(() =>
-    guardada && new URLSearchParams(location.search).has("seguir") ? { cfg: guardada.cfg, e: guardada.e, llave: 0 } : null,
+  const [mesa, setMesa] = useState<{ cfg: Config; e: Guardada | null; llave: number } | null>(() =>
+    guardada && new URLSearchParams(location.search).has("seguir") ? { cfg: guardada.cfg, e: guardada, llave: 0 } : null,
   );
   const modos = MODOS.filter((m) => m.id === "linea" || (m.id === "computadora" ? !SOLO_EN_LINEA.has(id) : enEsteTelefono(id)));
   const [modo, setModo] = useState<Modo>(modos[0].id);
@@ -156,7 +158,7 @@ function Juego({ id }: { id: string }) {
         </div>
         <div>
           {guardada && (
-            <button type="button" className="jm-seguir" onClick={() => setMesa({ cfg: guardada.cfg, e: guardada.e, llave: 1 })} data-testid="mesa-seguir">
+            <button type="button" className="jm-seguir" onClick={() => setMesa({ cfg: guardada.cfg, e: guardada, llave: 1 })} data-testid="mesa-seguir">
               <span><small>Tienes una partida sin terminar</small><b>Seguir jugando</b></span><Play aria-hidden="true" />
             </button>
           )}
@@ -232,7 +234,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
   const Reloj = CON_RELOJ[id];
   const meToca = silla !== null && juegan.includes(silla);
   return createPortal(
-    <div className="jm-mesa" data-juego={id} data-testid="mesa-abierta">
+    <div className="jm-mesa" data-juego={id} data-tres={EN_3D.has(id) || undefined} data-testid="mesa-abierta">
       <header>
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
@@ -284,7 +286,7 @@ function Final({ id, gane, titulo, filas, premio, otra, salir }: { id: string; g
   );
 }
 
-function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: unknown | null; otra: () => void; salir: () => void }) {
+function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: Guardada | null; otra: () => void; salir: () => void }) {
   const p = usePartidaLocal(cfg, inicial);
   const [fin, setFin] = useState(false);
   useEffect(() => {
@@ -296,6 +298,7 @@ function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: unknow
   const nombres = p.asientos.map((a) => a.nombre);
   const gane = !!p.fin && !varios && p.fin.ganadores.includes(0);
   return (
+    <CintaCtx.Provider value={p.partida}>
     <Mesa id={cfg.juego} vista={p.vista.v} en={p.vista.en} jugadas={p.jugadas} silla={p.silla} juegan={p.juegan} asientos={p.asientos.map((a) => ({ ...a, yo: a.n === p.silla }))} ultima={p.ultima} jugar={async (j) => p.jugar(j)} salir={salir} termino={!!p.fin}>
       {p.tapada && !p.fin && (
         <div className="jm-tapa">
@@ -306,9 +309,10 @@ function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: unknow
         </div>
       )}
       {fin && p.fin && (
-        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} otra={otra} salir={salir} />
+        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} premio={gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />} otra={otra} salir={salir} />
       )}
     </Mesa>
+    </CintaCtx.Provider>
   );
 }
 
@@ -403,7 +407,7 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
       <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino jugar={async () => null} salir={() => void salir()}>
-        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
+        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<>{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
       </Mesa>
     );
   }

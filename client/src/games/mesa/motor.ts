@@ -5,10 +5,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
+import { azarDeJugada, type PartidaJugada } from "@shared/mesa/repetir";
 import { azarConSemilla, jugadaValida, nombreDeBot, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
 
 export type Config = { juego: string; modo: "computadora" | "telefono"; nivel: NivelBot; nombres: string[]; bots: number; primerBot: number; opciones: Record<string, string> };
-export type Guardada = { cfg: Config; e: unknown; at: number };
+/** `semilla` y `jugadas`: para repetir la partida igual (así se comprueba antes de dar una pieza de colección). */
+export type Guardada = { cfg: Config; e: unknown; at: number; semilla?: number; jugadas?: [number, unknown][] };
 
 /** Al pasar el teléfono se tapa la pantalla: ahí cada uno tiene lo suyo escondido. */
 const OCULTA = new Set(["domino"]);
@@ -48,11 +50,13 @@ export const asientosDe = (c: Config): AsientoMesa[] =>
     n < c.nombres.length ? { n, nombre: c.nombres[n], bot: null } : { n, nombre: nombreDeBot(c.primerBot + n - c.nombres.length), bot: c.nivel },
   );
 
-export function usePartidaLocal(cfg: Config, inicial: unknown | null) {
+export function usePartidaLocal(cfg: Config, guardada: Guardada | null) {
   const juego = MESAS[cfg.juego];
   const [asientos] = useState(() => asientosDe(cfg));
+  // el azar del juego sale de la semilla y del número de la jugada; el de los compañeros va aparte
   const [azar] = useState(() => azarConSemilla(crypto.getRandomValues(new Uint32Array(1))[0]));
-  const [e, setE] = useState<unknown>(() => inicial ?? juego.estadoInicial(asientos, azar, cfg.opciones, Date.now()));
+  const [cinta] = useState(() => ({ semilla: guardada?.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0], jugadas: [...(guardada?.jugadas ?? [])], entera: !guardada || guardada.semilla !== undefined }));
+  const [e, setE] = useState<unknown>(() => guardada?.e ?? juego.estadoInicial(asientos, azarDeJugada(cinta.semilla, 0), cfg.opciones, Date.now()));
   const [ultima, setUltima] = useState<MesaVista["ultima"]>(null);
   const enTelefono = cfg.modo === "telefono";
   const [silla, setSilla] = useState<number>(() => (enTelefono ? (juego.turnoDe(e) ?? 0) : 0));
@@ -69,13 +73,14 @@ export function usePartidaLocal(cfg: Config, inicial: unknown | null) {
       const no = juego.porQueNo?.(ref.current, a, j, ahora) ?? null;
       if (no) return no;
       if (!juego.relojPropio && !jugadaValida(juego, ref.current, a, j)) return "Esa jugada no se puede.";
-      const x = juego.aplicar(ref.current, a, j, azar, ahora);
+      const x = juego.aplicar(ref.current, a, j, juego.relojPropio ? azar : azarDeJugada(cinta.semilla, cinta.jugadas.length + 1), ahora);
       if (!x || x === ref.current) return "Esa jugada no se puede.";
+      if (!juego.relojPropio) cinta.jugadas.push([a, j]);
       poner(x);
       setUltima((u) => ({ asiento: a, jugada: j, n: (u?.n ?? 0) + 1 }));
       return null;
     },
-    [azar, juego, poner],
+    [azar, cinta, juego, poner],
   );
 
   // los juegos con reloj propio (la lotería, la generala…) mueven solos sus turnos y a sus compañeros
@@ -116,7 +121,7 @@ export function usePartidaLocal(cfg: Config, inicial: unknown | null) {
 
   // la partida se guarda sola en cada jugada (menos las que tienen reloj), y al terminar se anota
   useEffect(() => {
-    if (!juego.relojPropio && (ultima || fin)) guardar(PARTIDA + cfg.juego, fin ? null : { cfg, e, at: Date.now() });
+    if (!juego.relojPropio && (ultima || fin)) guardar(PARTIDA + cfg.juego, fin ? null : { cfg, e, at: Date.now(), ...(cinta.entera ? { semilla: cinta.semilla, jugadas: cinta.jugadas } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [e]);
   const anotada = useRef(false);
@@ -131,5 +136,7 @@ export function usePartidaLocal(cfg: Config, inicial: unknown | null) {
 
   const vista = useMemo(() => ({ v: juego.vistaPara(e, silla) as unknown, en: Date.now() }), [e, juego, silla]);
   const jugadas: unknown[] = fin || juego.relojPropio || tapada || !juegan.includes(silla) ? [] : juego.jugadasValidas(e, silla);
-  return { asientos, vista, jugadas, silla, tapada, destapar: () => setTapada(false), juegan: fin ? [] : juegan, fin, ultima, jugar: (j: unknown) => aplicar(silla, j) };
+  /** La partida entera, si se guardó desde el comienzo. */
+  const partida = (): PartidaJugada | null => (cinta.entera ? { nivel: cfg.nivel, semilla: cinta.semilla, sillas: asientos.length, opciones: cfg.opciones, jugadas: cinta.jugadas } : null);
+  return { partida, asientos, vista, jugadas, silla, tapada, destapar: () => setTapada(false), juegan: fin ? [] : juegan, fin, ultima, jugar: (j: unknown) => aplicar(silla, j) };
 }
