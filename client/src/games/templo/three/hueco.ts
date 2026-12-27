@@ -93,7 +93,7 @@ export function conHueco(m: THREE.Material): THREE.Material {
       .replace("void main() {", "void main() {\n  float hAlfa = mix(1.0, alphaHueco(), uAbierto.x);\n  if (hAlfa < 0.02) discard;")
       .replace("#include <opaque_fragment>", "diffuseColor.a *= hAlfa;\n#include <opaque_fragment>");
   };
-  t.customProgramCacheKey = () => `${clave.call(m)}|hueco`;
+  t.customProgramCacheKey = () => `${clave.call(m)}-hueco`;
   hechos.set(m, t);
   parejaDeNormales.set(t, normalesConHueco());
   return t;

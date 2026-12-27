@@ -481,10 +481,12 @@ export function avanzarMateriales(dt: number) {
   tiempoMateriales.value = (tiempoMateriales.value + dt) % 3600;
 }
 
-/** Las ondas del agua: la inclinación de la superficie en (q = x, z del mundo) al tiempo w. */
+/**
+ * Las ondas del agua: la inclinación de la superficie en (q = x, z del mundo) al tiempo w. Son cuatro, cada una para su lado y
+ * con su largo (derechas y parejas se verían como una cuadrícula).
+ */
 const ONDAS = `
 vec2 ondasAgua(vec2 q, float w) {
-  // cuatro ondas, cada una para su lado y con su largo (derechas y parejas se verían como una cuadrícula)
   q += vec2(sin(q.y * 1.7 + w * 0.6), sin(q.x * 1.3 - w * 0.5)) * 0.22;
   return vec2(0.92, 0.39) * cos(dot(q, vec2(0.92, 0.39)) * 5.3 + w * 1.9) * 0.42
        + vec2(-0.47, 0.88) * cos(dot(q, vec2(-0.47, 0.88)) * 7.9 - w * 2.3) * 0.32

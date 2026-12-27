@@ -75,6 +75,18 @@ Los encargos están en `arte-ventanas*.py`, `arte-iconos*.py`, `arte-patio.py` y
 
 - `mesa3d/`: las piedras, maderas y fondos de las mesas en 3D y las piezas talladas del ajedrez (`docs/mesas-3d.md`).
 
+## Los materiales y las hojas de Jerusalén
+Desde el 27-dic-2026 las casas, las calles, la plaza, el huerto, el patio y el templo se visten con pinturas propias, en
+`client/public/arte-juegos/v1/jerusalen/`:
+- `materiales.webp` (y `materiales-256.webp` para el teléfono): 26 cuadros que se repiten sin costura, uno por material. Están
+  en gris: el gris medio deja igual el color de la pieza, lo claro lo aclara y lo oscuro lo oscurece. El orden es el de
+  `MATERIALES`, en `three/pinturas.ts`.
+- `hojas.webp` (y `hojas-512.webp`): doce racimos recortados (olivo, higuera, parra, palma, arbusto, flores, hierbas, trigo,
+  trigal, mies, brotes y lirios), cuatro por fila. El orden es el de `RACIMOS`, en `three/follaje.ts`.
+
+Se pintaron igual que las demás, en la computadora del ministerio con FLUX.2 Klein 4B. Los guiones que las encargan, las hacen
+repetibles y las juntan (`pintar.sh`, `empaca-materiales.py` y `empaca-hojas.py`) están fuera de este repositorio.
+
 ## Reglas para agregar o cambiar una pintura
 - El mismo estilo: animación de cine en 3D, luz cálida, ropa sencilla de lino, lana y cuero.
 - El candelero, con siete brazos; el cuerno, de animal; las coronas de las damas y del rey, sin cruz ni bola con cruz.

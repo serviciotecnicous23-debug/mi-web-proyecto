@@ -49,6 +49,8 @@ Todo color nombrado vive en un solo archivo (`client/src/games/templo/three/pale
 - **Telas**: lino crudo, lana natural, y los tintes de la época: azul jacinto, púrpura, carmesí (grana), ocre y verde
   olivo, siempre un poco apagados.
 - **Metales**: bronce, oro viejo (no amarillo de caricatura).
+- **Con el sol de este juego lo claro se quema**: la piedra va en tono medio (cerca de `#c4a882`), nunca crema; las telas,
+  desteñidas por el sol; los cántaros, terracota apagada.
 - **Naturaleza**: verde olivo y salvia, cielo de Judea (azul pálido), atardecer ámbar.
 - **Tinta**: casi negro cálido para texto y contornos.
 Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 10 % acentos (oro, un tinte fuerte).
@@ -58,7 +60,15 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   (más oscuro donde toca el piso o en los rincones).
 - Biselados y bordes redondeados en lo que se toca (muebles, jarras, columnas): nada de cubos crudos.
 - Variación sutil: ninguna pared de un solo color plano; manchas de desgaste, juntas de piedra, vetas de madera.
-- Metal y oro con brillo (material con reflejo), telas y piedra mates.
+- **Los materiales son pinturas** (`MATERIALES`, en `three/pinturas.ts`): 26 capas en una sola textura (sillar, campo, revoque,
+  tierra, losas, cedro, viga, barro, lana, cesta, metal, alfombras…). La pintura trae la forma (la veta, la junta, la trama) y
+  la pieza pone el color. `m.con("cedro")` dice de qué es lo que sigue; sin decirlo se adivina por el color, y los cafés
+  oscuros salen de madera: la tierra labrada se pide como `"surco"` y lo brillante se arma con `new GeoBuilder({ capa: "metal" })`.
+  `losas` es un enlosado entero, con sus juntas: una losa suelta va con `"sillar"`.
+- **Las hojas son racimos pintados** (`m.follaje`, en `three/follaje.ts`): `mata`, `manta`, `copa`, `corona` y `parada`, en una
+  malla más por lugar, con el viento de siempre. Ninguna planta se arma con bolas verdes.
+- **El metal** refleja el cielo arriba y el piso tibio abajo, con una franja clara en el horizonte, y casi no tiene color
+  propio. **El agua** es verde azulada de día y oscura de noche, con ondas en varias direcciones.
 - Lo que alumbra (lámparas, fogón, brasero, horno) lleva su llama, su resplandor y una luz cálida en lo que la rodea.
 
 ## 6. Los personajes
@@ -97,6 +107,17 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - Vegetación que se mueve con el viento (olivos, palmeras, parras, hierba), con el mismo viento para todo.
 - Agua con brillo y movimiento (fuentes, pozos, el mar de bronce).
 - Partículas con sentido: polvo en los rayos de luz, humo del horno, chispas del altar, pétalos en su estación.
+- **Los utensilios salen de un solo lugar** (`ciudad/piezas.ts`): cántaro, tinaja, ánfora, olla, maceta, candil, cesta con su
+  carga, saco, leña, escalera de mano, tapete, almohadón, puerta de cedro, ventana, portón labrado, columna con capitel de
+  lirio (1 Reyes 7:19), brocal, horno, fuente, banco, oveja y árbol. Se ponen con `poner(m, lugar, armar)`; con `clave` se
+  arman una vez y se copian. Lo nuevo se agrega ahí, no dentro de una escena.
+- **Un edificio que se ve de cerca es hueco**: paredes con sus aberturas de verdad (`paredConHuecos`, `fachada`), marco,
+  puerta y, de noche, el cuarto con luz. Nunca un rectángulo oscuro pintado en el muro.
+- **Nada tapa a quien juega**: en lo que queda entre la cámara y el jugador se abre un hueco redondo (`three/hueco.ts`). Un
+  material nuevo que se mueve o se recorta lleva su pareja en `parejaDeNormales`, o la sombra de contacto sale donde no es.
+- **Lo que se moja**: con lluvia, el piso se oscurece y tiene charcos que se secan después (`mojadoMateriales`).
+- **Sin repeticiones a la vista**: la tierra y el pasto mezclan dos veces la misma pintura, una girada y más grande. Un piso
+  grande nuevo usa esas capas.
 - Lo que cambia con el año (los campos, los frutos, los pétalos) se arma una sola vez y la estación solo cambia
   uniformes o lo que se ve (como `Campos.setEstacion` en `ciudad/campos.ts` y la malla «frutos» de cada barrio): nunca
   se vuelve a armar la ciudad porque cambió el mes.
@@ -188,6 +209,11 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   chicas (las mallas usan color por vértice).
 - Lo caro (oclusión en pantalla, sombras grandes, resplandor a resolución completa) solo en calidad alta.
 - Se juntan las mallas que no se mueven (`meshPair`) y se reutilizan geometrías y materiales.
+- La ciudad va repartida por zonas: la cámara descarta las que no ve. Las casas de un barrio que todavía no carga son siluetas
+  (`casa-lejos.ts`). Una casa igual a otra ya armada se copia.
+- El teléfono baja las pinturas chicas (`materiales-256.webp`, 0,3 MB, y `hojas-512.webp`, 0,4 MB); la computadora, las
+  grandes (1,5 y 1 MB). Mientras bajan, todo se ve liso, del color de siempre.
+- Calidad alta dibuja la escena dos veces (la segunda, para la sombra de los rincones); en el teléfono, una sola.
 - La luz de los fuegos de noche no usa luces de three (cada una le cuesta a todo): va dentro de los materiales
   (`conFuegos`), con hasta 12 fuegos, los más cercanos a la cámara. De día no cuesta nada.
 
