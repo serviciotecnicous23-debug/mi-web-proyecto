@@ -36,7 +36,8 @@ import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, ty
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
 import { pisoConTono, tiles } from "../three/structures";
-import { cerrarDibujante, compartido, nuevoDibujante, soltarCopias } from "../three/dibujantes";
+import { cerrarDibujante, nuevoDibujante, soltarCopias } from "../three/dibujantes";
+import { mallaDeLuz } from "../three/llamas";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, titila, type Fuego } from "../three/luces";
 import { pinturasMateriales, type Capa } from "../three/pinturas";
 
@@ -105,24 +106,8 @@ type ZonaId = "salir" | "horno" | "huerto" | "subir" | "bajar" | `est:${string}`
 type Zona = { id: ZonaId; x: number; z: number; piso: 0 | 1; r: number; ring: Ring; inside: boolean; etiqueta: HTMLDivElement };
 type Siervo = { handle: CrowdHandle; rig: Rig; base: V2; tarea: string };
 /** Una llama de la casa: su brillo y su luz (three/luces.ts), que alumbra el cuarto donde está y solo su piso. */
-type Llama = { x: number; y: number; z: number; piso: 0 | 1; glow: THREE.Sprite; fuerza: number; fuego: Fuego };
-
-
-let glowTex: THREE.Texture | null = null;
-function texturaBrillo(): THREE.Texture {
-  if (glowTex) return glowTex;
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const g = c.getContext("2d")!;
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, "rgba(255,226,150,1)");
-  grad.addColorStop(0.35, "rgba(255,170,70,0.55)");
-  grad.addColorStop(1, "rgba(255,140,40,0)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 64);
-  glowTex = compartido(new THREE.CanvasTexture(c));
-  return glowTex;
-}
+/** Un fuego de la casa, para su luz (la llama la dibuja el mueble o el muro que la lleva). */
+type Llama = { piso: 0 | 1; fuerza: number; fuego: Fuego };
 
 export class CasaWorld {
   estado: InteriorEstado;
@@ -422,7 +407,8 @@ export class CasaWorld {
       const brillo = new GeoBuilder({ capa: "metal" });
       if (!this.opts.edificio) this.decorar(g, brillo, vivo, p);
       this.pisos[p].add(meshPair(g, brillo));
-      if (!vivo.empty) this.pisos[p].add(new THREE.Mesh(vivo.build(false), vivoMat));
+      const luz = mallaDeLuz(vivo, vivoMat, false);
+      if (luz) this.pisos[p].add(luz);
     }
   }
 
@@ -641,19 +627,14 @@ export class CasaWorld {
   }
 
   private agregarLlama(x: number, y: number, z: number, piso: 0 | 1, fuerza = 1) {
-    const mat = new THREE.SpriteMaterial({ map: texturaBrillo(), color: "#ffffff", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const glow = new THREE.Sprite(mat);
-    glow.scale.set(0.55, 0.55, 0.55);
     const y0 = this.yPiso(piso);
-    glow.position.set(x, y + y0, z);
-    this.scene.add(glow);
     // su luz alumbra el cuarto donde está (sin pasar sus muros) y solo su piso; un brasero llega más lejos que una lamparita
     const [cx, cz] = this.celda(x, z);
     const cu = cuartoEn(this.plano, cx, cz, piso);
     const m = GROSOR / 2 + 0.02;
     const recorte: [number, number, number, number] | undefined = cu ? [this.wx(cu.x) - m, this.wz(cu.z) - m, this.wx(cu.x + cu.w) + m, this.wz(cu.z + cu.d) + m] : undefined;
     const fuego: Fuego = { x, y: y + y0, z, fuerza: 0, recorte, alto: [y0 - 0.3, y0 + ALTURA_PISO - 0.12], alcance: 3.4 + fuerza * 2 };
-    this.llamas.push({ x, y: y + y0, z, piso, glow, fuerza, fuego });
+    this.llamas.push({ piso, fuerza, fuego });
   }
 
   /**
@@ -698,10 +679,7 @@ export class CasaWorld {
     }
     this.mallas = [];
     // las llamas de los muebles se rehacen; las fijas (el horno) quedan
-    for (const l of this.llamas.splice(this.llamasFijas)) {
-      this.scene.remove(l.glow);
-      l.glow.material.dispose();
-    }
+    this.llamas.length = this.llamasFijas;
     for (const c of this.items) {
       const mu = pieza(c.m);
       const g = construirMueble(c.m);
@@ -1094,7 +1072,6 @@ export class CasaWorld {
     this.vistaPiso = p;
     this.pisos[1].visible = p === 1;
     for (let i = 0; i < this.items.length; i++) if (this.mallas[i]) this.mallas[i].visible = this.items[i].p === 0 || p === 1;
-    for (const l of this.llamas) l.glow.visible = l.piso === 0 || p === 1;
     for (const z of this.zonas) z.ring.mesh.visible = z.piso === p && !this.remodelando;
     for (const [i, rj] of this.rejillas.entries()) if (rj) rj.visible = this.remodelando && i === p;
     this.renderer.shadowMap.needsUpdate = true;
@@ -1672,11 +1649,6 @@ export class CasaWorld {
       visibles.push(ll.fuego);
     }
     ponerFuegos(visibles, this.camTarget);
-    for (const [i, ll] of this.llamas.entries()) {
-      const tit = 0.85 + 0.15 * Math.sin(now * 0.013 + i * 1.7);
-      const m = ll.glow.material as THREE.SpriteMaterial;
-      m.opacity = (0.35 + 0.6 * (1 - dia)) * tit;
-    }
   }
 
   private updateCamera(dt: number) {
@@ -1942,7 +1914,6 @@ export class CasaWorld {
     this.player.fig.dispose();
     this.crowd.dispose();
     this.sombras.dispose();
-    for (const l of this.llamas) l.glow.material.dispose();
     this.rayosMat.dispose();
     if (this.rolloEnMano) disposeGroup(this.rolloEnMano);
     this.scene.traverse((o) => {

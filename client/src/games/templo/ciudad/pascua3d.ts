@@ -18,8 +18,11 @@ import * as THREE from "three";
 import { C, GeoBuilder, matteMat, type Tf } from "../three/builder";
 import { Crowd, Figure, leviteColors, newRig, randomVisitor, type CrowdColors, type CrowdHandle, type CrowdVariant, type Rig } from "../three/characters";
 import type { Overlay } from "../three/overlay";
-import { alturaSuelo, liberar, meshes } from "./escenario";
-import { bloque, brocal, cesta, piedraSuelta, poner, vasija } from "./piezas";
+import { CASAS_DE_AFUERA, OLIVOS_DE_AFUERA, alturaSuelo, liberar, meshes } from "./escenario";
+import { ventanaMat } from "./casas3d";
+import { fuegosDe, mallaDeLuz } from "../three/llamas";
+import { titila, type Fuego } from "../three/luces";
+import { bloque, brocal, cesta, fogata, piedraSuelta, poner, vasija } from "./piezas";
 import * as P from "./plano";
 import { construirFiesta, genteDeFiesta, mulberry32, vary, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { PASCUA_EZEQUIAS, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
@@ -267,28 +270,37 @@ function construirTiendas(n: number): { grupo: THREE.Group; fogatas: THREE.Mesh 
   const fuegos = new GeoBuilder();
   const rnd = mulberry32(3033);
   const COLORES = ["#b0705c", "#cfae6c", "#7f9488", "#d6c5a0", "#a98457", "#8a6470", "#e3d8c0", "#7787a0"];
-  let fogatas = 0;
+  // lo que ya ocupa el monte: las casitas de las laderas, las tiendas y las fogatas que se van poniendo
+  const ocupado = CASAS_DE_AFUERA.map((c) => ({ x: c.x, z: c.z, r: Math.hypot(c.w, c.d) / 2 }));
+  const libre = (x: number, z: number, r: number) => ocupado.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  // y los olivos: `r` desde el tronco, más `copa` por el tamaño de cada uno
+  const lejosDeOlivos = (x: number, z: number, r: number, copa: number) => OLIVOS_DE_AFUERA.every((o) => Math.hypot(o.x - x, o.z - z) > r + copa * o.s);
   for (let i = 0; i < n; i++) {
-    const x = MONTE_TIENDAS.x0 + rnd() * (MONTE_TIENDAS.x1 - MONTE_TIENDAS.x0), z = MONTE_TIENDAS.z0 + rnd() * (MONTE_TIENDAS.z1 - MONTE_TIENDAS.z0);
-    const y = alturaSuelo(x, z);
-    const r = 1.1 + rnd() * 0.7, h = 1.8 + rnd() * 0.9;
-    tienda(b, { x, y: y - 0.05, z, ry: rnd() * Math.PI }, r * 1.9, r * 2.2, h, vary(rnd, COLORES[i % COLORES.length], 0.05), vary(rnd, COLORES[(i + 3) % COLORES.length], 0.05));
-    if (i % 3 === 0) {
-      const fx = x + r + 1.0, fz = z + (rnd() - 0.5) * 1.6;
-      const fy = alturaSuelo(fx, fz);
-      for (let k = 0; k < 5; k++) b.con("sillar").box(0.2, 0.12, 0.2, "#8f8474", { x: fx + Math.cos(k * 1.26) * 0.4, y: fy + 0.06, z: fz + Math.sin(k * 1.26) * 0.4 });
-      fuegos.add(new THREE.IcosahedronGeometry(0.28, 1), "#ffb347", { x: fx, y: fy + 0.26, z: fz, sy: 1.4 });
-      fogatas++;
+    const r = 1.1 + rnd() * 0.7, h = 1.8 + rnd() * 0.9, conFuego = i % 2 === 0;
+    let x = 0, z = 0, ry = 0, fx = 0, fz = 0;
+    for (let k = 0; k < 90; k++) {
+      x = MONTE_TIENDAS.x0 + rnd() * (MONTE_TIENDAS.x1 - MONTE_TIENDAS.x0);
+      z = MONTE_TIENDAS.z0 + rnd() * (MONTE_TIENDAS.z1 - MONTE_TIENDAS.z0);
+      // la que tiene fogata abre hacia la ciudad, con el fuego delante de la entrada: así se ve desde la puerta
+      ry = conFuego ? -Math.PI / 2 + (rnd() - 0.5) * 1.1 : rnd() * Math.PI;
+      fx = x + Math.sin(ry) * (r * 1.1 + 1.3);
+      fz = z + Math.cos(ry) * (r * 1.1 + 1.3);
+      // ni un tronco dentro de la tienda, ni una fogata bajo la copa de un olivo
+      if (libre(x, z, r * 1.5 + 0.4) && lejosDeOlivos(x, z, r * 1.45, 0.3) && (!conFuego || (libre(fx, fz, 1) && lejosDeOlivos(fx, fz, 0.5, 1.2)))) break;
     }
+    ocupado.push({ x, z, r: r * 1.5 });
+    tienda(b, { x, y: alturaSuelo(x, z) - 0.05, z, ry }, r * 1.9, r * 2.2, h, vary(rnd, COLORES[i % COLORES.length], 0.05), vary(rnd, COLORES[(i + 3) % COLORES.length], 0.05));
+    if (!conFuego) continue;
+    ocupado.push({ x: fx, z: fz, r: 0.8 });
+    fogata(b, fuegos, { x: fx, y: alturaSuelo(fx, fz), z: fz, ry: i });
   }
   meshes(g, b, null, true);
-  let fogatasMesh: THREE.Mesh | null = null;
+  const fogatas = mallaDeLuz(fuegos, ventanaMat());
   if (fogatas) {
-    fogatasMesh = new THREE.Mesh(fuegos.build(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-    fogatasMesh.visible = false;
-    g.add(fogatasMesh);
+    fogatas.visible = false;
+    g.add(fogatas);
   }
-  return { grupo: g, fogatas: fogatasMesh };
+  return { grupo: g, fogatas };
 }
 
 // ---------------------------------------------------------------- la escena
@@ -313,6 +325,7 @@ export class EscenaPascua implements EscenaDeHistoria {
   private instrumentos: THREE.Group | null = null;
   private tiendas: THREE.Group | null = null;
   private fogatas: THREE.Mesh | null = null;
+  fuegos: Fuego[] = [];
   private fiesta: THREE.Group | null = null;
   private correo: { fig: Figure; rig: Rig } | null = null;
   private claves = { montones: "", cedron: "", altares: "", instrumentos: "", tiendas: "", fiesta: "", gente: "", correo: "" };
@@ -397,6 +410,7 @@ export class EscenaPascua implements EscenaDeHistoria {
       const t = construirTiendas(tiendas);
       this.tiendas = this.cambiar(this.tiendas, t.grupo);
       this.fogatas = t.fogatas;
+      this.fuegos = fuegosDe(t.fogatas);
       cambio = true;
     }
     const cf = e.fiesta === "fiesta" || e.fiesta === "vivo" ? "si" : "no";
@@ -569,6 +583,7 @@ export class EscenaPascua implements EscenaDeHistoria {
   animar(dt: number, now: number, jx: number, jz: number, noche: boolean) {
     const e = this.estado;
     if (this.fogatas) this.fogatas.visible = noche;
+    this.fuegos.forEach((f, i) => (f.fuerza = noche ? 1.1 * titila(now / 1000, i) : 0));
     for (const p of this.gente) {
       const r = p.rig;
       r.t += dt;

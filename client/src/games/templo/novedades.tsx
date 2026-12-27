@@ -14,6 +14,16 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-fuego",
+    fecha: "27 de diciembre de 2026",
+    titulo: "El fuego arde de verdad",
+    puntos: [
+      "🔥 El altar, los braseros y las antorchas tienen llamas vivas, y el humo sube y se va con el viento.",
+      "🪔 También arden las lámparas del candelero, los candiles de tu casa, el horno y el fogón, y cada uno alumbra lo que tiene cerca.",
+      "🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.",
+    ],
+  },
+  {
     id: "2026-12-27-templo-y-musica",
     fecha: "27 de diciembre de 2026",
     titulo: "El templo por dentro y música nueva",

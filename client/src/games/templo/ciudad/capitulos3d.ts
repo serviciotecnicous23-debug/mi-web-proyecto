@@ -16,12 +16,15 @@ import * as THREE from "three";
 import { C, GeoBuilder } from "../three/builder";
 import { tonoDe } from "../three/pinturas";
 import { Telas } from "../three/telas";
-import { Crowd, Figure, leviteColors, newRig, randomVisitor, type CrowdHandle, type Pose, type Rig } from "../three/characters";
+import { Crowd, Figure, leviteColors, newRig, randomVisitor, type CrowdHandle, type Rig } from "../three/characters";
 import { jar, pisoConTono } from "../three/structures";
 import type { Overlay } from "../three/overlay";
 import { K, alturaTerreno, liberar, meshes, torreDeSillares } from "./escenario";
 import { Lienzo, azarDe } from "./muros-casa";
-import { albardilla, bloque, cesta, escaleraDeMano, maceta, piedraSuelta } from "./piezas";
+import { ventanaMat } from "./casas3d";
+import { fuegosDe, mallaDeLuz } from "../three/llamas";
+import { titila, type Fuego } from "../three/luces";
+import { albardilla, bloque, cesta, escaleraDeMano, fogata, maceta, piedraSuelta } from "./piezas";
 import * as P from "./plano";
 import { SENAQUERIB, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
 import { rotular } from "../iconos";
@@ -37,6 +40,8 @@ export interface EscenaDeHistoria {
   /** Pone lo que dice el servidor (null: nada). Devuelve si cambió algo que da sombra. */
   ponerVista(v: CapitulosVista | null): boolean;
   animar(dt: number, now: number, jx: number, jz: number, noche: boolean): void;
+  /** Sus fogatas, para que alumbren el suelo (three/luces.ts). */
+  readonly fuegos: Fuego[];
   /** Lo que puede tapar al jugador: la ciudad lo aclara si queda entre la cámara y él. */
   ocluyentes(): THREE.Object3D[];
   /** Se rehízo algo que puede tapar al jugador: la ciudad vuelve a armar sus cajas. */
@@ -282,7 +287,6 @@ function construirCampamento(vacio: boolean): { grupo: THREE.Group; fogatas: THR
   const rnd = mulberry32(7717);
   const TIENDAS = ["#6e5c49", "#806c54", "#5e4f41", "#8b7859", "#54483b"];
   const fuegos = new GeoBuilder();
-  let fogatas = 0;
   for (let i = 0; i < 46; i++) {
     const x = 118 + rnd() * 34, z = -50 + rnd() * 84;
     const y = alturaTerreno(x, z);
@@ -307,20 +311,16 @@ function construirCampamento(vacio: boolean): { grupo: THREE.Group; fogatas: THR
     }
     if (i % 3 === 1) {
       const fx = x - r - 1.4, fz = z + (rnd() - 0.5) * 2;
-      const fy = alturaTerreno(fx, fz);
-      for (let k = 0; k < 6; k++) b.con("sillar").box(0.22, 0.14, 0.22, "#8f8474", { x: fx + Math.cos(k) * 0.45, y: fy + 0.07, z: fz + Math.sin(k) * 0.45 });
-      fuegos.add(new THREE.IcosahedronGeometry(0.32, 1), "#ffb347", { x: fx, y: fy + 0.3, z: fz, sy: 1.4 });
-      fogatas++;
+      fogata(b, fuegos, { x: fx, y: alturaTerreno(fx, fz), z: fz, ry: i }, 0.48);
     }
   }
   meshes(g, b, s, true);
-  let fogatasMesh: THREE.Mesh | null = null;
+  const fogatas = mallaDeLuz(fuegos, ventanaMat());
   if (fogatas) {
-    fogatasMesh = new THREE.Mesh(fuegos.build(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-    fogatasMesh.visible = false;
-    g.add(fogatasMesh);
+    fogatas.visible = false;
+    g.add(fogatas);
   }
-  return { grupo: g, fogatas: fogatasMesh };
+  return { grupo: g, fogatas };
 }
 
 /** La plaza de fiesta: el arco de ramas sobre la puerta, el toldo sobre el púlpito y cántaros con palmas. */
@@ -400,6 +400,7 @@ export class EscenaHistoria implements EscenaDeHistoria {
   private conducto: THREE.Group | null = null;
   private campamento: THREE.Group | null = null;
   private fogatas: THREE.Mesh | null = null;
+  fuegos: Fuego[] = [];
   private fiesta: THREE.Group | null = null;
   private claves = { torres: "", conducto: "", campamento: "", fiesta: "", gente: "" };
   private gente: Persona[] = [];
@@ -472,6 +473,7 @@ export class EscenaHistoria implements EscenaDeHistoria {
         this.campamento = this.cambiar(this.campamento, c.grupo);
         this.fogatas = c.fogatas;
       }
+      this.fuegos = fuegosDe(this.fogatas);
       this.ponerFiguras(e.amenaza === "acampa");
     }
     const cf = e.fiesta === "no" ? "no" : "si";
@@ -607,11 +609,8 @@ export class EscenaHistoria implements EscenaDeHistoria {
 
   /** Cada cuadro: la gente se mueve, el Rabsaces grita si estás cerca de la puerta y de noche arden las fogatas. */
   animar(dt: number, now: number, jx: number, jz: number, noche: boolean) {
-    if (this.fogatas) {
-      this.fogatas.visible = noche;
-      // las fogatas titilan: tres ondas sin compás en el brillo de todas
-      if (noche) (this.fogatas.material as THREE.MeshBasicMaterial).color.setScalar(0.84 + Math.sin(now * 0.011) * 0.09 + Math.sin(now * 0.027 + 1.3) * 0.05 + Math.sin(now * 0.043) * 0.03);
-    }
+    if (this.fogatas) this.fogatas.visible = noche;
+    this.fuegos.forEach((f, i) => (f.fuerza = noche ? 1.1 * titila(now / 1000, i) : 0));
     for (const p of this.gente) {
       const r = p.rig;
       r.t += dt;

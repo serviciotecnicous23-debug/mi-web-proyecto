@@ -9,7 +9,7 @@ import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
-import { almohadon, bloque, bolitas, brocal, cesta, columna, lena, maceta, oveja, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
+import { almohadon, bloque, bolitas, brocal, cesta, columna, lena, oveja, piedraSuelta, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
 import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, tonoDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
@@ -577,9 +577,14 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   m.box(1.5, 0.12, 1.2, C.cedroOsc, { x: POS.diezmoPile[0], y: 0.06, z: POS.diezmoPile[1] });
   for (let k = 0; k < 3; k++) m.box(1.5, 0.04, 0.16, C.cedro, { x: POS.diezmoPile[0], y: 0.14, z: POS.diezmoPile[1] - 0.45 + k * 0.45 });
 
-  // lugar de las cenizas, al oriente del altar (Levítico 1:16)
-  m.cyl(0.25, 0.55, 0.32, "#5b5550", { x: POS.ashes[0], y: 0.16, z: POS.ashes[1] }, 10);
-  m.cyl(0.62, 0.66, 0.06, C.piedraOsc, { x: POS.ashes[0], y: 0.03, z: POS.ashes[1] }, 12);
+  // el lugar de la ceniza, al oriente del altar (Levítico 1:16): el ruedo de piedras, el montón y los tizones apagados
+  brocal(m, { x: POS.ashes[0], z: POS.ashes[1] }, 0.5, 0.13, 12, 1, "#c4b28e", { grueso: 0.16, capa: "campo", desparejo: 0.55 });
+  poner(m, { x: POS.ashes[0], z: POS.ashes[1] }, (b) => {
+    b.con("tierra").lathe([[0.52, 0], [0.47, 0.05], [0.38, 0.09], [0.29, 0.16], [0.2, 0.22], [0.1, 0.265], [0, 0.275]], "#a7a19a", {}, 20);
+    b.lathe([[0.26, 0], [0.2, 0.06], [0.1, 0.1], [0, 0.11]], "#c1bcb4", { x: 0.1, y: 0.13, z: -0.08 }, 14);
+    for (const [x, z, ry, l] of [[0.16, 0.2, 0.5, 0.3], [-0.2, 0.08, 1.9, 0.26], [-0.06, -0.26, 2.9, 0.34], [0.3, -0.05, 1.2, 0.2]]) b.con("corteza").cyl(0.022, 0.032, l, "#3a322d", { x, y: 0.262 - Math.hypot(x, z) * 0.36, z, ry, rz: Math.PI / 2 - 0.22 }, 7);
+    b.con(null);
+  }, { cantos: 0 });
 
   // los diez lavatorios sobre basas con ruedas (1 Reyes 7:27-39)
   for (const [x, z] of LAVERS) {
@@ -612,7 +617,7 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
     m.box(0.36, 0.1, 0.36, C.piedraOsc, { x, y: 0.05, z });
     s.cyl(0.035, 0.05, 2.2, C.bronceOsc, { x, y: 1.15, z }, 6);
     s.lathe([[0, 0], [0.08, 0], [0.2, 0.12], [0.24, 0.2], [0.2, 0.2], [0, 0.1]], C.bronce, { x, y: 2.22, z }, 10);
-    torches.push(new THREE.Vector3(x, 2.48, z));
+    torches.push(new THREE.Vector3(x, 2.37, z));
   }
   out.torches = torches;
 
@@ -1126,7 +1131,7 @@ function buildAltar(): StationVisual {
   const top = 1.5;
   const m = new GeoBuilder({ cantos: 0.02 }), s = new GeoBuilder({ capa: "metal", cantos: 0.018 });
   // el estrado de piedra, el zócalo y el cuerpo de bronce
-  bloque(m, 3.9, 0.12, 3.9, C.piedra, { x, y: 0.06, z }, 0.03);
+  bloque(m, 3.9, 0.12, 3.9, "#d3bf9a", { x, y: 0.06, z }, 0.03);
   s.box(3.5, 0.2, 3.5, C.bronceOsc, { x, y: 0.2, z });
   s.box(3.38, 0.07, 3.38, C.oroOsc, { x, y: 0.33, z });
   s.box(3.2, 1.1, 3.2, C.bronce, { x, y: 0.88, z });
@@ -1158,8 +1163,8 @@ function buildAltar(): StationVisual {
     for (const dz of [-1.86, 1.86]) s.sphere(0.07, C.oroOsc, { x: x + dx * 1.76, y: 0.74, z: z + dz }, 10, 8);
   }
   // la rampa al sur, con su pretil de piedra: no se sube por gradas (Éxodo 20:26)
-  m.add(wedge(1.5, top, 1.75), C.piedra, { x, y: 0, z: z + 1.75 + 0.875 });
-  for (const dx of [-1, 1]) m.con("sillar").box(0.16, 0.15, 2.34, C.piedraClara, { x: x + dx * 0.78, y: top / 2 + 0.05, z: z + 2.625, rx: Math.atan2(top, 1.75) });
+  m.add(wedge(1.5, top, 1.75), "#cfba94", { x, y: 0, z: z + 1.75 + 0.875 });
+  for (const dx of [-1, 1]) m.con("sillar").box(0.16, 0.15, 2.34, "#dccaa8", { x: x + dx * 0.78, y: top / 2 + 0.05, z: z + 2.625, rx: Math.atan2(top, 1.75) });
   // los utensilios: el caldero, la pala, el garfio y los tazones (2 Crónicas 4:16)
   s.lathe([[0, 0.02], [0.15, 0.025], [0.24, 0.12], [0.25, 0.24], [0.22, 0.29], [0.25, 0.32], [0.235, 0.33], [0.2, 0.29], [0.21, 0.14], [0, 0.07]], C.bronce, { x: x + 2.25, y: 0, z: z + 1.4 }, 22);
   for (const q of [-1, 1]) s.torus(0.05, 0.012, C.bronceOsc, { x: x + 2.25 + q * 0.25, y: 0.24, z: z + 1.4, ry: Math.PI / 2 }, 6, 14);
@@ -1354,10 +1359,13 @@ function buildHorno(out: Partial<WorldVisual>): StationVisual {
   m.con("revoque").lathe([[0.94, 0.34], [0.965, 0.55], [0.93, 0.82], [0.83, 1.08], [0.66, 1.29], [0.42, 1.43], [0.2, 1.49], [0.17, 1.62], [0.21, 1.66], [0.13, 1.67], [0.12, 1.5]], "#bb8762", { x: x - 0.4, z }, 34);
   m.con("liso").cyl(0.125, 0.125, 0.02, "#241710", { x: x - 0.4, y: 1.63, z }, 14);
   m.cyl(0.34, 0.34, 0.06, "#1d120c", { x: x - 0.4, y: 0.62, z: z - 0.94, rx: Math.PI / 2 }, 22);
-  for (let k = 0; k < 9; k++) {
-    const a = -0.35 + (k / 8) * (Math.PI + 0.7);
-    m.con("sillar").box(0.16, 0.13, 0.17, new THREE.Color("#b9ab8e").multiplyScalar(0.92 + ((k * 5) % 4) * 0.05), { x: x - 0.4 + Math.cos(a) * 0.4, y: 0.62 + Math.sin(a) * 0.4, z: z - 0.95, rz: a });
-  }
+  // el arco de la boca: nueve dovelas en cuña, con la clave arriba
+  poner(m, { x: x - 0.4, y: 0.62, z: z - 0.95, rx: -Math.PI / 2 }, (b) => {
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 8 - 0.5) * (Math.PI + 0.62);
+      b.con("sillar").cuna(k === 4 ? 0.21 : 0.196, k === 4 ? 0.23 : 0.19, 0.16, 0.4, piedraSuelta("#c2b496", (k * 0.37) % 1, (k * 0.61) % 1), { x: Math.sin(a) * 0.4, z: Math.cos(a) * 0.4, ry: a });
+    }
+  }, { cantos: 0.014 });
   bloque(m, 0.95, 0.09, 0.34, "#c6b999", { x: x - 0.4, y: 0.33, z: z - 1.02 }, 0.02);
   // la mesa de amasar, con la masa, la harina y las tortas
   mesaDeCedro(m, x + 0.95, z + 0.1, 1.5, 0.8, 0.84);
@@ -1372,7 +1380,14 @@ function buildHorno(out: Partial<WorldVisual>): StationVisual {
   lena(m, { x: x - 1.56, z: z + 0.62, ry: 0.15 }, { filas: [4, 3, 2], largo: 0.75, r: 0.062 });
   m.con(null);
   addMeshes(st.built, m);
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicMaterial({ color: "#ff8a2a", toneMapped: false }));
+  // lo que se ve adentro: rojo vivo abajo, junto a las brasas, y casi negro arriba
+  const dentro = new THREE.CircleGeometry(0.33, 22), puntos = dentro.attributes.position, rojo = new Float32Array(puntos.count * 3);
+  for (let i = 0; i < puntos.count; i++) {
+    const k = Math.max(0, 0.62 - puntos.getY(i) * 1.7);
+    rojo.set([0.05 + k * 0.75, 0.012 + k * k * 0.24, 0.006 + k * k * 0.025], i * 3);
+  }
+  dentro.setAttribute("color", new THREE.BufferAttribute(rojo, 3));
+  const glow = new THREE.Mesh(dentro, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
   glow.position.set(x - 0.4, 0.62, z - 0.975);
   glow.rotation.y = Math.PI;
   st.built.add(glow);
@@ -1595,7 +1610,8 @@ function buildCandelero(): StationVisual {
   for (const dx of [-0.44, -0.3, -0.16, 0, 0.16, 0.3, 0.44]) {
     s.lathe([[0.024, -0.03], [0.045, 0], [0.055, 0.006], [0.074, 0.035], [0.07, 0.055], [0.03, 0.05], [0, 0.04]], C.oro, { x: x + dx, y: top, z }, 18);
     s.sphere(1, C.oro, { x: x + dx, y: top + 0.045, z: z - 0.066, sx: 0.022, sy: 0.016, sz: 0.036 }, 8, 6);
-    lamps.push(new THREE.Vector3(x + dx, top + 0.1, z));
+    // en la punta del pico, donde asoma la mecha
+    lamps.push(new THREE.Vector3(x + dx, top + 0.05, z - 0.09));
   }
   addMeshes(st.built, null, s);
   lamps.forEach((v, i) => (st.anchors[`lamp${i}`] = v));
@@ -1805,7 +1821,7 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
       s.torus(0.12, 0.014, C.bronce, { x, y: 0.62, z, rx: Math.PI / 2 }, 6, 20);
       s.lathe([[0, 0], [0.1, 0], [0.22, 0.06], [0.31, 0.16], [0.36, 0.24], [0.37, 0.26], [0.33, 0.26], [0.26, 0.17], [0, 0.12]], C.bronce, { x, y: 1.12, z }, 24);
       for (const q of [-1, 1]) s.torus(0.05, 0.011, C.bronceOsc, { x: x + q * 0.35, y: 1.27, z, ry: Math.PI / 2 }, 6, 14);
-      braseros.push(new THREE.Vector3(x, 1.4, z));
+      braseros.push(new THREE.Vector3(x, 1.31, z));
     }
   });
   out.braseros = braseros;

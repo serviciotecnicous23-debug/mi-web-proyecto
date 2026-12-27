@@ -70,6 +70,11 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - **El metal** refleja el cielo arriba y el piso tibio abajo, con una franja clara en el horizonte, y casi no tiene color
   propio. **El agua** es verde azulada de día y oscura de noche, con ondas en varias direcciones.
 - Lo que alumbra (lámparas, fogón, brasero, horno) lleva su llama, su resplandor y una luz cálida en lo que la rodea.
+  **La llama va con la pieza**: `v.lumbre(x, y, z, alto, clase)` en el `GeoBuilder` de lo encendido (0, lámpara; 1, fuego de
+  leña; 2, una lengua suelta) se mueve y se copia con ella, y `mallaDeLuz(v, …)` (`three/llamas.ts`) devuelve la malla con
+  todas sus llamas. Las que cambian en cada cuadro (el altar, las antorchas del templo) se ponen con `fx.flame`. Nada que
+  arda se hace con una bola amarilla ni con un brillo pintado.
+- **Una pared junto al fuego se tiñe, no se quema**: la luz de los fuegos tiene un tope (`luzDeFuegos`, en `three/luces.ts`).
 - **Lo que comparten varios mundos se marca** con `compartido(...)` (`three/dibujantes.ts`), y cada mundo abre y cierra su
   dibujante con `nuevoDibujante` y `cerrarDibujante`, nunca con `new THREE.WebGLRenderer` ni `dispose` a mano: un material
   compartido se acuerda de cada dibujante que lo usó y, sin esto, cada visita a una casa dejaba guardada toda su memoria.
@@ -222,6 +227,8 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - Calidad alta dibuja la escena dos veces (la segunda, para la sombra de los rincones); en el teléfono, una sola.
 - La luz de los fuegos de noche no usa luces de three (cada una le cuesta a todo): va dentro de los materiales
   (`conFuegos`), con hasta 12 fuegos, los más cercanos a la cámara. De día no cuesta nada.
+- Todas las llamas de un lugar son un solo dibujo (`Llamas`, en `three/llamas.ts`): cuadros que miran a la cámara y se
+  mueven en la tarjeta gráfica con una pintura de ruido de 128 px. El humo y las chispas, igual (`three/fx.ts`).
 
 ## 12. Cómo se revisa algo nuevo
 1. ¿Usa la paleta, la tubería de imagen y los componentes de la pantalla?

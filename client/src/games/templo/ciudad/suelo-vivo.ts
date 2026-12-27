@@ -16,6 +16,7 @@ import { C, GeoBuilder, matteMat, tiempoMateriales } from "../three/builder";
 import { conFuegos } from "../three/luces";
 import { enCampo } from "./campos";
 import { alturaSuelo } from "./escenario";
+import { guijarro } from "./piezas";
 import { ARBOLES, ESCUELA, ESCUELA_PUERTA, PALACIO, PUERTA, SUELO, TORRES_NUEVAS, TORRE_MEDIO } from "./plano";
 
 type Rect = [number, number, number, number];
@@ -209,7 +210,7 @@ function piedrasYMatas(r: () => number, coarse: boolean): { ciudad: GeoBuilder; 
   const nada = new GeoBuilder();
   const tonos = [C.piedra, C.piedraOsc, "#bfae8a", "#d8caa8", "#a99a7a"];
   const piedra = (b: GeoBuilder, x: number, y: number, z: number, s: number) =>
-    b.add(new THREE.IcosahedronGeometry(1, 0), tonos[Math.floor(r() * tonos.length)], { x, y: y + s * 0.25, z, sx: s * (0.8 + r() * 0.6), sy: s * (0.45 + r() * 0.3), sz: s * (0.8 + r() * 0.5), ry: r() * 6, rx: (r() - 0.5) * 0.4 });
+    b.add(guijarro((Math.abs(x * 3.7 + z * 5.3) % 1), 0), tonos[Math.floor(r() * tonos.length)], { x, y: y + s * 0.25, z, sx: s * (0.8 + r() * 0.6), sy: s * (0.45 + r() * 0.3), sz: s * (0.8 + r() * 0.5), ry: r() * 6, rx: (r() - 0.5) * 0.4 });
   const Y = SUELO;
   const div = coarse ? 2 : 1;
   // en la ciudad: junto a los muros de adentro y en los callejones de atrás

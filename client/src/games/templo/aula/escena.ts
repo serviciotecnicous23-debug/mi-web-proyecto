@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { GeoBuilder, disposeGroup, meshPair } from "../three/builder";
 import { cerrarDibujante, nuevoDibujante } from "../three/dibujantes";
+import { llamasFijas } from "../three/llamas";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, type Fuego } from "../three/luces";
 import { pisoConTono, tiles } from "../three/structures";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, genteDeClase, newRig, type CrowdHandle, type FigureLook, type NombreGente, type Pose, type Rig } from "../three/characters";
@@ -508,7 +509,7 @@ export class AulaEscena {
   private focoAlumno = new THREE.SpotLight("#fff4dc", 0, 8, 0.36, 0.55, 0);
   private focoRollo = new THREE.SpotLight("#ffe2b0", 0, 9, 0.62, 0.7, 0);
   /** Las lámparas: su llama y su luz (three/luces.ts), que alumbra la sala; antes eran luces de verdad, una por lámpara. */
-  private lamparas: { llama: THREE.Sprite; base: number; fase: number; fuego: Fuego }[] = [];
+  private lamparas: { base: number; fase: number; fuego: Fuego }[] = [];
   private haces: THREE.MeshBasicMaterial[] = [];
   private charcos: THREE.MeshBasicMaterial[] = [];
   private polvo: THREE.Points | null = null;
@@ -834,20 +835,18 @@ export class AulaEscena {
       this.recursos.push(g, mat);
     }
 
-    // las llamas: una luz por lámpara grande (en equipos modestos, solo las de la tarima)
-    const llamaTex = texturaRadial("rgba(255,244,200,1)", "rgba(255,130,30,0)", 64);
-    this.recursos.push(llamaTex);
+    // las llamas: las dos de los candeleros, más altas, y la lumbre del brasero de la escuela (cada una, con su luz)
+    const lumbres = llamas.flatMap(([x, y, z], i) => (a.id === "escuela" && i === llamas.length - 1 ? [x, y - 0.1, z, 0.42, 1] : i < 2 ? [x, y - 0.08, z, 0.27, 0] : [x, y - 0.06, z, 0.19, 0]));
+    const arden = llamasFijas(lumbres);
+    if (arden) {
+      s.add(arden);
+      this.recursos.push(arden.geometry);
+    }
     llamas.forEach(([x, y, z], i) => {
-      const mat = new THREE.SpriteMaterial({ map: llamaTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const llama = new THREE.Sprite(mat);
-      llama.position.set(x, y, z);
       const grande = i < 2 || (a.id === "escuela" && i === llamas.length - 1);
-      llama.scale.set(grande ? 0.3 : 0.2, grande ? 0.42 : 0.28, 1);
-      s.add(llama);
-      this.recursos.push(mat);
       // su luz alumbra la sala (y solo la sala): la de los candeleros llega más lejos que la de una lamparita
       const fuego: Fuego = { x, y: y + 0.05, z, fuerza: 0, recorte: [X0 - 0.1, Z0 - 0.1, X1 + 0.1, Z1 + 0.1], alto: [-0.3, ALTO + 0.3], alcance: grande ? 6 : 4.2 };
-      this.lamparas.push({ llama, base: grande ? 1.2 : 0.6, fase: Math.random() * 10, fuego });
+      this.lamparas.push({ base: grande ? 1.2 : 0.6, fase: Math.random() * 10, fuego });
     });
   }
 
@@ -1328,9 +1327,6 @@ export class AulaEscena {
     for (const l of this.lamparas) {
       l.fase += dt;
       const f = 1 + Math.sin(l.fase * 11) * 0.06 + Math.sin(l.fase * 7.3) * 0.05 + Math.sin(l.fase * 23) * 0.03;
-      const ss = l.llama.scale;
-      const base = l.base > 1 ? 0.3 : 0.2;
-      ss.set(base * f, base * 1.4 * (1 + Math.sin(l.fase * 9) * 0.06), 1);
       l.fuego.fuerza = l.base * 0.75 * f * (suspenso ? 0.45 : 1) * Math.min(1.1, this.brillo + 0.25);
     }
   }
