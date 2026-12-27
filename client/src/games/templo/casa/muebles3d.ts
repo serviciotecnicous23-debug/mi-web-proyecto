@@ -209,11 +209,7 @@ export function construirMueble(id: string): THREE.Group | null {
       g.lathe([[0, 0], [0.12, 0.0], [0.14, 0.18], [0.17, 0.2], [0.17, 0.23], [0.0, 0.22]], BARRO, {}, 14);
       g.torus(0.145, 0.01, "#e2c27a", { y: 0.12, rx: Math.PI / 2 }, 3, 14);
       g.cyl(0.15, 0.15, 0.01, "#4a3826", { y: 0.215 }, 12);
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2;
-        g.cone(0.05, 0.26 + (i % 3) * 0.06, i % 2 ? C.hoja : C.hojaClara, { x: Math.cos(a) * 0.06, y: 0.35, z: Math.sin(a) * 0.06, rx: Math.sin(a) * 0.4, rz: -Math.cos(a) * 0.4 }, 5);
-      }
-      for (let i = 0; i < 5; i++) g.sphere(0.02, "#e8d44a", { x: Math.cos(i * 1.3) * 0.08, y: 0.5 + (i % 2) * 0.05, z: Math.sin(i * 1.3) * 0.08 }, 4, 3);
+      g.follaje.mata("hierbas", [0, 0.17, 0], 0.46, 0.48, { n: 4 });
       break;
     }
     case "lampara-casa": {

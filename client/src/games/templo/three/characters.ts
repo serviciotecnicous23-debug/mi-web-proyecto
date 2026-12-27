@@ -7,9 +7,11 @@
  */
 import * as THREE from "three";
 import type { RopaVista } from "@shared/mercado";
-import { C, GeoFigura, shinyMat } from "./builder";
+import { detalleModesto, C, GeoFigura, shinyMat } from "./builder";
 import { HUESO, armarHuesos, enLasDosManos, enPuno } from "./esqueleto";
 import { COL, genteLista, materialGente, pedirGente, precargarGente, tenir, tinteDe, uniformesFigura, type Modelo, type NombreGente } from "./gente";
+import { compartido } from "./dibujantes";
+import { pedirMateriales } from "./follaje";
 import { conFuegos } from "./luces";
 import { computePose, newRig, type Pose, type Rig } from "./pose";
 
@@ -342,7 +344,10 @@ const PUEBLO: NombreGente[] = [...new Set(Object.values(QUIENES).flat())];
  * a los demás de a uno, sin apuro. Así nadie aparece tarde y lo que sigue ya está.
  */
 export async function alistarGente(primero: NombreGente[], tope = 7000): Promise<void> {
+  // las pinturas de los materiales y de las hojas vienen a la par (si tardan más, lo que ya se ve se pinta al llegar)
+  const pinturas = pedirMateriales();
   await precargarGente(primero, tope);
+  await Promise.race([pinturas, new Promise((r) => setTimeout(r, 2500))]);
   void (async () => {
     for (const n of [...PUEBLO, ...Object.values(MODELO), "tunica" as const]) await pedirGente(n);
   })();
@@ -382,7 +387,7 @@ function planDe(look: FigureLook, r: RopaVista | null): Plan {
 let matFigura: THREE.MeshLambertMaterial | null = null;
 /** El material de lo que se lleva en la mano. */
 function matteFor() {
-  matFigura ??= conFuegos(new THREE.MeshLambertMaterial({ vertexColors: true }), "figura", 1);
+  matFigura ??= compartido(conFuegos(new THREE.MeshLambertMaterial({ vertexColors: true }), "figura", 1));
   return matFigura;
 }
 
@@ -712,7 +717,7 @@ export class BlobShadows {
     g.fillRect(0, 0, 64, 64);
     const tex = new THREE.CanvasTexture(c);
     const geo = new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }), cap);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -20 }), cap);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
     this.mesh.count = 0;
@@ -723,7 +728,7 @@ export class BlobShadows {
   add(x: number, y: number, z: number, s = 1) {
     if (this.n >= this.mesh.instanceMatrix.count) return;
     tmpM.makeScale(s, 1, s);
-    tmpM.setPosition(x, y + 0.012, z);
+    tmpM.setPosition(x, y + 0.034, z);
     this.mesh.setMatrixAt(this.n++, tmpM);
   }
   end() {

@@ -2,16 +2,20 @@
  * Las antorchas de la ciudad (pedido de Luis: que al caer la noche la ciudad esté alumbrada). Cada antorcha es un
  * poste de madera con su tazón de bronce: los postes van en una sola malla; las llamas y su resplandor son puntos que
  * titilan (una sola llamada a la tarjeta de video para todas), y cada una deja un círculo de luz cálida en el piso.
- * Unas pocas luces de verdad siguen a las antorchas más cercanas a la cámara, para que las paredes de alrededor se
- * pinten de naranja. De día se apagan (y las luces se quitan, para no gastar).
+ * Las más cercanas a la cámara alumbran de verdad lo que tienen alrededor (el pozo, los puestos, los muros, la gente) con la
+ * luz de los fuegos (three/luces.ts). De día se apagan y no gastan nada.
  */
 import * as THREE from "three";
 import { GeoBuilder, meshPair } from "../three/builder";
+import { titila, type Fuego } from "../three/luces";
+import { poner } from "./piezas";
 import { AREA_RECT, CALLES_DE_AREA, ESCUELA, PALACIO, PLAZA, alturaCiudad, caminable, obstaculosFijos, rectsDeSiervos } from "./plano";
 import { CALLE_SIERVOS } from "@shared/personajes";
 import type { Rect } from "../layout";
 
 const ALTO = 2.05;
+/** Cuántas antorchas se tienen a mano para alumbrar (ponerFuegos elige las que caben, las más cercanas). */
+const A_MANO = 20;
 
 /** Dónde van las antorchas: el borde de la plaza, las calles de los barrios y los caminos entre ellos. */
 export function lugaresAntorchas(): THREE.Vector3[] {
@@ -41,8 +45,9 @@ export function lugaresAntorchas(): THREE.Vector3[] {
   for (const [x0, z0] of AREA_RECT)
     for (const [a, b] of CALLES_DE_AREA)
       for (let k = 0; k <= 10; k += 2) {
-        pon(x0 + k * 3.6 + 0.4, z0 + a + 0.45);
-        pon(x0 + k * 3.6 + 3.6, z0 + b - 0.45);
+        // en la raya entre dos parcelas: el huertito y las ovejas de cada casa quedan a los lados (casas3d.ts)
+        pon(x0 + k * 3.6 - 0.14, z0 + a + 0.3);
+        pon(x0 + k * 3.6 + 3.74, z0 + b - 0.3);
       }
   // la calle de los siervos de Dios: a los dos lados, en zigzag
   for (let x = CALLE_SIERVOS.x0 + 1.5; x <= CALLE_SIERVOS.x1 - 1; x += 6) {
@@ -95,9 +100,9 @@ void main() {
   // gota: angosta arriba (y = -1) y redonda abajo
   float ancho = mix(0.25, 0.75, clamp((p.y + 1.0) * 0.5, 0.0, 1.0));
   float d = length(vec2(p.x / ancho, (p.y - 0.15) * 0.9));
-  float a = smoothstep(1.0, 0.25, d);
-  vec3 c = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.86, 0.45), smoothstep(0.9, 0.2, d));
-  c = mix(c, vec3(1.0, 0.98, 0.85), smoothstep(0.35, 0.0, d));
+  float a = 1.0 - smoothstep(0.25, 1.0, d);
+  vec3 c = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.86, 0.45), 1.0 - smoothstep(0.2, 0.9, d));
+  c = mix(c, vec3(1.0, 0.98, 0.85), 1.0 - smoothstep(0.0, 0.35, d));
   gl_FragColor = vec4(c * 1.4, a * uNivel);
 }`;
 
@@ -134,25 +139,31 @@ export class Antorchas {
   private pisoMat: THREE.MeshBasicMaterial;
   private uni: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
   private uniB: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
-  private luces: { luz: THREE.PointLight; i: number; sube: number }[] = [];
+  /** Las antorchas cercanas a la cámara, para `ponerFuegos` (vacío de día). */
+  fuegos: Fuego[] = [];
+  private todas: Fuego[];
   private t = 0;
   private cada = 0;
   private prendidas = false;
   private recursos: { dispose: () => void }[] = [];
 
-  constructor(lugares: THREE.Vector3[], nLuces = 6) {
+  constructor(lugares: THREE.Vector3[]) {
     this.lugares = lugares;
-    // los postes: madera, un tazón de bronce y una piedra al pie
-    const m = new GeoBuilder(), s = new GeoBuilder();
-    for (const p of lugares) {
-      m.cyl(0.16, 0.2, 0.18, "#8a7d68", { x: p.x, y: p.y + 0.09, z: p.z }, 7);
-      m.cyl(0.045, 0.06, ALTO, "#5e3a1f", { x: p.x, y: p.y + ALTO / 2, z: p.z }, 6);
-      s.lathe([[0.02, 0], [0.16, 0.04], [0.21, 0.16], [0.18, 0.2], [0.05, 0.2]], "#b8763b", { x: p.x, y: p.y + ALTO - 0.02, z: p.z }, 10);
-      m.cyl(0.1, 0.12, 0.06, "#2a1a10", { x: p.x, y: p.y + ALTO + 0.14, z: p.z }, 8);
+    this.todas = lugares.map((p) => ({ x: p.x, y: p.y + ALTO + 0.45, z: p.z, fuerza: 0, alcance: 8.5 }));
+    // los postes: la basa de piedra, la vara de madera, el aro y el tazón de bronce con sus carbones
+    const m = new GeoBuilder();
+    for (const p of lugares)
+      poner(m, { x: p.x, y: p.y, z: p.z }, (b) => {
+        b.con("sillar").lathe([[0.21, 0], [0.2, 0.1], [0.15, 0.2], [0.04, 0.22]], "#cdb992", {}, 7);
+        b.con("viga").cyl(0.042, 0.056, ALTO - 0.16, "#8a6640", { y: (ALTO - 0.16) / 2 + 0.16 }, 6, true);
+        b.con("metal").lathe([[0.062, -0.07], [0.05, 0.01], [0.15, 0.07], [0.2, 0.18], [0.17, 0.185], [0.15, 0.13]], "#a8743f", { y: ALTO - 0.02 }, 9);
+        b.con("liso").add(new THREE.CircleGeometry(0.16, 7), "#2a1a10", { y: ALTO + 0.12, rx: -Math.PI / 2 });
+      }, { cantos: 0, clave: "antorcha" });
+    for (const q of m.zonas(36)) {
+      const postes = meshPair(q, undefined, false);
+      this.group.add(postes);
+      postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
     }
-    const postes = meshPair(m, s, false);
-    this.group.add(postes);
-    postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
 
     // las llamas y su resplandor: puntos con su propia forma
     const pos = new Float32Array(lugares.length * 3);
@@ -176,27 +187,24 @@ export class Antorchas {
     this.recursos.push(geo, matLlama, matBrillo);
 
     // el círculo de luz en el piso de cada antorcha (una sola malla)
-    const pb = new GeoBuilder();
-    for (const p of lugares) pb.add(new THREE.PlaneGeometry(5.2, 5.2), "#ffffff", { x: p.x, y: p.y + 0.03, z: p.z, rx: -Math.PI / 2 });
-    const pisoGeo = pb.build();
-    // GeoBuilder no guarda las coordenadas de textura: se ponen de nuevo, cuadro por cuadro
-    const uv = new Float32Array((pisoGeo.attributes.position.count / 6) * 12);
-    for (let q = 0; q < pisoGeo.attributes.position.count / 6; q++) uv.set([0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1], q * 12);
-    pisoGeo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    const pisoGeo = new THREE.BufferGeometry(), pp: number[] = [], pu: number[] = [], pi: number[] = [];
+    lugares.forEach((p, i) => {
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        pp.push(p.x + (u - 0.5) * 5.2, p.y + 0.045, p.z - (v - 0.5) * 5.2);
+        pu.push(u, v);
+      }
+      pi.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    pisoGeo.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3));
+    pisoGeo.setAttribute("uv", new THREE.Float32BufferAttribute(pu, 2));
+    pisoGeo.setIndex(pi);
     const tex = texturaPiso();
-    this.pisoMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    this.pisoMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -20 });
     this.piso = new THREE.Mesh(pisoGeo, this.pisoMat);
     this.piso.renderOrder = 2;
     this.group.add(this.piso);
     this.recursos.push(pisoGeo, tex, this.pisoMat);
 
-    // las luces de verdad que siguen a las antorchas cercanas
-    for (let k = 0; k < nLuces; k++) {
-      const luz = new THREE.PointLight("#ffa45c", 0, 10, 1.5);
-      luz.visible = false;
-      this.group.add(luz);
-      this.luces.push({ luz, i: -1, sube: 0 });
-    }
     this.llamas.visible = this.brillos.visible = this.piso.visible = false;
   }
 
@@ -210,43 +218,23 @@ export class Antorchas {
     this.t += dt;
     this.uni.uT.value = this.uniB.uT.value = this.t;
     this.uni.uNivel.value = this.uniB.uNivel.value = nivel;
-    this.pisoMat.opacity = nivel * 0.62;
+    this.pisoMat.opacity = nivel * 0.34;
     const prender = nivel > 0.01;
     if (prender !== this.prendidas) {
       this.prendidas = prender;
       this.llamas.visible = this.brillos.visible = this.piso.visible = prender;
-      for (const l of this.luces) {
-        l.luz.visible = prender;
-        l.i = -1;
-      }
+      this.fuegos = [];
+      this.cada = 0;
     }
     if (!prender) return;
-    // cada tanto, las luces de verdad van a las antorchas más cercanas a la cámara
+    // cada tanto se eligen las más cercanas a la cámara (la distancia ya las trae apagadas de a poco: ponerFuegos)
     this.cada -= dt;
     if (this.cada <= 0) {
-      this.cada = 0.45;
-      const cerca = this.lugares
-        .map((p, i) => ({ i, d: (p.x - camX) ** 2 + (p.z - camZ) ** 2 }))
-        .sort((a, b) => a.d - b.d)
-        .slice(0, this.luces.length)
-        .map((x) => x.i);
-      const libres = this.luces.filter((l) => !cerca.includes(l.i));
-      for (const i of cerca) {
-        if (this.luces.some((l) => l.i === i)) continue;
-        const l = libres.shift();
-        if (!l) break;
-        l.i = i;
-        l.sube = 0;
-        const p = this.lugares[i];
-        l.luz.position.set(p.x, p.y + ALTO + 0.5, p.z);
-      }
+      this.cada = 0.4;
+      const lejos = (f: Fuego) => (f.x - camX) ** 2 + (f.z - camZ) ** 2;
+      this.fuegos = this.todas.filter((f) => lejos(f) < 1000).sort((a, b) => lejos(a) - lejos(b)).slice(0, A_MANO);
     }
-    for (const [k, l] of this.luces.entries()) {
-      if (l.i < 0) continue;
-      l.sube = Math.min(1, l.sube + dt * 2.5);
-      const titila = 0.88 + Math.sin(this.t * 15 + k * 1.7) * 0.06 + Math.sin(this.t * 6.1 + k) * 0.06;
-      l.luz.intensity = 7 * nivel * l.sube * titila;
-    }
+    for (const f of this.fuegos) f.fuerza = 1.25 * nivel * titila(this.t, f.x + f.z);
   }
 
   dispose() {

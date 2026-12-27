@@ -88,7 +88,7 @@ export class Overlay {
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
 
-  /** Pone un elemento sobre un punto del mundo. Devuelve si quedó a la vista. */
+  /** Pone un elemento sobre un punto del mundo. Devuelve si quedó a la vista. Los globos de lo que se dice no se cortan en el borde ni quedan debajo de los botones. */
   place(el: HTMLElement, p: THREE.Vector3, dy = 0, scale = 1): boolean {
     v.copy(p).project(this.camera);
     if (v.z > 1 || v.x < -1.3 || v.x > 1.3 || v.y < -1.3 || v.y > 1.4) {
@@ -98,7 +98,11 @@ export class Overlay {
     if (el.style.display === "none") el.style.display = "";
     const x = ((v.x + 1) / 2) * this.w;
     const y = ((1 - v.y) / 2) * this.h + dy;
-    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)${scale !== 1 ? ` scale(${scale.toFixed(3)})` : ""}`;
+    const entero = Math.abs(v.x) <= 1 && el.classList.contains("tpl-frase");
+    // en el teléfono, a los lados están los botones
+    const lado = this.w < 640 ? 54 : 6;
+    const px = entero ? `clamp(50% + ${lado}px, ${x.toFixed(1)}px, ${this.w - lado}px - 50%)` : `${x.toFixed(1)}px`;
+    el.style.transform = `translate3d(${px},${y.toFixed(1)}px,0) translate(-50%,-100%)${scale !== 1 ? ` scale(${scale.toFixed(3)})` : ""}`;
     return true;
   }
 

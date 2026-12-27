@@ -5,7 +5,12 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
+import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
+import { Follaje } from "./follaje";
+import { casaDeLejos } from "../ciudad/casa-lejos";
+import { vasija } from "../ciudad/piezas";
+import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
 
@@ -50,7 +55,7 @@ function dusty(hex: string, k = 0.55): THREE.Color {
 
 const fadeMatte = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
 const fadeShiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: new THREE.Color("#7a5a20"), transparent: true });
-export const fadeMaterials = [fadeMatte, fadeShiny];
+export const fadeMaterials = [compartido(fadeMatte), compartido(fadeShiny)];
 
 type MeshOpts = { cast?: boolean; receive?: boolean; fade?: boolean };
 function addMeshes(parent: THREE.Object3D, m: GeoBuilder | null, s?: GeoBuilder | null, o: MeshOpts = {}): THREE.Mesh[] {
@@ -64,6 +69,7 @@ function addMeshes(parent: THREE.Object3D, m: GeoBuilder | null, s?: GeoBuilder 
   };
   if (m && !m.empty) mk(m, o.fade ? fadeMatte : matteMat());
   if (s && !s.empty) mk(s, o.fade ? fadeShiny : shinyMat());
+  if (m && !m.follaje.vacio) parent.add(m.follaje.malla(o.cast ?? true));
   return out;
 }
 
@@ -86,7 +92,7 @@ function wedge(w: number, h: number, d: number): THREE.BufferGeometry {
  */
 export function tiles(
   minX: number, minZ: number, maxX: number, maxZ: number, size: number, palette: string[], y: number, gap: number, jitter: number,
-  tono?: (x: number, z: number) => number,
+  tono?: (x: number, z: number) => number, capa?: Capa,
 ) {
   // el azar compartido avanza como antes, así lo que se arma después queda igual; las losas tienen su propio azar
   const nx = Math.max(1, Math.round((maxX - minX) / size));
@@ -95,8 +101,12 @@ export function tiles(
   const az = mulberry32((Math.round(minX * 131 + minZ * 977 + maxX * 37 + maxZ * 613 + size * 1009 + y * 7919) | 0) + 1);
   const porX = maxX - minX >= maxZ - minZ;
   const [u0, u1, v0, v1] = porX ? [minX, maxX, minZ, maxZ] : [minZ, maxZ, minX, maxX];
-  const pos: number[] = [], nor: number[] = [], col: number[] = [];
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], mat: number[] = [];
   const c = new THREE.Color();
+  // la pintura de cada losa: otro pedazo de la misma piedra, a lo largo o a lo ancho (depende solo de su lugar)
+  // las losas son de piedra labrada (o de oro, en la casa): nunca de tierra ni de revoque, aunque el color se le parezca
+  const materiales = palette.map((q): Capa => capa ?? (capaDeColor(q) === "metal" ? "metal" : "sillar"));
+  let pinta = { num: 0, mu: 1, mv: 1, du: 0, dv: 0, girada: false };
   const alto = y + 0.01, bajo = y - 0.016;
   const bisel = Math.min(0.055, size * 0.05);
   // un punto (u, alto, v) en el mundo
@@ -115,12 +125,17 @@ export function tiles(
       nor.push(...nn);
       const k = cols[i] * (tono ? tono([a, b, cc, d][i][0], [a, b, cc, d][i][2]) : 1);
       col.push(c.r * k, c.g * k, c.b * k);
+      const [px, , pz] = [a, b, cc, d][i];
+      mat.push((pinta.girada ? pz : px) / pinta.mu + pinta.du, (pinta.girada ? px : pz) / pinta.mv + pinta.dv, pinta.num);
     }
   };
   const losa = (ua: number, va: number, ub: number, vb: number) => {
     const xa = ua + gap, xb = ub - gap, za = va + gap, zb = vb - gap;
     if (xb - xa < bisel * 2.5 || zb - za < bisel * 2.5) return;
-    c.set(palette[Math.floor(az() * palette.length)]);
+    const cual = Math.floor(az() * palette.length), suerte = suerteDe(xa, y, za);
+    c.set(palette[cual]);
+    const suya = materiales[cual], m = MATERIALES[suya];
+    pinta = { num: numeroDeCapa(suya), mu: m.m[0], mv: m.m[1], du: suerte * 7.13, dv: suerte * 3.77, girada: "veta" in m ? !porX : suerte > 0.5 };
     const r = az();
     // algunas losas más gastadas y otras repuestas (más claras)
     const f = (1 + (az() - 0.5) * jitter * 1.8) * (r < 0.08 ? 0.88 : r > 0.95 ? 1.06 : 1);
@@ -157,17 +172,18 @@ export function tiles(
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("aMat", new THREE.Float32BufferAttribute(mat, 3));
   return g;
 }
 
 /**
  * Un piso liso (la tierra apisonada, el yeso del terrado) con su tono: la cara de arriba en cuadritos de `paso`, con
  * manchas suaves (la tierra pisada nunca es pareja) y la sombra junto a los muros que da `tono(x, z)`. El color puede
- * cambiar de un punto a otro (el campo que pasa al camino, en el huerto).
+ * cambiar de un punto a otro (el campo que pasa al camino, en el huerto). Con `solo`, van nada más los cuadritos que diga.
  */
 export function pisoConTono(
   minX: number, minZ: number, maxX: number, maxZ: number, color: string | ((x: number, z: number) => THREE.Color), y: number, paso: number,
-  tono?: (x: number, z: number) => number,
+  tono?: (x: number, z: number) => number, solo?: (x: number, z: number) => boolean,
 ) {
   const nx = Math.max(1, Math.round((maxX - minX) / paso)), nz = Math.max(1, Math.round((maxZ - minZ) / paso));
   const sx = (maxX - minX) / nx, sz = (maxZ - minZ) / nz;
@@ -178,6 +194,7 @@ export function pisoConTono(
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const x0 = minX + i * sx, x1 = x0 + sx, z0 = minZ + j * sz, z1 = z0 + sz;
+      if (solo && !solo((x0 + x1) / 2, (z0 + z1) / 2)) continue;
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) {
         pos.push(x, y, z);
         nor.push(0, 1, 0);
@@ -264,13 +281,9 @@ function log(b: GeoBuilder, x: number, y: number, z: number, len: number, r: num
   b.cyl(r * 0.92, r * 0.92, 0.012, "#d2a679", { x: x - (cx * len) / 2, y, z: z - (sz * len) / 2, rz: Math.PI / 2, ry }, 7);
 }
 
-export function jar(b: GeoBuilder, x: number, y: number, z: number, s = 1, color: string = "#b8673a") {
-  b.lathe(
-    [[0, 0], [0.09 * s, 0], [0.15 * s, 0.08 * s], [0.17 * s, 0.2 * s], [0.13 * s, 0.32 * s], [0.07 * s, 0.38 * s], [0.08 * s, 0.42 * s], [0, 0.42 * s]],
-    vary(color, 0.08),
-    { x, y, z },
-    10,
-  );
+export function jar(b: GeoBuilder, x: number, y: number, z: number, s = 1, color: string = "#b27350") {
+  const k = s * 0.86;
+  vasija(b, s >= 1.2 ? "tinaja" : "cantaro", { x, y, z, sx: k, sy: k, sz: k }, { color: vary(color, 0.08) });
 }
 
 // ---------------------------------------------------------------- tipos públicos
@@ -339,7 +352,7 @@ function buildTerrain(root: THREE.Group) {
   const p = geo.attributes.position;
   const col = new Float32Array(p.count * 3);
   const c = new THREE.Color();
-  const dry = new THREE.Color("#bba774"), grass = new THREE.Color("#7f8f4a"), olive = new THREE.Color("#6b7d45"), rock = new THREE.Color("#a89678");
+  const dry = new THREE.Color("#c0a783"), grass = new THREE.Color("#7f8f4a"), olive = new THREE.Color("#6b7d45"), rock = new THREE.Color("#a89678");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const h = groundHeight(x, z);
@@ -374,17 +387,13 @@ function buildTerrain(root: THREE.Group) {
 
   // la ciudad: casas de techo plano en las laderas
   const city = new GeoBuilder();
-  const housePal = ["#dcc9a2", "#d2bd95", "#e4d6b6", "#c7b08a", "#d9c09a"];
-  const placeHouse = (x: number, z: number) => {
+  const placeHouse = (x: number, z: number, i: number) => {
     const w = rr(2.2, 4.4), d = rr(2.2, 4.2), h = rr(2.2, 3.8);
-    const gy = groundHeight(x, z);
-    const col = pick(housePal);
-    city.box(w, h, d, vary(col, 0.05), { x, y: gy + h / 2 - 0.3, z });
-    city.box(w + 0.1, 0.2, 0.12, vary(col, 0.08), { x, y: gy + h - 0.2, z: z - d / 2 });
-    city.box(w + 0.1, 0.2, 0.12, vary(col, 0.08), { x, y: gy + h - 0.2, z: z + d / 2 });
-    city.box(0.5, 1.0, 0.04, "#4a3826", { x: x + rr(-w / 4, w / 4), y: gy + 0.2, z: z + d / 2 + 0.02 });
-    if (rnd() < 0.7) city.box(0.32, 0.32, 0.04, "#3b2e22", { x: x + rr(-w / 3, w / 3), y: gy + h * 0.65, z: z + d / 2 + 0.02 });
-    if (rnd() < 0.35) city.box(rr(0.9, 1.6), 0.08, rr(0.9, 1.6), pick(["#8f3b2f", "#c99a3b", "#5d7a3a"]), { x: x + rr(-w / 4, w / 4), y: gy + h - 0.05, z: z + rr(-d / 4, d / 4) }); // toldo o tela secándose
+    // (el azar compartido avanza como siempre: así lo que se arma después queda en su lugar)
+    for (let k = 0; k < 5; k++) rnd();
+    if (rnd() < 0.7) rnd();
+    if (rnd() < 0.35) for (let k = 0; k < 5; k++) rnd();
+    casaDeLejos(city, { x, y: groundHeight(x, z) - 0.3, z }, w, d, h, { piedra: i % 3 === 0, semilla: 9100 + i, puertaX: ((i % 7) / 7 - 0.4) * w * 0.5 });
   };
   for (let i = 0; i < 170; i++) {
     const side = rnd();
@@ -399,9 +408,9 @@ function buildTerrain(root: THREE.Group) {
       x = -rr(24, 70);
       z = rr(-18, 18);
     }
-    placeHouse(x, z);
+    placeHouse(x, z, i);
   }
-  addMeshes(root, city, null, { cast: false });
+  for (const q of city.zonas(45)) addMeshes(root, q, null, { cast: false });
 
   // árboles: olivos en el monte de los Olivos y palmeras en la ciudad
   const trees = new GeoBuilder();
@@ -414,7 +423,7 @@ function buildTerrain(root: THREE.Group) {
     if (rnd() < 0.5) palmTree(trees, x, groundHeight(x, z), z, rr(0.8, 1.2));
     else oliveTree(trees, x, groundHeight(x, z), z, rr(0.8, 1.2));
   }
-  addMeshes(root, trees, null, { cast: false });
+  for (const q of trees.zonas(55)) addMeshes(root, q, null, { cast: false });
 
   // montañas lejanas
   const hills = new GeoBuilder();
@@ -426,21 +435,38 @@ function buildTerrain(root: THREE.Group) {
   addMeshes(root, hills, null, { cast: false, receive: false });
 }
 
+/** Un tronco viejo y torcido: tramos que se corren de un lado al otro, anchos en la raíz, con dos ramas que se abren arriba. */
+export function tronco(b: GeoBuilder, x: number, y: number, z: number, alto: number, r: number, tuerce = 0) {
+  const a0 = suerteDe(x, y, z) * Math.PI * 2, n = 4;
+  let px = x, pz = z;
+  for (let k = 0; k < n; k++) {
+    const t = k / n, paso = alto / n;
+    const nx = x + Math.cos(a0 + k * 1.7) * r * 0.55 - tuerce * alto * (t + 1 / n) * 0.8, nz = z + Math.sin(a0 + k * 1.7) * r * 0.55;
+    const l = Math.hypot(nx - px, paso, nz - pz);
+    const ra = r * (k === 0 ? 1.5 : 1.02 - t * 0.35), rb = r * (1.02 - (t + 1 / n) * 0.35);
+    b.cyl(rb, ra, l * 1.06, "#6e5a43", { x: (px + nx) / 2, y: y + paso * (k + 0.5), z: (pz + nz) / 2, rz: -Math.atan2(nx - px, paso), rx: Math.atan2(nz - pz, paso) }, 7, true);
+    px = nx;
+    pz = nz;
+  }
+  for (const s of [-1, 1]) b.cyl(r * 0.3, r * 0.6, alto * 0.55, "#6e5a43", { x: px + Math.cos(a0) * s * r * 1.3, y: y + alto * 1.12, z: pz + Math.sin(a0) * s * r * 1.3, rz: -Math.cos(a0) * s * 0.6, rx: Math.sin(a0) * s * 0.6 }, 5, true);
+}
+
 export function oliveTree(b: GeoBuilder, x: number, y: number, z: number, s: number) {
-  b.cyl(0.1 * s, 0.18 * s, 1.1 * s, "#6e5a43", { x, y: y + 0.55 * s, z, rz: rr(-0.15, 0.15) }, 6);
+  tronco(b, x, y, z, 1.25 * s, 0.17 * s, rr(-0.15, 0.15));
   for (let k = 0; k < 3; k++)
-    b.add(new THREE.IcosahedronGeometry(0.55 * s, 0), vary("#7b8a5c", 0.1), { x: x + rr(-0.4, 0.4) * s, y: y + (1.2 + rr(0, 0.4)) * s, z: z + rr(-0.4, 0.4) * s, sy: 0.7 });
+    b.hojas("olivo", 0.6 * s, vary("#7b8a5c", 0.1), { x: x + rr(-0.4, 0.4) * s, y: y + (1.2 + rr(0, 0.4)) * s, z: z + rr(-0.4, 0.4) * s, sy: 0.7 });
 }
 
 export function palmTree(b: GeoBuilder, x: number, y: number, z: number, s: number) {
   const lean = rr(-0.18, 0.18);
   for (let k = 0; k < 6; k++) b.cyl(0.11 * s, 0.13 * s, 0.6 * s, k % 2 ? "#8a6d4a" : "#7a5f3f", { x: x + lean * k * 0.6 * s, y: y + (0.3 + k * 0.58) * s, z, rz: -lean }, 7);
   const tx = x + lean * 6 * 0.6 * s, ty = y + 3.6 * s;
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    b.box(1.4 * s, 0.04, 0.28 * s, vary(C.hoja, 0.12), { x: tx + Math.cos(a) * 0.6 * s, y: ty - 0.15 * s, z: z + Math.sin(a) * 0.6 * s, ry: -a, rz: -0.45 });
-  }
+  // (el azar compartido avanza como antes: un color por cada hoja de las de siempre)
+  const verdes = Array.from({ length: 8 }, () => vary(C.hoja, 0.12));
+  b.follaje.corona([tx, ty, z], 1.75 * s, 13, { tinte: Follaje.tinte("palma", verdes[0]) });
   b.sphere(0.16 * s, "#6b4a2b", { x: tx, y: ty, z }, 6, 4);
+  // los racimos de dátiles, bajo la corona
+  for (let k = 0; k < 3; k++) b.con("liso").sphere(0.1 * s, "#a8642c", { x: tx + Math.cos(k * 2.2) * 0.24 * s, y: ty - 0.24 * s, z: z + Math.sin(k * 2.2) * 0.24 * s, sy: 1.7 }, 6, 5).con(null);
 }
 
 // ---------------------------------------------------------------- atrios, muros y puertas
@@ -482,14 +508,14 @@ function tonoAtrios(x: number, z: number): number {
 
 function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   const m = new GeoBuilder();
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   // pisos
-  m.raw(tiles(COURT.minX, COURT.minZ, COURT.maxX, COURT.maxZ, 1.0, [C.piedra, C.piedraClara, C.piedra, "#e8dcc0"], 0.0, 0.03, 0.08, tonoAtrios));
+  m.raw(tiles(COURT.minX, COURT.minZ, COURT.maxX, COURT.maxZ, 1.0, ["#c6b494", "#d0be9e", "#beab8b", "#c9b698"], 0.0, 0.03, 0.08, tonoAtrios));
   // la junta, con la tierra de años (más oscura que la de los muros)
   m.box(COURT.maxX - COURT.minX, 0.06, COURT.maxZ - COURT.minZ, "#a89167", { x: 0, y: -0.035, z: 0 });
-  m.raw(tiles(OUTER.minX, OUTER.minZ, OUTER.maxX, OUTER.maxZ, 1.4, ["#d8c69e", "#cfbb92", "#e0d0ac"], 0.0, 0.04, 0.08, tonoAtrios));
+  m.raw(tiles(OUTER.minX, OUTER.minZ, OUTER.maxX, OUTER.maxZ, 1.4, ["#bfa988", "#b59e7d", "#c6b191"], 0.0, 0.04, 0.08, tonoAtrios));
   m.box(OUTER.maxX - OUTER.minX, 0.06, OUTER.maxZ - OUTER.minZ, "#9d8765", { x: (OUTER.minX + OUTER.maxX) / 2, y: -0.035, z: 0 });
-  m.raw(tiles(COURT.maxX, -GATE.halfWidth, OUTER.minX, GATE.halfWidth, 0.8, [C.piedra, C.piedraClara], 0.0, 0.03, 0.06, tonoAtrios));
+  m.raw(tiles(COURT.maxX, -GATE.halfWidth, OUTER.minX, GATE.halfWidth, 0.8, ["#c6b494", "#d0be9e"], 0.0, 0.03, 0.06, tonoAtrios));
   m.box(OUTER.minX - COURT.maxX, 0.06, GATE.halfWidth * 2, "#a89167", { x: (COURT.maxX + OUTER.minX) / 2, y: -0.035, z: 0 });
 
   // muros del atrio de los sacerdotes
@@ -904,7 +930,7 @@ function buildAltar(): StationVisual {
   const st = station();
   const [x, z] = POS.altar;
   const top = 1.5;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   s.box(3.5, 0.28, 3.5, C.bronceOsc, { x, y: 0.14, z });
   s.box(3.2, 0.62, 3.2, C.bronce, { x, y: 0.28 + 0.31, z });
   // el enrejado de bronce a media altura (Éxodo 27:4-5)
@@ -959,7 +985,7 @@ function ox(b: GeoBuilder, x: number, z: number, face: number, color: THREE.Colo
 function buildSea(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.fuente;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   // doce bueyes: tres miran a cada punto cardinal, con las ancas hacia adentro (1 Reyes 7:25)
   for (let q = 0; q < 4; q++) {
     const base = (q * Math.PI) / 2;
@@ -1104,7 +1130,7 @@ function smallHouse(b: GeoBuilder, x: number, z: number, w: number, d: number, h
 function buildCamIncienso(): StationVisual {
   const st = station();
   const [x, z] = POS.camIncienso;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   smallHouse(m, x, z - 0.2, 3.0, 1.8, 2.5, 1);
   // toldo y mesa con el mortero y las especias aromáticas (Éxodo 30:34)
   m.box(3.0, 0.06, 1.0, C.carmesi, { x, y: 2.1, z: z + 1.05, rx: 0.25 });
@@ -1171,7 +1197,7 @@ function buildCamaras(out: Partial<WorldVisual>): StationVisual {
 function buildCoro(): StationVisual {
   const st = station();
   const [x, z] = POS.coro;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   const w = 5.2, d = 2.8;
   blockWall(m, "x", x - w / 2, x + w / 2, z, d, [{ h: CHOIR_FLOOR, color: C.piedraClara, len: 1.2 }]);
   m.raw(tiles(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.7, [C.piedraClara, C.piedra], CHOIR_FLOOR + 0.002, 0.02, 0.05));
@@ -1242,7 +1268,7 @@ function buildCandelero(): StationVisual {
   const st = station();
   const [x, z] = POS.candelero;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   s.lathe([[0, 0], [0.34, 0], [0.32, 0.05], [0.18, 0.13], [0.09, 0.22], [0.06, 0.32], [0, 0.32]], C.oro, { x, y: F, z }, 16);
   s.cyl(0.045, 0.05, 1.3, C.oro, { x, y: F + 0.32 + 0.65, z }, 10);
   for (const y of [0.6, 0.95, 1.18, 1.37]) s.sphere(0.07, C.oro, { x, y: F + y, z }, 8, 6);
@@ -1275,7 +1301,7 @@ function buildMesa(): StationVisual {
   const st = station();
   const [x, z] = POS.mesa;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   const topY = F + 0.78;
   s.box(1.15, 0.05, 0.6, C.oro, { x, y: topY, z });
   s.box(1.19, 0.06, 0.04, C.oroOsc, { x, y: topY + 0.05, z: z - 0.3 }); // cornisa de oro alrededor (Éxodo 25:24-25)
@@ -1302,7 +1328,7 @@ function buildAltarIncienso(): StationVisual {
   const st = station();
   const [x, z] = POS.altarIncienso;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   s.box(0.52, 0.92, 0.52, C.oro, { x, y: F + 0.46, z });
   s.box(0.6, 0.06, 0.6, C.oroOsc, { x, y: F + 0.95, z });
   s.box(0.58, 0.05, 0.58, C.oroOsc, { x, y: F + 0.06, z });
@@ -1381,7 +1407,7 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   const groups: Record<string, THREE.Group> = {};
   const make = (id: string, fill: (m: GeoBuilder, s: GeoBuilder, telas: Telas) => void) => {
     const g = new THREE.Group();
-    const m = new GeoBuilder(), s = new GeoBuilder();
+    const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
     // las telas con viento (three/telas.ts), si el adorno tiene banderas
     const telas = new Telas();
     fill(m, s, telas);
@@ -1482,8 +1508,8 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
       for (const side of [-1, 1]) {
         const z = side * 9.85;
         for (const dx of [-0.75, 0.75]) for (const dz of [-0.55, 0.55]) m.cyl(0.04, 0.05, 1.9, C.cedroOsc, { x: x + dx, y: 0.95, z: z + dz }, 5);
-        m.box(1.75, 0.07, 1.35, C.hoja, { x, y: 1.93, z });
-        for (let k = 0; k < 7; k++) m.cone(0.13, 0.55, k % 2 ? "#5f8f3f" : C.hoja, { x: x - 0.8 + k * 0.27, y: 2.08, z: z + (k % 2 ? 0.25 : -0.25), rz: k % 2 ? 1.2 : -1.2 }, 5);
+        for (let k = 0; k < 5; k++) m.cyl(0.022, 0.026, 1.5, C.cedro, { x: x - 0.7 + k * 0.35, y: 1.9, z, rx: Math.PI / 2 }, 5);
+        m.follaje.manta(side > 0 ? "olivo" : "arbusto", x - 0.9, z - 0.7, x + 0.9, z + 0.7, 1.96, 0.62);
       }
   });
   out.adornos = groups;
@@ -1564,6 +1590,6 @@ export function disposeWorld(w: WorldVisual) {
     const m = o as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (mat && !Array.isArray(mat) && mat !== matteMat() && mat !== shinyMat() && !fadeMaterials.includes(mat as never)) mat.dispose();
+    if (mat && !Array.isArray(mat) && !mat.userData.compartido) mat.dispose();
   });
 }

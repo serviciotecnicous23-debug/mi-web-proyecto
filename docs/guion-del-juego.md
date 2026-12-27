@@ -1095,6 +1095,27 @@ Probadas en la ventana de verdad del patio en el teléfono (375 × 812), con com
   `max-md:flex-nowrap`), con el reloj y el sonido fijos a la derecha. Con seis jugadores, la estrella de las damas
   chinas entra entera en la ventana del patio.
 
+## 7aa. Las casas, los utensilios y la luz, de nuevo (27 de diciembre de 2026)
+
+Luis pidió que Jerusalén se viera como un juego profesional: piedra, madera, barro, telas y sol de verdad, sin cambiar cómo
+se juega. Se rehízo el aspecto; las reglas, los lugares y lo que cada quien ganó siguen igual.
+
+- **Los materiales pintados** (`three/pinturas.ts`) y **las hojas** (`three/follaje.ts`): ver `docs/arte-de-los-juegos.md`.
+- **Las casas** (`ciudad/casas3d.ts`): muros de piedra a mano o de adobe con paja, pretiles, toldos desteñidos, parras,
+  cortinas, puertas con herrajes y terrazas donde se vive (tapetes, almohadones, ropa tendida, higos al sol). Lo que cada quien
+  compró sigue en su lugar.
+- **Los utensilios** (`ciudad/piezas.ts`): cántaros torneados con sus asas, cestas con su carga, sacos, leña, candiles,
+  hornos, brocales y ovejas con vellón.
+- **La plaza, el pozo y el mercado** (`ciudad/plaza3d.ts`), **el patio de los juegos** (`ciudad/patio3d.ts`), **las casas de
+  junto a los muros** (`ciudad/casa-vecina.ts`), **el palacio, la escuela, la cámara y la casa de la sabiduría** (en
+  `ciudad/escenario.ts`), **las torres, el conducto y el estanque de Siloé** (`ciudad/capitulos3d.ts`) y **la Pascua**
+  (`ciudad/pascua3d.ts`).
+- **El huerto** (`casa/huerto-escena.ts` y `casa/huerto3d.ts`): surcos con lomo, matas y mieses que crecen por etapas, el pozo
+  con su torno, el granero y la era.
+- **La luz** (`luzDeLaHora`, en `three/luces.ts`) es la misma en la ciudad, el templo y el huerto. De noche, las antorchas y los
+  braseros alumbran lo que tienen cerca. Con lluvia el piso se moja.
+- **Nada tapa a quien juega**: antes la casa entera se volvía transparente; ahora se abre un hueco redondo (`three/hueco.ts`).
+
 ## 8. Lo que sigue (la fase final de Jerusalén en línea)
 
 Ya hecho (noviembre de 2026): el calendario real, el encargo de la fiesta, la ropa de cada tiempo, el

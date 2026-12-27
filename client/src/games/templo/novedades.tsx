@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-jerusalen-renovada",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Jerusalén, con casas nuevas",
+    puntos: [
+      "🏠 Todas las casas son nuevas: muros de piedra y de adobe, puertas de cedro, toldos, parras y terrazas donde se vive. Lo que compraste sigue en su lugar.",
+      "🏺 Cántaros, cestas, hornos, candiles, tapetes y ovejas, hechos de nuevo uno por uno.",
+      "🌾 El huerto tiene surcos, trigo que crece y un pozo con su torno. El palacio, la escuela, el mercado y el patio de los juegos también cambiaron.",
+      "🔥 De noche, las antorchas alumbran las calles. Cuando llueve, el piso se moja.",
+      "👀 Las casas ya no te tapan: se abre un hueco para que siempre te veas.",
+    ],
+  },
+  {
     id: "2026-12-27-jerico",
     fecha: "27 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «Las murallas de Jericó»",

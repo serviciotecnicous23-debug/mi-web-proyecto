@@ -15,6 +15,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { FXAAPass } from "three/examples/jsm/postprocessing/FXAAPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { parejaDeNormales } from "../three/hueco";
 
 export type Calidad = "alta" | "media" | "baja";
 export const CALIDADES: Calidad[] = ["alta", "media", "baja"];
@@ -79,7 +80,7 @@ const GRADO = {
     tDiffuse: { value: null as THREE.Texture | null },
     uSat: { value: 1.08 },
     uContraste: { value: 1.05 },
-    uCalido: { value: new THREE.Vector3(1.045, 1.0, 0.935) },
+    uCalido: { value: new THREE.Vector3(1.035, 1.0, 0.955) },
     uFrio: { value: new THREE.Vector3(0.95, 0.985, 1.05) },
     uVineta: { value: 0.25 },
   },
@@ -163,8 +164,7 @@ export class Vista {
 
   private armar() {
     const r = this.renderer;
-    this.composer?.dispose();
-    this.composer = null;
+    this.soltar();
     // ACES (vivo y con contraste, el que ya tenían los mundos) y encima la gradación del juego. Se probó AgX: deja los
     // blancos grises en estas escenas claras.
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -191,15 +191,20 @@ export class Vista {
       const calcular = ao.render.bind(ao);
       ao.render = (...args: Parameters<GTAOPass["render"]>) => {
         const ocultos: THREE.Object3D[] = [];
+        // lo recortado (las hojas, una casa que se abre) entra con sus mismos recortes
+        const cambiados: [THREE.Mesh, THREE.Material][] = [];
         this.scene.traverseVisible((o) => {
           const m = (o as THREE.Mesh).material as THREE.Material | undefined;
           if ((o as THREE.Sprite).isSprite || (m && !Array.isArray(m) && m.transparent && !m.depthWrite)) ocultos.push(o);
+          else if (m && !Array.isArray(m) && parejaDeNormales.has(m)) cambiados.push([o as THREE.Mesh, m]);
         });
+        for (const [o, m] of cambiados) o.material = parejaDeNormales.get(m)!;
         for (const o of ocultos) o.visible = false;
         try {
           calcular(...args);
         } finally {
           for (const o of ocultos) o.visible = true;
+          for (const [o, m] of cambiados) o.material = m;
         }
       };
       c.addPass(ao);
@@ -257,9 +262,15 @@ export class Vista {
     }
   }
 
-  dispose() {
-    oyentes.delete(this.oyente);
+  /** Suelta la tubería con todas sus pasadas (three solo suelta las dos imágenes de trabajo). */
+  private soltar() {
+    for (const p of this.composer?.passes ?? []) p.dispose();
     this.composer?.dispose();
     this.composer = null;
+  }
+
+  dispose() {
+    oyentes.delete(this.oyente);
+    this.soltar();
   }
 }
