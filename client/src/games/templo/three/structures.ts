@@ -732,6 +732,29 @@ function ala(m: GeoBuilder, x: number, y: number, z: number, haciaZ: number, lar
   }
 }
 
+/**
+ * Una ventana de la casa, «ancha por dentro y estrecha por fuera» (1 Reyes 6:4): el hueco oscuro, el marco de piedra que
+ * sobresale, y la celosía de tablitas paradas. `en` es el plano del muro y `cara` hacia dónde mira (1 o -1).
+ */
+function ventana(b: GeoBuilder, eje: "x" | "z", p: number, y: number, en: number, cara: number, w: number, h: number) {
+  const pieza = (dp: number, dy: number, ancho: number, alto: number, desde: number, hasta: number, color: string) => {
+    const prof = hasta - desde, fuera = en + cara * (desde + prof / 2);
+    if (eje === "x") b.box(ancho, alto, prof, color, { x: p + dp, y: y + dy, z: fuera });
+    else b.box(prof, alto, ancho, color, { x: fuera, y: y + dy, z: p + dp });
+  };
+  const j = w * 0.26;
+  b.con("liso");
+  pieza(0, 0, w, h, 0, 0.012, "#1d150e");
+  b.con("cedro");
+  const n = w > 0.32 ? 3 : 2;
+  for (let k = 0; k < n; k++) pieza(((k + 0.5) / n - 0.5) * w, 0, w * 0.1, h, 0.012, 0.034, C.cedroOsc);
+  b.con("sillar");
+  for (const q of [-1, 1]) pieza(q * (w / 2 + j / 2), 0, j, h, 0, 0.065, C.piedraClara);
+  pieza(0, h / 2 + j * 0.62, w + j * 2.7, j * 1.24, 0, 0.085, C.piedraClara);
+  pieza(0, -h / 2 - j * 0.42, w + j * 2.5, j * 0.84, 0, 0.11, C.piedraClara);
+  b.con(null);
+}
+
 function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   const solid = new GeoBuilder(), solidS = new GeoBuilder();
   const fade = new GeoBuilder(), fadeS = new GeoBuilder();
@@ -772,8 +795,8 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   fadeS.box(T.wall + 0.06, 0.22, 2 * T.doorHalf + 0.5, C.oro, { x: T.frontX + T.wall / 2, y: F + doorH + 0.11, z: 0 }); // dintel
   // ventanas anchas por dentro y estrechas por fuera (1 Reyes 6:4), arriba de las cámaras
   for (let x = westX + 1.4; x < T.frontX - 0.5; x += 1.9) {
-    solid.box(0.34, 0.8, 0.05, "#2e2418", { x, y: F + annexH + 1.05, z: -outerHalf - 0.02 });
-    fade.box(0.34, 0.8, 0.05, "#2e2418", { x, y: F + annexH + 1.05, z: outerHalf + 0.02 });
+    ventana(solid, "x", x, F + annexH + 1.05, -outerHalf, -1, 0.36, 0.84);
+    ventana(fade, "x", x, F + annexH + 1.05, outerHalf, 1, 0.36, 0.84);
   }
   // franjas de cedro (una hilera de vigas)
   solid.box(T.frontX + T.wall - westX, 0.22, 0.05, C.cedro, { x: (T.frontX + T.wall + westX) / 2, y: F + H - 0.6, z: -outerHalf - 0.02 });
@@ -786,8 +809,7 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     for (let fl = 0; fl < 3; fl++) {
       const y = F + 0.75 + fl * (annexH / 3);
       for (let p = from + 0.9; p < to - 0.4; p += 1.6) {
-        if (axis === "x") b.box(0.3, 0.42, 0.05, "#3a2c1e", { x: p, y, z: at + faceSign * (annexW / 2 + 0.01) });
-        else b.box(0.05, 0.42, 0.3, "#3a2c1e", { x: at + faceSign * (annexW / 2 + 0.01), y, z: p });
+        ventana(b, axis, p, y, at + faceSign * (annexW / 2), faceSign, 0.28, 0.44);
       }
       if (fl > 0) {
         if (axis === "x") b.box(to - from, 0.08, 0.1, C.piedraClara, { x: (from + to) / 2, y: F + fl * (annexH / 3), z: at + faceSign * (annexW / 2 + 0.03) });
@@ -1376,7 +1398,7 @@ function buildCamIncienso(): StationVisual {
   const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   smallHouse(m, x, z - 0.2, 3.0, 1.8, 2.5, 1);
   // el toldo y la mesa con el mortero y las especias aromáticas (Éxodo 30:34)
-  toldo(m, x, 2.12, z + 1.12, 3.0, 1.15, 0.25, "#8a3d36");
+  toldo(m, x, 2.12, z + 1.12, 3.0, 1.15, 0.25, "#8d5147");
   for (const dx of [-1.42, 1.42]) m.con("viga").cyl(0.035, 0.045, 1.98, "#7a5535", { x: x + dx, y: 0.99, z: z + 1.6 }, 9);
   mesaDeCedro(m, x + 0.35, z + 1.0, 1.85, 0.66, 0.79);
   s.lathe([[0, 0], [0.1, 0], [0.085, 0.03], [0.1, 0.06], [0.145, 0.14], [0.16, 0.2], [0.14, 0.2], [0.11, 0.1], [0, 0.07]], C.bronce, { x: x - 0.32, y: 0.79, z: z + 1.0 }, 20);
@@ -1700,7 +1722,8 @@ function buildSky(out: Partial<WorldVisual>) {
 }
 
 // ---------------------------------------------------------------- adornos que se ganan con las jornadas
-const TRIBUS = ["#b3242f", "#c9c24a", "#2e8b57", "#1f9e6e", "#2a4fbf", "#e8f4ff", "#e07a2a", "#8c8c8c", "#7d3c98", "#e6c84a", "#1d1a17", "#4f7a37"];
+// los colores de las doce tribus, con los tintes de la época: rubia, índigo, granada, cúrcuma, nogal y lana cruda
+const TRIBUS = ["#96473f", "#b39a52", "#55785a", "#477868", "#44587f", "#d8d2bf", "#b5744a", "#8b867c", "#6f5474", "#bf9f58", "#4a4038", "#677a4a"];
 
 function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   const groups: Record<string, THREE.Group> = {};
@@ -1767,7 +1790,7 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   out.braseros = braseros;
   // toldos para los peregrinos, junto a los muros del gran atrio
   make("toldos", (m) => {
-    const telas = ["#8a3d36", "#46586e", "#b2904f", "#634a66"];
+    const telas = ["#8d5147", "#5f6b78", "#b39c6c", "#73656f"];
     for (let i = 0; i < 4; i++) {
       // dos de cada lado, lejos del pórtico de la enseñanza (al sur) y del corral (al norte)
       const [x, side] = [[20.2, -1], [28.9, 1], [24.4, -1], [19.4, 1]][i];

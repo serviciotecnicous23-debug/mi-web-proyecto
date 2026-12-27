@@ -209,8 +209,9 @@ export class Fx {
 
   /** Columna de incienso que sube (Salmo 141:2). */
   incense(key: string, p: THREE.Vector3, dt: number, strength = 1) {
-    const n = this.rate(key, 9 * strength, dt);
-    for (let i = 0; i < n; i++) this.haze.emit(p.x + rs(0.06), p.y, p.z + rs(0.06), rs(0.05), 0.55 + R() * 0.3, rs(0.05), 4 + R() * 2, 0.18, 1.6, INC_A, INC_B, 0.5, 0, { swirl: 0.5, drag: 0.1 });
+    const n = this.rate(key, 11 * strength, dt), tenue = strength > 1.5 ? 0.2 : 0.26;
+    // un hilo que sube derecho y arriba se abre y se enrosca; cada soplo es tenue, para que sean volutas y no una nube
+    for (let i = 0; i < n; i++) this.haze.emit(p.x + rs(0.035), p.y, p.z + rs(0.035), rs(0.03), 0.72 + R() * 0.3, rs(0.03), 3.4 + R() * 1.8, 0.09, 0.8 + R() * 0.5, INC_A, INC_B, tenue, 0, { swirl: 0.62, drag: 0.12 });
   }
 
   /** Estallido de llamas al presentar una ofrenda. */

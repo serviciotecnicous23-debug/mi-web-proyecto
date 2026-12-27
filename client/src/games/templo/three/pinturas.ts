@@ -70,7 +70,7 @@ const material = (c: Capa): Material => MATERIALES[c];
 
 /** El color medio de los tejidos con dibujo (se ponen con este color para que salgan como en su pintura). */
 export const MEDIO: Partial<Record<Capa, string>> = {
-  alfombraA: "#754744", alfombraB: "#726261", cobertor: "#b8a49b", tapiz: "#ad998b", cojin: "#7e3d3c",
+  alfombraA: "#7b4b3c", alfombraB: "#726261", cobertor: "#b8a49b", tapiz: "#ad998b", cojin: "#824335",
 };
 
 // ---------------------------------------------------------------- la textura
