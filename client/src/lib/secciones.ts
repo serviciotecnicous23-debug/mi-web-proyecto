@@ -75,12 +75,13 @@ export function seccionesDe(u: Cuenta, conLaAcademia: boolean): GrupoDeSecciones
     },
   ];
   if (isTeacherOrAdminRole(u.role)) {
-    const maestro: Seccion = { href: "/maestro", label: "Panel Maestro", icon: BookOpenCheck };
+    // los mismos nombres del menú de la foto y de los títulos de las páginas (shared/titulos.ts)
+    const maestro: Seccion = { href: "/maestro", label: "Panel del maestro", icon: BookOpenCheck };
     grupos.unshift({
       tono: "administracion",
       titulo: isAdminRole(u.role) ? "Administración" : "Enseñanza",
       partes: isAdminRole(u.role)
-        ? [{ href: "/admin", label: "Panel Admin", icon: Shield }, maestro, { href: "/reportes", label: "Reportes", icon: ChartColumn }, { href: "/finanzas", label: "Finanzas", icon: HandCoins }]
+        ? [{ href: "/admin", label: "Panel de administración", icon: Shield }, maestro, { href: "/reportes", label: "Reportes", icon: ChartColumn }, { href: "/finanzas", label: "Finanzas", icon: HandCoins }]
         : [maestro],
     });
   }

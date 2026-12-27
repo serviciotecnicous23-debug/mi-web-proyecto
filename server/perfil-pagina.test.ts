@@ -40,7 +40,9 @@ test("«Eliminar mi cuenta» va siempre, al final de la pantalla", () => {
   for (const id of ["card-eliminar-cuenta", "button-eliminar-cuenta", "input-eliminar-clave", "input-eliminar-confirmar", "button-confirmar-eliminar"]) {
     assert.ok(pieza.includes(`data-testid="${id}"`), `eliminar-cuenta.tsx perdió ${id}`);
   }
-  assert.match(pieza, /className="pa pa-sitio"/, "la tarjeta lleva su propia raíz del sitio (en /eliminar-cuenta no hay otra)");
+  assert.match(pieza, /<section className=\{?[`"]pa pa-sitio\b/, "la tarjeta lleva su propia raíz del sitio (en /eliminar-cuenta no hay otra)");
+  // en /eliminar-cuenta va en una rejilla de dos columnas: llena el alto de su fila, como «¿No puedes entrar?»
+  assert.match(pieza, /enSuPagina \? "h-full content-start/, "en su página, la tarjeta llena el alto de su fila");
 });
 
 test("los enlaces viejos con ?tab= siguen llevando a su lugar", () => {

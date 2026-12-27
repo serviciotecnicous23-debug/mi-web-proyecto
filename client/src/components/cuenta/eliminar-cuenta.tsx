@@ -49,8 +49,9 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
   });
 
   return (
-    <section className="pa pa-sitio" aria-labelledby="eliminar-cuenta-titulo" data-testid="card-eliminar-cuenta">
-      <div className={`ps-tarjeta grid gap-3 ${enSuPagina ? "p-6! md:p-8!" : ""}`}>
+    // en /eliminar-cuenta va en una rejilla de dos columnas: llena el alto de su fila, como la tarjeta de al lado
+    <section className={`pa pa-sitio ${enSuPagina ? "h-full" : ""}`} aria-labelledby="eliminar-cuenta-titulo" data-testid="card-eliminar-cuenta">
+      <div className={`ps-tarjeta grid gap-3 ${enSuPagina ? "h-full content-start p-6! md:p-8!" : ""}`}>
         <div className="pa-titulo mb-0!">
           <i aria-hidden="true"><Trash2 /></i>
           <h2 id="eliminar-cuenta-titulo">Eliminar mi cuenta</h2>
