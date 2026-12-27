@@ -7,6 +7,7 @@
  */
 import * as THREE from "three";
 import { GeoBuilder, meshPair } from "../three/builder";
+import { poner } from "./piezas";
 import { AREA_RECT, CALLES_DE_AREA, ESCUELA, PALACIO, PLAZA, alturaCiudad, caminable, obstaculosFijos, rectsDeSiervos } from "./plano";
 import { CALLE_SIERVOS } from "@shared/personajes";
 import type { Rect } from "../layout";
@@ -142,15 +143,17 @@ export class Antorchas {
 
   constructor(lugares: THREE.Vector3[], nLuces = 6) {
     this.lugares = lugares;
-    // los postes: madera, un tazón de bronce y una piedra al pie
-    const m = new GeoBuilder(), s = new GeoBuilder();
-    for (const p of lugares) {
-      m.cyl(0.16, 0.2, 0.18, "#8a7d68", { x: p.x, y: p.y + 0.09, z: p.z }, 7);
-      m.cyl(0.045, 0.06, ALTO, "#5e3a1f", { x: p.x, y: p.y + ALTO / 2, z: p.z }, 6);
-      s.lathe([[0.02, 0], [0.16, 0.04], [0.21, 0.16], [0.18, 0.2], [0.05, 0.2]], "#b8763b", { x: p.x, y: p.y + ALTO - 0.02, z: p.z }, 10);
-      m.cyl(0.1, 0.12, 0.06, "#2a1a10", { x: p.x, y: p.y + ALTO + 0.14, z: p.z }, 8);
-    }
-    const postes = meshPair(m, s, false);
+    // los postes: la basa de piedra, la vara de madera, el aro y el tazón de bronce con sus carbones
+    const m = new GeoBuilder();
+    for (const p of lugares)
+      poner(m, { x: p.x, y: p.y, z: p.z }, (b) => {
+        b.con("sillar").lathe([[0.21, 0], [0.21, 0.09], [0.15, 0.13], [0.15, 0.2], [0.05, 0.22]], "#d2bf99", {}, 8);
+        b.con("viga").cyl(0.042, 0.056, ALTO - 0.16, "#8a6640", { y: (ALTO - 0.16) / 2 + 0.16 }, 6, true);
+        b.con("metal").cyl(0.062, 0.05, 0.08, "#7d5530", { y: ALTO - 0.05 }, 7, true);
+        b.lathe([[0.045, 0], [0.16, 0.06], [0.205, 0.17], [0.175, 0.18], [0.05, 0.13]], "#a8743f", { y: ALTO - 0.02 }, 10);
+        b.con("liso").add(new THREE.CircleGeometry(0.165, 8), "#2a1a10", { y: ALTO + 0.145, rx: -Math.PI / 2 });
+      }, { cantos: 0, clave: "antorcha" });
+    const postes = meshPair(m, undefined, false);
     this.group.add(postes);
     postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
 

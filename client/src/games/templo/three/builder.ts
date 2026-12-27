@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { conFuegos } from "./luces";
+import { CAPAS, capaDeColor, envolver, envolverSuperficie, pinturasMateriales, suerteDe, type Capa } from "./pinturas";
+import { Follaje, type Racimo } from "./follaje";
 
 export const C = {
   piedra: "#e3d5b6",
@@ -61,14 +63,75 @@ export function matrixOf(t: Tf = {}): THREE.Matrix4 {
   return tmpMatrix.clone().compose(tmpPos, tmpQuat, tmpScale);
 }
 
-/** Junta figuras pintadas en una geometría (con color por vértice). */
+/**
+ * Una caja con los cantos matados: el sol agarra el filo y no parece cortada con regla. `c` es lo que se mata. Abajo va derecha
+ * (todo se mira desde arriba): así son 32 triángulos y no 44.
+ */
+function cajaConCantos(w: number, h: number, d: number, c: number): THREE.BufferGeometry {
+  const X = w / 2, Y = h / 2, Z = d / 2, x = X - c, y = Y - c, z = Z - c;
+  const pos: number[] = [], nor: number[] = [];
+  // cada punto lleva la normal de su cara: el canto pasa suave de una a la otra
+  type P = [number, number, number, 0 | 1 | 2, number];
+  const pon = (...ps: P[]) => {
+    for (const [px, py, pz, eje, s] of ps) {
+      pos.push(px, py, pz);
+      nor.push(eje === 0 ? s : 0, eje === 1 ? s : 0, eje === 2 ? s : 0);
+    }
+  };
+  const cuatro = (a: P, b: P, e: P, f: P, alReves: boolean) => (alReves ? pon(a, e, b, a, f, e) : pon(a, b, e, a, e, f));
+  const cx = (sx: number, sy: number, sz: number): P => [sx * X, sy > 0 ? y : -Y, sz * z, 0, sx];
+  const cy = (sx: number, sz: number): P => [sx * x, Y, sz * z, 1, 1];
+  const cz = (sx: number, sy: number, sz: number): P => [sx * x, sy > 0 ? y : -Y, sz * Z, 2, sz];
+  const base = (sx: number, sz: number): P => [sx * X, -Y, sz * Z, 1, -1];
+  cuatro(cy(-1, 1), cy(1, 1), cy(1, -1), cy(-1, -1), false);
+  cuatro(base(-1, 1), base(1, 1), base(1, -1), base(-1, -1), true);
+  for (const s of [1, -1]) {
+    const r = s < 0;
+    cuatro(cx(s, -1, 1), cx(s, -1, -1), cx(s, 1, -1), cx(s, 1, 1), r);
+    cuatro(cz(-1, -1, s), cz(1, -1, s), cz(1, 1, s), cz(-1, 1, s), r);
+    cuatro(cz(1, 1, s), cy(1, s), cy(-1, s), cz(-1, 1, s), r); // los cantos de arriba, a lo largo de x
+    cuatro(cx(s, 1, 1), cy(s, 1), cy(s, -1), cx(s, 1, -1), !r); // y de z
+    for (const q of [1, -1]) {
+      cuatro(cx(s, -1, q), cz(s, -1, q), cz(s, 1, q), cx(s, 1, q), s * q > 0); // los derechos
+      if (s * q > 0) pon(cx(s, 1, q), cy(s, q), cz(s, 1, q));
+      else pon(cx(s, 1, q), cz(s, 1, q), cy(s, q));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  // para la pintura es una caja como las de siempre (three/pinturas.ts)
+  Object.assign(g, { type: "BoxGeometry", parameters: { width: w, height: h, depth: d } });
+  return g;
+}
+
+/**
+ * Junta figuras pintadas en una geometría: cada cara con su color y con la pintura de su material (three/pinturas.ts). El
+ * material sale del color (el marrón es cedro, el anaranjado es barro…); `con("barro")` lo dice a mano para lo que sigue.
+ * Con `cantos`, las cajas salen con los filos matados (lo que se mira de cerca: los muebles, las puertas).
+ */
 export class GeoBuilder {
   private parts: THREE.BufferGeometry[] = [];
+  private capa: Capa | null = null;
+  /** Las hojas de lo sembrado: van aparte, con su propio material (three/follaje.ts). */
+  readonly follaje = new Follaje();
+
+  constructor(private readonly o: { cantos?: number } = {}) {}
+
+  /** El material de lo que se agregue de aquí en adelante (null: el que diga cada color). */
+  con(capa: Capa | null) {
+    this.capa = capa;
+    return this;
+  }
 
   add(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, t?: Tf | THREE.Matrix4, jitter = 0) {
-    let g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const m = t ? (t instanceof THREE.Matrix4 ? t : matrixOf(t)) : null;
+    const esc: [number, number, number] = m ? [Math.hypot(m.elements[0], m.elements[1], m.elements[2]), Math.hypot(m.elements[4], m.elements[5], m.elements[6]), Math.hypot(m.elements[8], m.elements[9], m.elements[10])] : [1, 1, 1];
+    const suerte = m ? suerteDe(m.elements[12], m.elements[13], m.elements[14]) : 0.5;
+    const mat = envolver(g, geo, esc, this.capa ?? capaDeColor(color), suerte);
     geo.dispose();
-    if (t) g.applyMatrix4(t instanceof THREE.Matrix4 ? t : matrixOf(t));
+    if (m) g.applyMatrix4(m);
     for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
     if (!g.attributes.normal) g.computeVertexNormals();
     tmpColor.set(color);
@@ -81,12 +144,15 @@ export class GeoBuilder {
       colors[i * 3 + 2] = tmpColor.b * k;
     }
     g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    g.setAttribute("aMat", new THREE.BufferAttribute(mat, 3));
     this.parts.push(g);
     return this;
   }
 
   box(w: number, h: number, d: number, color: THREE.ColorRepresentation, t?: Tf, jitter = 0) {
-    return this.add(new THREE.BoxGeometry(w, h, d), color, t, jitter);
+    const fino = Math.min(w, h, d);
+    const c = Math.min(this.o.cantos ?? 0, fino * 0.28);
+    return this.add(c > 0.003 && fino > 0.022 ? cajaConCantos(w, h, d, c) : new THREE.BoxGeometry(w, h, d), color, t, jitter);
   }
 
   cyl(rTop: number, rBottom: number, h: number, color: THREE.ColorRepresentation, t?: Tf, seg = 12, open = false) {
@@ -109,9 +175,25 @@ export class GeoBuilder {
     return this.add(new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg), color, t);
   }
 
-  /** Agrega una geometría que ya trae posición, normal y color (sin índice). */
-  raw(geo: THREE.BufferGeometry) {
+  /**
+   * Agrega una geometría que ya trae posición, normal y color (sin índice). Si no trae su pintura (`aMat`), se le pone la de
+   * `capa` (o la que diga `con`, o la del color de cada cara), por sus medidas.
+   */
+  raw(geo: THREE.BufferGeometry, capa?: Capa) {
+    if (!geo.attributes.aMat) geo.setAttribute("aMat", new THREE.BufferAttribute(envolverSuperficie(geo, capa ?? this.capa ?? undefined), 3));
     this.parts.push(geo);
+    return this;
+  }
+
+  /**
+   * Una bola de hojas (un pedazo de la copa de un árbol, de una parra, de una mata): racimos pintados alrededor de un corazón
+   * oscuro. El color dice cuánto se aparta del de siempre de esas hojas.
+   */
+  hojas(racimo: Racimo, r: number, color: THREE.ColorRepresentation, t: Tf = {}, n = 7) {
+    const q: [number, number, number] = [r * (t.sx ?? 1), r * (t.sy ?? 1), r * (t.sz ?? 1)];
+    const tinte = Follaje.tinte(racimo, color);
+    this.follaje.copa(racimo, [t.x ?? 0, t.y ?? 0, t.z ?? 0], q, n, { tinte });
+    if (r > 0.2) this.add(new THREE.IcosahedronGeometry(1, 0), Follaje.corazon(racimo, tinte), { ...t, sx: q[0] * 0.55, sy: q[1] * 0.55, sz: q[2] * 0.55 });
     return this;
   }
 
@@ -166,23 +248,25 @@ function hornearOclusion(g: THREE.BufferGeometry) {
   col.needsUpdate = true;
 }
 
-// ---------------------------------------------------------------- textura de las superficies
+// ---------------------------------------------------------------- la pintura de las superficies
 /**
- * La textura de todo lo que se arma con GeoBuilder, calculada en la tarjeta de video (sin imágenes que bajar): según
- * el color de cada cara se sabe si es piedra o estuco (vetas, manchas y relieve), madera (veta), hojas, tela (trama)
- * o metal (cepillado). Se mira la posición en el mundo, así que no hacen falta coordenadas de textura, y se apaga de
- * a poco a lo lejos (para que no titile). En equipos modestos va más simple y sin relieve.
+ * Cómo se pinta todo lo que se arma con GeoBuilder: cada cara trae su material (`aMat`: por dónde va en su pintura y la capa) y
+ * la tarjeta de video multiplica el color de la cara por la pintura, le saca el relieve y le pone su brillo al sol. Encima van
+ * unas manchas grandes, para que no se note que la pintura se repite. En equipos modestos, sin relieve.
  */
-let detalleBajo = (() => {
+type Detalle = "alto" | "medio" | "bajo";
+let detalle: Detalle = (() => {
   try {
     const nucleos = navigator.hardwareConcurrency || 4;
     const memoria = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
     const tactil = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    return tactil && (nucleos <= 4 || memoria <= 3);
+    return !tactil ? "alto" : nucleos <= 4 || memoria <= 3 ? "bajo" : "medio";
   } catch {
-    return false;
+    return "medio";
   }
 })();
+/** ¿Es un equipo modesto? (pinturas a la mitad de tamaño y sin relieve) */
+export const detalleModesto = () => detalle === "bajo";
 /**
  * El reloj de los materiales (el viento en las hojas y el brillo del agua): lo avanza el mundo que se dibuja. Lo usan
  * también la hierba de la ciudad (ciudad/suelo-vivo.ts), para que todo se mezca con el mismo viento.
@@ -190,10 +274,6 @@ let detalleBajo = (() => {
 export const tiempoMateriales = { value: 0 };
 export function avanzarMateriales(dt: number) {
   tiempoMateriales.value = (tiempoMateriales.value + dt) % 3600;
-}
-
-export function configurarDetalle(bajo: boolean) {
-  detalleBajo = bajo;
 }
 
 /** Las ondas del agua: la inclinación de la superficie en (q = x, z del mundo) al tiempo w. */
@@ -207,13 +287,20 @@ vec2 ondasAgua(vec2 q, float w) {
 
 const DETALLE_PARS = `
 varying vec3 vMundo;
+varying vec3 vMat;
 uniform float uTiempo;
+uniform float uPunto;
+uniform vec4 uCapas[${CAPAS.length}];
+uniform sampler2DArray uPinturas;
+float gBrillo = 0.0;
+float gCerrado = 10.0;
 float dHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float dRuido(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(dHash(i), dHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(dHash(i + vec3(0.0, 1.0, 0.0)), dHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(dHash(i + vec3(0.0, 0.0, 1.0)), dHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(dHash(i + vec3(0.0, 1.0, 1.0)), dHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
+float dClaro(vec3 c) { return dot(c, vec3(0.3, 0.58, 0.12)); }
 `;
 
 const DETALLE_COLOR = `
@@ -225,63 +312,60 @@ float dMx = max(dc.r, max(dc.g, dc.b));
 float dMn = min(dc.r, min(dc.g, dc.b));
 float dSat = (dMx - dMn) / max(dMx, 0.001);
 float dLum = dot(dc, vec3(0.299, 0.587, 0.114));
-#ifdef DETALLE_METAL
-float dVerde = 0.0; float dMadera = 0.0; float dPiedra = 0.0; float dTela = 0.0; float dMetal = 1.0;
-#else
-float dVerde = step(dc.r * 1.04, dc.g) * step(dc.b, dc.g) * step(0.12, dSat);
-// madera: marrón anaranjado, no muy clara
-float dMadera = (1.0 - dVerde) * step(0.3, dSat) * step(dLum, 0.5) * step(dc.r * 0.42, dc.g) * step(dc.g, dc.r * 0.88) * step(dc.b, dc.g * 0.85);
-float dPiedra = (1.0 - dVerde) * (1.0 - dMadera) * step(dSat, 0.42) * step(0.25, dLum);
-float dTela = (1.0 - dVerde) * (1.0 - dMadera) * (1.0 - dPiedra);
-float dMetal = 0.0;
-#endif
+// la pintura del material: gris medio = igual; más claro o más oscuro, y con su matiz
+float dCapa = floor(vMat.z + 0.5);
+vec4 dProp = uCapas[int(dCapa)];
+vec3 dT = texture(uPinturas, vec3(vMat.xy, dCapa)).rgb;
+float dH = dClaro(dT);
+// un tejido con dibujo va con todo su color; lo demás, con la mitad del matiz y la fuerza de su material
+if (dProp.w >= 0.0) dT = mix(vec3(0.5), mix(vec3(dH), dT, 0.5), dProp.w);
+diffuseColor.rgb *= dT * dT * 4.0;
+gBrillo = dProp.y;
+gCerrado = dProp.z;
 vec3 dp = vMundo;
+#ifdef DETALLE_METAL
+float dAgua = 0.0;
+#else
+if (dCapa > 0.5) {
+  // manchas grandes de sol y de tiempo: unas zonas más doradas y otras más apagadas
 #ifdef DETALLE_BAJO
-float dH = dRuido(dp * 2.1);
+  float dM = dRuido(dp * 0.8);
 #else
-float dH = dPiedra * (dRuido(dp * 0.9) * 0.65 + dRuido(dp * 3.2) * 0.35)
-         + dMadera * (dRuido(dp * vec3(1.4, 5.5, 1.4)) * 0.55 + dRuido(dp * vec3(5.5, 1.0, 5.5)) * 0.45)
-         + dVerde * dRuido(dp * 5.5)
-         + dTela * dRuido(dp * 11.0)
-         + dMetal * dRuido(dp * vec3(22.0, 1.5, 22.0));
+  float dM = dRuido(dp * 0.5) * 0.6 + dRuido(dp * 1.7 + 5.3) * 0.4;
 #endif
-// lo acostado (un piso, una mesa): el metal pulido y la tierra apisonada van más lisos
-#ifdef FLAT_SHADED
-float dAcostada = 0.0;
-#else
-float dAcostada = step(0.85, dot(normalize(vNormal), normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0))));
-#endif
-float dAmp = (dPiedra * 0.15 + dMadera * 0.17 + dVerde * 0.24 + dTela * 0.06 + dMetal * 0.1 * (1.0 - 0.6 * dAcostada)) * dLejos;
-diffuseColor.rgb *= 1.0 + (dH - 0.5) * dAmp;
+  diffuseColor.rgb *= mix(vec3(0.86, 0.88, 0.92), vec3(1.11, 1.09, 1.04), smoothstep(0.2, 0.8, dM));
+} else {
+  // lo verde y lo liso, con un grano muy suave
+  diffuseColor.rgb *= 1.0 + (dRuido(dp * 5.5) - 0.5) * 0.18 * dLejos;
+}
 // el agua (azul claro): un brillo que se mueve
-float dAgua = (1.0 - dMetal) * step(dc.r * 1.25, dc.b) * step(dc.g * 0.95, dc.b) * step(0.45, dLum) * step(0.25, dSat);
+float dAgua = step(dCapa, 0.5) * step(dc.r * 1.25, dc.b) * step(dc.g * 0.95, dc.b) * step(0.45, dLum) * step(0.25, dSat);
 diffuseColor.rgb *= 1.0 + dAgua * (sin(uTiempo * 2.2 + dp.x * 3.1 + sin(dp.z * 2.7 + uTiempo * 1.3) * 1.5) * 0.09 + 0.03);
-// manchas de tiempo y de lluvia en la piedra
-diffuseColor.rgb *= 1.0 - dPiedra * smoothstep(0.62, 0.94, dRuido(dp * 0.3 + 3.7)) * 0.1 * dLejos;
+#endif
 `;
 
 const DETALLE_RELIEVE = `
 #include <normal_fragment_maps>
-#ifndef DETALLE_TELA_REL
-#define DETALLE_TELA_REL 0.05
-#endif
 #ifndef DETALLE_BAJO
-{
+if (dProp.x > 0.0) {
+  // el relieve de la pintura: lo claro sale y lo oscuro se hunde (en metros, así una piedra se ve igual de lejos o de cerca)
+#ifdef DETALLE_ALTO
+  vec2 dG = vec2(dClaro(texture(uPinturas, vec3(vMat.xy + vec2(uPunto, 0.0), dCapa)).rgb), dClaro(texture(uPinturas, vec3(vMat.xy + vec2(0.0, uPunto), dCapa)).rgb)) - dH;
+  dG /= uPunto;
+  float dHx = dot(dG, dFdx(vMat.xy));
+  float dHy = dot(dG, dFdy(vMat.xy));
+#else
+  float dHx = dFdx(dH);
+  float dHy = dFdy(dH);
+#endif
   vec3 dPv = -vViewPosition;
   vec3 dPx = dFdx(dPv);
   vec3 dPy = dFdy(dPv);
-  float dHx = dFdx(dH);
-  float dHy = dFdy(dH);
   vec3 dR1 = cross(dPy, normal);
   vec3 dR2 = cross(normal, dPx);
   float dDet = dot(dPx, dR1);
   vec3 dGrad = sign(dDet) * (dHx * dR1 + dHy * dR2);
-  // la tela acostada (la tierra apisonada de un piso, una alfombra) casi sin relieve: con la luz baja de una lámpara se
-  // veía ondulada como la arena; y el metal acostado (el piso de oro) pulido, no arrugado
-  // de cerca la piedra y el revoque van con un tercio del relieve (si no, un muro a pocos metros parece papel arrugado);
-  // a la distancia de la ciudad y de los atrios, con todo
-  float dFuerza = (dPiedra * 0.24 * mix(0.35, 1.0, smoothstep(5.0, 18.0, length(vViewPosition))) + dMadera * 0.14 + dVerde * 0.2 + dTela * DETALLE_TELA_REL * (1.0 - 0.8 * dAcostada) + dMetal * 0.1 * (1.0 - 0.85 * dAcostada)) * dLejos;
-  normal = normalize(abs(dDet) * normal - dGrad * dFuerza);
+  normal = normalize(abs(dDet) * normal - dGrad * dProp.x);
 }
 #endif
 // el agua acostada (la superficie de un pozo, una fuente o un estanque): ondas que se mueven y le cambian la normal
@@ -294,11 +378,33 @@ if (dAguaN > 0.0) {
 #endif
 `;
 
+/** La luz del sol sobre un material mate, más el brillo suave que tiene cada uno (el cedro cepillado, el barro, la losa gastada). */
+const LUZ_CON_BRILLO = `
+#include <lights_lambert_pars_fragment>
+void RE_Direct_Pintado(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight) {
+  vec3 irradiance = saturate(dot(geometryNormal, directLight.direction)) * directLight.color;
+  reflectedLight.directDiffuse += irradiance * BRDF_Lambert(material.diffuseColor);
+  if (gBrillo > 0.0) reflectedLight.directSpecular += irradiance * gBrillo * pow(saturate(dot(geometryNormal, normalize(directLight.direction + geometryViewDir))), gCerrado) * 0.32;
+}
+#undef RE_Direct
+#define RE_Direct RE_Direct_Pintado
+`;
+
 /**
  * El brillo del agua (docs/guia-visual.md, sección 7): el cielo que se refleja, más fuerte a ras del agua, y el destello
- * del sol en las ondas. Solo en el agua acostada que reconoce DETALLE_COLOR.
+ * del sol en las ondas. Solo en el agua acostada que reconoce DETALLE_COLOR. Y el del metal: arriba refleja el cielo, a la
+ * altura de los ojos la luz tibia del horizonte y abajo el suelo (sin un espejo de verdad, que en el teléfono cuesta).
  */
 const DETALLE_AGUA = `
+#ifdef DETALLE_METAL
+{
+  vec3 dRf = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+  vec3 dCielo = mix(vec3(0.3, 0.2, 0.12), vec3(0.78, 0.9, 1.1), smoothstep(-0.3, 0.55, dRf.y)) + vec3(1.7, 1.3, 0.75) * pow(1.0 - abs(dRf.y - 0.06), 9.0);
+  outgoingLight += reflectedLight.indirectDiffuse * (dCielo - 0.5) * 1.5;
+}
+#else
+outgoingLight += reflectedLight.directSpecular;
+#endif
 #if NUM_DIR_LIGHTS > 0
 if (dAguaN > 0.0) {
   vec3 dV = normalize(vViewPosition);
@@ -313,22 +419,25 @@ if (dAguaN > 0.0) {
 #include <opaque_fragment>
 `;
 
-function conDetalle<M extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(mat: M, metal: boolean, liso = false): M {
+function conDetalle<M extends THREE.MeshLambertMaterial | THREE.MeshPhongMaterial>(mat: M, metal: boolean): M {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTiempo = tiempoMateriales;
+    shader.uniforms.uPinturas = pinturasMateriales.uPinturas;
+    shader.uniforms.uCapas = pinturasMateriales.uCapas;
+    shader.uniforms.uPunto = pinturasMateriales.uPunto;
     if (metal) shader.defines = { ...(shader.defines ?? {}), DETALLE_METAL: "" };
-    if (liso) shader.defines = { ...(shader.defines ?? {}), DETALLE_TELA_REL: "0.0" };
-    if (detalleBajo) shader.defines = { ...(shader.defines ?? {}), DETALLE_BAJO: "" };
+    if (detalle !== "medio") shader.defines = { ...(shader.defines ?? {}), [detalle === "bajo" ? "DETALLE_BAJO" : "DETALLE_ALTO"]: "" };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vMundo;\nuniform float uTiempo;")
+      .replace("#include <common>", "#include <common>\nattribute vec3 aMat;\nvarying vec3 vMat;\nvarying vec3 vMundo;\nuniform float uTiempo;")
       .replace(
         "#include <project_vertex>",
-        `#if defined(USE_COLOR) && !defined(DETALLE_METAL)
+        `vMat = aMat;
+#if defined(USE_COLOR) && !defined(DETALLE_METAL)
 {
   // el viento mueve un poco las hojas (lo verde)
   vec3 vc = sqrt(max(color.rgb, vec3(0.0)));
   float vMx = max(vc.r, max(vc.g, vc.b));
-  float vHoja = step(vc.r * 1.04, vc.g) * step(vc.b, vc.g) * step(0.12, (vMx - min(vc.r, min(vc.g, vc.b))) / max(vMx, 0.001));
+  float vHoja = step(aMat.z, 0.5) * step(vc.r * 1.04, vc.g) * step(vc.b, vc.g) * step(0.12, (vMx - min(vc.r, min(vc.g, vc.b))) / max(vMx, 0.001));
   vec4 vW = modelMatrix * vec4(transformed, 1.0);
   transformed.x += sin(uTiempo * 1.6 + vW.x * 0.7 + vW.z * 0.5) * 0.03 * vHoja;
   transformed.z += cos(uTiempo * 1.3 + vW.z * 0.6 + vW.x * 0.3) * 0.022 * vHoja;
@@ -343,11 +452,12 @@ vMundo = (modelMatrix * dMundo).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${DETALLE_PARS}\n${ONDAS}`)
+      .replace("#include <lights_lambert_pars_fragment>", LUZ_CON_BRILLO)
       .replace("#include <color_fragment>", DETALLE_COLOR)
       .replace("#include <normal_fragment_maps>", DETALLE_RELIEVE)
       .replace("#include <opaque_fragment>", DETALLE_AGUA);
   };
-  mat.customProgramCacheKey = () => `templo-detalle-${metal ? "metal" : "mate"}-${detalleBajo ? "bajo" : "alto"}${liso ? "-liso" : ""}`;
+  mat.customProgramCacheKey = () => `templo-pintado-${metal ? "metal" : "mate"}-${detalle}`;
   return mat;
 }
 
@@ -376,16 +486,6 @@ let shiny: THREE.MeshPhongMaterial | null = null;
 export function matteMat() {
   if (!matte) matte = conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle");
   return matte;
-}
-
-let matteLiso: THREE.MeshLambertMaterial | null = null;
-/**
- * El de siempre, pero lo de color de tela va liso, sin el relieve fino (las casas de adobe: su revoque cae como tela y,
- * con el sol rasante, ese relieve lo arrugaba como papel). El grano de color queda.
- */
-export function matteMatLiso() {
-  if (!matteLiso) matteLiso = conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false, true), "detalle-liso");
-  return matteLiso;
 }
 
 export function shinyMat() {
@@ -489,6 +589,7 @@ export function meshPair(matteB: GeoBuilder, shinyB?: GeoBuilder, shadows = true
     s.receiveShadow = true;
     g.add(s);
   }
+  if (!matteB.follaje.vacio) g.add(matteB.follaje.malla(shadows));
   return g;
 }
 

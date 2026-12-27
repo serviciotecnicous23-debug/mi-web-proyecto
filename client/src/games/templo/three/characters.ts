@@ -7,9 +7,11 @@
  */
 import * as THREE from "three";
 import type { RopaVista } from "@shared/mercado";
-import { C, GeoFigura, shinyMat } from "./builder";
+import { detalleModesto, C, GeoFigura, shinyMat } from "./builder";
 import { HUESO, armarHuesos, enLasDosManos, enPuno } from "./esqueleto";
 import { COL, genteLista, materialGente, pedirGente, precargarGente, tenir, tinteDe, uniformesFigura, type Modelo, type NombreGente } from "./gente";
+import { pedirPinturas } from "./pinturas";
+import { pedirHojas } from "./follaje";
 import { conFuegos } from "./luces";
 import { computePose, newRig, type Pose, type Rig } from "./pose";
 
@@ -342,7 +344,10 @@ const PUEBLO: NombreGente[] = [...new Set(Object.values(QUIENES).flat())];
  * a los demás de a uno, sin apuro. Así nadie aparece tarde y lo que sigue ya está.
  */
 export async function alistarGente(primero: NombreGente[], tope = 7000): Promise<void> {
+  // las pinturas de los materiales y de las hojas vienen a la par (si tardan más, lo que ya se ve se pinta al llegar)
+  const pinturas = Promise.all([pedirPinturas(detalleModesto()), pedirHojas()]);
   await precargarGente(primero, tope);
+  await Promise.race([pinturas, new Promise((r) => setTimeout(r, 2500))]);
   void (async () => {
     for (const n of [...PUEBLO, ...Object.values(MODELO), "tunica" as const]) await pedirGente(n);
   })();

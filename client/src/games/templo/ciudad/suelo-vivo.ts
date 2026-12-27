@@ -234,7 +234,7 @@ function piedrasYMatas(r: () => number, coarse: boolean): { ciudad: GeoBuilder; 
     const y = alturaSuelo(x, z);
     const n = 2 + Math.floor(r() * 3), s = 0.28 + r() * 0.3;
     const donde = enCampo(x, z) ? nada : campo;
-    for (let j = 0; j < n; j++) donde.add(new THREE.IcosahedronGeometry(1, 0), oliva[Math.floor(r() * oliva.length)], { x: x + (r() - 0.5) * s * 1.6, y: y + s * 0.45, z: z + (r() - 0.5) * s * 1.6, sx: s, sy: s * 0.7, sz: s, ry: r() * 6 });
+    for (let j = 0; j < n; j++) donde.hojas("arbusto", 1, oliva[Math.floor(r() * oliva.length)], { x: x + (r() - 0.5) * s * 1.6, y: y + s * 0.45, z: z + (r() - 0.5) * s * 1.6, sx: s, sy: s * 0.7, sz: s, ry: r() * 6 });
   }
   return { ciudad, campo };
 }

@@ -124,6 +124,7 @@ function malla(b: GeoBuilder, sombra = true): THREE.Mesh {
   const m = new THREE.Mesh(b.build(), matteMat());
   m.castShadow = sombra;
   m.receiveShadow = true;
+  if (!b.follaje.vacio) m.add(b.follaje.malla(sombra));
   return m;
 }
 
@@ -132,6 +133,7 @@ function mallaViento(b: GeoBuilder): THREE.Mesh {
   const m = new THREE.Mesh(b.build(), matteMatViento());
   m.castShadow = true;
   m.receiveShadow = true;
+  if (!b.follaje.vacio) m.add(b.follaje.malla());
   return m;
 }
 
@@ -272,7 +274,7 @@ function plantasDelTramo(b: GeoBuilder, s: SemillaId, e: number, k: number, z: n
     const copas = e === 1 ? 1 : e === 2 ? 2 : 3;
     const r = [0, 0.12, 0.2, 0.26, 0.28][e];
     for (let i = 0; i < copas; i++)
-      b.add(new THREE.IcosahedronGeometry(r, 0), rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: xo + (rnd() - 0.5) * r, y: alto + r * 0.5 + i * r * 0.35, z: z + (rnd() - 0.5) * r * 0.8, sy: 0.75 });
+      b.hojas("olivo", r * 1.1, rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: xo + (rnd() - 0.5) * r, y: alto + r * 0.5 + i * r * 0.35, z: z + (rnd() - 0.5) * r * 0.8, sy: 0.75 });
     if (e === 3) for (let i = 0; i < 8; i++) b.sphere(0.018, "#f4efe2", { x: xo + (rnd() - 0.5) * r * 1.6, y: alto + r * (0.3 + rnd() * 0.8), z: z + (rnd() - 0.5) * r * 1.4 }, 4, 3);
     if (e === 4) for (let i = 0; i < 12; i++) b.sphere(0.024, rnd() < 0.65 ? "#3b2a3f" : "#556b2f", { x: xo + (rnd() - 0.5) * r * 1.7, y: alto + r * (0.15 + rnd() * 0.9), z: z + (rnd() - 0.5) * r * 1.5, sy: 1.25 }, 5, 4);
     return;
@@ -637,7 +639,7 @@ export class HuertoWorld {
       const [x, z] = [-2.6, -2.8];
       m.cyl(0.08, 0.12, 1.6, "#6b4a2e", { x, y: 0.8, z }, 8);
       for (const [dx, dy, dz, r] of [[0, 1.85, 0, 0.6], [0.35, 1.6, 0.18, 0.42], [-0.32, 1.65, -0.14, 0.46], [0.05, 2.15, -0.1, 0.4]])
-        m.sphere(r, dy > 2 ? C.hojaClara : C.hoja, { x: x + dx, y: dy, z: z + dz }, 10, 8);
+        m.hojas("higuera", r * 1.05, dy > 2 ? "#6f8f46" : "#5f7f3a", { x: x + dx, y: dy, z: z + dz }, 10);
       for (let i = 0; i < 8; i++) m.sphere(0.045, "#6a3a5a", { x: x + Math.cos(i * 1.7) * 0.45, y: 1.55 + (i % 3) * 0.16, z: z + Math.sin(i * 1.7) * 0.38 }, 6, 5);
       this.circles.push([x, z, 0.25]);
       for (let i = 0; i < 3; i++) m.cyl(0.018, 0.02, 1.1, C.cedro, { x: 1.6 + i * 0.22, y: 0.55, z: ZCASA + 0.08, rz: 0.15 - i * 0.12, rx: 0.12 }, 6);
@@ -651,7 +653,7 @@ export class HuertoWorld {
     const olivos: [number, number][] = [[-5.4, ZCASA + 0.9], [5.5, ZCASA + 0.95], [-5.5, zS - 0.2], [5.45, zS - 0.1]];
     for (const [x, z] of olivos) {
       for (let k = 0; k < 3; k++) m.cyl(0.07, 0.12, 1.1, "#6e5a43", { x: x + (k - 1) * 0.08, y: 0.5, z: z + (k % 2) * 0.06, rz: (k - 1) * 0.28, rx: (rnd() - 0.5) * 0.2 }, 6);
-      for (let k = 0; k < 6; k++) m.add(new THREE.IcosahedronGeometry(0.48 + rnd() * 0.18, 0), rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: x + (rnd() - 0.5) * 1.0, y: 1.35 + rnd() * 0.45, z: z + (rnd() - 0.5) * 0.8, sy: 0.72 });
+      for (let k = 0; k < 6; k++) m.hojas("olivo", 0.52 + rnd() * 0.18, rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: x + (rnd() - 0.5) * 1.0, y: 1.35 + rnd() * 0.45, z: z + (rnd() - 0.5) * 0.8, sy: 0.72 });
       for (let k = 0; k < 10; k++) m.sphere(0.03, rnd() < 0.6 ? "#3b2a3f" : "#556b2f", { x: x + (rnd() - 0.5) * 1.1, y: 1.15 + rnd() * 0.6, z: z + 0.35 + rnd() * 0.15 }, 4, 3);
       this.circles.push([x, z, 0.3]);
     }
@@ -1196,7 +1198,7 @@ export class HuertoWorld {
         if (k % 4 === 1) for (let i = 0; i < 6; i++) this.particula(b2Oliva(), x + 0.2, 0.9, z, (Math.random() - 0.5) * 0.6, 0.4, (Math.random() - 0.5) * 0.6, 1.0);
         if (k % 4 === 1) {
           b.cyl(0.03, 0.05, 0.8, "#6e5a43", { x: x + 0.2, y: 0.4, z }, 6);
-          for (let i = 0; i < 3; i++) b.add(new THREE.IcosahedronGeometry(0.26, 0), "#7b8a5c", { x: x + 0.2 + (rnd() - 0.5) * 0.3, y: 0.95 + i * 0.08, z: z + (rnd() - 0.5) * 0.2, sy: 0.75 });
+          for (let i = 0; i < 3; i++) b.hojas("olivo", 0.28, "#7b8a5c", { x: x + 0.2 + (rnd() - 0.5) * 0.3, y: 0.95 + i * 0.08, z: z + (rnd() - 0.5) * 0.2, sy: 0.75 });
         }
       } else {
         for (const dz of [-0.14, 0.14]) for (let i = 0; i < 3; i++) b.cyl(0.006, 0.006, 0.07, "#c9a64a", { x: x + (i - 1) * 0.1, y: 0.1, z: z + dz }, 3);

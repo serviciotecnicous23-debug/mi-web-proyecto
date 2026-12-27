@@ -9,6 +9,7 @@
  */
 import * as THREE from "three";
 import { matteMatTela } from "./builder";
+import { MATERIALES, numeroDeCapa, type Capa } from "./pinturas";
 
 export type Atada = "asta" | "arriba";
 
@@ -17,8 +18,16 @@ export class Telas {
   private nor: number[] = [];
   private col: number[] = [];
   private tela: number[] = [];
+  /** Por dónde va cada punto en la pintura del tejido, y qué tejido es (three/pinturas.ts). */
+  private mat: number[] = [];
   /** La copia quieta de los toldos, que solo tapa el sol (la tela que se mueve no da sombra). */
   private sombra: number[] = [];
+
+  /** El tejido en un punto que está a (a, b) metros de la esquina del paño. */
+  private tejido(a: number, b: number, capa: Capa) {
+    const [mu, mv] = MATERIALES[capa].m;
+    this.mat.push(a / mu, b / mv, numeroDeCapa(capa));
+  }
 
   get vacia() {
     return this.pos.length === 0;
@@ -32,7 +41,7 @@ export class Telas {
    */
   pano(
     amarre: [number, number, number], eje: [number, number], largo: number, alto: number, color: THREE.ColorRepresentation, atada: Atada,
-    o: { orla?: THREE.ColorRepresentation; punta?: boolean; viento?: number } = {},
+    o: { orla?: THREE.ColorRepresentation; punta?: boolean; viento?: number; capa?: Capa } = {},
   ) {
     const el = Math.hypot(eje[0], eje[1]) || 1;
     const ex = eje[0] / el, ez = eje[1] / el;
@@ -62,6 +71,7 @@ export class Telas {
       const k = 0.9 + 0.1 * Math.min(1, (atada === "asta" ? u : fila.v) * 3);
       this.col.push(c.r * k, c.g * k, c.b * k);
       this.tela.push(libre(u, fila.v), fase, ejeTela[0], ejeTela[1]);
+      this.tejido(u * largo, fila.v * alto, o.capa ?? "lana");
     };
     // los triángulos, con el frente hacia la normal del paño
     const a0 = punto(0, 0), a1 = punto(1, 0), a2 = punto(0, 1);
@@ -89,7 +99,7 @@ export class Telas {
   toldo(
     centro: [number, number, number], eje: [number, number], largo: number, ancho: number,
     color: THREE.ColorRepresentation | THREE.ColorRepresentation[], viento = 0.7,
-    o: { caida?: number; bajo?: [number, number]; faldon?: number; sombra?: boolean; cuelga?: number; franja?: number } = {},
+    o: { caida?: number; bajo?: [number, number]; faldon?: number; sombra?: boolean; cuelga?: number; franja?: number; capa?: Capa } = {},
   ) {
     const el = Math.hypot(eje[0], eje[1]) || 1;
     const ex = eje[0] / el, ez = eje[1] / el;
@@ -119,6 +129,7 @@ export class Telas {
       const k = 0.92 + 0.08 * libre;
       this.col.push(c.r * k, c.g * k, c.b * k);
       this.tela.push(libre * viento, fase, ex, ez);
+      this.tejido((i / nu) * largo, (j / nv) * ancho, o.capa ?? "lana");
     };
     // el frente hacia arriba (la normal del toldo); cada cuadrito con el color de su franja (las franjas salen nítidas)
     const a0 = punto(0, 0).p, a1 = punto(1, 0).p, a2 = punto(0, 1).p;
@@ -152,6 +163,7 @@ export class Telas {
           const sk = 0.95 - 0.08 * v;
           this.col.push(c.r * sk, c.g * sk, c.b * sk);
           this.tela.push(v * vf, fase, 0, 0);
+          this.tejido(pts[k][0] * largo, v * alto, o.capa ?? "lana");
         }
       };
       for (let i = 0; i < nu; i++) {
@@ -188,6 +200,7 @@ export class Telas {
       v.set(otra.tela[i + 2], 0, otra.tela[i + 3]).applyMatrix3(giro);
       this.tela.push(otra.tela[i], otra.tela[i + 1] + corre, v.x, v.z);
     }
+    for (const q of otra.mat) this.mat.push(q);
     for (let i = 0; i < otra.sombra.length; i += 3) {
       v.fromArray(otra.sombra, i).applyMatrix4(mat);
       this.sombra.push(v.x, v.y, v.z);
@@ -201,6 +214,7 @@ export class Telas {
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute("aTela", new THREE.Float32BufferAttribute(this.tela, 4));
+    g.setAttribute("aMat", new THREE.Float32BufferAttribute(this.mat, 3));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, matteMatTela());
     m.castShadow = false;

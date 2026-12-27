@@ -441,10 +441,10 @@ export class CasaWorld {
     for (let k = 0; k < 3; k++) {
       const zz = zf + 0.2 + k * 0.24;
       g.box(ancho + 0.8, 0.06, 0.1, "#5d4529", { x: cx, y: 0.04, z: zz });
-      for (let i = 0; i < 5; i++) g.cone(0.03, 0.16, k % 2 ? C.hojaClara : C.hoja, { x: x0 - 0.3 + i * ((ancho + 0.6) / 4), y: 0.12, z: zz }, 4);
+      for (let i = 0; i < 5; i++) g.follaje.mata(k % 2 ? "arbusto" : "hierbas", [x0 - 0.3 + i * ((ancho + 0.6) / 4), 0.03, zz], 0.24, 0.24, { n: 2 });
     }
     g.cyl(0.04, 0.06, 0.8, "#6e5a43", { x: cx + ancho * 0.35, y: 0.4, z: zf + 0.15 }, 6);
-    g.sphere(0.32, "#7b8a5c", { x: cx + ancho * 0.35, y: 1.0, z: zf + 0.15, sy: 0.75 }, 8, 6);
+    g.hojas("olivo", 0.38, "#7b8a5c", { x: cx + ancho * 0.35, y: 1.0, z: zf + 0.15, sy: 0.8 }, 10);
   }
 
   /**
@@ -563,7 +563,7 @@ export class CasaWorld {
     const x = this.wx(ax + 0.5), z = this.wz(az + 0.5);
     g.cyl(0.07, 0.1, 1.5, "#6b4a2e", { x, y: 0.75, z }, 8);
     for (const [dx, dy, dz, r] of [[0, 1.75, 0, 0.55], [0.3, 1.55, 0.15, 0.4], [-0.28, 1.6, -0.12, 0.42], [0.05, 2.05, -0.1, 0.36]])
-      g.sphere(r, dy > 1.9 ? C.hojaClara : C.hoja, { x: x + dx, y: dy, z: z + dz }, 10, 8);
+      g.hojas("higuera", r * 1.05, dy > 1.9 ? "#6f8f46" : "#5f7f3a", { x: x + dx, y: dy, z: z + dz }, 11);
     for (let i = 0; i < 6; i++) g.sphere(0.045, "#6a3a5a", { x: x + Math.cos(i * 1.7) * 0.4, y: 1.5 + (i % 3) * 0.15, z: z + Math.sin(i * 1.7) * 0.35 }, 6, 5);
   }
 

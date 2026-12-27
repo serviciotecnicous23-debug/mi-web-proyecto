@@ -15,6 +15,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { FXAAPass } from "three/examples/jsm/postprocessing/FXAAPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { parejaDeNormales } from "../three/hueco";
 
 export type Calidad = "alta" | "media" | "baja";
 export const CALIDADES: Calidad[] = ["alta", "media", "baja"];
@@ -191,15 +192,20 @@ export class Vista {
       const calcular = ao.render.bind(ao);
       ao.render = (...args: Parameters<GTAOPass["render"]>) => {
         const ocultos: THREE.Object3D[] = [];
+        // lo recortado (las hojas, una casa que se abre) entra con sus mismos recortes
+        const cambiados: [THREE.Mesh, THREE.Material][] = [];
         this.scene.traverseVisible((o) => {
           const m = (o as THREE.Mesh).material as THREE.Material | undefined;
           if ((o as THREE.Sprite).isSprite || (m && !Array.isArray(m) && m.transparent && !m.depthWrite)) ocultos.push(o);
+          else if (m && !Array.isArray(m) && parejaDeNormales.has(m)) cambiados.push([o as THREE.Mesh, m]);
         });
+        for (const [o, m] of cambiados) o.material = parejaDeNormales.get(m)!;
         for (const o of ocultos) o.visible = false;
         try {
           calcular(...args);
         } finally {
           for (const o of ocultos) o.visible = true;
+          for (const [o, m] of cambiados) o.material = m;
         }
       };
       c.addPass(ao);

@@ -15,6 +15,7 @@ import { Fx } from "../three/fx";
 import { NavGrid, collide } from "../three/nav";
 import { Overlay, Ring } from "../three/overlay";
 import { fadeMaterials } from "../three/structures";
+import { conHueco, ponerHueco, quitarHueco } from "../three/hueco";
 import type { TempleAudio } from "../audio";
 import { lugarDeCiudad } from "../banda-sonora";
 import { gameStore, type CiudadHud, type EdificioId, type Modal } from "../store";
@@ -1499,7 +1500,7 @@ export class CiudadWorld {
     const live = !this.paused && !gameStore.busy;
     if (live) this.simulate(dt);
     this.animate(dt, live, now);
-    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    this.dibujar();
     this.adapt(raw);
     this.hudT += dt;
     if (this.hudT > 0.1) {
@@ -1507,6 +1508,14 @@ export class CiudadWorld {
       this.pushHud();
     }
   };
+
+  /** Dibuja un cuadro, con el hueco alrededor de quien juega para que nada lo tape (three/hueco.ts). */
+  private dibujar() {
+    const yo = this.player.rig;
+    ponerHueco(this.camera, this.renderer, yo.x, yo.y, yo.z, this.abierto);
+    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    quitarHueco();
+  }
 
   /** Si el equipo no da abasto, baja un poco la resolución (como en el templo). */
   private adapt(raw: number) {
@@ -2898,21 +2907,22 @@ export class CiudadWorld {
     const dir = day > 0.15 ? sunDir : moonDir;
     u.sunDir.value.copy(sunDir);
     const { a, b, c } = this.skyTmp;
-    a.set("#0d1534").lerp(b.set("#5d9bd6"), day);
+    // el cielo y la luz de la hora dorada (docs/guia-visual.md, sección 2): el sol tibio y las sombras, de lavanda
+    a.set("#0d1534").lerp(b.set("#86aede"), day);
     if (warm > 0 && day > 0.05) a.lerp(c.set("#e08a5c"), warm * 0.35 * day);
     u.top.value.copy(a);
-    a.set("#26304f").lerp(b.set("#f1e3c2"), day);
+    a.set("#26304f").lerp(b.set("#f8d9b8"), day);
     if (warm > 0 && day > 0.05) a.lerp(c.set("#ffb26b"), warm * 0.55 * day);
     u.horizon.value.copy(a);
     u.night.value = 1 - day;
     (this.scene.fog as THREE.Fog).color.copy(a);
     (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
-    this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
+    this.sun.color.set("#ffe0b8").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
     // de noche la luna alumbra un poco más (que se vea por dónde se camina) y las antorchas ponen lo cálido
     this.sun.intensity = 1.05 + 1.85 * day;
-    this.hemi.color.set("#4d5f94").lerp(b.set("#cfe3ff"), day);
-    this.hemi.groundColor.set("#3a3226").lerp(b.set("#b9a27a"), day);
-    this.hemi.intensity = 1.45 - 0.1 * day;
+    this.hemi.color.set("#4d5f94").lerp(b.set("#ebe0ea"), day);
+    this.hemi.groundColor.set("#3a3226").lerp(b.set("#cfa482"), day);
+    this.hemi.intensity = 1.45 + 1.05 * day;
     // cuando llueve, el cielo se nubla y el sol baja (shared/anio.ts dice qué días llueve)
     const ll = this.lluvia?.intensidad ?? 0;
     if (ll > 0) {
@@ -2921,7 +2931,7 @@ export class CiudadWorld {
       u.horizon.value.lerp(c.set("#a3abb4"), 0.55 * ll * day);
       (this.scene.fog as THREE.Fog).color.copy(u.horizon.value);
     }
-    this.renderer.toneMappingExposure = 0.95 + 0.12 * day;
+    this.renderer.toneMappingExposure = 0.95 - 0.02 * day;
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
     this.sun.target.position.set(gx, P.SUELO, gz);
     this.sun.position.set(gx + dir.x * 50, P.SUELO + dir.y * 50, gz + dir.z * 50);
@@ -3065,13 +3075,17 @@ export class CiudadWorld {
   // ================================================================ que nada tape al jugador
   /** Las mallas de los edificios grandes, con su caja (para saber si quedan entre la cámara y el jugador). */
   private cajasOcluyentes: { malla: THREE.Mesh; caja: THREE.Box3; original: THREE.Material | THREE.Material[] }[] | null = null;
-  private transparentes = new Set<THREE.Mesh>();
+  /** Lo que ahora se abre alrededor de quien juega, y cuándo lo tapó por última vez. */
+  private transparentes = new Map<THREE.Mesh, number>();
   private oclusionT = 0;
-  private matTransparente: Map<THREE.Material, THREE.Material> = new Map();
+  /** Cuánto está abierto el hueco (0 a 1): se abre y se cierra de a poco (three/hueco.ts). */
+  private abierto = 0;
+  private tapado = false;
   private rayoOclusion = new THREE.Ray();
   private puntoOclusion = new THREE.Vector3();
 
   private actualizarOclusion(dt: number) {
+    this.abierto = THREE.MathUtils.clamp(this.abierto + (this.tapado ? dt : -dt) * 4.5, 0, 1);
     this.oclusionT -= dt;
     if (this.oclusionT > 0) return;
     this.oclusionT = 0.12;
@@ -3114,13 +3128,14 @@ export class CiudadWorld {
         if (p && origen.distanceTo(p) < largo - 0.6) tapan.add(c.malla);
       }
     }
+    this.tapado = tapan.size > 0;
     for (const c of this.cajasOcluyentes) {
-      const tapa = tapan.has(c.malla);
-      if (tapa === this.transparentes.has(c.malla)) continue;
-      if (tapa) {
-        this.transparentes.add(c.malla);
-        c.malla.material = Array.isArray(c.original) ? c.original.map((x) => this.transparente(x)) : this.transparente(c.original);
-      } else {
+      const antes = this.transparentes.get(c.malla);
+      if (tapan.has(c.malla)) {
+        this.transparentes.set(c.malla, this.time);
+        if (antes === undefined) c.malla.material = Array.isArray(c.original) ? c.original.map(conHueco) : conHueco(c.original);
+      } else if (antes !== undefined && (this.abierto <= 0 || this.time - antes > 2.5)) {
+        // vuelve a ser la de siempre cuando el hueco ya se cerró (o si hace rato que no tapa)
         this.transparentes.delete(c.malla);
         c.malla.material = c.original;
       }
@@ -3134,23 +3149,8 @@ export class CiudadWorld {
     this.cajasOcluyentes = null;
   }
 
-  /** La versión transparente de un material (una sola por material). */
-  private transparente(m: THREE.Material): THREE.Material {
-    let t = this.matTransparente.get(m);
-    if (!t) {
-      t = m.clone();
-      t.transparent = true;
-      t.opacity = 0.28;
-      t.depthWrite = false;
-      this.matTransparente.set(m, t);
-    }
-    return t;
-  }
-
   // ================================================================ cierre
   destroy() {
-    for (const t of this.matTransparente.values()) t.dispose();
-    this.matTransparente.clear();
     this.running = false;
     cancelAnimationFrame(this.raf);
     const canvas = this.renderer.domElement;

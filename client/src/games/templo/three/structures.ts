@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
 import { Telas } from "./telas";
+import { Follaje } from "./follaje";
+import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
 
@@ -64,6 +66,7 @@ function addMeshes(parent: THREE.Object3D, m: GeoBuilder | null, s?: GeoBuilder 
   };
   if (m && !m.empty) mk(m, o.fade ? fadeMatte : matteMat());
   if (s && !s.empty) mk(s, o.fade ? fadeShiny : shinyMat());
+  if (m && !m.follaje.vacio) parent.add(m.follaje.malla(o.cast ?? true));
   return out;
 }
 
@@ -95,8 +98,11 @@ export function tiles(
   const az = mulberry32((Math.round(minX * 131 + minZ * 977 + maxX * 37 + maxZ * 613 + size * 1009 + y * 7919) | 0) + 1);
   const porX = maxX - minX >= maxZ - minZ;
   const [u0, u1, v0, v1] = porX ? [minX, maxX, minZ, maxZ] : [minZ, maxZ, minX, maxX];
-  const pos: number[] = [], nor: number[] = [], col: number[] = [];
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], mat: number[] = [];
   const c = new THREE.Color();
+  // la pintura de cada losa: otro pedazo de la misma piedra, a lo largo o a lo ancho (depende solo de su lugar)
+  const materiales = palette.map((q) => capaDeColor(q));
+  let pinta = { num: 0, mu: 1, mv: 1, du: 0, dv: 0, girada: false };
   const alto = y + 0.01, bajo = y - 0.016;
   const bisel = Math.min(0.055, size * 0.05);
   // un punto (u, alto, v) en el mundo
@@ -115,12 +121,17 @@ export function tiles(
       nor.push(...nn);
       const k = cols[i] * (tono ? tono([a, b, cc, d][i][0], [a, b, cc, d][i][2]) : 1);
       col.push(c.r * k, c.g * k, c.b * k);
+      const [px, , pz] = [a, b, cc, d][i];
+      mat.push((pinta.girada ? pz : px) / pinta.mu + pinta.du, (pinta.girada ? px : pz) / pinta.mv + pinta.dv, pinta.num);
     }
   };
   const losa = (ua: number, va: number, ub: number, vb: number) => {
     const xa = ua + gap, xb = ub - gap, za = va + gap, zb = vb - gap;
     if (xb - xa < bisel * 2.5 || zb - za < bisel * 2.5) return;
-    c.set(palette[Math.floor(az() * palette.length)]);
+    const cual = Math.floor(az() * palette.length), suerte = suerteDe(xa, y, za);
+    c.set(palette[cual]);
+    const capa = materiales[cual], m = MATERIALES[capa];
+    pinta = { num: numeroDeCapa(capa), mu: m.m[0], mv: m.m[1], du: suerte * 7.13, dv: suerte * 3.77, girada: "veta" in m ? !porX : suerte > 0.5 };
     const r = az();
     // algunas losas más gastadas y otras repuestas (más claras)
     const f = (1 + (az() - 0.5) * jitter * 1.8) * (r < 0.08 ? 0.88 : r > 0.95 ? 1.06 : 1);
@@ -157,6 +168,7 @@ export function tiles(
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("aMat", new THREE.Float32BufferAttribute(mat, 3));
   return g;
 }
 
@@ -426,21 +438,38 @@ function buildTerrain(root: THREE.Group) {
   addMeshes(root, hills, null, { cast: false, receive: false });
 }
 
+/** Un tronco viejo y torcido: tramos que se corren de un lado al otro, anchos en la raíz, con dos ramas que se abren arriba. */
+export function tronco(b: GeoBuilder, x: number, y: number, z: number, alto: number, r: number, tuerce = 0) {
+  const a0 = suerteDe(x, y, z) * Math.PI * 2, n = 4;
+  let px = x, pz = z;
+  for (let k = 0; k < n; k++) {
+    const t = k / n, paso = alto / n;
+    const nx = x + Math.cos(a0 + k * 1.7) * r * 0.55 - tuerce * alto * (t + 1 / n) * 0.8, nz = z + Math.sin(a0 + k * 1.7) * r * 0.55;
+    const l = Math.hypot(nx - px, paso, nz - pz);
+    const ra = r * (k === 0 ? 1.5 : 1.02 - t * 0.35), rb = r * (1.02 - (t + 1 / n) * 0.35);
+    b.cyl(rb, ra, l * 1.06, "#6e5a43", { x: (px + nx) / 2, y: y + paso * (k + 0.5), z: (pz + nz) / 2, rz: -Math.atan2(nx - px, paso), rx: Math.atan2(nz - pz, paso) }, 7, true);
+    px = nx;
+    pz = nz;
+  }
+  for (const s of [-1, 1]) b.cyl(r * 0.3, r * 0.6, alto * 0.55, "#6e5a43", { x: px + Math.cos(a0) * s * r * 1.3, y: y + alto * 1.12, z: pz + Math.sin(a0) * s * r * 1.3, rz: -Math.cos(a0) * s * 0.6, rx: Math.sin(a0) * s * 0.6 }, 5, true);
+}
+
 export function oliveTree(b: GeoBuilder, x: number, y: number, z: number, s: number) {
-  b.cyl(0.1 * s, 0.18 * s, 1.1 * s, "#6e5a43", { x, y: y + 0.55 * s, z, rz: rr(-0.15, 0.15) }, 6);
+  tronco(b, x, y, z, 1.25 * s, 0.17 * s, rr(-0.15, 0.15));
   for (let k = 0; k < 3; k++)
-    b.add(new THREE.IcosahedronGeometry(0.55 * s, 0), vary("#7b8a5c", 0.1), { x: x + rr(-0.4, 0.4) * s, y: y + (1.2 + rr(0, 0.4)) * s, z: z + rr(-0.4, 0.4) * s, sy: 0.7 });
+    b.hojas("olivo", 0.6 * s, vary("#7b8a5c", 0.1), { x: x + rr(-0.4, 0.4) * s, y: y + (1.2 + rr(0, 0.4)) * s, z: z + rr(-0.4, 0.4) * s, sy: 0.7 });
 }
 
 export function palmTree(b: GeoBuilder, x: number, y: number, z: number, s: number) {
   const lean = rr(-0.18, 0.18);
   for (let k = 0; k < 6; k++) b.cyl(0.11 * s, 0.13 * s, 0.6 * s, k % 2 ? "#8a6d4a" : "#7a5f3f", { x: x + lean * k * 0.6 * s, y: y + (0.3 + k * 0.58) * s, z, rz: -lean }, 7);
   const tx = x + lean * 6 * 0.6 * s, ty = y + 3.6 * s;
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    b.box(1.4 * s, 0.04, 0.28 * s, vary(C.hoja, 0.12), { x: tx + Math.cos(a) * 0.6 * s, y: ty - 0.15 * s, z: z + Math.sin(a) * 0.6 * s, ry: -a, rz: -0.45 });
-  }
+  // (el azar compartido avanza como antes: un color por cada hoja de las de siempre)
+  const verdes = Array.from({ length: 8 }, () => vary(C.hoja, 0.12));
+  b.follaje.corona([tx, ty, z], 1.75 * s, 13, { tinte: Follaje.tinte("palma", verdes[0]) });
   b.sphere(0.16 * s, "#6b4a2b", { x: tx, y: ty, z }, 6, 4);
+  // los racimos de dátiles, bajo la corona
+  for (let k = 0; k < 3; k++) b.con("liso").sphere(0.1 * s, "#a8642c", { x: tx + Math.cos(k * 2.2) * 0.24 * s, y: ty - 0.24 * s, z: z + Math.sin(k * 2.2) * 0.24 * s, sy: 1.7 }, 6, 5).con(null);
 }
 
 // ---------------------------------------------------------------- atrios, muros y puertas
@@ -1482,8 +1511,8 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
       for (const side of [-1, 1]) {
         const z = side * 9.85;
         for (const dx of [-0.75, 0.75]) for (const dz of [-0.55, 0.55]) m.cyl(0.04, 0.05, 1.9, C.cedroOsc, { x: x + dx, y: 0.95, z: z + dz }, 5);
-        m.box(1.75, 0.07, 1.35, C.hoja, { x, y: 1.93, z });
-        for (let k = 0; k < 7; k++) m.cone(0.13, 0.55, k % 2 ? "#5f8f3f" : C.hoja, { x: x - 0.8 + k * 0.27, y: 2.08, z: z + (k % 2 ? 0.25 : -0.25), rz: k % 2 ? 1.2 : -1.2 }, 5);
+        for (let k = 0; k < 5; k++) m.cyl(0.022, 0.026, 1.5, C.cedro, { x: x - 0.7 + k * 0.35, y: 1.9, z, rx: Math.PI / 2 }, 5);
+        m.follaje.manta(side > 0 ? "olivo" : "arbusto", x - 0.9, z - 0.7, x + 0.9, z + 0.7, 1.96, 0.62);
       }
   });
   out.adornos = groups;
