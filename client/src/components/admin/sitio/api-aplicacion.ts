@@ -17,6 +17,8 @@ export function useCambiosDeLaApp() {
       mutationFn: async (ofrecer) => (await pedir("PUT", APP, { ofrecer })).json(),
       onSuccess: () => Promise.all([refrescar(), cliente.invalidateQueries({ queryKey: CLAVE_TEXTOS })]),
     }),
+    /** Google aprobó la prueba (o todavía no). */
+    abrirPrueba: useMutation<{ abierta: boolean }, Error, boolean>({ mutationFn: async (si) => (await pedir("PUT", `${APP}/abierta`, { si })).json(), onSuccess: refrescar }),
     agregados: useMutation<{ ids: number[] }, Error, number[]>({ mutationFn: async (ids) => (await pedir("POST", `${APP}/agregados`, { ids })).json(), onSuccess: refrescar }),
     quitar: useMutation<unknown, Error, number>({ mutationFn: (id) => pedir("DELETE", `${APP}/probadores/${id}`), onSuccess: refrescar }),
   };

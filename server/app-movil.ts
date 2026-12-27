@@ -5,6 +5,8 @@
  * - Al principio está «en prueba»: Google pide que doce personas la usen catorce días antes de publicarla. Quien quiera se
  *   anota en /aplicacion con su correo de Google, la Administración lo agrega en Google Play y le avisa. Si se sale, la
  *   Administración también se entera: con menos de doce, los catorce días vuelven a empezar.
+ * - Estar en la lista no alcanza: nadie la puede instalar hasta que Google apruebe la prueba, y Google no se lo cuenta a la
+ *   web. Lo marca la Administración, y hasta entonces no sale el correo «Ya puedes instalar».
  * - El día que Google la publica, la web lo nota sola: con las visitas, como mucho una vez por hora, mira si su página de
  *   Google Play ya se abre. Desde ahí «Descarga nuestra aplicación» lleva directo allí. Nada corre de fondo.
  * - `/descargar` es el enlace corto de los correos, WhatsApp y el código QR: el servidor decide adónde va.
@@ -41,12 +43,15 @@ CREATE TABLE IF NOT EXISTS "app_usos" (
 
 /** Dónde se guarda en qué va (`site_content`, como los textos de la web). */
 export const CLAVE_APP = "app_movil";
+/** Y que Google ya aprobó la prueba («si» o «no»). */
+export const CLAVE_PRUEBA_ABIERTA = "app_prueba_abierta";
 const administra = (req: Request) => req.isAuthenticated() && !req.user!.pendienteRevision && administraWeb(req.user!.role);
 
 // ---------------------------------------------------------------- en qué va
 
 const HORA = 3_600_000;
 let guardado: { hasta: number; estado: EstadoApp } | null = null;
+let aprobada: { hasta: number; cuando: string | null } | null = null;
 let tienda: { cuando: number; esta: boolean | null } | null = null;
 
 /** ¿Google Play ya se la muestra a cualquiera? Mientras no, su página responde 404. null: no contestó. */
@@ -62,13 +67,25 @@ async function mirarLaTienda(): Promise<boolean | null> {
   return esta;
 }
 
-async function ponerEstado(estado: EstadoApp, quien: number | null): Promise<void> {
+async function guardar(llave: string, contenido: string, quien: number | null): Promise<void> {
   await pool.query(
     `INSERT INTO site_content (section_key, content, updated_at, updated_by) VALUES ($1, $2, now(), $3)
      ON CONFLICT (section_key) DO UPDATE SET content = EXCLUDED.content, updated_at = now(), updated_by = EXCLUDED.updated_by`,
-    [CLAVE_APP, estado, quien],
+    [llave, contenido, quien],
   );
+}
+
+async function ponerEstado(estado: EstadoApp, quien: number | null): Promise<void> {
+  await guardar(CLAVE_APP, estado, quien);
   guardado = null;
+}
+
+/** Cuándo se marcó que Google aprobó la prueba; null mientras la revisa. */
+export async function pruebaAbierta(): Promise<string | null> {
+  if (aprobada && aprobada.hasta > Date.now()) return aprobada.cuando;
+  const { rows } = await pool.query(`SELECT content, ${SEGUNDOS("updated_at")} AS seg FROM site_content WHERE section_key = $1`, [CLAVE_PRUEBA_ABIERTA]);
+  aprobada = { hasta: Date.now() + 60_000, cuando: rows[0]?.content === "si" ? isoDe(rows[0].seg) : null };
+  return aprobada.cuando;
 }
 
 /** En qué va la aplicación. Mientras está en prueba, una vez por hora y sin hacer esperar a nadie mira si Google la publicó. */
@@ -118,7 +135,7 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
   app.get("/api/app/mia", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { rows } = await pool.query(`SELECT correo, agregado_at FROM app_probadores WHERE user_id = $1`, [req.user!.id]);
-    const mia: MiPrueba = { correo: rows[0]?.correo ?? null, agregada: !!rows[0]?.agregado_at };
+    const mia: MiPrueba = { correo: rows[0]?.correo ?? null, agregada: !!rows[0]?.agregado_at, abierta: !!(await pruebaAbierta()) };
     res.setHeader("Cache-Control", "no-store");
     res.json(mia);
   });
@@ -135,7 +152,7 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
        RETURNING correo, agregado_at`,
       [req.user!.id, correo],
     );
-    const mia: MiPrueba = { correo: rows[0].correo, agregada: !!rows[0].agregado_at };
+    const mia: MiPrueba = { correo: rows[0].correo, agregada: !!rows[0].agregado_at, abierta: !!(await pruebaAbierta()) };
     res.json(mia);
     if (!mia.agregada) void avisarAdministracion("app_prueba", "Alguien quiere probar la aplicación", "Agrega su correo en Google Play para que pueda instalarla.", "/admin?tab=app");
   });
@@ -143,19 +160,19 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
   app.delete("/api/app/mia", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     const { rows } = await pool.query(`DELETE FROM app_probadores WHERE user_id = $1 RETURNING correo, agregado_at`, [req.user!.id]);
-    res.json({ correo: null, agregada: false } satisfies MiPrueba);
+    res.json({ correo: null, agregada: false, abierta: !!(await pruebaAbierta()) } satisfies MiPrueba);
     if (rows[0]?.agregado_at) void avisarAdministracion("app_prueba", "Alguien salió de la prueba de la aplicación", `Quita su correo de la lista en Google Play: ${rows[0].correo}`, "/admin?tab=app");
   });
 
   // ---- el panel (Sitio → Aplicación)
   app.get("/api/admin/app", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);
-    const [estado, cambio, probadores, usan] = await Promise.all([
+    const [estado, marcas, probadores, usan] = await Promise.all([
       estadoDeLaApp(),
       pool.query(
-        `SELECT ${SEGUNDOS("s.updated_at")} AS seg, COALESCE(NULLIF(u.display_name, ''), u.username) AS quien
-           FROM site_content s LEFT JOIN users u ON u.id = s.updated_by WHERE s.section_key = $1`,
-        [CLAVE_APP],
+        `SELECT s.section_key AS llave, s.content, ${SEGUNDOS("s.updated_at")} AS seg, COALESCE(NULLIF(u.display_name, ''), u.username) AS quien
+           FROM site_content s LEFT JOIN users u ON u.id = s.updated_by WHERE s.section_key = ANY($1::text[])`,
+        [[CLAVE_APP, CLAVE_PRUEBA_ABIERTA]],
       ),
       pool.query(
         `SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre, u.avatar_url, p.correo, x.dias,
@@ -169,9 +186,13 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
     const enLaTienda = tienda && tienda.esta !== null && Date.now() - tienda.cuando < 5 * 60_000 ? tienda.esta : await mirarLaTienda();
     if (enLaTienda && estado === "prueba") await ponerEstado("publicada", null);
     const cuando = (seg: unknown) => (seg == null ? null : isoDe(seg));
+    const marca = (llave: string) => marcas.rows.find((r: any) => r.llave === llave);
+    const quienYCuando = (r: any) => (r ? { quien: r.quien, cuando: isoDe(r.seg) } : null);
+    const abierta = marca(CLAVE_PRUEBA_ABIERTA);
     const datos: AppDelPanel = {
       estado: enLaTienda && estado === "prueba" ? "publicada" : estado,
-      cambiado: cambio.rows[0] ? { quien: cambio.rows[0].quien, cuando: isoDe(cambio.rows[0].seg) } : null,
+      cambiado: quienYCuando(marca(CLAVE_APP)),
+      abierta: abierta?.content === "si" ? quienYCuando(abierta) : null,
       enLaTienda,
       probadores: probadores.rows.map((r: any): Probador => ({
         id: Number(r.id), nombre: r.nombre, avatar: r.avatar_url, correo: r.correo,
@@ -191,7 +212,16 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
     res.json({ estado });
   });
 
-  // La Administración ya puso estos correos en la lista de Google Play: pueden instalarla.
+  // Google ya aprobó la prueba (o todavía no, si se marcó por error). Google no se lo dice a la web: lo marca la Administración.
+  app.put("/api/admin/app/abierta", async (req, res) => {
+    if (!administra(req)) return res.sendStatus(403);
+    const si = req.body?.si === true;
+    await guardar(CLAVE_PRUEBA_ABIERTA, si ? "si" : "no", req.user!.id);
+    aprobada = null;
+    res.json({ abierta: si });
+  });
+
+  // La Administración ya puso estos correos en la lista de Google Play.
   app.post("/api/admin/app/agregados", async (req, res) => {
     if (!administra(req)) return res.sendStatus(403);
     const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter((x: number) => Number.isInteger(x) && x > 0))] as number[];

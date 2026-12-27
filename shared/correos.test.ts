@@ -21,7 +21,7 @@ const m1 = NIVELES[0].materias[0];
 const persona = (x: Partial<PersonaCorreo> = {}): PersonaCorreo => ({
   id: 7, nombre: "María Fernanda López", usuario: "maria", correo: "maria@ejemplo.test", telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
   administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {},
-  app: { estado: "apagada", prueba: "no", usa: false }, ...x,
+  app: { estado: "apagada", abierta: null, prueba: "no", usa: false }, ...x,
 });
 const materia = { id: m1.id, titulo: m1.titulo, hechas: 0, lecciones: m1.lecciones.length };
 const leccion = { id: m1.lecciones[0].id, titulo: m1.lecciones[0].titulo, n: 1 };
@@ -108,11 +108,17 @@ test("ningún correo sale con datos por completar ni con frases a medias", () =>
 });
 
 test("los correos de la aplicación: a cada quien, solo el que es verdad para esa persona", () => {
-  const con = (estado: EstadoApp, prueba: PruebaDePersona, usa = false, x: Partial<PersonaCorreo> = {}) => persona({ app: { estado, prueba, usa }, ...x });
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+  const con = (estado: EstadoApp, prueba: PruebaDePersona, usa = false, x: Partial<PersonaCorreo> = {}) => persona({ app: { estado, abierta: hace(3), prueba, usa }, ...x });
   const leSirven = (p: PersonaCorreo) => correosPara(p).filter((id) => plantillaDe(id)!.grupo === "app");
   assert.deepEqual(leSirven(con("prueba", "no")), ["app-probar"]);
   assert.deepEqual(leSirven(con("prueba", "anotada")), [], "falta que la agreguen en Google Play: todavía no puede instalarla");
   assert.deepEqual(leSirven(con("prueba", "agregada")), ["app-instalar"]);
+  const enRevision = persona({ app: { estado: "prueba", abierta: null, prueba: "agregada", usa: false } });
+  assert.deepEqual(leSirven(enRevision), [], "Google todavía la está revisando: no la podría instalar");
+  assert.match(noLeSirve("app-instalar", enRevision)!, /revisando/);
+  const recibido = (dias: number) => yaLoRecibio("app-instalar", con("prueba", "agregada", false, { recibidos: { "app-instalar": hace(dias) } }));
+  assert.deepEqual([recibido(4), recibido(1)], [false, true], "el que le llegó antes de la aprobación no le sirvió: se le vuelve a escribir");
   assert.deepEqual(leSirven(con("prueba", "agregada", true)), [], "ya la abrió");
   for (const prueba of ["no", "anotada", "agregada"] as const) {
     assert.deepEqual(leSirven(con("publicada", prueba)), ["app-descargar"]);
@@ -130,7 +136,7 @@ test("los correos de la aplicación: a cada quien, solo el que es verdad para es
     assert.ok(t.imagen && html.includes(`src="${BASE}${t.imagen.ruta}"`) && html.includes(`alt="${t.imagen.alt}"`), t.id);
     assert.ok(existsSync(`client/public${t.imagen!.ruta}`), t.imagen!.ruta);
     // la prueba pide saber quién es (el correo va en su cuenta); descargarla, no
-    assert.equal(c.boton?.enlace, t.id === "app-descargar" ? `${BASE}${RUTA_DESCARGAR}` : `${BASE}/login?redirect=${encodeURIComponent(RUTA_APP)}`, t.id);
+    assert.equal(c.boton?.enlace, t.id === "app-descargar" ? `${BASE}${RUTA_DESCARGAR}` : t.id === "app-instalar" ? `${BASE}/aplicacion?instalar=1` : `${BASE}/login?redirect=${encodeURIComponent(RUTA_APP)}`, t.id);
     // de a menos por envío: el servicio gratis da 100 al día y de ahí salen también las contraseñas de los demás
     assert.equal(maximoDe(t.id), MAXIMO_DE_INVITACIONES);
   }
@@ -222,6 +228,7 @@ test("el botón solo lleva a páginas de la web", () => {
   // lo que pide cuenta pasa por la entrada, que con la sesión abierta sigue de una vez
   assert.equal(enlaceDe(RUTA_INSCRIPCION, BASE), `${BASE}/login?redirect=%2Facademia%2Finscripcion%3Fempezar%3D1`);
   assert.equal(enlaceDe("/academia", BASE), `${BASE}/academia`);
+  assert.equal(enlaceDe("/aplicacion?instalar=1", BASE), `${BASE}/aplicacion?instalar=1`, "para instalarla no hace falta entrar con la cuenta");
   assert.equal(armarCorreo(plantillaDe("sigue")!, POR_ETAPA.estudiando, BASE, { destino: "ninguno" }).boton, null);
   assert.equal(armarCorreo(plantillaDe("sigue")!, POR_ETAPA.estudiando, BASE, { destino: `materia:${m1.id}` }).boton?.texto, "Ver la materia");
 });

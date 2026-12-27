@@ -3,7 +3,7 @@
 // otros teléfonos queda debajo. En qué va (en prueba, publicada o quitada) lo dice el servidor (server/app-movil.ts).
 import type { ReactNode } from "react";
 import { BadgeCheck, ChevronDown, Download, Heart, Share2 } from "lucide-react";
-import { useMiPrueba } from "@/components/app-movil/api-app";
+import { useMiPrueba, vieneAInstalar } from "@/components/app-movil/api-app";
 import { EnAndroid, EnElIPhone } from "@/components/app-movil/en-tu-pantalla";
 import { DosTelefonos, EMBLEMA, esteAparato, pantallasEn, useYaLaTiene } from "@/components/app-movil/descarga";
 import { Probarla } from "@/components/app-movil/probarla";
@@ -14,7 +14,7 @@ import { useTextosWeb } from "@/hooks/use-textos-web";
 import { useToast } from "@/hooks/use-toast";
 import { t, useIdioma } from "@/idioma/contexto";
 import { compartirEnlace } from "@/lib/compartir-y-calendario";
-import { ENLACE_TIENDA, RUTA_DESCARGAR, type EstadoApp } from "@shared/app-movil";
+import { ENLACE_TIENDA, RUTA_DESCARGAR, yaPuedeInstalarla, type EstadoApp } from "@shared/app-movil";
 import "@/components/academia/recorrido.css";
 import "@/components/app-movil/aplicacion.css";
 
@@ -47,7 +47,8 @@ function ParaAndroid({ estado }: { estado: EstadoApp }) {
   const mia = useMiPrueba(!!user && estado === "prueba");
   if (estado === "publicada") return <EnGooglePlay />;
   // quien ya puede instalar la de Google Play no necesita además la página en su pantalla: tendría dos iguales
-  return <>{estado === "prueba" && <Probarla />}{!mia.data?.agregada && <EnAndroid mientras={estado === "prueba"} />}</>;
+  const instalando = estado === "prueba" && (mia.data?.correo ? yaPuedeInstalarla(mia.data) : vieneAInstalar());
+  return <>{estado === "prueba" && <Probarla />}{!instalando && <EnAndroid mientras={estado === "prueba"} />}</>;
 }
 
 /** En la computadora: el código que la abre en el teléfono. */
