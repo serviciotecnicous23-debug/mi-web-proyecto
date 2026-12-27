@@ -125,8 +125,8 @@ export const TIERRA_DE_JESUS: MapaDef = {
         },
         {
           titulo: "Nazaret",
-          texto: "Aquí se cría, y vuelve cada año a Jerusalén para la Pascua con sus padres. Ya adulto lee a Isaías en la sinagoga, y los de su pueblo lo rechazan.",
-          refs: ["Lucas 2:39-41", "Lucas 4:16-30"],
+          texto: "Aquí se cría. Sus padres van cada año a Jerusalén para la Pascua, y a los doce años él sube con ellos. Ya adulto lee a Isaías en la sinagoga, y los de su pueblo lo rechazan.",
+          refs: ["Lucas 2:39-42", "Lucas 4:16-30"],
           lugares: ["nazaret"],
         },
         {

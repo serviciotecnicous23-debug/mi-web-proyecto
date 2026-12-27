@@ -396,7 +396,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
               { texto: "Casiodoro de Reina publica la Biblia del Oso", fecha: "1569" },
               { texto: "Cipriano de Valera revisa la Biblia del Oso", fecha: "1602" },
             ],
-            apoyo: "En España, Casiodoro de Reina publicó en 1569 la Biblia del Oso, revisada por Valera en 1602",
+            apoyo: "El español Casiodoro de Reina publicó en 1569 la Biblia del Oso, revisada por Valera en 1602",
             ref: "Isaías 40:8",
             explica: "Zuinglio empezó a predicar en Zúrich en 1519; Tyndale tradujo el Nuevo Testamento al inglés en 1526 y murió ejecutado en 1536; Reina publicó la Biblia del Oso en 1569, y Valera la revisó en 1602.",
           },
@@ -422,7 +422,7 @@ export const PRACTICAS_N4_HISTORIA_2: PracticasMateria = {
         versiones: [
           {
             consigna: "Completa quiénes nos dieron la Biblia en español y qué hizo cada uno.",
-            texto: "En España, Casiodoro de [[Reina]] publicó en 1569 la Biblia del Oso, y Cipriano de [[Valera]] la [[revisó]] en 1602.",
+            texto: "El español Casiodoro de [[Reina]] publicó en 1569 la Biblia del Oso, y Cipriano de [[Valera]] la [[revisó]] en 1602.",
             distractores: ["Tyndale", "Calvino", "quemó"],
             errores: {
               Tyndale: "Tyndale tradujo el Nuevo Testamento al inglés; la Biblia del Oso la publicó Casiodoro de Reina.",

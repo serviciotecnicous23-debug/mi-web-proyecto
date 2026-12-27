@@ -14,7 +14,7 @@
 // (17-dic) El repaso con el tutor (modo «tutor», ./tutor): sin portada; antes de cada actividad, la ficha del tutor (qué
 // se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
 // suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
@@ -688,6 +688,13 @@ export function Reproductor({
     }, 480);
     return () => window.clearTimeout(t);
   }, [devolucion, quieto]);
+
+  // cada pantalla empieza arriba: la corrección de la anterior pudo dejar la zona corrida (entre actividades, al salir la
+  // que se va: `onExitComplete`). Con llaves: en los navegadores nuevos `scrollTo` devuelve una promesa, y un efecto que
+  // devuelve algo que no es una función rompe la página al limpiarse
+  const arriba = useCallback(() => { zona.current?.scrollTo(0, 0); }, []);
+  const aparte = resultado ? "final" : eligiendo ? "cajas" : enFicha || enRuleta ? n : null;
+  useLayoutEffect(arriba, [arriba, aparte]);
 
   useEffect(() => {
     const antes = document.body.style.overflow;
@@ -1372,7 +1379,7 @@ export function Reproductor({
           ) : enRuleta ? (
             <PantallaRuleta key={`ruleta-${n}`} intentoId={intento.id} n={n} total={total} alJugar={() => setGiradas((g) => [...g, n])} />
           ) : vista && item ? (
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" onExitComplete={arriba}>
               <motion.div
                 key={`${n}-${clavePaso}`}
                 initial={quieto ? false : { opacity: 0, x: 36, scale: 0.97 }}

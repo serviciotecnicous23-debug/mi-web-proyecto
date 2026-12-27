@@ -2,7 +2,7 @@
 // se le mostró al alumno (server/academia-practicas-calificar.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOrden, vistaDe } from "./academia-practicas-calificar";
+import { bancoViejo, contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOrden, vistaDe } from "./academia-practicas-calificar";
 import { actividadPorId } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import {
@@ -188,6 +188,16 @@ test("mapa de ideas: se elige la relación de cada enlace", () => {
   assert.equal(contestar(mapaIdeas, e, { pieza: "mapa-ideas", relaciones }).devolucion.puntaje, 1);
 });
 
+test("una actividad a medias se arma otra vez si se publicó con otras palabras en sus huecos", () => {
+  const a = act("n1-salvacion-1", "a2") as Extract<Actividad, { pieza: "completa" }>;
+  const e = nuevoEstado("n1-salvacion-1", a, 0, 123);
+  assert.equal(bancoViejo(a, e), false, "la de hoy trae todas sus palabras");
+  const otra = { ...a, versiones: a.versiones.map((v) => ({ ...v, texto: v.texto.replace("[[viviente]]", "[[eterno]]") })) } as typeof a;
+  assert.equal(bancoViejo(otra, e), true, "«eterno» no está entre las palabras guardadas");
+  assert.equal(bancoViejo(otra, { ...e, terminada: true }), false, "la que ya se respondió no se toca");
+  assert.equal(bancoViejo(otra, nuevoEstado("n1-salvacion-1", otra, 0, 5)), false, "armada otra vez, ya está bien");
+});
+
 test("en el mapa: una pregunta por vez, el viaje en su orden y lo respondido queda marcado", () => {
   let e = nuevoEstado("l", mapa, 0, 2);
   assert.equal(pasosDe(mapa, 0), 3);
@@ -195,7 +205,7 @@ test("en el mapa: una pregunta por vez, el viaje en su orden y lo respondido que
   if (vista.pieza !== "mapa") return assert.fail("no es el mapa");
   assert.equal(vista.pregunta, "¿Dónde empezó todo?", "un viaje se pregunta en su orden, con cualquier semilla");
   assert.deepEqual([vista.formato, vista.ruta, vista.hechos, vista.paso, vista.pasos], ["lugar", true, [], 0, 3]);
-  assert.deepEqual(vista.mapa.lugares.map((l) => l.nombre), ["Jerusalén", "Samaria", "Damasco", "Antioquía de Siria", "Tarso"]);
+  assert.deepEqual(vista.mapa.lugares.map((l) => l.nombre), ["Antioquía de Siria", "Damasco", "Jerusalén", "Samaria", "Tarso"], "por su nombre: el orden no dice cuál responde");
   assert.ok(!/Allí|La primera/.test(JSON.stringify(vista)), "la vista no trae la explicación ni la frase de la lección");
   assert.equal(pistaDe(mapa, e), "La primera.");
   let r = contestar(mapa, e, { pieza: "mapa", lugar: "jerusalen" });

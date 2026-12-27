@@ -23,7 +23,7 @@ export const PATRIARCAS: MapaDef = {
     {
       id: "abraham",
       nombre: "Abraham",
-      resumen: "Dios le dice que deje su tierra, sin decirle a dónde va. Abraham obedece, y en cada lugar levanta un altar. Son más de mil quinientos kilómetros de camino hasta Canaán.",
+      resumen: "Dios le dice que deje su tierra, sin decirle a dónde va. Abraham obedece, y en varios lugares de Canaán levanta un altar. Son más de mil quinientos kilómetros de camino hasta Canaán.",
       vista: [30.6, 29.6, 47.2, 37.8],
       paradas: [
         {
@@ -446,8 +446,8 @@ export const TIERRA_PROMETIDA: MapaDef = {
       paradas: [
         {
           titulo: "Al oriente del Jordán",
-          texto: "Rubén, Gad y media tribu de Manasés pidieron quedarse aquí. Cumplieron su palabra: primero ayudaron a sus hermanos.",
-          refs: ["Números 32:1-5", "Josué 22:1-4"],
+          texto: "Rubén y Gad pidieron quedarse aquí, y Moisés les dio la tierra a ellos y a media tribu de Manasés. Cumplieron su palabra: primero ayudaron a sus hermanos.",
+          refs: ["Números 32:1-5", "Números 32:33", "Josué 22:1-4"],
           lugares: ["hesbon"],
           vista: [34.8, 31.2, 36.7, 33.3],
           zonas: ["Rubén", "Gad", "Manasés del este"],

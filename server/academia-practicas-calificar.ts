@@ -62,6 +62,17 @@ function versionDe<A extends Actividad>(a: A, e: EstadoItem): A["versiones"][num
   return a.versiones[Math.max(0, Math.min(a.versiones.length - 1, e.version))] as A["versiones"][number];
 }
 
+/**
+ * Si a las palabras para elegir de una actividad sin terminar les falta alguna de las que hoy van en sus huecos: quedó a
+ * medias y, mientras tanto, se publicó con otras. Hay que armarla otra vez.
+ */
+export function bancoViejo(a: Actividad, e: EstadoItem): boolean {
+  if (!e.banco || e.terminada) return false;
+  const v: any = versionDe(a, e);
+  const van: string[] = a.pieza === "completa" ? huecosDe(v.texto) : a.pieza === "mapa-ideas" ? v.enlaces.map((x: any) => x.relacion) : [];
+  return van.some((x) => !e.banco!.includes(x));
+}
+
 /** La forma de jugar de un estado (los de antes de las formas: la primera de su pieza). */
 export const formatoDe = (a: Actividad, e: EstadoItem): Formato => e.formato ?? (FORMATOS[a.pieza][0] as Formato);
 

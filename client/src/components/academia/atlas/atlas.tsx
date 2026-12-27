@@ -215,6 +215,8 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
   const dedos = useRef(new Map<number, [number, number]>());
   const movio = useRef(false);
   const alBajar = (e: Puntero) => {
+    // (tocar «En grande» no es tocar el lugar que queda debajo del botón)
+    if ((e.target as Element).closest("button")) return;
     movio.current = false;
     dedos.current.set(e.pointerId, enCaja(e));
     if (!libre) return;
@@ -420,9 +422,12 @@ export function Lamina({ mapa, capa, paso, libre, alElegir, children }: PropsLam
 function Ficha({ capa, paso, grande, alPasar, texto }: { capa: CapaVista; paso: number; grande?: boolean; alPasar: (paso: number) => void; texto?: Ref<HTMLDivElement> }) {
   const total = capa.paradas.length;
   const palabra = capa.ruta ? "Parada" : "Lugar";
+  // (en la ventana, el texto que no cabe se desliza: el de cada parada empieza arriba)
+  const propio = useRef<HTMLDivElement>(null);
+  useEffect(() => { propio.current?.scrollTo(0, 0); }, [capa, paso]);
   return (
     <div className="atl-lado">
-      <div ref={texto} className="atl-fichas" aria-live="polite">
+      <div ref={grande ? propio : texto} className="atl-fichas" aria-live="polite">
         <div className="atl-ficha" data-ver={paso < 0 || undefined} aria-hidden={paso >= 0}>
           <p>{capa.resumen}</p>
           {capa.aviso && <p className="atl-aviso"><Info aria-hidden="true" /> <span>{capa.aviso}</span></p>}

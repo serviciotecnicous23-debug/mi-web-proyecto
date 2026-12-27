@@ -57,7 +57,10 @@ test("los lugares de cada mapa caben enteros, sin pisarse, en todas las pantalla
 test("lo que recibe el teléfono no trae la respuesta ni dibuja nada que la dé", () => {
   for (const { donde, v } of MAPAS_PARA_TOCAR) {
     const mapa = armarMapaParaTocar(v);
-    assert.deepEqual(mapa.lugares.map((l) => l.id), v.lugares, donde);
+    assert.deepEqual(mapa.lugares.map((l) => l.id).sort(), [...v.lugares].sort(), donde);
+    // (por nombre: el orden no dice cuáles responden)
+    const nombres = mapa.lugares.map((l) => l.nombre);
+    assert.deepEqual(nombres, [...nombres].sort((a, b) => a.localeCompare(b, "es")), donde);
     assert.ok(!mapa.zonas.length && !mapa.trazos.length && mapa.capas.every((c) => !c.paradas.length && !c.resumen), `${donde}: el fondo cuenta algo`);
     for (const p of v.preguntas) assert.ok(!p.texto.toLowerCase().includes(lugarPorId(p.lugar)!.nombre.toLowerCase()), `${donde}: la pregunta nombra ${p.lugar}`);
   }

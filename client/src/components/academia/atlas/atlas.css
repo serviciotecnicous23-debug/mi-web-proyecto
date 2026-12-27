@@ -153,6 +153,13 @@ html:has(.atl-ventana[open]){overflow:hidden}
 .atl-ventana .atl-ficha{font-size:15px;line-height:1.45}
 .atl-ventana .atl-titulo{margin-bottom:2px;font-size:17.5px}
 .atl-ventana .atl-mandos{justify-content:stretch;grid-auto-columns:minmax(0,1fr)}
+/* (en una pantalla baja o con la letra grande cede el texto, que se desliza: el mapa y los botones siempre se ven) */
+@media (max-width:899.98px){
+ .atl-ventana>.atl-lamina{min-height:45%}
+ .atl-ventana>.atl-lado{display:flex;flex-direction:column;min-height:0}
+ .atl-ventana .atl-fichas{min-height:0;overflow:auto}
+ .atl-ventana :is(.atl-avance,.atl-mandos){flex:none}
+}
 
 @media (max-width:639.98px){
  .atl>.atl-lamina{width:calc(100% + 32px);margin-inline:-16px;border-radius:0}

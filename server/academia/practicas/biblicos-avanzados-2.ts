@@ -1480,7 +1480,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
             lugares: ["antioquia", "listra", "corinto", "efeso", "filipos", "roma"],
             preguntas: [
               { texto: "¿Desde qué ciudad salían Pablo y sus compañeros a llevar el evangelio?", lugar: "antioquia", explica: "Desde Antioquía de Siria, Pablo y sus compañeros llevaron el evangelio por Chipre, Asia Menor, Macedonia y Grecia.", apoyo: "Desde Antioquía, Pablo y sus compañeros llevaron el evangelio por Chipre, Asia Menor, Macedonia y Grecia", ref: "Hechos 13:2-3" },
-              { texto: "¿A cuál de estas ciudades llegó Pablo en el primer viaje, con Bernabé?", lugar: "listra", explica: "El primer viaje fue por Chipre y el sur de Galacia: Antioquía de Pisidia, Iconio, Listra y Derbe.", apoyo: "con Bernabé, por Chipre y el sur de Galacia, en Antioquía de Pisidia, Iconio, Listra y Derbe", ref: "Hechos 14:6" },
+              { texto: "¿A cuál de estas ciudades llegó Pablo en el primer viaje, por el sur de Galacia?", lugar: "listra", explica: "El primer viaje fue por Chipre y el sur de Galacia: Antioquía de Pisidia, Iconio, Listra y Derbe.", apoyo: "con Bernabé, por Chipre y el sur de Galacia, en Antioquía de Pisidia, Iconio, Listra y Derbe", ref: "Hechos 14:6" },
               { texto: "¿En qué ciudad se quedó Pablo un año y seis meses, en el segundo viaje?", lugar: "corinto", explica: "En el segundo viaje, Pablo se quedó en Corinto un año y seis meses.", apoyo: "Corinto, donde se quedó un año y seis meses", ref: "Hechos 18:11" },
             ],
           },

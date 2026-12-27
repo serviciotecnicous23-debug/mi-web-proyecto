@@ -1123,7 +1123,7 @@ export const PRACTICAS_N5_ADMINISTRACION: PracticasMateria = {
             pares: [
               ["Nadie sabía la fecha del retiro", "Un calendario anual conocido por todos"],
               ["Faltan voluntarios para el campamento", "Invitarlos personalmente y prepararlos para su tarea"],
-              ["El consejo se fue en charlas sin orden", "Una agenda para la reunión"],
+              ["Se habló de todo un poco y no se llegó a nada", "Una agenda para la reunión"],
               ["Nadie recuerda quién iba a hacer qué", "Un acta: qué se decidió, quién lo hará y para cuándo"],
             ],
             apoyo: "Un calendario anual de la iglesia, conocido por todos y con tiempo para preparar cada actividad",

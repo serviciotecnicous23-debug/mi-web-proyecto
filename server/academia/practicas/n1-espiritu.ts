@@ -424,7 +424,7 @@ export const PRACTICAS_N1_ESPIRITU: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Qué les mandó Jesús antes de subir al cielo? Completa cada espacio con la palabra que falta.",
-            texto: "Antes de subir al cielo, Jesús les dijo a sus discípulos que debían [[esperar]]. Primero tenían que recibir [[poder]] para ser sus [[testigos]].",
+            texto: "Antes de subir al cielo, Jesús les mandó a sus discípulos no irse de Jerusalén, sino [[esperar]] la promesa del Padre. Primero tenían que recibir [[poder]] para ser sus [[testigos]].",
             distractores: ["predicar", "fama", "jueces"],
             errores: {
               predicar: "Jesús no los mandó a predicar de inmediato: primero tenían que esperar y recibir poder.",

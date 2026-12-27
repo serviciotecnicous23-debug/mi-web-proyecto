@@ -68,7 +68,11 @@ export function armarMapa(m: MapaDef, pide?: { capas?: readonly string[]; titulo
   };
 }
 
-/** El mapa de una práctica: el fondo de uno del atlas, encuadrado en unos pocos lugares para tocar, sin nada que dé la respuesta. */
+/**
+ * El mapa de una práctica: el fondo de uno del atlas, encuadrado en unos pocos lugares para tocar, sin nada que dé la
+ * respuesta. Los lugares van por su nombre: en el orden en que se escribieron, los que responden quedaban primero para el
+ * teclado y el lector de pantalla.
+ */
 export function armarMapaParaTocar({ mapa, lugares }: { mapa: string; lugares: readonly string[] }): MapaVista {
   const m = MAPAS.get(mapa)!;
   return {
@@ -76,7 +80,9 @@ export function armarMapaParaTocar({ mapa, lugares }: { mapa: string; lugares: r
     titulo: m.titulo,
     alt: "",
     proporcion: m.proporcion ?? 0.9,
-    lugares: lugares.map((id) => { const l = lugarPorId(id)!; return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad" }; }),
+    lugares: lugares
+      .map((id) => { const l = lugarPorId(id)!; return { id, nombre: l.nombre, en: l.en, clase: l.clase ?? "ciudad" }; })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     rotulos: m.rotulos.filter((r) => !r.capa),
     zonas: [],
     trazos: [],

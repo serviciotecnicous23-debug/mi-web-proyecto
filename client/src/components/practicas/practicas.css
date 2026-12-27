@@ -175,6 +175,7 @@
     justify-content: center;
     gap: 7px;
     min-width: 78px;
+    max-width: 100%;
     height: 38px;
     margin: 0 3px;
     padding: 0 12px;
@@ -218,10 +219,16 @@
     background: var(--ac-mal-f);
     color: var(--ac-bien-t);
   }
+  /* (si escribió algo muy largo se corta, para que la buena siempre quede a la vista) */
   .fj-espacio > s {
+    min-width: 0;
+    max-width: 9em;
+    overflow: hidden;
     color: var(--ac-mal-t);
     font-weight: 500;
+    line-height: 1.5;
     text-decoration-thickness: 1.5px;
+    text-overflow: ellipsis;
   }
   .fj-espacio > .fj-num {
     position: absolute;

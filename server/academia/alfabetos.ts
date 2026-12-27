@@ -42,7 +42,7 @@ export const ALFABETOS: Readonly<Record<AlfabetoVista["lengua"], AlfabetoDef>> =
     ],
     palabras: [
       ["λόγος", "lógos", "verbo, palabra", "La sigma tiene otra forma cuando va al final: ς."],
-      ["ἀγάπη", "ágape", "amor"],
+      ["ἀγάπη", "ágape", "amor", "En español decimos ágape; en griego, la fuerza va en la segunda a: agápe."],
       ["χάρις", "cháris", "gracia", "La ch de cháris suena como nuestra j."],
       ["πίστις", "pístis", "fe"],
       ["εὐαγγέλιον", "euangélion", "evangelio, buena noticia", "Dos gammas seguidas suenan ng."],
