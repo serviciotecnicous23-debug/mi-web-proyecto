@@ -4,18 +4,22 @@
  */
 import { portadaMesa } from "./mesa/portadas";
 
-export type Clase = "mesa" | "preguntas" | "aventura";
+export type Clase = "mesa" | "arcade" | "preguntas" | "aventura";
 export type Tarjeta = { id: string; ir: string; nombre: string; texto: string; arte: string; clase: Clase; nuevo?: boolean };
 
 export const CLASES: { id: Clase; nombre: string }[] = [
   { id: "mesa", nombre: "De mesa" },
+  { id: "arcade", nombre: "Arcade" },
   { id: "preguntas", nombre: "De la Biblia" },
   { id: "aventura", nombre: "Aventura" },
 ];
 
 const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarjeta => ({ id, ir: `/juegos/mesa/${id}`, nombre, texto, arte: portadaMesa(id), clase: "mesa", nuevo });
 
+const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
+
 export const CATALOGO: Tarjeta[] = [
+  accion("jerico", "Las murallas de Jericó", "Rompe el muro, enciende las bocinas y grita"),
   mesa("ajedrez", "Ajedrez", "Gana piezas de colección"),
   mesa("domino", "Dominó", "De 2 a 4, o por parejas"),
   { id: "sabio", ir: "/juegos/quien-es-sabio", nombre: "¿Quién es sabio?", texto: "El gran concurso de la Biblia", arte: "sabio-2", clase: "preguntas" },

@@ -119,6 +119,8 @@ export async function anotarPartida(uid: number | null, juego: string, partida: 
   const g = partida && sumaAqui({ u: uid, juego, partida, capitulo });
   if (!g) return null;
   const l = lee();
-  guarda({ a: uid === null ? { ...l.a, [juego]: v[juego] } : l.a, espera: [...l.espera, { u: uid, juego, partida, capitulo }].slice(-90) });
+  // las partidas de acción pesan más: esperan solo las diez últimas
+  const con = (x: Espera) => "cinta" in x.partida, espera = [...l.espera, { u: uid, juego, partida, capitulo }].slice(-90), sobran = espera.filter(con).slice(0, -10);
+  guarda({ a: uid === null ? { ...l.a, [juego]: v[juego] } : l.a, espera: espera.filter((x) => !sobran.includes(x)) });
   return g;
 }

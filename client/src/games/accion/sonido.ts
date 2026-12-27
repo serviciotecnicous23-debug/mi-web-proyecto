@@ -1,0 +1,116 @@
+/**
+ * Los sonidos de los juegos de acción, hechos aquí con las mismas piezas que los de mesa (mesa-sonido.ts), y su música de fondo,
+ * que se apaga con el mismo botón. Los golpes seguidos suben por una escala: una buena cadena suena como una melodía.
+ */
+import { audio, golpe, nota, oirSonidoMesa, salida, sonidoMesaApagado } from "@/games/templo/mesa/mesa-sonido";
+
+const ESCALA = [0, 2, 4, 7, 9];
+const grado = (n: number) => 2 ** ((ESCALA[n % 5] + 12 * Math.floor(n / 5)) / 12);
+
+/** Ruido que pasa por un filtro que se mueve: el viento, el derrumbe, la multitud. */
+function barre(inicio: number, dur: number, de: number, a: number, vol: number, q = 0.7) {
+  const c = audio(), m = salida();
+  if (!c || !m) return;
+  const n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + inicio;
+  s.buffer = b;
+  f.type = "bandpass";
+  f.Q.value = q;
+  f.frequency.setValueAtTime(de, t);
+  f.frequency.exponentialRampToValueAtTime(a, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.12, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(m);
+  s.start(t);
+}
+/** Una bocina de cuerno de carnero: dos notas ásperas, de abajo hacia arriba. */
+function bocina(inicio: number, dur: number, base: number, vol: number) {
+  const c = audio(), m = salida();
+  if (!c || !m) return;
+  const t = c.currentTime + inicio, g = c.createGain(), f = c.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.value = base * 3.2;
+  f.Q.value = 0.9;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.09);
+  g.gain.setValueAtTime(vol, t + dur * 0.8);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  f.connect(g).connect(m);
+  for (const des of [-5, 0, 6]) {
+    const o = c.createOscillator();
+    o.type = "sawtooth";
+    o.detune.value = des;
+    o.frequency.setValueAtTime(base * 0.96, t);
+    o.frequency.linearRampToValueAtTime(base, t + 0.08);
+    o.frequency.setValueAtTime(base, t + dur * 0.32);
+    o.frequency.linearRampToValueAtTime(base * 1.5, t + dur * 0.38);
+    o.connect(f);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+}
+
+export const suena = {
+  toque: () => golpe(0, 0.03, 2100, 0.05),
+  pala(n = 0) {
+    golpe(0, 0.05, 620, 0.2);
+    nota(196 * grado(Math.min(4, n >> 1)), 0, 0.14, "triangle", 0.16);
+  },
+  piedra(cadena: number, dura = false) {
+    golpe(0, 0.09, dura ? 520 : 1150, 0.3, 0.8);
+    golpe(0.03, 0.12, 2600, 0.07, 0.6);
+    nota(392 * grado(Math.min(14, cadena)), 0, 0.22, "triangle", 0.17);
+  },
+  grieta: () => (golpe(0, 0.07, 760, 0.26), nota(174, 0, 0.09, "triangle", 0.14)),
+  hondo: () => (golpe(0, 0.12, 210, 0.42, 0.8), nota(82, 0, 0.18, "sine", 0.3, 60)),
+  metal: () => (nota(1244, 0, 0.3, "sine", 0.09), nota(1864, 0, 0.18, "sine", 0.05), golpe(0, 0.03, 3200, 0.1)),
+  cuidado: () => [587, 523].forEach((f, i) => nota(f, i * 0.1, 0.16, "square", 0.07)),
+  pena: () => [440, 392, 311].forEach((f, i) => nota(f, i * 0.16, 0.34, "triangle", 0.16)),
+  regalo: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, i * 0.055, 0.2, "sine", 0.15)),
+  gong: () => (nota(233, 0, 0.9, "sine", 0.22), nota(351, 0, 0.7, "sine", 0.1), golpe(0, 0.05, 900, 0.18)),
+  sale: () => (nota(294, 0, 0.12, "triangle", 0.16, 588), golpe(0, 0.05, 1500, 0.1)),
+  cae: () => (nota(330, 0, 0.6, "triangle", 0.2, 82), golpe(0.42, 0.16, 190, 0.35)),
+  bocina: (dur = 1.5) => bocina(0, dur, 233, 0.16),
+  /** El grito de Josué 6:20: las siete bocinas, la multitud y el muro que se viene abajo. */
+  grito() {
+    [0, 0.06, 0.13].forEach((x, i) => bocina(x, 1.7, [233, 175, 262][i], 0.12));
+    barre(0.25, 2.1, 500, 1100, 0.34, 0.9);
+    barre(0.55, 2.4, 260, 70, 0.75, 0.6);
+    nota(55, 0.5, 1.6, "sine", 0.35, 34);
+  },
+  derrumbe: () => (barre(0, 1.9, 420, 80, 0.6, 0.6), nota(62, 0, 1.2, "sine", 0.3, 38)),
+  triunfo: () => [392, 523, 659, 784, 1047].forEach((f, i) => (nota(f, i * 0.12, i === 4 ? 0.9 : 0.24, "triangle", 0.2), nota(f / 2, i * 0.12, 0.26, "sawtooth", 0.035))),
+  cuenta: (n: number) => nota(n ? 440 : 880, 0, n ? 0.12 : 0.3, "triangle", 0.18),
+};
+
+/** La música de fondo, bajita y en vuelta. Devuelve cómo pararla. */
+export function musica(nombre: string, vol = 0.3): () => void {
+  let a: HTMLAudioElement | null = null, g: GainNode | null = null, viva = true;
+  const pon = () => {
+    if (!viva) return;
+    if (sonidoMesaApagado()) return void a?.pause();
+    const c = audio(), m = salida();
+    if (!c || !m) return;
+    if (!a) {
+      a = new Audio(`/musica/${nombre}.m4a`);
+      a.loop = true;
+      g = c.createGain();
+      g.gain.value = vol;
+      c.createMediaElementSource(a).connect(g).connect(m);
+    }
+    void a.play().catch(() => null);
+  };
+  pon();
+  const calla = oirSonidoMesa(pon), ve = () => (document.hidden ? a?.pause() : pon());
+  document.addEventListener("visibilitychange", ve);
+  return () => {
+    viva = false;
+    calla();
+    document.removeEventListener("visibilitychange", ve);
+    a?.pause();
+    g?.disconnect();
+    if (a) a.src = "";
+  };
+}

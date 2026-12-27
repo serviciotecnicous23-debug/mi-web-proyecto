@@ -4,6 +4,7 @@
  * la computadora se sacan repitiendo la partida entera con las reglas del juego (`rejuega`): nadie los manda ya contados.
  */
 import { esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, type AsientoMesa, type ResultadoMesa } from "../mesa";
+import { leeDeAccion, rejuegaDeAccion } from "../arcade/base";
 import type { Hechos } from "./avance";
 import { MESAS } from "./index";
 import { azarDeJugada, type PartidaJugada } from "./repetir";
@@ -190,6 +191,7 @@ export function cierra(juego: string, f: unknown, a: number, h: Hechos, r: Resul
 
 /** Lo que llega de un aparato, si parece una partida (después hay que repetirla). */
 export function leePartida(x: any): PartidaJugada | null {
+  if (typeof x?.cinta === "string") return leeDeAccion(x);
   if (!x || !esNivelBot(x.nivel) || !Number.isInteger(x.semilla) || !Array.isArray(x.jugadas) || x.jugadas.length > 1600 || !Number.isInteger(x.sillas)) return null;
   if (!x.jugadas.every((j: unknown) => Array.isArray(j) && Number.isInteger(j[0]) && j[1] !== null && JSON.stringify(j[1]).length < 120 && (j.length === 2 || (j.length === 3 && Number.isInteger(j[2]))))) return null;
   return { nivel: x.nivel, semilla: x.semilla >>> 0, sillas: x.sillas, opciones: typeof x.opciones === "object" && x.opciones ? x.opciones : {}, jugadas: x.jugadas };
@@ -200,6 +202,7 @@ export function leePartida(x: any): PartidaJugada | null {
  * trae su hora, y el asiento −1 es el paso del tiempo (la carta que sale, el turno de la computadora).
  */
 export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
+  if (p.cinta !== undefined) return rejuegaDeAccion(juego, p);
   const g = MESAS[juego];
   if (!g) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));

@@ -1,0 +1,42 @@
+# Los juegos de acción (Arcade)
+
+Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de sus diseños (`08-arcade`) y tema cristiano. Están en
+`/juegos/accion/<juego>`, con su historia, sus misiones, sus medallas y su tabla de récords. No hace falta cuenta para jugarlos.
+
+| Juego | Reglas | Pantalla |
+| --- | --- | --- |
+| `jerico` · Las murallas de Jericó (rompebloques) | `shared/arcade/jerico.ts` | `client/src/games/accion/Jerico.tsx` y `jerico3d.ts` |
+
+## Cómo está hecho
+
+- **Las reglas** van en `shared/arcade/<juego>.ts`, sin nada del navegador. Cada `cuadro` es 1/60 de segundo y recibe un número entero:
+  lo que hizo la mano. Solo se usa suma, resta, multiplicación, división y raíz, y el `seno` y `coseno` de `base.ts`: así un iPhone, un
+  Android y el servidor sacan **exactamente** lo mismo. Nunca `Math.sin`, `Math.pow` ni `Math.random` ahí.
+- **La cinta** (`Grabadora`) guarda lo que hizo la mano en cada cuadro, muy comprimida (una partida larga pesa unos 20 KB). Al terminar, el
+  servidor repite la partida entera con la cinta (`rejuega`) y de ahí saca los puntos: nadie puede inventarse un récord.
+- **`bucle.ts`** corre los cuadros fijos aunque la pantalla vaya a 30 o a 120, y dice por dónde va el siguiente para dibujar suave.
+- **La escena** (`<juego>3d.ts`) usa el motor de las mesas 3D (`docs/mesas-3d.md`): `Escena`, `Materiales`, `geometria` y `Lienzo`.
+  `efectos.ts` trae los pedazos que saltan, el polvo con luz y la estela, cada uno en una sola malla.
+- **Los sonidos** se hacen en el momento (`sonido.ts`); la música es la de `client/public/musica`.
+- **El camino** (historia, rangos, misiones y medallas) está en `shared/arcade/caminos-accion.ts` y lo mueve el mismo motor que los de mesa
+  (`docs/camino-de-los-juegos.md`). El hecho `marca` es el récord: el servidor lo guarda en `juego_avance.marca`.
+
+## Para agregar uno
+
+1. `shared/arcade/<juego>.ts` con `registra({ id, empezar, cuadro, hechos })`, y su línea en `todos.ts`.
+2. Su camino en `caminos-accion.ts` (los versículos, con `versos.py` y `versos-suma.py`).
+3. La escena y la pantalla en `client/src/games/accion/`, su ficha en `juegos.ts`, y su tarjeta en `client/src/games/catalogo.ts`.
+4. Su fondo en `Lienzo.tsx` (`FONDOS`), su portada `accion-<juego>.webp` (una foto del propio juego), su página en `server/sitemap.ts` y su
+   novedad en `templo/novedades.tsx`.
+5. Una prueba en `shared/arcade.test.ts`: que se pueda ganar y que la cinta repita lo mismo.
+
+## Para probarlo a mano (solo en desarrollo)
+
+`window.__m3` es la escena y `window.__ac` trae `{ m, b }`: la mesa y su bucle. `/juegos/accion/jerico?jugar=3` abre de una vez el cuarto
+capítulo de la historia; `?jugar=` abre una partida suelta.
+
+## Cuidados
+
+- Nada que parezca una cruz, ni espadas. La casa de Rahab tiene terraza y un cordón rojo.
+- La cámara del teléfono: el marcador y los botones respetan `--app-safe-top` y `--app-safe-bottom`.
+- Acostado y en la computadora, el marcador va a un lado y lo que se toca al otro, para que el tablero use todo el alto.
