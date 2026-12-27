@@ -76,6 +76,33 @@ export function bancoViejo(a: Actividad, e: EstadoItem): boolean {
 /** La forma de jugar de un estado (los de antes de las formas: la primera de su pieza). */
 export const formatoDe = (a: Actividad, e: EstadoItem): Formato => e.formato ?? (FORMATOS[a.pieza][0] as Formato);
 
+/** La forma en que sigue una práctica a medias que traía una retirada: la que más se le parece y da los mismos puntos. */
+const EN_LUGAR_DE: Partial<Record<Formato, Formato>> = { memoria: "carrera" };
+
+/**
+ * Una actividad sin terminar que ya no se puede seguir como quedó, armada otra vez (null: sigue igual). Pasa si mientras
+ * tanto se publicó con otras palabras en sus huecos (`bancoViejo`: va en su misma forma) o si le tocó una forma que
+ * después se retiró (va en la que sigue en su lugar o, si el reproductor no la conoce —`sirve`—, en la primera que se pueda).
+ */
+export function rearmada(a: Actividad, e: EstadoItem, modo: ModoPractica, semilla: number, sirve: (f: Formato) => boolean = () => true): EstadoItem | null {
+  const antes = formatoDe(a, e);
+  const retirada = !e.terminada && FORMATOS_RETIRADOS.includes(antes);
+  if (!retirada && !bancoViejo(a, e)) return null;
+  const version = Math.max(0, Math.min(a.versiones.length - 1, e.version));
+  const posibles = formatosPosibles(a, version, modo).filter(sirve);
+  const formato = !retirada ? antes : (posibles.find((f) => f === EN_LUGAR_DE[antes]) ?? posibles[0]);
+  return { ...nuevoEstado(e.leccion, a, version, semilla, formato), pista: e.pista, ...(e.tutor ? { tutor: e.tutor } : {}) };
+}
+
+/**
+ * Una respuesta de una página abierta desde antes, que todavía juega una forma retirada, a una actividad que ya se armó en
+ * otra (la práctica se siguió en otro aparato). No se califica: quedaría en cero aunque estuviera bien.
+ */
+export function deOtraForma(a: Actividad, e: EstadoItem, r: RespuestaPractica): boolean {
+  const { cartas, reventadas } = r as { cartas?: unknown; reventadas?: unknown };
+  return (Array.isArray(cartas) && formatoDe(a, e) !== "memoria") || (Array.isArray(reventadas) && formatoDe(a, e) !== "globos");
+}
+
 /**
  * La lista en su orden de una actividad que se ordena: los pasos de `ordena` o los hechos de la `linea` (con su fecha,
  * que se muestra al corregir). Escalones y ¿Dónde va? juegan las dos.
@@ -109,7 +136,7 @@ function afirmacionesDistintas(a: Actividad): { v: number; i: number; verdad: bo
   });
 }
 
-/** «Memoria» y «Carrera de asociaciones»: de 3 a 5 parejas con todos sus textos distintos. */
+/** «Carrera de asociaciones»: de 3 a 5 parejas con todos sus textos distintos. */
 const parejasDistintas = (v: any) =>
   (v.pares?.length ?? 0) >= 3 && v.pares.length <= 5 && new Set((v.pares as string[][]).flat().map((x) => normalizar(x))).size === v.pares.length * 2;
 
@@ -156,15 +183,12 @@ export function formatosPosibles(a: Actividad, version: number, modo: ModoPracti
       }
       case "arma":
         return !!trozosDe(v.texto);
-      case "memoria":
       case "carrera":
         return parejasDistintas(v);
       case "atrapa":
         return grupoParaAtrapar(v) != null;
       case "adivina":
         return adivinables(v.texto).length > 0;
-      case "globos":
-        return !!globosDe(a, 1, "posible");
       case "laberinto":
         return !!crucesDe(a, 1, "posible");
       default:
@@ -176,13 +200,13 @@ export function formatosPosibles(a: Actividad, version: number, modo: ModoPracti
 /** Las formas de cada pieza, de la más difícil a la más fácil (el reto de dominio usa la más difícil que se pueda). */
 const DIFICULTAD: Partial<Record<Pieza, Formato[]>> = {
   completa: ["escribe", "crucigrama", "adivina", "anagrama", "elige", "sopa", "arma", "banco"],
-  // (la carrera da cada pareja con las que quedan, y la última sale sola: más fácil que la memoria)
-  relaciona: ["parejas", "memoria", "carrera", "elige-pareja"],
+  // (la carrera da cada pareja con las que quedan, y la última sale sola: más fácil que unirlas todas)
+  relaciona: ["parejas", "carrera", "elige-pareja"],
   clasifica: ["recuadros", "atrapa", "intruso", "desliza"],
   ordena: ["lista", "donde-va", "escalones"],
   linea: ["lista", "donde-va", "escalones"],
   // (en el laberinto se compara una verdad con un error, y basta saber una de las dos: la más fácil)
-  verdad: ["cual-falsa", "globos", "verdad-o-error", "laberinto"],
+  verdad: ["cual-falsa", "verdad-o-error", "laberinto"],
   error: ["detective", "frases"],
   situacion: ["chat", "opciones"],
 };

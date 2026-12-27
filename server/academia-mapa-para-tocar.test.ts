@@ -18,9 +18,9 @@ const medir = (texto: string) => {
   return letras.reduce((a, l) => a + LETRAS[l] * 13, 0);
 };
 /** El ancho del mapa y el alto de la pantalla, del teléfono más chico a la computadora (y un teléfono acostado). */
-const PANTALLAS = [[288, 568], [328, 640], [343, 667], [343, 812], [358, 844], [398, 932], [544, 1024], [544, 800], [544, 390]] as const;
+const PANTALLAS = [[288, 568], [328, 640], [343, 667], [358, 664], [343, 812], [358, 844], [398, 932], [544, 1024], [544, 800], [544, 390]] as const;
 /** El alto del mapa: el de `.fj-mapa` (practicas.css). */
-const altoDe = (pantalla: number) => Math.max(300, Math.min(pantalla * 0.38, 440));
+const altoDe = (pantalla: number) => Math.max(288, Math.min(pantalla * 0.38, 440));
 
 const MAPAS_PARA_TOCAR = TODAS_LAS_PRACTICAS.flatMap((p) => Object.entries(p.lecciones).flatMap(([leccion, acts]) =>
   acts.filter((a) => a.pieza === "mapa").flatMap((a) => (a.versiones as VersionMapa[]).map((v, i) => ({ donde: `${leccion}/${a.id} v${i + 1}`, v })))));

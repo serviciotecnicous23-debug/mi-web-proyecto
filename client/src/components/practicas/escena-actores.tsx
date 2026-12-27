@@ -31,6 +31,9 @@ function avisarToque(): boolean {
   }
 }
 
+/** Lo que mide la escena de una práctica: en la portada, la alta y la baja (`acomodar`, en reproductor.tsx, elige entre estas dos). */
+export const ALTO_ESCENA = { portada: 196, alta: 156, baja: 92 };
+
 /** Qué parte de cada figura se ve sobre la mesa (la llama es casi toda cabeza; los animales, de la cabeza a la cadera). */
 const PARTE_VISIBLE: Partial<Record<IdActor, number>> = { llama: 0.8, paloma: 0.76, abeja: 0.78, pez: 0.8 };
 
@@ -152,6 +155,7 @@ export function EscenaPractica({
     aviso: null,
   });
   const vuelta = useRef<number | undefined>(undefined);
+  const caja = useRef<HTMLDivElement>(null);
   const conCompanero = !!companero;
 
   /** Dice algo en el globo (del lado que toca) y después los dos vuelven a mirar atentos. */
@@ -178,7 +182,8 @@ export function EscenaPractica({
     if (!reaccion) return;
     const m = memoria.current;
     const antes = corrige && reaccion.tipo === "bien" ? "mal" : m.respuesta;
-    if (!quieto) {
+    // (si el juego usa toda la pantalla y la escena no se ve, el gesto no se pide: saldría tarde, sobre la pregunta siguiente)
+    if (!quieto && caja.current?.offsetParent) {
       const gA = gestoAnfitrion(reaccion, antes);
       const gC = gestoCompanero(reaccion, antes);
       if (gA) setGestoA({ estado: gA, n: reaccion.n });
@@ -187,8 +192,9 @@ export function EscenaPractica({
     const lista = dichosDe(reaccion, antes, banco);
     let texto = lista ? elegirDicho(lista, m.dicho) : null;
     let lado: Lado = todoLoDice ?? quienDice(reaccion);
-    // (en la primera actividad de sus primeras prácticas el compañero avisa que se le puede tocar)
-    if (reaccion.tipo === "pregunta" && tocable && m.aviso === null) {
+    // (en la primera actividad de sus primeras prácticas el compañero avisa que se le puede tocar; si ese juego usa toda la
+    // pantalla y la escena no se ve, lo deja para la siguiente)
+    if (reaccion.tipo === "pregunta" && tocable && m.aviso === null && caja.current?.offsetParent) {
       m.aviso = avisarToque();
       if (m.aviso) {
         texto = banco.tocame[0];
@@ -222,7 +228,7 @@ export function EscenaPractica({
     decir(elegirDicho(consejosDe(pieza, formato), m.dicho), r.n, lado, "atento", "atento");
   };
 
-  const alto = grande ? 196 : compacta ? 92 : 156;
+  const alto = grande ? ALTO_ESCENA.portada : compacta ? ALTO_ESCENA.baja : ALTO_ESCENA.alta;
   const mesa = Math.round(alto * (compacta ? 0.15 : 0.17));
   const lugarA = encuadreEscena(anfitrion, alto, mesa, grande, 1);
   const lugarC = companero ? encuadreEscena(companero, alto, mesa, grande, 0.9) : null;
@@ -267,6 +273,7 @@ export function EscenaPractica({
 
   return (
     <motion.div
+      ref={caja}
       className="ac-escena relative w-full shrink-0"
       initial={false}
       animate={{ height: alto }}

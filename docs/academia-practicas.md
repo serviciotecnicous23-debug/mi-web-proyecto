@@ -99,7 +99,7 @@ están en docs/academia-practicas-comparativa.md, y el código en `client/src/co
 | --- | --- | --- |
 | `tarjetas` | Relámpago: la pregunta de cada tarjeta con su respuesta y dos de otras tarjetas (no entra en la que cuenta) | Nivel 1 |
 | `completa` | Completa la idea (banco de palabras), Elige la palabra (dos por hueco), Escríbela (con la primera letra y cuántas letras; solo en el reto), Anagrama (las letras de cada palabra revueltas, de a una), Sopa de letras (con las palabras que no van escondidas también), Crucigrama (la frase arriba con el número de cada palabra), Arma la frase (una oración en trozos revueltos), Adivina la palabra (letra por letra, con la lámpara de aceite) | Nivel 1 |
-| `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Memoria (cartas boca abajo que se destapan de a dos), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
+| `relaciona` | Relaciona (las dos columnas), Elige la pareja (una idea y tres opciones, de a una), Carrera de asociaciones (las ideas salen de a una a la pista y abajo están las que quedan) | Nivel 1 |
 | `clasifica` | Clasifica (recuadros de colores), Desliza (dos grupos, de a una frase), ¿Cuál no va? (tres del mismo grupo y una que no), ¡Atrápalas! (una cesta con el nombre del grupo: se tocan las que van en ella y se dejan fuera las demás) | Nivel 1 |
 | `ordena` | Ordena (arrastrar), Escalones (qué va en cada escalón), ¿Dónde va? (un paso salió de la lista: se toca su lugar) | Nivel 1 |
 | `verdad` | ¿Verdad o error?, ¿Cuál es falsa? (tres frases de las dos versiones; a veces se busca la verdadera), Laberinto (en cada cruce, dos puertas: una verdad y un error) | Nivel 1 |
@@ -120,8 +120,9 @@ niveles siguientes solo traen contenido.
 
 ### Las dinámicas del catálogo de Luis (26-nov)
 
-Del catálogo de 50 dinámicas que pasó Luis, diez ya se juegan con el mismo contenido, combinadas con las demás formas en
-cada lección (no hace falta escribir nada nuevo en las materias), y cuatro más son modalidades del intento (abajo).
+Del catálogo de 50 dinámicas que se pidió revisar, ocho se juegan con el mismo contenido, combinadas con las demás formas en
+cada lección (no hace falta escribir nada nuevo en las materias), y cuatro más son modalidades del intento (abajo). Otras
+dos se probaron y se retiraron: Globos y Memoria.
 Cuándo se puede cada una:
 
 - **Anagrama** (`completa`): de 1 a 3 palabras que faltan, cada una de una sola palabra de 3 a 14 letras y distintas
@@ -135,9 +136,6 @@ Cuándo se puede cada una:
   en 3 a 5 trozos cortados donde mejor se lee (en las comas, nunca después de «de», «que», «y»…). Con dos oraciones el
   orden también podría ir al revés, por eso se arma una. **Nunca un texto con « »** (Luis: versículos no; conceptos sí).
   Se califica como Ordena (los pares que quedaron en su orden).
-- **Memoria** (`relaciona`): de 3 a 5 parejas con todos los textos distintos. Cada volteo es un paso (sin el panel de
-  la devolución entre volteos); se perdonan los primeros errores (una vez y media las parejas) y después cada uno resta
-  0,1, nunca por debajo de 0,5 (`notaMemoria`).
 - **¡Atrápalas!** (`clasifica`): el grupo con más frases (2 o más, y 2 o más de los otros grupos), hasta 8 frases. Desde
   el 26-dic-2026 las frases **ya no caen**: había que leer con prisa, y quien pedía «sin prisa» veía una simple lista de
   casillas (otra actividad). Ahora es una sola para todos: arriba, la cesta con el nombre del grupo; abajo, las frases.
@@ -150,26 +148,30 @@ Cuándo se puede cada una:
   letra que no está gasta una gota y con 6 se apaga la lámpara (vale 0). Resuelta, se perdonan 2 gotas y
   después cada una resta 0,15, nunca por debajo de 0,4 (`notaAdivina`).
 - **Globos** (`verdad`), **retirada el 12-dic-2026** (`FORMATOS_RETIRADOS`): enseñaba poco y no daba tiempo de leer.
-  Ya no sale en ningún intento nuevo; su código se queda solo para terminar y calificar los intentos que ya la traían.
+  Una forma retirada no sale en ningún intento nuevo, y una práctica a medias que la traía la arma en otra forma de la
+  misma pieza al seguir (`rearmada`). El servidor la sigue calificando solo por quien tenga la página abierta desde antes.
+- **Memoria** (`relaciona`, cartas boca abajo), **retirada el 26-dic-2026**: confundía y enseñaba poco, porque contaba más
+  acordarse de dónde estaba cada carta que saber la lección. Sus parejas salen en Relaciona, Elige la pareja y la Carrera
+  de asociaciones.
 - **Laberinto** (`verdad`, 4-dic; el «Maze Chase» del catálogo): un camino con cruces, de 2 a 4 (los que alcancen con
   verdades y errores distintos de todas las versiones, sin repetir: las mismas condiciones que Globos). En cada cruce,
   dos puertas con una afirmación cada una (una verdad y un error), en un orden al azar con la semilla: la vista no dice
   cuál es la verdadera (`crucesDe`). Se toca la puerta de la verdad para avanzar; si toca la del error, esa puerta se
-  cierra (cuenta como error), se ve cuál era y sigue. Cada cruce es un paso que sigue solo (como la memoria: sin el panel
+  cierra (cuenta como error), se ve cuál era y sigue. Cada cruce es un paso que sigue solo (sin el panel
   entre cruces, y tocar una puerta sigue enseguida); al salir, el panel trae el tono de todo el laberinto y la pantalla
   muestra el recorrido con el porqué de cada error. Vale la parte de cruces pasados al primer intento. La pista es la
   frase de una afirmación que no está en el laberinto o, si se usaron todas, la de otro cruce; nunca la de una sola de
   las puertas del cruce en que va (salvo que esa frase sostenga a la vez verdades y errores). Es la más fácil de las de
   verdad o error (se comparan dos y basta saber una), así que el reto de dominio no la usa.
-- **Carrera de asociaciones** (`relaciona`, 4-dic; el «Matching Race»): de 3 a 5 parejas con todos los textos distintos
-  (como la memoria). Las ideas de la izquierda salen de a una a la pista (en un orden al azar) y abajo están las de la
+- **Carrera de asociaciones** (`relaciona`, 4-dic; el «Matching Race»): de 3 a 5 parejas con todos los textos distintos.
+  Las ideas de la izquierda salen de a una a la pista (en un orden al azar) y abajo están las de la
   derecha que quedan (`opcionesCarrera`); se toca la que va. Cada acierto hace avanzar la llama hacia la meta; un error
   cuenta, se ve la buena y sigue (cada idea es un paso que sigue solo, como en el laberinto). Para la última queda una
   sola abajo (por descarte) y se toca para llegar a la meta. Vale la parte de parejas acertadas al primer toque. El tiempo se muestra solo como dato: no cuenta para la
-  nota. Va entre la memoria y Elige la pareja en la dificultad (el reto de dominio sigue con Relaciona).
+  nota. Va entre Relaciona y Elige la pareja en la dificultad (el reto de dominio usa Relaciona).
 
-Sopa, crucigrama, ¡Atrápalas!, Adivina la palabra, Globos, el laberinto y la carrera no van contra el reloj. La prueba
-de formas juega las ocho en todas las actividades donde caben (con tres semillas, todo bien y todo mal) y revisa que nada
+Sopa, crucigrama, ¡Atrápalas!, Adivina la palabra, el laberinto y la carrera no van contra el reloj. La prueba
+de formas las juega en todas las actividades donde caben (con tres semillas, todo bien y todo mal) y revisa que nada
 delate la respuesta; si una no se puede armar, el motor juega la forma de siempre.
 
 ### Las modalidades del catálogo (4-dic)
@@ -335,7 +337,8 @@ agregar una forma o modalidad que el reproductor de antes no sabría dibujar, se
 
 **Si se publica con una práctica a medias** (`seguir`, 26-dic): al retomarla sigue donde iba. La actividad sin terminar a la
 que se le cambiaron las palabras de sus huecos se arma otra vez (`bancoViejo`), porque el intento guarda las palabras para
-elegir; y a la página abierta desde antes que no conoce una de las que faltan se le pide abrirse otra vez.
+elegir; la que iba en una forma que se retiró se arma, desde el comienzo, en la que sigue en su lugar (`rearmada`); y a la
+página abierta desde antes que no conoce una de las que faltan se le pide abrirse otra vez.
 
 ## 7. El cuadro de honor
 
