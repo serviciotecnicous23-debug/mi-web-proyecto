@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-sabio-propio",
+    fecha: "27 de diciembre de 2026",
+    titulo: "«¿Quién es sabio?» ya es un juego propio",
+    puntos: [
+      "🏛️ Tiene su casa en 3D con siete columnas. Siete sabios de la Biblia las cuidan y tú enciendes sus lámparas.",
+      "📜 Cada sabio te presta su implemento: el granero de José, la palmera de Débora, la ventana de Daniel… Llevas dos a cada lámpara.",
+      "🎯 Trae sus misiones, sus medallas, sus rangos y su tabla, y la historia se juega aunque no tengas cuenta.",
+      "🎤 El atril, los duelos, las noches y el concurso de la semana también se juegan desde afuera, en Juegos.",
+    ],
+  },
+  {
     id: "2026-12-27-historias",
     fecha: "27 de diciembre de 2026",
     titulo: "Cada juego de mesa, con su historia",

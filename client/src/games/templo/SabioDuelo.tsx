@@ -11,7 +11,7 @@ import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import {
   DUELO_RONDAS, DUELO_SEGUNDOS, DUELOS_DIA, DUELOS_MANTO, GOZO_DUELO, GOZO_PRACTICA_DUELO, VERSO_DUELO, type DueloVista, type DuelosEstado,
 } from "@shared/sabio";
-import {
+import { Afuera, Dentro, LoQueDejo,
   CaraSabio, Esperando, Explica, Opciones, Pregunta, Presentador, Puesto, RELACION, Reloj, Saluda, VersoSabio, miles, pedir, pinturaSabio, primerNombre, sinRobot,
 } from "./sabio-comun";
 import { sabioRed } from "./sabio-red";
@@ -19,6 +19,8 @@ import { sonido } from "./sabio-sonido";
 import { Ico } from "./iconos";
 import type { Estudio } from "./estudio/estudio";
 
+/** Lo que se lee cuando el duelo lleva unos segundos sin poder hablar con el servidor. */
+const SIN_RED = "Se cortó la conexión. Volviendo a entrar…";
 /** Cómo juega el rival de la computadora en el duelo, por nivel (shared/sabio.ts, BOT_SABIO). */
 const COMO_JUEGA: Record<NivelBot, string> = {
   facil: "Contesta sin prisa y a veces falla.",
@@ -132,10 +134,11 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
   // si hay alguien conocido en línea va primero; si no, la práctica
   const enLinea = e && (
     <>
-      <h3 className="sb-rotulo">Tus amigos y vecinos en línea</h3>
+      <h3 className="sb-rotulo"><Dentro>Tus amigos y vecinos en línea</Dentro><Afuera>Tus amistades en línea</Afuera></h3>
       {e.rivales.length === 0 ? (
         <p className="sb-caja sb-nota" data-testid="sabio-rivales-vacio">
-          Ahora ninguno de tus amigos ni vecinos está en línea (o están jugando). Busca a alguien con el botón de arriba, o practica contra la computadora.
+          <Dentro>Ahora ninguno de tus amigos ni vecinos está en línea (o están jugando). Busca a alguien con el botón de arriba, o practica contra la computadora.</Dentro>
+          <Afuera>Ahora ninguna de tus amistades está en línea (o están jugando). Busca a alguien con el botón de arriba, o practica contra la computadora.</Afuera>
         </p>
       ) : (
         <ul className="sb-filas" data-testid="sabio-rivales">
@@ -183,7 +186,8 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
                   ))}
                 </div>
                 <p className="sb-nota">
-                  Es de práctica: +{GOZO_PRACTICA_DUELO.gana} de gozo si ganas, +{GOZO_PRACTICA_DUELO.empate} si empatan y +{GOZO_PRACTICA_DUELO.pierde} por jugar. No gasta tus duelos del día ni cuenta para el manto ni para la tabla.
+                  <Dentro>Es de práctica: +{GOZO_PRACTICA_DUELO.gana} de gozo si ganas, +{GOZO_PRACTICA_DUELO.empate} si empatan y +{GOZO_PRACTICA_DUELO.pierde} por jugar. No gasta tus duelos del día ni cuenta para el manto ni para la tabla.</Dentro>
+                  <Afuera>Es de práctica: no gasta tus duelos del día.</Afuera>
                 </p>
               </div>
               {!e.rivales.length && enLinea}
@@ -198,12 +202,12 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
                 <div className="sb-dato"><small>Ganados</small><p>{e.ganados}</p></div>
                 <div className="sb-dato"><small>Jugados</small><p>{e.jugados}</p></div>
               </div>
-              {e.ganados < DUELOS_MANTO && (
+              <Dentro>{e.ganados < DUELOS_MANTO && (
                 <div className="sb-gana">
                   <img src={pinturaSabio("tj-manto-vencedores")} alt="" width={62} height={62} />
                   <p>Gana {DUELOS_MANTO - e.ganados} duelos más para el manto azul de los vencedores.</p>
                 </div>
-              )}
+              )}</Dentro>
               <h3 className="sb-rotulo">Duelos ganados esta semana</h3>
               {e.tabla.length === 0 ? (
                 <p className="sb-caja sb-nota">Esta semana nadie ha ganado un duelo todavía. ¡Sé el primero!</p>
@@ -223,15 +227,15 @@ export function DuelosLobby({ onEntrar, onVolver }: { onEntrar: (id: number) => 
                 <h3 className="font-serif">Cómo es un duelo</h3>
                 <p>{DUELO_RONDAS} preguntas, de la grada 1 a la 10, las mismas para los dos y a la vez. Tienes {DUELO_SEGUNDOS} segundos en cada una.</p>
                 <p>Si aciertas: 100 puntos y hasta 100 más por la rapidez. Al cerrar cada ronda ves lo que respondió el otro.</p>
-                <p>Al terminar: +{GOZO_DUELO.gana} de gozo si ganas, +{GOZO_DUELO.empate} si empatan y +{GOZO_DUELO.pierde} por jugar (dentro del tope de gozo del concurso). Quien deja el duelo lo pierde.</p>
+                <p><Dentro>Al terminar: +{GOZO_DUELO.gana} de gozo si ganas, +{GOZO_DUELO.empate} si empatan y +{GOZO_DUELO.pierde} por jugar (dentro del tope de gozo del concurso). </Dentro>Quien deja el duelo lo pierde.</p>
                 <p>{DUELOS_DIA} duelos por día. Las preguntas no se te repiten con las del atril.</p>
-                <p>Contra la computadora practicas cuando quieras, aunque no haya nadie en línea: el rival contesta con su propio tiempo y no siempre acierta. Hasta +{GOZO_PRACTICA_DUELO.gana} de gozo.</p>
+                <p>Contra la computadora practicas cuando quieras, aunque no haya nadie en línea: el rival contesta con su propio tiempo y no siempre acierta.<Dentro> Hasta +{GOZO_PRACTICA_DUELO.gana} de gozo.</Dentro></p>
               </section>
             </>
           )}
           {!e && aviso && <p className="sb-error" data-testid="sabio-duelos-aviso">{aviso}</p>}
           <VersoSabio v={VERSO_DUELO} />
-          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="sabio-duelos-volver">Volver a la casa de la sabiduría</button>
+          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="sabio-duelos-volver"><Dentro>Volver a la casa de la sabiduría</Dentro><Afuera>Volver</Afuera></button>
         </div>
       </div>
     </div>
@@ -281,12 +285,17 @@ export function DueloView({ id, onSalir, onCambiar, estudio }: { id: number; onS
     }
   }, []);
 
+  const cortes = useRef(0);
   const traer = useCallback(async () => {
     const r = await pedir<{ duelo: DueloVista }>(`/duelo/${id}`);
     if (!r.ok || !r.data?.duelo) {
       if (r.status === 404 || r.status === 400) setError(r.data?.message || "Ese duelo ya no está.");
+      else if (r.status === 401) setError("Tu sesión se cerró. Entra otra vez para seguir jugando.");
+      else if (++cortes.current === 4) setAviso(SIN_RED);
       return;
     }
+    if (cortes.current >= 4) setAviso((a) => (a === SIN_RED ? null : a));
+    cortes.current = 0;
     aplicar(r.data.duelo);
   }, [id, aplicar]);
 
@@ -505,14 +514,15 @@ export function DueloView({ id, onSalir, onCambiar, estudio }: { id: number; onS
             <div className="sb-hoja sb-premio">
               <p>{tituloDuelo(d)}</p>
               <strong className="font-serif">{miles(d.yo.puntos)} – {miles(d.rival.puntos)}</strong>
-              {fin.gozo > 0 && <p><Ico e="✨" /> +{fin.gozo} de gozo{d.bot ? " · de práctica" : ""}</p>}
+              <Dentro>{fin.gozo > 0 && <p><Ico e="✨" /> +{fin.gozo} de gozo{d.bot ? " · de práctica" : ""}</p>}</Dentro>
             </div>
             {fin.premio && (
               <div className="sb-gana" data-testid="sabio-duelo-premio">
                 <img src={pinturaSabio("tj-manto-vencedores")} alt="" width={62} height={62} />
-                <p>¡Ganaste el {fin.premio}! Ya está en el armario de tu casa.</p>
+                <p><Dentro>¡Ganaste el {fin.premio}! Ya está en el armario de tu casa.</Dentro><Afuera>¡Ganaste el {fin.premio}! Lo tiene tu personaje en Jerusalén en línea.</Afuera></p>
               </div>
             )}
+            <LoQueDejo />
             <VersoSabio v={VERSO_DUELO} />
             {d.bot ? (
               <button type="button" className="sb-boton" onClick={() => void revancha()} data-testid="sabio-duelo-otra-practica">Otra práctica · {NIVELES_BOT[d.bot].nombre}</button>
@@ -526,7 +536,7 @@ export function DueloView({ id, onSalir, onCambiar, estudio }: { id: number; onS
         {!terminado &&
           (salir ? (
             <div className="sb-par sb-caja">
-              <p>{d.bot ? "Si sales ahora, la práctica termina sin gozo. ¿Seguro?" : "Si sales ahora, pierdes el duelo. ¿Seguro?"}</p>
+              <p>{d.bot ? <><Dentro>Si sales ahora, la práctica termina sin gozo. ¿Seguro?</Dentro><Afuera>Si sales ahora, termina la práctica. ¿Seguro?</Afuera></> : "Si sales ahora, pierdes el duelo. ¿Seguro?"}</p>
               <button type="button" className="sb-boton rojo" onClick={() => void dejar()} data-testid="sabio-duelo-salir-si">Sí, salgo</button>
               <button type="button" className="sb-boton suave" onClick={() => setSalir(false)}>Sigo en el duelo</button>
             </div>

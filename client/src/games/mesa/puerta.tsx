@@ -32,7 +32,7 @@ export function PuertaCerrada({ puerta, entrar, revision, seguir }: { puerta: Pu
       <h2>{TITULO[puerta]}</h2>
       {puerta === "personaje" ? (
         <>
-          <p>Será tu personaje en todos los juegos con otros, también en Jerusalén en línea.</p>
+          <p>Así te verán en todos los juegos con otras personas.</p>
           <input value={nombre} maxLength={24} autoComplete="off" aria-label="Nombre de tu personaje" onChange={(ev) => setNombre(ev.target.value)} data-testid="puerta-nombre" />
           {error && <p role="alert">{error}</p>}
           <button type="submit" className="jg-jugar jm-ya" disabled={ocupado || nombre.trim().length < 2} data-testid="puerta-crear">Listo, a jugar</button>

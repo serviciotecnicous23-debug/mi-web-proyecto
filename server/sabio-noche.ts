@@ -19,7 +19,7 @@ import { sumarGozo } from "./gozo";
 import { avisarA } from "./ciudad-red";
 import { sumarALaCopa } from "./barrio-juntos";
 import { avisarNoche } from "./avisos-juego";
-import { POR_GRADA, PREGUNTA, amigosPosibles, filaPersona, lista, mezclar, ponerNochesEnVivo } from "./sabio";
+import { POR_GRADA, PREGUNTA, amigosPosibles, anotarSabio, filaPersona, lista, mezclar, ponerNochesEnVivo } from "./sabio";
 import { marcarMirando, publicoDe } from "./sabio-publico";
 import { caminoDe, type Camino } from "@shared/caminos";
 import { esNivelBot, nombreDeBot, type NivelBot } from "@shared/mesa";
@@ -355,6 +355,9 @@ async function terminarNoche(n: Fila, js: JugadorNoche[], ahora: number): Promis
       j.gozo = gozo;
       j.tope = fila.gozo_hoy + gozo >= GOZO_SABIO_DIA;
     });
+    // los puntos del juego: el podio gana; con compañeros de la computadora, como el nivel fácil
+    const bien = lista<RondaNoche>(n.historial).map((r) => !!r.resp[String(f.u)]?.o && r.resp[String(f.u)].o === PREGUNTA.get(r.q)?.correcta);
+    await anotarSabio(f.u, bien, { gano: f.puesto === 1 ? 1 : f.puesto <= 3 ? 0.5 : 0, noches: 1 }, practica ? "facil" : null);
     // la copa de los barrios: jugar la noche suma, y el podio un poco más (con compañeros de la computadora, no)
     if (practica) continue;
     await sumarALaCopa(f.t, "noche");

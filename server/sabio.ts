@@ -25,6 +25,9 @@ import {
   type PartidaVista, type PremioSabio, type Relacion, type RespuestaSabio, type SabioEstado, type TablaDe, type TablaVista, type UltimaRespuesta,
 } from "@shared/sabio";
 import { anotarCamino } from "./camino-dia";
+import { anotarAvance } from "./juego-avance";
+import type { NivelBot } from "@shared/mesa";
+import type { Hechos } from "@shared/mesa/avance";
 import type { NocheEnVivo } from "@shared/sabio-noche";
 
 export const SABIO_SQL = `
@@ -257,6 +260,17 @@ type ConsejoGuardado = ConsejoAmigo & { t?: number; u?: number };
 const llamadaDe = (p: FilaPartida): Llamada | null => (p.llamada && typeof p.llamada === "object" ? (p.llamada as Llamada) : null);
 const consejoDe = (p: FilaPartida): ConsejoGuardado | null => (p.amigo && typeof p.amigo === "object" ? (p.amigo as ConsejoGuardado) : null);
 const LETRAS = ["A", "B", "C", "D"];
+
+/**
+ * Los puntos del juego (shared/sabio-columnas.ts): lo que dejó el atril, un duelo o una noche cuenta para su clasificación, sus
+ * misiones y sus medallas. `bien`: cada respuesta, en orden. Si esto falla, la partida no se pierde.
+ */
+export async function anotarSabio(u: number | null | undefined, bien: boolean[], h: Hechos, nivel: NivelBot | null) {
+  if (!u) return;
+  let racha = 0, va = 0;
+  for (const si of bien) racha = Math.max(racha, (va = si ? va + 1 : 0));
+  await anotarAvance(u, "sabio", { ...h, aciertos: bien.filter(Boolean).length, racha }, nivel).catch((err) => console.error("[sabio] avance", err));
+}
 
 export async function filaPersona(titular: number): Promise<FilaSabioPersona> {
   await pool.query(`INSERT INTO game_sabio (character_id) VALUES ($1) ON CONFLICT (character_id) DO NOTHING`, [titular]);
@@ -863,6 +877,7 @@ export function registerSabioRoutes(app: Express) {
     // la copa de los barrios: cada grada con que se queda suma para su barrio
     if (grada) await sumarALaCopa(pr.ch.id, "grada", grada);
     if (gano) await evento(pr.ch.user_id, `sabio:${p.id}`, "subió las quince gradas de «¿Quién es sabio?» en la casa de la sabiduría");
+    if (p.grada) await anotarSabio(pr.ch.user_id, Array<boolean>(p.grada).fill(true), { gano: p.grada >= 10 ? 1 : p.grada >= 5 ? 0.5 : 0, grada: p.grada }, "dificil");
     const despues = tituloDe(nueva);
     const { rows: g } = await pool.query(`SELECT gozo FROM game_characters WHERE id = $1`, [pr.titular]);
     return {

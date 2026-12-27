@@ -28,6 +28,12 @@ publicar los videos sin pagar a quien gana menos de 10 millones de dólares al a
 Los clips se bajan de a dos y solo cuando hacen falta; con «menos movimiento», ahorro de datos o una conexión lenta queda la
 pintura con un acercamiento suave. Etán es siempre el mismo: turbante y manto azules, barba oscura, sin collar.
 
+Desde el 27-dic-2026 es un juego propio (`docs/quien-es-sabio.md`) y la carpeta trae también:
+- `sg-<sabio>` (`.webp` y `.mp4`): José, Bezaleel, Débora, Hemán, Daniel, Lucas, Priscila, la reina de Sabá y Etán, que se mueven
+  mientras hablan. Sus retratos y caras están en `retratos/`, como los demás narradores.
+- `im-<implemento>`: los ocho implementos. `md-<sabio>`: el medallón de cada columna de la casa.
+- `f-casa-alto` y `f-casa-ancho`: la noche que se ve alrededor de la casa en 3D.
+
 ## La gente del juego en 3D, sacada de las pinturas
 Desde el 26-dic-2026 (cuarta entrega) las personas de «El aprendiz del templo» y de Jerusalén en línea ya no se arman con
 código: cada una sale de su pintura. Están en `client/public/arte-juegos/v1/gente/`, tres archivos por persona:

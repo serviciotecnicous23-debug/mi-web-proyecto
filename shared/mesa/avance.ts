@@ -13,7 +13,7 @@ export type Hechos = Record<string, number>;
 export type DefHecho = { t: string; uno?: string; tipo?: "suma" | "mayor" | "menor" };
 export type Meta = [hecho: string, n: number];
 export type Logro = { id: string; nombre: string; metas: [number, number, number] };
-export type Capitulo = { titulo: string; quien: string; texto: string; ref: string; nivel: NivelBot; rivales?: number; opciones?: Record<string, string>; metas: [Meta, Meta] };
+export type Capitulo = { titulo: string; quien: string; texto: string; ref: string; nivel: NivelBot; rivales?: number; opciones?: Record<string, string>; metas: [Meta, Meta]; /** Los capítulos que hay que ganar antes (si no se dice: el anterior). */ pide?: number[] };
 export type Historia = { titulo: string; texto: string; capitulos: Capitulo[] };
 export type Camino = { historia?: Historia; rangos: [string, string, string, string, string]; hechos: Record<string, DefHecho>; misiones: Meta[]; logros: Logro[] };
 
@@ -105,8 +105,8 @@ export function esDelCapitulo(c: Camino, k: unknown, p: { nivel: NivelBot; silla
   return !!cap && cap.nivel === p.nivel && p.sillas === (cap.rivales ?? 1) + 1 && Object.entries(cap.opciones ?? {}).every(([x, v]) => p.opciones[x] === v);
 }
 
-/** ¿Está abierto ese capítulo? (el primero siempre; los demás, al ganar el de antes) */
-export const abierto = (a: Pick<Avance, "historia">, k: number) => k === 0 || !!(a.historia[k - 1] & 1);
+/** ¿Está abierto ese capítulo? (el primero siempre; los demás, al ganar el de antes o los que pida) */
+export const abierto = (a: Pick<Avance, "historia">, k: number, c?: Camino) => (c?.historia?.capitulos[k]?.pide ?? (k ? [k - 1] : [])).every((x) => !!((a.historia[x] ?? 0) & 1));
 
 /**
  * Suma una partida. `h` trae `gano` (1 ganó, 0.5 empató, 0 perdió) y los hechos del juego; `nivel` null: fue en línea, entre
@@ -143,7 +143,7 @@ export function sumar(juego: string, c: Camino, antes: Avance | null, h: Hechos,
     g.puntos += PUNTOS_TODAS;
   }
   const cap = o.capitulo ?? null, k = cap !== null ? c.historia?.capitulos[cap] : undefined;
-  if (cap !== null && k && abierto(a, cap)) {
+  if (cap !== null && k && abierto(a, cap, c)) {
     const bits = gano === 1 || (gano && k.nivel === "dificil" && juego === "tres-en-raya") ? 1 | (cumple(c, k.metas[0], x[k.metas[0][0]]) ? 2 : 0) | (cumple(c, k.metas[1], x[k.metas[1][0]]) ? 4 : 0) : 0;
     const tenia = a.historia[cap] ?? 0;
     while (a.historia.length <= cap) a.historia.push(0);

@@ -74,7 +74,7 @@
 
 .sb-cabeza { isolation: isolate; position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(9px + var(--tpl-st, 0px)) calc(11px + var(--tpl-sr, 0px)) 0 calc(12px + var(--tpl-sl, 0px)); pointer-events: none; }
 .sb-cabeza > * { pointer-events: auto; }
-.sb-cabeza::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(#141039 62%, rgba(20, 16, 57, 0)); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.sb-cabeza::before { content: ""; position: absolute; inset: 0 0 -18px; z-index: -1; background: linear-gradient(#141039 84%, rgba(20, 16, 57, 0)); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
 .sb[data-bajo] .sb-cabeza::before { opacity: 1; }
 .sb-ico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 99px; background: rgba(13, 10, 41, 0.62); color: #fff3dc; backdrop-filter: blur(6px); }
 .sb-ico svg { width: 20px; height: 20px; }

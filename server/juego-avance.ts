@@ -1,8 +1,8 @@
 /**
  * Los puntos, las misiones, los logros y la historia de cada juego (shared/mesa/avance.ts y caminos.ts), por cuenta, y las tablas
- * de clasificación. El servidor saca los hechos él mismo: contra la computadora repite la partida entera (`rejuega`), y en línea
- * los anota la sala jugada por jugada (`anotarAvance`, desde server/juegos-grupo.ts). Son solo de los juegos: no dan gozo, copas
- * ni nota.
+ * de clasificación. El servidor saca los hechos él mismo: contra la computadora repite la partida entera (`rejuega`), en línea
+ * los anota la sala jugada por jugada (`anotarAvance`, desde server/juegos-grupo.ts), y en la historia de «¿Quién es sabio?» los
+ * lleva mientras se juega (`cobrar`, con un sello). Son solo de los juegos: no dan gozo, copas ni nota.
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
@@ -13,6 +13,7 @@ import { CAMINOS } from "@shared/mesa/caminos";
 import { leePartida, rejuega } from "@shared/mesa/hechos";
 import { publicName } from "./games";
 import { diaClave } from "./jerusalen";
+import { abrirSello, type Sellado } from "./sello";
 
 export const JUEGO_AVANCE_SQL = `
 CREATE TABLE IF NOT EXISTS "juego_avance" (
@@ -66,6 +67,27 @@ export async function anotarAvance(u: number, juego: string, h: Hechos, nivel: N
   });
 }
 
+/** Suma lo que dice un sello a una cuenta. Cada sello cuenta una vez, y en una sola cuenta. */
+export async function cobrar(u: number, s: Sellado): Promise<{ avance: Avance; gana: Ganancia | null } | null> {
+  const c = CAMINOS[s.j], de = cobrados.get(s.x);
+  if (!c || (de !== undefined && de !== u)) return null;
+  cobrados.set(s.x, u);
+  if (cobrados.size > 5000) cobrados.delete(cobrados.keys().next().value!);
+  return cambia(u, s.j, (f) => {
+    if (f.huellas.includes(s.x)) return { avance: f.avance, gana: null };
+    f.huellas = [s.x, ...f.huellas].slice(0, 40);
+    const { a, g } = sumar(s.j, c, f.avance, s.h, { dia: diaClave(), nivel: s.n, capitulo: s.c });
+    f.avance = a;
+    return { avance: a, gana: g };
+  });
+}
+const cobrados = new Map<string, number>();
+/** Las estrellas de la historia de un juego, por capítulo. */
+export async function historiaDe(u: number, juego: string): Promise<number[]> {
+  const { rows } = await pool.query(`SELECT avance->'historia' AS h FROM juego_avance WHERE user_id = $1 AND juego = $2`, [u, juego]);
+  return Array.isArray(rows[0]?.h) ? rows[0].h.map(Number) : [];
+}
+
 /** La tabla de un juego (o de todos juntos): los primeros y mi lugar. `entre`: solo esas cuentas (mis amistades y yo). */
 async function tabla(juego: string, yo: number, semana: boolean, entre: number[] | null) {
   const v: unknown[] = [], p = (x: unknown) => `$${v.push(x)}`;
@@ -112,6 +134,8 @@ export function registerJuegoAvanceRoutes(app: Express) {
 
   // contra la computadora: la partida entera, para repetirla
   app.post("/api/mesa/avance/:juego/partida", limite, con(async (u, juego, req, res) => {
+    const s = abrirSello(req.body?.partida?.sello), cobro = s?.j === juego && (await cobrar(u, s));
+    if (cobro) return res.json(cobro);
     const c = CAMINOS[juego], p = leePartida(req.body?.partida), r = c && p && rejuega(juego, p);
     if (!c || !p || !r) return res.status(400).json({ message: "Esa partida no se pudo comprobar." });
     // un capítulo solo cuenta si se jugó como pide: su nivel, sus rivales y sus opciones

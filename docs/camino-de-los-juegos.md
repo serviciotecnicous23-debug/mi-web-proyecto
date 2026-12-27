@@ -12,6 +12,7 @@ En `/juegos/mesa/<juego>`: **Jugar · Historia · Misiones · Tabla** (y **Pieza
 - **Rangos**: cinco por juego, con nombre propio (0, 150, 600, 1800 y 4500 puntos).
 - **Tabla**: la semana (empieza el lunes), siempre y amistades. En `/juegos` está la de todos los juegos sumados.
 - «Basta» y «Dibuja y adivina» no llevan historia: se juegan solo entre personas.
+- «¿Quién es sabio?» usa este mismo camino (id `sabio`), con 22 capítulos que son lámparas: `docs/quien-es-sabio.md`.
 
 ## Dónde está cada cosa
 | Pieza | Archivo |

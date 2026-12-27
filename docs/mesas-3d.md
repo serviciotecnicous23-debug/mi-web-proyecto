@@ -44,7 +44,14 @@ La portada de cada juego es una foto de su propia mesa, para que por fuera se ve
 empezada, `__m3.encuadra` con la cámara baja (35°) y girada, sin botones. Se guarda a 640×640 como `mesa-<juego>.webp`. Si el juego ya
 tenía portada publicada, la nueva lleva otro nombre y se anota en `client/src/games/mesa/portadas.ts`.
 
-Se guarda con `herramientas-remodelacion/portada-foto.py`. El lugar que se ve detrás de cada mesa está en `FONDOS` (`Lienzo.tsx`).
+Se guarda con `herramientas-remodelacion/portada-foto.py`. El lugar que se ve detrás de cada mesa está en `FONDOS` (`Lienzo.tsx`);
+un nombre con «/» (`sabio/f-casa`) sale de esa carpeta de `arte-juegos/v1/`.
+
+## Escenas que no son una mesa
+La casa de la sabiduría (`client/src/games/sabio/casa3d.ts`) usa el mismo motor:
+- `Escena.alPaso`: una función que corre en cada paso mientras exista (las llamas, un juego de acción). Devuelve si hay que dibujar.
+- Un aire con `hojas: false` no pone la sombra de las hojas sobre el piso.
+- `<Lienzo espera="…">` cambia lo que se lee mientras carga.
 
 ## Las piezas de colección
 `shared/mesa/colecciones.ts` dice qué colecciones hay, en qué orden se ganan sus piezas y desde qué nivel. Solo cambian cómo se ve

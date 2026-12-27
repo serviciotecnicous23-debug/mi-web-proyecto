@@ -140,7 +140,7 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
         <Codigo />
       </section>
 
-      {user && <Tabla juego="todos" titulo="Clasificación de los juegos de mesa" />}
+      {user && <Tabla juego="todos" titulo="Clasificación de los juegos" />}
       {data && <ComunidadJuegos data={data} aplaudir={aplaudir} />}
 
       <ul className="jg-notas">
