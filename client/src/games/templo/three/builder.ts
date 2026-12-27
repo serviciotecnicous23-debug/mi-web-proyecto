@@ -486,6 +486,9 @@ uniform float uTiempo;
 uniform float uPunto;
 uniform vec4 uCapas[${CAPAS.length}];
 uniform sampler2DArray uPinturas;
+uniform float uMojado;
+uniform vec3 uCieloMojado;
+float gMoja = 0.0;
 float gBrillo = 0.0;
 float gCerrado = 10.0;
 float dHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -562,6 +565,17 @@ if (dProp.x > 0.0) {
   normal = normalize(abs(dDet) * normal - dGrad * dProp.x);
 }
 #endif
+#ifndef DETALLE_METAL
+if (uMojado > 0.0) {
+  // la lluvia: lo que mira al cielo se oscurece y, en lo hondo de la piedra, queda un charco liso que refleja las nubes
+  vec3 dArriba = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+  float dPlano = smoothstep(0.55, 0.96, dot(normal, dArriba));
+  float dCharco = smoothstep(0.52, 0.72, dRuido(vec3(vMundo.xz * 0.55, 3.7)) + (0.5 - dH) * 0.5);
+  gMoja = uMojado * dPlano * (0.3 + 0.7 * dCharco);
+  diffuseColor.rgb *= 1.0 - uMojado * (0.14 + 0.26 * dPlano);
+  normal = normalize(mix(normal, dArriba, 0.75 * dCharco * gMoja));
+}
+#endif
 // el agua acostada (la superficie de un pozo, una fuente o un estanque): ondas que se mueven y le cambian la normal
 float dAguaN = dAgua * step(0.85, dot(normal, normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0))));
 #ifndef DETALLE_BAJO
@@ -584,6 +598,9 @@ void RE_Direct_Pintado(const in IncidentLight directLight, const in vec3 geometr
 #define RE_Direct RE_Direct_Pintado
 `;
 
+/** Lo mojado que está todo (0 seco, 1 lloviendo) y el color de las nubes que se reflejan en los charcos. Lo pone la ciudad. */
+export const mojadoMateriales = { uMojado: { value: 0 }, uCieloMojado: { value: new THREE.Color() } };
+
 /**
  * El brillo del agua (docs/guia-visual.md, sección 7): el cielo que se refleja, más fuerte a ras del agua, y el destello
  * del sol en las ondas. Solo en el agua acostada que reconoce DETALLE_COLOR. Y el del metal: arriba refleja el cielo, a la
@@ -598,6 +615,10 @@ const DETALLE_AGUA = `
 }
 #else
 outgoingLight += reflectedLight.directSpecular;
+if (gMoja > 0.0) {
+  float dRas = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+  outgoingLight = mix(outgoingLight, uCieloMojado, (0.1 + 0.9 * dRas * dRas) * gMoja);
+}
 #endif
 #if NUM_DIR_LIGHTS > 0
 if (dAguaN > 0.0) {
@@ -619,6 +640,8 @@ function conDetalle<M extends THREE.MeshLambertMaterial | THREE.MeshPhongMateria
     shader.uniforms.uPinturas = pinturasMateriales.uPinturas;
     shader.uniforms.uCapas = pinturasMateriales.uCapas;
     shader.uniforms.uPunto = pinturasMateriales.uPunto;
+    shader.uniforms.uMojado = mojadoMateriales.uMojado;
+    shader.uniforms.uCieloMojado = mojadoMateriales.uCieloMojado;
     if (metal) shader.defines = { ...(shader.defines ?? {}), DETALLE_METAL: "" };
     if (detalle !== "medio") shader.defines = { ...(shader.defines ?? {}), [detalle === "bajo" ? "DETALLE_BAJO" : "DETALLE_ALTO"]: "" };
     shader.vertexShader = shader.vertexShader

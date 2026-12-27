@@ -12,8 +12,13 @@ export class Lluvia {
   readonly group = new THREE.Group();
   /** 0 sin lluvia, 1 lloviendo (sube y baja despacio). */
   intensidad = 0;
+  /** Lo mojado que está el suelo: sube con la lluvia y tarda más en secarse. */
+  mojado = 0;
   private activa = false;
   private gotas: THREE.LineSegments;
+  /** Los anillos de las gotas al caer en las losas: su lugar y cuánto llevan. */
+  private anillos: THREE.Points;
+  private edad: Float32Array;
   private pos: Float32Array;
   private vel: Float32Array;
   private n: number;
@@ -28,10 +33,22 @@ export class Lluvia {
     for (let i = 0; i < this.n; i++) this.colocar(i, 0, 0, Math.random() * ALTO);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
-    this.mat = new THREE.LineBasicMaterial({ color: "#b9cde6", transparent: true, opacity: 0, depthWrite: false });
+    this.mat = new THREE.LineBasicMaterial({ color: "#dfe9f7", transparent: true, opacity: 0, depthWrite: false });
     this.gotas = new THREE.LineSegments(geo, this.mat);
     this.gotas.frustumCulled = false;
     this.group.add(this.gotas);
+    const k = coarse ? 90 : 180;
+    this.edad = new Float32Array(k).map(() => Math.random());
+    const ga = new THREE.BufferGeometry();
+    ga.setAttribute("position", new THREE.BufferAttribute(new Float32Array(k * 3).fill(suelo - 50), 3));
+    ga.setAttribute("aEdad", new THREE.BufferAttribute(this.edad, 1));
+    this.anillos = new THREE.Points(ga, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uFuerza: { value: 0 }, uAlto: { value: 800 } },
+      vertexShader: "attribute float aEdad; uniform float uAlto; varying float vEdad; void main() { vEdad = aEdad; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = (0.05 + 0.2 * aEdad) * projectionMatrix[1][1] * uAlto * 0.5 / max(0.5, -p.z); }",
+      fragmentShader: "uniform float uFuerza; varying float vEdad; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; q.y *= 1.35; float d = length(q); float a = smoothstep(0.62, 0.8, d) * smoothstep(1.0, 0.85, d) + smoothstep(0.3, 0.0, d) * step(vEdad, 0.25); gl_FragColor = vec4(0.9, 0.95, 1.0, a * (1.0 - vEdad) * 0.6 * uFuerza); }",
+    }));
+    this.anillos.frustumCulled = false;
+    this.group.add(this.anillos);
     this.group.visible = false;
   }
 
@@ -58,9 +75,11 @@ export class Lluvia {
   update(dt: number, cx: number, cz: number) {
     const meta = this.activa ? 1 : 0;
     this.intensidad += Math.sign(meta - this.intensidad) * Math.min(Math.abs(meta - this.intensidad), dt * 0.35);
+    this.mojado = Math.max(this.intensidad, this.mojado - dt * 0.03);
     this.group.visible = this.intensidad > 0.01;
     if (!this.group.visible) return;
-    this.mat.opacity = 0.5 * this.intensidad;
+    this.mat.opacity = 0.42 * this.intensidad;
+    this.mover(dt, cx, cz);
     // solo cae una parte de las gotas cuando empieza o termina de llover
     const activas = Math.floor(this.n * this.intensidad);
     for (let i = 0; i < this.n; i++) {
@@ -80,9 +99,31 @@ export class Lluvia {
     (this.gotas.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
   }
 
+  /** Los anillos crecen y se apagan; el que termina vuelve a salir en otro lugar, cerca de la cámara. */
+  private mover(dt: number, cx: number, cz: number) {
+    const p = this.anillos.geometry.getAttribute("position") as THREE.BufferAttribute;
+    for (let i = 0; i < this.edad.length; i++) {
+      this.edad[i] += dt * 2.6;
+      if (this.edad[i] < 1) continue;
+      this.edad[i] = Math.random() * 0.2;
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 13;
+      p.setXYZ(i, cx + Math.cos(a) * r, this.suelo + 0.05, cz + Math.sin(a) * r);
+    }
+    p.needsUpdate = true;
+    this.anillos.geometry.getAttribute("aEdad").needsUpdate = true;
+    (this.anillos.material as THREE.ShaderMaterial).uniforms.uFuerza.value = this.intensidad;
+  }
+
+  /** El alto de la imagen, en puntos (para el tamaño de los anillos). */
+  setAlto(alto: number) {
+    (this.anillos.material as THREE.ShaderMaterial).uniforms.uAlto.value = alto;
+  }
+
   dispose() {
     this.gotas.geometry.dispose();
     this.mat.dispose();
+    this.anillos.geometry.dispose();
+    (this.anillos.material as THREE.ShaderMaterial).dispose();
   }
 }
 

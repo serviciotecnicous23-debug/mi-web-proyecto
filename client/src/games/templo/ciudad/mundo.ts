@@ -6,7 +6,8 @@
  * letreros y sonido). El servidor no simula nada: solo da la casa y el resumen del barrio.
  * Todos viven el mismo día y la misma hora (el reloj común) y las mismas fiestas.
  */
-import { avanzarMateriales } from "../three/builder";
+import { avanzarMateriales, mojadoMateriales } from "../three/builder";
+import { luzDeLaHora, nublar } from "../three/luces";
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
@@ -334,7 +335,6 @@ export class CiudadWorld {
   private camDist = 21;
   private camTh = 0.36;
   private camPh = 0.98;
-  private skyTmp = { a: new THREE.Color(), b: new THREE.Color(), c: new THREE.Color() };
 
   // entrada (toques, ratón y teclado: motor/entrada.ts) y el camino al punto tocado
   private entrada!: Entrada;
@@ -1515,7 +1515,11 @@ export class CiudadWorld {
   private dibujar() {
     const yo = this.player.rig;
     ponerHueco(this.camera, this.renderer, yo.x, yo.y, yo.z, this.abierto);
+    // cuando llueve se mojan las calles (y se secan un rato después); los otros lugares no
+    mojadoMateriales.uMojado.value = this.lluvia.mojado;
+    mojadoMateriales.uCieloMojado.value.copy(this.vis.skyUniforms.horizon.value).multiplyScalar(0.95);
     (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    mojadoMateriales.uMojado.value = 0;
     quitarHueco();
   }
 
@@ -1559,6 +1563,7 @@ export class CiudadWorld {
     this.h = Math.max(1, Math.round(r.height));
     this.renderer.setSize(this.w, this.h, false);
     this.vista?.setSize(this.w, this.h);
+    this.lluvia?.setAlto(this.h * this.ratio);
     this.camera.aspect = this.w / this.h;
     this.camera.fov = this.camera.aspect < 0.85 ? 52 : this.camera.aspect < 1.2 ? 46 : 40;
     this.camera.updateProjectionMatrix();
@@ -2906,47 +2911,16 @@ export class CiudadWorld {
   }
 
   private updateSky() {
-    const t = this.reloj().hora;
-    const u = this.vis.skyUniforms;
-    const e = t >= 0.22 && t <= 0.78 ? Math.sin((Math.PI * (t - 0.22)) / 0.56) : -Math.min(1, Math.min(Math.abs(t - 0.22), Math.abs(t - 0.78), t + 0.22, 1.22 - t) * 4);
-    const day = THREE.MathUtils.smoothstep(e, -0.08, 0.28);
-    const warm = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.45);
-    const az = Math.PI * Math.min(1, Math.max(0, (t - 0.22) / 0.56));
-    const sunDir = new THREE.Vector3(Math.cos(az), Math.max(0.12, Math.sin(az) * 0.95), 0.42).normalize();
-    const moonDir = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
-    const dir = day > 0.15 ? sunDir : moonDir;
-    u.sunDir.value.copy(sunDir);
-    const { a, b, c } = this.skyTmp;
-    // el cielo y la luz de la hora dorada (docs/guia-visual.md, sección 2): el sol tibio y las sombras, de lavanda
-    a.set("#0d1534").lerp(b.set("#86aede"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#e08a5c"), warm * 0.35 * day);
-    u.top.value.copy(a);
-    a.set("#26304f").lerp(b.set("#f8d9b8"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#ffb26b"), warm * 0.55 * day);
-    u.horizon.value.copy(a);
-    u.night.value = 1 - day;
-    (this.scene.fog as THREE.Fog).color.copy(a);
-    (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
-    this.sun.color.set("#ffe0b8").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
-    // de noche la luna alumbra un poco más (que se vea por dónde se camina) y las antorchas ponen lo cálido
-    this.sun.intensity = 1.05 + 1.85 * day;
-    this.hemi.color.set("#4d5f94").lerp(b.set("#ebe0ea"), day);
-    this.hemi.groundColor.set("#3a3226").lerp(b.set("#cfa482"), day);
-    this.hemi.intensity = 1.45 + 1.05 * day;
-    // cuando llueve, el cielo se nubla y el sol baja (shared/anio.ts dice qué días llueve)
-    const ll = this.lluvia?.intensidad ?? 0;
-    if (ll > 0) {
-      this.sun.intensity *= 1 - 0.45 * ll;
-      u.top.value.lerp(c.set("#6d7887"), 0.6 * ll * day);
-      u.horizon.value.lerp(c.set("#a3abb4"), 0.55 * ll * day);
-      (this.scene.fog as THREE.Fog).color.copy(u.horizon.value);
-    }
-    this.renderer.toneMappingExposure = 0.95 - 0.02 * day;
+    // (de noche las antorchas ponen lo cálido; cuando llueve se nubla: shared/anio.ts dice qué días)
+    const luz = { cielo: this.vis.skyUniforms, niebla: this.scene.fog as THREE.Fog, estrellas: this.vis.stars.material as THREE.PointsMaterial, sol: this.sun, ambiente: this.hemi };
+    const { dia, hacia } = luzDeLaHora(this.reloj().hora, luz, { luna: 1.05, cielo: 1.45 });
+    nublar(this.lluvia?.intensidad ?? 0, dia, luz);
+    this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
     this.sun.target.position.set(gx, P.SUELO, gz);
-    this.sun.position.set(gx + dir.x * 50, P.SUELO + dir.y * 50, gz + dir.z * 50);
+    this.sun.position.set(gx + hacia.x * 50, P.SUELO + hacia.y * 50, gz + hacia.z * 50);
     this.sun.target.updateMatrixWorld();
-    const key = `${gx},${gz},${Math.round(dir.x * 60)},${Math.round(dir.y * 60)}`;
+    const key = `${gx},${gz},${Math.round(hacia.x * 60)},${Math.round(hacia.y * 60)}`;
     if (key !== this.shadowKey) {
       this.shadowKey = key;
       this.shadowDirty = true;

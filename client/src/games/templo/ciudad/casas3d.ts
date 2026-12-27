@@ -19,7 +19,8 @@ import { Follaje } from "../three/follaje";
 import { palmTree, pisoConTono } from "../three/structures";
 import { Telas } from "../three/telas";
 import { CASA_MEDIDA } from "./plano";
-import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeCaja, normalEn, revoque, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
+import { ADOBES, PIEDRAS, TERRADOS } from "./casa-lejos";
+import { Lienzo, dadoDe, azarDe, carasDeCaja, enCara, manchasDeCaja, normalEn, revoque, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import {
   albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cargar, cesta, escaleraDeMano, fuente, horno, lamparaDePared, lena, llama, maceta, oveja,
   poner, puertaDeCedro, racimoDeUvas, saco, tapete, tapeteEnPretil, vasija, ventanaDeCasa, type Color,
@@ -53,27 +54,13 @@ export type Partes = { m: GeoBuilder; v: GeoBuilder; telas: Telas; frutos: GeoBu
 type Rect4 = [number, number, number, number];
 type V3 = [number, number, number];
 
-/** Un azar con sus atajos. */
-export function dadoDe(semilla: number) {
-  const az = azarDe(semilla);
-  return Object.assign(() => az(), {
-    entre: (a: number, b: number) => a + (b - a) * az(),
-    de: <X>(l: readonly X[]): X => l[Math.floor(az() * l.length)],
-    si: (p: number) => az() < p,
-    tono: (color: Color, q = 0.05) => new THREE.Color(color).multiplyScalar(1 + (az() - 0.5) * 2 * q),
-  });
-}
 type Dado = ReturnType<typeof dadoDe>;
 
 const tono = (color: Color, k: number) => new THREE.Color(color).multiplyScalar(k);
 
 // ---------------------------------------------------------------- los colores
-const ADOBES = ["#d2ab78", "#cba173", "#d9b789", "#cea87c", "#dcc09a"];
-const PIEDRAS = ["#cbb28e", "#c3a885", "#d0ba98", "#c6aa88"];
 const MADERAS = ["#a06d42", "#8f5e3a", "#ad7b4e", "#86603f"];
 const TELAS_TIENDA = ["#43362e", "#51402f", "#4a3b30", "#382e29"];
-/** El barro apisonado de los terrados. */
-const TERRADOS = ["#c9a878", "#c4a272", "#cfb084", "#bf9c6e"];
 /** La lana teñida de cada día: granza, ocre, índigo apagado, lino. */
 const LANAS = ["#9c5a49", "#b48a52", "#66788e", "#ddd0b4", "#87606a", "#7b8160"];
 
@@ -102,7 +89,7 @@ export function terradoDeCasa(m: GeoBuilder, w: number, d: number, y: number, ad
 }
 
 /** El remate de un muro cerrado: lajas gruesas de filos redondos que vuelan un poco. Con `hueco`, un claro para la escalera. */
-function remate(m: GeoBuilder, cx: number, cz: number, w: number, d: number, y: number, color: Color, o: { capa: "revoque" | "sillar"; largo: number; alto?: number; ancho?: number; vuelo?: number; hueco?: { lado: 1 | -1; z: number; ancho: number } }) {
+export function remate(m: GeoBuilder, cx: number, cz: number, w: number, d: number, y: number, color: Color, o: { capa: "revoque" | "sillar"; largo: number; alto?: number; ancho?: number; vuelo?: number; hueco?: { lado: 1 | -1; z: number; ancho: number } }) {
   const alto = o.alto ?? REMATE.alto, ancho = o.ancho ?? REMATE.ancho, vuelo = o.vuelo ?? REMATE.vuelo, q = ancho / 2 - vuelo;
   const x = w / 2 - q, z = d / 2 - q, op = { largo: o.largo, capa: o.capa, redondo: Math.min(0.07, alto * 0.28), desparejo: o.capa === "revoque" ? 1.7 : 1.1 };
   // el frente y el fondo van de punta a punta; los costados, entre ellos
@@ -119,7 +106,7 @@ function remate(m: GeoBuilder, cx: number, cz: number, w: number, d: number, y: 
 }
 
 /** La cara de adentro del pretil (del terrado al remate). */
-function pretilPorDentro(l: Lienzo, w: number, d: number, y0: number, y1: number, adentro: number, color: THREE.Color, capa: "revoque" | "muro", cx = 0, cz = 0) {
+export function pretilPorDentro(l: Lienzo, w: number, d: number, y0: number, y1: number, adentro: number, color: THREE.Color, capa: "revoque" | "muro", cx = 0, cz = 0) {
   const x = w / 2 - adentro, z = d / 2 - adentro, c = color.clone().multiplyScalar(0.9), b = color.clone().multiplyScalar(0.74);
   const caras: Cara[] = [
     { o: [cx - x, y0, cz - z], u: [1, 0], largo: 2 * x }, { o: [cx - x, y0, cz + z], u: [0, -1], largo: 2 * z },
@@ -171,7 +158,7 @@ function porDentro(m: GeoBuilder, v: GeoBuilder | null, r: { x0: number; x1: num
 }
 
 /** La puerta de la casa: la hoja entreabierta y adentro el cuarto con su tapete y su luz. En `x`, con la cara del muro en `z`. */
-function puertaAbierta(m: GeoBuilder, v: GeoBuilder, x: number, y: number, z: number, ancho: number, alto: number, madera: Color, o: { hondo?: number; labrada?: boolean; tapete?: boolean; abierta?: number } = {}) {
+export function puertaAbierta(m: GeoBuilder, v: GeoBuilder | null, x: number, y: number, z: number, ancho: number, alto: number, madera: Color, o: { hondo?: number; labrada?: boolean; tapete?: boolean; abierta?: number } = {}) {
   const hondo = o.hondo ?? 1.0, za = z - GRUESO;
   porDentro(m, v, { x0: x - ancho / 2 - 0.16, x1: x + ancho / 2 + 0.16, y0: y + 0.02, y1: y + alto + 0.1, z0: za - hondo, z1: za }, "#e6c79a", "#c19a68", [x + ancho * 0.32, y + alto * 0.62, za - hondo * 0.72]);
   if (o.tapete !== false) tapete(m, { x: x + 0.06, y: y + 0.022, z: za - hondo * 0.5, ry: 0.12 }, 0.72, 0.5, "alfombraA");
@@ -190,7 +177,7 @@ function puertaAbierta(m: GeoBuilder, v: GeoBuilder, x: number, y: number, z: nu
 }
 
 /** El marco de una abertura (puerta o ventana): jambas, dintel y, si es ventana, su alféizar. `v0` y `v1` de abajo arriba. */
-function marco(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number }, w: number, v0: number, v1: number, color: Color, o: { jamba: number; dintel: number; sale?: number; capa?: "sillar" | "viga" | "cedro"; alfeizar?: number; vuelo?: number; chico?: boolean }) {
+export function marco(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number }, w: number, v0: number, v1: number, color: Color, o: { jamba: number; dintel: number; sale?: number; capa?: "sillar" | "viga" | "cedro"; alfeizar?: number; vuelo?: number; chico?: boolean }) {
   const sale = o.sale ?? 0.05, capa = o.capa ?? "sillar", c = new THREE.Color(color), hondo = 0.15, r = capa === "sillar" ? 0.028 : 0.018;
   const alto = v1 - v0, vuelo = o.vuelo ?? 0.07;
   poner(m, t, (b) => {
@@ -203,7 +190,7 @@ function marco(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number 
 
 // ---------------------------------------------------------------- lo que hay en el terrado y en la puerta
 /** Lo que ya ocupa un lugar en el terrado o en el piso (los adornos, las obras): ahí no va nada más. */
-type Ocupa = Rect4[];
+export type Ocupa = Rect4[];
 const choca = (r: Rect4, o: Ocupa) => o.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
 const alrededor = (x: number, z: number, r: number): Rect4 => [x - r, z - r, x + r, z + r];
 
@@ -224,7 +211,7 @@ function lugarPara(az: Dado, en: Rect4, fw: number, fd: number, o: Ocupa): [numb
  * La vida del terrado (Josué 2:6; 1 Samuel 9:25; Hechos 10:9): el tapete con sus almohadones y la mesita, la ropa tendida, los
  * higos y el lino al sol, las macetas, la tinaja del agua y el rodillo de piedra con que se apisona el techo.
  */
-function vidaDeTerrado(p: Partes, az: Dado, en: Rect4, y: number, o: Ocupa) {
+export function vidaDeTerrado(p: Partes, az: Dado, en: Rect4, y: number, o: Ocupa) {
   const { m, telas } = p;
   const ancho = en[2] - en[0];
   if (az.si(0.7)) {
@@ -1074,33 +1061,4 @@ export function huertitoDeCasa(m: GeoBuilder, surcos: { s: "trigo" | "cebada" | 
       else m.follaje.mata("trigo", [x, 0.095, z], 0.2, alto, { n: 2, tinte: e === 4 ? (q.s === "cebada" ? "#fff0cf" : "#ffffff") : "#b9d28a" });
     }
   });
-}
-
-// ---------------------------------------------------------------- las casas de lejos
-/**
- * Una casa de lejos (los barrios donde no estás y las del resto de la ciudad): el mismo muro pintado, el mismo remate y sus
- * puertas y ventanas oscuras, con muy pocos triángulos. `frente`: hacia dónde da la puerta (1 a +z, -1 a -z).
- */
-export function casaDeLejos(m: GeoBuilder, t: { x: number; y: number; z: number }, w: number, d: number, h: number, o: { piedra: boolean; semilla: number; frente?: 1 | -1; alta?: boolean; puertaX?: number }) {
-  const az = dadoDe(o.semilla), color = az.tono(az.de(o.piedra ? PIEDRAS : ADOBES), 0.04), capa = o.piedra ? "muro" : "revoque", f = o.frente ?? 1;
-  const cuerpo = (x: number, y: number, z: number, a: number, b: number, c: number, q: number) => {
-    m.con(capa).box(a, c, b, color, { x, y: y + c / 2, z });
-    const r = tono(color, 1.06), rc = o.piedra ? "sillar" : "revoque";
-    for (const s of [-1, 1]) {
-      m.con(rc).box(a + 0.18, q, 0.34, r, { x, y: y + c + q / 2 - 0.02, z: z + s * (b / 2 - 0.08) });
-      m.box(0.34, q, b - 0.5, r, { x: x + s * (a / 2 - 0.08), y: y + c + q / 2 - 0.02, z });
-    }
-  };
-  cuerpo(t.x, t.y, t.z, w, d, h, 0.28);
-  m.con("terrado").box(w - 0.3, 0.02, d - 0.3, az.de(TERRADOS), { x: t.x, y: t.y + h + 0.03, z: t.z });
-  if (o.alta) cuerpo(t.x - 0.6 * f, t.y + h, t.z - 0.7 * f, 1.8, 1.9, 1.62, 0.18);
-  // las aberturas: la puerta y la ventana del frente, y una en cada costado
-  const px = t.x + (o.puertaX ?? -w * 0.18) * f;
-  m.con("cedro").box(0.72, 1.5, 0.05, "#5b402a", { x: px, y: t.y + 0.75, z: t.z + f * (d / 2 + 0.01) });
-  m.con("liso");
-  m.box(0.45, 0.42, 0.05, "#33271c", { x: t.x + w * 0.26 * f, y: t.y + h * 0.62, z: t.z + f * (d / 2 + 0.01) });
-  for (const s of [-1, 1]) m.box(0.05, 0.36, 0.34, "#33271c", { x: t.x + s * (w / 2 + 0.01), y: t.y + h * 0.66, z: t.z + 0.4 });
-  m.con(null);
-  // y algo de vida arriba: un tapete en el remate o una mata
-  if (az.si(0.35)) m.con("lana").box(0.05, 0.62, 0.8, az.de(["#a8503f", "#c08a45", "#5f7391"]), { x: t.x + w / 2 + 0.11, y: t.y + h, z: t.z + az.entre(-0.4, 0.4) }).con(null);
 }

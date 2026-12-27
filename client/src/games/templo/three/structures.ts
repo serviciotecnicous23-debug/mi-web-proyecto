@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
+import { casaDeLejos } from "../ciudad/casa-lejos";
 import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
@@ -101,7 +102,8 @@ export function tiles(
   const pos: number[] = [], nor: number[] = [], col: number[] = [], mat: number[] = [];
   const c = new THREE.Color();
   // la pintura de cada losa: otro pedazo de la misma piedra, a lo largo o a lo ancho (depende solo de su lugar)
-  const materiales = palette.map((q) => capa ?? capaDeColor(q));
+  // las losas son de piedra labrada (o de oro, en la casa): nunca de tierra ni de revoque, aunque el color se le parezca
+  const materiales = palette.map((q): Capa => capa ?? (capaDeColor(q) === "metal" ? "metal" : "sillar"));
   let pinta = { num: 0, mu: 1, mv: 1, du: 0, dv: 0, girada: false };
   const alto = y + 0.01, bajo = y - 0.016;
   const bisel = Math.min(0.055, size * 0.05);
@@ -175,11 +177,11 @@ export function tiles(
 /**
  * Un piso liso (la tierra apisonada, el yeso del terrado) con su tono: la cara de arriba en cuadritos de `paso`, con
  * manchas suaves (la tierra pisada nunca es pareja) y la sombra junto a los muros que da `tono(x, z)`. El color puede
- * cambiar de un punto a otro (el campo que pasa al camino, en el huerto).
+ * cambiar de un punto a otro (el campo que pasa al camino, en el huerto). Con `solo`, van nada más los cuadritos que diga.
  */
 export function pisoConTono(
   minX: number, minZ: number, maxX: number, maxZ: number, color: string | ((x: number, z: number) => THREE.Color), y: number, paso: number,
-  tono?: (x: number, z: number) => number,
+  tono?: (x: number, z: number) => number, solo?: (x: number, z: number) => boolean,
 ) {
   const nx = Math.max(1, Math.round((maxX - minX) / paso)), nz = Math.max(1, Math.round((maxZ - minZ) / paso));
   const sx = (maxX - minX) / nx, sz = (maxZ - minZ) / nz;
@@ -190,6 +192,7 @@ export function pisoConTono(
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const x0 = minX + i * sx, x1 = x0 + sx, z0 = minZ + j * sz, z1 = z0 + sz;
+      if (solo && !solo((x0 + x1) / 2, (z0 + z1) / 2)) continue;
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) {
         pos.push(x, y, z);
         nor.push(0, 1, 0);
@@ -351,7 +354,7 @@ function buildTerrain(root: THREE.Group) {
   const p = geo.attributes.position;
   const col = new Float32Array(p.count * 3);
   const c = new THREE.Color();
-  const dry = new THREE.Color("#bba774"), grass = new THREE.Color("#7f8f4a"), olive = new THREE.Color("#6b7d45"), rock = new THREE.Color("#a89678");
+  const dry = new THREE.Color("#c0a783"), grass = new THREE.Color("#7f8f4a"), olive = new THREE.Color("#6b7d45"), rock = new THREE.Color("#a89678");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i);
     const h = groundHeight(x, z);
@@ -386,17 +389,13 @@ function buildTerrain(root: THREE.Group) {
 
   // la ciudad: casas de techo plano en las laderas
   const city = new GeoBuilder();
-  const housePal = ["#dcc9a2", "#d2bd95", "#e4d6b6", "#c7b08a", "#d9c09a"];
-  const placeHouse = (x: number, z: number) => {
+  const placeHouse = (x: number, z: number, i: number) => {
     const w = rr(2.2, 4.4), d = rr(2.2, 4.2), h = rr(2.2, 3.8);
-    const gy = groundHeight(x, z);
-    const col = pick(housePal);
-    city.box(w, h, d, vary(col, 0.05), { x, y: gy + h / 2 - 0.3, z });
-    city.box(w + 0.1, 0.2, 0.12, vary(col, 0.08), { x, y: gy + h - 0.2, z: z - d / 2 });
-    city.box(w + 0.1, 0.2, 0.12, vary(col, 0.08), { x, y: gy + h - 0.2, z: z + d / 2 });
-    city.box(0.5, 1.0, 0.04, "#4a3826", { x: x + rr(-w / 4, w / 4), y: gy + 0.2, z: z + d / 2 + 0.02 });
-    if (rnd() < 0.7) city.box(0.32, 0.32, 0.04, "#3b2e22", { x: x + rr(-w / 3, w / 3), y: gy + h * 0.65, z: z + d / 2 + 0.02 });
-    if (rnd() < 0.35) city.box(rr(0.9, 1.6), 0.08, rr(0.9, 1.6), pick(["#8f3b2f", "#c99a3b", "#5d7a3a"]), { x: x + rr(-w / 4, w / 4), y: gy + h - 0.05, z: z + rr(-d / 4, d / 4) }); // toldo o tela secándose
+    // (el azar compartido avanza como siempre: así lo que se arma después queda en su lugar)
+    for (let k = 0; k < 5; k++) rnd();
+    if (rnd() < 0.7) rnd();
+    if (rnd() < 0.35) for (let k = 0; k < 5; k++) rnd();
+    casaDeLejos(city, { x, y: groundHeight(x, z) - 0.3, z }, w, d, h, { piedra: i % 3 === 0, semilla: 9100 + i, puertaX: ((i % 7) / 7 - 0.4) * w * 0.5 });
   };
   for (let i = 0; i < 170; i++) {
     const side = rnd();
@@ -411,9 +410,9 @@ function buildTerrain(root: THREE.Group) {
       x = -rr(24, 70);
       z = rr(-18, 18);
     }
-    placeHouse(x, z);
+    placeHouse(x, z, i);
   }
-  addMeshes(root, city, null, { cast: false });
+  for (const q of city.zonas(45)) addMeshes(root, q, null, { cast: false });
 
   // árboles: olivos en el monte de los Olivos y palmeras en la ciudad
   const trees = new GeoBuilder();
@@ -426,7 +425,7 @@ function buildTerrain(root: THREE.Group) {
     if (rnd() < 0.5) palmTree(trees, x, groundHeight(x, z), z, rr(0.8, 1.2));
     else oliveTree(trees, x, groundHeight(x, z), z, rr(0.8, 1.2));
   }
-  addMeshes(root, trees, null, { cast: false });
+  for (const q of trees.zonas(55)) addMeshes(root, q, null, { cast: false });
 
   // montañas lejanas
   const hills = new GeoBuilder();
@@ -513,12 +512,12 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   const m = new GeoBuilder();
   const s = new GeoBuilder();
   // pisos
-  m.raw(tiles(COURT.minX, COURT.minZ, COURT.maxX, COURT.maxZ, 1.0, [C.piedra, C.piedraClara, C.piedra, "#e8dcc0"], 0.0, 0.03, 0.08, tonoAtrios));
+  m.raw(tiles(COURT.minX, COURT.minZ, COURT.maxX, COURT.maxZ, 1.0, ["#c6b494", "#d0be9e", "#beab8b", "#c9b698"], 0.0, 0.03, 0.08, tonoAtrios));
   // la junta, con la tierra de años (más oscura que la de los muros)
   m.box(COURT.maxX - COURT.minX, 0.06, COURT.maxZ - COURT.minZ, "#a89167", { x: 0, y: -0.035, z: 0 });
-  m.raw(tiles(OUTER.minX, OUTER.minZ, OUTER.maxX, OUTER.maxZ, 1.4, ["#d8c69e", "#cfbb92", "#e0d0ac"], 0.0, 0.04, 0.08, tonoAtrios));
+  m.raw(tiles(OUTER.minX, OUTER.minZ, OUTER.maxX, OUTER.maxZ, 1.4, ["#bfa988", "#b59e7d", "#c6b191"], 0.0, 0.04, 0.08, tonoAtrios));
   m.box(OUTER.maxX - OUTER.minX, 0.06, OUTER.maxZ - OUTER.minZ, "#9d8765", { x: (OUTER.minX + OUTER.maxX) / 2, y: -0.035, z: 0 });
-  m.raw(tiles(COURT.maxX, -GATE.halfWidth, OUTER.minX, GATE.halfWidth, 0.8, [C.piedra, C.piedraClara], 0.0, 0.03, 0.06, tonoAtrios));
+  m.raw(tiles(COURT.maxX, -GATE.halfWidth, OUTER.minX, GATE.halfWidth, 0.8, ["#c6b494", "#d0be9e"], 0.0, 0.03, 0.06, tonoAtrios));
   m.box(OUTER.minX - COURT.maxX, 0.06, GATE.halfWidth * 2, "#a89167", { x: (COURT.maxX + OUTER.minX) / 2, y: -0.035, z: 0 });
 
   // muros del atrio de los sacerdotes

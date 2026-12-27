@@ -34,7 +34,7 @@ type Material = {
 /** Las capas, en el orden de la textura. La 0 es lisa. */
 export const MATERIALES = {
   liso: { m: [1, 1], relieve: 0 },
-  sillar: { m: [0.9, 0.9], relieve: 0.018, fuerza: 0.85, brillo: 0.03, cerrado: 12 },
+  sillar: { m: [0.9, 0.9], relieve: 0.011, fuerza: 0.85, brillo: 0.03, cerrado: 12 },
   campo: { m: [1.7, 1.7], relieve: 0.05, fuerza: 0.6, brillo: 0.03, cerrado: 12 },
   revoque: { m: [2.4, 2.4], relieve: 0.014, fuerza: 0.55 },
   terrado: { m: [2.1, 2.1], relieve: 0.012, fuerza: 0.5 },

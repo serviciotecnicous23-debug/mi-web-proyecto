@@ -9,8 +9,7 @@ import { sombraDeContacto } from "../three/luces";
 import { oliveTree, palmTree, pisoConTono, tiles } from "../three/structures";
 import { Telas } from "../three/telas";
 import { losasDeLaCalle, pozoDePiedra, tornoDePozo } from "./barrio3d";
-import { dadoDe } from "./casas3d";
-import { ruido2, suave } from "./muros-casa";
+import { dadoDe, suave } from "./muros-casa";
 import { albardilla, almohadon, bloque, brocal, candil, cesta, maceta, poner, saco, tapeteColgado, vasija } from "./piezas";
 import { ARBOLES, PLAZA, POZO, PUESTOS, PULPITO, SUELO } from "./plano";
 

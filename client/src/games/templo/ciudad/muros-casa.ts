@@ -26,6 +26,17 @@ export function azarDe(semilla: number): Azar {
   };
 }
 
+/** Un azar con sus atajos. */
+export function dadoDe(semilla: number) {
+  const az = azarDe(semilla);
+  return Object.assign(() => az(), {
+    entre: (a: number, b: number) => a + (b - a) * az(),
+    de: <X>(l: readonly X[]): X => l[Math.floor(az() * l.length)],
+    si: (p: number) => az() < p,
+    tono: (color: THREE.ColorRepresentation, q = 0.05) => new THREE.Color(color).multiplyScalar(1 + (az() - 0.5) * 2 * q),
+  });
+}
+
 /** Un ruido suave entre 0 y 1 que depende solo del punto (sin azar). */
 export function ruido2(x: number, y: number): number {
   const xi = Math.floor(x), yi = Math.floor(y);

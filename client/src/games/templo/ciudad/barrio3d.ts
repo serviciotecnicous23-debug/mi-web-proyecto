@@ -7,8 +7,8 @@ import * as THREE from "three";
 import { C, GeoBuilder } from "../three/builder";
 import { pisoConTono } from "../three/structures";
 import type { Telas } from "../three/telas";
-import { adorno, dadoDe } from "./casas3d";
-import { ruido2, suave } from "./muros-casa";
+import { adorno } from "./casas3d";
+import { dadoDe, ruido2, suave } from "./muros-casa";
 import {
   albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cesta, fuente, horno, lamparaDePared, lena, maceta, poner, puertaDeCedro, saco, vasija,
 } from "./piezas";
@@ -150,7 +150,7 @@ function arcoDeEntrada(m: GeoBuilder, v: GeoBuilder, x: number, za: number, zb: 
 }
 
 /** El torno de un pozo, con su soga, su cubo y su techito de tablas. `r`: de un poste al medio. */
-export function tornoDePozo(m: GeoBuilder, t: { x: number; y: number; z: number }, r: number, o: { techo?: boolean; alto?: number } = {}) {
+export function tornoDePozo(m: GeoBuilder, t: { x: number; y: number; z: number }, r: number, o: { techo?: boolean; alto?: number; cubo?: boolean } = {}) {
   const alto = o.alto ?? 1.62;
   poner(m, t, (b) => {
     for (const s of [-1, 1]) b.con("viga").cyl(0.05, 0.062, alto + 0.35, VIGA, { x: s * r, y: (alto + 0.35) / 2 }, 7);
@@ -159,15 +159,23 @@ export function tornoDePozo(m: GeoBuilder, t: { x: number; y: number; z: number 
     // la manivela, la soga y el cubo
     b.con("metal").box(0.03, 0.24, 0.03, "#6d4a2a", { x: r + 0.13, y: alto - 0.1 });
     b.con("viga").cyl(0.02, 0.02, 0.18, "#9a7449", { x: r + 0.21, y: alto - 0.2, rz: Math.PI / 2 }, 5);
-    b.con("paja").box(0.018, alto - 1.0, 0.018, "#d3c19a", { y: (alto + 1.0) / 2, z: 0.085 });
-    b.con("cedro").lathe([[0.095, 0], [0.14, 0.23], [0.125, 0.23], [0, 0.18]], "#a06d42", { y: 0.74, z: 0.085 }, 11);
-    b.con("metal").torus(0.128, 0.011, "#6d4a2a", { y: 0.9, z: 0.085, rx: Math.PI / 2 }, 3, 11);
-    b.con("metal").add(new THREE.TorusGeometry(0.13, 0.009, 3, 8, Math.PI), "#6d4a2a", { y: 0.965, z: 0.085 });
+    if (o.cubo !== false) {
+      b.con("paja").box(0.018, alto - 1.0, 0.018, "#d3c19a", { y: (alto + 1.0) / 2, z: 0.085 });
+      cuboDePozo(b, { y: 0.74, z: 0.085 });
+    }
     if (o.techo === false) return;
     const n = 4, w = (2 * r + 0.5) / n;
     for (const s of [-1, 1]) for (let k = 0; k < n; k++) b.con("cedro").box(w - 0.012, 0.035, 0.74, tono("#a06d42", 0.86 + ((k * 7 + (s > 0 ? 3 : 0)) % 5) * 0.06), { x: -r - 0.25 + (k + 0.5) * w, y: alto + 0.42, z: s * 0.31, rx: s * 0.5 });
     b.con("viga").cyl(0.036, 0.036, 2 * r + 0.62, "#7d5a3b", { y: alto + 0.61, rz: Math.PI / 2 }, 6);
-  }, { cantos: 0, clave: `torno:${r}:${alto}:${o.techo === false ? 0 : 1}` });
+  }, { cantos: 0, clave: `torno:${r}:${alto}:${o.techo === false ? 0 : 1}:${o.cubo === false ? 0 : 1}` });
+}
+
+/** El cubo del pozo: de cedro con su aro (o de bronce, el de la cisterna) y el asa. */
+export function cuboDePozo(b: GeoBuilder, t: { x?: number; y?: number; z?: number }, bronce = false) {
+  const y = t.y ?? 0, aro = bronce ? C.bronce : "#6d4a2a";
+  b.con(bronce ? "metal" : "cedro").lathe([[0.095, 0], [0.14, 0.23], [0.125, 0.23], [0, 0.18]], bronce ? C.bronce : "#a06d42", { ...t, y }, 11);
+  b.con("metal").torus(0.128, 0.011, aro, { ...t, y: y + 0.16, rx: Math.PI / 2 }, 3, 11);
+  b.con("metal").add(new THREE.TorusGeometry(0.13, 0.009, 3, 8, Math.PI), aro, { ...t, y: y + 0.225 });
 }
 
 /** Un pozo de piedra: abajo las piedras del campo, encima el borde de losas labradas, y el agua. */

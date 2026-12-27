@@ -50,7 +50,7 @@ import { Presencia } from "./motor/presencia";
 import { RED_TICK_MS } from "@shared/ciudad";
 import { CamaraCerca, entre, haciaElPiso } from "./motor/camara";
 import { Polvo } from "./ciudad/clima";
-import { apagarFuegos, ponerFuegos, ponerTecho, titila, type Fuego } from "./three/luces";
+import { apagarFuegos, luzDeLaHora, ponerFuegos, ponerTecho, titila, type Fuego } from "./three/luces";
 
 // ---------------------------------------------------------------- reglas
 const DAY = 240; // segundos de juego por día
@@ -3547,38 +3547,14 @@ export class TempleWorld {
   private presenta = 1.6;
   private camLista = false;
 
-  private skyTmp = { a: new THREE.Color(), b: new THREE.Color(), c: new THREE.Color() };
   private updateSky() {
-    const t = this.s.time;
-    const u = this.vis.skyUniforms;
-    const e = t >= 0.22 && t <= 0.78 ? Math.sin((Math.PI * (t - 0.22)) / 0.56) : -Math.min(1, Math.min(Math.abs(t - 0.22), Math.abs(t - 0.78), t + 0.22, 1.22 - t) * 4);
-    const day = THREE.MathUtils.smoothstep(e, -0.08, 0.28);
-    this.dia = day;
-    const warm = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.45);
-    const az = Math.PI * Math.min(1, Math.max(0, (t - 0.22) / 0.56));
-    const sunDir = new THREE.Vector3(Math.cos(az), Math.max(0.12, Math.sin(az) * 0.95), 0.42).normalize();
-    const moonDir = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
-    const dir = day > 0.15 ? sunDir : moonDir;
-    u.sunDir.value.copy(sunDir);
-    const { a, b, c } = this.skyTmp;
-    // cielo
-    a.set("#0d1534").lerp(b.set("#5d9bd6"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#e08a5c"), warm * 0.35 * day);
-    u.top.value.copy(a);
-    a.set("#26304f").lerp(b.set("#f1e3c2"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#ffb26b"), warm * 0.55 * day);
-    u.horizon.value.copy(a);
-    u.night.value = 1 - day;
-    (this.scene.fog as THREE.Fog).color.copy(a);
-    (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
-    // luces
-    // (la noche, con luna clara: en el teléfono se tiene que ver por dónde se camina)
-    this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#a9bcff"), 1 - day);
-    this.sun.intensity = 1.35 + 1.55 * day;
-    this.hemi.color.set("#5b6ea8").lerp(b.set("#cfe3ff"), day);
-    this.hemi.groundColor.set("#3d3a48").lerp(b.set("#b9a27a"), day);
-    this.hemi.intensity = 2.1 - 0.75 * day;
-    this.renderer.toneMappingExposure = 0.95 + 0.12 * day;
+    const { dia, hacia: dir } = luzDeLaHora(
+      this.s.time,
+      { cielo: this.vis.skyUniforms, niebla: this.scene.fog as THREE.Fog, estrellas: this.vis.stars.material as THREE.PointsMaterial, sol: this.sun, ambiente: this.hemi },
+      { luna: 1.35, cielo: 2.1 },
+    );
+    this.dia = dia;
+    this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     // la sombra sigue a la cámara (en pasos para que no tiemble)
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
     this.sun.target.position.set(gx, 0, gz);

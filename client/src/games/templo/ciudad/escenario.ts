@@ -23,7 +23,8 @@ import {
 } from "./plano";
 import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeMuro, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import { adornosDeBarrio, losasDeLaCalle, obrasDelBarrio3D, parcelaLibre, suelosDeArea } from "./barrio3d";
-import { armarCasa, casaDeLejos, huertitoDeCasa, ovejasDeCasa, terradoDeCasa, ventanaMat } from "./casas3d";
+import { casaDeLejos } from "./casa-lejos";
+import { armarCasa, huertitoDeCasa, ovejasDeCasa, terradoDeCasa, ventanaMat } from "./casas3d";
 import { buildPlaza } from "./plaza3d";
 
 export { construirAdornoSuelto } from "./casas3d";
