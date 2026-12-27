@@ -77,7 +77,7 @@ function ConEsteCorreo({ correo, alCambiar }: { correo: string; alCambiar: () =>
       <p className="ap-correo"><span>El correo de tu teléfono:</span> <b translate="no">{correo}</b></p>
       {salirse.isError && <p className="ap-mal" role="alert">{salirse.error.message}</p>}
       <div className="ap-dos">
-        <button type="button" className="ap-suave" onClick={alCambiar} data-testid="app-cambiar">Cambiar el correo</button>
+        <button type="button" className="ap-suave" onClick={alCambiar} data-testid="app-cambiar">Cambiarlo</button>
         <button type="button" className="ap-suave" disabled={salirse.isPending} data-testid="app-salirme"
           onClick={() => pedir({ titulo: "¿Ya no quieres probarla?", detalle: "Te quitamos de la lista. Puedes volver a anotarte cuando quieras.", boton: "Sí, quitarme", accion: () => salirse.mutate(null) })}>Ya no quiero</button>
       </div>

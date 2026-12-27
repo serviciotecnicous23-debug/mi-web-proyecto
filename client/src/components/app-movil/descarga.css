@@ -18,6 +18,8 @@
 .ap-franja h2{font:800 26px/1.1 var(--font-display,inherit);letter-spacing:-.02em;text-wrap:balance}
 .ap-franja p{margin:8px 0 16px;font-size:15px;line-height:1.5;color:#ffe9d9;text-wrap:pretty}
 .ap-franja .ap-boton{background:#ffffff12}
+/* en los teléfonos angostos cede la flecha: así «Descarga nuestra aplicación» cabe en un renglón */
+@media (max-width:410px){.ap-franja .ap-boton>svg{display:none}}
 .ap-franja-telefonos{display:flex;height:212px;margin-top:20px;justify-content:center;gap:14px}
 .ap-franja-telefonos>.ap-telefono{width:142px;flex-shrink:0;--ap-curva:20px;height:max-content}
 .ap-franja-telefonos>.ap-telefono:first-child{margin-top:26px}

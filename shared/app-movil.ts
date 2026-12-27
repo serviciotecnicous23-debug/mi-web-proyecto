@@ -3,7 +3,7 @@
  * de la página para que diga descarga nuestra aplicación y lo lleve directamente al enlace listo»;
  * docs/aplicacion-en-la-web.md). Aquí están sus tres estados, los enlaces de Google Play y las reglas de quién la prueba.
  *
- * Sin dependencias: lo carga el pie de todas las páginas. Lo usan también el panel (Sitio → La aplicación) y el servidor
+ * Sin dependencias: lo carga el pie de todas las páginas. Lo usan también el panel (Sitio → Aplicación) y el servidor
  * (server/app-movil.ts).
  */
 

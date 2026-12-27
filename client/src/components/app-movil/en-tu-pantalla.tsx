@@ -46,7 +46,7 @@ export function EnAndroid({ mientras }: { mientras: boolean }) {
   if (esteAparato() === "android" && DENTRO_DE_OTRA.test(navigator.userAgent)) pasos.unshift(ABRIR_AFUERA);
   return (
     <section className="ap-tarjeta" aria-labelledby="ap-android" data-testid="app-android">
-      <h2 id="ap-android">{mientras ? "¿La quieres ya?" : "Ponla en tu pantalla"}</h2>
+      <h2 id="ap-android">{mientras ? "Tenla desde hoy" : "Ponla en tu pantalla"}</h2>
       <p>{mientras ? "Pon la página en tu pantalla y ábrela como una aplicación. No ocupa espacio." : "Se abre como una aplicación, sin el navegador, y no ocupa espacio."}</p>
       {aMano ? <Pasos pasos={pasos} /> : (
         <button type="button" className={mientras ? "ap-suave mt-3" : "boton-dorado mt-4"} onClick={() => void ponerla()} data-listo={canInstall || undefined} data-testid="app-en-mi-pantalla"><SquarePlus aria-hidden="true" /> <span>Ponerla en mi pantalla</span></button>

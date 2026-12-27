@@ -4,28 +4,37 @@
 // aplicación, el mismo que queda en el teléfono: el de Google Play solo se puede usar en su insignia oficial.
 import type { ReactNode } from "react";
 import { ChevronRight, Download } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import { useTextosWeb } from "@/hooks/use-textos-web";
 import { useIdioma } from "@/idioma/contexto";
 import { enLaApp } from "@/lib/en-la-app";
-import { aparatoDe, destinoDeDescarga, type Aparato } from "@shared/app-movil";
+import { RUTA_APP, aparatoDe, destinoDeDescarga, type Aparato } from "@shared/app-movil";
 import "./descarga.css";
 
 export const EMBLEMA = "/icons/icon-192.png?v=6";
-/** Las pantallas de la aplicación, en la lengua de la página si las hay. */
+/** Las pantallas de la aplicación (client/public/app), en la lengua de la página si las hay. */
 export const pantallasEn = (idioma: string): "es" | "en" | "pt" => (idioma === "en" || idioma === "pt" ? idioma : "es");
 /** El teléfono (o la computadora) en que se está viendo la web. */
 export const esteAparato = (): Aparato => aparatoDe(navigator.userAgent, navigator.maxTouchPoints);
 
-/** Adónde lleva el botón aquí; null si no hay que ofrecerla. Quien la puso en su Android desde el navegador todavía puede bajar la de la tienda. */
-export function useDescarga(): { href: string; enLaTienda: boolean } | null {
-  const estado = useTextosWeb()?.app;
+/** ¿Ya la tiene aquí? Quien la puso en su Android desde el navegador todavía puede bajar la de la tienda. */
+export function useYaLaTiene(): boolean {
   const { isInstalled } = usePwaInstall();
+  return enLaApp() || (isInstalled && esteAparato() !== "android");
+}
+
+const DETALLE: Record<Aparato, string> = { android: "Pruébala antes que nadie", iphone: "Ponla en tu pantalla de inicio", computadora: "Gratis, para Android y iPhone" };
+
+/** Adónde lleva el botón aquí y qué dice debajo; null si no hay que ofrecerla. */
+export function useDescarga(): { href: string; detalle: string } | null {
+  const estado = useTextosWeb()?.app;
+  const yaLaTiene = useYaLaTiene();
+  const [ruta] = useLocation();
+  if (!estado || estado === "apagada" || yaLaTiene || ruta === RUTA_APP) return null;
   const aparato = esteAparato();
-  if (!estado || estado === "apagada" || enLaApp() || (isInstalled && aparato !== "android")) return null;
   const href = destinoDeDescarga(estado, aparato);
-  return { href, enLaTienda: href.startsWith("https:") };
+  return { href, detalle: href === RUTA_APP ? DETALLE[aparato] : "Gratis en Google Play" };
 }
 
 function Enlace({ href, children, ...resto }: { href: string; className: string; children: ReactNode; "data-testid": string }) {
@@ -39,30 +48,53 @@ export function BotonApp({ className = "" }: { className?: string }) {
   return (
     <Enlace href={d.href} className={`ap-boton ${className}`} data-testid="boton-app">
       <img src={EMBLEMA} width={44} height={44} alt="" loading="lazy" />
-      <span><b>Descarga nuestra aplicación</b><small>{d.enLaTienda ? "Gratis en Google Play" : "Gratis, para Android y iPhone"}</small></span>
+      <span><b>Descarga nuestra aplicación</b><small>{d.detalle}</small></span>
       <Download aria-hidden="true" />
     </Enlace>
   );
 }
 
-/** El renglón del inicio de los miembros (`suelta`: con su tarjeta) y de «Más». */
-export function FilaApp({ suelta = false }: { suelta?: boolean }) {
+/** El renglón del inicio de los miembros. */
+export function FilaApp() {
   const d = useDescarga();
   if (!d) return null;
   return (
-    <Enlace href={d.href} className={suelta ? "hy-tarjeta hy-fila" : "hy-fila"} data-testid="fila-app">
+    <Enlace href={d.href} className="hy-tarjeta hy-fila" data-testid="fila-app">
       <img src={EMBLEMA} width={42} height={42} alt="" className="ap-emblema" loading="lazy" />
-      <span><b>Descarga nuestra aplicación</b><small>La academia, la Biblia, la oración y la radio, en tu teléfono.</small></span>
+      <span><b>Descarga nuestra aplicación</b><small>{d.detalle}</small></span>
       <ChevronRight aria-hidden="true" />
     </Enlace>
   );
 }
 
-/** La franja de la portada de quien visita: dos pantallas de la aplicación y el botón. */
-export function FranjaApp() {
+/** El de «Más»: si la Administración quitó la aplicación, queda poner la página en la pantalla. */
+export function FilaAppEnMas() {
   const d = useDescarga();
+  if (useYaLaTiene()) return null;
+  return (
+    <Enlace href={d?.href ?? RUTA_APP} className="hy-fila" data-testid="fila-app">
+      <img src={EMBLEMA} width={42} height={42} alt="" className="ap-emblema" loading="lazy" />
+      <span><b>{d ? "Descarga nuestra aplicación" : "Pon la página en tu pantalla"}</b><small>{d?.detalle ?? "Se abre como una aplicación, sin el navegador."}</small></span>
+      <ChevronRight aria-hidden="true" />
+    </Enlace>
+  );
+}
+
+/** Dos pantallas de la aplicación, para adornar. */
+export function DosTelefonos({ className }: { className: string }) {
   const lengua = pantallasEn(useIdioma().idioma);
-  if (!d) return null;
+  return (
+    <div className={className} aria-hidden="true">
+      {[lengua === "es" ? "radio" : "leccion", "salon"].map((foto) => (
+        <span key={foto} className="ap-telefono"><img src={`/app/${lengua}/${foto}.webp`} width={460} height={800} alt="" loading="lazy" /></span>
+      ))}
+    </div>
+  );
+}
+
+/** La franja de la portada de quien visita. */
+export function FranjaApp() {
+  if (!useDescarga()) return null;
   return (
     <section className="ap-franja" aria-labelledby="ap-franja" data-testid="franja-app">
       <div>
@@ -70,10 +102,7 @@ export function FranjaApp() {
         <p>La academia, la Biblia, la oración y la radio en una sola aplicación. Es gratis y sin anuncios.</p>
         <BotonApp />
       </div>
-      <div className="ap-franja-telefonos" aria-hidden="true">
-        <span className="ap-telefono"><img src={`/app/${lengua}/${lengua === "es" ? "radio" : "leccion"}.webp`} width={460} height={800} alt="" loading="lazy" /></span>
-        <span className="ap-telefono"><img src={`/app/${lengua}/salon.webp`} width={460} height={800} alt="" loading="lazy" /></span>
-      </div>
+      <DosTelefonos className="ap-franja-telefonos" />
     </section>
   );
 }

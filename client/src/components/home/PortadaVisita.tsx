@@ -4,6 +4,7 @@
 // academia y el botón para registrarse. Después, qué hay aquí y quiénes somos, sin alargarse: lo demás vive en Conócenos.
 import { Link } from "wouter";
 import { ArrowRight, BookOpen, Check, Gamepad2, GraduationCap, HandHeart, Handshake, Headphones, LogIn, Radio, Smartphone, Users, Video } from "lucide-react";
+import { FranjaApp } from "@/components/app-movil/descarga";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
 import { RadioInstallActions } from "@/components/RadioInstallActions";
 import { useTexto } from "@/hooks/use-textos-web";
@@ -118,6 +119,8 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
           </ul>
         </div>
       </section>
+
+      <div className="pv-marco"><FranjaApp /></div>
 
       <section className="pv-bloque" aria-labelledby="pv-agenda">
         <div className="pv-marco pv-dos">
