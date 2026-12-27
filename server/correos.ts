@@ -15,7 +15,7 @@ import type { Express, Request, Response } from "express";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { pool } from "./db";
 import { storage } from "./storage";
-import { estadoDeLaApp } from "./app-movil";
+import { estadoDeLaApp, pruebaAbierta } from "./app-movil";
 import { APP_URL, enviarCorreo, isEmailConfigured } from "./email";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { inicioCon } from "@shared/academia-inicio";
@@ -69,8 +69,9 @@ const SEGUNDOS = (columna: string) => `EXTRACT(EPOCH FROM (${columna} AT TIME ZO
 export async function personasCon(ids?: readonly number[]): Promise<PersonaCorreo[]> {
   const params = ids ? [ids] : [];
   const de = (columna: string) => (ids ? `${columna} = ANY($1::int[])` : "true");
-  const [estadoApp, cuentas, materias, lecciones, enviados] = await Promise.all([
+  const [estadoApp, abierta, cuentas, materias, lecciones, enviados] = await Promise.all([
     estadoDeLaApp(),
+    pruebaAbierta(),
     pool.query(
       `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.country, u.avatar_url, u.role, u.email_verified, u.pendiente_revision,
               ${SEGUNDOS("u.created_at")} AS desde, a.matricula, a.estatus, EXTRACT(EPOCH FROM now() - a.ultima_at)::float8 / 86400 AS dias,
@@ -140,7 +141,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       errores: Number(r.errores),
       recordatorios: !r.baja,
       recibidos: Object.fromEntries((susCorreos.get(id) ?? []).map((x: any) => [x.plantilla, isoDe(x.cuando)])),
-      app: { estado: estadoApp, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app },
+      app: { estado: estadoApp, abierta, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app },
     };
   });
 }

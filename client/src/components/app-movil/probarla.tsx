@@ -6,16 +6,16 @@ import { Link } from "wouter";
 import { useConfirmar } from "@/components/confirmar";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl, registroUrl } from "@/lib/login-redirect";
-import { DIAS_QUE_PIDE_GOOGLE, ENLACE_PRUEBA, ENLACE_TIENDA, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, quisoDecirGmail } from "@shared/app-movil";
-import { useAnotarme, useMiPrueba } from "./api-app";
+import { DIAS_QUE_PIDE_GOOGLE, ENLACE_PRUEBA, ENLACE_TIENDA, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, quisoDecirGmail, yaPuedeInstalarla, type MiPrueba } from "@shared/app-movil";
+import { useAnotarme, useMiPrueba, vieneAInstalar } from "./api-app";
 import { Pasos } from "./pasos";
 
 export function Probarla() {
   const { user, isLoading } = useAuth();
   const mia = useMiPrueba(!!user);
   if (isLoading || (user && mia.isLoading)) return <div className="ap-hueco" aria-hidden="true" />;
-  if (user && mia.data?.agregada) return <YaPuedes correo={mia.data.correo!} />;
-  if (user && mia.data?.correo) return <EnLaLista correo={mia.data.correo} />;
+  if (user && mia.data?.correo) return yaPuedeInstalarla(mia.data) ? <YaPuedes correo={mia.data.correo} /> : <EnLaLista correo={mia.data.correo} abierta={mia.data.abierta} />;
+  if (vieneAInstalar()) return <YaPuedes />;
   return (
     <section className="ap-tarjeta" aria-labelledby="ap-probar" data-testid="app-probar">
       <p className="ap-sello"><Sparkles aria-hidden="true" /> <span>Para teléfonos Android</span></p>
@@ -56,14 +56,14 @@ function Anotarse({ sugerido, alTerminar }: { sugerido: string; alTerminar?: () 
   );
 }
 
-/** Ya se anotó: falta que la Administración la agregue en Google Play. */
-function EnLaLista({ correo }: { correo: string }) {
+/** Ya se anotó: falta que Google apruebe la prueba o que la Administración la agregue en Google Play. */
+function EnLaLista({ correo, abierta }: { correo: string; abierta: MiPrueba["abierta"] }) {
   const [cambiando, setCambiando] = useState(false);
   return (
     <section className="ap-tarjeta" aria-labelledby="ap-lista" data-testid="app-en-la-lista">
       <p className="ap-sello" data-bien=""><MailCheck aria-hidden="true" /> <span>Ya estás en la lista</span></p>
       <h2 id="ap-lista">¡Gracias por ayudarnos!</h2>
-      <p>Te escribimos en cuanto puedas instalarla.</p>
+      {abierta ? <p>Te escribimos en cuanto puedas instalarla.</p> : <p>Google está revisando la aplicación. Puede tardar hasta una semana. Te escribimos en cuanto puedas instalarla: no tienes que hacer nada más.</p>}
       {cambiando ? <Anotarse sugerido={correo} alTerminar={() => setCambiando(false)} /> : <ConEsteCorreo correo={correo} alCambiar={() => setCambiando(true)} />}
     </section>
   );
@@ -86,8 +86,8 @@ function ConEsteCorreo({ correo, alCambiar }: { correo: string; alCambiar: () =>
   );
 }
 
-/** Ya la agregaron en Google Play: los pasos para instalarla. */
-function YaPuedes({ correo }: { correo: string }) {
+/** Ya la agregaron y Google aprobó la prueba: los pasos para instalarla. Sin `correo`, llegó desde su correo y sin su cuenta. */
+function YaPuedes({ correo }: { correo?: string }) {
   const [cambiando, setCambiando] = useState(false);
   return (
     <section className="ap-tarjeta" aria-labelledby="ap-ya" data-testid="app-ya-puedes">
@@ -95,11 +95,11 @@ function YaPuedes({ correo }: { correo: string }) {
       <h2 id="ap-ya">Ya puedes instalarla</h2>
       <p>Hazlo desde tu teléfono Android, en este orden:</p>
       <Pasos pasos={[
-        { titulo: "Acepta la invitación", texto: "Google te pide confirmar que quieres probarla.", boton: { texto: "Aceptar la invitación", href: ENLACE_PRUEBA } },
+        { titulo: "Acepta la invitación", texto: "Google te pide confirmar que quieres probarla. Entra con el mismo correo que nos diste.", boton: { texto: "Aceptar la invitación", href: ENLACE_PRUEBA } },
         { titulo: "Instálala desde Google Play", texto: "Si todavía no aparece, espera unos minutos y vuelve a tocar.", boton: { texto: "Abrirla en Google Play", href: ENLACE_TIENDA } },
         { titulo: `Déjala instalada ${DIAS_QUE_PIDE_GOOGLE} días`, texto: "Úsala cuando puedas: es lo que Google necesita para publicarla." },
       ]} />
-      {cambiando ? <Anotarse sugerido={correo} alTerminar={() => setCambiando(false)} /> : <ConEsteCorreo correo={correo} alCambiar={() => setCambiando(true)} />}
+      {correo && (cambiando ? <Anotarse sugerido={correo} alTerminar={() => setCambiando(false)} /> : <ConEsteCorreo correo={correo} alCambiar={() => setCambiando(true)} />)}
       <p className="ap-nota"><span>¿Algo no funciona?</span> <Link href="/contacto">Cuéntanos y lo arreglamos</Link></p>
     </section>
   );

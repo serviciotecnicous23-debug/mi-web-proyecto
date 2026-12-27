@@ -35,9 +35,13 @@ en un botón propio.
    se le pregunta.
 2. A la Administración le llega un aviso. En **Administración → Sitio → Aplicación** están los correos que faltan, listos para
    copiar y pegar en la lista «Probadores de la app» de Google Play.
-3. Al tocar «Ya los agregué» se abre el correo que les avisa. La persona ve en `/aplicacion` sus tres pasos: aceptar la
-   invitación, instalarla y no quitarla en 14 días.
-4. La web sabe quién ya la abrió (la aplicación se anuncia al pedir cada página) y cuántos días. Si alguien que ya estaba
+3. Estar en la lista no alcanza: **nadie la puede instalar hasta que Google apruebe la prueba**, y Google no se lo cuenta a la
+   web. En el panel es el primer paso, con un botón para verlo en Google Play y otro para marcarlo («Ya la aprobó»). Mientras
+   tanto la persona ve que Google la está revisando, y el correo «Ya puedes instalar» no sale.
+4. Al marcarlo se abre ese correo para quienes están en la lista, también para quien lo hubiera recibido antes. Su botón va a
+   `/aplicacion?instalar=1`, que enseña los tres pasos sin pedir la cuenta: aceptar la invitación, instalarla y no quitarla en
+   14 días.
+5. La web sabe quién ya la abrió (la aplicación se anuncia al pedir cada página) y cuántos días. Si alguien que ya estaba
    en la lista se sale, la Administración también recibe el aviso: con menos de doce, los 14 días vuelven a empezar.
 
 Google no deja que un programa agregue probadores en una cuenta personal: ese paso es de la Administración.
@@ -56,7 +60,7 @@ aplicación** y en el sobre de cada persona.
 | Correo | A quién le sirve |
 |---|---|
 | ¿Nos ayudas a estrenar la aplicación? | Durante la prueba, a quien tiene cuenta y no se ha anotado |
-| Ya puedes instalar la aplicación | A quien ya agregaron en Google Play y todavía no la abre |
+| Ya puedes instalar la aplicación | Con la prueba aprobada por Google, a quien ya agregaron y todavía no la abre |
 | Descarga la aplicación | Cuando esté publicada, a quien todavía no la ha abierto |
 
 Salen hasta 80 por envío: el servicio de correo da 100 al día y de ahí salen también las contraseñas de los demás. A un grupo
@@ -64,6 +68,7 @@ no se le repite la misma invitación en dos semanas. Nada se envía solo.
 
 ## Lo que se guarda
 
+- `site_content` → `app_prueba_abierta`: que Google ya aprobó la prueba, quién lo marcó y cuándo.
 - `app_probadores`: el correo de Google con que se anotó y cuándo la agregaron.
 - `app_usos`: el último día que abrió la aplicación y cuántos días la ha usado.
 - El estado va en `site_content`, con la clave `app_movil`.

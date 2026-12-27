@@ -18,6 +18,8 @@ export const ENLACE_PRUEBA = `https://play.google.com/apps/testing/${PAQUETE_APP
 export const RUTA_APP = "/aplicacion";
 /** El enlace corto de los correos, WhatsApp y el código QR: en un Android, con la app publicada, va directo a Google Play. */
 export const RUTA_DESCARGAR = "/descargar";
+/** Los pasos para instalarla durante la prueba. Va en el correo «Ya puedes instalar» y se abre sin entrar con la cuenta. */
+export const RUTA_INSTALAR = "/aplicacion?instalar=1";
 
 /**
  * - apagada: la Administración la quitó; la web no la ofrece.
@@ -65,8 +67,10 @@ export function quisoDecirGmail(correo: string): string | null {
 
 /** Lo que sabe la web de una persona y la aplicación. */
 export type PruebaDePersona = "no" | "anotada" | "agregada";
-/** GET /api/app/mia: el correo con que se anotó para probarla y si ya la agregaron en Google Play. */
-export type MiPrueba = { correo: string | null; agregada: boolean };
+/** GET /api/app/mia: el correo con que se anotó para probarla, si ya la agregaron en Google Play y si Google ya aprobó la prueba. */
+export type MiPrueba = { correo: string | null; agregada: boolean; abierta: boolean };
+/** Hacen falta las dos cosas: estar en la lista, y que Google haya aprobado la prueba. */
+export const yaPuedeInstalarla = (m: Pick<MiPrueba, "agregada" | "abierta"> | null | undefined): boolean => !!m && m.agregada && m.abierta;
 
 /** Una persona que se anotó para probarla, para el panel. */
 export type Probador = {
@@ -88,6 +92,8 @@ export type AppDelPanel = {
   estado: EstadoApp;
   /** Desde cuándo está así y quién lo cambió (nadie, si la web notó sola que Google la publicó); null si sigue como empezó. */
   cambiado: { quien: string | null; cuando: string } | null;
+  /** Quién marcó que Google ya aprobó la prueba, y cuándo; null mientras la revisa. Hasta entonces nadie la puede instalar. */
+  abierta: { quien: string | null; cuando: string } | null;
   /** ¿Google Play ya la muestra a cualquiera? null si no contestó. */
   enLaTienda: boolean | null;
   probadores: Probador[];

@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { MiPrueba } from "@shared/app-movil";
 
 const MIA = "/api/app/mia";
+/** El correo «Ya puedes instalar» trae a los pasos sin pedir la cuenta: en el navegador del correo casi nunca está abierta. */
+export const vieneAInstalar = () => new URLSearchParams(window.location.search).has("instalar");
+
 async function pedir(metodo: "GET" | "PUT" | "DELETE", cuerpo?: unknown): Promise<MiPrueba> {
   const r = await fetch(MIA, { method: metodo, credentials: "include", ...(cuerpo ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) } : {}) });
   const datos = await r.json().catch(() => null);
