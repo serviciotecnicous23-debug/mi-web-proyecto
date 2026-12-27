@@ -9,7 +9,7 @@ import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
-import { vasija } from "../ciudad/piezas";
+import { bloque, brocal, cesta, columna, lena, oveja, poner, saco, vasija } from "../ciudad/piezas";
 import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
@@ -926,33 +926,94 @@ function station(): StationVisual {
   return { built: new THREE.Group(), ruin: new THREE.Group(), anchors: {}, parts: {} };
 }
 
+// ---------------------------------------------------------------- piezas del servicio
+const CEDRO = "#a06f42", CEDRO_OSC = "#704829", BARRO = "#b27350";
+
+/** Una mesa de cedro de tablas, con sus patas torneadas: el tablero queda a la altura `h`. */
+function mesaDeCedro(m: GeoBuilder, x: number, z: number, w: number, d: number, h: number, ry = 0) {
+  poner(m, { x, z, ry }, (b) => {
+    for (let k = 0; k < 4; k++) b.con("cedro").box(w - (k % 2) * 0.01, 0.05, d / 4 - 0.005, new THREE.Color(CEDRO).multiplyScalar(0.93 + ((k * 7) % 5) * 0.035), { y: h - 0.025, z: -d / 2 + ((k + 0.5) * d) / 4 });
+    for (const q of [-1, 1]) {
+      b.box(w - 0.16, 0.09, 0.03, CEDRO_OSC, { y: h - 0.095, z: q * (d / 2 - 0.07) });
+      for (const p of [-1, 1]) b.lathe([[0.04, 0], [0.055, h * 0.05], [0.034, h * 0.14], [0.043, h * 0.42], [0.062, h * 0.55], [0.034, h * 0.64], [0.05, h * 0.8], [0.05, h - 0.05]], CEDRO_OSC, { x: p * (w / 2 - 0.08), z: q * (d / 2 - 0.08) }, 10);
+    }
+  }, { cantos: 0.012, clave: `mesa-cedro:${w}:${d}:${h}` });
+}
+
+/** Un cuerno del altar, que se abre hacia afuera. */
+function cuerno(s: GeoBuilder, x: number, y: number, z: number, dx: number, dz: number, e = 1, color: string = C.bronce) {
+  s.lathe([[0.17 * e, 0], [0.155 * e, 0.1 * e], [0.125 * e, 0.22 * e], [0.08 * e, 0.35 * e], [0.035 * e, 0.45 * e], [0, 0.48 * e]], color, { x, y, z, rx: dz * 0.2, rz: -dx * 0.2 }, 14);
+}
+
+/** Una lira de los levitas (el kinor): la caja, los dos brazos curvos, el yugo y sus cuerdas. De pie en el 0, hacia -z. */
+function lira(m: GeoBuilder, s: GeoBuilder, t: { x: number; y: number; z: number; rz?: number }) {
+  poner(m, t, (b) => {
+    b.con("cedro").cuna(0.42, 0.24, 0.1, 0.05, CEDRO, { y: 0.12 });
+    for (const p of [-1, 1]) b.add(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(new THREE.Vector3(p * 0.17, 0.2, 0), new THREE.Vector3(p * 0.3, 0.38, 0), new THREE.Vector3(p * 0.14, 0.52, 0), new THREE.Vector3(p * 0.26, 0.74, 0)), 12, 0.022, 7), CEDRO_OSC);
+    b.cyl(0.018, 0.018, 0.6, CEDRO, { y: 0.71, rz: Math.PI / 2 }, 8);
+  }, { cantos: 0, clave: "lira:madera" });
+  poner(s, t, (b) => {
+    for (let k = 0; k < 8; k++) b.con("metal").box(0.006, 0.55, 0.006, "#e3cf98", { x: -0.105 + k * 0.03, y: 0.44, z: -0.055 });
+    b.box(0.26, 0.02, 0.02, C.oroOsc, { y: 0.16, z: -0.055 });
+    for (const p of [-1, 1]) b.sphere(0.036, C.oro, { x: p * 0.3, y: 0.71 }, 9, 7);
+    b.torus(0.05, 0.008, C.oroOsc, { y: 0.09, z: -0.055 }, 5, 16);
+  }, { cantos: 0, clave: "lira:oro" });
+}
+
+/** Una rueda maciza de bronce con su aro y su cubo. */
+function rueda(s: GeoBuilder, x: number, y: number, z: number, r: number) {
+  s.cyl(r * 0.86, r * 0.86, 0.03, C.bronceOsc, { x, y, z, rx: Math.PI / 2 }, 18);
+  s.torus(r * 0.9, r * 0.13, C.bronce, { x, y, z }, 6, 20);
+  s.cyl(r * 0.24, r * 0.24, 0.07, C.bronce, { x, y, z, rx: Math.PI / 2 }, 10);
+}
+
 function buildAltar(): StationVisual {
   const st = station();
   const [x, z] = POS.altar;
   const top = 1.5;
-  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
-  s.box(3.5, 0.28, 3.5, C.bronceOsc, { x, y: 0.14, z });
-  s.box(3.2, 0.62, 3.2, C.bronce, { x, y: 0.28 + 0.31, z });
-  // el enrejado de bronce a media altura (Éxodo 27:4-5)
-  s.box(3.32, 0.2, 3.32, C.bronceOsc, { x, y: 0.98, z });
-  for (let k = -7; k <= 7; k++) {
-    s.box(0.04, 0.2, 3.36, C.bronce, { x: x + k * 0.22, y: 0.98, z });
-    s.box(3.36, 0.2, 0.04, C.bronce, { x, y: 0.98, z: z + k * 0.22 });
+  const m = new GeoBuilder({ cantos: 0.02 }), s = new GeoBuilder({ capa: "metal", cantos: 0.018 });
+  // el estrado de piedra, el zócalo y el cuerpo de bronce
+  bloque(m, 3.9, 0.12, 3.9, C.piedra, { x, y: 0.06, z }, 0.03);
+  s.box(3.5, 0.2, 3.5, C.bronceOsc, { x, y: 0.2, z });
+  s.box(3.38, 0.07, 3.38, C.oroOsc, { x, y: 0.33, z });
+  s.box(3.2, 1.1, 3.2, C.bronce, { x, y: 0.88, z });
+  for (let q = 0; q < 4; q++) {
+    // en cada cara: cuatro tableros con su florón y, a media altura, el enrejado de bronce (Éxodo 27:4-5)
+    poner(s, { x, z, ry: (q * Math.PI) / 2 }, (b) => {
+      b.con("metal");
+      for (let k = 0; k < 4; k++) {
+        const px = -1.2 + k * 0.8;
+        b.box(0.7, 0.4, 0.03, C.bronceOsc, { x: px, y: 0.6, z: 1.605 });
+        b.box(0.6, 0.3, 0.035, C.bronce, { x: px, y: 0.6, z: 1.612 });
+        for (let j = 0; j < 8; j++) b.sphere(1, C.oroOsc, { x: px + Math.cos(j * 0.785) * 0.07, y: 0.6 + Math.sin(j * 0.785) * 0.07, z: 1.632, sx: 0.05, sy: 0.026, sz: 0.014, rz: j * 0.785 }, 6, 4);
+        b.sphere(0.032, C.oro, { x: px, y: 0.6, z: 1.636, sz: 0.6 }, 8, 6);
+      }
+      for (const y of [0.88, 1.16]) b.box(3.36, 0.045, 0.05, C.bronceOsc, { y, z: 1.65 });
+      for (let k = 0; k < 24; k++) b.lathe([[0.012, 0], [0.024, 0.06], [0.012, 0.12], [0.024, 0.18], [0.012, 0.24]], C.bronce, { x: -1.61 + k * 0.14, y: 0.9, z: 1.65 }, 6);
+    }, { cantos: 0.008, clave: "altar:cara" });
   }
-  s.box(3.2, 0.32, 3.2, C.bronce, { x, y: 1.24, z });
-  s.box(3.42, 0.1, 3.42, C.oroOsc, { x, y: 1.43, z });
-  // cuernos en las cuatro esquinas
-  for (const dx of [-1.5, 1.5]) for (const dz of [-1.5, 1.5]) s.cone(0.16, 0.42, C.bronce, { x: x + dx, y: top + 0.18, z: z + dz, rx: dz * 0.12, rz: -dx * 0.12 }, 8);
-  m.box(2.9, 0.06, 2.9, "#3a3330", { x, y: top - 0.01, z });
-  // anillos y argollas
-  for (const dx of [-1.62, 1.62]) s.torus(0.12, 0.025, C.bronceOsc, { x: x + dx, y: 0.7, z, ry: Math.PI / 2 }, 5, 12);
-  // rampa al sur: no se sube por gradas (Éxodo 20:26)
-  m.add(wedge(1.5, top, 1.75), vary(C.piedra, 0.03), { x, y: 0, z: z + 1.75 + 0.875 });
-  s.box(0.06, 0.08, 2.0, C.bronceOsc, { x: x - 0.75, y: top / 2 + 0.05, z: z + 2.6, rx: 0.7 });
-  s.box(0.06, 0.08, 2.0, C.bronceOsc, { x: x + 0.75, y: top / 2 + 0.05, z: z + 2.6, rx: 0.7 });
-  // utensilios: calderos, palas y garfios (2 Crónicas 4:16)
-  s.lathe([[0, 0], [0.16, 0], [0.22, 0.12], [0.22, 0.26], [0, 0.22]], C.bronce, { x: x + 2.2, y: 0, z: z + 1.4 }, 10);
-  s.box(0.05, 0.05, 0.9, C.bronceOsc, { x: x + 2.25, y: 0.5, z: z + 1.0, rx: 1.0 });
+  s.box(3.32, 0.1, 3.32, C.bronceOsc, { x, y: 1.3, z });
+  s.box(3.5, 0.12, 3.5, C.oroOsc, { x, y: 1.42, z });
+  // los cuernos de las cuatro esquinas
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) cuerno(s, x + dx * 1.56, top - 0.03, z + dz * 1.56, dx, dz);
+  m.con("tierra").box(2.96, 0.06, 2.96, "#3a332e", { x, y: top - 0.01, z });
+  m.con(null);
+  // los anillos y las varas con que se llevaba (Éxodo 27:6-7)
+  for (const dx of [-1, 1]) {
+    for (const dz of [-1.1, 1.1]) s.torus(0.1, 0.025, C.oroOsc, { x: x + dx * 1.76, y: 0.74, z: z + dz }, 6, 16);
+    s.cyl(0.05, 0.05, 3.7, C.bronce, { x: x + dx * 1.76, y: 0.74, z, rx: Math.PI / 2 }, 12);
+    for (const dz of [-1.86, 1.86]) s.sphere(0.07, C.oroOsc, { x: x + dx * 1.76, y: 0.74, z: z + dz }, 10, 8);
+  }
+  // la rampa al sur, con su pretil de piedra: no se sube por gradas (Éxodo 20:26)
+  m.add(wedge(1.5, top, 1.75), C.piedra, { x, y: 0, z: z + 1.75 + 0.875 });
+  for (const dx of [-1, 1]) m.con("sillar").box(0.16, 0.15, 2.34, C.piedraClara, { x: x + dx * 0.78, y: top / 2 + 0.05, z: z + 2.625, rx: Math.atan2(top, 1.75) });
+  // los utensilios: el caldero, la pala, el garfio y los tazones (2 Crónicas 4:16)
+  s.lathe([[0, 0.02], [0.15, 0.025], [0.24, 0.12], [0.25, 0.24], [0.22, 0.29], [0.25, 0.32], [0.235, 0.33], [0.2, 0.29], [0.21, 0.14], [0, 0.07]], C.bronce, { x: x + 2.25, y: 0, z: z + 1.4 }, 22);
+  for (const q of [-1, 1]) s.torus(0.05, 0.012, C.bronceOsc, { x: x + 2.25 + q * 0.25, y: 0.24, z: z + 1.4, ry: Math.PI / 2 }, 6, 14);
+  for (const [dz, largo] of [[0.72, 1.25], [0.5, 1.15]] as [number, number][]) s.cyl(0.018, 0.022, largo, C.bronceOsc, { x: x + 1.99, y: 0.6, z: z + dz, rz: 0.36 }, 8);
+  s.box(0.03, 0.26, 0.22, C.bronce, { x: x + 2.24, y: 0.1, z: z + 0.72, rz: 0.36 });
+  s.add(new THREE.TorusGeometry(0.07, 0.014, 6, 12, Math.PI * 1.3), C.bronce, { x: x + 2.2, y: 0.09, z: z + 0.5, rz: 2.4 });
+  for (let k = 0; k < 3; k++) s.lathe([[0, 0], [0.05, 0], [0.12, 0.05], [0.13, 0.08], [0.11, 0.075], [0, 0.03]], k % 2 ? C.bronce : C.oroOsc, { x: x + 2.3, y: k * 0.045, z: z + 0.05 }, 18);
   addMeshes(st.built, m, s);
   st.anchors.fire = new THREE.Vector3(x, top + 0.05, z);
   st.anchors.offer = new THREE.Vector3(x, top + 0.35, z);
@@ -971,39 +1032,68 @@ function buildAltar(): StationVisual {
   return st;
 }
 
+/** Un buey de bronce fundido, de pie, mirando hacia `face`. */
 function ox(b: GeoBuilder, x: number, z: number, face: number, color: THREE.ColorRepresentation) {
-  const cx = Math.cos(face), sz = Math.sin(face);
-  const ry = -face;
-  b.box(0.82, 0.46, 0.42, color, { x: x - cx * 0.05, y: 0.62, z: z - sz * 0.05, ry });
-  b.box(0.3, 0.3, 0.3, color, { x: x + cx * 0.48, y: 0.72, z: z + sz * 0.48, ry });
-  for (const sg of [-1, 1]) {
-    b.cone(0.04, 0.2, "#d8c9a8", { x: x + cx * 0.52 - sz * sg * 0.15, y: 0.92, z: z + sz * 0.52 + cx * sg * 0.15, rx: cx * sg * 0.6, rz: sz * sg * -0.6 }, 5);
-    for (const fb of [-0.28, 0.28]) b.box(0.12, 0.42, 0.12, color, { x: x + cx * fb - sz * sg * 0.13, y: 0.2, z: z + sz * fb + cx * sg * 0.13, ry });
-  }
+  poner(b, { x, z, ry: -face }, (g) => {
+    g.con("metal");
+    const osc = new THREE.Color(color).multiplyScalar(0.82);
+    // el lomo, la cruz de los hombros, las ancas y la panza
+    g.sphere(1, color, { x: -0.04, y: 0.6, sx: 0.46, sy: 0.235, sz: 0.215 }, 16, 11);
+    g.sphere(1, color, { x: 0.22, y: 0.64, sx: 0.22, sy: 0.265, sz: 0.22 }, 13, 10);
+    g.sphere(1, color, { x: -0.32, y: 0.62, sx: 0.19, sy: 0.24, sz: 0.215 }, 13, 10);
+    // el cuello con su papada y la cabeza
+    g.sphere(1, color, { x: 0.41, y: 0.72, sx: 0.19, sy: 0.17, sz: 0.135, rz: 0.35 }, 12, 9);
+    g.sphere(1, osc, { x: 0.42, y: 0.56, sx: 0.09, sy: 0.15, sz: 0.045 }, 9, 7);
+    g.sphere(1, color, { x: 0.58, y: 0.79, sx: 0.13, sy: 0.115, sz: 0.105, rz: -0.35 }, 12, 9);
+    g.sphere(1, osc, { x: 0.685, y: 0.735, sx: 0.075, sy: 0.066, sz: 0.078, rz: -0.35 }, 10, 8);
+    g.add(new THREE.TorusGeometry(0.135, 0.019, 7, 14, Math.PI), C.oroOsc, { x: 0.55, y: 0.95, ry: Math.PI / 2, rz: 0, rx: Math.PI });
+    for (const q of [-1, 1]) {
+      g.sphere(1, osc, { x: 0.52, y: 0.83, z: q * 0.13, sx: 0.03, sy: 0.034, sz: 0.066 }, 7, 5);
+      g.sphere(0.015, "#2b1a10", { x: 0.655, y: 0.815, z: q * 0.082 }, 6, 5);
+      for (const [px, adelante] of [[0.25, 1], [-0.33, 0]] as const) {
+        g.sphere(1, color, { x: px, y: 0.45, z: q * 0.125, sx: 0.1, sy: 0.17, sz: 0.075 }, 9, 7);
+        g.lathe([[0.046, 0.07], [0.034, 0.12], [0.032, 0.2], [0.046, 0.26], [0.058, 0.4]], color, { x: px + (adelante ? 0.01 : -0.02), z: q * 0.125 }, 9);
+        g.lathe([[0.056, 0], [0.05, 0.05], [0.042, 0.08], [0, 0.08]], osc, { x: px + (adelante ? 0.015 : -0.015), z: q * 0.125 }, 9);
+      }
+    }
+    // la cola, con su mechón
+    g.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-0.48, 0.74, 0), new THREE.Vector3(-0.58, 0.6, 0.02), new THREE.Vector3(-0.53, 0.32, 0.03)), 8, 0.015, 5), osc);
+    g.sphere(1, osc, { x: -0.53, y: 0.29, z: 0.03, sx: 0.025, sy: 0.06, sz: 0.025 }, 7, 5);
+  }, { cantos: 0, clave: `buey:${new THREE.Color(color).getHexString()}` });
 }
 
 function buildSea(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.fuente;
-  const s = new GeoBuilder({ capa: "metal" });
+  const s = new GeoBuilder({ capa: "metal" }), m = new GeoBuilder({ cantos: 0.02 });
+  // el enlosado redondo donde se asienta
+  m.con("sillar").cyl(2.34, 2.4, 0.07, C.piedraClara, { x, y: 0.035, z }, 44);
   // doce bueyes: tres miran a cada punto cardinal, con las ancas hacia adentro (1 Reyes 7:25)
   for (let q = 0; q < 4; q++) {
     const base = (q * Math.PI) / 2;
     for (const d of [-0.42, 0, 0.42]) {
       const a = base + d;
-      ox(s, x + Math.cos(a) * 1.45, z + Math.sin(a) * 1.45, base, C.bronce);
+      ox(s, x + Math.cos(a) * 1.42, z + Math.sin(a) * 1.42, base, d ? C.bronce : "#b5814e");
     }
   }
   const brim: [number, number][] = [[0, 0.95], [1.0, 0.97], [1.6, 1.12], [2.0, 1.45], [2.15, 1.85], [2.2, 2.1], [2.38, 2.22], [2.32, 2.29], [2.1, 2.2], [2.05, 1.9], [1.85, 1.5], [1.45, 1.27], [0.9, 1.15], [0, 1.14]];
-  s.lathe(brim, C.bronce, { x, y: 0, z }, 28);
+  s.lathe([[0, 0.95], [1.0, 0.97], [1.35, 1.03], [1.62, 1.13], [1.84, 1.28], [2.0, 1.47], [2.1, 1.68], [2.15, 1.9], [2.19, 2.08], [2.27, 2.17], [2.38, 2.22], [2.39, 2.26], [2.33, 2.29], [2.2, 2.25], [2.1, 2.18], [2.06, 1.95], [1.98, 1.68], [1.8, 1.45], [1.45, 1.27], [0.9, 1.15], [0, 1.14]], C.bronce, { x, y: 0, z }, 56);
+  // el labio como flor de lirio y, debajo, dos hileras de calabazas (1 Reyes 7:24, 26)
   for (let k = 0; k < 28; k++) {
     const a = (k / 28) * Math.PI * 2;
-    s.sphere(0.06, C.bronceOsc, { x: x + Math.cos(a) * 2.2, y: 1.72, z: z + Math.sin(a) * 2.2 }, 5, 4); // botones (1 Reyes 7:24)
+    s.sphere(1, "#b5814e", { x: x + Math.cos(a) * 2.245, y: 2.06, z: z + Math.sin(a) * 2.245, ry: -a, rz: -0.36, sx: 0.045, sy: 0.2, sz: 0.2 }, 9, 7);
   }
-  addMeshes(st.built, null, s);
+  for (const [y, r, fila] of [[1.76, 2.13, 0], [1.6, 2.075, 1]] as const) {
+    s.torus(r + 0.012, 0.014, C.bronceOsc, { x, y: y + 0.075, z, rx: Math.PI / 2 }, 5, 56);
+    for (let k = 0; k < 44; k++) {
+      const a = ((k + fila * 0.5) / 44) * Math.PI * 2;
+      s.sphere(0.054, k % 2 ? C.bronceOsc : C.oroOsc, { x: x + Math.cos(a) * (r + 0.02), y, z: z + Math.sin(a) * (r + 0.02) }, 7, 6);
+    }
+  }
+  addMeshes(st.built, m, s);
   const water = new THREE.Mesh(
-    new THREE.CircleGeometry(2.08, 32).rotateX(-Math.PI / 2),
-    conOndas(new THREE.MeshPhongMaterial({ color: "#4f9fc4", shininess: 110, specular: new THREE.Color("#ffffff"), transparent: true, opacity: 0.92 })),
+    new THREE.CircleGeometry(2.08, 56).rotateX(-Math.PI / 2),
+    conOndas(new THREE.MeshPhongMaterial({ color: "#3f8199", shininess: 110, specular: new THREE.Color("#ffffff"), transparent: true, opacity: 0.92 })),
   );
   water.position.set(x, 1.98, z);
   st.built.add(water);
@@ -1023,17 +1113,26 @@ function buildLenera(): StationVisual {
   const st = station();
   const [x, z] = POS.lenera;
   const m = new GeoBuilder();
-  for (const dx of [-1.75, 1.75]) for (const dz of [-1.05, 1.05]) m.box(0.18, 2.3, 0.18, C.cedroOsc, { x: x + dx, y: 1.15, z: z + dz });
-  m.box(4.2, 0.12, 2.8, C.cedro, { x, y: 2.42, z: z - 0.05, rx: -0.12 });
-  for (let k = 0; k < 7; k++) m.box(4.3, 0.05, 0.22, C.cedroOsc, { x, y: 2.5 + (k - 3) * 0.04 * -1, z: z - 1.2 + k * 0.4, rx: -0.12 });
-  m.box(3.6, 2.0, 0.08, C.cedroOsc, { x, y: 1.0, z: z - 1.08 });
-  // leña apilada adentro
-  for (let row = 0; row < 5; row++)
-    for (let k = 0; k < 9; k++) log(m, x - 1.4 + k * 0.35 + (row % 2) * 0.17, 0.12 + row * 0.22, z - 0.4, 1.0, 0.1, Math.PI / 2);
-  // tronco para partir con su hacha
-  m.cyl(0.26, 0.3, 0.45, "#7d5a3c", { x: x + 1.2, y: 0.22, z: z + 0.7 }, 10);
-  m.box(0.05, 0.6, 0.05, C.cedroOsc, { x: x + 1.25, y: 0.7, z: z + 0.7, rz: 0.5 });
-  m.box(0.18, 0.12, 0.04, "#8d8d8d", { x: x + 1.08, y: 0.94, z: z + 0.7, rz: 0.5 });
+  // los cuatro postes en su basa de piedra, las vigas, las cañas y el barro del techo
+  for (const dx of [-1.75, 1.75]) for (const dz of [-1.05, 1.05]) {
+    bloque(m, 0.36, 0.16, 0.36, C.piedraOsc, { x: x + dx, y: 0.08, z: z + dz }, 0.03);
+    m.con("viga").cyl(0.085, 0.1, 2.2, "#7a5535", { x: x + dx, y: 1.24, z: z + dz }, 12);
+  }
+  for (const dz of [-1.05, 1.05]) m.con("viga").box(4.1, 0.16, 0.16, "#6c4a2e", { x, y: 2.36 - dz * 0.12, z: z + dz });
+  for (let k = 0; k < 9; k++) m.con("viga").cyl(0.05, 0.055, 2.9, k % 2 ? "#7a5535" : "#6c4a2e", { x: x - 1.9 + k * 0.475, y: 2.47, z: z - 0.03, rx: Math.PI / 2 + 0.12 }, 9);
+  m.con("paja").box(4.24, 0.07, 2.84, "#b59a68", { x, y: 2.55, z: z - 0.03, rx: 0.12 });
+  m.con("terrado").box(4.3, 0.08, 2.76, "#c3b394", { x, y: 2.62, z: z - 0.03, rx: 0.12 });
+  for (let k = 0; k < 12; k++) m.con("cedro").box(0.292, 1.96, 0.05, new THREE.Color(CEDRO_OSC).multiplyScalar(0.95 + ((k * 5) % 4) * 0.07), { x: x - 1.61 + k * 0.293, y: 1.0, z: z - 1.08 });
+  // la leña apilada: dos rimeros, y otro de ramas delgadas
+  lena(m, { x: x - 0.95, z: z - 0.42, ry: Math.PI / 2 }, { filas: [7, 6, 7, 6, 5, 4], largo: 1.15, r: 0.088 });
+  lena(m, { x: x + 0.55, z: z - 0.42, ry: Math.PI / 2 }, { filas: [7, 6, 7, 6, 5], largo: 1.15, r: 0.088 });
+  lena(m, { x: x - 0.7, z: z + 0.72 }, { filas: [6, 5, 4], largo: 0.9, r: 0.045 });
+  // el tajo con su hacha clavada
+  m.con("corteza").lathe([[0.31, 0], [0.27, 0.1], [0.265, 0.44], [0.255, 0.45]], "#7d6248", { x: x + 1.2, z: z + 0.7 }, 18);
+  m.con("cedro").add(new THREE.CircleGeometry(0.258, 18), "#c49a66", { x: x + 1.2, y: 0.451, z: z + 0.7, rx: -Math.PI / 2 });
+  m.con("cedro").cyl(0.02, 0.026, 0.72, CEDRO, { x: x + 1.4, y: 0.72, z: z + 0.7, rz: -0.95 }, 9);
+  poner(m, { x: x + 1.12, y: 0.5, z: z + 0.7, rz: -0.95 }, (b) => void b.con("metal").add(new THREE.CylinderGeometry(0.1, 0.035, 0.17, 3, 1), "#9a9894", { rx: 0, sz: 0.28, y: -0.02 }), { cantos: 0 });
+  m.con(null);
   addMeshes(st.built, m);
   st.anchors.pile = new THREE.Vector3(POS.lenaPile[0], 0, POS.lenaPile[1]);
 
@@ -1051,25 +1150,33 @@ function buildPrensa(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.prensa;
   const m = new GeoBuilder();
-  // pila de piedra para machacar las olivas
-  m.lathe([[0, 0], [0.95, 0], [1.0, 0.55], [0.85, 0.6], [0.8, 0.35], [0, 0.32]], vary(C.piedraOsc, 0.04), { x, y: 0, z }, 22);
-  m.cyl(0.12, 0.12, 1.4, C.cedroOsc, { x, y: 0.9, z }, 8);
-  // olivas, cántaros y una canasta
-  for (let k = 0; k < 16; k++) m.sphere(0.05, pick(["#3e4a1f", "#5a2f4a", "#4d5a24"]), { x: x + rr(-0.6, 0.6), y: 0.38, z: z + rr(-0.6, 0.6) }, 5, 4);
-  for (let k = 0; k < 4; k++) jar(m, x + 1.25, 0, z - 0.8 + k * 0.42, 1.1);
-  m.cyl(0.32, 0.26, 0.3, "#9b7a4a", { x: x - 1.25, y: 0.15, z: z + 0.5 }, 12);
-  for (let k = 0; k < 10; k++) m.sphere(0.05, pick(["#3e4a1f", "#5a2f4a"]), { x: x - 1.25 + rr(-0.2, 0.2), y: 0.32, z: z + 0.5 + rr(-0.2, 0.2) }, 5, 4);
-  // prensa de viga al fondo
-  m.box(0.3, 1.4, 0.3, C.piedraOsc, { x: x - 1.1, y: 0.7, z: z - 0.95 });
-  m.box(2.6, 0.16, 0.18, C.cedro, { x: x + 0.1, y: 1.15, z: z - 0.95, rz: -0.08 });
-  m.box(0.34, 0.34, 0.34, C.piedra, { x: x + 1.2, y: 0.7, z: z - 0.95 });
+  // la pila de piedra donde se machacan las olivas, con su pivote y la pasta
+  m.con("sillar").lathe([[0, 0], [1.0, 0], [1.03, 0.06], [0.98, 0.12], [0.97, 0.44], [1.04, 0.52], [1.03, 0.6], [0.94, 0.63], [0.84, 0.58], [0.8, 0.38], [0, 0.33]], "#c2b496", { x, y: 0, z }, 34);
+  m.con("tierra").cyl(0.8, 0.8, 0.03, "#565235", { x, y: 0.385, z }, 30);
+  m.con("sillar").lathe([[0.24, 0.36], [0.2, 0.46], [0.14, 0.66], [0.13, 0.72], [0.17, 0.77], [0.17, 0.86], [0.1, 0.92], [0, 0.93]], "#c2b496", { x, z }, 18);
+  for (let k = 0; k < 34; k++) m.con("liso").sphere(0.036, ["#4b5526", "#5a3048", "#5d6a30"][k % 3], { x: x + Math.cos(k * 2.4) * (0.2 + (k % 7) * 0.08), y: 0.415, z: z + Math.sin(k * 2.4) * (0.2 + (k % 7) * 0.08), sy: 0.85 }, 7, 5);
+  for (let k = 0; k < 4; k++) vasija(m, k % 2 ? "cantaro" : "anfora", { x: x + 1.3, z: z - 0.75 + k * 0.42, sx: k % 2 ? 1.05 : 0.86, sy: k % 2 ? 1.05 : 0.86, sz: k % 2 ? 1.05 : 0.86 }, { fina: true });
+  cesta(m, { x: x - 1.25, z: z + 0.5, sx: 1.6, sy: 1.6, sz: 1.6 }, "aceitunas", { fina: true, asa: true });
+  // la prensa de viga: los pilares, el madero, los capachos que se exprimen y las piedras que cuelgan (nada en cruz)
+  for (const dz of [-0.17, 0.17]) bloque(m, 0.34, 1.5, 0.2, "#c2b496", { x: x - 1.2, y: 0.75, z: z - 0.95 + dz * 1.25 }, 0.03);
+  m.con("viga").cyl(0.085, 0.1, 2.75, "#7a5535", { x: x + 0.1, y: 1.12, z: z - 0.95, rz: Math.PI / 2 - 0.08 }, 12);
+  for (let k = 0; k < 5; k++) m.con("cesta").cyl(0.27, 0.27, 0.085, k % 2 ? "#a5854f" : "#8f7040", { x: x - 0.55, y: 0.3 + k * 0.093, z: z - 0.95 }, 20);
+  m.con("sillar").cyl(0.36, 0.4, 0.25, "#b8aa8c", { x: x - 0.55, y: 0.125, z: z - 0.95 }, 22);
+  m.con("cedro").cyl(0.24, 0.24, 0.07, CEDRO, { x: x - 0.55, y: 0.79, z: z - 0.95 }, 18);
+  m.cyl(0.05, 0.05, 0.3, CEDRO_OSC, { x: x - 0.55, y: 0.95, z: z - 0.95 }, 10);
+  for (const dx of [0.75, 1.25]) {
+    m.con("paja").cyl(0.018, 0.018, 0.5, "#a88a52", { x: x + dx, y: 0.8, z: z - 0.95 }, 7);
+    m.con("campo").sphere(0.2, "#b3a68c", { x: x + dx, y: 0.42, z: z - 0.95, sy: 1.15, sx: 0.85, sz: 0.85 }, 12, 9);
+  }
+  m.con(null);
   addMeshes(st.built, m);
   // la muela que gira cuando hay trabajo
   const mill = new THREE.Group();
   mill.position.set(x, 0, z);
   const mb = new GeoBuilder();
-  mb.cyl(0.42, 0.42, 0.26, vary(C.piedra, 0.03), { x: 0.42, y: 0.75, z: 0, rx: Math.PI / 2 }, 16);
-  mb.box(1.8, 0.08, 0.08, C.cedroOsc, { x: 0.6, y: 0.75, z: 0 });
+  // la muela rueda de canto: su eje es el madero que se empuja
+  mb.con("sillar").lathe([[0, -0.13], [0.36, -0.13], [0.42, -0.09], [0.42, 0.09], [0.36, 0.13], [0, 0.13]], "#b8ab90", { x: 0.42, y: 0.81, z: 0, rz: Math.PI / 2 }, 30);
+  mb.con("viga").cyl(0.045, 0.055, 1.6, "#7a5535", { x: 0.8, y: 0.81, z: 0, rz: Math.PI / 2 }, 10);
   addMeshes(mill, mb);
   st.built.add(mill);
   st.parts.mill = mill;
@@ -1089,19 +1196,28 @@ function buildHorno(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.horno;
   const m = new GeoBuilder();
-  // horno de barro con cúpula
-  m.cyl(0.95, 1.0, 0.5, "#b07a52", { x: x - 0.4, y: 0.25, z }, 18);
-  m.sphere(0.95, "#c08a5e", { x: x - 0.4, y: 0.5, z }, 18, 10, Math.PI * 2, Math.PI / 2);
-  m.cyl(0.18, 0.2, 0.2, "#8a5a3a", { x: x - 0.4, y: 1.5, z }, 10);
-  m.cyl(0.36, 0.36, 0.1, "#3a2416", { x: x - 0.4, y: 0.62, z: z - 0.92, rx: Math.PI / 2 }, 14);
-  // mesa de amasar con la masa y las tortas
-  m.box(1.5, 0.08, 0.8, C.cedro, { x: x + 0.95, y: 0.8, z: z + 0.1 });
-  for (const dx of [-0.65, 0.65]) for (const dz of [-0.3, 0.3]) m.box(0.08, 0.8, 0.08, C.cedroOsc, { x: x + 0.95 + dx, y: 0.4, z: z + 0.1 + dz });
-  m.sphere(0.2, "#efe2c4", { x: x + 0.7, y: 0.88, z: z + 0.1, sy: 0.5 }, 10, 6);
-  for (let k = 0; k < 3; k++) m.cyl(0.13, 0.14, 0.04, "#d3a05f", { x: x + 1.15 + (k % 2) * 0.12, y: 0.86 + k * 0.04, z: z + 0.15 }, 12);
-  // sacos de flor de harina y leña
-  for (let k = 0; k < 2; k++) m.lathe([[0, 0], [0.24, 0], [0.28, 0.25], [0.2, 0.5], [0.1, 0.56], [0, 0.56]], "#d8c8a4", { x: x + 0.6 + k * 0.5, y: 0, z: z - 0.75 }, 10);
-  for (let k = 0; k < 5; k++) log(m, x - 1.55, 0.1 + (k % 3) * 0.17, z + 0.6 + Math.floor(k / 3) * 0.2, 0.7, 0.07, 0);
+  // el horno de barro: el ruedo de piedras, la cúpula, la boca de dovelas y el respiradero
+  brocal(m, { x: x - 0.4, z }, 0.9, 0.36, 15, 2, "#b9ab8e", { grueso: 0.18, capa: "campo", desparejo: 0.35 });
+  m.con("revoque").lathe([[0.94, 0.34], [0.965, 0.55], [0.93, 0.82], [0.83, 1.08], [0.66, 1.29], [0.42, 1.43], [0.2, 1.49], [0.17, 1.62], [0.21, 1.66], [0.13, 1.67], [0.12, 1.5]], "#bb8762", { x: x - 0.4, z }, 34);
+  m.con("liso").cyl(0.125, 0.125, 0.02, "#241710", { x: x - 0.4, y: 1.63, z }, 14);
+  m.cyl(0.34, 0.34, 0.06, "#1d120c", { x: x - 0.4, y: 0.62, z: z - 0.94, rx: Math.PI / 2 }, 22);
+  for (let k = 0; k < 9; k++) {
+    const a = -0.35 + (k / 8) * (Math.PI + 0.7);
+    m.con("sillar").box(0.16, 0.13, 0.17, new THREE.Color("#b9ab8e").multiplyScalar(0.92 + ((k * 5) % 4) * 0.05), { x: x - 0.4 + Math.cos(a) * 0.4, y: 0.62 + Math.sin(a) * 0.4, z: z - 0.95, rz: a });
+  }
+  bloque(m, 0.95, 0.09, 0.34, "#c6b999", { x: x - 0.4, y: 0.33, z: z - 1.02 }, 0.02);
+  // la mesa de amasar, con la masa, la harina y las tortas
+  mesaDeCedro(m, x + 0.95, z + 0.1, 1.5, 0.8, 0.84);
+  m.con("revoque").sphere(0.19, "#eadcbc", { x: x + 0.62, y: 0.87, z: z + 0.1, sy: 0.5 }, 16, 9);
+  m.con("tierra").cyl(0.24, 0.26, 0.008, "#efe6d2", { x: x + 0.62, y: 0.845, z: z + 0.1 }, 18);
+  for (let k = 0; k < 5; k++) m.con("revoque").lathe([[0, 0], [0.13, 0], [0.145, 0.018], [0.125, 0.036], [0, 0.042]], k % 2 ? "#cf9a5a" : "#c08a4c", { x: x + 1.2 + (k % 2) * 0.03, y: 0.84 + k * 0.036, z: z + 0.2 }, 18);
+  m.con("cedro").cyl(0.028, 0.028, 0.4, CEDRO, { x: x + 0.95, y: 0.868, z: z - 0.12, rz: Math.PI / 2, ry: 0.5 }, 10);
+  vasija(m, "jarra", { x: x + 1.5, y: 0.84, z: z - 0.1, sx: 0.8, sy: 0.8, sz: 0.8 }, { fina: true, color: BARRO });
+  // los sacos de flor de harina y la leña
+  saco(m, { x: x + 0.6, z: z - 0.75, sx: 1.45, sy: 1.4, sz: 1.45 }, { abierto: true });
+  saco(m, { x: x + 1.15, z: z - 0.72, sx: 1.4, sy: 1.4, sz: 1.4 });
+  lena(m, { x: x - 1.56, z: z + 0.62, ry: 0.15 }, { filas: [4, 3, 2], largo: 0.75, r: 0.062 });
+  m.con(null);
   addMeshes(st.built, m);
   const glow = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), new THREE.MeshBasicMaterial({ color: "#ff8a2a", toneMapped: false }));
   glow.position.set(x - 0.4, 0.62, z - 0.975);

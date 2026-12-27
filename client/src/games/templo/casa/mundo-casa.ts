@@ -29,14 +29,15 @@ import { estacionesPara, type EdificioDef, type EstacionDef } from "./edificios"
 import type { SalaDef, SalaEstado } from "@shared/restauracion";
 import { Entrada, vibrar } from "../motor/entrada";
 import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
-import { ASIENTO, ASIENTO_ALTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
+import { ASIENTO, ASIENTO_ALTO, LECHO_ALTO, LLAMA, candilFino, construirMueble, vivoMat } from "./muebles3d";
+import { albardilla, arbol, bloque, brocal, horno, lomoDeTierra, maceta, piedraSuelta, puertaDeCedro, tapeteColgado, vasija } from "../ciudad/piezas";
 import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, type TramoMuro } from "./choques";
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
 import { pisoConTono, tiles } from "../three/structures";
 import { cerrarDibujante, compartido, nuevoDibujante, soltarCopias } from "../three/dibujantes";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, titila, type Fuego } from "../three/luces";
-import { pinturasMateriales } from "../three/pinturas";
+import { pinturasMateriales, type Capa } from "../three/pinturas";
 
 /** Muros que no tapan la vista (los del fondo y los costados) y los del lado de la cámara (bajos). */
 const MURO = 2.3;
@@ -44,6 +45,15 @@ const MURO = 2.3;
 const COSTADO = 1.45;
 const BAJO = 0.34;
 const PRETIL = 0.55;
+type Obra = { muro: string; capa: Capa; pie: [string, Capa] | null; remate: [string, Capa]; cuarto: string; patio: string; techo: [string, Capa] };
+/** De qué es cada casa: el muro y su pintura, el pie, el remate, los pisos y el techo. */
+const OBRA: Record<"tienda" | "adobe" | "piedra", Obra> = {
+  tienda: { muro: "#5a4a3e", capa: "cabra", pie: null, remate: ["#6d4d30", "viga"], cuarto: "#9d8f79", patio: "#9d8f79", techo: ["#463a31", "cabra"] },
+  adobe: { muro: "#c6b195", capa: "revoque", pie: ["#a39681", "campo"], remate: ["#7c5636", "viga"], cuarto: "#a89a83", patio: "#a0927b", techo: ["#b8a486", "terrado"] },
+  piedra: { muro: "#ddd4c4", capa: "revoque", pie: ["#b7aa93", "sillar"], remate: ["#c2b69f", "sillar"], cuarto: "#c4b9a5", patio: "#b4a78f", techo: ["#c9bda5", "terrado"] },
+};
+/** Las losas de los cuartos y las juntas entre ellas. */
+const LOSAS = ["#c2b7a4", "#ccc2b0", "#b7ac98", "#c7bca8"];
 
 function turn(a: number, b: number, k: number) {
   let d = b - a;
@@ -126,7 +136,7 @@ export class CasaWorld {
   private plano: Plano;
   private fijas: Set<string>;
   private pisos: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
-  private suelo: THREE.Mesh;
+  private suelo: THREE.Object3D;
   private mueblesGrupo = new THREE.Group();
   private mallas: THREE.Group[] = [];
   private items: Colocado[];
@@ -246,9 +256,7 @@ export class CasaWorld {
     // (las lámparas alumbran con la luz de los fuegos, en updateLuz: todas las que se ven, no solo las cuatro más cercanas)
 
     // el piso de afuera (la calle) para que no quede vacío alrededor
-    this.suelo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: "#b79a6a" }));
-    this.suelo.position.y = -0.07;
-    this.suelo.receiveShadow = true;
+    this.suelo = this.construirAfuera();
     this.scene.add(this.suelo);
 
     this.construirCasa();
@@ -337,15 +345,30 @@ export class CasaWorld {
     return this.estado.nivel === 0 ? "tienda" : this.estado.nivel === 1 ? "adobe" : "piedra";
   }
 
+  /** La tierra de afuera, que se oscurece al alejarse, con matas y piedras al pie de los muros. */
+  private construirAfuera(): THREE.Object3D {
+    const g = new GeoBuilder(), mx = (this.plano.W * CELDA) / 2, mz = (this.plano.D * CELDA) / 2;
+    const lejos = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x) - mx), Math.max(0, Math.abs(z) - mz));
+    g.raw(pisoConTono(-24, -24, 24, 24, "#a2957f", -0.07, 1.5, (x, z) => 1 - 0.5 * THREE.MathUtils.smoothstep(lejos(x, z), 0.4, 9)), "tierra");
+    let semilla = 977 + this.plano.W * 31 + this.plano.D;
+    const az = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 46; k++) {
+      // a lo largo de los cuatro lados; al frente, lejos de la puerta
+      const lado = k % 4, u = az() * 2 - 1, d = 0.16 + az() * az() * 1.9;
+      const x = lado < 2 ? u * (mx + 0.6) : (lado === 2 ? -1 : 1) * (mx + d), z = lado < 2 ? (lado ? 1 : -1) * (mz + d) : u * (mz + 0.6);
+      if (lado === 1 && Math.abs(x - this.wx(this.plano.puerta[0] + 1)) < 1.3) continue;
+      if (k % 3) g.follaje.mata(k % 2 ? "hierbas" : "brotes", [x, -0.07, z], 0.2 + az() * 0.16, 0.1 + az() * 0.12, { n: 2, tinte: "#a8a184" });
+      else bloque(g, 0.1 + az() * 0.14, 0.07 + az() * 0.06, 0.09 + az() * 0.1, piedraSuelta("#a89b86", az(), az()), { x, y: -0.05, z, ry: az() * 3 }, 0.03, "campo");
+    }
+    return meshPair(g, undefined, false);
+  }
+
   /** Pisos, muros, pretil, horno, escalera e higuera (lo que no se mueve). */
   private construirCasa() {
-    const pl = this.plano;
-    const est = this.estilo();
-    const colMuro = est === "tienda" ? "#4a3a2e" : est === "adobe" ? "#c9a77c" : "#d9ccb0";
-    const colMuroBajo = est === "tienda" ? "#5a4636" : est === "adobe" ? "#b8946a" : "#cbbd9e";
+    const pl = this.plano, est = this.estilo(), obra = OBRA[est];
     const alto = est === "tienda" ? 1.75 : MURO;
     for (const p of [0, 1] as const) {
-      const g = new GeoBuilder();
+      const g = new GeoBuilder({ cantos: 0.01 }), vivo = new GeoBuilder({ capa: "liso" });
       const cuartos = pl.cuartos.filter((c) => c.piso === p);
       if (!cuartos.length) continue;
       const y0 = this.yPiso(p);
@@ -359,48 +382,86 @@ export class CasaWorld {
       };
       const tono = this.tonoPiso(tramos, altoDe, p);
       for (const cu of cuartos) {
-        const colPiso = cu.cielo ? (p === 1 ? "#d8c7a4" : "#bfa274") : est === "tienda" ? "#a88a5a" : est === "adobe" ? "#b39466" : "#cdbf9f";
         const gr = p === 1 ? 0.18 : 0.07;
         const x0 = this.wx(cu.x), x1 = this.wx(cu.x + cu.w), z0 = this.wz(cu.z), z1 = this.wz(cu.z + cu.d);
-        // la casa de piedra: losas en los cuartos con techo y el patio empedrado (la base hace de junta, más oscura);
+        // la casa de piedra: losas labradas en los cuartos con techo (la base hace de junta) y el patio empedrado;
         // el adobe, la tienda y el terrado: tierra apisonada o yeso, con manchas suaves
-        const losas = est === "piedra" && (!cu.cielo || p === 0);
-        g.box(cu.w * CELDA, gr, cu.d * CELDA, losas ? "#9d8d6c" : colPiso, { x: this.wx(cu.x + cu.w / 2), y: y0 - gr / 2 - 0.004, z: this.wz(cu.z + cu.d / 2) }, 0.05);
-        if (losas && !cu.cielo) g.raw(tiles(x0, z0, x1, z1, 0.62, ["#cdbf9f", "#d5c8a9", "#c5b695", "#d1c3a3"], y0 - 0.002, 0.01, 0.07, tono));
-        else if (losas) g.raw(tiles(x0, z0, x1, z1, 0.9, ["#c4a87b", "#b99d70", "#ccb388", "#bfa477"], y0 - 0.002, 0.025, 0.1, tono));
-        else g.raw(pisoConTono(x0, z0, x1, z1, colPiso, y0, CELDA / 2, tono));
+        const piedra = est === "piedra" && (!cu.cielo || p === 0);
+        const capaDelPiso: Capa = p > 0 ? "terrado" : "tierra";
+        g.con(capaDelPiso).box(cu.w * CELDA, gr, cu.d * CELDA, piedra ? "#8d8069" : obra.cuarto, { x: this.wx(cu.x + cu.w / 2), y: y0 - gr / 2 - 0.004, z: this.wz(cu.z + cu.d / 2) });
+        if (piedra && !cu.cielo) g.raw(tiles(x0, z0, x1, z1, 0.6, LOSAS, y0 - 0.002, 0.007, 0.06, tono));
+        else if (piedra) g.raw(pisoConTono(x0, z0, x1, z1, obra.patio, y0, CELDA / 2, tono), "losas");
+        else g.raw(pisoConTono(x0, z0, x1, z1, cu.cielo ? (p === 1 ? "#cbbfa7" : obra.patio) : obra.cuarto, y0, CELDA / 2, tono), capaDelPiso);
       }
-      for (const t of tramos) {
-        const { otro, lado, x, z } = t;
-        // la puerta del huerto (en el muro del fondo): se dibuja aparte
-        if (t.huerto) continue;
-        if (t.abierto) {
-          // la puerta de la calle: dos postes y el umbral
-          if (p === 0 && lado === "S" && !otro) g.box(CELDA, 0.04, GROSOR * 1.6, "#8f8a82", { x: this.wx(x + 0.5), y: 0.02, z: this.wz(z + 1) });
-          continue;
-        }
-        const h = altoDe(t);
-        const color = h >= COSTADO - 0.01 ? colMuro : colMuroBajo;
-        if (lado === "N" || lado === "S") g.box(CELDA + GROSOR, h, GROSOR, color, { x: this.wx(x + 0.5), y: y0 + h / 2, z: this.wz(lado === "N" ? z : z + 1) }, 0.04);
-        else g.box(GROSOR, h, CELDA + GROSOR, color, { x: this.wx(lado === "O" ? x : x + 1), y: y0 + h / 2, z: this.wz(z + 0.5) }, 0.04);
+      this.construirMuros(g, tramos, altoDe, y0);
+      // la puerta de la calle: el umbral gastado y sus dos postes
+      const calle = tramos.filter((t) => t.abierto && p === 0 && t.lado === "S" && !t.otro);
+      if (calle.length) {
+        const xa = Math.min(...calle.map((t) => t.x)), xb = Math.max(...calle.map((t) => t.x)) + 1, z = this.wz(calle[0].z + 1);
+        bloque(g, (xb - xa) * CELDA + 0.1, 0.05, GROSOR * 2.2, "#b0a48e", { x: this.wx((xa + xb) / 2), y: 0.012, z: z + 0.03 }, 0.018);
+        if (est !== "tienda") for (const x of [xa, xb]) bloque(g, 0.19, 0.56, 0.2, est === "piedra" ? "#cabfa9" : "#b0a28b", { x: this.wx(x), y: 0.28, z }, 0.022);
       }
-      // la tienda: los postes de pelo de cabra
+      // la tienda: los postes, sus vientos y la franja tejida
       if (est === "tienda" && p === 0) {
-        for (const [x, z] of [[0, 0], [pl.W, 0], [0, pl.D], [pl.W, pl.D], [pl.W / 2, pl.D / 2]] as V2[])
-          g.cyl(0.05, 0.06, x === pl.W / 2 ? 2.3 : 1.9, "#6a4a2a", { x: this.wx(x), y: (x === pl.W / 2 ? 2.3 : 1.9) / 2, z: this.wz(z) }, 8);
-        for (let x = 0; x < pl.W; x += 2) g.box(CELDA * 2, 0.08, GROSOR + 0.01, "#2f241c", { x: this.wx(x + 1), y: 1.35, z: this.wz(0) });
+        for (const [x, z] of [[0, 0], [pl.W, 0], [0, pl.D], [pl.W, pl.D], [pl.W / 2, pl.D / 2]] as V2[]) {
+          const h = x === pl.W / 2 ? 2.3 : 1.9;
+          g.con("viga").cyl(0.042, 0.055, h, "#7a5736", { x: this.wx(x), y: h / 2, z: this.wz(z) }, 10);
+          g.con("paja").cyl(0.06, 0.06, 0.09, "#b59a66", { x: this.wx(x), y: h - 0.16, z: this.wz(z) }, 10);
+        }
+        for (const [y, a, c] of [[1.35, 0.07, "#8a3c34"], [1.28, 0.025, "#d9c08a"], [1.42, 0.025, "#d9c08a"]] as [number, number, string][]) g.con("lana").box(pl.W * CELDA, a, GROSOR + 0.012, c, { y, z: this.wz(0) });
       }
       // (la puerta de la calle y la llegada de la escalera arriba no dejan pasar caminando: casa/choques.ts)
       if (p === 0) {
-        this.construirHorno(g);
+        this.construirHorno(g, vivo);
         this.construirPuertaHuerto(g);
         if (pl.arbol) this.construirHiguera(g);
         if (pl.escalera) this.construirEscalera(g);
       }
       // la casa viva: ventanas con luz, tapices, repisas, lámparas y el techo (solo en las casas)
-      const brillo = new GeoBuilder();
-      if (!this.opts.edificio) this.decorar(g, brillo, p);
+      const brillo = new GeoBuilder({ capa: "metal" });
+      if (!this.opts.edificio) this.decorar(g, brillo, vivo, p);
       this.pisos[p].add(meshPair(g, brillo));
+      if (!vivo.empty) this.pisos[p].add(new THREE.Mesh(vivo.build(false), vivoMat));
+    }
+  }
+
+  /**
+   * Los muros de un piso. Los tramos seguidos se arman como uno solo (sin una junta en cada celda), con su pie de piedra y su
+   * remate: en la casa de piedra, lajas; en la de adobe y en la tienda, un madero.
+   */
+  private construirMuros(g: GeoBuilder, tramos: TramoMuro[], altoDe: (t: TramoMuro) => number, y0: number) {
+    const est = this.estilo(), obra = OBRA[est];
+    type Muro = { h: boolean; linea: number; a: number; n: number; alto: number; fondo: boolean };
+    const de = tramos
+      .filter((t) => !t.huerto && !t.abierto)
+      .map((t): Muro => {
+        const h = t.lado === "N" || t.lado === "S";
+        return { h, linea: h ? (t.lado === "N" ? t.z : t.z + 1) : t.lado === "O" ? t.x : t.x + 1, a: h ? t.x : t.z, n: 1, alto: altoDe(t), fondo: t.lado === "N" && !t.otro };
+      })
+      .sort((q, r) => Number(q.h) - Number(r.h) || q.linea - r.linea || q.a - r.a);
+    const muros: Muro[] = [];
+    for (const t of de) {
+      const u = muros[muros.length - 1];
+      if (u && u.h === t.h && u.linea === t.linea && u.alto === t.alto && u.a + u.n === t.a) u.n++;
+      else muros.push(t);
+    }
+    for (const m of muros) {
+      const L = m.n * CELDA + GROSOR, x = this.wx(m.h ? m.a + m.n / 2 : m.linea), z = this.wz(m.h ? m.linea : m.a + m.n / 2), ry = m.h ? 0 : Math.PI / 2;
+      const caja = (capa: Capa, color: string, largo: number, alto: number, ancho: number, y: number) => g.con(capa).box(largo, alto, ancho, color, { x, y: y0 + y, z, ry });
+      const re = est === "tienda" ? 0.03 : 0.05, cuerpo = m.alto - re;
+      caja(obra.capa, obra.muro, L, cuerpo, GROSOR, cuerpo / 2);
+      if (obra.pie) caja(obra.pie[1], obra.pie[0], L - 0.006, Math.min(0.2, m.alto * 0.42), GROSOR + 0.05, Math.min(0.2, m.alto * 0.42) / 2);
+      // el remate (los que se encuentran en una esquina, a distinta altura por un pelo)
+      const sube = m.h ? 0 : 0.004;
+      if (est === "piedra") {
+        const dx = m.h ? L / 2 : 0, dz = m.h ? 0 : L / 2;
+        albardilla(g, x - dx, z - dz, x + dx, z + dz, y0 + cuerpo + sube, GROSOR + 0.045, re, obra.remate[0], { largo: 0.62, desparejo: 0.35 });
+      } else caja(obra.remate[1], obra.remate[0], L + 0.02, re, GROSOR + 0.03, cuerpo + re / 2 + sube);
+      // en los edificios, la franja labrada de palmeras y flores (1 Reyes 6:29)
+      if (this.opts.edificio && m.fondo && est === "piedra") {
+        caja("friso", "#cdbb95", L - GROSOR, 0.34, GROSOR + 0.03, m.alto - 0.36);
+        for (const y of [0.17, 0.55]) caja("sillar", "#c2b190", L - GROSOR, 0.04, GROSOR + 0.05, m.alto - y);
+      }
     }
   }
 
@@ -417,36 +478,36 @@ export class CasaWorld {
   private construirPuertaHuerto(g: GeoBuilder) {
     const celdas = this.opts.edificio ? [] : this.plano.huerto ?? [];
     if (!celdas.length) return;
+    const est = this.estilo(), obra = OBRA[est];
     const xs = celdas.map(([x]) => x);
     const x0 = this.wx(Math.min(...xs)), x1 = this.wx(Math.max(...xs) + 1);
     const z = this.wz(celdas[0][1]);
     const cx = (x0 + x1) / 2, ancho = x1 - x0;
-    const alto = this.estilo() === "tienda" ? 1.55 : 1.95;
-    const tope = this.estilo() === "tienda" ? 1.75 : MURO;
-    const colMuro = this.estilo() === "tienda" ? "#4a3a2e" : this.estilo() === "adobe" ? "#c9a77c" : "#d9ccb0";
-    // el muro de arriba de la puerta y el marco
-    g.box(ancho + GROSOR, tope - alto, GROSOR, colMuro, { x: cx, y: alto + (tope - alto) / 2, z }, 0.04);
-    for (const sx of [x0, x1]) g.box(0.1, alto, GROSOR + 0.06, C.cedroOsc, { x: sx, y: alto / 2, z });
-    g.box(ancho + 0.16, 0.12, GROSOR + 0.08, C.cedroOsc, { x: cx, y: alto + 0.04, z });
-    g.box(ancho, 0.04, GROSOR * 1.6, "#8f8a82", { x: cx, y: 0.02, z });
+    const alto = est === "tienda" ? 1.55 : 1.95, tope = est === "tienda" ? 1.75 : MURO;
+    // el muro de arriba de la puerta, los postes de cedro, el dintel y el umbral
+    g.con(obra.capa).box(ancho + GROSOR, tope - alto, GROSOR, obra.muro, { x: cx, y: alto + (tope - alto) / 2, z });
+    for (const sx of [x0, x1]) g.con("cedro").box(0.1, alto, GROSOR + 0.07, "#7d5232", { x: sx, y: alto / 2, z });
+    g.con("viga").box(ancho + 0.34, 0.13, GROSOR + 0.1, "#7d5232", { x: cx, y: alto + 0.045, z });
+    bloque(g, ancho, 0.045, GROSOR * 1.9, "#b0a48e", { x: cx, y: 0.012, z }, 0.015);
     // (el choque del muro, en casa/choques.ts: no se sale caminando, se sale por el círculo)
     if (!this.estado.esMia) {
       // cerrada para las visitas
-      g.box(ancho - 0.04, alto - 0.02, 0.05, "#7a4a26", { x: cx, y: alto / 2, z: z - 0.01 });
-      for (const dx of [-ancho / 4, ancho / 4]) g.box(ancho / 2 - 0.1, alto - 0.3, 0.02, "#8f5a30", { x: cx + dx, y: alto / 2, z: z + 0.02 });
+      const hojas = ancho > 0.9 ? 2 : 1, w = (ancho - 0.1) / hojas;
+      for (let k = 0; k < hojas; k++) puertaDeCedro(g, { x: cx + (k - (hojas - 1) / 2) * w, y: 0.03, z: z - 0.01 }, w - 0.015, alto - 0.06, { fina: true });
       return;
     }
-    // abierta: el huerto se ve detrás de la puerta (el cielo, la tierra arada, los surcos verdes y un olivo)
+    // abierta: el huerto se ve detrás de la puerta (el cielo, un cerro, los surcos verdes y un olivo)
     const zf = z - 0.9;
-    g.box(ancho + 0.9, alto + 0.4, 0.04, "#a9cbe8", { x: cx, y: (alto + 0.4) / 2, z: zf - 0.02 });
-    g.box(ancho + 0.9, 0.04, 0.9, "#7a5c3a", { x: cx, y: 0.0, z: (z + zf) / 2 });
+    g.con("liso").box(ancho + 0.9, alto + 0.12, 0.04, "#aecbdc", { x: cx, y: (alto + 0.12) / 2, z: zf - 0.06 });
+    g.con("pasto").sphere(0.7, "#8f9a62", { x: cx - ancho * 0.4, y: 0.16, z: zf - 0.02, sy: 0.9, sz: 0.05 }, 18, 9);
+    g.sphere(0.6, "#7f8d56", { x: cx + ancho * 0.5, y: 0.06, z: zf, sy: 0.8, sz: 0.05 }, 18, 9);
+    g.con("tierra").box(ancho + 0.9, 0.04, 0.9, "#8a7150", { x: cx, y: 0.0, z: (z + zf) / 2 });
     for (let k = 0; k < 3; k++) {
       const zz = zf + 0.2 + k * 0.24;
-      g.box(ancho + 0.8, 0.06, 0.1, "#5d4529", { x: cx, y: 0.04, z: zz });
-      for (let i = 0; i < 5; i++) g.follaje.mata(k % 2 ? "arbusto" : "hierbas", [x0 - 0.3 + i * ((ancho + 0.6) / 4), 0.03, zz], 0.24, 0.24, { n: 2 });
+      lomoDeTierra(g, cx - ancho / 2 - 0.4, cx + ancho / 2 + 0.4, 0.02, zz, 0.15, 0.06, "#6b5033", k * 0.31);
+      for (let i = 0; i < 5; i++) g.follaje.mata(k % 2 ? "arbusto" : "hierbas", [x0 - 0.3 + i * ((ancho + 0.6) / 4), 0.05, zz], 0.24, 0.26, { n: 2 });
     }
-    g.cyl(0.04, 0.06, 0.8, "#6e5a43", { x: cx + ancho * 0.35, y: 0.4, z: zf + 0.15 }, 6);
-    g.hojas("olivo", 0.38, "#7b8a5c", { x: cx + ancho * 0.35, y: 1.0, z: zf + 0.15, sy: 0.8 }, 10);
+    arbol(g, { x: cx + ancho * 0.32, z: zf + 0.14, sz: 0.5 }, { hojas: "olivo", alto: 0.85, copa: 0.46, tinte: "#84946a" });
   }
 
   /**
@@ -455,12 +516,12 @@ export class CasaWorld {
    * granadas y repisas con vasijas; en los costados, lámparas que de noche alumbran; arriba, el techo con sus vigas asoma
    * sobre el muro del fondo (sin tapar la vista de la casa de muñecas).
    */
-  private decorar(g: GeoBuilder, brillo: GeoBuilder, p: 0 | 1) {
+  private decorar(g: GeoBuilder, brillo: GeoBuilder, vivo: GeoBuilder, p: 0 | 1) {
     const pl = this.plano;
     const est = this.estilo();
     const y0 = this.yPiso(p);
     const alto = est === "tienda" ? 1.75 : MURO;
-    const tela = est === "tienda" ? "#3a2e26" : est === "adobe" ? "#b8946a" : "#cbbd9e";
+    const techo = OBRA[est].techo;
     for (const cu of pl.cuartos.filter((c) => c.piso === p && !c.cielo)) {
       const zN = this.wz(cu.z) + GROSOR / 2 + 0.012;
       // el muro del fondo, por tramos de 4 celdas
@@ -482,20 +543,19 @@ export class CasaWorld {
         const x = this.wx(sx < 0 ? lx : lx + 1) - sx * (GROSOR / 2 + 0.06);
         const z = this.wz(zm + 0.5);
         const y = y0 + (est === "tienda" ? 1.0 : 1.15);
-        g.box(0.14, 0.04, 0.12, C.cedroOsc, { x, y: y - 0.03, z });
-        g.lathe([[0, 0], [0.05, 0.0], [0.065, 0.02], [0.05, 0.035], [0, 0.035]], "#c98a5a", { x, y, z }, 10);
-        g.cone(0.016, 0.05, "#ffd36b", { x: x - sx * 0.05, y: y + 0.06, z }, 5);
+        g.con("cedro").box(0.17, 0.035, 0.13, "#7d5232", { x: x + sx * 0.02, y: y - 0.02, z });
+        g.box(0.035, 0.12, 0.04, "#6d472b", { x: x + sx * 0.06, y: y - 0.09, z });
+        candilFino(g, vivo, { x: x - sx * 0.05, y, z, ry: sx < 0 ? 0 : Math.PI, sx: 0.85, sy: 0.85, sz: 0.85 });
         this.agregarLlama(x - sx * 0.05, y + 0.06 - this.yPiso(p), z, p, 0.6);
       }
       // el techo con sus vigas asoma sobre el muro del fondo
       if (!cuartoEn(pl, cu.x, cu.z - 1, p)) {
         const ancho = cu.w * CELDA;
-        g.box(ancho + GROSOR, 0.07, 0.62, tela, { x: this.wx(cu.x + cu.w / 2), y: y0 + alto + 0.03, z: this.wz(cu.z) + 0.3 }, 0.04);
-        for (let k = 0; k <= Math.floor(ancho / 0.9); k++) {
-          const x = this.wx(cu.x) + 0.15 + k * 0.9;
-          if (x > this.wx(cu.x + cu.w) - 0.1) break;
-          g.box(0.11, 0.11, 0.78, est === "tienda" ? "#5a4636" : C.cedroOsc, { x, y: y0 + alto - 0.04, z: this.wz(cu.z) + 0.38 });
-        }
+        const x0 = this.wx(cu.x), z = this.wz(cu.z);
+        if (est !== "tienda") g.con("paja").box(ancho + GROSOR - 0.02, 0.035, 0.6, "#b79c69", { x: x0 + ancho / 2, y: y0 + alto + 0.017, z: z + 0.3 });
+        g.con(techo[1]).box(ancho + GROSOR, 0.075, 0.6, techo[0], { x: x0 + ancho / 2, y: y0 + alto + 0.072, z: z + 0.295 });
+        const n = Math.max(2, Math.round(ancho / 0.62));
+        for (let k = 0; k <= n; k++) g.con("viga").cyl(0.048, 0.055, 0.8, k % 2 ? "#7a5535" : "#6c4a2e", { x: x0 + 0.12 + (k * (ancho - 0.24)) / n, y: y0 + alto - 0.052, z: z + 0.37 - (k % 3) * 0.02, rx: Math.PI / 2 }, 10);
       }
     }
     this.llamasFijas = this.llamas.length;
@@ -503,12 +563,16 @@ export class CasaWorld {
 
   /** Una ventana en el muro del fondo: el marco, la celosía de tablillas verticales y la luz del día que entra. */
   private ventana(g: GeoBuilder, x: number, y0: number, z: number) {
-    const w = 0.62, h = 0.72, y = y0 + 1.42;
-    g.box(w + 0.12, h + 0.12, 0.04, C.cedroOsc, { x, y, z });
-    g.box(w, h, 0.03, "#9cc3d8", { x, y, z: z + 0.012 });
-    for (let k = 0; k < 4; k++) g.box(0.035, h, 0.05, C.cedro, { x: x - w / 2 + 0.1 + k * ((w - 0.2) / 3), y, z: z + 0.03 });
-    g.box(w + 0.2, 0.06, 0.14, C.cedroOsc, { x, y: y - h / 2 - 0.05, z: z + 0.05 });
-    g.lathe([[0, 0], [0.05, 0], [0.07, 0.05], [0.04, 0.1], [0.045, 0.12], [0, 0.12]], "#b8673a", { x: x + 0.2, y: y - h / 2 - 0.02, z: z + 0.06 }, 10);
+    const w = 0.58, h = 0.72, y = y0 + 1.42;
+    // el marco de piedra: el dintel, las jambas y el alféizar; detrás, el cielo
+    bloque(g, w + 0.34, 0.13, 0.1, "#c6baa4", { x, y: y + h / 2 + 0.065, z: z + 0.02 }, 0.016);
+    for (const s of [-1, 1]) bloque(g, 0.1, h, 0.08, s < 0 ? "#bbae97" : "#c2b69f", { x: x + s * (w / 2 + 0.05), y, z: z + 0.012 }, 0.012);
+    bloque(g, w + 0.36, 0.07, 0.2, "#cdc2ad", { x, y: y - h / 2 - 0.035, z: z + 0.07 }, 0.018);
+    g.con("liso").box(w, h, 0.012, "#a9c6d4", { x, y, z });
+    // la celosía: el marco de cedro y sus balaustres torneados
+    for (const s of [-1, 1]) g.con("cedro").box(w, 0.035, 0.04, "#7d5232", { x, y: y + s * (h / 2 - 0.018), z: z + 0.03 });
+    for (let k = 0; k < 5; k++) g.con("cedro").lathe([[0.012, 0], [0.02, h * 0.16], [0.011, h * 0.28], [0.022, h * 0.47], [0.011, h * 0.66], [0.02, h * 0.78], [0.012, h * 0.94]], "#94643c", { x: x + ((k - 2) * (w - 0.1)) / 4, y: y - h / 2 + 0.02, z: z + 0.03 }, 8);
+    maceta(g, { x: x + 0.2, y: y - h / 2, z: z + 0.1, sx: 0.36, sy: 0.36, sz: 0.36 }, { planta: "hierbas", fina: true });
     // el rayo de luz: de la ventana al piso, hacia adentro
     const geo = new THREE.BufferGeometry();
     const a = [x - w / 2, y + h / 2, z + 0.02], b = [x + w / 2, y + h / 2, z + 0.02], c = [x + w / 2, y - h / 2, z + 0.02], d = [x - w / 2, y - h / 2, z + 0.02];
@@ -523,62 +587,55 @@ export class CasaWorld {
     this.scene.add(rayo);
   }
 
-  /** Un tapiz colgado de su vara en el muro: cenefas, granadas bordadas y una vid (nada en forma de cruz). */
+  /** Un tapiz colgado de su vara en el muro (la palmera con sus granados, o franjas tejidas; nada en forma de cruz). */
   private tapizDePared(g: GeoBuilder, x: number, y0: number, z: number, alto: number) {
     const w = 0.92, h = Math.min(1.0, alto - 0.75), top = y0 + Math.min(alto - 0.25, 1.95);
-    g.cyl(0.02, 0.02, w + 0.16, C.cedro, { x, y: top + 0.02, z: z + 0.03, rz: Math.PI / 2 }, 8);
-    for (const sx of [-1, 1]) g.sphere(0.035, C.cedroOsc, { x: x + sx * (w / 2 + 0.08), y: top + 0.02, z: z + 0.03 }, 8, 6);
-    g.box(w, h, 0.02, "#8a2a24", { x, y: top - h / 2, z: z + 0.02 }, 0.03);
-    g.box(w - 0.08, h - 0.08, 0.022, "#27468f", { x, y: top - h / 2, z: z + 0.022 });
-    g.box(w - 0.16, h - 0.16, 0.024, "#e8d9b0", { x, y: top - h / 2, z: z + 0.024 });
-    for (let i = 0; i < 3; i++) {
-      const px = x - w / 2 + 0.22 + i * ((w - 0.44) / 2), py = top - h / 2 + 0.04;
-      g.sphere(0.055, "#a33a2c", { x: px, y: py, z: z + 0.036, sz: 0.3 }, 8, 6);
-      g.cone(0.025, 0.04, "#7a2a22", { x: px, y: py + 0.065, z: z + 0.036 }, 5);
-    }
-    g.box(w - 0.24, 0.012, 0.026, "#4f7a37", { x, y: top - h / 2 - 0.16, z: z + 0.03 });
-    for (let i = 0; i < 12; i++) g.box(0.012, 0.07, 0.01, "#e2c27a", { x: x - w / 2 + 0.05 + i * ((w - 0.1) / 11), y: top - h - 0.035, z: z + 0.02 });
+    g.con("cedro").cyl(0.018, 0.018, w + 0.18, "#94643c", { x, y: top + 0.012, z: z + 0.03, rz: Math.PI / 2 }, 10);
+    for (const s of [-1, 1]) g.sphere(0.034, "#7d5232", { x: x + s * (w / 2 + 0.1), y: top + 0.012, z: z + 0.03 }, 10, 8);
+    tapeteColgado(g, { x, y: top + 0.012, z: z + 0.02 }, w, h, (["tapiz", "cobertor", "alfombraB"] as const)[Math.abs(Math.round(x * 3.3 + y0)) % 3]);
   }
 
-  /** Una repisa en el muro con sus vasijas, un cuenco y una lamparita de barro. */
+  /** Una repisa en el muro con sus vasijas de barro y su cuenco de bronce. */
   private repisa(g: GeoBuilder, brillo: GeoBuilder, x: number, y0: number, z: number) {
-    const y = y0 + 1.32, w = 0.92;
-    g.box(w, 0.04, 0.2, C.cedro, { x, y, z: z + 0.1 });
-    for (const sx of [-1, 1]) g.box(0.04, 0.16, 0.14, C.cedroOsc, { x: x + sx * (w / 2 - 0.12), y: y - 0.1, z: z + 0.07 });
-    for (const [dx, h, a, c] of [[-0.3, 0.26, 0.08, "#b8673a"], [-0.12, 0.18, 0.06, "#c98a5a"], [0.28, 0.22, 0.07, "#a8744a"]] as [number, number, number, string][])
-      g.lathe([[0, 0], [a * 0.6, 0], [a, h * 0.4], [a * 0.75, h * 0.8], [a * 0.4, h * 0.9], [a * 0.45, h], [0, h]], c, { x: x + dx, y: y + 0.02, z: z + 0.1 }, 10);
-    g.lathe([[0, 0], [0.06, 0], [0.08, 0.04], [0.075, 0.045]], "#b8673a", { x: x + 0.08, y: y + 0.02, z: z + 0.1 }, 10);
-    brillo.cyl(0.03, 0.03, 0.01, C.bronce, { x: x + 0.08, y: y + 0.075, z: z + 0.1 }, 8);
+    const y = y0 + 1.32, w = 0.96;
+    g.con("cedro").box(w, 0.036, 0.22, "#a06f42", { x, y, z: z + 0.11 });
+    for (const s of [-1, 1]) {
+      g.con("cedro").box(0.036, 0.17, 0.032, "#7d5232", { x: x + s * (w / 2 - 0.13), y: y - 0.1, z: z + 0.014 });
+      g.box(0.032, 0.2, 0.03, "#7d5232", { x: x + s * (w / 2 - 0.13), y: y - 0.085, z: z + 0.085, rx: 0.86 });
+    }
+    for (const [cual, dx, e, color] of [["anfora", -0.36, 0.46, "#c48a62"], ["cantaro", -0.16, 0.5, "#b27350"], ["olla", 0.33, 0.62, "#a8744e"]] as const)
+      vasija(g, cual, { x: x + dx, y: y + 0.018, z: z + 0.11, sx: e, sy: e, sz: e }, { fina: true, color });
+    brillo.lathe([[0, 0], [0.035, 0.002], [0.06, 0.025], [0.075, 0.06], [0.07, 0.062], [0.05, 0.028], [0, 0.012]], C.bronce, { x: x + 0.09, y: y + 0.018, z: z + 0.11 }, 20);
   }
 
-  private construirHorno(g: GeoBuilder) {
+  /** El horno de barro del patio, con sus brasas. */
+  private construirHorno(g: GeoBuilder, vivo: GeoBuilder) {
     const [hx, hz] = this.plano.horno;
     const x = this.wx(hx + 0.5), z = this.wz(hz + 0.5);
-    g.lathe([[0, 0], [0.27, 0], [0.28, 0.28], [0.22, 0.5], [0.13, 0.58], [0.08, 0.6], [0, 0.6]], "#a8603a", { x, z }, 14);
-    g.box(0.18, 0.16, 0.06, "#2a1a10", { x, y: 0.18, z: z + 0.25 });
-    g.sphere(0.06, C.brasa, { x, y: 0.16, z: z + 0.2 }, 6, 5);
+    horno(g, vivo, { x, z: z - 0.03, sy: 1.22 }, 0.235);
     this.agregarLlama(x, 0.25, z + 0.22, 0, 0.8);
   }
 
+  /** La higuera del patio en su ruedo de piedras, con sus higos. */
   private construirHiguera(g: GeoBuilder) {
     const [ax, az] = this.plano.arbol!;
     const x = this.wx(ax + 0.5), z = this.wz(az + 0.5);
-    g.cyl(0.07, 0.1, 1.5, "#6b4a2e", { x, y: 0.75, z }, 8);
-    for (const [dx, dy, dz, r] of [[0, 1.75, 0, 0.55], [0.3, 1.55, 0.15, 0.4], [-0.28, 1.6, -0.12, 0.42], [0.05, 2.05, -0.1, 0.36]])
-      g.hojas("higuera", r * 1.05, dy > 1.9 ? "#6f8f46" : "#5f7f3a", { x: x + dx, y: dy, z: z + dz }, 11);
-    for (let i = 0; i < 6; i++) g.sphere(0.045, "#6a3a5a", { x: x + Math.cos(i * 1.7) * 0.4, y: 1.5 + (i % 3) * 0.15, z: z + Math.sin(i * 1.7) * 0.35 }, 6, 5);
+    g.con("surco").cyl(0.24, 0.24, 0.05, "#6b5236", { x, y: 0.02, z }, 16);
+    brocal(g, { x, z }, 0.25, 0.1, 9, 1, "#b7aa93", { grueso: 0.09, capa: "campo", desparejo: 0.4 });
+    arbol(g, { x, z }, { hojas: "higuera", alto: 1.4, copa: 0.66, tinte: "#6d8a46" });
+    for (let i = 0; i < 9; i++) g.con("liso").sphere(0.034, i % 3 ? "#5d3350" : "#7a8a4a", { x: x + Math.cos(i * 1.7) * 0.44, y: 1.42 + (i % 4) * 0.13, z: z + Math.sin(i * 1.7) * 0.4, sy: 1.25 }, 8, 6);
   }
 
+  /** La escalera de mampostería: el macizo de piedras y, en cada escalón, su laja gastada, que sobresale un poco. */
   private construirEscalera(g: GeoBuilder) {
     const e = this.plano.escalera!;
     const xs = e.celdas.map((c) => c[0]), zs = e.celdas.map((c) => c[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, z0 = Math.min(...zs), z1 = Math.max(...zs) + 1;
-    const n = 9;
-    const largo = (z1 - z0) * CELDA;
+    const n = 9, largo = (z1 - z0) * CELDA, ancho = (x1 - x0) * CELDA - 0.05, x = this.wx((x0 + x1) / 2);
     for (let i = 0; i < n; i++) {
-      const h = (ALTURA_PISO * (i + 1)) / n;
-      const zz = this.wz(z1) - (largo * (i + 0.5)) / n;
-      g.box((x1 - x0) * CELDA - 0.04, h, largo / n + 0.01, i % 2 ? "#b3a586" : "#c2b392", { x: this.wx((x0 + x1) / 2), y: h / 2, z: zz }, 0.03);
+      const h = (ALTURA_PISO * (i + 1)) / n, z = this.wz(z1) - (largo * (i + 0.5)) / n;
+      g.con("muro").box(ancho - 0.02, h - 0.06, largo / n, "#c6bba6", { x, y: (h - 0.06) / 2, z });
+      bloque(g, ancho + 0.02, 0.065, largo / n + 0.045, piedraSuelta("#c8bda8", ((i * 0.37) % 1), ((i * 0.61) % 1), 0.7), { x, y: h - 0.0325, z: z + 0.02 }, 0.02);
     }
   }
 
@@ -1585,14 +1642,13 @@ export class CasaWorld {
     this.diaLuz = dia;
     const c = this.tmpColor;
     // de noche alumbran las lámparas: queda en penumbra, con un tono azulado, pero se ve todo para jugar
-    this.hemi.intensity = 1.75 - 0.45 * dia;
-    this.hemi.color.set("#a49fcb").lerp(c.set("#fff1d8"), dia);
-    this.hemi.groundColor.set("#6e5a48").lerp(c.set("#7a5a3a"), dia);
-    this.sol.intensity = 0.15 + 1.35 * dia;
-    this.sol.color.set("#9db4ff").lerp(c.set("#fff0d0"), dia);
-    this.fondo.set("#141221").lerp(c.set("#d9c9a6"), dia);
+    this.hemi.intensity = 1.75 - 0.55 * dia;
+    this.hemi.color.set("#a49fcb").lerp(c.set("#f3efe8"), dia);
+    this.hemi.groundColor.set("#6e5a48").lerp(c.set("#857159"), dia);
+    this.sol.intensity = 0.15 + 1.75 * dia;
+    this.sol.color.set("#9db4ff").lerp(c.set("#fff1da"), dia);
+    this.fondo.set("#141221").lerp(c.set("#cbc1ae"), dia);
     this.scene.background = this.fondo;
-    (this.suelo.material as THREE.MeshLambertMaterial).color.set("#3a3326").lerp(c.set("#b79a6a"), dia);
     this.renderer.toneMappingExposure = 0.95 + 0.12 * dia;
     this.rayosMat.opacity = 0.11 * dia;
     for (const ry of this.rayos) ry.visible = dia > 0.05 && (this.vistaPiso === 1 || ry.userData.piso === 0);
@@ -1882,7 +1938,6 @@ export class CasaWorld {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
     });
-    (this.suelo.material as THREE.Material).dispose();
     this.overlay.dispose();
     gameStore.setCasa(null);
     this.vista?.dispose();
