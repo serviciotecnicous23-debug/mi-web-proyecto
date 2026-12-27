@@ -28,12 +28,19 @@ test("«Así te ven»: si tu usuario es un correo, los demás ven un alias", () 
 });
 
 test("la fila de la iglesia: la suya, la que pidió o ninguna; la Administración sin iglesia no la ve", () => {
-  assert.deepEqual(lineaDeIglesia({ churchId: 3, nombre: "Betel", administracion: false, enRevision: false }), { estado: "suya", nombre: "Betel", enlace: "/mi-iglesia" });
-  assert.deepEqual(lineaDeIglesia({ churchId: 3, administracion: true, enRevision: false }), { estado: "suya", nombre: null, enlace: "/mi-iglesia" });
-  assert.deepEqual(lineaDeIglesia({ churchId: null, pendiente: "Betel", administracion: false, enRevision: false }), { estado: "pedida", nombre: "Betel", enlace: "/mi-iglesia" });
-  assert.deepEqual(lineaDeIglesia({ churchId: null, administracion: false, enRevision: false }), { estado: "sin", enlace: "/buscar-iglesia" });
-  assert.deepEqual(lineaDeIglesia({ churchId: null, administracion: false, enRevision: true }), { estado: "espera", enlace: "/buscar-iglesia" });
-  assert.equal(lineaDeIglesia({ churchId: null, administracion: true, enRevision: false }), null);
+  assert.deepEqual(lineaDeIglesia({ churchId: 3, nombre: "Betel", administracion: false }), { estado: "suya", nombre: "Betel", enlace: "/mi-iglesia" });
+  assert.deepEqual(lineaDeIglesia({ churchId: 3, administracion: true }), { estado: "suya", nombre: null, enlace: "/mi-iglesia" });
+  assert.deepEqual(lineaDeIglesia({ churchId: null, pendiente: "Betel", administracion: false }), { estado: "pedida", nombre: "Betel", enlace: "/mi-iglesia" });
+  assert.deepEqual(lineaDeIglesia({ churchId: null, administracion: false }), { estado: "sin", enlace: "/buscar-iglesia" });
+  assert.equal(lineaDeIglesia({ churchId: null, administracion: true }), null);
+});
+
+test("una cuenta en revisión también pide unirse a una iglesia: ve su pedido o «Buscar una iglesia»", () => {
+  // el servidor la deja pedir (server/cuenta-en-revision.ts: /api/member-channeling) y la trata como miembro, así que la
+  // fila no la distingue: nunca le dice que la iglesia se abre al aprobar su cuenta
+  const enRevision = { churchId: null, administracion: false, pendienteRevision: true };
+  assert.deepEqual(lineaDeIglesia({ ...enRevision, pendiente: "Betel" }), { estado: "pedida", nombre: "Betel", enlace: "/mi-iglesia" });
+  assert.deepEqual(lineaDeIglesia(enRevision), { estado: "sin", enlace: "/buscar-iglesia" });
 });
 
 test("«Mis clases en vivo» dice «Cargando…» mientras carga y nunca que no estás inscrito", () => {

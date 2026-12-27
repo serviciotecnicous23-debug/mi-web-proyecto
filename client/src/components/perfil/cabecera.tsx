@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useCorreoActivo } from "@/lib/correo";
 import { iniciales } from "@/lib/iniciales";
 import { pedir } from "@/lib/pedir";
-import { EN_REVISION_SE_ABRE, lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
+import { lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
 import { isAdminRole } from "@/lib/utils";
 import { pareceCorreo } from "@shared/alias";
 import { withAccents } from "@shared/labels";
@@ -173,11 +173,12 @@ export function CabeceraPerfil({ user, alEditar }: { user: CuentaPropia; alEdita
 
 /**
  * La iglesia: su nombre sale de la ficha pública de la iglesia. Quien no tiene, mira si pidió una con la misma llave de
- * «Mi iglesia» (panel-iglesia.tsx). Nunca se pide /api/mi-iglesia para la Administración: le trae todas las iglesias.
+ * «Mi iglesia» (panel-iglesia.tsx), también la cuenta en revisión, que puede pedir unirse. Nunca se pide /api/mi-iglesia
+ * para la Administración: le trae todas las iglesias. Una cuenta en revisión nunca cuenta como Administración (`administra`
+ * en server/admin-resumen.ts), así que a ella solo le trae su pedido.
  */
 function FilaIglesia({ user }: { user: CuentaPropia }) {
   const administracion = isAdminRole(user.role);
-  const enRevision = !!user.pendienteRevision;
   const suya = useQuery<{ name?: string | null } | null>({
     queryKey: ["/api/ministry-churches", user.churchId],
     queryFn: async () => {
@@ -188,7 +189,7 @@ function FilaIglesia({ user }: { user: CuentaPropia }) {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const buscaPedido = !user.churchId && !administracion && !enRevision;
+  const buscaPedido = !user.churchId && !administracion;
   const pedido = useQuery<MiIglesia>({
     queryKey: ["/api/mi-iglesia", ""],
     queryFn: () => pedir<MiIglesia>("GET", "/api/mi-iglesia"),
@@ -196,7 +197,7 @@ function FilaIglesia({ user }: { user: CuentaPropia }) {
     staleTime: 60_000,
     retry: false,
   });
-  const linea = lineaDeIglesia({ churchId: user.churchId, nombre: suya.data?.name, pendiente: pedido.data?.pendiente?.iglesia, administracion, enRevision });
+  const linea = lineaDeIglesia({ churchId: user.churchId, nombre: suya.data?.name, pendiente: pedido.data?.pendiente?.iglesia, administracion });
   if (!linea) return null;
   const cargando = user.churchId ? suya.isLoading : buscaPedido && pedido.isLoading;
 
@@ -207,8 +208,7 @@ function FilaIglesia({ user }: { user: CuentaPropia }) {
   else if (linea.estado === "pedida") {
     titulo = "Tu solicitud está en camino";
     partes = <><span>Pediste unirte a <b translate="no">{linea.nombre}</b>.</span><span>Esperando respuesta</span></>;
-  } else if (linea.estado === "espera") partes = <span>{EN_REVISION_SE_ABRE}</span>;
-  else partes = <><span>Todavía no estás en una iglesia de la red</span><span>Buscar una iglesia</span></>;
+  } else partes = <><span>Todavía no estás en una iglesia de la red</span><span>Buscar una iglesia</span></>;
 
   return (
     <Link href={linea.enlace} className="pf-iglesia" data-testid={`perfil-iglesia-${linea.estado}`}>

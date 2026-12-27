@@ -70,16 +70,16 @@ export const pidioSerMaestro = (u: Pick<CuentaPropia, "pendienteRevision" | "rol
 export type LineaIglesia =
   | { estado: "suya"; nombre: string | null; enlace: "/mi-iglesia" }
   | { estado: "pedida"; nombre: string; enlace: "/mi-iglesia" }
-  | { estado: "sin" | "espera"; enlace: "/buscar-iglesia" };
+  | { estado: "sin"; enlace: "/buscar-iglesia" };
 
 /**
  * La fila de la iglesia: la suya (su nombre puede estar llegando), la que pidió y espera respuesta, o ninguna. A la
- * Administración sin iglesia no se le muestra; una cuenta en revisión todavía no puede pedir unirse.
+ * Administración sin iglesia no se le muestra. Una cuenta en revisión también puede pedir unirse (server/cuenta-en-revision.ts
+ * le deja /api/member-channeling), así que ve su pedido o «Buscar una iglesia», como las demás.
  */
-export function lineaDeIglesia(x: { churchId?: number | null; nombre?: string | null; pendiente?: string | null; administracion: boolean; enRevision: boolean }): LineaIglesia | null {
+export function lineaDeIglesia(x: { churchId?: number | null; nombre?: string | null; pendiente?: string | null; administracion: boolean }): LineaIglesia | null {
   if (x.churchId) return { estado: "suya", nombre: x.nombre || null, enlace: "/mi-iglesia" };
   if (x.administracion) return null;
-  if (x.enRevision) return { estado: "espera", enlace: "/buscar-iglesia" };
   if (x.pendiente) return { estado: "pedida", nombre: x.pendiente, enlace: "/mi-iglesia" };
   return { estado: "sin", enlace: "/buscar-iglesia" };
 }

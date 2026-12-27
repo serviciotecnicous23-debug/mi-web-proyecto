@@ -62,6 +62,9 @@ test("«Mis datos» manda solo lo que cambió y no pide los datos de la iglesia 
   const cabecera = leer("components/perfil/cabecera.tsx");
   assert.match(cabecera, /const buscaPedido = [^;]*!administracion[^;]*;/, "/api/mi-iglesia a la Administración le trae todas las iglesias");
   assert.match(cabecera, /"\/api\/mi-iglesia"\),\s*enabled: buscaPedido,/);
+  // una cuenta en revisión puede pedir unirse (server/cuenta-en-revision.ts deja /api/member-channeling): ve su pedido
+  assert.doesNotMatch(cabecera, /const buscaPedido = [^;]*(enRevision|pendienteRevision)/, "a la cuenta en revisión también se le busca su pedido de iglesia");
+  assert.ok(!cabecera.includes("EN_REVISION_SE_ABRE"), "la fila de la iglesia no dice que se abre al aprobar la cuenta: ya se puede pedir unirse");
 });
 
 test("los avisos al teléfono solo quedan activados si el servidor guardó la suscripción", () => {
