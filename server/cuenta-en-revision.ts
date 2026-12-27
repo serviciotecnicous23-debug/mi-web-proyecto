@@ -75,6 +75,7 @@ export const PERMITIDO_EN_REVISION: readonly Permiso[] = [
   { ruta: /^\/api\/live-room\/[^/]+\/[^/]+\/(join|leave)$/, porque: "ver la transmisión en vivo" },
   { ruta: /^\/api\/sermons\/\d+\/notes$/, porque: "sus apuntes de un sermón" },
   { ruta: /^\/api\/juegos\//, porque: "guardar su partida de los juegos de una persona" },
+  { ruta: /^\/api\/sabio\/columnas\//, porque: "la historia de «¿Quién es sabio?», que también juega un visitante" },
 ];
 
 /** Lo que solo lee, pero sirve para tratar con los demás miembros. */

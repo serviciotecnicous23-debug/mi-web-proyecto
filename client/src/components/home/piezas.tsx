@@ -31,10 +31,13 @@ export function Fichas({ partes, tono, nombre, cuentas = {} }: { partes: Seccion
   );
 }
 
-/** Un renglón que lleva a algún lado: a la izquierda su icono (o su fecha), en medio lo que es, a la derecha la flecha. */
-export function Renglon({ href, icono: Icono, antes, titulo, detalle, testId }: { href: string; icono?: LucideIcon; antes?: ReactNode; titulo: ReactNode; detalle?: ReactNode; testId?: string }) {
+/**
+ * Un renglón que lleva a algún lado: a la izquierda su icono (o su fecha), en medio lo que es, a la derecha la flecha.
+ * `hecho`: lo de hoy que ya se hizo (su icono va en un círculo verde; el renglón dice además «Hecho» con palabras).
+ */
+export function Renglon({ href, icono: Icono, antes, titulo, detalle, testId, hecho }: { href: string; icono?: LucideIcon; antes?: ReactNode; titulo: ReactNode; detalle?: ReactNode; testId?: string; hecho?: boolean }) {
   return (
-    <Link href={href} className="hy-fila" data-testid={testId}>
+    <Link href={href} className="hy-fila" data-hecho={hecho || undefined} data-testid={testId}>
       {antes ?? (Icono && <i aria-hidden="true"><Icono /></i>)}
       <span><b>{titulo}</b>{detalle && <small>{detalle}</small>}</span>
       <ChevronRight aria-hidden="true" />

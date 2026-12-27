@@ -339,17 +339,10 @@
 .bi-racha>div>p{margin-top:3px;font:550 14.5px/20px var(--font-ac-ui);color:#ffe6d3}
 .bi-racha>button{justify-content:center;width:100%}
 .bi-racha-pie{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;margin-top:-4px;font:550 13px/18px var(--font-ac-ui);color:#ffdcb8}
-.bi-retos,.bi-memoria,.bi-desafio,.bi-post{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
-.bi :is(.bi-retos,.bi-memoria)>.pa-titulo{margin:0}
-.bi-retos>ul{display:grid;gap:6px}
-.bi-retos li>button{display:flex;width:100%;min-height:60px;align-items:center;gap:12px;border-radius:16px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:9px 12px 9px 10px;text-align:left}
-.bi-retos li i{display:flex;width:38px;height:38px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
-.bi-retos li i>svg{width:19px;height:19px}
-.bi-retos li[data-hecho] i{border-radius:99px;background:var(--ac-bien-b);color:#fff}
-.bi-retos li>button>span{min-width:0;flex:1}
-.bi-retos li b{display:block;font:700 14.5px/19px var(--font-ac-ui)}
-.bi-retos li small{display:block;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
-.bi-retos li em{flex-shrink:0;font:700 13px/17px var(--font-ac-ui);font-style:normal;color:var(--ac-pri-texto)}
+.bi-memoria,.bi-desafio,.bi-post{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.bi .bi-memoria>.pa-titulo{margin:0}
+/* las reflexiones, cuando se llega con #reflexiones (desde el Inicio) o después de publicar una: el título no queda bajo la barra */
+#reflexiones{scroll-margin-top:calc(var(--app-nav-h,64px) + 22px)}
 .bi-logrado{display:flex;align-items:center;gap:9px;border-radius:14px;background:var(--ac-bien-f);padding:10px 13px;font:650 14px/19px var(--font-ac-ui);color:var(--ac-bien-t)}
 .bi-logrado>svg{width:19px;height:19px;flex-shrink:0}
 .bi-desafio>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}

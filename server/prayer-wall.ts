@@ -190,7 +190,7 @@ export function registerPrayerWallRoutes(
   });
 }
 
-/** ¿Oró hoy por la petición de otra persona? (desafío "Ora por alguien" del club). */
+/** ¿Oró hoy por la petición de otra persona? (la marca «Hoy oraste por los hermanos» del Inicio, server/club.ts). */
 export async function prayedForOthersToday(userId: number, today: string): Promise<boolean> {
   const rows = await db
     .select({ id: prayerRequestPrayers.id })

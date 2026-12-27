@@ -5,14 +5,14 @@
  * La portada está en SabioPortada.tsx. El servidor corrige: aquí nunca está la respuesta antes de contestar.
  */
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Check, Eye, ListOrdered, Lock, PhoneCall, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Check, Eye, ListOrdered, Lock, PhoneCall, Volume2, VolumeX, X } from "lucide-react";
 import { Portrait } from "./Portrait";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./ciudad-ctx";
 import { sonido } from "./sabio-sonido";
 import { sabioRed } from "./sabio-red";
 import {
-  CaraSabio, EnQueGrada, Escalera, Esperando, Explica, LETRAS, LogoSabio, Opciones, Pasos, Pregunta, Presentador, RELACION, Reloj, Ventana, VersoSabio, miles, pedir, pinturaSabio, primerNombre,
+  Afuera, CaraSabio, Dentro, EnQueGrada, Escalera, Esperando, Explica, LETRAS, LoQueDejo, LogoSabio, Opciones, Pasos, Pregunta, Presentador, RELACION, Reloj, SabioFuera, Ventana, VersoSabio, miles, pedir, pinturaSabio, primerNombre,
 } from "./sabio-comun";
 import { Portada } from "./SabioPortada";
 import { ConcursoSemana } from "./ConcursoUI";
@@ -52,6 +52,7 @@ type Revelado = { elegida: number; correcta: number; bien: boolean; explica: str
 
 export function SabioView() {
   const { city } = useContext(CiudadCtx);
+  const fuera = useContext(SabioFuera);
   const [fase, setFase] = useState<Fase>("cargando");
   const [estado, setEstado] = useState<SabioEstado | null>(null);
   const [partida, setPartida] = useState<PartidaVista | null>(null);
@@ -131,7 +132,7 @@ export function SabioView() {
         setDice(`Vas por la grada ${r.data.partida.grada}. ¿Seguimos subiendo?`);
         setFase("entre");
       }
-    } else setFase("portada");
+    } else setFase(fuera && fuera.inicio !== "atril" ? fuera.inicio : "portada");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -556,6 +557,7 @@ export function SabioView() {
   }
 
   async function volverAPortada() {
+    if (fuera && (fase === "duelos" || fase === "noches" || fase === "semana") && fase === fuera.inicio) return fuera.salir();
     estudio.current?.setMirando([]);
     setFin(null);
     setPartida(null);
@@ -639,6 +641,7 @@ export function SabioView() {
   const pantalla = enJuego || fase === "duda" ? `juego-${qVista?.texto}` : fase;
   useEffect(() => {
     rueda.current?.scrollTo({ top: 0 });
+    setBajo(false);
   }, [pantalla]);
 
   const q = qVista;
@@ -650,8 +653,9 @@ export function SabioView() {
     return elegida === i ? ("elegida" as const) : undefined;
   };
   return (
-    <div className="sb pointer-events-auto" data-fase={fase} data-bajo={bajo || undefined} data-testid="sabio">
+    <div className="sb pointer-events-auto" data-fuera={fuera ? true : undefined} data-fase={fase} data-bajo={bajo || undefined} data-testid="sabio">
       <div className="sb-cabeza">
+        {fuera && <button type="button" className="sb-ico" onClick={fuera.salir} aria-label="Volver" data-testid="sabio-cerrar"><ArrowLeft aria-hidden="true" /></button>}
         <div className="min-w-0">
           {(bajo || (fase !== "portada" && fase !== "cargando")) && <LogoSabio />}
           <span className="sr-only" data-testid="sabio-titulo">{NOMBRE_CONCURSO}</span>
@@ -660,9 +664,11 @@ export function SabioView() {
           <button type="button" className="sb-ico" onClick={() => setConSonido(sonido.alternar())} aria-label={conSonido ? "Silenciar el concurso" : "Activar el sonido"} data-testid="sabio-sonido">
             {conSonido ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
           </button>
-          <button type="button" className="sb-ico" onClick={() => gameStore.close()} aria-label="Salir de la casa de la sabiduría" data-testid="sabio-cerrar">
-            <X aria-hidden="true" />
-          </button>
+          {!fuera && (
+            <button type="button" className="sb-ico" onClick={() => gameStore.close()} aria-label="Salir de la casa de la sabiduría" data-testid="sabio-cerrar">
+              <X aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -911,16 +917,17 @@ function ElegirAmigo({ amigos, ocupado, aviso, onHusai, onLlamar, onCerrar }: {
 }) {
   return (
     <Ventana titulo="¿A quién llamas?" onCerrar={onCerrar} testid="sabio-elegir-amigo">
-      <p>Un amigo o vecino que esté en línea tiene {LLAMADA_S} segundos para darte su consejo (y te los sumamos al reloj). El reloj sigue corriendo mientras eliges.</p>
+      <Dentro><p>Un amigo o vecino que esté en línea tiene {LLAMADA_S} segundos para darte su consejo (y te los sumamos al reloj). El reloj sigue corriendo mientras eliges.</p></Dentro>
+      <Afuera><p>Una de tus amistades que esté en línea tiene {LLAMADA_S} segundos para darte su consejo (y te los sumamos al reloj). El reloj sigue corriendo mientras eliges.</p></Afuera>
       <button type="button" className="sb-fila" disabled={ocupado} onClick={onHusai} data-testid="sabio-amigo-husai">
         <Portrait who="husai" size={52} />
         <div><p>Husai, el amigo del rey</p><small>Contesta enseguida. «{COMODINES.amigo.verso.text}» ({COMODINES.amigo.verso.ref})</small></div>
       </button>
-      <h3 className="sb-rotulo">Tus amigos y vecinos en línea</h3>
+      <h3 className="sb-rotulo"><Dentro>Tus amigos y vecinos en línea</Dentro><Afuera>Tus amistades en línea</Afuera></h3>
       {amigos === null ? (
         <Esperando />
       ) : amigos.length === 0 ? (
-        <p className="sb-caja sb-nota" data-testid="sabio-amigos-vacio">Ahora ninguno de tus amigos ni vecinos está en línea (o están jugando). Husai siempre contesta.</p>
+        <p className="sb-caja sb-nota" data-testid="sabio-amigos-vacio"><Dentro>Ahora ninguno de tus amigos ni vecinos está en línea (o están jugando). Husai siempre contesta.</Dentro><Afuera>Ahora ninguna de tus amistades está en línea (o están jugando). Husai siempre contesta.</Afuera></p>
       ) : (
         <ul className="sb-filas" data-testid="sabio-amigos">
           {amigos.map((a) => (
@@ -1129,8 +1136,9 @@ function Fin({ fin, estado, onOtra, onPortada, ocupado, aviso }: { fin: FinParti
           <p>Puntos de sabiduría</p>
           <strong className="font-serif" data-testid="sabio-fin-puntos">{miles(fin.puntos)}</strong>
           <p>Te quedas en la grada {fin.grada} de {GRADAS}</p>
-          {(fin.gozo > 0 || fin.topeGozo) && <p><Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}</p>}
+          <Dentro>{(fin.gozo > 0 || fin.topeGozo) && <p><Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}</p>}</Dentro>
         </div>
+        <LoQueDejo />
         {fin.tituloNuevo && fin.titulo && (
           <div className="sb-gana" data-testid="sabio-fin-titulo"><span><Ico e={fin.titulo.icono} /></span><p><small>Nuevo título</small>{fin.titulo.nombre}</p></div>
         )}
@@ -1139,13 +1147,13 @@ function Fin({ fin, estado, onOtra, onPortada, ocupado, aviso }: { fin: FinParti
             {fin.premios.map((t) => (
               <div key={t.id} className="sb-gana"><img src={pinturaSabio(`tj-${t.id}`)} alt="" width={62} height={62} /><p><small>¡Ganaste un traje de los sabios!</small>{t.nombre}</p></div>
             ))}
-            <p className="sb-nota">Ya está en el armario de tu casa: póntelo en Adornos y ropa.</p>
+            <p className="sb-nota"><Dentro>Ya está en el armario de tu casa: póntelo en Adornos y ropa.</Dentro><Afuera>Lo tiene tu personaje en Jerusalén en línea.</Afuera></p>
           </div>
         )}
         {fin.correcta && !gano && <Explica bien={fin.estado === "retiro"} titulo={`La respuesta era: ${fin.correcta}`} texto={fin.explica ?? ""} cita={fin.ref ?? ""} />}
         {frase && <VersoSabio v={frase} />}
         <button type="button" className="sb-boton" disabled={ocupado || quedan <= 0} onClick={onOtra} data-testid="sabio-otra">{quedan > 0 ? `Jugar otra vez (te quedan ${quedan})` : "Ya usaste las entradas de hoy"}</button>
-        <button type="button" className="sb-boton suave" onClick={onPortada} data-testid="sabio-portada-volver">Ver las tablas y los trajes</button>
+        <button type="button" className="sb-boton suave" onClick={onPortada} data-testid="sabio-portada-volver"><Dentro>Ver las tablas y los trajes</Dentro><Afuera>Volver al atril</Afuera></button>
         {aviso && <p className="sb-error">{aviso}</p>}
       </div>
     </div>

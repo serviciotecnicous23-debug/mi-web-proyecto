@@ -3,7 +3,7 @@
  * la noche (SabioNoche.tsx) y las llamadas (SabioLlamada.tsx): pedir al servidor, los números, y la mesa del concurso
  * (sabio.css): lo que dice el presentador, el reloj, las gradas, la pregunta en su pergamino y las respuestas de madera.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, Loader2, Pause, X } from "lucide-react";
 import { COMODINES, GRADAS, GRADAS_SEGURAS, PUNTOS_GRADA, canticoGrada, dificultadGrada, type Comodin, type Relacion } from "@shared/sabio";
@@ -12,6 +12,17 @@ import { ICONO_CAMINO } from "./barrio-chat";
 import { Ico } from "./iconos";
 import { Cara } from "./mesa/vida";
 import "./sabio.css";
+
+/**
+ * El concurso abierto desde su propio juego (games/sabio, /juegos/quien-es-sabio) y no desde Jerusalén en línea: no se habla de
+ * lo de la ciudad (gozo, trajes, vecinos, tu casa), al terminar se ven los puntos del juego, y se sale a su portada.
+ */
+export type ModoDeSabio = "atril" | "duelos" | "noches" | "semana";
+export const SabioFuera = createContext<{ inicio: ModoDeSabio; salir: () => void; /** Lo que ganó la partida que acaba de terminar. */ ganado: ReactNode } | null>(null);
+export const Dentro = ({ children }: { children: ReactNode }) => (useContext(SabioFuera) ? null : <>{children}</>);
+export const Afuera = ({ children }: { children: ReactNode }) => (useContext(SabioFuera) ? <>{children}</> : null);
+/** Los puntos que dejó, al terminar (solo afuera: adentro se ve el gozo). */
+export const LoQueDejo = () => <>{useContext(SabioFuera)?.ganado}</>;
 
 export const API_SABIO = "/api/jerusalen/sabio";
 

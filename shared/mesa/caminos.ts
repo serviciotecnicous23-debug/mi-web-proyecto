@@ -2,15 +2,17 @@
  * Lo propio de cada juego de mesa: su historia bíblica por capítulos (la cuentan sus protagonistas), sus rangos, sus misiones y
  * sus logros. El motor que lo cuenta está en `avance.ts`, y de dónde salen los hechos, en `hechos.ts`. Los versículos son
  * literales (Reina-Valera 1960) y están en `caminos-versos.ts`; los retratos, en `/arte-juegos/v1/retratos/<quien>.webp`.
+ * «¿Quién es sabio?» no es de mesa, pero usa el mismo motor: lo suyo está en `shared/sabio-columnas.ts`.
  */
+import { CAMINO_SABIO, IMPLEMENTOS } from "../sabio-columnas";
 import type { Camino, DefHecho } from "./avance";
 
 /** Quién cuenta cada capítulo (y juega contra ti). */
 export const NARRADORES: Record<string, string> = {
   aaron: "Aarón", abraham: "Abraham", acsa: "Acsa", ana: "Ana", asuero: "El rey Asuero", baruc: "Baruc", bernabe: "Bernabé", bezaleel: "Bezaleel", booz: "Booz", caleb: "Caleb",
-  carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester",
-  ezequias: "Ezequías", gedeon: "Gedeón", hiram: "Hiram", isaac: "Isaac", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jose: "José",
-  josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
+  carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", debora: "Débora", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester", etan: "Etán",
+  ezequias: "Ezequías", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jose: "José",
+  josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", lucas: "Lucas", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
   marta: "Marta", miriam: "María", moises: "Moisés", natan: "Natán", nehemias: "Nehemías", noa: "Noa", noe: "Noé", noemi: "Noemí", pablo: "Pablo", pastor: "El pastor", pedro: "Pedro",
   priscila: "Priscila", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara",
 };
@@ -489,7 +491,8 @@ export const CAMINOS: Record<string, Camino> = {
       { id: "partidas", nombre: "Taller abierto", metas: [3, 25, 80] },
     ],
   },
+  sabio: CAMINO_SABIO,
 };
 
-/** Todas las citas de las historias (para el archivo de versículos y su prueba). */
-export const CITAS_DE_CAMINOS = [...new Set(Object.values(CAMINOS).flatMap((c) => c.historia?.capitulos.map((k) => k.ref) ?? []))];
+/** Todas las citas de las historias y de los implementos de los sabios (para el archivo de versículos y su prueba). */
+export const CITAS_DE_CAMINOS = [...new Set([...Object.values(CAMINOS).flatMap((c) => c.historia?.capitulos.map((k) => k.ref) ?? []), ...Object.values(IMPLEMENTOS).map((x) => x.ref)])];

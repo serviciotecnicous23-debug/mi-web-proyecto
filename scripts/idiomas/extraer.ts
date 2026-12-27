@@ -39,8 +39,8 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos.
 const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
 
-const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
-const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
+const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-columnas sabio-noche taller".split(" ");
+const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-columnas sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
 const BANCOS = /^server\/(sabio-banco|examenes-rango-banco|jerusalen-banco|catedras-banco|estudios-examen|juegos-grupo-banco)\.ts$/;
 const ACADEMIA_COMUN = /^shared\/(academia[\w-]*|practicas|cuaderno|acompanar|lectura-voz)\.ts$/;
 
@@ -96,7 +96,7 @@ const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL). */
-const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=/.test(n);
+const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=|^vec[234]\(/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
 const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 
@@ -117,6 +117,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
+  if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
   if (/^[\w.-]+\.(png|jpe?g|webp|gif|svg|mp3|mp4|ogg|wav|json|js|ts|tsx|css|glb|gltf|woff2?|pdf|txt|csv)$/i.test(n)) return false;

@@ -9,7 +9,7 @@ import {
 } from "three";
 
 /** El color del lugar: lo que se refleja en el metal y en la piedra pulida, y el sol. */
-export type Aire = { pared: string; piso: string; ventana: string; cielo: string; sol: string; fuerza?: number };
+export type Aire = { pared: string; piso: string; ventana: string; cielo: string; sol: string; fuerza?: number; /** Sin la sombra de las hojas (de noche, o bajo techo). */ hojas?: false };
 export const AIRES = {
   tarde: { pared: "#4d443c", piso: "#1f1a17", ventana: "#ffcfa0", cielo: "#b3a59b", sol: "#ffe9d2", fuerza: 0.9 },
   jardin: { pared: "#57534a", piso: "#2b2721", ventana: "#fff3dc", cielo: "#b9bdae", sol: "#ffedd2" },
@@ -62,6 +62,8 @@ export class Escena {
   private rayo = new Raycaster();
   ancho = 1;
   alto = 1;
+  /** Lo que se mueve solo (las llamas, una pelota): se llama en cada paso mientras esté puesto, y dice si hay que dibujar. */
+  alPaso: ((dt: number) => boolean) | null = null;
 
   constructor(readonly lienzo: HTMLCanvasElement, aire: Aire) {
     this.renderer = new WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -87,7 +89,7 @@ export class Escena {
     this.sol.shadow.bias = -0.0006;
     this.sol.shadow.normalBias = 0.018;
     this.sol.shadow.radius = 4.5;
-    this.sol.map = this.sombra;
+    if (aire.hojas !== false) this.sol.map = this.sombra;
     const otra = new DirectionalLight(new Color(aire.cielo), 0.5);
     otra.position.set(7, 9, -6);
     this.scene.add(this.sol, this.sol.target, otra);
@@ -127,10 +129,11 @@ export class Escena {
     const dt = Math.min(50, Math.max(0, t - this.antes));
     this.antes = t;
     this.avanza(dt);
-    if (this.vivas.size || this.sucio) this.raf = requestAnimationFrame(this.cuadro);
+    if (this.vivas.size || this.sucio || this.alPaso) this.raf = requestAnimationFrame(this.cuadro);
   };
   /** Un paso de `dt` milisegundos (las pruebas lo llaman a mano, con la página escondida). */
   avanza(dt: number) {
+    if (this.alPaso?.(dt)) this.sucio = true;
     for (const v of [...this.vivas]) {
       if (v.espera > 0) {
         v.espera -= dt;

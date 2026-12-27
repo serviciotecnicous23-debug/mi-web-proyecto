@@ -51,7 +51,8 @@ function partida(id: string, nivel: NivelBot, rivales: number, op: Record<string
 }
 
 test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra la computadora, su historia", () => {
-  assert.deepEqual(Object.keys(CAMINOS).sort(), Object.keys(MESAS).sort());
+  // los de mesa y «¿Quién es sabio?», que lleva su historia aparte (shared/sabio-columnas.ts)
+  assert.deepEqual(Object.keys(CAMINOS).sort(), [...Object.keys(MESAS), "sabio"].sort());
   for (const [id, c] of Object.entries(CAMINOS)) {
     assert.equal(new Set(c.rangos).size, 5, id);
     assert.ok(c.misiones.length >= 9 && c.logros.length >= 3, id);
@@ -67,9 +68,10 @@ test("cada juego trae lo suyo: rangos, misiones, medallas y, si se juega contra 
     for (const k of c.historia?.capitulos ?? []) {
       const g = MESAS[id], n = (k.rivales ?? 1) + 1;
       assert.ok(NARRADORES[k.quien] && existsSync(`${ARTE}retratos/${k.quien}.webp`) && existsSync(`${ARTE}retratos/cara/${k.quien}.webp`), `${id}: falta el retrato de ${k.quien}`);
+      assert.notDeepEqual(k.metas[0], k.metas[1]);
+      if (id === "sabio") continue;
       assert.ok(n >= g.min && n <= g.max, `${id}: ${k.titulo} con ${n} sillas`);
       for (const [o, v] of Object.entries(k.opciones ?? {})) assert.ok(g.opciones?.find((x) => x.id === o)?.valores.some((x) => x.id === v), `${id}: ${o}=${v}`);
-      assert.notDeepEqual(k.metas[0], k.metas[1]);
     }
   }
   for (const x of [...RANGO_DESDE.map((_, i) => `rango${i + 1}`), "bronce", "plata", "oro"]) assert.ok(existsSync(`${ARTE}medallas/${x}.webp`), x);

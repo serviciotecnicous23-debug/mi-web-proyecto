@@ -1,0 +1,195 @@
+/* «¿Quién es sabio?» como juego propio (JuegoSabio.tsx): la portada con sus pestañas, la casa de las siete columnas y la prueba de
+   cada lámpara. Usa la mesa del concurso (sb-, templo/sabio.css) y lo común de cada juego (cj-, camino/camino.css). */
+.sj-logo{flex:1;display:flex;justify-content:center;min-width:0}
+.sj .sb-panel.pagina{padding-bottom:calc(106px + var(--tpl-sb,0px))}
+.sj:not([data-ver=jugar],[data-testid=sabio-puerta]) .sb-panel.pagina{min-height:100%;margin-top:0;padding-top:calc(72px + var(--tpl-st,0px));border-radius:0;box-shadow:none}
+.sj-prueba .sb-panel.pagina{min-height:0!important;margin-top:-26px!important;padding-top:18px!important;padding-bottom:calc(22px + var(--tpl-sb,0px))!important;border-radius:28px 28px 0 0!important}
+
+/* ---- las pestañas, abajo */
+.sj-pie{position:absolute;z-index:6;inset:auto 10px calc(8px + var(--tpl-sb,0px));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:540px;margin-inline:auto;padding:5px;border-radius:26px;background:#2a2166f2;box-shadow:0 14px 30px -8px #05030fe6}
+.sj-pie button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:56px;border-radius:21px;color:#cfc3ea;font-size:12.5px;font-weight:700;line-height:1.1}
+.sj-pie svg{width:22px;height:22px}
+.sj-pie button[aria-current]{background:linear-gradient(#ffeebf,#f9bf52);color:#351904}
+
+/* ---- lo común de cada juego, sobre la noche */
+.sj-camino{--papel:#2a2266;--tinta:#fdf3de;--suave:#cfc3ea;--hueso:#171142;--sombra:0 14px 24px -18px #000;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;color:var(--tinta)}
+.sj-camino:empty{display:none}
+.sj-camino .cj-rango,.sj-camino .cj-ganado{margin:0}
+.sj-camino .cj-suma b{color:#ffd67a}
+.sj-camino .cj-suma[data-sube] b{color:#2b1606}
+.sj-camino .cj-ganado{padding:14px 15px;border-radius:24px;background:var(--papel)}
+.sj-camino .cj-ganado .cj-lineas{padding:0;list-style:none}
+.sj-camino .cj-ganado .cj-lineas li{display:flex;align-items:center;gap:11px;min-height:38px;font-size:15.5px;line-height:1.25}
+.sj-camino .jm-ya{justify-content:center;width:100%;min-height:56px;font-size:18px}
+.sj-camino .jm-puerta{margin:0}
+.sj-camino .jm-puerta p[role=alert]{color:#ffb3a5}
+.sj-camino .jm-puerta input{color:#fdf3de}
+
+/* ---- la entrada a la casa, en la portada */
+.sj-casa{position:relative;display:grid;gap:12px;width:100%;overflow:hidden;padding:14px 46px 15px 15px;border-radius:26px;background:linear-gradient(#0c0a2b2e,#0c0a2bd9 78%),url(/arte-juegos/v1/sabio/f-casa-ancho.webp) 50% 60%/cover #17123f;box-shadow:0 16px 26px -16px #000;text-align:left;transition:transform .15s}
+.sj-casa:active{transform:scale(.98)}
+.sj-caras{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-right:-31px}
+.sj-caras img{width:100%;height:auto;max-width:64px;border-radius:50%;filter:grayscale(1) brightness(.62)}
+.sj-caras img[data-luz]{filter:none;box-shadow:0 0 0 2px #c08a3e}
+.sj-caras img[data-luz=toda]{box-shadow:0 0 0 2.5px #ffd67a,0 0 14px 2px #ffae42}
+.sj-casa>span:not(.sj-caras){display:grid;gap:2px}
+.sj-casa small{font-size:14px;font-weight:700;color:#ffd98a}
+.sj-casa b{font-size:26px;line-height:1.05;color:#fff6e0}
+.sj-casa i{font-size:15px;font-style:normal;line-height:1.3;color:#e3d9f5}
+.sj-casa>svg{position:absolute;right:13px;bottom:26px;width:26px;height:26px;color:#ffd98a}
+
+/* ---- la casa */
+.sj .m3{position:absolute;inset:0;height:100%;min-height:0;border-radius:0;background-color:#0d0a29}
+.sj .m3::after{background:linear-gradient(#0b0826d9,transparent 20%,transparent 62%,#0b0826e6)}
+.sj .m3-arriba{padding-top:calc(58px + var(--tpl-st,0px))}
+.sj .m3-abajo{padding:0 10px calc(82px + var(--tpl-sb,0px))}
+.sj-sin3d{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(58px + var(--tpl-st,0px)) 10px calc(82px + var(--tpl-sb,0px))}
+.sj-sin3d>.sj-sabio{z-index:-1}
+.sj-titulo{text-align:center;text-shadow:0 2px 8px #05030f}
+.sj-titulo h2{font-size:25px;line-height:1.1;font-weight:700;color:#fff0cf}
+.sj-titulo p{font-size:14.5px;font-weight:600;color:#ffd98a}
+.sj-columna{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%;max-width:540px;margin-inline:auto;padding:9px 10px 10px;border-radius:28px;background:#1a1449e8;box-shadow:0 18px 34px -14px #000}
+.sj-quien{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;text-align:center}
+.sj-quien button{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#ffffff1a;color:#ffe3a6}
+.sj-quien button:disabled{opacity:.25}
+.sj-quien p{display:grid}
+.sj-quien small{font-size:13px;font-weight:700;color:#ffd98a}
+.sj-quien b{font-size:23px;line-height:1.05;color:#fff6e0}
+.sj-quien i{font-size:14px;font-style:normal;line-height:1.25;color:#d3c8ea}
+.sj-columna ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0;list-style:none}
+.sj-columna ol[data-una]{grid-template-columns:minmax(0,1fr)}
+.sj-columna li button{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;gap:4px;width:100%;height:100%;min-height:106px;padding:8px 5px 9px;border-radius:19px;background:#ffffff14;color:#f3e8d2;text-align:center}
+.sj-columna li b{font-size:14px;font-weight:700;line-height:1.14;text-wrap:balance}
+.sj-columna li button[data-luz]{background:linear-gradient(#6b4413,#3c260b)}
+.sj-columna li button[data-sigue]{box-shadow:0 0 0 2.5px #ffd67a}
+.sj-columna li button[data-cerrada]{color:#b5abd3}
+.sj-aviso{padding:9px 14px;border-radius:16px;background:#fff3d2;color:#3a2104;font-size:15px;font-weight:700;line-height:1.25;text-align:center}
+.sj-columna li button>svg:last-child{width:18px;height:18px}
+.sj-columna .cj-estrellas svg{width:17px;height:17px;fill:#ffffff2e}
+.sj-columna .cj-estrellas svg[data-si]{fill:#ffc54d}
+.sj-columna .sb-boton{min-height:50px}
+.sj-candil{width:42px;height:35px;fill:#7d7199}
+.sj-candil .llama{opacity:0}
+.sj-candil[data-luz]{fill:#e9b04f}
+.sj-candil[data-luz] .llama{opacity:1;fill:#ffdf8a;filter:drop-shadow(0 0 5px #ff9d2e);transform-origin:38px 18px;animation:sj-llama 1.7s ease-in-out infinite}
+@keyframes sj-llama{0%,100%{transform:scale(1)}30%{transform:scale(.93,1.07) skewX(3deg)}65%{transform:scale(1.05,.95) skewX(-3deg)}}
+
+/* ---- el sabio que habla */
+.sj-sabio{position:absolute;inset:0;overflow:hidden;background:#17123f}
+.sj-sabio>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 16%}
+.sj-sabio video{opacity:0;transition:opacity .3s}
+.sj-sabio video[data-anda]{opacity:1}
+
+/* ---- la hoja de una lámpara */
+.sj-fondo{position:absolute;inset:0;z-index:20;background:#07051ac7;animation:sj-aclara .25s}
+.sj-hoja{position:absolute;inset:auto 0 0;z-index:21;display:flex;flex-direction:column;max-width:600px;max-height:calc(100% - var(--tpl-st,0px) - 10px);margin-inline:auto;overflow:hidden;border-radius:32px 32px 0 0;background:#1d1752;animation:sj-sube .35s cubic-bezier(.2,.85,.25,1)}
+.sj-hoja:focus{outline:none}
+@keyframes sj-aclara{from{opacity:0}}
+@keyframes sj-sube{from{transform:translateY(90px);opacity:0}}
+.sj-desliza{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.sj-pinta{position:relative;height:min(37dvh,340px);margin-bottom:-1px}
+.sj-pinta>div:last-child{position:absolute;inset:auto 0 -1px;padding:64px 18px 11px;background:linear-gradient(transparent,#1d1752 90%)}
+.sj-pinta small{font-size:14.5px;font-weight:700;color:#ffd98a}
+.sj-pinta h2{font-size:29px;line-height:1.06;font-weight:700;color:#fff6e0;text-wrap:balance}
+.sj-cuerpo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:6px 18px 12px}
+.sj-cuenta{font-size:17px;line-height:1.48;text-wrap:pretty}
+.sj-cuerpo .sb-rotulo{margin-top:4px}
+.sj-metas{display:grid;gap:8px;padding:0;list-style:none}
+.sj-metas li{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.25}
+.sj-metas svg{flex:none;width:24px;height:24px;fill:#ffffff2e;stroke:none}
+.sj-metas li[data-si] svg{fill:#ffc54d}
+.sj-reglas{font-size:14.5px;line-height:1.42;color:#d3c8ea}
+.sj-llevar{display:grid;gap:8px;padding:0;list-style:none}
+.sj-llevar button{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px 8px 8px;border-radius:22px;background:#ffffff14;text-align:left}
+.sj-llevar button[aria-pressed=true]{background:#5b3f14;box-shadow:0 0 0 2.5px #ffd67a}
+.sj-llevar img{flex:none;width:66px;height:66px;border-radius:16px}
+.sj-llevar span{display:grid;flex:1;min-width:0}
+.sj-llevar b,.sj-usar b{font-size:16px;font-weight:800;line-height:1.2}
+.sj-llevar small{font-size:14.5px;line-height:1.3;color:#d9cfee}
+.sj-llevar i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#ffffff1f}
+.sj-llevar [aria-pressed=true] i{background:#ffd67a;color:#3a2104}
+.sj-llevar i svg{width:19px;height:19px;stroke-width:3.2}
+.sj-pega{padding:10px 18px calc(14px + var(--tpl-sb,0px));background:#1d1752}
+.sj-cierra{position:absolute;top:12px;right:12px}
+
+/* ---- la prueba */
+.sj-prueba{position:absolute;inset:0}
+.sj-prueba .sb-escena.sj-cara{flex:1 0 auto;height:clamp(190px,33cqh,460px);min-height:0}
+.sj-prueba .sb-cabeza{z-index:7}
+.sj-prueba .sb-dice b{display:block;font-size:13.5px;line-height:1.2;color:#ffd98a}
+.sj-tira{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr) minmax(58px,auto);align-items:center;gap:8px;min-height:58px}
+.sj-tira p{font-size:16.5px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.sj-tira p small{display:block;font-size:14px;font-weight:600;line-height:1.2;color:#cfc3ea}
+.sj-aceite{display:flex}
+.sj-aceite svg{width:25px;height:25px;fill:#ffffff24;stroke:none}
+.sj-aceite svg[data-hay]{fill:#ffc14a}
+.sj-pasos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.sj-pasos i{display:grid;place-items:center;height:16px;border-radius:99px;background:#ffffff1f}
+.sj-pasos svg{width:12px;height:12px;stroke-width:4}
+.sj-pasos i[data-es=bien]{background:#5fce8c;color:#0b3a20}
+.sj-pasos i[data-es=mal]{background:#e8806c;color:#4a1006}
+.sj-pasos i[data-es=ahora]{background:#fff3d2}
+.sj-cita{justify-self:center;padding:6px 16px;border-radius:99px;background:#ffffff1a;font-size:15px}
+.sj-cita b{color:#ffd98a}
+.sj-usar{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:9px;padding:0;list-style:none}
+.sj-usar button{display:flex;align-items:center;gap:9px;width:100%;height:100%;padding:7px 10px 7px 7px;border-radius:20px;background:#ffffff1c;text-align:left}
+.sj-usar img{flex:none;width:50px;height:50px;border-radius:14px}
+.sj-usar span{display:grid;min-width:0}
+.sj-usar b{font-size:14.5px}
+.sj-usar small{font-size:13px;line-height:1.25;color:#d9cfee}
+.sj-usar button[data-usado]{opacity:.5}
+.sj-usar button[data-solo]{background:#ffffff0d}
+.sj-final{display:grid;justify-items:center;gap:5px;text-align:center}
+.sj-final .sj-candil{width:104px;height:87px}
+.sj-final h2{font-size:31px;line-height:1.08;font-weight:700;color:#fff0cf}
+.sj-final p{max-width:44ch;font-size:16.5px;line-height:1.42;color:#e9dff8;text-wrap:balance}
+.sj-presta{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border-radius:26px;background:linear-gradient(#ffe6ab,#f7c75f);color:#2b1606}
+.sj-presta img{flex:none;width:84px;height:84px;border-radius:19px}
+.sj-presta p{display:grid;gap:1px}
+.sj-presta small{font-size:14px;font-weight:700;color:#6b4108}
+.sj-presta b{font-size:19px;line-height:1.12;font-weight:800}
+.sj-presta span{font-size:15px;line-height:1.3}
+
+/* ---- los sabios y sus implementos */
+.sj-sabios h2{font-size:26px;line-height:1.1;font-weight:700;color:#fff0cf}
+.sj-sabios>p{margin:4px 0 13px;font-size:15.5px;line-height:1.42;color:#d3c8ea;text-wrap:pretty}
+.sj-galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:26px;padding:0;list-style:none}
+.sj-galeria button{position:relative;display:block;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:26px;background:#17123f;box-shadow:0 16px 26px -16px #000;text-align:left}
+.sj-galeria img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.sj-galeria span{position:absolute;inset:auto 0 0;z-index:1;display:grid;padding:46px 13px 12px;background:linear-gradient(transparent,#0d0a29eb 52%)}
+.sj-galeria b{font-size:20px;line-height:1.08;color:#fff3d8}
+.sj-galeria small{font-size:14px;line-height:1.25;color:#ddd3ee}
+.sj-galeria i{display:flex;align-items:center;gap:5px;font-size:14px;font-style:normal;font-weight:700;color:#ffd98a}
+.sj-galeria i svg{width:15px;height:15px}
+.sj-galeria button[data-cerrada] img{filter:grayscale(1) brightness(.6)}
+.sj-galeria button[data-lista] img{filter:sepia(.55) saturate(1.5) brightness(1.08) hue-rotate(-8deg)}
+.sj-galeria button[data-lista]::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 0 0 4px #f4c767,inset 0 0 26px #ffb84d99;pointer-events:none}
+.sj-implementos{display:grid;gap:9px;padding:0;list-style:none}
+.sj-implementos li{display:flex;align-items:center;gap:14px;padding:9px 16px 9px 9px;border-radius:24px;background:#ffffff12}
+.sj-implementos img{flex:none;width:84px;height:84px;border-radius:18px}
+.sj-implementos li:not([data-mio]) img{filter:grayscale(1) brightness(.6)}
+.sj-implementos p{display:grid;gap:2px;min-width:0}
+.sj-implementos b{font-size:17px;line-height:1.15;font-weight:800;color:#fff3d8}
+.sj-implementos span{font-size:15px;line-height:1.32}
+.sj-implementos small{font-size:13.5px;line-height:1.35;color:#cfc3ea}
+.sj-implementos small svg{display:inline;width:14px;height:14px;vertical-align:-2px}
+.sj-implementos [data-mio] small svg{color:#7fe0a6;stroke-width:3.2}
+
+@media(min-width:700px){
+  .sj .sb-mesa:has(.sj-sabios){max-width:860px}
+  .sj-galeria{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .sj-implementos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sj-pie{max-width:600px}
+}
+/* el teléfono acostado: la columna a la izquierda y su tarjeta a la derecha */
+@media(max-height:560px) and (min-width:640px){
+  .sj .m3-arriba{padding-top:10px}
+  .sj .m3-abajo,.sj-sin3d{padding:0}
+  .sj-columna{position:absolute;right:calc(12px + var(--tpl-sr,0px));bottom:calc(76px + var(--tpl-sb,0px));width:min(48vw,430px)}
+  .sj-columna{gap:6px;padding:6px 8px 8px;border-radius:24px}
+  .sj-tira{padding-right:58px}
+  .sj-columna li button{min-height:78px;padding:6px 5px}
+  .sj-columna .sb-boton{min-height:42px}
+  .sj-pie button{grid-auto-flow:column;min-height:46px;gap:7px}
+}
+@media(prefers-reduced-motion:reduce){.sj-candil .llama,.sj-hoja,.sj-fondo{animation:none!important}}

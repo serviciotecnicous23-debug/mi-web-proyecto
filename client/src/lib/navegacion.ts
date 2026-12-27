@@ -32,8 +32,17 @@ let pendiente: { modo: Modo; k: string; otra?: string; y: number } | null = null
 /** Mientras se deja una página a su altura, el desplazamiento no se guarda (son alturas de paso). */
 let restaurando = false;
 let soltar: number | undefined;
-/** Cómo se llegó a la página de ahora («Seguir donde ibas» solo sale si se llegó nueva). */
+/** Cómo se llegó a la página de ahora: nueva, o volviendo a ella (con atrás o adelante, con «Volver» o al recargar). */
 let ultimo: Modo | null = null;
+/** ¿La página a la que se volvió ya quedó donde estaba? No, si tardó tanto en cargar que ninguna la dejó a su altura. */
+let enSuLugar = false;
+/**
+ * ¿El último cambio de dirección fue con el botón atrás o adelante, también dentro de una misma ruta? Lo pone el aviso de
+ * `popstate` de aquí, que corre antes que los del enrutador (y antes del redibujo que ellos provocan); lo quitan pushState
+ * y replaceState. Lo leen las páginas que recuerdan su propia altura por vista dentro de una misma ruta, donde
+ * `useMemoriaDeScroll` no hace nada (la Biblioteca: del club al lector y de vuelta).
+ */
+let porHistorial = false;
 /** Las capas abiertas ahora (por la clave de su entrada). A la entrada de una capa que ya se cerró no se vuelve. */
 const capasVivas = new Set<string>();
 /** Solo `useCerrarConAtras` marca una entrada como capa (quien copie `history.state` no se lleva la marca). */
@@ -114,8 +123,15 @@ function programar(modo: Modo, k: string, y: number, otra?: string): void {
   pendiente = { modo, k, otra, y: Math.max(0, Math.round(y || 0)) };
   restaurando = modo !== "push";
   window.clearTimeout(soltar);
-  // si ninguna página la toma (una página sin Layout), se suelta sola
+  // si ninguna página la toma (una página sin Layout, o una que tardó mucho en cargar), se suelta sola. Igual queda dicho
+  // cómo se llegó (`llegoVolviendo`: la página no cree que se llegó como a la anterior, y la práctica final no se abre sola
+  // al volver a ella); pero nadie la dejó a su altura (`volvioASuLugar`: la lección recargada despacio sigue ofreciendo
+  // «Seguir donde ibas», y el ancla baja)
   soltar = window.setTimeout(() => {
+    if (pendiente) {
+      ultimo = pendiente.modo;
+      enSuLugar = false;
+    }
     restaurando = false;
     pendiente = null;
   }, ESPERA_MS + 1500);
@@ -160,6 +176,7 @@ function iniciar(): void {
   escribir();
 
   history.pushState = function (this: History, state: any, unused: string, url?: string | URL | null) {
+    porHistorial = false;
     const destino = urlDe(url);
     if ((state != null && typeof state !== "object") || !destino) return push0.call(this, state, unused, url);
     const nueva = destino.pathname + destino.search;
@@ -184,6 +201,7 @@ function iniciar(): void {
   } as History["pushState"];
 
   history.replaceState = function (this: History, state: any, unused: string, url?: string | URL | null) {
+    porHistorial = false;
     const destino = urlDe(url);
     if ((state != null && typeof state !== "object") || !destino) return replace0.call(this, state, unused, url);
     if (destino.pathname !== location.pathname) {
@@ -214,6 +232,7 @@ function iniciar(): void {
       const k0 = claveDe(e.state) ?? claveDe(history.state);
       // aviso hecho a mano para el enrutador justo después de pushState (main.tsx, al tocar un aviso): ya está en su entrada
       if (k0 && pila[idx]?.k === k0) return;
+      porHistorial = true;
       const antes = pila[idx];
       if (antes) {
         antes.titulo = tituloCorto(document.title) || antes.titulo;
@@ -326,6 +345,7 @@ export function useMemoriaDeScroll(): void {
     if (!p || (p.k !== k && p.otra !== k)) return;
     pendiente = null;
     ultimo = p.modo;
+    enSuLugar = p.modo !== "push";
     window.clearTimeout(soltar);
     if (p.modo === "push") {
       restaurando = false;
@@ -336,8 +356,17 @@ export function useMemoriaDeScroll(): void {
   }, [location]);
 }
 
-/** ¿Se llegó a esta página volviendo a ella (y ya quedó donde estaba)? */
+/**
+ * ¿Se llegó a esta página volviendo a ella (con atrás o adelante, con «Volver» o al recargar), aunque haya tardado en
+ * cargar? La práctica final y el repaso con el tutor lo preguntan para no abrir solos otra práctica.
+ */
 export const llegoVolviendo = (): boolean => ultimo === "pop" || ultimo === "volver";
+
+/** ¿Se volvió a esta página y ya quedó donde estaba? (entonces la lección no ofrece «Seguir donde ibas» y el ancla no baja) */
+export const volvioASuLugar = (): boolean => llegoVolviendo() && enSuLugar;
+
+/** ¿Se llegó a la dirección de ahora con el botón atrás o adelante, aunque la ruta no haya cambiado? (ver `porHistorial`) */
+export const llegoPorHistorial = (): boolean => porHistorial;
 
 /** La posición de la entrada de ahora en la pila. */
 function aqui(): number {
@@ -501,4 +530,31 @@ export function useCerrarConAtras(cerrar: () => void, alAtras?: () => boolean): 
     cerrando.current = true;
     (accion ?? ref.current.cerrar)();
   }, []);
+}
+
+/** Las anclas a las que ya se bajó, por entrada del historial («clave#parte»). */
+const anclasHechas = new Set<string>();
+
+/**
+ * Al llegar a una página con `#parte` (la materia desde el salón o una práctica, el muro de oración o las reflexiones
+ * del club desde el Inicio), baja hasta esa parte cuando `listo` (cuando ya llegaron los datos que la dibujan).
+ * Una sola vez por entrada del historial: al volver a ella con el botón atrás (también desde el lector de la misma
+ * Biblioteca, que deja la dirección con su ancla) o al recargarla más abajo, manda la altura que se guardó. Si no, la
+ * página subiría otra vez al ancla y la persona perdería su lugar. El ancla se queda en la dirección: la leen otras
+ * piezas (components/academia/documento/plegables.tsx).
+ */
+export function useBajarAlAncla(listo: boolean) {
+  useEffect(() => {
+    if (!listo) return;
+    const parte = window.location.hash.slice(1);
+    if (!parte) return;
+    const marca = `${claveDe(history.state) ?? ""}#${parte}`;
+    if (anclasHechas.has(marca) || volvioASuLugar()) return;
+    // (después de pintar: las partes de abajo aparecen cuando llegan sus datos)
+    const t = window.setTimeout(() => {
+      anclasHechas.add(marca);
+      document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [listo]);
 }

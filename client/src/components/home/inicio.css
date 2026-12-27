@@ -3,7 +3,7 @@
 .hy{
   --hy-sup:#fffdf9;--hy-sup-2:#efe8dc;--hy-texto:#201309;--hy-texto-2:#685749;
   --hy-pri:#cb4a0d;--hy-pri-hondo:#7a2a0a;--hy-pri-suave:#ffe8d8;--hy-pri-texto:#ac3a08;--hy-dato:#dd5c0e;--hy-foco:#ef7d25;
-  --hy-mal-f:#ffe6e1;--hy-mal-t:#a3200d;
+  --hy-mal-f:#ffe6e1;--hy-mal-t:#a3200d;--hy-bien-f:#e5f6ed;--hy-bien-t:#146044;
   --hy-sombra:0 1px 2px #2b1a401f,0 8px 18px -14px #2b1a4059;
   --hy-lectura:ui-serif,"Iowan Old Style","Palatino Linotype",Charter,Georgia,serif;
   display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:44rem;margin-inline:auto;padding:16px 14px 34px;font-family:var(--font-sans);color:var(--hy-texto);
@@ -11,10 +11,13 @@
 .dark .hy{
   --hy-sup:#18181f;--hy-sup-2:#26262f;--hy-texto:#efe9dd;--hy-texto-2:#b5aea6;
   --hy-pri:#bd450e;--hy-pri-hondo:#5a2009;--hy-pri-suave:#3a2314;--hy-pri-texto:#ffa05c;--hy-dato:#f47a22;--hy-foco:#ffa05c;
-  --hy-mal-f:#421a15;--hy-mal-t:#ffa598;
+  --hy-mal-f:#421a15;--hy-mal-t:#ffa598;--hy-bien-f:#203a30;--hy-bien-t:#9ee5b9;
   --hy-sombra:inset 0 0 0 1px #ffffff0f,0 8px 18px -14px #000;
 }
 .hy :is(a,button):focus-visible{outline:3px solid var(--hy-foco);outline-offset:2px}
+/* sobre las tarjetas naranjas (la lectura del Inicio y «Crea tu cuenta» de «Más», el mismo fondo en claro y en oscuro) el
+   naranja casi no se ve: blanco */
+:is(.hy-lectura,.hy-invita) :is(a,button):focus-visible{outline-color:#fff}
 .hy-columna{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media (min-width:1024px){
   .hy[data-dos]{max-width:70rem;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start;gap:16px;padding-top:26px}
@@ -35,6 +38,12 @@
 .hy-saludo h1{font:800 23px/28px var(--font-sans);letter-spacing:-.015em;text-wrap:balance;overflow-wrap:anywhere}
 .hy-aviso{display:flex;align-items:flex-start;gap:11px;border-radius:18px;background:var(--hy-pri-suave);padding:13px 14px;font:550 14.5px/20px var(--font-sans);color:var(--hy-texto)}
 .hy-aviso>svg{width:21px;height:21px;flex-shrink:0;color:var(--hy-pri-texto)}
+/* cuando algo no se pudo cargar: el aviso lo dice con palabras y trae su botón para probar otra vez */
+.hy-aviso[data-tono='mal']{background:var(--hy-mal-f)}
+.hy-aviso[data-tono='mal']>svg{color:var(--hy-mal-t)}
+.hy-reintentar{display:inline-flex;min-height:44px;margin-top:8px;align-items:center;gap:7px;border-radius:14px;background:var(--hy-sup);padding:0 15px;font:700 14.5px/18px var(--font-sans);color:var(--hy-mal-t);box-shadow:var(--hy-sombra)}
+.hy-reintentar>svg{width:17px;height:17px;flex-shrink:0}
+.hy-reintentar:disabled{opacity:.6}
 
 /* ---- el siguiente paso en la academia (sus colores, y el dorado de siempre: components/academia/recorrido.css) */
 .hy-academia{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;padding:19px 17px 17px;color:#fff;background:radial-gradient(75% 90% at 100% 0,#9a5be08a,transparent 70%),linear-gradient(150deg,#4a2a75,#33204d 62%);box-shadow:0 14px 26px -18px #33204d}
@@ -70,14 +79,21 @@
 .hy-semana li{display:flex;width:21px;height:21px;align-items:center;justify-content:center;border-radius:99px;background:#ffffff24;font:700 11px/1 var(--font-sans);color:#ffffffc9}
 .hy-semana li[data-si]{background:#ffc55c;color:#4a1a0a}
 .hy-semana li[data-hoy]:not([data-si]){box-shadow:inset 0 0 0 1.5px #ffd9a0}
+/* el desafío del club que también toca hoy, para quien lleva un plan: un renglón al pie, como la semana (oscuro, para que
+   la letra blanca se lea bien), con su icono y su flecha; se va cuando lo lee */
+.hy-del-club{display:flex;grid-column:1/-1;min-height:44px;margin-top:-4px;align-items:center;gap:9px;border-radius:15px;background:#00000024;padding:8px 10px 8px 12px;font:600 13.5px/18px var(--font-sans);color:#fff;-webkit-tap-highlight-color:transparent}
+.hy-del-club:hover{background:#0000002e}
+.hy-del-club:active{background:#00000038}
+.hy-del-club>svg{width:18px;height:18px;flex-shrink:0}
+.hy-del-club>svg:first-child{color:#ffc163}
+.hy-del-club>span{min-width:0;flex:1;text-wrap:pretty}
+.hy-del-club b{font-weight:750}
+.hy-del-club>span>span::before{content:" · "}
 
 /* ---- las tarjetas con renglones */
 .hy-titulo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 3px}
 .hy-titulo h2{font:800 17px/22px var(--font-sans);letter-spacing:-.01em}
-.hy-titulo>span{font:650 13.5px/18px var(--font-sans);font-variant-numeric:tabular-nums;color:var(--hy-texto-2)}
 .hy-titulo>a{display:inline-flex;min-height:44px;margin:-11px 0;align-items:center;font:700 14px/18px var(--font-sans);color:var(--hy-pri-texto)}
-.hy-barra{display:block;height:8px;margin:10px 3px 6px;overflow:hidden;border-radius:99px;background:color-mix(in oklab,var(--hy-dato) 18%,var(--hy-sup-2))}
-.hy-barra>span{display:block;height:100%;border-radius:99px;background:var(--hy-dato);transition:width .5s ease}
 .hy-lista{display:grid;grid-template-columns:minmax(0,1fr);margin-top:5px}
 .hy-fila{display:flex;width:100%;min-height:58px;align-items:center;gap:12px;border-radius:16px;padding:8px 4px;text-align:left;-webkit-tap-highlight-color:transparent}
 .hy-fila:hover{background:color-mix(in oklab,var(--hy-sup-2) 55%,transparent)}
@@ -90,12 +106,14 @@
 .hy-fila>svg{width:18px;height:18px;flex-shrink:0;color:var(--hy-texto-2)}
 .hy-fila[data-tono='mal']>i{background:var(--hy-mal-f);color:var(--hy-mal-t)}
 .hy-fila[data-tono='mal'] b{color:var(--hy-mal-t)}
+/* lo de hoy que ya se hizo: el visto en un círculo verde y, con palabras, «Hecho» (el color nunca va solo) */
+.hy-fila[data-hecho]>i{border-radius:99px;background:var(--hy-bien-f);color:var(--hy-bien-t)}
+.hy-fila[data-hecho] small>span:first-child{font-weight:700;color:var(--hy-bien-t)}
+.hy-fila[data-hecho] small>span+span::before{content:" · "}
 a.hy-tarjeta.hy-fila{border-radius:20px;padding:11px 13px}
 .hy-fecha{display:flex;width:42px;height:46px;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;background:var(--hy-pri-suave);color:var(--hy-pri-texto)}
 .hy-fecha>b{font:800 18px/20px var(--font-sans);font-variant-numeric:tabular-nums}
 .hy-fecha>small{margin:0;font:700 11.5px/13px var(--font-sans);color:inherit}
-.hy-logrado{display:flex;align-items:center;gap:10px;margin:8px 3px 2px;font:650 14.5px/20px var(--font-sans)}
-.hy-logrado>svg{width:24px;height:24px;flex-shrink:0;color:#d48806}
 .hy-nota{padding:4px 3px 2px;font:500 14.5px/21px var(--font-sans);color:var(--hy-texto-2)}
 .hy-nota>a{font-weight:700;color:var(--hy-pri-texto);text-decoration:underline;text-underline-offset:3px}
 
@@ -139,4 +157,4 @@ a.hy-tarjeta.hy-fila{border-radius:20px;padding:11px 13px}
 .hy-apoyo>header{padding:0 3px}
 .hy-apoyo>header :is(h1,h2){font:800 22px/28px var(--font-sans);letter-spacing:-.015em}
 .hy-apoyo>header p{margin-top:3px;font:500 15px/22px var(--font-sans);color:var(--hy-texto-2)}
-@media (prefers-reduced-motion:reduce){.hy-hueco{animation:none}.hy-ficha,.hy-barra>span{transition:none}}
+@media (prefers-reduced-motion:reduce){.hy-hueco{animation:none}.hy-ficha{transition:none}}

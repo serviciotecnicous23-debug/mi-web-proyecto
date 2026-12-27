@@ -12,9 +12,8 @@ import "./cita.css";
 
 export type Respuesta = "confirmado" | "tal_vez" | "no_asistire";
 
-/** El nombre que se muestra: nunca un correo (algunas cuentas viejas tienen el correo como usuario). */
-export const nombreDe = (u: { displayName?: string | null; username?: string | null } | null | undefined) =>
-  u?.displayName || (u?.username && !u.username.includes("@") ? u.username : "") || "Miembro";
+/** El nombre que se muestra: nunca un correo (algunas cuentas viejas tienen el correo como usuario). Está en lib/iniciales.ts. */
+export { nombreDe } from "@/lib/iniciales";
 
 const RESPUESTAS: { id: Respuesta; texto: string; icono: LucideIcon }[] = [
   { id: "confirmado", texto: "Asistiré", icono: Check },
