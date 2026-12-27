@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-honda",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Nuevo juego arcade: «La honda de David»",
+    puntos: [
+      "🎯 Un pinball en 3D en el valle de Ela: cinco piedras lisas y Goliat al fondo de la mesa. Está en Juegos, en Arcade.",
+      "🛡️ Tumba las cinco piezas de su armadura y, cuando quede al descubierto, dale antes de que el escudero se las devuelva.",
+      "💧 Manda la piedra por el arroyo: a la tercera vez salen tres piedras a la vez. En el campamento te esperan regalos.",
+      "🏆 Seis capítulos contados por David, Isaí, el rey Saúl y Jonatán, con sus misiones, sus medallas y su tabla de récords.",
+    ],
+  },
+  {
     id: "2026-12-27-jerusalen-renovada",
     fecha: "27 de diciembre de 2026",
     titulo: "Jerusalén, con casas nuevas",

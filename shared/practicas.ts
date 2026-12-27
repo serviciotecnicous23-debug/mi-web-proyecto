@@ -95,11 +95,12 @@ export type Formato = (typeof FORMATOS)[Pieza][number];
 export const FORMATOS_SOLO_PARA_APRENDER: readonly Formato[] = ["escribe"];
 
 /**
- * Formas retiradas: ya no se sirven en ningún intento nuevo. Los globos (12-dic-2026, a pedido de Luis): enseñaban
- * poco y no daba tiempo de leer las frases. Se quedan en el catálogo solo para que un intento que ya los traía se pueda
- * terminar y calificar.
+ * Formas retiradas: los globos (12-dic-2026), que enseñaban poco y no daban tiempo de leer las frases, y la memoria
+ * (26-dic-2026), que confundía: contaba más acordarse de dónde estaba cada carta que saber la lección. No salen en ningún
+ * intento nuevo, y una práctica a medias que las traía las arma en otra forma al seguir (`rearmada`). Se quedan en el
+ * catálogo solo para calificar a quien tenga la página abierta desde antes.
  */
-export const FORMATOS_RETIRADOS: readonly Formato[] = ["globos"];
+export const FORMATOS_RETIRADOS: readonly Formato[] = ["globos", "memoria"];
 
 /** El nombre de cada forma de jugar (la etiqueta de arriba de la actividad). */
 export const NOMBRE_FORMATO: Record<Formato, string> = {

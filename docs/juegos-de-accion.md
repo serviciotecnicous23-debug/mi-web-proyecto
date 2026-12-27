@@ -6,6 +6,7 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | Juego | Reglas | Pantalla |
 | --- | --- | --- |
 | `jerico` · Las murallas de Jericó (rompebloques) | `shared/arcade/jerico.ts` | `client/src/games/accion/Jerico.tsx` y `jerico3d.ts` |
+| `honda` · La honda de David (pinball) | `shared/arcade/honda.ts` | `client/src/games/accion/Honda.tsx` y `honda3d.ts` |
 
 ## Cómo está hecho
 
@@ -20,6 +21,11 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 - **Los sonidos** se hacen en el momento (`sonido.ts`); la música es la de `client/public/musica`.
 - **El camino** (historia, rangos, misiones y medallas) está en `shared/arcade/caminos-accion.ts` y lo mueve el mismo motor que los de mesa
   (`docs/camino-de-los-juegos.md`). El hecho `marca` es el récord: el servidor lo guarda en `juego_avance.marca`.
+
+- **El pinball**: las paredes que se ven salen de las mismas `PIEZAS` con que se juega, y el riel del arroyo, de `RIEL`: si algo se mueve en
+  las reglas, se mueve en la mesa. El piso es un dibujo hecho con código sobre la foto del mármol. Goliat, su armadura y las tres medallas
+  son figuras talladas (`mesa3d/figuras.ts`), sacadas de pinturas con `figuras-3d.sh` y `empaca-figuras.*`.
+- **Cada capítulo con su propia meta**: `gana` en el capítulo dice la primera estrella («Tumba a Goliat»); si no, vale la del camino.
 
 ## Para agregar uno
 

@@ -27,7 +27,7 @@ export type PropsPieza<V extends ItemVista> = {
   bloqueado: boolean;
   alCambiar: (r: RespuestaPractica | null) => void;
   alEnviar: (r: RespuestaPractica) => void;
-  /** (la memoria) Seguir enseguida, sin esperar, mientras se ven dos cartas que no van juntas. */
+  /** (el laberinto y la carrera) Seguir enseguida, sin esperar, mientras se ve la buena. */
   alSeguir?: () => void;
 };
 
@@ -258,7 +258,11 @@ export function Clasifica({ vista, correccion, bloqueado, alCambiar }: PropsPiez
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          if (!bloqueado) setSel(sel === k ? null : k);
+          if (bloqueado) return;
+          // (con otra frase elegida, tocar una que ya está en su recuadro es tocar ese recuadro)
+          const g = grupoDe[k];
+          if (sel != null && sel !== k && g != null && grupoDe[sel] !== g) return llevar(g);
+          setSel(sel === k ? null : k);
         }}
         className="ac-opcion"
         data-denso
@@ -294,7 +298,7 @@ export function Clasifica({ vista, correccion, bloqueado, alCambiar }: PropsPiez
               role="button"
               tabIndex={0}
               onClick={() => llevar(gi)}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && llevar(gi)}
+              onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && llevar(gi)}
               animate={enciende && !quieto ? { scale: [1, 1.015, 1] } : { scale: 1 }}
               transition={enciende ? { repeat: Infinity, duration: 1.4 } : undefined}
               className="fj-grupo fj-tono"

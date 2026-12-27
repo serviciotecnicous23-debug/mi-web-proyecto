@@ -121,9 +121,9 @@ nueva» (`pregunta`); el motor de prácticas, la nota y lo que se gana no cambia
 | Lo tocan | saluda, pulgar, feliz o asiente | dice un consejo de la forma de actividad |
 
 - **Consejos sin revelar** (`CONSEJOS` por clase de actividad y `CONSEJOS_FORMA` para sopa, crucigrama, anagrama,
-  armar, memoria y escribir): dicen cómo encararla, nunca qué contestar, porque no miran la actividad, solo su forma.
+  armar y escribir): dicen cómo encararla, nunca qué contestar, porque no miran la actividad, solo su forma.
 - En sus tres primeras prácticas (en cada aparato) avisa «Si necesitas un consejo, tócame.».
-- En los juegos de toda la pantalla (memoria, adivina, laberinto, carrera, atrapa) no se le puede tocar, para no
+- En los juegos que siguen solos (adivina, laberinto, carrera) no se le puede tocar, para no
   estorbar.
 
 **El compañero en la lección** (`academia/guia-leccion.tsx`): arriba saluda; mientras suena «Escuchar la lección» lee

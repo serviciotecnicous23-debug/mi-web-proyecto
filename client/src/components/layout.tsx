@@ -240,9 +240,9 @@ function NotificationBell() {
     queryKey: ["/api/notifications/unread-count"],
     refetchInterval: 30000,
   });
-  const { data: notifications = [] } = useQuery<Notification[]>({
-    queryKey: ["/api/notifications"],
-  });
+  // si la sesión se cae un momento llega `null` (no una lista): sin esto, la campana tumbaba la página entera
+  const { data } = useQuery<Notification[] | null>({ queryKey: ["/api/notifications"] });
+  const notifications = data ?? [];
 
   const markAllRead = useMutation({
     mutationFn: async () => {

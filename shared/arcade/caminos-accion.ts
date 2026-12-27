@@ -4,7 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 
-const muro = (n: number) => ({ muro: String(n) });
+const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) });
 
 export const CAMINOS_DE_ACCION: Record<string, Camino> = {
   jerico: {
@@ -43,6 +43,45 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "combo", nombre: "Una tras otra", metas: [8, 14, 22] },
       { id: "vueltas", nombre: "Siete veces siete", metas: [7, 49, 150] },
       { id: "marca", nombre: "Muro de puntos", metas: [5000, 20000, 40000] },
+    ],
+  },
+  honda: {
+    historia: {
+      titulo: "El valle de Ela",
+      texto: "Un pastor, una honda y cinco piedras lisas frente a un gigante de casi tres metros. Quienes lo vieron te lo cuentan.",
+      capitulos: [
+        { titulo: "El león y el oso", quien: "david", nivel: "facil", opciones: reto(1), gana: "Toca al león y al oso 10 veces", metas: [["por", 2], ["arroyos", 1]], ref: "1 Samuel 17:37", texto: "Cuidando las ovejas de mi padre me salieron un león y un oso, y Dios me libró de los dos. Allá, en el campo, donde nadie me veía, aprendí a confiar. Tira la piedra y dales a los dos." },
+        { titulo: "Pan para tus hermanos", quien: "isai", nivel: "facil", opciones: reto(2), gana: "Lleva el pan al campamento 3 veces", metas: [["animales", 6], ["vueltas", 1]], ref: "1 Samuel 17:17", texto: "Mis tres hijos mayores están en la guerra, y yo aquí sin saber de ellos. David, hijo, llévales este pan y estos quesos, y tráeme noticias. El campamento es la tienda de la derecha. ¡Y no te tardes!" },
+        { titulo: "La armadura prestada", quien: "saul", nivel: "facil", opciones: reto(3), gana: "Tumba la armadura completa 3 veces", metas: [["panes", 2], ["cadena", 2]], ref: "1 Samuel 17:39", texto: "Le puse mi casco de bronce y mi coraza, lo mejor que tenía. Dio unos pasos y se la quitó toda: no podía andar con eso. Yo confiaba en el bronce. El muchacho confiaba en otra cosa. Tumba tú también esta armadura." },
+        { titulo: "Cinco piedras lisas", quien: "david", nivel: "facil", opciones: reto(4), gana: "Manda la piedra por el arroyo 5 veces", metas: [["varias", 1], ["por", 3]], ref: "1 Samuel 17:40", texto: "Bajé al arroyo con mi cayado y escogí cinco piedras, lisas de tanto correr el agua sobre ellas. Dios también nos alisa así, poco a poco. La boca de la izquierda lleva al agua: a la tercera vez salen tres piedras juntas." },
+        { titulo: "No vengo solo", quien: "david", nivel: "facil", opciones: reto(5), gana: "Haz girar la honda 60 veces", metas: [["vueltas", 2], ["armaduras", 1]], ref: "1 Samuel 17:45", texto: "Él traía lanza, jabalina y un escudero por delante. Yo traía mi honda, pero no venía solo. Tira por la calle de la izquierda y hazla girar con fuerza: mientras más rápido pasa la piedra, más vueltas da." },
+        { titulo: "El gigante cae", quien: "jonatan", nivel: "normal", opciones: reto(6), gana: "Tumba a Goliat", metas: [["perdidas", 1], ["armas", 7]], ref: "1 Samuel 17:50", texto: "Cuarenta días salió a gritarnos, y cuarenta días nos escondimos, yo también. Entonces llegó el más joven de todos y corrió hacia él. Tumba las cinco piezas de su armadura y dale antes de que el escudero se las devuelva." },
+      ],
+    },
+    rangos: ["Pastor de Belén", "Mensajero de Isaí", "Buen tirador", "Paje de armas", "Valiente de David"],
+    hechos: {
+      animales: { t: "Toca al león y al oso {0} veces" },
+      armas: { t: "Tumba {0} piezas de armadura" },
+      armaduras: { t: "Tumba la armadura completa {0} veces", uno: "Tumba la armadura completa" },
+      gigantes: { t: "Tumba a Goliat {0} veces", uno: "Tumba a Goliat" },
+      arroyos: { t: "Manda la piedra por el arroyo {0} veces", uno: "Manda la piedra por el arroyo" },
+      varias: { t: "Juega {0} veces con tres piedras a la vez", uno: "Juega con tres piedras a la vez" },
+      panes: { t: "Lleva el pan al campamento {0} veces", uno: "Lleva el pan al campamento" },
+      giros: { t: "Haz girar la honda {0} veces" },
+      vueltas: { t: "Dale {0} vueltas enteras a la mesa", uno: "Dale una vuelta entera a la mesa" },
+      cadena: { t: "Haz {0} tiros buenos seguidos", tipo: "mayor" },
+      por: { t: "Sube el valor de todo hasta ×{0}", tipo: "mayor" },
+      perdidas: { t: "Gana sin perder más de {0} piedras", uno: "Gana sin perder más de una piedra", tipo: "menor" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["animales", 40], ["panes", 2], ["arroyos", 3], ["armas", 12], ["gigantes", 1], ["giros", 60], ["varias", 1], ["cadena", 3]],
+    logros: [
+      { id: "gigantes", nombre: "Valle de Ela", metas: [1, 15, 60] },
+      { id: "animales", nombre: "Del león y del oso", metas: [50, 1000, 5000] },
+      { id: "arroyos", nombre: "Lisas como el agua", metas: [5, 100, 500] },
+      { id: "panes", nombre: "Diez panes y diez quesos", metas: [3, 60, 300] },
+      { id: "giros", nombre: "Brazo de pastor", metas: [100, 2000, 10000] },
+      { id: "marca", nombre: "Diez miles", metas: [100000, 500000, 1500000] },
     ],
   },
 };

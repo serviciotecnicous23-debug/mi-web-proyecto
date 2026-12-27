@@ -21,4 +21,23 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     musica: "juegos-rapidos",
     carga: () => import("./Jerico"),
   },
+  honda: {
+    id: "honda",
+    nombre: "La honda de David",
+    corto: "Un pinball en el valle de Ela: cinco piedras lisas y un gigante al fondo",
+    modo: "Cinco piedras",
+    opciones: { reto: "0" },
+    niveles: { facil: "Mesa tranquila", normal: "Como debe ser", dificil: "Cuesta abajo" },
+    como: [
+      "Mantén apretado y suelta para tirar la piedra: mientras más aprietas, más lejos sale.",
+      "Toca el lado izquierdo de la pantalla para mover esa paleta, y el derecho para la otra. En la computadora, con las flechas y la barra espaciadora.",
+      "Tumba las cinco piezas de la armadura. Cuando Goliat quede al descubierto, dale por el centro.",
+      "La boca de la izquierda lleva al arroyo. A la tercera vez salen tres piedras juntas.",
+      "La boca de la derecha es el campamento: cada pan que llevas trae un regalo distinto.",
+      "Enciende las cuatro luces de los lados y todo vale más, hasta ×5. Cada toque a una paleta las corre de lugar.",
+      "Mientras veas el escudo, la piedra que se cae vuelve a salir.",
+    ],
+    musica: "juegos-rapidos",
+    carga: () => import("./Honda"),
+  },
 };

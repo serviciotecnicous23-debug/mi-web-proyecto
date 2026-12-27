@@ -99,7 +99,6 @@ export const CONSEJOS_FORMA: Partial<Record<Formato, readonly string[]>> = {
   crucigrama: ["Empieza por las palabras más claras.", "Las letras que pones ayudan con las demás."],
   anagrama: ["Prueba primero con la letra del comienzo.", "Di la palabra en voz baja mientras la armas."],
   arma: ["Busca primero quién hace la acción.", "Lee en voz baja cómo va quedando."],
-  memoria: ["Recuerda dónde viste cada carta.", "Ve por partes: primero una esquina."],
   escribe: ["Cuida las tildes al escribir.", "Escríbela tal como la dice la lección."],
 };
 
