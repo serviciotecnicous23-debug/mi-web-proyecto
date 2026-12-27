@@ -256,6 +256,7 @@ export default function TemploGame({ game }: { game: GameDef }) {
     async (enLinea: JerusalenEstado, desdeCiudad: boolean): Promise<TempleWorld | null> => {
       if (!boxRef.current || !worldMod.current) return null;
       const mod = await worldMod.current;
+      await mod.alistarTemplo(sessionRef.current?.hooks.rank ?? escalonRank(enLinea.mio?.escalon ?? "sacerdote"));
       if (!boxRef.current) return null;
       gameStore.reset();
       const ses = sessionRef.current ?? new OnlineSession(enLinea);
@@ -307,6 +308,8 @@ export default function TemploGame({ game }: { game: GameDef }) {
         } else {
           if (fresh) clearLocal();
           const s = given ?? (fresh || !save ? newSave() : save);
+          await mod.alistarTemplo(s.rank);
+          if (!boxRef.current) return;
           w = new mod.TempleWorld(boxRef.current, s, { loggedIn: !!user, muted, music });
         }
         w.audio.ensure();
@@ -347,6 +350,8 @@ export default function TemploGame({ game }: { game: GameDef }) {
         worldRef.current?.permitirSalida();
         return false;
       }
+      await mod.alistarCiudad(r.data);
+      if (!boxRef.current) return false;
       let ses = sessionRef.current;
       if (!ses && enLinea) {
         ses = new OnlineSession(enLinea);

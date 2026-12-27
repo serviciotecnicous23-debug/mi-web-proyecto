@@ -4,8 +4,7 @@
  */
 import { useContext, useEffect, useRef } from "react";
 import { CiudadCtx } from "../CiudadUI";
-import type { AulaEscena } from "./escena";
-import type { FigureLook } from "../three/characters";
+import type { AulaEscena, OpcionesAula } from "./escena";
 import type { AulaDef, MaestroAula } from "@shared/aula";
 
 /** Un equipo modesto (pocos núcleos o poca memoria): sin sombras ni polvo en la luz. */
@@ -32,11 +31,16 @@ export function Aula3D({ aula, maestro, foco, onListo }: { aula: AulaDef; maestr
     let dormida = true;
     const ro = new ResizeObserver(() => e?.resize());
     void import("./escena")
-      .then(({ AulaEscena: Clase }) => {
+      .then(async ({ AulaEscena: Clase, alistarAula }) => {
+        if (!vivo) return;
+        const op: OpcionesAula = {
+          aula, maestro: maestroRef.current, calidad: equipoModesto() ? "baja" : "alta",
+          alumno: city?.figuraJugador() ?? { look: "aprendiz", ropa: null, nombre: "" },
+        };
+        await alistarAula(op);
         if (!vivo) return;
         try {
-          const yo = city?.figuraJugador() ?? { look: "aprendiz" as FigureLook, ropa: null, nombre: "" };
-          e = new Clase(el, { aula, maestro: maestroRef.current, alumno: yo, calidad: equipoModesto() ? "baja" : "alta" });
+          e = new Clase(el, op);
           e.resize(focoRef.current);
         } catch (err) {
           console.warn("[aula] sin 3D:", err);

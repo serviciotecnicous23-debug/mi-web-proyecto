@@ -1207,7 +1207,7 @@ function buildEnsenanza(): StationVisual {
   // asiento del maestro y bancas para el pueblo
   m.box(1.0, 0.5, 0.6, C.piedraClara, { x, y: 0.43, z: z + 0.85 });
   m.box(1.0, 0.8, 0.12, C.piedraClara, { x, y: 0.95, z: z + 1.15 });
-  m.box(1.6, 0.36, 0.42, C.cedro, { x, y: 0.18, z: POS.ensenanzaBench[1] });
+  m.box(1.6, 0.27, 0.42, C.cedro, { x, y: 0.135, z: POS.ensenanzaBench[1] });
   // rollos de la ley sobre un atril
   m.box(0.5, 0.06, 0.36, C.cedroOsc, { x: x + 1.3, y: 0.95, z: z + 0.6, rx: -0.3 });
   m.box(0.08, 0.9, 0.08, C.cedroOsc, { x: x + 1.3, y: 0.47, z: z + 0.6 });

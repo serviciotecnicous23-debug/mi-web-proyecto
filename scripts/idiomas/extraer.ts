@@ -94,6 +94,8 @@ const esTrazoSvg = (n: string) =>
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,/.test(n);
+/** Un pedazo de un programa de la tarjeta de video (GLSL). */
+const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
 const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 
@@ -109,7 +111,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
-  if (esConsulta(n)) return false;
+  if (esConsulta(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -158,7 +160,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
-  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron)) return; // un dibujo o una consulta
+  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esSombreador(patron)) return; // un dibujo, una consulta o la tarjeta de video
   const c = (catalogos[cat] ??= {});
   const e = (c[patron] ??= { f: [], t: tipo });
   if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);

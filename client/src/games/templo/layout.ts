@@ -71,6 +71,8 @@ export const POS = {
   altarIncienso: [-10.2, 0] as V2,
   altarInciensoSpot: [-9.15, 0] as V2,
   expiacionSpot: [-6.1, 0] as V2,
+  /** Donde se arrodilla el sacerdote de lino al final, junto al altar del incienso y frente al velo. */
+  anteElVelo: [-9.35, -1.05] as V2,
   arca: [-12.8, 0] as V2,
   // gran atrio
   ensenanza: [24.2, 8.3] as V2,

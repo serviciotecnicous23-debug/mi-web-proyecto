@@ -28,6 +28,29 @@ publicar los videos sin pagar a quien gana menos de 10 millones de dólares al a
 Los clips se bajan de a dos y solo cuando hacen falta; con «menos movimiento», ahorro de datos o una conexión lenta queda la
 pintura con un acercamiento suave. Etán es siempre el mismo: turbante y manto azules, barba oscura, sin collar.
 
+## La gente del juego en 3D, sacada de las pinturas
+Desde el 26-dic-2026 (cuarta entrega) las personas de «El aprendiz del templo» y de Jerusalén en línea ya no se arman con
+código: cada una sale de su pintura. Están en `client/public/arte-juegos/v1/gente/`, tres archivos por persona:
+- `<nombre>.bin`: la malla (unos 4.500 a 9.000 triángulos, y otra de 1.000 para verla de lejos), los huesos de cada punto, el
+  color medio de cada prenda y dónde están los ojos;
+- `<nombre>.webp`: la pintura extendida sobre la malla;
+- `<nombre>-m.webp`: qué prenda es cada punto (la túnica, el manto, el tocado; la piel, el pelo, el cinto y las sandalias).
+
+Son veintidós: `aprendiz`, `sacerdote`, `principal`, `sumo`, `lino`, `azarias`, `rey`, `profeta`, `oficial`, `tunica`, `hombre1` a
+`hombre3`, `mujer1`, `mujer2`, `anciana`, `moza`, `nina`, `nino`, `anciano`, `levita` y `noble`. Se bajan una sola vez y según hacen
+falta (`pedirGente`); mientras llega, la persona no se dibuja.
+
+Cómo se hicieron, siempre en la computadora del ministerio y sin pagar nada:
+1. la pintura de cuerpo entero, de frente y con los brazos abiertos, con FLUX.2 Klein 4B; todas parten del mismo muñeco, y por
+   eso comparten el mismo esqueleto;
+2. la forma, con TripoSG (licencia MIT), a partir de la pintura recortada con BiRefNet (MIT);
+3. la cámara de la pintura: desde dónde hay que mirar la forma para que caiga justo encima del cuadro. Con ella, todo lo de
+   frente (la cara, el turbante, el pectoral, la faja) es la pintura misma, sin repintar;
+4. los lados y la espalda, pintados con FLUX sobre la forma y llevados al tono de la pintura; cada punto toma el color de la
+   vista que mejor lo mira;
+5. la malla simplificada, con la cara en su propio lugar de la hoja y el doble de detalle, y los diecisiete huesos.
+Los guiones están fuera de este repositorio, en `herramientas-remodelacion/figura/`.
+
 ## Reglas para agregar o cambiar una pintura
 - El mismo estilo: animación de cine en 3D, luz cálida, ropa sencilla de lino, lana y cuero.
 - El candelero, con siete brazos; el cuerno, de animal; las coronas de las damas y del rey, sin cruz ni bola con cruz.
@@ -49,4 +72,5 @@ pintura con un acercamiento suave. Etán es siempre el mismo: turbante y manto a
 - `games/templo/llega.tsx`: la tarjeta pintada de lo que llega (una llamada, un reto, una invitación).
 - `games/atrapa-el-fuego.ts`: las piezas pintadas en el lienzo, con las figuras de siempre como respaldo.
 - `pages/juegos.tsx` y `pages/juegos.css`: la sala de juegos.
-- `games/templo/three/cabeza.ts`: la cabeza y las manos de los personajes en 3D (código, no imágenes).
+- `games/templo/three/gente.ts` (carga y pinta a las personas), `esqueleto.ts` (los huesos), `pose.ts` (los gestos) y
+  `characters.ts` (`Figure`, una persona; `Crowd`, muchas a la vez).
