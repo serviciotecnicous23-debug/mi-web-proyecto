@@ -120,7 +120,8 @@
 .pf-correo{position:relative}
 .pf-guardado{position:absolute;top:calc(50% + 15px);right:12px;display:flex;width:44px;justify-content:center;color:var(--ac-bien-t);pointer-events:none}
 .pf-guardado>svg{width:14px;height:14px}
-/* el interruptor mide 24 px de alto: se toca en 48 px sin mover nada (y la frase, que es su etiqueta, también lo cambia) */
+/* el interruptor mide 24 px de alto: se toca en 52 px (cabe en la fila más baja, de 59) sin mover nada; la frase, que es
+   su etiqueta, también lo cambia */
 .pf-correo>[role='switch']{position:relative}
 .pf-correo>[role='switch']::after{content:'';position:absolute;inset:-14px -10px}
 

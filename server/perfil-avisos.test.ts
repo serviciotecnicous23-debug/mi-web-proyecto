@@ -226,7 +226,7 @@ test("«Guardado» no le quita ancho a la frase ni alto a la fila, y el lector d
   assert.match(regla(".pf-guardado"), /pointer-events:none/, "no tapa el toque del interruptor");
   assert.match(regla(".pf-correo"), /position:relative/);
   assert.doesNotMatch(css, /\.pf-guardado:empty/, "ya no hace falta corregir el hueco de la vacía");
-  // el toque del interruptor llega a 48 px de alto sin mover nada
+  // el toque del interruptor llega a 52 px de alto sin mover nada
   assert.match(regla(".pf-correo>[role='switch']::after"), /position:absolute;inset:-14px -10px/);
 });
 
