@@ -6,8 +6,27 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
-  Ban, CalendarDays, Check, ChevronRight, Crown, Flag, Footprints, Hand, Home, Landmark, Loader2, MapPin, Maximize2, MessageCircle, Minimize2, Pause, ScrollText,
-  Medal, RotateCw, Send, Sparkles, Store, Target, Trophy, Users, WifiOff,
+  Ban,
+  Check,
+  ChevronRight,
+  Crown,
+  Flag,
+  Hand,
+  Home,
+  Loader2,
+  MapPin,
+  Maximize2,
+  MessageCircle,
+  Minimize2,
+  Pause,
+  ScrollText,
+  Medal,
+  RotateCw,
+  Send,
+  Target,
+  Trophy,
+  Users,
+  WifiOff,
 } from "lucide-react";
 import { CasaExtras, MercadoView, type Ofrecido, type ParteCasa } from "./MercadoUI";
 import { ReunionCasa, ReunionVisita, ReunionesAnuncios } from "./ReunionesUI";
@@ -21,6 +40,7 @@ import { avisarMisiones } from "./online";
 import { Cruceta, elegirOrientacion, textoAyuda, useControles, useReservaControles } from "./motor/Cruceta";
 import { EstudiosDeOtro } from "./EstudiosUI";
 import { GananciaEnLinea } from "./GananciaUI";
+import { ListaLugares } from "./LugaresUI";
 import { MapaView, MiniMapa } from "./MapaUI";
 import { CatedraView } from "./CatedraUI";
 import { BarrioView } from "./BarrioUI";
@@ -37,14 +57,13 @@ import { orientacionActual } from "./motor/controles";
 import { Button } from "@/components/ui/button";
 import { gameStore, useGame, type EdificioId, type Modal } from "./store";
 import { TesoroView } from "./EconomiaUI";
-import { Card, VerseBox, fmt, hace } from "./ui";
+import { Card, VerseBox, fmt, hace, Pestanas } from "./ui";
 import { bendecirCasa, casaOfrendar, casaSiervos, fetchEstado, verCasa } from "./online";
-import type { CiudadWorld } from "./ciudad/mundo";
 import { diaEnJerusalen, proximaFiestaGrande } from "@shared/anio";
 import { escalonNombre, type JerusalenEstado } from "@shared/jerusalen";
 import {
   BIEN, BIENES, EDIFICIOS, FRASES, GESTOS, NIVELES_CASA, VERSICULOS_RAPIDOS, VERSO_ALFOLI, VERSO_CASA, VERSO_DADOR, VERSO_HONRA, VERSO_HOSPEDAJE,
-  VERSO_PLAZA, VERSO_PULPITO, VERSO_SIERVOS, VERSO_VISITA, bienDeFiesta, nombreDeBarrio, type Bien, type CasaPrivada, type CasaVisita, type CiudadEstado,
+  VERSO_PLAZA, VERSO_PULPITO, VERSO_SIERVOS, VERSO_VISITA, bienDeFiesta, nombreDeBarrio, type Bien, type CasaPrivada, type CasaVisita,
 } from "@shared/ciudad";
 import { FIESTA } from "@shared/calendario";
 import { MOTIVOS_DE_DENUNCIA, type MotivoDeDenuncia } from "@shared/reports";
@@ -86,7 +105,7 @@ function VisitaRegaloYBanquete({ personajeId }: { personajeId: number }) {
   );
 }
 import { OBRAS, type ObrasEstado } from "@shared/obras";
-import { ConIcono, Ico } from "./iconos";
+import { Ico, ConIcono, Pintadito } from "./iconos";
 import { CiudadCtx } from "./ciudad-ctx";
 
 export { CiudadCtx };
@@ -145,7 +164,7 @@ function BotonBarrio({ onClick }: { onClick: () => void }) {
       aria-label={`Tu barrio${chat.nuevos ? `: ${chat.nuevos} mensajes nuevos` : ""}`}
       data-testid="button-ciudad-barrio"
     >
-      <span aria-hidden="true">{chat.emblema?.icono ?? "🏘️"}</span>
+      <span aria-hidden="true"><Ico e={chat.emblema?.icono ?? "🏘️"} /></span>
       {chat.nuevos > 0 && (
         <span className="absolute -right-1 -top-1 min-w-[1.25rem] rounded-full bg-red-600 px-1 text-center text-[11px] font-black leading-5 text-white" data-testid="ciudad-barrio-nuevos">
           {chat.nuevos > 99 ? "99+" : chat.nuevos}
@@ -277,7 +296,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
               title="Tu gozo de Jerusalén en línea: se gana sirviendo y se gasta en el mercado de la plaza"
               data-testid="ciudad-gozo"
             >
-              <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
+              <Pintadito id="gozo" className="text-[14px]" />
               <span className="tabular-nums">{c.gozo}</span>
             </button>
             <RachaPill onOpen={() => open({ kind: "misiones" })} />
@@ -456,7 +475,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
             key={t.id}
             className={`max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
           >
-            {t.text}
+            <ConIcono texto={t.text} />
           </div>
         ))}
         {!modal && !paused && (
@@ -572,7 +591,7 @@ function MuroAnuncio() {
   if (!m) return null;
   const listo = m.construidos >= m.tramos;
   return (
-    <section className="rounded-xl border border-stone-300 p-3 dark:border-stone-700" data-testid="anuncios-muro">
+    <section className="tpl-carta p-3" data-testid="anuncios-muro">
       <p className="flex items-baseline justify-between gap-2 font-black">
         <span><Ico e="🧱" /> El muro caído</span>
         <span className="text-xs font-semibold text-stone-500">
@@ -712,14 +731,14 @@ function OficiosConMundo() {
 
 /** Tu casa: su nivel, la honra que lleva y lo que falta para el siguiente. */
 /** Las pestañas de «Tu casa» (en el teléfono la ventana quedaba muy larga). */
-const PESTANAS_CASA: [string, string][] = [
-  ["casa", "🏠 Tu casa"],
-  ["obras", "🧱 Obras"],
-  ["huerto", "🌾 Huerto y horno"],
-  ["oficios", "🐑 Oficios"],
-  ["adornos", "🪔 Adornos y ropa"],
-  ["vecinos", "📖 Vecinos"],
-  ["album", "📚 Álbum"],
+const PESTANAS_CASA: { id: string; nombre: string; e: string }[] = [
+  { id: "casa", nombre: "Tu casa", e: "🏠" },
+  { id: "obras", nombre: "Obras", e: "🧱" },
+  { id: "huerto", nombre: "Huerto y horno", e: "🌾" },
+  { id: "oficios", nombre: "Oficios", e: "🐑" },
+  { id: "adornos", nombre: "Adornos y ropa", e: "🪔" },
+  { id: "vecinos", nombre: "Vecinos", e: "🤝" },
+  { id: "album", nombre: "Álbum", e: "📚" },
 ];
 
 function CasaView({ inicial }: { inicial?: string }) {
@@ -732,32 +751,18 @@ function CasaView({ inicial }: { inicial?: string }) {
   const pct = sig ? Math.max(0, Math.min(100, ((yo.honra - nivel.honra) / (sig.honra - nivel.honra)) * 100)) : 100;
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Home className="h-5 w-5" /> Tu casa en Jerusalén
-        </span>
+      arte={`casa-${Math.min(3, Math.max(0, yo.nivel))}`}
+      sobre={
+        <>
+          {estado.barrio.nombre} · casa {yo.parcela + 1} de 40
+        </>
       }
+      title="Tu casa en Jerusalén"
       onClose={cerrar}
       testid="ciudad-casa-ventana"
     >
-      <div className="space-y-3 p-4 text-sm">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-          {estado.barrio.nombre} · casa {yo.parcela + 1} de 40
-        </p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Partes de tu casa">
-          {PESTANAS_CASA.map(([id, nombre]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={pestana === id}
-              onClick={() => setPestana(id)}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${pestana === id ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`}
-              data-testid={`casa-pestana-${id}`}
-            >
-              <ConIcono texto={nombre} />
-            </button>
-          ))}
-        </div>
+      <Pestanas nombre="Partes de tu casa" prefijo="casa-pestana" valor={pestana} opciones={PESTANAS_CASA} alCambiar={setPestana} />
+      <div className="space-y-3 px-4 pb-4 pt-1 text-sm">
         {pestana === "obras" && <ObrasConMundo />}
         {pestana === "huerto" && <CasaExtrasConMundo partes={["huerto", "horno"]} />}
         {pestana === "oficios" && <OficiosConMundo />}
@@ -784,7 +789,7 @@ function CasaView({ inicial }: { inicial?: string }) {
           const mia = estado.barrio.casas.find((c) => c.esMia);
           const hechas = mia?.obras?.length ?? 0;
           return (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 dark:border-amber-900/60 dark:bg-amber-950/20" data-testid="casa-estrellas">
+            <div className="tpl-carta tpl-oro flex flex-wrap items-center gap-2 p-2.5" data-testid="casa-estrellas">
               <span className="min-w-0 flex-1 text-xs">
                 <Estrellas n={mia?.estrellas ?? 1} className="text-lg" />
                 <br />
@@ -798,7 +803,7 @@ function CasaView({ inicial }: { inicial?: string }) {
           );
         })()}
         <VerseBox text={nivel.verso.text} refName={nivel.verso.ref} />
-        <div className="rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="ciudad-casa-honra">
+        <div className="tpl-carta p-3" data-testid="ciudad-casa-honra">
           {sig ? (
             <>
               <p className="flex items-baseline justify-between gap-2 font-bold">
@@ -820,7 +825,7 @@ function CasaView({ inicial }: { inicial?: string }) {
         <ol className="space-y-1">
           {NIVELES_CASA.map((n) => (
             <li key={n.nivel} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${n.nivel === yo.nivel ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-              {n.nivel <= yo.nivel ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="h-4 w-4 rounded-full border border-stone-300" />}
+              {n.nivel <= yo.nivel ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="tpl-ficha h-4 w-4 rounded-full" />}
               <span className="flex-1">{n.nombre}</span>
               <span className="text-xs tabular-nums text-stone-500">{n.honra ? `${fmt(n.honra)} de honra` : "al llegar"}</span>
             </li>
@@ -841,7 +846,7 @@ function CasaView({ inicial }: { inicial?: string }) {
           }}
           data-testid="button-ciudad-casa-templo"
         >
-          <Landmark className="mr-1 h-4 w-4" /> Ir a servir al templo
+          <Ico e="🏛️" className="mr-1" /> Ir a servir al templo
         </Button>
       </div>
     </Card>
@@ -891,7 +896,7 @@ function SiervosPanel() {
   const hay = p.bienes.harina + p.bienes.aceite + p.bienes.corderos > 0;
   const libres = p.maxSiervos - p.siervos.length;
   return (
-    <section className="space-y-2.5 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="ciudad-siervos">
+    <section className="tpl-carta space-y-2.5 p-3" data-testid="ciudad-siervos">
       <p className="flex items-baseline justify-between gap-2 font-black">
         <span>Tus siervos</span>
         <span className="text-xs font-semibold text-stone-500">
@@ -908,7 +913,7 @@ function SiervosPanel() {
               <b>Siervo {i + 1}:</b> {BIEN[tarea].tarea.toLowerCase()} ({BIEN[tarea].porHora.toLocaleString("es-419")} por hora)
             </span>
             <select
-              className="rounded-md border border-stone-300 bg-white px-1 py-0.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+              className="tpl-campo px-1 py-0.5 text-xs"
               value={tarea}
               disabled={busy}
               onChange={(e) => void cambiar(p.siervos.map((t, k) => (k === i ? (e.target.value as Bien) : t)))}
@@ -944,7 +949,7 @@ function SiervosPanel() {
           </div>
         ))}
       </div>
-      <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy || !hay} onClick={() => void ofrendar()} data-testid="button-siervos-ofrendar">
+      <Button className="w-full whitespace-normal rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy || !hay} onClick={() => void ofrendar()} data-testid="button-siervos-ofrendar">
         {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Llevar todo al templo (honra para tu casa)
       </Button>
       <p className="text-[11px] text-stone-500">
@@ -996,15 +1001,7 @@ function VisitaView({ personajeId, nombre }: { personajeId: number; nombre: stri
   };
   const nivel = casa ? NIVELES_CASA[casa.nivel] : null;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Home className="h-5 w-5" /> La casa de {casa?.nombre ?? nombre}
-        </span>
-      }
-      onClose={cerrar}
-      testid="ciudad-visita"
-    >
+    <Card arte="visita" title={<>La casa de {casa?.nombre ?? nombre}</>} onClose={cerrar} testid="ciudad-visita">
       <div className="space-y-3 p-4 text-sm">
         {!casa && !error && (
           <div className="flex justify-center py-4">
@@ -1021,11 +1018,11 @@ function VisitaView({ personajeId, nombre }: { personajeId: number; nombre: stri
               <p className="font-serif text-xl font-black">{nivel.nombre}</p>
               <p className="text-[15px] leading-relaxed text-stone-600 dark:text-stone-300">{nivel.texto}</p>
             </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 text-xs dark:border-amber-900/60 dark:bg-amber-950/20" data-testid="visita-estrellas">
+            <div className="tpl-carta tpl-oro p-2.5 text-xs" data-testid="visita-estrellas">
               <Estrellas n={casa.estrellas ?? 1} className="text-lg" />
               {casa.obras?.length ? (
                 <p className="mt-1">
-                  Edificó: {OBRAS.filter((o) => casa.obras!.includes(o.id)).map((o) => `${o.icono} ${o.nombre.toLowerCase()}`).join(" · ")}
+                  Edificó: {OBRAS.filter((o) => casa.obras!.includes(o.id)).map((o) => <span key={o.id} className="mr-2 inline-block"><Ico e={o.icono} /> <span>{o.nombre}</span></span>)}
                 </p>
               ) : (
                 <p className="mt-1 text-stone-500">Todavía no tiene obras en su casa.</p>
@@ -1037,7 +1034,7 @@ function VisitaView({ personajeId, nombre }: { personajeId: number; nombre: stri
             <BotonRegistro personajeId={personajeId} nombre={casa.nombre} mio={casa.esMia} />
             {entrarACasa && (
               <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" onClick={() => entrarACasa({ personajeId })} data-testid="button-visita-entrar">
-                <Home className="mr-1 h-4 w-4" /> Entrar a ver su casa por dentro
+                <Ico e="🏠" className="mr-1" /> Entrar a ver su casa por dentro
               </Button>
             )}
             {!casa.esMia && <VisitaRegaloYBanquete personajeId={personajeId} />}
@@ -1095,20 +1092,11 @@ function AnunciosView() {
       )
     : [];
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <ScrollText className="h-5 w-5" /> Anuncios de la ciudad
-        </span>
-      }
-      onClose={cerrar}
-      wide
-      testid="ciudad-anuncios"
-    >
+    <Card arte="anuncios" title="Anuncios de la ciudad" onClose={cerrar} wide testid="ciudad-anuncios">
       <div className="space-y-3 p-4 text-sm">
         <section className="rounded-xl bg-amber-50 p-3 dark:bg-amber-950/30">
           <p className="text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">
-            <CalendarDays className="-mt-0.5 mr-1 inline h-3.5 w-3.5" /> Hoy en Jerusalén: {hoy.f.texto}
+            <Ico e="📅" /> Hoy en Jerusalén: {hoy.f.texto}
           </p>
           {hoy.fiesta ? (
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
@@ -1131,7 +1119,7 @@ function AnunciosView() {
             </div>
           ) : hoy.proxima ? (
             <p className="mt-1">
-              Próxima fiesta: {hoy.proxima.evento.icono} <b>{hoy.proxima.evento.nombre}</b>, el {hoy.proxima.texto} ({hoy.proxima.enDias === 1 ? "mañana" : `en ${hoy.proxima.enDias} días`}).{" "}
+              Próxima fiesta: <Ico e={hoy.proxima.evento.icono ?? ""} /> <b>{hoy.proxima.evento.nombre}</b>, el {hoy.proxima.texto} ({hoy.proxima.enDias === 1 ? "mañana" : `en ${hoy.proxima.enDias} días`}).{" "}
               <button type="button" className="font-bold text-amber-700 underline-offset-2 hover:underline dark:text-amber-300" onClick={() => gameStore.push({ kind: "calendario" })} data-testid="anuncios-calendario">
                 Ver el calendario
               </button>
@@ -1149,7 +1137,7 @@ function AnunciosView() {
         <PedidosBarrioConCasa />
 
         <MuroAnuncio />
-        <button type="button" onClick={() => gameStore.push({ kind: "tesoro" })} className="flex w-full items-center gap-2 rounded-xl border border-amber-200 p-3 text-left dark:border-amber-900/60" data-testid="anuncios-tesoro">
+        <button type="button" onClick={() => gameStore.push({ kind: "tesoro" })} className="tpl-carta flex w-full items-center gap-2 p-3 text-left" data-testid="anuncios-tesoro">
           <span className="text-2xl"><Ico e="🏛️" /></span>
           <span className="min-w-0 flex-1">
             <b>El tesoro del templo</b>
@@ -1159,7 +1147,7 @@ function AnunciosView() {
 
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 p-3 text-left dark:border-amber-800 dark:from-amber-950/30 dark:to-orange-950/20"
+          className="tpl-carta tpl-oro flex w-full items-center gap-3 p-3 text-left"
           onClick={() => {
             cerrar();
             gameStore.push({ kind: "concurso" });
@@ -1175,7 +1163,7 @@ function AnunciosView() {
 
         <section>
           <p className="mb-1 font-black">
-            <Trophy className="-mt-0.5 mr-1 inline h-4 w-4 text-amber-600" /> La temporada sacerdotal {e?.temporada.n ?? ""}
+            <Ico e="🏆" /> La temporada sacerdotal {e?.temporada.n ?? ""}
           </p>
           {!e ? (
             <div className="flex justify-center py-3">
@@ -1198,7 +1186,7 @@ function AnunciosView() {
                 <p className="mt-1 text-xs text-stone-500">Todavía no hay cargos repartidos en esta temporada.</p>
               )}
               {e.tabla.length > 0 && (
-                <ol className="mt-2 divide-y rounded-lg border text-sm dark:divide-stone-700 dark:border-stone-700">
+                <ol className="tpl-lista mt-2 text-sm">
                   {e.tabla.slice(0, 3).map((r) => (
                     <li key={r.personajeId} className="flex items-center gap-2 px-3 py-1">
                       <span className="w-5 text-center font-black text-amber-600">{r.puesto}</span>
@@ -1213,9 +1201,9 @@ function AnunciosView() {
         </section>
 
         {estado && (
-          <section className="rounded-xl border border-stone-200 p-3 dark:border-stone-700">
+          <section className="tpl-carta p-3">
             <p className="font-black">
-              <Users className="-mt-0.5 mr-1 inline h-4 w-4 text-sky-600" /> {estado.barrio.nombre}
+              <Ico e="👥" /> {estado.barrio.nombre}
             </p>
             <p className="text-xs text-stone-500">
               {estado.barrio.casas.length} {estado.barrio.casas.length === 1 ? "casa" : "casas"} · {estado.barrio.libres} {estado.barrio.libres === 1 ? "parcela libre" : "parcelas libres"} para los nuevos sacerdotes
@@ -1254,14 +1242,10 @@ function AnunciosView() {
 /** El palacio, la escuela y el mercado: por ahora solo edificios (sus caminos son de la etapa 3). */
 function EdificioView({ id }: { id: EdificioId }) {
   const e = EDIFICIOS[id];
-  const Icono = id === "mercado" ? Store : id === "palacio" ? Crown : ScrollText;
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Icono className="h-5 w-5" /> {e.nombre}
-        </span>
-      }
+      arte={id === "mercado" ? "mercado" : id === "palacio" ? "palacio" : "profetas"}
+      title={e.nombre}
       onClose={cerrar}
       testid={`ciudad-edificio-${id}`}
     >
@@ -1286,15 +1270,7 @@ function FrasesView() {
     else setAviso("Espera un momento antes de decir otra frase.");
   };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5" /> Decir a los vecinos
-        </span>
-      }
-      onClose={cerrar}
-      testid="ciudad-frases"
-    >
+    <Card arte="decir" title="Decir a los vecinos" onClose={cerrar} testid="ciudad-frases">
       <div className="space-y-3 p-4 text-sm">
         <p className="text-xs text-stone-500">Te oyen los vecinos que te ven. Para hablar con todo tu barrio, abre «Tu barrio» (el botón con el emblema).</p>
         {aviso && <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{aviso}</p>}
@@ -1303,7 +1279,7 @@ function FrasesView() {
             <button
               key={f.id}
               type="button"
-              className="rounded-xl border border-amber-200 bg-white px-2.5 py-2 text-left text-[13px] font-semibold hover:bg-amber-50 dark:border-amber-900/60 dark:bg-stone-900 dark:hover:bg-amber-950/40"
+              className="tpl-carta tpl-toca px-2.5 py-2 text-left text-[13px] font-semibold"
               onClick={() => decir(f.id)}
               data-testid={`frase-${f.id}`}
             >
@@ -1317,7 +1293,7 @@ function FrasesView() {
             <button
               key={f.id}
               type="button"
-              className="w-full rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-left font-serif text-[13px] italic hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/20 dark:hover:bg-amber-950/40"
+              className="tpl-carta tpl-oro tpl-toca w-full px-3 py-2 text-left font-serif text-[13px] italic"
               onClick={() => decir(f.id)}
               data-testid={`frase-${f.id}`}
             >
@@ -1365,15 +1341,7 @@ function VecinosView() {
     if (r.ok) setBloqueados(r.bloqueados);
   };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Users className="h-5 w-5" /> Vecinos que se ven
-        </span>
-      }
-      onClose={cerrar}
-      testid="ciudad-vecinos"
-    >
+    <Card arte="vecinos" title="Vecinos que se ven" onClose={cerrar} testid="ciudad-vecinos">
       <div className="space-y-3 p-4 text-sm">
         {ciudad?.red !== "conectado" && (
           <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
@@ -1381,7 +1349,7 @@ function VecinosView() {
           </p>
         )}
         {lista.length ? (
-          <ul className="divide-y rounded-xl border dark:divide-stone-700 dark:border-stone-700">
+          <ul className="tpl-lista">
             {lista.map((v) => (
               <li key={v.id}>
                 <button
@@ -1393,7 +1361,7 @@ function VecinosView() {
                   }}
                   data-testid={`vecino-${v.id}`}
                 >
-                  <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                  <Ico e="👑" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{v.nombre}</span>
                     <span className="block text-xs text-stone-500">
@@ -1443,7 +1411,7 @@ function VecinoView({ id }: { id: number }) {
   const [mensaje, setMensaje] = useState<string | null>(null);
   if (!v) {
     return (
-      <Card title="Vecino" onClose={cerrar}>
+      <Card arte="vecinos" baja title="Vecino" onClose={cerrar}>
         <p className="p-4 text-sm">Ese vecino ya no está cerca.</p>
       </Card>
     );
@@ -1480,20 +1448,19 @@ function VecinoView({ id }: { id: number }) {
   };
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Crown className="h-5 w-5" /> {v.nombre}
-        </span>
+      arte="vecinos"
+      sobre={
+        <>
+          {nombreEscalonCamino(v.camino ?? "sacerdocio", v.escalon, escalonNombre(v.escalon))} · {nombreDeBarrio(v.barrio)}, casa {v.casa + 1}
+        </>
       }
+      title={v.nombre}
       onClose={cerrar}
       testid="ciudad-vecino"
     >
       <div className="space-y-3 p-4 text-sm">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-          {nombreEscalonCamino(v.camino ?? "sacerdocio", v.escalon, escalonNombre(v.escalon))} · {nombreDeBarrio(v.barrio)}, casa {v.casa + 1}
-        </p>
         {v.titulo && (
-          <p className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-950 ring-1 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-100" data-testid="vecino-titulo">
+          <p className="tpl-ficha inline-block px-3 py-1 text-xs font-bold" data-testid="vecino-titulo">
             <Ico e="🏅" /> {v.titulo}
           </p>
         )}
@@ -1532,7 +1499,7 @@ function VecinoView({ id }: { id: number }) {
               }}
               data-testid="button-vecino-seguir"
             >
-              <Footprints className="mr-1 h-4 w-4" /> Seguir a {v.nombre}
+              <Ico e="👣" className="mr-1" /> Seguir a {v.nombre}
             </Button>
             <Button variant="ghost" className="text-stone-600 dark:text-stone-300" onClick={() => setPaso("bloquear")} data-testid="button-vecino-bloquear">
               <Ban className="mr-1 h-4 w-4" /> Bloquear
@@ -1568,7 +1535,7 @@ function VecinoView({ id }: { id: number }) {
               ))}
             </div>
             <textarea
-              className="w-full rounded-lg border border-stone-300 bg-white p-2 text-sm dark:border-stone-700 dark:bg-stone-900"
+              className="tpl-campo w-full p-2 text-sm"
               rows={2}
               maxLength={500}
               placeholder="Detalles (opcional)"
@@ -1598,51 +1565,16 @@ function VecinoView({ id }: { id: number }) {
 /** Ir a un lugar de la ciudad sin caminar todo el trayecto. */
 function IrAView() {
   const { city } = useContext(CiudadCtx);
-  const lugares: { id: Parameters<CiudadWorld["irA"]>[0]; nombre: string; nota: string }[] = [
-    { id: "casa", nombre: "Mi casa", nota: "La puerta de tu casa" },
-    { id: "templo", nombre: "El templo", nota: "Al pie de la escalinata" },
-    { id: "plaza", nombre: "La plaza", nota: "El pozo, el púlpito y el mercado" },
-    { id: "mercado", nombre: "El mercado", nota: "Los cuatro mercaderes: semillas, cosas para la casa, ropa y quien te compra" },
-    { id: "puerta", nombre: "La puerta de la ciudad", nota: "Los ancianos sentados a la puerta" },
-    { id: "palacio", nombre: "El palacio del rey", nota: "Al sur del monte" },
-    { id: "escuela", nombre: "La escuela de los profetas", nota: "Al norte del monte" },
-    { id: "camara", nombre: "La cámara de los sacerdotes", nota: "Junto a la escalinata, del lado norte" },
-    { id: "sabiduria", nombre: "La casa de la sabiduría", nota: "Junto a la escalinata, del lado sur: «¿Quién es sabio?»" },
-    { id: "oracion", nombre: "El monte de la oración", nota: "El lugar de oración, al norte del monte del templo" },
-    { id: "siervos", nombre: "La calle de los siervos", nota: "Las casas de Azarías, Eleazar, Conanías, Isaías, Miqueas, Eliaquim y Etán: recados y chismes" },
-  ];
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <MapPin className="h-5 w-5" /> Ir a…
-        </span>
-      }
-      onClose={cerrar}
-      testid="ciudad-ir"
-    >
-      <ul className="divide-y p-2 dark:divide-stone-700">
-        {lugares.map((l) => (
-          <li key={l.id}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-amber-50 dark:hover:bg-amber-950/30"
-              onClick={() => {
-                cerrar();
-                city?.irA(l.id);
-              }}
-              data-testid={`button-ir-${l.id}`}
-            >
-              <MapPin className="h-4 w-4 shrink-0 text-amber-600" />
-              <span className="flex-1">
-                <span className="block font-bold">{l.nombre}</span>
-                <span className="block text-xs text-stone-500">{l.nota}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-stone-400" />
-            </button>
-          </li>
-        ))}
-      </ul>
+    <Card arte="entrada-ancha" foco="50% 58%" title="Ir a…" onClose={cerrar} testid="ciudad-ir">
+      <div className="p-2">
+        <ListaLugares
+          onIr={(id) => {
+            cerrar();
+            city?.irA(id);
+          }}
+        />
+      </div>
     </Card>
   );
 }

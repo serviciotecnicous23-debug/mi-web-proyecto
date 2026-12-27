@@ -6,7 +6,7 @@
  * hoy?» abre cada una. Las reglas siguen en el servidor: aquí no se sabe ninguna respuesta antes de tiempo.
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Check, ChevronDown, GraduationCap, Loader2, Lock, ScrollText, Volume2, VolumeX, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, ScrollText, Volume2, VolumeX, X } from "lucide-react";
 import { AULAS, aulaDeEstudio, type AulaId, type MaestroAula } from "@shared/aula";
 import { CATEDRAS, CATEDRA_POR_DIA } from "@shared/catedras";
 import { CAMINOS_ESTUDIO, ESTUDIOS, EXAMEN_INTENTOS, EXAMEN_PREGUNTAS, type CaminoEstudio, type EstudiosEstado, type MiEstudio } from "@shared/estudios";
@@ -24,7 +24,7 @@ import { api, claseCatedra, claseExamen, claseRango, claseSeccion, type PedidoAu
 import { MenuRango } from "./RangoUI";
 import type { RangoEstado } from "@shared/examenes-rango";
 import { sonidoAula } from "./aula/aula-sonido";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
@@ -210,7 +210,7 @@ export function AulaView({ aula: aulaId, pedido: inicial }: { aula: AulaId; pedi
       {/* la cabecera: el aula, su maestro, lo que se está estudiando y los botones */}
       <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="aula-sello flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg">{def.id === "camara" ? "🕯️" : def.id === "palacio" ? "👑" : "📜"}</span>
+          <span className="aula-sello flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg">{def.id === "camara" ? <Ico e="🕯️" /> : def.id === "palacio" ? <Ico e="👑" /> : <Ico e="📜" />}</span>
           <div className="min-w-0">
             <p className="aula-titulo truncate font-serif text-[15px] font-black leading-tight sm:text-[17px]" data-testid="aula-titulo">
               {def.nombre}
@@ -518,7 +518,7 @@ function Menu({ def, camino, nombre, estudios, rango, abrir }: { def: (typeof AU
               Con {def.catedra.maestro.nombre}: hasta {CATEDRA_POR_DIA} lecciones por día en tu camino, cada una con su pregunta.
             </span>
           </span>
-          <BookOpen className="h-5 w-5 shrink-0 text-[#8f2a17]" />
+          <Ico e="📖" />
         </button>
       )}
       {rango && <MenuRango rango={rango} abrir={abrir} />}
@@ -547,14 +547,14 @@ function Menu({ def, camino, nombre, estudios, rango, abrir }: { def: (typeof AU
                       <span className="block font-serif text-[15px] font-black leading-tight text-[#2a1a10]">{e.titulo}</span>
                       <span className="block text-[11.5px] font-semibold text-[#6b4a2a]">
                         {m?.aprobado
-                          ? `✓ Aprobado · ${m.perfecto ? "⭐ 6 de 6" : `${m.mejor} de ${EXAMEN_PREGUNTAS}`}`
+                          ? <ConIcono texto={`✓ Aprobado · ${m.perfecto ? "⭐ 6 de 6" : `${m.mejor} de ${EXAMEN_PREGUNTAS}`}`} />
                           : bloqueado
-                            ? `🔒 Primero aprueba otro estudio`
+                            ? <ConIcono texto={`🔒 Primero aprueba otro estudio`} />
                             : `${hechas} de ${e.secciones.length} secciones${m?.puedeExamen ? " · examen listo" : ""}`}
                         {dondeSeDa !== def.id ? ` · se da en ${AULAS[dondeSeDa].lugar}` : ""}
                       </span>
                     </span>
-                    {bloqueado ? <Lock className="h-4 w-4 shrink-0 text-[#8a6a4a]" /> : m?.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-700" /> : <ChevronDown className={`h-4 w-4 shrink-0 text-[#8a6a4a] transition ${ver ? "rotate-180" : ""}`} />}
+                    {bloqueado ? <Ico e="🔒" /> : m?.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-700" /> : <ChevronDown className={`h-4 w-4 shrink-0 text-[#8a6a4a] transition ${ver ? "rotate-180" : ""}`} />}
                   </button>
                   {ver && (
                     <div className="mt-2 space-y-1.5 border-t border-[#8f2a17]/20 pt-2">
@@ -584,7 +584,7 @@ function Menu({ def, camino, nombre, estudios, rango, abrir }: { def: (typeof AU
                           className="aula-boton-oro w-full"
                           data-testid={`aula-examen-${e.id}`}
                         >
-                          <GraduationCap className="-mt-0.5 mr-1 inline h-4 w-4" />
+                          <Ico e="🎓" className="mr-1" />
                           {m?.esperaExamen
                             ? `Otro intento en ${m.esperaExamen > 90 ? `${Math.ceil(m.esperaExamen / 60)} min` : `${m.esperaExamen} s`}`
                             : m?.puedeExamen
@@ -592,7 +592,7 @@ function Menu({ def, camino, nombre, estudios, rango, abrir }: { def: (typeof AU
                                 ? `Buscar el 6 de 6 (quedan ${Math.max(0, EXAMEN_INTENTOS - m.intentos)} intentos)`
                                 : m.intentos
                                   ? `Examen final: intento ${m.intentos + 1}`
-                                  : "🎓 Examen final en el aula"
+                                  : <ConIcono texto={"🎓 Examen final en el aula"} />
                               : "Examen final (termina las secciones)"}
                         </button>
                       )}

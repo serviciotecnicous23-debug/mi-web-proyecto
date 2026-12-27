@@ -7,12 +7,13 @@
  * Los deberes se cuentan en el mundo de la ciudad (city.deber) y van al mérito de la temporada.
  */
 import { useContext, useMemo, useState } from "react";
-import { Check, Crown, Megaphone, RefreshCw, ScrollText, Search, Wheat } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AUDIENCIAS, CAMINOS, DISCERNIMIENTOS, VERSOS_MEMORIA, VERSO_DISCERNIR, type Camino } from "@shared/caminos";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
 import { Card, VerseBox } from "./ui";
+import { Ico } from "./iconos";
 
 function mezclar<T>(arr: T[]): T[] {
   const out = [...arr];
@@ -68,7 +69,7 @@ export function OrdenarPalabra({ camino, titulo, alTerminar }: { camino: "profec
       )}
       {fase !== "leer" && (
         <>
-          <p className={`min-h-[3rem] rounded-xl border-2 border-dashed p-2 font-serif text-[15px] leading-relaxed ${error ? "border-red-400" : "border-amber-300"}`} data-testid="ordenar-armado">
+          <p className={`tpl-carta tpl-apagada min-h-[3rem] p-2 font-serif text-[15px] leading-relaxed ${error ? "tpl-roja" : "tpl-oro"}`} data-testid="ordenar-armado">
             {elegidas.map((i) => palabras[i]).join(" ")}
             {fase === "armar" && <span className="text-stone-400"> …</span>}
           </p>
@@ -80,7 +81,7 @@ export function OrdenarPalabra({ camino, titulo, alTerminar }: { camino: "profec
                     key={f.i}
                     type="button"
                     onClick={() => tocar(f.i)}
-                    className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-[13px] font-semibold text-stone-800 hover:bg-amber-50 dark:bg-stone-900 dark:text-stone-100"
+                    className="tpl-carta tpl-oro tpl-toca px-2 py-1 text-[13px] font-semibold text-stone-800 dark:text-stone-100"
                     data-testid={`ficha-${f.i}`}
                   >
                     {f.p}
@@ -123,8 +124,8 @@ function AudienciaView({ alTerminar }: { alTerminar: (justa: boolean) => void })
               setElegida(i);
               alTerminar(i === a.correcta);
             }}
-            className={`block w-full rounded-xl border-2 px-3 py-2 text-left text-[14px] font-semibold ${
-              estado === "bien" ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30" : estado === "mal" ? "border-red-400 bg-red-50 dark:bg-red-950/30" : "border-amber-200 hover:bg-amber-50 dark:border-amber-900 dark:hover:bg-amber-950/20"
+            className={`tpl-opcion ${
+              estado === "bien" ? "tpl-bien" : estado === "mal" ? "tpl-mal" : "tpl-toca"
             }`}
             data-testid={`audiencia-${i}`}
           >
@@ -176,8 +177,8 @@ function DiscernirView({ alTerminar }: { alTerminar: (bien: boolean) => void }) 
               setElegida(i);
               alTerminar(i === d.correcta);
             }}
-            className={`block w-full rounded-xl border-2 px-3 py-2 text-left text-[14px] font-semibold ${
-              estado === "bien" ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30" : estado === "mal" ? "border-red-400 bg-red-50 dark:bg-red-950/30" : "border-amber-200 hover:bg-amber-50 dark:border-amber-900 dark:hover:bg-amber-950/20"
+            className={`tpl-opcion ${
+              estado === "bien" ? "tpl-bien" : estado === "mal" ? "tpl-mal" : "tpl-toca"
             }`}
             data-testid={`discernir-${i}`}
           >
@@ -216,7 +217,7 @@ function PrimerosPasos({ camino, partes }: { camino: Camino; partes: number }) {
       ? ["Memoriza un versículo en la escuela", "Ora en el monte de la oración", "Lleva un mensaje de ánimo a una casa"]
       : ["Atiende una audiencia con justicia", "Reparte pan a un pobre de la ciudad", "Copia la ley en el palacio"];
   return (
-    <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-2.5 text-xs dark:border-sky-900 dark:bg-sky-950/20" data-testid="primeros-pasos">
+    <div className="tpl-carta tpl-azul p-2.5 text-xs" data-testid="primeros-pasos">
       <p className="font-bold">Primeros pasos con {CAMINOS[camino].guia.split(",")[0]}</p>
       <ol className="mt-1 space-y-0.5">
         {pasos.map((p, i) => (
@@ -236,15 +237,7 @@ export function EscuelaView({ tab: inicial }: { tab?: "memoria" | "discernir" } 
   const [tab, setTab] = useState<"inicio" | "memoria" | "discernir">(inicial ?? "inicio");
   const partes = city?.partesCamino ?? 0;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Megaphone className="h-5 w-5" /> La escuela de los profetas
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-escuela"
-    >
+    <Card arte="profetas" title="La escuela de los profetas" onClose={() => gameStore.close()} testid="ciudad-escuela">
       <div className="space-y-3 p-4 text-sm">
         {tab === "inicio" ? (
           <>
@@ -254,10 +247,10 @@ export function EscuelaView({ tab: inicial }: { tab?: "memoria" | "discernir" } 
             <PrimerosPasos camino="profecia" partes={partes} />
             <div className="grid gap-2">
               <Button className="justify-start rounded-xl" onClick={() => setTab("memoria")} data-testid="button-escuela-memoria">
-                <ScrollText className="mr-2 h-4 w-4" /> Memorizar la Palabra (+4 de mérito)
+                <Ico e="📜" className="mr-2" /> Memorizar la Palabra (+4 de mérito)
               </Button>
               <Button className="justify-start rounded-xl" onClick={() => setTab("discernir")} data-testid="button-escuela-discernir">
-                <Search className="mr-2 h-4 w-4" /> Discernir con las Escrituras (+4)
+                <Ico e="🔍" className="mr-2" /> Discernir con las Escrituras (+4)
               </Button>
               <Button
                 className="justify-start rounded-xl"
@@ -267,7 +260,7 @@ export function EscuelaView({ tab: inicial }: { tab?: "memoria" | "discernir" } 
                 }}
                 data-testid="button-escuela-oficios"
               >
-                <Megaphone className="mr-2 h-4 w-4" /> Los oficios del profeta, con Miqueas (+3 por lección)
+                <Ico e="📣" className="mr-2" /> Los oficios del profeta, con Miqueas (+3 por lección)
               </Button>
               <Button
                 variant="secondary"
@@ -279,7 +272,7 @@ export function EscuelaView({ tab: inicial }: { tab?: "memoria" | "discernir" } 
                 }}
                 data-testid="button-escuela-mensaje"
               >
-                <Megaphone className="mr-2 h-4 w-4" /> {city?.mensajeEnCurso ? "Ya llevas un mensaje: entrégalo" : "Tomar un mensaje para llevar (+3)"}
+                <Ico e="📣" className="mr-2" /> {city?.mensajeEnCurso ? "Ya llevas un mensaje: entrégalo" : "Tomar un mensaje para llevar (+3)"}
               </Button>
               <Button
                 variant="secondary"
@@ -290,7 +283,7 @@ export function EscuelaView({ tab: inicial }: { tab?: "memoria" | "discernir" } 
                 }}
                 data-testid="button-escuela-estudios"
               >
-                <ScrollText className="mr-2 h-4 w-4" /> Estudios y exámenes en el aula
+                <Ico e="📜" className="mr-2" /> Estudios y exámenes en el aula
               </Button>
             </div>
             <p className="text-xs text-stone-500">También puedes orar al pie del monte, junto a la escuela: arrodíllate en el círculo violeta y aprende con la cátedra de la oración (+2 de mérito al orar, y +3 más si respondes bien).</p>
@@ -324,15 +317,7 @@ export function PalacioView({ tab: inicial }: { tab?: "audiencia" | "ley" } = {}
   const [tab, setTab] = useState<"inicio" | "audiencia" | "ley">(inicial ?? "inicio");
   const partes = city?.partesCamino ?? 0;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Crown className="h-5 w-5" /> El palacio del rey
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-palacio"
-    >
+    <Card arte="palacio" title="El palacio del rey" onClose={() => gameStore.close()} testid="ciudad-palacio">
       <div className="space-y-3 p-4 text-sm">
         {tab === "inicio" && (
           <>
@@ -340,7 +325,7 @@ export function PalacioView({ tab: inicial }: { tab?: "audiencia" | "ley" } = {}
             <PrimerosPasos camino="realeza" partes={partes} />
             <div className="grid gap-2">
               <Button className="justify-start rounded-xl" onClick={() => setTab("audiencia")} data-testid="button-palacio-audiencia">
-                <Crown className="mr-2 h-4 w-4" /> Atender una audiencia (+4)
+                <Ico e="👑" className="mr-2" /> Atender una audiencia (+4)
               </Button>
               <Button
                 variant="secondary"
@@ -352,10 +337,10 @@ export function PalacioView({ tab: inicial }: { tab?: "audiencia" | "ley" } = {}
                 }}
                 data-testid="button-palacio-pan"
               >
-                <Wheat className="mr-2 h-4 w-4" /> {(city?.panes ?? 0) >= 3 ? "Ya llevas 3 panes: repártelos" : "Tomar pan para los pobres (+2 cada uno)"}
+                <Ico e="🌾" className="mr-2" /> {(city?.panes ?? 0) >= 3 ? "Ya llevas 3 panes: repártelos" : "Tomar pan para los pobres (+2 cada uno)"}
               </Button>
               <Button variant="secondary" className="justify-start rounded-xl" onClick={() => setTab("ley")} data-testid="button-palacio-ley">
-                <ScrollText className="mr-2 h-4 w-4" /> Copiar la ley (+4)
+                <Ico e="📜" className="mr-2" /> Copiar la ley (+4)
               </Button>
               <Button
                 variant="secondary"
@@ -366,7 +351,7 @@ export function PalacioView({ tab: inicial }: { tab?: "audiencia" | "ley" } = {}
                 }}
                 data-testid="button-palacio-catedra"
               >
-                <Crown className="mr-2 h-4 w-4" /> La cátedra de los reyes (+3 por lección)
+                <Ico e="👑" className="mr-2" /> La cátedra de los reyes (+3 por lección)
               </Button>
             </div>
           </>

@@ -4,12 +4,12 @@
  * teléfono y, al entrar a Jerusalén, se usa solo.
  */
 import { useEffect, useState } from "react";
-import { Copy, Loader2, Share2, UserPlus } from "lucide-react";
+import { Copy, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { INVITAR, VERSO_AMIGO, VERSO_INVITAR, enlaceDeInvitacion, normalizarCodigo, type InvitarEstado } from "@shared/invitar";
 import { gameStore } from "./store";
 import { VerseBox } from "./ui";
-import { Gozo } from "./iconos";
+import { Gozo, Ico } from "./iconos";
 
 const CLAVE = "jer-invita";
 
@@ -101,15 +101,15 @@ export function InvitarAmigo() {
     } else setError(r.data?.message || "No se pudo usar el código.");
   };
   return (
-    <section className="space-y-2 rounded-xl border border-teal-300 bg-teal-50/60 p-3 dark:border-teal-800 dark:bg-teal-950/20" data-testid="invitar-amigo">
+    <section className="tpl-carta tpl-verde space-y-2 p-3" data-testid="invitar-amigo">
       <p className="flex items-center gap-1.5 font-black">
-        <UserPlus className="h-4 w-4" /> Invita a un amigo
+        <Ico e="👥" /> Invita a un amigo
       </p>
       <p className="text-xs text-stone-600 dark:text-stone-300">
         Cuando tu amigo entre con tu enlace (con su cuenta activa) y juegue {INVITAR.dias} días, tú ganas <Gozo n={INVITAR.gozoQuienInvita} /> y él <Gozo n={INVITAR.gozoInvitado} />, y los dos reciben la faja del buen amigo.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-base font-black tracking-[0.2em] ring-1 ring-teal-300 dark:bg-stone-900 dark:ring-teal-800" data-testid="invitar-codigo">
+        <span className="tpl-carta px-3 py-1.5 font-mono text-base font-black tracking-[0.2em]" data-testid="invitar-codigo">
           {e.codigo}
         </span>
         <Button size="sm" className="rounded-full bg-teal-600 font-bold text-white hover:bg-teal-500" onClick={() => void compartir()} data-testid="invitar-compartir">
@@ -145,7 +145,7 @@ export function InvitarAmigo() {
         <div className="flex flex-wrap items-center gap-1.5 text-xs" data-testid="invitar-usar">
           <span>¿Te invitó alguien? Escribe su código:</span>
           <input
-            className="w-28 rounded-lg border border-stone-300 bg-white px-2 py-1 font-mono uppercase tracking-widest dark:border-stone-600 dark:bg-stone-900"
+            className="tpl-campo w-28 px-2 py-1 font-mono uppercase tracking-widest"
             value={codigo}
             maxLength={8}
             onChange={(x) => setCodigo(x.target.value)}

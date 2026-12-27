@@ -22,6 +22,7 @@ import { alturaSuelo, liberar, meshes } from "./escenario";
 import * as P from "./plano";
 import { construirFiesta, genteDeFiesta, mulberry32, vary, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { PASCUA_EZEQUIAS, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
+import { rotular } from "../iconos";
 
 const Y = P.SUELO;
 
@@ -490,7 +491,7 @@ export class EscenaPascua implements EscenaDeHistoria {
     if (!e.activa) return;
     const pon = (texto: string, p: THREE.Vector3, r: number) => {
       const el = this.overlay.make("tpl-tag");
-      el.textContent = texto;
+      rotular(el, texto);
       el.style.display = "none";
       const t = { el, p, r };
       this.etiquetas.push(t);

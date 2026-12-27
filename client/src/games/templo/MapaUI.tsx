@@ -1,22 +1,21 @@
 /**
  * El mapa de Jerusalén en línea: un minimapa redondo arriba a la derecha (centrado en el personaje y
  * girado como la cámara, con su casa, los vecinos y el objetivo de la misión) y, al tocarlo, el mapa de
- * toda la ciudad con botones para ir a cada lugar o caminar solo hasta el objetivo. También muestra lo que
- * cambia cada día: la calle de los siervos con la puerta de quien tiene tu recado de hoy, y el lugar del
- * capítulo de la historia de esta semana (shared/capitulos.ts).
+ * toda la ciudad: la ciudad pintada desde arriba, siempre derecha (el norte arriba), con una chincheta en
+ * cada lugar. Se toca un lugar para ir, o cualquier punto para que el personaje camine hasta allí. También
+ * muestra lo que cambia cada día: la puerta de quien tiene tu recado de hoy y el lugar del capítulo de la
+ * historia de esta semana (shared/capitulos.ts).
  */
-import { useEffect, useRef, useState } from "react";
-import { Footprints, Map as MapaIcono, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Card } from "./ui";
 import { gameStore } from "./store";
 import * as P from "./ciudad/plano";
 import type { CiudadWorld, MapaVista } from "./ciudad/mundo";
 import type { Rect } from "./layout";
-import { CALLE_SIERVOS, PERSONAJES_CIUDAD, ZONA_SIERVOS, personajeCiudad, type RecadoEstado } from "@shared/personajes";
+import { FotosLugares, LUGARES } from "./LugaresUI";
+import { personajeCiudad, type RecadoEstado } from "@shared/personajes";
 import { arcoDeTemporada, type CapituloId, type CapitulosVista } from "@shared/capitulos";
 import { Ico } from "./iconos";
-import { t as tr } from "@/idioma/contexto";
 
 /** Lo que el mapa pide aparte (cambia cada día): el recado de hoy y el lugar del capítulo de la semana. */
 type ExtrasMapa = {
@@ -69,91 +68,91 @@ function traerExtras(): Promise<ExtrasMapa> {
   return p;
 }
 
-type Lugar = { r: Rect; color: string; nombre?: string };
+/** Una pintura de la ciudad vista desde arriba y los metros que ocupa (x hacia el oriente, z hacia el sur). */
+type Pintura = { src: string; x0: number; z0: number; x1: number; z1: number };
+/** La ciudad con su muro: el mapa grande. */
+const PINTURA: Pintura = { src: "/arte-juegos/v1/mapa-ciudad.webp", x0: -27, z0: -81.75, x1: 82, z1: 81.75 };
+/** La misma, chica y con los campos alrededor: el minimapa. */
+const CHICO: Pintura = { src: "/arte-juegos/v1/mapa-chico.webp", x0: -63.5, z0: -92, x1: 120.5, z1: 92 };
+let imagenChica: HTMLImageElement | null = null;
 
-/** Los lugares fijos de la ciudad (para dibujarlos). */
-const LUGARES: Lugar[] = [
-  { r: P.MONTE, color: "#d8b45a", nombre: "Templo" },
-  { r: P.PLAZA, color: "#e6d3a8", nombre: "Plaza" },
-  { r: P.PALACIO, color: "#b79be0", nombre: "Palacio" },
-  { r: P.ESCUELA, color: "#9fd49a", nombre: "Escuela" },
-  { r: P.CAMARA, color: "#f0d27a" },
-  { r: P.SABIDURIA, color: "#c9a8ff" },
-  { r: P.MONTE_ORACION, color: "#a9c48a", nombre: "Monte" },
-  { r: P.PATIO, color: "#d8c0f0", nombre: "Juegos" },
-];
-
-/** De la ciudad al mapa: la cámara mira hacia arriba del mapa, como en la pantalla. */
+/** De la ciudad al mapa: lo que mira la cámara queda arriba, como en la pantalla (con giro = π, el norte queda arriba). */
 function aMapa(dx: number, dz: number, giro: number, escala: number): [number, number] {
   const s = Math.sin(giro), c = Math.cos(giro);
   return [(dz * s - dx * c) * escala, -(dx * s + dz * c) * escala];
 }
 
-function dibujar(cv: HTMLCanvasElement, m: MapaVista, o: { radio: number; centro: { x: number; z: number }; redondo: boolean; nombres: boolean; t: number }, ex: ExtrasMapa | null = null) {
+type Vista = {
+  /** Cuántos píxeles mide un metro. */
+  escala: number;
+  centro: { x: number; z: number };
+  giro: number;
+  /** El minimapa: redondo, con la pintura debajo y una flecha en el borde si el objetivo queda lejos. */
+  redondo: boolean;
+  t: number;
+};
+
+/** Lo que se mueve en el mapa: el capítulo de la semana, los vecinos, tu casa, el recado, el objetivo y tu flecha. */
+function dibujar(cv: HTMLCanvasElement, m: MapaVista, o: Vista, ex: ExtrasMapa | null) {
   const ctx = cv.getContext("2d");
   if (!ctx) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr)) {
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  const { escala, giro } = o;
   const cx = W / 2, cy = H / 2;
-  const R = Math.min(W, H) / 2 - 2;
-  const escala = R / o.radio;
+  const R = Math.min(W, H) / 2;
   const p = (x: number, z: number) => {
-    const [sx, sy] = aMapa(x - o.centro.x, z - o.centro.z, m.giro, escala);
+    const [sx, sy] = aMapa(x - o.centro.x, z - o.centro.z, giro, escala);
     return [cx + sx, cy + sy] as [number, number];
   };
   ctx.save();
-  ctx.beginPath();
-  if (o.redondo) ctx.arc(cx, cy, R, 0, Math.PI * 2);
-  else ctx.rect(0, 0, W, H);
-  ctx.fillStyle = "rgba(239,226,196,0.92)";
-  ctx.fill();
-  ctx.clip();
-  // los barrios y los límites de la ciudad
-  const rect = (r: Rect, color: string, borde?: string) => {
-    const a = p(r[0], r[1]), b = p(r[2], r[1]), c = p(r[2], r[3]), d = p(r[0], r[3]);
+  if (o.redondo) {
     ctx.beginPath();
-    ctx.moveTo(...a);
-    ctx.lineTo(...b);
-    ctx.lineTo(...c);
-    ctx.lineTo(...d);
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = "#c9c98f";
+    ctx.fill();
+    ctx.clip();
+    if (!imagenChica) {
+      imagenChica = new Image();
+      imagenChica.src = CHICO.src;
+    }
+    if (imagenChica.complete && imagenChica.naturalWidth) {
+      const s = Math.sin(giro) * escala, c = Math.cos(giro) * escala;
+      const [ox, oy] = p(0, 0);
+      ctx.save();
+      ctx.transform(-c, -s, s, -c, ox, oy);
+      ctx.drawImage(imagenChica, CHICO.x0, CHICO.z0, CHICO.x1 - CHICO.x0, CHICO.z1 - CHICO.z0);
+      ctx.restore();
+    }
+  }
+  const poligono = (r: Rect, color: string) => {
+    ctx.beginPath();
+    ctx.moveTo(...p(r[0], r[1]));
+    ctx.lineTo(...p(r[2], r[1]));
+    ctx.lineTo(...p(r[2], r[3]));
+    ctx.lineTo(...p(r[0], r[3]));
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
-    if (borde) {
-      ctx.strokeStyle = borde;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
   };
-  const L = P.LIMITES;
-  rect([L.minX, L.minZ, L.maxX, L.maxZ], "rgba(214,196,154,0.55)", "rgba(120,90,50,0.6)");
-  for (const a of P.AREA_RECT) rect(a as Rect, "rgba(196,160,110,0.35)");
-  for (const l of LUGARES) rect(l.r, l.color);
-  // la calle de los siervos: la calle y las siete puertas
-  rect(ZONA_SIERVOS, "rgba(214,182,128,0.6)");
-  rect([CALLE_SIERVOS.x0, CALLE_SIERVOS.z - CALLE_SIERVOS.ancho / 2, CALLE_SIERVOS.x1, CALLE_SIERVOS.z + CALLE_SIERVOS.ancho / 2], "rgba(176,146,104,0.7)");
-  ctx.fillStyle = "#7a4a2a";
-  for (const sv of PERSONAJES_CIUDAD) {
-    const [x, y] = p(sv.puerta[0], sv.puerta[1]);
-    ctx.fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
-  }
-  // el capítulo de esta semana: las torres del muro o el conducto de Siloé, y un círculo rojizo con su dibujo
+  // el capítulo de esta semana: las torres del muro, los altares de Acaz o el conducto de Siloé, y un círculo rojizo
+  const lado = Math.max(2.4, 1.9 * escala);
   if (ex?.capitulo?.id === "muro") {
-    ctx.fillStyle = "rgba(150,110,70,0.95)";
+    ctx.fillStyle = "#96502a";
     for (const z of P.TORRES_NUEVAS) {
       const [x, y] = p(P.TORRE_X, z);
-      ctx.fillRect(x - 3, y - 3, 6, 6);
+      ctx.fillRect(x - lado, y - lado, lado * 2, lado * 2);
     }
   }
   if (ex?.capitulo?.id === "pascua") {
     // los altares de Acaz que la ciudad quita esta semana
-    ctx.fillStyle = "rgba(90,80,70,0.95)";
+    ctx.fillStyle = "#4c423a";
     for (const [ax, az] of P.ALTARES_ACAZ) {
       const [x, y] = p(ax, az);
       ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
@@ -161,106 +160,92 @@ function dibujar(cv: HTMLCanvasElement, m: MapaVista, o: { radio: number; centro
   }
   if (ex?.capitulo?.id === "canal") {
     ctx.beginPath();
-    const [gx, gy] = p(P.GIHON[0], P.GIHON[1]);
-    ctx.moveTo(gx, gy);
+    ctx.moveTo(...p(P.GIHON[0], P.GIHON[1]));
     for (const [x, z] of P.CONDUCTO) ctx.lineTo(...p(x, z));
-    ctx.strokeStyle = "rgba(60,130,200,0.9)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#2f86cc";
+    ctx.lineWidth = Math.max(2.5, 0.9 * escala);
+    ctx.lineJoin = "round";
     ctx.stroke();
-    rect(P.ESTANQUE, "rgba(90,160,220,0.8)");
+    poligono(P.ESTANQUE, "#4ba3e0");
   }
   if (ex?.capitulo) {
     const [x, y] = p(ex.capitulo.x, ex.capitulo.z);
     ctx.beginPath();
-    ctx.arc(x, y, Math.max(6, ex.capitulo.r * escala), 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(214,90,40,0.16)";
+    ctx.arc(x, y, Math.max(7, ex.capitulo.r * escala), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(222, 84, 30, 0.24)";
     ctx.fill();
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = "rgba(170,60,20,0.75)";
-    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#c2410c";
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = `${o.nombres ? 16 : 12}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.fillText(ex.capitulo.icono, x, y + (o.nombres ? 6 : 4));
-  }
-  if (o.nombres) {
-    ctx.font = "bold 11px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#3a2a14";
-    for (const l of LUGARES) {
-      if (!l.nombre) continue;
-      const [x, y] = p((l.r[0] + l.r[2]) / 2, (l.r[1] + l.r[3]) / 2);
-      ctx.fillText(tr(l.nombre), x, y + 4);
-    }
-    const [sx, sy] = p((ZONA_SIERVOS[0] + ZONA_SIERVOS[2]) / 2, ZONA_SIERVOS[3] + 3);
-    ctx.fillText(tr("Siervos"), sx, sy);
   }
   // los vecinos
-  ctx.fillStyle = "#2f6fd6";
   for (const v of m.vecinos) {
     const [x, y] = p(v.x, v.z);
     ctx.beginPath();
-    ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+    ctx.arc(x, y, o.redondo ? 3 : 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#2f7de0";
     ctx.fill();
-  }
-  // tu casa
-  {
-    const [x, y] = p(m.casa.x, m.casa.z);
-    ctx.fillStyle = "#8a3a1a";
-    ctx.fillRect(x - 4, y - 2, 8, 6);
-    ctx.beginPath();
-    ctx.moveTo(x - 5.5, y - 2);
-    ctx.lineTo(x, y - 7);
-    ctx.lineTo(x + 5.5, y - 2);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // el recado de hoy: un rollo que late en la puerta de quien te toca
-  if (ex?.recado) {
-    const [x, y] = p(ex.recado.x, ex.recado.z);
-    const lat = 1 + 0.18 * Math.sin(o.t * 5);
-    ctx.beginPath();
-    ctx.arc(x, y, 7 * lat, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255,240,200,0.9)";
-    ctx.fill();
-    ctx.strokeStyle = "#8a5a1a";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.font = "10px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("📜", x, y + 3.5);
+  }
+  // tu casa y el recado de hoy (en el mapa grande son chinchetas)
+  if (o.redondo) {
+    const [x, y] = p(m.casa.x, m.casa.z);
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y);
+    ctx.lineTo(x, y - 7);
+    ctx.lineTo(x + 7, y);
+    ctx.lineTo(x + 4.6, y);
+    ctx.lineTo(x + 4.6, y + 5.5);
+    ctx.lineTo(x - 4.6, y + 5.5);
+    ctx.lineTo(x - 4.6, y);
+    ctx.closePath();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.fillStyle = "#b03a1a";
+    ctx.fill();
+    if (ex?.recado) {
+      const [rx, ry] = p(ex.recado.x, ex.recado.z);
+      ctx.beginPath();
+      ctx.arc(rx, ry, 4.5 * (1 + 0.18 * Math.sin(o.t * 5)), 0, Math.PI * 2);
+      ctx.fillStyle = "#8b4fd6";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
   }
   ctx.restore();
-  // el objetivo: un punto dorado que late; si queda fuera, una flecha en el borde
+  // el objetivo: un punto dorado que late; en el minimapa, si queda fuera, una flecha en el borde
   if (m.objetivo) {
     const [ox, oy] = p(m.objetivo.x, m.objetivo.z);
     const dx = ox - cx, dy = oy - cy;
     const d = Math.hypot(dx, dy);
     const lat = 1 + 0.25 * Math.sin(o.t * 6);
+    ctx.fillStyle = "#ffc428";
+    ctx.strokeStyle = "#5e3700";
     if (d < R - 6 || !o.redondo) {
       ctx.beginPath();
-      ctx.arc(ox, oy, 5.5 * lat, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,196,40,0.95)";
+      ctx.arc(ox, oy, (o.redondo ? 5.5 : 7) * lat, 0, Math.PI * 2);
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "#7a4a00";
       ctx.stroke();
     } else {
       const ux = dx / d, uy = dy / d;
-      const bx = cx + ux * (R - 7), by = cy + uy * (R - 7);
-      const ang = Math.atan2(uy, ux);
       ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(ang);
+      ctx.translate(cx + ux * (R - 8), cy + uy * (R - 8));
+      ctx.rotate(Math.atan2(uy, ux));
       ctx.beginPath();
       ctx.moveTo(7 * lat, 0);
-      ctx.lineTo(-5, -5);
-      ctx.lineTo(-5, 5);
+      ctx.lineTo(-5, -5.5);
+      ctx.lineTo(-5, 5.5);
       ctx.closePath();
-      ctx.fillStyle = "rgba(255,196,40,0.98)";
       ctx.fill();
-      ctx.strokeStyle = "#7a4a00";
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
@@ -269,30 +254,25 @@ function dibujar(cv: HTMLCanvasElement, m: MapaVista, o: { radio: number; centro
   // el personaje: una flecha hacia donde mira
   {
     const [x, y] = p(m.x, m.z);
-    const [fx, fy] = aMapa(Math.sin(m.yaw), Math.cos(m.yaw), m.giro, 1);
-    const ang = Math.atan2(fy, fx);
+    const [fx, fy] = aMapa(Math.sin(m.yaw), Math.cos(m.yaw), giro, 1);
+    const k = o.redondo ? 1 : 1.35;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(ang);
+    ctx.rotate(Math.atan2(fy, fx));
+    ctx.scale(k, k);
     ctx.beginPath();
-    ctx.moveTo(8, 0);
-    ctx.lineTo(-5, -5.5);
+    ctx.moveTo(8.5, 0);
+    ctx.lineTo(-5.5, -6);
     ctx.lineTo(-2.5, 0);
-    ctx.lineTo(-5, 5.5);
+    ctx.lineTo(-5.5, 6);
     ctx.closePath();
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
+    ctx.lineJoin = "round";
     ctx.strokeStyle = "#1d1a17";
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 3.4;
     ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.fill();
     ctx.restore();
-  }
-  if (o.redondo) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(90,60,20,0.85)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
   }
 }
 
@@ -313,7 +293,7 @@ export function MiniMapa({ city }: { city: CiudadWorld | null }) {
       const cv = ref.current;
       if (!cv) return;
       const m = city.mapa();
-      dibujar(cv, m, { radio: 46, centro: { x: m.x, z: m.z }, redondo: true, nombres: false, t }, ex);
+      dibujar(cv, m, { escala: cv.clientWidth / 84, centro: { x: m.x, z: m.z }, giro: m.giro, redondo: true, t }, ex);
       setTexto(m.objetivo?.texto ?? null);
     }, 200);
     return () => {
@@ -331,27 +311,13 @@ export function MiniMapa({ city }: { city: CiudadWorld | null }) {
       aria-label={`Mapa${texto ? `: tu objetivo es ${texto}` : ""}`}
       data-testid="ciudad-minimapa"
     >
-      <canvas ref={ref} className="h-[92px] w-[92px] rounded-full shadow-lg sm:h-[112px] sm:w-[112px]" />
-      {texto && <span className="max-w-[112px] truncate rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-amber-200">🎯 {texto}</span>}
+      <canvas ref={ref} className="tpl-minimapa h-[92px] w-[92px] sm:h-[112px] sm:w-[112px]" />
+      {texto && <span className="max-w-[124px] truncate rounded-full bg-black/60 px-2 py-0.5 text-[11.5px] font-bold text-amber-200"><Ico e="🎯" /> {texto}</span>}
     </button>
   );
 }
 
-const IR: { id: "casa" | "templo" | "plaza" | "mercado" | "escuela" | "palacio" | "camara" | "sabiduria" | "oracion" | "siervos" | "juegos"; nombre: string }[] = [
-  { id: "casa", nombre: "🏠 Mi casa" },
-  { id: "templo", nombre: "🔥 El templo" },
-  { id: "plaza", nombre: "⛲ La plaza" },
-  { id: "mercado", nombre: "🛒 El mercado" },
-  { id: "escuela", nombre: "📜 La escuela" },
-  { id: "palacio", nombre: "👑 El palacio" },
-  { id: "camara", nombre: "🕯️ La cámara de los sacerdotes" },
-  { id: "sabiduria", nombre: "🏛️ La casa de la sabiduría" },
-  { id: "oracion", nombre: "⛰️ El monte de la oración" },
-  { id: "siervos", nombre: "📜 La calle de los siervos" },
-  { id: "juegos", nombre: "🎲 El patio de los juegos" },
-];
-
-/** El mapa de toda la ciudad, con el objetivo y los botones para ir. */
+/** El mapa de toda la ciudad: la pintura con sus chinchetas y, debajo, los mismos lugares en fotos. */
 export function MapaView({ city }: { city: CiudadWorld | null }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [m, setM] = useState<MapaVista | null>(null);
@@ -371,99 +337,125 @@ export function MapaView({ city }: { city: CiudadWorld | null }) {
   useEffect(() => {
     if (!city) return;
     let t = 0;
+    const centro = { x: (PINTURA.x0 + PINTURA.x1) / 2, z: (PINTURA.z0 + PINTURA.z1) / 2 };
     const pintar = () => {
       t += 0.2;
       const cv = ref.current;
       if (!cv) return;
       const v = city.mapa();
-      const L = P.LIMITES;
-      // toda la ciudad (con el monte del templo), centrada
-      const centro = { x: (L.minX + L.maxX) / 2 - 6, z: (L.minZ + L.maxZ) / 2 };
-      dibujar(cv, v, { radio: 92, centro, redondo: false, nombres: true, t }, exRef.current);
+      dibujar(cv, v, { escala: cv.clientWidth / (PINTURA.x1 - PINTURA.x0), centro, giro: Math.PI, redondo: false, t }, exRef.current);
       setM(v);
     };
     pintar();
     const id = window.setInterval(pintar, 200);
     return () => window.clearInterval(id);
   }, [city]);
-  const ir = (id: (typeof IR)[number]["id"]) => {
+  const ir = (id: (typeof LUGARES)[number]["id"]) => {
     city?.irA(id);
     gameStore.close();
   };
+  const caminar = (x: number, z: number) => {
+    city?.caminarA(x, z);
+    gameStore.close();
+  };
+  const alRecado = () => {
+    const id = ex!.recado!.id;
+    gameStore.close();
+    setTimeout(() => city?.irAPersonaje(id), 60);
+  };
+  /** Dónde queda un punto de la ciudad en la pintura. */
+  const en = (x: number, z: number) => ({ left: `${((x - PINTURA.x0) / (PINTURA.x1 - PINTURA.x0)) * 100}%`, top: `${((z - PINTURA.z0) / (PINTURA.z1 - PINTURA.z0)) * 100}%` });
+  const tocar = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const L = P.LIMITES;
+    const x = PINTURA.x0 + ((e.clientX - r.left) / r.width) * (PINTURA.x1 - PINTURA.x0);
+    const z = PINTURA.z0 + ((e.clientY - r.top) / r.height) * (PINTURA.z1 - PINTURA.z0);
+    caminar(Math.min(L.maxX, Math.max(L.minX, x)), Math.min(L.maxZ, Math.max(L.minZ, z)));
+  };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <MapaIcono className="h-5 w-5" /> El mapa de Jerusalén
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-mapa"
-    >
-      <div className="space-y-3 p-3 text-sm">
-        <canvas ref={ref} className="aspect-square w-full rounded-xl border border-stone-300 dark:border-stone-700" data-testid="mapa-lienzo" />
-        <p className="text-[11px] text-stone-500">
-          La flecha blanca eres tú; arriba está hacia donde mira la cámara. 🏠 tu casa · 🔵 tus vecinos · 🟡 tu objetivo · 📜 tu recado de hoy
-          {ex?.capitulo ? ` · ${ex.capitulo.icono} el capítulo de esta semana` : ""}.
+    <Card arte="mapa" baja wide title="El mapa de Jerusalén" onClose={() => gameStore.close()} testid="ciudad-mapa">
+      {/* en la computadora: el mapa a un lado y los lugares al otro */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 p-3 text-sm sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:gap-4 sm:p-4">
+      <div className="space-y-3">
+        <p className="px-1 text-[14px] leading-snug">Toca un lugar para ir. O toca cualquier punto y tu personaje camina hasta allí.</p>
+        <div className="tpl-mapa" style={{ aspectRatio: `${PINTURA.x1 - PINTURA.x0} / ${PINTURA.z1 - PINTURA.z0}` }} onClick={tocar} data-testid="mapa-ciudad">
+          <img src={PINTURA.src} alt="Jerusalén vista desde arriba" draggable={false} />
+          {LUGARES.map((l) => {
+            const [x, z] = l.id === "casa" ? [m?.casa.x ?? 56, m?.casa.z ?? 30] : [l.x, l.z];
+            return (
+              <button key={l.id} type="button" className={`tpl-pin ${l.id === "casa" ? "tpl-pin-mio" : ""} ${l.aUnLado ? "tpl-pin-a-un-lado" : ""}`} style={en(x, z)} onClick={() => ir(l.id)} aria-label={`Ir a: ${l.nombre}`} data-testid={`mapa-pin-${l.id}`}>
+                <i>
+                  <Ico e={l.icono} />
+                </i>
+                <b>{l.corto}</b>
+              </button>
+            );
+          })}
+          {ex?.recado && (
+            <button type="button" className="tpl-pin tpl-pin-late tpl-pin-arriba" style={en(ex.recado.x, ex.recado.z)} onClick={alRecado} aria-label={`Tu recado: ${ex.recado.nombre}`} data-testid="mapa-pin-recado">
+              <i>
+                <Ico e="📜" />
+              </i>
+              <b>Tu recado</b>
+            </button>
+          )}
+          <canvas ref={ref} data-testid="mapa-lienzo" />
+        </div>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px] text-stone-500">
+          <span className="flex items-center gap-1.5">
+            <i className="tpl-yo" /> Tú
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="tpl-punto" style={{ background: "#2f7de0" }} /> Tus vecinos
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="tpl-punto" style={{ background: "#ffc428" }} /> Tu objetivo
+          </span>
+          {ex?.capitulo && (
+            <span className="flex items-center gap-1.5">
+              <i className="tpl-punto" style={{ background: "#c2410c" }} /> El capítulo de esta semana
+            </span>
+          )}
         </p>
-        {(ex?.recado || ex?.capitulo) && (
-          <div className="grid gap-1.5 sm:grid-cols-2" data-testid="mapa-hoy">
+      </div>
+      <div className="space-y-3">
+        {(m?.objetivo || ex?.recado || ex?.capitulo) && (
+          <div className="grid gap-2" data-testid="mapa-hoy">
+            {m?.objetivo && (
+              <button type="button" className="tpl-opcion tpl-oro" onClick={() => caminar(m.objetivo!.x, m.objetivo!.z)} data-testid="mapa-caminar">
+                <span className="text-[25px] leading-none">
+                  <Ico e="🎯" />
+                </span>
+                <span className="min-w-0 flex-1" data-testid="mapa-objetivo">
+                  <span className="block font-black">Tu objetivo: {m.objetivo.texto}</span>
+                  <span className="block text-xs text-stone-500">Caminar hasta allá</span>
+                </span>
+              </button>
+            )}
             {ex?.recado && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="justify-start rounded-xl"
-                onClick={() => {
-                  const id = ex.recado!.id;
-                  gameStore.close();
-                  setTimeout(() => city?.irAPersonaje(id), 60);
-                }}
-                data-testid="mapa-ir-recado"
-              >
-                <Ico e="📜" /> Tu recado: {ex.recado.nombre}
-              </Button>
+              <button type="button" className="tpl-opcion" onClick={alRecado} data-testid="mapa-ir-recado">
+                <span className="text-[25px] leading-none">
+                  <Ico e="📜" />
+                </span>
+                <span className="min-w-0 flex-1 font-black">Tu recado: {ex.recado.nombre}</span>
+              </button>
             )}
             {ex?.capitulo && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="justify-start rounded-xl"
-                onClick={() => {
-                  city?.caminarA(ex.capitulo!.x, ex.capitulo!.z);
-                  gameStore.close();
-                }}
-                data-testid="mapa-ir-capitulo"
-              >
-                <Ico e={ex.capitulo.icono ?? ""} /> {ex.capitulo.titulo}
-              </Button>
+              <button type="button" className="tpl-opcion" onClick={() => caminar(ex.capitulo!.x, ex.capitulo!.z)} data-testid="mapa-ir-capitulo">
+                <span className="text-[25px] leading-none">
+                  <Ico e={ex.capitulo.icono ?? ""} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-black">{ex.capitulo.titulo}</span>
+                  <span className="block text-xs text-stone-500">El capítulo de esta semana</span>
+                </span>
+              </button>
             )}
           </div>
         )}
-        {m?.objetivo && (
-          <div className="rounded-xl bg-amber-50 p-2.5 dark:bg-amber-950/30" data-testid="mapa-objetivo">
-            <p className="font-bold">
-              <MapPin className="-mt-0.5 mr-1 inline h-4 w-4 text-amber-600" /> Tu objetivo: {m.objetivo.texto}
-            </p>
-            <Button
-              size="sm"
-              className="mt-1.5 w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400"
-              onClick={() => {
-                city?.caminarA(m.objetivo!.x, m.objetivo!.z);
-                gameStore.close();
-              }}
-              data-testid="mapa-caminar"
-            >
-              <Footprints className="mr-1 h-4 w-4" /> Caminar hasta allá
-            </Button>
-          </div>
-        )}
-        <div className="grid grid-cols-2 gap-1.5">
-          {IR.map((l) => (
-            <Button key={l.id} variant="secondary" size="sm" className="justify-start rounded-xl" onClick={() => ir(l.id)} data-testid={`mapa-ir-${l.id}`}>
-              {l.nombre}
-            </Button>
-          ))}
-        </div>
+        <FotosLugares onIr={ir} />
+      </div>
       </div>
     </Card>
   );

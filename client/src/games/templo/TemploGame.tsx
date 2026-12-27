@@ -7,8 +7,42 @@ import { enLaRadio } from "@/lib/incrustado";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
-  ArrowLeft, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock, Crown, Droplets, Flame, Gift, Loader2, Lock, Maximize2, Medal, Minimize2, Music,
-  Pause, Play, Route, ScrollText, Sparkles, Sprout, Star, Sun, Trophy, Undo2, Users, Volume2, VolumeX, Wheat, Award, LogOut, Timer, CalendarDays, Scale, Search, Home, Gamepad2, RotateCw, GraduationCap, Target, Languages,
+  ArrowLeft,
+  Bell,
+  BookOpen,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  Crown,
+  Droplets,
+  Flame,
+  Loader2,
+  Maximize2,
+  Medal,
+  Minimize2,
+  Music,
+  Pause,
+  Play,
+  Route,
+  ScrollText,
+  Star,
+  Sun,
+  Trophy,
+  Undo2,
+  Users,
+  Volume2,
+  VolumeX,
+  Wheat,
+  Award,
+  LogOut,
+  Timer,
+  Home,
+  Gamepad2,
+  RotateCw,
+  GraduationCap,
+  Target,
+  Languages,
+  Hammer,
 } from "lucide-react";
 import { IDIOMAS_LISTOS, useIdioma } from "@/idioma/contexto";
 import { PARTES } from "./instruccion";
@@ -32,22 +66,18 @@ import { Portrait } from "./Portrait";
 import { ADORNOS, COPA, LOGROS, goalDef, logroNivel, parSeconds, type Goal } from "./progress";
 import type { TempleWorld } from "./world";
 import {
-  ESCALONES, MERITO_MIN_CARGO, MERITO_TURNO, NOMBRE_LIBRE, NOMBRE_PROPIO, PREGUNTAS_DIA, errorNombreLibre, SEGUNDOS_PREGUNTA, escalonNombre,
-  type EscalonId, type JerusalenEstado, type JerusalenPregunta, type JerusalenRespuesta,
+  SEGUNDOS_PREGUNTA, escalonNombre, type JerusalenEstado, type JerusalenPregunta, type JerusalenRespuesta,
 } from "@shared/jerusalen";
 import {
-  OnlineSession, adminQuitarCargo, adminRevisar, crearPersonaje, elegirPersonaje, entrarCiudad, escalonRank, fetchEstado, instruccionParte, onlineSave, renombrarPersonaje,
+  OnlineSession, entrarCiudad, escalonRank, fetchEstado, instruccionParte, onlineSave,
 } from "./online";
-import { CAMINOS, CAMINOS_LISTA, ESTUDIOS_CARGO, PREMIO_CARGO, nombreEscalonCamino, type Camino } from "@shared/caminos";
-import { estudioPorId } from "@shared/estudios";
 import { FIESTA, FIESTAS, fechaDe, fechaDeFiesta, proximaFiesta, type FiestaId } from "@shared/calendario";
 import { ALEGRIA, ESCUCHAR, INQUIRIR, casoPorId } from "./casos";
-import { Card, VerseBox, fmt, hace } from "./ui";
+import { Card, VerseBox, fmt, hace, Pestanas, pintura } from "./ui";
 import { Cruceta, PanelControles, elegirOrientacion, orientacionGuardada, textoAyuda, useControles, useReservaControles } from "./motor/Cruceta";
 import { girarPantalla, orientacionActual } from "./motor/controles";
 import { NOMBRE_CALIDAD, calidadElegida, fijarCalidad, type Calidad } from "./motor/vista";
 import { AvisoVersionNueva, NovedadesAviso } from "./novedades";
-import { EmblemaJerusalen } from "./portada";
 import { Medalla } from "./medalla";
 import "./templo.css";
 import { TempleAudio } from "./audio";
@@ -60,7 +90,7 @@ import { HuertoHudLayer } from "./HuertoUI";
 import { CiudadCtx, CiudadHudLayer, CiudadModal } from "./CiudadUI";
 import { AvisosView } from "./AvisosUI";
 import { CalendarioView } from "./CalendarioUI";
-import { MientrasNoEstabas } from "./RegresoUI";
+import { EntradaJerusalen, TemporadaPanel } from "./EntradaUI";
 import { CapitulosView } from "./CapitulosUI";
 import { LibroView } from "./CaminoHoyUI";
 import { SabioView } from "./SabioUI";
@@ -74,10 +104,10 @@ import { GananciaEnLinea } from "./GananciaUI";
 import type { CiudadEstado } from "@shared/ciudad";
 import { GOZO } from "@shared/mercado";
 import { guardarInvitacionDeLaUrl } from "./InvitarUI";
-import { NombreConRegistro, RegistroView } from "./RegistroUI";
-import { Ico } from "./iconos";
+import { RegistroView } from "./RegistroUI";
+import { Gozo, Ico, ConIcono, Pintadito } from "./iconos";
 
-const GAME_HEIGHT = "min(calc(100dvh - var(--app-nav-h, 64px) - var(--app-tabbar-h, 0px) - var(--radio-mini-h, 0px) - 76px), 900px)";
+const GAME_HEIGHT = "min(calc(100dvh - var(--app-nav-h, 64px) - var(--app-aviso-h, 0px) - var(--app-tabbar-h, 0px) - var(--radio-mini-h, 0px) - 76px), 900px)";
 const WorldCtx = createContext<TempleWorld | null>(null);
 const useWorld = () => useContext(WorldCtx);
 /** La sesión del templo en línea (null en el modo local). */
@@ -642,7 +672,7 @@ export default function TemploGame({ game }: { game: GameDef }) {
                       kind: "dialog",
                       id: `diario-${sala}`,
                       lines: [
-                        { quien: sd.quien, texto: `${sd.diario.icono} ${sd.diario.nombre}. +${d.gozo} de gozo.` },
+                        { quien: sd.quien, texto: `${sd.diario.nombre}. +${d.gozo} de gozo.` },
                         { quien: sd.quien, texto: d.lectura.text, ref: d.lectura.ref },
                       ],
                     });
@@ -945,7 +975,7 @@ export default function TemploGame({ game }: { game: GameDef }) {
        <CiudadCtx.Provider value={ciudadCtx}>
         <div
           ref={wrapRef}
-          className={`tpl-juego select-none overflow-hidden bg-[#1a1408] ${big ? "fixed inset-0 z-[60] rounded-none" : "relative w-full rounded-2xl border border-amber-500/30 shadow-2xl shadow-amber-950/30"}`}
+          className={`tpl-juego select-none overflow-hidden bg-[#1a1408] ${big ? "fixed inset-0 z-[60] rounded-none" : "tpl-carta tpl-oro relative w-full shadow-2xl shadow-amber-950/30"}`}
           style={big ? safe : { ...safe, height: GAME_HEIGHT, minHeight: 460, scrollMarginTop: "calc(var(--app-nav-h, 64px) + 8px)" }}
           data-testid="templo-box"
           data-pantalla={big ? "completa" : "normal"}
@@ -993,7 +1023,7 @@ export default function TemploGame({ game }: { game: GameDef }) {
           )}
           {phase !== "playing" &&
             (lobby && estado ? (
-              <OnlineLobby
+              <EntradaJerusalen
                 estado={estado}
                 phase={phase}
                 onBack={() => setLobby(false)}
@@ -1092,7 +1122,7 @@ function TitleScreen(props: {
             <Button onClick={() => window.location.reload()}>Intentar de nuevo</Button>
           </div>
         ) : confirmNew ? (
-          <div className="w-full max-w-xs space-y-2 rounded-xl border border-amber-300/30 bg-black/40 p-4">
+          <div className="tpl-noche w-full max-w-xs space-y-3 p-5">
             <p className="text-sm">¿Empezar desde el principio? Se borra la partida de este teléfono{loggedIn ? " y la de tu cuenta" : ""}.</p>
             <div className="flex justify-center gap-2">
               <Button variant="secondary" onClick={() => setConfirmNew(false)}>
@@ -1164,7 +1194,7 @@ function DosPartidas({ local, cuenta, onElegir }: { local: SaveData; cuenta: Sav
   const rl = resumenPartida(local), rc = resumenPartida(cuenta);
   if (!rl || !rc) return null;
   const opcion = (titulo: string, s: SaveData, texto: string, mejor: boolean, id: string) => (
-    <div className={`rounded-xl border p-2.5 ${mejor ? "border-amber-300/70 bg-amber-400/10" : "border-white/15 bg-white/5"}`}>
+    <div className={`rounded-2xl p-3 ${mejor ? "bg-amber-400/20 shadow-[0_0_0_2.5px_#fcd34d]" : "bg-white/10"}`}>
       <p className="font-bold">
         {titulo} {mejor && <span className="text-[11px] font-semibold text-amber-200">(la más avanzada)</span>}
       </p>
@@ -1175,7 +1205,7 @@ function DosPartidas({ local, cuenta, onElegir }: { local: SaveData; cuenta: Sav
     </div>
   );
   return (
-    <section className="w-full max-w-sm space-y-2 rounded-2xl border border-amber-300/40 bg-black/45 p-3 text-left text-xs text-white shadow-lg" data-testid="templo-dos-partidas">
+    <section className="tpl-noche w-full max-w-sm space-y-2.5 p-4 text-left text-sm" data-testid="templo-dos-partidas">
       <p className="font-bold text-amber-200">Encontramos dos partidas</p>
       <p className="text-white/75">Se jugaron por separado. Elige con cuál seguir; la otra, si está más avanzada, queda guardada en tu cuenta para recuperarla.</p>
       {opcion("La de tu cuenta", cuenta, textoPartida(rc, rangos), rc.peso >= rl.peso, "button-partida-cuenta")}
@@ -1198,7 +1228,7 @@ function RecuperarPartida({ respaldo, onRecuperar }: { respaldo: Respaldo; onRec
   const [error, setError] = useState(false);
   if (oculto) return null;
   return (
-    <section className="w-full max-w-sm rounded-2xl border border-sky-200/40 bg-black/45 p-3 text-left text-xs text-white shadow-lg" data-testid="templo-recuperar">
+    <section className="tpl-noche w-full max-w-sm p-4 text-left text-sm" data-testid="templo-recuperar">
       <p className="font-bold text-sky-100">Tu cuenta guarda una partida más avanzada</p>
       <p className="mt-0.5 text-white/75">{textoPartida(respaldo, RANKS.map((r) => r.nombre))}</p>
       <p className="mt-1 text-white/60">Si empezaste otra sin querer (por ejemplo, al reinstalar la app), puedes volver a ella. La de ahora queda guardada por si cambias de idea.</p>
@@ -1354,7 +1384,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
                     title="Tu gozo de Jerusalén en línea: se gana sirviendo y se gasta en el mercado de la plaza"
                     data-testid="templo-gozo-en-linea"
                   >
-                    <Sparkles className="h-4 w-4 text-amber-300" />
+                    <Pintadito id="gozo" className="text-[14px]" />
                     <span className="tabular-nums">{oh.gozoTotal}</span>
                   </div>
                 )}
@@ -1394,7 +1424,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
             ) : (
               <>
                 <div className={`flex items-center gap-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 py-1 pl-1.5 pr-3 font-black text-amber-950 shadow-lg transition-transform ${bump ? "scale-110" : ""}`} title="Gozo" data-testid="templo-gozo">
-                  <Sparkles className="h-4 w-4" />
+                  <Pintadito id="gozo" className="text-[14px]" />
                   <span className="tabular-nums">{fmt(hud.gozo)}</span>
                 </div>
                 <div className="flex items-center gap-1 rounded-full bg-sky-200 py-1 pl-1.5 pr-3 font-black text-sky-950 shadow-lg" title="Sabiduría">
@@ -1403,7 +1433,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
                 </div>
                 <button
                   type="button"
-                  className={`pointer-events-auto flex items-center gap-1 rounded-full py-1 pl-1.5 pr-3 text-xs font-bold shadow-lg ${hud.rankReady ? "animate-pulse bg-white text-amber-900" : "bg-black/50 text-white"}`}
+                  className={`pointer-events-auto flex items-center gap-1 rounded-full py-1 pl-1.5 pr-3 text-xs font-bold shadow-lg ${hud.rankReady ? "bg-gradient-to-b from-amber-100 to-amber-300 text-amber-950" : "bg-black/50 text-white"}`}
                   onClick={() => open({ kind: "book" })}
                   title="Tu rango"
                   data-testid="templo-rank"
@@ -1411,7 +1441,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
                   <Crown className="h-4 w-4 text-amber-400" />
                   {RANKS[hud.rank].nombre}
                   {hud.gen > 1 && <span className="rounded-full bg-emerald-400/90 px-1.5 text-[10px] font-black text-emerald-950">{hud.gen}.ª gen.</span>}
-                  {hud.rankReady && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
+                  {hud.rankReady && <Star className="h-3.5 w-3.5 animate-pulse fill-amber-600 text-amber-600" />}
                 </button>
               </>
             )}
@@ -1457,7 +1487,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
                   <Users className="h-5 w-5" />
                 </IconBtn>
                 <IconBtn label="Mejoras (M)" onClick={() => open({ kind: "upgrades" })} testid="button-templo-mejoras">
-                  <Sparkles className="h-5 w-5" />
+                  <Hammer className="h-5 w-5" />
                 </IconBtn>
                 <IconBtn label="Libro del aprendiz (L)" onClick={() => open({ kind: "book" })} testid="button-templo-libro">
                   <BookOpen className="h-5 w-5" />
@@ -1503,7 +1533,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
                   title="Un juicio injusto entristeció al pueblo: el gozo baja hasta que vuelva la alegría (pasa con las mañanas)"
                   data-testid="templo-tristeza"
                 >
-                  😔 Pueblo triste · gozo −{15 * hud.tristeza} %
+                  <Ico e="😔" /> Pueblo triste · gozo −{15 * hud.tristeza} %
                 </div>
               )}
               {hud.liga && (hud.liga.lider || hud.liga.puesto) && (
@@ -1533,7 +1563,7 @@ function HudLayer({ paused, onPause, big, onFull, online }: { paused: boolean; o
             key={t.id}
             className={`tpl-aviso max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
           >
-            {t.text}
+            <ConIcono texto={t.text} />
           </div>
         ))}
         {!modal && !paused && (
@@ -1639,9 +1669,9 @@ function PauseMenu(props: {
     const extra = Math.round(100 * 0.25 * Math.min(4, next - 1));
     return (
       <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={margen}>
-        <div className="max-h-full w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#20160a]/95 p-5 text-white shadow-2xl" data-testid="templo-generacion">
+        <div className="max-h-full w-full max-w-sm space-y-3 overflow-y-auto tpl-noche tpl-noche-llena p-5" data-testid="templo-generacion">
           <h3 className="flex items-center justify-center gap-2 font-serif text-2xl font-black">
-            <Sprout className="h-6 w-6 text-emerald-300" /> {next}.ª generación
+            <Ico e="🌱" /> {next}.ª generación
           </h3>
           <p className="text-center text-sm italic text-amber-100/90">«Generación a generación celebrará tus obras» (Salmo 145:4)</p>
           <p className="text-sm text-white/85">El templo vuelve a las ruinas y empiezas otra vez la historia como aprendiz de Azarías. Es opcional: también puedes seguir sirviendo como estás.</p>
@@ -1650,10 +1680,10 @@ function PauseMenu(props: {
             <li><Ico e="🏆" /> Te quedas con tus copas, logros, jornadas con sus estrellas y adornos.</li>
             <li><Ico e="📖" /> También tu libro de versículos, la racha del desafío del día y tu gloria (nunca baja).</li>
             <li><Ico e="✨" /> Ganas <b>+{extra} % de gozo</b> para siempre y un regalo de gozo para empezar.</li>
-            <li className="text-white/70">🔄 Vuelven a empezar: los lugares restaurados, los levitas, las mejoras, el cargo de esta generación y las preguntas.</li>
+            <li className="text-white/70"><Ico e="🔄" /> Vuelven a empezar: los lugares restaurados, los levitas, las mejoras, el cargo de esta generación y las preguntas.</li>
           </ul>
           <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" onClick={props.onGen} data-testid="button-templo-generacion-si">
-            <Sprout className="mr-2 h-5 w-5" /> Empezar la {next}.ª generación
+            <Ico e="🌱" className="mr-2" /> Empezar la {next}.ª generación
           </Button>
           <Button variant="ghost" className="w-full text-white/80 hover:text-white" onClick={() => setAskGen(false)}>
             Seguir como estoy
@@ -1665,14 +1695,14 @@ function PauseMenu(props: {
   if (verControles)
     return (
       <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={margen}>
-        <div className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#20160a]/95 p-5 text-white shadow-2xl">
+        <div className="max-h-full w-full max-w-sm overflow-y-auto tpl-noche tpl-noche-llena p-5">
           <PanelControles big={props.big} onVolver={() => setVerControles(false)} />
         </div>
       </div>
     );
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm" style={margen}>
-      <div className="max-h-full w-full max-w-xs space-y-3 overflow-y-auto rounded-2xl border border-amber-300/30 bg-[#20160a]/95 p-5 text-center text-white shadow-2xl" data-testid="templo-pausa">
+      <div className="max-h-full w-full max-w-xs space-y-3 overflow-y-auto tpl-noche tpl-noche-llena p-5 text-center" data-testid="templo-pausa">
         <h3 className="font-serif text-2xl font-black">En pausa</h3>
         <Button size="lg" className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" onClick={props.onResume} data-testid="button-templo-seguir">
           <Play className="mr-2 h-5 w-5 fill-current" /> Seguir sirviendo
@@ -1772,7 +1802,7 @@ function PauseMenu(props: {
         </div>
         {props.canGen && (
           <Button variant="secondary" className="w-full" onClick={() => setAskGen(true)} data-testid="button-templo-generacion">
-            <Sprout className="mr-1 h-4 w-4 text-emerald-600" /> Nueva generación {props.gen > 1 ? `(vas en la ${props.gen}.ª)` : "(opcional)"}
+            <Ico e="🌱" className="mr-1" /> Nueva generación {props.gen > 1 ? `(vas en la ${props.gen}.ª)` : "(opcional)"}
           </Button>
         )}
         {props.online ? (
@@ -1817,7 +1847,7 @@ function ModalLayer() {
     );
   return (
     <div
-      className={`pointer-events-auto absolute inset-0 z-50 flex justify-center p-2 sm:p-4 ${bottom ? "items-end bg-gradient-to-t from-black/60 via-black/10 to-transparent" : "items-center bg-black/55 backdrop-blur-[2px]"}`}
+      className={`tpl-capa pointer-events-auto absolute inset-0 z-50 flex justify-center p-2 sm:p-4 ${bottom ? "items-end bg-gradient-to-t from-black/60 via-black/10 to-transparent" : "items-center bg-black/55 backdrop-blur-[2px]"}`}
       style={{
         paddingTop: "calc(0.5rem + var(--tpl-st, 0px))",
         paddingBottom: "calc(0.5rem + var(--tpl-sb, 0px))",
@@ -1976,15 +2006,16 @@ function LessonView({ lessonId }: { lessonId: string }) {
   const n = LESSON_ORDER.indexOf(lessonId) + 1;
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5" /> Libro del aprendiz · Lección {n} de {LESSON_ORDER.length}
-        </span>
+      arte="leccion"
+      sobre={
+        <>
+          Libro del aprendiz · Lección {n} de {LESSON_ORDER.length}
+        </>
       }
+      title={l.titulo}
       testid="templo-leccion"
     >
       <div className="space-y-3 p-4">
-        <h3 className="font-serif text-2xl font-black text-amber-900 dark:text-amber-200">{l.titulo}</h3>
         <p className="text-[15px] leading-relaxed">{l.texto}</p>
         <VerseBox text={l.verso.text} refName={l.verso.ref} />
         <div className="rounded-xl bg-sky-50 p-3 dark:bg-sky-950/30">
@@ -2033,14 +2064,7 @@ function QuizView({ quizId, source, step }: { quizId: string; source: "azarias" 
     setOk(world.answer(q.id, k, source, step));
   };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          {source === "pueblo" ? <Portrait who="conanias" size={28} /> : <Portrait who="azarias" size={28} />} {title}
-        </span>
-      }
-      testid="templo-pregunta"
-    >
+    <Card arte={source === "pueblo" ? "decir" : "p-azarias"} baja title={title} testid="templo-pregunta">
       <div className="space-y-3 p-4">
         <p className="font-serif text-lg font-bold leading-snug">{q.pregunta}</p>
         <div className="space-y-2">
@@ -2054,18 +2078,18 @@ function QuizView({ quizId, source, step }: { quizId: string; source: "azarias" 
                 type="button"
                 disabled={picked !== null}
                 onClick={() => choose(k)}
-                className={`w-full rounded-xl border-2 px-3 py-2.5 text-left text-[15px] font-semibold transition ${
+                className={`tpl-opcion ${
                   state === "right"
-                    ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    ? "tpl-bien text-emerald-900 dark:text-emerald-200"
                     : state === "wrong"
-                      ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-200"
+                      ? "tpl-mal text-red-900 dark:text-red-200"
                       : state === "dim"
-                        ? "border-stone-200 opacity-50 dark:border-stone-700"
-                        : "border-amber-200 bg-white hover:border-amber-400 hover:bg-amber-50 dark:border-amber-900 dark:bg-transparent dark:hover:bg-amber-950/30"
+                        ? "opacity-50"
+                        : "tpl-toca"
                 }`}
                 data-testid={`templo-opcion-${pos}`}
               >
-                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">{"ABC"[pos]}</span>
+                <span className="tpl-letra">{"ABC"[pos]}</span>
                 {o}
               </button>
             );
@@ -2093,6 +2117,10 @@ function QuizView({ quizId, source, step }: { quizId: string; source: "azarias" 
   );
 }
 
+const ICONO_MEJORA: Record<(typeof UPGRADES)[number]["id"], string> = {
+  paso: "👣", brazos: "🪵", fuego: "🔥", agua: "💧", familias: "👥", abundancia: "🧺", diligencia: "🧹",
+};
+
 function UpgradesView() {
   const world = useWorld();
   const { hud } = useGame();
@@ -2101,15 +2129,7 @@ function UpgradesView() {
   const s = world.s;
   const view = progressView(s);
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5" /> Mejoras · ✦ {fmt(hud.gozo)}
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="templo-mejoras"
-    >
+    <Card arte="mejoras" sobre={<Gozo n={hud.gozo} />} title="Mejoras" onClose={() => gameStore.close()} testid="templo-mejoras">
       <div className="space-y-2 p-3">
         {UPGRADES.map((u) => {
           const lvl = s.upgrades[u.id] || 0;
@@ -2118,7 +2138,8 @@ function UpgradesView() {
           const cost = upgradeCost(u, lvl);
           const can = open && !max && hud.gozo >= cost;
           return (
-            <div key={u.id} className={`flex items-center gap-3 rounded-xl border p-2.5 ${open ? "border-amber-200 bg-white dark:border-amber-900 dark:bg-transparent" : "border-stone-200 opacity-60 dark:border-stone-700"}`}>
+            <div key={u.id} className={`tpl-carta flex items-center gap-3 p-2.5 ${open ? "" : "opacity-60"}`}>
+              <span className="text-[26px] leading-none"><Ico e={ICONO_MEJORA[u.id]} /></span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold">{u.nombre}</p>
                 <p className="text-xs text-stone-600 dark:text-stone-400">{open ? u.efecto : "Se abre más adelante en la historia"}</p>
@@ -2138,11 +2159,11 @@ function UpgradesView() {
                   }}
                   data-testid={`button-mejora-${u.id}`}
                 >
-                  ✦ {fmt(cost)}
+                  <Gozo n={fmt(cost)} />
                 </Button>
               )}
-              {max && <span className="text-xs font-bold text-emerald-700">Completo</span>}
-              {!open && <Lock className="h-4 w-4 text-stone-400" />}
+              {max && <span className="flex items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-emerald-300"><Ico e="✅" /> Completo</span>}
+              {!open && <Ico e="🔒" />}
             </div>
           );
         })}
@@ -2172,7 +2193,14 @@ function BookView() {
   if (lesson && LESSONS[lesson]) {
     const l = LESSONS[lesson];
     return (
-      <Card title={<span className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> {l.titulo}</span>} onClose={() => setLesson(null)} wide>
+      <Card
+        arte="leccion"
+        sobre="Libro del aprendiz"
+        title={l.titulo}
+        atras={{ alTocar: () => setLesson(null) }}
+        onClose={() => gameStore.close()}
+        wide
+      >
         <div className="space-y-3 p-4">
           <p className="text-[15px] leading-relaxed">{l.texto}</p>
           <VerseBox text={l.verso.text} refName={l.verso.ref} />
@@ -2192,32 +2220,24 @@ function BookView() {
   const helpers = HELPERS.reduce((a, h) => a + (s.helpers[h.id] || 0), 0);
   const hours = Math.floor(s.playSeconds / 3600), mins = Math.floor((s.playSeconds % 3600) / 60);
   return (
-    <Card title={<span className="flex items-center gap-2"><BookOpen className="h-5 w-5" /> Libro del aprendiz</span>} onClose={() => gameStore.close()} wide testid="templo-libro">
-      <div className="flex gap-1 overflow-x-auto border-b border-amber-200/60 px-3 pt-2 text-sm dark:border-amber-900/50">
-        {(
-          [
-            ["lecciones", "Lecciones"],
-            ["rangos", "Rangos"],
-            ["servicio", "Mi servicio"],
-            ["gloria", "Tabla de gloria"],
-            ["logros", "Logros"],
-            ["fiestas", "Fiestas"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              world.audio.page();
-              setTab(id);
-            }}
-            className={`shrink-0 whitespace-nowrap rounded-t-lg px-3 py-1.5 font-semibold ${tab === id ? "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100" : "text-stone-500 hover:text-stone-800 dark:hover:text-stone-200"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="p-3">
+    <Card arte="estudios" title="Libro del aprendiz" onClose={() => gameStore.close()} wide testid="templo-libro">
+      <Pestanas
+        nombre="Partes del libro"
+        valor={tab}
+        alCambiar={(id) => {
+          world.audio.page();
+          setTab(id);
+        }}
+        opciones={[
+          { id: "lecciones", nombre: "Lecciones", e: "📖" },
+          { id: "rangos", nombre: "Rangos", e: "🪜" },
+          { id: "servicio", nombre: "Mi servicio", e: "🔥" },
+          { id: "gloria", nombre: "Tabla de gloria", e: "🏆" },
+          { id: "logros", nombre: "Logros", e: "🏅" },
+          { id: "fiestas", nombre: "Fiestas", e: "🎺" },
+        ]}
+      />
+      <div className="px-3 pb-3 pt-1">
         {tab === "lecciones" && (
           <>
             <p className="mb-2 text-xs text-stone-500">
@@ -2235,7 +2255,7 @@ function BookView() {
                         world.audio.page();
                         setLesson(id);
                       }}
-                      className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm ${open ? "border-amber-200 bg-white hover:bg-amber-50 dark:border-amber-900 dark:bg-transparent dark:hover:bg-amber-950/30" : "border-dashed border-stone-200 text-stone-400 dark:border-stone-700"}`}
+                      className={`tpl-carta flex w-full items-center gap-2 px-2.5 py-2 text-left text-sm ${open ? "tpl-toca" : "tpl-apagada text-stone-400"}`}
                     >
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${open ? "bg-amber-500 text-amber-950" : "bg-stone-200 dark:bg-stone-700"}`}>{i + 1}</span>
                       {open ? LESSONS[id].titulo : "Por descubrir"}
@@ -2249,7 +2269,7 @@ function BookView() {
         {tab === "rangos" && (
           <ol className="space-y-2">
             {RANKS.map((r, i) => (
-              <li key={r.nombre} className={`flex gap-3 rounded-xl border p-2.5 ${i === s.rank ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : "border-stone-200 dark:border-stone-700"} ${i > s.rank ? "opacity-70" : ""}`}>
+              <li key={r.nombre} className={`tpl-carta flex gap-3 p-2.5 ${i === s.rank ? "tpl-oro" : ""} ${i > s.rank ? "opacity-70" : ""}`}>
                 <Portrait who={`rank${i}` as "rank0"} size={48} />
                 <div className="min-w-0">
                   <p className="font-bold">
@@ -2277,7 +2297,7 @@ function BookView() {
                 ["Diezmos guardados", s.abundance],
               ] as [string, string | number][]
             ).map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-amber-200 bg-white p-2.5 dark:border-amber-900 dark:bg-transparent">
+              <div key={k} className="tpl-carta p-2.5">
                 <p className="text-xs text-stone-500">{k}</p>
                 <p className="text-lg font-black">{v}</p>
               </div>
@@ -2302,18 +2322,22 @@ function BookView() {
   );
 }
 
+/** El dibujo de cada paso de HOW_TO, en su orden. */
+const ICONO_AYUDA = ["👣", "🙌", "🪵", "🐑", "💧", "✨", "📜"];
+
 function HelpView() {
   return (
-    <Card title={<span className="flex items-center gap-2"><CircleHelp className="h-5 w-5" /> Cómo se juega</span>} onClose={() => gameStore.close()}>
+    <Card arte="camino" title="Cómo se juega" onClose={() => gameStore.close()}>
       <ul className="space-y-2 p-4 text-[15px]">
-        {HOW_TO.map((h) => (
-          <li key={h} className="flex gap-2">
-            <span className="text-amber-500">✦</span>
-            {h}
+        {HOW_TO.map((h, i) => (
+          <li key={h} className="tpl-carta flex items-start gap-3 p-3">
+            <span className="text-[24px] leading-none"><Ico e={ICONO_AYUDA[i] ?? "🔥"} /></span>
+            <span className="min-w-0 flex-1">{h}</span>
           </li>
         ))}
-        <li className="flex gap-2">
-          <span className="text-amber-500">✦</span>Mañana y tarde, en la hora del sacrificio, las ofrendas valen el doble. Llena las siete lámparas antes de que anochezca.
+        <li className="tpl-carta flex items-start gap-3 p-3">
+          <span className="text-[24px] leading-none"><Ico e="🌅" /></span>
+          <span className="min-w-0 flex-1">Mañana y tarde, en la hora del sacrificio, las ofrendas valen el doble. Llena las siete lámparas antes de que anochezca.</span>
         </li>
       </ul>
     </Card>
@@ -2324,9 +2348,9 @@ function OfflineView({ gained, minutes, away, leftToday }: { gained: number; min
   const tiempo = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
   const tope = away !== undefined && away > minutes + 1;
   return (
-    <Card title="Mientras no estabas">
+    <Card arte="noche" title="Mientras no estabas">
       <div className="space-y-3 p-4 text-center" data-testid="templo-ausencia">
-        <Portrait who="conanias" size={72} />
+        <div className="flex justify-center"><Portrait who="conanias" size={84} /></div>
         <p className="text-[15px]">Durante {tiempo(minutes)} los levitas siguieron sirviendo en la casa de Jehová.</p>
         <p className="text-3xl font-black text-amber-600">+{fmt(gained)} de gozo</p>
         {tope && (
@@ -2352,14 +2376,15 @@ function RankView({ rank }: { rank: number }) {
     return id ? LESSONS[id].verso : { ref: "Números 10:8", text: "Y los hijos de Aarón, los sacerdotes, tocarán las trompetas; y las tendréis por estatuto perpetuo por vuestras generaciones." };
   }, [rank]);
   return (
-    <div className="mb-2 w-full max-w-md overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-b from-amber-50 to-[#fffaf0] text-center text-stone-800 shadow-2xl dark:from-amber-950 dark:to-[#1f1a12] dark:text-stone-100" data-testid="templo-rango">
-      <div className="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-3 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-amber-950">Nuevo rango</div>
-      <div className="space-y-2 p-4">
+    <Card arte="camino" sobre="Nuevo rango" title={r.nombre} testid="templo-rango">
+      <div className="space-y-3 p-4 text-center">
         <div className="flex justify-center">
-          <Portrait who={`rank${rank}` as "rank0"} size={88} />
+          <Portrait who={`rank${rank}` as "rank0"} size={112} />
         </div>
-        <p className="text-sm text-stone-600 dark:text-stone-300">Ahora eres</p>
-        <h3 className="font-serif text-3xl font-black text-amber-800 dark:text-amber-200">{r.nombre}</h3>
+        <p className="text-[15px]">
+          <span className="block text-stone-600">Ahora eres</span>
+          <b className="font-serif text-3xl font-black leading-tight text-amber-800 dark:text-amber-200">{r.nombre}</b>
+        </p>
         <p className="text-sm">{r.ropa}</p>
         <VerseBox text={verse.text} refName={verse.ref} />
         <Button
@@ -2373,7 +2398,7 @@ function RankView({ rank }: { rank: number }) {
           ¡Gloria a Dios! Seguir sirviendo
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -2383,9 +2408,9 @@ function FinaleView() {
   if (!world) return null;
   const s = world.s;
   return (
-    <Card title={<span className="flex items-center gap-2"><Crown className="h-5 w-5" /> El camino está abierto</span>} testid="templo-final">
+    <Card arte="velo" title="El camino está abierto" testid="templo-final">
       <div className="space-y-3 p-4 text-center">
-        <Portrait who="rank4" size={84} />
+        <div className="flex justify-center"><Portrait who="rank4" size={96} /></div>
         <p className="text-[15px] leading-relaxed">
           Serviste {s.day} días en la casa de Jehová, presentaste {fmt(s.ofrendas)} ofrendas del pueblo y guardaste {s.sabiduria} respuestas de sabiduría. Del atrio llegaste al Lugar Santísimo.
         </p>
@@ -2403,7 +2428,7 @@ function FinaleView() {
             gameStore.push({ kind: "book" });
           }}
         >
-          <Trophy className="mr-1 h-4 w-4" /> Ver mi libro y la tabla de gloria
+          <Ico e="🏆" className="mr-1" /> Ver mi libro y la tabla de gloria
         </Button>
       </div>
     </Card>
@@ -2420,9 +2445,9 @@ function GoalLine({ g, dark = false }: { g: Goal; dark?: boolean }) {
   const fire = g.kind === "fuegoVivo";
   return (
     <div className="flex items-center gap-2">
-      <span className="w-5 text-center">{done ? "✅" : def.icono}</span>
+      <span className="w-5 text-center">{done ? <Ico e="✅" /> : <Ico e={def.icono ?? ""} />}</span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-[12.5px] font-semibold ${dark ? "text-stone-800 dark:text-stone-100" : ""}`}>{def.texto(g.target)}</p>
+        <p className={dark ? "text-[13.5px] font-semibold leading-snug text-stone-800 dark:text-stone-100" : "truncate text-[12.5px] font-semibold"}>{def.texto(g.target)}</p>
         <div className={`mt-0.5 h-1.5 overflow-hidden rounded-full ${dark ? "bg-stone-200 dark:bg-stone-700" : "bg-white/20"}`}>
           <div className={`h-full rounded-full ${done ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${pct}%` }} />
         </div>
@@ -2454,7 +2479,7 @@ function GoalChip({ g }: { g: Goal }) {
   const pct = Math.min(100, (g.progress / g.target) * 100);
   return (
     <span className="relative flex items-center gap-1 whitespace-nowrap pb-1">
-      <span>{done ? "✅" : def.icono}</span>
+      <span>{done ? <Ico e="✅" /> : <Ico e={def.icono ?? ""} />}</span>
       {!done && <span className="tabular-nums">{g.kind === "fuegoVivo" ? mmss(left) : corto(left)}</span>}
       <span className="absolute inset-x-0 bottom-0 h-[3px] overflow-hidden rounded-full bg-white/20">
         <span className={`block h-full rounded-full ${done ? "bg-emerald-400" : "bg-amber-400"}`} style={{ width: `${pct}%` }} />
@@ -2474,7 +2499,7 @@ function JornadaStrip({ hud, onOpen }: { hud: Hud; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="pointer-events-auto flex max-w-[94%] items-center gap-2.5 rounded-full border border-amber-300/40 bg-black/35 px-3 py-1 text-[12px] font-bold shadow-lg backdrop-blur-[2px] hover:bg-black/50"
+        className="pointer-events-auto flex max-w-[94%] items-center gap-2.5 rounded-full bg-black/45 px-3.5 py-1.5 text-[12px] font-bold shadow-lg backdrop-blur-[2px] hover:bg-black/50"
         data-testid="templo-jornada"
         aria-label={resumen}
         title={resumen}
@@ -2498,7 +2523,7 @@ function JornadaStrip({ hud, onOpen }: { hud: Hud; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="pointer-events-auto w-[94%] max-w-sm rounded-2xl border border-amber-300/40 bg-black/40 px-3 py-1.5 text-left shadow-lg backdrop-blur-[2px] hover:bg-black/55"
+      className="pointer-events-auto w-[94%] max-w-sm rounded-2xl bg-black/50 px-3.5 py-2 text-left shadow-lg backdrop-blur-[2px] hover:bg-black/55"
       data-testid="templo-jornada"
     >
       <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-black uppercase tracking-wider text-amber-200">
@@ -2545,7 +2570,7 @@ function CaminoView() {
   const nodes: number[] = [];
   for (let n = last; n >= first; n--) nodes.push(n);
   return (
-    <Card title={<span className="flex items-center gap-2"><Route className="h-5 w-5" /> Camino del servicio</span>} onClose={() => gameStore.close()} wide testid="templo-camino">
+    <Card arte="camino" title="Camino del servicio" onClose={() => gameStore.close()} wide testid="templo-camino">
       <div className="space-y-3 p-3">
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30"><p className="text-lg font-black">{done}</p>jornadas</div>
@@ -2553,7 +2578,7 @@ function CaminoView() {
           <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30"><p className="text-lg font-black">{hud.copas}</p>puntos de copas</div>
         </div>
         {hud.daily && (
-          <div className={`rounded-xl border p-3 ${hud.daily.done ? "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30" : "border-sky-300 bg-sky-50 dark:bg-sky-950/30"}`} data-testid="templo-desafio">
+          <div className={`tpl-carta p-3 ${hud.daily.done ? "tpl-verde" : "tpl-azul"}`} data-testid="templo-desafio">
             <p className="mb-2 flex items-center justify-between text-sm font-black">
               <span><Ico e="📅" /> Desafío del día {hud.daily.done && "· ¡cumplido!"}</span>
               <span className="text-xs font-bold text-orange-600"><Ico e="🔥" /> {hud.daily.streak} {hud.daily.streak === 1 ? "día" : "días"} seguidos</span>
@@ -2576,16 +2601,14 @@ function CaminoView() {
             return (
               <div key={n} ref={isNow ? nowRef : undefined} className={`${left} relative mb-2 w-fit`}>
                 <div
-                  className={`flex h-12 w-12 flex-col items-center justify-center rounded-full border-4 text-sm font-black shadow ${
-                    isNow ? "animate-pulse border-amber-400 bg-amber-300 text-amber-950" : isDone ? "border-amber-300 bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100" : "border-stone-300 bg-stone-100 text-stone-400 dark:border-stone-600 dark:bg-stone-800"
-                  }`}
+                  className={`tpl-nodo ${isNow ? "tpl-nodo-ahora" : isDone ? "tpl-nodo-hecho" : ""}`}
                 >
                   {n}
-                  {isDone && <span className="-mt-0.5 text-[9px] leading-none text-amber-600">{"★".repeat(st)}</span>}
+                  {isDone && <i>{"★".repeat(st)}</i>}
                 </div>
                 {gift && (
                   <span className={`absolute top-2 flex w-24 items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 ${i % 4 === 2 ? "right-full mr-2 justify-end text-right" : "left-full ml-2"}`}>
-                    <Gift className="h-3.5 w-3.5 shrink-0" /> {gift.nombre}
+                    <Ico e="🎁" /> {gift.nombre}
                   </span>
                 )}
               </div>
@@ -2593,7 +2616,7 @@ function CaminoView() {
           })}
         </div>
         {current && (
-          <div className="rounded-xl border border-amber-300 bg-white p-3 dark:bg-transparent">
+          <div className="tpl-carta tpl-oro p-3">
             <p className="mb-2 text-sm font-black">Ahora: jornada {current.n}</p>
             <div className="space-y-1.5">
               {current.goals.map((g) => (
@@ -2601,7 +2624,7 @@ function CaminoView() {
               ))}
             </div>
             <p className="mt-2 flex items-center gap-1 text-[11px] text-stone-500">
-              <Clock className="h-3 w-3" /> Tres estrellas si la terminas en {mmss(parSeconds(current.goals))}; dos, en {mmss(parSeconds(current.goals) * 2)}.
+              <Ico e="⏱️" /> Tres estrellas si la terminas en {mmss(parSeconds(current.goals))}; dos, en {mmss(parSeconds(current.goals) * 2)}.
             </p>
           </div>
         )}
@@ -2609,12 +2632,12 @@ function CaminoView() {
           <p className="mb-1 text-sm font-black">Adornos del templo</p>
           <ul className="grid gap-1.5 sm:grid-cols-2">
             {ADORNOS.map((a) => (
-              <li key={a.id} className={`rounded-lg border px-2.5 py-1.5 text-xs ${done >= a.jornada ? "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30" : "border-dashed border-stone-300 text-stone-500 dark:border-stone-700"}`}>
-                <b>{done >= a.jornada ? "✔ " : `Jornada ${a.jornada}: `}{a.nombre}</b>
+              <li key={a.id} className={`tpl-carta px-2.5 py-1.5 text-xs ${done >= a.jornada ? "tpl-verde" : "tpl-apagada text-stone-500"}`}>
+                <b>{done >= a.jornada ? <ConIcono texto={"✔ "} /> : `Jornada ${a.jornada}: `}{a.nombre}</b>
                 {done >= a.jornada && <span className="block text-stone-600 dark:text-stone-300">{a.texto}</span>}
               </li>
             ))}
-            <li className="rounded-lg border border-dashed border-stone-300 px-2.5 py-1.5 text-xs text-stone-500 dark:border-stone-700">Desde la jornada 16 llegan peregrinos de tierras lejanas (1 Reyes 8:41-43).</li>
+            <li className="tpl-carta tpl-apagada px-2.5 py-1.5 text-xs text-stone-500">Desde la jornada 16 llegan peregrinos de tierras lejanas (1 Reyes 8:41-43).</li>
           </ul>
         </div>
       </div>
@@ -2632,7 +2655,7 @@ function JornadaView({ n, stars, reward, adorno, seconds }: { n: number; stars: 
     return () => clearTimeout(t);
   }, [shown, stars]);
   return (
-    <Card title={<span className="flex items-center gap-2"><Route className="h-5 w-5" /> ¡Jornada {n} cumplida!</span>} testid="templo-jornada-fin">
+    <Card arte="jornada" title={<>¡Jornada {n} cumplida!</>} testid="templo-jornada-fin">
       <div className="space-y-3 p-4 text-center">
         <div className="flex justify-center gap-2">
           {[1, 2, 3].map((k) => (
@@ -2645,8 +2668,8 @@ function JornadaView({ n, stars, reward, adorno, seconds }: { n: number; stars: 
         <p className="text-sm text-stone-600 dark:text-stone-300">La hiciste en {mmss(seconds)}.</p>
         <p className="text-3xl font-black text-amber-600">+{reward.toLocaleString("es-419")} de gozo</p>
         {a && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-left dark:bg-emerald-950/30">
-            <p className="flex items-center gap-1 font-black"><Gift className="h-4 w-4" /> Nuevo adorno: {a.nombre}</p>
+          <div className="tpl-carta tpl-verde p-3 text-left">
+            <p className="flex items-center gap-1 font-black"><Ico e="🎁" /> Nuevo adorno: {a.nombre}</p>
             <p className="mt-1 text-sm">{a.texto}</p>
           </div>
         )}
@@ -2683,7 +2706,7 @@ function LogrosTab() {
           const v = d.stat ? s.stats[d.stat] || 0 : 0;
           const next = d.niveles && lv < 3 ? d.niveles[lv] : null;
           return (
-            <li key={d.id} className={`flex items-center gap-3 rounded-xl border p-2.5 ${lv ? "border-amber-300 bg-amber-50 dark:bg-amber-950/30" : "border-stone-200 dark:border-stone-700"}`}>
+            <li key={d.id} className={`tpl-carta flex items-center gap-3 p-2.5 ${lv ? "tpl-oro" : ""}`}>
               <Medalla
                 icono={d.icono}
                 metal={(lv ? (d.historia ? 3 : Math.min(3, lv)) : 0) as 0 | 1 | 2 | 3}
@@ -2752,7 +2775,7 @@ function ComunidadView() {
     }
   };
   return (
-    <Card title={<span className="flex items-center gap-2"><Users className="h-5 w-5" /> Comunidad del templo</span>} onClose={() => gameStore.close()} wide testid="templo-comunidad">
+    <Card arte="comunidad" title="Comunidad del templo" onClose={() => gameStore.close()} wide testid="templo-comunidad">
       <div className="p-3">
         <p className="mb-2 text-center text-xs text-stone-600 dark:text-stone-300">
           {ahora ? (
@@ -2778,24 +2801,17 @@ function ComunidadView() {
           </p>
         ) : (
           <>
-            <div className="mb-2 flex gap-1 text-sm">
-              {(
-                [
-                  ["semana", "Esta semana"],
-                  ["siempre", "De siempre"],
-                  ["actividad", "Actividad"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setTab(id)}
-                  className={`flex-1 rounded-lg px-2 py-1.5 font-semibold ${tab === id ? "bg-amber-400 text-amber-950" : "bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Pestanas
+              suelta
+              nombre="Tabla de la comunidad"
+              valor={tab}
+              alCambiar={setTab}
+              opciones={[
+                { id: "semana", nombre: "Esta semana", e: "📅" },
+                { id: "siempre", nombre: "De siempre", e: "🏆" },
+                { id: "actividad", nombre: "Actividad", e: "🔔" },
+              ]}
+            />
             {loading && (
               <div className="flex justify-center py-6">
                 <Loader2 className="h-5 w-5 animate-spin" />
@@ -2805,7 +2821,7 @@ function ComunidadView() {
               <div>
                 {tab === "semana" && <p className="mb-1 text-[11px] text-stone-500">Cuenta la gloria ganada desde el lunes. Se reinicia cada semana.</p>}
                 {board.top.length ? (
-                  <ol className="divide-y rounded-lg border dark:divide-stone-700 dark:border-stone-700">
+                  <ol className="tpl-lista">
                     {board.top.map((r) => (
                       <li key={r.rank} className={`flex items-center gap-2 px-3 py-2 text-sm ${r.isMe ? "bg-amber-50 font-semibold dark:bg-amber-950/30" : ""}`}>
                         <span className={`w-6 text-center font-black ${r.rank === 1 ? "text-yellow-500" : r.rank === 2 ? "text-slate-400" : r.rank === 3 ? "text-amber-700" : "text-stone-400"}`}>{r.rank}</span>
@@ -2816,7 +2832,7 @@ function ComunidadView() {
                               {RANKS[r.meta.rango ?? 0]?.nombre}
                               {r.meta.jornada ? ` · jorn. ${r.meta.jornada}` : ""}
                               {r.meta.gen && r.meta.gen > 1 ? ` · ${r.meta.gen}.ª gen.` : ""}
-                              {r.meta.copas ? ` · 🏆 ${r.meta.copas}` : ""}
+                              {r.meta.copas ? <ConIcono texto={` · 🏆 ${r.meta.copas}`} /> : ""}
                             </span>
                           )}
                         </span>
@@ -2838,7 +2854,7 @@ function ComunidadView() {
               <ul className="space-y-1.5">
                 {items.length ? (
                   items.map((it) => (
-                    <li key={it.id} className="flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm dark:border-stone-700">
+                    <li key={it.id} className="tpl-carta flex items-center gap-2 px-2.5 py-2 text-sm">
                       <span className="min-w-0 flex-1">
                         <b>{it.name}</b> {it.text}
                         <span className="block text-[11px] text-stone-500">{hace(it.createdAt)}</span>
@@ -2851,7 +2867,7 @@ function ComunidadView() {
                         title={it.isMine ? "Tu logro" : "Aplaudir"}
                         data-testid={`templo-aplauso-${it.id}`}
                       >
-                        🙌 {it.cheers}
+                        <Ico e="🙌" /> {it.cheers}
                       </button>
                     </li>
                   ))
@@ -2875,15 +2891,7 @@ function InstruccionView() {
   const obligatoria = world?.instruccionObligatoria ?? false;
   const enCurso = hud.instruccion;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Portrait who="azarias" size={28} /> Instrucción del sacerdote
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="templo-instruccion"
-    >
+    <Card arte="leccion" title="Instrucción del sacerdote" onClose={() => gameStore.close()} testid="templo-instruccion">
       <div className="space-y-3 p-4 text-sm">
         <p>
           Azarías te enseña el servicio del templo lugar por lugar: qué es cada cosa, para qué sirve, el versículo y lo que nos enseña hoy. En cada lugar harás el servicio y
@@ -2900,7 +2908,7 @@ function InstruccionView() {
             const abierta = p.n <= partes + 1;
             const ahora = enCurso?.parte === p.n;
             return (
-              <li key={p.n} className={`flex items-center gap-3 rounded-xl border p-2.5 ${ahora ? "border-sky-400 bg-sky-50 dark:bg-sky-950/30" : "border-stone-200 dark:border-stone-700"}`}>
+              <li key={p.n} className={`tpl-carta flex items-center gap-3 p-2.5 ${ahora ? "tpl-azul" : ""}`}>
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">
                     {hecha ? "✓ " : ""}Parte {p.n}: {p.titulo}
@@ -2950,519 +2958,26 @@ function EnLineaEntrada({ estado, onOnline }: { estado: JerusalenEstado; onOnlin
       <button
         type="button"
         onClick={onOnline}
-        className="flex w-full max-w-xs items-center gap-3 rounded-2xl border border-sky-200/40 bg-sky-400/15 px-4 py-2.5 text-left shadow-lg backdrop-blur hover:bg-sky-400/25"
+        className="tpl-a-la-ciudad"
         data-testid="button-templo-en-linea"
       >
-        <EmblemaJerusalen className="h-10 w-10 shrink-0 drop-shadow-[0_3px_8px_rgba(0,0,0,.5)]" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">Jerusalén en línea</span>
-          <span className="block text-[11px] text-white/75">
+        <img src={pintura("entrada-ancha")} alt="" decoding="async" />
+        <span>
+          <b>Jerusalén en línea</b>
+          <span>
             La ciudad y el templo · temporada {estado.temporada.n}
             {estado.temporada.dePrueba ? " (de prueba)" : ""}
             {estado.enLinea > 0 ? ` · ${estado.enLinea} sirviendo ahora` : ""}
           </span>
         </span>
-        <ChevronRight className="h-5 w-5 shrink-0" />
+        <ChevronRight className="h-7 w-7 shrink-0" />
       </button>
     );
   const texto = "Tu cuenta está en revisión: Jerusalén en línea se abre cuando la Administración la apruebe.";
   return (
     <p className="flex max-w-xs items-start gap-1.5 text-left text-[11px] text-white/65" data-testid="templo-en-linea-cerrado">
-      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {texto}
+      <Ico e="🔒" /> {texto}
     </p>
-  );
-}
-
-function NameChip({ label, title, active, onClick }: { label: string; title?: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={`rounded-full px-3 py-1 text-sm font-semibold ${active ? "bg-sky-300 text-sky-950" : "bg-white/10 text-white hover:bg-white/20"}`}
-      aria-pressed={active}
-    >
-      {label}
-    </button>
-  );
-}
-
-/** La sala del modo en línea: tu sacerdote, entrar al templo y la temporada. */
-function OnlineLobby({
-  estado,
-  phase,
-  onBack,
-  onCiudad,
-  onEstado,
-}: {
-  estado: JerusalenEstado;
-  phase: Phase;
-  onBack: () => void;
-  onCiudad: (e: JerusalenEstado) => void;
-  onEstado: (e: JerusalenEstado) => void;
-}) {
-  const p = estado.personaje;
-  const t = estado.temporada;
-  const [nombre, setNombre] = useState(NOMBRE_PROPIO);
-  const [cambiar, setCambiar] = useState(false);
-  // crear otro personaje: primero el camino, después el nombre
-  const [nuevoCamino, setNuevoCamino] = useState<Camino | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const starting = phase === "starting";
-  const personajes = estado.personajes ?? [];
-  const libres = CAMINOS_LISTA.filter((c) => !personajes.some((x) => x.camino === c));
-  const caminoForm: Camino = nuevoCamino ?? (p ? p.camino : "sacerdocio");
-  const listaNombres = caminoForm === "sacerdocio" ? estado.nombres : CAMINOS[caminoForm].nombres;
-  const guardar = async () => {
-    setBusy(true);
-    setError(null);
-    const r = p && !nuevoCamino ? await renombrarPersonaje(nombre) : await crearPersonaje(nombre, caminoForm);
-    setBusy(false);
-    if (r.ok && r.data) {
-      onEstado(r.data);
-      setCambiar(false);
-      setNuevoCamino(null);
-    } else setError(r.data?.message || "No se pudo guardar. Intenta de nuevo.");
-  };
-  const elegir = async (id: number) => {
-    setBusy(true);
-    setError(null);
-    const r = await elegirPersonaje(id);
-    setBusy(false);
-    if (r.ok && r.data) onEstado(r.data);
-    else setError(r.data?.message || "No se pudo elegir. Intenta de nuevo.");
-  };
-  const ref = listaNombres.find((x) => x.nombre === nombre)?.ref;
-  // «Otro nombre»: el que cada uno prefiera (se revisa aquí y en el servidor)
-  const esLibre = nombre !== NOMBRE_PROPIO && !listaNombres.some((x) => x.nombre === nombre);
-  const errorLibre = esLibre ? errorNombreLibre(nombre) : null;
-  return (
-    <div
-      className="absolute inset-0 z-30 overflow-y-auto bg-[radial-gradient(ellipse_at_50%_0%,#21436b_0%,#18233a_45%,#0c0a08_100%)] text-white"
-      style={{ paddingTop: "var(--tpl-st, 0px)", paddingBottom: "var(--tpl-sb, 0px)", paddingLeft: "var(--tpl-sl, 0px)", paddingRight: "var(--tpl-sr, 0px)" }}
-      data-testid="templo-en-linea"
-    >
-      <div className="mx-auto flex min-h-full max-w-lg flex-col gap-3 px-4 py-4">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <button type="button" onClick={onBack} className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 font-semibold hover:bg-white/20" data-testid="button-en-linea-volver">
-            <ArrowLeft className="h-4 w-4" /> Portada
-          </button>
-          <span className="rounded-full bg-white/10 px-3 py-1.5 text-right font-semibold">
-            Temporada {t.n}
-            {t.dePrueba ? " · de prueba" : ""} · {t.diasRestantes === 1 ? "último día" : `quedan ${t.diasRestantes} días`}
-          </span>
-        </div>
-        {estado.jerusalen && (
-          <div className="rounded-xl border border-amber-200/30 bg-amber-400/10 px-3 py-2 text-center text-xs text-amber-50" data-testid="templo-jerusalen-hoy">
-            <CalendarDays className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
-            Hoy en Jerusalén: <b>{estado.jerusalen.fecha}</b>
-            {estado.jerusalen.fiesta ? (
-              <>
-                {" · "}
-                <Ico e={estado.jerusalen.fiesta.icono ?? ""} /> <b>{estado.jerusalen.fiesta.nombre}</b>
-                {estado.jerusalen.fiesta.de > 1 ? ` (día ${estado.jerusalen.fiesta.dia} de ${estado.jerusalen.fiesta.de})` : ""}
-                {estado.jerusalen.fiesta.merito > 1.01 ? ` · el servicio vale ×${estado.jerusalen.fiesta.merito.toLocaleString("es-419")}` : ""}
-              </>
-            ) : estado.jerusalen.proxima ? (
-              <>
-                {" "}
-                · <Ico e={estado.jerusalen.proxima.icono ?? ""} /> {estado.jerusalen.proxima.nombre}{" "}
-                {estado.jerusalen.proxima.enDias != null ? (estado.jerusalen.proxima.enDias === 1 ? "mañana" : `en ${estado.jerusalen.proxima.enDias} días`) : `en ${estado.jerusalen.proxima.enMinutos} min`}
-              </>
-            ) : null}
-          </div>
-        )}
-        <MientrasNoEstabas personajeId={estado.personaje?.id} />
-        <header className="flex flex-col items-center text-center">
-          <EmblemaJerusalen className="mb-1 h-16 w-16 drop-shadow-[0_6px_14px_rgba(0,0,0,.55)]" />
-          <p className="tpl-lema text-[11px] font-semibold uppercase tracking-[0.25em] text-sky-200">Jerusalén en línea</p>
-          <h2 className="tpl-logo-titulo mt-1 font-serif text-3xl font-black">El templo y la ciudad</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-white/80">
-            Sirve en el templo junto con la comunidad y vive en Jerusalén: tienes una casa en un barrio que crece con tu servicio. En el templo no hay levitas que trabajen por ti, las preguntas son más difíciles y los cargos del sacerdocio se ganan por mérito en cada temporada.
-          </p>
-          <p className="mx-auto mt-1.5 max-w-md text-xs text-sky-100/85">No hace falta haber jugado la historia del templo: todos empiezan desde el primer escalón.</p>
-          <p className="mx-auto mt-1 max-w-md text-xs text-amber-100/90" data-testid="templo-tres-caminos">
-            Tres caminos: 🔥 sacerdote en el templo, 📯 profeta en la escuela de los profetas y 👑 siervo del rey en el palacio. Puedes tener un personaje en cada uno.
-          </p>
-        </header>
-        {personajes.length > 0 && !cambiar && !nuevoCamino && (
-          <section className="space-y-2 rounded-2xl border border-sky-200/30 bg-black/30 p-3" data-testid="templo-personajes">
-            <h3 className="text-sm font-bold">Tus personajes</h3>
-            <p className="text-[11px] text-white/75" data-testid="templo-una-persona">
-              Eres una sola persona con varios personajes: tu casa, tu gozo, tu alfolí, tus muebles, tu armario, tus estudios y tus logros son los mismos con cualquiera. Cada personaje tiene su camino, su mérito y su ropa puesta.
-            </p>
-            <div className="grid gap-1.5">
-              {personajes.map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  disabled={busy || x.activo}
-                  onClick={() => void elegir(x.id)}
-                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm ${x.activo ? "bg-amber-400/25 ring-1 ring-amber-300" : "bg-white/10 hover:bg-white/20"}`}
-                  data-testid={`personaje-${x.camino}`}
-                >
-                  <span className="text-xl"><Ico e={CAMINOS[x.camino].icono ?? ""} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{x.nombre}</span>
-                    <span className="block text-[11px] text-white/70">
-                      {CAMINOS[x.camino].nombre} · {nombreEscalonCamino(x.camino, x.escalon, escalonNombre(x.escalon))} · {fmt(x.merito)} de mérito
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] font-bold">{x.activo ? "Jugando" : "Elegir"}</span>
-                </button>
-              ))}
-            </div>
-            {libres.length > 0 && (
-              <div className="space-y-1.5 pt-1">
-                <p className="text-[11px] text-white/70">Puedes tener un personaje en cada camino. Nuevo personaje:</p>
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {libres.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => {
-                        setNuevoCamino(c);
-                        setNombre(NOMBRE_PROPIO);
-                      }}
-                      className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-left text-xs hover:bg-white/10"
-                      data-testid={`nuevo-${c}`}
-                    >
-                      <span className="block text-sm font-bold">
-                        <Ico e={CAMINOS[c].icono ?? ""} /> {CAMINOS[c].nombre}
-                      </span>
-                      <span className="block text-white/70">{CAMINOS[c].resumen}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-        {!p || cambiar || nuevoCamino ? (
-          <section className="space-y-2.5 rounded-2xl border border-sky-200/30 bg-black/30 p-4" data-testid="templo-personaje-nuevo">
-            <h3 className="font-bold">
-              {p && !nuevoCamino ? "Cambia el nombre de tu personaje" : nuevoCamino ? `Nuevo personaje: ${CAMINOS[nuevoCamino].nombre}` : "Tu sacerdote en línea"}
-            </h3>
-            {!p && !nuevoCamino && (
-              <div className="grid gap-1.5 sm:grid-cols-3" data-testid="elegir-camino">
-                {CAMINOS_LISTA.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => {
-                      setNuevoCamino(c === "sacerdocio" ? null : c);
-                      setNombre(NOMBRE_PROPIO);
-                    }}
-                    className={`rounded-xl border px-2.5 py-2 text-left text-[11px] ${caminoForm === c ? "border-amber-300 bg-amber-400/20" : "border-white/15 bg-white/5 hover:bg-white/10"}`}
-                    data-testid={`camino-${c}`}
-                  >
-                    <span className="block text-sm font-bold">
-                      <Ico e={CAMINOS[c].icono ?? ""} /> {CAMINOS[c].nombre}
-                    </span>
-                    <span className="block text-white/70">{CAMINOS[c].resumen}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <p className="text-xs text-white/70">
-              {caminoForm === "sacerdocio"
-                ? "Elige el nombre de un sacerdote fiel de la Biblia o usa el de tu cuenta. Así te verá la comunidad."
-                : caminoForm === "profecia"
-                  ? "Elige el nombre de un profeta o profetisa de la Biblia, o usa el de tu cuenta. Te recibirá Isaías en la escuela."
-                  : "Elige el nombre de un siervo fiel de un rey en la Biblia, o usa el de tu cuenta. Te recibirá Eliaquim en el palacio."}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              <NameChip label="Mi nombre" active={nombre === NOMBRE_PROPIO} onClick={() => setNombre(NOMBRE_PROPIO)} />
-              {listaNombres.map((n) => (
-                <NameChip key={n.nombre} label={n.nombre} title={n.ref} active={nombre === n.nombre} onClick={() => setNombre(n.nombre)} />
-              ))}
-              <NameChip label="✏️ Otro nombre" title="Escribe el nombre que prefieras" active={esLibre} onClick={() => !esLibre && setNombre("")} />
-            </div>
-            {esLibre && (
-              <div className="space-y-1" data-testid="nombre-libre">
-                <input
-                  type="text"
-                  value={nombre}
-                  maxLength={NOMBRE_LIBRE.max}
-                  autoFocus
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Escribe el nombre que prefieras"
-                  className="w-full rounded-xl border border-sky-200/40 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-sky-300"
-                  aria-label="Nombre del personaje"
-                  data-testid="input-nombre-libre"
-                />
-                <p className={`text-[11px] ${errorLibre && nombre.trim() ? "text-red-200" : "text-white/60"}`}>
-                  {errorLibre && nombre.trim() ? errorLibre : `De ${NOMBRE_LIBRE.min} a ${NOMBRE_LIBRE.max} letras. Así te verá la comunidad: que honre al Señor.`}
-                </p>
-              </div>
-            )}
-            {nombre !== NOMBRE_PROPIO && ref && (
-              <p className="text-[11px] text-sky-100/85">
-                {nombre}: {ref}
-              </p>
-            )}
-            {error && <p className="rounded-lg bg-red-500/20 px-2 py-1 text-xs text-red-100">{error}</p>}
-            <div className="flex gap-2">
-              {(p || nuevoCamino) && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setCambiar(false);
-                    setNuevoCamino(null);
-                  }}
-                >
-                  Cancelar
-                </Button>
-              )}
-              <Button className="flex-1 rounded-full bg-sky-300 font-bold text-sky-950 hover:bg-sky-200" disabled={busy || !!errorLibre} onClick={() => void guardar()} data-testid="button-personaje-guardar">
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}{" "}
-                {p && !nuevoCamino ? "Guardar" : caminoForm === "profecia" ? "Entrar a la escuela de los profetas" : caminoForm === "realeza" ? "Entrar al servicio del rey" : "Consagrarme como sacerdote"}
-              </Button>
-            </div>
-          </section>
-        ) : (
-          <section className="space-y-3 rounded-2xl border border-sky-200/30 bg-black/30 p-4" data-testid="templo-mi-sacerdote">
-            <div className="flex items-center gap-3">
-              <Portrait who={`rank${escalonRank(estado.mio?.escalon)}` as "rank0"} size={56} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-lg font-black">{p.nombre}</p>
-                <p className="text-xs text-sky-100">
-                  <Ico e={CAMINOS[p.camino].icono ?? ""} /> {nombreEscalonCamino(p.camino, estado.mio?.escalon, escalonNombre(estado.mio?.escalon))}
-                  {estado.mio?.cargo && t.dePrueba ? " (de prueba)" : ""} · {fmt(estado.mio?.merito || 0)} de mérito
-                </p>
-                <p className="text-[11px] text-sky-100/80" data-testid="templo-estudios-estado">
-                  <ScrollText className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" />
-                  Estudios aprobados: {p.estudios} · se estudia en la escuela de los profetas
-                </p>
-                <p className="text-[11px] text-sky-100/80" data-testid="templo-instruccion-estado">
-                  <GraduationCap className="-mt-0.5 mr-0.5 inline h-3.5 w-3.5" />
-                  {p.camino !== "sacerdocio"
-                    ? p.instruccion >= 3
-                      ? "Primeros pasos completos"
-                      : `Primeros pasos: ${p.instruccion} de 3 · ${CAMINOS[p.camino].guia.split(",")[0]} te espera`
-                    : p.instruccion >= 3
-                      ? "Instruido en el servicio del templo"
-                      : estado.requisito.conoceTemplo
-                        ? `Instrucción del sacerdote: ${p.instruccion} de 3 (opcional)`
-                        : `Instrucción del sacerdote: ${p.instruccion} de 3 · Azarías te espera en el templo`}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="shrink-0 text-[11px] text-white/70 underline underline-offset-2 hover:text-white"
-                onClick={() => {
-                  setNombre(p.propio ? NOMBRE_PROPIO : p.nombre);
-                  setCambiar(true);
-                }}
-              >
-                Cambiar nombre
-              </button>
-            </div>
-            <Button size="lg" className="w-full rounded-full bg-amber-500 text-lg font-bold text-amber-950 hover:bg-amber-400" disabled={starting} onClick={() => onCiudad(estado)} data-testid="button-en-linea-ciudad">
-              {starting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Play className="mr-2 h-5 w-5 fill-current" />} Entrar a Jerusalén
-            </Button>
-            <p className="text-center text-[11px] text-white/70">
-              <Home className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
-              {p.camino === "sacerdocio"
-              ? "Llegas a la puerta de tu casa. El templo está subiendo la escalinata (o en «Ir a…»)."
-              : `Llegas a la puerta de tu casa. Tu servicio está en ${CAMINOS[p.camino].lugar}.`}
-            </p>
-            {estado.enLinea > 0 && <p className="text-center text-xs text-amber-100"><Ico e="🔥" /> {estado.enLinea} sirviendo en el templo en línea ahora</p>}
-          </section>
-        )}
-        <section className="overflow-hidden rounded-2xl bg-[#fffaf0] text-stone-800 shadow-2xl dark:bg-[#1f1a12] dark:text-stone-100">
-          <div className="flex items-center gap-2 border-b border-amber-200/60 bg-gradient-to-r from-amber-100 to-amber-50 px-4 py-2.5 font-serif text-lg font-bold text-amber-900 dark:border-amber-900/50 dark:from-amber-950/60 dark:to-transparent dark:text-amber-200">
-            <Trophy className="h-5 w-5" /> Temporada sacerdotal {t.n}
-          </div>
-          <div className="p-3">
-            <TemporadaPanel estado={estado} onEstado={onEstado} />
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-/** La temporada: tu mérito, cómo va el día, la escalera del sacerdocio con quién tiene cada cargo y la tabla. */
-function TemporadaPanel({ estado, onEstado }: { estado: JerusalenEstado; onEstado?: (e: JerusalenEstado) => void }) {
-  const mio = estado.mio;
-  const prueba = estado.temporada.dePrueba ? " (de prueba)" : "";
-  const [busy, setBusy] = useState(false);
-  const quitar = async (id: number, nombre: string) => {
-    if (!window.confirm(`¿Quitar el cargo a ${nombre}? Pasará al siguiente de la lista.`)) return;
-    setBusy(true);
-    const r = await adminQuitarCargo(id);
-    setBusy(false);
-    if (r.ok && r.data) onEstado?.(r.data);
-  };
-  const revisar = async () => {
-    setBusy(true);
-    const r = await adminRevisar();
-    setBusy(false);
-    if (r.ok && r.data) onEstado?.(r.data);
-  };
-  const min = Math.floor((mio?.hoy.segundos || 0) / 60);
-  const f = mio?.hoy.factor ?? 1;
-  // cada camino tiene su escalera, sus cargos y su tabla: se ve el propio y se pueden mirar los otros
-  const camino: Camino = estado.personaje?.camino ?? "sacerdocio";
-  const [ver, setVer] = useState<Camino>(camino);
-  const quienes = (c: Camino) => (c === "profecia" ? "profetas" : c === "realeza" ? "siervos del rey" : "sacerdotes");
-  const nombreDe = (c: Camino, id: EscalonId) => nombreEscalonCamino(c, id, escalonNombre(id));
-  const titulo = (id: string) => estudioPorId(id)?.titulo ?? id;
-  const como = (c: Camino, id: EscalonId): string => {
-    if (id === "sacerdote") return c === "sacerdocio" ? ESCALONES[0].como : "Al empezar en este camino";
-    if (id === "turno") return `Con ${MERITO_TURNO} de mérito en la temporada`;
-    if (id === "jefe") return `Los 12 siguientes en mérito al cerrar la temporada · +${PREMIO_CARGO.jefe} de gozo`;
-    if (id === "principal") return `Los 3 siguientes en mérito que aprobaron «${titulo(ESTUDIOS_CARGO[c].medio)}» · +${PREMIO_CARGO.principal} de gozo`;
-    return `El de más mérito que ya fue ${nombreDe(c, "principal").toLowerCase()} y aprobó «${titulo(ESTUDIOS_CARGO[c].alto)}» · +${PREMIO_CARGO.sumo} de gozo`;
-  };
-  const escaleraVer = estado.escaleras?.[ver] ?? (ver === camino ? estado.escalera : []);
-  const tablaVer = estado.tablas?.[ver] ?? (ver === camino ? estado.tabla : []);
-  return (
-    <div className="space-y-3 text-sm" data-testid="templo-temporada-panel">
-      {mio ? (
-        <>
-          <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
-              <p className="text-lg font-black" data-testid="temporada-merito">{fmt(mio.merito)}</p>mérito
-            </div>
-            <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
-              <p className="text-lg font-black">{mio.puesto ? `${mio.puesto}.º` : "—"}</p>de los {quienes(camino)}
-            </div>
-            <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
-              <p className="text-sm font-black leading-tight">{nombreDe(camino, mio.escalon)}</p>
-              {mio.cargo ? `cargo${prueba}` : "escalón"}
-            </div>
-          </div>
-          <div className="rounded-xl border border-stone-200 p-2.5 text-xs dark:border-stone-700" data-testid="temporada-hoy">
-            <p>
-              <b>Hoy:</b> {min} min de servicio ·{" "}
-              <span className={f >= 1 ? "font-semibold text-emerald-700 dark:text-emerald-300" : f > 0 ? "font-semibold text-amber-700 dark:text-amber-300" : "font-semibold text-red-700 dark:text-red-300"}>
-                {f >= 1 ? "el mérito cuenta completo" : f > 0 ? "el mérito cuenta la mitad" : "tu turno de hoy terminó"}
-              </span>
-            </p>
-            <p className="mt-0.5 text-stone-500">
-              Preguntas difíciles: {mio.hoy.preguntas} de {mio.hoy.preguntasMax} · Constancia: {mio.hoy.constancia ? "cumplida ✓" : "10 minutos de servicio"} · {mio.aciertos} {mio.aciertos === 1 ? "acierto" : "aciertos"} en la temporada
-            </p>
-          </div>
-          {mio.diasSinServir !== null && (
-            <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-900 dark:bg-red-950/30 dark:text-red-200">
-              Llevas {mio.diasSinServir} días sin servir. Si llegas a 7, tu cargo pasa al siguiente de la lista.
-            </p>
-          )}
-          {mio.perdio && <p className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30">{mio.perdio}</p>}
-        </>
-      ) : (
-        <p className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30">Consagra a tu sacerdote para empezar a sumar mérito en esta temporada.</p>
-      )}
-
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Camino" data-testid="temporada-caminos">
-        {(["sacerdocio", "profecia", "realeza"] as Camino[]).map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={ver === c}
-            onClick={() => setVer(c)}
-            className={`rounded-full px-3 py-1 text-xs font-bold ${ver === c ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`}
-            data-testid={`temporada-camino-${c}`}
-          >
-            <Ico e={CAMINOS[c].icono ?? ""} /> {quienes(c).charAt(0).toUpperCase() + quienes(c).slice(1)}
-            {c === camino ? " (tú)" : ""}
-          </button>
-        ))}
-      </div>
-
-      <div>
-        <p className="mb-1 font-black">La escalera de los {quienes(ver)}</p>
-        <ol className="space-y-1.5">
-          {[...ESCALONES].reverse().map((e) => {
-            const fila = escaleraVer.find((x) => x.id === e.id);
-            const yo = ver === camino && mio?.escalon === e.id;
-            return (
-              <li key={e.id} className={`rounded-xl border p-2.5 ${yo ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : "border-stone-200 dark:border-stone-700"}`} data-testid={`escalon-${e.id}`}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-bold">
-                    {nombreDe(ver, e.id)}
-                    {e.cupo ? prueba : ""} {yo && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">(tú)</span>}
-                  </p>
-                  <span className="shrink-0 text-[11px] text-stone-500">{e.cupo ? `${fila?.titulares.length || 0} de ${e.cupo}` : "sin cupo"}</span>
-                </div>
-                {fila ? (
-                  fila.titulares.length ? (
-                    <ul className="mt-1 flex flex-wrap gap-1">
-                      {fila.titulares.map((h) => (
-                        <li key={h.personajeId} className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${h.isMe ? "bg-amber-200 font-bold text-amber-900" : "bg-stone-100 dark:bg-stone-800"}`}>
-                          {h.nombre}
-                          {h.persona && h.persona !== h.nombre && <span className="text-stone-500"> · {h.persona}</span>}
-                          {estado.esAdmin && (
-                            <button type="button" disabled={busy} onClick={() => void quitar(h.personajeId, h.nombre)} className="ml-0.5 font-bold text-red-600" title="Quitar el cargo (administración)">
-                              ✕
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-0.5 text-xs text-stone-500">Vacante: se reparte al cerrar la temporada. {como(ver, e.id)}.</p>
-                  )
-                ) : (
-                  <p className="mt-0.5 text-xs text-stone-500">{como(ver, e.id)}</p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      <div>
-        <p className="mb-1 font-black">Mérito de la temporada: los {quienes(ver)}</p>
-        {tablaVer.length ? (
-          <ol className="divide-y rounded-lg border dark:divide-stone-700 dark:border-stone-700" data-testid="temporada-tabla">
-            {tablaVer.map((r) => (
-              <li key={r.personajeId} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${r.isMe ? "bg-amber-50 font-semibold dark:bg-amber-950/30" : ""}`}>
-                <span className={`w-6 text-center font-black ${r.puesto === 1 ? "text-yellow-500" : r.puesto === 2 ? "text-slate-400" : r.puesto === 3 ? "text-amber-700" : "text-stone-400"}`}>{r.puesto}</span>
-                <span className="min-w-0 flex-1 truncate">
-                  {r.isMe ? `${r.nombre} (tú)` : <NombreConRegistro personajeId={r.personajeId} nombre={r.nombre} />}
-                  {r.persona && r.persona !== r.nombre && <span className="text-xs font-normal text-stone-500"> · {r.persona}</span>}
-                </span>
-                <span className="tabular-nums">{fmt(r.merito)}</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="py-2 text-center text-xs text-stone-500">Nadie ha sumado mérito todavía en esta temporada. ¡Sé el primero!</p>
-        )}
-      </div>
-
-      <details className="rounded-xl bg-stone-50 p-3 text-xs dark:bg-stone-900/40">
-        <summary className="cursor-pointer font-bold">Cómo se gana el mérito y los cargos</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-4">
-          <li>Deberes del templo: presentar las ofrendas, avivar el fuego, llenar las lámparas, poner los panes y el incienso, y guardar los diezmos.</li>
-          <li>Constancia: 10 minutos de servicio en el día suman 60.</li>
-          <li>Preguntas difíciles de Azarías: 30 por acierto, 20 segundos para responder, {PREGUNTAS_DIA} por día y sin repetirse en la temporada.</li>
-          <li>La primera hora de cada día cuenta completa; las dos siguientes, la mitad; después tu turno del día termina. Así quien tiene poco tiempo también puede llegar arriba.</li>
-          <li>Con {MERITO_TURNO} de mérito eres sacerdote de turno. Al cerrar la temporada se reparten los cargos: 1 sumo sacerdote, 3 principales y 12 jefes de turno, entre quienes sirvieron en los últimos 7 días y juntaron al menos {MERITO_MIN_CARGO} de mérito.</li>
-          <li>Para ser principal sacerdote hay que aprobar el estudio «El sacerdocio de Aarón». Para ser sumo sacerdote, haber sido principal en una temporada anterior y aprobar «El Día de la Expiación». Los estudios aprobados son para siempre.</li>
-          <li>Todos empiezan como sacerdotes nuevos, hayan jugado o no la historia del templo.</li>
-          <li>
-            Cada camino compite con los suyos y tiene sus cargos: los profetas (Anciano de la escuela, Profeta del rey y Varón de Dios) suman mérito memorizando, discerniendo, orando y llevando
-            mensajes; los siervos del rey (Oficial, Consejero y Canciller del rey) atendiendo audiencias, repartiendo pan y copiando la ley.
-          </li>
-          <li>
-            Al empezar cada temporada, los cargos reciben gozo: {PREMIO_CARGO.sumo} el de más arriba, {PREMIO_CARGO.principal} los tres siguientes y {PREMIO_CARGO.jefe} los doce. Tu mérito de
-            todas las temporadas también da honra a tu casa, y la casa crece con la honra.
-          </li>
-          <li>Quien tiene un cargo y pasa 7 días sin servir lo pierde, y el cargo pasa al siguiente de la lista.</li>
-          <li>Mientras no se abran el palacio del rey y la escuela de los profetas, los cargos son de prueba.</li>
-        </ul>
-      </details>
-      {estado.esAdmin && (
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => void revisar()} data-testid="button-temporada-revisar">
-          Revisar la temporada ahora (administración)
-        </Button>
-      )}
-    </div>
   );
 }
 
@@ -3482,11 +2997,8 @@ function TemporadaView() {
   }, []);
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Trophy className="h-5 w-5" /> Temporada {estado ? estado.temporada.n : ""} de Jerusalén en línea
-        </span>
-      }
+      arte="temporada"
+      title={<>Temporada {estado ? estado.temporada.n : ""} de Jerusalén en línea</>}
       onClose={() => gameStore.close()}
       wide
       testid="templo-temporada"
@@ -3495,10 +3007,10 @@ function TemporadaView() {
         <button
           type="button"
           onClick={() => (gameStore.close(), gameStore.push({ kind: "capitulos" }))}
-          className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-100 to-yellow-50 p-3 text-left shadow-sm transition hover:border-amber-500 dark:border-amber-800 dark:from-amber-950/50 dark:to-stone-900"
+          className="tpl-carta tpl-oro tpl-toca mb-3 flex w-full items-center gap-3 p-3 text-left transition"
           data-testid="temporada-historia"
         >
-          <BookOpen className="h-7 w-7 shrink-0 text-amber-700 dark:text-amber-300" />
+          <Ico e="📖" />
           <span className="min-w-0">
             <span className="block font-serif text-base font-black">La historia de esta temporada</span>
             <span className="block text-xs text-stone-600 dark:text-stone-300">Un capítulo cada semana, una meta de toda la ciudad y una fiesta al final.</span>
@@ -3561,14 +3073,7 @@ function DificilView({ q }: { q: JerusalenPregunta }) {
   };
   const tarde = picked === "";
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Portrait who="azarias" size={28} /> Pregunta difícil de Azarías
-        </span>
-      }
-      testid="templo-dificil"
-    >
+    <Card arte="p-azarias" baja title="Pregunta difícil de Azarías" testid="templo-dificil">
       <div className="space-y-3 p-4">
         {!res && !fallo && (
           <div className="flex items-center gap-2">
@@ -3591,20 +3096,20 @@ function DificilView({ q }: { q: JerusalenPregunta }) {
                 type="button"
                 disabled={picked !== null}
                 onClick={() => void send(o)}
-                className={`w-full rounded-xl border-2 px-3 py-2.5 text-left text-[15px] font-semibold transition ${
+                className={`tpl-opcion ${
                   state === "right"
-                    ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    ? "tpl-bien text-emerald-900 dark:text-emerald-200"
                     : state === "wrong"
-                      ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-200"
+                      ? "tpl-mal text-red-900 dark:text-red-200"
                       : state === "picked"
-                        ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
+                        ? "tpl-oro"
                         : state === "dim"
-                          ? "border-stone-200 opacity-50 dark:border-stone-700"
-                          : "border-amber-200 bg-white hover:border-amber-400 hover:bg-amber-50 dark:border-amber-900 dark:bg-transparent dark:hover:bg-amber-950/30"
+                          ? "opacity-50"
+                          : "tpl-toca"
                 }`}
                 data-testid={`templo-dificil-opcion-${i}`}
               >
-                <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">{"ABCD"[i]}</span>
+                <span className="tpl-letra">{"ABCD"[i]}</span>
                 {o}
               </button>
             );
@@ -3654,19 +3159,8 @@ function FiestaView({ id }: { id: FiestaId }) {
   const f = FIESTA[id];
   if (!f) return null;
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <span aria-hidden="true"><Ico e={f.icono ?? ""} /></span> {f.nombre}
-        </span>
-      }
-      testid="templo-fiesta"
-    >
+    <Card arte={`f-${f.id}`} sobre={fechaDeFiesta(f)} title={f.nombre} testid="templo-fiesta">
       <div className="space-y-3 p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-          <CalendarDays className="-mt-0.5 mr-1 inline h-3.5 w-3.5" />
-          {fechaDeFiesta(f)}
-        </p>
         <p className="text-[15px] leading-relaxed">{f.efecto}</p>
         <VerseBox text={f.ley.text} refName={f.ley.ref} />
         <div className="rounded-xl bg-sky-50 p-3 dark:bg-sky-950/30">
@@ -3730,14 +3224,7 @@ function JuicioView({ casoId }: { casoId: string }) {
   ] as const;
   const indice = paso === "fin" ? 3 : pasos.findIndex(([p]) => p === paso);
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Scale className="h-5 w-5" /> {c.titulo}
-        </span>
-      }
-      testid="templo-juicio"
-    >
+    <Card arte="juicio" title={c.titulo} testid="templo-juicio">
       <div className="space-y-3 p-4">
         <div className="flex gap-1 text-[11px] font-bold">
           {pasos.map(([p, label], i) => (
@@ -3752,7 +3239,7 @@ function JuicioView({ casoId }: { casoId: string }) {
             <p className="text-xs text-stone-500">Llegó un caso difícil a los sacerdotes (Deuteronomio 17:8-9). Escucha primero a las partes.</p>
             <ul className="space-y-2">
               {c.partes.map((p) => (
-                <li key={p.quien} className="rounded-xl border border-amber-200 bg-white p-3 dark:border-amber-900 dark:bg-transparent">
+                <li key={p.quien} className="tpl-carta p-3">
                   <p className="text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">{p.quien}</p>
                   <p className="mt-0.5 font-serif text-[15px] leading-relaxed">—{p.dice}</p>
                 </li>
@@ -3760,7 +3247,7 @@ function JuicioView({ casoId }: { casoId: string }) {
             </ul>
             <VerseBox text={ESCUCHAR.text} refName={ESCUCHAR.ref} />
             <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" onClick={() => setPaso("inquirir")} data-testid="button-juicio-inquirir">
-              <Search className="mr-1 h-4 w-4" /> Inquirir bien
+              <Ico e="🔍" className="mr-1" /> Inquirir bien
             </Button>
           </>
         )}
@@ -3779,11 +3266,11 @@ function JuicioView({ casoId }: { casoId: string }) {
                       type="button"
                       disabled={abierta || abiertas.length >= 2}
                       onClick={() => abrir(i)}
-                      className={`w-full rounded-xl border-2 px-3 py-2 text-left text-sm transition ${abierta ? "border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/30" : abiertas.length >= 2 ? "border-stone-200 opacity-50 dark:border-stone-700" : "border-amber-200 bg-white hover:border-amber-400 hover:bg-amber-50 dark:border-amber-900 dark:bg-transparent"}`}
+                      className={`tpl-carta w-full px-3 py-2 text-left text-sm transition ${abierta ? "tpl-azul" : abiertas.length >= 2 ? "opacity-50" : "tpl-toca"}`}
                       data-testid={`juicio-pista-${i}`}
                     >
                       <span className="flex items-center gap-2 font-bold">
-                        <Search className="h-4 w-4 shrink-0" /> {p.nombre}
+                        <Ico e="🔍" /> {p.nombre}
                       </span>
                       {abierta && <span className="mt-1 block text-[13px] leading-snug text-stone-700 dark:text-stone-200">{p.revela}</span>}
                     </button>
@@ -3793,25 +3280,25 @@ function JuicioView({ casoId }: { casoId: string }) {
             </ul>
             <VerseBox text={INQUIRIR.text} refName={INQUIRIR.ref} />
             <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={!abiertas.length} onClick={() => setPaso("sentencia")} data-testid="button-juicio-sentencia">
-              <Scale className="mr-1 h-4 w-4" /> {abiertas.length ? "Dictar sentencia" : "Examina al menos una cosa"}
+              <Ico e="⚖️" className="mr-1" /> {abiertas.length ? "Dictar sentencia" : "Examina al menos una cosa"}
             </Button>
           </>
         )}
 
         {paso === "sentencia" && (
           <>
-            <p className="text-sm font-semibold">¿Qué dictas?</p>
+            <p className="font-serif text-lg font-bold">¿Qué dictas?</p>
             <div className="space-y-2">
               {orden.map((k, pos) => (
                 <button
                   key={k}
                   type="button"
                   onClick={() => dictar(k)}
-                  className="w-full rounded-xl border-2 border-amber-200 bg-white px-3 py-2.5 text-left text-[15px] font-semibold transition hover:border-amber-400 hover:bg-amber-50 dark:border-amber-900 dark:bg-transparent dark:hover:bg-amber-950/30"
+                  className="tpl-opcion tpl-toca"
                   data-testid={`juicio-opcion-${pos}`}
                 >
-                  <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-100 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">{"ABC"[pos]}</span>
-                  {c.opciones[k].texto}
+                  <span className="tpl-letra">{"ABC"[pos]}</span>
+                  <span className="min-w-0">{c.opciones[k].texto}</span>
                 </button>
               ))}
             </div>
@@ -3823,7 +3310,7 @@ function JuicioView({ casoId }: { casoId: string }) {
             {res.justa ? (
               <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/30">
                 <p className="flex items-center gap-2 font-black text-emerald-800 dark:text-emerald-200">
-                  <Scale className="h-5 w-5" /> Juicio justo · +{fmt(res.gozo)} de gozo
+                  <Ico e="⚖️" /> Juicio justo · +{fmt(res.gozo)} de gozo
                 </p>
                 {res.clave && <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Inquiriste bien: encontraste lo que mostraba la verdad (+50 %).</p>}
                 <p className="mt-2 text-sm">{c.opciones[eleccion].despues}</p>
@@ -3838,7 +3325,7 @@ function JuicioView({ casoId }: { casoId: string }) {
                   </div>
                 </div>
                 <p className="mt-3 rounded-lg bg-white/70 p-2 text-sm font-semibold text-slate-700 dark:bg-black/20 dark:text-slate-200">
-                  😔 El pueblo quedó triste: el gozo baja hasta que vuelva la alegría, y la tristeza pasa con las mañanas.
+                  <Ico e="😔" /> El pueblo quedó triste: el gozo baja hasta que vuelva la alegría, y la tristeza pasa con las mañanas.
                 </p>
                 {justa && (
                   <p className="mt-2 text-sm">
@@ -3881,7 +3368,7 @@ function FiestasTab() {
           hoy · año {hoy.anio} · día {s.day} de servicio
         </div>
         <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
-          <p className="text-base font-black">{prox ? `${prox.fiesta.icono} ${prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}` : "—"}</p>
+          <p className="text-base font-black">{prox ? <><Ico e={prox.fiesta.icono} /> {prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}</> : "—"}</p>
           {prox ? `próxima: ${prox.fiesta.nombre}` : "próxima fiesta"}
         </div>
       </div>
@@ -3893,7 +3380,7 @@ function FiestasTab() {
           const ahora = hoy.fiestas.some((x) => x.fiesta.id === f.id);
           const vivida = !!s.story[`fiesta:${f.id}`];
           return (
-            <li key={f.id} className={`rounded-xl border p-2.5 ${ahora ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : "border-stone-200 dark:border-stone-700"}`}>
+            <li key={f.id} className={`tpl-carta p-2.5 ${ahora ? "tpl-oro" : ""}`}>
               <div className="flex items-baseline justify-between gap-2">
                 <p className="font-bold">
                   <span aria-hidden="true"><Ico e={f.icono ?? ""} /></span> {f.nombre} {ahora && <span className="text-xs text-amber-700 dark:text-amber-300">(hoy)</span>}

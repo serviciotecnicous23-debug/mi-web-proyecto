@@ -17,6 +17,7 @@ import { SUELO } from "./plano";
 import {
   CANTERA, CARRERA, MURO, PATIO, PATIO_MESA, PATIO_PUERTA, PATIO_PUERTA_ANCHO, TRAMO, TRIBUS_EQUIPOS, type CarreraVista, type MuroVista,
 } from "@shared/juegos-grupo";
+import { htmlConIcono } from "../iconos";
 
 const Y = SUELO;
 const ALTO_MURO = 1.25;
@@ -258,7 +259,7 @@ export class EscenaJuegos {
     if (sig) {
       this.haz.position.set(sig.x, Y + 17, sig.z);
       this.etiquetaPos.set(sig.x, Y + 3.2, sig.z);
-      this.etiqueta.innerHTML = `🏃 ${v?.juego === "carrera" && v.saltoMio ? "Vuelve aquí" : `${(v as CarreraVista).miSiguiente + 1}`} · ${sig.nombre}<small>${v?.juego === "carrera" && v.fase === "preparar" ? "Espera la salida" : "¡Corre hasta la luz!"}</small>`;
+      this.etiqueta.innerHTML = htmlConIcono(`🏃 ${v?.juego === "carrera" && v.saltoMio ? "Vuelve aquí" : `${(v as CarreraVista).miSiguiente + 1}`} · ${sig.nombre}<small>${v?.juego === "carrera" && v.fase === "preparar" ? "Espera la salida" : "¡Corre hasta la luz!"}</small>`);
     }
     this.haz.visible = !!sig;
     if (!sig) this.etiqueta.style.display = "none";

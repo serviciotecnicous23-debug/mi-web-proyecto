@@ -300,7 +300,7 @@ export function useAvisoCorto(ms = 2600): [string | null, (m: string | null) => 
 export function AvisoMesa({ texto }: { texto: string | null }) {
   if (!texto) return null;
   return (
-    <p className="mesa-pop rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-center text-[13px] font-semibold text-amber-900 shadow dark:bg-amber-950/60 dark:text-amber-100" role="status" data-testid="mesa-aviso">
+    <p className="mesa-pop rounded-xl bg-amber-50 px-3 py-1.5 text-center text-[13px] font-semibold text-amber-900 shadow dark:bg-amber-950/60 dark:text-amber-100" role="status" data-testid="mesa-aviso">
       {texto}
     </p>
   );
