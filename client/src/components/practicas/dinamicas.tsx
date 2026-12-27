@@ -1,8 +1,8 @@
 // Las dinámicas del catálogo de Luis (26-nov): el mismo contenido de la lección, jugado como anagrama, sopa de letras,
-// crucigrama, «Arma la frase», «Adivina la palabra», memoria, «¡Atrápalas!», «Globos» y (4-dic) «Laberinto» y «Carrera
-// de asociaciones». Todo se hace con un dedo y está pensado primero para el teléfono (375 de ancho). Adivina la palabra,
-// la memoria, el laberinto y la carrera envían solas con `alEnviar`; las demás avisan su respuesta con `alCambiar` (null
-// mientras está incompleta) y piden «Comprobar». Lo que comparten está en partes.tsx y sus estilos, en practicas.css.
+// crucigrama, «Arma la frase», «Adivina la palabra», «¡Atrápalas!» y (4-dic) «Laberinto» y «Carrera de asociaciones».
+// Todo se hace con un dedo y está pensado primero para el teléfono (375 de ancho). Adivina la palabra, el laberinto y la
+// carrera envían solas con `alEnviar`; las demás avisan su respuesta con `alCambiar` (null mientras está incompleta) y
+// piden «Comprobar». Lo que comparten está en partes.tsx y sus estilos, en practicas.css.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, DoorOpen, Droplet, Flag, Flame, Footprints, Lock, RotateCcw, Timer, Undo2 } from "lucide-react";
@@ -30,6 +30,7 @@ export function Anagrama({ vista, correccion, bloqueado, alCambiar }: PropsPieza
     <div data-testid="pieza-anagrama">
       <Avance paso={vista.paso} pasos={vista.pasos}>{`Palabra ${vista.paso + 1} de ${vista.pasos}`}</Avance>
       <Frase
+        chica
         partes={vista.partes}
         hueco={(h) =>
           h < vista.hueco ? (
@@ -80,7 +81,7 @@ export function Anagrama({ vista, correccion, bloqueado, alCambiar }: PropsPieza
               </motion.button>
             ))}
           </div>
-          <div className="mt-3 flex justify-center min-h-11">
+          <div className="fj-reserva mt-3 flex justify-center min-h-11">
             {puestas.length > 0 && (
               <button type="button" onClick={() => setPuestas([])} className="inline-flex items-center gap-1.5 px-3 text-[14px] font-bold text-ac-pri-texto" data-testid="anagrama-otra-vez" data-fijo>
                 <RotateCcw className="w-4 h-4" aria-hidden /> Empezar de nuevo
@@ -695,128 +696,7 @@ export function ArmaLaFrase({ vista, correccion, bloqueado, alCambiar }: PropsPi
   );
 }
 
-// ---------------------------------------------------------------- memoria
-
-/** El tamaño de letra de las cartas: algo menor si alguna frase es larga (que el tablero no crezca de más en el teléfono). */
-const letraDeCartas = (cartas: string[]) => (Math.max(0, ...cartas.map((t) => t.length)) > 60 ? "!text-[14px] !leading-[19px]" : "");
-
-/**
- * «Memoria»: las cartas boca abajo; se destapan de a dos y, si van juntas, quedan a la vista.
- * Todas las cartas miden lo que pide la frase más larga (ninguna se sale de su carta y el tamaño no delata nada), y el
- * volteo es plano (sin caras 3D, que algunos teléfonos no tapan bien). Mientras se ven dos que no van juntas, tocar otra
- * carta las tapa enseguida y destapa la que se tocó.
- */
-export function Memoria({ vista, correccion, bloqueado, alEnviar, alSeguir }: PropsPieza<VistaDe<"memoria">>) {
-  const quieto = useReducedMotion();
-  const [abiertas, setAbiertas] = useState<number[]>([]);
-  // (lo destapado va también en una referencia: dos toques muy seguidos no se pisan)
-  const destapadas = useRef<number[]>([]);
-  // (la carta que se tocó mientras se veían dos que no van juntas: se destapa al taparse las otras)
-  const pendiente = useRef<number | null>(null);
-  // al llegar el paso nuevo (otra pareja o un error), las dos que se destaparon quedan a la vista o se tapan
-  const clave = `${vista.descubiertas.join(",")}|${vista.fallos}`;
-  useEffect(() => {
-    const p = pendiente.current;
-    pendiente.current = null;
-    const a = p != null && !vista.descubiertas.includes(p) ? [p] : [];
-    destapadas.current = a;
-    setAbiertas(a);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave]);
-  const c = correccion?.formato === "memoria" ? (correccion as { cartas: number[]; par: boolean }) : null;
-  const letra = letraDeCartas(vista.cartas);
-  const tocar = (i: number) => {
-    if (bloqueado) {
-      if (c && !c.par && alSeguir) {
-        pendiente.current = c.cartas.includes(i) || vista.descubiertas.includes(i) ? null : i;
-        alSeguir();
-      }
-      return;
-    }
-    const antes = destapadas.current;
-    if (antes.length >= 2 || antes.includes(i) || vista.descubiertas.includes(i)) return;
-    const a = [...antes, i];
-    destapadas.current = a;
-    setAbiertas(a);
-    if (a.length === 2) alEnviar({ pieza: "relaciona", cartas: a });
-  };
-  const voltear = quieto ? {} : { initial: { scaleX: 0 }, animate: { scaleX: 1 }, exit: { scaleX: 0 }, transition: { duration: 0.14, ease: "easeOut" as const } };
-  return (
-    <div data-testid="pieza-memoria">
-      <Avance paso={vista.paso + (c?.par ? 1 : 0)} pasos={vista.pasos}>{`Parejas encontradas: ${vista.paso + (c?.par ? 1 : 0)} de ${vista.pasos}`}</Avance>
-      <div className="grid grid-cols-2 gap-2.5">
-        {vista.cartas.map((texto, i) => {
-          const hallada = vista.descubiertas.includes(i);
-          const abierta = hallada || abiertas.includes(i);
-          const enJuego = !!c && c.cartas.includes(i);
-          const estado = enJuego ? (c!.par ? "bien" : "mal") : hallada ? "bien" : undefined;
-          return (
-            <motion.button
-              key={i}
-              type="button"
-              onClick={() => tocar(i)}
-              aria-label={abierta ? (hallada ? `${texto} (pareja encontrada)` : texto) : `Carta ${i + 1}, tapada`}
-              aria-pressed={abierta}
-              className="relative grid min-h-[88px] rounded-[18px] text-left"
-              animate={quieto ? undefined : { x: enJuego && !c!.par ? [0, -6, 6, -4, 4, 0] : 0 }}
-              transition={{ x: { duration: 0.4 } }}
-              data-testid={`carta-${i}`}
-            >
-              {/* (el alto de todas: las frases de todas las cartas, invisibles, una encima de otra) */}
-              <span aria-hidden className="invisible grid col-start-1 row-start-1">
-                {vista.cartas.map((t, k) => (
-                  <span key={k} className={`fj-cara !static col-start-1 row-start-1 ${letra}`}>
-                    {t}
-                  </span>
-                ))}
-              </span>
-              <AnimatePresence initial={false} mode="wait">
-                {abierta ? (
-                  <motion.span
-                    key="cara"
-                    {...voltear}
-                    className={`fj-cara ${letra}`}
-                    data-estado={estado}
-                    data-testid={`cara-${i}`}
-                  >
-                    {texto}
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="dorso"
-                    {...voltear}
-                    className="fj-dorso"
-                    aria-hidden
-                  >
-                    <Flame className="w-8 h-8" fill="currentColor" fillOpacity={0.35} />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-              {/* (la marca de las encontradas va en la esquina: no le quita lugar a la frase) */}
-              {hallada && (
-                <span className="fj-esquina !left-auto -right-1.5" aria-hidden>
-                  <Marca ok />
-                </span>
-              )}
-            </motion.button>
-          );
-        })}
-      </div>
-      {c && !c.par && (
-        <p className="mt-3.5 text-center text-[15px] leading-[21px] font-bold text-ac-mal-t" role="status">
-          No van juntas. Recuerda dónde está cada una{alSeguir ? " (toca otra carta para seguir)" : ""}.
-        </p>
-      )}
-      {c && c.par && vista.paso < vista.pasos && (
-        <p className="mt-3.5 text-center text-[15px] leading-[21px] font-bold text-ac-bien-t" role="status" data-fijo>
-          ¡Pareja!
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- la cesta: ¡atrápalas! (y globos, de antes)
+// ---------------------------------------------------------------- la cesta: ¡atrápalas!
 
 /** Lo que se dice de cada frase al corregir (`dentro`: la puso en la cesta). */
 type NotasCesta = { dentroMal: string; fueraMal: string; fueraBien: string };
@@ -826,13 +706,12 @@ type NotasCesta = { dentroMal: string; fueraMal: string; fueraBien: string };
  * no era, se toca en la cesta y vuelve a la lista. (Antes pasaban de a una y había que alcanzarlas: contaba más la
  * rapidez que saber la lección, y por eso casi todos usaban la lista de «sin prisa».)
  */
-function Cesta({ rotulo, nombre, frases, correccion, explicas, notas, bloqueado, prueba, alCambiar }: {
+function Cesta({ rotulo, nombre, frases, correccion, notas, bloqueado, prueba, alCambiar }: {
   rotulo: string;
   nombre: string;
   frases: string[];
   /** Las que iban y las que se pusieron, después de comprobar. */
   correccion: { van: boolean[]; puestas: number[] } | null;
-  explicas?: string[];
   notas: NotasCesta;
   bloqueado: boolean;
   prueba: string;
@@ -891,7 +770,6 @@ function Cesta({ rotulo, nombre, frases, correccion, explicas, notas, bloqueado,
                 <span>
                   {frases[d]}
                   {ok === false && <small data-fijo>{notas.dentroMal}</small>}
-                  {c && explicas?.[d] && <small className="!font-medium">{explicas[d]}</small>}
                 </span>
                 {ok == null ? <Undo2 className="w-4 h-4 mt-[2px] shrink-0 opacity-50" aria-hidden /> : <Marca ok={ok} />}
               </motion.button>
@@ -925,7 +803,6 @@ function Cesta({ rotulo, nombre, frases, correccion, explicas, notas, bloqueado,
                     {ok ? notas.fueraBien : notas.fueraMal}
                   </span>
                 )}
-                {c && explicas?.[d] && <span className="block mt-0.5 text-[13px] leading-[18px] font-medium">{explicas[d]}</span>}
               </span>
               {ok != null && <Marca ok={ok} />}
             </motion.button>
@@ -950,26 +827,6 @@ export function Atrapalas({ vista, correccion, bloqueado, alCambiar }: PropsPiez
         bloqueado={bloqueado}
         prueba="atrapa"
         alCambiar={(dentro) => alCambiar(dentro.length ? { pieza: "clasifica", atrapadas: dentro } : null)}
-      />
-    </div>
-  );
-}
-
-/** «Globos» (retirada el 6-dic; queda para terminar los intentos de antes): las que dicen la verdad, a la cesta. */
-export function Globos({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaDe<"globos">>) {
-  const c = correccion?.formato === "globos" ? (correccion as { verdaderas: boolean[]; reventadas: number[]; explicas: string[] }) : null;
-  return (
-    <div data-testid="pieza-globos">
-      <Cesta
-        rotulo="Atrapa solo las que dicen la verdad"
-        nombre=""
-        frases={vista.frases}
-        correccion={c && { van: c.verdaderas, puestas: c.reventadas }}
-        explicas={c?.explicas}
-        notas={{ dentroMal: "Es un error.", fueraMal: "Es verdad.", fueraBien: "Es un error." }}
-        bloqueado={bloqueado}
-        prueba="globo"
-        alCambiar={(dentro) => alCambiar(dentro.length ? { pieza: "verdad", reventadas: dentro } : null)}
       />
     </div>
   );

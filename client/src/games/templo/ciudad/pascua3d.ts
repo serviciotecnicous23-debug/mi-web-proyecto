@@ -15,10 +15,11 @@
  * la ciudad. Nada con forma de cruz.
  */
 import * as THREE from "three";
-import { C, GeoBuilder, matteMat } from "../three/builder";
+import { C, GeoBuilder, matteMat, type Tf } from "../three/builder";
 import { Crowd, Figure, leviteColors, newRig, randomVisitor, type CrowdColors, type CrowdHandle, type CrowdVariant, type Rig } from "../three/characters";
 import type { Overlay } from "../three/overlay";
 import { alturaSuelo, liberar, meshes } from "./escenario";
+import { bloque, brocal, cesta, piedraSuelta, poner, vasija } from "./piezas";
 import * as P from "./plano";
 import { construirFiesta, genteDeFiesta, mulberry32, vary, type EscenaDeHistoria, type TomaDeCine } from "./capitulos3d";
 import { PASCUA_EZEQUIAS, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
@@ -127,18 +128,21 @@ function caminoPeregrino(i: number): Camino {
 }
 
 // ---------------------------------------------------------------- las piezas
+/** Las piedras sucias de lo que se saca del templo. */
+const ESCOMBRO = ["#9d917f", "#87765f", "#ab9f8a", "#746654"];
 /** Un montón de lo inmundo: piedras sucias, tablas rotas, ceniza y cacharros quebrados (como los escombros del templo). */
 function monton(b: GeoBuilder, rnd: () => number, cx: number, y: number, cz: number, ancho: number, piezas: number) {
   for (let i = 0; i < piezas; i++) {
     const s = 0.18 + rnd() * 0.36;
-    b.box(s * (0.8 + rnd() * 0.8), s * (0.4 + rnd() * 0.4), s * (0.8 + rnd() * 0.6), vary(rnd, ["#8f8576", "#7a6a55", "#a39783", "#5e5246"][i % 4], 0.08), {
+    bloque(b, s * (0.8 + rnd() * 0.8), s * (0.4 + rnd() * 0.4), s * (0.8 + rnd() * 0.6), piedraSuelta(ESCOMBRO[i % 4], rnd(), rnd(), 1.2), {
       x: cx + (rnd() - 0.5) * ancho, y: y + s * 0.22, z: cz + (rnd() - 0.5) * ancho, rx: (rnd() - 0.5) * 0.8, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.8,
-    });
+    }, 0.035);
   }
-  for (let i = 0; i < Math.ceil(piezas / 4); i++) b.box(0.7 + rnd() * 0.7, 0.05, 0.16, vary(rnd, C.cedroOsc, 0.1), { x: cx + (rnd() - 0.5) * ancho, y: y + 0.05, z: cz + (rnd() - 0.5) * ancho, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.3 });
+  for (let i = 0; i < Math.ceil(piezas / 4); i++) b.con("viga").box(0.7 + rnd() * 0.7, 0.05, 0.16, vary(rnd, "#7a5a3d", 0.1), { x: cx + (rnd() - 0.5) * ancho, y: y + 0.05, z: cz + (rnd() - 0.5) * ancho, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.3 });
+  b.con(null);
   // cacharros quebrados
-  for (let i = 0; i < Math.ceil(piezas / 5); i++) b.cyl(0.12, 0.16, 0.14, vary(rnd, "#a0603a", 0.08), { x: cx + (rnd() - 0.5) * ancho, y: y + 0.06, z: cz + (rnd() - 0.5) * ancho, rx: 1.2 + rnd(), rz: rnd() }, 7);
-  b.cyl(ancho * 0.55, ancho * 0.62, 0.03, vary(rnd, C.ceniza, 0.1), { x: cx, y: y + 0.015, z: cz }, 12);
+  for (let i = 0; i < Math.ceil(piezas / 5); i++) vasija(b, "olla", { x: cx + (rnd() - 0.5) * ancho, y: y + 0.12, z: cz + (rnd() - 0.5) * ancho, rx: 1.2 + rnd(), rz: rnd() }, { suerte: rnd(), franja: null });
+  b.con("tierra").cyl(ancho * 0.55, ancho * 0.62, 0.03, vary(rnd, "#8d857b", 0.08), { x: cx, y: y + 0.015, z: cz }, 14).con(null);
 }
 
 function construirMontones(quedan: number): THREE.Group {
@@ -159,21 +163,21 @@ function construirCedron(k: number, altares: number): THREE.Group {
   const y = alturaSuelo(cx, cz);
   const r = 1.6 + 2.4 * k;
   // el montón de tierra (media esfera aplastada) y, sobre él, lo que sacaron del templo
-  b.add(new THREE.IcosahedronGeometry(r, 1), vary(rnd, "#9a8a74", 0.05), { x: cx, y: y + r * 0.12, z: cz, sy: 0.45 });
+  b.con("tierra").add(new THREE.IcosahedronGeometry(r, 3), vary(rnd, "#a08c70", 0.05), { x: cx, y: y + r * 0.12, z: cz, sy: 0.45 }).con(null);
   const encima = (d: number) => y + r * 0.12 + r * 0.45 * Math.sqrt(Math.max(0, 1 - (d / r) ** 2));
   const piezas = Math.round(14 + 30 * k);
   for (let i = 0; i < piezas; i++) {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r * 0.85;
     const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, sy = encima(d);
     const s = 0.2 + rnd() * 0.4;
-    if (i % 6 === 5) b.box(0.8 + rnd() * 0.6, 0.06, 0.16, vary(rnd, C.cedroOsc, 0.1), { x, y: sy + 0.04, z, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.3 });
-    else if (i % 6 === 4) b.cyl(0.13, 0.17, 0.15, vary(rnd, "#a0603a", 0.08), { x, y: sy + 0.06, z, rx: 1.2 + rnd(), rz: rnd() }, 7);
-    else b.box(s * (0.8 + rnd() * 0.8), s * (0.4 + rnd() * 0.4), s * (0.8 + rnd() * 0.6), vary(rnd, ["#8f8576", "#7a6a55", "#a39783", "#5e5246"][i % 4], 0.08), { x, y: sy + s * 0.15, z, rx: (rnd() - 0.5) * 0.8, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.8 });
+    if (i % 6 === 5) b.con("viga").box(0.8 + rnd() * 0.6, 0.06, 0.16, vary(rnd, "#7a5a3d", 0.1), { x, y: sy + 0.04, z, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.3 }).con(null);
+    else if (i % 6 === 4) vasija(b, "olla", { x, y: sy + 0.12, z, rx: 1.2 + rnd(), rz: rnd() }, { suerte: rnd(), franja: null });
+    else bloque(b, s * (0.8 + rnd() * 0.8), s * (0.4 + rnd() * 0.4), s * (0.8 + rnd() * 0.6), piedraSuelta(ESCOMBRO[i % 4], rnd(), rnd(), 1.2), { x, y: sy + s * 0.15, z, rx: (rnd() - 0.5) * 0.8, ry: rnd() * Math.PI, rz: (rnd() - 0.5) * 0.8 }, 0.035);
   }
   // los altares quebrados que echaron al torrente (2 Crónicas 30:14)
   for (let i = 0; i < altares; i++) {
     const a = (i / Math.max(1, altares)) * Math.PI * 2 + 0.4;
-    b.box(0.7, 0.45, 0.6, vary(rnd, "#6b645a", 0.06), { x: cx + Math.cos(a) * r * 0.78, y: encima(r * 0.78) + 0.18, z: cz + Math.sin(a) * r * 0.78, rx: (rnd() - 0.5) * 0.9, ry: rnd() * 3, rz: 0.6 + rnd() * 0.5 });
+    bloque(b, 0.7, 0.45, 0.6, vary(rnd, "#857b6d", 0.06), { x: cx + Math.cos(a) * r * 0.78, y: encima(r * 0.78) + 0.18, z: cz + Math.sin(a) * r * 0.78, rx: (rnd() - 0.5) * 0.9, ry: rnd() * 3, rz: 0.6 + rnd() * 0.5 }, 0.05);
   }
   meshes(g, b, null, true);
   return g;
@@ -181,11 +185,14 @@ function construirCedron(k: number, altares: number): THREE.Group {
 
 /** Un altar de piedra sin labrar, con manchas de ceniza (nada más: ni imágenes ni figuras). */
 function altar(b: GeoBuilder, rnd: () => number, x: number, z: number) {
-  b.box(1.0, 0.24, 1.0, vary(rnd, "#8c8274", 0.05), { x, y: Y + 0.12, z });
-  b.box(0.8, 0.62, 0.8, vary(rnd, "#9c917f", 0.06), { x, y: Y + 0.55, z, ry: (rnd() - 0.5) * 0.12 });
-  b.box(0.9, 0.1, 0.9, vary(rnd, "#857a69", 0.05), { x, y: Y + 0.9, z });
-  b.box(0.5, 0.03, 0.5, vary(rnd, C.ceniza, 0.08), { x, y: Y + 0.96, z });
-  for (let k = 0; k < 3; k++) b.box(0.12 + rnd() * 0.1, 0.02, 0.1 + rnd() * 0.1, "#3a332d", { x: x + (rnd() - 0.5) * 0.7, y: Y + 0.012, z: z + (rnd() - 0.5) * 0.7 });
+  bloque(b, 1.04, 0.22, 1.04, vary(rnd, "#9f947f", 0.05), { x, y: Y + 0.11, z, ry: (rnd() - 0.5) * 0.08 }, 0.05);
+  // el cuerpo: tres hiladas de piedras del campo puestas en rueda
+  b.con("campo").box(0.6, 0.62, 0.6, "#8a7f6d", { x, y: Y + 0.53, z }).con(null);
+  brocal(b, { x, y: Y + 0.21, z, ry: rnd() * 3 }, 0.37, 0.64, 8, 3, "#a2967f", { grueso: 0.22, capa: "campo", desparejo: 0.6 });
+  bloque(b, 0.98, 0.13, 0.98, vary(rnd, "#998d78", 0.05), { x, y: Y + 0.91, z, ry: (rnd() - 0.5) * 0.2 }, 0.045);
+  b.con("tierra").cyl(0.27, 0.33, 0.035, "#6f675d", { x, y: Y + 0.985, z }, 11);
+  for (let k = 0; k < 4; k++) b.con("corteza").cyl(0.02, 0.026, 0.26, "#3a2f27", { x: x + (rnd() - 0.5) * 0.24, y: Y + 1.02, z: z + (rnd() - 0.5) * 0.24, rx: Math.PI / 2, rz: rnd() * 3 }, 5);
+  b.con(null);
 }
 
 function construirAltares(quedan: number): THREE.Group {
@@ -212,7 +219,7 @@ function construirInstrumentos(n: number): THREE.Group {
   const g = new THREE.Group();
   if (n <= 0) return g;
   const b = new GeoBuilder();
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   for (const c of CANTORES.slice(0, n)) {
     const y = P.alturaCiudad(c.x, c.z);
     // miran a la plaza (al oriente): lo que tienen en las manos queda un poco hacia el oriente
@@ -224,7 +231,7 @@ function construirInstrumentos(n: number): THREE.Group {
       b.add(new THREE.TorusGeometry(0.24, 0.025, 5, 12, Math.PI * 0.9), C.cedro, { x: fx, y: y + 1.02, z: c.z, ry: Math.PI / 2, rz: Math.PI * 0.55 });
       for (let k = 0; k < 4; k++) b.cyl(0.004, 0.004, 0.26 + k * 0.05, "#efe4c9", { x: fx, y: y + 0.92 + k * 0.012, z: c.z - 0.12 + k * 0.08 }, 3);
     } else if (c.que === "salterio") {
-      b.box(0.08, 0.36, 0.3, C.cedroOsc, { x: fx, y: y + 0.98, z: c.z, rz: 0.35 });
+      b.con("cedro").box(0.08, 0.36, 0.3, "#8d6340", { x: fx, y: y + 0.98, z: c.z, rz: 0.35 }).con(null);
       for (let k = 0; k < 4; k++) b.box(0.01, 0.32, 0.006, "#efe4c9", { x: fx - 0.045, y: y + 0.98, z: c.z - 0.1 + k * 0.066, rz: 0.35 });
     } else {
       // la trompeta de plata, hacia la plaza (Números 10:2)
@@ -236,6 +243,22 @@ function construirInstrumentos(n: number): THREE.Group {
   return g;
 }
 
+/** Una tienda de dos aguas: los dos paños con su franja, las puntas cerradas (la del frente, con su entrada) y los palos que asoman. */
+function tienda(b: GeoBuilder, t: Tf, w: number, d: number, h: number, color: THREE.Color, franja: THREE.Color) {
+  poner(b, t, (m) => {
+    const L = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2);
+    for (const s of [-1, 1]) {
+      m.con("cabra").box(L, 0.04, d, color, { x: (s * w) / 4, y: h / 2, rz: -s * a });
+      m.con("lana").box(L, 0.05, d * 0.16, franja, { x: (s * w) / 4, y: h / 2, rz: -s * a });
+    }
+    const punta = (k: number) => new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-w * 0.47 * k, 0), new THREE.Vector2(w * 0.47 * k, 0), new THREE.Vector2(0, h * 0.96 * k)]));
+    for (const s of [-1, 1]) m.con("cabra").add(punta(1), color.clone().multiplyScalar(0.84), { z: s * d * 0.485, ry: s > 0 ? 0 : Math.PI });
+    m.con("liso").add(punta(0.5), "#3b2c22", { z: d * 0.485 + 0.01 });
+    for (const s of [-1, 1]) m.con("viga").cyl(0.03, 0.035, 0.5, "#7d5a38", { y: h + 0.12, z: s * d * 0.46, rz: s * 0.15 }, 4);
+    m.con(null);
+  });
+}
+
 /** Las tiendas de los peregrinos en el monte: de colores, y de noche con sus fogatas. */
 function construirTiendas(n: number): { grupo: THREE.Group; fogatas: THREE.Mesh | null } {
   const g = new THREE.Group();
@@ -243,20 +266,17 @@ function construirTiendas(n: number): { grupo: THREE.Group; fogatas: THREE.Mesh 
   const b = new GeoBuilder();
   const fuegos = new GeoBuilder();
   const rnd = mulberry32(3033);
-  const COLORES = ["#c9455a", "#e8c56a", "#3f8f8a", "#d9c7a0", "#b7884f", "#6e3b5c", "#f2efe6", "#5a6f8f"];
+  const COLORES = ["#b0705c", "#cfae6c", "#7f9488", "#d6c5a0", "#a98457", "#8a6470", "#e3d8c0", "#7787a0"];
   let fogatas = 0;
   for (let i = 0; i < n; i++) {
     const x = MONTE_TIENDAS.x0 + rnd() * (MONTE_TIENDAS.x1 - MONTE_TIENDAS.x0), z = MONTE_TIENDAS.z0 + rnd() * (MONTE_TIENDAS.z1 - MONTE_TIENDAS.z0);
     const y = alturaSuelo(x, z);
     const r = 1.1 + rnd() * 0.7, h = 1.8 + rnd() * 0.9;
-    const col = vary(rnd, COLORES[i % COLORES.length], 0.05);
-    // tienda de dos aguas (pocas caras): un prisma y su franja de otro color
-    b.cone(r, h, col, { x, y: y + h / 2, z, ry: rnd() * Math.PI }, 4);
-    b.cyl(r * 0.72, r * 0.8, 0.22, vary(rnd, COLORES[(i + 3) % COLORES.length], 0.05), { x, y: y + h * 0.3, z }, 4);
+    tienda(b, { x, y: y - 0.05, z, ry: rnd() * Math.PI }, r * 1.9, r * 2.2, h, vary(rnd, COLORES[i % COLORES.length], 0.05), vary(rnd, COLORES[(i + 3) % COLORES.length], 0.05));
     if (i % 3 === 0) {
       const fx = x + r + 1.0, fz = z + (rnd() - 0.5) * 1.6;
       const fy = alturaSuelo(fx, fz);
-      for (let k = 0; k < 5; k++) b.box(0.2, 0.12, 0.2, "#6b6258", { x: fx + Math.cos(k * 1.26) * 0.4, y: fy + 0.06, z: fz + Math.sin(k * 1.26) * 0.4 });
+      for (let k = 0; k < 5; k++) b.con("sillar").box(0.2, 0.12, 0.2, "#8f8474", { x: fx + Math.cos(k * 1.26) * 0.4, y: fy + 0.06, z: fz + Math.sin(k * 1.26) * 0.4 });
       fuegos.add(new THREE.IcosahedronGeometry(0.28, 1), "#ffb347", { x: fx, y: fy + 0.26, z: fz, sy: 1.4 });
       fogatas++;
     }
@@ -279,8 +299,8 @@ type Burbuja = { el: HTMLDivElement | null; hasta: number; siguiente: number; i:
 /** El cesto que lleva cada levita (una malla chica que sigue sus manos). */
 function cestoGeo(): THREE.BufferGeometry {
   const b = new GeoBuilder();
-  b.cyl(0.21, 0.16, 0.2, "#a07a45", { y: 0 }, 9);
-  b.add(new THREE.IcosahedronGeometry(0.17, 0), "#7d7062", { y: 0.1, sy: 0.45 });
+  cesta(b, { y: -0.1, sx: 1.12, sy: 1.18, sz: 1.12, ry: 0.4 }, "nada");
+  for (let k = 0; k < 5; k++) bloque(b, 0.13, 0.1, 0.12, piedraSuelta(ESCOMBRO[k % 4], k * 0.19, k * 0.24, 1.2), { x: Math.cos(k * 1.26) * 0.075, y: 0.08 + (k % 2) * 0.03, z: Math.sin(k * 1.26) * 0.075, ry: k, rx: k * 0.3 }, 0.02);
   return b.build();
 }
 

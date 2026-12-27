@@ -6,7 +6,10 @@
  * letreros y sonido). El servidor no simula nada: solo da la casa y el resumen del barrio.
  * Todos viven el mismo día y la misma hora (el reloj común) y las mismas fiestas.
  */
-import { avanzarMateriales } from "../three/builder";
+import { avanzarMateriales, mojadoMateriales, matteMat, matteMatTela, shinyMat } from "../three/builder";
+import { cerrarDibujante, nuevoDibujante, soltarCopias } from "../three/dibujantes";
+import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Fuego } from "../three/luces";
+import { pinturasMateriales } from "../three/pinturas";
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
@@ -15,6 +18,7 @@ import { Fx } from "../three/fx";
 import { NavGrid, collide } from "../three/nav";
 import { Overlay, Ring } from "../three/overlay";
 import { fadeMaterials } from "../three/structures";
+import { conHueco, ponerHueco, quitarHueco } from "../three/hueco";
 import type { TempleAudio } from "../audio";
 import { lugarDeCiudad } from "../banda-sonora";
 import { gameStore, type CiudadHud, type EdificioId, type Modal } from "../store";
@@ -52,7 +56,7 @@ import { Antorchas, lugaresAntorchas } from "./antorchas";
 import { Palomas } from "./palomas";
 import { PERSONAJES_CIUDAD, personajeCiudad, type PersonajeCiudad } from "@shared/personajes";
 import { fraseDeGente, type ContextoFrases, type GenteQueHabla } from "./frases";
-import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
+import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, soltarCasas, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
 import type { MuroEstado } from "@shared/muro";
 import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
@@ -185,7 +189,9 @@ export class CiudadWorld {
   private camera = new THREE.PerspectiveCamera(40, 1, 0.3, 900);
   private sun = new THREE.DirectionalLight("#fff3d6", 2.6);
   private hemi = new THREE.HemisphereLight("#cfe3ff", "#b9a27a", 1.2);
-  private fireLight = new THREE.PointLight("#ff9a4a", 0, 16, 1.4);
+  /** Los braseros (de noche y, en invierno, todo el día), para la luz de los fuegos (three/luces.ts). */
+  private braseros: Fuego[] = [];
+  private maxFuegos = 12;
   /** Las antorchas de las calles (se encienden al caer la noche). */
   private antorchas!: Antorchas;
   /** Palomas que vuelan sobre el monte del templo y la plaza (de día). */
@@ -225,6 +231,8 @@ export class CiudadWorld {
   private zonas: Zona[] = [];
   private barrios = new Map<number, BarrioVisto>();
   private ventanas: THREE.Mesh[] = [];
+  /** Lo dibujado en cada área: su firma (si no cambia, no se vuelve a armar) y la luz de sus ventanas. */
+  private dibujado = new Map<number, { firma: string; ventanas: THREE.Mesh | null }>();
   private enramadasArea: THREE.Group | null = null;
   private pidiendo = new Set<number>();
   private letreros: { el: HTMLDivElement; p: THREE.Vector3; r: number }[] = [];
@@ -326,12 +334,15 @@ export class CiudadWorld {
   private entrando = false;
   private shadowKey = "";
   private shadowDirty = true;
+  /** Duerme mientras se está en una casa (`dormir`). */
+  private dormida = false;
+  /** Quita lo que se puso para armar los programas en el primer cuadro (`prepararHueco`). */
+  private preparado: (() => void) | null = null;
   private camTarget = new THREE.Vector3();
   private camCerca = new CamaraCerca();
   private camDist = 21;
   private camTh = 0.36;
   private camPh = 0.98;
-  private skyTmp = { a: new THREE.Color(), b: new THREE.Color(), c: new THREE.Color() };
 
   // entrada (toques, ratón y teclado: motor/entrada.ts) y el camino al punto tocado
   private entrada!: Entrada;
@@ -348,7 +359,7 @@ export class CiudadWorld {
     this.opts = opts;
     this.audio = opts.audio;
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
     this.minRatio = Math.min(this.maxRatio, (window.devicePixelRatio || 1) >= 2 ? 1.3 : 1);
     this.ratio = this.maxRatio;
@@ -376,7 +387,7 @@ export class CiudadWorld {
     sc.far = 100;
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.normalBias = 0.035;
-    this.scene.add(this.sun, this.sun.target, this.hemi, this.fireLight);
+    this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fog = new THREE.Fog("#e9dcc0", 85, 330);
 
     // el templo dibujado aquí usa los mismos materiales que se vuelven transparentes adentro
@@ -386,7 +397,9 @@ export class CiudadWorld {
     }
     this.vis = buildCiudad();
     this.scene.add(this.vis.root, this.crowd.group, this.shadows.mesh, this.items.group, this.fx.group);
-    this.antorchas = new Antorchas(lugaresAntorchas(), coarse ? 4 : 6);
+    this.antorchas = new Antorchas(lugaresAntorchas());
+    this.maxFuegos = coarse ? 8 : 12;
+    this.braseros = this.vis.fuegos.map((f) => ({ x: f.x, y: f.y + 0.35, z: f.z, fuerza: 0, alcance: 7 }));
     this.scene.add(this.antorchas.group);
     this.palomas = new Palomas([
       // sobre el monte del templo
@@ -458,6 +471,7 @@ export class CiudadWorld {
     this.hoyDia = this.fecha.numero;
     this.syncFiesta();
 
+    this.prepararHueco();
     this.entrada = new Entrada(container, canvas, this.overlay, { ocupado: () => gameStore.busy, alPrimerToque: () => this.audio.ensure() });
     this.marca = new Ring(0.55, "#ffffff", false);
     this.marca.mesh.visible = false;
@@ -1499,7 +1513,7 @@ export class CiudadWorld {
     const live = !this.paused && !gameStore.busy;
     if (live) this.simulate(dt);
     this.animate(dt, live, now);
-    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    this.dibujar();
     this.adapt(raw);
     this.hudT += dt;
     if (this.hudT > 0.1) {
@@ -1507,6 +1521,44 @@ export class CiudadWorld {
       this.pushHud();
     }
   };
+
+  /**
+   * Los materiales con hueco (three/hueco.ts) se arman en el primer cuadro, con la pantalla de entrada puesta: si no, la primera
+   * vez que una casa tapa a quien juega la imagen se queda quieta mientras la tarjeta los prepara.
+   */
+  private prepararHueco() {
+    // un triángulo sin tamaño: se dibuja, pero no se ve
+    const forma = new THREE.BufferGeometry();
+    for (const k of ["position", "normal", "color"]) forma.setAttribute(k, new THREE.BufferAttribute(new Float32Array(9), 3));
+    const grupo = new THREE.Group();
+    for (const m of [matteMat(), shinyMat(), matteMatTela()]) {
+      const malla = new THREE.Mesh(forma, conHueco(m));
+      malla.frustumCulled = false;
+      malla.receiveShadow = true;
+      grupo.add(malla);
+    }
+    this.scene.add(grupo);
+    this.preparado = () => {
+      grupo.removeFromParent();
+      forma.dispose();
+      this.preparado = null;
+    };
+  }
+
+  /** Dibuja un cuadro, con el hueco alrededor de quien juega para que nada lo tape (three/hueco.ts). */
+  private dibujar() {
+    const yo = this.player.rig;
+    ponerHueco(this.camera, this.renderer, yo.x, yo.y, yo.z, this.abierto);
+    // cuando llueve se mojan las calles (y se secan un rato después); los otros lugares no
+    mojadoMateriales.uMojado.value = this.lluvia.mojado;
+    mojadoMateriales.uCieloMojado.value.copy(this.vis.skyUniforms.horizon.value).multiplyScalar(0.95);
+    ponerFuegos([...this.antorchas.fuegos, ...this.braseros], this.camTarget, this.maxFuegos);
+    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    this.preparado?.();
+    apagarFuegos();
+    mojadoMateriales.uMojado.value = 0;
+    quitarHueco();
+  }
 
   /** Si el equipo no da abasto, baja un poco la resolución (como en el templo). */
   private adapt(raw: number) {
@@ -1543,11 +1595,14 @@ export class CiudadWorld {
   }
 
   private resize() {
+    // dormida no se dibuja: toma el tamaño al despertar
+    if (this.dormida) return;
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, Math.round(r.width));
     this.h = Math.max(1, Math.round(r.height));
     this.renderer.setSize(this.w, this.h, false);
     this.vista?.setSize(this.w, this.h);
+    this.lluvia?.setAlto(this.h * this.ratio);
     this.camera.aspect = this.w / this.h;
     this.camera.fov = this.camera.aspect < 0.85 ? 52 : this.camera.aspect < 1.2 ? 46 : 40;
     this.camera.updateProjectionMatrix();
@@ -2109,16 +2164,23 @@ export class CiudadWorld {
     if (on) {
       if (!this.running) return;
       this.running = false;
+      this.dormida = true;
       cancelAnimationFrame(this.raf);
       this.entrada.soltar();
       this.ruta = [];
       canvas.style.display = "none";
       this.overlay.layer.style.display = "none";
+      // lo que ocupa la imagen y su copia de las pinturas quedan para la casa; al despertar se arman otra vez
+      this.renderer.setSize(1, 1, false);
+      this.vista?.setSize(1, 1);
+      soltarCopias(this.renderer, [pinturasMateriales.uPinturas.value]);
     } else {
       if (this.running) return;
+      this.dormida = false;
       canvas.style.display = "block";
       this.overlay.layer.style.display = "";
       this.running = true;
+      this.resize();
       this.last = performance.now();
       this.shadowDirty = true;
       this.ultimoEnvio.t = 0;
@@ -2138,23 +2200,8 @@ export class CiudadWorld {
   private dibujarAreas() {
     // las casas cambian: lo que estaba aclarado vuelve a su material antes de liberarlo
     this.reiniciarOclusion();
-    for (const m of this.ventanas) {
-      m.parent?.remove(m);
-      m.geometry.dispose();
-    }
-    this.ventanas = [];
-    if (this.enramadasArea) {
-      this.vis.enramadas.remove(this.enramadasArea);
-      liberar(this.enramadasArea);
-      this.enramadasArea = null;
-    }
     const casasRects: Rect[] = [];
     for (let area = 1; area <= P.AREA_RECT.length; area++) {
-      const g = this.vis.areas[area - 1];
-      for (const c of [...g.children]) {
-        g.remove(c);
-        liberar(c);
-      }
       const n = this.barrioDeArea(area);
       const b = this.barrios.get(n);
       const casas = b?.casas ?? [];
@@ -2165,24 +2212,47 @@ export class CiudadWorld {
         const fp = ocupadas.has(k) ? null : casaDelPueblo(n, k);
         if (fp) delPueblo.push({ parcela: k, nivel: fp.nivel });
       }
-      if (b?.detalle) {
-        const dib: CasaDibujo[] = [
-          ...casas.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: c.personajeId ?? c.parcela, adornos: c.adornos, letrero: !!c.letrero, obras: c.obras, ovejas: c.ovejas, huerto: c.huerto })),
-          ...delPueblo.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: 1_000_000 + n * 100 + c.parcela, pueblo: true })),
-        ];
-        const { grupo, ventanas } = construirAreaDetalle(area, dib, b.nivelBarrio ?? 0, b.obrasBarrio ?? []);
-        g.add(grupo);
-        if (ventanas) {
-          this.vis.ventanas.add(ventanas);
-          this.ventanas.push(ventanas);
-        }
-        if (n === this.estado.barrio.n) {
+      for (const c of [...casas, ...delPueblo]) casasRects.push(P.casaRect(P.PARCELAS[area - 1][c.parcela], c.nivel));
+      const dib: CasaDibujo[] | null = b?.detalle
+        ? [
+            ...casas.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: c.personajeId ?? c.parcela, adornos: c.adornos, letrero: !!c.letrero, obras: c.obras, ovejas: c.ovejas, huerto: c.huerto })),
+            ...delPueblo.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: 1_000_000 + n * 100 + c.parcela, pueblo: true })),
+          ]
+        : null;
+      const mio = n === this.estado.barrio.n;
+      const firma = JSON.stringify([n, mio, dib ?? [...casas, ...delPueblo].map((c) => [c.parcela, c.nivel]), b?.nivelBarrio ?? 0, b?.obrasBarrio ?? []]);
+      const antes = this.dibujado.get(area);
+      if (antes?.firma === firma) continue;
+      if (antes?.ventanas) {
+        this.vis.ventanas.remove(antes.ventanas);
+        antes.ventanas.geometry.dispose();
+      }
+      const g = this.vis.areas[area - 1];
+      for (const c of [...g.children]) {
+        g.remove(c);
+        liberar(c);
+      }
+      let ventanas: THREE.Mesh | null = null;
+      if (dib) {
+        const hecha = construirAreaDetalle(area, dib, b?.nivelBarrio ?? 0, b?.obrasBarrio ?? []);
+        g.add(hecha.grupo);
+        ventanas = hecha.ventanas;
+        if (ventanas) this.vis.ventanas.add(ventanas);
+        if (mio) {
+          if (this.enramadasArea) {
+            this.vis.enramadas.remove(this.enramadasArea);
+            liberar(this.enramadasArea);
+          }
           this.enramadasArea = construirEnramadas(area, dib.filter((c) => !c.pueblo));
           this.vis.enramadas.add(this.enramadasArea);
         }
-      } else g.add(construirAreaSilueta(area, [...casas, ...delPueblo]));
-      for (const c of [...casas, ...delPueblo]) casasRects.push(P.casaRect(P.PARCELAS[area - 1][c.parcela], c.nivel));
+      } else {
+        soltarCasas(area);
+        g.add(construirAreaSilueta(area, [...casas, ...delPueblo]));
+      }
+      this.dibujado.set(area, { firma, ventanas });
     }
+    this.ventanas = [...this.dibujado.values()].flatMap((d) => d.ventanas ?? []);
     this.rects = [...this.fijos.rects, ...this.relleno, ...casasRects];
     this.circles = this.fijos.circles;
     this.nav = new NavGrid(this.rects, this.circles, 0.3, { ...P.LIMITES, cell: 1, walkable: P.caminable });
@@ -2450,7 +2520,7 @@ export class CiudadWorld {
     for (const sg of [-1, 1])
       for (let i = 0; i < 5; i++) {
         const z = sg * (4.9 + i * 1.25);
-        this.npc("anciano", [73.68, z], { yaw: -Math.PI / 2, sit: 0.28 });
+        this.npc("anciano", [73.68, z], { yaw: -Math.PI / 2, sit: 0.34 });
       }
     // niños que juegan en la plaza (Zacarías 8:5)
     for (const [x, z] of [[53.5, 1.4], [54.6, 5.2], [58.4, 4.6]] as V2[]) this.npc("nino", [x, z], {});
@@ -2460,7 +2530,7 @@ export class CiudadWorld {
     for (const a of ASIENTOS_PATIO) this.npc("jugador", [a.x, a.z], { yaw: a.yaw, sit: BANQUITO });
     // guardias a la puerta del palacio y alumnos en los bancos de la escuela
     for (const x of [15.4, 18.6]) this.npc("guardia", [x, 19.4], { yaw: Math.PI });
-    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: 0.28 });
+    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: 0.37 });
     // un levita a la puerta de la cámara de los sacerdotes (1 Crónicas 9:26-27)
     this.npc("levita", [P.CAMARA[2] + 1.45, P.CAMARA[1] + 0.9], { yaw: Math.PI / 2 });
     // un sabio recibe a la entrada de la casa de la sabiduría (a un lado de la grada)
@@ -2800,24 +2870,12 @@ export class CiudadWorld {
     const sol = THREE.MathUtils.clamp(Math.sin((Math.PI * (t - DAWN)) / (DUSK - DAWN)) * 1.6, 0, 1);
     this.polvo.update(dt, sol * (1 - this.lluvia.intensidad), this.camTarget.x, this.camTarget.z);
     this.lamparas.update(dt, this.noche());
-    if (this.invierno || t < DAWN + 0.02 || t > DUSK - 0.05) {
-      // braseros de la plaza, de la puerta y del palacio, solo los cercanos
-      const r = this.player.rig;
-      let near = 0;
-      for (let i = 0; i < this.vis.fuegos.length; i++) {
-        const f = this.vis.fuegos[i];
-        const d = dist(r.x, r.z, f.x, f.z);
-        if (d > 40) continue;
-        this.fx.flame(`f${i}`, f, dt, 1.8);
-        if (d < 14) near = Math.max(near, 1 - d / 14);
-      }
-      const flick = 0.85 + Math.sin(this.time * 17) * 0.06 + Math.sin(this.time * 7.3) * 0.08;
-      this.fireLight.intensity = 10 * near * flick;
-      if (near > 0) {
-        const f = this.vis.fuegos.reduce((a, b) => (dist(r.x, r.z, a.x, a.z) < dist(r.x, r.z, b.x, b.z) ? a : b));
-        this.fireLight.position.copy(f).add(new THREE.Vector3(0, 0.6, 0));
-      }
-    } else this.fireLight.intensity = 0;
+    // los braseros de la plaza, de la puerta y del palacio (las llamas, solo las cercanas); de día apenas se nota su luz
+    const oscuro = Math.max(t > 0.5 ? tarde : manana, 0), arden = this.invierno || t < DAWN + 0.02 || t > DUSK - 0.05, r = this.player.rig;
+    this.vis.fuegos.forEach((f, i) => {
+      if (arden && dist(r.x, r.z, f.x, f.z) <= 40) this.fx.flame(`f${i}`, f, dt, 1.8);
+      this.braseros[i].fuerza = arden ? (0.25 + 0.95 * oscuro) * titila(this.time, i) : 0;
+    });
   }
 
   private ambiente() {
@@ -2887,46 +2945,16 @@ export class CiudadWorld {
   }
 
   private updateSky() {
-    const t = this.reloj().hora;
-    const u = this.vis.skyUniforms;
-    const e = t >= 0.22 && t <= 0.78 ? Math.sin((Math.PI * (t - 0.22)) / 0.56) : -Math.min(1, Math.min(Math.abs(t - 0.22), Math.abs(t - 0.78), t + 0.22, 1.22 - t) * 4);
-    const day = THREE.MathUtils.smoothstep(e, -0.08, 0.28);
-    const warm = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.45);
-    const az = Math.PI * Math.min(1, Math.max(0, (t - 0.22) / 0.56));
-    const sunDir = new THREE.Vector3(Math.cos(az), Math.max(0.12, Math.sin(az) * 0.95), 0.42).normalize();
-    const moonDir = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
-    const dir = day > 0.15 ? sunDir : moonDir;
-    u.sunDir.value.copy(sunDir);
-    const { a, b, c } = this.skyTmp;
-    a.set("#0d1534").lerp(b.set("#5d9bd6"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#e08a5c"), warm * 0.35 * day);
-    u.top.value.copy(a);
-    a.set("#26304f").lerp(b.set("#f1e3c2"), day);
-    if (warm > 0 && day > 0.05) a.lerp(c.set("#ffb26b"), warm * 0.55 * day);
-    u.horizon.value.copy(a);
-    u.night.value = 1 - day;
-    (this.scene.fog as THREE.Fog).color.copy(a);
-    (this.vis.stars.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - day * 1.6);
-    this.sun.color.set("#fff3d6").lerp(b.set("#ffb066"), warm * day).lerp(c.set("#9db4ff"), 1 - day);
-    // de noche la luna alumbra un poco más (que se vea por dónde se camina) y las antorchas ponen lo cálido
-    this.sun.intensity = 1.05 + 1.85 * day;
-    this.hemi.color.set("#4d5f94").lerp(b.set("#cfe3ff"), day);
-    this.hemi.groundColor.set("#3a3226").lerp(b.set("#b9a27a"), day);
-    this.hemi.intensity = 1.45 - 0.1 * day;
-    // cuando llueve, el cielo se nubla y el sol baja (shared/anio.ts dice qué días llueve)
-    const ll = this.lluvia?.intensidad ?? 0;
-    if (ll > 0) {
-      this.sun.intensity *= 1 - 0.45 * ll;
-      u.top.value.lerp(c.set("#6d7887"), 0.6 * ll * day);
-      u.horizon.value.lerp(c.set("#a3abb4"), 0.55 * ll * day);
-      (this.scene.fog as THREE.Fog).color.copy(u.horizon.value);
-    }
-    this.renderer.toneMappingExposure = 0.95 + 0.12 * day;
+    // (de noche las antorchas ponen lo cálido; cuando llueve se nubla: shared/anio.ts dice qué días)
+    const luz = { cielo: this.vis.skyUniforms, niebla: this.scene.fog as THREE.Fog, estrellas: this.vis.stars.material as THREE.PointsMaterial, sol: this.sun, ambiente: this.hemi };
+    const { dia, hacia } = luzDeLaHora(this.reloj().hora, luz, { luna: 1.05, cielo: 1.45 });
+    nublar(this.lluvia?.intensidad ?? 0, dia, luz);
+    this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
     this.sun.target.position.set(gx, P.SUELO, gz);
-    this.sun.position.set(gx + dir.x * 50, P.SUELO + dir.y * 50, gz + dir.z * 50);
+    this.sun.position.set(gx + hacia.x * 50, P.SUELO + hacia.y * 50, gz + hacia.z * 50);
     this.sun.target.updateMatrixWorld();
-    const key = `${gx},${gz},${Math.round(dir.x * 60)},${Math.round(dir.y * 60)}`;
+    const key = `${gx},${gz},${Math.round(hacia.x * 60)},${Math.round(hacia.y * 60)}`;
     if (key !== this.shadowKey) {
       this.shadowKey = key;
       this.shadowDirty = true;
@@ -3065,13 +3093,17 @@ export class CiudadWorld {
   // ================================================================ que nada tape al jugador
   /** Las mallas de los edificios grandes, con su caja (para saber si quedan entre la cámara y el jugador). */
   private cajasOcluyentes: { malla: THREE.Mesh; caja: THREE.Box3; original: THREE.Material | THREE.Material[] }[] | null = null;
-  private transparentes = new Set<THREE.Mesh>();
+  /** Lo que ahora se abre alrededor de quien juega, y cuándo lo tapó por última vez. */
+  private transparentes = new Map<THREE.Mesh, number>();
   private oclusionT = 0;
-  private matTransparente: Map<THREE.Material, THREE.Material> = new Map();
+  /** Cuánto está abierto el hueco (0 a 1): se abre y se cierra de a poco (three/hueco.ts). */
+  private abierto = 0;
+  private tapado = false;
   private rayoOclusion = new THREE.Ray();
   private puntoOclusion = new THREE.Vector3();
 
   private actualizarOclusion(dt: number) {
+    this.abierto = THREE.MathUtils.clamp(this.abierto + (this.tapado ? dt : -dt) * 4.5, 0, 1);
     this.oclusionT -= dt;
     if (this.oclusionT > 0) return;
     this.oclusionT = 0.12;
@@ -3114,13 +3146,14 @@ export class CiudadWorld {
         if (p && origen.distanceTo(p) < largo - 0.6) tapan.add(c.malla);
       }
     }
+    this.tapado = tapan.size > 0;
     for (const c of this.cajasOcluyentes) {
-      const tapa = tapan.has(c.malla);
-      if (tapa === this.transparentes.has(c.malla)) continue;
-      if (tapa) {
-        this.transparentes.add(c.malla);
-        c.malla.material = Array.isArray(c.original) ? c.original.map((x) => this.transparente(x)) : this.transparente(c.original);
-      } else {
+      const antes = this.transparentes.get(c.malla);
+      if (tapan.has(c.malla)) {
+        this.transparentes.set(c.malla, this.time);
+        if (antes === undefined) c.malla.material = Array.isArray(c.original) ? c.original.map(conHueco) : conHueco(c.original);
+      } else if (antes !== undefined && (this.abierto <= 0 || this.time - antes > 2.5)) {
+        // vuelve a ser la de siempre cuando el hueco ya se cerró (o si hace rato que no tapa)
         this.transparentes.delete(c.malla);
         c.malla.material = c.original;
       }
@@ -3134,23 +3167,8 @@ export class CiudadWorld {
     this.cajasOcluyentes = null;
   }
 
-  /** La versión transparente de un material (una sola por material). */
-  private transparente(m: THREE.Material): THREE.Material {
-    let t = this.matTransparente.get(m);
-    if (!t) {
-      t = m.clone();
-      t.transparent = true;
-      t.opacity = 0.28;
-      t.depthWrite = false;
-      this.matTransparente.set(m, t);
-    }
-    return t;
-  }
-
   // ================================================================ cierre
   destroy() {
-    for (const t of this.matTransparente.values()) t.dispose();
-    this.matTransparente.clear();
     this.running = false;
     cancelAnimationFrame(this.raf);
     const canvas = this.renderer.domElement;
@@ -3192,12 +3210,12 @@ export class CiudadWorld {
     this.sueloVivo?.dispose();
     this.campos?.dispose();
     this.lamparas.dispose();
+    soltarCasas();
     liberar(this.vis.root);
     this.overlay.dispose();
     gameStore.setCiudad(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }

@@ -501,3 +501,55 @@
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------- los botones de la ciudad cuando el juego queda bajito */
+/*
+ * En un teléfono corto, o acostado a pantalla completa, las dos columnas de botones pisaban la tarjeta «Sigue» y el mapa.
+ * Se mide la caja del juego y no la pantalla: dentro de la página es más baja que a pantalla completa.
+ */
+.tpl-hud {
+  container: hud / size;
+}
+@container hud (max-height: 530px) {
+  .tpl-lado {
+    top: auto;
+    bottom: 4.6rem;
+    translate: none;
+    gap: 4px;
+  }
+  .tpl-lado .tpl-accion,
+  .tpl-lado-d > button,
+  .tpl-lado-d > div > button {
+    width: 38px;
+    height: 38px;
+  }
+  .tpl-minimapa-meta {
+    display: none;
+  }
+}
+/* acostado: los de la derecha van de a dos, debajo del mapa */
+@container hud (max-height: 480px) and (min-width: 640px) {
+  .tpl-lado-d {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    bottom: 0.6rem;
+  }
+}
+/* acostado en el teléfono más chico: también los de la izquierda, en fila y sin su nombre (el del lugar está en el mapa) */
+@container hud (max-height: 450px) and (max-width: 639px) {
+  .tpl-lado {
+    bottom: 2.7rem;
+    flex-direction: row;
+  }
+  .tpl-lado:not(.tpl-lado-d) > button {
+    width: auto;
+  }
+  .tpl-lado-d {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+  .tpl-lado .tpl-accion + span,
+  .tpl-lugar {
+    display: none;
+  }
+}

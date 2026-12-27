@@ -76,7 +76,9 @@ premio `135deg #FFE9A3 → #E5A11A` · noche `160deg #2B2040 → #181420`.
   Símbolos: libros, pergaminos, escudos, llamas, coronas, estrellas, hojas y laureles; nunca cruces.
 - **Hoja de respuesta**: radio superior 24, relleno 16, mínimo 156 px, borde superior de 2 px del color del estado,
   ícono de 28 px, título 20/800, explicación 14 px, botón de 56 px. Títulos: «¡Excelente!», «¡Estuviste cerca!»,
-  «Sigamos aprendiendo». Un error nunca se burla ni avergüenza: el mensaje es aprender.
+  «Sigamos aprendiendo». Un error nunca se burla ni avergüenza: el mensaje es aprender. Si es larga, abre desde su título y
+  se desliza por dentro: el botón queda pegado al pie (`fj-pie-hoja`). Lo que ganó en la modalidad (la escalera de premios,
+  la caja, el candado) va arriba si acertó y al final si falló: primero se aprende.
 
 ## 5. Movimiento
 
@@ -102,21 +104,49 @@ gestos un poco más sobrios.
 
 ## 6. La práctica en el teléfono (375 × 812)
 
-Encabezado 24–80 (volver de 44 px, nombre corto, «3 de 10») · barra 88–100 · **escena 108–224** (339 × 116: personaje
-principal de 88 a 106 px, el compañero del alumno de 60 a 76, globo a un lado, fondo discreto y una base que los une)
-· pregunta 240–300 (22/700, sin tarjeta) · respuestas 312–566 · aire · acción 700–792 (Comprobar → hoja → Continuar →
-Ver resultados). En juegos grandes la escena baja a una franja de 64 px. Lo largo se desliza; la barra de abajo nunca
-tapa una respuesta.
+De arriba abajo: encabezado (volver de 44 px, nombre corto, «3 de 10») · barra de avance · **escena de 156 px de alto**
+(196 en la portada: el personaje principal, el compañero del alumno más pequeño, el globo a un lado, fondo discreto y una
+base que los une) · pregunta (22/700, sin tarjeta) · respuestas · aire · acción al pie (Comprobar → hoja → Continuar → Ver
+resultados). En juegos grandes la escena baja a una franja de 92 px. Lo largo se desliza; la barra de abajo nunca tapa una
+respuesta.
 
-**Las mismas piezas en todas las formas de jugar** (26-dic). Las 33 formas se arman con las piezas comunes de
+**La altura de verdad** (26-dic). Con las barras del navegador, un teléfono de 844 px de alto deja ver unos 664, y en la
+aplicación instalada la hora y la barra de abajo también quitan: de 844 quedan libres unos 783. Cada actividad se prueba en
+375 × 812 y también en 390 × 664.
+
+**Los personajes nunca le quitan sitio a la respuesta.** Cada actividad se mide sola al ponerse, antes de que se vea
+(`acomodar`, en `reproductor.tsx`). Si no cabe junto con ellos, usa también su sitio, para que se vea junto lo que hay que
+mirar: la frase y sus palabras, la pregunta y sus respuestas, las ideas que se comparan. No hay lista que mantener: vale para
+una forma nueva, para una letra más grande y para otro idioma, porque se mide con la traducción ya puesta. Se vuelve a medir
+al pedir la pista y en cada paso de las que siguen en la misma pantalla, y se deja de medir cuando el alumno toca: en una misma
+actividad los personajes pueden irse, nunca volver, y nada se mueve debajo del dedo. En la portada, la ruleta y las cajas
+salen siempre, menos con el teléfono acostado (menos de 520 px de alto).
+
+Cada actividad empieza arriba, y el mapa, donde se vean juntos la pregunta y el mapa entero (`inicioDe`; si no caben los
+dos, manda la pregunta), también en cada pregunta nueva. En las otras que siguen en la misma pantalla (una letra, un
+cruce) la zona se queda donde la dejó el alumno. El reproductor la corre con `llevar`, no con el desplazamiento suave del
+navegador: ese sigue por su cuenta aunque ya haya otra pantalla.
+
+**«Hay más abajo»** (27-dic). Cuando la actividad sigue por debajo de lo que se ve, una pastilla pequeña lo dice (`HayMas`):
+sin ella, el corte podía caer justo entre dos respuestas y no se notaba que faltaba una. Va en el espacio que hay encima de
+«Comprobar» y, en las formas sin botón, al pie, sobre un desvanecido que deja ver que algo sigue. Al tocarla, baja; al llegar
+al final o al escribir, se va sola. Deslizar el dedo desde ella también mueve la actividad y, con el teclado, lo enfocado queda
+por encima. La hoja de respuesta lleva la misma.
+
+**Dos toques seguidos no hacen dos cosas** (27-dic). Mucha gente toca dos veces. Cuando cambia lo que hay debajo del dedo (sale
+la corrección, entra otra actividad, se cierra «Así se juega»), los toques de ese instante no cuentan (`sinToques`, en
+`reproductor.tsx`): el segundo ni contesta la actividad que entra ni cierra la corrección sin leerla. Tampoco cae en una
+respuesta el segundo toque en «Hay más abajo».
+
+**Las mismas piezas en todas las formas de jugar** (26-dic). Todas se arman con las piezas comunes de
 `client/src/components/practicas/partes.tsx` y los estilos de `practicas.css` (prefijo `fj-`): la opción de un toque, el
-espacio de una frase, la ficha, el recuadro de un grupo, la fila que se arrastra, la carta, la tecla y la casilla. Una
-forma nueva usa estas piezas; no trae su propia tarjeta ni su propio color. La respuesta buena va siempre en verde con
-su marca y lo que el alumno puso mal, en coral con el signo de exclamación. El botón principal («Empezar», «Comprobar»,
-«Continuar») está siempre en el mismo lugar, al pie, y se ve sin deslizar.
+espacio de una frase, la ficha, el recuadro de un grupo, la fila que se arrastra, la carta que se desliza, la tecla y la
+casilla. Una forma nueva usa estas piezas; no trae su propia tarjeta ni su propio color. La respuesta buena va siempre en
+verde con su marca y lo que el alumno puso mal, en coral con el signo de exclamación. El botón principal («Empezar»,
+«Comprobar», «Continuar») está siempre en el mismo lugar, al pie, y se ve sin deslizar.
 
 **El mapa para tocar** («En el mapa», 26-dic): la pregunta, el mapa entero y «Comprobar» caben juntos en 375 × 812 (el alto
-del mapa es el 38 % de la pantalla, entre 300 y 440 px). Cada lugar es una marca con su nombre en un letrero blanco de 13
+del mapa es el 38 % de la pantalla, entre 288 y 440 px). Cada lugar es una marca con su nombre en un letrero blanco de 13
 px o más; se toca la marca o el letrero. Al corregir, la página lo deja entero encima de la explicación, con el camino
 dibujado si era un viaje. Los colores del mapa son los del atlas; los de la corrección, los de siempre.
 

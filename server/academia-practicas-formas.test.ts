@@ -4,12 +4,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  configSopa, contestar, crucigramaDe, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, preguntaDe, trozosDe, vistaDe,
+  configSopa, contestar, crucigramaDe, deOtraForma, enLetras, escritoIgual, formatoDificil, formatosPosibles, listaDe, notaAdivina, notaMemoria, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, preguntaDe, rearmada, trozosDe, vistaDe,
   type EstadoItem,
 } from "./academia-practicas-calificar";
 import { TODAS_LAS_PRACTICAS, actividadesDe } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
-import { FORMATOS, FORMATOS_SOLO_PARA_APRENDER, extraDeLecciones, type Formato, type RespuestaPractica } from "@shared/practicas";
+import { FORMATOS, FORMATOS_RETIRADOS, FORMATOS_SOLO_PARA_APRENDER, extraDeLecciones, type Formato, type RespuestaPractica } from "@shared/practicas";
 
 const huecos = (texto: string) => [...texto.matchAll(/\[\[([^\]]+)\]\]/g)].map((m) => m[1]);
 const conPalabras = (texto: string) => texto.replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/\s+/g, " ").trim();
@@ -681,19 +681,43 @@ test("los puntos extra completan lo que falta para 100, en la parte de cada reto
   assert.equal(extraDeLecciones(90, 2, 0), 0);
 });
 
-test("los globos están retirados: no salen en ningún intento nuevo, pero un intento que ya los traía se califica", () => {
+test("las formas retiradas (los globos y la memoria) no salen en ningún intento nuevo, y una práctica a medias las arma en otra", () => {
+  let rearmadas = 0;
   for (const p of TODAS_LAS_PRACTICAS) {
     for (const [leccion, actividades] of Object.entries(p.lecciones)) {
       for (const a of actividades) {
         a.versiones.forEach((_, version) => {
-          for (const modo of ["guiada", "cuenta", "reto"] as const) {
+          const donde = `${p.materia}/${leccion}/${a.id}/${version}`;
+          for (const modo of ["guiada", "cuenta", "reto", "mision", "tutor"] as const) {
             const formas = formatosPosibles(a, version, modo);
-            assert.ok(!formas.includes("globos"), `${p.materia}/${leccion}/${a.id}: globos en ${modo}`);
-            if (FORMATOS[a.pieza].length > 1 && a.pieza !== "explica") assert.ok(formas.length >= 1, `${p.materia}/${leccion}/${a.id}: sin formas en ${modo}`);
+            assert.ok(!formas.some((f) => FORMATOS_RETIRADOS.includes(f)), `${donde}: ${formas} en ${modo}`);
+            if (FORMATOS[a.pieza].length > 1 && a.pieza !== "explica") assert.ok(formas.length >= 1, `${donde}: sin formas en ${modo}`);
           }
-          if (a.pieza === "verdad") assert.notEqual(formatoDificil(a, version), "globos");
+          assert.ok(!FORMATOS_RETIRADOS.includes(formatoDificil(a, version)), donde);
+          // la que quedó a medias en una forma retirada: en otra, desde el comienzo y con su pista gastada; la terminada no
+          // se toca, y la armada otra vez ya está bien
+          for (const f of (FORMATOS[a.pieza] as readonly Formato[]).filter((x) => FORMATOS_RETIRADOS.includes(x))) {
+            const vieja = nuevoEstado(leccion, a, version, 7, f);
+            if (vieja.formato !== f) continue;
+            const otra = rearmada(a, { ...vieja, paso: 1, pista: true }, "cuenta", 11);
+            assert.ok(otra && !FORMATOS_RETIRADOS.includes(otra.formato!), `${donde}: sigue en ${f}`);
+            // (la memoria, como carrera: también va pareja por pareja y da los mismos puntos; una página que no la conoce, en otra)
+            if (f === "memoria") {
+              assert.equal(otra!.formato, "carrera", donde);
+              assert.equal(rearmada(a, vieja, "cuenta", 11, (x) => x !== "carrera")!.formato, "parejas", donde);
+            }
+            // lo que mande una página abierta desde antes no se califica si ya se armó en otra
+            const deAntes = (f === "memoria" ? { pieza: "relaciona", cartas: [0, 1] } : { pieza: "verdad", reventadas: [0] }) as RespuestaPractica;
+            assert.deepEqual([deOtraForma(a, vieja, deAntes), deOtraForma(a, otra!, deAntes)], [false, true], donde);
+            assert.deepEqual([otra!.paso, otra!.pista, otra!.terminada, otra!.version], [0, true, false, version], donde);
+            assert.equal(rearmada(a, { ...vieja, terminada: true }, "cuenta", 11), null, donde);
+            assert.equal(rearmada(a, otra!, "cuenta", 11), null, donde);
+            assert.equal(deOtraForma(a, otra!, { pieza: "relaciona", opcion: 0 }), false, donde);
+            rearmadas++;
+          }
         });
       }
     }
   }
+  assert.ok(rearmadas > 100, `solo ${rearmadas}`);
 });

@@ -52,6 +52,9 @@ export const PALACIO_PUERTA: V2 = [17, 21.2];
 /** La escuela de los profetas (2 Reyes 6:1-2) y el monte para orar. */
 export const ESCUELA: Rect = [8, -33, 26, -23];
 export const ESCUELA_PUERTA: V2 = [17, -22.2];
+/** Frente a la escuela: los bancos de los estudiantes y el estante de los rollos (dónde va cada uno a lo largo de la pared). */
+export const BANCOS_ESCUELA = [11, 24.2];
+export const ESTANTE_ESCUELA = 20.9;
 export const MONTE_ORACION: Rect = [-6, -36, 3.5, -21];
 /** El lugar de oración: al pie del monte, del lado de la escuela (el monte no se camina). */
 export const ORACION_PUNTO: V2 = [5.4, -28.5];
@@ -106,7 +109,11 @@ export const CORREO_REY: V2 = [71.2, -4.2];
 // el patio de los juegos (shared/juegos-grupo.ts): en la franja del norte, entre el barrio de la puerta de las Ovejas y el muro
 export { PATIO, PATIO_MESA, PATIO_PUERTA };
 
-/** Lo que choca del patio: sus muros bajos (con la puerta abierta), la grada, la mesa de los juegos y el montón de la cantera. */
+/** Las jardineras redondas de donde salen las astas de las banderas, en las esquinas de adentro del patio, y su radio. */
+export const JARDINERAS_PATIO: V2[] = [[PATIO[0] + 0.95, PATIO[1] + 0.95], [PATIO[2] - 0.95, PATIO[1] + 0.95], [PATIO[0] + 0.95, PATIO[3] - 0.95], [PATIO[2] - 0.95, PATIO[3] - 0.95]];
+export const JARDINERA_R = 0.44;
+
+/** Lo que choca del patio: sus muros bajos (con la puerta abierta), las jardineras, la grada, la mesa de los juegos y el montón de la cantera. */
 export function obstaculosPatio(): Rect[] {
   const [x0, z0, x1, z1] = PATIO;
   const g = 0.225;
@@ -120,6 +127,7 @@ export function obstaculosPatio(): Rect[] {
     // los pilares de la portada
     [p0 - 0.9, z1 - 0.45, p0, z1 + 0.45],
     [p1, z1 - 0.45, p1 + 0.9, z1 + 0.45],
+    ...JARDINERAS_PATIO.map(([x, z]) => [x - JARDINERA_R, z - JARDINERA_R, x + JARDINERA_R, z + JARDINERA_R] as Rect),
     // la grada del oriente, la mesa de los juegos y el montón de piedras de la cantera
     [66.4, -64.2, 69.6, -58.4],
     [PATIO_MESA[0] - 0.95, PATIO_MESA[1] - 2.1, PATIO_MESA[0] + 0.95, PATIO_MESA[1] - 1.2],
@@ -180,6 +188,8 @@ export function obstaculosFijos(): { rects: Rect[]; circles: Circle[] } {
   const rects: Rect[] = [
     PALACIO,
     ESCUELA,
+    ...BANCOS_ESCUELA.map((x) => [x - 1.6, ESCUELA[3], x + 1.6, ESCUELA[3] + 1.12] as Rect),
+    [ESTANTE_ESCUELA - 1.15, ESCUELA[3], ESTANTE_ESCUELA + 1.15, ESCUELA[3] + 0.6],
     CAMARA,
     SABIDURIA,
     SABIDURIA_GRADA,

@@ -10,6 +10,7 @@
  * del otro.
  */
 import * as THREE from "three";
+import { compartido } from "./dibujantes";
 
 export const MAX_FUEGOS = 12;
 
@@ -50,14 +51,19 @@ export type Fuego = {
 
 /**
  * Pone los fuegos de este cuadro. Con `cerca` (lo que mira la cámara), los lejanos se apagan de a poco (de 20 a 30 m,
- * fuera de la vista) y, si hay más de MAX_FUEGOS, quedan los más cercanos.
+ * fuera de la vista) y, si hay más de `max`, quedan los más cercanos; el que está por quedar afuera se va apagando, para
+ * que ninguno aparezca ni desaparezca de golpe al caminar.
  */
-export function ponerFuegos(fuegos: Fuego[], cerca?: { x: number; z: number }) {
+export function ponerFuegos(fuegos: Fuego[], cerca?: { x: number; z: number }, max = MAX_FUEGOS) {
   const lejos = (f: Fuego) => (cerca ? Math.hypot(f.x - cerca.x, f.z - cerca.z) : 0);
-  const fuerza = (f: Fuego) => f.fuerza * (1 - THREE.MathUtils.smoothstep(lejos(f), 20, 30));
-  let lista = fuegos.filter((f) => fuerza(f) > 0.001);
-  if (lista.length > MAX_FUEGOS) lista = [...lista].sort((a, b) => lejos(a) - lejos(b));
-  const n = Math.min(MAX_FUEGOS, lista.length);
+  let lista = fuegos.filter((f) => f.fuerza > 0.001 && lejos(f) < 30), borde = Infinity;
+  const tope = Math.min(MAX_FUEGOS, max);
+  if (lista.length > tope) {
+    lista = lista.sort((a, b) => lejos(a) - lejos(b));
+    if (cerca) borde = lejos(lista[tope]);
+  }
+  const fuerza = (f: Fuego) => f.fuerza * (1 - THREE.MathUtils.smoothstep(lejos(f), 20, 30)) * (borde < 30 ? 1 - THREE.MathUtils.smoothstep(lejos(f), borde * 0.8, borde) : 1);
+  const n = Math.min(tope, lista.length);
   for (let i = 0; i < n; i++) {
     const f = lista[i];
     fuegosMateriales.uFuegos.value[i].set(f.x, f.y, f.z, fuerza(f));
@@ -99,7 +105,7 @@ export function sombrasDeContacto(lista: { x: number; z: number; w: number; d: n
   const base = materialSombra();
   let mat = opacidad >= 1 ? base : sombrasMats.get(opacidad);
   if (!mat) {
-    mat = base.clone();
+    mat = compartido(base.clone());
     mat.opacity = opacidad;
     sombrasMats.set(opacidad, mat);
   }
@@ -137,11 +143,11 @@ function materialSombra(): THREE.MeshBasicMaterial {
         const a = (1 - s * s * (3 - 2 * s)) * 0.5;
         data.set([255, 255, 255, Math.round(a * 255)], (j * n + i) * 4);
       }
-    sombraTex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    sombraTex = compartido(new THREE.DataTexture(data, n, n, THREE.RGBAFormat));
     sombraTex.magFilter = THREE.LinearFilter;
     sombraTex.minFilter = THREE.LinearFilter;
     sombraTex.needsUpdate = true;
-    sombraMat = new THREE.MeshBasicMaterial({ map: sombraTex, color: "#000000", transparent: true, depthWrite: false, toneMapped: false });
+    sombraMat = compartido(new THREE.MeshBasicMaterial({ map: sombraTex, color: "#000000", transparent: true, depthWrite: false, toneMapped: false }));
   }
   return sombraMat;
 }
@@ -201,13 +207,14 @@ vec3 luzDeFuegos(vec3 p, vec3 n) {
 
 /**
  * La normal con que alumbra un fuego: la del relieve mezclada con la de la cara lisa. Una lámpara pegada a un muro le da
- * casi de costado, y con la normal del relieve sola el revoque se veía arrugado como papel.
+ * casi de costado, y con la normal del relieve sola el revoque se veía arrugado como papel. Las hojas y la hierba definen
+ * DOS_CARAS_IGUAL: por detrás reciben la misma luz que por delante.
  */
 const NORMAL_FUEGO = `vec3 nFuego = normal;
 #ifndef FLAT_SHADED
 {
   vec3 nLisa = normalize(vNormal);
-#ifdef DOUBLE_SIDED
+#if defined(DOUBLE_SIDED) && !defined(DOS_CARAS_IGUAL)
   nLisa *= faceDirection;
 #endif
   nFuego = normalize(mix(normal, nLisa, 0.65));
@@ -261,4 +268,57 @@ export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongM
   // la clave del material de antes (con sus detalles) más la de los fuegos: cada clase de material, su programa
   mat.customProgramCacheKey = () => `${clave}-fuegos-${contraluz}|${claveAntes.call(mat)}`;
   return mat;
+}
+
+// ---------------------------------------------------------------- la luz de la hora
+const cA = new THREE.Color(), cB = new THREE.Color();
+/** Los colores del cielo (los del domo de three/structures.ts; en el huerto, sin domo). */
+export type Cielo = { top: { value: THREE.Color }; horizon: { value: THREE.Color }; night: { value: number }; sunDir: { value: THREE.Vector3 } };
+const haciaElSol = new THREE.Vector3(), haciaLaLuna = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
+
+/**
+ * La luz de cada hora (docs/guia-visual.md, sección 2), la misma en la ciudad y en el templo: el sol tibio de la hora dorada, las
+ * sombras de lavanda y, de noche, la luna clara (en el teléfono se tiene que ver por dónde se camina). `t` es la hora, de 0 a 1;
+ * `noche`, cuánto alumbran la luna y el cielo de noche. Devuelve cuánto es de día y hacia dónde queda el sol (o la luna).
+ */
+export function luzDeLaHora(
+  t: number,
+  q: {
+    cielo: Cielo; niebla: THREE.Fog; estrellas?: THREE.PointsMaterial; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight;
+  },
+  noche: { luna: number; cielo: number },
+): { dia: number; hacia: THREE.Vector3 } {
+  const e = t >= 0.22 && t <= 0.78 ? Math.sin((Math.PI * (t - 0.22)) / 0.56) : -Math.min(1, Math.min(Math.abs(t - 0.22), Math.abs(t - 0.78), t + 0.22, 1.22 - t) * 4);
+  const dia = THREE.MathUtils.smoothstep(e, -0.08, 0.28), tibio = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.45);
+  const vuelta = Math.PI * Math.min(1, Math.max(0, (t - 0.22) / 0.56));
+  haciaElSol.set(Math.cos(vuelta), Math.max(0.12, Math.sin(vuelta) * 0.95), 0.42).normalize();
+  q.cielo.sunDir.value.copy(haciaElSol);
+  const { top, horizon } = q.cielo;
+  top.value.copy(cA.set("#0d1534").lerp(cB.set("#86aede"), dia));
+  horizon.value.copy(cA.set("#26304f").lerp(cB.set("#f8d9b8"), dia));
+  if (tibio > 0 && dia > 0.05) {
+    top.value.lerp(cB.set("#e08a5c"), tibio * 0.35 * dia);
+    horizon.value.lerp(cB.set("#ffb26b"), tibio * 0.55 * dia);
+  }
+  q.cielo.night.value = 1 - dia;
+  q.niebla.color.copy(horizon.value);
+  if (q.estrellas) q.estrellas.opacity = Math.max(0, 1 - dia * 1.6);
+  q.sol.color.set("#ffe9d0").lerp(cB.set("#ffb066"), tibio * dia).lerp(cB.set("#9db4ff"), 1 - dia);
+  q.sol.intensity = noche.luna + (2.9 - noche.luna) * dia;
+  q.ambiente.color.set("#4d5f94").lerp(cB.set("#e0e2f2"), dia);
+  q.ambiente.groundColor.set("#3a3226").lerp(cB.set("#c9a68c"), dia);
+  q.ambiente.intensity = noche.cielo + (2.5 - noche.cielo) * dia;
+  return { dia, hacia: dia > 0.15 ? haciaElSol : haciaLaLuna };
+}
+
+/** Cuando llueve (`ll`, de 0 a 1), el cielo se nubla, el sol baja y todo queda más gris. Va después de `luzDeLaHora`. */
+export function nublar(ll: number, dia: number, q: { cielo: Cielo; niebla: THREE.Fog; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight }) {
+  if (ll <= 0) return;
+  q.sol.intensity *= 1 - 0.62 * ll;
+  q.sol.color.lerp(cA.set("#c9d3e2"), 0.7 * ll * dia);
+  q.ambiente.color.lerp(cA.set("#c4cfe0"), 0.7 * ll * dia);
+  q.ambiente.groundColor.lerp(cA.set("#8f8a86"), 0.6 * ll * dia);
+  q.cielo.top.value.lerp(cA.set("#6d7887"), 0.6 * ll * dia);
+  q.cielo.horizon.value.lerp(cA.set("#a3abb4"), 0.55 * ll * dia);
+  q.niebla.color.copy(q.cielo.horizon.value);
 }

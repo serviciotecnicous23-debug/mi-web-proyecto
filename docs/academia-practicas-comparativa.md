@@ -70,7 +70,8 @@ En lo que más pesa para aprender estamos a la altura o por encima:
 ## 4. Versión 2 (12-dic): lo que se hizo
 
 - **Retiramos los globos** (`FORMATOS_RETIRADOS`). Ya no salen en ningún intento nuevo, y los intentos que ya los traían
-  se terminan y califican igual.
+  se terminan y califican igual. (Desde el 26-dic, una práctica a medias que los traía los arma en otra forma al seguir:
+  docs/academia-practicas.md.)
 - **El compañero de práctica** (`client/src/components/practicas/companero.tsx`). El personaje de estudio del alumno se
   para en la esquina de abajo, sobre la hoja de la respuesta o sobre "Comprobar", y reacciona:
 

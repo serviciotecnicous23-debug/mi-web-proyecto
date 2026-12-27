@@ -3,18 +3,18 @@
 // cambia entre una pregunta y la siguiente; lo ya respondido queda marcado y, si es un viaje, el camino los va uniendo.
 // El atlas se baja aparte (en-el-mapa.tsx).
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Check, MapPin } from "lucide-react";
+import { Check } from "lucide-react";
 import { Plano, Rotulo, Tierra, Tonos, detalleDe, medidaDeRotulo, useLetras, useMedida } from "@/components/academia/atlas/atlas";
 import { enPantalla, medir, repartir, type Nombre } from "@/components/academia/atlas/dibujo";
 import type { PropsPieza, VistaPieza } from "./piezas";
-import { Avance, SignoError } from "./partes";
+import { SignoError } from "./partes";
 import { acomodar, cajaDeMarca } from "./sitios";
 
 /** Hasta dónde vale un toque que no cayó justo en un lugar (en pixeles). */
 const CERCA = 40;
 
 export function MapaParaTocar({ vista, correccion, bloqueado, alCambiar }: PropsPieza<VistaPieza<"mapa">>) {
-  const { mapa, hechos, ruta, paso, pasos } = vista;
+  const { mapa, hechos, ruta, paso } = vista;
   const id = useId().replace(/[^\w]/g, "");
   const caja = useRef<HTMLDivElement>(null);
   const { w, h } = useMedida(caja);
@@ -67,39 +67,35 @@ export function MapaParaTocar({ vista, correccion, bloqueado, alCambiar }: Props
   });
 
   return (
-    <div data-testid="pieza-mapa">
-      <Avance paso={paso} pasos={pasos}>{`Pregunta ${paso + 1} de ${pasos}`}</Avance>
-      <p className="fj-ahora !mt-0"><MapPin aria-hidden /> <span data-fijo>Toca el lugar en el mapa.</span></p>
-      <div ref={caja} className="atl-lamina fj-mapa" data-plano={mapa.plano ? "" : undefined} data-quieto={bloqueado || undefined} data-ver-entero="" role="radiogroup" aria-label="Lugares del mapa" onClick={alTocar} data-testid="mapa-lamina">
-        {w > 0 && h > 0 && (
-          <>
-            <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-              {!mapa.plano && <Tonos id={id} />}
-              <g transform={`translate(${cam.dx} ${cam.dy}) scale(${cam.k})`}>
-                {mapa.plano ? <Plano id={id} plano={mapa.plano} /> : <Tierra id={id} cerca={cam.k * 100} k={detalleDe(cam.k)} />}
-              </g>
-              {rotulos.map(({ r, x, y }, i) => <Rotulo key={i} r={r} x={x} y={y} />)}
-              {arcos.map((d, i) => <path key={d} className="fj-viaje" data-ahora={(correccion && i === arcos.length - 1) || undefined} d={d} pathLength={1} />)}
-            </svg>
-            {lugares.map((l) => {
-              const e = estado(l.id);
-              // (el sitio abarca la marca y su letrero: es lo que la página acerca a la vista al corregir)
-              const m = cajaDeMarca(l.x, l.y), x0 = Math.min(m[0], l.caja[0]), y0 = Math.min(m[1], l.caja[1]);
-              return (
-                <span key={l.id} className="fj-sitio" data-estado={e} data-ver-primero={e === "bien" ? "" : undefined} style={{ left: x0, top: y0, width: Math.max(m[2], l.caja[2]) - x0, height: Math.max(m[3], l.caja[3]) - y0 }}>
-                  <i style={{ left: l.x - x0, top: l.y - y0 }} aria-hidden="true">{e === "bien" || e === "hecho" ? <Check strokeWidth={3.4} /> : e === "mal" ? <SignoError className="" strokeWidth={3.6} /> : null}</i>
-                  <button
-                    type="button" role="radio" aria-checked={elegido === l.id} disabled={e === "hecho"} data-estado={e} data-lugar={l.id} data-testid={`lugar-${l.id}`}
-                    style={{ left: l.caja[0] - x0, top: l.caja[1] - y0, width: l.caja[2] - l.caja[0], height: l.caja[3] - l.caja[1] }}
-                  >
-                    {l.letrero}
-                  </button>
-                </span>
-              );
-            })}
-          </>
-        )}
-      </div>
+    <div ref={caja} className="atl-lamina fj-mapa" data-plano={mapa.plano ? "" : undefined} data-quieto={bloqueado || undefined} data-ver-entero="" role="radiogroup" aria-label="Lugares del mapa" onClick={alTocar} data-testid="mapa-lamina">
+      {w > 0 && h > 0 && (
+        <>
+          <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+            {!mapa.plano && <Tonos id={id} />}
+            <g transform={`translate(${cam.dx} ${cam.dy}) scale(${cam.k})`}>
+              {mapa.plano ? <Plano id={id} plano={mapa.plano} /> : <Tierra id={id} cerca={cam.k * 100} k={detalleDe(cam.k)} />}
+            </g>
+            {rotulos.map(({ r, x, y }, i) => <Rotulo key={i} r={r} x={x} y={y} />)}
+            {arcos.map((d, i) => <path key={d} className="fj-viaje" data-ahora={(correccion && i === arcos.length - 1) || undefined} d={d} pathLength={1} />)}
+          </svg>
+          {lugares.map((l) => {
+            const e = estado(l.id);
+            // (el sitio abarca la marca y su letrero: es lo que la página acerca a la vista al corregir)
+            const m = cajaDeMarca(l.x, l.y), x0 = Math.min(m[0], l.caja[0]), y0 = Math.min(m[1], l.caja[1]);
+            return (
+              <span key={l.id} className="fj-sitio" data-estado={e} data-ver-primero={e === "bien" ? "" : undefined} style={{ left: x0, top: y0, width: Math.max(m[2], l.caja[2]) - x0, height: Math.max(m[3], l.caja[3]) - y0 }}>
+                <i style={{ left: l.x - x0, top: l.y - y0 }} aria-hidden="true">{e === "bien" || e === "hecho" ? <Check strokeWidth={3.4} /> : e === "mal" ? <SignoError className="" strokeWidth={3.6} /> : null}</i>
+                <button
+                  type="button" role="radio" aria-checked={elegido === l.id} disabled={e === "hecho"} data-estado={e} data-lugar={l.id} data-testid={`lugar-${l.id}`}
+                  style={{ left: l.caja[0] - x0, top: l.caja[1] - y0, width: l.caja[2] - l.caja[0], height: l.caja[3] - l.caja[1] }}
+                >
+                  {l.letrero}
+                </button>
+              </span>
+            );
+          })}
+        </>
+      )}
     </div>
   );
 }

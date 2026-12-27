@@ -58,6 +58,8 @@ export function textoAyuda(c: Controles): string {
     case "tocar":
       return "Toca el lugar a donde quieres ir · pellizca para acercar";
     default:
+      // en el teléfono, sin lo del teclado: la ayuda tapaba los botones
+      if (window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 640) return `Toca el piso para ir o arrastra para caminar (más lejos para correr) · pellizca para acercar`;
       return `Toca el piso para ir o arrastra para caminar (más lejos para correr) · pellizca para acercar · computadora: W A S D, Mayús corre`;
   }
 }

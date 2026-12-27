@@ -13,6 +13,7 @@ import { AREA_RECT } from "@shared/ciudad";
 import { PATIO_ZONA } from "@shared/juegos-grupo";
 import { CALLES_DE_AREA, PARCELAS } from "@shared/parcelas";
 import { C, GeoBuilder, matteMat, tiempoMateriales } from "../three/builder";
+import { conFuegos } from "../three/luces";
 import { enCampo } from "./campos";
 import { alturaSuelo } from "./escenario";
 import { ARBOLES, ESCUELA, ESCUELA_PUERTA, PALACIO, PUERTA, SUELO, TORRES_NUEVAS, TORRE_MEDIO } from "./plano";
@@ -94,8 +95,9 @@ function materialHierba(): THREE.MeshLambertMaterial {
     // las dos caras de la hoja se iluminan igual (sin esto, la cara de atrás quedaría oscura)
     shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
   };
+  mat.defines = { ...mat.defines, DOS_CARAS_IGUAL: "" };
   mat.customProgramCacheKey = () => "templo-hierba";
-  return mat;
+  return conFuegos(mat, "hierba", 0.05);
 }
 
 // los colores de la hierba (se multiplican por los de la mata)
@@ -234,7 +236,7 @@ function piedrasYMatas(r: () => number, coarse: boolean): { ciudad: GeoBuilder; 
     const y = alturaSuelo(x, z);
     const n = 2 + Math.floor(r() * 3), s = 0.28 + r() * 0.3;
     const donde = enCampo(x, z) ? nada : campo;
-    for (let j = 0; j < n; j++) donde.add(new THREE.IcosahedronGeometry(1, 0), oliva[Math.floor(r() * oliva.length)], { x: x + (r() - 0.5) * s * 1.6, y: y + s * 0.45, z: z + (r() - 0.5) * s * 1.6, sx: s, sy: s * 0.7, sz: s, ry: r() * 6 });
+    for (let j = 0; j < n; j++) donde.hojas("arbusto", 1, oliva[Math.floor(r() * oliva.length)], { x: x + (r() - 0.5) * s * 1.6, y: y + s * 0.45, z: z + (r() - 0.5) * s * 1.6, sx: s, sy: s * 0.7, sz: s, ry: r() * 6 });
   }
   return { ciudad, campo };
 }
@@ -324,6 +326,11 @@ export function construirSueloVivo(coarse: boolean): SueloVivo {
     const malla = new THREE.Mesh(g, matteMat());
     malla.receiveShadow = true;
     grupo.add(malla);
+    if (!b.follaje.vacio) {
+      const hojas = b.follaje.malla(false);
+      geos.push(hojas.geometry);
+      grupo.add(hojas);
+    }
   }
   return {
     grupo,

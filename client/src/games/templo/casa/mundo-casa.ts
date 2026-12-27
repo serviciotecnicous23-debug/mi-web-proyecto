@@ -34,7 +34,9 @@ import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, ty
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
 import { pisoConTono, tiles } from "../three/structures";
+import { cerrarDibujante, compartido, nuevoDibujante, soltarCopias } from "../three/dibujantes";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, titila, type Fuego } from "../three/luces";
+import { pinturasMateriales } from "../three/pinturas";
 
 /** Muros que no tapan la vista (los del fondo y los costados) y los del lado de la cámara (bajos). */
 const MURO = 2.3;
@@ -107,7 +109,7 @@ function texturaBrillo(): THREE.Texture {
   grad.addColorStop(1, "rgba(255,140,40,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
+  glowTex = compartido(new THREE.CanvasTexture(c));
   return glowTex;
 }
 
@@ -213,7 +215,7 @@ export class CasaWorld {
     }
 
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.ratio = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -441,10 +443,10 @@ export class CasaWorld {
     for (let k = 0; k < 3; k++) {
       const zz = zf + 0.2 + k * 0.24;
       g.box(ancho + 0.8, 0.06, 0.1, "#5d4529", { x: cx, y: 0.04, z: zz });
-      for (let i = 0; i < 5; i++) g.cone(0.03, 0.16, k % 2 ? C.hojaClara : C.hoja, { x: x0 - 0.3 + i * ((ancho + 0.6) / 4), y: 0.12, z: zz }, 4);
+      for (let i = 0; i < 5; i++) g.follaje.mata(k % 2 ? "arbusto" : "hierbas", [x0 - 0.3 + i * ((ancho + 0.6) / 4), 0.03, zz], 0.24, 0.24, { n: 2 });
     }
     g.cyl(0.04, 0.06, 0.8, "#6e5a43", { x: cx + ancho * 0.35, y: 0.4, z: zf + 0.15 }, 6);
-    g.sphere(0.32, "#7b8a5c", { x: cx + ancho * 0.35, y: 1.0, z: zf + 0.15, sy: 0.75 }, 8, 6);
+    g.hojas("olivo", 0.38, "#7b8a5c", { x: cx + ancho * 0.35, y: 1.0, z: zf + 0.15, sy: 0.8 }, 10);
   }
 
   /**
@@ -563,7 +565,7 @@ export class CasaWorld {
     const x = this.wx(ax + 0.5), z = this.wz(az + 0.5);
     g.cyl(0.07, 0.1, 1.5, "#6b4a2e", { x, y: 0.75, z }, 8);
     for (const [dx, dy, dz, r] of [[0, 1.75, 0, 0.55], [0.3, 1.55, 0.15, 0.4], [-0.28, 1.6, -0.12, 0.42], [0.05, 2.05, -0.1, 0.36]])
-      g.sphere(r, dy > 1.9 ? C.hojaClara : C.hoja, { x: x + dx, y: dy, z: z + dz }, 10, 8);
+      g.hojas("higuera", r * 1.05, dy > 1.9 ? "#6f8f46" : "#5f7f3a", { x: x + dx, y: dy, z: z + dz }, 11);
     for (let i = 0; i < 6; i++) g.sphere(0.045, "#6a3a5a", { x: x + Math.cos(i * 1.7) * 0.4, y: 1.5 + (i % 3) * 0.15, z: z + Math.sin(i * 1.7) * 0.35 }, 6, 5);
   }
 
@@ -1807,6 +1809,8 @@ export class CasaWorld {
 
   // ================================================================ tamaño, pausa y cierre
   private resize() {
+    // debajo del aula no se dibuja: toma el tamaño al volver
+    if (!this.running) return;
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, Math.round(r.width));
     this.h = Math.max(1, Math.round(r.height));
@@ -1831,12 +1835,16 @@ export class CasaWorld {
       cancelAnimationFrame(this.raf);
       canvas.style.visibility = "hidden";
       this.overlay.layer.style.display = "none";
+      this.renderer.setSize(1, 1, false);
+      this.vista?.setSize(1, 1);
+      soltarCopias(this.renderer, [pinturasMateriales.uPinturas.value]);
     } else {
       // (si ya se salió del edificio, el lienzo no está: no se vuelve a encender)
       if (this.running || !canvas.isConnected) return;
       canvas.style.visibility = "";
       this.overlay.layer.style.display = "";
       this.running = true;
+      this.resize();
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
@@ -1878,8 +1886,7 @@ export class CasaWorld {
     this.overlay.dispose();
     gameStore.setCasa(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }

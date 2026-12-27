@@ -16,10 +16,16 @@ import { Vista } from "../motor/vista";
 import { BlobShadows, Figure, newRig, type FigureLook, type Rig } from "../three/characters";
 import { NavGrid, collide } from "../three/nav";
 import { Overlay, Ring } from "../three/overlay";
-import { C, GeoBuilder, avanzarMateriales, disposeGroup, matteMat, matteMatViento, meshPair } from "../three/builder";
-import { pisoConTono } from "../three/structures";
-import { apagarFuegos, ponerFuegos, titila, type Fuego } from "../three/luces";
+import { C, GeoBuilder, avanzarMateriales, disposeGroup, matteMat, matteMatViento, mojadoMateriales, type Tf } from "../three/builder";
+import { Follaje, TINTE_MIES, type Racimo } from "../three/follaje";
+import { tronco } from "../three/structures";
+import { cerrarDibujante, compartido, nuevoDibujante } from "../three/dibujantes";
+import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Cielo, type Fuego } from "../three/luces";
 import { hierbaCon, type SueloVivo } from "../ciudad/suelo-vivo";
+import { ventanaMat } from "../ciudad/casas3d";
+import { cuboDePozo } from "../ciudad/barrio3d";
+import { bolitas, cesta, poner, saco } from "../ciudad/piezas";
+import { LABRADO, TORNO_ALTO, escenaDelHuerto, gavilla } from "./huerto-escena";
 import type { TempleAudio } from "../audio";
 import { gameStore, type AccionHuertoHud, type HuertoHud } from "../store";
 import type { Circle, Rect, V2 } from "../layout";
@@ -50,6 +56,8 @@ const GAVILLAS: V2 = [3.0, -2.6];
 const PLAYER_R = 0.22;
 /** Del pasillo de atrás del surco (entre el surco y la casa): ahí se pone quien trabaja, mirando a la cámara. */
 const PASILLO = ANCHO / 2 + 0.37;
+/** Lo que mide cada zona de la escena quieta, y el asa del cubo del pozo (de ahí sale la soga). */
+const ZONA = 13, ASA_DEL_CUBO = 0.35;
 
 const zSurco = (i: number) => Z0 + i * SEP;
 const xTramo = (k: number) => -LARGO / 2 + ((k + 0.5) * LARGO) / TRAMOS;
@@ -120,18 +128,14 @@ const tiempo = (s: number) => {
   return m >= 1 ? `${m} min` : `${Math.max(1, Math.ceil(s))} s`;
 };
 
-function malla(b: GeoBuilder, sombra = true): THREE.Mesh {
-  const m = new THREE.Mesh(b.build(), matteMat());
+/** Lo armado, en su malla (con sus hojas, si tiene). Con `viento` se mece: más arriba que abajo, el pie queda quieto en la tierra. */
+function malla(b: GeoBuilder, sombra = true, viento = false): THREE.Object3D {
+  const hojas = b.follaje.vacio ? null : b.follaje.malla(sombra);
+  if (b.empty) return hojas ?? new THREE.Group();
+  const m = new THREE.Mesh(b.build(), viento ? matteMatViento() : matteMat());
   m.castShadow = sombra;
   m.receiveShadow = true;
-  return m;
-}
-
-/** Lo sembrado se mece con el viento (matteMatViento): más arriba que abajo, el pie queda quieto en la tierra. */
-function mallaViento(b: GeoBuilder): THREE.Mesh {
-  const m = new THREE.Mesh(b.build(), matteMatViento());
-  m.castShadow = true;
-  m.receiveShadow = true;
+  if (hojas) m.add(hojas);
   return m;
 }
 
@@ -149,20 +153,22 @@ const PERFIL_DURO: [number, number, number][] = [[-0.41, 0.012, 0.85], [-0.28, 0
  * La tierra de un surco: el corte que corre a lo largo del surco, con los extremos que bajan redondeados y el lomo que
  * sube y baja un poco (la azada no deja nada parejo). Sin azar: lo que se siembra encima sale igual que antes.
  */
-function tierraDelSurco(z: number, arado: boolean, color: string, semilla: number): THREE.BufferGeometry {
-  const perfil = arado ? PERFIL_ARADO : PERFIL_DURO;
-  const x0 = -LARGO / 2 - 0.12, x1 = LARGO / 2 + 0.12, n = 52, m = perfil.length;
+function tierraDelSurco(z: number, arado: boolean, color: string, semilla: number, x0 = -LARGO / 2 - 0.12, x1 = LARGO / 2 + 0.12): THREE.BufferGeometry {
+  // en la orilla toma el color de lo labrado de alrededor: no queda una faja cortada con regla
+  const orilla = new THREE.Color(LABRADO);
+  const perfil = arado ? PERFIL_ARADO : PERFIL_DURO, n = Math.max(4, Math.round((x1 - x0) * 10)), m = perfil.length;
   const base = new THREE.Color(color);
   const f = semilla * 1.7;
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
   for (let i = 0; i <= n; i++) {
     const x = x0 + ((x1 - x0) * i) / n;
-    const punta = Math.sqrt(Math.max(0, Math.min(1, (x - x0) / 0.22, (x1 - x) / 0.22)));
+    const punta = Math.sqrt(Math.max(0, Math.min(1, (x - x0) / 0.16, (x1 - x) / 0.16)));
     const onda = 1 + Math.sin(x * 7.3 + f) * 0.1 + Math.sin(x * 13.7 + f * 2.3) * 0.06;
+    const ancho = (0.62 + 0.38 * punta) * (1 + Math.sin(x * 5.1 + f) * 0.06 + Math.sin(x * 11.7 + f * 1.9) * 0.045);
     for (const [dz, h, tono] of perfil) {
-      pos.push(x, 0.012 + (h - 0.012) * onda * punta, z + dz);
-      const k = tono * (1 + Math.sin(x * 21 + dz * 37 + f) * 0.04);
-      col.push(base.r * k, base.g * k, base.b * k);
+      pos.push(x, 0.012 + (h - 0.012) * onda * punta, z + dz * ancho);
+      const k = tono * (1 + Math.sin(x * 21 + dz * 37 + f) * 0.04), q = Math.max(Math.min(1, Math.max(0, (Math.abs(dz) - 0.24) / 0.17)), 1 - punta);
+      col.push(base.r * k + (orilla.r - base.r * k) * q, base.g * k + (orilla.g - base.g * k) * q, base.b * k + (orilla.b - base.b * k) * q);
     }
   }
   for (let i = 0; i < n; i++)
@@ -183,10 +189,14 @@ function tierraDelSurco(z: number, arado: boolean, color: string, semilla: numbe
 // ---------------------------------------------------------------- herramientas y lo que se lleva (en la mano)
 /** La azada: el mango de madera y la hoja de hierro (o de madera endurecida), que mira hacia quien ara. */
 function herramientaAzada(hierro: boolean): THREE.Group {
-  const b = new GeoBuilder();
-  b.cyl(0.014, 0.018, 0.94, C.cedro, { y: -0.35 }, 8);
-  b.cyl(0.026, 0.026, 0.05, hierro ? "#5c6066" : "#6f5433", { y: -0.8 }, 8);
-  b.box(0.15, 0.016, 0.17, hierro ? "#7b8087" : "#8a6a42", { y: -0.82, z: -0.08, rx: 0.16 });
+  const b = new GeoBuilder({ cantos: 0.004 });
+  const hoja = hierro ? "#767b83" : "#8a6a42", capa = hierro ? "metal" : "viga";
+  b.con("viga").cyl(0.014, 0.019, 0.96, "#96704a", { y: -0.34 }, 9);
+  b.con(capa).cyl(0.028, 0.026, 0.06, hierro ? "#5a5f66" : "#6f5433", { y: -0.8 }, 10);
+  // la hoja se abre hacia el filo, que está gastado y brilla
+  b.box(0.1, 0.018, 0.07, hoja, { y: -0.806, z: -0.045, rx: 0.16 });
+  b.box(0.14, 0.015, 0.08, hoja, { y: -0.82, z: -0.115, rx: 0.2 });
+  b.box(0.155, 0.007, 0.03, hierro ? "#c3c8ce" : "#a98757", { y: -0.832, z: -0.165, rx: 0.24 });
   const g = new THREE.Group();
   g.add(malla(b, false));
   return g;
@@ -194,9 +204,12 @@ function herramientaAzada(hierro: boolean): THREE.Group {
 /** La hoz: el mango corto y la hoja curva (de piedra o de hierro). */
 function herramientaHoz(hierro: boolean): THREE.Group {
   const b = new GeoBuilder();
-  b.cyl(0.016, 0.018, 0.17, C.cedroOsc, { y: -0.03 }, 8);
-  // la hoja sale del mango y vuelve hacia adentro, para cortar trayéndola
-  b.add(new THREE.TorusGeometry(0.115, 0.011, 5, 16, Math.PI * 1.12), hierro ? "#a4a9b0" : "#9c9384", { x: -0.115, y: -0.13, rz: -Math.PI * 1.12 });
+  b.con("viga").lathe([[0, -0.12], [0.02, -0.115], [0.022, -0.09], [0.015, -0.04], [0.018, 0.03], [0.016, 0.055], [0, 0.058]], "#7d5a3b", {}, 9);
+  b.con("metal").torus(0.017, 0.004, "#6d4a2a", { y: -0.108, rx: Math.PI / 2 }, 4, 9);
+  // la hoja sale del mango y vuelve hacia adentro, para cortar trayéndola: ancha, delgada y con el filo claro
+  const hoja = { x: -0.115, y: -0.13, rz: -Math.PI * 1.12 };
+  b.con(hierro ? "metal" : "campo").add(new THREE.TorusGeometry(0.118, 0.014, 5, 18, Math.PI * 1.12), hierro ? "#80858d" : "#8d8475", { ...hoja, sz: 0.4 });
+  b.add(new THREE.TorusGeometry(0.106, 0.005, 4, 18, Math.PI * 1.1), hierro ? "#cfd4da" : "#b8ae9c", { ...hoja, sz: 0.5 });
   const g = new THREE.Group();
   g.add(malla(b, false));
   return g;
@@ -207,7 +220,7 @@ const CANTARO_DERECHO = 1.2, CANTARO_VOLCADO = 2.85;
 function herramientaCantaro(grande: boolean): THREE.Group {
   const k = grande ? 1.25 : 1;
   const b = new GeoBuilder();
-  b.lathe([[0, 0], [0.05 * k, 0.005 * k], [0.095 * k, 0.07 * k], [0.105 * k, 0.13 * k], [0.09 * k, 0.2 * k], [0.045 * k, 0.26 * k], [0.04 * k, 0.29 * k], [0.056 * k, 0.32 * k], [0.044 * k, 0.32 * k], [0.03 * k, 0.28 * k]], "#b8673a", { y: -0.15 * k }, 18);
+  b.con("barro").lathe([[0, 0], [0.05 * k, 0.005 * k], [0.095 * k, 0.07 * k], [0.105 * k, 0.13 * k], [0.09 * k, 0.2 * k], [0.045 * k, 0.26 * k], [0.04 * k, 0.29 * k], [0.056 * k, 0.32 * k], [0.044 * k, 0.32 * k], [0.03 * k, 0.28 * k]], "#b8673a", { y: -0.15 * k }, 18);
   b.torus(0.05 * k, 0.005 * k, "#e0c9a0", { y: 0.075 * k, rx: Math.PI / 2 }, 4, 18);
   for (const sx of [-1, 1]) b.torus(0.032 * k, 0.009 * k, "#a35a32", { x: sx * 0.072 * k, y: 0.095 * k }, 5, 12);
   // entre las dos manos; se vuelca girando el grupo de adentro (animarGesto)
@@ -223,12 +236,10 @@ function herramientaCantaro(grande: boolean): THREE.Group {
 function herramientaBolsa(abono: boolean): THREE.Group {
   const b = new GeoBuilder();
   if (abono) {
-    b.cyl(0.11, 0.08, 0.12, "#a8844f", { y: -0.1, z: 0.05 }, 10, true);
-    b.cyl(0.1, 0.1, 0.02, "#3b2a1a", { y: -0.06, z: 0.05 }, 10);
-    b.torus(0.1, 0.008, "#8a6a42", { y: -0.02, z: 0.05, rz: Math.PI / 2 }, 3, 10);
+    cesta(b, { y: -0.17, z: 0.05, ry: 0, sx: 0.62, sy: 0.72, sz: 0.62 }, "nada", { asa: true });
+    b.con("surco").sphere(0.1, "#4a3320", { y: -0.075, z: 0.05, sy: 0.35 }, 10, 5, Math.PI * 2, Math.PI / 2);
   } else {
-    b.sphere(0.09, "#d8c49a", { y: -0.1, z: 0.04, sy: 1.15 }, 14, 10);
-    b.cyl(0.03, 0.05, 0.06, "#c9b48a", { y: -0.01, z: 0.04 }, 12);
+    saco(b, { y: -0.2, z: 0.045, ry: 0, rz: 0, sx: 0.55, sy: 0.72, sz: 0.55 }, { abierto: true });
   }
   // cuelga derecha de la mano izquierda, que va al frente
   const dentro = malla(b, false);
@@ -237,18 +248,14 @@ function herramientaBolsa(abono: boolean): THREE.Group {
   g.add(dentro);
   return g;
 }
-/** Las gavillas a cuestas (o las cestas de olivas). */
+/** Las gavillas a cuestas (o la cesta de olivas). */
 function cargaDeGavillas(aceite: boolean): THREE.Group {
   const b = new GeoBuilder();
-  if (aceite) {
-    b.cyl(0.16, 0.12, 0.2, "#a8844f", { y: 0.55, z: -0.24 }, 10, true);
-    for (let i = 0; i < 7; i++) b.sphere(0.035, i % 2 ? "#3b2a3f" : "#556b2f", { x: Math.cos(i) * 0.08, y: 0.64, z: -0.24 + Math.sin(i) * 0.08 }, 5, 4);
-  } else {
-    for (const dx of [-0.09, 0.09]) {
-      b.cyl(0.07, 0.06, 0.6, "#d8b54a", { x: dx, y: 0.62, z: -0.24, rz: dx * 1.4 }, 8);
-      b.torus(0.07, 0.012, "#8a6a42", { x: dx, y: 0.62, z: -0.24, rx: Math.PI / 2 }, 3, 8);
-      b.cone(0.09, 0.14, "#e6c35a", { x: dx * 1.6, y: 0.95, z: -0.24, rz: dx * 1.4 }, 8);
-    }
+  if (aceite) cesta(b, { y: 0.47, z: -0.25, ry: 0, sx: 0.95, sy: 1.15, sz: 0.95 }, "aceitunas");
+  else {
+    // tres haces atados con su soga, con las espigas hacia arriba
+    for (const [x, z, rz] of [[-0.1, -0.2, 0.16], [0.1, -0.2, -0.16], [0, -0.29, 0.02]] as const) gavilla(b, { x, y: 0.28, z, rz, rx: -0.06, sx: 1.15, sy: 1.4, sz: 1.15 });
+    b.con("paja").torus(0.17, 0.014, "#94713f", { y: 0.6, z: -0.23, rx: Math.PI / 2, sz: 1, sy: 0.72 }, 4, 16);
   }
   const g = new THREE.Group();
   g.add(malla(b, false));
@@ -256,73 +263,101 @@ function cargaDeGavillas(aceite: boolean): THREE.Group {
 }
 
 // ---------------------------------------------------------------- las plantas, las hierbas y las aves
+/**
+ * Las hojas angostas del cereal que nace (y las de las malas hierbas): cada una en dos tramos, ancha abajo y doblada en la punta.
+ * Se ven por los dos lados y la luz las toma como al suelo donde crecen.
+ */
+function briznas(b: GeoBuilder, x: number, y: number, z: number, o: { n: number; alto: number; ancho: number; abre: number; abajo: string; arriba: string }, rnd: () => number) {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], a0 = rnd() * 6.28;
+  const abajo = new THREE.Color(o.abajo), arriba = new THREE.Color(o.arriba), medio = abajo.clone().lerp(arriba, 0.55);
+  for (let i = 0; i < o.n; i++) {
+    const a = a0 + (i / o.n) * Math.PI * 2 + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), alto = o.alto * (0.75 + rnd() * 0.4), inc = o.abre * (0.5 + rnd() * 0.8);
+    const en = (t: number, inclina: number, de: [number, number, number]): [number, number, number] => [de[0] + dx * Math.sin(inclina) * alto * t, de[1] + Math.cos(inclina) * alto * t, de[2] + dz * Math.sin(inclina) * alto * t];
+    const p0: [number, number, number] = [x + dx * o.ancho * 0.4, y, z + dz * o.ancho * 0.4], p1 = en(0.55, inc, p0), p2 = en(0.5, inc + 0.55, p1);
+    const lado = (q: [number, number, number], s: number): [number, number, number] => [q[0] - dz * o.ancho * s, q[1], q[2] + dx * o.ancho * s];
+    const v = [lado(p0, 0.5), lado(p0, -0.5), lado(p1, -0.36), lado(p1, 0.36), p2], c = [abajo, abajo, medio, medio, arriba];
+    for (const [q, w, r] of [[0, 1, 2], [0, 2, 3], [3, 2, 4]]) for (const k of [q, w, r, q, r, w]) {
+      pos.push(...v[k]);
+      nor.push(dx * 0.25, 0.95, dz * 0.25);
+      col.push(c[k].r, c[k].g, c[k].b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  b.raw(g, "liso");
+}
+
+/** La tierra de los surcos: sin arar, arada y recién regada. */
+const TIERRA = { dura: "#ad9067", arada: "#6d4d32", mojada: "#4b3523" };
+/** Lo que crece en el surco en las etapas 1 a 4 (Marcos 4:28): la hierba, la caña, la espiga y el grano lleno. */
+const MIES: { racimo: Racimo; alto: number; hileras: number[]; /** cuánto se recuesta, para verse de arriba */ echa: number }[] = [
+  { racimo: "brotes", alto: 0.24, hileras: [-0.17, 0, 0.17], echa: 0.55 },
+  { racimo: "brotes", alto: 0.42, hileras: [-0.23, -0.08, 0.07, 0.22], echa: 0.26 },
+  { racimo: "mies", alto: 0.56, hileras: [-0.25, -0.12, 0, 0.12, 0.25], echa: 0.1 },
+  { racimo: "trigal", alto: 0.64, hileras: [-0.25, -0.12, 0, 0.12, 0.25], echa: 0.1 },
+];
 /** Lo que hay en un tramo del surco según la semilla y su etapa (Marcos 4:28). */
 function plantasDelTramo(b: GeoBuilder, s: SemillaId, e: number, k: number, z: number, rnd: () => number) {
   const x = xTramo(k);
   if (s === "olivo") {
     // tres olivos por surco
     if (k % 4 !== 1) return;
-    const xo = x + 0.2;
-    const alto = [0.16, 0.32, 0.56, 0.74, 0.8][e];
-    b.cyl(0.012 + e * 0.008, 0.02 + e * 0.012, alto, "#6e5a43", { x: xo, y: alto / 2, z, rz: (rnd() - 0.5) * 0.15 }, 6);
-    if (e === 0) {
-      for (const sg of [-1, 1]) b.box(0.05, 0.01, 0.02, "#7b8a5c", { x: xo + sg * 0.03, y: alto, z, rz: sg * 0.5 });
+    const xo = x + 0.2, tinte = Follaje.tinte("olivo", rnd() < 0.5 ? "#7b8a5c" : "#86946a");
+    // el alcorque: la tierra levantada alrededor, que guarda el agua
+    b.con("surco").torus(0.2, 0.05, "#5f452c", { x: xo, y: 0.1, z, rx: Math.PI / 2, sz: 0.7 }, 5, 14).con(null);
+    if (e < 2) {
+      const alto = e === 0 ? 0.2 : 0.36;
+      b.con("corteza").cyl(0.009, 0.014, alto, "#77634a", { x: xo, y: 0.08 + alto / 2, z, rz: 0.06 }, 6).con(null);
+      b.follaje.mata("olivo", [xo, 0.1, z], e === 0 ? 0.2 : 0.4, e === 0 ? 0.24 : 0.44, { n: 2 + e, tinte });
       return;
     }
-    const copas = e === 1 ? 1 : e === 2 ? 2 : 3;
-    const r = [0, 0.12, 0.2, 0.26, 0.28][e];
-    for (let i = 0; i < copas; i++)
-      b.add(new THREE.IcosahedronGeometry(r, 0), rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: xo + (rnd() - 0.5) * r, y: alto + r * 0.5 + i * r * 0.35, z: z + (rnd() - 0.5) * r * 0.8, sy: 0.75 });
-    if (e === 3) for (let i = 0; i < 8; i++) b.sphere(0.018, "#f4efe2", { x: xo + (rnd() - 0.5) * r * 1.6, y: alto + r * (0.3 + rnd() * 0.8), z: z + (rnd() - 0.5) * r * 1.4 }, 4, 3);
-    if (e === 4) for (let i = 0; i < 12; i++) b.sphere(0.024, rnd() < 0.65 ? "#3b2a3f" : "#556b2f", { x: xo + (rnd() - 0.5) * r * 1.7, y: alto + r * (0.15 + rnd() * 0.9), z: z + (rnd() - 0.5) * r * 1.5, sy: 1.25 }, 5, 4);
+    const alto = [0, 0, 0.42, 0.56, 0.62][e], r = [0, 0, 0.21, 0.29, 0.32][e];
+    tronco(b, xo, 0.06, z, alto, 0.03 + e * 0.012);
+    const copas = [[0, 0.55, 0, 1], [0.62, 0.12, 0.2, 0.74], [-0.6, 0.18, -0.12, 0.78], [0.08, 0.2, 0.55, 0.68]];
+    for (const [dx, dy, dz, q] of copas) b.hojas("olivo", r * q, e === 2 ? "#86946a" : "#7b8a5c", { x: xo + dx * r, y: alto + dy * r + 0.08, z: z + dz * r, sy: 0.82 }, 9);
+    // la flor blanca, y después las aceitunas, asomadas entre las hojas de afuera
+    if (e >= 3) for (let i = 0; i < 18; i++) {
+      const [dx, dy, dz, q] = copas[i % 4], a = rnd() * Math.PI * 2, c = rnd() * 1.2 - 0.25, d = r * q * (0.8 + rnd() * 0.14), fruto = rnd();
+      b.con("liso").sphere(e === 3 ? 0.015 : 0.024, e === 3 ? "#f6f0df" : fruto < 0.65 ? "#3b2a3f" : "#61702f", { x: xo + dx * r + Math.cos(a) * Math.cos(c) * d, y: alto + dy * r + 0.08 + Math.sin(c) * d * 0.82, z: z + dz * r + Math.sin(a) * Math.cos(c) * d, sy: e === 3 ? 1 : 1.3 }, 7, 5).con(null);
+    }
     return;
   }
   const cebada = s === "cebada";
-  for (const dz of [-0.14, 0.14]) {
-    for (let i = 0; i < 2; i++) {
-      const xx = x + (i === 0 ? -0.1 : 0.1) + (rnd() - 0.5) * 0.06;
-      const zz = z + dz + (rnd() - 0.5) * 0.05;
-      if (e === 0) {
-        b.sphere(0.028, "#5a4228", { x: xx, y: 0.06, z: zz, sy: 0.5 }, 5, 3);
-        b.sphere(0.012, "#d9c27a", { x: xx + 0.02, y: 0.075, z: zz }, 4, 3);
-        continue;
+  if (e === 0) {
+    // la semilla recién caída, a medio tapar
+    for (const dz of [-0.14, 0.14])
+      for (let i = 0; i < 3; i++) {
+        const xx = x + (i - 1) * 0.13 + (rnd() - 0.5) * 0.05, zz = z + dz + (rnd() - 0.5) * 0.06;
+        b.con("surco").sphere(0.034, "#5a4028", { x: xx, y: 0.115, z: zz, sy: 0.5 }, 6, 3).con(null);
+        bolitas(b, [[xx + 0.03, 0.128, zz + 0.012], [xx - 0.02, 0.13, zz - 0.02]], 0.012, cebada ? "#e6d59a" : "#d9b765", 0.75);
       }
-      if (e === 1) {
-        for (let h = 0; h < 3; h++) b.cone(0.012, 0.1 + rnd() * 0.04, "#7fb04a", { x: xx + (h - 1) * 0.02, y: 0.11, z: zz, rz: (h - 1) * 0.3 }, 4);
-        continue;
-      }
-      if (e === 2) {
-        for (let h = 0; h < 4; h++) b.cone(0.014, 0.26 + rnd() * 0.06, "#5f9a3a", { x: xx + (h - 1.5) * 0.02, y: 0.18, z: zz, rz: (h - 1.5) * 0.22, rx: (rnd() - 0.5) * 0.3 }, 4);
-        continue;
-      }
-      const maduro = e === 4;
-      const caña = maduro ? (cebada ? "#e3cf86" : "#d8b54a") : "#8fb04a";
-      const espiga = maduro ? (cebada ? "#ecdc98" : "#e6c35a") : "#a9c25a";
-      const alto = maduro ? 0.52 : 0.44;
-      for (let h = 0; h < 3; h++) {
-        const inclina = (h - 1) * 0.16 + (maduro ? 0.18 : 0);
-        const hx = xx + (h - 1) * 0.025;
-        b.cyl(0.006, 0.008, alto, caña, { x: hx + Math.sin(inclina) * alto * 0.5, y: alto / 2 + 0.04, z: zz, rz: -inclina }, 4);
-        const tx = hx + Math.sin(inclina) * alto, ty = 0.04 + Math.cos(inclina) * alto;
-        b.sphere(0.022, espiga, { x: tx, y: ty + 0.03, z: zz, sx: 0.75, sy: 2.4, rz: -inclina }, 5, 4);
-        // las barbas de la cebada
-        if (cebada) b.cyl(0.002, 0.002, 0.14, espiga, { x: tx + Math.sin(inclina) * 0.08, y: ty + 0.12, z: zz, rz: -inclina }, 3);
-      }
-      if (!maduro) b.cone(0.012, 0.2, "#5f9a3a", { x: xx, y: 0.12, z: zz + 0.02, rz: 0.3 }, 4);
-    }
+    return;
   }
+  // el sembrado parado en hileras a lo largo del surco, más alto en el medio, y una mata de lado en cada tramo
+  const { racimo, alto, hileras, echa } = MIES[e - 1], tinte = TINTE_MIES[cebada ? "cebada" : "trigo"][e - 1];
+  const mata = (xx: number, zz: number, giro: number, k: number) =>
+    b.follaje.parada(racimo, [xx, 0.05, zz], 0.42 + rnd() * 0.12, alto * k * (0.86 + rnd() * 0.24), { tinte, giro, recuesta: echa + rnd() * 0.24, claro: 0.9 + rnd() * 0.18 });
+  for (const dz of hileras) mata(x + (rnd() - 0.5) * 0.12, z + dz + (rnd() - 0.5) * 0.05, (rnd() - 0.5) * 0.6, 1 - Math.abs(dz) * 0.5);
+  if (e > 1) mata(x + (rnd() - 0.5) * 0.3, z + (rnd() - 0.5) * 0.3, (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.4), 1);
+  // entre hilera e hilera, las matas de adentro en su sombra: así de arriba no se ve la tierra
+  if (e > 1) b.follaje.parada(racimo, [x, 0.05 + alto * 0.34, z + 0.28], (LARGO / TRAMOS) * 1.3, 0.56, { tinte, recuesta: 1.42, claro: 0.62 });
 }
 
-/** Una mala hierba (un cardo: espinosa, con su flor morada), lista para arrancarse de un toque. */
+/** Una mala hierba (un cardo: espinoso, con su flor morada: Oseas 10:8), lista para arrancarse de un toque. */
 function malaHierba(rnd: () => number): THREE.Group {
   const b = new GeoBuilder();
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + rnd();
-    b.cone(0.022, 0.2 + rnd() * 0.08, i % 2 ? "#3f6b2a" : "#4d7a32", { x: Math.cos(a) * 0.03, y: 0.1, z: Math.sin(a) * 0.03, rx: Math.sin(a) * 0.55, rz: -Math.cos(a) * 0.55 }, 4);
+  briznas(b, 0, 0.02, 0, { n: 9, alto: 0.24, ancho: 0.05, abre: 1.0, abajo: "#3f5a2c", arriba: "#8a9c62" }, rnd);
+  briznas(b, 0, 0.06, 0, { n: 6, alto: 0.2, ancho: 0.034, abre: 0.6, abajo: "#4a6a32", arriba: "#9aab70" }, rnd);
+  for (const [a, alto, r] of [[0.4, 0.36, 0.03], [2.6, 0.29, 0.024], [4.7, 0.25, 0.02]]) {
+    const x = Math.cos(a) * 0.05, z = Math.sin(a) * 0.05;
+    b.con("liso").cyl(0.006, 0.01, alto, "#5a7a3a", { x: x * 0.7, y: alto / 2, z: z * 0.7, rx: Math.sin(a) * 0.14, rz: -Math.cos(a) * 0.14 }, 5);
+    // el botón espinoso y el penacho morado
+    b.sphere(r, "#6f8a4a", { x: x * 1.35, y: alto + r * 0.4, z: z * 1.35 }, 8, 6);
+    b.cyl(r * 1.25, r * 0.6, r * 1.5, "#8f4aa3", { x: x * 1.4, y: alto + r * 1.6, z: z * 1.4 }, 9);
+    b.cone(r * 0.95, r * 0.9, "#b877c8", { x: x * 1.4, y: alto + r * 2.6, z: z * 1.4 }, 9);
   }
-  b.cyl(0.008, 0.01, 0.26, "#4d7a32", { y: 0.13 }, 4);
-  b.sphere(0.035, "#8a4a9a", { y: 0.28, sy: 0.8 }, 6, 4);
-  b.sphere(0.03, "#5a7a32", { y: 0.25 }, 6, 3, Math.PI * 2, Math.PI / 2);
   const g = new THREE.Group();
   g.add(malla(b, false));
   return g;
@@ -367,19 +402,25 @@ export class HuertoWorld {
   private camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   private hemi = new THREE.HemisphereLight("#fff1d8", "#6a5a3a", 1.1);
   private sol = new THREE.DirectionalLight("#fff0d0", 1.5);
-  private suelo: THREE.Mesh;
   private estaticos = new THREE.Group();
+  /** El cielo (aquí la cámara mira al suelo: solo pone el color del fondo y de la niebla) y las ventanas encendidas, de noche. */
+  private cielo: Cielo = { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, night: { value: 0 }, sunDir: { value: new THREE.Vector3() } };
+  private ventanas: THREE.Mesh | null = null;
+  private sombraDe = "";
   /** La hierba con viento junto al cerco, al muro y a los árboles (ciudad/suelo-vivo.ts). */
   private hierba: SueloVivo | null = null;
-  /** La luz de la casa que sale por la puerta, de noche (three/luces.ts), y cuánto es de día (lo calcula updateLuz). */
-  private luzPuerta: Fuego = { x: 0, y: 1.15, z: ZCASA + 0.2, fuerza: 0, recorte: [-6.6, ZCASA - 0.05, 6.6, 40], alto: [-0.3, 3], alcance: 5.5 };
+  /** De noche, la luz de la casa que sale por la puerta y la lámpara de al lado (three/luces.ts); y cuánto es de día (updateLuz). */
+  private luzPuerta: Fuego = { x: 0, y: 1.05, z: ZCASA + 0.3, fuerza: 0, recorte: [-6.6, ZCASA - 0.05, 6.6, 40], alto: [-0.3, 3], alcance: 5.5 };
+  private lampara: Fuego = { x: -0.86, y: 1.42, z: ZCASA + 0.34, fuerza: 0, recorte: [-6.6, ZCASA - 0.05, 6.6, 40], alto: [-0.3, 3], alcance: 6 };
   private dia = 1;
   private surcos: SurcoVisual[] = [];
   private gavillasG = new THREE.Group();
   private efectos = new THREE.Group();
   private particulas: Particula[] = [];
   private aves: Ave[] = [];
+  /** El cubo del pozo y su soga (se mueven al sacar agua). */
   private cubo: THREE.Group | null = null;
+  private soga: THREE.Object3D | null = null;
   private overlay: Overlay;
   private entrada: Entrada;
   private sombras = new BlobShadows(4);
@@ -427,13 +468,14 @@ export class HuertoWorld {
     this.audio = opts.audio;
     this.audio.lugar("huerto");
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // la sombra se vuelve a hacer solo cuando algo cambia o el sol camina (updateLuz)
+    this.renderer.shadowMap.autoUpdate = false;
     const canvas = this.renderer.domElement;
     canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none;outline:none;position:absolute;inset:0";
     canvas.setAttribute("aria-label", "El huerto de tu casa");
@@ -449,26 +491,22 @@ export class HuertoWorld {
     this.capa.addEventListener("pointerup", this.onGestoUp);
     this.capa.addEventListener("pointercancel", this.onGestoUp);
 
-    // la luz del día (y de noche, la luna) y su sombra
+    // la luz del día (y de noche, la luna) y su sombra, que alcanza todo el huerto y el pie de la casa
     this.sol.castShadow = true;
     this.sol.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
     const sc = this.sol.shadow.camera;
     sc.left = -11;
     sc.right = 11;
-    sc.top = 11;
-    sc.bottom = -11;
+    sc.top = 9;
+    sc.bottom = -9;
     sc.near = 1;
-    sc.far = 50;
-    this.sol.shadow.bias = -0.0006;
+    sc.far = 60;
+    this.sol.shadow.bias = -0.0005;
     this.sol.shadow.normalBias = 0.03;
-    this.sol.position.set(7, 15, 9);
     this.scene.add(this.hemi, this.sol, this.sol.target);
-
-    this.suelo = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: this.colorDelCampo() }));
-    this.suelo.position.y = -0.02;
-    this.suelo.receiveShadow = true;
-    this.scene.add(this.suelo);
-    this.lluvia = new Lluvia(coarse, 0);
+    this.scene.background = new THREE.Color();
+    this.scene.fog = new THREE.Fog("#f8d9b8", 16, 60);
+    this.lluvia = new Lluvia(coarse, 0, { radio: 16, alto: 14, anillo: 0.6 });
     this.scene.add(this.lluvia.group);
 
     this.zSur = zSurco(Math.max(1, estado.huerto.length) - 1) + 1.6;
@@ -494,8 +532,8 @@ export class HuertoWorld {
     this.scene.add(this.marca.mesh);
     // los letreros del pozo y del granero
     for (const [texto, x, z, y] of [
-      [`🏺 ${NOMBRE_FUENTE[estado.labranza?.fuente ?? "pozo"]}`, POZO[0], POZO[1], 1.7],
-      [estado.labranza?.granero ? "🌾 El granero (con tu granero de las obras)" : "🌾 El granero", GRANERO[0], GRANERO[1], 2.5],
+      [`🏺 ${NOMBRE_FUENTE[estado.labranza?.fuente ?? "pozo"]}`, POZO[0], POZO[1], 2.0],
+      [estado.labranza?.granero ? "🌾 El granero (con tu granero de las obras)" : "🌾 El granero", GRANERO[0], GRANERO[1], 2.75],
     ] as [string, number, number, number][]) {
       const el = this.overlay.make("tpl-tag", texto);
       this.etiquetas.push({ el, p: new THREE.Vector3(x, y, z) });
@@ -521,10 +559,10 @@ export class HuertoWorld {
   }
 
   // ================================================================ el escenario fijo
-  /** El color del campo según la estación del año (verde en las lluvias, dorado en la siega, seco en verano). */
-  private colorDelCampo(): string {
+  /** Cuánto verdea el campo según la estación del año (verde en las lluvias, dorado en la siega, seco en verano). */
+  private verdor(): number {
     const e = diaEnJerusalen().estacion.id;
-    return e === "invierno" || e === "siembra" ? "#86a052" : e === "cebada" ? "#93a555" : e === "trigo" ? "#b8a95e" : e === "verano" ? "#c2ae72" : "#a89a5c";
+    return e === "invierno" || e === "siembra" ? 1 : e === "cebada" ? 0.8 : e === "trigo" ? 0.4 : e === "verano" ? 0.05 : 0.2;
   }
 
   private construirEscenario() {
@@ -533,181 +571,40 @@ export class HuertoWorld {
       g.remove(c);
       disposeGroup(c);
     }
-    this.rects = [];
-    this.circles = [];
-    const n = this._estado.huerto.length;
-    const zS = this.zSur;
-    const m = new GeoBuilder();
-    const s = new GeoBuilder();
-    const rnd = mulberry32(7);
-    const lab = this._estado.labranza;
-    // el suelo de una pieza: el campo labrado que pasa suave a los caminos y a la hierba, con la sombra junto al cerco,
-    // al muro de la casa, al pozo y al granero (docs/guia-visual.md, sección 3)
-    const finCampo = zSurco(n - 1) + 0.75;
-    const campo = new THREE.Color(this.colorDelCampo()), camino = new THREE.Color("#c7b38a"), labrado = new THREE.Color("#8e7350");
-    const enRect = (x: number, z: number, x0: number, z0: number, x1: number, z1: number, borde: number) =>
-      1 - THREE.MathUtils.smoothstep(Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)), 0, borde);
-    const colorSuelo = (x: number, z: number) => {
-      const c = campo.clone();
-      c.lerp(camino, Math.max(
-        enRect(x, z, -(LARGO / 2 + 1.75), ZCASA, -(LARGO / 2 + 0.75), zS, 0.3),
-        enRect(x, z, LARGO / 2 + 0.75, ZCASA, LARGO / 2 + 1.75, zS, 0.3),
-        enRect(x, z, -(LARGO + 3.6) / 2, ZCASA + 0.3, (LARGO + 3.6) / 2, ZCASA + 1.4, 0.3),
-      ));
-      return c.lerp(labrado, enRect(x, z, -(LARGO / 2 + 0.7), Z0 - 0.75, LARGO / 2 + 0.7, finCampo, 0.35));
-    };
-    const granW = (lab?.granero ? 2.2 : 1.8) / 2;
-    const sombra = (d: number, alcance: number, fuerza: number) => (d >= alcance ? 1 : 1 - fuerza * (1 - Math.max(0, d) / alcance) ** 2);
-    const tonoSuelo = (x: number, z: number) =>
-      sombra(Math.min(6.4 - Math.abs(x), zS + 0.6 - z, z - ZCASA), 0.8, 0.28)
-      * sombra(Math.hypot(x - POZO[0], z - POZO[1]) - 0.62, 0.5, 0.25)
-      * sombra(Math.hypot(Math.max(Math.abs(x - GRANERO[0]) - granW, 0), Math.max(Math.abs(z - GRANERO[1]) - granW, 0)), 0.5, 0.25);
-    m.raw(pisoConTono(-6.4, ZCASA, 6.4, zS + 0.6, colorSuelo, 0.012, 0.25, tonoSuelo));
-    // la hierba con viento: al pie del cerco y del muro de la casa, y alrededor de los árboles (no en el campo ni en los caminos)
-    // (con su propio azar: las piedras, el cerco y los olivos salen igual que antes)
-    const rh = mulberry32(97);
-    const matas: { x: number; y: number; z: number; s: number }[] = [];
-    const mata = (x: number, z: number) => matas.push({ x: x + (rh() - 0.5) * 0.18, y: 0.012, z: z + (rh() - 0.5) * 0.18, s: 0.22 + rh() * 0.12 });
-    for (let z = ZCASA + 0.5; z < zS + 0.3; z += 0.32) for (const sx of [-1, 1]) mata(sx * (6.0 - rh() * 0.25), z);
-    for (let x = -5.9; x < 5.9; x += 0.32) mata(x, zS + 0.25 - rh() * 0.2);
-    for (let x = -6.1; x < 6.1; x += 0.36) if (Math.abs(x) > 1.0 && (x < 1.4 || x > 2.5)) mata(x, ZCASA + 0.22);
-    for (const [x, z] of [[-5.4, ZCASA + 0.9], [5.5, ZCASA + 0.95], [-5.5, zS - 0.2], [5.45, zS - 0.1], [-2.6, -2.8]] as [number, number][])
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + rh();
-        mata(x + Math.cos(a) * 0.4, z + Math.sin(a) * 0.4);
-      }
     this.hierba?.dispose();
-    this.hierba = hierbaCon(matas, 0.45, 23);
+    const lab = this._estado.labranza, verde = this.verdor(), cisterna = lab?.fuente === "cisterna";
+    const e = escenaDelHuerto(
+      { largo: LARGO, z0: Z0, zCasa: ZCASA, zSur: this.zSur, finCampo: zSurco(this._estado.huerto.length - 1) + 0.75, pozo: POZO, granero: GRANERO },
+      { nivel: this.opts.nivel, cisterna, granero: lab?.granero ?? false, ovejas: lab?.abono.ovejas ?? 0, verde },
+    );
+    this.rects = e.rects;
+    this.circles = e.circles;
+    // por zonas: la cámara dibuja solo las que tiene delante
+    for (const b of e.m.zonas(ZONA)) g.add(malla(b));
+    g.add(e.telas.malla());
+    this.hierba = hierbaCon(e.matas, 0.12 + verde * 0.7, 23);
     g.add(this.hierba.grupo);
-    // piedras sueltas y matas en los bordes
-    for (let i = 0; i < 40; i++) {
-      const x = (rnd() - 0.5) * 12.4, z = ZCASA + rnd() * (zS - ZCASA);
-      if (Math.abs(x) < LARGO / 2 + 0.6 && z > Z0 - 0.7 && z < finCampo + 0.2) continue;
-      if (rnd() < 0.5) m.sphere(0.05 + rnd() * 0.06, "#b9ab8f", { x, y: 0.02, z, sy: 0.6 }, 5, 3);
-      else for (let k = 0; k < 4; k++) m.cone(0.02, 0.12 + rnd() * 0.1, rnd() < 0.5 ? "#7a8f45" : "#a3a060", { x: x + (rnd() - 0.5) * 0.1, y: 0.07, z: z + (rnd() - 0.5) * 0.1, rz: (rnd() - 0.5) * 0.6 }, 4);
-    }
-    // el cerco de piedra alrededor (oeste, este y norte)
-    const piedras = (x0: number, z0: number, x1: number, z1: number) => {
-      const largo = Math.hypot(x1 - x0, z1 - z0);
-      const pasos = Math.max(1, Math.round(largo / 0.42));
-      for (let i = 0; i < pasos; i++) {
-        const t = (i + 0.5) / pasos;
-        const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
-        m.box(0.44, 0.32 + rnd() * 0.08, 0.36, rnd() < 0.5 ? C.piedraOsc : "#c4b28e", { x, y: 0.17, z, ry: Math.atan2(z1 - z0, x1 - x0) + (rnd() - 0.5) * 0.15 }, 0.06);
-        if (rnd() < 0.7) m.box(0.34, 0.2, 0.3, rnd() < 0.5 ? C.piedraClara : C.piedra, { x: x + (rnd() - 0.5) * 0.06, y: 0.42, z, ry: Math.atan2(z1 - z0, x1 - x0) + (rnd() - 0.5) * 0.25 }, 0.06);
-      }
-      this.rects.push([Math.min(x0, x1) - 0.22, Math.min(z0, z1) - 0.22, Math.max(x0, x1) + 0.22, Math.max(z0, z1) + 0.22]);
-    };
-    piedras(-6.4, zS + 0.6, 6.4, zS + 0.6);
-    piedras(-6.4, ZCASA, -6.4, zS + 0.6);
-    piedras(6.4, ZCASA, 6.4, zS + 0.6);
-    // el muro de la casa con la puerta (como la casa: tienda, adobe o piedra)
-    const nivel = this.opts.nivel;
-    const colMuro = nivel === 0 ? "#3d3128" : nivel === 1 ? "#c9a77c" : "#d9ccb0";
-    const alto = nivel === 0 ? 1.9 : 2.5;
-    for (const sx of [-1, 1]) {
-      const x0 = sx * 0.62, x1 = sx * 6.6;
-      m.box(Math.abs(x1 - x0), alto, 0.3, colMuro, { x: (x0 + x1) / 2, y: alto / 2, z: ZCASA - 0.15 }, 0.03);
-      this.rects.push([Math.min(x0, x1), ZCASA - 0.3, Math.max(x0, x1), ZCASA]);
-    }
-    m.box(1.24, alto - 2.0 + 0.2, 0.3, colMuro, { x: 0, y: 2.0 + (alto - 2.0 + 0.2) / 2 - 0.1, z: ZCASA - 0.15 });
-    // el techo de la casa asoma detrás del muro
-    if (nivel === 0) m.box(13.4, 0.12, 2.2, "#2a211b", { x: 0, y: alto + 0.15, z: ZCASA - 1.2, rx: -0.25 });
-    else m.box(13.4, 0.18, 2.6, nivel === 1 ? "#b8946a" : "#cbbd9e", { x: 0, y: alto + 0.05, z: ZCASA - 1.45 });
-    if (nivel === 0) {
-      // la tienda: el pelo de cabra con sus postes y las cuerdas
-      for (let x = -6; x <= 6; x += 2) m.cyl(0.05, 0.06, 2.2, "#6a4a2a", { x, y: 1.1, z: ZCASA }, 6);
-      for (let x = -6; x < 6; x += 2) m.box(2.0, 0.06, 0.32, "#2a211b", { x: x + 1, y: 1.4, z: ZCASA - 0.16 });
-    } else {
-      // las piedras y las vigas del muro, y dos ventanitas
-      for (let x = -6; x <= 6; x += 1.2) if (Math.abs(x) > 0.8) m.box(1.1, 0.05, 0.31, nivel === 1 ? "#b8946a" : "#cbbd9e", { x, y: 0.6 + (Math.round(x * 3) % 2) * 0.7, z: ZCASA - 0.15 });
-      for (const x of [-3.4, 3.4]) {
-        m.box(0.6, 0.48, 0.05, "#6b4a2e", { x, y: 1.75, z: ZCASA + 0.02 });
-        m.box(0.44, 0.34, 0.04, "#2a1d12", { x, y: 1.75, z: ZCASA + 0.04 });
-      }
-    }
-    // la puerta: dos postes, el dintel y la luz de la casa adentro
-    for (const sx of [-1, 1]) m.box(0.14, 2.05, 0.36, C.cedroOsc, { x: sx * 0.62, y: 1.02, z: ZCASA - 0.15 });
-    m.box(1.4, 0.16, 0.38, C.cedroOsc, { x: 0, y: 2.1, z: ZCASA - 0.15 });
-    m.box(1.1, 1.98, 0.05, "#3a2414", { x: 0, y: 0.99, z: ZCASA - 0.34 });
-    s.box(1.02, 1.9, 0.02, "#ffcf7a", { x: 0, y: 0.98, z: ZCASA - 0.31 });
-    m.box(1.0, 0.05, 0.5, "#8f8a82", { x: 0, y: 0.02, z: ZCASA - 0.05 });
-    // la higuera junto a la puerta y las herramientas apoyadas en el muro
-    {
-      const [x, z] = [-2.6, -2.8];
-      m.cyl(0.08, 0.12, 1.6, "#6b4a2e", { x, y: 0.8, z }, 8);
-      for (const [dx, dy, dz, r] of [[0, 1.85, 0, 0.6], [0.35, 1.6, 0.18, 0.42], [-0.32, 1.65, -0.14, 0.46], [0.05, 2.15, -0.1, 0.4]])
-        m.sphere(r, dy > 2 ? C.hojaClara : C.hoja, { x: x + dx, y: dy, z: z + dz }, 10, 8);
-      for (let i = 0; i < 8; i++) m.sphere(0.045, "#6a3a5a", { x: x + Math.cos(i * 1.7) * 0.45, y: 1.55 + (i % 3) * 0.16, z: z + Math.sin(i * 1.7) * 0.38 }, 6, 5);
-      this.circles.push([x, z, 0.25]);
-      for (let i = 0; i < 3; i++) m.cyl(0.018, 0.02, 1.1, C.cedro, { x: 1.6 + i * 0.22, y: 0.55, z: ZCASA + 0.08, rz: 0.15 - i * 0.12, rx: 0.12 }, 6);
-      m.box(0.16, 0.05, 0.12, "#6f7378", { x: 1.68, y: 0.06, z: ZCASA + 0.2, rx: -0.4 });
-    }
-    // el pozo (o la cisterna de la casa)
-    this.construirPozo(m, s, lab?.fuente === "cisterna");
-    // el granero (más grande con el granero de las obras)
-    this.construirGranero(m, lab?.granero ?? false);
-    // los olivos a los lados, junto a la casa (Salmos 52:8)
-    const olivos: [number, number][] = [[-5.4, ZCASA + 0.9], [5.5, ZCASA + 0.95], [-5.5, zS - 0.2], [5.45, zS - 0.1]];
-    for (const [x, z] of olivos) {
-      for (let k = 0; k < 3; k++) m.cyl(0.07, 0.12, 1.1, "#6e5a43", { x: x + (k - 1) * 0.08, y: 0.5, z: z + (k % 2) * 0.06, rz: (k - 1) * 0.28, rx: (rnd() - 0.5) * 0.2 }, 6);
-      for (let k = 0; k < 6; k++) m.add(new THREE.IcosahedronGeometry(0.48 + rnd() * 0.18, 0), rnd() < 0.5 ? "#7b8a5c" : "#8a9a6a", { x: x + (rnd() - 0.5) * 1.0, y: 1.35 + rnd() * 0.45, z: z + (rnd() - 0.5) * 0.8, sy: 0.72 });
-      for (let k = 0; k < 10; k++) m.sphere(0.03, rnd() < 0.6 ? "#3b2a3f" : "#556b2f", { x: x + (rnd() - 0.5) * 1.1, y: 1.15 + rnd() * 0.6, z: z + 0.35 + rnd() * 0.15 }, 4, 3);
-      this.circles.push([x, z, 0.3]);
-    }
-    g.add(meshPair(m, s));
+    this.ventanas = new THREE.Mesh(e.v.build(false), ventanaMat());
+    g.add(this.ventanas);
+    // el cubo del pozo, con su soga hasta el torno
+    const cb = new GeoBuilder(), sb = new GeoBuilder();
+    cuboDePozo(cb, {}, cisterna);
+    sb.con("paja").cyl(0.009, 0.009, 1, "#d3c19a", { y: 0.5 }, 5);
+    this.soga = malla(sb, false);
+    this.soga.position.y = ASA_DEL_CUBO;
+    this.cubo = new THREE.Group();
+    this.cubo.add(malla(cb, false), this.soga);
+    this.cubo.position.set(POZO[0], 0, POZO[1] + 0.085);
+    g.add(this.cubo);
+    this.bajarCubo(0);
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  private construirPozo(m: GeoBuilder, s: GeoBuilder, cisterna: boolean) {
-    const [x, z] = POZO;
-    const r = cisterna ? 0.62 : 0.48;
-    m.cyl(r, r + 0.05, 0.62, C.piedra, { x, y: 0.31, z }, 14);
-    m.cyl(r + 0.06, r + 0.06, 0.07, C.piedraClara, { x, y: 0.65, z }, 14);
-    m.cyl(r - 0.07, r - 0.07, 0.02, C.agua, { x, y: 0.55, z }, 14);
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      m.box(0.2, 0.1, 0.12, i % 2 ? C.piedraOsc : C.piedra, { x: x + Math.cos(a) * (r + 0.02), y: 0.2 + (i % 3) * 0.14, z: z + Math.sin(a) * (r + 0.02), ry: -a }, 0.05);
-    }
-    for (const sg of [-1, 1]) m.box(0.08, 1.2, 0.08, C.cedroOsc, { x: x + sg * (r + 0.04), y: 1.0, z });
-    m.box(2 * r + 0.22, 0.07, 0.07, C.cedroOsc, { x, y: 1.62, z });
-    m.cyl(0.07, 0.07, 0.36, C.cedro, { x, y: 1.5, z, rz: Math.PI / 2 }, 10);
-    // el pilón para el agua
-    m.box(0.9, 0.3, 0.38, C.piedraOsc, { x: x + 0.15, y: 0.15, z: z + r + 0.45 }, 0.04);
-    m.box(0.76, 0.02, 0.26, C.agua, { x: x + 0.15, y: 0.29, z: z + r + 0.45 });
-    if (cisterna) {
-      // la tapa de la cisterna, apoyada, y el balde de bronce
-      m.box(0.75, 0.05, 0.75, C.cedroOsc, { x: x - r - 0.25, y: 0.35, z, rz: 1.2 });
-      s.cyl(0.06, 0.05, 0.12, C.bronce, { x: x + 0.35, y: 0.73, z: z - 0.3 }, 10);
-    }
-    // el cubo que baja y sube (se mueve al sacar agua)
-    const cb = new GeoBuilder();
-    cb.cyl(0.08, 0.065, 0.14, cisterna ? C.bronce : "#7a5634", { y: 0 }, 10);
-    cb.box(0.006, 0.6, 0.006, "#cdbb95", { y: 0.37 });
-    this.cubo = new THREE.Group();
-    this.cubo.add(malla(cb, false));
-    this.cubo.position.set(x, 0.85, z);
-    this.estaticos.add(this.cubo);
-    this.circles.push([x, z, r + 0.12]);
-  }
-
-  private construirGranero(m: GeoBuilder, grande: boolean) {
-    const [x, z] = GRANERO;
-    const w = grande ? 2.2 : 1.8, d = grande ? 2.2 : 1.8, h = grande ? 2.1 : 1.8;
-    m.box(w, h, d, C.piedra, { x, y: h / 2, z }, 0.04);
-    for (let k = 1; k < 5; k++) m.box(w + 0.02, 0.03, d + 0.02, C.junta, { x, y: (h * k) / 5, z });
-    m.box(w + 0.2, 0.14, d + 0.2, C.cedroOsc, { x, y: h + 0.07, z });
-    m.box(w + 0.1, 0.08, d + 0.1, "#cdbb95", { x, y: h + 0.18, z });
-    // la puerta hacia el campo (al oeste)
-    const xp = x - w / 2 - 0.01;
-    m.box(0.05, 1.45, 0.86, "#7a4a26", { x: xp, y: 0.73, z: z + 0.1 });
-    for (const dz of [-0.24, 0.24]) m.box(0.04, 1.3, 0.3, "#8f5a30", { x: xp - 0.02, y: 0.72, z: z + 0.1 + dz });
-    m.box(0.12, 0.12, 1.06, C.cedroOsc, { x: xp, y: 1.5, z: z + 0.1 });
-    // sacos y tinajas junto a la puerta
-    for (const [dz, k] of [[-0.85, 1], [0.95, 0.9]] as [number, number][]) m.sphere(0.2 * k, "#d8c27a", { x: xp - 0.3, y: 0.14 * k, z: z + dz, sx: 1.2, sy: 0.75 }, 7, 5);
-    const tinajas = grande ? 3 : 1;
-    for (let i = 0; i < tinajas; i++) m.lathe([[0, 0], [0.12, 0], [0.22, 0.24], [0.18, 0.52], [0.1, 0.64], [0, 0.64]], "#b8673a", { x: x + w / 2 + 0.25, y: 0, z: z - 0.6 + i * 0.6 }, 10);
-    this.rects.push([x - w / 2 - 0.05, z - d / 2 - 0.05, x + w / 2 + 0.05 + (tinajas ? 0.45 : 0), z + d / 2 + 0.05]);
+  /** Baja el cubo hasta el agua y lo sube (0 arriba, 1 en el agua); la soga llega siempre hasta el torno. */
+  private bajarCubo(k: number) {
+    if (!this.cubo || !this.soga) return;
+    this.cubo.position.y = 0.74 - k * 0.5;
+    this.soga.scale.y = TORNO_ALTO - 0.05 - this.cubo.position.y - ASA_DEL_CUBO;
   }
 
   // ================================================================ los surcos
@@ -734,8 +631,11 @@ export class HuertoWorld {
     this.dibujarGavillas();
   }
 
-  /** Vuelve a dibujar un surco si cambió lo que se ve (la tierra, lo sembrado y su etapa, el riego, el abono, las hierbas). */
-  private dibujarSurco(i: number, forzar = false) {
+  /**
+   * Vuelve a dibujar un surco si cambió lo que se ve (la tierra, lo sembrado y su etapa, el riego, el abono, las hierbas). Para
+   * segarlo va `partido` en sus tramos: cada uno cae por su lado (lo demás del tiempo, todo en una malla).
+   */
+  private dibujarSurco(i: number, forzar = false, partido = false) {
     const a = this.ahoraDe(i);
     const p = a.p;
     const firma = `${p.semilla}|${a.etapa}|${p.arado ? 1 : 0}|${p.regado ? 1 : 0}|${p.abono ? 1 : 0}|${a.hierbas}`;
@@ -752,29 +652,34 @@ export class HuertoWorld {
     const b = new GeoBuilder();
     const arado = !!p.arado || !!p.semilla;
     const mojado = !!p.regado;
-    const tierra = arado ? (mojado ? "#4a3725" : "#654b30") : "#a28860";
-    b.raw(tierraDelSurco(z, arado, tierra, i + 1));
+    const lugar = (ancho: number, y: number) => ({ x: (rnd() - 0.5) * LARGO, y, z: z + (rnd() - 0.5) * ancho });
+    b.raw(tierraDelSurco(z, arado, arado ? (mojado ? TIERRA.mojada : TIERRA.arada) : TIERRA.dura, i + 1), arado ? "surco" : "tierra");
     if (arado) {
-      // los charcos quedan en la hondonada entre los dos lomos
-      if (mojado) for (let k = 0; k < 6; k++) b.sphere(0.06 + rnd() * 0.05, "#5d6f82", { x: (rnd() - 0.5) * LARGO, y: 0.078, z: z + (rnd() - 0.5) * 0.08, sy: 0.08 }, 6, 3);
-      if (p.abono) for (let k = 0; k < 26; k++) b.sphere(0.02 + rnd() * 0.015, "#2e2116", { x: (rnd() - 0.5) * LARGO, y: 0.12, z: z + (rnd() - 0.5) * 0.42, sy: 0.6 }, 4, 3);
+      // los terrones que dejó la azada y, recién regado, el agua en la hondonada de en medio
+      for (let k = 0; k < 34; k++) b.con("surco").sphere(0.018 + rnd() * 0.026, mojado ? "#4d3724" : "#785636", { ...lugar(0.62, 0.105), sy: 0.7, ry: rnd() * 6 }, 5, 3);
+      if (mojado) for (let k = 0; k < 9; k++) b.con("liso").add(new THREE.CircleGeometry(1, 12), C.agua, { ...lugar(0.03, 0.088), rx: -Math.PI / 2, sx: 0.12 + rnd() * 0.14, sy: 0.035 + rnd() * 0.02 });
+      // el abono: oscuro, con algo de paja
+      if (p.abono) for (let k = 0; k < 46; k++) b.con(k % 5 ? "surco" : "paja").sphere(0.016 + rnd() * 0.018, k % 5 ? "#38281a" : "#a08348", { ...lugar(0.44, 0.122), sy: 0.6 }, 5, 3);
     } else {
       // sin arar: tierra dura, rastrojo seco y piedritas
-      for (let k = 0; k < 18; k++) b.cone(0.012, 0.08 + rnd() * 0.06, rnd() < 0.5 ? "#c9b26a" : "#b39a5a", { x: (rnd() - 0.5) * LARGO, y: 0.1, z: z + (rnd() - 0.5) * 0.4, rz: (rnd() - 0.5) * 0.8 }, 3);
-      for (let k = 0; k < 8; k++) b.sphere(0.03 + rnd() * 0.02, "#b9ab8f", { x: (rnd() - 0.5) * LARGO, y: 0.07, z: z + (rnd() - 0.5) * 0.4, sy: 0.6 }, 4, 3);
-    }
-    g.add(malla(b));
-    // lo sembrado, por tramos (al segar, cada tramo cae por su lado)
-    const tramos: THREE.Group[] = [];
-    for (let k = 0; k < TRAMOS; k++) {
-      const tg = new THREE.Group();
-      if (p.semilla) {
-        const pb = new GeoBuilder();
-        plantasDelTramo(pb, p.semilla, a.etapa, k, z, rnd);
-        if (!pb.empty) tg.add(mallaViento(pb));
+      for (let k = 0; k < 22; k++) {
+        const t = lugar(0.6, 0.04);
+        briznas(b, t.x, t.y, t.z, { n: 4, alto: 0.12 + rnd() * 0.07, ancho: 0.013, abre: 0.7, abajo: "#9c8450", arriba: "#d9c38a" }, rnd);
       }
+      for (let k = 0; k < 14; k++) b.con("campo").sphere(0.022 + rnd() * 0.026, k % 2 ? "#b9ab8f" : "#a99878", { ...lugar(0.6, 0.05), sy: 0.6, ry: rnd() * 6 }, 6, 4);
+    }
+    g.add(malla(b.con(null)));
+    // lo sembrado
+    const tramos: THREE.Group[] = [];
+    let pb = new GeoBuilder();
+    if (p.semilla) for (let k = 0; k < TRAMOS; k++) {
+      plantasDelTramo(pb, p.semilla, a.etapa, k, z, rnd);
+      if (!partido && k < TRAMOS - 1) continue;
+      const tg = new THREE.Group();
+      tg.add(malla(pb, true, true));
       g.add(tg);
-      tramos.push(tg);
+      if (partido) tramos.push(tg);
+      pb = new GeoBuilder();
     }
     // las malas hierbas (cada una se arranca con un toque)
     const hierbas: THREE.Group[] = [];
@@ -808,7 +713,7 @@ export class HuertoWorld {
           const desde = new THREE.Vector3(x + (rnd() - 0.5) * 6, 4 + rnd() * 2, z - 6 - rnd() * 3);
           g.position.copy(desde);
           this.scene.add(g);
-          this.aves.push({ g, alas, surco: i, x, y: a.etapa >= 3 ? 0.4 : 0.1, z, t: rnd() * 2, estado: "llega", desde, vel: new THREE.Vector3() });
+          this.aves.push({ g, alas, surco: i, x, y: a.etapa >= 3 ? 0.5 : a.etapa === 2 ? 0.3 : 0.12, z, t: rnd() * 2, estado: "llega", desde, vel: new THREE.Vector3() });
         }
         if (this.opts.audio) this.audio.coo(0.6);
         this.pedirRefresco();
@@ -876,6 +781,7 @@ export class HuertoWorld {
     for (const c of [...this.gavillasG.children]) {
       this.gavillasG.remove(c);
       disposeGroup(c);
+      this.renderer.shadowMap.needsUpdate = true;
     }
     const lab = this._estado.labranza;
     if (!lab || this.llevando) return;
@@ -884,18 +790,14 @@ export class HuertoWorld {
     if (!harina && !aceite) return;
     const b = new GeoBuilder();
     const [x0, z0] = GAVILLAS;
+    // los haces, acostados en hileras y cruzados arriba
     for (let i = 0; i < harina; i++) {
-      const x = x0 + (i % 4) * 0.22 - 0.33, z = z0 + Math.floor(i / 4) * 0.2 - 0.2, y = 0.12 + Math.floor(i / 8) * 0.2;
-      b.cyl(0.07, 0.065, 0.42, "#d8b54a", { x, y, z, rx: Math.PI / 2 }, 8);
-      b.torus(0.07, 0.012, "#8a6a42", { x, y, z, ry: Math.PI / 2 }, 3, 8);
-      b.cone(0.09, 0.14, "#e6c35a", { x, y, z: z - 0.27, rx: -Math.PI / 2 }, 8);
+      const fila = i % 4, piso = Math.floor(i / 4);
+      gavilla(b, { x: x0 - 0.36 + fila * 0.23, y: 0.09 + piso * 0.14, z: z0 + 0.2 - piso * 0.05, rx: -Math.PI / 2, rz: ((i * 7) % 5) * 0.06 - 0.12, sx: 1.15, sy: 1.1, sz: 1.15 });
     }
-    for (let i = 0; i < aceite; i++) {
-      const x = x0 + 0.75 + (i % 2) * 0.34, z = z0 + Math.floor(i / 2) * 0.32 - 0.3;
-      b.cyl(0.15, 0.11, 0.2, "#a8844f", { x, y: 0.1, z }, 10, true);
-      for (let k = 0; k < 6; k++) b.sphere(0.035, k % 2 ? "#3b2a3f" : "#556b2f", { x: x + Math.cos(k) * 0.07, y: 0.19, z: z + Math.sin(k) * 0.07 }, 5, 4);
-    }
+    for (let i = 0; i < aceite; i++) cesta(b, { x: x0 + 0.75 + (i % 2) * 0.36, z: z0 + Math.floor(i / 2) * 0.36 - 0.3, sx: 0.88, sy: 1.05, sz: 0.88 }, "aceitunas", { asa: i % 3 === 0 });
     this.gavillasG.add(malla(b));
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   // ================================================================ lo que hay cerca y las tareas
@@ -1043,6 +945,7 @@ export class HuertoWorld {
     if (accion === "arar" || accion === "sembrar" || accion === "abonar" || accion === "cosechar") {
       this.gesto = { tipo: "deslizar", accion, surco: n, extra, tramos: Array(TRAMOS).fill(false), ultimo: null, dedoX: null, terminado: false };
       this.ponerEnMano(accion === "arar" ? "azada" : accion === "cosechar" ? "hoz" : accion === "abonar" ? "abono" : "semillas");
+      if (accion === "cosechar") this.dibujarSurco(n, true, true);
     } else if (accion === "regar") {
       this.empezarMantener("regar", n);
       this.ponerEnMano("cantaro");
@@ -1175,16 +1078,24 @@ export class HuertoWorld {
     const x = xTramo(k);
     const b = new GeoBuilder();
     const rnd = mulberry32(k * 97 + g.surco);
+    const lugar = (ancho: number, y: number) => ({ x: x + ((rnd() - 0.5) * LARGO) / TRAMOS, y, z: z + (rnd() - 0.5) * ancho });
     if (g.accion === "arar") {
-      for (const dz of [-0.15, 0.15]) b.box(LARGO / TRAMOS + 0.02, 0.1, 0.18, "#5d4529", { x, y: 0.08, z: z + dz }, 0.08);
-      b.box(LARGO / TRAMOS + 0.02, 0.07, ANCHO + 0.18, "#6b5033", { x, y: 0.035, z });
+      // la tierra volteada: el mismo surco que queda, un pelo más alto
+      const mitad = LARGO / TRAMOS / 2 + 0.05;
+      const t = tierraDelSurco(z, true, TIERRA.arada, g.surco + 1, x - mitad, x + mitad);
+      t.translate(0, 0.006, 0);
+      b.raw(t, "surco");
+      for (let i = 0; i < 9; i++) b.con("surco").sphere(0.022 + rnd() * 0.03, "#785636", { ...lugar(0.6, 0.12), sy: 0.75, ry: rnd() * 6 }, 5, 3);
       this.polvo(x, z, "#8a6a42", 5);
       this.audio.footstep(k % 2 === 0);
     } else if (g.accion === "sembrar") {
-      for (let i = 0; i < 6; i++) b.sphere(0.014, "#e0c98a", { x: x + (rnd() - 0.5) * 0.36, y: 0.13, z: z + (rnd() - 0.5) * 0.36 }, 4, 3);
+      for (let i = 0; i < 14; i++) {
+        const q = lugar(0.42, 0.13);
+        bolitas(b, [[q.x, q.y, q.z]], 0.013, i % 2 ? "#e0c98a" : "#d1b06a", 0.75);
+      }
       this.semillasAlAire(x, z, "#e0c98a");
     } else if (g.accion === "abonar") {
-      for (let i = 0; i < 8; i++) b.sphere(0.022, "#2e2116", { x: x + (rnd() - 0.5) * 0.38, y: 0.13, z: z + (rnd() - 0.5) * 0.4, sy: 0.6 }, 4, 3);
+      for (let i = 0; i < 12; i++) b.con(i % 5 ? "surco" : "paja").sphere(0.018 + rnd() * 0.018, i % 5 ? "#38281a" : "#a08348", { ...lugar(0.44, 0.13), sy: 0.6 }, 5, 3);
       this.semillasAlAire(x, z, "#3b2a1a");
     } else {
       // segar: el tramo cae y queda el rastrojo
@@ -1195,19 +1106,20 @@ export class HuertoWorld {
       if (s === "olivo") {
         if (k % 4 === 1) for (let i = 0; i < 6; i++) this.particula(b2Oliva(), x + 0.2, 0.9, z, (Math.random() - 0.5) * 0.6, 0.4, (Math.random() - 0.5) * 0.6, 1.0);
         if (k % 4 === 1) {
-          b.cyl(0.03, 0.05, 0.8, "#6e5a43", { x: x + 0.2, y: 0.4, z }, 6);
-          for (let i = 0; i < 3; i++) b.add(new THREE.IcosahedronGeometry(0.26, 0), "#7b8a5c", { x: x + 0.2 + (rnd() - 0.5) * 0.3, y: 0.95 + i * 0.08, z: z + (rnd() - 0.5) * 0.2, sy: 0.75 });
+          // el olivo queda, ya sin aceitunas (como en la etapa de antes de la flor, pero crecido)
+          tronco(b, x + 0.2, 0.06, z, 0.62, 0.078);
+          for (const [dx, dy, dz, q] of [[0, 0.55, 0, 1], [0.62, 0.12, 0.2, 0.74], [-0.6, 0.18, -0.12, 0.78], [0.08, 0.2, 0.55, 0.68]]) b.hojas("olivo", 0.32 * q, "#7b8a5c", { x: x + 0.2 + dx * 0.32, y: 0.7 + dy * 0.32, z: z + dz * 0.32, sy: 0.82 }, 9);
         }
       } else {
-        for (const dz of [-0.14, 0.14]) for (let i = 0; i < 3; i++) b.cyl(0.006, 0.006, 0.07, "#c9a64a", { x: x + (i - 1) * 0.1, y: 0.1, z: z + dz }, 3);
-        for (let i = 0; i < 3; i++) this.particula(b2Espiga(), x + (Math.random() - 0.5) * 0.3, 0.45, z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.8, 0.9, 0.6 + Math.random() * 0.4, 0.9, 6);
+        for (let i = 0; i < 9; i++) {
+          const q = lugar(0.5, 0.1);
+          for (let h = 0; h < 4; h++) b.con("paja").cyl(0.005, 0.006, 0.07 + rnd() * 0.05, h % 2 ? "#d9b765" : "#c39c4c", { x: q.x + (rnd() - 0.5) * 0.04, y: 0.13, z: q.z + (rnd() - 0.5) * 0.04, rx: (rnd() - 0.5) * 0.3, rz: (rnd() - 0.5) * 0.3 }, 4);
+        }
+        for (let i = 0; i < 3; i++) this.particula(b2Espiga(), x + (Math.random() - 0.5) * 0.3, 0.4, z + (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.8, 0.9, 0.6 + Math.random() * 0.4, 0.9, 4);
       }
       this.audio.flour();
     }
-    if (!b.empty) {
-      const m = malla(b, false);
-      this.efectos.add(m);
-    }
+    if (!b.empty) this.efectos.add(malla(b, false));
     vibrar(8);
   }
 
@@ -1416,7 +1328,7 @@ export class HuertoWorld {
   private polvo(x: number, z: number, color: string, n: number) {
     for (let i = 0; i < n; i++) {
       const b = new GeoBuilder();
-      b.sphere(0.03 + Math.random() * 0.03, color, {}, 4, 3);
+      b.con("surco").sphere(0.022 + Math.random() * 0.028, color, {}, 5, 3);
       const o = malla(b, false);
       this.particula(o, x + (Math.random() - 0.5) * 0.3, 0.1, z + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 0.5, (Math.random() - 0.5) * 0.6, 0.6);
     }
@@ -1608,11 +1520,11 @@ export class HuertoWorld {
         if (g.accion === "regar" && g.surco !== null) {
           if (Math.random() < dt * 30) this.gotas(r.x + (Math.random() - 0.5) * 0.6, zSurco(g.surco));
         } else if (g.accion === "llenar" && this.cubo) {
-          this.cubo.position.y = 0.85 - Math.sin(g.progreso * Math.PI) * 0.55;
+          this.bajarCubo(Math.sin(g.progreso * Math.PI));
           if (Math.random() < dt * 4) this.audio.water();
         } else if (g.accion === "granero" && Math.random() < dt * 5) {
           const b = new GeoBuilder();
-          b.cyl(0.05, 0.045, 0.3, "#d8b54a", { rx: Math.PI / 2 }, 6);
+          gavilla(b, { y: -0.2 });
           this.particula(malla(b, false), r.x, 1.0, r.z, (GRANERO[0] - 1.0 - r.x) * 1.3, 1.4, (GRANERO[1] - r.z) * 1.3, 0.8, 4);
         }
         if (g.progreso >= 1) void this.completar();
@@ -1656,17 +1568,26 @@ export class HuertoWorld {
     }
     if (this.refrescoEn && now > this.refrescoEn) void this.refrescar();
     this.animate(dt, now);
-    // la luz de la casa sale por la puerta y alumbra el campo cercano, de noche (y apenas de día); vale solo para este dibujo
-    this.luzPuerta.fuerza = (0.2 + 0.8 * (1 - this.dia)) * 1.15 * titila(this.time, 3);
-    ponerFuegos([this.luzPuerta]);
-    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
-    apagarFuegos();
+    this.dibujar();
     this.hudT += dt;
     if (this.hudT > 0.15) {
       this.hudT = 0;
       this.pushHud();
     }
   };
+
+  /** Dibuja un cuadro: con la luz de la puerta y de la lámpara, y mojado si llueve (valen solo para este dibujo). */
+  private dibujar() {
+    const noche = 1 - this.dia;
+    this.luzPuerta.fuerza = (0.15 + 0.85 * noche) * 0.95 * titila(this.time, 3);
+    this.lampara.fuerza = noche * 0.8 * titila(this.time, 5);
+    ponerFuegos([this.luzPuerta, this.lampara]);
+    mojadoMateriales.uMojado.value = this.lluvia.mojado;
+    mojadoMateriales.uCieloMojado.value.copy(this.cielo.horizon.value).multiplyScalar(0.95);
+    (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    mojadoMateriales.uMojado.value = 0;
+    apagarFuegos();
+  }
 
   private animate(dt: number, now: number) {
     const r = this.player.rig;
@@ -1687,26 +1608,24 @@ export class HuertoWorld {
     this.overlay.update(now);
   }
 
-  private tmpColor = new THREE.Color();
-  private fondo = new THREE.Color();
-
+  /** La luz de la hora, la misma de la ciudad (three/luces.ts); cuando llueve se nubla. */
   private updateLuz() {
-    const t = relojEnLinea().hora;
-    const e = t >= 0.22 && t <= 0.78 ? Math.sin((Math.PI * (t - 0.22)) / 0.56) : -0.4;
-    const dia = THREE.MathUtils.smoothstep(e, -0.08, 0.3);
+    const luz = { cielo: this.cielo, niebla: this.scene.fog as THREE.Fog, sol: this.sol, ambiente: this.hemi };
+    const { dia, hacia } = luzDeLaHora(relojEnLinea().hora, luz, { luna: 1.7, cielo: 2.5 });
+    nublar(this.lluvia.intensidad, dia, luz);
     this.dia = dia;
-    const lluvia = this.lluvia.intensidad;
-    const c = this.tmpColor;
-    // de noche alumbra la luna: se ve todo, con un tono azulado
-    this.hemi.intensity = (1.75 - 0.4 * dia) * (1 - lluvia * 0.2);
-    this.hemi.color.set("#9ba0cf").lerp(c.set("#fff1d8"), dia);
-    this.hemi.groundColor.set("#5a5040").lerp(c.set("#6a5a3a"), dia);
-    this.sol.intensity = (0.15 + 1.45 * dia) * (1 - lluvia * 0.55);
-    this.sol.color.set("#9db4ff").lerp(c.set("#fff0d0"), dia);
-    // el cielo: de día, celeste; al amanecer y al atardecer, dorado; de noche, azul oscuro; con lluvia, gris
-    this.fondo.set("#141a30").lerp(c.set(t < 0.3 || t > 0.7 ? "#e8b98a" : "#a9cbe8"), dia).lerp(c.set("#8d96a0"), lluvia * 0.7 * dia);
-    this.scene.background = this.fondo;
-    this.renderer.toneMappingExposure = 0.95 + 0.12 * dia;
+    this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
+    (this.scene.background as THREE.Color).copy(this.cielo.horizon.value);
+    if (this.ventanas) this.ventanas.visible = dia < 0.6;
+    // el sol da sobre el medio del huerto (que entero cabe en su sombra); al caminar un poco, la sombra se vuelve a hacer
+    const zc = (ZCASA - 1 + this.zSur) / 2;
+    this.sol.target.position.set(0, 0, zc);
+    this.sol.position.set(hacia.x * 30, hacia.y * 30, zc + hacia.z * 30);
+    const de = `${Math.round(hacia.x * 60)},${Math.round(hacia.y * 60)},${zc}`;
+    if (de !== this.sombraDe) {
+      this.sombraDe = de;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
   }
 
   private updateCamera(dt: number) {
@@ -1742,8 +1661,6 @@ export class HuertoWorld {
     const d = this.camDist;
     this.camera.position.set(this.camTarget.x, this.camTarget.y + Math.sin(this.camPh) * d, this.camTarget.z + Math.cos(this.camPh) * d);
     this.camera.lookAt(this.camTarget.x, this.camTarget.y + 0.3, this.camTarget.z);
-    this.sol.position.set(this.camTarget.x + 7, 15, this.camTarget.z + 9);
-    this.sol.target.position.set(this.camTarget.x, 0, this.camTarget.z);
   }
 
   private updateEtiquetas(dt: number) {
@@ -1839,6 +1756,7 @@ export class HuertoWorld {
     this.camera.fov = this.camera.aspect < 0.85 ? 52 : this.camera.aspect < 1.2 ? 46 : 42;
     this.camera.updateProjectionMatrix();
     this.overlay.resize(this.w, this.h);
+    this.lluvia.setAlto(this.h * this.renderer.getPixelRatio());
   }
 
   setPaused(p: boolean) {
@@ -1870,12 +1788,10 @@ export class HuertoWorld {
       const m = o as THREE.Mesh;
       if (m.geometry && m.geometry !== _gotaGeo) m.geometry.dispose();
     });
-    (this.suelo.material as THREE.Material).dispose();
     this.overlay.dispose();
     gameStore.setHuerto(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }
@@ -1884,19 +1800,18 @@ export class HuertoWorld {
 let _gotaGeo: THREE.SphereGeometry | null = null;
 let _gotaMat: THREE.MeshBasicMaterial | null = null;
 function gotaGeo() {
-  return (_gotaGeo ??= new THREE.SphereGeometry(0.025, 5, 4));
+  return (_gotaGeo ??= compartido(new THREE.SphereGeometry(0.025, 5, 4)));
 }
 function gotaMat() {
-  return (_gotaMat ??= new THREE.MeshBasicMaterial({ color: "#8fc8ea", transparent: true, opacity: 0.85 }));
+  return (_gotaMat ??= compartido(new THREE.MeshBasicMaterial({ color: "#8fc8ea", transparent: true, opacity: 0.85 })));
 }
 function b2Oliva(): THREE.Object3D {
   const b = new GeoBuilder();
-  b.sphere(0.03, Math.random() < 0.6 ? "#3b2a3f" : "#556b2f", { sy: 1.25 }, 5, 4);
+  bolitas(b, [[0, 0, 0]], 0.03, Math.random() < 0.6 ? "#3b2a3f" : "#61702f", 1.3);
   return malla(b, false);
 }
 function b2Espiga(): THREE.Object3D {
   const b = new GeoBuilder();
-  b.cyl(0.006, 0.006, 0.3, "#d8b54a", {}, 3);
-  b.sphere(0.02, "#e6c35a", { y: 0.17, sy: 2 }, 4, 3);
+  b.follaje.mata("trigo", [Math.random() * 0.01, -0.16, 0], 0.17, 0.34, { n: 1 });
   return malla(b, false);
 }

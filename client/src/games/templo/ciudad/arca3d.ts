@@ -32,7 +32,7 @@ export class ArcaJoas {
     this.llamas = null;
     this.brillo = null;
     const m = new GeoBuilder();
-    const s = new GeoBuilder();
+    const s = new GeoBuilder({ capa: "metal" });
     const g = new GeoBuilder();
     const [ax, az] = P.ARCA;
     const y = P.alturaCiudad(ax, az);

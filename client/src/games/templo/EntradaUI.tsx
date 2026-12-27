@@ -20,6 +20,7 @@ import { MientrasNoEstabas } from "./RegresoUI";
 import { NombreConRegistro } from "./RegistroUI";
 import { Pestanas, fmt, pintura } from "./ui";
 import { Figure, newRig, type FigureLook } from "./three/characters";
+import { cerrarDibujante, nuevoDibujante } from "./three/dibujantes";
 import { sinFuegos } from "./three/luces";
 import "./templo.css";
 import "./entrada.css";
@@ -42,7 +43,7 @@ function FiguraViva({ look, ropa }: { look: FigureLook; ropa?: RopaVista }) {
     if (!el) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = nuevoDibujante({ antialias: true, alpha: true });
     } catch {
       return;
     }
@@ -153,8 +154,7 @@ function FiguraViva({ look, ropa }: { look: FigureLook; ropa?: RopaVista }) {
       ver.disconnect();
       fig.dispose();
       figRef.current = null;
-      renderer.dispose();
-      renderer.forceContextLoss();
+      cerrarDibujante(renderer);
       canvas.remove();
     };
   }, []);

@@ -142,7 +142,7 @@ function Accion({ label, onClick, children, testid }: { label: string; onClick: 
       className="flex w-14 flex-col items-center gap-0.5 active:scale-95"
       data-testid={testid}
     >
-      <span className="tpl-vidrio flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-amber-200 shadow-lg">{children}</span>
+      <span className="tpl-accion tpl-vidrio flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-amber-200 shadow-lg">{children}</span>
       <span className="text-[10.5px] font-black leading-none text-white [text-shadow:0_1px_3px_rgba(0,0,0,.95)]">{label}</span>
     </button>
   );
@@ -258,7 +258,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
   const lados = { paddingLeft: "calc(0.5rem + var(--tpl-sl, 0px))", paddingRight: "calc(0.5rem + var(--tpl-sr, 0px))" };
   const sombra = "[text-shadow:0_1px_2px_rgba(0,0,0,.85)]";
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 text-white" data-testid="ciudad-hud">
+    <div className="tpl-hud pointer-events-none absolute inset-0 z-10 text-white" data-testid="ciudad-hud">
       <div className="absolute inset-x-0 top-0 flex flex-col gap-1.5 bg-gradient-to-b from-black/55 via-black/25 to-transparent pb-4" style={{ ...lados, paddingTop: "calc(0.5rem + var(--tpl-st, 0px))" }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 max-w-full items-center gap-1 sm:flex-wrap sm:gap-1.5">
@@ -374,7 +374,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
 
       {/* en el teléfono, a la izquierda: lo que hay para hacer (en la computadora va en la barra de arriba) */}
       {!modal && (
-        <div className="pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2 sm:hidden" style={{ left: "calc(0.15rem + var(--tpl-sl, 0px))" }} data-testid="ciudad-acciones">
+        <div className="tpl-lado pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2 sm:hidden" style={{ left: "calc(0.15rem + var(--tpl-sl, 0px))" }} data-testid="ciudad-acciones">
           <Accion label="Misiones" onClick={() => open({ kind: "misiones" })} testid="accion-misiones">
             <Target className="h-5 w-5" />
           </Accion>
@@ -391,11 +391,11 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
       )}
 
       {/* a la derecha, en el medio: tu barrio (la charla), frases rápidas y vecinos */}
-      <div className="pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2" style={{ right: "calc(0.5rem + var(--tpl-sr, 0px))" }}>
+      <div className="tpl-lado tpl-lado-d pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2" style={{ right: "calc(0.5rem + var(--tpl-sr, 0px))" }}>
         <BotonBarrio onClick={() => open({ kind: "barrio" })} />
         {/* el patio de los juegos: salas para jugar en grupo (JuegosGrupoUI.tsx) */}
         <BotonPatio />
-        <div className="relative">
+        <div className={`relative ${verGestos ? "z-10" : ""}`}>
           <button
             type="button"
             className={`flex h-11 w-11 items-center justify-center rounded-full shadow-lg active:scale-95 ${verGestos ? "bg-amber-400 text-amber-950" : "bg-white/90 text-amber-900"}`}
@@ -486,7 +486,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
             <JuegoChip />
             {/* a quién se sigue caminando (Acompanar.tsx) */}
             <SiguiendoChip />
-            <div className={`rounded-full bg-sky-500/30 px-3 py-0.5 text-center text-[11px] font-bold leading-tight text-sky-50 backdrop-blur-[2px] ${sombra}`} data-testid="ciudad-lugar">
+            <div className={`tpl-lugar rounded-full bg-sky-500/30 px-3 py-0.5 text-center text-[11px] font-bold leading-tight text-sky-50 backdrop-blur-[2px] ${sombra}`} data-testid="ciudad-lugar">
               <MapPin className="-mt-0.5 mr-0.5 inline h-3 w-3" />
               {c.lugar}
             </div>

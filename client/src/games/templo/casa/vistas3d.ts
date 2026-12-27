@@ -9,6 +9,8 @@ import { construirMueble } from "./muebles3d";
 import { construirAdornoSuelto } from "../ciudad/escenario";
 import { Figure, newRig } from "../three/characters";
 import { articulo, coloresDeIds, ranuraDe, type Ranura } from "@shared/mercado";
+import { cerrarDibujante, nuevoDibujante } from "../three/dibujantes";
+import { pedirMateriales } from "../three/follaje";
 import { sinFuegos } from "../three/luces";
 
 const TAM = 320;
@@ -28,10 +30,20 @@ let camara: THREE.PerspectiveCamera | null = null;
 const fotos = new Map<string, string | null>();
 const pedidos = new Map<string, Promise<string | null>>();
 let cola: Promise<unknown> = Promise.resolve();
+let descanso: ReturnType<typeof setTimeout> | undefined;
+
+/** Un rato después de la última foto se cierra el dibujante: un teléfono aguanta pocos a la vez. */
+function cerrarLuego() {
+  clearTimeout(descanso);
+  descanso = setTimeout(() => {
+    if (dibujante) cerrarDibujante(dibujante);
+    dibujante = escena = camara = null;
+  }, 4000);
+}
 
 function preparar() {
   if (dibujante) return;
-  dibujante = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  dibujante = nuevoDibujante({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   dibujante.setPixelRatio(1);
   dibujante.setSize(TAM, TAM, false);
   dibujante.outputColorSpace = THREE.SRGBColorSpace;
@@ -81,9 +93,12 @@ async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () =>
   return null;
 }
 
-async function sacar(id: string): Promise<string | null> {
+/** La foto y si salió con las pinturas puestas (sin conexión sale lisa: esa no se guarda). */
+async function sacar(id: string): Promise<{ url: string | null; entera: boolean }> {
+  const entera = await pedirMateriales();
   const m = await modelo(id);
-  if (!m) return null;
+  if (!m) return { url: null, entera: true };
+  clearTimeout(descanso);
   preparar();
   const e = escena!, cam = camara!, d = dibujante!;
   e.add(m.obj);
@@ -112,7 +127,8 @@ async function sacar(id: string): Promise<string | null> {
   const url = d.domElement.toDataURL("image/png");
   e.remove(m.obj);
   m.liberar();
-  return url;
+  cerrarLuego();
+  return { url, entera };
 }
 
 /** La foto de un artículo (data URL), o null si no tiene modelo. Se sacan de a una, sin trabar la pantalla. */
@@ -126,8 +142,10 @@ export function vistaDe(id: string): Promise<string | null> {
         const hacer = async () => {
           let url: string | null = null;
           try {
-            url = await sacar(id);
-            fotos.set(id, url);
+            const foto = await sacar(id);
+            url = foto.url;
+            if (foto.entera) fotos.set(id, url);
+            else pedidos.delete(id);
           } catch (err) {
             // si fue la conexión, la próxima vez que se mire se intenta de nuevo
             console.warn("[vistas] no se pudo dibujar", id, err);

@@ -14,18 +14,18 @@
 // (17-dic) El repaso con el tutor (modo «tutor», ./tutor): sin portada; antes de cada actividad, la ficha del tutor (qué
 // se falló, cuándo, qué se eligió y su consejo); el tutor acompaña con sus frases, la pista es su ayuda y el final es el
 // suyo (lo corregido y los puntos del tutor, que decide el servidor). Arriba no se cuentan puntos de práctica.
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ErrorInfo, type ReactNode, type RefObject } from "react";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { BookOpen, ChevronLeft, CircleHelp, Crown, Flag, MessageCircle, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { AnimatePresence, animate, motion, useAnimate, useIsPresent, useReducedMotion } from "motion/react";
+import { BookOpen, ChevronDown, ChevronLeft, CircleHelp, Crown, Flag, MessageCircle, Flame, Lightbulb, Loader2, Play, RefreshCw, ShipWheel, Timer, Volume2, VolumeX, WifiOff } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, NOMBRE_MODO, PRACTICAS, escalonDe, escapa, gajoRuleta, premioCaja, premioDe, puntosCaja, puntosDesafio, salioBien,
   type Devolucion, type Formato, type IntentoVista, type ItemVista, type Modalidad, type ParteLeccion, type RespuestaPractica, type ResultadoPractica,
 } from "@shared/practicas";
 import { useConfirmar } from "@/components/confirmar";
 import { cambiarCompanero, companeroActivo, type Reaccion } from "./companero";
-import { ElegirCompanero, EscenaPractica } from "./escena-actores";
+import { ALTO_ESCENA, ElegirCompanero, EscenaPractica } from "./escena-actores";
 import { guardarCompanero, useCompanero, tieneDibujo, type IdActor } from "@/components/academia/actor";
 import { Personaje2D } from "@/components/academia/personaje2d";
 import { claveRespuesta, conReintentos, pedirPista, responder, terminarIntento } from "./api";
@@ -35,7 +35,7 @@ import { Clasifica, Completa, EncuentraError, Explica, Relaciona, Relampago, Sit
 import { Chat, CualFalsa, Desliza, Detective, DondeVa, EligePalabra, EligePareja, Escalones, Escribela, Intruso } from "./formas";
 import { Caso, Escenario, Linea, MapaIdeas, Pasaje } from "./piezas-avanzadas";
 import { EnElMapa } from "./en-el-mapa";
-import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Globos, Laberinto, Memoria, Sopa } from "./dinamicas";
+import { Adivina, Anagrama, ArmaLaFrase, Atrapalas, Carrera, Crucigrama, Laberinto, Sopa } from "./dinamicas";
 import { AsiSeJuega, claveForma, iconoForma, nombreForma, TarjetaModalidad, useFormasVistas } from "./asi-se-juega";
 import { Candado, CajasDeArriba, CandadoDeArriba, ConcursoDeArriba, EscaleraDePremios, PantallaCajas, PantallaRuleta, RuletaDeArriba, TiraModalidad, type Tira } from "./modalidades";
 import { Resultado, type FalloRepaso } from "./resultado";
@@ -44,16 +44,36 @@ import { ResultadoDelTutor } from "./tutor-resultado";
 import { CORREGIDA, DICHOS_TUTOR } from "@shared/academia-tutor";
 
 /** Las formas que se responden solas con un toque (no muestran «Comprobar»). */
-const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "memoria", "adivina", "laberinto", "carrera"]);
-/** Las que llevan su tiempo y no van contra el reloj (buscar en la sopa, escribir el crucigrama, ver caer las frases). */
-const SIN_RELOJ = new Set<Formato>(["texto", "sopa", "crucigrama", "atrapa", "adivina", "globos", "laberinto", "carrera"]);
+const SOLAS = new Set<Formato>(["relampago", "elige-pareja", "desliza", "intruso", "escalones", "donde-va", "verdad-o-error", "cual-falsa", "adivina", "laberinto", "carrera"]);
+/** Las que llevan su tiempo y no van contra el reloj (buscar en la sopa, escribir el crucigrama, leer las frases de la cesta). */
+const SIN_RELOJ = new Set<Formato>(["texto", "sopa", "crucigrama", "atrapa", "adivina", "laberinto", "carrera"]);
 /** (18-dic) Las que necesitan la pantalla: con ellas la escena de arriba es más baja. */
-const COMPACTAS = new Set<Formato>(["sopa", "crucigrama", "memoria", "laberinto", "carrera", "atrapa", "globos", "texto", "escribe", "anagrama", "arma", "adivina", "chat", "parejas", "recuadros", "lista", "desliza"]);
+const COMPACTAS = new Set<Formato>(["sopa", "crucigrama", "laberinto", "carrera", "atrapa", "texto", "banco", "escribe", "anagrama", "arma", "adivina", "chat", "opciones", "detective", "frases", "parejas", "recuadros", "lista", "desliza", "donde-va", "escalones"]);
 const PIEZAS_COMPACTAS = new Set<string>(["mapa", "mapa-ideas", "pasaje", "escenario", "caso", "linea"]);
+/** Lo que ocupa la escena de los personajes, con su margen de arriba: la alta y la baja. */
+const ESCENA_ALTA = ALTO_ESCENA.alta + 12;
+const ESCENA_BAJA = ALTO_ESCENA.baja + 12;
 /** Las que siguen solas de un paso al otro (sin el panel de la devolución) y no cambian de pantalla entre pasos. */
-const CALLADAS = new Set<Formato>(["memoria", "adivina", "laberinto", "carrera"]);
+const CALLADAS = new Set<Formato>(["adivina", "laberinto", "carrera"]);
 /** Las que no cambian de pantalla entre un paso y otro: las que siguen solas y el mapa, que se queda en su sitio. */
 const MISMA_PANTALLA = new Set<Formato>([...CALLADAS, "lugar"]);
+
+/** Dónde queda algo dentro de la zona que se desliza (sin contar lo que se mueve al entrar). */
+const altoEn = (zona: HTMLElement, de: HTMLElement) => {
+  let y = 0;
+  for (let e: Element | null = de; e instanceof HTMLElement && !e.contains(zona); e = e.offsetParent) y += e.offsetTop;
+  return y;
+};
+/**
+ * Desde dónde se ve cada pantalla: desde arriba. La del mapa, desde donde quepan la pregunta y el mapa entero (si no caben
+ * los dos, manda la pregunta): en un teléfono, con las barras del navegador, el mapa quedaba escondido a medias. `alto`: el
+ * que tendrá la zona cuando la escena termine de acomodarse.
+ */
+function inicioDe(zona: HTMLElement, alto = zona.clientHeight): number {
+  const mapa = zona.querySelector<HTMLElement>("[data-ver-entero]"), pregunta = zona.querySelector<HTMLElement>(".ac-pregunta");
+  if (!mapa || !pregunta) return 0;
+  return Math.max(0, Math.min(altoEn(zona, mapa) + mapa.offsetHeight + 12 - alto, altoEn(zona, pregunta) - 10));
+}
 
 /** La modalidad «Contra el reloj»: segundos para el premio y puntos que da. */
 const RELOJ_SEGUNDOS = 20;
@@ -65,9 +85,8 @@ const ESCALERA_PREMIO = 25;
 const multiplicador = (seguidas: number) => (seguidas >= 6 ? 3 : seguidas >= 3 ? 2 : 1);
 
 /**
- * Cuánto se espera antes de seguir sola entre volteo y volteo: una letra de «Adivina la palabra», poco; una pareja de la
- * memoria, un momento; dos cartas que no van juntas, lo que se tarda en leerlas (de 1,6 a 4,5 segundos). En el
- * laberinto y la carrera, un acierto se ve un momento y un error, lo que se tarda en leer la buena.
+ * Cuánto se espera antes de seguir sola al paso siguiente: una letra de «Adivina la palabra», poco. En el laberinto y la
+ * carrera, un acierto se ve un momento y un error, lo que se tarda en leer la buena (de 1,8 a 4,5 segundos).
  */
 function esperaCallada(vista: ItemVista | null, d: Devolucion): number {
   if (vista?.formato === "adivina") return 280;
@@ -76,12 +95,6 @@ function esperaCallada(vista: ItemVista | null, d: Devolucion): number {
     const k = (d.correccion as { correcta?: number } | null)?.correcta ?? -1;
     const texto = vista.formato === "laberinto" ? (vista.puertas[k] ?? "") : `${vista.idea} ${vista.opciones[k] ?? ""}`;
     return Math.min(4500, Math.max(1800, 1100 + texto.split(/\s+/).filter(Boolean).length * 110));
-  }
-  if (d.bien) return 650;
-  if (vista?.formato === "memoria") {
-    const cartas = ((d.correccion as { cartas?: number[] } | null)?.cartas ?? []).map((i) => vista.cartas[i] ?? "");
-    const palabras = cartas.join(" ").split(/\s+/).filter(Boolean).length;
-    return Math.min(4500, Math.max(1600, 1200 + palabras * 80));
   }
   return 1150;
 }
@@ -136,14 +149,10 @@ export function Pieza(props: Omit<PropsPieza<any>, "vista" | "correccion"> & { v
       return <Crucigrama {...p} />;
     case "arma":
       return <ArmaLaFrase {...p} />;
-    case "memoria":
-      return <Memoria {...p} />;
     case "atrapa":
       return <Atrapalas {...p} />;
     case "adivina":
       return <Adivina {...p} />;
-    case "globos":
-      return <Globos {...p} />;
     case "laberinto":
       return <Laberinto {...p} />;
     case "carrera":
@@ -252,6 +261,76 @@ class BarreraPieza extends Component<{ children: ReactNode; alReintentar: () => 
       </div>
     );
   }
+}
+
+/**
+ * (27-dic) «Hay más abajo»: si el corte de la pantalla cae justo entre dos respuestas, la que falta no se echa de menos. Un toque
+ * baja, y se va al llegar al final. (Con un lector de pantalla o con el teclado ya se llega a todo: para ellos no existe.)
+ * `zona`: lo que se desliza; `final`: la marca de dónde termina; `alDeslizar`: si está fuera de la zona, el dedo que empieza a
+ * deslizar justo encima (y la rueda del ratón) también la mueve.
+ */
+function HayMas({ zona, final, alPie = false, alTocar, alDeslizar }: { zona: RefObject<HTMLElement | null>; final: RefObject<HTMLElement | null>; alPie?: boolean; alTocar: () => void; alDeslizar?: (dy: number) => void }) {
+  const [sigue, setSigue] = useState(false);
+  // (recién tocada, se queda un momento con los toques de su sitio aunque ya no se vea: con dos toques seguidos, el segundo
+  // caía en la respuesta que acababa de subir)
+  const [recien, setRecien] = useState(0);
+  useEffect(() => {
+    if (!recien) return;
+    const t = window.setTimeout(() => setRecien(0), 900);
+    return () => window.clearTimeout(t);
+  }, [recien]);
+  const dedo = useRef(0);
+  const boton = useRef<HTMLButtonElement>(null);
+  // (la rueda del ratón encima de ella. Con `preventDefault`: a veces el navegador ya mueve la actividad y correría el doble)
+  useEffect(() => {
+    const b = boton.current;
+    if (!b || !alDeslizar) return;
+    const rueda = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      e.preventDefault();
+      alDeslizar(e.deltaY);
+    };
+    b.addEventListener("wheel", rueda, { passive: false });
+    return () => b.removeEventListener("wheel", rueda);
+  }, [alDeslizar]);
+  useEffect(() => {
+    if (!zona.current || !final.current) return;
+    // (la actividad termina con un margen vacío que no hace falta ver. En la hoja de la corrección no lo hay, y el botón pegado
+    // al pie tapa ese pedazo)
+    const pie = zona.current.querySelector<HTMLElement>(".fj-pie-hoja");
+    const margen = pie ? 2 - pie.offsetHeight : 14;
+    const ojo = new IntersectionObserver((avisos) => setSigue(!avisos[avisos.length - 1].isIntersecting), { root: zona.current, rootMargin: ["0px", "0px", margen + "px"].join(" ") });
+    ojo.observe(final.current);
+    return () => ojo.disconnect();
+  }, [zona, final]);
+  return (
+    <div className="fj-mas" data-ver={sigue || undefined} data-recien={!!recien || undefined} data-al-pie={alPie || undefined} aria-hidden data-testid="hay-mas">
+      {/* (sin quitarle el foco a lo que lo tenga) */}
+      <button
+        ref={boton}
+        type="button"
+        tabIndex={-1}
+        onMouseDown={(e) => e.preventDefault()}
+        onTouchStart={(e) => {
+          dedo.current = e.touches[0].clientY;
+        }}
+        onTouchMove={(e) => {
+          const y = e.touches[0].clientY;
+          alDeslizar?.(dedo.current - y);
+          dedo.current = y;
+        }}
+        onClick={() => {
+          if (!sigue) return;
+          setRecien((k) => k + 1);
+          alTocar();
+        }}
+      >
+        <span>
+          Hay más abajo <ChevronDown aria-hidden />
+        </span>
+      </button>
+    </div>
+  );
 }
 
 /** El aviso de la conexión: sin señal (la respuesta espera y se envía sola) o reintentando. */
@@ -438,24 +517,35 @@ function Devolucion_({
   dicho?: string | null;
 }) {
   const quieto = useReducedMotion();
+  // (al salir baja por encima, sin ocupar sitio: la actividad que entra tiene ya todo su alto y no da un brinco al final)
+  const saliendo = !useIsPresent();
+  // (27-dic) el botón toma el foco sin correr la hoja: una explicación larga se lee desde su título, y el botón queda al pie
+  const continuar = useRef<HTMLButtonElement>(null);
+  const hoja = useRef<HTMLDivElement>(null);
+  const final = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!saliendo) continuar.current?.focus({ preventScroll: true });
+  }, [saliendo]);
   const deTodo = tonoActividad && d.terminada && d.puntajeActividad != null;
   const puntaje = deTodo ? d.puntajeActividad! : d.puntaje;
   const tono = (deTodo ? puntaje >= 0.999 : d.bien) ? "bien" : puntaje >= 0.5 ? "medio" : "mal";
   const titulo = tono === "bien" ? (tituloBien ?? ["¡Excelente!", "¡Muy bien!", "¡Así es!"][Math.floor(puntaje * 10) % 3]) : tono === "medio" ? (tituloMedio ?? "¡Estuviste cerca!") : "Sigamos aprendiendo";
+  const fondo = tono === "bien" ? "bg-ac-bien-f" : tono === "medio" ? "bg-ac-casi-f" : "bg-ac-mal-f";
   const cls =
     tono === "bien"
-      ? "bg-ac-bien-f border-ac-bien-b text-ac-bien-t"
+      ? "border-ac-bien-b text-ac-bien-t"
       : tono === "medio"
-        ? "bg-ac-casi-f border-ac-casi-b text-ac-casi-t"
-        : "bg-ac-mal-f border-ac-mal-b text-ac-mal-t";
+        ? "border-ac-casi-b text-ac-casi-t"
+        : "border-ac-mal-b text-ac-mal-t";
   const error = d.correccion.pieza === "completa" && "error" in d.correccion ? d.correccion.error : null;
   return (
     <motion.div
+      ref={hoja}
       initial={quieto ? false : { y: "100%" }}
       animate={{ y: 0 }}
       exit={quieto ? undefined : { y: "100%" }}
       transition={{ type: "spring", stiffness: 320, damping: 32 }}
-      className={`border-t-2 rounded-t-[24px] shadow-[0_-6px_18px_#0000001f] ${cls} px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[55vh] min-h-[156px] overflow-y-auto`}
+      className={`${saliendo ? "absolute inset-x-0 bottom-0" : ""} border-t-2 rounded-t-[24px] shadow-[0_-6px_18px_#0000001f] ${fondo} ${cls} px-4 pt-4 max-h-[55vh] supports-[height:1svh]:max-h-[55svh] min-h-[156px] overflow-y-auto scroll-pb-24`}
       role="status"
       data-testid="devolucion"
     >
@@ -483,6 +573,8 @@ function Devolucion_({
             <MessageCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden /> {dicho}
           </motion.p>
         )}
+        {/* (si acertó, lo que ganó en la modalidad va primero; si no, primero se aprende) */}
+        {tono === "bien" && extra}
         {/* (lo que explica la devolución es contenido de la lección: se queda en español; ver SOLO_FIJOS) */}
         {error && (
           <p className="mt-1.5 ac-texto text-ac-texto" data-solo-fijos>
@@ -506,16 +598,25 @@ function Devolucion_({
           </div>
         )}
         {d.releer && <Releer key={`${d.releer.bloque}:${d.apoyo}`} parte={d.releer} frase={d.apoyo} />}
-        {extra}
-        <button
-          type="button"
-          onClick={alSeguir}
-          autoFocus
-          className="ac-btn mt-4 w-full min-h-[54px] text-[17px]"
-          data-testid="continuar"
-        >
-          {boton ?? (d.siguiente ? "Siguiente" : ultimo ? "Ver mi resultado" : "Continuar")}
-        </button>
+        {tono !== "bien" && extra}
+        <i ref={final} className="fj-final" aria-hidden />
+        <div className={`fj-pie-hoja ${fondo}`}>
+          <HayMas
+            zona={hoja}
+            final={final}
+            alTocar={() => {
+              const h = hoja.current;
+              if (!h) return;
+              // (lo que se lee de una vez, menos un renglón: ninguno se salta, tampoco con el teléfono acostado)
+              const deUnaVez = h.clientHeight - (h.querySelector<HTMLElement>(".fj-pie-hoja")?.offsetHeight ?? 0) - 45;
+              h.scrollBy({ top: Math.max(40, Math.min(h.clientHeight * 0.6, deUnaVez)), behavior: quieto ? "auto" : "smooth" });
+            }}
+          />
+          {/* (mientras la hoja se va, su botón ya no responde: con dos Enter seguidos se saltaba un paso) */}
+          <button ref={continuar} type="button" onClick={saliendo ? undefined : alSeguir} className="ac-btn w-full min-h-[54px] text-[17px]" data-testid="continuar">
+            {boton ?? (d.siguiente ? "Siguiente" : ultimo ? "Ver mi resultado" : "Continuar")}
+          </button>
+        </div>
       </div>
     </motion.div>
   );
@@ -571,9 +672,9 @@ export function Reproductor({
   const [paso, setPaso] = useState(0);
   const [respuesta, setRespuesta] = useState<RespuestaPractica | null>(null);
   const [devolucion, setDevolucion] = useState<Devolucion | null>(null);
-  /** La memoria entre volteo y volteo, y «Adivina la palabra» entre letra y letra: la devolución no abre su panel y se sigue sola. */
+  /** «Adivina la palabra» entre letra y letra, y el laberinto y la carrera entre un paso y otro: la devolución no abre su panel y se sigue sola. */
   const [callada, setCallada] = useState(false);
-  /** Si no se pudo enviar lo de una forma que envía sola (la memoria, ¡Atrápalas!…), se vuelve a armar para jugarla otra vez. */
+  /** Si no se pudo enviar lo de una forma que envía sola (una letra, una puerta…), se vuelve a armar para jugarla otra vez. */
   const [reintento, setReintento] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [pista, setPista] = useState<string | null>(null);
@@ -650,8 +751,8 @@ export function Reproductor({
   const enJuego = !portada && !resultado && !!vista;
   // (escribir con sus palabras no va contra el reloj: nadie escribe 15 palabras en 20 segundos)
   const sinReloj = !!vista && (SIN_RELOJ.has(vista.formato) || vista.pieza === "caso");
-  // (la memoria no cambia de pantalla entre volteos, ni «Adivina la palabra» entre letras de la misma palabra, ni el
-  // laberinto entre cruces, ni la carrera entre parejas, ni el mapa entre preguntas)
+  // («Adivina la palabra» no cambia de pantalla entre letras de la misma palabra, ni el laberinto entre cruces, ni la
+  // carrera entre parejas, ni el mapa entre preguntas)
   const clavePaso = vista && MISMA_PANTALLA.has(vista.formato) ? vista.formato : paso;
   // lo que llevan las modalidades por actividad
   const escalon = useMemo(() => escalonDe(completadas.map((k) => resultados[k] ?? 0), total), [completadas, resultados, total]);
@@ -659,6 +760,17 @@ export function Reproductor({
 
   // las formas de jugar distintas de este intento (para la portada)
   const formas = useMemo(() => new Set(intento.items.map((i) => claveForma(i.vista))).size, [intento.items]);
+
+  // la zona se corre despacio con `animate`, y no con el desplazamiento suave del navegador: ese sigue por su cuenta aunque ya
+  // haya otra pantalla, y la actividad nueva podía empezar corrida. Se detiene al seguir, y si el alumno toca la zona
+  const viaje = useRef<{ stop: () => void } | null>(null);
+  const parar = useCallback(() => viaje.current?.stop(), []);
+  const llevar = (caja: HTMLElement, a: number) => {
+    const top = Math.max(0, Math.min(a, caja.scrollHeight - caja.clientHeight));
+    parar();
+    if (quieto) caja.scrollTop = top;
+    else viaje.current = animate(caja.scrollTop, top, { duration: 0.38, ease: [0.4, 0, 0.2, 1], onUpdate: (y) => { caja.scrollTop = y; } });
+  };
 
   // con la devolución abierta, la corrección se acerca a la vista: el mapa entero, las ideas de lo que escribió, lo elegido
   // junto con lo que era (si caben los dos en lo que queda de pantalla) o, si no, lo primero que quedó mal
@@ -672,7 +784,7 @@ export function Reproductor({
       const ideas = caja.querySelector("[data-ver]");
       const marcados = [...caja.querySelectorAll("[data-estado='mal'], [data-estado='cerrada'], [data-estado='bien'], [data-estado='abierta']")];
       if (!ideas && !marcados.length) return;
-      const mover = (top: number) => top && caja.scrollBy({ top, behavior: quieto ? "auto" : "smooth" });
+      const mover = (top: number) => { if (top) llevar(caja, caja.scrollTop + top); };
       // (un mapa que cabe, o casi, se ve entero, en medio de lo que queda de pantalla)
       const entero = caja.querySelector("[data-ver-entero]")?.getBoundingClientRect();
       if (entero && entero.height <= z.height + 24) return mover(entero.top - z.top - (z.height - entero.height) / 2);
@@ -686,15 +798,100 @@ export function Reproductor({
       }
       mover(ideas || r.bottom - r.top > z.height - 20 ? r.top - z.top - 10 : r.bottom + 10 > z.bottom ? r.bottom + 10 - z.bottom : r.top - 10 < z.top ? r.top - 10 - z.top : 0);
     }, 480);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      parar();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devolucion, quieto]);
 
-  // cada pantalla empieza arriba: la corrección de la anterior pudo dejar la zona corrida (entre actividades, al salir la
-  // que se va: `onExitComplete`). Con llaves: en los navegadores nuevos `scrollTo` devuelve una promesa, y un efecto que
-  // devuelve algo que no es una función rompe la página al limpiarse
-  const arriba = useCallback(() => { zona.current?.scrollTo(0, 0); }, []);
-  const aparte = resultado ? "final" : eligiendo ? "cajas" : enFicha || enRuleta ? n : null;
-  useLayoutEffect(arriba, [arriba, aparte]);
+  // cada pantalla empieza en su sitio (la corrección de la anterior pudo dejar la zona corrida): las de aparte, al cambiar,
+  // y cada actividad, al entrar
+  const aparte = resultado ? "final" : portada ? "portada" : eligiendo ? "cajas" : enFicha || enRuleta ? n : null;
+  const alInicio = useCallback((caja?: HTMLElement | null) => {
+    if (!caja) return;
+    parar();
+    caja.scrollTop = inicioDe(caja);
+  }, [parar]);
+  useLayoutEffect(() => alInicio(zona.current), [aparte, alInicio]);
+  /**
+   * (26-dic) Los personajes nunca le quitan sitio a la respuesta. Cada actividad se mide antes de que se vea: si no cabe junto
+   * con ellos, usa también su sitio (`data-ocupa`, practicas.css); si cabe justa, la escena es la más baja. En una misma
+   * actividad la escena solo puede achicarse, nunca volver: así nada va y viene. (Un iPhone de 844 de alto deja libres 664 en
+   * el navegador y 783 en la aplicación.)
+   */
+  const [cabeAlta, setCabeAlta] = useState(true);
+  const cajaEscena = useRef<HTMLDivElement>(null);
+  const final = useRef<HTMLElement>(null);
+  const cabe = useRef({ n: "", escena: 2 }); // 2, la alta; 1, la baja; 0, ninguna
+  const acomodar = useCallback((caja: HTMLElement, actividad: HTMLElement): number => {
+    const n = actividad.dataset.actividad ?? "";
+    const libre = caja.clientHeight + (cajaEscena.current?.offsetHeight ?? 0);
+    const sobra = libre - altoEn(caja, actividad) - actividad.offsetHeight - 8;
+    const escena = Math.min(cabe.current.n === n ? cabe.current.escena : 2, sobra >= ESCENA_ALTA ? 2 : sobra >= ESCENA_BAJA ? 1 : 0);
+    cabe.current = { n, escena };
+    actividad.toggleAttribute("data-ocupa", !escena);
+    setCabeAlta(escena === 2);
+    return escena && cajaEscena.current ? libre - ESCENA_BAJA : libre;
+  }, []);
+  // El `ResizeObserver` avisa justo antes de pintar, con la traducción ya puesta, y otra vez si después llegan las letras.
+  // Deja de mirar cuando el alumno toca la actividad: desde ahí nada se le mueve debajo del dedo
+  const ojo = useRef<ResizeObserver | null>(null);
+  const porMedir = useRef<(() => void) | null>(null);
+  const tocada = useRef(false);
+  const alEntrar = useCallback((actividad: HTMLDivElement | null) => {
+    ojo.current?.disconnect();
+    porMedir.current = null;
+    // (la zona, desde la actividad: al retomar una práctica aparecen a la vez y `zona` todavía está vacía)
+    const caja = actividad?.closest<HTMLElement>("[data-zona-practica]");
+    if (!actividad || !caja) return;
+    parar();
+    tocada.current = false;
+    const mide = () => {
+      porMedir.current = null;
+      const alto = acomodar(caja, actividad);
+      if (!tocada.current) caja.scrollTop = inicioDe(caja, alto);
+    };
+    porMedir.current = mide;
+    ojo.current = new ResizeObserver(mide);
+    ojo.current.observe(actividad);
+  }, [acomodar, parar]);
+  const tocar = useCallback(() => {
+    parar();
+    // (la rueda del ratón todavía andando puede llegar antes que el primer aviso: se mide ahí mismo)
+    porMedir.current?.();
+    tocada.current = true;
+    ojo.current?.disconnect();
+  }, [parar]);
+  // (se abre el teclado, o el teléfono gira: se decide otra vez; con la corrección abierta, en el paso que sigue)
+  useEffect(() => {
+    const medir = () => {
+      const caja = zona.current, actividad = caja?.querySelector<HTMLElement>("[data-actividad]");
+      cabe.current.n = "";
+      if (caja && actividad && !devolucion) acomodar(caja, actividad);
+    };
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [acomodar, devolucion]);
+  // (también crece al pedir la pista y, en las que siguen en la misma pantalla, con el paso nuevo. Con la corrección abierta
+  // no se mide: su hoja ocupa parte de la pantalla)
+  useLayoutEffect(() => {
+    if (devolucion) return ojo.current?.disconnect();
+    const actividad = zona.current?.querySelector<HTMLElement>("[data-actividad]");
+    if (actividad && (pista || (paso && vista && MISMA_PANTALLA.has(vista.formato)))) ojo.current?.observe(actividad);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, pista, devolucion]);
+  // y en el mapa, que sigue en la misma pantalla, la pregunta que toca ahora y el mapa vuelven a quedar a la vista, también
+  // al llegar la pista, que lo empuja hacia abajo. (Las
+  // otras que no cambian de pantalla —una letra, un cruce— se quedan donde las dejó el alumno: si subieran, se le iría el
+  // teclado de debajo del dedo)
+  useEffect(() => {
+    const caja = zona.current;
+    if (!(paso || pista) || !caja?.querySelector("[data-ver-entero]")) return;
+    const top = inicioDe(caja);
+    if (Math.abs(top - caja.scrollTop) > 1) llevar(caja, top);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, pista]);
 
   useEffect(() => {
     const antes = document.body.style.overflow;
@@ -841,6 +1038,17 @@ export function Reproductor({
     setPortada(false);
   };
 
+  /**
+   * (27-dic) Dos toques seguidos no hacen dos cosas: cuando cambia lo que hay debajo del dedo (sale la corrección, entra otra
+   * actividad, se cierra «Así se juega»), los toques de ese instante no cuentan. Sin esto, el segundo toque en «Continuar»
+   * contestaba la actividad siguiente, y el segundo en «Comprobar» cerraba la corrección sin leerla.
+   */
+  const sinToques = useRef(0);
+  const conHoja = !!devolucion && !callada;
+  useLayoutEffect(() => {
+    sinToques.current = performance.now() + (conHoja ? 450 : 650);
+  }, [n, clavePaso, conHoja, portada, eligiendo, enRuleta, enFicha, ayuda, resultado, cuenta == null]);
+
   // la cuenta 3, 2, 1, «¡Ya!» (un toque la salta)
   useEffect(() => {
     if (cuenta == null) return;
@@ -859,15 +1067,15 @@ export function Reproductor({
     const clave = claveRespuesta(n, paso);
     try {
       const d = await conReintentos(() => responder(intento.id, n, r, clave), setConexion);
-      // (un volteo de la memoria que no fue pareja, o una letra que no está, no es un error: es parte del juego)
-      const volteo = !!d.siguiente && (vista?.formato === "memoria" || (vista?.formato === "adivina" && !(d.correccion as { palabra?: string | null }).palabra));
+      // (una letra de «Adivina la palabra» que no está no es un error: es parte del juego)
+      const letra = !!d.siguiente && vista?.formato === "adivina" && !(d.correccion as { palabra?: string | null }).palabra;
       // (entre cruce y cruce del laberinto y entre pareja y pareja de la carrera tampoco se abre el panel: el error sí
       // cuenta, pero se ve en la misma pantalla y sigue sola)
       const pasoCallado = !!d.siguiente && (vista?.formato === "laberinto" || vista?.formato === "carrera");
-      setCallada(volteo || pasoCallado);
+      setCallada(letra || pasoCallado);
       setDevolucion(d);
-      // lo que salió mal o a medias se junta para repasarlo al final (los volteos de la memoria y las letras no)
-      if (!d.bien && !volteo && vista && (d.explica || d.apoyo)) {
+      // lo que salió mal o a medias se junta para repasarlo al final (las letras sueltas no)
+      if (!d.bien && !letra && vista && (d.explica || d.apoyo)) {
         const f: FalloRepaso = {
           clave: `${n}.${paso}`,
           forma: nombreForma(vista),
@@ -881,15 +1089,15 @@ export function Reproductor({
         setFallos((fs) => (fs.some((x) => x.clave === f.clave) ? fs : [...fs, f]));
       }
       // los puntos: los del paso y, según la modalidad, los de más (nunca cambian la nota)
-      const base = volteo && vista?.formato === "adivina" ? (d.bien ? 2 : 0) : Math.round(d.puntaje * 10);
-      const s = d.bien ? seguidas + 1 : volteo ? seguidas : 0;
+      const base = letra ? (d.bien ? 2 : 0) : Math.round(d.puntaje * 10);
+      const s = d.bien ? seguidas + 1 : letra ? seguidas : 0;
       setSeguidas(s);
       // lo que se oye y se ve: el acierto sube de tono con la racha y suelta chispas; el error sacude suave (sin castigo)
       const nivel = nivelDeRacha(s);
       if (d.bien) {
         sonarBien(s);
-        estallar(volteo ? 0.18 : 0.32 + 0.17 * nivel, nivel);
-      } else if (d.puntaje >= 0.5 || volteo) sonarMedio();
+        estallar(letra ? 0.18 : 0.32 + 0.17 * nivel, nivel);
+      } else if (d.puntaje >= 0.5 || letra) sonarMedio();
       else {
         sonarMal();
         sacudir();
@@ -899,11 +1107,11 @@ export function Reproductor({
         sonarRacha(s);
         if (!quieto) setVineta({ k: Date.now() + 1, tono: "racha" });
       }
-      // el compañero reacciona a cada respuesta (a los volteos y letras sueltas, solo si hacen racha)
-      if (!volteo || (d.bien && (s === 3 || s === 5 || s === 10))) reaccionar(d.bien ? "bien" : d.puntaje >= 0.5 ? "medio" : "mal", { seguidas: s });
-      // (los volteos de la memoria y las letras de «Adivina la palabra» no son respuestas: solo cuentan para la racha)
+      // el compañero reacciona a cada respuesta (a las letras sueltas, solo si hacen racha)
+      if (!letra || (d.bien && (s === 3 || s === 5 || s === 10))) reaccionar(d.bien ? "bien" : d.puntaje >= 0.5 ? "medio" : "mal", { seguidas: s });
+      // (las letras de «Adivina la palabra» no son respuestas: solo cuentan para la racha)
       setMarca((m) =>
-        volteo
+        letra
           ? { ...m, mejorRacha: Math.max(m.mejorRacha, s) }
           : { aciertos: m.aciertos + (d.bien ? 1 : 0), respuestas: m.respuestas + 1, mejorRacha: Math.max(m.mejorRacha, s) },
       );
@@ -919,7 +1127,7 @@ export function Reproductor({
         aviso = `¡Rápido! +${RELOJ_PREMIO}`;
       }
       if (modalidad === "escalera") {
-        const e = d.bien ? escalonFuego + 1 : d.puntaje >= 0.5 || volteo ? escalonFuego : Math.max(0, escalonFuego - 1);
+        const e = d.bien ? escalonFuego + 1 : d.puntaje >= 0.5 || letra ? escalonFuego : Math.max(0, escalonFuego - 1);
         if (e >= ESCALONES) {
           bono += ESCALERA_PREMIO;
           aviso = `¡Llegaste a la cima! +${ESCALERA_PREMIO}`;
@@ -1022,7 +1230,7 @@ export function Reproductor({
     } else setN(n + 1);
   };
 
-  // la memoria se sigue sola entre volteos (un momento para ver las dos cartas)
+  // las que siguen solas entre un paso y otro (con un momento para ver cómo salió)
   useEffect(() => {
     if (!devolucion || !callada) return;
     const t = window.setTimeout(seguir, esperaCallada(vista, devolucion));
@@ -1119,9 +1327,10 @@ export function Reproductor({
   const intensidad = resultado ? (resultado.puntaje >= PRACTICAS.domina ? 1 : 0.3) : portada ? 0.3 : Math.min(1, 0.1 + seguidas * 0.09 + (enJuego && ultimaActividad && total > 2 ? 0.25 : 0));
   const nivelLlama = nivelDeRacha(seguidas);
   // la escena con los personajes: en la portada más grande; en los juegos que necesitan la pantalla, más baja, y también
-  // al corregir algo que no salió (así la corrección queda a la vista encima de la hoja)
+  // al corregir algo que no salió (así la corrección queda a la vista encima de la hoja) o si la actividad cabe justa
   const verEscena = !resultado && cuenta == null && !enFicha;
-  const escenaCompacta = !portada && (eligiendo || enRuleta || (!!devolucion && !devolucion.bien) || (!!vista && (COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza))));
+  const escenaCompacta =
+    !portada && (eligiendo || enRuleta || (!!devolucion && !devolucion.bien) || (!!vista && (!cabeAlta || COMPACTAS.has(vista.formato) || PIEZAS_COMPACTAS.has(vista.pieza))));
   const marcaFinal =
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
   const contenido = (
@@ -1134,6 +1343,9 @@ export function Reproductor({
       data-modalidad={modalidad}
       onPointerDownCapture={(e) => {
         toque.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+      }}
+      onClickCapture={(e) => {
+        if (performance.now() < sinToques.current) e.stopPropagation();
       }}
     >
       <FondoDeBrasas intensidad={intensidad} />
@@ -1212,7 +1424,7 @@ export function Reproductor({
 
       {/* (18-dic) la escena: la llama (o el tutor) y el compañero, en su rincón de la biblioteca */}
       {verEscena && (
-        <div className="shrink-0 px-4 pt-3">
+        <div ref={cajaEscena} className="fj-escena shrink-0 px-4 pt-3">
           <div className="max-w-xl mx-auto">
             <EscenaPractica
               anfitrion={anfitrion}
@@ -1239,7 +1451,7 @@ export function Reproductor({
 
       {/* en medio: la actividad */}
       <div className="relative flex-1 min-h-0 flex flex-col">
-      <div ref={zona} className="flex-1 overflow-y-auto overscroll-contain">
+      <div ref={zona} className="flex-1 overflow-y-auto overscroll-contain" data-zona-practica="" onClickCapture={tocar} onPointerDown={tocar} onTouchMove={tocar} onWheel={tocar} onKeyDown={tocar}>
         <div ref={escena} className="max-w-xl mx-auto px-4 pt-4 pb-6">
           {intento.prueba && <p className="mb-3 rounded-xl bg-ac-info-f/60 border border-ac-info-b/30 px-3 py-2 text-xs text-ac-info-t ">Vista de la Administración: pruebas la práctica y nada cuenta.</p>}
           <AnimatePresence>{conexion && <AvisoConexion key="conexion" estado={conexion} />}</AnimatePresence>
@@ -1379,9 +1591,11 @@ export function Reproductor({
           ) : enRuleta ? (
             <PantallaRuleta key={`ruleta-${n}`} intentoId={intento.id} n={n} total={total} alJugar={() => setGiradas((g) => [...g, n])} />
           ) : vista && item ? (
-            <AnimatePresence mode="wait" onExitComplete={arriba}>
+            <AnimatePresence mode="wait">
               <motion.div
                 key={`${n}-${clavePaso}`}
+                ref={alEntrar}
+                data-actividad={n}
                 initial={quieto ? false : { opacity: 0, x: 36, scale: 0.97 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={quieto ? undefined : { opacity: 0, x: -36, scale: 0.97, transition: { duration: 0.14 } }}
@@ -1488,28 +1702,47 @@ export function Reproductor({
               )}
             </div>
           )}
+          <i ref={final} className="fj-final" aria-hidden />
         </div>
       </div>
+      {vista && !portada && !resultado && !eligiendo && !enFicha && !enRuleta && (!devolucion || callada) && (
+        <HayMas
+          zona={zona}
+          final={final}
+          alPie={SOLAS.has(vista.formato)}
+          alTocar={() => {
+            tocar();
+            const caja = zona.current;
+            // (con el teléfono acostado baja menos: ningún renglón se salta)
+            if (caja) llevar(caja, caja.scrollTop + Math.min(caja.clientHeight * 0.7, caja.clientHeight - 85));
+          }}
+          alDeslizar={(dy) => {
+            tocar();
+            zona.current?.scrollBy(0, dy);
+          }}
+        />
+      )}
       </div>
 
-      {/* abajo: comprobar o la devolución */}
-      <AnimatePresence initial={false}>
-        {portada && !resultado ? (
-          // (26-dic) «Empezar» va abajo, donde después están «Comprobar» y «Continuar»: siempre a la vista
-          <div key="e" className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="max-w-xl mx-auto">
-              <button
-                type="button"
-                onClick={(e) => empezar(e.currentTarget)}
-                disabled={cuenta != null}
-                className="ac-btn w-full min-h-[56px] text-[17px]"
-                data-testid="empezar-portada"
-              >
-                <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
-              </button>
-            </div>
+      {/* abajo: empezar, comprobar o la devolución. (26-dic) «Empezar» va donde después están «Comprobar» y «Continuar»: siempre
+          a la vista. Está aparte de ellos para que se quite en el mismo momento en que entra la actividad, que se mide antes de verse */}
+      {portada && !resultado && (
+        <div className="shrink-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-xl mx-auto">
+            <button
+              type="button"
+              onClick={(e) => empezar(e.currentTarget)}
+              disabled={cuenta != null}
+              className="ac-btn w-full min-h-[56px] text-[17px]"
+              data-testid="empezar-portada"
+            >
+              <Play className="w-5 h-5" fill="currentColor" aria-hidden /> {intento.modo === "mision" ? "Empezar la práctica final" : "Empezar"}
+            </button>
           </div>
-        ) : devolucion && callada ? null : devolucion ? (
+        </div>
+      )}
+      <AnimatePresence initial={false}>
+        {devolucion && callada ? null : devolucion ? (
           <Devolucion_
             key="d"
             d={devolucion}

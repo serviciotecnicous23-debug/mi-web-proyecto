@@ -21,7 +21,7 @@ import { CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { lugarPorId } from "./academia/atlas/index";
-import { bancoViejo, contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { bancoViejo, contestar, deOtraForma, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, rearmada, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
 import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
@@ -253,20 +253,17 @@ async function aMediasDe(userId: number, materiaId: string | null, prueba: boole
 
 /**
  * Un intento que quedó abierto, para seguir donde iba (null: ya no se puede, y se empieza otro). (26-dic) Si mientras
- * tanto se publicó algo: la actividad que ahora lleva otras palabras en sus huecos se arma otra vez, y a una página
- * abierta desde antes que no sabe jugar una de las que faltan se le pide que se abra de nuevo (si no, la fallaría siempre).
+ * tanto se publicó algo: la actividad que ahora lleva otras palabras en sus huecos, o la que iba en una forma que se
+ * retiró, se arma otra vez (`rearmada`), y a una página abierta desde antes que no sabe jugar una de las que faltan se le
+ * pide que se abra de nuevo (si no, la fallaría siempre).
  */
 async function seguir(f: FilaIntento | null, reproductor: number): Promise<{ error: number; message: string } | IntentoVista | null> {
   if (!f || !f.items.every((e) => actividadPorId(e.leccion, e.actividad))) return null;
   const de = (e: EstadoItem) => actividadPorId(e.leccion, e.actividad)!;
   if (f.items.some((e) => !e.terminada && !conoce(reproductor, formatoDe(de(e), e))))
     return { error: 409, message: f.modo === "tutor" ? "Abre la página otra vez para seguir con tu repaso." : "Abre la página otra vez para seguir con tu práctica." };
-  if (!f.items.some((e) => bancoViejo(de(e), e))) return vistaIntento(f);
-  const items = f.items.map((e) => {
-    if (!bancoViejo(de(e), e)) return e;
-    const version = Math.max(0, Math.min(de(e).versiones.length - 1, e.version));
-    return { ...nuevoEstado(e.leccion, de(e), version, randomInt(1, 2 ** 31 - 1), formatoDe(de(e), e)), pista: e.pista, ...(e.tutor ? { tutor: e.tutor } : {}) };
-  });
+  const items = f.items.map((e) => rearmada(de(e), e, f.modo, randomInt(1, 2 ** 31 - 1), (x) => conoce(reproductor, x)) ?? e);
+  if (items.every((e, k) => e === f.items[k])) return vistaIntento(f);
   await pool.query(`UPDATE academia_practicas_intentos SET items = $2::jsonb WHERE id = $1`, [f.id, JSON.stringify(items)]);
   return vistaIntento({ ...f, items });
 }
@@ -570,6 +567,8 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
   if (!a || bancoViejo(a, e)) return { error: 410, message: "Esa actividad cambió. Empieza la práctica otra vez." };
   if (e.terminada) return { error: 409, message: "Esa actividad ya la respondiste." };
   if (!r || (r as any).pieza !== a.pieza || !(PIEZAS as readonly string[]).includes(String((r as any).pieza))) return { error: 400, message: "Respuesta no válida." };
+  // (26-dic) y si en otro aparato ya se armó en otra forma, porque la suya se retiró: tampoco se califica
+  if (deOtraForma(a, e, r)) return { error: 410, message: "Esa actividad cambió. Empieza la práctica otra vez." };
   let salida: { devolucion: Devolucion; estado: EstadoItem };
   try {
     salida = contestar(a, e, r);
