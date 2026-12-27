@@ -5,10 +5,8 @@ import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import {
-  Balloon,
   Blocks,
   BookOpen,
-  Brain,
   Briefcase,
   CalendarRange,
   ChevronsUp,
@@ -72,7 +70,6 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
   arma: { icono: Blocks, pasos: ["La idea de la lección está cortada en trozos revueltos.", "Toca los trozos en el orden en que se leen, del primero al último.", "Si te equivocas, toca un trozo puesto para devolverlo. Después toca Comprobar."] },
   parejas: { icono: Link2, pasos: ["A la izquierda hay ideas y a la derecha, lo que les corresponde.", "Toca una idea y después su pareja: quedan con el mismo color y número.", "Cuando unas todas, toca Comprobar."] },
   "elige-pareja": { icono: Link2, pasos: ["Arriba aparece una idea.", "Toca, de las opciones, la que le corresponde.", "Así con cada pareja, una por una."] },
-  memoria: { icono: Brain, pasos: ["Las cartas están boca abajo: cada una tiene su pareja.", "Destapa dos: si van juntas, quedan a la vista; si no, se vuelven a tapar.", "Recuerda dónde está cada una hasta encontrar todas las parejas. Los primeros errores no te bajan."] },
   carrera: { icono: Gauge, pasos: ["Las ideas salen de a una a la pista.", "Abajo están las que les corresponden: toca la que va con la idea de la pista.", "Cada acierto lleva la llama hacia la meta. Si te equivocas, verás la buena y sigues. El tiempo es solo un dato: no cuenta."] },
   recuadros: { icono: LayoutGrid, pasos: ["Arriba están los recuadros: uno por cada grupo.", "Toca una frase de abajo y después el recuadro del grupo donde va.", "Cuando pongas todas, toca Comprobar."] },
   desliza: { icono: MoveHorizontal, pasos: ["Debajo de la frase están los dos grupos, uno a cada lado.", "Desliza la frase hacia el lado de su grupo, o toca el botón del grupo.", "Así con cada frase, una por una."] },
@@ -82,7 +79,6 @@ const FORMAS: Record<string, { icono: LucideIcon; pasos: string[] }> = {
   escalones: { icono: Footprints, pasos: ["Vas a armar una escalera, del primer paso al último.", "En cada escalón, toca lo que va ahí.", "Cada escalón queda puesto y sigues con el próximo."] },
   "donde-va": { icono: SquareDashed, pasos: ["Arriba está un paso que se salió de la lista.", "Abajo está la lista en su orden, con lugares marcados Aquí.", "Toca el lugar donde va ese paso."] },
   "verdad-o-error": { icono: Scale, pasos: ["Lee la afirmación.", "Toca Verdad o Error (o desliza: a la derecha es verdad, a la izquierda es error).", "Vienen una tras otra."] },
-  globos: { icono: Balloon, pasos: ["La cesta es para las frases que dicen la verdad.", "Toca esas; los errores, déjalos fuera.", "Después toca Comprobar: verás cada una con su explicación."] },
   laberinto: { icono: DoorOpen, pasos: ["Vas por un laberinto: en cada cruce hay dos puertas, cada una con una frase.", "Entra por la puerta que dice la verdad: tócala.", "Si tocas la del error, se cierra y te mostramos la buena; sigues hasta la salida. Al final verás tu recorrido."] },
   "cual-falsa": { icono: ShieldQuestion, pasos: ["Aparecen tres frases.", "Fíjate en lo que se pide: la que NO es verdad o la que SÍ lo es.", "Toca esa frase."] },
   frases: { icono: SpellCheck, pasos: ["Lee todas las frases.", "Una tiene un error.", "Tócala y después toca Comprobar."] },
