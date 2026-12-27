@@ -11,6 +11,7 @@ import { Figure, newRig } from "../three/characters";
 import { articulo, coloresDeIds, ranuraDe, type Ranura } from "@shared/mercado";
 import { cerrarDibujante, nuevoDibujante } from "../three/dibujantes";
 import { pedirMateriales } from "../three/follaje";
+import { sobreVacio } from "../three/llamas";
 import { sinFuegos } from "../three/luces";
 
 const TAM = 320;
@@ -123,7 +124,7 @@ async function sacar(id: string): Promise<{ url: string | null; entera: boolean 
   cam.updateProjectionMatrix();
   cam.lookAt(centro);
   // siempre con la misma luz, sin los fuegos del lugar donde se está (three/luces.ts)
-  sinFuegos(() => d.render(e, cam));
+  sinFuegos(() => sobreVacio(() => d.render(e, cam)));
   const url = d.domElement.toDataURL("image/png");
   e.remove(m.obj);
   m.liberar();

@@ -1,12 +1,13 @@
 /**
  * Las antorchas de la ciudad (pedido de Luis: que al caer la noche la ciudad esté alumbrada). Cada antorcha es un
- * poste de madera con su tazón de bronce: los postes van en una sola malla; las llamas y su resplandor son puntos que
- * titilan (una sola llamada a la tarjeta de video para todas), y cada una deja un círculo de luz cálida en el piso.
+ * poste de madera con su tazón de bronce: los postes van en una sola malla; las llamas y su resplandor (three/llamas.ts),
+ * en otra, y cada una deja un círculo de luz cálida en el piso.
  * Las más cercanas a la cámara alumbran de verdad lo que tienen alrededor (el pozo, los puestos, los muros, la gente) con la
  * luz de los fuegos (three/luces.ts). De día se apagan y no gastan nada.
  */
 import * as THREE from "three";
 import { GeoBuilder, meshPair } from "../three/builder";
+import { Llamas, antorcha } from "../three/llamas";
 import { titila, type Fuego } from "../three/luces";
 import { poner } from "./piezas";
 import { AREA_RECT, CALLES_DE_AREA, ESCUELA, PALACIO, PLAZA, alturaCiudad, caminable, obstaculosFijos, rectsDeSiervos } from "./plano";
@@ -74,47 +75,6 @@ export function lugaresAntorchas(): THREE.Vector3[] {
   return puntos.map(([x, z]) => new THREE.Vector3(x, alturaCiudad(x, z), z));
 }
 
-const FLAMA_VERT = `
-attribute float fase;
-uniform float uT;
-uniform float uNivel;
-uniform float uEscala;
-uniform float uTam;
-varying float vFase;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  float titila = 1.0 + 0.13 * sin(uT * 13.0 + fase) + 0.08 * sin(uT * 7.3 + fase * 1.7);
-  gl_PointSize = uTam * titila * uEscala / max(0.5, -mv.z) * uNivel;
-  vFase = fase;
-  gl_Position = projectionMatrix * mv;
-}`;
-
-/** La llama: una gota con el centro casi blanco, amarilla y naranja en el borde, que se mueve un poco. */
-const FLAMA_FRAG = `
-uniform float uT;
-uniform float uNivel;
-varying float vFase;
-void main() {
-  vec2 p = gl_PointCoord * 2.0 - 1.0;
-  p.x += sin(uT * 9.0 + vFase + p.y * 3.0) * 0.08 * (1.0 - p.y);
-  // gota: angosta arriba (y = -1) y redonda abajo
-  float ancho = mix(0.25, 0.75, clamp((p.y + 1.0) * 0.5, 0.0, 1.0));
-  float d = length(vec2(p.x / ancho, (p.y - 0.15) * 0.9));
-  float a = 1.0 - smoothstep(0.25, 1.0, d);
-  vec3 c = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.86, 0.45), 1.0 - smoothstep(0.2, 0.9, d));
-  c = mix(c, vec3(1.0, 0.98, 0.85), 1.0 - smoothstep(0.0, 0.35, d));
-  gl_FragColor = vec4(c * 1.4, a * uNivel);
-}`;
-
-/** El resplandor alrededor de la llama: suave y anaranjado. */
-const BRILLO_FRAG = `
-uniform float uNivel;
-void main() {
-  vec2 p = gl_PointCoord * 2.0 - 1.0;
-  float a = pow(max(0.0, 1.0 - length(p)), 2.2);
-  gl_FragColor = vec4(vec3(1.0, 0.58, 0.22) * a * 0.55 * uNivel, a * uNivel);
-}`;
-
 function texturaPiso(): THREE.CanvasTexture {
   const cv = document.createElement("canvas");
   cv.width = cv.height = 128;
@@ -133,12 +93,9 @@ function texturaPiso(): THREE.CanvasTexture {
 export class Antorchas {
   readonly group = new THREE.Group();
   readonly lugares: THREE.Vector3[];
-  private llamas: THREE.Points;
-  private brillos: THREE.Points;
+  private llamas: Llamas;
   private piso: THREE.Mesh;
   private pisoMat: THREE.MeshBasicMaterial;
-  private uni: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
-  private uniB: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
   /** Las antorchas cercanas a la cámara, para `ponerFuegos` (vacío de día). */
   fuegos: Fuego[] = [];
   private todas: Fuego[];
@@ -165,26 +122,12 @@ export class Antorchas {
       postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
     }
 
-    // las llamas y su resplandor: puntos con su propia forma
-    const pos = new Float32Array(lugares.length * 3);
-    const fase = new Float32Array(lugares.length);
-    lugares.forEach((p, i) => {
-      pos.set([p.x, p.y + ALTO + 0.42, p.z], i * 3);
-      fase[i] = Math.random() * 6.28;
-    });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("fase", new THREE.BufferAttribute(fase, 1));
-    this.uni = { uT: { value: 0 }, uNivel: { value: 0 }, uEscala: { value: 400 }, uTam: { value: 0.75 } };
-    this.uniB = { uT: { value: 0 }, uNivel: { value: 0 }, uEscala: { value: 400 }, uTam: { value: 3.4 } };
-    const matLlama = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: FLAMA_VERT, fragmentShader: FLAMA_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    const matBrillo = new THREE.ShaderMaterial({ uniforms: this.uniB, vertexShader: FLAMA_VERT, fragmentShader: BRILLO_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.llamas = new THREE.Points(geo, matLlama);
-    this.brillos = new THREE.Points(geo, matBrillo);
-    this.llamas.frustumCulled = this.brillos.frustumCulled = false;
-    this.llamas.renderOrder = this.brillos.renderOrder = 5;
-    this.group.add(this.brillos, this.llamas);
-    this.recursos.push(geo, matLlama, matBrillo);
+    this.llamas = new Llamas(lugares.length * 5);
+    lugares.forEach((p, i) => antorcha(this.llamas, { x: p.x, y: p.y + ALTO + 0.12, z: p.z }, 0.16, 0.6, (i * 1.37) % 6.28));
+    this.llamas.listo();
+    this.llamas.nivel(0);
+    this.group.add(this.llamas.malla);
+    this.recursos.push(this.llamas);
 
     // el círculo de luz en el piso de cada antorcha (una sola malla)
     const pisoGeo = new THREE.BufferGeometry(), pp: number[] = [], pu: number[] = [], pi: number[] = [];
@@ -205,24 +148,18 @@ export class Antorchas {
     this.group.add(this.piso);
     this.recursos.push(pisoGeo, tex, this.pisoMat);
 
-    this.llamas.visible = this.brillos.visible = this.piso.visible = false;
-  }
-
-  /** Los píxeles por metro a un metro de la cámara (para que las llamas midan lo mismo en cualquier pantalla). */
-  setPantalla(px: number) {
-    this.uni.uEscala.value = this.uniB.uEscala.value = px;
+    this.piso.visible = false;
   }
 
   /** `nivel`: 0 de día, 1 de noche cerrada. */
   update(dt: number, nivel: number, camX: number, camZ: number) {
     this.t += dt;
-    this.uni.uT.value = this.uniB.uT.value = this.t;
-    this.uni.uNivel.value = this.uniB.uNivel.value = nivel;
+    this.llamas.nivel(nivel);
     this.pisoMat.opacity = nivel * 0.34;
     const prender = nivel > 0.01;
     if (prender !== this.prendidas) {
       this.prendidas = prender;
-      this.llamas.visible = this.brillos.visible = this.piso.visible = prender;
+      this.piso.visible = prender;
       this.fuegos = [];
       this.cada = 0;
     }

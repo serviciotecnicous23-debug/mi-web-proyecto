@@ -9,7 +9,8 @@ import { C, GeoBuilder, matrixOf, meshPair, shinyMat, type Tf } from "../three/b
 import { compartido } from "../three/dibujantes";
 import type { Capa } from "../three/pinturas";
 import { CELDA, pieza } from "@shared/casa-interior";
-import { almohadon, bloque, brocal, cargar, cesta, columna, maceta, piedraSuelta, poner, saco, tapete, tapeteColgado, vasija } from "../ciudad/piezas";
+import { mallaDeLuz } from "../three/llamas";
+import { almohadon, bloque, brocal, cargar, cesta, columna, guijarro, maceta, piedraSuelta, poner, saco, tapete, tapeteColgado, vasija } from "../ciudad/piezas";
 
 const CEDRO = "#a06f42";
 const CEDRO_OSC = "#704829";
@@ -71,12 +72,6 @@ const pan = (g: GeoBuilder, x: number, y: number, z: number, r: number) => {
   g.sphere(r * 0.62, "#dba864", { x, y: y + r * 0.46, z, sy: 0.4 }, 10, 5);
 };
 
-/** La llama de una lamparita, de cerca: la gota encendida y su corazón claro. En `v`, lo que siempre brilla. */
-export function llamita(v: GeoBuilder, x: number, y: number, z: number, s = 1) {
-  v.lathe([[0, 0], [0.012 * s, 0.006 * s], [0.018 * s, 0.022 * s], [0.013 * s, 0.045 * s], [0.005 * s, 0.068 * s], [0, 0.082 * s]], "#ffad3d", { x, y, z }, 9);
-  v.lathe([[0, 0.002 * s], [0.0135 * s, 0.01 * s], [0.0195 * s, 0.02 * s], [0.0135 * s, 0.034 * s], [0, 0.036 * s]], "#fff0bd", { x, y, z }, 9);
-}
-
 /** El candil de barro, de cerca: la panza con su borde, el hoyo del aceite, el pico tiznado y el asa. La llama queda sobre el 0. */
 export function candilFino(g: GeoBuilder, v: GeoBuilder, t: Tf, color: Color = "#b8704a") {
   poner(g, t, (b) => {
@@ -87,7 +82,7 @@ export function candilFino(g: GeoBuilder, v: GeoBuilder, t: Tf, color: Color = "
     b.con("barro").torus(0.026, 0.0075, color, { x: x - 0.088, y: 0.034 }, 6, 14);
   }, { cantos: 0, clave: `candil-fino:${new THREE.Color(color).getHexString()}` });
   const p = new THREE.Vector3(0, 0.043, 0).applyMatrix4(matrixOf(t));
-  llamita(v, p.x, p.y, p.z, t.sx ?? 1);
+  v.lumbre(p.x, p.y - 0.004, p.z, 0.135 * (t.sx ?? 1));
 }
 
 /** Un rollo atado con su cinta, acostado a lo largo de z. */
@@ -119,16 +114,18 @@ function pliego(g: GeoBuilder, t: Tf, w: number, d: number, columnas = 2) {
 function piedras(g: GeoBuilder, en: readonly (readonly [number, number, number])[], color: Color = PIEDRA) {
   for (const [x, z, r] of en) {
     const a = (Math.abs(x * 7.3 + z * 3.1) % 1), b = (Math.abs(x * 2.7 - z * 5.9) % 1);
-    g.con("campo").add(new THREE.DodecahedronGeometry(r, 0), piedraSuelta(color, a, b), { x, y: r * 0.55, z, ry: a * 6, rz: b * 2, sy: 0.72 });
+    g.con("campo").add(guijarro(b), piedraSuelta(color, a, b), { x, y: r * 0.55, z, ry: a * 6, sx: r * 1.08, sy: r * 0.74, sz: r * 0.94 });
   }
 }
 
 /** Las brasas: un puñado encendido alrededor de (0, y, 0). */
 function brasas(g: GeoBuilder, v: GeoBuilder, y: number, r: number, n: number) {
   for (let i = 0; i < n; i++) {
-    const a = i * 2.39996, d = r * Math.sqrt((i + 0.4) / n), t = { x: Math.cos(a) * d, y: y + (1 - d / r) * 0.012, z: Math.sin(a) * d, ry: a, rx: a };
-    if (i % 3 === 2) g.con("liso").add(new THREE.DodecahedronGeometry(0.034, 0), "#3a2a22", t);
-    else v.add(new THREE.DodecahedronGeometry(0.032, 0), i % 3 ? "#ff8a2e" : "#e2561c", t);
+    const a = i * 2.39996, d = r * Math.sqrt((i + 0.4) / n), s = 0.85 + ((i * 7) % 5) * 0.09;
+    const t = { x: Math.cos(a) * d, y: y + (1 - d / r) * 0.014, z: Math.sin(a) * d, ry: a * 1.7, rx: Math.sin(i * 2.1) * 0.5, rz: Math.cos(i * 1.3) * 0.4 };
+    // casi todas negras; las pocas encendidas, chicas y hundidas entre las otras
+    if (i % 4 !== 1) g.con("corteza").box(0.07 * s, 0.036 * s, 0.045 * s, i % 2 ? "#2c211c" : "#43352c", t);
+    else v.box(0.044 * s, 0.028 * s, 0.034 * s, i % 8 === 1 ? "#ec5f1a" : "#c2410e", { ...t, y: t.y - 0.008 });
   }
 }
 
@@ -461,20 +458,19 @@ export function construirMueble(id: string): THREE.Group | null {
       brillo.lathe([[0, 0.29], [0.11, 0.295], [0.19, 0.345], [0.222, 0.4], [0.24, 0.408], [0.24, 0.424], [0.212, 0.424], [0.18, 0.372], [0, 0.35]], C.bronce, {}, 24);
       for (let k = 0; k < 12; k++) brillo.sphere(0.012, C.bronceOsc, { x: Math.cos(k * 0.5236) * 0.226, y: 0.385, z: Math.sin(k * 0.5236) * 0.226 }, 6, 5);
       for (const s of [-1, 1]) brillo.torus(0.034, 0.008, C.bronceOsc, { x: s * 0.252, y: 0.385, ry: Math.PI / 2 }, 5, 14);
-      brasas(g, vivo, 0.4, 0.17, 16);
+      brasas(g, vivo, 0.4, 0.17, 22);
+      vivo.lumbre(0, 0.405, 0, 0.32, 1);
       break;
     }
     // ---- la casa viva: muebles nuevos
     case "fogon": {
       // el ruedo de piedras, los leños, las brasas y la olla de barro sobre tres piedras
-      for (let k = 0; k < 9; k++) {
-        const a = (k / 9) * Math.PI * 2, r = 0.055 + ((k * 5) % 4) * 0.006;
-        g.con("campo").add(new THREE.DodecahedronGeometry(r, 0), piedraSuelta(PIEDRA, (k * 0.37) % 1, (k * 0.71) % 1), { x: Math.cos(a) * 0.215, y: r * 0.6, z: Math.sin(a) * 0.215, ry: a * 2, rz: k });
-      }
+      brocal(g, {}, 0.212, 0.088, 9, 1, PIEDRA, { grueso: 0.094, capa: "campo", desparejo: 0.7 });
       for (let k = 0; k < 3; k++) {
         g.con("corteza").cyl(0.022, 0.026, 0.3, "#6d5138", { x: Math.cos(k * 2.1) * 0.05, y: 0.035 + k * 0.012, z: Math.sin(k * 2.1) * 0.05, rz: Math.PI / 2, ry: k * 1.05 + 0.3 }, 8);
       }
-      brasas(g, vivo, 0.04, 0.12, 9);
+      brasas(g, vivo, 0.04, 0.12, 12);
+      for (let k = 0; k < 5; k++) vivo.lumbre(Math.cos(k * 1.257) * 0.165, 0.045, Math.sin(k * 1.257) * 0.165, 0.19 - (k % 2) * 0.05, 2);
       vasija(g, "olla", { y: 0.1, sx: 0.98, sy: 1, sz: 0.98 }, { fina: true, color: "#9a5f41", franja: null });
       g.con("barro").lathe([[0.138, 0], [0.13, 0.014], [0.04, 0.034], [0.024, 0.042], [0.026, 0.062], [0, 0.066]], BARRO, { y: 0.334 }, 18);
       break;
@@ -615,9 +611,10 @@ export function construirMueble(id: string): THREE.Group | null {
       // tres piedras, las brasas y la olla grande de bronce con su guiso
       for (let k = 0; k < 3; k++) {
         const a = k * 2.094 + 0.4;
-        g.con("campo").add(new THREE.DodecahedronGeometry(0.095, 0), piedraSuelta(PIEDRA, k * 0.4, k * 0.3), { x: Math.cos(a) * 0.18, y: 0.055, z: Math.sin(a) * 0.18, ry: a, sy: 0.9 });
+        g.con("campo").add(guijarro(k * 0.31), piedraSuelta(PIEDRA, k * 0.4, k * 0.3), { x: Math.cos(a) * 0.18, y: 0.055, z: Math.sin(a) * 0.18, ry: a, sx: 0.104, sy: 0.086, sz: 0.094 });
       }
       brasas(g, vivo, 0.03, 0.13, 10);
+      for (let k = 0; k < 4; k++) vivo.lumbre(Math.cos(k * 1.571 + 1) * 0.15, 0.035, Math.sin(k * 1.571 + 1) * 0.15, 0.17 - (k % 2) * 0.04, 2);
       brillo.lathe([[0, 0.12], [0.13, 0.125], [0.215, 0.19], [0.245, 0.29], [0.22, 0.39], [0.2, 0.42], [0.228, 0.446], [0.222, 0.456], [0.19, 0.43], [0.19, 0.4]], "#a06b39", {}, 24);
       for (const s of [-1, 1]) brillo.torus(0.045, 0.011, C.bronceOsc, { x: s * 0.245, y: 0.36, ry: Math.PI / 2 }, 6, 14);
       g.con("tierra").cyl(0.192, 0.192, 0.012, "#7a4a2a", { y: 0.412 }, 22);
@@ -720,10 +717,10 @@ export function construirMueble(id: string): THREE.Group | null {
       g.con("cedro").box(W * 0.7, 0.4, D * 0.7, CEDRO, { y: 0.2 });
   }
   const grupo = meshPair(g, brillo);
-  if (!vivo.empty) {
-    const m = new THREE.Mesh(vivo.build(false), vivoMat);
-    m.userData.vivo = true;
-    grupo.add(m);
+  const luz = mallaDeLuz(vivo, vivoMat, false);
+  if (luz) {
+    luz.userData.vivo = true;
+    grupo.add(luz);
   }
   return grupo;
 }

@@ -1159,6 +1159,27 @@ La segunda parte del pedido de Luis: «los utensilios, todos los demás detalles
   - **Agregar uno:** el archivo `fondo-<nombre>.m4a` trae la vuelta entera y un segundo más; se suma a `FONDOS` con sus segundos
     y se usa en alguna mezcla. La prueba `shared/ambiente.test.ts` comprueba que exista.
 
+## 7ac. El fuego y el humo de verdad (27 de diciembre de 2026)
+
+Hasta aquí el fuego era un puñado de bolas de luz. Ahora arde.
+
+- **Las llamas** (`three/llamas.ts`): lenguas que suben, se doblan y se afilan, con sus brasas y su resplandor. Todas las de un
+  lugar son un solo dibujo.
+  - **Las que cambian** (el altar, los braseros y las antorchas del templo, el incienso, el horno de los panes) se ponen en cada
+    cuadro con `fx.flame` y `fx.fire`.
+  - **Las que van con una pieza** (los candiles, las lámparas de pared, los hornos, las fogatas, el fogón y el brasero de la casa,
+    los candeleros del aula) se apuntan con `lumbre(...)` al armarla y salen en `mallaDeLuz(...)`: si la pieza se mueve o se copia,
+    su llama va con ella.
+  - Un toque atraviesa la llama, para no elegir un mueble por tocar cerca de su lámpara.
+- **El humo** (`three/fx.ts`): copos con su propia forma, que giran y toman la luz de la hora (`setLuz`): claro de día, oscuro de
+  noche.
+- **La luz en las paredes** tiene un tope: junto a una antorcha, el muro se tiñe y no se quema.
+- **Las fogatas de los peregrinos** (`construirTiendas`, en `ciudad/pascua3d.ts`) van delante de sus tiendas, que abren hacia la
+  ciudad: de noche se ven desde la puerta. Ninguna tienda cae sobre una casita, sobre otra tienda ni sobre un olivo, y ninguna
+  fogata queda bajo una copa (`OLIVOS_DE_AFUERA`, en `ciudad/escenario.ts`).
+- **Las fotos del mercado** muestran cada mueble con su llama (`sobreVacio`), y las piedras sueltas son guijarros gastados
+  (`guijarro`, en `ciudad/piezas.ts`).
+
 ## 8. Lo que sigue (la fase final de Jerusalén en línea)
 
 Ya hecho (noviembre de 2026): el calendario real, el encargo de la fiesta, la ropa de cada tiempo, el

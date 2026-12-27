@@ -15,8 +15,9 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, matrixOf, matteMat, type Tf } from "../three/builder";
-import { Follaje, TINTE_MIES } from "../three/follaje";
+import { TINTE_MIES } from "../three/follaje";
 import { compartido } from "../three/dibujantes";
+import { mallaDeLuz } from "../three/llamas";
 import { suerteDe } from "../three/pinturas";
 import { palmTree, pisoConTono } from "../three/structures";
 import { Telas } from "../three/telas";
@@ -24,7 +25,7 @@ import { CASA_MEDIDA } from "./plano";
 import { ADOBES, PIEDRAS, TERRADOS } from "./casa-lejos";
 import { Lienzo, dadoDe, azarDe, carasDeCaja, enCara, manchasDeCaja, normalEn, revoque, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import {
-  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cargar, cesta, escaleraDeMano, fuente, horno, lamparaDePared, lena, llama, lomoDeTierra, maceta, oveja,
+  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cargar, cesta, escaleraDeMano, fuente, horno, lamparaDePared, lena, lomoDeTierra, maceta, oveja,
   poner, puertaDeCedro, racimoDeUvas, saco, tapete, tapeteEnPretil, vasija, ventanaDeCasa, type Color,
 } from "./piezas";
 
@@ -382,7 +383,8 @@ function fogon(m: GeoBuilder, v: GeoBuilder, t: { x: number; y?: number; z: numb
     for (let k = 0; k < 4; k++) b.con("corteza").cyl(0.026, 0.03, 0.34, k % 2 ? "#5b4632" : "#77593b", { y: 0.055, x: Math.cos(k * 1.6) * 0.06, z: Math.sin(k * 1.6) * 0.06, rx: Math.PI / 2 - 0.12, ry: k * 0.82 }, 5);
   }, { clave: "fogon" });
   vasija(m, "olla", { x: t.x, y: (t.y ?? 0) + 0.1, z: t.z, sx: 0.9, sy: 0.9, sz: 0.9 }, { color: "#8c5236", suerte: 0.1, franja: null });
-  for (let k = 0; k < 5; k++) llama(v, new THREE.Vector3(t.x + Math.cos(k * 1.26) * 0.15, (t.y ?? 0) + 0.1, t.z + Math.sin(k * 1.26) * 0.15), 1.3 - (k % 2) * 0.4);
+  // la lumbre lame la olla por los costados
+  for (let k = 0; k < 5; k++) v.lumbre(t.x + Math.cos(k * 1.26) * 0.17, (t.y ?? 0) + 0.04, t.z + Math.sin(k * 1.26) * 0.17, 0.25 - (k % 2) * 0.06, 2);
 }
 
 // ---------------------------------------------------------------- la de adobe
@@ -865,7 +867,8 @@ export function construirAdornoSuelto(id: string): THREE.Group {
   adorno({ m, v, telas, frutos: m }, id, 0, 0, 0, 0, 1, true);
   const g = new THREE.Group();
   if (!m.empty) g.add(new THREE.Mesh(m.build(), matteMat()));
-  if (!v.empty) g.add(new THREE.Mesh(v.build(), ventanaMat()));
+  const luz = mallaDeLuz(v, ventanaMat());
+  if (luz) g.add(luz);
   if (!telas.vacia) g.add(telas.malla());
   if (!m.follaje.vacio) g.add(m.follaje.malla());
   return g;

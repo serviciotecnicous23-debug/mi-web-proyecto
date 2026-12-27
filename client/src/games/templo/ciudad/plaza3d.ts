@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, matteMat } from "../three/builder";
+import type { Lumbre } from "../three/llamas";
 import { sombraDeContacto } from "../three/luces";
 import { oliveTree, palmTree, pisoConTono, tiles } from "../three/structures";
 import { Telas } from "../three/telas";
@@ -20,7 +21,7 @@ const TOLDOS: string[][] = [["#a8705c", CRUDO], ["#74849c", CRUDO], ["#bf9c62", 
 const PANOS = ["#9c5a49", "#5e7090", "#b48a52", "#767d58"];
 const tono = (color: THREE.ColorRepresentation, k: number) => new THREE.Color(color).multiplyScalar(k);
 
-export function buildPlaza(root: THREE.Group, fuegos: THREE.Vector3[]) {
+export function buildPlaza(root: THREE.Group, fuegos: Lumbre[]) {
   const m = new GeoBuilder({ cantos: 0.014 }), telas = new Telas(), az = dadoDe(4411);
   empedrado(m);
   const [px, pz] = POZO;
@@ -52,7 +53,7 @@ export function buildPlaza(root: THREE.Group, fuegos: THREE.Vector3[]) {
       b.con("liso").add(new THREE.CircleGeometry(0.25, 12), "#2a1a10", { y: 1.66, rx: -Math.PI / 2 });
       for (let k = 0; k < 5; k++) b.con("corteza").cyl(0.03, 0.035, 0.32, k % 2 ? "#4a372a" : "#6b4f38", { x: Math.cos(k * 1.3) * 0.08, y: 1.7, z: Math.sin(k * 1.3) * 0.08, rx: Math.PI / 2 - 0.3, ry: k * 1.25 }, 5);
     }, { cantos: 0, clave: "brasero-de-la-plaza" });
-    fuegos.push(new THREE.Vector3(x, Y + 2.0, z));
+    fuegos.push({ x, y: Y + 1.83, z, tam: 1.9 });
   }
   // los bancos de piedra de los ancianos, junto a la puerta (Rut 4:1-2): el asiento de losas y el respaldo contra el muro
   for (const sg of [-1, 1]) {

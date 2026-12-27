@@ -72,6 +72,7 @@ const PLAYER_R = 0.3;
 const OUTER_BLOCK: Rect = [OUTER.maxX - 0.1, -OUTER_GATE.halfWidth - 0.3, OUTER.maxX + 2, OUTER_GATE.halfWidth + 0.3];
 
 const ALTAR_TOP = new THREE.Vector3(POS.altar[0], 1.75, POS.altar[1]);
+const BOCA_HORNO = { x: POS.horno[0] - 0.4, y: 0.4, z: POS.horno[1] - 1.0 };
 const BASIN_TOP = new THREE.Vector3(POS.gozoBasin[0], 1.15, POS.gozoBasin[1]);
 const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
 /** Los que se ven apenas se abre el templo: quien juega, con su vestidura, y Azarías (la carga, antes de levantarlo). */
@@ -3295,7 +3296,7 @@ export class TempleWorld {
     // fuego del altar
     const fuel = s.built.altar ? s.altarFuel : 0;
     const ratio = fuel > 0 ? 0.35 + 0.65 * Math.min(1, fuel / this.fuelMax()) : 0;
-    this.fx.fire("altar", this.vis.stations.altar.anchors.fire, ratio, dt, 0.95);
+    this.fx.fire("altar", this.vis.stations.altar.anchors.fire, ratio, dt, 1.12);
     const flick = 0.85 + Math.sin(this.time * 17) * 0.06 + Math.sin(this.time * 7.3) * 0.08;
     this.fireLight.intensity = fuel > 0 ? (night ? 26 : 12) * ratio * flick : 0;
     // las siete lámparas
@@ -3319,8 +3320,9 @@ export class TempleWorld {
     if (s.built.altarIncienso && (s.incense > 0 || this.prayer)) this.fx.incense("inc", this.vis.stations.altarIncienso.anchors.top, dt, this.prayer ? 3 : 0.8);
     // horno y prensa
     if (s.built.horno) {
-      const g = this.vis.ovenGlow.material as THREE.MeshBasicMaterial;
-      g.color.setRGB(1, 0.45 + 0.1 * Math.sin(this.time * 9), 0.12);
+      // la boca del horno: lo rojo de adentro y la lumbre que asoma
+      (this.vis.ovenGlow.material as THREE.MeshBasicMaterial).color.setScalar(0.92 * titila(this.time, 5));
+      this.fx.flame("horno", BOCA_HORNO, dt, 1.75);
       if (this.piles.pan < PILE_CAP.pan) this.fx.incense("oven", new THREE.Vector3(POS.horno[0] - 0.4, 1.65, POS.horno[1]), dt, 0.5);
     }
     if (s.built.prensa && this.piles.aceite < PILE_CAP.aceite) this.vis.millstone.rotation.y += dt * 0.9;
@@ -3566,6 +3568,7 @@ export class TempleWorld {
       { luna: 1.35, cielo: 2.1 },
     );
     this.dia = dia;
+    this.fx.setLuz(dia);
     this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     // la sombra sigue a la cámara (en pasos para que no tiemble)
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
