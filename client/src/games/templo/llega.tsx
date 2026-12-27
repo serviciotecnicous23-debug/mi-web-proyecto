@@ -6,6 +6,7 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { Loader2 } from "lucide-react";
 import { INVITACION_SALA_S, JUEGOS } from "@shared/juegos-grupo";
 import { MESAS } from "@shared/mesa/index";
+import { portadaMesa } from "../mesa/portadas";
 import { CaraSabio, Reloj } from "./sabio-comun";
 import { juegosRed, useJuegos, type InvitacionEntranteSala } from "./juegos-red";
 
@@ -68,7 +69,7 @@ export function InvitaSala({ entrar, suena }: { entrar: (i: InvitacionEntranteSa
   }
   return (
     <Llega
-      pintura={`/arte-juegos/v1/${mesa ? `mesa-${mesa}` : "patio"}.webp`}
+      pintura={`/arte-juegos/v1/${mesa ? portadaMesa(mesa) : "patio"}.webp`}
       sobre={juego}
       de={i.de}
       camino={i.camino}

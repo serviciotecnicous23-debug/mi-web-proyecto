@@ -1,0 +1,8 @@
+/**
+ * Las portadas de los juegos de mesa. Lo ya publicado en `arte-juegos/v1` se guarda un año en cada teléfono: una portada
+ * nueva lleva otro nombre. Las de los juegos en 3D son fotos de su propia mesa (docs/mesas-3d.md).
+ */
+const NUEVAS: Record<string, string> = { parchis: "mesa-parchis-2" };
+
+/** El nombre del archivo, sin carpeta ni terminación. */
+export const portadaMesa = (id: string) => NUEVAS[id] ?? `mesa-${id}`;

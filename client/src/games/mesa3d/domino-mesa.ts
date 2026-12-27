@@ -11,9 +11,8 @@ import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.j
 import type { Ficha, VistaDomino } from "@shared/mesa/domino";
 import { cadenaDomino, caja, dondeIria, mitadLibre, type FichaPuesta } from "@shared/mesa/domino-cadena";
 import { Escena, mezcla, sale, suave, type Orillas } from "./escena";
-import { Materiales } from "./materiales";
+import { Materiales, redondel } from "./materiales";
 import { junta, losa, reparte } from "./geometria";
-import { redondel } from "./ajedrez-mesa";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 
 type Lado = "izq" | "der";

@@ -1,7 +1,7 @@
 # Las mesas de juego en 3D
 
 Los juegos de mesa se están pasando, uno por uno, a mesas en 3D de piedra, madera y metal, como los diseños que mandó Luis el
-26-dic-2026. Ya están el **ajedrez** y el **dominó**. Las reglas no cambian: siguen en `shared/mesa/` y las usan igual la web, la
+26-dic-2026. Ya están el **ajedrez**, el **dominó**, el **ludo** y el **parchís**. Las reglas no cambian: siguen en `shared/mesa/` y las usan igual la web, la
 ciudad y el servidor. Aquí solo cambia lo que se ve.
 
 ## Cómo está hecho (`client/src/games/mesa3d/`)
@@ -11,6 +11,10 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - `Lienzo.tsx`: pone una mesa en la página, mide el lugar libre entre los botones (`data-orilla`) y pasa los toques.
 - `ajedrez-piezas.ts`, `ajedrez-mesa.ts`, `Ajedrez3D.tsx`: los seis juegos de piezas, la mesa y sus botones.
 - `domino-mesa.ts`, `Domino3D.tsx`: las fichas, los atriles, el pozo y el marcador.
+- `tablero3d.ts`: lo común de las mesas con sitios para tocar (elegir con el dedo, arrastrar, marcas verdes, cámara, saltos).
+- `dados.ts`: el dado de marfil. `comun3d.tsx`: los botones y la fila de los que juegan.
+- `carrera-mesa.ts`, `Carrera3D.tsx`: el ludo y el parchís. Los dos cuentan lo que pasa con los mismos eventos (`EvParchis`); cada
+  uno trae su `Trazado`: dónde está cada casilla y cómo se construye el tablero.
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
 
@@ -21,6 +25,11 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - Con «reducir movimiento», las animaciones duran cero.
 - Probar a 375×812, 812×375 y 1280×800.
 - En desarrollo, `window.__m3` es la mesa que se ve; con la pestaña oculta, `__m3.avanza(50)` la mueve a mano.
+
+## La portada
+La portada de cada juego es una foto de su propia mesa, para que por fuera se vea igual que por dentro: pestaña a 960×960, partida
+empezada, `__m3.encuadra` con la cámara baja (35°) y girada, sin botones. Se guarda a 640×640 como `mesa-<juego>.webp`. Si el juego ya
+tenía portada publicada, la nueva lleva otro nombre y se anota en `client/src/games/mesa/portadas.ts`.
 
 ## Las piezas de colección
 `shared/mesa/colecciones.ts` dice qué colecciones hay, en qué orden se ganan sus piezas y desde qué nivel. Solo cambian cómo se ve

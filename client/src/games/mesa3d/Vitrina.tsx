@@ -9,9 +9,8 @@ import { Group, Mesh, MeshBasicMaterial, NoColorSpace, PlaneGeometry, Vector3, t
 import { NIVELES_BOT } from "@shared/mesa";
 import { CLASICA, VITRINAS } from "@shared/mesa/colecciones";
 import { AIRES, Escena, hay3D } from "./escena";
-import { Materiales } from "./materiales";
+import { Materiales, redondel } from "./materiales";
 import { armaPieza, formasDe, juegoDe } from "./ajedrez-piezas";
-import { redondel } from "./ajedrez-mesa";
 import { elegir, useVitrina } from "./mis-piezas";
 import "./mesa3d.css";
 

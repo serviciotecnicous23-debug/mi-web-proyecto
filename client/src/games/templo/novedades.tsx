@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-ludo-3d",
+    fecha: "26 de diciembre de 2026",
+    titulo: "El ludo y el parchís, en 3D",
+    puntos: [
+      "🎲 Ludo nuevo: el de siempre, de cuatro casas, en un tablero de mármol de colores con marco de nogal y dado de marfil. De 2 a 4 jugadores.",
+      "🏛️ El parchís estrena su tablero redondo tallado, con la corona de laurel al centro, donde rueda el dado.",
+      "👆 Toca el dado para tirarlo y la ficha que quieres mover. Las que pueden moverse saltan y llevan un aro verde. Si solo hay una jugada, se hace sola.",
+      "🌐 Los dos se juegan contra la computadora, en un mismo teléfono o en línea.",
+    ],
+  },
+  {
     id: "2026-12-26-mesas-3d",
     fecha: "26 de diciembre de 2026",
     titulo: "El ajedrez y el dominó, en 3D",

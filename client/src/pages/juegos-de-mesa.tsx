@@ -16,6 +16,7 @@ import { limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juego
 import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
 import { BotonSonido, Cara, Confeti, conNombres, fijarCaras, sinRobot, sinRobots } from "@/games/templo/mesa/vida";
 import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
+import { portadaMesa } from "@/games/mesa/portadas";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
 import { CintaCtx } from "@/games/mesa/cinta";
 import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, leerMarcas, ultimaGuardada, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
@@ -26,7 +27,7 @@ import "./juegos.css";
 import "./juegos-de-mesa.css";
 
 const ARTE = "/arte-juegos/v1/";
-const portada = (id: string) => `${ARTE}mesa-${id}.webp`;
+const portada = (id: string) => `${ARTE}${portadaMesa(id)}.webp`;
 type Modo = "computadora" | "telefono" | "linea";
 type Asientos = MesaVista["asientos"];
 
@@ -239,7 +240,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
         {restante != null && <Cuenta ms={restante} en={en} />}
-        {["ajedrez", "damas", "domino", "cuatro-en-raya", "tres-en-raya"].includes(id) && <BotonSonido />}
+        {["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya"].includes(id) && <BotonSonido />}
       </header>
       <div className="jm-tablero dark">
         <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>}>
