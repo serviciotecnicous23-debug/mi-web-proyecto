@@ -103,7 +103,7 @@ test("los avisos al teléfono solo quedan activados si el servidor guardó la su
   // al salir, el servidor quita la suscripción de la cuenta que sale, antes de cerrar la sesión
   const auth = leer("hooks/use-auth.ts");
   const salir = auth.slice(auth.indexOf("const logoutMutation"));
-  const soltar = salir.indexOf("await soltarAvisosAlSalir(cuenta)");
+  const soltar = salir.indexOf("await soltarAvisosAlSalir()");
   assert.ok(soltar > 0 && soltar < salir.indexOf("fetch(RUTAS.auth.logout"), "antes de /api/logout");
   // y /api/push/unsubscribe borra solo las de la propia cuenta
   const rutas = readFileSync(new URL("./routes.ts", import.meta.url), "utf8");
