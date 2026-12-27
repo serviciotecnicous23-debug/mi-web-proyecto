@@ -14,8 +14,9 @@ carpeta.
 | La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho; repetido el 26-dic con la web remodelada: 36 de 36 pasos |
 | La app creada en Play Console, con su ficha en tres idiomas y los formularios (partes 3 a 6) | — | Hecho el 26-dic |
 | Prueba interna: para el equipo, sin esperar revisión | — | Publicada, con la versión 1.0.0 firmada |
-| **El correo público de la ficha, y aprobar en la web la cuenta de quien revisa** | **Luis** | **Lo que falta** para enviar la prueba cerrada a revisión |
-| Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Armada en 178 países; la web junta los correos (docs/aplicacion-en-la-web.md) |
+| El correo público de la ficha y la cuenta de quien revisa, aprobada en la web | Luis | Hecho el 26-dic; Luis entró con ella |
+| Prueba cerrada: la revisión de Google (unos 7 días) | Google | Enviada el 26-dic; pasó las comprobaciones automáticas |
+| **Prueba cerrada con 12 personas durante 14 días (parte 7)** | **Luis y el equipo** | **Lo que falta**: la web junta los correos (docs/aplicacion-en-la-web.md) |
 | Pedir la publicación | Luis | Después de la prueba |
 
 ## 2. Lo que solo puede hacer el dueño de la cuenta
@@ -25,8 +26,8 @@ Android y el teléfono de contacto. Si vuelve a preguntar si es **comerciante**:
 un ministerio, así que corresponde «no comerciante». Es una declaración legal; se puede cambiar después.
 
 También es suyo elegir el **nombre público del desarrollador** (hoy «Lord_Luis.r»; recomendado: «Ministerio Avivando el Fuego»)
-y el **correo público**. En la ficha de una cuenta personal que no cobra se ven el nombre público, el nombre legal, el país y
-ese correo. No hace falta poner un teléfono.
+y el **correo público** (ya está puesto; se cambia en Configuración de la tienda). En la ficha de una cuenta personal que no
+cobra se ven el nombre público, el nombre legal, el país y ese correo. No hace falta poner un teléfono.
 
 ## 3. La ficha
 
@@ -187,6 +188,10 @@ Alguma dúvida? Escreva para nós: https://ministerioavivandoelfuego.com/contact
 
 Están en `play-store/`. Muestran la app real con alumnos inventados; en la de la radio va el nombre de la emisora, no el de
 un artista. El ícono y el gráfico son del emblema del ministerio.
+
+**Las que llevan arte hecho con inteligencia artificial van marcadas en Play Console**: el ícono, los tres gráficos y las 18
+capturas con pinturas de la academia o del juego. La marca es de cada imagen: al subir una nueva hay que ponérsela (abrir sus
+detalles y elegir «Este recurso fue generado o editado con IA»).
 
 Cuando una página de estas cambie de diseño, se toman otra vez con los guiones de la computadora del ministerio
 (`repos/herramientas-remodelacion/ficha-tienda`, con su LEEME) y se cambian también en Play Console: Google las revisa en
