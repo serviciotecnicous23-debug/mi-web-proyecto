@@ -14,7 +14,7 @@ import { C, GeoBuilder, matrixOf, matteMat, shinyMat } from "../three/builder";
 import { sombraDeContacto, sombrasDeContacto } from "../three/luces";
 import { Telas } from "../three/telas";
 import type { Follaje } from "../three/follaje";
-import { MATERIALES, numeroDeCapa, suerteDe } from "../three/pinturas";
+import { MATERIALES, numeroDeCapa, suerteDe, tonoDe } from "../three/pinturas";
 import { blockWall, buildCielo, buildTemploParaCiudad, jar, oliveTree, palmTree, pisoConTono, tiles, type Course } from "../three/structures";
 import type { SkyUniforms } from "../three/structures";
 import {
@@ -52,7 +52,7 @@ function vary(hex: string, amt = 0.06): THREE.Color {
   c.r = Math.min(1, c.r * k);
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
-  return c;
+  return tonoDe(hex, c);
 }
 
 /**
@@ -109,7 +109,6 @@ export type CiudadVisual = {
   sky: THREE.Mesh;
   skyUniforms: SkyUniforms;
   stars: THREE.Points;
-  clouds: THREE.Group;
   /** Las casas de cada área (se cambian cuando llega el resumen del barrio). */
   areas: THREE.Group[];
   /** Las ventanas encendidas de las casas (se ven de noche). */
@@ -1142,7 +1141,7 @@ export function buildCiudad(): CiudadVisual {
     root.add(ventanasSiervos);
   }
   const cielo = buildCielo();
-  root.add(cielo.sky, cielo.stars, cielo.clouds);
+  root.add(cielo.sky, cielo.stars);
   const areas = AREA_RECT.map(() => {
     const g = new THREE.Group();
     root.add(g);

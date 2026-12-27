@@ -7,8 +7,9 @@
  *   patio y cada juego (con el evento `jer-musica`). Suena lo de encima si hay; si no, lo del lugar.
  * - Suena con elementos <audio> (se descargan de a poco y no ocupan memoria) conectados a la música del juego:
  *   respeta «Música», la radio del ministerio y el volumen elegido.
- * - Pasa de una pista a otra con un cruce suave, y al acabarse una alterna con su otra variante (si tiene),
- *   así la vuelta no se nota.
+ * - Pasa de una pista a otra con un cruce suave y parejo (sin bajón en medio), y al acabarse una alterna con sus otras
+ *   variantes, así la vuelta no se nota. Cada visita empieza por una variante distinta, y al volver pronto a un lugar
+ *   la pista sigue donde iba.
  */
 
 export type LugarMusica =
@@ -38,34 +39,58 @@ export type LugarMusica =
   | "amenaza"
   | "pascua";
 
-/** Las pistas de cada lugar (los archivos, sin la extensión). Las que más se oyen tienen dos variantes. */
+/** Las pistas de cada lugar (los archivos, sin la extensión). Las que más se oyen tienen varias variantes. */
 export const PISTAS: Record<LugarMusica, string[]> = {
-  portada: ["portada"],
-  "templo-dia": ["templo-dia-1", "templo-dia-2"],
-  "templo-noche": ["templo-noche"],
-  "ciudad-dia": ["ciudad-dia-1", "ciudad-dia-2"],
-  "ciudad-noche": ["ciudad-noche"],
-  mercado: ["mercado"],
-  barrio: ["barrio"],
-  casa: ["casa"],
-  huerto: ["huerto"],
-  siervos: ["siervos"],
-  escuela: ["escuela"],
-  palacio: ["palacio"],
+  portada: ["portada-2"],
+  "templo-dia": ["templo-dia-1", "templo-dia-3", "templo-dia-4"],
+  "templo-noche": ["templo-noche-2", "templo-noche-3"],
+  "ciudad-dia": ["ciudad-dia-1", "ciudad-dia-3", "ciudad-dia-4"],
+  "ciudad-noche": ["ciudad-noche-2", "ciudad-noche-3"],
+  mercado: ["mercado-2", "mercado-3"],
+  barrio: ["barrio-2", "barrio-3", "barrio"],
+  casa: ["casa-2", "casa-3"],
+  huerto: ["huerto-2", "huerto-3"],
+  siervos: ["siervos-2", "siervos"],
+  escuela: ["escuela-2", "escuela"],
+  palacio: ["palacio-2", "palacio"],
   camara: ["camara"],
-  aula: ["aula"],
-  examen: ["examen"],
-  "sabio-tema": ["sabio-tema"],
+  aula: ["aula-2", "aula"],
+  examen: ["examen-2"],
+  "sabio-tema": ["sabio-tema-2", "sabio-tema"],
   "sabio-suspenso": ["sabio-suspenso"],
-  patio: ["patio-1", "patio-2"],
-  "juegos-mesa": ["juegos-mesa"],
-  "juegos-grupo": ["juegos-grupo"],
-  "juegos-rapidos": ["juegos-rapidos"],
+  patio: ["patio-3", "patio-4", "patio-2"],
+  "juegos-mesa": ["juegos-mesa-2", "juegos-mesa-3", "juegos-mesa"],
+  "juegos-grupo": ["juegos-grupo-2", "juegos-grupo"],
+  "juegos-rapidos": ["juegos-rapidos-2"],
   "juegos-fiesta": ["juegos-fiesta"],
-  fiesta: ["fiesta"],
+  fiesta: ["fiesta-2", "fiesta-3"],
   amenaza: ["amenaza"],
-  pascua: ["pascua"],
+  pascua: ["pascua-2", "pascua-3"],
 };
+
+/**
+ * Dónde termina de verdad la música de las primeras grabaciones, en segundos: después traen un rato de silencio, y el
+ * cruce con la siguiente empieza antes de llegar ahí. Las nuevas ya vienen recortadas.
+ */
+export const TERMINA: Readonly<Record<string, number>> = {
+  amenaza: 92.7,
+  aula: 115.6,
+  barrio: 116.9,
+  camara: 103.9,
+  "ciudad-dia-1": 120.3,
+  escuela: 94.4,
+  "juegos-fiesta": 103.5,
+  "juegos-grupo": 115.5,
+  "juegos-mesa": 112.3,
+  palacio: 112.6,
+  "patio-2": 110.8,
+  "sabio-suspenso": 90.3,
+  "sabio-tema": 98.4,
+  siervos: 114.4,
+  "templo-dia-1": 124.1,
+};
+/** Hasta qué segundo suena una pista que dura `dura`. */
+export const finDePista = (pista: string, dura: number) => Math.min(dura, TERMINA[pista] ?? dura);
 
 /** Las piezas cortas (al ganar o perder una partida). */
 export type Golpe = "victoria" | "derrota";
@@ -154,12 +179,33 @@ export function lugarDeEdificio(edificio: string | null | undefined): LugarMusic
   return "casa";
 }
 
-/** La pista que sigue en un lugar: alterna sus variantes (con una sola, vuelve a la misma). */
-export function siguientePista(lugar: LugarMusica, actual: string | null): string {
-  const l = PISTAS[lugar];
-  if (!actual) return l[0];
-  const i = l.indexOf(actual);
-  return l[(i + 1) % l.length] ?? l[0];
+const NINGUNA: ReadonlySet<string> = new Set();
+
+/** La pista que sigue en un lugar: alterna sus variantes (con una sola, vuelve a la misma). `salvo`: las que no cargaron. */
+export function siguientePista(lugar: LugarMusica, actual: string | null, salvo = NINGUNA): string | null {
+  const l = PISTAS[lugar], i = actual ? l.indexOf(actual) : -1;
+  for (let k = 1; k <= l.length; k++) {
+    const p = l[(i + k) % l.length];
+    if (!salvo.has(p)) return p;
+  }
+  return null;
+}
+
+/** La pista con la que se entra a un lugar: cualquiera de las suyas (`azar`, de 0 a 1), para no oír siempre la misma. */
+export function primeraPista(lugar: LugarMusica, azar = Math.random(), salvo = NINGUNA): string | null {
+  const l = PISTAS[lugar].filter((p) => !salvo.has(p));
+  return l[Math.min(l.length - 1, Math.floor(azar * l.length))] ?? null;
+}
+
+/** Cuánto vale recordar por dónde iba una pista, y desde qué segundos del final ya conviene empezarla de nuevo. */
+export const RECUERDA_MS = 8 * 60_000;
+export const POCO_LE_QUEDA_S = 25;
+/** Una pista que no bajó se vuelve a intentar pasado este rato (en el teléfono la señal va y viene). */
+export const REINTENTA_MS = 45_000;
+/** Por dónde seguir una pista que ya sonó en esta visita (0: desde el principio). */
+export function seguirDesde(marca: { seg: number; dura: number; cuando: number } | undefined, ahora: number): number {
+  if (!marca || ahora - marca.cuando > RECUERDA_MS) return 0;
+  return marca.dura - marca.seg > POCO_LE_QUEDA_S ? marca.seg : 0;
 }
 
 type Voz = { el: HTMLAudioElement; nodo: MediaElementAudioSourceNode; g: GainNode; pista: string | null };
@@ -172,8 +218,16 @@ export class BandaSonora {
   private golpes = new Map<Golpe, HTMLAudioElement>();
   private reloj: ReturnType<typeof setInterval> | null = null;
   private esperandoToque = false;
-  /** Una pista que no se pudo cargar no se vuelve a pedir en esta visita (suena la música de antes). */
-  private fallidas = new Set<string>();
+  /** Hasta cuándo dura el cruce de ahora (en el reloj del sonido), y el cambio que espera a que termine. */
+  private cruzaHasta = 0;
+  private espera: ReturnType<typeof setTimeout> | undefined;
+  /** Por dónde iba cada pista al dejar de sonar. */
+  private marcas = new Map<string, { seg: number; dura: number; cuando: number }>();
+  /** La voz que está bajando su pista (todavía no suena), y el número del último pedido: los pedidos viejos no cuentan. */
+  private cargando: Voz | null = null;
+  private turno = 0;
+  /** Las pistas que no bajaron, y cuándo: mientras tanto suena otra del lugar o la música hecha en el momento. */
+  private fallidas = new Map<string, number>();
   /** Suena una pista grabada ahora mismo (si no, el juego usa su música hecha en el momento). */
   sonando = false;
   /** Para avisar al motor cuando empieza o se calla una pista. */
@@ -194,9 +248,9 @@ export class BandaSonora {
     g.gain.value = 0;
     nodo.connect(g).connect(this.destino);
     const v: Voz = { el, nodo, g, pista: null };
+    // se cortó a mitad de camino (si falló al cargar, lo atiende `cruzarA`)
     el.addEventListener("error", () => {
-      if (v.pista) this.fallidas.add(v.pista);
-      if (this.voces[this.activa] === v) this.marcarSonando(false);
+      if (v.pista && v !== this.cargando && v === this.voces[this.activa]) this.noCargo(v.pista);
     });
     return v;
   }
@@ -209,26 +263,73 @@ export class BandaSonora {
   poner(lugar: LugarMusica | null) {
     if (lugar === this.lugarActual) return;
     this.lugarActual = lugar;
-    if (!lugar) {
-      this.callar();
-      return;
-    }
-    const v = this.voces[this.activa];
-    // si la pista que suena también es de este lugar, sigue sonando
-    if (v.pista && PISTAS[lugar].includes(v.pista) && !v.el.paused) return;
-    void this.cruzarA(siguientePista(lugar, null));
+    if (lugar) this.entrar();
+    else this.callar();
   }
 
-  private async cruzarA(pista: string) {
-    if (this.fallidas.has(pista)) {
+  private entrar() {
+    clearTimeout(this.espera);
+    const lugar = this.lugarActual;
+    if (!lugar) return;
+    // un cruce a la vez: si todavía se está cruzando, el cambio espera a que termine (no se corta nada de golpe)
+    const falta = this.cruzaHasta - this.ctx.currentTime;
+    if (falta > 0) {
+      this.espera = setTimeout(() => this.entrar(), falta * 1000 + 60);
+      return;
+    }
+    const v = this.voces[this.activa], otra = this.voces[1 - this.activa];
+    const esDeAqui = (q: Voz) => !!q.pista && PISTAS[lugar].includes(q.pista) && !q.el.paused;
+    // la pista que suena (o la que ya está bajando) también es de este lugar: sigue; si se estaba callando, vuelve a subir
+    if (esDeAqui(v)) {
+      if (!this.sonando && this.cargando !== v) void this.arrancar();
+      return;
+    }
+    // volvió antes de que bajara la música del otro lugar: la que sonaba sigue, y se suelta la que bajaba
+    if (this.cargando === v && esDeAqui(otra)) {
+      this.turno++;
+      this.cargando = null;
+      v.el.pause();
+      this.activa = 1 - this.activa;
+      if (!this.sonando) void this.arrancar();
+      return;
+    }
+    // al volver pronto, la pista de este lugar que quedó a medias; si no, cualquiera de las suyas
+    const sinBajar = this.sinBajar();
+    const media = PISTAS[lugar].filter((p) => !sinBajar.has(p) && seguirDesde(this.marcas.get(p), Date.now()) > 0)
+      .sort((a, b) => this.marcas.get(b)!.cuando - this.marcas.get(a)!.cuando)[0];
+    this.cruzarA(media ?? primeraPista(lugar, Math.random(), sinBajar), !!media);
+  }
+
+  /** Las que no bajaron hace poco (las de hace rato se olvidan: se pueden volver a pedir). */
+  private sinBajar(): ReadonlySet<string> {
+    for (const [p, cuando] of this.fallidas) if (Date.now() - cuando > REINTENTA_MS) this.fallidas.delete(p);
+    return new Set(this.fallidas.keys());
+  }
+
+  private anotar(v: Voz) {
+    if (v.pista && !v.el.paused && Number.isFinite(v.el.duration)) this.marcas.set(v.pista, { seg: v.el.currentTime, dura: finDePista(v.pista, v.el.duration), cuando: Date.now() });
+  }
+
+  /** Una pista no bajó: suena otra del mismo lugar, si tiene. */
+  private noCargo(pista: string) {
+    this.fallidas.set(pista, Date.now());
+    if (this.lugarActual) this.cruzarA(siguientePista(this.lugarActual, pista, this.sinBajar()));
+  }
+
+  private cruzarA(pista: string | null, sigue = false) {
+    if (!pista) {
+      this.turno++;
+      this.cargando = null;
       this.marcarSonando(false);
       this.callarVoces();
       return;
     }
-    const sale = this.voces[this.activa];
-    this.activa = 1 - this.activa;
-    const entra = this.voces[this.activa];
-    const t = this.ctx.currentTime;
+    // si la de ahora todavía no empezó (está bajando), se cambia esa misma: la que suena sigue hasta el cruce
+    if (this.cargando !== this.voces[this.activa]) {
+      this.anotar(this.voces[this.activa]);
+      this.activa = 1 - this.activa;
+    }
+    const entra = this.voces[this.activa], t = this.ctx.currentTime;
     entra.g.gain.cancelScheduledValues(t);
     entra.g.gain.setValueAtTime(0, t);
     if (entra.pista !== pista) {
@@ -236,20 +337,39 @@ export class BandaSonora {
       entra.el.src = rutaDePista(pista);
       entra.el.preload = "auto";
     }
-    entra.el.currentTime = 0;
+    entra.el.currentTime = sigue ? seguirDesde(this.marcas.get(pista), Date.now()) : 0;
+    void this.arrancar();
+  }
+
+  /** Espera a que la voz activa empiece a sonar y la cruza con la otra (desde donde esté: una que se callaba vuelve a subir). */
+  private async arrancar() {
+    const turno = ++this.turno;
+    const entra = this.voces[this.activa], sale = this.voces[1 - this.activa];
+    this.cargando = entra;
     try {
       await entra.el.play();
-    } catch {
-      // el navegador todavía no deja sonar (falta un toque): se intenta con el próximo toque
-      this.esperarToque();
-      entra.pista = pista;
+    } catch (e) {
+      if (turno !== this.turno) return; // mientras cargaba, se pidió otra
+      // el navegador todavía no deja sonar (falta un toque): se intenta con el próximo
+      if ((e as Error | null)?.name === "NotAllowedError") {
+        this.cargando = null;
+        this.esperarToque();
+      } else this.noCargo(entra.pista!); // no bajó: la otra usa esta misma voz, y la que suena sigue hasta el cruce
       return;
     }
-    if (this.voces[this.activa] !== entra) return; // mientras cargaba, se pidió otra
+    if (turno !== this.turno) return;
+    this.cargando = null;
     const ahora = this.ctx.currentTime;
+    this.cruzaHasta = ahora + CRUCE_S;
+    // a la mitad del cruce las dos van a 0,71: juntas suman lo mismo y no se oye un bajón
+    const va = entra.g.gain.value, iba = sale.g.gain.value;
+    entra.g.gain.cancelScheduledValues(ahora);
+    entra.g.gain.setValueAtTime(va, ahora);
+    entra.g.gain.linearRampToValueAtTime(Math.max(va, Math.SQRT1_2), ahora + CRUCE_S / 2);
     entra.g.gain.linearRampToValueAtTime(1, ahora + CRUCE_S);
     sale.g.gain.cancelScheduledValues(ahora);
-    sale.g.gain.setValueAtTime(sale.g.gain.value, ahora);
+    sale.g.gain.setValueAtTime(iba, ahora);
+    sale.g.gain.linearRampToValueAtTime(iba * Math.SQRT1_2, ahora + CRUCE_S / 2);
     sale.g.gain.linearRampToValueAtTime(0, ahora + CRUCE_S);
     setTimeout(() => {
       if (this.voces[this.activa] !== sale) sale.el.pause();
@@ -257,13 +377,20 @@ export class BandaSonora {
     this.marcarSonando(true);
   }
 
-  /** Cada medio segundo: si la pista está por terminar, cruza a la siguiente variante del lugar. */
+  /** Cada medio segundo: que la música siga (la próxima variante al terminar una, y la misma si el teléfono la pausó). */
   private vigilar() {
     const v = this.voces[this.activa];
-    if (!this.lugarActual || !v.pista || v.el.paused) return;
+    if (!this.lugarActual || !v.pista || this.cargando || this.esperandoToque || this.ctx.state !== "running") return;
+    // no había bajado ninguna de este lugar: ya se puede volver a intentar
+    if (!this.sonando) {
+      if (primeraPista(this.lugarActual, 0, this.sinBajar())) this.entrar();
+      return;
+    }
+    // se bloqueó el teléfono o entró una llamada: al volver, sigue donde iba
+    if (v.el.paused && !v.el.ended) return void this.arrancar();
     const dur = v.el.duration;
-    if (Number.isFinite(dur) && dur > 0 && dur - v.el.currentTime < ANTES_DEL_FINAL_S) {
-      void this.cruzarA(siguientePista(this.lugarActual, v.pista));
+    if (v.el.ended || (Number.isFinite(dur) && dur > 0 && finDePista(v.pista, dur) - v.el.currentTime < ANTES_DEL_FINAL_S)) {
+      this.cruzarA(siguientePista(this.lugarActual, v.pista, this.sinBajar()));
     }
   }
 
@@ -277,7 +404,7 @@ export class BandaSonora {
       const l = this.lugarActual;
       if (!l) return;
       void this.ctx.resume();
-      void this.cruzarA(siguientePista(l, null));
+      this.cruzarA(primeraPista(l, Math.random(), this.sinBajar()));
     };
     window.addEventListener("pointerdown", seguir, true);
     window.addEventListener("keydown", seguir, true);
@@ -285,6 +412,7 @@ export class BandaSonora {
 
   private callarVoces() {
     const t = this.ctx.currentTime;
+    this.anotar(this.voces[this.activa]);
     for (const v of this.voces) {
       v.g.gain.cancelScheduledValues(t);
       v.g.gain.setValueAtTime(v.g.gain.value, t);
@@ -298,6 +426,9 @@ export class BandaSonora {
   /** Calla la música grabada (con una bajada suave). */
   callar() {
     this.lugarActual = null;
+    this.turno++;
+    this.cargando = null;
+    clearTimeout(this.espera);
     this.callarVoces();
     this.marcarSonando(false);
   }
@@ -323,6 +454,8 @@ export class BandaSonora {
   }
 
   dispose() {
+    this.turno++;
+    clearTimeout(this.espera);
     if (this.reloj) clearInterval(this.reloj);
     for (const v of this.voces) {
       v.el.pause();

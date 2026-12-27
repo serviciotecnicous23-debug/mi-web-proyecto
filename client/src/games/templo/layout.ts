@@ -175,6 +175,9 @@ export const STATIC_CIRCLES: Circle[] = [
   [POS.mesa[0], POS.mesa[1], 0.75],
   [POS.altarIncienso[0], POS.altarIncienso[1], 0.5],
   ...LAVERS.map(([x, z]) => [x, z, 0.5] as Circle),
+  // los postes del toldo del incienso y las tinajas de las cámaras de los diezmos
+  ...[-1.42, 1.42].map((dx) => [POS.camIncienso[0] + dx, POS.camIncienso[1] + 1.6, 0.08] as Circle),
+  ...[-4.35, 4.35].map((dx) => [POS.camaras[0] + dx, POS.camaras[1] + 1.5, 0.25] as Circle),
 ];
 
 /** Obstáculos que dependen del avance: la puerta del Lugar Santo y el velo. */

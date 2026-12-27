@@ -9,8 +9,8 @@ import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
-import { bloque, brocal, cesta, columna, lena, oveja, poner, saco, vasija } from "../ciudad/piezas";
-import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
+import { almohadon, bloque, bolitas, brocal, cesta, columna, lena, maceta, oveja, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
+import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, tonoDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
 
@@ -45,7 +45,7 @@ function vary(hex: string, amt = 0.06): THREE.Color {
   c.r = Math.min(1, c.r * k);
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
-  return c;
+  return tonoDe(hex, c);
 }
 const dustTone = new THREE.Color("#8a7d6a");
 /** El mismo color, apagado y polvoriento (para lo abandonado). */
@@ -300,6 +300,9 @@ export type SkyUniforms = {
   sunDir: { value: THREE.Vector3 };
   sunColor: { value: THREE.Color };
   night: { value: number };
+  /** Lo que se han corrido las nubes con el viento, y cuánto tapan el cielo (1, lloviendo). */
+  deriva: { value: number };
+  cubierto: { value: number };
 };
 
 export type WorldVisual = {
@@ -310,6 +313,8 @@ export type WorldVisual = {
   stations: Record<StationId, StationVisual>;
   gateDoors: THREE.Object3D[];
   holyDoors: THREE.Object3D[];
+  /** Lo que queda delante de la cámara cuando el jugador está adentro: las dos columnas y las hojas de la puerta. */
+  alFrente: THREE.Object3D[];
   veil: { left: THREE.Object3D; right: THREE.Object3D; tear: THREE.Mesh };
   holiest: THREE.Group;
   holiestRoof: THREE.Mesh;
@@ -319,7 +324,6 @@ export type WorldVisual = {
   sky: THREE.Mesh;
   skyUniforms: SkyUniforms;
   stars: THREE.Points;
-  clouds: THREE.Group;
   heaps: THREE.Object3D[];
   ovenGlow: THREE.Mesh;
   millstone: THREE.Object3D;
@@ -579,12 +583,23 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
 
   // los diez lavatorios sobre basas con ruedas (1 Reyes 7:27-39)
   for (const [x, z] of LAVERS) {
-    s.box(0.62, 0.5, 0.62, C.bronce, { x, y: 0.47, z });
-    m.box(0.66, 0.06, 0.66, C.bronceOsc, { x, y: 0.72, z });
-    m.box(0.66, 0.06, 0.66, C.bronceOsc, { x, y: 0.22, z });
-    for (const [dx, dz] of [[-0.33, 0], [0.33, 0], [0, -0.33], [0, 0.33]]) s.box(dx ? 0.02 : 0.3, 0.24, dz ? 0.02 : 0.3, C.oroOsc, { x: x + dx, y: 0.47, z: z + dz }); // tableros con querubines
-    for (const [dx, dz] of [[-0.24, -0.32], [0.24, -0.32], [-0.24, 0.32], [0.24, 0.32]]) m.cyl(0.13, 0.13, 0.05, C.bronceOsc, { x: x + dx, y: 0.13, z: z + dz, rx: Math.PI / 2 }, 10);
-    s.lathe([[0, 0], [0.18, 0.02], [0.32, 0.12], [0.36, 0.24], [0.33, 0.25], [0.2, 0.14], [0, 0.1]], C.bronce, { x, y: 0.75, z }, 14);
+    poner(s, { x, z }, (b) => {
+      // la basa: sus molduras, un tablero en cada cara y las ruedas de bronce (1 Reyes 7:27-36)
+      b.con("metal").box(0.56, 0.46, 0.56, C.bronceOsc, { y: 0.47 });
+      for (const y of [0.22, 0.72]) b.box(0.68, 0.07, 0.68, C.bronce, { y });
+      for (let q = 0; q < 4; q++) {
+        const S = Math.sin((q * Math.PI) / 2), K = Math.cos((q * Math.PI) / 2), ry = (q * Math.PI) / 2;
+        b.box(0.06, 0.46, 0.06, C.bronce, { x: (S + K) * 0.29, y: 0.47, z: (K - S) * 0.29 });
+        b.box(0.38, 0.3, 0.02, C.bronce, { x: S * 0.285, y: 0.47, z: K * 0.285, ry });
+        // en los tableros, querubines y palmeras (1 Reyes 7:29, 36)
+        if (q % 2) querubin(b, { x: S * 0.295, y: 0.46, z: K * 0.295, ry, sx: 0.36, sy: 0.38, sz: 0.6 }, C.oroOsc, C.bronce);
+        else palmeraTallada(b, { x: S * 0.295, y: 0.465, z: K * 0.295, ry, sx: 0.25, sy: 0.2, sz: 0.5 }, C.oroOsc, C.bronce);
+      }
+      for (const dx of [-0.24, 0.24]) for (const dz of [-0.34, 0.34]) rueda(b, dx, 0.145, dz, 0.145);
+      for (const dx of [-0.24, 0.24]) b.cyl(0.022, 0.022, 0.72, C.bronceOsc, { x: dx, y: 0.145, rx: Math.PI / 2 }, 7);
+      // la fuente redonda, sobre su cuello
+      b.lathe([[0.2, 0.75], [0.17, 0.79], [0.24, 0.83], [0.34, 0.92], [0.375, 1.0], [0.385, 1.02], [0.35, 1.02], [0.3, 0.94], [0, 0.9]], C.bronce, {}, 26);
+    }, { cantos: 0.012, clave: "basa" });
   }
 
   // antorchas (braseros) alrededor de los atrios
@@ -629,6 +644,122 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
 }
 
 // ---------------------------------------------------------------- la casa de Jehová
+const talladas = new Map<string, THREE.BufferGeometry>();
+/** Una hoja (pluma o pétalo) tallada en 14 triángulos, que solo se ve de frente: nace en el 0 y sube `largo`. */
+function hojaTallada(largo: number, ancho: number, alto = 0.016): THREE.BufferGeometry {
+  const clave = `${largo}:${ancho}:${alto}`;
+  let g = talladas.get(clave);
+  if (!g) {
+    const p = [0, 0, 0], ix = [0, 2, 1, 0, 3, 2];
+    for (const [v, w] of [[0.22, 0.72], [0.55, 1], [0.84, 0.62]]) p.push((-ancho / 2) * w, v * largo, 0, 0, v * largo, alto * w, (ancho / 2) * w, v * largo, 0);
+    p.push(0, largo, 0);
+    for (const a of [1, 4]) ix.push(a, a + 1, a + 4, a, a + 4, a + 3, a + 1, a + 2, a + 5, a + 1, a + 5, a + 4);
+    ix.push(7, 8, 10, 8, 9, 10);
+    g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p, 3)).setIndex(ix);
+    g.computeVertexNormals();
+    talladas.set(clave, g);
+  }
+  return g;
+}
+
+/** Cuentas redondas (granadas, botones) en esos puntos. */
+function cuentas(m: GeoBuilder, en: readonly (readonly [number, number, number])[], r: number, color: string) {
+  for (const [x, y, z] of en) m.sphere(r, color, { x, y, z }, 8, 6);
+}
+
+/** Un pétalo de lirio que sube y se vuelca hacia +x; se ve por las dos caras. */
+function petaloDeLirio(largo: number, ancho: number, vuelo: number): THREE.BufferGeometry {
+  const p: number[] = [], ix: number[] = [], F = 7;
+  for (const cara of [0, 1])
+    for (let f = 0; f <= F; f++) {
+      const v = f / F, w = (ancho / 2) * Math.sin(Math.PI * (0.16 + 0.8 * v)) ** 0.8;
+      for (const u of [-1, 0, 1]) p.push(vuelo * v ** 2.4 - (u ? 0 : 0.028) + cara * 0.008, largo * (v - 0.22 * v ** 5), u * w);
+      if (f < F) for (const u of [0, 1]) {
+        const a = cara * (F + 1) * 3 + f * 3 + u, b = a + 3;
+        if (cara) ix.push(a, b, b + 1, a, b + 1, a + 1); else ix.push(a, b + 1, b, a, a + 1, b + 1);
+      }
+    }
+  const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p, 3)).setIndex(ix);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Un querubín en relieve, de frente y con las alas de plumas alzadas (1 Reyes 6:29; 2 Crónicas 3:14).
+ * Mide cerca de 0,8 de alto; el 0 queda a la altura de la cintura y mira hacia +z del lugar donde se pone.
+ */
+function querubin(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number; sx?: number; sy?: number; sz?: number }, color: string, sombra: string) {
+  poner(m, t, (b) => {
+    b.con("metal");
+    // la túnica, que se abre hacia abajo con sus pliegues, el pecho y la cabeza
+    b.lathe([[0.1, -0.3], [0.066, -0.06], [0.074, 0.07], [0.05, 0.13], [0, 0.15]], color, { sz: 0.36 }, 10);
+    for (const q of [-1, 0, 1]) b.add(hojaTallada(0.22, 0.03, 0.012), sombra, { x: q * 0.05, y: -0.28, z: q ? 0.02 : 0.034, rz: q * 0.1 });
+    b.sphere(1, color, { y: 0.205, z: 0.008, sx: 0.046, sy: 0.056, sz: 0.035 }, 8, 6);
+    for (const q of [-1, 1]) {
+      // cinco plumas largas que suben en abanico y tres cortas encima
+      [0.34, 0.37, 0.35, 0.3, 0.23].forEach((l, k) => b.add(hojaTallada(l, 0.07), k % 2 ? sombra : color, { x: q * 0.05, y: 0.08, z: 0.004 + k * 0.003, rz: -q * (0.26 + k * 0.3) }));
+      for (let k = 0; k < 3; k++) b.add(hojaTallada(0.17, 0.056), color, { x: q * 0.045, y: 0.08, z: 0.02, rz: -q * (0.42 + k * 0.42) });
+    }
+  }, { cantos: 0, clave: `querubin:${color}:${sombra}` });
+}
+
+/** Una palmera en relieve, de 1,3 de alto (el 0 es su mitad): el tronco anillado, nueve hojas y sus dátiles. */
+function palmeraTallada(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number; sx?: number; sy?: number; sz?: number }, color: string, sombra: string) {
+  poner(m, t, (b) => {
+    b.con("metal").lathe([[0.055, -0.65], [0.036, -0.52], [0.03, -0.1], [0.036, 0.3], [0, 0.31]], color, { sz: 0.45 }, 9);
+    for (let k = 0; k < 7; k++) b.box(0.075, 0.016, 0.03, sombra, { y: -0.52 + k * 0.115, z: 0.006 });
+    [-2.2, -1.65, -1.1, -0.52, 0, 0.52, 1.1, 1.65, 2.2].forEach((a, k) => {
+      const l = 0.31 - Math.abs(Math.sin(a)) * 0.03;
+      b.add(hojaTallada(l, 0.074), k % 2 ? sombra : color, { y: 0.3, z: 0.004 + (k % 2) * 0.006, rz: -a });
+    });
+    bolitas(b, [-1, 1].flatMap((q) => [0, 1, 2].map((k) => [q * (0.045 + (k % 2) * 0.03), 0.24 - k * 0.03, 0.018] as const)), 0.02, color);
+  }, { cantos: 0, clave: `palmera:${color}:${sombra}` });
+}
+
+/** Una flor abierta en relieve: ocho pétalos, ocho sépalos detrás y el botón. `r` es el largo del pétalo. */
+function florTallada(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number }, r: number, color: string, sombra: string) {
+  poner(m, { ...t, sx: r / 0.2, sy: r / 0.2 }, (b) => {
+    b.con("metal");
+    const n = r > 0.15 ? 16 : 8;
+    for (let k = 0; k < n; k++) b.add(hojaTallada(k % 2 ? 0.2 : 0.17, n > 8 ? 0.07 : 0.11), k % 2 ? sombra : color, { z: k % 2 ? 0 : 0.008, rz: (-k * Math.PI * 2) / n });
+    bolitas(b, [[0, 0, 0.012]], 0.034, color, 0.8);
+  }, { cantos: 0, clave: `flor:${r > 0.15}:${color}:${sombra}` });
+}
+
+/** Un ala extendida a lo largo de z: el hueso arriba y tres hileras de plumas que caen, más cortas hacia la punta. */
+function ala(m: GeoBuilder, x: number, y: number, z: number, haciaZ: number, largo: number, sube: number) {
+  const n = Math.round(largo / 0.105);
+  for (let k = 0; k <= n; k++) {
+    const u = k / n, zz = z + haciaZ * u * largo, yy = y + sube * Math.sin(u * 1.9), l = 0.62 * (1 - u * 0.62) * Math.min(1, 0.55 + u * 3);
+    m.sphere(1, k % 2 ? C.oroOsc : C.oro, { x: x - 0.012, y: yy - l / 2, z: zz + haciaZ * l * 0.16, rx: -haciaZ * 0.32, sx: 0.022, sy: l / 2, sz: 0.066 }, 6, 6);
+    m.sphere(1, C.oro, { x: x + 0.012, y: yy - l * 0.22, z: zz, rx: -haciaZ * 0.3, sx: 0.024, sy: l * 0.27, sz: 0.06 }, 6, 5);
+    m.sphere(1, C.oro, { x, y: yy + 0.01, z: zz, sx: 0.045 - u * 0.015, sy: 0.055 - u * 0.02, sz: 0.09 }, 7, 5);
+  }
+}
+
+/**
+ * Una ventana de la casa, «ancha por dentro y estrecha por fuera» (1 Reyes 6:4): el hueco oscuro, el marco de piedra que
+ * sobresale, y la celosía de tablitas paradas. `en` es el plano del muro y `cara` hacia dónde mira (1 o -1).
+ */
+function ventana(b: GeoBuilder, eje: "x" | "z", p: number, y: number, en: number, cara: number, w: number, h: number) {
+  const pieza = (dp: number, dy: number, ancho: number, alto: number, desde: number, hasta: number, color: string) => {
+    const prof = hasta - desde, fuera = en + cara * (desde + prof / 2);
+    if (eje === "x") b.box(ancho, alto, prof, color, { x: p + dp, y: y + dy, z: fuera });
+    else b.box(prof, alto, ancho, color, { x: fuera, y: y + dy, z: p + dp });
+  };
+  const j = w * 0.26;
+  b.con("liso");
+  pieza(0, 0, w, h, 0, 0.012, "#1d150e");
+  b.con("cedro");
+  const n = w > 0.32 ? 3 : 2;
+  for (let k = 0; k < n; k++) pieza(((k + 0.5) / n - 0.5) * w, 0, w * 0.1, h, 0.012, 0.034, C.cedroOsc);
+  b.con("sillar");
+  for (const q of [-1, 1]) pieza(q * (w / 2 + j / 2), 0, j, h, 0, 0.065, C.piedraClara);
+  pieza(0, h / 2 + j * 0.62, w + j * 2.7, j * 1.24, 0, 0.085, C.piedraClara);
+  pieza(0, -h / 2 - j * 0.42, w + j * 2.5, j * 0.84, 0, 0.11, C.piedraClara);
+  b.con(null);
+}
+
 function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   const solid = new GeoBuilder(), solidS = new GeoBuilder();
   const fade = new GeoBuilder(), fadeS = new GeoBuilder();
@@ -649,8 +780,9 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     solid.box((T.stepsX - T.porchX) / 3 + 0.02, h, 2 * outerHalf, vary(C.piedraClara, 0.04), { x: x0 - (T.stepsX - T.porchX) / 6, y: h / 2, z: 0 });
   }
   // piso de oro del interior (1 Reyes 6:30): láminas de oro pulido sobre el piso de ciprés, con sus juntas
-  solidS.box(T.frontX - T.backX, 0.02, 2 * T.halfW, "#8a6414", { x: (T.frontX + T.backX) / 2, y: F + 0.005, z: 0 });
-  solidS.raw(sinGastarAzar(() => tiles(T.backX, -T.halfW, T.frontX, T.halfW, 1.15, [C.oro, "#d9a832", C.oroOsc, "#e6bb4a"], F + 0.012, 0.008, 0.06)));
+  solidS.con("metal").box(T.frontX - T.backX, 0.02, 2 * T.halfW, "#5e4628", { x: (T.frontX + T.backX) / 2, y: F + 0.005, z: 0 });
+  solidS.con(null);
+  solidS.raw(sinGastarAzar(() => tiles(T.backX, -T.halfW, T.frontX, T.halfW, 1.15, ["#c39a4c", "#b58b40", "#cda656", "#a88039"], F + 0.012, 0.008, 0.045, undefined, "metal")));
   // piso del pórtico
   solid.raw(tiles(T.frontX + T.wall, -T.halfW, T.porchX, T.halfW, 0.7, [C.piedraClara, C.piedra], F + 0.005, 0.025, 0.05));
 
@@ -669,12 +801,12 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   fadeS.box(T.wall + 0.06, 0.22, 2 * T.doorHalf + 0.5, C.oro, { x: T.frontX + T.wall / 2, y: F + doorH + 0.11, z: 0 }); // dintel
   // ventanas anchas por dentro y estrechas por fuera (1 Reyes 6:4), arriba de las cámaras
   for (let x = westX + 1.4; x < T.frontX - 0.5; x += 1.9) {
-    solid.box(0.34, 0.8, 0.05, "#2e2418", { x, y: F + annexH + 1.05, z: -outerHalf - 0.02 });
-    fade.box(0.34, 0.8, 0.05, "#2e2418", { x, y: F + annexH + 1.05, z: outerHalf + 0.02 });
+    ventana(solid, "x", x, F + annexH + 1.05, -outerHalf, -1, 0.36, 0.84);
+    ventana(fade, "x", x, F + annexH + 1.05, outerHalf, 1, 0.36, 0.84);
   }
-  // franjas de cedro (una hilera de vigas)
-  solid.box(T.frontX + T.wall - westX, 0.22, 0.05, C.cedro, { x: (T.frontX + T.wall + westX) / 2, y: F + H - 0.6, z: -outerHalf - 0.02 });
-  fade.box(T.frontX + T.wall - westX, 0.22, 0.05, C.cedro, { x: (T.frontX + T.wall + westX) / 2, y: F + H - 0.6, z: outerHalf + 0.02 });
+  // franjas de cedro (una hilera de vigas), por encima de las ventanas: si pasan por delante se cruzan con sus tablitas
+  solid.box(T.frontX + T.wall - westX, 0.22, 0.05, C.cedro, { x: (T.frontX + T.wall + westX) / 2, y: F + H - 0.17, z: -outerHalf - 0.02 });
+  fade.box(T.frontX + T.wall - westX, 0.22, 0.05, C.cedro, { x: (T.frontX + T.wall + westX) / 2, y: F + H - 0.17, z: outerHalf + 0.02 });
 
   // cámaras laterales de tres pisos (1 Reyes 6:5-6)
   const annex = (b: GeoBuilder, axis: "x" | "z", from: number, to: number, at: number, faceSign: number) => {
@@ -683,8 +815,7 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     for (let fl = 0; fl < 3; fl++) {
       const y = F + 0.75 + fl * (annexH / 3);
       for (let p = from + 0.9; p < to - 0.4; p += 1.6) {
-        if (axis === "x") b.box(0.3, 0.42, 0.05, "#3a2c1e", { x: p, y, z: at + faceSign * (annexW / 2 + 0.01) });
-        else b.box(0.05, 0.42, 0.3, "#3a2c1e", { x: at + faceSign * (annexW / 2 + 0.01), y, z: p });
+        ventana(b, axis, p, y, at + faceSign * (annexW / 2), faceSign, 0.28, 0.44);
       }
       if (fl > 0) {
         if (axis === "x") b.box(to - from, 0.08, 0.1, C.piedraClara, { x: (from + to) / 2, y: F + fl * (annexH / 3), z: at + faceSign * (annexW / 2 + 0.03) });
@@ -715,23 +846,20 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   // interior cubierto de oro con querubines, palmeras y botones de flores (1 Reyes 6:29), en tableros enmarcados: el
   // fondo de cada tablero más oscuro y la talla en oro claro, para que se lea (oro sobre oro no se veía); abajo el
   // zócalo y arriba el friso con flores abiertas. Cada tablero tiene su marco aparte (no hay líneas que se crucen).
-  const FONDO = "#9a7016", TALLA = "#f0c95a";
+  const FONDO = "#7f5f35", TALLA = "#dfbb70";
   const carve = (b: GeoBuilder, axis: "x" | "z", from: number, to: number, at: number, faceSign: number) => {
     const len = to - from;
     if (axis === "x") b.box(len, H - 0.1, 0.03, C.oro, { x: (from + to) / 2, y: F + H / 2, z: at + faceSign * 0.016 });
     else b.box(0.03, H - 0.1, len, C.oro, { x: at + faceSign * 0.016, y: F + H / 2, z: (from + to) / 2 });
     // una pieza en el plano de la pared, a una profundidad (rot: giro dentro de ese plano)
     const pieza = (p: number, y: number, w: number, h: number, prof: number, color: string, rot = 0) => {
+      b.con("metal"); // toda la casa va cubierta de oro (1 Reyes 6:21-22): el fondo es oro en sombra, no madera
       if (axis === "x") b.box(w, h, 0.02, color, { x: p, y, z: at + faceSign * prof, rz: rot });
       else b.box(0.02, h, w, color, { x: at + faceSign * prof, y, z: p, rx: -rot });
+      b.con(null);
     };
-    const flor = (p: number, y: number, r: number, prof: number) => {
-      pieza(p, y, r * 0.75, r * 0.75, prof, TALLA, 0.785);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        pieza(p + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.45, r * 0.7, prof, TALLA, a + Math.PI / 2);
-      }
-    };
+    /** El lugar de una talla en esta pared, mirando hacia adentro. */
+    const enPared = (p: number, y: number, prof: number) => (axis === "x" ? { x: p, y, z: at + faceSign * prof, ry: faceSign > 0 ? 0 : Math.PI } : { x: at + faceSign * prof, y, z: p, ry: (faceSign * Math.PI) / 2 });
     // el zócalo con su filete y el friso de arriba
     const medio = (from + to) / 2;
     pieza(medio, F + 0.32, len - 0.08, 0.5, 0.034, FONDO);
@@ -739,7 +867,7 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     pieza(medio, F + H - 0.55, len - 0.08, 0.34, 0.034, FONDO);
     pieza(medio, F + H - 0.36, len - 0.08, 0.04, 0.05, TALLA);
     pieza(medio, F + H - 0.74, len - 0.08, 0.04, 0.05, TALLA);
-    for (let p = from + 0.45; p < to - 0.3; p += 0.75) flor(p, F + H - 0.55, 0.075, 0.05);
+    for (let p = from + 0.45; p < to - 0.3; p += 0.75) florTallada(b, enPared(p, F + H - 0.55, 0.045), 0.12, TALLA, C.oro);
     let k = 0;
     for (let p = from + 0.45; p < to - 0.3; p += 0.75, k++) {
       for (const [row, y] of [[0, F + 1.55], [1, F + 3.75]] as [number, number][]) {
@@ -750,19 +878,13 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
         pieza(p - 0.31, y, 0.05, 1.7, 0.05, C.oro);
         pieza(p + 0.31, y, 0.05, 1.7, 0.05, C.oro);
         // la talla, en oro claro sobre el fondo
-        const put = (dx: number, dy: number, w: number, h: number, rot = 0) => pieza(p + dx, y + dy, w, h, 0.052, TALLA, rot);
         const motif = (k + row) % 3;
         if (motif === 0) {
-          // palmera: el tronco y su copa de siete hojas, que suben y caen alrededor (nada en forma de cruz)
-          put(0, -0.15, 0.06, 1.0);
-          for (const a of [-2.0, -1.3, -0.65, 0, 0.65, 1.3, 2.0]) put(Math.sin(a) * 0.17, 0.42 + Math.cos(a) * 0.16, 0.045, 0.34, -a);
+          palmeraTallada(b, enPared(p, y - 0.02, 0.045), TALLA, C.oro);
         } else if (motif === 1) {
           // querubín con las alas hacia arriba
-          put(0, -0.05, 0.14, 0.4);
-          put(0, 0.25, 0.12, 0.12, 0.785);
-          put(-0.17, 0.15, 0.06, 0.46, 0.72);
-          put(0.17, 0.15, 0.06, 0.46, -0.72);
-        } else flor(p, y, 0.15, 0.052);
+          querubin(b, { ...enPared(p, y - 0.05, 0.045), sy: 1.25 }, TALLA, C.oro);
+        } else florTallada(b, enPared(p, y, 0.045), 0.22, TALLA, C.oro);
       }
     }
   };
@@ -790,29 +912,35 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   fade.box(porchLen + 0.6, 0.35, 0.16, C.piedraClara, { x: (T.frontX + T.wall + T.porchX) / 2, y: porchTop + 0.42, z: -outerHalf - 0.05 });
   fade.box(0.16, 0.35, 2 * outerHalf + 0.2, C.piedraClara, { x: T.porchX + 0.25, y: porchTop + 0.42, z: 0 });
 
-  // Jaquín (al sur, a la derecha) y Boaz (al norte), de bronce (1 Reyes 7:15-22)
+  // Jaquín (al sur, a la derecha) y Boaz (al norte), de bronce (1 Reyes 7:15-22). Van aparte: desde adentro quedan delante de la
+  // cámara, y se quitan mientras tanto, igual que las hojas de la puerta (world.ts)
+  const columna = new GeoBuilder(), columnaS = new GeoBuilder();
   for (const sg of [1, -1]) {
     const x = -2.95, z = sg * 2.55;
-    solid.box(1.0, 0.3, 1.0, C.piedraClara, { x, y: F + 0.15, z });
-    solidS.cyl(0.4, 0.42, 3.4, C.bronce, { x, y: F + 0.3 + 1.7, z }, 18);
-    for (let k = 0; k < 6; k++) solidS.box(0.02, 3.3, 0.06, C.bronceOsc, { x: x + Math.cos((k / 6) * Math.PI * 2) * 0.41, y: F + 0.3 + 1.7, z: z + Math.sin((k / 6) * Math.PI * 2) * 0.41, ry: -(k / 6) * Math.PI * 2 });
+    bloque(columna, 1.06, 0.2, 1.06, C.piedraClara, { x, y: F + 0.1, z }, 0.03);
+    columnaS.lathe([[0.5, 0.2], [0.53, 0.25], [0.47, 0.31], [0.505, 0.36], [0.43, 0.43], [0.41, 0.52], [0.398, 2.1], [0.385, 3.56], [0.43, 3.6], [0.43, 3.66], [0.39, 3.7]], C.bronce, { x, y: F, z }, 34);
+    for (let k = 0; k < 16; k++) columnaS.cyl(0.02, 0.022, 2.96, C.bronceOsc, { x: x + Math.cos((k * Math.PI) / 8) * 0.392, y: F + 2.05, z: z + Math.sin((k * Math.PI) / 8) * 0.392 }, 6);
     const cy = F + 3.7;
-    solidS.lathe([[0.4, 0], [0.55, 0.15], [0.62, 0.45], [0.58, 0.8], [0.45, 0.95], [0, 0.95]], C.bronce, { x, y: cy, z }, 18);
-    solidS.torus(0.6, 0.035, C.bronceOsc, { x, y: cy + 0.3, z, rx: Math.PI / 2 }, 6, 24); // red
-    solidS.torus(0.6, 0.035, C.bronceOsc, { x, y: cy + 0.6, z, rx: Math.PI / 2 }, 6, 24);
-    for (let row = 0; row < 2; row++)
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * Math.PI * 2 + row * 0.22;
-        solidS.sphere(0.065, "#a3452e", { x: x + Math.cos(a) * 0.62, y: cy + 0.3 + row * 0.3, z: z + Math.sin(a) * 0.62 }, 6, 5); // granadas
-      }
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      solidS.cone(0.12, 0.42, C.bronce, { x: x + Math.cos(a) * 0.32, y: cy + 1.1, z: z + Math.sin(a) * 0.32, rz: Math.cos(a) * 0.5, rx: -Math.sin(a) * 0.5 }, 6); // lirios
-    }
+    columnaS.lathe([[0.39, 0], [0.47, 0.04], [0.57, 0.16], [0.62, 0.38], [0.605, 0.64], [0.53, 0.84], [0.45, 0.93], [0.3, 1.02], [0, 1.03]], C.bronce, { x, y: cy, z }, 34);
+    // la red de cadenas en zigzag, entre dos cordones, y las dos hileras de granadas
+    const zig = Array.from({ length: 36 }, (_, k) => new THREE.Vector3(x + Math.cos((k * Math.PI) / 18) * 0.63, cy + (k % 2 ? 0.54 : 0.36), z + Math.sin((k * Math.PI) / 18) * 0.63));
+    columnaS.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(zig, true, "catmullrom", 0.05), 144, 0.013, 5, true), C.oroOsc);
+    for (const y of [0.3, 0.6]) columnaS.torus(0.618, 0.024, C.bronceOsc, { x, y: cy + y, z, rx: Math.PI / 2 }, 7, 40);
+    const granadas = Array.from({ length: 36 }, (_, k) => {
+      const a = ((k % 18) / 18) * Math.PI * 2 + (k > 17 ? 0.175 : 0);
+      return [x + Math.cos(a) * 0.65, cy + (k > 17 ? 0.66 : 0.24), z + Math.sin(a) * 0.65] as const;
+    });
+    cuentas(columnaS.con("liso"), granadas, 0.056, "#963f2c");
+    bolitas(columnaS, granadas.map(([gx, gy, gz]) => [gx, gy + 0.058, gz] as const), 0.02, "#7c3324");
+    columnaS.con("metal");
+    // el capitel en forma de lirio: ocho pétalos que se vuelcan hacia afuera y ocho que asoman detrás (1 Reyes 7:19, 22)
+    for (let k = 0; k < 16; k++) columnaS.add(k % 2 ? petaloDeLirio(0.46, 0.3, 0.12) : petaloDeLirio(0.62, 0.36, 0.34), k % 2 ? C.bronceOsc : C.bronce, new THREE.Matrix4().makeRotationY((k * Math.PI) / 8).setPosition(x, cy + 0.84, z).multiply(new THREE.Matrix4().makeTranslation(0.36, 0, 0)));
   }
-  out.pillarLabels = { jaquin: new THREE.Vector3(-2.95, F + 5.1, 2.55), boaz: new THREE.Vector3(-2.95, F + 5.1, -2.55) };
+  // sus nombres, a media columna: arriba del capitel quedaban fuera de la pantalla
+  out.pillarLabels = { jaquin: new THREE.Vector3(-2.5, F + 1.3, 2.55), boaz: new THREE.Vector3(-2.5, F + 1.3, -2.55) };
 
   addMeshes(root, solid, solidS, { cast: true });
+  out.alFrente = [...addMeshes(root, columna, columnaS, { cast: true })];
   const fadeMeshes = addMeshes(root, fade, fadeS, { cast: true, fade: true });
   out.fadeMeshes = fadeMeshes;
   out.techoMeshes = addMeshes(root, techo, null, { cast: true, fade: true });
@@ -843,10 +971,11 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     doors.push(piv);
   }
   out.holyDoors = doors;
+  out.alFrente.push(...doors);
 
   // el velo: azul, púrpura, carmesí y lino, con querubines (2 Crónicas 3:14)
   const veilH = H - 0.05;
-  const stripe = [C.azul, C.purpura, C.carmesi, C.lino];
+  const stripe = ["#2b4775", "#563060", "#8f3236", "#ddd0b4"]; // los tintes de entonces: añil, múrice y grana, sobre lino
   const mkVeil = (sg: number) => {
     const piv = new THREE.Group();
     piv.position.set(T.veilX, F, sg * T.halfW);
@@ -855,19 +984,23 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
     const w = T.halfW / n;
     for (let i = 0; i < n; i++) {
       const lz = -sg * (i + 0.5) * w;
-      vm.box(0.06, veilH, w + 0.002, stripe[i % 4], { x: 0, y: veilH / 2, z: lz });
+      // la franja cae en pliegues que siguen de una a otra
+      const g = new THREE.BoxGeometry(0.03, veilH, w + 0.002, 1, 1, 9), p = g.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < p.count; k++) p.setX(k, p.getX(k) + 0.075 * Math.sin((p.getZ(k) + lz) * 13));
+      g.computeVertexNormals();
+      vm.con("lana").add(g, stripe[i % 4], { y: veilH / 2, z: lz });
     }
     for (let r = 0; r < 4; r++)
       for (let q = 0; q < 3; q++) {
         const lz = -sg * (0.6 + q * 1.15);
         const y = 0.9 + r * 1.45;
         // querubín bordado: cuerpo, cabeza y alas hacia arriba
-        vs.box(0.07, 0.3, 0.12, C.oro, { x: 0.01, y, z: lz });
-        vs.box(0.07, 0.1, 0.1, C.oro, { x: 0.01, y: y + 0.24, z: lz, rx: 0.785 });
-        vs.box(0.07, 0.38, 0.06, C.oro, { x: 0.01, y: y + 0.14, z: lz - 0.16, rx: -0.72 });
-        vs.box(0.07, 0.38, 0.06, C.oro, { x: 0.01, y: y + 0.14, z: lz + 0.16, rx: 0.72 });
+        querubin(vs, { x: 0.09, y, z: lz, ry: Math.PI / 2, sx: 1.12, sy: 1.12 }, C.oro, C.oroOsc);
       }
-    vs.box(0.08, 0.1, T.halfW, C.oro, { x: 0, y: veilH - 0.05, z: -sg * T.halfW / 2 });
+    // la barra de la que cuelga, con sus corchetes de oro, y el fleco de abajo
+    vs.cyl(0.045, 0.045, T.halfW, C.oro, { x: 0, y: veilH - 0.05, z: -sg * T.halfW / 2, rx: Math.PI / 2 }, 12);
+    for (let k = 0; k < 14; k++) vs.torus(0.062, 0.013, C.oroOsc, { x: 0, y: veilH - 0.07, z: -sg * (0.14 + (k * (T.halfW - 0.25)) / 13) }, 4, 10);
+    for (let k = 0; k < 40; k++) vs.sphere(1, k % 2 ? C.oro : C.oroOsc, { x: 0.075 * Math.sin(-sg * (0.05 + (k * (T.halfW - 0.1)) / 39) * 13), y: 0.05, z: -sg * (0.05 + (k * (T.halfW - 0.1)) / 39), sx: 0.024, sy: 0.06, sz: 0.024 }, 6, 4);
     addMeshes(piv, vm, vs, { cast: false });
     root.add(piv);
     return piv;
@@ -884,25 +1017,34 @@ function buildTemple(root: THREE.Group, out: Partial<WorldVisual>) {
   const holiest = new THREE.Group();
   const hm = new GeoBuilder(), hs = new GeoBuilder();
   const [ax, az] = POS.arca;
-  hs.box(0.68, 0.62, 1.12, C.oro, { x: ax, y: F + 0.31, z: az });
-  hs.box(0.74, 0.06, 1.18, C.oroOsc, { x: ax, y: F + 0.65, z: az }); // propiciatorio
+  // el arca de madera de acacia cubierta de oro, con su cornisa alrededor (Éxodo 25:10-11)
+  hs.con("metal").box(0.64, 0.5, 1.08, C.oro, { x: ax, y: F + 0.35, z: az });
+  hs.box(0.72, 0.07, 1.16, C.oroOsc, { x: ax, y: F + 0.09, z: az });
+  hs.box(0.7, 0.05, 1.14, C.oroOsc, { x: ax, y: F + 0.58, z: az });
+  hs.box(0.74, 0.06, 1.18, C.oro, { x: ax, y: F + 0.645, z: az }); // el propiciatorio
+  for (const q of [-1, 1]) {
+    for (let k = 0; k < 3; k++) hs.box(0.012, 0.34, 0.29, "#e2bd6c", { x: ax + q * 0.324, y: F + 0.34, z: az - 0.345 + k * 0.345 });
+    for (let k = 0; k < 15; k++) hs.sphere(0.018, C.oroOsc, { x: ax + q * 0.365, y: F + 0.69, z: az - 0.55 + (k * 1.1) / 14 }, 7, 5);
+    for (const p of [-1, 1]) hs.lathe([[0.05, 0], [0.06, 0.02], [0.035, 0.05], [0.045, 0.07]], C.oroOsc, { x: ax + q * 0.29, y: F, z: az + p * 0.5 }, 10);
+  }
   for (const sg of [-1, 1]) {
-    // querubines del propiciatorio, mirándose
-    hs.sphere(0.09, C.oro, { x: ax, y: F + 0.88, z: az + sg * 0.38 }, 8, 6);
-    hs.cone(0.12, 0.26, C.oro, { x: ax, y: F + 0.78, z: az + sg * 0.38 }, 8);
-    hs.box(0.5, 0.04, 0.3, C.oro, { x: ax, y: F + 0.95, z: az + sg * 0.2, rx: sg * 0.5 });
-    // varas que se ven desde el Lugar Santo
-    hs.cyl(0.03, 0.03, 2.4, C.oroOsc, { x: ax + 0.6, y: F + 0.3, z: az + sg * 0.42, rz: Math.PI / 2 }, 6);
-    // grandes querubines de olivo cubiertos de oro, de cara a la casa
+    // los querubines del propiciatorio, arrodillados frente a frente, con las alas extendidas por encima (Éxodo 25:18-20)
+    const kz = az + sg * 0.46;
+    hs.lathe([[0, 0], [0.13, 0], [0.12, 0.05], [0.085, 0.13], [0.07, 0.2], [0.03, 0.26], [0, 0.26]], C.oro, { x: ax, y: F + 0.675, z: kz }, 14);
+    hs.sphere(0.052, C.oro, { x: ax, y: F + 0.965, z: kz - sg * 0.03 }, 11, 9);
+    for (const q of [-1, 1]) for (let k = 0; k < 5; k++) hs.sphere(1, k % 2 ? C.oroOsc : C.oro, { x: ax + q * (0.055 + k * 0.034), y: F + 1.0 - k * 0.026, z: kz - sg * (0.17 - k * 0.012), rx: sg * 0.42, sx: 0.022, sy: 0.012, sz: 0.215 - k * 0.018 }, 7, 6);
+    // las varas, que se veían desde el Lugar Santo (1 Reyes 8:8), con sus anillos
+    hs.cyl(0.03, 0.03, 2.4, C.oroOsc, { x: ax + 0.6, y: F + 0.2, z: az + sg * 0.62, rz: Math.PI / 2 }, 12);
+    for (const p of [-0.24, 0.24]) hs.torus(0.045, 0.013, C.oroOsc, { x: ax + p, y: F + 0.2, z: az + sg * 0.6, ry: Math.PI / 2 }, 6, 14);
+    // los grandes querubines de olivo cubiertos de oro, de cara a la casa: un ala toca la pared y la otra, la del compañero (2 Crónicas 3:10-13)
     const cz = sg * 1.9;
-    hs.lathe([[0, 0], [0.42, 0], [0.36, 0.8], [0.26, 1.7], [0.18, 2.1], [0, 2.15]], C.oro, { x: ax, y: F, z: cz }, 14);
-    hs.sphere(0.22, C.oro, { x: ax, y: F + 2.35, z: cz }, 10, 8);
-    hs.box(0.12, 0.08, 1.95, C.oro, { x: ax, y: F + 2.55, z: cz - sg * 0.95, rx: sg * 0.18 }); // ala hacia el centro
-    hs.box(0.12, 0.08, 1.95, C.oro, { x: ax, y: F + 2.55, z: cz + sg * 0.95, rx: -sg * 0.18 }); // ala hacia la pared
-    for (let k = 0; k < 5; k++) {
-      hs.box(0.1, 0.06, 0.4, C.oroOsc, { x: ax, y: F + 2.42 - k * 0.04, z: cz - sg * (0.3 + k * 0.33) });
-      hs.box(0.1, 0.06, 0.4, C.oroOsc, { x: ax, y: F + 2.42 - k * 0.04, z: cz + sg * (0.3 + k * 0.33) });
-    }
+    hs.lathe([[0, 0], [0.44, 0], [0.43, 0.04], [0.36, 0.5], [0.3, 1.0], [0.23, 1.35], [0.26, 1.7], [0.24, 1.92], [0.12, 2.04], [0.085, 2.12], [0, 2.14]], C.oro, { x: ax, y: F, z: cz }, 26);
+    for (let k = 0; k < 9; k++) { const a = -1.2 + k * 0.3; hs.sphere(1, C.oroOsc, { x: ax + Math.cos(a) * 0.36, y: F + 0.62, z: cz + Math.sin(a) * 0.36, sx: 0.02, sy: 0.56, sz: 0.02, rz: 0.12 * Math.cos(a), rx: -0.12 * Math.sin(a) }, 6, 6); }
+    hs.torus(0.245, 0.03, C.oroOsc, { x: ax, y: F + 1.36, z: cz, rx: Math.PI / 2 }, 7, 24);
+    hs.sphere(1, C.oro, { x: ax + 0.02, y: F + 2.3, z: cz, sx: 0.16, sy: 0.2, sz: 0.155 }, 16, 12);
+    hs.sphere(1, C.oroOsc, { x: ax - 0.03, y: F + 2.35, z: cz, sx: 0.175, sy: 0.19, sz: 0.175 }, 14, 10);
+    ala(hs, ax - 0.08, F + 1.92, cz - sg * 0.16, -sg, 1.68, 0.5);
+    ala(hs, ax - 0.08, F + 1.92, cz + sg * 0.16, sg, T.halfW - 1.9 - 0.2, 0.5);
   }
   hm.box(0.02, 0.02, 0.02, C.oro, { x: ax, y: F, z: az });
   addMeshes(holiest, hm, hs, { cast: false });
@@ -960,10 +1102,21 @@ function lira(m: GeoBuilder, s: GeoBuilder, t: { x: number; y: number; z: number
   }, { cantos: 0, clave: "lira:oro" });
 }
 
+/** Un toldo de lana que cae en ondas, con su fleco en el borde de abajo (`rx` lo inclina hacia +z). */
+function toldo(m: GeoBuilder, x: number, y: number, z: number, w: number, d: number, rx: number, color: string) {
+  const g = new THREE.BoxGeometry(w, 0.022, d, 16, 1, 6), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 0.09 * Math.cos((p.getX(i) / w) * Math.PI) * Math.cos((p.getZ(i) / d) * Math.PI) - 0.014 * Math.cos((p.getX(i) / w) * Math.PI * 8));
+  g.computeVertexNormals();
+  m.con("lana").add(g, color, { x, y, z, rx });
+  const n = Math.round(w / 0.11), lado = rx < 0 ? -1 : 1, by = y - (Math.abs(Math.sin(rx)) * d) / 2, bz = z + (lado * Math.cos(rx) * d) / 2;
+  for (let k = 0; k <= n; k++) m.lathe([[0, -0.13], [0.014, -0.12], [0.01, -0.05], [0.017, -0.03], [0, 0]], C.oroOsc, { x: x - w / 2 + 0.02 + (k * (w - 0.04)) / n, y: by - 0.014 * Math.cos((k / n - 0.5) * Math.PI * 8), z: bz }, 5);
+  m.con(null);
+}
+
 /** Una rueda maciza de bronce con su aro y su cubo. */
 function rueda(s: GeoBuilder, x: number, y: number, z: number, r: number) {
   s.cyl(r * 0.86, r * 0.86, 0.03, C.bronceOsc, { x, y, z, rx: Math.PI / 2 }, 18);
-  s.torus(r * 0.9, r * 0.13, C.bronce, { x, y, z }, 6, 20);
+  s.torus(r * 0.9, r * 0.13, C.bronce, { x, y, z }, 4, 14);
   s.cyl(r * 0.24, r * 0.24, 0.07, C.bronce, { x, y, z, rx: Math.PI / 2 }, 10);
 }
 
@@ -985,8 +1138,8 @@ function buildAltar(): StationVisual {
         const px = -1.2 + k * 0.8;
         b.box(0.7, 0.4, 0.03, C.bronceOsc, { x: px, y: 0.6, z: 1.605 });
         b.box(0.6, 0.3, 0.035, C.bronce, { x: px, y: 0.6, z: 1.612 });
-        for (let j = 0; j < 8; j++) b.sphere(1, C.oroOsc, { x: px + Math.cos(j * 0.785) * 0.07, y: 0.6 + Math.sin(j * 0.785) * 0.07, z: 1.632, sx: 0.05, sy: 0.026, sz: 0.014, rz: j * 0.785 }, 6, 4);
-        b.sphere(0.032, C.oro, { x: px, y: 0.6, z: 1.636, sz: 0.6 }, 8, 6);
+        for (let j = 0; j < 8; j++) b.add(hojaTallada(0.125, 0.06), j % 2 ? C.bronceOsc : C.oroOsc, { x: px, y: 0.6, z: 1.63, rz: j * 0.785 });
+        bolitas(b, [[px, 0.6, 1.636]], 0.03, C.oro, 0.8);
       }
       for (const y of [0.88, 1.16]) b.box(3.36, 0.045, 0.05, C.bronceOsc, { y, z: 1.65 });
       for (let k = 0; k < 24; k++) b.lathe([[0.012, 0], [0.024, 0.06], [0.012, 0.12], [0.024, 0.18], [0.012, 0.24]], C.bronce, { x: -1.61 + k * 0.14, y: 0.9, z: 1.65 }, 6);
@@ -1038,15 +1191,15 @@ function ox(b: GeoBuilder, x: number, z: number, face: number, color: THREE.Colo
     g.con("metal");
     const osc = new THREE.Color(color).multiplyScalar(0.82);
     // el lomo, la cruz de los hombros, las ancas y la panza
-    g.sphere(1, color, { x: -0.04, y: 0.6, sx: 0.46, sy: 0.235, sz: 0.215 }, 16, 11);
-    g.sphere(1, color, { x: 0.22, y: 0.64, sx: 0.22, sy: 0.265, sz: 0.22 }, 13, 10);
-    g.sphere(1, color, { x: -0.32, y: 0.62, sx: 0.19, sy: 0.24, sz: 0.215 }, 13, 10);
+    g.sphere(1, color, { x: -0.04, y: 0.6, sx: 0.46, sy: 0.235, sz: 0.215 }, 13, 9);
+    g.sphere(1, color, { x: 0.22, y: 0.64, sx: 0.22, sy: 0.265, sz: 0.22 }, 11, 8);
+    g.sphere(1, color, { x: -0.32, y: 0.62, sx: 0.19, sy: 0.24, sz: 0.215 }, 11, 8);
     // el cuello con su papada y la cabeza
-    g.sphere(1, color, { x: 0.41, y: 0.72, sx: 0.19, sy: 0.17, sz: 0.135, rz: 0.35 }, 12, 9);
+    g.sphere(1, color, { x: 0.41, y: 0.72, sx: 0.19, sy: 0.17, sz: 0.135, rz: 0.35 }, 10, 7);
     g.sphere(1, osc, { x: 0.42, y: 0.56, sx: 0.09, sy: 0.15, sz: 0.045 }, 9, 7);
-    g.sphere(1, color, { x: 0.58, y: 0.79, sx: 0.13, sy: 0.115, sz: 0.105, rz: -0.35 }, 12, 9);
-    g.sphere(1, osc, { x: 0.685, y: 0.735, sx: 0.075, sy: 0.066, sz: 0.078, rz: -0.35 }, 10, 8);
-    g.add(new THREE.TorusGeometry(0.135, 0.019, 7, 14, Math.PI), C.oroOsc, { x: 0.55, y: 0.95, ry: Math.PI / 2, rz: 0, rx: Math.PI });
+    g.sphere(1, color, { x: 0.58, y: 0.79, sx: 0.13, sy: 0.115, sz: 0.105, rz: -0.35 }, 10, 7);
+    g.sphere(1, osc, { x: 0.685, y: 0.735, sx: 0.075, sy: 0.066, sz: 0.078, rz: -0.35 }, 8, 6);
+    g.add(new THREE.TorusGeometry(0.135, 0.019, 5, 10, Math.PI), C.oroOsc, { x: 0.55, y: 0.95, ry: Math.PI / 2, rz: 0, rx: Math.PI });
     for (const q of [-1, 1]) {
       g.sphere(1, osc, { x: 0.52, y: 0.83, z: q * 0.13, sx: 0.03, sy: 0.034, sz: 0.066 }, 7, 5);
       g.sphere(0.015, "#2b1a10", { x: 0.655, y: 0.815, z: q * 0.082 }, 6, 5);
@@ -1085,10 +1238,10 @@ function buildSea(out: Partial<WorldVisual>): StationVisual {
   }
   for (const [y, r, fila] of [[1.76, 2.13, 0], [1.6, 2.075, 1]] as const) {
     s.torus(r + 0.012, 0.014, C.bronceOsc, { x, y: y + 0.075, z, rx: Math.PI / 2 }, 5, 56);
-    for (let k = 0; k < 44; k++) {
-      const a = ((k + fila * 0.5) / 44) * Math.PI * 2;
-      s.sphere(0.054, k % 2 ? C.bronceOsc : C.oroOsc, { x: x + Math.cos(a) * (r + 0.02), y, z: z + Math.sin(a) * (r + 0.02) }, 7, 6);
-    }
+    for (const par of [0, 1]) cuentas(s, Array.from({ length: 22 }, (_, k) => {
+      const a = ((k * 2 + par + fila * 0.5) / 44) * Math.PI * 2;
+      return [x + Math.cos(a) * (r + 0.02), y, z + Math.sin(a) * (r + 0.02)] as const;
+    }), 0.054, par ? C.bronceOsc : C.oroOsc);
   }
   addMeshes(st.built, m, s);
   const water = new THREE.Mesh(
@@ -1235,12 +1388,21 @@ function buildHorno(out: Partial<WorldVisual>): StationVisual {
   return st;
 }
 
+/** Una puerta de cedro con su marco de piedra, en un muro que mira a +z (o a -z). */
+function portada(b: GeoBuilder, x: number, z: number, lado: number, w: number, h: number) {
+  poner(b, { x, z, ry: lado > 0 ? 0 : Math.PI }, (g) => {
+    for (const q of [-1, 1]) g.con("sillar").box(0.13, h, 0.12, C.piedraClara, { x: q * (w / 2 + 0.065), y: h / 2, z: 0.03 });
+    g.con("sillar").box(w + 0.42, 0.18, 0.15, C.piedraClara, { y: h + 0.09, z: 0.035 });
+    g.con("sillar").box(w + 0.3, 0.05, 0.2, C.piedraOsc, { y: 0.025, z: 0.06 });
+  }, { cantos: 0.015, clave: `portada:${w}:${h}` });
+  puertaDeCedro(b, { x, z: z + lado * 0.03, ry: lado > 0 ? 0 : Math.PI }, w, h);
+}
+
 function smallHouse(b: GeoBuilder, x: number, z: number, w: number, d: number, h: number, doorSide: number, color: string = C.piedra) {
   blockWall(b, "x", x - w / 2, x + w / 2, z, d, Array.from({ length: 4 }, (_, i) => ({ h: h / 4, color: i === 0 ? C.piedraOsc : color, len: 1.1 })));
   b.box(w + 0.2, 0.16, d + 0.2, C.cedroOsc, { x, y: h + 0.08, z });
   b.box(w + 0.24, 0.2, 0.1, C.piedraClara, { x, y: h + 0.26, z: z + doorSide * (d / 2 + 0.05) });
-  b.box(0.8, 1.5, 0.06, "#2c2117", { x, y: 0.75, z: z + doorSide * (d / 2 + 0.02) });
-  b.box(0.96, 0.12, 0.08, C.cedro, { x, y: 1.55, z: z + doorSide * (d / 2 + 0.04) });
+  portada(b, x, z + (doorSide * d) / 2, doorSide, 0.8, 1.5);
 }
 
 function buildCamIncienso(): StationVisual {
@@ -1248,18 +1410,22 @@ function buildCamIncienso(): StationVisual {
   const [x, z] = POS.camIncienso;
   const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   smallHouse(m, x, z - 0.2, 3.0, 1.8, 2.5, 1);
-  // toldo y mesa con el mortero y las especias aromáticas (Éxodo 30:34)
-  m.box(3.0, 0.06, 1.0, C.carmesi, { x, y: 2.1, z: z + 1.05, rx: 0.25 });
-  m.box(1.6, 0.07, 0.6, C.cedro, { x: x + 0.3, y: 0.75, z: z + 1.0 });
-  for (const dx of [-0.7, 0.7]) m.box(0.07, 0.75, 0.5, C.cedroOsc, { x: x + 0.3 + dx, y: 0.37, z: z + 1.0 });
-  s.lathe([[0, 0], [0.12, 0], [0.16, 0.14], [0.13, 0.16], [0, 0.08]], C.bronce, { x: x - 0.25, y: 0.79, z: z + 1.0 }, 10);
-  m.box(0.04, 0.25, 0.04, C.cedroOsc, { x: x - 0.22, y: 0.98, z: z + 1.0, rz: 0.3 });
+  // el toldo y la mesa con el mortero y las especias aromáticas (Éxodo 30:34)
+  toldo(m, x, 2.12, z + 1.12, 3.0, 1.15, 0.25, "#8d5147");
+  for (const dx of [-1.42, 1.42]) m.con("viga").cyl(0.035, 0.045, 1.98, "#7a5535", { x: x + dx, y: 0.99, z: z + 1.6 }, 9);
+  mesaDeCedro(m, x + 0.35, z + 1.0, 1.85, 0.66, 0.79);
+  s.lathe([[0, 0], [0.1, 0], [0.085, 0.03], [0.1, 0.06], [0.145, 0.14], [0.16, 0.2], [0.14, 0.2], [0.11, 0.1], [0, 0.07]], C.bronce, { x: x - 0.32, y: 0.79, z: z + 1.0 }, 20);
+  s.lathe([[0, 0], [0.03, 0.01], [0.034, 0.05], [0.016, 0.09], [0.018, 0.27], [0.026, 0.3], [0, 0.31]], C.bronceOsc, { x: x - 0.32, y: 0.86, z: z + 1.0, rz: 0.32 }, 9);
   const spice = ["#f3eedf", "#c99a4a", "#7a5a3a", "#9aa65a"];
   spice.forEach((c, i) => {
-    m.lathe([[0, 0], [0.09, 0], [0.12, 0.08], [0, 0.06]], "#b8673a", { x: x + 0.15 + i * 0.3, y: 0.79, z: z + 1.05 }, 8);
-    m.sphere(0.08, c, { x: x + 0.15 + i * 0.3, y: 0.86, z: z + 1.05, sy: 0.5 }, 7, 5);
+    m.con("barro").lathe([[0, 0], [0.055, 0], [0.06, 0.015], [0.11, 0.06], [0.125, 0.09], [0.11, 0.09], [0.09, 0.06], [0, 0.05]], BARRO, { x: x + 0.05 + i * 0.3, y: 0.79, z: z + 1.05 }, 18);
+    m.con("tierra").lathe([[0.1, 0.075], [0.07, 0.115], [0.03, 0.15], [0, 0.16]], c, { x: x + 0.05 + i * 0.3, y: 0.79, z: z + 1.05 }, 14);
   });
-  for (let k = 0; k < 5; k++) m.box(0.06, 0.32, 0.06, "#6f7a3a", { x: x - 1.2 + k * 0.25, y: 1.85, z: z + 0.75 }); // hierbas colgadas
+  // las hierbas atadas, secándose bajo el toldo
+  for (let k = 0; k < 6; k++) m.con("paja").lathe([[0, 0], [0.012, -0.04], [0.02, -0.08], [0.075, -0.24], [0.05, -0.31], [0, -0.32]], ["#7c8a48", "#9a8f55", "#6f7a3a"][k % 3], { x: x - 1.15 + k * 0.42, y: 2.1, z: z + 0.78 }, 9);
+  vasija(m, "cantaro", { x: x + 1.55, z: z + 1.1, sx: 0.9, sy: 0.9, sz: 0.9 }, { fina: true });
+  saco(m, { x: x - 1.15, z: z + 0.98, sx: 1.15, sy: 1.15, sz: 1.15 }, { abierto: true });
+  m.con(null);
   addMeshes(st.built, m, s);
   st.anchors.pile = new THREE.Vector3(POS.camInciensoPile[0], 0, POS.camInciensoPile[1]);
 
@@ -1280,9 +1446,12 @@ function buildCamaras(out: Partial<WorldVisual>): StationVisual {
   m.box(w + 0.3, 0.26, 0.12, C.piedraClara, { x, y: h + 0.32, z: z + d / 2 + 0.1 });
   m.box(w, 0.2, 0.05, C.cedro, { x, y: h - 0.6, z: z + d / 2 + 0.03 });
   for (const dx of [-3, -1, 1, 3]) {
-    m.box(0.9, 1.7, 0.06, "#2a1f15", { x: x + dx, y: 0.85, z: z + d / 2 + 0.02 });
-    m.box(1.1, 0.14, 0.1, C.cedro, { x: x + dx, y: 1.75, z: z + d / 2 + 0.05 });
+    portada(m, x + dx, z + d / 2, 1, 0.9, 1.7);
   }
+  // las cabezas de las vigas del techo asoman en la fachada
+  for (let k = 0; k < 15; k++) m.con("viga").cyl(0.055, 0.055, 0.2, "#6c4a2e", { x: x - w / 2 + 0.3 + (k * (w - 0.6)) / 14, y: h - 0.32, z: z + d / 2 + 0.07, rx: Math.PI / 2 }, 9);
+  for (const q of [-1, 1]) vasija(m, "tinaja", { x: x + q * 4.35, z: z + d / 2 + 0.35 }, { fina: true });
+  m.con(null);
   addMeshes(st.built, m);
   // montones de diezmos que crecen con la abundancia (2 Crónicas 31:6)
   const heaps: THREE.Object3D[] = [];
@@ -1292,11 +1461,16 @@ function buildCamaras(out: Partial<WorldVisual>): StationVisual {
   for (const [hx, hz, col] of heapSpots) {
     const g = new THREE.Group();
     g.position.set(hx, 0, hz);
-    const hb = new GeoBuilder();
-    hb.cone(0.6, 0.7, col, { y: 0.35 }, 12);
-    for (let k = 0; k < 4; k++) hb.sphere(0.09, pick(["#7a2f3a", "#4d6b2a", "#d17a2a"]), { x: rr(-0.4, 0.4), y: 0.12, z: rr(-0.3, 0.4) }, 6, 4);
-    addMeshes(g, hb);
-    g.scale.setScalar(0.001);
+    // el grano amontonado (lo que crece) y, junto al muro, una cesta y un saco
+    const grano = new THREE.Group(), hb = new GeoBuilder(), aparte = new GeoBuilder();
+    hb.con("paja").lathe([[0.64, 0], [0.57, 0.08], [0.43, 0.27], [0.27, 0.47], [0.13, 0.62], [0, 0.68]], col, {}, 24);
+    for (let k = 0; k < 4; k++) hb.con("liso").sphere(0.06, pick(["#8c3040", "#5d6a30", "#c8752e"]), { x: rr(-0.4, 0.4), y: 0.06, z: 0.42 + rr(-0.3, 0.4) * 0.4 }, 10, 8);
+    cesta(aparte, { x: 0.4, z: -0.46, sx: 1.2, sy: 1.2, sz: 1.2 }, heaps.length % 2 ? "higos" : "granadas", { fina: true });
+    saco(aparte, { x: -0.34, z: -0.44, sx: 1.15, sy: 1.15, sz: 1.15 }, { abierto: heaps.length % 2 === 0 });
+    addMeshes(grano, hb);
+    g.add(grano);
+    addMeshes(g, aparte);
+    g.visible = false;
     st.built.add(g);
     heaps.push(g);
   }
@@ -1318,15 +1492,16 @@ function buildCoro(): StationVisual {
   blockWall(m, "x", x - w / 2, x + w / 2, z, d, [{ h: CHOIR_FLOOR, color: C.piedraClara, len: 1.2 }]);
   m.raw(tiles(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.7, [C.piedraClara, C.piedra], CHOIR_FLOOR + 0.002, 0.02, 0.05));
   for (let i = 0; i < 3; i++) m.box(2.0, (CHOIR_FLOOR * (i + 1)) / 3, 0.3, vary(C.piedra, 0.04), { x, y: (CHOIR_FLOOR * (i + 1)) / 6, z: z - d / 2 - 0.15 - (2 - i) * 0.3 });
-  // pared baja con arpas y salterios de David colgados (2 Crónicas 29:25-26)
-  m.box(w, 1.1, 0.25, C.piedra, { x, y: CHOIR_FLOOR + 0.55, z: z + d / 2 - 0.12 });
-  m.box(w + 0.1, 0.1, 0.32, C.cedro, { x, y: CHOIR_FLOOR + 1.12, z: z + d / 2 - 0.12 });
-  for (const dx of [-1.8, 1.8]) {
-    s.box(0.05, 0.7, 0.05, C.oroOsc, { x: x + dx - 0.2, y: CHOIR_FLOOR + 0.6, z: z + d / 2 - 0.35, rz: 0.2 });
-    s.box(0.05, 0.7, 0.05, C.oroOsc, { x: x + dx + 0.2, y: CHOIR_FLOOR + 0.6, z: z + d / 2 - 0.35, rz: -0.2 });
-    s.box(0.5, 0.05, 0.05, C.oroOsc, { x: x + dx, y: CHOIR_FLOOR + 0.94, z: z + d / 2 - 0.35 });
-    for (let k = 0; k < 5; k++) m.box(0.01, 0.6, 0.01, "#f0e6c8", { x: x + dx - 0.16 + k * 0.08, y: CHOIR_FLOOR + 0.62, z: z + d / 2 - 0.35 });
+  // la pared baja, con las arpas de David, los címbalos y las trompetas de plata (2 Crónicas 29:25-26)
+  for (let k = 0; k < 5; k++) m.con("sillar").box(w / 5 - 0.012, 1.08, 0.25, k % 2 ? C.piedra : C.piedraClara, { x: x - w / 2 + ((k + 0.5) * w) / 5, y: CHOIR_FLOOR + 0.54, z: z + d / 2 - 0.12 });
+  m.con("cedro").box(w + 0.12, 0.09, 0.36, CEDRO, { x, y: CHOIR_FLOOR + 1.125, z: z + d / 2 - 0.12 });
+  for (const dx of [-2.05, -1.15, 1.15, 2.05]) lira(m, s, { x: x + dx, y: CHOIR_FLOOR + 0.02, z: z + d / 2 - 0.36, rz: dx * 0.02 });
+  for (const dx of [-0.16, 0.16]) s.lathe([[0, 0], [0.012, 0], [0.012, 0.62], [0.02, 0.72], [0.05, 0.8], [0.085, 0.84], [0.08, 0.845], [0, 0.76]], "#d8d6cf", { x: x + dx, y: CHOIR_FLOOR + 0.12, z: z + d / 2 - 0.3 }, 14);
+  for (const dx of [-0.52, 0.52]) {
+    s.lathe([[0, 0.03], [0.05, 0.035], [0.07, 0.012], [0.17, 0.004], [0.175, 0], [0, 0.01]], C.oro, { x: x + dx, y: CHOIR_FLOOR + 0.72, z: z + d / 2 - 0.255, rx: -Math.PI / 2 }, 24);
+    s.cyl(0.012, 0.012, 0.05, C.oroOsc, { x: x + dx, y: CHOIR_FLOOR + 0.72, z: z + d / 2 - 0.3, rx: Math.PI / 2 }, 8);
   }
+  m.con(null);
   addMeshes(st.built, m, s);
   const r = new GeoBuilder();
   blockWall(r, "x", x - w / 2, x + w / 2, z, d, [{ h: 0.3, color: C.piedraOsc, len: 1.2 }]);
@@ -1339,21 +1514,33 @@ function buildEnsenanza(): StationVisual {
   const st = station();
   const [x, z] = POS.ensenanza;
   const m = new GeoBuilder();
-  m.box(4.6, 0.18, 2.4, C.piedraOsc, { x, y: 0.09, z: z + 0.3 });
-  for (const dx of [-1.9, -0.65, 0.65, 1.9]) {
-    m.cyl(0.16, 0.19, 2.8, vary(C.piedraClara, 0.03), { x: x + dx, y: 1.58, z: z - 0.55 }, 10);
-    m.box(0.42, 0.14, 0.42, C.piedraClara, { x: x + dx, y: 3.02, z: z - 0.55 });
-  }
-  m.box(4.8, 0.24, 2.6, C.cedro, { x, y: 3.2, z: z + 0.3 });
-  m.box(4.6, 2.8, 0.25, C.piedra, { x, y: 1.6, z: z + 1.4 });
-  // asiento del maestro y bancas para el pueblo
-  m.box(1.0, 0.5, 0.6, C.piedraClara, { x, y: 0.43, z: z + 0.85 });
-  m.box(1.0, 0.8, 0.12, C.piedraClara, { x, y: 0.95, z: z + 1.15 });
-  m.box(1.6, 0.27, 0.42, C.cedro, { x, y: 0.135, z: POS.ensenanzaBench[1] });
-  // rollos de la ley sobre un atril
-  m.box(0.5, 0.06, 0.36, C.cedroOsc, { x: x + 1.3, y: 0.95, z: z + 0.6, rx: -0.3 });
-  m.box(0.08, 0.9, 0.08, C.cedroOsc, { x: x + 1.3, y: 0.47, z: z + 0.6 });
-  m.cyl(0.05, 0.05, 0.42, "#efe2c4", { x: x + 1.3, y: 1.02, z: z + 0.55, rz: Math.PI / 2 }, 8);
+  bloque(m, 4.7, 0.18, 2.5, C.piedraOsc, { x, y: 0.09, z: z + 0.3 }, 0.03);
+  for (const dx of [-1.9, -0.65, 0.65, 1.9]) columna(m, { x: x + dx, y: 0.18, z: z - 0.55 }, 0.16, 2.9, vary(C.piedraClara, 0.03), C.piedraClara, { delAdorno: "sillar" });
+  // el techo de cedro, con las cabezas de sus vigas
+  m.con("cedro").box(4.8, 0.16, 2.6, CEDRO, { x, y: 3.24, z: z + 0.3 });
+  for (let k = 0; k < 9; k++) m.con("viga").cyl(0.06, 0.06, 2.8, "#7a5535", { x: x - 2.2 + k * 0.55, y: 3.12, z: z + 0.3, rx: Math.PI / 2 }, 9);
+  m.con("terrado").box(4.7, 0.1, 2.5, "#c3b394", { x, y: 3.36, z: z + 0.3 });
+  for (let f = 0; f < 5; f++) for (let k = 0; k < 4; k++) m.con("sillar").box(1.14, 0.55, 0.25, [C.piedra, C.piedraClara, C.piedra][(f + k) % 3], { x: x - 1.725 + k * 1.15 + (f % 2 ? 0 : 0.001), y: 0.18 + 0.28 + f * 0.56, z: z + 1.4 });
+  // el asiento del maestro, con su cojín, y la banca del pueblo
+  bloque(m, 1.05, 0.42, 0.6, C.piedraClara, { x, y: 0.39, z: z + 0.92 }, 0.04);
+  bloque(m, 1.05, 0.78, 0.14, C.piedraClara, { x, y: 0.95, z: z + 1.2 }, 0.05);
+  for (const q of [-1, 1]) bloque(m, 0.13, 0.66, 0.56, C.piedraClara, { x: x + q * 0.53, y: 0.51, z: z + 0.92 }, 0.04);
+  almohadon(m, { x, y: 0.6, z: z + 0.86, sx: 2.2, sy: 1.1, sz: 1.35 });
+  const bz = POS.ensenanzaBench[1];
+  for (let k = 0; k < 3; k++) m.con("cedro").box(1.6, 0.05, 0.135, new THREE.Color(CEDRO).multiplyScalar(0.94 + k * 0.05), { x, y: 0.245, z: bz - 0.14 + k * 0.14 });
+  for (const q of [-1, 1]) m.con("cedro").box(0.09, 0.22, 0.36, CEDRO_OSC, { x: x + q * 0.62, y: 0.11, z: bz });
+  // el atril con el rollo de la ley abierto
+  m.con("cedro").lathe([[0.2, 0], [0.21, 0.03], [0.08, 0.07], [0.045, 0.14], [0.055, 0.4], [0.04, 0.5], [0.05, 0.72], [0.09, 0.78]], CEDRO_OSC, { x: x + 1.35, y: 0.18, z: z + 0.6 }, 14);
+  poner(m, { x: x + 1.35, y: 1.0, z: z + 0.58, rx: -0.42 }, (b) => {
+    b.con("cedro").box(0.62, 0.035, 0.4, CEDRO, {});
+    b.con("liso").box(0.4, 0.012, 0.3, "#eee0c0", { y: 0.024 });
+    for (let k = 0; k < 6; k++) b.con("liso").box(0.13, 0.002, 0.012, "#7b6345", { x: -0.09 + (k % 2) * 0.18, y: 0.031, z: -0.09 + Math.floor(k / 2) * 0.08 });
+    for (const q of [-1, 1]) {
+      b.con("liso").cyl(0.036, 0.036, 0.31, "#e6d5b0", { x: q * 0.215, y: 0.045, rx: Math.PI / 2 }, 14);
+      b.con("cedro").cyl(0.013, 0.013, 0.42, CEDRO_OSC, { x: q * 0.215, y: 0.045, rx: Math.PI / 2 }, 9);
+    }
+  }, { cantos: 0.006, clave: "atril:rollo" });
+  m.con(null);
   addMeshes(st.built, m);
   const r = new GeoBuilder();
   for (let k = 0; k < 4; k++) r.cyl(0.16, 0.19, rr(0.6, 1.6), dusty(C.piedraClara), { x: x + rr(-2, 2), y: 0.2, z: z + rr(-0.6, 0.8), rz: Math.PI / 2, ry: rr(0, Math.PI) }, 10);
@@ -1385,23 +1572,29 @@ function buildCandelero(): StationVisual {
   const [x, z] = POS.candelero;
   const F = T.floor;
   const s = new GeoBuilder({ capa: "metal" });
-  s.lathe([[0, 0], [0.34, 0], [0.32, 0.05], [0.18, 0.13], [0.09, 0.22], [0.06, 0.32], [0, 0.32]], C.oro, { x, y: F, z }, 16);
-  s.cyl(0.045, 0.05, 1.3, C.oro, { x, y: F + 0.32 + 0.65, z }, 10);
-  for (const y of [0.6, 0.95, 1.18, 1.37]) s.sphere(0.07, C.oro, { x, y: F + y, z }, 8, 6);
+  // el pie en gradas y la caña con sus manzanas y sus copas de flor de almendro, labrado a martillo (Éxodo 25:31-36)
+  s.lathe([[0, 0], [0.36, 0], [0.365, 0.03], [0.31, 0.045], [0.31, 0.08], [0.25, 0.095], [0.23, 0.13], [0.13, 0.17], [0.075, 0.25], [0.062, 0.33], [0, 0.33]], C.oro, { x, y: F, z }, 32);
+  const cania: [number, number][] = [[0.045, 0.3], [0.036, 0.46]];
+  for (const y of [0.6, 0.95, 1.18, 1.37]) cania.push([0.034, y - 0.1], [0.05, y - 0.07], [0.036, y - 0.045], [0.075, y], [0.036, y + 0.045], [0.058, y + 0.08], [0.034, y + 0.1]);
+  cania.push([0.032, 1.52], [0.032, 1.62]);
+  s.lathe(cania, C.oro, { x, y: F, z }, 18);
   const radii = [0.44, 0.3, 0.16];
   const top = F + 1.62;
+  const flor = (px: number, py: number, giro: number, e: number) => {
+    s.lathe([[0.02, -0.03], [0.04, -0.012], [0.034, 0], [0.052, 0.03], [0.056, 0.045], [0.03, 0.04], [0, 0.03]], C.oro, { x: px, y: py, z, rz: giro, sx: e, sy: e, sz: e }, 12);
+    s.sphere(0.028 * e, C.oroOsc, { x: px, y: py, z, sy: 0.8 }, 9, 7);
+  };
   for (const r of radii) {
-    s.add(new THREE.TorusGeometry(r, 0.032, 6, 18, Math.PI), C.oro, { x, y: top, z, rz: Math.PI });
-    // copas en forma de flor de almendro (Éxodo 25:33)
-    for (const a of [0.35, 0.75]) {
-      const ang = Math.PI + a * (Math.PI / 2);
-      s.sphere(0.045, C.oroOsc, { x: x + Math.cos(ang) * r, y: top + Math.sin(ang) * r, z }, 6, 5);
-      s.sphere(0.045, C.oroOsc, { x: x - Math.cos(ang) * r, y: top + Math.sin(ang) * r, z }, 6, 5);
+    s.add(new THREE.TorusGeometry(r, 0.025, 10, 40, Math.PI), C.oro, { x, y: top, z, rz: Math.PI });
+    for (const a of [0.12, 0.42, 0.72]) {
+      const ang = a * (Math.PI / 2);
+      for (const q of [-1, 1]) flor(x + q * Math.cos(ang) * r, top - Math.sin(ang) * r, -q * ang, r > 0.2 ? 1 : 0.8);
     }
   }
   const lamps: THREE.Vector3[] = [];
   for (const dx of [-0.44, -0.3, -0.16, 0, 0.16, 0.3, 0.44]) {
-    s.lathe([[0, 0], [0.05, 0], [0.08, 0.04], [0.075, 0.06], [0, 0.04]], C.oro, { x: x + dx, y: top, z }, 10);
+    s.lathe([[0.024, -0.03], [0.045, 0], [0.055, 0.006], [0.074, 0.035], [0.07, 0.055], [0.03, 0.05], [0, 0.04]], C.oro, { x: x + dx, y: top, z }, 18);
+    s.sphere(1, C.oro, { x: x + dx, y: top + 0.045, z: z - 0.066, sx: 0.022, sy: 0.016, sz: 0.036 }, 8, 6);
     lamps.push(new THREE.Vector3(x + dx, top + 0.1, z));
   }
   addMeshes(st.built, null, s);
@@ -1420,12 +1613,26 @@ function buildMesa(): StationVisual {
   const s = new GeoBuilder({ capa: "metal" });
   const topY = F + 0.78;
   s.box(1.15, 0.05, 0.6, C.oro, { x, y: topY, z });
-  s.box(1.19, 0.06, 0.04, C.oroOsc, { x, y: topY + 0.05, z: z - 0.3 }); // cornisa de oro alrededor (Éxodo 25:24-25)
-  s.box(1.19, 0.06, 0.04, C.oroOsc, { x, y: topY + 0.05, z: z + 0.3 });
-  s.box(0.04, 0.06, 0.6, C.oroOsc, { x: x - 0.58, y: topY + 0.05, z });
-  s.box(0.04, 0.06, 0.6, C.oroOsc, { x: x + 0.58, y: topY + 0.05, z });
-  for (const dx of [-0.52, 0.52]) for (const dz of [-0.25, 0.25]) s.box(0.06, 0.76, 0.06, C.oro, { x: x + dx, y: F + 0.38, z: z + dz });
-  s.box(1.05, 0.06, 0.5, C.oroOsc, { x, y: F + 0.3, z });
+  s.box(1.02, 0.012, 0.47, "#e2bd6c", { x, y: topY + 0.028, z });
+  // la cornisa y la moldura de un palmo, coronadas de oro alrededor (Éxodo 25:24-25)
+  for (const q of [-1, 1]) {
+    for (const [y, h, afuera] of [[0.045, 0.06, 0.01], [-0.075, 0.1, -0.035]] as const) {
+      s.box(1.17 + afuera * 2, h, 0.03, C.oroOsc, { x, y: topY + y, z: z + q * (0.295 + afuera) });
+      s.box(0.03, h, 0.6 + afuera * 2, C.oroOsc, { x: x + q * (0.57 + afuera), y: topY + y, z });
+    }
+    for (let k = 0; k < 13; k++) s.sphere(0.017, C.oro, { x: x - 0.55 + (k * 1.1) / 12, y: topY + 0.08, z: z + q * 0.305 }, 7, 5);
+    for (let k = 1; k < 6; k++) s.sphere(0.017, C.oro, { x: x + q * 0.58, y: topY + 0.08, z: z - 0.3 + k * 0.1 }, 7, 5);
+    // los anillos y las varas para llevarla
+    s.cyl(0.022, 0.022, 1.75, C.oro, { x, y: F + 0.55, z: z + q * 0.335, rz: Math.PI / 2 }, 10);
+    for (const p of [-1, 1]) {
+      s.torus(0.036, 0.011, C.oroOsc, { x: x + p * 0.5, y: F + 0.55, z: z + q * 0.325, ry: Math.PI / 2 }, 6, 14);
+      s.sphere(0.034, C.oroOsc, { x: x + p * 0.875, y: F + 0.55, z: z + q * 0.335 }, 9, 7);
+      s.lathe([[0.034, 0], [0.045, 0.03], [0.026, 0.08], [0.032, 0.26], [0.05, 0.34], [0.027, 0.42], [0.036, 0.58], [0.036, 0.74]], C.oro, { x: x + p * 0.5, y: F, z: z + q * 0.235 }, 14);
+    }
+  }
+  s.box(0.98, 0.03, 0.44, C.oroOsc, { x, y: F + 0.28, z });
+  // los platos, las cucharas y los tazones para libar (Éxodo 25:29)
+  for (const dx of [-0.34, 0, 0.34]) s.lathe([[0, 0], [0.04, 0], [0.028, 0.02], [0.07, 0.055], [0.075, 0.085], [0.062, 0.08], [0, 0.035]], C.oro, { x: x + dx, y: F + 0.295, z }, 16);
   addMeshes(st.built, null, s);
   // dos hileras de seis panes (Levítico 24:6)
   for (let i = 0; i < 12; i++) {
@@ -1445,11 +1652,24 @@ function buildAltarIncienso(): StationVisual {
   const [x, z] = POS.altarIncienso;
   const F = T.floor;
   const s = new GeoBuilder({ capa: "metal" });
-  s.box(0.52, 0.92, 0.52, C.oro, { x, y: F + 0.46, z });
-  s.box(0.6, 0.06, 0.6, C.oroOsc, { x, y: F + 0.95, z });
-  s.box(0.58, 0.05, 0.58, C.oroOsc, { x, y: F + 0.06, z });
-  for (const dx of [-0.24, 0.24]) for (const dz of [-0.24, 0.24]) s.cone(0.05, 0.14, C.oro, { x: x + dx, y: F + 1.05, z: z + dz }, 6);
-  for (const dz of [-0.27, 0.27]) s.torus(0.05, 0.012, C.oroOsc, { x, y: F + 0.75, z: z + dz }, 4, 10);
+  s.box(0.5, 0.9, 0.5, C.oro, { x, y: F + 0.46, z });
+  s.box(0.6, 0.06, 0.6, C.oroOsc, { x, y: F + 0.03, z });
+  s.box(0.55, 0.04, 0.55, C.oro, { x, y: F + 0.08, z });
+  for (let q = 0; q < 4; q++) poner(s, { x, y: F, z, ry: (q * Math.PI) / 2 }, (b) => {
+    // el tablero de cada cara, con su palmera entre dos listones
+    b.con("metal").box(0.36, 0.56, 0.014, C.oroOsc, { y: 0.42, z: 0.252 });
+    b.box(0.31, 0.51, 0.016, "#e2bd6c", { y: 0.42, z: 0.255 });
+    b.box(0.022, 0.26, 0.014, C.oroOsc, { y: 0.33, z: 0.265 });
+    for (const [a, l] of [[0.5, 0.13], [1.05, 0.14], [1.6, 0.13], [-0.5, 0.13], [-1.05, 0.14], [-1.6, 0.13], [0, 0.12]]) b.sphere(1, C.oroOsc, { x: (Math.sin(a) * l) / 2, y: 0.47 + (Math.cos(a) * l) / 2, z: 0.266, rz: -a, sx: 0.017, sy: l / 2, sz: 0.008 }, 7, 5);
+    for (let k = 0; k < 9; k++) b.sphere(0.015, C.oro, { x: -0.26 + k * 0.065, y: 0.985, z: 0.285 }, 7, 5);
+  }, { cantos: 0.004, clave: "altar-incienso" });
+  s.box(0.6, 0.05, 0.6, C.oroOsc, { x, y: F + 0.945, z });
+  for (const dx of [-1, 1]) for (const dz of [-1, 1]) cuerno(s, x + dx * 0.245, F + 0.965, z + dz * 0.245, dx, dz, 0.3, C.oro);
+  // los dos anillos debajo de la cornisa, con sus varas cubiertas de oro (Éxodo 30:4-5)
+  for (const q of [-1, 1]) {
+    s.cyl(0.02, 0.02, 1.25, C.oro, { x, y: F + 0.8, z: z + q * 0.32, rz: Math.PI / 2 }, 10);
+    for (const p of [-1, 1]) s.torus(0.034, 0.01, C.oroOsc, { x: x + p * 0.2, y: F + 0.8, z: z + q * 0.31, ry: Math.PI / 2 }, 6, 14);
+  }
   addMeshes(st.built, null, s);
   st.anchors.top = new THREE.Vector3(x, F + 1.0, z);
   const r = new GeoBuilder();
@@ -1466,25 +1686,42 @@ function buildSky(out: Partial<WorldVisual>) {
     sunDir: { value: new THREE.Vector3(0.3, 0.8, 0.4).normalize() },
     sunColor: { value: new THREE.Color("#fff1c9") },
     night: { value: 0 },
+    deriva: { value: 0 },
+    cubierto: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float night; varying vec3 vDir;
+    // siempre detrás de todo: así se dibuja al final y solo se calcula donde de verdad se ve el cielo
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float night; uniform float deriva; uniform float cubierto; varying vec3 vDir;
+      float azar(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1.0, 0.0)), f.x), mix(azar(i + vec2(0.0, 1.0)), azar(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float vapor(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; } return v; }
       void main(){
-        float h = clamp(vDir.y, -0.2, 1.0);
+        vec3 d = normalize(vDir), sol = normalize(sunDir);
+        float h = clamp(d.y, -0.2, 1.0);
         vec3 col = mix(horizon, top, smoothstep(-0.02, 0.55, h));
-        float s = max(dot(normalize(vDir), normalize(sunDir)), 0.0);
+        float s = max(dot(d, sol), 0.0);
         col += sunColor * (pow(s, 600.0) * 2.5 + pow(s, 12.0) * 0.35) * (1.0 - night * 0.6);
+        // las nubes: vapor en un techo muy alto, claro por el lado del sol y gris por debajo; se juntan cuando va a llover
+        if (d.y > 0.015) {
+          vec2 q = d.xz / (d.y + 0.2) * 1.7 + vec2(deriva, deriva * 0.35);
+          float n = vapor(q), lado = vapor(q + normalize(sol.xz + 0.0001) * 0.2);
+          float c = smoothstep(0.55 - cubierto * 0.38, 0.8 - cubierto * 0.25, n) * smoothstep(0.015, 0.2, d.y);
+          float claro = clamp(0.62 + (n - lado) * 2.6 - smoothstep(0.72, 1.0, n) * 0.25, 0.0, 1.0);
+          vec3 nube = mix(mix(horizon, top, 0.45) * 0.86, mix(vec3(1.0), sunColor, 0.4), claro * (1.0 - cubierto * 0.7));
+          col = mix(col, mix(nube, top * 1.5 + 0.02, night * 0.9), c * (0.86 - night * 0.3));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), mat);
   sky.frustumCulled = false;
+  sky.renderOrder = 900;
   out.sky = sky;
   out.skyUniforms = uniforms;
 
@@ -1503,21 +1740,11 @@ function buildSky(out: Partial<WorldVisual>) {
   const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#fffaf0", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   stars.frustumCulled = false;
   out.stars = stars;
-
-  const clouds = new THREE.Group();
-  const cb = new GeoBuilder();
-  for (let i = 0; i < 9; i++) {
-    const a = rr(0, Math.PI * 2), r = rr(90, 160);
-    const cx = Math.cos(a) * r, cz = Math.sin(a) * r, cy = rr(55, 75);
-    for (let k = 0; k < 5; k++) cb.add(new THREE.IcosahedronGeometry(rr(5, 9), 1), "#ffffff", { x: cx + rr(-10, 10), y: cy + rr(-2, 2), z: cz + rr(-5, 5), sy: 0.55 });
-  }
-  const cm = new THREE.Mesh(cb.build(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color("#b9c4d6"), emissiveIntensity: 0.55, fog: false, transparent: true, opacity: 0.9 }));
-  clouds.add(cm);
-  out.clouds = clouds;
 }
 
 // ---------------------------------------------------------------- adornos que se ganan con las jornadas
-const TRIBUS = ["#b3242f", "#c9c24a", "#2e8b57", "#1f9e6e", "#2a4fbf", "#e8f4ff", "#e07a2a", "#8c8c8c", "#7d3c98", "#e6c84a", "#1d1a17", "#4f7a37"];
+// los colores de las doce tribus, con los tintes de la época: rubia, índigo, granada, cúrcuma, nogal y lana cruda
+const TRIBUS = ["#96473f", "#b39a52", "#55785a", "#477868", "#44587f", "#d8d2bf", "#b5744a", "#8b867c", "#6f5474", "#bf9f58", "#4a4038", "#677a4a"];
 
 function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   const groups: Record<string, THREE.Group> = {};
@@ -1555,63 +1782,69 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   // lirios y granados en macetas de piedra (1 Reyes 7:19-20)
   make("lirios", (m) => {
     for (const [x, z] of [[13.6, 7.4], [13.6, -7.4], [13.6, 10.2], [13.6, -10.2], [5.4, 6.2], [5.4, -6.2], [-1.6, 5.6], [-1.8, -5.8]] as [number, number][]) {
-      m.cyl(0.32, 0.26, 0.5, C.piedraClara, { x, y: 0.25, z }, 10);
-      m.cyl(0.3, 0.3, 0.04, C.tierra, { x, y: 0.5, z }, 10);
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        m.cyl(0.012, 0.012, 0.45, C.hoja, { x: x + Math.cos(a) * 0.12, y: 0.72, z: z + Math.sin(a) * 0.12 }, 4);
-        m.cone(0.07, 0.14, "#fbfbf6", { x: x + Math.cos(a) * 0.12, y: 0.98, z: z + Math.sin(a) * 0.12, rx: Math.PI }, 6);
-      }
-      for (let k = 0; k < 3; k++) m.sphere(0.06, "#a3452e", { x: x + (k - 1) * 0.12, y: 0.62, z: z + 0.18 }, 6, 5);
+      m.con("sillar").lathe([[0, 0], [0.25, 0], [0.26, 0.05], [0.2, 0.1], [0.2, 0.14], [0.31, 0.32], [0.34, 0.46], [0.36, 0.5], [0.32, 0.51], [0.3, 0.46], [0, 0.45]], C.piedraClara, { x, z }, 22);
+      m.con("tierra").cyl(0.29, 0.29, 0.03, C.tierra, { x, y: 0.465, z }, 18);
+      m.con(null);
+      m.follaje.mata("hierbas", [x, 0.44, z], 0.8, 0.5, { n: 3 });
+      m.follaje.mata("lirios", [x, 0.46, z], 0.85, 0.95, { n: 4, tinte: "#fffdf4" });
+      for (let k = 0; k < 3; k++) m.con("liso").sphere(0.06, "#a3452e", { x: x + (k - 1) * 0.12, y: 0.52, z: z + 0.2 }, 12, 9);
+      m.con(null);
     }
   });
   // braseros de bronce (más luz de noche)
   const braseros: THREE.Vector3[] = [];
   make("braseros", (m, s) => {
     for (const [x, z] of [[9.0, -4.6], [9.0, 4.6], [-0.6, 3.6], [-0.6, -6.2], [22.0, 0.0 + 4.0], [26.0, -3.6]] as [number, number][]) {
-      m.box(0.5, 0.12, 0.5, C.piedraOsc, { x, y: 0.06, z });
+      bloque(m, 0.56, 0.12, 0.56, C.piedraOsc, { x, y: 0.06, z }, 0.03);
       for (let k = 0; k < 3; k++) {
-        const a = (k / 3) * Math.PI * 2;
-        s.cyl(0.03, 0.03, 1.1, C.bronceOsc, { x: x + Math.cos(a) * 0.18, y: 0.6, z: z + Math.sin(a) * 0.18, rx: Math.sin(a) * 0.2, rz: -Math.cos(a) * 0.2 }, 5);
+        // las tres patas, curvas, con su garra
+        const a = (k / 3) * Math.PI * 2, X = Math.cos(a), Z = Math.sin(a), en = (r: number, y: number) => new THREE.Vector3(x + X * r, y, z + Z * r);
+        s.add(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(en(0.24, 0.13), en(0.1, 0.5), en(0.08, 0.85), en(0.26, 1.22)), 12, 0.022, 7), C.bronceOsc);
+        s.sphere(0.042, C.bronce, { x: x + X * 0.24, y: 0.15, z: z + Z * 0.24, sy: 0.7 }, 9, 7);
       }
-      s.lathe([[0, 0], [0.12, 0], [0.3, 0.16], [0.34, 0.24], [0.3, 0.24], [0, 0.12]], C.bronce, { x, y: 1.12, z }, 12);
+      s.torus(0.12, 0.014, C.bronce, { x, y: 0.62, z, rx: Math.PI / 2 }, 6, 20);
+      s.lathe([[0, 0], [0.1, 0], [0.22, 0.06], [0.31, 0.16], [0.36, 0.24], [0.37, 0.26], [0.33, 0.26], [0.26, 0.17], [0, 0.12]], C.bronce, { x, y: 1.12, z }, 24);
+      for (const q of [-1, 1]) s.torus(0.05, 0.011, C.bronceOsc, { x: x + q * 0.35, y: 1.27, z, ry: Math.PI / 2 }, 6, 14);
       braseros.push(new THREE.Vector3(x, 1.4, z));
     }
   });
   out.braseros = braseros;
   // toldos para los peregrinos, junto a los muros del gran atrio
   make("toldos", (m) => {
-    const telas = [C.carmesi, C.azul, "#d9b44a", C.purpura];
+    const telas = ["#8d5147", "#5f6b78", "#b39c6c", "#73656f"];
     for (let i = 0; i < 4; i++) {
-      const x = OUTER.minX + 3.4 + i * 3.4;
-      const side = i % 2 ? 1 : -1;
+      // dos de cada lado, lejos del pórtico de la enseñanza (al sur) y del corral (al norte)
+      const [x, side] = [[20.2, -1], [28.9, 1], [24.4, -1], [19.4, 1]][i];
       const z = side * (OUTER.maxZ - 3.2);
-      for (const dx of [-0.9, 0.9]) m.cyl(0.035, 0.035, 2.4, C.cedroOsc, { x: x + dx, y: 1.2, z: z - side * 0.2 }, 5);
-      m.box(2.2, 0.05, 1.4, telas[i], { x, y: 2.42, z: z + side * 0.35, rx: side * 0.2 });
+      for (const dx of [-1.02, 1.02]) for (const dz of [-0.62, 0.62]) m.con("viga").cyl(0.032, 0.042, 2.42 + dz * 0.2, "#7a5535", { x: x + dx, y: 1.21 + dz * 0.1, z: z + side * (0.35 + dz) }, 9);
+      toldo(m, x, 2.42, z + side * 0.35, 2.2, 1.4, -side * 0.2, telas[i]);
+      for (const dx of [-0.45, 0.45]) almohadon(m, { x: x + dx, y: 0.01, z: z + side * 0.45, ry: dx }, 0.42);
+      vasija(m, "jarra", { x: x + 0.05, z: z + side * 0.2 }, { fina: true });
     }
   });
   // corral de los corderos junto a la puerta del gran atrio (Éxodo 12:5)
   make("rebano", (m) => {
-    const cx = OUTER.maxX - 2.2, cz = -6.6;
-    for (const [dx, dz, len, rot] of [[0, -1.2, 3.0, 0], [0, 1.2, 3.0, 0], [-1.5, 0, 2.4, Math.PI / 2], [1.5, -0.6, 1.2, Math.PI / 2]] as [number, number, number, number][]) {
-      m.box(len, 0.06, 0.06, C.cedro, { x: cx + dx, y: 0.55, z: cz + dz, ry: rot });
-      m.box(len, 0.06, 0.06, C.cedro, { x: cx + dx, y: 0.3, z: cz + dz, ry: rot });
-    }
-    for (const [dx, dz] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.2], [1.5, 1.2], [0, -1.2], [0, 1.2]] as [number, number][]) m.box(0.1, 0.7, 0.1, C.cedroOsc, { x: cx + dx, y: 0.35, z: cz + dz });
-    for (let k = 0; k < 5; k++) {
-      const x = cx - 0.9 + (k % 3) * 0.8, z = cz - 0.5 + Math.floor(k / 3) * 0.8;
-      for (const [ox, oy, oz, r] of [[0, 0.32, 0, 0.2], [0.13, 0.33, 0.03, 0.15], [-0.13, 0.33, -0.02, 0.15]] as number[][]) m.sphere(r, "#f7f3ea", { x: x + ox, y: oy, z: z + oz }, 8, 6);
-      m.sphere(0.1, "#f1e2cf", { x: x + 0.24, y: 0.4, z }, 8, 6);
-      for (const lx of [-0.1, 0.1]) for (const lz of [-0.08, 0.08]) m.cyl(0.025, 0.025, 0.18, "#3b2f2a", { x: x + lx, y: 0.09, z: z + lz }, 4);
-    }
-    m.box(0.8, 0.25, 0.4, C.cedro, { x: cx + 0.9, y: 0.12, z: cz + 0.8 }); // pesebre
+    const cx = OUTER.maxX - 4.4, cz = -5.6;
+    for (const [dx, dz, len, rot] of [[0, -1.2, 3.0, 0], [0, 1.2, 3.0, 0], [-1.5, 0, 2.4, Math.PI / 2], [1.5, -0.6, 1.2, Math.PI / 2]] as [number, number, number, number][])
+      for (const y of [0.24, 0.56]) poner(m, { x: cx + dx, y, z: cz + dz, ry: rot }, (b) => void b.con("viga").cyl(0.03, 0.038, len, "#8a6440", { rz: Math.PI / 2 }, 9), { cantos: 0 });
+    for (const [dx, dz] of [[-1.5, -1.2], [1.5, -1.2], [-1.5, 1.2], [1.5, 1.2], [0, -1.2], [0, 1.2], [-1.5, 0], [1.5, 0]] as [number, number][]) m.con("viga").cyl(0.05, 0.06, 0.76, "#6c4a2e", { x: cx + dx, y: 0.38, z: cz + dz }, 9);
+    for (let k = 0; k < 5; k++) oveja(m, { x: cx - 0.9 + (k % 3) * 0.8, z: cz - 0.5 + Math.floor(k / 3) * 0.8, ry: 0.5 + k * 1.3, sx: 0.85, sy: 0.85, sz: 0.85 }, { pasta: k % 2 === 0 });
+    // el pesebre con su paja
+    for (const q of [-1, 1]) m.con("cedro").box(0.86, 0.2, 0.04, CEDRO, { x: cx + 0.95, y: 0.2, z: cz + 0.8 + q * 0.17, rx: q * 0.25 });
+    for (const q of [-1, 1]) m.con("cedro").box(0.05, 0.3, 0.42, CEDRO_OSC, { x: cx + 0.95 + q * 0.42, y: 0.15, z: cz + 0.8 });
+    m.con("paja").sphere(1, "#cfae62", { x: cx + 0.95, y: 0.25, z: cz + 0.8, sx: 0.4, sy: 0.12, sz: 0.17 }, 14, 8);
+    m.con(null);
   });
   // pórtico adornado de oro (2 Crónicas 3:4-6)
   make("oro", (m, s) => {
     const F = T.floor;
     for (const sg of [-1, 1]) {
-      s.box(0.12, 0.14, 2.1, C.oro, { x: T.porchX + 0.05, y: 6.05, z: sg * 2.6 });
-      for (let k = 0; k < 4; k++) s.sphere(0.09, [C.carmesi, C.azul, "#2e8b57", C.oro][k], { x: T.porchX + 0.08, y: 6.05, z: sg * (1.9 + k * 0.45) }, 8, 6);
+      // una cadena de oro que cuelga en ondas, con sus granadas (2 Crónicas 3:16)
+      const cadena = Array.from({ length: 25 }, (_, k) => new THREE.Vector3(T.porchX + 0.08, 6.12 - 0.2 * Math.abs(Math.sin((k / 8) * Math.PI)), sg * (1.55 + k * 0.0875)));
+      s.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cadena), 72, 0.02, 6), C.oro);
+      cuentas(s, [0, 8, 16, 24].map((k) => [T.porchX + 0.09, 6.12, sg * (1.55 + k * 0.0875)] as const), 0.055, C.oroOsc);
+      cuentas(s.con("liso"), [4, 12, 20].map((k) => [T.porchX + 0.09, 5.84, sg * (1.55 + k * 0.0875)] as const), 0.07, "#963f2c");
+      s.con("metal");
       s.torus(0.5, 0.05, C.oro, { x: -2.95, y: F + 0.35, z: sg * 2.55, rx: Math.PI / 2 }, 6, 20);
     }
     s.box(0.1, 0.12, 2 * (T.halfW + T.wall), C.oro, { x: T.porchX + 0.04, y: 7.2, z: 0 });
@@ -1664,16 +1897,15 @@ export function buildWorld(): WorldVisual {
   buildSky(out);
   root.add(out.sky!);
   root.add(out.stars!);
-  root.add(out.clouds!);
   out.root = root;
   return out as WorldVisual;
 }
 
 /** El cielo, las estrellas y las nubes (los usa también la ciudad de Jerusalén en línea). */
-export function buildCielo(): Pick<WorldVisual, "sky" | "skyUniforms" | "stars" | "clouds"> {
+export function buildCielo(): Pick<WorldVisual, "sky" | "skyUniforms" | "stars"> {
   const out: Partial<WorldVisual> = {};
   buildSky(out);
-  return { sky: out.sky!, skyUniforms: out.skyUniforms!, stars: out.stars!, clouds: out.clouds! };
+  return { sky: out.sky!, skyUniforms: out.skyUniforms!, stars: out.stars! };
 }
 
 /**

@@ -14,6 +14,7 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder } from "../three/builder";
+import { tonoDe } from "../three/pinturas";
 import { Telas } from "../three/telas";
 import { Crowd, Figure, leviteColors, newRig, randomVisitor, type CrowdHandle, type Pose, type Rig } from "../three/characters";
 import { jar, pisoConTono } from "../three/structures";
@@ -105,7 +106,7 @@ export function vary(rnd: () => number, hex: string, amt = 0.06): THREE.Color {
   c.r = Math.min(1, c.r * k);
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
-  return c;
+  return tonoDe(hex, c);
 }
 
 /** Largo del conducto y un punto a cierta distancia desde la fuente. */

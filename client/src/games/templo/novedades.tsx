@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-templo-y-musica",
+    fecha: "27 de diciembre de 2026",
+    titulo: "El templo por dentro y música nueva",
+    puntos: [
+      "🕎 El Lugar Santo está hecho de nuevo: el candelero, la mesa de los panes y el altar del incienso, entre paredes talladas con palmeras y querubines.",
+      "🏛️ También cambiaron las columnas de la entrada, el velo, las basas, las cámaras, el coro y los toldos del atrio.",
+      "🎵 Hay 33 piezas de música nuevas. El templo, la ciudad, el mercado, tu casa, el huerto y los juegos tienen las suyas, y una pasa a la otra sin cortes.",
+      "🐑 Cada lugar suena a lo que es: la gente del mercado, los artesanos, los niños, las ovejas, el agua y la lluvia. De noche cantan los grillos y al amanecer, el gallo.",
+      "☁️ Las nubes corren con el viento, y desde la ciudad se ve el humo del altar.",
+    ],
+  },
+  {
     id: "2026-12-27-casa-por-dentro",
     fecha: "27 de diciembre de 2026",
     titulo: "Tu casa por dentro, hecha de nuevo",
