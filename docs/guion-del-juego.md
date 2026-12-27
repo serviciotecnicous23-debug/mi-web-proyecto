@@ -690,11 +690,13 @@ Van en `client/public/musica/<pista>.m4a` (AAC de 96 kbps, también para iPhone)
 
 | Lugar | Pista |
 |---|---|
-| El templo | de día (dos variantes), de noche y en fiesta |
-| La ciudad | de día (dos variantes), de noche, el mercado, el barrio, la calle de los siervos, el patio (dos variantes) y la fiesta en la plaza |
+| El templo | de día, de noche y en fiesta |
+| La ciudad | de día, de noche, el mercado, el barrio, la calle de los siervos, el patio y la fiesta en la plaza |
 | Por dentro | la casa, el huerto, la escuela de los profetas, el palacio, la cámara de los sacerdotes y el aula (con su música de examen) |
 | Ventanas | «¿Quién es sabio?» (el tema y el suspenso), el concurso, la historia de la temporada (la amenaza de Senaquerib o la Pascua) |
 | Juegos | los de mesa (tranquila), los de grupo (alegre), los rápidos (con energía) y los de fiesta, más dos golpes cortos al ganar y al perder |
+
+Cuántas variantes tiene cada lugar, y cuáles: `PISTAS` en `banda-sonora.ts`.
 
 **Cómo suena (`banda-sonora.ts`).**
 - Cada mundo dice dónde está el jugador (`audio.lugar`). La ciudad lo mira cada 0,6 s según la zona, la hora y la fiesta.
@@ -704,10 +706,17 @@ Van en `client/public/musica/<pista>.m4a` (AAC de 96 kbps, también para iPhone)
 - Se entra por cualquiera de las variantes del lugar, y al volver pronto la pista sigue donde iba. Caminar por la orilla de una
   zona no cambia la música a cada paso: el lugar nuevo tiene que durar un segundo.
 - Las pistas respetan «Música», «Sin sonido» y la radio, bajan un momento en los logros y tienen su «Volumen de la música» en la pausa.
-- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no carga, suena otra del lugar; si no hay, el arpa.
+- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no baja, la que suena sigue hasta que entra otra
+  del lugar; si no baja ninguna, el arpa, y a los 45 segundos se vuelve a intentar.
+- Al silenciar y volver enseguida regresa la misma pista; quien entra a un lugar y sale antes de que baje su música sigue con la que
+  traía; y si el teléfono la pausó (se bloqueó, entró una llamada), al volver sigue donde iba. Todo eso lo prueba, con un audio
+  fingido, `shared/banda-sonora-cruces.test.ts`.
+- La radio aparta la música desde cualquier lugar del juego: `audio.ts` mira la clase `radio-mini-open` de la página.
 - El service worker deja pasar `/musica/`.
 
-**Agregar una pista:** se escribe su pedido en `pistas.json`, se genera con `generar_musica.sh <id>`, se revisa con `procesar_musica.sh <id>` y se suma a `PISTAS` en `banda-sonora.ts`. La prueba `shared/banda-sonora.test.ts` comprueba que exista.
+**Agregar una pista:** se compone con ACE-Step (en la computadora de Luis), se eligen las tomas midiéndolas (que no tengan cortes,
+silencios ni voces), se masteriza al mismo volumen que las demás (−16 LUFS, sin silencio al final) y se suma a `PISTAS` en
+`banda-sonora.ts`, siempre con un nombre nuevo: lo publicado no se pisa. La prueba `shared/banda-sonora.test.ts` comprueba que exista.
 
 ## 7d. Se puede pasar a todas partes (13 de noviembre de 2026)
 
@@ -864,7 +873,7 @@ variables (`--tpl-oro`, `--tpl-oro-viejo`, `--tpl-tinta`, `--tpl-cedro`, `--tpl-
 
 - **Las paredes** (`carve`, en `three/structures.ts`): tableros enmarcados, cada uno con su marco aparte (no hay líneas
   que se crucen). El fondo es más oscuro (`FONDO`) y la talla en oro claro (`TALLA`): querubines, palmeras con una copa
-  de siete hojas que suben y caen (nada en forma de cruz) y flores abiertas. Abajo va el zócalo y arriba el friso con
+  de nueve hojas que suben y caen (nada en forma de cruz) y flores abiertas. Abajo va el zócalo y arriba el friso con
   flores. Antes era oro sobre oro y no se leía.
 - **El piso de oro**: láminas de oro pulido (`tiles`, armado con `sinGastarAzar` para no cambiar el azar del templo), y
   el metal acostado tiene menos ruido y relieve en el material compartido (antes parecía papel arrugado).
@@ -1123,10 +1132,19 @@ se juega. Se rehízo el aspecto; las reglas, los lugares y lo que cada quien gan
 
 La segunda parte del pedido de Luis: «los utensilios, todos los demás detalles, hasta las bandas sonoras».
 
-- **El templo** (`three/structures.ts`): el Lugar Santo con su piso de oro viejo, el candelero, la mesa de los panes y el altar
-  del incienso; el velo, los querubines con alas de plumas y el arca; las columnas Jaquín y Boaz; las paredes talladas de
-  palmeras, flores y querubines; las ventanas con celosía; las basas, el coro, el lugar de la enseñanza, las cámaras, los
-  toldos y el corral.
+- **El templo** (`three/structures.ts`): el Lugar Santo con su piso de oro, el candelero, la mesa de los panes y el altar del
+  incienso; el velo, los querubines con alas de plumas y el arca; las columnas Jaquín y Boaz; las paredes de oro talladas de
+  palmeras, flores y querubines; las ventanas con celosía; las diez basas, con querubines y palmeras en sus tableros (1 Reyes
+  7:29, 36); el coro, el lugar de la enseñanza, las cámaras, los toldos y el corral.
+  - **Lo que tapa la vista desde adentro** (`alFrente`: las columnas y las hojas de la puerta) se quita al pasar la puerta. En el
+    pórtico se queda: si la puerta está cerrada, se tiene que ver.
+  - **Nada que parezca una cruz:** las tablitas de las ventanas van solo hacia arriba, y ninguna franja pasa por delante de ellas.
+  - Los montones de los diezmos crecen (solo el grano) hasta donde no tapan el círculo donde se entregan.
+- **El cielo** (`buildSky`): las nubes están pintadas en el mismo cielo, se mueven despacio, toman la luz del lado del sol y se
+  cierran cuando llueve (`cubierto`). Antes eran unas bolas con caras planas.
+- **El humo del altar** (`Fx.columna`): una columna ancha que sube y se abre, se ve de día y de noche.
+- **La piedra es piedra** (`tonoDe` en `three/pinturas.ts`): al variar el tono de una piedra, se recuerda de qué color salió. Antes,
+  una de cada veinte piedras claras tomaba la pintura de la tela.
 - **La música**: piezas nuevas para casi todos los lugares, compuestas como las de la sección 7d. En cada lugar quedaron las
   mejores, nuevas o de antes.
 - **Los sonidos de fondo** (`ambiente.ts`): grabaciones propias de 20 segundos que dan la vuelta sin que se note, en
@@ -1134,7 +1152,8 @@ La segunda parte del pedido de Luis: «los utensilios, todos los demás detalles
   rebaño, el horno de la casa y la lluvia; y sueltos, el gallo del amanecer y el búho.
   - Cada mundo pide su **mezcla** con una cuenta pura (`mezclaDeCiudad`, `mezclaDelTemplo`, `mezclaDeCasa`, `mezclaDelHuerto`)
     según el lugar, la hora, la gente y la lluvia. Antes solo la ciudad y el templo tenían fondo, y era ruido filtrado.
-  - Solo baja lo que se va a oír, y lo que se calla un rato deja de gastar. Con la radio puesta, el fondo baja.
+  - Solo baja lo que se va a oír, y lo que se calla un rato deja de gastar. Con la radio puesta, el fondo baja. El gallo y el búho
+    bajan durante la noche, para que el gallo cante desde el primer amanecer.
   - La naturaleza está hecha con cuentas (silbidos, burbujas, chasquidos) y el gentío, con voces de OmniVoice mezcladas de lejos:
     no se entiende ninguna palabra.
   - **Agregar uno:** el archivo `fondo-<nombre>.m4a` trae la vuelta entera y un segundo más; se suma a `FONDOS` con sus segundos
