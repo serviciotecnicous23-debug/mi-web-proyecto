@@ -164,8 +164,7 @@ export class Vista {
 
   private armar() {
     const r = this.renderer;
-    this.composer?.dispose();
-    this.composer = null;
+    this.soltar();
     // ACES (vivo y con contraste, el que ya tenían los mundos) y encima la gradación del juego. Se probó AgX: deja los
     // blancos grises en estas escenas claras.
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -263,9 +262,15 @@ export class Vista {
     }
   }
 
-  dispose() {
-    oyentes.delete(this.oyente);
+  /** Suelta la tubería con todas sus pasadas (three solo suelta las dos imágenes de trabajo). */
+  private soltar() {
+    for (const p of this.composer?.passes ?? []) p.dispose();
     this.composer?.dispose();
     this.composer = null;
+  }
+
+  dispose() {
+    oyentes.delete(this.oyente);
+    this.soltar();
   }
 }

@@ -4,6 +4,7 @@
  * sombra (antes la casa entera se volvía un fantasma).
  */
 import * as THREE from "three";
+import { compartido } from "./dibujantes";
 
 export const huecoMateriales = {
   /** El centro y el radio del hueco en puntos de la imagen, y a qué distancia está quien juega (radio 0: no hay hueco). */
@@ -65,7 +66,7 @@ export const parejaDeNormales = new WeakMap<THREE.Material, THREE.Material>();
 let normalesHueco: THREE.MeshNormalMaterial | null = null;
 function normalesConHueco(): THREE.Material {
   if (normalesHueco) return normalesHueco;
-  const n = new THREE.MeshNormalMaterial({ blending: THREE.NoBlending });
+  const n = compartido(new THREE.MeshNormalMaterial({ blending: THREE.NoBlending }));
   n.allowOverride = false;
   n.onBeforeCompile = (shader) => {
     ponerGlslHueco(shader);
@@ -82,10 +83,12 @@ export function conHueco(m: THREE.Material): THREE.Material {
   if (ya) return ya;
   // el que ya se abre solo (las hojas) no cambia
   if (parejaDeNormales.has(m)) return m;
-  const t = m.clone();
+  const t = compartido(m.clone());
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey;
   t.transparent = true;
   t.depthWrite = true;
+  // las telas, de dos caras: escriben su profundidad, así que alcanza con una pasada (three haría dos y las rearmaría cada cuadro)
+  t.forceSinglePass = true;
   t.onBeforeCompile = (shader, dibujante) => {
     antes.call(m, shader, dibujante);
     ponerGlslHueco(shader);

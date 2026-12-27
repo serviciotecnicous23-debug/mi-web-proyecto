@@ -16,6 +16,7 @@
 import * as THREE from "three";
 import { C, GeoBuilder, matrixOf, matteMat, type Tf } from "../three/builder";
 import { Follaje, TINTE_MIES } from "../three/follaje";
+import { compartido } from "../three/dibujantes";
 import { suerteDe } from "../three/pinturas";
 import { palmTree, pisoConTono } from "../three/structures";
 import { Telas } from "../three/telas";
@@ -30,7 +31,7 @@ import {
 /** Material de lo que tiene luz propia (las ventanas encendidas y las llamas): se ve de noche. */
 let glowMat: THREE.MeshBasicMaterial | null = null;
 export function ventanaMat() {
-  if (!glowMat) glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  if (!glowMat) glowMat = compartido(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
   return glowMat;
 }
 

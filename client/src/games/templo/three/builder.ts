@@ -4,6 +4,7 @@
  * el templo con pocas llamadas a la tarjeta de video.
  */
 import * as THREE from "three";
+import { compartido } from "./dibujantes";
 import { conFuegos } from "./luces";
 import { CAPAS, capaDeColor, envolver, envolverSuperficie, materialDe, pinturasMateriales, suerteDe, type Capa } from "./pinturas";
 import { Follaje, type Racimo } from "./follaje";
@@ -472,6 +473,8 @@ let detalle: Detalle = (() => {
 })();
 /** ¿Es un equipo modesto? (pinturas a la mitad de tamaño y sin relieve) */
 export const detalleModesto = () => detalle === "bajo";
+/** Lo que mide cada pintura de los materiales en este equipo (three/pinturas.ts). */
+export const ladoDePinturas = () => (detalle === "bajo" ? 256 : detalle === "medio" ? 384 : 512);
 /**
  * El reloj de los materiales (el viento en las hojas y el brillo del agua): lo avanza el mundo que se dibuja. Lo usan
  * también la hierba de la ciudad (ciudad/suelo-vivo.ts), para que todo se mezca con el mismo viento.
@@ -644,7 +647,7 @@ const DETALLE_AGUA = `
   // el metal casi no tiene color propio: se ve lo que refleja, teñido. Abajo el piso tibio, arriba el cielo y, entre los dos, la
   // franja clara del horizonte; un poco de vaivén, que ningún metal batido es un espejo
   float dRy = dRf.y + (dRuido(vMundo * 2.3 + 3.1) - 0.5) * 0.16;
-  vec3 dCielo = mix(mix(vec3(0.66, 0.5, 0.36), vec3(0.34, 0.25, 0.18), smoothstep(-0.02, -0.7, dRy)), mix(vec3(1.25, 1.12, 0.96), vec3(0.6, 0.76, 1.05), smoothstep(0.05, 0.9, dRy)), smoothstep(-0.08, 0.1, dRy)) + vec3(1.5, 1.2, 0.8) * pow(1.0 - abs(dRy - 0.07), 14.0);
+  vec3 dCielo = mix(mix(vec3(0.66, 0.5, 0.36), vec3(0.34, 0.25, 0.18), 1.0 - smoothstep(-0.7, -0.02, dRy)), mix(vec3(1.25, 1.12, 0.96), vec3(0.6, 0.76, 1.05), smoothstep(0.05, 0.9, dRy)), smoothstep(-0.08, 0.1, dRy)) + vec3(1.5, 1.2, 0.8) * pow(max(1.0 - abs(dRy - 0.07), 0.0), 14.0);
   outgoingLight += reflectedLight.indirectDiffuse * (dCielo * 1.75 - 1.0) - reflectedLight.directDiffuse * 0.4;
 }
 #else
@@ -740,12 +743,12 @@ let matte: THREE.MeshLambertMaterial | null = null;
 let shiny: THREE.MeshPhongMaterial | null = null;
 
 export function matteMat() {
-  if (!matte) matte = conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle");
+  if (!matte) matte = compartido(conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle"));
   return matte;
 }
 
 export function shinyMat() {
-  if (!shiny) shiny = shinyMatPropio();
+  if (!shiny) shiny = compartido(shinyMatPropio());
   return shiny;
 }
 
@@ -775,7 +778,7 @@ export function matteMatViento() {
     );
   };
   mat.customProgramCacheKey = () => `${clave.call(mat)}-viento`;
-  matteViento = conFuegos(mat, "viento");
+  matteViento = compartido(conFuegos(mat, "viento"));
   return matteViento;
 }
 
@@ -821,7 +824,7 @@ export function matteMatTela() {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed += normal * ondaTela(position).x;");
   };
   mat.customProgramCacheKey = () => `${clave.call(mat)}-tela`;
-  matteTela = conFuegos(mat, "tela-viento");
+  matteTela = compartido(conFuegos(mat, "tela-viento"));
   return matteTela;
 }
 

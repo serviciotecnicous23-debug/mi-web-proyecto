@@ -50,6 +50,7 @@ import { Presencia } from "./motor/presencia";
 import { RED_TICK_MS } from "@shared/ciudad";
 import { CamaraCerca, entre, haciaElPiso } from "./motor/camara";
 import { Polvo } from "./ciudad/clima";
+import { cerrarDibujante, nuevoDibujante } from "./three/dibujantes";
 import { apagarFuegos, luzDeLaHora, ponerFuegos, ponerTecho, titila, type Fuego } from "./three/luces";
 
 // ---------------------------------------------------------------- reglas
@@ -308,7 +309,7 @@ export class TempleWorld {
     // en línea, la fecha y sus fiestas son las del año de Jerusalén (el calendario real); en el modo local, las del juego
     this.fecha = this.online ? diaEnJerusalen().fecha : fechaDe(save.day);
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
     // en pantallas finas (celulares) nunca se baja de una resolución que se vea nítida
     this.minRatio = Math.min(this.maxRatio, (window.devicePixelRatio || 1) >= 2 ? 1.3 : 1);
@@ -3832,8 +3833,7 @@ export class TempleWorld {
     // el sonido compartido con la ciudad lo cierra la pantalla
     if (!this.opts.audio) this.audio.dispose();
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }

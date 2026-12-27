@@ -4,6 +4,7 @@
  * `intensidad` para nublar el cielo y bajar el sol mientras llueve.
  */
 import * as THREE from "three";
+import { compartido } from "../three/dibujantes";
 
 /** Hasta dónde y desde qué altura cae alrededor de la cámara, y el tamaño de los anillos (de cerca, más junta y más chica). */
 const EN_LA_CIUDAD = { radio: 34, alto: 26, anillo: 1 };
@@ -45,7 +46,7 @@ export class Lluvia {
     this.anillos = new THREE.Points(ga, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { uFuerza: { value: 0 }, uAlto: { value: 800 }, uAnillo: { value: o.anillo } },
       vertexShader: "attribute float aEdad; uniform float uAlto; uniform float uAnillo; varying float vEdad; void main() { vEdad = aEdad; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = (0.05 + 0.2 * aEdad) * uAnillo * projectionMatrix[1][1] * uAlto * 0.5 / max(0.5, -p.z); }",
-      fragmentShader: "uniform float uFuerza; varying float vEdad; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; q.y *= 1.35; float d = length(q); float a = smoothstep(0.62, 0.8, d) * smoothstep(1.0, 0.85, d) + smoothstep(0.3, 0.0, d) * step(vEdad, 0.25); gl_FragColor = vec4(0.9, 0.95, 1.0, a * (1.0 - vEdad) * 0.6 * uFuerza); }",
+      fragmentShader: "uniform float uFuerza; varying float vEdad; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; q.y *= 1.35; float d = length(q); float a = smoothstep(0.62, 0.8, d) * (1.0 - smoothstep(0.85, 1.0, d)) + (1.0 - smoothstep(0.0, 0.3, d)) * step(vEdad, 0.25); gl_FragColor = vec4(0.9, 0.95, 1.0, a * (1.0 - vEdad) * 0.6 * uFuerza); }",
     }));
     this.anillos.frustumCulled = false;
     this.group.add(this.anillos);
@@ -140,7 +141,7 @@ function texturaPunto(): THREE.CanvasTexture {
   r.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = r;
   g.fillRect(0, 0, 32, 32);
-  puntoSuave = new THREE.CanvasTexture(c);
+  puntoSuave = compartido(new THREE.CanvasTexture(c));
   return puntoSuave;
 }
 

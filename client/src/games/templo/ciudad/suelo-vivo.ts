@@ -95,6 +95,7 @@ function materialHierba(): THREE.MeshLambertMaterial {
     // las dos caras de la hoja se iluminan igual (sin esto, la cara de atrás quedaría oscura)
     shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
   };
+  mat.defines = { ...mat.defines, DOS_CARAS_IGUAL: "" };
   mat.customProgramCacheKey = () => "templo-hierba";
   return conFuegos(mat, "hierba", 0.05);
 }
@@ -325,6 +326,11 @@ export function construirSueloVivo(coarse: boolean): SueloVivo {
     const malla = new THREE.Mesh(g, matteMat());
     malla.receiveShadow = true;
     grupo.add(malla);
+    if (!b.follaje.vacio) {
+      const hojas = b.follaje.malla(false);
+      geos.push(hojas.geometry);
+      grupo.add(hojas);
+    }
   }
   return {
     grupo,

@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
+import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
@@ -54,7 +55,7 @@ function dusty(hex: string, k = 0.55): THREE.Color {
 
 const fadeMatte = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
 const fadeShiny = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: new THREE.Color("#7a5a20"), transparent: true });
-export const fadeMaterials = [fadeMatte, fadeShiny];
+export const fadeMaterials = [compartido(fadeMatte), compartido(fadeShiny)];
 
 type MeshOpts = { cast?: boolean; receive?: boolean; fade?: boolean };
 function addMeshes(parent: THREE.Object3D, m: GeoBuilder | null, s?: GeoBuilder | null, o: MeshOpts = {}): THREE.Mesh[] {
@@ -1589,6 +1590,6 @@ export function disposeWorld(w: WorldVisual) {
     const m = o as THREE.Mesh;
     if (m.geometry) m.geometry.dispose();
     const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (mat && !Array.isArray(mat) && mat !== matteMat() && mat !== shinyMat() && !fadeMaterials.includes(mat as never)) mat.dispose();
+    if (mat && !Array.isArray(mat) && !mat.userData.compartido) mat.dispose();
   });
 }

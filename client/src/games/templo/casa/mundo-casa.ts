@@ -34,7 +34,9 @@ import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, ty
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
 import { pisoConTono, tiles } from "../three/structures";
+import { cerrarDibujante, compartido, nuevoDibujante, soltarCopias } from "../three/dibujantes";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, titila, type Fuego } from "../three/luces";
+import { pinturasMateriales } from "../three/pinturas";
 
 /** Muros que no tapan la vista (los del fondo y los costados) y los del lado de la cámara (bajos). */
 const MURO = 2.3;
@@ -107,7 +109,7 @@ function texturaBrillo(): THREE.Texture {
   grad.addColorStop(1, "rgba(255,140,40,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
+  glowTex = compartido(new THREE.CanvasTexture(c));
   return glowTex;
 }
 
@@ -213,7 +215,7 @@ export class CasaWorld {
     }
 
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.ratio = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1807,6 +1809,8 @@ export class CasaWorld {
 
   // ================================================================ tamaño, pausa y cierre
   private resize() {
+    // debajo del aula no se dibuja: toma el tamaño al volver
+    if (!this.running) return;
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, Math.round(r.width));
     this.h = Math.max(1, Math.round(r.height));
@@ -1831,12 +1835,16 @@ export class CasaWorld {
       cancelAnimationFrame(this.raf);
       canvas.style.visibility = "hidden";
       this.overlay.layer.style.display = "none";
+      this.renderer.setSize(1, 1, false);
+      this.vista?.setSize(1, 1);
+      soltarCopias(this.renderer, [pinturasMateriales.uPinturas.value]);
     } else {
       // (si ya se salió del edificio, el lienzo no está: no se vuelve a encender)
       if (this.running || !canvas.isConnected) return;
       canvas.style.visibility = "";
       this.overlay.layer.style.display = "";
       this.running = true;
+      this.resize();
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.frame);
     }
@@ -1878,8 +1886,7 @@ export class CasaWorld {
     this.overlay.dispose();
     gameStore.setCasa(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }

@@ -5,9 +5,11 @@
  * en una sola malla, y se mecen con el mismo viento que la hierba.
  */
 import * as THREE from "three";
-import { detalleModesto, tiempoMateriales } from "./builder";
+import { detalleModesto, ladoDePinturas, tiempoMateriales } from "./builder";
+import { compartido } from "./dibujantes";
 import { conFuegos } from "./luces";
 import { parejaDeNormales, ponerGlslHueco } from "./hueco";
+import { pedirPinturas } from "./pinturas";
 
 /** Los racimos, en el orden de la imagen (cuatro por fila, tres filas). «trigo» es un haz atado; «trigal», «mies» y «brotes», lo que crece en el surco. */
 const RACIMOS = ["olivo", "higuera", "parra", "palma", "arbusto", "flores", "hierbas", "trigo", "trigal", "mies", "brotes", "lirios"] as const;
@@ -315,7 +317,7 @@ function dibujoProvisorio(): THREE.CanvasTexture {
       k.restore();
     }
   });
-  const t = new THREE.CanvasTexture(c);
+  const t = compartido(new THREE.CanvasTexture(c));
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -331,7 +333,7 @@ export function pedirHojas(): Promise<boolean> {
       t.anisotropy = 4;
       const m = matHojas();
       m.map?.dispose();
-      m.map = t;
+      m.map = compartido(t);
       m.needsUpdate = true;
       dibujoDeHojas.value = t;
       return true;
@@ -343,6 +345,9 @@ export function pedirHojas(): Promise<boolean> {
   );
   return pedido;
 }
+
+/** Las pinturas de los materiales y las de las hojas, a la medida de este equipo. Falso si alguna no bajó. */
+export const pedirMateriales = (): Promise<boolean> => Promise.all([pedirPinturas(ladoDePinturas()), pedirHojas()]).then((l) => l.every(Boolean));
 
 const VIENTO_HOJAS = `#include <begin_vertex>
 {
@@ -362,7 +367,7 @@ const DE_LEJOS = `float hojaDeLejos(vec2 uv, vec2 lado) {
 
 /** Las normales de las hojas, con sus mismos recortes y su viento (para la oclusión de los rincones, motor/vista.ts). */
 function normalesDeHojas(): THREE.Material {
-  const n = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending });
+  const n = compartido(new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending }));
   n.allowOverride = false;
   n.onBeforeCompile = (shader) => {
     shader.uniforms.uTiempo = tiempoMateriales;
@@ -408,7 +413,8 @@ void RE_Direct_Hoja(const in IncidentLight directLight, const in vec3 geometryPo
       );
   };
   m.customProgramCacheKey = () => "templo-hojas";
-  mat = conFuegos(m, "hojas", 0.1);
+  m.defines = { ...m.defines, DOS_CARAS_IGUAL: "" };
+  mat = compartido(conFuegos(m, "hojas", 0.1));
   dibujoDeHojas.value = m.map;
   parejaDeNormales.set(mat, normalesDeHojas());
   void pedirHojas();

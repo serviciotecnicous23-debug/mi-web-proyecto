@@ -9,6 +9,7 @@
  */
 import * as THREE from "three";
 import { matteMatTela } from "./builder";
+import { compartido } from "./dibujantes";
 import { MATERIALES, numeroDeCapa, type Capa } from "./pinturas";
 
 export type Atada = "asta" | "arriba";
@@ -238,6 +239,6 @@ export class Telas {
 let soloSombraMat: THREE.MeshBasicMaterial | null = null;
 /** Lo que no se ve pero tapa el sol: no pinta ni ocupa lugar en la imagen, y se dibuja (por las dos caras) en la sombra. */
 function soloSombra() {
-  soloSombraMat ??= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+  soloSombraMat ??= compartido(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
   return soloSombraMat;
 }

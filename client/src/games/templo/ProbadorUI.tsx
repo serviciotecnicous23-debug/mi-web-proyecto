@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { X } from "lucide-react";
 import { Figure, newRig, type FigureLook } from "./three/characters";
+import { cerrarDibujante, nuevoDibujante } from "./three/dibujantes";
 import { sinFuegos } from "./three/luces";
 import { RANURAS, articulo, coloresDeIds, ranuraDe, type RopaIds } from "@shared/mercado";
 import { Ico } from "./iconos";
@@ -43,7 +44,7 @@ export function MunecoQueGira({ look, ropa, alto = 300 }: { look: FigureLook; ro
     if (!el) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = nuevoDibujante({ antialias: true, alpha: true });
     } catch {
       setSinWebgl(true);
       return;
@@ -132,8 +133,7 @@ export function MunecoQueGira({ look, ropa, alto = 300 }: { look: FigureLook; ro
         o.geometry.dispose();
         (o.material as THREE.Material).dispose();
       }
-      renderer.dispose();
-      renderer.forceContextLoss();
+      cerrarDibujante(renderer);
       canvas.remove();
     };
   }, [look]);

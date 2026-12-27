@@ -10,6 +10,7 @@
  * - Mientras bajan (o si no hay conexión) la capa es gris medio: todo se ve liso, como antes.
  */
 import * as THREE from "three";
+import { compartido } from "./dibujantes";
 
 /** Nunca se pisa un archivo publicado: si cambia una pintura, va en una carpeta nueva (docs/arte-de-los-juegos.md). */
 const ARCHIVO = "/arte-juegos/v1/jerusalen/materiales.webp";
@@ -75,7 +76,7 @@ export const MEDIO: Partial<Record<Capa, string>> = {
 // ---------------------------------------------------------------- la textura
 const LADO_LISO = 1;
 const lisa = () => {
-  const t = new THREE.DataArrayTexture(new Uint8Array(LADO_LISO * LADO_LISO * 4 * CAPAS.length).fill(128), LADO_LISO, LADO_LISO, CAPAS.length);
+  const t = compartido(new THREE.DataArrayTexture(new Uint8Array(LADO_LISO * LADO_LISO * 4 * CAPAS.length).fill(128), LADO_LISO, LADO_LISO, CAPAS.length));
   t.needsUpdate = true;
   return t;
 };
@@ -93,12 +94,15 @@ export const pinturasMateriales = {
 };
 
 let pedido: Promise<boolean> | null = null;
-/** Baja las pinturas una sola vez (en equipos modestos, a la mitad de tamaño). Falso si no se pudo: se prueba la próxima vez. */
-export function pedirPinturas(chicas = false): Promise<boolean> {
+/**
+ * Baja las pinturas una sola vez. Falso si no se pudo: se prueba la próxima vez. `lado` es lo que mide cada una: 512 en la
+ * computadora, 384 en un teléfono (en esa pantalla se ve igual y ocupa casi la mitad de la memoria) y 256 en uno modesto.
+ */
+export function pedirPinturas(lado: 256 | 384 | 512): Promise<boolean> {
   if (pedido) return pedido;
   if (typeof document === "undefined") return Promise.resolve(false);
   pedido = (async () => {
-    const lado = chicas ? 256 : 512;
+    const chicas = lado === 256, origen = chicas ? 256 : 512;
     const lienzo = document.createElement("canvas");
     lienzo.width = lienzo.height = lado;
     const pincel = lienzo.getContext("2d", { willReadFrequently: true });
@@ -108,16 +112,16 @@ export function pedirPinturas(chicas = false): Promise<boolean> {
     tira.src = chicas ? ARCHIVO_CHICO : ARCHIVO;
     await tira.decode();
     const datos = new Uint8Array(lado * lado * 4 * CAPAS.length).fill(128);
-    for (let i = 1; i < CAPAS.length && (i + 1) * lado <= tira.naturalHeight; i++) {
-      pincel.drawImage(tira, 0, i * lado, lado, lado, 0, 0, lado, lado);
+    for (let i = 1; i < CAPAS.length && (i + 1) * origen <= tira.naturalHeight; i++) {
+      pincel.drawImage(tira, 0, i * origen, origen, origen, 0, 0, lado, lado);
       datos.set(pincel.getImageData(0, 0, lado, lado).data, i * lado * lado * 4);
     }
-    const t = new THREE.DataArrayTexture(datos, lado, lado, CAPAS.length);
+    const t = compartido(new THREE.DataArrayTexture(datos, lado, lado, CAPAS.length));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = chicas ? 2 : 6;
+    t.anisotropy = chicas ? 2 : lado === 384 ? 4 : 6;
     t.needsUpdate = true;
     pinturasMateriales.uPinturas.value.dispose();
     pinturasMateriales.uPinturas.value = t;

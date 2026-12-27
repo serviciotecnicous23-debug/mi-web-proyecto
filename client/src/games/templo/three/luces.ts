@@ -10,6 +10,7 @@
  * del otro.
  */
 import * as THREE from "three";
+import { compartido } from "./dibujantes";
 
 export const MAX_FUEGOS = 12;
 
@@ -104,7 +105,7 @@ export function sombrasDeContacto(lista: { x: number; z: number; w: number; d: n
   const base = materialSombra();
   let mat = opacidad >= 1 ? base : sombrasMats.get(opacidad);
   if (!mat) {
-    mat = base.clone();
+    mat = compartido(base.clone());
     mat.opacity = opacidad;
     sombrasMats.set(opacidad, mat);
   }
@@ -142,11 +143,11 @@ function materialSombra(): THREE.MeshBasicMaterial {
         const a = (1 - s * s * (3 - 2 * s)) * 0.5;
         data.set([255, 255, 255, Math.round(a * 255)], (j * n + i) * 4);
       }
-    sombraTex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    sombraTex = compartido(new THREE.DataTexture(data, n, n, THREE.RGBAFormat));
     sombraTex.magFilter = THREE.LinearFilter;
     sombraTex.minFilter = THREE.LinearFilter;
     sombraTex.needsUpdate = true;
-    sombraMat = new THREE.MeshBasicMaterial({ map: sombraTex, color: "#000000", transparent: true, depthWrite: false, toneMapped: false });
+    sombraMat = compartido(new THREE.MeshBasicMaterial({ map: sombraTex, color: "#000000", transparent: true, depthWrite: false, toneMapped: false }));
   }
   return sombraMat;
 }
@@ -206,13 +207,14 @@ vec3 luzDeFuegos(vec3 p, vec3 n) {
 
 /**
  * La normal con que alumbra un fuego: la del relieve mezclada con la de la cara lisa. Una lámpara pegada a un muro le da
- * casi de costado, y con la normal del relieve sola el revoque se veía arrugado como papel.
+ * casi de costado, y con la normal del relieve sola el revoque se veía arrugado como papel. Las hojas y la hierba definen
+ * DOS_CARAS_IGUAL: por detrás reciben la misma luz que por delante.
  */
 const NORMAL_FUEGO = `vec3 nFuego = normal;
 #ifndef FLAT_SHADED
 {
   vec3 nLisa = normalize(vNormal);
-#ifdef DOUBLE_SIDED
+#if defined(DOUBLE_SIDED) && !defined(DOS_CARAS_IGUAL)
   nLisa *= faceDirection;
 #endif
   nFuego = normalize(mix(normal, nLisa, 0.65));

@@ -312,7 +312,7 @@ export function MiniMapa({ city }: { city: CiudadWorld | null }) {
       data-testid="ciudad-minimapa"
     >
       <canvas ref={ref} className="tpl-minimapa h-[92px] w-[92px] sm:h-[112px] sm:w-[112px]" />
-      {texto && <span className="max-w-[124px] truncate rounded-full bg-black/60 px-2 py-0.5 text-[11.5px] font-bold text-amber-200"><Ico e="🎯" /> {texto}</span>}
+      {texto && <span className="tpl-minimapa-meta max-w-[124px] truncate rounded-full bg-black/60 px-2 py-0.5 text-[11.5px] font-bold text-amber-200"><Ico e="🎯" /> {texto}</span>}
     </button>
   );
 }

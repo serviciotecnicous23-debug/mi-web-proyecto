@@ -13,6 +13,7 @@
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { GeoBuilder, disposeGroup, meshPair } from "../three/builder";
+import { cerrarDibujante, nuevoDibujante } from "../three/dibujantes";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, type Fuego } from "../three/luces";
 import { pisoConTono, tiles } from "../three/structures";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, genteDeClase, newRig, type CrowdHandle, type FigureLook, type NombreGente, type Pose, type Rig } from "../three/characters";
@@ -542,7 +543,7 @@ export class AulaEscena {
     this.maestroDef = op.maestro ?? op.aula.maestro;
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
     const dpr = window.devicePixelRatio || 1;
-    this.renderer = new THREE.WebGLRenderer({ antialias: dpr < 2, powerPreference: "high-performance", alpha: false });
+    this.renderer = nuevoDibujante({ antialias: dpr < 2, powerPreference: "high-performance", alpha: false });
     this.renderer.setPixelRatio(Math.min(dpr, coarse ? 1.6 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1490,8 +1491,7 @@ export class AulaEscena {
     this.sombras.dispose();
     this.alumno.dispose();
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     this.canvas.remove();
   }
 }

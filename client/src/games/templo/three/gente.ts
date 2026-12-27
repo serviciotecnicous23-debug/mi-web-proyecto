@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { LARGO_HUESOS, N_HUESOS } from "./esqueleto";
+import { compartido } from "./dibujantes";
 import { parejaDeNormales } from "./hueco";
 import { conFuegos } from "./luces";
 
@@ -51,7 +52,7 @@ function textura(url: string, color: boolean): Promise<THREE.Texture> {
         t.flipY = false;
         t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.anisotropy = color ? 4 : 1;
-        ok(t);
+        ok(compartido(t));
       },
       undefined,
       mal,
@@ -90,7 +91,7 @@ async function cargar(nombre: NombreGente): Promise<Modelo> {
   const lejano = m.capas.ind1 ? new THREE.BufferAttribute(new Uint16Array(capa("ind1")), 1) : ind;
   const [nc, nk, nh] = (m.partes as number[]).map((t) => t * 3);
   const malla = (indice: THREE.BufferAttribute, desde: number, cuantos: number) => {
-    const g = new THREE.BufferGeometry();
+    const g = compartido(new THREE.BufferGeometry());
     for (const [k, a] of Object.entries(at)) g.setAttribute(k, a);
     g.setIndex(indice);
     g.setDrawRange(desde, cuantos);

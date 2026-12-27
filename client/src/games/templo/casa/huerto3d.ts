@@ -19,6 +19,7 @@ import { Overlay, Ring } from "../three/overlay";
 import { C, GeoBuilder, avanzarMateriales, disposeGroup, matteMat, matteMatViento, mojadoMateriales, type Tf } from "../three/builder";
 import { Follaje, TINTE_MIES, type Racimo } from "../three/follaje";
 import { tronco } from "../three/structures";
+import { cerrarDibujante, compartido, nuevoDibujante } from "../three/dibujantes";
 import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Cielo, type Fuego } from "../three/luces";
 import { hierbaCon, type SueloVivo } from "../ciudad/suelo-vivo";
 import { ventanaMat } from "../ciudad/casas3d";
@@ -467,7 +468,7 @@ export class HuertoWorld {
     this.audio = opts.audio;
     this.audio.lugar("huerto");
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1790,8 +1791,7 @@ export class HuertoWorld {
     this.overlay.dispose();
     gameStore.setHuerto(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }
@@ -1800,10 +1800,10 @@ export class HuertoWorld {
 let _gotaGeo: THREE.SphereGeometry | null = null;
 let _gotaMat: THREE.MeshBasicMaterial | null = null;
 function gotaGeo() {
-  return (_gotaGeo ??= new THREE.SphereGeometry(0.025, 5, 4));
+  return (_gotaGeo ??= compartido(new THREE.SphereGeometry(0.025, 5, 4)));
 }
 function gotaMat() {
-  return (_gotaMat ??= new THREE.MeshBasicMaterial({ color: "#8fc8ea", transparent: true, opacity: 0.85 }));
+  return (_gotaMat ??= compartido(new THREE.MeshBasicMaterial({ color: "#8fc8ea", transparent: true, opacity: 0.85 })));
 }
 function b2Oliva(): THREE.Object3D {
   const b = new GeoBuilder();

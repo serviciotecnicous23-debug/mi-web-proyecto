@@ -4,7 +4,7 @@
  * con un botón por tarea y, mientras se hace una, qué hacer con el dedo y cuánto va. Las herramientas se mejoran con
  * gozo (1 Samuel 13:20) y la ayuda explica cómo se trabaja, con su verso.
  */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { DoorOpen, HelpCircle, Loader2, Wrench, X } from "lucide-react";
 import { GOZO_HUERTO, HERRAMIENTAS, HERRAMIENTAS_IDS, NOMBRE_FUENTE, VERSOS_HUERTO, type HerramientaId } from "@shared/huerto";
 import type { MercadoEstado } from "@shared/mercado";
@@ -35,7 +35,11 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
   const { huerto: h, toasts, modal } = useGame();
   const [ver, setVer] = useState<"herramientas" | "ayuda" | null>(null);
   const [comprando, setComprando] = useState<HerramientaId | null>(null);
-  const [tareasAbiertas, setTareasAbiertas] = useState(true);
+  const [tareasAbiertas, setTareasAbiertas] = useState<boolean | null>(null);
+  // en un teléfono bajito las tareas empiezan recogidas en su renglón, para que se vea el huerto
+  const medir = useCallback((caja: HTMLDivElement | null) => {
+    if (caja) setTareasAbiertas((v) => v ?? caja.clientHeight >= 560);
+  }, []);
   if (!h) return null;
   const m: MercadoEstado = mundo.estado;
   const lab = m.labranza;
@@ -59,7 +63,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
   };
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 text-white" data-testid="huerto-hud">
+    <div ref={medir} className="pointer-events-none absolute inset-0 z-10 text-white" data-testid="huerto-hud">
       {/* arriba: el huerto, lo que tienes y volver a la casa */}
       <div className="absolute inset-x-0 top-0 flex flex-col gap-1.5 bg-gradient-to-b from-black/60 via-black/25 to-transparent pb-5" style={{ ...lados, paddingTop: "calc(0.5rem + var(--tpl-st, 0px))" }}>
         <div className="flex items-start justify-between gap-2">
@@ -96,7 +100,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
         {/* las 3 tareas del huerto de hoy (mientras se trabaja se guardan, para ver al personaje) */}
         {lab && lab.misiones.length > 0 && !h.gesto && (
           <div className="pointer-events-auto max-w-md" data-testid="huerto-tareas">
-            <button type="button" onClick={() => setTareasAbiertas(!tareasAbiertas)} className={`text-[11px] font-black uppercase tracking-wider text-lime-200 ${sombra}`}>
+            <button type="button" onClick={() => setTareasAbiertas(!tareasAbiertas)} aria-expanded={!!tareasAbiertas} className={`rounded-full bg-black/40 px-2 py-1 text-[11px] font-black uppercase tracking-wider text-lime-200 ${sombra}`}>
               Tareas del huerto de hoy {lab.misiones.filter((x) => x.cumplida).length}/{lab.misiones.length} {tareasAbiertas ? "▾" : "▸"}
             </button>
             {tareasAbiertas && (

@@ -381,8 +381,9 @@ function rincones(e: EscenaHuerto, p: PlanoHuerto, o: VistaHuerto) {
     for (let k = 0; k < 4; k++) b.cyl(0.006, 0.011, 0.26, "#9a7449", { x: -0.105 + k * 0.07, y: 1.46, z: 0.02, rx: 0.15 }, 5);
   });
   mango(2.1, 1.2, -0.1, (b) => {
-    b.con("viga").box(0.36, 0.035, 0.035, "#8a6640", { y: 1.2 });
-    for (let k = 0; k < 6; k++) b.cyl(0.006, 0.009, 0.09, "#7a5a3a", { x: -0.15 + k * 0.06, y: 1.2, z: 0.055, rx: Math.PI / 2 }, 4);
+    // apoyado con los dientes en el suelo
+    b.con("viga").box(0.36, 0.035, 0.035, "#8a6640", { y: 0.07 });
+    for (let k = 0; k < 6; k++) b.cyl(0.009, 0.006, 0.09, "#7a5a3a", { x: -0.15 + k * 0.06, y: 0.04, z: 0.02, rx: -0.3 }, 4);
   });
   // (con pocos surcos el huerto es corto: cada cosa va si hay lugar)
   const mediano = p.zSur > 2.6, grande = p.zSur > 3.9;

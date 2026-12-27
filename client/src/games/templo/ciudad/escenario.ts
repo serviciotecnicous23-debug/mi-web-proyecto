@@ -1182,6 +1182,6 @@ export function liberar(obj: THREE.Object3D) {
     const mesh = o as THREE.Mesh;
     if (mesh.geometry && !mesh.userData.guardada) mesh.geometry.dispose();
     const mat = mesh.material as THREE.Material | undefined;
-    if (mat && !Array.isArray(mat) && mat !== matteMat() && mat !== shinyMat() && mat !== ventanaMat()) mat.dispose();
+    if (mat && !Array.isArray(mat) && !mat.userData.compartido) mat.dispose();
   });
 }

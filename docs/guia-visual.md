@@ -70,6 +70,12 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - **El metal** refleja el cielo arriba y el piso tibio abajo, con una franja clara en el horizonte, y casi no tiene color
   propio. **El agua** es verde azulada de día y oscura de noche, con ondas en varias direcciones.
 - Lo que alumbra (lámparas, fogón, brasero, horno) lleva su llama, su resplandor y una luz cálida en lo que la rodea.
+- **Lo que comparten varios mundos se marca** con `compartido(...)` (`three/dibujantes.ts`), y cada mundo abre y cierra su
+  dibujante con `nuevoDibujante` y `cerrarDibujante`, nunca con `new THREE.WebGLRenderer` ni `dispose` a mano: un material
+  compartido se acuerda de cada dibujante que lo usó y, sin esto, cada visita a una casa dejaba guardada toda su memoria.
+  `liberar` no toca lo compartido. En el teléfono las pinturas van a 384 px y en la computadora a 512.
+- **Los botones se acomodan según la caja del juego**, no según la pantalla (`@container hud`, en `templo.css`): dentro de la
+  página el juego es más bajo que a pantalla completa. Se revisa en 390×664, 375×812 y acostado.
 
 ## 6. Los personajes
 - **Son las pinturas mismas** (desde el 26-dic-2026): cada persona es una malla sacada de su pintura, con la pintura encima

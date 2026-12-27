@@ -100,9 +100,9 @@ void main() {
   // gota: angosta arriba (y = -1) y redonda abajo
   float ancho = mix(0.25, 0.75, clamp((p.y + 1.0) * 0.5, 0.0, 1.0));
   float d = length(vec2(p.x / ancho, (p.y - 0.15) * 0.9));
-  float a = smoothstep(1.0, 0.25, d);
-  vec3 c = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.86, 0.45), smoothstep(0.9, 0.2, d));
-  c = mix(c, vec3(1.0, 0.98, 0.85), smoothstep(0.35, 0.0, d));
+  float a = 1.0 - smoothstep(0.25, 1.0, d);
+  vec3 c = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.86, 0.45), 1.0 - smoothstep(0.2, 0.9, d));
+  c = mix(c, vec3(1.0, 0.98, 0.85), 1.0 - smoothstep(0.0, 0.35, d));
   gl_FragColor = vec4(c * 1.4, a * uNivel);
 }`;
 

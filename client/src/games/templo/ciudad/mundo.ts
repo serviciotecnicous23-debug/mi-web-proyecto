@@ -6,8 +6,10 @@
  * letreros y sonido). El servidor no simula nada: solo da la casa y el resumen del barrio.
  * Todos viven el mismo día y la misma hora (el reloj común) y las mismas fiestas.
  */
-import { avanzarMateriales, mojadoMateriales } from "../three/builder";
+import { avanzarMateriales, mojadoMateriales, matteMat, matteMatTela, shinyMat } from "../three/builder";
+import { cerrarDibujante, nuevoDibujante, soltarCopias } from "../three/dibujantes";
 import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Fuego } from "../three/luces";
+import { pinturasMateriales } from "../three/pinturas";
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
@@ -332,6 +334,10 @@ export class CiudadWorld {
   private entrando = false;
   private shadowKey = "";
   private shadowDirty = true;
+  /** Duerme mientras se está en una casa (`dormir`). */
+  private dormida = false;
+  /** Quita lo que se puso para armar los programas en el primer cuadro (`prepararHueco`). */
+  private preparado: (() => void) | null = null;
   private camTarget = new THREE.Vector3();
   private camCerca = new CamaraCerca();
   private camDist = 21;
@@ -353,7 +359,7 @@ export class CiudadWorld {
     this.opts = opts;
     this.audio = opts.audio;
     const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    this.renderer = new THREE.WebGLRenderer({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
+    this.renderer = nuevoDibujante({ antialias: !coarse || (window.devicePixelRatio || 1) < 2, powerPreference: "high-performance" });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
     this.minRatio = Math.min(this.maxRatio, (window.devicePixelRatio || 1) >= 2 ? 1.3 : 1);
     this.ratio = this.maxRatio;
@@ -465,6 +471,7 @@ export class CiudadWorld {
     this.hoyDia = this.fecha.numero;
     this.syncFiesta();
 
+    this.prepararHueco();
     this.entrada = new Entrada(container, canvas, this.overlay, { ocupado: () => gameStore.busy, alPrimerToque: () => this.audio.ensure() });
     this.marca = new Ring(0.55, "#ffffff", false);
     this.marca.mesh.visible = false;
@@ -1515,6 +1522,29 @@ export class CiudadWorld {
     }
   };
 
+  /**
+   * Los materiales con hueco (three/hueco.ts) se arman en el primer cuadro, con la pantalla de entrada puesta: si no, la primera
+   * vez que una casa tapa a quien juega la imagen se queda quieta mientras la tarjeta los prepara.
+   */
+  private prepararHueco() {
+    // un triángulo sin tamaño: se dibuja, pero no se ve
+    const forma = new THREE.BufferGeometry();
+    for (const k of ["position", "normal", "color"]) forma.setAttribute(k, new THREE.BufferAttribute(new Float32Array(9), 3));
+    const grupo = new THREE.Group();
+    for (const m of [matteMat(), shinyMat(), matteMatTela()]) {
+      const malla = new THREE.Mesh(forma, conHueco(m));
+      malla.frustumCulled = false;
+      malla.receiveShadow = true;
+      grupo.add(malla);
+    }
+    this.scene.add(grupo);
+    this.preparado = () => {
+      grupo.removeFromParent();
+      forma.dispose();
+      this.preparado = null;
+    };
+  }
+
   /** Dibuja un cuadro, con el hueco alrededor de quien juega para que nada lo tape (three/hueco.ts). */
   private dibujar() {
     const yo = this.player.rig;
@@ -1524,6 +1554,7 @@ export class CiudadWorld {
     mojadoMateriales.uCieloMojado.value.copy(this.vis.skyUniforms.horizon.value).multiplyScalar(0.95);
     ponerFuegos([...this.antorchas.fuegos, ...this.braseros], this.camTarget, this.maxFuegos);
     (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    this.preparado?.();
     apagarFuegos();
     mojadoMateriales.uMojado.value = 0;
     quitarHueco();
@@ -1564,6 +1595,8 @@ export class CiudadWorld {
   }
 
   private resize() {
+    // dormida no se dibuja: toma el tamaño al despertar
+    if (this.dormida) return;
     const r = this.container.getBoundingClientRect();
     this.w = Math.max(1, Math.round(r.width));
     this.h = Math.max(1, Math.round(r.height));
@@ -2131,16 +2164,23 @@ export class CiudadWorld {
     if (on) {
       if (!this.running) return;
       this.running = false;
+      this.dormida = true;
       cancelAnimationFrame(this.raf);
       this.entrada.soltar();
       this.ruta = [];
       canvas.style.display = "none";
       this.overlay.layer.style.display = "none";
+      // lo que ocupa la imagen y su copia de las pinturas quedan para la casa; al despertar se arman otra vez
+      this.renderer.setSize(1, 1, false);
+      this.vista?.setSize(1, 1);
+      soltarCopias(this.renderer, [pinturasMateriales.uPinturas.value]);
     } else {
       if (this.running) return;
+      this.dormida = false;
       canvas.style.display = "block";
       this.overlay.layer.style.display = "";
       this.running = true;
+      this.resize();
       this.last = performance.now();
       this.shadowDirty = true;
       this.ultimoEnvio.t = 0;
@@ -2480,7 +2520,7 @@ export class CiudadWorld {
     for (const sg of [-1, 1])
       for (let i = 0; i < 5; i++) {
         const z = sg * (4.9 + i * 1.25);
-        this.npc("anciano", [73.68, z], { yaw: -Math.PI / 2, sit: 0.28 });
+        this.npc("anciano", [73.68, z], { yaw: -Math.PI / 2, sit: 0.34 });
       }
     // niños que juegan en la plaza (Zacarías 8:5)
     for (const [x, z] of [[53.5, 1.4], [54.6, 5.2], [58.4, 4.6]] as V2[]) this.npc("nino", [x, z], {});
@@ -2490,7 +2530,7 @@ export class CiudadWorld {
     for (const a of ASIENTOS_PATIO) this.npc("jugador", [a.x, a.z], { yaw: a.yaw, sit: BANQUITO });
     // guardias a la puerta del palacio y alumnos en los bancos de la escuela
     for (const x of [15.4, 18.6]) this.npc("guardia", [x, 19.4], { yaw: Math.PI });
-    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: 0.28 });
+    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: 0.37 });
     // un levita a la puerta de la cámara de los sacerdotes (1 Crónicas 9:26-27)
     this.npc("levita", [P.CAMARA[2] + 1.45, P.CAMARA[1] + 0.9], { yaw: Math.PI / 2 });
     // un sabio recibe a la entrada de la casa de la sabiduría (a un lado de la grada)
@@ -3175,8 +3215,7 @@ export class CiudadWorld {
     this.overlay.dispose();
     gameStore.setCiudad(null);
     this.vista?.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    cerrarDibujante(this.renderer);
     canvas.remove();
   }
 }
