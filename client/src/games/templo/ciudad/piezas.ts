@@ -188,12 +188,12 @@ export function cesta(m: GeoBuilder, t: Tf, carga: Carga = "nada", o: { alto?: n
     b.con("cesta").lathe([[0.18, h - 0.004], [0, h * 0.5]], tono(color, 0.6), {}, n);
     b.con("paja").torus(0.184, 0.015, tono(color, 1.08), { y: h, rx: Math.PI / 2 }, o.fina ? 5 : 3, n);
     if (o.asa) b.con("paja").add(new THREE.TorusGeometry(0.182, 0.013, 3, o.fina ? 9 : 6, Math.PI), color, { y: h });
-    cargar(b, carga, h - 0.028, 0.15, az);
+    cargar(b, carga, h - 0.028, 0.15, az, o.fina);
   }, { clave: `cesta:${carga}:${h}:${o.asa ? 1 : 0}:${o.fina ? 1 : 0}`, tinte: 0.93 + suerte * 0.14 });
 }
 
 /** Lo que se amontona en una cesta, en un cuenco o en un puesto: a la altura `y` y dentro del radio `r`. */
-export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: () => number) {
+export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: () => number, fina = false) {
   if (carga === "nada") return;
   if (carga === "grano") {
     b.con("tierra").lathe([[r * 1.04, -0.02], [r * 0.8, 0.02], [r * 0.4, 0.055], [0, 0.066]], "#dcb868", { y }, lados(11));
@@ -210,7 +210,14 @@ export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: ()
   for (let k = 0; k < f.n; k++) {
     // un montón: abajo una capa, y encima cada vez menos
     const q = Math.sqrt((k + 0.5) / f.n), a = k * 2.39996, d = r * 0.92 * q, s = f.r * (0.9 + az() * 0.2);
-    bolitas(b, [[Math.cos(a) * d, y + (1 - q * q) * 0.055 + 0.008, Math.sin(a) * d]], s * 1.1, tono(f.color[k % f.color.length], 0.9 + az() * 0.2));
+    const [x, alto, z] = [Math.cos(a) * d, y + (1 - q * q) * 0.055 + 0.008, Math.sin(a) * d], color = tono(f.color[k % f.color.length], 0.9 + az() * 0.2);
+    if (!fina) {
+      bolitas(b, [[x, alto, z]], s * 1.1, color);
+      continue;
+    }
+    // de cerca: redonda y, la granada, con su coronita
+    b.con("liso").sphere(s, color, { x, y: alto, z, sy: carga === "aceitunas" ? 0.85 : 0.96 }, s > 0.04 ? 12 : 8, s > 0.04 ? 9 : 6);
+    if (carga === "granadas") b.cone(s * 0.3, s * 0.42, tono("#8a3a24", 1), { x: x + az() * 0.012, y: alto + s * 1.05, z, rx: Math.PI + (az() - 0.5) * 0.6 }, 6);
   }
 }
 

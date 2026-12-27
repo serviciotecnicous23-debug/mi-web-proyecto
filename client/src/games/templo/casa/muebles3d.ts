@@ -5,11 +5,11 @@
  * en lo alto de su pie.
  */
 import * as THREE from "three";
-import { C, GeoBuilder, meshPair, shinyMat, type Tf } from "../three/builder";
+import { C, GeoBuilder, matrixOf, meshPair, shinyMat, type Tf } from "../three/builder";
 import { compartido } from "../three/dibujantes";
 import type { Capa } from "../three/pinturas";
 import { CELDA, pieza } from "@shared/casa-interior";
-import { almohadon, bloque, brocal, candil, cargar, cesta, columna, llama, maceta, piedraSuelta, poner, saco, tapete, tapeteColgado, vasija } from "../ciudad/piezas";
+import { almohadon, bloque, brocal, cargar, cesta, columna, maceta, piedraSuelta, poner, saco, tapete, tapeteColgado, vasija } from "../ciudad/piezas";
 
 const CEDRO = "#a06f42";
 const CEDRO_OSC = "#704829";
@@ -39,7 +39,7 @@ const tono = (c: Color, k: number) => new THREE.Color(c).multiplyScalar(k);
 const ESQUINAS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 
 /** Lo encendido (la llama, las brasas): se ve igual de vivo a cualquier hora. */
-const vivoMat = compartido(new THREE.MeshBasicMaterial({ vertexColors: true }));
+export const vivoMat = compartido(new THREE.MeshBasicMaterial({ vertexColors: true }));
 
 /** Una pata torneada de cedro, de pie en (x, z). */
 function pata(g: GeoBuilder, x: number, z: number, alto: number, r = 0.028, color: Color = CEDRO_OSC) {
@@ -70,6 +70,25 @@ const pan = (g: GeoBuilder, x: number, y: number, z: number, r: number) => {
   g.con("revoque").sphere(r, "#c98f4e", { x, y: y + r * 0.3, z, sy: 0.42 }, 12, 7);
   g.sphere(r * 0.62, "#dba864", { x, y: y + r * 0.46, z, sy: 0.4 }, 10, 5);
 };
+
+/** La llama de una lamparita, de cerca: la gota encendida y su corazón claro. En `v`, lo que siempre brilla. */
+export function llamita(v: GeoBuilder, x: number, y: number, z: number, s = 1) {
+  v.lathe([[0, 0], [0.012 * s, 0.006 * s], [0.018 * s, 0.022 * s], [0.013 * s, 0.045 * s], [0.005 * s, 0.068 * s], [0, 0.082 * s]], "#ffad3d", { x, y, z }, 9);
+  v.lathe([[0, 0.002 * s], [0.0135 * s, 0.01 * s], [0.0195 * s, 0.02 * s], [0.0135 * s, 0.034 * s], [0, 0.036 * s]], "#fff0bd", { x, y, z }, 9);
+}
+
+/** El candil de barro, de cerca: la panza con su borde, el hoyo del aceite, el pico tiznado y el asa. La llama queda sobre el 0. */
+export function candilFino(g: GeoBuilder, v: GeoBuilder, t: Tf, color: Color = "#b8704a") {
+  poner(g, t, (b) => {
+    const x = -0.125;
+    b.con("barro").lathe([[0, 0], [0.042, 0], [0.05, 0.006], [0.078, 0.022], [0.082, 0.03], [0.072, 0.042], [0.05, 0.047], [0.034, 0.044], [0.03, 0.036], [0, 0.034]], color, { x }, 22);
+    b.sphere(0.036, color, { x: x + 0.08, y: 0.03, sx: 1.5, sy: 0.55, sz: 0.85 }, 12, 7);
+    b.con("liso").sphere(0.014, "#2b1a10", { x: x + 0.118, y: 0.042, sy: 0.4 }, 8, 5);
+    b.con("barro").torus(0.026, 0.0075, color, { x: x - 0.088, y: 0.034 }, 6, 14);
+  }, { cantos: 0, clave: `candil-fino:${new THREE.Color(color).getHexString()}` });
+  const p = new THREE.Vector3(0, 0.043, 0).applyMatrix4(matrixOf(t));
+  llamita(v, p.x, p.y, p.z, t.sx ?? 1);
+}
 
 /** Un rollo atado con su cinta, acostado a lo largo de z. */
 function rollo(g: GeoBuilder, t: Tf, o: { largo?: number; r?: number; cinta?: string } = {}) {
@@ -128,7 +147,7 @@ function leon(m: GeoBuilder, t: Tf, color: Color) {
       b.sphere(0.04, color, { x: s * 0.055, y: 0.022, z: 0.12, sy: 0.6, sz: 1.3 }, 7, 5);
       b.sphere(0.07, color, { x: s * 0.09, y: 0.07, z: -0.04, sx: 0.7, sz: 1.3 }, 8, 6);
     }
-    b.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.05, 0.05, -0.19), new THREE.Vector3(0.2, 0.03, -0.16), new THREE.Vector3(0.17, 0.05, 0.02)), 8, 0.014, 5), color);
+    b.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.05, 0.05, -0.19), new THREE.Vector3(0.15, 0.03, -0.19), new THREE.Vector3(0.115, 0.04, 0.0)), 8, 0.014, 5), color);
   }, { cantos: 0, clave: "leon" });
 }
 
@@ -142,7 +161,8 @@ function dorar(g: THREE.Group): THREE.Group {
   const tmp = new THREE.Color();
   g.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (mesh.userData.vivo) return;
+    // lo encendido y las hojas quedan como son
+    if (mesh.userData.vivo || mesh.name === "hojas") return;
     const col = mesh.geometry?.getAttribute("color") as THREE.BufferAttribute | undefined;
     if (!col) return;
     for (let i = 0; i < col.count; i++) {
@@ -208,7 +228,7 @@ export function construirMueble(id: string): THREE.Group | null {
       vasija(g, "jarra", { x: 0.32, y: 0.415, z: -0.07, sx: 0.72, sy: 0.72, sz: 0.72 }, { fina: true, franja: "#e9d2a4", color: BARRO_CLARO });
       poner(g, { x: 0.1, y: 0.423, z: 0.05 }, (b) => {
         b.con("barro").lathe([[0, 0], [0.04, 0], [0.075, 0.03], [0.082, 0.042], [0.072, 0.04], [0, 0.018]], BARRO, {}, 16);
-        cargar(b, "aceitunas", 0.03, 0.055, () => 0.5);
+        cargar(b, "aceitunas", 0.03, 0.055, () => 0.5, true);
       }, { cantos: 0 });
       for (const [x, z] of [[0.36, 0.13], [-0.37, -0.1]] as const) g.con("barro").lathe([[0, 0], [0.024, 0], [0.034, 0.05], [0.029, 0.05], [0, 0.012]], BARRO, { x, y: 0.415, z }, 12);
       break;
@@ -302,7 +322,7 @@ export function construirMueble(id: string): THREE.Group | null {
         const a = k * 2.094 + 0.5;
         pata(g, Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.28, 0.018);
       }
-      candil(g, vivo, { y: 0.316, sx: 1.15, sy: 1.15, sz: 1.15 });
+      candilFino(g, vivo, { x: 0.06, y: 0.316 });
       break;
     }
     case "candelero": {
@@ -315,14 +335,14 @@ export function construirMueble(id: string): THREE.Group | null {
         }, { cantos: 0 });
       }
       brillo.lathe([[0.022, 0.1], [0.042, 0.13], [0.03, 0.17], [0.018, 0.22], [0.017, 0.44], [0.034, 0.47], [0.034, 0.5], [0.017, 0.53], [0.016, 0.78], [0.032, 0.81], [0.032, 0.84], [0.016, 0.87], [0.016, 1.03], [0.03, 1.07], [0.085, 1.105], [0.09, 1.118], [0, 1.11]], C.bronce, {}, 16);
-      candil(g, vivo, { y: 1.114, sx: 1.05, sy: 1.05, sz: 1.05 });
+      candilFino(g, vivo, { x: 0.06, y: 1.114 });
       break;
     }
     case "molino": {
       // las dos muelas de basalto sobre su cuero, el mango, la harina que cae y el saco del grano
-      g.con("lana").cyl(0.28, 0.28, 0.012, "#c4b08a", { y: 0.006 }, 22);
-      g.con("campo").lathe([[0, 0.012], [0.235, 0.012], [0.25, 0.04], [0.245, 0.1], [0, 0.112]], "#8c857c", { x: -0.03, z: -0.03 }, 20);
-      g.lathe([[0, 0.112], [0.205, 0.112], [0.215, 0.14], [0.2, 0.19], [0.07, 0.205], [0.05, 0.18], [0, 0.18]], "#a19a90", { x: -0.03, z: -0.03 }, 20);
+      g.con("lana").cyl(0.29, 0.29, 0.012, "#b7a17a", { y: 0.006 }, 28);
+      g.con("sillar").lathe([[0, 0.012], [0.235, 0.012], [0.25, 0.04], [0.245, 0.1], [0, 0.112]], "#7f7a74", { x: -0.03, z: -0.03 }, 28);
+      g.lathe([[0, 0.112], [0.205, 0.112], [0.215, 0.14], [0.2, 0.19], [0.07, 0.205], [0.05, 0.18], [0, 0.18]], "#97918a", { x: -0.03, z: -0.03 }, 28);
       g.con("cedro").cyl(0.016, 0.02, 0.17, CEDRO_OSC, { x: 0.11, y: 0.265, z: 0.02 }, 8);
       g.con("revoque").torus(0.243, 0.02, "#e9dfc8", { x: -0.03, y: 0.022, z: -0.03, rx: Math.PI / 2, sz: 0.6 }, 5, 22);
       saco(g, { x: 0.2, z: 0.19, sx: 0.5, sy: 0.52, sz: 0.5 }, { abierto: true });
@@ -396,7 +416,7 @@ export function construirMueble(id: string): THREE.Group | null {
         g.con("cedro").torus(0.056, 0.011, CEDRO_OSC, { x, y, z: 0.212 }, 5, 18);
         g.cyl(0.008, 0.008, 0.075, CEDRO_OSC, { x, y: y - 0.075, z: 0.24, rx: Math.PI / 2 }, 6);
       }
-      for (const [x, y, z, ry] of [[0.08, 0.79, 0, 0.5], [0, 0.215, 0.27, -1.1]] as const)
+      for (const [x, y, z, ry] of [[0.08, 0.79, 0, 0.5], [0, 0.215, 0.222, -1.1]] as const)
         poner(g, { x, y, z, ry }, (b) => {
           b.con("liso").sphere(0.052, "#e9e5dc", { y: 0.012, sx: 1.45, sy: 0.95 }, 11, 8);
           b.sphere(0.03, "#dfdad0", { x: 0.062, y: 0.062 }, 9, 7);
@@ -570,7 +590,7 @@ export function construirMueble(id: string): THREE.Group | null {
       for (const s of [-1, 1]) {
         brillo.box(0.07, 0.05, 0.44, C.oroOsc, { x: s * 0.33, y: 0.82, z: -0.16 });
         brillo.lathe([[0.024, 0], [0.034, 0.06], [0.02, 0.13], [0.03, 0.24]], C.oro, { x: s * 0.33, y: 0.56, z: 0.03 }, 10);
-        leon(brillo, { x: s * 0.52, y: 0.36, z: 0.02, sx: 1.05, sy: 1.05, sz: 1.05 }, C.oro);
+        leon(brillo, { x: s * 0.46, y: 0.36, z: 0.04, sx: s * 0.98, sy: 0.98, sz: 0.98 }, C.oro);
       }
       break;
     }
@@ -670,9 +690,9 @@ export function construirMueble(id: string): THREE.Group | null {
     case "pila": {
       // la fuente de bronce con su basa, llena de agua (Éxodo 30:18)
       brillo.lathe([[0, 0], [0.17, 0], [0.175, 0.03], [0.13, 0.06], [0.06, 0.11], [0.048, 0.2], [0.07, 0.24], [0.048, 0.28], [0.055, 0.4], [0.1, 0.45]], C.bronceOsc, {}, 22);
-      brillo.lathe([[0.06, 0.44], [0.2, 0.475], [0.285, 0.56], [0.3, 0.64], [0.33, 0.69], [0.32, 0.705], [0.285, 0.67], [0.27, 0.6], [0, 0.52]], C.bronce, {}, 28);
+      brillo.lathe([[0.06, 0.44], [0.2, 0.475], [0.285, 0.56], [0.29, 0.64], [0.306, 0.69], [0.298, 0.704], [0.272, 0.67], [0.26, 0.6], [0, 0.52]], C.bronce, {}, 28);
       for (let k = 0; k < 14; k++) brillo.sphere(0.03, C.bronceOsc, { x: Math.cos(k * 0.4488) * 0.262, y: 0.545, z: Math.sin(k * 0.4488) * 0.262, sy: 1.5, sx: 0.5, sz: 0.5 }, 7, 5);
-      g.con("liso").cyl(0.284, 0.284, 0.01, "#4f7d80", { y: 0.655 }, 28);
+      g.con("liso").cyl(0.27, 0.27, 0.01, "#4a6f73", { y: 0.655 }, 28);
       break;
     }
     case "pozo-patio": {
