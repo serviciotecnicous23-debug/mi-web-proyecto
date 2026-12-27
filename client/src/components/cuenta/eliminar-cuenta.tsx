@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
@@ -27,6 +27,9 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  // el botón que abre la ventana: no es un botón de Radix, así que al cerrarla (sobre todo con el botón atrás) el foco caía al
+  // principio de la página; vuelve a él si sigue ahí
+  const boton = useRef<HTMLButtonElement>(null);
   // toda forma de cerrar la ventana (Cancelar, la X, Escape, tocar fuera o el botón atrás) borra lo escrito
   const cerrar = () => {
     setAbierto(false);
@@ -90,7 +93,7 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
           </p>
         ) : (
           <div>
-            <button type="button" className="ps-suave h-11!" data-tono="mal" onClick={() => setAbierto(true)} data-testid="button-eliminar-cuenta">
+            <button ref={boton} type="button" className="ps-suave h-11!" data-tono="mal" onClick={() => setAbierto(true)} data-testid="button-eliminar-cuenta">
               <Trash2 aria-hidden="true" />
               Eliminar mi cuenta
             </button>
@@ -101,7 +104,13 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
       {/* solo mientras está abierta: suma una entrada al historial y el botón atrás cierra la ventana en vez de salir */}
       {abierto && <CerrarConAtras alCerrar={cerrar} />}
       <Dialog open={abierto} onOpenChange={(v) => (v ? setAbierto(true) : cerrar())}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            if (!boton.current?.isConnected) return;
+            e.preventDefault();
+            boton.current.focus({ preventScroll: true });
+          }}
+        >
           <DialogHeader>
             <DialogTitle>¿Eliminar tu cuenta para siempre?</DialogTitle>
           </DialogHeader>

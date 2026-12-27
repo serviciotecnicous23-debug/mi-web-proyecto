@@ -76,3 +76,9 @@ test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el
   assert.doesNotMatch(aviso, /title: "Error"/);
   assert.match(aviso, /else if \(res\.status === 429\) \{\n(?:[^\n]*\n){1,3}?\s*setEnviado\(true\);\n\s*\} else \{/);
 });
+
+test("la ventana de eliminar la cuenta devuelve el foco a su botón al cerrarse (también con el botón atrás)", () => {
+  const eliminar = leer("client/src/components/cuenta/eliminar-cuenta.tsx");
+  assert.match(eliminar, /<button ref=\{boton\} [^\n]*data-testid="button-eliminar-cuenta"/);
+  assert.match(eliminar, /onCloseAutoFocus=\{\(e\) => \{\n\s*if \(!boton\.current\?\.isConnected\) return;\n\s*e\.preventDefault\(\);\n\s*boton\.current\.focus\(\{ preventScroll: true \}\);/);
+});
