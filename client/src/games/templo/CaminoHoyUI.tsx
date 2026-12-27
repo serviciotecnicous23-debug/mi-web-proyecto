@@ -106,7 +106,7 @@ export function SiguientePaso() {
     <div className="pointer-events-auto flex max-w-[min(100%,26rem)] items-center gap-1.5 self-start rounded-2xl bg-black/55 tpl-vidrio py-1 pl-2 pr-1 text-[11px] font-semibold text-white shadow-lg" data-testid="siguiente-paso">
       <span className="shrink-0 text-base leading-none"><Ico e={p.icono ?? ""} /></span>
       <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => gameStore.push({ kind: "misiones" })} title="El camino de hoy">
-        <span className="block text-[10px] font-black uppercase tracking-wider text-amber-300">
+        <span className="block truncate text-[10px] font-black uppercase text-amber-300 sm:tracking-wider">
           Siguiente paso · {camino.hechos} de {camino.pasos.length}
         </span>
         <span className="line-clamp-2">{p.texto}</span>

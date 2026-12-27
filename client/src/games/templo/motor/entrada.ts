@@ -24,7 +24,7 @@ const MUERTA = 8;
 const TOQUE_MS = 260;
 const TOQUE_PX = 12;
 const MANDO_MUERTA = 0.18;
-export const ZOOM_MIN = 0.7;
+export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 1.4;
 
 function leerNumero(clave: string, def: number) {

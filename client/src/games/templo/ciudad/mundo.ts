@@ -9,7 +9,7 @@
 import { avanzarMateriales } from "../three/builder";
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
-import { BlobShadows, Crowd, Figure, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
+import { BlobShadows, Crowd, Figure, alistarGente, genteDe, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
 import { ItemRenderer } from "../three/items";
 import { Fx } from "../three/fx";
 import { NavGrid, collide } from "../three/nav";
@@ -46,7 +46,7 @@ import { GOZO, PUESTOS_MERCADO, coloresDeIds, type MercadoEstado } from "@shared
 import type { ReunionesEstado } from "@shared/reuniones";
 import { ACTIVIDADES_CIUDAD, ACTIVIDAD_CIUDAD_TEXTO, GESTO_CADA_MS, GESTO_DURA_MS, gestoDe } from "@shared/ciudad";
 import { Entrada, vibrar } from "../motor/entrada";
-import { haciaElPiso } from "../motor/camara";
+import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
 import * as P from "./plano";
 import { Antorchas, lugaresAntorchas } from "./antorchas";
 import { Palomas } from "./palomas";
@@ -58,7 +58,7 @@ import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
 import { ArcaJoas } from "./arca3d";
 import { EscenaJuegos, construirPatio } from "./patio3d";
-import { ASIENTOS_PATIO, MesasPatio } from "./mesas3d";
+import { ASIENTOS_PATIO, BANQUITO, MesasPatio } from "./mesas3d";
 import { juegosRed } from "../juegos-red";
 import { JUEGOS } from "@shared/juegos-grupo";
 import { arcoDeTemporada, type CapituloId, type CapitulosVista, type MomentoFiesta } from "@shared/capitulos";
@@ -71,6 +71,15 @@ const HOURS: [number, number, string][] = [
 ];
 const PLAYER_R = 0.3;
 const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
+/** La vestidura con la que se ve a alguien en la ciudad: la de su camino o la de su escalón. */
+function vestiduraDe(e: EscalonId | undefined, camino?: Camino): FigureLook {
+  if (camino === "profecia") return "profeta";
+  if (camino === "realeza") return "oficial";
+  return RANK_LOOK[Math.max(1, Math.min(4, escalonRank(e ?? "sacerdote")))];
+}
+/** Los que se ven apenas se llega a la ciudad: quien juega, con su ropa, y los vecinos de la plaza (la carga, antes de abrirla). */
+export const alistarCiudad = ({ yo }: CiudadEstado): Promise<void> =>
+  alistarGente([...genteDe(vestiduraDe(yo.escalon, yo.camino), yo.ropa), "levita", "hombre1", "hombre2", "mujer1", "anciano"]);
 
 const dist = (ax: number, az: number, bx: number, bz: number) => Math.hypot(ax - bx, az - bz);
 function turn(a: number, b: number, k: number) {
@@ -324,6 +333,7 @@ export class CiudadWorld {
   private shadowKey = "";
   private shadowDirty = true;
   private camTarget = new THREE.Vector3();
+  private camCerca = new CamaraCerca();
   private camDist = 21;
   private camTh = 0.36;
   private camPh = 0.98;
@@ -426,7 +436,7 @@ export class CiudadWorld {
     this.dibujarAreas();
 
     // el aprendiz con su vestidura según su escalón
-    const look = this.lookDe(estado.yo.escalon, estado.yo.camino);
+    const look = vestiduraDe(estado.yo.escalon, estado.yo.camino);
     const pf = new Figure(look);
     pf.setRopa(estado.yo.ropa);
     const casa = P.parcelaDe(estado.barrio.n, estado.yo.parcela);
@@ -627,19 +637,13 @@ export class CiudadWorld {
     if (!vec) return;
     vec.etiqueta.textContent = v.nombre;
     if (!antes || antes.escalon !== v.escalon || antes.camino !== v.camino) {
-      const look = this.lookDe(v.escalon, v.camino);
+      const look = vestiduraDe(v.escalon, v.camino);
       if (look !== vec.look) {
         vec.fig.setLook(look);
         vec.look = look;
       }
     }
     vec.fig.setRopa(v.ropa);
-  }
-
-  private lookDe(e: EscalonId | undefined, camino?: Camino): FigureLook {
-    if (camino === "profecia") return "profeta";
-    if (camino === "realeza") return "oficial";
-    return RANK_LOOK[Math.max(1, Math.min(4, escalonRank(e ?? "sacerdote")))];
   }
 
   private alVecinos(l: [number, number, number, number, number, number?][]) {
@@ -661,7 +665,7 @@ export class CiudadWorld {
 
   private crearVecino(id: number, x: number, z: number, ry: number): Vecino {
     const info = this.infos.get(id);
-    const look = this.lookDe(info?.escalon, info?.camino);
+    const look = vestiduraDe(info?.escalon, info?.camino);
     const fig = new Figure(look);
     fig.setRopa(info?.ropa);
     this.scene.add(fig.root);
@@ -918,7 +922,7 @@ export class CiudadWorld {
   private letrerosDeVecinos(now: number) {
     const r = this.player.rig;
     for (const v of this.vecinos.values()) {
-      const cabeza = new THREE.Vector3(v.rig.x, v.rig.y + 1.95, v.rig.z);
+      const cabeza = new THREE.Vector3(v.rig.x, v.rig.y + SOBRE_LA_CABEZA, v.rig.z);
       const info = this.infos.get(v.id);
       const marca = info ? this.marcasMentor.get(info.u) : undefined;
       const cerca = dist(r.x, r.z, v.rig.x, v.rig.z) < (marca ? 40 : 16);
@@ -933,7 +937,7 @@ export class CiudadWorld {
         this.overlay.place(v.etiqueta, cabeza);
       } else v.etiqueta.style.display = "none";
       if (v.burbuja) {
-        if (now < v.burbujaHasta) this.overlay.place(v.burbuja, cabeza.clone().add(new THREE.Vector3(0, 0.62, 0)));
+        if (now < v.burbujaHasta) this.overlay.place(v.burbuja, cabeza.clone().add(new THREE.Vector3(0, 0.42, 0)));
         else {
           this.overlay.remove(v.burbuja);
           v.burbuja = null;
@@ -941,7 +945,7 @@ export class CiudadWorld {
       }
     }
     if (this.miBurbuja) {
-      if (now < this.miBurbuja.hasta) this.overlay.place(this.miBurbuja.el, new THREE.Vector3(r.x, r.y + 2.4, r.z));
+      if (now < this.miBurbuja.hasta) this.overlay.place(this.miBurbuja.el, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA + 0.3, r.z));
       else this.miBurbuja.el.style.display = "none";
     }
     this.frasesRecientes = this.frasesRecientes.filter((f) => f.hasta > now);
@@ -1007,7 +1011,7 @@ export class CiudadWorld {
         this.flotantes.splice(this.flotantes.indexOf(f), 1);
         continue;
       }
-      this.overlay.place(f.el, new THREE.Vector3(r.x, r.y + 2.3 + f.t * 0.7, r.z));
+      this.overlay.place(f.el, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA + 0.2 + f.t * 0.7, r.z));
       f.el.style.opacity = String(Math.min(1, 2.2 - f.t * 1.2));
     }
   }
@@ -1192,7 +1196,7 @@ export class CiudadWorld {
       r.pose = d < 3.2 ? "talk" : d < 10 && Math.sin(r.t * 0.8 + r.x) > 0.6 ? "wave" : "idle";
       s.fig.update(r);
       this.shadows.add(r.x, r.y, r.z, 1);
-      if (d < 18) this.overlay.place(s.etiqueta, new THREE.Vector3(r.x, r.y + 1.95, r.z));
+      if (d < 18) this.overlay.place(s.etiqueta, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA, r.z));
       else s.etiqueta.style.display = "none";
     }
   }
@@ -1227,7 +1231,7 @@ export class CiudadWorld {
   private crearPobres() {
     if (this.estado.yo.camino !== "realeza" || this.pobres.length) return;
     for (const at of POBRES) {
-      const n = this.npc("paseo", at, { yaw: Math.PI / 2, sit: true });
+      const n = this.npc("paseo", at, { yaw: Math.PI / 2, sit: 0 });
       if (n) n.wait = 1e9;
       const label = this.overlay.make("tpl-tag");
       label.textContent = "🙏";
@@ -2089,7 +2093,7 @@ export class CiudadWorld {
 
   /** La figura con la que se ve el jugador (para la casa por dentro). */
   lookJugador(): FigureLook {
-    return this.lookDe(this.estado.yo.escalon, this.estado.yo.camino);
+    return vestiduraDe(this.estado.yo.escalon, this.estado.yo.camino);
   }
 
   /** Para el estudio del concurso: su vestidura, la ropa del mercado y su nombre. */
@@ -2452,17 +2456,17 @@ export class CiudadWorld {
     for (const sg of [-1, 1])
       for (let i = 0; i < 5; i++) {
         const z = sg * (4.9 + i * 1.25);
-        this.npc("anciano", [73.65, z], { yaw: -Math.PI / 2, sit: true });
+        this.npc("anciano", [73.68, z], { yaw: -Math.PI / 2, sit: 0.28 });
       }
     // niños que juegan en la plaza (Zacarías 8:5)
     for (const [x, z] of [[53.5, 1.4], [54.6, 5.2], [58.4, 4.6]] as V2[]) this.npc("nino", [x, z], {});
     // y en el patio de los juegos
     for (const [x, z] of [[55.2, -58.6], [59.4, -61.2]] as V2[]) this.npc("nino", [x, z], {});
     // los que juegan en las mesas de los juegos de grupo (sentados en sus banquitos)
-    for (const a of ASIENTOS_PATIO) this.npc("jugador", [a.x, a.z], { yaw: a.yaw, sit: true });
+    for (const a of ASIENTOS_PATIO) this.npc("jugador", [a.x, a.z], { yaw: a.yaw, sit: BANQUITO });
     // guardias a la puerta del palacio y alumnos en los bancos de la escuela
     for (const x of [15.4, 18.6]) this.npc("guardia", [x, 19.4], { yaw: Math.PI });
-    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: true });
+    for (const x of [10.2, 11.8, 23.4]) this.npc("alumno", [x, -22.05], { yaw: 0, sit: 0.28 });
     // un levita a la puerta de la cámara de los sacerdotes (1 Crónicas 9:26-27)
     this.npc("levita", [P.CAMARA[2] + 1.45, P.CAMARA[1] + 0.9], { yaw: Math.PI / 2 });
     // un sabio recibe a la entrada de la casa de la sabiduría (a un lado de la grada)
@@ -2480,20 +2484,23 @@ export class CiudadWorld {
     });
   }
 
-  private npc(kind: Npc["kind"], at: V2, o: { yaw?: number; sit?: boolean }) {
+  private npc(kind: Npc["kind"], at: V2, o: { yaw?: number; /** Lo alto de su asiento (0: en el suelo). */ sit?: number }) {
     let look = randomVisitor(kind === "peregrino");
     if (kind === "anciano") look = { variant: "anciano", colors: { ...randomVisitor().colors, hair: "#d9d4cc" }, scale: 0.97 };
     if (kind === "nino") look = { variant: "nino", colors: randomVisitor().colors, scale: 0.74 };
     if (kind === "guardia") look = { variant: "hombre", colors: { robe: "#7a2f2f", accent: "#b8763b", head: "#5b3a2a", skin: randomVisitor().colors.skin, hair: "#2b1d14" }, scale: 1.04 };
-    if (kind === "levita") look = { variant: "hombre", colors: { robe: "#efe6d2", accent: "#1e4d8c", head: "#f7f2e6", skin: randomVisitor().colors.skin, hair: "#3b2a1e" }, scale: 1 };
+    if (kind === "levita") look = { variant: "levita", colors: { robe: "#efe6d2", accent: "#1e4d8c", head: "#f7f2e6", skin: randomVisitor().colors.skin, hair: "#3b2a1e" }, scale: 1 };
     if (kind === "alumno") look = { variant: "hombre", colors: { robe: "#8a7a5a", accent: "#4a3a2a", head: "#d8c8a6", skin: randomVisitor().colors.skin, hair: "#3b2a1e" }, scale: 1 };
     if (kind === "mercader") look = { variant: "hombre", colors: { ...randomVisitor().colors, robe: ["#9a6a3a", "#5a6a8a", "#8a4a5a", "#6a7a4a"][this.mercaderes.length % 4], head: "#e8dcc0" }, scale: 1.02 };
     const handle = this.crowd.add(look.variant, look.colors);
     if (!handle) return null;
     const rig = newRig(at[0], at[1], look.scale);
-    rig.y = P.alturaCiudad(at[0], at[1]) + (o.sit && (kind === "anciano" || kind === "jugador") ? 0.22 : 0);
+    rig.y = P.alturaCiudad(at[0], at[1]);
     if (o.yaw !== undefined) rig.yaw = o.yaw;
-    if (o.sit) rig.pose = "sit";
+    if (o.sit !== undefined) {
+      rig.pose = "sit";
+      rig.asiento = o.sit;
+    }
     const n: Npc = { handle, rig, path: [], speed: kind === "nino" ? 1.6 : 1.2 + Math.random() * 0.5, wait: Math.random() * 3, kind, home: at, yaw: o.yaw };
     this.npcs.push(n);
     return n;
@@ -2598,7 +2605,7 @@ export class CiudadWorld {
       const r = n.rig;
       const d = dist(jx, jz, r.x, r.z);
       if (n.frase) {
-        if (now < (n.fraseHasta ?? 0) && d < 12) this.overlay.place(n.frase, new THREE.Vector3(r.x, r.y + 2.2 * r.scale, r.z));
+        if (now < (n.fraseHasta ?? 0) && d < 12) this.overlay.place(n.frase, new THREE.Vector3(r.x, r.y + (SOBRE_LA_CABEZA + 0.16) * r.scale, r.z));
         else {
           this.overlay.remove(n.frase);
           n.frase = null;
@@ -2623,7 +2630,7 @@ export class CiudadWorld {
       n.fraseHasta = now + 5200;
       n.fraseLista = now + 30000;
       this.ultimaFraseGente = now;
-      this.overlay.place(el, new THREE.Vector3(r.x, r.y + 2.2 * r.scale, r.z));
+      this.overlay.place(el, new THREE.Vector3(r.x, r.y + (SOBRE_LA_CABEZA + 0.16) * r.scale, r.z));
     }
   }
 
@@ -2735,7 +2742,7 @@ export class CiudadWorld {
       if (n.item) {
         const r = n.rig;
         if (n.kind === "siervo") this.items.add(n.item, r.x + Math.sin(r.yaw) * 0.55, r.y + 0.02, r.z + Math.cos(r.yaw) * 0.55, r.yaw + 0.6, 1.1);
-        else this.items.add(n.item, r.x + Math.sin(r.yaw) * 0.36 * r.scale, r.y + 0.6 * r.scale, r.z + Math.cos(r.yaw) * 0.36 * r.scale, r.yaw, 0.95);
+        else this.items.add(n.item, r.x + Math.sin(r.yaw) * 0.36 * r.scale, r.y + 0.665 * r.scale, r.z + Math.cos(r.yaw) * 0.36 * r.scale, r.yaw, 0.95);
       }
     }
     this.animarVecinos(dt);
@@ -2865,13 +2872,15 @@ export class CiudadWorld {
       return;
     }
     const portrait = this.camera.aspect < 0.85;
-    const d0 = (portrait ? 19.5 : this.camera.aspect < 1.2 ? 18.5 : 17) * this.entrada.zoom;
+    // al detenerse, la cámara se acerca y baja a mirar a la gente; al caminar se aleja otra vez
+    const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+    const d0 = (portrait ? entre(14, 9, c) : this.camera.aspect < 1.2 ? entre(15, 10.5, c) : entre(14.5, 10, c)) * this.entrada.zoom;
     const focus = new THREE.Vector3(r.x + this.player.vx * 0.22, r.y, r.z + this.player.vz * 0.22);
     const k = 1 - Math.exp(-dt * 5);
     this.camTarget.lerp(focus, k);
     this.camDist += (d0 - this.camDist) * (1 - Math.exp(-dt * 3));
     this.camTh = turn(this.camTh, 0.36, 1 - Math.exp(-dt * 3));
-    this.camPh += (0.98 - this.camPh) * (1 - Math.exp(-dt * 3));
+    this.camPh += (entre(0.9, 0.7, c) - this.camPh) * (1 - Math.exp(-dt * 3));
     const d = this.camDist;
     this.camera.position.set(
       this.camTarget.x + Math.cos(this.camTh) * Math.cos(this.camPh) * d,

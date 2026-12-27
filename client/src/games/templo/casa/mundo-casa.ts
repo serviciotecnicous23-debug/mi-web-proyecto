@@ -28,8 +28,8 @@ import type { Camino } from "@shared/caminos";
 import { estacionesPara, type EdificioDef, type EstacionDef } from "./edificios";
 import type { SalaDef, SalaEstado } from "@shared/restauracion";
 import { Entrada, vibrar } from "../motor/entrada";
-import { haciaElPiso } from "../motor/camara";
-import { ASIENTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
+import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
+import { ASIENTO, ASIENTO_ALTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
 import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, type TramoMuro } from "./choques";
 import { Vista } from "../motor/vista";
 import { Polvo } from "../ciudad/clima";
@@ -166,6 +166,7 @@ export class CasaWorld {
   private camTarget = new THREE.Vector3();
   private camDist = 9;
   private camPh = 0.95;
+  private camCerca = new CamaraCerca();
   private cuartoActual = "";
   private avisoTemporal: { texto: string; hasta: number } | null = null;
   /** Edificio: sus estaciones para quien entra, la que toca ahora y los nombres de sus personas. */
@@ -721,18 +722,37 @@ export class CasaWorld {
     this.reconstruirChoques();
   }
 
+  /** Lo alto del mueble para sentarse que hay ahí (en celdas del plano), si hay uno. */
+  private asientoEn(x: number, z: number): number | null {
+    for (const c of this.items) {
+      const alto = ASIENTO[muebleBase(c.m)], mu = pieza(c.m);
+      if (c.p === 0 && alto !== undefined && mu && celdasDe(c, mu).some(([cx, cz]) => x >= cx && x < cx + 1 && z >= cz && z < cz + 1)) return alto >= ASIENTO_ALTO ? alto : 0;
+    }
+    return null;
+  }
+
+  /** Un banquito para quien se sienta donde no hay mueble (el escriba en su pupitre). Devuelve lo alto del asiento. */
+  private banquito(x: number, z: number): number {
+    const g = new GeoBuilder(), alto = 0.26;
+    g.cyl(0.17, 0.17, 0.045, "#8a5a34", { x, y: alto - 0.0225, z }, 14);
+    for (let k = 0; k < 3; k++) g.cyl(0.02, 0.026, alto - 0.04, "#5e3a22", { x: x + Math.cos(k * 2.1) * 0.1, y: (alto - 0.04) / 2, z: z + Math.sin(k * 2.1) * 0.1 }, 7);
+    this.pisos[0].add(meshPair(g));
+    return alto;
+  }
+
   /** Las personas del edificio (el maestro, los alumnos, el pueblo), cada una en su lugar. */
   private crearPersonas(e: EdificioDef) {
     for (const pd of e.personas) {
       const base = randomVisitor();
       const colors = { ...base.colors, robe: pd.manto, head: pd.cabeza ?? base.colors.head, hair: pd.variante === "anciano" ? "#d9d4cc" : base.colors.hair };
-      const h = this.crowd.add(pd.variante, colors);
+      const h = this.crowd.add(pd.variante, colors, pd.modelo);
       if (!h) continue;
       const x = this.wx(pd.x), z = this.wz(pd.z);
       const rig = newRig(x, z, pd.variante === "nino" ? 0.74 : pd.variante === "anciano" ? 0.97 : 1);
       rig.yaw = pd.yaw;
       rig.pose = pd.pose;
       rig.y = pd.alto ?? 0;
+      if (pd.pose === "sit") rig.asiento = this.asientoEn(pd.x, pd.z) ?? this.banquito(x, z);
       this.siervos.push({ handle: h, rig, base: [x, z], tarea: pd.trabaja ? "trabaja" : "" });
       if (pd.nombre) {
         const el = this.overlay.make("tpl-tag");
@@ -905,6 +925,7 @@ export class CasaWorld {
         const rig = newRig(x, z, pd.variante === "nino" ? 0.74 : pd.variante === "anciano" ? 0.97 : 1);
         rig.yaw = pd.yaw;
         rig.pose = pd.pose;
+        if (pd.pose === "sit") rig.asiento = this.asientoEn(pd.x, pd.z) ?? 0;
         this.siervos.push({ handle: h, rig, base: [x, z], tarea: pd.trabaja ? "trabaja" : "" });
         this.personasResto.push({ handle: h, rig });
       }
@@ -1260,7 +1281,10 @@ export class CasaWorld {
     if (uso === "sentarse") {
       r.x = geo.cx + geo.fx * 0.04;
       r.z = geo.cz + geo.fz * 0.04;
-      r.y = y0 + (ASIENTO[base] ?? 0.2);
+      // en la silla o el banco, con los pies en el piso; en los cojines o la estera, en el suelo
+      const alto = ASIENTO[base] ?? 0.27;
+      r.asiento = alto >= ASIENTO_ALTO ? alto : 0;
+      r.y = y0 + (r.asiento ? 0 : alto);
       r.yaw = Math.atan2(geo.fx, geo.fz);
       r.seated = true;
       r.pose = "sit";
@@ -1558,10 +1582,10 @@ export class CasaWorld {
     const dia = THREE.MathUtils.smoothstep(e, -0.08, 0.3);
     this.diaLuz = dia;
     const c = this.tmpColor;
-    // de noche la casa queda en penumbra, pero se ve para jugar (y las lámparas alumbran)
-    this.hemi.intensity = 1.0 + 0.3 * dia;
-    this.hemi.color.set("#8a86b0").lerp(c.set("#fff1d8"), dia);
-    this.hemi.groundColor.set("#5a4a3a").lerp(c.set("#7a5a3a"), dia);
+    // de noche alumbran las lámparas: queda en penumbra, con un tono azulado, pero se ve todo para jugar
+    this.hemi.intensity = 1.75 - 0.45 * dia;
+    this.hemi.color.set("#a49fcb").lerp(c.set("#fff1d8"), dia);
+    this.hemi.groundColor.set("#6e5a48").lerp(c.set("#7a5a3a"), dia);
     this.sol.intensity = 0.15 + 1.35 * dia;
     this.sol.color.set("#9db4ff").lerp(c.set("#fff0d0"), dia);
     this.fondo.set("#141221").lerp(c.set("#d9c9a6"), dia);
@@ -1611,9 +1635,11 @@ export class CasaWorld {
       // en el teléfono (vertical) el centro va un poco al sur: el muro del fondo queda arriba y no sobra cielo
       const sur = portrait ? 1.0 : 0.3;
       focus = new THREE.Vector3(Math.max(-mx, Math.min(mx, r.x)), r.y, Math.min(fondo / 2, Math.max(-mz, Math.min(mz, r.z)) + sur));
-      d0 = (portrait ? 10.5 : 8.6) * this.entrada.zoom * (this.opts.edificio ? 1.1 : this.estado.nivel === 0 ? 0.85 : 1);
+      // al andar se ve la sala; al quedarse quieto, la cámara se acerca a la gente (motor/camara.ts)
+      const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+      d0 = (portrait ? entre(10, 7.2, c) : entre(8.4, 6.6, c)) * this.entrada.zoom * (this.opts.edificio ? 1.1 : this.estado.nivel === 0 ? 0.85 : 1);
       // un poco más desde arriba en los edificios: sus salas son más hondas
-      ph = this.opts.edificio ? 1.02 : 0.98;
+      ph = this.opts.edificio ? entre(1, 0.86, c) : entre(0.96, 0.82, c);
     }
     const k = 1 - Math.exp(-dt * 5);
     this.camTarget.lerp(focus, k);
@@ -1641,7 +1667,7 @@ export class CasaWorld {
       else z.etiqueta.style.display = "none";
     }
     for (const pe of this.etiquetasPersonas) {
-      if (Math.hypot(r.x - pe.rig.x, r.z - pe.rig.z) < 7) this.overlay.place(pe.el, new THREE.Vector3(pe.rig.x, pe.rig.y + 2.1, pe.rig.z));
+      if (Math.hypot(r.x - pe.rig.x, r.z - pe.rig.z) < 7) this.overlay.place(pe.el, new THREE.Vector3(pe.rig.x, pe.rig.y + SOBRE_LA_CABEZA, pe.rig.z));
       else pe.el.style.display = "none";
     }
   }

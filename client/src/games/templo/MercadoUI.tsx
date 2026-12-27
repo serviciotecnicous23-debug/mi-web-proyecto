@@ -4,7 +4,7 @@
  * y nombrar la casa. El servidor lleva las cuentas (server/mercado.ts).
  */
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, ShoppingBasket, Sparkles } from "lucide-react";
+import { Backpack, Eye, Loader2, ShoppingBasket, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ARTICULOS, HORNO_MAX, LETREROS, NOMBRE_RANURA, PUESTOS_MERCADO, RANURAS, RECETAS, SEMILLAS, articulo, calendarioDeTemporada, precioHoy, precioVentaHoy, ranuraDe,
@@ -90,7 +90,7 @@ const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
  * La foto en 3D de un artículo (casa/vistas3d.ts): mientras se saca, se ve su dibujo; al tocarla, se ve en grande.
  * Así se sabe cómo queda cada cosa antes de comprarla.
  */
-function VistaArticulo({ a, onVer }: { a: Articulo; onVer: (url: string) => void }) {
+function VistaArticulo({ a, onVer, children }: { a: Articulo; onVer: (url: string) => void; children?: React.ReactNode }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -99,22 +99,19 @@ function VistaArticulo({ a, onVer }: { a: Articulo; onVer: (url: string) => void
       vivo = false;
     };
   }, [a.id, a.categoria]);
-  if (!url)
-    return (
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-2xl dark:bg-stone-800" aria-hidden="true">
-        <Ico e={a.icono} />
-      </span>
-    );
   return (
-    <button
-      type="button"
-      onClick={() => onVer(url)}
-      className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-gradient-to-b from-amber-50 to-stone-200 ring-1 ring-stone-200 active:scale-95 dark:from-stone-700 dark:to-stone-900 dark:ring-stone-700"
-      aria-label={`Ver cómo se ve: ${a.nombre}`}
-      data-testid={`vista-${a.id}`}
-    >
-      <img src={url} alt="" className="h-full w-full object-contain" draggable={false} />
-    </button>
+    <div className="tpl-vitrina relative aspect-square w-full overflow-hidden">
+      {url ? (
+        <button type="button" onClick={() => onVer(url)} className="block h-full w-full" aria-label={`Ver cómo se ve: ${a.nombre}`} data-testid={`vista-${a.id}`}>
+          <img src={url} alt="" className="h-full w-full object-contain" draggable={false} />
+        </button>
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-6xl" aria-hidden="true">
+          <Ico e={a.icono} />
+        </span>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -128,7 +125,7 @@ const DONDE_SE_USA: Record<Categoria, string> = {
   mueble: "Los muebles van dentro de tu casa: entra por tu puerta, toca «Remodelar» y ponlos donde quieras. Tus vecinos pueden entrar a verlos.",
   semilla: "Las semillas se siembran en el huerto de tu casa: entra a tu casa y sal por la puerta del huerto (o Tu casa → 🌾 Huerto → «Ir a mi huerto»).",
   adorno: "Al comprarlo, el adorno se pone solo en la puerta de tu casa si queda lugar: tus vecinos lo ven. Lo cambias en Tu casa → 🪔 Adornos y ropa.",
-  ropa: "Toca 👁️ para probártela antes de comprarla. Al comprarla te la pones enseguida y tus vecinos te ven con ella: túnicas, mantos, fajas, turbantes y velos, sandalias, el cayado, el rollo y el zurrón. La cambias en Tu casa → 🪔 Adornos y ropa.",
+  ropa: "Toca «Probar» para probártela antes de comprarla. Al comprarla te la pones enseguida y tus vecinos te ven con ella: túnicas, mantos, fajas, turbantes y velos, sandalias, el cayado, el rollo y el zurrón. La cambias en Tu casa → 🪔 Adornos y ropa.",
   letrero: "Después de comprarlo eliges el nombre de tu casa en Tu casa → 🪔 Adornos y ropa.",
 };
 
@@ -204,7 +201,7 @@ function RopaQueVuelve({ temporadas, armario }: { temporadas: Record<string, Tie
   );
   if (!lista.length) return null;
   return (
-    <li className="rounded-xl border border-dashed border-purple-300 p-2.5 text-xs dark:border-purple-800" data-testid="ropa-que-vuelve">
+    <li className="col-span-full rounded-xl bg-purple-50 p-2.5 text-xs dark:bg-purple-950/30" data-testid="ropa-que-vuelve">
       <p className="font-bold text-purple-800 dark:text-purple-200">🗓️ La ropa de temporada que vuelve en su tiempo</p>
       <p className="text-[11px] text-stone-500">Cada estación y cada fiesta grande trae su prenda: solo se vende en esos días. Quien la compra, la guarda para siempre.</p>
       <ul className="mt-1.5 space-y-1">
@@ -300,7 +297,7 @@ export function MercadoView({
         {viendo && (
           <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-6 backdrop-blur-sm" onClick={() => setViendo(null)} role="dialog" aria-label={`Así se ve: ${viendo.a.nombre}`} data-testid="mercado-vista-grande">
             <div className="w-full max-w-xs rounded-3xl bg-white p-4 text-center shadow-2xl dark:bg-stone-900" onClick={(e) => e.stopPropagation()}>
-              <div className="mx-auto aspect-square w-full max-w-[16rem] rounded-2xl bg-gradient-to-b from-amber-50 to-stone-200 dark:from-stone-700 dark:to-stone-900">
+              <div className="tpl-vitrina mx-auto aspect-square w-full max-w-[17rem] overflow-hidden rounded-2xl">
                 <img src={viendo.url} alt={viendo.a.nombre} className="h-full w-full object-contain" />
               </div>
               <p className="mt-3 font-black">
@@ -347,9 +344,9 @@ export function MercadoView({
         )}
         {m && (
           <>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {tabs.map(([id, n]) => (
-                <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-full px-3 py-1 text-xs font-bold ${tab === id ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`mercado-tab-${id}`}>
+                <button key={id} type="button" onClick={() => setTab(id)} className={`h-9 rounded-full px-3.5 text-[12.5px] font-bold ${tab === id ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`mercado-tab-${id}`}>
                   {n}
                 </button>
               ))}
@@ -362,7 +359,7 @@ export function MercadoView({
             ) : tab === "intercambio" ? (
               <IntercambioView alCambiarGozo={alCambiarGozo} />
             ) : tab !== "vender" ? (
-              <ul className="space-y-1.5">
+              <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5">
                 {ARTICULOS.filter((a) => a.categoria === tab && !a.exclusivo && (!a.deTemporada || temporadas[a.id]?.hoy || m.armario.includes(a.id))).map((a) => {
                   const precio = precioHoy(a, m.dia);
                   const tiene = (a.categoria === "adorno" || a.categoria === "ropa") && m.armario.includes(a.id);
@@ -371,14 +368,27 @@ export function MercadoView({
                   const pideCasa = !!mu && (mu.nivelMin ?? 0) > m.nivel;
                   const tantos = !!mu && (m.muebles[a.id] || 0) >= MAX_POR_MUEBLE;
                   return (
-                    <li key={a.id} className="flex items-center gap-2.5 rounded-xl border border-stone-200 p-2.5 dark:border-stone-700">
-                      <VistaArticulo a={a} onVer={(url) => setViendo({ a, url })} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-bold">
+                    <li key={a.id} className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_3px_12px_rgba(70,40,10,.14)] dark:bg-stone-800/75">
+                      <VistaArticulo a={a} onVer={(url) => setViendo({ a, url })}>
+                        {a.categoria === "ropa" && (
+                          <button
+                            type="button"
+                            className="absolute bottom-1.5 right-1.5 flex h-8 items-center gap-1 rounded-full bg-black/60 px-2.5 text-[11.5px] font-bold text-white backdrop-blur-sm active:scale-95"
+                            title="Probártela: tu personaje con esta prenda, girando"
+                            onClick={() => setProbando(a)}
+                            data-testid={`probar-${a.id}`}
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Probar
+                          </button>
+                        )}
+                        {precio < a.precio && <span className="absolute left-1.5 top-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10.5px] font-black text-white">Oferta</span>}
+                      </VistaArticulo>
+                      <div className="flex flex-1 flex-col gap-1 p-2.5">
+                        <p className="font-bold leading-tight">
                           {a.nombre}
                           {a.color && <span className="ml-1.5 inline-block h-3 w-3 rounded-full align-middle ring-1 ring-black/20" style={{ background: a.color }} />}
-                        </span>
-                        <span className="block text-[11px] text-stone-500">
+                        </p>
+                        <p className="text-[11px] leading-snug text-stone-500 dark:text-stone-400">
                           {a.detalle}
                           {a.categoria === "semilla" && ` Tienes ${m.semillas[a.id] || 0}.`}
                           {a.deTemporada && <EtiquetaTemporada t={temporadas[a.id]} />}
@@ -389,48 +399,46 @@ export function MercadoView({
                               {AYUDA_MUEBLES[a.id]}
                             </span>
                           )}
-                        </span>
-                      </span>
-                      <span className="shrink-0 text-right">
-                        {precio < a.precio && <span className="block text-[10px] text-stone-400 line-through">{a.precio}</span>}
-                        <span className="block font-black text-amber-700 dark:text-amber-300"><Gozo n={precio} /></span>
-                      </span>
-                      {a.categoria === "ropa" && (
-                        <Button size="sm" variant="secondary" className="px-2" title="Probártela: tu personaje con esta prenda, girando" onClick={() => setProbando(a)} data-testid={`probar-${a.id}`}>
-                          👁️
-                        </Button>
-                      )}
-                      {a.categoria === "ropa" && (!a.deTemporada || temporadas[a.id]?.hoy) && (
+                        </p>
+                        <div className="mt-auto flex min-h-9 items-center justify-between gap-1 pt-1">
+                          <span className="font-black text-amber-700 dark:text-amber-300">
+                            <Gozo n={precio} />
+                            {precio < a.precio && <span className="ml-1 text-[11px] font-semibold text-stone-400 line-through">{a.precio}</span>}
+                          </span>
+                          {a.categoria === "ropa" && (!a.deTemporada || temporadas[a.id]?.hoy) && (
+                            <button
+                              type="button"
+                              className="flex h-9 items-center gap-1 rounded-full bg-stone-100 px-2.5 text-[11.5px] font-bold active:scale-95 disabled:opacity-40 dark:bg-stone-700/70"
+                              title="Comprar una copia para tu fardo: para venderla a un vecino o llevarla al artesano"
+                              aria-label={`Comprar una copia para tu fardo: ${a.nombre}`}
+                              disabled={busy || (m.fardo[a.id] || 0) >= FARDO_MAX || m.gozo < precio}
+                              onClick={() => void hacer("/mercado/comprar", { articulo: a.id, fardo: true }, () => gameStore.toast(`🎒 Al fardo: ${a.nombre} (${(m.fardo[a.id] || 0) + 1} de ${FARDO_MAX})`, "gold"))}
+                              data-testid={`fardo-${a.id}`}
+                            >
+                              <Backpack className="h-3.5 w-3.5" /> {m.fardo[a.id] || 0}/{FARDO_MAX}
+                            </button>
+                          )}
+                        </div>
                         <Button
                           size="sm"
-                          variant="secondary"
-                          className="px-2"
-                          title="Comprar una copia para tu fardo: para venderla a un vecino o llevarla al artesano"
-                          disabled={busy || (m.fardo[a.id] || 0) >= FARDO_MAX || m.gozo < precio}
-                          onClick={() => void hacer("/mercado/comprar", { articulo: a.id, fardo: true }, () => gameStore.toast(`🎒 Al fardo: ${a.nombre} (${(m.fardo[a.id] || 0) + 1} de ${FARDO_MAX})`, "gold"))}
-                          data-testid={`fardo-${a.id}`}
+                          className="h-10 w-full"
+                          disabled={busy || tiene || yaLetrero || pideCasa || tantos || m.gozo < precio}
+                          onClick={() =>
+                            void hacer("/mercado/comprar", { articulo: a.id, cantidad: 1 }, (d) => {
+                              gameStore.toast(`Compraste: ${a.nombre}`, "gold");
+                              setSiguiente({ a, colocado: d.colocado, puesto: d.puesto });
+                            })
+                          }
+                          data-testid={`comprar-${a.id}`}
                         >
-                          🎒 {m.fardo[a.id] || 0}/{FARDO_MAX}
+                          {tiene || yaLetrero ? "Tuyo" : pideCasa ? "Casa mayor" : "Comprar"}
                         </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        disabled={busy || tiene || yaLetrero || pideCasa || tantos || m.gozo < precio}
-                        onClick={() =>
-                          void hacer("/mercado/comprar", { articulo: a.id, cantidad: 1 }, (d) => {
-                            gameStore.toast(`Compraste: ${a.nombre}`, "gold");
-                            setSiguiente({ a, colocado: d.colocado, puesto: d.puesto });
-                          })
-                        }
-                        data-testid={`comprar-${a.id}`}
-                      >
-                        {tiene || yaLetrero ? "Tuyo" : pideCasa ? "Casa mayor" : "Comprar"}
-                      </Button>
+                      </div>
                     </li>
                   );
                 })}
                 {tab === "ropa" && (
-                  <li className="rounded-xl bg-amber-50/70 p-2.5 text-[11px] text-stone-600 dark:bg-amber-950/20 dark:text-stone-300" data-testid="mercado-fardo">
+                  <li className="col-span-full rounded-xl bg-amber-50/70 p-2.5 text-[11px] text-stone-600 dark:bg-amber-950/20 dark:text-stone-300" data-testid="mercado-fardo">
                     🎒 <b>Tu fardo</b>: copias de ropa para vender a tus vecinos en «Intercambio» o para llevar {IGUALES} iguales al artesano (hasta {FARDO_MAX} de cada una). La ropa de temporada, fuera de su tiempo, solo se consigue de otro jugador.
                     {Object.keys(m.fardo).length > 0 && (
                       <span className="mt-1 block font-semibold">

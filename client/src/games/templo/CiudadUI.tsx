@@ -110,6 +110,25 @@ function Boton({ label, onClick, children, testid, active, className = "flex" }:
   );
 }
 
+/** En el teléfono, lo que hay para hacer va en una columna a la izquierda, con su nombre: así arriba se lee todo. */
+function Accion({ label, onClick, children, testid }: { label: string; onClick: () => void; children: React.ReactNode; testid: string }) {
+  const { city } = useContext(CiudadCtx);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        city?.audio.click();
+        onClick();
+      }}
+      className="flex w-14 flex-col items-center gap-0.5 active:scale-95"
+      data-testid={testid}
+    >
+      <span className="tpl-vidrio flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-amber-200 shadow-lg">{children}</span>
+      <span className="text-[10.5px] font-black leading-none text-white [text-shadow:0_1px_3px_rgba(0,0,0,.95)]">{label}</span>
+    </button>
+  );
+}
+
 /** El botón de tu barrio: su emblema y cuántos mensajes de la charla faltan por ver. */
 function BotonBarrio({ onClick }: { onClick: () => void }) {
   const { city } = useContext(CiudadCtx);
@@ -221,12 +240,9 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
   const sombra = "[text-shadow:0_1px_2px_rgba(0,0,0,.85)]";
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-white" data-testid="ciudad-hud">
-      <div
-        className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 bg-gradient-to-b from-black/55 via-black/25 to-transparent pb-4"
-        style={{ ...lados, paddingTop: "calc(0.5rem + var(--tpl-st, 0px))" }}
-      >
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+      <div className="absolute inset-x-0 top-0 flex flex-col gap-1.5 bg-gradient-to-b from-black/55 via-black/25 to-transparent pb-4" style={{ ...lados, paddingTop: "calc(0.5rem + var(--tpl-st, 0px))" }}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 max-w-full items-center gap-1 sm:flex-wrap sm:gap-1.5">
             <button
               type="button"
               className="pointer-events-auto flex min-w-0 max-w-full items-center gap-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 py-1 pl-1.5 pr-3 text-xs font-black text-amber-950 shadow-lg"
@@ -266,38 +282,20 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
             </button>
             <RachaPill onOpen={() => open({ kind: "misiones" })} />
           </div>
-          <MeritoCamino camino={c.camino} />
-          <GananciaEnLinea />
-          {/* el camino de hoy: un solo siguiente paso, con su botón para ir (shared/camino.ts) */}
-          {!modal && <SiguientePaso />}
-          {c.fiesta && (
-            <button
-              type="button"
-              className={`pointer-events-auto max-w-full self-start truncate rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow ${c.fiesta.solemne ? "bg-slate-700/85 text-slate-100" : "bg-amber-400/90 text-amber-950"}`}
-              onClick={() => open({ kind: "fiesta", id: c.fiesta!.id })}
-              data-testid="ciudad-fiesta"
-            >
-              <Ico e={c.fiesta.icono ?? ""} /> {c.fiesta.nombre}
-              {c.fiesta.de > 1 ? ` · día ${c.fiesta.dia} de ${c.fiesta.de}` : ""}
-              {c.fiesta.merito > 1.01 ? ` · mérito ×${c.fiesta.merito.toLocaleString("es-419")} en el templo` : ""}
-            </button>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <div className="pointer-events-auto flex gap-1">
+          <div className="pointer-events-auto flex shrink-0 gap-1">
             <Boton label="Mi casa (H)" onClick={() => open({ kind: "casa" })} testid="button-ciudad-casa" className="hidden sm:flex">
               <Home className="h-5 w-5" />
             </Boton>
-            <Boton label="Estudios" onClick={() => open({ kind: "estudios" })} testid="button-ciudad-estudios">
+            <Boton label="Estudios" onClick={() => open({ kind: "estudios" })} testid="button-ciudad-estudios" className="hidden sm:flex">
               <ScrollText className="h-5 w-5" />
             </Boton>
-            <Boton label="Concurso bíblico de la semana" onClick={() => open({ kind: "concurso" })} testid="button-ciudad-concurso">
+            <Boton label="Concurso bíblico de la semana" onClick={() => open({ kind: "concurso" })} testid="button-ciudad-concurso" className="hidden sm:flex">
               <Medal className="h-5 w-5" />
             </Boton>
-            <Boton label="Misiones" onClick={() => open({ kind: "misiones" })} testid="button-ciudad-misiones">
+            <Boton label="Misiones" onClick={() => open({ kind: "misiones" })} testid="button-ciudad-misiones" className="hidden sm:flex">
               <Target className="h-5 w-5" />
             </Boton>
-            <Boton label="Ir a… (I)" onClick={() => open({ kind: "irA" })} testid="button-ciudad-ir">
+            <Boton label="Ir a… (I)" onClick={() => open({ kind: "irA" })} testid="button-ciudad-ir" className="hidden sm:flex">
               <MapPin className="h-5 w-5" />
             </Boton>
             {/* en el teléfono la temporada se abre tocando la corona (así caben los botones) */}
@@ -323,15 +321,58 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
               <Pause className="h-5 w-5" />
             </Boton>
           </div>
-          <button type="button" className="pointer-events-auto rounded-full" onClick={() => open({ kind: "calendario" })} title="El calendario de Jerusalén: la fecha, la estación y lo que viene" data-testid="ciudad-abrir-calendario">
-            <Reloj hora={c.hora} fecha={c.fecha} fase={c.fase} icono={iconoEstacion} />
-          </button>
-          {!modal && <MiniMapa city={city} />}
+        </div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <button type="button" className="pointer-events-auto rounded-full sm:hidden" onClick={() => open({ kind: "calendario" })} title="El calendario de Jerusalén: la fecha, la estación y lo que viene" data-testid="ciudad-abrir-calendario-tel">
+              <Reloj hora={c.hora} fecha={c.fecha} fase={c.fase} icono={iconoEstacion} />
+            </button>
+            <MeritoCamino camino={c.camino} />
+            <GananciaEnLinea />
+            {/* el camino de hoy: un solo siguiente paso, con su botón para ir (shared/camino.ts) */}
+            {!modal && <SiguientePaso />}
+            {c.fiesta && (
+              <button
+                type="button"
+                className={`pointer-events-auto max-w-full self-start truncate rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow ${c.fiesta.solemne ? "bg-slate-700/85 text-slate-100" : "bg-amber-400/90 text-amber-950"}`}
+                onClick={() => open({ kind: "fiesta", id: c.fiesta!.id })}
+                data-testid="ciudad-fiesta"
+              >
+                <Ico e={c.fiesta.icono ?? ""} /> {c.fiesta.nombre}
+                {c.fiesta.de > 1 ? ` · día ${c.fiesta.dia} de ${c.fiesta.de}` : ""}
+                {c.fiesta.merito > 1.01 ? ` · mérito ×${c.fiesta.merito.toLocaleString("es-419")} en el templo` : ""}
+              </button>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <button type="button" className="pointer-events-auto hidden rounded-full sm:block" onClick={() => open({ kind: "calendario" })} title="El calendario de Jerusalén: la fecha, la estación y lo que viene" data-testid="ciudad-abrir-calendario">
+              <Reloj hora={c.hora} fecha={c.fecha} fase={c.fase} icono={iconoEstacion} />
+            </button>
+            {!modal && <MiniMapa city={city} />}
+          </div>
         </div>
       </div>
 
+      {/* en el teléfono, a la izquierda: lo que hay para hacer (en la computadora va en la barra de arriba) */}
+      {!modal && (
+        <div className="pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2 sm:hidden" style={{ left: "calc(0.15rem + var(--tpl-sl, 0px))" }} data-testid="ciudad-acciones">
+          <Accion label="Misiones" onClick={() => open({ kind: "misiones" })} testid="accion-misiones">
+            <Target className="h-5 w-5" />
+          </Accion>
+          <Accion label="Estudios" onClick={() => open({ kind: "estudios" })} testid="accion-estudios">
+            <ScrollText className="h-5 w-5" />
+          </Accion>
+          <Accion label="Concurso" onClick={() => open({ kind: "concurso" })} testid="accion-concurso">
+            <Medal className="h-5 w-5" />
+          </Accion>
+          <Accion label="Ir a…" onClick={() => open({ kind: "irA" })} testid="accion-ir">
+            <MapPin className="h-5 w-5" />
+          </Accion>
+        </div>
+      )}
+
       {/* a la derecha, en el medio: tu barrio (la charla), frases rápidas y vecinos */}
-      <div className="pointer-events-auto absolute top-1/2 flex -translate-y-1/2 flex-col gap-2" style={{ right: "calc(0.5rem + var(--tpl-sr, 0px))" }}>
+      <div className="pointer-events-auto absolute top-[56%] flex -translate-y-1/2 flex-col gap-2" style={{ right: "calc(0.5rem + var(--tpl-sr, 0px))" }}>
         <BotonBarrio onClick={() => open({ kind: "barrio" })} />
         {/* el patio de los juegos: salas para jugar en grupo (JuegosGrupoUI.tsx) */}
         <BotonPatio />
@@ -394,7 +435,7 @@ export function CiudadHudLayer({ paused, onPause, big, onFull }: { paused: boole
         </button>
       </div>
       {/* a la izquierda: lo último que dijeron los vecinos y si se cortó la conexión */}
-      <div className="absolute top-1/2 flex max-w-[60%] -translate-y-1/2 flex-col items-start gap-1" style={{ left: "calc(0.5rem + var(--tpl-sl, 0px))" }}>
+      <div className="absolute left-[calc(3.9rem+var(--tpl-sl,0px))] top-1/2 flex max-w-[52%] -translate-y-1/2 flex-col items-start gap-1 sm:left-[calc(0.5rem+var(--tpl-sl,0px))] sm:max-w-[60%]">
         {c.red !== "conectado" && (
           <div className="flex items-center gap-1 rounded-full bg-black/55 tpl-vidrio px-2.5 py-0.5 text-[11px] font-semibold" data-testid="ciudad-red">
             {c.red === "fuera" ? <Ban className="h-3.5 w-3.5 text-red-300" /> : <WifiOff className="h-3.5 w-3.5 text-amber-300" />}

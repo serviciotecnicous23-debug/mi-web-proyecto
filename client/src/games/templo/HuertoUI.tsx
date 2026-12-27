@@ -94,8 +94,8 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
             {lab.llueve && <span className={`rounded-full bg-slate-600/70 px-2 py-0.5 ${sombra}`}>🌧️ Hoy llueve: lo sembrado hoy queda regado</span>}
           </div>
         )}
-        {/* las 3 tareas del huerto de hoy */}
-        {lab && lab.misiones.length > 0 && (
+        {/* las 3 tareas del huerto de hoy (mientras se trabaja se guardan, para ver al personaje) */}
+        {lab && lab.misiones.length > 0 && !h.gesto && (
           <div className="pointer-events-auto max-w-md" data-testid="huerto-tareas">
             <button type="button" onClick={() => setTareasAbiertas(!tareasAbiertas)} className={`text-[11px] font-black uppercase tracking-wider text-lime-200 ${sombra}`}>
               Tareas del huerto de hoy {lab.misiones.filter((x) => x.cumplida).length}/{lab.misiones.length} {tareasAbiertas ? "▾" : "▸"}

@@ -14,15 +14,22 @@ import { SUELO } from "./plano";
 import { JUEGOS_MESA, MESAS_PATIO, type JuegoMesaId } from "@shared/mesa/juegos";
 
 const Y = SUELO;
-const ALTO = 0.74;
+/** A la altura de quien está sentado en un banquito. */
+const ALTO = 0.5;
 const R = 0.68;
+/** Lo alto de los banquitos. */
+export const BANQUITO = 0.28;
+/** Dónde está cada banquito alrededor de su mesa. */
+const banquito = (m: { x: number; z: number }, k: number) => {
+  const a = (k / 4) * Math.PI * 2 + (m.x < 55 ? 0.2 : 0.6);
+  return [m.x + Math.cos(a) * 1.02, m.z + Math.sin(a) * 1.02] as const;
+};
 
 /** Dónde se sientan los jugadores de cada mesa (dos o tres, mirando al centro). */
 export const ASIENTOS_PATIO: { x: number; z: number; yaw: number; mesa: JuegoMesaId }[] = MESAS_PATIO.flatMap((m, k) => {
-  const angulos = k % 2 ? [0.4, 2.5, 4.4] : [1.2, 3.3, 5.3];
-  return angulos.slice(0, k === 2 || k === 5 ? 2 : 3).map((a) => {
-    const x = m.x + Math.cos(a) * 1.05;
-    const z = m.z + Math.sin(a) * 1.05;
+  const cuales = k === 2 || k === 5 ? [0, 2] : k % 2 ? [0, 1, 3] : [1, 2, 3];
+  return cuales.map((b) => {
+    const [x, z] = banquito(m, b);
     return { x, z, yaw: Math.atan2(m.x - x, m.z - z), mesa: m.id };
   });
 });
@@ -148,16 +155,14 @@ export class MesasPatio {
       m.cyl(R * 0.78, R * 0.78, 0.009, "#f3e3bd", { x, y: Y + ALTO + 0.034, z }, 24);
       // los banquitos alrededor
       for (let k = 0; k < 4; k++) {
-        const a = (k / 4) * Math.PI * 2 + (mesa.x < 55 ? 0.2 : 0.6);
-        const bx = x + Math.cos(a) * 1.08;
-        const bz = z + Math.sin(a) * 1.08;
-        m.cyl(0.21, 0.21, 0.06, C.cedro, { x: bx, y: Y + 0.44, z: bz }, 12);
-        m.cyl(0.05, 0.07, 0.42, C.cedroOsc, { x: bx, y: Y + 0.21, z: bz }, 8);
+        const [bx, bz] = banquito(mesa, k);
+        m.cyl(0.2, 0.2, 0.05, C.cedro, { x: bx, y: Y + BANQUITO - 0.025, z: bz }, 14);
+        m.cyl(0.06, 0.08, BANQUITO - 0.05, C.cedroOsc, { x: bx, y: Y + (BANQUITO - 0.05) / 2, z: bz }, 8);
       }
       juegoEncima(mesa.id, m, s, x, z, r);
       const el = overlay.make("tpl-pad", `${JUEGOS_MESA[mesa.id].icono} ${JUEGOS_MESA[mesa.id].nombre}<small>Se juega en la mesa de los juegos</small>`);
       el.style.display = "none";
-      this.etiquetas.push({ el, p: new THREE.Vector3(x, Y + 1.85, z), x, z });
+      this.etiquetas.push({ el, p: new THREE.Vector3(x, Y + 1.6, z), x, z });
     }
     meshes(this.group, m, s, true);
   }

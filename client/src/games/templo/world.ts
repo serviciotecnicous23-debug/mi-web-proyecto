@@ -26,7 +26,7 @@ import {
 import { gameStore, type Hud, type Modal } from "./store";
 import { buildWorld, disposeWorld, fadeMaterials, type WorldVisual } from "./three/structures";
 import {
-  BlobShadows, Crowd, Figure, childColors, instrument, leviteColors, newRig, nobleColors, randomVisitor,
+  BlobShadows, Crowd, Figure, alistarGente, childColors, genteDe, instrument, leviteColors, newRig, nobleColors, randomVisitor,
   type CrowdHandle, type FigureLook, type Rig,
 } from "./three/characters";
 import { ITEM_HEIGHT, ItemRenderer, isOffering, itemGroup } from "./three/items";
@@ -47,7 +47,7 @@ import { RedCiudad } from "./ciudad/red";
 import { sabioRed } from "./sabio-red";
 import { Presencia } from "./motor/presencia";
 import { RED_TICK_MS } from "@shared/ciudad";
-import { haciaElPiso } from "./motor/camara";
+import { CamaraCerca, entre, haciaElPiso } from "./motor/camara";
 import { Polvo } from "./ciudad/clima";
 import { apagarFuegos, ponerFuegos, ponerTecho, titila, type Fuego } from "./three/luces";
 
@@ -71,6 +71,8 @@ const OUTER_BLOCK: Rect = [OUTER.maxX - 0.1, -OUTER_GATE.halfWidth - 0.3, OUTER.
 const ALTAR_TOP = new THREE.Vector3(POS.altar[0], 1.75, POS.altar[1]);
 const BASIN_TOP = new THREE.Vector3(POS.gozoBasin[0], 1.15, POS.gozoBasin[1]);
 const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
+/** Los que se ven apenas se abre el templo: quien juega, con su vestidura, y Azarías (la carga, antes de levantarlo). */
+export const alistarTemplo = (rank: number): Promise<void> => alistarGente([...genteDe(RANK_LOOK[rank] ?? "aprendiz"), "azarias"]);
 
 type StackItem = { type: ItemType; vid: number };
 type Carrier = { items: StackItem[]; hidden: number; cap: number };
@@ -1103,13 +1105,13 @@ export class TempleWorld {
   }
 
   private stackTop(c: Carrier, rig: Rig) {
-    let y = rig.y + 0.62 * rig.scale;
+    let y = rig.y + 0.685 * rig.scale;
     for (let i = 0; i < c.items.length - c.hidden; i++) y += ITEM_HEIGHT[c.items[i].type];
     return new THREE.Vector3(rig.x + Math.sin(rig.yaw) * 0.38, y + 0.1, rig.z + Math.cos(rig.yaw) * 0.38);
   }
 
   private headPos(r: Rig) {
-    return new THREE.Vector3(r.x, r.y + 1.35 * r.scale, r.z);
+    return new THREE.Vector3(r.x, r.y + 1.26 * r.scale, r.z);
   }
 
   private canTake(c: Carrier, t: ItemType) {
@@ -1983,6 +1985,7 @@ export class TempleWorld {
           if (this.walk(r, v.path, v.speed, dt)) {
             v.state = "seated";
             r.pose = "sit";
+            r.asiento = 0.27;
             v.bubble = this.overlay.make(v.caso ? "tpl-bub gold" : "tpl-bub", v.caso ? "⚖" : "?");
           }
           break;
@@ -3020,6 +3023,23 @@ export class TempleWorld {
     this.dialog("expiacion");
   }
 
+  /** En el final, el sacerdote de lino va caminando con el incensario hasta el velo; cuando el velo se abre, se arrodilla. */
+  private irAlVelo(dt: number) {
+    const r = this.player.rig, [tx, tz] = POS.anteElVelo;
+    const ex = tx - r.x, ez = tz - r.z, d = Math.hypot(ex, ez);
+    const anda = d > 0.04;
+    const v = anda ? Math.min(d, 1.35 * dt) : 0;
+    if (anda) {
+      r.x += (ex / d) * v;
+      r.z += (ez / d) * v;
+      r.phase += v * 7.2;
+    }
+    r.yaw = turn(r.yaw, anda ? Math.atan2(ex, ez) : -Math.PI / 2, 1 - Math.exp(-dt * (anda ? 7 : 3)));
+    r.moving += ((anda ? 0.6 : 0) - r.moving) * (1 - Math.exp(-dt * 7));
+    r.y = floorHeight(r.x, r.z);
+    r.pose = this.finale && this.finale.phase !== "prep" && this.finale.t > 1.1 ? "kneel" : "offer";
+  }
+
   private updateFinale(dt: number) {
     const f = this.finale;
     if (!f || f.phase !== "tear") return;
@@ -3129,9 +3149,10 @@ export class TempleWorld {
     this.shadows.begin();
     this.items.begin();
     const p = this.player;
-    if (!live) p.rig.moving = Math.max(0, p.rig.moving - dt * 6);
+    if (!live && !this.finale) p.rig.moving = Math.max(0, p.rig.moving - dt * 6);
     p.rig.t += dt;
-    p.rig.pose = this.ceremony > 0 ? "offer" : this.finale ? "idle" : "idle";
+    p.rig.pose = this.ceremony > 0 ? "offer" : "idle";
+    if (this.finale) this.irAlVelo(dt);
     p.fig.update(p.rig);
     this.shadows.add(p.rig.x, p.rig.y, p.rig.z, 1.1);
     this.drawStack(p.carry, p.rig, p.vx, p.vz);
@@ -3159,7 +3180,7 @@ export class TempleWorld {
       if (!live) v.rig.t += dt;
       this.crowd.update(v.handle, v.rig);
       this.shadows.add(v.rig.x, v.rig.y, v.rig.z, v.rig.scale);
-      if (v.item) this.items.add(v.item, v.rig.x + Math.sin(v.rig.yaw) * 0.36 * v.rig.scale, v.rig.y + 0.6 * v.rig.scale, v.rig.z + Math.cos(v.rig.yaw) * 0.36 * v.rig.scale, v.rig.yaw, 0.95);
+      if (v.item) this.items.add(v.item, v.rig.x + Math.sin(v.rig.yaw) * 0.36 * v.rig.scale, v.rig.y + 0.665 * v.rig.scale, v.rig.z + Math.cos(v.rig.yaw) * 0.36 * v.rig.scale, v.rig.yaw, 0.95);
       if (v.bubble) this.overlay.place(v.bubble, this.headPos(v.rig).add(new THREE.Vector3(0, 0.3, 0)));
     }
     for (const h of this.helpers) {
@@ -3168,7 +3189,7 @@ export class TempleWorld {
       this.shadows.add(h.rig.x, h.rig.y, h.rig.z, 1);
       this.drawStack(h.carry, h.rig, 0, 0);
       if (h.prop) {
-        h.prop.position.set(h.rig.x + Math.sin(h.rig.yaw) * 0.32, h.rig.y + 0.38 + Math.sin(h.rig.t * 6) * 0.02, h.rig.z + Math.cos(h.rig.yaw) * 0.32);
+        h.prop.position.set(h.rig.x + Math.sin(h.rig.yaw) * 0.26, h.rig.y + 0.44 + Math.sin(h.rig.t * 6) * 0.02, h.rig.z + Math.cos(h.rig.yaw) * 0.26);
         h.prop.rotation.y = h.rig.yaw;
       }
     }
@@ -3202,13 +3223,13 @@ export class TempleWorld {
   private drawStack(c: Carrier, r: Rig, vx: number, vz: number) {
     const n = c.items.length - c.hidden;
     if (n <= 0) return;
-    let y = r.y + 0.6 * r.scale;
+    let y = r.y + 0.665 * r.scale;
     const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
     for (let i = 0; i < n; i++) {
       const it = c.items[i];
       const lag = i * 0.012;
       const wob = Math.sin(r.t * 3 + i * 0.6) * 0.008 * i * r.moving;
-      this.items.add(it.type, r.x + fx * 0.38 - vx * lag + wob, y, r.z + fz * 0.38 - vz * lag, r.yaw + (i % 2 ? 0.08 : -0.06));
+      this.items.add(it.type, r.x + fx * 0.37 - vx * lag + wob, y, r.z + fz * 0.37 - vz * lag, r.yaw + (i % 2 ? 0.08 : -0.06));
       y += ITEM_HEIGHT[it.type];
     }
   }
@@ -3457,8 +3478,10 @@ export class TempleWorld {
     const r = this.player.rig;
     const portrait = this.camera.aspect < 0.85;
     // más cerca que antes (el aprendiz se ve el doble en el teléfono) y con el acercamiento del jugador
-    let dist = (portrait ? 12.4 : this.camera.aspect < 1.2 ? 13.2 : 12.8) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
-    let th = 0.36, ph = 0.88;
+    // y al detenerse se acerca y baja un poco más, a mirar a la gente
+    const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+    let dist = (portrait ? entre(12, 8.4, c) : this.camera.aspect < 1.2 ? entre(13.2, 9.6, c) : entre(12.8, 9.2, c)) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
+    let th = 0.36, ph = entre(0.88, 0.72, c);
     const focus = new THREE.Vector3(r.x + this.player.vx * 0.22, r.y, r.z + this.player.vz * 0.22);
     // la presentación al empezar: de frente y de cerca mientras dura la historia; al terminar (o si camina) se aleja girando
     if (this.presenta > 0 && !gameStore.busy) this.presenta -= Math.abs(this.player.vx) + Math.abs(this.player.vz) > 0.1 ? this.presenta : dt;
@@ -3486,11 +3509,14 @@ export class TempleWorld {
       th = 0.36 + this.time * 0.35;
       focus.set(r.x, r.y + 0.4, r.z);
     } else if (this.finale) {
-      // desde arriba (el techo se vuelve transparente), mirando el velo y el Lugar Santísimo
-      dist = this.finale.phase === "prep" ? 11.5 : 10;
-      ph = 1.0;
-      th = 0.62;
-      focus.set(TEMPLE.veilX + (this.finale.phase === "prep" ? 1.4 : -0.4), TEMPLE.floor, 0);
+      // el techo se vuelve transparente: se acompaña al sacerdote hasta el velo y, al abrirse, se ve el Lugar Santísimo
+      const prep = this.finale.phase === "prep";
+      dist = (prep ? 5.6 : 8.4) * (portrait ? 1.12 : 1);
+      ph = prep ? 0.62 : 0.74;
+      th = prep ? 0.86 : 0.42;
+      // en el teléfono el diálogo tapa la parte de abajo: la escena se corre hacia arriba
+      if (prep) focus.set(r.x + (portrait ? 0.75 : 0.3), TEMPLE.floor, r.z + (portrait ? 0.95 : 0.3));
+      else focus.set(TEMPLE.veilX + 0.5, TEMPLE.floor, 0.35);
     } else if (this.king && this.king.state === "stay" && gameStore.busy) {
       focus.set(this.king.rig.x, 0, this.king.rig.z);
       dist *= 0.7;
@@ -3511,6 +3537,7 @@ export class TempleWorld {
     this.vis.sky.position.copy(this.camera.position);
     this.vis.stars.position.copy(this.camera.position);
   }
+  private camCerca = new CamaraCerca();
   private camDist = 17.5;
   private camTh = 0.36;
   private camPh = 0.98;

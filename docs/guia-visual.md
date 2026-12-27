@@ -62,11 +62,13 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - Lo que alumbra (lámparas, fogón, brasero, horno) lleva su llama, su resplandor y una luz cálida en lo que la rodea.
 
 ## 6. Los personajes
-- **Proporciones de unas 4,5 cabezas** (desde el 26-dic-2026: como en las pinturas de docs/arte-de-los-juegos.md, para que la cara se lea en el teléfono; antes eran 5,5), nunca de 2 a 3. Hombros, cuello, codos,
-  manos y pies creíbles; las niñas y los niños, de 4 a 4,5 cabezas.
-- Caras sobrias: ojos almendrados con brillo, cejas que expresan, nariz y boca discretas; sin mejillas pintadas de rosa.
-- Ropa de la época: túnica con caída y pliegues, manto que cuelga y se mueve, faja, tocado. La ropa nueva entra por las
-  siete partes (`RANURAS`).
+- **Son las pinturas mismas** (desde el 26-dic-2026): cada persona es una malla sacada de su pintura, con la pintura encima
+  (docs/arte-de-los-juegos.md, «La gente del juego en 3D»). No se arman personas con cajas ni cilindros.
+- Un adulto sin tocado mide 1,17 (`ART`, en `three/esqueleto.ts`) y las proporciones son las de las pinturas, de unas 4 cabezas.
+  Los asientos y las mesas están a esa medida: un banco, de 0,25 a 0,28; una silla, hasta 0,47; una mesa, 0,5.
+- Quien se sienta dice a qué altura (`Rig.asiento`); sin eso, se sienta en el suelo.
+- La ropa del mercado tiñe la prenda de la pintura (`tinteDe`): se conservan sus pliegues y su luz. Las franjas, las orlas y los
+  bordados los dibuja la tarjeta de video (`ROPA`, en `three/gente.ts`). Lo que se lleva (zurrón, vara, lámpara) cuelga de los huesos.
 - **Animación con oficio** (los principios de la animación clásica):
   - superposición y seguimiento: el manto, las mangas, el pelo y las correas siguen al cuerpo con resortes un poco
     blandos (amortiguación de 0,5 a 0,8), no rígidos;
@@ -75,10 +77,19 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   - en quietud, respiración y cambio de peso cada tanto; nadie queda congelado;
   - anticipación antes de un gesto (agacharse, levantar, entregar) y asentamiento al terminar;
   - giros con aceleración y frenado (nunca de golpe).
-- La ropa ya se mueve sola (`telaMueve`, en `three/characters.ts`): el ruedo sigue al cuerpo con un resorte (se queda
-  atrás, pasa de largo al frenar, se abre en las curvas) y las rodillas empujan la tela. El cuerpo de un personaje usa
-  los materiales de su tela (`matTela`, `oroTela`): lo nuevo que vaya en el cuerpo se arma igual y se mueve con ella.
-- El cuerpo de choque (`PLAYER_R`) y las alturas de los asientos no cambian al cambiar el dibujo.
+- La ropa ya se mueve sola (`telaMueve`, en `three/gente.ts`): el ruedo sigue al cuerpo con un resorte (se queda atrás, pasa
+  de largo al frenar, se abre en las curvas) y la falda acompaña a los muslos.
+- Los gestos (caminar, saludar, orar, cargar, sentarse…) son ángulos en `three/pose.ts`; `esqueleto.test.ts` cuida que los pies
+  toquen el piso, que quien se sienta quede en su asiento y que las manos lleguen a donde dice el gesto.
+- **De noche y bajo techo a la gente siempre se le ve la cara**: su material lleva una luz mínima (`LUZ_MINIMA`, en
+  `three/gente.ts`), que de día no agrega nada.
+- **La cámara se acerca al quedarse quieto** (`CamaraCerca`, en `motor/camara.ts`): al andar se ve el lugar; parado, a la gente.
+  Con movimiento reducido no se mueve. Los nombres y las burbujas van sobre la cabeza (`SOBRE_LA_CABEZA`).
+- Quien trabaja lo hace de verdad: la azada se toma con las dos manos (`enLasDosManos`), y arar, segar, regar, sembrar y
+  recoger tienen su gesto. Un mueble que se pone delante de alguien (un atril) no le tapa la cara.
+- En una foto (`Figure.posando`) la persona no pestañea; la ropa del mercado se retrata de cerca, cada prenda donde va
+  (`ENCUADRE`, en `casa/vistas3d.ts`).
+- El cuerpo de choque (`PLAYER_R`) no cambia al cambiar el dibujo.
 
 ## 7. Los escenarios
 - Arquitectura con detalle a tres distancias: la silueta (lejos), los volúmenes y aberturas (media distancia) y los
@@ -91,10 +102,9 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   se vuelve a armar la ciudad porque cambió el mes.
 - Lo que ya está hecho, para copiarlo en un lugar nuevo: la hierba con viento por bloques (`ciudad/suelo-vivo.ts`), el
   polvo en la luz (`Polvo`, en `ciudad/clima.ts`), las hortalizas con hojas (`hortaliza`, en `ciudad/escenario.ts`) y la
-  animación con resortes (`inercia`, en `three/characters.ts`). Ninguna planta ni mata es un cubo.
+  animación con resortes (`inercia`, en `three/pose.ts`). Ninguna planta ni mata es un cubo.
 - El agua se pinta con `C.agua` (o un celeste parecido) y acostada: así tiene sola sus ondas, el reflejo del cielo y
   el destello del sol (`DETALLE_AGUA`, en `three/builder.ts`). Un agua con su propio material lleva `conOndas`.
-- La ropa de torno pasa por `conPliegues` (en `three/characters.ts`), y lo que va encima, con los mismos números.
 - Un piso de piedra se arma con `tiles` (losas trabadas con bisel), nunca con una cuadrícula pareja, y con `tono` lleva
   la sombra junto a los muros y el desgaste de los caminos.
 - Lo que crece (un sembrado, una mata) se mueve con el viento: la hierba con `hierbaCon` (en `ciudad/suelo-vivo.ts`) y

@@ -600,8 +600,8 @@ function buildPlaza(root: THREE.Group, fuegos: THREE.Vector3[]) {
   }
   // los bancos de piedra de los ancianos, junto a la puerta (Rut 4:1-2)
   for (const sg of [-1, 1]) {
-    m.box(1.0, 0.46, 6.2, C.piedraClara, { x: 74.0, y: Y + 0.23, z: sg * 7.35 });
-    m.box(0.4, 1.0, 6.2, C.piedra, { x: 74.55, y: Y + 0.5, z: sg * 7.35 });
+    m.box(1.0, 0.28, 6.2, C.piedraClara, { x: 74.0, y: Y + 0.14, z: sg * 7.35 });
+    m.box(0.4, 0.86, 6.2, C.piedra, { x: 74.55, y: Y + 0.43, z: sg * 7.35 });
   }
   // árboles de las calles
   const t = new GeoBuilder();
@@ -755,7 +755,7 @@ function buildEscuela(root: THREE.Group) {
   m.box(3.2, 0.14, 1.5, C.cedro, { x: 17, y: Y + 2.65, z: z1 + 0.62, rx: -0.12 });
   // la puerta, los bancos del frente y el estante de los rollos
   m.box(1.6, 2.4, 0.14, "#3b2a1c", { x: 17, y: Y + 1.6, z: z1 + 0.02 });
-  for (const x of [11, 23]) m.box(3.2, 0.45, 0.55, C.cedro, { x, y: Y + 0.22, z: z1 + 0.9 });
+  for (const x of [11, 23]) m.box(3.2, 0.28, 0.5, C.cedro, { x, y: Y + 0.14, z: z1 + 0.9 });
   m.box(2.2, 1.6, 0.5, C.cedroOsc, { x: 20.6, y: Y + 1.6, z: z1 + 0.32 });
   for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) m.cyl(0.07, 0.07, 0.42, "#efe4c9", { x: 19.8 + q * 0.32, y: Y + 1.05 + r * 0.45, z: z1 + 0.5, rx: Math.PI / 2 }, 8);
   jar(m, 13.6, Y, z1 + 0.6, 1.3, "#a85f35");
