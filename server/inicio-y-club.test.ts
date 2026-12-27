@@ -35,6 +35,15 @@ function cuerpoDe(fuente: string, nombre: string) {
   return fuente.slice(m.index, fin < 0 ? undefined : fin);
 }
 
+/** Solo el texto de un envoltorio de `history` (de `history.pushState = function` hasta su `} as History["pushState"];`). */
+function envoltorio(fuente: string, nombre: "pushState" | "replaceState") {
+  const inicio = fuente.indexOf(`history.${nombre} = function`);
+  assert.ok(inicio >= 0, `falta el envoltorio de ${nombre}`);
+  const fin = fuente.indexOf(`} as History["${nombre}"];`, inicio);
+  assert.ok(fin > inicio, `no se encontró dónde termina el envoltorio de ${nombre}`);
+  return fuente.slice(inicio, fin);
+}
+
 /** El cuerpo de una ruta del servidor, desde su `app.post(` hasta el cierre de la ruta. */
 function rutaDe(fuente: string, marca: string) {
   const inicio = fuente.indexOf(marca);
@@ -126,7 +135,7 @@ test("el ancla baja una sola vez por entrada del historial: al volver con atrás
   // (del club se va al lector y se vuelve con atrás a /biblioteca?tab=club#reflexiones; de /oracion#muro, a otra página y de vuelta)
   enOrden(cuerpoDe(leer("lib/navegacion.ts"), "useBajarAlAncla"), "useBajarAlAncla", "export function useBajarAlAncla(", [
     ["const marca = `${claveDe(history.state)", "la marca de esta entrada del historial"],
-    ["if (anclasHechas.has(marca) || llegoVolviendo()) return;", "si ya bajó en esta entrada o se volvió a ella, no baja"],
+    ["if (anclasHechas.has(marca) || volvioASuLugar()) return;", "si ya bajó en esta entrada, o se volvió a ella y quedó donde estaba, no baja"],
     ["anclasHechas.add(marca);", "anotar que ya bajó"],
     ["scrollIntoView(", "bajar"],
   ]);
@@ -136,8 +145,9 @@ test("la Biblioteca: al volver con atrás del lector al club (la misma ruta), qu
   // El enrutador dibuja la vista apenas llega el popstate. Un aviso de popstate propio de la página llegaba tarde (ya estaba
   // dibujada arriba) y se perdía el lugar. Lo sabe lib/navegacion.ts, cuyo aviso corre antes que los del enrutador.
   const nav = leer("lib/navegacion.ts");
-  enOrden(nav, "navegacion.ts", "history.pushState = function", [["porHistorial = false;", "pushState lo quita"]]);
-  enOrden(nav, "navegacion.ts", "history.replaceState = function", [["porHistorial = false;", "replaceState lo quita"]]);
+  // (cada uno en su propio texto: si se buscara hasta el final del archivo, la línea de replaceState taparía la de pushState)
+  assert.ok(envoltorio(nav, "pushState").includes("porHistorial = false;"), "pushState lo quita");
+  assert.ok(envoltorio(nav, "replaceState").includes("porHistorial = false;"), "replaceState lo quita");
   enOrden(nav, "navegacion.ts", '"popstate",', [
     ["if (k0 && pila[idx]?.k === k0) return;", "el aviso hecho a mano tras pushState no cuenta"],
     ["porHistorial = true;", "atrás o adelante lo pone"],
@@ -148,19 +158,32 @@ test("la Biblioteca: al volver con atrás del lector al club (la misma ruta), qu
   assert.ok(biblioteca.includes("top: llegoPorHistorial() ? alturas.current[vista] ?? 0 : 0"), "al volver, la altura de esa vista; al abrir algo nuevo, arriba");
 });
 
-test("una página que tarda en cargar: si era nueva no cree que se volvió; si era una vuelta que nadie dejó a su altura, tampoco", () => {
-  // La llegada nueva tiene que quedar dicha (si no, /oracion#muro abierto desde el Inicio no bajaba al cargar despacio). Pero
-  // una vuelta o recarga que nadie dejó a su altura no es «volvió y quedó donde estaba»: la lección perdía «Seguir donde ibas».
+test("una página que tarda en cargar: queda dicho cómo se llegó, pero una vuelta que nadie dejó a su altura no quedó en su lugar", () => {
+  // La llegada nueva tiene que quedar dicha (si no, /oracion#muro abierto desde el Inicio no bajaba al cargar despacio), y la
+  // vuelta también: la práctica final y el repaso con el tutor no se abren solos al volver a ellos con atrás (#308). Pero una
+  // vuelta o recarga que nadie dejó a su altura no «quedó donde estaba»: la lección sigue ofreciendo «Seguir donde ibas».
   const nav = leer("lib/navegacion.ts");
   const programar = nav.slice(nav.indexOf("function programar("), nav.indexOf("\n}", nav.indexOf("function programar(")));
-  assert.ok(programar.includes('if (pendiente) ultimo = pendiente.modo === "push" ? "push" : null;'), "al soltarla: solo la llegada nueva queda dicha");
-  assert.ok(!programar.includes("if (pendiente) ultimo = pendiente.modo;"), "una vuelta que nadie tomó no cuenta como vuelta");
+  enOrden(programar, "programar", "soltar = window.setTimeout(", [
+    ["if (pendiente) {", "si nadie la tomó"],
+    ["ultimo = pendiente.modo;", "queda dicho cómo se llegó, también la vuelta"],
+    ["enSuLugar = false;", "pero nadie la dejó a su altura"],
+  ]);
+  assert.ok(cuerpoDe(nav, "useMemoriaDeScroll").includes('enSuLugar = p.modo !== "push";'), "la página que la toma sí la deja en su lugar");
   assert.ok(nav.includes('export const llegoVolviendo = (): boolean => ultimo === "pop" || ultimo === "volver";'));
+  assert.ok(nav.includes("export const volvioASuLugar = (): boolean => llegoVolviendo() && enSuLugar;"));
+  // quién pregunta qué
+  assert.ok(leer("components/academia/seguir-donde-ibas.tsx").includes("if (!leccionId || !listo || volvioASuLugar()) return;"), "la lección: solo si quedó donde estaba");
+  for (const p of ["pages/academia-practicar-sesion.tsx", "pages/academia-tutor-repaso.tsx"]) {
+    assert.ok(leer(p).includes("if (llegoVolviendo()) setEnPausa(true);"), `${p}: con atrás, en pausa aunque haya tardado en cargar`);
+  }
 });
 
-test("en la tarjeta de la lectura el foco del teclado se ve (blanco sobre el naranja)", () => {
+test("en las tarjetas naranjas el foco del teclado se ve (blanco sobre el naranja)", () => {
+  // la de la lectura del Inicio y la de «Crea tu cuenta» de «Más» (pages/mas.tsx), con el mismo degradado
   const css = leer("components/home/inicio.css");
-  enOrden(css, "inicio.css", ".hy :is(a,button):focus-visible{", [[".hy-lectura :is(a,button):focus-visible{outline-color:#fff}", "el foco blanco de la tarjeta, después del general"]]);
+  enOrden(css, "inicio.css", ".hy :is(a,button):focus-visible{", [[":is(.hy-lectura,.hy-invita) :is(a,button):focus-visible{outline-color:#fff}", "el foco blanco de las tarjetas, después del general"]]);
+  assert.ok(leer("pages/mas.tsx").includes('<section className="hy-invita"'), "la tarjeta de «Más» usa esa clase");
 });
 
 test("el saludo del Inicio nunca dice un correo, y el nombre no pasa por el traductor", () => {

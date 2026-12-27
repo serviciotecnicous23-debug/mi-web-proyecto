@@ -32,8 +32,10 @@ let pendiente: { modo: Modo; k: string; otra?: string; y: number } | null = null
 /** Mientras se deja una página a su altura, el desplazamiento no se guarda (son alturas de paso). */
 let restaurando = false;
 let soltar: number | undefined;
-/** Cómo se llegó a la página de ahora («Seguir donde ibas» solo sale si se llegó nueva). */
+/** Cómo se llegó a la página de ahora: nueva, o volviendo a ella (con atrás o adelante, con «Volver» o al recargar). */
 let ultimo: Modo | null = null;
+/** ¿La página a la que se volvió ya quedó donde estaba? No, si tardó tanto en cargar que ninguna la dejó a su altura. */
+let enSuLugar = false;
 /**
  * ¿El último cambio de dirección fue con el botón atrás o adelante, también dentro de una misma ruta? Lo pone el aviso de
  * `popstate` de aquí, que corre antes que los del enrutador (y antes del redibujo que ellos provocan); lo quitan pushState
@@ -122,10 +124,14 @@ function programar(modo: Modo, k: string, y: number, otra?: string): void {
   restaurando = modo !== "push";
   window.clearTimeout(soltar);
   // si ninguna página la toma (una página sin Layout, o una que tardó mucho en cargar), se suelta sola. Igual queda dicho
-  // cómo se llegó (`llegoVolviendo`), para que la página no crea que se llegó como a la anterior; pero una vuelta que nadie
-  // dejó a su altura no cuenta como vuelta (la lección recargada despacio sigue ofreciendo «Seguir donde ibas»)
+  // cómo se llegó (`llegoVolviendo`: la página no cree que se llegó como a la anterior, y la práctica final no se abre sola
+  // al volver a ella); pero nadie la dejó a su altura (`volvioASuLugar`: la lección recargada despacio sigue ofreciendo
+  // «Seguir donde ibas», y el ancla baja)
   soltar = window.setTimeout(() => {
-    if (pendiente) ultimo = pendiente.modo === "push" ? "push" : null;
+    if (pendiente) {
+      ultimo = pendiente.modo;
+      enSuLugar = false;
+    }
     restaurando = false;
     pendiente = null;
   }, ESPERA_MS + 1500);
@@ -339,6 +345,7 @@ export function useMemoriaDeScroll(): void {
     if (!p || (p.k !== k && p.otra !== k)) return;
     pendiente = null;
     ultimo = p.modo;
+    enSuLugar = p.modo !== "push";
     window.clearTimeout(soltar);
     if (p.modo === "push") {
       restaurando = false;
@@ -349,8 +356,14 @@ export function useMemoriaDeScroll(): void {
   }, [location]);
 }
 
-/** ¿Se llegó a esta página volviendo a ella (y ya quedó donde estaba)? */
+/**
+ * ¿Se llegó a esta página volviendo a ella (con atrás o adelante, con «Volver» o al recargar), aunque haya tardado en
+ * cargar? La práctica final y el repaso con el tutor lo preguntan para no abrir solos otra práctica.
+ */
 export const llegoVolviendo = (): boolean => ultimo === "pop" || ultimo === "volver";
+
+/** ¿Se volvió a esta página y ya quedó donde estaba? (entonces la lección no ofrece «Seguir donde ibas» y el ancla no baja) */
+export const volvioASuLugar = (): boolean => llegoVolviendo() && enSuLugar;
 
 /** ¿Se llegó a la dirección de ahora con el botón atrás o adelante, aunque la ruta no haya cambiado? (ver `porHistorial`) */
 export const llegoPorHistorial = (): boolean => porHistorial;
@@ -536,7 +549,7 @@ export function useBajarAlAncla(listo: boolean) {
     const parte = window.location.hash.slice(1);
     if (!parte) return;
     const marca = `${claveDe(history.state) ?? ""}#${parte}`;
-    if (anclasHechas.has(marca) || llegoVolviendo()) return;
+    if (anclasHechas.has(marca) || volvioASuLugar()) return;
     // (después de pintar: las partes de abajo aparecen cuando llegan sus datos)
     const t = window.setTimeout(() => {
       anclasHechas.add(marca);

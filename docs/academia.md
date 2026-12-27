@@ -984,9 +984,11 @@ estabas, sino que a veces te manda al inicio»):**
   respondió algo, pregunta antes, igual que «Salir»); su botón de salir dice «Salir», no solo una ✕. Los enlaces del
   resultado van con `irDesdeCapa` (la página nueva toma el lugar de la entrada de la práctica).
 - Una página de paso (la práctica del día, la misión) sale con `salirA(destino)`: vuelve a la página de antes si es ese
-  destino (donde estaba); y si se llega a ella con atrás o adelante, no abre sola otra práctica (`llegoVolviendo`).
+  destino (donde estaba); y si se llega a ella con atrás o adelante, no abre sola otra práctica (`llegoVolviendo`, que lo
+  dice aunque la página haya tardado en cargar).
 - La lección recuerda en el aparato hasta dónde se leyó y, al abrirla otra vez, su portada ofrece «Seguir donde ibas»
-  (`components/academia/seguir-donde-ibas.tsx`).
+  (`components/academia/seguir-donde-ibas.tsx`). Si se volvió a ella y ya quedó donde estaba (`volvioASuLugar`), no lo
+  ofrece; si tardó tanto en cargar que nadie la dejó a su altura, sí.
 - Una página que se abre con `#parte` (la materia desde el salón, el muro de oración, las reflexiones del club) baja sola
   hasta esa parte con `useBajarAlAncla`, una sola vez por entrada del historial: al volver a ella con atrás (aunque la
   dirección siga con su ancla) o al recargarla más abajo, queda donde estaba.
