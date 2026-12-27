@@ -138,12 +138,11 @@ export function AjedrezPantalla({ vista, jugadas, jugar, ultima, ocupado, asient
                   transition: "left 280ms cubic-bezier(.3,.9,.35,1), top 280ms cubic-bezier(.3,.9,.35,1), opacity 320ms, transform 220ms",
                   opacity: p.sale ? 0 : 1,
                   transform: p.sale ? "scale(.4) rotate(-20deg)" : elegida ? "scale(1.14) translateY(-5%)" : "scale(1)",
-                  // las de más abajo tapan a las de más arriba, como en una mesa
-                  zIndex: p.sale ? 1 : elegida ? 20 : 2 + (k >> 3),
+                  zIndex: p.sale ? 1 : elegida ? 20 : 2,
                 }}
               >
                 <div key={movida ? `m${ultima?.n ?? 0}` : "q"} className="h-full w-full" style={movida ? { animation: "mesa-asienta 340ms 240ms both" } : undefined}>
-                  <PiezaAjedrez v={p.v} className="h-full w-full -translate-y-[19%] scale-[1.36]" />
+                  <PiezaAjedrez v={p.v} className="h-full w-full -translate-y-[4%] scale-[0.97]" />
                 </div>
               </div>
             );

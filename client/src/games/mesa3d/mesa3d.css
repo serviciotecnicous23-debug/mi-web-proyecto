@@ -1,0 +1,128 @@
+/* Las mesas de juego en 3D (docs/mesas-3d.md): el lienzo llena la pantalla y los botones van encima, oscuros y a media luz. */
+.m3{--tinta:#f7efe2;--suave:#cdbfae;--vidrio:#1b1613cc;--oro:#e2bd85;--verde:#8fd07a;position:relative;isolation:isolate;overflow:hidden;height:min(80dvh,860px);min-height:460px;border-radius:24px;color:var(--tinta);background:#1a1411 center/cover;user-select:none;-webkit-user-select:none}
+.m3[data-juego=ajedrez]{background-image:url(/arte-juegos/v1/mesa3d/f-ajedrez-alto.webp)}
+.m3[data-juego=domino]{background-image:url(/arte-juegos/v1/mesa3d/f-domino-alto.webp)}
+.m3[data-juego=ludo],.m3[data-juego=parchis]{background-image:url(/arte-juegos/v1/mesa3d/f-ludo-alto.webp)}
+.m3>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .5s}
+.m3[data-lista]>canvas{opacity:1}
+.m3::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,transparent 17%,transparent 76%,#000a)}
+.m3-espera{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700}
+.m3-arriba,.m3-abajo{position:absolute;inset-inline:0;z-index:2;display:grid;gap:9px;padding-inline:12px;pointer-events:none}
+.m3-arriba{top:0;padding-top:12px}
+.m3-abajo{bottom:0;padding-bottom:12px;justify-items:center}
+:is(.m3-arriba,.m3-abajo)>*{pointer-events:auto}
+.jm-mesa[data-tres]{padding:0;overflow:hidden;background:#1a1411}
+.jm-mesa[data-tres]>header{position:absolute;z-index:4;inset:0 0 auto;max-width:none;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none}
+.jm-mesa[data-tres]>header>*{pointer-events:auto}
+.jm-mesa[data-tres]>header :is(button,h1){background:#1b1613b8}
+.jm-mesa[data-tres] .jm-tablero{position:absolute;inset:0;max-width:none;margin:0;padding:0}
+.jm-mesa[data-tres] .m3{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
+.jm-mesa[data-tres] .m3-arriba{padding-top:calc(max(10px,env(safe-area-inset-top)) + 54px)}
+.jm-mesa[data-tres] .m3-abajo{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.jm-mesa[data-tres] .jm-ver{position:absolute;z-index:5;inset:calc(max(10px,env(safe-area-inset-top)) + 118px) 0 auto;width:max-content}
+.jm-mesa[data-tres]:has(.m3-repite) .jm-ver{display:none}
+.jm-mesa[data-tres] .jm-aviso{position:absolute;z-index:6;inset:auto 14px max(150px,22dvh);width:auto}
+/* las placas de quienes juegan */
+.m3-placa{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;min-height:52px;margin-inline:auto;padding:5px 14px 5px 5px;border-radius:999px;background:var(--vidrio);transition:box-shadow .3s}
+.m3-placa[data-juega]{box-shadow:0 0 0 2px var(--oro),0 0 22px -2px #e2bd8580}
+.m3-placa>span{display:grid;flex:1;min-width:0;line-height:1.2}
+.m3-placa b{overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.m3-placa small{display:flex;align-items:center;min-height:18px;color:var(--suave);font-size:12.5px}
+.m3-placa small img{width:17px;height:17px;margin-right:-5px;object-fit:contain}
+.m3-placa em{flex:none;color:var(--oro);font-size:13.5px;font-style:normal;font-weight:800}
+.m3-placa[data-juega] em::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--verde);vertical-align:1px}
+/* los botones */
+.m3-fila{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.m3-turno{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 20px;border-radius:999px;background:linear-gradient(#2c5038,#1c3725);box-shadow:inset 0 1px #ffffff26,0 8px 18px -8px #000;font-weight:800}
+.m3-turno[data-espera]{background:var(--vidrio);color:var(--suave)}
+.m3-turno[data-alerta]{background:linear-gradient(#a53a26,#7a2415)}
+.m3-vista{display:inline-flex;padding:4px;border-radius:999px;background:var(--vidrio)}
+.m3-vista button{min-height:38px;padding:0 16px;border-radius:999px;color:var(--suave);font-size:14.5px;font-weight:700}
+.m3-vista button[aria-pressed=true]{background:#efe1cb;color:#2b1f14}
+.m3-boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:46px;min-height:46px;padding:0 14px;border-radius:999px;background:var(--vidrio);font-size:14.5px;font-weight:700}
+.m3-boton.claro{background:linear-gradient(#f6dca6,#d9a95d);color:#33210d;box-shadow:inset 0 1px #fff8,0 9px 20px -9px #000}
+.m3-boton svg,.m3-turno svg{width:20px;height:20px;flex:none}
+.m3-boton:disabled{opacity:.42}
+.m3 button:focus-visible{outline:3px solid #f2c879;outline-offset:2px}
+/* las casillas, para el teclado y los lectores de pantalla */
+.m3-teclas{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.m3-teclas:focus-within{z-index:5;left:12px;top:70px;display:grid;grid-template-columns:repeat(8,1fr);width:min(300px,calc(100% - 24px));height:auto;padding:8px;clip-path:none;border-radius:16px;background:var(--vidrio)}
+.m3-teclas button{min-height:30px;font-size:11px}
+/* elegir en qué se convierte el peón, y otras ventanas chicas */
+.m3-elige{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;background:#120d0ac9;text-align:center}
+.m3-elige h3{font-size:19px;font-weight:800}
+.m3-elige>div{display:flex;gap:10px}
+.m3-elige>div button{width:68px;height:78px;padding:6px;border-radius:20px;background:#efe1cb}
+.m3-elige>div img{width:100%;height:100%;object-fit:contain}
+/* la repetición */
+.m3-repite{display:grid;gap:10px;width:100%;max-width:460px;padding:14px 16px;border-radius:26px;background:#15100ee0}
+.m3-repite input{width:100%;accent-color:#efd3a1}
+.m3-repite>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.m3-repite p{min-width:0;font-size:14px;line-height:1.35}
+.m3-repite p small{display:block;color:var(--suave)}
+.m3-repite p span{display:inline-block}
+.m3-repite p span::first-letter{text-transform:uppercase}
+@media(min-aspect-ratio:1/1){.m3[data-juego=ajedrez]{background-image:url(/arte-juegos/v1/mesa3d/f-ajedrez-ancho.webp)}
+.m3[data-juego=domino]{background-image:url(/arte-juegos/v1/mesa3d/f-domino-ancho.webp)}
+.m3[data-juego=ludo],.m3[data-juego=parchis]{background-image:url(/arte-juegos/v1/mesa3d/f-ludo-ancho.webp)}
+}
+@media(min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{position:absolute;inset-inline:22px auto;width:270px}
+.m3-arriba .m3-lado{top:84px}.m3-abajo .m3-lado{bottom:20px}
+.jm-mesa[data-tres]>header{padding-inline:20px}}
+/* el teléfono acostado: todo a la izquierda, y la mesa con toda la altura */
+@media(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{inset-inline:max(12px,env(safe-area-inset-left)) auto;width:clamp(150px,23vw,220px)}
+.m3-arriba .m3-lado{top:62px}.m3-abajo .m3-lado{bottom:10px}
+.m3-gente{flex-direction:column;align-items:flex-start;gap:5px}.m3-gente>div{min-width:140px;padding-block:3px}
+.m3-puntos{gap:12px;margin-inline:0;padding-inline:14px}.m3-puntos em{display:none}
+.m3-repite{max-width:340px;margin-left:auto;padding:10px 14px}
+.jm-mesa[data-tres] .jm-ver{inset:auto 0 70px auto;margin-right:12px}}
+@media(prefers-reduced-motion:reduce){.m3>canvas,.m3-placa{transition:none}}
+/* la vitrina */
+.m3-vitrina{--tinta:#f7efe2;--suave:#cdbfae;--vidrio:#2b2521;--oro:#e2bd85;position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 22%,#3a3430,#151210 62%);color:var(--tinta);user-select:none}
+.m3-vitrina>*{width:100%;max-width:860px;margin-inline:auto}
+.m3-vitrina header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.m3-vitrina h2{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800}
+.m3-vitrina h2 svg{width:20px;height:20px;color:var(--oro)}
+.m3-muestra{position:relative;flex:none;height:min(48dvh,440px)}
+.m3-muestra[data-sola]{height:clamp(120px,20dvh,190px)}
+.m3-muestra canvas{position:absolute;inset:0;width:100%;height:100%}
+.m3-vitrina section{display:grid;gap:12px;justify-items:center;margin-block:8px auto;text-align:center}
+.m3-nombre{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:480px}
+.m3-nombre h3{font-family:Georgia,"Times New Roman",serif;font-size:25px;line-height:1.15}
+.m3-nombre .m3-boton{padding:0}
+.m3-vitrina section>p{max-width:46ch;color:var(--suave);font-size:15px;line-height:1.5}
+.m3-vitrina .m3-sigue b{color:var(--oro)}
+.m3-avance{display:flex;gap:7px}
+.m3-avance i{width:30px;height:7px;border-radius:9px;background:#ffffff24}
+.m3-avance i[data-tengo]{background:linear-gradient(90deg,#c99a5b,#f3d9a4)}
+.m3-ganada{display:grid;width:min(300px,78vw);overflow:hidden;border-radius:26px;background:radial-gradient(circle at 50% 35%,#4a4039,#1b1613 72%);color:#f7efe2;text-align:center}
+.m3-ganada p{display:grid;gap:1px;padding:2px 14px 15px}
+.m3-ganada small{color:#e2bd85;font-size:13px;font-weight:700}
+.m3-ganada b{font-size:19px}
+.m3-ganada span{color:#cdbfae;font-size:14px}
+/* el dominó: el marcador, los demás y el final de cada mano */
+.m3-tanteo{display:grid;gap:8px}
+.m3-puntos{display:flex;align-items:center;gap:16px;margin-inline:auto;padding:5px 20px;border-radius:999px;background:var(--vidrio)}
+.m3-puntos span{display:flex;align-items:baseline;gap:7px}
+.m3-puntos small{color:var(--suave);font-size:13px;font-weight:700}
+.m3-puntos small{overflow:hidden;max-width:84px;text-overflow:ellipsis;white-space:nowrap}
+.m3-puntos b{font-size:21px;font-variant-numeric:tabular-nums}
+.m3-puntos [data-mio] b{color:var(--oro)}
+.m3-puntos em{color:var(--suave);font-size:13px;font-style:normal}
+.m3-gente{display:flex;justify-content:center;gap:7px}
+.m3-gente>div{position:relative;display:flex;flex:1;align-items:center;gap:7px;min-width:0;max-width:260px;padding:4px 11px 4px 4px;border-radius:999px;background:var(--vidrio)}
+.m3-gente>div[data-juega]{box-shadow:0 0 0 2px var(--oro)}
+.m3-gente span{display:grid;min-width:0;line-height:1.15}
+.m3-gente b{overflow:hidden;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap}
+.m3-gente small{overflow:hidden;color:var(--suave);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.m3-gente i{position:absolute;right:4px;bottom:-17px;z-index:1;padding:3px 11px;border-radius:999px;background:#f3d9a4;color:#33210d;font-size:13px;font-style:normal;font-weight:800;animation:mesa-aparece .22s ease-out}
+.m3-pista{padding:7px 16px;border-radius:999px;background:var(--vidrio);font-size:14px;text-align:center}
+.m3-mano{position:absolute;z-index:4;inset:auto 14px max(78px,calc(env(safe-area-inset-bottom) + 76px));display:grid;gap:10px;max-width:420px;margin-inline:auto;padding:16px 18px;border-radius:26px;background:#1b1613f2;box-shadow:0 18px 40px -14px #000;text-align:center;animation:mesa-aparece .3s ease-out .9s both}
+.m3-mano h3{font-size:16px;line-height:1.3;font-weight:700}
+.m3-mano ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.m3-mano li{display:flex;justify-content:space-between;gap:8px;padding:7px 13px;border-radius:14px;background:#ffffff14;font-size:14px}
+.m3-mano li[data-gana]{background:#e2bd85;color:#33210d}
+.m3-mano li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m3-mano p{color:var(--suave);font-size:14px}
+.m3-mano .m3-boton{justify-self:center;padding-inline:26px}
+@media(prefers-reduced-motion:reduce){.m3-mano,.m3-gente i{animation:none}}

@@ -67,6 +67,8 @@ Desde el 26-dic-2026 (quinta entrega) cada ventana del juego lleva su pintura ar
 Los encargos están en `arte-ventanas*.py`, `arte-iconos*.py`, `arte-patio.py` y `arte-mapa*.json`; pasan a la web con
 `empaca-ventanas.py`, `junta-iconos.py`, `empaca-mapa.py` y `junta-lugares.py`, en `herramientas-remodelacion/`.
 
+- `mesa3d/`: las piedras, maderas y fondos de las mesas en 3D y las piezas talladas del ajedrez (`docs/mesas-3d.md`).
+
 ## Reglas para agregar o cambiar una pintura
 - El mismo estilo: animación de cine en 3D, luz cálida, ropa sencilla de lino, lana y cuero.
 - El candelero, con siete brazos; el cuerno, de animal; las coronas de las damas y del rey, sin cruz ni bola con cruz.

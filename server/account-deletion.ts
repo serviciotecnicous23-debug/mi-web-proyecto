@@ -139,6 +139,7 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["game_sabio_premios_semana", (id) => sql`character_id IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
   ["game_sabio", (id) => sql`character_id IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
   ["game_juegos_jugadores", (id) => sql`titular IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
+  ["mesa_vitrina", (id) => sql`user_id = ${id}`],
   ["game_juegos_grupo", (id) => sql`titular IN (SELECT id FROM game_characters WHERE user_id = ${id})`],
   ["game_aprendices", (id) => sql`aprendiz_user = ${id} OR mentor_user = ${id}`],
   ["game_mentores", (id) => sql`user_id = ${id}`],

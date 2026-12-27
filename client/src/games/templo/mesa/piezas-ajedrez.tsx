@@ -1,6 +1,6 @@
 /**
  * Las piezas del ajedrez, pintadas: marfil y ébano con anillos de oro. El rey lleva una perla (nada con forma de cruz).
- * Son más altas que su casilla, como en un tablero de verdad.
+ * Cada una cabe entera en su casilla: en un tablero visto desde arriba, una pieza que se sale parece estar en otra.
  */
 import { pintada } from "./pintado";
 
