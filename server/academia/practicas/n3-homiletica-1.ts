@@ -572,7 +572,7 @@ export const PRACTICAS_N3_HOMILETICA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué es el propósito de un mensaje.",
+            consigna: "Completa para qué se predica un mensaje.",
             texto: "Un mensaje tiene un [[propósito]]: lo que Dios quiere que los [[oyentes]] sepan, crean y [[hagan]] después de escucharlo.",
             distractores: ["tema", "predicadores", "olviden"],
             errores: {

@@ -53,7 +53,7 @@ export const N3_METODOS_ESTUDIO: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "El estudio comienza con oración. El salmista pide: «Abre mis ojos, y miraré las maravillas de tu ley». Dios abre los ojos del corazón, y el estudiante pone de su parte un tiempo fijo, un lugar tranquilo, su Biblia, un cuaderno y un lápiz. El cuaderno de la academia te sirve para guardar tus observaciones de cada lección.",
+          "El estudio comienza con oración. El salmista pide: «Abre mis ojos, y miraré Las maravillas de tu ley». Dios abre los ojos del corazón, y el estudiante pone de su parte un tiempo fijo, un lugar tranquilo, su Biblia, un cuaderno y un lápiz. El cuaderno de la academia te sirve para guardar tus observaciones de cada lección.",
       },
       { t: "video", url: "https://www.youtube.com/watch?v=7Z_Bz34ohMA", titulo: "La historia de la Biblia", fuente: "Proyecto Biblia", minutos: 6 },
       {
@@ -222,7 +222,7 @@ export const N3_METODOS_ESTUDIO: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "Dice el proverbio: «Gloria de Dios es encubrir un asunto; pero honra del rey es escudriñarlo». Dios ha puesto tesoros en su Palabra para que los busquemos, y buscarlos con buenas herramientas es una honra.",
+          "Dice el proverbio: «Gloria de Dios es encubrir un asunto; Pero honra del rey es escudriñarlo». Dios ha puesto tesoros en su Palabra para que los busquemos, y buscarlos con buenas herramientas es una honra.",
       },
       { t: "subtitulo", texto: "Las versiones de la Biblia" },
       {

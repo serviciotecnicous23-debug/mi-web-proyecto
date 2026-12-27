@@ -73,7 +73,7 @@ export const BANCO_N1_VIDA_NUEVA: BancoMateria = {
         texto: "¿Qué pidió David en el Salmo 51:10?",
         correcta: "Que Dios creara en él un corazón limpio",
         falsas: ["Que Dios destruyera a sus enemigos", "Más riquezas", "Que nadie supiera su pecado"],
-        explica: "David oró: «Crea en mí, oh Dios, un corazón limpio, y renueva un espíritu recto dentro de mí».",
+        explica: "David oró: «Crea en mí, oh Dios, un corazón limpio, Y renueva un espíritu recto dentro de mí».",
         ref: "Salmos 51:10",
       },
       {

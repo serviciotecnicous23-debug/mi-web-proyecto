@@ -1,17 +1,19 @@
 // El panel de los correos listos (24-dic-2026): de la cuenta a la primera materia aprobada, cuántas personas llegan a cada
 // paso y dónde se quedan; a quién escribirle, cada grupo con el correo que lo ayuda y un solo botón; y lo que ya se envió,
 // con cómo terminó y con lo que cada persona hizo después. Está en Administración → Personas → Correos y en la
-// administración de la academia. Las reglas están en shared/correos.ts.
+// administración de la academia. (26-dic) Con las invitaciones de la aplicación, aparte: lo demás de ella está en Sitio →
+// Aplicación. Las reglas están en shared/correos.ts.
 import { useMemo, useState } from "react";
 import {
   ChevronDown, Clock, Loader2, Mail, MailCheck, MailX, PartyPopper, RefreshCw, Search, Send, UserRound, Users,
 } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
+import { Link } from "wouter";
 import { TituloCuenta } from "@/components/admin/personas-piezas";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
-  GRUPOS_CORREO, personasDelGrupo, plantillaDe, porEnvio, repartir,
+  GRUPOS_APP, GRUPOS_CORREO, personasDelGrupo, plantillaDe, porEnvio, repartir,
   type EnvioCorreos, type GrupoCorreo, type PersonaCorreo,
 } from "@shared/correos";
 import { useCorreos, useHistorialCorreos, useReintentar } from "./api-correos";
@@ -51,8 +53,9 @@ export function PanelCorreos() {
       {!configurado && <CorreoSinConectar />}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:grid-rows-[auto_1fr] lg:gap-5">
         <Camino personas={personas} />
-        <div className="lg:row-span-2">
+        <div className="space-y-5 lg:row-span-2">
           <AQuienEscribirle personas={personas} escribir={escribir} />
+          <LaAplicacion personas={personas} escribir={escribir} />
         </div>
         <div className="space-y-4">
           <UnaPersona personas={personas} escribir={escribir} />
@@ -64,8 +67,11 @@ export function PanelCorreos() {
   );
 }
 
+/** Los grupos que tienen a alguien, con sus personas. */
+export const gruposCon = (grupos: readonly GrupoCorreo[], personas: readonly PersonaCorreo[]) => grupos.map((g) => ({ g, gente: personasDelGrupo(g.id, personas) })).filter((x) => x.gente.length > 0);
+
 function AQuienEscribirle({ personas, escribir }: { personas: PersonaCorreo[]; escribir: EscribirCorreo }) {
-  const grupos = useMemo(() => GRUPOS_CORREO.map((g) => ({ g, gente: personasDelGrupo(g.id, personas) })).filter((x) => x.gente.length > 0), [personas]);
+  const grupos = useMemo(() => gruposCon(GRUPOS_CORREO, personas), [personas]);
   return (
     <section className="space-y-2" aria-label="A quién escribirle" data-testid="correos-grupos">
       <h3 className="px-0.5 text-base font-bold">A quién escribirle</h3>
@@ -77,9 +83,25 @@ function AQuienEscribirle({ personas, escribir }: { personas: PersonaCorreo[]; e
   );
 }
 
+/** Las invitaciones de la aplicación: a probarla o, cuando ya está en Google Play, a descargarla. */
+function LaAplicacion({ personas, escribir }: { personas: PersonaCorreo[]; escribir: EscribirCorreo }) {
+  const grupos = useMemo(() => gruposCon(GRUPOS_APP, personas), [personas]);
+  if (!grupos.length) return null;
+  return (
+    <section className="space-y-2" aria-label="Invitar a la aplicación" data-testid="correos-aplicacion">
+      <div className="flex min-h-9 items-center justify-between gap-3 px-0.5">
+        <h3 className="text-base font-bold">Invitar a la aplicación</h3>
+        <Link href="/admin?tab=app" className="ps-suave h-9!">Ver cómo va</Link>
+      </div>
+      {grupos.map(({ g, gente }) => <Grupo key={g.id} g={g} gente={gente} escribir={escribir} />)}
+    </section>
+  );
+}
+
 const DE_A = 12;
 
-function Grupo({ g, gente, escribir }: { g: GrupoCorreo; gente: PersonaCorreo[]; escribir: EscribirCorreo }) {
+/** Un grupo de personas con el correo que lo ayuda (lo usa también Sitio → Aplicación). */
+export function Grupo({ g, gente, escribir }: { g: GrupoCorreo; gente: PersonaCorreo[]; escribir: EscribirCorreo }) {
   const [abierto, setAbierto] = useState(false);
   const [cuantos, setCuantos] = useState(DE_A);
   const van = useMemo(() => repartir(g.plantilla, gente).van.length, [g, gente]);

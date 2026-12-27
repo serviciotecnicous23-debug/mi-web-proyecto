@@ -35,8 +35,9 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // Listas que validan palabras en español (Basta): no se traducen nunca.
 // El motor 3D del personaje tampoco: es código de dibujo (sombreadores, nombres de animaciones) y el lema impreso en el
 // uniforme, que va en español como el de verdad. Los datos de los personajes ilustrados (actor/datos.ts) los escribe el
-// taller y solo traen medidas y versiones de las imágenes.
-const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido)\.ts$/, /^shared\/schema\.ts$/];
+// taller y solo traen medidas y versiones de las imágenes. Las costas y los ríos del atlas (tierra.ts) son dibujo, y
+// las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos.
+const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -93,13 +94,16 @@ const esTrazoSvg = (n: string) =>
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
-const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,/.test(n);
+const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL). */
 const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
 const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 
 /** ¿Parece un texto para personas (y no una clave, una clase, una ruta o código)? */
+/** Una letra con que se dibuja un texto («700 13px {0}», «"Inter", system-ui, sans-serif») o una medida («1.15em»). */
+const esLetra = (s: string) => /^(?:italic )?(?:\d{3}|bold|\{\d+\}) [\d.{}]+px\b|\bserif$|^-?[\d.]+em$/.test(s);
+
 export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (n.length < 2 || !tieneLetras(n)) return false;
   // El texto del JSX siempre se ve en la pantalla («Apoya el <span>ministerio</span>»): solo se descartan los signos.
@@ -111,7 +115,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
-  if (esConsulta(n) || esSombreador(n)) return false;
+  if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -136,14 +140,30 @@ const CLAVES_NO = new Set("className href src icon id key path url color testid 
 type Entrada = { f: string[]; t: string };
 const catalogos: Record<string, Record<string, Entrada>> = {};
 
+// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia
+// estos, nunca el contenido de la lección (ver SOLO_FIJOS en client/src/idioma/traductor.ts). Son los de las piezas
+// de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
+// servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
+const DE_ACTIVIDADES =
+  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas|partes|en-el-mapa|mapa-para-tocar)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
+const fijos = new Set<string>();
+
+/**
+ * Anota dónde sale un texto: tres lugares bastan para el catálogo, pero si es de las actividades, siempre se sabe. Una
+ * palabra sola en minúscula («palabras») no entra: también puede ser una ficha o una palabra de la lección.
+ */
+function anotar(e: Entrada, texto: string, donde: string) {
+  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  if (DE_ACTIVIDADES.test(donde) && !/^\p{Ll}+$/u.test(texto)) fijos.add(texto);
+}
+
 const HTML = /<\/?[a-z][\w-]*(\s[^>]*)?>/i;
 
 function agregar(cat: string, texto: string, donde: string, tipo: string) {
   const t = normalizar(texto);
   if (!pareceTexto(t, tipo) || HTML.test(t)) return;
   const c = (catalogos[cat] ??= {});
-  const e = (c[t] ??= { f: [], t: tipo });
-  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  anotar((c[t] ??= { f: [], t: tipo }), t, donde);
 }
 
 function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) {
@@ -160,10 +180,9 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
-  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esSombreador(patron)) return; // un dibujo, una consulta o la tarjeta de video
+  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video
   const c = (catalogos[cat] ??= {});
-  const e = (c[patron] ??= { f: [], t: tipo });
-  if (e.f.length < 3 && !e.f.includes(donde)) e.f.push(donde);
+  anotar((c[patron] ??= { f: [], t: tipo }), patron, donde);
 }
 
 /** El texto que React pone en la página para un JsxText (reglas de espacios de JSX). */
@@ -276,7 +295,11 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
       agregar(cat, n.whenTrue.text, linea(n.whenTrue), "palabra");
       agregar(cat, n.whenFalse.text, linea(n.whenFalse), "palabra");
     }
-    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) return;
+    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) {
+      // (`app.delete("/api/…", (req, res) => …)` es una ruta: lo que responde sí se ve)
+      if (nombreLlamada(n) === "delete") n.arguments?.filter((a) => ts.isArrowFunction(a)).forEach(visitar);
+      return;
+    }
     if (ts.isPropertyAssignment(n)) {
       const k = n.name.getText(sf).replace(/["']/g, "");
       if (CLAVES_NO.has(k) || NOTAS[rel]?.includes(k)) return;
@@ -332,14 +355,6 @@ for (const [cat, c] of Object.entries(catalogos)) {
 }
 console.log(JSON.stringify(resumen, null, 1));
 
-// Los textos fijos de las actividades de las prácticas: dentro de ellas (data-solo-fijos) el traductor solo cambia
-// estos, nunca el contenido de la lección (ver SOLO_FIJOS en client/src/idioma/traductor.ts). Son los de las piezas
-// de cada forma de jugar y los del motor (las consignas de shared/practicas.ts y las devoluciones que arma el
-// servidor): así la consigna y la devolución salen en la lengua elegida y lo de la lección queda como está.
-const DE_ACTIVIDADES =
-  /^(client\/src\/components\/practicas\/(piezas|formas|piezas-avanzadas|dinamicas)\.tsx|shared\/practicas\.ts|server\/academia-practicas-calificar\.ts):/;
-const fijos = new Set<string>();
-for (const c of Object.values(catalogos)) for (const [texto, e] of Object.entries(c)) if (e.f.some((f) => DE_ACTIVIDADES.test(f))) fijos.add(texto);
 const listaFijos = [...fijos].sort((a, b) => a.localeCompare(b, "es"));
 fs.writeFileSync(
   path.join(REPO, "client/src/idioma/fijos-practicas.ts"),

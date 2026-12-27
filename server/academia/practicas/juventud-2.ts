@@ -666,7 +666,7 @@ export const PRACTICAS_JUVENTUD_2: PracticasMateria = {
             explica: "El joven fue formado por Dios en el vientre de su madre, y en Cristo recibe una identidad nueva: es una nueva criatura, creada para buenas obras.",
           },
           {
-            consigna: "Completa lo que dice la lección sobre el propósito de la vida del joven.",
+            consigna: "Completa lo que Efesios 2:10 le dice al joven sobre su vida.",
             texto: "La vida del joven tiene [[propósito]]: es hechura de Dios, creado en Cristo Jesús para buenas [[obras]] que Dios [[preparó]] de antemano.",
             distractores: ["suerte", "excusas", "olvidó"],
             errores: {
@@ -709,10 +709,10 @@ export const PRACTICAS_JUVENTUD_2: PracticasMateria = {
           {
             consigna: "Une cada frase de la cultura con lo que dice Dios.",
             pares: [
-              ["Vales por lo que logras o por cómo te ven", "Vales porque él te hizo y te ama"],
-              ["Eres lo que sientes", "Eres quien él dice, aunque tus sentimientos cambien"],
-              ["Tu identidad la construyes tú solo", "Tu identidad la recibes en Cristo"],
-              ["Tu cuerpo es solo tuyo", "Tu cuerpo fue formado por él y es templo del Espíritu"],
+              ["Vales por lo que logras o por cómo te ven", "Él te hizo y te ama, logres mucho o poco"],
+              ["Eres lo que sientes", "Él dice quién eres, aunque tus emociones cambien"],
+              ["Tu identidad la construyes tú solo", "Se recibe en Cristo, no se inventa"],
+              ["Tu cuerpo es solo tuyo", "Fue formado por él y es templo del Espíritu"],
             ],
             apoyo: "La cultura: tu identidad la construyes tú solo. Dios: tu identidad la recibes en Cristo",
             ref: "2 Corintios 5:17",
@@ -721,10 +721,10 @@ export const PRACTICAS_JUVENTUD_2: PracticasMateria = {
           {
             consigna: "Une lo que piensa un joven por lo que oye en la cultura con la verdad de Dios que le responde.",
             pares: [
-              ["Valgo según mis me gusta", "Valgo porque Dios me hizo y me ama"],
-              ["Si hoy lo siento, eso soy", "Soy quien Dios dice, aunque cambie lo que siento"],
+              ["Valgo según mis me gusta", "Dios me hizo y me ama, me aplaudan o no"],
+              ["Si hoy lo siento, eso soy", "Dios dice quién soy, aunque cambien mis emociones"],
               ["Me tengo que inventar a mí mismo", "Mi identidad la recibo en Cristo"],
-              ["Con mi cuerpo hago lo que quiero", "Mi cuerpo es templo del Espíritu Santo"],
+              ["Con mi cuerpo hago lo que quiero", "Soy templo del Espíritu Santo y honro a Dios"],
             ],
             apoyo: "Vales porque Dios te hizo y te ama, no por los me gusta",
             ref: "1 Corintios 6:19-20",

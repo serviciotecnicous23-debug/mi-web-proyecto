@@ -294,7 +294,7 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña la lección sobre la victoria de la cruz.",
+            consigna: "Completa lo que hizo Cristo con los principados y cómo pelea el creyente.",
             texto: "En la [[cruz]], Cristo [[despojó]] a los principados y a las potestades, y el creyente ya no pelea para ganar, sino desde su [[victoria]].",
             distractores: ["tumba", "obedeció", "derrota"],
             errores: {
@@ -376,9 +376,9 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
           {
             consigna: "Une cada miedo con la verdad de la lección que le responde.",
             pares: [
-              ["Siento que no salí del reino de las tinieblas", "Dios me trasladó al reino de su amado Hijo"],
+              ["Siento que todavía vivo en tinieblas", "Dios me trasladó al reino de su amado Hijo"],
               ["Siento que el enemigo es más fuerte que yo", "Mayor es el que está en mí que el que está en el mundo"],
-              ["Me da miedo la muerte", "Jesús vino a librar a los que vivían con temor de la muerte"],
+              ["Me da miedo morir", "Jesús vino a librar a los que vivían con temor de la muerte"],
               ["Creo que tengo que ganar la batalla por mi cuenta", "Peleo desde la victoria que Cristo ya ganó"],
             ],
             apoyo: "El creyente fue trasladado al reino del Hijo y pelea desde la victoria",
@@ -561,8 +561,8 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
           {
             consigna: "Une cada pieza de la armadura con lo que significa.",
             pares: [
-              ["El cinto de la verdad", "Vivir en la verdad y sin mentira"],
-              ["La coraza de justicia", "Una vida recta, cubierta por la justicia de Cristo"],
+              ["El cinto de la verdad", "Vivir sin mentira ni engaño"],
+              ["La coraza de justicia", "Una vida recta, cubierta por lo que Cristo hizo"],
               ["El calzado del evangelio de la paz", "Estar listos para anunciar a Cristo"],
               ["El escudo de la fe", "Confiar en Dios, que apaga los dardos del maligno"],
               ["El yelmo de la salvación", "La seguridad de ser de Cristo, que guarda la mente"],
@@ -574,7 +574,7 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
           {
             consigna: "Une cada manera de vivir con la pieza de la armadura que muestra.",
             pares: [
-              ["Decir la verdad, aunque te cueste", "El cinto de la verdad"],
+              ["No mentir, aunque te cueste", "El cinto de la verdad"],
               ["Confiar en Dios cuando llegan las acusaciones", "El escudo de la fe"],
               ["Estar listo para hablar de Cristo a un vecino", "El calzado del evangelio de la paz"],
               ["Usar la palabra de Dios para atacar", "La espada del Espíritu"],
@@ -592,7 +592,7 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña la lección sobre el escudo y la espada.",
+            consigna: "Completa para qué sirven estas dos piezas de la armadura de Dios.",
             texto: "Con el [[escudo]] de la fe se apagan los dardos del [[maligno]], y la única arma para [[atacar]] es la espada del Espíritu, que es la palabra de Dios.",
             distractores: ["yelmo", "hermano", "huir"],
             errores: {
@@ -903,7 +903,7 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
               { texto: "Pequé, me arrepiento y voy a buscar ayuda", grupo: 0 },
               { texto: "Mi propio deseo me atrajo, y lo confieso", grupo: 0 },
               { texto: "Necesito apartarme de lo que me hace caer", grupo: 0 },
-              { texto: "No fue culpa mía: el diablo me hizo caer", grupo: 1 },
+              { texto: "Yo no quería: Satanás me hizo caer", grupo: 1 },
               { texto: "Ese pecado no es mío, es un ataque del enemigo", grupo: 1 },
               { texto: "Si peco, es porque el enemigo me obliga", grupo: 1 },
             ],
@@ -1593,7 +1593,7 @@ export const PRACTICAS_INTERCESION_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña el ejemplo del arcángel Miguel.",
+            consigna: "Completa lo que enseña el ejemplo de Miguel en Judas 1:9.",
             texto: "Cuando contendía con el diablo, el [[arcángel]] Miguel dijo: El Señor te [[reprenda]], porque la [[autoridad]] es del Señor.",
             distractores: ["apóstol", "maldiga", "burla"],
             errores: {

@@ -92,7 +92,7 @@ export const PRACTICAS_N2_FAMILIA: PracticasMateria = {
           },
           {
             consigna: "Completa lo que hizo y enseñó Jesús cuando le preguntaron por el matrimonio.",
-            texto: "Cuando le preguntaron por el matrimonio, Jesús volvió a los primeros capítulos de la [[Biblia]] y [[confirmó]] el diseño de Dios. Enseñó que es [[Dios]] quien junta al esposo y a la esposa.",
+            texto: "Cuando le preguntaron por el matrimonio, Jesús volvió a los primeros capítulos de la [[Biblia]] y [[confirmó]] el diseño del principio. Enseñó que es [[Dios]] quien junta al esposo y a la esposa.",
             distractores: ["iglesia", "cambió", "Moisés"],
             errores: {
               iglesia: "Jesús volvió a Génesis: los primeros capítulos de la Biblia, donde está el diseño de Dios.",
@@ -355,9 +355,9 @@ export const PRACTICAS_N2_FAMILIA: PracticasMateria = {
           {
             consigna: "Une cada situación de pareja con el principio bíblico que le corresponde.",
             pares: [
-              ["No se ponen de acuerdo en cómo criar a los hijos", "Ponerse de acuerdo en el dinero, la crianza y el tiempo"],
+              ["Discuten siempre sobre cómo criar a los hijos", "Ponerse de acuerdo en el dinero, la crianza y el tiempo"],
               ["Una amistad del trabajo se vuelve demasiado cercana", "Cuidar la intimidad y la fidelidad"],
-              ["Casi nunca abren juntos la Palabra", "Orar juntos y leer la Biblia juntos"],
+              ["Hace meses que no abren la Palabra en casa", "Orar juntos y leer la Biblia juntos"],
               ["Uno de los dos ofendió al otro esta mañana", "Pedir perdón y perdonar pronto"],
             ],
             apoyo: "Cuidar la intimidad y la fidelidad (1 Corintios 7:3-5).",

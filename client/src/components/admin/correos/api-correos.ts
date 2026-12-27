@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CorreoEnviado, CorreosVista, DestinoId, PersonaCorreo, PlantillaId, RespuestaEnvio } from "@shared/correos";
 
-const PERSONAS = "/api/admin/correos/personas";
+/** Las personas con la parte del camino en que van; también dice quién tiene la aplicación. */
+export const PERSONAS = "/api/admin/correos/personas";
 const HISTORIAL = "/api/admin/correos/historial";
 
 async function pedir<T>(url: string, cuerpo?: unknown): Promise<T> {

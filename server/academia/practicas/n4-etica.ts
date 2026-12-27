@@ -615,7 +615,7 @@ export const PRACTICAS_N4_ETICA: PracticasMateria = {
             explica: "David le dice a Dios: «Tú me hiciste en el vientre de mi madre». Por eso los cristianos defienden la vida desde el vientre materno y acompañan con compasión y sin condenación a la mujer en un embarazo difícil y a quien ya abortó y busca el perdón de Dios.",
           },
           {
-            consigna: "Completa a quiénes pide proteger la Biblia.",
+            consigna: "Completa lo que pide la Biblia para los más vulnerables.",
             texto: "La Biblia pide [[proteger]] a los más vulnerables: los niños, los [[ancianos]], los enfermos, los pobres, los inmigrantes y las [[víctimas]] de la violencia.",
             distractores: ["ignorar", "poderosos", "autores"],
             errores: {
@@ -729,7 +729,7 @@ export const PRACTICAS_N4_ETICA: PracticasMateria = {
             grupos: ["Honra la imagen de Dios", "Es racismo o discriminación"],
             frases: [
               { texto: "Recibir en la iglesia a gente de toda nación", grupo: 0 },
-              { texto: "Ver en cada persona la imagen de Dios", grupo: 0 },
+              { texto: "Reconocer el valor de cada persona, sea rica o pobre", grupo: 0 },
               { texto: "Tratar a todos como un solo cuerpo en Cristo", grupo: 0 },
               { texto: "Despreciar a alguien por el color de su piel", grupo: 1 },
               { texto: "Tratar peor a un hermano por su origen", grupo: 1 },
@@ -1360,7 +1360,7 @@ export const PRACTICAS_N4_ETICA: PracticasMateria = {
             explica: "«Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres». El creyente trabaja con diligencia y trata con justicia a quienes trabajan para él.",
           },
           {
-            consigna: "Completa lo que enseña la lección sobre el trabajo.",
+            consigna: "Completa qué puso Dios en la vida del hombre desde el principio.",
             texto: "El [[trabajo]] es parte del [[plan]] de Dios desde el [[Edén]], y el creyente lo hace con diligencia, como para el Señor.",
             distractores: ["castigo", "error", "diluvio"],
             errores: {

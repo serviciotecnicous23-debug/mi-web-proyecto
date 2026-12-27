@@ -9,31 +9,24 @@ carpeta.
 
 | Paso | Quién | Estado (26-dic-2026) |
 |---|---|---|
-| Cuenta de desarrollador (25 USD, personal) | Luis | Pagada |
-| Verificar la identidad y entrar desde un Android | Luis | Hecho: Google aprobó la identidad el 26-dic |
-| **El teléfono de contacto** (parte 2) | **Luis** | **Lo único que falta** para que se encienda «Crear aplicación» |
+| Cuenta de desarrollador (25 USD, personal), identidad y teléfonos | Luis | Hecho: Google la verificó el 26-dic |
 | Lo que Google exige a la web: bloquear, denunciar, eliminar la cuenta, sin ofrendas dentro de la app | — | En vivo (#397, #398 y #399); revisado el 26-dic, después de la remodelación |
 | La app: compila, pasa sus pruebas y se usó de punta a punta en teléfonos simulados con Android 14 y 16 | — | Hecho; repetido el 26-dic con la web remodelada: 36 de 36 pasos |
-| El archivo para subir (versión 1.0.0), firmado con la llave del ministerio | — | Listo, en la carpeta de la firma |
-| Ficha, imágenes y respuestas de los formularios (partes 3 a 6) | — | Listas para pegar; las imágenes, renovadas el 26-dic |
-| Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Después de las verificaciones |
+| La app creada en Play Console, con su ficha en tres idiomas y los formularios (partes 3 a 6) | — | Hecho el 26-dic |
+| Prueba interna: para el equipo, sin esperar revisión | — | Publicada, con la versión 1.0.0 firmada |
+| **El correo público de la ficha, y aprobar en la web la cuenta de quien revisa** | **Luis** | **Lo que falta** para enviar la prueba cerrada a revisión |
+| Prueba cerrada con 12 personas durante 14 días (parte 7) | Luis y el equipo | Armada en 178 países; la web junta los correos (docs/aplicacion-en-la-web.md) |
 | Pedir la publicación | Luis | Después de la prueba |
 
 ## 2. Lo que solo puede hacer el dueño de la cuenta
 
-En [Play Console](https://play.google.com/console), con la cuenta del servicio técnico:
+En [Play Console](https://play.google.com/console), con la cuenta del servicio técnico. Hecho: la identidad, el teléfono
+Android y el teléfono de contacto. Si vuelve a preguntar si es **comerciante**: la app no vende nada, no tiene anuncios y es de
+un ministerio, así que corresponde «no comerciante». Es una declaración legal; se puede cambiar después.
 
-1. **Identidad**: aprobada el 26-dic-2026.
-2. **Un teléfono Android**: hecho.
-3. **El teléfono de contacto** (falta): Cuenta de desarrollador → Detalles de la cuenta → Datos de contacto → «Verificar
-   número de teléfono». Llega un código por mensaje, o por llamada si se elige en el menú de al lado, y se escribe ahí.
-   Toma un minuto. En la página de inicio, «Verifica tu número de teléfono de contacto» lleva al mismo lugar.
-4. Si pregunta otra vez si es **comerciante**: la app no vende nada, no tiene anuncios y es de un ministerio, así que
-   corresponde «no comerciante». Es una declaración legal; se puede cambiar después.
-
-También es suyo aceptar las políticas, la declaración de exportación y la firma de apps de Google Play, y elegir el
-**nombre público del desarrollador** (hoy «Lord_Luis.r»; recomendado: «Ministerio Avivando el Fuego»). En la ficha de una
-cuenta personal que no cobra se ven el nombre público, el nombre legal, el país y el correo.
+También es suyo elegir el **nombre público del desarrollador** (hoy «Lord_Luis.r»; recomendado: «Ministerio Avivando el Fuego»)
+y el **correo público**. En la ficha de una cuenta personal que no cobra se ven el nombre público, el nombre legal, el país y
+ese correo. No hace falta poner un teléfono.
 
 ## 3. La ficha
 
@@ -222,10 +215,10 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 - **Política de privacidad**: `https://ministerioavivandoelfuego.com/privacidad`
 - **Anuncios**: no tiene.
 - **Acceso a la app**: una parte pide cuenta → parte 6.
-- **Clasificación de contenido** (correo del ministerio; categoría «Todos los demás tipos de apps»): sin violencia, sexo,
-  malas palabras, drogas ni apuestas. **Sí** hay contacto entre personas (mensajes, muro de oración, juego en línea) y
-  contenido de los usuarios, con bloqueo, denuncias y moderación. No comparte la ubicación con otras personas. No hay
-  compras.
+- **Clasificación de contenido** (categoría «Todos los demás tipos de aplicaciones»). Sí: las personas se comunican, con
+  bloqueo, denuncias y moderación del chat; hay contenido en línea; y es educativa. Violencia, sexualidad y drogas: solo en
+  texto, por lo que cuentan la Biblia y las lecciones (la de drogas es de prevención). No: malas palabras, apuestas, compartir
+  la ubicación, compras ni premios. Salió apta para 3 años o más en casi todos los países, PEGI 3, USK 6 y ESRB «Todos 10+».
 - **Público objetivo**: 13 a 15, 16 a 17, y 18 o más. No está hecha para menores de 13 (lo dice la política de
   privacidad). ¿Puede atraer sin querer a niños? No.
 - **App de noticias**: no. **Gobierno**: no. **Funciones financieras**: ninguna (la app no lleva a las ofrendas).
@@ -245,23 +238,24 @@ Texto alternativo (hasta 140), en el orden de los archivos:
 
 | Tipo de dato | ¿Obligatorio? | Para qué |
 |---|---|---|
-| Nombre, correo y nombre de usuario | Sí | Funciones de la app, administrar la cuenta, comunicaciones del ministerio |
-| Teléfono; país, ciudad y fecha de nacimiento | No | Administrar la cuenta y la matrícula |
-| Creencias religiosas (iglesia, tiempo en la fe, bautismo: el formulario de la academia) | No | La matrícula |
-| Otra información: de qué red social o anuncio llegó y quién la invitó (#413) | No | Análisis propio |
+| Nombre y correo | Sí | Funciones de la app, comunicaciones, administrar la cuenta |
+| Nombre de usuario | Sí | Funciones de la app, administrar la cuenta |
+| Teléfono | Sí | Funciones de la app, comunicaciones, administrar la cuenta |
+| Otra información personal: país, ciudad, nacimiento, de qué red social o anuncio llegó y quién la invitó (#413) | Sí | Funciones de la app, análisis, publicidad o marketing (propios), administrar la cuenta |
+| Interacciones con la app: páginas usadas, días que la abrió | Sí | Funciones de la app, análisis |
+| Otras acciones: respuestas de las lecciones y las prácticas | Sí | Funciones de la app |
+| Creencias religiosas (iglesia, tiempo en la fe: la matrícula de la academia) | No | Funciones de la app |
 | Mensajes dentro de la app | No | Funciones de la app |
-| Fotos y videos | No | Foto de perfil y del carné; lo que se envía en un mensaje o se publica en la comunidad |
-| Grabaciones de voz | No | Notas de voz en los mensajes |
-| Archivos y documentos | No | Lo que se adjunta a un mensaje o a una publicación |
-| Actividad en la app: páginas usadas y lo que la persona escribe (respuestas, peticiones, comentarios) | Sí | Funciones de la app y análisis propio |
+| Fotos | No | Funciones de la app, administrar la cuenta |
+| Videos, notas de voz, archivos y lo que se publica en la comunidad | No | Funciones de la app |
 
 No recoge ubicación, contactos, calendario, pagos, salud, historial de navegación ni identificadores del dispositivo.
 
 ## 6. El acceso para quien revisa
 
-Google necesita una cuenta que funcione siempre, sin código ni segundo paso. La crea Luis (su clave no se escribe aquí):
-registrarse en la web como «Revisión de Google», aprobarla en Administración → Miembros como **Miembro** e inscribirla en la
-academia. En Play Console se pega el usuario, la clave y esto:
+Google necesita una cuenta que funcione siempre, sin código ni segundo paso. La creó Luis en la web («Revisión de Google») y
+puso sus datos en Play Console: **aquí no se escriben ni el usuario ni la contraseña**. Tiene que seguir **aprobada como
+Miembro** e inscrita en la academia; si se cambia su contraseña, se cambia también en Play Console. Se pega con esto:
 
 ```text
 The app opens in Spanish. To see it in English, tap the language button (the "A" icon at the top) and choose English.
@@ -276,18 +270,18 @@ No payment is needed and no part of the app is locked behind a purchase.
 
 ## 7. De la prueba a la tienda
 
-1. **Prueba interna** (sale en minutos): para probarla el equipo en sus teléfonos.
-2. **Prueba cerrada**: Google pide **12 personas o más, dentro de la prueba durante 14 días seguidos**. Conviene invitar a 15 o
-   20, por si alguna se sale. Cada una necesita un teléfono Android y su correo de Google (Gmail).
-3. **Pedir la publicación**: al cumplirse los 14 días se enciende «Solicitar acceso a producción», con preguntas sobre la prueba
-   (quiénes probaron, qué dijeron, qué se cambió) y sobre la app. Responden en unos 7 días.
+1. **Prueba interna** (publicada): para probarla el equipo en sus teléfonos.
+2. **Prueba cerrada** («Alpha»): Google pide **12 personas o más, dentro de la prueba durante 14 días seguidos**. Conviene
+   invitar a 15 o 20, por si alguna se sale. Cada una necesita un teléfono Android y su correo de Google.
+   - Se anotan solas en `/aplicacion`. En la web, **Administración → Sitio → Aplicación** da los correos para copiar, lleva a la
+     lista «Probadores de la app» y deja escrito el correo que les avisa. Ahí está también el mensaje para WhatsApp.
+3. **Pedir la publicación**: al cumplirse los 14 días se enciende «Solicitar la producción». Responden en unos 7 días. Pregunta,
+   con 300 letras como mucho en cada respuesta:
+   - cómo se consiguió a los probadores y si fue fácil; cuánto usaron la app; qué dijeron y cómo se recogió;
+   - para quién es la app y qué la hace útil;
+   - qué se cambió después de la prueba y por qué está lista.
 
-Mensaje para invitar (se pega el enlace que da Play Console):
-
-> ¡Dios te bendiga! Ya casi está lista la aplicación del ministerio para Android y necesito tu ayuda para probarla.
-> 1) Mándame tu correo de Gmail (el de tu teléfono). 2) Cuando te avise, abre este enlace y toca «Convertirme en
-> probador». 3) Instálala desde ahí y ábrela varias veces durante dos semanas: escucha la radio, haz una lección, pide
-> oración. Por favor no la desinstales ni te salgas de la prueba en esos 14 días. Si algo no funciona, escríbeme.
+   Conviene ir guardando lo que digan los probadores (llega por `/contacto`) y qué se arregló.
 
 ## 8. Compilar, firmar y subir
 
@@ -313,10 +307,11 @@ Mensaje para invitar (se pega el enlace que da Play Console):
 
 ## 9. Después de publicar
 
-- Publicar en la web `/.well-known/assetlinks.json` con la huella de la firma de Google Play (Play Console → Integridad de
-  la app): así los enlaces del ministerio abren la app sin preguntar.
-- El botón «Instalar» de la web en Android lleva a Google Play.
-- Activar Android Auto en «Configuración avanzada → Tipos de dispositivo».
+- La web lo nota sola en una hora: «Descarga nuestra aplicación» pasa a abrir Google Play y los correos cambian
+  (docs/aplicacion-en-la-web.md). No hay que tocar nada.
+- `/.well-known/assetlinks.json` ya está en la web, con las huellas de las llaves de Google Play: los enlaces del ministerio
+  abren la app sin preguntar.
+- Android Auto ya está activo («Configuración avanzada → Tipos de dispositivo»).
 
 ## 10. Riesgos que decide el ministerio
 

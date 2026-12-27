@@ -346,7 +346,7 @@ export const PRACTICAS_CAPELLANIA_2: PracticasMateria = {
         versiones: [
           {
             tarjetas: [
-              { frente: "Según Santiago 5, ¿a quiénes debe llamar el enfermo?", reverso: "A los ancianos de la iglesia, para que oren por él.", apoyo: "Santiago enseña: «Llame a los ancianos de la iglesia, y oren por él" },
+              { frente: "Según Santiago 5, ¿a quiénes debe llamar el enfermo?", reverso: "A los ancianos de la iglesia, para que oren por él.", apoyo: "Santiago enseña: «Llame a los ancianos de la iglesia, y oren por él, ungiéndole con aceite en el nombre del Señor. Y la oración de fe salvará al enfermo, y el Señor lo levantará»" },
               { frente: "Según la declaración de fe, ¿en respuesta a qué sana Dios hoy?", reverso: "A la oración de fe.", apoyo: "La declaración de fe del ministerio enseña que Dios sana hoy en respuesta a la oración de fe" },
               { frente: "¿Se opone buscar la sanidad de Dios a recibir atención médica?", reverso: "No, no se opone: así lo enseña la declaración de fe.", apoyo: "buscar su sanidad no se opone a recibir atención médica" },
               { frente: "¿Qué le respondió Dios al rey Ezequías cuando estaba enfermo?", reverso: "Que había oído su oración y visto sus lágrimas, y que lo sanaba.", apoyo: "Cuando el rey Ezequías estaba enfermo, Dios le respondió" },
@@ -1011,7 +1011,7 @@ export const PRACTICAS_CAPELLANIA_2: PracticasMateria = {
             explica: "Según la OMS, los cuidados paliativos mejoran la calidad de vida de los pacientes y de sus familias frente a una enfermedad potencialmente mortal, y atienden sus necesidades físicas, psicológicas, sociales y espirituales.",
           },
           {
-            consigna: "Completa cuándo se ofrece el hospicio de Medicare en los Estados Unidos.",
+            consigna: "Completa qué cuidado de Medicare es para el final de la vida y cuándo se ofrece.",
             texto: "El [[hospicio]] de Medicare se ofrece cuando el [[médico]] certifica que, si la enfermedad sigue su curso normal, a la persona le quedan [[seis]] meses de vida o menos.",
             distractores: ["hospital", "capellán", "doce"],
             errores: {

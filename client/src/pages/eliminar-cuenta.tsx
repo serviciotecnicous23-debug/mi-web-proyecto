@@ -21,6 +21,7 @@ const SE_BORRA: Array<[que: string, detalle: string]> = [
   ["Tu estudio personal", "Las notas, los resaltados, los planes y lo leído en la Biblia."],
   ["Tu lugar en el ministerio", "La ficha ministerial, tu iglesia, lo que pediste y cómo llegaste."],
   ["Tus juegos", "La partida, la casa y los puntos."],
+  ["Tu uso de la aplicación", "Con qué correo te anotaste para probarla y cuántos días la abriste."],
 ];
 
 const SE_QUEDA: Array<[que: string, detalle: string]> = [

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { Recorrido } from "@/components/academia/recorrido";
+import { FilaApp } from "@/components/app-movil/descarga";
 import { Semana } from "@/components/biblioteca/planes-piezas";
 import { Cara, Fichas, Renglon } from "@/components/home/piezas";
 import { useAuth } from "@/hooks/use-auth";
@@ -206,6 +207,7 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
         </section>
 
         <Fichas partes={ACCESOS} nombre="Accesos rápidos" cuentas={{ "/mensajes": sinLeer }} />
+        <FilaApp />
       </div>
     </div>
   );

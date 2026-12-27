@@ -2,7 +2,7 @@
 // se le mostró al alumno (server/academia-practicas-calificar.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOrden, vistaDe } from "./academia-practicas-calificar";
+import { bancoViejo, contestar, nuevoEstado, palabrasDePasaje, pasosDe, pistaDe, puntajeDeOrden, vistaDe } from "./academia-practicas-calificar";
 import { actividadPorId } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import {
@@ -145,7 +145,14 @@ const mapaIdeas: Actividad = {
 };
 const mapa: Actividad = {
   id: "x3", objetivo: 0, pieza: "mapa",
-  versiones: [{ apoyo: "x", explica: "x", imagen: "/mapas/israel.svg", alt: "Mapa", lugares: [{ nombre: "Belén", x: 40, y: 60 }, { nombre: "Nazaret", x: 45, y: 25, radio: 5 }] }],
+  versiones: [{
+    mapa: "de-jerusalen-a-antioquia", lugares: ["jerusalen", "samaria", "damasco", "antioquia", "tarso"], ruta: true,
+    preguntas: [
+      { texto: "¿Dónde empezó todo?", lugar: "jerusalen", explica: "Allí.", apoyo: "La primera." },
+      { texto: "¿Y después?", lugar: "samaria", explica: "Más al norte.", apoyo: "La segunda." },
+      { texto: "¿Y al final?", lugar: "damasco", explica: "Lejos.", apoyo: "La tercera." },
+    ],
+  }],
 };
 const pasaje: Actividad = {
   id: "x4", objetivo: 0, pieza: "pasaje",
@@ -181,15 +188,39 @@ test("mapa de ideas: se elige la relación de cada enlace", () => {
   assert.equal(contestar(mapaIdeas, e, { pieza: "mapa-ideas", relaciones }).devolucion.puntaje, 1);
 });
 
-test("mapa bíblico: vale tocar cerca del lugar", () => {
+test("una actividad a medias se arma otra vez si se publicó con otras palabras en sus huecos", () => {
+  const a = act("n1-salvacion-1", "a2") as Extract<Actividad, { pieza: "completa" }>;
+  const e = nuevoEstado("n1-salvacion-1", a, 0, 123);
+  assert.equal(bancoViejo(a, e), false, "la de hoy trae todas sus palabras");
+  const otra = { ...a, versiones: a.versiones.map((v) => ({ ...v, texto: v.texto.replace("[[viviente]]", "[[eterno]]") })) } as typeof a;
+  assert.equal(bancoViejo(otra, e), true, "«eterno» no está entre las palabras guardadas");
+  assert.equal(bancoViejo(otra, { ...e, terminada: true }), false, "la que ya se respondió no se toca");
+  assert.equal(bancoViejo(otra, nuevoEstado("n1-salvacion-1", otra, 0, 5)), false, "armada otra vez, ya está bien");
+});
+
+test("en el mapa: una pregunta por vez, el viaje en su orden y lo respondido queda marcado", () => {
   let e = nuevoEstado("l", mapa, 0, 2);
-  const primero = (mapa.versiones[0] as any).lugares[e.orden.lugares[0]];
-  let r = contestar(mapa, e, { pieza: "mapa", x: primero.x + 3, y: primero.y - 3 });
+  assert.equal(pasosDe(mapa, 0), 3);
+  let vista = vistaDe(mapa, e);
+  if (vista.pieza !== "mapa") return assert.fail("no es el mapa");
+  assert.equal(vista.pregunta, "¿Dónde empezó todo?", "un viaje se pregunta en su orden, con cualquier semilla");
+  assert.deepEqual([vista.formato, vista.ruta, vista.hechos, vista.paso, vista.pasos], ["lugar", true, [], 0, 3]);
+  assert.deepEqual(vista.mapa.lugares.map((l) => l.nombre), ["Antioquía de Siria", "Damasco", "Jerusalén", "Samaria", "Tarso"], "por su nombre: el orden no dice cuál responde");
+  assert.ok(!/Allí|La primera/.test(JSON.stringify(vista)), "la vista no trae la explicación ni la frase de la lección");
+  assert.equal(pistaDe(mapa, e), "La primera.");
+  let r = contestar(mapa, e, { pieza: "mapa", lugar: "jerusalen" });
   assert.equal(r.devolucion.bien, true);
+  assert.deepEqual(r.devolucion.correccion, { pieza: "mapa", lugar: "jerusalen", bien: true });
   e = r.estado;
-  r = contestar(mapa, e, { pieza: "mapa", x: 0, y: 0 });
+  vista = vistaDe(mapa, e);
+  assert.ok(vista.pieza === "mapa" && vista.hechos.join() === "jerusalen" && vista.pregunta === "¿Y después?");
+  // (uno que no es, y uno que ni siquiera está en el mapa)
+  r = contestar(mapa, e, { pieza: "mapa", lugar: "tarso" });
+  assert.deepEqual(r.devolucion.correccion, { pieza: "mapa", lugar: "samaria", bien: false });
+  r = contestar(mapa, r.estado, { pieza: "mapa", lugar: "roma" });
   assert.equal(r.devolucion.bien, false);
-  assert.equal(r.devolucion.puntajeActividad, 0.5);
+  assert.equal(r.devolucion.terminada, true);
+  assert.ok(Math.abs((r.devolucion.puntajeActividad ?? 0) - 1 / 3) < 0.01, "una de tres");
 });
 
 test("marca en el pasaje: las palabras con su puntuación y la nota por aciertos y sobras", () => {
@@ -323,6 +354,8 @@ test("las modalidades del catálogo (concurso, ruleta, cajas y sala de escape): 
   for (const f of ["globos", "memoria", "camino", "reloj", "relampago"] as const) assert.ok(conoce(1, f), f);
   // (8-dic) la sopa con la lista a la vista: solo al reproductor que la conoce
   assert.ok(!conoce(2, "sopa") && conoce(REPRODUCTOR, "sopa"));
+  // (26-dic) «En el mapa»: un teléfono abierto desde antes no la recibe
+  assert.ok(!conoce(3, "lugar") && conoce(REPRODUCTOR, "lugar"));
   // una actividad sale bien con el 80 %
   assert.equal(salioBien(0.8), true);
   assert.equal(salioBien(0.79), false);

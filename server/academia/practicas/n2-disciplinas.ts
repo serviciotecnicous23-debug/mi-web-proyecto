@@ -276,7 +276,7 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Qué hace el bienaventurado con la ley de Jehová, y cuándo? Toca las tres palabras.",
-            texto: "en la ley de Jehová está su delicia, y en su ley [[medita]] de [[día]] y de [[noche]]",
+            texto: "en la ley de Jehová está su delicia, Y en su ley [[medita]] de [[día]] y de [[noche]]",
             ref: "Salmos 1:2",
             apoyo: "Dios le dijo a Josué que meditara en el libro de la ley de día y de noche",
             explica: "El bienaventurado medita en la ley de Jehová de día y de noche: la Palabra recibida cada día da estabilidad y fruto.",
@@ -626,7 +626,7 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué significa adorar en espíritu y en verdad.",
+            consigna: "Completa cómo se adora al Padre, según Juan 4:23-24.",
             texto: "Adorar en [[espíritu]] es adorar con todo el [[corazón]], guiados por el Espíritu Santo. Adorar en [[verdad]] es adorar conforme a lo que Dios ha revelado de sí mismo en su Palabra.",
             distractores: ["domingo", "miedo", "apariencia"],
             errores: {
@@ -664,8 +664,8 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
               { texto: "Dar gracias a Dios camino al trabajo", grupo: 0 },
               { texto: "Alabar a Dios a solas en tu cuarto", grupo: 0 },
               { texto: "Participar de la Cena del Señor", grupo: 1 },
-              { texto: "Escuchar la Palabra en la reunión de la iglesia", grupo: 1 },
-              { texto: "Orar junto con los hermanos de la iglesia", grupo: 1 },
+              { texto: "Escuchar la Palabra predicada el domingo", grupo: 1 },
+              { texto: "Orar junto con los demás hermanos", grupo: 1 },
             ],
             apoyo: "La adoración personal: cantar, dar gracias y alabar a Dios en la vida diaria",
             ref: "Salmos 34:1",
@@ -680,8 +680,8 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
               { texto: "Alaba a Dios camino al trabajo", grupo: 0 },
               { texto: "Alaba a Dios con los hermanos el domingo", grupo: 1 },
               { texto: "Participa de la Cena del Señor", grupo: 1 },
-              { texto: "Escucha la Palabra en la reunión de la iglesia", grupo: 1 },
-              { texto: "Ora junto con la iglesia reunida", grupo: 1 },
+              { texto: "Escucha la Palabra en el culto", grupo: 1 },
+              { texto: "Ora junto con los hermanos en el templo", grupo: 1 },
             ],
             apoyo: "La adoración congregacional: reunirnos con la iglesia para alabar, orar, escuchar la Palabra y participar de la Cena del Señor.",
             ref: "Hebreos 10:24-25",
@@ -1061,10 +1061,10 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
           },
           {
             consigna: "Completa cómo se da con generosidad.",
-            texto: "Cada uno dé como propuso en su [[corazón]]: no con tristeza, ni por necesidad. Dar con [[orden]] y generosidad libera el corazón del amor al [[dinero]].",
-            distractores: ["bolsillo", "tristeza", "prójimo"],
+            texto: "Cada uno dé como propuso en su [[corazón]]: no con tristeza, ni por necesidad. Dar con [[orden]] y generosidad nos libra del amor al [[dinero]].",
+            distractores: ["bolsillo", "prisa", "prójimo"],
             errores: {
-              tristeza: "Se da como uno propuso en su corazón: no con tristeza, ni por necesidad.",
+              prisa: "Dar con prisa no es dar con orden: se da como uno propuso en su corazón.",
               prójimo: "Dar con orden y generosidad libera el corazón del amor al dinero, no del amor al prójimo.",
             },
             apoyo: "Cada uno dé como propuso en su corazón: no con tristeza, ni por necesidad, porque Dios ama al dador alegre.",

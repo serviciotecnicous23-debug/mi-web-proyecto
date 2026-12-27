@@ -12,6 +12,7 @@
 import type { LogroNuevo, Personaje } from "./academia-logros";
 import type { Aspecto } from "./academia-personaje";
 import type { NivelN, Pesos } from "./academia-base";
+import type { MapaVista } from "./academia-atlas";
 import type { AvisoTutor, FichaTutor, ResultadoTutor } from "./academia-tutor";
 
 // ---------------------------------------------------------------- las piezas
@@ -34,7 +35,7 @@ export const NOMBRE_PIEZA: Record<Pieza, string> = {
   explica: "Explícalo con tus palabras",
   linea: "Línea del tiempo",
   "mapa-ideas": "Mapa de ideas",
-  mapa: "Mapa bíblico",
+  mapa: "En el mapa",
   pasaje: "Marca en el pasaje",
   escenario: "Escenario ministerial",
   caso: "Caso de estudio",
@@ -53,7 +54,7 @@ export const CONSIGNA_PIEZA: Record<Pieza, string> = {
   explica: "Escribe tu respuesta con tus palabras.",
   linea: "Ordena los hechos en el tiempo, del primero al último.",
   "mapa-ideas": "Elige cómo se une cada idea con la otra.",
-  mapa: "Toca el lugar en el mapa.",
+  mapa: "Lee la pregunta y toca el lugar en el mapa.",
   pasaje: "Toca las palabras del texto que responden.",
   escenario: "Decide qué hacer en cada momento.",
   caso: "Lee el caso y responde paso a paso.",
@@ -83,7 +84,7 @@ export const FORMATOS = {
   explica: ["texto"],
   linea: ["lista", "escalones", "donde-va"],
   "mapa-ideas": ["normal"],
-  mapa: ["normal"],
+  mapa: ["lugar"],
   pasaje: ["normal"],
   escenario: ["normal"],
   caso: ["normal"],
@@ -131,6 +132,7 @@ export const NOMBRE_FORMATO: Record<Formato, string> = {
   opciones: "Situación",
   chat: "Conversación",
   texto: "Explícalo con tus palabras",
+  lugar: "En el mapa",
   normal: "Práctica",
 };
 
@@ -152,7 +154,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   recuadros: "Toca una frase y después el recuadro del grupo donde va.",
   desliza: "Lleva cada frase a su lado: deslízala o toca el grupo.",
   intruso: "Tres frases van juntas y una no. Toca la que no va.",
-  atrapa: "Las frases caen: atrapa solo las del grupo que se pide.",
+  atrapa: "Toca las frases que van en la cesta y deja fuera las demás.",
   lista: "Pon los pasos en orden: arrástralos o usa las flechas.",
   escalones: "Arma la escalera: toca lo que va en cada escalón, del primero al último.",
   "donde-va": "Un paso se salió de la lista. Toca el lugar donde va.",
@@ -165,6 +167,7 @@ export const COMO_SE_JUEGA: Record<Formato, string> = {
   opciones: "Elige qué harías o qué dirías.",
   chat: "Te escribieron: elige tu respuesta.",
   texto: "Escribe tu respuesta con tus palabras.",
+  lugar: "Lee la pregunta y toca el lugar en el mapa.",
   normal: "",
 };
 
@@ -203,9 +206,10 @@ export const NOMBRE_MODALIDAD: Record<Modalidad, { nombre: string; regla: string
  * que dice conocerlas (manda `reproductor` al empezar; el que no manda nada es el de antes, la versión 1).
  * - 2 (4-dic): el laberinto, la carrera de asociaciones, el concurso, la ruleta, las cajas y la sala de escape.
  * - 3 (8-dic): la sopa de letras con la lista a la vista (y la frase que se completa con lo que se encuentra).
+ * - 4 (26-dic): «En el mapa», con los mapas del atlas.
  */
-export const REPRODUCTOR = 3;
-const DESDE_REPRODUCTOR: Partial<Record<Formato | Modalidad, number>> = { laberinto: 2, carrera: 2, concurso: 2, ruleta: 2, cajas: 2, escape: 2, sopa: 3 };
+export const REPRODUCTOR = 4;
+const DESDE_REPRODUCTOR: Partial<Record<Formato | Modalidad, number>> = { laberinto: 2, carrera: 2, concurso: 2, ruleta: 2, cajas: 2, escape: 2, sopa: 3, lugar: 4 };
 /** Si un reproductor sabe jugar una forma o una modalidad (las de siempre, todos). */
 export const conoce = (reproductor: number, x: Formato | Modalidad) => (DESDE_REPRODUCTOR[x] ?? 1) <= reproductor;
 /** La versión del reproductor que mandó el teléfono (sin nada, la de antes). */
@@ -378,7 +382,8 @@ export type ItemVista = { consigna: string } & (
   | { pieza: "explica"; formato: "texto"; pregunta: string; min: number; max: number }
   | { pieza: "linea"; formato: "lista"; eventos: string[] }
   | { pieza: "mapa-ideas"; formato: "normal"; nodos: { id: string; texto: string; x: number; y: number }[]; enlaces: { de: string; a: string }[]; relaciones: string[] }
-  | { pieza: "mapa"; formato: "normal"; imagen: string; alt: string; lugar: string; paso: number; pasos: number }
+  /** (el mapa) sus lugares, con su nombre, y los que ya se preguntaron; con `ruta`, el camino los va uniendo */
+  | { pieza: "mapa"; formato: "lugar"; pregunta: string; mapa: MapaVista; hechos: string[]; ruta: boolean; paso: number; pasos: number }
   | { pieza: "pasaje"; formato: "normal"; ref: string; palabras: string[]; cuantas: number }
   | { pieza: "escenario"; formato: "normal"; situacion: string; escena: EscenaVista; paso: number }
   | { pieza: "caso"; formato: "normal"; titulo: string; relato: string[]; actual: PasoCasoVista; paso: number; pasos: number }
@@ -401,7 +406,7 @@ export type RespuestaPractica =
   | { pieza: "explica"; texto: string }
   | { pieza: "linea"; orden?: number[]; opcion?: number }
   | { pieza: "mapa-ideas"; relaciones: number[] }
-  | { pieza: "mapa"; x: number; y: number }
+  | { pieza: "mapa"; lugar: string }
   | { pieza: "pasaje"; palabras: number[] }
   | { pieza: "escenario"; opcion: number }
   | { pieza: "caso"; opcion?: number; texto?: string };
@@ -434,7 +439,7 @@ export type Correccion =
   | { pieza: "explica"; nota: number; ideas: { texto: string; ok: boolean; medio?: boolean }[]; avisos: string[]; modelo: string }
   | { pieza: "linea"; formato?: undefined; correcto: number[]; fechas: string[] }
   | { pieza: "mapa-ideas"; correctas: number[]; marcas: boolean[] }
-  | { pieza: "mapa"; x: number; y: number; bien: boolean }
+  | { pieza: "mapa"; lugar: string; bien: boolean }
   | { pieza: "pasaje"; correctas: number[] }
   | { pieza: "escenario"; valor: 0 | 1 | 2; mejor: number; explicas: string[] }
   | { pieza: "caso"; correcta?: number; explicas?: string[]; nota?: number; ideas?: { texto: string; ok: boolean; medio?: boolean }[]; modelo?: string };

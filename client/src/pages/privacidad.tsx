@@ -27,9 +27,14 @@ const SECCIONES: LegalSection[] = [
           la radio cuenta cuántas personas escuchan.
         </p>
         <p>
-          <b className="text-foreground">Si creas una cuenta:</b> nombre visible, nombre de usuario, correo, país y tu
-          contraseña (guardada cifrada: nadie puede leerla). Si quieres, también teléfono, foto, biografía, cargo,
-          iglesia y redes sociales.
+          <b className="text-foreground">Si creas una cuenta:</b> tu nombre, nombre de usuario, correo, teléfono, país y
+          tu contraseña (guardada cifrada: nadie puede leerla). Si quieres, también foto, biografía, cargo, iglesia y
+          redes sociales.
+        </p>
+        <p>
+          <b className="text-foreground">Si te inscribes en la academia:</b> tus nombres y apellidos, tu país y cuánto
+          tiempo llevas en la fe. Si quieres, también tu ciudad, tu fecha de nacimiento, tu iglesia, tu pastor y lo que
+          esperas aprender.
         </p>
         <p>
           <b className="text-foreground">Lo que haces dentro:</b> publicaciones y comentarios, peticiones de oración,
@@ -46,6 +51,12 @@ const SECCIONES: LegalSection[] = [
           navegador lo recuerda durante 60 días y, si creas tu cuenta, guardamos de cuál fue (por ejemplo, «un anuncio de
           Instagram»). La administración también puede anotar si te invitó alguien. Solo lo ve la administración del
           ministerio.
+        </p>
+        <p>
+          <b className="text-foreground">La aplicación del teléfono:</b> si la usas con tu cuenta, guardamos cuándo la
+          abriste por última vez y cuántos días la has usado, para no invitarte otra vez a descargarla. Si te anotas para
+          probarla, guardamos el correo de Google de tu teléfono y lo ponemos en la lista de prueba de Google Play, que es
+          lo que te deja instalarla. Puedes salirte cuando quieras.
         </p>
         <p>
           <b className="text-foreground">Ofrendas y diezmos:</b> los pagos con tarjeta los procesa Stripe; nosotros no
@@ -74,8 +85,8 @@ const SECCIONES: LegalSection[] = [
     title: "Lo que nunca hacemos",
     body: (
       <p>
-        No vendemos tus datos, no los usamos para publicidad y no hay anuncios ni rastreadores de publicidad en la web
-        ni en las apps.
+        No vendemos tus datos, no los usamos para mostrarte publicidad y no hay anuncios ni rastreadores de publicidad en
+        la web ni en las apps.
       </p>
     ),
   },
@@ -92,7 +103,7 @@ const SECCIONES: LegalSection[] = [
           Tu correo y tu teléfono solo los ve la administración del ministerio; tus maestros ven tu correo para las
           clases. Si tu nombre de usuario es tu correo, los demás ven un alias en su lugar.
         </li>
-        <li>El día de tu última visita solo lo ve la administración del ministerio.</li>
+        <li>El día de tu última visita y si usas la aplicación solo lo ve la administración del ministerio.</li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
         <li>Si bloqueas a alguien, no se le avisa.</li>
@@ -111,6 +122,7 @@ const SECCIONES: LegalSection[] = [
           <li>Stripe: procesa las ofrendas con tarjeta.</li>
           <li>Sentry: nos avisa de errores técnicos para corregirlos.</li>
           <li>El servicio de notificaciones de tu navegador, si las activas.</li>
+          <li>Google Play: reparte la aplicación para Android y recibe tu correo de Google si te anotas para probarla.</li>
           <li>
             YouTube, Facebook o TikTok, solo si ves una transmisión incrustada: esas plataformas reciben datos según sus
             propias políticas.
@@ -221,7 +233,7 @@ export default function Privacidad() {
           Política de <span className="fire-text">privacidad</span>
         </>
       }
-      updated="25 de diciembre de 2026"
+      updated="26 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

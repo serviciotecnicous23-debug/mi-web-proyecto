@@ -303,7 +303,7 @@ export const PRACTICAS_N2_PANORAMA_AT: PracticasMateria = {
         versiones: [
           {
             consigna: "Completa las tres promesas que Dios le hizo a Abram.",
-            texto: "Dios llamó a Abram y le prometió una [[tierra]], una [[descendencia]] que sería una gran nación y una [[bendición]] para todas las familias de la tierra.",
+            texto: "Dios llamó a Abram y le prometió una [[tierra]], una [[descendencia]] que sería una gran nación y una [[bendición]] para todas las familias.",
             distractores: ["riqueza", "corona", "ley"],
             errores: {
               riqueza: "Dios no le prometió riquezas: le prometió una tierra, una descendencia y una bendición para todas las familias.",
@@ -535,8 +535,8 @@ export const PRACTICAS_N2_PANORAMA_AT: PracticasMateria = {
             explica: "En la última plaga, la sangre del cordero en la puerta libraba a cada familia: al ver la sangre, el Señor pasaba de largo.",
           },
           {
-            consigna: "Completa a quién señalaba el cordero de la Pascua.",
-            texto: "El cordero de la Pascua señalaba a [[Jesús]]. Pablo escribe que Cristo, nuestra [[pascua]], ya fue sacrificado por nosotros: su sangre nos libra del [[juicio]].",
+            consigna: "Completa a quién señalaba aquel cordero y lo que escribe Pablo.",
+            texto: "El cordero que Israel sacrificó en Egipto señalaba a [[Jesús]]. Pablo escribe que Cristo, nuestra [[pascua]], ya fue sacrificado por nosotros: su sangre nos libra del [[juicio]].",
             distractores: ["Moisés", "ley", "hambre"],
             errores: {
               Moisés: "Moisés guió al pueblo, pero el cordero de la Pascua señalaba a Jesús.",
@@ -837,7 +837,7 @@ export const PRACTICAS_N2_PANORAMA_AT: PracticasMateria = {
           {
             consigna: "¿Qué pasó en cada caso? Une cada hecho con lo que vino después.",
             pares: [
-              ["En tiempo de los jueces, Israel clama a Dios", "Dios levanta jueces como Débora, Gedeón o Sansón"],
+              ["Israel, oprimido por sus enemigos, clama a Dios", "Dios levanta a Débora, a Gedeón o a Sansón"],
               ["Saúl desobedece a Dios", "Dios mira el corazón y elige a David"],
               ["Ninguno de los reyes del norte sigue a Dios de corazón", "Asiria lleva cautivo a su pueblo"],
               ["Judá sigue a los ídolos, aunque tuvo reyes como Ezequías", "Babilonia destruye el templo de Jerusalén"],

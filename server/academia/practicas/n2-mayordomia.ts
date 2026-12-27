@@ -234,7 +234,7 @@ export const PRACTICAS_N2_MAYORDOMIA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué el tiempo es un regalo que se administra.",
+            consigna: "Completa qué es el tiempo y para qué contamos nuestros días.",
             texto: "El tiempo es un [[regalo]] de Dios. Contar nuestros días es recordar que la vida es [[breve]] y vivirla con [[sabiduría]], sin desperdiciarla.",
             distractores: ["castigo", "larga", "prisa"],
             errores: {
@@ -674,7 +674,7 @@ export const PRACTICAS_N2_MAYORDOMIA: PracticasMateria = {
               ["Dar con orden y en proporción", "Dar una parte de acuerdo con lo que ganó"],
               ["Dar con alegría", "Dar contento, no de mala gana ni porque lo obligan"],
               ["Dar con transparencia", "Llevar cuentas claras de las ofrendas"],
-              ["Dar para la obra de Dios", "Sostener a quienes sirven en la obra"],
+              ["Dar para la obra de Dios", "Sostener a quienes anuncian y enseñan la Palabra"],
               ["Dar a los necesitados", "Ayudar a un hermano que no tiene para comer"],
             ],
             apoyo: "el Nuevo Testamento pide dar con orden, en proporción, con alegría y con transparencia",
@@ -687,7 +687,7 @@ export const PRACTICAS_N2_MAYORDOMIA: PracticasMateria = {
               ["Con orden y en proporción", "Según lo que cada uno ha recibido"],
               ["Con alegría", "No con tristeza ni por necesidad"],
               ["Con transparencia", "Honradamente delante del Señor y de los hombres"],
-              ["Para la obra de Dios", "Sostener la obra y a quienes la sirven"],
+              ["Para la obra de Dios", "Sostener a quienes anuncian el evangelio"],
               ["Para los necesitados", "Ayudar a los pobres y a los hermanos"],
             ],
             apoyo: "Con alegría, no con tristeza ni por necesidad",
@@ -834,7 +834,7 @@ export const PRACTICAS_N2_MAYORDOMIA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa el ejemplo de las iglesias de Macedonia y de Cristo.",
+            consigna: "Completa el ejemplo de las iglesias de Macedonia y el modelo supremo de dar.",
             texto: "Las iglesias de Macedonia eran [[pobres]] y estaban en prueba, pero fueron generosas. Su secreto: primero se dieron a sí mismas al [[Señor]]. Y el modelo supremo es [[Cristo]], que se hizo pobre por amor a nosotros.",
             distractores: ["ricas", "pastor", "Pablo"],
             errores: {

@@ -114,7 +114,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
               { texto: "Una campaña para anunciar el evangelio", grupo: 1, explica: "Una campaña puede ser fruto de un avivamiento, pero no es lo mismo: es evangelización." },
               { texto: "Una sociedad entera es transformada", grupo: 2 },
               { texto: "El avivamiento se desborda fuera de la iglesia", grupo: 2 },
-              { texto: "Lo que pasó en el Gran Despertar del siglo XVIII", grupo: 2 },
+              { texto: "Lo que pasó en las colonias británicas en el siglo XVIII", grupo: 2 },
             ],
             apoyo: "El avivamiento: Dios renueva la vida de su iglesia, y los creyentes vuelven a la santidad, la oración y el primer amor",
             explica: "En el avivamiento Dios renueva la vida de su iglesia; en la evangelización la iglesia anuncia el evangelio a los que no creen; y en un despertar el avivamiento se desborda y transforma a una sociedad entera.",
@@ -414,7 +414,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
             explica: "En los avivamientos del Antiguo Testamento se repiten un líder o un grupo que busca a Dios, la Palabra redescubierta y explicada, el arrepentimiento y el quebranto por el pecado, la adoración restaurada y el pacto renovado, y el gozo.",
           },
           {
-            consigna: "Completa por qué todo avivamiento bíblico vuelve a la Palabra.",
+            consigna: "Completa a qué vuelve todo avivamiento bíblico, como con Josías y con Esdras.",
             texto: "Todo avivamiento bíblico vuelve a la [[Palabra]]: con Josías empezó cuando se halló el [[libro]] de la ley, y con Esdras se leyó la ley ante el [[pueblo]].",
             distractores: ["emoción", "trono", "rey"],
             errores: {
@@ -544,7 +544,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
             explica: "Pentecostés cumplió la promesa de Joel: el Espíritu se derramó sobre los discípulos unánimes y la iglesia nació con poder.",
           },
           {
-            consigna: "Completa cómo cumplió Dios en Pentecostés lo que había prometido.",
+            consigna: "Completa lo que Dios hizo en Pentecostés.",
             texto: "Dios lo había prometido por Joel, y en Pentecostés lo [[cumplió]]: derramó su [[Espíritu]] sobre los discípulos, que estaban todos [[juntos]].",
             distractores: ["olvidó", "enojo", "dispersos"],
             errores: {
@@ -856,7 +856,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
               ["Herrnhut, en Alemania", "La comunidad morava vive un avivamiento en la Santa Cena"],
               ["Cane Ridge, en Kentucky", "Uno de los comienzos del Segundo Gran Despertar"],
               ["La calle Fulton, en Nueva York", "Una reunión de mediodía que empezó un avivamiento de oración"],
-              ["Valparaíso, en Chile", "El origen de la Iglesia Metodista Pentecostal de Chile"],
+              ["Valparaíso, en Chile", "El origen de la Iglesia Metodista Pentecostal"],
               ["Las colonias británicas de América", "El Gran Despertar, de 1734 a 1742"],
             ],
             apoyo: "1857 y 1858: el avivamiento de oración de Nueva York, que empezó con una reunión de mediodía en la calle Fulton",
@@ -870,7 +870,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué se parecen los avivamientos de la historia.",
+            consigna: "Completa lo que tienen en común los avivamientos de la historia y por qué.",
             texto: "Los avivamientos se [[parecen]] entre sí porque el [[Señor]] es el mismo: en todos hay oración perseverante, predicación de la [[Palabra]], conversiones, santidad, gozo y misión.",
             distractores: ["oponen", "hombre", "tradición"],
             errores: {
@@ -1369,7 +1369,7 @@ export const PRACTICAS_N5_AVIVAMIENTO: PracticasMateria = {
             explica: "El avivamiento es obra de Dios, pero la iglesia lo busca con oración unida, arrepentimiento, limpieza del corazón y la Palabra, preparando la tierra sin fabricar nada.",
           },
           {
-            consigna: "Completa lo que hace la iglesia mientras espera a Dios.",
+            consigna: "Completa cómo se prepara la iglesia para el avivamiento, según Oseas 10:12.",
             texto: "Como pide Oseas, la iglesia hace [[barbecho]]: ora, se arrepiente, vuelve a la [[Palabra]] y [[espera]] a Dios sin fabricar nada.",
             distractores: ["negocio", "rutina", "presiona"],
             errores: {

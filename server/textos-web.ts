@@ -9,6 +9,7 @@ import { CLAVE_ANUNCIO, TEXTOS_PANEL, leerAnuncio, leerGrupo, leerTexto, type Gu
 import type { Anuncio, ParTexto, TextosPublicos } from "@shared/textos-web";
 import { diaDeLaSede } from "@shared/visitas";
 import { SEGUNDOS, isoDe } from "./admin-resumen";
+import { estadoDeLaApp } from "./app-movil";
 import { pool } from "./db";
 import { storage } from "./storage";
 
@@ -34,13 +35,14 @@ export const vencido = (a: Anuncio, hoy: string) => !!a.hasta && a.hasta < hoy;
 const CLAVES = [...TEXTOS_PANEL.map((t) => t.clave), CLAVE_ANUNCIO];
 
 /** Lo público, guardado un momento: el pie de página lo pide en cada visita. */
-let guardado: { hasta: number; dia: string; datos: TextosPublicos } | null = null;
-async function publicos(): Promise<TextosPublicos> {
+type Textos = Omit<TextosPublicos, "app">;
+let guardado: { hasta: number; dia: string; datos: Textos } | null = null;
+async function publicos(): Promise<Textos> {
   const hoy = diaDeLaSede();
   if (guardado && guardado.hasta > Date.now() && guardado.dia === hoy) return guardado.datos;
   const { rows } = await pool.query<Fila>(`SELECT section_key, title, content FROM site_content WHERE section_key = ANY($1::text[])`, [CLAVES]);
   const anuncio = anuncioDe(rows.find((f) => f.section_key === CLAVE_ANUNCIO));
-  const datos: TextosPublicos = {
+  const datos: Textos = {
     textos: Object.fromEntries(rows.filter((f) => f.section_key !== CLAVE_ANUNCIO && (f.title || f.content)).map((f) => [f.section_key, par(f)])),
     anuncio: anuncio && !vencido(anuncio, hoy) ? anuncio : null,
   };
@@ -50,7 +52,9 @@ async function publicos(): Promise<TextosPublicos> {
 
 export function registerTextosRoutes(app: Express) {
   app.get("/api/textos", async (_req, res) => {
-    res.json(await publicos());
+    // y en qué va la aplicación del teléfono: de eso depende adónde lleva «Descarga nuestra aplicación»
+    const [textos, estado] = await Promise.all([publicos(), estadoDeLaApp()]);
+    res.json({ ...textos, app: estado } satisfies TextosPublicos);
   });
 
   app.get("/api/admin/textos", async (req, res) => {

@@ -60,7 +60,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_3: PracticasMateria = {
             explica: "La misión nace del amor de Dios por el mundo: de tal manera amó al mundo que dio a su Hijo. El Padre envió al Hijo, y el Hijo envía a la iglesia.",
           },
           {
-            consigna: "Completa lo que dice la lección sobre dónde empieza la misión.",
+            consigna: "Completa de dónde viene la misión y quién es invitado a responder.",
             texto: "La misión [[empieza]] en Dios, no en la iglesia, y nace de su amor por el mundo. Por eso cada [[creyente]] es invitado a responder, como Isaías: heme aquí.",
             distractores: ["termina", "apóstol"],
             errores: {
@@ -122,8 +122,8 @@ export const PRACTICAS_EVANGELISMO_MISIONES_3: PracticasMateria = {
         pieza: "clasifica",
         versiones: [
           {
-            consigna: "¿Habla de la misión de Dios o de las misiones, sus formas concretas? Lleva cada frase a su grupo.",
-            grupos: ["La misión de Dios", "Las misiones, sus formas concretas"],
+            consigna: "¿Habla de la misión, en singular, o de las misiones, en plural? Lleva cada frase a su grupo.",
+            grupos: ["La misión, en singular", "Las misiones, en plural"],
             frases: [
               { texto: "Es la obra de Dios en el mundo", grupo: 0 },
               { texto: "Empieza en Dios, no en la iglesia", grupo: 0 },
@@ -143,7 +143,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_3: PracticasMateria = {
             frases: [
               { texto: "Anunciar el evangelio a todas las naciones", grupo: 0 },
               { texto: "Hacer discípulos y servir con amor", grupo: 0 },
-              { texto: "La obra de Dios en el mundo, en la que participa su pueblo", grupo: 0 },
+              { texto: "Participar todos en lo que Dios hace en el mundo", grupo: 0 },
               { texto: "La iglesia envía a una familia como obreros a otro país", grupo: 1 },
               { texto: "Un equipo planta una iglesia en un barrio nuevo", grupo: 1 },
               { texto: "Unos hermanos traducen la Biblia a la lengua de un pueblo", grupo: 1 },

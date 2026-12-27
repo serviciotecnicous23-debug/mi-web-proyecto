@@ -690,7 +690,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_3: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa el mensaje central de las visiones de Daniel.",
+            consigna: "Completa el mensaje central del libro de Daniel.",
             texto: "Los imperios suben y [[caen]], y el reino de Dios [[permanece]] para siempre: así lo muestran las [[visiones]] de Daniel.",
             distractores: ["crecen", "termina", "leyes"],
             errores: {

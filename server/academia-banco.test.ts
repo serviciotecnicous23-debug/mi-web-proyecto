@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { BANCOS, CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA } from "./academia/practicas/index";
 import { calcularHuella, huellaDe, porQueNoSeRetira } from "./academia-banco";
+import { MAPAS } from "./academia/atlas/index";
 
 const banco = BANCOS.get("n1-salvacion")!;
 const materia = materiaPorId("n1-salvacion")!;
@@ -86,6 +87,22 @@ test("la huella incluye las prácticas de las lecciones: si cambia una frase, la
     a.versiones[0].explica = texto;
   }
   assert.equal(calcularHuella(materia), antes);
+});
+
+test("la huella incluye el material de apoyo: si cambia lo que dice un mapa, la aprobación deja de estar vigente", () => {
+  const m = materiaPorId("n2-panorama-at")!;
+  const antes = calcularHuella(m);
+  const parada = MAPAS.get("patriarcas")!.capas[0].paradas[0];
+  const { texto } = parada;
+  parada.texto = `${texto} `;
+  try {
+    assert.notEqual(calcularHuella(m), antes);
+    // (y no toca las materias que no usan ese mapa)
+    assert.equal(calcularHuella(materia), huellaDe(materia));
+  } finally {
+    parada.texto = texto;
+  }
+  assert.equal(calcularHuella(m), antes);
 });
 
 /** La huella de siempre: la ficha, las lecciones y el banco. */

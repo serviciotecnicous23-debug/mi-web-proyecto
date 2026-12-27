@@ -3,12 +3,14 @@
  * publica si algo falla:
  * - cada frase `apoyo` está copiada de la lección (de su texto, su idea clave, «Para la vida» o sus objetivos);
  * - cada objetivo de la lección tiene al menos una actividad que se califica;
- * - cada actividad trae dos versiones o más, bien armadas para su pieza;
+ * - cada actividad trae dos versiones o más, bien armadas para su pieza (la del mapa, con lugares que están en ese mapa
+ *   del atlas y sin nombrar en la pregunta el lugar que se busca);
  * - las respuestas para escribir se corrigen bien con su propia respuesta modelo (90 o más).
  */
 import type { LeccionContenido } from "../tipos";
 import { problemasDeClave } from "../../academia-correccion";
 import { esCalificable } from "@shared/practicas";
+import { MAPAS, lugarPorId, lugaresDe } from "../atlas/index";
 import type { Actividad, PracticasMateria, VersionExplica } from "./tipos";
 
 /** Todo el texto de una lección, para buscar las frases de apoyo. */
@@ -73,7 +75,7 @@ const vacio = (s: unknown) => typeof s !== "string" || !s.trim();
  * Los largos máximos de lo que se muestra (en letras): en el teléfono, un texto más largo no cabe bien en una tarjeta,
  * un botón o un recuadro, y las formas de jugar (deslizar, elegir entre tres…) lo muestran en espacios chicos.
  */
-export const LARGOS = { grupo: 40, frase: 90, frente: 90, reverso: 120, afirmacion: 140, opcion: 150, parIzq: 70, parDer: 90, paso: 90, nodo: 40, relacion: 28, fecha: 30 } as const;
+export const LARGOS = { grupo: 40, frase: 90, frente: 90, reverso: 120, afirmacion: 140, opcion: 150, parIzq: 70, parDer: 90, paso: 90, nodo: 40, relacion: 28, fecha: 30, preguntaMapa: 130 } as const;
 
 function problemasDeVersion(a: Actividad, v: any, donde: string, texto: string): string[] {
   const out: string[] = [];
@@ -216,11 +218,31 @@ function problemasDeVersion(a: Actividad, v: any, donde: string, texto: string):
       break;
     }
     case "mapa": {
-      apoyo(v.apoyo);
-      explica();
-      if (vacio(v.imagen) || vacio(v.alt)) out.push(`${donde}: falta la imagen o su descripción`);
-      entre(v.lugares?.length ?? 0, 2, 5, "los lugares");
-      for (const l of v.lugares ?? []) if (vacio(l.nombre) || !(l.x >= 0 && l.x <= 100 && l.y >= 0 && l.y <= 100)) out.push(`${donde}: el lugar «${l.nombre}» no está bien`);
+      const m = MAPAS.get(v.mapa);
+      if (!m) {
+        out.push(`${donde}: el mapa «${v.mapa}» no está en el atlas`);
+        break;
+      }
+      const lugares: string[] = v.lugares ?? [];
+      const preguntas = (v.preguntas ?? []) as { texto: string; lugar: string; explica: string; apoyo: string }[];
+      const suyos = new Set(lugaresDe(m));
+      entre(lugares.length, 4, 7, "los lugares");
+      entre(preguntas.length, 3, 4, "las preguntas");
+      if (new Set(lugares).size !== lugares.length) out.push(`${donde}: hay lugares repetidos`);
+      if (new Set(preguntas.map((p) => p.lugar)).size !== preguntas.length) out.push(`${donde}: dos preguntas tienen el mismo lugar`);
+      for (const id of lugares) if (!suyos.has(id)) out.push(`${donde}: el lugar «${id}» no está en el mapa ${v.mapa}`);
+      // (lo ya respondido no se vuelve a tocar: en la última pregunta tienen que quedar al menos tres lugares)
+      if (lugares.length < preguntas.length + 2) out.push(`${donde}: hacen falta al menos dos lugares que no sean respuesta`);
+      preguntas.forEach((p, i) => {
+        const d = `${donde} pregunta ${i + 1}`;
+        apoyo(p.apoyo, d);
+        largo(p.texto, LARGOS.preguntaMapa, `la pregunta ${i + 1}`);
+        if (vacio(p.texto) || !p.texto.trim().endsWith("?")) out.push(`${d}: no es una pregunta`);
+        if (vacio(p.explica)) out.push(`${d}: falta la explicación`);
+        if (!lugares.includes(p.lugar)) out.push(`${d}: su lugar («${p.lugar}») no está para tocar`);
+        const nombre = lugarPorId(p.lugar)?.nombre;
+        if (nombre && normalizarFrase(p.texto ?? "").includes(normalizarFrase(nombre))) out.push(`${d}: nombra el lugar que se busca`);
+      });
       break;
     }
     case "pasaje": {

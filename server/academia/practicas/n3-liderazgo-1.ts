@@ -46,7 +46,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que Jesús enseñó sobre ser grande.",
+            consigna: "Completa lo que Jesús enseñó a los que buscaban los primeros puestos.",
             texto: "Jesús enseñó que el que quiera hacerse [[grande]] será servidor de los demás, porque él vino para [[servir]] y dar su [[vida]].",
             distractores: ["famoso", "mandar", "permiso"],
             errores: {
@@ -764,7 +764,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué Moisés no quería avanzar sin Dios.",
+            consigna: "Completa lo que Moisés le pidió a Dios y por qué.",
             texto: "Moisés le pidió a Dios que su [[presencia]] fuera con él, porque prefería quedarse en el [[desierto]] con Dios antes que [[avanzar]] sin él.",
             distractores: ["ejército", "palacio", "dormir"],
             errores: {
@@ -777,7 +777,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
             explica: "Moisés prefería quedarse en el desierto con Dios antes que avanzar sin él: el líder espiritual sabe que su fuerza no está en sus planes, sino en la presencia de Dios.",
           },
           {
-            consigna: "Completa dónde está la fuerza del líder espiritual.",
+            consigna: "Completa de qué depende el líder espiritual.",
             texto: "El líder espiritual sabe que su [[fuerza]] está en la presencia de Dios, y que la [[oración]] es el [[motor]] del liderazgo.",
             distractores: ["fama", "música", "adorno"],
             errores: {
@@ -1395,7 +1395,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
         versiones: [
           {
             consigna: "Según Proverbios 15:22, ¿dónde se afirman los pensamientos? Toca las palabras que lo dicen.",
-            texto: "Los pensamientos son frustrados donde no hay consejo; mas en la [[multitud de consejeros]] se afirman",
+            texto: "Los pensamientos son frustrados donde no hay consejo; Mas en la [[multitud de consejeros]] se afirman",
             apoyo: "El líder sabio no decide solo",
             ref: "Proverbios 15:22",
             explica: "Los pensamientos se frustran donde no hay consejo, pero se afirman en la multitud de consejeros: el líder sabio no decide solo, sino que pide consejo a personas maduras y escucha a su equipo.",
@@ -1461,7 +1461,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
             explica: "Moisés formó a Josué, Elías a Eliseo, Bernabé a Pablo y Pablo a Timoteo, a quien le encargó formar a otros: un líder no termina su tarea hasta que hay otros preparados para continuarla.",
           },
           {
-            consigna: "Completa cuál es la meta del líder.",
+            consigna: "Completa a qué aspira el líder, más que a comenzar bien.",
             texto: "Muchos comienzan bien; la [[meta]] del líder es [[terminar]] bien, [[fiel]] a Cristo hasta el final.",
             distractores: ["excusa", "comenzar", "famoso"],
             errores: {

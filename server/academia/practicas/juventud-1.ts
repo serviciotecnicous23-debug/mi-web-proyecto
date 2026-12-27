@@ -370,7 +370,7 @@ export const PRACTICAS_JUVENTUD_1: PracticasMateria = {
             explica: "Jesús oró toda la noche antes de elegir a los doce; los estableció para que estuvieran con él y para enviarlos a predicar; los llamó a seguirlo y los trató como amigos.",
           },
           {
-            consigna: "Completa cuál fue el plan de Jesús para alcanzar al mundo.",
+            consigna: "Completa con quiénes pasó Jesús la mayor parte de su ministerio y para qué.",
             texto: "Jesús pasó la mayor parte de su ministerio con unos [[pocos]] hombres: ese fue su [[plan]] para alcanzar al [[mundo]].",
             distractores: ["cien", "error", "templo"],
             errores: {
@@ -1273,11 +1273,11 @@ export const PRACTICAS_JUVENTUD_1: PracticasMateria = {
           {
             consigna: "¿Qué disciplina vive cada joven? Une cada ejemplo con su disciplina.",
             pares: [
-              ["Ana deja el teléfono fuera del cuarto a una hora fija", "Cuidar el teléfono y las redes"],
+              ["Ana deja el celular fuera del cuarto cada noche", "Cuidar el teléfono y las redes"],
               ["Luis aprende un versículo nuevo cada lunes", "Memorizar versículos"],
               ["Carla va al culto y a su grupo pequeño", "Congregarse"],
               ["Jorge ayuda en el barrio con lo que sabe hacer", "Servir con sus dones"],
-              ["Marta habla con Dios cada mañana en el mismo lugar", "Orar en un tiempo y un lugar fijos"],
+              ["Marta habla con Dios cada mañana en la misma silla", "Orar en un tiempo y un lugar fijos"],
             ],
             apoyo: "Cuidar el teléfono y las redes: horarios sin pantalla, y nada que no haría delante de Jesús",
             explica: "Dejar el teléfono fuera del cuarto es cuidar el teléfono y las redes; aprender un versículo es memorizar; ir al culto y al grupo es congregarse; ayudar en el barrio es servir con sus dones; y hablar con Dios cada mañana en el mismo lugar es orar.",
@@ -1570,7 +1570,7 @@ export const PRACTICAS_JUVENTUD_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa la cadena de discipulado que pensó Pablo.",
+            consigna: "Completa cómo quería Pablo que siguiera el discipulado.",
             texto: "Pablo pensó en una [[cadena]]: lo que Timoteo oyó, lo encarga a hombres [[fieles]] que puedan enseñar también a [[otros]].",
             distractores: ["escalera", "famosos", "nadie"],
             errores: {

@@ -7,6 +7,7 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { sinApartados } from "./bloqueos";
 import { buscarEnLaBiblia, capituloRv1909Local } from "./bible";
+import { corregirCapitulo } from "./biblia-erratas";
 import { pool } from "./db";
 import { deUnaVez } from "./de-una-vez";
 import { BIBLE_BOOK_CHAPTERS, bibleBookNumber } from "@shared/bible";
@@ -80,7 +81,7 @@ async function marcasDe(yo: number): Promise<Marca[]> {
   const { rows: caps } = claves.length
     ? await pool.query(`SELECT libro, capitulo, versos FROM biblia_capitulos WHERE version = 'rv1960' AND (libro, capitulo) IN (SELECT * FROM unnest($1::int[], $2::int[]))`, [claves.map((c) => c[0]), claves.map((c) => c[1])])
     : { rows: [] };
-  const textos = new Map<string, { verse: number; text: string }[]>(caps.map((c) => [`${c.libro}|${c.capitulo}`, c.versos]));
+  const textos = new Map<string, { verse: number; text: string }[]>(caps.map((c) => [`${c.libro}|${c.capitulo}`, corregirCapitulo("rv1960", c.libro, c.capitulo, c.versos, () => capituloRv1909Local(c.libro, c.capitulo))]));
   return rows.map((r) => {
     const n = bibleBookNumber(r.book);
     const versos = textos.get(`${n}|${r.chapter}`) ?? capituloRv1909Local(n, r.chapter) ?? [];

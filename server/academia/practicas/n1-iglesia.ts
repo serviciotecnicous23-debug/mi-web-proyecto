@@ -483,7 +483,7 @@ export const PRACTICAS_N1_IGLESIA: PracticasMateria = {
           {
             consigna: "Ordena los pasos para empezar a servir, como los enseña la lección.",
             pasos: [
-              "Primero, orar y preguntarle a Dios dónde quiere que sirvas",
+              "Orar y preguntarle a Dios dónde quiere que sirvas",
               "Mirar lo que sabes hacer y lo que te apasiona",
               "Hablar con tus líderes de lo que te gustaría hacer",
               "Empezar por algo sencillo",
@@ -496,7 +496,7 @@ export const PRACTICAS_N1_IGLESIA: PracticasMateria = {
           {
             consigna: "Marta quiere empezar a servir en su iglesia. Ordena lo que hace, según la lección.",
             pasos: [
-              "Primero ora y le pregunta a Dios dónde quiere que sirva",
+              "Ora y le pregunta a Dios dónde quiere que sirva",
               "Mira lo que sabe hacer y descubre que le apasionan los niños",
               "Les cuenta a sus líderes que quiere servir con los niños",
               "Empieza ayudando en algo sencillo con los niños",
@@ -624,7 +624,7 @@ export const PRACTICAS_N1_IGLESIA: PracticasMateria = {
             explica: "Lo que tenemos es de Dios y Él nos lo confía: como administradores, se nos pide ser fieles.",
           },
           {
-            consigna: "Completa lo que dice Salmos 24:1 y lo que Dios nos pide.",
+            consigna: "Completa de quién es todo, según Salmos 24:1, y qué se nos pide.",
             texto: "De Jehová es la [[tierra]] y su plenitud. Todo lo que tenemos es de [[Dios]]: Él nos lo confía, y nos pide que seamos [[fieles]].",
             distractores: ["mitad", "nosotros", "exitosos"],
             errores: {

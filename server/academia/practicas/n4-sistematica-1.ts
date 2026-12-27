@@ -630,7 +630,7 @@ export const PRACTICAS_N4_SISTEMATICA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que la lección enseña sobre la Escritura suficiente y clara.",
+            consigna: "Completa para qué nos basta la Escritura y quién puede entenderla.",
             texto: "La Escritura contiene todo lo que necesitamos saber para la [[salvación]], y es [[clara]] en lo esencial: un creyente [[sencillo]] puede entender el evangelio.",
             distractores: ["ciencia", "oscura", "experto"],
             errores: {
@@ -910,7 +910,7 @@ export const PRACTICAS_N4_SISTEMATICA_1: PracticasMateria = {
             explica: "Podemos conocer a Dios de verdad, porque él se ha revelado, pero nunca del todo, porque es infinito. Por eso la buena teología termina en adoración.",
           },
           {
-            consigna: "Completa por qué la buena teología termina en adoración.",
+            consigna: "Completa cómo conocemos a Dios y en qué termina estudiarlo.",
             texto: "Lo conocemos de [[verdad]], porque él se ha revelado; pero sus [[caminos]] son más altos que los nuestros, y por eso la buena [[teología]] termina en adoración.",
             distractores: ["oídas", "pecados", "polémica"],
             errores: {
@@ -1142,7 +1142,7 @@ export const PRACTICAS_N4_SISTEMATICA_1: PracticasMateria = {
             explica: "La santidad y la justicia de Dios exigen que el pecado sea castigado, y su amor busca salvar al pecador: en la cruz se encuentran.",
           },
           {
-            consigna: "Completa cómo se unen los atributos de Dios en la cruz.",
+            consigna: "Completa dónde se ven unidos los atributos de Dios.",
             texto: "En la [[cruz]] se unen su santidad, su [[justicia]] y su [[amor]], y ningún atributo contradice a otro.",
             distractores: ["ley", "olvido", "capricho"],
             errores: {
@@ -1512,7 +1512,7 @@ export const PRACTICAS_N4_SISTEMATICA_1: PracticasMateria = {
             explica: "Dios creó todo de la nada, por su palabra, y no abandonó su creación: la sostiene y la gobierna. A esto se le llama providencia.",
           },
           {
-            consigna: "Completa por qué el creyente puede descansar.",
+            consigna: "Completa lo que la providencia de Dios le da al creyente.",
             texto: "Dios [[sostiene]] y gobierna su creación, y por eso el creyente puede [[descansar]]: todo está en la [[mano]] de Dios.",
             distractores: ["abandona", "temer", "duda"],
             errores: {

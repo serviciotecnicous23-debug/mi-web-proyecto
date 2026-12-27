@@ -20,7 +20,8 @@ import { PESOS_NIVEL, type Pesos } from "@shared/academia-base";
 import { CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
-import { contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { lugarPorId } from "./academia/atlas/index";
+import { bancoViejo, contestar, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
 import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
@@ -250,16 +251,35 @@ async function aMediasDe(userId: number, materiaId: string | null, prueba: boole
   return out;
 }
 
+/**
+ * Un intento que quedó abierto, para seguir donde iba (null: ya no se puede, y se empieza otro). (26-dic) Si mientras
+ * tanto se publicó algo: la actividad que ahora lleva otras palabras en sus huecos se arma otra vez, y a una página
+ * abierta desde antes que no sabe jugar una de las que faltan se le pide que se abra de nuevo (si no, la fallaría siempre).
+ */
+async function seguir(f: FilaIntento | null, reproductor: number): Promise<{ error: number; message: string } | IntentoVista | null> {
+  if (!f || !f.items.every((e) => actividadPorId(e.leccion, e.actividad))) return null;
+  const de = (e: EstadoItem) => actividadPorId(e.leccion, e.actividad)!;
+  if (f.items.some((e) => !e.terminada && !conoce(reproductor, formatoDe(de(e), e))))
+    return { error: 409, message: f.modo === "tutor" ? "Abre la página otra vez para seguir con tu repaso." : "Abre la página otra vez para seguir con tu práctica." };
+  if (!f.items.some((e) => bancoViejo(de(e), e))) return vistaIntento(f);
+  const items = f.items.map((e) => {
+    if (!bancoViejo(de(e), e)) return e;
+    const version = Math.max(0, Math.min(de(e).versiones.length - 1, e.version));
+    return { ...nuevoEstado(e.leccion, de(e), version, randomInt(1, 2 ** 31 - 1), formatoDe(de(e), e)), pista: e.pista, ...(e.tutor ? { tutor: e.tutor } : {}) };
+  });
+  await pool.query(`UPDATE academia_practicas_intentos SET items = $2::jsonb WHERE id = $1`, [f.id, JSON.stringify(items)]);
+  return vistaIntento({ ...f, items });
+}
+
 /** El intento a medias que se retoma, si lo hay (en el teléfono se corta a veces). `leccionId` null: la práctica final. */
-async function retomar(userId: number, modo: "cuenta" | "mision", materiaId: string, leccionId: string | null, prueba: boolean): Promise<IntentoVista | null> {
+async function retomar(userId: number, modo: "cuenta" | "mision", materiaId: string, leccionId: string | null, prueba: boolean, reproductor: number) {
   const { rows } = await pool.query(
     `SELECT id FROM academia_practicas_intentos WHERE user_id = $1 AND modo = $2 AND materia_id = $3 AND leccion_id IS NOT DISTINCT FROM $4 AND prueba = $5
         AND terminado_at IS NULL AND created_at > now() - interval '1 day'
       ORDER BY id DESC LIMIT 1`,
     [userId, modo, materiaId, leccionId, prueba],
   );
-  const f = rows[0] ? await intentoDe(Number(rows[0].id), userId) : null;
-  return f && f.items.every((e) => actividadPorId(e.leccion, e.actividad)) ? vistaIntento(f) : null;
+  return seguir(rows[0] ? await intentoDe(Number(rows[0].id), userId) : null, reproductor);
 }
 
 /** (25-dic) Lo que la página de la práctica muestra además: la que quedó a medias, sus intentos y los errores que esperan. */
@@ -452,6 +472,12 @@ function conFormatos(lista: { leccion: string; a: Actividad; version: number; di
   });
 }
 
+/**
+ * Las actividades que el reproductor del teléfono sabe jugar. Un teléfono con la página abierta desde antes de una
+ * publicación no conoce las piezas nuevas: hace la práctica sin ellas, y al abrir la página otra vez ya le salen.
+ */
+const jugables = (lista: readonly Actividad[], reproductor: number) => lista.filter((a) => FORMATOS[a.pieza].some((f) => conoce(reproductor, f)));
+
 /** Un orden variado: mezclado en cada intento, sin dos piezas iguales seguidas (si se puede) y «explícalo» al final. */
 function ordenVariado<T extends { a: Actividad }>(lista: T[], semilla: number): T[] {
   const finales = lista.filter((x) => x.a.pieza === "explica");
@@ -479,11 +505,11 @@ async function empezarLeccion(acceso: Acceso, leccionId: string, reproductor: nu
   if (p.falta) return { error: 409, message: p.falta };
   const userId = acceso.userId!;
   const modo = "cuenta" as const;
-  const abierto = await retomar(userId, modo, p.materia.id, leccionId, p.prueba);
+  const abierto = await retomar(userId, modo, p.materia.id, leccionId, p.prueba, reproductor);
   if (abierto) return abierto;
   const { rows: previos } = await pool.query(`SELECT count(*)::int AS n FROM academia_practicas_intentos WHERE user_id = $1 AND leccion_id = $2 AND prueba = $3`, [userId, leccionId, p.prueba]);
   const vuelta = Number(previos[0]?.n ?? 0);
-  const actividades = actividadesDe(leccionId) ?? [];
+  const actividades = jugables(actividadesDe(leccionId) ?? [], reproductor);
   const semilla = randomInt(1, 2 ** 31 - 1);
   const lista = ordenVariado(actividades.map((a) => ({ leccion: leccionId, a, version: versionPara(a, vuelta) })), semilla);
   const items = conFormatos(lista, modo, semilla, reproductor);
@@ -495,7 +521,7 @@ async function empezarLeccion(acceso: Acceso, leccionId: string, reproductor: nu
  * actividades en su forma más difícil y sin pistas. Con 90 o más queda dominado y suma su parte de lo que le falta a la
  * nota para llegar a 100. Se repite sin límite.
  */
-async function empezarReto(acceso: Acceso, leccionId: string): Promise<{ error: number; message: string } | IntentoVista> {
+async function empezarReto(acceso: Acceso, leccionId: string, reproductor: number = 1): Promise<{ error: number; message: string } | IntentoVista> {
   const p = await practicaDeLeccion(acceso, leccionId);
   if (!p) return { error: 404, message: "No se encontró la lección." };
   if (p.falta) return { error: 409, message: p.falta };
@@ -506,14 +532,12 @@ async function empezarReto(acceso: Acceso, leccionId: string): Promise<{ error: 
       ORDER BY id DESC LIMIT 1`,
     [userId, leccionId, p.prueba],
   );
-  if (abiertos[0]) {
-    const f = await intentoDe(Number(abiertos[0].id), userId);
-    if (f && f.items.every((e) => actividadPorId(e.leccion, e.actividad))) return vistaIntento(f);
-  }
+  const abierto = await seguir(abiertos[0] ? await intentoDe(Number(abiertos[0].id), userId) : null, reproductor);
+  if (abierto) return abierto;
   const { rows: previos } = await pool.query(`SELECT count(*)::int AS n FROM academia_practicas_intentos WHERE user_id = $1 AND leccion_id = $2 AND prueba = $3`, [userId, leccionId, p.prueba]);
   const vuelta = Number(previos[0]?.n ?? 0);
   const semilla = randomInt(1, 2 ** 31 - 1);
-  const lista = ordenVariado((actividadesDe(leccionId) ?? []).map((a) => ({ leccion: leccionId, a, version: versionPara(a, vuelta + 1) })), semilla);
+  const lista = ordenVariado(jugables(actividadesDe(leccionId) ?? [], reproductor).map((a) => ({ leccion: leccionId, a, version: versionPara(a, vuelta + 1) })), semilla);
   const items = lista.map(({ leccion, a, version }) => nuevoEstado(leccion, a, version, semilla, formatoDificil(a, version)));
   return vistaIntento(await crearIntento(userId, "reto", p.materia.id, leccionId, p.prueba, items, semilla));
 }
@@ -542,7 +566,8 @@ async function responder(userId: number, id: number, n: number, r: RespuestaPrac
   if (f.terminado_at) return { error: 409, message: "Esa práctica ya terminó." };
   if (!e) return { error: 400, message: "Esa actividad no está en la práctica." };
   const a = actividadPorId(e.leccion, e.actividad);
-  if (!a) return { error: 410, message: "Esa actividad cambió. Empieza la práctica otra vez." };
+  // (y si se publicó con otras palabras en sus huecos: al empezar la práctica otra vez, sigue donde iba con la de hoy)
+  if (!a || bancoViejo(a, e)) return { error: 410, message: "Esa actividad cambió. Empieza la práctica otra vez." };
   if (e.terminada) return { error: 409, message: "Esa actividad ya la respondiste." };
   if (!r || (r as any).pieza !== a.pieza || !(PIEZAS as readonly string[]).includes(String((r as any).pieza))) return { error: 400, message: "Respuesta no válida." };
   let salida: { devolucion: Devolucion; estado: EstadoItem };
@@ -638,6 +663,8 @@ function resumenRespuesta(a: Actividad, e: EstadoItem, r: RespuestaPractica): un
     }
     case "carrera":
       return { elegida: v.pares?.[opcionesCarrera(e)[res.opcion] ?? -1]?.[1] ?? null };
+    case "lugar":
+      return { elegida: lugarPorId(String(res.lugar ?? ""))?.nombre ?? null };
     case "cual-falsa": {
       const x = ronda?.items?.[res.frase];
       return { elegida: x ? (a.versiones[x.v] as any).afirmaciones[x.i].texto : null };
@@ -918,15 +945,18 @@ async function empezarTutor(userId: number, pedido: { intento: number | null; ma
   for (const [k, r] of (abiertos as { id: number; reciente: boolean }[]).entries()) {
     const f = await intentoDe(Number(r.id), userId);
     if (!f) continue;
-    const vigente = f.items.every((e) => actividadPorId(e.leccion, e.actividad));
     const delMismo =
       (pedido.intento == null || f.items.every((e) => e.tutor?.origen === pedido.intento)) &&
       (pedido.materia == null || f.items.every((e) => leccionPorId(e.leccion)?.materia.id === pedido.materia));
-    if (k === 0 && r.reciente && vigente && (delMismo || pedido.retomar)) return vistaIntento(f);
+    const abierto = k === 0 && r.reciente && (delMismo || pedido.retomar) ? await seguir(f, reproductor) : null;
+    if (abierto) return abierto;
     await terminarTutor(userId, f);
   }
   await sembrarErrores().catch((err) => console.error("[academia] tutor, errores de antes:", err?.message ?? err));
-  const lista = await pendientesDe(userId, pedido, TUTOR.porSesion);
+  const pendientes = await pendientesDe(userId, pedido, TUTOR.porSesion);
+  const sabe = new Set(jugables(pendientes.map((x) => x.a), reproductor));
+  const lista = pendientes.filter((x) => sabe.has(x.a));
+  if (pendientes.length && !lista.length) return { error: 409, message: "Abre la página otra vez para seguir con tu repaso." };
   if (!lista.length) {
     return { error: 409, message: pedido.intento != null ? "Ya no quedan errores de esa práctica por repasar. ¡Bien hecho!" : "No tienes errores por repasar. ¡Bien hecho!" };
   }
@@ -1242,7 +1272,7 @@ async function empezarMision(acceso: Acceso, m: MateriaDef, reproductor: number 
   if (!c.mision.abierta) return { error: 409, message: c.mision.falta ?? "La misión todavía no está abierta." };
   const userId = acceso.userId;
   // (25-dic) la que quedó a medias se retoma, como la de cada lección
-  const abierto = await retomar(userId, "mision", m.id, null, modo.prueba);
+  const abierto = await retomar(userId, "mision", m.id, null, modo.prueba, reproductor);
   if (abierto) return abierto;
   const { rows } = await pool.query(`SELECT clave, escalon, fallos, fallos_seguidos FROM academia_practicas_items WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
   const lleva = new Map((rows as any[]).map((r) => [String(r.clave), { escalon: Number(r.escalon), fallos: Number(r.fallos), fallosSeguidos: Number(r.fallos_seguidos) }]));
@@ -1250,7 +1280,7 @@ async function empezarMision(acceso: Acceso, m: MateriaDef, reproductor: number 
   // de cada lección, lo que más le cuesta primero; después, hasta 6, lo que sigue costándole más de todas
   const porLeccion = m.lecciones.map((l) =>
     porLoQueCuesta(
-      (actividadesDe(l.id) ?? [])
+      jugables(actividadesDe(l.id) ?? [], reproductor)
         .filter((a) => esCalificable(a.pieza) && a.pieza !== "explica")
         .map((a) => {
           const clave = claveDe(l.id, a.id);
@@ -1335,7 +1365,7 @@ export function registerAcademiaPracticasRoutes(app: Express) {
       const acceso = await conCuenta(req, res);
       if (!acceso) return;
       if (frenar(`prac-reto:${acceso.userId}`, 800)) return res.status(429).json({ message: "Espera un momento." });
-      enviar(res, await enFila(acceso.userId, () => empezarReto(acceso, String(req.params.leccionId))));
+      enviar(res, await enFila(acceso.userId, () => empezarReto(acceso, String(req.params.leccionId), reproductorDe(req.body?.reproductor))));
     } catch (err) {
       console.error("[academia] prácticas, reto:", err);
       res.sendStatus(500);
@@ -1567,7 +1597,8 @@ function registerPanelRoutes(app: Express) {
             respuestas: Number(s?.respuestas ?? 0),
             acierto: s?.acierto == null ? null : Number(s.acierto),
             errado: errado.get(claveDe(l.id, a.id)) ?? null,
-            contenido: a.versiones,
+            // (en el mapa, cada pregunta con el nombre de su lugar)
+            contenido: a.pieza === "mapa" ? a.versiones.map((v) => ({ ...v, preguntas: v.preguntas.map((p) => ({ ...p, respuesta: lugarPorId(p.lugar)?.nombre })) })) : a.versiones,
           };
         }),
       }));

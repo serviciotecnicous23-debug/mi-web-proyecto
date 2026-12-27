@@ -591,7 +591,7 @@ export const PRACTICAS_OBRA_SOCIAL_5: PracticasMateria = {
             explica: "«¿Andarán dos juntos, si no estuvieren de acuerdo?». Por eso una alianza empieza por ponerse de acuerdo en el propósito y en la manera de trabajar.",
           },
           {
-            consigna: "Completa con qué condición se alía la iglesia con otros socios del barrio.",
+            consigna: "Completa para qué se une la iglesia con otros socios y con qué condición.",
             texto: "Una iglesia puede aliarse con escuelas, negocios y organizaciones para el bien del [[barrio]], siempre que estén de [[acuerdo]] en lo que van a [[hacer]].",
             distractores: ["templo", "silencio", "cobrar"],
             errores: {
@@ -1347,7 +1347,7 @@ export const PRACTICAS_OBRA_SOCIAL_5: PracticasMateria = {
             explica: "«Hubo tal desacuerdo entre ellos, que se separaron el uno del otro»: Bernabé siguió con Marcos y Pablo con Silas, y la obra siguió por dos caminos.",
           },
           {
-            consigna: "Completa cómo terminó la historia de Pablo y Marcos.",
+            consigna: "Completa cómo terminó la historia que separó a Pablo y a Bernabé.",
             texto: "Años después, Pablo pidió que le llevaran a [[Marcos]], el joven por el que habían [[discutido]], porque le era [[útil]].",
             distractores: ["Silas", "cantado", "molesto"],
             errores: {

@@ -48,6 +48,9 @@ export function htmlDeCorreo(c: CorreoArmado, base: string): string {
   const baja = c.baja
     ? `<br>¿No quieres más correos como este? <a href="${esc(c.baja)}" target="_blank" style="color:${SUAVE};">Dejar de recibirlos</a>.`
     : "";
+  const imagen = c.imagen
+    ? `<tr><td style="padding:0;"><img src="${esc(base)}${esc(c.imagen.ruta)}" width="560" height="${Math.round((560 * c.imagen.alto) / c.imagen.ancho)}" alt="${esc(c.imagen.alt)}" style="display:block;border:0;width:100%;height:auto;${LETRA}font-size:15px;line-height:1.4;color:${SUAVE};"></td></tr>`
+    : "";
   return (
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(c.asunto)}</title></head>` +
     `<body style="margin:0;padding:0;background:#f6efe2;">` +
@@ -57,7 +60,7 @@ export function htmlDeCorreo(c: CorreoArmado, base: string): string {
     `<tr><td style="background:#231c31;padding:18px 22px;border-bottom:4px solid #f5a623;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
     `<td style="padding-right:14px;"><img src="${esc(base)}/icons/icon-192.png" width="54" height="54" alt="" style="display:block;border:0;border-radius:12px;"></td>` +
     `<td style="font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:bold;line-height:1.25;color:#ffe3a6;">Avivando el Fuego<br><span style="${LETRA}font-size:14px;font-weight:normal;color:#d9cfe8;">${c.area === "academia" ? "Academia bíblica" : "Ministerio internacional"}</span></td>` +
-    `</tr></table></td></tr>` +
+    `</tr></table></td></tr>${imagen}` +
     `<tr><td style="padding:28px 24px 10px;"><h1 style="margin:0 0 16px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;color:${TINTA};">${esc(c.titulo)}</h1>` +
     `${c.parrafos.map(parrafo).join("")}${recuadro}${pasos}${boton}${entrada}${copiar}</td></tr>` +
     `<tr><td style="padding:16px 24px 24px;border-top:1px solid #eee5d6;${LETRA}font-size:13px;line-height:1.6;color:${SUAVE};">` +

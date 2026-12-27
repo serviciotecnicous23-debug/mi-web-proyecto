@@ -1,13 +1,14 @@
 // Las partes de la página de una lección (25-dic-2026): la portada con su color y lo que toca, lo que se aprende
 // presentado por quien enseña, la lectura, «Para la vida» (que se guarda sola), la práctica y lo que sigue. Los estilos
 // están en leccion.css; los bloques de la lectura, en bloques.tsx, y el repaso, en repaso.tsx.
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleAlert, Clock, Eye, Flame, Lightbulb, Lock, LockOpen, PenLine, Target, Video } from "lucide-react";
 import type { LeccionEnEspera, LeccionVista } from "@shared/academia-base";
 import type { PracticaLeccionVista } from "@shared/practicas";
 import { guardarReflexion, inscribirmeEnMateria } from "@/components/academia/api";
+import { Apoyos } from "@/components/academia/leccion/apoyos";
 import { BloqueLeccion } from "@/components/academia/leccion/bloques";
 import { bajarA } from "@/components/academia/materia/indice";
 import { CabezaParte } from "@/components/academia/materia/partes";
@@ -99,10 +100,14 @@ export const LecturaLeccion = memo(function LecturaLeccion({ l, tamano, marcas, 
         <p data-bloque={-1} data-no-traducir>{conMarcas(l.paraEmpezar, marcas.get(-1))}</p>
       </div>
       <section data-no-traducir>
+        <Apoyos apoyos={l.apoyos} tras={-1} />
         {l.bloques.map((b, i) => (
-          <div key={i} data-bloque={i}>
-            <BloqueLeccion b={b} alVerVideo={i === videoQueCuenta ? alVerVideo : undefined} marcas={marcas.get(i)} />
-          </div>
+          <Fragment key={i}>
+            <div data-bloque={i}>
+              <BloqueLeccion b={b} alVerVideo={i === videoQueCuenta ? alVerVideo : undefined} marcas={marcas.get(i)} />
+            </div>
+            <Apoyos apoyos={l.apoyos} tras={i} />
+          </Fragment>
         ))}
       </section>
       <section className="le-idea" data-larga={l.ideaClave.length > 150 || undefined} data-testid="idea-clave">

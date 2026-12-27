@@ -7,6 +7,7 @@
  * server/correos.ts, que arma y envía, y el panel, que muestra la vista previa con las mismas palabras.
  */
 import type { InicioAcademia } from "./academia-base";
+import { DIAS_QUE_PIDE_GOOGLE, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR, type EstadoApp, type PruebaDePersona } from "./app-movil";
 
 /** Días sin estudiar para escribirle «Te extrañamos» (los mismos de la tabla de alumnos). */
 export const DIAS_PAUSA = 7;
@@ -18,6 +19,11 @@ export const DIAS_RECIENTE = 21;
 export const DIAS_SIN_REPETIR = 3;
 /** Cuántas personas, como mucho, en un solo envío. */
 export const MAXIMO_POR_ENVIO = 200;
+/**
+ * Las invitaciones de la aplicación van a casi todos: de a menos por envío, para no gastar en ellas los 100 correos que el
+ * servicio gratis da cada día (la contraseña nueva y el «Confirma tu correo» de otras personas salen del mismo cupo).
+ */
+export const MAXIMO_DE_INVITACIONES = 80;
 export const LIMITES_CORREO = { asunto: 140, texto: 3000 } as const;
 
 const DIA = 86_400_000;
@@ -96,6 +102,8 @@ export interface PersonaCorreo {
   recordatorios: boolean;
   /** Cuándo recibió cada correo, el más reciente de cada plantilla. */
   recibidos: Partial<Record<PlantillaId, string>>;
+  /** La aplicación del teléfono: en qué va para todos, si esta persona la prueba y si ya la abrió. */
+  app: { estado: EstadoApp; prueba: PruebaDePersona; usa: boolean };
 }
 
 // ---------------------------------------------------------------- las plantillas
@@ -103,14 +111,15 @@ export interface PersonaCorreo {
 export type PlantillaId =
   | "bienvenida" | "aprobada" | "aprobada-academia" | "verificar" | "clave"
   | "inscribete" | "primera-materia" | "primera-leccion" | "sigue" | "te-extranamos" | "examen" | "errores" | "felicitaciones"
+  | "app-probar" | "app-instalar" | "app-descargar"
   | "propio";
 
 /** Adónde lleva el botón. `materia:<id>` es la página de una materia; «verificar» y «clave» llevan un código personal. */
-export type DestinoId = "siguiente" | "inscripcion" | "salon" | "materias" | "tutor" | "academia" | "inicio" | "perfil" | "ninguno" | "verificar" | "clave" | `materia:${string}`;
+export type DestinoId = "siguiente" | "inscripcion" | "salon" | "materias" | "tutor" | "academia" | "inicio" | "perfil" | "app" | "descargar" | "ninguno" | "verificar" | "clave" | `materia:${string}`;
 
 export interface Plantilla {
   id: PlantillaId;
-  grupo: "cuenta" | "academia" | "propio";
+  grupo: "cuenta" | "academia" | "app" | "propio";
   /** Cómo se llama en el panel, y cuándo sirve. */
   nombre: string;
   cuando: string;
@@ -124,7 +133,16 @@ export interface Plantilla {
   paso?: 1 | 2 | 3;
   /** Es un recordatorio: respeta a quien pidió no recibirlos. Los de la cuenta llegan siempre. */
   recordatorio: boolean;
+  /** Va arriba del correo, a todo lo ancho. */
+  imagen?: ImagenCorreo;
+  /** Al escribirle a un grupo, cuántos días no se le repite a quien ya lo recibió (si no lo dice, DIAS_SIN_REPETIR). */
+  sinRepetir?: number;
 }
+/** Una imagen de la web (`ruta`) con lo que dice, para quien no la carga. */
+export type ImagenCorreo = { ruta: string; ancho: number; alto: number; alt: string };
+
+/** La portada de la aplicación en Google Play (la misma de app-movil/play-store). */
+const PORTADA_APP: ImagenCorreo = { ruta: "/app/portada-es.jpg", ancho: 1024, alto: 500, alt: "La aplicación Avivando el Fuego: academia bíblica, Biblia, radio y oración" };
 
 export const PLANTILLAS_CORREO: readonly Plantilla[] = [
   {
@@ -315,6 +333,54 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     recordatorio: true,
   },
   {
+    id: "app-probar",
+    grupo: "app",
+    nombre: "Ayúdanos a probar la aplicación",
+    cuando: "La aplicación está en prueba y esta persona no se ha anotado.",
+    asunto: "{nombre}, ¿nos ayudas a estrenar la aplicación?",
+    titulo: "¿Nos ayudas a estrenar la aplicación, {nombre}?",
+    texto:
+      `Nuestra aplicación para Android está casi lista. Antes de que salga en Google Play, ${PERSONAS_QUE_PIDE_GOOGLE} personas tienen que probarla durante ${DIAS_QUE_PIDE_GOOGLE} días.\n\n` +
+      "Si tienes un teléfono Android, toca el botón y deja el correo de Google que usas en él. Te escribimos en cuanto puedas instalarla.\n\n" +
+      "¿Tienes iPhone? En esa misma página ves cómo ponerla en tu pantalla hoy.",
+    boton: "Quiero probarla",
+    destino: "app",
+    recordatorio: true,
+    imagen: PORTADA_APP,
+    sinRepetir: 14,
+  },
+  {
+    id: "app-instalar",
+    grupo: "app",
+    nombre: "Ya puedes instalar la aplicación",
+    cuando: "Se anotó para probarla y ya la agregaste en Google Play.",
+    asunto: "{nombre}, ya puedes instalar la aplicación",
+    titulo: "Ya puedes instalarla, {nombre}",
+    texto:
+      "Gracias por anotarte. Abre este correo en tu teléfono Android y toca el botón: primero aceptas la invitación y después la instalas desde Google Play.\n\n" +
+      `Te pedimos dos cosas: déjala instalada por lo menos ${DIAS_QUE_PIDE_GOOGLE} días y úsala cuando puedas. Si algo no funciona, escríbenos y lo arreglamos.`,
+    boton: "Instalar la aplicación",
+    destino: "app",
+    recordatorio: false,
+    imagen: PORTADA_APP,
+  },
+  {
+    id: "app-descargar",
+    grupo: "app",
+    nombre: "Descarga nuestra aplicación",
+    cuando: "La aplicación ya está en Google Play y esta persona no la ha abierto.",
+    asunto: "{nombre}, descarga nuestra aplicación",
+    titulo: "Lleva Avivando el Fuego en tu teléfono, {nombre}",
+    texto:
+      "Nuestra aplicación ya está en Google Play y es gratis: la academia, la Biblia, la oración y la radio, que sigue sonando con la pantalla apagada.\n\n" +
+      "Es tu misma cuenta, así que tu avance sigue donde lo dejaste. ¿Tienes iPhone? El mismo botón te muestra cómo ponerla en tu pantalla.",
+    boton: "Descargar la aplicación",
+    destino: "descargar",
+    recordatorio: true,
+    imagen: PORTADA_APP,
+    sinRepetir: 30,
+  },
+  {
     id: "propio",
     grupo: "propio",
     nombre: "Escribir el mío",
@@ -330,7 +396,12 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
 
 export const plantillaDe = (id: string): Plantilla | undefined => PLANTILLAS_CORREO.find((p) => p.id === id);
 
-export const NOMBRE_GRUPO_PLANTILLA: Record<Plantilla["grupo"], string> = { cuenta: "Su cuenta", academia: "La academia", propio: "Otro" };
+export const NOMBRE_GRUPO_PLANTILLA: Record<Plantilla["grupo"], string> = { cuenta: "Su cuenta", academia: "La academia", app: "La aplicación", propio: "Otro" };
+
+/** Cuántas personas, como mucho, en un envío de este correo. */
+export const maximoDe = (id: PlantillaId): number => (plantillaDe(id)?.grupo === "app" ? MAXIMO_DE_INVITACIONES : MAXIMO_POR_ENVIO);
+/** Cuántos días no se le repite a quien ya lo recibió, al escribirle a un grupo. */
+export const sinRepetirDe = (id: PlantillaId): number => plantillaDe(id)?.sinRepetir ?? DIAS_SIN_REPETIR;
 
 // ---------------------------------------------------------------- a quién le sirve cada correo
 
@@ -361,6 +432,13 @@ export function noLeSirve(id: PlantillaId, p: PersonaCorreo): string | null {
       return p.errores > 0 ? null : "No tiene errores por reparar.";
     case "felicitaciones":
       return (p.lecciones > 0 || p.aprobadas > 0) && p.materia ? null : "Todavía no completa lecciones.";
+    case "app-probar":
+      return p.app.estado !== "prueba" ? "La aplicación no está en prueba." : p.app.prueba !== "no" ? "Ya se anotó para probarla." : null;
+    case "app-instalar":
+      if (p.app.estado !== "prueba") return "La aplicación no está en prueba.";
+      return p.app.prueba === "no" ? "No se ha anotado para probarla." : p.app.prueba === "anotada" ? "Falta agregar su correo en Google Play." : p.app.usa ? "Ya abrió la aplicación." : null;
+    case "app-descargar":
+      return p.app.estado !== "publicada" ? "La aplicación todavía no está publicada." : p.app.usa ? "Ya tiene la aplicación." : null;
     default:
       return null;
   }
@@ -386,10 +464,11 @@ export function repartir(plantilla: PlantillaId, personas: readonly PersonaCorre
   const van: PersonaCorreo[] = [];
   const fuera: QuedaFuera[] = [];
   const grupo = personas.length > 1;
+  const dias = sinRepetirDe(plantilla);
   for (const p of personas) {
     const motivo =
       noSePuedeEscribir(plantilla, p) ?? noLeSirve(plantilla, p) ??
-      (grupo && yaLoRecibio(plantilla, p, DIAS_SIN_REPETIR, ahora) ? `Lo recibió hace menos de ${DIAS_SIN_REPETIR} días.` : null) ??
+      (grupo && yaLoRecibio(plantilla, p, dias, ahora) ? `Lo recibió hace menos de ${dias} días.` : null) ??
       // dos toques seguidos al botón no son dos correos
       (!grupo && yaLoRecibio(plantilla, p, 1 / 720, ahora) ? "Se lo acabas de enviar." : null);
     if (motivo) fuera.push({ id: p.id, nombre: p.nombre, motivo });
@@ -449,7 +528,9 @@ export function correosPara(p: PersonaCorreo): PlantillaId[] {
 
 // ---------------------------------------------------------------- los grupos y el camino
 
-export type GrupoCorreoId = "sin-inscribirse" | "sin-materia" | "sin-empezar" | "en-pausa" | "examen" | "otra-materia" | "con-errores" | "sin-verificar";
+export type GrupoCorreoId =
+  | "sin-inscribirse" | "sin-materia" | "sin-empezar" | "en-pausa" | "examen" | "otra-materia" | "con-errores" | "sin-verificar"
+  | "app-instalar" | "app-probar" | "app-descargar";
 export interface GrupoCorreo {
   id: GrupoCorreoId;
   titulo: string;
@@ -470,9 +551,16 @@ export const GRUPOS_CORREO: readonly GrupoCorreo[] = [
   { id: "sin-verificar", titulo: "No han confirmado su correo", detalle: "Los demás correos les llegan igual.", plantilla: "verificar", cumple: (p) => !p.verificada && !!p.correo },
 ];
 
+/** Las invitaciones de la aplicación, aparte: no son un paso del camino en la academia. */
+export const GRUPOS_APP: readonly GrupoCorreo[] = [
+  { id: "app-instalar", titulo: "Ya pueden instalar la aplicación", detalle: "Están en la lista de Google Play y todavía no la han abierto.", plantilla: "app-instalar", cumple: (p) => !noLeSirve("app-instalar", p) },
+  { id: "app-probar", titulo: "Invítalos a probar la aplicación", detalle: "Tienen cuenta y no se han anotado para la prueba.", plantilla: "app-probar", cumple: (p) => !noLeSirve("app-probar", p) },
+  { id: "app-descargar", titulo: "Invítalos a descargar la aplicación", detalle: "Tienen cuenta y todavía no la han abierto en su teléfono.", plantilla: "app-descargar", cumple: (p) => !noLeSirve("app-descargar", p) },
+];
+
 /** Las personas de un grupo, la cuenta más nueva primero. La Administración no entra en los grupos. */
 export function personasDelGrupo(id: GrupoCorreoId, personas: readonly PersonaCorreo[]): PersonaCorreo[] {
-  const g = GRUPOS_CORREO.find((x) => x.id === id);
+  const g = [...GRUPOS_CORREO, ...GRUPOS_APP].find((x) => x.id === id);
   return g ? personas.filter((p) => !p.administra && g.cumple(p)).sort((a, b) => b.desde.localeCompare(a.desde)) : [];
 }
 
@@ -505,6 +593,8 @@ export const DESTINOS: readonly { id: Exclude<DestinoId, "verificar" | "clave" |
   { id: "academia", texto: "La portada de la academia" },
   { id: "inicio", texto: "El inicio de la web" },
   { id: "perfil", texto: "Su perfil" },
+  { id: "app", texto: "La página de la aplicación" },
+  { id: "descargar", texto: "Descargar la aplicación" },
   { id: "ninguno", texto: "Sin botón" },
 ];
 
@@ -527,16 +617,19 @@ export function rutaDe(destino: DestinoId, p: Pick<PersonaCorreo, "etapa" | "mat
     case "academia": return "/academia";
     case "inicio": return "/";
     case "perfil": return "/perfil";
+    case "app": return RUTA_APP;
+    case "descargar": return RUTA_DESCARGAR;
     default: return destino.startsWith("materia:") ? `/academia/materia/${destino.slice(8)}` : null;
   }
 }
 
 /**
  * El enlace completo. Lo que pide cuenta pasa por la entrada: con la sesión abierta sigue de una vez, y sin ella pide el
- * usuario y continúa donde iba (así nadie termina creando otra cuenta). La portada de la academia se abre sin cuenta.
+ * usuario y continúa donde iba (así nadie termina creando otra cuenta). La portada de la academia y la descarga de la
+ * aplicación se abren sin cuenta.
  */
 export function enlaceDe(ruta: string, base: string): string {
-  return ruta === "/academia" ? `${base}${ruta}` : `${base}/login?redirect=${encodeURIComponent(ruta)}`;
+  return ruta === "/academia" || ruta === RUTA_DESCARGAR ? `${base}${ruta}` : `${base}/login?redirect=${encodeURIComponent(ruta)}`;
 }
 
 /** ¿Es un destino que se puede elegir? (`materias`: los ids de las materias que existen). */
@@ -619,6 +712,8 @@ export interface CorreoArmado {
   /** De la academia o del ministerio: cambia la línea de arriba. */
   area: "academia" | "ministerio";
   pasos?: PasoCorreo[];
+  /** Va arriba, a todo lo ancho. */
+  imagen?: ImagenCorreo;
   /** Algo que resalta en un recuadro: el mensaje que le escribieron, el curso nuevo… */
   recuadro?: { texto: string; detalle?: string };
   boton: { texto: string; enlace: string } | null;
@@ -654,6 +749,7 @@ export function armarCorreo(t: Plantilla, p: PersonaCorreo, base: string, cambio
     parrafos: parrafosDe(completar(cambios.texto?.trim() || t.texto, p)),
     area: t.grupo === "academia" || t.id === "aprobada-academia" || t.id === "bienvenida" ? "academia" : "ministerio",
     pasos: paso ? PASOS.map((texto, i) => ({ texto, estado: i < paso ? "hecho" : i === paso ? "aqui" : "falta" })) : undefined,
+    imagen: t.imagen,
     boton: enlace ? { texto: botonDe(t, destino), enlace } : null,
     usuario: personal ? undefined : p.usuario,
     baja: t.recordatorio ? extra.baja : undefined,
@@ -667,6 +763,7 @@ export function botonDe(t: Plantilla, destino: DestinoId): string {
   const textos: Partial<Record<DestinoId, string>> = {
     inscripcion: "Inscribirme en la academia", siguiente: "Seguir estudiando", salon: "Ir a mi salón", materias: "Ver las materias",
     tutor: "Repasar con Bernabé", academia: "Conocer la academia", inicio: "Entrar a la web", perfil: "Ir a mi perfil",
+    app: "Ver la aplicación", descargar: "Descargar la aplicación",
   };
   return textos[destino] ?? t.boton;
 }
@@ -748,6 +845,9 @@ export interface HechosDespues {
   aprobo: boolean;
   estudio: boolean;
   verificada: boolean;
+  /** Se anotó para probar la aplicación, y la abrió por primera vez. */
+  anotada: boolean;
+  abrioApp: boolean;
 }
 
 /** Si el correo sirvió: lo que la persona hizo después, según para qué era. */
@@ -763,6 +863,10 @@ export function resultadoDe(plantilla: PlantillaId, h: HechosDespues): string | 
       return h.leccion ? "Completó una lección" : h.estudio ? "Volvió a estudiar" : null;
     case "verificar":
       return h.verificada ? "Confirmó su correo" : null;
+    case "app-probar":
+      return h.abrioApp ? "Abrió la aplicación" : h.anotada ? "Se anotó para probarla" : null;
+    case "app-instalar": case "app-descargar":
+      return h.abrioApp ? "Abrió la aplicación" : null;
     default:
       return null;
   }

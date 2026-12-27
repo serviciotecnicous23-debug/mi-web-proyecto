@@ -29,3 +29,46 @@
 /* el anuncio de muestra lleva la letra del sitio; el botón, su color */
 .st-textos .anu{box-shadow:none}
 @media (min-width:1024px){.st-textos{grid-template-columns:minmax(0,.92fr) minmax(0,1fr);align-items:start;gap:16px}}
+
+/* ---- la aplicación (26-dic-2026): en qué va, quién la prueba y cómo invitar */
+.sa-partes{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sa-gente{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
+@media (min-width:1024px){
+  .sa-partes{grid-template-columns:minmax(0,.9fr) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:16px}
+  .sa-gente{grid-column:2;grid-row:1/span 2}
+}
+.sa-titulo{display:flex;align-items:center;gap:8px;padding:0 2px;font:750 16px/21px var(--font-ac-titulo)}
+.sa-titulo>svg{width:18px;height:18px;color:var(--ac-pri-texto)}
+/* lo que pide Google, por pasos */
+.sa-pide,.sa-nuevas>ol{display:grid;gap:12px}
+:is(.sa-pide,.sa-nuevas>ol)>li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:11px}
+:is(.sa-pide,.sa-nuevas>ol)>li>i{display:flex;width:26px;height:26px;align-items:center;justify-content:center;border-radius:99px;background:var(--ac-pri-suave);font:800 13.5px/1 var(--font-ac-ui);font-style:normal;color:var(--ac-pri-texto)}
+.sa-pide>li[data-listo]>i{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.sa-pide>li>div{display:grid;gap:4px;padding-top:3px}
+.sa-pide b{font:700 14.5px/19px var(--font-ac-ui)}
+.sa-pide small{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.sa-pide .pa-barra{height:8px;margin:2px 0;--niv:var(--ac-dato)}
+.sa-pide>li[data-listo] .pa-barra{--niv:var(--ac-bien-b)}
+/* los correos por agregar: lo primero que hay que hacer */
+.sa-nuevas{display:grid;gap:12px;border-radius:17px;background:var(--ac-casi-f);padding:13px 12px 14px}
+.sa-nuevas>h4{font:750 15px/20px var(--font-ac-titulo);color:var(--ac-casi-t)}
+.sa-nuevas>ol>li>i{background:var(--ac-casi-t);color:var(--ac-casi-f)}
+.sa-nuevas>ol>li>div{display:grid;justify-items:start;gap:8px;padding-top:3px}
+.sa-nuevas p{font:500 14px/20px var(--font-ac-ui)}
+.sa-nuevas :is(.ps-suave,.ps-boton){width:100%}
+.sa-nuevas .ps-suave:not([data-tono]){background:var(--ac-sup)}
+.sa-correos{max-height:84px;width:100%;overflow-y:auto;overflow-wrap:anywhere;user-select:all}
+/* cada persona que la prueba */
+.sa-lista>li{display:flex;align-items:center;gap:10px;padding:9px 0}
+.sa-lista>li>div{display:grid;min-width:0;flex:1;justify-items:start}
+.sa-lista b{max-width:100%;overflow-wrap:anywhere;font:650 14px/18px var(--font-ac-ui)}
+.sa-lista small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.sa-lista .pa-chip{margin-top:4px;padding-left:10px}
+.ps-redondo[data-tono='gris']{background:transparent;color:var(--ac-texto-2)}
+/* el código siempre sobre blanco: así lo lee la cámara también en oscuro */
+.sa-qr{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.sa-qr>img{width:112px;height:auto;border-radius:14px;background:#fff;padding:7px;box-shadow:var(--pa-sombra)}
+.sa-qr>div{display:grid;justify-items:start;gap:6px}
+.sa-qr b{font:700 14.5px/19px var(--font-ac-ui)}
+.sa-qr p{font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+@media (min-width:480px){.sa-nuevas :is(.ps-suave,.ps-boton){width:auto}.sa-qr>img{width:132px}}

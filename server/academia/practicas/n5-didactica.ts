@@ -82,10 +82,10 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
             consigna: "Une cada rasgo del maestro con un ejemplo de su vida.",
             pares: [
               ["Ama a Dios y su Palabra", "Estudia el pasaje con tiempo antes de la clase"],
-              ["Vive lo que enseña", "Perdona en su casa como enseña a perdonar"],
+              ["Vive lo que enseña", "Perdona en su casa antes de dar la clase del perdón"],
               ["Ama a sus alumnos", "Sabe el nombre de cada uno y ora por ellos"],
               ["Es humilde", "Dice que no sabe algo y lo busca para la próxima clase"],
-              ["Depende del Espíritu Santo", "Pide al Espíritu que enseñe a sus alumnos"],
+              ["Depende del Espíritu Santo", "Sabe que sin la ayuda de Dios su clase no cambia a nadie"],
             ],
             apoyo: "Es humilde: reconoce lo que no sabe y sigue aprendiendo",
             ref: "Juan 14:26",
@@ -1237,7 +1237,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
               { texto: "Tareas que acompañan el aprendizaje", grupo: 0 },
               { texto: "Acompaña el aprendizaje mientras se enseña", grupo: 0 },
               { texto: "Un examen al terminar, con su nota", grupo: 1 },
-              { texto: "Un trabajo final que mide el resultado", grupo: 1 },
+              { texto: "Un trabajo que mide el resultado del curso", grupo: 1 },
               { texto: "La nota que se pone al terminar", grupo: 1 },
             ],
             apoyo: "La evaluación formativa acompaña el aprendizaje",
@@ -1250,7 +1250,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
               { texto: "El repaso al final de cada lección", grupo: 0 },
               { texto: "Una pregunta en clase para ver si entendieron", grupo: 0 },
               { texto: "Una tarea corta para ver qué falta todavía", grupo: 0 },
-              { texto: "El examen final de la materia, con su nota", grupo: 1 },
+              { texto: "El examen que cierra la materia, con su nota", grupo: 1 },
               { texto: "El trabajo que se entrega al terminar, con su nota", grupo: 1 },
             ],
             apoyo: "La evaluación final mide el resultado: un examen o un trabajo al terminar, con su nota",
@@ -1664,7 +1664,7 @@ export const PRACTICAS_N5_DIDACTICA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo se anima al alumno que se detiene.",
+            consigna: "Completa cómo se anima al alumno que deja de avanzar.",
             texto: "Escribe al que se [[detiene]]: una palabra a [[tiempo]] puede evitar que [[abandone]].",
             distractores: ["destaca", "gritos", "aprenda"],
             errores: {

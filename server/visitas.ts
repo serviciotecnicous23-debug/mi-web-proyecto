@@ -4,13 +4,15 @@
  * - De la web: cuántas páginas se abrieron y cuántas personas entraron, por día, hora y parte. No llega ni se guarda
  *   quién fue: el navegador recuerda qué ya se contó hoy y solo dice «es la primera vez de hoy».
  * - De quien tiene cuenta: el día en que entró (`visitas_miembros`), que solo ve la Administración. Se guarda un año y
- *   se borra con la cuenta (server/account-deletion.ts).
+ *   se borra con la cuenta (server/account-deletion.ts). Si entró desde la aplicación, también eso (server/app-movil.ts).
  * - No cuentan los paneles, los robots ni lo que mira la propia Administración.
  *
  * Nada corre de fondo: todo pasa en la misma visita.
  */
 import type { Express, Request, Response } from "express";
+import { anotarUsoDeLaApp } from "./app-movil";
 import { pool } from "./db";
+import { esLaAplicacion } from "@shared/app-movil";
 import { administraWeb } from "@shared/roles";
 import { EN_UN_PANEL, diaDeLaSede, esParteWeb, type ParteWeb } from "@shared/visitas";
 import { masDias } from "@shared/admin-resumen";
@@ -74,6 +76,7 @@ export function registerVisitasRoutes(app: Express) {
     try {
       const quien = req.isAuthenticated() ? req.user : null;
       if (quien) await anotarVisitaDeMiembro(quien.id);
+      if (quien && esLaAplicacion(req.get("user-agent"))) await anotarUsoDeLaApp(quien.id);
       if (esParteWeb(parte) && !administraWeb(quien?.role) && !esRobot(req.get("user-agent"))) await anotarVisitaWeb(parte, req.body?.nueva === true, req.body?.nuevaParte === true);
     } catch (err) {
       // contar no puede estorbarle a nadie: si falla, queda en el registro del servidor y la página sigue igual

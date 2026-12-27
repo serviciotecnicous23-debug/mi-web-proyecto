@@ -15,6 +15,7 @@ import type { Express, Request, Response } from "express";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { pool } from "./db";
 import { storage } from "./storage";
+import { estadoDeLaApp } from "./app-movil";
 import { APP_URL, enviarCorreo, isEmailConfigured } from "./email";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { inicioCon } from "@shared/academia-inicio";
@@ -22,8 +23,8 @@ import { materiaPorId, todasLasMaterias } from "@shared/academia";
 import { administraWeb } from "@shared/roles";
 import { esc, htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
-  LIMITES_CORREO, MAXIMO_POR_ENVIO, MINUTOS_EN_COLA,
-  armarCorreo, destinoFinal, destinoValido, etapaDe, llavesDesconocidas, motivoDelFallo, plantillaDe, repartir, resultadoDe, rutaSiguiente, yaLoRecibio,
+  LIMITES_CORREO, MINUTOS_EN_COLA,
+  armarCorreo, destinoFinal, destinoValido, etapaDe, llavesDesconocidas, maximoDe, motivoDelFallo, plantillaDe, repartir, resultadoDe, rutaSiguiente, yaLoRecibio,
   type CambiosCorreo, type CorreoEnviado, type CorreosVista, type DestinoId, type EstadoCorreo, type PersonaCorreo, type Plantilla, type PlantillaId, type QuedaFuera, type RespuestaEnvio,
 } from "@shared/correos";
 
@@ -68,15 +69,19 @@ const SEGUNDOS = (columna: string) => `EXTRACT(EPOCH FROM (${columna} AT TIME ZO
 export async function personasCon(ids?: readonly number[]): Promise<PersonaCorreo[]> {
   const params = ids ? [ids] : [];
   const de = (columna: string) => (ids ? `${columna} = ANY($1::int[])` : "true");
-  const [cuentas, materias, lecciones, enviados] = await Promise.all([
+  const [estadoApp, cuentas, materias, lecciones, enviados] = await Promise.all([
+    estadoDeLaApp(),
     pool.query(
       `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.country, u.avatar_url, u.role, u.email_verified, u.pendiente_revision,
               ${SEGUNDOS("u.created_at")} AS desde, a.matricula, a.estatus, EXTRACT(EPOCH FROM now() - a.ultima_at)::float8 / 86400 AS dias,
-              i.user_id IS NOT NULL AS ficha, b.user_id IS NOT NULL AS baja, COALESCE(t.n, 0) AS errores, COALESCE(l.n, 0) AS lecciones
+              i.user_id IS NOT NULL AS ficha, b.user_id IS NOT NULL AS baja, COALESCE(t.n, 0) AS errores, COALESCE(l.n, 0) AS lecciones,
+              pr.user_id IS NOT NULL AS prueba, pr.agregado_at IS NOT NULL AS agregada, us.user_id IS NOT NULL AS usa_app
          FROM users u
          LEFT JOIN academia_alumnos a ON a.user_id = u.id
          LEFT JOIN academia_inscripciones i ON i.user_id = u.id
          LEFT JOIN correos_baja b ON b.user_id = u.id
+         LEFT JOIN app_probadores pr ON pr.user_id = u.id
+         LEFT JOIN app_usos us ON us.user_id = u.id
          LEFT JOIN (SELECT user_id, COUNT(*)::int AS n FROM academia_tutor_errores WHERE cerrado_at IS NULL GROUP BY user_id) t ON t.user_id = u.id
          LEFT JOIN (SELECT user_id, COUNT(*)::int AS n FROM academia_lecciones WHERE completada_at IS NOT NULL GROUP BY user_id) l ON l.user_id = u.id
         WHERE u.is_active AND u.username !~ '${PATRON_CUENTA_ELIMINADA}' AND ${de("u.id")}
@@ -135,6 +140,7 @@ export async function personasCon(ids?: readonly number[]): Promise<PersonaCorre
       errores: Number(r.errores),
       recordatorios: !r.baja,
       recibidos: Object.fromEntries((susCorreos.get(id) ?? []).map((x: any) => [x.plantilla, isoDe(x.cuando)])),
+      app: { estado: estadoApp, prueba: r.agregada ? "agregada" : r.prueba ? "anotada" : "no", usa: !!r.usa_app },
     };
   });
 }
@@ -268,12 +274,15 @@ async function historialDe(personaId?: number): Promise<CorreoEnviado[]> {
             u.email_verified AS verificada, i.created_at > c.created_at AS inscrita, a.ultima_at > c.created_at AS estudio,
             EXISTS (SELECT 1 FROM academia_materias m WHERE m.user_id = c.user_id AND m.inicio_at > c.created_at) AS materia,
             EXISTS (SELECT 1 FROM academia_materias m WHERE m.user_id = c.user_id AND m.aprobada_at > c.created_at) AS aprobo,
-            EXISTS (SELECT 1 FROM academia_lecciones l WHERE l.user_id = c.user_id AND l.completada_at > c.created_at) AS leccion
+            EXISTS (SELECT 1 FROM academia_lecciones l WHERE l.user_id = c.user_id AND l.completada_at > c.created_at) AS leccion,
+            pr.created_at > c.created_at AS anotada, us.primera_at > c.created_at AS abrio_app
        FROM correos_enviados c
        JOIN users u ON u.id = c.user_id
        LEFT JOIN users p ON p.id = c.autor_id
        LEFT JOIN academia_inscripciones i ON i.user_id = c.user_id
        LEFT JOIN academia_alumnos a ON a.user_id = c.user_id
+       LEFT JOIN app_probadores pr ON pr.user_id = c.user_id
+       LEFT JOIN app_usos us ON us.user_id = c.user_id
       WHERE c.estado <> 'reintentado' AND ${personaId ? "c.user_id = $1" : "c.created_at > now() - interval '60 days'"}
       ORDER BY c.created_at DESC, c.id DESC LIMIT ${personaId ? 30 : 600}`,
     personaId ? [personaId] : [],
@@ -293,7 +302,7 @@ async function historialDe(personaId?: number): Promise<CorreoEnviado[]> {
       por: r.por ?? null,
       cuando: isoDe(r.cuando),
       resultado: estado === "enviado" || estado === "whatsapp"
-        ? resultadoDe(plantilla, { inscrita: !!r.inscrita, materia: !!r.materia, leccion: !!r.leccion, aprobo: !!r.aprobo, estudio: !!r.estudio, verificada: !!r.verificada })
+        ? resultadoDe(plantilla, { inscrita: !!r.inscrita, materia: !!r.materia, leccion: !!r.leccion, aprobo: !!r.aprobo, estudio: !!r.estudio, verificada: !!r.verificada, anotada: !!r.anotada, abrioApp: !!r.abrio_app })
         : null,
     };
   });
@@ -325,7 +334,7 @@ export function leerPedido(body: any): { ids: number[]; plantilla: Plantilla; ca
   if (!plantilla) return "Elige un correo.";
   const ids = [...new Set((Array.isArray(body?.para) ? body.para : []).map(Number).filter((x: number) => Number.isInteger(x) && x > 0))] as number[];
   if (!ids.length) return "Elige a quién escribirle.";
-  if (ids.length > MAXIMO_POR_ENVIO) return `Se envía a ${MAXIMO_POR_ENVIO} personas como mucho en cada envío.`;
+  if (ids.length > maximoDe(plantilla.id)) return `Se envía a ${maximoDe(plantilla.id)} personas como mucho en cada envío.`;
   if (body?.destino != null && !destinoValido(body.destino, MATERIAS)) return "Ese destino no existe.";
   const asunto = limpio(body?.asunto, LIMITES_CORREO.asunto).replace(/\s+/g, " ");
   const texto = limpio(body?.texto, LIMITES_CORREO.texto);
@@ -427,7 +436,7 @@ export function registerCorreosRoutes(app: Express) {
   // los programas de correo abren los enlaces para revisarlos. Gmail manda el POST con su botón «Cancelar suscripción».
   app.get("/api/correos/baja/:id/:firma", (req, res) => {
     if (!firmaValida(Number(req.params.id), req.params.firma)) return paginaBaja(res.status(400), "Este enlace no sirve", "Entra a tu perfil, en «Notificaciones», para elegir qué correos recibes.");
-    paginaBaja(res, "¿Dejar de recibir recordatorios?", "No te escribiremos más para recordarte tus lecciones. Los correos de tu cuenta, como el de la contraseña, te llegan siempre.", {
+    paginaBaja(res, "¿Dejar de recibir recordatorios?", "No te enviaremos más recordatorios ni invitaciones. Los correos de tu cuenta, como el de la contraseña, te llegan siempre.", {
       texto: "Sí, dejar de recibirlos", accion: req.originalUrl, valor: "baja",
     });
   });
@@ -437,7 +446,7 @@ export function registerCorreosRoutes(app: Express) {
     try {
       const volver = req.body?.que === "volver";
       await cambiarRecordatorios(id, volver);
-      if (volver) return paginaBaja(res, "¡Qué bueno!", "Vas a recibir otra vez los recordatorios de la academia.");
+      if (volver) return paginaBaja(res, "¡Qué bueno!", "Vas a recibir otra vez los recordatorios.");
       paginaBaja(res, "Listo", "Ya no te enviaremos recordatorios. Tu cuenta y tu avance siguen igual.", { texto: "Volver a recibirlos", accion: req.originalUrl, valor: "volver" });
     } catch (err) {
       console.error("[correos] baja:", err);

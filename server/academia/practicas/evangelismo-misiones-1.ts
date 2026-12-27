@@ -62,7 +62,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_1: PracticasMateria = {
             explica: "Pablo no evangelizaba por obligación ni por ganar discusiones: el amor de Cristo lo empujaba. Él mismo lo dice: «Porque el amor de Cristo nos constriñe».",
           },
           {
-            consigna: "Completa cómo anunciaba Pablo el evangelio como embajador.",
+            consigna: "Completa cómo anunciaba Pablo el evangelio, según 2 Corintios 5:20.",
             texto: "Como [[embajador]], Pablo llevaba el [[mensaje]] del que lo envió y lo hacía [[rogando]] a las personas que se reconciliaran con Dios.",
             distractores: ["vendedor", "enojo", "obligando"],
             errores: {
@@ -699,7 +699,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_1: PracticasMateria = {
             explica: "Pablo dice: «a todos me he hecho de todo, para que de todos modos salve a algunos». Se adaptan el lenguaje, los ejemplos y el punto de partida, pero el evangelio no cambia.",
           },
           {
-            consigna: "Completa cómo se acercaba Pablo a cada grupo sin cambiar el mensaje.",
+            consigna: "Completa qué cambiaba Pablo al predicar y qué no cambiaba nunca.",
             texto: "Pablo se acercaba a cada [[grupo]] para [[ganarlo]], pero siempre anunció a [[Cristo]] crucificado y resucitado.",
             distractores: ["ídolo", "juzgarlo", "Moisés"],
             errores: {
@@ -955,7 +955,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_1: PracticasMateria = {
             explica: "Muchas personas llegan a Cristo por medio de alguien que ya conocen: un familiar, un amigo o un compañero de trabajo. Por eso tu casa y tus amigos son tu primer campo misionero.",
           },
           {
-            consigna: "Completa por qué los tuyos son tu primer campo misionero.",
+            consigna: "Completa por dónde empieza tu misión.",
             texto: "Muchas personas llegan a Cristo por alguien que conocen: por eso tu [[casa]] y tus [[amigos]] son tu primer [[campo]] misionero.",
             distractores: ["dinero", "enemigos", "premio"],
             errores: {
@@ -1414,7 +1414,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué hace el evangelista con sus temores.",
+            consigna: "Completa cómo se prepara el evangelista para hablar de Cristo.",
             texto: "El evangelista [[ora]] antes de hablar, enfrenta sus [[temores]] con la verdad y recuerda que el [[fruto]] lo da Dios.",
             distractores: ["duda", "amigos", "miedo"],
             errores: {

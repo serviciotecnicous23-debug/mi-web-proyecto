@@ -27,8 +27,9 @@ export type DatosLogro = {
 
 const ANCHO = 1080;
 const ALTO = 1350;
-const DISPLAY = `"Archivo Expanded", "Archivo", "Oswald", system-ui, sans-serif`;
-const SANS = `"Archivo", "DM Sans", system-ui, sans-serif`;
+// (las letras de la academia: --font-ac-titulo y --font-ac-ui)
+const DISPLAY = `"Plus Jakarta Sans", "Archivo", system-ui, sans-serif`;
+const SANS = `"Inter", "Archivo", system-ui, sans-serif`;
 export const NOMBRE_ARCHIVO = "logro-academia-avivando-el-fuego.png";
 
 /** Un azar que siempre da lo mismo para la misma semilla (las brasas no cambian si se vuelve a dibujar). */
@@ -46,7 +47,7 @@ async function cargarFuentes() {
   const f = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (!f?.load) return;
   await Promise.race([
-    Promise.all([f.load(`900 80px "Archivo Expanded"`), f.load(`700 34px "Archivo"`), f.load(`600 40px "Archivo"`), f.load(`400 32px "Archivo"`)]),
+    Promise.all([f.load(`800 80px "Plus Jakarta Sans"`), ...[500, 600, 700, 800].map((peso) => f.load(`${peso} 38px "Inter"`))]),
     new Promise((ok) => window.setTimeout(ok, 1500)),
   ]).catch(() => undefined);
 }
@@ -85,11 +86,11 @@ function renglones(g: CanvasRenderingContext2D, texto: string, ancho: number, ma
 
 /** El título en una línea: baja la letra hasta que cabe (como mínimo 52 px; si no, en dos renglones). */
 function titulo(g: CanvasRenderingContext2D, texto: string, y: number) {
-  let tam = 84;
-  g.font = `900 ${tam}px ${DISPLAY}`;
+  let tam = 88;
+  g.font = `800 ${tam}px ${DISPLAY}`;
   while (tam > 52 && g.measureText(texto).width > 920) {
     tam -= 4;
-    g.font = `900 ${tam}px ${DISPLAY}`;
+    g.font = `800 ${tam}px ${DISPLAY}`;
   }
   const lineas = renglones(g, texto, 920, 2);
   lineas.forEach((l, k) => g.fillText(l, ANCHO / 2, y + (k - (lineas.length - 1) / 2) * tam * 1.05));
@@ -138,11 +139,11 @@ function anillo(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, 
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillStyle = "#ffffff";
-  g.font = `900 140px ${DISPLAY}`;
+  g.font = `800 ${puntaje === 100 ? 124 : 144}px ${DISPLAY}`;
   g.fillText(String(puntaje), cx, cy - 12);
-  g.fillStyle = "rgba(255,255,255,0.6)";
-  g.font = `600 38px ${SANS}`;
-  g.fillText("/ 100", cx, cy + 78);
+  g.fillStyle = "rgba(255,255,255,0.72)";
+  g.font = `600 40px ${SANS}`;
+  g.fillText("/ 100", cx, cy + 82);
   g.textBaseline = "alphabetic";
 }
 
@@ -219,21 +220,21 @@ export async function dibujarLogro(d: DatosLogro): Promise<Blob> {
   // arriba: la academia y la llama
   g.textAlign = "center";
   g.fillStyle = "#fbbf24";
-  g.font = `700 32px ${SANS}`;
+  g.font = `700 34px ${SANS}`;
   const conEspacio = g as CanvasRenderingContext2D & { letterSpacing?: string };
-  if ("letterSpacing" in conEspacio) conEspacio.letterSpacing = "6px";
+  if ("letterSpacing" in conEspacio) conEspacio.letterSpacing = "5px";
   g.fillText(t("Academia Avivando el Fuego").toUpperCase(), ANCHO / 2, 122);
   if ("letterSpacing" in conEspacio) conEspacio.letterSpacing = "0px";
-  llama(g, ANCHO / 2, 268, 8.2);
+  llama(g, ANCHO / 2, 256, 8.2);
 
   // el título y la nota
   g.fillStyle = "#ffffff";
-  titulo(g, d.titulo, 470);
-  anillo(g, ANCHO / 2, 715, 160, d.puntaje);
+  titulo(g, d.titulo, 452);
+  anillo(g, ANCHO / 2, 688, 160, d.puntaje);
 
   // las estrellas o el sello del reto
   if (d.estrellas != null) {
-    [0, 1, 2].forEach((i) => estrella(g, ANCHO / 2 + (i - 1) * 118, 965, 44, i < d.estrellas!));
+    [0, 1, 2].forEach((i) => estrella(g, ANCHO / 2 + (i - 1) * 118, 932, 44, i < d.estrellas!));
   } else if (d.reto) {
     const texto = t("Reto de dominio").toUpperCase();
     g.font = `800 32px ${SANS}`;
@@ -242,34 +243,34 @@ export async function dibujarLogro(d: DatosLogro): Promise<Blob> {
     sello.addColorStop(0, "#facc15");
     sello.addColorStop(1, "#d97706");
     g.fillStyle = sello;
-    rectanguloRedondo(g, ANCHO / 2 - w / 2, 932, w, 66, 33);
+    rectanguloRedondo(g, ANCHO / 2 - w / 2, 897, w, 66, 33);
     g.fill();
     g.fillStyle = "#451a03";
-    g.fillText(texto, ANCHO / 2, 976);
+    g.fillText(texto, ANCHO / 2, 941);
   }
 
-  // la materia y la lección
-  g.fillStyle = "rgba(255,255,255,0.94)";
-  g.font = `600 42px ${SANS}`;
+  // la materia y la lección (entre las dos, tres renglones como mucho)
+  g.fillStyle = "#ffffff";
+  g.font = `800 46px ${DISPLAY}`;
   const materia = renglones(g, d.materia, 900, 2);
-  let y = 1075;
+  let y = 1042;
   for (const l of materia) {
     g.fillText(l, ANCHO / 2, y);
     y += 54;
   }
   if (d.leccion) {
-    g.fillStyle = "rgba(255,255,255,0.66)";
-    g.font = `400 33px ${SANS}`;
-    g.fillText(renglones(g, d.leccion, 900, 1)[0] ?? "", ANCHO / 2, y + 2);
+    g.fillStyle = "rgba(255,255,255,0.84)";
+    g.font = `500 37px ${SANS}`;
+    renglones(g, d.leccion, 900, 3 - materia.length).forEach((l, k) => g.fillText(l, ANCHO / 2, y + k * 48));
   }
 
   // abajo: la fecha y la dirección
-  g.fillStyle = "rgba(255,255,255,0.55)";
-  g.font = `400 28px ${SANS}`;
-  g.fillText(new Date().toLocaleDateString(d.locale, { day: "numeric", month: "long", year: "numeric" }), ANCHO / 2, 1238);
+  g.fillStyle = "rgba(255,255,255,0.74)";
+  g.font = `500 32px ${SANS}`;
+  g.fillText(new Date().toLocaleDateString(d.locale, { day: "numeric", month: "long", year: "numeric" }), ANCHO / 2, 1232);
   g.fillStyle = "#fbbf24";
-  g.font = `700 30px ${SANS}`;
-  g.fillText("ministerioavivandoelfuego.com/academia", ANCHO / 2, 1284);
+  g.font = `700 36px ${SANS}`;
+  g.fillText("ministerioavivandoelfuego.com/academia", ANCHO / 2, 1282);
 
   return await new Promise<Blob>((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("sin imagen"))), "image/png"));
 }

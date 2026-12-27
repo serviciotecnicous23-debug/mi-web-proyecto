@@ -1200,7 +1200,7 @@ export const PRACTICAS_N4_EPISTOLAS_APOCALIPSIS: PracticasMateria = {
             explica: "La carta, que parece dirigida a creyentes de origen judío, muestra que Cristo es superior a los ángeles, a Moisés y al sacerdocio de Aarón, y que su sacrificio abre un nuevo pacto.",
           },
           {
-            consigna: "Completa cómo empieza Hebreos su gran tema.",
+            consigna: "Completa cómo empieza la carta a los Hebreos.",
             texto: "Hebreos empieza con su gran [[tema]]: el Dios que antes habló por los [[profetas]] ahora nos habla por medio de su [[Hijo]].",
             distractores: ["final", "reyes", "templo"],
             errores: {
