@@ -10,10 +10,11 @@ import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Flame, Loader2, CheckCircle, ArrowLeft } from "lucide-react";
+import { Loader2, CheckCircle, ArrowLeft } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { useToast } from "@/hooks/use-toast";
 import { useCorreoActivo } from "@/lib/correo";
+import { usuarioQueTrae } from "@/lib/usuario-sugerido";
 
 const forgotSchema = z.object({
   email: z.string().email("Correo electrónico inválido"),
@@ -24,10 +25,12 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const correoActivo = useCorreoActivo();
+  // lo que tenía puesto al entrar: su usuario (con varias cuentas en un correo, dice cuál es) o su correo, que ya no lo escribe
+  const [usuario] = useState(usuarioQueTrae);
 
   const form = useForm<z.infer<typeof forgotSchema>>({
     resolver: zodResolver(forgotSchema),
-    defaultValues: { email: "" },
+    defaultValues: { email: usuario.includes("@") ? usuario : "" },
   });
 
   async function onSubmit(data: z.infer<typeof forgotSchema>) {
@@ -36,7 +39,7 @@ export default function ForgotPasswordPage() {
       const res = await fetch("/api/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, usuario }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -65,9 +68,9 @@ export default function ForgotPasswordPage() {
             <p className="text-muted-foreground mb-4">
               Si la cuenta existe, enviaremos instrucciones para restablecer tu contraseña.
             </p>
-            <Link href="/login">
-              <Button variant="outline" className="gap-2">
-                <ArrowLeft className="w-4 h-4" /> Volver al Login
+            <Link href="/login" state={{ usuario }}>
+              <Button variant="outline" size="lg" className="h-12 gap-2 text-base">
+                <ArrowLeft className="w-4 h-4" aria-hidden /> Volver
               </Button>
             </Link>
           </CardContent>
@@ -124,8 +127,8 @@ export default function ForgotPasswordPage() {
           )}
         </CardContent>
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
-          <Link href="/login" className="text-primary hover:underline font-medium">
-            Volver al Login
+          <Link href="/login" state={{ usuario }} className="inline-flex min-h-11 items-center text-primary hover:underline font-medium">
+            Volver
           </Link>
         </CardFooter>
       </Card>

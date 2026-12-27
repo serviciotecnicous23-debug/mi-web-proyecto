@@ -10,7 +10,7 @@ import {
   Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
 } from "@/components/ui/form";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Flame, Loader2, CheckCircle, ArrowLeft } from "lucide-react";
+import { Loader2, CheckCircle } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { useToast } from "@/hooks/use-toast";
 
@@ -27,6 +27,7 @@ export default function ResetPasswordPage() {
   const params = new URLSearchParams(window.location.search);
   const token = params.get("token");
   const [success, setSuccess] = useState(false);
+  const [usuario, setUsuario] = useState("");
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof resetSchema>>({
@@ -47,6 +48,7 @@ export default function ResetPasswordPage() {
       if (!res.ok) {
         throw new Error(body?.message || "Error al restablecer contraseña");
       }
+      setUsuario(body.usuario ?? "");
       setSuccess(true);
     } catch (err) {
       toast({
@@ -86,10 +88,8 @@ export default function ResetPasswordPage() {
             <p className="text-muted-foreground mb-4">
               Tu contraseña fue actualizada exitosamente. Ya puedes iniciar sesión.
             </p>
-            <Link href="/login">
-              <Button className="gap-2">
-                <ArrowLeft className="w-4 h-4" /> Ir al Login
-              </Button>
+            <Link href="/login" state={{ usuario }}>
+              <Button size="lg" className="h-12 w-full text-base">Entrar</Button>
             </Link>
           </CardContent>
         </Card>

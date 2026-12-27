@@ -27,9 +27,15 @@ async function comprobarSesionEnLaRadio(queryClient: QueryClient, toast: ReturnT
   });
 }
 
-/** Lo que no dejó crear la cuenta. Con `campo`, el formulario lo dice ahí mismo; `sugerencia` es un usuario libre. */
+/** Sin conexión, el navegador avisa en inglés («Failed to fetch», «Load failed»…): aquí, siempre en español. */
+const sinConexion = (): never => {
+  throw new Error("Revisa tu conexión e inténtalo otra vez.");
+};
+
+/** Lo que no dejó crear la cuenta. Con `campo`, el formulario lo dice ahí mismo; `sugerencia` es un usuario libre
+ * y `ocupado` dice que el que se pidió ya lo tiene una cuenta. */
 export class ErrorRegistro extends Error {
-  constructor(mensaje: string, readonly campo?: string, readonly sugerencia?: string) {
+  constructor(mensaje: string, readonly campo?: string, readonly sugerencia?: string, readonly ocupado = false) {
     super(mensaje);
   }
 }
@@ -57,7 +63,7 @@ export function useAuth() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(credentials),
         credentials: "include",
-      });
+      }).catch(sinConexion);
       if (!res.ok) {
         const data = await res.json().catch(() => null);
         throw new Error(data?.message || "Error al iniciar sesión");
@@ -82,10 +88,10 @@ export function useAuth() {
         // con la red o el anuncio por el que llegó y el enlace para invitar con el que vino, si se saben (lib/de-donde-viene.ts)
         body: JSON.stringify({ ...data, llegada: llegadaGuardada() ?? undefined, invita: invitacionGuardada() ?? undefined }),
         credentials: "include",
-      });
-      const responseData = await res.json();
+      }).catch(sinConexion);
+      const responseData = await res.json().catch(sinConexion);
       if (!res.ok) {
-        throw new ErrorRegistro(responseData.message || "Error en el registro", responseData.campo, responseData.sugerencia);
+        throw new ErrorRegistro(responseData.message || "Error en el registro", responseData.campo, responseData.sugerencia, responseData.ocupado === true);
       }
       return responseData;
     },
