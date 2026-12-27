@@ -37,11 +37,11 @@ export class Materiales {
   liso(tinte: string, { pulido = 0.6, barniz = 0, sombras = false }: { pulido?: number; barniz?: number; sombras?: boolean } = {}) {
     return this.uno([1, tinte, pulido, barniz, sombras].join(), () => new MeshPhysicalMaterial({ color: new Color(tinte), roughness: 1 - pulido, clearcoat: barniz, clearcoatRoughness: 0.12, vertexColors: sombras }));
   }
-  /** Metal cepillado: el brillo sigue la veta de una madera fina. */
-  metal(tinte: string, { pulido = 0.68, sombras = false }: { pulido?: number; sombras?: boolean } = {}) {
-    return this.uno([2, tinte, pulido, sombras].join(), () => {
+  /** Metal cepillado: el brillo sigue la veta de una madera fina. Con `puro` menor que 1 no se apaga donde refleja lo oscuro. */
+  metal(tinte: string, { pulido = 0.68, sombras = false, puro = 1 }: { pulido?: number; sombras?: boolean; puro?: number } = {}) {
+    return this.uno([2, tinte, pulido, sombras, puro].join(), () => {
       const veta = this.tela("roble");
-      return new MeshStandardMaterial({ color: new Color(tinte), metalness: 1, roughness: 1 - pulido, bumpMap: veta, bumpScale: 0.14, vertexColors: sombras });
+      return new MeshStandardMaterial({ color: new Color(tinte), metalness: puro, roughness: 1 - pulido, bumpMap: veta, bumpScale: 0.14, vertexColors: sombras });
     });
   }
   /** Vidrio: casi transparente de frente y brillante en los cantos (sin calcular lo que hay detrás: así va bien en el teléfono). */

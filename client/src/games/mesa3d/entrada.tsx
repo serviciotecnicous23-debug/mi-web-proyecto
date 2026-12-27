@@ -6,8 +6,13 @@ import { Loader2 } from "lucide-react";
 import type { VistaAjedrez } from "@shared/mesa/ajedrez";
 import type { JugadaDomino, VistaDomino } from "@shared/mesa/domino";
 import type { JugadaParchis, VistaParchis } from "@shared/mesa/parchis";
+import type { VistaDamas } from "@shared/mesa/damas";
+import type { VistaCuatro } from "@shared/mesa/cuatro-en-raya";
+import type { VistaTres } from "@shared/mesa/tres-en-raya";
+import type { JugadaMemoria, MemoriaVista } from "@shared/mesa/memoria";
 import type { VistaCarrera } from "./carrera-mesa";
 import type { PantallaMesaProps } from "../templo/mesa";
+import type { PropsMesa } from "../templo/mesa/vida";
 import { hay3D } from "./escena";
 
 class Seguro extends Component<{ plana: ReactNode; children: ReactNode }, { mal: boolean }> {
@@ -41,3 +46,19 @@ export const ParchisMesa = conPlana<PantallaMesaProps<VistaParchis, JugadaParchi
   lazy(() => import("../templo/mesa/Parchis").then((m) => ({ default: m.ParchisPantalla }))),
 );
 export const LudoMesa = conPlana<PantallaMesaProps<VistaCarrera, JugadaParchis>>(lazy(() => import("./Carrera3D").then((m) => ({ default: m.Ludo3D }))));
+export const DamasMesa = conPlana<PantallaMesaProps<VistaDamas, number[]>>(
+  lazy(() => import("./Fichas3D").then((m) => ({ default: m.Damas3D }))),
+  lazy(() => import("../templo/mesa/Damas").then((m) => ({ default: m.DamasPantalla }))),
+);
+export const CuatroMesa = conPlana<PantallaMesaProps<VistaCuatro, number>>(
+  lazy(() => import("./Fichas3D").then((m) => ({ default: m.Cuatro3D }))),
+  lazy(() => import("../templo/mesa/CuatroEnRaya").then((m) => ({ default: m.CuatroEnRayaPantalla }))),
+);
+export const TresMesa = conPlana<PantallaMesaProps<VistaTres, number>>(
+  lazy(() => import("./Fichas3D").then((m) => ({ default: m.Tres3D }))),
+  lazy(() => import("../templo/mesa/TresEnRaya").then((m) => ({ default: m.TresEnRayaPantalla }))),
+);
+export const MemoriaMesa = conPlana<PropsMesa<MemoriaVista, JugadaMemoria>>(
+  lazy(() => import("./Memoria3D").then((m) => ({ default: m.Memoria3D }))),
+  lazy(() => import("../templo/mesa/MemoriaUI").then((m) => ({ default: m.MemoriaUI }))),
+);

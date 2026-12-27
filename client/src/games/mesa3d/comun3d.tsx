@@ -4,11 +4,11 @@ import type { PantallaMesaProps } from "../templo/mesa";
 import { Cara, sinRobot } from "../templo/mesa/vida";
 
 /** 3D o desde arriba. */
-export function Vista3D({ cenital, pon }: { cenital: boolean; pon: (v: boolean) => void }) {
+export function Vista3D({ cenital, pon, plana = "Superior" }: { cenital: boolean; pon: (v: boolean) => void; plana?: string }) {
   return (
     <span className="m3-vista" role="group" aria-label="Cómo ver la mesa">
       <button type="button" aria-pressed={!cenital} onClick={() => pon(false)}>3D</button>
-      <button type="button" aria-pressed={cenital} onClick={() => pon(true)} data-testid="mesa-cenital">Superior</button>
+      <button type="button" aria-pressed={cenital} onClick={() => pon(true)} data-testid="mesa-cenital">{plana}</button>
     </span>
   );
 }
@@ -25,6 +25,21 @@ export function Turno({ asientos, juegan, miAsiento, mio, fin }: Pick<PantallaMe
   const yo = miAsiento !== null && juegan.includes(miAsiento), a = asientos[juegan[0]];
   if (yo) return <span className="m3-turno">{mio}</span>;
   return <span className="m3-turno" data-espera>Juega {a && <b><Nombre de={a.nombre} /></b>}</span>;
+}
+
+/** La placa de un jugador en las mesas de dos: el de enfrente arriba y tú abajo. */
+export function Placa3D({ a, asientos, juegan, miAsiento, fin, arriba, ficha, detalle }: Pick<PantallaMesaProps, "asientos" | "juegan" | "miAsiento"> & { a: number; fin?: boolean; arriba?: boolean; ficha: string; detalle: ReactNode }) {
+  const q = asientos[a], juega = juegan.includes(a);
+  return (
+    <div className="m3-placa m3-lado" data-juega={juega || undefined} data-testid={`mesa-asiento-${a}`} {...(arriba ? { "data-orilla": "arriba" } : {})}>
+      <Cara nombre={q?.nombre ?? ""} n={a} tam={42} />
+      <span>
+        <b><Nombre de={q?.nombre ?? ""} /></b>
+        <small><i className="m3-suya" style={{ background: ficha }} aria-hidden="true" /> {detalle}</small>
+      </span>
+      {juega && !fin && <em>{a === miAsiento ? "Te toca" : q?.bot ? "Pensando…" : "Su turno"}</em>}
+    </div>
+  );
 }
 
 /** Los que juegan, en una fila: la cara con su color, el nombre y cómo va. */

@@ -9,7 +9,8 @@ import { azarDeJugada } from "@shared/mesa/repetir";
 import { CLASICA, VITRINAS } from "@shared/mesa/colecciones";
 import type { PantallaMesaProps } from "../templo/mesa";
 import { NOMBRE_PIEZA, PiezaAjedrez } from "../templo/mesa/piezas-ajedrez";
-import { Cara, sinRobot, useJugadaNueva, useMiTurno } from "../templo/mesa/vida";
+import { Cara, useJugadaNueva, useMiTurno } from "../templo/mesa/vida";
+import { Nombre } from "./comun3d";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { CintaCtx } from "../mesa/cinta";
 import { AIRES } from "./escena";
@@ -129,7 +130,7 @@ export function Ajedrez3D({ vista, jugadas, jugar, ultima, ocupado, asientos, ju
       <div className="m3-placa m3-lado" data-juega={juega || undefined} data-testid={`mesa-asiento-${l}`} {...(orilla === "arriba" ? { "data-orilla": "arriba" } : {})}>
         <Cara nombre={a?.nombre ?? ""} n={l} tam={42} />
         <span>
-          <b translate="no">{a ? sinRobot(a.nombre) : l === 0 ? "Blancas" : "Negras"}</b>
+          <b>{a ? <Nombre de={a.nombre} /> : l === 0 ? "Blancas" : "Negras"}</b>
           <small>{vista.comidas[l].length ? [...vista.comidas[l]].sort((x, y) => x - y).map((k, i) => <PiezaAjedrez key={i} v={l === 0 ? -k : k} />) : l === 0 ? "Blancas" : "Negras"}{mas > 0 && <b className="ml-2.5">+{mas}</b>}</small>
         </span>
         {juega && !vista.fin && <em>{l === miAsiento ? "Te toca" : a?.bot ? "Pensando…" : "Su turno"}</em>}

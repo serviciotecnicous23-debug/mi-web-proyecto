@@ -4,6 +4,13 @@ import { Loader2 } from "lucide-react";
 import { Escena, type Aire, type Orillas } from "./escena";
 import "./mesa3d.css";
 
+/** El lugar que se ve detrás de cada mesa (uno para el teléfono parado y otro para la pantalla ancha). */
+const FONDOS: Record<string, string> = { ajedrez: "ajedrez", domino: "domino", ludo: "ludo", parchis: "ludo", damas: "jardin", "cuatro-en-raya": "terraza", "tres-en-raya": "ludo", memoria: "jardin", reversi: "lamparas", go: "lamparas", backgammon: "jardin", mancala: "terraza" };
+const fondoDe = (juego: string) => {
+  const f = FONDOS[juego] ?? "ajedrez";
+  return { "--alto": `url(/arte-juegos/v1/mesa3d/f-${f}-alto.webp)`, "--ancho": `url(/arte-juegos/v1/mesa3d/f-${f}-ancho.webp)` } as React.CSSProperties;
+};
+
 export interface Mesa3D {
   encuadra(o: Orillas, ms?: number): void;
   baja(ev: PointerEvent): void;
@@ -67,7 +74,7 @@ export function Lienzo<T extends Mesa3D>({ juego, aire, crea, alCrear, lista, ar
   }, []);
   if (falla) throw new Error("webgl");
   return (
-    <div ref={raiz} className="m3" data-juego={juego} data-lista={lista || undefined} data-testid={`mesa-${juego}`}>
+    <div ref={raiz} className="m3" style={fondoDe(juego)} data-juego={juego} data-lista={lista || undefined} data-testid={`mesa-${juego}`}>
       <canvas ref={lienzo} aria-hidden="true" />
       {!lista && <p className="m3-espera" role="status"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>}
       <div className="m3-arriba">{arriba}</div>

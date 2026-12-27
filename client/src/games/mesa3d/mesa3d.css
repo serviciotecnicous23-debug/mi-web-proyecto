@@ -1,8 +1,5 @@
 /* Las mesas de juego en 3D (docs/mesas-3d.md): el lienzo llena la pantalla y los botones van encima, oscuros y a media luz. */
-.m3{--tinta:#f7efe2;--suave:#cdbfae;--vidrio:#1b1613cc;--oro:#e2bd85;--verde:#8fd07a;position:relative;isolation:isolate;overflow:hidden;height:min(80dvh,860px);min-height:460px;border-radius:24px;color:var(--tinta);background:#1a1411 center/cover;user-select:none;-webkit-user-select:none}
-.m3[data-juego=ajedrez]{background-image:url(/arte-juegos/v1/mesa3d/f-ajedrez-alto.webp)}
-.m3[data-juego=domino]{background-image:url(/arte-juegos/v1/mesa3d/f-domino-alto.webp)}
-.m3[data-juego=ludo],.m3[data-juego=parchis]{background-image:url(/arte-juegos/v1/mesa3d/f-ludo-alto.webp)}
+.m3{--tinta:#f7efe2;--suave:#cdbfae;--vidrio:#1b1613cc;--oro:#e2bd85;--verde:#8fd07a;position:relative;isolation:isolate;overflow:hidden;height:min(80dvh,860px);min-height:460px;border-radius:24px;color:var(--tinta);background:#1a1411 var(--alto,none) center/cover;user-select:none;-webkit-user-select:none}
 .m3>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .5s}
 .m3[data-lista]>canvas{opacity:1}
 .m3::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0009,transparent 17%,transparent 76%,#000a)}
@@ -27,7 +24,7 @@
 .m3-placa[data-juega]{box-shadow:0 0 0 2px var(--oro),0 0 22px -2px #e2bd8580}
 .m3-placa>span{display:grid;flex:1;min-width:0;line-height:1.2}
 .m3-placa b{overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
-.m3-placa small{display:flex;align-items:center;min-height:18px;color:var(--suave);font-size:12.5px}
+.m3-placa small{display:flex;align-items:center;overflow:hidden;min-height:18px;white-space:nowrap;color:var(--suave);font-size:12.5px}
 .m3-placa small img{width:17px;height:17px;margin-right:-5px;object-fit:contain}
 .m3-placa em{flex:none;color:var(--oro);font-size:13.5px;font-style:normal;font-weight:800}
 .m3-placa[data-juega] em::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--verde);vertical-align:1px}
@@ -62,9 +59,7 @@
 .m3-repite p small{display:block;color:var(--suave)}
 .m3-repite p span{display:inline-block}
 .m3-repite p span::first-letter{text-transform:uppercase}
-@media(min-aspect-ratio:1/1){.m3[data-juego=ajedrez]{background-image:url(/arte-juegos/v1/mesa3d/f-ajedrez-ancho.webp)}
-.m3[data-juego=domino]{background-image:url(/arte-juegos/v1/mesa3d/f-domino-ancho.webp)}
-.m3[data-juego=ludo],.m3[data-juego=parchis]{background-image:url(/arte-juegos/v1/mesa3d/f-ludo-ancho.webp)}
+@media(min-aspect-ratio:1/1){.m3{background-image:var(--ancho,none)}
 }
 @media(min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{position:absolute;inset-inline:22px auto;width:270px}
 .m3-arriba .m3-lado{top:84px}.m3-abajo .m3-lado{bottom:20px}
@@ -72,6 +67,7 @@
 /* el teléfono acostado: todo a la izquierda, y la mesa con toda la altura */
 @media(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{inset-inline:max(12px,env(safe-area-inset-left)) auto;width:clamp(150px,23vw,220px)}
 .m3-arriba .m3-lado{top:62px}.m3-abajo .m3-lado{bottom:10px}
+.m3-placa em{font-size:0}.m3-placa[data-juega] em::before{width:10px;height:10px;margin-right:3px}
 .m3-gente{flex-direction:column;align-items:flex-start;gap:5px}.m3-gente>div{min-width:140px;padding-block:3px}
 .m3-puntos{gap:12px;margin-inline:0;padding-inline:14px}.m3-puntos em{display:none}
 .m3-repite{max-width:340px;margin-left:auto;padding:10px 14px}
@@ -129,6 +125,7 @@
 .m3-corren[data-son="4"] span,.m3-corren[data-son="5"] span,.m3-corren[data-son="6"] span{display:flex;align-items:baseline;gap:4px;max-width:100%}
 .m3-corren[data-son="4"] b,.m3-corren[data-son="5"] b,.m3-corren[data-son="6"] b{font-size:12.5px}
 }
+.m3-suya{display:inline-block;width:13px;height:13px;margin-right:3px;border-radius:50%;box-shadow:inset 0 1px 1px #fff6,0 0 0 1.5px #fff3;vertical-align:-2px}
 .m3-tirar{min-height:50px;padding-inline:22px;font-size:16px}
 .m3-pista[data-vacia]{visibility:hidden}
 .m3-lista:focus-within{grid-template-columns:1fr}
@@ -148,3 +145,26 @@
 .m3-corren>div{padding-block:4px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:600px){.m3-corren{gap:5px;width:150px}.m3-corren>div{padding-block:3px}}
+/* la memoria: las dos cartas abiertas, en grande */
+.m3-visor{position:relative;display:grid;grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr));gap:9px;width:100%;max-width:460px;height:124px;padding:7px;border-radius:24px;background:var(--vidrio)}
+.m3-visor>p{grid-area:1/1/-1/-1;display:grid;align-content:center;justify-items:center;gap:5px;padding:0 26px;text-align:center}
+.m3-visor>p b{font-size:16px;line-height:1.3;text-wrap:balance}
+.m3-visor>p small{color:var(--suave);font-size:13.5px}
+.m3-falta{display:grid;place-content:center;border-radius:18px;background:#1c4a33;color:#d9b060;font-size:34px;font-weight:800}
+.m3-anillo{position:absolute;left:50%;top:-18px;z-index:1;border-radius:50%;background:#1b1613;transform:translateX(-50%)}
+.m3-abierta{position:relative;overflow:hidden;min-width:0;margin:0;border-radius:18px;background:#f6ecd4;color:#3a2616;animation:mesa-aparece .25s ease-out}
+.m3-abierta img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.m3-abierta figcaption{position:absolute;inset:auto 0 0;padding:22px 8px 7px;background:linear-gradient(transparent,#1a1008e6);color:#fff3da;font-size:15.5px;font-weight:800;line-height:1.1;text-align:center}
+blockquote.m3-abierta{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 10px;text-align:center}
+.m3-abierta p{font-family:Georgia,"Times New Roman",serif;font-size:15px;font-style:italic;line-height:1.24}
+.m3-abierta[data-largo="1"] p{font-size:13px;line-height:1.2}
+.m3-abierta[data-largo="2"] p{font-size:11.5px;line-height:1.17}
+.m3-abierta cite{color:#7a4a12;font-size:12.5px;font-style:normal;font-weight:800}
+.m3-tiempo b{margin-right:9px;color:var(--oro);font-size:19px;font-variant-numeric:tabular-nums}
+@media (min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){
+.m3-visor{position:absolute;inset:auto 22px 22px auto;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);width:264px;height:min(420px,56dvh)}
+.m3-visor>p{padding:0 12px}
+.m3-abierta p{font-size:18px}.m3-abierta[data-largo="1"] p{font-size:16px}.m3-abierta[data-largo="2"] p{font-size:14px}}
+@media (min-aspect-ratio:1/1) and (max-height:600px){
+.m3-visor{inset:auto max(10px,env(safe-area-inset-right)) 10px auto;width:19vw;height:min(264px,72dvh)}
+.m3-abierta p,.m3-abierta[data-largo="1"] p{font-size:13px;line-height:1.2}.m3-abierta[data-largo="2"] p{font-size:11.5px}}

@@ -1,7 +1,7 @@
 # Las mesas de juego en 3D
 
 Los juegos de mesa se están pasando, uno por uno, a mesas en 3D de piedra, madera y metal, como los diseños que mandó Luis el
-26-dic-2026. Ya están el **ajedrez**, el **dominó**, el **ludo** y el **parchís**. Las reglas no cambian: siguen en `shared/mesa/` y las usan igual la web, la
+26-dic-2026. Ya están el **ajedrez**, el **dominó**, el **ludo**, el **parchís**, las **damas**, el **cuatro en raya**, el **tres en raya** y la **memoria**. Las reglas no cambian: siguen en `shared/mesa/` y las usan igual la web, la
 ciudad y el servidor. Aquí solo cambia lo que se ve.
 
 ## Cómo está hecho (`client/src/games/mesa3d/`)
@@ -15,6 +15,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - `dados.ts`: el dado de marfil. `comun3d.tsx`: los botones y la fila de los que juegan.
 - `carrera-mesa.ts`, `Carrera3D.tsx`: el ludo y el parchís. Los dos cuentan lo que pasa con los mismos eventos (`EvParchis`); cada
   uno trae su `Trazado`: dónde está cada casilla y cómo se construye el tablero.
+- `fichas-mesas.ts`, `Fichas3D.tsx`: las damas, el cuatro en raya (una mesa parada: se toca cualquier parte de la columna) y el tres
+  en raya. `memoria-mesa.ts`, `Memoria3D.tsx`: las cartas, con sus caras dibujadas en el idioma de cada quien.
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
 
@@ -30,6 +32,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 La portada de cada juego es una foto de su propia mesa, para que por fuera se vea igual que por dentro: pestaña a 960×960, partida
 empezada, `__m3.encuadra` con la cámara baja (35°) y girada, sin botones. Se guarda a 640×640 como `mesa-<juego>.webp`. Si el juego ya
 tenía portada publicada, la nueva lleva otro nombre y se anota en `client/src/games/mesa/portadas.ts`.
+
+Se guarda con `herramientas-remodelacion/portada-foto.py`. El lugar que se ve detrás de cada mesa está en `FONDOS` (`Lienzo.tsx`).
 
 ## Las piezas de colección
 `shared/mesa/colecciones.ts` dice qué colecciones hay, en qué orden se ganan sus piezas y desde qué nivel. Solo cambian cómo se ve

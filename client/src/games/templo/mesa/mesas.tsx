@@ -8,7 +8,7 @@ import { LoteriaUI } from "./LoteriaUI";
 import { GeneralaUI } from "./GeneralaUI";
 import { EscalerasUI } from "./EscalerasUI";
 import { DamasChinasUI } from "./DamasChinasUI";
-import { MemoriaUI } from "./MemoriaUI";
+import { MemoriaMesa } from "../../mesa3d/entrada";
 import { BastaUI } from "./BastaUI";
 import { DibujaUI } from "./DibujaUI";
 
@@ -20,7 +20,7 @@ export const UI_MESAS: Record<JuegoMesaId, ComponentType<PropsMesa<any, any>>> =
   generala: GeneralaUI,
   escaleras: EscalerasUI,
   "damas-chinas": DamasChinasUI,
-  memoria: MemoriaUI,
+  memoria: MemoriaMesa,
   basta: BastaUI,
   dibuja: DibujaUI,
 };
