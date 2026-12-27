@@ -116,6 +116,22 @@
 .m3-gente b{overflow:hidden;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap}
 .m3-gente small{overflow:hidden;color:var(--suave);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .m3-gente i{position:absolute;right:4px;bottom:-17px;z-index:1;padding:3px 11px;border-radius:999px;background:#f3d9a4;color:#33210d;font-size:13px;font-style:normal;font-weight:800;animation:mesa-aparece .22s ease-out}
+/* los que juegan, con su color (ludo, parchís, mancala…) */
+.m3-corren{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:7px}
+.m3-corren>div{display:flex;align-items:center;gap:7px;min-width:0;padding:4px 10px 4px 4px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--suyo) 55%,#1b1613),#1b1613cc 70%);transition:box-shadow .3s}
+.m3-corren>div>:first-child{flex:none;box-shadow:0 0 0 2.5px var(--suyo)}
+.m3-corren>div[data-juega]{box-shadow:0 0 0 2px var(--oro),0 0 20px -2px #e2bd8590}
+.m3-corren span{display:grid;min-width:0;line-height:1.15}
+.m3-corren b{overflow:hidden;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap}
+.m3-corren small{color:var(--suave);font-size:12px;white-space:nowrap}
+@media (max-width:520px) and (orientation:portrait){
+.m3-corren[data-son="4"]>div,.m3-corren[data-son="5"]>div,.m3-corren[data-son="6"]>div{flex-direction:column;gap:2px;padding:5px 5px 4px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--suyo) 50%,#1b1613),#1b1613d9 75%)}
+.m3-corren[data-son="4"] span,.m3-corren[data-son="5"] span,.m3-corren[data-son="6"] span{display:flex;align-items:baseline;gap:4px;max-width:100%}
+.m3-corren[data-son="4"] b,.m3-corren[data-son="5"] b,.m3-corren[data-son="6"] b{font-size:12.5px}
+}
+.m3-tirar{min-height:50px;padding-inline:22px;font-size:16px}
+.m3-pista[data-vacia]{visibility:hidden}
+.m3-lista:focus-within{grid-template-columns:1fr}
 .m3-pista{padding:7px 16px;border-radius:999px;background:var(--vidrio);font-size:14px;text-align:center}
 .m3-mano{position:absolute;z-index:4;inset:auto 14px max(78px,calc(env(safe-area-inset-bottom) + 76px));display:grid;gap:10px;max-width:420px;margin-inline:auto;padding:16px 18px;border-radius:26px;background:#1b1613f2;box-shadow:0 18px 40px -14px #000;text-align:center;animation:mesa-aparece .3s ease-out .9s both}
 .m3-mano h3{font-size:16px;line-height:1.3;font-weight:700}
@@ -126,3 +142,9 @@
 .m3-mano p{color:var(--suave);font-size:14px}
 .m3-mano .m3-boton{justify-self:center;padding-inline:26px}
 @media(prefers-reduced-motion:reduce){.m3-mano,.m3-gente i{animation:none}}
+/* en pantalla ancha (o el teléfono acostado), los que juegan van en columna a la izquierda */
+@media (min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){
+.m3-corren{grid-auto-flow:row;grid-auto-columns:auto;gap:7px}
+.m3-corren>div{padding-block:4px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:600px){.m3-corren{gap:5px;width:150px}.m3-corren>div{padding-block:3px}}

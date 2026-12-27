@@ -5,6 +5,8 @@ import { Component, Suspense, lazy, type ComponentType, type ReactNode } from "r
 import { Loader2 } from "lucide-react";
 import type { VistaAjedrez } from "@shared/mesa/ajedrez";
 import type { JugadaDomino, VistaDomino } from "@shared/mesa/domino";
+import type { JugadaParchis, VistaParchis } from "@shared/mesa/parchis";
+import type { VistaCarrera } from "./carrera-mesa";
 import type { PantallaMesaProps } from "../templo/mesa";
 import { hay3D } from "./escena";
 
@@ -15,7 +17,10 @@ class Seguro extends Component<{ plana: ReactNode; children: ReactNode }, { mal:
     return this.state.mal ? this.props.plana : this.props.children;
   }
 }
-function conPlana<P extends object>(Tres: ComponentType<P>, Plana: ComponentType<P>) {
+/** Los juegos nuevos no tienen mesa plana. */
+const Sin3D = () => <p className="flex min-h-[220px] items-center justify-center px-6 text-center">Este aparato no puede mostrar la mesa en 3D. Prueba con otro navegador o con otro teléfono.</p>;
+
+function conPlana<P extends object>(Tres: ComponentType<P>, Plana: ComponentType<P> = Sin3D) {
   return function Mesa(props: P) {
     const espera = <p className="flex min-h-[220px] items-center justify-center gap-2"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>;
     const plana = <Suspense fallback={espera}><Plana {...props} /></Suspense>;
@@ -31,3 +36,8 @@ export const DominoMesa = conPlana<PantallaMesaProps<VistaDomino, JugadaDomino>>
   lazy(() => import("./Domino3D").then((m) => ({ default: m.Domino3D }))),
   lazy(() => import("../templo/mesa/Domino").then((m) => ({ default: m.DominoPantalla }))),
 );
+export const ParchisMesa = conPlana<PantallaMesaProps<VistaParchis, JugadaParchis>>(
+  lazy(() => import("./Carrera3D").then((m) => ({ default: m.Parchis3D }))),
+  lazy(() => import("../templo/mesa/Parchis").then((m) => ({ default: m.ParchisPantalla }))),
+);
+export const LudoMesa = conPlana<PantallaMesaProps<VistaCarrera, JugadaParchis>>(lazy(() => import("./Carrera3D").then((m) => ({ default: m.Ludo3D }))));

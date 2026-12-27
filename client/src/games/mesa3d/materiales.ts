@@ -1,5 +1,5 @@
 /** Las piedras, maderas y metales de las mesas 3D: fotos de textura pintadas aquí (docs/arte-de-los-juegos.md) y sus brillos. */
-import { Color, FrontSide, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Material, type MeshStandardMaterialParameters, type Texture } from "three";
+import { CanvasTexture, Color, FrontSide, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Material, type MeshStandardMaterialParameters, type Texture } from "three";
 
 export const ARTE3D = "/arte-juegos/v1/mesa3d/";
 type Tela = "travertino" | "basalto" | "pizarra" | "caliza" | "nogal" | "cedro" | "roble" | "marmol" | "lino" | "fieltro";
@@ -66,4 +66,32 @@ export class Materiales {
     this.hechos.forEach((m) => m.dispose());
     this.telas.forEach((t) => t.dispose());
   }
+}
+
+/** Una mancha redonda y suave (la sombra bajo cada pieza, el aviso del jaque). */
+export function redondel(dentro: string, afuera: string): Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const k = c.getContext("2d")!;
+  const g = k.createRadialGradient(64, 64, 8, 64, 64, 63);
+  g.addColorStop(0, dentro);
+  g.addColorStop(0.45, dentro.replace(/[\d.]+\)$/, (a) => `${parseFloat(a) * 0.62})`));
+  g.addColorStop(1, afuera);
+  k.fillStyle = g;
+  k.fillRect(0, 0, 128, 128);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+/** Un cuadro oscuro de orillas suaves: la sombra que deja un tablero apoyado en la mesa. */
+export function sombraCuadrada(): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  x.shadowColor = "rgba(0,0,0,.95)";
+  x.shadowBlur = 20;
+  x.shadowOffsetX = 400;
+  x.fillRect(-376, 24, 80, 80);
+  return new CanvasTexture(c);
 }

@@ -9,6 +9,7 @@ import { Suspense, lazy, useEffect, useState, type ComponentType, type LazyExoti
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, Loader2, Medal, Play, Trophy, Users, Wifi } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { portadaMesa } from "@/games/mesa/portadas";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -129,7 +130,7 @@ function Sala() {
           {DE_MESA.map((m) => (
             <li key={m.id}>
               <Link href={`/juegos/mesa/${m.id}`}>
-                <img src={`${ARTE}mesa-${m.id}.webp`} alt="" width={480} height={480} loading="lazy" />
+                <img src={`${ARTE}${portadaMesa(m.id)}.webp`} alt="" width={480} height={480} loading="lazy" />
                 <b>{m.nombre}</b>
               </Link>
             </li>

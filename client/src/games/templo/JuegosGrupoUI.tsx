@@ -12,6 +12,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { portadaMesa } from "../mesa/portadas";
 import { Card, Portadita, VerseBox, fmt } from "./ui";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
@@ -37,7 +38,7 @@ const reloj = (ms: number) => {
 };
 const MEDALLA = ["🥇", "🥈", "🥉"];
 /** La portada pintada de un juego del patio (client/public/arte-juegos/v1). */
-const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "mesa" ? `mesa-${mesa && MESAS[mesa] ? mesa : "ajedrez"}` : `juego-${juego}`);
+const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "mesa" ? portadaMesa(mesa && MESAS[mesa] ? mesa : "ajedrez") : `juego-${juego}`);
 
 function useAudio() {
   const { city } = useContext(CiudadCtx);
@@ -456,7 +457,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
                 className={`mesa-portada ${id === sala.mesa ? "elegida" : ""}`}
                 data-testid={`juegos-mesa-${id}`}
               >
-                <img src={`/arte-juegos/v1/mesa-${id}.webp`} alt="" width={160} height={160} loading="lazy" />
+                <img src={`/arte-juegos/v1/${portadaMesa(id)}.webp`} alt="" width={160} height={160} loading="lazy" />
                 <span>
                   <b>{MESAS[id].nombre}</b>
                   <small aria-label={MESAS[id].min === MESAS[id].max ? `${MESAS[id].min} jugadores` : `de ${MESAS[id].min} a ${MESAS[id].max} jugadores`}>
