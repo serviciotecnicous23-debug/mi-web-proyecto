@@ -333,6 +333,10 @@ conoce (`conoce`, `modalidadesPara`): sin versión, es el de antes y le tocan la
 agregar una forma o modalidad que el reproductor de antes no sabría dibujar, se sube `REPRODUCTOR` y se anota en
 `DESDE_REPRODUCTOR`. (Va por la 4, la de «En el mapa»: a un reproductor de antes esa actividad no le llega.)
 
+**Si se publica con una práctica a medias** (`seguir`, 26-dic): al retomarla sigue donde iba. La actividad sin terminar a la
+que se le cambiaron las palabras de sus huecos se arma otra vez (`bancoViejo`), porque el intento guarda las palabras para
+elegir; y a la página abierta desde antes que no conoce una de las que faltan se le pide abrirse otra vez.
+
 ## 7. El cuadro de honor
 
 `/academia/cuadro-de-honor` (26-nov, pedido de Luis): lo ven los estudiantes inscritos y la Administración, nunca es

@@ -177,8 +177,9 @@ español fluido, «tipo documental»):
   vigila que ninguna lección, pregunta ni práctica lo siga nombrando.
 
   El 26-dic-2026 se grabaron otra vez 3 lecciones que leían un versículo con una errata del proveedor de la Biblia
-  (`n2-dones-2`, `n3-pentateuco-historicos-4` y `alabanza-4-1`). Van en el repositorio, porque la autorización de
-  Cloudflare en la PC caducó; en R2 quedan sin uso los audios viejos de las dos últimas.
+  (`n2-dones-2`, `n3-pentateuco-historicos-4` y `alabanza-4-1`), y `n4-historia-2-2`, cuya idea clave decía que la Biblia
+  del Oso se publicó en España (fue en Basilea). Van en el repositorio, porque la autorización de Cloudflare en la PC
+  caducó; en R2 quedan sin uso los audios viejos de las tres últimas.
 
   **Corregir un signo sin perder la voz.** Si a una lección solo se le arregla una comilla, un signo o una mayúscula, la
   grabación dice lo mismo y no hace falta repetirla:
