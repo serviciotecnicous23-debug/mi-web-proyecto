@@ -62,7 +62,8 @@ test("la cuenta en revisión tiene su propio aviso (no el mismo testid de la bar
 test("«Mis datos» manda solo lo que cambió y no pide los datos de la iglesia a la Administración", () => {
   assert.match(leer("components/perfil/mis-datos.tsx"), /cambiosDelFormulario\(antes, datos\)/);
   const cabecera = leer("components/perfil/cabecera.tsx");
-  assert.match(cabecera, /const buscaPedido = [^;]*!administracion[^;]*;/, "/api/mi-iglesia a la Administración le trae todas las iglesias");
+  // la línea entera: así no pasa una que también lo pida a la Administración («!user.churchId || !administracion»)
+  assert.match(cabecera, /const buscaPedido = !user\.churchId && !administracion;/, "/api/mi-iglesia a la Administración le trae todas las iglesias");
   assert.match(cabecera, /"\/api\/mi-iglesia"\),\s*enabled: buscaPedido,/);
   // una cuenta en revisión puede pedir unirse (server/cuenta-en-revision.ts deja /api/member-channeling): ve su pedido
   assert.doesNotMatch(cabecera, /const buscaPedido = [^;]*(enRevision|pendienteRevision)/, "a la cuenta en revisión también se le busca su pedido de iglesia");
@@ -98,10 +99,25 @@ test("las personas bloqueadas: el perfil dice cuando no hay nadie; en «Amigos»
   assert.match(bloquear, /if \(!bloqueadas\.length\) return null;/, "en «Amigos», sin nadie bloqueado no sale");
 });
 
-test("nada que parezca una cruz en los íconos del perfil", () => {
-  for (const ruta of PANTALLA) {
-    const lucide = leer(ruta).match(/import \{([^}]*)\} from "lucide-react"/)?.[1] ?? "";
-    const iconos = lucide.split(",").map((s) => s.trim().replace(/^type /, ""));
-    for (const i of iconos) assert.ok(!/^(X|Plus|Cross|CirclePlus|PlusCircle|CircleX|XCircle|SquarePlus|PlusSquare|SquareX|Church)$/.test(i), `${ruta}: el ícono ${i} parece una cruz`);
+// Lo que vigila de verdad: ningún ícono de lucide con «Church» o «Cross» dentro de su nombre en los archivos del perfil
+// (Church dibuja una iglesia con su cruz: aquí va HouseHeart). Mira el nombre que se importa, también con otro nombre
+// encima («Church as Iglesia») o con sus otros nombres («ChurchIcon», «LucideChurch»), y que nadie los traiga todos con
+// «import * as». La regla de CLAUDE.md («Nada que parezca una cruz…») es de «Lo visual del juego»; en la web, la X de
+// cerrar de las ventanas comunes y el «+» de agregar son los de todo el sitio y se quedan (UserRoundPlus es el ícono de
+// «Amigos» en toda la web). Así quedó decidido el 27-dic-2026.
+test("ningún ícono con «Church» o «Cross» en su nombre en los archivos del perfil", () => {
+  const iconosDe = (fuente: string) =>
+    [...fuente.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)]
+      .flatMap((m) => m[1].split(","))
+      .map((s) => s.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0].trim())
+      .filter(Boolean);
+  const pareceCruz = (nombre: string) => /Church|Cross/.test(nombre);
+  // la prueba se prueba a sí misma: si dejara de ver estos nombres, ya no vigilaría nada
+  const muestra = 'import { Ban, ChurchIcon,\n  Cross as Cruz, type LucideIcon } from "lucide-react";\nimport { Church as Iglesia } from "lucide-react";';
+  assert.deepEqual(iconosDe(muestra).filter(pareceCruz), ["ChurchIcon", "Cross", "Church"]);
+  for (const ruta of [...TODO, "components/cuenta/eliminar-cuenta.tsx", "components/moderacion/bloquear.tsx"]) {
+    const fuente = leer(ruta);
+    assert.doesNotMatch(fuente, /import\s*\*\s*as\s+\w+\s+from\s*"lucide-react"/, `${ruta}: los íconos se traen por su nombre`);
+    for (const i of iconosDe(fuente)) assert.ok(!pareceCruz(i), `${ruta}: el ícono ${i} lleva una cruz (para una iglesia va HouseHeart)`);
   }
 });

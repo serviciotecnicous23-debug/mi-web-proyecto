@@ -19,6 +19,9 @@ export function LoTuyo({ user }: { user: CuentaPropia }) {
   const amigos = useAmigos(aprobada);
   const piden = useRecibidas(aprobada);
   const grupos = useMisGrupos(aprobada);
+  // «Cargando…» mientras no hay respuesta: isPending y no isLoading, porque sin internet la consulta queda en pausa con
+  // isLoading en false, y la fila diría «Todavía no tienes amigos aquí» sin saberlo. Solo con la consulta encendida
+  // (`aprobada`): una apagada se queda pendiente para siempre
   return (
     <section className="grid gap-2.5" aria-labelledby="pf-lo-tuyo" data-testid="perfil-lo-tuyo">
       <h2 id="pf-lo-tuyo" className="pf-h2">Lo tuyo</h2>
@@ -28,7 +31,7 @@ export function LoTuyo({ user }: { user: CuentaPropia }) {
           href="/mis-capacitaciones"
           icono={Video}
           titulo="Mis clases en vivo"
-          partes={<Partes lista={resumenDeClases({ inscripciones: clases.data, cargando: clases.isLoading, fallo: clases.isError, enRevision: !aprobada })} />}
+          partes={<Partes lista={resumenDeClases({ inscripciones: clases.data, cargando: aprobada && clases.isPending, fallo: clases.isError, enRevision: !aprobada })} />}
           testId="perfil-clases"
         />
         <Fila href="/certificados" icono={Award} titulo="Certificados" partes={<span>Los de tus cursos y de la academia.</span>} testId="perfil-certificados" />
@@ -36,14 +39,14 @@ export function LoTuyo({ user }: { user: CuentaPropia }) {
           href="/amigos"
           icono={UserRoundPlus}
           titulo="Amigos"
-          partes={<Partes lista={resumenDeAmigos({ amigos: amigos.data?.length, piden: piden.data?.length, cargando: amigos.isLoading, fallo: amigos.isError, enRevision: !aprobada })} />}
+          partes={<Partes lista={resumenDeAmigos({ amigos: amigos.data?.length, piden: piden.data?.length, cargando: aprobada && amigos.isPending, fallo: amigos.isError, enRevision: !aprobada })} />}
           testId="perfil-amigos"
         />
         <Fila
           href="/grupos"
           icono={UsersRound}
           titulo="Grupos"
-          partes={<span>{resumenDeGrupos({ grupos: grupos.data?.length, cargando: grupos.isLoading, fallo: grupos.isError, enRevision: !aprobada })}</span>}
+          partes={<span>{resumenDeGrupos({ grupos: grupos.data?.length, cargando: aprobada && grupos.isPending, fallo: grupos.isError, enRevision: !aprobada })}</span>}
           testId="perfil-grupos"
         />
         {aprobada && conFicha(user.role) && (

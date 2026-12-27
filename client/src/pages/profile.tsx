@@ -37,10 +37,12 @@ export default function Profile() {
   const tabVista = useRef(false);
   const cuenta = user as CuentaPropia | null | undefined;
 
-  // sin sesión: a entrar, y de vuelta aquí (con su ?tab=); si la cerró aquí mismo, a Inicio
+  // sin sesión: a entrar, y de vuelta aquí (con su ?tab=); si la cerró aquí mismo, a Inicio. Solo cuando el servidor ya
+  // dijo que no hay sesión (entonces la cuenta llega en null). Mientras /api/user carga o espera la conexión, la cuenta
+  // todavía no está (undefined) y no se sabe: sin internet, react-query deja la consulta en pausa con isLoading en false
   useEffect(() => {
-    if (!isLoading && !error && !cuenta) navegar(saliendo.current ? "/" : loginUrl(), { replace: true });
-  }, [isLoading, error, cuenta, navegar]);
+    if (cuenta === null && !error) navegar(saliendo.current ? "/" : loginUrl(), { replace: true });
+  }, [cuenta, error, navegar]);
 
   // los enlaces viejos con pestañas: el de los correos abre «Avisos» y deja /perfil limpio; amigos y clases tienen su página
   useEffect(() => {

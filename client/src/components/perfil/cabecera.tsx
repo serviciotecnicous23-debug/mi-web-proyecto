@@ -1,6 +1,6 @@
 // «Quién eres» en «Mi perfil» (26-dic-2026): tu foto con su cámara siempre a la vista, tu nombre, tu rol y cómo está tu
 // cuenta, tu iglesia, «Editar mis datos» y los avisos que te tocan (cuenta en revisión, correo sin confirmar o sin correo).
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, Camera, ChevronRight, CircleAlert, Hourglass, HouseHeart, Loader2, Mail, MailWarning, Pencil, ShieldCheck } from "lucide-react";
@@ -36,20 +36,29 @@ export function useEnviarEnlace() {
 }
 
 /**
- * El botón «Enviarme el enlace», y en su lugar la frase de que ya salió. La frase va en una región viva que está desde
- * antes (vacía) y solo cambia su texto: así el lector de pantalla la lee, también VoiceOver en el iPhone.
+ * El botón «Enviarme el enlace» y, debajo, la frase de que ya salió. La frase va en una región viva que está desde antes
+ * (vacía) y solo cambia su texto: así el lector de pantalla la lee, también VoiceOver en el iPhone.
+ * (27-dic-2026) El botón ya no se quita al enviarse: se queda apagado en su lugar, y el foco (o el cursor de VoiceOver)
+ * sigue en él en vez de caer al principio de la página. Se apaga con aria-disabled y no con disabled: algunos navegadores
+ * le quitan el foco a un botón que se apaga con disabled.
  */
 export function BotonEnlace({ enlace, testId }: { enlace: ReturnType<typeof useEnviarEnlace>; testId: string }) {
-  const enviado = enlace.estado === "enviado";
+  const apagado = enlace.estado !== "listo";
   return (
     <div>
-      {!enviado && (
-        <button type="button" className="ps-suave" onClick={() => void enlace.enviar()} disabled={enlace.estado === "enviando"} data-testid={testId}>
-          {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
-          Enviarme el enlace
-        </button>
-      )}
-      <p role="status" data-testid={`${testId}-listo`}>{enviado ? "Te enviamos el enlace: revisa tu correo" : null}</p>
+      <button
+        type="button"
+        className="ps-suave pf-pedir-enlace"
+        onClick={() => {
+          if (!apagado) void enlace.enviar();
+        }}
+        aria-disabled={apagado || undefined}
+        data-testid={testId}
+      >
+        {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
+        Enviarme el enlace
+      </button>
+      <p className="pf-enlace-enviado" role="status" data-testid={`${testId}-listo`}>{enlace.estado === "enviado" ? "Te enviamos el enlace: revisa tu correo" : null}</p>
     </div>
   );
 }
@@ -139,7 +148,9 @@ export function CabeceraPerfil({ user, alEditar }: { user: CuentaPropia; alEdita
           </div>
         </div>
       </div>
-      {foto.subiendo && <p className="pf-estado-foto" role="status">Subiendo tu foto…</p>}
+      {/* la región viva está siempre (vacía mientras no sube nada) y solo cambia su texto: VoiceOver no lee una que aparece
+          ya escrita. Vacía no suma otro hueco a la tarjeta (perfil.css, «cabecera») */}
+      <p className="pf-estado-foto" role="status">{foto.subiendo ? "Subiendo tu foto…" : null}</p>
       {foto.error && <p className="pf-error" role="alert" data-testid="perfil-foto-error"><CircleAlert aria-hidden="true" />{foto.error}</p>}
 
       <FilaIglesia user={user} />
@@ -184,8 +195,15 @@ export function CabeceraPerfil({ user, alEditar }: { user: CuentaPropia; alEdita
  * «Mi iglesia» (panel-iglesia.tsx), también la cuenta en revisión, que puede pedir unirse. Nunca se pide /api/mi-iglesia
  * para la Administración: le trae todas las iglesias. Una cuenta en revisión nunca cuenta como Administración (`administra`
  * en server/admin-resumen.ts), así que a ella solo le trae su pedido.
+ *
+ * (27-dic-2026) Solo dice «Todavía no estás en una iglesia de la red» cuando lo sabe. Mientras no llega la respuesta dice
+ * «Cargando…» (también sin internet, cuando la consulta queda en pausa) y, si falló, «No se pudo cargar.», como las otras
+ * filas; en los dos casos lleva a «Mi iglesia», que dice lo que haya y deja probar otra vez. Y si /api/mi-iglesia ya trae
+ * su iglesia (el pastor aceptó el pedido) pero la cuenta guardada en el navegador todavía no la tiene, la muestra como suya
+ * y pide otra vez la cuenta, para que se pongan al día esta cabecera y el menú.
  */
 function FilaIglesia({ user }: { user: CuentaPropia }) {
+  const qc = useQueryClient();
   const administracion = isAdminRole(user.role);
   const suya = useQuery<{ name?: string | null } | null>({
     queryKey: ["/api/ministry-churches", user.churchId],
@@ -203,23 +221,43 @@ function FilaIglesia({ user }: { user: CuentaPropia }) {
     queryFn: () => pedir<MiIglesia>("GET", "/api/mi-iglesia"),
     enabled: buscaPedido,
     staleTime: 60_000,
-    retry: false,
+    // con mala señal, un solo fallo todavía no es «No se pudo cargar.»
+    retry: 1,
   });
-  const linea = lineaDeIglesia({ churchId: user.churchId, nombre: suya.data?.name, pendiente: pedido.data?.pendiente?.iglesia, administracion });
-  if (!linea) return null;
-  const cargando = user.churchId ? suya.isLoading : buscaPedido && pedido.isLoading;
+  // ya es de una iglesia aunque la cuenta guardada todavía no lo sepa. (A quien el servidor trata como Administración le
+  // trae todas en `iglesias`: la de `iglesia` no es la suya.)
+  const aceptadaId = buscaPedido && !pedido.data?.iglesias.length ? pedido.data?.iglesia?.id ?? null : null;
+  useEffect(() => {
+    if (aceptadaId != null) void qc.invalidateQueries({ queryKey: ["/api/user"] });
+  }, [aceptadaId, qc]);
 
+  const churchId = user.churchId ?? aceptadaId;
+  // el nombre sale de la ficha pública; mientras llega, el que ya trajo «Mi iglesia», si es la misma iglesia
+  const deLaRed = pedido.data?.iglesia;
+  const nombre = suya.data?.name || (deLaRed && deLaRed.id === churchId ? deLaRed.nombre : null);
+  const linea = lineaDeIglesia({ churchId, nombre, pendiente: pedido.data?.pendiente?.iglesia, administracion });
+  if (!linea) return null;
+  // solo se mira la consulta encendida: una apagada se queda pendiente para siempre. isPending y no isLoading: sin internet
+  // la consulta queda en pausa, con isLoading en false, y todavía no se sabe nada
+  const cargando = user.churchId ? suya.isPending && !nombre : buscaPedido && pedido.isPending;
+  const fallo = buscaPedido && pedido.isError;
+
+  let estado: string = linea.estado;
+  let enlace: string = linea.enlace;
   let titulo = "Mi iglesia";
   let partes: ReactNode = null;
-  if (cargando) partes = <span>Cargando…</span>;
-  else if (linea.estado === "suya") partes = linea.nombre ? <span translate="no">{linea.nombre}</span> : null;
+  if (cargando || fallo) {
+    estado = cargando ? "cargando" : "error";
+    enlace = "/mi-iglesia";
+    partes = <span>{cargando ? "Cargando…" : "No se pudo cargar."}</span>;
+  } else if (linea.estado === "suya") partes = linea.nombre ? <span translate="no">{linea.nombre}</span> : null;
   else if (linea.estado === "pedida") {
     titulo = "Tu solicitud está en camino";
     partes = <><span>Pediste unirte a <b translate="no">{linea.nombre}</b>.</span><span>Esperando respuesta</span></>;
   } else partes = <><span>Todavía no estás en una iglesia de la red</span><span>Buscar una iglesia</span></>;
 
   return (
-    <Link href={linea.enlace} className="pf-iglesia" data-testid={`perfil-iglesia-${linea.estado}`}>
+    <Link href={enlace} className="pf-iglesia" data-testid={`perfil-iglesia-${estado}`}>
       <i aria-hidden="true"><HouseHeart /></i>
       <span><b>{titulo}</b>{partes && <small>{partes}</small>}</span>
       <ChevronRight className="pf-flecha" aria-hidden="true" />

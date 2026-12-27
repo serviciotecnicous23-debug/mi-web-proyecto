@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
+import { CerrarConAtras } from "@/components/cerrar-con-atras";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { trasCerrarCapa } from "@/lib/navegacion";
 // las piezas del sitio (ps-tarjeta, ps-suave): la tarjeta lleva su propia raíz .pa-sitio, también en /eliminar-cuenta
 import "@/components/admin/personas-piezas";
 
@@ -14,6 +16,8 @@ import "@/components/admin/personas-piezas";
  * Pide la contraseña y escribir ELIMINAR; el servidor borra lo personal y deja la cuenta
  * anónima (server/account-deletion.ts). La administración no se borra desde aquí.
  * (26-dic-2026) Con el estilo del sitio: el botón con su ícono y su palabra, sin raya roja alrededor.
+ * (27-dic-2026) La ventana se cierra con el botón atrás del teléfono, como las otras del perfil, y al terminar Inicio toma
+ * el lugar de esta página en el historial: volver atrás no abre la página de una cuenta que ya no existe.
  */
 export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuPagina?: boolean }) {
   const esAdministracion = ["admin", "director", "staff_global"].includes(rol);
@@ -23,6 +27,12 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  // toda forma de cerrar la ventana (Cancelar, la X, Escape, tocar fuera o el botón atrás) borra lo escrito
+  const cerrar = () => {
+    setAbierto(false);
+    setClave("");
+    setConfirmacion("");
+  };
 
   const eliminar = useMutation({
     mutationFn: async () => {
@@ -37,11 +47,17 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
       return data;
     },
     onSuccess: () => {
-      setAbierto(false);
-      queryClient.setQueryData(["/api/user"], null);
-      queryClient.clear();
       toast({ title: "Tu cuenta fue eliminada", description: "Gracias por haber sido parte. Esta siempre será tu casa." });
-      setLocation("/");
+      // La ventana tiene su propia entrada en el historial (CerrarConAtras) y al cerrarse la quita. Cuando ya salió, Inicio
+      // toma el lugar de esta página: «atrás» no vuelve al perfil (que mandaría a entrar con la cuenta recién borrada) ni a
+      // la ventana cerrada. Lo guardado de la cuenta se borra al final: antes, esta página se quedaría sin cuenta y quitaría
+      // la ventana (y su entrada) a destiempo.
+      cerrar();
+      trasCerrarCapa(() => {
+        setLocation("/", { replace: true });
+        queryClient.setQueryData(["/api/user"], null);
+        queryClient.clear();
+      });
     },
     onError: (err: Error) => {
       toast({ title: "No se eliminó la cuenta", description: err.message, variant: "destructive" });
@@ -82,16 +98,9 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
         )}
       </div>
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => {
-          setAbierto(v);
-          if (!v) {
-            setClave("");
-            setConfirmacion("");
-          }
-        }}
-      >
+      {/* solo mientras está abierta: suma una entrada al historial y el botón atrás cierra la ventana en vez de salir */}
+      {abierto && <CerrarConAtras alCerrar={cerrar} />}
+      <Dialog open={abierto} onOpenChange={(v) => (v ? setAbierto(true) : cerrar())}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Eliminar tu cuenta para siempre?</DialogTitle>
@@ -107,10 +116,12 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
               <Input id="eliminar-confirmar" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} autoCapitalize="characters" data-testid="input-eliminar-confirmar" />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAbierto(false)}>Cancelar</Button>
+          {/* en el teléfono van uno sobre otro: con aire entre los dos y de 44 px de alto, lo que pide un dedo */}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="min-h-11" onClick={cerrar}>Cancelar</Button>
             <Button
               variant="destructive"
+              className="min-h-11"
               disabled={eliminar.isPending || !clave || confirmacion.trim().toUpperCase() !== "ELIMINAR"}
               onClick={() => eliminar.mutate()}
               data-testid="button-confirmar-eliminar"

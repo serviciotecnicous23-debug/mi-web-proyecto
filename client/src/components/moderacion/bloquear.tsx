@@ -90,7 +90,9 @@ function BloqueadasDelPerfil({ vacio }: { vacio: string }) {
     <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-bloqueadas" data-testid="card-bloqueadas">
       <h3 id="pf-bloqueadas" className="pf-h3"><i aria-hidden="true"><Ban /></i>Personas que bloqueaste</h3>
       <p className="pf-letra">No pueden escribirte ni pedirte amistad, y no ven lo que publicas.</p>
-      {lista.isLoading ? (
+      {/* isPending y no isLoading: sin internet la consulta queda en pausa, con isLoading en false, y diría que no bloqueaste
+          a nadie sin saberlo (aquí la consulta está siempre encendida) */}
+      {lista.isPending ? (
         <p className="pf-cargando" role="status"><Loader2 className="animate-spin" aria-hidden="true" />Cargando…</p>
       ) : lista.isError ? (
         <p className="pf-cargando" data-testid="bloqueadas-error">No se pudo cargar.</p>
