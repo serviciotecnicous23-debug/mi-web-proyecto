@@ -2,17 +2,20 @@
  * Las antorchas de la ciudad (pedido de Luis: que al caer la noche la ciudad esté alumbrada). Cada antorcha es un
  * poste de madera con su tazón de bronce: los postes van en una sola malla; las llamas y su resplandor son puntos que
  * titilan (una sola llamada a la tarjeta de video para todas), y cada una deja un círculo de luz cálida en el piso.
- * Unas pocas luces de verdad siguen a las antorchas más cercanas a la cámara, para que las paredes de alrededor se
- * pinten de naranja. De día se apagan (y las luces se quitan, para no gastar).
+ * Las más cercanas a la cámara alumbran de verdad lo que tienen alrededor (el pozo, los puestos, los muros, la gente) con la
+ * luz de los fuegos (three/luces.ts). De día se apagan y no gastan nada.
  */
 import * as THREE from "three";
 import { GeoBuilder, meshPair } from "../three/builder";
+import { titila, type Fuego } from "../three/luces";
 import { poner } from "./piezas";
 import { AREA_RECT, CALLES_DE_AREA, ESCUELA, PALACIO, PLAZA, alturaCiudad, caminable, obstaculosFijos, rectsDeSiervos } from "./plano";
 import { CALLE_SIERVOS } from "@shared/personajes";
 import type { Rect } from "../layout";
 
 const ALTO = 2.05;
+/** Cuántas antorchas se tienen a mano para alumbrar (ponerFuegos elige las que caben, las más cercanas). */
+const A_MANO = 20;
 
 /** Dónde van las antorchas: el borde de la plaza, las calles de los barrios y los caminos entre ellos. */
 export function lugaresAntorchas(): THREE.Vector3[] {
@@ -136,14 +139,17 @@ export class Antorchas {
   private pisoMat: THREE.MeshBasicMaterial;
   private uni: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
   private uniB: { uT: { value: number }; uNivel: { value: number }; uEscala: { value: number }; uTam: { value: number } };
-  private luces: { luz: THREE.PointLight; i: number; sube: number }[] = [];
+  /** Las antorchas cercanas a la cámara, para `ponerFuegos` (vacío de día). */
+  fuegos: Fuego[] = [];
+  private todas: Fuego[];
   private t = 0;
   private cada = 0;
   private prendidas = false;
   private recursos: { dispose: () => void }[] = [];
 
-  constructor(lugares: THREE.Vector3[], nLuces = 6) {
+  constructor(lugares: THREE.Vector3[]) {
     this.lugares = lugares;
+    this.todas = lugares.map((p) => ({ x: p.x, y: p.y + ALTO + 0.45, z: p.z, fuerza: 0, alcance: 8.5 }));
     // los postes: la basa de piedra, la vara de madera, el aro y el tazón de bronce con sus carbones
     const m = new GeoBuilder();
     for (const p of lugares)
@@ -184,7 +190,7 @@ export class Antorchas {
     const pisoGeo = new THREE.BufferGeometry(), pp: number[] = [], pu: number[] = [], pi: number[] = [];
     lugares.forEach((p, i) => {
       for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-        pp.push(p.x + (u - 0.5) * 5.2, p.y + 0.03, p.z - (v - 0.5) * 5.2);
+        pp.push(p.x + (u - 0.5) * 5.2, p.y + 0.045, p.z - (v - 0.5) * 5.2);
         pu.push(u, v);
       }
       pi.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
@@ -193,19 +199,12 @@ export class Antorchas {
     pisoGeo.setAttribute("uv", new THREE.Float32BufferAttribute(pu, 2));
     pisoGeo.setIndex(pi);
     const tex = texturaPiso();
-    this.pisoMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    this.pisoMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -20 });
     this.piso = new THREE.Mesh(pisoGeo, this.pisoMat);
     this.piso.renderOrder = 2;
     this.group.add(this.piso);
     this.recursos.push(pisoGeo, tex, this.pisoMat);
 
-    // las luces de verdad que siguen a las antorchas cercanas
-    for (let k = 0; k < nLuces; k++) {
-      const luz = new THREE.PointLight("#ffa45c", 0, 10, 1.5);
-      luz.visible = false;
-      this.group.add(luz);
-      this.luces.push({ luz, i: -1, sube: 0 });
-    }
     this.llamas.visible = this.brillos.visible = this.piso.visible = false;
   }
 
@@ -219,43 +218,23 @@ export class Antorchas {
     this.t += dt;
     this.uni.uT.value = this.uniB.uT.value = this.t;
     this.uni.uNivel.value = this.uniB.uNivel.value = nivel;
-    this.pisoMat.opacity = nivel * 0.62;
+    this.pisoMat.opacity = nivel * 0.34;
     const prender = nivel > 0.01;
     if (prender !== this.prendidas) {
       this.prendidas = prender;
       this.llamas.visible = this.brillos.visible = this.piso.visible = prender;
-      for (const l of this.luces) {
-        l.luz.visible = prender;
-        l.i = -1;
-      }
+      this.fuegos = [];
+      this.cada = 0;
     }
     if (!prender) return;
-    // cada tanto, las luces de verdad van a las antorchas más cercanas a la cámara
+    // cada tanto se eligen las más cercanas a la cámara (la distancia ya las trae apagadas de a poco: ponerFuegos)
     this.cada -= dt;
     if (this.cada <= 0) {
-      this.cada = 0.45;
-      const cerca = this.lugares
-        .map((p, i) => ({ i, d: (p.x - camX) ** 2 + (p.z - camZ) ** 2 }))
-        .sort((a, b) => a.d - b.d)
-        .slice(0, this.luces.length)
-        .map((x) => x.i);
-      const libres = this.luces.filter((l) => !cerca.includes(l.i));
-      for (const i of cerca) {
-        if (this.luces.some((l) => l.i === i)) continue;
-        const l = libres.shift();
-        if (!l) break;
-        l.i = i;
-        l.sube = 0;
-        const p = this.lugares[i];
-        l.luz.position.set(p.x, p.y + ALTO + 0.5, p.z);
-      }
+      this.cada = 0.4;
+      const lejos = (f: Fuego) => (f.x - camX) ** 2 + (f.z - camZ) ** 2;
+      this.fuegos = this.todas.filter((f) => lejos(f) < 1000).sort((a, b) => lejos(a) - lejos(b)).slice(0, A_MANO);
     }
-    for (const [k, l] of this.luces.entries()) {
-      if (l.i < 0) continue;
-      l.sube = Math.min(1, l.sube + dt * 2.5);
-      const titila = 0.88 + Math.sin(this.t * 15 + k * 1.7) * 0.06 + Math.sin(this.t * 6.1 + k) * 0.06;
-      l.luz.intensity = 7 * nivel * l.sube * titila;
-    }
+    for (const f of this.fuegos) f.fuerza = 1.25 * nivel * titila(this.t, f.x + f.z);
   }
 
   dispose() {

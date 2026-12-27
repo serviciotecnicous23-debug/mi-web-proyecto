@@ -270,6 +270,14 @@ export class GeoBuilder {
     return this.add(c > 0.003 && fino > 0.022 ? cajaConCantos(w, h, d, c) : new THREE.BoxGeometry(w, h, d), color, t, jitter);
   }
 
+  /** Una piedra de un ruedo de radio `r` (un brocal, un alcorque): más angosta hacia adentro, para que las vecinas se junten. `w` es lo que mide por fuera. */
+  cuna(w: number, h: number, d: number, r: number, color: THREE.ColorRepresentation, t?: Tf) {
+    const c = Math.min(this.o.cantos ?? 0, Math.min(w, h, d) * 0.28), g = c > 0.003 ? cajaConCantos(w, h, d, c) : new THREE.BoxGeometry(w, h, d);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, (p.getX(i) * (r + p.getZ(i))) / (r + d / 2));
+    return this.add(g, color, t);
+  }
+
   cyl(rTop: number, rBottom: number, h: number, color: THREE.ColorRepresentation, t?: Tf, seg = 12, open = false) {
     return this.add(new THREE.CylinderGeometry(rTop, rBottom, h, seg, 1, open), color, t);
   }
@@ -473,9 +481,12 @@ export function avanzarMateriales(dt: number) {
 /** Las ondas del agua: la inclinación de la superficie en (q = x, z del mundo) al tiempo w. */
 const ONDAS = `
 vec2 ondasAgua(vec2 q, float w) {
-  float gx = cos(q.x * 9.0 + w * 3.1 + sin(q.y * 6.0 + w)) * 0.6 + cos((q.x + q.y) * 14.0 - w * 4.2) * 0.4;
-  float gz = cos(q.y * 8.0 - w * 2.7 + sin(q.x * 5.0 - w * 0.8)) * 0.6 + cos((q.x - q.y) * 12.0 + w * 3.6) * 0.4;
-  return vec2(gx, gz);
+  // cuatro ondas, cada una para su lado y con su largo (derechas y parejas se verían como una cuadrícula)
+  q += vec2(sin(q.y * 1.7 + w * 0.6), sin(q.x * 1.3 - w * 0.5)) * 0.22;
+  return vec2(0.92, 0.39) * cos(dot(q, vec2(0.92, 0.39)) * 5.3 + w * 1.9) * 0.42
+       + vec2(-0.47, 0.88) * cos(dot(q, vec2(-0.47, 0.88)) * 7.9 - w * 2.3) * 0.32
+       + vec2(0.21, -0.98) * cos(dot(q, vec2(0.21, -0.98)) * 12.1 + w * 3.1) * 0.22
+       + vec2(-0.83, -0.56) * cos(dot(q, vec2(-0.83, -0.56)) * 17.3 - w * 3.9) * 0.15;
 }
 `;
 
@@ -514,6 +525,18 @@ float dCapa = floor(vMat.z + 0.5);
 vec4 dProp = uCapas[int(dCapa)];
 vec3 dT = texture(uPinturas, vec3(vMat.xy, dCapa)).rgb;
 float dH = dClaro(dT);
+float dH0 = dH;
+#ifndef DETALLE_BAJO
+// la tierra y el pasto cubren mucho suelo: a manchas se asoma otra copia de su pintura, girada y más grande, y no se nota que se repite
+float dSuelo = ${CAPAS.map((c, i) => (c === "tierra" || c === "pasto" ? `step(${i - 0.5}, dCapa) * step(dCapa, ${i + 0.5})` : "")).filter(Boolean).join(" + ")};
+vec2 dOtra = mat2(0.788, 0.616, -0.616, 0.788) * vMat.xy * 0.41 + 0.37;
+vec2 dOx = dFdx(dOtra), dOy = dFdy(dOtra);
+if (dSuelo > 0.5) {
+  dSuelo = smoothstep(0.38, 0.62, dRuido(vec3(vMundo.xz * 0.42, 1.7)));
+  dT = mix(dT, textureGrad(uPinturas, vec3(dOtra, dCapa), dOx, dOy).rgb, dSuelo);
+  dH = dClaro(dT);
+}
+#endif
 // un tejido con dibujo va con todo su color; lo demás, con la mitad del matiz y la fuerza de su material
 if (dProp.w >= 0.0) dT = mix(vec3(0.5), mix(vec3(dH), dT, 0.5), dProp.w);
 diffuseColor.rgb *= dT * dT * 4.0;
@@ -547,8 +570,8 @@ const DETALLE_RELIEVE = `
 if (dProp.x > 0.0) {
   // el relieve de la pintura: lo claro sale y lo oscuro se hunde (en metros, así una piedra se ve igual de lejos o de cerca)
 #ifdef DETALLE_ALTO
-  vec2 dG = vec2(dClaro(texture(uPinturas, vec3(vMat.xy + vec2(uPunto, 0.0), dCapa)).rgb), dClaro(texture(uPinturas, vec3(vMat.xy + vec2(0.0, uPunto), dCapa)).rgb)) - dH;
-  dG /= uPunto;
+  vec2 dG = vec2(dClaro(texture(uPinturas, vec3(vMat.xy + vec2(uPunto, 0.0), dCapa)).rgb), dClaro(texture(uPinturas, vec3(vMat.xy + vec2(0.0, uPunto), dCapa)).rgb)) - dH0;
+  dG *= (1.0 - dSuelo * 0.7) / uPunto;
   float dHx = dot(dG, dFdx(vMat.xy));
   float dHy = dot(dG, dFdy(vMat.xy));
 #else
@@ -570,7 +593,8 @@ if (uMojado > 0.0) {
   // la lluvia: lo que mira al cielo se oscurece y, en lo hondo de la piedra, queda un charco liso que refleja las nubes
   vec3 dArriba = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
   float dPlano = smoothstep(0.55, 0.96, dot(normal, dArriba));
-  float dCharco = smoothstep(0.52, 0.72, dRuido(vec3(vMundo.xz * 0.55, 3.7)) + (0.5 - dH) * 0.5);
+  // (de lejos no se ven charcos: en los cerros parecían manchas)
+  float dCharco = smoothstep(0.52, 0.72, dRuido(vec3(vMundo.xz * 0.55, 3.7)) + (0.5 - dH) * 0.5) * (1.0 - smoothstep(26.0, 55.0, length(vViewPosition)));
   gMoja = uMojado * dPlano * (0.3 + 0.7 * dCharco);
   diffuseColor.rgb *= 1.0 - uMojado * (0.14 + 0.26 * dPlano);
   normal = normalize(mix(normal, dArriba, 0.75 * dCharco * gMoja));
@@ -578,6 +602,8 @@ if (uMojado > 0.0) {
 #endif
 // el agua acostada (la superficie de un pozo, una fuente o un estanque): ondas que se mueven y le cambian la normal
 float dAguaN = dAgua * step(0.85, dot(normal, normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0))));
+// de arriba se ve lo hondo, verde azulado; el cielo se refleja después (DETALLE_AGUA)
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.2, 0.22, 0.16), dAguaN);
 #ifndef DETALLE_BAJO
 if (dAguaN > 0.0) {
   vec2 dOnda = ondasAgua(vMundo.xz, uTiempo);
@@ -624,11 +650,16 @@ if (gMoja > 0.0) {
 if (dAguaN > 0.0) {
   vec3 dV = normalize(vViewPosition);
   vec3 dL = directionalLights[0].direction;
-  float dEsp = pow(max(dot(normal, normalize(dL + dV)), 0.0), 90.0);
-  float dFres = pow(1.0 - max(dot(normal, dV), 0.0), 4.0);
+  float dEsp = pow(max(dot(normal, normalize(dL + dV)), 0.0), 260.0);
+  // el reflejo, con las ondas a la mitad: enteras, a lo lejos, el agua parecía un piso de cuadros
+  float dFres = pow(1.0 - max(dot(normalize(normal + mat3(viewMatrix) * vec3(0.0, 1.0, 0.0)), dV), 0.0), 3.0);
   vec3 dSol = directionalLights[0].color;
-  outgoingLight = mix(outgoingLight, outgoingLight * 0.55 + vec3(0.62, 0.74, 0.86) * dSol * 0.45, clamp(dFres * 0.85 + 0.12, 0.0, 1.0) * dAguaN);
-  outgoingLight += dSol * dEsp * 1.25 * dAguaN;
+  // de día refleja el cielo claro; de noche, con la luna sola, el agua queda honda y oscura
+  float dDeDia = clamp(dClaro(dSol) * 0.36, 0.1, 1.0);
+  outgoingLight = mix(outgoingLight, mix(dClaro(outgoingLight) * vec3(0.3, 0.42, 0.56), outgoingLight, dDeDia), dAguaN);
+  outgoingLight = mix(outgoingLight, vec3(0.34, 0.52, 0.56) * dClaro(dSol) * 0.42 * dDeDia, clamp(dFres * 0.8 + 0.06, 0.0, 0.72) * dAguaN);
+  // el destello: el del sol deslumbra, el de la luna apenas platea
+  outgoingLight += dSol * dClaro(dSol) * dEsp * 0.45 * dDeDia * dAguaN;
 }
 #endif
 #include <opaque_fragment>

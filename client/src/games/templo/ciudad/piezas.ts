@@ -104,7 +104,7 @@ export type NombreVasija = keyof typeof VASIJAS;
 /** Una vasija de barro torneada, con su boca oscura, sus asas y, a veces, unas franjas pintadas en la panza. */
 export function vasija(m: GeoBuilder, cual: NombreVasija, t: Tf, o: { color?: Color; suerte?: number; franja?: Color | null; fina?: boolean } = {}) {
   const suerte = o.suerte ?? suerteEn(t);
-  const v: Vasija = VASIJAS[cual], n = lados(o.fina ? 18 : 10), color = o.color ?? "#bd6d41";
+  const v: Vasija = VASIJAS[cual], n = lados(o.fina ? 18 : 10), color = o.color ?? "#b27350";
   // con franja clara, con franja oscura o sin ella
   const franja = o.franja === undefined ? [null, "#e9d2a4", null, "#7d3f26"][Math.floor(suerte * 3.999)] : o.franja;
   poner(m, { ry: suerte * 6.28, ...t }, (b) => {
@@ -126,8 +126,8 @@ export function vasija(m: GeoBuilder, cual: NombreVasija, t: Tf, o: { color?: Co
 }
 
 /** Una maceta de barro con su tierra y lo sembrado (flores, hierbas o una mata verde). */
-export function maceta(m: GeoBuilder, t: Tf, o: { planta?: "flores" | "hierbas" | "arbusto" | null; color?: Color; alto?: number; fina?: boolean } = {}) {
-  const suerte = suerteEn(t), color = o.color ?? "#bd6f45", planta = o.planta === undefined ? "flores" : o.planta, alto = o.alto ?? 0.44, n = lados(o.fina ? 18 : 10);
+export function maceta(m: GeoBuilder, t: Tf, o: { planta?: "flores" | "lirios" | "hierbas" | "arbusto" | null; color?: Color; alto?: number; fina?: boolean } = {}) {
+  const suerte = suerteEn(t), color = o.color ?? "#b27552", planta = o.planta === undefined ? (suerte < 0.6 ? "flores" : "lirios") : o.planta, alto = o.alto ?? 0.44, n = lados(o.fina ? 18 : 10);
   poner(m, { ry: suerte * 6.28, ...t }, (b) => {
     const p: Punto[] = o.fina
       ? [[0, 0], [0.105, 0], [0.118, 0.012], [0.155, 0.2], [0.158, 0.206], [0.178, 0.212], [0.184, 0.228], [0.182, 0.262], [0.172, 0.27], [0.156, 0.262], [0.15, 0.236]]
@@ -350,6 +350,52 @@ export function ventanaDeCasa(m: GeoBuilder, v: GeoBuilder | null, t: Tf, w: num
   v.add(new THREE.PlaneGeometry(w - 0.07, h - 0.07), "#ffcf7a", { x: p.x, y: p.y, z: p.z, ry: t.ry ?? 0 });
 }
 
+/**
+ * Una columna de `alto` (con su basa y su capitel), de pie en el 0: la basa torneada, el fuste de radio `r` que se adelgaza hacia
+ * arriba y el capitel abierto como un lirio (1 Reyes 7:19), con sus hojas y su tablero.
+ */
+export function columna(m: GeoBuilder, t: Tf, r: number, alto: number, color: Color, adorno: Color, o: { capa?: Capa; delAdorno?: Capa } = {}) {
+  const capa = o.capa ?? "sillar", otra = o.delAdorno ?? "metal";
+  poner(m, t, (b) => {
+    const n = lados(14), y1 = alto - r * 2.15;
+    b.con(otra).box(r * 2.9, r * 0.42, r * 2.9, adorno, { y: r * 0.21 });
+    b.lathe([[r * 1.34, r * 0.42], [r * 1.46, r * 0.62], [r * 1.34, r * 0.82], [r * 1.1, r * 0.9], [r * 1.18, r * 1.04], [r, r * 1.2]], adorno, {}, n);
+    b.con(capa).lathe([[r, r * 1.16], [r * 0.985, alto * 0.42], [r * 0.93, alto * 0.72], [r * 0.85, y1]], color, {}, n);
+    b.con(otra).lathe([[r * 0.85, y1 - r * 0.1], [r * 1.0, y1], [r * 0.86, y1 + r * 0.12], [r * 0.92, y1 + r * 0.55], [r * 1.12, y1 + r], [r * 1.5, y1 + r * 1.42], [r * 1.6, y1 + r * 1.56], [r * 1.42, y1 + r * 1.66]], adorno, {}, n);
+    // las hojas del lirio, pegadas a la copa
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      b.sphere(1, tono(adorno, 1.14), { x: Math.cos(a) * r * 1.13, y: y1 + r * 0.78, z: Math.sin(a) * r * 1.13, ry: -a, rz: -0.42, sx: r * 0.1, sy: r * 0.66, sz: r * 0.3 }, 5, 4);
+    }
+    b.box(r * 3, r * 0.5, r * 3, adorno, { y: alto - r * 0.25 });
+  }, { cantos: 0.014, clave: `columna:${r}:${alto}:${nombre(color)}:${nombre(adorno)}:${capa}:${otra}` });
+}
+
+/**
+ * Un portón cerrado de dos hojas (`ancho` × `alto`, de pie en el 0 y mirando a +z): los tableros de cedro labrados con palmeras y
+ * flores, como los del templo (1 Reyes 6:32), las fajas de bronce con sus clavos y un anillo en cada hoja.
+ */
+export function porton(m: GeoBuilder, t: Tf, ancho: number, alto: number, o: { color?: Color; herraje?: Color; filas?: number } = {}) {
+  const color = o.color ?? "#94603a", herraje = o.herraje ?? "#a5763c", filas = o.filas ?? 2;
+  poner(m, t, (b) => {
+    const w = ancho / 2 - 0.012, tramo = alto / filas;
+    b.con("liso").box(ancho, alto, 0.02, "#2b1d13", { y: alto / 2, z: -0.04 });
+    for (const s of [-1, 1]) {
+      const x = (s * ancho) / 4;
+      b.con("cedro").box(w, alto - 0.02, 0.07, color, { x, y: alto / 2 });
+      for (const q of [-1, 1]) b.box(0.1, alto - 0.02, 0.03, tono(color, 1.1), { x: x + q * (w / 2 - 0.05), y: alto / 2, z: 0.046 });
+      for (let f = 0; f < filas; f++) b.con("friso").box(w - 0.24, tramo - 0.34, 0.03, tono(color, 1.2), { x, y: tramo * (f + 0.5), z: 0.042 });
+      b.con("metal");
+      for (let f = 0; f <= filas; f++) {
+        const y = f === 0 ? 0.1 : f === filas ? alto - 0.1 : tramo * f;
+        b.box(w - 0.02, 0.1, 0.024, herraje, { x, y, z: 0.068 });
+        for (let k = 0; k < 4; k++) b.add(bolita(), tono(herraje, 1.25), { x: x - w / 2 + (k + 0.5) * (w / 4), y, z: 0.08, sx: 0.026, sy: 0.026, sz: 0.018 });
+      }
+      b.torus(0.075, 0.015, herraje, { x: s * 0.17, y: tramo * 0.86, z: 0.085 }, 5, 12);
+    }
+  }, { cantos: 0.012, clave: `porton:${ancho}:${alto}:${nombre(color)}:${nombre(herraje)}:${filas}` });
+}
+
 /** Una piedra labrada de filos redondos (un banco, un escalón, una jamba, un dintel). */
 export function bloque(m: GeoBuilder, w: number, h: number, d: number, color: Color, t: Tf, redondo = 0.03, capa: Capa = "sillar") {
   poner(m, t, (b) => void b.con(capa).box(w, h, d, color), { cantos: redondo });
@@ -360,7 +406,7 @@ const VETAS = [new THREE.Color("#cda468"), new THREE.Color("#c99c80"), new THREE
 /** El color de una piedra entre sus vecinas: más clara o más oscura y tirando a su veta (`a` y `b`, dos números al azar de 0 a 1). */
 export function piedraSuelta(color: Color, a: number, b: number, cuanto = 1): THREE.Color {
   const c = tono(color, 1 + (a - 0.5) * 0.24 * cuanto);
-  return c.lerp(VETAS[Math.floor(b * 2.999)], ((b * 7.31) % 1) * 0.3 * cuanto);
+  return c.lerp(VETAS[Math.floor(b * 2.999) % VETAS.length], ((b * 7.31) % 1) * 0.3 * cuanto);
 }
 
 /**
@@ -391,9 +437,38 @@ export function brocal(m: GeoBuilder, t: Tf, r: number, alto: number, n: number,
     for (let q = 0; q < hiladas; q++)
       for (let k = 0; k < n; k++) {
         const a = ((k + (q % 2) * 0.5) / n) * Math.PI * 2, s = (o.desparejo ?? 0) * (az() - 0.5);
-        b.con(o.capa ?? "sillar").box(largo * (1 + s * 0.3), (h - 0.006) * (1 + s), grueso * (1 + s * 0.6), piedraSuelta(tono(color, 0.97), az(), suerteDe(k, q, 0.7)), { x: Math.sin(a) * r, y: h * (q + 0.5), z: Math.cos(a) * r, ry: a, rz: s * 0.25 });
+        b.con(o.capa ?? "sillar").cuna(largo * (1 + s * 0.3), (h - 0.006) * (1 + s), grueso * (1 + s * 0.6), r, piedraSuelta(tono(color, 0.97), az(), suerteDe(k, q, 0.7)), { x: Math.sin(a) * r, y: h * (q + 0.5), z: Math.cos(a) * r, ry: a, rz: s * 0.25 });
       }
   }, { cantos: Math.min(0.035, (alto / hiladas) * 0.24), clave: `brocal:${r}:${alto}:${n}:${hiladas}:${nombre(color)}:${grueso}:${o.capa ?? ""}:${o.desparejo ?? 0}` });
+}
+
+/**
+ * Un lomo de tierra removida a lo largo de x: sube y baja, con sus terrones, y la orilla no va derecha (un lomo parejo parece una
+ * tabla). `alto` y `ancho` son los del medio.
+ */
+export function lomoDeTierra(m: GeoBuilder, x0: number, x1: number, y: number, z: number, ancho: number, alto: number, color: Color, suerte = 0) {
+  const n = Math.max(4, Math.round((x1 - x0) * 9)), base = new THREE.Color(color), corte = [[-1, 0, 0.74], [-0.52, 0.8, 0.95], [0, 1, 1.1], [0.52, 0.8, 0.95], [1, 0, 0.74]] as const;
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], f = suerte * 9.7;
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n, punta = Math.min(1, 0.35 + Math.min(i, n - i) * 0.5);
+    const sube = (0.86 + suerteDe(i, 3.1, f) * 0.34) * punta, corre = (suerteDe(i, 7.7, f) - 0.5) * 0.22, abre = 0.9 + suerteDe(i, 5.3, f) * 0.24;
+    for (const [q, h, k] of corte) {
+      pos.push(x, y + alto * h * sube, z + (ancho / 2) * (q * abre + corre * (1 - Math.abs(q))));
+      const t = k * (0.93 + suerteDe(i, q, f) * 0.14);
+      col.push(base.r * t, base.g * t, base.b * t);
+    }
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 4; j++) {
+      const a = i * 5 + j;
+      idx.push(a, a + 1, a + 6, a, a + 6, a + 5);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  m.raw(g, "surco");
 }
 
 // ---------------------------------------------------------------- lo del patio y la calle

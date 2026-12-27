@@ -5,12 +5,13 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder } from "../three/builder";
+import { TINTE_MIES } from "../three/follaje";
 import { pisoConTono } from "../three/structures";
 import type { Telas } from "../three/telas";
 import { adorno } from "./casas3d";
 import { dadoDe, ruido2, suave } from "./muros-casa";
 import {
-  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cesta, fuente, horno, lamparaDePared, lena, maceta, poner, puertaDeCedro, saco, vasija,
+  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cesta, fuente, horno, lamparaDePared, lena, lomoDeTierra, maceta, poner, puertaDeCedro, saco, vasija,
 } from "./piezas";
 import { AREA_RECT, CALLES_DE_AREA, PARCELAS, SUELO, type Parcela } from "./plano";
 
@@ -75,9 +76,12 @@ export function parcelaLibre(m: GeoBuilder, p: Parcela) {
   const filas = 4;
   for (let k = 0; k < filas; k++) {
     const z = atras + p.dir * (0.55 + (k * (largo - 0.8)) / (filas - 1)), clase = az.de(["hierbas", "arbusto", "trigo", "flores", "hierbas"] as const), s = az.entre(0.85, 1.15);
-    m.con("surco").box(x1 - x0 - 0.7, 0.12, 0.36, az.tono("#7a593a", 0.05), { x: cx, y: Y + 0.05, z }).con(null);
-    for (let q = 0; q < 6; q++)
-      m.follaje.mata(clase, [x0 + 0.5 + q * ((x1 - x0 - 1.0) / 5) + az.entre(-0.05, 0.05), Y + 0.1, z + az.entre(-0.03, 0.03)], 0.36 * s, 0.32 * s, { n: 2, ...(clase === "trigo" ? { tinte: "#9ec07a" } : {}) });
+    lomoDeTierra(m, x0 + 0.35, x1 - 0.35, Y, z, 0.42, 0.11, az.tono("#74563a", 0.05), k + p.x);
+    for (let q = 0; q < 6; q++) {
+      const x = x0 + 0.5 + q * ((x1 - x0 - 1.0) / 5) + az.entre(-0.05, 0.05), zq = z + az.entre(-0.03, 0.03);
+      if (clase === "trigo") for (const c of [-0.06, 0.07]) m.follaje.parada("mies", [x, Y + 0.08, zq + c], 0.46, 0.4 * s, { giro: (az() - 0.5) * 0.5, tinte: TINTE_MIES.trigo[2] });
+      else m.follaje.mata(clase, [x, Y + 0.1, zq], 0.36 * s, 0.32 * s, { n: 2 });
+    }
   }
   if (az.si(0.4)) cesta(m, { x: x1 - 0.55, y: Y + 0.02, z: frente }, az.de(["aceitunas", "granadas", "nada"] as const));
 }
@@ -181,10 +185,10 @@ export function cuboDePozo(b: GeoBuilder, t: { x?: number; y?: number; z?: numbe
 /** Un pozo de piedra: abajo las piedras del campo, encima el borde de losas labradas, y el agua. */
 export function pozoDePiedra(m: GeoBuilder, t: { x: number; y: number; z: number }, r: number, alto: number) {
   const abajo = alto * 0.58;
-  m.con("campo").cyl(r - 0.02, r - 0.02, alto, "#9c8a68", { x: t.x, y: t.y + alto / 2, z: t.z }, 16, true).con(null);
-  brocal(m, t, r, abajo, Math.round(r * 13), 1, CAMPO, { grueso: 0.2, capa: "campo", desparejo: 0.5 });
-  brocal(m, { ...t, y: t.y + abajo - 0.01 }, r + 0.02, alto - abajo, Math.round(r * 10), 1, LABRADA, { grueso: 0.28, desparejo: 0.14 });
-  m.con("liso").add(new THREE.CircleGeometry(r - 0.08, 18), C.agua, { x: t.x, y: t.y + alto * 0.72, z: t.z, rx: -Math.PI / 2 }).con(null);
+  m.con("campo").cyl(r - 0.02, r - 0.02, alto * 0.8, "#9c8a68", { x: t.x, y: t.y + alto * 0.4, z: t.z }, 16, true).con(null);
+  brocal(m, t, r, abajo, Math.max(10, Math.round(r * 13)), 1, CAMPO, { grueso: 0.2, capa: "campo", desparejo: 0.5 });
+  brocal(m, { ...t, y: t.y + abajo - 0.01 }, r + 0.02, alto - abajo, Math.max(9, Math.round(r * 10)), 1, LABRADA, { grueso: 0.28, desparejo: 0.14 });
+  m.con("liso").add(new THREE.CircleGeometry(r - 0.05, 18), C.agua, { x: t.x, y: t.y + alto * 0.52, z: t.z, rx: -Math.PI / 2 }).con(null);
 }
 
 /**

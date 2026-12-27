@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { LARGO_HUESOS, N_HUESOS } from "./esqueleto";
+import { parejaDeNormales } from "./hueco";
 import { conFuegos } from "./luces";
 
 export type NombreGente =
@@ -361,27 +362,19 @@ function ojosDe(m: Modelo) {
   return { value: [0, 1].map((i) => new THREE.Vector4(...((m.ojos[i] ?? [0, 0, 1, 0]) as [number, number, number, number]))) };
 }
 
-/** El material de una persona. `clase` es «figura» (la mueve por sus uniformes) o «grupo» (muchas a la vez, desde una textura). */
-export function materialGente(m: Modelo, clase: "figura" | "grupo", unif: Record<string, { value: unknown }>, conRopa = false): THREE.MeshLambertMaterial {
-  const mat = new THREE.MeshLambertMaterial({ map: m.mapa });
-  mat.defines = { ...(mat.defines ?? {}), ...(clase === "grupo" ? { GRUPO: "" } : {}), ...(m.medias.manto ? { CON_MANTO: "" } : {}), ...(conRopa ? { ROPA: "" } : {}) };
-  const piel = m.medias.piel ?? [0.5, 0.25, 0.16];
-  const propios = {
-    uMascara: { value: m.mascara }, uOjos: ojosDe(m), uOjosPiel: { value: new THREE.Vector3(piel[0], piel[1], piel[2]) }, uDorado: { value: CON_ORO.has(m.nombre) ? 1 : 0 },
-  };
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, propios, unif);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${VERTICE_PARS}`)
-      .replace(
-        "#include <beginnormal_vertex>",
-        `juntarHuesos();
+/** La persona en su postura: los huesos mueven la malla y la tela corre con el andar (igual en su dibujo y en sus normales). */
+function enSuPostura(vertice: string): string {
+  return vertice
+    .replace("#include <common>", `#include <common>\n${VERTICE_PARS}`)
+    .replace(
+      "#include <beginnormal_vertex>",
+      `juntarHuesos();
 vReposoN = normal;
 vec3 objectNormal = vec3(dot(gFila0.xyz, normal), dot(gFila1.xyz, normal), dot(gFila2.xyz, normal));`,
       )
-      .replace(
-        "#include <begin_vertex>",
-        `vec3 reposo = position * ${MEDIDA};
+    .replace(
+      "#include <begin_vertex>",
+      `vec3 reposo = position * ${MEDIDA};
 vReposo = reposo;
 #ifdef GRUPO
 vec4 tela = dato(${COL.tela});
@@ -392,14 +385,39 @@ vec4 tela = uTela;
 #endif
 vec4 r4 = vec4(telaMueve(reposo, tela, dot(peso, step(vec4(10.5), hueso) * step(hueso, vec4(14.5)))), 1.0);
 vec3 transformed = vec3(dot(gFila0, r4), dot(gFila1, r4), dot(gFila2, r4));`,
-      );
+    );
+}
+
+/** El material de una persona. `clase` es «figura» (la mueve por sus uniformes) o «grupo» (muchas a la vez, desde una textura). */
+export function materialGente(m: Modelo, clase: "figura" | "grupo", unif: Record<string, { value: unknown }>, conRopa = false): THREE.MeshLambertMaterial {
+  const mat = new THREE.MeshLambertMaterial({ map: m.mapa });
+  mat.defines = { ...(mat.defines ?? {}), ...(clase === "grupo" ? { GRUPO: "" } : {}), ...(m.medias.manto ? { CON_MANTO: "" } : {}), ...(conRopa ? { ROPA: "" } : {}) };
+  const piel = m.medias.piel ?? [0.5, 0.25, 0.16];
+  const propios = {
+    uMascara: { value: m.mascara }, uOjos: ojosDe(m), uOjosPiel: { value: new THREE.Vector3(piel[0], piel[1], piel[2]) }, uDorado: { value: CON_ORO.has(m.nombre) ? 1 : 0 },
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, propios, unif);
+    shader.vertexShader = enSuPostura(shader.vertexShader);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\nuniform vec3 uOjosPiel;\nuniform float uDorado;\n${FRAGMENTO_PARS}`)
       .replace("#include <map_fragment>", COLOR)
       .replace("#include <opaque_fragment>", `${DESTELLO}\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `gente-${clase}`;
-  return conFuegos(mat, "gente", 0.8);
+  const listo = conFuegos(mat, "gente", 0.8);
+  // en la oclusión de los rincones (motor/vista.ts) entra en su misma postura: si no, se le pintaría encima lo de atrás
+  const normales = new THREE.MeshNormalMaterial({ blending: THREE.NoBlending });
+  normales.allowOverride = false;
+  normales.defines = { ...mat.defines };
+  normales.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, unif);
+    shader.vertexShader = enSuPostura(shader.vertexShader);
+  };
+  normales.customProgramCacheKey = () => `gente-normales-${clase}`;
+  parejaDeNormales.set(listo, normales);
+  listo.addEventListener("dispose", () => normales.dispose());
+  return listo;
 }
 
 /** Los uniformes de una figura suelta (el aprendiz, un maestro, otro jugador). */

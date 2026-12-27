@@ -9,10 +9,10 @@ import { detalleModesto, tiempoMateriales } from "./builder";
 import { conFuegos } from "./luces";
 import { parejaDeNormales, ponerGlslHueco } from "./hueco";
 
-/** Los racimos, en el orden de la imagen (cuatro por fila, dos filas). */
-const RACIMOS = ["olivo", "higuera", "parra", "palma", "arbusto", "flores", "hierbas", "trigo"] as const;
+/** Los racimos, en el orden de la imagen (cuatro por fila, tres filas). «trigo» es un haz atado; «trigal», «mies» y «brotes», lo que crece en el surco. */
+const RACIMOS = ["olivo", "higuera", "parra", "palma", "arbusto", "flores", "hierbas", "trigo", "trigal", "mies", "brotes", "lirios"] as const;
 export type Racimo = (typeof RACIMOS)[number];
-const COLUMNAS = 4, FILAS = 2;
+const COLUMNAS = 4, FILAS = 3;
 /** Nunca se pisa un archivo publicado: si cambia la pintura, va en una carpeta nueva (docs/arte-de-los-juegos.md). */
 const ARCHIVO = "/arte-juegos/v1/jerusalen/hojas.webp";
 const ARCHIVO_CHICO = "/arte-juegos/v1/jerusalen/hojas-512.webp";
@@ -39,6 +39,13 @@ const ESQUINAS: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1]
 const SIEMPRE: Record<Racimo, [string, string]> = {
   olivo: ["#7b8a5c", "#3a4327"], higuera: ["#5f7f3a", "#2b3d1b"], parra: ["#5f7f3a", "#2f401c"], palma: ["#4f7a37", "#3b4a22"],
   arbusto: ["#5f7f3a", "#2f4220"], flores: ["#4f7a37", "#2f4220"], hierbas: ["#5f8f3f", "#33481f"], trigo: ["#e0bd4e", "#7a6428"],
+  trigal: ["#d9b45a", "#7a6428"], mies: ["#8fae55", "#4c5f2a"], brotes: ["#7fae48", "#3f5a24"], lirios: ["#5f8f3f", "#33481f"],
+};
+
+/** El tono del trigo y de la cebada sobre su pintura, en cada etapa (la hierba, la caña, la espiga y el grano lleno): la cebada es más pálida. */
+export const TINTE_MIES = {
+  trigo: ["#cdd6bd", "#c6d1b4", "#d3d6bf", "#ffffff"].map((c) => new THREE.Color(c)),
+  cebada: ["#d6ddb6", "#d2d9ab", "#e2e2b8", "#fff4dc"].map((c) => new THREE.Color(c)),
 };
 
 export class Follaje {
@@ -78,8 +85,8 @@ export class Follaje {
     this.idx.push(a, a + 1, a + 2, a, a + 2, a + 3);
   }
 
-  /** Una tarjeta de `ancho` × `alto` con su centro en `c`, girada con `q`. `centro` es el medio de la copa (para la luz). */
-  tarjeta(racimo: Racimo, c: V3, ancho: number, alto: number, q: THREE.Quaternion, centro: V3, tinte: THREE.Color, k = 1) {
+  /** Una tarjeta de `ancho` × `alto` con su centro en `c`, girada con `q`. `centro` es el medio de la copa (para la luz); `k`, su tono (y el de abajo); `trozo`, qué parte del racimo se ve, de lado a lado. */
+  tarjeta(racimo: Racimo, c: V3, ancho: number, alto: number, q: THREE.Quaternion, centro: V3, tinte: THREE.Color, k = 1, kPie = k, trozo: readonly [number, number] = [0, 1]) {
     const celda = RACIMOS.indexOf(racimo);
     this.cuadro();
     for (const [u, v] of ESQUINAS) {
@@ -88,7 +95,7 @@ export class Follaje {
       vA.y += c[1];
       vA.z += c[2];
       vN.set(vA.x - centro[0], (vA.y - centro[1]) * 0.9 + 0.12, vA.z - centro[2]).normalize();
-      this.punto(vA, vN, celda, u, v, tinte, k);
+      this.punto(vA, vN, celda, trozo[0] + (trozo[1] - trozo[0]) * u, v, tinte, v > 0.5 ? k : kPie);
     }
   }
 
@@ -137,6 +144,23 @@ export class Follaje {
     qB.setFromAxisAngle(Z, az() * Math.PI * 2);
     qA.multiply(qB);
     this.tarjeta(racimo, [pie[0], pie[1] + alto * 0.66, pie[2]], ancho * 0.92, ancho * 0.92, qA, centro, tinte, 1.02);
+  }
+
+  /**
+   * Lo que crece parado en su hilera (el trigal, los brotes): una tarjeta que sale del suelo en `pie`, a lo largo de x (o girada
+   * `giro`), un poco recostada hacia atrás para que de arriba se vean las espigas, y más oscura al pie, donde las matas se tapan.
+   * Cada una muestra otra parte del racimo y se ladea un poco: así no parecen un cerco.
+   */
+  parada(racimo: Racimo, pie: V3, ancho: number, alto: number, o: { tinte?: THREE.ColorRepresentation; giro?: number; recuesta?: number; claro?: number } = {}) {
+    const inclina = o.recuesta ?? 0.16, k = o.claro ?? 1, az = azarDe(pie[0], pie[1], pie[2]), desde = az() * 0.24, trozo: [number, number] = [desde, desde + 0.76];
+    if (az() < 0.5) trozo.reverse();
+    qA.setFromAxisAngle(vA.set(0, 1, 0), o.giro ?? 0);
+    qB.setFromAxisAngle(vA.set(1, 0, 0), -inclina);
+    qA.multiply(qB);
+    qB.setFromAxisAngle(Z, (az() - 0.5) * 0.2);
+    qA.multiply(qB);
+    const c = vD.set(0, alto / 2, 0).applyQuaternion(qA);
+    this.tarjeta(racimo, [pie[0] + c.x, pie[1] + c.y, pie[2] + c.z], ancho, alto, qA, [pie[0], pie[1] - alto, pie[2]], new THREE.Color(o.tinte ?? "#ffffff"), k, k * 0.55, trozo);
   }
 
   /** Una manta de hojas sobre un emparrado: tarjetas casi acostadas en un rectángulo, y algunas que cuelgan de la orilla. */
@@ -284,7 +308,7 @@ function dibujoProvisorio(): THREE.CanvasTexture {
       k.translate(x0 + n / 2 + Math.cos(a) * d, y0 + n / 2 + Math.sin(a) * d);
       k.rotate(a);
       const l = 40 + az() * 25;
-      k.fillStyle = r === "olivo" ? `hsl(80 20% ${l}%)` : r === "trigo" ? `hsl(44 60% ${l + 10}%)` : `hsl(95 38% ${l - 10}%)`;
+      k.fillStyle = r === "olivo" ? `hsl(80 20% ${l}%)` : r === "trigo" || r === "trigal" ? `hsl(44 60% ${l + 10}%)` : `hsl(95 38% ${l - 10}%)`;
       k.beginPath();
       k.ellipse(0, 0, r === "olivo" ? 11 : 14, r === "olivo" ? 3.4 : 8, 0, 0, Math.PI * 2);
       k.fill();
@@ -329,6 +353,13 @@ const VIENTO_HOJAS = `#include <begin_vertex>
   transformed.y += sin(uTiempo * 2.9 + hP.x * 2.7 + hP.z * 1.9) * 0.01 * hRafaga;
 }`;
 
+/** De lejos la pintura se achica y las hojas se afinan: cuánto se compensa, para que la copa no se deshaga. */
+const DE_LEJOS = `float hojaDeLejos(vec2 uv, vec2 lado) {
+  vec2 hT = uv * lado;
+  return 1.0 + 0.28 * max(0.0, 0.5 * log2(max(dot(dFdx(hT), dFdx(hT)), dot(dFdy(hT), dFdy(hT)))));
+}
+`;
+
 /** Las normales de las hojas, con sus mismos recortes y su viento (para la oclusión de los rincones, motor/vista.ts). */
 function normalesDeHojas(): THREE.Material {
   const n = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending });
@@ -341,8 +372,8 @@ function normalesDeHojas(): THREE.Material {
       .replace("void main() {", "uniform float uTiempo;\nvarying vec2 vHoja;\nvoid main() {\n  vHoja = uv;")
       .replace("#include <begin_vertex>", VIENTO_HOJAS);
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "uniform sampler2D uHojas;\nvarying vec2 vHoja;\nvoid main() {")
-      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (texture2D(uHojas, vHoja).a < 0.45 || alphaHueco() < 0.5) discard;");
+      .replace("void main() {", `uniform sampler2D uHojas;\nvarying vec2 vHoja;\n${DE_LEJOS}void main() {`)
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (texture2D(uHojas, vHoja).a * hojaDeLejos(vHoja, vec2(textureSize(uHojas, 0))) < 0.45 || alphaHueco() < 0.5) discard;");
   };
   n.customProgramCacheKey = () => "normales-hojas";
   return n;
@@ -360,17 +391,8 @@ export function matHojas(): THREE.MeshLambertMaterial {
     ponerGlslHueco(shader);
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nuniform float uTiempo;").replace("#include <begin_vertex>", VIENTO_HOJAS);
     shader.fragmentShader = shader.fragmentShader
-      // de lejos la pintura se achica y las hojas se afinan: se compensa para que la copa no se deshaga
-      .replace(
-        "#include <alphatest_fragment>",
-        `{
-  vec2 hT = vMapUv * vec2(textureSize(map, 0));
-  float hLod = max(0.0, 0.5 * log2(max(dot(dFdx(hT), dFdx(hT)), dot(dFdy(hT), dFdy(hT)))));
-  diffuseColor.a *= 1.0 + hLod * 0.28;
-  if (alphaHueco() < 0.5) discard;
-}
-#include <alphatest_fragment>`,
-      )
+      .replace("void main() {", `${DE_LEJOS}void main() {`)
+      .replace("#include <alphatest_fragment>", "diffuseColor.a *= hojaDeLejos(vMapUv, vec2(textureSize(map, 0)));\nif (alphaHueco() < 0.5) discard;\n#include <alphatest_fragment>")
       // las dos caras de la hoja reciben la misma luz
       .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""))
       .replace(

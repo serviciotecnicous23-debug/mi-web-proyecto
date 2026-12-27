@@ -106,7 +106,11 @@ export const CORREO_REY: V2 = [71.2, -4.2];
 // el patio de los juegos (shared/juegos-grupo.ts): en la franja del norte, entre el barrio de la puerta de las Ovejas y el muro
 export { PATIO, PATIO_MESA, PATIO_PUERTA };
 
-/** Lo que choca del patio: sus muros bajos (con la puerta abierta), la grada, la mesa de los juegos y el montón de la cantera. */
+/** Las jardineras redondas de donde salen las astas de las banderas, en las esquinas de adentro del patio, y su radio. */
+export const JARDINERAS_PATIO: V2[] = [[PATIO[0] + 0.95, PATIO[1] + 0.95], [PATIO[2] - 0.95, PATIO[1] + 0.95], [PATIO[0] + 0.95, PATIO[3] - 0.95], [PATIO[2] - 0.95, PATIO[3] - 0.95]];
+export const JARDINERA_R = 0.44;
+
+/** Lo que choca del patio: sus muros bajos (con la puerta abierta), las jardineras, la grada, la mesa de los juegos y el montón de la cantera. */
 export function obstaculosPatio(): Rect[] {
   const [x0, z0, x1, z1] = PATIO;
   const g = 0.225;
@@ -120,6 +124,7 @@ export function obstaculosPatio(): Rect[] {
     // los pilares de la portada
     [p0 - 0.9, z1 - 0.45, p0, z1 + 0.45],
     [p1, z1 - 0.45, p1 + 0.9, z1 + 0.45],
+    ...JARDINERAS_PATIO.map(([x, z]) => [x - JARDINERA_R, z - JARDINERA_R, x + JARDINERA_R, z + JARDINERA_R] as Rect),
     // la grada del oriente, la mesa de los juegos y el montón de piedras de la cantera
     [66.4, -64.2, 69.6, -58.4],
     [PATIO_MESA[0] - 0.95, PATIO_MESA[1] - 2.1, PATIO_MESA[0] + 0.95, PATIO_MESA[1] - 1.2],

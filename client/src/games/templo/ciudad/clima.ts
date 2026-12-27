@@ -5,8 +5,8 @@
  */
 import * as THREE from "three";
 
-const RADIO = 34;
-const ALTO = 26;
+/** Hasta dónde y desde qué altura cae alrededor de la cámara, y el tamaño de los anillos (de cerca, más junta y más chica). */
+const EN_LA_CIUDAD = { radio: 34, alto: 26, anillo: 1 };
 
 export class Lluvia {
   readonly group = new THREE.Group();
@@ -25,12 +25,12 @@ export class Lluvia {
   private suelo: number;
   private mat: THREE.LineBasicMaterial;
 
-  constructor(coarse: boolean, suelo: number) {
+  constructor(coarse: boolean, suelo: number, private readonly o = EN_LA_CIUDAD) {
     this.n = coarse ? 700 : 1400;
     this.suelo = suelo;
     this.pos = new Float32Array(this.n * 6);
     this.vel = new Float32Array(this.n);
-    for (let i = 0; i < this.n; i++) this.colocar(i, 0, 0, Math.random() * ALTO);
+    for (let i = 0; i < this.n; i++) this.colocar(i, 0, 0, Math.random() * o.alto);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3));
     this.mat = new THREE.LineBasicMaterial({ color: "#dfe9f7", transparent: true, opacity: 0, depthWrite: false });
@@ -43,8 +43,8 @@ export class Lluvia {
     ga.setAttribute("position", new THREE.BufferAttribute(new Float32Array(k * 3).fill(suelo - 50), 3));
     ga.setAttribute("aEdad", new THREE.BufferAttribute(this.edad, 1));
     this.anillos = new THREE.Points(ga, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { uFuerza: { value: 0 }, uAlto: { value: 800 } },
-      vertexShader: "attribute float aEdad; uniform float uAlto; varying float vEdad; void main() { vEdad = aEdad; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = (0.05 + 0.2 * aEdad) * projectionMatrix[1][1] * uAlto * 0.5 / max(0.5, -p.z); }",
+      transparent: true, depthWrite: false, uniforms: { uFuerza: { value: 0 }, uAlto: { value: 800 }, uAnillo: { value: o.anillo } },
+      vertexShader: "attribute float aEdad; uniform float uAlto; uniform float uAnillo; varying float vEdad; void main() { vEdad = aEdad; vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_PointSize = (0.05 + 0.2 * aEdad) * uAnillo * projectionMatrix[1][1] * uAlto * 0.5 / max(0.5, -p.z); }",
       fragmentShader: "uniform float uFuerza; varying float vEdad; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; q.y *= 1.35; float d = length(q); float a = smoothstep(0.62, 0.8, d) * smoothstep(1.0, 0.85, d) + smoothstep(0.3, 0.0, d) * step(vEdad, 0.25); gl_FragColor = vec4(0.9, 0.95, 1.0, a * (1.0 - vEdad) * 0.6 * uFuerza); }",
     }));
     this.anillos.frustumCulled = false;
@@ -53,10 +53,10 @@ export class Lluvia {
   }
 
   /** Una gota nueva arriba, cerca de (cx, cz). */
-  private colocar(i: number, cx: number, cz: number, alto = ALTO) {
-    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * RADIO;
+  private colocar(i: number, cx: number, cz: number, alto = this.o.alto) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * this.o.radio;
     const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = this.suelo + alto;
-    const largo = 0.45 + Math.random() * 0.35;
+    const largo = (0.45 + Math.random() * 0.35) * (0.4 + 0.6 * this.o.anillo);
     const o = i * 6;
     this.pos[o] = x;
     this.pos[o + 1] = y;
@@ -94,7 +94,7 @@ export class Lluvia {
       this.pos[o] += d * 0.04;
       this.pos[o + 3] += d * 0.04;
       // al llegar al suelo (o si la cámara se alejó), vuelve a caer desde arriba cerca de la cámara
-      if (this.pos[o + 4] < this.suelo || Math.abs(this.pos[o] - cx) > RADIO + 6 || Math.abs(this.pos[o + 2] - cz) > RADIO + 6) this.colocar(i, cx, cz, ALTO * (0.4 + Math.random() * 0.6));
+      if (this.pos[o + 4] < this.suelo || Math.abs(this.pos[o] - cx) > this.o.radio + 6 || Math.abs(this.pos[o + 2] - cz) > this.o.radio + 6) this.colocar(i, cx, cz, this.o.alto * (0.4 + Math.random() * 0.6));
     }
     (this.gotas.geometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
   }
@@ -106,7 +106,7 @@ export class Lluvia {
       this.edad[i] += dt * 2.6;
       if (this.edad[i] < 1) continue;
       this.edad[i] = Math.random() * 0.2;
-      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 13;
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 13 * this.o.anillo;
       p.setXYZ(i, cx + Math.cos(a) * r, this.suelo + 0.05, cz + Math.sin(a) * r);
     }
     p.needsUpdate = true;

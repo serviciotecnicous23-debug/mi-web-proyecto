@@ -80,7 +80,7 @@ const GRADO = {
     tDiffuse: { value: null as THREE.Texture | null },
     uSat: { value: 1.08 },
     uContraste: { value: 1.05 },
-    uCalido: { value: new THREE.Vector3(1.045, 1.0, 0.935) },
+    uCalido: { value: new THREE.Vector3(1.035, 1.0, 0.955) },
     uFrio: { value: new THREE.Vector3(0.95, 0.985, 1.05) },
     uVineta: { value: 0.25 },
   },

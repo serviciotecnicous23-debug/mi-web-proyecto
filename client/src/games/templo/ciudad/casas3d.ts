@@ -15,14 +15,15 @@
  */
 import * as THREE from "three";
 import { C, GeoBuilder, matrixOf, matteMat, type Tf } from "../three/builder";
-import { Follaje } from "../three/follaje";
+import { Follaje, TINTE_MIES } from "../three/follaje";
+import { suerteDe } from "../three/pinturas";
 import { palmTree, pisoConTono } from "../three/structures";
 import { Telas } from "../three/telas";
 import { CASA_MEDIDA } from "./plano";
 import { ADOBES, PIEDRAS, TERRADOS } from "./casa-lejos";
 import { Lienzo, dadoDe, azarDe, carasDeCaja, enCara, manchasDeCaja, normalEn, revoque, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import {
-  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cargar, cesta, escaleraDeMano, fuente, horno, lamparaDePared, lena, llama, maceta, oveja,
+  albardilla, almohadon, arbol, bancoDePiedra, bloque, bolitas, brocal, candil, cargar, cesta, escaleraDeMano, fuente, horno, lamparaDePared, lena, llama, lomoDeTierra, maceta, oveja,
   poner, puertaDeCedro, racimoDeUvas, saco, tapete, tapeteEnPretil, vasija, ventanaDeCasa, type Color,
 } from "./piezas";
 
@@ -1022,6 +1023,9 @@ export function ovejasDeCasa(m: GeoBuilder, n: number) {
   LUGARES_OVEJA.slice(0, Math.max(0, Math.min(3, n))).forEach(([x, z, ry], k) => oveja(m, { x, z, ry }, { pasta: k !== 1, color: k === 2 ? "#e2d5bd" : "#f3ebdb" }));
 }
 
+/** La yerba seca de lo que todavía no se aró. */
+const SECA = new THREE.Color("#d8c98c");
+
 /**
  * El huertito de la casa (shared/huerto.ts), en sus coordenadas (la puerta mira a +z): un cantero con borde de piedras a
  * la orilla de la calle, del lado contrario a las ovejas, con un surco por cada surco del huerto (hasta 4) y lo sembrado
@@ -1040,8 +1044,8 @@ export function huertitoDeCasa(m: GeoBuilder, surcos: { s: "trigo" | "cebada" | 
   surcos.slice(0, 4).forEach((q, i) => {
     const z = z0 + 0.04 + paso * (i + 0.5), arado = q.s !== null || q.e === -1;
     // el lomo de tierra: alto y oscuro si se aró; bajo y seco, con sus yerbas, si todavía no
-    m.con("surco").add(new THREE.CylinderGeometry(1, 1, x1 - x0 - 0.1, 6, 1, true, 0, Math.PI), arado ? "#5e432b" : "#8f7350", { x: cx, y: 0.07, z, rz: Math.PI / 2, sx: arado ? 0.055 : 0.03, sz: paso * 0.38 }).con(null);
-    if (!arado) for (const k of [0.2, 0.7]) m.follaje.mata("hierbas", [x0 + (x1 - x0) * ((k + i * 0.17) % 0.9), 0.085, z], 0.13, 0.1, { n: 2, tinte: Follaje.tinte("hierbas", "#9aa05c") });
+    lomoDeTierra(m, x0 + 0.04, x1 - 0.04, 0.066, z, paso * 0.92, arado ? 0.062 : 0.03, arado ? "#64482f" : "#866c4d", i + 0.3);
+    if (!arado) for (const k of [0.16, 0.5, 0.8]) m.follaje.parada("brotes", [x0 + 0.05 + (x1 - x0 - 0.1) * ((k + i * 0.17) % 1), 0.07, z + (suerteDe(i, k, 1.1) - 0.5) * 0.06], 0.1, 0.075, { giro: suerteDe(i, k, 2.3) * 6.28, recuesta: 0.45, tinte: SECA });
     if (!q.s) return;
     const e = Math.max(0, Math.min(4, q.e));
     if (q.s === "olivo") {
@@ -1052,13 +1056,13 @@ export function huertitoDeCasa(m: GeoBuilder, surcos: { s: "trigo" | "cebada" | 
       if (e === 4) bolitas(m, [[cx - 0.06, 0.09 + alto, z + 0.07], [cx + 0.05, 0.1 + alto, z + 0.08], [cx, 0.06 + alto, z + 0.09]], 0.018, "#3b2a3f");
       return;
     }
-    // las matas de trigo o de cebada: verdes al brotar, doradas al madurar
-    const alto = [0.02, 0.1, 0.18, 0.27, 0.31][e];
-    for (let k = 0; k < 5; k++) {
-      const x = x0 + 0.1 + k * ((x1 - x0 - 0.2) / 4);
-      if (e === 0) bolitas(m, [[x, 0.11, z]], 0.014, "#d9c27a");
-      else if (e < 3) m.follaje.mata("hierbas", [x, 0.095, z], 0.16, alto, { n: 2, tinte: Follaje.tinte("hierbas", "#79a84c") });
-      else m.follaje.mata("trigo", [x, 0.095, z], 0.2, alto, { n: 2, tinte: e === 4 ? (q.s === "cebada" ? "#fff0cf" : "#ffffff") : "#b9d28a" });
+    // el trigo o la cebada en su hilera: verde al brotar, dorado al madurar
+    if (e === 0) {
+      for (let k = 0; k < 5; k++) bolitas(m, [[x0 + 0.1 + k * ((x1 - x0 - 0.2) / 4), 0.13, z]], 0.014, "#d9c27a");
+      return;
     }
+    const largo = (x1 - x0) / 2, alto = [0, 0.12, 0.2, 0.29, 0.34][e];
+    for (const k of [-0.5, 0.5])
+      m.follaje.parada(e < 3 ? "brotes" : e === 3 ? "mies" : "trigal", [cx + k * largo * 0.94, 0.09, z], largo * 1.02, alto, { giro: (suerteDe(i, k, 0.4) - 0.5) * 0.3, recuesta: e < 3 ? 0.4 : 0.14, tinte: TINTE_MIES[q.s][e - 1] });
   });
 }

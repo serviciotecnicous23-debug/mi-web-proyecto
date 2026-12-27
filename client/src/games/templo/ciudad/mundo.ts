@@ -7,7 +7,7 @@
  * Todos viven el mismo día y la misma hora (el reloj común) y las mismas fiestas.
  */
 import { avanzarMateriales, mojadoMateriales } from "../three/builder";
-import { luzDeLaHora, nublar } from "../three/luces";
+import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Fuego } from "../three/luces";
 import * as THREE from "three";
 import { Vista } from "../motor/vista";
 import { BlobShadows, Crowd, Figure, alistarGente, genteDe, newRig, randomVisitor, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
@@ -187,7 +187,9 @@ export class CiudadWorld {
   private camera = new THREE.PerspectiveCamera(40, 1, 0.3, 900);
   private sun = new THREE.DirectionalLight("#fff3d6", 2.6);
   private hemi = new THREE.HemisphereLight("#cfe3ff", "#b9a27a", 1.2);
-  private fireLight = new THREE.PointLight("#ff9a4a", 0, 16, 1.4);
+  /** Los braseros (de noche y, en invierno, todo el día), para la luz de los fuegos (three/luces.ts). */
+  private braseros: Fuego[] = [];
+  private maxFuegos = 12;
   /** Las antorchas de las calles (se encienden al caer la noche). */
   private antorchas!: Antorchas;
   /** Palomas que vuelan sobre el monte del templo y la plaza (de día). */
@@ -379,7 +381,7 @@ export class CiudadWorld {
     sc.far = 100;
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.normalBias = 0.035;
-    this.scene.add(this.sun, this.sun.target, this.hemi, this.fireLight);
+    this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fog = new THREE.Fog("#e9dcc0", 85, 330);
 
     // el templo dibujado aquí usa los mismos materiales que se vuelven transparentes adentro
@@ -389,7 +391,9 @@ export class CiudadWorld {
     }
     this.vis = buildCiudad();
     this.scene.add(this.vis.root, this.crowd.group, this.shadows.mesh, this.items.group, this.fx.group);
-    this.antorchas = new Antorchas(lugaresAntorchas(), coarse ? 4 : 6);
+    this.antorchas = new Antorchas(lugaresAntorchas());
+    this.maxFuegos = coarse ? 8 : 12;
+    this.braseros = this.vis.fuegos.map((f) => ({ x: f.x, y: f.y + 0.35, z: f.z, fuerza: 0, alcance: 7 }));
     this.scene.add(this.antorchas.group);
     this.palomas = new Palomas([
       // sobre el monte del templo
@@ -1518,7 +1522,9 @@ export class CiudadWorld {
     // cuando llueve se mojan las calles (y se secan un rato después); los otros lugares no
     mojadoMateriales.uMojado.value = this.lluvia.mojado;
     mojadoMateriales.uCieloMojado.value.copy(this.vis.skyUniforms.horizon.value).multiplyScalar(0.95);
+    ponerFuegos([...this.antorchas.fuegos, ...this.braseros], this.camTarget, this.maxFuegos);
     (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
+    apagarFuegos();
     mojadoMateriales.uMojado.value = 0;
     quitarHueco();
   }
@@ -2824,24 +2830,12 @@ export class CiudadWorld {
     const sol = THREE.MathUtils.clamp(Math.sin((Math.PI * (t - DAWN)) / (DUSK - DAWN)) * 1.6, 0, 1);
     this.polvo.update(dt, sol * (1 - this.lluvia.intensidad), this.camTarget.x, this.camTarget.z);
     this.lamparas.update(dt, this.noche());
-    if (this.invierno || t < DAWN + 0.02 || t > DUSK - 0.05) {
-      // braseros de la plaza, de la puerta y del palacio, solo los cercanos
-      const r = this.player.rig;
-      let near = 0;
-      for (let i = 0; i < this.vis.fuegos.length; i++) {
-        const f = this.vis.fuegos[i];
-        const d = dist(r.x, r.z, f.x, f.z);
-        if (d > 40) continue;
-        this.fx.flame(`f${i}`, f, dt, 1.8);
-        if (d < 14) near = Math.max(near, 1 - d / 14);
-      }
-      const flick = 0.85 + Math.sin(this.time * 17) * 0.06 + Math.sin(this.time * 7.3) * 0.08;
-      this.fireLight.intensity = 10 * near * flick;
-      if (near > 0) {
-        const f = this.vis.fuegos.reduce((a, b) => (dist(r.x, r.z, a.x, a.z) < dist(r.x, r.z, b.x, b.z) ? a : b));
-        this.fireLight.position.copy(f).add(new THREE.Vector3(0, 0.6, 0));
-      }
-    } else this.fireLight.intensity = 0;
+    // los braseros de la plaza, de la puerta y del palacio (las llamas, solo las cercanas); de día apenas se nota su luz
+    const oscuro = Math.max(t > 0.5 ? tarde : manana, 0), arden = this.invierno || t < DAWN + 0.02 || t > DUSK - 0.05, r = this.player.rig;
+    this.vis.fuegos.forEach((f, i) => {
+      if (arden && dist(r.x, r.z, f.x, f.z) <= 40) this.fx.flame(`f${i}`, f, dt, 1.8);
+      this.braseros[i].fuerza = arden ? (0.25 + 0.95 * oscuro) * titila(this.time, i) : 0;
+    });
   }
 
   private ambiente() {

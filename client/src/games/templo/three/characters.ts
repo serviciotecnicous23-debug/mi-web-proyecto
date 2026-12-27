@@ -717,7 +717,7 @@ export class BlobShadows {
     g.fillRect(0, 0, 64, 64);
     const tex = new THREE.CanvasTexture(c);
     const geo = new THREE.PlaneGeometry(0.75, 0.75).rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }), cap);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -20 }), cap);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
     this.mesh.count = 0;
@@ -728,7 +728,7 @@ export class BlobShadows {
   add(x: number, y: number, z: number, s = 1) {
     if (this.n >= this.mesh.instanceMatrix.count) return;
     tmpM.makeScale(s, 1, s);
-    tmpM.setPosition(x, y + 0.012, z);
+    tmpM.setPosition(x, y + 0.034, z);
     this.mesh.setMatrixAt(this.n++, tmpM);
   }
   end() {

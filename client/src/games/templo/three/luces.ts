@@ -50,14 +50,19 @@ export type Fuego = {
 
 /**
  * Pone los fuegos de este cuadro. Con `cerca` (lo que mira la cámara), los lejanos se apagan de a poco (de 20 a 30 m,
- * fuera de la vista) y, si hay más de MAX_FUEGOS, quedan los más cercanos.
+ * fuera de la vista) y, si hay más de `max`, quedan los más cercanos; el que está por quedar afuera se va apagando, para
+ * que ninguno aparezca ni desaparezca de golpe al caminar.
  */
-export function ponerFuegos(fuegos: Fuego[], cerca?: { x: number; z: number }) {
+export function ponerFuegos(fuegos: Fuego[], cerca?: { x: number; z: number }, max = MAX_FUEGOS) {
   const lejos = (f: Fuego) => (cerca ? Math.hypot(f.x - cerca.x, f.z - cerca.z) : 0);
-  const fuerza = (f: Fuego) => f.fuerza * (1 - THREE.MathUtils.smoothstep(lejos(f), 20, 30));
-  let lista = fuegos.filter((f) => fuerza(f) > 0.001);
-  if (lista.length > MAX_FUEGOS) lista = [...lista].sort((a, b) => lejos(a) - lejos(b));
-  const n = Math.min(MAX_FUEGOS, lista.length);
+  let lista = fuegos.filter((f) => f.fuerza > 0.001 && lejos(f) < 30), borde = Infinity;
+  const tope = Math.min(MAX_FUEGOS, max);
+  if (lista.length > tope) {
+    lista = lista.sort((a, b) => lejos(a) - lejos(b));
+    if (cerca) borde = lejos(lista[tope]);
+  }
+  const fuerza = (f: Fuego) => f.fuerza * (1 - THREE.MathUtils.smoothstep(lejos(f), 20, 30)) * (borde < 30 ? 1 - THREE.MathUtils.smoothstep(lejos(f), borde * 0.8, borde) : 1);
+  const n = Math.min(tope, lista.length);
   for (let i = 0; i < n; i++) {
     const f = lista[i];
     fuegosMateriales.uFuegos.value[i].set(f.x, f.y, f.z, fuerza(f));
@@ -296,10 +301,10 @@ export function luzDeLaHora(
   q.cielo.night.value = 1 - dia;
   q.niebla.color.copy(horizon.value);
   if (q.estrellas) q.estrellas.opacity = Math.max(0, 1 - dia * 1.6);
-  q.sol.color.set("#ffe0b8").lerp(cB.set("#ffb066"), tibio * dia).lerp(cB.set("#9db4ff"), 1 - dia);
+  q.sol.color.set("#ffe9d0").lerp(cB.set("#ffb066"), tibio * dia).lerp(cB.set("#9db4ff"), 1 - dia);
   q.sol.intensity = noche.luna + (2.9 - noche.luna) * dia;
-  q.ambiente.color.set("#4d5f94").lerp(cB.set("#ebe0ea"), dia);
-  q.ambiente.groundColor.set("#3a3226").lerp(cB.set("#cfa482"), dia);
+  q.ambiente.color.set("#4d5f94").lerp(cB.set("#e0e2f2"), dia);
+  q.ambiente.groundColor.set("#3a3226").lerp(cB.set("#c9a68c"), dia);
   q.ambiente.intensity = noche.cielo + (2.5 - noche.cielo) * dia;
   return { dia, hacia: dia > 0.15 ? haciaElSol : haciaLaLuna };
 }

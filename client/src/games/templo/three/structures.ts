@@ -8,6 +8,7 @@ import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
+import { vasija } from "../ciudad/piezas";
 import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
@@ -279,13 +280,9 @@ function log(b: GeoBuilder, x: number, y: number, z: number, len: number, r: num
   b.cyl(r * 0.92, r * 0.92, 0.012, "#d2a679", { x: x - (cx * len) / 2, y, z: z - (sz * len) / 2, rz: Math.PI / 2, ry }, 7);
 }
 
-export function jar(b: GeoBuilder, x: number, y: number, z: number, s = 1, color: string = "#b8673a") {
-  b.lathe(
-    [[0, 0], [0.09 * s, 0], [0.15 * s, 0.08 * s], [0.17 * s, 0.2 * s], [0.13 * s, 0.32 * s], [0.07 * s, 0.38 * s], [0.08 * s, 0.42 * s], [0, 0.42 * s]],
-    vary(color, 0.08),
-    { x, y, z },
-    10,
-  );
+export function jar(b: GeoBuilder, x: number, y: number, z: number, s = 1, color: string = "#b27350") {
+  const k = s * 0.86;
+  vasija(b, s >= 1.2 ? "tinaja" : "cantaro", { x, y, z, sx: k, sy: k, sz: k }, { color: vary(color, 0.08) });
 }
 
 // ---------------------------------------------------------------- tipos públicos

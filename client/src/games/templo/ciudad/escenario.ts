@@ -10,7 +10,7 @@
 import { MURO_DESDE_Z, MURO_TRAMOS, MURO_TRAMO_LARGO } from "@shared/muro";
 import { CALLE_SIERVOS, PERSONAJES_CIUDAD } from "@shared/personajes";
 import * as THREE from "three";
-import { C, GeoBuilder, matteMat, shinyMat } from "../three/builder";
+import { C, GeoBuilder, matrixOf, matteMat, shinyMat } from "../three/builder";
 import { sombraDeContacto, sombrasDeContacto } from "../three/luces";
 import { Telas } from "../three/telas";
 import type { Follaje } from "../three/follaje";
@@ -24,7 +24,9 @@ import {
 import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeMuro, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import { adornosDeBarrio, losasDeLaCalle, obrasDelBarrio3D, parcelaLibre, suelosDeArea } from "./barrio3d";
 import { casaDeLejos } from "./casa-lejos";
-import { armarCasa, huertitoDeCasa, ovejasDeCasa, terradoDeCasa, ventanaMat } from "./casas3d";
+import { casaVecina } from "./casa-vecina";
+import { armarCasa, huertitoDeCasa, marco, ovejasDeCasa, puertaAbierta, terradoDeCasa, ventanaMat } from "./casas3d";
+import { albardilla, bloque, candil, cesta, columna, lamparaDePared, maceta, piedraSuelta, poner, porton, puertaDeCedro, ventanaDeCasa } from "./piezas";
 import { buildPlaza } from "./plaza3d";
 
 export { construirAdornoSuelto } from "./casas3d";
@@ -83,7 +85,7 @@ const Y = SUELO;
  * La piedra dorada de los muros, de la puerta, del palacio y del monte, y la madera curada al sol. La casa de Jehová sigue
  * con la suya, más clara (three/builder.ts): es la que resplandece.
  */
-const K = { piedra: "#cdb897", piedraOsc: "#b7a180", piedraClara: "#d6c4a3", cedro: "#99704a", cedroOsc: "#7d583b" } as const;
+export const K = { piedra: "#cdb897", piedraOsc: "#b7a180", piedraClara: "#d6c4a3", cedro: "#99704a", cedroOsc: "#7d583b" } as const;
 
 // ---------------------------------------------------------------- tipos públicos
 /** `pueblo`: la casa es de una familia del pueblo (shared/pueblo.ts), no de un vecino. */
@@ -112,7 +114,7 @@ export type CiudadVisual = {
   areas: THREE.Group[];
   /** Las ventanas encendidas de las casas (se ven de noche). */
   ventanas: THREE.Group;
-  /** Las ventanas y lamparitas de la calle de los siervos (se ven de noche). */
+  /** Las ventanas y lamparitas de la calle de los siervos y de los edificios grandes (se ven de noche). */
   ventanasSiervos: THREE.Mesh | null;
   /** Enramadas de la fiesta de los tabernáculos (Nehemías 8:16). */
   enramadas: THREE.Group;
@@ -320,12 +322,15 @@ function caraDeMuralla(l: Lienzo, az: Azar, c: Cara, tono: THREE.Color, hiladas:
   if (o.mortero !== false) morteroDeCara(l, c, 0, arriba, 0.03);
 }
 
-/** Una torre de sillares por los cuatro lados (el núcleo, del color del mortero); `huecos` por cara (0 a 3). */
-function torreDeSillares(b: GeoBuilder, l: Lienzo, az: Azar, cx: number, cz: number, w: number, d: number, alto: number, tono: THREE.Color, huecos: Hueco[][] = []) {
+/**
+ * Una torre de sillares por los cuatro lados (el núcleo, del color del mortero); `huecos` por cara (0 a 3). `nueva`: con las
+ * piedras limpias y las hiladas hasta arriba del todo, aunque esté a medio levantar.
+ */
+export function torreDeSillares(b: GeoBuilder, l: Lienzo, az: Azar, cx: number, cz: number, w: number, d: number, alto: number, tono: THREE.Color, huecos: Hueco[][] = [], nueva = false) {
   const hondo = 0.03;
   b.box(w - 2 * hondo, alto, d - 2 * hondo, C.junta, { x: cx, y: Y + alto / 2, z: cz });
-  const hil = hiladasHasta(alto - 0.22);
-  carasDeCaja(cx, Y, cz, w, d).forEach((c, i) => caraDeMuralla(l, az, c, tono, hil, { huecos: huecos[i], esquinas: i, mortero: false }));
+  const hil = nueva ? hiladasHasta(alto + 0.6).filter(([a]) => a < alto - 0.08).map(([a, c]): [number, number] => [a, Math.min(c, alto)]) : hiladasHasta(alto - 0.22);
+  carasDeCaja(cx, Y, cz, w, d).forEach((c, i) => caraDeMuralla(l, az, c, tono, hil, { huecos: huecos[i], esquinas: i, mortero: false, nueva }));
 }
 
 /**
@@ -451,12 +456,12 @@ export function construirMuroCaido(construidos: number, progreso: number): THREE
       if (hil.length) caraDeMuralla(l, az, cara, tono, hil, { nueva: true });
       for (const dz of [-0.9, 0.9]) for (const dx of [-1.0, -2.2]) b.cyl(0.06, 0.07, alto + 0.6, K.cedroOsc, { x: E + dx, y: Y + (alto + 0.6) / 2, z: zc + dz }, 5);
       for (let k = 1; k <= 3; k++) b.box(1.5, 0.08, MURO_TRAMO_LARGO + 0.4, K.cedro, { x: E - 1.6, y: Y + k * 1.7, z: zc });
-      for (let k = 0; k < 6; k++) b.box(0.5, 0.35, 0.35, vary(K.piedra, 0.06), { x: E - 2.6 - rr(0, 1.2), y: Y + 0.18, z: zc + rr(-1, 1), ry: rr(0, 1) });
-      b.cyl(0.25, 0.3, 0.4, "#8a6a42", { x: E - 3.2, y: Y + 0.2, z: zc + 0.6 }, 8); // el cesto de la mezcla
+      for (let k = 0; k < 6; k++) bloque(b, 0.5, 0.35, 0.35, vary(K.piedra, 0.06), { x: E - 2.6 - rr(0, 1.2), y: Y + 0.18, z: zc + rr(-1, 1), ry: rr(0, 1) }, 0.035);
+      cesta(b, { x: E - 3.2, y: Y, z: zc + 0.6, sx: 1.6, sy: 1.8, sz: 1.6 }, "nada"); // el cesto de la mezcla
     } else {
       // caído: lo que queda del muro y las piedras rodadas
       b.box(grueso, 1.0, MURO_TRAMO_LARGO, vary(K.piedraOsc, 0.05), { x: E, y: Y + 0.5, z: zc });
-      for (let k = 0; k < 5; k++) b.box(rr(0.4, 0.8), rr(0.3, 0.6), rr(0.4, 0.8), vary(K.piedra, 0.07), { x: E - rr(0.8, 2.2), y: Y + 0.2, z: zc + rr(-0.9, 0.9), rx: rr(0, 0.6), ry: rr(0, 1.5) });
+      for (let k = 0; k < 5; k++) bloque(b, rr(0.4, 0.8), rr(0.3, 0.6), rr(0.4, 0.8), vary(K.piedra, 0.07), { x: E - rr(0.8, 2.2), y: Y + 0.2, z: zc + rr(-0.9, 0.9), rx: rr(0, 0.6), ry: rr(0, 1.5) }, 0.04);
     }
   }
   if (!l.vacio) b.raw(l.geometria());
@@ -464,8 +469,32 @@ export function construirMuroCaido(construidos: number, progreso: number): THREE
   return grupo;
 }
 
+/**
+ * El fondo de una pared con sus huecos: llena todo lo que no es puerta ni ventana. Mira a +z, con la cara en el 0 y de pie; `u` va
+ * de un lado al otro (0 a `largo`) y `grueso` hacia atrás.
+ */
+function paredConHuecos(b: GeoBuilder, largo: number, alto: number, grueso: number, huecos: Hueco[], color: THREE.ColorRepresentation) {
+  const us = [...new Set([0, largo, ...huecos.flatMap((h) => [h.u0, h.u1])])].filter((u) => u >= 0 && u <= largo).sort((a, c) => a - c);
+  for (let i = 0; i + 1 < us.length; i++) {
+    const medio = (us[i] + us[i + 1]) / 2, w = us[i + 1] - us[i];
+    if (w < 1e-3) continue;
+    let v = 0;
+    for (const h of [...huecos.filter((q) => q.u0 < medio && q.u1 > medio).sort((p, q) => p.v0 - q.v0), { v0: alto, v1: alto }]) {
+      if (h.v0 > v + 1e-3) b.box(w, h.v0 - v, grueso, color, { x: medio - largo / 2, y: (v + h.v0) / 2, z: -grueso / 2 });
+      v = Math.max(v, h.v1);
+    }
+  }
+}
+
+/** Pone una fachada armada de frente (mirando a +z, la cara del muro en el 0), con lo que alumbra de noche en `luz`. */
+function fachada(m: GeoBuilder, luz: GeoBuilder, t: { x: number; y: number; z: number; ry: number }, armar: (b: GeoBuilder, v: GeoBuilder) => void) {
+  const v = new GeoBuilder();
+  poner(m, t, (b) => armar(b, v));
+  if (!v.empty) luz.raw(v.build(false), undefined, matrixOf(t));
+}
+
 // ---------------------------------------------------------------- el palacio del rey (1 Reyes 7:1-12)
-function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[]) {
+function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
   const m = new GeoBuilder(), s = new GeoBuilder();
   const [x0, z0, x1, z1] = PALACIO;
   const W = x1 - x0, D = z1 - z0, H = 6.4;
@@ -486,7 +515,6 @@ function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[]) {
   blockWall(nada, "z", z0 + 0.8, z1 - 0.8, x1 - 0.4, 0.8, hileras, Y);
   // los muros, de piedras grandes y costosas (1 Reyes 7:9-10): almohadilladas, de hasta tres metros, con su propio azar
   const az = azarDe(4711), l = new Lienzo(), hondo = 0.04, g = 0.8;
-  m.box(W - 2 * hondo, H, g - hondo, C.junta, { x: cx, y: Y + H / 2, z: z0 + hondo + (g - hondo) / 2 });
   m.box(W - 2 * hondo, H, g - hondo, C.junta, { x: cx, y: Y + H / 2, z: z1 - hondo - (g - hondo) / 2 });
   m.box(g - hondo, H, D - 2 * g, C.junta, { x: x0 + hondo + (g - hondo) / 2, y: Y + H / 2, z: cz });
   m.box(g - hondo, H, D - 2 * g, C.junta, { x: x1 - hondo - (g - hondo) / 2, y: Y + H / 2, z: cz });
@@ -496,6 +524,8 @@ function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[]) {
   const uDe = (x: number) => x1 - x;
   const ventanas: { x: number; y: number }[] = [];
   for (const yv of [1.4, 2.9, 4.3]) for (let x = x0 + 2.0; x < x1 - 1.5; x += 2.6) if (Math.abs(x - 17) >= 2.2) ventanas.push({ x, y: yv });
+  // el fondo del frente, con los huecos de las ventanas (así se ven hondas)
+  fachada(m, luz, { x: cx, y: Y, z: z0 + hondo, ry: Math.PI }, (b) => paredConHuecos(b, W - 2 * hondo, H, g - hondo, ventanas.map((w) => ({ u0: uDe(w.x) - hondo - 0.3, u1: uDe(w.x) - hondo + 0.3, v0: w.y - 0.47, v1: w.y + 0.47 })), C.junta));
   const huecosFrente: Hueco[] = [
     { u0: uDe(17) - 1.7, u1: uDe(17) + 1.7, v0: 0, v1: 3.8 },
     { u0: uDe(17) - 2.0, u1: uDe(17) + 2.0, v0: 3.8, v1: 4.3 },
@@ -528,20 +558,17 @@ function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[]) {
   );
   m.box(9.4, 0.3, 7.4, K.cedro, { x: cx, y: Y + H + 2.5, z: cz });
   s.box(9.5, 0.12, 0.12, C.oro, { x: cx, y: Y + H + 2.3, z: cz - 3.6 });
-  // las ventanas: el hueco oscuro, adentro, con su alféizar, su dintel y sus jambas
-  for (const w of ventanas) {
-    m.box(0.55, 0.9, 0.05, "#2e2418", { x: w.x, y: Y + w.y, z: z0 + 0.055 });
-    m.box(0.79, 0.1, 0.12, K.piedraClara, { x: w.x, y: Y + w.y - 0.5, z: z0 - 0.02 });
-    m.box(0.73, 0.12, 0.1, K.piedraClara, { x: w.x, y: Y + w.y + 0.51, z: z0 - 0.01 });
-    for (const sg of [-1, 1]) m.box(0.08, 0.9, 0.09, K.piedraClara, { x: w.x + sg * 0.315, y: Y + w.y, z: z0 - 0.005 });
-  }
+  // las ventanas, con su marco de piedra y su celosía; de noche alumbra una de cada dos
+  ventanas.forEach((w, i) => {
+    const t = { x: w.x, y: Y, z: z0, ry: Math.PI };
+    marco(m, t, 0.56, w.y - 0.45, w.y + 0.45, K.piedraClara, { jamba: 0.09, dintel: 0.12, alfeizar: 0.11, vuelo: 0.05, chico: true });
+    ventanaDeCasa(m, i % 2 ? null : luz, { ...t, y: Y + w.y }, 0.56, 0.9, { cortina: null });
+  });
   // el pórtico de columnas de cedro (1 Reyes 7:6) y la gran puerta
   const [px0, pz0, px1, pz1] = PALACIO_PORTICO;
   m.box(px1 - px0, 0.25, pz1 - pz0, vary(K.piedraClara, 0.03), { x: (px0 + px1) / 2, y: Y + 0.12, z: (pz0 + pz1) / 2 });
   for (const x of [7, 10, 13, 21, 24, 27]) {
-    m.cyl(0.3, 0.34, 4.2, K.cedro, { x, y: Y + 2.35, z: 20.6 }, 12);
-    m.box(0.8, 0.2, 0.8, K.piedraClara, { x, y: Y + 0.35, z: 20.6 });
-    s.box(0.74, 0.16, 0.74, C.oroOsc, { x, y: Y + 4.5, z: 20.6 });
+    columna(m, { x, y: Y + 0.25, z: 20.6 }, 0.3, 4.34, "#96694a", "#b48a4a", { capa: "cedro" });
   }
   m.box(px1 - px0 + 0.4, 0.35, pz1 - pz0 + 0.6, K.cedroOsc, { x: (px0 + px1) / 2, y: Y + 4.75, z: (pz0 + pz1) / 2 });
   // las tablas de cedro del techo del pórtico, una junto a otra
@@ -550,33 +577,57 @@ function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[]) {
   m.con(null);
   m.box(px1 - px0 + 0.5, 0.18, 0.2, K.piedraClara, { x: (px0 + px1) / 2, y: Y + 5.0, z: pz0 - 0.2 });
   // la puerta de cedro con clavos de bronce, entre jambas de piedra clara y bajo su dintel, con la franja de oro
-  m.box(2.8, 3.8, 0.16, K.cedro, { x: 17, y: Y + 1.9, z: z0 + 0.08 });
-  for (const sg of [-1, 1]) m.box(0.3, 3.8, 0.12, K.piedraClara, { x: 17 + sg * 1.55, y: Y + 1.9, z: z0 });
-  m.box(4.0, 0.5, 0.13, K.piedraClara, { x: 17, y: Y + 4.05, z: z0 - 0.005 });
-  for (let r = 0; r < 5; r++) for (let q = 0; q < 4; q++) s.sphere(0.05, C.bronce, { x: 16 + q * 0.66, y: Y + 0.5 + r * 0.72, z: z0 - 0.01 }, 5, 4);
-  s.box(3.2, 0.2, 0.2, C.oro, { x: 17, y: Y + 3.95, z: z0 - 0.09 });
+  porton(m, { x: 17, y: Y + 0.02, z: z0 + 0.02, ry: Math.PI }, 2.8, 3.78, { color: "#8b6140", filas: 3 });
+  for (const sg of [-1, 1]) bloque(m, 0.3, 3.8, 0.16, K.piedraClara, { x: 17 + sg * 1.55, y: Y + 1.9, z: z0 }, 0.035);
+  bloque(m, 4.0, 0.5, 0.17, K.piedraClara, { x: 17, y: Y + 4.05, z: z0 - 0.005 }, 0.035);
+  m.con("friso").box(3.4, 0.3, 0.03, "#d2bd97", { x: 17, y: Y + 4.05, z: z0 - 0.1 }).con(null);
+  s.box(3.2, 0.1, 0.12, C.oro, { x: 17, y: Y + 3.79, z: z0 - 0.09 });
   // estandartes del rey: de tela púrpura con su filo de oro, atados al asta, que se mecen con el viento (three/telas.ts)
   const telasPalacio = new Telas();
   for (const x of [x0 + 0.6, x1 - 0.6]) {
     m.cyl(0.05, 0.06, 3.4, K.cedroOsc, { x, y: Y + H + 1.7, z: z0 + 0.4 }, 6);
-    telasPalacio.pano([x, Y + H + 3.25, z0 + 0.36], [0, -1], 0.9, 1.35, C.purpura, "asta", { orla: C.oro });
+    telasPalacio.pano([x, Y + H + 3.25, z0 + 0.36], [0, -1], 0.9, 1.35, PURPURA_REAL, "asta", { orla: C.oro });
     s.sphere(0.09, C.oro, { x, y: Y + H + 3.45, z: z0 + 0.4 }, 6, 5);
   }
   root.add(telasPalacio.malla());
   m.raw(l.geometria());
+  // dos lámparas de bronce que cuelgan del techo del pórtico, con sus tres cadenas
+  for (const x of [15.4, 18.6]) {
+    poner(m, { x, y: Y + 2.9, z: 19.9 }, (b) => {
+      b.con("metal").lathe([[0, -0.1], [0.06, -0.09], [0.17, -0.02], [0.21, 0.06], [0.19, 0.07], [0.13, 0.03], [0, 0.0]], "#9a6a38", {}, 12);
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        b.cyl(0.008, 0.008, 0.72, "#6d4a2a", { x: Math.cos(a) * 0.1, y: 0.4, z: Math.sin(a) * 0.1, rz: Math.cos(a) * 0.28, rx: -Math.sin(a) * 0.28 }, 3);
+      }
+      b.cyl(0.012, 0.012, 1.0, "#6d4a2a", { y: 1.24 }, 4);
+    });
+    fuegos.push(new THREE.Vector3(x, Y + 3.0, 19.9));
+  }
   // palmeras en maceteros a los lados de la puerta
   const t = new GeoBuilder();
   for (const x of [14.2, 19.8]) {
-    m.cyl(0.42, 0.5, 0.5, K.piedraClara, { x, y: Y + 0.25, z: 19.2 }, 10);
+    maceta(m, { x, y: Y, z: 19.2, sx: 3.1, sy: 2.7, sz: 3.1 }, { planta: null });
     palmTree(t, x, Y + 0.45, 19.2, 0.75);
   }
   meshes(root, m, s, true);
   meshes(root, t, null, true);
-  for (const x of [15.4, 18.6]) fuegos.push(new THREE.Vector3(x, Y + 3.0, 19.9));
+}
+
+/** El púrpura de los reyes: rojizo, como el que se sacaba del mar. */
+const PURPURA_REAL = "#6b3058";
+
+/** Las cuatro paredes de un edificio por detrás de sus sillares (el color de las juntas); la que mira a +x, con sus huecos. */
+function fondoDeEdificio(m: GeoBuilder, cx: number, cz: number, w: number, d: number, h: number, hondo: number, color: THREE.ColorRepresentation, huecos: Hueco[]) {
+  carasDeCaja(cx, Y, cz, w, d).forEach((c, i) => {
+    const t = { x: c.o[0] + (c.u[0] * c.largo) / 2, y: Y, z: c.o[2] + (c.u[1] * c.largo) / 2, ry: [0, Math.PI / 2, Math.PI, -Math.PI / 2][i] };
+    const b = new GeoBuilder();
+    paredConHuecos(b, c.largo - 2 * hondo, h, 0.3, i === 1 ? huecos.map((q) => ({ ...q, u0: q.u0 - hondo, u1: q.u1 - hondo })) : [], color);
+    m.raw(b.build(false), undefined, matrixOf(t).multiply(matrixOf({ z: -hondo })));
+  });
 }
 
 // ---------------------------------------------------------------- la escuela de los profetas (2 Reyes 6:1-2)
-function buildEscuela(root: THREE.Group) {
+function buildEscuela(root: THREE.Group, luz: GeoBuilder) {
   const m = new GeoBuilder();
   const [x0, z0, x1, z1] = ESCUELA;
   const W = x1 - x0, D = z1 - z0;
@@ -584,36 +635,74 @@ function buildEscuela(root: THREE.Group) {
   // zócalo de piedras labradas con sus esquinas trabadas (cortado en la puerta) y paredes de vigas: cada uno trajo una
   // viga (2 Reyes 6:2)
   const azE = azarDe(2601), lE = new Lienzo();
-  m.box(W - 0.05, 0.8, D - 0.05, C.junta, { x: cx, y: Y + 0.4, z: cz });
+  // las cuatro paredes por dentro de las piedras y de las vigas; la del frente, con el hueco de la puerta (se ve el cuarto)
+  const puertaE = { u0: 17 - x0 - 0.86, u1: 17 - x0 + 0.86, v0: 0, v1: 2.52 };
+  carasDeCaja(cx, Y, cz, W, D).forEach((c, i) => {
+    const t = { x: c.o[0] + (c.u[0] * c.largo) / 2, y: Y, z: c.o[2] + (c.u[1] * c.largo) / 2, ry: [0, Math.PI / 2, Math.PI, -Math.PI / 2][i] };
+    const corre = (q: number): Hueco[] => (i === 0 ? [{ ...puertaE, u0: puertaE.u0 - q, u1: puertaE.u1 - q }] : []);
+    poner(m, t, (b) => {
+      const dentro = new GeoBuilder();
+      paredConHuecos(dentro, c.largo - 0.05, 0.8, 0.3, corre(0.025), C.junta);
+      b.raw(dentro.build(false), undefined, matrixOf({ z: -0.025 }));
+      paredConHuecos(dentro, c.largo - 0.4, 3.5, 0.25, corre(0.2), "#5e4a35");
+      b.raw(dentro.build(false), undefined, matrixOf({ z: -0.2 }));
+    });
+  });
   carasDeCaja(cx, Y, cz, W, D).forEach((c, i) =>
-    sillares(lE, c, { hiladas: [[0, 0.4], [0.4, 0.8]], color: new THREE.Color(K.piedraOsc), azar: azE, huecos: i === 0 ? [{ u0: 17 - x0 - 0.85, u1: 17 - x0 + 0.85, v0: 0.4, v1: 0.8 }] : [], esquinas: { cara: i, largo: 0.8, corto: 0.45 }, largos: [0.55, 1.0], junta: 0.016 }),
+    sillares(lE, c, { hiladas: [[0, 0.4], [0.4, 0.8]], color: new THREE.Color(K.piedraOsc), azar: azE, huecos: i === 0 ? [{ ...puertaE, u0: puertaE.u0 - 0.14, u1: puertaE.u1 + 0.14 }] : [], esquinas: { cara: i, largo: 0.8, corto: 0.45 }, largos: [0.55, 1.0], junta: 0.016 }),
   );
   m.raw(lE.geometria());
   for (let k = 0; k < 9; k++) {
     const y = Y + 1.0 + k * 0.3;
     m.cyl(0.16, 0.16, W, vary(K.cedro, 0.1), { x: cx, y, z: z0 + 0.2, rz: Math.PI / 2 }, 7);
-    m.cyl(0.16, 0.16, W, vary(K.cedro, 0.1), { x: cx, y, z: z1 - 0.2, rz: Math.PI / 2 }, 7);
+    // las del frente, cortadas en la puerta
+    const col = vary(K.cedro, 0.1);
+    if (y < Y + puertaE.v1 + 0.1) for (const [a, b] of [[x0, x0 + puertaE.u0 - 0.1], [x0 + puertaE.u1 + 0.1, x1]]) m.cyl(0.16, 0.16, b - a, col, { x: (a + b) / 2, y, z: z1 - 0.2, rz: Math.PI / 2 }, 7);
+    else m.cyl(0.16, 0.16, W, col, { x: cx, y, z: z1 - 0.2, rz: Math.PI / 2 }, 7);
     m.cyl(0.16, 0.16, D, vary(K.cedro, 0.1), { x: x0 + 0.2, y, z: cz, rx: Math.PI / 2 }, 7);
     m.cyl(0.16, 0.16, D, vary(K.cedro, 0.1), { x: x1 - 0.2, y, z: cz, rx: Math.PI / 2 }, 7);
   }
-  m.box(W - 0.4, 2.7, D - 0.4, "#5e4a35", { x: cx, y: Y + 2.15, z: cz });
   // techo de vigas con un alero corto (que no tape la calle ni el lugar de oración)
   m.box(W + 0.6, 0.25, D + 0.7, K.cedroOsc, { x: cx, y: Y + 3.75, z: cz + 0.1 });
   for (let x = x0 - 0.2; x < x1 + 0.3; x += 0.9) m.cyl(0.09, 0.09, D + 0.8, vary(K.cedro, 0.1), { x, y: Y + 3.95, z: cz + 0.1, rx: Math.PI / 2 }, 6);
   // ventanas en el frente (la luz de la lámpara se ve de noche por ellas)
   for (const x of [10.2, 12.8, 21.2, 23.8]) {
-    m.box(0.9, 0.7, 0.06, "#2a1d12", { x, y: Y + 2.15, z: z1 + 0.03 });
-    m.box(1.05, 0.08, 0.1, K.cedro, { x, y: Y + 1.78, z: z1 + 0.05 });
+    const t = { x, y: Y, z: z1 + 0.06, ry: 0 };
+    marco(m, t, 0.82, 1.82, 2.48, "#8a6240", { jamba: 0.09, dintel: 0.11, alfeizar: 0.07, sale: 0.06, capa: "viga" });
+    ventanaDeCasa(m, luz, { ...t, y: Y + 2.15 }, 0.82, 0.66, { cortina: null });
   }
-  // un portal sobre la puerta: dos postes y su techito
-  for (const x of [15.7, 18.3]) m.cyl(0.08, 0.09, 2.6, K.cedroOsc, { x, y: Y + 1.3, z: z1 + 1.15 }, 7);
-  m.box(3.2, 0.14, 1.5, K.cedro, { x: 17, y: Y + 2.65, z: z1 + 0.62, rx: -0.12 });
-  // la puerta, los bancos del frente y el estante de los rollos
-  m.box(1.6, 2.4, 0.14, "#3b2a1c", { x: 17, y: Y + 1.6, z: z1 + 0.02 });
-  for (const x of [11, 23]) m.box(3.2, 0.28, 0.5, K.cedro, { x, y: Y + 0.14, z: z1 + 0.9 });
-  m.box(2.2, 1.6, 0.5, K.cedroOsc, { x: 20.6, y: Y + 1.6, z: z1 + 0.32 });
-  for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) m.cyl(0.07, 0.07, 0.42, "#efe4c9", { x: 19.8 + q * 0.32, y: Y + 1.05 + r * 0.45, z: z1 + 0.5, rx: Math.PI / 2 }, 8);
-  jar(m, 13.6, Y, z1 + 0.6, 1.3, "#a85f35");
+  // un portal sobre la puerta: dos postes con su viga y su techito de tablas
+  for (const x of [15.7, 18.3]) {
+    m.con("viga").cyl(0.075, 0.095, 2.6, "#7d5a38", { x, y: Y + 1.3, z: z1 + 1.15 }, 9).con(null);
+    bloque(m, 0.34, 0.14, 0.34, K.piedraOsc, { x, y: Y + 0.07, z: z1 + 1.15 }, 0.04);
+  }
+  m.con("viga").cyl(0.075, 0.075, 3.1, "#7d5a38", { x: 17, y: Y + 2.6, z: z1 + 1.15, rz: Math.PI / 2 }, 7);
+  for (let k = 0; k < 9; k++) m.con("cedro").box(0.345, 0.05, 1.5, new THREE.Color("#a5744a").multiplyScalar(0.9 + azE() * 0.2), { x: 17 + (k - 4) * 0.355, y: Y + 2.72, z: z1 + 0.62, rx: 0.1 });
+  m.con(null);
+  // la puerta abierta, con el cuarto de los estudiantes adentro, y su marco de vigas
+  marco(m, { x: 17, y: Y, z: z1 - 0.04 }, 1.6, 0, 2.4, "#7d5a38", { jamba: 0.17, dintel: 0.2, sale: 0.09, capa: "viga" });
+  fachada(m, luz, { x: 17, y: Y, z: z1 - 0.06, ry: 0 }, (b, v) => puertaAbierta(b, v, 0, 0, 0, 1.6, 2.4, "#9a6a42", { hondo: 1.2 }));
+  // los bancos del frente
+  for (const x of [11, 23]) {
+    for (const dx of [-1.3, 0, 1.3]) bloque(m, 0.24, 0.3, 0.42, K.piedraOsc, { x: x + dx, y: Y + 0.15, z: z1 + 0.9 }, 0.04);
+    for (const dz of [-0.13, 0.13]) m.con("cedro").box(3.2, 0.07, 0.25, dz < 0 ? "#a5744a" : "#976a43", { x, y: Y + 0.335, z: z1 + 0.9 + dz }).con(null);
+  }
+  // el estante de los rollos: los costados, las tablas y los rollos con sus varillas
+  poner(m, { x: 20.6 + 1.3, y: Y, z: z1 + 0.34 }, (b) => {
+    b.con("cedro").box(2.2, 1.7, 0.04, "#6b4a30", { y: 0.95, z: -0.2 });
+    for (const sx of [-1, 1]) b.box(0.07, 1.86, 0.46, "#8f6340", { x: sx * 1.1, y: 0.93 });
+    for (let r = 0; r < 4; r++) b.box(2.16, 0.05, 0.44, "#a5744a", { y: 0.14 + r * 0.52 });
+    b.box(2.36, 0.07, 0.52, "#9a6b44", { y: 1.88 });
+    for (let r = 0; r < 3; r++)
+      for (let q = 0; q < 8; q++) {
+        if (azE() < 0.14) continue;
+        const x = -0.93 + q * 0.265 + (azE() - 0.5) * 0.03, y = 0.255 + r * 0.52, col = new THREE.Color("#dcc9a0").multiplyScalar(0.86 + azE() * 0.24);
+        b.con("lana").cyl(0.072, 0.072, 0.34, col, { x, y, z: 0.02, rx: Math.PI / 2 }, 9);
+        if (azE() < 0.6) b.cyl(0.066, 0.066, 0.32, col, { x: x + 0.13, y: y + 0.115, z: 0.02, rx: Math.PI / 2 }, 9);
+        b.con("cedro").cyl(0.016, 0.016, 0.46, "#7a5232", { x, y, z: 0.03, rx: Math.PI / 2 }, 5);
+      }
+  });
+  jar(m, 13.6, Y, z1 + 0.6, 1.3);
   meshes(root, m, null, true);
 
   // el monte para orar, con olivos y una roca
@@ -626,12 +715,12 @@ function buildEscuela(root: THREE.Group) {
   // el lugar de oración al pie del monte: una piedra plana y una estera para arrodillarse
   const [ox, oz] = ORACION_PUNTO;
   h.add(new THREE.IcosahedronGeometry(0.55, 1), "#b3a587", { x: ox - 0.95, y: Y + 0.12, z: oz, sx: 1.2, sy: 0.35, sz: 0.9 });
-  h.box(0.9, 0.03, 0.55, "#a8874c", { x: ox - 0.1, y: Y + 0.02, z: oz });
+  h.con("paja").box(0.9, 0.03, 0.55, "#b8965a", { x: ox - 0.1, y: Y + 0.02, z: oz }).con(null);
   meshes(root, h, null, true);
 }
 
 // ---------------------------------------------------------------- la cámara de los sacerdotes (2 Crónicas 31:11)
-function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[]) {
+function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
   const m = new GeoBuilder();
   const [x0, z0, x1, z1] = CAMARA;
   const W = x1 - x0, D = z1 - z0;
@@ -643,9 +732,9 @@ function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[]) {
   const juntas = [vary(C.junta, 0.04), vary(C.junta, 0.04), vary(C.junta, 0.04), vary(C.junta, 0.04), vary(C.junta, 0.04)];
   const az = azarDe(3511), l = new Lienzo(), hondo = 0.025;
   const claro = tono.clone().lerp(new THREE.Color(C.piedraClara), 0.5).multiplyScalar(1.04);
-  m.box(W - 2 * hondo, H, D - 2 * hondo, juntas[0], { x: cx, y: Y + H / 2, z: cz });
   // el frente mira a la plaza (+x, la cara 1: u desde z1): la puerta y dos ventanas altas
   const uc = D / 2;
+  fondoDeEdificio(m, cx, cz, W, D, H, hondo, juntas[0], [{ u0: uc - 0.72, u1: uc + 0.72, v0: 0, v1: 2.34 }, ...[-2.4, 2.4].map((dz) => ({ u0: uc - dz - 0.42, u1: uc - dz + 0.42, v0: 1.7, v1: 2.4 }))]);
   const huecosF: Hueco[] = [{ u0: uc - 0.84, u1: uc + 0.84, v0: 0, v1: 2.52 }, ...[-2.4, 2.4].map((dz) => ({ u0: uc - dz - 0.5, u1: uc - dz + 0.5, v0: 1.62, v1: 2.47 }))];
   const hiladas = hiladasDe(0, H, 0.42, 0.44, az);
   carasDeCaja(cx, Y, cz, W, D).forEach((c, i) =>
@@ -654,43 +743,42 @@ function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[]) {
   // la cornisa, el pretil (Deuteronomio 22:8) con su albardilla y el terrado
   remateDeSillares(m, l, az, cx, Y + H, cz, W, D, tono, claro, hondo);
   m.raw(l.geometria());
-  // la puerta entre jambas de piedra, con su dintel de cedro; las ventanas, adentro, con alféizar de cedro y dintel
-  m.box(1.4, 2.3, 0.1, "#3b2a1c", { x: x1 - 0.06, y: Y + 1.15, z: cz, ry: Math.PI / 2 });
-  for (const dz of [-0.77, 0.77]) m.box(0.1, 2.3, 0.12, claro, { x: x1 - 0.02, y: Y + 1.15, z: cz + dz });
-  m.box(1.7, 0.18, 0.16, C.cedro, { x: x1 + 0.03, y: Y + 2.4, z: cz, ry: Math.PI / 2 });
+  // la puerta abierta entre jambas de piedra (adentro, el cuarto con su lámpara) y las ventanas con su celosía
+  const frente = { x: x1, y: Y, z: cz, ry: Math.PI / 2 };
+  marco(m, frente, 1.4, 0, 2.3, claro, { jamba: 0.15, dintel: 0.23, sale: 0.06 });
+  fachada(m, luz, frente, (b, v) => puertaAbierta(b, v, 0, 0, 0, 1.4, 2.3, "#9a6a42", { hondo: 1.15 }));
   for (const dz of [-2.4, 2.4]) {
-    m.box(0.8, 0.6, 0.06, "#2a1d12", { x: x1 - 0.035, y: Y + 2.05, z: cz + dz, ry: Math.PI / 2 });
-    m.box(0.95, 0.08, 0.1, C.cedro, { x: x1 + 0.05, y: Y + 1.72, z: cz + dz, ry: Math.PI / 2 });
-    m.box(0.12, 0.1, 1.0, claro, { x: x1 - 0.01, y: Y + 2.4, z: cz + dz });
+    const t = { ...frente, z: cz + dz };
+    marco(m, t, 0.8, 1.74, 2.36, claro, { jamba: 0.1, dintel: 0.12, alfeizar: 0.11 });
+    ventanaDeCasa(m, luz, { ...t, y: Y + 2.05 }, 0.8, 0.62, { cortina: dz < 0 ? "#efe3ca" : null });
   }
-  // el pórtico de dos pilares
-  for (const dz of [-1.3, 1.3]) {
-    m.cyl(0.16, 0.19, 2.75, C.piedra, { x: x1 + 1.0, y: Y + 1.375, z: cz + dz }, 10);
-    m.box(0.42, 0.14, 0.42, C.piedraOsc, { x: x1 + 1.0, y: Y + 2.8, z: cz + dz });
-  }
-  m.box(1.25, 0.18, 3.2, C.cedroOsc, { x: x1 + 0.55, y: Y + 2.95, z: cz });
-  m.box(1.05, 0.05, 2.9, "#d7c7a2", { x: x1 + 0.52, y: Y + 0.03, z: cz });
+  // el pórtico: dos columnas, su viga y el techo de tablas
+  for (const dz of [-1.3, 1.3]) columna(m, { x: x1 + 1.0, y: Y + 0.05, z: cz + dz }, 0.165, 2.72, "#cdb997", K.piedraClara, { delAdorno: "sillar" });
+  m.con("viga").box(0.2, 0.2, 3.3, "#7d5a38", { x: x1 + 1.0, y: Y + 2.87, z: cz });
+  for (let k = 0; k < 9; k++) m.con("cedro").box(1.35, 0.06, 0.375, new THREE.Color("#a0704a").multiplyScalar(0.88 + az() * 0.24), { x: x1 + 0.6, y: Y + 3.0, z: cz + (k - 4) * 0.385 });
+  m.con(null);
+  albardilla(m, x1 + 0.52, cz - 1.5, x1 + 0.52, cz + 1.5, Y - 0.03, 1.1, 0.09, "#cbb48e", { largo: 1.0, redondo: 0.025, desparejo: 0.4 });
   // las tinajas del aceite y del agua para lavarse, a los lados del pórtico
-  jar(m, x1 + 0.45, Y, z0 + 0.55, 1.25, "#a85f35");
+  jar(m, x1 + 0.45, Y, z0 + 0.55, 1.25);
   jar(m, x1 + 0.4, Y, z1 - 0.55, 1.15);
-  jar(m, x1 + 0.85, Y, z1 - 0.95, 0.9, "#b8673a");
+  jar(m, x1 + 0.85, Y, z1 - 0.95, 0.9);
   // dos lamparillas de aceite junto a la puerta: de noche se ven encendidas
   for (const dz of [-0.95, 0.95]) {
-    m.box(0.3, 0.05, 0.2, C.cedro, { x: x1 + 0.12, y: Y + 1.95, z: cz + dz });
-    m.lathe([[0, 0], [0.07, 0.005], [0.09, 0.04], [0.06, 0.06], [0, 0.055]], "#b0643a", { x: x1 + 0.14, y: Y + 1.98, z: cz + dz, sx: 1.4 }, 10);
+    m.con("cedro").box(0.24, 0.045, 0.2, "#8a6240", { x: x1 + 0.12, y: Y + 1.95, z: cz + dz }).con(null);
+    candil(m, null, { x: x1 + 0.14, y: Y + 1.975, z: cz + dz, ry: Math.PI / 2, sx: 1.5, sy: 1.5, sz: 1.5 });
     fuegos.push(new THREE.Vector3(x1 + 0.16, Y + 2.1, cz + dz));
   }
   meshes(root, m, null, true);
 }
 
 // ---------------------------------------------------------------- la casa de la sabiduría (Proverbios 9:1)
-function buildSabiduria(root: THREE.Group, fuegos: THREE.Vector3[]) {
+function buildSabiduria(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
   const m = new GeoBuilder();
   const [x0, z0, x1, z1] = SABIDURIA;
   const W = x1 - x0, D = z1 - z0;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const H = 3.9;
-  const ORO = "#d9a72b", MARMOL = "#efe7d6", PURPURA = "#4b2a7a";
+  const ORO = "#c89a42", MARMOL = "#ddd0b9";
   // la sala, de sillares de piedra clara (el azar de la ciudad como antes: el tono y las seis juntas), con su franja de
   // oro arriba
   const tono = vary(C.piedraClara, 0.02);
@@ -704,40 +792,38 @@ function buildSabiduria(root: THREE.Group, fuegos: THREE.Vector3[]) {
   carasDeCaja(cx, Y, cz, W, D).forEach((c, i) =>
     sillares(l, c, { hiladas, color: tono, azar: az, huecos: i === 1 ? [{ u0: uc - 1.0, u1: uc + 1.0, v0: 0.45, v1: 3.36 }] : [], esquinas: { cara: i, largo: 0.7, corto: 0.4 }, largos: [0.7, 1.15], junta: 0.018, tonoHilada: (k) => (k === 0 ? 0.9 : 1), tonoPunto: manchasDeMuro({ largo: c.largo, v0: 0, v1: H + 0.46, azar: az, fuerza: 0.5 }) }),
   );
-  m.box(W + 0.06, 0.22, D + 0.06, ORO, { x: cx, y: Y + H - 0.45, z: cz });
+  m.con("metal").box(W + 0.06, 0.2, D + 0.06, ORO, { x: cx, y: Y + H - 0.45, z: cz }).con(null);
   // la cornisa, el pretil (Deuteronomio 22:8) con su albardilla y el terrado
   remateDeSillares(m, l, az, cx, Y + H, cz, W, D, tono, claro, hondo);
   m.raw(l.geometria());
   // la grada con tres escalones que suben desde la plaza
   for (let s = 0; s < 3; s++) {
     const w = 1.7 - s * 0.42;
-    m.box(w, 0.15, D + 0.8 - s * 0.2, vary(C.piedra, 0.02), { x: x1 + w / 2, y: Y + 0.075 + s * 0.15, z: cz });
+    const largo = D + 0.8 - s * 0.2, col = vary(C.piedra, 0.02);
+    m.box(w - 0.12, 0.13, largo - 0.1, col, { x: x1 + (w - 0.12) / 2, y: Y + 0.065 + s * 0.15, z: cz });
+    albardilla(m, x1 + w - 0.23, cz - largo / 2, x1 + w - 0.23, cz + largo / 2, Y + s * 0.15, 0.46, 0.15, "#d3c3a4", { largo: 1.15, redondo: 0.03, desparejo: 0.3 });
   }
   const top = Y + 0.45;
   // las siete columnas de mármol, con basa y capitel de oro
-  for (const [xc, zc] of SABIDURIA_COLUMNAS) {
-    m.box(0.42, 0.12, 0.42, ORO, { x: xc, y: top + 0.06, z: zc });
-    m.cyl(0.15, 0.18, 3.1, MARMOL, { x: xc, y: top + 0.12 + 1.55, z: zc }, 12);
-    m.box(0.46, 0.16, 0.46, ORO, { x: xc, y: top + 3.3, z: zc });
-  }
-  // el arquitrabe y el remate escalonado sobre las columnas
-  m.box(1.5, 0.3, D + 0.3, MARMOL, { x: x1 + 0.75, y: top + 3.53, z: cz });
-  m.box(1.52, 0.1, D + 0.32, ORO, { x: x1 + 0.75, y: top + 3.72, z: cz });
-  m.box(1.2, 0.35, D - 0.8, MARMOL, { x: x1 + 0.6, y: top + 3.95, z: cz });
-  m.box(0.8, 0.3, D - 2.4, MARMOL, { x: x1 + 0.4, y: top + 4.27, z: cz });
-  // la puerta grande, de cedro con chapas de oro, entre jambas de mármol
-  m.box(1.7, 2.7, 0.1, "#3b2a1c", { x: x1 - 0.06, y: top + 1.35, z: cz, ry: Math.PI / 2 });
-  for (const dz of [-0.42, 0.42]) m.box(0.62, 2.4, 0.04, "#5a3d22", { x: x1 - 0.005, y: top + 1.3, z: cz + dz, ry: Math.PI / 2 });
-  for (const dz of [-0.92, 0.92]) m.box(0.1, 2.7, 0.14, claro, { x: x1 - 0.015, y: top + 1.35, z: cz + dz });
-  m.box(1.9, 0.18, 0.16, ORO, { x: x1 + 0.06, y: top + 2.8, z: cz, ry: Math.PI / 2 });
+  for (const [xc, zc] of SABIDURIA_COLUMNAS) columna(m, { x: xc, y: top, z: zc }, 0.165, 3.38, MARMOL, ORO);
+  // el arquitrabe, con su franja labrada de palmeras y flores, y el remate escalonado sobre las columnas
+  bloque(m, 1.5, 0.3, D + 0.3, MARMOL, { x: x1 + 0.75, y: top + 3.53, z: cz }, 0.03);
+  m.con("friso").box(0.03, 0.22, D + 0.1, "#cdbb98", { x: x1 + 1.51, y: top + 3.53, z: cz });
+  m.con("metal").box(1.54, 0.09, D + 0.34, ORO, { x: x1 + 0.75, y: top + 3.72, z: cz }).con(null);
+  bloque(m, 1.2, 0.35, D - 0.8, MARMOL, { x: x1 + 0.6, y: top + 3.94, z: cz }, 0.04);
+  bloque(m, 0.8, 0.3, D - 2.4, MARMOL, { x: x1 + 0.4, y: top + 4.26, z: cz }, 0.04);
+  // la puerta grande, de cedro labrado con fajas de oro, entre jambas de mármol
+  porton(m, { x: x1 + 0.01, y: top, z: cz, ry: Math.PI / 2 }, 1.7, 2.7, { color: "#8b6140", herraje: "#bd9040", filas: 3 });
+  for (const dz of [-0.94, 0.94]) bloque(m, 0.2, 2.74, 0.17, claro, { x: x1, y: top + 1.37, z: cz + dz }, 0.03);
+  bloque(m, 0.24, 0.24, 2.24, claro, { x: x1 + 0.01, y: top + 2.82, z: cz }, 0.035);
+  m.con("metal").box(0.05, 0.08, 2.0, ORO, { x: x1 + 0.13, y: top + 2.82, z: cz }).con(null);
   // dos estandartes de púrpura con su orla de oro, a los extremos del pórtico
   const telasPortico = new Telas();
-  for (const zz of [z0 + 0.75, z1 - 0.75]) telasPortico.pano([x1 + 0.12, top + 2.85, zz - 0.31], [0, 1], 0.62, 1.74, PURPURA, "arriba", { orla: ORO, viento: 0.45 });
+  for (const zz of [z0 + 0.75, z1 - 0.75]) telasPortico.pano([x1 + 0.12, top + 2.85, zz - 0.31], [0, 1], 0.62, 1.74, PURPURA_REAL, "arriba", { orla: ORO, viento: 0.45 });
   root.add(telasPortico.malla());
   // dos candeleros altos junto a la puerta: de noche se ven encendidos
   for (const dz of [-1.3, 1.3]) {
-    m.cyl(0.04, 0.07, 1.5, ORO, { x: x1 + 0.42, y: top + 0.75, z: cz + dz }, 8);
-    m.lathe([[0, 0], [0.1, 0.01], [0.14, 0.06], [0.1, 0.09], [0, 0.08]], ORO, { x: x1 + 0.42, y: top + 1.5, z: cz + dz }, 10);
+    m.con("metal").lathe([[0.17, 0], [0.18, 0.035], [0.1, 0.07], [0.045, 0.14], [0.035, 0.7], [0.06, 0.74], [0.06, 0.79], [0.035, 0.83], [0.032, 1.4], [0.055, 1.46], [0.13, 1.53], [0.14, 1.57], [0.1, 1.59], [0, 1.56]], ORO, { x: x1 + 0.42, y: top, z: cz + dz }, 12).con(null);
     fuegos.push(new THREE.Vector3(x1 + 0.42, top + 1.66, cz + dz));
   }
   meshes(root, m, null, true);
@@ -902,7 +988,7 @@ export function construirAreaSilueta(area: number, casas: { parcela: number; niv
     if (nivel === undefined) continue;
     const [w, d, h] = CASA_MEDIDA[Math.max(0, Math.min(3, nivel))];
     if (nivel === 0) {
-      m.con("cabra").cyl(1.25, 1.25, w, vary("#5a4a3c", 0.08), { x: p.x, y: Y + 0.62, z: p.z, rx: -Math.PI / 2, rz: Math.PI / 2 }, 3).con(null);
+      m.con("cabra").cyl(1.25, 1.25, w, vary("#93806a", 0.08), { x: p.x, y: Y + 0.62, z: p.z, rx: -Math.PI / 2, rz: Math.PI / 2 }, 3).con(null);
       continue;
     }
     casaDeLejos(m, { x: p.x, y: Y, z: p.z }, w, d, h, { piedra: nivel >= 2, semilla: area * 311 + p.n, frente: p.dir === 1 ? 1 : -1, alta: nivel >= 3 });
@@ -914,13 +1000,15 @@ export function construirAreaSilueta(area: number, casas: { parcela: number; niv
 /** Las casas de afuera de los muros, en las laderas (las arma buildRelleno): los campos no caen encima (campos.ts). */
 export const CASAS_DE_AFUERA: { x: number; z: number; w: number; d: number }[] = [];
 
-/** Casas sin dueño del resto de la ciudad (siluetas sencillas). */
+/** Casas sin dueño del resto de la ciudad: las de junto a los muros, donde se pasa cerca (casa-vecina.ts), y las de lejos. */
 function buildRelleno(root: THREE.Group) {
   const m = new GeoBuilder();
   rnd = mulberry32(77);
   let k = 0;
   const casa = (x: number, y: number, z: number, w: number, d: number, h: number) => casaDeLejos(m, { x, y, z }, w, d, h, { piedra: suerteDe(x, w, z) < 0.45, semilla: 7100 + k++ * 37, frente: suerteDe(z, d, x) < 0.5 ? 1 : -1 });
-  for (const o of rellenoDeCasas()) casa(o.x, Y, o.z, o.w, o.d, o.h);
+  const cerca = new GeoBuilder();
+  for (const o of rellenoDeCasas()) casaVecina(cerca, { x: o.x, y: Y, z: o.z }, o.w, o.d, o.h, 7100 + k++ * 37, suerteDe(o.z, o.d, o.x) < 0.5 ? 1 : -1);
+  meshes(root, cerca, null, true, true, 18);
   // casas detrás del templo, al poniente, y fuera de los muros en las laderas
   for (let i = 0; i < 90; i++) {
     const x = rr(-20, -8), z = rr(-70, 70);
@@ -945,9 +1033,8 @@ function buildRelleno(root: THREE.Group) {
  * con su patio (las de Azarías y Eliaquim con aposento alto), bancos de piedra y olivos. Devuelve las ventanas y las
  * lamparitas, que se encienden de noche.
  */
-function buildCalleSiervos(root: THREE.Group): THREE.Mesh | null {
+function buildCalleSiervos(root: THREE.Group, luz: GeoBuilder): THREE.Mesh | null {
   const m = new GeoBuilder();
-  const luz = new GeoBuilder();
   rnd = mulberry32(4071);
   const { x0, x1, z, ancho } = CALLE_SIERVOS;
   m.raw(pisoConTono(x0, z - ancho / 2, x1, z + ancho / 2, losasDeLaCalle(11), Y + 0.02, 0.8, (_x, q) => 0.88 + 0.13 * suave(0, 1, ancho / 2 - Math.abs(q - z))), "losas");
@@ -974,8 +1061,8 @@ function buildCalleSiervos(root: THREE.Group): THREE.Mesh | null {
   rnd = mulberry32(4072);
   // bancos de piedra en los huecos del lado sur, mirando a la calle
   for (const bx of [51, 59]) {
-    m.box(1.6, 0.12, 0.42, C.piedraClara, { x: bx, y: Y + 0.44, z: z + ancho / 2 + 0.35 });
-    for (const dx of [-0.6, 0.6]) m.box(0.22, 0.4, 0.36, C.piedraOsc, { x: bx + dx, y: Y + 0.2, z: z + ancho / 2 + 0.35 });
+    bloque(m, 1.6, 0.13, 0.44, C.piedraClara, { x: bx, y: Y + 0.44, z: z + ancho / 2 + 0.35 }, 0.035);
+    for (const dx of [-0.58, 0.58]) bloque(m, 0.24, 0.4, 0.36, C.piedraOsc, { x: bx + dx, y: Y + 0.2, z: z + ancho / 2 + 0.35 }, 0.035);
   }
   // olivos en los huecos del lado norte
   for (const ox of [47, 63]) oliveTree(m, ox, Y, z - ancho / 2 - 2.2, 0.9);
@@ -1042,12 +1129,14 @@ export function buildCiudad(): CiudadVisual {
   const sabiduria = new THREE.Group();
   sabiduria.name = "sabiduria";
   root.add(palacio, escuela, camara, sabiduria);
-  buildPalacio(palacio, fuegos);
-  buildEscuela(escuela);
-  buildCamara(camara, fuegos);
-  buildSabiduria(sabiduria, fuegos);
+  // lo que alumbra de noche por las puertas y las ventanas de los edificios
+  const luz = new GeoBuilder();
+  buildPalacio(palacio, fuegos, luz);
+  buildEscuela(escuela, luz);
+  buildCamara(camara, fuegos, luz);
+  buildSabiduria(sabiduria, fuegos, luz);
   buildRelleno(root);
-  const ventanasSiervos = buildCalleSiervos(root);
+  const ventanasSiervos = buildCalleSiervos(root, luz);
   if (ventanasSiervos) {
     ventanasSiervos.visible = false;
     root.add(ventanasSiervos);

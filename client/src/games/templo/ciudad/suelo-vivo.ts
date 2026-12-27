@@ -13,6 +13,7 @@ import { AREA_RECT } from "@shared/ciudad";
 import { PATIO_ZONA } from "@shared/juegos-grupo";
 import { CALLES_DE_AREA, PARCELAS } from "@shared/parcelas";
 import { C, GeoBuilder, matteMat, tiempoMateriales } from "../three/builder";
+import { conFuegos } from "../three/luces";
 import { enCampo } from "./campos";
 import { alturaSuelo } from "./escenario";
 import { ARBOLES, ESCUELA, ESCUELA_PUERTA, PALACIO, PUERTA, SUELO, TORRES_NUEVAS, TORRE_MEDIO } from "./plano";
@@ -95,7 +96,7 @@ function materialHierba(): THREE.MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
   };
   mat.customProgramCacheKey = () => "templo-hierba";
-  return mat;
+  return conFuegos(mat, "hierba", 0.05);
 }
 
 // los colores de la hierba (se multiplican por los de la mata)
