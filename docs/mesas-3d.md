@@ -17,6 +17,8 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
   uno trae su `Trazado`: dónde está cada casilla y cómo se construye el tablero.
 - `fichas-mesas.ts`, `Fichas3D.tsx`: las damas, el cuatro en raya (una mesa parada: se toca cualquier parte de la columna) y el tres
   en raya. `memoria-mesa.ts`, `Memoria3D.tsx`: las cartas, con sus caras dibujadas en el idioma de cada quien.
+- `maderas-mesas.ts`, `Maderas3D.tsx`: el reversi, el go y el mancala. `backgammon-mesa.ts`, `Backgammon3D.tsx`: el estuche del
+  backgammon. En el teléfono parado, el mancala y el backgammon se giran para que tu lado quede siempre abajo a la derecha.
 - `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
   pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
 
@@ -27,6 +29,15 @@ ciudad y el servidor. Aquí solo cambia lo que se ve.
 - Con «reducir movimiento», las animaciones duran cero.
 - Probar a 375×812, 812×375 y 1280×800.
 - En desarrollo, `window.__m3` es la mesa que se ve; con la pestaña oculta, `__m3.avanza(50)` la mueve a mano.
+
+## Cómo piensa la computadora
+Las reglas y las jugadas de la computadora están en `shared/mesa/`, sin nada de pantalla, y se prueban solas (`shared/mesa-nuevos.test.ts`).
+- Reversi y mancala: mira varias jugadas adelante, con tope de posiciones para no trabar un teléfono sencillo.
+- Go: juega muchas partidas rápidas en su cabeza (`go-rapido.ts`), con tope de tiempo. Al terminar, así también sabe qué piedras están
+  muertas. No vale repetir una posición ni poner una piedra sin lugares libres.
+- Backgammon: prueba todas las maneras de usar los dados y se queda con la mejor posición. Los dados los tira el azar de la partida,
+  el mismo para todos; no usa el dado de doblar porque es de apuestas.
+- Al elegir la primera jugada, no sumar azar a los valores que salen de la poda: hacía perder al nivel difícil contra el fácil.
 
 ## La portada
 La portada de cada juego es una foto de su propia mesa, para que por fuera se vea igual que por dentro: pestaña a 960×960, partida

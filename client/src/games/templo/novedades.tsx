@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-cuatro-juegos-nuevos",
+    fecha: "26 de diciembre de 2026",
+    titulo: "Cuatro juegos nuevos: reversi, backgammon, go y mancala",
+    puntos: [
+      "🔄 Reversi: encierra las fichas del otro y míralas voltearse una por una, sobre nogal con líneas doradas.",
+      "🎲 Backgammon: un estuche de nogal abierto sobre la mesa, con sus bisagras y sus dos dados. Lleva tus quince fichas a casa antes que el otro.",
+      "⚫ Go: madera clara, piedras pulidas y sus dos cuencos. Elige el tablero de 9 o el de 13, o juega «Captura» para aprender.",
+      "🌱 Mancala: siembra tus piedras hoyo por hoyo y llena tu granero.",
+      "🤝 Los cuatro se juegan contra la computadora, entre dos en un mismo teléfono o en línea, desde la página de juegos y desde la ciudad.",
+    ],
+  },
+  {
     id: "2026-12-26-cuatro-mesas-3d",
     fecha: "26 de diciembre de 2026",
     titulo: "Damas, cuatro en raya, tres en raya y memoria, en 3D",
