@@ -2584,7 +2584,6 @@
 "Cinto del sacerdote de turno":"Cinto do sacerdote de turno",
 "Cisterna":"Cisterna",
 "Ciudad de David":"Cidade de Davi",
-"COALESCE(c.name, NULLIF(u.display_name, ''), u.username)":"COALESCE(c.name, NULLIF(u.display_name, ''), u.username)",
 "Cobrarle una parte de la ganancia":"Cobrar dele uma parte do lucro",
 "Cocer los panes":"Assar os pães",
 "Cocinar en el fogón":"Cozinhar no fogão",
@@ -8677,7 +8676,6 @@
 "Tu mérito de la temporada{0}: al cerrar la temporada se reparten los cargos":"Seu mérito da temporada{0}: ao fim da temporada os cargos são distribuídos",
 "Tu mujer será como vid que lleva fruto a los lados de tu casa; Tus hijos como plantas de olivo alrededor de tu mesa.":"A tua mulher será como a videira frutífera aos lados da tua casa; os teus filhos como plantas de oliveira à roda da tua mesa.",
 "Tu navegador no puede mostrar el probador en 3D.":"Seu navegador não consegue mostrar o provador em 3D.",
-"Tu navegador tiene los avisos bloqueados para esta página. Permítelos en la configuración del navegador (el candado junto a la dirección) y vuelve a intentar.":"Seu navegador está com os avisos bloqueados para esta página. Permita-os nas configurações do navegador (o cadeado ao lado do endereço) e tente de novo.",
 "Tu objetivo:":"Seu objetivo:",
 "Tu objetivo: {0}":"Seu objetivo: {0}",
 "Tu oración igual cuenta: vuelve mañana por más.":"Sua oração conta do mesmo jeito: volte amanhã para mais.",
@@ -11123,4 +11121,5 @@
 "El fuego arde de verdad":"O fogo arde de verdade",
 "🔥 El altar, los braseros y las antorchas tienen llamas vivas, y el humo sube y se va con el viento.":"🔥 O altar, os braseiros e as tochas têm chamas vivas, e a fumaça sobe e vai embora com o vento.",
 "🪔 También arden las lámparas del candelero, los candiles de tu casa, el horno y el fogón, y cada uno alumbra lo que tiene cerca.":"🪔 Também ardem as lâmpadas do candelabro, as candeias da sua casa, o forno e o fogão, e cada um ilumina o que está perto.",
-"🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.":"🏕️ Na Páscoa, à noite, da porta da cidade se veem as fogueiras dos peregrinos, diante de suas tendas."}
+"🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.":"🏕️ Na Páscoa, à noite, da porta da cidade se veem as fogueiras dos peregrinos, diante de suas tendas.",
+"c.name, c.user_id, u.display_name, u.username":"c.name, c.user_id, u.display_name, u.username"}

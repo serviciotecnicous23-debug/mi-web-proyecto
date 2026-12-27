@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { baseDeUsuario, cambiosDelPerfil, enOrdenParaEntrar, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
+import { baseDeUsuario, CAMPOS_DEL_PERFIL, cambiosDelPerfil, enOrdenParaEntrar, mismoCorreo, problemaDeUsuario, revisarCambios, TOPES, usuarioLibre } from "./cuenta-datos";
 
 const antes = { username: "maria", displayName: "María Pérez", email: "maria@ejemplo.test", country: "Mexico", churchId: 3, memberType: null, avatarUrl: "/fotos/1.webp", bio: null };
 
@@ -46,10 +46,35 @@ test("el correo: con forma de correo, y no se puede dejar vacío si ya había un
 });
 
 test("cada dato tiene su tope de letras", () => {
-  const p = revisarCambios({ bio: "a".repeat(1001) }, antes);
-  assert.equal(p?.estado, 400);
-  assert.equal(p?.campo, "bio");
+  // los de hoy, uno por uno: cambiar uno es a propósito (la ventana corta en el mismo lugar, porque usa la misma lista)
+  assert.deepEqual(TOPES, {
+    displayName: 80, username: 40, bio: 1000, country: 60, phone: 30, email: 254,
+    facebook: 200, instagram: 200, youtube: 200, tiktok: 200, twitter: 200, website: 200,
+  });
+  // y el servidor los cumple todos: una letra de más y el error es de ese campo
+  for (const campo of CAMPOS_DEL_PERFIL) {
+    const p = revisarCambios({ [campo]: "a".repeat(TOPES[campo] + 1) }, antes);
+    assert.equal(p?.estado, 400, `${campo} pasa de su tope`);
+    assert.equal(p?.campo, campo);
+    assert.match(p!.message, new RegExp(`hasta ${TOPES[campo]} letras`));
+  }
   assert.equal(revisarCambios({ bio: "a".repeat(1000) }, antes), null);
+  assert.equal(revisarCambios({ displayName: "a".repeat(80) }, antes), null);
+});
+
+test("el nombre no se puede vaciar: es lo que ven los demás", () => {
+  for (const vacio of ["", "   ", null]) {
+    const p = revisarCambios({ displayName: vacio }, antes);
+    assert.deepEqual(p, { estado: 400, campo: "displayName", message: "Escribe tu nombre: es lo que ven los demás." }, `nombre ${JSON.stringify(vacio)}`);
+  }
+  // también cuando lo pide la Administración para otra persona (el perfil pasa por las mismas reglas)
+  assert.equal(revisarCambios(cambiosDelPerfil(antes, { displayName: " " }, true), antes)?.campo, "displayName");
+  assert.equal(revisarCambios({ displayName: "María P." }, antes), null);
+  // solo se revisa si cambia: a una cuenta vieja sin nombre se le guarda otro dato (la ventana «Mis datos» le pide el
+  // nombre antes de guardar; la Administración puede cambiarle otra cosa sin que se le corte)
+  const sinNombre = { ...antes, displayName: null };
+  assert.equal(revisarCambios(cambiosDelPerfil(sinNombre, { displayName: "", phone: "+1 555" }, false), sinNombre), null);
+  assert.equal(revisarCambios(cambiosDelPerfil(sinNombre, { churchId: 9 }, true), sinNombre), null);
 });
 
 test("el usuario propuesto siempre sirve: sin correo, sin espacios y libre", async () => {

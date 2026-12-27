@@ -17,6 +17,7 @@ import {
 } from "@shared/academia-escuela";
 import { BANCOS } from "./academia/index";
 import { accesoDe, avisarA, frenar } from "./academia-comun";
+import { nombrePublico } from "@shared/alias";
 
 const ADMINISTRACION = new Set(["admin", "director", "staff_global"]);
 const MAESTROS = new Set(["admin", "obrero", "director", "staff_global", "maestro_ministerio", "maestro_iglesia", "admin_iglesia"]);
@@ -47,7 +48,7 @@ function asignables(): MateriaDef[] {
 
 // ---------------------------------------------------------------- lectura
 
-const COLUMNAS = `a.id, a.course_id, a.materia_id, a.obligatoria, a.vence_at, a.indicaciones, a.created_at, c.title AS curso, u.display_name, u.username`;
+const COLUMNAS = `a.id, a.course_id, a.materia_id, a.obligatoria, a.vence_at, a.indicaciones, a.created_at, c.title AS curso, a.user_id AS por_id, u.display_name, u.username`;
 
 function asignacionDe(r: any): Asignacion | null {
   const m = materiaPorId(String(r.materia_id));
@@ -59,7 +60,8 @@ function asignacionDe(r: any): Asignacion | null {
     obligatoria: !!r.obligatoria,
     venceAt: iso(r.vence_at),
     indicaciones: r.indicaciones ?? null,
-    por: String(r.display_name || r.username || "Quien dirige el curso"),
+    // la ven los alumnos del curso: el nombre de quien la asignó como lo ven los demás, nunca su correo
+    por: nombrePublico({ id: r.por_id, displayName: r.display_name, username: r.username }, "Quien dirige el curso"),
     fecha: iso(r.created_at)!,
   };
 }

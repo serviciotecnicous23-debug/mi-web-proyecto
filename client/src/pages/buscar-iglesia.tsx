@@ -44,6 +44,10 @@ export default function BuscarIglesiaPage() {
     onSuccess: () => {
       setSelectedChurch(null);
       setNotes("");
+      // la fila de la iglesia del perfil y «Mi iglesia» guardan /api/mi-iglesia un rato: se borra lo guardado para que lo
+      // pidan otra vez. Con reset (y no invalidate) no se ve la respuesta vieja («Todavía no estás…») mientras llega la
+      // nueva, ni se queda a la vista sin internet: esperan hasta tener «Tu solicitud está en camino»
+      void queryClient.resetQueries({ queryKey: ["/api/mi-iglesia"] });
       toast({ title: "Solicitud enviada", description: "El pastor de la iglesia revisará tu solicitud." });
     },
     onError: () => {

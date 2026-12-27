@@ -59,6 +59,8 @@ import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision }
 import { cambiosDelPerfil, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
+// (27-dic) El nombre que ven los demás: el nombre, o el alias si el usuario es el correo de una cuenta vieja (nunca el correo).
+import { nombrePublico } from "@shared/alias";
 import { contiene } from "@shared/buscar-texto";
 import { lugaresLibres } from "@shared/cursos-panel";
 import { z } from "zod";
@@ -70,6 +72,8 @@ import { promisify } from "util";
 import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, MENSAJE_TOPE_DE_LA_CUENTA, crearFrenoDeEnlaces } from "./freno-enlaces";
+import { salirDeLaCuenta } from "./avisos-al-salir";
 import { isIP } from "net";
 import multer from "multer";
 import sharp from "sharp";
@@ -592,6 +596,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   const registroLimiter = frenoDeFallos(20);
   // (26-dic) Y cambiar la contraseña también: así nadie prueba la contraseña actual a ciegas.
   const claveLimiter = frenoDeFallos(10);
+  // (27-dic) Y pedir otra vez el correo para confirmar la cuenta: cada pedido es un correo de verdad. Uno por minuto y cinco
+  // por día por cuenta, en la memoria del proceso (server/freno-enlaces.ts).
+  const frenoDeVerificacion = crearFrenoDeEnlaces();
 
   // Límite general de la API, en dos pasos. Antes contaba 120 por minuto por IP, y un grupo
   // de la iglesia con la misma wifi (todos con la misma IP) se quedaba sin cupo jugando junto.
@@ -997,9 +1004,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  app.post(api.auth.logout.path, (req, res) => {
-    req.logout(() => { res.sendStatus(200); });
-  });
+  // (27-dic-2026) Al salir, el servidor también deja de mandar a este aparato los avisos de la cuenta que sale: el navegador
+  // manda la dirección de su suscripción y se quita, solo de esa cuenta, en el mismo pedido (server/avisos-al-salir.ts).
+  // `avisos` dice si era de esa cuenta, y de cuál.
+  app.post(api.auth.logout.path, salirDeLaCuenta((id, endpoint) => storage.deletePushSubscription(id, endpoint)));
 
   app.get(api.auth.me.path, (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "No autenticado" });
@@ -1157,23 +1165,32 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (!email) return res.status(400).json({ message: "Email requerido" });
 
       const user = await storage.getUserByEmail(email.trim());
-      if (!user || user.emailVerified) {
-        // Don't reveal user existence
-        return res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
+      const respuesta = { message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" };
+      // Nunca dice si la cuenta existe: ni si no existe, ni si ya está confirmada, ni si la frena el freno de abajo.
+      if (!user || user.emailVerified || !user.email) return res.json(respuesta);
+      // (27-dic) El mismo freno de «Enviar enlace» (uno por minuto y cinco por día a cada dirección, diez por cuenta):
+      // authLimiter solo cuenta los fallos y esta ruta siempre contesta bien, así que cualquiera podía mandarle cientos de
+      // correos a una cuenta sin confirmar y llenar la fila de envío de todos.
+      const turno = frenoDeVerificacion.tomar(user.id, user.email);
+      if (!turno.puede) return res.json(respuesta);
+      try {
+        // el mismo código con más tiempo, como en /api/resend-my-verification: así un pedido nuevo no deja sin valor el
+        // enlace de un correo anterior
+        const token = user.emailVerifyToken || randomBytes(32).toString("hex");
+        const vence = user.emailVerifyExpires ? new Date(user.emailVerifyExpires).getTime() : 0;
+        const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
+        await storage.updateUser(user.id, { emailVerifyToken: token, emailVerifyExpires: expires });
+        // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
+        sendVerificationEmail(user.email, token, user.displayName, (error) => {
+          if (error) turno.devolver();
+        });
+      } catch (err) {
+        // no salió: no gasta su turno
+        turno.devolver();
+        throw err;
       }
 
-      const token = randomBytes(32).toString("hex");
-      const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
-      await storage.updateUser(user.id, {
-        emailVerifyToken: token,
-        emailVerifyExpires: expires,
-      });
-
-      if (user.email) {
-        sendVerificationEmail(user.email, token, user.displayName);
-      }
-
-      res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
+      res.json(respuesta);
     } catch (err) {
       console.error("Resend verification error:", err);
       res.status(500).json({ message: "Error interno del servidor" });
@@ -1201,16 +1218,35 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!isEmailConfigured) {
       return res.status(503).json({ message: "El servicio de correo no está configurado. Contacta al administrador." });
     }
+    // (27-dic) Su propio freno, antes de tocar nada: si salió uno hace un momento, ese sirve (por eso no es un error); al
+    // llegar al tope del día, hasta mañana. Cuenta por dirección: quien corrige un correo mal escrito recibe el enlace en
+    // el bueno enseguida. Su 429 lleva `tope: true`: la página apaga el botón solo con este (los frenos generales también
+    // contestan 429, y ese se arregla esperando un minuto). El de la cuenta lleva además `todasLasDirecciones: true`:
+    // vale para cualquier dirección, así que cambiar de correo no vuelve a encender el botón.
+    const turno = frenoDeVerificacion.tomar(user.id, user.email);
+    if (!turno.puede) {
+      if (turno.motivo === "reciente") return res.json({ message: MENSAJE_ENLACE_RECIENTE });
+      res.setHeader("Retry-After", String(turno.segundos));
+      return res.status(429).json(turno.motivo === "tope-cuenta" ? { message: MENSAJE_TOPE_DE_LA_CUENTA, tope: true, todasLasDirecciones: true } : { message: MENSAJE_TOPE_DE_ENLACES, tope: true });
+    }
     try {
-      const token = randomBytes(32).toString("hex");
-      const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      // si ya tenía un código se usa el mismo con más tiempo (como en server/correos.ts): así también sirve el enlace de
+      // los correos de antes, y «revisa tu correo» es cierto con cualquiera de ellos
+      const token = user.emailVerifyToken || randomBytes(32).toString("hex");
+      const vence = user.emailVerifyExpires ? new Date(user.emailVerifyExpires).getTime() : 0;
+      const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
       await storage.updateUser(user.id, {
         emailVerifyToken: token,
         emailVerifyExpires: expires,
       });
-      sendVerificationEmail(user.email, token, user.displayName);
+      // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
+      sendVerificationEmail(user.email, token, user.displayName, (error) => {
+        if (error) turno.devolver();
+      });
       res.json({ message: "¡Te enviamos el correo! Revisa tu bandeja de entrada y la carpeta de spam." });
     } catch (err) {
+      // no salió: no gasta su turno
+      turno.devolver();
       console.error("Resend my verification error:", err);
       res.status(500).json({ message: "Error al enviar correo de verificación" });
     }
@@ -1272,21 +1308,44 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       await storage.createPushSubscription(req.user!.id, endpoint, keys.p256dh, keys.auth);
       res.json({ message: "Suscripción guardada" });
     } catch (err) {
-      console.error("Push subscribe error:", err);
+      console.error("Push subscribe error:", codigoDeLaBase(err));
       res.status(500).json({ message: "Error al guardar suscripción" });
     }
   });
 
+  // (27-dic-2026) Quita la suscripción de este aparato solo de la cuenta de ahora: antes borraba la dirección sin mirar de
+  // quién era. `quitada` dice si era de esta cuenta y `cuenta`, de cuál (la de la sesión: con dos pestañas, la que el
+  // navegador tiene guardada puede ser otra). La usa «Desactivar» de «Avisos»; al salir de la cuenta, la quita /api/logout
+  // en el mismo paso (server/avisos-al-salir.ts).
   app.post("/api/push/unsubscribe", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { endpoint } = req.body;
-      if (!endpoint) return res.status(400).json({ message: "Endpoint requerido" });
-      await storage.deletePushSubscription(endpoint);
-      res.json({ message: "Suscripción eliminada" });
+      const { endpoint } = req.body ?? {};
+      if (typeof endpoint !== "string" || !endpoint) return res.status(400).json({ message: "Endpoint requerido" });
+      const quitadas = await storage.deletePushSubscription(req.user!.id, endpoint);
+      res.json({ message: "Suscripción eliminada", quitada: quitadas > 0, cuenta: req.user!.id });
     } catch (err) {
-      console.error("Push unsubscribe error:", err);
+      console.error("Push unsubscribe error:", codigoDeLaBase(err));
       res.status(500).json({ message: "Error al eliminar suscripción" });
+    }
+  });
+
+  // (27-dic-2026) ¿La suscripción de este aparato es de la cuenta de ahora? «Avisos» dice «activados» solo si es así: en un
+  // teléfono que usan varios, la del navegador puede ser de otra persona, o de nadie si se borró su cuenta. Es GET para que
+  // también pueda preguntarlo una cuenta en revisión (server/cuenta-en-revision.ts solo le cierra lo que escribe), y llega
+  // la huella de la dirección (SHA-256 en hexadecimal), no la dirección: así no queda en ningún registro de direcciones.
+  app.get("/api/push/es-mia", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const huella = typeof req.query.huella === "string" ? req.query.huella.toLowerCase() : "";
+    if (!/^[0-9a-f]{64}$/.test(huella)) return res.status(400).json({ message: "Falta la huella de la suscripción" });
+    try {
+      const huellaDe = async (endpoint: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint))).toString("hex");
+      const mias = await Promise.all((await storage.getPushSubscriptionsByUser(req.user!.id)).map((s) => huellaDe(s.endpoint)));
+      res.set("Cache-Control", "no-store");
+      res.json({ mia: mias.includes(huella) });
+    } catch (err) {
+      console.error("Push es-mia error:", codigoDeLaBase(err));
+      res.status(500).json({ message: "No se pudo revisar la suscripción" });
     }
   });
 
@@ -1991,7 +2050,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // Generate a unique, URL-safe room name
     const sanitized = (course.title || "clase").replace(/[^a-zA-Z0-9]/g, "-").replace(/-+/g, "-").slice(0, 30).toLowerCase();
     const roomName = `smartedu-${sanitized}-${courseId}-${Date.now()}`;
-    const userName = req.user?.displayName || req.user?.username || "Maestro";
+    const userName = nombrePublico(req.user ?? {}, "Maestro");
     const state = {
       isLive: true,
       roomName,
@@ -2078,7 +2137,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const contextLabels: Record<string, string> = { prayer: "oracion", event: "evento", live: "envivo" };
     const sanitized = (title || contextLabels[context] || "sala").replace(/[^a-zA-Z0-9]/g, "-").replace(/-+/g, "-").slice(0, 30).toLowerCase();
     const roomName = `smartedu-${contextLabels[context]}-${sanitized}-${contextId}-${Date.now()}`;
-    const userName = req.user?.displayName || req.user?.username || "Admin";
+    const userName = nombrePublico(req.user ?? {}, "Admin");
     const state = {
       isLive: true,
       roomName,
@@ -2297,7 +2356,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
             const code = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
             generatedCert = await storage.createCertificate(
               enrollment.userId, enrollment.courseId, enrollment.id, code,
-              teacher?.displayName || teacher?.username || undefined,
+              (teacher && nombrePublico(teacher, "")) || undefined,
               enrollment.grade || undefined
             );
             console.log(`✓ Certificate generated for enrollment ${enrollment.id}: ${code}`);
@@ -3823,7 +3882,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const enriched = certs.map(c => ({
       ...c,
       courseName: c.courseNameOverride || c.course?.title || "Curso",
-      studentName: c.studentNameOverride || req.user!.displayName || req.user!.username,
+      studentName: c.studentNameOverride || nombrePublico(req.user!, "Estudiante"),
       verificationCode: c.certificateCode,
     }));
     res.json(enriched);
@@ -3848,7 +3907,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
-      studentName: cert.studentNameOverride || certUser?.displayName || certUser?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(certUser ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       teacherName: cert.teacherName,
       courseCategory: course?.category,
@@ -3868,7 +3927,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
-      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(user ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       courseCategory: course?.category,
       user: { displayName: user?.displayName, username: user?.username },
@@ -3884,7 +3943,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // lo mismo que dice el papel: si la Administración corrigió el nombre o la fecha, sale corregido
     res.json({
       valid: true,
-      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(user ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       grade: cert.grade,
       issuedAt: cert.issuedAt,
@@ -3911,7 +3970,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       
       const cert = await storage.createCertificate(
         enrollment.userId, enrollment.courseId, enrollmentId, code,
-        teacher?.displayName || teacher?.username || undefined,
+        (teacher && nombrePublico(teacher, "")) || undefined,
         enrollment.grade || undefined
       );
       res.status(201).json(cert);
@@ -3937,7 +3996,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
               const code = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
               await storage.createCertificate(
                 e.userId, e.courseId, e.id, code,
-                teacher?.displayName || teacher?.username || undefined,
+                (teacher && nombrePublico(teacher, "")) || undefined,
                 e.grade || undefined
               );
               generated++;
@@ -3975,7 +4034,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.json({
         ...cert,
         verificationCode: cert.certificateCode,
-        studentName: cert.studentNameOverride || certUser?.displayName || certUser?.username || "Estudiante",
+        studentName: cert.studentNameOverride || nombrePublico(certUser ?? {}, "Estudiante"),
         courseName: cert.courseNameOverride || course?.title || "Curso",
         teacherName: cert.teacherName,
       });

@@ -436,7 +436,7 @@ export function registerCorreosRoutes(app: Express) {
   // Dejar de recibir recordatorios, desde el enlace del correo y sin entrar a la cuenta. Abrir el enlace solo pregunta:
   // los programas de correo abren los enlaces para revisarlos. Gmail manda el POST con su botón «Cancelar suscripción».
   app.get("/api/correos/baja/:id/:firma", (req, res) => {
-    if (!firmaValida(Number(req.params.id), req.params.firma)) return paginaBaja(res.status(400), "Este enlace no sirve", "Entra a tu perfil, en «Notificaciones», para elegir qué correos recibes.");
+    if (!firmaValida(Number(req.params.id), req.params.firma)) return paginaBaja(res.status(400), "Este enlace no sirve", "Entra a tu perfil, en «Avisos», para elegir qué correos recibes.");
     paginaBaja(res, "¿Dejar de recibir recordatorios?", "No te enviaremos más recordatorios ni invitaciones. Los correos de tu cuenta, como el de la contraseña, te llegan siempre.", {
       texto: "Sí, dejar de recibirlos", accion: req.originalUrl, valor: "baja",
     });

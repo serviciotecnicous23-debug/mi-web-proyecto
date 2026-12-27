@@ -2584,7 +2584,6 @@
 "Cinto del sacerdote de turno":"Sash of the priest on duty",
 "Cisterna":"Cistern",
 "Ciudad de David":"City of David",
-"COALESCE(c.name, NULLIF(u.display_name, ''), u.username)":"COALESCE(c.name, NULLIF(u.display_name, ''), u.username)",
 "Cobrarle una parte de la ganancia":"Charge him a share of the profit",
 "Cocer los panes":"Bake the bread",
 "Cocinar en el fogón":"Cook on the hearth",
@@ -8677,7 +8676,6 @@
 "Tu mérito de la temporada{0}: al cerrar la temporada se reparten los cargos":"Your merit this season{0}: when the season closes, offices are assigned",
 "Tu mujer será como vid que lleva fruto a los lados de tu casa; Tus hijos como plantas de olivo alrededor de tu mesa.":"Thy wife shall be as a fruitful vine by the sides of thine house: thy children like olive plants round about thy table.",
 "Tu navegador no puede mostrar el probador en 3D.":"Your browser can't show the 3D fitting room.",
-"Tu navegador tiene los avisos bloqueados para esta página. Permítelos en la configuración del navegador (el candado junto a la dirección) y vuelve a intentar.":"Your browser has notifications blocked for this page. Allow them in the browser settings (the lock next to the address) and try again.",
 "Tu objetivo:":"Your goal:",
 "Tu objetivo: {0}":"Your goal: {0}",
 "Tu oración igual cuenta: vuelve mañana por más.":"Your prayer still counts: come back tomorrow for more.",
@@ -11123,4 +11121,5 @@
 "El fuego arde de verdad":"The fire really burns",
 "🔥 El altar, los braseros y las antorchas tienen llamas vivas, y el humo sube y se va con el viento.":"🔥 The altar, the braziers, and the torches have living flames, and the smoke rises and drifts away with the wind.",
 "🪔 También arden las lámparas del candelero, los candiles de tu casa, el horno y el fogón, y cada uno alumbra lo que tiene cerca.":"🪔 The lamps of the lampstand, the oil lamps in your house, the oven, and the hearth burn too, and each one lights up what is near it.",
-"🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.":"🏕️ During Passover, at night you can see the pilgrims' campfires from the city gate, in front of their tents."}
+"🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.":"🏕️ During Passover, at night you can see the pilgrims' campfires from the city gate, in front of their tents.",
+"c.name, c.user_id, u.display_name, u.username":"c.name, c.user_id, u.display_name, u.username"}

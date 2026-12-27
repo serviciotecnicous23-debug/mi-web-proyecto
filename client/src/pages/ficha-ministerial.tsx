@@ -62,13 +62,15 @@ export default function FichaMinisterialPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error("Error");
+      // (26-dic-2026) con el mensaje del servidor: antes, si fallaba, no decía nada
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Revisa tu conexión e inténtalo otra vez.");
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/teacher-profiles"] });
       toast({ title: "Ficha creada", description: "Su ficha ministerial ha sido enviada para revisión." });
     },
+    onError: (err: Error) => toast({ title: "No se pudo guardar", description: err.message, variant: "destructive" }),
   });
 
   const approveMutation = useMutation({
@@ -165,7 +167,7 @@ export default function FichaMinisterialPage() {
                         {profile.isApproved ? (
                           <Badge className="bg-green-500/20 text-green-700 dark:text-green-400"><CheckCircle className="w-3 h-3 mr-1" /> Aprobada</Badge>
                         ) : (
-                          <Badge className="bg-yellow-500/20 text-yellow-400"><Clock className="w-3 h-3 mr-1" /> Pendiente</Badge>
+                          <Badge className="border-0 bg-[var(--ac-casi-f)] text-[var(--ac-casi-t)] hover:bg-[var(--ac-casi-f)]"><Clock className="w-3 h-3 mr-1" aria-hidden="true" /> Pendiente</Badge>
                         )}
                       </div>
                     </div>

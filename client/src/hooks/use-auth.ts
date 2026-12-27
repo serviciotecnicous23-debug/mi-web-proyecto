@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { RUTAS } from "@shared/rutas-livianas";
 import type { InsertUser } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { anotarSalida, direccionParaSalir } from "@/lib/avisos-telefono";
+import { olvidarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { invitacionGuardada, llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
 import { enLaRadio } from "@/lib/incrustado";
 
@@ -71,6 +73,7 @@ export function useAuth() {
       return res.json();
     },
     onSuccess: (data) => {
+      olvidarCuentaEliminada();
       queryClient.setQueryData([RUTAS.auth.me], data);
       toast({ title: "¡Hola de nuevo!", description: `Entraste como ${data.username}.` });
       void comprobarSesionEnLaRadio(queryClient, toast);
@@ -97,6 +100,7 @@ export function useAuth() {
     },
     onSuccess: (data) => {
       olvidarLlegada();
+      olvidarCuentaEliminada();
       queryClient.setQueryData([RUTAS.auth.me], data);
       toast({
         title: "¡Tu cuenta está lista!",
@@ -113,8 +117,21 @@ export function useAuth() {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const res = await fetch(RUTAS.auth.logout, { method: "POST", credentials: "include" });
-      if (!res.ok) throw new Error("Error al cerrar sesión");
+      // (27-dic-2026) Al cerrar la sesión, el servidor también deja de mandar a este aparato los avisos de la cuenta que sale
+      // (en un teléfono que usan varios, seguían saliendo sus mensajes privados en la pantalla bloqueada): se le pasa la
+      // dirección de la suscripción de este navegador y la quita en el mismo pedido (server/avisos-al-salir.ts). Leer la
+      // dirección espera como mucho 1,5 s y nunca frena la salida (lib/avisos-telefono.ts). Lo usan el perfil, «Más» y el
+      // menú de la foto.
+      const endpoint = await direccionParaSalir().catch(() => null);
+      const res = await fetch(RUTAS.auth.logout, {
+        method: "POST",
+        credentials: "include",
+        ...(endpoint ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint }) } : {}),
+      }).catch(() => null);
+      // si eran de la cuenta que salió, se anota cuál, para devolvérselos si vuelve a entrar en este aparato. También si la
+      // sesión no se pudo cerrar: el servidor los quita igual, y si la cuenta sigue adentro, vuelven al abrir otra vez
+      anotarSalida((await res?.json().catch(() => null))?.avisos);
+      if (!res?.ok) throw new Error("Error al cerrar sesión");
     },
     onSuccess: () => {
       queryClient.setQueryData([RUTAS.auth.me], null);

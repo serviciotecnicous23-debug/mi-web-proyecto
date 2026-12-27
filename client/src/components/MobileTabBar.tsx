@@ -3,6 +3,7 @@ import { BookOpen, Gamepad2, GraduationCap, Home, LayoutGrid, Radio, Video, type
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useMensajesSinLeer } from "@/hooks/use-portada";
+import { useAvisosAlVolver } from "@/hooks/use-push-notifications";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { enLaRadio } from "@/lib/incrustado";
 
@@ -37,6 +38,9 @@ const estaEn = (location: string, href: string) => (href === "/" ? location === 
 export function MobileTabBar() {
   const [location] = useLocation();
   const { user } = useAuth();
+  // (27-dic-2026) la barra está en todas las páginas y ya sabe si hay sesión: si esta misma cuenta salió de este aparato
+  // con los avisos puestos, aquí se le vuelven a poner, una sola vez (hooks/use-push-notifications.ts)
+  useAvisosAlVolver(user?.id);
   const tabs = partesDe(!!user, useAcademiaVisible());
   const sinLeer = useMensajesSinLeer(!!user?.isActive);
   // dentro de la radio la barra sobra (la radio pone la suya)

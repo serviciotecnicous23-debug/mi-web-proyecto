@@ -1,4 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
+import { aliasPublico, PARECE_CORREO } from "@shared/alias";
+
+// el alias vive en shared/alias.ts (también lo usan la vista previa de «Mi perfil» y nombrePublico)
 
 // Campos de `users` que nunca deben salir del servidor. Varias rutas devolvían la
 // fila completa (p. ej. GET /api/users/:id, a cualquier miembro con sesión, y
@@ -11,7 +14,6 @@ const PRIVATE_FIELDS = new Set(["password", "emailVerifyToken", "emailVerifyExpi
 // la propia persona ni de la administración se le entrega un alias (sacado del nombre visible).
 // Lo mismo con el correo y el teléfono de otras personas: solo los ven la administración y los
 // maestros (el panel del maestro muestra el correo de sus alumnos).
-const PARECE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ROLES_ADMINISTRACION = new Set(["admin", "director", "staff_global"]);
 const ROLES_MAESTRO = new Set(["obrero", "maestro_ministerio", "maestro_iglesia", "admin_iglesia"]);
 const DATOS_DE_CONTACTO = ["email", "phone"];
@@ -19,23 +21,6 @@ const DATOS_DE_CONTACTO = ["email", "phone"];
 export type Visor = { id?: number; administracion: boolean; maestro: boolean };
 
 const VISITANTE: Visor = { administracion: false, maestro: false };
-
-/** Alias para mostrar en lugar de un nombre de usuario que es un correo. */
-export function aliasPublico(displayName: unknown, id: unknown): string {
-  const base =
-    typeof displayName === "string"
-      ? displayName
-          .normalize("NFD")
-          .replace(/[̀-ͯ]/g, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "")
-          .slice(0, 30)
-          .replace(/-+$/g, "")
-      : "";
-  if (base) return base;
-  return typeof id === "number" ? `miembro-${id}` : "miembro";
-}
 
 export function visorDe(user: unknown): Visor {
   const u = user as { id?: unknown; role?: unknown } | undefined;

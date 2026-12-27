@@ -4,6 +4,7 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { administraWeb } from "@shared/roles";
+import { nombrePublico } from "@shared/alias";
 import { pool } from "./db";
 
 const TOPE = 500;
@@ -46,10 +47,11 @@ export function registerBloqueosRoutes(app: Express) {
     const yo = conCuenta(req, res);
     if (yo === null) return;
     const { rows } = await pool.query(
-      `SELECT u.id, COALESCE(u.display_name, u.username) AS nombre, u.avatar_url AS foto FROM user_blocks b JOIN users u ON u.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at DESC`,
+      `SELECT u.id, u.display_name, u.username, u.avatar_url AS foto FROM user_blocks b JOIN users u ON u.id = b.blocked_id WHERE b.blocker_id = $1 ORDER BY b.created_at DESC`,
       [yo],
     );
-    res.json(rows.map((r) => ({ id: Number(r.id), nombre: r.nombre, foto: r.foto })));
+    // cada persona con el nombre que ven los demás: si no puso nombre y su usuario es un correo, su alias
+    res.json(rows.map((r) => ({ id: Number(r.id), nombre: nombrePublico({ id: r.id, displayName: r.display_name, username: r.username }), foto: r.foto })));
   });
 
   app.post("/api/bloqueos", async (req, res) => {

@@ -15,6 +15,7 @@ import {
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
 import { alcanceDe, rolAcademia, type Alcance, type Capacidad } from "@shared/academia-permisos";
 import { administraWeb } from "@shared/roles";
+import { nombrePublico } from "@shared/alias";
 import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, AlumnoFila, DireccionResumen, GestionAlumno, MateriaAvance, MateriaReporte, MateriaSeguimiento, PruebaGestion,
 } from "@shared/academia-direccion";
@@ -284,7 +285,8 @@ async function detalleDe(fila: AlumnoFila, contacto: boolean): Promise<AlumnoDet
       };
     }),
     actividad,
-    mentor: mt[0] ? { userId: Number(mt[0].id), nombre: String(mt[0].display_name || mt[0].username) } : null,
+    // el alumno ve a su mentor en su expediente (y en el PDF): con el nombre que ven los demás, nunca con su correo
+    mentor: mt[0] ? { userId: Number(mt[0].id), nombre: nombrePublico({ id: mt[0].id, displayName: mt[0].display_name, username: mt[0].username }) } : null,
     puede: { contacto, revisar: false, documentos: false, mentores: false },
   };
 }
