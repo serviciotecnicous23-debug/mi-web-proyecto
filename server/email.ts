@@ -135,11 +135,12 @@ function mandar(to: string, asunto: string, c: Suelto, deGrupo = false, alTermin
 /** «Hola, María» (o «Hola», si la cuenta no tiene nombre). */
 const hola = (nombre?: string | null) => (nombre?.trim() ? `Hola, ${nombreCorto(nombre)}` : "Hola");
 
-export function sendPasswordResetEmail(to: string, token: string, displayName?: string | null): void {
+export function sendPasswordResetEmail(to: string, token: string, displayName: string | null, usuario: string): void {
   mandar(to, "Crea tu contraseña nueva — Avivando el Fuego", {
     titulo: hola(displayName),
     parrafos: [
       "Recibimos un pedido para cambiar la contraseña de tu cuenta. Con este botón creas una nueva.",
+      `Después entra con tu usuario «${usuario}» o con este mismo correo.`,
       "El enlace sirve por 1 hora. Si no fuiste tú, no hagas nada: tu contraseña de siempre sigue igual.",
     ],
     boton: { texto: "Crear mi contraseña nueva", enlace: `${APP_URL}/reset-password?token=${token}` },
