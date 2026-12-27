@@ -8259,7 +8259,6 @@
 "Turno de {0}":"{0}'s turn",
 "Tus victorias contra la computadora":"Your wins against the computer",
 "Ver el resultado":"See the result",
-"Ver el tablero":"See the board",
 "Ver mis fichas":"See my tiles",
 "Volver a mi sala":"Back to my room",
 "Ya estás en una sala":"You're already in a room",
@@ -8890,4 +8889,10 @@
 "Sí, entrar con mi cuenta":"Yes, sign in to my account",
 "No, crear una nueva":"No, create a new one",
 "Es mío: entrar":"It's mine: sign in",
-"Escribe tu contraseña. Si no la recuerdas, toca «¿Olvidaste tu contraseña?».":"Enter your password. If you don't remember it, tap “Forgot your password?”"}
+"Escribe tu contraseña. Si no la recuerdas, toca «¿Olvidaste tu contraseña?».":"Enter your password. If you don't remember it, tap “Forgot your password?”",
+"Clasificación de los juegos de mesa":"Board game rankings",
+"Piezas":"Pieces",
+"Qué ver de este juego":"What to see in this game",
+"Siguiente capítulo":"Next chapter",
+"Tabla":"Ranking",
+"Tablero":"Board"}

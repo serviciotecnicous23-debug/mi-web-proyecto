@@ -7,9 +7,9 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, Redirect, useLocation, useRoute } from "wouter";
-import { ArrowLeft, Check, Cpu, Eye, Loader2, Minus, Play, Plus, RotateCcw, Share2, Smartphone, Trophy, Users, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Cpu, Eye, Gem, Loader2, Medal, Minus, Play, Plus, RotateCcw, Share2, Smartphone, Trophy, Users, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { usarCatalogo } from "@/idioma/contexto";
+import { t, usarCatalogo } from "@/idioma/contexto";
 import { MESAS } from "@shared/mesa/index";
 import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type MesaVista, type NivelBot } from "@shared/mesa";
 import { limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
@@ -19,7 +19,12 @@ import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
 import { portadaMesa } from "@/games/mesa/portadas";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
 import { CintaCtx } from "@/games/mesa/cinta";
-import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
+import { SOLO_EN_LINEA, cfgDeCapitulo, enEsteTelefono, leerGuardada, narradorDe, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
+import { Historia, LoGanado, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
+import { Piezas } from "@/games/camino/piezas";
+import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
+import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
+import { VITRINAS } from "@shared/mesa/colecciones";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
@@ -58,6 +63,29 @@ function Fichas<T extends string>({ titulo, valores, elegido, elegir }: { titulo
   );
 }
 
+type Ver = "jugar" | "historia" | "misiones" | "tabla" | "piezas";
+const PESTANAS: { id: Ver; nombre: string; Icono: typeof Cpu }[] = [
+  { id: "jugar", nombre: "Jugar", Icono: Play },
+  { id: "historia", nombre: "Historia", Icono: BookOpen },
+  { id: "misiones", nombre: "Misiones", Icono: Medal },
+  { id: "tabla", nombre: "Tabla", Icono: Trophy },
+  { id: "piezas", nombre: "Piezas", Icono: Gem },
+];
+function Pestanas({ id, ver, setVer }: { id: string; ver: Ver; setVer: (v: Ver) => void }) {
+  const l = PESTANAS.filter((p) => (p.id === "historia" ? CAMINOS[id].historia : p.id === "piezas" ? VITRINAS[id] : true));
+  const lista = useRef<HTMLDivElement>(null);
+  const mover = (d: number) => {
+    const k = (l.findIndex((p) => p.id === ver) + d + l.length) % l.length;
+    setVer(l[k].id);
+    (lista.current?.children[k] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div ref={lista} className="cj-pestanas" role="tablist" aria-label="Qué ver de este juego" onKeyDown={(ev) => { const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (d) { ev.preventDefault(); mover(d); } }}>
+      {l.map((p) => <button key={p.id} type="button" role="tab" id={`pestana-${p.id}`} aria-selected={p.id === ver} aria-controls="jm-panel" tabIndex={p.id === ver ? 0 : -1} onClick={() => setVer(p.id)} data-testid={`juego-ver-${p.id}`}><p.Icono aria-hidden="true" />{p.nombre}</button>)}
+    </div>
+  );
+}
+
 function Juego({ id }: { id: string }) {
   const def = MESAS[id];
   const { user } = useAuth();
@@ -72,10 +100,17 @@ function Juego({ id }: { id: string }) {
   const [rivales, setRivales] = useState(def.min - 1);
   const [gente, setGente] = useState<string[]>(() => Array.from({ length: def.min }, () => ""));
   const [opciones, setOpciones] = useState(() => opcionesElegidas(def, {}));
+  const [ver, setVer] = useState<Ver>(() => { const v = new URLSearchParams(location.search).get("ver") as Ver; return PESTANAS.some((p) => p.id === v) ? v : "jugar"; });
+  const [capitulo, setCapitulo] = useState<number | null>(null);
+  const jugarCapitulo = (k: number) => {
+    setCapitulo(null);
+    setVer("historia");
+    setMesa({ cfg: cfgDeCapitulo(id, k, yo), e: null, llave: Date.now() });
+  };
 
   if (mesa)
     return (
-      <MesaLocal key={mesa.llave} cfg={mesa.cfg} inicial={mesa.e} otra={() => setMesa({ cfg: mesa.cfg, e: null, llave: mesa.llave + 1 })} salir={() => (setGuardada(leerGuardada(id)), setMesa(null))} />
+      <MesaLocal key={mesa.llave} cfg={mesa.cfg} inicial={mesa.e} otra={() => setMesa({ cfg: mesa.cfg, e: null, llave: mesa.llave + 1 })} capitulo={jugarCapitulo} salir={() => (setGuardada(leerGuardada(id)), setMesa(null))} />
     );
   const empezar = () => {
     const telefono = modo === "telefono";
@@ -90,16 +125,23 @@ function Juego({ id }: { id: string }) {
     <div className="jm">
       <Cabeza a="/juegos" texto="Juegos" titulo="" />
       <div className="jm-preparar">
-        <div className="jm-cubierta">
-          <img src={portada(id)} alt="" width={960} height={960} />
-          <div><h1 className="font-serif italic">{def.nombre}</h1><p>{def.corto}</p></div>
+        <div className="jm-lado">
+          <div className="jm-cubierta">
+            <img src={portada(id)} alt="" width={960} height={960} />
+            <div><h1 className="font-serif italic">{def.nombre}</h1><p>{def.corto}</p></div>
+          </div>
+          <Progreso juego={id} />
         </div>
         <div>
+          <Pestanas id={id} ver={ver} setVer={setVer} />
+          <div id="jm-panel" role="tabpanel" aria-labelledby={`pestana-${ver}`}>
+          {ver === "historia" ? <Historia juego={id} abrir={setCapitulo} /> : ver === "misiones" ? <Misiones juego={id} /> : ver === "tabla" ? <Tabla juego={id} /> : ver === "piezas" ? <Piezas juego={id} /> : <>
           {guardada && (
             <button type="button" className="jm-seguir" onClick={() => setMesa({ cfg: guardada.cfg, e: guardada, llave: 1 })} data-testid="mesa-seguir">
               <span><small>Tienes una partida sin terminar</small><b>Seguir jugando</b></span><Play aria-hidden="true" />
             </button>
           )}
+          <SigueLaHistoria juego={id} abrir={setCapitulo} />
           <div className="jm-modos" role="radiogroup" aria-label="Cómo quieres jugar">
             {modos.map((m) => (
               <button key={m.id} type="button" role="radio" aria-checked={m.id === modo} onClick={() => setModo(m.id)} data-testid={`mesa-modo-${m.id}`}>
@@ -131,8 +173,11 @@ function Juego({ id }: { id: string }) {
             <summary>Cómo se juega</summary>
             <ul>{def.como.map((l: string) => <li key={l}>{l}</li>)}</ul>
           </details>
+          </>}
+          </div>
         </div>
       </div>
+      {capitulo !== null && <VentanaDeCapitulo juego={id} k={capitulo} cerrar={() => setCapitulo(null)} jugar={jugarCapitulo} />}
     </div>
   );
 }
@@ -205,27 +250,36 @@ function Cuenta({ ms, en }: { ms: number; en: number }) {
   return <span className="jm-reloj" data-poco={s < 8 || undefined}>{s} s</span>;
 }
 
-function Final({ id, gane, titulo, filas, premio, otra, salir }: { id: string; gane: boolean; titulo: string; filas: { nombre: string; n: number; detalle: string; gano: boolean }[]; premio?: ReactNode; otra: (() => void) | null; salir: () => void }) {
+function Final({ id, gane, titulo, filas, premio, verso, sigue, otra, salir }: { id: string; gane: boolean; titulo: string; filas: { nombre: string; n: number; detalle: string; gano: boolean }[]; premio?: ReactNode; verso?: { text: string; ref: string }; sigue?: (() => void) | null; otra: (() => void) | null; salir: () => void }) {
   const [ver, setVer] = useState(true);
-  const v = MESAS[id].verso;
-  if (!ver) return <button type="button" className="jm-ver" onClick={() => setVer(true)}><Trophy aria-hidden="true" /> Ver el resultado</button>;
+  const v = verso ?? MESAS[id].verso;
   return (
-    <div className="jm-final" role="dialog" aria-modal="true" aria-labelledby="jm-fin" data-testid="mesa-final">
+    <>
+    {!ver && <button type="button" className="jm-ver" onClick={() => setVer(true)}><Trophy aria-hidden="true" /> Ver el resultado</button>}
+    <div className="jm-final" hidden={!ver} role="dialog" aria-modal="true" aria-labelledby="jm-fin" data-testid="mesa-final">
       <Confeti disparo={gane ? 1 : 0} />
       <div>
         <h2 id="jm-fin" className="font-serif italic">{sinRobots(titulo)}</h2>
-        <ol>{filas.map((f) => <li key={f.n} data-gano={f.gano || undefined}><Cara nombre={f.nombre} n={f.n} /><span><b translate="no">{sinRobot(f.nombre)}</b><small>{f.detalle}</small></span>{f.gano && <Trophy aria-label="Ganó" />}</li>)}</ol>
+        <ol>{filas.map((f) => <li key={f.n} data-gano={f.gano || undefined}><Cara nombre={f.nombre} n={f.n} /><span><b translate={f.nombre === "Tú" ? undefined : "no"}>{f.nombre === "Tú" ? t("Tú") : sinRobot(f.nombre)}</b><small>{f.detalle}</small></span>{f.gano && <Trophy aria-label="Ganó" />}</li>)}</ol>
         {premio}
-        <blockquote data-no-traducir>{v.text}<cite>{v.ref}</cite></blockquote>
-        {otra && <button type="button" className="jg-jugar jm-ya" onClick={otra} data-testid="mesa-otra"><RotateCcw aria-hidden="true" /> Otra partida</button>}
-        <p><button type="button" onClick={() => setVer(false)}><Eye aria-hidden="true" /> Ver el tablero</button><button type="button" onClick={salir}><X aria-hidden="true" /> Salir</button></p>
+        <blockquote data-no-traducir>{t(v.text)}<cite>{t(v.ref)}</cite></blockquote>
+        <div className="jm-fin-pie">
+          {sigue ? <button type="button" className="jg-jugar jm-ya" onClick={sigue} data-testid="mesa-siguiente"><Play aria-hidden="true" /> Siguiente capítulo</button> : otra && <button type="button" className="jg-jugar jm-ya" onClick={otra} data-testid="mesa-otra"><RotateCcw aria-hidden="true" /> Otra partida</button>}
+          <p>{sigue && otra && <button type="button" onClick={otra} data-testid="mesa-otra"><RotateCcw aria-hidden="true" /> Repetir</button>}<button type="button" onClick={() => setVer(false)}><Eye aria-hidden="true" /> Tablero</button><button type="button" onClick={salir}><X aria-hidden="true" /> Salir</button></p>
+        </div>
       </div>
     </div>
+    </>
   );
 }
 
-function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: Guardada | null; otra: () => void; salir: () => void }) {
+function MesaLocal({ cfg, inicial, otra, capitulo, salir }: { cfg: Config; inicial: Guardada | null; otra: () => void; capitulo: (k: number) => void; salir: () => void }) {
+  const quien = narradorDe(cfg);
+  fijarCaras([], quien ? { nombre: t(NARRADORES[quien]), id: quien } : null);
+  useEffect(() => () => fijarCaras([]), []);
   const p = usePartidaLocal(cfg, inicial);
+  const [paso, setPaso] = useState(false);
+  const caps = CAMINOS[cfg.juego].historia?.capitulos, cap = cfg.capitulo === undefined ? undefined : caps?.[cfg.capitulo];
   const [fin, setFin] = useState(false);
   useEffect(() => {
     if (!p.fin) return;
@@ -247,7 +301,7 @@ function MesaLocal({ cfg, inicial, otra, salir }: { cfg: Config; inicial: Guarda
         </div>
       )}
       {fin && p.fin && (
-        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} premio={gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />} otra={otra} salir={salir} />
+        <Final id={cfg.juego} gane={gane || (varios && p.fin.ganadores.length > 0)} titulo={gane ? "¡Ganaste!" : conNombres(p.fin.titulo, nombres.map(sinRobot))} filas={p.asientos.map((a) => ({ nombre: a.nombre, n: a.n, detalle: p.fin!.detalle[a.n] ?? "", gano: p.fin!.ganadores.includes(a.n) })).sort((x, y) => Number(y.gano) - Number(x.gano))} premio={<>{gane && <PremioDeVitrina juego={cfg.juego} partida={p.partida()} />}{!varios && p.partida() && <LoGanado juego={cfg.juego} partida={p.partida()} capitulo={cfg.capitulo} alSaber={(g) => setPaso(!!g && !!(g.estrellas & 1))} />}</>} verso={cap && { text: VERSOS_CAMINO[cap.ref], ref: cap.ref }} sigue={paso && caps?.[cfg.capitulo! + 1] ? () => capitulo(cfg.capitulo! + 1) : null} otra={otra} salir={salir} />
       )}
     </Mesa>
     </CintaCtx.Provider>
@@ -345,7 +399,7 @@ function Sala({ sala, red }: { sala: SalaVista; red: string }) {
     const gane = r.puestos.some((x) => x.yo && x.gano);
     return (
       <Mesa id={id} vista={f.vista} en={llegada.current.en} jugadas={[]} silla={f.asientos.find((a) => a.yo)?.n ?? null} juegan={[]} asientos={f.asientos} ultima={f.ultima} termino jugar={async () => null} salir={() => void salir()}>
-        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<>{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
+        <Final id={id} gane={gane} titulo={gane ? "¡Ganaste!" : r.titulo} filas={r.puestos.map((x, i) => ({ nombre: x.nombre, n: i, detalle: x.detalle, gano: x.gano }))} premio={<>{r.mio && r.mio.gozo > 0 ? <p className="jm-premio">+{r.mio.gozo} de gozo para tu personaje</p> : null}{gane && r.mio && <PremioDeVitrina juego={id} partida={null} />}{r.mio && <LoGanado juego={id} partida={null} />}</>} otra={sala.soyAnfitrion ? () => void hacer("otra") : null} salir={() => void salir()} />
       </Mesa>
     );
   }

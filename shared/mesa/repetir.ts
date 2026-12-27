@@ -5,8 +5,8 @@
  */
 import { azarConSemilla, type Azar, type NivelBot } from "../mesa";
 
-/** `jugadas`: quién jugó (0 es la persona) y qué. */
-export type PartidaJugada = { nivel: NivelBot; semilla: number; sillas: number; opciones: Record<string, unknown>; jugadas: [number, unknown][] };
+/** `jugadas`: quién jugó (0 es la persona) y qué; en los juegos con reloj propio, también cuándo (el −1 es el tiempo que pasó). */
+export type PartidaJugada = { nivel: NivelBot; semilla: number; sillas: number; opciones: Record<string, unknown>; jugadas: [number, unknown, number?][] };
 
 /** El azar de la jugada `n` (0: el reparto del comienzo). */
 export const azarDeJugada = (semilla: number, n: number): Azar => azarConSemilla((semilla + Math.imul(n, 0x9e3779b1)) >>> 0);

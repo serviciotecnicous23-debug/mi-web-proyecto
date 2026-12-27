@@ -6,10 +6,10 @@
 import type { Express, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { pool } from "./db";
-import { MESAS } from "@shared/mesa/index";
-import { esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, type AsientoMesa, type NivelBot } from "@shared/mesa";
+import type { NivelBot } from "@shared/mesa";
 import { CLASICA, JUGADAS_MINIMAS, PIEZAS_POR_DIA, VITRINAS, piezaQueToca, type MiVitrina } from "@shared/mesa/colecciones";
-import { azarDeJugada, type PartidaJugada } from "@shared/mesa/repetir";
+import { leePartida, rejuega } from "@shared/mesa/hechos";
+import type { PartidaJugada } from "@shared/mesa/repetir";
 import { diaClave } from "./jerusalen";
 
 export const MESA_VITRINA_SQL = `
@@ -31,24 +31,10 @@ type Pieza = { coleccion: string; pieza: string };
 type Fila = { tengo: Record<string, string[]>; uso: string; busco: string; dia: string | null; hoy: number; nueva: Pieza | null; huellas: string[] };
 const VACIA: Fila = { tengo: {}, uso: CLASICA, busco: "", dia: null, hoy: 0, nueva: null, huellas: [] };
 
-/** Repite la partida con las reglas del juego. Devuelve si la ganó la persona (el asiento 0), o por qué no vale. */
+/** Repite la partida con las reglas del juego. ¿La ganó la persona (el asiento 0), y no se la dejaron ganar? */
 export function ganoDeVerdad(juego: string, p: PartidaJugada): boolean {
-  const g = MESAS[juego];
-  const n = Math.max(g.min, Math.min(g.max, p.sillas));
-  const asientos: AsientoMesa[] = Array.from({ length: n }, (_, k) => ({ n: k, nombre: k ? nombreDeBot(k) : "Tú", bot: k ? p.nivel : null }));
-  let e = g.estadoInicial(asientos, azarDeJugada(p.semilla, 0), opcionesElegidas(g, p.opciones), 0);
-  let mias = 0;
-  for (const [i, [a, j]] of p.jugadas.entries()) {
-    if (g.terminado(e) || !jugadaValida(g, e, a, j)) return false;
-    e = g.aplicar(e, a, j, azarDeJugada(p.semilla, i + 1), 0);
-    if (a === 0) mias++;
-  }
-  return mias >= JUGADAS_MINIMAS && !!g.terminado(e)?.ganadores.includes(0);
-}
-function leePartida(x: any): PartidaJugada | null {
-  if (!x || !esNivelBot(x.nivel) || !Number.isInteger(x.semilla) || !Array.isArray(x.jugadas) || x.jugadas.length > 900 || !Number.isInteger(x.sillas)) return null;
-  if (!x.jugadas.every((j: unknown) => Array.isArray(j) && j.length === 2 && Number.isInteger(j[0]) && j[1] !== null && JSON.stringify(j[1]).length < 120)) return null;
-  return { nivel: x.nivel, semilla: x.semilla >>> 0, sillas: x.sillas, opciones: typeof x.opciones === "object" && x.opciones ? x.opciones : {}, jugadas: x.jugadas };
+  const r = rejuega(juego, p);
+  return !!r && r.h.gano === 1 && r.mias >= JUGADAS_MINIMAS;
 }
 
 /** Cambia la fila de una persona sin que dos partidas a la vez se pisen. */
