@@ -15,7 +15,7 @@ import { Vista } from "../motor/vista";
 import { GeoBuilder, disposeGroup, meshPair } from "../three/builder";
 import { apagarFuegos, ponerFuegos, sombraDeContacto, type Fuego } from "../three/luces";
 import { pisoConTono, tiles } from "../three/structures";
-import { BlobShadows, Crowd, Figure, newRig, type CrowdHandle, type FigureLook, type Pose, type Rig } from "../three/characters";
+import { BlobShadows, Crowd, Figure, alistarGente, genteDe, genteDeClase, newRig, type CrowdHandle, type FigureLook, type NombreGente, type Pose, type Rig } from "../three/characters";
 import { DICEN, type AulaDef, type MaestroAula } from "@shared/aula";
 import { t as tr } from "@/idioma/contexto";
 
@@ -39,6 +39,16 @@ export type OpcionesAula = {
   calidad?: "alta" | "baja";
 };
 
+/** Los que están en la clase: quien estudia, el maestro y los compañeros (se cargan antes de abrir el aula). */
+export function alistarAula({ aula, maestro = aula.maestro, alumno }: OpcionesAula): Promise<void> {
+  const delMaestro = MAESTRO_PINTADO[maestro.id];
+  return alistarGente([
+    ...genteDe(alumno.look, alumno.ropa ?? null),
+    ...(delMaestro ? [delMaestro] : genteDeClase(maestro.variante)),
+    ...aula.companeros.slice(0, ASIENTOS.length).flatMap((c) => genteDeClase(c.variante)),
+  ]);
+}
+
 // ---------------------------------------------------------------- medidas (una persona mide ~1,2)
 const X0 = -4.5;
 const X1 = 4.5;
@@ -50,7 +60,8 @@ const ATRIL = { x: -1.55, z: -2.72 };
 const MAESTRO = { x: -1.55, z: -3.3 };
 const ROLLO = { x: 1.05, y: 2.0, z: Z0 + 0.09, w: 3.3, h: 2.0 };
 const FILAS = [-1.0, 0.55, 2.1];
-const ASIENTO_ALTO = 0.36;
+/** Lo alto del asiento de los bancos (con los pies en el piso). */
+const ASIENTO_ALTO = 0.25;
 /** Los asientos: [x, fila]; el del alumno es el primero de la derecha (junto al pasillo). */
 const ASIENTOS: [number, number][] = [
   [-2.65, 0], [-1.35, 0], [2.65, 0],
@@ -58,6 +69,8 @@ const ASIENTOS: [number, number][] = [
   [-2.0, 2],
 ];
 const ALUMNO = { x: 1.35, z: FILAS[0] };
+/** Los maestros que tienen su propia pintura (three/gente.ts). */
+const MAESTRO_PINTADO: Record<string, NombreGente | undefined> = { isaias: "profeta", eliaquim: "oficial" };
 const VENTANAS = [-1.75, 1.25];
 const VENTANA = { y0: 1.45, y1: 2.85, ancho: 1.05 };
 /** De dónde viene la luz del sol (de afuera hacia adentro, por las ventanas del poniente). */
@@ -68,7 +81,8 @@ type Toma = { pos: THREE.Vector3; mira: THREE.Vector3; fov: number; empuje?: num
 type Paso = { toma: NombreToma; dur: number; corte?: boolean };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-function toma(n: NombreToma, t: number): Toma {
+/** Cada toma, en su momento `t`. `alta`: la pantalla del teléfono (en ella se encuadra a un lado, no al pasillo). */
+function toma(n: NombreToma, t: number, alta: boolean): Toma {
   switch (n) {
     case "general":
       return { pos: V(0.35 + Math.sin(t * 0.08) * 0.35, 2.35, 4.25), mira: V(-0.1, 1.35, -3.6), fov: 50, empuje: 0.06 };
@@ -76,10 +90,15 @@ function toma(n: NombreToma, t: number): Toma {
       return { pos: V(3.1, 1.7, 3.2), mira: V(-3.2, 1.25, -1.0), fov: 52, empuje: 0.05 };
     case "maestro":
       // de un lado del atril, para que la tabla no le tape la cara
-      return { pos: V(0.2, 1.62, -1.0), mira: V(MAESTRO.x + 0.15, 1.18 + TARIMA.h, MAESTRO.z), fov: 40, empuje: 0.1 };
+      return { pos: V(alta ? -0.25 : 0.1, 1.42, -1.05), mira: V(MAESTRO.x + (alta ? 0.02 : 0.1), 0.88 + TARIMA.h, MAESTRO.z), fov: alta ? 32 : 36, empuje: 0.1 };
     case "rollo":
       return { pos: V(ROLLO.x, 1.85, -0.55), mira: V(ROLLO.x, ROLLO.y + 0.1, ROLLO.z), fov: 50, empuje: 0.08 };
     case "alumnos":
+      if (alta) {
+        // primero los de un lado y otra vez los del otro
+        const s = Math.floor(t / 9) % 2 ? -1 : 1;
+        return { pos: V(0.45 * s + Math.sin(t * 0.1) * 0.15, 1.3, -3.15), mira: V(1.95 * s, 0.7, 0.1), fov: 44, empuje: 0.08 };
+      }
       return { pos: V(0.2 + Math.sin(t * 0.1) * 0.3, 1.85, -3.5), mira: V(0.2, 0.62, 1.1), fov: 56 };
     case "jugador":
       return { pos: V(ALUMNO.x - 0.55, 1.02, ALUMNO.z - 1.35), mira: V(ALUMNO.x, 0.86, ALUMNO.z), fov: 34, empuje: 0.22 };
@@ -562,8 +581,9 @@ export class AulaEscena {
 
     this.rollo.mostrar({ k: "titulo", titulo: op.aula.nombre, sub: op.aula.lugar.replace(/^./, (x) => x.toUpperCase()), verso: op.aula.verso }, false);
     this.setFase("llegada");
-    this.camPos.copy(toma("ventana", 0).pos);
-    this.camMira.copy(toma("ventana", 0).mira);
+    const primera = toma("ventana", 0, false);
+    this.camPos.copy(primera.pos);
+    this.camMira.copy(primera.mira);
     this.resize();
     this.renderer.shadowMap.needsUpdate = true;
     this.raf = requestAnimationFrame(this.cuadro);
@@ -651,11 +671,11 @@ export class AulaEscena {
 
     // el atril del maestro: pie, columna y la tabla inclinada con un rollo pequeño abierto
     b.box(0.6, 0.06, 0.42, oscuro, { x: ATRIL.x, y: TARIMA.h + 0.03, z: ATRIL.z });
-    b.cyl(0.07, 0.09, 0.82, madera, { x: ATRIL.x, y: TARIMA.h + 0.44, z: ATRIL.z }, 12);
-    b.box(0.72, 0.05, 0.46, madera, { x: ATRIL.x, y: TARIMA.h + 0.9, z: ATRIL.z + 0.03, rx: 0.42 });
-    b.box(0.5, 0.012, 0.3, "#efe2c0", { x: ATRIL.x, y: TARIMA.h + 0.93, z: ATRIL.z + 0.03, rx: 0.42 });
-    for (const sx of [-1, 1]) b.cyl(0.03, 0.03, 0.36, "#d9c49a", { x: ATRIL.x + sx * 0.27, y: TARIMA.h + 0.94, z: ATRIL.z + 0.03, rx: 0.42 + Math.PI / 2 }, 10);
-    if (a.id === "camara") m.box(0.74, 0.03, 0.03, "#c9a23a", { x: ATRIL.x, y: TARIMA.h + 0.8, z: ATRIL.z + 0.22 });
+    b.cyl(0.055, 0.075, 0.54, madera, { x: ATRIL.x, y: TARIMA.h + 0.3, z: ATRIL.z }, 14);
+    b.box(0.6, 0.04, 0.38, madera, { x: ATRIL.x, y: TARIMA.h + 0.61, z: ATRIL.z + 0.03, rx: 0.42 });
+    b.box(0.42, 0.012, 0.26, "#efe2c0", { x: ATRIL.x, y: TARIMA.h + 0.636, z: ATRIL.z + 0.03, rx: 0.42 });
+    for (const sx of [-1, 1]) b.cyl(0.026, 0.026, 0.31, "#d9c49a", { x: ATRIL.x + sx * 0.23, y: TARIMA.h + 0.645, z: ATRIL.z + 0.03, rx: 0.42 + Math.PI / 2 }, 10);
+    if (a.id === "camara") m.box(0.61, 0.026, 0.026, "#c9a23a", { x: ATRIL.x, y: TARIMA.h + 0.525, z: ATRIL.z + 0.2 });
 
     // la tela colgada a la izquierda del maestro, con franjas y granadas (Éxodo 28:33)
     const tela = col.tela;
@@ -695,8 +715,8 @@ export class AulaEscena {
         this.recursos.push(sb.geometry);
         if (piedra && !cedro) {
           // la cámara: bancos de piedra con cojines de lino
-          b.box(2.3, ASIENTO_ALTO, 0.44, new THREE.Color(col.piso).multiplyScalar(0.88).getStyle(), { x: xc, y: ASIENTO_ALTO / 2, z }, 0.05);
-          for (const dx of [-0.65, 0.65]) b.box(0.78, 0.06, 0.36, "#f2ead8", { x: xc + dx, y: ASIENTO_ALTO + 0.03, z });
+          b.box(2.3, ASIENTO_ALTO - 0.05, 0.44, new THREE.Color(col.piso).multiplyScalar(0.88).getStyle(), { x: xc, y: (ASIENTO_ALTO - 0.05) / 2, z }, 0.05);
+          for (const dx of [-0.65, 0.65]) b.box(0.78, 0.05, 0.38, "#f2ead8", { x: xc + dx, y: ASIENTO_ALTO - 0.025, z });
         } else {
           b.box(2.3, 0.07, 0.44, madera, { x: xc, y: ASIENTO_ALTO - 0.035, z }, 0.05);
           for (const dx of [-1.0, 1.0]) for (const dz of [-0.16, 0.16]) b.box(0.07, ASIENTO_ALTO - 0.07, 0.07, oscuro, { x: xc + dx, y: (ASIENTO_ALTO - 0.07) / 2, z: z + dz });
@@ -705,11 +725,11 @@ export class AulaEscena {
         // el palacio: un pupitre para cada dos escribas, con tintero y rollo
         if (cedro) {
           const zp = z - 0.48;
-          b.box(2.2, 0.05, 0.36, madera, { x: xc, y: 0.62, z: zp, rx: -0.18 }, 0.04);
-          for (const dx of [-1.0, 1.0]) b.box(0.06, 0.6, 0.3, oscuro, { x: xc + dx, y: 0.3, z: zp });
+          b.box(2.2, 0.05, 0.36, madera, { x: xc, y: 0.47, z: zp, rx: -0.18 }, 0.04);
+          for (const dx of [-1.0, 1.0]) b.box(0.06, 0.45, 0.3, oscuro, { x: xc + dx, y: 0.225, z: zp });
           for (const dx of [-0.6, 0.6]) {
-            b.cyl(0.035, 0.04, 0.06, "#2a2a32", { x: xc + dx + 0.28, y: 0.67, z: zp - 0.05 }, 8);
-            b.box(0.38, 0.01, 0.2, "#efe2c0", { x: xc + dx - 0.05, y: 0.655, z: zp, rx: -0.18 });
+            b.cyl(0.035, 0.04, 0.06, "#2a2a32", { x: xc + dx + 0.28, y: 0.52, z: zp - 0.05 }, 8);
+            b.box(0.38, 0.01, 0.2, "#efe2c0", { x: xc + dx - 0.05, y: 0.505, z: zp, rx: -0.18 });
           }
         }
       }
@@ -878,7 +898,7 @@ export class AulaEscena {
     this.maestroR.y = TARIMA.h;
     this.maestroR.yaw = 0;
     // el alumno, en el primer banco junto al pasillo, mirando al maestro
-    this.alumnoR.y = ASIENTO_ALTO - 0.17;
+    this.alumnoR.asiento = ASIENTO_ALTO;
     this.alumnoR.yaw = Math.PI;
     this.alumnoR.seated = true;
     this.alumnoR.pose = "idle";
@@ -890,13 +910,13 @@ export class AulaEscena {
       if (!h) return;
       const escala = c.variante === "nino" ? 0.76 : c.variante === "mujer" ? 0.95 : c.variante === "anciano" ? 0.97 : 1;
       const r = newRig(x, z, escala);
-      r.y = ASIENTO_ALTO - 0.17 - (c.variante === "nino" ? 0.04 : 0);
+      r.asiento = ASIENTO_ALTO;
       r.yaw = Math.PI;
       r.seated = true;
       r.pose = "idle";
       const et = etiqueta(c.nombre, { fondo: "rgba(255,248,232,0.92)", borde: "rgba(143,42,23,0.75)", color: "#3a2414", px: 30 });
       et.scale.set(0.5, 0.125, 1);
-      et.position.set(x, 1.38 * escala + r.y, z);
+      et.position.set(x, 1.24 * escala + 0.06, z);
       et.renderOrder = 5;
       this.scene.add(et);
       this.companeros.push({ h, r, nombre: c.nombre, base: "idle", reac: null, desde: 0, hasta: 0, quieto: false, gira: 0, asiente: 0, x, z, etiqueta: et });
@@ -905,7 +925,7 @@ export class AulaEscena {
 
   private ponerMaestro(m: MaestroAula) {
     if (this.maestroH) this.crowd.remove(this.maestroH);
-    this.maestroH = this.crowd.add(m.variante, { robe: m.manto, accent: m.acento, head: m.cabeza, skin: "#c98c5f", hair: m.variante === "anciano" ? "#e8e4dc" : "#3b2a1e" });
+    this.maestroH = this.crowd.add(m.variante, { robe: m.manto, accent: m.acento, head: m.cabeza, skin: "#c98c5f", hair: m.variante === "anciano" ? "#e8e4dc" : "#3b2a1e" }, MAESTRO_PINTADO[m.id]);
     this.maestroDef = m;
   }
 
@@ -1183,7 +1203,7 @@ export class AulaEscena {
   private empezarPaso(primero = false) {
     const p = this.guion[this.paso];
     if (!p) return;
-    const nueva = toma(p.toma, this.t);
+    const nueva = toma(p.toma, this.t, this.w < this.h * 0.85);
     if ((p.corte || primero) && !(primero && !p.corte && this.camPos.lengthSq() > 0)) {
       this.desde = null;
       this.mezcla = 1;
@@ -1208,7 +1228,7 @@ export class AulaEscena {
         this.empezarPaso();
       }
       const nombre = this.guion[this.paso]?.toma ?? "general";
-      const base = toma(nombre, this.t);
+      const base = toma(nombre, this.t, this.w < this.h * 0.85);
       const k = Math.min(1, this.pasoT / Math.max(1, this.guion[this.paso]?.dur ?? 4)) * (base.empuje ?? 0);
       base.pos.lerp(base.mira, k);
       if (this.desde && this.mezcla < 1) {
@@ -1329,7 +1349,6 @@ export class AulaEscena {
     if (this.maestroH) this.crowd.update(this.maestroH, this.maestroR);
     // el alumno
     this.alumnoR.t += dt;
-    this.alumnoR.y = this.alumnoR.seated ? ASIENTO_ALTO - 0.17 : 0;
     this.alumno.update(this.alumnoR);
     // los compañeros
     for (const p of this.companeros) {
@@ -1349,13 +1368,15 @@ export class AulaEscena {
       p.r.yaw += (yawMeta - p.r.yaw) * (1 - Math.exp(-dt * 5));
       // asentir: la cabeza (todo el cuerpo, un poco) sube y baja
       p.r.hunch = p.asiente > this.t ? Math.max(0, Math.sin((p.asiente - this.t) * 9)) * 0.14 : 0;
-      p.r.y = p.r.seated ? ASIENTO_ALTO - 0.17 - (p.r.scale < 0.8 ? 0.04 : 0) : 0;
       this.crowd.update(p.h, p.r);
       if (p.etiqueta) {
         const m = p.etiqueta.material;
         m.opacity += (this.nombresVisibles * 0.95 - m.opacity) * (1 - Math.exp(-dt * 6));
         p.etiqueta.visible = m.opacity > 0.02;
-        p.etiqueta.position.y = 1.38 * p.r.scale + p.r.y + (p.r.seated ? 0 : 0.2);
+        p.etiqueta.position.y = 1.24 * p.r.scale + (p.r.seated ? 0.06 : 0.24);
+        // de cerca, el nombre no crece: siempre se lee del mismo tamaño
+        const k = Math.min(1, Math.max(0.3, this.camera.position.distanceTo(p.etiqueta.position) / 4.6));
+        p.etiqueta.scale.set(0.5 * k, 0.125 * k, 1);
       }
     }
     this.crowd.flush();

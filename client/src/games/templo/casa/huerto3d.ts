@@ -28,7 +28,7 @@ import { diaEnJerusalen } from "@shared/anio";
 import { ETAPAS, HERRAMIENTAS, NOMBRE_CALIDAD, NOMBRE_FUENTE, etapaDe, type SemillaId } from "@shared/huerto";
 import { articulo, type MercadoEstado, type Parcela, type RopaVista } from "@shared/mercado";
 import { Entrada, vibrar } from "../motor/entrada";
-import { haciaElPiso } from "../motor/camara";
+import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
 import { Lluvia } from "../ciudad/clima";
 
 // ---------------------------------------------------------------- el plano del huerto (metros)
@@ -181,11 +181,12 @@ function tierraDelSurco(z: number, arado: boolean, color: string, semilla: numbe
 }
 
 // ---------------------------------------------------------------- herramientas y lo que se lleva (en la mano)
-/** La azada: el mango de madera y la hoja de hierro (o de madera endurecida), como una «L» (la hoja hacia adelante). */
+/** La azada: el mango de madera y la hoja de hierro (o de madera endurecida), que mira hacia quien ara. */
 function herramientaAzada(hierro: boolean): THREE.Group {
   const b = new GeoBuilder();
-  b.cyl(0.018, 0.022, 1.05, C.cedro, { y: -0.2, z: 0.08, rx: 0.15 }, 6);
-  b.box(0.16, 0.05, 0.12, hierro ? "#6f7378" : "#8a6a42", { y: -0.72, z: 0.2, rx: 0.55 });
+  b.cyl(0.014, 0.018, 0.94, C.cedro, { y: -0.35 }, 8);
+  b.cyl(0.026, 0.026, 0.05, hierro ? "#5c6066" : "#6f5433", { y: -0.8 }, 8);
+  b.box(0.15, 0.016, 0.17, hierro ? "#7b8087" : "#8a6a42", { y: -0.82, z: -0.08, rx: 0.16 });
   const g = new THREE.Group();
   g.add(malla(b, false));
   return g;
@@ -193,20 +194,29 @@ function herramientaAzada(hierro: boolean): THREE.Group {
 /** La hoz: el mango corto y la hoja curva (de piedra o de hierro). */
 function herramientaHoz(hierro: boolean): THREE.Group {
   const b = new GeoBuilder();
-  b.cyl(0.02, 0.022, 0.24, C.cedroOsc, { y: -0.05 }, 6);
-  b.add(new THREE.TorusGeometry(0.13, 0.014, 4, 12, Math.PI * 1.1), hierro ? "#8a8f96" : "#9c9384", { y: -0.24, z: 0.11, ry: Math.PI / 2, rz: -0.3 });
+  b.cyl(0.016, 0.018, 0.17, C.cedroOsc, { y: -0.03 }, 8);
+  // la hoja sale del mango y vuelve hacia adentro, para cortar trayéndola
+  b.add(new THREE.TorusGeometry(0.115, 0.011, 5, 16, Math.PI * 1.12), hierro ? "#a4a9b0" : "#9c9384", { x: -0.115, y: -0.13, rz: -Math.PI * 1.12 });
   const g = new THREE.Group();
   g.add(malla(b, false));
   return g;
 }
+/** El cántaro derecho y volcado, visto desde los brazos que lo llevan al frente. */
+const CANTARO_DERECHO = 1.2, CANTARO_VOLCADO = 2.85;
 /** El cántaro de barro (o el grande), con agua o vacío. */
 function herramientaCantaro(grande: boolean): THREE.Group {
   const k = grande ? 1.25 : 1;
   const b = new GeoBuilder();
-  b.lathe([[0, 0], [0.07 * k, 0], [0.12 * k, 0.08 * k], [0.11 * k, 0.2 * k], [0.05 * k, 0.27 * k], [0.055 * k, 0.32 * k], [0, 0.32 * k]], "#b8673a", { y: -0.3 * k, z: 0.06 }, 10);
-  b.torus(0.04 * k, 0.012, "#a35a32", { y: -0.06 * k, z: 0.06, rx: Math.PI / 2 }, 4, 10);
+  b.lathe([[0, 0], [0.05 * k, 0.005 * k], [0.095 * k, 0.07 * k], [0.105 * k, 0.13 * k], [0.09 * k, 0.2 * k], [0.045 * k, 0.26 * k], [0.04 * k, 0.29 * k], [0.056 * k, 0.32 * k], [0.044 * k, 0.32 * k], [0.03 * k, 0.28 * k]], "#b8673a", { y: -0.15 * k }, 18);
+  b.torus(0.05 * k, 0.005 * k, "#e0c9a0", { y: 0.075 * k, rx: Math.PI / 2 }, 4, 18);
+  for (const sx of [-1, 1]) b.torus(0.032 * k, 0.009 * k, "#a35a32", { x: sx * 0.072 * k, y: 0.095 * k }, 5, 12);
+  // entre las dos manos; se vuelca girando el grupo de adentro (animarGesto)
+  const dentro = malla(b, false);
+  dentro.name = "cantaro";
+  dentro.position.set(-0.112, -0.01, 0);
+  dentro.rotation.x = CANTARO_DERECHO;
   const g = new THREE.Group();
-  g.add(malla(b, false));
+  g.add(dentro);
   return g;
 }
 /** La bolsa de las semillas (o la canasta del abono). */
@@ -217,11 +227,14 @@ function herramientaBolsa(abono: boolean): THREE.Group {
     b.cyl(0.1, 0.1, 0.02, "#3b2a1a", { y: -0.06, z: 0.05 }, 10);
     b.torus(0.1, 0.008, "#8a6a42", { y: -0.02, z: 0.05, rz: Math.PI / 2 }, 3, 10);
   } else {
-    b.sphere(0.09, "#d8c49a", { y: -0.1, z: 0.04, sy: 1.15 }, 8, 6);
-    b.cyl(0.03, 0.05, 0.06, "#c9b48a", { y: -0.01, z: 0.04 }, 8);
+    b.sphere(0.09, "#d8c49a", { y: -0.1, z: 0.04, sy: 1.15 }, 14, 10);
+    b.cyl(0.03, 0.05, 0.06, "#c9b48a", { y: -0.01, z: 0.04 }, 12);
   }
+  // cuelga derecha de la mano izquierda, que va al frente
+  const dentro = malla(b, false);
+  dentro.rotation.x = 0.56;
   const g = new THREE.Group();
-  g.add(malla(b, false));
+  g.add(dentro);
   return g;
 }
 /** Las gavillas a cuestas (o las cestas de olivas). */
@@ -384,11 +397,12 @@ export class HuertoWorld {
   private camTarget = new THREE.Vector3();
   private camDist = 9;
   private camPh = 0.95;
+  private camCerca = new CamaraCerca();
   private gesto: Gesto | null = null;
   private capa: HTMLDivElement;
   private esperando = false;
   private llevando = false;
-  private enMano: { id: string; g: THREE.Group } | null = null;
+  private enMano: { id: string; g: THREE.Group; lado: "L" | "R" } | null = null;
   private carga: THREE.Group | null = null;
   private avisoTemporal: { texto: string; hasta: number } | null = null;
   private refrescoEn = 0;
@@ -1079,7 +1093,7 @@ export class HuertoWorld {
   private ponerEnMano(id: "azada" | "hoz" | "cantaro" | "semillas" | "abono" | null) {
     if ((this.enMano?.id ?? null) === id) return;
     if (this.enMano) {
-      this.player.fig.enMano(null);
+      this.player.fig.enMano(null, this.enMano.lado);
       disposeGroup(this.enMano.g);
       this.enMano = null;
     }
@@ -1093,8 +1107,10 @@ export class HuertoWorld {
           : id === "cantaro"
             ? herramientaCantaro(lab?.herramientas.cantaro === 2)
             : herramientaBolsa(id === "abono");
-    this.player.fig.enMano(g);
-    this.enMano = { id, g };
+    // la bolsa (o la canasta) va en la izquierda: la derecha esparce
+    const lado = id === "semillas" || id === "abono" ? "L" : "R";
+    this.player.fig.enMano(g, lado);
+    this.enMano = { id, g, lado };
   }
 
   // ---------------------------------------------------------------- los gestos con el dedo
@@ -1289,7 +1305,7 @@ export class HuertoWorld {
   private alTerminar(accion: AccionHuerto, d: RespuestaHuerto) {
     const r = this.player.rig;
     const lab = d.labranza;
-    const p = new THREE.Vector3(r.x, 1.9, r.z);
+    const p = new THREE.Vector3(r.x, SOBRE_LA_CABEZA + 0.2, r.z);
     switch (accion) {
       case "arar":
         gameStore.toast("⛏️ Surco arado: ya puedes sembrarlo.", "info");
@@ -1583,7 +1599,7 @@ export class HuertoWorld {
         r.moving = Math.min(1, Math.abs(nx - r.x) / Math.max(dt, 1e-4) / 2);
         r.x = nx;
       }
-      r.pose = g.accion === "arar" || g.accion === "cosechar" ? "play" : Math.sin(this.time * 7) > 0 ? "bow" : "offer";
+      r.pose = g.accion === "arar" ? "arar" : g.accion === "cosechar" ? "segar" : "sembrar";
       r.yaw = 0;
     } else if (g.tipo === "mantener") {
       if (g.apretado && !g.terminado) {
@@ -1602,9 +1618,12 @@ export class HuertoWorld {
         if (g.progreso >= 1) void this.completar();
         this.pushHud();
       }
-      r.pose = g.accion === "llenar" ? (g.apretado ? "kneel" : "idle") : "offer";
+      r.pose = g.accion === "granero" ? "offer" : "regar";
+      // el cántaro se vuelca mientras riega
+      const jarro = this.enMano?.g.getObjectByName("cantaro");
+      if (jarro) jarro.rotation.x += ((g.accion === "regar" && g.apretado ? CANTARO_VOLCADO : CANTARO_DERECHO) - jarro.rotation.x) * Math.min(1, dt * 7);
     } else {
-      r.pose = g.accion === "hierbas" ? "kneel" : r.pose === "wave" ? "wave" : "point";
+      r.pose = g.accion === "hierbas" ? "recoger" : r.pose === "wave" ? "wave" : "point";
     }
   }
 
@@ -1678,9 +1697,10 @@ export class HuertoWorld {
     this.dia = dia;
     const lluvia = this.lluvia.intensidad;
     const c = this.tmpColor;
-    this.hemi.intensity = (1.0 + 0.35 * dia) * (1 - lluvia * 0.2);
-    this.hemi.color.set("#8a86b0").lerp(c.set("#fff1d8"), dia);
-    this.hemi.groundColor.set("#4a4030").lerp(c.set("#6a5a3a"), dia);
+    // de noche alumbra la luna: se ve todo, con un tono azulado
+    this.hemi.intensity = (1.75 - 0.4 * dia) * (1 - lluvia * 0.2);
+    this.hemi.color.set("#9ba0cf").lerp(c.set("#fff1d8"), dia);
+    this.hemi.groundColor.set("#5a5040").lerp(c.set("#6a5a3a"), dia);
     this.sol.intensity = (0.15 + 1.45 * dia) * (1 - lluvia * 0.55);
     this.sol.color.set("#9db4ff").lerp(c.set("#fff0d0"), dia);
     // el cielo: de día, celeste; al amanecer y al atardecer, dorado; de noche, azul oscuro; con lluvia, gris
@@ -1711,8 +1731,9 @@ export class HuertoWorld {
       ph = 0.8;
     } else {
       focus = new THREE.Vector3(Math.max(-3.6, Math.min(3.6, r.x)), 0, Math.max(ZCASA + 1.3, Math.min(this.zSur - 0.6, r.z)) + (portrait ? 0.8 : 0.3));
-      d0 = (portrait ? 9.6 : 8.0) * this.entrada.zoom;
-      ph = 0.92;
+      const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+      d0 = (portrait ? entre(9.4, 7, c) : entre(8, 6.4, c)) * this.entrada.zoom;
+      ph = entre(0.9, 0.76, c);
     }
     const k = 1 - Math.exp(-dt * 4.5);
     this.camTarget.lerp(focus, k);

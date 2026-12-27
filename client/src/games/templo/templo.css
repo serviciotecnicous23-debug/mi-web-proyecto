@@ -132,6 +132,14 @@
     transform: translateY(14px) scale(0.965);
   }
 }
+/* la vitrina del mercado: cada cosa sobre un fondo cálido, con la luz arriba */
+.tpl-vitrina {
+  background: radial-gradient(115% 90% at 50% 24%, #fff6df 0%, #f1ddb4 52%, #d9ba86 100%);
+}
+.dark .tpl-vitrina {
+  background: radial-gradient(115% 90% at 50% 24%, #6b5236 0%, #41301f 55%, #261b11 100%);
+}
+
 .tpl-ventana-cabeza {
   position: relative;
   background:

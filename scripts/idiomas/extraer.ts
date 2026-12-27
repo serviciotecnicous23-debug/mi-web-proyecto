@@ -35,8 +35,9 @@ const CONTENIDO = [/^server\/academia\//, /^server\/academia-actividades-datos\.
 // Listas que validan palabras en español (Basta): no se traducen nunca.
 // El motor 3D del personaje tampoco: es código de dibujo (sombreadores, nombres de animaciones) y el lema impreso en el
 // uniforme, que va en español como el de verdad. Los datos de los personajes ilustrados (actor/datos.ts) los escribe el
-// taller y solo traen medidas y versiones de las imágenes. Las costas y los ríos del atlas (tierra.ts) son dibujo.
-const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido)\.ts$/, /^shared\/schema\.ts$/];
+// taller y solo traen medidas y versiones de las imágenes. Las costas y los ríos del atlas (tierra.ts) son dibujo, y
+// las erratas de la RV1960 (biblia-erratas.ts), trozos de versículos.
+const NUNCA = [/^client\/src\/games\/templo\/three\/luces\.ts$/, /^client\/src\/components\/academia\/personaje3d\/(motor|ropa|uniforme|accesorios|cara|estudio|gestos)\.ts$/, /^client\/src\/components\/academia\/personaje2d\/(svg|rig|partes|alumno|llama|dibujo)\.ts$/, /^client\/src\/components\/academia\/actor\/(datos|gl)\.ts$/, /^client\/src\/components\/academia\/atlas\/(tierra|dibujo)\.ts$/, /^shared\/idioma(-texto)?\.ts$/, /^client\/src\/idioma\/fijos-practicas\.ts$/, /^client\/src\/lib\/pais-probable\.ts$/, /^server\/mesa-basta-lista\.ts$/, /^shared\/mesa\/basta(-reglas)?\.ts$/, /^server\/(ensure-schema|seo|sitemap|backup|vite|static|db|email|parecido|biblia-erratas)\.ts$/, /^shared\/schema\.ts$/];
 
 const JUEGO_COMUN = "album anio arca aula banquete barrio barrio-juntos barrio-obras calendario camino caminos capitulos casa-interior catedras citas ciudad concurso dichos economia estudios examenes-rango examenes-rango-partes games huerto invitar jerusalen juegos-grupo logros-en-linea mentores mercado mesa narracion obras parcelas partida personajes pueblo racha regalos registro regreso restauracion sabio sabio-noche taller".split(" ");
 const JUEGO_SERVIDOR = "album arca avisos-juego banquete barrio barrio-juntos barrio-obras camino camino-dia capitulos casa-usar catedras ciudad ciudad-red concurso dichos economia estudios examenes-rango games gozo huerto intercambio invitar jerusalen juegos-grupo logros-en-linea mentores mercado obras orden-examen persona personajes presencia-templo pueblo racha regalos registro regreso restauracion ropa sabio sabio-duelo sabio-noche sabio-publico taller termometro".split(" ");
@@ -94,6 +95,8 @@ const esTrazoSvg = (n: string) =>
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
 const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,/.test(n);
+/** Un pedazo de un programa de la tarjeta de video (GLSL). */
+const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
 const NOTAS: Record<string, readonly string[]> = { "server/cuenta-en-revision.ts": ["porque"] };
 
@@ -112,7 +115,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
-  if (esConsulta(n) || esLetra(n)) return false;
+  if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
   if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
@@ -177,7 +180,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
   }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
   if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
-  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron)) return; // un dibujo, una letra o una consulta
+  if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video
   const c = (catalogos[cat] ??= {});
   anotar((c[patron] ??= { f: [], t: tipo }), patron, donde);
 }
