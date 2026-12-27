@@ -4,7 +4,7 @@
  * es una llama, un abanico o su corona. Una casilla mide 1.
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, SphereGeometry, type Material } from "three";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { cargaFiguras } from "./figuras";
 import { ARTE3D, type Materiales } from "./materiales";
 import { anillo, bola, fuste, junta, mueve, oscurece, reparte, torno, type Perfil } from "./geometria";
 
@@ -92,40 +92,7 @@ function labradas(): Record<number, Partes> {
 }
 
 // ---------------------------------------------------------------- las talladas (los dos caballos y el reino de Israel)
-type Tallada = { nombre: string; vertices: number; indices: number; escala: [number, number, number, number]; en: number[] };
-let bulto: Promise<Map<string, BufferGeometry>> | null = null;
-/** Se bajan una sola vez, en un archivo apretado (empaca-ajedrez.py): posiciones, luz y sombra de cada figura. */
-function talladas(): Promise<Map<string, BufferGeometry>> {
-  bulto ??= (async () => {
-    const [lista, datos] = await Promise.all([fetch(`${ARTE3D}ajedrez.json`).then((r) => r.json() as Promise<Tallada[]>), fetch(`${ARTE3D}ajedrez.bin`).then((r) => r.arrayBuffer()), MeshoptDecoder.ready]);
-    const m = new Map<string, BufferGeometry>();
-    for (const t of lista) {
-      const [a, b, c, d] = t.en;
-      const v = new Uint8Array(t.vertices * 12), ix = new Uint8Array(t.indices * 4);
-      MeshoptDecoder.decodeVertexBuffer(v, t.vertices, 12, new Uint8Array(datos, a, b));
-      MeshoptDecoder.decodeIndexBuffer(ix, t.indices, 4, new Uint8Array(datos, c, d));
-      const pos = new Float32Array(t.vertices * 3), nor = new Float32Array(t.vertices * 3), col = new Float32Array(t.vertices * 3);
-      const q = new Uint16Array(v.buffer), o = new Int8Array(v.buffer);
-      for (let i = 0; i < t.vertices; i++)
-        for (let k = 0; k < 3; k++) {
-          pos[i * 3 + k] = t.escala[k] + (q[i * 6 + k] / 65535) * t.escala[3];
-          nor[i * 3 + k] = o[i * 12 + 8 + k] / 127;
-          col[i * 3 + k] = v[i * 12 + 6] / 255;
-        }
-      const g = new BufferGeometry();
-      g.setAttribute("position", new BufferAttribute(pos, 3));
-      g.setAttribute("normal", new BufferAttribute(nor, 3));
-      g.setAttribute("color", new BufferAttribute(col, 3));
-      g.setIndex(new BufferAttribute(new Uint32Array(ix.buffer), 1));
-      m.set(t.nombre, g);
-    }
-    return m;
-  })().catch((e) => {
-    bulto = null;
-    throw e;
-  });
-  return bulto;
-}
+const talladas = () => cargaFiguras(`${ARTE3D}ajedrez`);
 
 /** Las seis formas de una colección, con su foto ya repartida. */
 export async function formasDe(forma: Forma): Promise<Record<number, Partes>> {

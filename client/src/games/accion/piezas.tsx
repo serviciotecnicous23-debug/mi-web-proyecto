@@ -17,18 +17,23 @@ export function Cabeza({ salir, pausar, marcador, children }: { salir: () => voi
   );
 }
 
-/** Los avisos que suben y se borran solos («+120»), sin volver a pintar la pantalla. */
+/** Los avisos que suben y se borran solos («+120»), sin volver a pintar la pantalla. El mismo no sale dos veces seguidas, ni encima de otro. */
 export function useVuelan(): [Ref<HTMLDivElement>, (texto: string, x: number, y: number, clase?: string) => void] {
   const capa = useRef<HTMLDivElement>(null);
   const vuela = useCallback((texto: string, x: number, y: number, clase = "") => {
     const c = capa.current;
     if (!c || c.childElementCount > 9) return;
+    for (const o of c.children as Iterable<HTMLElement>) {
+      if (o.textContent === texto) return;
+      if (texto.length > 6 && o.textContent!.length > 6 && Math.abs(parseFloat(o.style.top) - y) < 24) y += 26;
+    }
     const s = document.createElement("span");
     s.className = clase;
     s.textContent = texto;
-    s.style.left = `${Math.max(34, Math.min(c.clientWidth - 34, x))}px`;
     s.style.top = `${y}px`;
     c.append(s);
+    const orilla = s.offsetWidth / 2 + 10;
+    s.style.left = `${Math.max(orilla, Math.min(c.clientWidth - orilla, x))}px`;
     const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
     s.animate([{ transform: "translate(-50%,-30%) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-70%) scale(1.12)", opacity: 1, offset: 0.2 }, { transform: `translate(-50%,${quieto ? "-70%" : "-190%"}) scale(1)`, opacity: 0 }], { duration: clase === "grande" ? 1500 : 850, easing: "ease-out" }).onfinish = () => s.remove();
   }, []);

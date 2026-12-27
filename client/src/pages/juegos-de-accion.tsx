@@ -75,7 +75,7 @@ function Juego({ d }: { d: DefAccion }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (ronda) return <Partida key={ronda.llave} d={d} ronda={ronda} otra={() => jugar(ronda.capitulo)} capitulo={jugar} salir={() => setRonda(null)} />;
+  if (ronda) return <Partida key={ronda.llave} d={d} ronda={ronda} otra={() => jugar(ronda.capitulo)} capitulo={(k) => (setRonda(null), setVer("historia"), setAbierto(k))} salir={() => setRonda(null)} />;
   return (
     <div className="jm">
       <div className="jm-cabeza"><Link href="/juegos"><ArrowLeft aria-hidden="true" /> Juegos</Link></div>
