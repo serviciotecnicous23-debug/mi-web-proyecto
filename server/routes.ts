@@ -55,6 +55,7 @@ import { academiaAbierta } from "./academia-comun";
 import { ESPECIALIDADES as ESPECIALIDADES_ACADEMIA, todasLasMaterias } from "@shared/academia";
 import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
 import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
+import { cambiosDelPerfil, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
 import { contiene } from "@shared/buscar-texto";
@@ -587,6 +588,18 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     legacyHeaders: false,
   });
 
+  // (26-dic) Cambiar la contraseña tiene su propio freno: 10 fallos cada 15 minutos por persona. Así nadie prueba la
+  // contraseña actual a ciegas, y no se mezcla con el cupo de entrar o registrarse.
+  const claveLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    keyGenerator: clientKey,
+    message: { message: "Demasiados intentos. Intenta de nuevo en 15 minutos." },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
   // Límite general de la API, en dos pasos. Antes contaba 120 por minuto por IP, y un grupo
   // de la iglesia con la misma wifi (todos con la misma IP) se quedaba sin cupo jugando junto.
   // 1) Antes de leer la sesión: un tope ancho por IP, que frena una avalancha sin tocar la base
@@ -882,7 +895,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
   app.post(api.auth.register.path, authLimiter as RequestHandler, async (req, res) => {
     try {
-      const input = api.auth.register.input.parse(req.body);
+      // (26-dic) la iglesia, el tipo de miembro y la foto no se eligen al registrarse (server/cuenta-datos.ts)
+      const { churchId: _iglesia, memberType: _tipo, avatarUrl: _foto, ...input } = api.auth.register.input.parse(req.body);
+      input.username = input.username.trim();
+      const libre = () => usuarioLibre(input.username, async (u) => !!(await storage.getUserByUsername(u).catch(() => null)), () => randomInt(10, 9999));
+      // (26-dic) de 3 a 40 letras, sin espacios ni @ (el correo va aparte): se le propone uno que sirva
+      const malUsuario = problemaDeUsuario(input.username);
+      if (malUsuario) return res.status(400).json({ message: malUsuario, campo: "username", sugerencia: await libre() });
       let existing = null;
       try {
         existing = await storage.getUserByUsername(input.username);
@@ -893,13 +912,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
       if (existing) {
         // (24-dic) se le propone uno libre: así no tiene que adivinar
-        const base = input.username.trim().replace(/\d+$/, "").slice(0, 24) || "usuario";
-        let sugerencia: string | undefined;
-        for (let i = 0; i < 6 && !sugerencia; i++) {
-          const propuesta = `${base}${i < 3 ? 2 + i : randomInt(10, 9999)}`;
-          if (!(await storage.getUserByUsername(propuesta).catch(() => null))) sugerencia = propuesta;
-        }
-        return res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", sugerencia });
+        return res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", sugerencia: await libre() });
       }
 
       const hashedPassword = await hashPassword(input.password);
@@ -1284,7 +1297,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     });
   app.post("/api/upload/avatar", uploadLimiter as RequestHandler, recibirAvatar, async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.file) return res.status(400).json({ message: "No se envío ninguna imagen" });
+    if (!req.file) return res.status(400).json({ message: "No se envió ninguna imagen" });
     try {
       const userId = req.user!.id;
       // Optimize image (resize + compress to WebP) then upload
@@ -1309,7 +1322,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== REGION IMAGE UPLOAD ==========
   app.post("/api/upload/region-image", uploadLimiter as RequestHandler, regionUpload.single("image") as RequestHandler, async (req: Request, res: Response) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    if (!req.file) return res.status(400).json({ message: "No se envío ninguna imagen" });
+    if (!req.file) return res.status(400).json({ message: "No se envió ninguna imagen" });
     try {
       // Optimize image then upload to storage
       const optimized = await optimizePostImage(req.file.path);
@@ -1333,15 +1346,19 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   app.post("/api/upload/library-file", uploadLimiter as RequestHandler, (req: Request, res: Response) => handleFileUpload(req, res, "file"));
 
   // ========== CHANGE PASSWORD ==========
-  app.post("/api/users/change-password", async (req, res) => {
+  app.post("/api/users/change-password", claveLimiter as RequestHandler, async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { currentPassword, newPassword } = req.body;
-      if (!currentPassword || !newPassword) {
+      const { currentPassword, newPassword } = req.body ?? {};
+      if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
         return res.status(400).json({ message: "Ambas contraseñas son requeridas" });
       }
-      if (newPassword.length < 6) {
-        return res.status(400).json({ message: "La nueva contraseña debe tener al menos 6 caracteres" });
+      // (26-dic) 8 como mínimo, igual que al registrarse (antes pedía 6)
+      if (newPassword.length < 8) {
+        return res.status(400).json({ message: "La nueva contraseña debe tener al menos 8 caracteres" });
+      }
+      if (newPassword.length > 200) {
+        return res.status(400).json({ message: "La contraseña es demasiado larga." });
       }
       const userId = req.user!.id;
       const user = await storage.getUser(userId);
@@ -1483,10 +1500,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // la Administración ve la cuenta como está; los demás (y ella misma), con el rol que tiene hoy, no con el que pidió
     const { password, emailVerifyToken, emailVerifyExpires, ...safeUser } = isAdmin(req) ? user : cuentaEfectiva(user);
     if (req.user!.id === id || isAdmin(req)) return res.json(safeUser);
-    // A los demás miembros, solo el perfil público: sin correo, teléfono ni avisos.
-    const { email, phone, emailVerified, emailNotifyAccountApproved, emailNotifyDirectMessage,
-      emailNotifyNewCourse, emailNotifyEventReminder, ...publicProfile } = safeUser;
-    res.json(publicProfile);
+    // (26-dic) A los demás miembros, solo lo que ya se ve junto a lo que publica en la Comunidad: ni la biografía, ni las
+    // redes, ni la iglesia, ni si su cuenta está en revisión. Hoy solo la usa Mensajes (lee id, usuario, nombre y foto).
+    // Si el usuario es un correo, server/private-fields.ts lo cambia por un alias.
+    const { username, displayName, avatarUrl, role, cargo, country } = safeUser;
+    res.json({ id: safeUser.id, username, displayName, avatarUrl, role, cargo, country });
   });
 
   app.patch(api.users.update.path, async (req, res) => {
@@ -1498,9 +1516,21 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     try {
       // Ni la contraseña (pide la actual, en /api/users/change-password) ni la verificación del correo se cambian desde
       // el perfil. Un correo nuevo vuelve a estar sin verificar.
-      const { password: _p, emailVerified: _v, emailVerifyToken: _t, emailVerifyExpires: _e, ...updates } = api.users.update.input.parse(req.body);
+      const { password: _p, emailVerified: _v, emailVerifyToken: _t, emailVerifyExpires: _e, ...pedidos } = api.users.update.input.parse(req.body);
       const antes = await storage.getUser(id);
       if (!antes) return res.sendStatus(404);
+      // (26-dic) Solo los datos del perfil (la iglesia, el tipo de miembro y la foto van por su camino) y solo lo que
+      // cambia; se revisa el largo, el usuario y el correo (server/cuenta-datos.ts).
+      const updates = cambiosDelPerfil(antes as Record<string, unknown>, pedidos, isAdmin(req)) as typeof pedidos;
+      const problema = revisarCambios(updates, antes as Record<string, unknown>);
+      if (problema) return res.status(problema.estado).json({ message: problema.message, campo: problema.campo });
+      if (typeof updates.username === "string") {
+        const usado = async (u: string, salvo: number) => !!(await pool.query(`SELECT 1 FROM users WHERE lower(username) = lower($1) AND id <> $2 LIMIT 1`, [u, salvo])).rowCount;
+        if (await usado(updates.username, id)) {
+          const sugerencia = await usuarioLibre(updates.username, (u) => usado(u, 0), () => randomInt(10, 9999));
+          return res.status(409).json({ message: "Ese nombre de usuario ya lo usa otra persona.", campo: "username", sugerencia });
+        }
+      }
       const correoNuevo = updates.email !== undefined && (updates.email ?? "").trim().toLowerCase() !== (antes.email ?? "").trim().toLowerCase();
       const cambios = correoNuevo ? { ...updates, emailVerified: false, emailVerifyToken: null, emailVerifyExpires: null } : updates;
       const user = Object.keys(cambios).length ? await storage.updateUser(id, cambios) : antes;
