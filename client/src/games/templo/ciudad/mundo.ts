@@ -20,6 +20,7 @@ import { Overlay, Ring } from "../three/overlay";
 import { fadeMaterials } from "../three/structures";
 import { conHueco, ponerHueco, quitarHueco } from "../three/hueco";
 import type { TempleAudio } from "../audio";
+import { mezclaDeCiudad, oscuridadDe } from "../ambiente";
 import { lugarDeCiudad } from "../banda-sonora";
 import { gameStore, type CiudadHud, type EdificioId, type Modal } from "../store";
 import { escalonRank, vestiduraDe } from "../online";
@@ -2881,9 +2882,9 @@ export class CiudadWorld {
   private ambiente() {
     const lx = this.camTarget.x, lz = this.camTarget.z;
     const near = (x: number, z: number, r: number) => Math.max(0, 1 - dist(lx, lz, x, z) / r);
-    const crowd = (this.npcs.length + 4) * (0.35 + 0.65 * near(56, 0, 30));
-    const water = near(P.POZO[0], P.POZO[1], 6) * 0.6;
-    this.audio.ambience({ crowd, fire: 0, water, night: this.noche(), day: this.hoyDia });
+    const hora = this.reloj().hora;
+    const agua = Math.max(near(P.POZO[0], P.POZO[1], 6) * 0.6, near(P.GIHON[0], P.GIHON[1], 11));
+    this.audio.fondo(mezclaDeCiudad({ x: lx, z: lz, hora, gente: (this.npcs.length + 4) / 24, lluvia: this.lluvia.intensidad, agua }), oscuridadDe(hora));
   }
 
   /** La cámara de cine va a (x, z) y mira hacia (mx, mz) unos segundos; `alto` es cuánto se inclina (más, para ver por encima del muro). */

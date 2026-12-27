@@ -35,6 +35,7 @@ import { NavGrid, collide, walkableArea } from "./three/nav";
 import { Overlay, Ring } from "./three/overlay";
 import { htmlConIcono, rotular } from "./iconos";
 import { TempleAudio } from "./audio";
+import { mezclaDelTemplo, oscuridadDe } from "./ambiente";
 import { lugarDelTemplo } from "./banda-sonora";
 import type { DeberId } from "@shared/jerusalen";
 import type { OnlineHooks } from "./online";
@@ -3358,10 +3359,16 @@ export class TempleWorld {
     const fuel = s.built.altar ? s.altarFuel : 0;
     const fire = fuel > 0 ? near(POS.altar[0], POS.altar[1], 13) * (0.45 + 0.55 * Math.min(1, fuel / this.fuelMax())) : 0;
     const water = s.built.fuente ? near(POS.fuente[0], POS.fuente[1], 8) : 0;
-    const crowd = this.visitors.length * (0.35 + 0.65 * near(22, 0, 26));
-    const night = this.isNight();
-    this.audio.ambience({ crowd, fire, water, night, day: s.day });
     const lambs = this.queue.filter((v) => v.item === "cordero").length;
+    const mezcla = mezclaDelTemplo({
+      hora: s.time,
+      gente: (this.visitors.length * (0.35 + 0.65 * near(22, 0, 26))) / 16,
+      fuego: fire,
+      agua: water,
+      corral: Math.max(this.vis.adornos.rebano?.visible ? near(OUTER.maxX - 4.4, -5.6, 13) : 0, near(18, 0, 16) * Math.min(0.6, lambs * 0.2)),
+      adentro: lx < TEMPLE.frontX && lx > TEMPLE.backX && Math.abs(lz) < TEMPLE.halfW,
+    });
+    this.audio.fondo(mezcla, oscuridadDe(s.time));
     if (near(18, 0, 16) > 0) this.audio.ambientBleat(lambs);
   }
 

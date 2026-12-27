@@ -16,6 +16,7 @@ import { NavGrid, collide } from "../three/nav";
 import { Overlay, Ring } from "../three/overlay";
 import { C, GeoBuilder, disposeGroup, meshPair, avanzarMateriales } from "../three/builder";
 import type { TempleAudio } from "../audio";
+import { mezclaDeCasa, oscuridadDe } from "../ambiente";
 import { lugarDeEdificio } from "../banda-sonora";
 import { gameStore, type CasaHud } from "../store";
 import type { Circle, Rect, V2 } from "../layout";
@@ -1602,6 +1603,15 @@ export class CasaWorld {
     }
   };
 
+  private fondoCada = 0;
+  /** Lo que se oye por dentro: el horno de la casa, la calle por la ventana, los grillos de noche (ambiente.ts). */
+  private updateFondo(dt: number) {
+    if ((this.fondoCada -= dt) > 0) return;
+    this.fondoCada = 0.5;
+    const hora = relojEnLinea().hora;
+    this.audio.fondo(mezclaDeCasa({ edificio: this.opts.edificio?.id, hora }), oscuridadDe(hora));
+  }
+
   private animate(dt: number, now: number) {
     const r = this.player.rig;
     r.t += dt;
@@ -1627,6 +1637,7 @@ export class CasaWorld {
     this.sombras.end();
     this.updateLuz(now);
     this.polvo?.update(dt, this.diaLuz, this.camTarget.x, this.camTarget.z);
+    this.updateFondo(dt);
     this.updateCamera(dt);
     this.updateEtiquetas(dt);
     this.overlay.update(now);

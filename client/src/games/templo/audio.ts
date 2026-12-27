@@ -1,5 +1,5 @@
 /**
- * Sonido de "El aprendiz del templo", hecho en el momento (sin descargar archivos).
+ * Sonido de "El aprendiz del templo": los efectos se hacen en el momento (sin descargar archivos).
  *
  * Reglas del diseño, como en los juegos clásicos que enganchan:
  *  - Todo suena en re (la misma escala de la música): nada desentona, todo "encaja".
@@ -11,9 +11,11 @@
  *    el shofar, las campanillas del manto (Éxodo 28:35), el corderito, las palomas, el fuego
  *    del altar, el agua del mar de bronce y el velo que se rasga de arriba abajo (Mateo 27:51).
  *  - Cuando suena un logro, la música baja un momento para que se escuche bien.
+ *  - Los sonidos de fondo (pájaros, grillos, mercado, agua, fuego…) son grabaciones cortas (ambiente.ts).
  *  - La música de fondo es la banda sonora grabada (banda-sonora.ts): cada mundo dice dónde está el jugador y las
  *    ventanas y los juegos piden la suya encima. La música hecha en el momento queda solo si una pista no carga.
  */
+import { Ambiente, type Mezcla } from "./ambiente";
 import type { Speaker } from "./data";
 import { BandaSonora, type Golpe, type LugarMusica } from "./banda-sonora";
 
@@ -23,8 +25,6 @@ const BASS = [73.42, 65.41, 98.0, 73.42]; // re, do, sol, re
 /** El motivo del templo (índices de SCALE). */
 const MOTIF = [3, 5, 6, 8, 7, 10];
 const SPEAKER_NOTE: Record<Speaker, number> = { azarias: 0, ezequias: 2, conanias: 3, narrador: 5, isaias: 1, eliaquim: 4, eleazar: 0, etan: 3, husai: 2 };
-
-export type Ambience = { crowd: number; fire: number; water: number; night: boolean; day: number };
 
 export class TempleAudio {
   private ctx: AudioContext | null = null;
@@ -37,7 +37,10 @@ export class TempleAudio {
   private harp: AudioBuffer[] = [];
   private noise!: AudioBuffer;
   private brown!: AudioBuffer;
-  private loops: { crowd: GainNode; fire: GainNode; water: GainNode; wind: GainNode } | null = null;
+  /** Los sonidos de fondo del lugar (ambiente.ts) y la última mezcla pedida. */
+  private fondos: Ambiente | null = null;
+  private mezcla: Mezcla = {};
+  private oscuroAntes = -1;
   private drone: OscillatorNode[] = [];
   private droneGain: GainNode | null = null;
   /** La banda sonora grabada: su propio canal (sin el eco de piedra: las pistas ya traen su sala). */
@@ -45,6 +48,8 @@ export class TempleAudio {
   private pistasDuck!: GainNode;
   private banda: BandaSonora | null = null;
   private lugarPedido: LugarMusica | null = null;
+  private lugarNuevo: LugarMusica | null = null;
+  private asienta: ReturnType<typeof setTimeout> | undefined;
   private encimaVentana: LugarMusica | null = null;
   private encimaJuego: LugarMusica | null = null;
   /** El volumen de la música (0 a 1), elegido en el menú. */
@@ -54,13 +59,12 @@ export class TempleAudio {
   private lastPitch = 5;
   private motifAt = -1;
   private last = new Map<string, number>();
-  private ambNext = { bird: 0, crackle: 0, owl: 0, bleat: 0 };
+  private ambNext = { suelto: 0, bleat: 0 };
   muted = false;
   musicOn = true;
   /** La radio del ministerio está sonando: la música del juego se aparta. */
   radioOn = false;
   layers = { cantores: 0, night: false, event: false };
-  private ambState: Ambience = { crowd: 0, fire: 0, water: 0, night: false, day: 1 };
 
   constructor(muted: boolean, musicOn: boolean, volumenMusica = 0.8) {
     this.muted = muted;
@@ -100,7 +104,7 @@ export class TempleAudio {
     this.sfx = ctx.createGain();
     this.sfx.gain.value = 0.85;
     this.amb = ctx.createGain();
-    this.amb.gain.value = 0.8;
+    this.amb.gain.value = this.nivelFondo();
     // eco de piedra del atrio
     this.verb = ctx.createConvolver();
     this.verb.buffer = this.impulse(2.6);
@@ -121,7 +125,8 @@ export class TempleAudio {
     this.brown = this.makeNoise(3, true);
     this.harp = SCALE.map((f) => this.pluck(f, f < 200 ? 3 : 2.2));
     this.startDrone();
-    this.startLoops();
+    this.fondos = new Ambiente(ctx, this.amb);
+    if (!this.muted) this.fondos.poner(this.mezcla);
     this.nextNote = ctx.currentTime + 0.4;
     this.motif(0.3, 0.12);
     try {
@@ -131,6 +136,10 @@ export class TempleAudio {
       this.banda = null; // sin banda sonora: queda la música hecha en el momento
     }
     this.elegirMusica();
+  }
+
+  private nivelFondo() {
+    return this.radioOn ? 0.4 : this.musicOn ? 0.8 : 1.15;
   }
 
   /** El volumen de las pistas según «Música», la radio y el volumen elegido. */
@@ -153,9 +162,16 @@ export class TempleAudio {
 
   /** Dónde está el jugador (lo dice cada mundo: el templo, la ciudad, la casa, el huerto, un edificio). */
   lugar(l: LugarMusica | null) {
-    if (this.lugarPedido === l) return;
-    this.lugarPedido = l;
-    this.elegirMusica();
+    if (this.lugarNuevo === l) return;
+    this.lugarNuevo = l;
+    clearTimeout(this.asienta);
+    const poner = () => {
+      this.lugarPedido = l;
+      this.elegirMusica();
+    };
+    // caminar por la orilla de una zona no cambia la música a cada paso: el lugar nuevo tiene que durar un poco
+    if (!l || !this.lugarPedido) poner();
+    else this.asienta = setTimeout(poner, 1100);
   }
 
   /** La música de una ventana abierta («¿Quién es sabio?», el aula…), encima de la del lugar. */
@@ -265,50 +281,12 @@ export class TempleAudio {
     this.droneGain = gain;
   }
 
-  /** Sonidos de fondo continuos: viento, murmullo del pueblo, fuego del altar y agua. */
-  private startLoops() {
-    const ctx = this.ctx!;
-    const loop = (buf: AudioBuffer, type: BiquadFilterType, freq: number, q: number) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      f.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      src.connect(f).connect(g).connect(this.amb);
-      src.start(0, Math.random() * buf.duration);
-      return { g, f };
-    };
-    const wind = loop(this.brown, "lowpass", 420, 0.5);
-    const crowd = loop(this.noise, "bandpass", 520, 1.4);
-    const fire = loop(this.brown, "lowpass", 220, 0.7);
-    const water = loop(this.noise, "lowpass", 900, 0.6);
-    // el murmullo sube y baja como voces
-    const lfo = ctx.createOscillator();
-    const lg = ctx.createGain();
-    lfo.frequency.value = 0.35;
-    lg.gain.value = 140;
-    lfo.connect(lg).connect(crowd.f.frequency);
-    lfo.start();
-    const wlfo = ctx.createOscillator();
-    const wg = ctx.createGain();
-    wlfo.frequency.value = 0.18;
-    wg.gain.value = 260;
-    wlfo.connect(wg).connect(water.f.frequency);
-    wlfo.start();
-    this.drone.push(lfo, wlfo);
-    wind.g.gain.value = 0.035;
-    this.loops = { crowd: crowd.g, fire: fire.g, water: water.g, wind: wind.g };
-  }
-
   setMuted(m: boolean) {
     this.muted = m;
     if (this.ctx) {
       this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05);
       this.pistas.gain.setTargetAtTime(this.nivelPistas(), this.ctx.currentTime, 0.2);
+      this.fondos?.poner(m ? {} : this.mezcla);
     }
     this.elegirMusica();
   }
@@ -330,7 +308,8 @@ export class TempleAudio {
     const t = this.ctx.currentTime;
     this.music.gain.setTargetAtTime(this.musicOn && !this.radioOn ? 0.5 : 0, t, 0.4);
     this.pistas.gain.setTargetAtTime(this.nivelPistas(), t, 0.4);
-    this.amb.gain.setTargetAtTime(this.radioOn ? 0.45 : 0.8, t, 0.4);
+    // el fondo: bajito con la radio, y un poco más presente si no hay música
+    this.amb.gain.setTargetAtTime(this.nivelFondo(), t, 0.4);
     // con la música apagada o la radio sonando, la pista se calla (y no se sigue bajando)
     this.elegirMusica();
   }
@@ -367,33 +346,23 @@ export class TempleAudio {
   }
 
   // ---------------------------------------------------------------- ambiente
-  /** Lo llama el mundo en cada cuadro: cuánta gente hay, qué tan cerca está el fuego y el agua. */
-  ambience(a: Ambience) {
-    this.ambState = a;
+  /**
+   * Lo que se oye de fondo en el lugar: lo pide cada mundo cada rato, con su mezcla (ambiente.ts) y qué tan de noche es.
+   * De vez en cuando, de día arrullan las palomas y de noche se oye un búho; al amanecer, canta el gallo.
+   */
+  fondo(m: Mezcla, oscuro = 0) {
+    this.mezcla = m;
+    const antes = this.oscuroAntes;
+    this.oscuroAntes = oscuro;
     const ctx = this.ctx;
-    if (!ctx || !this.loops) return;
+    if (!ctx || this.muted) return;
+    this.fondos?.poner(m);
+    if (antes > 0.5 && oscuro <= 0.5) this.fondos?.suelto("gallo", 0.3);
     const t = ctx.currentTime;
-    this.loops.crowd.gain.setTargetAtTime(Math.min(0.05, a.crowd * 0.0016), t, 0.6);
-    this.loops.fire.gain.setTargetAtTime(a.fire * 0.12, t, 0.3);
-    this.loops.water.gain.setTargetAtTime(a.water * 0.05, t, 0.4);
-    this.loops.wind.gain.setTargetAtTime(a.night ? 0.05 : 0.03, t, 1);
-    if (this.muted) return;
-    // chasquidos del fuego cerca del altar
-    if (a.fire > 0.05 && t > this.ambNext.crackle) {
-      this.ambNext.crackle = t + 0.04 + Math.random() * (0.35 / (0.3 + a.fire));
-      this.crackle(a.fire);
-    }
-    // de día, palomas del templo; de noche, un búho de vez en cuando
-    if (t > this.ambNext.bird) {
-      this.ambNext.bird = t + 7 + Math.random() * 9;
-      if (!a.night) {
-        if (Math.random() < 0.6) this.coo(0.35);
-        else this.chirp();
-      }
-    }
-    if (a.night && t > this.ambNext.owl) {
-      this.ambNext.owl = t + 18 + Math.random() * 20;
-      this.owl();
+    if (t > this.ambNext.suelto) {
+      this.ambNext.suelto = t + (oscuro > 0.5 ? 30 : 11) + Math.random() * 20;
+      if (oscuro < 0.4 && (m.aves ?? 0) > 0.3) this.coo(0.3);
+      else if (oscuro > 0.7 && (m.noche ?? 0) > 0.5) this.fondos?.suelto("buho", 0.22);
     }
   }
 
@@ -405,24 +374,6 @@ export class TempleAudio {
       this.ambNext.bleat = ctx.currentTime + 6 + Math.random() * 10 / Math.min(3, n);
       this.bleat(0.45);
     }
-  }
-
-  private crackle(k: number) {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const n = ctx.createBufferSource();
-    n.buffer = this.noise;
-    const f = ctx.createBiquadFilter();
-    f.type = "bandpass";
-    f.frequency.value = 1500 + Math.random() * 3500;
-    f.Q.value = 2;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05 + 0.1 * k * Math.random(), t + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 + Math.random() * 0.04);
-    n.connect(f).connect(g).connect(this.amb);
-    n.start(t, Math.random() * 1.5);
-    n.stop(t + 0.1);
   }
 
   // ---------------------------------------------------------------- música
@@ -469,7 +420,6 @@ export class TempleAudio {
     if (event && (pos === 3 || pos === 7)) this.jingle(t, 0.035);
     if (cantores >= 2 && pos === 0 && bar % 2 === 0) this.cymbal(t, 0.045, this.music);
     if (cantores >= 3 && pos === 0 && bar % 2 === 0) this.choir(t, chord * 4, 3.6, 0.028, this.music);
-    if (night && Math.random() < 0.09) this.cricket(t + Math.random() * 0.3);
   }
 
   private harpNote(t: number, idx: number, rate: number, vol: number, dest?: AudioNode, bright = false) {
@@ -585,22 +535,6 @@ export class TempleAudio {
     f1.connect(g);
     f2.connect(g);
     g.connect(dest);
-  }
-
-  private cricket(t: number) {
-    const ctx = this.ctx!;
-    for (let k = 0; k < 3; k++) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = 4200 + Math.random() * 300;
-      const s = t + k * 0.06;
-      g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(0.01, s + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.04);
-      o.connect(g).connect(this.amb);
-      o.start(s);
-      o.stop(s + 0.05);
-    }
   }
 
   /** El motivo del templo, en arpa (y con más fuerza en los logros grandes). */
@@ -996,15 +930,6 @@ export class TempleAudio {
     this.noiseHit(0.3, 0.04, "highpass", 3000, 6000, 0, 0.7);
   }
 
-  private chirp() {
-    for (let k = 0; k < 3; k++) this.tone(3200 + Math.random() * 800, 0.06, 0.012, "sine", k * 0.09, 4200, this.amb);
-  }
-
-  private owl() {
-    this.tone(360, 0.35, 0.03, "sine", 0, 330, this.amb);
-    this.tone(350, 0.6, 0.03, "sine", 0.5, 320, this.amb);
-  }
-
   /** Campanillas de oro del manto (al caminar como sumo sacerdote). */
   bells() {
     if (!this.on || !this.gate("robe", 0.1)) return;
@@ -1052,10 +977,13 @@ export class TempleAudio {
   }
 
   dispose() {
+    clearTimeout(this.asienta);
     const ctx = this.ctx;
     this.ctx = null;
     this.banda?.dispose();
     this.banda = null;
+    this.fondos?.dispose();
+    this.fondos = null;
     if (!ctx) return;
     try {
       this.drone.forEach((o) => o.stop());

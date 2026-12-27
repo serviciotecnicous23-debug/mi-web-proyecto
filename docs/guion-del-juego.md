@@ -699,9 +699,12 @@ Van en `client/public/musica/<pista>.m4a` (AAC de 96 kbps, también para iPhone)
 **Cómo suena (`banda-sonora.ts`).**
 - Cada mundo dice dónde está el jugador (`audio.lugar`). La ciudad lo mira cada 0,6 s según la zona, la hora y la fiesta.
 - Las ventanas y los juegos piden la suya encima: la ventana abierta (`encimaDeVentana`) y el evento `jer-musica` de cada juego (`detail`: el juego, o `null` al cerrarse). Para el golpe final se usa `jer-golpe` (`"victoria"` o `"derrota"`).
-- Dos voces `<audio>` se cruzan en 2,6 s. Al acercarse el final, pasa a la otra variante del lugar.
+- Dos voces `<audio>` se cruzan en 2,6 s, sin bajón en medio. Al acercarse el final, pasa a otra variante del lugar
+  (`TERMINA` dice dónde acaba de verdad la música de las primeras grabaciones, que traían silencio al final).
+- Se entra por cualquiera de las variantes del lugar, y al volver pronto la pista sigue donde iba. Caminar por la orilla de una
+  zona no cambia la música a cada paso: el lugar nuevo tiene que durar un segundo.
 - Las pistas respetan «Música», «Sin sonido» y la radio, bajan un momento en los logros y tienen su «Volumen de la música» en la pausa.
-- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no carga, vuelve el arpa.
+- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no carga, suena otra del lugar; si no hay, el arpa.
 - El service worker deja pasar `/musica/`.
 
 **Agregar una pista:** se escribe su pedido en `pistas.json`, se genera con `generar_musica.sh <id>`, se revisa con `procesar_musica.sh <id>` y se suma a `PISTAS` en `banda-sonora.ts`. La prueba `shared/banda-sonora.test.ts` comprueba que exista.
@@ -1115,6 +1118,27 @@ se juega. Se rehízo el aspecto; las reglas, los lugares y lo que cada quien gan
 - **La luz** (`luzDeLaHora`, en `three/luces.ts`) es la misma en la ciudad, el templo y el huerto. De noche, las antorchas y los
   braseros alumbran lo que tienen cerca. Con lluvia el piso se moja.
 - **Nada tapa a quien juega**: antes la casa entera se volvía transparente; ahora se abre un hueco redondo (`three/hueco.ts`).
+
+## 7ab. El templo por dentro, la música y los sonidos de fondo (27 de diciembre de 2026)
+
+La segunda parte del pedido de Luis: «los utensilios, todos los demás detalles, hasta las bandas sonoras».
+
+- **El templo** (`three/structures.ts`): el Lugar Santo con su piso de oro viejo, el candelero, la mesa de los panes y el altar
+  del incienso; el velo, los querubines con alas de plumas y el arca; las columnas Jaquín y Boaz; las paredes talladas de
+  palmeras, flores y querubines; las ventanas con celosía; las basas, el coro, el lugar de la enseñanza, las cámaras, los
+  toldos y el corral.
+- **La música**: piezas nuevas para casi todos los lugares, compuestas como las de la sección 7d. En cada lugar quedaron las
+  mejores, nuevas o de antes.
+- **Los sonidos de fondo** (`ambiente.ts`): grabaciones propias de 20 segundos que dan la vuelta sin que se note, en
+  `client/public/arte-juegos/v1/jerusalen/sonidos/`. Pájaros, grillos, mercado, pueblo, artesanos, niños, agua, fuego, viento,
+  rebaño, el horno de la casa y la lluvia; y sueltos, el gallo del amanecer y el búho.
+  - Cada mundo pide su **mezcla** con una cuenta pura (`mezclaDeCiudad`, `mezclaDelTemplo`, `mezclaDeCasa`, `mezclaDelHuerto`)
+    según el lugar, la hora, la gente y la lluvia. Antes solo la ciudad y el templo tenían fondo, y era ruido filtrado.
+  - Solo baja lo que se va a oír, y lo que se calla un rato deja de gastar. Con la radio puesta, el fondo baja.
+  - La naturaleza está hecha con cuentas (silbidos, burbujas, chasquidos) y el gentío, con voces de OmniVoice mezcladas de lejos:
+    no se entiende ninguna palabra.
+  - **Agregar uno:** el archivo `fondo-<nombre>.m4a` trae la vuelta entera y un segundo más; se suma a `FONDOS` con sus segundos
+    y se usa en alguna mezcla. La prueba `shared/ambiente.test.ts` comprueba que exista.
 
 ## 8. Lo que sigue (la fase final de Jerusalén en línea)
 

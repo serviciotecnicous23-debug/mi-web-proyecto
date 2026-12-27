@@ -26,6 +26,7 @@ import { ventanaMat } from "../ciudad/casas3d";
 import { cuboDePozo } from "../ciudad/barrio3d";
 import { bolitas, cesta, poner, saco } from "../ciudad/piezas";
 import { LABRADO, TORNO_ALTO, escenaDelHuerto, gavilla } from "./huerto-escena";
+import { mezclaDelHuerto, oscuridadDe } from "../ambiente";
 import type { TempleAudio } from "../audio";
 import { gameStore, type AccionHuertoHud, type HuertoHud } from "../store";
 import type { Circle, Rect, V2 } from "../layout";
@@ -1589,6 +1590,16 @@ export class HuertoWorld {
     apagarFuegos();
   }
 
+  private fondoCada = 0;
+  /** Lo que se oye en el huerto: los pájaros y las hojas, los grillos de noche, la lluvia y el pozo (ambiente.ts). */
+  private updateFondo(dt: number) {
+    if ((this.fondoCada -= dt) > 0) return;
+    this.fondoCada = 0.5;
+    const hora = relojEnLinea().hora, r = this.player.rig;
+    const agua = Math.max(0, 1 - Math.hypot(r.x - POZO[0], r.z - POZO[1]) / 3.5) * 0.35;
+    this.audio.fondo(mezclaDelHuerto({ hora, agua, lluvia: this.lluvia.intensidad }), oscuridadDe(hora));
+  }
+
   private animate(dt: number, now: number) {
     const r = this.player.rig;
     r.t += dt;
@@ -1603,6 +1614,7 @@ export class HuertoWorld {
     this.updateLuz();
     this.lluvia.setLluvia(!!this._estado.labranza?.llueve);
     this.lluvia.update(dt, this.camTarget.x, this.camTarget.z);
+    this.updateFondo(dt);
     this.updateCamera(dt);
     this.updateEtiquetas(dt);
     this.overlay.update(now);
