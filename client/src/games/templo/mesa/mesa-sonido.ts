@@ -36,7 +36,7 @@ export function oirSonidoMesa(f: () => void) {
   };
 }
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   if (apagado || typeof window === "undefined") return null;
   if (!ctx) {
     const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -50,7 +50,10 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-function nota(freq: number, inicio: number, dur: number, tipo: OscillatorType = "sine", vol = 0.25, hasta?: number) {
+/** Por donde salen todos (los juegos de acción ponen ahí su música y sus ruidos). */
+export const salida = () => master;
+
+export function nota(freq: number, inicio: number, dur: number, tipo: OscillatorType = "sine", vol = 0.25, hasta?: number) {
   const c = audio();
   if (!c || !master) return;
   const o = c.createOscillator();
@@ -69,7 +72,7 @@ function nota(freq: number, inicio: number, dur: number, tipo: OscillatorType = 
 }
 
 /** Un golpe de ruido filtrado (madera, dado, papel). */
-function golpe(inicio: number, dur: number, frec: number, vol = 0.3, q = 1.2) {
+export function golpe(inicio: number, dur: number, frec: number, vol = 0.3, q = 1.2) {
   const c = audio();
   if (!c || !master) return;
   const n = Math.max(1, Math.floor(c.sampleRate * dur));

@@ -9,6 +9,7 @@ import rateLimit from "express-rate-limit";
 import { pool } from "./db";
 import type { NivelBot } from "@shared/mesa";
 import { NUEVO, esDelCapitulo, sumar, semanaDe, type Avance, type Ganancia, type Hechos } from "@shared/mesa/avance";
+import "@shared/arcade/todos";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { leePartida, rejuega } from "@shared/mesa/hechos";
 import { publicName } from "./games";
@@ -28,6 +29,8 @@ CREATE TABLE IF NOT EXISTS "juego_avance" (
   "updated_at" timestamp NOT NULL DEFAULT now(),
   PRIMARY KEY ("user_id", "juego")
 );
+ALTER TABLE "juego_avance" ADD COLUMN IF NOT EXISTS "marca" integer NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS "juego_avance_marca" ON "juego_avance" ("juego", "marca" DESC);
 CREATE INDEX IF NOT EXISTS "juego_avance_puntos" ON "juego_avance" ("juego", "puntos" DESC);
 CREATE INDEX IF NOT EXISTS "juego_avance_semana" ON "juego_avance" ("semana", "juego", "de_semana" DESC);`;
 
@@ -44,8 +47,8 @@ async function cambia<T>(u: number, juego: string, fn: (f: Fila) => T): Promise<
     const { rows } = await c.query(`SELECT avance, nueva, huellas FROM juego_avance WHERE user_id = $1 AND juego = $2 FOR UPDATE`, [u, juego]);
     const f: Fila = { avance: { ...NUEVO, ...rows[0]?.avance }, nueva: rows[0]?.nueva ?? null, huellas: rows[0]?.huellas ?? [] };
     const r = fn(f), a = f.avance;
-    await c.query(`UPDATE juego_avance SET puntos = $3, semana = $4, de_semana = $5, avance = $6, nueva = $7, huellas = $8, updated_at = now() WHERE user_id = $1 AND juego = $2`, [
-      u, juego, a.puntos, a.semana, a.deSemana, JSON.stringify(a), f.nueva && JSON.stringify(f.nueva), JSON.stringify(f.huellas),
+    await c.query(`UPDATE juego_avance SET puntos = $3, semana = $4, de_semana = $5, avance = $6, nueva = $7, huellas = $8, marca = $9, updated_at = now() WHERE user_id = $1 AND juego = $2`, [
+      u, juego, a.puntos, a.semana, a.deSemana, JSON.stringify(a), f.nueva && JSON.stringify(f.nueva), JSON.stringify(f.huellas), Math.round(a.total.marca ?? 0),
     ]);
     await c.query("COMMIT");
     return r;
@@ -89,12 +92,12 @@ export async function historiaDe(u: number, juego: string): Promise<number[]> {
 }
 
 /** La tabla de un juego (o de todos juntos): los primeros y mi lugar. `entre`: solo esas cuentas (mis amistades y yo). */
-async function tabla(juego: string, yo: number, semana: boolean, entre: number[] | null) {
+async function tabla(juego: string, yo: number, semana: boolean, entre: number[] | null, marcas = false) {
   const v: unknown[] = [], p = (x: unknown) => `$${v.push(x)}`;
   const donde = [juego === TODOS ? "true" : `a.juego = ${p(juego)}`, semana ? `a.semana = ${p(semanaDe(diaClave()))}` : "true", entre ? `a.user_id = ANY(${p(entre)}::int[])` : "true"].join(" AND ");
   const { rows } = await pool.query(
     `WITH s AS (
-       SELECT a.user_id, sum(${semana ? "a.de_semana" : "a.puntos"})::int AS pts, max(a.updated_at) AS ultimo
+       SELECT a.user_id, sum(${marcas ? "a.marca" : semana ? "a.de_semana" : "a.puntos"})::int AS pts, max(a.updated_at) AS ultimo
          FROM juego_avance a JOIN users u ON u.id = a.user_id AND u.is_active WHERE ${donde} GROUP BY a.user_id
      ), o AS (SELECT user_id, pts, rank() OVER (ORDER BY pts DESC)::int AS puesto, row_number() OVER (ORDER BY pts DESC, ultimo) AS n FROM s WHERE pts > 0)
      SELECT o.puesto, o.pts, o.user_id, u.display_name, u.username, u.avatar_url
@@ -129,7 +132,8 @@ export function registerJuegoAvanceRoutes(app: Express) {
       const { rows } = await pool.query(`SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END AS otro FROM friendships WHERE status = 'accepted' AND (requester_id = $1 OR addressee_id = $1)`, [u]);
       entre = [u, ...rows.map((r) => Number(r.otro))];
     }
-    res.json({ filas: await tabla(juego, u, req.query.de !== "siempre", entre) });
+    const marcas = req.query.de === "marca" && juego !== TODOS;
+    res.json({ filas: await tabla(juego, u, !marcas && req.query.de !== "siempre", entre, marcas) });
   }));
 
   // contra la computadora: la partida entera, para repetirla
@@ -140,7 +144,7 @@ export function registerJuegoAvanceRoutes(app: Express) {
     if (!c || !p || !r) return res.status(400).json({ message: "Esa partida no se pudo comprobar." });
     // un capítulo solo cuenta si se jugó como pide: su nivel, sus rivales y sus opciones
     const capitulo = esDelCapitulo(c, req.body.capitulo, p) ? (req.body.capitulo as number) : null;
-    const huella = `${p.semilla}:${p.jugadas.length}:${JSON.stringify(p.jugadas.slice(-6))}`.slice(0, 160);
+    const huella = `${p.semilla}:${p.cinta?.length ?? p.jugadas.length}:${p.cinta?.slice(-60) ?? JSON.stringify(p.jugadas.slice(-6))}`.slice(0, 160);
     const x = await cambia(u, juego, (f) => {
       if (f.huellas.includes(huella)) return { avance: f.avance, gana: null };
       f.huellas = [huella, ...f.huellas].slice(0, 40);

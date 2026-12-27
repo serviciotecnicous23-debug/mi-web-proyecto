@@ -100,4 +100,11 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Éxodo 31:5": "…y en artificio de piedras para engastarlas, y en artificio de madera; para trabajar en toda clase de labor.",
   "Éxodo 35:25": "Además todas las mujeres sabias de corazón hilaban con sus manos, y traían lo que habían hilado: azul, púrpura, carmesí o lino fino.",
   "Éxodo 40:34": "Entonces una nube cubrió el tabernáculo de reunión, y la gloria de Jehová llenó el tabernáculo.",
+  "Josué 6:2": "Mas Jehová dijo a Josué: Mira, yo he entregado en tu mano a Jericó y a su rey, con sus varones de guerra.",
+  "Josué 6:4": "Y siete sacerdotes llevarán siete bocinas de cuernos de carnero delante del arca; y al séptimo día daréis siete vueltas a la ciudad, y los sacerdotes tocarán las bocinas.",
+  "Josué 6:10": "Y Josué mandó al pueblo, diciendo: Vosotros no gritaréis, ni se oirá vuestra voz, ni saldrá palabra de vuestra boca, hasta el día que yo os diga: Gritad; entonces gritaréis.",
+  "Josué 2:18": "He aquí, cuando nosotros entremos en la tierra, tú atarás este cordón de grana a la ventana por la cual nos descolgaste; y reunirás en tu casa a tu padre y a tu madre, a tus hermanos y a toda la familia de tu padre.",
+  "Números 13:30": "Entonces Caleb hizo callar al pueblo delante de Moisés, y dijo: Subamos luego, y tomemos posesión de ella; porque más podremos nosotros que ellos.",
+  "Josué 6:14": "Así dieron otra vuelta a la ciudad el segundo día, y volvieron al campamento; y de esta manera hicieron durante seis días.",
+  "Josué 6:20": "Entonces el pueblo gritó, y los sacerdotes tocaron las bocinas; y aconteció que cuando el pueblo hubo oído el sonido de la bocina, gritó con gran vocerío, y el muro se derrumbó. El pueblo subió luego a la ciudad, cada uno derecho hacia adelante, y la tomaron.",
 };

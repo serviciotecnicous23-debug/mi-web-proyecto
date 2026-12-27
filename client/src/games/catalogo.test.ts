@@ -3,12 +3,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { MESAS, ORDEN_MESAS } from "../../../shared/mesa/index";
+import { ACCION } from "../../../shared/arcade/todos";
+import { JUEGOS_DE_ACCION } from "./accion/juegos";
 import { CATALOGO, CLASES } from "./catalogo";
 
 test("están todos los juegos de mesa, con su nombre", () => {
   const de = CATALOGO.filter((t) => t.clase === "mesa");
   assert.deepEqual(de.map((t) => t.id).sort(), [...ORDEN_MESAS].sort());
   for (const t of de) assert.equal(t.nombre, MESAS[t.id].nombre);
+});
+
+test("están todos los de acción, con su nombre y su portada", () => {
+  const de = CATALOGO.filter((t) => t.clase === "arcade");
+  assert.deepEqual(de.map((t) => t.id).sort(), Object.keys(ACCION).sort());
+  assert.deepEqual(Object.keys(JUEGOS_DE_ACCION).sort(), Object.keys(ACCION).sort());
+  for (const t of de) assert.deepEqual([t.nombre, t.ir], [JUEGOS_DE_ACCION[t.id].nombre, `/juegos/accion/${t.id}`]);
 });
 
 test("ninguno se repite, todos tienen imagen y su clase existe", () => {

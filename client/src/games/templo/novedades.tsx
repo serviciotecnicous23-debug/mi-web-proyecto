@@ -26,6 +26,17 @@ export const NOVEDADES: Novedad[] = [
     ],
   },
   {
+    id: "2026-12-27-jerico",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Nuevo juego arcade: «Las murallas de Jericó»",
+    puntos: [
+      "🧱 Rompe en 3D siete muros de piedra con la bola y la barra. Está en Juegos, en Arcade.",
+      "📯 Cada piedra enciende un poco las siete bocinas. Cuando brillan todas, grita y el muro entero lo siente.",
+      "🏠 Busca la casa del cordón rojo: es la de Rahab. Si queda en pie, ganas más.",
+      "🏆 Trae su historia de siete días con Josué, Caleb, Eleazar y Rahab, sus misiones, sus medallas y una tabla de récords.",
+    ],
+  },
+  {
     id: "2026-12-27-sabio-propio",
     fecha: "27 de diciembre de 2026",
     titulo: "«¿Quién es sabio?» ya es un juego propio",

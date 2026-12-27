@@ -1,8 +1,8 @@
 /* Los juegos de mesa desde afuera (pages/juegos-de-mesa.tsx). Sin rayas: fondo y sombra suave. */
-.jm,.jm-mesa,.cj-hoja{--papel:#fffdf8;--tinta:#24160d;--suave:#6f5b4b;--hueso:#efe3d2;--sombra:0 14px 30px -20px #3a1f0b80}
+.jm,.jm-mesa,.cj-hoja,.ac{--papel:#fffdf8;--tinta:#24160d;--suave:#6f5b4b;--hueso:#efe3d2;--sombra:0 14px 30px -20px #3a1f0b80}
 .jm{max-width:1120px;margin:0 auto;padding:0 14px 48px;color:var(--tinta)}
 /* se queda arriba al bajar, y nunca debajo de la cámara ni del reloj del teléfono */
-.dark :is(.jm,.jm-mesa,.cj-hoja){--papel:#191a22;--tinta:#f6efe6;--suave:#b9aea2;--hueso:#262733;--sombra:0 14px 30px -20px #000}
+.dark :is(.jm,.jm-mesa,.cj-hoja,.ac){--papel:#191a22;--tinta:#f6efe6;--suave:#b9aea2;--hueso:#262733;--sombra:0 14px 30px -20px #000}
 .jm :is(a,button,input,summary):focus-visible{outline:3px solid #f2a93b;outline-offset:2px}
 .jm button:disabled{opacity:.5}
 .jm-cabeza{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:12px;margin:0 -14px 4px;padding:calc(var(--app-safe-top) + 12px) 14px 10px;background:linear-gradient(hsl(var(--background)) 72%,hsl(var(--background)/0))}

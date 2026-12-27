@@ -84,6 +84,8 @@ test("busca la ruta como la encuentra wouter", () => {
   assert.equal(tituloDeRuta("/mensajes/x"), TITULO_NO_ENCONTRADA);
   assert.equal(tituloDeRuta("/juegos/memoria/otra"), TITULO_NO_ENCONTRADA);
   // los juegos de mesa ponen su título hasta en su sala (/juegos/mesa/sala/CODIGO), y nada más abajo
+  assert.equal(tituloDeRuta("/juegos/accion/jerico"), null);
+  assert.equal(tituloDeRuta("/juegos/accion/jerico/otra"), TITULO_NO_ENCONTRADA);
   assert.equal(tituloDeRuta("/juegos/mesa/domino"), null);
   assert.equal(tituloDeRuta("/juegos/mesa/sala/ABCDEF"), null);
   assert.equal(tituloDeRuta("/juegos/mesa/sala/ABCDEF/otra"), TITULO_NO_ENCONTRADA);
