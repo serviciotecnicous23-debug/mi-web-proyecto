@@ -962,10 +962,10 @@ export default function TemploGame({ game }: { game: GameDef }) {
   const safe = (
     big
       ? {
-          "--tpl-st": `max(env(safe-area-inset-top, 0px), ${coarse ? "12px" : "0px"})`,
-          "--tpl-sb": "env(safe-area-inset-bottom, 0px)",
-          "--tpl-sl": "env(safe-area-inset-left, 0px)",
-          "--tpl-sr": "env(safe-area-inset-right, 0px)",
+          "--tpl-st": `max(var(--app-safe-top), ${coarse ? "12px" : "0px"})`,
+          "--tpl-sb": "var(--app-safe-bottom)",
+          "--tpl-sl": "var(--app-safe-left)",
+          "--tpl-sr": "var(--app-safe-right)",
         }
       : { "--tpl-st": "0px", "--tpl-sb": "0px", "--tpl-sl": "0px", "--tpl-sr": "0px" }
   ) as React.CSSProperties;

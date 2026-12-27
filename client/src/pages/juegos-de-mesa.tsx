@@ -6,11 +6,11 @@
  */
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation, useRoute } from "wouter";
+import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { ArrowLeft, Check, Cpu, Eye, Loader2, Minus, Play, Plus, RotateCcw, Share2, Smartphone, Trophy, Users, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { usarCatalogo } from "@/idioma/contexto";
-import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
+import { MESAS } from "@shared/mesa/index";
 import { NIVELES_BOT, NOMBRES_BOT, opcionesElegidas, type MesaVista, type NivelBot } from "@shared/mesa";
 import { limpiarCodigo, type InvitableSala, type SalaVista } from "@shared/juegos-grupo";
 import { juegosRed, pedirJuegos, useJuegos } from "@/games/templo/juegos-red";
@@ -19,9 +19,9 @@ import { CON_RELOJ, DE_TURNOS, EN_3D } from "@/games/mesa/pantallas";
 import { portadaMesa } from "@/games/mesa/portadas";
 import { PremioDeVitrina } from "@/games/mesa3d/premio";
 import { CintaCtx } from "@/games/mesa/cinta";
-import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, leerMarcas, ultimaGuardada, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
+import { SOLO_EN_LINEA, enEsteTelefono, leerGuardada, usePartidaLocal, type Config, type Guardada } from "@/games/mesa/motor";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
-import { useConexionMesa, usePuerta, useSalasDeAmigos } from "@/games/mesa/conexion";
+import { useConexionMesa, usePuerta } from "@/games/mesa/conexion";
 import { PuertaCerrada } from "@/games/mesa/puerta";
 import "./juegos.css";
 import "./juegos-de-mesa.css";
@@ -37,69 +37,6 @@ function Cabeza({ a, texto, titulo }: { a: string; texto: string; titulo: string
       <Link href={a}><ArrowLeft aria-hidden="true" /> {texto}</Link>
       <h1>{titulo}</h1>
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- la lista
-function Lista() {
-  const [marcas] = useState(leerMarcas);
-  const [seguir] = useState(ultimaGuardada);
-  const salas = useSalasDeAmigos();
-  return (
-    <div className="jm">
-      <Cabeza a="/juegos" texto="Juegos" titulo="Juegos de mesa" />
-      <section className="jm-portada">
-        <img src={`${ARTE}patio.webp`} alt="" width={960} height={540} />
-        <div>
-          <h2 className="font-serif italic">Siéntate a la mesa</h2>
-          <p>Contra la computadora, en el mismo teléfono o en línea con tus amistades.</p>
-          <Codigo />
-        </div>
-      </section>
-      {seguir && (
-        <Link href={`/juegos/mesa/${seguir.cfg.juego}?seguir=1`} className="jm-seguir" data-testid="mesa-seguir">
-          <img src={portada(seguir.cfg.juego)} alt="" width={64} height={64} />
-          <span><small>Tienes una partida sin terminar</small><b>{MESAS[seguir.cfg.juego].nombre}</b></span>
-          <Play aria-hidden="true" />
-        </Link>
-      )}
-      {salas.length > 0 && (
-        <section className="jm-salas" aria-labelledby="jm-salas" data-testid="mesa-salas">
-          <h2 id="jm-salas">Te esperan en su mesa</h2>
-          {salas.map((s) => (
-            <Link key={s.codigo} href={`/juegos/mesa/sala/${s.codigo}`} className="jm-seguir">
-              <img src={portada(s.mesa!)} alt="" width={64} height={64} />
-              <span><b>{MESAS[s.mesa!]?.nombre}</b><small>Sala de {s.anfitrion} · {s.jugadores} de {s.max}</small></span>
-              <Users aria-hidden="true" />
-            </Link>
-          ))}
-        </section>
-      )}
-      <ul className="jm-lista">
-        {ORDEN_MESAS.map((id) => (
-          <li key={id}>
-            <Link href={`/juegos/mesa/${id}`} data-testid={`mesa-${id}`}>
-              <img src={portada(id)} alt="" width={480} height={480} loading="lazy" />
-              <h2>{MESAS[id].nombre}</h2>
-              {MESAS[id].max === MESAS[id].min ? <p>{MESAS[id].max} jugadores</p> : <p>{MESAS[id].min} a {MESAS[id].max} jugadores</p>}
-              {!!marcas[id]?.g && <span className="jm-marca" title="Tus victorias contra la computadora"><Trophy aria-hidden="true" /> {marcas[id].g}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Codigo() {
-  const [codigo, setCodigo] = useState("");
-  const [, ir] = useLocation();
-  const listo = limpiarCodigo(codigo);
-  return (
-    <form className="jm-poner" onSubmit={(ev) => (ev.preventDefault(), listo && ir(`/juegos/mesa/sala/${listo}`))}>
-      <input value={codigo} onChange={(ev) => setCodigo(ev.target.value.toUpperCase().slice(0, 6))} placeholder="Código de sala" aria-label="El código de 6 letras de la sala" autoComplete="off" autoCapitalize="characters" data-testid="mesa-codigo" />
-      <button type="submit" disabled={!listo}>Entrar</button>
-    </form>
   );
 }
 
@@ -151,7 +88,7 @@ function Juego({ id }: { id: string }) {
   };
   return (
     <div className="jm">
-      <Cabeza a="/juegos/mesa" texto="Juegos de mesa" titulo="" />
+      <Cabeza a="/juegos" texto="Juegos" titulo="" />
       <div className="jm-preparar">
         <div className="jm-cubierta">
           <img src={portada(id)} alt="" width={960} height={960} />
@@ -497,7 +434,7 @@ export default function JuegosDeMesa() {
   }, [titulo]);
   return (
     <>
-      {enSala && s?.codigo ? <div className="jm"><Cabeza a="/juegos/mesa" texto="Juegos de mesa" titulo="" /><EnLinea codigo={limpiarCodigo(s.codigo) ?? s.codigo} /></div> : id ? <Juego key={id} id={id} /> : <Lista />}
+      {enSala && s?.codigo ? <div className="jm"><Cabeza a="/juegos" texto="Juegos" titulo="" /><EnLinea codigo={limpiarCodigo(s.codigo) ?? s.codigo} /></div> : id ? <Juego key={id} id={id} /> : <Redirect to="/juegos" />}
       <AvisosDeJuegos />
     </>
   );

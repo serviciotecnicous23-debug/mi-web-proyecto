@@ -17,7 +17,7 @@ import "@/games/templo/templo.css";
 import "./juegos.css";
 import "./juegos-de-mesa.css";
 
-const BORDES = { "--tpl-st": "env(safe-area-inset-top, 0px)", "--tpl-sb": "env(safe-area-inset-bottom, 0px)", "--tpl-sl": "env(safe-area-inset-left, 0px)", "--tpl-sr": "env(safe-area-inset-right, 0px)" } as CSSProperties;
+const BORDES = { "--tpl-st": "var(--app-safe-top)", "--tpl-sb": "var(--app-safe-bottom)", "--tpl-sl": "var(--app-safe-left)", "--tpl-sr": "var(--app-safe-right)" } as CSSProperties;
 
 export default function QuienEsSabio() {
   usarCatalogo("juego");
