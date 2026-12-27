@@ -66,6 +66,7 @@ import { BackToTop } from "@/components/ScrollToTop";
 import { useMemoriaDeScroll } from "@/lib/navegacion";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
+import { BotonApp } from "@/components/app-movil/descarga";
 
 // Escritorio — VISITANTES. "Conócenos" lleva a la bienvenida. La radio no va aquí: tiene su
 // botón propio en la barra (antes salía dos veces). Regiones, Iglesias, Historia y Equipo van
@@ -594,6 +595,7 @@ export function Footer() {
             <p className="text-sm text-muted-foreground">
               {ministerio}
             </p>
+            <BotonApp className="mt-5" />
           </div>
           <div>
             <div className="h-0.5 w-10 bg-primary rounded-full mb-3" />

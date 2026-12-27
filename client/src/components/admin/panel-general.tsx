@@ -5,7 +5,7 @@
 // - «Lo que te toca»: lo que espera a la Administración, cada cosa con un toque que lleva a resolverla;
 // - la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar).
 import { Link } from "wouter";
-import { BellRing, BookOpen, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, Radio, UserCheck, UserPlus } from "lucide-react";
+import { BellRing, BookOpen, CheckCircle2, ChevronRight, Flag, GraduationCap, Inbox, Landmark, LayoutDashboard, Mail, Radio, Smartphone, UserCheck, UserPlus } from "lucide-react";
 import { TiraPestanas } from "@/components/academia/direccion/tira";
 import { GRUPOS, alAbrirGrupo, grupoDe, type Grupo, type Parte } from "./partes-panel";
 import "./personas-piezas";
@@ -66,7 +66,8 @@ type Tarea = { clave: string; icono: typeof Inbox; uno: string; varios: string; 
 
 /**
  * Lo que espera a la Administración: cuentas por aprobar, solicitudes de alianza, inscripciones, maestros, fichas
- * ministeriales, mensajes, denuncias y, aparte, lo que espera en la academia (que lleva a su panel).
+ * ministeriales, mensajes, denuncias, quién quiere probar la aplicación y, aparte, lo que espera en la academia (que lleva
+ * a su panel).
  */
 export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos: Partial<Record<Parte, number>>; alElegir: (destino: string) => void; academia?: number }) {
   const tareas: Tarea[] = [
@@ -78,6 +79,7 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
     { clave: "fichas", icono: UserCheck, uno: "ficha ministerial por aprobar", varios: "fichas ministeriales por aprobar", detalle: "Al aprobarse, cada ficha aparece en el directorio de maestros.", destino: "fichas" as Parte, n: avisos.fichas ?? 0 },
     { clave: "mensajes", icono: Mail, uno: "mensaje de contacto sin leer", varios: "mensajes de contacto sin leer", detalle: "Lo que escribieron en el formulario de contacto.", destino: "messages" as Parte, n: avisos.messages ?? 0 },
     { clave: "denuncias", icono: Flag, uno: "denuncia por revisar", varios: "denuncias por revisar", detalle: "Lo que los miembros denunciaron en la comunidad.", destino: "denuncias" as Parte, n: avisos.denuncias ?? 0 },
+    { clave: "aplicacion", icono: Smartphone, uno: "persona quiere probar la aplicación", varios: "personas quieren probar la aplicación", detalle: "Agrega su correo en Google Play y avísale que ya la puede instalar.", destino: "app" as Parte, n: avisos.app ?? 0 },
   ].filter((t) => t.n > 0);
   return (
     <section className="space-y-2" data-testid="lo-que-te-toca-general" data-tareas={tareas.length}>

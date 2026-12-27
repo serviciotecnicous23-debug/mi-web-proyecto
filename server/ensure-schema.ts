@@ -19,6 +19,7 @@ import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
 import { CORREOS_SQL } from "./correos";
+import { APP_MOVIL_SQL } from "./app-movil";
 import { VISITAS_SQL } from "./visitas";
 import { GASTOS_SQL } from "./finanzas";
 import { MIEMBROS_SQL } from "./admin-miembros";
@@ -1197,6 +1198,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(VISITAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (visitas): ${err?.message}`);
+    }
+    try {
+      // La aplicación del teléfono: quién la prueba y quién la usa
+      await pool.query(APP_MOVIL_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (aplicación): ${err?.message}`);
     }
     try {
       // Los planes de lectura, con sus días y desde cuándo

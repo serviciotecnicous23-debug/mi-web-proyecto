@@ -82,6 +82,7 @@ import { aceptaRecordatorios, avisarPorCorreo, cambiarRecordatorios, proximoPaso
 import { registerAdminResumenRoutes } from "./admin-resumen";
 import { registerFinanzasRoutes } from "./finanzas";
 import { registerInformeRoutes } from "./informe";
+import { registerAppMovilRoutes } from "./app-movil";
 import { registerVisitasRoutes } from "./visitas";
 import { anotarLlegada, registerAdminMiembrosRoutes } from "./admin-miembros";
 import { guardarTipo, quienInvita, registerComunidadRoutes } from "./comunidad";
@@ -1724,7 +1725,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.json({ success: true });
     } catch (err: any) {
       console.error("Error canceling RSVP:", err);
-      res.status(500).json({ message: err?.message || "Error al cancelar confirmacion" });
+      res.status(500).json({ message: err?.message || "Error al cancelar la confirmación" });
     }
   });
 
@@ -2933,6 +2934,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerFinanzasRoutes(app);
   // Cuántas personas entran cada día a cada parte, sin guardar quiénes son (server/visitas.ts)
   registerVisitasRoutes(app);
+  // La aplicación del teléfono: el enlace para descargarla, quién la prueba y en qué va (server/app-movil.ts)
+  registerAppMovilRoutes(app, avisarAdministracion);
   // Los miembros: cuándo vino cada uno, sus notas y la lista en Excel
   registerAdminMiembrosRoutes(app);
   registerComunidadRoutes(app);

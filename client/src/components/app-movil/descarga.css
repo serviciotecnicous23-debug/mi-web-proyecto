@@ -1,0 +1,36 @@
+/* «Descarga nuestra aplicación»: el botón, el renglón y la franja de la portada (components/app-movil/descarga.tsx). Va con la
+   primera pantalla, así que lleva sus propios colores: el fondo oscuro y el fuego del emblema, iguales con el tema claro y el oscuro. */
+.ap-boton{display:inline-flex;min-height:62px;max-width:100%;align-items:center;gap:12px;border-radius:18px;background:radial-gradient(90% 160% at 0 50%,#8a2a0c99,transparent 72%),#170b0a;padding:8px 18px 8px 9px;box-shadow:inset 0 0 0 1px #ffb27a4d,0 10px 22px -16px #000;color:#fff;text-align:left;transition:transform .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+.ap-boton:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px #ffb27a99,0 14px 26px -16px #000}
+.ap-boton:focus-visible{outline:3px solid #ff9d4d;outline-offset:3px}
+.ap-boton>img,.ap-emblema{flex-shrink:0;border-radius:12px;object-fit:cover}
+.ap-boton>span{min-width:0;flex:1}
+.ap-boton b{display:block;font:750 15.5px/19px var(--font-sans);letter-spacing:-.005em}
+.ap-boton small{display:block;margin-top:2px;font:550 13px/16px var(--font-sans);color:#ffd9bd}
+.ap-boton>svg{width:20px;height:20px;flex-shrink:0;color:#ffb45e}
+.hy-fila>.ap-emblema{width:42px;height:42px}
+
+/* un teléfono: la pantalla ya trae las esquinas redondas de arriba y se corta abajo, contra el borde de su tarjeta */
+.ap-telefono{display:block;border-radius:var(--ap-curva,26px) var(--ap-curva,26px) 0 0;background:linear-gradient(160deg,#5a463e,#1a100d 35%,#120a08);padding:4px 4px 0;box-shadow:0 0 0 1px #ffffff24,0 16px 40px -14px #000}
+.ap-telefono>img{display:block;width:100%;height:auto;border-radius:calc(var(--ap-curva,26px) - 4px) calc(var(--ap-curva,26px) - 4px) 0 0}
+
+.ap-franja{display:grid;overflow:hidden;border-radius:26px;background:radial-gradient(70% 62% at 78% 84%,#c2410c80,transparent 72%),radial-gradient(60% 50% at 10% 0,#5b1f0f99,transparent 70%),#0f0707;padding:22px 18px 0;color:#fff;box-shadow:0 18px 44px -26px #000}
+.ap-franja h2{font:800 26px/1.1 var(--font-display,inherit);letter-spacing:-.02em;text-wrap:balance}
+.ap-franja p{margin:8px 0 16px;font-size:15px;line-height:1.5;color:#ffe9d9;text-wrap:pretty}
+.ap-franja .ap-boton{background:#ffffff12}
+/* en los teléfonos angostos cede la flecha: así «Descarga nuestra aplicación» cabe en un renglón */
+@media (max-width:410px){.ap-franja .ap-boton>svg{display:none}}
+/* y en el pie de una tableta, que va en tres columnas */
+@media (min-width:768px) and (max-width:1023px){footer .ap-boton>svg{display:none}}
+.ap-franja-telefonos{display:flex;height:212px;margin-top:20px;justify-content:center;gap:14px}
+.ap-franja-telefonos>.ap-telefono{width:142px;flex-shrink:0;--ap-curva:20px;height:max-content}
+.ap-franja-telefonos>.ap-telefono:first-child{margin-top:26px}
+@media (min-width:760px){
+  .ap-franja{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:30px;padding:0 40px}
+  .ap-franja h2{font-size:36px}
+  .ap-franja p{font-size:17px}
+  .ap-franja-telefonos{height:330px;margin:0;align-self:end;gap:20px}
+  .ap-franja-telefonos>.ap-telefono{width:200px;margin-top:22px;--ap-curva:26px}
+  .ap-franja-telefonos>.ap-telefono:first-child{margin-top:62px}
+}
+@media (prefers-reduced-motion:reduce){.ap-boton{transition:none}}

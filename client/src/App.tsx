@@ -46,6 +46,7 @@ const EnVivo = lazy(() => import("@/pages/en-vivo"));
 const RadioPage = lazy(() => import("@/pages/radio"));
 const RadioLiveScene = lazy(() => import("@/pages/radio-live-scene"));
 const Contacto = lazy(() => import("@/pages/contacto"));
+const AplicacionPage = lazy(() => import("@/pages/aplicacion"));
 const Eventos = lazy(() => import("@/pages/eventos"));
 const LoginPage = lazy(() => import("@/pages/auth").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("@/pages/auth").then((m) => ({ default: m.RegisterPage })));
@@ -173,6 +174,7 @@ function Router() {
       <Route path="/capacitaciones/:id" component={CursoDetalle} />
       <Route path="/aula/:id" component={AulaVirtual} />
       <Route path="/contacto" component={Contacto} />
+      <Route path="/aplicacion" component={AplicacionPage} />
       <Route path="/login" component={LoginPage} />
       <Route path="/registro" component={RegisterPage} />
       <Route path="/forgot-password" component={ForgotPasswordPage} />

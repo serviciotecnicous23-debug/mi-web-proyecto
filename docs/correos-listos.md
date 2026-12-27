@@ -58,6 +58,9 @@ Cada paso tiene un solo aspecto en todas las listas (color, icono y nombre corto
 | Te falta el examen | Completó las lecciones de su materia | Lo que le toca |
 | Repara tus errores con Bernabé | Tiene preguntas falladas por repasar | El repaso con Bernabé |
 | ¡Felicitaciones! | Aprobó una materia | Lo que le toca |
+| ¿Nos ayudas a estrenar la aplicación? | Durante la prueba de Google Play, a quien no se ha anotado | Anotarse en `/aplicacion` |
+| Ya puedes instalar la aplicación | La agregaron en Google Play y todavía no la abre | Sus pasos, en `/aplicacion` |
+| Descarga la aplicación | Ya está publicada y todavía no la abre | `/descargar` |
 | Escribir el mío | Lo escribe la Administración | La página que elija |
 
 Todos se pueden cambiar antes de enviar: el asunto, el mensaje y adónde lleva el botón. En el texto, `{nombre}`,
@@ -71,7 +74,8 @@ tal como le llega.
   fuera aparecen con su motivo.
 - **Sin repetir:** en un envío a un grupo se salta a quien recibió ese mismo correo hace menos de 3 días. A una sola
   persona se le puede repetir.
-- **Hasta 200 personas por envío.**
+- **Hasta 200 personas por envío.** Las invitaciones a la aplicación, hasta 80 y sin repetirlas a un grupo en dos semanas
+  (docs/aplicacion-en-la-web.md).
 - **Los recordatorios se pueden apagar** desde el pie del correo (sin entrar a la cuenta), desde el botón «Cancelar
   suscripción» de Gmail o en **Perfil → Notificaciones**. Los correos de su propia cuenta (contraseña, confirmar, cuenta
   aprobada) le llegan siempre.

@@ -1,8 +1,8 @@
 // «Más»: todo lo que no cabe en la barra de abajo, en una página propia (25-dic; antes era un menú que salía de lado y había que
 // desplegar grupo por grupo). Arriba la cuenta, después las partes de la web y al final lo de la app.
-import { Clock, Download, LogOut } from "lucide-react";
+import { Clock, LogOut } from "lucide-react";
 import { Link } from "wouter";
-import { InstallAppButton } from "@/components/InstallAppButton";
+import { FilaAppEnMas } from "@/components/app-movil/descarga";
 import { Cara, Fichas } from "@/components/home/piezas";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
@@ -49,7 +49,7 @@ export default function MasPage() {
         ))}
 
         <div className="hy-tarjeta hy-app">
-          <InstallAppButton icono={<i aria-hidden="true"><Download /></i>} />
+          <FilaAppEnMas />
           {user && (
             <button type="button" className="hy-fila" data-tono="mal" onClick={() => logout()} data-testid="button-mobile-logout">
               <i aria-hidden="true"><LogOut /></i>

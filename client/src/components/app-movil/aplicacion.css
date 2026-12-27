@@ -1,0 +1,125 @@
+/* La página de la aplicación (pages/aplicacion.tsx). La portada es siempre oscura, con el fuego del emblema; lo demás sigue el
+   tema de la web. Primero el teléfono: el nombre y lo que hay que hacer caben en la primera pantalla. El teléfono dibujado y el
+   botón «Descarga nuestra aplicación» están en descarga.css. */
+.ap-marco{width:100%;max-width:1080px;margin-inline:auto;padding-inline:16px}
+.ap-portada{position:relative;overflow:clip;color:#fff;background:radial-gradient(90% 60% at 50% 108%,#c2410c8c,transparent 72%),radial-gradient(70% 60% at 92% -12%,#7a2410b3,transparent 70%),#0f0707;padding:14px 0 86px}
+.ap-portada-texto{min-width:0}
+.ap-volver{border-color:#ffffff2e;background:#ffffff14;color:#fff}
+.ap-volver:hover{background:#ffffff24}
+.ap-volver>span:first-child{background:#ffffff1f}
+.ap-volver>span:last-child{color:#ffd9bd}
+.ap-portada-nombre{display:flex;align-items:center;gap:14px;margin-top:18px}
+.ap-portada-nombre>img{flex-shrink:0;border-radius:19px;box-shadow:0 0 0 1px #ffb27a52,0 0 38px #f9731680}
+.ap-portada h1{font:800 27px/1.08 var(--font-display,inherit);letter-spacing:-.02em;text-wrap:balance}
+.ap-portada-texto>p{max-width:33em;margin-top:14px;font-size:16px;line-height:1.5;color:#ffe9d9;text-wrap:pretty}
+.ap-portada-telefonos{display:none}
+
+.ap-cuerpo{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:-62px;padding-bottom:56px}
+.ap-cuerpo>*,.ap-columnas>div{min-width:0}
+.ap-columnas,.ap-columnas>div{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ap-tarjeta{border:1px solid hsl(var(--border));border-radius:24px;background:hsl(var(--card));padding:20px 18px;box-shadow:0 18px 36px -30px #000}
+.ap-tarjeta h2{margin-top:6px;font:800 23px/1.15 var(--font-display,inherit);letter-spacing:-.02em;text-wrap:balance}
+.ap-tarjeta>p:not([class]){margin-top:8px;font-size:15.5px;line-height:1.5;color:hsl(var(--muted-foreground));text-wrap:pretty}
+.ap-hueco{height:288px;border-radius:24px;background:hsl(var(--card));animation:ap-espera 1.4s ease-in-out infinite}
+@keyframes ap-espera{50%{opacity:.6}}
+.ap-sello{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:#b4430b}
+.dark .ap-sello{color:#ffa05c}
+.ap-sello[data-bien]{color:#12724a}
+.dark .ap-sello[data-bien]{color:#5fd6a0}
+.ap-sello>svg{width:18px;height:18px;flex-shrink:0}
+.ap-nota{margin-top:14px;font-size:15px;text-align:center;color:hsl(var(--muted-foreground))}
+.ap-nota>a,.ap-quiso>button{display:inline-flex;min-height:44px;align-items:center;font-weight:700;color:hsl(var(--primary));text-decoration:underline;text-underline-offset:3px}
+.ap-mal{margin-top:10px;border-radius:12px;background:#d92d201a;padding:10px 12px;font-size:14.5px;font-weight:600;color:#a3200d}
+.dark .ap-mal{color:#ffa598}
+.ap-suave{display:flex;width:100%;min-height:50px;align-items:center;justify-content:center;gap:9px;border:1px solid hsl(var(--border));border-radius:15px;background:hsl(var(--foreground)/.05);padding:8px 14px;font-size:15.5px;font-weight:700;line-height:1.2;color:hsl(var(--foreground));transition:background-color .15s}
+.ap-suave:hover{background:hsl(var(--foreground)/.1)}
+.ap-suave>svg{width:19px;height:19px;flex-shrink:0}
+.ap :is(.ap-suave,.ap-plegable>summary,.ap-pasos a,.ap-nota>a):focus-visible{outline:3px solid #ef7d25;outline-offset:2px}
+
+/* los pasos, con su número o su dibujo */
+.ap-pasos{display:grid;gap:14px;margin-top:16px}
+.ap-pasos>li{display:flex;align-items:flex-start;gap:13px}
+.ap-pasos i{display:grid;width:38px;height:38px;flex-shrink:0;place-items:center;border-radius:13px;background:#ffe8d8;font:800 17px/1 var(--font-sans);font-style:normal;color:#ac3a08}
+.dark .ap-pasos i{background:#3a2314;color:#ffa05c}
+.ap-pasos i>svg{width:21px;height:21px}
+.ap-pasos li>div{min-width:0;flex:1}
+.ap-pasos b{display:block;padding-top:1px;font-size:16.5px;font-weight:750;line-height:1.3}
+.ap-pasos small{display:block;margin-top:2px;font-size:14.5px;line-height:1.45;color:hsl(var(--muted-foreground))}
+.ap-pasos a{display:inline-flex;min-height:46px;align-items:center;margin-top:9px;border-radius:14px;background:#cb4a0d;padding:6px 18px;font-size:15px;font-weight:700;color:#fff}
+.ap-pasos a:hover{background:#ac3a08}
+
+/* anotarse para probarla */
+.ap-forma{display:grid;gap:8px;margin-top:16px}
+.ap-forma label{font-size:15px;font-weight:700}
+.ap-forma input{width:100%;height:54px;border:1.5px solid hsl(var(--border));border-radius:15px;background:hsl(var(--background));padding:0 15px;font-size:17px;color:inherit}
+.ap-forma input:focus-visible{border-color:#ef7d25;outline:3px solid #ef7d2540}
+.ap-forma small{font-size:14px;line-height:1.45;color:hsl(var(--muted-foreground))}
+.ap-forma .boton-dorado,.ap-forma .ap-suave{margin-top:6px}
+.ap-quiso{font-size:15px;line-height:1.4}
+.ap-quiso>b{overflow-wrap:anywhere}
+.ap-correo{margin-top:16px;border-radius:15px;background:hsl(var(--foreground)/.05);padding:12px 14px;font-size:14.5px;line-height:1.4;color:hsl(var(--muted-foreground))}
+.ap-correo>b{display:block;overflow-wrap:anywhere;font-size:16px;color:hsl(var(--foreground))}
+.ap-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+
+/* lo de los otros teléfonos y las preguntas */
+.ap-plegable{border:1px solid hsl(var(--border));border-radius:18px;background:hsl(var(--card))}
+.ap-plegable>summary{display:flex;min-height:56px;align-items:center;justify-content:space-between;gap:12px;border-radius:18px;padding:10px 16px;font-size:16px;font-weight:700;line-height:1.3;list-style:none;cursor:pointer}
+.ap-plegable>summary::-webkit-details-marker{display:none}
+.ap-plegable>summary>svg{width:21px;height:21px;flex-shrink:0;color:hsl(var(--muted-foreground));transition:transform .18s}
+.ap-plegable[open]>summary>svg{transform:rotate(180deg)}
+.ap-plegable>p{padding:0 16px 16px;font-size:15.5px;line-height:1.5;color:hsl(var(--muted-foreground));text-wrap:pretty}
+.ap-plegable>.ap-tarjeta{border:0;border-radius:0;background:none;padding:4px 16px 20px;box-shadow:none}
+.ap-plegable>.ap-tarjeta+.ap-tarjeta{margin:0 16px;border-top:1px solid hsl(var(--border));padding:18px 0 20px}
+.ap-preguntas{display:grid;gap:10px}
+.ap-h2{margin:14px 0 12px;font:800 23px/1.15 var(--font-display,inherit);letter-spacing:-.02em;text-wrap:balance}
+
+/* las pantallas: en el teléfono se deslizan; en la computadora se ven todas */
+.ap-tira{display:flex;gap:16px;margin-inline:-16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:6px 16px 14px;scrollbar-width:none}
+.ap-tira::-webkit-scrollbar{display:none}
+.ap-tira>li{width:196px;flex-shrink:0;scroll-snap-align:start}
+.ap-tira .ap-telefono{overflow:hidden;height:326px;box-shadow:0 0 0 1px #0000001f,0 14px 26px -18px #000}
+.ap-tira b{display:block;margin-top:12px;font-size:16px;font-weight:750;line-height:1.25}
+.ap-tira small{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:hsl(var(--muted-foreground));text-wrap:pretty}
+
+.ap-compartir{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px}
+.ap-compartir>svg{width:34px;height:34px;color:#dd5c0e}
+.ap-compartir h2{margin:0;font-size:19px}
+.ap-compartir p{margin-top:3px;font-size:14.5px;line-height:1.4;color:hsl(var(--muted-foreground))}
+.ap-compartir>button{grid-column:1/-1;margin-top:8px}
+.ap-legal{font-size:12.5px;text-align:center;color:hsl(var(--muted-foreground))}
+
+/* el código para el teléfono, en la computadora */
+.ap-qr{display:flex;align-items:center;gap:22px;margin-top:26px}
+.ap-qr>img{flex-shrink:0;border-radius:20px;background:#fff6ec;padding:13px;width:174px;height:174px}
+.ap-qr b{display:block;font-size:19px;font-weight:750;line-height:1.25}
+.ap-qr p{margin-top:8px;font-size:15px;color:#ffd9bd}
+.ap-qr a{display:inline-block;margin-top:2px;overflow-wrap:anywhere;font-size:16px;font-weight:700;color:#ffb45e;text-decoration:underline;text-underline-offset:4px}
+
+@media (min-width:640px){
+  .ap-cuerpo:not([data-computadora])>:is(.ap-tarjeta,.ap-plegable,.ap-hueco){width:100%;max-width:560px;margin-inline:auto}
+  .ap-preguntas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .ap-compartir{grid-template-columns:auto minmax(0,1fr) auto}
+  .ap-compartir>button{grid-column:auto;width:auto;margin-top:0;padding-inline:20px}
+}
+@media (min-width:900px){
+  .ap-portada{padding:26px 0 0}
+  .ap-portada>.ap-marco{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end;gap:34px}
+  .ap-portada-texto{padding-bottom:56px}
+  .ap-portada-nombre{gap:22px;margin-top:30px}
+  .ap-portada-nombre>img{width:104px;height:104px;border-radius:26px}
+  .ap-portada h1{font-size:clamp(34px,3.7vw,46px)}
+  .ap-portada-texto>p{margin-top:20px;font-size:18.5px}
+  /* los dos teléfonos asoman: la portada corta lo que sobra por abajo */
+  .ap-portada-telefonos{display:flex;align-items:flex-start;justify-content:center;gap:22px;margin-bottom:-74px}
+  .ap-portada-telefonos>.ap-telefono{width:min(230px,calc(50% - 11px));margin-top:16px;--ap-curva:30px}
+  .ap-portada-telefonos>.ap-telefono:first-child{margin-top:70px}
+  .ap-cuerpo{gap:30px;margin-top:30px}
+  .ap-columnas{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px}
+  .ap-columnas>div{gap:20px}
+  .ap-tarjeta{padding:26px}
+  .ap-h2{margin:10px 0 18px;font-size:30px}
+  .ap-tira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 24px;margin:0;overflow:visible;padding:0}
+  .ap-tira>li{width:auto}
+  .ap-tira .ap-telefono{height:372px}
+}
+@media (prefers-reduced-motion:reduce){.ap-hueco{animation:none}.ap-plegable>summary>svg{transition:none}}

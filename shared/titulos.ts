@@ -33,6 +33,7 @@ export const TITULOS = {
   "/equipo": conMarca("Nuestro equipo"),
   "/regiones": conMarca("Regiones"),
   "/contacto": conMarca("Contacto"),
+  "/aplicacion": conMarca("Descarga nuestra aplicación"),
   "/registro": conMarca("Crear cuenta"),
   "/login": conMarca("Iniciar sesión"),
   // Las demás: solo el título de la pestaña.

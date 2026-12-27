@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-
-type BeforeInstallPromptChoice = {
-  outcome: "accepted" | "dismissed";
-  platform: string;
-};
+// Poner la web en la pantalla del teléfono, sin tienda. El navegador lo ofrece una sola vez, al abrir la web, casi siempre en
+// otra página que la del botón: por eso se guarda aquí desde el principio (este archivo va con la primera carga).
+import { useCallback, useSyncExternalStore } from "react";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
-  userChoice: Promise<BeforeInstallPromptChoice>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
 function isStandaloneDisplay() {
@@ -16,42 +13,36 @@ function isStandaloneDisplay() {
   return window.matchMedia("(display-mode: standalone)").matches || Boolean(navigatorWithStandalone.standalone);
 }
 
+let ofrecimiento: BeforeInstallPromptEvent | null = null;
+let instalada = isStandaloneDisplay();
+const oyentes = new Set<() => void>();
+function poner(o: BeforeInstallPromptEvent | null, yaEsta = instalada) {
+  ofrecimiento = o;
+  instalada = yaEsta;
+  oyentes.forEach((f) => f());
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    poner(e as BeforeInstallPromptEvent);
+  });
+  window.addEventListener("appinstalled", () => poner(null, true));
+}
+const escuchar = (f: () => void) => {
+  oyentes.add(f);
+  return () => void oyentes.delete(f);
+};
+
 export function usePwaInstall() {
-  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(() => isStandaloneDisplay());
-
-  useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setPromptEvent(event as BeforeInstallPromptEvent);
-    };
-
-    const handleInstalled = () => {
-      setPromptEvent(null);
-      setIsInstalled(true);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleInstalled);
-    };
-  }, []);
-
-  const install = useCallback(async () => {
-    if (!promptEvent) return "manual" as const;
-
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    setPromptEvent(null);
-    if (choice.outcome === "accepted") setIsInstalled(true);
-    return choice.outcome;
-  }, [promptEvent]);
-
-  return {
-    canInstall: Boolean(promptEvent),
-    isInstalled,
-    install,
-  };
+  const evento = useSyncExternalStore(escuchar, () => ofrecimiento);
+  const isInstalled = useSyncExternalStore(escuchar, () => instalada);
+  /** «manual»: este navegador no lo hace solo; hay que explicarle a la persona los toques. */
+  const install = useCallback(async (): Promise<"accepted" | "dismissed" | "manual"> => {
+    if (!evento) return "manual";
+    await evento.prompt();
+    const { outcome } = await evento.userChoice;
+    poner(null, outcome === "accepted" || instalada);
+    return outcome;
+  }, [evento]);
+  return { canInstall: Boolean(evento), isInstalled, install };
 }

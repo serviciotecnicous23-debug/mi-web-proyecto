@@ -23,6 +23,7 @@ const PARTES_DEL_PANEL: [id: string, titulo: string, detalle: string, mas: strin
   ["denuncias", "Denuncias", "Lo que los miembros denunciaron", "reportar abuso moderar"],
   ["events", "Eventos", "Los eventos de la web", "calendario vigilia congreso crear evento culto"],
   ["content", "Textos de la web", "El anuncio, los textos y el grupo de WhatsApp", "anuncio portada historia versiculo pie de pagina cambiar texto grupo whatsapp enlace club"],
+  ["app", "La aplicación", "Cómo va en Google Play, quién la prueba y cómo invitar", "aplicacion app android google play tienda descargar instalar celular telefono probadores probar invitar codigo qr"],
   ["historial", "Historial", "Lo que hace la Administración, quién y cuándo", "auditoria registro cambios quien hizo actividad administradores"],
   ["radio-library", "La radio", "Lo que suena, quién escucha y la programación", "canciones musica cuñas jingles oyentes azuracast programacion"],
   ["live", "En vivo", "La transmisión de la web", "transmision youtube facebook video directo"],

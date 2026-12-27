@@ -94,7 +94,7 @@ const esTrazoSvg = (n: string) =>
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
-const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,/.test(n);
+const esConsulta = (n: string) => /\bAT TIME ZONE\b|^\(SELECT\b|^lower\(|^\w+\.\w+ AS \w+,|= \$\d+\)?$/.test(n);
 /** Un pedazo de un programa de la tarjeta de video (GLSL). */
 const esSombreador = (n: string) => /\b(uniform|varying|attribute)\s+(highp\s+|mediump\s+|lowp\s+)?\w+\s+\w+|\b(vec[234]|float)\s+\w+\s*=/.test(n);
 /** Notas para quien programa: nunca salen en la pantalla. */
@@ -295,7 +295,11 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
       agregar(cat, n.whenTrue.text, linea(n.whenTrue), "palabra");
       agregar(cat, n.whenFalse.text, linea(n.whenFalse), "palabra");
     }
-    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) return;
+    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) {
+      // (`app.delete("/api/…", (req, res) => …)` es una ruta: lo que responde sí se ve)
+      if (nombreLlamada(n) === "delete") n.arguments?.filter((a) => ts.isArrowFunction(a)).forEach(visitar);
+      return;
+    }
     if (ts.isPropertyAssignment(n)) {
       const k = n.name.getText(sf).replace(/["']/g, "");
       if (CLAVES_NO.has(k) || NOTAS[rel]?.includes(k)) return;
