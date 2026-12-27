@@ -244,7 +244,7 @@ El modelo es `server/academia/practicas/n1-salvacion.ts` y el formato exacto, `s
      lugares y 3 o 4 preguntas; al menos dos lugares no son respuesta de ninguna. La pregunta no nombra el lugar, y no se
      responde con un nombre que ya está escrito en el mapa. `ruta: true` si las respuestas, en orden, son un viaje. No
      juntes lugares muy cercanos en un mapa grande: la prueba `server/academia-mapa-para-tocar.test.ts` revisa que en
-     ocho tamaños de pantalla los letreros quepan enteros, sin pisarse, y que cada marca se pueda tocar.
+     nueve tamaños de pantalla los letreros quepan enteros, sin pisarse, y que cada marca se pueda tocar.
 7. `completa`: las palabras que no van deben ser claramente incorrectas en ese lugar; `errores` explica las típicas.
 8. `explica`: clave de tipo `"corta"` (15 a 60 palabras) con 2 o 3 ideas que suman 100 y una respuesta `modelo` que
    saque 90 o más con su propia clave. Ids: `pr-<leccionId>-<actividadId>-<n>`.
