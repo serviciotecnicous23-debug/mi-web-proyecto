@@ -195,7 +195,7 @@ function Router() {
       <Route path="/planillas/:id" component={PlanillasPage} />
       <Route path="/juegos" component={JuegosPage} />
       <Route path="/juegos/quien-es-sabio" component={QuienEsSabio} />
-      <Route path="/juegos/mesa" component={JuegosDeMesa} />
+      <Route path="/juegos/mesa" component={JuegosPage} />
       <Route path="/juegos/mesa/:juego" component={JuegosDeMesa} />
       <Route path="/juegos/mesa/sala/:codigo" component={JuegosDeMesa} />
       <Route path="/juegos/:slug" component={JuegosPage} />

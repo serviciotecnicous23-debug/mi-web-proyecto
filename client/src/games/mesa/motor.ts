@@ -4,7 +4,7 @@
  * Lo que se juega así no da gozo ni copas: eso solo lo decide el servidor, en las salas en línea (conexion.ts).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MESAS, ORDEN_MESAS } from "@shared/mesa/index";
+import { MESAS } from "@shared/mesa/index";
 import { azarDeJugada, type PartidaJugada } from "@shared/mesa/repetir";
 import { azarConSemilla, jugadaValida, nombreDeBot, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
 
@@ -39,9 +39,6 @@ export function leerGuardada(juego: string): Guardada | null {
   const g = leer<Guardada>(PARTIDA + juego);
   return g?.cfg?.juego === juego && g.e ? g : null;
 }
-/** La última partida sin terminar de este teléfono. */
-export const ultimaGuardada = (): Guardada | null =>
-  ORDEN_MESAS.map(leerGuardada).filter((g): g is Guardada => !!g).sort((a, b) => b.at - a.at)[0] ?? null;
 export type Marcas = Record<string, { j: number; g: number }>;
 export const leerMarcas = (): Marcas => leer<Marcas>(MARCAS) ?? {};
 

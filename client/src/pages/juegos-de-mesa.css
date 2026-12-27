@@ -1,33 +1,20 @@
 /* Los juegos de mesa desde afuera (pages/juegos-de-mesa.tsx). Sin rayas: fondo y sombra suave. */
 .jm,.jm-mesa{--papel:#fffdf8;--tinta:#24160d;--suave:#6f5b4b;--hueso:#efe3d2;--sombra:0 14px 30px -20px #3a1f0b80}
 .jm{max-width:1120px;margin:0 auto;padding:0 14px 48px;color:var(--tinta)}
+/* se queda arriba al bajar, y nunca debajo de la cámara ni del reloj del teléfono */
 .dark :is(.jm,.jm-mesa){--papel:#191a22;--tinta:#f6efe6;--suave:#b9aea2;--hueso:#262733;--sombra:0 14px 30px -20px #000}
 .jm :is(a,button,input,summary):focus-visible{outline:3px solid #f2a93b;outline-offset:2px}
 .jm button:disabled{opacity:.5}
-.jm-cabeza{display:flex;align-items:center;gap:12px;margin:12px 0 14px}
+.jm-cabeza{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:12px;margin:0 -14px 4px;padding:calc(var(--app-safe-top) + 12px) 14px 10px;background:linear-gradient(hsl(var(--background)) 72%,hsl(var(--background)/0))}
 .jm-cabeza a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 17px 0 13px;border-radius:999px;background:var(--hueso);font-size:15px;font-weight:700;white-space:nowrap}
 .jm-cabeza svg,.jm-modos svg,.jm-seguir svg,.jm-codigo svg,.jm-gente svg,.jm-final p svg{width:20px;height:20px;flex:none}
 .jm-cabeza h1{min-width:0;font-size:18px;font-weight:800}
-.jm-portada{position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:#1c0f24;color:#fff;box-shadow:var(--sombra)}
-.jm-portada>img{display:block;width:100%;aspect-ratio:16/11;object-fit:cover}
-.jm-portada>div{position:relative;margin-top:-92px;padding:52px 18px 20px;background:linear-gradient(transparent,#1c0f24 52%)}
-.jm-portada h2,.jm-cubierta h1{font-size:31px;line-height:1.08;font-weight:700}
-.jm-portada p{margin:6px 0 14px;font-size:16px;line-height:1.4;color:#efe3f5}
-.jm-poner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:420px}
-.jm-poner input{min-width:0;height:50px;padding:0 18px;border-radius:999px;border:0;background:#ffffff24;color:#fff;font-size:16px;font-weight:700;letter-spacing:.06em}
-.jm-poner input::placeholder{color:#e3d3ea;letter-spacing:0;font-weight:500}
-.jm-poner button{height:50px;padding:0 22px;border-radius:999px;background:linear-gradient(#ffd98a,#f2a93b);color:#2b1606;font-weight:800}
+.jm-cubierta h1{font-size:31px;line-height:1.08;font-weight:700}
 .jm-seguir{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:12px 18px 12px 12px;border-radius:22px;background:#3a1c4a;color:#fff;text-align:left}
 button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-seguir img{width:56px;height:56px;border-radius:16px;object-fit:cover}
 .jm-seguir span,.jm-modos span,.jm-gente li>span:not(.jm-libre-cara),.jm-final li>span{display:grid;flex:1;min-width:0}
 .jm-seguir small{font-size:13px;color:#e3cdee}
-.jm-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
-.jm-lista a{position:relative;display:block;height:100%;overflow:hidden;border-radius:24px;background:var(--papel);box-shadow:var(--sombra);transition:transform .2s}
-.jm-lista a:active{transform:scale(.97)}
-.jm-lista img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.jm-lista h2{padding:11px 14px 0;font-size:16px;line-height:1.2;font-weight:800}
-.jm-lista p{padding:3px 14px 13px;font-size:13px;color:var(--suave)}
 .jm-marca{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:#1c0f24d9;color:#ffd98a;font-size:14px;font-weight:800}
 .jm-marca svg{width:15px;height:15px}
 .jm-preparar{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -57,9 +44,9 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-como{margin-top:16px;padding:0 18px;border-radius:22px;background:var(--papel);box-shadow:var(--sombra)}
 .jm-como summary{min-height:52px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 .jm-como ul{display:grid;gap:8px;padding:0 0 18px 18px;list-style:disc;font-size:15px;line-height:1.45}
-.jm-mesa{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 10px max(18px,env(safe-area-inset-bottom));color:#fff;background:#2a150c url(/arte-juegos/v1/fondo-alto.webp) center/cover}
+.jm-mesa{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:max(8px,var(--app-safe-top)) max(10px,var(--app-safe-right)) max(18px,var(--app-safe-bottom)) max(10px,var(--app-safe-left));color:#fff;background:#2a150c url(/arte-juegos/v1/fondo-alto.webp) center/cover}
 .jm-mesa>*{width:100%;max-width:920px;margin-inline:auto}
-.jm-mesa>header{display:flex;align-items:center;gap:10px}
+.jm-mesa>header{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px}
 .jm-mesa>header>button{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#1d1012c7;color:#fff}
 .jm-mesa>header h1{flex:none;padding:9px 19px;border-radius:999px;background:#1d1012c7;font-size:17px;line-height:1.2;font-weight:800}
 .jm-mesa>header>button:last-child{margin-left:auto}
@@ -69,12 +56,14 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-llena{position:fixed;inset:0;z-index:60;overflow:hidden;background:#1a1408}
 .jm-espera{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px}
 .jm-aviso{margin-top:12px;padding:11px 16px;border-radius:18px;background:#ffe3b0;color:#4a2604;font-size:15px;text-align:center}
-.jm-tapa,.jm-mesa>.jm-final{max-width:none}
-.jm-final{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#1a0d21f5;color:#fff;text-align:center}
+.jm-tapa,.jm-final{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#1a0d21f5;color:#fff;text-align:center}
 /* (del todo opaca: detrás están las fichas de quien sigue) */
+.jm-mesa>:is(.jm-tapa,.jm-final){max-width:none}
+/* con la pantalla tapada también se puede salir */
+.jm-mesa:has(>.jm-tapa)>header{z-index:81}
 .jm-tapa{background:radial-gradient(circle at 50% 38%,#4b2350,#1a0d21 62%)}
 .jm-tapa h2{font-size:26px;font-weight:800}
-.jm-final{place-content:end center;background:#1208188c;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}
+.jm-final{place-content:end center;background:#1208188c;padding:16px 14px calc(16px + var(--app-safe-bottom))}
 .jm-final>div{width:min(440px,calc(100vw - 28px));max-height:86dvh;overflow:auto;padding:24px 18px 14px;border-radius:30px;background:var(--papel);color:var(--tinta);animation:jm-sube .45s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes jm-sube{from{transform:translateY(60px);opacity:0}}
 .jm-final h2{font-size:32px;line-height:1.1;font-weight:700}
@@ -109,8 +98,8 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-libre{opacity:.75}
 .jm-libre-cara{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--hueso);color:var(--suave)}
 .jm-salir{justify-content:center;width:100%;margin-top:10px;color:var(--suave)}
-@media(min-width:700px){.jm-lista{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.jm-portada{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}.jm-portada>img{height:100%;min-height:320px}.jm-portada>div{margin:0 0 0 -90px;padding:34px 34px 34px 100px;background:linear-gradient(90deg,transparent,#1c0f24 24%)}.jm-mesa{background-image:url(/arte-juegos/v1/fondo-ancho.webp);padding:16px 24px}.jm-final{place-content:center}}
-@media(min-width:900px){.jm-lista{grid-template-columns:repeat(4,minmax(0,1fr))}.jm-preparar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.jm-cubierta img{aspect-ratio:1}.jm-portada h2,.jm-cubierta h1{font-size:42px}}
-@media(max-width:699px){.jm-pega{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;margin:4px -14px 0;padding:22px 14px 12px;background:linear-gradient(hsl(var(--background)/0),hsl(var(--background)) 24px)}.jm-pega .jm-ya{margin-top:0}.jm-cubierta img{aspect-ratio:4/3}
+@media(min-width:700px){.jm-mesa{background-image:url(/arte-juegos/v1/fondo-ancho.webp);padding:max(16px,var(--app-safe-top)) max(24px,var(--app-safe-right)) 16px max(24px,var(--app-safe-left))}.jm-final{place-content:center}}
+@media(min-width:900px){.jm-preparar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}.jm-cubierta img{aspect-ratio:1}.jm-cubierta h1{font-size:42px}}
+@media(max-width:699px){.jm-pega{position:sticky;bottom:calc(64px + var(--app-safe-bottom));z-index:5;margin:4px -14px 0;padding:22px 14px 12px;background:linear-gradient(hsl(var(--background)/0),hsl(var(--background)) 24px)}.jm-pega .jm-ya{margin-top:0}.jm-cubierta img{aspect-ratio:4/3}
 [data-testid=mesa-sala] .jm-cubierta img{aspect-ratio:16/9}}
 @media(prefers-reduced-motion:reduce){.jm-final>div{animation:none}}

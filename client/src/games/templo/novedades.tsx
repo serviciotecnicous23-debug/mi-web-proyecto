@@ -14,6 +14,15 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-todos-afuera",
+    fecha: "26 de diciembre de 2026",
+    titulo: "Todos los juegos, a la vista",
+    puntos: [
+      "🎮 La página de juegos los muestra todos juntos y del mismo tamaño, con su foto. Arriba queda lo que dejaste a medias.",
+      "⬅️ El botón de volver ya no se esconde detrás de la cámara del teléfono, y se queda a la vista al bajar.",
+    ],
+  },
+  {
     id: "2026-12-26-cuatro-juegos-nuevos",
     fecha: "26 de diciembre de 2026",
     titulo: "Cuatro juegos nuevos: reversi, backgammon, go y mancala",

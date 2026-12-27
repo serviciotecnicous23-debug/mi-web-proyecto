@@ -2,20 +2,22 @@
  * Juegos: la sala (/juegos) y cada juego (/juegos/:slug). Se juegan en el navegador, sin
  * descargar nada; los puntajes de quien inicia sesión entran a la tabla de los mejores.
  *
- * La sala (26-dic-2026) va con arte pintado (docs/arte-de-los-juegos.md): de portada el juego grande, con la partida de este
- * teléfono para seguirla; lo que hay dentro, los demás juegos y la comunidad.
+ * La sala (26-dic-2026): todos los juegos juntos y del mismo tamaño (games/catalogo.ts), con lo que quedó a medias arriba para
+ * seguirlo, las salas de tus amistades y la comunidad. /juegos/mesa es la misma sala, con solo los de mesa.
  */
 import { Suspense, lazy, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, useLocation, useRoute } from "wouter";
 import { ArrowLeft, Loader2, Medal, Play, Trophy, Users, Wifi } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { portadaMesa } from "@/games/mesa/portadas";
+import { limpiarCodigo } from "@shared/juegos-grupo";
+import { CATALOGO, CLASES, aMedias, victorias, type Clase } from "@/games/catalogo";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import { GameShell, readBest } from "@/components/games/GameShell";
+import { GameShell } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
+import { useSalasDeAmigos } from "@/games/mesa/conexion";
 import "./juegos.css";
 
 // Los juegos con pantalla propia se descargan solo al abrirlos (y una sola vez).
@@ -31,22 +33,6 @@ function lazyGame(g: GameDef) {
 
 const ARTE = "/arte-juegos/v1/";
 const GRANDE = "aprendiz-del-templo";
-
-/** Lo que hay dentro del juego grande (la ciudad y lo que se juega con otros piden cuenta). */
-const DENTRO = [
-  { arte: "sabio", ir: "/juegos/quien-es-sabio", titulo: "¿Quién es sabio?", texto: "El gran concurso de la Biblia: solo, en duelo o en grupo." },
-  { arte: "ciudad", ir: "/juegos/aprendiz-del-templo?ir=ciudad", titulo: "Jerusalén en línea", texto: "Tu casa, tu huerto, el mercado y vecinos de verdad." },
-];
-
-/** Algunos de los juegos de mesa (todos, en /juegos/mesa). */
-const DE_MESA = [
-  { id: "ajedrez", nombre: "Ajedrez" },
-  { id: "domino", nombre: "Dominó" },
-  { id: "parchis", nombre: "Parchís" },
-  { id: "damas", nombre: "Damas" },
-  { id: "loteria", nombre: "Lotería bíblica" },
-  { id: "escaleras", nombre: "Escaleras de Jacob" },
-];
 
 type Partida = { dia: number; rango: number; nombre: string; lugares: number; total: number };
 /** La partida de este teléfono (games/templo/state.ts), para ofrecer seguirla. Los nombres se bajan solo si hay partida. */
@@ -71,92 +57,87 @@ function usePartida() {
   return partida;
 }
 
-function Sala() {
+/** Entrar a la mesa de alguien con las 6 letras de su sala. */
+function Codigo() {
+  const [codigo, setCodigo] = useState("");
+  const [, ir] = useLocation();
+  const listo = limpiarCodigo(codigo);
+  return (
+    <form className="jg-codigo" onSubmit={(ev) => (ev.preventDefault(), listo && ir(`/juegos/mesa/sala/${listo}`))}>
+      <input value={codigo} onChange={(ev) => setCodigo(ev.target.value.toUpperCase().slice(0, 6))} placeholder="¿Te dieron un código?" aria-label="El código de 6 letras de la sala" autoComplete="off" autoCapitalize="characters" data-testid="mesa-codigo" />
+      <button type="submit" disabled={!listo}>Entrar</button>
+    </form>
+  );
+}
+
+function Sala({ inicial }: { inicial: Clase | "todos" }) {
   const { user } = useAuth();
   const { data, aplaudir } = useComunidad();
   const partida = usePartida();
-  const grande = findGame(GRANDE)!;
-  const jugando = data?.juegos.find((j) => j.slug === GRANDE)?.jugando ?? 0;
+  const salas = useSalasDeAmigos();
+  const [ver, setVer] = useState(inicial);
+  const [medias] = useState(aMedias);
+  const [gane] = useState(victorias);
+  const de = (id: string) => CATALOGO.find((t) => t.id === id)!;
   return (
     <div className="jg">
       <header className="jg-cabeza">
         <h1>Juegos</h1>
-        <p>Juegos cristianos para disfrutar y aprender. Se juegan aquí mismo, en el celular o la computadora, sin descargar nada.</p>
+        <p>Contra la computadora, con tu gente en el mismo teléfono o en línea.</p>
       </header>
 
-      <Link href={`/juegos/${GRANDE}`} className="jg-portada" data-testid={`card-game-${GRANDE}`}>
-        <picture>
-          <source media="(min-width: 720px)" srcSet={`${ARTE}templo-ancho.webp`} />
-          <img src={`${ARTE}templo-alto.webp`} alt="" width={800} height={1169} />
-        </picture>
-        <div className="jg-portada-pie">
-          {jugando > 0 && (
-            <p className="jg-vivo">
-              <i aria-hidden="true" />
-              <span>{jugando} jugando ahora</span>
-            </p>
+      {(medias.length > 0 || partida || salas.length > 0) && (
+        <ul className="jg-sigue" aria-label="Para seguir jugando">
+          {salas.map((s) => (
+            <li key={s.codigo}>
+              <Link href={`/juegos/mesa/sala/${s.codigo}`} data-vivo>
+                <img src={`${ARTE}${de(s.mesa!)?.arte ?? "patio"}.webp`} alt="" width={56} height={56} />
+                <span><small>Te esperan · {s.jugadores} de {s.max}</small><b>{de(s.mesa!)?.nombre}</b><i>Sala de <span translate="no">{s.anfitrion}</span></i></span>
+                <Users aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+          {medias.slice(0, 3).map(({ t }) => (
+            <li key={t.id}>
+              <Link href={`${t.ir}?seguir=1`} data-testid={`seguir-${t.id}`}>
+                <img src={`${ARTE}${t.arte}.webp`} alt="" width={56} height={56} />
+                <span><small>Seguir jugando</small><b>{t.nombre}</b></span>
+                <Play aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+          {partida && (
+            <li>
+              <Link href={`/juegos/${GRANDE}`} data-testid={`seguir-${GRANDE}`}>
+                <img src={`${ARTE}rank${partida.rango}.webp`} alt="" width={56} height={56} />
+                <span><small>Seguir jugando</small><b>{de(GRANDE).nombre}</b><i>Día {partida.dia} · {partida.lugares} de {partida.total} lugares</i></span>
+                <Play aria-hidden="true" />
+              </Link>
+            </li>
           )}
-          <p className="jg-lema">{grande.tagline}</p>
-          <h2>{grande.title}</h2>
-          {partida ? (
-            <div className="jg-partida">
-              <img src={`${ARTE}rank${partida.rango}.webp`} alt="" width={56} height={56} />
-              <div>
-                <b>{partida.nombre}</b>
-                <p>
-                  <span>Día {partida.dia}</span> · <span>{partida.lugares} de {partida.total} lugares restaurados</span>
-                </p>
-                <span className="jg-barra" aria-hidden="true">
-                  <i style={{ width: `${Math.round((partida.lugares / partida.total) * 100)}%` }} />
-                </span>
-              </div>
-            </div>
-          ) : (
-            <p className="jg-portada-texto">Recibe las ofrendas del pueblo, mantén vivo el fuego del altar y restaura la casa de Jehová.</p>
-          )}
-          <span className="jg-jugar">
-            <Play aria-hidden="true" /> {partida ? "Continuar" : "Jugar"}
-          </span>
-        </div>
-      </Link>
+        </ul>
+      )}
 
-      <section aria-labelledby="jg-mesa">
-        <div className="jg-fila">
-          <h2 id="jg-mesa">Juegos de mesa</h2>
-          <Link href="/juegos/mesa" data-testid="link-juegos-de-mesa">Ver todos</Link>
+      <section aria-labelledby="jg-todos">
+        <h2 id="jg-todos" className="sr-only">Todos los juegos</h2>
+        <div className="jg-clases" role="radiogroup" aria-label="Qué juegos ver">
+          {[{ id: "todos" as const, nombre: "Todos" }, ...CLASES].map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={ver === c.id} onClick={() => setVer(c.id)} data-testid={`ver-${c.id}`}>{c.nombre}</button>
+          ))}
         </div>
-        <p className="jg-nota">Contra la computadora, en el mismo teléfono o en línea.</p>
-        <ul className="jg-mesas">
-          {DE_MESA.map((m) => (
-            <li key={m.id}>
-              <Link href={`/juegos/mesa/${m.id}`}>
-                <img src={`${ARTE}${portadaMesa(m.id)}.webp`} alt="" width={480} height={480} loading="lazy" />
-                <b>{m.nombre}</b>
+        <ul className="jg-todos">
+          {CATALOGO.filter((t) => ver === "todos" || t.clase === ver).map((t, i) => (
+            <li key={t.id}>
+              <Link href={t.ir} data-testid={`juego-${t.id}`}>
+                <img src={`${ARTE}${t.arte}.webp`} alt="" width={640} height={640} loading={i < 6 ? "eager" : "lazy"} />
+                {t.nuevo ? <em>Nuevo</em> : !!gane[t.id]?.g && <em data-gane title="Tus victorias contra la computadora"><Trophy aria-hidden="true" /> {gane[t.id].g}</em>}
+                <span><b>{t.nombre}</b><small>{t.texto}</small></span>
               </Link>
             </li>
           ))}
         </ul>
+        <Codigo />
       </section>
-
-      <section aria-labelledby="jg-dentro">
-        <h2 id="jg-dentro">Lo que hay dentro</h2>
-        <ul className="jg-dentro">
-          {DENTRO.map((d) => (
-            <li key={d.arte}>
-              <Link href={d.ir}>
-                <img src={`${ARTE}${d.arte}.webp`} alt="" width={960} height={540} loading="lazy" />
-                <h3>{d.titulo}</h3>
-                <p>{d.texto}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {!user && <p className="jg-nota">Para entrar a la ciudad y jugar con otras personas necesitas tu cuenta.</p>}
-      </section>
-
-      {GAMES_LIST.filter((g) => g.slug !== GRANDE).map((g) => (
-        <OtroJuego key={g.slug} g={g} />
-      ))}
 
       {data && <ComunidadJuegos data={data} aplaudir={aplaudir} />}
 
@@ -174,30 +155,9 @@ function Sala() {
           <p><b>Sanos y con propósito.</b> Sin anuncios ni compras; cada partida termina con un versículo.</p>
         </li>
       </ul>
+      {!user && <p className="jg-nota">Para jugar en línea con otras personas y entrar a la ciudad necesitas tu cuenta. Todo lo demás se juega sin ella.</p>}
       <p className="jg-mas">¿Qué juego te gustaría ver aquí? Cuéntanos en <Link href="/contacto">Contacto</Link>.</p>
     </div>
-  );
-}
-
-function OtroJuego({ g }: { g: GameDef }) {
-  const [mejor] = useState(() => readBest(g.slug));
-  return (
-    <Link href={`/juegos/${g.slug}`} className="jg-otro" data-testid={`card-game-${g.slug}`}>
-      {g.arte && <img src={`${ARTE}${g.arte}.webp`} alt="" width={960} height={540} loading="lazy" />}
-      <div>
-        <h2>{g.title}</h2>
-        <p>{g.description}</p>
-        {mejor > 0 && (
-          <p className="jg-mejor">
-            <Trophy aria-hidden="true" />
-            <span>Tu mejor puntaje: <b>{mejor.toLocaleString("es-419")}</b></span>
-          </p>
-        )}
-        <span className="jg-jugar">
-          <Play aria-hidden="true" /> Jugar
-        </span>
-      </div>
-    </Link>
   );
 }
 
@@ -300,12 +260,14 @@ function ComunidadJuegos({ data, aplaudir }: { data: Comunidad; aplaudir: (id: n
 }
 
 export default function JuegosPage() {
-  const [isGame, params] = useRoute<{ slug: string }>("/juegos/:slug");
+  const [deMesa] = useRoute("/juegos/mesa");
+  const [enJuego, params] = useRoute<{ slug: string }>("/juegos/:slug");
+  const isGame = enJuego && !deMesa;
   const game = isGame ? findGame(params?.slug) : undefined;
 
   useEffect(() => {
-    document.title = game ? `${game.title} · Juegos · Avivando el Fuego` : "Juegos · Avivando el Fuego";
-  }, [game]);
+    document.title = game ? `${game.title} · Juegos · Avivando el Fuego` : deMesa ? "Juegos de mesa · Juegos · Avivando el Fuego" : "Juegos · Avivando el Fuego";
+  }, [game, deMesa]);
 
   if (isGame && !game) {
     return (
@@ -323,7 +285,7 @@ export default function JuegosPage() {
   if (!game) {
     return (
       <Layout>
-        <Sala />
+        <Sala inicial={deMesa ? "mesa" : "todos"} />
         <AvisosDeJuegos />
       </Layout>
     );
