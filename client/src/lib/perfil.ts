@@ -126,20 +126,22 @@ export function resumenDeGrupos(x: { grupos?: number; cargando: boolean; fallo?:
   return n === 0 ? "Mira los grupos que hay." : n === 1 ? "Estás en 1 grupo" : `Estás en ${n} grupos`;
 }
 
-export type EstadoTelefono = "en-la-app" | "cargando" | "sin-servidor" | "sin-navegador" | "bloqueado" | "activado" | "apagado";
+export type EstadoTelefono = "en-la-app" | "cargando" | "sin-servidor" | "sin-navegador" | "sin-trabajador" | "bloqueado" | "activado" | "apagado";
 
 /**
  * Los avisos en este teléfono (use-push-notifications). Dentro de la aplicación y sin avisos en el servidor no se
  * muestran. El permiso negado va primero: con él, una suscripción vieja ya no trae nada. `suscrito` es null mientras el
- * navegador todavía no dijo si está suscrito (así no asoma «Activar» a quien ya los tiene).
+ * navegador todavía no dijo si está suscrito (así no asoma «Activar» a quien ya los tiene). `sinTrabajador`: el navegador
+ * sí permite avisos, pero su trabajador de fondo no estuvo listo a tiempo (una primera visita con internet lento, o uno
+ * que no se pudo instalar). No es un navegador sin avisos: no se le dice lo del iPhone, se le deja reintentar.
  */
-export function estadoDelTelefono(x: { configurado?: boolean; enLaApp: boolean; soportado: boolean; permiso: string; suscrito: boolean | null }): EstadoTelefono {
+export function estadoDelTelefono(x: { configurado?: boolean; enLaApp: boolean; soportado: boolean; sinTrabajador?: boolean; permiso: string; suscrito: boolean | null }): EstadoTelefono {
   if (x.enLaApp) return "en-la-app";
   if (x.configurado === undefined) return "cargando";
   if (!x.configurado) return "sin-servidor";
   if (!x.soportado) return "sin-navegador";
   if (x.permiso === "denied") return "bloqueado";
-  if (x.suscrito === null) return "cargando";
+  if (x.suscrito === null) return x.sinTrabajador ? "sin-trabajador" : "cargando";
   return x.suscrito ? "activado" : "apagado";
 }
 

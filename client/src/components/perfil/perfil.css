@@ -106,6 +106,8 @@
 /* los interruptores de los correos: «Guardado» al lado, con su ícono */
 .pf-guardado{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-bien-t)}
 .pf-guardado>svg{width:15px;height:15px}
+/* vacía sigue en su lugar (es la región viva que anuncia «Guardado»), pero sin sumar otro hueco entre la frase y el interruptor */
+.pf-guardado:empty{margin-inline-start:-12px}
 
 /* los enlaces de la privacidad, dentro de su tarjeta */
 .pf-enlaces{display:grid;gap:7px}

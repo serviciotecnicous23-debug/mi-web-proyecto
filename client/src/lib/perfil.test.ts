@@ -83,6 +83,12 @@ test("los avisos en este teléfono: cada caso con su estado", () => {
   assert.equal(estadoDelTelefono(base), "apagado");
   assert.equal(estadoDelTelefono({ ...base, suscrito: null }), "cargando");
   assert.equal(estadoDelTelefono({ ...base, suscrito: null, permiso: "denied" }), "bloqueado");
+  // el trabajador de fondo no llegó a tiempo: no es un navegador sin avisos (nada de «En iPhone…»), y se puede reintentar
+  assert.equal(estadoDelTelefono({ ...base, suscrito: null, sinTrabajador: true }), "sin-trabajador");
+  assert.equal(estadoDelTelefono({ ...base, suscrito: null, sinTrabajador: true, permiso: "denied" }), "bloqueado");
+  assert.equal(estadoDelTelefono({ ...base, soportado: false, suscrito: null, sinTrabajador: true }), "sin-navegador");
+  // si el navegador contesta tarde, vale lo que contestó
+  assert.equal(estadoDelTelefono({ ...base, suscrito: true, sinTrabajador: true }), "activado");
 });
 
 test("los enlaces viejos con pestañas", () => {

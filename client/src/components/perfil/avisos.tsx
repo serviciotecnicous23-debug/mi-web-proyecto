@@ -1,6 +1,6 @@
 // «Avisos» (26-dic-2026): los avisos en este teléfono (los mismos de Jerusalén en línea) y qué correos recibes. Cada
 // interruptor se guarda solo y dice «Guardado» al lado; si no cargan, no se muestran encendidos a ciegas.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, BellRing, Check, CircleAlert, Loader2, Mail, RefreshCw, Smartphone } from "lucide-react";
 import { Cargando, VentanaLado } from "@/components/admin/campos";
@@ -36,8 +36,10 @@ function EnEsteTelefono() {
   const push = usePushNotifications();
   const soportado = soportaAvisos();
   const [suscrito, setSuscrito] = useState<boolean | null>(null);
-  // sin el trabajador de fondo (una ventana privada, por ejemplo) los avisos no pueden llegar: no se queda «Cargando…»
+  // si el trabajador de fondo no está listo en 8 segundos (internet lento en la primera visita, o uno que no se pudo
+  // instalar), no se queda «Cargando…»: se dice y se puede reintentar. Si contesta después, se arregla solo.
   const [sinTrabajador, setSinTrabajador] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState(false);
   const clave = useQuery<{ configured: boolean }>({
@@ -69,11 +71,16 @@ function EnEsteTelefono() {
       vivo = false;
       window.clearTimeout(espera);
     };
-  }, [soportado]);
+  }, [soportado, intento]);
 
   const permiso = soportado ? Notification.permission : push.permission;
-  const estado = estadoDelTelefono({ configurado: clave.isError ? false : clave.data?.configured, enLaApp: enLaApp(), soportado: soportado && !sinTrabajador, permiso, suscrito });
+  const estado = estadoDelTelefono({ configurado: clave.isError ? false : clave.data?.configured, enLaApp: enLaApp(), soportado, sinTrabajador, permiso, suscrito });
   if (estado === "en-la-app" || estado === "sin-servidor") return null;
+
+  const reintentar = () => {
+    setSinTrabajador(false);
+    setIntento((n) => n + 1);
+  };
 
   const activar = async () => {
     setOcupado(true);
@@ -116,6 +123,17 @@ function EnEsteTelefono() {
       )}
       {estado === "sin-navegador" && (
         <p className="pf-nota" data-tono="info" data-testid="avisos-sin-navegador"><Smartphone aria-hidden="true" /><span>Este navegador no permite avisos. En iPhone: abre la página en Safari, toca Compartir → «Agregar a inicio» y entra desde ese ícono.</span></p>
+      )}
+      {estado === "sin-trabajador" && (
+        <div className="pf-nota" data-tono="info" data-testid="avisos-sin-trabajador">
+          <CircleAlert aria-hidden="true" />
+          <div>
+            <p>No pudimos preparar los avisos en este navegador. Recarga la página e inténtalo otra vez.</p>
+            <button type="button" className="ps-suave" onClick={reintentar} data-testid="avisos-telefono-reintentar">
+              <RefreshCw aria-hidden="true" />Reintentar
+            </button>
+          </div>
+        </div>
       )}
       {fallo && <p className="pf-error" role="alert" data-testid="avisos-fallo"><CircleAlert aria-hidden="true" />No se pudieron activar. Intenta otra vez.</p>}
       <p className="pf-letra mt-0!">Jerusalén en línea usa estos mismos avisos: si los apagas aquí, se apagan también allá.</p>
@@ -199,7 +217,10 @@ function PorCorreo({ user, alAgregarCorreo }: { user: CuentaPropia; alAgregarCor
         lista.map((c) => (
           <div key={c.clave} className="ca-si" data-testid={`aviso-correo-${c.clave}`}>
             <label htmlFor={`pf-${c.clave}`}><b>{c.nombre}</b><small>{c.detalle}</small></label>
-            {listo?.clave === c.clave && <span className="pf-guardado" role="status"><Check aria-hidden="true" />Guardado</span>}
+            {/* la región viva está desde antes y solo cambia su texto: así el lector de pantalla (VoiceOver también) la lee */}
+            <span className="pf-guardado" role="status">
+              {listo?.clave === c.clave ? <Fragment key={listo.vez}><Check aria-hidden="true" />Guardado</Fragment> : null}
+            </span>
             <Switch id={`pf-${c.clave}`} checked={prefs.data?.[c.clave] !== false} disabled={!!guardando[c.clave]} onCheckedChange={(v: boolean) => void cambiar(c.clave, v)} data-testid={`switch-${c.clave}`} />
           </div>
         ))

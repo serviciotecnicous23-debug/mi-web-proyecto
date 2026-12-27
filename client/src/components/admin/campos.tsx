@@ -23,19 +23,24 @@ export function Campo({ id, nombre, ayuda, valor, tope, opcional, children }: { 
   );
 }
 
-type DeTexto = { id: string; valor: string; alCambiar: (v: string) => void; testId: string; pista?: string; tope?: number };
-export const Linea = ({ id, valor, alCambiar, testId, pista, tope, tipo }: DeTexto & { tipo?: "datetime-local" | "date" | "time" | "url" | "number" }) => (
-  <Input id={id} type={tipo} value={valor} maxLength={tope} onChange={(e) => alCambiar(e.target.value)} placeholder={pista} className="ca-entrada" data-testid={testId} />
+/**
+ * `fallo`: el id del mensaje que dice qué tiene mal el campo. Con él, el campo queda marcado como inválido y el lector de
+ * pantalla lee el mensaje junto con el campo.
+ */
+type DeTexto = { id: string; valor: string; alCambiar: (v: string) => void; testId: string; pista?: string; tope?: number; fallo?: string };
+const conFallo = (fallo?: string) => ({ "aria-invalid": fallo ? true : undefined, "aria-describedby": fallo });
+export const Linea = ({ id, valor, alCambiar, testId, pista, tope, tipo, fallo }: DeTexto & { tipo?: "datetime-local" | "date" | "time" | "url" | "number" }) => (
+  <Input id={id} type={tipo} value={valor} maxLength={tope} onChange={(e) => alCambiar(e.target.value)} placeholder={pista} className="ca-entrada" {...conFallo(fallo)} data-testid={testId} />
 );
-export const Parrafo = ({ id, valor, alCambiar, testId, pista, tope, lineas = 4 }: DeTexto & { lineas?: number }) => (
-  <Textarea id={id} value={valor} maxLength={tope} onChange={(e) => alCambiar(e.target.value)} placeholder={pista} rows={lineas} className="ca-entrada ca-parrafo" data-testid={testId} />
+export const Parrafo = ({ id, valor, alCambiar, testId, pista, tope, lineas = 4, fallo }: DeTexto & { lineas?: number }) => (
+  <Textarea id={id} value={valor} maxLength={tope} onChange={(e) => alCambiar(e.target.value)} placeholder={pista} rows={lineas} className="ca-entrada ca-parrafo" {...conFallo(fallo)} data-testid={testId} />
 );
 
 /** Un selector grande para el teléfono, sin raya y con su flecha. */
-export function Elegir({ id, valor, alCambiar, etiqueta, testId, children }: { id?: string; valor: string; alCambiar: (v: string) => void; etiqueta?: string; testId: string; children: ReactNode }) {
+export function Elegir({ id, valor, alCambiar, etiqueta, testId, fallo, children }: { id?: string; valor: string; alCambiar: (v: string) => void; etiqueta?: string; testId: string; fallo?: string; children: ReactNode }) {
   return (
     <span className="pa-elegir">
-      <select id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta} data-testid={testId}>{children}</select>
+      <select id={id} value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label={etiqueta} {...conFallo(fallo)} data-testid={testId}>{children}</select>
       <ChevronDown aria-hidden="true" />
     </span>
   );

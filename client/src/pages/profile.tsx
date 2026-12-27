@@ -5,8 +5,8 @@
 // y la página de privacidad.
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, RefreshCw, UserRound } from "lucide-react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { CircleAlert, Loader2, RefreshCw, UserRound } from "lucide-react";
 import { Cargando } from "@/components/admin/campos";
 import { EliminarCuenta } from "@/components/cuenta/eliminar-cuenta";
 import { Layout } from "@/components/layout";
@@ -31,6 +31,8 @@ export default function Profile() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [abierta, setAbierta] = useState<Abierta>(null);
+  // tras un error, react-query no vuelve a «cargando» mientras reintenta: esto dice que ya está pidiendo otra vez
+  const pidiendo = useIsFetching({ queryKey: ["/api/user"], exact: true }) > 0;
   const saliendo = useRef(false);
   const tabVista = useRef(false);
   const cuenta = user as CuentaPropia | null | undefined;
@@ -87,8 +89,8 @@ export default function Profile() {
             <CircleAlert aria-hidden="true" />
             <div>
               <p>No se pudo cargar.</p>
-              <button type="button" className="ps-suave" onClick={() => void qc.invalidateQueries({ queryKey: ["/api/user"] })} data-testid="perfil-reintentar">
-                <RefreshCw aria-hidden="true" />Reintentar
+              <button type="button" className="ps-suave" onClick={() => void qc.invalidateQueries({ queryKey: ["/api/user"] })} disabled={pidiendo} data-testid="perfil-reintentar">
+                {pidiendo ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}Reintentar
               </button>
             </div>
           </div>

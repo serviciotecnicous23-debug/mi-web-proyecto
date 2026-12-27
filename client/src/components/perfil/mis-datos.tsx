@@ -99,13 +99,15 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
       </div>
     );
   };
+  /** El id del mensaje de error de un campo, mientras lo tiene (lo marca como inválido y el lector lo lee con el campo). */
+  const idFallo = (campo: CampoDelPerfil) => (fallos[campo] ? `${ID[campo]}-fallo` : undefined);
   /** Lo que todo campo de texto lleva: su nombre, su valor y, si hubo un error, cómo leerlo. */
   const comun = (campo: CampoDelPerfil) => ({
     id: ID[campo],
     value: datos[campo],
     onChange: (e: { target: { value: string } }) => pon(campo)(e.target.value),
-    "aria-invalid": fallos[campo] ? true : undefined,
-    "aria-describedby": fallos[campo] ? `${ID[campo]}-fallo` : undefined,
+    "aria-invalid": idFallo(campo) ? true : undefined,
+    "aria-describedby": idFallo(campo),
     className: "ca-entrada",
   });
 
@@ -139,7 +141,7 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
                 {fallo("username")}
               </Campo>
               <Campo id={ID.country} nombre="País">
-                <Elegir id={ID.country} valor={datos.country} alCambiar={pon("country")} testId="select-profile-country">
+                <Elegir id={ID.country} valor={datos.country} alCambiar={pon("country")} fallo={idFallo("country")} testId="select-profile-country">
                   <option value="">Elige tu país</option>
                   {paises.map((p) => <option key={p} value={p}>{withAccents(p)}</option>)}
                 </Elegir>
@@ -166,7 +168,7 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
 
             <Bloque icono={UserPen} titulo="Sobre ti" nota="Lo ve la Administración. Si das clases, tu biografía sale también en la página de tus cursos.">
               <Campo id={ID.bio} nombre="Biografía" opcional valor={datos.bio} tope={TOPES.bio}>
-                <Parrafo id={ID.bio} valor={datos.bio} alCambiar={pon("bio")} tope={TOPES.bio} pista="Cuéntanos sobre ti y tu llamado..." testId="textarea-bio" />
+                <Parrafo id={ID.bio} valor={datos.bio} alCambiar={pon("bio")} tope={TOPES.bio} pista="Cuéntanos sobre ti y tu llamado..." fallo={idFallo("bio")} testId="textarea-bio" />
                 {fallo("bio")}
               </Campo>
               {REDES.map((r) => (

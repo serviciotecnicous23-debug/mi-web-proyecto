@@ -35,14 +35,22 @@ export function useEnviarEnlace() {
   return { enviar, estado };
 }
 
-/** El botón «Enviarme el enlace», o la frase de que ya salió. */
+/**
+ * El botón «Enviarme el enlace», y en su lugar la frase de que ya salió. La frase va en una región viva que está desde
+ * antes (vacía) y solo cambia su texto: así el lector de pantalla la lee, también VoiceOver en el iPhone.
+ */
 export function BotonEnlace({ enlace, testId }: { enlace: ReturnType<typeof useEnviarEnlace>; testId: string }) {
-  if (enlace.estado === "enviado") return <p role="status">Te enviamos el enlace: revisa tu correo</p>;
+  const enviado = enlace.estado === "enviado";
   return (
-    <button type="button" className="ps-suave" onClick={() => void enlace.enviar()} disabled={enlace.estado === "enviando"} data-testid={testId}>
-      {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
-      Enviarme el enlace
-    </button>
+    <div>
+      {!enviado && (
+        <button type="button" className="ps-suave" onClick={() => void enlace.enviar()} disabled={enlace.estado === "enviando"} data-testid={testId}>
+          {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
+          Enviarme el enlace
+        </button>
+      )}
+      <p role="status" data-testid={`${testId}-listo`}>{enviado ? "Te enviamos el enlace: revisa tu correo" : null}</p>
+    </div>
   );
 }
 
