@@ -258,6 +258,7 @@ export function useCreateEvent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.events.list.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/events"] }); // el calendario también lo muestra
       toast({ title: "Evento creado exitosamente" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -283,6 +284,7 @@ export function useUpdateEvent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.events.list.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/events"] }); // el calendario también lo muestra
       toast({ title: "Evento actualizado" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -303,6 +305,7 @@ export function useDeleteEvent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.events.list.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/calendar/events"] }); // el calendario también lo muestra
       toast({ title: "Evento eliminado" });
     },
     onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },

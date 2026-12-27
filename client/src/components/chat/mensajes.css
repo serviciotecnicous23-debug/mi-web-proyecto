@@ -1,0 +1,39 @@
+/* Mensajes (26-dic-2026): la página con el estilo del sitio (cabecera, cajas sin bordes, lista y pantallas vacías).
+   El chat por dentro sigue como estaba. Lo que muestra o esconde cada caja lo deciden las clases de Tailwind
+   (hidden / flex) en mensajes.tsx, por eso aquí no se toca «display» de .ms-cabeza ni de .ms-caja. */
+.ms-cabeza{flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:12px;padding:0 4px}
+.ms-cabeza>.ps-parte{min-width:0;flex:1 1 240px}
+.ms-cabeza-lado{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ms-vivo{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:6px 11px;font:700 12px/1 var(--font-ac-ui);white-space:nowrap}
+.ms-vivo>svg{width:14px;height:14px}
+.ms-vivo[data-estado='vivo']{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.ms-vivo[data-estado='espera']{background:var(--ac-casi-f);color:var(--ac-casi-t)}
+
+.ms-caja{min-height:0;flex-direction:column;overflow:hidden;border-radius:20px;background:var(--ac-sup);color:var(--ac-texto);box-shadow:var(--pa-sombra)}
+
+.ms-buscar{padding:10px 10px 6px}
+.ms-lista{display:flex;min-height:0;flex:1;flex-direction:column;gap:2px;overflow-y:auto;padding:0 6px 10px}
+.ms-fila{display:flex;width:100%;flex-shrink:0;align-items:center;gap:12px;border-radius:16px;padding:9px 10px;text-align:left;transition:background-color .15s;-webkit-tap-highlight-color:transparent}
+.ms-fila:hover{background:var(--ac-sup-2)}
+.ms-fila[aria-current='true']{background:color-mix(in oklab,var(--ac-pri) 16%,var(--ac-sup))}
+.ms-fila:focus-visible{outline:2px solid var(--ac-foco);outline-offset:-2px}
+.ms-seccion{display:flex;align-items:center;gap:6px;margin:12px 8px 4px;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ms-seccion>svg{width:14px;height:14px;color:var(--ac-pri-texto)}
+.ms-mas{display:flex;flex-shrink:0;align-items:center;justify-content:center;gap:7px;margin:10px 4px 2px;border-radius:14px;background:var(--ac-sup-2);padding:12px;font:700 13.5px/1 var(--font-ac-ui);color:var(--ac-pri-texto);transition:background-color .15s}
+.ms-mas:hover{background:var(--ac-pri-suave)}
+.ms-mas>svg{width:16px;height:16px}
+
+.ms-vacio{display:grid;justify-items:center;gap:8px;padding:34px 18px;text-align:center}
+.ms-vacio>i{display:grid;width:56px;height:56px;place-items:center;border-radius:18px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.ms-vacio>i>svg{width:26px;height:26px}
+.ms-vacio>b{font:700 16px/1.3 var(--font-ac-titulo);color:var(--ac-texto)}
+.ms-vacio>p{max-width:290px;font:500 13.5px/1.45 var(--font-ac-ui);color:var(--ac-texto-2)}
+.ms-vacio>.ps-boton{margin-top:6px}
+.ms-vacio .ps-boton>svg,.ms-elige .ps-suave>svg,.ms-cabeza .ps-suave>svg{width:17px;height:17px}
+
+.ms-elige{display:grid;flex:1;place-content:center;justify-items:center;gap:10px;padding:24px;text-align:center}
+.ms-elige>i{display:grid;width:76px;height:76px;place-items:center;border-radius:24px;background:linear-gradient(145deg,var(--niv-vivo),var(--niv-hondo));color:#fff;box-shadow:var(--pa-sombra)}
+.ms-elige>i>svg{width:36px;height:36px}
+.ms-elige>h2{font:700 20px/1.25 var(--font-ac-titulo);color:var(--ac-texto)}
+.ms-elige>p{max-width:390px;font:500 14px/1.5 var(--font-ac-ui);color:var(--ac-texto-2)}
+.ms-elige>.ps-suave{margin-top:4px}

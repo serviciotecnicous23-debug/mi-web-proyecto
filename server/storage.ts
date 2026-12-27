@@ -2627,6 +2627,8 @@ export class DatabaseStorage implements IStorage {
         ...u,
         friendshipStatus: existing.length > 0 ? existing[0].status : null,
         friendshipId: existing.length > 0 ? existing[0].id : null,
+        // (26-dic-2026) quién la pidió: si fue la otra persona, en /amigos se puede aceptar ahí mismo
+        solicitudMia: existing.length > 0 ? existing[0].requesterId === userId : null,
       });
     }
     return result;

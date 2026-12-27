@@ -124,7 +124,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # A veces se atasca el teléfono simulado, no la app («System UI isn't responding», o no recupera la señal): entonces se
+      # repite una vez con uno nuevo. Si la app falla de verdad, falla las dos veces.
       - name: Usar la app como una persona
+        id: primera
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.equipo.api }}
@@ -142,11 +146,32 @@ jobs:
           disable-animations: true
           working-directory: app-movil
           script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida ${{ matrix.equipo.parte }}
+      - name: Otra vez, con un teléfono nuevo, si el primero falló
+        if: steps.primera.outcome == 'failure'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.equipo.api }}
+          arch: x86_64
+          # Con el Android 14 de Google, sus servicios se actualizan en el primer minuto y cierran la app (el visor viejo de esa
+          # imagen depende de ellos): para ese teléfono, {"api":34,"sistema":"default"}.
+          target: ${{ matrix.equipo.sistema || 'google_apis' }}
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-build: ${{ matrix.equipo.emulador }}
+          # Con swiftshader_indirect el simulador se cierra solo al dibujar la web; con swangle aguanta todo el recorrido.
+          emulator-options: -no-window -gpu ${{ matrix.equipo.gpu || 'swangle_indirect' }} -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Sin animaciones: la web también quita las suyas (prefers-reduced-motion) y el teléfono simulado aguanta.
+          disable-animations: true
+          working-directory: app-movil
+          script: node pruebas/telefono.mjs android/app/build/outputs/apk/debug/app-debug.apk salida-otra-vez ${{ matrix.equipo.parte }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fotos-del-telefono-${{ strategy.job-index }}
-          path: app-movil/salida/
+          path: |
+            app-movil/salida/
+            app-movil/salida-otra-vez/
           if-no-files-found: ignore
 
   iphone:

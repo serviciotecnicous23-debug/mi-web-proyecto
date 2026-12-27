@@ -15,27 +15,31 @@ import {
   X,
   MailWarning,
   Loader2,
-  MessageSquare,
   GraduationCap,
   BookOpen,
   Library,
   Bell,
-  Heart,
   Globe,
-  Mail,
   Award,
   BarChart3,
   DollarSign,
   ChevronDown,
   ChevronRight,
   Home,
-  Calendar,
   Video,
   HouseHeart,
   FileText,
   Radio,
   Sparkles,
   Gamepad2,
+  MessagesSquare,
+  HandHeart,
+  UsersRound,
+  UserRoundPlus,
+  MessageCircle,
+  CalendarHeart,
+  CalendarDays,
+  MonitorPlay,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -134,19 +138,20 @@ const memberDesktopNavGroups: DesktopNavGroupData[] = [
       { href: "/capacitaciones", label: "Capacitaciones", icon: GraduationCap },
       { href: "/biblioteca", label: "Biblioteca", icon: Library },
       { href: "/sermones", label: "Sermones", icon: FileText },
-      { href: "/en-vivo", label: "En vivo", icon: Video },
+      { href: "/en-vivo", label: "En vivo", icon: MonitorPlay },
     ],
   },
   {
     title: "Comunidad",
     links: [
-      { href: "/comunidad", label: "Comunidad", icon: MessageSquare },
-      { href: "/oracion", label: "Oración", icon: Heart },
-      { href: "/eventos", label: "Eventos", icon: Calendar },
-      { href: "/grupos", label: "Grupos", icon: Users },
-      { href: "/calendario", label: "Calendario", icon: Calendar },
-      { href: "/perfil?tab=amigos", label: "Amigos", icon: Users },
-      { href: "/mensajes", label: "Mensajes", icon: Mail },
+      // (26-dic-2026) primero lo de las personas y después lo de las fechas, con los mismos íconos que el menú «Más»
+      { href: "/comunidad", label: "Comunidad", icon: MessagesSquare },
+      { href: "/oracion", label: "Oración", icon: HandHeart },
+      { href: "/grupos", label: "Grupos", icon: UsersRound },
+      { href: "/amigos", label: "Amigos", icon: UserRoundPlus },
+      { href: "/mensajes", label: "Mensajes", icon: MessageCircle },
+      { href: "/eventos", label: "Eventos", icon: CalendarHeart },
+      { href: "/calendario", label: "Calendario", icon: CalendarDays },
       { href: "/juegos", label: "Juegos", icon: Gamepad2 },
     ],
   },
@@ -443,8 +448,8 @@ export function Navbar() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/perfil?tab=amigos" className="cursor-pointer">
-                        <Users className="mr-2 h-4 w-4" aria-hidden="true" />
+                      <Link href="/amigos" className="cursor-pointer">
+                        <UserRoundPlus className="mr-2 h-4 w-4" aria-hidden="true" />
                         Amigos
                       </Link>
                     </DropdownMenuItem>
@@ -456,13 +461,13 @@ export function Navbar() {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link href="/comunidad" className="cursor-pointer">
-                        <MessageSquare className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <MessagesSquare className="mr-2 h-4 w-4" aria-hidden="true" />
                         Comunidad
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link href="/mensajes" className="cursor-pointer">
-                        <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                         Mensajes
                       </Link>
                     </DropdownMenuItem>
@@ -474,7 +479,7 @@ export function Navbar() {
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                       <Link href="/oracion" className="cursor-pointer">
-                        <Heart className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <HandHeart className="mr-2 h-4 w-4" aria-hidden="true" />
                         Oración
                       </Link>
                     </DropdownMenuItem>

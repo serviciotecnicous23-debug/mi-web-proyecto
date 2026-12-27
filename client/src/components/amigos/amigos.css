@@ -1,0 +1,69 @@
+/* Amigos (26-dic-2026): la página /amigos y la pestaña del perfil. Va dentro de .pa-sitio (components/admin/personas.css),
+   con sus colores y sombras. Clases `am-`. En el teléfono, todo en una columna; desde 1024, lo que espera respuesta y
+   tus amigos a la izquierda, y al lado «Quizás conozcas», lo que mandaste e invitar. */
+.am{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.am-principal,.am-lado{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
+.am-lado:empty{display:none}
+.am :is(button,a,input):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+.am-titulo{display:flex;align-items:center;gap:8px;margin-bottom:10px;font:800 16px/21px var(--font-ac-titulo);color:var(--ac-texto)}
+.am-titulo>svg{width:19px;height:19px;flex-shrink:0;color:var(--ac-pri-texto)}
+.am-titulo>em{min-width:24px;border-radius:99px;background:var(--ac-sup-2);padding:2px 8px;text-align:center;font:750 12.5px/18px var(--font-ac-ui);font-style:normal;color:var(--ac-texto-2)}
+.am-llegaron{background:linear-gradient(160deg,color-mix(in oklab,var(--ac-pri) 13%,var(--ac-sup)),var(--ac-sup) 70%)}
+.am-llegaron .am-titulo>em{background:var(--niv-vivo);color:#fff}
+
+.am-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.am-fila{display:flex;min-height:60px;align-items:center;gap:11px;border-radius:16px;background:var(--ac-sup-2);padding:8px 8px 8px 8px}
+.am-resultados .am-fila{background:transparent}
+.am-resultados .am-fila+.am-fila{border-top:0}
+.am-quien{min-width:0;flex:1}
+.am-quien>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 15px/20px var(--font-ac-ui);color:var(--ac-texto)}
+.am-quien>small{display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.am-quien>small svg{display:inline;width:13px;height:13px;margin-right:4px;vertical-align:-2px}
+.am-ya{font-weight:700;color:var(--ac-bien-t)}
+.am-acciones{display:flex;flex-shrink:0;align-items:center;gap:6px}
+.am .am-boton{height:38px;padding:0 12px;font-size:13.5px}
+.am .am-boton>svg{width:16px;height:16px}
+.am-mini{display:inline-flex;height:38px;min-width:38px;flex-shrink:0;align-items:center;justify-content:center;gap:5px;border-radius:12px;background:var(--ac-sup);padding:0 10px;font:700 13px/1 var(--font-ac-ui);color:var(--ac-texto-2);-webkit-tap-highlight-color:transparent}
+.am-resultados .am-mini{background:var(--ac-sup-2)}
+.am-mini>svg{width:17px;height:17px}
+.am :is(.am-mini,.am-boton):disabled{opacity:.55}
+
+.am-buscar{display:flex;height:52px;align-items:center;gap:10px;border-radius:16px;background:var(--ac-sup);padding:0 6px 0 14px;box-shadow:var(--pa-sombra)}
+.am-buscar:focus-within{outline:3px solid var(--ac-foco);outline-offset:1px}
+.am-buscar>svg{width:19px;height:19px;flex-shrink:0;color:var(--ac-tenue)}
+/* (con más peso que el estilo de los campos de todo el sitio, que les pone fondo) */
+.pa .am .am-parte .am-buscar>input[type='search']{min-width:0;height:100%;flex:1;border:0;border-radius:0;background:transparent;font:500 16px/1 var(--font-ac-ui);color:var(--ac-texto);outline:0;box-shadow:none}
+.am-buscar>input:focus-visible{outline:0}
+.am-buscar>input::placeholder{color:var(--ac-tenue)}
+.am-buscar>input::-webkit-search-cancel-button{display:none}
+.am-buscar>button{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:12px;color:var(--ac-texto-2)}
+.am-buscar>button>svg{width:18px;height:18px}
+.am-resultados{margin-top:8px;border-radius:20px;background:var(--ac-sup);padding:6px;box-shadow:var(--pa-sombra)}
+.am-vacio{padding:14px 10px;text-align:center;font:550 14px/20px var(--font-ac-ui);color:var(--ac-texto-2)}
+.am-pista{margin:6px 4px 0;font:550 12.5px/17px var(--font-ac-ui);color:var(--ac-tenue)}
+
+.am-sin{display:grid;justify-items:center;gap:4px;padding:12px 8px 6px;text-align:center}
+.am-sin>svg{width:34px;height:34px;margin-bottom:4px;color:var(--ac-tenue)}
+.am-sin>b{font:750 15.5px/21px var(--font-ac-ui);color:var(--ac-texto)}
+.am-sin>p{max-width:36ch;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+
+/* (la tarjeta de bloqueadas es de las de antes: aquí con el estilo de las demás) */
+.am-lado [data-testid='card-bloqueadas']{border:0;border-radius:20px;background:var(--ac-sup);box-shadow:var(--pa-sombra)}
+
+/* donde la sección es angosta (el teléfono, la columna de al lado), los botones van debajo del nombre: así el nombre
+   se lee completo y los botones quedan grandes. Lo decide el ancho de cada sección, no el de la pantalla. */
+.am-parte{container-type:inline-size}
+@container (max-width:440px){
+  .am-fila{flex-wrap:wrap;row-gap:8px}
+  .am-quien>b{overflow:visible;white-space:normal;overflow-wrap:anywhere}
+  .am-quien>small{white-space:normal}
+  .am-acciones{width:100%;padding-left:55px}
+  .am-acciones>.am-boton{flex:1}
+}
+@media (min-width:1024px){.am{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+
+.am-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px}
+.am-cabeza>.ps-parte{min-width:0;flex:1 1 240px}
+.am-nota{display:flex;align-items:flex-start;gap:9px;border-radius:16px;background:var(--ac-sup);padding:11px 13px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2);box-shadow:var(--pa-sombra)}
+.am-nota>svg{width:17px;height:17px;flex-shrink:0;margin-top:1px;color:var(--ac-pri-texto)}
