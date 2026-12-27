@@ -336,7 +336,7 @@ export const PRACTICAS_OBRA_SOCIAL_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa a quiénes escogió la iglesia de Hechos 6 y para qué.",
+            consigna: "Completa qué hizo la iglesia de Hechos 6 y cómo eran aquellos siete.",
             texto: "Para servir a las [[mesas]], la iglesia de Hechos 6 [[escogió]] a siete de buen testimonio, llenos del Espíritu Santo y de [[sabiduría]].",
             distractores: ["fiestas", "despidió", "riqueza"],
             errores: {
@@ -349,7 +349,7 @@ export const PRACTICAS_OBRA_SOCIAL_2: PracticasMateria = {
             explica: "La iglesia escogió a siete de buen testimonio, llenos del Espíritu Santo y de sabiduría, para servir a las mesas, y los apóstoles les encargaron la tarea.",
           },
           {
-            consigna: "Completa cómo se hizo con orden la elección de los siete.",
+            consigna: "Completa cómo fue la elección de los siete.",
             texto: "Hubo [[orden]]: la [[iglesia]] escogió a los siete, y los [[apóstoles]] les encargaron la tarea.",
             distractores: ["prisa", "familia", "fariseos"],
             errores: {
@@ -656,7 +656,7 @@ export const PRACTICAS_OBRA_SOCIAL_2: PracticasMateria = {
             consigna: "Une a cada uno con lo que enseña la lección sobre ayudar con dinero.",
             pares: [
               ["La familia de la viuda", "Es la primera red de ayuda"],
-              ["El que puede trabajar", "La ayuda lo anima a trabajar"],
+              ["El que puede trabajar", "La ayuda lo anima a ganarse su pan"],
               ["El que no puede trabajar", "La ayuda lo sostiene"],
               ["El fondo de ayuda", "Se maneja con registros y rindiendo cuentas"],
             ],
@@ -1268,7 +1268,7 @@ export const PRACTICAS_OBRA_SOCIAL_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué se escucha antes de ayudar.",
+            consigna: "Completa qué se hace antes de ayudar y por qué.",
             texto: "Antes de ayudar se [[escucha]], porque responder antes de oír es [[fatuidad]]; oír primero es la [[base]] de una buena ayuda.",
             distractores: ["juzga", "sabiduría", "enemiga"],
             errores: {

@@ -136,7 +136,7 @@ export const PRACTICAS_COMUNICACIONES_2: PracticasMateria = {
               { texto: "Es solo para organizaciones sin fines de lucro", grupo: 1 },
               { texto: "Llega a unos 5,6 kilómetros a la redonda", grupo: 1 },
               { texto: "Se compra o se recibe un espacio", grupo: 2 },
-              { texto: "Se siguen las reglas de esa emisora", grupo: 2 },
+              { texto: "Se siguen las reglas de quien da el espacio", grupo: 2 },
             ],
             apoyo: "Hoy una iglesia puede tener una radio por internet, una emisora de baja potencia o un programa en otra emisora",
             explica: "La radio por internet no necesita una licencia de la FCC para transmitir y se escucha en todo el mundo; la FM de baja potencia necesita una licencia de la FCC, es solo para organizaciones sin fines de lucro y llega a unos 5,6 kilómetros; en un programa en otra emisora se compra o se recibe un espacio, y se siguen sus reglas.",
@@ -150,8 +150,8 @@ export const PRACTICAS_COMUNICACIONES_2: PracticasMateria = {
               { texto: "Sus oyentes la escuchan desde cualquier lugar", grupo: 0 },
               { texto: "Solo la puede tener una organización sin fines de lucro", grupo: 1 },
               { texto: "Se oye a unos 5,6 kilómetros a la redonda", grupo: 1 },
-              { texto: "La iglesia compra un espacio en una emisora", grupo: 2 },
-              { texto: "La iglesia recibe un espacio y sigue las reglas de la emisora", grupo: 2 },
+              { texto: "La iglesia compra media hora cada semana", grupo: 2 },
+              { texto: "La iglesia recibe un espacio y sigue las reglas de quien se lo da", grupo: 2 },
             ],
             apoyo: "Una radio por internet: no necesita una licencia de la FCC para transmitir, pero sí las licencias de la música; se escucha en todo el mundo",
             explica: "La radio por internet se escucha en todo el mundo y no necesita una licencia de la FCC, pero sí las de la música; la FM de baja potencia es solo para organizaciones sin fines de lucro y llega a unos 5,6 kilómetros; y en otra emisora se compra o se recibe un espacio, con sus reglas.",
@@ -683,7 +683,7 @@ export const PRACTICAS_COMUNICACIONES_2: PracticasMateria = {
           {
             consigna: "¿Qué clase de programa es cada ejemplo? Une cada ejemplo con su programa.",
             pares: [
-              ["Un programa para niños, con historias y cantos", "Un programa especial"],
+              ["Media hora para niños, con historias y cantos", "Un programa especial"],
               ["Una predicación en la noche", "La Palabra"],
               ["Una reflexión de dos minutos entre canción y canción", "Un mensaje corto"],
               ["Orar por los pedidos de los oyentes", "La oración"],
@@ -1489,7 +1489,7 @@ export const PRACTICAS_COMUNICACIONES_2: PracticasMateria = {
             frases: [
               { texto: "Ora por los pedidos que llegan cada día", grupo: 0 },
               { texto: "Vuelve a llamar a quien necesita conversar más", grupo: 0 },
-              { texto: "Lee y atiende los mensajes de los oyentes", grupo: 0 },
+              { texto: "Lee y responde los mensajes que recibe", grupo: 0 },
               { texto: "Deja sin respuesta los mensajes que llegan", grupo: 1 },
               { texto: "Olvida los pedidos al terminar el programa", grupo: 1 },
               { texto: "Habla sin saber quién la está oyendo", grupo: 1 },

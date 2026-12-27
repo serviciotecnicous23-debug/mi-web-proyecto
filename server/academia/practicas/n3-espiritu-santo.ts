@@ -90,7 +90,7 @@ export const PRACTICAS_N3_ESPIRITU_SANTO: PracticasMateria = {
           {
             consigna: "Une cada pregunta sobre el Espíritu Santo con su respuesta.",
             pares: [
-              ["¿A quién le mintió Ananías, según Pedro?", "Al Espíritu Santo, y así le mintió a Dios"],
+              ["¿A quién le mintió Ananías, según Pedro?", "Al Espíritu Santo, que es Dios"],
               ["¿Cómo llama Hebreos al Espíritu?", "El Espíritu eterno"],
               ["¿Qué es el Espíritu junto al Padre y al Hijo?", "Una de las tres personas del único Dios"],
               ["¿En qué es igual al Padre y al Hijo?", "En esencia, poder y gloria"],
@@ -612,7 +612,7 @@ export const PRACTICAS_N3_ESPIRITU_SANTO: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que significan el sello y las arras del Espíritu.",
+            consigna: "Completa lo que significan estas dos imágenes del Espíritu.",
             texto: "El [[sello]] dice a quién pertenecemos, y las [[arras]] son el [[adelanto]] de lo que vendrá.",
             distractores: ["temor", "obras", "final"],
             errores: {
@@ -625,7 +625,7 @@ export const PRACTICAS_N3_ESPIRITU_SANTO: PracticasMateria = {
             explica: "Al creer, fuimos sellados con el Espíritu Santo de la promesa, que es las arras de nuestra herencia: el sello dice a quién pertenecemos, y las arras son el adelanto de lo que vendrá.",
           },
           {
-            consigna: "Completa lo que hace en el creyente el espíritu de adopción.",
+            consigna: "Completa lo que el Espíritu hace en el corazón del creyente.",
             texto: "El Espíritu nos da [[seguridad]] de nuestra [[adopción]]: por él clamamos a Dios como [[Padre]].",
             distractores: ["miedo", "condena", "juez"],
             errores: {
@@ -770,7 +770,7 @@ export const PRACTICAS_N3_ESPIRITU_SANTO: PracticasMateria = {
             explica: "Jesús mandó esperar la promesa del Padre, el bautismo con el Espíritu Santo, que se cumplió en Pentecostés. Su propósito: poder para ser sus testigos.",
           },
           {
-            consigna: "Completa para quién es esta promesa y cómo se recibe.",
+            consigna: "Completa para quién es el bautismo en el Espíritu y cómo se recibe.",
             texto: "Es una [[promesa]] para todo [[creyente]]: se recibe con fe, pidiéndola al [[Padre]].",
             distractores: ["deuda", "pastor", "profeta"],
             errores: {
@@ -964,7 +964,7 @@ export const PRACTICAS_N3_ESPIRITU_SANTO: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña Pablo sobre los dones y el amor.",
+            consigna: "Completa lo que enseña Pablo en 1 Corintios 14:1.",
             texto: "Se buscan los [[dones]], pero se [[sigue]] el [[amor]], que Pablo pone por encima de todo.",
             distractores: ["aplausos", "olvida", "éxito"],
             errores: {

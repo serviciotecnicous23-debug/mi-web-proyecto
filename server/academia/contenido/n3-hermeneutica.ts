@@ -274,7 +274,7 @@ export const N3_HERMENEUTICA: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "Los Salmos, Job, Cantares, Lamentaciones y muchas partes de los profetas están escritos en poesía. Su rasgo principal es el paralelismo: la segunda línea repite, completa o contrasta la primera. «Los cielos cuentan la gloria de Dios, y el firmamento anuncia la obra de sus manos» no habla de dos cosas distintas: dice lo mismo dos veces para que se grabe. La poesía usa imágenes y expresa emociones, y no se lee como un tratado.",
+          "Los Salmos, Job, Cantares, Lamentaciones y muchas partes de los profetas están escritos en poesía. Su rasgo principal es el paralelismo: la segunda línea repite, completa o contrasta la primera. «Los cielos cuentan la gloria de Dios, Y el firmamento anuncia la obra de sus manos» no habla de dos cosas distintas: dice lo mismo dos veces para que se grabe. La poesía usa imágenes y expresa emociones, y no se lee como un tratado.",
       },
       { t: "versiculo", ref: "Proverbios 26:4-5" },
       {

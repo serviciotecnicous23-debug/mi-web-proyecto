@@ -347,7 +347,7 @@ export const N3_LIDERAZGO_1: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "«Los pensamientos son frustrados donde no hay consejo; mas en la multitud de consejeros se afirman». El líder sabio no decide solo: ora, busca lo que dice la Escritura, pide consejo a personas maduras y escucha a su equipo. Santiago promete sabiduría al que la pide con fe (Santiago 1:5).",
+          "«Los pensamientos son frustrados donde no hay consejo; Mas en la multitud de consejeros se afirman». El líder sabio no decide solo: ora, busca lo que dice la Escritura, pide consejo a personas maduras y escucha a su equipo. Santiago promete sabiduría al que la pide con fe (Santiago 1:5).",
       },
       { t: "versiculo", ref: "Santiago 1:5" },
       { t: "versiculo", ref: "Hechos 15:28" },

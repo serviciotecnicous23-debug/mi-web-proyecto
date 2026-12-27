@@ -54,8 +54,8 @@ export const PRACTICAS_N1_COMPARTIR_FE: PracticasMateria = {
             explica: "La gran comisión es un mandato con una promesa: hacer discípulos en todas las naciones, sabiendo que Jesús está con nosotros todos los días.",
           },
           {
-            consigna: "Completa lo que Jesús nos manda en Marcos 16:15 y qué es el evangelio.",
-            texto: "En Marcos 16:15, Jesús nos manda: id por todo el [[mundo]] y predicad el [[evangelio]] a toda criatura. El evangelio es la buena noticia de que Cristo murió por nuestros pecados, fue sepultado y [[resucitó]] al tercer día.",
+            consigna: "Completa lo que Jesús nos manda en Marcos 16:15 y cuál es la buena noticia.",
+            texto: "En Marcos 16:15, Jesús nos manda: id por todo el [[mundo]] y predicad el [[evangelio]] a toda criatura. Es la buena noticia de que Cristo murió por nuestros pecados, fue sepultado y [[resucitó]] al tercer día.",
             distractores: ["templo", "reglamento", "descansó"],
             errores: {
               templo: "Jesús no nos manda a quedarnos en el templo: nos envía por todo el mundo.",
@@ -135,7 +135,7 @@ export const PRACTICAS_N1_COMPARTIR_FE: PracticasMateria = {
               ["Tu mamá y tus hermanos", "Tu familia"],
               ["Tu amigo de toda la vida", "Tus amigos y vecinos"],
               ["Tu compañero de clase", "Tu trabajo o tu escuela"],
-              ["Tus contactos en las redes sociales", "Las redes y los medios"],
+              ["Los que ven lo que publicas", "Las redes y los medios"],
             ],
             apoyo: "Tu campo misionero empieza donde estás",
             explica: "Tu campo misionero empieza donde estás: tu familia, tus amigos y vecinos, tu trabajo o tu escuela, y tus redes.",
@@ -506,7 +506,7 @@ export const PRACTICAS_N1_COMPARTIR_FE: PracticasMateria = {
         versiones: [
           {
             consigna: "Completa cómo guías a alguien a recibir a Jesús sin presionarlo.",
-            texto: "Si la persona quiere recibir a Jesús, puedes guiarla en una oración sencilla. Lo que salva no son las palabras exactas, sino la [[fe]] sincera. Nunca presiones: la decisión es de la [[persona]], y es el [[Espíritu]] Santo quien convence.",
+            texto: "Si alguien quiere recibir a Jesús, puedes guiarlo en una oración sencilla. Lo que salva no son las palabras exactas, sino la [[fe]] sincera. Nunca presiones: la decisión es de la [[persona]], y es el [[Espíritu]] Santo quien convence.",
             distractores: ["fórmula", "familia", "pastor"],
             errores: {
               fórmula: "Lo que salva no son unas palabras exactas, sino la fe sincera, porque «con el corazón se cree para justicia».",

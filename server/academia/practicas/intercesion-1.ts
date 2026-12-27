@@ -255,7 +255,7 @@ export const PRACTICAS_INTERCESION_1: PracticasMateria = {
             explica: "Dios mismo invita: «Clama a mí, y yo te responderé». La oración no empieza en nuestra necesidad, sino en la invitación de Dios.",
           },
           {
-            consigna: "Completa lo que Dios promete a los que le invocan.",
+            consigna: "Completa lo que Dios les dice a los que oran, según Salmos 145:18.",
             texto: "Dios invita a orar y [[promete]] estar [[cercano]] a todos los que le [[invocan]] de veras.",
             distractores: ["niega", "lejano", "olvidan"],
             errores: {
@@ -726,7 +726,7 @@ export const PRACTICAS_INTERCESION_1: PracticasMateria = {
             explica: "En el Padre nuestro, Jesús pone primero a Dios: «santificado sea tu nombre. Venga tu reino. Hágase tu voluntad». Antes de pedir por lo nuestro, pedimos que Dios sea honrado.",
           },
           {
-            consigna: "Completa por qué el que ora busca la voluntad de Dios en la Palabra.",
+            consigna: "Completa dónde se conoce la voluntad de Dios y qué pasa al pedir conforme a ella.",
             texto: "Si pedimos conforme a su voluntad, Dios nos [[oye]]; por eso el que ora busca conocer esa voluntad en la [[Palabra]], donde Dios ya [[reveló]] mucho de ella.",
             distractores: ["olvida", "suerte", "ocultó"],
             errores: {
@@ -1608,9 +1608,9 @@ export const PRACTICAS_INTERCESION_1: PracticasMateria = {
           {
             consigna: "Une cada estorbo de la oración con lo que hace el que ora para quitarlo.",
             pares: [
-              ["El pecado que no se confiesa", "Confiesa su pecado"],
-              ["El rencor y la falta de perdón", "Perdona"],
-              ["La duda y la falta de fe", "Pide con fe"],
+              ["El pecado que se guarda", "Lo confiesa a Dios"],
+              ["El rencor contra un hermano", "Perdona"],
+              ["La duda", "Pide con fe"],
               ["Las malas relaciones en el hogar", "Cuida a su familia"],
             ],
             apoyo: "El rencor y la falta de perdón",

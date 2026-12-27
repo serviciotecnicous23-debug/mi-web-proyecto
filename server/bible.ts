@@ -8,6 +8,7 @@ import {
 import { normalizar, terminos } from "@shared/buscar-texto";
 import type { Busqueda } from "@shared/lectura";
 import { BIBLE_BOOKS } from "@shared/libros-biblia";
+import { corregirCapitulo } from "./biblia-erratas";
 
 // Texto bíblico servido por la propia web. Antes cada navegador lo pedía a
 // bible-api.deno.dev, que dejó de existir (NXDOMAIN, nov. 2026) y dejó la Biblia
@@ -233,16 +234,18 @@ export async function getBibleChapter(version: string, book: string, chapter: nu
         return payload;
       }
     }
+    // Lo que llega del proveedor trae algunas erratas: se guarda como llegó y se corrige al servirlo (biblia-erratas.ts).
+    const limpio = (versos: Verse[]) => corregirCapitulo(version, bookNumber, chapter, versos, () => capituloRv1909Local(bookNumber, chapter));
     const guardado = await leerGuardado(version, bookNumber, chapter);
     if (guardado) {
-      const payload: BibleChapterPayload = { version, book, chapter, verses: guardado };
+      const payload: BibleChapterPayload = { version, book, chapter, verses: limpio(guardado) };
       remember(key, payload);
       return payload;
     }
     try {
       const verses = await fetchVersion(version, bookNumber, chapter);
       if (verses.length > 0) {
-        const payload: BibleChapterPayload = { version, book, chapter, verses };
+        const payload: BibleChapterPayload = { version, book, chapter, verses: limpio(verses) };
         remember(key, payload);
         guardar(version, bookNumber, chapter, verses);
         return payload;

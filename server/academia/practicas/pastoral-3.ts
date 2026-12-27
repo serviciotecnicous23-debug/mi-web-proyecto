@@ -44,7 +44,7 @@ export const PRACTICAS_PASTORAL_3: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Es una ordenanza o una ceremonia? Lleva cada frase a su grupo.",
-            grupos: ["Ordenanza que el Señor mandó", "Ceremonia que celebra la iglesia"],
+            grupos: ["Ordenanza", "Ceremonia"],
             frases: [
               { texto: "El bautismo en agua", grupo: 0 },
               { texto: "La Santa Cena", grupo: 0 },

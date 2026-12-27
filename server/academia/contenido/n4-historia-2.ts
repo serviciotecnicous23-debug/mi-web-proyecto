@@ -112,7 +112,7 @@ export const N4_HISTORIA_2: LeccionContenido[] = [
       },
     ],
     ideaClave:
-      "La Reforma se extendió con Zuinglio en Zúrich (1519), Calvino en Ginebra y los anabautistas (1525), que bautizaban a creyentes; en Inglaterra, Tyndale tradujo el Nuevo Testamento y murió por ello. En España, Casiodoro de Reina publicó en 1569 la Biblia del Oso, revisada por Valera en 1602. Trento (1545-1563) rechazó la justificación solo por la fe.",
+      "La Reforma se extendió con Zuinglio en Zúrich (1519), Calvino en Ginebra y los anabautistas (1525), que bautizaban a creyentes; en Inglaterra, Tyndale tradujo el Nuevo Testamento y murió por ello. El español Casiodoro de Reina publicó en 1569 la Biblia del Oso, revisada por Valera en 1602. Trento (1545-1563) rechazó la justificación solo por la fe.",
     paraLaVida: {
       texto: "Tu Biblia en español es un regalo que otros pagaron muy caro.",
       pregunta: "¿Cómo puedes honrar esta semana el sacrificio de los que tradujeron la Biblia a tu idioma?",

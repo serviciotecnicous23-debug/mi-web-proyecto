@@ -71,7 +71,7 @@ export const N2_DISCIPLINAS: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "El salmo describe al bienaventurado: «en la ley de Jehová está su delicia, y en su ley medita de día y de noche». Es como un árbol plantado junto a corrientes de aguas, que da su fruto a su tiempo. La Palabra recibida cada día da estabilidad y fruto.",
+          "El salmo describe al bienaventurado: «en la ley de Jehová está su delicia, Y en su ley medita de día y de noche». Es como un árbol plantado junto a corrientes de aguas, que da su fruto a su tiempo. La Palabra recibida cada día da estabilidad y fruto.",
       },
       { t: "subtitulo", texto: "Cuatro maneras de recibir la Palabra" },
       {

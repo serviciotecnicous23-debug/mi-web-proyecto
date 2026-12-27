@@ -975,7 +975,7 @@ export const PRACTICAS_ALABANZA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que enseña la lección sobre lo secreto y lo público.",
+            consigna: "Completa de dónde viene lo que se ve en la plataforma.",
             texto: "La vida devocional es la [[raíz]] del ministerio público: lo que se ve en la plataforma [[nace]] de lo que se vive en lo [[secreto]].",
             distractores: ["sombra", "huye", "visible"],
             errores: {
@@ -1661,7 +1661,7 @@ export const PRACTICAS_ALABANZA_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que hizo Habacuc en medio de la escasez.",
+            consigna: "Completa lo que hizo Habacuc cuando todo parecía perdido.",
             texto: "Habacuc imaginó la peor [[escasez]], y aun así se [[alegró]] en Dios: su [[gozo]] dependía de Dios y no de las circunstancias.",
             distractores: ["abundancia", "quejó", "cosecha"],
             errores: {

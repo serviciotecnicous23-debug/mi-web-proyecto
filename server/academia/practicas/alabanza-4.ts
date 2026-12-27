@@ -524,7 +524,7 @@ export const PRACTICAS_ALABANZA_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que pedía la Regla de san Benito y cómo nació el canto llano.",
+            consigna: "Completa lo que pedía la Regla de san Benito y el canto que nació así.",
             texto: "En los monasterios se cantaban los 150 [[salmos]] cada [[semana]], y así nació el canto [[llano]], una [[melodía]] sin acompañamiento.",
             distractores: ["himnos", "año", "moderno", "orquesta"],
             errores: {
@@ -537,7 +537,7 @@ export const PRACTICAS_ALABANZA_4: PracticasMateria = {
             explica: "En los monasterios, el canto de los salmos ocupaba el día: la Regla de san Benito pedía cantar los 150 salmos cada semana. Así nació el canto llano, una melodía sin acompañamiento.",
           },
           {
-            consigna: "Completa lo que hizo Ambrosio.",
+            consigna: "Completa quién escribió himnos en el siglo IV y para quién.",
             texto: "En el siglo IV, [[Ambrosio]], obispo de [[Milán]], escribió himnos para que el [[pueblo]] cantara.",
             distractores: ["Gregorio", "Roma", "coro"],
             errores: {
@@ -859,7 +859,7 @@ export const PRACTICAS_ALABANZA_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo se hizo el Salterio de Ginebra.",
+            consigna: "Completa lo que se terminó en Ginebra en 1562.",
             texto: "En 1562 se completó el [[Salterio]] de Ginebra, con los 150 [[salmos]] en verso, y se [[imprimió]] en grandes cantidades.",
             distractores: ["Himnario", "himnos", "prohibió"],
             errores: {

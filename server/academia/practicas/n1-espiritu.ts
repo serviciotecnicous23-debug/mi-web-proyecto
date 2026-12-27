@@ -64,7 +64,7 @@ export const PRACTICAS_N1_ESPIRITU: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "¿Cómo sabemos que el Espíritu Santo es Dios? Completa cada espacio con la palabra que falta.",
+            consigna: "¿Quién es el Espíritu Santo, según estos dos pasajes? Completa cada espacio.",
             texto: "Cuando Ananías mintió al Espíritu Santo, Pedro le dijo que no había mentido a los hombres, sino a [[Dios]]. Jesús mandó bautizar en el nombre del Padre, del Hijo y del Espíritu Santo: un solo Dios en tres [[Personas]].",
             distractores: ["Pedro", "fuerzas", "dioses"],
             errores: {
@@ -424,7 +424,7 @@ export const PRACTICAS_N1_ESPIRITU: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Qué les mandó Jesús antes de subir al cielo? Completa cada espacio con la palabra que falta.",
-            texto: "Antes de subir al cielo, Jesús no mandó a sus discípulos a predicar de inmediato: les dijo que debían [[esperar]]. Primero tenían que recibir [[poder]] para ser sus [[testigos]].",
+            texto: "Antes de subir al cielo, Jesús les mandó a sus discípulos no irse de Jerusalén, sino [[esperar]] la promesa del Padre. Primero tenían que recibir [[poder]] para ser sus [[testigos]].",
             distractores: ["predicar", "fama", "jueces"],
             errores: {
               predicar: "Jesús no los mandó a predicar de inmediato: primero tenían que esperar y recibir poder.",
@@ -437,7 +437,7 @@ export const PRACTICAS_N1_ESPIRITU: PracticasMateria = {
           },
           {
             consigna: "¿Para qué es el poder del Espíritu? Completa cada espacio con la palabra que falta.",
-            texto: "Jesús llamó [[bautismo]] con el Espíritu Santo a lo que iban a recibir. El poder del Espíritu no es para lucirse, sino para [[servir]] y testificar de Cristo. Serían sus testigos desde Jerusalén hasta lo último de la [[tierra]].",
+            texto: "Jesús llamó [[bautismo]] con el Espíritu Santo a lo que iban a recibir. El poder del Espíritu es para [[servir]] y testificar de Cristo. Serían sus testigos desde Jerusalén hasta lo último de la [[tierra]].",
             distractores: ["juicio", "lucirse", "ciudad"],
             errores: {
               juicio: "Jesús no habló de juicio: llamó bautismo con el Espíritu Santo a lo que iban a recibir.",
@@ -616,12 +616,12 @@ export const PRACTICAS_N1_ESPIRITU: PracticasMateria = {
               { texto: "Hacer solo lo que yo quiero", grupo: 0 },
               { texto: "Seguir a la vieja naturaleza", grupo: 0 },
               { texto: "Depender del Espíritu cada día", grupo: 1 },
-              { texto: "Escuchar la voz del Espíritu", grupo: 1 },
-              { texto: "Obedecer pronto lo que el Espíritu me muestra", grupo: 1 },
+              { texto: "Llenar mi mente de la Palabra", grupo: 1 },
+              { texto: "Obedecer pronto lo que Dios me muestra", grupo: 1 },
             ],
             apoyo: "Dentro del creyente hay una lucha entre los deseos de la carne",
             ref: "Gálatas 5:16-17",
-            explica: "La carne es la vieja naturaleza que quiere su propio camino; andar en el Espíritu es depender de Él, escuchar su voz y obedecer.",
+            explica: "La carne es la vieja naturaleza que quiere su propio camino; andar en el Espíritu es depender de Él, llenar la mente de la Palabra y obedecer pronto.",
           },
           {
             consigna: "Según Pablo, ¿así vencemos la carne o no? Lleva cada frase a su grupo.",

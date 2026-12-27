@@ -138,7 +138,7 @@ export const PRACTICAS_CAPELLANIA_5: PracticasMateria = {
               { texto: "Predica e invita a la fe", grupo: 0 },
               { texto: "Sirve a todos, de todas las creencias o de ninguna", grupo: 1 },
               { texto: "Ofrece su ayuda, y habla de su fe cuando se lo piden", grupo: 1 },
-              { texto: "Rinde cuentas también a las normas de la institución", grupo: 1, explica: "En la institución rinde cuentas a su pastor y a su iglesia, y también a las normas y a la autoridad de la institución." },
+              { texto: "Rinde cuentas también a las normas del lugar", grupo: 1, explica: "En la institución rinde cuentas a su pastor y a su iglesia, y también a las normas y a la autoridad de la institución." },
             ],
             apoyo: "En la iglesia: sirve a los que comparten su fe. En la institución: sirve a todos, de todas las creencias o de ninguna",
             explica: "En la iglesia sirve a los que comparten su fe, y predica e invita a la fe. En la institución sirve a todos, de todas las creencias o de ninguna: ofrece su ayuda, habla de su fe cuando se lo piden y rinde cuentas también a las normas y a la autoridad de la institución.",
@@ -152,7 +152,7 @@ export const PRACTICAS_CAPELLANIA_5: PracticasMateria = {
               { texto: "Hace un llamado a la fe al final del culto", grupo: 0 },
               { texto: "Visita a un preso que no tiene ninguna religión", grupo: 1 },
               { texto: "Le habla de Cristo a un preso que se lo pide", grupo: 1 },
-              { texto: "Sigue las normas y la autoridad del director de la cárcel", grupo: 1 },
+              { texto: "Sigue las normas y la autoridad del director del lugar", grupo: 1 },
               { texto: "Busca un líder de su fe para un preso de otra religión", grupo: 1, explica: "Es la regla de realizar o facilitar: lo que no puede dar, lo facilita buscando a una persona de la fe de quien la pide." },
             ],
             apoyo: "En la iglesia: predica e invita a la fe. En la institución: ofrece su ayuda, y habla de su fe cuando se lo piden",
@@ -1241,7 +1241,7 @@ export const PRACTICAS_CAPELLANIA_5: PracticasMateria = {
             explica: "El aval de su iglesia es el respaldo de su grupo de fe: certifica que es un ministro en regla y lo envía.",
           },
           {
-            consigna: "Completa por qué importa el aval de la iglesia.",
+            consigna: "Completa lo que el capellán necesita de su iglesia y qué pasa si le falta.",
             texto: "Las fuerzas armadas, muchos hospitales y la certificación profesional piden el [[aval]], y si la iglesia se lo [[retira]], el capellán muchas veces pierde su [[puesto]].",
             distractores: ["sueldo", "renueva", "bautismo"],
             errores: {

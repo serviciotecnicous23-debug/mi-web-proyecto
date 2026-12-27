@@ -66,8 +66,19 @@ export type VersionMapaIdeas = Base & {
   distractores?: string[];
 };
 
-/** Una imagen (un mapa) y 2 a 5 lugares para tocar: x e y en porcentaje de la imagen y el radio que se acepta. */
-export type VersionMapa = Base & { consigna?: string; imagen: string; alt: string; lugares: { nombre: string; x: number; y: number; radio?: number; explica?: string }[] };
+/**
+ * El mapa de la lección (26-dic-2026): 3 o 4 preguntas sobre lo que pasó en un lugar, que se responden tocándolo. Los
+ * nombres están a la vista: se pregunta lo que dice la lección, no dónde queda cada lugar.
+ */
+export type VersionMapa = {
+  /** El mapa del atlas que va de fondo (server/academia/atlas/); se encuadra solo, según sus lugares. */
+  mapa: string;
+  /** De 4 a 7 lugares del atlas para tocar: los de las respuestas y otros que no. */
+  lugares: string[];
+  preguntas: { texto: string; lugar: string; explica: string; apoyo: string; ref?: string }[];
+  /** Las preguntas siguen un viaje: van en su orden y el camino se va dibujando. */
+  ruta?: true;
+};
 
 /** Un pasaje (RV1960, al pie de la letra) con las palabras que hay que tocar entre [[ ]]. */
 export type VersionPasaje = Base & { ref: string; consigna: string; texto: string };

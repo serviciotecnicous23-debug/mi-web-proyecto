@@ -966,7 +966,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa qué lengua le habla al corazón.",
+            consigna: "Completa qué lengua le llega más hondo a una persona.",
             texto: "Una persona puede entender un idioma aprendido, pero hay una lengua que le habla al [[corazón]]: la de su [[casa]] y de su [[infancia]].",
             distractores: ["orgullo", "escuela", "vejez"],
             errores: {
@@ -978,7 +978,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_4: PracticasMateria = {
             explica: "Una persona puede entender un idioma aprendido, pero la lengua que le habla al corazón es la de su casa y de su infancia: por eso el misionero comunica en ella.",
           },
           {
-            consigna: "Completa por qué el misionero comunica en la lengua del corazón.",
+            consigna: "Completa cómo comunica el misionero el evangelio y por qué.",
             texto: "La fe es por el oír, y para oír de verdad hace falta [[entender]]: por eso el misionero comunica en la [[lengua]] del [[corazón]].",
             distractores: ["repetir", "música", "templo"],
             errores: {

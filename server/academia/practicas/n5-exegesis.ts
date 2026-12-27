@@ -929,7 +929,7 @@ export const PRACTICAS_N5_EXEGESIS: PracticasMateria = {
             grupos: ["La lucha del creyente", "La persona bajo la ley", "En eso coinciden las dos"],
             frases: [
               { texto: "Así lo vieron Agustín, en sus últimos años, Lutero y Calvino", grupo: 0 },
-              { texto: "Ve al creyente que todavía lucha con la carne", grupo: 0 },
+              { texto: "Ve a alguien en Cristo que todavía batalla con la carne", grupo: 0 },
               { texto: "Así lo leen muchos padres griegos de la iglesia y Juan Wesley", grupo: 1 },
               { texto: "Así lo lee buena parte de los intérpretes pentecostales", grupo: 1 },
               { texto: "Ve a quien clama sin la fuerza del Espíritu", grupo: 1 },

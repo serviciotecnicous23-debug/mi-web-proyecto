@@ -70,6 +70,32 @@ Cada lección trata una sola idea y dura de 7 a 15 minutos según el nivel: cada
 5. **Para la vida:** una aplicación y una nota privada.
 6. **Repaso:** preguntas con la respuesta al instante. Sin el repaso respondido bien no se puede terminar la lección.
 
+**El material de apoyo** (26-dic, `server/academia/apoyos.ts`): lo que acompaña a la lectura donde la aclara: un mapa del
+atlas, un cuadro o un alfabeto letra por letra (`server/academia/alfabetos.ts`, el griego y el hebreo). Hoy lo tienen 53
+lecciones.
+- **Va aparte de `bloques`** (`tras` dice después de qué bloque sale; −1, antes del primero). Así no se narra, la voz
+  grabada sigue sirviendo y no se mueve lo que el alumno marcó en su cuaderno. Tampoco suma minutos ni entra en el
+  repaso: se mira si se quiere.
+- **Solo donde hace falta:** un camino, un territorio, una lista que la lección nombra y no explica. Si no aclara nada de
+  esa lección, no va. Los datos salen de la Biblia, con su cita, o de lo que la lección ya dice; lo discutido o
+  aproximado se avisa.
+- Un cuadro largo puede llevar `fichas` (sus filas por grupos): en el teléfono se abren de una en una, con «Abrir todo»;
+  en una pantalla ancha es una tabla.
+- Entra en la huella de la aprobación doctrinal: al agregarlo o cambiarlo, la materia pide aprobarse otra vez.
+
+**El atlas bíblico** (26-dic, `server/academia/atlas/` y `client/src/components/academia/atlas/`): 19 mapas dibujados por
+nosotros con coordenadas reales, de los patriarcas a la Reforma. No baja nada de internet: las costas y los ríos están en
+`tierra.ts`; Jerusalén y el tabernáculo son planos (`plano`).
+- **Cada mapa se escribe una vez**, con sus capas (los viajes de Pablo tienen cuatro), y `apoyos.ts` dice qué capas usa
+  cada lección. Una capa es un `resumen` y de 3 a 12 paradas: el lugar, qué pasó allí en una o dos frases y su cita.
+- **Los lugares** salen de `lugares.ts`: su coordenada, comprobada; `dudoso` si el sitio se discute o es el tradicional.
+  Un tramo lleva `mar` si va por barco y `aprox` si la Biblia no detalla el camino.
+- **El `aviso`** de un mapa o de una capa cuenta lo que no es seguro («Los límites de las tribus son aproximados…»).
+- Los letreros se acomodan solos: ninguno pisa a otro ni se sale. En el teléfono se toca un lugar o un territorio y
+  debajo sale lo suyo; «En grande» lo abre en toda la pantalla y se mueve y se acerca con los dedos.
+- Los límites están en `atlas/validar.ts`. La prueba `server/academia-atlas.test.ts` los revisa junto con la geografía
+  (lo que va por mar no pisa tierra y lo que va por tierra no cruza el mar) y las citas contra la RV1960.
+
 **Para no olvidar lo aprendido** están la práctica final de cada materia (mezcla todas las lecciones y empieza por lo que
 más le cuesta) y el tutor, que vuelve sobre los errores de las prácticas. El «Repaso del día» y la página «Mis versículos»
 se retiraron el 24 de diciembre: no contaban en la nota y confundían (docs/academia-rediseno.md).
@@ -149,6 +175,18 @@ español fluido, «tipo documental»):
   El 24-dic-2026 se grabó otra vez la lección 2 de Didáctica (Nivel 5): decía que los versículos de memoria volvían a
   los 1, 3, 7 y 21 días, y eso se retiró en el #369. Si se retira algo de la academia, `server/academia-banco.test.ts`
   vigila que ninguna lección, pregunta ni práctica lo siga nombrando.
+
+  El 26-dic-2026 se grabaron otra vez 3 lecciones que leían un versículo con una errata del proveedor de la Biblia
+  (`n2-dones-2`, `n3-pentateuco-historicos-4` y `alabanza-4-1`), y `n4-historia-2-2`, cuya idea clave decía que la Biblia
+  del Oso se publicó en España (fue en Basilea). Van en el repositorio, porque la autorización de Cloudflare en la PC
+  caducó; en R2 quedan sin uso los audios viejos de las tres últimas.
+
+  **Corregir un signo sin perder la voz.** Si a una lección solo se le arregla una comilla, un signo o una mayúscula, la
+  grabación dice lo mismo y no hace falta repetirla:
+  1. antes de tocarla, `npx tsx scripts/academia/narracion.ts guion <carpeta> <lección>`;
+  2. se corrige la lección;
+  3. `npx tsx scripts/academia/narracion.ts mismas-palabras <carpeta> <lección>` compara lo que decía la voz con lo que
+     diría hoy. Si son las mismas palabras, la grabación sigue valiendo; si no, lo dice y hay que grabarla.
 
   Cuando cambia lo que dice la voz, `narrar.py` graba otra vez solo las lecciones cuyo guion cambió (guarda la huella
   del guion en `<lección>.marcas.json`). Para ver antes qué lecciones cambian, generar los guiones en otra carpeta y
@@ -892,7 +930,7 @@ La nota automática vale mientras quien tenga el cargo no la cambie.
 7. **Medios:**
    - Videos del ministerio y videos educativos gratuitos de Proyecto Biblia (BibleProject en español), con su fuente.
    - Audio narrado (Estudio de Voz IA).
-   - Mapas y esquemas propios.
+   - Mapas (el atlas bíblico) y esquemas propios.
    - Cada video se revisa antes de usarlo.
 8. **Control de calidad:**
    - Automático: ids únicos, opciones distintas, explicación y cita, banco de 3 veces el examen, cada objetivo medido.
@@ -909,7 +947,8 @@ La nota automática vale mientras quien tenga el cargo no la cambie.
 2. Escribe el contenido en `server/academia/contenido/<id>.ts` (tipo `LeccionContenido`: objetivos, para empezar,
    bloques, idea clave, para la vida). Cada versículo va como `{ t: "versiculo", ref: "Libro c:v-v" }`, con un solo
    capítulo por bloque. Pon al menos un esquema visual (`linea`, `cuadro` o `pasos`) donde ayude a resumir, y un video
-   en las materias que lo permitan. En los Niveles 4 y 5, el sílabo lleva su `ampliada`.
+   en las materias que lo permitan. Si la lección habla de un camino o de un territorio, mira si un mapa del atlas la
+   aclara (`server/academia/apoyos.ts`). En los Niveles 4 y 5, el sílabo lleva su `ampliada`.
 3. Escribe el banco en `server/academia/bancos/<id>.ts`:
    - El repaso de cada lección: 3 preguntas.
    - El final: 3 veces el examen, con `leccion`, `objetivo` y `bloom` en cada pregunta, y sus preguntas de casos

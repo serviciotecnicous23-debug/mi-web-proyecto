@@ -140,8 +140,8 @@ export const PRACTICAS_N4_POETICOS_PROFETICOS: PracticasMateria = {
               { texto: "Una reverencia que se acerca a Dios", grupo: 0 },
               { texto: "Acercarse a Dios con respeto", grupo: 0 },
               { texto: "Obedecer a Dios con reverencia", grupo: 0 },
-              { texto: "Esconderse de Dios por miedo", grupo: 1 },
-              { texto: "Alejarse de Dios porque da miedo", grupo: 1 },
+              { texto: "Esconderse de Dios", grupo: 1 },
+              { texto: "Apartarse de Dios por creer que solo castiga", grupo: 1 },
             ],
             apoyo: "El temor de Jehová no es un miedo que aleja, sino una reverencia que se acerca a Dios con respeto y obediencia",
             ref: "Proverbios 1:7",
@@ -583,7 +583,7 @@ export const PRACTICAS_N4_POETICOS_PROFETICOS: PracticasMateria = {
         versiones: [
           {
             consigna: "Ordena cómo ora David en el Salmo 13, del principio al final.",
-            pasos: ["Empieza con una queja: «¿Hasta cuándo, Jehová?»", "Después le pide ayuda a Dios", "Termina confiando: «Mas yo en tu misericordia he confiado»"],
+            pasos: ["Le presenta a Dios su queja: «¿Hasta cuándo, Jehová?»", "Le pide ayuda a Dios", "Declara su confianza: «Mas yo en tu misericordia he confiado»"],
             apoyo: "En el Salmo 13, David empieza con una queja",
             ref: "Salmos 13:1-6",
             explica: "En el Salmo 13, David empieza con una queja: «¿Hasta cuándo, Jehová? ¿Me olvidarás para siempre?». Después pide ayuda, y termina confiando: «Mas yo en tu misericordia he confiado».",
@@ -995,7 +995,7 @@ export const PRACTICAS_N4_POETICOS_PROFETICOS: PracticasMateria = {
             explica: "El Cantar de los Cantares es un poema de amor entre un esposo y una esposa: celebra la belleza, el deseo y la fidelidad del amor en el matrimonio.",
           },
           {
-            consigna: "Completa cuál es el primer sentido de Cantares.",
+            consigna: "Completa de qué habla Cantares antes que nada.",
             texto: "Muchos creyentes ven en Cantares un reflejo del amor de Cristo por su iglesia, pero su primer [[sentido]] es el amor de los [[esposos]], que es un [[regalo]] de Dios.",
             distractores: ["error", "ángeles", "castigo"],
             errores: {

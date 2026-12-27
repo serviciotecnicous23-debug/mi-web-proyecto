@@ -108,6 +108,18 @@ principal de 88 a 106 px, el compañero del alumno de 60 a 76, globo a un lado, 
 Ver resultados). En juegos grandes la escena baja a una franja de 64 px. Lo largo se desliza; la barra de abajo nunca
 tapa una respuesta.
 
+**Las mismas piezas en todas las formas de jugar** (26-dic). Las 33 formas se arman con las piezas comunes de
+`client/src/components/practicas/partes.tsx` y los estilos de `practicas.css` (prefijo `fj-`): la opción de un toque, el
+espacio de una frase, la ficha, el recuadro de un grupo, la fila que se arrastra, la carta, la tecla y la casilla. Una
+forma nueva usa estas piezas; no trae su propia tarjeta ni su propio color. La respuesta buena va siempre en verde con
+su marca y lo que el alumno puso mal, en coral con el signo de exclamación. El botón principal («Empezar», «Comprobar»,
+«Continuar») está siempre en el mismo lugar, al pie, y se ve sin deslizar.
+
+**El mapa para tocar** («En el mapa», 26-dic): la pregunta, el mapa entero y «Comprobar» caben juntos en 375 × 812 (el alto
+del mapa es el 38 % de la pantalla, entre 300 y 440 px). Cada lugar es una marca con su nombre en un letrero blanco de 13
+px o más; se toca la marca o el letrero. Al corregir, la página lo deja entero encima de la explicación, con el camino
+dibujado si era un viaje. Los colores del mapa son los del atlas; los de la corrección, los de siempre.
+
 ## 7. El salón del alumno
 
 Encabezado personal (saludo, su personaje de 44 px) · tres cifras (racha, puntos, nivel) de 58 px · **tarjeta de hoy**

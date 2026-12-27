@@ -1246,9 +1246,9 @@ export const PRACTICAS_N3_METODOS_ESTUDIO: PracticasMateria = {
           {
             consigna: "Une cada manera de estudiar con lo que se hace en ella.",
             pares: [
-              ["Por libro", "Se lee el libro entero varias veces y se estudian sus pasajes uno por uno"],
-              ["Por tema", "Se buscan con la concordancia los pasajes que tratan un tema"],
-              ["Por palabra", "Se estudia una palabra importante en todos sus usos"],
+              ["Por libro", "Se lee entero varias veces y se estudian sus pasajes uno por uno"],
+              ["Por tema", "Se buscan con la concordancia los pasajes que tratan un asunto"],
+              ["Por palabra", "Se siguen todos los usos de un término importante"],
               ["Biográfico", "Se sigue a una persona por todos los pasajes donde aparece"],
             ],
             apoyo: "Hay cuatro maneras de estudiar: por libro, la más completa; por tema, con la concordancia y cuidando el contexto; por palabra, siguiendo sus usos; y biográfica, siguiendo a una persona, como Bernabé",
@@ -1259,7 +1259,7 @@ export const PRACTICAS_N3_METODOS_ESTUDIO: PracticasMateria = {
             pares: [
               ["Por libro", "Ponerle un título a cada capítulo y a cada sección"],
               ["Por tema", "La oración o la generosidad, con cada pasaje en su contexto"],
-              ["Por palabra", "Gracia, que traduce la palabra griega charis"],
+              ["Por palabra", "Gracia, que traduce el griego charis"],
               ["Biográfico", "Bernabé, en todos los pasajes donde aparece"],
             ],
             apoyo: "se le pone un título a cada capítulo y a cada sección",

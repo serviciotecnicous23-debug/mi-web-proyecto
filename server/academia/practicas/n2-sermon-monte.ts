@@ -717,7 +717,7 @@ export const PRACTICAS_N2_SERMON_MONTE: PracticasMateria = {
             pares: [
               ["La ira", "El enojo y el desprecio ya son culpables delante de Dios"],
               ["La pureza", "El adulterio empieza en la mirada y en el deseo"],
-              ["La palabra", "No hacen falta juramentos: la palabra del discípulo es verdad"],
+              ["La palabra", "No hacen falta juramentos: el discípulo siempre dice la verdad"],
               ["La venganza", "No devolver golpe por golpe"],
             ],
             apoyo: "Jesús lleva los mandamientos al corazón: el enojo, la mirada impura, la palabra falsa y la venganza ya son pecado delante de Dios",
@@ -1134,7 +1134,7 @@ export const PRACTICAS_N2_SERMON_MONTE: PracticasMateria = {
               { texto: "Criticar a otros sin examinarme primero", grupo: 0 },
               { texto: "Señalar la falta del hermano sin ver la mía", grupo: 0 },
               { texto: "Examinarme yo primero", grupo: 1 },
-              { texto: "Ayudar a mi hermano con humildad", grupo: 1 },
+              { texto: "Ayudar a mi hermano, sin creerme mejor que él", grupo: 1 },
               { texto: "Reconocer a los falsos profetas por sus frutos", grupo: 1, explica: "Jesús no prohíbe el discernimiento: pide reconocer a los falsos profetas por sus frutos." },
             ],
             apoyo: "El orden es claro: primero examinarme yo, y después ayudar a mi hermano con humildad.",

@@ -16,6 +16,7 @@ import { ESCRITA, materiaPorId } from "@shared/academia";
 import { corregirEscrita, distancia, normalizar } from "./academia-correccion";
 import { numeroDe } from "./orden-examen";
 import { huecosDe } from "./academia/practicas/validar";
+import { armarMapaParaTocar, lugarPorId } from "./academia/atlas/index";
 import { PRACTICAS_POR_MATERIA, actividadesDe, materiaDeLeccion } from "./academia/practicas/index";
 import type { Actividad, VersionCaso, VersionEscenario } from "./academia/practicas/tipos";
 import type { DatoTutor } from "@shared/academia-tutor";
@@ -27,7 +28,7 @@ export type EstadoItem = {
   version: number;
   /** La forma de jugar (los intentos de antes no la traen: la primera de su pieza). */
   formato?: Formato;
-  /** Los órdenes mezclados: banco, derecha, frases, pasos, opciones, eventos, lugares, `esc:<id>` y `paso:<n>`. */
+  /** Los órdenes mezclados: banco, derecha, frases, pasos, opciones, eventos, preguntas, `esc:<id>` y `paso:<n>`. */
   orden: Record<string, number[]>;
   /** Las palabras para elegir (completa) o las relaciones (mapa de ideas), ya mezcladas. */
   banco?: string[];
@@ -59,6 +60,17 @@ const mezclar = (n: number, semilla: number, clave: string) => ordenDeOpciones(n
 /** La versión de una actividad (con su tipo según la pieza). */
 function versionDe<A extends Actividad>(a: A, e: EstadoItem): A["versiones"][number] {
   return a.versiones[Math.max(0, Math.min(a.versiones.length - 1, e.version))] as A["versiones"][number];
+}
+
+/**
+ * Si a las palabras para elegir de una actividad sin terminar les falta alguna de las que hoy van en sus huecos: quedó a
+ * medias y, mientras tanto, se publicó con otras. Hay que armarla otra vez.
+ */
+export function bancoViejo(a: Actividad, e: EstadoItem): boolean {
+  if (!e.banco || e.terminada) return false;
+  const v: any = versionDe(a, e);
+  const van: string[] = a.pieza === "completa" ? huecosDe(v.texto) : a.pieza === "mapa-ideas" ? v.enlaces.map((x: any) => x.relacion) : [];
+  return van.some((x) => !e.banco!.includes(x));
 }
 
 /** La forma de jugar de un estado (los de antes de las formas: la primera de su pieza). */
@@ -193,7 +205,7 @@ export function pasosDe(a: Actividad, version: number): number {
     case "verdad":
       return v.afirmaciones.length;
     case "mapa":
-      return v.lugares.length;
+      return v.preguntas.length;
     case "caso":
       return v.pasos.length;
     case "escenario":
@@ -291,7 +303,7 @@ function palabrasClaveDe(leccion: string, lado: number): string[] {
       else if (x.pieza === "tarjetas") for (const t of ver?.tarjetas ?? []) agregar(t?.reverso);
       else if (x.pieza === "relaciona") for (const par of ver?.pares ?? []) (par ?? []).forEach(agregar);
       else if (x.pieza === "clasifica") (ver?.grupos ?? []).forEach(agregar);
-      else if (x.pieza === "mapa") for (const l of ver?.lugares ?? []) agregar(l?.nombre);
+      else if (x.pieza === "mapa") for (const p of ver?.preguntas ?? []) agregar(lugarPorId(p?.lugar)?.nombre);
     }
   return out;
 }
@@ -834,7 +846,8 @@ export function nuevoEstado(leccion: string, a: Actividad, version: number, semi
       break;
     }
     case "mapa":
-      orden.lugares = mezclar(v.lugares.length, semilla, `${clave}:lugares`);
+      // (un viaje se pregunta en su orden)
+      orden.preguntas = v.ruta ? v.preguntas.map((_: unknown, i: number) => i) : mezclar(v.preguntas.length, semilla, `${clave}:preguntas`);
       break;
     case "escenario":
       for (const esc of (v as VersionEscenario).escenas) orden[`esc:${esc.id}`] = mezclar(esc.opciones.length, semilla, `${clave}:esc:${esc.id}`);
@@ -1183,8 +1196,19 @@ export function vistaDe(a: Actividad, e: EstadoItem): ItemVista {
     }
     case "mapa": {
       const v = versionDe(a, e);
-      const k = Math.min(e.paso, v.lugares.length - 1);
-      return { pieza: "mapa", formato: "normal", consigna: consigna(v), imagen: v.imagen, alt: v.alt, lugar: v.lugares[e.orden.lugares[k]].nombre, paso: k, pasos: v.lugares.length };
+      const k = Math.min(e.paso, v.preguntas.length - 1);
+      const orden = e.orden.preguntas;
+      return {
+        pieza: "mapa",
+        formato: "lugar",
+        consigna: COMO_SE_JUEGA.lugar,
+        pregunta: v.preguntas[orden[k]].texto,
+        mapa: armarMapaParaTocar(v),
+        hechos: orden.slice(0, k).map((i) => v.preguntas[i].lugar),
+        ruta: !!v.ruta,
+        paso: k,
+        pasos: v.preguntas.length,
+      };
     }
     case "pasaje": {
       const v = versionDe(a, e);
@@ -1256,6 +1280,7 @@ export function pistaDe(a: Actividad, e: EstadoItem): string {
     return elegida ? afirmacion(a, elegida).apoyo : "";
   }
   if (a.pieza === "verdad") return v.afirmaciones[Math.min(e.paso, v.afirmaciones.length - 1)].apoyo;
+  if (a.pieza === "mapa") return v.preguntas[e.orden.preguntas[Math.min(e.paso, v.preguntas.length - 1)]].apoyo;
   return v.apoyo ?? "";
 }
 
@@ -1535,7 +1560,7 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
       c = {
         puntaje: bien / frases.length,
         correccion: { pieza: "clasifica", formato: "atrapa", deGrupo, atrapadas },
-        explica: [bien < frases.length ? `Las del grupo ${v.grupos[r.grupo]} eran: ${del.map((x: string) => x.replace(/[.]+$/, "")).join("; ")}.` : "", v.explica].filter(Boolean).join(" "),
+        explica: [bien < frases.length ? `Iban en la cesta: ${del.map((x: string) => x.replace(/[.]+$/, "")).join("; ")}.` : "", v.explica].filter(Boolean).join(" "),
         apoyo: v.apoyo,
         ref: v.ref ?? null,
       };
@@ -1728,12 +1753,9 @@ export function contestar(a: Actividad, e: EstadoItem, r: RespuestaPractica): { 
         break;
       }
       case "mapa": {
-        const lugar = v.lugares[e.orden.lugares[e.paso]];
-        const x = Number(res.x);
-        const y = Number(res.y);
-        const radio = lugar.radio ?? 8;
-        const bien = Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x - lugar.x, y - lugar.y) <= radio;
-        c = { puntaje: bien ? 1 : 0, correccion: { pieza: "mapa", x: lugar.x, y: lugar.y, bien }, explica: lugar.explica ?? v.explica, apoyo: v.apoyo, ref: v.ref ?? null };
+        const p = v.preguntas[e.orden.preguntas[e.paso]];
+        const bien = res.lugar === p.lugar;
+        c = { puntaje: bien ? 1 : 0, correccion: { pieza: "mapa", lugar: p.lugar, bien }, explica: p.explica, apoyo: p.apoyo, ref: p.ref ?? null };
         break;
       }
       case "pasaje": {

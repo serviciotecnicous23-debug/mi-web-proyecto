@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { sonarCaja } from "./sonido";
-import { DoorClosed, DoorOpen, Gift, KeyRound, Lock, PackageOpen, Play, ShieldCheck, ShipWheel, Star, Trophy } from "lucide-react";
+import { DoorClosed, DoorOpen, Gift, KeyRound, PackageOpen, Play, ShieldCheck, ShipWheel, Star, Trophy } from "lucide-react";
 import {
   DESAFIOS, ESCAPE, GAJOS_RULETA, codigoCandado, gajoRuleta, premioCaja, premioDe, premiosConcurso, salioBien, segurosConcurso,
   type ClaveDesafio, type IntentoVista,
@@ -22,7 +22,7 @@ export function EscaleraDePremios({ total, escalon }: { total: number; escalon: 
   const seguros = segurosConcurso(total);
   return (
     <div
-      className="flex flex-wrap items-end justify-center gap-1"
+      className="flex w-full items-end justify-center gap-1"
       role="img"
       aria-label={`Escalera de premios: ${premios.join(", ")} puntos. Vas en ${escalon ? premioDe(escalon, total) : 0}. Seguros en ${seguros.map((s) => premioDe(s, total)).join(" y ") || "ninguno"}.`}
       data-testid="escalera-premios"
@@ -33,19 +33,19 @@ export function EscaleraDePremios({ total, escalon }: { total: number; escalon: 
         const pasado = n < escalon;
         const seguro = seguros.includes(n);
         return (
-          <div key={k} className="flex flex-col items-center gap-0.5">
+          <div key={k} className="flex min-w-0 max-w-10 flex-1 flex-col items-center gap-0.5">
             {seguro ? <ShieldCheck className="w-3.5 h-3.5 text-ac-bien-t " aria-hidden /> : <span className="h-3.5" aria-hidden />}
             <motion.span
               initial={false}
               animate={aqui && !quieto ? { boxShadow: ["0 0 0px rgba(251,191,36,0)", "0 0 14px rgba(251,191,36,0.85)", "0 0 4px rgba(251,191,36,0.4)"] } : { boxShadow: "0 0 0px rgba(251,191,36,0)" }}
               transition={aqui && !quieto ? { duration: 1.6, repeat: Infinity, repeatType: "reverse" } : { duration: 0 }}
-              className={`w-10 rounded-lg flex items-end justify-center pb-1 text-[12px] font-black tabular-nums ${
+              className={`w-full rounded-[10px] flex items-end justify-center pb-1.5 ${total > 10 ? "text-[11px]" : total > 8 ? "text-[12px]" : "text-[13px]"} font-extrabold tabular-nums ${
                 aqui
                   ? "bg-gradient-to-t from-[#de431d] via-[#ff8a24] to-[#ffda70] text-[#3a1500] ring-2 ring-ac-oro"
                   : pasado
-                    ? "bg-ac-oro/15 text-ac-casi-t "
+                    ? "bg-ac-casi-f text-ac-casi-t"
                     : seguro
-                      ? "border-2 border-dashed border-ac-bien-b/60 text-ac-bien-t "
+                      ? "border-[1.5px] border-dashed border-ac-bien-b text-ac-bien-t"
                       : "bg-ac-texto/8 text-ac-texto-2"
               }`}
               style={{ height: 26 + Math.min(k, 11) * 4 }}
@@ -72,9 +72,9 @@ export function Candado({ intentoId, total, encendidas, abierto = false }: { int
         initial={false}
         animate={abierto && !quieto ? { y: -6, rotate: -14 } : { y: abierto ? -6 : 0, rotate: abierto ? -14 : 0 }}
         style={{ originX: 0, originY: 1 }}
-        className={`block w-14 h-8 rounded-t-full border-[6px] border-b-0 ${abierto ? "border-ac-bien-b" : "border-zinc-400 dark:border-zinc-500"}`}
+        className={`block w-14 h-8 rounded-t-full border-[6px] border-b-0 ${abierto ? "border-ac-bien-b" : "border-[#a99fbb]"}`}
       />
-      <div className="-mt-0.5 rounded-2xl bg-gradient-to-b from-zinc-700 to-zinc-900 border border-zinc-600 px-2.5 py-2 flex flex-wrap justify-center gap-1.5 max-w-[296px] shadow-md">
+      <div className="-mt-0.5 rounded-[18px] bg-[linear-gradient(180deg,#5a4482,#33254f)] shadow-[inset_0_0_0_1.5px_#8a72b8,0_4px_0_#241838] px-3 py-2.5 grid w-fit max-w-full gap-1.5" style={{ gridTemplateColumns: `repeat(${total > 9 ? Math.ceil(total / 2) : total}, minmax(0, 32px))` }}>
         {codigo.map((d, k) => {
           const luz = k < encendidas;
           return (
@@ -83,7 +83,7 @@ export function Candado({ intentoId, total, encendidas, abierto = false }: { int
               initial={false}
               animate={luz && !quieto ? { scale: [1, 1.18, 1] } : { scale: 1 }}
               transition={{ duration: 0.35 }}
-              className={`w-8 h-10 rounded-lg flex items-center justify-center text-lg font-black tabular-nums ${luz ? "bg-ac-oro text-ac-casi-t shadow-[0_0_12px_rgba(251,191,36,0.75)]" : "bg-zinc-800 text-zinc-500 border border-zinc-600"}`}
+              className={`w-full h-10 rounded-[10px] flex items-center justify-center text-[19px] font-extrabold tabular-nums ${luz ? "bg-[linear-gradient(180deg,#ffe48a,#f3b92c)] text-[#3a1500] shadow-[0_0_12px_#fbbf24bf]" : "bg-[#241838] text-[#8f7fb0] shadow-[inset_0_0_0_1.5px_#4d3a73]"}`}
             >
               {luz ? d : "•"}
             </motion.span>
@@ -96,7 +96,7 @@ export function Candado({ intentoId, total, encendidas, abierto = false }: { int
 
 // ---------------------------------------------------------------- lo que se ve arriba (junto a los puntos)
 
-const chip = "shrink-0 h-7 px-2 rounded-full flex items-center gap-1 text-[13px] font-black tabular-nums";
+const chip = "shrink-0 h-7 px-2 rounded-full flex items-center gap-1 text-[13px] font-extrabold tabular-nums";
 
 export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: number }) {
   const seguro = escalon > 0 && segurosConcurso(total).includes(escalon);
@@ -112,7 +112,7 @@ export function ConcursoDeArriba({ total, escalon }: { total: number; escalon: n
 
 export function RuletaDeArriba({ clave }: { clave: ClaveDesafio | null }) {
   return (
-    <span className={`${chip} ${clave === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : clave ? "bg-ac-oro text-white" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
+    <span className={`${chip} ${clave === "oro" ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : clave ? "bg-ac-pri-suave text-ac-pri-texto" : "bg-ac-texto/10 text-ac-texto-2"}`} aria-label={clave ? `Desafío: ${DESAFIOS[clave].nombre}` : "Ruleta de desafíos"} data-testid="ruleta-arriba">
       <ShipWheel className="w-3.5 h-3.5" />
       {clave ? DESAFIOS[clave].corto : ""}
     </span>
@@ -130,7 +130,7 @@ export function CajasDeArriba({ abiertas, total }: { abiertas: number; total: nu
 
 export function CandadoDeArriba({ encendidas, total }: { encendidas: number; total: number }) {
   return (
-    <span className={`${chip} bg-zinc-800 text-ac-casi-t dark:bg-zinc-700`} aria-label={`Candado: ${encendidas} de ${total} números`} data-testid="candado-arriba">
+    <span className={`${chip} bg-[#33254f] text-[#ffda70]`} aria-label={`Candado: ${encendidas} de ${total} números`} data-testid="candado-arriba">
       <KeyRound className="w-3.5 h-3.5" />
       {encendidas}/{total}
     </span>
@@ -141,10 +141,10 @@ export function CandadoDeArriba({ encendidas, total }: { encendidas: number; tot
 
 /** Los colores de cada gajo (los pares un poco más claros, para que dos iguales seguidos se distingan). */
 const COLOR_GAJO: Record<ClaveDesafio, [string, string]> = {
-  mas5: ["#f59e0b", "#d97706"],
-  doble: ["#8b5cf6", "#7c3aed"],
-  mas10: ["#0ea5e9", "#0284c7"],
-  oro: ["#facc15", "#eab308"],
+  mas5: ["#ff9b3d", "#ee7d1c"],
+  doble: ["#9161da", "#7446bf"],
+  mas10: ["#3ba3cf", "#2587b4"],
+  oro: ["#ffda70", "#f6c243"],
 };
 const ANGULO = 360 / GAJOS_RULETA.length;
 const punto = (grados: number, r: number) => {
@@ -155,23 +155,40 @@ const punto = (grados: number, r: number) => {
 function Rueda() {
   return (
     <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-lg" aria-hidden>
-      <circle cx="100" cy="100" r="99" fill="#7c2d12" />
+      <defs>
+        <linearGradient id="ruleta-aro" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c98246" />
+          <stop offset="1" stopColor="#7a4319" />
+        </linearGradient>
+        <radialGradient id="ruleta-luz" cx="0.5" cy="0.34" r="0.62">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.34" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="99" fill="url(#ruleta-aro)" />
+      <circle cx="100" cy="100" r="88.5" fill="#4d2a10" />
       {GAJOS_RULETA.map((g, k) => {
-        const [x0, y0] = punto(k * ANGULO, 94);
-        const [x1, y1] = punto((k + 1) * ANGULO, 94);
-        const [tx, ty] = punto((k + 0.5) * ANGULO, 64);
+        const [x0, y0] = punto(k * ANGULO, 87);
+        const [x1, y1] = punto((k + 1) * ANGULO, 87);
+        const [tx, ty] = punto((k + 0.5) * ANGULO, 60);
         // (en la rueda, «Doble» y no «×2»: girado, el × se lee como un +)
         const etiqueta = g === "doble" ? "Doble" : DESAFIOS[g].corto;
         return (
           <g key={k}>
-            <path d={`M100,100 L${x0},${y0} A94,94 0 0 1 ${x1},${y1} Z`} fill={COLOR_GAJO[g][k % 2]} stroke="#fff7ed" strokeWidth="1.5" />
+            <path d={`M100,100 L${x0},${y0} A87,87 0 0 1 ${x1},${y1} Z`} fill={COLOR_GAJO[g][k % 2]} stroke="#fff3dc" strokeWidth="1.6" />
             <text x={tx} y={ty} transform={`rotate(${(k + 0.5) * ANGULO}, ${tx}, ${ty})`} textAnchor="middle" dominantBaseline="central" fontSize={g === "doble" ? 14 : g === "oro" ? 15 : 17} fontWeight={900} fill={g === "oro" ? "#713f12" : "#ffffff"}>
               {etiqueta}
             </text>
           </g>
         );
       })}
-      <circle cx="100" cy="100" r="22" fill="#fff7ed" stroke="#9a3412" strokeWidth="3" />
+      <circle cx="100" cy="100" r="87" fill="url(#ruleta-luz)" />
+      {/* los focos del aro */}
+      {Array.from({ length: 24 }, (_, k) => {
+        const [x, y] = punto(k * 15 + 7.5, 93.6);
+        return <circle key={k} cx={x} cy={y} r="2.1" fill={k % 2 ? "#ffe48a" : "#fff8e4"} />;
+      })}
+      <circle cx="100" cy="100" r="23" fill="#fffaf0" stroke="#a65f2e" strokeWidth="4" />
     </svg>
   );
 }
@@ -196,10 +213,10 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
   const oro = clave === "oro";
   return (
     <div className="text-center pt-2" data-testid="pantalla-ruleta">
-      <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t ">
+      <p className="ac-etiqueta text-ac-casi-t">
         Ruleta de desafíos · Actividad {n + 1} de {total}
       </p>
-      <h2 className="mt-1 text-[26px] font-black leading-tight">{estado === "hecha" ? (oro ? "¡Pregunta de oro!" : "¡Te tocó un desafío!") : "Gira la ruleta"}</h2>
+      <h2 className="mt-1 font-ac-titulo text-[26px] leading-[32px] font-extrabold">{estado === "hecha" ? (oro ? "¡Pregunta de oro!" : "¡Te tocó un desafío!") : "Gira la ruleta"}</h2>
       <div className="relative mx-auto mt-4 w-[248px] h-[248px] max-w-full">
         <span aria-hidden className="absolute left-1/2 -top-1 -translate-x-1/2 z-10 w-0 h-0 border-x-[13px] border-x-transparent border-t-[22px] border-t-[#de431d] drop-shadow" />
         <motion.div
@@ -218,17 +235,17 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
       {estado === "hecha" ? (
         <motion.div initial={quieto ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div
-            className={`mt-5 mx-auto max-w-sm rounded-2xl border-2 px-4 py-3 text-left flex items-start gap-3 ${oro ? "border-ac-oro bg-ac-casi-f" : "border-ac-oro/60 bg-ac-oro/15"}`}
+            className={`mt-5 mx-auto max-w-sm ac-tarjeta px-4 py-3.5 text-left flex items-start gap-3 ${oro ? "!bg-ac-casi-f" : ""}`}
             role="status"
             data-testid="desafio"
           >
-            <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center text-lg font-black ${oro ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : "bg-ac-oro text-white"}`}>
+            <span className={`w-12 h-12 shrink-0 rounded-[14px] flex items-center justify-center text-[18px] font-extrabold ${oro ? "bg-[linear-gradient(135deg,#ffe9a3,#e5a11a)] text-[#3a1500]" : ""}`} style={oro ? undefined : { background: COLOR_GAJO[clave][1], color: "#fff" }}>
               {oro ? <Star className="w-6 h-6" fill="currentColor" fillOpacity={0.35} /> : d.corto}
             </span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-ac-casi-t ">Tu desafío en esta actividad</p>
-              <p className="font-black leading-tight">{d.nombre}</p>
-              <p className="text-sm text-ac-texto-2 leading-snug mt-0.5">{d.detalle}</p>
+              <p className="text-[13px] leading-[18px] font-bold text-ac-casi-t">Tu desafío en esta actividad</p>
+              <p className="ac-h-tarjeta">{d.nombre}</p>
+              <p className="text-[14px] leading-[20px] text-ac-texto-2 mt-0.5">{d.detalle}</p>
             </div>
           </div>
           <button type="button" onClick={alJugar} autoFocus className="ac-btn ac-btn-fuego mt-5 min-h-[56px] px-8 text-lg" data-testid="ruleta-jugar">
@@ -246,12 +263,52 @@ export function PantallaRuleta({ intentoId, n, total, alJugar }: { intentoId: nu
           <ShipWheel className="w-5 h-5" /> {estado === "girando" ? "Girando…" : "Girar la ruleta"}
         </button>
       )}
-      <p className="mt-3 text-xs text-ac-texto-2">Los desafíos son solo puntos: tu nota no cambia.</p>
+      <p className="mt-3 text-[13px] leading-[18px] text-ac-texto-2">Los desafíos son solo puntos: tu nota no cambia.</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- abre las cajas: elegir cuál abrir
+
+/** Un cofre de madera con sus herrajes: cerrado (con su número o su candado) o abierto, con la luz de adentro si dio premio. */
+function Cofre({ n, abierto = false, premio = false, cerrado = false }: { n: number; abierto?: boolean; premio?: boolean; cerrado?: boolean }) {
+  return (
+    <svg viewBox="0 0 96 78" className={`fj-cofre ${cerrado ? "grayscale-[0.75] opacity-60" : ""}`} aria-hidden>
+      <ellipse cx="48" cy="72" rx="38" ry="4.5" fill="#2b1a40" fillOpacity="0.16" />
+      {abierto ? (
+        <>
+          {/* la tapa, echada hacia atrás */}
+          <path d="M15 34 21 13c1-3.5 3.5-5 7-5h40c3.5 0 6 1.5 7 5l6 21z" fill="#6d3d17" />
+          <path d="M20 33 25 15.500c.7-2.4 2-3.5 4.5-3.500h37c2.5 0 3.8 1.1 4.5 3.500L76 33z" fill={premio ? "#ffe48a" : "#4d2a10"} />
+          {premio && <ellipse cx="48" cy="33" rx="31" ry="13" fill="#fff6cf" fillOpacity="0.85" />}
+        </>
+      ) : (
+        <path d="M9 40V27C9 14.5 19 9 32 9h32c13 0 23 5.5 23 18v13z" fill="#c58448" />
+      )}
+      {!abierto && <path d="M14 27c0-9.5 8-13 18-13h32c10 0 18 3.5 18 13" fill="none" stroke="#fff" strokeOpacity="0.22" strokeWidth="2.5" strokeLinecap="round" />}
+      <path d="M11 39h74v27c0 3-2 5-5 5H16c-3 0-5-2-5-5z" fill="#9c5f2c" />
+      <path d="M11 52h74M11 62h74" stroke="#4d2a10" strokeOpacity="0.28" strokeWidth="1.5" />
+      {/* los herrajes */}
+      {[21, 67].map((x) => (
+        <path key={x} d={abierto ? `M${x} 39h8v32h-8z` : `M${x} ${x === 21 ? 11.5 : 10.5}h8V71h-8z`} fill="#e9b949" />
+      ))}
+      <path d="M8 36.500h80v7H8z" fill="#f3cd6b" />
+      <path d="M8 41.500h80v2H8z" fill="#b8842a" fillOpacity="0.55" />
+      {!abierto && (
+        <>
+          <circle cx="48" cy="40" r="13.5" fill="#fff8e4" stroke="#b8842a" strokeWidth="2" />
+          {cerrado ? (
+            <path d="M43.5 39.500v-2.700a4.5 4.5 0 0 1 9 0v2.700m-10.5 0h12v7.500H42z" fill="none" stroke="#6b3b12" strokeWidth="2.4" strokeLinejoin="round" />
+          ) : (
+            <text x="48" y="40.8" textAnchor="middle" dominantBaseline="central" fontSize="17" fontWeight="800" fill="#6b3b12" className="font-ac-titulo">
+              {n}
+            </text>
+          )}
+        </>
+      )}
+    </svg>
+  );
+}
 
 /** Qué cajas se pueden abrir ahora: el Relámpago va primero y «Explícalo» al final; las demás, en el orden que quiera. */
 export function cajasDisponibles(items: IntentoVista["items"], hechas: boolean[]): { abrir: boolean[]; porque: (string | null)[] } {
@@ -307,12 +364,12 @@ export function PantallaCajas({
   };
   return (
     <div data-testid="pantalla-cajas">
-      <p className="text-xs font-bold uppercase tracking-wide text-ac-casi-t ">
+      <p className="ac-etiqueta text-ac-casi-t">
         Abre las cajas · {abiertas} de {total} abiertas
       </p>
-      <h2 className="mt-1 text-[26px] font-black leading-tight">{abiertas ? "Elige la próxima caja" : primeroRelampago ? "Empieza por la caja que brilla" : "Elige una caja"}</h2>
-      <p className="mt-1 text-[15px] text-ac-texto-2 leading-snug">Cada caja guarda una actividad y un premio. Si te sale bien, el premio es tuyo; algunas esconden ×2.</p>
-      {hayReglas && <p className="mt-1 text-xs text-ac-texto-2">El Relámpago va primero y «Explícalo» al final; las demás, en el orden que quieras.</p>}
+      <h2 className="mt-1 font-ac-titulo text-[26px] leading-[32px] font-extrabold">{abiertas ? "Elige la próxima caja" : primeroRelampago ? "Empieza por la caja que brilla" : "Elige una caja"}</h2>
+      <p className="mt-1.5 text-[15px] leading-[22px] text-ac-texto-2">Cada caja guarda una actividad y un premio. Si te sale bien, el premio es tuyo; algunas esconden ×2.</p>
+      {hayReglas && <p className="mt-1 text-[13px] leading-[18px] text-ac-texto-2">El Relámpago va primero y «Explícalo» al final; las demás, en el orden que quieras.</p>}
       <div className="mt-4 grid grid-cols-3 gap-2.5">
         {intento.items.map((it, k) => {
           const caja = premioCaja(intento.id, k, total);
@@ -322,13 +379,14 @@ export function PantallaCajas({
             return (
               <div
                 key={k}
-                className={`min-h-[112px] rounded-2xl border-2 px-1.5 py-2 flex flex-col items-center justify-center text-center ${gano ? "border-ac-bien-b bg-ac-bien-f text-ac-bien-t " : "border-ac-borde bg-ac-sup-2/50 text-ac-texto-2"}`}
+                className={`fj-caja ${gano ? "text-ac-bien-t" : "text-ac-texto-2"}`}
+                data-estado={gano ? "premio" : "vacia"}
                 aria-label={`Caja ${k + 1}, abierta: ${gano ? `ganaste ${premio}` : `vacía, guardaba ${premio}`}`}
                 data-testid={`caja-${k}`}
               >
-                <PackageOpen className="w-6 h-6" />
-                <span className="mt-0.5 text-xl font-black leading-none">{gano ? premio : "Vacía"}</span>
-                <span className="mt-1 text-[11px] font-semibold leading-tight">{gano ? nombreForma(it.vista) : `Guardaba ${premio}`}</span>
+                <Cofre n={k + 1} abierto premio={gano} />
+                <span className="text-[17px] leading-[20px] font-extrabold">{gano ? premio : "Vacía"}</span>
+                <span className="mt-0.5 text-[12px] leading-[15px] font-semibold">{gano ? nombreForma(it.vista) : `Guardaba ${premio}`}</span>
               </div>
             );
           }
@@ -362,9 +420,8 @@ export function PantallaCajas({
                       ? { duration: 0.6, repeat: Infinity, repeatDelay: 2.6 + (k % 3) * 0.9, delay: 0.4 + k * 0.35 }
                       : undefined
               }
-              className={`relative min-h-[112px] rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center overflow-visible ${
-                abrir[k] ? "bg-[linear-gradient(135deg,#9161da,#6537b3)] text-white shadow-md shadow-[#6537b3]/25" : "bg-ac-sup-2 text-ac-texto-2 border-2 border-dashed border-ac-borde"
-              } ${sigue ? "ring-4 ring-ac-oro/70" : ""} ${esta ? "z-10 ring-4 ring-ac-oro/50" : ""}`}
+              className={`fj-caja ${esta ? "z-10" : ""}`}
+              data-estado={abrir[k] ? (sigue || esta ? "brilla" : "lista") : "cerrada"}
               aria-label={abrir[k] ? `Abrir la caja ${k + 1}` : `Caja ${k + 1}: ${porque[k] ?? "cerrada"}`}
               data-testid={`caja-${k}`}
             >
@@ -388,12 +445,11 @@ export function PantallaCajas({
               </AnimatePresence>
               <motion.span
                 className="relative"
-                animate={esta && !quieto ? { y: -26, rotate: -28, opacity: 0, scale: 1.3 } : { y: 0, rotate: 0, opacity: 1, scale: 1 }}
+                animate={esta && !quieto ? { y: -10, opacity: 0, scale: 1.35 } : { y: 0, opacity: 1, scale: 1 }}
                 transition={{ duration: 0.42, ease: "easeOut" }}
               >
-                {abrir[k] ? <Gift className="w-7 h-7" /> : <Lock className="w-5 h-5" />}
+                <Cofre n={k + 1} cerrado={!abrir[k]} />
               </motion.span>
-              <span className="relative mt-0.5 text-2xl font-black leading-none">{k + 1}</span>
             </motion.button>
           );
         })}
