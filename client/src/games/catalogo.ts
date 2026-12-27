@@ -19,6 +19,7 @@ const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarje
 const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir: `/juegos/accion/${id}`, nombre, texto, arte: `accion-${id}`, clase: "arcade", nuevo: true });
 
 export const CATALOGO: Tarjeta[] = [
+  accion("honda", "La honda de David", "Cinco piedras lisas contra el gigante Goliat"),
   accion("jerico", "Las murallas de Jericó", "Rompe el muro, enciende las bocinas y grita"),
   mesa("ajedrez", "Ajedrez", "Gana piezas de colección"),
   mesa("domino", "Dominó", "De 2 a 4, o por parejas"),

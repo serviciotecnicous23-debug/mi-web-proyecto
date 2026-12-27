@@ -108,7 +108,7 @@ export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; 
             <blockquote data-no-traducir>{t(VERSOS_CAMINO[cap.ref])}<cite>{t(cap.ref)}</cite></blockquote>
             <h3>Tus tres estrellas</h3>
             <ul className="cj-metas">
-              <li data-si={bits & 1 || undefined}><Star aria-hidden="true" />{juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : c.gana ? t(c.gana) : "Gana la partida"}</li>
+              <li data-si={bits & 1 || undefined}><Star aria-hidden="true" />{juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : cap.gana ?? c.gana ? t((cap.gana ?? c.gana)!) : "Gana la partida"}</li>
               {cap.metas.map((m, i) => <li key={i} data-si={bits & (2 << i) || undefined}><Star aria-hidden="true" />{meta(c, m)}</li>)}
             </ul>
             <p className="cj-contra">{[tf("Nivel {0}", t(NIVELES_BOT[cap.nivel].nombre)), rivales > 1 ? tf("{0} rivales", rivales) : "", ...op].filter(Boolean).join(" · ")}</p>
@@ -238,7 +238,7 @@ export function Ganado({ juego, g, capitulo, metas }: { juego: string; g: Gananc
     <div className="cj-ganado" data-testid="juego-ganado">
       {cap && (
         <ul className="cj-metas">
-          {(metas ?? [juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : c.gana ? t(c.gana) : "Gana la partida", ...cap.metas.map((m) => meta(c, m))]).map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
+          {(metas ?? [juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : cap.gana ?? c.gana ? t((cap.gana ?? c.gana)!) : "Gana la partida", ...cap.metas.map((m) => meta(c, m))]).map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
         </ul>
       )}
       {lineas.length > 0 && <ul className="cj-lineas">{lineas}</ul>}

@@ -29,6 +29,18 @@
 .ac-grito[data-lleno] b{font-size:19px;font-weight:900;color:#3a1d04;line-height:1.15}
 .ac-grito[data-lleno]:active{transform:scale(.95)}
 @keyframes ac-late{50%{transform:scale(1.045);box-shadow:0 0 52px #ffb13dd9,inset 0 1px #fff9}}
+/* la honda de David: las cinco piedras, el letrero de luces y las dos orillas que se tocan (el toque pasa a la mesa) */
+.ac[data-juego=honda] .ac-vidas i{background:radial-gradient(circle at 34% 28%,#fffdf6,#e2d0b1 46%,#8f7857)}
+.ac-por{color:#ffc873}
+.ac .ac-mandos{display:flex;align-items:center;pointer-events:none}
+.ac-mandos>i{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:#1b1613b3;color:#e6d5bb;transition:background .12s,transform .12s}
+.ac-mandos>i[data-si]{background:#f0a52e;color:#33190a;transform:scale(.92)}
+.ac-mandos>i svg{width:26px;height:26px}
+.ac-letrero{display:grid;gap:3px;flex:1;min-width:0;margin:0;padding:9px 14px;border-radius:20px;background:linear-gradient(#120c08,#1d130c);box-shadow:inset 0 2px 6px #000,0 0 0 1.5px #ffffff14;text-align:center;line-height:1.25}
+.ac-letrero>b{font-size:16px;font-weight:800;color:#ffb547;text-shadow:0 0 12px #ff962b80}
+.ac-letrero>span{position:relative;display:flex;justify-content:space-between;gap:10px;padding-bottom:7px;font-size:13.5px;font-weight:700;color:#f3e3c9}
+.ac-letrero>span::after{content:"";position:absolute;inset:auto 0 0;height:4px;border-radius:9px;background:linear-gradient(#ffc45c,#ffc45c) 0/var(--va) 100% no-repeat #ffffff24;transition:background-size .4s}
+.ac-letrero[data-prisa]{animation:ac-late 1s ease-in-out infinite}
 /* lo que vuela y los carteles */
 .ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
 .ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
@@ -75,6 +87,8 @@
 .ac-fila{flex-wrap:wrap}
 .ac-ayudas{margin:0}
 .ac-grito img{width:22px;height:22px}
+.ac .ac-mandos{flex-wrap:wrap;justify-content:space-between}
+.ac-letrero{order:-1;flex:1 0 100%}
 .ac-pista{inset:auto max(16px,var(--app-safe-right)) 130px auto;width:min(300px,27vw)}
 }
-@media(prefers-reduced-motion:reduce){.ac-grito[data-lleno],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}
+@media(prefers-reduced-motion:reduce){.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}

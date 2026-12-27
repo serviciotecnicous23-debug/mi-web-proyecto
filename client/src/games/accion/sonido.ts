@@ -81,6 +81,25 @@ export const suena = {
     nota(55, 0.5, 1.6, "sine", 0.35, 34);
   },
   derrumbe: () => (barre(0, 1.9, 420, 80, 0.6, 0.6), nota(62, 0, 1.2, "sine", 0.3, 38)),
+  // ---- el pinball: la paleta, los rebotadores de bronce, el tirador, el agua
+  paleta: () => (golpe(0, 0.028, 1500, 0.17), golpe(0.004, 0.05, 240, 0.2)),
+  liga: () => (golpe(0, 0.03, 1900, 0.15), nota(147, 0, 0.1, "triangle", 0.2, 98)),
+  /** Una campana de bronce; el arpa, en cambio, puntea sus cuerdas. */
+  tope(n: number, arpa = false) {
+    const f = 392 * grado(Math.min(14, n));
+    if (arpa) return [1, 1.5, 2].forEach((x, i) => nota(f * x, i * 0.035, 0.5, "triangle", 0.12));
+    nota(f, 0, 0.42, "sine", 0.17);
+    nota(f * 2.76, 0, 0.2, "sine", 0.06);
+    golpe(0, 0.04, 900, 0.2);
+  },
+  arma: (n: number) => (nota(330 * grado(n), 0, 0.5, "sine", 0.13), nota(330 * grado(n) * 2.41, 0, 0.3, "sine", 0.07), golpe(0, 0.06, 2300, 0.2)),
+  luz: (n: number) => nota(784 * grado(n), 0, 0.12, "sine", 0.09),
+  resorte: (c: number) => (golpe(0, 0.07, 340, 0.22 + c * 0.2), nota(110, 0, 0.16, "triangle", 0.16, 220 + c * 200), barre(0.03, 0.4, 700, 2600, 0.05 + c * 0.08)),
+  zumba: () => barre(0, 0.42, 500, 1700, 0.13, 2.4),
+  agua() {
+    barre(0, 1.1, 900, 2400, 0.16, 1.4);
+    [523, 659, 587, 784, 659, 880].forEach((f, i) => nota(f, 0.05 + i * 0.09, 0.16, "sine", 0.06, f * 1.12));
+  },
   triunfo: () => [392, 523, 659, 784, 1047].forEach((f, i) => (nota(f, i * 0.12, i === 4 ? 0.9 : 0.24, "triangle", 0.2), nota(f / 2, i * 0.12, 0.26, "sawtooth", 0.035))),
   cuenta: (n: number) => nota(n ? 440 : 880, 0, n ? 0.12 : 0.3, "triangle", 0.18),
 };

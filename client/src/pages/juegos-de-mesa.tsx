@@ -110,7 +110,7 @@ function Juego({ id }: { id: string }) {
 
   if (mesa)
     return (
-      <MesaLocal key={mesa.llave} cfg={mesa.cfg} inicial={mesa.e} otra={() => setMesa({ cfg: mesa.cfg, e: null, llave: mesa.llave + 1 })} capitulo={jugarCapitulo} salir={() => (setGuardada(leerGuardada(id)), setMesa(null))} />
+      <MesaLocal key={mesa.llave} cfg={mesa.cfg} inicial={mesa.e} otra={() => setMesa({ cfg: mesa.cfg, e: null, llave: mesa.llave + 1 })} capitulo={(k) => (setMesa(null), setVer("historia"), setCapitulo(k))} salir={() => (setGuardada(leerGuardada(id)), setMesa(null))} />
     );
   const empezar = () => {
     const telefono = modo === "telefono";
