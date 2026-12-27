@@ -8,6 +8,8 @@
 .pf-quien{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .pf-yo{display:flex;align-items:center;gap:14px}
 .pf-yo>div{min-width:0;flex:1}
+/* la foto no crece como el texto (si no, la cámara quedaba lejos de la foto y al nombre le quedaba media tarjeta) */
+.pf-yo>.pf-foto{flex:none}
 .pf-foto{position:relative;flex-shrink:0;width:88px;height:88px}
 .pf-foto>img,.pf-foto>.pf-iniciales{display:flex;width:88px;height:88px;align-items:center;justify-content:center;overflow:hidden;border-radius:99px;object-fit:cover;background:var(--ac-pri-suave);font:800 30px/1 var(--font-ac-titulo);color:var(--ac-pri-texto)}
 .pf-subiendo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:99px;background:#000a;color:#fff}
@@ -19,9 +21,11 @@
 .pf-camara:disabled{opacity:.75}
 .pf-camara:focus-visible{outline:3px solid var(--ac-foco);outline-offset:3px}
 .pf-nombre{font:800 21px/26px var(--font-ac-titulo);letter-spacing:-.01em;overflow-wrap:anywhere;color:var(--ac-texto)}
-.pf-dato{display:flex;flex-wrap:wrap;margin-top:2px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
-.pf-dato>span{min-width:0;overflow-wrap:anywhere}
-.pf-dato>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+/* el punto va en el hueco entre dos datos; si el segundo baja de renglón, su punto queda fuera de la caja y no se ve
+   (antes salía «· Venezuela» al empezar el renglón) */
+.pf-dato{display:flex;flex-wrap:wrap;column-gap:14px;overflow:hidden;margin-top:2px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-dato>span{position:relative;min-width:0;overflow-wrap:anywhere}
+.pf-dato>span+span::before{content:'·';position:absolute;right:100%;width:14px;text-align:center;color:var(--ac-tenue)}
 .pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pf-chips>*{max-width:100%}
 .pf-estado-foto{font:600 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
@@ -84,8 +88,9 @@
 .pf-mini{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;border-radius:99px;object-fit:cover;background:var(--ac-pri-suave);font:800 16px/1 var(--font-ac-titulo);color:var(--ac-pri-texto)}
 .pf-vista>div{min-width:0;flex:1}
 .pf-vista b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 15px/19px var(--font-ac-ui);color:var(--ac-texto)}
-.pf-vista small{display:flex;flex-wrap:wrap;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
-.pf-vista small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.pf-vista small{display:flex;flex-wrap:wrap;column-gap:14px;overflow:hidden;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-vista small>span{position:relative;min-width:0;overflow-wrap:anywhere}
+.pf-vista small>span+span::before{content:'·';position:absolute;right:100%;width:14px;text-align:center;color:var(--ac-tenue)}
 
 /* el campo con su botón de ver la contraseña */
 .pf-clave{position:relative}
