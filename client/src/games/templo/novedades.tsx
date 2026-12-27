@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-casa-por-dentro",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Tu casa por dentro, hecha de nuevo",
+    puntos: [
+      "🪑 Todos los muebles son nuevos: cedro tallado, camas con sus mantas, baúles con herrajes, el telar, el molino y la mesa servida. Lo que compraste sigue donde lo pusiste.",
+      "🧱 Pisos de losa, muros de piedra y de adobe, escalera, horno de barro, ventanas con celosía y tapices.",
+      "👑 La escuela, el palacio y la cámara también cambiaron: el trono de Salomón tiene sus leones.",
+      "🐂 En el templo, el mar de bronce descansa sobre sus doce bueyes. El altar, el horno, la prensa y la leñera están hechos otra vez.",
+    ],
+  },
+  {
     id: "2026-12-27-honda",
     fecha: "27 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «La honda de David»",

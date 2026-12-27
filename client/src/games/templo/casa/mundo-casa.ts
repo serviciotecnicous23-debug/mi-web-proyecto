@@ -387,10 +387,11 @@ export class CasaWorld {
         // la casa de piedra: losas labradas en los cuartos con techo (la base hace de junta) y el patio empedrado;
         // el adobe, la tienda y el terrado: tierra apisonada o yeso, con manchas suaves
         const piedra = est === "piedra" && (!cu.cielo || p === 0);
-        g.con(p === 1 ? "terrado" : "tierra").box(cu.w * CELDA, gr, cu.d * CELDA, piedra ? "#8d8069" : obra.cuarto, { x: this.wx(cu.x + cu.w / 2), y: y0 - gr / 2 - 0.004, z: this.wz(cu.z + cu.d / 2) });
+        const capaDelPiso: Capa = p > 0 ? "terrado" : "tierra";
+        g.con(capaDelPiso).box(cu.w * CELDA, gr, cu.d * CELDA, piedra ? "#8d8069" : obra.cuarto, { x: this.wx(cu.x + cu.w / 2), y: y0 - gr / 2 - 0.004, z: this.wz(cu.z + cu.d / 2) });
         if (piedra && !cu.cielo) g.raw(tiles(x0, z0, x1, z1, 0.6, LOSAS, y0 - 0.002, 0.007, 0.06, tono));
         else if (piedra) g.raw(pisoConTono(x0, z0, x1, z1, obra.patio, y0, CELDA / 2, tono), "losas");
-        else g.raw(pisoConTono(x0, z0, x1, z1, cu.cielo ? (p === 1 ? "#cbbfa7" : obra.patio) : obra.cuarto, y0, CELDA / 2, tono), p === 1 ? "terrado" : "tierra");
+        else g.raw(pisoConTono(x0, z0, x1, z1, cu.cielo ? (p === 1 ? "#cbbfa7" : obra.patio) : obra.cuarto, y0, CELDA / 2, tono), capaDelPiso);
       }
       this.construirMuros(g, tramos, altoDe, y0);
       // la puerta de la calle: el umbral gastado y sus dos postes
