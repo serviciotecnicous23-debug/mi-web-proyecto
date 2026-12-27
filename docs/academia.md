@@ -176,6 +176,17 @@ español fluido, «tipo documental»):
   los 1, 3, 7 y 21 días, y eso se retiró en el #369. Si se retira algo de la academia, `server/academia-banco.test.ts`
   vigila que ninguna lección, pregunta ni práctica lo siga nombrando.
 
+  El 26-dic-2026 se grabaron otra vez 3 lecciones que leían un versículo con una errata del proveedor de la Biblia
+  (`n2-dones-2`, `n3-pentateuco-historicos-4` y `alabanza-4-1`). Van en el repositorio, porque la autorización de
+  Cloudflare en la PC caducó; en R2 quedan sin uso los audios viejos de las dos últimas.
+
+  **Corregir un signo sin perder la voz.** Si a una lección solo se le arregla una comilla, un signo o una mayúscula, la
+  grabación dice lo mismo y no hace falta repetirla:
+  1. antes de tocarla, `npx tsx scripts/academia/narracion.ts guion <carpeta> <lección>`;
+  2. se corrige la lección;
+  3. `npx tsx scripts/academia/narracion.ts mismas-palabras <carpeta> <lección>` compara lo que decía la voz con lo que
+     diría hoy. Si son las mismas palabras, la grabación sigue valiendo; si no, lo dice y hay que grabarla.
+
   Cuando cambia lo que dice la voz, `narrar.py` graba otra vez solo las lecciones cuyo guion cambió (guarda la huella
   del guion en `<lección>.marcas.json`). Para ver antes qué lecciones cambian, generar los guiones en otra carpeta y
   compararlos con los grabados.

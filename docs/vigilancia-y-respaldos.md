@@ -152,5 +152,5 @@ gente»), el principio cortado de cinco versículos (Jueces 5:7-11), signos que 
   concuerdan con la de al lado, las que cambian solo en la tilde, los versículos más cortos o más largos de lo debido y
   los signos pegados, sueltos o sin pareja. Cada hallazgo se leyó antes de corregirlo.
 - **No se tocan** las mayúsculas sin tilde («Angel»), los nombres propios ni la puntuación antigua: no son erratas.
-- De las lecciones, 7 mostraban un versículo con errata; en 4 la voz también la decía, y se grabaron otra vez.
+- De las lecciones, 7 mostraban un versículo con errata; en 3 la voz también la decía, y se grabaron otra vez.
 - La prueba es `server/biblia-erratas.test.ts`.
