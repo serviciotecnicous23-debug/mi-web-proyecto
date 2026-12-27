@@ -13,8 +13,8 @@ import * as THREE from "three";
 import { compartido } from "./dibujantes";
 
 /** Nunca se pisa un archivo publicado: si cambia una pintura, va en una carpeta nueva (docs/arte-de-los-juegos.md). */
-const ARCHIVO = "/arte-juegos/v1/jerusalen/materiales.webp";
-const ARCHIVO_CHICO = "/arte-juegos/v1/jerusalen/materiales-256.webp";
+const ARCHIVO = "/arte-juegos/v1/jerusalen/materiales-2.webp";
+const ARCHIVO_CHICO = "/arte-juegos/v1/jerusalen/materiales-2-256.webp";
 
 type Material = {
   /** Cuántos metros cubre la imagen (a lo ancho y a lo alto). */
