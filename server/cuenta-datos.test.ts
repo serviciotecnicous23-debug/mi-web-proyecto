@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { baseDeUsuario, cambiosDelPerfil, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
+import { baseDeUsuario, cambiosDelPerfil, enOrdenParaEntrar, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 
 const antes = { username: "maria", displayName: "María Pérez", email: "maria@ejemplo.test", country: "Mexico", churchId: 3, memberType: null, avatarUrl: "/fotos/1.webp", bio: null };
 
@@ -69,6 +69,22 @@ test("el usuario propuesto siempre sirve: sin correo, sin espacios y libre", asy
 });
 
 const rutas = readFileSync(new URL("./routes.ts", import.meta.url), "utf8");
+
+test("dos correos son el mismo sin mirar mayúsculas ni espacios", () => {
+  assert.ok(mismoCorreo("Maria@Ejemplo.test ", "maria@ejemplo.test"));
+  assert.ok(!mismoCorreo("maria@ejemplo.test", "mario@ejemplo.test"));
+  assert.ok(!mismoCorreo(null, "maria@ejemplo.test"));
+});
+
+test("para entrar se prueba primero la cuenta del usuario escrito y después las otras de su correo; las desactivadas, al final", () => {
+  const c = (id: number, isActive = true) => ({ id, isActive });
+  const orden = (usuario: ReturnType<typeof c> | undefined, correo: ReturnType<typeof c>[]) => enOrdenParaEntrar(usuario, correo).map((x) => x.id);
+  assert.deepEqual(orden(c(7), [c(3), c(7), c(9)]), [7, 3, 9]);
+  assert.deepEqual(orden(c(3, false), [c(3, false), c(7)]), [7, 3]);
+  assert.deepEqual(orden(undefined, [c(3), c(9)]), [3, 9]);
+  assert.deepEqual(orden(c(5), []), [5]);
+  assert.deepEqual(orden(undefined, []), []);
+});
 
 test("el perfil y el registro usan estas reglas", () => {
   assert.match(rutas, /cambiosDelPerfil\(antes as Record<string, unknown>, pedidos, isAdmin\(req\)\)/);

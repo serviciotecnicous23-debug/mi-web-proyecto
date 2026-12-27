@@ -159,10 +159,16 @@ Confirmar → Tu materia.
   esencial de la web en una sola lista, la agenda, la radio y quiénes somos. Con la academia cerrada, la tarjeta invita a
   crear la cuenta. Las áreas del ministerio están en `/bienvenida`.
 - **Registro** (`pages/auth.tsx`): nombre, correo, teléfono, país (propuesto por la zona horaria, `lib/pais-probable.ts`),
-  usuario (propuesto con el nombre, `lib/usuario-sugerido.ts`) y contraseña. Si el usuario propuesto está ocupado, se usa
-  el libre que da el servidor; si lo escribió la persona, se le ofrece. El tipo de cuenta es una línea al final: por
-  defecto, «Miembro».
-- **Entrar** sirve con el usuario o con el correo.
+  usuario (propuesto con el nombre, `lib/usuario-sugerido.ts`) y contraseña. Si el usuario propuesto ya existe, casi
+  siempre es la misma persona, que no recordaba su cuenta: la página pregunta «¿Ya tenías una cuenta?» y la lleva a entrar
+  con ella, o crea la nueva con el usuario libre que da el servidor (26-dic: una hermana terminó con tres cuentas). Solo
+  pregunta si ese usuario ya existe: con el mismo correo y el nombre escrito de otra forma, todavía se crea otra. Si el
+  usuario lo escribió la persona, se le ofrece uno libre y «Es mío: entrar». Si va a entrar y esa cuenta no era la suya, al
+  volver encuentra lo que había escrito. Si se cortó la conexión justo al crearla, al intentarlo otra vez entra en ella. El
+  tipo de cuenta es una línea al final: por defecto, «Miembro».
+- **Entrar** sirve con el usuario o con el correo, y con cualquiera de las cuentas de ese correo: decide la contraseña.
+  Quien viene de esa pregunta trae su usuario ya puesto, y lo conserva si pide otra contraseña: con varias cuentas en un
+  correo, se cambia la de ese usuario (hasta tres enlaces por hora).
 - **Después de registrarse** (`trasRegistrarse`, `lib/login-redirect.ts`): a la inscripción, salvo que viniera de otra
   parte de la web (una clase, los juegos, la Biblia), donde sigue.
 - **Inscripción** (`pages/academia-inscripcion.tsx`): solo lo obligatorio a la vista, y el resto en «Agregar más datos»;

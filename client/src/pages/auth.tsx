@@ -8,7 +8,7 @@ import { postLoginPath, trasRegistrarse } from "@/lib/login-redirect";
 import { enLaRadio } from "@/lib/incrustado";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { paisProbable } from "@/lib/pais-probable";
-import { usuarioDesde } from "@/lib/usuario-sugerido";
+import { usuarioDesde, usuarioQueTrae } from "@/lib/usuario-sugerido";
 import { Recorrido } from "@/components/academia/recorrido";
 
 /** El enlace a entrar o a registrarse conserva a dónde volver (?redirect=). */
@@ -71,13 +71,23 @@ const loginSchema = z.object({
   remember: z.boolean(),
 });
 
+/** Lo que había escrito al registrarse, sin la contraseña: si esa cuenta no era la suya, no lo escribe otra vez. */
+type Borrador = Partial<Omit<z.input<typeof registerSchema>, "password">>;
+function borradorQueTrae(): Borrador | undefined {
+  const d: unknown = typeof window === "undefined" ? null : window.history.state?.borrador;
+  return d && typeof d === "object" ? d : undefined;
+}
+
 export function LoginPage() {
   const { login, isLoggingIn, user } = useAuth();
   const [, setLocation] = useLocation();
+  // quien viene de «¿Ya tenías una cuenta?» o de crear su contraseña trae el usuario: solo le falta la contraseña
+  const [suUsuario] = useState(usuarioQueTrae);
+  const [borrador] = useState(borradorQueTrae);
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { username: "", password: "", remember: true },
+    defaultValues: { username: suUsuario, password: "", remember: true },
   });
 
   // Redirección segura: fuera del render para no romper los hooks de React.
@@ -100,7 +110,7 @@ export function LoginPage() {
         <CardHeader className="text-center">
           <LogoIcon className="w-10 h-10 mx-auto mb-2" />
           <CardTitle className="text-2xl font-bold" data-testid="text-login-title">Iniciar sesión</CardTitle>
-          <CardDescription>Entra con tu usuario o con tu correo.</CardDescription>
+          <CardDescription>{suUsuario ? "Escribe tu contraseña. Si no la recuerdas, toca «¿Olvidaste tu contraseña?»." : "Entra con tu usuario o con tu correo."}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -133,7 +143,7 @@ export function LoginPage() {
                   <FormItem>
                     <div className="flex items-center justify-between">
                       <FormLabel>Contraseña</FormLabel>
-                      <Link href="/forgot-password" className="inline-flex min-h-9 items-center text-sm text-primary hover:underline">
+                      <Link href="/forgot-password" state={{ usuario: form.watch("username") }} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">
                         ¿Olvidaste tu contraseña?
                       </Link>
                     </div>
@@ -177,7 +187,7 @@ export function LoginPage() {
         </CardContent>
         <CardFooter className="flex flex-col gap-2 text-center text-sm text-muted-foreground">
           <p>¿Todavía no tienes cuenta?</p>
-          <Link href={conVuelta("/registro")} replace className="w-full" data-testid="link-to-register">
+          <Link href={conVuelta("/registro")} state={{ borrador }} replace className="w-full" data-testid="link-to-register">
             <Button variant="outline" size="lg" className="w-full h-12 text-base" tabIndex={-1}>Crear mi cuenta gratis</Button>
           </Link>
           <Link href={enLaRadio() ? "/juegos" : "/"} className="text-xs hover:text-foreground">
@@ -207,6 +217,32 @@ const TIPOS = [
 ] as const;
 
 /**
+ * El usuario sale del nombre: si ya existe, casi siempre es la misma persona, que no recordaba su cuenta. Se le pregunta
+ * antes de crear otra (26-dic: hasta entonces se creaba otra sin decir nada, y una hermana terminó con tres).
+ */
+function YaHayCuenta({ alEntrar, alSeguir }: { alEntrar: () => void; alSeguir: () => void }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    caja.current?.focus({ preventScroll: true });
+    caja.current?.scrollIntoView({ block: "center" });
+    // sale donde estaba «Crear mi cuenta»: un segundo toque seguido no contesta la pregunta sin haberla leído
+    const frenar = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
+    const soltar = () => document.removeEventListener("click", frenar, true);
+    document.addEventListener("click", frenar, true);
+    const t = setTimeout(soltar, 800);
+    return () => { clearTimeout(t); soltar(); };
+  }, []);
+  return (
+    <div ref={caja} tabIndex={-1} role="alert" className="rounded-2xl border-2 border-primary/50 bg-primary/5 p-4 text-center outline-none" data-testid="ya-hay-cuenta">
+      <h2 className="text-lg font-bold">¿Ya tenías una cuenta?</h2>
+      <p className="mt-1 mb-4 text-[15px] text-muted-foreground">Hay una con ese nombre. Si es tuya, entra con ella y sigues donde te quedaste.</p>
+      <button type="button" className="boton-dorado" onClick={alEntrar} data-testid="button-es-mia"><span>Sí, entrar con mi cuenta</span> <ArrowRight aria-hidden /></button>
+      <Button type="button" variant="outline" size="lg" className="mt-3 h-12 w-full text-base" onClick={alSeguir} data-testid="button-crear-otra">No, crear una nueva</Button>
+    </div>
+  );
+}
+
+/**
  * Crear la cuenta (24-dic, pedido de Luis: «que sea fácil el ingresar a un usuario»): los datos en el orden en que se
  * dicen, el usuario y el país ya propuestos y, al terminar, la inscripción en la academia (lib/login-redirect.ts).
  */
@@ -219,12 +255,13 @@ export function RegisterPage() {
   const aLaAcademia = conAcademia && !enLaRadio() && (destino === "/" || /^\/academia(?![\w-])/.test(destino));
   const enviado = useRef(false);
   const usuarioPropio = useRef(false);
-  const [libre, setLibre] = useState<string | null>(null);
+  const [libre, setLibre] = useState<{ usuario: string; ocupado: string | null } | null>(null);
+  const [yaHay, setYaHay] = useState<{ usuario: string; libre: string } | null>(null);
   const [cambiarTipo, setCambiarTipo] = useState(false);
 
   const form = useForm<z.input<typeof registerSchema>, unknown, z.output<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { username: "", password: "", displayName: "", role: "miembro", country: paisProbable(), phone: "", email: "" },
+    defaultValues: { username: "", password: "", displayName: "", role: "miembro", country: paisProbable(), phone: "", email: "", ...borradorQueTrae() },
   });
 
   // Redirección segura: fuera del render para no romper los hooks de React. Toma el lugar de esta página: «Volver» no
@@ -240,24 +277,28 @@ export function RegisterPage() {
     setLibre(null);
     try {
       await register(data);
-    } catch (e) {
-      let fallo = e;
-      // el usuario lo había propuesto la página y ya estaba ocupado: se prueba con el que está libre
-      if (e instanceof ErrorRegistro && e.campo === "username" && e.sugerencia && !usuarioPropio.current) {
-        form.setValue("username", e.sugerencia);
-        try {
-          await register({ ...data, username: e.sugerencia });
-          return;
-        } catch (otra) {
-          fallo = otra;
-        }
-      }
+    } catch (fallo) {
       enviado.current = false;
-      if (fallo instanceof ErrorRegistro && fallo.campo === "username") {
-        setLibre(fallo.sugerencia ?? null);
-        form.setError("username", { message: fallo.message }, { shouldFocus: true });
+      if (!(fallo instanceof ErrorRegistro) || fallo.campo !== "username") return;
+      const { ocupado, sugerencia } = fallo;
+      if (ocupado && sugerencia && !usuarioPropio.current) {
+        setYaHay({ usuario: data.username, libre: sugerencia });
+        return;
       }
+      setLibre(sugerencia ? { usuario: sugerencia, ocupado: ocupado ? data.username : null } : null);
+      form.setError("username", { message: fallo.message }, { shouldFocus: true });
     }
+  }
+
+  // va a entrar con esa cuenta; si no era la suya, al volver encuentra lo que escribió y el usuario libre
+  function entrarCon(usuario: string, libre: string) {
+    const { password: _clave, ...borrador } = form.getValues();
+    setLocation(conVuelta("/login"), { replace: true, state: { usuario, borrador: { ...borrador, username: libre } } });
+  }
+  function crearOtra(usuario: string) {
+    form.setValue("username", usuario);
+    setYaHay(null);
+    void form.handleSubmit(onSubmit)();
   }
 
   const tipo = form.watch("role") ?? "miembro";
@@ -310,6 +351,7 @@ export function RegisterPage() {
                           className="h-12" placeholder="Tu nombre completo" autoComplete="name" {...field}
                           onChange={(e) => {
                             field.onChange(e);
+                            setYaHay(null);
                             if (!usuarioPropio.current) form.setValue("username", usuarioDesde(e.target.value), { shouldValidate: form.formState.isSubmitted });
                           }}
                           data-testid="input-display-name"
@@ -387,6 +429,7 @@ export function RegisterPage() {
                             onChange={(e) => {
                               usuarioPropio.current = e.target.value.trim() !== "";
                               setLibre(null);
+                              setYaHay(null);
                               field.onChange(e);
                             }}
                             data-testid="input-username"
@@ -395,18 +438,30 @@ export function RegisterPage() {
                         {!libre && <FormDescription>Con él, o con tu correo, vas a entrar.</FormDescription>}
                         <FormMessage />
                         {libre && (
-                          <button
-                            type="button"
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:border-primary"
-                            onClick={() => {
-                              form.setValue("username", libre);
-                              form.clearErrors("username");
-                              setLibre(null);
-                            }}
-                            data-testid="button-usuario-libre"
-                          >
-                            <Check className="h-4 w-4 text-emerald-600" aria-hidden /> <span>Usar</span> <b translate="no">{libre}</b>
-                          </button>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold hover:border-primary"
+                              onClick={() => {
+                                form.setValue("username", libre.usuario);
+                                form.clearErrors("username");
+                                setLibre(null);
+                              }}
+                              data-testid="button-usuario-libre"
+                            >
+                              <Check className="h-4 w-4 text-emerald-600" aria-hidden /> <span>Usar</span> <b translate="no">{libre.usuario}</b>
+                            </button>
+                            {libre.ocupado && (
+                              <button
+                                type="button"
+                                className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+                                onClick={() => entrarCon(libre.ocupado!, libre.usuario)}
+                                data-testid="button-es-mio"
+                              >
+                                Es mío: entrar
+                              </button>
+                            )}
+                          </div>
                         )}
                       </FormItem>
                     )}
@@ -454,11 +509,15 @@ export function RegisterPage() {
                   </p>
                 )}
 
-                <button type="submit" className="boton-dorado" disabled={isRegistering} data-testid="button-register">
-                  {isRegistering ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                  <span>{aLaAcademia ? "Crear mi cuenta y seguir" : "Crear mi cuenta"}</span>
-                  {!isRegistering && <ArrowRight aria-hidden />}
-                </button>
+                {yaHay ? (
+                  <YaHayCuenta alEntrar={() => entrarCon(yaHay.usuario, yaHay.libre)} alSeguir={() => crearOtra(yaHay.libre)} />
+                ) : (
+                  <button type="submit" className="boton-dorado" disabled={isRegistering} data-testid="button-register">
+                    {isRegistering ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                    <span>{aLaAcademia ? "Crear mi cuenta y seguir" : "Crear mi cuenta"}</span>
+                    {!isRegistering && <ArrowRight aria-hidden />}
+                  </button>
+                )}
                 <p className="text-xs text-muted-foreground text-center" data-testid="text-register-terms">
                   Al crear tu cuenta aceptas los{" "}
                   <Link href="/terminos" className="text-primary hover:underline">Términos y normas de la comunidad</Link>{" "}

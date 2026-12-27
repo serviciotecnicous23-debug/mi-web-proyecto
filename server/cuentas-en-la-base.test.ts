@@ -22,7 +22,7 @@ test("si la base no guarda la cuenta, el registro lo dice y no sigue", () => {
   assert.equal(registro.match(/if \(hasDatabase\) return /g)?.length, 3);
   assert.match(registro, /res\.status\(503\)\.json\(\{ message: NO_SE_PUDO \}\)/);
   // y la respuesta de éxito va después de abrir la sesión sin error
-  assert.match(registro, /if \(err\) return noSePudo\("abrir la sesión", err\);/);
+  assert.match(registro, /if \(err\) return noSePudo\("logIn", err\);/);
   // el fallo entero lleva los datos de la persona: se anota solo su código
   assert.doesNotMatch(registro, /console\.\w+\([^\n]*(dbErr|input\.email)/);
 });
