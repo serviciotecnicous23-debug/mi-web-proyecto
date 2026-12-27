@@ -1180,6 +1180,29 @@ Hasta aquí el fuego era un puñado de bolas de luz. Ahora arde.
 - **Las fotos del mercado** muestran cada mueble con su llama (`sobreVacio`), y las piedras sueltas son guijarros gastados
   (`guijarro`, en `ciudad/piezas.ts`).
 
+## 7ad. El templo abandonado (27 de diciembre de 2026)
+
+Lo primero que ve quien empieza es el templo que Acaz dejó cerrado. Antes eran cajas y piedritas; ahora es el mismo templo que
+va a levantar, roto y viejo.
+
+- **Las ruinas** (`three/ruinas.ts`) salen de las mismas piezas que lo restaurado: el altar, el mar o el horno son los de
+  siempre, con lo que les falta. Al restaurar un lugar se reconoce lo que era.
+  - `vieja(m, que, armar)` envejece lo que se arma adentro (`piedra`, `bronce`, `madera`, `barro`): el polvo cae sobre lo que
+    quedó mirando hacia arriba, el bronce se pone verde y la madera, gris.
+  - `sillarRoto`, `maderoRoto`, `cascaron`, `vasijaRota`: piezas quebradas con su cara de adentro. `escombros`, `techoCaido`,
+    `cuartoEnRuinas` y `columnaCaida` las juntan. `mantoDeTierra` y `maleza` ponen la tierra y el monte (pasto y cardos).
+  - **Lo caído cae hacia un mismo lado**: cada montón tiene su rumbo y las tablas se abren en abanico. Dos maderos atravesados
+    parecen una cruz.
+- **Lo que cuenta la Biblia se ve**: Acaz cortó los tableros de las basas, les quitó las fuentes y bajó el mar de sobre los
+  bueyes a un suelo de piedra (2 Reyes 16:17). Por eso las diez basas se restauran con el mar.
+- **Lo que nunca estuvo en ruinas, también nuevo**: las torres de las puertas (hiladas de piedra, cornisa y almenas), las
+  antorchas, el borde de los muros, la tarima del diezmo y la fuente del gozo, con su agua y sus perlas de luz.
+- **La puerta cerrada se aclara** cuando tapa a quien se acerca por dentro (`updateFade`): el primer círculo del juego está justo
+  detrás de ella, y en el teléfono no se veía. La tierra tampoco tapa ningún círculo: donde va uno, está pisada (`sinPisar`).
+- **El montón de gozo se ve siempre**: three lo medía una sola vez, vacío, y lo escondía según hacia dónde mirara la cámara. Toda
+  malla de copias (`InstancedMesh`) que empieza en cero lleva `frustumCulled = false`.
+- El templo que se ve desde la ciudad se arma sin ruinas (`conRuinas`).
+
 ## 8. Lo que sigue (la fase final de Jerusalén en línea)
 
 Ya hecho (noviembre de 2026): el calendario real, el encargo de la fiesta, la ropa de cada tiempo, el

@@ -164,6 +164,10 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   fondo más oscuro y la talla más clara, para que se lea a la distancia de la cámara.
 - Todo mueble o pieza que se apoya en el piso lleva su sombra de contacto (como `sombraDeMueble`, en
   `casa/mundo-casa.ts`), y los pisos, la sombra junto a los muros (`tono`).
+- **Lo viejo y lo roto** sale de la pieza entera (`vieja`, en `three/ruinas.ts`): la misma forma con lo que le falta, su polvo
+  encima y su cara quebrada. Una piedra suelta lleva la capa `sillar`: la capa `campo` es la pintura de un muro entero y en una
+  piedra sola parece un mosaico. El pasto y los cardos son hojas de verdad (`briznas`), no estampas.
+- Lo que cae (tablas, vigas, palos) cae hacia un mismo lado: dos maderos atravesados parecen una cruz.
 - **Todo lugar donde se camina entra en `shared/pasos-libres.test.ts`**: ninguna pieza delante de una abertura,
   aberturas de dos celdas o más y círculos que no tapan un paso.
 

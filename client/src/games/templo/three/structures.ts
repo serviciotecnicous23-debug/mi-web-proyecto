@@ -4,12 +4,16 @@
  * y restaurado. Todo se dibuja con figuras simples pintadas por vértice y unidas en pocas mallas.
  */
 import * as THREE from "three";
-import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
+import { C, GeoBuilder, conOndas, matteMat, matteMatPropio, shinyMat, shinyMatPropio } from "./builder";
 import { compartido } from "./dibujantes";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
-import { almohadon, bloque, bolitas, brocal, cesta, columna, lena, oveja, piedraSuelta, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
+import { albardilla, almohadon, bloque, bolitas, brocal, cesta, columna, lena, oveja, piedraSuelta, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
+import {
+  ruinaDeAdentro, ruinaDeLaEnsenanza, ruinaDeLaLenera, ruinaDeLaPrensa, ruinaDeLaPuerta, ruinaDeLasBasas, ruinaDeLasCamaras, ruinaDelAltar, ruinaDelCoro, ruinaDelHorno,
+  ruinaDelIncienso, ruinaDelMar, ruinaDelPortico,
+} from "./ruinas";
 import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, tonoDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
@@ -46,11 +50,6 @@ function vary(hex: string, amt = 0.06): THREE.Color {
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
   return tonoDe(hex, c);
-}
-const dustTone = new THREE.Color("#8a7d6a");
-/** El mismo color, apagado y polvoriento (para lo abandonado). */
-function dusty(hex: string, k = 0.55): THREE.Color {
-  return new THREE.Color(hex).lerp(dustTone, k);
 }
 
 const fadeMatte = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true });
@@ -237,9 +236,9 @@ export function blockWall(b: GeoBuilder, axis: "x" | "z", from: number, to: numb
       if (axis === "x") b.box(len, c.h - 0.035, th, col, { x: mid, y: y + c.h / 2, z: at });
       else b.box(th, c.h - 0.035, len, col, { x: at, y: y + c.h / 2, z: mid });
     }
-    // junta (núcleo un poco más delgado)
-    if (axis === "x") b.box(L, c.h, th - 0.05, C.junta, { x: (from + to) / 2, y: y + c.h / 2, z: at });
-    else b.box(th - 0.05, c.h, L, C.junta, { x: at, y: y + c.h / 2, z: (from + to) / 2 });
+    // junta: el núcleo, un poco más delgado y más corto (si llega hasta la punta, tapa la cara de la última piedra)
+    if (axis === "x") b.box(L - 0.07, c.h, th - 0.05, C.junta, { x: (from + to) / 2, y: y + c.h / 2, z: at });
+    else b.box(th - 0.05, c.h, L - 0.07, C.junta, { x: at, y: y + c.h / 2, z: (from + to) / 2 });
     y += c.h;
   });
   return y;
@@ -252,33 +251,9 @@ function courtWall(b: GeoBuilder, axis: "x" | "z", from: number, to: number, at:
   courses.push({ h: 0.3, color: C.cedro, len: 3.2, inset: 0.06 });
   const top = blockWall(b, axis, from, to, at, thick, courses);
   // remate
-  if (axis === "x") b.box(to - from, 0.1, thick + 0.08, C.piedraClara, { x: (from + to) / 2, y: top + 0.05, z: at });
-  else b.box(thick + 0.08, 0.1, to - from, C.piedraClara, { x: at, y: top + 0.05, z: (from + to) / 2 });
+  if (axis === "x") albardilla(b, from, at, to, at, top, thick + 0.08, 0.11, C.piedraClara, { largo: 1.15 });
+  else albardilla(b, at, from, at, to, top, thick + 0.08, 0.11, C.piedraClara, { largo: 1.15 });
   return top + 0.1;
-}
-
-/** Escombros: piedras, tablas y polvo. */
-function rubble(b: GeoBuilder, cx: number, cz: number, w: number, d: number, count: number, colors: string[] = [C.piedraOsc, C.piedra, C.tierra]) {
-  for (let i = 0; i < count; i++) {
-    const s = rr(0.18, 0.55);
-    b.box(s * rr(0.8, 1.6), s * rr(0.4, 0.8), s * rr(0.8, 1.4), dusty(pick(colors), rr(0.2, 0.5)), {
-      x: cx + rr(-w / 2, w / 2), y: s * 0.25, z: cz + rr(-d / 2, d / 2), rx: rr(-0.4, 0.4), ry: rr(0, Math.PI), rz: rr(-0.4, 0.4),
-    });
-  }
-  // tablas rotas y polvo
-  for (let i = 0; i < Math.ceil(count / 4); i++)
-    b.box(rr(0.8, 1.6), 0.06, 0.18, dusty(C.cedro, 0.4), { x: cx + rr(-w / 2, w / 2), y: 0.05, z: cz + rr(-d / 2, d / 2), ry: rr(0, Math.PI), rz: rr(-0.15, 0.15) });
-  b.cyl(Math.max(w, d) * 0.55, Math.max(w, d) * 0.62, 0.03, dusty(C.arena, 0.4), { x: cx, y: 0.015, z: cz }, 14);
-  // maleza
-  for (let i = 0; i < Math.ceil(count / 3); i++) b.cone(rr(0.08, 0.16), rr(0.18, 0.34), pick([C.hoja, C.verdeOliva]), { x: cx + rr(-w / 2, w / 2), y: 0.1, z: cz + rr(-d / 2, d / 2) }, 5);
-}
-
-/** Leño (cilindro con las puntas claras). */
-function log(b: GeoBuilder, x: number, y: number, z: number, len: number, r: number, ry = 0) {
-  b.cyl(r, r, len, vary(C.cedro, 0.12), { x, y, z, rz: Math.PI / 2, ry }, 7);
-  const cx = Math.cos(ry), sz = -Math.sin(ry);
-  b.cyl(r * 0.92, r * 0.92, 0.012, "#d2a679", { x: x + (cx * len) / 2, y, z: z + (sz * len) / 2, rz: Math.PI / 2, ry }, 7);
-  b.cyl(r * 0.92, r * 0.92, 0.012, "#d2a679", { x: x - (cx * len) / 2, y, z: z - (sz * len) / 2, rz: Math.PI / 2, ry }, 7);
 }
 
 export function jar(b: GeoBuilder, x: number, y: number, z: number, s = 1, color: string = "#b27350") {
@@ -312,6 +287,8 @@ export type WorldVisual = {
   techoMeshes: THREE.Mesh[];
   stations: Record<StationId, StationVisual>;
   gateDoors: THREE.Object3D[];
+  /** El material de esas hojas: cerradas, se aclaran cuando tapan a quien juega. */
+  gateMateriales: THREE.Material[];
   holyDoors: THREE.Object3D[];
   /** Lo que queda delante de la cámara cuando el jugador está adentro: las dos columnas y las hojas de la puerta. */
   alFrente: THREE.Object3D[];
@@ -510,6 +487,99 @@ function tonoAtrios(x: number, z: number): number {
   return k * (1 + 0.055 * Math.max(camino, altar * 0.8));
 }
 
+/** El cuerpo de una torre de `w` × `d`: hileras de sillares trabadas en las esquinas (en una hilada mandan unas caras y en la que sigue, las otras). */
+function torreDeSillares(m: GeoBuilder, x: number, z: number, w: number, d: number, alto: number, hiladas: number) {
+  const h = alto / hiladas, g = Math.min(0.4, w * 0.3, d * 0.3);
+  poner(m, { x, z }, (b) => {
+    b.box(w - 0.05, alto - 0.02, d - 0.05, C.junta, { y: alto / 2 });
+    for (let k = 0; k < hiladas; k++)
+      for (const lado of [0, 1]) {
+        const cara = lado ? d : w, hondo = lado ? w : d, largo = k % 2 === lado ? cara : cara - g * 2, n = Math.max(1, Math.round(largo / 0.82));
+        for (const q of [-1, 1])
+          for (let i = 0; i < n; i++) {
+            const u = -largo / 2 + ((i + 0.5) * largo) / n, v = q * (hondo / 2 - g / 2), c = piedraSuelta(k ? C.piedra : C.piedraOsc, suerteDe(i + q, k, x), suerteDe(k, z, i + lado));
+            b.con("sillar").box(lado ? g : largo / n - 0.018, h - 0.018, lado ? largo / n - 0.018 : g, c, { x: lado ? v : u, y: h * (k + 0.5), z: lado ? u : v });
+          }
+      }
+    b.con(null);
+  }, { cantos: 0.024 });
+}
+
+/** El remate de una torre de la puerta (`w` × `d`, desde la altura `y`): las cabezas de las vigas, la cornisa, el piso de arriba, el pretil y (con `almenas`) sus almenas. */
+function remateDeTorre(m: GeoBuilder, s: GeoBuilder, x: number, z: number, w: number, d: number, y: number, almenas = true) {
+  // lo que va debajo de la cornisa y el piso de arriba, sin biseles: casi no se ven
+  poner(m, { x, y, z }, (b) => {
+    b.con("cedro").box(w + 0.1, 0.12, d + 0.1, C.cedroOsc, { y: 0.06 });
+    // las cabezas de las vigas, por los cuatro lados
+    const nw = Math.round(w / 0.31), nd = Math.round(d / 0.31);
+    for (const q of [-1, 1]) {
+      for (let k = 0; k < nw; k++) b.con("viga").box(0.12, 0.12, 0.2, C.cedro, { x: -w / 2 + ((k + 0.5) * w) / nw, y: 0.17, z: q * (d / 2 + 0.05) });
+      for (let k = 0; k < nd; k++) b.con("viga").box(0.2, 0.12, 0.12, C.cedro, { x: q * (w / 2 + 0.05), y: 0.17, z: -d / 2 + ((k + 0.5) * d) / nd });
+    }
+    b.con("sillar").box(w + 0.02, 0.12, d + 0.02, C.piedraOsc, { y: 0.17 });
+    // el piso de arriba, un poco hundido: losas, no una sola plancha
+    const lw = Math.max(2, Math.round(w / 0.55)), ld = Math.max(2, Math.round(d / 0.55));
+    for (let i = 0; i < lw; i++)
+      for (let k = 0; k < ld; k++) b.con("sillar").box((w - 0.2) / lw - 0.012, 0.06, (d - 0.2) / ld - 0.012, piedraSuelta(C.piedraOsc, suerteDe(i, k, x), suerteDe(k, z, i)), { x: -w / 2 + 0.1 + ((i + 0.5) * (w - 0.2)) / lw, y: 0.27, z: -d / 2 + 0.1 + ((k + 0.5) * (d - 0.2)) / ld });
+  }, { cantos: 0 });
+  // el pretil y sus almenas escalonadas, como las de los muros de aquel tiempo
+  poner(m, { x, y, z }, (b) => {
+    const almena = (px: number, pz: number, ry: number, k: number) => {
+      const c = piedraSuelta(C.piedra, suerteDe(k, x, z), suerteDe(z, k, 1), 0.6);
+      for (const [l, y0, a] of [[0.52, 0.5, 0.15], [0.34, 0.65, 0.12], [0.17, 0.77, 0.1]]) b.con("sillar").box(l, a, 0.19, c, { x: px, y: y0 + a / 2, z: pz, ry });
+    };
+    for (const lado of [0, 1]) {
+      // en las caras de ±z el pretil va de esquina a esquina; en las de ±x, entre los otros dos
+      const cara = lado ? d - 0.38 : w, hondo = (lado ? w : d) / 2 - 0.085, n = Math.max(1, Math.floor((cara + 0.12) / 0.7)), paso = n > 1 ? (cara - 0.52) / (n - 1) : 0;
+      for (const q of [-1, 1]) {
+        for (let k = 0; k < n; k++) {
+          b.con("sillar").box(lado ? 0.19 : cara / n - 0.01, 0.15, lado ? cara / n - 0.01 : 0.19, piedraSuelta(C.piedra, suerteDe(k, q, x), suerteDe(q, z, k)), { x: lado ? q * hondo : -cara / 2 + ((k + 0.5) * cara) / n, y: 0.425, z: lado ? -cara / 2 + ((k + 0.5) * cara) / n : q * hondo });
+          const u = (k - (n - 1) / 2) * paso;
+          if (almenas) almena(lado ? q * hondo : u, lado ? u : q * hondo, lado ? Math.PI / 2 : 0, k * 4 + q + lado * 9);
+        }
+      }
+    }
+    b.con(null);
+  }, { cantos: 0.014 });
+  // la cornisa de piedra, donde se paran las almenas, y su filo de oro
+  for (const q of [-1, 1]) {
+    albardilla(m, x - w / 2 - 0.12, z + q * (d / 2), x + w / 2 + 0.12, z + q * (d / 2), y + 0.23, 0.32, 0.13, C.piedraClara, { largo: 0.62 });
+    albardilla(m, x + q * (w / 2), z - d / 2 + 0.16, x + q * (w / 2), z + d / 2 - 0.16, y + 0.23, 0.32, 0.13, C.piedraClara, { largo: 0.62 });
+    s.box(w + 0.26, 0.035, 0.03, C.oro, { x, y: y + 0.245, z: z + q * (d / 2 + 0.16) });
+    s.box(0.03, 0.035, d + 0.3, C.oro, { x: x + q * (w / 2 + 0.16), y: y + 0.245, z });
+  }
+}
+
+/** Una columna de los pórticos del gran atrio, con su basa y su capitel (liviana: son muchas). */
+function columnaDeAtrio(m: GeoBuilder, x: number, z: number) {
+  poner(m, { x, z }, (b) => {
+    b.con("sillar").box(0.62, 0.17, 0.62, C.piedraOsc, { y: 0.085 });
+    b.lathe([[0.29, 0.17], [0.325, 0.22], [0.25, 0.29], [0.262, 0.34], [0.235, 0.39], [0.228, 1.7], [0.192, 3.2], [0.225, 3.24], [0.2, 3.3], [0.31, 3.53]], C.piedraClara, {}, 14);
+    b.box(0.64, 0.2, 0.64, C.piedraClara, { y: 3.63 });
+  }, { cantos: 0.03, clave: "columna:atrio", tinte: 0.95 + suerteDe(x, 1, z) * 0.09 });
+}
+
+/** La fuente del gozo, junto a la puerta, donde se junta la luz que deja el pueblo: la grada, el pie torneado y el tazón de oro abierto como un lirio. */
+function fuenteDelGozo(root: THREE.Group, m: GeoBuilder, s: GeoBuilder, x: number, z: number) {
+  brocal(m, { x, z }, 0.4, 0.1, 11, 1, C.piedraOsc, { grueso: 0.2 });
+  m.con("sillar").cyl(0.41, 0.41, 0.085, C.piedra, { x, y: 0.0425, z }, 22);
+  m.lathe([[0.33, 0.085], [0.345, 0.12], [0.33, 0.155], [0.25, 0.18], [0.27, 0.205], [0.2, 0.26], [0.155, 0.36], [0.148, 0.46], [0.19, 0.52], [0.17, 0.55], [0.23, 0.6], [0.24, 0.63], [0, 0.63]], C.piedraClara, { x, z }, 26);
+  m.con(null);
+  poner(s, { x, z }, (b) => {
+    b.con("metal").lathe([[0.2, 0.62], [0.3, 0.645], [0.41, 0.71], [0.49, 0.81], [0.525, 0.9], [0.555, 0.955], [0.605, 0.99], [0.61, 1.008], [0.585, 1.02], [0.53, 0.995], [0.5, 0.94], [0.45, 0.84], [0.34, 0.76], [0.18, 0.725], [0, 0.72]], C.oro, {}, 44);
+    // los pétalos por fuera, el cordón del cuello y las cuentas del labio
+    for (let k = 0; k < 14; k++) b.add(petaloDeLirio(0.4, 0.21, 0.13), k % 2 ? C.oroOsc : "#e6bf66", new THREE.Matrix4().makeRotationY((k * Math.PI) / 7).multiply(new THREE.Matrix4().makeTranslation(0.29, 0.62, 0)).multiply(new THREE.Matrix4().makeRotationZ(-0.62)));
+    b.torus(0.215, 0.022, C.oroOsc, { y: 0.63, rx: Math.PI / 2 }, 7, 28);
+    bolitas(b, Array.from({ length: 34 }, (_, k) => [Math.cos((k * Math.PI) / 17) * 0.597, 1.02, Math.sin((k * Math.PI) / 17) * 0.597] as const), 0.021, "#e6bf66");
+  }, { cantos: 0, clave: "fuente:gozo" });
+  const agua = new THREE.Mesh(
+    new THREE.CircleGeometry(0.505, 36).rotateX(-Math.PI / 2),
+    conOndas(new THREE.MeshPhongMaterial({ color: "#7fb7b4", shininess: 120, specular: new THREE.Color("#fff3d0"), transparent: true, opacity: 0.72 })),
+  );
+  agua.position.set(x, 0.945, z);
+  root.add(agua);
+}
+
 function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   const m = new GeoBuilder();
   const s = new GeoBuilder({ capa: "metal" });
@@ -541,41 +611,43 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   for (const sg of [-1, 1]) {
     const zc = sg * (GATE.halfWidth + GATE.towerHalf) / 2;
     const zl = GATE.towerHalf - GATE.halfWidth;
-    blockWall(m, "z", zc - zl / 2, zc + zl / 2, (GATE.towerMinX + GATE.towerMaxX) / 2, GATE.towerMaxX - GATE.towerMinX,
-      Array.from({ length: 5 }, (_, i) => ({ h: (towerH - 0.4) / 5, color: i === 0 ? C.piedraOsc : C.piedra, len: 1.2 })));
-    m.box(GATE.towerMaxX - GATE.towerMinX + 0.2, 0.35, zl + 0.2, C.cedro, { x: (GATE.towerMinX + GATE.towerMaxX) / 2, y: towerH - 0.2, z: zc });
-    for (const dx of [-0.75, 0.75]) for (const dz of [-0.45, 0.45]) m.box(0.26, 0.24, 0.26, C.piedraClara, { x: (GATE.towerMinX + GATE.towerMaxX) / 2 + dx, y: towerH + 0.12, z: zc + dz });
-    // remate de piedra con un filo de oro
-    m.box(GATE.towerMaxX - GATE.towerMinX + 0.16, 0.08, zl + 0.16, C.piedraClara, { x: (GATE.towerMinX + GATE.towerMaxX) / 2, y: towerH + 0.04, z: zc });
-    s.box(GATE.towerMaxX - GATE.towerMinX + 0.2, 0.04, 0.05, C.oro, { x: (GATE.towerMinX + GATE.towerMaxX) / 2, y: towerH - 0.06, z: zc + (zl / 2 + 0.09) });
-    s.box(GATE.towerMaxX - GATE.towerMinX + 0.2, 0.04, 0.05, C.oro, { x: (GATE.towerMinX + GATE.towerMaxX) / 2, y: towerH - 0.06, z: zc - (zl / 2 + 0.09) });
+    torreDeSillares(m, (GATE.towerMinX + GATE.towerMaxX) / 2, zc, GATE.towerMaxX - GATE.towerMinX, zl, towerH - 0.4, 5);
+    remateDeTorre(m, s, (GATE.towerMinX + GATE.towerMaxX) / 2, zc, GATE.towerMaxX - GATE.towerMinX, zl, towerH - 0.4);
   }
   // puerta del gran atrio (al oriente)
   for (const sg of [-1, 1]) {
     const zc = sg * (OUTER_GATE.halfWidth + 0.55);
-    blockWall(m, "z", zc - 0.55, zc + 0.55, OUTER.maxX + 0.4, 1.2, Array.from({ length: 4 }, () => ({ h: 0.9, color: C.piedra, len: 1.1 })));
-    m.box(1.4, 0.3, 1.4, C.cedro, { x: OUTER.maxX + 0.4, y: 3.75, z: zc });
+    torreDeSillares(m, OUTER.maxX + 0.4, zc, 1.2, 1.1, 3.6, 6);
+    remateDeTorre(m, s, OUTER.maxX + 0.4, zc, 1.2, 1.1, 3.6, false);
   }
 
   // pórticos (columnas) en el gran atrio, al norte y al sur
   for (const sg of [-1, 1]) {
     const zc = sg * (OUTER.maxZ - 0.95);
     for (let x = OUTER.minX + 1.4; x < OUTER.maxX - 0.6; x += 2.4) {
-      m.cyl(0.2, 0.24, 3.6, vary(C.piedraClara, 0.04), { x, y: 1.8, z: zc }, 10);
-      m.box(0.6, 0.18, 0.6, C.piedraOsc, { x, y: 0.09, z: zc });
-      m.box(0.56, 0.16, 0.56, C.piedraClara, { x, y: 3.66, z: zc });
+      columnaDeAtrio(m, x, zc);
     }
-    m.box(OUTER.maxX - OUTER.minX - 0.4, 0.26, 2.1, C.cedro, { x: (OUTER.minX + OUTER.maxX) / 2, y: 3.86, z: sg * (OUTER.maxZ - 0.75) });
-    m.box(OUTER.maxX - OUTER.minX - 0.4, 0.08, 2.3, C.piedraClara, { x: (OUTER.minX + OUTER.maxX) / 2, y: 4.02, z: sg * (OUTER.maxZ - 0.75) });
+    // el techo: las vigas de cedro, el terrado y su orilla de piedra
+    const largo = OUTER.maxX - OUTER.minX - 0.4, xm = (OUTER.minX + OUTER.maxX) / 2, zt = sg * (OUTER.maxZ - 0.75), frente = zt - sg * 1.12;
+    m.box(largo, 0.26, 2.1, C.cedro, { x: xm, y: 3.86, z: zt });
+    poner(m, {}, (b) => {
+      for (let k = 0; k < 40; k++) b.con("viga").box(0.13, 0.13, 0.3, C.cedroOsc, { x: xm - largo / 2 + ((k + 0.5) * largo) / 40, y: 3.89, z: zt - sg * 1.1 });
+    }, { cantos: 0 });
+    m.con("terrado").box(largo, 0.08, 2.26, "#cdbd9b", { x: xm, y: 4.02, z: zt });
+    m.con(null);
+    albardilla(m, xm - largo / 2, frente, xm + largo / 2, frente, 4.04, 0.24, 0.13, C.piedraClara, { largo: 0.95 });
   }
 
-  // fuente del gozo junto a la puerta (allí se junta la luz que deja el pueblo)
-  m.cyl(0.32, 0.42, 0.7, C.piedraClara, { x: POS.gozoBasin[0], y: 0.35, z: POS.gozoBasin[1] }, 12);
-  m.cyl(0.5, 0.5, 0.08, C.piedraOsc, { x: POS.gozoBasin[0], y: 0.04, z: POS.gozoBasin[1] }, 12);
-  s.lathe([[0, 0], [0.3, 0.02], [0.52, 0.16], [0.6, 0.3], [0.56, 0.32], [0.45, 0.2], [0, 0.12]], C.oro, { x: POS.gozoBasin[0], y: 0.7, z: POS.gozoBasin[1] }, 18);
-  // tarima de los diezmos
-  m.box(1.5, 0.12, 1.2, C.cedroOsc, { x: POS.diezmoPile[0], y: 0.06, z: POS.diezmoPile[1] });
-  for (let k = 0; k < 3; k++) m.box(1.5, 0.04, 0.16, C.cedro, { x: POS.diezmoPile[0], y: 0.14, z: POS.diezmoPile[1] - 0.45 + k * 0.45 });
+  fuenteDelGozo(root, m, s, POS.gozoBasin[0], POS.gozoBasin[1]);
+  // la tarima de los diezmos: las tablas de cedro clavadas sobre dos travesaños
+  poner(m, { x: POS.diezmoPile[0], z: POS.diezmoPile[1] }, (b) => {
+    for (const q of [-1, 0, 1]) b.con("viga").box(0.12, 0.1, 1.16, "#6c4a2e", { x: q * 0.58, y: 0.05 });
+    for (let k = 0; k < 6; k++) {
+      const z = -0.5 + k * 0.2;
+      b.con("cedro").box(1.5 - ((k * 3) % 4) * 0.02, 0.06, 0.182, new THREE.Color(k % 3 === 1 ? "#8f6238" : CEDRO).multiplyScalar(0.92 + ((k * 7) % 5) * 0.045), { x: ((k * 5) % 3) * 0.012 - 0.012, y: 0.13, z });
+      for (const q of [-0.62, -0.54, 0.54, 0.62]) b.con("metal").cyl(0.013, 0.013, 0.01, C.bronceOsc, { x: q, y: 0.163, z: z + (q < 0 ? 0.03 : -0.03) }, 6);
+    }
+  }, { cantos: 0.012 });
 
   // el lugar de la ceniza, al oriente del altar (Levítico 1:16): el ruedo de piedras, el montón y los tizones apagados
   brocal(m, { x: POS.ashes[0], z: POS.ashes[1] }, 0.5, 0.13, 12, 1, "#c4b28e", { grueso: 0.16, capa: "campo", desparejo: 0.55 });
@@ -586,27 +658,6 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
     b.con(null);
   }, { cantos: 0 });
 
-  // los diez lavatorios sobre basas con ruedas (1 Reyes 7:27-39)
-  for (const [x, z] of LAVERS) {
-    poner(s, { x, z }, (b) => {
-      // la basa: sus molduras, un tablero en cada cara y las ruedas de bronce (1 Reyes 7:27-36)
-      b.con("metal").box(0.56, 0.46, 0.56, C.bronceOsc, { y: 0.47 });
-      for (const y of [0.22, 0.72]) b.box(0.68, 0.07, 0.68, C.bronce, { y });
-      for (let q = 0; q < 4; q++) {
-        const S = Math.sin((q * Math.PI) / 2), K = Math.cos((q * Math.PI) / 2), ry = (q * Math.PI) / 2;
-        b.box(0.06, 0.46, 0.06, C.bronce, { x: (S + K) * 0.29, y: 0.47, z: (K - S) * 0.29 });
-        b.box(0.38, 0.3, 0.02, C.bronce, { x: S * 0.285, y: 0.47, z: K * 0.285, ry });
-        // en los tableros, querubines y palmeras (1 Reyes 7:29, 36)
-        if (q % 2) querubin(b, { x: S * 0.295, y: 0.46, z: K * 0.295, ry, sx: 0.36, sy: 0.38, sz: 0.6 }, C.oroOsc, C.bronce);
-        else palmeraTallada(b, { x: S * 0.295, y: 0.465, z: K * 0.295, ry, sx: 0.25, sy: 0.2, sz: 0.5 }, C.oroOsc, C.bronce);
-      }
-      for (const dx of [-0.24, 0.24]) for (const dz of [-0.34, 0.34]) rueda(b, dx, 0.145, dz, 0.145);
-      for (const dx of [-0.24, 0.24]) b.cyl(0.022, 0.022, 0.72, C.bronceOsc, { x: dx, y: 0.145, rx: Math.PI / 2 }, 7);
-      // la fuente redonda, sobre su cuello
-      b.lathe([[0.2, 0.75], [0.17, 0.79], [0.24, 0.83], [0.34, 0.92], [0.375, 1.0], [0.385, 1.02], [0.35, 1.02], [0.3, 0.94], [0, 0.9]], C.bronce, {}, 26);
-    }, { cantos: 0.012, clave: "basa" });
-  }
-
   // antorchas (braseros) alrededor de los atrios
   const torches: THREE.Vector3[] = [];
   const torchSpots: [number, number][] = [
@@ -614,9 +665,15 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
     [19.5, -9.6], [19.5, 9.6], [31.6, -9.6], [31.6, 9.6],
   ];
   for (const [x, z] of torchSpots) {
-    m.box(0.36, 0.1, 0.36, C.piedraOsc, { x, y: 0.05, z });
-    s.cyl(0.035, 0.05, 2.2, C.bronceOsc, { x, y: 1.15, z }, 6);
-    s.lathe([[0, 0], [0.08, 0], [0.2, 0.12], [0.24, 0.2], [0.2, 0.2], [0, 0.1]], C.bronce, { x, y: 2.22, z }, 10);
+    bloque(m, 0.44, 0.1, 0.44, C.piedraOsc, { x, y: 0.05, z }, 0.025);
+    poner(s, { x, z }, (b) => {
+      // la vara con sus nudos, el plato y las hojas que lo sostienen
+      b.con("metal").lathe([[0.15, 0.1], [0.155, 0.125], [0.1, 0.15], [0.05, 0.22], [0.036, 0.34], [0.033, 1.08], [0.058, 1.13], [0.033, 1.18], [0.033, 1.94], [0.056, 1.99], [0.036, 2.05], [0.06, 2.2], [0.09, 2.23]], C.bronceOsc, {}, 9);
+      b.lathe([[0.05, 2.21], [0.1, 2.225], [0.19, 2.29], [0.235, 2.38], [0.262, 2.42], [0.25, 2.435], [0.215, 2.4], [0.15, 2.33], [0, 2.31]], C.bronce, {}, 16);
+      for (let k = 0; k < 8; k++) b.add(petaloDeLirio(0.2, 0.13, 0.14), k % 2 ? C.bronceOsc : C.bronce, new THREE.Matrix4().makeRotationY((k * Math.PI) / 4).setPosition(0, 2.19, 0).multiply(new THREE.Matrix4().makeTranslation(0.085, 0, 0)));
+    }, { cantos: 0, clave: "antorcha:atrio" });
+    m.con("tierra").lathe([[0.2, 2.375], [0.12, 2.4], [0, 2.41]], "#2f2620", { x, z }, 12);
+    m.con(null);
     torches.push(new THREE.Vector3(x, 2.37, z));
   }
   out.torches = torches;
@@ -632,7 +689,8 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   addMeshes(root, m, s, { cast: true });
 
   // hojas de la puerta del atrio (de cedro con clavos de bronce): cerradas hasta que se abren
-  const doors: THREE.Object3D[] = [];
+  const doors: THREE.Object3D[] = [], hoja = matteMatPropio(), clavos = shinyMatPropio();
+  hoja.transparent = clavos.transparent = true;
   for (const sg of [-1, 1]) {
     const piv = new THREE.Group();
     piv.position.set(GATE.towerMinX + 0.12, 0, sg * GATE.halfWidth);
@@ -641,11 +699,14 @@ function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
     dm.box(0.12, 2.5, GATE.halfWidth - 0.04, C.cedro, { x: 0, y: 1.25, z: lz });
     for (let k = 0; k < 4; k++) dm.box(0.15, 0.1, GATE.halfWidth - 0.1, C.cedroOsc, { x: 0, y: 0.4 + k * 0.6, z: lz });
     for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) ds.sphere(0.035, C.bronce, { x: 0.08, y: 0.4 + r * 0.6, z: lz + (q - 1) * 0.6 }, 5, 4);
-    addMeshes(piv, dm, ds);
+    const [madera, bronce] = addMeshes(piv, dm, ds);
+    madera.material = hoja;
+    bronce.material = clavos;
     root.add(piv);
     doors.push(piv);
   }
   out.gateDoors = doors;
+  out.gateMateriales = [hoja, clavos];
 }
 
 // ---------------------------------------------------------------- la casa de Jehová
@@ -721,12 +782,15 @@ function palmeraTallada(m: GeoBuilder, t: { x: number; y: number; z: number; ry?
   }, { cantos: 0, clave: `palmera:${color}:${sombra}` });
 }
 
-/** Una flor abierta en relieve: ocho pétalos, ocho sépalos detrás y el botón. `r` es el largo del pétalo. */
+/**
+ * Una flor abierta en relieve: los pétalos, los sépalos detrás y el botón. `r` es el largo del pétalo. La chica lleva seis: con
+ * cuatro pétalos claros y cuatro oscuros, de lejos solo se ven los claros y parecen otra cosa.
+ */
 function florTallada(m: GeoBuilder, t: { x: number; y: number; z: number; ry?: number }, r: number, color: string, sombra: string) {
   poner(m, { ...t, sx: r / 0.2, sy: r / 0.2 }, (b) => {
     b.con("metal");
-    const n = r > 0.15 ? 16 : 8;
-    for (let k = 0; k < n; k++) b.add(hojaTallada(k % 2 ? 0.2 : 0.17, n > 8 ? 0.07 : 0.11), k % 2 ? sombra : color, { z: k % 2 ? 0 : 0.008, rz: (-k * Math.PI * 2) / n });
+    const n = r > 0.15 ? 16 : 12;
+    for (let k = 0; k < n; k++) b.add(hojaTallada(k % 2 ? 0.2 : 0.17, n > 12 ? 0.07 : 0.095), k % 2 ? sombra : color, { z: k % 2 ? 0 : 0.008, rz: (-k * Math.PI * 2) / n });
     bolitas(b, [[0, 0, 0.012]], 0.034, color, 0.8);
   }, { cantos: 0, clave: `flor:${r > 0.15}:${color}:${sombra}` });
 }
@@ -1073,6 +1137,16 @@ function station(): StationVisual {
   return { built: new THREE.Group(), ruin: new THREE.Group(), anchors: {}, parts: {} };
 }
 
+/** Si se arman las ruinas: el templo que se ve desde la ciudad ya está restaurado y no las lleva. */
+let conRuinas = true;
+/** Lo que se ve de un lugar mientras no se restaura (three/ruinas.ts). */
+function abandonado(st: StationVisual, armar: (r: GeoBuilder) => void) {
+  if (!conRuinas) return;
+  const r = new GeoBuilder({ cantos: 0.014 });
+  armar(r);
+  addMeshes(st.ruin, r);
+}
+
 // ---------------------------------------------------------------- piezas del servicio
 const CEDRO = "#a06f42", CEDRO_OSC = "#704829", BARRO = "#b27350";
 
@@ -1119,17 +1193,14 @@ function toldo(m: GeoBuilder, x: number, y: number, z: number, w: number, d: num
 }
 
 /** Una rueda maciza de bronce con su aro y su cubo. */
-function rueda(s: GeoBuilder, x: number, y: number, z: number, r: number) {
-  s.cyl(r * 0.86, r * 0.86, 0.03, C.bronceOsc, { x, y, z, rx: Math.PI / 2 }, 18);
-  s.torus(r * 0.9, r * 0.13, C.bronce, { x, y, z }, 4, 14);
-  s.cyl(r * 0.24, r * 0.24, 0.07, C.bronce, { x, y, z, rx: Math.PI / 2 }, 10);
+function rueda(s: GeoBuilder, x: number, y: number, z: number, r: number, n = 18) {
+  s.cyl(r * 0.86, r * 0.86, 0.03, C.bronceOsc, { x, y, z, rx: Math.PI / 2 }, n);
+  s.torus(r * 0.9, r * 0.13, C.bronce, { x, y, z }, n < 18 ? 3 : 4, n < 18 ? n : 14);
+  s.cyl(r * 0.24, r * 0.24, 0.07, C.bronce, { x, y, z, rx: Math.PI / 2 }, n < 18 ? 6 : 10);
 }
 
-function buildAltar(): StationVisual {
-  const st = station();
-  const [x, z] = POS.altar;
-  const top = 1.5;
-  const m = new GeoBuilder({ cantos: 0.02 }), s = new GeoBuilder({ capa: "metal", cantos: 0.018 });
+/** El cuerpo del altar (el estrado de piedra y el bronce), con los cuernos de las esquinas que se pidan. */
+function cuerpoDelAltar(m: GeoBuilder, s: GeoBuilder, x: number, z: number, top: number, cuernos: readonly (readonly [number, number])[]) {
   // el estrado de piedra, el zócalo y el cuerpo de bronce
   bloque(m, 3.9, 0.12, 3.9, "#d3bf9a", { x, y: 0.06, z }, 0.03);
   s.box(3.5, 0.2, 3.5, C.bronceOsc, { x, y: 0.2, z });
@@ -1143,8 +1214,7 @@ function buildAltar(): StationVisual {
         const px = -1.2 + k * 0.8;
         b.box(0.7, 0.4, 0.03, C.bronceOsc, { x: px, y: 0.6, z: 1.605 });
         b.box(0.6, 0.3, 0.035, C.bronce, { x: px, y: 0.6, z: 1.612 });
-        for (let j = 0; j < 8; j++) b.add(hojaTallada(0.125, 0.06), j % 2 ? C.bronceOsc : C.oroOsc, { x: px, y: 0.6, z: 1.63, rz: j * 0.785 });
-        bolitas(b, [[px, 0.6, 1.636]], 0.03, C.oro, 0.8);
+        florTallada(b, { x: px, y: 0.6, z: 1.628 }, 0.125, C.oroOsc, C.bronceOsc);
       }
       for (const y of [0.88, 1.16]) b.box(3.36, 0.045, 0.05, C.bronceOsc, { y, z: 1.65 });
       for (let k = 0; k < 24; k++) b.lathe([[0.012, 0], [0.024, 0.06], [0.012, 0.12], [0.024, 0.18], [0.012, 0.24]], C.bronce, { x: -1.61 + k * 0.14, y: 0.9, z: 1.65 }, 6);
@@ -1152,19 +1222,31 @@ function buildAltar(): StationVisual {
   }
   s.box(3.32, 0.1, 3.32, C.bronceOsc, { x, y: 1.3, z });
   s.box(3.5, 0.12, 3.5, C.oroOsc, { x, y: 1.42, z });
-  // los cuernos de las cuatro esquinas
-  for (const dx of [-1, 1]) for (const dz of [-1, 1]) cuerno(s, x + dx * 1.56, top - 0.03, z + dz * 1.56, dx, dz);
+  for (const [dx, dz] of cuernos) cuerno(s, x + dx * 1.56, top - 0.03, z + dz * 1.56, dx, dz);
   m.con("tierra").box(2.96, 0.06, 2.96, "#3a332e", { x, y: top - 0.01, z });
   m.con(null);
+}
+
+/** La rampa del altar, al sur, con su pretil de piedra (en los lados que se pidan): no se sube por gradas (Éxodo 20:26). */
+function rampaDelAltar(m: GeoBuilder, x: number, z: number, top: number, pretiles: readonly number[]) {
+  m.add(wedge(1.5, top, 1.75), "#cfba94", { x, y: 0, z: z + 1.75 + 0.875 });
+  for (const dx of pretiles) m.con("sillar").box(0.16, 0.15, 2.34, "#dccaa8", { x: x + dx * 0.78, y: top / 2 + 0.05, z: z + 2.625, rx: Math.atan2(top, 1.75) });
+  m.con(null);
+}
+
+function buildAltar(): StationVisual {
+  const st = station();
+  const [x, z] = POS.altar;
+  const top = 1.5;
+  const m = new GeoBuilder({ cantos: 0.02 }), s = new GeoBuilder({ capa: "metal", cantos: 0.018 });
+  cuerpoDelAltar(m, s, x, z, top, [[-1, -1], [-1, 1], [1, -1], [1, 1]]);
   // los anillos y las varas con que se llevaba (Éxodo 27:6-7)
   for (const dx of [-1, 1]) {
     for (const dz of [-1.1, 1.1]) s.torus(0.1, 0.025, C.oroOsc, { x: x + dx * 1.76, y: 0.74, z: z + dz }, 6, 16);
     s.cyl(0.05, 0.05, 3.7, C.bronce, { x: x + dx * 1.76, y: 0.74, z, rx: Math.PI / 2 }, 12);
     for (const dz of [-1.86, 1.86]) s.sphere(0.07, C.oroOsc, { x: x + dx * 1.76, y: 0.74, z: z + dz }, 10, 8);
   }
-  // la rampa al sur, con su pretil de piedra: no se sube por gradas (Éxodo 20:26)
-  m.add(wedge(1.5, top, 1.75), "#cfba94", { x, y: 0, z: z + 1.75 + 0.875 });
-  for (const dx of [-1, 1]) m.con("sillar").box(0.16, 0.15, 2.34, "#dccaa8", { x: x + dx * 0.78, y: top / 2 + 0.05, z: z + 2.625, rx: Math.atan2(top, 1.75) });
+  rampaDelAltar(m, x, z, top, [-1, 1]);
   // los utensilios: el caldero, la pala, el garfio y los tazones (2 Crónicas 4:16)
   s.lathe([[0, 0.02], [0.15, 0.025], [0.24, 0.12], [0.25, 0.24], [0.22, 0.29], [0.25, 0.32], [0.235, 0.33], [0.2, 0.29], [0.21, 0.14], [0, 0.07]], C.bronce, { x: x + 2.25, y: 0, z: z + 1.4 }, 22);
   for (const q of [-1, 1]) s.torus(0.05, 0.012, C.bronceOsc, { x: x + 2.25 + q * 0.25, y: 0.24, z: z + 1.4, ry: Math.PI / 2 }, 6, 14);
@@ -1176,17 +1258,7 @@ function buildAltar(): StationVisual {
   st.anchors.fire = new THREE.Vector3(x, top + 0.05, z);
   st.anchors.offer = new THREE.Vector3(x, top + 0.35, z);
 
-  // abandonado: el mismo altar sucio, frío y lleno de basura (2 Crónicas 29:16)
-  const r = new GeoBuilder();
-  r.box(3.5, 0.28, 3.5, dusty(C.bronceOsc), { x, y: 0.14, z });
-  r.box(3.2, 1.0, 3.2, dusty(C.bronce, 0.65), { x, y: 0.78, z });
-  r.box(3.3, 0.12, 3.3, dusty(C.bronceOsc), { x, y: 1.3, z });
-  r.cone(0.16, 0.42, dusty(C.bronce), { x: x - 1.5, y: 1.55, z: z - 1.5 }, 8);
-  r.cone(0.16, 0.3, dusty(C.bronce), { x: x + 1.5, y: 1.5, z: z + 1.5, rz: 0.6 }, 8);
-  r.add(wedge(1.5, top, 1.75), dusty(C.piedra, 0.4), { x, y: 0, z: z + 2.625 });
-  rubble(r, x + 0.6, z - 2.4, 3.2, 1.2, 9);
-  rubble(r, x + 2.4, z + 0.2, 1.2, 2.6, 6);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelAltar(r, x, z, top, (p, b, cuernos) => cuerpoDelAltar(p, b, x, z, top, cuernos), (b) => cuerno(b, 0, 0, 0, 0, 0), (p, pretiles) => rampaDelAltar(p, x, z, top, pretiles)));
   return st;
 }
 
@@ -1220,6 +1292,63 @@ function ox(b: GeoBuilder, x: number, z: number, face: number, color: THREE.Colo
   }, { cantos: 0, clave: `buey:${new THREE.Color(color).getHexString()}` });
 }
 
+/** La basa de un lavatorio: sus molduras, un tablero en cada cara y las ruedas de bronce (1 Reyes 7:27-36). Sin `tableros` queda la armazón, y `coja`, con una rueda menos. */
+function basa(b: GeoBuilder, tableros: boolean, coja = false) {
+  if (tableros) b.con("metal").box(0.56, 0.46, 0.56, C.bronceOsc, { y: 0.47 });
+  b.con("metal").box(0.68, 0.07, 0.68, C.bronce, { y: 0.22 });
+  if (tableros) b.box(0.68, 0.07, 0.68, C.bronce, { y: 0.72 });
+  else {
+    for (const q of [-1, 1]) {
+      b.box(0.68, 0.07, 0.08, C.bronce, { y: 0.72, z: q * 0.3 });
+      b.box(0.08, 0.07, 0.52, C.bronce, { x: q * 0.3, y: 0.72 });
+    }
+    // del cuello redondo quedó un pedazo, donde lo arrancaron
+    if (!coja) b.add(new THREE.LatheGeometry([[0.24, 0.7], [0.3, 0.7], [0.3, 0.76], [0.27, 0.83], [0.25, 0.83], [0.25, 0.76], [0.24, 0.7]].map(([r, y]) => new THREE.Vector2(r, y)), 7, 0.5, 1.7), C.bronceOsc);
+  }
+  for (let q = 0; q < 4; q++) {
+    const S = Math.sin((q * Math.PI) / 2), K = Math.cos((q * Math.PI) / 2), ry = (q * Math.PI) / 2;
+    b.box(0.06, 0.46, 0.06, C.bronce, { x: (S + K) * 0.29, y: 0.47, z: (K - S) * 0.29 });
+    if (!tableros) continue;
+    b.box(0.38, 0.3, 0.02, C.bronce, { x: S * 0.285, y: 0.47, z: K * 0.285, ry });
+    // en los tableros, querubines y palmeras (1 Reyes 7:29, 36)
+    if (q % 2) querubin(b, { x: S * 0.295, y: 0.46, z: K * 0.295, ry, sx: 0.36, sy: 0.38, sz: 0.6 }, C.oroOsc, C.bronce);
+    else palmeraTallada(b, { x: S * 0.295, y: 0.465, z: K * 0.295, ry, sx: 0.25, sy: 0.2, sz: 0.5 }, C.oroOsc, C.bronce);
+  }
+  for (const dx of [-0.24, 0.24]) for (const dz of [-0.34, 0.34]) if (!coja || dx < 0 || dz < 0) rueda(b, dx, 0.145, dz, 0.145, tableros ? 18 : 12);
+  for (const dx of [-0.24, 0.24]) b.cyl(0.022, 0.022, 0.72, C.bronceOsc, { x: dx, y: 0.145, rx: Math.PI / 2 }, 7);
+}
+/** La fuente redonda de un lavatorio, sobre su cuello (desde y = 0). */
+function fuenteDeBasa(b: GeoBuilder, y = 0) {
+  b.con("metal").lathe([[0.2, 0], [0.17, 0.04], [0.24, 0.08], [0.34, 0.17], [0.375, 0.25], [0.385, 0.27], [0.35, 0.27], [0.3, 0.19], [0, 0.15]], C.bronce, { y }, 26);
+}
+
+/** El tazón del mar de bronce, con el labio de lirio y sus calabazas (1 Reyes 7:23-26). `viejo`: el abandonado, con más puntos (para las manchas) y por dentro la costra que dejó el agua. */
+function tazonDelMar(s: GeoBuilder, x: number, z: number, viejo = false) {
+  const perfil: [number, number][] = [[0, 0.95], [1.0, 0.97], [1.35, 1.03], [1.62, 1.13], [1.84, 1.28], [2.0, 1.47], [2.1, 1.68], [2.15, 1.9], [2.19, 2.08], [2.27, 2.17], [2.38, 2.22], [2.39, 2.26], [2.33, 2.29], [2.2, 2.25], [2.1, 2.18], [2.06, 1.95], [1.98, 1.68], [1.8, 1.45], [1.45, 1.27], [0.9, 1.15], [0, 1.14]];
+  if (viejo) {
+    const fino = (l: [number, number][]) => l.flatMap((p, i) => {
+      const q = l[i + 1], n = q && q[0] > 1.2 && p[0] > 1.2 ? Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.12)) : 1;
+      return Array.from({ length: n }, (_, k): [number, number] => (q ? [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n] : p));
+    });
+    s.con("metal").lathe(fino(perfil.slice(2, 15)), C.bronce, { x, y: 0, z }, 64);
+    s.lathe(fino([perfil[14], perfil[15]]), "#8d5c33", { x, y: 0, z }, 64);
+    s.con("revoque").lathe(fino(perfil.slice(15)), "#77705a", { x, y: 0, z }, 64);
+    s.con("metal");
+  } else s.lathe(perfil, C.bronce, { x, y: 0, z }, 56);
+  // el labio como flor de lirio y, debajo, dos hileras de calabazas (1 Reyes 7:24, 26)
+  for (let k = 0; k < 28; k++) {
+    const a = (k / 28) * Math.PI * 2;
+    s.sphere(1, "#b5814e", { x: x + Math.cos(a) * 2.245, y: 2.06, z: z + Math.sin(a) * 2.245, ry: -a, rz: -0.36, sx: 0.045, sy: 0.2, sz: 0.2 }, 9, 7);
+  }
+  for (const [y, r, fila] of [[1.76, 2.13, 0], [1.6, 2.075, 1]] as const) {
+    s.torus(r + 0.012, 0.014, C.bronceOsc, { x, y: y + 0.075, z, rx: Math.PI / 2 }, 5, 56);
+    for (const par of [0, 1]) cuentas(s, Array.from({ length: 22 }, (_, k) => {
+      const a = ((k * 2 + par + fila * 0.5) / 44) * Math.PI * 2;
+      return [x + Math.cos(a) * (r + 0.02), y, z + Math.sin(a) * (r + 0.02)] as const;
+    }), 0.054, par ? C.bronceOsc : C.oroOsc);
+  }
+}
+
 function buildSea(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.fuente;
@@ -1234,21 +1363,15 @@ function buildSea(out: Partial<WorldVisual>): StationVisual {
       ox(s, x + Math.cos(a) * 1.42, z + Math.sin(a) * 1.42, base, d ? C.bronce : "#b5814e");
     }
   }
-  const brim: [number, number][] = [[0, 0.95], [1.0, 0.97], [1.6, 1.12], [2.0, 1.45], [2.15, 1.85], [2.2, 2.1], [2.38, 2.22], [2.32, 2.29], [2.1, 2.2], [2.05, 1.9], [1.85, 1.5], [1.45, 1.27], [0.9, 1.15], [0, 1.14]];
-  s.lathe([[0, 0.95], [1.0, 0.97], [1.35, 1.03], [1.62, 1.13], [1.84, 1.28], [2.0, 1.47], [2.1, 1.68], [2.15, 1.9], [2.19, 2.08], [2.27, 2.17], [2.38, 2.22], [2.39, 2.26], [2.33, 2.29], [2.2, 2.25], [2.1, 2.18], [2.06, 1.95], [1.98, 1.68], [1.8, 1.45], [1.45, 1.27], [0.9, 1.15], [0, 1.14]], C.bronce, { x, y: 0, z }, 56);
-  // el labio como flor de lirio y, debajo, dos hileras de calabazas (1 Reyes 7:24, 26)
-  for (let k = 0; k < 28; k++) {
-    const a = (k / 28) * Math.PI * 2;
-    s.sphere(1, "#b5814e", { x: x + Math.cos(a) * 2.245, y: 2.06, z: z + Math.sin(a) * 2.245, ry: -a, rz: -0.36, sx: 0.045, sy: 0.2, sz: 0.2 }, 9, 7);
-  }
-  for (const [y, r, fila] of [[1.76, 2.13, 0], [1.6, 2.075, 1]] as const) {
-    s.torus(r + 0.012, 0.014, C.bronceOsc, { x, y: y + 0.075, z, rx: Math.PI / 2 }, 5, 56);
-    for (const par of [0, 1]) cuentas(s, Array.from({ length: 22 }, (_, k) => {
-      const a = ((k * 2 + par + fila * 0.5) / 44) * Math.PI * 2;
-      return [x + Math.cos(a) * (r + 0.02), y, z + Math.sin(a) * (r + 0.02)] as const;
-    }), 0.054, par ? C.bronceOsc : C.oroOsc);
-  }
+  tazonDelMar(s, x, z);
   addMeshes(st.built, m, s);
+  // los diez lavatorios sobre basas con ruedas (1 Reyes 7:27-39)
+  const lav = new GeoBuilder({ capa: "metal" });
+  for (const [lx, lz] of LAVERS) poner(lav, { x: lx, z: lz }, (b) => {
+    basa(b, true);
+    fuenteDeBasa(b, 0.75);
+  }, { cantos: 0.012, clave: "basa" });
+  addMeshes(st.built, null, lav);
   const water = new THREE.Mesh(
     new THREE.CircleGeometry(2.08, 56).rotateX(-Math.PI / 2),
     conOndas(new THREE.MeshPhongMaterial({ color: "#3f8199", shininess: 110, specular: new THREE.Color("#ffffff"), transparent: true, opacity: 0.92 })),
@@ -1259,11 +1382,8 @@ function buildSea(out: Partial<WorldVisual>): StationVisual {
   st.anchors.water = new THREE.Vector3(x, 2.0, z);
 
   // abandonado: Acaz quitó el mar de sobre los bueyes y lo puso sobre un enlosado (2 Reyes 16:17)
-  const r = new GeoBuilder();
-  r.box(3.2, 0.9, 3.2, dusty(C.piedra, 0.35), { x, y: 0.45, z });
-  r.lathe(brim.map(([a, b]) => [a, b - 0.05] as [number, number]), dusty("#5f6b4c", 0.3), { x, y: 0, z }, 28);
-  rubble(r, x + 2.6, z - 1.4, 1.6, 1.6, 5);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelMar(r, x, z, (b) => tazonDelMar(b, x, z, true)));
+  abandonado(st, (r) => ruinaDeLasBasas(r, LAVERS, (b, coja) => basa(b, false, coja), fuenteDeBasa));
   return st;
 }
 
@@ -1294,13 +1414,7 @@ function buildLenera(): StationVisual {
   addMeshes(st.built, m);
   st.anchors.pile = new THREE.Vector3(POS.lenaPile[0], 0, POS.lenaPile[1]);
 
-  const r = new GeoBuilder();
-  r.box(0.18, 1.2, 0.18, dusty(C.cedroOsc), { x: x - 1.75, y: 0.6, z: z - 1.05 });
-  r.box(0.18, 0.7, 0.18, dusty(C.cedroOsc), { x: x + 1.75, y: 0.35, z: z - 1.05, rz: 0.3 });
-  r.box(4.2, 0.1, 2.6, dusty(C.cedro), { x, y: 0.4, z, rx: 0.15, rz: 0.12 });
-  for (let k = 0; k < 6; k++) log(r, x + rr(-1.6, 1.6), 0.1, z + rr(-0.8, 1.2), rr(0.6, 1.1), 0.09, rr(0, Math.PI));
-  rubble(r, x, z + 0.4, 3.6, 2.0, 6);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeLaLenera(r, x, z));
   return st;
 }
 
@@ -1341,12 +1455,7 @@ function buildPrensa(out: Partial<WorldVisual>): StationVisual {
   out.millstone = mill;
   st.anchors.pile = new THREE.Vector3(POS.prensaPile[0], 0, POS.prensaPile[1]);
 
-  const r = new GeoBuilder();
-  r.lathe([[0, 0], [0.95, 0], [1.0, 0.35], [0.85, 0.4], [0.8, 0.2], [0, 0.2]], dusty(C.piedraOsc), { x, y: 0, z }, 18);
-  r.cyl(0.42, 0.42, 0.26, dusty(C.piedra), { x: x + 1.1, y: 0.13, z: z + 0.6 }, 14);
-  for (let k = 0; k < 3; k++) r.lathe([[0, 0], [0.12, 0], [0.17, 0.12], [0.1, 0.22]], dusty("#b8673a", 0.3), { x: x + rr(-1, 1), y: 0.05, z: z + rr(-1, 1), rz: Math.PI / 2 }, 8);
-  rubble(r, x, z, 2.6, 2.0, 6);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeLaPrensa(r, x, z));
   return st;
 }
 
@@ -1395,11 +1504,7 @@ function buildHorno(out: Partial<WorldVisual>): StationVisual {
   st.anchors.pile = new THREE.Vector3(POS.hornoPile[0], 0, POS.hornoPile[1]);
   st.anchors.mouth = new THREE.Vector3(x - 0.4, 0.7, z - 1.0);
 
-  const r = new GeoBuilder();
-  r.cyl(0.95, 1.0, 0.45, dusty("#b07a52"), { x: x - 0.4, y: 0.22, z }, 16);
-  r.sphere(0.95, dusty("#c08a5e"), { x: x - 0.4, y: 0.45, z, rz: 0.5 }, 14, 8, Math.PI, Math.PI / 2);
-  rubble(r, x + 0.6, z, 2.4, 2.0, 7, ["#b07a52", C.piedraOsc, C.tierra]);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelHorno(r, x, z));
   return st;
 }
 
@@ -1444,10 +1549,7 @@ function buildCamIncienso(): StationVisual {
   addMeshes(st.built, m, s);
   st.anchors.pile = new THREE.Vector3(POS.camInciensoPile[0], 0, POS.camInciensoPile[1]);
 
-  const r = new GeoBuilder();
-  blockWall(r, "x", x - 1.5, x + 1.5, z - 0.2, 1.8, [{ h: 0.6, color: C.piedraOsc, len: 1.1 }, { h: 0.5, color: C.piedra, len: 1.1 }]);
-  rubble(r, x, z + 1.0, 2.6, 1.2, 8);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelIncienso(r, x, z));
   return st;
 }
 
@@ -1492,10 +1594,7 @@ function buildCamaras(out: Partial<WorldVisual>): StationVisual {
   out.heaps = heaps;
   st.anchors.door = new THREE.Vector3(POS.camarasDoor[0], 0, POS.camarasDoor[1]);
 
-  const r = new GeoBuilder();
-  blockWall(r, "x", x - w / 2, x + w / 2, z, d, [{ h: 0.8, color: C.piedraOsc, len: 1.3 }, { h: 0.8, color: C.piedra, len: 1.3 }, { h: 0.5, color: C.piedra, len: 1.3 }]);
-  rubble(r, x, z + 1.8, 7.0, 1.4, 12);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeLasCamaras(r, x, z));
   return st;
 }
 
@@ -1518,10 +1617,7 @@ function buildCoro(): StationVisual {
   }
   m.con(null);
   addMeshes(st.built, m, s);
-  const r = new GeoBuilder();
-  blockWall(r, "x", x - w / 2, x + w / 2, z, d, [{ h: 0.3, color: C.piedraOsc, len: 1.2 }]);
-  rubble(r, x, z, 4.6, 2.4, 10);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelCoro(r, x, z, (b) => lira(b, b, { x: 0, y: 0, z: 0 })));
   return st;
 }
 
@@ -1557,28 +1653,21 @@ function buildEnsenanza(): StationVisual {
   }, { cantos: 0.006, clave: "atril:rollo" });
   m.con(null);
   addMeshes(st.built, m);
-  const r = new GeoBuilder();
-  for (let k = 0; k < 4; k++) r.cyl(0.16, 0.19, rr(0.6, 1.6), dusty(C.piedraClara), { x: x + rr(-2, 2), y: 0.2, z: z + rr(-0.6, 0.8), rz: Math.PI / 2, ry: rr(0, Math.PI) }, 10);
-  rubble(r, x, z, 4.2, 2.0, 8);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeLaEnsenanza(r, x, z));
   return st;
 }
 
 function buildPuertas(): StationVisual {
   // Las puertas abiertas son las hojas de la puerta (se animan aparte); aquí solo hay escombros en la entrada.
   const st = station();
-  const r = new GeoBuilder();
-  rubble(r, POS.reception[0] - 1.2, 0, 2.0, 3.6, 8);
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeLaPuerta(r, POS.reception[0] - 1.2, GATE.halfWidth, GATE.towerMinX));
   return st;
 }
 
 function buildSantuario(): StationVisual {
   // Las puertas del Lugar Santo se abren aparte; aquí, la basura que sacaron del templo (2 Crónicas 29:16).
   const st = station();
-  const r = new GeoBuilder();
-  for (let k = 0; k < 10; k++) r.box(rr(0.2, 0.5), rr(0.1, 0.3), rr(0.2, 0.5), dusty(pick([C.cedro, C.piedraOsc, C.tierra])), { x: -3.6 + rr(-0.6, 0.6), y: T.floor + 0.1, z: rr(-2.6, 2.6), ry: rr(0, 3) });
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDelPortico(r, -3.6, T.floor));
   return st;
 }
 
@@ -1616,9 +1705,7 @@ function buildCandelero(): StationVisual {
   addMeshes(st.built, null, s);
   lamps.forEach((v, i) => (st.anchors[`lamp${i}`] = v));
   st.anchors.light = new THREE.Vector3(x, top + 0.4, z - 0.6);
-  const r = new GeoBuilder();
-  for (let k = 0; k < 6; k++) r.box(rr(0.15, 0.4), 0.08, rr(0.15, 0.4), dusty(C.cedro), { x: x + rr(-0.6, 0.6), y: F + 0.04, z: z + rr(-0.5, 0.4), ry: rr(0, 3) });
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeAdentro(r, x, F, z, 2531));
   return st;
 }
 
@@ -1657,9 +1744,7 @@ function buildMesa(): StationVisual {
   }
   st.anchors.incenseL = new THREE.Vector3(x - 0.27, topY + 0.56, z);
   st.anchors.incenseR = new THREE.Vector3(x + 0.27, topY + 0.56, z);
-  const r = new GeoBuilder();
-  for (let k = 0; k < 6; k++) r.box(rr(0.15, 0.4), 0.08, rr(0.15, 0.4), dusty(C.cedro), { x: x + rr(-0.6, 0.6), y: F + 0.04, z: z + rr(-0.4, 0.5), ry: rr(0, 3) });
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeAdentro(r, x, F, z, 2523));
   return st;
 }
 
@@ -1688,9 +1773,7 @@ function buildAltarIncienso(): StationVisual {
   }
   addMeshes(st.built, null, s);
   st.anchors.top = new THREE.Vector3(x, F + 1.0, z);
-  const r = new GeoBuilder();
-  for (let k = 0; k < 5; k++) r.box(rr(0.15, 0.4), 0.08, rr(0.15, 0.4), dusty(C.cedro), { x: x + rr(-0.5, 0.5), y: F + 0.04, z: z + rr(-0.6, 0.6), ry: rr(0, 3) });
-  addMeshes(st.ruin, r);
+  abandonado(st, (r) => ruinaDeAdentro(r, x, F, z, 3001));
   return st;
 }
 
@@ -1935,13 +2018,15 @@ export function buildTemploParaCiudad(): THREE.Group {
   const out: Partial<WorldVisual> = {};
   buildCourts(root, out);
   buildTemple(root, out);
-  const lugares = [
-    buildPuertas(), buildLenera(), buildAltar(), buildSea(out), buildSantuario(), buildPrensa(out), buildHorno(out),
-    buildCamIncienso(), buildCamaras(out), buildCoro(), buildEnsenanza(),
-  ];
-  for (const st of lugares) {
-    root.add(st.built);
-    st.ruin.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+  conRuinas = false;
+  try {
+    const lugares = [
+      buildPuertas(), buildLenera(), buildAltar(), buildSea(out), buildSantuario(), buildPrensa(out), buildHorno(out),
+      buildCamIncienso(), buildCamaras(out), buildCoro(), buildEnsenanza(),
+    ];
+    for (const st of lugares) root.add(st.built);
+  } finally {
+    conRuinas = true;
   }
   // las puertas del atrio y del Lugar Santo están abiertas
   out.gateDoors?.forEach((d, i) => (d.rotation.y = -(i === 0 ? -1 : 1) * (Math.PI / 2)));

@@ -760,8 +760,13 @@ let matte: THREE.MeshLambertMaterial | null = null;
 let shiny: THREE.MeshPhongMaterial | null = null;
 
 export function matteMat() {
-  if (!matte) matte = compartido(conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle"));
+  if (!matte) matte = compartido(matteMatPropio());
   return matte;
+}
+
+/** El mate de siempre, pero propio: para lo que cambia por su cuenta (una puerta que se aclara). */
+export function matteMatPropio() {
+  return conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle");
 }
 
 export function shinyMat() {

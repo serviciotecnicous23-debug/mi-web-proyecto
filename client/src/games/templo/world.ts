@@ -15,7 +15,7 @@ import {
   type HelperId, type ItemType, type StationId, type UpgradeId,
 } from "./data";
 import {
-  CHOIR_FLOOR, CHOIR_SPOTS, COURT, DOOR_RECT, GATE_RECT, HELPER_HOME, MAX_QUEUE, OUTER, OUTER_GATE, POS, PRAY_SPOTS, STATIC_CIRCLES,
+  CHOIR_FLOOR, CHOIR_SPOTS, COURT, DOOR_RECT, GATE, GATE_RECT, HELPER_HOME, MAX_QUEUE, OUTER, OUTER_GATE, POS, PRAY_SPOTS, STATIC_CIRCLES,
   STATIC_RECTS, TEMPLE, VEIL_RECT, WAIT_SPOTS, floorHeight, insideTemple, queueSlot, type Rect, type V2,
 } from "./layout";
 import { GAME_SLUG, applyOffline, genBonus, gloria, nuevaGeneracion, progressView, sanitize, saveLocal, saveRemote, submitScore, type PileId, type SaveData } from "./state";
@@ -390,8 +390,15 @@ export class TempleWorld {
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 14).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: "#ffd25a", toneMapped: false }));
     this.arrow.visible = false;
     this.scene.add(this.arrow);
-    this.gozoHeap = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd66b", toneMapped: false }), 28);
+    this.gozoHeap = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.11, 14, 10),
+      // perlas de luz: con su brillo de día y encendidas por dentro de noche
+      new THREE.MeshPhongMaterial({ color: "#eda324", emissive: "#bb7d18", specular: "#b9a070", shininess: 60 }),
+      28,
+    );
     this.gozoHeap.count = 0;
+    // three mide el montón una sola vez, cuando está vacío: sin esto, se escondía según hacia dónde mirara la cámara
+    this.gozoHeap.frustumCulled = false;
     this.scene.add(this.gozoHeap);
     this.heapLabel = this.overlay.make("tpl-heap", "");
     this.heapLabel.style.display = "none";
@@ -3477,6 +3484,13 @@ export class TempleWorld {
       for (const o of this.vis.alFrente) o.visible = alFrente;
       this.shadowDirty = true;
     }
+    // la puerta cerrada del atrio tapa a quien se acerca por dentro, y ahí está el primer círculo del juego: se aclara
+    const tapa = !this.s.built.puertas && r.x > GATE.towerMinX - 4 && r.x < GATE.towerMinX && Math.abs(r.z) < GATE.halfWidth + 1.4;
+    const hojas = this.vis.gateMateriales, ho = hojas[0].opacity + ((tapa ? 0.3 : 1) - hojas[0].opacity) * Math.min(1, dt * 5);
+    if (Math.abs(ho - hojas[0].opacity) > 0.002) for (const m of hojas) {
+      m.opacity = ho;
+      m.depthWrite = ho > 0.95;
+    }
     // techo del Lugar Santísimo: solo se abre al final (y después, cuando entras)
     const hr = this.vis.holiestRoof.material as THREE.MeshLambertMaterial;
     const holyOpen = !!this.finale || (this.s.finale && inside);
@@ -3651,7 +3665,7 @@ export class TempleWorld {
       const per = [9, 8, 6, 5][ring];
       const rad = [0.36, 0.27, 0.17, 0.07][ring];
       const ang = (idx / per) * Math.PI * 2 + ring * 0.4;
-      const m = new THREE.Matrix4().makeTranslation(BASIN_TOP.x + Math.cos(ang) * rad, BASIN_TOP.y - 0.1 + ring * 0.11 + Math.sin(this.time * 2 + i) * 0.01, BASIN_TOP.z + Math.sin(ang) * rad);
+      const m = new THREE.Matrix4().makeTranslation(BASIN_TOP.x + Math.cos(ang) * rad, BASIN_TOP.y - 0.165 + ring * 0.11 + Math.sin(this.time * 2 + i) * 0.01, BASIN_TOP.z + Math.sin(ang) * rad);
       this.gozoHeap.setMatrixAt(i, m);
     }
     this.gozoHeap.count = heap;
