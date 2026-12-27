@@ -18,7 +18,7 @@ const mesa = (id: string, nombre: string, texto: string, nuevo?: boolean): Tarje
 export const CATALOGO: Tarjeta[] = [
   mesa("ajedrez", "Ajedrez", "Gana piezas de colección"),
   mesa("domino", "Dominó", "De 2 a 4, o por parejas"),
-  { id: "sabio", ir: "/juegos/quien-es-sabio", nombre: "¿Quién es sabio?", texto: "El gran concurso de la Biblia", arte: "sabio", clase: "preguntas" },
+  { id: "sabio", ir: "/juegos/quien-es-sabio", nombre: "¿Quién es sabio?", texto: "El gran concurso de la Biblia", arte: "sabio-2", clase: "preguntas" },
   mesa("backgammon", "Backgammon", "Dados, suerte y estrategia", true),
   mesa("ludo", "Ludo", "Las cuatro fichas a casa"),
   { id: "ciudad", ir: "/juegos/aprendiz-del-templo?ir=ciudad", nombre: "Jerusalén en línea", texto: "Tu casa, tu huerto y tus vecinos", arte: "ciudad", clase: "aventura" },

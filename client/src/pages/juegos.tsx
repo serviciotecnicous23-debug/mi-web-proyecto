@@ -18,6 +18,7 @@ import { GameShell } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useSalasDeAmigos } from "@/games/mesa/conexion";
+import { Tabla } from "@/games/camino/camino";
 import "./juegos.css";
 
 // Los juegos con pantalla propia se descargan solo al abrirlos (y una sola vez).
@@ -139,6 +140,7 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
         <Codigo />
       </section>
 
+      {user && <Tabla juego="todos" titulo="Clasificación de los juegos de mesa" />}
       {data && <ComunidadJuegos data={data} aplaudir={aplaudir} />}
 
       <ul className="jg-notas">

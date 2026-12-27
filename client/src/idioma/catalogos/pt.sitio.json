@@ -8261,7 +8261,6 @@
 "Turno de {0}":"Vez de {0}",
 "Tus victorias contra la computadora":"Suas vitórias contra o computador",
 "Ver el resultado":"Ver o resultado",
-"Ver el tablero":"Ver o tabuleiro",
 "Ver mis fichas":"Ver minhas peças",
 "Volver a mi sala":"Voltar à minha sala",
 "Ya estás en una sala":"Você já está em uma sala",
@@ -8886,4 +8885,10 @@
 "Qué juegos ver":"Quais jogos ver",
 "Te esperan ·":"Esperando você ·",
 "Te esperan · {0} de {1}":"Esperando você · {0} de {1}",
-"Todos los juegos":"Todos os jogos"}
+"Todos los juegos":"Todos os jogos",
+"Clasificación de los juegos de mesa":"Classificação dos jogos de tabuleiro",
+"Piezas":"Peças",
+"Qué ver de este juego":"O que ver deste jogo",
+"Siguiente capítulo":"Próximo capítulo",
+"Tabla":"Tabela",
+"Tablero":"Tabuleiro"}

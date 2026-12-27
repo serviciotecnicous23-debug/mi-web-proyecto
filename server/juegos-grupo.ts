@@ -23,6 +23,9 @@ import { avisarA, conectadoDe, enLineaDe, juegaAfuera, observarBloqueos, observa
 import { relacionesDe } from "./sabio";
 import { dondeEsta } from "./barrio";
 import { ganarEnLinea, registerMesaVitrinaRoutes } from "./mesa-vitrina";
+import { anotarAvance, registerJuegoAvanceRoutes } from "./juego-avance";
+import { cierra, cuadernos, observa } from "@shared/mesa/hechos";
+import type { Hechos } from "@shared/mesa/avance";
 import { BANCO } from "./jerusalen-banco";
 import { BANCO_SABIO } from "./sabio-banco";
 import { ESGRIMA_BANCO, QUIEN_BANCO } from "./juegos-grupo-banco";
@@ -166,6 +169,8 @@ type PartidaMesa = {
   asientos: AsientoMesa[];
   /** La cuenta (`u`) de cada asiento (negativa en los compañeros de la computadora). */
   cuentas: number[];
+  /** Lo que va haciendo cada asiento (para sus puntos, misiones y logros). */
+  hechos: Hechos[];
   azar: () => number;
   /** Desde cuándo espera su jugada cada asiento que juega ahora. */
   desde: Map<number, number>;
@@ -186,7 +191,7 @@ type Partida = (PartidaEsgrima | PartidaTribus | PartidaQuien | PartidaCarrera |
 };
 type PlanBot = { clave: string; en: number };
 
-type FilaFinal = { u: number; t: number; pj: number; nombre: string; puesto: number; puntos: number; detalle: string; gano: boolean; tribu: number | null; participo: boolean; quiere: number };
+type FilaFinal = { u: number; t: number; pj: number; nombre: string; puesto: number; puntos: number; detalle: string; gano: boolean; tribu: number | null; participo: boolean; quiere: number; hechos?: Hechos };
 type Premio = NonNullable<ResultadoVista["mio"]>;
 
 type Sala = {
@@ -310,7 +315,9 @@ function prepararTurnos(p: PartidaMesa, ahora: number) {
 /** Aplica una jugada (ya validada) de un asiento y prepara los turnos que siguen. */
 function aplicarMesa(p: PartidaMesa & { participo: Set<number> }, a: number, j: unknown, ahora: number, porTiempo = false) {
   const juego = MESAS[p.id];
-  p.estado = juego.aplicar(p.estado, a, j, p.azar, ahora);
+  const antes = p.estado;
+  p.estado = juego.aplicar(antes, a, j, p.azar, ahora);
+  if (p.estado !== antes) observa(p.id, antes, a, j, p.estado, p.hechos);
   p.n++;
   // en los juegos con reloj propio la jugada puede ser secreta (lo que escribe cada uno en el «Basta», lo que eligió en
   // «Dibuja y adivina»): no se reparte; esos juegos animan con sus propios eventos
@@ -610,6 +617,7 @@ function empezarPartida(s: Sala, ahora: number, rapido: boolean): Partida {
         estado: juego.estadoInicial(asientos, azar, opcionesElegidas(juego, s.opcionesMesa), ahora),
         asientos,
         cuentas: orden.map((m) => m.u),
+        hechos: cuadernos(orden.length),
         azar,
         desde: new Map(),
         botEn: new Map(),
@@ -1111,7 +1119,9 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
         const m = s.miembros.find((x) => x.u === p.cuentas[a]);
         if (!m) return;
         const gano = r.ganadores.includes(a);
-        filas.push(fila(m, puesto, r.puntos[a] ?? 0, r.detalle[a] ?? "", gano, null, gano ? GOZO_PUESTOS[0] : GOZO_JUGAR));
+        const f = fila(m, puesto, r.puntos[a] ?? 0, r.detalle[a] ?? "", gano, null, gano ? GOZO_PUESTOS[0] : GOZO_JUGAR);
+        if (!m.bot && juego?.terminado(p.estado)) f.hechos = cierra(p.id, p.estado, a, p.hechos[a], r);
+        filas.push(f);
       });
       titulo = r.titulo;
       break;
@@ -1152,9 +1162,19 @@ function terminar(s: Sala, ahora: number, aviso?: string) {
     });
 }
 
+/** Los puntos, misiones y logros del juego de mesa: con dos personas o más cuenta como en línea; si no, según la computadora. */
+async function anotarAvances(r: NonNullable<Sala["resultado"]>) {
+  const juego = r.vista.mesa, gente = r.filas.filter((f) => f.u > 0 && f.participo && f.hechos);
+  if (!juego || !gente.length) return;
+  const bots = r.vista.mesaFinal?.asientos.flatMap((a) => (a.bot ? [a.bot] : [])) ?? [];
+  const nivel = gente.length > 1 || !bots.length ? null : bots.includes("facil") ? "facil" : bots.includes("normal") ? "normal" : "dificil";
+  for (const f of gente) await anotarAvance(f.u, juego, f.hechos!, nivel);
+}
+
 /** Anota la partida y reparte los premios (de a una persona: la base de prueba no aguanta muchas consultas a la vez). */
 async function anotarPremios(s: Sala, juego: JuegoId, ms: number, cumplido: boolean | undefined) {
   const r = s.resultado!;
+  await anotarAvances(r).catch((err) => console.error("[juegos] avance:", err));
   // con compañeros de la computadora la partida es de práctica: poco gozo, y nada de copa, prendas, logros ni tablas
   // (si uno solo tomó el asiento de quien se fue, la partida sigue siendo de personas)
   if (s.practica) {
@@ -1619,6 +1639,7 @@ type Persona = { ch: PersonajeFila; titular: number };
 
 export function registerJuegosGrupoRoutes(app: Express) {
   registerMesaVitrinaRoutes(app);
+  registerJuegoAvanceRoutes(app);
   observarPosiciones(alMoverse);
   // si alguien bloquea a otro de su sala, el bloqueado sale (sin decirle por qué)
   observarBloqueos((a, b, bloqueado) => {

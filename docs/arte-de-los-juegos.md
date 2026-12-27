@@ -19,7 +19,7 @@ Los juegos de mesa (26-dic-2026, segunda entrega) usan además:
 El concurso (26-dic-2026, tercera entrega) ya no arma su estudio con figuras de código: cada momento del programa es una pintura
 que se mueve. Están en `client/public/arte-juegos/v1/sabio/`:
 - `<escena>-ancho` y `<escena>-alto` (computadora y teléfono), cada una con su `.webp` y su `.mp4` de unos 5 segundos que vuelve a
-  empezar sin que se note. Las quince escenas: `sala`, `pregunta`, `escucha`, `duda`, `suspenso`, `bien`, `mal`, `gradas`,
+  empezar sin que se note. Las quince escenas: `sala2` (la `sala` primera tenía las manos dobles), `pregunta`, `escucha`, `duda`, `suspenso`, `bien`, `mal`, `gradas`,
   `ancianos`, `llamada`, `publico`, `gano`, `podio`, `duelo` y `noche`.
 - `co-<ayuda>`: las cuatro ayudas; `tj-<prenda>`: los ocho trajes que se ganan.
 
@@ -89,7 +89,8 @@ Los encargos están en `arte-ventanas*.py`, `arte-iconos*.py`, `arte-patio.py` y
 - `games/templo/sabio.css` y `sabio-comun.tsx`: la pantalla del concurso (la misma dentro de la ciudad y en `/juegos/quien-es-sabio`).
 - `games/templo/llega.tsx`: la tarjeta pintada de lo que llega (una llamada, un reto, una invitación).
 - `games/atrapa-el-fuego.ts`: las piezas pintadas en el lienzo, con las figuras de siempre como respaldo.
-- `pages/juegos.tsx` y `pages/juegos.css`: la sala de juegos.
+- `pages/juegos.tsx` y `pages/juegos.css`: la sala de juegos, con todos del mismo tamaño (`games/catalogo.ts`).
+- `games/camino/`: la historia, las misiones, las medallas y la tabla de cada juego de mesa (`docs/camino-de-los-juegos.md`).
 - `games/templo/ui.tsx`: `Card` (la ventana: `arte`, `foco`, `baja`), `Pestanas`, `VerseBox`, `Portadita` y `pintura(nombre)`.
 - `games/templo/iconos.tsx`: `Ico` y `ConIcono` cambian el emoji del texto por su ícono pintado; `htmlConIcono` y `rotular`, lo mismo
   en lo que se escribe fuera de React (los rótulos de la ciudad).

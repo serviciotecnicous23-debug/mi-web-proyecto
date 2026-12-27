@@ -3,7 +3,7 @@
  * en cada momento del programa y cuánto dura. Lo dibuja EstudioPintado.tsx; aquí no hay pantalla, para poder probarlo.
  */
 export type Escena =
-  | "sala" | "pregunta" | "escucha" | "duda" | "suspenso" | "bien" | "mal" | "gradas" | "ancianos" | "llamada" | "publico" | "gano" | "podio" | "duelo" | "noche";
+  | "sala2" | "pregunta" | "escucha" | "duda" | "suspenso" | "bien" | "mal" | "gradas" | "ancianos" | "llamada" | "publico" | "gano" | "podio" | "duelo" | "noche";
 export type FaseEstudio =
   | "portada" | "entre" | "pregunta" | "confirmar" | "duda" | "suspenso" | "bien" | "segura" | "mal" | "gano" | "retiro" | "fin" | "mirando" | "podio" | "duelo" | "noche";
 
@@ -30,7 +30,7 @@ export interface Estudio {
 /** Una toma y sus segundos. La última de la lista vuelve a empezar desde la primera. */
 export type Toma = readonly [Escena, number];
 export const GUION: Record<FaseEstudio, readonly Toma[]> = {
-  portada: [["sala", 10], ["publico", 5], ["pregunta", 7], ["gradas", 6]],
+  portada: [["sala2", 10], ["publico", 5], ["pregunta", 7], ["gradas", 6]],
   mirando: [["publico", 6], ["escucha", 10]],
   entre: [["gradas", 60]],
   pregunta: [["pregunta", 7], ["escucha", 10], ["publico", 4], ["escucha", 12]],
@@ -41,8 +41,8 @@ export const GUION: Record<FaseEstudio, readonly Toma[]> = {
   segura: [["bien", 5], ["gradas", 5], ["publico", 5]],
   mal: [["mal", 60]],
   gano: [["gano", 10], ["publico", 5], ["bien", 5]],
-  retiro: [["bien", 5], ["sala", 10], ["publico", 5]],
-  fin: [["mal", 10], ["sala", 10], ["publico", 5]],
+  retiro: [["bien", 5], ["sala2", 10], ["publico", 5]],
+  fin: [["mal", 10], ["sala2", 10], ["publico", 5]],
   podio: [["podio", 60]],
   duelo: [["duelo", 60]],
   noche: [["noche", 60]],
@@ -53,7 +53,7 @@ export const tomaDe = (f: FaseEstudio, i: number): Toma => GUION[f][i % GUION[f]
 
 /** Lo que conviene tener bajado antes de que haga falta, en orden (lo que viene justo después de cada momento). */
 export const LUEGO: Partial<Record<FaseEstudio, readonly Escena[]>> = {
-  portada: ["sala", "gradas", "pregunta", "escucha", "suspenso", "duda", "bien", "mal", "publico"],
+  portada: ["sala2", "gradas", "pregunta", "escucha", "suspenso", "duda", "bien", "mal", "publico"],
   entre: ["pregunta", "escucha", "suspenso", "duda", "bien", "mal", "publico"],
   pregunta: ["escucha", "suspenso", "duda", "bien", "mal", "publico", "gradas"],
   mirando: ["publico", "escucha", "bien", "mal", "gradas"],

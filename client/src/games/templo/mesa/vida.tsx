@@ -125,11 +125,15 @@ export const sinRobots = (s: string) => s.replace(/\s*🤖/gu, "");
  */
 /** En una sala, cada quien conserva su animal aunque los asientos se sorteen (el orden de la sala es el mismo para todos). */
 const fijas = new Map<string, number>();
-export function fijarCaras(nombres: string[]) {
+/** Quien cuenta el capítulo de una historia (shared/mesa/caminos.ts) sale con su retrato, no con la cara del compañero. */
+let narra: { nombre: string; id: string } | null = null;
+export function fijarCaras(nombres: string[], narrador: typeof narra = null) {
+  narra = narrador;
   fijas.clear();
   nombres.forEach((x, i) => fijas.set(sinRobot(x), i));
 }
 export function caraDe(nombre: string, n: number): string {
+  if (narra && sinRobot(nombre) === narra.nombre) return `/arte-juegos/v1/retratos/cara/${narra.id}.webp`;
   const bot = nombre.includes("🤖") ? NOMBRES_BOT.findIndex((b) => nombre.startsWith(b)) : -1;
   return `/arte-juegos/v1/${bot >= 0 ? `bot${bot}` : `animal${(((fijas.get(sinRobot(nombre)) ?? n) % 12) + 12) % 12}`}.webp`;
 }
