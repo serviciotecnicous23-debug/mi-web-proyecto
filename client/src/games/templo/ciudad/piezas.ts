@@ -476,6 +476,32 @@ export function albardilla(
   }
 }
 
+/**
+ * Las hojas angostas del cereal que nace y las del monte: cada una en dos tramos, ancha abajo y doblada en la punta.
+ * Se ven por los dos lados y la luz las toma como al suelo donde crecen.
+ */
+export function briznas(b: GeoBuilder, x: number, y: number, z: number, o: { n: number; alto: number; ancho: number; abre: number; abajo: string; arriba: string }, rnd: () => number) {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], a0 = rnd() * 6.28;
+  const abajo = new THREE.Color(o.abajo), arriba = new THREE.Color(o.arriba), medio = abajo.clone().lerp(arriba, 0.55);
+  for (let i = 0; i < o.n; i++) {
+    const a = a0 + (i / o.n) * Math.PI * 2 + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), alto = o.alto * (0.75 + rnd() * 0.4), inc = o.abre * (0.5 + rnd() * 0.8);
+    const en = (t: number, inclina: number, de: [number, number, number]): [number, number, number] => [de[0] + dx * Math.sin(inclina) * alto * t, de[1] + Math.cos(inclina) * alto * t, de[2] + dz * Math.sin(inclina) * alto * t];
+    const p0: [number, number, number] = [x + dx * o.ancho * 0.4, y, z + dz * o.ancho * 0.4], p1 = en(0.55, inc, p0), p2 = en(0.5, inc + 0.55, p1);
+    const lado = (q: [number, number, number], s: number): [number, number, number] => [q[0] - dz * o.ancho * s, q[1], q[2] + dx * o.ancho * s];
+    const v = [lado(p0, 0.5), lado(p0, -0.5), lado(p1, -0.36), lado(p1, 0.36), p2], c = [abajo, abajo, medio, medio, arriba];
+    for (const [q, w, r] of [[0, 1, 2], [0, 2, 3], [3, 2, 4]]) for (const k of [q, w, r, q, r, w]) {
+      pos.push(...v[k]);
+      nor.push(dx * 0.25, 0.95, dz * 0.25);
+      col.push(c[k].r, c[k].g, c[k].b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  b.raw(g, "liso");
+}
+
 /** Un anillo de piedras (el brocal de un pozo, el borde de una fuente, un fogón): `n` piedras por hilada, trabadas. */
 export function brocal(m: GeoBuilder, t: Tf, r: number, alto: number, n: number, hiladas: number, color: Color, o: { grueso?: number; capa?: Capa; desparejo?: number } = {}) {
   const grueso = o.grueso ?? 0.1;
