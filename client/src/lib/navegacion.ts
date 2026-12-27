@@ -121,10 +121,11 @@ function programar(modo: Modo, k: string, y: number, otra?: string): void {
   pendiente = { modo, k, otra, y: Math.max(0, Math.round(y || 0)) };
   restaurando = modo !== "push";
   window.clearTimeout(soltar);
-  // si ninguna página la toma (una página sin Layout, o una que tardó mucho en cargar), se suelta sola; igual queda dicho
-  // cómo se llegó (`llegoVolviendo`), para que la página no crea que se llegó como a la anterior
+  // si ninguna página la toma (una página sin Layout, o una que tardó mucho en cargar), se suelta sola. Igual queda dicho
+  // cómo se llegó (`llegoVolviendo`), para que la página no crea que se llegó como a la anterior; pero una vuelta que nadie
+  // dejó a su altura no cuenta como vuelta (la lección recargada despacio sigue ofreciendo «Seguir donde ibas»)
   soltar = window.setTimeout(() => {
-    if (pendiente) ultimo = pendiente.modo;
+    if (pendiente) ultimo = pendiente.modo === "push" ? "push" : null;
     restaurando = false;
     pendiente = null;
   }, ESPERA_MS + 1500);

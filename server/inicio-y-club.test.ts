@@ -148,6 +148,21 @@ test("la Biblioteca: al volver con atrás del lector al club (la misma ruta), qu
   assert.ok(biblioteca.includes("top: llegoPorHistorial() ? alturas.current[vista] ?? 0 : 0"), "al volver, la altura de esa vista; al abrir algo nuevo, arriba");
 });
 
+test("una página que tarda en cargar: si era nueva no cree que se volvió; si era una vuelta que nadie dejó a su altura, tampoco", () => {
+  // La llegada nueva tiene que quedar dicha (si no, /oracion#muro abierto desde el Inicio no bajaba al cargar despacio). Pero
+  // una vuelta o recarga que nadie dejó a su altura no es «volvió y quedó donde estaba»: la lección perdía «Seguir donde ibas».
+  const nav = leer("lib/navegacion.ts");
+  const programar = nav.slice(nav.indexOf("function programar("), nav.indexOf("\n}", nav.indexOf("function programar(")));
+  assert.ok(programar.includes('if (pendiente) ultimo = pendiente.modo === "push" ? "push" : null;'), "al soltarla: solo la llegada nueva queda dicha");
+  assert.ok(!programar.includes("if (pendiente) ultimo = pendiente.modo;"), "una vuelta que nadie tomó no cuenta como vuelta");
+  assert.ok(nav.includes('export const llegoVolviendo = (): boolean => ultimo === "pop" || ultimo === "volver";'));
+});
+
+test("en la tarjeta de la lectura el foco del teclado se ve (blanco sobre el naranja)", () => {
+  const css = leer("components/home/inicio.css");
+  enOrden(css, "inicio.css", ".hy :is(a,button):focus-visible{", [[".hy-lectura :is(a,button):focus-visible{outline-color:#fff}", "el foco blanco de la tarjeta, después del general"]]);
+});
+
 test("el saludo del Inicio nunca dice un correo, y el nombre no pasa por el traductor", () => {
   const f = leer("components/home/MemberToday.tsx");
   assert.ok(f.includes('const nombre = cuenta.includes("@") ? "" : cuenta.split(/\\s+/)[0];'), "con el correo de usuario, solo «Buenos días»");

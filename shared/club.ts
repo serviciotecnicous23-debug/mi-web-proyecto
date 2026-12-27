@@ -120,8 +120,9 @@ export function normalizeWord(word: string): string {
 }
 
 /**
- * El capítulo leído hoy más tarde, o null si hoy no leyó. La ventana para compartir una reflexión propone ese, no el
- * sugerido (que, después de leer, ya es el que sigue).
+ * El último capítulo que se empezó a leer hoy, o null si hoy no leyó. La ventana para compartir una reflexión propone ese,
+ * no el sugerido (que, después de leer, ya es el que sigue). La lectura se anota una vez por capítulo y día, con la hora de
+ * la primera vez: releer un capítulo más tarde no lo vuelve el último (la ventana deja cambiar el capítulo).
  */
 export function ultimoDelDia(lecturas: readonly (ChapterRef & { readOn: string; createdAt: Date | null })[], hoy: string): ChapterRef | null {
   let ultimo: (ChapterRef & { createdAt: Date | null }) | null = null;

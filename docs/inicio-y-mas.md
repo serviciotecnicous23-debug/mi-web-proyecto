@@ -15,13 +15,16 @@ Rehechos el 25-dic-2026.
     donde estaba). Cuenta tocar «Oré por esto» en la petición de otra persona (la propia no cuenta).
   - **¿Qué te habló Dios hoy?** lleva a `/biblioteca?tab=club&escribir=1`, que abre la ventana para compartir con el capítulo que
     leyó hoy. Cuenta publicar o comentar en el club.
-  Lo hecho se queda con su marca «Hecho» todo el día; lo decide el servidor (`comunidadHoy` en `GET /api/club/summary`,
-  `server/club.ts`), y orar, publicar, comentar o borrar vuelven a pedir el resumen para que la marca llegue al momento.
+  Lo hecho ya no se esconde: se queda con su marca «Hecho». Lo decide el servidor (`comunidadHoy` en `GET /api/club/summary`,
+  `server/club.ts`) con lo que hay guardado, y orar, publicar, comentar o borrar vuelven a pedir el resumen para que la marca
+  llegue al momento. Por eso la marca se va si se borra la petición o la reflexión donde se oró o se comentó (con ella se
+  borran sus oraciones y comentarios), como ya pasaba con los desafíos; que aguante eso pediría guardar aparte lo hecho cada día.
   Solo la ven las cuentas aprobadas: el servidor no deja orar en el muro ni escribir en el club a una cuenta en revisión
   (lo vigila `server/inicio-y-club.test.ts`). Las notas de la Biblia ya no cuentan para nada: son privadas, y al guardar una
   se dice dónde quedó.
 - El resumen del club todavía manda `daily` (los desafíos de antes) para las pestañas abiertas con la versión anterior; se
-  quita en la entrega siguiente, junto con la consulta de las notas de hoy de `server/club.ts`.
+  quita en la entrega siguiente, junto con la consulta de las notas de hoy de `server/club.ts`. Sin apuro: el Inicio de antes
+  lee `club.daily.length` sin cuidarse, y la app puede tener días abierta la web con esa versión.
 - **La barra de abajo** (`components/MobileTabBar.tsx`, estilos en `styles.css`) sale por debajo de 1024 px. Sigue el tema claro u
   oscuro; en la radio es oscura siempre. Se enciende la parte donde se está y, en una página que no está en la barra, «Más». La
   app pinta igual el borde del teléfono (`lib/app-puente.tsx`): si cambian los colores de la barra, cambian allí también.
