@@ -70,6 +70,7 @@ import { promisify } from "util";
 import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, crearFrenoDeEnlaces } from "./freno-enlaces";
 import { isIP } from "net";
 import multer from "multer";
 import sharp from "sharp";
@@ -592,6 +593,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   const registroLimiter = frenoDeFallos(20);
   // (26-dic) Y cambiar la contraseña también: así nadie prueba la contraseña actual a ciegas.
   const claveLimiter = frenoDeFallos(10);
+  // (27-dic) Y pedir otra vez el correo para confirmar la cuenta: cada pedido es un correo de verdad. Uno por minuto y cinco
+  // por día por cuenta, en la memoria del proceso (server/freno-enlaces.ts).
+  const frenoDeVerificacion = crearFrenoDeEnlaces();
 
   // Límite general de la API, en dos pasos. Antes contaba 120 por minuto por IP, y un grupo
   // de la iglesia con la misma wifi (todos con la misma IP) se quedaba sin cupo jugando junto.
@@ -1201,9 +1205,20 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     if (!isEmailConfigured) {
       return res.status(503).json({ message: "El servicio de correo no está configurado. Contacta al administrador." });
     }
+    // (27-dic) Su propio freno, antes de tocar nada: si salió uno hace un momento, ese sirve (por eso no es un error); al
+    // llegar al tope del día, hasta mañana.
+    const turno = frenoDeVerificacion.tomar(user.id);
+    if (!turno.puede) {
+      if (turno.motivo === "reciente") return res.json({ message: MENSAJE_ENLACE_RECIENTE });
+      res.setHeader("Retry-After", String(turno.segundos));
+      return res.status(429).json({ message: MENSAJE_TOPE_DE_ENLACES });
+    }
     try {
-      const token = randomBytes(32).toString("hex");
-      const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      // si ya tenía un código se usa el mismo con más tiempo (como en server/correos.ts): así también sirve el enlace de
+      // los correos de antes, y «revisa tu correo» es cierto con cualquiera de ellos
+      const token = user.emailVerifyToken || randomBytes(32).toString("hex");
+      const vence = user.emailVerifyExpires ? new Date(user.emailVerifyExpires).getTime() : 0;
+      const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
       await storage.updateUser(user.id, {
         emailVerifyToken: token,
         emailVerifyExpires: expires,
@@ -1211,6 +1226,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       sendVerificationEmail(user.email, token, user.displayName);
       res.json({ message: "¡Te enviamos el correo! Revisa tu bandeja de entrada y la carpeta de spam." });
     } catch (err) {
+      // no salió: no gasta su turno
+      turno.devolver();
       console.error("Resend my verification error:", err);
       res.status(500).json({ message: "Error al enviar correo de verificación" });
     }
