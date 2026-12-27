@@ -69,7 +69,8 @@ button.jm-seguir{margin:0 0 14px;padding-left:18px}
 .jm-llena{position:fixed;inset:0;z-index:60;overflow:hidden;background:#1a1408}
 .jm-espera{display:flex;align-items:center;justify-content:center;gap:10px;min-height:220px}
 .jm-aviso{margin-top:12px;padding:11px 16px;border-radius:18px;background:#ffe3b0;color:#4a2604;font-size:15px;text-align:center}
-.jm-tapa,.jm-final{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#1a0d21f5;color:#fff;text-align:center}
+.jm-tapa,.jm-mesa>.jm-final{max-width:none}
+.jm-final{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#1a0d21f5;color:#fff;text-align:center}
 /* (del todo opaca: detrás están las fichas de quien sigue) */
 .jm-tapa{background:radial-gradient(circle at 50% 38%,#4b2350,#1a0d21 62%)}
 .jm-tapa h2{font-size:26px;font-weight:800}

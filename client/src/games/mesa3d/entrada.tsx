@@ -10,6 +10,10 @@ import type { VistaDamas } from "@shared/mesa/damas";
 import type { VistaCuatro } from "@shared/mesa/cuatro-en-raya";
 import type { VistaTres } from "@shared/mesa/tres-en-raya";
 import type { JugadaMemoria, MemoriaVista } from "@shared/mesa/memoria";
+import type { JugadaBg, VistaBg } from "@shared/mesa/backgammon";
+import type { VistaGo } from "@shared/mesa/go";
+import type { VistaMancala } from "@shared/mesa/mancala";
+import type { VistaReversi } from "@shared/mesa/reversi";
 import type { VistaCarrera } from "./carrera-mesa";
 import type { PantallaMesaProps } from "../templo/mesa";
 import type { PropsMesa } from "../templo/mesa/vida";
@@ -46,6 +50,10 @@ export const ParchisMesa = conPlana<PantallaMesaProps<VistaParchis, JugadaParchi
   lazy(() => import("../templo/mesa/Parchis").then((m) => ({ default: m.ParchisPantalla }))),
 );
 export const LudoMesa = conPlana<PantallaMesaProps<VistaCarrera, JugadaParchis>>(lazy(() => import("./Carrera3D").then((m) => ({ default: m.Ludo3D }))));
+export const ReversiMesa = conPlana<PantallaMesaProps<VistaReversi, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Reversi3D }))));
+export const GoMesa = conPlana<PantallaMesaProps<VistaGo, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Go3D }))));
+export const MancalaMesa = conPlana<PantallaMesaProps<VistaMancala, number>>(lazy(() => import("./Maderas3D").then((m) => ({ default: m.Mancala3D }))));
+export const BackgammonMesa = conPlana<PantallaMesaProps<VistaBg, JugadaBg>>(lazy(() => import("./Backgammon3D").then((m) => ({ default: m.Backgammon3D }))));
 export const DamasMesa = conPlana<PantallaMesaProps<VistaDamas, number[]>>(
   lazy(() => import("./Fichas3D").then((m) => ({ default: m.Damas3D }))),
   lazy(() => import("../templo/mesa/Damas").then((m) => ({ default: m.DamasPantalla }))),

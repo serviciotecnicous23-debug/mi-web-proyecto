@@ -9,7 +9,7 @@ type DeTurnos = LazyExoticComponent<ComponentType<PantallaMesaProps<any, any>>>;
 type ConReloj = LazyExoticComponent<ComponentType<PropsMesa<any, any>>>;
 
 /** Los que ya tienen su mesa en 3D: llenan la pantalla entera. */
-export const EN_3D = new Set(["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya", "memoria"]);
+export const EN_3D = new Set(["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya", "memoria", "backgammon", "reversi", "mancala", "go"]);
 
 export const DE_TURNOS: Record<string, DeTurnos> = {
   ajedrez: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.AjedrezMesa }))),
@@ -19,6 +19,10 @@ export const DE_TURNOS: Record<string, DeTurnos> = {
   parchis: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.ParchisMesa }))),
   "cuatro-en-raya": lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.CuatroMesa }))),
   "tres-en-raya": lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.TresMesa }))),
+  backgammon: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.BackgammonMesa }))),
+  reversi: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.ReversiMesa }))),
+  mancala: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.MancalaMesa }))),
+  go: lazy(() => import("@/games/mesa3d/entrada").then((m) => ({ default: m.GoMesa }))),
 };
 export const CON_RELOJ: Record<string, ConReloj> = {
   loteria: lazy(() => import("@/games/templo/mesa/LoteriaUI").then((m) => ({ default: m.LoteriaUI }))),

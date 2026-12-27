@@ -1,5 +1,5 @@
 /** Las formas de las mesas 3D: torneadas, labradas en ocho caras, losas con canto y las fotos repartidas por la superficie. */
-import { BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2 } from "three";
+import { BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, LatheGeometry, Path, Shape, ShapeGeometry, SphereGeometry, Vector2 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export type Perfil = [number, number][];
@@ -23,6 +23,13 @@ export const mueve = (g: BufferGeometry, x: number, y: number, z: number) => g.t
 export function oscurece(g0: BufferGeometry, k: number) {
   const g = suelta(g0);
   g.setAttribute("color", new BufferAttribute(new Float32Array(g.getAttribute("position").count * 3).fill(k), 3));
+  return g;
+}
+
+/** Pinta una forma entera de un color (para juntar en una sola pieza partes de colores distintos). */
+export function pinta(g0: BufferGeometry, tinte: string) {
+  const g = oscurece(g0, 1), c = new Color(tinte), a = g.getAttribute("color");
+  for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r, c.g, c.b);
   return g;
 }
 
@@ -130,6 +137,44 @@ export function marco(w: number, d: number, hueco: [number, number], alto: numbe
   g.rotateX(-Math.PI / 2);
   g.translate(0, y - alto + canto, 0);
   return g;
+}
+
+export type Borde = [number, number][];
+/** El contorno de un hueco: con `n` 2 es un óvalo; con 4 o más, casi un rectángulo de esquinas redondas. */
+export const contorno = (a: number, b: number, n = 2, lados = 56): Borde =>
+  Array.from({ length: lados }, (_, i) => {
+    const t = (i / lados) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    return [a * Math.sign(c) * Math.abs(c) ** (2 / n), b * Math.sign(s) * Math.abs(s) ** (2 / n)];
+  });
+/** Una tabla gruesa con huecos de canto redondo (dentro de cada hueco va su `cuenco`). */
+export function tabla(w: number, d: number, alto: number, huecos: { x: number; z: number; borde: Borde }[], { esquina = 0.3, canto = 0.07, y = 0 } = {}): BufferGeometry {
+  const s = marcoRedondo(w - 2 * canto, d - 2 * canto, Math.max(0.01, esquina - canto));
+  for (const h of huecos) s.holes.push(new Path().setFromPoints(h.borde.map(([x, z]) => new Vector2(h.x + x, -(h.z + z)))));
+  const g = new ExtrudeGeometry(s, { depth: alto - 2 * canto, bevelEnabled: true, bevelThickness: canto, bevelSize: canto, bevelSegments: 5, curveSegments: 22 });
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y - alto + canto, 0);
+  return g;
+}
+/** Un hueco labrado: el contorno se achica hacia el fondo según el perfil ([tamaño, altura], de la orilla al centro). */
+export function cuenco(borde: Borde, perfil: Perfil, fondo = 0.42): BufferGeometry {
+  const n = borde.length, pos: number[] = [], col: number[] = [], idx: number[] = [], hondo = Math.min(...perfil.map(([, y]) => y));
+  for (const [s, y] of perfil)
+    for (const [x, z] of borde) {
+      const k = 1 - (y / hondo) * (1 - fondo);
+      pos.push(x * s, y, z * s);
+      col.push(k, k, k);
+    }
+  for (let a = 0; a < perfil.length - 1; a++)
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, p = a * n;
+      idx.push(p + i, p + n + i, p + j, p + j, p + n + i, p + n + j);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return suelta(g);
 }
 
 /** Reparte la foto por la superficie según hacia dónde mira cada cara (`mide`: cuántas unidades cubre una foto). */

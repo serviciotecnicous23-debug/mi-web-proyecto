@@ -14,7 +14,7 @@ import { CiudadCtx } from "../CiudadUI";
 import { juegosRed, useJuegos } from "../juegos-red";
 import { fijarCaras } from "./vida";
 import { portadaMesa } from "../../mesa/portadas";
-import { AjedrezMesa, CuatroMesa, DamasMesa, DominoMesa, LudoMesa, ParchisMesa, TresMesa } from "../../mesa3d/entrada";
+import { AjedrezMesa, BackgammonMesa, CuatroMesa, DamasMesa, DominoMesa, GoMesa, LudoMesa, MancalaMesa, ParchisMesa, ReversiMesa, TresMesa } from "../../mesa3d/entrada";
 import { PANTALLAS_TRADICIONALES } from "./Tradicionales";
 import { Ico } from "../iconos";
 import { Portadita } from "../ui";
@@ -40,6 +40,10 @@ export const PANTALLAS_MESA: Record<string, ComponentType<PantallaMesaProps<any,
   domino: DominoMesa,
   ludo: LudoMesa,
   parchis: ParchisMesa,
+  backgammon: BackgammonMesa,
+  reversi: ReversiMesa,
+  mancala: MancalaMesa,
+  go: GoMesa,
   ...PANTALLAS_TRADICIONALES,
 };
 
