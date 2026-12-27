@@ -48,7 +48,7 @@ export const BANCO_FAMILIA_CONSEJERIA_1: BancoMateria = {
   },
   final: ([
     // Lección 1 · El matrimonio según Dios y el consejero
-    ["f01", 1, "o1", "recordar", "¿Cómo hizo Dios al ser humano al principio, según Mateo 19:4?", "Varón y hembra", ["Solo varón", "Sin diferencia alguna", "Como ángeles"], "«¿No habéis leído que el que los hizo al principio, varón y hembra los hizo».", "Mateo 19:4-6"],
+    ["f01", 1, "o1", "recordar", "¿Cómo hizo Dios al ser humano al principio, según Mateo 19:4?", "Varón y hembra", ["Solo varón", "Sin diferencia alguna", "Como ángeles"], "«¿No habéis leído que el que los hizo al principio, varón y hembra los hizo?».", "Mateo 19:4-6"],
     ["f02", 1, "o1", "recordar", "¿Cómo amó Cristo a la iglesia, según Efesios 5:25?", "Se entregó a sí mismo por ella", ["La dejó sola", "La juzgó", "Le pidió que lo sirviera"], "«así como Cristo amó a la iglesia, y se entregó a sí mismo por ella».", "Efesios 5:25"],
     ["f03", 1, "o1", "comprender", "¿Qué enseña la declaración de fe del ministerio sobre el matrimonio?", "Que es un pacto de amor y fidelidad entre un hombre y una mujer para toda la vida", ["Que es un contrato que se rompe cuando se quiere", "Que no importa a Dios", "Que es solo una costumbre"], "Jesús lo enseñó: «lo que Dios juntó, no lo separe el hombre».", "Mateo 19:4-6"],
     ["f04", 1, "o1", "comprender", "¿Qué pide Efesios 5:33 a cada uno de los esposos?", "Al marido, amar a su mujer como a sí mismo; a la mujer, respetar a su marido", ["Solo que el marido mande", "Solo que la mujer obedezca", "Nada"], "«cada uno de vosotros ame también a su mujer como a sí mismo; y la mujer respete a su marido».", "Efesios 5:33"],

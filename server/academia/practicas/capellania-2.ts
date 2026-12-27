@@ -346,7 +346,7 @@ export const PRACTICAS_CAPELLANIA_2: PracticasMateria = {
         versiones: [
           {
             tarjetas: [
-              { frente: "Según Santiago 5, ¿a quiénes debe llamar el enfermo?", reverso: "A los ancianos de la iglesia, para que oren por él.", apoyo: "Santiago enseña: «Llame a los ancianos de la iglesia, y oren por él" },
+              { frente: "Según Santiago 5, ¿a quiénes debe llamar el enfermo?", reverso: "A los ancianos de la iglesia, para que oren por él.", apoyo: "Santiago enseña: «Llame a los ancianos de la iglesia, y oren por él, ungiéndole con aceite en el nombre del Señor. Y la oración de fe salvará al enfermo, y el Señor lo levantará»" },
               { frente: "Según la declaración de fe, ¿en respuesta a qué sana Dios hoy?", reverso: "A la oración de fe.", apoyo: "La declaración de fe del ministerio enseña que Dios sana hoy en respuesta a la oración de fe" },
               { frente: "¿Se opone buscar la sanidad de Dios a recibir atención médica?", reverso: "No, no se opone: así lo enseña la declaración de fe.", apoyo: "buscar su sanidad no se opone a recibir atención médica" },
               { frente: "¿Qué le respondió Dios al rey Ezequías cuando estaba enfermo?", reverso: "Que había oído su oración y visto sus lágrimas, y que lo sanaba.", apoyo: "Cuando el rey Ezequías estaba enfermo, Dios le respondió" },

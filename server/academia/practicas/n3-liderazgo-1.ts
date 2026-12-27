@@ -1395,7 +1395,7 @@ export const PRACTICAS_N3_LIDERAZGO_1: PracticasMateria = {
         versiones: [
           {
             consigna: "Según Proverbios 15:22, ¿dónde se afirman los pensamientos? Toca las palabras que lo dicen.",
-            texto: "Los pensamientos son frustrados donde no hay consejo; mas en la [[multitud de consejeros]] se afirman",
+            texto: "Los pensamientos son frustrados donde no hay consejo; Mas en la [[multitud de consejeros]] se afirman",
             apoyo: "El líder sabio no decide solo",
             ref: "Proverbios 15:22",
             explica: "Los pensamientos se frustran donde no hay consejo, pero se afirman en la multitud de consejeros: el líder sabio no decide solo, sino que pide consejo a personas maduras y escucha a su equipo.",

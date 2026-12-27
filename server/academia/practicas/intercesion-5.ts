@@ -1347,7 +1347,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
         versiones: [
           {
             tarjetas: [
-              { frente: "Según Isaías 64:1, ¿cómo ora el profeta?", reverso: "Con anhelo: «¡Oh, si rompieses los cielos, y descendieras!».", apoyo: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras»" },
+              { frente: "Según Isaías 64:1, ¿cómo ora el profeta?", reverso: "Con anhelo: «¡Oh, si rompieses los cielos, y descendieras!».", apoyo: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras!»" },
               { frente: "¿Qué es orar por avivamiento, según la lección?", reverso: "Anhelar la presencia de Dios más que cualquier otra cosa.", apoyo: "Orar por avivamiento es anhelar la presencia de Dios más que cualquier otra cosa" },
               { frente: "Cuando la iglesia fue amenazada en Hechos 4, ¿qué no pidió?", reverso: "Comodidad.", apoyo: "Cuando la iglesia fue amenazada, no pidió comodidad: pidió valor" },
               { frente: "¿Qué pidió la iglesia amenazada en Hechos 4?", reverso: "Valor: «que con todo denuedo hablen tu palabra».", apoyo: "pidió valor, «que con todo denuedo hablen tu palabra»" },

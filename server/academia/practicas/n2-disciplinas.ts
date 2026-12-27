@@ -276,7 +276,7 @@ export const PRACTICAS_N2_DISCIPLINAS: PracticasMateria = {
         versiones: [
           {
             consigna: "¿Qué hace el bienaventurado con la ley de Jehová, y cuándo? Toca las tres palabras.",
-            texto: "en la ley de Jehová está su delicia, y en su ley [[medita]] de [[día]] y de [[noche]]",
+            texto: "en la ley de Jehová está su delicia, Y en su ley [[medita]] de [[día]] y de [[noche]]",
             ref: "Salmos 1:2",
             apoyo: "Dios le dijo a Josué que meditara en el libro de la ley de día y de noche",
             explica: "El bienaventurado medita en la ley de Jehová de día y de noche: la Palabra recibida cada día da estabilidad y fruto.",

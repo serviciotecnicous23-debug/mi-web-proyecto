@@ -350,7 +350,7 @@ export const INTERCESION_5: LeccionContenido[] = [
       { t: "versiculo", ref: "Isaías 64:1" },
       {
         t: "parrafo",
-        texto: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras». Orar por avivamiento es anhelar la presencia de Dios más que cualquier otra cosa.",
+        texto: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras!». Orar por avivamiento es anhelar la presencia de Dios más que cualquier otra cosa.",
       },
       { t: "versiculo", ref: "Hechos 4:29-31" },
       {
