@@ -19,7 +19,9 @@ import "@/components/perfil/perfil.css";
 import { Volver } from "@/components/volver";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { cuentaRecienEliminada } from "@/lib/cuenta-eliminada";
 import { loginUrl } from "@/lib/login-redirect";
+import { trasCerrarCapa } from "@/lib/navegacion";
 import { destinoDeTab, type CuentaPropia } from "@/lib/perfil";
 
 type Abierta = { cual: "datos"; enfocar?: "email" } | { cual: "avisos" } | { cual: "cuenta" } | null;
@@ -37,11 +39,12 @@ export default function Profile() {
   const tabVista = useRef(false);
   const cuenta = user as CuentaPropia | null | undefined;
 
-  // sin sesión: a entrar, y de vuelta aquí (con su ?tab=); si la cerró aquí mismo, a Inicio. Solo cuando el servidor ya
-  // dijo que no hay sesión (entonces la cuenta llega en null). Mientras /api/user carga o espera la conexión, la cuenta
-  // todavía no está (undefined) y no se sabe: sin internet, react-query deja la consulta en pausa con isLoading en false
+  // sin sesión: a entrar, y de vuelta aquí (con su ?tab=). A Inicio si la cerró aquí mismo, o si acaba de eliminar su cuenta
+  // y volvió aquí con el botón atrás (lib/cuenta-eliminada.ts). Solo cuando el servidor ya dijo que no hay sesión
+  // (entonces la cuenta llega en null). Mientras /api/user carga o espera la conexión, la cuenta todavía no está
+  // (undefined) y no se sabe: sin internet, react-query deja la consulta en pausa con isLoading en false
   useEffect(() => {
-    if (cuenta === null && !error) navegar(saliendo.current ? "/" : loginUrl(), { replace: true });
+    if (cuenta === null && !error) navegar(saliendo.current || cuentaRecienEliminada() ? "/" : loginUrl(), { replace: true });
   }, [cuenta, error, navegar]);
 
   // los enlaces viejos con pestañas: el de los correos abre «Avisos» y deja /perfil limpio; amigos y clases tienen su página
@@ -83,7 +86,18 @@ export default function Profile() {
             <EliminarCuenta rol={cuenta.role} />
 
             {abierta?.cual === "datos" && <VentanaMisDatos user={cuenta} enfocar={abierta.enfocar} alCerrar={cerrar} />}
-            {abierta?.cual === "avisos" && <VentanaAvisos user={cuenta} alCerrar={cerrar} alAgregarCorreo={() => setAbierta({ cual: "datos", enfocar: "email" })} />}
+            {/* «Agregar mi correo»: primero se cierra «Avisos» (y sale su entrada del historial), que devuelve el foco a su
+                botón; después se abre «Mis datos», que al cerrarse vuelve ahí */}
+            {abierta?.cual === "avisos" && (
+              <VentanaAvisos
+                user={cuenta}
+                alCerrar={cerrar}
+                alAgregarCorreo={() => {
+                  cerrar();
+                  trasCerrarCapa(() => setAbierta({ cual: "datos", enfocar: "email" }));
+                }}
+              />
+            )}
             {abierta?.cual === "cuenta" && <VentanaCuenta user={cuenta} alCerrar={cerrar} />}
           </>
         ) : error && !isLoading ? (

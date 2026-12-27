@@ -3,6 +3,7 @@ import { RUTAS } from "@shared/rutas-livianas";
 import type { InsertUser } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { devolverAvisosAlVolver, soltarAvisosAlSalir } from "@/lib/avisos-telefono";
+import { olvidarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { invitacionGuardada, llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
 import { enLaRadio } from "@/lib/incrustado";
 
@@ -72,6 +73,7 @@ export function useAuth() {
       return res.json();
     },
     onSuccess: (data) => {
+      olvidarCuentaEliminada();
       queryClient.setQueryData([RUTAS.auth.me], data);
       toast({ title: "¡Hola de nuevo!", description: `Entraste como ${data.username}.` });
       void comprobarSesionEnLaRadio(queryClient, toast);
@@ -98,6 +100,7 @@ export function useAuth() {
     },
     onSuccess: (data) => {
       olvidarLlegada();
+      olvidarCuentaEliminada();
       queryClient.setQueryData([RUTAS.auth.me], data);
       toast({
         title: "¡Tu cuenta está lista!",
@@ -118,10 +121,10 @@ export function useAuth() {
       // en un teléfono que usan varios, seguían saliendo sus mensajes privados en la pantalla bloqueada. Espera como mucho
       // 1,5 s y nunca frena la salida (lib/avisos-telefono.ts). Lo usan el perfil, «Más» y el menú de la foto.
       const cuenta = queryClient.getQueryData<{ id?: number } | null>([RUTAS.auth.me])?.id;
-      await soltarAvisosAlSalir(cuenta).catch(() => undefined);
+      await soltarAvisosAlSalir().catch(() => undefined);
       const res = await fetch(RUTAS.auth.logout, { method: "POST", credentials: "include" }).catch(() => null);
       if (!res?.ok) {
-        // no se cerró: la cuenta sigue adentro y los avisos de este aparato vuelven a ella
+        // no se cerró: la cuenta sigue adentro y los avisos de este aparato vuelven a ella (si la quita tardó, al contestar)
         void devolverAvisosAlVolver(cuenta);
         throw new Error("Error al cerrar sesión");
       }

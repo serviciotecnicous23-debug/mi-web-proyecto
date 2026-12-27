@@ -1166,10 +1166,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const respuesta = { message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" };
       // Nunca dice si la cuenta existe: ni si no existe, ni si ya está confirmada, ni si la frena el freno de abajo.
       if (!user || user.emailVerified || !user.email) return res.json(respuesta);
-      // (27-dic) El mismo freno de «Enviar enlace» (uno por minuto y cinco por día por cuenta): authLimiter solo cuenta los
-      // fallos y esta ruta siempre contesta bien, así que cualquiera podía mandarle cientos de correos a una cuenta sin
-      // confirmar y llenar la fila de envío de todos.
-      const turno = frenoDeVerificacion.tomar(user.id);
+      // (27-dic) El mismo freno de «Enviar enlace» (uno por minuto y cinco por día a cada dirección, diez por cuenta):
+      // authLimiter solo cuenta los fallos y esta ruta siempre contesta bien, así que cualquiera podía mandarle cientos de
+      // correos a una cuenta sin confirmar y llenar la fila de envío de todos.
+      const turno = frenoDeVerificacion.tomar(user.id, user.email);
       if (!turno.puede) return res.json(respuesta);
       try {
         // el mismo código con más tiempo, como en /api/resend-my-verification: así un pedido nuevo no deja sin valor el
@@ -1178,7 +1178,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         const vence = user.emailVerifyExpires ? new Date(user.emailVerifyExpires).getTime() : 0;
         const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
         await storage.updateUser(user.id, { emailVerifyToken: token, emailVerifyExpires: expires });
-        sendVerificationEmail(user.email, token, user.displayName);
+        // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
+        sendVerificationEmail(user.email, token, user.displayName, (error) => {
+          if (error) turno.devolver();
+        });
       } catch (err) {
         // no salió: no gasta su turno
         turno.devolver();
@@ -1214,8 +1217,9 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       return res.status(503).json({ message: "El servicio de correo no está configurado. Contacta al administrador." });
     }
     // (27-dic) Su propio freno, antes de tocar nada: si salió uno hace un momento, ese sirve (por eso no es un error); al
-    // llegar al tope del día, hasta mañana.
-    const turno = frenoDeVerificacion.tomar(user.id);
+    // llegar al tope del día, hasta mañana. Cuenta por dirección: quien corrige un correo mal escrito recibe el enlace en
+    // el bueno enseguida.
+    const turno = frenoDeVerificacion.tomar(user.id, user.email);
     if (!turno.puede) {
       if (turno.motivo === "reciente") return res.json({ message: MENSAJE_ENLACE_RECIENTE });
       res.setHeader("Retry-After", String(turno.segundos));
@@ -1231,7 +1235,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         emailVerifyToken: token,
         emailVerifyExpires: expires,
       });
-      sendVerificationEmail(user.email, token, user.displayName);
+      // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), tampoco gasta su turno
+      sendVerificationEmail(user.email, token, user.displayName, (error) => {
+        if (error) turno.devolver();
+      });
       res.json({ message: "¡Te enviamos el correo! Revisa tu bandeja de entrada y la carpeta de spam." });
     } catch (err) {
       // no salió: no gasta su turno
@@ -1303,15 +1310,16 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   });
 
   // (27-dic-2026) Quita la suscripción de este aparato solo de la cuenta de ahora: antes borraba la dirección sin mirar de
-  // quién era. `quitada` dice si era de esta cuenta; al salir, el navegador anota solo entonces que la cuenta tenía avisos
-  // aquí, para devolvérselos si vuelve a entrar (client/src/lib/avisos-telefono.ts).
+  // quién era. `quitada` dice si era de esta cuenta y `cuenta`, de cuál (la de la sesión: con dos pestañas, la que el
+  // navegador tiene guardada puede ser otra). Al salir, el navegador anota solo entonces que esa cuenta tenía avisos aquí,
+  // para devolvérselos si vuelve a entrar (client/src/lib/avisos-telefono.ts).
   app.post("/api/push/unsubscribe", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
       const { endpoint } = req.body ?? {};
       if (typeof endpoint !== "string" || !endpoint) return res.status(400).json({ message: "Endpoint requerido" });
       const quitadas = await storage.deletePushSubscription(req.user!.id, endpoint);
-      res.json({ message: "Suscripción eliminada", quitada: quitadas > 0 });
+      res.json({ message: "Suscripción eliminada", quitada: quitadas > 0, cuenta: req.user!.id });
     } catch (err) {
       console.error("Push unsubscribe error:", err);
       res.status(500).json({ message: "Error al eliminar suscripción" });

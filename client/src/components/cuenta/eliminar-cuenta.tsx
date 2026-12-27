@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { marcarCuentaEliminada } from "@/lib/cuenta-eliminada";
 import { trasCerrarCapa } from "@/lib/navegacion";
 // las piezas del sitio (ps-tarjeta, ps-suave): la tarjeta lleva su propia raíz .pa-sitio, también en /eliminar-cuenta
 import "@/components/admin/personas-piezas";
@@ -50,6 +51,8 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
       return data;
     },
     onSuccess: () => {
+      // si se llegó aquí desde «Mi perfil», el botón atrás vuelve a él: con esta marca manda a Inicio y no a «Entrar»
+      marcarCuentaEliminada();
       toast({ title: "Tu cuenta fue eliminada", description: "Gracias por haber sido parte. Esta siempre será tu casa." });
       // La ventana tiene su propia entrada en el historial (CerrarConAtras) y al cerrarse la quita. Cuando ya salió, Inicio
       // toma el lugar de esta página: «atrás» no vuelve al perfil (que mandaría a entrar con la cuenta recién borrada) ni a

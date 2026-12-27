@@ -9,7 +9,7 @@ import { nombreDe } from "@/components/comunidad/cita";
 import { useToast } from "@/hooks/use-toast";
 import { useCorreoActivo } from "@/lib/correo";
 import { iniciales } from "@/lib/iniciales";
-import { pedir } from "@/lib/pedir";
+import { pedir, type Fallo } from "@/lib/pedir";
 import { lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
 import { isAdminRole } from "@/lib/utils";
 import { pareceCorreo } from "@shared/alias";
@@ -28,6 +28,13 @@ export function useEnviarEnlace() {
       setEstado("enviado");
       toast({ title: "Correo enviado", description: datos?.message });
     } catch (e) {
+      // (27-dic) el tope del día (429) no se arregla tocando otra vez: como el aviso de arriba (components/layout.tsx), el
+      // mensaje va sin rojo y el botón queda apagado
+      if ((e as Fallo).estado === 429) {
+        setEstado("enviado");
+        toast({ title: "No se pudo enviar el correo", description: (e as Error).message });
+        return;
+      }
       setEstado("listo");
       toast({ title: "No se pudo enviar el correo", description: (e as Error).message, variant: "destructive" });
     }
@@ -240,7 +247,9 @@ function FilaIglesia({ user }: { user: CuentaPropia }) {
   // solo se mira la consulta encendida: una apagada se queda pendiente para siempre. isPending y no isLoading: sin internet
   // la consulta queda en pausa, con isLoading en false, y todavía no se sabe nada
   const cargando = user.churchId ? suya.isPending && !nombre : buscaPedido && pedido.isPending;
-  const fallo = buscaPedido && pedido.isError;
+  // el fallo, solo si no se sabe nada: una recarga que falla deja lo que ya se sabía (react-query lo guarda), que sigue
+  // sirviendo
+  const fallo = buscaPedido && pedido.isError && pedido.data === undefined;
 
   let estado: string = linea.estado;
   let enlace: string = linea.enlace;

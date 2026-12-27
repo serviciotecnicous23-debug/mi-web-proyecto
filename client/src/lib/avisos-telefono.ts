@@ -7,8 +7,8 @@
 //   - «activados» solo si el servidor dice que la suscripción de este navegador es de la cuenta de ahora (esDeEstaCuenta);
 //   - al salir, el servidor quita la de la cuenta que sale (soltarAvisosAlSalir). Antes, a ese teléfono le seguían llegando
 //     sus mensajes privados con otra persona adentro;
-//   - si esa misma cuenta vuelve a entrar en este navegador, se le devuelven solos (devolverAvisosAlVolver). Otra cuenta no:
-//     ve «Activar» en «Avisos».
+//   - si esa misma cuenta vuelve a entrar en este navegador, se le devuelven solos (devolverAvisosAlVolver): solo si al
+//     salir el servidor confirmó que eran suyos. Otra cuenta no: ve «Activar» en «Avisos».
 
 import { aparatoDe } from "@shared/app-movil";
 
@@ -101,11 +101,18 @@ export async function guardarEnElServidor(suscripcion: PushSubscription): Promis
   }
 }
 
+/** Lo que contesta el servidor al quitar una suscripción: si era de la cuenta de la sesión, y el número de esa cuenta. */
+export type Quitada = { quitada: boolean; cuenta: number | null };
+
 /**
- * Le pide al servidor que quite esta suscripción de la cuenta de ahora (solo de ella). true: era de esta cuenta y ya no
- * está; false: no era de esta cuenta; null: no se supo (sin conexión, o el servidor falló).
+ * Le pide al servidor que quite esta suscripción de la cuenta de la sesión (solo de ella). `quitada` true: era de esa
+ * cuenta y ya no está; false: no era suya. `cuenta`: el número de la cuenta de la sesión, como lo dice el servidor. null si
+ * no se supo (sin conexión, el servidor falló o no contestó en `plazo` ms).
  */
-export async function quitarDelServidor(endpoint: string): Promise<boolean | null> {
+export async function quitarDelServidor(endpoint: string, plazo = 10_000): Promise<Quitada | null> {
+  // (27-dic) con su plazo: la vuelta de los avisos (devolverAvisosAlVolver) espera esta respuesta, y no para siempre
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), plazo);
   try {
     const r = await fetch("/api/push/unsubscribe", {
       method: "POST",
@@ -114,12 +121,17 @@ export async function quitarDelServidor(endpoint: string): Promise<boolean | nul
       // si la página se cierra justo después de salir, el pedido llega igual
       keepalive: true,
       body: JSON.stringify({ endpoint }),
+      signal: corte.signal,
     });
     if (!r.ok) return null;
-    const datos = (await r.json().catch(() => null)) as { quitada?: unknown } | null;
-    return typeof datos?.quitada === "boolean" ? datos.quitada : null;
+    const datos = (await r.json().catch(() => null)) as { quitada?: unknown; cuenta?: unknown } | null;
+    if (typeof datos?.quitada !== "boolean") return null;
+    const cuenta = typeof datos.cuenta === "number" && Number.isInteger(datos.cuenta) && datos.cuenta > 0 ? datos.cuenta : null;
+    return { quitada: datos.quitada, cuenta };
   } catch {
     return null;
+  } finally {
+    clearTimeout(reloj);
   }
 }
 
@@ -151,28 +163,39 @@ function olvidarVuelta() {
   }
 }
 
+// la quita de la última salida mientras el servidor no contesta (puede tardar más que la espera de la salida): la vuelta
+// (devolverAvisosAlVolver) la espera antes de leer la marca, que se anota recién con esa respuesta
+let salidaPendiente: Promise<void> | null = null;
+
 /**
  * Al salir de la cuenta, antes de cerrar la sesión: si este navegador tiene una suscripción, el servidor la quita de la
- * cuenta que sale, para que a este aparato no le lleguen más sus avisos. La suscripción del navegador y el permiso del
- * teléfono se quedan (nunca se llama a su unsubscribe()). Si era de esta cuenta, o no se supo, se anota su número para
- * devolvérselos si vuelve a entrar aquí. Espera como mucho `tope` ms y nunca falla: la salida no se frena.
+ * cuenta de la sesión, para que a este aparato no le lleguen más sus avisos. La suscripción del navegador y el permiso del
+ * teléfono se quedan (nunca se llama a su unsubscribe()). Si el servidor confirma que era de esa cuenta, se anota su número
+ * (el que dice el servidor) para devolvérselos si vuelve a entrar aquí. Espera como mucho `tope` ms y nunca falla: la
+ * salida no se frena. El pedido sigue hasta `plazo` ms.
  */
-export async function soltarAvisosAlSalir(cuenta: number | null | undefined, tope = 1500): Promise<void> {
+export async function soltarAvisosAlSalir({ tope = 1500, plazo = 10_000 }: { tope?: number; plazo?: number } = {}): Promise<void> {
   let reloj: ReturnType<typeof setTimeout> | undefined;
-  const plazo = new Promise<void>((listo) => {
+  const espera = new Promise<void>((listo) => {
     reloj = setTimeout(listo, tope);
   });
   const trabajo = (async () => {
     if (!navegadorConAvisos()) return;
     const suscripcion = await suscripcionDelNavegador();
     if (!suscripcion) return;
-    const quitada = await quitarDelServidor(suscripcion.endpoint);
-    // false: el servidor dice que no era de esta cuenta (era de otra, o de nadie): no se le pone sola al volver. Si no se
-    // supo, lo más probable es que fuera suya (sale de su propio teléfono).
-    if (quitada !== false && cuenta) anotarVuelta(cuenta);
+    const respuesta = await quitarDelServidor(suscripcion.endpoint, plazo);
+    // (27-dic) Solo con la confirmación del servidor y con el número que él dice. Si no se supo (sin internet, el servidor
+    // se reiniciaba, la sesión ya no estaba), antes se anotaba la cuenta igual: a quien nunca activó los avisos le llegaban
+    // solos al volver, y se borraba la marca de quien sí los tenía. Y con dos pestañas, la cuenta que esta tiene guardada
+    // puede no ser la de la sesión. Sin confirmación, la marca de antes se queda como está.
+    if (respuesta?.quitada && respuesta.cuenta) anotarVuelta(respuesta.cuenta);
   })().catch(() => undefined);
+  salidaPendiente = trabajo;
+  void trabajo.then(() => {
+    if (salidaPendiente === trabajo) salidaPendiente = null;
+  });
   try {
-    await Promise.race([trabajo, plazo]);
+    await Promise.race([trabajo, espera]);
   } finally {
     clearTimeout(reloj);
   }
@@ -187,6 +210,9 @@ let devolviendo = false;
  * true si se devolvieron.
  */
 export async function devolverAvisosAlVolver(cuenta: number | null | undefined): Promise<boolean> {
+  // (27-dic) si la quita de una salida todavía no contestó (tardó más que la espera de la salida, y la salida falló),
+  // primero su respuesta: es la que anota la marca
+  if (salidaPendiente) await salidaPendiente;
   if (devolviendo || !cuenta || cuentaQueVuelve() !== cuenta || !navegadorConAvisos()) return false;
   devolviendo = true;
   try {

@@ -51,10 +51,14 @@ export class ErrorDelPerfil extends Error {
   }
 }
 
-/** `silencioso`: sin avisos flotantes, porque la ventana muestra el resultado (y el error, debajo de su campo). */
-export function useUpdateUser({ silencioso = false }: { silencioso?: boolean } = {}) {
+/**
+ * `silencioso`: sin avisos flotantes, porque la ventana muestra el resultado (y el error, debajo de su campo). Puede ser una
+ * función, que se pregunta al llegar la respuesta: «Mis datos» calla solo mientras su ventana sigue abierta.
+ */
+export function useUpdateUser({ silencioso = false }: { silencioso?: boolean | (() => boolean) } = {}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const callado = () => (typeof silencioso === "function" ? silencioso() : silencioso);
   return useMutation({
     mutationFn: async ({ id, updates }: { id: number; updates: UpdateUser }) => {
       const url = buildUrl(api.users.update.path, { id });
@@ -81,9 +85,9 @@ export function useUpdateUser({ silencioso = false }: { silencioso?: boolean } =
       }
       if (data?.id) queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
       queryClient.invalidateQueries({ queryKey: [api.auth.me.path] });
-      if (!silencioso) toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
+      if (!callado()) toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
     },
-    onError: (error) => { if (!silencioso) toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    onError: (error) => { if (!callado()) toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
 }
 

@@ -39,21 +39,31 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   const [fallos, setFallos] = useState<Partial<Record<CampoDelPerfil, Fallo>>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
-  const guardar = useUpdateUser({ silencioso: true });
+  // mientras la ventana está abierta, lo que contesta el servidor sale en ella (el error, debajo de su campo); si se cerró
+  // mientras guardaba, lo dice un aviso («Perfil actualizado» o el error): nada se guarda ni falla sin que se sepa
+  const abierta = useRef(true);
+  const guardar = useUpdateUser({ silencioso: () => abierta.current });
   const correoActivo = useCorreoActivo();
   const enlace = useEnviarEnlace();
   const { pedir: preguntar, ventana: pregunta } = useConfirmar();
   const cambios = cambiosDelFormulario(antes, datos);
   const hayCambios = Object.keys(cambios).length > 0;
   const cierre = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(cierre.current), []);
+  useEffect(() => {
+    abierta.current = true;
+    return () => {
+      abierta.current = false;
+      window.clearTimeout(cierre.current);
+    };
+  }, []);
 
   /**
-   * Antes de cerrar con la X, Escape, tocando fuera o con el botón atrás: si hay cambios sin guardar (también mientras se
-   * guardan, porque todavía pueden fallar), pregunta. `cerrar` cierra sin volver a preguntar.
+   * Antes de cerrar con la X, Escape, tocando fuera o con el botón atrás: si hay cambios sin guardar, pregunta. Mientras se
+   * guardan, no: ya se mandaron y se guardan igual («se pierde» no sería cierto); si la ventana se cierra antes de la
+   * respuesta, la dice un aviso. `cerrar` cierra sin volver a preguntar.
    */
   const quiereSalir = (cerrar: () => void): boolean => {
-    if (!hayCambios || guardado) return true;
+    if (!hayCambios || guardado || guardar.isPending) return true;
     preguntar({ titulo: "¿Salir sin guardar?", detalle: "Se pierde lo que cambiaste.", boton: "Salir", cancelar: "Seguir editando", accion: cerrar });
     return false;
   };

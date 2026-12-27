@@ -42,7 +42,14 @@ test("«Mis datos» pregunta antes de perder lo que cambiaste", () => {
   assert.match(misDatos, /<VentanaLado [^>]*quiereSalir=\{quiereSalir\}/);
   const pregunta = misDatos.slice(misDatos.indexOf("const quiereSalir"), misDatos.indexOf("const quiereSalir") + 400);
   // sin cambios, o ya guardados, cierra sin preguntar
-  assert.match(pregunta, /if \(!hayCambios \|\| guardado\) return true;/);
+  // ni mientras se guarda: lo mandado se guarda igual («se pierde» no sería cierto) y, si la ventana ya se cerró, lo dice
+  // un aviso (el gancho calla solo mientras la ventana sigue abierta)
+  assert.match(pregunta, /if \(!hayCambios \|\| guardado \|\| guardar\.isPending\) return true;/);
+  assert.match(misDatos, /const guardar = useUpdateUser\(\{ silencioso: \(\) => abierta\.current \}\);/);
+  assert.match(misDatos, /useEffect\(\(\) => \{\s*abierta\.current = true;\s*return \(\) => \{\s*abierta\.current = false;/);
+  const gancho = leer("client/src/hooks/use-users.ts");
+  assert.match(gancho, /const callado = \(\) => \(typeof silencioso === "function" \? silencioso\(\) : silencioso\);/);
+  assert.equal(gancho.split("if (!callado()) toast(").length - 1, 2, "el aviso de guardado y el del error");
   assert.match(pregunta, /titulo: "¿Salir sin guardar\?", detalle: "Se pierde lo que cambiaste\."/);
   assert.match(pregunta, /accion: cerrar/);
   assert.match(pregunta, /return false;/);

@@ -63,7 +63,7 @@ test("«Personas que bloqueaste» no dice «No has bloqueado a nadie.» antes de
 
 test("el perfil manda a entrar solo cuando el servidor dijo que no hay sesión, no mientras carga o espera la conexión", () => {
   const pagina = leer("pages/profile.tsx");
-  assert.match(pagina, /if \(cuenta === null && !error\) navegar\(saliendo\.current \? "\/" : loginUrl\(\), \{ replace: true \}\);/);
+  assert.match(pagina, /if \(cuenta === null && !error\) navegar\(saliendo\.current \|\| cuentaRecienEliminada\(\) \? "\/" : loginUrl\(\), \{ replace: true \}\);/);
   assert.doesNotMatch(pagina, /!isLoading && !error && !cuenta/, "en pausa isLoading es false y la cuenta todavía no está: mandaría a entrar a quien sí tiene sesión");
   // null quiere decir «el servidor contestó que no hay sesión»: si esto cambia, el perfil ya no sabría cuándo mandar a entrar
   assert.match(leer("hooks/use-auth.ts"), /if \(res\.status === 401\) return null;/);
@@ -72,7 +72,7 @@ test("el perfil manda a entrar solo cuando el servidor dijo que no hay sesión, 
 test("la fila de la iglesia dice «Cargando…» o «No se pudo cargar.» antes que «Todavía no estás…»", () => {
   assert.match(filaIglesia, /queryKey: \["\/api\/mi-iglesia", ""\],[\s\S]*?retry: 1,\s*\}\);/, "con mala señal reintenta una vez");
   assert.match(filaIglesia, /const cargando = user\.churchId \? suya\.isPending && !nombre : buscaPedido && pedido\.isPending;/);
-  assert.match(filaIglesia, /const fallo = buscaPedido && pedido\.isError;/);
+  assert.match(filaIglesia, /const fallo = buscaPedido && pedido\.isError && pedido\.data === undefined;/, "una recarga que falla no borra lo que ya se sabía");
   assert.doesNotMatch(filaIglesia, /\.isLoading\b/);
   const decide = filaIglesia.indexOf("if (cargando || fallo)");
   assert.ok(decide > 0 && decide < filaIglesia.indexOf("Todavía no estás en una iglesia de la red"), "primero se mira si todavía no se sabe");
@@ -147,4 +147,22 @@ test("al eliminar la cuenta, Inicio toma el lugar de la página y «atrás» no 
   // primero se cierra la ventana (y sale su entrada del historial), después Inicio reemplaza la página y al final se borra
   // lo guardado de la cuenta: antes, la página se quedaría sin cuenta y quitaría la ventana a destiempo
   assert.deepEqual([...orden].sort((a, b) => a - b), orden, "en ese orden");
+});
+
+test("si se eliminó la cuenta y «atrás» vuelve al perfil, va a Inicio y no a «Entrar»", async () => {
+  // se llegó a /eliminar-cuenta desde el perfil («Qué se borra y qué queda»): Inicio reemplaza esa página y atrás vuelve al perfil
+  const alTerminar = trozo(leer("components/cuenta/eliminar-cuenta.tsx"), "onSuccess: () => {", "onError:");
+  const marca = alTerminar.indexOf("marcarCuentaEliminada();");
+  assert.ok(marca >= 0 && marca < alTerminar.indexOf("queryClient.clear();"), "la marca va antes de borrar la cuenta guardada");
+  // al entrar o crear otra cuenta en la misma pestaña se olvida: si después vence su sesión, el perfil manda a entrar
+  const auth = leer("hooks/use-auth.ts");
+  for (const [que, desde] of [["entrar", "const loginMutation"], ["crear la cuenta", "const registerMutation"]] as const) {
+    assert.match(trozo(auth, desde, "onError:"), /onSuccess: \(data\) => \{[^}]*olvidarCuentaEliminada\(\);/, `al ${que}`);
+  }
+  const { cuentaRecienEliminada, marcarCuentaEliminada, olvidarCuentaEliminada } = await import("../client/src/lib/cuenta-eliminada");
+  assert.equal(cuentaRecienEliminada(), false);
+  marcarCuentaEliminada();
+  assert.equal(cuentaRecienEliminada(), true);
+  olvidarCuentaEliminada();
+  assert.equal(cuentaRecienEliminada(), false);
 });

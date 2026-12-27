@@ -8,21 +8,26 @@ import type { MatriculaInfo } from "@shared/academia-base";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { Fila } from "@/components/perfil/fila";
 
-/** La matrícula propia (la misma llave en todo el perfil). `data` es null si no se pudo saber. */
+/** La matrícula propia (la misma llave en todo el perfil). `data` es null si no aplica (sin sesión o con la academia cerrada). */
 export function useMatricula() {
   const visible = useAcademiaVisible();
   const consulta = useQuery<{ matricula: MatriculaInfo | null } | null>({
     queryKey: ["academia", "matricula"],
     queryFn: async () => {
       const r = await fetch("/api/academia/matricula", { credentials: "include" });
-      return r.ok ? r.json() : null;
+      // (27-dic) sin sesión (401) o con la academia cerrada (403) no hay fila; un fallo del servidor (500, o 502/503 mientras
+      // se publica) es un error: la fila dice «No se pudo cargar.» en vez de desaparecer
+      if (r.status === 401 || r.status === 403) return null;
+      if (!r.ok) throw new Error("No se pudo cargar.");
+      return r.json();
     },
     enabled: visible,
     staleTime: 60_000,
     retry: false,
   });
-  // (27-dic) isPending y no isLoading: sin internet la consulta queda en pausa (isLoading en false) y la fila desaparecía
-  return { visible, cargando: visible && consulta.isPending, fallo: visible && consulta.isError, matricula: consulta.data?.matricula ?? null, sabido: !!consulta.data };
+  // (27-dic) isPending y no isLoading: sin internet la consulta queda en pausa (isLoading en false) y la fila desaparecía.
+  // El fallo, solo si no se sabe nada: una recarga que falla deja la matrícula de antes, que sigue sirviendo
+  return { visible, cargando: visible && consulta.isPending, fallo: visible && consulta.isError && consulta.data === undefined, matricula: consulta.data?.matricula ?? null, sabido: !!consulta.data };
 }
 
 export function FilaAcademia() {

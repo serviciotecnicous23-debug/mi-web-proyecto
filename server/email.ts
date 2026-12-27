@@ -147,8 +147,12 @@ export function sendPasswordResetEmail(to: string, token: string, displayName: s
   });
 }
 
-/** Al crear la cuenta (y si pide otro enlace): confirmar que el correo es suyo. */
-export function sendVerificationEmail(to: string, token: string, displayName?: string | null): void {
+/**
+ * Al crear la cuenta (y si pide otro enlace): confirmar que el correo es suyo. `alTerminar` dice cómo terminó: null si
+ * salió, o el error (la fila llena, el servicio falló o se acabó el cupo). Con eso el freno de «Enviar enlace»
+ * (server/freno-enlaces.ts) le devuelve el turno a quien no le llegó nada.
+ */
+export function sendVerificationEmail(to: string, token: string, displayName?: string | null, alTerminar?: (error: string | null) => void): void {
   mandar(to, "Confirma tu correo — Avivando el Fuego", {
     titulo: displayName?.trim() ? `¡Te damos la bienvenida, ${nombreCorto(displayName)}!` : "¡Te damos la bienvenida!",
     parrafos: [
@@ -156,7 +160,7 @@ export function sendVerificationEmail(to: string, token: string, displayName?: s
       "El enlace sirve por 24 horas.",
     ],
     boton: { texto: "Confirmar mi correo", enlace: `${APP_URL}/verificar-email?token=${token}` },
-  });
+  }, false, alTerminar);
 }
 
 export function sendDirectMessageEmail(to: string, senderName: string, messagePreview: string, receiverName?: string | null): void {

@@ -31,7 +31,7 @@ test("la vista previa de una publicación compartida no lleva el correo del auto
   assert.ok(p);
   assert.equal(p.nombre, "miembro-7");
   assert.equal(metaDePublicacion(p).title, "Testimonio de miembro-7 · Comunidad Avivando el Fuego");
-  assert.ok(!/COALESCE\([^)]*username/.test(consultas.at(-1) ?? ""), "el nombre ya no se arma en la consulta");
+  assert.ok(!/COALESCE\((?:[^()]|\([^()]*\))*username/.test(consultas.at(-1) ?? ""), "el nombre ya no se arma en la consulta");
 
   filas = [{ id: 6, content: "¿Orarían por mi familia?", tipo: "pregunta", autor_id: 8, display_name: "Ana", username: CORREO }];
   assert.equal(metaDePublicacion((await publicacionCompartida(6))!).title, "Pregunta de Ana · Comunidad Avivando el Fuego");
@@ -87,7 +87,20 @@ test("en los juegos: el personaje si tiene nombre; si no, el de la cuenta, sin c
 // ---- lo que no se puede llamar sin la web entera: se lee el código
 
 /** «nombre o usuario» armado a mano, en SQL o en el código. */
-const ARMADO_CON_USUARIO = [/COALESCE\([^)]*display_name[^)]*username/i, /display_?[nN]ame\s*\|\|\s*[\w.!?]*username/];
+// el COALESCE mira también dentro de un paréntesis (un NULLIF): las consultas viejas lo llevaban
+const ARMADO_CON_USUARIO = [/COALESCE\((?:[^()]|\([^()]*\))*username/i, /display_?[nN]ame\s*\|\|\s*[\w.!?]*username/];
+
+test("la guardia ve las formas que tenían las consultas viejas, también con NULLIF", () => {
+  for (const vieja of [
+    "COALESCE(u.display_name, u.username)",
+    "COALESCE(NULLIF(u.display_name, ''), u.username)",
+    "COALESCE(c.name, NULLIF(u.display_name, ''), u.username) AS nombre",
+    "user.displayName || user.username",
+  ]) {
+    assert.ok(ARMADO_CON_USUARIO.some((p) => p.test(vieja)), vieja);
+  }
+  assert.ok(!ARMADO_CON_USUARIO.some((p) => p.test("COALESCE(c.name, 'Vecino') AS nombre, u.username")), "un COALESCE cerrado antes no cuenta");
+});
 
 test("los lugares arreglados no vuelven a armar el nombre con el usuario", () => {
   const ARREGLADOS = ["chat.ts", "comunidad.ts", "lectura.ts", "bloqueos.ts", "games.ts", "muro.ts", "reuniones.ts", "logros-en-linea.ts", "concurso.ts", "ayuda.ts", "economia.ts", "intercambio.ts", "academia-nivel.ts"];

@@ -2,11 +2,13 @@
 // Lee el código (no arranca nada) y vigila que no vuelva:
 // - ningún certificado ni clase en vivo muestra el correo de una cuenta vieja sin nombre (la verificación del certificado
 //   la ve cualquiera con el código);
-// - el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe;
-// - la fila de la academia no desaparece sin internet, y si falla lo dice;
+// - el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe, y si el
+//   correo no sale el turno vuelve;
+// - la fila de la academia no desaparece sin internet ni con un fallo del servidor, y una recarga que falla no la borra;
 // - en el juego, los avisos bloqueados no mandan al iPhone a buscar un candado;
-// - la pregunta común («¿Seguro?») devuelve el foco a donde estaba;
-// - el aviso de arriba para confirmar el correo: su botón se toca bien y el tope del día no sale como «Error».
+// - la pregunta común («¿Seguro?») devuelve el foco a donde estaba, también si el botón atrás la vuelve a pedir;
+// - el aviso de arriba para confirmar el correo: su botón se toca bien y el tope del día no sale como «Error» (ni en el
+//   botón de «Mi perfil»).
 // npx tsx --test server/perfil-cierre.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -39,7 +41,7 @@ test("los certificados y las clases en vivo arman el nombre con nombrePublico, n
 
 test("el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe", () => {
   const publica = ruta(rutas, 'app.post("/api/resend-verification"');
-  const freno = publica.indexOf("frenoDeVerificacion.tomar(user.id)");
+  const freno = publica.indexOf("frenoDeVerificacion.tomar(user.id, user.email)");
   assert.ok(freno > 0, "sin freno");
   assert.ok(freno < publica.indexOf("storage.updateUser("), "el freno va antes de tocar el código");
   assert.ok(freno < publica.indexOf("sendVerificationEmail("), "y antes de mandar el correo");
@@ -50,12 +52,19 @@ test("el enlace para confirmar el correo tiene freno también en la página púb
   // si no sale, no gasta el turno; y el enlace de un correo anterior sigue sirviendo
   assert.match(publica, /catch \(err\) \{\n\s*\/\/ no salió: no gasta su turno\n\s*turno\.devolver\(\);/);
   assert.match(publica, /const token = user\.emailVerifyToken \|\| randomBytes\(32\)\.toString\("hex"\);/);
+  // si el correo no sale (la fila llena, el servicio falla o se acabó el cupo), el servicio lo dice después y el turno vuelve
+  assert.match(publica, /sendVerificationEmail\(user\.email, token, user\.displayName, \(error\) => \{\n\s*if \(error\) turno\.devolver\(\);\n\s*\}\);/);
 });
 
 test("la fila de la academia del perfil espera sin internet y, si falla, lo dice", () => {
   const fila = leer("client/src/components/academia/insignia-perfil.tsx");
   assert.match(fila, /cargando: visible && consulta\.isPending/);
   assert.doesNotMatch(fila, /consulta\.isLoading/, "en pausa (sin internet) isLoading es false y la fila desaparecía");
+  // un 500 (o un 502/503 mientras se publica) es un error que se dice; sin sesión o con la academia cerrada no hay fila
+  assert.match(fila, /if \(r\.status === 401 \|\| r\.status === 403\) return null;\n\s*if \(!r\.ok\) throw new Error\("No se pudo cargar\."\);/);
+  assert.doesNotMatch(fila, /return r\.ok \? r\.json\(\) : null;/, "un fallo del servidor escondía la fila sin decir nada");
+  // el fallo, solo si no se sabe nada: una recarga que falla no cambia la matrícula por «No se pudo cargar.»
+  assert.match(fila, /fallo: visible && consulta\.isError && consulta\.data === undefined/);
   assert.match(fila, /if \(fallo\) return <Fila [^\n]*No se pudo cargar\./);
   assert.ok(fila.indexOf("if (fallo)") < fila.indexOf("if (!sabido) return null;"), "el fallo se dice antes de esconder la fila");
 });
@@ -65,6 +74,18 @@ test("la pregunta común devuelve el foco a lo que lo tenía, si sigue ahí y na
   assert.match(confirmar, /onCloseAutoFocus=\{devolverFoco\}/);
   assert.match(confirmar, /return \{ pedir, ventana \};/);
   assert.match(confirmar, /if \(el\?\.isConnected && suelto\) \{\n\s*e\.preventDefault\(\);\n\s*el\.focus\(\{ preventScroll: true \}\);/);
+  // con la pregunta abierta, el botón atrás la vuelve a pedir y el foco ya está en ella: se queda lo de la primera vez
+  assert.match(confirmar, /if \(!preguntando\.current\) antes\.current = /);
+  assert.match(confirmar, /onOpenChange=\{\(v\) => !v && cerrarPregunta\(\)\}/);
+  assert.match(confirmar, /c\?\.accion\(\); cerrarPregunta\(\);/);
+  assert.equal(confirmar.split("setC(null)").length - 1, 1, "toda salida pasa por cerrarPregunta");
+});
+
+test("en «Mi perfil», el tope del día de «Enviarme el enlace» tampoco sale en rojo, y el botón queda apagado", () => {
+  const cabecera = leer("client/src/components/perfil/cabecera.tsx");
+  const enviar = cabecera.slice(cabecera.indexOf("export function useEnviarEnlace()"), cabecera.indexOf("export function BotonEnlace("));
+  assert.match(enviar, /if \(\(e as Fallo\)\.estado === 429\) \{\n\s*setEstado\("enviado"\);\n\s*toast\(\{ title: "No se pudo enviar el correo", description: \(e as Error\)\.message \}\);\n\s*return;\n\s*\}/);
+  assert.match(cabecera, /import \{ pedir, type Fallo \} from "@\/lib\/pedir";/);
 });
 
 test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el tope del día sin «Error»", () => {
