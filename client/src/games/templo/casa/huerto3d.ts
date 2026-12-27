@@ -1610,7 +1610,7 @@ export class HuertoWorld {
   /** La luz de la hora, la misma de la ciudad (three/luces.ts); cuando llueve se nubla. */
   private updateLuz() {
     const luz = { cielo: this.cielo, niebla: this.scene.fog as THREE.Fog, sol: this.sol, ambiente: this.hemi };
-    const { dia, hacia } = luzDeLaHora(relojEnLinea().hora, luz, { luna: 1.05, cielo: 1.45 });
+    const { dia, hacia } = luzDeLaHora(relojEnLinea().hora, luz, { luna: 1.7, cielo: 2.5 });
     nublar(this.lluvia.intensidad, dia, luz);
     this.dia = dia;
     this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
