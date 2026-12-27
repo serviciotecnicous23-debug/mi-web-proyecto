@@ -4,13 +4,15 @@
  * Lo que se juega así no da gozo ni copas: eso solo lo decide el servidor, en las salas en línea (conexion.ts).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from "@/idioma/contexto";
 import { MESAS } from "@shared/mesa/index";
 import { azarDeJugada, type PartidaJugada } from "@shared/mesa/repetir";
-import { azarConSemilla, jugadaValida, nombreDeBot, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
+import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
+import { NOMBRES_BOT, azarConSemilla, jugadaValida, nombreDeBot, opcionesElegidas, quienesJuegan, type AsientoMesa, type MesaVista, type NivelBot, type ResultadoMesa } from "@shared/mesa";
 
-export type Config = { juego: string; modo: "computadora" | "telefono"; nivel: NivelBot; nombres: string[]; bots: number; primerBot: number; opciones: Record<string, string> };
+export type Config = { juego: string; modo: "computadora" | "telefono"; nivel: NivelBot; nombres: string[]; bots: number; primerBot: number; opciones: Record<string, string>; capitulo?: number };
 /** `semilla` y `jugadas`: para repetir la partida igual (así se comprueba antes de dar una pieza de colección). */
-export type Guardada = { cfg: Config; e: unknown; at: number; semilla?: number; jugadas?: [number, unknown][] };
+export type Guardada = { cfg: Config; e: unknown; at: number; semilla?: number; jugadas?: PartidaJugada["jugadas"] };
 
 /** Al pasar el teléfono se tapa la pantalla: ahí cada uno tiene lo suyo escondido. */
 const OCULTA = new Set(["domino"]);
@@ -42,18 +44,29 @@ export function leerGuardada(juego: string): Guardada | null {
 export type Marcas = Record<string, { j: number; g: number }>;
 export const leerMarcas = (): Marcas => leer<Marcas>(MARCAS) ?? {};
 
-export const asientosDe = (c: Config): AsientoMesa[] =>
-  Array.from({ length: c.nombres.length + c.bots }, (_, n) =>
-    n < c.nombres.length ? { n, nombre: c.nombres[n], bot: null } : { n, nombre: nombreDeBot(c.primerBot + n - c.nombres.length), bot: c.nivel },
+/** Quién cuenta el capítulo que se juega (y se sienta enfrente), o null. */
+export const narradorDe = (c: Pick<Config, "juego" | "capitulo">) => (c.capitulo === undefined ? null : (CAMINOS[c.juego].historia?.capitulos[c.capitulo]?.quien ?? null));
+/** La mesa de un capítulo: su nivel, sus rivales y sus opciones; quien lo cuenta se sienta de primero. */
+export function cfgDeCapitulo(juego: string, k: number, yo: string): Config {
+  const cap = CAMINOS[juego].historia!.capitulos[k], bots = cap.rivales ?? 1, nombre = `${t(NARRADORES[cap.quien])} 🤖`;
+  // que nadie más se llame como quien cuenta
+  const libres = NOMBRES_BOT.map((_, i) => i).filter((i) => !Array.from({ length: bots - 1 }, (_, n) => nombreDeBot(i + 1 + n)).includes(nombre));
+  return { juego, modo: "computadora", nivel: cap.nivel, nombres: [yo], bots, primerBot: libres[Math.floor(Math.random() * libres.length)], opciones: opcionesElegidas(MESAS[juego], cap.opciones ?? {}), capitulo: k };
+}
+export const asientosDe = (c: Config): AsientoMesa[] => {
+  const quien = narradorDe(c);
+  return Array.from({ length: c.nombres.length + c.bots }, (_, n) =>
+    n < c.nombres.length ? { n, nombre: c.nombres[n], bot: null } : { n, nombre: quien && n === c.nombres.length ? `${t(NARRADORES[quien])} 🤖` : nombreDeBot(c.primerBot + n - c.nombres.length), bot: c.nivel },
   );
+};
 
 export function usePartidaLocal(cfg: Config, guardada: Guardada | null) {
   const juego = MESAS[cfg.juego];
   const [asientos] = useState(() => asientosDe(cfg));
   // el azar del juego sale de la semilla y del número de la jugada; el de los compañeros va aparte
   const [azar] = useState(() => azarConSemilla(crypto.getRandomValues(new Uint32Array(1))[0]));
-  const [cinta] = useState(() => ({ semilla: guardada?.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0], jugadas: [...(guardada?.jugadas ?? [])], entera: !guardada || guardada.semilla !== undefined }));
-  const [e, setE] = useState<unknown>(() => guardada?.e ?? juego.estadoInicial(asientos, azarDeJugada(cinta.semilla, 0), cfg.opciones, Date.now()));
+  const [cinta] = useState(() => ({ empezo: Date.now(), semilla: guardada?.semilla ?? crypto.getRandomValues(new Uint32Array(1))[0], jugadas: [...(guardada?.jugadas ?? [])], entera: !guardada || guardada.semilla !== undefined }));
+  const [e, setE] = useState<unknown>(() => guardada?.e ?? juego.estadoInicial(asientos, azarDeJugada(cinta.semilla, 0), cfg.opciones, cinta.empezo));
   const [ultima, setUltima] = useState<MesaVista["ultima"]>(null);
   const enTelefono = cfg.modo === "telefono";
   const [silla, setSilla] = useState<number>(() => (enTelefono ? (juego.turnoDe(e) ?? 0) : 0));
@@ -70,25 +83,28 @@ export function usePartidaLocal(cfg: Config, guardada: Guardada | null) {
       const no = juego.porQueNo?.(ref.current, a, j, ahora) ?? null;
       if (no) return no;
       if (!juego.relojPropio && !jugadaValida(juego, ref.current, a, j)) return "Esa jugada no se puede.";
-      const x = juego.aplicar(ref.current, a, j, juego.relojPropio ? azar : azarDeJugada(cinta.semilla, cinta.jugadas.length + 1), ahora);
+      const x = juego.aplicar(ref.current, a, j, azarDeJugada(cinta.semilla, cinta.jugadas.length + 1), ahora);
       if (!x || x === ref.current) return "Esa jugada no se puede.";
-      if (!juego.relojPropio) cinta.jugadas.push([a, j]);
+      cinta.jugadas.push(juego.relojPropio ? [a, j, ahora - cinta.empezo] : [a, j]);
       poner(x);
       setUltima((u) => ({ asiento: a, jugada: j, n: (u?.n ?? 0) + 1 }));
       return null;
     },
-    [azar, cinta, juego, poner],
+    [cinta, juego, poner],
   );
 
-  // los juegos con reloj propio (la lotería, la generala…) mueven solos sus turnos y a sus compañeros
+  // los juegos con reloj propio (la lotería, la generala…) mueven solos sus turnos y a sus compañeros; cada cambio queda en la
+  // cinta con su hora (asiento −1), para poder repetir la partida igual
   useEffect(() => {
     if (!juego.relojPropio) return;
     const t = setInterval(() => {
-      const x = juego.alTiempo?.(ref.current, Date.now(), azar);
-      if (x) poner(x);
+      const ahora = Date.now(), x = juego.alTiempo?.(ref.current, ahora, azarDeJugada(cinta.semilla, cinta.jugadas.length + 1));
+      if (!x || x === ref.current) return;
+      cinta.jugadas.push([-1, 0, ahora - cinta.empezo]);
+      poner(x);
     }, 120);
     return () => clearInterval(t);
-  }, [azar, juego, poner]);
+  }, [cinta, juego, poner]);
 
   const fin: ResultadoMesa | null = juego.terminado(e);
   const juegan: number[] = quienesJuegan(juego, e);

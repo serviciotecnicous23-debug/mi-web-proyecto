@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { enOrdenParaEntrar } from "./cuenta-datos";
 import {
   users, messages, memberPosts, events, siteContent,
   courses, courseMaterials, courseSessions, enrollments, teacherRequests,
@@ -64,7 +65,7 @@ import {
   auditLog, type AuditLog,
   memberProgress, type MemberProgressEntry,
 } from "@shared/schema";
-import { eq, desc, asc, and, or, sql, inArray, ne, lt } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, inArray, ne, lt, gt } from "drizzle-orm";
 import { parecido } from "./parecido";
 
 /** Lo que cuelga de un curso y solo su maestro o la administración pueden cambiar. */
@@ -330,6 +331,7 @@ export interface IStorage {
 
   // Password reset
   createPasswordResetToken(userId: number, token: string, expiresAt: Date): Promise<void>;
+  enlacesDeClaveEnUnaHora(userId: number): Promise<number>;
   getPasswordResetToken(token: string): Promise<{ userId: number; expiresAt: Date; usedAt: Date | null } | undefined>;
   markPasswordResetTokenUsed(token: string): Promise<void>;
 
@@ -445,13 +447,15 @@ export class DatabaseStorage implements IStorage {
     return iguales.find((u) => u.username === username) ?? iguales[0];
   }
 
-  /** (24-dic) Las cuentas con las que se puede entrar escribiendo esto: por usuario o, si no, por correo (que puede estar
-   *  en más de una cuenta: decide la contraseña). */
+  /** (24-dic) Las cuentas con las que se puede entrar escribiendo esto, por usuario o por correo. (27-dic) También las otras
+   *  del mismo correo: hay quien tiene más de una y no recuerda cuál es cuál. Decide la contraseña. */
   async cuentasParaEntrar(texto: string): Promise<User[]> {
     const porUsuario = await this.getUserByUsername(texto);
-    if (porUsuario) return [porUsuario];
-    if (!texto.includes("@")) return [];
-    return db.select().from(users).where(sql`lower(${users.email}) = lower(${texto})`).orderBy(users.id).limit(5);
+    const correo = texto.includes("@") ? texto : porUsuario?.email?.trim();
+    const porCorreo = correo
+      ? await db.select().from(users).where(sql`lower(${users.email}) = lower(${correo})`).orderBy(desc(users.isActive), users.id).limit(5)
+      : [];
+    return enOrdenParaEntrar(porUsuario, porCorreo);
   }
 
   async createUser(insertUser: InsertUser & { pendienteRevision?: boolean }): Promise<User> {
@@ -2180,6 +2184,13 @@ export class DatabaseStorage implements IStorage {
     await db.insert(passwordResetTokens).values({ userId, token, expiresAt });
   }
 
+  /** Cuántos enlaces para cambiar la contraseña se le mandaron a esta cuenta en la última hora. */
+  async enlacesDeClaveEnUnaHora(userId: number): Promise<number> {
+    const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(passwordResetTokens)
+      .where(and(eq(passwordResetTokens.userId, userId), gt(passwordResetTokens.createdAt, new Date(Date.now() - 3_600_000))));
+    return n;
+  }
+
   async getPasswordResetToken(token: string): Promise<{ userId: number; expiresAt: Date; usedAt: Date | null } | undefined> {
     const [row] = await db.select({
       userId: passwordResetTokens.userId,
@@ -2198,7 +2209,9 @@ export class DatabaseStorage implements IStorage {
   // ========== EMAIL VERIFICATION ==========
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(sql`lower(${users.email}) = lower(${email})`).orderBy(desc(users.emailVerified), users.id).limit(1);
+    // la activa antes que la desactivada, y la que confirmó el correo antes que la que no
+    const [user] = await db.select().from(users).where(sql`lower(${users.email}) = lower(${email})`)
+      .orderBy(desc(users.isActive), desc(users.emailVerified), users.id).limit(1);
     return user;
   }
 

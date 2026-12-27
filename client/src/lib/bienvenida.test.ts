@@ -1,6 +1,7 @@
 // Pruebas de la bienvenida (usuario propuesto, país probable y a dónde va quien crea su cuenta): npx tsx --test client/src/lib/bienvenida.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { usuarioDesde } from "./usuario-sugerido";
 import { paisDeZona } from "./pais-probable";
 import { postLoginPath, trasRegistrarse } from "./login-redirect";
@@ -15,6 +16,15 @@ test("el usuario sale del primer nombre y el primer apellido, sin tildes ni espa
   assert.equal(usuarioDesde("Li"), ""); // el registro pide al menos 3 letras: no se propone
   assert.equal(usuarioDesde(""), "");
   assert.ok(usuarioDesde("Maximiliano Alejandro Fernández-Villavicencio").length <= 20);
+});
+
+test("si el usuario propuesto ya existe, se pregunta si la cuenta es suya: nunca se crea otra sin decirlo", () => {
+  const pagina = readFileSync("client/src/pages/auth.tsx", "utf8");
+  assert.equal(pagina.match(/await register\(/g)?.length, 1, "un solo intento por cada toque de la persona");
+  assert.match(pagina, /<YaHayCuenta alEntrar=/);
+  // la contraseña no viaja de una página a otra
+  assert.match(pagina, /const \{ password: _clave, \.\.\.borrador \} = form\.getValues\(\);/);
+  assert.match(readFileSync("server/routes.ts", "utf8"), /ya está en uso", campo: "username", ocupado: true/, "sin `ocupado`, la página no sabe que ya hay una cuenta");
 });
 
 test("el país sale de la zona horaria y siempre es uno de la lista", () => {

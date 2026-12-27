@@ -57,7 +57,7 @@ export default function QuienEsSabio() {
       <div className="jm-cabeza"><Link href="/juegos"><ArrowLeft aria-hidden="true" /> Juegos</Link></div>
       <div className="jm-preparar">
         <div className="jm-cubierta">
-          <img src="/arte-juegos/v1/sabio.webp" alt="" width={960} height={540} />
+          <img src="/arte-juegos/v1/sabio-2.webp" alt="" width={960} height={540} />
           <div><h1 className="font-serif italic">¿Quién es sabio?</h1><p>El gran concurso de la Biblia: solo, en duelo o en grupo.</p></div>
         </div>
         {puerta === "mirando" ? (

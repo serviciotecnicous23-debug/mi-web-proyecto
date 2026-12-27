@@ -14,6 +14,17 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-27-historias",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Cada juego de mesa, con su historia",
+    puntos: [
+      "📖 Cada juego cuenta una historia de la Biblia por capítulos. Juegas contra David, Rut, Ester o Pablo, y ganas estrellas.",
+      "🎯 Tres misiones nuevas cada día, medallas de bronce, plata y oro, y cinco rangos en cada juego.",
+      "🏆 Una tabla con los puntos de la semana, de siempre y de tus amistades.",
+      "👐 El presentador de «¿Quién es sabio?» ya abre bien las manos.",
+    ],
+  },
+  {
     id: "2026-12-26-todos-afuera",
     fecha: "26 de diciembre de 2026",
     titulo: "Todos los juegos, a la vista",

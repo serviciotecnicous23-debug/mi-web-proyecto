@@ -55,7 +55,7 @@ import { academiaAbierta } from "./academia-comun";
 import { ESPECIALIDADES as ESPECIALIDADES_ACADEMIA, todasLasMaterias } from "@shared/academia";
 import { cerrarSesionesDe, esCuentaEliminada } from "./sesiones";
 import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision } from "./cuenta-en-revision";
-import { cambiosDelPerfil, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
+import { cambiosDelPerfil, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
 import { contiene } from "@shared/buscar-texto";
@@ -575,30 +575,22 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     return ipKeyGenerator(typeof cf === "string" && isIP(cf) ? cf : req.ip || "");
   };
 
-  // Protect auth endpoints from brute force attacks
-  const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 20, // 20 intentos fallidos cada 15 min por persona
-    // Solo cuentan los fallos: entrar bien (p. ej. muchos miembros a la vez en un
-    // culto) no gasta el cupo; probar contraseñas sí.
-    skipSuccessfulRequests: true,
-    keyGenerator: clientKey,
-    message: { message: "Demasiados intentos. Intenta de nuevo en 15 minutos." },
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
-
-  // (26-dic) Cambiar la contraseña tiene su propio freno: 10 fallos cada 15 minutos por persona. Así nadie prueba la
-  // contraseña actual a ciegas, y no se mezcla con el cupo de entrar o registrarse.
-  const claveLimiter = rateLimit({
+  // Tantos intentos fallidos cada 15 minutos por red. Solo cuentan los fallos: entrar bien (p. ej. muchos miembros a la
+  // vez en un culto) no gasta el cupo; probar contraseñas sí.
+  const frenoDeFallos = (max: number) => rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 10,
+    max,
     skipSuccessfulRequests: true,
     keyGenerator: clientKey,
     message: { message: "Demasiados intentos. Intenta de nuevo en 15 minutos." },
     standardHeaders: true,
     legacyHeaders: false,
   });
+  const authLimiter = frenoDeFallos(20);
+  // (27-dic) Registrarse tiene el suyo: en la misma wifi, quienes no recuerdan su contraseña no dejan afuera a los nuevos.
+  const registroLimiter = frenoDeFallos(20);
+  // (26-dic) Y cambiar la contraseña también: así nadie prueba la contraseña actual a ciegas.
+  const claveLimiter = frenoDeFallos(10);
 
   // Límite general de la API, en dos pasos. Antes contaba 120 por minuto por IP, y un grupo
   // de la iglesia con la misma wifi (todos con la misma IP) se quedaba sin cupo jugando junto.
@@ -653,6 +645,12 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // Sessions persist across deploys/restarts - users stay logged in
   const isProduction = process.env.NODE_ENV === "production";
   const hasDatabase = !!process.env.DATABASE_URL;
+  // (27-dic) Con base de datos, las cuentas se buscan y se guardan solo ahí: si no responde, no se hace nada y se pide
+  // intentarlo de nuevo. La memoria (server/memory-storage.ts) es únicamente para trabajar en la web sin base.
+  const NO_SE_PUDO = "No se pudo completar. Intenta de nuevo.";
+  // del fallo se anota solo el código: el error entero lleva los datos de la persona
+  const codigoDeLaBase = (err: unknown) =>
+    (err as { cause?: { code?: string } })?.cause?.code ?? (err as { code?: string })?.code ?? "?";
 
   let sessionStore: session.Store | session.MemoryStore;
   if (hasDatabase) {
@@ -758,8 +756,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         try {
           candidatas = await storage.cuentasParaEntrar(username.trim());
         } catch (dbErr) {
-          // Si la BD falla, usar almacenamiento en memoria
-          console.log("Database unavailable, using memory storage");
+          if (hasDatabase) {
+            console.error("[login] buscar la cuenta:", codigoDeLaBase(dbErr));
+            return done(null, false, { message: NO_SE_PUDO });
+          }
           const u = await memoryStorage.getUserByUsername(username);
           candidatas = u ? [u] : [];
         }
@@ -788,31 +788,18 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   passport.deserializeUser(async (id: number, done) => {
     try {
       let user: Express.User | null | undefined = null;
-      let databaseFailed = false;
       try {
         user = await storage.getUser(id);
       } catch (dbErr) {
-        databaseFailed = true;
-        console.log("Database unavailable during deserialization, trying memory storage");
+        // esta petición falla y la sesión sigue como estaba: a la próxima, la persona continúa dentro
+        if (hasDatabase) throw dbErr;
+        user = await memoryStorage.getUser(id) as Express.User | null;
       }
-      // Respaldo en memoria SOLO si la base de datos falló. Si la base respondió
-      // que el usuario no existe (p. ej. se borró), la sesión no debe "convertirse"
-      // en el usuario de memoria que tenga el mismo id.
-      if (!user && databaseFailed) {
-        try {
-          user = await memoryStorage.getUser(id) as Express.User | undefined;
-        } catch (memErr) {
-          console.log("Memory storage also failed during deserialization");
-        }
-      }
-      if (!user) {
-        console.log(`deserializeUser: user with id ${id} not found in any storage`);
-      }
-      // La fila anónima que deja «Eliminar mi cuenta» no tiene sesión: si quedara alguna (otro aparato, una sesión vieja),
-      // passport la cierra al devolver false.
-      if (user && esCuentaEliminada(user)) return done(null, false);
+      // Una cuenta que ya no existe, o la fila anónima que deja «Eliminar mi cuenta», no tiene sesión: si quedara alguna
+      // (otro aparato, una sesión vieja), passport la cierra al devolver false.
+      if (!user || esCuentaEliminada(user)) return done(null, false);
       // en revisión: miembro sin funciones extra, sea cual sea el rol que pidió (server/cuenta-en-revision.ts)
-      done(null, user ? cuentaEfectiva(user) : user);
+      done(null, cuentaEfectiva(user));
     } catch (err) {
       console.error("deserializeUser error:", err);
       done(err);
@@ -841,9 +828,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     try {
       const hashedPassword = await hashPassword(adminPassword);
 
-      // Respaldo en memoria (solo se usa si la base de datos falla)
-      const existingMemory = await memoryStorage.findUserByEmail(adminEmail);
-      if (!existingMemory) {
+      // Sin base de datos, vive en la memoria
+      if (!hasDatabase && !(await memoryStorage.findUserByEmail(adminEmail))) {
         await memoryStorage.createUser({
           username: adminUsername,
           password: hashedPassword,
@@ -893,7 +879,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     })(req, res, next);
   });
 
-  app.post(api.auth.register.path, authLimiter as RequestHandler, async (req, res) => {
+  app.post(api.auth.register.path, registroLimiter as RequestHandler, async (req, res) => {
     try {
       // (26-dic) la iglesia, el tipo de miembro y la foto no se eligen al registrarse (server/cuenta-datos.ts)
       const { churchId: _iglesia, memberType: _tipo, avatarUrl: _foto, ...input } = api.auth.register.input.parse(req.body);
@@ -902,17 +888,34 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // (26-dic) de 3 a 40 letras, sin espacios ni @ (el correo va aparte): se le propone uno que sirva
       const malUsuario = problemaDeUsuario(input.username);
       if (malUsuario) return res.status(400).json({ message: malUsuario, campo: "username", sugerencia: await libre() });
+      const noSePudo = (paso: string, err: unknown) => {
+        console.error(`[register] ${paso}:`, codigoDeLaBase(err));
+        return res.status(503).json({ message: NO_SE_PUDO });
+      };
+      // (24-dic) se le propone uno libre: así no tiene que adivinar; (26-dic) `ocupado`: la página pregunta si esa cuenta es suya
+      const ocupado = async () =>
+        res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", ocupado: true, sugerencia: await libre() });
+      const entrar = (cuenta: Express.User, estado: 200 | 201) =>
+        req.logIn(cuenta, (err) => {
+          if (err) return noSePudo("logIn", err);
+          const { password: _, ...safeUser } = cuentaEfectiva(cuenta);
+          res.status(estado).json({ ...safeUser, pending: cuenta.pendienteRevision });
+        });
       let existing = null;
       try {
         existing = await storage.getUserByUsername(input.username);
       } catch (dbErr) {
-        console.log('storage.getUserByUsername failed, using memoryStorage fallback');
+        if (hasDatabase) return noSePudo("getUserByUsername", dbErr);
         existing = await memoryStorage.getUserByUsername(input.username);
       }
 
       if (existing) {
-        // (24-dic) se le propone uno libre: así no tiene que adivinar
-        return res.status(400).json({ message: "Este nombre de usuario ya está en uso", campo: "username", sugerencia: await libre() });
+        // (27-dic) la acaba de crear y no le llegó la respuesta (se cortó la conexión): al intentarlo otra vez, entra en ella
+        const recien = Date.now() - (existing.createdAt?.getTime() ?? 0) < 15 * 60 * 1000;
+        if (recien && existing.isActive && mismoCorreo(existing.email, input.email) && (await comparePasswords(input.password, existing.password))) {
+          return entrar(existing, 200);
+        }
+        return ocupado();
       }
 
       const hashedPassword = await hashPassword(input.password);
@@ -921,7 +924,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       try {
         allUsers = await storage.listUsers();
       } catch (dbErr) {
-        console.log('storage.listUsers failed, using memoryStorage fallback');
+        if (hasDatabase) return noSePudo("listUsers", dbErr);
         allUsers = await memoryStorage.listUsers();
       }
 
@@ -950,7 +953,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
         });
         enLaBase = true;
       } catch (dbErr) {
-        console.log('storage.createUser failed, using memoryStorage fallback');
+        // el mismo usuario pedido dos veces a la vez: es de quien llegó primero
+        if (hasDatabase) return codigoDeLaBase(dbErr) === "23505" ? ocupado() : noSePudo("createUser", dbErr);
         user = await memoryStorage.createUser({
           ...input,
           password: hashedPassword,
@@ -962,20 +966,15 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       // Send verification email (non-blocking, won't crash server)
       if (!isFirstUser && input.email) {
         if (isEmailConfigured) {
-          console.log(`[register] Sending verification email to ${input.email}`);
           sendVerificationEmail(input.email, verifyToken, input.displayName);
         } else {
-          console.warn(`[register] RESEND_API_KEY not configured — skipping verification email for ${input.email}`);
+          console.warn("[register] falta RESEND_API_KEY: no sale el correo para confirmar la dirección");
         }
       } else if (!isFirstUser && !input.email) {
         console.warn(`[register] User ${input.username} registered without email — cannot send verification`);
       }
 
-      req.logIn(user, (err) => {
-        if (err) throw err;
-        const { password: _, ...safeUser } = cuentaEfectiva(user);
-        res.status(201).json({ ...safeUser, pending: !isFirstUser });
-      });
+      entrar(user, 201);
       // (26-dic) si llegó desde un anuncio o una red social, la Administración lo ve en Miembros como «cómo llegó»
       // (26-dic) y si llegó con el enlace para invitar de un miembro, como «Invitado» por medio de esa persona
       if (enLaBase && !isFirstUser)
@@ -1040,7 +1039,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   // ========== FORGOT PASSWORD ==========
   app.post("/api/forgot-password", authLimiter as RequestHandler, async (req, res) => {
     try {
-      const { email } = req.body;
+      const { email, usuario } = req.body;
       if (!email || typeof email !== "string") {
         return res.status(400).json({ message: "Email requerido" });
       }
@@ -1050,7 +1049,11 @@ Sitemap: ${SITE_URL}/sitemap.xml`
 
       let user = null;
       try {
-        user = await storage.getUserByEmail(email.trim());
+        // (27-dic) con varias cuentas en el mismo correo, la contraseña se cambia en la del usuario que la persona tenía puesto
+        const suya = typeof usuario === "string" && usuario.trim() ? await storage.getUserByUsername(usuario.trim()) : undefined;
+        user = suya?.isActive && mismoCorreo(suya.email, email) ? suya : await storage.getUserByEmail(email.trim());
+        // tres enlaces por hora bastan (todos sirven): así nadie llena de correos a otra persona
+        if (user && (await storage.enlacesDeClaveEnUnaHora(user.id)) >= 3) return res.json(successMsg);
       } catch {
         // DB not available — silently fail
         return res.json(successMsg);
@@ -1069,7 +1072,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       // Send email (non-blocking, won't crash server)
-      sendPasswordResetEmail(user.email, token, user.displayName);
+      sendPasswordResetEmail(user.email, token, user.displayName, user.username);
 
       res.json(successMsg);
     } catch (err) {
@@ -1100,12 +1103,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       }
 
       const hashedPassword = await hashPassword(newPassword);
-      await storage.updateUser(resetToken.userId, { password: hashedPassword });
+      const cuenta = await storage.updateUser(resetToken.userId, { password: hashedPassword });
       await storage.markPasswordResetTokenUsed(token);
       // Con la contraseña nueva, nadie que conociera la vieja sigue dentro (salvo este mismo aparato, si es su cuenta).
       await cerrarSesiones(resetToken.userId, req.user?.id === resetToken.userId ? req.sessionID : null);
 
-      res.json({ message: "Contraseña restablecida exitosamente" });
+      // con su usuario, la página de entrar ya lo trae puesto
+      res.json({ message: "Contraseña restablecida exitosamente", usuario: cuenta?.username });
     } catch (err) {
       console.error("Reset password error:", err);
       res.status(500).json({ message: "Error interno del servidor" });

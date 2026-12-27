@@ -75,6 +75,15 @@ export function revisarCambios(cambios: Record<string, unknown>, antes: Record<s
   return null;
 }
 
+/** ¿Es la misma dirección? Sin mirar mayúsculas ni espacios a los lados. */
+export const mismoCorreo = (a?: string | null, b?: string | null): boolean => (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+/** Con cuáles cuentas se prueba la contraseña, y en qué orden: primero las activas y, entre ellas, la del usuario escrito. */
+export function enOrdenParaEntrar<T extends { id: number; isActive: boolean }>(porUsuario: T | undefined, porCorreo: T[]): T[] {
+  const todas = porUsuario ? [porUsuario, ...porCorreo.filter((u) => u.id !== porUsuario.id)] : [...porCorreo];
+  return todas.sort((a, b) => Number(b.isActive) - Number(a.isActive));
+}
+
 /** De lo que la persona quería, la base para proponerle un usuario libre: sin el correo, sin espacios y sin el número final. */
 export function baseDeUsuario(deseado: string): string {
   const base = deseado.trim().split("@")[0].replace(/\s+/g, "").replace(/\d+$/, "").slice(0, 24);
