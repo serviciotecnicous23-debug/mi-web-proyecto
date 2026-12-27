@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { dondeSePermiten } from "@/lib/avisos-telefono";
 import { enLaApp } from "@/lib/en-la-app";
 import { TIPOS_AVISO, type AvisosVista, type TipoAviso } from "@shared/avisos";
 import { gameStore } from "./store";
@@ -46,7 +47,7 @@ export function AvisosView() {
       const negado = typeof Notification !== "undefined" && Notification.permission === "denied";
       setAviso(
         negado
-          ? "Tu navegador tiene los avisos bloqueados para esta página. Permítelos en la configuración del navegador (el candado junto a la dirección) y vuelve a intentar."
+          ? dondeSePermiten() // (27-dic) en el iPhone no hay candado ni dirección: el permiso está en Ajustes
           : "No se pudieron activar. Intenta otra vez.",
       );
       setOcupado(false);

@@ -666,11 +666,15 @@ function EmailVerifyBanner() {
       if (res.ok) {
         toast({ title: "Correo enviado", description: data.message });
         setEnviado(true);
+      } else if (res.status === 429) {
+        // (27-dic) el tope del día: ya le llegaron varios; que los busque en vez de seguir tocando
+        toast({ title: "No se pudo enviar el correo", description: data.message });
+        setEnviado(true);
       } else {
-        toast({ title: "Error", description: data.message, variant: "destructive" });
+        toast({ title: "No se pudo enviar el correo", description: data.message, variant: "destructive" });
       }
     } catch {
-      toast({ title: "Error", description: "No se pudo enviar el correo", variant: "destructive" });
+      toast({ title: "No se pudo enviar el correo", description: "Revisa tu conexión e inténtalo otra vez.", variant: "destructive" });
     } finally {
       setSending(false);
     }
@@ -701,7 +705,7 @@ function EmailVerifyBanner() {
         {!enviado && (
           <button
             type="button"
-            className="shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"
+            className="relative shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 after:absolute after:inset-x-0 after:-inset-y-1.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"
             onClick={handleResend}
             disabled={sending}
             data-testid="aviso-correo-enviar"

@@ -1,0 +1,78 @@
+// Lo último de «Mi perfil» (27-dic-2026): lo que los arreglos de la segunda revisión dejaron anotado fuera de su parte.
+// Lee el código (no arranca nada) y vigila que no vuelva:
+// - ningún certificado ni clase en vivo muestra el correo de una cuenta vieja sin nombre (la verificación del certificado
+//   la ve cualquiera con el código);
+// - el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe;
+// - la fila de la academia no desaparece sin internet, y si falla lo dice;
+// - en el juego, los avisos bloqueados no mandan al iPhone a buscar un candado;
+// - la pregunta común («¿Seguro?») devuelve el foco a donde estaba;
+// - el aviso de arriba para confirmar el correo: su botón se toca bien y el tope del día no sale como «Error».
+// npx tsx --test server/perfil-cierre.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+/** La ruta de Express que empieza con `inicio`, hasta la siguiente. */
+function ruta(fuente: string, inicio: string): string {
+  const i = fuente.indexOf(inicio);
+  assert.ok(i >= 0, `no se encontró «${inicio}»`);
+  const resto = fuente.slice(i + inicio.length);
+  const fin = resto.search(/\n  app\.(get|post|patch|put|delete)\(/);
+  return fin < 0 ? resto : resto.slice(0, fin);
+}
+
+const rutas = leer("server/routes.ts");
+
+test("los certificados y las clases en vivo arman el nombre con nombrePublico, nunca con el usuario a secas", () => {
+  assert.match(rutas, /^import \{ nombrePublico \} from "@shared\/alias";$/m);
+  // el nombre del alumno (también en la verificación pública) y el del maestro que se guarda en el certificado
+  assert.doesNotMatch(rutas, /studentName: [^\n]*\.username/, "un studentName armado con el usuario");
+  assert.doesNotMatch(rutas, /teacher\?\.displayName \|\| teacher\?\.username/, "el maestro del certificado armado con el usuario");
+  const verificar = ruta(rutas, "app.get(api.certificates.verify.path");
+  assert.match(verificar, /studentName: cert\.studentNameOverride \|\| nombrePublico\(user \?\? \{\}, "Estudiante"\)/);
+  // quién empezó la clase o la sala en vivo: lo ven los alumnos y les llega en el aviso
+  assert.doesNotMatch(rutas, /const userName = req\.user\?\.displayName/);
+  assert.equal((rutas.match(/const userName = nombrePublico\(req\.user \?\? \{\}, "(Maestro|Admin)"\);/g) ?? []).length, 2);
+});
+
+test("el enlace para confirmar el correo tiene freno también en la página pública, sin decir si la cuenta existe", () => {
+  const publica = ruta(rutas, 'app.post("/api/resend-verification"');
+  const freno = publica.indexOf("frenoDeVerificacion.tomar(user.id)");
+  assert.ok(freno > 0, "sin freno");
+  assert.ok(freno < publica.indexOf("storage.updateUser("), "el freno va antes de tocar el código");
+  assert.ok(freno < publica.indexOf("sendVerificationEmail("), "y antes de mandar el correo");
+  // frenada, contesta lo mismo que cuando la cuenta no existe
+  assert.match(publica, /if \(!turno\.puede\) return res\.json\(respuesta\);/);
+  assert.match(publica, /if \(!user \|\| user\.emailVerified \|\| !user\.email\) return res\.json\(respuesta\);/);
+  assert.doesNotMatch(publica, /status\(429\)/, "un 429 diría que la cuenta existe");
+  // si no sale, no gasta el turno; y el enlace de un correo anterior sigue sirviendo
+  assert.match(publica, /catch \(err\) \{\n\s*\/\/ no salió: no gasta su turno\n\s*turno\.devolver\(\);/);
+  assert.match(publica, /const token = user\.emailVerifyToken \|\| randomBytes\(32\)\.toString\("hex"\);/);
+});
+
+test("la fila de la academia del perfil espera sin internet y, si falla, lo dice", () => {
+  const fila = leer("client/src/components/academia/insignia-perfil.tsx");
+  assert.match(fila, /cargando: visible && consulta\.isPending/);
+  assert.doesNotMatch(fila, /consulta\.isLoading/, "en pausa (sin internet) isLoading es false y la fila desaparecía");
+  assert.match(fila, /if \(fallo\) return <Fila [^\n]*No se pudo cargar\./);
+  assert.ok(fila.indexOf("if (fallo)") < fila.indexOf("if (!sabido) return null;"), "el fallo se dice antes de esconder la fila");
+});
+
+test("la pregunta común devuelve el foco a lo que lo tenía, si sigue ahí y nadie más lo tomó", () => {
+  const confirmar = leer("client/src/components/confirmar.tsx");
+  assert.match(confirmar, /onCloseAutoFocus=\{devolverFoco\}/);
+  assert.match(confirmar, /return \{ pedir, ventana \};/);
+  assert.match(confirmar, /if \(el\?\.isConnected && suelto\) \{\n\s*e\.preventDefault\(\);\n\s*el\.focus\(\{ preventScroll: true \}\);/);
+});
+
+test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el tope del día sin «Error»", () => {
+  const capa = leer("client/src/components/layout.tsx");
+  const i = capa.indexOf("function EmailVerifyBanner()");
+  const aviso = capa.slice(i, capa.indexOf("\nfunction ", i + 10));
+  // la píldora se ve de 32 px, pero el toque mide 32 + 6 + 6 = 44 px
+  assert.match(aviso, /className="relative shrink-0 [^"]*min-h-8 [^"]*after:absolute after:inset-x-0 after:-inset-y-1\.5/);
+  assert.doesNotMatch(aviso, /title: "Error"/);
+  assert.match(aviso, /else if \(res\.status === 429\) \{\n(?:[^\n]*\n){1,3}?\s*setEnviado\(true\);\n\s*\} else \{/);
+});

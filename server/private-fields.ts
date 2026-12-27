@@ -1,8 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { aliasPublico, PARECE_CORREO } from "@shared/alias";
 
-// el alias vive en shared/alias.ts (también lo usa la vista previa de «Mi perfil»); server/games.ts lo importa de aquí
-export { aliasPublico };
+// el alias vive en shared/alias.ts (también lo usan la vista previa de «Mi perfil» y nombrePublico)
 
 // Campos de `users` que nunca deben salir del servidor. Varias rutas devolvían la
 // fila completa (p. ej. GET /api/users/:id, a cualquier miembro con sesión, y

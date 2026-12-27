@@ -10,6 +10,20 @@
 //   - si esa misma cuenta vuelve a entrar en este navegador, se le devuelven solos (devolverAvisosAlVolver). Otra cuenta no:
 //     ve «Activar» en «Avisos».
 
+import { aparatoDe } from "@shared/app-movil";
+
+/**
+ * Dónde se vuelven a permitir los avisos bloqueados. En el iPhone solo llegan desde el ícono de la pantalla de inicio, sin
+ * barra de dirección: el permiso está en sus Ajustes, con el nombre corto de client/public/manifest.json. Igual en un
+ * Android que la abre desde su ícono. En los demás, junto a la dirección. Lo usan «Avisos» del perfil y el juego.
+ */
+export function dondeSePermiten(): string {
+  const aparato = aparatoDe(navigator.userAgent, navigator.maxTouchPoints);
+  if (aparato === "iphone") return "Los avisos están bloqueados en este aparato. Para permitirlos, abre Ajustes → Notificaciones → «Avivando» y activa «Permitir notificaciones».";
+  if (aparato === "android" && window.matchMedia?.("(display-mode: standalone)").matches) return "Los avisos están bloqueados en este aparato. Para permitirlos, abre la configuración del teléfono → Aplicaciones → «Avivando» → Notificaciones.";
+  return "Tu navegador tiene los avisos bloqueados para esta página. Para permitirlos, toca el ícono junto a la dirección (el candado o el de ajustes) y permite las notificaciones.";
+}
+
 /** ¿Este navegador puede recibir avisos? (En el iPhone, solo desde el ícono de la pantalla de inicio.) */
 export const navegadorConAvisos = (): boolean =>
   typeof window !== "undefined" && typeof navigator !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;

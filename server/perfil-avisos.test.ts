@@ -240,13 +240,19 @@ test("cambiar un correo detiene la lectura que iba en camino antes de poner el v
 
 test("los textos de «Avisos» sirven en el teléfono y en la computadora, y en el iPhone dicen dónde está el permiso", () => {
   const ventana = leer("client/src/components/perfil/avisos.tsx");
+  // dónde se permiten vive una sola vez (lib/avisos-telefono.ts) y lo usan el perfil y el juego
+  const ayuda = leer("client/src/lib/avisos-telefono.ts");
+  const juego = leer("client/src/games/templo/AvisosUI.tsx");
+  assert.ok(ventana.includes("<p>{dondeSePermiten()}</p>"), "el perfil dice dónde se permiten");
+  assert.ok(juego.includes("? dondeSePermiten()"), "el juego también");
+  assert.doesNotMatch(juego, /el candado junto a la dirección\) y vuelve a intentar/, "ni el juego manda al iPhone a buscar un candado");
   for (const texto of [">En este aparato</h3>", "Activar avisos en este aparato", "Los avisos están activados en este aparato."]) assert.ok(ventana.includes(texto), texto);
   assert.doesNotMatch(ventana, /en este teléfono/i, "en la computadora no es un teléfono");
   assert.doesNotMatch(ventana, /el candado junto a la dirección\) y vuelve a intentar/, "en el iPhone no hay barra de dirección, ni nada que tocar para «volver a intentar»");
   // en el iPhone el permiso está en Ajustes, con el nombre corto de la app (el de su ícono)
   const { short_name } = JSON.parse(leer("client/public/manifest.json")) as { short_name: string };
-  assert.ok(ventana.includes(`abre Ajustes → Notificaciones → «${short_name}» y activa «Permitir notificaciones».`));
-  assert.ok(ventana.includes('if (aparato === "iphone") return'));
+  assert.ok(ayuda.includes(`abre Ajustes → Notificaciones → «${short_name}» y activa «Permitir notificaciones».`));
+  assert.ok(ayuda.includes('if (aparato === "iphone") return'));
   // «Ya los permití» vuelve a leer el permiso (y lo mira todo otra vez)
   assert.match(ventana, /onClick=\{yaLosPermiti\}[^>]*>\s*<RefreshCw aria-hidden="true" \/>Ya los permití/);
   assert.match(ventana, /const yaLosPermiti = \(\) => \{\s*reintentar\(\);/);

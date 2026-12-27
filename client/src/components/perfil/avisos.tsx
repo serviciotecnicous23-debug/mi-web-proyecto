@@ -5,13 +5,12 @@
 import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, BellRing, Check, CircleAlert, Loader2, Mail, MonitorSmartphone, RefreshCw, Smartphone } from "lucide-react";
-import { aparatoDe } from "@shared/app-movil";
 import { Cargando, VentanaLado } from "@/components/admin/campos";
 import { Switch } from "@/components/ui/switch";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useToast } from "@/hooks/use-toast";
 import { useAcademiaVisible } from "@/lib/academia-visible";
-import { esDeEstaCuenta, navegadorConAvisos, registrarTrabajadorSiFalta } from "@/lib/avisos-telefono";
+import { dondeSePermiten, esDeEstaCuenta, navegadorConAvisos, registrarTrabajadorSiFalta } from "@/lib/avisos-telefono";
 import { enLaApp } from "@/lib/en-la-app";
 import { pedir } from "@/lib/pedir";
 import { estadoDelTelefono, type CuentaPropia } from "@/lib/perfil";
@@ -31,18 +30,6 @@ export function VentanaAvisos({ user, alCerrar, alAgregarCorreo }: { user: Cuent
       })}
     </VentanaLado>
   );
-}
-
-/**
- * Dónde se vuelven a permitir los avisos bloqueados. En el iPhone solo llegan desde el ícono de la pantalla de inicio, sin
- * barra de dirección: el permiso está en sus Ajustes, con el nombre corto de client/public/manifest.json. Igual en un
- * Android que la abre desde su ícono. En los demás, junto a la dirección.
- */
-function dondeSePermiten(): string {
-  const aparato = aparatoDe(navigator.userAgent, navigator.maxTouchPoints);
-  if (aparato === "iphone") return "Los avisos están bloqueados en este aparato. Para permitirlos, abre Ajustes → Notificaciones → «Avivando» y activa «Permitir notificaciones».";
-  if (aparato === "android" && window.matchMedia?.("(display-mode: standalone)").matches) return "Los avisos están bloqueados en este aparato. Para permitirlos, abre la configuración del teléfono → Aplicaciones → «Avivando» → Notificaciones.";
-  return "Tu navegador tiene los avisos bloqueados para esta página. Para permitirlos, toca el ícono junto a la dirección (el candado o el de ajustes) y permite las notificaciones.";
 }
 
 /** Los avisos en este aparato (teléfono o computadora). Dentro de la aplicación, o si el servidor no los tiene encendidos, no se muestra. */

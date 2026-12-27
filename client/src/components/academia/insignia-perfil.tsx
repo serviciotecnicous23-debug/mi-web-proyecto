@@ -21,13 +21,16 @@ export function useMatricula() {
     staleTime: 60_000,
     retry: false,
   });
-  return { visible, cargando: visible && consulta.isLoading, matricula: consulta.data?.matricula ?? null, sabido: !!consulta.data };
+  // (27-dic) isPending y no isLoading: sin internet la consulta queda en pausa (isLoading en false) y la fila desaparecía
+  return { visible, cargando: visible && consulta.isPending, fallo: visible && consulta.isError, matricula: consulta.data?.matricula ?? null, sabido: !!consulta.data };
 }
 
 export function FilaAcademia() {
-  const { visible, cargando, matricula: m, sabido } = useMatricula();
+  const { visible, cargando, fallo, matricula: m, sabido } = useMatricula();
   if (!visible) return null;
   if (cargando) return <Fila href="/academia" icono={GraduationCap} titulo="Academia" partes={<span>Cargando…</span>} testId="perfil-academia-cargando" />;
+  // si no se pudo saber, lo dice como las otras filas de «Lo tuyo» (y lleva a la academia, que tiene su propio reintento)
+  if (fallo) return <Fila href="/academia" icono={GraduationCap} titulo="Academia" partes={<span>No se pudo cargar.</span>} testId="perfil-academia-fallo" />;
   if (!sabido) return null;
   if (!m) return <Fila href="/academia/inscripcion" icono={GraduationCap} titulo="Academia" partes={<span>Inscríbete en la academia</span>} testId="perfil-academia-invitacion" />;
   return (

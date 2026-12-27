@@ -59,6 +59,8 @@ import { ROLES_AL_REGISTRARSE, ROLES_VALIDOS, cuentaEfectiva, limiteEnRevision }
 import { cambiosDelPerfil, mismoCorreo, problemaDeUsuario, revisarCambios, usuarioLibre } from "./cuenta-datos";
 import { api } from "@shared/routes";
 import { resolveSiteUrl } from "@shared/site";
+// (27-dic) El nombre que ven los demás: el nombre, o el alias si el usuario es el correo de una cuenta vieja (nunca el correo).
+import { nombrePublico } from "@shared/alias";
 import { contiene } from "@shared/buscar-texto";
 import { lugaresLibres } from "@shared/cursos-panel";
 import { z } from "zod";
@@ -1161,23 +1163,29 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       if (!email) return res.status(400).json({ message: "Email requerido" });
 
       const user = await storage.getUserByEmail(email.trim());
-      if (!user || user.emailVerified) {
-        // Don't reveal user existence
-        return res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
-      }
-
-      const token = randomBytes(32).toString("hex");
-      const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24h
-      await storage.updateUser(user.id, {
-        emailVerifyToken: token,
-        emailVerifyExpires: expires,
-      });
-
-      if (user.email) {
+      const respuesta = { message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" };
+      // Nunca dice si la cuenta existe: ni si no existe, ni si ya está confirmada, ni si la frena el freno de abajo.
+      if (!user || user.emailVerified || !user.email) return res.json(respuesta);
+      // (27-dic) El mismo freno de «Enviar enlace» (uno por minuto y cinco por día por cuenta): authLimiter solo cuenta los
+      // fallos y esta ruta siempre contesta bien, así que cualquiera podía mandarle cientos de correos a una cuenta sin
+      // confirmar y llenar la fila de envío de todos.
+      const turno = frenoDeVerificacion.tomar(user.id);
+      if (!turno.puede) return res.json(respuesta);
+      try {
+        // el mismo código con más tiempo, como en /api/resend-my-verification: así un pedido nuevo no deja sin valor el
+        // enlace de un correo anterior
+        const token = user.emailVerifyToken || randomBytes(32).toString("hex");
+        const vence = user.emailVerifyExpires ? new Date(user.emailVerifyExpires).getTime() : 0;
+        const expires = new Date(Math.max(Number.isFinite(vence) ? vence : 0, Date.now() + 24 * 60 * 60 * 1000));
+        await storage.updateUser(user.id, { emailVerifyToken: token, emailVerifyExpires: expires });
         sendVerificationEmail(user.email, token, user.displayName);
+      } catch (err) {
+        // no salió: no gasta su turno
+        turno.devolver();
+        throw err;
       }
 
-      res.json({ message: "Si el correo existe y no está verificado, recibirás un nuevo enlace" });
+      res.json(respuesta);
     } catch (err) {
       console.error("Resend verification error:", err);
       res.status(500).json({ message: "Error interno del servidor" });
@@ -2030,7 +2038,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // Generate a unique, URL-safe room name
     const sanitized = (course.title || "clase").replace(/[^a-zA-Z0-9]/g, "-").replace(/-+/g, "-").slice(0, 30).toLowerCase();
     const roomName = `smartedu-${sanitized}-${courseId}-${Date.now()}`;
-    const userName = req.user?.displayName || req.user?.username || "Maestro";
+    const userName = nombrePublico(req.user ?? {}, "Maestro");
     const state = {
       isLive: true,
       roomName,
@@ -2117,7 +2125,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const contextLabels: Record<string, string> = { prayer: "oracion", event: "evento", live: "envivo" };
     const sanitized = (title || contextLabels[context] || "sala").replace(/[^a-zA-Z0-9]/g, "-").replace(/-+/g, "-").slice(0, 30).toLowerCase();
     const roomName = `smartedu-${contextLabels[context]}-${sanitized}-${contextId}-${Date.now()}`;
-    const userName = req.user?.displayName || req.user?.username || "Admin";
+    const userName = nombrePublico(req.user ?? {}, "Admin");
     const state = {
       isLive: true,
       roomName,
@@ -2336,7 +2344,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
             const code = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
             generatedCert = await storage.createCertificate(
               enrollment.userId, enrollment.courseId, enrollment.id, code,
-              teacher?.displayName || teacher?.username || undefined,
+              (teacher && nombrePublico(teacher, "")) || undefined,
               enrollment.grade || undefined
             );
             console.log(`✓ Certificate generated for enrollment ${enrollment.id}: ${code}`);
@@ -3862,7 +3870,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     const enriched = certs.map(c => ({
       ...c,
       courseName: c.courseNameOverride || c.course?.title || "Curso",
-      studentName: c.studentNameOverride || req.user!.displayName || req.user!.username,
+      studentName: c.studentNameOverride || nombrePublico(req.user!, "Estudiante"),
       verificationCode: c.certificateCode,
     }));
     res.json(enriched);
@@ -3887,7 +3895,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
-      studentName: cert.studentNameOverride || certUser?.displayName || certUser?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(certUser ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       teacherName: cert.teacherName,
       courseCategory: course?.category,
@@ -3907,7 +3915,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     res.json({
       ...cert,
       verificationCode: cert.certificateCode,
-      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(user ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       courseCategory: course?.category,
       user: { displayName: user?.displayName, username: user?.username },
@@ -3923,7 +3931,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // lo mismo que dice el papel: si la Administración corrigió el nombre o la fecha, sale corregido
     res.json({
       valid: true,
-      studentName: cert.studentNameOverride || user?.displayName || user?.username || "Estudiante",
+      studentName: cert.studentNameOverride || nombrePublico(user ?? {}, "Estudiante"),
       courseName: cert.courseNameOverride || course?.title || "Curso",
       grade: cert.grade,
       issuedAt: cert.issuedAt,
@@ -3950,7 +3958,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       
       const cert = await storage.createCertificate(
         enrollment.userId, enrollment.courseId, enrollmentId, code,
-        teacher?.displayName || teacher?.username || undefined,
+        (teacher && nombrePublico(teacher, "")) || undefined,
         enrollment.grade || undefined
       );
       res.status(201).json(cert);
@@ -3976,7 +3984,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
               const code = `CERT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
               await storage.createCertificate(
                 e.userId, e.courseId, e.id, code,
-                teacher?.displayName || teacher?.username || undefined,
+                (teacher && nombrePublico(teacher, "")) || undefined,
                 e.grade || undefined
               );
               generated++;
@@ -4014,7 +4022,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.json({
         ...cert,
         verificationCode: cert.certificateCode,
-        studentName: cert.studentNameOverride || certUser?.displayName || certUser?.username || "Estudiante",
+        studentName: cert.studentNameOverride || nombrePublico(certUser ?? {}, "Estudiante"),
         courseName: cert.courseNameOverride || course?.title || "Curso",
         teacherName: cert.teacherName,
       });
