@@ -92,7 +92,7 @@ export function Historia({ juego, abrir }: { juego: string; abrir: (k: number) =
 export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; k: number; cerrar: () => void; jugar: (k: number) => void }) {
   const a = useAvance(juego), c = CAMINOS[juego], cap = c.historia!.capitulos[k];
   const bits = a.historia[k] ?? 0, rivales = cap.rivales ?? 1;
-  const op = Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego].opciones!.find((x) => x.id === id)!; return `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}`; });
+  const op = Object.entries(cap.opciones ?? {}).map(([id, v]) => { const o = MESAS[juego]?.opciones?.find((x) => x.id === id); return o ? `${t(o.nombre)}: ${t(o.valores.find((x) => x.id === v)!.nombre)}` : ""; });
   return (
     <Ventana.Root open onOpenChange={(si) => !si && cerrar()}>
       <Ventana.Portal>
@@ -108,7 +108,7 @@ export function VentanaDeCapitulo({ juego, k, cerrar, jugar }: { juego: string; 
             <blockquote data-no-traducir>{t(VERSOS_CAMINO[cap.ref])}<cite>{t(cap.ref)}</cite></blockquote>
             <h3>Tus tres estrellas</h3>
             <ul className="cj-metas">
-              <li data-si={bits & 1 || undefined}><Star aria-hidden="true" />{juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : "Gana la partida"}</li>
+              <li data-si={bits & 1 || undefined}><Star aria-hidden="true" />{juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : c.gana ? t(c.gana) : "Gana la partida"}</li>
               {cap.metas.map((m, i) => <li key={i} data-si={bits & (2 << i) || undefined}><Star aria-hidden="true" />{meta(c, m)}</li>)}
             </ul>
             <p className="cj-contra">{[tf("Nivel {0}", t(NIVELES_BOT[cap.nivel].nombre)), rivales > 1 ? tf("{0} rivales", rivales) : "", ...op].filter(Boolean).join(" · ")}</p>
@@ -169,9 +169,10 @@ function Foto({ f, n, tam }: { f: Fila; n: number; tam: number }) {
   const [mal, setMal] = useState(false);
   return f.foto && !mal ? <img src={f.foto} alt="" width={tam} height={tam} className="cj-foto" onError={() => setMal(true)} /> : <Cara nombre="" n={n} tam={tam} className="cj-foto" />;
 }
-export function Tabla({ juego, titulo = "Clasificación" }: { juego: string; titulo?: string }) {
+/** `marcas`: el juego lleva récord (los de acción), y esa es su primera tabla. */
+export function Tabla({ juego, titulo = "Clasificación", marcas }: { juego: string; titulo?: string; marcas?: boolean }) {
   const uid = useMiCuenta();
-  const [de, setDe] = useState<(typeof PLAZOS)[number]["id"]>("semana");
+  const [de, setDe] = useState<(typeof PLAZOS)[number]["id"] | "marca">(marcas ? "marca" : "semana");
   const [filas, setFilas] = useState<Fila[] | "cargando" | "no">("cargando");
   useEffect(() => {
     if (!uid) return;
@@ -193,7 +194,7 @@ export function Tabla({ juego, titulo = "Clasificación" }: { juego: string; tit
         <div className="cj-vacia"><p>Entra con tu cuenta para ver quién va primero y aparecer aquí. Lo que ya jugaste en este aparato se suma a tu cuenta.</p><Link className="jg-jugar" href={loginUrl()}>Entrar</Link></div>
       ) : (
         <>
-          <div className="cj-plazos" role="radiogroup" aria-label="Qué clasificación ver">{PLAZOS.map((p) => <button key={p.id} type="button" role="radio" aria-checked={p.id === de} onClick={() => setDe(p.id)}>{p.nombre}</button>)}</div>
+          <div className="cj-plazos" role="radiogroup" aria-label="Qué clasificación ver">{[...(marcas ? [{ id: "marca" as const, nombre: "Récords" }] : []), ...PLAZOS].map((p) => <button key={p.id} type="button" role="radio" aria-checked={p.id === de} onClick={() => setDe(p.id)}>{p.nombre}</button>)}</div>
           {filas === "cargando" ? <p className="cj-vacia"><Loader2 className="animate-spin" aria-label="Cargando" /></p>
             : filas === "no" ? <p className="cj-vacia">No pudimos traer la clasificación. Revisa tu conexión.</p>
             : !l.length ? <p className="cj-vacia">{de === "amigos" ? "Esta semana todavía no ha jugado ninguna de tus amistades." : "Todavía no hay nadie. Gana una partida y estrena la tabla."}</p>
@@ -237,7 +238,7 @@ export function Ganado({ juego, g, capitulo, metas }: { juego: string; g: Gananc
     <div className="cj-ganado" data-testid="juego-ganado">
       {cap && (
         <ul className="cj-metas">
-          {(metas ?? [juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : "Gana la partida", ...cap.metas.map((m) => meta(c, m))]).map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
+          {(metas ?? [juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : c.gana ? t(c.gana) : "Gana la partida", ...cap.metas.map((m) => meta(c, m))]).map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
         </ul>
       )}
       {lineas.length > 0 && <ul className="cj-lineas">{lineas}</ul>}

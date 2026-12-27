@@ -15,7 +15,7 @@ export type Meta = [hecho: string, n: number];
 export type Logro = { id: string; nombre: string; metas: [number, number, number] };
 export type Capitulo = { titulo: string; quien: string; texto: string; ref: string; nivel: NivelBot; rivales?: number; opciones?: Record<string, string>; metas: [Meta, Meta]; /** Los capítulos que hay que ganar antes (si no se dice: el anterior). */ pide?: number[] };
 export type Historia = { titulo: string; texto: string; capitulos: Capitulo[] };
-export type Camino = { historia?: Historia; rangos: [string, string, string, string, string]; hechos: Record<string, DefHecho>; misiones: Meta[]; logros: Logro[] };
+export type Camino = { historia?: Historia; /** Cómo se dice la primera estrella (si no, «Gana la partida»). */ gana?: string; rangos: [string, string, string, string, string]; hechos: Record<string, DefHecho>; misiones: Meta[]; logros: Logro[] };
 
 /** Los que tienen todos los juegos. */
 export const HECHOS_COMUNES: Record<string, DefHecho> = {

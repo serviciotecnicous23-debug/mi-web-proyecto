@@ -51,7 +51,7 @@ function catalogoDe(rel: string): string | null {
   if (rel.startsWith("client/src/")) return "sitio";
   if (BANCOS.test(rel)) return "juego-banco";
   const base = path.basename(rel).replace(/\.tsx?$/, "");
-  if (rel.startsWith("shared/mesa/")) return "juego";
+  if (rel.startsWith("shared/mesa/") || rel.startsWith("shared/arcade/")) return "juego";
   if (rel.startsWith("shared/")) {
     if (ACADEMIA_COMUN.test(rel)) return "academia";
     return JUEGO_COMUN.includes(base) ? "juego" : "sitio";

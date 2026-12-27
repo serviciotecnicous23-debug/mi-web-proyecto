@@ -4,17 +4,18 @@
  * literales (Reina-Valera 1960) y están en `caminos-versos.ts`; los retratos, en `/arte-juegos/v1/retratos/<quien>.webp`.
  * «¿Quién es sabio?» no es de mesa, pero usa el mismo motor: lo suyo está en `shared/sabio-columnas.ts`.
  */
+import { CAMINOS_DE_ACCION } from "../arcade/caminos-accion";
 import { CAMINO_SABIO, IMPLEMENTOS } from "../sabio-columnas";
 import type { Camino, DefHecho } from "./avance";
 
 /** Quién cuenta cada capítulo (y juega contra ti). */
 export const NARRADORES: Record<string, string> = {
   aaron: "Aarón", abraham: "Abraham", acsa: "Acsa", ana: "Ana", asuero: "El rey Asuero", baruc: "Baruc", bernabe: "Bernabé", bezaleel: "Bezaleel", booz: "Booz", caleb: "Caleb",
-  carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", debora: "Débora", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester", etan: "Etán",
+  carcelero: "El carcelero", copero: "El copero", daniel: "Daniel", david: "David", debora: "Débora", eleazar: "Eleazar", elias: "Elías", elisabet: "Elisabet", eliseo: "Eliseo", esau: "Esaú", esdras: "Esdras", ester: "Ester", etan: "Etán",
   ezequias: "Ezequías", gedeon: "Gedeón", heman: "Hemán", hiram: "Hiram", isaac: "Isaac", isaias: "Isaías", israel: "Jacob", jacob: "Jacob", jeremias: "Jeremías", jonas: "Jonás", jose: "José",
   josue: "Josué", juda: "Judá", lazaro: "Lázaro", lidia: "Lidia", lucas: "Lucas", mago: "El sabio de oriente", mardoqueo: "Mardoqueo", "maria-betania": "María de Betania", marinero: "El marinero",
   marta: "Marta", miriam: "María", moises: "Moisés", natan: "Natán", nehemias: "Nehemías", noa: "Noa", noe: "Noé", noemi: "Noemí", pablo: "Pablo", pastor: "El pastor", pedro: "Pedro",
-  priscila: "Priscila", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara",
+  priscila: "Priscila", rahab: "Rahab", raquel: "Raquel", ruben: "Rubén", rut: "Rut", saba: "La reina de Sabá", salomon: "Salomón", samuel: "Samuel", sara: "Sara",
 };
 
 const RAPIDO: DefHecho = { t: "Gana en {0} jugadas o menos", tipo: "menor" };
@@ -492,6 +493,7 @@ export const CAMINOS: Record<string, Camino> = {
     ],
   },
   sabio: CAMINO_SABIO,
+  ...CAMINOS_DE_ACCION,
 };
 
 /** Todas las citas de las historias y de los implementos de los sabios (para el archivo de versículos y su prueba). */

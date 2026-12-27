@@ -1,0 +1,80 @@
+/* Los juegos de acción (docs/juegos-de-accion.md): el lienzo llena la pantalla; arriba, el marcador de luces; abajo, lo que se toca. */
+.ac{position:fixed;inset:0;z-index:60;overflow:hidden;background:#1a1411;color:#fff7ea;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ac .m3{position:absolute;inset:0;height:auto;min-height:0;border-radius:0}
+.ac .m3-arriba{padding:max(10px,var(--app-safe-top)) max(12px,var(--app-safe-right)) 0 max(12px,var(--app-safe-left))}
+.ac .m3-abajo{padding:0 max(12px,var(--app-safe-right)) max(12px,var(--app-safe-bottom)) max(12px,var(--app-safe-left))}
+.ac .m3::after{background:linear-gradient(#000a,transparent 19%,transparent 84%,#0009)}
+.ac-arriba,.ac-abajo{display:grid;gap:8px;width:100%;max-width:560px;margin-inline:auto}
+.ac-cabeza{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ac-cabeza>button{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#1b1613c7}
+.ac-cabeza svg{width:21px;height:21px}
+.ac button:focus-visible{outline:3px solid #f2c879;outline-offset:2px}
+/* el tablero de luces */
+.ac-puntos{padding:7px 22px 6px;border-radius:999px;background:linear-gradient(#120c08,#1d130c);box-shadow:inset 0 2px 6px #000,0 0 0 1.5px #ffffff14;color:#ffb547;font-size:25px;font-weight:800;line-height:1.15;letter-spacing:.13em;text-indent:.13em;font-variant-numeric:tabular-nums;text-shadow:0 0 14px #ff962bb3}
+.ac-fila{display:flex;align-items:center;gap:10px;min-height:34px}
+.ac-vidas{display:flex;gap:5px;padding:8px 11px;border-radius:999px;background:#1b1613a8}
+.ac-vidas i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#b9c1cc 38%,#4d545e)}
+.ac-vidas:empty{visibility:hidden}
+.ac-dato{padding:6px 14px;border-radius:999px;background:#1b1613a8;font-size:14px;font-weight:700;line-height:1.35;white-space:nowrap}
+.ac-ayudas{display:flex;gap:6px;margin-left:auto}
+.ac-ayuda{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:radial-gradient(#2a1c12 60%,transparent 62%),conic-gradient(#ffc45c var(--q),#ffffff2e 0)}
+.ac-ayuda img{width:26px;height:26px}
+/* las siete bocinas, que al encenderse son el botón del grito */
+.ac-grito{display:grid;justify-items:center;gap:1px;width:100%;max-width:330px;margin-inline:auto;padding:7px 16px 8px;border-radius:26px;background:#1b1613c2;transition:transform .2s}
+.ac-grito span{display:flex;gap:5px}
+.ac-grito img{width:26px;height:26px;opacity:.34;filter:grayscale(1);transition:opacity .3s,filter .3s,transform .3s}
+.ac-grito img[data-si]{opacity:1;filter:none;transform:scale(1.12)}
+.ac-grito b{font-size:13.5px;font-weight:700;color:#dccdb9}
+.ac-grito[data-lleno]{background:linear-gradient(#ffdf97,#f0a52e);box-shadow:0 0 34px #ffac3099,inset 0 1px #fff9;animation:ac-late 1s ease-in-out infinite}
+.ac-grito[data-lleno] b{font-size:19px;font-weight:900;color:#3a1d04;line-height:1.15}
+.ac-grito[data-lleno]:active{transform:scale(.95)}
+@keyframes ac-late{50%{transform:scale(1.045);box-shadow:0 0 52px #ffb13dd9,inset 0 1px #fff9}}
+/* lo que vuela y los carteles */
+.ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
+.ac-vuelan .mucho{font-size:26px;color:#ffc14d}
+.ac-vuelan .alerta{font-size:17px;color:#ffc9bd}
+.ac-vuelan .regalo{font-size:20px;color:#fff3cf}
+.ac-vuelan .grande{font-size:34px;color:#ffd36e}
+.ac-pista{position:absolute;z-index:3;inset:auto 24px 32%;margin:auto;width:fit-content;max-width:300px;padding:11px 20px;border-radius:20px;background:#1b1613d9;font-size:16px;font-weight:700;line-height:1.35;text-align:center;pointer-events:none;animation:ac-sale .5s both}
+.ac-cartel{position:absolute;z-index:4;inset:44% 12px auto;margin:0;font-family:var(--font-serif,Georgia,serif);font-size:40px;font-weight:700;font-style:italic;line-height:1.1;text-align:center;color:#ffe7b4;text-shadow:0 3px 18px #000,0 0 40px #ff9a2e99;pointer-events:none;animation:ac-cartel 1.9s both}
+@keyframes ac-sale{from{opacity:0;transform:translateY(12px)}}
+@keyframes ac-cartel{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.05)}28%,75%{opacity:1;transform:none}to{opacity:0;transform:translateY(-26px)}}
+/* la pausa */
+.ac-pausa{position:absolute;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;background:#140d09db;text-align:center;animation:ac-sale .25s both}
+.ac-pausa h2{margin-bottom:8px;font-size:34px;font-weight:700}
+.ac-pausa button{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:min(290px,78vw);min-height:54px;padding:0 22px;border-radius:999px;background:#ffffff1f;font-size:17px;font-weight:800}
+.ac-pausa button:first-of-type{background:linear-gradient(#ffdf97,#f0a52e);color:#33190a}
+.ac-pausa svg{width:20px;height:20px}
+.ac-cuenta{position:absolute;inset:0;z-index:20;display:grid;place-items:center;font-size:120px;font-weight:900;color:#ffe3a8;text-shadow:0 6px 40px #000;pointer-events:none}
+.ac-cuenta span{animation:ac-cuenta .6s both}
+@keyframes ac-cuenta{from{opacity:0;transform:scale(1.7)}40%{opacity:1;transform:none}}
+/* en la portada */
+.ac-marca{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:22px;background:linear-gradient(#1a110b,#2a1a10);color:#fff3dc}
+.ac-marca span{display:grid}
+.ac-marca small{font-size:13px;color:#d9c4a8}
+.ac-marca b{font-size:16px}
+.ac-marca .ac-puntos{flex:none;font-size:23px}
+.ac-niveles button{flex:1 1 90px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px!important;border-radius:20px!important}
+.ac-niveles small{font-size:12.5px;font-weight:600;opacity:.78}
+/* al terminar */
+.ac-fin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.ac-fin div{display:grid;padding:9px 14px;border-radius:18px;background:var(--hueso)}
+.ac-fin small{font-size:13px;color:var(--suave)}
+.ac-fin b{font-size:21px;font-variant-numeric:tabular-nums}
+.ac-total{display:block;width:fit-content;margin:12px auto 0;font-size:34px}
+.ac-record{margin-top:8px;font-weight:800;color:#a85a00}
+.dark .ac-record{color:#ffc873}
+/* acostado o en la computadora: el marcador va a un lado y lo que se toca al otro, y el tablero usa todo el alto */
+@media(min-width:900px) and (orientation:landscape),(max-height:560px) and (orientation:landscape){
+.ac-arriba,.ac-abajo{position:absolute;width:min(300px,27vw);max-width:none;margin:0}
+.ac-arriba{top:max(14px,var(--app-safe-top));left:max(16px,var(--app-safe-left))}
+.ac-abajo{bottom:max(16px,var(--app-safe-bottom));right:max(16px,var(--app-safe-right))}
+.ac-cabeza{flex-wrap:wrap}
+.ac-cabeza>.ac-puntos{order:1;flex:1 0 100%;text-align:center}
+.ac-fila{flex-wrap:wrap}
+.ac-ayudas{margin:0}
+.ac-grito img{width:22px;height:22px}
+.ac-pista{inset:auto max(16px,var(--app-safe-right)) 130px auto;width:min(300px,27vw)}
+}
+@media(prefers-reduced-motion:reduce){.ac-grito[data-lleno],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}
