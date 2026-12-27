@@ -5,7 +5,7 @@
  * suben y bajan) y el podio pintado. Se pregunta al servidor cada segundo y la red de la ciudad avisa los cambios; aquí nunca
  * está la respuesta antes de tiempo.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Copy, Crown, Eye, UserPlus, Users, X } from "lucide-react";
 import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@shared/sabio-noche";
 import { GOZO_SABIO_DIA } from "@shared/sabio";
 import {
+  Afuera, Dentro, LoQueDejo, SabioFuera,
   CaraSabio, Esperando, Explica, Opciones, Pregunta, Presentador, Puesto, RELACION, Reloj, Saluda, Ventana, VersoSabio, miles, pedir, sinRobot,
 } from "./sabio-comun";
 import { sabioRed } from "./sabio-red";
@@ -27,6 +28,7 @@ type Entrada = { noche: NocheVista | null; invitaciones: InvitacionNoche[]; hoy:
 
 // ================================================================ la entrada: abrir una sala o entrar con un código
 export function NocheEntrada({ onEntrar, onMirar, onVolver }: { onEntrar: (id: number) => void; onMirar: (id: number) => void; onVolver: () => void }) {
+  const fuera = useContext(SabioFuera);
   const [e, setE] = useState<Entrada | null>(null);
   const [codigo, setCodigo] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
@@ -141,7 +143,7 @@ export function NocheEntrada({ onEntrar, onMirar, onVolver }: { onEntrar: (id: n
           )}
           <ReglasNoche />
           <VersoSabio v={VERSO_NOCHE} />
-          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="noche-volver">Volver a la casa de la sabiduría</button>
+          <button type="button" className="sb-boton suave" onClick={onVolver} data-testid="noche-volver">{fuera ? "Volver" : "Volver a la casa de la sabiduría"}</button>
         </div>
       </div>
     </div>
@@ -152,10 +154,12 @@ function ReglasNoche() {
   return (
     <section className="sb-regla" data-testid="noche-reglas">
       <h3 className="font-serif">Cómo es la noche</h3>
-      <p>Quien abre la sala recibe un código de {LARGO_CODIGO} letras: compártelo, o invita desde aquí a tus vecinos y amigos que estén en línea. Son de {NOCHE_MIN} a {NOCHE_MAX} personas, y quien abrió la sala la empieza.</p>
+      <Dentro><p>Quien abre la sala recibe un código de {LARGO_CODIGO} letras: compártelo, o invita desde aquí a tus vecinos y amigos que estén en línea. Son de {NOCHE_MIN} a {NOCHE_MAX} personas, y quien abrió la sala la empieza.</p></Dentro>
+      <Afuera><p>Quien abre la sala recibe un código de {LARGO_CODIGO} letras: compártelo, o invita desde aquí a tus amistades que estén en línea. Son de {NOCHE_MIN} a {NOCHE_MAX} personas, y quien abrió la sala la empieza.</p></Afuera>
       <p>{NOCHE_PREGUNTAS} preguntas, de la grada 1 a la {NOCHE_PREGUNTAS}, iguales para todos y a la vez. Tienes {NOCHE_SEGUNDOS} segundos en cada una.</p>
       <p>Si aciertas: 100 puntos y hasta 100 más por la rapidez. Después de cada pregunta, la tabla en vivo: mira cómo suben y bajan los puestos.</p>
-      <p>Al final, el podio. Gozo: {NOCHE_GOZO.join(", ")} para los tres primeros y {NOCHE_GOZO_RESTO} para los demás (dentro del tope de {GOZO_SABIO_DIA} por día del concurso), si respondiste al menos la mitad. Cada noche suma para la copa de tu barrio. {NOCHES_DIA} noches por día.</p>
+      <Dentro><p>Al final, el podio. Gozo: {NOCHE_GOZO.join(", ")} para los tres primeros y {NOCHE_GOZO_RESTO} para los demás (dentro del tope de {GOZO_SABIO_DIA} por día del concurso), si respondiste al menos la mitad. Cada noche suma para la copa de tu barrio. {NOCHES_DIA} noches por día.</p></Dentro>
+      <Afuera><p>Al final, el podio. Puedes jugar {NOCHES_DIA} noches por día.</p></Afuera>
     </section>
   );
 }
@@ -164,6 +168,7 @@ function ReglasNoche() {
 const TERMINADA = new Set(["terminada", "cancelada"]);
 
 export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number; onSalir: () => void; estudio: Estudio | null; mirar?: boolean }) {
+  const fuera = useContext(SabioFuera);
   const [n, setN] = useState<NocheVista | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restan, setRestan] = useState(0);
@@ -377,7 +382,9 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
                 <Saluda
                   dice={
                     faltan
-                      ? `${faltan === 1 ? "Falta 1 persona" : `Faltan ${faltan} personas`} para empezar. ¡Invita a tus vecinos y amigos!`
+                      ? fuera
+                        ? `${faltan === 1 ? "Falta 1 persona" : `Faltan ${faltan} personas`} para empezar. ¡Invita a tus amistades!`
+                        : `${faltan === 1 ? "Falta 1 persona" : `Faltan ${faltan} personas`} para empezar. ¡Invita a tus vecinos y amigos!`
                       : n.soyAnfitrion
                         ? `Ya son ${n.jugadores.length}. Cuando quieras, empieza la noche.`
                         : `Ya son ${n.jugadores.length}. Esperando a que ${n.anfitrion} empiece la noche…`
@@ -409,7 +416,7 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
           <div className="sb-columna">
             {n.estado === "sala" && (
               <>
-                <button type="button" className="sb-boton suave" onClick={() => setInvitar(true)} data-testid="noche-invitar-abrir"><UserPlus aria-hidden="true" /> Invitar a vecinos y amigos</button>
+                <button type="button" className="sb-boton suave" onClick={() => setInvitar(true)} data-testid="noche-invitar-abrir"><UserPlus aria-hidden="true" /> {fuera ? "Invitar a mis amistades" : "Invitar a vecinos y amigos"}</button>
                 {n.soyAnfitrion && n.jugadores.length < NOCHE_MAX && (
                   <div className="sb-caja sb-columna" data-testid="noche-companeros">
                     <h3 className="sb-rotulo mt-0">¿No hay nadie? Agrega compañeros de la computadora</h3>
@@ -421,7 +428,7 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
                         </button>
                       ))}
                     </div>
-                    <p className="sb-nota">Con ellos la noche es de práctica: hasta 4 de gozo y sin puntos para la copa.</p>
+                    <Dentro><p className="sb-nota">Con ellos la noche es de práctica: hasta 4 de gozo y sin puntos para la copa.</p></Dentro>
                   </div>
                 )}
                 <p className="sb-nota">{n.jugadores.length} de {NOCHE_MAX} · la sala se cierra sola en {Math.ceil(espera / 60)} min si nadie la empieza</p>
@@ -500,15 +507,16 @@ export function NocheView({ id, onSalir, estudio, mirar = false }: { id: number;
         {terminada && fin && (
           <div className="sb-hoja sb-premio" data-testid="noche-fin">
             <p className="sb-logro font-serif">{fin.puesto ? `Quedaste en el puesto ${fin.puesto}` : "La noche terminó"}</p>
-            {fin.gozo > 0 || fin.topeGozo ? <p data-testid="noche-fin-gozo"><Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}</p> : null}
+            {!fuera && (fin.gozo > 0 || fin.topeGozo) ? <p data-testid="noche-fin-gozo"><Ico e="✨" /> +{fin.gozo} de gozo{fin.topeGozo ? " (llegaste al tope de hoy)" : ""}</p> : null}
           </div>
         )}
         {(rv || terminada) && <TablaEnVivo jugadores={n.jugadores} ronda={rv?.n ?? n.ronda} />}
         {!terminada && cierre && <Explica bien={n.juego && cierre.mia !== null ? cierre.mia === cierre.correcta : true} texto={cierre.explica} cita={cierre.ref} />}
         {terminada && fin && (
           <>
+            <LoQueDejo />
             <VersoSabio v={VERSO_NOCHE} />
-            <button type="button" className="sb-boton" onClick={onSalir} data-testid="noche-volver">Volver a la casa de la sabiduría</button>
+            <button type="button" className="sb-boton" onClick={onSalir} data-testid="noche-volver">{fuera ? "Volver" : "Volver a la casa de la sabiduría"}</button>
           </>
         )}
         {aviso && <p className="sb-error">{aviso}</p>}
@@ -579,7 +587,7 @@ function Invitar({ id, onCerrar }: { id: number; onCerrar: () => void }) {
       {amigos === null ? (
         <Esperando />
       ) : amigos.length === 0 ? (
-        <p className="sb-caja sb-nota" data-testid="noche-invitar-vacio">Ahora ninguno de tus vecinos ni amigos está en línea (o están jugando). Pásales el código.</p>
+        <p className="sb-caja sb-nota" data-testid="noche-invitar-vacio"><Dentro>Ahora ninguno de tus vecinos ni amigos está en línea (o están jugando). Pásales el código.</Dentro><Afuera>Ahora ninguna de tus amistades está en línea (o están jugando). Pásales el código.</Afuera></p>
       ) : (
         <ul className="sb-filas" data-testid="noche-invitables">
           {amigos.map((a) => (

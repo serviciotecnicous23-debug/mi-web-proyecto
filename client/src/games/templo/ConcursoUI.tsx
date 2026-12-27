@@ -12,7 +12,7 @@ import { Ico } from "./iconos";
 import { sonido } from "./sabio-sonido";
 import { EstudioPintado } from "./estudio/EstudioPintado";
 import type { Estudio } from "./estudio/estudio";
-import { CaraSabio, Esperando, Explica, LogoSabio, Opciones, Pregunta, Puesto, Reloj, Saluda, VersoSabio, pinturaSabio, type EstadoOpcion } from "./sabio-comun";
+import { Afuera, CaraSabio, Dentro, Esperando, Explica, LogoSabio, Opciones, Pregunta, Puesto, Reloj, Saluda, VersoSabio, pinturaSabio, type EstadoOpcion } from "./sabio-comun";
 
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; data: (T & { message?: string }) | null }> {
   try {
@@ -222,12 +222,12 @@ export function ConcursoSemana({ estudio, volver }: { estudio: Estudio | null; v
                 </>
               )}
               {error && <p className="sb-error">{error}</p>}
-              <div className="sb-datos tres" data-testid="concurso-premios">
+              <Dentro><div className="sb-datos tres" data-testid="concurso-premios">
                 {CONCURSO_PREMIOS.map((gozo, i) => (
                   <div key={i} className="sb-dato"><small>{["Primer lugar", "Segundo", "Tercero"][i]}</small><p>+{gozo}</p></div>
                 ))}
               </div>
-              <p className="sb-nota">El gozo se reparte al cerrar la semana.</p>
+              <p className="sb-nota">El gozo se reparte al cerrar la semana.</p></Dentro>
               <button type="button" className="sb-carta larga" onClick={() => setPractica(true)} data-testid="concurso-practicar">
                 <img src={pinturaSabio("escucha-ancho")} alt="" width={1280} height={704} />
                 <span><b className="font-serif">Practicar</b><small>Otras preguntas, con la respuesta al momento. No cuenta para la tabla.</small></span>
@@ -267,7 +267,7 @@ export function ConcursoSemana({ estudio, volver }: { estudio: Estudio | null; v
             </>
           )}
           <VersoSabio v={VERSO_CONCURSO} />
-          <button type="button" className="sb-boton suave" onClick={volver} data-testid="button-abrir-sabio">Ir a la casa de la sabiduría</button>
+          <button type="button" className="sb-boton suave" onClick={volver} data-testid="button-abrir-sabio"><Dentro>Ir a la casa de la sabiduría</Dentro><Afuera>Volver</Afuera></button>
         </div>
       </div>
     </div>

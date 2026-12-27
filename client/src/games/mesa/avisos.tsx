@@ -20,7 +20,7 @@ export function AvisosDeJuegos() {
   const [puerta] = usePuerta();
   useConexionMesa(puerta === "lista");
   const [, ir] = useLocation();
-  useEffect(() => sabioRed.abrirCon(() => ir("/juegos/quien-es-sabio")), [ir]);
+  useEffect(() => sabioRed.abrirCon(() => ir("/juegos/quien-es-sabio?modo=atril")), [ir]);
   const { toasts } = useGame();
   const { invitacion } = useJuegos();
   const llamada = useLlamadaEntrante();

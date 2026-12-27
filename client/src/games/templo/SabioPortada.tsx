@@ -2,7 +2,7 @@
  * La portada de «¿Quién es sabio?»: subir al atril, el duelo y la noche de los sabios, lo mío, y sus cuatro pestañas (quién
  * juega ahora, las tablas por partida, los trajes que solo se ganan aquí y las reglas).
  */
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Check, Eye, Loader2, Lock, ScrollText, Shirt, Trophy } from "lucide-react";
 import {
   COMODINES, CONSEJOS_FAJA, ENTRADAS_DIA, GOZO_CONSEJO, GOZO_SABIO_DIA, GRADAS, LLAMADA_S, ORDEN_COMODINES, PREMIO_SEMANA, TABLAS, TITULOS, TRAJES_SABIOS, VERSO_CASA, VERSO_CONCURSO,
@@ -13,7 +13,7 @@ import { CONCURSO_PREGUNTAS } from "@shared/concurso";
 import { NOCHE_MAX, NOCHE_MIN, NOMBRE_NOCHE, type NocheEnVivo } from "@shared/sabio-noche";
 import { Ico } from "./iconos";
 import { NombreConRegistro } from "./RegistroUI";
-import { CaraSabio, Esperando, Puesto, RELACION, Usados, VersoSabio, miles, pedir, pinturaSabio, sinRobot } from "./sabio-comun";
+import { Afuera, CaraSabio, Dentro, Esperando, Puesto, RELACION, SabioFuera, Usados, VersoSabio, miles, pedir, pinturaSabio, sinRobot } from "./sabio-comun";
 
 const PESTANAS = [
   ["vivo", "En vivo", Eye],
@@ -39,6 +39,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
   const [enVivo, setEnVivo] = useState<EnVivo[]>(estado.enVivo);
   const [noches, setNoches] = useState<NocheEnVivo[]>(estado.noches ?? []);
   const y = estado.yo;
+  const fuera = useContext(SabioFuera);
   const quedan = Math.max(0, ENTRADAS_DIA - y.entradasHoy);
   // quién juega ahora: se refresca solo
   useEffect(() => {
@@ -63,7 +64,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
           {estado.premioSemana && (
             <div className="sb-gana" data-testid="sabio-premio-semana">
               <span><Ico e="🏆" /></span>
-              <p>Quedaste en el puesto {estado.premioSemana.puesto} de la semana pasada: +{estado.premioSemana.gozo} de gozo</p>
+              <p>Quedaste en el puesto {estado.premioSemana.puesto} de la semana pasada<Dentro>: +{estado.premioSemana.gozo} de gozo</Dentro></p>
             </div>
           )}
           <p className="sb-saluda font-serif" data-testid="sabio-presentador">{dice}</p>
@@ -71,7 +72,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
             {ocupado ? <Loader2 className="animate-spin" /> : quedan > 0 ? "Subir al atril" : "Mañana hay más entradas"}
           </button>
           <p className="sb-nota" data-testid="sabio-entradas">
-            Entradas de hoy: <b>{quedan} de {ENTRADAS_DIA}</b> · gozo de hoy <b>{y.gozoHoy} de {GOZO_SABIO_DIA}</b>
+            Entradas de hoy: <b>{quedan} de {ENTRADAS_DIA}</b><Dentro> · gozo de hoy <b>{y.gozoHoy} de {GOZO_SABIO_DIA}</b></Dentro>
           </p>
           {aviso && <p className="sb-error">{aviso}</p>}
           {primero && (
@@ -84,6 +85,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
               <span className="sb-chip"><Eye aria-hidden="true" /> Mirar</span>
             </button>
           )}
+          <Dentro>
           <div className="sb-dos">
             <button type="button" className="sb-carta" onClick={onDuelos} data-testid="sabio-duelos-abrir">
               <img src={pinturaSabio("duelo-alto")} alt="" width={640} height={704} />
@@ -98,6 +100,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
               <span><b className="font-serif">El concurso de la semana</b><small>Las mismas {CONCURSO_PREGUNTAS} preguntas para todos, una vez por semana</small></span>
             </button>
           </div>
+          </Dentro>
           <div className="sb-datos" data-testid="sabio-yo">
             <div className="sb-dato"><small>Título</small><p>{y.titulo ? <><Ico e={y.titulo.icono} /> {y.titulo.nombre}</> : "—"}</p></div>
             <div className="sb-dato"><small>Mejor grada</small><p>{y.mejor} de {GRADAS}</p></div>
@@ -108,7 +111,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
           <div className="sb-caja" data-testid="sabio-consejos">
             <p>
               Consejos dados: <b>{y.consejos}</b> · acertados: <b>{y.consejosBuenos}</b>
-              {y.consejosBuenos < CONSEJOS_FAJA ? ` (faltan ${CONSEJOS_FAJA - y.consejosBuenos} para la faja del buen consejero)` : " · ¡ya tienes la faja!"}
+              {fuera ? "" : y.consejosBuenos < CONSEJOS_FAJA ? ` (faltan ${CONSEJOS_FAJA - y.consejosBuenos} para la faja del buen consejero)` : " · ¡ya tienes la faja!"}
             </p>
             <label className="sb-interruptor">
               Recibir llamadas e invitaciones
@@ -118,7 +121,7 @@ export function Portada({ estado, onEmpezar, ocupado, aviso, dice, onMirar, onLl
         </div>
         <div className="sb-columna">
           <div className="sb-tabs">
-            {PESTANAS.map(([id, nombre, Icono]) => (
+            {PESTANAS.filter(([id]) => !fuera || id !== "trajes").map(([id, nombre, Icono]) => (
               <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`sabio-tab-${id}`}>
                 <Icono aria-hidden="true" /> {nombre}
               </button>
@@ -158,6 +161,7 @@ function TablasPorPartida({ miPuestoSemana }: { miPuestoSemana: number | null })
   }, [de]);
   const t = tablas[de];
   const info = TABLAS.find((x) => x.id === de)!;
+  const fuera = useContext(SabioFuera);
   const vacia =
     de === "hoy" ? "Hoy nadie ha terminado una partida todavía. ¡Sube tú primero!" : de === "semana" ? "Esta semana nadie ha subido todavía." : de === "siempre" ? "Todavía no hay partidas en la tabla." : "Todavía no has jugado. ¡Sube al atril!";
   return (
@@ -189,7 +193,7 @@ function TablasPorPartida({ miPuestoSemana }: { miPuestoSemana: number | null })
         {t && de !== "mias" && t.total > 0 ? `${t.total} ${t.total === 1 ? "partida" : "partidas"}.` : ""}
         {t && de === "mias" && t.total > 0 ? `Jugaste ${t.total} ${t.total === 1 ? "partida" : "partidas"}.` : ""}
         {t?.miPuesto ? ` Tu mejor partida va en el puesto ${t.miPuesto}.` : ""}
-        {de === "semana" ? ` Las tres personas con la mejor partida de la semana reciben ${PREMIO_SEMANA.join(", ")} de gozo el lunes (cuenta la mejor de cada una).${miPuestoSemana ? ` Vas en el puesto ${miPuestoSemana}.` : ""}` : ""}
+        {de === "semana" && !fuera ? ` Las tres personas con la mejor partida de la semana reciben ${PREMIO_SEMANA.join(", ")} de gozo el lunes (cuenta la mejor de cada una).${miPuestoSemana ? ` Vas en el puesto ${miPuestoSemana}.` : ""}` : ""}
       </p>
     </div>
   );
@@ -197,6 +201,7 @@ function TablasPorPartida({ miPuestoSemana }: { miPuestoSemana: number | null })
 
 /** Una partida de la tabla: puesto (con medalla), quién, la grada en que quedó, el tiempo, los comodines y los puntos. */
 function FilaDePartida({ f, mias }: { f: PartidaEnTabla; mias: boolean }) {
+  const fuera = useContext(SabioFuera);
   const cuando = mias ? new Date(f.at).toLocaleString("es", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : null;
   return (
     <li className="sb-fila" data-yo={(f.esYo && !mias) || undefined} data-testid={`sabio-fila-${f.id}`}>
@@ -204,7 +209,7 @@ function FilaDePartida({ f, mias }: { f: PartidaEnTabla; mias: boolean }) {
       {!mias && <CaraSabio nombre={f.nombre} camino={f.camino} tam={38} />}
       <div>
         {/* cada nombre abre «Su registro» (RegistroUI.tsx) */}
-        <p>{mias ? cuando : <NombreConRegistro personajeId={f.pid} nombre={f.nombre} />}{f.esYo && !mias ? " (tú)" : ""}</p>
+        <p>{mias ? cuando : fuera ? <span translate="no">{f.nombre}</span> : <NombreConRegistro personajeId={f.pid} nombre={f.nombre} />}{f.esYo && !mias ? " (tú)" : ""}</p>
         <small>
           {comoTermino(f.estado, f.grada)} · {tiempoCorto(f.segundos)}
           {f.usados.length ? <Usados usados={f.usados} /> : " · sin comodines"}
@@ -260,18 +265,20 @@ function Reglas() {
             </li>
           ))}
         </ul>
-        <p>Con «Un amigo» llamas de verdad a un amigo o vecino que esté en línea: le llega tu pregunta y tiene {LLAMADA_S} segundos. Si acierta, gana {GOZO_CONSEJO} de gozo; con {CONSEJOS_FAJA} consejos acertados gana la faja azul del buen consejero. <em>«{VERSO_CONSEJO.text}» {VERSO_CONSEJO.ref}</em></p>
+        <Afuera><p>Con «Un amigo» llamas de verdad a una de tus amistades que esté en línea: le llega tu pregunta y tiene {LLAMADA_S} segundos para darte su consejo. <em>«{VERSO_CONSEJO.text}» {VERSO_CONSEJO.ref}</em></p></Afuera>
+        <Dentro><p>Con «Un amigo» llamas de verdad a un amigo o vecino que esté en línea: le llega tu pregunta y tiene {LLAMADA_S} segundos. Si acierta, gana {GOZO_CONSEJO} de gozo; con {CONSEJOS_FAJA} consejos acertados gana la faja azul del buen consejero. <em>«{VERSO_CONSEJO.text}» {VERSO_CONSEJO.ref}</em></p></Dentro>
       </section>
       <section className="sb-regla">
         <h3 className="font-serif">Con más gente</h3>
         <p><b>El público:</b> en «En vivo» miras las partidas que se juegan ahora y animas a quien juega: tus aplausos le llegan. <em>«{VERSO_PUBLICO.text}» {VERSO_PUBLICO.ref}</em></p>
-        <p><b>El duelo de sabios:</b> reta a un amigo o vecino en línea, busca a alguien o practica contra la computadora (fácil, normal o difícil). Los dos responden a la vez las mismas {DUELO_RONDAS} preguntas; acertar rápido vale más. Con {DUELOS_MANTO} duelos ganados, el manto azul de los vencedores.</p>
+        <p><b>El duelo de sabios:</b> reta a un amigo o vecino en línea, busca a alguien o practica contra la computadora (fácil, normal o difícil). Los dos responden a la vez las mismas {DUELO_RONDAS} preguntas; acertar rápido vale más.<Dentro> Con {DUELOS_MANTO} duelos ganados, el manto azul de los vencedores.</Dentro></p>
         <p><b>{NOMBRE_NOCHE}:</b> abre una sala con su código de seis letras e invita a tus vecinos y amigos (de {NOCHE_MIN} a {NOCHE_MAX}). Todos responden a la vez las mismas 12 preguntas, con la tabla en vivo después de cada una y el podio al final.</p>
       </section>
       <section className="sb-regla">
         <h3 className="font-serif">Lo que ganas</h3>
         <p>{ENTRADAS_DIA} entradas por día (las siete columnas). Las preguntas no se te repiten hasta que veas todas las de esa grada.</p>
-        <p>Ganas puntos de sabiduría, gozo (hasta {GOZO_SABIO_DIA} por día), títulos ({TITULOS.map((t) => t.nombre).join(", ")}) y los trajes de los sabios.</p>
+        <Dentro><p>Ganas puntos de sabiduría, gozo (hasta {GOZO_SABIO_DIA} por día), títulos ({TITULOS.map((t) => t.nombre).join(", ")}) y los trajes de los sabios.</p></Dentro>
+        <Afuera><p>Ganas puntos de sabiduría y títulos ({TITULOS.map((t) => t.nombre).join(", ")}). Cada partida suma también para tu rango, tus misiones y tus medallas.</p></Afuera>
       </section>
     </div>
   );

@@ -12,11 +12,10 @@ import { MESAS } from "@shared/mesa/index";
 import { PUNTOS_ESTRELLA, PUNTOS_LOGRO, PUNTOS_MISION, RANGO_DESDE, abierto, defHecho, estrellasDe, misionesDe, rangoDe, textoMeta, type Avance, type Camino, type Ganancia, type Meta } from "@shared/mesa/avance";
 import { CAMINOS, NARRADORES } from "@shared/mesa/caminos";
 import { VERSOS_CAMINO } from "@shared/mesa/caminos-versos";
-import type { PartidaJugada } from "@shared/mesa/repetir";
 import { t, tf } from "@/idioma/contexto";
 import { loginUrl } from "@/lib/login-redirect";
 import { Cara } from "@/games/templo/mesa/vida";
-import { anotarPartida, hoy, useAvance, useMiCuenta } from "./avance-red";
+import { anotarPartida, hoy, useAvance, useMiCuenta, type Jugada } from "./avance-red";
 import "./camino.css";
 
 const ARTE = "/arte-juegos/v1/";
@@ -26,7 +25,7 @@ const NOMBRE_MEDALLA = ["", "Medalla de bronce", "Medalla de plata", "Medalla de
 const num = (n: number) => n.toLocaleString("es-419");
 const meta = (c: Camino, m: Meta) => tf(...textoMeta(c, m));
 
-function Estrellas({ bits = 0, grandes }: { bits?: number; grandes?: boolean }) {
+export function Estrellas({ bits = 0, grandes }: { bits?: number; grandes?: boolean }) {
   const n = [1, 2, 4].filter((b) => bits & b).length;
   return <span className="cj-estrellas" data-grandes={grandes || undefined} role="img" aria-label={tf("{0} de 3 estrellas", n)}>{[0, 1, 2].map((k) => <Star key={k} aria-hidden="true" data-si={k < n || undefined} />)}</span>;
 }
@@ -211,8 +210,8 @@ export function Tabla({ juego, titulo = "Clasificación" }: { juego: string; tit
 }
 
 // ---------------------------------------------------------------- lo que dejó la partida (en la ventana del final)
-export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string; partida: PartidaJugada | null; capitulo?: number; alSaber?: (g: Ganancia | null) => void }) {
-  const uid = useMiCuenta(), c = CAMINOS[juego];
+export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string; partida: Jugada | null; capitulo?: number; alSaber?: (g: Ganancia | null) => void }) {
+  const uid = useMiCuenta();
   const [g, setG] = useState<Ganancia | null | undefined>(undefined);
   const pedida = useRef(false);
   useEffect(() => {
@@ -223,6 +222,11 @@ export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string;
   }, [uid]);
   if (g === null) return null;
   if (!g) return <p className="cj-ganado cj-contando"><Loader2 className="animate-spin" aria-hidden="true" /> Contando los puntos…</p>;
+  return <Ganado juego={juego} g={g} capitulo={capitulo} />;
+}
+/** Lo que se ganó, ya contado. `metas`: cómo se dicen las tres estrellas, si no son las de siempre. */
+export function Ganado({ juego, g, capitulo, metas }: { juego: string; g: Ganancia; capitulo?: number; metas?: string[] }) {
+  const c = CAMINOS[juego];
   const r = rangoDe(g.ahora), sigue = RANGO_DESDE[r + 1], cap = capitulo !== undefined ? c.historia?.capitulos[capitulo] : undefined;
   const lineas: ReactNode[] = [
     ...g.misiones.map((m) => <li key={`m${m}`}><span className="cj-hecha" data-si><Check aria-hidden="true" /></span><span>{meta(c, c.misiones[m])}</span><b>+{PUNTOS_MISION}</b></li>),
@@ -233,7 +237,7 @@ export function LoGanado({ juego, partida, capitulo, alSaber }: { juego: string;
     <div className="cj-ganado" data-testid="juego-ganado">
       {cap && (
         <ul className="cj-metas">
-          {[juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : "Gana la partida", ...cap.metas.map((m) => meta(c, m))].map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
+          {(metas ?? [juego === "tres-en-raya" && cap.nivel === "dificil" ? "No pierdas" : "Gana la partida", ...cap.metas.map((m) => meta(c, m))]).map((x, i) => <li key={i} data-si={g.estrellas & (1 << i) || undefined}><Star aria-hidden="true" /><span>{x}</span>{!!(g.nuevas & (1 << i)) && <b>+{PUNTOS_ESTRELLA}</b>}</li>)}
         </ul>
       )}
       {lineas.length > 0 && <ul className="cj-lineas">{lineas}</ul>}

@@ -24,7 +24,7 @@ import { semanaClave } from "./misiones";
 import { sumarGozo } from "./gozo";
 import { avisarA } from "./ciudad-red";
 import { sumarALaCopa } from "./barrio-juntos";
-import { POR_GRADA, PREGUNTA, amigosPosibles, filaPersona, lista, mezclar } from "./sabio";
+import { POR_GRADA, PREGUNTA, amigosPosibles, anotarSabio, filaPersona, lista, mezclar } from "./sabio";
 import { caminoDe, type Camino } from "@shared/caminos";
 import { esNivelBot, type NivelBot } from "@shared/mesa";
 import {
@@ -283,6 +283,13 @@ async function terminarDuelo(d: Fila, ausente: Lado | null, ahora: number): Prom
       WHERE id = $1 RETURNING *`,
     [d.id, ganador, ausente ? (ausente === "a" ? ta : tb) : null, ra.gozo, rb.gozo, ra.premio, rb.premio, ahora],
   );
+  // los puntos del juego; quien dejó el duelo no suma
+  for (const lado of ["a", "b"] as const) {
+    if (ausente === lado || (practica && lado === "b")) continue;
+    const gano = ganador === (lado === "a" ? ta : tb);
+    const bien = lista<Ronda>(d.historial).map((r) => !!r[lado]?.o && r[lado]!.o === PREGUNTA.get(r.q)?.correcta);
+    await anotarSabio(Number(lado === "a" ? d.a_user : d.b_user), bien, { gano: gano ? 1 : ganador === 0 ? 0.5 : 0, duelos: gano ? 1 : 0 }, nivelDe(d));
+  }
   avisarAmbos(rows[0] as Fila);
   return rows[0] as Fila;
 }

@@ -97,6 +97,8 @@ test("fuera de la academia, solo puede escribir lo de su cuenta y lo de un visit
     "POST /api/resend-my-verification",
     "POST /api/resend-verification",
     "POST /api/reset-password",
+    // la historia de «¿Quién es sabio?» se juega sin cuenta (server/sabio-columnas.ts)
+    "POST /api/sabio/columnas/${nombre}",
     "POST /api/sermons/:id/notes",
     "POST /api/stripe/webhook",
     "POST /api/teacher-profiles",

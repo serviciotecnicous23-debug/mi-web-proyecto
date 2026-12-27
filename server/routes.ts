@@ -24,6 +24,7 @@ import { registerAvisosRoutes } from "./avisos-juego";
 import { registerSabioRoutes } from "./sabio";
 import { registerSabioDueloRoutes } from "./sabio-duelo";
 import { registerSabioNocheRoutes } from "./sabio-noche";
+import { registerSabioColumnasRoutes } from "./sabio-columnas";
 import { registerReunionesRoutes } from "./reuniones";
 import { registerConcursoRoutes } from "./concurso";
 import { registerAyudaRoutes } from "./ayuda";
@@ -3619,6 +3620,8 @@ Sitemap: ${SITE_URL}/sitemap.xml`
   registerSabioDueloRoutes(app);
   // la noche de los sabios (de 3 a 12 personas, con un código)
   registerSabioNocheRoutes(app);
+  // su historia, «Las siete columnas» (con cuenta o sin ella)
+  registerSabioColumnasRoutes(app);
   registerReunionesRoutes(app);
   registerConcursoRoutes(app);
   registerAyudaRoutes(app);
