@@ -8884,18 +8884,15 @@
 "Te esperan ·":"Waiting for you ·",
 "Te esperan · {0} de {1}":"Waiting for you · {0} of {1}",
 "Todos los juegos":"All games",
-<<<<<<< HEAD
+"¿Ya tenías una cuenta?":"Did you already have an account?",
+"Hay una con ese nombre. Si es tuya, entra con ella y sigues donde te quedaste.":"There is one with that name. If it's yours, sign in with it and pick up where you left off.",
+"Sí, entrar con mi cuenta":"Yes, sign in to my account",
+"No, crear una nueva":"No, create a new one",
+"Es mío: entrar":"It's mine: sign in",
+"Escribe tu contraseña. Si no la recuerdas, toca «¿Olvidaste tu contraseña?».":"Enter your password. If you don't remember it, tap “Forgot your password?”",
 "Clasificación de los juegos de mesa":"Board game rankings",
 "Piezas":"Pieces",
 "Qué ver de este juego":"What to see in this game",
 "Siguiente capítulo":"Next chapter",
 "Tabla":"Ranking",
 "Tablero":"Board"}
-=======
-"¿Ya tenías una cuenta?":"Did you already have an account?",
-"Hay una con ese nombre. Si es tuya, entra con ella y sigues donde te quedaste.":"There is one with that name. If it's yours, sign in with it and pick up where you left off.",
-"Sí, entrar con mi cuenta":"Yes, sign in to my account",
-"No, crear una nueva":"No, create a new one",
-"Es mío: entrar":"It's mine: sign in",
-"Escribe tu contraseña. Si no la recuerdas, toca «¿Olvidaste tu contraseña?».":"Enter your password. If you don't remember it, tap “Forgot your password?”"}
->>>>>>> origin/main
