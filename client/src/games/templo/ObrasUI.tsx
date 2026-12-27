@@ -4,7 +4,7 @@
  * obreros) y tarda unas horas. Lo edificado lo ven los vecinos y casi todo sirve para algo.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Hammer, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ESTRELLAS_PUNTOS, GRUPOS_OBRA, MAS_OBREROS, OBRAS, VERSO_HARINA, VERSO_OBRAS, costoDeObra, obra,
@@ -13,7 +13,7 @@ import {
 import { mueble } from "@shared/casa-interior";
 import { gameStore } from "./store";
 import { VerseBox } from "./ui";
-import { Gozo, Ico } from "./iconos";
+import { Gozo, Ico, ConIcono } from "./iconos";
 
 type Respuesta = ObrasEstado & { message?: string; empezada?: ObraId; costo?: number };
 
@@ -59,7 +59,7 @@ export function Estrellas({ n, className = "" }: { n: number; className?: string
 export function FichaEstrellas({ e }: { e: EstrellasCasa }) {
   const pct = e.faltan === null ? 100 : Math.round(((e.puntos - ESTRELLAS_PUNTOS[e.estrellas - 1]) / (ESTRELLAS_PUNTOS[e.estrellas] - ESTRELLAS_PUNTOS[e.estrellas - 1])) * 100);
   return (
-    <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/60 dark:bg-amber-950/20" data-testid="obras-estrellas">
+    <div className="tpl-carta tpl-oro space-y-2 p-3" data-testid="obras-estrellas">
       <p className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-black">
           <Estrellas n={e.estrellas} className="text-xl" /> <span className="ml-1">{e.estrellas} {e.estrellas === 1 ? "estrella" : "estrellas"}</span>
@@ -87,7 +87,7 @@ export function FichaEstrellas({ e }: { e: EstrellasCasa }) {
         <ul className="mt-1 space-y-0.5">
           {e.juegos.map((j) => (
             <li key={j.id} className={j.completo ? "font-bold text-emerald-700 dark:text-emerald-300" : "text-stone-600 dark:text-stone-300"}>
-              {j.icono} {j.nombre}: {j.completo ? "✓ completo" : `faltan ${j.faltan.map((m) => minuscula(mueble(m)?.nombre ?? m)).join(", ")}`}
+              <Ico e={j.icono ?? ""} /> {j.nombre}: {j.completo ? "✓ completo" : `faltan ${j.faltan.map((m) => minuscula(mueble(m)?.nombre ?? m)).join(", ")}`}
             </li>
           ))}
         </ul>
@@ -165,9 +165,9 @@ export function ObrasCasa({ alCambiar }: { alCambiar?: (o: ObrasEstado) => void 
     <div className="space-y-3" data-testid="obras-casa">
       <FichaEstrellas e={o.estrellas} />
       {enObra && o.curso && (
-        <div className="space-y-1.5 rounded-xl border border-orange-300 bg-orange-50/70 p-3 dark:border-orange-900/60 dark:bg-orange-950/20" data-testid="obras-en-curso">
+        <div className="tpl-carta tpl-naranja space-y-1.5 p-3" data-testid="obras-en-curso">
           <p className="flex items-center gap-2 font-black">
-            <Hammer className="h-4 w-4" /> En obra: <Ico e={enObra.icono ?? ""} /> {enObra.nombre}
+            <Ico e="🔨" /> En obra: <Ico e={enObra.icono ?? ""} /> {enObra.nombre}
             {o.curso.rapido && <span className="rounded-full bg-orange-200 px-2 py-0.5 text-[10px] font-bold text-orange-900">con más obreros</span>}
           </p>
           <div className="h-2.5 overflow-hidden rounded-full bg-orange-100 dark:bg-orange-950/50">
@@ -196,7 +196,7 @@ export function ObrasCasa({ alCambiar }: { alCambiar?: (o: ObrasEstado) => void 
             return (
               <div
                 key={ob.id}
-                className={`rounded-xl border p-2.5 ${v.estado === "hecha" ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/20" : "border-stone-200 dark:border-stone-700"}`}
+                className={`tpl-carta p-2.5 ${v.estado === "hecha" ? "tpl-verde" : ""}`}
                 data-testid={`obra-${ob.id}`}
               >
                 <div className="flex items-start gap-2">
@@ -209,7 +209,7 @@ export function ObrasCasa({ alCambiar }: { alCambiar?: (o: ObrasEstado) => void 
                     <p className="text-xs text-stone-600 dark:text-stone-300">{ob.detalle}</p>
                     {ob.ventaja && <p className="mt-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">✓ {ob.ventaja}</p>}
                     <p className="mt-0.5 text-[11px] text-stone-500">
-                      <Gozo n={c.gozo} /> de gozo · 🌾 {c.harina} de harina{c.aceite ? ` · 🫒 ${c.aceite} de aceite` : ""} · ⏳ {horas(c.horas)}
+                      <Gozo n={c.gozo} /> de gozo · <Ico e="🌾" /> {c.harina} de harina{c.aceite ? <ConIcono texto={` · 🫒 ${c.aceite} de aceite`} /> : ""} · <Ico e="⏳" /> {horas(c.horas)}
                     </p>
                     <p className="mt-0.5 text-[11px] italic text-stone-500">
                       «{ob.verso.text}» ({ob.verso.ref})
@@ -221,7 +221,7 @@ export function ObrasCasa({ alCambiar }: { alCambiar?: (o: ObrasEstado) => void 
                 ) : v.estado === "en-obra" ? (
                   <p className="mt-1.5 text-xs font-bold text-orange-700 dark:text-orange-300"><Ico e="🔨" /> En obra</p>
                 ) : v.estado === "bloqueada" ? (
-                  <p className="mt-1.5 text-xs text-stone-500">🔒 {v.motivo}</p>
+                  <p className="mt-1.5 text-xs text-stone-500"><Ico e="🔒" /> {v.motivo}</p>
                 ) : (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <Button size="sm" disabled={busy || !puede || o.gozo < c.gozo || faltaAlfoli} onClick={() => void edificar(ob.id, false)} data-testid={`obra-edificar-${ob.id}`}>

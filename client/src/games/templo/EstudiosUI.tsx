@@ -4,7 +4,7 @@
  * servidor. Lo aprobado queda para siempre y lo ve la comunidad.
  */
 import { useContext, useEffect, useState } from "react";
-import { ArrowLeft, Check, GraduationCap, Loader2, Lock, ScrollText } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   CAMINOS_ESTUDIO, ESTUDIOS, EXAMEN_APRUEBA, EXAMEN_INTENTOS, EXAMEN_PREGUNTAS, MERITO_ESTUDIO, MERITO_SECCION, estudioPorId,
@@ -17,7 +17,7 @@ import { CiudadCtx } from "./CiudadUI";
 import { avisarMisiones } from "./online";
 import { gameStore } from "./store";
 import { Card, VerseBox } from "./ui";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 async function pedir<T>(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: T | null }> {
   try {
@@ -59,21 +59,12 @@ export function EstudiosModal({ id }: { id?: string }) {
     vista.v === "lista" ? "Estudios de Jerusalén" : vista.v === "examen" ? `Examen: ${estudioPorId(vista.id)?.titulo}` : estudioPorId(vista.id)?.titulo || "Estudio";
   return (
     <Card
-      title={
-        <span className="flex items-center gap-2">
-          {vista.v !== "lista" && (
-            <button
-              type="button"
-              className="rounded-full p-1 hover:bg-amber-100 dark:hover:bg-amber-900/40"
-              onClick={() => setVista(vista.v === "estudio" ? { v: "lista" } : { v: "estudio", id: vista.id })}
-              aria-label="Volver"
-              data-testid="button-estudios-volver"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-          )}
-          <ScrollText className="h-5 w-5" /> {titulo}
-        </span>
+      arte="estudios"
+      title={titulo}
+      atras={
+        vista.v === "lista"
+          ? undefined
+          : { alTocar: () => setVista(vista.v === "estudio" ? { v: "lista" } : { v: "estudio", id: vista.id }), testid: "button-estudios-volver" }
       }
       onClose={() => gameStore.close()}
       testid="templo-estudios"
@@ -122,7 +113,7 @@ function Lista({ estado, abrir }: { estado: EstudiosEstado; abrir: (id: string) 
         piden. Tus estudios son tuyos como persona: valen para todos tus personajes.
       </p>
       <p className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30" data-testid="estudios-aprobados">
-        <GraduationCap className="-mt-0.5 mr-1 inline h-4 w-4" />
+        <Ico e="🎓" className="mr-1" />
         Aprobados: <b>{estado.aprobados}</b> de {ESTUDIOS.length}. Cada sección da +{MERITO_SECCION} de mérito y cada estudio aprobado +{MERITO_ESTUDIO} (una vez).
       </p>
       {caminos.map((c) => {
@@ -142,7 +133,7 @@ function Lista({ estado, abrir }: { estado: EstudiosEstado; abrir: (id: string) 
                     <button
                       type="button"
                       onClick={() => abrir(e.id)}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left hover:bg-amber-50 dark:hover:bg-amber-950/20 ${m?.aprobado ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/20" : "border-stone-200 dark:border-stone-700"}`}
+                      className={`tpl-carta tpl-toca flex w-full items-center gap-3 p-2.5 text-left ${m?.aprobado ? "tpl-verde" : ""}`}
                       data-testid={`estudio-${e.id}`}
                     >
                       <span className="text-2xl"><Ico e={e.icono ?? ""} /></span>
@@ -150,13 +141,13 @@ function Lista({ estado, abrir }: { estado: EstudiosEstado; abrir: (id: string) 
                         <span className="block font-bold">{e.titulo}</span>
                         <span className="block text-[11px] text-stone-500">
                           {m?.aprobado
-                            ? `✓ Aprobado el ${m.aprobado} · ${m.perfecto ? "⭐ 6 de 6" : `${m.mejor} de ${EXAMEN_PREGUNTAS}`}`
+                            ? <ConIcono texto={`✓ Aprobado el ${m.aprobado} · ${m.perfecto ? "⭐ 6 de 6" : `${m.mejor} de ${EXAMEN_PREGUNTAS}`}`} />
                             : bloqueado
                               ? `Primero aprueba «${estudioPorId(e.requiere!)?.titulo}»`
                               : `${m?.secciones.length || 0} de ${e.secciones.length} secciones${m?.puedeExamen ? " · examen listo" : ""}`}
                         </span>
                       </span>
-                      {bloqueado ? <Lock className="h-4 w-4 shrink-0 text-stone-400" /> : m?.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
+                      {bloqueado ? <Ico e="🔒" /> : m?.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
                     </button>
                   </li>
                 );
@@ -179,14 +170,14 @@ function Detalle({ id, mio, estado, leer, clase, examen }: { id: string; mio?: M
       {e.abre && <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">{e.abre}</p>}
       {bloqueado && (
         <p className="rounded-xl bg-stone-100 p-2.5 text-xs dark:bg-stone-800">
-          <Lock className="-mt-0.5 mr-1 inline h-3.5 w-3.5" /> Primero aprueba «{estudioPorId(e.requiere!)?.titulo}».
+          <Ico e="🔒" className="mr-1" /> Primero aprueba «{estudioPorId(e.requiere!)?.titulo}».
         </p>
       )}
       <ol className="space-y-1.5">
         {e.secciones.map((s, i) => {
           const hecha = !!mio?.secciones.includes(s.id);
           return (
-            <li key={s.id} className="flex items-center gap-3 rounded-xl border border-stone-200 p-2.5 dark:border-stone-700">
+            <li key={s.id} className="tpl-carta flex items-center gap-3 p-2.5">
               <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${hecha ? "bg-emerald-500 text-white" : "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"}`}>
                 {hecha ? <Check className="h-4 w-4" /> : i + 1}
               </span>
@@ -203,7 +194,7 @@ function Detalle({ id, mio, estado, leer, clase, examen }: { id: string; mio?: M
       </ol>
       {mio?.aprobado && (
         <p className="rounded-xl bg-emerald-50 p-2.5 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" data-testid="estudio-aprobado">
-          {mio.perfecto ? "⭐ ¡Perfecto! 6 de 6." : `✓ Aprobado con ${mio.mejor} de ${EXAMEN_PREGUNTAS}.`} Aprobado el {mio.aprobado}: es tuyo para siempre.
+          {mio.perfecto ? <ConIcono texto={"⭐ ¡Perfecto! 6 de 6."} /> : `✓ Aprobado con ${mio.mejor} de ${EXAMEN_PREGUNTAS}.`} Aprobado el {mio.aprobado}: es tuyo para siempre.
         </p>
       )}
       {mio && mio.historial.length > 0 && (
@@ -215,7 +206,7 @@ function Detalle({ id, mio, estado, leer, clase, examen }: { id: string; mio?: M
             {mio.historial.map((h, i) => (
               <span key={i} className={`rounded-full px-2 py-0.5 font-semibold ${h.aciertos >= h.de ? "bg-amber-200 text-amber-900" : h.aciertos >= EXAMEN_APRUEBA ? "bg-emerald-100 text-emerald-900" : "bg-stone-200 text-stone-700 dark:bg-stone-700 dark:text-stone-200"}`}>
                 {i + 1}.º {h.aciertos}/{h.de}
-                {h.aciertos >= h.de ? " ⭐" : ""}
+                {h.aciertos >= h.de ? <ConIcono texto={" ⭐"} /> : ""}
               </span>
             ))}
           </p>
@@ -223,7 +214,7 @@ function Detalle({ id, mio, estado, leer, clase, examen }: { id: string; mio?: M
       )}
       {!mio?.perfecto && (mio?.puedeExamen || mio?.esperaExamen || !mio?.aprobado) ? (
         <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={!mio?.puedeExamen} onClick={examen} data-testid="button-estudio-examen">
-          <GraduationCap className="mr-1 h-4 w-4" />
+          <Ico e="🎓" className="mr-1" />
           {mio?.esperaExamen
             ? `Otro intento en ${mio.esperaExamen > 90 ? `${Math.ceil(mio.esperaExamen / 60)} min` : `${mio.esperaExamen} s`}`
             : mio?.puedeExamen
@@ -282,12 +273,12 @@ function Seccion({ id, seccion, hecha, alTerminar }: { id: string; seccion: stri
       {s.versos.map((v) => (
         <VerseBox key={v.ref} text={v.text} refName={v.ref} />
       ))}
-      <p className="rounded-xl border-l-4 border-amber-400 bg-amber-50 p-2.5 font-semibold dark:bg-amber-950/30">Idea clave: {s.clave}</p>
+      <p className="tpl-carta tpl-oro p-2.5 font-semibold">Idea clave: {s.clave}</p>
       <p className="font-black">Practica</p>
       {s.preguntas.map((p, i) => {
         const el = elegidas[i];
         return (
-          <div key={p.p} className="space-y-1.5 rounded-xl border border-stone-200 p-2.5 dark:border-stone-700">
+          <div key={p.p} className="tpl-carta space-y-1.5 p-2.5">
             <p className="font-semibold">{p.p}</p>
             {ordenDeOpciones(p.ops.length, semilla + i * 7919).map((k) => {
               const o = p.ops[k];
@@ -298,8 +289,8 @@ function Seccion({ id, seccion, hecha, alTerminar }: { id: string; seccion: stri
                   type="button"
                   onClick={() => setElegidas((prev) => ({ ...prev, [i]: k }))}
                   disabled={el === p.ok}
-                  className={`block w-full rounded-lg border px-2.5 py-1.5 text-left text-[13px] ${
-                    estado === "bien" ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30" : estado === "mal" ? "border-red-400 bg-red-50 dark:bg-red-950/30" : "border-stone-200 hover:bg-amber-50 dark:border-stone-700 dark:hover:bg-amber-950/20"
+                  className={`tpl-opcion ${
+                    estado === "bien" ? "tpl-bien" : estado === "mal" ? "tpl-mal" : "tpl-toca"
                   }`}
                   data-testid={`practica-${i}-${k}`}
                 >
@@ -382,7 +373,7 @@ function ExamenIntento({ id, alTerminar, volver, otraVez }: { id: string; alTerm
         <p className={`rounded-xl p-3 text-center font-black ${resultado.aprobado ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "bg-amber-50 dark:bg-amber-950/30"}`}>
           {resultado.aciertos} de {resultado.de} ·{" "}
           {resultado.aciertos >= resultado.de
-            ? "⭐ ¡Perfecto! Lo sabes todo."
+            ? <ConIcono texto={"⭐ ¡Perfecto! Lo sabes todo."} />
             : resultado.aprobado
               ? "¡Aprobado! Este estudio es tuyo para siempre."
               : resultado.aciertos >= EXAMEN_APRUEBA - 1
@@ -402,7 +393,7 @@ function ExamenIntento({ id, alTerminar, volver, otraVez }: { id: string; alTerm
           {resultado.correcciones.map((c) => {
             const p = preguntas.find((x) => x.id === c.id);
             return (
-              <li key={c.id} className={`rounded-xl border p-2.5 text-xs ${c.bien ? "border-emerald-300" : "border-red-300"}`}>
+              <li key={c.id} className={`tpl-carta p-2.5 text-xs ${c.bien ? "tpl-verde" : "tpl-roja"}`}>
                 <p className="font-semibold">
                   {c.bien ? "✓" : "✗"} {p?.pregunta}
                 </p>
@@ -420,7 +411,7 @@ function ExamenIntento({ id, alTerminar, volver, otraVez }: { id: string; alTerm
           const larga = m.esperaExamen > 90;
           return (
             <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={espera > 0 || larga} onClick={otraVez} data-testid="button-examen-otro">
-              <GraduationCap className="mr-1 h-4 w-4" />
+              <Ico e="🎓" className="mr-1" />
               {larga
                 ? `Repasa: otro intento en ${Math.ceil(m.esperaExamen / 60)} min`
                 : espera > 0
@@ -443,7 +434,7 @@ function ExamenIntento({ id, alTerminar, volver, otraVez }: { id: string; alTerm
         {intento ? (intento.n <= intento.de ? `Intento ${intento.n} de ${intento.de}. ` : `Intento ${intento.n}. `) : ""}Responde las {preguntas.length} preguntas y entrega. Se aprueba con {EXAMEN_APRUEBA}; con {preguntas.length} es perfecto.
       </p>
       {preguntas.map((p, i) => (
-        <div key={p.id} className="space-y-1.5 rounded-xl border border-stone-200 p-2.5 dark:border-stone-700">
+        <div key={p.id} className="tpl-carta space-y-1.5 p-2.5">
           <p className="font-semibold">
             {i + 1}. {p.pregunta}
           </p>
@@ -452,7 +443,7 @@ function ExamenIntento({ id, alTerminar, volver, otraVez }: { id: string; alTerm
               key={o}
               type="button"
               onClick={() => setResp((prev) => ({ ...prev, [p.id]: o }))}
-              className={`block w-full rounded-lg border px-2.5 py-1.5 text-left text-[13px] ${resp[p.id] === o ? "border-amber-500 bg-amber-50 font-semibold dark:bg-amber-950/30" : "border-stone-200 hover:bg-amber-50 dark:border-stone-700 dark:hover:bg-amber-950/20"}`}
+              className={`tpl-carta block w-full px-2.5 py-1.5 text-left text-[13px] ${resp[p.id] === o ? "tpl-oro tpl-elegida font-semibold" : "tpl-toca"}`}
               data-testid={`examen-${i}-${k}`}
             >
               {o}
@@ -477,7 +468,7 @@ export function EstudiosDeOtro({ personajeId }: { personajeId: number }) {
   return (
     <div className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30" data-testid="vecino-estudios">
       <p className="font-bold">
-        <GraduationCap className="-mt-0.5 mr-1 inline h-4 w-4" /> Estudios aprobados: {d.aprobados.length}
+        <Ico e="🎓" className="mr-1" /> Estudios aprobados: {d.aprobados.length}
       </p>
       {d.registros.length > 0 && (
         <ul className="mt-1 space-y-0.5" data-testid="vecino-registros">
@@ -487,7 +478,7 @@ export function EstudiosDeOtro({ personajeId }: { personajeId: number }) {
               <b>
                 {a.mejor}/{a.de}
               </b>
-              {a.perfecto ? " ⭐" : a.aprobado ? " ✓" : ""}
+              {a.perfecto ? <ConIcono texto={" ⭐"} /> : a.aprobado ? " ✓" : ""}
               <span className="text-stone-500">
                 {" "}
                 · {a.intentos} {a.intentos === 1 ? "intento" : "intentos"}

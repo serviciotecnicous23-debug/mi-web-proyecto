@@ -51,6 +51,22 @@ Cómo se hicieron, siempre en la computadora del ministerio y sin pagar nada:
 5. la malla simplificada, con la cara en su propio lugar de la hoja y el doble de detalle, y los diecisiete huesos.
 Los guiones están fuera de este repositorio, en `herramientas-remodelacion/figura/`.
 
+## Las ventanas por dentro, los íconos y el mapa
+Desde el 26-dic-2026 (quinta entrega) cada ventana del juego lleva su pintura arriba y ya no usa líneas ni emojis:
+- `ventanas/`: 55 pinturas, una por ventana. `p-<retrato>` son las personas que te hablan, `f-<fiesta>` las fiestas de Israel,
+  `casa-<nivel>` tu casa en cada nivel, y `entrada-ancha` / `entrada-alta` la terraza de «Jerusalén en línea».
+- `iconos.webp`: 128 íconos pintados en una sola lámina (12 columnas de 128 px). La lista y qué emoji reemplaza cada uno están en
+  `games/templo/iconos-pintados.ts`, que lo escribe `junta-iconos.py`: no se cambia a mano. Un ícono nuevo va al final, para que
+  los demás no cambien de lugar. Se prueban a 22 px sobre fondo oscuro y claro: si es muy fino o muy oscuro, se pinta otra vez.
+- `juego-<id>.webp`: las portadas de los juegos de grupo del patio.
+- `mapa-ciudad.webp` y `mapa-chico.webp`: la ciudad vista desde arriba. Primero se fotografía la ciudad 3D con una cámara que mira
+  derecho hacia abajo (de x −27 a 82 y de z −81,75 a 81,75, los mismos números de `PINTURA` en `MapaUI.tsx`) y FLUX pinta encima;
+  así cada calle y cada casa caen donde de verdad están. Si cambia el plano de la ciudad, hay que volver a hacerlos.
+- `lugares.webp`: las 12 fotos chicas de los lugares, en el orden de `LUGARES` (`LugaresUI.tsx`).
+
+Los encargos están en `arte-ventanas*.py`, `arte-iconos*.py`, `arte-patio.py` y `arte-mapa*.json`; pasan a la web con
+`empaca-ventanas.py`, `junta-iconos.py`, `empaca-mapa.py` y `junta-lugares.py`, en `herramientas-remodelacion/`.
+
 ## Reglas para agregar o cambiar una pintura
 - El mismo estilo: animación de cine en 3D, luz cálida, ropa sencilla de lino, lana y cuero.
 - El candelero, con siete brazos; el cuerno, de animal; las coronas de las damas y del rey, sin cruz ni bola con cruz.
@@ -72,5 +88,11 @@ Los guiones están fuera de este repositorio, en `herramientas-remodelacion/figu
 - `games/templo/llega.tsx`: la tarjeta pintada de lo que llega (una llamada, un reto, una invitación).
 - `games/atrapa-el-fuego.ts`: las piezas pintadas en el lienzo, con las figuras de siempre como respaldo.
 - `pages/juegos.tsx` y `pages/juegos.css`: la sala de juegos.
+- `games/templo/ui.tsx`: `Card` (la ventana: `arte`, `foco`, `baja`), `Pestanas`, `VerseBox`, `Portadita` y `pintura(nombre)`.
+- `games/templo/iconos.tsx`: `Ico` y `ConIcono` cambian el emoji del texto por su ícono pintado; `htmlConIcono` y `rotular`, lo mismo
+  en lo que se escribe fuera de React (los rótulos de la ciudad).
+- `games/templo/EntradaUI.tsx` y `entrada.css`: la entrada de «Jerusalén en línea». `MapaUI.tsx` y `LugaresUI.tsx`: el mapa y «Ir a…».
+- `games/templo/JuegosGrupoUI.tsx`: `Antesala` (la pintura del juego con lo que pasa ahora) y `NombreTribu` (el nombre en tinta
+  normal y su color en un estandarte: el color nunca va solo).
 - `games/templo/three/gente.ts` (carga y pinta a las personas), `esqueleto.ts` (los huesos), `pose.ts` (los gestos) y
   `characters.ts` (`Figure`, una persona; `Crowd`, muchas a la vez).

@@ -9,10 +9,10 @@
  * - el resultado con los premios.
  * La sala llega por la red (juegos-red.ts); aquí nunca está la respuesta antes de tiempo.
  */
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus, UserPlus, Users } from "lucide-react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Copy, DoorOpen, Loader2, Play, RotateCcw, Send, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, VerseBox, fmt } from "./ui";
+import { Card, Portadita, VerseBox, fmt } from "./ui";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
 import { ICONO_CAMINO } from "./barrio-chat";
@@ -27,7 +27,7 @@ import {
   FRASES_SALA, GOZO_JUEGOS_DIA, JUEGOS, ORDEN_JUEGOS, PRENDAS_JUEGOS, QUIEN, SALA_MAX, TRIBUS, TRIBUS_EQUIPOS, VERSO_PATIO,
   type EsgrimaVista, type InvitableSala, type JuegoId, type MuroVista, type CarreraVista, type PatioEstado, type QuienVista, type SalaVista, type TribusVista,
 } from "@shared/juegos-grupo";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 const cerrar = () => gameStore.close();
 const seg = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
@@ -36,6 +36,8 @@ const reloj = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 const MEDALLA = ["🥇", "🥈", "🥉"];
+/** La portada pintada de un juego del patio (client/public/arte-juegos/v1). */
+const portadaDe = (juego: JuegoId, mesa?: string | null) => (juego === "mesa" ? `mesa-${mesa && MESAS[mesa] ? mesa : "ajedrez"}` : `juego-${juego}`);
 
 function useAudio() {
   const { city } = useContext(CiudadCtx);
@@ -45,11 +47,35 @@ function useAudio() {
 /** Un aviso en la ventana (error o información). */
 function Aviso({ texto, tono = "warn" }: { texto: string | null; tono?: "warn" | "info" | "ok" }) {
   if (!texto) return null;
-  const c = tono === "ok" ? "border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : tono === "info" ? "border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-100" : "border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100";
+  const c = tono === "ok" ? "tpl-verde text-emerald-900 dark:text-emerald-100" : tono === "info" ? "tpl-azul text-sky-900 dark:text-sky-100" : "tpl-oro text-amber-900 dark:text-amber-100";
   return (
-    <p className={`rounded-xl border px-3 py-2 text-[13px] font-semibold leading-snug ${c}`} role="status" data-testid="juegos-aviso">
-      {texto}
+    <p className={`tpl-carta px-3 py-2 text-[13px] font-semibold leading-snug ${c}`} role="status" data-testid="juegos-aviso">
+      <ConIcono texto={texto} />
     </p>
+  );
+}
+
+/** La pintura del juego con lo que pasa ahora: antes de empezar, mientras se corre o se construye, y al terminar. */
+function Antesala({ juego, mesa, titulo, texto, icono, apagada, testid }: { juego: JuegoId; mesa?: string | null; titulo: ReactNode; texto?: ReactNode; icono?: string; apagada?: boolean; testid?: string }) {
+  return (
+    <div className={`tpl-antesala ${apagada ? "tpl-antesala-apagada" : ""}`}>
+      <img src={`/arte-juegos/v1/${portadaDe(juego, mesa)}.webp`} alt="" decoding="async" />
+      <div>
+        {icono && <span className="tpl-antesala-ico"><Ico e={icono} /></span>}
+        <b data-testid={testid}>{titulo}</b>
+        {texto && <p>{texto}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** El nombre de una tribu: su color va en el estandarte redondo y el nombre se lee siempre con la tinta normal. */
+function NombreTribu({ t }: { t: { nombre: string; color: string; icono?: string } }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-[14px] font-black">
+      <span className="tpl-estandarte" style={{ background: t.color }}><Ico e={t.icono ?? ""} /></span>
+      <span className="min-w-0 truncate">{t.nombre}</span>
+    </span>
   );
 }
 
@@ -78,18 +104,18 @@ function Opciones({ opciones, mia, correcta, deshabilitado, onElegir, largo }: {
             disabled={deshabilitado || !!mia}
             onClick={() => onElegir(o)}
             aria-pressed={esMia}
-            className={`flex min-h-[2.75rem] items-start gap-2 rounded-xl border-2 px-3 py-2 text-left text-[13px] font-semibold leading-snug shadow-sm transition active:scale-[0.98] disabled:cursor-default ${
+            className={`tpl-opcion ${largo ? "tpl-opcion-larga" : ""} ${
               esBuena
-                ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-50"
+                ? "tpl-bien text-emerald-900 dark:text-emerald-50"
                 : mal
-                  ? "border-red-500 bg-red-50 text-red-900 dark:bg-red-900/40 dark:text-red-50"
+                  ? "tpl-mal text-red-900 dark:text-red-50"
                   : esMia
-                    ? "border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-900/50 dark:text-amber-50"
-                    : "border-amber-200 bg-white hover:border-amber-400 hover:bg-amber-50 dark:border-amber-800/60 dark:bg-stone-900 dark:hover:bg-stone-800"
+                    ? "tpl-oro tpl-elegida text-amber-950 dark:text-amber-50"
+                    : "tpl-toca"
             }`}
             data-testid={`juegos-opcion-${i}`}
           >
-            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-200 text-[11px] font-black text-amber-900 dark:bg-amber-800 dark:text-amber-100">{"ABCDEF"[i]}</span>
+            <span className="tpl-letra">{"ABCDEF"[i]}</span>
             <span className="min-w-0">{o}</span>
           </button>
         );
@@ -103,8 +129,8 @@ function Tabla({ filas }: { filas: { pj: number; nombre: string; puntos: number;
     <ol className="space-y-1" data-testid="juegos-tabla">
       {filas.map((f, i) => (
         <li key={f.pj} className={`flex items-center gap-2 rounded-lg px-2 py-1 text-[13px] ${f.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-          <span className="w-6 text-center">{MEDALLA[i] ?? `${i + 1}.`}</span>
-          <span className="min-w-0 flex-1 truncate">{f.nombre}</span>
+          <span className="w-6 text-center">{MEDALLA[i] ? <Ico e={MEDALLA[i]} /> : `${i + 1}.`}</span>
+          <span className="min-w-0 flex-1 truncate" translate="no"><ConIcono texto={f.nombre} /></span>
           <span className="tabular-nums font-black">{f.puntos}</span>
         </li>
       ))}
@@ -147,18 +173,27 @@ export function JuegosGrupoView() {
   }, [estado]);
 
   const titulo = sala ? (
-    <span className="flex items-center gap-2">
-      <span aria-hidden="true"><Ico e={JUEGOS[sala.juego].icono ?? ""} /></span>
-      <span className="truncate">{JUEGOS[sala.juego].nombre}</span>
+    // el código acompaña al nombre cuando cabe en el renglón (si no, el nombre va entero y el código está en su tarjeta)
+    <span className="flex h-[26px] flex-wrap content-start items-center gap-x-2 overflow-hidden">
+      <span className="leading-[26px]">{JUEGOS[sala.juego].nombre}</span>
       <span className="rounded-full bg-amber-200 px-2 py-0.5 font-mono text-xs font-black tracking-widest text-amber-950" data-testid="juegos-codigo-titulo">
         {sala.codigo}
       </span>
     </span>
   ) : (
-    "🎲 El patio de los juegos"
+    "El patio de los juegos"
   );
   return (
-    <Card title={titulo} onClose={cerrar} wide ancha={!!sala && sala.juego === "mesa" && sala.estado !== "espera" && !!(MESAS[sala.mesa ?? ""]?.relojPropio || MESAS[sala.mesa ?? ""]?.ancha)} testid="juegos-ventana">
+    <Card
+      arte={sala ? `/arte-juegos/v1/${portadaDe(sala.juego, sala.mesa)}.webp` : "/arte-juegos/v1/patio.webp"}
+      foco={sala ? "50% 34%" : undefined}
+      baja={!sala ? false : sala.estado === "espera" ? true : "barra"}
+      title={titulo}
+      onClose={cerrar}
+      wide
+      ancha={!!sala && sala.juego === "mesa" && sala.estado !== "espera" && !!(MESAS[sala.mesa ?? ""]?.relojPropio || MESAS[sala.mesa ?? ""]?.ancha)}
+      testid="juegos-ventana"
+    >
       <div ref={cuerpo} className="space-y-3 p-4">
         {aviso && !sala && <Aviso texto={aviso} tono="info" />}
         {!sala ? (
@@ -220,35 +255,26 @@ function PatioInicio({ patio, onRecargar }: { patio: PatioEstado | null; onRecar
         <h3 id="juegos-crear" className="mb-2 font-serif text-base font-bold">
           Crear una sala
         </h3>
-        <div className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-2">
+        <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 min-[620px]:grid-cols-[repeat(3,minmax(0,1fr))]">
           {ORDEN_JUEGOS.map((id) => {
             const j = JUEGOS[id];
             return (
-              <button
-                key={id}
-                type="button"
-                disabled={ocupado}
-                onClick={() => void crear(id)}
-                className="flex items-start gap-3 rounded-2xl border border-amber-300/70 bg-gradient-to-b from-white to-amber-50 p-3 text-left shadow-sm transition hover:border-amber-500 active:scale-[0.98] disabled:opacity-60 dark:from-stone-900 dark:to-stone-950 dark:border-amber-700/50"
-                data-testid={`juegos-crear-${id}`}
-              >
-                <span className="text-3xl leading-none" aria-hidden="true">
-                  <Ico e={j.icono ?? ""} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-serif text-[15px] font-bold">{j.nombre}</span>
-                  <span className="block text-[12px] leading-snug text-stone-600 dark:text-stone-300">{j.corto}</span>
-                  <span className="mt-1 block text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+              <button key={id} type="button" disabled={ocupado} onClick={() => void crear(id)} className="mesa-portada grande disabled:opacity-60" data-testid={`juegos-crear-${id}`}>
+                <img src={`/arte-juegos/v1/${portadaDe(id)}.webp`} alt="" width={320} height={320} loading="lazy" />
+                <span>
+                  <b>{j.nombre}</b>
+                  <small>{j.corto}</small>
+                  <small>
                     {j.min} a {j.max} personas{j.enLaCiudad ? " · se juega en la ciudad" : ""}
                     {j.cooperativo ? " · todos juntos" : ""}
-                  </span>
+                  </small>
                 </span>
               </button>
             );
           })}
         </div>
       </section>
-      <section aria-labelledby="juegos-unirme" className="rounded-2xl border border-amber-200 p-3 dark:border-amber-800/50">
+      <section aria-labelledby="juegos-unirme" className="tpl-carta p-3">
         <h3 id="juegos-unirme" className="mb-2 font-serif text-base font-bold">
           Unirme con un código
         </h3>
@@ -267,7 +293,7 @@ function PatioInicio({ patio, onRecargar }: { patio: PatioEstado | null; onRecar
             autoCapitalize="characters"
             autoComplete="off"
             aria-label="El código de la sala (6 letras)"
-            className="min-w-0 flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 font-mono text-lg font-black uppercase tracking-[0.3em] text-stone-900 dark:bg-stone-900 dark:text-stone-50"
+            className="tpl-campo min-w-0 flex-1 px-3 py-2 font-mono text-lg font-black uppercase tracking-[0.3em]"
             data-testid="juegos-codigo"
           />
           <Button type="submit" disabled={ocupado || codigo.length !== 6} data-testid="juegos-unirme">
@@ -282,10 +308,8 @@ function PatioInicio({ patio, onRecargar }: { patio: PatioEstado | null; onRecar
           </h3>
           <ul className="space-y-2">
             {patio.salas.map((s) => (
-              <li key={s.codigo} className="flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-3 py-2 dark:border-amber-800/50 dark:bg-stone-900">
-                <span className="text-2xl" aria-hidden="true">
-                  <Ico e={JUEGOS[s.juego].icono ?? ""} />
-                </span>
+              <li key={s.codigo} className="tpl-carta flex items-center gap-2 px-3 py-2">
+                <Portadita id={portadaDe(s.juego)} tam={52} />
                 <span className="min-w-0 flex-1 text-[13px] leading-snug">
                   <b>{JUEGOS[s.juego].nombre}</b> de {s.anfitrion}
                   <span className="block text-[11px] text-stone-500">
@@ -324,7 +348,7 @@ function LoMio({ patio }: { patio: PatioEstado }) {
               title={p.detalle}
               className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${tiene ? "bg-white text-stone-800 shadow dark:bg-stone-800 dark:text-stone-100" : "bg-stone-200/70 text-stone-500 dark:bg-stone-800/60"}`}
             >
-              <span className="inline-block h-3 w-3 rounded-full border border-black/20" style={{ background: tiene ? p.color : "transparent" }} aria-hidden="true" />
+              <span className="inline-block h-3 w-3 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: tiene ? p.color : "transparent" }} aria-hidden="true" />
               <Ico e={JUEGOS[p.juego].icono ?? ""} /> {p.nombre}
               {tiene ? " ✓" : ""}
             </span>
@@ -373,7 +397,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/70 bg-gradient-to-r from-amber-100 to-amber-50 p-3 dark:from-amber-950/50 dark:to-stone-900 dark:border-amber-700/50">
+      <div className="tpl-carta tpl-oro flex flex-wrap items-center gap-3 p-3.5">
         {/* en el teléfono, los botones bajan a otra línea para que el código entre completo */}
         <div className="min-w-[13.5rem] flex-1">
           <p className="text-[11px] font-bold uppercase tracking-widest text-amber-800 dark:text-amber-300">El código de la sala</p>
@@ -387,7 +411,7 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
             {copiado ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copiado ? "Copiado" : "Copiar"}
           </Button>
           <Button size="sm" onClick={() => setInvitar((v) => !v)} aria-pressed={invitar} data-testid="juegos-invitar-abrir">
-            <UserPlus className="h-4 w-4" /> Invitar
+            <Ico e="👥" /> Invitar
           </Button>
         </div>
       </div>
@@ -397,10 +421,10 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
       {/* el juego (lo elige el anfitrión) */}
       <section aria-labelledby="juegos-elegido" className="space-y-2">
         <h3 id="juegos-elegido" className="font-serif text-base font-bold">
-          {mesaDef ? `${mesaDef.icono} ${mesaDef.nombre}` : `${def.icono} ${def.nombre}`}
+          {mesaDef ? mesaDef.nombre : def.nombre}
         </h3>
         {sala.soyAnfitrion && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Elegir el juego">
+          <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 sm:grid-cols-[repeat(6,minmax(0,1fr))]" role="group" aria-label="Elegir el juego">
             {ORDEN_JUEGOS.map((id) => (
               <button
                 key={id}
@@ -408,10 +432,14 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
                 aria-pressed={id === sala.juego}
                 disabled={ocupado}
                 onClick={() => id !== sala.juego && void hacer("juego", { juego: id })}
-                className={`rounded-full px-3 py-1 text-[12px] font-bold shadow-sm ${id === sala.juego ? "bg-amber-500 text-amber-950" : "bg-white text-stone-700 hover:bg-amber-50 dark:bg-stone-800 dark:text-stone-200"}`}
+                className={`mesa-portada ${id === sala.juego ? "elegida" : ""}`}
                 data-testid={`juegos-elegir-${id}`}
               >
-                <Ico e={JUEGOS[id].icono ?? ""} /> {JUEGOS[id].nombre}
+                <img src={`/arte-juegos/v1/${portadaDe(id)}.webp`} alt="" width={160} height={160} loading="lazy" />
+                <span>
+                  <b>{JUEGOS[id].nombre}</b>
+                </span>
+                {id === sala.juego && <Check aria-hidden="true" />}
               </button>
             ))}
           </div>
@@ -431,7 +459,10 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
                 <img src={`/arte-juegos/v1/mesa-${id}.webp`} alt="" width={160} height={160} loading="lazy" />
                 <span>
                   <b>{MESAS[id].nombre}</b>
-                  <small>{MESAS[id].min === MESAS[id].max ? `${MESAS[id].min} jugadores` : `de ${MESAS[id].min} a ${MESAS[id].max} jugadores`}</small>
+                  <small aria-label={MESAS[id].min === MESAS[id].max ? `${MESAS[id].min} jugadores` : `de ${MESAS[id].min} a ${MESAS[id].max} jugadores`}>
+                    <Ico e="👥" className="mr-1" />
+                    {MESAS[id].min === MESAS[id].max ? MESAS[id].min : `${MESAS[id].min} a ${MESAS[id].max}`}
+                  </small>
                 </span>
                 {id === sala.mesa && <Check aria-hidden="true" />}
               </button>
@@ -452,21 +483,21 @@ function SalaEspera({ sala }: { sala: SalaVista }) {
 
       <section aria-labelledby="juegos-gente">
         <h3 id="juegos-gente" className="mb-2 flex items-center gap-2 font-serif text-base font-bold">
-          <Users className="h-4 w-4" /> En la sala: {sala.miembros.length} de {sala.max}
+          <Ico e="👥" /> En la sala: {sala.miembros.length} de {sala.max}
         </h3>
         <ul className="space-y-1.5" data-testid="juegos-miembros">
           {sala.miembros.map((m) => (
             <li key={m.pj} className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] ${m.yo ? "bg-amber-100 dark:bg-amber-900/40" : "bg-white dark:bg-stone-900"}`}>
-              <span aria-hidden="true">{m.bot ? NIVELES_BOT[m.bot].icono : ICONO_CAMINO[m.camino]}</span>
+              <span aria-hidden="true">{m.bot ? <Ico e={NIVELES_BOT[m.bot].icono ?? ""} /> : ICONO_CAMINO[m.camino]}</span>
               <span className="min-w-0 flex-1 truncate font-semibold">
-                {m.nombre}
-                {m.anfitrion && <span title="Creó la sala"> 👑</span>}
+                <span translate="no"><ConIcono texto={m.nombre} /></span>
+                {m.anfitrion && <span title="Creó la sala"> <Ico e="👑" /></span>}
                 {m.yo && <span className="font-normal text-stone-500"> (tú)</span>}
-                {m.bot && <span className="ml-1 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">computadora · {NIVELES_BOT[m.bot].nombre}</span>}
+                {m.bot && <span className="font-normal text-stone-500"> · {NIVELES_BOT[m.bot].nombre}</span>}
               </span>
-              {def.enElPatio && <span className={`text-[11px] font-bold ${m.enPatio ? "text-emerald-700 dark:text-emerald-300" : "text-stone-400"}`}>{m.enPatio ? "📍 en el patio" : "lejos del patio"}</span>}
+              {def.enElPatio && <span className={`text-[11px] font-bold ${m.enPatio ? "text-emerald-700 dark:text-emerald-300" : "text-stone-400"}`}>{m.enPatio ? <ConIcono texto={"📍 en el patio"} /> : "lejos del patio"}</span>}
               {!m.conectado && <span className="text-[11px] font-bold text-red-600">fuera de la ciudad</span>}
-              <span className={`text-[11px] font-black ${m.listo ? "text-emerald-700 dark:text-emerald-300" : "text-stone-400"}`}>{m.listo ? "✅ a punto" : "⏳ esperando"}</span>
+              <span className={`text-[11px] font-black ${m.listo ? "text-emerald-700 dark:text-emerald-300" : "text-stone-400"}`}>{m.listo ? <ConIcono texto={"✅ a punto"} /> : <ConIcono texto={"⏳ esperando"} />}</span>
               {sala.soyAnfitrion && !m.yo && (
                 <button type="button" className="rounded-full p-1 text-stone-500 hover:bg-red-50 hover:text-red-700" title={m.bot ? `Quitar a ${m.nombre}` : `Sacar a ${m.nombre} de la sala`} aria-label={m.bot ? `Quitar a ${m.nombre}` : `Sacar a ${m.nombre} de la sala`} onClick={() => void (m.bot ? hacer("bot", { quitar: m.pj }) : hacer("sacar", { pj: m.pj }))} data-testid={m.bot ? `juegos-quitar-bot-${m.pj}` : undefined}>
                   <UserMinus className="h-4 w-4" />
@@ -514,7 +545,7 @@ function OpcionesMesa({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: bool
   if (!def?.opciones?.length) return null;
   const elegidas = { ...Object.fromEntries(def.opciones.map((o) => [o.id, o.inicial])), ...(sala.opcionesMesa ?? {}) };
   return (
-    <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/60 p-2 dark:border-amber-800/50 dark:bg-amber-950/20" data-testid="juegos-opciones-mesa">
+    <div className="tpl-carta tpl-oro space-y-1.5 p-2" data-testid="juegos-opciones-mesa">
       {def.opciones.map((op) => (
         <div key={op.id} className="flex flex-wrap items-center gap-1.5" role="group" aria-label={op.nombre}>
           <span className="w-20 shrink-0 text-[12px] font-black text-amber-900 dark:text-amber-200">{op.nombre}</span>
@@ -527,7 +558,7 @@ function OpcionesMesa({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: bool
                 aria-pressed={si}
                 disabled={ocupado}
                 onClick={() => !si && void hacer("juego", { opciones: { ...elegidas, [op.id]: v.id } })}
-                className={`rounded-full border px-2.5 py-1 text-[12px] font-bold ${si ? "border-amber-500 bg-amber-200 text-amber-950" : "border-stone-200 bg-white text-stone-700 hover:bg-amber-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"}`}
+                className={`tpl-ficha rounded-full px-2.5 py-1 text-[12px] font-bold ${si ? "tpl-oro tpl-elegida bg-amber-200 text-amber-950" : "tpl-toca text-stone-700 dark:text-stone-200"}`}
                 data-testid={`juegos-opcion-${op.id}-${v.id}`}
               >
                 {v.nombre}
@@ -572,9 +603,9 @@ function CompanerosPanel({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: b
     setLlenando(false);
   }
   return (
-    <section aria-labelledby="juegos-companeros" className="space-y-2 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/60 dark:bg-sky-950/20" data-testid="juegos-companeros">
+    <section aria-labelledby="juegos-companeros" className="tpl-carta tpl-azul space-y-2 p-3" data-testid="juegos-companeros">
       <h3 id="juegos-companeros" className="font-serif text-base font-bold">
-        🤖 Compañeros de la computadora
+        <Ico e="🤖" /> Compañeros de la computadora
       </h3>
       <p className="text-[12px] text-stone-600 dark:text-stone-300">
         {sala.miembros.length === 1 ? "¿No hay nadie? Agrega compañeros y juega solo." : "Completa la sala con compañeros de la computadora."} Con ellos la partida es de
@@ -582,8 +613,8 @@ function CompanerosPanel({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: b
       </p>
       {NOTA_COMPANEROS[sala.juego] && <p className="text-[11px] text-stone-500">{NOTA_COMPANEROS[sala.juego]}</p>}
       {faltan > 0 && (
-        <Button size="sm" disabled={ocupado || llenando} onClick={() => void llenar()} data-testid="juegos-llenar">
-          🤖 Llenar con la computadora ({faltan === 1 ? "1 compañero" : `${faltan} compañeros`})
+        <Button size="sm" className="w-full whitespace-normal" disabled={ocupado || llenando} onClick={() => void llenar()} data-testid="juegos-llenar">
+          <Ico e="🤖" /> Llenar con la computadora ({faltan === 1 ? "1 compañero" : `${faltan} compañeros`})
         </Button>
       )}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Agregar un compañero de la computadora">
@@ -601,7 +632,7 @@ function CompanerosPanel({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: b
 function TribusEspera({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: boolean; hacer: (ruta: string, body?: unknown) => Promise<boolean> }) {
   const yo = sala.miembros.find((m) => m.yo);
   return (
-    <section aria-labelledby="juegos-tribus" className="space-y-2 rounded-2xl border border-amber-200 p-3 dark:border-amber-800/50">
+    <section aria-labelledby="juegos-tribus" className="tpl-carta space-y-2 p-3">
       <h3 id="juegos-tribus" className="font-serif text-base font-bold">
         Las tribus
       </h3>
@@ -615,7 +646,7 @@ function TribusEspera({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: bool
               aria-pressed={sala.tribus === n}
               disabled={ocupado}
               onClick={() => void hacer("juego", { tribus: n })}
-              className={`h-8 w-8 rounded-full font-black ${sala.tribus === n ? "bg-amber-500 text-amber-950" : "bg-white text-stone-700 dark:bg-stone-800 dark:text-stone-200"}`}
+              className="tpl-ficha w-11 !px-0 font-black"
               data-testid={`juegos-tribus-${n}`}
             >
               {n}
@@ -635,14 +666,12 @@ function TribusEspera({ sala, ocupado, hacer }: { sala: SalaVista; ocupado: bool
               disabled={ocupado}
               aria-pressed={mia}
               onClick={() => void hacer("tribu", { tribu: mia ? null : n })}
-              className={`rounded-xl border-2 p-2 text-left text-[12px] ${mia ? "shadow-lg" : "opacity-90"}`}
-              style={{ borderColor: t.color, background: mia ? `${t.color}22` : undefined }}
+              className={`tpl-carta min-w-0 p-2.5 text-left text-[13px] ${mia ? "tpl-elegida" : ""}`}
+              style={{ background: mia ? `${t.color}33` : undefined }}
               data-testid={`juegos-tribu-${n}`}
             >
-              <span className="block text-[14px] font-black" style={{ color: t.color }}>
-                <Ico e={t.icono ?? ""} /> {t.nombre}
-              </span>
-              <span className="block text-stone-600 dark:text-stone-300">{dentro.length ? dentro.map((m) => m.nombre).join(", ") : "nadie todavía"}</span>
+              <NombreTribu t={t} />
+              <span className="mt-1 block text-stone-600 dark:text-stone-300">{dentro.length ? <span translate="no"><ConIcono texto={dentro.map((m) => m.nombre).join(", ")} /></span> : "nadie todavía"}</span>
             </button>
           );
         })}
@@ -665,7 +694,7 @@ function InvitarPanel({ onAviso }: { onAviso: (t: string | null) => void }) {
     } else onAviso(r.data?.message ?? "No se pudo invitar.");
   }
   return (
-    <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50/70 p-3 dark:border-emerald-700/50 dark:bg-emerald-950/30" aria-label="Invitar a tus amistades y a la gente de tu barrio" data-testid="juegos-invitables">
+    <section className="tpl-carta tpl-verde p-3" aria-label="Invitar a tus amistades y a la gente de tu barrio" data-testid="juegos-invitables">
       <p className="mb-2 text-[13px] font-bold">Tus amistades y la gente de tu barrio que está en línea ahora:</p>
       {lista === null ? (
         <p className="flex items-center gap-2 text-[13px]">
@@ -677,7 +706,7 @@ function InvitarPanel({ onAviso }: { onAviso: (t: string | null) => void }) {
         <ul className="space-y-1.5">
           {lista.map((p) => (
             <li key={p.personajeId} className="flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[13px] dark:bg-stone-900">
-              <span aria-hidden="true">{ICONO_CAMINO[p.camino]}</span>
+              <span aria-hidden="true"><Ico e={ICONO_CAMINO[p.camino]} /></span>
               <span className="min-w-0 flex-1">
                 <b>{p.nombre}</b>
                 <span className="block text-[11px] text-stone-500">
@@ -737,8 +766,8 @@ function Frases({ sala, compacto }: { sala: SalaVista; compacto?: boolean }) {
             {f.texto}
           </button>
         ))}
-        <button type="button" aria-pressed={verVersos} onClick={() => setVerVersos((v) => !v)} className="rounded-full bg-amber-200 px-2.5 py-1 text-[12px] font-bold text-amber-950 shadow-sm">
-          {verVersos ? "Frases" : "📖 Versículos"}
+        <button type="button" aria-pressed={verVersos} onClick={() => setVerVersos((v) => !v)} className="tpl-ficha font-bold">
+          {verVersos ? "Frases" : <ConIcono texto={"📖 Versículos"} />}
         </button>
       </div>
       {aviso && <p className="px-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">{aviso}</p>}
@@ -810,25 +839,21 @@ function EsgrimaJuego({ p }: { p: EsgrimaVista }) {
   useSonidoDeFase(`${p.ronda}:${p.fase}`, p.fase === "revelar" && p.revelado ? (p.revelado.mia ? p.revelado.bien : null) : null);
   return (
     <div className="space-y-3" data-testid="juegos-esgrima">
-      <div className="flex items-center justify-between text-[12px] font-bold text-stone-600 dark:text-stone-300">
+      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
         <span>
           Ronda {p.ronda} de {p.rondas}
         </span>
-        <span className="tabular-nums">{p.fase === "pregunta" ? `${seg(ms)} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
+        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">{p.fase === "pregunta" ? `${Math.min(p.segundos, seg(ms))} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
       </div>
       {p.fase === "pregunta" && <Barra ms={ms} total={p.segundos * 1000} />}
       {p.fase === "preparar" && (
-        <div className="rounded-2xl bg-gradient-to-b from-slate-800 to-slate-950 p-6 text-center text-white">
-          <p className="text-4xl">⚔️</p>
-          <p className="mt-2 font-serif text-xl font-bold">¡Desenvainen la espada del Espíritu!</p>
-          <p className="text-sm text-slate-300">Primero sale una cita: hay que hallar su versículo. Después, al revés.</p>
-        </div>
+        <Antesala juego="esgrima" titulo="¡Desenvainen la espada del Espíritu!" texto="Primero sale una cita: hay que hallar su versículo. Después, al revés." />
       )}
       {p.fase === "pregunta" && p.pregunta && (
         <>
-          <div className="rounded-2xl border border-slate-300 bg-gradient-to-b from-slate-50 to-white p-4 text-center shadow-inner dark:from-slate-900 dark:to-stone-950 dark:border-slate-700">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">{p.pregunta.modo === "cita" ? "Halla el versículo de esta cita" : "Halla la cita de este versículo"}</p>
-            <p className={`mt-1 font-serif ${p.pregunta.modo === "cita" ? "text-3xl font-black" : "text-[16px] italic leading-relaxed"} text-slate-900 dark:text-slate-50`} data-testid="juegos-esgrima-muestra">
+          <div className="tpl-carta tpl-azul px-4 py-3 text-center">
+            <p className="text-[14px] font-bold text-sky-900 dark:text-sky-200">{p.pregunta.modo === "cita" ? "Halla el versículo de esta cita" : "Halla la cita de este versículo"}</p>
+            <p className={`mt-1 font-serif ${p.pregunta.modo === "cita" ? "text-[27px] font-black leading-tight" : "text-[16px] italic leading-relaxed"} text-slate-900 dark:text-slate-50`} data-testid="juegos-esgrima-muestra">
               {p.pregunta.modo === "cita" ? p.pregunta.muestra : `«${p.pregunta.muestra}»`}
             </p>
           </div>
@@ -854,7 +879,7 @@ function EsgrimaJuego({ p }: { p: EsgrimaVista }) {
           <VerseBox text={p.revelado.verso.text} refName={p.revelado.verso.ref} />
           {!!p.revelado.aciertos.length && (
             <p className="text-[12px] text-stone-600 dark:text-stone-300">
-              Acertaron: {p.revelado.aciertos.map((a) => `${a.nombre} (${(a.ms / 1000).toFixed(1)} s)`).join(" · ")}
+              Acertaron: <ConIcono texto={p.revelado.aciertos.map((a) => `${a.nombre} (${(a.ms / 1000).toFixed(1)} s)`).join(" · ")} />
             </p>
           )}
         </div>
@@ -877,16 +902,14 @@ function TribusJuego({ p }: { p: TribusVista }) {
     <div className="space-y-3" data-testid="juegos-tribus-juego">
       <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-4">
         {p.tribus.map((t) => (
-          <div key={t.n} className={`rounded-xl border-2 p-2 text-[12px] ${t.n === p.enTurno && p.fase !== "revelar" ? "shadow-lg ring-2 ring-amber-300" : ""}`} style={{ borderColor: t.color, background: p.miTribu === t.n ? `${t.color}1f` : undefined }}>
-            <p className="font-black" style={{ color: t.color }}>
-              <Ico e={t.icono ?? ""} /> {t.nombre}
-            </p>
+          <div key={t.n} className={`tpl-carta p-2.5 text-[12px] ${t.n === p.enTurno && p.fase !== "revelar" ? "tpl-elegida" : ""}`} style={{ background: p.miTribu === t.n ? `${t.color}33` : undefined }}>
+            <NombreTribu t={t} />
             <p className="text-xl font-black tabular-nums">{t.puntos}</p>
-            <p className="truncate text-[11px] text-stone-500">{t.miembros.join(", ")}</p>
+            <p className="truncate text-[11px] text-stone-500" translate="no"><ConIcono texto={t.miembros.join(", ")} /></p>
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between text-[12px] font-bold text-stone-600 dark:text-stone-300">
+      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
         <span>
           Pregunta {p.turno} de {p.turnos}
           {mia && (
@@ -896,21 +919,17 @@ function TribusJuego({ p }: { p: TribusVista }) {
             </>
           )}
         </span>
-        <span className="tabular-nums">{p.fase === "pregunta" || p.fase === "robo" ? `${seg(ms)} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
+        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">{p.fase === "pregunta" || p.fase === "robo" ? `${Math.min(p.segundos, seg(ms))} s` : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}</span>
       </div>
       {(p.fase === "pregunta" || p.fase === "robo") && <Barra ms={ms} total={p.segundos * 1000} color={p.fase === "robo" ? "bg-violet-500" : "bg-amber-500"} />}
       {p.fase === "preparar" && (
-        <div className="rounded-2xl bg-gradient-to-b from-amber-700 to-amber-900 p-6 text-center text-amber-50">
-          <p className="text-4xl"><Ico e="🛡️" /></p>
-          <p className="mt-2 font-serif text-xl font-bold">Empieza la tribu de {enTurno.nombre}</p>
-          <p className="text-sm text-amber-200">Si una tribu falla, las demás pueden robarle la pregunta.</p>
-        </div>
+        <Antesala juego="tribus" titulo={<>Empieza la tribu de {enTurno.nombre}</>} texto="Si una tribu falla, las demás pueden robarle la pregunta." />
       )}
       {(p.fase === "pregunta" || p.fase === "robo") && p.pregunta && (
         <>
-          <div className="rounded-2xl p-3 text-center text-white shadow" style={{ background: p.fase === "robo" ? "#5b3f8c" : enTurno.color }}>
-            <p className="text-[11px] font-black uppercase tracking-widest opacity-90">
-              {p.fase === "robo" ? `¡Robo! ${enTurno.icono} ${enTurno.nombre} ${p.pregunta.quitada ? "falló" : "no respondió"}: las demás tribus pueden robarla` : `Turno de ${enTurno.icono} ${enTurno.nombre}`}
+          <div className="rounded-2xl p-3 text-center text-white shadow" style={{ background: `linear-gradient(rgba(24,8,16,.24), rgba(24,8,16,.42)), ${p.fase === "robo" ? "#5b3f8c" : enTurno.color}` }}>
+            <p className="text-[14px] font-black">
+              <Ico e={enTurno.icono} className="text-xl" /> {p.fase === "robo" ? `¡Robo! ${enTurno.nombre} ${p.pregunta.quitada ? "falló" : "no respondió"}: las demás tribus pueden robarla` : `Turno de ${enTurno.nombre}`}
             </p>
             <p className="mt-1 font-serif text-[17px] font-bold leading-snug" data-testid="juegos-tribus-pregunta">
               {p.pregunta.texto}
@@ -959,20 +978,16 @@ function QuienJuego({ p }: { p: QuienVista }) {
   useSonidoDeFase(`${p.ronda}:${p.fase}:${p.pistas.length}`, p.fase === "revelar" && p.revelado ? (p.revelado.mia ? p.revelado.bien : null) : null);
   return (
     <div className="space-y-3" data-testid="juegos-quien">
-      <div className="flex items-center justify-between text-[12px] font-bold text-stone-600 dark:text-stone-300">
+      <div className="flex items-center justify-between text-[13px] font-bold text-stone-600 dark:text-stone-300">
         <span>
           Personaje {p.ronda} de {p.rondas}
         </span>
-        <span className="tabular-nums">
+        <span className="shrink-0 whitespace-nowrap pl-2 tabular-nums">
           {p.fase === "pistas" ? (p.pistas.length < p.totalPistas ? `Otra pista en ${seg(ms)} s` : `Quedan ${seg(ms)} s`) : p.fase === "preparar" ? `Empieza en ${seg(ms)} s` : ""}
         </span>
       </div>
       {p.fase === "preparar" && (
-        <div className="rounded-2xl bg-gradient-to-b from-indigo-800 to-indigo-950 p-6 text-center text-white">
-          <p className="text-4xl">🕵️</p>
-          <p className="mt-2 font-serif text-xl font-bold">¿Quién soy?</p>
-          <p className="text-sm text-indigo-200">Las pistas salen una por una. Con menos pistas, más puntos.</p>
-        </div>
+        <Antesala juego="quien" titulo="¿Quién soy?" texto="Las pistas salen una por una. Con menos pistas, más puntos." />
       )}
       {(p.fase === "pistas" || p.fase === "revelar") && (
         <ol className="space-y-1.5" data-testid="juegos-pistas">
@@ -993,7 +1008,7 @@ function QuienJuego({ p }: { p: QuienVista }) {
         <div className="space-y-2" data-testid="juegos-quien-revelado">
           <Aviso texto={`Era ${p.revelado.nombre}.${p.revelado.mia ? (p.revelado.bien ? ` ¡Acertaste! +${p.revelado.puntos}` : ` Elegiste a ${p.revelado.mia}.`) : ""}`} tono={p.revelado.bien ? "ok" : "info"} />
           <VerseBox text={p.revelado.verso.text} refName={p.revelado.verso.ref} />
-          {!!p.revelado.aciertos.length && <p className="text-[12px] text-stone-600 dark:text-stone-300">Acertaron: {p.revelado.aciertos.map((a) => `${a.nombre} (con ${a.pistas} ${a.pistas === 1 ? "pista" : "pistas"}, +${a.puntos})`).join(" · ")}</p>}
+          {!!p.revelado.aciertos.length && <p className="text-[12px] text-stone-600 dark:text-stone-300">Acertaron: <ConIcono texto={p.revelado.aciertos.map((a) => `${a.nombre} (con ${a.pistas} ${a.pistas === 1 ? "pista" : "pistas"}, +${a.puntos})`).join(" · ")} /></p>}
         </div>
       )}
       <Aviso texto={aviso} />
@@ -1009,13 +1024,13 @@ function CarreraPanel({ p }: { p: CarreraVista }) {
   const sig = p.puntos[p.miSiguiente];
   return (
     <div className="space-y-3" data-testid="juegos-carrera">
-      <div className="rounded-2xl bg-gradient-to-b from-orange-600 to-orange-800 p-4 text-center text-white">
-        <p className="text-4xl">🏃</p>
-        <p className="font-serif text-xl font-bold">{p.fase === "preparar" ? `¡Salen en ${seg(ms)}!` : p.miTiempo != null ? `¡Llegaste en ${(p.miTiempo / 1000).toFixed(1)} s!` : sig ? `Corre a: ${sig.nombre}` : "¡Corre!"}</p>
-        <p className="text-sm text-orange-100">{p.fase === "corriendo" ? `Quedan ${reloj(ms)}` : "Sigue la luz dorada por la ciudad."}</p>
-      </div>
+      <Antesala
+        juego="carrera"
+        titulo={p.fase === "preparar" ? `¡Salen en ${seg(ms)}!` : p.miTiempo != null ? `¡Llegaste en ${(p.miTiempo / 1000).toFixed(1)} s!` : sig ? `Corre a: ${sig.nombre}` : "¡Corre!"}
+        texto={p.fase === "corriendo" ? `Quedan ${reloj(ms)}` : "Sigue la luz dorada por la ciudad."}
+      />
       {p.saltoMio && <Aviso texto={`Saltaste de lugar: en la carrera se corre. Vuelve a ${p.miSiguiente === 0 ? "la salida, en el patio" : p.puntos[p.miSiguiente - 1].nombre} para seguir.`} />}
-      <ol className="space-y-1 text-[13px]">
+      <ol className="space-y-1 text-[14px]">
         {p.puntos.map((l) => (
           <li key={l.n} className={`flex items-center gap-2 rounded-lg px-2 py-1 ${l.n === p.miSiguiente ? "bg-amber-100 font-bold dark:bg-amber-900/40" : l.n < p.miSiguiente ? "text-stone-400 line-through" : ""}`}>
             <span className="w-5 text-center">{l.n < p.miSiguiente ? "✓" : l.n + 1}</span>
@@ -1023,11 +1038,11 @@ function CarreraPanel({ p }: { p: CarreraVista }) {
           </li>
         ))}
       </ol>
-      <ul className="space-y-1 text-[12px]">
+      <ul className="space-y-1 text-[13px]">
         {p.corredores.map((c) => (
-          <li key={c.pj} className={`flex justify-between rounded-lg px-2 py-0.5 ${c.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-            <span>{c.nombre}</span>
-            <span className="tabular-nums">{c.tiempo != null ? `🏁 ${(c.tiempo / 1000).toFixed(1)} s` : `${c.siguiente} de ${p.puntos.length}`}</span>
+          <li key={c.pj} className={`flex justify-between rounded-lg px-2 py-1 ${c.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
+            <span translate="no"><ConIcono texto={c.nombre} /></span>
+            <span className="tabular-nums">{c.tiempo != null ? <ConIcono texto={`🏁 ${(c.tiempo / 1000).toFixed(1)} s`} /> : `${c.siguiente} de ${p.puntos.length}`}</span>
           </li>
         ))}
       </ul>
@@ -1044,18 +1059,18 @@ function MuroPanel({ p }: { p: MuroVista }) {
   const pct = Math.min(100, (p.puestas / Math.max(1, p.meta)) * 100);
   return (
     <div className="space-y-3" data-testid="juegos-muro">
-      <div className="rounded-2xl bg-gradient-to-b from-stone-600 to-stone-800 p-4 text-center text-white">
-        <p className="text-4xl"><Ico e="🧱" /></p>
-        <p className="font-serif text-xl font-bold">{p.fase === "preparar" ? `¡A la obra en ${seg(ms)}!` : `${p.puestas} de ${p.meta} piedras`}</p>
-        <p className="text-sm text-stone-200">{p.fase === "obra" ? `Quedan ${reloj(ms)} · ${p.llevo ? "llevas una piedra: ve al muro" : "toma una piedra de la cantera"}` : "Toma piedras de la cantera y llévalas al muro."}</p>
-      </div>
+      <Antesala
+        juego="muro"
+        titulo={p.fase === "preparar" ? `¡A la obra en ${seg(ms)}!` : `${p.puestas} de ${p.meta} piedras`}
+        texto={p.fase === "obra" ? `Quedan ${reloj(ms)} · ${p.llevo ? "llevas una piedra: ve al muro" : "toma una piedra de la cantera"}` : "Toma piedras de la cantera y llévalas al muro."}
+      />
       <div className="h-3 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
         <div className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-400" style={{ width: `${pct}%` }} />
       </div>
-      <ul className="space-y-1 text-[12px]">
+      <ul className="space-y-1 text-[13px]">
         {p.aportes.map((a) => (
-          <li key={a.pj} className={`flex justify-between rounded-lg px-2 py-0.5 ${a.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-            <span>{a.nombre}</span>
+          <li key={a.pj} className={`flex justify-between rounded-lg px-2 py-1 ${a.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
+            <span translate="no"><ConIcono texto={a.nombre} /></span>
             <span className="tabular-nums"><Ico e="🪨" /> {a.n}</span>
           </li>
         ))}
@@ -1097,24 +1112,15 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
   return (
     <div className="relative space-y-3" data-testid="juegos-resultado">
       <Confeti disparo={confeti} />
-      <div className={`rounded-2xl p-4 text-center ${r.cumplido === false ? "bg-stone-200 dark:bg-stone-800" : "bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950"}`}>
-        <p className="text-4xl">
-          <Ico e={r.juego === "muro" ? (r.cumplido ? "🧱" : "⏳") : r.juego === "mesa" && r.mesa ? (MESAS[r.mesa]?.icono ?? "🎲") : "🏆"} />
-        </p>
-        <p className="font-serif text-xl font-black" data-testid="juegos-resultado-titulo">
-          {r.titulo}
-        </p>
-      </div>
+      <Antesala juego={r.juego} mesa={sala.mesa} icono={r.juego === "muro" ? (r.cumplido ? "🧱" : "⏳") : "🏆"} titulo={<ConIcono texto={r.titulo} />} apagada={r.cumplido === false} testid="juegos-resultado-titulo" />
       {r.juego === "mesa" && <MesaFinal r={r} />}
       {r.tribus && (
         <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-4">
           {[...r.tribus].sort((a, b) => b.puntos - a.puntos).map((t) => (
-            <div key={t.n} className="rounded-xl border-2 p-2 text-[12px]" style={{ borderColor: t.color }}>
-              <p className="font-black" style={{ color: t.color }}>
-                <Ico e={t.icono ?? ""} /> {t.nombre}
-              </p>
+            <div key={t.n} className="tpl-carta p-2.5 text-[12px]">
+              <NombreTribu t={t} />
               <p className="text-xl font-black tabular-nums">{t.puntos}</p>
-              <p className="truncate text-[11px] text-stone-500">{t.miembros.join(", ")}</p>
+              <p className="truncate text-[11px] text-stone-500" translate="no"><ConIcono texto={t.miembros.join(", ")} /></p>
             </div>
           ))}
         </div>
@@ -1122,9 +1128,9 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
       <ol className="space-y-1" data-testid="juegos-puestos">
         {r.puestos.map((x, i) => (
           <li key={x.pj} className={`flex items-center gap-2 rounded-lg px-2 py-1 text-[13px] ${x.yo ? "bg-amber-100 font-bold dark:bg-amber-900/40" : ""}`}>
-            <span className="w-6 text-center">{r.juego === "muro" ? (x.gano ? "🧱" : "·") : (MEDALLA[x.puesto - 1] ?? `${x.puesto}.`)}</span>
+            <span className="w-6 text-center">{r.juego === "muro" ? (x.gano ? <Ico e="🧱" /> : "·") : MEDALLA[x.puesto - 1] ? <Ico e={MEDALLA[x.puesto - 1]} /> : `${x.puesto}.`}</span>
             <span className="min-w-0 flex-1 truncate">
-              {x.nombre}
+              <span translate="no"><ConIcono texto={x.nombre} /></span>
               {x.gano && r.juego !== "muro" && i === 0 ? " · ganó" : ""}
             </span>
             <span className="text-[12px] text-stone-600 dark:text-stone-300">{x.detalle}</span>
@@ -1150,12 +1156,12 @@ function ResultadoView({ sala }: { sala: SalaVista }) {
                 ) : (
                   <p>
                     <Ico e="✨" /> <b>+{r.mio.gozo} de gozo</b>
-                    {r.mio.topeHoy ? ` (llegaste al tope de hoy en los juegos: ${GOZO_JUEGOS_DIA})` : ""} · 🏆 +{r.mio.copa} para la copa de tu barrio
+                    {r.mio.topeHoy ? ` (llegaste al tope de hoy en los juegos: ${GOZO_JUEGOS_DIA})` : ""} · <Ico e="🏆" /> +{r.mio.copa} para la copa de tu barrio
                   </p>
                 )}
                 {prenda && (
                   <p className="mt-1 flex items-center gap-2 font-bold">
-                    <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ background: prenda.color }} aria-hidden="true" />
+                    <span className="inline-block h-4 w-4 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: prenda.color }} aria-hidden="true" />
                     ¡Ganaste la {prenda.nombre}! Póntela en Tu casa → Adornos y ropa.
                   </p>
                 )}
@@ -1217,14 +1223,14 @@ export function JuegoChip() {
     const ms = juegosRed.restante(p.restanteMs);
     return (
       <button type="button" onClick={abrir} className={`${base} bg-orange-700/95 ring-orange-300/60`} data-testid="ciudad-juego-chip" role="status">
-        <span aria-hidden="true">🏃</span>
+        <span aria-hidden="true"><Ico e="🏃" /></span>
         <span className="min-w-0 truncate">
           {p.fase === "preparar"
             ? `La carrera sale en ${seg(ms)} s`
             : p.miTiempo != null
               ? `¡Llegaste en ${(p.miTiempo / 1000).toFixed(1)} s! Esperando a los demás · ${reloj(ms)}`
               : p.saltoMio
-                ? `⚠️ Saltaste: vuelve a ${p.miSiguiente === 0 ? "la salida" : p.puntos[p.miSiguiente - 1].nombre}`
+                ? <ConIcono texto={`⚠️ Saltaste: vuelve a ${p.miSiguiente === 0 ? "la salida" : p.puntos[p.miSiguiente - 1].nombre}`} />
                 : `${p.miSiguiente + 1} de ${p.puntos.length}: ${sig?.nombre ?? "¡corre!"} · ${reloj(ms)}`}
         </span>
       </button>
@@ -1234,7 +1240,7 @@ export function JuegoChip() {
     const ms = juegosRed.restante(p.restanteMs);
     return (
       <button type="button" onClick={abrir} className={`${base} bg-stone-700/95 ring-stone-300/60`} data-testid="ciudad-juego-chip" role="status">
-        <span aria-hidden="true">{p.llevo ? "🪨" : "🧱"}</span>
+        <span aria-hidden="true">{p.llevo ? <Ico e="🪨" /> : <Ico e="🧱" />}</span>
         <span className="min-w-0 truncate">
           {p.fase === "preparar" ? `A la obra en ${seg(ms)} s` : `${p.puestas} de ${p.meta} · ${reloj(ms)} · ${p.llevo ? "lleva la piedra al muro" : "toma una piedra de la cantera"}`}
         </span>
@@ -1245,7 +1251,7 @@ export function JuegoChip() {
     sala.estado === "jugando" ? `${JUEGOS[sala.juego].icono} ${JUEGOS[sala.juego].nombre}: la partida sigue · Volver` : sala.estado === "fin" ? "🏆 Mira el resultado de la partida" : `🎲 Sala ${sala.codigo} · ${sala.miembros.length} ${sala.miembros.length === 1 ? "persona" : "personas"} · Abrir`;
   return (
     <button type="button" onClick={abrir} className={`${base} bg-violet-800/90 ring-violet-300/60`} data-testid="ciudad-juego-chip" role="status">
-      <span className="min-w-0 truncate">{texto}</span>
+      <span className="min-w-0 truncate"><ConIcono texto={texto} /></span>
     </button>
   );
 }

@@ -4,7 +4,7 @@
  * y nombrar la casa. El servidor lleva las cuentas (server/mercado.ts).
  */
 import { useEffect, useMemo, useState } from "react";
-import { Backpack, Eye, Loader2, ShoppingBasket, Sparkles } from "lucide-react";
+import { Backpack, Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ARTICULOS, HORNO_MAX, LETREROS, NOMBRE_RANURA, PUESTOS_MERCADO, RANURAS, RECETAS, SEMILLAS, articulo, calendarioDeTemporada, precioHoy, precioVentaHoy, ranuraDe,
@@ -19,10 +19,10 @@ import { PuestosView } from "./EconomiaUI";
 import { ArtesanoView, IntercambioView } from "./TallerUI";
 import { FARDO_MAX, IGUALES } from "@shared/taller";
 import { gameStore } from "./store";
-import { Card } from "./ui";
+import { Card, Pestanas } from "./ui";
 import { vistaDe } from "./casa/vistas3d";
 import { EstacionDelHuerto } from "./CalendarioUI";
-import { Gozo, Ico } from "./iconos";
+import { Gozo, Ico, ConIcono } from "./iconos";
 
 type RespuestaMercado = MercadoEstado & { message?: string; cosecha?: { bien: string; cuanto: number }; vendido?: number; comprado?: string; colocado?: boolean; puesto?: boolean; alFardo?: boolean };
 
@@ -163,7 +163,7 @@ function SiguientePaso({ s, onCerrar, alEntrarACasa }: { s: { a: Articulo; coloc
   };
   const p = paso[s.a.categoria];
   return (
-    <div className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 text-[13px] text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100" data-testid="mercado-siguiente">
+    <div className="tpl-carta tpl-verde space-y-2 p-2.5 text-[13px] text-emerald-950 dark:text-emerald-100" data-testid="mercado-siguiente">
       <p>
         <b>
           <Ico e={s.a.icono} /> {s.a.nombre}: ¿y ahora?
@@ -188,7 +188,7 @@ function EtiquetaTemporada({ t }: { t?: TiempoDeVenta }) {
   if (!t) return null;
   return (
     <span className="mt-0.5 block font-semibold text-purple-700 dark:text-purple-300">
-      🗓️ De temporada:{" "}
+      <Ico e="🗓️" /> De temporada:{" "}
       {t.hoy ? (t.quedan === 1 ? "hoy es el último día para comprarla" : t.quedan ? `quedan ${t.quedan} días para comprarla` : "se vende en este tiempo") : "ya pasó su tiempo; la guardas para siempre"}
     </span>
   );
@@ -202,7 +202,7 @@ function RopaQueVuelve({ temporadas, armario }: { temporadas: Record<string, Tie
   if (!lista.length) return null;
   return (
     <li className="col-span-full rounded-xl bg-purple-50 p-2.5 text-xs dark:bg-purple-950/30" data-testid="ropa-que-vuelve">
-      <p className="font-bold text-purple-800 dark:text-purple-200">🗓️ La ropa de temporada que vuelve en su tiempo</p>
+      <p className="font-bold text-purple-800 dark:text-purple-200"><Ico e="🗓️" /> La ropa de temporada que vuelve en su tiempo</p>
       <p className="text-[11px] text-stone-500">Cada estación y cada fiesta grande trae su prenda: solo se vende en esos días. Quien la compra, la guarda para siempre.</p>
       <ul className="mt-1.5 space-y-1">
         {lista.map((a) => {
@@ -253,43 +253,37 @@ export function MercadoView({
   // el probador: la prenda puesta en tu personaje, girando
   const [probando, setProbando] = useState<Articulo | null>(null);
   const puesto = PUESTOS_MERCADO.find((p) => p.tab === inicial);
-  const tabs: [TabMercado, string][] = [
-    ["semilla", "Semillas"],
-    ["adorno", "Casa"],
-    ["mueble", "Muebles"],
-    ["ropa", "Ropa"],
-    ["letrero", "Letrero"],
-    ["vender", "Vender"],
-    ["vecinos", "Vecinos"],
-    ["intercambio", "🤝 Intercambio"],
-    ["taller", "🛠️ Artesano"],
+  const tabs: { id: TabMercado; nombre: string; e: string }[] = [
+    { id: "semilla", nombre: "Semillas", e: "🌱" },
+    { id: "adorno", nombre: "Casa", e: "🪔" },
+    { id: "mueble", nombre: "Muebles", e: "🪑" },
+    { id: "ropa", nombre: "Ropa", e: "👘" },
+    { id: "letrero", nombre: "Letrero", e: "🪧" },
+    { id: "vender", nombre: "Vender", e: "🪙" },
+    { id: "vecinos", nombre: "Vecinos", e: "👥" },
+    { id: "intercambio", nombre: "Intercambio", e: "🤝" },
+    { id: "taller", nombre: "Artesano", e: "🔨" },
   ];
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <ShoppingBasket className="h-5 w-5" /> El mercado de la plaza
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-mercado"
-    >
-      <div className="space-y-3 p-4 text-sm">
+    <Card arte={tab === "taller" ? "taller" : "mercado"} title="El mercado de la plaza" onClose={() => gameStore.close()} testid="ciudad-mercado">
+      {m && <Pestanas nombre="Partes del mercado" prefijo="mercado-tab" valor={tab} opciones={tabs} alCambiar={setTab} />}
+      <div className="space-y-3 px-4 pb-4 pt-2 text-sm">
+        {m && (
+          <p className="flex items-center gap-3 font-bold" data-testid="mercado-gozo">
+            <span className="tpl-ficha tpl-ficha-si shrink-0 px-3 py-1.5 text-[17px] font-black" title="Tu gozo">
+              <Gozo n={m.gozo} />
+            </span>
+            <span className="text-[13px] font-semibold leading-snug text-stone-500">
+              Ofertas de hoy: {m.ofertas.map((o) => articulo(o)?.nombre).join(" y ")}
+            </span>
+          </p>
+        )}
         {puesto && (
-          <p className="rounded-xl bg-amber-50/70 p-2.5 text-[13px] dark:bg-amber-950/20" data-testid="mercado-puesto">
+          <p className="tpl-carta tpl-oro p-3 text-[13.5px] leading-snug" data-testid="mercado-puesto">
             <b>
               <Ico e={puesto.icono} /> {puesto.nombre}:
             </b>{" "}
             «{puesto.dice}»
-          </p>
-        )}
-        <p className="text-xs text-stone-500">«El peso falso es abominación a Jehová; Mas la pesa cabal le agrada» (Proverbios 11:1). Aquí los precios son justos y fijos. El gozo de Jerusalén en línea se gana sirviendo aquí: no es el de tu partida en el modo historia.</p>
-        {m && (
-          <p className="flex items-center justify-between rounded-xl bg-amber-50 p-2.5 font-bold dark:bg-amber-950/30" data-testid="mercado-gozo">
-            <span>
-              <Sparkles className="-mt-0.5 mr-1 inline h-4 w-4 text-amber-500" /> Tu gozo: {m.gozo}
-            </span>
-            <span className="text-[11px] font-semibold text-stone-500">Ofertas de hoy: {m.ofertas.map((o) => articulo(o)?.nombre).join(" y ")}</span>
           </p>
         )}
         {error && <p className="rounded-xl bg-red-50 p-2.5 text-red-900 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
@@ -344,14 +338,6 @@ export function MercadoView({
         )}
         {m && (
           <>
-            <div className="flex flex-wrap gap-1.5">
-              {tabs.map(([id, n]) => (
-                <button key={id} type="button" onClick={() => setTab(id)} className={`h-9 rounded-full px-3.5 text-[12.5px] font-bold ${tab === id ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`mercado-tab-${id}`}>
-                  {n}
-                </button>
-              ))}
-            </div>
-            {tab !== "vender" && tab !== "vecinos" && tab !== "taller" && tab !== "intercambio" && <p className="rounded-lg bg-stone-50 px-2.5 py-1.5 text-[11px] text-stone-600 dark:bg-stone-800/60 dark:text-stone-300" data-testid="mercado-donde">{DONDE_SE_USA[tab]}</p>}
             {tab === "vecinos" ? (
               <PuestosView alCambiar={alCambiarBienes} />
             ) : tab === "taller" ? (
@@ -395,7 +381,7 @@ export function MercadoView({
                           {a.categoria === "mueble" && ` Tienes ${m.muebles[a.id] || 0}.`}
                           {a.categoria === "mueble" && AYUDA_MUEBLES[a.id] && (
                             <span className="mt-0.5 block font-semibold text-emerald-700 dark:text-emerald-300">
-                              {m.ayudas.includes(a.id) ? "✓ Ya te ayuda: " : "⚙️ "}
+                              {m.ayudas.includes(a.id) ? "✓ Ya te ayuda: " : <ConIcono texto={"⚙️ "} />}
                               {AYUDA_MUEBLES[a.id]}
                             </span>
                           )}
@@ -439,7 +425,7 @@ export function MercadoView({
                 })}
                 {tab === "ropa" && (
                   <li className="col-span-full rounded-xl bg-amber-50/70 p-2.5 text-[11px] text-stone-600 dark:bg-amber-950/20 dark:text-stone-300" data-testid="mercado-fardo">
-                    🎒 <b>Tu fardo</b>: copias de ropa para vender a tus vecinos en «Intercambio» o para llevar {IGUALES} iguales al artesano (hasta {FARDO_MAX} de cada una). La ropa de temporada, fuera de su tiempo, solo se consigue de otro jugador.
+                    <Ico e="🎒" /> <b>Tu fardo</b>: copias de ropa para vender a tus vecinos en «Intercambio» o para llevar {IGUALES} iguales al artesano (hasta {FARDO_MAX} de cada una). La ropa de temporada, fuera de su tiempo, solo se consigue de otro jugador.
                     {Object.keys(m.fardo).length > 0 && (
                       <span className="mt-1 block font-semibold">
                         Guardas: {Object.entries(m.fardo).map(([id, n]) => `${articulo(id)?.nombre ?? id} ×${n}`).join(" · ")}
@@ -456,12 +442,12 @@ export function MercadoView({
                   Hoy buscan {NOMBRE_BIEN[m.demanda]}: pagan el doble.
                 </p>
                 {(["harina", "aceite", "corderos"] as const).map((b) => (
-                  <div key={b} className={`flex items-center gap-2 rounded-xl border p-2.5 ${m.demanda === b ? "border-emerald-300 dark:border-emerald-800" : "border-stone-200 dark:border-stone-700"}`}>
+                  <div key={b} className={`tpl-carta flex items-center gap-2 p-2.5 ${m.demanda === b ? "tpl-verde" : ""}`}>
                     <span className="min-w-0 flex-1">
                       <b>{mayuscula(NOMBRE_BIEN[b])}</b>: tienes {m.bienes[b]} · <Gozo n={m.precios[b]} /> cada uno{m.demanda === b ? " (¡lo buscan hoy!)" : ""}
                       {m.vendidosHoy[b] > 0 && (
                         <span className="block text-[11px] text-stone-500">
-                          Hoy ya le vendieron {m.vendidosHoy[b]} en la ciudad{m.precios[b] < precioVentaHoy(b, m.dia) ? `: antes pagaba ✨ ${precioVentaHoy(b, m.dia)}` : ""}.
+                          Hoy ya le vendieron {m.vendidosHoy[b]} en la ciudad{m.precios[b] < precioVentaHoy(b, m.dia) ? <ConIcono texto={`: antes pagaba ✨ ${precioVentaHoy(b, m.dia)}`} /> : ""}.
                         </span>
                       )}
                     </span>
@@ -480,6 +466,12 @@ export function MercadoView({
             )}
           </>
         )}
+        {m && tab in DONDE_SE_USA && (
+          <p className="text-xs text-stone-500" data-testid="mercado-donde">
+            <ConIcono texto={DONDE_SE_USA[tab as Categoria]} />
+          </p>
+        )}
+        <p className="text-xs text-stone-500">«El peso falso es abominación a Jehová; Mas la pesa cabal le agrada» (Proverbios 11:1). Aquí los precios son justos y fijos. El gozo de Jerusalén en línea se gana sirviendo aquí: no es el de tu partida en el modo historia.</p>
       </div>
     </Card>
   );
@@ -528,7 +520,7 @@ export function CasaExtras({
     <div className="space-y-3" data-testid="casa-extras">
       {error && <p className="rounded-xl bg-red-50 p-2 text-xs text-red-900 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
       {ver("huerto") && (
-      <section className="space-y-2 rounded-xl border border-emerald-200 p-3 dark:border-emerald-900/60" data-testid="casa-huerto">
+      <section className="tpl-carta tpl-verde space-y-2 p-3" data-testid="casa-huerto">
         <p className="flex items-baseline justify-between font-black">
           <span><Ico e="🌾" /> Tu huerto</span>
           <span className="text-xs font-semibold text-stone-500"><Gozo n={m.gozo} /> de gozo</span>
@@ -543,7 +535,7 @@ export function CasaExtras({
             const f = p.semilla ? Math.max(0, p.faltan - Math.floor((ahora - recibido) / 1000)) : 0;
             const listo = !!p.semilla && (p.listo || f === 0);
             return (
-              <div key={i} className="rounded-lg border border-stone-200 p-2 text-center text-xs dark:border-stone-700" data-testid={`parcela-${i}`}>
+              <div key={i} className="tpl-carta p-2 text-center text-xs" data-testid={`parcela-${i}`}>
                 <p className="text-xl"><Ico e={(p.semilla ? (listo ? articulo(p.semilla)?.icono : "🌱") : p.arado ? "🟫" : "🪨") ?? ""} /></p>
                 <p className="font-semibold">
                   Surco {i + 1}: {p.semilla ? (listo ? "¡listo para segar!" : tiempo(f)) : p.arado ? "arado" : "sin arar"}
@@ -551,8 +543,8 @@ export function CasaExtras({
                 {p.semilla && (
                   <p className="text-[10px] text-stone-500">
                     {"⭐".repeat(p.estrellas ?? 0)}
-                    {p.aves ? " · 🐦 aves" : ""}
-                    {p.hierbas ? ` · 🌿 ${p.hierbas}` : ""}
+                    {p.aves ? <ConIcono texto={" · 🐦 aves"} /> : ""}
+                    {p.hierbas ? <ConIcono texto={` · 🌿 ${p.hierbas}`} /> : ""}
                   </p>
                 )}
               </div>
@@ -561,8 +553,8 @@ export function CasaExtras({
         </div>
         {m.labranza && (
           <p className="text-[11px] text-stone-500" data-testid="huerto-labranza">
-            <Ico e="🏺" /> {m.labranza.agua} de {m.labranza.carga} riegos · 🐑 {m.labranza.abono.hay} de abono
-            {m.labranza.gavillas.harina + m.labranza.gavillas.aceite > 0 ? ` · 🧺 ${m.labranza.gavillas.harina + m.labranza.gavillas.aceite} gavillas esperan el granero` : ""}
+            <Ico e="🏺" /> {m.labranza.agua} de {m.labranza.carga} riegos · <Ico e="🐑" /> {m.labranza.abono.hay} de abono
+            {m.labranza.gavillas.harina + m.labranza.gavillas.aceite > 0 ? <ConIcono texto={` · 🧺 ${m.labranza.gavillas.harina + m.labranza.gavillas.aceite} gavillas esperan el granero`} /> : ""}
             {m.labranza.misiones.length ? ` · tareas de hoy ${m.labranza.misiones.filter((x) => x.cumplida).length}/${m.labranza.misiones.length}` : ""}
           </p>
         )}
@@ -581,11 +573,11 @@ export function CasaExtras({
       )}
 
       {ver("horno") && (
-      <section className="space-y-2 rounded-xl border border-orange-200 p-3 dark:border-orange-900/60" data-testid="casa-horno">
+      <section className="tpl-carta tpl-naranja space-y-2 p-3" data-testid="casa-horno">
         <p className="flex items-baseline justify-between font-black">
           <span>Tu horno · prepara tus ofrendas</span>
           <span className="text-xs font-semibold text-stone-500">
-            <Ico e="🌾" /> {m.bienes.harina} · 🫒 {m.bienes.aceite}
+            <Ico e="🌾" /> {m.bienes.harina} · <Ico e="🫒" /> {m.bienes.aceite}
           </span>
         </p>
         <p className="text-[11px] text-stone-500">Con lo del alfolí prepara ofrendas que valen más honra que los bienes sueltos. Tardan en el horno: vuelve a sacarlas.</p>
@@ -630,7 +622,7 @@ export function CasaExtras({
               const pide = Object.entries(r.pide) as ["harina" | "aceite" | "corderos", number][];
               const alcanza = pide.every(([b, n]) => m.bienes[b] >= n * cuantas);
               return (
-                <div key={id} className="flex items-center gap-2 rounded-lg border border-stone-200 p-2 dark:border-stone-700">
+                <div key={id} className="tpl-carta flex items-center gap-2 p-2">
                   <span className="text-2xl"><Ico e={r.icono} /></span>
                   <span className="min-w-0 flex-1 text-xs">
                     <b>{r.nombre}</b> · {r.minutos} min
@@ -687,7 +679,7 @@ export function CasaExtras({
       )}
 
       {ver("adornos") && (
-      <section className="space-y-2 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="casa-adornos">
+      <section className="tpl-carta space-y-2 p-3" data-testid="casa-adornos">
         <p className="flex items-baseline justify-between font-black">
           <span>Adornos de tu casa</span>
           <span className="text-xs font-semibold text-stone-500">
@@ -705,7 +697,7 @@ export function CasaExtras({
                   type="button"
                   disabled={busy || (!puesto && m.adornos.length >= m.lugares)}
                   onClick={() => void hacer("/casa/adornos", { adornos: puesto ? m.adornos.filter((x) => x !== id) : [...m.adornos, id] })}
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold ${puesto ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"} disabled:opacity-40`}
+                  className={`tpl-ficha font-bold ${puesto ? "tpl-ficha-si" : ""} disabled:opacity-40`}
                   data-testid={`adorno-${id}`}
                 >
                   <Ico e={articulo(id)?.icono ?? ""} /> {articulo(id)?.nombre} {puesto ? "✓" : ""}
@@ -727,7 +719,7 @@ export function CasaExtras({
       )}
 
       {ver("ropa") && (
-      <section className="space-y-2 rounded-xl border border-sky-200 p-3 dark:border-sky-900/60" data-testid="casa-ropa">
+      <section className="tpl-carta tpl-azul space-y-2 p-3" data-testid="casa-ropa">
         <p className="font-black">Tu ropa, de pies a cabeza</p>
         {m.armario.some((id) => ranuraDe(articulo(id))) ? (
           <div className="space-y-2 text-xs">
@@ -796,12 +788,12 @@ export function CasaExtras({
       )}
 
       {ver("letrero") && (
-      <section className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid="casa-letrero">
+      <section className="tpl-carta space-y-2 p-3" data-testid="casa-letrero">
         <p className="font-black">El nombre de tu casa</p>
         {m.tieneLetrero ? (
           <div className="flex flex-wrap gap-1">
             {LETREROS.map((n) => (
-              <button key={n} type="button" disabled={busy} onClick={() => void hacer("/casa/letrero", { nombre: n })} className={`rounded-full px-2 py-0.5 text-xs font-bold ${m.letrero === n ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`letrero-${n}`}>
+              <button key={n} type="button" disabled={busy} onClick={() => void hacer("/casa/letrero", { nombre: n })} className={`tpl-ficha font-bold ${m.letrero === n ? "tpl-ficha-si" : ""}`} data-testid={`letrero-${n}`}>
                 {n}
               </button>
             ))}

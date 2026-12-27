@@ -63,7 +63,7 @@ export function ObrasDelBarrio({ alGozo }: { alGozo?: (gozo: number) => void }) 
   return (
     <div className="space-y-3" data-testid="barrio-obras">
       {actual && e.actual ? (
-        <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3 dark:border-amber-900/60 dark:bg-amber-950/20" data-testid="barrio-obra-actual">
+        <section className="tpl-carta tpl-oro space-y-2 p-3" data-testid="barrio-obra-actual">
           <p className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">La obra de ahora · {e.hechas.length + 1} de {OBRAS_BARRIO.length}</p>
           <p className="flex items-center gap-2 font-serif text-lg font-black">
             <span className="text-2xl"><Ico e={actual.icono ?? ""} /></span> {actual.nombre}
@@ -101,7 +101,7 @@ export function ObrasDelBarrio({ alGozo }: { alGozo?: (gozo: number) => void }) 
           </p>
         </section>
       ) : (
-        <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">🎉 ¡Tu barrio terminó todas sus obras! Gloria a Dios por cada vecino que dio.</p>
+        <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"><Ico e="🎉" /> ¡Tu barrio terminó todas sus obras! Gloria a Dios por cada vecino que dio.</p>
       )}
       {error && <p className="rounded-lg bg-rose-50 p-2 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-200" data-testid="barrio-obras-error">{error}</p>}
       <section className="space-y-1.5">
@@ -118,7 +118,7 @@ export function ObrasDelBarrio({ alGozo }: { alGozo?: (gozo: number) => void }) 
                   <br />
                   <span className="text-stone-600 dark:text-stone-300">{o.ventaja}</span>
                 </span>
-                <span className="shrink-0 font-bold">{hecha ? "✓" : ahora ? "🏗️" : "🔒"}</span>
+                <span className="shrink-0 font-bold">{hecha ? "✓" : ahora ? <Ico e="🏗️" /> : <Ico e="🔒" />}</span>
               </li>
             );
           })}

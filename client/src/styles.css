@@ -1777,6 +1777,8 @@ html.radio-immersive, html.radio-immersive body { overflow: hidden; overscroll-b
 html.radio-mini-open body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 /* alto de la barrita de la radio (los juegos lo restan para no quedar debajo) */
 html.radio-mini-open { --radio-mini-h: 76px; }
+/* el renglón «Confirma tu correo» de arriba de la página: los juegos se achican para que quepan enteros debajo */
+html:has([data-testid="aviso-correo"]) { --app-aviso-h: 44px; }
 /* «Volver arriba»: una pastilla en el centro, abajo (las esquinas son del cuaderno y de la radio); sale al subir */
 .back-to-top {
   position: fixed;

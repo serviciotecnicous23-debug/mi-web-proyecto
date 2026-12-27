@@ -20,7 +20,7 @@ type Board = {
 
 type Phase = "loading" | "intro" | "playing" | "paused" | "over" | "error";
 
-const GAME_HEIGHT = "min(calc(100dvh - var(--app-nav-h, 64px) - var(--app-tabbar-h, 0px) - 84px), 780px)";
+const GAME_HEIGHT = "min(calc(100dvh - var(--app-nav-h, 64px) - var(--app-aviso-h, 0px) - var(--app-tabbar-h, 0px) - 84px), 780px)";
 
 const bestKey = (slug: string) => `juego-mejor:${slug}`;
 export function readBest(slug: string): number {

@@ -224,7 +224,7 @@ export function PanelControles({ big, onVolver }: { big: boolean; onVolver: () =
             type="button"
             onClick={() => poner({ esquema: e.id })}
             aria-pressed={c.esquema === e.id}
-            className={`w-full rounded-xl border px-3 py-2 text-left ${c.esquema === e.id ? "border-amber-300 bg-amber-400/20" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+            className={`w-full rounded-2xl px-3.5 py-2.5 text-left ${c.esquema === e.id ? "bg-amber-400/25 shadow-[0_0_0_2.5px_#fcd34d]" : "bg-white/10 hover:bg-white/15"}`}
             data-testid={`controles-${e.id}`}
           >
             <span className="block text-sm font-bold">{e.nombre}</span>

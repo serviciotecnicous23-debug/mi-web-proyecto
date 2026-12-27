@@ -4,7 +4,7 @@
  * restauraste en cada edificio). El servidor decide qué falta (server/camino.ts).
  */
 import { useCallback, useContext, useEffect, useState } from "react";
-import { BookMarked, ChevronRight, Gift, Loader2 } from "lucide-react";
+import { BookMarked, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
@@ -97,7 +97,7 @@ export function SiguientePaso() {
         className="pointer-events-auto flex max-w-full items-center gap-1.5 self-start rounded-full bg-gradient-to-b from-amber-200 to-amber-400 py-1 pl-2 pr-3 text-[11px] font-black text-amber-950 shadow-lg ring-2 ring-white/70 active:scale-95"
         data-testid="siguiente-cofre"
       >
-        {abriendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="h-4 w-4" />} ¡Abre el cofre del camino de hoy!
+        {abriendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ico e="🎁" />} ¡Abre el cofre del camino de hoy!
       </button>
     );
   const p = camino.siguiente;
@@ -106,8 +106,8 @@ export function SiguientePaso() {
     <div className="pointer-events-auto flex max-w-[min(100%,26rem)] items-center gap-1.5 self-start rounded-2xl bg-black/55 tpl-vidrio py-1 pl-2 pr-1 text-[11px] font-semibold text-white shadow-lg" data-testid="siguiente-paso">
       <span className="shrink-0 text-base leading-none"><Ico e={p.icono ?? ""} /></span>
       <button type="button" className="min-w-0 flex-1 text-left leading-tight" onClick={() => gameStore.push({ kind: "misiones" })} title="El camino de hoy">
-        <span className="block truncate text-[10px] font-black uppercase text-amber-300 sm:tracking-wider">
-          Siguiente paso · {camino.hechos} de {camino.pasos.length}
+        <span className="block truncate text-[12px] font-black text-amber-300">
+          Sigue · {camino.hechos} de {camino.pasos.length}
         </span>
         <span className="line-clamp-2">{p.texto}</span>
       </button>
@@ -123,11 +123,11 @@ export function SiguientePaso() {
 function Paso({ p, city }: { p: PasoCamino; city: CiudadWorld | null | undefined }) {
   const pct = p.progreso ? Math.min(100, Math.round((p.progreso.valor / Math.max(1, p.progreso.meta)) * 100)) : null;
   return (
-    <li className={`flex items-start gap-2 rounded-xl border p-2 ${p.hecho ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/20" : "border-stone-200 bg-white/70 dark:border-stone-700 dark:bg-stone-900/40"}`} data-testid={`camino-${p.id}`}>
-      <span className="mt-0.5 text-lg leading-none">{p.hecho ? "✅" : p.icono}</span>
+    <li className={`tpl-carta flex items-center gap-3 p-2.5 ${p.hecho ? "tpl-verde" : ""}`} data-testid={`camino-${p.id}`}>
+      <span className="text-[25px] leading-none">{p.hecho ? <Ico e="✅" /> : <Ico e={p.icono ?? ""} />}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-black">{p.titulo}</p>
-        <p className="text-[12px] leading-snug text-stone-600 dark:text-stone-300">{p.texto}</p>
+        <p className="text-[15px] font-black">{p.titulo}</p>
+        <p className="text-[13.5px] leading-snug text-stone-600">{p.texto}</p>
         {pct !== null && !p.hecho && (
           <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
             <div className="h-full rounded-full bg-amber-500" style={{ width: `${pct}%` }} />
@@ -135,7 +135,7 @@ function Paso({ p, city }: { p: PasoCamino; city: CiudadWorld | null | undefined
         )}
       </div>
       {!p.hecho && p.ir && city && (
-        <Button size="sm" variant="secondary" className="h-7 shrink-0" onClick={() => irAPaso(city, p.ir)}>
+        <Button size="sm" className="tpl-btn-oro shrink-0 rounded-full" onClick={() => irAPaso(city, p.ir)}>
           Ir
         </Button>
       )}
@@ -150,7 +150,7 @@ export function CaminoHoyBloque() {
   const [abriendo, setAbriendo] = useState(false);
   if (!camino) return null;
   return (
-    <section className="space-y-1.5 rounded-xl border border-amber-300 bg-gradient-to-b from-amber-50 to-white p-3 dark:border-amber-800 dark:from-amber-950/30 dark:to-stone-900" data-testid="camino-hoy">
+    <section className="tpl-carta tpl-oro space-y-1.5 p-3" data-testid="camino-hoy">
       <p className="flex items-baseline justify-between gap-2 font-black">
         <span>El camino de hoy</span>
         <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
@@ -158,7 +158,7 @@ export function CaminoHoyBloque() {
         </span>
       </p>
       <p className="text-[11px] text-stone-500">Servir, aprender, ayudar y restaurar: al cumplir los cuatro, el cofre del día (+{camino.cofre.gozo} de gozo y tu racha).</p>
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {camino.pasos.map((p) => (
           <Paso key={p.id} p={p} city={city} />
         ))}
@@ -179,7 +179,7 @@ export function CaminoHoyBloque() {
           }}
           data-testid="camino-cofre"
         >
-          {abriendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="mr-1.5 h-4 w-4" />}
+          {abriendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ico e="🎁" className="mr-1.5" />}
           {camino.cofre.listo ? "Abrir el cofre del camino de hoy" : `Cofre del día: te faltan ${camino.pasos.length - camino.hechos}`}
         </Button>
       )}
@@ -203,16 +203,7 @@ export function LibroView() {
       .catch(() => setError(true));
   }, []);
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <BookMarked className="h-5 w-5" /> El libro de la restauración
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      wide
-      testid="libro-restauracion"
-    >
+    <Card arte="restauracion" title="El libro de la restauración" onClose={() => gameStore.close()} wide testid="libro-restauracion">
       <div className="space-y-3 p-4 text-sm">
         {!v && !error && <Loader2 className="h-5 w-5 animate-spin text-amber-600" />}
         {error && <p className="rounded-xl bg-red-50 p-2.5 text-red-900 dark:bg-red-950/30 dark:text-red-200">No se pudo traer el libro. Revisa tu conexión.</p>}
@@ -223,7 +214,7 @@ export function LibroView() {
             </p>
             <p className="text-center text-xs text-stone-500">Cada edificio tiene tres salas en ruinas. Entra, párate en los círculos azules y restáuralas: vuelven la gente y lo de cada día.</p>
             {(["escuela", "palacio", "camara"] as const).map((ed) => (
-              <section key={ed} className="space-y-1.5 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid={`libro-${ed}`}>
+              <section key={ed} className="tpl-carta space-y-1.5 p-3" data-testid={`libro-${ed}`}>
                 <p className="font-black">{NOMBRE_ED[ed]}</p>
                 <ul className="space-y-1">
                   {salasDe(ed).map((s) => {
@@ -232,7 +223,7 @@ export function LibroView() {
                     const total = s.trabajos.reduce((a, t) => a + t.veces, 0);
                     return (
                       <li key={s.id} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${e?.hecha ? "bg-emerald-50 dark:bg-emerald-950/25" : "bg-stone-50 dark:bg-stone-800/40"}`}>
-                        <span className="text-lg">{e?.hecha ? s.icono : e?.abierta ? "🧱" : "🔒"}</span>
+                        <span className="text-lg">{e?.hecha ? <Ico e={s.icono ?? ""} /> : e?.abierta ? <Ico e="🧱" /> : <Ico e="🔒" />}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[13px] font-bold">{s.nombre}</span>
                           <span className="block text-[11px] text-stone-500">

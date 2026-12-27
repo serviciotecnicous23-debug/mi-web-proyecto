@@ -5,7 +5,7 @@
  * Lo decide todo el servidor: aquí solo se manda «marcar» y «¡Lotería!».
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mic, MicOff, Sparkles } from "lucide-react";
+import { Mic, MicOff } from "lucide-react";
 import { CARTAS_LOTERIA } from "@shared/mesa/loteria-cartas";
 import {
   MODOS_LOTERIA,
@@ -32,6 +32,7 @@ import {
   useMusicaDeJuego,
   useSonidoMesa,
   type PropsMesa, useGolpeFinal, sinRobot } from "./vida";
+import { Ico } from "../iconos";
 
 const CLAVE_VOZ = "jer-loteria-voz";
 function leerVoz() {
@@ -423,7 +424,7 @@ export function LoteriaUI({
               .map((j) => (
                 <div
                   key={j.a}
-                  className={`rounded-xl border bg-white/80 p-1.5 shadow-sm dark:bg-stone-900/70 ${j.gano ? "border-emerald-400 ring-2 ring-emerald-300" : "border-amber-200"}`}
+                  className={`rounded-xl bg-white/80 p-1.5 shadow-sm dark:bg-stone-900/70 ${j.gano ? "ring-2 ring-emerald-400" : ""}`}
                 >
                   <p
                     className="mb-1 truncate text-[11px] font-black"
@@ -470,7 +471,7 @@ export function LoteriaUI({
                 />
               )}
               <span className="relative flex items-center justify-center gap-2">
-                <Sparkles className="h-5 w-5" /> ¡Lotería!
+                <Ico e="🎉" /> ¡Lotería!
               </span>
               {v.castigo > 0 && (
                 <span className="relative block text-xs font-bold">

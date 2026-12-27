@@ -3,14 +3,14 @@
  * aviso de arriba de la pantalla mientras estás con tus vecinos en el lugar de la misión.
  */
 import { useContext, useEffect, useState } from "react";
-import { Loader2, MapPin, Megaphone, Trophy } from "lucide-react";
+import { Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
 import { pedirBarrio } from "./barrio-chat";
 import { useJuntos } from "./juntos";
 import { COPA_PUNTOS, JUNTOS_SEGUNDOS, MISIONES_JUNTOS, PREMIO_COPA, APORTE_COPA, VERSO_COPA, type CopaEstado, type MisionJuntos } from "@shared/barrio-juntos";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 const miles = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
@@ -84,7 +84,7 @@ export function CopaDelBarrio() {
         </div>
       )}
       {e.hoy && (
-        <div className={`space-y-2 rounded-xl p-3 ring-1 ${e.hoy.hecha ? "bg-emerald-50 ring-emerald-300 dark:bg-emerald-950/30 dark:ring-emerald-800" : "bg-sky-50 ring-sky-200 dark:bg-sky-950/30 dark:ring-sky-800"}`} data-testid="barrio-mision-hoy">
+        <div className={`tpl-carta space-y-2 p-3.5 ${e.hoy.hecha ? "tpl-verde" : "tpl-azul"}`} data-testid="barrio-mision-hoy">
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">La misión del barrio de hoy</p>
           <p className="flex items-start gap-2 text-[15px] font-black leading-snug">
             <span className="text-2xl leading-none" aria-hidden="true">
@@ -102,8 +102,8 @@ export function CopaDelBarrio() {
             <Button size="sm" onClick={() => irA(e.hoy!.mision)} data-testid="barrio-mision-ir">
               <MapPin className="mr-1 h-4 w-4" /> Ir allí
             </Button>
-            <Button size="sm" variant="outline" disabled={avisado} onClick={() => void avisar()} data-testid="barrio-mision-avisar">
-              <Megaphone className="mr-1 h-4 w-4" /> {avisado ? "Avisado" : "Avisar al barrio"}
+            <Button size="sm" variant="secondary" disabled={avisado} onClick={() => void avisar()} data-testid="barrio-mision-avisar">
+              <Ico e="📣" className="mr-1" /> {avisado ? "Avisado" : "Avisar al barrio"}
             </Button>
           </div>
           <p className="font-serif text-[12px] italic text-stone-600 dark:text-stone-300">
@@ -112,14 +112,14 @@ export function CopaDelBarrio() {
         </div>
       )}
       {m && (
-        <div className="space-y-2 rounded-xl bg-amber-50 p-3 dark:bg-amber-950/30" data-testid="barrio-nivel">
+        <div className="tpl-carta tpl-oro space-y-2 p-3.5" data-testid="barrio-nivel">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">Nivel {m.nivel.nivel} de tu barrio</p>
               <p className="truncate text-[15px] font-black">{m.nivel.nombre}</p>
             </div>
             <div className="shrink-0 text-right text-xs">
-              <p className="font-black">{m.copas > 0 ? `🏆 × ${m.copas}` : "Sin copas aún"}</p>
+              <p className="font-black">{m.copas > 0 ? <ConIcono texto={`🏆 × ${m.copas}`} /> : "Sin copas aún"}</p>
               <p className="text-stone-500 dark:text-stone-400">{miles(m.total)} puntos de siempre</p>
             </div>
           </div>
@@ -155,12 +155,12 @@ export function CopaDelBarrio() {
       )}
       <div className="space-y-1.5">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-stone-500">
-          <Trophy className="h-3.5 w-3.5" /> La copa de los barrios de esta semana
+          <Ico e="🏆" /> La copa de los barrios de esta semana
         </p>
         {e.tabla.length === 0 ? (
           <p className="rounded-lg bg-stone-50 p-3 text-center text-xs text-stone-500 dark:bg-stone-900/40">Esta semana ningún barrio suma todavía. ¡Que el tuyo sea el primero!</p>
         ) : (
-          <ol className="divide-y divide-amber-100 rounded-xl bg-white/70 dark:divide-amber-900/40 dark:bg-stone-900/40" data-testid="barrio-copa-tabla">
+          <ol className="tpl-lista" data-testid="barrio-copa-tabla">
             {e.tabla.map((f) => (
               <li key={f.n} className={`flex items-center gap-2 px-3 py-2 text-[13px] ${f.esMio ? "bg-amber-100/80 dark:bg-amber-900/40" : ""}`}>
                 <span className="w-6 text-center font-black">{f.puesto <= 3 ? ["🥇", "🥈", "🥉"][f.puesto - 1] : f.puesto}</span>
@@ -205,14 +205,14 @@ export function JuntosChip() {
   if (hecha)
     return (
       <div className="rounded-full bg-emerald-600/95 px-3 py-1.5 text-xs font-black text-white shadow-lg" data-testid="ciudad-juntos" role="status">
-        🙌 ¡Misión del barrio cumplida!
+        <Ico e="🙌" /> ¡Misión del barrio cumplida!
       </div>
     );
   const m = MISIONES_JUNTOS.find((x) => x.id === p!.mision);
   const faltan = Math.max(0, p!.minimo - p!.aqui);
   return (
     <div className="flex max-w-[92vw] items-center gap-2 rounded-full bg-sky-900/90 px-3 py-1.5 text-xs font-bold text-white shadow-lg ring-1 ring-sky-300/50" data-testid="ciudad-juntos" role="status">
-      <span aria-hidden="true">{m?.icono ?? "🤝"}</span>
+      <span aria-hidden="true"><Ico e={m?.icono ?? "🤝"} /></span>
       <span className="min-w-0 truncate">
         {p!.hecha
           ? p!.aqui > 1

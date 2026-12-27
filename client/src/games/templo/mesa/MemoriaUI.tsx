@@ -9,6 +9,7 @@ import { DorsoCarta } from "./Carta";
 import { Figura } from "./pintado";
 import { mesaSonido } from "./mesa-sonido";
 import { Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, useAhora, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, type PropsMesa } from "./vida";
+import { Ico } from "../iconos";
 
 type Cara = { par: number; cara: "figura" | "verso" };
 
@@ -96,7 +97,7 @@ export function MemoriaUI({ vista: v, nombres, bots, jugar, recibidaEn }: PropsM
         <span className="ml-auto shrink-0 flex items-center gap-2">
           {solo ? (
             <span className="rounded-full bg-white/85 px-3 py-1 text-[13px] font-black tabular-nums text-stone-800 shadow" data-testid="memoria-reloj">
-              ⏱ {reloj(jugado)} · {v.intentos[0] ?? 0} intentos
+              <Ico e="⏱" /> {reloj(jugado)} · {v.intentos[0] ?? 0} intentos
             </span>
           ) : (
             v.fase !== "fin" && <RelojAnillo ms={restante} total={v.fase === "preparar" ? MEMORIA.prepararMs : v.turnoMs} tam={32} />

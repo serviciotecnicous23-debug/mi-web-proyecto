@@ -3,7 +3,6 @@
  * llevas, y los de un vecino (solo los que ya ganó) al visitar su casa o tocarlo en la calle.
  */
 import { useEffect, useState } from "react";
-import { Award } from "lucide-react";
 import { Medalla } from "./medalla";
 import { LOGROS_EN_LINEA, type LogrosDe } from "@shared/logros-en-linea";
 import { Ico } from "./iconos";
@@ -26,10 +25,10 @@ export function MisLogros() {
   if (!l) return null;
   const ganados = l.logros.filter((x) => x.tiene).length;
   return (
-    <section className="space-y-2 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="mis-logros">
+    <section className="tpl-carta space-y-2 p-3" data-testid="mis-logros">
       <p className="flex items-baseline justify-between font-black">
         <span className="flex items-center gap-1.5">
-          <Award className="h-4 w-4 text-amber-600" /> Tus logros en Jerusalén
+          <Ico e="🏆" /> Tus logros en Jerusalén
         </span>
         <span className="text-xs font-semibold text-stone-500">
           {ganados} de {l.logros.length}

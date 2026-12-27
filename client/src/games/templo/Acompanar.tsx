@@ -10,6 +10,7 @@ import { gameStore } from "./store";
 import { ICONO_CAMINO } from "./barrio-chat";
 import { acompanar, useInvitacion, useSiguiendo } from "./acompanar-red";
 import { VERSO_ACOMPANAR, type DondeEsta } from "@shared/acompanar";
+import { Ico } from "./iconos";
 
 /**
  * Ir adonde está un amigo o vecino: pregunta dónde está y lleva allí (y lo sigue). Si está sirviendo en el templo,
@@ -98,7 +99,7 @@ export function InvitacionEntrante() {
     if (aviso) gameStore.toast(aviso, "info");
   }
   return (
-    <div className="pointer-events-auto absolute inset-x-2 top-2 z-[64] mx-auto max-w-md rounded-2xl border border-emerald-300/70 bg-gradient-to-b from-emerald-900 to-emerald-950 p-3 text-emerald-50 shadow-2xl shadow-black/60" data-testid="ciudad-invitacion" role="dialog" aria-label={`${inv.nombre} te invita`}>
+    <div className="pointer-events-auto absolute inset-x-2 top-2 z-[64] mx-auto max-w-md rounded-[22px] bg-gradient-to-b from-emerald-900 to-emerald-950 p-3 text-emerald-50 shadow-2xl shadow-black/60" data-testid="ciudad-invitacion" role="dialog" aria-label={`${inv.nombre} te invita`}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">
           <Megaphone className="h-5 w-5" />
@@ -107,7 +108,7 @@ export function InvitacionEntrante() {
           <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Te invitan</p>
           <p className="text-[13px] leading-snug">
             <b>
-              {ICONO_CAMINO[inv.camino]} {inv.nombre}
+              <Ico e={ICONO_CAMINO[inv.camino]} /> {inv.nombre}
             </b>{" "}
             te invita a venir: está {inv.lugar.charAt(0).toLowerCase() + inv.lugar.slice(1)}.
           </p>
