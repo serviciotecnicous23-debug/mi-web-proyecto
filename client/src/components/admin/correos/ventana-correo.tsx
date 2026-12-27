@@ -15,8 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useCerrarConAtras } from "@/lib/navegacion";
 import { htmlDeCorreo, textoDeCorreo } from "@shared/correo-html";
 import {
-  DATOS_TEXTO, DESTINOS, LIMITES_CORREO, MAXIMO_POR_ENVIO, NOMBRE_GRUPO_PLANTILLA, PLANTILLAS_CORREO,
-  armarCorreo, completar, correoQueLeToca, correosPara, destinoFinal, noSePuedeEscribir, plantillaDe, repartir, textoWhatsapp, yaLoRecibio,
+  DATOS_TEXTO, DESTINOS, LIMITES_CORREO, NOMBRE_GRUPO_PLANTILLA, PLANTILLAS_CORREO,
+  armarCorreo, completar, correoQueLeToca, correosPara, destinoFinal, maximoDe, noSePuedeEscribir, plantillaDe, repartir, textoWhatsapp, yaLoRecibio,
   type CorreosVista, type DestinoId, type PersonaCorreo, type PlantillaId,
 } from "@shared/correos";
 import { paraWhatsapp } from "@/lib/whatsapp";
@@ -100,7 +100,8 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
   const propio = t.id === "propio";
   const editando = propio || texto !== null;
   const { van, fuera } = useMemo(() => repartir(t.id, personas.filter((p) => !sin.has(p.id))), [t.id, personas, sin]);
-  const lista = van.slice(0, MAXIMO_POR_ENVIO);
+  const tope = maximoDe(t.id);
+  const lista = van.slice(0, tope);
   const ejemplo = uno ?? van[0] ?? personas[0];
   const base = vista.base;
   const cambios = { asunto, texto, destino };
@@ -167,7 +168,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
           <div className="space-y-1.5">
             <label htmlFor="correo-cual" className="flex items-center gap-1.5 text-[13px] font-bold"><Mail className="h-4 w-4 text-[var(--ac-pri-texto)]" aria-hidden="true" /> Qué correo</label>
             <Elegir id="correo-cual" valor={t.id} alCambiar={(v) => elegir(v as PlantillaId)} testId="correo-plantilla">
-              {(["cuenta", "academia", "propio"] as const).map((g) => {
+              {(["cuenta", "academia", "app", "propio"] as const).map((g) => {
                 const suyas = PLANTILLAS_CORREO.filter((x) => x.grupo === g && opciones.includes(x.id));
                 return suyas.length ? (
                   <optgroup key={g} label={NOMBRE_GRUPO_PLANTILLA[g]}>
@@ -225,7 +226,7 @@ function Escribir({ vista, personas, inicial, grupo, cerrar }: { vista: CorreosV
               <span className="flex-1">
                 <strong>{`Lo ${van.length === 1 ? "recibe" : "reciben"} ${personasEn(lista.length)}`}</strong>
                 {fuera.length + sin.size > 0 && <span className="text-muted-foreground">{fuera.length + sin.size === 1 ? ", 1 queda fuera" : `, ${fuera.length + sin.size} quedan fuera`}</span>}
-                {van.length > MAXIMO_POR_ENVIO && <span className="block text-xs text-muted-foreground">{`Son ${van.length}: salen ${MAXIMO_POR_ENVIO} en cada envío.`}</span>}
+                {van.length > tope && <span className="block text-xs text-muted-foreground">{`Son ${van.length}: salen ${tope} en cada envío.`}</span>}
               </span>
               <ChevronDown className="ps-flecha" aria-hidden="true" />
             </button>

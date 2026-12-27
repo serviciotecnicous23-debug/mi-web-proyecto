@@ -9,6 +9,7 @@ import { AlianzasAdmin, FichasAdmin, useAlianzas, useFichas } from "@/components
 import type { Publicacion } from "@/components/admin/comunidad/publicaciones";
 import { usePersonasCorreo } from "@/components/admin/correos/api-correos";
 import { useCorreoListo } from "@/components/admin/correos/correo-listo";
+import { useAppDelPanel } from "@/components/admin/sitio/api-aplicacion";
 import { TarjetaPorInscribir } from "@/components/admin/correos/tarjeta-camino";
 import type { CursoPanel } from "@/components/cursos/api-cursos";
 import { useEncontrables } from "@/components/admin/inicio/encontrables";
@@ -42,6 +43,7 @@ const PanelAvisos = lazy(() => import("@/components/admin/comunidad/avisos").the
 const PanelEventos = lazy(() => import("@/components/admin/sitio/eventos").then((m) => ({ default: m.PanelEventos })));
 const VentanaEvento = lazy(() => import("@/components/admin/sitio/ventana-evento").then((m) => ({ default: m.VentanaEvento })));
 const PanelTextos = lazy(() => import("@/components/admin/sitio/textos").then((m) => ({ default: m.PanelTextos })));
+const PanelAplicacion = lazy(() => import("@/components/admin/sitio/aplicacion").then((m) => ({ default: m.PanelAplicacion })));
 const PanelCursos = lazy(() => import("@/components/admin/cursos/cursos").then((m) => ({ default: m.PanelCursos })));
 const VentanaCurso = lazy(() => import("@/components/cursos/ventana-curso").then((m) => ({ default: m.VentanaCurso })));
 const PanelMaestros = lazy(() => import("@/components/admin/cursos/maestros").then((m) => ({ default: m.PanelMaestros })));
@@ -70,6 +72,7 @@ export default function AdminDashboard() {
   const esAdminWeb = !!user && isAdminRole(user.role);
   const { data: alianzas } = useAlianzas(esAdminWeb);
   const { data: fichas } = useFichas(esAdminWeb);
+  const { data: aplicacion } = useAppDelPanel(esAdminWeb);
   const { data: academiaPendientes } = useQuery<{ total: number }>({
     queryKey: ["academia", "direccion", "pendientes"],
     queryFn: async () => {
@@ -151,6 +154,7 @@ export default function AdminDashboard() {
     alliance: alianzas?.filter((a) => a.status === "pendiente").length ?? 0,
     fichas: fichas?.filter((f) => !f.isApproved).length ?? 0,
     users: resumenMiembros ? Object.values(resumenMiembros).filter((r) => tocaHablarle(r, hoy)).length : 0,
+    app: aplicacion?.estado === "prueba" ? aplicacion.probadores.filter((p) => !p.agregada).length : 0,
   };
 
   /** Borra una cuenta. Si tiene vida en la web, el servidor dice qué tiene y se pregunta otra vez, con todo a la vista. */
@@ -315,6 +319,10 @@ export default function AdminDashboard() {
           </TabsContent>
           <TabsContent value="content">
             <Suspense fallback={CARGANDO}><PanelTextos confirmar={confirmarAccion} /></Suspense>
+          </TabsContent>
+
+          <TabsContent value="app">
+            <Suspense fallback={CARGANDO}><PanelAplicacion escribir={escribir} confirmar={confirmarAccion} /></Suspense>
           </TabsContent>
 
           {/* Las personas con cuenta */}
