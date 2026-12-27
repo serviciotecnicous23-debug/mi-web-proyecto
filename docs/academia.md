@@ -990,6 +990,9 @@ estabas, sino que a veces te manda al inicio»):**
 - Una página que se abre con `#parte` (la materia desde el salón, el muro de oración, las reflexiones del club) baja sola
   hasta esa parte con `useBajarAlAncla`, una sola vez por entrada del historial: al volver a ella con atrás (aunque la
   dirección siga con su ancla) o al recargarla más abajo, queda donde estaba.
+- Una página que cambia de vista sin cambiar de ruta (la Biblioteca: del club al lector) guarda la altura de cada vista y,
+  para saber si se volvió con atrás, pregunta `llegoPorHistorial()`. No escucha `popstate` por su cuenta: su aviso llega
+  después de que el enrutador ya dibujó la vista (arriba), y se pierde el lugar.
 
 **Archivos:**
 - `shared/academia.ts`: el catálogo (niveles, materias con sus sílabos y especialidades) y lo que se calcula con él. Lo

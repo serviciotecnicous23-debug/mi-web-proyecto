@@ -19,7 +19,7 @@ import { Recursos } from "@/components/biblioteca/recursos";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
-import { volverAtras } from "@/lib/navegacion";
+import { llegoPorHistorial, volverAtras } from "@/lib/navegacion";
 import { BIBLE_BOOK_CHAPTERS } from "@shared/bible";
 
 // El cuaderno (el mismo de la academia) se carga al abrir su parte: no pesa en la lectura de la Biblia.
@@ -55,20 +55,19 @@ export default function BibliotecaPage() {
   const vista = lugar ? "lector" : `${parte}${plan ?? ""}`;
   const alturas = useRef<Record<string, number>>({});
   const enPantalla = useRef(vista);
-  const porAtras = useRef(false);
   useEffect(() => {
     const mirar = () => { alturas.current[enPantalla.current] = window.scrollY; };
-    const atras = () => { porAtras.current = true; };
     window.addEventListener("scroll", mirar, { passive: true });
-    window.addEventListener("popstate", atras, true);
-    return () => { window.removeEventListener("scroll", mirar); window.removeEventListener("popstate", atras, true); };
+    return () => window.removeEventListener("scroll", mirar);
   }, []);
+  // ¿se volvió con el botón atrás? Lo dice lib/navegacion.ts, que se entera antes de que el enrutador dibuje la vista. (Un
+  // aviso de popstate propio llegaba tarde: el enrutador ya había dibujado la vista arriba, y al volver de un capítulo al club
+  // se perdía el lugar.)
   useLayoutEffect(() => {
     if (enPantalla.current !== vista) {
       enPantalla.current = vista;
-      window.scrollTo({ top: porAtras.current ? alturas.current[vista] ?? 0 : 0, behavior: "instant" as ScrollBehavior });
+      window.scrollTo({ top: llegoPorHistorial() ? alturas.current[vista] ?? 0 : 0, behavior: "instant" as ScrollBehavior });
     }
-    porAtras.current = false;
   }, [vista, busca]);
 
   const abrir = (a: Abrir) => navegar(enlaceCapitulo(a));

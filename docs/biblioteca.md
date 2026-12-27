@@ -4,7 +4,9 @@ La Biblia, los planes de lectura, el club, los recursos y el cuaderno (`/bibliot
 
 - **La página** (`client/src/pages/biblioteca.tsx`) solo lee la dirección y pone la parte que toca. Todo lo que se ve va en la
   dirección, para que el botón atrás vuelva un paso: `?libro=Juan&cap=3&v=16-18&plan=12` (lector), `?tab=planes&plan=12`,
-  `?tab=club`, `?tab=recursos`, `?tab=cuaderno&nota=12` y `?buscar=amor`. Los enlaces viejos siguen valiendo.
+  `?tab=club`, `?tab=recursos`, `?tab=cuaderno&nota=12` y `?buscar=amor`. Los enlaces viejos siguen valiendo. Cada vista
+  recuerda su altura: al volver con atrás (lo dice `llegoPorHistorial()` de `lib/navegacion.ts`) queda donde estaba, y lo nuevo
+  abre arriba.
 - **Desde el Inicio** («Hoy con los hermanos», docs/inicio-y-mas.md) se llega al club de dos maneras:
   - `?tab=club&escribir=1` abre la ventana para compartir una reflexión con el capítulo que leyó hoy (`leidoHoy`; si hoy no leyó,
     el sugerido). Primero se quita `escribir=1` de la dirección y después se abre la ventana: así el botón atrás la cierra, el

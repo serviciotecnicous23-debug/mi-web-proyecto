@@ -34,6 +34,13 @@ let restaurando = false;
 let soltar: number | undefined;
 /** Cómo se llegó a la página de ahora («Seguir donde ibas» solo sale si se llegó nueva). */
 let ultimo: Modo | null = null;
+/**
+ * ¿El último cambio de dirección fue con el botón atrás o adelante, también dentro de una misma ruta? Lo pone el aviso de
+ * `popstate` de aquí, que corre antes que los del enrutador (y antes del redibujo que ellos provocan); lo quitan pushState
+ * y replaceState. Lo leen las páginas que recuerdan su propia altura por vista dentro de una misma ruta, donde
+ * `useMemoriaDeScroll` no hace nada (la Biblioteca: del club al lector y de vuelta).
+ */
+let porHistorial = false;
 /** Las capas abiertas ahora (por la clave de su entrada). A la entrada de una capa que ya se cerró no se vuelve. */
 const capasVivas = new Set<string>();
 /** Solo `useCerrarConAtras` marca una entrada como capa (quien copie `history.state` no se lleva la marca). */
@@ -162,6 +169,7 @@ function iniciar(): void {
   escribir();
 
   history.pushState = function (this: History, state: any, unused: string, url?: string | URL | null) {
+    porHistorial = false;
     const destino = urlDe(url);
     if ((state != null && typeof state !== "object") || !destino) return push0.call(this, state, unused, url);
     const nueva = destino.pathname + destino.search;
@@ -186,6 +194,7 @@ function iniciar(): void {
   } as History["pushState"];
 
   history.replaceState = function (this: History, state: any, unused: string, url?: string | URL | null) {
+    porHistorial = false;
     const destino = urlDe(url);
     if ((state != null && typeof state !== "object") || !destino) return replace0.call(this, state, unused, url);
     if (destino.pathname !== location.pathname) {
@@ -216,6 +225,7 @@ function iniciar(): void {
       const k0 = claveDe(e.state) ?? claveDe(history.state);
       // aviso hecho a mano para el enrutador justo después de pushState (main.tsx, al tocar un aviso): ya está en su entrada
       if (k0 && pila[idx]?.k === k0) return;
+      porHistorial = true;
       const antes = pila[idx];
       if (antes) {
         antes.titulo = tituloCorto(document.title) || antes.titulo;
@@ -340,6 +350,9 @@ export function useMemoriaDeScroll(): void {
 
 /** ¿Se llegó a esta página volviendo a ella (y ya quedó donde estaba)? */
 export const llegoVolviendo = (): boolean => ultimo === "pop" || ultimo === "volver";
+
+/** ¿Se llegó a la dirección de ahora con el botón atrás o adelante, aunque la ruta no haya cambiado? (ver `porHistorial`) */
+export const llegoPorHistorial = (): boolean => porHistorial;
 
 /** La posición de la entrada de ahora en la pila. */
 function aqui(): number {

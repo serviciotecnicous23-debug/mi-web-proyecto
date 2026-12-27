@@ -132,6 +132,22 @@ test("el ancla baja una sola vez por entrada del historial: al volver con atrás
   ]);
 });
 
+test("la Biblioteca: al volver con atrás del lector al club (la misma ruta), queda donde estaba", () => {
+  // El enrutador dibuja la vista apenas llega el popstate. Un aviso de popstate propio de la página llegaba tarde (ya estaba
+  // dibujada arriba) y se perdía el lugar. Lo sabe lib/navegacion.ts, cuyo aviso corre antes que los del enrutador.
+  const nav = leer("lib/navegacion.ts");
+  enOrden(nav, "navegacion.ts", "history.pushState = function", [["porHistorial = false;", "pushState lo quita"]]);
+  enOrden(nav, "navegacion.ts", "history.replaceState = function", [["porHistorial = false;", "replaceState lo quita"]]);
+  enOrden(nav, "navegacion.ts", '"popstate",', [
+    ["if (k0 && pila[idx]?.k === k0) return;", "el aviso hecho a mano tras pushState no cuenta"],
+    ["porHistorial = true;", "atrás o adelante lo pone"],
+  ]);
+  assert.ok(nav.includes("export const llegoPorHistorial = (): boolean => porHistorial;"));
+  const biblioteca = leer("pages/biblioteca.tsx");
+  assert.ok(!biblioteca.includes('addEventListener("popstate"'), "sin aviso de popstate propio: llega tarde");
+  assert.ok(biblioteca.includes("top: llegoPorHistorial() ? alturas.current[vista] ?? 0 : 0"), "al volver, la altura de esa vista; al abrir algo nuevo, arriba");
+});
+
 test("el saludo del Inicio nunca dice un correo, y el nombre no pasa por el traductor", () => {
   const f = leer("components/home/MemberToday.tsx");
   assert.ok(f.includes('const nombre = cuenta.includes("@") ? "" : cuenta.split(/\\s+/)[0];'), "con el correo de usuario, solo «Buenos días»");
