@@ -1294,16 +1294,38 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
+  // (27-dic-2026) Quita la suscripción de este aparato solo de la cuenta de ahora: antes borraba la dirección sin mirar de
+  // quién era. `quitada` dice si era de esta cuenta; al salir, el navegador anota solo entonces que la cuenta tenía avisos
+  // aquí, para devolvérselos si vuelve a entrar (client/src/lib/avisos-telefono.ts).
   app.post("/api/push/unsubscribe", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
-      const { endpoint } = req.body;
-      if (!endpoint) return res.status(400).json({ message: "Endpoint requerido" });
-      await storage.deletePushSubscription(endpoint);
-      res.json({ message: "Suscripción eliminada" });
+      const { endpoint } = req.body ?? {};
+      if (typeof endpoint !== "string" || !endpoint) return res.status(400).json({ message: "Endpoint requerido" });
+      const quitadas = await storage.deletePushSubscription(req.user!.id, endpoint);
+      res.json({ message: "Suscripción eliminada", quitada: quitadas > 0 });
     } catch (err) {
       console.error("Push unsubscribe error:", err);
       res.status(500).json({ message: "Error al eliminar suscripción" });
+    }
+  });
+
+  // (27-dic-2026) ¿La suscripción de este aparato es de la cuenta de ahora? «Avisos» dice «activados» solo si es así: en un
+  // teléfono que usan varios, la del navegador puede ser de otra persona, o de nadie si se borró su cuenta. Es GET para que
+  // también pueda preguntarlo una cuenta en revisión (server/cuenta-en-revision.ts solo le cierra lo que escribe), y llega
+  // la huella de la dirección (SHA-256 en hexadecimal), no la dirección: así no queda en ningún registro de direcciones.
+  app.get("/api/push/es-mia", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const huella = typeof req.query.huella === "string" ? req.query.huella.toLowerCase() : "";
+    if (!/^[0-9a-f]{64}$/.test(huella)) return res.status(400).json({ message: "Falta la huella de la suscripción" });
+    try {
+      const huellaDe = async (endpoint: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint))).toString("hex");
+      const mias = await Promise.all((await storage.getPushSubscriptionsByUser(req.user!.id)).map((s) => huellaDe(s.endpoint)));
+      res.set("Cache-Control", "no-store");
+      res.json({ mia: mias.includes(huella) });
+    } catch (err) {
+      console.error("Push es-mia error:", err);
+      res.status(500).json({ message: "No se pudo revisar la suscripción" });
     }
   });
 

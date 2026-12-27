@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tansta
 import { RUTAS } from "@shared/rutas-livianas";
 import type { InsertUser } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
+import { devolverAvisosAlVolver, soltarAvisosAlSalir } from "@/lib/avisos-telefono";
 import { invitacionGuardada, llegadaGuardada, olvidarLlegada } from "@/lib/de-donde-viene";
 import { enLaRadio } from "@/lib/incrustado";
 
@@ -113,8 +114,17 @@ export function useAuth() {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const res = await fetch(RUTAS.auth.logout, { method: "POST", credentials: "include" });
-      if (!res.ok) throw new Error("Error al cerrar sesión");
+      // (27-dic-2026) Antes de cerrar la sesión, el servidor deja de mandar a este aparato los avisos de la cuenta que sale:
+      // en un teléfono que usan varios, seguían saliendo sus mensajes privados en la pantalla bloqueada. Espera como mucho
+      // 1,5 s y nunca frena la salida (lib/avisos-telefono.ts). Lo usan el perfil, «Más» y el menú de la foto.
+      const cuenta = queryClient.getQueryData<{ id?: number } | null>([RUTAS.auth.me])?.id;
+      await soltarAvisosAlSalir(cuenta).catch(() => undefined);
+      const res = await fetch(RUTAS.auth.logout, { method: "POST", credentials: "include" }).catch(() => null);
+      if (!res?.ok) {
+        // no se cerró: la cuenta sigue adentro y los avisos de este aparato vuelven a ella
+        void devolverAvisosAlVolver(cuenta);
+        throw new Error("Error al cerrar sesión");
+      }
     },
     onSuccess: () => {
       queryClient.setQueryData([RUTAS.auth.me], null);

@@ -81,13 +81,34 @@ test("«Mis datos» y el servidor usan la misma lista de campos y los mismos top
   assert.doesNotMatch(leer("components/perfil/mis-datos.tsx"), /(maxLength|tope)=\{\d+\}/, "los topes de «Mis datos» salen de TOPES");
 });
 
-test("los avisos al teléfono solo quedan activados si el servidor guardó la suscripción", () => {
+test("los avisos al teléfono solo quedan activados si el servidor guardó la suscripción y es de la cuenta de ahora", () => {
   const gancho = leer("hooks/use-push-notifications.ts");
-  const enviar = gancho.indexOf('fetch("/api/push/subscribe"');
-  assert.ok(enviar > 0);
-  const despues = gancho.slice(enviar);
-  assert.ok(/if \(!res\.ok\)/.test(despues), "se mira la respuesta del servidor");
-  assert.ok(despues.indexOf("if (!res.ok)") < despues.indexOf("setIsSubscribed(true)"), "antes de marcar «activado»");
+  const ayudas = leer("lib/avisos-telefono.ts");
+  // (27-dic-2026) la manda siempre al servidor y mira su respuesta antes de marcar «activado»
+  const guardar = ayudas.slice(ayudas.indexOf("export async function guardarEnElServidor"), ayudas.indexOf("export async function quitarDelServidor"));
+  assert.match(guardar, /fetch\("\/api\/push\/subscribe"[\s\S]*return r\.ok;/, "se mira la respuesta del servidor");
+  const suscribir = gancho.slice(gancho.indexOf("const subscribe = useCallback"), gancho.indexOf("const unsubscribe = useCallback"));
+  const enviar = suscribir.indexOf("await guardarEnElServidor(subscription)");
+  assert.ok(enviar > 0 && enviar < suscribir.indexOf("setIsSubscribed(true)"), "antes de marcar «activado»");
+  assert.doesNotMatch(suscribir.slice(0, enviar), /return true/, "aunque el navegador ya estuviera suscrito, se manda (podía ser de otra cuenta)");
+  // «activados» solo con la confirmación del servidor, en la ventana y en el gancho (Jerusalén en línea): no basta con que el
+  // navegador tenga una suscripción, que en un teléfono que usan varios puede ser de otra persona
+  const ventana = leer("components/perfil/avisos.tsx");
+  assert.match(ventana, /const mia = s \? await esDeEstaCuenta\(s\.endpoint\) : false;/);
+  assert.match(ventana, /else setSuscrito\(mia\);/);
+  assert.deepEqual([...ventana.matchAll(/setSuscrito\(([^)]*)\)/g)].map((m) => m[1]).sort(), ["false", "false", "mia", "null", "true"], "nadie más marca «activados»");
+  assert.match(ventana, /const ok = await push\.subscribe\(\);[\s\S]{0,60}if \(ok\) setSuscrito\(true\);/, "«activados» tras guardarla el servidor");
+  assert.match(gancho, /const mia = sub \? await esDeEstaCuenta\(sub\.endpoint\) : false;/);
+  assert.doesNotMatch(gancho, /setIsSubscribed\(!!sub\)/);
+  // al salir, el servidor quita la suscripción de la cuenta que sale, antes de cerrar la sesión
+  const auth = leer("hooks/use-auth.ts");
+  const salir = auth.slice(auth.indexOf("const logoutMutation"));
+  const soltar = salir.indexOf("await soltarAvisosAlSalir(cuenta)");
+  assert.ok(soltar > 0 && soltar < salir.indexOf("fetch(RUTAS.auth.logout"), "antes de /api/logout");
+  // y /api/push/unsubscribe borra solo las de la propia cuenta
+  const rutas = readFileSync(new URL("./routes.ts", import.meta.url), "utf8");
+  const quitar = rutas.slice(rutas.indexOf('app.post("/api/push/unsubscribe"'), rutas.indexOf('app.get("/api/push/es-mia"'));
+  assert.match(quitar, /storage\.deletePushSubscription\(req\.user!\.id, endpoint\)/);
   // el juego usa el mismo gancho: lo que devuelve no cambia
   assert.match(gancho, /return \{\s*isSupported,\s*isSubscribed,\s*permission,\s*loading,\s*subscribe,\s*unsubscribe,\s*\};/);
 });

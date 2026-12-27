@@ -112,11 +112,17 @@
 .pf-opcion:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
 .pf-opcion:disabled{opacity:.6}
 
-/* los interruptores de los correos: «Guardado» al lado, con su ícono */
-.pf-guardado{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-bien-t)}
-.pf-guardado>svg{width:15px;height:15px}
-/* vacía sigue en su lugar (es la región viva que anuncia «Guardado»), pero sin sumar otro hueco entre la frase y el interruptor */
-.pf-guardado:empty{margin-inline-start:-12px}
+/* los interruptores de los correos (27-dic): la marca de «Guardado» va debajo del interruptor, fuera del flujo, así que
+   aparecer o irse no le quita ancho a la frase ni alto a la fila. Antes iba entre la frase y el interruptor: durante 2,5 s
+   le quitaba unos 90 px, la frase bajaba de renglón, la fila crecía y todo lo de abajo saltaba (un toque podía caer en otra
+   fila). La palabra «Guardado» es para el lector de pantalla. Debajo del interruptor siempre caben 17 px: la fila más baja
+   (título y un renglón de explicación) mide 59 px y el interruptor, 24 px, va en el medio. */
+.pf-correo{position:relative}
+.pf-guardado{position:absolute;top:calc(50% + 15px);right:12px;display:flex;width:44px;justify-content:center;color:var(--ac-bien-t);pointer-events:none}
+.pf-guardado>svg{width:14px;height:14px}
+/* el interruptor mide 24 px de alto: se toca en 48 px sin mover nada (y la frase, que es su etiqueta, también lo cambia) */
+.pf-correo>[role='switch']{position:relative}
+.pf-correo>[role='switch']::after{content:'';position:absolute;inset:-14px -10px}
 
 /* los enlaces de la privacidad, dentro de su tarjeta */
 .pf-enlaces{display:grid;gap:7px}
