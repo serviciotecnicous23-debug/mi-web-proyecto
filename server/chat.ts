@@ -19,6 +19,7 @@ import { archivoExternoPorUrl, borrarArchivosExternos, isOwnFileUrl, usoExterno 
 import { isEmailConfigured, sendDirectMessageEmail } from "./email";
 import { isPushConfigured, sendPushToMany, type PushPayload } from "./push";
 import { DM_REACTIONS, insertDirectMessageSchema } from "@shared/schema";
+import { nombrePublico } from "@shared/alias";
 
 const EDIT_WINDOW_MS = 15 * 60 * 1000; // editar: 15 minutos
 const DELETE_FOR_ALL_WINDOW_MS = 48 * 60 * 60 * 1000; // eliminar para todos: 48 horas
@@ -504,9 +505,10 @@ export function registerChatRoutes(app: Express) {
       emit(receiver.id, "message", msg);
       emit(me, "message", msg); // las otras pestañas de quien lo mandó
 
-      // Avisos solo si la persona no está conectada en Mensajes.
+      // Avisos solo si la persona no está conectada en Mensajes. El nombre de quien escribe, como lo ven los demás: si no
+      // puso nombre y su usuario es un correo (cuentas viejas), su alias y no el correo.
       if (!online) {
-        const senderName = req.user!.displayName || req.user!.username;
+        const senderName = nombrePublico(req.user!);
         const preview = previewText(kind, content, att?.name).slice(0, 100);
         if (isPushConfigured) {
           storage

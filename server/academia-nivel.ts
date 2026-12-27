@@ -18,6 +18,7 @@ import { estadoBase, filaDe, rutasDeEvaluacion, type Evaluacion, type FilaPrueba
 import { codigoDocumento, emitirNivel } from "./academia-documentos";
 import { ACTIVIDADES_NIVEL, requisitosDeActividades } from "@shared/academia-actividades";
 import { resumenDe } from "./academia-actividades-datos";
+import { nombrePublico } from "@shared/alias";
 
 export function nivelDe(n: unknown): NivelDef | undefined {
   const k = Number(n);
@@ -180,7 +181,10 @@ async function alTerminarElNivel1(userId: number): Promise<void> {
   const mentor = Number(rows[0]?.mentor_user_id);
   if (!Number.isInteger(mentor) || mentor <= 0) return;
   const r = rows[0];
-  const nombre = r.nombres ? `${r.nombres} ${r.apellidos ?? ""}`.trim() : String(r.display_name || r.username || "Una persona que acompañas");
+  // sin inscripción, el nombre de su cuenta como lo ven los demás: el mentor no ve su correo
+  const nombre = r.nombres
+    ? `${r.nombres} ${r.apellidos ?? ""}`.trim()
+    : nombrePublico({ id: userId, displayName: r.display_name, username: r.username }, "Una persona que acompañas");
   await avisarA([mentor], `${nombre} terminó el Nivel 1`, `${nombre}, a quien acompañas en la academia, completó el Nivel 1.`, "/academia/acompanados");
   const n5 = NIVELES.find((x) => x.n === 5);
   if (!n5 || !ACTIVIDADES_NIVEL[5]?.acompanar) return;

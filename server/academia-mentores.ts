@@ -9,6 +9,7 @@
 import type { Express, Request } from "express";
 import { pool } from "./db";
 import { ROLES } from "@shared/roles";
+import { nombrePublico } from "@shared/alias";
 import { llano, patronLlano } from "./parecido";
 import { DIAS_DETENIDO_MENTOR, type Acompanado, type MisAcompanados } from "@shared/academia-escuela";
 import { HORAS_ENTRE_ANIMOS, PALABRAS_DE_ANIMO, diasDesde, rellenar } from "@shared/academia-mensajes";
@@ -20,6 +21,7 @@ import { acompanamientoDe } from "./academia-actividades-datos";
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
 
 const etiquetaRol = (role: string) => (ROLES as Record<string, string>)[role] ?? (role === "admin" ? "Administración" : role === "obrero" ? "Obrero" : "Usuario");
+/** Para la búsqueda de la Administración, que ve también el usuario (y el correo). Lo que leen otros va con nombrePublico. */
 const nombreCuenta = (r: any) => String(r.display_name || r.username || "Alguien");
 
 async function registrar(req: Request, accion: string, alumnoId: number, texto: string): Promise<void> {
@@ -133,9 +135,10 @@ export function registerAcademiaMentoresRoutes(app: Express) {
       if (ac.pedido && ac.terminaron + ac.enCurso >= (ACTIVIDADES_NIVEL[5]?.acompanar ?? 0)) {
         await pool.query(`UPDATE academia_alumnos SET acompanar_pedido_at = NULL WHERE user_id = $1`, [mentorId]);
       }
-      const nombre = nombreCuenta(m);
+      // el alumno y el mentor leen el nombre del otro en su aviso: el que ven los demás, nunca el correo de una cuenta vieja
+      const nombre = nombrePublico({ id: m.id, displayName: m.display_name, username: m.username }, "Alguien");
       await registrar(req, "academia.mentor", alumnoId, `Eligió a ${nombre} como mentor de ${fila.nombre}.`);
-      const por = nombreCuenta({ display_name: (req.user as any)?.displayName, username: (req.user as any)?.username });
+      const por = nombrePublico(req.user!, "Alguien");
       if (mentorId !== p.userId) {
         void avisarA([mentorId], `Acompañarás a ${fila.nombre} en la academia`, `${por} te eligió como mentor de ${fila.nombre}. En «Mis acompañados» ves su avance (sin notas) y si se detiene.`, "/academia/acompanados").catch(() => undefined);
       }

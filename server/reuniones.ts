@@ -10,6 +10,7 @@ import { ventajasDeBarrio } from "./barrio-obras";
 import { ESTUDIOS, opcionesEnOrden } from "@shared/estudios";
 import { REUNION_MINUTOS, REUNION_PREMIO, type ReunionesEstado, type ReunionLeccion, type ReunionRespuesta, type ReunionVista } from "@shared/reuniones";
 import { diaClave, evento, filaMerito, forgetJer, personajeDe, temporadaDe, type PersonajeFila } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { avanzarMision } from "./misiones";
 import { sumarGozo } from "./gozo";
 import { GOZO_REUNION_MAESTRO } from "@shared/examenes-rango";
@@ -43,9 +44,6 @@ function seccionDe(estudio: string, seccion: string) {
   return e && s ? { e, s } : null;
 }
 
-const nombreDe = (r: { name?: string | null; display_name?: string | null; username?: string | null }) =>
-  (r.name && r.name !== "__propio__" ? r.name : null) || r.display_name || r.username || "Un vecino";
-
 async function sumarMerito(personajeId: number, n: number) {
   const t = temporadaDe();
   await filaMerito(personajeId, t.n, diaClave());
@@ -61,7 +59,7 @@ async function reuniones(yo: number, where: string, params: unknown[], orden = "
             EXISTS (SELECT 1 FROM game_meeting_attendance a WHERE a.meeting_id = m.id AND a.character_id = $1) AS ya,
             EXISTS (SELECT 1 FROM game_rango_examenes rx JOIN game_characters c7 ON c7.id = rx.character_id
                      WHERE c7.user_id = c.user_id AND c7.game = c.game AND rx.examen ~ '-(3|4|5)$') AS maestro,
-            c.name, u.display_name, u.username
+            c.name, c.user_id, u.display_name, u.username
        FROM game_house_meetings m
        JOIN game_characters c ON c.id = m.host_character_id
        JOIN users u ON u.id = c.user_id
@@ -75,7 +73,7 @@ async function reuniones(yo: number, where: string, params: unknown[], orden = "
     return {
       id: Number(r.id),
       anfitrionId: Number(r.host_character_id),
-      anfitrion: nombreDe(r),
+      anfitrion: nombreDeVecino(r),
       barrio: Number(r.barrio),
       parcela: Number(r.plot),
       estudio: String(r.study_id),

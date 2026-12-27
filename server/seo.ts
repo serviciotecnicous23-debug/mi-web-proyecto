@@ -226,7 +226,13 @@ export function esRutaInexistente(rawPath: string): boolean {
  * los demás enseñan qué es, de quién y lo que dice, en vez de la descripción general de la comunidad. La busca
  * server/comunidad.ts (publicacionCompartida) y la pone server/static.ts.
  */
-export type PublicacionCompartida = { id: number; tipo: string; nombre: string; texto: string };
+export type PublicacionCompartida = {
+  id: number;
+  tipo: string;
+  /** El nombre del autor como lo ven los demás (nombrePublico, shared/alias.ts): nunca su usuario tal cual, que puede ser su correo. */
+  nombre: string;
+  texto: string;
+};
 
 const TIPO_EN_EL_TITULO: Record<string, string> = { mensaje: "Mensaje", testimonio: "Testimonio", estudio: "Estudio", pregunta: "Pregunta" };
 const LARGO_DESCRIPCION = 200;

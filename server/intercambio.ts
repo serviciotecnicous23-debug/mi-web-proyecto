@@ -8,6 +8,7 @@ import type { Express, Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "./db";
 import { personajeDe, type PersonajeFila } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { enFilaCasa } from "./ciudad";
 import { alTesoro } from "./economia";
 import { anotarGasto, sumarGozo } from "./gozo";
@@ -98,12 +99,13 @@ async function cerrarVencidos() {
   for (const r of rows) await devolver(Number(r.vendedor), String(r.cosa), Number(r.cantidad)).catch((e) => console.error("[intercambio] devolver:", e));
 }
 
-const NOMBRE_SQL = `COALESCE(c.name, NULLIF(u.display_name, ''), u.username)`;
+/** Lo que hace falta para el nombre de quien vende: su personaje y su cuenta (lo arma `nombreDeVecino`). */
+const DEL_VECINO = `c.name, c.user_id, u.display_name, u.username`;
 
 function vista(r: Record<string, unknown>, yo: number): CosaPuesto {
   return {
     id: Number(r.id),
-    vendedor: String(r.nombre || "Un vecino"),
+    vendedor: nombreDeVecino(r),
     vendedorId: Number(r.vendedor),
     cosa: String(r.cosa),
     cantidad: Number(r.cantidad),
@@ -117,7 +119,7 @@ function vista(r: Record<string, unknown>, yo: number): CosaPuesto {
 async function estadoCosas(ch: PersonajeFila): Promise<CosasEstado> {
   const [{ rows: abiertos }, { rows: mios }, { rows: nuevas }, { rows: c }, { rows: h }, puesta] = await Promise.all([
     pool.query(
-      `SELECT p.*, ${NOMBRE_SQL} AS nombre, EXTRACT(EPOCH FROM (p.expires_at - now()))::int AS quedan
+      `SELECT p.*, ${DEL_VECINO}, EXTRACT(EPOCH FROM (p.expires_at - now()))::int AS quedan
          FROM game_puestos_cosas p JOIN game_characters c ON c.id = p.vendedor JOIN users u ON u.id = c.user_id
         WHERE p.closed_at IS NULL AND p.expires_at > now() AND p.vendedor <> $1 AND u.is_active = true
           AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = c.user_id) OR (b.blocker_id = c.user_id AND b.blocked_id = $2))
@@ -125,7 +127,7 @@ async function estadoCosas(ch: PersonajeFila): Promise<CosasEstado> {
       [ch.casa, ch.user_id],
     ),
     pool.query(
-      `SELECT p.*, ${NOMBRE_SQL} AS nombre, EXTRACT(EPOCH FROM (p.expires_at - now()))::int AS quedan
+      `SELECT p.*, ${DEL_VECINO}, EXTRACT(EPOCH FROM (p.expires_at - now()))::int AS quedan
          FROM game_puestos_cosas p JOIN game_characters c ON c.id = p.vendedor JOIN users u ON u.id = c.user_id
         WHERE p.closed_at IS NULL AND p.vendedor = $1 ORDER BY p.created_at`,
       [ch.casa],

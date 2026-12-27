@@ -14,6 +14,7 @@ import {
   type TesoroEstado, type VentaNueva,
 } from "@shared/economia";
 import { diaClave, personajeDe, type PersonajeFila } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { enFilaCasa, leerBienes, recoger } from "./ciudad";
 import { anotarGasto, sumarGozo } from "./gozo";
 import { semanaClave } from "./misiones";
@@ -138,10 +139,13 @@ async function devolver(characterId: number, b: BienMercado, n: number) {
   });
 }
 
+/** Lo que hace falta para el nombre de quien vende o de una casa: su personaje y su cuenta (lo arma `nombreDeVecino`). */
+const DEL_VECINO = `c.name, c.user_id, u.display_name, u.username`;
+
 function vista(r: Record<string, unknown>, yo: number): PuestoVista {
   return {
     id: Number(r.id),
-    vendedor: String(r.vendedor || "Un vecino"),
+    vendedor: nombreDeVecino(r),
     vendedorId: Number(r.seller_character_id),
     bien: r.good as BienMercado,
     cantidad: Number(r.quantity),
@@ -152,17 +156,16 @@ function vista(r: Record<string, unknown>, yo: number): PuestoVista {
 }
 
 async function estadoPuestos(ch: PersonajeFila): Promise<PuestosEstado> {
-  const nombreSql = `COALESCE(c.name, NULLIF(u.display_name, ''), u.username)`;
   const [{ rows: abiertos }, { rows: mios }, { rows: nuevas }, { rows: c }, { rows: h }, tesoro, mercader] = await Promise.all([
     pool.query(
-      `SELECT l.*, ${nombreSql} AS vendedor, EXTRACT(EPOCH FROM (l.expires_at - now()))::int AS quedan FROM game_market_listings l
+      `SELECT l.*, ${DEL_VECINO}, EXTRACT(EPOCH FROM (l.expires_at - now()))::int AS quedan FROM game_market_listings l
          JOIN game_characters c ON c.id = l.seller_character_id JOIN users u ON u.id = c.user_id
         WHERE l.closed_at IS NULL AND l.expires_at > now() AND l.seller_character_id <> $1 AND u.is_active = true
         ORDER BY l.good, l.price, l.created_at LIMIT 60`,
       [ch.casa],
     ),
     pool.query(
-      `SELECT l.*, ${nombreSql} AS vendedor, EXTRACT(EPOCH FROM (l.expires_at - now()))::int AS quedan FROM game_market_listings l
+      `SELECT l.*, ${DEL_VECINO}, EXTRACT(EPOCH FROM (l.expires_at - now()))::int AS quedan FROM game_market_listings l
          JOIN game_characters c ON c.id = l.seller_character_id JOIN users u ON u.id = c.user_id
         WHERE l.closed_at IS NULL AND l.seller_character_id = $1 ORDER BY l.created_at`,
       [ch.casa],
@@ -213,15 +216,15 @@ function diasDeLaSemana(semana: string): string[] {
 
 async function casasBendecidas(semana: string, limite: number): Promise<{ personajeId: number; nombre: string; bendiciones: number }[]> {
   const { rows } = await pool.query(
-    `SELECT b.house_character_id AS id, count(*)::int AS n, COALESCE(c.name, NULLIF(u.display_name, ''), u.username) AS nombre
+    `SELECT b.house_character_id AS id, count(*)::int AS n, ${DEL_VECINO}
        FROM game_house_blessings b
        JOIN game_characters c ON c.id = b.house_character_id JOIN users u ON u.id = c.user_id
       WHERE b.day_key = ANY($1::text[]) AND u.is_active = true
-      GROUP BY b.house_character_id, c.name, u.display_name, u.username
+      GROUP BY b.house_character_id, c.name, c.user_id, u.display_name, u.username
       ORDER BY n DESC, min(b.day_key) ASC LIMIT $2`,
     [diasDeLaSemana(semana), limite],
   );
-  return rows.map((r) => ({ personajeId: Number(r.id), nombre: String(r.nombre), bendiciones: Number(r.n) }));
+  return rows.map((r) => ({ personajeId: Number(r.id), nombre: nombreDeVecino(r), bendiciones: Number(r.n) }));
 }
 
 /** Una vez por semana: los premios de la semana pasada a las tres casas más bendecidas (si el tesoro alcanza). */
