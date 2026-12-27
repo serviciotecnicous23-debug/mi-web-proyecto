@@ -20,6 +20,7 @@
 .jm-mesa[data-tres] .m3-arriba{padding-top:calc(max(10px,env(safe-area-inset-top)) + 54px)}
 .jm-mesa[data-tres] .m3-abajo{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .jm-mesa[data-tres] .jm-ver{position:absolute;z-index:5;inset:calc(max(10px,env(safe-area-inset-top)) + 118px) 0 auto;width:max-content}
+.jm-mesa[data-tres]:has(.m3-repite) .jm-ver{display:none}
 .jm-mesa[data-tres] .jm-aviso{position:absolute;z-index:6;inset:auto 14px max(150px,22dvh);width:auto}
 /* las placas de quienes juegan */
 .m3-placa{display:flex;align-items:center;gap:10px;width:100%;max-width:420px;min-height:52px;margin-inline:auto;padding:5px 14px 5px 5px;border-radius:999px;background:var(--vidrio);transition:box-shadow .3s}
@@ -65,9 +66,16 @@
 .m3[data-juego=domino]{background-image:url(/arte-juegos/v1/mesa3d/f-domino-ancho.webp)}
 .m3[data-juego=ludo],.m3[data-juego=parchis]{background-image:url(/arte-juegos/v1/mesa3d/f-ludo-ancho.webp)}
 }
-@media(min-width:1100px){.m3-lado{position:absolute;inset-inline:22px auto;width:270px}
+@media(min-width:1100px),(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{position:absolute;inset-inline:22px auto;width:270px}
 .m3-arriba .m3-lado{top:84px}.m3-abajo .m3-lado{bottom:20px}
 .jm-mesa[data-tres]>header{padding-inline:20px}}
+/* el teléfono acostado: todo a la izquierda, y la mesa con toda la altura */
+@media(min-aspect-ratio:1/1) and (max-height:600px){.m3-lado{inset-inline:max(12px,env(safe-area-inset-left)) auto;width:clamp(150px,23vw,220px)}
+.m3-arriba .m3-lado{top:62px}.m3-abajo .m3-lado{bottom:10px}
+.m3-gente{flex-direction:column;align-items:flex-start;gap:5px}.m3-gente>div{min-width:140px;padding-block:3px}
+.m3-puntos{gap:12px;margin-inline:0;padding-inline:14px}.m3-puntos em{display:none}
+.m3-repite{max-width:340px;margin-left:auto;padding:10px 14px}
+.jm-mesa[data-tres] .jm-ver{inset:auto 0 70px auto;margin-right:12px}}
 @media(prefers-reduced-motion:reduce){.m3>canvas,.m3-placa{transition:none}}
 /* la vitrina */
 .m3-vitrina{--tinta:#f7efe2;--suave:#cdbfae;--vidrio:#2b2521;--oro:#e2bd85;position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 22%,#3a3430,#151210 62%);color:var(--tinta);user-select:none}

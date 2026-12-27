@@ -1,0 +1,37 @@
+# Las mesas de juego en 3D
+
+Los juegos de mesa se están pasando, uno por uno, a mesas en 3D de piedra, madera y metal, como los diseños que mandó Luis el
+26-dic-2026. Ya están el **ajedrez** y el **dominó**. Las reglas no cambian: siguen en `shared/mesa/` y las usan igual la web, la
+ciudad y el servidor. Aquí solo cambia lo que se ve.
+
+## Cómo está hecho (`client/src/games/mesa3d/`)
+- `escena.ts`: el escenario común. Cámara, sol con sombra de hojas, reflejos, animaciones, encuadre y toques. `AIRES` son las luces
+  de cada lugar (tarde, jardín, mañana, noche). Dibuja solo cuando algo cambia (`pide()`), para no gastar batería.
+- `materiales.ts` y `geometria.ts`: la piedra, la madera, el metal y el vidrio, y las formas torneadas, los marcos y las losas.
+- `Lienzo.tsx`: pone una mesa en la página, mide el lugar libre entre los botones (`data-orilla`) y pasa los toques.
+- `ajedrez-piezas.ts`, `ajedrez-mesa.ts`, `Ajedrez3D.tsx`: los seis juegos de piezas, la mesa y sus botones.
+- `domino-mesa.ts`, `Domino3D.tsx`: las fichas, los atriles, el pozo y el marcador.
+- `entrada.tsx`: abre la mesa en 3D cuando hace falta (no pesa en el resto de la web). Si el aparato no puede con el 3D, abre la
+  pantalla plana de antes, que por eso sigue en `games/templo/mesa/`.
+
+## Reglas al agregar una mesa
+- Tu lado siempre cerca y tus piezas siempre enteras a la vista; nada tapa una casilla que se puede tocar.
+- Tocar y también arrastrar. Lo que se puede hacer se ve en verde; lo último que pasó, marcado.
+- Vista 3D y vista desde arriba. Todo se puede hacer también con el teclado: hay botones ocultos con nombre para cada casilla o ficha.
+- Con «reducir movimiento», las animaciones duran cero.
+- Probar a 375×812, 812×375 y 1280×800.
+- En desarrollo, `window.__m3` es la mesa que se ve; con la pestaña oculta, `__m3.avanza(50)` la mueve a mano.
+
+## Las piezas de colección
+`shared/mesa/colecciones.ts` dice qué colecciones hay, en qué orden se ganan sus piezas y desde qué nivel. Solo cambian cómo se ve
+tu mesa: no dan gozo ni ventaja.
+- **Contra la computadora**, el teléfono manda la partida entera (semilla y jugadas) y el servidor la repite con las mismas reglas
+  (`server/mesa-vitrina.ts`, `shared/mesa/repetir.ts`). Si no ganó de verdad, no da nada. La misma partida no cuenta dos veces.
+- **En línea**, la da el servidor al cerrar la mesa.
+- Tope: `PIEZAS_POR_DIA`. Sin cuenta, lo ganado queda en ese aparato y se comprueba al entrar.
+
+## De dónde sale cada cosa
+Las piedras, las maderas y los fondos se pintaron con FLUX.2 Klein 4B y las piezas talladas salieron de esas pinturas con TripoSG,
+todo en la computadora de Luis (`docs/arte-de-los-juegos.md`). Se empacan con `arte-mesa3d.py`, `empaca-ajedrez.py` y
+`empaca-ajedrez.mjs`, en `herramientas-remodelacion/`. Están en `client/public/arte-juegos/v1/mesa3d/` y, como todo el arte, no se
+pisan: una versión nueva lleva otro nombre.

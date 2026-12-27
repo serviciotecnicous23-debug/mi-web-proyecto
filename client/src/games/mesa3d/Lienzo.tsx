@@ -33,11 +33,13 @@ export function Lienzo<T extends Mesa3D>({ juego, aire, crea, alCrear, lista, ar
       if (g.width < 10 || g.height < 10) return;
       // en pantallas anchas las placas van a los lados y no quitan alto
       const de = (s: string, lado: "top" | "bottom") => {
-        const x = r.querySelector<HTMLElement>(s)?.getBoundingClientRect();
-        return !x || !x.height ? 12 : lado === "top" ? x.bottom - g.top + 8 : g.bottom - x.top + 8;
+        const el = r.querySelector<HTMLElement>(s);
+        const x = el?.getBoundingClientRect();
+        if (!x?.height || getComputedStyle(el!).position === "absolute") return 16;
+        return lado === "top" ? x.bottom - g.top + 8 : g.bottom - x.top + 8;
       };
       e.mide(g.width, g.height);
-      m.encuadra({ arriba: de("[data-orilla=arriba]", "top"), abajo: de("[data-orilla=abajo]", "bottom"), lados: g.width < 700 ? 5 : 24 }, primera ? 0 : 350);
+      m.encuadra({ arriba: de("[data-orilla=arriba]", "top"), abajo: de("[data-orilla=abajo]", "bottom"), lados: g.width < 700 ? 5 : g.height < 600 ? g.width * 0.15 : 24 }, primera ? 0 : 350);
       primera = false;
     };
     const ro = new ResizeObserver(mide);

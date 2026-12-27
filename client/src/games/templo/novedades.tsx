@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-mesas-3d",
+    fecha: "26 de diciembre de 2026",
+    titulo: "El ajedrez y el dominó, en 3D",
+    puntos: [
+      "♟️ Ajedrez nuevo: tablero de piedra y piezas talladas sobre una mesa, con la luz de la tarde. Se mira en 3D o desde arriba, y se gira con el dedo.",
+      "🏆 Cada partida que ganas te da una pieza de colección: piedra labrada, bronce, cristal, oro de Ofir y el reino de Israel. Las que ya son tuyas se ven en tu tablero.",
+      "🎬 Al terminar puedes ver la repetición: la cámara sigue cada jugada de cerca.",
+      "🎲 Dominó nuevo: tus fichas grandes en su atril, las de los demás en los suyos, y una luz verde que te muestra dónde cabe la que elegiste. También se arrastran.",
+      "📱 Los dos llenan la pantalla del teléfono, parado o acostado.",
+    ],
+  },
+  {
     id: "2026-12-26-ventanas",
     fecha: "26 de diciembre de 2026",
     titulo: "Todo el juego, pintado por dentro",
@@ -391,7 +403,7 @@ export const NOVEDADES: Novedad[] = [
     fecha: "13 de noviembre de 2026",
     titulo: "El dominó llegó al patio",
     puntos: [
-      "🁫 Dominó doble seis, como se juega en Latinoamérica: de 2 a 4 jugadores, y con 4 por parejas (el de enfrente es tu compañero). Se juega a 100 puntos.",
+      "🎲 Dominó doble seis, como se juega en Latinoamérica: de 2 a 4 jugadores, y con 4 por parejas (el de enfrente es tu compañero). Se juega a 100 puntos.",
       "🟩 Una mesa de paño verde con la fila de fichas que serpentea; los dobles van de pie y la ficha recién puesta brilla. Tus fichas que casan se levantan, y si una casa en las dos puntas, eliges dónde ponerla.",
       "🔁 Con menos de 4 jugadores se roba del pozo. Al terminar cada mano (por dominó o por tranque) se destapan todas las fichas y se anotan los puntos.",
       "🤖 Juega solo con tres compañeros de la computadora: el difícil cuenta las fichas, recuerda quién pasó y trata de tranquear al rival.",
