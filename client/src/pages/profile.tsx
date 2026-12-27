@@ -86,15 +86,18 @@ export default function Profile() {
             <EliminarCuenta rol={cuenta.role} />
 
             {abierta?.cual === "datos" && <VentanaMisDatos user={cuenta} enfocar={abierta.enfocar} alCerrar={cerrar} />}
-            {/* «Agregar mi correo»: primero se cierra «Avisos» (y sale su entrada del historial), que devuelve el foco a su
-                botón; después se abre «Mis datos», que al cerrarse vuelve ahí */}
+            {/* «Agregar mi correo»: primero se cierra «Avisos» (y sale su entrada del historial); como su salida dura más que
+                esa espera, el foco pasa a su botón antes de abrir «Mis datos», que al cerrarse vuelve ahí */}
             {abierta?.cual === "avisos" && (
               <VentanaAvisos
                 user={cuenta}
                 alCerrar={cerrar}
                 alAgregarCorreo={() => {
                   cerrar();
-                  trasCerrarCapa(() => setAbierta({ cual: "datos", enfocar: "email" }));
+                  trasCerrarCapa(() => {
+                    document.querySelector<HTMLElement>('[data-testid="perfil-avisos"]')?.focus({ preventScroll: true });
+                    setAbierta({ cual: "datos", enfocar: "email" });
+                  });
                 }}
               />
             )}
