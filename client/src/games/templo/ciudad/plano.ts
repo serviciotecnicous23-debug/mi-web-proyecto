@@ -52,6 +52,9 @@ export const PALACIO_PUERTA: V2 = [17, 21.2];
 /** La escuela de los profetas (2 Reyes 6:1-2) y el monte para orar. */
 export const ESCUELA: Rect = [8, -33, 26, -23];
 export const ESCUELA_PUERTA: V2 = [17, -22.2];
+/** Frente a la escuela: los bancos de los estudiantes y el estante de los rollos (dónde va cada uno a lo largo de la pared). */
+export const BANCOS_ESCUELA = [11, 24.2];
+export const ESTANTE_ESCUELA = 20.9;
 export const MONTE_ORACION: Rect = [-6, -36, 3.5, -21];
 /** El lugar de oración: al pie del monte, del lado de la escuela (el monte no se camina). */
 export const ORACION_PUNTO: V2 = [5.4, -28.5];
@@ -185,6 +188,8 @@ export function obstaculosFijos(): { rects: Rect[]; circles: Circle[] } {
   const rects: Rect[] = [
     PALACIO,
     ESCUELA,
+    ...BANCOS_ESCUELA.map((x) => [x - 1.6, ESCUELA[3], x + 1.6, ESCUELA[3] + 1.12] as Rect),
+    [ESTANTE_ESCUELA - 1.15, ESCUELA[3], ESTANTE_ESCUELA + 1.15, ESCUELA[3] + 0.6],
     CAMARA,
     SABIDURIA,
     SABIDURIA_GRADA,

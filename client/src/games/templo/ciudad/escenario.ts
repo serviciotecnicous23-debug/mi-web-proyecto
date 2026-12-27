@@ -18,7 +18,7 @@ import { MATERIALES, numeroDeCapa, suerteDe } from "../three/pinturas";
 import { blockWall, buildCielo, buildTemploParaCiudad, jar, oliveTree, palmTree, pisoConTono, tiles, type Course } from "../three/structures";
 import type { SkyUniforms } from "../three/structures";
 import {
-  AREA_RECT, ARBOLES, CALLES_DE_AREA, CAMARA, CASA_MEDIDA, ESCALINATA, ESCUELA, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO, PALACIO,
+  AREA_RECT, ARBOLES, CALLES_DE_AREA, CAMARA, CASA_MEDIDA, ESCALINATA, BANCOS_ESCUELA, ESCUELA, ESTANTE_ESCUELA, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO, PALACIO,
   PALACIO_PORTICO, PARCELAS, PLAZA, POZO, PUERTA, PUESTOS, PULPITO, SABIDURIA, SABIDURIA_COLUMNAS, SUELO, rellenoDeCasas, type Parcela,
 } from "./plano";
 import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeMuro, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
@@ -368,7 +368,7 @@ function muro(b: GeoBuilder, l: Lienzo, az: Azar, axis: "x" | "z", from: number,
 }
 
 function buildMurallas(root: THREE.Group, puerta: THREE.Group, fuegos: THREE.Vector3[]) {
-  const b = new GeoBuilder(), s = new GeoBuilder();
+  const b = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   // la puerta va en su grupo: si tapa al jugador (al pasar bajo el arco), se aclara como los edificios
   const pb = new GeoBuilder(), ps = new GeoBuilder();
   // las piedras labradas, con su propio azar (el de la ciudad se gasta como antes)
@@ -495,7 +495,7 @@ function fachada(m: GeoBuilder, luz: GeoBuilder, t: { x: number; y: number; z: n
 
 // ---------------------------------------------------------------- el palacio del rey (1 Reyes 7:1-12)
 function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   const [x0, z0, x1, z1] = PALACIO;
   const W = x1 - x0, D = z1 - z0, H = 6.4;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -683,12 +683,12 @@ function buildEscuela(root: THREE.Group, luz: GeoBuilder) {
   marco(m, { x: 17, y: Y, z: z1 - 0.04 }, 1.6, 0, 2.4, "#7d5a38", { jamba: 0.17, dintel: 0.2, sale: 0.09, capa: "viga" });
   fachada(m, luz, { x: 17, y: Y, z: z1 - 0.06, ry: 0 }, (b, v) => puertaAbierta(b, v, 0, 0, 0, 1.6, 2.4, "#9a6a42", { hondo: 1.2 }));
   // los bancos del frente
-  for (const x of [11, 23]) {
+  for (const x of BANCOS_ESCUELA) {
     for (const dx of [-1.3, 0, 1.3]) bloque(m, 0.24, 0.3, 0.42, K.piedraOsc, { x: x + dx, y: Y + 0.15, z: z1 + 0.9 }, 0.04);
     for (const dz of [-0.13, 0.13]) m.con("cedro").box(3.2, 0.07, 0.25, dz < 0 ? "#a5744a" : "#976a43", { x, y: Y + 0.335, z: z1 + 0.9 + dz }).con(null);
   }
   // el estante de los rollos: los costados, las tablas y los rollos con sus varillas
-  poner(m, { x: 20.6 + 1.3, y: Y, z: z1 + 0.34 }, (b) => {
+  poner(m, { x: ESTANTE_ESCUELA, y: Y, z: z1 + 0.34, sy: 0.9 }, (b) => {
     b.con("cedro").box(2.2, 1.7, 0.04, "#6b4a30", { y: 0.95, z: -0.2 });
     for (const sx of [-1, 1]) b.box(0.07, 1.86, 0.46, "#8f6340", { x: sx * 1.1, y: 0.93 });
     for (let r = 0; r < 4; r++) b.box(2.16, 0.05, 0.44, "#a5744a", { y: 0.14 + r * 0.52 });

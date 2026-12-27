@@ -157,6 +157,10 @@ function matiz(c: THREE.Color): Omit<Ancla, "capa"> {
 }
 let anclas: Ancla[] | null = null;
 const yaVistos = new Map<string, Capa>();
+/** Dice de qué material es un color exacto (el bronce se parece tanto al cedro que adivinando sale con vetas de madera). */
+export function materialDe(color: string, capa: Capa) {
+  yaVistos.set(color, capa);
+}
 /** El material de un color: el más parecido de la lista (el matiz pesa más que la claridad: una piedra en sombra es piedra). */
 export function capaDeColor(color: THREE.ColorRepresentation): Capa {
   const clave = typeof color === "string" ? color : null;

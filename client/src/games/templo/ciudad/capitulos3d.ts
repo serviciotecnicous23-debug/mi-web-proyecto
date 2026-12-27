@@ -277,7 +277,7 @@ function construirConducto(f: number, abierto: boolean, lleno: boolean, actual: 
 function construirCampamento(vacio: boolean): { grupo: THREE.Group; fogatas: THREE.Mesh | null } {
   const g = new THREE.Group();
   const b = new GeoBuilder();
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   const rnd = mulberry32(7717);
   const TIENDAS = ["#6e5c49", "#806c54", "#5e4f41", "#8b7859", "#54483b"];
   const fuegos = new GeoBuilder();

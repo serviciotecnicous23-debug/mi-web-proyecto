@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import { conFuegos } from "./luces";
-import { CAPAS, capaDeColor, envolver, envolverSuperficie, pinturasMateriales, suerteDe, type Capa } from "./pinturas";
+import { CAPAS, capaDeColor, envolver, envolverSuperficie, materialDe, pinturasMateriales, suerteDe, type Capa } from "./pinturas";
 import { Follaje, type Racimo } from "./follaje";
 
 export const C = {
@@ -17,10 +17,10 @@ export const C = {
   tierra: "#b79a6a",
   cedro: "#8a5a32",
   cedroOsc: "#5e3a1f",
-  oro: "#e2b33c",
-  oroOsc: "#b88a1e",
-  bronce: "#b8763b",
-  bronceOsc: "#7d4a22",
+  oro: "#dcb053",
+  oroOsc: "#ab8439",
+  bronce: "#a87545",
+  bronceOsc: "#70492b",
   lino: "#f5f1e6",
   linoSombra: "#ddd6c4",
   azul: "#27468f",
@@ -40,6 +40,8 @@ export const C = {
   negro: "#1d1a17",
   blanco: "#ffffff",
 } as const;
+
+for (const c of [C.oro, C.oroOsc, C.bronce, C.bronceOsc]) materialDe(c, "metal");
 
 const tmpColor = new THREE.Color();
 const tmpMatrix = new THREE.Matrix4();
@@ -201,7 +203,8 @@ export class GeoBuilder {
   /** Las hojas de lo sembrado: van aparte, con su propio material (three/follaje.ts). */
   readonly follaje = new Follaje();
 
-  constructor(private readonly o: { cantos?: number } = {}) {}
+  /** `cantos`: cuánto se matan los filos de las cajas. `capa`: de qué es todo, si no se dice otra cosa (el bronce y el oro: "metal"). */
+  constructor(private readonly o: { cantos?: number; capa?: Capa } = {}) {}
 
   /** El material de lo que se agregue de aquí en adelante (null: el que diga cada color). */
   con(capa: Capa | null) {
@@ -224,7 +227,7 @@ export class GeoBuilder {
     const total = g.attributes.position.count, n = g.index ? g.index.count : total;
     const esquinas: ArrayLike<number> = g.index ? g.index.array : { length: n };
     const de = g.index ? (i: number) => esquinas[i] : (i: number) => i;
-    const pint = envolver(g, n, de, esc, this.capa ?? capaDeColor(color), suerte);
+    const pint = envolver(g, n, de, esc, this.capa ?? this.o.capa ?? capaDeColor(color), suerte);
     const primero = new Int32Array(total).fill(-1), otra = new Int32Array(n), sale = new Uint32Array(n), idx = new Uint32Array(n);
     let k = 0;
     for (let i = 0; i < n; i++) {
@@ -304,7 +307,7 @@ export class GeoBuilder {
    */
   raw(geo: THREE.BufferGeometry, capa?: Capa, mat?: THREE.Matrix4, tinte = 1) {
     const g = geo.index && !geo.attributes.aMat ? geo.toNonIndexed() : geo;
-    const at = g.attributes, pint = at.aMat ? numeros(at.aMat) : envolverSuperficie(g, capa ?? this.capa ?? undefined);
+    const at = g.attributes, pint = at.aMat ? numeros(at.aMat) : envolverSuperficie(g, capa ?? this.capa ?? this.o.capa);
     let parte: Parte = { pos: numeros(at.position), nor: numeros(at.normal), col: numeros(at.color), mat: pint, idx: g.index?.array ?? [] };
     if (!g.index) parte = soldar(parte.pos, parte.nor, parte.col, parte.mat);
     if (mat) [parte.pos, parte.nor] = llevar(parte.pos, parte.nor, mat);
@@ -636,8 +639,11 @@ const DETALLE_AGUA = `
 #ifdef DETALLE_METAL
 {
   vec3 dRf = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
-  vec3 dCielo = mix(vec3(0.3, 0.2, 0.12), vec3(0.78, 0.9, 1.1), smoothstep(-0.3, 0.55, dRf.y)) + vec3(1.7, 1.3, 0.75) * pow(1.0 - abs(dRf.y - 0.06), 9.0);
-  outgoingLight += reflectedLight.indirectDiffuse * (dCielo - 0.5) * 1.5;
+  // el metal casi no tiene color propio: se ve lo que refleja, teñido. Abajo el piso tibio, arriba el cielo y, entre los dos, la
+  // franja clara del horizonte; un poco de vaivén, que ningún metal batido es un espejo
+  float dRy = dRf.y + (dRuido(vMundo * 2.3 + 3.1) - 0.5) * 0.16;
+  vec3 dCielo = mix(mix(vec3(0.66, 0.5, 0.36), vec3(0.34, 0.25, 0.18), smoothstep(-0.02, -0.7, dRy)), mix(vec3(1.25, 1.12, 0.96), vec3(0.6, 0.76, 1.05), smoothstep(0.05, 0.9, dRy)), smoothstep(-0.08, 0.1, dRy)) + vec3(1.5, 1.2, 0.8) * pow(1.0 - abs(dRy - 0.07), 14.0);
+  outgoingLight += reflectedLight.indirectDiffuse * (dCielo * 1.75 - 1.0) - reflectedLight.directDiffuse * 0.4;
 }
 #else
 outgoingLight += reflectedLight.directSpecular;

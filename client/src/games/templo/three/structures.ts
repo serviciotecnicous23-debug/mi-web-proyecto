@@ -507,7 +507,7 @@ function tonoAtrios(x: number, z: number): number {
 
 function buildCourts(root: THREE.Group, out: Partial<WorldVisual>) {
   const m = new GeoBuilder();
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   // pisos
   m.raw(tiles(COURT.minX, COURT.minZ, COURT.maxX, COURT.maxZ, 1.0, ["#c6b494", "#d0be9e", "#beab8b", "#c9b698"], 0.0, 0.03, 0.08, tonoAtrios));
   // la junta, con la tierra de años (más oscura que la de los muros)
@@ -929,7 +929,7 @@ function buildAltar(): StationVisual {
   const st = station();
   const [x, z] = POS.altar;
   const top = 1.5;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   s.box(3.5, 0.28, 3.5, C.bronceOsc, { x, y: 0.14, z });
   s.box(3.2, 0.62, 3.2, C.bronce, { x, y: 0.28 + 0.31, z });
   // el enrejado de bronce a media altura (Éxodo 27:4-5)
@@ -984,7 +984,7 @@ function ox(b: GeoBuilder, x: number, z: number, face: number, color: THREE.Colo
 function buildSea(out: Partial<WorldVisual>): StationVisual {
   const st = station();
   const [x, z] = POS.fuente;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   // doce bueyes: tres miran a cada punto cardinal, con las ancas hacia adentro (1 Reyes 7:25)
   for (let q = 0; q < 4; q++) {
     const base = (q * Math.PI) / 2;
@@ -1129,7 +1129,7 @@ function smallHouse(b: GeoBuilder, x: number, z: number, w: number, d: number, h
 function buildCamIncienso(): StationVisual {
   const st = station();
   const [x, z] = POS.camIncienso;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   smallHouse(m, x, z - 0.2, 3.0, 1.8, 2.5, 1);
   // toldo y mesa con el mortero y las especias aromáticas (Éxodo 30:34)
   m.box(3.0, 0.06, 1.0, C.carmesi, { x, y: 2.1, z: z + 1.05, rx: 0.25 });
@@ -1196,7 +1196,7 @@ function buildCamaras(out: Partial<WorldVisual>): StationVisual {
 function buildCoro(): StationVisual {
   const st = station();
   const [x, z] = POS.coro;
-  const m = new GeoBuilder(), s = new GeoBuilder();
+  const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   const w = 5.2, d = 2.8;
   blockWall(m, "x", x - w / 2, x + w / 2, z, d, [{ h: CHOIR_FLOOR, color: C.piedraClara, len: 1.2 }]);
   m.raw(tiles(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.7, [C.piedraClara, C.piedra], CHOIR_FLOOR + 0.002, 0.02, 0.05));
@@ -1267,7 +1267,7 @@ function buildCandelero(): StationVisual {
   const st = station();
   const [x, z] = POS.candelero;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   s.lathe([[0, 0], [0.34, 0], [0.32, 0.05], [0.18, 0.13], [0.09, 0.22], [0.06, 0.32], [0, 0.32]], C.oro, { x, y: F, z }, 16);
   s.cyl(0.045, 0.05, 1.3, C.oro, { x, y: F + 0.32 + 0.65, z }, 10);
   for (const y of [0.6, 0.95, 1.18, 1.37]) s.sphere(0.07, C.oro, { x, y: F + y, z }, 8, 6);
@@ -1300,7 +1300,7 @@ function buildMesa(): StationVisual {
   const st = station();
   const [x, z] = POS.mesa;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   const topY = F + 0.78;
   s.box(1.15, 0.05, 0.6, C.oro, { x, y: topY, z });
   s.box(1.19, 0.06, 0.04, C.oroOsc, { x, y: topY + 0.05, z: z - 0.3 }); // cornisa de oro alrededor (Éxodo 25:24-25)
@@ -1327,7 +1327,7 @@ function buildAltarIncienso(): StationVisual {
   const st = station();
   const [x, z] = POS.altarIncienso;
   const F = T.floor;
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   s.box(0.52, 0.92, 0.52, C.oro, { x, y: F + 0.46, z });
   s.box(0.6, 0.06, 0.6, C.oroOsc, { x, y: F + 0.95, z });
   s.box(0.58, 0.05, 0.58, C.oroOsc, { x, y: F + 0.06, z });
@@ -1406,7 +1406,7 @@ function buildAdornos(root: THREE.Group, out: Partial<WorldVisual>) {
   const groups: Record<string, THREE.Group> = {};
   const make = (id: string, fill: (m: GeoBuilder, s: GeoBuilder, telas: Telas) => void) => {
     const g = new THREE.Group();
-    const m = new GeoBuilder(), s = new GeoBuilder();
+    const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
     // las telas con viento (three/telas.ts), si el adorno tiene banderas
     const telas = new Telas();
     fill(m, s, telas);

@@ -219,7 +219,7 @@ function construirInstrumentos(n: number): THREE.Group {
   const g = new THREE.Group();
   if (n <= 0) return g;
   const b = new GeoBuilder();
-  const s = new GeoBuilder();
+  const s = new GeoBuilder({ capa: "metal" });
   for (const c of CANTORES.slice(0, n)) {
     const y = P.alturaCiudad(c.x, c.z);
     // miran a la plaza (al oriente): lo que tienen en las manos queda un poco hacia el oriente

@@ -141,7 +141,7 @@ export class MesasPatio {
     this.overlay = overlay;
     this.group.name = "mesas-patio";
     const m = new GeoBuilder();
-    const s = new GeoBuilder();
+    const s = new GeoBuilder({ capa: "metal" });
     const r = azar(4211);
     for (const mesa of MESAS_PATIO) {
       const { x, z } = mesa;
