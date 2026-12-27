@@ -1,12 +1,14 @@
 // Los correos listos: por dónde va cada persona, qué correo le toca, qué dice y adónde lleva.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { ESTADOS_APP, RUTA_APP, RUTA_DESCARGAR, type EstadoApp, type PruebaDePersona } from "./app-movil";
 import { NIVELES, leccionPorId, materiaPorId, todasLasMaterias } from "./academia";
 import { inicioCon } from "./academia-inicio";
 import { esc, htmlDeCorreo, textoDeCorreo } from "./correo-html";
 import {
-  DESTINOS, DIAS_PAUSA, DIAS_RECIENTE, ERRORES_AVISAR, GRUPOS_CORREO, LIMITES_CORREO, NOMBRE_ETAPA, PLANTILLAS_CORREO, RUTA_INSCRIPCION,
-  armarCorreo, caminoDe, correoQueLeToca, correosPara, destinoFinal, destinoValido, enlaceDe, etapaDe, llavesDesconocidas, logroDe, motivoDelFallo, noLeSirve,
+  DESTINOS, DIAS_PAUSA, DIAS_RECIENTE, ERRORES_AVISAR, GRUPOS_APP, GRUPOS_CORREO, LIMITES_CORREO, MAXIMO_DE_INVITACIONES, MAXIMO_POR_ENVIO, NOMBRE_ETAPA, PLANTILLAS_CORREO, RUTA_INSCRIPCION,
+  armarCorreo, caminoDe, correoQueLeToca, correosPara, destinoFinal, destinoValido, enlaceDe, etapaDe, llavesDesconocidas, logroDe, maximoDe, motivoDelFallo, noLeSirve,
   noSePuedeEscribir, nombreCorto, personasDelGrupo, plantillaDe, porEnvio, repartir, resultadoDe, rutaDe, textoWhatsapp, yaLoRecibio,
   type CorreoEnviado, type DestinoId, type EtapaPersona, type PersonaCorreo, type PlantillaId,
 } from "./correos";
@@ -18,7 +20,8 @@ const m1 = NIVELES[0].materias[0];
 
 const persona = (x: Partial<PersonaCorreo> = {}): PersonaCorreo => ({
   id: 7, nombre: "María Fernanda López", usuario: "maria", correo: "maria@ejemplo.test", telefono: null, pais: null, avatar: null, verificada: true, aprobada: true,
-  administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {}, ...x,
+  administra: false, desde: hace(60), etapa: "sin-inscribirse", materia: null, leccion: null, lecciones: 0, aprobadas: 0, dias: null, errores: 0, recordatorios: true, recibidos: {},
+  app: { estado: "apagada", prueba: "no", usa: false }, ...x,
 });
 const materia = { id: m1.id, titulo: m1.titulo, hechas: 0, lecciones: m1.lecciones.length };
 const leccion = { id: m1.lecciones[0].id, titulo: m1.lecciones[0].titulo, n: 1 };
@@ -102,6 +105,53 @@ test("ningún correo sale con datos por completar ni con frases a medias", () =>
       assert.doesNotMatch(todo, /(?<!la )\bbienvenid[oa]s?\b|\binscrit[oa]\b(?! en)|\bquerid[oa]\b/i, `${id}: que sirva para hombres y mujeres`);
     }
   }
+});
+
+test("los correos de la aplicación: a cada quien, solo el que es verdad para esa persona", () => {
+  const con = (estado: EstadoApp, prueba: PruebaDePersona, usa = false, x: Partial<PersonaCorreo> = {}) => persona({ app: { estado, prueba, usa }, ...x });
+  const leSirven = (p: PersonaCorreo) => correosPara(p).filter((id) => plantillaDe(id)!.grupo === "app");
+  assert.deepEqual(leSirven(con("prueba", "no")), ["app-probar"]);
+  assert.deepEqual(leSirven(con("prueba", "anotada")), [], "falta que la agreguen en Google Play: todavía no puede instalarla");
+  assert.deepEqual(leSirven(con("prueba", "agregada")), ["app-instalar"]);
+  assert.deepEqual(leSirven(con("prueba", "agregada", true)), [], "ya la abrió");
+  for (const prueba of ["no", "anotada", "agregada"] as const) {
+    assert.deepEqual(leSirven(con("publicada", prueba)), ["app-descargar"]);
+    assert.deepEqual(leSirven(con("publicada", prueba, true)), [], "a quien la tiene no se le invita");
+    assert.deepEqual(leSirven(con("apagada", prueba)), [], "si no se ofrece, no se invita");
+  }
+
+  for (const t of PLANTILLAS_CORREO.filter((x) => x.grupo === "app")) {
+    const c = armarCorreo(t, POR_ETAPA["sin-inscribirse"], BASE, {}, { baja: `${BASE}/baja` });
+    const html = htmlDeCorreo(c, BASE);
+    const texto = textoDeCorreo(c, BASE);
+    assert.ok(c.asunto.length <= 78 && c.parrafos.length >= 2, t.id);
+    assert.doesNotMatch(texto, /[{}]|undefined|null|(?<!la )\bbienvenid[oa]s?\b|\binscrit[oa]\b|\bquerid[oa]\b|\bprobador/i, t.id);
+    // arriba, su portada: con el texto que ve quien no carga las imágenes, y guardada en la web
+    assert.ok(t.imagen && html.includes(`src="${BASE}${t.imagen.ruta}"`) && html.includes(`alt="${t.imagen.alt}"`), t.id);
+    assert.ok(existsSync(`client/public${t.imagen!.ruta}`), t.imagen!.ruta);
+    // la prueba pide saber quién es (el correo va en su cuenta); descargarla, no
+    assert.equal(c.boton?.enlace, t.id === "app-descargar" ? `${BASE}${RUTA_DESCARGAR}` : `${BASE}/login?redirect=${encodeURIComponent(RUTA_APP)}`, t.id);
+    // de a menos por envío: el servicio gratis da 100 al día y de ahí salen también las contraseñas de los demás
+    assert.equal(maximoDe(t.id), MAXIMO_DE_INVITACIONES);
+  }
+  assert.ok(MAXIMO_DE_INVITACIONES < 100 && maximoDe("inscribete") === MAXIMO_POR_ENVIO);
+
+  // los grupos: cada persona está como mucho en uno, y el correo del grupo les sirve a todos
+  const gente = ESTADOS_APP.flatMap((estado) => (["no", "anotada", "agregada"] as const).flatMap((prueba) => [true, false].map((usa) => con(estado, prueba, usa)))).map((p, i) => ({ ...p, id: i + 1 }));
+  const vistos = GRUPOS_APP.flatMap((g) => {
+    const suyos = personasDelGrupo(g.id, gente);
+    assert.ok(suyos.length > 0, g.id);
+    for (const p of suyos) assert.equal(noLeSirve(g.plantilla, p), null, g.id);
+    return suyos.map((p) => p.id);
+  });
+  assert.equal(new Set(vistos).size, vistos.length);
+  assert.equal(personasDelGrupo("app-probar", [con("prueba", "no", false, { administra: true })]).length, 0);
+
+  // una invitación no se le repite a un grupo antes de dos semanas; el aviso de que ya puede instalarla llega siempre
+  const invitada = (dias: number, id = 1) => con("prueba", "no", false, { id, recibidos: { "app-probar": hace(dias) } });
+  assert.deepEqual(repartir("app-probar", [invitada(13, 1), invitada(15, 2)]).van.map((p) => p.id), [2]);
+  assert.equal(noSePuedeEscribir("app-instalar", con("prueba", "agregada", false, { recordatorios: false })), null);
+  assert.ok(noSePuedeEscribir("app-probar", con("prueba", "no", false, { recordatorios: false })));
 });
 
 test("un solo error y un solo logro se dicen en singular", () => {
@@ -208,8 +258,10 @@ test("lo enviado se junta por envío y dice si la persona dio el paso", () => {
   const propio = { plantilla: "propio" as const, asunto: "Ana, te esperamos", asuntoPropio: "{nombre}, te esperamos" };
   assert.equal(porEnvio([c(propio), c({ ...propio, id: 2 })])[0].asunto, "{nombre}, te esperamos");
   assert.equal(porEnvio([c(propio)])[0].asunto, "Ana, te esperamos");
-  const nada = { inscrita: false, materia: false, leccion: false, aprobo: false, estudio: false, verificada: false };
+  const nada = { inscrita: false, materia: false, leccion: false, aprobo: false, estudio: false, verificada: false, anotada: false, abrioApp: false };
   for (const t of PLANTILLAS_CORREO) assert.equal(resultadoDe(t.id, nada), null, t.id);
+  assert.equal(resultadoDe("app-probar", { ...nada, anotada: true }), "Se anotó para probarla");
+  for (const id of ["app-probar", "app-instalar", "app-descargar"] as const) assert.equal(resultadoDe(id, { ...nada, anotada: true, abrioApp: true }), "Abrió la aplicación");
   assert.equal(resultadoDe("aprobada-academia", { ...nada, inscrita: true }), "Se inscribió");
   assert.equal(resultadoDe("te-extranamos", { ...nada, estudio: true }), "Volvió a estudiar");
   assert.equal(resultadoDe("examen", { ...nada, aprobo: true, estudio: true }), "Aprobó");

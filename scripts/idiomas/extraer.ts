@@ -276,7 +276,11 @@ for (const abs of archivos(path.join(REPO, "client/src")).concat(archivos(path.j
       agregar(cat, n.whenTrue.text, linea(n.whenTrue), "palabra");
       agregar(cat, n.whenFalse.text, linea(n.whenFalse), "palabra");
     }
-    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) return;
+    if ((ts.isCallExpression(n) || ts.isNewExpression(n)) && LLAMADAS_NO.has(nombreLlamada(n))) {
+      // (`app.delete("/api/…", (req, res) => …)` es una ruta: lo que responde sí se ve)
+      if (nombreLlamada(n) === "delete") n.arguments?.filter((a) => ts.isArrowFunction(a)).forEach(visitar);
+      return;
+    }
     if (ts.isPropertyAssignment(n)) {
       const k = n.name.getText(sf).replace(/["']/g, "");
       if (CLAVES_NO.has(k) || NOTAS[rel]?.includes(k)) return;

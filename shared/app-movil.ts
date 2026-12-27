@@ -57,7 +57,7 @@ export function leerCorreoGoogle(v: unknown): string | null {
 }
 
 /** Errores de dedo de «gmail.com»: con uno, Google no encuentra la cuenta y la persona no puede instalarla. */
-const CASI_GMAIL = /@(?:g[a-z]{0,2}m[a-z]{0,2}[il]{1,3}|gmaill|gemail|hmail|fmail)\.(?:com?|con|cm|om|comm|net|es|vom|xom)$/;
+const CASI_GMAIL = /@(?:g[a-z]{0,2}m[a-z]{0,2}[il]{1,3}|gmaill|gemail|gnail|hmail|fmail)\.(?:com?|con|cm|om|comm|net|es|vom|xom)$/;
 /** «ana@gmial.com» → «ana@gmail.com»; null si está bien escrito o es de otro servicio. */
 export function quisoDecirGmail(correo: string): string | null {
   return !/@(gmail|googlemail)\.com$/.test(correo) && CASI_GMAIL.test(correo) ? correo.replace(/@.*$/, "@gmail.com") : null;

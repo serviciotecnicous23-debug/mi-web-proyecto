@@ -3,7 +3,8 @@
  * la tiene.
  *
  * - Al principio está «en prueba»: Google pide que doce personas la usen catorce días antes de publicarla. Quien quiera se
- *   anota en /aplicacion con su correo de Google, la Administración lo agrega en Google Play y le avisa.
+ *   anota en /aplicacion con su correo de Google, la Administración lo agrega en Google Play y le avisa. Si se sale, la
+ *   Administración también se entera: con menos de doce, los catorce días vuelven a empezar.
  * - El día que Google la publica, la web lo nota sola: con las visitas, como mucho una vez por hora, mira si su página de
  *   Google Play ya se abre. Desde ahí «Descarga nuestra aplicación» lleva directo allí. Nada corre de fondo.
  * - `/descargar` es el enlace corto de los correos, WhatsApp y el código QR: el servidor decide adónde va.
@@ -141,8 +142,9 @@ export function registerAppMovilRoutes(app: Express, avisarAdministracion: Avisa
 
   app.delete("/api/app/mia", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    await pool.query(`DELETE FROM app_probadores WHERE user_id = $1`, [req.user!.id]);
+    const { rows } = await pool.query(`DELETE FROM app_probadores WHERE user_id = $1 RETURNING correo, agregado_at`, [req.user!.id]);
     res.json({ correo: null, agregada: false } satisfies MiPrueba);
+    if (rows[0]?.agregado_at) void avisarAdministracion("app_prueba", "Alguien salió de la prueba de la aplicación", `Quita su correo de la lista en Google Play: ${rows[0].correo}`, "/admin?tab=app");
   });
 
   // ---- el panel (Sitio → Aplicación)
