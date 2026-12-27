@@ -3,13 +3,14 @@
 // aprobadas (server/prayer-wall.ts decide quién ve qué). Lo que se elige va en la dirección (?ver=respondidas), para que el
 // botón atrás del teléfono vuelva un paso. Permisos de siempre: pedir y orar, cuentas aprobadas; programar una reunión,
 // cualquier cuenta aprobada; editarla o borrarla, quien la creó o la Administración; abrir la sala en vivo, líderes y maestros.
+// «Ora por alguien» del Inicio llega con /oracion#muro: la página baja sola hasta el muro (pedir oración queda arriba).
 import { ChevronDown, Hourglass, HandHeart, Info, LogIn, PartyPopper, Radio, RefreshCw, UserPlus, UserRound, type LucideIcon } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import LiveRoom from "@/components/LiveRoom";
 import { Cargando } from "@/components/admin/campos";
 import "@/components/comunidad/comunidad.css";
 import "@/components/oracion/oracion.css";
-import { usePeticiones } from "@/components/oracion/api-oracion";
+import { usePeticiones, useReuniones } from "@/components/oracion/api-oracion";
 import { PedirOracion, TarjetaPeticion, type MiradaOracion } from "@/components/oracion/muro";
 import { Reuniones } from "@/components/oracion/reuniones";
 import { IniciarSala } from "@/components/comunidad/cita";
@@ -18,6 +19,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useIdioma } from "@/idioma/contexto";
 import { useLiveRoom } from "@/hooks/use-users";
 import { loginUrl } from "@/lib/login-redirect";
+import { useBajarAlAncla } from "@/lib/navegacion";
 import { isTeacherOrAdminRole } from "@/lib/utils";
 
 type Vista = "abiertas" | "respondidas" | "mias";
@@ -44,6 +46,9 @@ export default function OracionPage() {
   const mirada: MiradaOracion = { user: user ?? null, miembro };
   const peticiones = usePeticiones(miembro);
   const sala = useLiveRoom("prayer", "main");
+  // con #muro baja cuando ya está lo que va encima del muro en el teléfono (la sala y las reuniones), para no quedar a medias
+  const reuniones = useReuniones();
+  useBajarAlAncla(miembro && !peticiones.isPending && !sala.isPending && !reuniones.isPending);
   const enVivo = !!sala.data?.isLive;
   const lider = !!user && isTeacherOrAdminRole(user.role);
 
@@ -115,7 +120,7 @@ export default function OracionPage() {
                 </div>
               )}
               {miembro && (
-                <div className="or-muro">
+                <div id="muro" className="or-muro">
                   <nav className="mi-filtros" aria-label="Qué peticiones ver">
                     {VISTAS.map((v) => (
                       <button key={v.id} type="button" className="mi-filtro" data-puesto={ver === v.id || undefined} aria-pressed={ver === v.id} onClick={() => ir(v.id)} data-testid={`filtro-${v.id}`}>

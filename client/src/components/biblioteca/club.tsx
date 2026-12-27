@@ -1,10 +1,11 @@
-// El club de lectura: la racha, los desafíos de hoy (se cumplen solos), lo que se lee en grupo, el versículo de la semana, las
-// reflexiones y las insignias. Todo lo que cuenta lo decide el servidor (server/club.ts).
-import { useEffect, useRef, useState } from "react";
+// El club de lectura: la racha, lo que se lee en grupo, el versículo de la semana, las reflexiones y las insignias. Todo lo
+// que cuenta lo decide el servidor (server/club.ts). Los «Desafíos de hoy» se quitaron el 26-dic-2026 (confundían: nadie
+// sabía dónde escribir la reflexión); lo de orar y compartir quedó en «Hoy con los hermanos», en el Inicio, que llega aquí
+// con ?tab=club&escribir=1 (abre la ventana para compartir) o con #reflexiones (baja hasta ellas).
+import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { BookOpen, Brain, CalendarCheck2, Check, ChevronDown, ChevronRight, Crown, Flame, HandHeart, Heart, Loader2, MessageCircle, PenLine, Plus, Send, StickyNote, Target, Trash2, Trophy, UsersRound, type LucideIcon } from "lucide-react";
+import { BookOpen, Brain, CalendarCheck2, Check, ChevronDown, ChevronRight, Crown, Flame, Heart, Loader2, MessageCircle, PenLine, Plus, Send, StickyNote, Trash2, Trophy, UsersRound, type LucideIcon } from "lucide-react";
 import { SiWhatsapp } from "react-icons/si";
-import { useLocation } from "wouter";
 import { Campo, Cargando, Elegir, Linea, Parrafo, Vacio, VentanaLado } from "@/components/admin/campos";
 import { useConfirmar } from "@/components/confirmar";
 import { RichText } from "@/components/media/RichText";
@@ -17,9 +18,12 @@ import { useCreateReadingClubComment, useCreateReadingClubPost, useDeleteReading
 import { useIdioma } from "@/idioma/contexto";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas } from "@/idioma/fechas";
+// el mismo nombreDe de la comunidad (components/comunidad/cita.tsx), sin cargar la comunidad: nunca muestra un correo
+import { nombreDe } from "@/lib/iniciales";
+import { trasCerrarCapa, useBajarAlAncla } from "@/lib/navegacion";
 import { isAdminRole } from "@/lib/utils";
 import { BIBLE_BOOK_CHAPTERS, bibleBookLabel } from "@shared/bible";
-import { CHALLENGE_PRESETS, CLUB_BADGES, addDays, type ClubBadgeType, type ClubChallengeSummary, type ClubSummary, type DailyChallengeId } from "@shared/club";
+import { CHALLENGE_PRESETS, CLUB_BADGES, addDays, type ClubBadgeType, type ClubChallengeSummary, type ClubSummary } from "@shared/club";
 import { IDIOMA_ORIGINAL } from "@shared/idioma";
 import { LIBROS, cuantosCapitulos, type Capitulo } from "@shared/lectura";
 import { useMarcas, type Abrir } from "./datos";
@@ -31,7 +35,6 @@ type Autor = { username?: string; displayName?: string | null; avatarUrl?: strin
 type Reflexion = { id: number; userId: number; book: string; chapter: number; content: string; createdAt: string | null; user?: Autor; likeCount?: number; commentCount?: number };
 type Comentario = { id: number; userId: number; content: string; createdAt: string | null; user?: Autor };
 
-const nombreDe = (u: Autor) => u?.displayName || u?.username || "Miembro";
 const hace = (f?: string | null) => (f ? formatDistanceToNow(new Date(f), { addSuffix: true, locale: localeFechas }) : "");
 
 export function Cara({ u, tam = 40 }: { u: Autor; tam?: number }) {
@@ -39,22 +42,34 @@ export function Cara({ u, tam = 40 }: { u: Autor; tam?: number }) {
   return <span className="bi-cara" style={{ width: tam, height: tam, fontSize: tam * 0.36 }} aria-hidden="true">{u?.avatarUrl ? <img src={u.avatarUrl} alt="" loading="lazy" /> : nombre.split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase()}</span>;
 }
 
-export function Club({ alAbrir }: AlAbrir) {
+/**
+ * `escribirAlEntrar` (llegó con ?escribir=1, desde «¿Qué te habló Dios hoy?» del Inicio): abre la ventana para compartir
+ * una reflexión. Antes, `alLimpiar` quita ?escribir=1 de la dirección: así el botón atrás cierra la ventana, el segundo
+ * vuelve al Inicio y al recargar no se abre otra vez. (En ese orden: la ventana suma su propia entrada al historial.)
+ */
+export function Club({ alAbrir, escribirAlEntrar, alLimpiar }: AlAbrir & { escribirAlEntrar?: boolean; alLimpiar?: () => void }) {
   const { data: s, isPending, refetch } = useClubSummary();
   const { data: whatsapp } = useWhatsappLink();
   const { data: marcas = [] } = useMarcas(true);
   const [notas, setNotas] = useState(false);
   const [escribe, setEscribe] = useState(false);
-  const versiculo = useRef<HTMLElement>(null);
+  const listo = !!s;
+  useEffect(() => {
+    if (!escribirAlEntrar || !listo) return;
+    alLimpiar?.();
+    setEscribe(true);
+  }, [escribirAlEntrar, listo, alLimpiar]);
+  useBajarAlAncla(listo); // con #reflexiones (la marca «Hecho» del Inicio) baja hasta ellas
   if (isPending) return <Cargando que="el club" />;
   if (!s) return <Vacio icono={UsersRound}><b>No se pudo abrir el club</b><button type="button" className="bi-mas" onClick={() => void refetch()}>Probar otra vez</button></Vacio>;
   const mias = marcas.filter((m) => m.tipo === "nota").length;
+  // lo que leyó hoy (después de leer, el sugerido ya es el capítulo que sigue)
+  const propuesto = s.leidoHoy ?? s.suggested;
   return (
     <div className="space-y-5">
       <Racha s={s} alAbrir={alAbrir} />
-      <DeHoy s={s} alAbrir={alAbrir} alIr={(a) => (a === "compartir" ? setEscribe(true) : versiculo.current?.scrollIntoView({ behavior: "smooth", block: "center" }))} />
       <Desafios s={s} alAbrir={alAbrir} />
-      <Versiculo key={s.memoryVerse.week} s={s} alAbrir={alAbrir} caja={versiculo} />
+      <Versiculo key={s.memoryVerse.week} s={s} alAbrir={alAbrir} />
       <Reflexiones alAbrir={alAbrir} alEscribir={() => setEscribe(true)} />
       <Insignias s={s} />
       <button type="button" className="ps-tarjeta bi-fila" onClick={() => setNotas(true)} data-testid="club-diario">
@@ -70,7 +85,10 @@ export function Club({ alAbrir }: AlAbrir) {
         </a>
       )}
       {notas && <VentanaMarcas marcas={marcas} soloNotas alAbrir={alAbrir} alCerrar={() => setNotas(false)} />}
-      {escribe && <VentanaReflexion lugar={{ libro: s.suggested.book, capitulo: s.suggested.chapter }} alCerrar={() => setEscribe(false)} />}
+      {escribe && (
+        <VentanaReflexion lugar={{ libro: propuesto.book, capitulo: propuesto.chapter }} alCerrar={() => setEscribe(false)}
+          alPublicar={() => trasCerrarCapa(() => document.getElementById("reflexiones")?.scrollIntoView({ behavior: "smooth", block: "start" }))} />
+      )}
     </div>
   );
 }
@@ -88,41 +106,6 @@ function Racha({ s, alAbrir }: { s: ClubSummary } & AlAbrir) {
       <Semana s={s}><Trophy aria-hidden="true" /><b>{`Tu mejor racha: ${r.best}`}</b></Semana>
       <button type="button" onClick={() => alAbrir({ libro: toca.book, capitulo: toca.chapter })} data-testid="button-read-suggested"><BookOpen aria-hidden="true" /><span>Leer <span>{`${bibleBookLabel(toca.book)} ${toca.chapter}`}</span></span></button>
       <p className="bi-racha-pie"><span>{toca.reason}</span><span>{s.totalChapters === 1 ? "1 capítulo leído" : `${s.totalChapters} capítulos leídos`}</span></p>
-    </section>
-  );
-}
-
-const DE_RETO: Record<DailyChallengeId, [LucideIcon, string]> = { leer: [BookOpen, "Leer"], desafio: [UsersRound, "Leer"], reflexion: [StickyNote, "Ir a la Biblia"], compartir: [PenLine, "Escribir"], orar: [HandHeart, "Ir al muro"], versiculo: [Brain, "Practicar"] };
-
-function DeHoy({ s, alAbrir, alIr }: { s: ClubSummary; alIr: (a: "compartir" | "versiculo") => void } & AlAbrir) {
-  const [, navegar] = useLocation();
-  const listos = s.daily.filter((d) => d.done).length;
-  const delDesafio = s.challenges.flatMap((c) => (c.joined && c.status === "activo" ? c.todayReading : [])).find((r) => !r.read);
-  const hacer = (id: DailyChallengeId) => {
-    if (id === "compartir" || id === "versiculo") return alIr(id);
-    if (id === "orar") return navegar("/oracion");
-    const t = (id === "desafio" && delDesafio) || s.suggested;
-    alAbrir({ libro: t.book, capitulo: t.chapter });
-  };
-  return (
-    <section className="ps-tarjeta bi-retos" aria-labelledby="club-hoy">
-      <div className="pa-titulo"><i aria-hidden="true"><Target /></i><h2 id="club-hoy">Desafíos de hoy</h2><span data-testid="badge-daily-progress">{`${listos} de ${s.daily.length}`}</span></div>
-      <span className="pa-barra" aria-hidden="true"><span style={{ width: `${(100 * listos) / s.daily.length}%` }} /></span>
-      <ul>
-        {s.daily.map((d) => {
-          const [Icono, boton] = DE_RETO[d.id];
-          return (
-            <li key={d.id} data-hecho={d.done || undefined} data-testid={`daily-${d.id}`}>
-              <button type="button" disabled={d.done} onClick={() => hacer(d.id)}>
-                <i aria-hidden="true">{d.done ? <Check /> : <Icono />}</i>
-                <span><b>{d.title}</b><small>{d.done ? "Completado" : d.desc}</small></span>
-                {!d.done && <em>{boton}</em>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {listos === s.daily.length && <p className="bi-logrado"><Trophy aria-hidden="true" />¡Completaste todos los desafíos de hoy!</p>}
     </section>
   );
 }
@@ -262,14 +245,14 @@ function VentanaDesafio({ hoy, alCerrar }: { hoy: string; alCerrar: () => void }
 }
 
 /* ---- el versículo de la semana: el servidor comprueba las palabras */
-function Versiculo({ s, alAbrir, caja }: { s: ClubSummary; caja: React.RefObject<HTMLElement | null> } & AlAbrir) {
+function Versiculo({ s, alAbrir }: { s: ClubSummary } & AlAbrir) {
   const v = s.memoryVerse;
   const { info } = useIdioma();
   const comprobar = useCheckMemoryVerse();
   const [palabras, setPalabras] = useState<string[]>(() => Array(v.blankCount).fill(""));
   const [mal, setMal] = useState<number[]>([]);
   return (
-    <section ref={caja} className="ps-tarjeta bi-memoria" aria-labelledby="club-versiculo" data-testid="club-versiculo">
+    <section className="ps-tarjeta bi-memoria" aria-labelledby="club-versiculo" data-testid="club-versiculo">
       <div className="pa-titulo"><i aria-hidden="true"><Brain /></i><h2 id="club-versiculo">Versículo de la semana</h2><button type="button" className="bi-mas" onClick={() => alAbrir({ libro: v.book, capitulo: v.chapter })}>{v.ref}</button></div>
       {v.done ? (
         <><q translate="no">{v.fullText}</q><p className="bi-logrado"><Check aria-hidden="true" />Lo completaste esta semana. El lunes llega uno nuevo.</p></>
@@ -304,7 +287,7 @@ function Reflexiones({ alAbrir, alEscribir }: { alEscribir: () => void } & AlAbr
   const todas = (data ?? []) as Reflexion[];
   const mias = new Set((gustan as (number | { postId: number })[]).map((g) => (typeof g === "number" ? g : g.postId)));
   return (
-    <section className="space-y-3" aria-labelledby="club-reflexiones">
+    <section id="reflexiones" className="space-y-3" aria-labelledby="club-reflexiones">
       <div className="bi-encabeza">
         <h2 id="club-reflexiones" className="ig-h2">Reflexiones del club</h2>
         <button type="button" className="ps-suave" onClick={alEscribir} data-testid="club-escribir"><PenLine aria-hidden="true" />Escribir</button>
@@ -364,8 +347,11 @@ function Comentarios({ de }: { de: number }) {
   );
 }
 
-/** Escribir una reflexión para el club; también se abre al terminar un capítulo en el lector. */
-export function VentanaReflexion({ lugar, alCerrar }: { lugar: Capitulo; alCerrar: () => void }) {
+/**
+ * Escribir una reflexión para el club; también se abre al terminar un capítulo en el lector. `alPublicar`: lo que se hace
+ * cuando ya se publicó (en el club, bajar hasta las reflexiones para verla).
+ */
+export function VentanaReflexion({ lugar, alCerrar, alPublicar }: { lugar: Capitulo; alCerrar: () => void; alPublicar?: () => void }) {
   const crear = useCreateReadingClubPost();
   const [libro, setLibro] = useState(lugar.libro);
   const [cap, setCap] = useState(String(lugar.capitulo));
@@ -382,7 +368,7 @@ export function VentanaReflexion({ lugar, alCerrar }: { lugar: Capitulo; alCerra
             <Campo id="reflexion-texto" nombre="¿Qué te habló Dios en este capítulo?" valor={texto} tope={2000}><Parrafo id="reflexion-texto" valor={texto} alCambiar={setTexto} testId="input-club-reflection" tope={2000} lineas={7} /></Campo>
           </div>
         ),
-        pie: <button type="button" className="ps-boton w-full" disabled={!texto.trim() || crear.isPending} data-testid="button-publish-reflection" onClick={() => crear.mutate({ book: libro, chapter: Number(cap), content: texto.trim() } as never, { onSuccess: cerrar })}>{crear.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}Compartir reflexión</button>,
+        pie: <button type="button" className="ps-boton w-full" disabled={!texto.trim() || crear.isPending} data-testid="button-publish-reflection" onClick={() => crear.mutate({ book: libro, chapter: Number(cap), content: texto.trim() } as never, { onSuccess: () => { cerrar(); alPublicar?.(); } })}>{crear.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}Compartir reflexión</button>,
       })}
     </VentanaLado>
   );

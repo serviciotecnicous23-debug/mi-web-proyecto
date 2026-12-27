@@ -502,3 +502,18 @@ export function useCerrarConAtras(cerrar: () => void, alAtras?: () => boolean): 
     (accion ?? ref.current.cerrar)();
   }, []);
 }
+
+/**
+ * Al llegar a una página con `#parte` (la materia desde el salón o una práctica, el muro de oración o las reflexiones
+ * del club desde el Inicio), baja hasta esa parte cuando `listo` (cuando ya llegaron los datos que la dibujan).
+ */
+export function useBajarAlAncla(listo: boolean) {
+  useEffect(() => {
+    if (!listo) return;
+    const parte = window.location.hash.slice(1);
+    if (!parte) return;
+    // (después de pintar: las partes de abajo aparecen cuando llegan sus datos)
+    const t = window.setTimeout(() => document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    return () => window.clearTimeout(t);
+  }, [listo]);
+}

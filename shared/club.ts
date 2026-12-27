@@ -1,10 +1,11 @@
 import { BIBLE_BOOKS } from "./libros-biblia";
 import { BIBLE_BOOK_CHAPTERS } from "./bible";
 
-// Club de lectura "vivo": los desafíos se completan solos con lo que el miembro
-// hace en la web (leer en la Biblia, escribir una nota, comentar, memorizar).
-// Las fechas son días locales del lector ("YYYY-MM-DD") para que la racha no se
-// corte a medianoche UTC en Venezuela, Perú o Texas.
+// Club de lectura "vivo": la racha, los desafíos del club y las insignias avanzan
+// solos con lo que el miembro hace en la web (leer en la Biblia, memorizar), y
+// «Hoy con los hermanos» del Inicio sale de orar por otros y de compartir en el
+// club. Las fechas son días locales del lector ("YYYY-MM-DD") para que la racha no
+// se corte a medianoche UTC en Venezuela, Perú o Texas.
 
 export type ChapterRef = { book: string; chapter: number };
 
@@ -118,10 +119,25 @@ export function normalizeWord(word: string): string {
   return word.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-zñ]/g, "");
 }
 
+/**
+ * El capítulo leído hoy más tarde, o null si hoy no leyó. La ventana para compartir una reflexión propone ese, no el
+ * sugerido (que, después de leer, ya es el que sigue).
+ */
+export function ultimoDelDia(lecturas: readonly (ChapterRef & { readOn: string; createdAt: Date | null })[], hoy: string): ChapterRef | null {
+  let ultimo: (ChapterRef & { createdAt: Date | null }) | null = null;
+  for (const l of lecturas) {
+    if (l.readOn !== hoy) continue;
+    if (!ultimo || (l.createdAt?.getTime() ?? 0) >= (ultimo.createdAt?.getTime() ?? 0)) ultimo = l;
+  }
+  return ultimo ? { book: ultimo.book, chapter: ultimo.chapter } : null;
+}
+
 // ---------- Datos que devuelve GET /api/club/summary ----------
 
+/** Ya no se muestran (26-dic-2026): se mandan por compatibilidad con las pestañas abiertas con la versión anterior. */
 export type DailyChallengeId = "leer" | "desafio" | "reflexion" | "compartir" | "orar" | "versiculo";
 
+/** Ya no se muestra (26-dic-2026): se manda por compatibilidad con las pestañas abiertas con la versión anterior. */
 export type ClubDailyChallenge = {
   id: DailyChallengeId;
   title: string;
@@ -156,7 +172,15 @@ export type ClubSummary = {
   today: string;
   streak: { current: number; best: number; readToday: boolean; last7: boolean[] };
   totalChapters: number;
+  /**
+   * Los «Desafíos de hoy» de antes. Ya no se muestran: se mandan por compatibilidad con las pestañas abiertas con la
+   * versión anterior, y se quitan en la entrega siguiente.
+   */
   daily: ClubDailyChallenge[];
+  /** «Hoy con los hermanos» del Inicio: `oro`, si oró hoy por la petición de otro; `compartio`, si publicó o comentó hoy en el club. */
+  comunidadHoy: { oro: boolean; compartio: boolean };
+  /** El último capítulo leído hoy (null si hoy no leyó): lo propone la ventana para compartir una reflexión. */
+  leidoHoy: ChapterRef | null;
   suggested: ChapterRef & { reason: string };
   memoryVerse: {
     week: string;

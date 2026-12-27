@@ -144,13 +144,18 @@ export function useResaltar(c: Capitulo) {
     onSettled: () => { void qc.invalidateQueries({ queryKey: clave }); void qc.invalidateQueries({ queryKey: [K, "marcas"] }); },
   });
 }
+/** La nota de un versículo: solo la ve quien la escribe. Al guardarla se dice dónde quedó (antes se cerraba sin decir nada). */
 export function useNota(c: Capitulo) {
   const qc = useQueryClient();
   const { toast } = useToast();
   return useMutation({
     mutationFn: ({ id, verso, texto }: { id?: number; verso: number; /** Vacío: la borra. */ texto: string }) =>
       !texto ? pedir("DELETE", `/api/bible/notes/${id}`) : id ? pedir("PATCH", `/api/bible/notes/${id}`, { content: texto }) : pedir("POST", "/api/bible/notes", { book: c.libro, chapter: c.capitulo, verse: verso, content: texto }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: [api.bibleNotes.list.path] }); void qc.invalidateQueries({ queryKey: [K, "marcas"] }); },
+    onSuccess: (_r, { texto }) => {
+      void qc.invalidateQueries({ queryKey: [api.bibleNotes.list.path] });
+      void qc.invalidateQueries({ queryKey: [K, "marcas"] });
+      if (texto) toast({ title: "Nota guardada", description: "Solo tú la ves. Está al pie de este capítulo y en «Lo que marqué»." });
+    },
     onError: (e: Error) => { toast({ title: "No se pudo guardar la nota", description: e.message, variant: "destructive" }); },
   });
 }

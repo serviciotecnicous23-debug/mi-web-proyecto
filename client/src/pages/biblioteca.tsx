@@ -2,6 +2,8 @@
 // para que el botón atrás del teléfono vuelva un paso y para que se pueda compartir:
 //   ?libro=Juan&cap=3&v=16      el lector (también con &plan=12, cuando se lee desde un plan)
 //   ?tab=planes&plan=12 · ?tab=club · ?tab=recursos · ?tab=cuaderno&nota=12 · ?buscar=amor
+//   ?tab=club&escribir=1        abre la ventana para compartir una reflexión (desde el Inicio); se quita al abrirla
+//   ?tab=club#reflexiones       baja hasta las reflexiones del club
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { BookOpen, CalendarCheck2, FileText, Library, NotebookPen, UsersRound, type LucideIcon } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -27,7 +29,7 @@ const PARTES = { biblia: ["Biblia", BookOpen], planes: ["Planes", CalendarCheck2
 type Parte = keyof typeof PARTES;
 const DE_MIEMBROS = {
   planes: ["Planes de lectura", "Elige un plan (los Evangelios, Proverbios, toda la Biblia en un año…): te dice qué toca cada día y se marca solo cuando lees."],
-  club: ["Club de lectura", "Tu racha de días, desafíos que se completan solos, desafíos del club con otros hermanos y el muro de reflexiones."],
+  club: ["Club de lectura", "Tu racha de lectura, los desafíos para leer juntos un libro de la Biblia y las reflexiones de los hermanos."],
   recursos: ["Recursos", "Libros, estudios y materiales que comparte la comunidad del ministerio."],
 } as const;
 
@@ -99,7 +101,7 @@ export default function BibliotecaPage() {
             : parte === "cuaderno" ? <Suspense fallback={<Cargando que="tu cuaderno" />}><Cuaderno modo="biblioteca" notaInicial={Number(q.get("nota")) || null} alAbrirCita={(c) => abrir(c)} /></Suspense>
             : !miembro ? <Puerta parte={parte} conCuenta={!!user} />
             : parte === "planes" ? <Planes plan={plan} alAbrir={abrir} alIr={(h) => navegar(h)} alVolver={() => { if (!volverAtras()) navegar("/biblioteca?tab=planes", { replace: true }); }} />
-            : parte === "club" ? <Club alAbrir={abrir} />
+            : parte === "club" ? <Club alAbrir={abrir} escribirAlEntrar={q.get("escribir") === "1"} alLimpiar={() => navegar("/biblioteca?tab=club", { replace: true })} />
             : <Recursos />}
         </section>
       </div>

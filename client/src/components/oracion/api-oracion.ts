@@ -71,7 +71,7 @@ function cambiarPeticion(qc: QueryClient, id: number, cambio: (p: Peticion) => P
 }
 function refrescarPeticiones(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: [PETICIONES] });
-  // el reto «Ora por alguien» del club de lectura
+  // la marca «Hoy oraste por los hermanos» del Inicio (sale del resumen del club de lectura)
   void qc.invalidateQueries({ queryKey: ["/api/club/summary"] });
 }
 
