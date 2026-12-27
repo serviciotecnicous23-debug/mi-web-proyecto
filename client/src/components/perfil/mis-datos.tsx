@@ -7,7 +7,7 @@ import { Campo, Elegir, Parrafo, VentanaLado } from "@/components/admin/campos";
 import { Input } from "@/components/ui/input";
 import { ErrorDelPerfil, useUpdateUser } from "@/hooks/use-users";
 import { useCorreoActivo } from "@/lib/correo";
-import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, type CampoDelPerfil, type CuentaPropia } from "@/lib/perfil";
+import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, TOPES, type CampoDelPerfil, type CuentaPropia } from "@/lib/perfil";
 import { pareceCorreo } from "@shared/alias";
 import { withAccents } from "@shared/labels";
 import { MINISTRY_COUNTRIES, type UpdateUser } from "@shared/schema";
@@ -130,12 +130,12 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
             </section>
 
             <Bloque icono={UserRound} titulo="Lo que ven los demás" nota="Sale junto a lo que publicas en la Comunidad, que puede ver cualquiera.">
-              <Campo id={ID.displayName} nombre="Tu nombre" valor={datos.displayName} tope={80}>
-                <Input {...comun("displayName")} maxLength={80} autoComplete="name" placeholder="Tu nombre completo" data-testid="input-display-name" />
+              <Campo id={ID.displayName} nombre="Tu nombre" valor={datos.displayName} tope={TOPES.displayName}>
+                <Input {...comun("displayName")} maxLength={TOPES.displayName} autoComplete="name" placeholder="Tu nombre completo" data-testid="input-display-name" />
                 {fallo("displayName")}
               </Campo>
-              <Campo id={ID.username} nombre="Tu usuario" ayuda={ayudaUsuario} valor={datos.username} tope={40}>
-                <Input {...comun("username")} maxLength={40} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-testid="input-username" />
+              <Campo id={ID.username} nombre="Tu usuario" ayuda={ayudaUsuario} valor={datos.username} tope={TOPES.username}>
+                <Input {...comun("username")} maxLength={TOPES.username} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-testid="input-username" />
                 {fallo("username")}
               </Campo>
               <Campo id={ID.country} nombre="País">
@@ -149,7 +149,7 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
 
             <Bloque icono={Contact} titulo="Para contactarte" nota="Solo lo ven la Administración, los maestros de tus clases y los encargados de tu iglesia.">
               <Campo id={ID.email} nombre="Tu correo" ayuda="Sirve para recuperar tu contraseña.">
-                <Input {...comun("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={120} placeholder="tu@correo.com" data-testid="input-profile-email" />
+                <Input {...comun("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={TOPES.email} placeholder="tu@correo.com" data-testid="input-profile-email" />
                 {fallo("email")}
                 {sinConfirmar && (
                   <div className="flex flex-wrap items-center gap-2" data-testid="perfil-correo-sin-confirmar">
@@ -159,19 +159,19 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
                 )}
               </Campo>
               <Campo id={ID.phone} nombre="Teléfono" opcional>
-                <Input {...comun("phone")} type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+1 234 567 8900" data-testid="input-profile-phone" />
+                <Input {...comun("phone")} type="tel" inputMode="tel" autoComplete="tel" maxLength={TOPES.phone} placeholder="+1 234 567 8900" data-testid="input-profile-phone" />
                 {fallo("phone")}
               </Campo>
             </Bloque>
 
             <Bloque icono={UserPen} titulo="Sobre ti" nota="Lo ve la Administración. Si das clases, tu biografía sale también en la página de tus cursos.">
-              <Campo id={ID.bio} nombre="Biografía" opcional valor={datos.bio} tope={1000}>
-                <Parrafo id={ID.bio} valor={datos.bio} alCambiar={pon("bio")} tope={1000} pista="Cuéntanos sobre ti y tu llamado..." testId="textarea-bio" />
+              <Campo id={ID.bio} nombre="Biografía" opcional valor={datos.bio} tope={TOPES.bio}>
+                <Parrafo id={ID.bio} valor={datos.bio} alCambiar={pon("bio")} tope={TOPES.bio} pista="Cuéntanos sobre ti y tu llamado..." testId="textarea-bio" />
                 {fallo("bio")}
               </Campo>
               {REDES.map((r) => (
-                <Campo key={r.campo} id={ID[r.campo]} nombre={r.nombre} opcional>
-                  <Input {...comun(r.campo)} type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} maxLength={300} placeholder={r.pista} data-testid={`input-${r.campo}`} />
+                <Campo key={r.campo} id={ID[r.campo]} nombre={r.nombre} opcional valor={datos[r.campo]} tope={TOPES[r.campo]}>
+                  <Input {...comun(r.campo)} type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} maxLength={TOPES[r.campo]} placeholder={r.pista} data-testid={`input-${r.campo}`} />
                   {fallo(r.campo)}
                 </Campo>
               ))}

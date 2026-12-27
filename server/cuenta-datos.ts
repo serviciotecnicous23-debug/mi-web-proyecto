@@ -7,22 +7,15 @@
 // - Solo se revisa lo que cambia: así una cuenta vieja (un usuario corto, un país sin tilde) se sigue pudiendo guardar.
 // - El nombre de usuario nuevo no lleva @: la entrada busca primero por usuario, y un usuario igual al correo de otra
 //   persona le impedía a ella entrar con su correo. Las cuentas viejas cuyo usuario es su correo lo conservan.
+// - (27-dic) La lista de los campos y sus topes vive en shared/perfil-campos.ts, y la forma del correo en shared/alias.ts:
+//   la ventana «Mis datos» usa las mismas, así no puede mandar un campo que aquí se ignora ni dejar escribir de más.
+import { PARECE_CORREO } from "@shared/alias";
+import { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil } from "@shared/perfil-campos";
 
-export const CAMPOS_DEL_PERFIL = [
-  "displayName", "username", "bio", "country", "phone", "email",
-  "facebook", "instagram", "youtube", "tiktok", "twitter", "website",
-] as const;
-export type CampoDelPerfil = (typeof CAMPOS_DEL_PERFIL)[number];
-
-/** Hasta cuántas letras lleva cada dato. */
-export const TOPES: Record<CampoDelPerfil, number> = {
-  displayName: 80, username: 40, bio: 1000, country: 60, phone: 30, email: 254,
-  facebook: 200, instagram: 200, youtube: 200, tiktok: 200, twitter: 200, website: 200,
-};
+export { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil };
 
 export type Problema = { estado: 400 | 409; campo: string; message: string; sugerencia?: string };
 
-const PARECE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const esCampoDelPerfil = (campo: string): campo is CampoDelPerfil => (CAMPOS_DEL_PERFIL as readonly string[]).includes(campo);
 const comoTexto = (v: unknown) => (v === null || v === undefined ? "" : String(v));
 

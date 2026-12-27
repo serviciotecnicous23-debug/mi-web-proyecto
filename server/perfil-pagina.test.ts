@@ -67,6 +67,17 @@ test("«Mis datos» manda solo lo que cambió y no pide los datos de la iglesia 
   assert.ok(!cabecera.includes("EN_REVISION_SE_ABRE"), "la fila de la iglesia no dice que se abre al aprobar la cuenta: ya se puede pedir unirse");
 });
 
+test("«Mis datos» y el servidor usan la misma lista de campos y los mismos topes (shared/perfil-campos.ts)", () => {
+  const servidor = readFileSync(new URL("./cuenta-datos.ts", import.meta.url), "utf8");
+  for (const [ruta, fuente] of [["server/cuenta-datos.ts", servidor], ["client/src/lib/perfil.ts", leer("lib/perfil.ts")]]) {
+    assert.match(fuente, /from "@shared\/perfil-campos"/, `${ruta} toma la lista de shared/perfil-campos.ts`);
+    assert.doesNotMatch(fuente, /\b(const|let|var) (CAMPOS_DEL_PERFIL|TOPES)\b/, `${ruta} no puede tener su propia copia de la lista ni de los topes`);
+  }
+  assert.doesNotMatch(servidor, /\b(const|let|var) PARECE_CORREO\b/, "la forma del correo es la de shared/alias.ts");
+  // cada campo de la ventana corta donde corta el servidor: ninguno con un número escrito a mano
+  assert.doesNotMatch(leer("components/perfil/mis-datos.tsx"), /(maxLength|tope)=\{\d+\}/, "los topes de «Mis datos» salen de TOPES");
+});
+
 test("los avisos al teléfono solo quedan activados si el servidor guardó la suscripción", () => {
   const gancho = leer("hooks/use-push-notifications.ts");
   const enviar = gancho.indexOf('fetch("/api/push/subscribe"');

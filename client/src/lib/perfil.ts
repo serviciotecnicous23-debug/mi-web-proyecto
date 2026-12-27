@@ -2,6 +2,7 @@
 // línea es una frase entera, para que el traductor la encuentre (docs/idiomas.md).
 import { aliasPublico, pareceCorreo } from "@shared/alias";
 import { withAccents } from "@shared/labels";
+import { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil } from "@shared/perfil-campos";
 
 /** Lo que la pantalla lee de la cuenta propia (GET /api/user). */
 export type CuentaPropia = {
@@ -30,9 +31,11 @@ export type CuentaPropia = {
   website?: string | null;
 };
 
-/** Los campos de «Mis datos»: los mismos que el servidor deja cambiar a quien no es la Administración. */
-export const CAMPOS_DEL_PERFIL = ["displayName", "username", "country", "email", "phone", "bio", "facebook", "instagram", "youtube", "tiktok", "twitter", "website"] as const;
-export type CampoDelPerfil = (typeof CAMPOS_DEL_PERFIL)[number];
+/**
+ * Los campos de «Mis datos» y sus topes: los mismos que el servidor deja cambiar a quien no es la Administración, de la
+ * misma lista (shared/perfil-campos.ts).
+ */
+export { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil };
 export type DatosDelPerfil = Record<CampoDelPerfil, string>;
 
 /** El formulario lleno con lo que ya tiene la cuenta (lo vacío queda como texto vacío). */
