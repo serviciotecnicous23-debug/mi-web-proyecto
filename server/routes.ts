@@ -73,6 +73,7 @@ import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, MENSAJE_TOPE_DE_LA_CUENTA, crearFrenoDeEnlaces } from "./freno-enlaces";
+import { salirDeLaCuenta } from "./avisos-al-salir";
 import { isIP } from "net";
 import multer from "multer";
 import sharp from "sharp";
@@ -1003,9 +1004,10 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
   });
 
-  app.post(api.auth.logout.path, (req, res) => {
-    req.logout(() => { res.sendStatus(200); });
-  });
+  // (27-dic-2026) Al salir, el servidor también deja de mandar a este aparato los avisos de la cuenta que sale: el navegador
+  // manda la dirección de su suscripción y se quita, solo de esa cuenta, en el mismo pedido (server/avisos-al-salir.ts).
+  // `avisos` dice si era de esa cuenta, y de cuál.
+  app.post(api.auth.logout.path, salirDeLaCuenta((id, endpoint) => storage.deletePushSubscription(id, endpoint)));
 
   app.get(api.auth.me.path, (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "No autenticado" });
@@ -1219,12 +1221,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     // (27-dic) Su propio freno, antes de tocar nada: si salió uno hace un momento, ese sirve (por eso no es un error); al
     // llegar al tope del día, hasta mañana. Cuenta por dirección: quien corrige un correo mal escrito recibe el enlace en
     // el bueno enseguida. Su 429 lleva `tope: true`: la página apaga el botón solo con este (los frenos generales también
-    // contestan 429, y ese se arregla esperando un minuto).
+    // contestan 429, y ese se arregla esperando un minuto). El de la cuenta lleva además `todasLasDirecciones: true`:
+    // vale para cualquier dirección, así que cambiar de correo no vuelve a encender el botón.
     const turno = frenoDeVerificacion.tomar(user.id, user.email);
     if (!turno.puede) {
       if (turno.motivo === "reciente") return res.json({ message: MENSAJE_ENLACE_RECIENTE });
       res.setHeader("Retry-After", String(turno.segundos));
-      return res.status(429).json({ message: turno.motivo === "tope-cuenta" ? MENSAJE_TOPE_DE_LA_CUENTA : MENSAJE_TOPE_DE_ENLACES, tope: true });
+      return res.status(429).json(turno.motivo === "tope-cuenta" ? { message: MENSAJE_TOPE_DE_LA_CUENTA, tope: true, todasLasDirecciones: true } : { message: MENSAJE_TOPE_DE_ENLACES, tope: true });
     }
     try {
       // si ya tenía un código se usa el mismo con más tiempo (como en server/correos.ts): así también sirve el enlace de
@@ -1305,15 +1308,15 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       await storage.createPushSubscription(req.user!.id, endpoint, keys.p256dh, keys.auth);
       res.json({ message: "Suscripción guardada" });
     } catch (err) {
-      console.error("Push subscribe error:", err);
+      console.error("Push subscribe error:", codigoDeLaBase(err));
       res.status(500).json({ message: "Error al guardar suscripción" });
     }
   });
 
   // (27-dic-2026) Quita la suscripción de este aparato solo de la cuenta de ahora: antes borraba la dirección sin mirar de
   // quién era. `quitada` dice si era de esta cuenta y `cuenta`, de cuál (la de la sesión: con dos pestañas, la que el
-  // navegador tiene guardada puede ser otra). Al salir, el navegador anota solo entonces que esa cuenta tenía avisos aquí,
-  // para devolvérselos si vuelve a entrar (client/src/lib/avisos-telefono.ts).
+  // navegador tiene guardada puede ser otra). La usa «Desactivar» de «Avisos»; al salir de la cuenta, la quita /api/logout
+  // en el mismo paso (server/avisos-al-salir.ts).
   app.post("/api/push/unsubscribe", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     try {
@@ -1322,7 +1325,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       const quitadas = await storage.deletePushSubscription(req.user!.id, endpoint);
       res.json({ message: "Suscripción eliminada", quitada: quitadas > 0, cuenta: req.user!.id });
     } catch (err) {
-      console.error("Push unsubscribe error:", err);
+      console.error("Push unsubscribe error:", codigoDeLaBase(err));
       res.status(500).json({ message: "Error al eliminar suscripción" });
     }
   });
@@ -1341,7 +1344,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.set("Cache-Control", "no-store");
       res.json({ mia: mias.includes(huella) });
     } catch (err) {
-      console.error("Push es-mia error:", err);
+      console.error("Push es-mia error:", codigoDeLaBase(err));
       res.status(500).json({ message: "No se pudo revisar la suscripción" });
     }
   });

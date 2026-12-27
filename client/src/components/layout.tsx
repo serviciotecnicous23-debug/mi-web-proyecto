@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { buzonDe, esTopeDeEnlaces, useCorreoActivo } from "@/lib/correo";
+import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDirecciones, useCorreoActivo, valeParaLaDireccion } from "@/lib/correo";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
@@ -649,6 +649,7 @@ function EmailVerifyBanner() {
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
   // (27-dic) a qué dirección fue el último pedido y qué frase queda: si la persona corrige su correo, el botón vuelve
+  // (salvo tras el tope de la cuenta, que vale para todas sus direcciones)
   const [hecho, setHecho] = useState<{ para: string; frase: string } | null>(null);
   const [dismissed, setDismissed] = useState(avisoCorreoCerrado);
   const correoActivo = useCorreoActivo();
@@ -656,7 +657,7 @@ function EmailVerifyBanner() {
   // no se muestra sin sesión, ya verificado, sin correo, cerrado, o si la web no puede mandar correos
   if (!user || user.emailVerified || !user.email || dismissed || correoActivo !== true) return null;
   const actual = buzonDe(user.email);
-  const frase = hecho?.para === actual ? hecho.frase : null;
+  const frase = hecho && valeParaLaDireccion(hecho.para, actual) ? hecho.frase : null;
 
   async function handleResend() {
     setSending(true);
@@ -673,7 +674,7 @@ function EmailVerifyBanner() {
         // (27-dic) el tope del día del freno: ya le llegaron varios (o pidió muchos); que los busque en vez de seguir
         // tocando. Otro 429 (los frenos generales) pasa esperando un minuto: va como cualquier error
         toast({ title: "No se pudo enviar el correo", description: data.message });
-        setHecho({ para: actual, frase: data.message });
+        setHecho({ para: topeDeTodasLasDirecciones(data) ? CUALQUIER_DIRECCION : actual, frase: data.message });
       } else {
         toast({ title: "No se pudo enviar el correo", description: data.message, variant: "destructive" });
       }

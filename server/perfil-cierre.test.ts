@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDirecciones, valeParaLaDireccion } from "../client/src/lib/correo";
 
 const leer = (ruta: string) => readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
@@ -85,7 +86,7 @@ test("en «Mi perfil», el tope del día de «Enviarme el enlace» tampoco sale 
   const cabecera = leer("client/src/components/perfil/cabecera.tsx");
   const enviar = cabecera.slice(cabecera.indexOf("export function useEnviarEnlace("), cabecera.indexOf("export function BotonEnlace("));
   // solo el 429 del freno de los enlaces (tope: true); el de los frenos generales pasa esperando un minuto
-  assert.match(enviar, /if \(esTopeDeEnlaces\(fallo\.estado, fallo\.datos\)\) \{\n\s*setHecho\(\{ para, frase: fallo\.message \}\);\n\s*toast\(\{ title: "No se pudo enviar el correo", description: fallo\.message \}\);\n\s*return;\n\s*\}/);
+  assert.match(enviar, /if \(esTopeDeEnlaces\(fallo\.estado, fallo\.datos\)\) \{\n\s*setHecho\(\{ para: topeDeTodasLasDirecciones\(fallo\.datos\) \? CUALQUIER_DIRECCION : para, frase: fallo\.message \}\);\n\s*toast\(\{ title: "No se pudo enviar el correo", description: fallo\.message \}\);\n\s*return;\n\s*\}/);
   assert.doesNotMatch(enviar, /estado === 429/, "no cualquier 429");
   assert.match(enviar, /toast\(\{ title: "No se pudo enviar el correo", description: fallo\.message, variant: "destructive" \}\);/);
   assert.match(cabecera, /import \{ pedir, type Fallo \} from "@\/lib\/pedir";/);
@@ -97,6 +98,25 @@ test("en «Mi perfil», el tope del día de «Enviarme el enlace» tampoco sale 
   assert.match(correo, /return estado === 429 && typeof datos === "object" && datos !== null && \(datos as \{ tope\?: unknown \}\)\.tope === true;/);
 });
 
+test("el tope del freno se reconoce por su marca, y el de la cuenta vale para cualquier dirección", () => {
+  assert.equal(esTopeDeEnlaces(429, { message: "Hoy ya te mandamos varios enlaces.", tope: true }), true);
+  assert.equal(esTopeDeEnlaces(429, { message: "Demasiadas solicitudes." }), false, "los frenos generales pasan esperando");
+  assert.equal(esTopeDeEnlaces(429, null), false);
+  assert.equal(esTopeDeEnlaces(429, { tope: "sí" }), false);
+  assert.equal(esTopeDeEnlaces(500, { tope: true }), false);
+  assert.equal(esTopeDeEnlaces(undefined, { tope: true }), false);
+  assert.equal(topeDeTodasLasDirecciones({ tope: true, todasLasDirecciones: true }), true);
+  assert.equal(topeDeTodasLasDirecciones({ tope: true }), false);
+  assert.equal(topeDeTodasLasDirecciones({ tope: true, todasLasDirecciones: false }), false);
+  assert.equal(topeDeTodasLasDirecciones({ tope: true, todasLasDirecciones: "true" }), false, "solo la marca exacta");
+  assert.equal(topeDeTodasLasDirecciones(null), false);
+  assert.equal(buzonDe("  Ana@Gmail.com "), "ana@gmail.com");
+  assert.equal(buzonDe(null), "");
+  assert.equal(valeParaLaDireccion("ana@gmail.com", buzonDe(" ANA@gmail.com")), true);
+  assert.equal(valeParaLaDireccion("ana@gmial.com", "ana@gmail.com"), false, "corrigió su correo: el botón vuelve");
+  assert.equal(valeParaLaDireccion(CUALQUIER_DIRECCION, "otra@gmail.com"), true, "tras el tope de la cuenta, sigue apagado con otra dirección");
+});
+
 test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el tope del día sin «Error»", () => {
   const capa = leer("client/src/components/layout.tsx");
   const i = capa.indexOf("function EmailVerifyBanner()");
@@ -104,10 +124,10 @@ test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el
   // la píldora se ve de 32 px, pero el toque mide 32 + 6 + 6 = 44 px
   assert.match(aviso, /className="relative shrink-0 [^"]*min-h-8 [^"]*after:absolute after:inset-x-0 after:-inset-y-1\.5/);
   assert.doesNotMatch(aviso, /title: "Error"/);
-  assert.match(aviso, /else if \(esTopeDeEnlaces\(res\.status, data\)\) \{\n(?:[^\n]*\n){1,3}?\s*setHecho\(\{ para: actual, frase: data\.message \}\);\n\s*\} else \{/);
+  assert.match(aviso, /else if \(esTopeDeEnlaces\(res\.status, data\)\) \{\n(?:[^\n]*\n){1,3}?\s*setHecho\(\{ para: topeDeTodasLasDirecciones\(data\) \? CUALQUIER_DIRECCION : actual, frase: data\.message \}\);\n\s*\} else \{/);
   assert.doesNotMatch(aviso, /res\.status === 429/, "no cualquier 429");
   // atado a la dirección: si la persona corrige su correo, el botón vuelve
-  assert.match(aviso, /const actual = buzonDe\(user\.email\);\n\s*const frase = hecho\?\.para === actual \? hecho\.frase : null;/);
+  assert.match(aviso, /const actual = buzonDe\(user\.email\);\n\s*const frase = hecho && valeParaLaDireccion\(hecho\.para, actual\) \? hecho\.frase : null;/);
   assert.match(aviso, /\{!frase && \(\n\s*<button/);
   // los ganchos, antes de que el aviso se esconda
   assert.ok(aviso.indexOf("useState<{ para: string; frase: string } | null>(null)") < aviso.indexOf("return null;"));

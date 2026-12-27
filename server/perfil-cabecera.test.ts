@@ -130,7 +130,9 @@ test("lo que pasó con el enlace vale para esa dirección: si la persona corrige
   const enviar = trozo(cabecera, "export function useEnviarEnlace(");
   assert.match(cabecera, /export function useEnviarEnlace\(correo: string \| null \| undefined\) \{/);
   assert.match(enviar, /const actual = buzonDe\(correo\);/);
-  assert.match(enviar, /const estado: "listo" \| "enviando" \| "enviado" = enviando \? "enviando" : hecho\?\.para === actual \? "enviado" : "listo";/);
+  assert.match(enviar, /const estado: "listo" \| "enviando" \| "enviado" = enviando \? "enviando" : hecho && valeParaLaDireccion\(hecho\.para, actual\) \? "enviado" : "listo";/);
+  // salvo el tope de la cuenta, que vale para todas sus direcciones: cambiar de correo no lo abre
+  assert.match(enviar, /setHecho\(\{ para: topeDeTodasLasDirecciones\(fallo\.datos\) \? CUALQUIER_DIRECCION : para, frase: fallo\.message \}\);/);
   assert.match(enviar, /const para = actual;/, "la dirección del momento en que se tocó");
   assert.match(enviar, /setHecho\(\{ para, frase: "Te enviamos el enlace: revisa tu correo" \}\);/);
   assert.match(enviar, /return \{ enviar, estado, frase: estado === "enviado" && hecho \? hecho\.frase : null \};/);

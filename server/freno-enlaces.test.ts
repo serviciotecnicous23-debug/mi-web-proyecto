@@ -235,7 +235,8 @@ test("las dos rutas piden turno al freno (por cuenta y dirección) antes de toca
       }
       assert.match(ruta, /if \(turno\.motivo === "reciente"\) return res\.json\(\{ message: MENSAJE_ENLACE_RECIENTE \}\);/);
       // el 429 del freno lo dice (tope: true): la página apaga el botón solo con este, no con el de los frenos generales
-      assert.match(ruta, /res\.setHeader\("Retry-After", String\(turno\.segundos\)\);\n\s*return res\.status\(429\)\.json\(\{ message: turno\.motivo === "tope-cuenta" \? MENSAJE_TOPE_DE_LA_CUENTA : MENSAJE_TOPE_DE_ENLACES, tope: true \}\);/);
+      // y el de la cuenta, que vale para todas sus direcciones (cambiar de correo no vuelve a encender el botón)
+      assert.match(ruta, /res\.setHeader\("Retry-After", String\(turno\.segundos\)\);\n\s*return res\.status\(429\)\.json\(turno\.motivo === "tope-cuenta" \? \{ message: MENSAJE_TOPE_DE_LA_CUENTA, tope: true, todasLasDirecciones: true \} : \{ message: MENSAJE_TOPE_DE_ENLACES, tope: true \}\);/);
     }
   }
   // un solo freno para todas las peticiones, junto a los otros frenos (no uno nuevo en cada pedido)

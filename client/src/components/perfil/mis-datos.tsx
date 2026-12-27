@@ -45,7 +45,8 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   const abierta = useRef(true);
   // (27-dic) lo que se mandó al tocar «Guardar», mientras el servidor no contesta, y lo último que escribiste: si cambiaste
   // algo más mientras se guardaba, eso no se pierde sin preguntar, y el aviso «Perfil actualizado» dice que lo anterior ya
-  // quedó (la ventana sigue abierta con «Guardar» para lo nuevo)
+  // quedó (la ventana sigue abierta con «Guardar» para lo nuevo). Lo mismo con un error: lo dice el aviso flotante, que
+  // queda por encima de «¿Salir sin guardar?» y no se borra al seguir escribiendo, y la ventana no lo repite
   const mandado = useRef<DatosDelPerfil | null>(null);
   const ultimos = useRef(datos);
   ultimos.current = datos;
@@ -116,6 +117,9 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
       },
       onError: (err) => {
         mandado.current = null;
+        // si mientras se guardaba cambiaste algo más, el error ya salió en el aviso flotante (ver arriba): aquí no se repite,
+        // ni se te lleva el cursor del campo donde escribes
+        if (Object.keys(cambiosDelFormulario(enviados, ultimos.current)).length) return;
         const campo = err instanceof ErrorDelPerfil ? err.campo : undefined;
         if (campo && (CAMPOS_DEL_PERFIL as readonly string[]).includes(campo)) {
           const c = campo as CampoDelPerfil;

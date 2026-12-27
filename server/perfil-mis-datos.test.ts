@@ -60,7 +60,9 @@ test("«Mis datos» pregunta antes de perder lo que cambiaste", () => {
   const enviar = misDatos.slice(misDatos.indexOf("const enviar = (cerrar"), misDatos.indexOf("const vista = asiTeVen("));
   assert.ok(enviar.indexOf("mandado.current = enviados;") > 0 && enviar.indexOf("mandado.current = enviados;") < enviar.indexOf("guardar.mutate("));
   assert.match(enviar, /onSuccess: \(\) => \{\s*mandado\.current = null;\s*setAntes\(enviados\);\s*\/\/[^\n]*\n\s*if \(Object\.keys\(cambiosDelFormulario\(enviados, ultimos\.current\)\)\.length\) return;\s*setGuardado\(true\);\s*cierre\.current = window\.setTimeout\(cerrar, 900\);/);
-  assert.match(enviar, /onError: \(err\) => \{\s*mandado\.current = null;/);
+  // un error con cambios extra ya salió en el aviso flotante (encima de «¿Salir sin guardar?», y no se borra al escribir):
+  // la ventana no lo repite ni mueve el cursor
+  assert.match(enviar, /onError: \(err\) => \{\s*mandado\.current = null;\s*(?:\/\/[^\n]*\n\s*)+if \(Object\.keys\(cambiosDelFormulario\(enviados, ultimos\.current\)\)\.length\) return;\s*const campo = /);
   // escribir después de «Guardado» frena el cierre solo de la ventana
   assert.match(misDatos, /const pon = \(campo: CampoDelPerfil\) => \(valor: string\) => \{\s*\/\/[^\n]*\n\s*window\.clearTimeout\(cierre\.current\);/);
   assert.match(misDatos, /\{pregunta\}/, "la ventana de la pregunta tiene que estar dibujada");

@@ -7,7 +7,7 @@ import { Ban, Camera, ChevronRight, CircleAlert, Hourglass, HouseHeart, Loader2,
 import { RolDe } from "@/components/admin/personas-piezas";
 import { nombreDe } from "@/components/comunidad/cita";
 import { useToast } from "@/hooks/use-toast";
-import { buzonDe, esTopeDeEnlaces, useCorreoActivo } from "@/lib/correo";
+import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDirecciones, useCorreoActivo, valeParaLaDireccion } from "@/lib/correo";
 import { iniciales } from "@/lib/iniciales";
 import { pedir, type Fallo } from "@/lib/pedir";
 import { lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
@@ -20,7 +20,8 @@ import "./perfil.css";
 /**
  * Pedir otra vez el enlace para confirmar el correo (la misma ruta del aviso de arriba de la página). `correo`: la
  * dirección de la cuenta. (27-dic) Lo que pasó (salió, o el tope del día) vale para esa dirección: si la persona la
- * corrige en «Mis datos», el botón vuelve a estar listo, como en el servidor, que frena por dirección.
+ * corrige en «Mis datos», el botón vuelve a estar listo, como en el servidor, que frena por dirección. El tope de la
+ * cuenta no: vale para todas sus direcciones.
  */
 export function useEnviarEnlace(correo: string | null | undefined) {
   const { toast } = useToast();
@@ -28,7 +29,7 @@ export function useEnviarEnlace(correo: string | null | undefined) {
   // a qué dirección fue el último pedido y qué frase queda debajo del botón
   const [hecho, setHecho] = useState<{ para: string; frase: string } | null>(null);
   const actual = buzonDe(correo);
-  const estado: "listo" | "enviando" | "enviado" = enviando ? "enviando" : hecho?.para === actual ? "enviado" : "listo";
+  const estado: "listo" | "enviando" | "enviado" = enviando ? "enviando" : hecho && valeParaLaDireccion(hecho.para, actual) ? "enviado" : "listo";
   const enviar = async () => {
     const para = actual;
     setEnviando(true);
@@ -42,7 +43,7 @@ export function useEnviarEnlace(correo: string | null | undefined) {
       // el mensaje va sin rojo, el botón queda apagado y debajo queda lo que dijo el servidor. Otro 429 (los frenos
       // generales de la web) pasa esperando un minuto: ese va como cualquier error y el botón sigue listo
       if (esTopeDeEnlaces(fallo.estado, fallo.datos)) {
-        setHecho({ para, frase: fallo.message });
+        setHecho({ para: topeDeTodasLasDirecciones(fallo.datos) ? CUALQUIER_DIRECCION : para, frase: fallo.message });
         toast({ title: "No se pudo enviar el correo", description: fallo.message });
         return;
       }

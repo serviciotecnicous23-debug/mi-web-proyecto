@@ -53,7 +53,8 @@ export class ErrorDelPerfil extends Error {
 
 /**
  * `silencioso`: sin avisos flotantes, porque la ventana muestra el resultado (y el error, debajo de su campo). Puede ser una
- * función, que se pregunta al llegar la respuesta: «Mis datos» calla solo mientras su ventana sigue abierta.
+ * función, que se pregunta al llegar la respuesta: «Mis datos» calla solo mientras su ventana sigue abierta y no cambiaste
+ * nada más mientras se guardaba.
  */
 export function useUpdateUser({ silencioso = false }: { silencioso?: boolean | (() => boolean) } = {}) {
   const queryClient = useQueryClient();
