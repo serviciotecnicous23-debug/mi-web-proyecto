@@ -14,10 +14,17 @@ test("«Mis datos» manda solo lo que cambió, sin espacios de más", () => {
   assert.deepEqual(cambiosDelFormulario(antes, { ...antes, bio: "   " }), {});
   assert.deepEqual(cambiosDelFormulario(antes, { ...antes, phone: "+1 555", email: "" }), { phone: "+1 555", email: "" });
   assert.deepEqual(cambiosDelFormulario(antes, { ...antes, displayName: "Luis " }), {});
-  // nunca manda lo que el formulario no tiene (la iglesia, la foto, el rol)
-  for (const campo of Object.keys(cambiosDelFormulario(antes, { ...antes, username: "luis", website: "https://x.org" }))) {
-    assert.ok(!["churchId", "avatarUrl", "role", "memberType"].includes(campo));
-  }
+});
+
+test("«Mis datos» nunca manda lo que el formulario no tiene (la iglesia, la foto, el rol), aunque haya cambiado", () => {
+  // si alguien sumara uno de estos a shared/perfil-campos.ts, la ventana lo mandaría y el servidor (para quien no es la
+  // Administración) lo ignoraría sin decir nada: esto lo frena antes
+  const otros = { churchId: "3", avatarUrl: "/fotos/1.webp", role: "miembro", memberType: "", rolSolicitado: "" };
+  const antes = { ...datosDe({ displayName: "Luis", username: "luis perez" }), ...otros };
+  const ahora = { ...antes, username: "luis", website: "https://x.org", churchId: "9", avatarUrl: "https://otro.sitio/x.png", role: "admin", memberType: "pastor", rolSolicitado: "obrero" };
+  const enviados = cambiosDelFormulario(antes, ahora);
+  assert.deepEqual(enviados, { username: "luis", website: "https://x.org" });
+  for (const campo of Object.keys(otros)) assert.ok(!(campo in enviados), `«Mis datos» no puede mandar ${campo}`);
 });
 
 test("«Así te ven»: si tu usuario es un correo, los demás ven un alias", () => {

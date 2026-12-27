@@ -1,15 +1,18 @@
 // «Mis datos» (26-dic-2026): una ventana de lado con lo que ven los demás, cómo contactarte y lo que cuentas de ti. Cada
 // bloque dice quién lo ve (lo que de verdad hace el servidor: server/private-fields.ts). Solo se manda lo que cambió, y si
-// el servidor dice que no, el mensaje queda debajo de su campo.
+// el servidor dice que no, el mensaje queda debajo de su campo. (27-dic) Tu nombre no se deja vacío, y si cierras con
+// algo sin guardar, pregunta antes.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Check, CircleAlert, Contact, Eye, Loader2, UserPen, UserRound } from "lucide-react";
 import { Campo, Elegir, Parrafo, VentanaLado } from "@/components/admin/campos";
+import { useConfirmar } from "@/components/confirmar";
 import { Input } from "@/components/ui/input";
 import { ErrorDelPerfil, useUpdateUser } from "@/hooks/use-users";
 import { useCorreoActivo } from "@/lib/correo";
 import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, TOPES, type CampoDelPerfil, type CuentaPropia } from "@/lib/perfil";
 import { pareceCorreo } from "@shared/alias";
 import { withAccents } from "@shared/labels";
+import { FALTA_EL_NOMBRE } from "@shared/perfil-campos";
 import { MINISTRY_COUNTRIES, type UpdateUser } from "@shared/schema";
 import { BotonEnlace, Imagen, useEnviarEnlace } from "./cabecera";
 import "./perfil.css";
@@ -39,12 +42,24 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   const guardar = useUpdateUser({ silencioso: true });
   const correoActivo = useCorreoActivo();
   const enlace = useEnviarEnlace();
+  const { pedir: preguntar, ventana: pregunta } = useConfirmar();
   const cambios = cambiosDelFormulario(antes, datos);
   const hayCambios = Object.keys(cambios).length > 0;
   const cierre = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(cierre.current), []);
 
-  // «Agregar mi correo» abre la ventana con el cursor en el correo (después de que la ventana termina de entrar)
+  /**
+   * Antes de cerrar con la X, Escape, tocando fuera o con el botón atrás: si hay cambios sin guardar (también mientras se
+   * guardan, porque todavía pueden fallar), pregunta. `cerrar` cierra sin volver a preguntar.
+   */
+  const quiereSalir = (cerrar: () => void): boolean => {
+    if (!hayCambios || guardado) return true;
+    preguntar({ titulo: "¿Salir sin guardar?", detalle: "Se pierde lo que cambiaste.", boton: "Salir", cancelar: "Seguir editando", accion: cerrar });
+    return false;
+  };
+
+  // «Agregar mi correo» abre la ventana con el cursor en el correo, después de que la ventana termina de entrar (al
+  // abrirse, VentanaLado pone el foco en su título; esto va después y lo mueve al correo)
   useEffect(() => {
     if (enfocar !== "email") return;
     const t = window.setTimeout(() => document.getElementById(ID.email)?.focus(), 350);
@@ -62,6 +77,12 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
     e.preventDefault();
     if (!hayCambios || guardar.isPending || guardado) return;
     setGeneral(null);
+    // sin nombre, otros verían tu usuario (el servidor tampoco deja vaciarlo); una cuenta vieja sin nombre lo escribe ahora
+    if (!datos.displayName.trim()) {
+      setFallos({ displayName: { texto: FALTA_EL_NOMBRE } });
+      document.getElementById(ID.displayName)?.focus();
+      return;
+    }
     guardar.mutate({ id: user.id, updates: cambios as UpdateUser }, {
       onSuccess: () => {
         setGuardado(true);
@@ -84,16 +105,27 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   const sinConfirmar = !!user.email && !user.emailVerified && correoActivo === true && datos.email.trim() === user.email.trim();
   const ayudaUsuario = pareceCorreo(datos.username.trim()) ? "Con él entras a la web. Como es un correo, los demás no lo ven." : "Con él entras a la web.";
 
-  /** El mensaje del servidor debajo de su campo, y el botón con el usuario libre que propone. */
+  /** Pone el usuario libre que propuso el servidor y deja el cursor en su campo (el botón se va junto con el error). */
+  const usar = (campo: CampoDelPerfil, valor: string) => {
+    pon(campo)(valor);
+    document.getElementById(ID[campo])?.focus();
+  };
+
+  /**
+   * El mensaje debajo de su campo, y el botón con el usuario libre que propone el servidor. «Usar» se traduce solo y el
+   * usuario va aparte, sin traducir: en una sola frase, el traductor la dejaba entera en español, porque no cambia una
+   * frase si lo de su hueco no parece un nombre («luisr2»).
+   */
   const fallo = (campo: CampoDelPerfil) => {
     const f = fallos[campo];
     if (!f) return null;
+    const sugerencia = f.sugerencia;
     return (
       <div className="grid justify-items-start gap-2" id={`${ID[campo]}-fallo`}>
         <p className="pf-error" role="alert"><CircleAlert aria-hidden="true" />{f.texto}</p>
-        {f.sugerencia && (
-          <button type="button" className="ps-suave" onClick={() => pon(campo)(f.sugerencia!)} data-testid={`${ID[campo]}-usar`}>
-            {`Usar ${f.sugerencia}`}
+        {sugerencia && (
+          <button type="button" className="ps-suave" onClick={() => usar(campo, sugerencia)} data-testid={`${ID[campo]}-usar`}>
+            <span>Usar <span translate="no">{sugerencia}</span></span>
           </button>
         )}
       </div>
@@ -112,10 +144,10 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   });
 
   return (
-    <VentanaLado titulo="Mis datos" detalle="Tu nombre, tu país y cómo contactarte." icono={UserPen} alCerrar={alCerrar} testId="ventana-mis-datos">
+    <VentanaLado titulo="Mis datos" detalle="Tu nombre, tu país y cómo contactarte." icono={UserPen} alCerrar={alCerrar} quiereSalir={quiereSalir} testId="ventana-mis-datos">
       {(cerrar) => ({
         cuerpo: (
-          <form id="pf-datos" noValidate onSubmit={enviar(cerrar)} className="grid gap-4" data-testid="form-mis-datos">
+          <form id="pf-datos" noValidate onSubmit={enviar(cerrar)} className="pf-datos grid gap-4" data-testid="form-mis-datos">
             <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-vista-titulo">
               <h3 id="pf-vista-titulo" className="pf-h3"><i aria-hidden="true"><Eye /></i>Así te ven en la Comunidad</h3>
               <div className="pf-vista" data-testid="perfil-vista">
@@ -133,7 +165,7 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
 
             <Bloque icono={UserRound} titulo="Lo que ven los demás" nota="Sale junto a lo que publicas en la Comunidad, que puede ver cualquiera.">
               <Campo id={ID.displayName} nombre="Tu nombre" valor={datos.displayName} tope={TOPES.displayName}>
-                <Input {...comun("displayName")} maxLength={TOPES.displayName} autoComplete="name" placeholder="Tu nombre completo" data-testid="input-display-name" />
+                <Input {...comun("displayName")} maxLength={TOPES.displayName} aria-required="true" autoComplete="name" placeholder="Tu nombre completo" data-testid="input-display-name" />
                 {fallo("displayName")}
               </Campo>
               <Campo id={ID.username} nombre="Tu usuario" ayuda={ayudaUsuario} valor={datos.username} tope={TOPES.username}>
@@ -188,6 +220,8 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
                 {guardado ? <><Check aria-hidden="true" />Guardado</> : guardar.isPending ? <><Loader2 className="animate-spin" aria-hidden="true" />Guardando…</> : "Guardar"}
               </button>
             </div>
+            {/* «¿Salir sin guardar?»: se abre encima, aparte (aquí no ocupa lugar), y se va junto con la ventana */}
+            {pregunta}
           </>
         ),
       })}

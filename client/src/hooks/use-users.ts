@@ -71,6 +71,14 @@ export function useUpdateUser({ silencioso = false }: { silencioso?: boolean } =
       return datos;
     },
     onSuccess: (data) => {
+      // (27-dic) La respuesta ya trae la cuenta guardada, sin la contraseña (server/private-fields.ts). Si es la propia,
+      // se pone ya en el navegador: la cabecera muestra lo nuevo y «Mis datos» se vuelve a abrir con lo guardado, aunque
+      // /api/user tarde en volver a llegar. Si la Administración cambió a otra persona, la respuesta es de esa otra
+      // cuenta: la propia no se toca.
+      const propia = queryClient.getQueryData<{ id?: number } | null>([api.auth.me.path]);
+      if (data?.id && propia?.id === data.id) {
+        queryClient.setQueryData([api.auth.me.path], (antes: unknown) => (antes && typeof antes === "object" ? { ...antes, ...data } : antes));
+      }
       if (data?.id) queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
       queryClient.invalidateQueries({ queryKey: [api.auth.me.path] });
       if (!silencioso) toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });

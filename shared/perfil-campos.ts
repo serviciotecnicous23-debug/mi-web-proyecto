@@ -14,3 +14,9 @@ export const TOPES: Record<CampoDelPerfil, number> = {
   displayName: 80, username: 40, bio: 1000, country: 60, phone: 30, email: 254,
   facebook: 200, instagram: 200, youtube: 200, tiktok: 200, twitter: 200, website: 200,
 };
+
+/**
+ * (27-dic) El nombre no se deja vacío: es lo que ven los demás (sin él, la web mostraría el usuario, que puede ser el
+ * correo). Lo dicen igual la ventana «Mis datos», debajo del campo, y el servidor, si igual llega vacío.
+ */
+export const FALTA_EL_NOMBRE = "Escribe tu nombre: es lo que ven los demás.";

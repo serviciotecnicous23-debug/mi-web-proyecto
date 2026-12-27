@@ -10,7 +10,7 @@
 // - (27-dic) La lista de los campos y sus topes vive en shared/perfil-campos.ts, y la forma del correo en shared/alias.ts:
 //   la ventana «Mis datos» usa las mismas, así no puede mandar un campo que aquí se ignora ni dejar escribir de más.
 import { PARECE_CORREO } from "@shared/alias";
-import { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil } from "@shared/perfil-campos";
+import { CAMPOS_DEL_PERFIL, FALTA_EL_NOMBRE, TOPES, type CampoDelPerfil } from "@shared/perfil-campos";
 
 export { CAMPOS_DEL_PERFIL, TOPES, type CampoDelPerfil };
 
@@ -45,13 +45,21 @@ export function problemaDeUsuario(usuario: string): string | null {
   return null;
 }
 
-/** Revisa la forma de lo que cambia (largo, usuario y correo). Lo que depende de la base (usuario ocupado) va aparte. */
+/**
+ * Revisa la forma de lo que cambia (largo, nombre, usuario y correo). Lo que depende de la base (usuario ocupado) va
+ * aparte. (27-dic) El nombre no se puede vaciar, ni dejar con solo espacios: es lo que ven los demás. Como lo demás, solo
+ * se revisa si cambia: así no se le corta nada a la Administración cuando cambia otro dato de una cuenta vieja sin
+ * nombre. A la persona, la ventana «Mis datos» le pide el nombre antes de guardar.
+ */
 export function revisarCambios(cambios: Record<string, unknown>, antes: Record<string, unknown>): Problema | null {
   for (const campo of CAMPOS_DEL_PERFIL) {
     const v = cambios[campo];
     if (typeof v === "string" && v.length > TOPES[campo]) {
       return { estado: 400, campo, message: `Es demasiado largo: hasta ${TOPES[campo]} letras.` };
     }
+  }
+  if ("displayName" in cambios && !comoTexto(cambios.displayName).trim()) {
+    return { estado: 400, campo: "displayName", message: FALTA_EL_NOMBRE };
   }
   if ("username" in cambios) {
     const problema = problemaDeUsuario(comoTexto(cambios.username));

@@ -52,6 +52,9 @@
 .pf-nota>div,.pf-nota>span{min-width:0;flex:1}
 .pf-nota>div{display:grid;gap:9px;justify-items:start}
 .pf-nota .ps-suave{height:auto;min-height:44px;max-width:100%;padding-top:8px;padding-bottom:8px;line-height:1.25;white-space:normal;background:var(--ac-sup);color:var(--ac-pri-texto)}
+/* en «Mis datos» («Usar …» y «Enviarme el enlace»), igual de altos para el dedo; un usuario propuesto largo baja de
+   renglón y el botón crece */
+.pf-datos .ps-suave{height:auto;min-height:44px;max-width:100%;padding-top:8px;padding-bottom:8px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
 
 .pf-error{display:flex;align-items:flex-start;gap:6px;font:650 13px/18px var(--font-ac-ui);color:var(--ac-mal-t)}
 .pf-error>svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
