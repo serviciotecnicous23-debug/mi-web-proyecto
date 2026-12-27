@@ -4,7 +4,7 @@
  * ven cerrados: solo su nombre y el día en que se abren.
  */
 import { useContext, useEffect, useState } from "react";
-import { BookOpen, Eye, Footprints, Loader2, Lock, PartyPopper, RotateCcw } from "lucide-react";
+import { Eye, Loader2, PartyPopper, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
@@ -55,7 +55,7 @@ function Prenda({ id }: { id: string }) {
   if (!p) return null;
   return (
     <span className="inline-flex items-center gap-1.5 font-bold">
-      <span className="inline-block h-3.5 w-3.5 rounded-full border border-black/20" style={{ background: p.color }} aria-hidden />
+      <span className="inline-block h-3.5 w-3.5 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: p.color }} aria-hidden />
       {p.nombre}
     </span>
   );
@@ -116,16 +116,7 @@ export function CapitulosView() {
   }
 
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5" /> La historia de la temporada
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      wide
-      testid="capitulos"
-    >
+    <Card arte="historia" title="La historia de la temporada" onClose={() => gameStore.close()} wide testid="capitulos">
       <div className="space-y-4 p-4 text-sm">
         {!v && !error && (
           <p className="flex items-center gap-2 text-stone-500">
@@ -142,7 +133,7 @@ export function CapitulosView() {
             </header>
             <VerseBox text={arco.lema.text} refName={arco.lema.ref} />
 
-            <ol className="grid grid-cols-4 gap-1.5" data-testid="capitulos-linea">
+            <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="capitulos-linea">
               {v.capitulos.map((c) => {
                 const abierto = c.estado !== "proximo";
                 const elegido = c.n === n;
@@ -153,15 +144,15 @@ export function CapitulosView() {
                       disabled={!abierto}
                       aria-pressed={elegido}
                       onClick={() => setVer(c.n)}
-                      className={`flex h-full w-full flex-col items-center gap-0.5 rounded-xl border p-1.5 text-center text-[11px] leading-tight transition ${
-                        elegido ? "border-amber-500 bg-amber-100 shadow dark:bg-amber-900/40" : abierto ? "border-stone-200 bg-white hover:border-amber-400 dark:border-stone-700 dark:bg-stone-900" : "border-dashed border-stone-300 bg-stone-50 text-stone-400 dark:border-stone-700 dark:bg-stone-900/40"
+                      className={`tpl-carta flex h-full w-full flex-col items-center gap-1 p-2.5 text-center text-[13px] leading-tight transition ${
+                        elegido ? "tpl-oro tpl-elegida" : abierto ? "tpl-toca" : "tpl-apagada text-stone-400"
                       }`}
                       data-testid={`capitulo-${c.n}`}
                     >
-                      <span className="text-xl leading-none">{abierto ? c.icono : <Lock className="mx-auto h-5 w-5" />}</span>
+                      <span className="text-[27px] leading-none">{abierto ? <Ico e={c.icono ?? ""} /> : <Ico e="🔒" />}</span>
                       <span className="font-bold">Capítulo {c.n}</span>
                       <span className="line-clamp-2">{abierto ? c.titulo : fechaEnPalabras(c.desde)}</span>
-                      <span className={`mt-0.5 rounded-full px-1.5 text-[10px] font-bold ${c.cumplido ? "bg-emerald-600 text-white" : c.estado === "actual" ? "bg-amber-500 text-amber-950" : c.estado === "pasado" ? "bg-stone-300 text-stone-700 dark:bg-stone-700 dark:text-stone-200" : "bg-transparent"}`}>
+                      <span className={`mt-auto whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-bold ${c.cumplido ? "bg-emerald-600 text-white" : c.estado === "actual" ? "bg-amber-500 text-amber-950" : c.estado === "pasado" ? "bg-stone-300 text-stone-700 dark:bg-stone-700 dark:text-stone-200" : "bg-transparent"}`}>
                         {c.cumplido ? "✓ cumplido" : c.estado === "actual" ? "esta semana" : c.estado === "pasado" ? "terminó" : "pronto"}
                       </span>
                     </button>
@@ -171,7 +162,7 @@ export function CapitulosView() {
             </ol>
 
             {cv && cap && (
-              <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-3 dark:border-amber-900/60 dark:bg-amber-950/10" data-testid="capitulo-detalle">
+              <section className="tpl-carta tpl-oro space-y-3 p-3" data-testid="capitulo-detalle">
                 <div className="flex items-start gap-3">
                   <span className="text-4xl leading-none"><Ico e={cap.icono ?? ""} /></span>
                   <div className="min-w-0">
@@ -189,7 +180,7 @@ export function CapitulosView() {
                 </div>
                 <VerseBox text={cap.verso.text} refName={cap.verso.ref} />
 
-                <div className="space-y-1.5 rounded-xl bg-white/80 p-3 dark:bg-stone-900/60" data-testid="capitulo-meta">
+                <div className="tpl-carta space-y-1.5 p-3" data-testid="capitulo-meta">
                   <p className="flex items-baseline justify-between gap-2 font-black">
                     <span>La meta de toda la ciudad</span>
                     {cv.meta !== null && (
@@ -208,7 +199,7 @@ export function CapitulosView() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-amber-300 bg-gradient-to-br from-amber-100 to-yellow-50 p-3 dark:border-amber-800 dark:from-amber-950/50 dark:to-stone-900" data-testid="capitulo-premio">
+                <div className="tpl-carta tpl-oro p-3" data-testid="capitulo-premio">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">El premio</p>
                   <p>
                     Si la ciudad cumple la meta, quienes aportaron al menos {APORTE_MINIMO_CAPITULO} reciben <b>+{cap.premio.gozo} de gozo</b> y {esManto(cap.premio.prenda) ? "el" : "la"} <Prenda id={cap.premio.prenda} />, que no se vende.
@@ -254,7 +245,7 @@ export function CapitulosView() {
                   )}
                   {city && (
                     <Button size="sm" variant="secondary" onClick={() => irConGuia(cap.guia)} data-testid="capitulo-guia">
-                      <Footprints className="mr-1.5 h-4 w-4" /> Ir con {personajeCiudad(cap.guia)?.nombre ?? cap.guia}
+                      <Ico e="👣" className="mr-1.5" /> Ir con {personajeCiudad(cap.guia)?.nombre ?? cap.guia}
                     </Button>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => (gameStore.close(), gameStore.push({ kind: "dialog", id: `capitulo:${v.temporada}:${cap.n}:otra`, lines: dialogoDelCapitulo(cap) }))} data-testid="capitulo-comienzo">
@@ -264,7 +255,7 @@ export function CapitulosView() {
               </section>
             )}
 
-            <section className="space-y-2 rounded-2xl border border-orange-300 bg-gradient-to-br from-orange-50 to-amber-50 p-3 dark:border-orange-900 dark:from-orange-950/30 dark:to-stone-900" data-testid="capitulos-fiesta">
+            <section className="tpl-carta tpl-naranja space-y-2 p-3" data-testid="capitulos-fiesta">
               <p className="flex items-center gap-2 font-serif text-lg font-black">
                 <PartyPopper className="h-5 w-5 text-orange-600" /> <Ico e={arco.fiesta.icono ?? ""} /> {arco.fiesta.titulo}
               </p>
@@ -283,12 +274,12 @@ export function CapitulosView() {
                     </span>
                   ) : (
                     <Button className="tpl-btn-oro" disabled={dando} onClick={() => void darGracias()} data-testid="fiesta-gracias">
-                      {dando ? <Loader2 className="h-4 w-4 animate-spin" /> : `${arco.fiesta.icono} Dar gracias`}
+                      {dando ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Ico e={arco.fiesta.icono} /> Dar gracias</>}
                     </Button>
                   )}
                   {city && (
                     <Button size="sm" variant="secondary" onClick={() => (gameStore.close(), city.irA("plaza"))} data-testid="fiesta-plaza">
-                      <Footprints className="mr-1.5 h-4 w-4" /> Ir a la plaza
+                      <Ico e="👣" className="mr-1.5" /> Ir a la plaza
                     </Button>
                   )}
                 </div>

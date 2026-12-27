@@ -16,6 +16,7 @@ import { forgetGameCache, publicName } from "./games";
 import { BANCO, preguntaPorId, type PreguntaDificil } from "./jerusalen-banco";
 import { bonoDelMomento, diaEnJerusalen, proximaFiestaGrande } from "@shared/anio";
 import { ESTUDIO_PRINCIPAL, ESTUDIO_SUMO } from "@shared/estudios";
+import { coloresDeRopa } from "./ropa";
 import { CAMINOS, MERITO_DEBER_CAMINO, TOPE_BASE_CAMINO, TOPE_RITMO_CAMINO, caminoDe, type Camino, type DeberCamino, ESTUDIOS_CARGO, PREMIO_CARGO, nombreEscalonCamino } from "@shared/caminos";
 import { FACTOR_JUNTOS, JUNTOS_DESDE } from "@shared/misiones";
 import { sirviendoJuntos } from "./presencia-templo";
@@ -552,7 +553,7 @@ async function yaSirvioBastante(characterId: number): Promise<boolean> {
 /** Todos los personajes de una cuenta (uno por camino), con su escalón de esta temporada. */
 async function personajesDe(userId: number, activo: number | null, season: number): Promise<JerusalenEstado["personajes"]> {
   const { rows } = await pool.query(
-    `SELECT c.id, c.name, c.path, c.user_id, u.display_name, u.username, COALESCE(m.merit, 0)::int AS merito, o.office,
+    `SELECT c.id, c.name, c.path, c.user_id, c.ropa, u.display_name, u.username, COALESCE(m.merit, 0)::int AS merito, o.office,
             EXISTS (SELECT 1 FROM game_rango_examenes rx WHERE rx.character_id = c.id AND rx.examen = COALESCE(c.path, 'sacerdocio') || '-2') AS turno_ok
        FROM game_characters c JOIN users u ON u.id = c.user_id
        LEFT JOIN game_season_merit m ON m.character_id = c.id AND m.season = $3
@@ -567,6 +568,7 @@ async function personajesDe(userId: number, activo: number | null, season: numbe
     escalon: (r.office as EscalonId | null) || escalonPorMerito(Number(r.merito), r.turno_ok === true),
     merito: Number(r.merito),
     activo: Number(r.id) === activo,
+    ropa: coloresDeRopa(r.ropa),
   }));
 }
 

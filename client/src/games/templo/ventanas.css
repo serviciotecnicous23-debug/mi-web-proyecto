@@ -1,0 +1,916 @@
+/*
+ * Las ventanas del juego por dentro (docs/guia-visual.md, sección 9): la pintura arriba con el título, las pestañas con
+ * su dibujo, las tarjetas suaves (sin líneas: fondo y sombra), las listas, los campos y los botones de oro y de papel.
+ * Va después de templo.css. Lo que se mueve se queda quieto si el teléfono pide menos movimiento.
+ */
+
+/* ---------------------------------------------------------------- la hoja y sus colores */
+.tpl-capa {
+  container-type: size;
+}
+.tpl-ventana,
+.tpl-hoja {
+  --v-tinta: #2f2317;
+  --v-suave: #6b5842;
+  --v-carta: rgba(255, 255, 255, 0.8);
+  --v-sombra: 0 1px 1px rgba(88, 58, 22, 0.05), 0 8px 20px -11px rgba(88, 58, 22, 0.38);
+  --v-hueco: rgba(125, 84, 28, 0.1);
+  --v-campo: #fff;
+  --v-oro: #ffeec2;
+  --v-verde: #e0f2dd;
+  --v-azul: #dfeefa;
+  --v-roja: #fde4df;
+  --v-violeta: #ece3fa;
+  --v-naranja: #ffe6cc;
+  --v-barra: 60px;
+}
+.tpl-ventana {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 26px;
+  background-color: #fffaf0;
+  color: var(--v-tinta);
+}
+.dark .tpl-ventana,
+.dark .tpl-hoja {
+  --v-tinta: #f6eddd;
+  --v-suave: #c3b194;
+  --v-carta: rgba(255, 236, 204, 0.07);
+  --v-sombra: inset 0 1px 0 rgba(255, 240, 215, 0.05), 0 10px 22px -14px rgba(0, 0, 0, 0.75);
+  --v-hueco: rgba(255, 236, 204, 0.1);
+  --v-campo: rgba(255, 236, 204, 0.12);
+  --v-oro: rgba(246, 190, 80, 0.17);
+  --v-verde: rgba(116, 205, 120, 0.15);
+  --v-azul: rgba(112, 182, 245, 0.15);
+  --v-roja: rgba(245, 116, 96, 0.17);
+  --v-violeta: rgba(172, 134, 245, 0.17);
+  --v-naranja: rgba(250, 152, 74, 0.17);
+}
+.dark .tpl-ventana {
+  background-color: #1d1710;
+}
+.tpl-ventana-rollo {
+  min-height: 0;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(var(--v-barra) + 8px);
+}
+
+/* ---------------------------------------------------------------- la portada pintada: al bajar se recoge en la barra */
+.tpl-portada {
+  --alto: clamp(104px, 27cqh, 190px);
+  position: sticky;
+  top: calc(var(--v-barra) - var(--alto));
+  z-index: 20;
+  height: var(--alto);
+  overflow: hidden;
+  background: #2a1636;
+  color: #fff6e2;
+  box-shadow: 0 14px 22px -18px rgba(20, 8, 30, 0.9);
+}
+.tpl-portada-baja {
+  --alto: clamp(84px, 19cqh, 132px);
+}
+/* solo la barra del título, con la pintura detrás: para lo que ocupa todo el alto (una partida) */
+.tpl-portada-barra {
+  --alto: var(--v-barra);
+  top: 0;
+}
+.tpl-portada img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  user-select: none;
+  animation: tpl-acerca 12s ease-out both;
+}
+.tpl-portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(24, 10, 34, 0.12) 0%, rgba(24, 10, 34, 0) 34%, rgba(24, 10, 34, 0.62) 72%, rgba(24, 10, 34, 0.93) 100%);
+}
+.tpl-portada-titulo,
+.tpl-portada-sobre {
+  position: absolute;
+  left: 18px;
+  right: 62px;
+  z-index: 1;
+}
+.tpl-portada-titulo {
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  height: var(--v-barra);
+  font: 800 22px/25px var(--font-serif);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px rgba(10, 2, 18, 0.9), 0 2px 16px rgba(10, 2, 18, 0.75);
+}
+/* el dibujito de línea que llevaban los títulos sobra con la pintura */
+.tpl-portada-titulo svg {
+  display: none;
+}
+.tpl-portada-sobre {
+  bottom: calc(var(--v-barra) - 5px);
+  overflow: hidden;
+  font: 700 13px/18px var(--font-sans);
+  color: #ffd98a;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(10, 2, 18, 0.95), 0 0 12px rgba(10, 2, 18, 0.8);
+}
+.tpl-portada-entera :is(.tpl-portada-titulo, .tpl-portada-sobre) {
+  right: 18px;
+}
+.tpl-portada-atras .tpl-portada-titulo {
+  left: 60px;
+}
+.tpl-ventana-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(28, 12, 38, 0.62);
+  color: #fff6e2;
+  backdrop-filter: blur(8px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 14px -6px rgba(0, 0, 0, 0.7);
+}
+.tpl-ventana-atras {
+  right: auto;
+  left: 10px;
+}
+.tpl-ventana-x:focus-visible,
+:is(.tpl-ventana, .tpl-hoja) button:focus-visible {
+  outline: 2.5px solid #ffb52e;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- las pestañas: el dibujo y el nombre, en una fila que se corre */
+.tpl-pestanas {
+  position: sticky;
+  top: var(--v-barra);
+  z-index: 15;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 10px 12px 9px;
+  border: 0 !important; /* el sitio les pone un marco a sus pestañas */
+  background: linear-gradient(180deg, #fdf5e4 82%, rgba(253, 245, 228, 0));
+  scrollbar-width: none;
+}
+.dark .tpl-pestanas {
+  background: linear-gradient(180deg, #221a12 82%, rgba(34, 26, 18, 0));
+}
+/* las que van en medio de la ventana, no pegadas al título */
+.tpl-pestanas-suelta {
+  position: static;
+  margin-inline: -4px;
+  padding: 2px 4px;
+  background: none;
+}
+.dark .tpl-pestanas-suelta {
+  background: none;
+}
+.tpl-pestanas::-webkit-scrollbar {
+  display: none;
+}
+.tpl-pestanas button {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 68px;
+  padding: 7px 9px 6px;
+  border-radius: 16px;
+  background: none;
+  font: 700 12.5px/15px var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--v-suave);
+  white-space: nowrap;
+}
+.tpl-pestanas .tpl-pestana-ico {
+  font-size: 23px;
+}
+.tpl-pestanas button[aria-selected="true"] {
+  background: linear-gradient(180deg, #ffe39b, #f6bf4e);
+  color: #3a2004;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 14px -7px rgba(176, 112, 10, 0.75);
+}
+.tpl-pestanas i {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  min-width: 11px;
+  height: 11px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #d8371f;
+  font: 800 11px/1 var(--font-sans);
+  color: #fff;
+}
+.tpl-pestanas i:not(:empty) {
+  top: 2px;
+  height: 18px;
+  min-width: 18px;
+}
+
+/* ---------------------------------------------------------------- las tarjetas: fondo y sombra, sin líneas */
+.tpl-carta {
+  border-radius: 18px;
+  background: var(--c, var(--v-carta));
+  box-shadow: var(--v-sombra);
+}
+.tpl-oro {
+  --c: var(--v-oro);
+}
+.tpl-verde {
+  --c: var(--v-verde);
+}
+.tpl-azul {
+  --c: var(--v-azul);
+}
+.tpl-roja {
+  --c: var(--v-roja);
+}
+.tpl-violeta {
+  --c: var(--v-violeta);
+}
+.tpl-naranja {
+  --c: var(--v-naranja);
+}
+/* la que todavía no se abre, o la que espera a alguien */
+.tpl-apagada {
+  --c: var(--v-hueco);
+  box-shadow: none;
+}
+/* la elegida: un aro de oro (además de su marca o su palabra) */
+.tpl-elegida {
+  box-shadow: 0 0 0 2.5px #e9ac34, 0 10px 20px -12px rgba(176, 112, 10, 0.8);
+}
+.tpl-bien {
+  --c: var(--v-verde);
+  box-shadow: 0 0 0 2.5px #3f9d4b;
+}
+.tpl-mal {
+  --c: var(--v-roja);
+  box-shadow: 0 0 0 2.5px #d9553f;
+}
+.tpl-toca {
+  cursor: pointer;
+}
+.tpl-toca:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+/* una respuesta o una opción larga: el botón ancho */
+.tpl-opcion {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+  border-radius: 17px;
+  background: var(--c, var(--v-carta));
+  color: var(--v-tinta);
+  box-shadow: var(--v-sombra);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  transition: transform 0.12s, opacity 0.2s;
+}
+.tpl-opcion:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.tpl-opcion.tpl-bien {
+  box-shadow: 0 0 0 2.5px #3f9d4b;
+}
+.tpl-opcion.tpl-mal {
+  box-shadow: 0 0 0 2.5px #d9553f;
+}
+.tpl-opcion.tpl-elegida {
+  box-shadow: 0 0 0 2.5px #e9ac34;
+}
+.tpl-letra {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe39b, #f6bf4e);
+  color: #3a2004;
+  font: 900 16px/1 var(--font-serif);
+}
+/* un versículo entero como respuesta: más junto, para que quepan los cuatro mientras corre el tiempo */
+.tpl-opcion-larga {
+  gap: 10px;
+  padding: 8px 13px 8px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.28;
+}
+.tpl-opcion-larga .tpl-letra {
+  width: 27px;
+  height: 27px;
+  font-size: 14px;
+}
+/* la pintura de un juego con lo que pasa ahora */
+.tpl-antesala {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #1e0c20;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 16px 30px -18px rgba(30, 10, 30, 0.95);
+}
+.tpl-antesala img {
+  display: block;
+  width: 100%;
+  height: 232px;
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+.tpl-antesala > div {
+  position: relative;
+  margin-top: -78px;
+  padding: 56px 16px 17px;
+  background: linear-gradient(transparent, #1e0c20 66px);
+}
+.tpl-antesala b {
+  display: block;
+  color: #ffe3a3;
+  font: 900 22px/1.15 var(--font-serif);
+  text-shadow: 0 2px 8px #1e0c20;
+}
+.tpl-antesala p {
+  margin-top: 5px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.tpl-antesala-ico {
+  display: block;
+  margin: -34px 0 4px;
+  font-size: 40px;
+  line-height: 1;
+}
+.tpl-antesala-apagada img {
+  filter: saturate(0.45) brightness(0.8);
+}
+/* el color de una tribu, con su figura */
+.tpl-estandarte {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 19px;
+}
+/* un número con su dibujo y lo que cuenta */
+.tpl-dato {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 4px 8px;
+  border-radius: 16px;
+  background: var(--v-carta);
+  text-align: center;
+}
+.tpl-dato > :first-child {
+  font-size: 27px;
+}
+.tpl-dato b {
+  font: 900 20px/1.15 var(--font-serif);
+  font-variant-numeric: tabular-nums;
+}
+.tpl-dato > :last-child {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--v-suave);
+}
+.tpl-inicial {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a, #ee9d23);
+  color: #3d2104;
+  font: 900 29px/1 var(--font-serif);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 8px 18px -8px rgba(200, 120, 10, 0.8);
+}
+.tpl-punto {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 999px;
+  vertical-align: -0.05em;
+}
+.tpl-portadita {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 27%;
+  object-fit: cover;
+  box-shadow: 0 6px 12px -7px rgba(40, 20, 10, 0.9);
+}
+/* las jornadas del camino del servicio */
+.tpl-nodo {
+  display: flex;
+  width: 54px;
+  height: 54px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--v-hueco);
+  color: var(--v-suave);
+  font: 900 18px/1 var(--font-serif);
+}
+.tpl-nodo i {
+  margin-top: 1px;
+  font: 700 11px/1 var(--font-sans);
+  color: #a86708;
+}
+.tpl-nodo-hecho {
+  background: linear-gradient(180deg, #ffefc0, #f7d27a);
+  color: #4a2a05;
+  box-shadow: inset 0 -3px 0 rgba(160, 96, 10, 0.25), 0 8px 16px -10px rgba(160, 96, 10, 0.9);
+}
+.tpl-nodo-ahora {
+  background: linear-gradient(180deg, #ffd25e, #ee9319);
+  color: #3a1e02;
+  box-shadow: 0 0 0 5px rgba(255, 196, 70, 0.35), 0 12px 22px -10px rgba(230, 130, 10, 0.9);
+  animation: tpl-late 1.9s ease-in-out infinite;
+}
+@keyframes tpl-late {
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 196, 70, 0.16), 0 12px 22px -10px rgba(230, 130, 10, 0.9);
+  }
+}
+
+/* ---------------------------------------------------------------- sobre el juego: los paneles de noche y la puerta de la ciudad */
+.tpl-noche {
+  border-radius: 24px;
+  background: rgba(26, 13, 20, 0.66);
+  color: #fff6e6;
+  box-shadow: 0 20px 44px -26px #000;
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+.tpl-noche-llena {
+  background: #22150f;
+}
+.tpl-a-la-ciudad {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 24rem;
+  min-height: 118px;
+  align-items: flex-end;
+  gap: 8px;
+  overflow: hidden;
+  padding: 14px 14px 13px 18px;
+  border-radius: 24px;
+  text-align: left;
+  color: #fff6e6;
+  box-shadow: 0 18px 38px -20px #000, 0 0 0 2.5px rgba(255, 214, 128, 0.55);
+  transition: transform 0.14s;
+}
+.tpl-a-la-ciudad:active {
+  transform: scale(0.98);
+}
+.tpl-a-la-ciudad img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+}
+.tpl-a-la-ciudad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(26, 8, 34, 0.92) 8%, rgba(26, 8, 34, 0.5) 46%, transparent 78%);
+}
+.tpl-a-la-ciudad > :not(img) {
+  position: relative;
+  z-index: 1;
+}
+.tpl-a-la-ciudad > span {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.tpl-a-la-ciudad b {
+  display: block;
+  font: 900 24px/1.1 var(--font-serif);
+  color: #ffe3a3;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+/* un renglón de las novedades: el dibujo grande a la izquierda */
+.tpl-novedad > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.tpl-novedad > span > :first-child {
+  flex-shrink: 0;
+  margin-top: -3px;
+  font-size: 23px;
+}
+/* lo que pasó mientras no estabas */
+.tpl-regreso {
+  padding: 15px 16px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(120, 164, 255, 0.2), rgba(120, 164, 255, 0.09));
+  font-size: 14px;
+  line-height: 1.5;
+  color: #eef4ff;
+}
+.tpl-regreso-titulo {
+  font: 900 20px/1.2 var(--font-serif);
+  color: #cfe1ff;
+}
+.tpl-regreso-regalo {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 205, 110, 0.17);
+  color: #fff3da;
+}
+.tpl-regreso :is(.text-xs, .text-\[11px\]) {
+  font-size: 13.5px;
+}
+
+/* las listas: renglones pegados, cada uno su propia tarjeta */
+.tpl-lista {
+  display: grid;
+  gap: 3px;
+}
+.tpl-lista > * {
+  border-radius: 7px;
+  background: var(--c, var(--v-carta));
+  box-shadow: 0 6px 14px -12px rgba(88, 58, 22, 0.5);
+}
+.tpl-lista > :first-child {
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+}
+.tpl-lista > :last-child {
+  border-bottom-right-radius: 18px;
+  border-bottom-left-radius: 18px;
+}
+
+/* lo que se escribe o se elige de una lista */
+.tpl-campo {
+  border-radius: 13px;
+  /* (por encima de la regla general de los campos de la web, que en oscuro los pinta de azul) */
+  background-color: var(--v-campo) !important;
+  backdrop-filter: none !important;
+  color: var(--v-tinta);
+  box-shadow: inset 0 1px 3px rgba(80, 48, 10, 0.22);
+  outline: none;
+}
+.tpl-campo::placeholder {
+  color: var(--v-suave);
+  opacity: 0.85;
+}
+.tpl-campo:focus {
+  box-shadow: 0 0 0 2.5px #e9ac34 !important;
+}
+.dark .tpl-campo option {
+  background: #2a2118;
+  color: #f6eddd;
+}
+
+/* las fichas que se tocan (un nombre, una opción corta) */
+.tpl-ficha {
+  border-radius: 999px;
+  background: var(--v-hueco);
+  color: var(--v-tinta);
+}
+button.tpl-ficha {
+  min-height: 38px;
+  padding-inline: 13px;
+  font-size: 13.5px;
+}
+.tpl-ficha[aria-pressed="true"],
+.tpl-ficha-si {
+  background: linear-gradient(180deg, #ffe39b, #f6bf4e);
+  color: #3a2004;
+}
+
+/* ---------------------------------------------------------------- los grises y blancos sueltos, con la tinta de la hoja */
+:is(.tpl-ventana, .tpl-hoja) :is(.text-stone-500, .text-stone-600, .text-stone-400) {
+  color: var(--v-suave);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-stone-50, .bg-stone-100, .bg-stone-200) {
+  background-color: var(--v-hueco);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-white, .bg-white\/70, .bg-white\/60, .bg-white\/80) {
+  background-color: var(--v-carta);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-amber-50, .bg-amber-50\/50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-amber-100) {
+  background-color: var(--v-oro);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-sky-50, .bg-sky-50\/50, .bg-sky-50\/60, .bg-sky-50\/70, .bg-sky-100) {
+  background-color: var(--v-azul);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-emerald-50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-emerald-100) {
+  background-color: var(--v-verde);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-red-50, .bg-red-50\/60, .bg-rose-50, .bg-rose-50\/60) {
+  background-color: var(--v-roja);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-violet-50, .bg-violet-50\/60, .bg-violet-100) {
+  background-color: var(--v-violeta);
+}
+:is(.tpl-ventana, .tpl-hoja) :is(.bg-orange-50, .bg-orange-50\/70) {
+  background-color: var(--v-naranja);
+}
+/* la letra chica, a un tamaño que se lee en el teléfono */
+:is(.tpl-ventana, .tpl-hoja) .text-xs {
+  font-size: 13px;
+  line-height: 1.45;
+}
+:is(.tpl-ventana, .tpl-hoja) .text-\[12px\] {
+  font-size: 13px;
+}
+:is(.tpl-ventana, .tpl-hoja) .text-\[11px\] {
+  font-size: 12.5px;
+}
+:is(.tpl-ventana, .tpl-hoja) .text-\[10px\] {
+  font-size: 11.5px;
+}
+:is(.tpl-ventana, .tpl-hoja) h3::after {
+  content: none;
+}
+/* los rótulos de cada parte: como se escribe, sin gritar en mayúsculas */
+:is(.tpl-ventana, .tpl-hoja) .uppercase {
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------------------------------------------------------------- los botones: de oro el que toca; de papel los demás */
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-primary, .bg-amber-500, .bg-secondary, .bg-destructive) {
+  border-color: transparent;
+  border-radius: 999px;
+  font-weight: 800;
+}
+:is(.tpl-ventana, .tpl-hoja) button.min-h-8 {
+  min-height: 38px;
+  padding-inline: 15px;
+  font-size: 13.5px;
+}
+:is(.tpl-ventana, .tpl-hoja) button.min-h-9 {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+:is(.tpl-ventana, .tpl-hoja) button.min-h-10 {
+  min-height: 50px;
+  font-size: 16px;
+}
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-primary, .bg-amber-500) {
+  background: linear-gradient(180deg, #ffe08d 0%, #f7bf49 52%, #e9a42c 100%);
+  color: #3a2004;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(130, 70, 0, 0.18), 0 8px 18px -9px rgba(190, 120, 10, 0.85);
+}
+:is(.tpl-ventana, .tpl-hoja) button.bg-secondary {
+  background: #fff;
+  color: #5b3a14;
+  box-shadow: inset 0 -2px 0 rgba(130, 84, 20, 0.08), 0 6px 14px -8px rgba(88, 58, 22, 0.55);
+}
+.dark :is(.tpl-ventana, .tpl-hoja) button.bg-secondary {
+  background: rgba(255, 236, 204, 0.14);
+  color: #ffe9c4;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.12);
+}
+:is(.tpl-ventana, .tpl-hoja) button.bg-destructive {
+  background: linear-gradient(180deg, #e8644d, #c63d27);
+  color: #fff;
+}
+/* el botón apagado se nota apagado, no roto */
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-primary, .bg-amber-500, .bg-secondary):disabled {
+  opacity: 1;
+  background: var(--v-hueco);
+  color: var(--v-suave);
+  box-shadow: none;
+}
+
+/* sin rayas alrededor: el botón se reconoce por su color y su relieve */
+:is(.tpl-ventana, .tpl-hoja) button {
+  border: 0;
+}
+/* los verdes, violetas y azules que hacen algo: también con su relieve */
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-emerald-600, .bg-emerald-500, .bg-teal-600, .bg-violet-600, .bg-purple-700, .bg-sky-600, .bg-stone-800) {
+  border-radius: 999px;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.16), 0 8px 18px -10px rgba(20, 20, 40, 0.8);
+}
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-emerald-600, .bg-emerald-500) {
+  background: linear-gradient(180deg, #4cb56b, #2a8a4a);
+}
+:is(.tpl-ventana, .tpl-hoja) button.bg-teal-600 {
+  background: linear-gradient(180deg, #35aa9c, #147c72);
+}
+:is(.tpl-ventana, .tpl-hoja) button:is(.bg-violet-600, .bg-purple-700) {
+  background: linear-gradient(180deg, #9166e6, #6b3fc4);
+}
+:is(.tpl-ventana, .tpl-hoja) button.bg-sky-600 {
+  background: linear-gradient(180deg, #3f9ede, #1f73b5);
+}
+
+/* el cielo de hoy, en el calendario: la fecha, la estación y el tiempo */
+.tpl-cielo {
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #1f1d55, #41235e 55%, #6a3a34);
+  color: #fff;
+  box-shadow: 0 14px 28px -18px rgba(40, 16, 70, 0.9);
+}
+.tpl-tiempo {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 3px;
+  padding: 9px 4px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 27px;
+}
+.tpl-tiempo b {
+  font: 700 13px/1.25 var(--font-sans);
+}
+
+/* ---------------------------------------------------------------- el mapa de la ciudad y sus chinchetas */
+.tpl-minimapa {
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px #f3c65b, 0 0 0 4.5px rgba(70, 38, 6, 0.7), 0 10px 18px -6px rgba(0, 0, 0, 0.75);
+}
+.tpl-mapa {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e7d3a4;
+  box-shadow: 0 12px 24px -14px rgba(60, 34, 6, 0.9);
+  cursor: crosshair;
+  user-select: none;
+}
+.tpl-mapa > :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tpl-mapa > canvas {
+  z-index: 3;
+  pointer-events: none;
+}
+.tpl-pin {
+  position: absolute;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+.tpl-pin i {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0, #ffe9bf);
+  box-shadow: 0 0 0 2px #e5a22c, 0 7px 12px -4px rgba(50, 26, 4, 0.85);
+  font-size: 19px;
+  font-style: normal;
+}
+.tpl-pin b {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(46, 24, 8, 0.82);
+  color: #fff4dc;
+  font: 800 11.5px/16px var(--font-sans);
+  white-space: nowrap;
+}
+.tpl-pin-arriba b {
+  top: auto;
+  bottom: calc(100% + 1px);
+}
+.tpl-pin-a-un-lado b {
+  top: 50%;
+  right: calc(100% + 2px);
+  left: auto;
+  transform: translateY(-50%);
+}
+.tpl-pin:active i {
+  transform: scale(0.92);
+}
+.tpl-pin-mio i {
+  background: linear-gradient(180deg, #ffe39b, #f6bf4e);
+  box-shadow: 0 0 0 2.5px #b03a1a, 0 7px 12px -4px rgba(50, 26, 4, 0.85);
+}
+.tpl-pin-late {
+  z-index: 2;
+}
+.tpl-pin-late i {
+  background: linear-gradient(180deg, #f3e8ff, #d9bdfb);
+  box-shadow: 0 0 0 2.5px #8b4fd6, 0 7px 12px -4px rgba(50, 26, 4, 0.85);
+  animation: tpl-salta 1.3s ease-in-out infinite;
+}
+@keyframes tpl-salta {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+/* la flecha de «Tú» en la leyenda */
+.tpl-yo {
+  width: 15px;
+  height: 13px;
+  background: #fff;
+  clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+  filter: drop-shadow(0 0 0.8px #1d1a17) drop-shadow(0 0 0.8px #1d1a17);
+}
+.tpl-foto-lugar {
+  display: block;
+  aspect-ratio: 3 / 2;
+  border-radius: 13px;
+  background: #d9bd8a url("/arte-juegos/v1/lugares.webp") 0 0 / 400% 300% no-repeat;
+}
+
+/* ---------------------------------------------------------------- el versículo, en su papel */
+.tpl-verso {
+  padding: 13px 17px 12px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff5d8, #f9e5b8);
+  font: italic 500 16px/1.55 var(--font-serif);
+  color: #4b3820;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), var(--v-sombra, none);
+}
+.tpl-verso footer {
+  margin-top: 3px;
+  font: normal 700 13px/18px var(--font-sans);
+  color: #8a5708;
+}
+.dark .tpl-verso {
+  background: linear-gradient(135deg, rgba(247, 196, 92, 0.18), rgba(247, 196, 92, 0.07));
+  color: #f4e7cd;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.08);
+}
+.dark .tpl-verso footer {
+  color: #f3c566;
+}
+
+/* al recogerse la portada, la línea chica se apaga y la pintura se oscurece (donde el navegador lo sabe hacer) */
+@supports (animation-timeline: scroll()) {
+  .tpl-portada-sobre {
+    animation: tpl-se-apaga linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 52px;
+  }
+}
+@keyframes tpl-se-apaga {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tpl-nodo-ahora,
+  .tpl-pin-late i {
+    animation: none;
+  }
+  .tpl-portada img {
+    animation: none;
+  }
+}

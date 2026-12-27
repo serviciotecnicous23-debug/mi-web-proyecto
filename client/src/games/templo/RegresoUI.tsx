@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { diaEnJerusalen, loQuePaso, proximaFiestaGrande, type LoQuePaso } from "@shared/anio";
 import { VERSO_BIENVENIDA, VERSO_REGRESO, type RegaloRecibido, type RegresoVista } from "@shared/regreso";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 const CLAVE = "jerusalen-ultima-visita";
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -54,11 +54,11 @@ function Bloque({ titulo, items, testid }: { titulo: string; items: (string | nu
   if (!lista.length) return null;
   return (
     <div className="mt-2" data-testid={testid}>
-      <p className="text-[11px] font-bold text-sky-200">{titulo}</p>
+      <p className="text-[15px] font-bold text-sky-200">{titulo}</p>
       <ul className="mt-0.5 space-y-0.5">
         {lista.map((t, i) => (
           <li key={`${i}-${t}`} className="leading-snug">
-            {t}
+            <ConIcono texto={t} />
           </li>
         ))}
       </ul>
@@ -182,8 +182,8 @@ export function MientrasNoEstabas({ personajeId }: { personajeId?: number | null
     : [];
 
   return (
-    <section className="rounded-xl border border-sky-200/30 bg-sky-400/10 px-3 py-2.5 text-xs text-sky-50" data-testid="mientras-no-estabas">
-      <p className="text-[11px] font-black uppercase tracking-[0.18em] text-sky-200">{vuelta ? "¡De vuelta en Jerusalén!" : "Mientras no estabas"}</p>
+    <section className="tpl-regreso" data-testid="mientras-no-estabas">
+      <p className="tpl-regreso-titulo">{vuelta ? "¡De vuelta en Jerusalén!" : "Mientras no estabas"}</p>
       {vuelta && (
         <p className="mt-0.5 italic text-sky-100/80">
           «{VERSO_BIENVENIDA.text}» ({VERSO_BIENVENIDA.ref})
@@ -211,9 +211,9 @@ export function MientrasNoEstabas({ personajeId }: { personajeId?: number | null
       )}
 
       {regalo && (
-        <div className="mt-2 rounded-lg border border-amber-200/40 bg-amber-300/10 px-2.5 py-2 text-amber-50" data-testid="regreso-regalo">
+        <div className="tpl-regreso-regalo" data-testid="regreso-regalo">
           <p className="font-black text-amber-200"><Ico e="🎁" /> Tu regalo de regreso</p>
-          {!recibido && <p className="mt-0.5">{textoRegalo(regalo)}</p>}
+          {!recibido && <p className="mt-0.5"><ConIcono texto={textoRegalo(regalo)} /></p>}
           {regalo.prenda && (
             <p className="mt-0.5 text-[11px] italic text-amber-100/85">
               «{VERSO_REGRESO.text}» ({VERSO_REGRESO.ref})
@@ -239,10 +239,10 @@ export function MientrasNoEstabas({ personajeId }: { personajeId?: number | null
                 data-testid="regreso-ganancia"
                 role="status"
               >
-                {textoRegalo(recibido)}
+                <ConIcono texto={textoRegalo(recibido)} />
               </p>
               <p className="text-[11px] text-amber-100/85">
-                Ya tienes {recibido.gozoTotal.toLocaleString("es-419")} ✨ de gozo. Las semillas te esperan en tu casa
+                Ya tienes {recibido.gozoTotal.toLocaleString("es-419")} <Ico e="✨" /> de gozo. Las semillas te esperan en tu casa
                 {recibido.prenda ? " y ya llevas puesto el mejor vestido: tus vecinos lo ven" : ""}.
               </p>
             </div>
@@ -265,7 +265,7 @@ export function MientrasNoEstabas({ personajeId }: { personajeId?: number | null
 
       <p className="mt-2 text-sky-100/85">
         Hoy: {hoy.hebreo.texto} · <Ico e={hoy.estacion.icono ?? ""} /> {hoy.estacion.nombre}
-        {prox ? ` · ${prox.evento.icono} ${prox.evento.nombre} ${prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}` : ""}.
+        {prox ? <> · <Ico e={prox.evento.icono} /> {prox.evento.nombre} {prox.enDias === 1 ? "mañana" : `en ${prox.enDias} días`}</> : null}.
       </p>
       <p className="mt-1 font-semibold text-amber-200">Entra a la ciudad: tu huerto, tus encargos y tu racha te esperan.</p>
     </section>

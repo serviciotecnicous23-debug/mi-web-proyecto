@@ -4,7 +4,7 @@
  * provisión para los que empiezan y las casas más bendecidas de la semana).
  */
 import { useEffect, useState } from "react";
-import { Coins, Landmark, Loader2, Minus, Plus, Store, X } from "lucide-react";
+import { Loader2, Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BIEN_MERCADO_NOMBRE, type BienMercado } from "@shared/mercado";
 import {
@@ -45,11 +45,11 @@ function TermometroAdmin() {
   const fuentes = [...total.entries()].sort((a, b) => b[1].entra + b[1].sale - (a[1].entra + a[1].sale));
   const entra = t.dias.reduce((a, d) => a + d.entra, 0), sale = t.dias.reduce((a, d) => a + d.sale, 0);
   return (
-    <section className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/50 p-3 text-xs dark:border-sky-900/60 dark:bg-sky-950/20" data-testid="termometro-gozo">
-      <p className="font-black">🌡️ El termómetro del gozo (solo administración)</p>
+    <section className="tpl-carta tpl-azul space-y-2 p-3 text-xs" data-testid="termometro-gozo">
+      <p className="font-black"><Ico e="🌡️" /> El termómetro del gozo (solo administración)</p>
       <p className="text-[11px] text-stone-600 dark:text-stone-300">
         Últimos 7 días: entró <Gozo n={Math.round(entra)} /> y salió <Gozo n={Math.round(sale)} />
-        {entra > 0 ? ` (se gastó el ${Math.round((sale / entra) * 100)} %)` : ""}. Guardado: ✨ {t.guardado.total} entre {t.guardado.personas} personas (la mitad tiene menos de {t.guardado.mediana}; {t.guardado.conMil} con 1.000 o más; el que más, {t.guardado.maximo}). Tesoro: ✨ {t.tesoro}.
+        {entra > 0 ? ` (se gastó el ${Math.round((sale / entra) * 100)} %)` : ""}. Guardado: <Ico e="✨" /> {t.guardado.total} entre {t.guardado.personas} personas (la mitad tiene menos de {t.guardado.mediana}; {t.guardado.conMil} con 1.000 o más; el que más, {t.guardado.maximo}). Tesoro: <Ico e="✨" /> {t.tesoro}.
       </p>
       <table className="w-full text-[11px]">
         <thead>
@@ -167,7 +167,7 @@ export function PuestosView({ alCambiar }: { alCambiar?: (d: { gozo: number; bie
           e.abiertos.map((x) => {
             const puedo = Math.min(x.cantidad, e.libre[x.bien], Math.floor(e.gozo / x.precio));
             return (
-              <div key={x.id} className="flex items-center gap-2 rounded-xl border border-stone-200 p-2 text-xs dark:border-stone-700" data-testid={`puesto-${x.id}`}>
+              <div key={x.id} className="tpl-carta flex items-center gap-2 p-2 text-xs" data-testid={`puesto-${x.id}`}>
                 <span className="text-xl">{ICONO[x.bien]}</span>
                 <span className="min-w-0 flex-1">
                   <b>
@@ -211,14 +211,14 @@ export function PuestosView({ alCambiar }: { alCambiar?: (d: { gozo: number; bie
         </section>
       )}
 
-      <section className="space-y-2 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="puesto-nuevo">
+      <section className="tpl-carta space-y-2 p-3" data-testid="puesto-nuevo">
         <p className="flex items-center gap-1.5 font-black">
-          <Store className="h-4 w-4" /> Abrir un puesto ({e.mios.length} de {PUESTOS_MAX})
+          <Ico e="🏪" /> Abrir un puesto ({e.mios.length} de {PUESTOS_MAX})
         </p>
         <div className="flex flex-wrap gap-1">
           {BIENES.map((b) => (
-            <button key={b} type="button" aria-pressed={bien === b} onClick={() => elegirBien(b)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${bien === b ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`puesto-bien-${b}`}>
-              {ICONO[b]} {mayus(BIEN_MERCADO_NOMBRE[b])} ({e.bienes[b]})
+            <button key={b} type="button" aria-pressed={bien === b} onClick={() => elegirBien(b)} className="tpl-ficha font-bold" data-testid={`puesto-bien-${b}`}>
+              <Ico e={ICONO[b]} /> {mayus(BIEN_MERCADO_NOMBRE[b])} ({e.bienes[b]})
             </button>
           ))}
         </div>
@@ -256,13 +256,13 @@ export function PuestosView({ alCambiar }: { alCambiar?: (d: { gozo: number; bie
           El mercader te pagaría <Gozo n={rango.mercader} /> c/u hoy. Si se vende todo: <Gozo n={total} /> − {diezmoDe(total)} de diezmo = <b><Gozo n={total - diezmoDe(total)} /></b> para ti. Si no se vende en 48 horas, vuelve a tu alfolí.
         </p>
         <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy || tengo < 1 || e.mios.length >= PUESTOS_MAX} onClick={() => void hacer("/puestos", { bien, cantidad: cant, precio: p }, () => gameStore.toast(`Abriste tu puesto: ${cant} de ${BIEN_MERCADO_NOMBRE[bien]} a ✨ ${p} c/u`, "gold"))} data-testid="puesto-abrir">
-          {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Store className="mr-1 h-4 w-4" />} Abrir el puesto
+          {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Ico e="🏪" className="mr-1" />} Abrir el puesto
         </Button>
         {tengo < 1 && <p className="text-[11px] text-stone-500">No tienes {BIEN_MERCADO_NOMBRE[bien]} en el alfolí: cosecha en tu huerto o espera a tus siervos.</p>}
       </section>
 
       <button type="button" onClick={() => gameStore.push({ kind: "tesoro" })} className="flex w-full items-center gap-2 rounded-xl bg-stone-50 p-2.5 text-left text-xs dark:bg-stone-800/60" data-testid="ver-tesoro">
-        <Landmark className="h-5 w-5 shrink-0 text-amber-600" />
+        <Ico e="🏛️" />
         <span className="min-w-0 flex-1">
           <b>El tesoro del templo: <Gozo n={e.tesoro} /></b>
           <span className="block text-[11px] text-stone-500">De ahí sale la provisión para los que empiezan y el premio de las casas más bendecidas.</span>
@@ -290,15 +290,7 @@ export function TesoroView() {
     } else setError(r.data?.message || "No se pudo recibir.");
   };
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Landmark className="h-5 w-5" /> El tesoro del templo
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-tesoro"
-    >
+    <Card arte="tesoro" title="El tesoro del templo" onClose={() => gameStore.close()} testid="ciudad-tesoro">
       <div className="space-y-3 p-4 text-sm">
         {error && <p className="rounded-xl bg-amber-50 p-2.5 text-xs dark:bg-amber-950/30">{error}</p>}
         {!t && !error && <Loader2 className="mx-auto h-5 w-5 animate-spin" />}
@@ -316,14 +308,14 @@ export function TesoroView() {
             <p className="text-xs text-stone-600 dark:text-stone-300">
               Entra el diezmo: el 10 % de cada venta entre vecinos, de cada compra en la plaza y de cada obra de casa. Sale para la provisión de los que empiezan y para premiar cada semana a las casas más bendecidas.
             </p>
-            <section className="space-y-1.5 rounded-xl border border-emerald-200 p-3 dark:border-emerald-900/60" data-testid="tesoro-provision">
+            <section className="tpl-carta tpl-verde space-y-1.5 p-3" data-testid="tesoro-provision">
               <p className="font-black">La provisión para los que empiezan</p>
               <p className="text-[11px] text-stone-500">
                 Los primeros {PROVISION.dias} días en Jerusalén, si tienes menos de {PROVISION.siTieneMenosDe} de gozo, recibes {PROVISION.gozo} cada día.
               </p>
               {t.provision.puede ? (
                 <Button className="w-full rounded-full bg-emerald-600 font-bold hover:bg-emerald-500" disabled={busy} onClick={() => void recibir()} data-testid="tesoro-recibir">
-                  {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Coins className="mr-1 h-4 w-4" />} Recibir mi provisión (+{t.provision.gozo})
+                  {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Ico e="🪙" className="mr-1" />} Recibir mi provisión (+{t.provision.gozo})
                 </Button>
               ) : (
                 <p className="rounded-lg bg-stone-50 px-2 py-1 text-[11px] dark:bg-stone-800/60">{t.provision.motivo}</p>

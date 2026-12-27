@@ -3,7 +3,7 @@
  * amigo (algo del mercado, con una frase de la lista) y los regalos que te dieron, en Tu casa → Vecinos.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Gift, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ARTICULOS, enTemporada, precioHoy, type Articulo } from "@shared/mercado";
 import { mueble } from "@shared/casa-interior";
@@ -11,7 +11,7 @@ import { diaEnJerusalen } from "@shared/anio";
 import { CATEGORIAS_REGALO, FRASES_REGALO, VERSO_REGALO, type ParaRegalar, type RegalosEstado } from "@shared/regalos";
 import { gameStore } from "./store";
 import { hace } from "./ui";
-import { Gozo, Ico } from "./iconos";
+import { Gozo, Ico, ConIcono } from "./iconos";
 
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; data: (T & { message?: string }) | null }> {
   try {
@@ -75,13 +75,13 @@ export function RegalarBoton({ personajeId, alGozo }: { personajeId: number; alG
   if (!abierto) {
     return (
       <Button variant="secondary" className="w-full rounded-full font-bold" onClick={() => void abrir()} data-testid="button-visita-regalar">
-        <Gift className="mr-1 h-4 w-4" /> Regalarle algo
+        <Ico e="🎁" className="mr-1" /> Regalarle algo
       </Button>
     );
   }
   const elegidoOp = opciones.find((o) => o.a.id === elegido);
   return (
-    <section className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs dark:border-rose-900/60 dark:bg-rose-950/20" data-testid="regalar">
+    <section className="tpl-carta tpl-roja space-y-2 p-3 text-xs" data-testid="regalar">
       <p className="flex items-center justify-between gap-2 font-black">
         <span><Ico e="🎁" /> Un regalo para {para?.nombre ?? "tu vecino"}</span>
         <button type="button" className="text-[11px] font-semibold underline" onClick={() => setAbierto(false)}>
@@ -101,7 +101,7 @@ export function RegalarBoton({ personajeId, alGozo }: { personajeId: number; alG
               if (!lista.length) return null;
               return (
                 <div key={cat}>
-                  <p className="mb-1 font-bold text-stone-600 dark:text-stone-300">{NOMBRE_CATEGORIA[cat]}</p>
+                  <p className="mb-1 font-bold text-stone-600 dark:text-stone-300"><ConIcono texto={NOMBRE_CATEGORIA[cat]} /></p>
                   <div className="flex flex-wrap gap-1">
                     {lista.map(({ a, precio }) => (
                       <button
@@ -123,7 +123,7 @@ export function RegalarBoton({ personajeId, alGozo }: { personajeId: number; alG
           </div>
           <label className="block">
             <span className="font-bold">Con esta frase:</span>
-            <select value={frase} onChange={(ev) => setFrase(ev.target.value)} className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-1.5 dark:border-stone-700 dark:bg-stone-900" data-testid="regalo-frase">
+            <select value={frase} onChange={(ev) => setFrase(ev.target.value)} className="tpl-campo mt-1 w-full p-1.5" data-testid="regalo-frase">
               {FRASES_REGALO.map((f) => (
                 <option key={f} value={f}>
                   {f}
@@ -132,7 +132,7 @@ export function RegalarBoton({ personajeId, alGozo }: { personajeId: number; alG
             </select>
           </label>
           <Button className="w-full rounded-full bg-rose-500 font-bold text-white hover:bg-rose-400" disabled={busy || !elegidoOp} onClick={() => void regalar()} data-testid="regalo-mandar">
-            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Gift className="mr-1 h-4 w-4" />}
+            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Ico e="🎁" className="mr-1" />}
             {elegidoOp ? `Regalar ${elegidoOp.a.nombre.toLowerCase()} · ${elegidoOp.precio} de gozo` : "Elige un regalo"}
           </Button>
         </>
@@ -165,13 +165,13 @@ export function RegalosRecibidos() {
   }, []);
   if (!r) return null;
   return (
-    <section className="space-y-1.5 rounded-xl border border-rose-200 p-3 text-xs dark:border-rose-900/60" data-testid="regalos-recibidos">
+    <section className="tpl-carta tpl-roja space-y-1.5 p-3 text-xs" data-testid="regalos-recibidos">
       <p className="font-black"><Ico e="🎁" /> Regalos que te dieron</p>
       {r.recibidos.length ? (
         <ul className="space-y-1">
           {r.recibidos.map((g) => (
             <li key={g.id} className={`rounded-lg px-2 py-1 ${g.nuevo ? "bg-rose-100 font-semibold dark:bg-rose-950/40" : "bg-stone-50 dark:bg-stone-800/60"}`}>
-              {g.nuevo ? "✨ " : ""}
+              {g.nuevo ? <ConIcono texto={"✨ "} /> : ""}
               <b>{g.de}</b> te regaló {nombreArticulo(g.articulo).toLowerCase()}: «{g.frase}» <span className="text-stone-500">· {hace(g.cuando)}</span>
             </li>
           ))}

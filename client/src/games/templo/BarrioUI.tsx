@@ -4,9 +4,9 @@
  * en línea y dónde, y el emblema y el lema que eligen los vecinos con su voto.
  */
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Ban, Flag, Footprints, Home, Loader2, Megaphone, MessageCircle, MoreHorizontal, Send, Shield, Store, Trash2, Trophy, Users, Hammer } from "lucide-react";
+import { Ban, Flag, Loader2, MoreHorizontal, Send, Shield, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, hace } from "./ui";
+import { Card, hace, Pestanas } from "./ui";
 import { gameStore } from "./store";
 import { CiudadCtx } from "./CiudadUI";
 import { ObrasDelBarrio } from "./BarrioObrasUI";
@@ -72,22 +72,36 @@ export function BarrioView({ pestana }: { pestana?: Pestana }) {
   }, [tab, propio, vista]);
 
   const emblema = vista?.emblema ?? chat.emblema;
-  const titulo = (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="text-xl leading-none" aria-hidden="true">
-        {emblema?.icono ?? "🏘️"}
-      </span>
-      <span className="truncate">{vista?.nombre ?? chat.nombre ?? "Tu barrio"}</span>
-    </span>
-  );
   return (
-    <Card title={titulo} onClose={cerrar} testid="ciudad-barrio" wide>
+    <Card
+      arte="barrio"
+      sobre={emblema ? <><Ico e={emblema.icono} /> {emblema.nombre}</> : undefined}
+      title={vista?.nombre ?? chat.nombre ?? "Tu barrio"}
+      onClose={cerrar}
+      wide
+      testid="ciudad-barrio"
+    >
       {!vista ? (
         <div className="p-6 text-center text-sm">
           {error ? <p className="text-red-700 dark:text-red-300">{error}</p> : <Loader2 className="mx-auto h-6 w-6 animate-spin text-amber-600" />}
         </div>
       ) : (
-        <div className="space-y-3 p-3 text-sm sm:p-4">
+        <>
+        <Pestanas
+          nombre="Partes del barrio"
+          prefijo="barrio-tab"
+          valor={tab}
+          alCambiar={setTab}
+          opciones={[
+            { id: "charla", nombre: "Charla", e: "💬" },
+            { id: "vecinos", nombre: "Vecinos", e: "👥" },
+            { id: "emblema", nombre: "Emblema", e: "🛡️" },
+            { id: "copa", nombre: "Copa", e: "🏆" },
+            { id: "obras", nombre: "Obras", e: "🔨" },
+            { id: "pueblo", nombre: "Pueblo", e: "🏪" },
+          ]}
+        />
+        <div className="space-y-3 px-3 pb-3 pt-1 text-sm sm:px-4 sm:pb-4">
           {otro ? (
             <p className="rounded-lg bg-sky-50 px-2 py-1 text-xs text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
               Administración: miras la charla de {vista.nombre} (barrio {vista.n}).{" "}
@@ -100,29 +114,6 @@ export function BarrioView({ pestana }: { pestana?: Pestana }) {
               «{vista.lema.text}» <span className="not-italic text-[11px] font-semibold text-amber-800 dark:text-amber-300">{vista.lema.ref}</span>
             </p>
           )}
-          <div className="grid grid-cols-6 gap-0.5 rounded-full bg-amber-100/70 p-1 dark:bg-amber-950/40">
-            {(
-              [
-                ["charla", "Charla", MessageCircle],
-                ["vecinos", "Vecinos", Users],
-                ["emblema", "Emblema", Shield],
-                ["copa", "Copa", Trophy],
-                ["obras", "Obras", Hammer],
-                ["pueblo", "Pueblo", Store],
-              ] as const
-            ).map(([id, nombre, Icono]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tab === id}
-                onClick={() => setTab(id)}
-                className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-1.5 text-xs font-bold ${tab === id ? "bg-white text-amber-900 shadow dark:bg-stone-800 dark:text-amber-200" : "text-amber-900/70 dark:text-amber-200/70"}`}
-                data-testid={`barrio-tab-${id}`}
-              >
-                <Icono className="hidden h-3.5 w-3.5 shrink-0 sm:inline" /> {nombre}
-              </button>
-            ))}
-          </div>
           {tab === "charla" && (
             <Charla
               vista={vista}
@@ -147,6 +138,7 @@ export function BarrioView({ pestana }: { pestana?: Pestana }) {
           {tab === "obras" && <ObrasDelBarrioConMundo />}
           {tab === "pueblo" && <PuebloDelBarrio />}
         </div>
+        </>
       )}
     </Card>
   );
@@ -239,7 +231,7 @@ function Charla({
         >
           <Shield className="h-3.5 w-3.5" /> Administración: ver la charla del barrio n.º
           <input
-            className="w-14 rounded border border-stone-300 bg-white px-1 py-0.5 text-[11px] dark:border-stone-700 dark:bg-stone-900"
+            className="tpl-campo w-14 px-1 py-0.5 text-[11px]"
             inputMode="numeric"
             value={barrioAdmin}
             onChange={(e) => setBarrioAdmin(e.target.value.replace(/\D/g, "").slice(0, 5))}
@@ -253,7 +245,7 @@ function Charla({
       )}
       <div
         ref={lista}
-        className="max-h-[42dvh] min-h-[11rem] space-y-1.5 overflow-y-auto rounded-xl border border-amber-200/70 bg-white/70 p-2 dark:border-amber-900/50 dark:bg-stone-900/40"
+        className="max-h-[42dvh] min-h-[11rem] space-y-1.5 overflow-y-auto tpl-carta tpl-apagada p-2"
         onScroll={(e) => {
           const el = e.currentTarget;
           abajo.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
@@ -287,7 +279,7 @@ function Charla({
               className={`max-w-[82%] rounded-2xl px-2.5 py-1.5 shadow-sm ${m.mio ? "rounded-br-sm bg-amber-200/80 dark:bg-amber-800/50" : m.frase ? "rounded-bl-sm bg-amber-50 dark:bg-amber-950/40" : "rounded-bl-sm bg-white dark:bg-stone-800"}`}
             >
               <p className="text-[10.5px] font-bold text-amber-900/80 dark:text-amber-200/80">
-                {ICONO_CAMINO[m.camino]} {m.mio ? "Tú" : <span translate="no">{m.nombre}</span>} · <span className="font-semibold opacity-80">{hace(m.at)}</span>
+                <Ico e={ICONO_CAMINO[m.camino]} /> {m.mio ? "Tú" : <span translate="no">{m.nombre}</span>} · <span className="font-semibold opacity-80">{hace(m.at)}</span>
               </p>
               {/* las frases y los versículos de la lista se traducen; lo que escribe un vecino, no */}
               <p className={`break-words text-[13px] leading-snug ${m.ref ? "font-serif italic" : m.frase ? "font-semibold" : ""}`} translate={m.ref || m.frase ? undefined : "no"}>
@@ -312,7 +304,7 @@ function Charla({
               </button>
             )}
             {menu === m.id && (
-              <div className="mb-1 flex flex-col gap-0.5 rounded-xl border border-stone-200 bg-white p-1 text-[11px] shadow-lg dark:border-stone-700 dark:bg-stone-900">
+              <div className="tpl-carta mb-1 flex flex-col gap-0.5 p-1 text-[11px] shadow-lg">
                 {!m.mio && propio && (
                   <>
                     <button type="button" className="flex items-center gap-1 rounded px-2 py-1 text-left text-red-700 hover:bg-red-50 dark:text-red-300" onClick={() => { setMenu(null); setDenunciar(m); }} data-testid="barrio-denunciar">
@@ -390,7 +382,7 @@ function Charla({
               }}
             >
               <input
-                className="min-w-0 flex-1 rounded-full border border-amber-300 bg-white px-3 py-2 text-[14px] outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-300/50 dark:border-amber-800 dark:bg-stone-900"
+                className="tpl-campo min-w-0 flex-1 rounded-full px-3 py-2 text-[14px]"
                 value={texto}
                 onChange={(e) => {
                   setTexto(e.target.value);
@@ -412,7 +404,7 @@ function Charla({
             <button
               type="button"
               aria-pressed={frases}
-              className={`rounded-full px-3 py-1 text-xs font-bold ${frases ? "bg-amber-500 text-amber-950" : "bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200"}`}
+              className="tpl-ficha font-bold"
               onClick={() => setFrases(!frases)}
               data-testid="barrio-frases"
             >
@@ -428,13 +420,13 @@ function Charla({
             <div className="space-y-1.5 rounded-xl bg-amber-50/70 p-2 dark:bg-amber-950/20" data-testid="barrio-frases-lista">
               <div className="grid grid-cols-2 gap-1">
                 {FRASES.map((f) => (
-                  <button key={f.id} type="button" disabled={enviando} className="rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-left text-[12px] font-semibold hover:bg-amber-50 dark:border-amber-900/60 dark:bg-stone-900" onClick={() => void enviar({ frase: f.id })} data-testid={`barrio-frase-${f.id}`}>
+                  <button key={f.id} type="button" disabled={enviando} className="tpl-carta tpl-toca px-2 py-1.5 text-left text-[12px] font-semibold" onClick={() => void enviar({ frase: f.id })} data-testid={`barrio-frase-${f.id}`}>
                     {f.texto}
                   </button>
                 ))}
               </div>
               {VERSICULOS_RAPIDOS.map((f) => (
-                <button key={f.id} type="button" disabled={enviando} className="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-left font-serif text-[12px] italic hover:bg-amber-50 dark:border-amber-900/60 dark:bg-stone-900" onClick={() => void enviar({ frase: f.id })} data-testid={`barrio-frase-${f.id}`}>
+                <button key={f.id} type="button" disabled={enviando} className="tpl-carta tpl-toca w-full px-2.5 py-1.5 text-left font-serif text-[12px] italic" onClick={() => void enviar({ frase: f.id })} data-testid={`barrio-frase-${f.id}`}>
                   «{f.texto}» <span className="not-italic text-[11px] font-semibold text-amber-800 dark:text-amber-300">{f.ref}</span>
                 </button>
               ))}
@@ -477,7 +469,7 @@ function DenunciarMensaje({ m, onListo }: { m: MensajeBarrio; onListo: (quitado:
     );
   }
   return (
-    <div className="space-y-2 rounded-xl border border-red-200 bg-red-50/60 p-3 text-xs dark:border-red-900/50 dark:bg-red-950/20" data-testid="barrio-denuncia">
+    <div className="tpl-carta tpl-roja space-y-2 p-3 text-xs" data-testid="barrio-denuncia">
       <p className="font-bold">Denunciar el mensaje de {m.nombre}</p>
       <p className="rounded bg-white/70 px-2 py-1 italic dark:bg-stone-900/60">«{textoDeMensaje(m)}»</p>
       <div className="space-y-0.5">
@@ -489,7 +481,7 @@ function DenunciarMensaje({ m, onListo }: { m: MensajeBarrio; onListo: (quitado:
         ))}
       </div>
       <textarea
-        className="w-full rounded-lg border border-stone-300 bg-white p-2 text-xs dark:border-stone-700 dark:bg-stone-900"
+        className="tpl-campo w-full p-2 text-xs"
         rows={2}
         maxLength={500}
         placeholder="Detalles (opcional)"
@@ -558,13 +550,13 @@ function Vecinos({ vista, propio }: { vista: BarrioVista; propio: boolean }) {
       <p className="text-xs text-stone-500" data-testid="barrio-cuantos">
         {vista.miembros.length} {vista.miembros.length === 1 ? "casa" : "casas"} en {vista.nombre} · {enLinea} en línea ahora
       </p>
-      <ul className="divide-y rounded-xl border dark:divide-stone-700 dark:border-stone-700">
+      <ul className="tpl-lista">
         {vista.miembros.map((m) => (
           <li key={m.casaId} className="flex items-center gap-2.5 px-3 py-2" data-testid={`barrio-vecino-${m.casaId}`}>
             <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.enLinea ? "bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,.2)]" : "bg-stone-300 dark:bg-stone-600"}`} aria-label={m.enLinea ? "En línea" : "No está en línea"} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">
-                {ICONO_CAMINO[m.camino]} {m.esYo ? m.nombre : <NombreConRegistro personajeId={m.personajeId} nombre={m.nombre} />}
+                <Ico e={ICONO_CAMINO[m.camino]} /> {m.esYo ? m.nombre : <NombreConRegistro personajeId={m.personajeId} nombre={m.nombre} />}
                 {m.esYo ? " (tú)" : ""}
               </span>
               <span className="block truncate text-xs text-stone-500">
@@ -580,7 +572,7 @@ function Vecinos({ vista, propio }: { vista: BarrioVista; propio: boolean }) {
                     className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                     data-testid={`barrio-ir-con-${m.casaId}`}
                   >
-                    {ocupado === m.personajeId ? <Loader2 className="h-3 w-3 animate-spin" /> : <Footprints className="h-3 w-3" />} Ir con {m.nombre.split(" ")[0]}
+                    {ocupado === m.personajeId ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ico e="👣" />} Ir con {m.nombre.split(" ")[0]}
                   </button>
                   <button
                     type="button"
@@ -589,7 +581,7 @@ function Vecinos({ vista, propio }: { vista: BarrioVista; propio: boolean }) {
                     className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                     data-testid={`barrio-invitar-${m.casaId}`}
                   >
-                    <Megaphone className="h-3 w-3" /> Invitar a venir
+                    <Ico e="📣" /> Invitar a venir
                   </button>
                 </span>
               )}
@@ -605,7 +597,7 @@ function Vecinos({ vista, propio }: { vista: BarrioVista; propio: boolean }) {
                 }}
                 data-testid={`barrio-ir-${m.casaId}`}
               >
-                <Home className="mr-1 h-3.5 w-3.5" /> Su casa
+                <Ico e="🏠" className="mr-1" /> Su casa
               </Button>
             )}
           </li>
@@ -654,7 +646,7 @@ function EmblemaYLema({ vista, propio, onVista }: { vista: BarrioVista; propio: 
             aria-pressed={v.mio.emblema === e.id}
             disabled={!propio || busy}
             onClick={() => void votar({ emblema: e.id })}
-            className={`relative flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 text-center ${v.mio.emblema === e.id ? "border-amber-500 bg-amber-100 ring-2 ring-amber-400 dark:bg-amber-900/40" : "border-amber-200 bg-white hover:bg-amber-50 dark:border-amber-900/60 dark:bg-stone-900"}`}
+            className={`tpl-carta relative flex flex-col items-center gap-0.5 px-1 py-2 text-center ${v.mio.emblema === e.id ? "tpl-oro tpl-elegida" : "tpl-toca"}`}
             data-testid={`barrio-voto-emblema-${e.id}`}
           >
             <span className="text-2xl leading-none"><Ico e={e.icono ?? ""} /></span>
@@ -674,7 +666,7 @@ function EmblemaYLema({ vista, propio, onVista }: { vista: BarrioVista; propio: 
             aria-pressed={v.mio.lema === l.id}
             disabled={!propio || busy}
             onClick={() => void votar({ lema: l.id })}
-            className={`flex w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left ${v.mio.lema === l.id ? "border-amber-500 bg-amber-100 ring-2 ring-amber-400 dark:bg-amber-900/40" : "border-amber-200 bg-white hover:bg-amber-50 dark:border-amber-900/60 dark:bg-stone-900"}`}
+            className={`tpl-carta flex w-full items-start gap-2 px-2.5 py-2 text-left ${v.mio.lema === l.id ? "tpl-oro tpl-elegida" : "tpl-toca"}`}
             data-testid={`barrio-voto-lema-${l.id}`}
           >
             <span className="min-w-0 flex-1 font-serif text-[12.5px] italic leading-snug">

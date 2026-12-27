@@ -9,6 +9,7 @@ import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
 import { Card, VerseBox } from "./ui";
 import { DICHOS, GOZO_DICHO, VERSO_DICHOS, VERSO_OIDO_SABIO, VERSO_PUERTA, delTema, dicho as dichoPorId, type Dicho, type DichoEscuchado, type DichosEstado } from "@shared/dichos";
+import { Ico, ConIcono } from "./iconos";
 
 type Resp<T> = T & { message?: string };
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; status: number; data: Resp<T> | null }> {
@@ -52,12 +53,12 @@ export function ListaDichos({ tengo, abierta: abiertaInicial = false }: { tengo:
   const completa = n >= DICHOS.length;
   const visto = ver ? dichoPorId(ver) : undefined;
   return (
-    <section className={`rounded-xl border p-2.5 ${completa ? "border-amber-400 bg-amber-50/60 dark:border-amber-700 dark:bg-amber-950/20" : "border-stone-200 dark:border-stone-700"}`} data-testid="album-dichos">
+    <section className={`tpl-carta p-2.5 ${completa ? "tpl-oro" : ""}`} data-testid="album-dichos">
       <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
-        <span className="text-xl">🧓</span>
+        <span className="text-xl"><Ico e="🧓" /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-bold">
-            Los dichos de los ancianos {completa && <span className="text-[11px] text-amber-700 dark:text-amber-300">· 🏅 Oído de sabio</span>}
+            Los dichos de los ancianos {completa && <span className="text-[11px] text-amber-700 dark:text-amber-300">· <Ico e="🏅" /> Oído de sabio</span>}
           </span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700">
             <span className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-600" style={{ width: `${Math.round((n / DICHOS.length) * 100)}%` }} />
@@ -80,9 +81,9 @@ export function ListaDichos({ tengo, abierta: abiertaInicial = false }: { tengo:
                   disabled={!si}
                   onClick={() => setVer(ver === d.id ? null : d.id)}
                   aria-pressed={ver === d.id}
-                  className={`rounded-lg px-1.5 py-0.5 text-[11px] ${si ? "bg-white font-semibold ring-1 ring-amber-300 dark:bg-stone-900 dark:ring-amber-800" : "bg-stone-100 text-stone-400 dark:bg-stone-800"}`}
+                  className={`tpl-ficha font-semibold ${si ? "" : "opacity-55"}`}
                 >
-                  {si ? `📜 ${d.tema}` : "❔ …"}
+                  {si ? <ConIcono texto={`📜 ${d.tema}`} /> : "? …"}
                 </button>
               );
             })}
@@ -123,7 +124,7 @@ export function DichosView() {
   };
   const hoy = e?.hoy;
   return (
-    <Card title="Los ancianos de la puerta" onClose={() => gameStore.close()} testid="ciudad-ancianos">
+    <Card arte="puerta" title="Los ancianos de la puerta" onClose={() => gameStore.close()} testid="ciudad-ancianos">
       <div className="space-y-3 p-4 text-sm">
         <p className="leading-relaxed">
           Booz subió a la puerta y se sentó allí, con diez ancianos de la ciudad (Rut 4:1-2). Los ancianos de Jerusalén se sientan aquí cada día y dicen un dicho de los sabios, el mismo para toda la ciudad.
@@ -132,7 +133,7 @@ export function DichosView() {
         {!e && !error && <Loader2 className="mx-auto h-5 w-5 animate-spin" />}
         {e && hoy && (
           <>
-            <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3 dark:border-amber-800 dark:bg-amber-950/20" data-testid="dicho-hoy">
+            <section className="tpl-carta tpl-oro space-y-2 p-3" data-testid="dicho-hoy">
               <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">El dicho de hoy · {hoy.tema}</p>
               {e.escuchado && hoy.dicho ? (
                 <>

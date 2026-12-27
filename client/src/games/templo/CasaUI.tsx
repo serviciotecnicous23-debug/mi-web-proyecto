@@ -7,12 +7,12 @@
  * un botón por estación para ir caminando (la que toca en los primeros pasos, resaltada).
  */
 import { useState } from "react";
-import { Check, ChevronRight, DoorOpen, Hammer, Home, Loader2, MapPin, MessageCircle, Package, RotateCw, Sparkles, X } from "lucide-react";
+import { Check, ChevronRight, DoorOpen, Hammer, Home, Loader2, MapPin, MessageCircle, Package, RotateCw, X } from "lucide-react";
 import { MUEBLES, USOS_CASA, VERSO_CAMARAS, type InteriorEstado, type UsoMueble, type UsoRespuesta } from "@shared/casa-interior";
 import { gameStore, useGame } from "./store";
 import { avisarMisiones } from "./online";
 import type { CasaWorld } from "./casa/mundo-casa";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 const sombra = "[text-shadow:0_1px_2px_rgba(0,0,0,.85)]";
 const lados = { paddingLeft: "calc(0.5rem + var(--tpl-sl, 0px))", paddingRight: "calc(0.5rem + var(--tpl-sr, 0px))" };
@@ -144,7 +144,7 @@ export function CasaHudLayer({
           {!ed && (
             <span className={`rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-semibold ${sombra}`}>
               {c.nombreNivel}
-              {c.bendiciones > 0 ? ` · 🙏 ${c.bendiciones} ${c.bendiciones === 1 ? "bendición" : "bendiciones"}` : ""}
+              {c.bendiciones > 0 ? <ConIcono texto={` · 🙏 ${c.bendiciones} ${c.bendiciones === 1 ? "bendición" : "bendiciones"}`} /> : ""}
             </span>
           )}
         </div>
@@ -187,7 +187,7 @@ export function CasaHudLayer({
             key={t.id}
             className={`max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
           >
-            {t.text}
+            <ConIcono texto={t.text} />
           </div>
         ))}
         {!modal && (
@@ -213,7 +213,7 @@ export function CasaHudLayer({
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 text-sm font-black text-amber-950 shadow-lg active:scale-95"
             data-testid="casa-levantarse"
           >
-            🚶 Levantarse
+            <Ico e="🚶" /> Levantarse
           </button>
         )}
         {!modal && !ed && !c.remodelando && !c.postura && c.uso && (
@@ -225,7 +225,7 @@ export function CasaHudLayer({
             data-testid={`casa-usar-${c.uso.uso}`}
           >
             {usando ? <Loader2 className="h-4 w-4 animate-spin" /> : <span className="text-base leading-none"><Ico e={BOTON_USO[c.uso.uso].icono ?? ""} /></span>}
-            {c.uso.hecho ? BOTON_USO[c.uso.uso].hecho : `${BOTON_USO[c.uso.uso].texto} · ${c.uso.icono} ${c.uso.nombre}`}
+            {c.uso.hecho ? BOTON_USO[c.uso.uso].hecho : <span>{BOTON_USO[c.uso.uso].texto} · <Ico e={c.uso.icono} /> {c.uso.nombre}</span>}
           </button>
         )}
 
@@ -255,7 +255,7 @@ export function CasaHudLayer({
                   .map((r) => (
                     <div key={r.id} className="flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5">
                       <span className="shrink-0 rounded-full bg-sky-900/70 px-2.5 py-1 text-[11px] font-black text-sky-50 shadow">
-                        {r.icono} {r.hecha ? r.nombre : `${r.nombre}: ${r.hechos}/${r.total}`}
+                        <Ico e={r.icono ?? ""} /> {r.hecha ? r.nombre : `${r.nombre}: ${r.hechos}/${r.total}`}
                       </span>
                       {r.zonas
                         .filter((z) => !z.hecho)
@@ -319,7 +319,7 @@ export function CasaHudLayer({
             className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-sm font-black text-amber-950 shadow-lg active:scale-95 disabled:opacity-60"
             data-testid="casa-bendecir"
           >
-            {bendiciendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {bendiciendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ico e="🙏" />}
             {c.yaBendije ? "Ya dejaste tu bendición hoy" : "Dejar una bendición"}
           </button>
         )}

@@ -1,3 +1,4 @@
+import type { RopaVista } from "./mercado";
 /**
  * Jerusalén en línea: el modo en línea de «El aprendiz del templo».
  *
@@ -176,7 +177,7 @@ export type JerusalenEstado = {
   /** `instruccion`: partes terminadas de la instrucción (del sacerdote, o los primeros pasos de los otros caminos). */
   personaje: { id: number; nombre: string; propio: boolean; creado: string; instruccion: number; estudios: number; camino: "sacerdocio" | "profecia" | "realeza" } | null;
   /** Todos los personajes de la cuenta (uno por camino); `activo` es con el que se juega. */
-  personajes: { id: number; nombre: string; camino: "sacerdocio" | "profecia" | "realeza"; escalon: EscalonId; merito: number; activo: boolean }[];
+  personajes: { id: number; nombre: string; camino: "sacerdocio" | "profecia" | "realeza"; escalon: EscalonId; merito: number; activo: boolean; ropa?: RopaVista }[];
   temporada: { n: number; inicio: string; fin: string; diasRestantes: number; dePrueba: boolean };
   /** Hoy en Jerusalén en línea (el mismo reloj para todos): la fecha hebrea y la fiesta, si la hay. */
   jerusalen: {

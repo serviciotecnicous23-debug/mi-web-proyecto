@@ -27,6 +27,8 @@ export const SOLO_FIJOS = "[data-solo-fijos]";
 const FIJO = "[data-fijo]";
 /** Las letras de un texto fijo sin contar los huecos («Frase {0} de {1}» tiene 7). */
 export const letrasFijas = (es: string) => es.replace(/\{\d+\}/g, "").replace(/[^\p{L}]/gu, "").length;
+/** Los emojis del principio de una frase, con sus espacios. */
+const DIBUJO = /^(?:[\u231a-\u27bf\u2b00-\u2bff\u{1f000}-\u{1faff}](?:\ufe0f|\u200d[\u231a-\u27bf\u{1f000}-\u{1faff}])*\s*)+/u;
 const ATRIBUTOS = ["placeholder", "title", "aria-label", "alt", "aria-placeholder", "aria-roledescription", "aria-valuetext"];
 
 // Nombres de pila que también son palabras: escritos solos suelen ser el nombre de alguien y no se traducen.
@@ -110,18 +112,28 @@ export class Traductor {
     return this.observador !== null;
   }
 
-  /** Suma un catálogo (el de la web, el de la academia, el del juego…). */
+  /**
+   * Suma un catálogo (el de la web, el de la academia, el del juego…). Las frases que empiezan con un emoji entran también
+   * sin él: el juego lo dibuja aparte, como un ícono (games/templo/iconos.tsx), y en la página queda solo lo demás.
+   */
   cargar(catalogo: Catalogo): void {
-    for (const [es, otra] of Object.entries(catalogo)) {
-      if (!otra || !es) continue;
-      this.exactas.set(es, otra);
-      if (!/\{\d+\}/.test(es)) continue;
-      for (const p of piezasDe(es)) if ("texto" in p && tieneLetras(p.texto)) this.fragmentos.add(normalizar(p.texto));
-      const id = this.patrones.push({ re: expresionDe(es), traduccion: otra, es, debil: esDebil(es) }) - 1;
-      const clave = palabraClave(es);
-      if (clave) (this.indice.get(clave) ?? this.indice.set(clave, []).get(clave)!).push(id);
-      else this.sinIndice.push(id);
+    const frases = Object.entries(catalogo).filter(([es, otra]) => es && otra);
+    for (const [es, otra] of frases) this.sumar(es, otra);
+    for (const [es, otra] of frases) {
+      const a = es.replace(DIBUJO, "");
+      const b = otra.replace(DIBUJO, "");
+      if (a !== es && b !== otra && b && letrasFijas(a) && !this.exactas.has(a)) this.sumar(a, b);
     }
+  }
+
+  private sumar(es: string, otra: string): void {
+    this.exactas.set(es, otra);
+    if (!/\{\d+\}/.test(es)) return;
+    for (const p of piezasDe(es)) if ("texto" in p && tieneLetras(p.texto)) this.fragmentos.add(normalizar(p.texto));
+    const id = this.patrones.push({ re: expresionDe(es), traduccion: otra, es, debil: esDebil(es) }) - 1;
+    const clave = palabraClave(es);
+    if (clave) (this.indice.get(clave) ?? this.indice.set(clave, []).get(clave)!).push(id);
+    else this.sinIndice.push(id);
   }
 
   /** Los textos fijos de la interfaz que se traducen dentro de las zonas de contenido (solo los de 8 letras o más). */

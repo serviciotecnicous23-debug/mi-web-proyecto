@@ -21,6 +21,7 @@ import type { Overlay } from "../three/overlay";
 import { alturaTerreno, liberar, meshes } from "./escenario";
 import * as P from "./plano";
 import { SENAQUERIB, arcoDeTemporada, type CapitulosVista } from "@shared/capitulos";
+import { rotular } from "../iconos";
 
 const Y = P.SUELO;
 
@@ -532,7 +533,7 @@ export class EscenaHistoria implements EscenaDeHistoria {
     }
     const pon = (texto: string, p: THREE.Vector3, r: number) => {
       const el = this.overlay.make("tpl-tag");
-      el.textContent = texto;
+      rotular(el, texto);
       el.style.display = "none";
       const t = { el, p, r };
       this.etiquetas.push(t);

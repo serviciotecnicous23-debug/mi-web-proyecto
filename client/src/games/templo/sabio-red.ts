@@ -49,7 +49,7 @@ export const sabioRed = {
         if (llamada?.id === m.id) {
           llamada = null;
           avisar();
-          gameStore.toast(`📞 ${m.motivo}`, "info");
+          gameStore.toast(`💬 ${m.motivo}`, "info");
         }
         break;
       case "sabio-consejo":

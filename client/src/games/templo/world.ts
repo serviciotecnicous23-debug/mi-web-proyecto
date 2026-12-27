@@ -33,6 +33,7 @@ import { ITEM_HEIGHT, ItemRenderer, isOffering, itemGroup } from "./three/items"
 import { Fx } from "./three/fx";
 import { NavGrid, collide, walkableArea } from "./three/nav";
 import { Overlay, Ring } from "./three/overlay";
+import { htmlConIcono, rotular } from "./iconos";
 import { TempleAudio } from "./audio";
 import { lugarDelTemplo } from "./banda-sonora";
 import type { DeberId } from "@shared/jerusalen";
@@ -3601,10 +3602,10 @@ export class TempleWorld {
       const html =
         p.cost <= 0
           ? `${nombre}<small>${tr("¡Párate aquí!")}</small>`
-          : `${p.kind === "helper" ? `${tr("Llamar:")} ` : ""}${nombre}<small>✦ ${need}${afford ? "" : tf(" · tienes {0}", Math.floor(s.gozo))}</small>`;
+          : `${p.kind === "helper" ? `${tr("Llamar:")} ` : ""}${nombre}<small>✨ ${need}${afford ? "" : tf(" · tienes {0}", Math.floor(s.gozo))}</small>`;
       if (p.html !== html) {
         p.html = html;
-        p.label.innerHTML = html;
+        p.label.innerHTML = htmlConIcono(html);
       }
       p.label.classList.toggle("off", !afford);
       this.overlay.place(p.label, new THREE.Vector3(p.x, floorHeight(p.x, p.z) + 1.5, p.z), 0, 1 + p.pop * 0.15);
@@ -3665,8 +3666,7 @@ export class TempleWorld {
     this.gozoHeap.count = heap;
     this.gozoHeap.instanceMatrix.needsUpdate = true;
     if (s.gozoPile >= 1) {
-      const t = `✦ ${Math.floor(s.gozoPile)}`;
-      if (this.heapLabel.textContent !== t) this.heapLabel.textContent = t;
+      rotular(this.heapLabel, `✨ ${Math.floor(s.gozoPile)}`);
       this.overlay.place(this.heapLabel, BASIN_TOP.clone().add(new THREE.Vector3(0, 0.75, 0)));
     } else this.heapLabel.style.display = "none";
     // Jaquín y Boaz (al acercarse)

@@ -6,7 +6,7 @@
  *   consigue aquí.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Minus, Plus, Scissors, Store, X } from "lucide-react";
+import { Loader2, Minus, Plus, Scissors, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { articulo, type Articulo } from "@shared/mercado";
 import { DIEZMO, diezmoDe } from "@shared/economia";
@@ -18,7 +18,7 @@ import {
 import { MAX_POR_MUEBLE } from "@shared/casa-interior";
 import { gameStore } from "./store";
 import { VerseBox } from "./ui";
-import { Gozo, Ico } from "./iconos";
+import { Gozo, Ico, ConIcono } from "./iconos";
 
 type Resp<T> = { ok: boolean; data: (T & { message?: string }) | null };
 async function pedir<T>(path: string, body?: unknown): Promise<Resp<T>> {
@@ -132,11 +132,11 @@ export function ArtesanoView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number)
   return (
     <div className="space-y-3" data-testid="taller-artesano">
       <p className="rounded-xl bg-amber-50/70 p-2.5 text-[13px] dark:bg-amber-950/20">
-        <b>🛠️ El artesano:</b> «Tráeme {IGUALES} iguales y te hago una fina, dorada. Nada al azar: lo que ves es lo que te hago».
+        <b><Ico e="🛠️" /> El artesano:</b> «Tráeme {IGUALES} iguales y te hago una fina, dorada. Nada al azar: lo que ves es lo que te hago».
       </p>
       <VerseBox text={VERSO_ARTESANO.text} refName={VERSO_ARTESANO.ref} />
       {enCurso && t.artesano && (
-        <div className="space-y-1.5 rounded-xl border border-amber-300 bg-amber-50/70 p-3 dark:border-amber-800 dark:bg-amber-950/20" data-testid="artesano-en-curso">
+        <div className="tpl-carta tpl-oro space-y-1.5 p-3" data-testid="artesano-en-curso">
           <p className="font-black">
             <Ico e="✨" /> Haciendo: <Ico e={enCurso.icono ?? ""} /> {enCurso.nombre}
           </p>
@@ -157,7 +157,7 @@ export function ArtesanoView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number)
             const motivo = porQueNoFina(a, { tengo, estudios: t.estudios, ocupado: !!t.artesano, gozo: t.gozo, cabe: cabe(fina) });
             const puestos = a.categoria === "mueble" ? t.puestos[a.id] || 0 : 0;
             return (
-              <li key={a.id} className="rounded-xl border border-stone-200 p-2.5 dark:border-stone-700" data-testid={`artesano-${a.id}`}>
+              <li key={a.id} className="tpl-carta p-2.5" data-testid={`artesano-${a.id}`}>
                 <div className="flex items-start gap-2">
                   <span className="text-2xl leading-none"><Ico e={a.icono ?? ""} /></span>
                   <div className="min-w-0 flex-1">
@@ -175,13 +175,13 @@ export function ArtesanoView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number)
                       {fina.color && <span className="ml-1.5 inline-block h-3 w-3 rounded-full align-middle ring-2 ring-amber-400" style={{ background: fina.color }} />}
                     </p>
                     <p className="text-[11px] text-stone-500">
-                      Jornal <Gozo n={jornalDeFina(a)} /> · ⏳ {horasTexto(horasDeFina(a))} · 📚 pide {estudiosDeFina(a)} {estudiosDeFina(a) === 1 ? "estudio" : "estudios"}
+                      Jornal <Gozo n={jornalDeFina(a)} /> · <Ico e="⏳" /> {horasTexto(horasDeFina(a))} · <Ico e="📚" /> pide {estudiosDeFina(a)} {estudiosDeFina(a) === 1 ? "estudio" : "estudios"}
                       {a.categoria === "mueble" ? " · en tu casa suma +6 a las estrellas" : " · lleva su orla de oro: se ve en la ciudad"}
                     </p>
                   </div>
                 </div>
                 {motivo ? (
-                  <p className="mt-1.5 text-xs text-stone-500">🔒 {motivo}</p>
+                  <p className="mt-1.5 text-xs text-stone-500"><Ico e="🔒" /> {motivo}</p>
                 ) : (
                   <Button
                     size="sm"
@@ -211,8 +211,8 @@ export function ArtesanoView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number)
           <p className="font-black">Tus piezas finas</p>
           <p className="flex flex-wrap gap-1.5">
             {finas.map(([id, n]) => (
-              <span key={id} className="rounded-full bg-gradient-to-r from-amber-200 to-yellow-100 px-2.5 py-1 text-xs font-bold text-amber-950 ring-1 ring-amber-400">
-                {articulo(id)?.icono} {articulo(id)?.nombre}
+              <span key={id} className="tpl-ficha tpl-ficha-si px-2.5 py-1 text-xs font-bold">
+                <Ico e={articulo(id)?.icono ?? ""} /> {articulo(id)?.nombre}
                 {n > 1 ? ` ×${n}` : ""}
               </span>
             ))}
@@ -237,7 +237,7 @@ export function OficiosView({ alCambiar, alIrAlMercado }: { alCambiar?: (t: Tall
   return (
     <div className="space-y-3" data-testid="oficios-casa">
       <Err e={error} />
-      <section className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid="oficios-redil">
+      <section className="tpl-carta space-y-2 p-3" data-testid="oficios-redil">
         <p className="flex items-baseline justify-between gap-2 font-black">
           <span><Ico e="🐑" /> Tu redil</span>
           <span className="text-xs font-semibold text-stone-500">
@@ -286,9 +286,9 @@ export function OficiosView({ alCambiar, alIrAlMercado }: { alCambiar?: (t: Tall
         <VerseBox text={VERSO_REDIL.text} refName={VERSO_REDIL.ref} />
       </section>
 
-      <section className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid="oficios-telar">
+      <section className="tpl-carta space-y-2 p-3" data-testid="oficios-telar">
         <p className="flex items-baseline justify-between gap-2 font-black">
-          <span>🧶 El telar de tu casa</span>
+          <span><Ico e="🧶" /> El telar de tu casa</span>
           <span className="text-xs font-semibold text-stone-500" data-testid="oficios-lana">
             Lana: {t.lana} de {t.lanaMax}
           </span>
@@ -323,8 +323,8 @@ export function OficiosView({ alCambiar, alIrAlMercado }: { alCambiar?: (t: Tall
                     <span className="min-w-0 flex-1">
                       <b>{r.nombre}</b>
                       <span className="block text-[11px] text-stone-500">
-                        🧶 {r.lana} de lana · ⏳ {r.minutos < 60 ? `${r.minutos} min` : horasTexto(r.minutos / 60)}
-                        {a ? ` · en el mercado vale ✨ ${a.precio}` : ""}
+                        <Ico e="🧶" /> {r.lana} de lana · <Ico e="⏳" /> {r.minutos < 60 ? `${r.minutos} min` : horasTexto(r.minutos / 60)}
+                        {a ? <ConIcono texto={` · en el mercado vale ✨ ${a.precio}`} /> : ""}
                       </span>
                     </span>
                     <Button size="sm" disabled={busy || !!t.telar || t.lana < r.lana} onClick={() => void hacer("/taller/telar", { receta: id }, () => gameStore.toast(`🧶 El telar empezó: ${minuscula(r.nombre)}`, "gold"))} data-testid={`telar-tejer-${id}`}>
@@ -402,7 +402,7 @@ export function IntercambioView({ alCambiarGozo }: { alCambiarGozo?: (gozo: numb
             const puedo = Math.min(x.cantidad, e.caben[x.cosa] ?? 0, Math.floor(e.gozo / Math.max(1, x.precio)));
             const a = articulo(x.cosa);
             return (
-              <div key={x.id} className={`flex items-center gap-2 rounded-xl border p-2 text-xs ${a?.fina ? "border-amber-400 bg-amber-50/60 dark:border-amber-700 dark:bg-amber-950/20" : "border-stone-200 dark:border-stone-700"}`} data-testid={`cosa-${x.id}`}>
+              <div key={x.id} className={`tpl-carta flex items-center gap-2 p-2 text-xs ${a?.fina ? "tpl-oro" : ""}`} data-testid={`cosa-${x.id}`}>
                 <span className="text-xl">{iconoDeCosa(x.cosa)}</span>
                 <span className="min-w-0 flex-1">
                   <b>
@@ -449,15 +449,15 @@ export function IntercambioView({ alCambiarGozo }: { alCambiarGozo?: (gozo: numb
         </section>
       )}
 
-      <section className="space-y-2 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="cosa-nueva">
+      <section className="tpl-carta space-y-2 p-3" data-testid="cosa-nueva">
         <p className="flex items-center gap-1.5 font-black">
-          <Store className="h-4 w-4" /> Vender algo ({e.mios.length} de {PUESTOS_COSAS_MAX})
+          <Ico e="🏪" /> Vender algo ({e.mios.length} de {PUESTOS_COSAS_MAX})
         </p>
         {e.paraVender.length ? (
           <div className="flex flex-wrap gap-1">
             {e.paraVender.map((x) => (
-              <button key={x.cosa} type="button" aria-pressed={cosa === x.cosa} onClick={() => elegir(x.cosa)} className={`rounded-full px-2.5 py-1 text-xs font-bold ${cosa === x.cosa ? "bg-amber-400 text-amber-950" : "bg-stone-100 dark:bg-stone-800"}`} data-testid={`vender-cosa-${x.cosa}`}>
-                {iconoDeCosa(x.cosa)} {nombreDeCosa(x.cosa)} ({x.tengo})
+              <button key={x.cosa} type="button" aria-pressed={cosa === x.cosa} onClick={() => elegir(x.cosa)} className="tpl-ficha font-bold" data-testid={`vender-cosa-${x.cosa}`}>
+                <Ico e={iconoDeCosa(x.cosa)} /> {nombreDeCosa(x.cosa)} ({x.tengo})
               </button>
             ))}
           </div>
@@ -502,7 +502,7 @@ export function IntercambioView({ alCambiarGozo }: { alCambiarGozo?: (gozo: numb
               {elegida.fueraDeTiempo ? "Fuera de su tiempo vale más: hoy el mercado no la vende. " : ""}Si se vende todo: <Gozo n={total} /> − {diezmoDe(total)} de diezmo = <b><Gozo n={total - diezmoDe(total)} /></b> para ti. Si no se vende en 48 horas, vuelve a ti.
             </p>
             <Button className="w-full rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy || e.mios.length >= PUESTOS_COSAS_MAX} onClick={() => void hacer("/cosas", { cosa: elegida.cosa, cantidad: cant, precio: p }, () => { gameStore.toast(`Abriste tu puesto: ${cant} × ${nombreDeCosa(elegida.cosa).toLowerCase()} a ✨ ${p} c/u`, "gold"); setCosa(null); })} data-testid="cosa-abrir">
-              {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Store className="mr-1 h-4 w-4" />} Abrir el puesto
+              {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Ico e="🏪" className="mr-1" />} Abrir el puesto
             </Button>
           </>
         )}

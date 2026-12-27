@@ -4,7 +4,7 @@
  * otra. El servidor corrige: el recado avanza solo si estás junto a la puerta de quien toca.
  */
 import { useContext, useEffect, useState } from "react";
-import { Footprints, Loader2, MessageCircle, ScrollText } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CiudadCtx } from "./CiudadUI";
 import { Portrait } from "./Portrait";
@@ -102,23 +102,13 @@ export function PersonajeView({ id }: { id: string }) {
   }
 
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5" /> La casa de {p.nombre}
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-personaje"
-    >
+    <Card arte={`p-${p.retrato}`} sobre={p.titulo} title={<>La casa de {p.nombre}</>} onClose={() => gameStore.close()} testid="ciudad-personaje">
       <div className="space-y-3 p-4 text-sm">
         <div className="flex items-start gap-3">
           <Portrait who={p.retrato as Parameters<typeof Portrait>[0]["who"]} size={64} />
           <div className="min-w-0">
             <p className="font-black">{p.nombre}</p>
-            <p className="text-[11px] text-stone-500">
-              {p.titulo} · de día está {p.trabajo}
-            </p>
+            <p className="text-[11px] text-stone-500">De día está {p.trabajo}</p>
             <p className="mt-1.5 rounded-2xl rounded-tl-sm bg-amber-50 px-3 py-2 font-serif italic text-amber-950 dark:bg-amber-950/30 dark:text-amber-100" data-testid="personaje-dice">
               «{dice ?? p.saludo}»
             </p>
@@ -129,7 +119,7 @@ export function PersonajeView({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => (gameStore.close(), gameStore.push({ kind: "capitulos" }))}
-            className="flex w-full items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-left text-xs dark:border-amber-800 dark:bg-amber-950/30"
+            className="tpl-carta tpl-oro flex w-full items-center gap-2 px-3 py-2 text-left text-xs"
             data-testid="personaje-capitulo"
           >
             <span className="text-lg"><Ico e={cap.icono ?? ""} /></span>
@@ -140,7 +130,7 @@ export function PersonajeView({ id }: { id: string }) {
             <span className="font-bold text-amber-700 dark:text-amber-300">Ver</span>
           </button>
         )}
-        <section className="space-y-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700" data-testid="personaje-chisme">
+        <section className="tpl-carta space-y-2 p-3" data-testid="personaje-chisme">
           <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">{chismeI % chismes.length < deLaSemana.length ? "Lo que se cuenta esta semana" : "Lo que se cuenta"}</p>
           <p className="leading-snug">{chisme.texto}</p>
           {chisme.verso && <VerseBox text={chisme.verso.text} refName={chisme.verso.ref} />}
@@ -151,7 +141,7 @@ export function PersonajeView({ id }: { id: string }) {
 
         <section className="space-y-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50" data-testid="personaje-recado">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500">
-            <ScrollText className="h-3.5 w-3.5" /> El recado de hoy
+            <Ico e="📜" /> El recado de hoy
           </p>
           {!recado ? (
             <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
@@ -188,7 +178,7 @@ export function PersonajeView({ id }: { id: string }) {
                 )}
               </p>
               <Button variant="secondary" className="w-full" onClick={() => irA(toca!)} data-testid="personaje-recado-ir">
-                <Footprints className="mr-1.5 h-4 w-4" /> Ir a la casa de {nombre(toca!)}
+                <Ico e="👣" className="mr-1.5" /> Ir a la casa de {nombre(toca!)}
               </Button>
             </>
           )}

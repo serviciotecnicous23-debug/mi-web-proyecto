@@ -1300,7 +1300,8 @@ function partidaVista(s: Sala, u: number, ahora: number): PartidaVista | null {
     return { juego: "mesa", restanteMs: proximoCambio(s, ahora) ?? 0, mesa };
   }
   const nombre = (x: number) => s.miembros.find((m) => m.u === x)?.nombre ?? "Alguien";
-  const restante = proximoCambio(s, ahora) ?? 0;
+  // el reloj que ve la gente es el del juego: lo que va a tardar un compañero de la computadora no se cuenta aquí
+  const restante = cambioDelJuego(s, p, ahora) ?? 0;
   const tabla = (puntos: Map<number, number>, tiempo: Map<number, number>) =>
     ordenar(s.miembros.map((m) => ({ m, puntos: puntos.get(m.u) ?? 0, ms: tiempo.get(m.u) ?? 0, entro: m.entro }))).map((x) => ({
       pj: x.m.pj, nombre: x.m.nombre, puntos: x.puntos, yo: x.m.u === u,

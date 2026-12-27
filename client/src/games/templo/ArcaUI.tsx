@@ -4,12 +4,12 @@
  * dieron, la causa real (si el ministerio la puso) y las arcas de las temporadas anteriores.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Landmark, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ARCA_MINIMO, ARCA_TITULO_DESDE, VERSO_ARCA, VERSO_ARCA_LLENA, VERSO_DADOR, type ArcaEstado } from "@shared/arca";
 import { gameStore } from "./store";
 import { Card, VerseBox } from "./ui";
-import { Gozo, Ico } from "./iconos";
+import { Gozo, Ico, ConIcono } from "./iconos";
 
 type Resp = ArcaEstado & { message?: string; dado?: number; llenaAhora?: boolean };
 async function pedir(path: string, body?: unknown): Promise<{ ok: boolean; data: Resp | null }> {
@@ -74,15 +74,7 @@ export function ArcaView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number) => 
   const puede = a ? Math.min(a.quedaHoy, a.gozo, Math.max(0, a.meta - a.aportado)) : 0;
   const montos = a ? [...new Set([ARCA_MINIMO, 50, 100, puede].filter((x) => x >= Math.min(ARCA_MINIMO, a.meta - a.aportado) && x <= puede))].sort((x, y) => x - y) : [];
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Landmark className="h-5 w-5" /> El arca de Joás
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="ciudad-arca"
-    >
+    <Card arte="arca" title="El arca de Joás" onClose={() => gameStore.close()} testid="ciudad-arca">
       <div className="space-y-3 p-4 text-sm">
         <VerseBox text={VERSO_ARCA.text} refName={VERSO_ARCA.ref} />
         {error && <p className="rounded-xl bg-red-50 p-2.5 text-xs text-red-900 dark:bg-red-950/30 dark:text-red-200" data-testid="arca-error">{error}</p>}
@@ -97,13 +89,13 @@ export function ArcaView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number) => 
               Toda la ciudad llena esta arca en la temporada {a.temporada}. Cada uno echa su gozo (hasta 500 por día, para que sea de todos). Cuando se llene, la escalinata del templo se llenará de lámparas de oro y quedarán los nombres de los que dieron.
             </p>
             {a.causa && (
-              <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-2.5 text-[13px] font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100" data-testid="arca-causa">
+              <p className="tpl-carta tpl-verde p-2.5 text-[13px] font-semibold text-emerald-900 dark:text-emerald-100" data-testid="arca-causa">
                 <Ico e="🤲" /> Si la ciudad llena el arca: {a.causa}
               </p>
             )}
-            <section className={`space-y-1.5 rounded-xl border p-3 ${a.llena ? "border-amber-400 bg-gradient-to-br from-amber-100 to-yellow-50 dark:border-amber-700 dark:from-amber-950/40 dark:to-stone-900" : "border-amber-200 dark:border-amber-900/60"}`} data-testid="arca-avance">
+            <section className={`tpl-carta space-y-1.5 p-3 ${a.llena ? "tpl-oro" : ""}`} data-testid="arca-avance">
               <p className="flex items-baseline justify-between gap-2 font-black">
-                <span>{a.llena ? "🎉 ¡La ciudad llenó el arca!" : "🪙 Lo que lleva el arca"}</span>
+                <span>{a.llena ? <ConIcono texto={"🎉 ¡La ciudad llenó el arca!"} /> : <ConIcono texto={"🪙 Lo que lleva el arca"} />}</span>
                 <span className="tabular-nums text-amber-800 dark:text-amber-300">
                   {fmt(a.aportado)} / {fmt(a.meta)}
                 </span>
@@ -125,7 +117,7 @@ export function ArcaView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number) => 
                   <div className="flex flex-wrap gap-1.5">
                     {montos.map((m) => (
                       <Button key={m} size="sm" className="rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" disabled={busy} onClick={() => void dar(m)} data-testid={`arca-dar-${m}`}>
-                        {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : "🪙"} Echar {fmt(m)}
+                        {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Ico e="🪙" />} Echar {fmt(m)}
                       </Button>
                     ))}
                   </div>
@@ -161,9 +153,9 @@ export function ArcaView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number) => 
             )}
             <VerseBox text={VERSO_DADOR.text} refName={VERSO_DADOR.ref} />
             {a.admin && (
-              <section className="space-y-1.5 rounded-xl border border-dashed border-emerald-400 p-2.5 text-xs" data-testid="arca-admin">
+              <section className="tpl-carta tpl-apagada space-y-1.5 p-2.5 text-xs" data-testid="arca-admin">
                 <p className="font-bold">Administración: la causa real (opcional)</p>
-                <textarea className="w-full rounded-lg border border-stone-300 bg-white p-2 text-xs dark:border-stone-600 dark:bg-stone-900" rows={2} maxLength={300} value={causa} onChange={(e) => setCausa(e.target.value)} placeholder="Por ejemplo: el ministerio dará una ofrenda para…" />
+                <textarea className="tpl-campo w-full p-2 text-xs" rows={2} maxLength={300} value={causa} onChange={(e) => setCausa(e.target.value)} placeholder="Por ejemplo: el ministerio dará una ofrenda para…" />
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => void guardarCausa()}>
                   Guardar la causa
                 </Button>

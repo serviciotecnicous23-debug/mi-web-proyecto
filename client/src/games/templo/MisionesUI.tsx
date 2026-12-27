@@ -3,7 +3,7 @@
  * y la tabla de los barrios de la semana. Las cuentas las lleva el servidor (server/misiones.ts).
  */
 import { useEffect, useState } from "react";
-import { Loader2, Target } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { FACTOR_JUNTOS, JUNTOS_DESDE, MERITO_BARRIO, MERITO_ENCARGO, MERITO_ENCARGOS_TODOS, type MisionesEstado } from "@shared/misiones";
 import { gameStore } from "./store";
 import { Card } from "./ui";
@@ -42,15 +42,7 @@ export function MisionesModal() {
     });
   }, []);
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Target className="h-5 w-5" /> Misiones
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="templo-misiones"
-    >
+    <Card arte="misiones" title="Misiones" onClose={() => gameStore.close()} testid="templo-misiones">
       <div className="space-y-4 p-4 text-sm">
         {error && <p className="rounded-xl bg-red-50 p-2.5 text-red-900 dark:bg-red-950/30 dark:text-red-200">{error}</p>}
         {!m && !error && (
@@ -75,7 +67,7 @@ export function MisionesModal() {
                 {m.encargos.map((e) => (
                   <li
                     key={e.id}
-                    className={`rounded-xl border p-2.5 ${e.hecho ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/20" : e.fiesta ? "border-amber-300 bg-gradient-to-r from-amber-50 to-purple-50 dark:border-amber-800 dark:from-amber-950/30 dark:to-purple-950/30" : "border-stone-200 dark:border-stone-700"}`}
+                    className={`tpl-carta p-2.5 ${e.hecho ? "tpl-verde" : e.fiesta ? "tpl-oro" : ""}`}
                     data-testid={`encargo-${e.id}`}
                   >
                     {e.fiesta && <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">Encargo de la fiesta · {e.fiesta} · el doble de gozo</p>}
@@ -94,7 +86,7 @@ export function MisionesModal() {
             </section>
 
             {m.barrio && (
-              <section className="space-y-1.5 rounded-xl border border-amber-200 p-3 dark:border-amber-900/60" data-testid="misiones-barrio">
+              <section className="tpl-carta space-y-1.5 p-3" data-testid="misiones-barrio">
                 <p className="font-black">La ofrenda de {m.barrio.nombre}</p>
                 <p className="text-xs text-stone-500">
                   Entre todos los vecinos: {m.barrio.meta} deberes en la semana. Al cumplirla, quien aportó al menos {m.barrio.aporteMinimo} recibe +{MERITO_BARRIO} de mérito.
@@ -112,12 +104,12 @@ export function MisionesModal() {
             <section className="space-y-1.5" data-testid="misiones-barrios">
               <p className="font-black">Los barrios esta semana</p>
               {m.barrios.length ? (
-                <ol className="divide-y rounded-lg border text-sm dark:divide-stone-700 dark:border-stone-700">
+                <ol className="tpl-lista text-sm">
                   {m.barrios.map((b, i) => (
                     <li key={b.n} className={`flex items-center gap-2 px-3 py-1.5 ${m.barrio?.n === b.n ? "bg-amber-50 font-semibold dark:bg-amber-950/30" : ""}`}>
                       <span className={`w-5 text-center font-black ${i === 0 ? "text-yellow-500" : i === 1 ? "text-slate-400" : i === 2 ? "text-amber-700" : "text-stone-400"}`}>{i + 1}</span>
                       <span className="min-w-0 flex-1 truncate">
-                        {b.nombre} {b.cumplida ? "🎏" : ""}
+                        {b.nombre} {b.cumplida ? <Ico e="🎏" /> : ""}
                       </span>
                       <span className="text-[11px] text-stone-500">{b.vecinos} {b.vecinos === 1 ? "vecino" : "vecinos"}</span>
                       <span className="w-12 text-right tabular-nums">{b.deberes}</span>
