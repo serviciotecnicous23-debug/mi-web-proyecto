@@ -9,7 +9,8 @@ La Biblia, los planes de lectura, el club, los recursos y el cuaderno (`/bibliot
   - `?tab=club&escribir=1` abre la ventana para compartir una reflexión con el capítulo que leyó hoy (`leidoHoy`; si hoy no leyó,
     el sugerido). Primero se quita `escribir=1` de la dirección y después se abre la ventana: así el botón atrás la cierra, el
     segundo vuelve al Inicio y al recargar no se abre otra vez.
-  - `?tab=club#reflexiones` baja hasta las reflexiones. Al publicar una desde el club, también baja hasta ellas.
+  - `?tab=club#reflexiones` baja hasta las reflexiones. Al publicar una desde el club, también baja hasta ellas. Baja una sola
+    vez: si después abre un capítulo y vuelve con atrás, el club queda donde lo dejó.
 - **Las piezas** están en `client/src/components/biblioteca/`: `portada` (buscar, seguir leyendo, el plan de hoy, el versículo del
   día, los libros), `lector`, `versos` (lo que se hace con los versículos que se tocan), `planes`, `ventana-plan`, `club`,
   `recursos` y `marcas`. Sus consultas van juntas en `datos.ts`, bajo la clave `["lectura", …]`. El estilo es `biblioteca.css`

@@ -114,8 +114,10 @@ function programar(modo: Modo, k: string, y: number, otra?: string): void {
   pendiente = { modo, k, otra, y: Math.max(0, Math.round(y || 0)) };
   restaurando = modo !== "push";
   window.clearTimeout(soltar);
-  // si ninguna página la toma (una página sin Layout), se suelta sola
+  // si ninguna página la toma (una página sin Layout, o una que tardó mucho en cargar), se suelta sola; igual queda dicho
+  // cómo se llegó (`llegoVolviendo`), para que la página no crea que se llegó como a la anterior
   soltar = window.setTimeout(() => {
+    if (pendiente) ultimo = pendiente.modo;
     restaurando = false;
     pendiente = null;
   }, ESPERA_MS + 1500);
@@ -503,17 +505,29 @@ export function useCerrarConAtras(cerrar: () => void, alAtras?: () => boolean): 
   }, []);
 }
 
+/** Las anclas a las que ya se bajó, por entrada del historial («clave#parte»). */
+const anclasHechas = new Set<string>();
+
 /**
  * Al llegar a una página con `#parte` (la materia desde el salón o una práctica, el muro de oración o las reflexiones
  * del club desde el Inicio), baja hasta esa parte cuando `listo` (cuando ya llegaron los datos que la dibujan).
+ * Una sola vez por entrada del historial: al volver a ella con el botón atrás (también desde el lector de la misma
+ * Biblioteca, que deja la dirección con su ancla) o al recargarla más abajo, manda la altura que se guardó. Si no, la
+ * página subiría otra vez al ancla y la persona perdería su lugar. El ancla se queda en la dirección: la leen otras
+ * piezas (components/academia/documento/plegables.tsx).
  */
 export function useBajarAlAncla(listo: boolean) {
   useEffect(() => {
     if (!listo) return;
     const parte = window.location.hash.slice(1);
     if (!parte) return;
+    const marca = `${claveDe(history.state) ?? ""}#${parte}`;
+    if (anclasHechas.has(marca) || llegoVolviendo()) return;
     // (después de pintar: las partes de abajo aparecen cuando llegan sus datos)
-    const t = window.setTimeout(() => document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    const t = window.setTimeout(() => {
+      anclasHechas.add(marca);
+      document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
     return () => window.clearTimeout(t);
   }, [listo]);
 }

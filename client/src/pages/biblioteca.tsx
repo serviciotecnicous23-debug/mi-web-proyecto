@@ -29,7 +29,7 @@ const PARTES = { biblia: ["Biblia", BookOpen], planes: ["Planes", CalendarCheck2
 type Parte = keyof typeof PARTES;
 const DE_MIEMBROS = {
   planes: ["Planes de lectura", "Elige un plan (los Evangelios, Proverbios, toda la Biblia en un año…): te dice qué toca cada día y se marca solo cuando lees."],
-  club: ["Club de lectura", "Tu racha de lectura, los desafíos para leer juntos un libro de la Biblia y las reflexiones de los hermanos."],
+  club: ["Club de lectura", "Tu racha de días, los desafíos del club para leer con otros hermanos, el versículo de la semana y el muro de reflexiones."],
   recursos: ["Recursos", "Libros, estudios y materiales que comparte la comunidad del ministerio."],
 } as const;
 

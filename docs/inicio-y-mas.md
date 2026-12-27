@@ -11,8 +11,8 @@ Rehechos el 25-dic-2026.
   falta: la tarjeta ya propone el capítulo del desafío (el sugerido del club).
 - **«Hoy con los hermanos»** (26-dic-2026; reemplazó a los «Desafíos de hoy», que confundían: la gente no sabía dónde escribir la
   reflexión ni si se había marcado). Son dos invitaciones, y cada una lleva al lugar exacto:
-  - **Ora por alguien** lleva a `/oracion#muro`, que baja sola hasta el muro. Cuenta tocar «Oré por esto» en la petición de otra
-    persona (la propia no cuenta).
+  - **Ora por alguien** lleva a `/oracion#muro`, que baja sola hasta el muro (una sola vez: al volver con atrás, la página queda
+    donde estaba). Cuenta tocar «Oré por esto» en la petición de otra persona (la propia no cuenta).
   - **¿Qué te habló Dios hoy?** lleva a `/biblioteca?tab=club&escribir=1`, que abre la ventana para compartir con el capítulo que
     leyó hoy. Cuenta publicar o comentar en el club.
   Lo hecho se queda con su marca «Hecho» todo el día; lo decide el servidor (`comunidadHoy` en `GET /api/club/summary`,

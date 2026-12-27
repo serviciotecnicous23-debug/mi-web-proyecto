@@ -163,7 +163,9 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
 
   const now = new Date();
   const cuenta = (user?.displayName || user?.username || "").trim();
-  const nombre = cuenta.split(/\s+/)[0];
+  // el saludo nunca dice un correo (algunas cuentas viejas tienen el correo como usuario): sin nombre, solo «Buenos días».
+  // (la cara sí sigue con `cuenta`: solo toma su primera letra)
+  const nombre = cuenta.includes("@") ? "" : cuenta.split(/\s+/)[0];
   const fecha = now.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
   const lista = Array.isArray(enrollments) ? (enrollments as any[]) : [];
   const clases = lista.filter((e) => e.status === "aprobado").slice(0, 2);
@@ -177,7 +179,7 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
         <Link href="/perfil" aria-label="Ver mi perfil"><Cara nombre={cuenta} foto={user?.avatarUrl} /></Link>
         <div>
           <p>{fecha}</p>
-          <h1>{saludo(now.getHours())}{nombre ? <>, <span>{nombre}</span></> : null}</h1>
+          <h1>{saludo(now.getHours())}{nombre ? <>, <span translate="no">{nombre}</span></> : null}</h1>
         </div>
       </header>
 

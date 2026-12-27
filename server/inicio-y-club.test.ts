@@ -89,6 +89,10 @@ test("el club: sin «Desafíos de hoy»; la ventana para compartir propone lo qu
   assert.ok(f.includes('import { nombreDe } from "@/lib/iniciales";'));
   assert.doesNotMatch(f, /const nombreDe = /);
   assert.ok(leer("components/comunidad/cita.tsx").includes('export { nombreDe } from "@/lib/iniciales";'), "la comunidad usa el mismo");
+  // lo que lee quien todavía no entra al club (sin cuenta o en revisión): lo que de verdad tiene, sin los desafíos de antes
+  const puerta = leer("pages/biblioteca.tsx");
+  assert.ok(puerta.includes('club: ["Club de lectura", "Tu racha de días, los desafíos del club para leer con otros hermanos, el versículo de la semana y el muro de reflexiones."]'));
+  assert.doesNotMatch(puerta, /se completan solos/);
 });
 
 test("nombreDe (el del club y el de la comunidad): el nombre para mostrar, nunca un correo", () => {
@@ -116,6 +120,22 @@ test("el muro de oración tiene su ancla y baja hasta él", () => {
   assert.ok(f.includes('<div id="muro" className="or-muro">'));
   assert.ok(f.includes("useBajarAlAncla("));
   assert.ok(leer("lib/navegacion.ts").includes("export function useBajarAlAncla("), "la misma de la academia, en la navegación común");
+});
+
+test("el ancla baja una sola vez por entrada del historial: al volver con atrás, la página queda donde estaba", () => {
+  // (del club se va al lector y se vuelve con atrás a /biblioteca?tab=club#reflexiones; de /oracion#muro, a otra página y de vuelta)
+  enOrden(cuerpoDe(leer("lib/navegacion.ts"), "useBajarAlAncla"), "useBajarAlAncla", "export function useBajarAlAncla(", [
+    ["const marca = `${claveDe(history.state)", "la marca de esta entrada del historial"],
+    ["if (anclasHechas.has(marca) || llegoVolviendo()) return;", "si ya bajó en esta entrada o se volvió a ella, no baja"],
+    ["anclasHechas.add(marca);", "anotar que ya bajó"],
+    ["scrollIntoView(", "bajar"],
+  ]);
+});
+
+test("el saludo del Inicio nunca dice un correo, y el nombre no pasa por el traductor", () => {
+  const f = leer("components/home/MemberToday.tsx");
+  assert.ok(f.includes('const nombre = cuenta.includes("@") ? "" : cuenta.split(/\\s+/)[0];'), "con el correo de usuario, solo «Buenos días»");
+  assert.ok(f.includes('<span translate="no">{nombre}</span>'));
 });
 
 test("la marca llega al momento: orar, publicar, comentar y borrar vuelven a pedir el resumen del club", () => {

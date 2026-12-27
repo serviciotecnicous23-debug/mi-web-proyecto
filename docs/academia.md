@@ -987,6 +987,9 @@ estabas, sino que a veces te manda al inicio»):**
   destino (donde estaba); y si se llega a ella con atrás o adelante, no abre sola otra práctica (`llegoVolviendo`).
 - La lección recuerda en el aparato hasta dónde se leyó y, al abrirla otra vez, su portada ofrece «Seguir donde ibas»
   (`components/academia/seguir-donde-ibas.tsx`).
+- Una página que se abre con `#parte` (la materia desde el salón, el muro de oración, las reflexiones del club) baja sola
+  hasta esa parte con `useBajarAlAncla`, una sola vez por entrada del historial: al volver a ella con atrás (aunque la
+  dirección siga con su ancla) o al recargarla más abajo, queda donde estaba.
 
 **Archivos:**
 - `shared/academia.ts`: el catálogo (niveles, materias con sus sílabos y especialidades) y lo que se calcula con él. Lo
