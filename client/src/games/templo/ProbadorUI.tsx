@@ -70,8 +70,8 @@ export function MunecoQueGira({ look, ropa, alto = 300 }: { look: FigureLook; ro
     orla.rotation.x = Math.PI / 2;
     escena.add(piso, orla);
     const camara = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
-    camara.position.set(0, 1.0, 3.05);
-    camara.lookAt(0, 0.62, 0);
+    camara.position.set(0, 0.92, 2.62);
+    camara.lookAt(0, 0.585, 0);
     const fig = new Figure(look);
     figRef.current = fig;
     escena.add(fig.root);

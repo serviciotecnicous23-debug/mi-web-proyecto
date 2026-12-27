@@ -3,9 +3,9 @@
  * solo se calculan los ángulos; el esqueleto (esqueleto.ts) los convierte en huesos y gente.ts los dibuja. No usa three:
  * así se puede probar suelto (esqueleto.test.ts).
  */
-import { LARGO_BRAZO, bajaAlSentarse, musloSentado, type Movimiento } from "./esqueleto";
+import { ART, LARGO_BRAZO, bajaAlSentarse, musloSentado, type Movimiento } from "./esqueleto";
 
-export type Pose = "idle" | "walk" | "cheer" | "kneel" | "play" | "sit" | "bow" | "offer" | "clap" | "gasp" | "talk" | "think" | "wave" | "point";
+export type Pose = "idle" | "walk" | "cheer" | "kneel" | "play" | "sit" | "bow" | "offer" | "clap" | "gasp" | "talk" | "think" | "wave" | "point" | "arar" | "segar" | "regar" | "sembrar" | "recoger";
 
 export type Rig = {
   x: number;
@@ -124,6 +124,27 @@ function inercia(r: Rig) {
 /** Lo que dobla el codo para que la mano quede a esta distancia del hombro. */
 const codoPara = (d: number) => 2 * Math.acos(entre(d / LARGO_BRAZO, 0.05, 1));
 const MANOS_JUNTAS = codoPara(0.25), MANO_BARBILLA = codoPara(0.2), MANOS_SIEN = codoPara(0.2), MANOS_FALDA = codoPara(0.33);
+
+/** De 0 a 1 con arranque y llegada suaves. */
+const suave = (u: number) => { const k = entre(u, 0, 1); return k * k * (3 - 2 * k); };
+
+/** La mano izquierda agarra la misma vara que la derecha, `mas` más abajo (la azada se toma con las dos). */
+function lasDosEnLaVara(mas: number) {
+  const d = LARGO_BRAZO * Math.cos(po.codoR / 2) + mas;
+  const x = 2 * ART.hombro[0] + d * Math.sin(po.outR), largo = Math.hypot(x, d * Math.cos(po.outR));
+  po.armL = po.armR;
+  po.outL = -Math.asin(x / largo);
+  po.codoL = codoPara(largo);
+  po.dentroL = po.dentroR;
+}
+
+/** De pie, con un pie adelante y las rodillas un poco dobladas (si camina, manda el paso). */
+function plantado(quieto: number, adelante: number, dobla: number) {
+  po.musloL += (adelante + dobla * 0.5) * quieto;
+  po.musloR += (dobla * 0.5 - adelante * 0.5) * quieto;
+  po.rodL += dobla * quieto;
+  po.rodR += dobla * quieto;
+}
 
 /** Del medio del asiento a donde se sienta de verdad, cerca del borde. */
 const AL_BORDE = 0.1;
@@ -300,6 +321,84 @@ export function computePose(r: Rig): PoseOut {
       po.codoR = 0.08;
       po.dentroR = 0.2;
       break;
+    case "arar": {
+      // la azada con las dos manos: la levanta, golpea la tierra y la trae hacia sí
+      const u = (r.t * 0.8) % 1;
+      const alto = u < 0.5 ? suave(u / 0.5) : u < 0.64 ? 1 - ((u - 0.5) / 0.14) ** 2 : 0;
+      const trae = u > 0.68 ? suave((u - 0.68) / 0.32) : u < 0.5 ? 1 - suave(u / 0.5) : 0;
+      po.tilt = 0.46 - 0.4 * alto - 0.05 * trae;
+      po.twist *= 0.3;
+      po.armR = -0.8 - 1.5 * alto + 0.24 * trae - po.tilt;
+      po.outR = -0.3;
+      po.codoR = codoPara(0.25);
+      po.dentroR = 0.25;
+      lasDosEnLaVara(0.12);
+      plantado(quieto, 0.3, 0.26);
+      po.cabX = 0.12 - po.tilt * 0.2;
+      po.cabY *= 0.2;
+      break;
+    }
+    case "segar": {
+      // inclinado sobre el surco: una mano junta las cañas y la otra pasa la hoz de un lado al otro
+      const u = (r.t * 1.05) % 1, corta = u < 0.34 ? suave(u / 0.34) : 1 - suave((u - 0.34) / 0.66);
+      po.tilt = 0.62;
+      po.twist = 0.24 - 0.42 * corta;
+      po.armR = -1.36 - 0.12 * corta;
+      po.outR = 0.55 - 0.85 * corta;
+      po.codoR = codoPara(0.31);
+      po.dentroR = 0.2;
+      po.armL = -1.5;
+      po.outL = -0.22;
+      po.codoL = codoPara(0.31);
+      po.dentroL = 0.2;
+      plantado(quieto, 0.32, 0.42);
+      po.cabX = 0.05;
+      po.cabY *= 0.2;
+      break;
+    }
+    case "regar":
+      // el cántaro con las dos manos, al frente
+      po.tilt = 0.2 + Math.sin(r.t * 2.1) * 0.02;
+      brazos(-1.3 + Math.sin(r.t * 2.1) * 0.05, -0.02, codoPara(0.3), 0.3);
+      plantado(quieto, 0.18, 0.12);
+      po.cabX = 0.2;
+      po.cabY *= 0.3;
+      break;
+    case "sembrar": {
+      // la bolsa en la izquierda; la derecha toma un puñado y lo esparce en abanico
+      const u = (r.t * 0.9) % 1, va = u < 0.3 ? 0 : u < 0.62 ? suave((u - 0.3) / 0.32) : 1 - suave((u - 0.62) / 0.38);
+      po.tilt += 0.1;
+      po.twist += -0.14 + 0.34 * va;
+      po.armL = -0.66;
+      po.outL = -0.26;
+      po.codoL = 1.5;
+      po.dentroL = 0.5;
+      po.armR = -0.66 - 0.72 * va;
+      po.outR = -0.5 + 0.95 * va;
+      po.codoR = 1.5 - 1.1 * va;
+      po.dentroR = 0.4 - 0.3 * va;
+      po.cabX = 0.16;
+      po.cabY = 0.3 * va - 0.1;
+      break;
+    }
+    case "recoger": {
+      // de rodillas, sacando algo de la tierra con una mano y con la otra
+      const k = Math.sin(r.t * 5.2);
+      po.pisa = false;
+      po.drop = 0.2;
+      po.musloL = po.musloR = 0.06;
+      po.rodL = 1.62;
+      po.rodR = 1.55;
+      po.falda = 0.97;
+      po.twist = k * 0.12;
+      po.tilt = 0.5 + Math.sin(r.t * 2.6) * 0.05;
+      brazos(-1.15, -0.1, codoPara(0.32), 0.2);
+      po.armR -= Math.max(0, k) * 0.5;
+      po.armL -= Math.max(0, -k) * 0.5;
+      po.cabX = 0.1;
+      po.cabY *= 0.25;
+      break;
+    }
     default:
       break;
   }

@@ -47,7 +47,7 @@ import { RedCiudad } from "./ciudad/red";
 import { sabioRed } from "./sabio-red";
 import { Presencia } from "./motor/presencia";
 import { RED_TICK_MS } from "@shared/ciudad";
-import { haciaElPiso } from "./motor/camara";
+import { CamaraCerca, entre, haciaElPiso } from "./motor/camara";
 import { Polvo } from "./ciudad/clima";
 import { apagarFuegos, ponerFuegos, ponerTecho, titila, type Fuego } from "./three/luces";
 
@@ -1111,7 +1111,7 @@ export class TempleWorld {
   }
 
   private headPos(r: Rig) {
-    return new THREE.Vector3(r.x, r.y + 1.35 * r.scale, r.z);
+    return new THREE.Vector3(r.x, r.y + 1.26 * r.scale, r.z);
   }
 
   private canTake(c: Carrier, t: ItemType) {
@@ -3023,6 +3023,23 @@ export class TempleWorld {
     this.dialog("expiacion");
   }
 
+  /** En el final, el sacerdote de lino va caminando con el incensario hasta el velo; cuando el velo se abre, se arrodilla. */
+  private irAlVelo(dt: number) {
+    const r = this.player.rig, [tx, tz] = POS.anteElVelo;
+    const ex = tx - r.x, ez = tz - r.z, d = Math.hypot(ex, ez);
+    const anda = d > 0.04;
+    const v = anda ? Math.min(d, 1.35 * dt) : 0;
+    if (anda) {
+      r.x += (ex / d) * v;
+      r.z += (ez / d) * v;
+      r.phase += v * 7.2;
+    }
+    r.yaw = turn(r.yaw, anda ? Math.atan2(ex, ez) : -Math.PI / 2, 1 - Math.exp(-dt * (anda ? 7 : 3)));
+    r.moving += ((anda ? 0.6 : 0) - r.moving) * (1 - Math.exp(-dt * 7));
+    r.y = floorHeight(r.x, r.z);
+    r.pose = this.finale && this.finale.phase !== "prep" && this.finale.t > 1.1 ? "kneel" : "offer";
+  }
+
   private updateFinale(dt: number) {
     const f = this.finale;
     if (!f || f.phase !== "tear") return;
@@ -3132,9 +3149,10 @@ export class TempleWorld {
     this.shadows.begin();
     this.items.begin();
     const p = this.player;
-    if (!live) p.rig.moving = Math.max(0, p.rig.moving - dt * 6);
+    if (!live && !this.finale) p.rig.moving = Math.max(0, p.rig.moving - dt * 6);
     p.rig.t += dt;
-    p.rig.pose = this.ceremony > 0 ? "offer" : this.finale ? "idle" : "idle";
+    p.rig.pose = this.ceremony > 0 ? "offer" : "idle";
+    if (this.finale) this.irAlVelo(dt);
     p.fig.update(p.rig);
     this.shadows.add(p.rig.x, p.rig.y, p.rig.z, 1.1);
     this.drawStack(p.carry, p.rig, p.vx, p.vz);
@@ -3460,8 +3478,10 @@ export class TempleWorld {
     const r = this.player.rig;
     const portrait = this.camera.aspect < 0.85;
     // más cerca que antes (el aprendiz se ve el doble en el teléfono) y con el acercamiento del jugador
-    let dist = (portrait ? 12.4 : this.camera.aspect < 1.2 ? 13.2 : 12.8) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
-    let th = 0.36, ph = 0.88;
+    // y al detenerse se acerca y baja un poco más, a mirar a la gente
+    const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+    let dist = (portrait ? entre(12, 8.4, c) : this.camera.aspect < 1.2 ? entre(13.2, 9.6, c) : entre(12.8, 9.2, c)) * (insideTemple(r.x, r.z) ? 0.8 : 1) * this.entrada.zoom;
+    let th = 0.36, ph = entre(0.88, 0.72, c);
     const focus = new THREE.Vector3(r.x + this.player.vx * 0.22, r.y, r.z + this.player.vz * 0.22);
     // la presentación al empezar: de frente y de cerca mientras dura la historia; al terminar (o si camina) se aleja girando
     if (this.presenta > 0 && !gameStore.busy) this.presenta -= Math.abs(this.player.vx) + Math.abs(this.player.vz) > 0.1 ? this.presenta : dt;
@@ -3489,11 +3509,14 @@ export class TempleWorld {
       th = 0.36 + this.time * 0.35;
       focus.set(r.x, r.y + 0.4, r.z);
     } else if (this.finale) {
-      // desde arriba (el techo se vuelve transparente), mirando el velo y el Lugar Santísimo
-      dist = this.finale.phase === "prep" ? 11.5 : 10;
-      ph = 1.0;
-      th = 0.62;
-      focus.set(TEMPLE.veilX + (this.finale.phase === "prep" ? 1.4 : -0.4), TEMPLE.floor, 0);
+      // el techo se vuelve transparente: se acompaña al sacerdote hasta el velo y, al abrirse, se ve el Lugar Santísimo
+      const prep = this.finale.phase === "prep";
+      dist = (prep ? 5.6 : 8.4) * (portrait ? 1.12 : 1);
+      ph = prep ? 0.62 : 0.74;
+      th = prep ? 0.86 : 0.42;
+      // en el teléfono el diálogo tapa la parte de abajo: la escena se corre hacia arriba
+      if (prep) focus.set(r.x + (portrait ? 0.75 : 0.3), TEMPLE.floor, r.z + (portrait ? 0.95 : 0.3));
+      else focus.set(TEMPLE.veilX + 0.5, TEMPLE.floor, 0.35);
     } else if (this.king && this.king.state === "stay" && gameStore.busy) {
       focus.set(this.king.rig.x, 0, this.king.rig.z);
       dist *= 0.7;
@@ -3514,6 +3537,7 @@ export class TempleWorld {
     this.vis.sky.position.copy(this.camera.position);
     this.vis.stars.position.copy(this.camera.position);
   }
+  private camCerca = new CamaraCerca();
   private camDist = 17.5;
   private camTh = 0.36;
   private camPh = 0.98;

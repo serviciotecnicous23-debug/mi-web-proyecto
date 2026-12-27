@@ -8,10 +8,20 @@ import * as THREE from "three";
 import { construirMueble } from "./muebles3d";
 import { construirAdornoSuelto } from "../ciudad/escenario";
 import { Figure, newRig } from "../three/characters";
-import { articulo, coloresDeIds, ranuraDe } from "@shared/mercado";
+import { articulo, coloresDeIds, ranuraDe, type Ranura } from "@shared/mercado";
 import { sinFuegos } from "../three/luces";
 
-const TAM = 200;
+const TAM = 320;
+/** La ropa se retrata de frente y de cerca, cada prenda donde va: a qué altura se mira y cuánto cabe en la foto. */
+const ENCUADRE: Record<Ranura, { y: number; alto: number }> = {
+  tunica: { y: 0.57, alto: 1.36 },
+  manto: { y: 0.57, alto: 1.36 },
+  faja: { y: 0.58, alto: 0.82 },
+  cabeza: { y: 0.92, alto: 0.6 },
+  pies: { y: 0.15, alto: 0.46 },
+  mano: { y: 0.6, alto: 1.42 },
+  bolsa: { y: 0.55, alto: 0.86 },
+};
 let dibujante: THREE.WebGLRenderer | null = null;
 let escena: THREE.Scene | null = null;
 let camara: THREE.PerspectiveCamera | null = null;
@@ -39,7 +49,7 @@ function preparar() {
 }
 
 /** El modelo de un artículo (null si no tiene: semillas y letrero se quedan con su dibujo). */
-async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () => void } | null> {
+async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () => void; ranura?: Ranura } | null> {
   const a = articulo(id);
   if (!a) return null;
   if (a.categoria === "mueble") {
@@ -54,10 +64,11 @@ async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () =>
     // la prenda puesta en un aprendiz, un poco de lado para que se vea (de pies a cabeza: la túnica, el turbante o el
     // velo, las sandalias, el cayado o el rollo, el zurrón; el manto y la faja, con su orla de oro si son finos)
     const f = new Figure("aprendiz");
+    f.posando = true;
     const ranura = ranuraDe(a);
     f.setRopa(ranura ? coloresDeIds({ [ranura]: id }) : null);
     const r = newRig(0, 0);
-    r.yaw = 0.55;
+    r.yaw = ranura === "bolsa" ? -0.35 : 0.5;
     r.t = 0;
     f.update(r);
     await f.listo();
@@ -65,7 +76,7 @@ async function modelo(id: string): Promise<{ obj: THREE.Object3D; liberar: () =>
       f.dispose();
       throw new Error("sin conexión");
     }
-    return { obj: f.root, liberar: () => f.dispose() };
+    return { obj: f.root, liberar: () => f.dispose(), ranura: ranura ?? undefined };
   }
   return null;
 }
@@ -78,12 +89,19 @@ async function sacar(id: string): Promise<string | null> {
   e.add(m.obj);
   m.obj.updateMatrixWorld(true);
   // la cámara se acomoda al tamaño de la cosa: tres cuartos, un poco desde arriba
-  const caja = new THREE.Box3().setFromObject(m.obj);
-  const centro = caja.getCenter(new THREE.Vector3());
-  const tam = caja.getSize(new THREE.Vector3());
-  const radio = Math.max(0.15, tam.length() / 2);
-  const dist = (radio / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.02;
-  const dir = new THREE.Vector3(0.62, 0.55, 0.85).normalize();
+  let centro: THREE.Vector3, dist: number, dir: THREE.Vector3;
+  if (m.ranura) {
+    const e = ENCUADRE[m.ranura];
+    centro = new THREE.Vector3(0, e.y, 0);
+    dist = e.alto / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    dir = new THREE.Vector3(0.3, m.ranura === "pies" ? 0.42 : 0.15, 0.94).normalize();
+  } else {
+    const caja = new THREE.Box3().setFromObject(m.obj);
+    centro = caja.getCenter(new THREE.Vector3());
+    const radio = Math.max(0.15, caja.getSize(new THREE.Vector3()).length() / 2);
+    dist = (radio / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.02;
+    dir = new THREE.Vector3(0.62, 0.55, 0.85).normalize();
+  }
   cam.position.copy(centro).addScaledVector(dir, dist);
   cam.near = dist / 20;
   cam.far = dist * 4;

@@ -203,6 +203,10 @@ uniform vec4 uMedidas;
 uniform vec3 uOro;
 #endif
 float gOro;
+/** Una prenda teñida: la luz de la pintura con el color nuevo. Lo mucho más claro que su prenda no pasa de una vez y media. */
+vec3 tenido(vec3 c, float lum, vec4 t, float donde) {
+  return t.a > 0.0 ? mix(c, min(lum, t.a * 1.5) * t.rgb, donde) : c;
+}
 `;
 
 /** El color de cada punto: la pintura, teñida prenda por prenda. */
@@ -221,21 +225,26 @@ const COLOR = `
   float lum = dot(pint, vec3(0.2126, 0.7152, 0.0722));
   vec3 c = pint;
 #ifdef GRUPO
-  c = mix(c, lum * vT0.rgb, ma.x * vT0.a);
-  c = mix(c, lum * vT1.rgb, max(ma.y, mb.z * step(0.2, vReposo.y)) * vT1.a);
-  c = mix(c, lum * vT2.rgb, ma.z * vT2.a);
+  c = tenido(c, lum, vT0, ma.x);
+  // el acento es el manto; quien no lleva manto lo muestra en el cinto
+  #ifdef CON_MANTO
+  c = tenido(c, lum, vT1, ma.y);
+  #else
+  c = tenido(c, lum, vT1, mb.z * step(0.2, vReposo.y));
+  #endif
+  c = tenido(c, lum, vT2, ma.z);
   c = mix(c, pint * vT3.rgb, mb.x * vT3.a);
-  c = mix(c, lum * vT4.rgb, mb.y * vT4.a);
+  c = tenido(c, lum, vT4, mb.y);
   float cierra = vParpado;
 #else
-  c = mix(c, lum * uTinte[0].rgb, ma.x * uTinte[0].a);
-  c = mix(c, lum * uTinte[1].rgb, ma.y * uTinte[1].a);
-  c = mix(c, lum * uTinte[2].rgb, ma.z * uTinte[2].a);
+  c = tenido(c, lum, uTinte[0], ma.x);
+  c = tenido(c, lum, uTinte[1], ma.y);
+  c = tenido(c, lum, uTinte[2], ma.z);
   c = mix(c, pint * uTinte[3].rgb, mb.x * uTinte[3].a);
-  c = mix(c, lum * uTinte[4].rgb, mb.y * uTinte[4].a);
+  c = tenido(c, lum, uTinte[4], mb.y);
   float bajo = 1.0 - step(0.2, vReposo.y);
-  c = mix(c, lum * uTinte[5].rgb, mb.z * (1.0 - bajo) * uTinte[5].a);
-  c = mix(c, lum * uTinte[6].rgb, mb.z * bajo * uTinte[6].a);
+  c = tenido(c, lum, uTinte[5], mb.z * (1.0 - bajo));
+  c = tenido(c, lum, uTinte[6], mb.z * bajo);
   float cierra = uParpado;
   #ifdef ROPA
   {
@@ -291,8 +300,19 @@ const COLOR = `
   diffuseColor.rgb *= c;
 }`;
 
-/** El oro brilla: un destello donde da la luz (las orlas y lo dorado de las vestiduras). */
+/** La luz que nunca le falta a la gente (como la del día, de 0 a 1), aunque sea de noche o esté bajo techo. */
+const LUZ_MINIMA = "0.36";
+
+/**
+ * De noche o bajo techo, una luz suave de frente para que a la gente siempre se le vea la cara; de día no suma nada.
+ * Y el oro brilla: un destello donde da la luz (las orlas y lo dorado de las vestiduras).
+ */
 const DESTELLO = `
+{
+  vec3 pesoLuz = vec3(0.2126, 0.7152, 0.0722);
+  float hay = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, pesoLuz) / max(dot(diffuseColor.rgb, pesoLuz), 0.004);
+  outgoingLight += diffuseColor.rgb * vec3(1.0, 0.96, 0.92) * max(0.0, ${LUZ_MINIMA} * (0.6 + 0.4 * normal.z) - hay);
+}
 {
   float dorado = max(gOro, smoothstep(0.16, 0.34, diffuseColor.r - diffuseColor.b * 1.6) * smoothstep(0.25, 0.5, diffuseColor.g) * uDorado);
   float br = pow(max(dot(normalize(normal), normalize(vec3(0.25, 0.75, 0.6))), 0.0), 18.0);
@@ -305,24 +325,33 @@ export type UniformesFigura = {
 };
 
 const LUM = (c: ArrayLike<number>) => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
-const color = new THREE.Color();
+const color = new THREE.Color(), gris = new THREE.Color();
+/** Cuánto del tono pedido toma la piel (0: el del cuadro; 1: el pedido). */
+const TONO_PIEL = 0.4;
 
-/** El tinte de una prenda para que quede de este color: lo que multiplica a la luz (o, en la piel, al color) de la pintura. */
-export function tinteDe(m: Modelo, prenda: Prenda, hex: string, sal: THREE.Vector4 | THREE.Vector3): void {
+/**
+ * El tinte de una prenda para que quede de este color: lo que multiplica a la luz de la pintura (en `w`, la luz media de esa
+ * prenda). La piel se tiñe con más cuidado: cambia lo clara u oscura que es y conserva casi todo el tono cálido del cuadro.
+ * `apagado` (de 0 a 1) le quita viveza a la tela, como los tintes naturales de las pinturas.
+ */
+export function tinteDe(m: Modelo, prenda: Prenda, hex: string, sal: THREE.Vector4 | THREE.Vector3, apagado = 0): void {
   color.set(hex);
+  if (apagado && prenda !== "piel") color.lerp(gris.setScalar(LUM([color.r, color.g, color.b])), apagado);
   const md = m.medias[prenda] ?? [0.5, 0.5, 0.5];
   if (prenda === "piel") {
-    const [r, g, b] = [color.r / Math.max(0.02, md[0]), color.g / Math.max(0.02, md[1]), color.b / Math.max(0.02, md[2])];
-    sal.x = Math.min(2.2, r);
-    sal.y = Math.min(2.2, g);
-    sal.z = Math.min(2.2, b);
+    const k = LUM([color.r, color.g, color.b]) / Math.max(0.02, LUM(md));
+    const canal = (c: number, m: number) => Math.min(2.2, k * Math.pow(c / Math.max(0.02, m) / k, TONO_PIEL));
+    sal.x = canal(color.r, md[0]);
+    sal.y = canal(color.g, md[1]);
+    sal.z = canal(color.b, md[2]);
+    if ("w" in sal) sal.w = 1;
   } else {
     const l = Math.max(0.02, LUM(md));
     sal.x = color.r / l;
     sal.y = color.g / l;
     sal.z = color.b / l;
+    if ("w" in sal) sal.w = l;
   }
-  if ("w" in sal) sal.w = 1;
 }
 
 /** Los que llevan oro en la vestidura: les brilla. */
@@ -335,7 +364,7 @@ function ojosDe(m: Modelo) {
 /** El material de una persona. `clase` es «figura» (la mueve por sus uniformes) o «grupo» (muchas a la vez, desde una textura). */
 export function materialGente(m: Modelo, clase: "figura" | "grupo", unif: Record<string, { value: unknown }>, conRopa = false): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ map: m.mapa });
-  mat.defines = { ...(mat.defines ?? {}), ...(clase === "grupo" ? { GRUPO: "" } : {}), ...(conRopa ? { ROPA: "" } : {}) };
+  mat.defines = { ...(mat.defines ?? {}), ...(clase === "grupo" ? { GRUPO: "" } : {}), ...(m.medias.manto ? { CON_MANTO: "" } : {}), ...(conRopa ? { ROPA: "" } : {}) };
   const piel = m.medias.piel ?? [0.5, 0.25, 0.16];
   const propios = {
     uMascara: { value: m.mascara }, uOjos: ojosDe(m), uOjosPiel: { value: new THREE.Vector3(piel[0], piel[1], piel[2]) }, uDorado: { value: CON_ORO.has(m.nombre) ? 1 : 0 },

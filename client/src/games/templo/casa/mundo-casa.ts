@@ -28,7 +28,7 @@ import type { Camino } from "@shared/caminos";
 import { estacionesPara, type EdificioDef, type EstacionDef } from "./edificios";
 import type { SalaDef, SalaEstado } from "@shared/restauracion";
 import { Entrada, vibrar } from "../motor/entrada";
-import { haciaElPiso } from "../motor/camara";
+import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
 import { ASIENTO, ASIENTO_ALTO, LECHO_ALTO, LLAMA, construirMueble } from "./muebles3d";
 import { GROSOR, PLAYER_R, choquesFijos, choquesMuebles, navDe, tramosDeMuro, type TramoMuro } from "./choques";
 import { Vista } from "../motor/vista";
@@ -166,6 +166,7 @@ export class CasaWorld {
   private camTarget = new THREE.Vector3();
   private camDist = 9;
   private camPh = 0.95;
+  private camCerca = new CamaraCerca();
   private cuartoActual = "";
   private avisoTemporal: { texto: string; hasta: number } | null = null;
   /** Edificio: sus estaciones para quien entra, la que toca ahora y los nombres de sus personas. */
@@ -1581,10 +1582,10 @@ export class CasaWorld {
     const dia = THREE.MathUtils.smoothstep(e, -0.08, 0.3);
     this.diaLuz = dia;
     const c = this.tmpColor;
-    // de noche la casa queda en penumbra, pero se ve para jugar (y las lámparas alumbran)
-    this.hemi.intensity = 1.0 + 0.3 * dia;
-    this.hemi.color.set("#8a86b0").lerp(c.set("#fff1d8"), dia);
-    this.hemi.groundColor.set("#5a4a3a").lerp(c.set("#7a5a3a"), dia);
+    // de noche alumbran las lámparas: queda en penumbra, con un tono azulado, pero se ve todo para jugar
+    this.hemi.intensity = 1.75 - 0.45 * dia;
+    this.hemi.color.set("#a49fcb").lerp(c.set("#fff1d8"), dia);
+    this.hemi.groundColor.set("#6e5a48").lerp(c.set("#7a5a3a"), dia);
     this.sol.intensity = 0.15 + 1.35 * dia;
     this.sol.color.set("#9db4ff").lerp(c.set("#fff0d0"), dia);
     this.fondo.set("#141221").lerp(c.set("#d9c9a6"), dia);
@@ -1634,9 +1635,11 @@ export class CasaWorld {
       // en el teléfono (vertical) el centro va un poco al sur: el muro del fondo queda arriba y no sobra cielo
       const sur = portrait ? 1.0 : 0.3;
       focus = new THREE.Vector3(Math.max(-mx, Math.min(mx, r.x)), r.y, Math.min(fondo / 2, Math.max(-mz, Math.min(mz, r.z)) + sur));
-      d0 = (portrait ? 10.5 : 8.6) * this.entrada.zoom * (this.opts.edificio ? 1.1 : this.estado.nivel === 0 ? 0.85 : 1);
+      // al andar se ve la sala; al quedarse quieto, la cámara se acerca a la gente (motor/camara.ts)
+      const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+      d0 = (portrait ? entre(10, 7.2, c) : entre(8.4, 6.6, c)) * this.entrada.zoom * (this.opts.edificio ? 1.1 : this.estado.nivel === 0 ? 0.85 : 1);
       // un poco más desde arriba en los edificios: sus salas son más hondas
-      ph = this.opts.edificio ? 1.02 : 0.98;
+      ph = this.opts.edificio ? entre(1, 0.86, c) : entre(0.96, 0.82, c);
     }
     const k = 1 - Math.exp(-dt * 5);
     this.camTarget.lerp(focus, k);
@@ -1664,7 +1667,7 @@ export class CasaWorld {
       else z.etiqueta.style.display = "none";
     }
     for (const pe of this.etiquetasPersonas) {
-      if (Math.hypot(r.x - pe.rig.x, r.z - pe.rig.z) < 7) this.overlay.place(pe.el, new THREE.Vector3(pe.rig.x, pe.rig.y + 2.1, pe.rig.z));
+      if (Math.hypot(r.x - pe.rig.x, r.z - pe.rig.z) < 7) this.overlay.place(pe.el, new THREE.Vector3(pe.rig.x, pe.rig.y + SOBRE_LA_CABEZA, pe.rig.z));
       else pe.el.style.display = "none";
     }
   }

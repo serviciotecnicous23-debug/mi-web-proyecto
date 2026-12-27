@@ -203,7 +203,7 @@ export function ArtesanoView({ alCambiarGozo }: { alCambiarGozo?: (gozo: number)
         </ul>
       ) : (
         <p className="rounded-xl bg-stone-50 p-2.5 text-xs text-stone-600 dark:bg-stone-800/60 dark:text-stone-300" data-testid="artesano-nada">
-          Junta {IGUALES} iguales: muebles en «Muebles», o copias de ropa para tu fardo en «Ropa» (botón 🎒). El telar de tu casa también teje cojines, mantos y alfombras.
+          Junta {IGUALES} iguales: muebles en «Muebles», o copias de ropa para tu fardo en «Ropa» (el botón de la mochila). El telar de tu casa también teje cojines, mantos y alfombras.
         </p>
       )}
       {finas.length > 0 && (

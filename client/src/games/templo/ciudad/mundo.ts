@@ -46,7 +46,7 @@ import { GOZO, PUESTOS_MERCADO, coloresDeIds, type MercadoEstado } from "@shared
 import type { ReunionesEstado } from "@shared/reuniones";
 import { ACTIVIDADES_CIUDAD, ACTIVIDAD_CIUDAD_TEXTO, GESTO_CADA_MS, GESTO_DURA_MS, gestoDe } from "@shared/ciudad";
 import { Entrada, vibrar } from "../motor/entrada";
-import { haciaElPiso } from "../motor/camara";
+import { CamaraCerca, entre, haciaElPiso, SOBRE_LA_CABEZA } from "../motor/camara";
 import * as P from "./plano";
 import { Antorchas, lugaresAntorchas } from "./antorchas";
 import { Palomas } from "./palomas";
@@ -333,6 +333,7 @@ export class CiudadWorld {
   private shadowKey = "";
   private shadowDirty = true;
   private camTarget = new THREE.Vector3();
+  private camCerca = new CamaraCerca();
   private camDist = 21;
   private camTh = 0.36;
   private camPh = 0.98;
@@ -921,7 +922,7 @@ export class CiudadWorld {
   private letrerosDeVecinos(now: number) {
     const r = this.player.rig;
     for (const v of this.vecinos.values()) {
-      const cabeza = new THREE.Vector3(v.rig.x, v.rig.y + 1.95, v.rig.z);
+      const cabeza = new THREE.Vector3(v.rig.x, v.rig.y + SOBRE_LA_CABEZA, v.rig.z);
       const info = this.infos.get(v.id);
       const marca = info ? this.marcasMentor.get(info.u) : undefined;
       const cerca = dist(r.x, r.z, v.rig.x, v.rig.z) < (marca ? 40 : 16);
@@ -936,7 +937,7 @@ export class CiudadWorld {
         this.overlay.place(v.etiqueta, cabeza);
       } else v.etiqueta.style.display = "none";
       if (v.burbuja) {
-        if (now < v.burbujaHasta) this.overlay.place(v.burbuja, cabeza.clone().add(new THREE.Vector3(0, 0.62, 0)));
+        if (now < v.burbujaHasta) this.overlay.place(v.burbuja, cabeza.clone().add(new THREE.Vector3(0, 0.42, 0)));
         else {
           this.overlay.remove(v.burbuja);
           v.burbuja = null;
@@ -944,7 +945,7 @@ export class CiudadWorld {
       }
     }
     if (this.miBurbuja) {
-      if (now < this.miBurbuja.hasta) this.overlay.place(this.miBurbuja.el, new THREE.Vector3(r.x, r.y + 2.4, r.z));
+      if (now < this.miBurbuja.hasta) this.overlay.place(this.miBurbuja.el, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA + 0.3, r.z));
       else this.miBurbuja.el.style.display = "none";
     }
     this.frasesRecientes = this.frasesRecientes.filter((f) => f.hasta > now);
@@ -1010,7 +1011,7 @@ export class CiudadWorld {
         this.flotantes.splice(this.flotantes.indexOf(f), 1);
         continue;
       }
-      this.overlay.place(f.el, new THREE.Vector3(r.x, r.y + 2.3 + f.t * 0.7, r.z));
+      this.overlay.place(f.el, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA + 0.2 + f.t * 0.7, r.z));
       f.el.style.opacity = String(Math.min(1, 2.2 - f.t * 1.2));
     }
   }
@@ -1195,7 +1196,7 @@ export class CiudadWorld {
       r.pose = d < 3.2 ? "talk" : d < 10 && Math.sin(r.t * 0.8 + r.x) > 0.6 ? "wave" : "idle";
       s.fig.update(r);
       this.shadows.add(r.x, r.y, r.z, 1);
-      if (d < 18) this.overlay.place(s.etiqueta, new THREE.Vector3(r.x, r.y + 1.95, r.z));
+      if (d < 18) this.overlay.place(s.etiqueta, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA, r.z));
       else s.etiqueta.style.display = "none";
     }
   }
@@ -2604,7 +2605,7 @@ export class CiudadWorld {
       const r = n.rig;
       const d = dist(jx, jz, r.x, r.z);
       if (n.frase) {
-        if (now < (n.fraseHasta ?? 0) && d < 12) this.overlay.place(n.frase, new THREE.Vector3(r.x, r.y + 2.2 * r.scale, r.z));
+        if (now < (n.fraseHasta ?? 0) && d < 12) this.overlay.place(n.frase, new THREE.Vector3(r.x, r.y + (SOBRE_LA_CABEZA + 0.16) * r.scale, r.z));
         else {
           this.overlay.remove(n.frase);
           n.frase = null;
@@ -2629,7 +2630,7 @@ export class CiudadWorld {
       n.fraseHasta = now + 5200;
       n.fraseLista = now + 30000;
       this.ultimaFraseGente = now;
-      this.overlay.place(el, new THREE.Vector3(r.x, r.y + 2.2 * r.scale, r.z));
+      this.overlay.place(el, new THREE.Vector3(r.x, r.y + (SOBRE_LA_CABEZA + 0.16) * r.scale, r.z));
     }
   }
 
@@ -2871,13 +2872,15 @@ export class CiudadWorld {
       return;
     }
     const portrait = this.camera.aspect < 0.85;
-    const d0 = (portrait ? 19.5 : this.camera.aspect < 1.2 ? 18.5 : 17) * this.entrada.zoom;
+    // al detenerse, la cámara se acerca y baja a mirar a la gente; al caminar se aleja otra vez
+    const c = this.camCerca.paso(dt, Math.hypot(this.player.vx, this.player.vz) > 0.25);
+    const d0 = (portrait ? entre(14, 9, c) : this.camera.aspect < 1.2 ? entre(15, 10.5, c) : entre(14.5, 10, c)) * this.entrada.zoom;
     const focus = new THREE.Vector3(r.x + this.player.vx * 0.22, r.y, r.z + this.player.vz * 0.22);
     const k = 1 - Math.exp(-dt * 5);
     this.camTarget.lerp(focus, k);
     this.camDist += (d0 - this.camDist) * (1 - Math.exp(-dt * 3));
     this.camTh = turn(this.camTh, 0.36, 1 - Math.exp(-dt * 3));
-    this.camPh += (0.98 - this.camPh) * (1 - Math.exp(-dt * 3));
+    this.camPh += (entre(0.9, 0.7, c) - this.camPh) * (1 - Math.exp(-dt * 3));
     const d = this.camDist;
     this.camera.position.set(
       this.camTarget.x + Math.cos(this.camTh) * Math.cos(this.camPh) * d,

@@ -425,11 +425,11 @@ export function construirMueble(id: string): THREE.Group | null {
     // ---- las piezas de los edificios (no se venden)
     case "atril": {
       // pie de cedro y la tabla inclinada con el rollo abierto
-      g.box(0.1, 0.95, 0.1, MADERA_OSC, { y: 0.475 });
-      g.box(0.36, 0.04, 0.3, MADERA_OSC, { y: 0.02 });
-      g.box(0.5, 0.035, 0.36, MADERA, { y: 1.0, rx: -0.42 });
-      g.box(0.42, 0.012, 0.26, "#efe1bd", { y: 1.03, z: 0.01, rx: -0.42 });
-      for (const sx of [-1, 1]) g.cyl(0.035, 0.035, 0.3, "#efe1bd", { x: sx * 0.22, y: 1.04, z: 0.01, rx: Math.PI / 2 - 0.42 }, 8);
+      g.box(0.08, 0.62, 0.08, MADERA_OSC, { y: 0.31 });
+      g.box(0.34, 0.04, 0.28, MADERA_OSC, { y: 0.02 });
+      g.box(0.46, 0.03, 0.32, MADERA, { y: 0.66, rx: -0.42 });
+      g.box(0.38, 0.012, 0.23, "#efe1bd", { y: 0.688, z: 0.01, rx: -0.42 });
+      for (const sx of [-1, 1]) g.cyl(0.03, 0.03, 0.27, "#efe1bd", { x: sx * 0.2, y: 0.697, z: 0.01, rx: Math.PI / 2 - 0.42 }, 10);
       break;
     }
     case "trono": {

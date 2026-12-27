@@ -4,6 +4,7 @@
  * que lleva en las manos sobre la cabeza. Lo usa el templo en línea (la ciudad tiene su propia
  * versión con las frases y la ficha del vecino).
  */
+import { SOBRE_LA_CABEZA } from "./camara";
 import * as THREE from "three";
 import type { EscalonId } from "@shared/jerusalen";
 import { ACTIVIDADES, type VecinoInfo } from "@shared/ciudad";
@@ -139,7 +140,7 @@ export class Presencia {
       o.fig.update(r);
       this.shadows.add(r.x, r.y, r.z, 1.05);
       const cerca = Math.hypot(jugador.x - r.x, jugador.z - r.z) < 18;
-      if (cerca) this.overlay.place(o.etiqueta, new THREE.Vector3(r.x, r.y + 1.95, r.z));
+      if (cerca) this.overlay.place(o.etiqueta, new THREE.Vector3(r.x, r.y + SOBRE_LA_CABEZA, r.z));
       else o.etiqueta.style.display = "none";
     }
   }

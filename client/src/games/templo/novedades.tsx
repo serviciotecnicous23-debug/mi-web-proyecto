@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-pinturas",
+    fecha: "26 de diciembre de 2026",
+    titulo: "La gente del juego, como en las pinturas",
+    puntos: [
+      "👥 Tu personaje, los levitas, el rey, los ancianos, las mujeres y los niños son ahora los de las pinturas: caminan, se sientan, saludan, oran y pestañean.",
+      "👁️ Cuando te quedas quieto, la cámara se acerca para verlos mejor, y de noche también se les ve la cara.",
+      "👘 El mercado es ahora una vitrina: cada prenda, cada mueble y cada adorno con su foto en grande, y «Probar» para verte con la ropa puesta.",
+      "🌾 En el huerto se trabaja de verdad: la azada con las dos manos, la hoz, el cántaro y la siembra.",
+      "🎲 Los juegos de mesa y «¿Quién es sabio?» se juegan también desde la página de Juegos, con tableros pintados y con tus amigos.",
+    ],
+  },
+  {
     id: "2026-12-06-idiomas",
     fecha: "6 de diciembre de 2026",
     titulo: "El juego en inglés y en portugués",

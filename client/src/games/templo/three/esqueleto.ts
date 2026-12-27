@@ -179,6 +179,22 @@ export function enPuno(o: Float32Array, sg: number, ang: number, abre: number, s
   salida[15] = 1;
 }
 
+/** Una vara que se toma con las dos manos: sale de la derecha y pasa justo por la izquierda (matrices de enPuno). */
+export function enLasDosManos(der: number[] | Float32Array, izq: number[] | Float32Array): void {
+  let dx = der[12] - izq[12], dy = der[13] - izq[13], dz = der[14] - izq[14];
+  const l = Math.hypot(dx, dy, dz);
+  if (l < 0.02) return;
+  dx /= l; dy /= l; dz /= l;
+  // el eje de la vara va de una mano a la otra; el costado queda lo más parecido al que tenía
+  const k = der[0] * dx + der[1] * dy + der[2] * dz;
+  let ax = der[0] - dx * k, ay = der[1] - dy * k, az = der[2] - dz * k;
+  const n = Math.hypot(ax, ay, az) || 1;
+  ax /= n; ay /= n; az /= n;
+  der[0] = ax; der[1] = ay; der[2] = az;
+  der[4] = dx; der[5] = dy; der[6] = dz;
+  der[8] = ay * dz - az * dy; der[9] = az * dx - ax * dz; der[10] = ax * dy - ay * dx;
+}
+
 /** Lo que baja el cuerpo para quedar sentado con el asiento a esta altura (0: en el suelo). */
 export const bajaAlSentarse = (asiento: number) => ART.ingle[1] - GRUESO_MUSLO - asiento;
 

@@ -81,6 +81,14 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
   de largo al frenar, se abre en las curvas) y la falda acompaña a los muslos.
 - Los gestos (caminar, saludar, orar, cargar, sentarse…) son ángulos en `three/pose.ts`; `esqueleto.test.ts` cuida que los pies
   toquen el piso, que quien se sienta quede en su asiento y que las manos lleguen a donde dice el gesto.
+- **De noche y bajo techo a la gente siempre se le ve la cara**: su material lleva una luz mínima (`LUZ_MINIMA`, en
+  `three/gente.ts`), que de día no agrega nada.
+- **La cámara se acerca al quedarse quieto** (`CamaraCerca`, en `motor/camara.ts`): al andar se ve el lugar; parado, a la gente.
+  Con movimiento reducido no se mueve. Los nombres y las burbujas van sobre la cabeza (`SOBRE_LA_CABEZA`).
+- Quien trabaja lo hace de verdad: la azada se toma con las dos manos (`enLasDosManos`), y arar, segar, regar, sembrar y
+  recoger tienen su gesto. Un mueble que se pone delante de alguien (un atril) no le tapa la cara.
+- En una foto (`Figure.posando`) la persona no pestañea; la ropa del mercado se retrata de cerca, cada prenda donde va
+  (`ENCUADRE`, en `casa/vistas3d.ts`).
 - El cuerpo de choque (`PLAYER_R`) no cambia al cambiar el dibujo.
 
 ## 7. Los escenarios

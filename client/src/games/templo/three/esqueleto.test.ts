@@ -5,10 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { ART, HUESO, LARGO_HUESOS, N_HUESOS, armarHuesos, bajaAlSentarse, enPuno, musloSentado } from "./esqueleto";
+import { ART, HUESO, LARGO_HUESOS, N_HUESOS, armarHuesos, bajaAlSentarse, enLasDosManos, enPuno, musloSentado } from "./esqueleto";
 import { computePose, newRig, type Pose, type Rig } from "./pose";
 
-const POSES: Pose[] = ["idle", "walk", "cheer", "kneel", "play", "sit", "bow", "offer", "clap", "gasp", "talk", "think", "wave", "point"];
+const POSES: Pose[] = ["idle", "walk", "cheer", "kneel", "play", "sit", "bow", "offer", "clap", "gasp", "talk", "think", "wave", "point", "arar", "segar", "regar", "sembrar", "recoger"];
 
 /** Un punto de la malla, movido por un hueso. */
 function mueve(o: Float32Array, h: number, [x, y, z]: readonly number[]): [number, number, number] {
@@ -104,6 +104,27 @@ test("lo que se lleva en la mano queda en el puño y derecho", () => {
   assert.ok(Math.hypot(m[12] - x, m[13] - y, m[14] - z) < 1e-5);
   assert.ok(Math.abs(Math.hypot(m[4], m[5], m[6]) - 1) < 1e-4);
   assert.equal(m[15], 1);
+});
+
+test("al arar, la vara de la azada pasa por las dos manos", () => {
+  for (let t = 0; t < 3; t += 0.2) {
+    const r = Object.assign(newRig(), { t, phase: 0, pose: "arar" as Pose }), o = new Float32Array(LARGO_HUESOS);
+    let p = computePose(r);
+    for (let i = 0; i < 30; i++) p = computePose(Object.assign(r, { t: t + i / 30 }));
+    armarHuesos(p, o);
+    const der = new Array<number>(16).fill(0), izq = new Array<number>(16).fill(0);
+    enPuno(o, 1, p.armR, p.outR, der);
+    enPuno(o, -1, p.armL, p.outL, izq);
+    enLasDosManos(der, izq);
+    // desde la mano derecha, siguiendo la vara, se llega a la izquierda
+    const largo = Math.hypot(der[12] - izq[12], der[13] - izq[13], der[14] - izq[14]);
+    assert.ok(largo > 0.05, `las manos quedan pegadas (${largo.toFixed(3)})`);
+    const falta = [0, 1, 2].map((i) => der[12 + i] - der[4 + i] * largo - izq[12 + i]);
+    assert.ok(Math.hypot(...falta) < 1e-5);
+    // y sigue siendo un giro (sin estirarse ni voltearse)
+    const [a, b, c] = [0, 4, 8].map((k) => der.slice(k, k + 3));
+    assert.ok(Math.abs(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]) - 1) < 1e-5);
+  }
 });
 
 test("están los archivos de todos los personajes, y livianos", () => {

@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import type { RopaVista } from "@shared/mercado";
 import { C, GeoFigura, shinyMat } from "./builder";
-import { HUESO, armarHuesos, enPuno } from "./esqueleto";
+import { HUESO, armarHuesos, enLasDosManos, enPuno } from "./esqueleto";
 import { COL, genteLista, materialGente, pedirGente, precargarGente, tenir, tinteDe, uniformesFigura, type Modelo, type NombreGente } from "./gente";
 import { conFuegos } from "./luces";
 import { computePose, newRig, type Pose, type Rig } from "./pose";
@@ -49,7 +49,9 @@ type Tanda = { mesh: THREE.InstancedMesh; fila: THREE.InstancedBufferAttribute; 
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tinte = new THREE.Vector4();
+/** Cuánta viveza pierden los colores de la gente del pueblo: así quedan como los tintes naturales de las pinturas. */
+const TINTE_NATURAL = 0.22;
 const tmpS = new THREE.Vector3();
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 const esfera = new THREE.Sphere();
@@ -166,10 +168,10 @@ export class Crowd {
   private pintar(h: CrowdHandle, m: Modelo) {
     const o = COL.colores * 4, d = h.datos, c = h.colores;
     const pon = (i: number, prenda: "tunica" | "manto" | "cabeza" | "piel" | "pelo", hex: string) => {
-      // el manto y el cinto comparten color: si la pintura no tiene manto, cuenta la luz del cinto
+      // el acento es el manto; si la pintura no tiene manto, es el cinto y cuenta su luz
       const md = prenda === "manto" && !m.medias.manto && m.medias.cinto ? { ...m, medias: { ...m.medias, manto: m.medias.cinto } } : m;
-      tinteDe(md, prenda, hex, tmpV);
-      d.set([tmpV.x, tmpV.y, tmpV.z, h.propio ? 0 : 1], o + i * 4);
+      tinteDe(md, prenda, hex, tinte, TINTE_NATURAL);
+      d.set([tinte.x, tinte.y, tinte.z, h.propio ? 0 : tinte.w], o + i * 4);
     };
     pon(0, "tunica", c.robe);
     pon(1, "manto", c.accent);
@@ -465,6 +467,8 @@ export class Figure {
   private bolsa: THREE.Group | null = null;
   private enManos: { R: THREE.Object3D | null; L: THREE.Object3D | null; espalda: THREE.Object3D | null } = { R: null, L: null, espalda: null };
   private fase = Math.random() * 20;
+  /** Para una foto: con los ojos abiertos, sin pestañear. */
+  posando = false;
   private pedido = 0;
   private muerto = false;
   private rig: Rig | null = null;
@@ -643,14 +647,16 @@ export class Figure {
     this.root.scale.setScalar(r.scale);
     const tiene = (lado: "R" | "L") => (this.enManos[lado] || this.suyo.some((c) => c.lado === lado) ? 1 : 0);
     p.punoR = tiene("R");
-    p.punoL = tiene("L");
+    // en la azada van las dos manos, y al segar la izquierda junta las cañas
+    p.punoL = tiene("L") || (r.pose === "arar" ? 1 : r.pose === "segar" ? 0.6 : 0);
     p.dobla = this.modelo?.dobla ?? 0.238;
     const h = armarHuesos(p, this.u.uHuesos.value);
     this.u.uTela.value.set(p.telaX, p.telaZ, p.telaGiro, 0);
-    this.u.uParpado.value = pestaneo(this.fase, r.pose);
+    this.u.uParpado.value = this.posando ? 0 : pestaneo(this.fase, r.pose);
     // las manos y la espalda siguen a sus huesos (lo que cuelga va casi derecho, aunque el brazo se abra)
     if (p.punoR) enPuno(h, 1, p.armR, p.outR - 0.12, this.puno.R.matrix.elements);
     if (p.punoL) enPuno(h, -1, p.armL, p.outL - 0.12, this.puno.L.matrix.elements);
+    if (r.pose === "arar") enLasDosManos(this.puno.R.matrix.elements, this.puno.L.matrix.elements);
     const t = HUESO.torso * 12;
     this.espalda.matrix.set(h[t], h[t + 1], h[t + 2], h[t + 3], h[t + 4], h[t + 5], h[t + 6], h[t + 7], h[t + 8], h[t + 9], h[t + 10], h[t + 11], 0, 0, 0, 1);
     for (const g of [this.puno.R, this.puno.L, this.espalda]) g.matrixWorldNeedsUpdate = true;

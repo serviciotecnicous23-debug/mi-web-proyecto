@@ -212,7 +212,7 @@ export function AulaView({ aula: aulaId, pedido: inicial }: { aula: AulaId; pedi
         <div className="flex min-w-0 items-center gap-2">
           <span className="aula-sello flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg">{def.id === "camara" ? "🕯️" : def.id === "palacio" ? "👑" : "📜"}</span>
           <div className="min-w-0">
-            <p className="aula-titulo truncate font-serif text-[17px] font-black leading-tight" data-testid="aula-titulo">
+            <p className="aula-titulo truncate font-serif text-[15px] font-black leading-tight sm:text-[17px]" data-testid="aula-titulo">
               {def.nombre}
             </p>
             <p className="truncate text-[11px] font-semibold text-amber-100/80" data-testid="aula-progreso">
