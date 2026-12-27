@@ -643,7 +643,7 @@ function avisoCorreoCerrado(): boolean {
   }
 }
 
-/** «Confirma tu correo», en un renglón: arriba de cada página no puede quitarle sitio a lo que la persona vino a hacer. */
+/** «Confirma tu correo», en un renglón (en el teléfono, hasta dos, en el mismo alto: se lee entero): arriba de cada página no puede quitarle sitio a lo que la persona vino a hacer. */
 function EmailVerifyBanner() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -698,7 +698,7 @@ function EmailVerifyBanner() {
     <div className="bg-amber-100/80 dark:bg-amber-950/50 pl-4 pr-1.5" data-testid="aviso-correo">
       <div className="max-w-7xl mx-auto flex items-center gap-2.5 min-h-11 text-[13.5px] font-semibold text-amber-900 dark:text-amber-100">
         <MailWarning className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <p className="flex-1 min-w-0 truncate">
+        <p className="flex-1 min-w-0 leading-[1.25] sm:truncate">
           {frase ? (
             frase
           ) : (

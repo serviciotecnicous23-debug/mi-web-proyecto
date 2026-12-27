@@ -10,10 +10,11 @@ import type { IntentoVista } from "@shared/practicas";
 import { Layout } from "@/components/layout";
 import { useCompanero } from "@/components/academia/actor";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { NoCargo, PaginaCerrada } from "@/components/academia/pagina-cerrada";
 import { LoQueSigue } from "@/components/academia/ruta-materia";
 import { tonoDe } from "@/components/academia/salon/piezas";
 import { useTituloAcademia } from "@/components/academia/titulo";
+import { noLlego } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { empezarLeccion, empezarReto, usePracticaLeccion } from "@/components/practicas/api";
 import { companeroActivo } from "@/components/practicas/companero";
@@ -40,8 +41,10 @@ export default function AcademiaPractica() {
   useTituloAcademia(q.data ? `Práctica: ${q.data.leccion.titulo}` : "Práctica de la lección");
 
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/practicar", texto: "Practicar" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (q.error || !q.data) {
+  // (solo si nunca llegó: si falla al ponerse al día, lo que ya se ve, y la práctica abierta, siguen ahí)
+  if (!q.data) {
     return (
       <PaginaCerrada titulo="No se pudo abrir la práctica" mensaje={q.error?.message ?? "No se encontró la práctica."} volver={{ a: "/academia/practicar", texto: "Practicar" }}>
         {q.error?.status !== 404 && <button type="button" className="sa-boton" onClick={() => void q.refetch()}><RotateCcw aria-hidden /> <span>Volver a intentar</span></button>}

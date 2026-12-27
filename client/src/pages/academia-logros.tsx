@@ -6,7 +6,8 @@ import { Lock, PartyPopper } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { useAcademiaEstado } from "@/components/academia/api";
+import { noLlego, useAcademiaEstado } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { CelebrarSiHay, marcarLogrosVistos, useLogros } from "@/components/academia/logros";
 import { Especiales, Grupos, MasCerca } from "@/components/academia/mis-logros/coleccion";
 import { PortadaLogros } from "@/components/academia/mis-logros/portada";
@@ -35,6 +36,9 @@ export default function AcademiaLogros() {
   }, [r?.iniciales, r?.nuevos.length]);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
+  if (!e.data) return <NoCargo q={e} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
+  if (q.isLoading) return <Cargando />;
+  if (conSesion && noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
   const abrir = (logro: string) => setAbierta({ logro });
   const cerrar = () => setAbierta(null);
 
@@ -50,7 +54,7 @@ export default function AcademiaLogros() {
             <a href={loginUrl("/academia/logros")} className="sa-boton mt-4"><span>Entrar</span></a>
           </div>
         ) : !r ? (
-          q.error ? <p className="mt-6 text-sm text-ac-mal-t" role="alert">{q.error.message}</p> : <Cargando />
+          <p className="mt-6 text-sm text-ac-mal-t" role="alert">{q.error?.message}</p>
         ) : (
           <>
             <CelebrarSiHay nuevos={r.nuevos} aspecto={r.aspecto} />

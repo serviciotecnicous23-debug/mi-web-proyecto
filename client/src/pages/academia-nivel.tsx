@@ -9,7 +9,8 @@ import { ArrowRight, Award, BookOpen, CheckCircle2, ClipboardCheck, Clock, Gradu
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
 import { medallaDe, type AcademiaEstado, type NivelEstado } from "@shared/academia-base";
 import { pasoQueToca, pasosDeNivel, type PasoPlan } from "@shared/academia-plan";
-import { aceptarPacto, tiempoTexto, useAcademiaEstado, useActividades, useNivel } from "@/components/academia/api";
+import { aceptarPacto, noLlego, tiempoTexto, useAcademiaEstado, useActividades, useNivel } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { estaInscrito } from "@/components/academia/boton-materia";
 import { CabezaParte } from "@/components/academia/materia/partes";
 import { ActividadesDelNivel } from "@/components/academia/plan/actividades";
@@ -251,7 +252,8 @@ export default function AcademiaNivel() {
   const { n } = useParams<{ n: string }>();
   const qc = useQueryClient();
   const q = useNivel(n);
-  const e = useAcademiaEstado().data;
+  const estado = useAcademiaEstado();
+  const e = estado.data;
   const v = q.data;
   useTituloAcademia(v ? `Nivel ${v.nivel.n} · ${v.nivel.nombre}` : "Nivel");
   const conActividades = !!v && !!v.conSesion && !!ACTIVIDADES_NIVEL[v.nivel.n];
@@ -259,6 +261,9 @@ export default function AcademiaNivel() {
   useBajarAlAncla(!!v && !!e && (!conActividades || !actividades.isLoading));
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/catalogo", texto: "Catálogo" }} />;
+  // (la lista de las materias sale del estado del alumno: sin él quedaba en blanco)
+  if (!estado.isLoading && noLlego(estado)) return <NoCargo q={estado} volver={{ a: "/academia/catalogo", texto: "Catálogo" }} />;
   if (!v) {
     return (
       <Layout>

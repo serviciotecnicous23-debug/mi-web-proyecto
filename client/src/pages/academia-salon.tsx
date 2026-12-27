@@ -24,6 +24,7 @@ import {
 } from "@/components/academia/api";
 import { TarjetaAcompanados } from "@/components/academia/mentores";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { MisAsignacionesPortada } from "@/components/academia/asignaciones";
 import { TarjetaMisLogros } from "@/components/academia/logros";
 import { MenuAcademia } from "@/components/academia/menu-academia";
@@ -146,7 +147,7 @@ function MiCuaderno() {
             <Highlighter aria-hidden /> <span className="!m-0">{resaltados === 1 ? "1 resaltado" : `${resaltados} resaltados`}</span>
           </Link>
         )}
-        {!lista.length && !notas.isLoading && <p className="sa-nota-vacia">Toma apuntes de tus clases y guarda lo que Dios te habla. Se guarda solo y lo ves en todos tus equipos.</p>}
+        {notas.data && !lista.length && <p className="sa-nota-vacia">Toma apuntes de tus clases y guarda lo que Dios te habla. Se guarda solo y lo ves en todos tus equipos.</p>}
       </div>
     </section>
   );
@@ -178,7 +179,7 @@ export default function AcademiaSalon() {
   };
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
-  if (!e) return <Cargando />;
+  if (!e) return <NoCargo q={q} volver={{ a: "/", texto: "Inicio" }} />;
   if (!e.conSesion || !inscrito) {
     return (
       <Layout>

@@ -7,7 +7,8 @@ import { GraduationCap, Star, Trophy } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, noLlego, pedir, reintentar } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { VitrinaInsignias } from "@/components/academia/insignias";
 import { MedallaLogro } from "@/components/academia/logros";
 import { ChipPrenda, Personaje2D, loQueLleva } from "@/components/academia/personaje2d";
@@ -93,10 +94,11 @@ export default function AcademiaHonorAlumno() {
     queryKey: ["honor", "alumno", id],
     queryFn: () => pedir("GET", `/api/academia/honor/alumno/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
   useTituloAcademia(q.data ? `${q.data.nombre} · Cuadro de honor` : "Cuadro de honor");
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/cuadro-de-honor", texto: "Cuadro de honor" }} />;
   const p = q.data;
   const lleva = p?.logros?.aspecto ? loQueLleva(p.logros.aspecto) : [];
   return (

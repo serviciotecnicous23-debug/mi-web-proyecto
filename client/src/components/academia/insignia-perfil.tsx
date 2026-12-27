@@ -23,7 +23,6 @@ export function useMatricula() {
     },
     enabled: visible,
     staleTime: 60_000,
-    retry: false,
   });
   // (27-dic) isPending y no isLoading: sin internet la consulta queda en pausa (isLoading en false) y la fila desaparecía.
   // El fallo, solo si no se sabe nada: una recarga que falla deja la matrícula de antes, que sigue sirviendo

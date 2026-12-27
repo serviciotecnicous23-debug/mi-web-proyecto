@@ -11,7 +11,8 @@ import { ArrowLeft, ArrowRight, ChevronDown, CircleAlert, IdCard, MailCheck, Pen
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { nombreCompleto, nombrePropio, paisDeZona, validarFicha, type ErroresFicha, type FichaInscripcion, type FichaVista } from "@shared/academia-inscripcion";
-import { inscribirme, useInscripcion, type ResultadoInscripcion } from "@/components/academia/api";
+import { inscribirme, noLlego, type ResultadoInscripcion, useInscripcion } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Bienvenida } from "@/components/academia/inscripcion/bienvenida";
 import { CarneVivo, MuestraDocumentos } from "@/components/academia/inscripcion/carne-vivo";
 import { Compromisos } from "@/components/academia/inscripcion/compromisos";
@@ -110,6 +111,7 @@ export default function AcademiaInscripcion() {
   }, [ficha, modo]);
 
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   const sinSesion = q.error?.status === 401;
 

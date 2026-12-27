@@ -28,6 +28,7 @@ import { cambiarCompanero, companeroActivo, type Reaccion } from "./companero";
 import { ALTO_ESCENA, ElegirCompanero, EscenaPractica } from "./escena-actores";
 import { guardarCompanero, useCompanero, tieneDibujo, type IdActor } from "@/components/academia/actor";
 import { Personaje2D } from "@/components/academia/personaje2d";
+import { useVentanaEntera } from "@/components/academia/ventana-entera";
 import { claveRespuesta, conReintentos, pedirPista, responder, terminarIntento } from "./api";
 import { cambiarSonido, sonarBien, sonarCuenta, sonarInicio, sonarMal, sonarMedio, sonarRacha, sonarUltima, sonidoActivo } from "./sonido";
 import { Chispas, FondoDeBrasas, LlamaViva, Seguidas, TONO_CHISPAS, nivelDeRacha, type ChispasRef } from "./escena";
@@ -893,13 +894,7 @@ export function Reproductor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paso, pista]);
 
-  useEffect(() => {
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = antes;
-    };
-  }, []);
+  const marco = useVentanaEntera();
 
   // la primera vez de cada forma de jugar, se explica sola (no encima de la ruleta ni de las cajas)
   useEffect(() => {
@@ -1335,7 +1330,9 @@ export function Reproductor({
     enteroAqui && desde.current != null && fin != null && marca.respuestas > 0 ? { ...marca, segundos: Math.max(1, Math.round((fin - desde.current) / 1000)) } : null;
   const contenido = (
     <div
-      className="fixed inset-0 z-50 bg-ac-fondo text-ac-texto font-ac-ui flex flex-col isolate"
+      ref={marco}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 bg-ac-fondo text-ac-texto font-ac-ui flex flex-col isolate outline-none"
       role="dialog"
       aria-modal="true"
       aria-label={intento.titulo}
@@ -1349,14 +1346,15 @@ export function Reproductor({
       }}
     >
       <FondoDeBrasas intensidad={intensidad} />
-      {/* arriba: salir, la llama de avance, la modalidad y los puntos */}
+      {/* arriba: salir, la llama de avance, la modalidad, la racha y los puntos. (27-dic) En el teléfono caben todos desde
+          320 px, también con tres cifras: la barra cede sitio y la bocina queda en su margen */}
       <div className="shrink-0 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
-        <div className="max-w-xl mx-auto flex items-center gap-2">
+        <div className="max-w-xl mx-auto flex items-center gap-1.5 min-[420px]:gap-2">
           <button type="button" onClick={salir} className="ac-btn-sec !min-h-0 h-10 !mb-[3px] shrink-0 !pl-2 !pr-3 !gap-1 !text-[14px] !text-ac-texto" aria-label="Salir de la práctica" data-testid="salir-practica">
             <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             <span>Salir</span>
           </button>
-          <div className="flex-1 min-w-[72px] relative h-3 rounded-full bg-ac-sup-2 ring-1 ring-ac-borde/60 overflow-visible" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance">
+          <div className="flex-1 min-w-[40px] relative h-3 rounded-full bg-ac-sup-2 ring-1 ring-ac-borde/60 overflow-visible" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Avance">
             <motion.div
               className={`absolute inset-y-0 left-0 rounded-full overflow-hidden bg-gradient-to-r ${nivelLlama >= 3 ? "from-[#FFDA70] via-[#FF8A24] to-ac-info-b" : nivelLlama >= 1 ? "from-[#FFDA70] via-[#FF8A24] to-[#DE431D]" : "from-[#9161DA] to-ac-pri"}`}
               initial={false}
@@ -1385,9 +1383,9 @@ export function Reproductor({
           {!portada && !resultado && modalidad === "ruleta" && <RuletaDeArriba clave={claveDesafio} />}
           {!portada && !resultado && modalidad === "cajas" && <CajasDeArriba abiertas={hechas.filter(Boolean).length} total={total} />}
           {!portada && !resultado && modalidad === "escape" && <CandadoDeArriba encendidas={encendidas} total={total} />}
-          {!portada && !resultado && modalidad !== "racha" && <Seguidas n={seguidas} />}
+          {!portada && !resultado && modalidad !== "racha" && <Seguidas n={seguidas} cede={modalidad !== "camino"} />}
           <span className={`relative shrink-0 ${esTutor ? "hidden" : ""}`}>
-            <motion.span key={puntos} initial={quieto ? false : { scale: 1.35 }} animate={{ scale: 1 }} className="block min-w-[40px] text-right font-extrabold text-[16px] text-ac-fuego tabular-nums" aria-label={`${puntos} puntos`} data-testid="puntos">
+            <motion.span key={puntos} initial={quieto ? false : { scale: 1.35 }} animate={{ scale: 1 }} className="block min-w-[32px] min-[420px]:min-w-[40px] text-right font-extrabold text-[16px] text-ac-fuego tabular-nums" aria-label={`${puntos} puntos`} data-testid="puntos">
               {puntos}
             </motion.span>
             {/* el «+N» que sube */}
@@ -1414,7 +1412,7 @@ export function Reproductor({
               cambiarSonido(!sonido);
               setSonido(!sonido);
             }}
-            className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-ac-tenue hover:bg-ac-sup-2"
+            className="w-9 h-9 -mr-2 min-[420px]:mr-0 shrink-0 rounded-full flex items-center justify-center text-ac-tenue hover:bg-ac-sup-2"
             aria-label={sonido ? "Silenciar los sonidos" : "Activar los sonidos"}
           >
             {sonido ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}

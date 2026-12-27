@@ -12,6 +12,7 @@ import { ArrowRight, Flame, Lock } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { loginUrl } from "@/lib/login-redirect";
 import { queToca, type TocaPracticar } from "@shared/practicas";
@@ -95,6 +96,7 @@ export default function AcademiaPracticar() {
   const [conCompanero] = useState(companeroActivo);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
+  if (!e.data) return <NoCargo q={e} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
   const actual = e.data?.continuar?.materiaId ?? null;
   const d = mias.data;
   const cursa = (d?.materias ?? []).filter((m) => m.estado === "en-curso");
@@ -140,7 +142,7 @@ export default function AcademiaPracticar() {
                 <p className="ac-etiqueta flex items-center gap-1.5 text-[12px] uppercase tracking-wide"><Flame className="w-4 h-4" aria-hidden /> Tu próxima práctica</p>
                 {d ? (
                   <LoQueToca toca={toca} inscrito={inscrito} aprobadas={aprobadas.length} />
-                ) : mias.isError ? (
+                ) : !mias.isLoading ? (
                   <>
                     <p className="font-ac-titulo text-xl font-extrabold mt-1">No se pudieron cargar tus prácticas</p>
                     <button type="button" onClick={() => void mias.refetch()} className={BOTON_FUEGO}>Volver a intentar</button>

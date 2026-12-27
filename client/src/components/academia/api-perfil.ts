@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { InformeMateria, PerfilAlumno, TipoSeguimiento } from "@shared/academia-perfil";
 import type { VistazoAlumno } from "@shared/academia-vistazo";
-import { ErrorAcademia, pedir } from "@/components/academia/api";
+import { ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
 
 /** `activo`: se pide después de la ficha del alumno (así no van las dos consultas juntas). */
 export function usePerfilAlumno(id: string | undefined, activo = true) {
@@ -10,7 +10,7 @@ export function usePerfilAlumno(id: string | undefined, activo = true) {
     queryKey: ["academia", "direccion", "perfil", id],
     queryFn: () => pedir("GET", `/api/academia/direccion/alumno/${encodeURIComponent(id!)}/perfil`),
     enabled: !!id && activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -21,7 +21,7 @@ export function useVistazo(id: number | undefined, activo = true) {
     queryFn: () => pedir("GET", `/api/academia/direccion/alumno/${id}/vistazo`),
     enabled: !!id && activo,
     staleTime: 60_000,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -39,6 +39,6 @@ export function useInformeMateria(alumnoId: number, materiaId: string, activo: b
     queryKey: ["academia", "direccion", "informe", alumnoId, materiaId],
     queryFn: () => pedir("GET", `/api/academia/direccion/alumno/${alumnoId}/informe/${encodeURIComponent(materiaId)}`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }

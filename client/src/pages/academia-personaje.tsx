@@ -5,7 +5,8 @@ import { Armchair, Award, Check, CircleCheck, Hand, HandHeart, Heart, Lock, Mess
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { useAcademiaEstado, useInscripcion } from "@/components/academia/api";
+import { noLlego, useAcademiaEstado, useInscripcion } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Volver } from "@/components/volver";
 import { Barra, abiertosDe, caminoDe, guardarAspecto, useLogros } from "@/components/academia/logros";
 import { ENCUADRE_RANURA, FotoPersonaje, ManiquiPrendas, TEXTO_RAREZA, TituloPersonaje, type Encuadre } from "@/components/academia/personaje2d";
@@ -99,6 +100,9 @@ export default function AcademiaPersonaje() {
   const q = useLogros(conSesion);
   if (e.isLoading) return <Cargando />;
   if (e.error?.status === 403 || (e.data && !e.data.abierta && !e.data.vistaPrevia)) return <PantallaCerrada />;
+  if (!e.data) return <NoCargo q={e} volver={{ a: "/academia/logros", texto: "Mis logros" }} />;
+  if (q.isLoading) return <Cargando />;
+  if (conSesion && noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/logros", texto: "Mis logros" }} />;
   const r = conSesion ? q.data : undefined;
   const coleccion = !!r?.aspecto && busqueda.get("coleccion") === "1";
   const base = busqueda.get("base");
@@ -112,7 +116,7 @@ export default function AcademiaPersonaje() {
           {r?.aspecto && !coleccion && <Link href="/academia/personaje?coleccion=1" className="ac-btn-sec min-h-11 px-3 text-sm"><span className="sm:hidden">Mi colección</span><span className="hidden sm:inline">Colección clásica y gestos</span></Link>}
         </div>
         {conSesion && !r ? (
-          q.error ? <p className="mt-6 text-sm text-ac-mal-t">{q.error.message}</p> : <Cargando />
+          <p className="mt-6 text-sm text-ac-mal-t" role="alert">{q.error?.message}</p>
         ) : coleccion && r?.aspecto ? (
           <div className="max-w-3xl mx-auto px-4">
             <h1 className="titulo-academia text-3xl mt-3">Mi colección</h1>

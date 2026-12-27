@@ -22,6 +22,7 @@ import { BandaNivel } from "@/components/academia/plan/nivel";
 import { loQueToca, nivelActual } from "@/components/academia/salon/mapa-niveles";
 import { MedallaNota } from "@/components/academia/salon/piezas";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
+import { NoCargo, ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import { Volver } from "@/components/volver";
 import { registroUrl } from "@/lib/login-redirect";
 
@@ -182,13 +183,16 @@ export default function AcademiaCatalogo() {
   const [quiereBuscar, setQuiereBuscar] = useState(false);
   const buscador = useBuscadorAcademia(quiereBuscar || ts.length > 0);
   const buscando = ts.length > 0 && buscador.isLoading;
+  // (si no llegó, se busca solo en los nombres: «Nada con…» no sería verdad)
+  const aCiegas = ts.length > 0 && !buscando && !buscador.data;
   const halladas = useMemo(
     () => (ts.length ? plan.map((x) => buscarEn(buscador.data?.[x.m.id], x, ts)).filter((x): x is Hallada => !!x).sort((a, b) => b.puntos - a.puntos || a.en.orden - b.en.orden) : []),
     [plan, ts, buscador.data],
   );
 
   if (q.isLoading) return <Cargando />;
-  if (q.error?.status === 403 || !e) return <PantallaCerrada mensaje={q.error?.message} />;
+  if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
+  if (!e) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
 
   const inscrito = estaInscrito(e);
   const actual = nivelActual(e);
@@ -217,7 +221,7 @@ export default function AcademiaCatalogo() {
         {ts.length > 0 ? (
           <section aria-label="Lo que encontramos">
             <p className="pl-hallado" aria-live="polite" data-testid="catalogo-total">
-              {buscando ? "Buscando…" : halladas.length === 1 ? `1 materia con «${texto.trim()}»` : halladas.length ? `${halladas.length} materias con «${texto.trim()}»` : `Nada con «${texto.trim()}»`}
+              {buscando ? "Buscando…" : halladas.length === 1 ? `1 materia con «${texto.trim()}»` : halladas.length ? `${halladas.length} materias con «${texto.trim()}»` : aCiegas ? null : `Nada con «${texto.trim()}»`}
             </p>
             {buscando ? (
               <div className="grid place-items-center py-14" data-testid="catalogo-buscando"><Loader2 className="h-8 w-8 animate-spin text-ac-fuego" aria-hidden /></div>
@@ -225,6 +229,8 @@ export default function AcademiaCatalogo() {
               <ul className="pl-hallados" data-testid="catalogo-resultados">
                 {halladas.map((x) => <Encontrada key={x.en.m.id} e={e} x={x} ts={ts} />)}
               </ul>
+            ) : aCiegas ? (
+              <ParteNoCargo q={buscador} />
             ) : (
               <div className="sa-vacio" data-testid="catalogo-vacio">
                 <SearchX className="mx-auto mb-3 h-9 w-9 text-ac-tenue" aria-hidden />
