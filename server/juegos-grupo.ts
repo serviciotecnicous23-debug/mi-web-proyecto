@@ -362,14 +362,6 @@ function aplicarMesa(p: PartidaMesa & { participo: Set<number> }, a: number, j: 
 }
 
 // ================================================================ los compañeros de la computadora en los juegos del patio
-/** En los juegos de preguntas: cuánto tardan en contestar (ms) y cuántas veces aciertan. */
-const BOT_PREGUNTA: Record<NivelBot, { ms: [number, number]; acierta: number }> = {
-  facil: { ms: [7000, 15000], acierta: 0.45 },
-  normal: { ms: [5000, 11500], acierta: 0.68 },
-  dificil: { ms: [3000, 8000], acierta: 0.86 },
-};
-/** En «¿Quién soy?», cuántas pistas esperan para contestar. */
-const BOT_PISTAS: Record<NivelBot, [number, number]> = { facil: [4, 5], normal: [3, 4], dificil: [2, 3] };
 /** En la carrera, su paso (m/s), ya contando que las calles no van derecho. */
 const BOT_PASO: Record<NivelBot, number> = { facil: 2.6, normal: 3.2, dificil: 3.8 };
 /** En el muro, cada cuánto ponen una piedra (ms). */
