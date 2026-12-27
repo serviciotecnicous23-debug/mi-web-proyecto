@@ -23,8 +23,10 @@ import { GRUPOS_APP, MAXIMO_DE_INVITACIONES } from "@shared/correos";
 import { useAppDelPanel, useCambiosDeLaApp } from "./api-aplicacion";
 import "./sitio.css";
 
-/** La lista de probadores en Google Play. Pasa por la entrada de Google: con otra cuenta puesta, ahí mismo se elige la buena. */
-const LISTA_EN_GOOGLE = `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent("https://play.google.com/console/developers/8674883736489161835/app/4972615910421159782/tracks/4699262109243669309?tab=testers")}`;
+/** Una parte de Google Play Console. Pasa por la entrada de Google: con otra cuenta puesta, ahí mismo se elige la buena. */
+const enGoogle = (parte: string) => `https://accounts.google.com/AccountChooser?continue=${encodeURIComponent(`https://play.google.com/console/developers/8674883736489161835/app/4972615910421159782/${parte}`)}`;
+const LISTA_EN_GOOGLE = enGoogle("tracks/4699262109243669309?tab=testers");
+const REVISION_EN_GOOGLE = enGoogle("publishing");
 
 type Confirmar = (c: Confirmacion) => void;
 
@@ -43,7 +45,7 @@ export function PanelAplicacion({ escribir, confirmar }: { escribir: EscribirCor
         <div className="ps-tarjeta grid justify-items-start gap-2 text-sm"><p role="alert">{error?.message ?? "No se pudo cargar."}</p><button type="button" className="ps-suave" onClick={() => void refetch()}>Probar otra vez</button></div>
       ) : (
         <div className="sa-partes">
-          <EnQueVa d={data} confirmar={confirmar} />
+          <EnQueVa d={data} escribir={escribir} confirmar={confirmar} />
           <div className="sa-gente">
             {data.estado === "prueba" && <QuienesLaPrueban d={data} escribir={escribir} confirmar={confirmar} />}
             <InvitarPorCorreo estado={data.estado} escribir={escribir} />
@@ -63,7 +65,41 @@ const ASPECTO: Record<EstadoApp, { s: string; texto: string; icono: LucideIcon; 
   apagada: { s: "pausa", texto: "No se ofrece", icono: EyeOff, dice: "La web no la menciona ni invita a nadie. Enciéndela cuando quieras." },
 };
 
-function EnQueVa({ d, confirmar }: { d: AppDelPanel; confirmar: Confirmar }) {
+/** Lo primero: hasta que Google apruebe la prueba nadie la puede instalar. Google no se lo dice a la web: se marca aquí. */
+function QueGoogleApruebe({ d, escribir, confirmar }: { d: AppDelPanel; escribir: EscribirCorreo; confirmar: Confirmar }) {
+  const { toast } = useToast();
+  const { abrirPrueba } = useCambiosDeLaApp();
+  const esperan = d.probadores.filter((p) => p.agregada && !p.abierta).map((p) => p.id);
+  const aprobada = () => abrirPrueba.mutate(true, {
+    onSuccess: () => {
+      if (esperan.length) escribir(esperan, "app-instalar", "Ya pueden instalar la aplicación");
+      else toast({ title: "Ya se puede instalar", description: "Cuando agregues a alguien, sale el correo para avisarle." });
+    },
+  });
+  return (
+    <li data-listo={!!d.abierta || undefined} data-testid="app-revision">
+      <i aria-hidden="true">1</i>
+      <div>
+        <b>Que Google apruebe la prueba</b>
+        {d.abierta ? <small>{`Aprobada. Se marcó ${cuandoFue(d.abierta.cuando)}.`}</small> : <small>La está revisando y puede tardar hasta 7 días. Mientras tanto se pueden anotar, pero nadie la puede instalar. Ya está cuando Google Play deja de decir «Cambios en revisión».</small>}
+        <div className="mt-1 flex flex-wrap gap-2">
+          {d.abierta ? (
+            <button type="button" className="ps-suave" disabled={abrirPrueba.isPending} onClick={() => abrirPrueba.mutate(false)} data-testid="app-sin-aprobar">Todavía no la aprueba</button>
+          ) : (
+            <>
+              <a href={REVISION_EN_GOOGLE} target="_blank" rel="noopener noreferrer" className="ps-suave" data-testid="app-ver-revision"><ExternalLink aria-hidden="true" /> Ver si ya está</a>
+              <button type="button" className="ps-suave" data-tono="bien" disabled={abrirPrueba.isPending} data-testid="app-aprobada"
+                onClick={() => confirmar({ titulo: "¿Google ya aprobó la prueba?", detalle: esperan.length ? "Se abre la instalación y sale el correo para quienes ya agregaste. Antes de enviarlo lo ves." : "Se abre la instalación para quienes agregues.", boton: "Sí, ya la aprobó", accion: aprobada })}><BadgeCheck aria-hidden="true" /> Ya la aprobó</button>
+            </>
+          )}
+        </div>
+        {abrirPrueba.error && <small className="text-ac-mal-t" role="alert">{abrirPrueba.error.message}</small>}
+      </div>
+    </li>
+  );
+}
+
+function EnQueVa({ d, escribir, confirmar }: { d: AppDelPanel; escribir: EscribirCorreo; confirmar: Confirmar }) {
   const { toast } = useToast();
   const { ofrecer } = useCambiosDeLaApp();
   const { s, texto, icono: Icono, dice } = ASPECTO[d.estado];
@@ -75,16 +111,17 @@ function EnQueVa({ d, confirmar }: { d: AppDelPanel; confirmar: Confirmar }) {
       <p className="text-sm leading-snug">{dice}</p>
       {d.estado === "prueba" && (
         <ol className="sa-pide">
+          <QueGoogleApruebe d={d} escribir={escribir} confirmar={confirmar} />
           <li data-listo={n >= PERSONAS_QUE_PIDE_GOOGLE || undefined}>
-            <i aria-hidden="true">1</i>
+            <i aria-hidden="true">2</i>
             <div>
               <b>{`${PERSONAS_QUE_PIDE_GOOGLE} personas que la instalen`}</b>
               <span className="pa-barra" role="img" aria-label={`${n} de ${PERSONAS_QUE_PIDE_GOOGLE}`}><span style={{ width: `${Math.min(100, (n / PERSONAS_QUE_PIDE_GOOGLE) * 100)}%` }} /></span>
               <small>{n >= PERSONAS_QUE_PIDE_GOOGLE ? `Se anotaron ${n}: ya alcanza.` : `${n === 1 ? "Se anotó 1" : `Se anotaron ${n}`}. ${PERSONAS_QUE_PIDE_GOOGLE - n === 1 ? "Falta 1" : `Faltan ${PERSONAS_QUE_PIDE_GOOGLE - n}`}.`}</small>
             </div>
           </li>
-          <li><i aria-hidden="true">2</i><div><b>{`${DIAS_QUE_PIDE_GOOGLE} días seguidos sin quitarla`}</b><small>Google los cuenta desde que ya son {PERSONAS_QUE_PIDE_GOOGLE}.</small></div></li>
-          <li><i aria-hidden="true">3</i><div><b>Pedir que la publiquen</b><small>Se pide en Google Play; la revisan en unos 7 días. La web lo nota sola y cambia los botones.</small></div></li>
+          <li><i aria-hidden="true">3</i><div><b>{`${DIAS_QUE_PIDE_GOOGLE} días seguidos sin quitarla`}</b><small>Google los cuenta desde que ya son {PERSONAS_QUE_PIDE_GOOGLE}.</small></div></li>
+          <li><i aria-hidden="true">4</i><div><b>Pedir que la publiquen</b><small>Se pide en Google Play; la revisan en unos 7 días. La web lo nota sola y cambia los botones.</small></div></li>
         </ol>
       )}
       <div className="ca-si">
@@ -112,9 +149,9 @@ function EnQueVa({ d, confirmar }: { d: AppDelPanel; confirmar: Confirmar }) {
 
 const DE_A = 12;
 /** En qué va cada persona que se anotó. */
-function comoVa(p: Probador): { s: string; texto: string } {
+function comoVa(p: Probador, sePuede: boolean): { s: string; texto: string } {
   if (!p.agregada) return { s: "mirar", texto: "Por agregar" };
-  if (!p.abierta) return { s: "sin-empezar", texto: "Le falta instalarla" };
+  if (!p.abierta) return { s: "sin-empezar", texto: sePuede ? "Le falta instalarla" : "Espera a Google" };
   return { s: "al-dia", texto: p.dias === 1 ? "La abrió 1 día" : `La abrió ${p.dias} días` };
 }
 
@@ -124,17 +161,23 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
   const [cuantos, setCuantos] = useState(DE_A);
   const nuevas = d.probadores.filter((p) => !p.agregada);
   // se pide desde aquí: al terminar ya no hay nadie por agregar y esa parte desaparece
-  const yaLasAgregue = () => agregados.mutate(nuevas.map((p) => p.id), { onSuccess: ({ ids }) => { if (ids.length) escribir(ids, "app-instalar", "Ya pueden instalar la aplicación"); } });
+  const yaLasAgregue = () => agregados.mutate(nuevas.map((p) => p.id), {
+    onSuccess: ({ ids }) => {
+      if (!ids.length) return;
+      if (d.abierta) escribir(ids, "app-instalar", "Ya pueden instalar la aplicación");
+      else toast({ title: ids.length === 1 ? "Quedó en la lista" : "Quedaron en la lista", description: "Cuando Google apruebe la prueba, sale el correo para avisar." });
+    },
+  });
   return (
     <section className="ps-tarjeta grid content-start gap-3" aria-label="Quiénes la prueban" data-testid="app-probadores" data-n={d.probadores.length}>
       <TituloCuenta icono={Users} nota={`${cuantosProbadores(d.probadores)} de ${PERSONAS_QUE_PIDE_GOOGLE}`}>Quiénes la prueban</TituloCuenta>
-      {nuevas.length > 0 && <PorAgregar key={nuevas.map((p) => p.id).join("-")} nuevas={nuevas} alAgregar={yaLasAgregue} agregando={agregados.isPending} fallo={agregados.error} />}
+      {nuevas.length > 0 && <PorAgregar key={nuevas.map((p) => p.id).join("-")} nuevas={nuevas} abierta={!!d.abierta} alAgregar={yaLasAgregue} agregando={agregados.isPending} fallo={agregados.error} />}
       {!d.probadores.length ? (
         <p className="text-sm leading-snug text-muted-foreground">Todavía no se ha anotado nadie. Cada quien se anota en la página de la aplicación con el correo de Google de su teléfono Android, y aquí sale su nombre. Invítalos por correo o por WhatsApp.</p>
       ) : (
         <ul className="ps-hueco sa-lista">
           {d.probadores.slice(0, cuantos).map((p) => {
-            const { s, texto } = comoVa(p);
+            const { s, texto } = comoVa(p, !!d.abierta);
             return (
               <li key={p.id} data-testid="app-probador">
                 <FotoPersona p={p} className="h-9 w-9" />
@@ -143,7 +186,7 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
                   <small translate="no">{p.correo}</small>
                   <span className="pa-chip" data-s={s} title={p.abierta ? `La última vez, ${cuandoFue(p.abierta)}` : undefined}>{texto}</span>
                 </div>
-                {p.agregada && !p.abierta && <button type="button" className="ps-redondo" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Escribirle a ${p.nombre}`} title="Escribirle"><Mail aria-hidden="true" /></button>}
+                {d.abierta && p.agregada && !p.abierta && <button type="button" className="ps-redondo" onClick={() => escribir([p.id], "app-instalar")} aria-label={`Escribirle a ${p.nombre}`} title="Escribirle"><Mail aria-hidden="true" /></button>}
                 <button
                   type="button"
                   className="ps-redondo"
@@ -170,7 +213,7 @@ function QuienesLaPrueban({ d, escribir, confirmar }: { d: AppDelPanel; escribir
 }
 
 /** Los correos que faltan en la lista de Google Play, en tres toques: copiarlos, pegarlos allá y avisarles. */
-function PorAgregar({ nuevas, alAgregar, agregando, fallo }: { nuevas: Probador[]; alAgregar: () => void; agregando: boolean; fallo: Error | null }) {
+function PorAgregar({ nuevas, abierta, alAgregar, agregando, fallo }: { nuevas: Probador[]; abierta: boolean; alAgregar: () => void; agregando: boolean; fallo: Error | null }) {
   const { toast } = useToast();
   const [copiados, setCopiados] = useState(false);
   const correos = correosPorAgregar(nuevas);
@@ -204,7 +247,7 @@ function PorAgregar({ nuevas, alAgregar, agregando, fallo }: { nuevas: Probador[
         <li>
           <i aria-hidden="true">3</i>
           <div>
-            <p>{uno ? "Cuando ya esté, avísale que la puede instalar. El correo ya está escrito." : "Cuando ya estén, avísales que la pueden instalar. El correo ya está escrito."}</p>
+            <p>{!abierta ? (uno ? "Cuando ya esté, márcalo aquí. Le escribes cuando Google apruebe la prueba." : "Cuando ya estén, márcalos aquí. Les escribes cuando Google apruebe la prueba.") : uno ? "Cuando ya esté, avísale que la puede instalar. El correo ya está escrito." : "Cuando ya estén, avísales que la pueden instalar. El correo ya está escrito."}</p>
             <button type="button" className="ps-boton" onClick={alAgregar} disabled={agregando} data-testid="app-agregados">{agregando ? <Loader2 className="animate-spin" aria-hidden="true" /> : <UserCheck aria-hidden="true" />} {uno ? "Ya lo agregué" : "Ya los agregué"}</button>
           </div>
         </li>

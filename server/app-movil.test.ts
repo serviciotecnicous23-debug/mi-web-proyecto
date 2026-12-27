@@ -5,13 +5,14 @@ import { existsSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import test, { after, before, beforeEach, mock } from "node:test";
 import express from "express";
-import { ENLACE_TIENDA, PAQUETE_APP, type AppDelPanel, type EstadoApp } from "@shared/app-movil";
-import { CLAVE_APP, registerAppMovilRoutes } from "./app-movil";
+import { ENLACE_TIENDA, PAQUETE_APP, yaPuedeInstalarla, type AppDelPanel, type EstadoApp, type MiPrueba } from "@shared/app-movil";
+import { CLAVE_APP, CLAVE_PRUEBA_ABIERTA, registerAppMovilRoutes } from "./app-movil";
 import { pool } from "./db";
 import { renderPageHtml } from "./seo";
 
 // ---- la base de mentira: el estado y quienes se anotaron
 let estado: { content: string; quien: string | null } | null;
+let abierta: { content: string; quien: string | null } | null = null;
 let probadores: { user_id: number; correo: string; agregado_at: Date | null }[];
 let enGoogle: number; // lo que responde la página de Google Play
 let preguntas: number;
@@ -20,12 +21,17 @@ const fila = (id: number) => probadores.find((p) => p.user_id === id);
 (pool as { query: unknown }).query = async (sql: string, params: any[] = []) => {
   const responder = (rows: unknown[]) => ({ rows, rowCount: rows.length });
   if (/^INSERT INTO site_content/.test(sql.trim())) {
-    assert.equal(params[0], CLAVE_APP);
-    estado = { content: params[1], quien: params[2] == null ? null : "Luis" };
+    const puesto = { content: params[1], quien: params[2] == null ? null : "Luis" };
+    if (params[0] === CLAVE_PRUEBA_ABIERTA) abierta = puesto;
+    else {
+      assert.equal(params[0], CLAVE_APP);
+      estado = puesto;
+    }
     return responder([]);
   }
+  if (/^SELECT content, /.test(sql)) return responder(abierta ? [{ ...abierta, seg: 1_790_000_100 }] : []);
   if (/SELECT content FROM site_content/.test(sql)) return responder(estado ? [estado] : []);
-  if (/FROM site_content s LEFT JOIN/.test(sql)) return responder(estado ? [{ seg: 1_790_000_000, quien: estado.quien }] : []);
+  if (/FROM site_content s LEFT JOIN/.test(sql)) return responder([...(estado ? [{ llave: CLAVE_APP, seg: 1_790_000_000, ...estado }] : []), ...(abierta ? [{ llave: CLAVE_PRUEBA_ABIERTA, seg: 1_790_000_100, ...abierta }] : [])]);
   if (/^INSERT INTO app_probadores/.test(sql.trim())) {
     const [user_id, correo] = params;
     const antes = fila(user_id);
@@ -91,6 +97,7 @@ beforeEach(async () => {
   preguntas = 0;
   avisos.length = 0;
   await ponerla("prueba");
+  await pedir("/api/admin/app/abierta", "admin", "PUT", { si: false });
 });
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0.0.0 Mobile";
@@ -122,11 +129,11 @@ test("Android encuentra a quién pertenecen los enlaces de la web", async () => 
 test("anotarse para probarla: con cuenta, con un correo bien escrito y mientras dure la prueba", async () => {
   assert.equal((await pedir("/api/app/mia")).status, 401);
   assert.equal((await pedir("/api/app/mia", "", "PUT", { correo: "a@gmail.com" })).status, 401);
-  assert.deepEqual(await (await pedir("/api/app/mia", "miembro")).json(), { correo: null, agregada: false });
+  assert.deepEqual(await (await pedir("/api/app/mia", "miembro")).json(), { correo: null, agregada: false, abierta: false });
   for (const correo of ["ana", "", "a@gmail.com,b@gmail.com"]) assert.equal((await pedir("/api/app/mia", "miembro", "PUT", { correo })).status, 400, correo);
   assert.equal(probadores.length + avisos.length, 0);
 
-  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: " Ana@Gmail.com" })).json(), { correo: "ana@gmail.com", agregada: false });
+  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: " Ana@Gmail.com" })).json(), { correo: "ana@gmail.com", agregada: false, abierta: false });
   assert.deepEqual([avisos.length, avisos[0][0], avisos[0][3]], [1, "app_prueba", "/admin?tab=app"], "la Administración se entera");
 
   await ponerla("publicada");
@@ -136,10 +143,24 @@ test("anotarse para probarla: con cuenta, con un correo bien escrito y mientras 
 test("con otro correo hay que agregarla otra vez; con el mismo, no", async () => {
   await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana@gmail.com" });
   await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7] });
-  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana@gmail.com" })).json(), { correo: "ana@gmail.com", agregada: true });
+  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana@gmail.com" })).json(), { correo: "ana@gmail.com", agregada: true, abierta: false });
   assert.equal(avisos.length, 1, "nada nuevo que hacer: no se avisa");
-  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana2@gmail.com" })).json(), { correo: "ana2@gmail.com", agregada: false });
+  assert.deepEqual(await (await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana2@gmail.com" })).json(), { correo: "ana2@gmail.com", agregada: false, abierta: false });
   assert.equal(avisos.length, 2);
+});
+
+test("aunque esté en la lista, nadie la puede instalar hasta que Google apruebe la prueba", async () => {
+  await pedir("/api/app/mia", "miembro", "PUT", { correo: "ana@gmail.com" });
+  await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7] });
+  const puede = async () => yaPuedeInstalarla((await (await pedir("/api/app/mia", "miembro")).json()) as MiPrueba);
+  const marca = async () => ((await (await pedir("/api/admin/app", "admin")).json()) as AppDelPanel).abierta;
+  assert.deepEqual([await puede(), await marca()], [false, null]);
+  assert.deepEqual(await (await pedir("/api/admin/app/abierta", "admin", "PUT", { si: true })).json(), { abierta: true });
+  assert.deepEqual([await puede(), (await marca())?.quien], [true, "Luis"]);
+  await pedir("/api/app/mia", "miembro", "DELETE");
+  assert.equal(await puede(), false, "abierta, pero ya no está en la lista");
+  await pedir("/api/admin/app/abierta", "admin", "PUT", { si: false });
+  assert.equal(await marca(), null, "se marcó por error: se puede deshacer");
 });
 
 test("quien se sale: la Administración lo sabe solo si ya estaba en la lista de Google Play", async () => {
@@ -154,10 +175,10 @@ test("quien se sale: la Administración lo sabe solo si ya estaba en la lista de
 });
 
 test("el panel de la aplicación es solo de la Administración", async () => {
-  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"]];
+  const rutas: [string, string, unknown?][] = [["GET", "/api/admin/app"], ["PUT", "/api/admin/app", { ofrecer: false }], ["PUT", "/api/admin/app/abierta", { si: true }], ["POST", "/api/admin/app/agregados", { ids: [7] }], ["DELETE", "/api/admin/app/probadores/7"]];
   probadores = [{ user_id: 7, correo: "ana@gmail.com", agregado_at: null }];
   for (const [metodo, ruta, cuerpo] of rutas) for (const cuenta of ["", "miembro", "otra", "por-aprobar"]) assert.equal((await pedir(ruta, cuenta, metodo, cuerpo)).status, 403, `${metodo} ${ruta} · ${cuenta || "sin cuenta"}`);
-  assert.deepEqual([probadores[0].agregado_at, estado?.content], [null, "prueba"], "no cambió nada");
+  assert.deepEqual([probadores[0].agregado_at, estado?.content, abierta?.content], [null, "prueba", "no"], "no cambió nada");
 
   assert.deepEqual(await (await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7, "7", 99, -1, "x"] })).json(), { ids: [7] }, "solo a quienes les faltaba");
   assert.deepEqual(await (await pedir("/api/admin/app/agregados", "admin", "POST", { ids: [7] })).json(), { ids: [] }, "dos toques no son dos avisos");

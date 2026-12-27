@@ -7,7 +7,7 @@
  * server/correos.ts, que arma y envía, y el panel, que muestra la vista previa con las mismas palabras.
  */
 import type { InicioAcademia } from "./academia-base";
-import { DIAS_QUE_PIDE_GOOGLE, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR, type EstadoApp, type PruebaDePersona } from "./app-movil";
+import { DIAS_QUE_PIDE_GOOGLE, PERSONAS_QUE_PIDE_GOOGLE, RUTA_APP, RUTA_DESCARGAR, RUTA_INSTALAR, type EstadoApp, type PruebaDePersona } from "./app-movil";
 
 /** Días sin estudiar para escribirle «Te extrañamos» (los mismos de la tabla de alumnos). */
 export const DIAS_PAUSA = 7;
@@ -103,7 +103,8 @@ export interface PersonaCorreo {
   /** Cuándo recibió cada correo, el más reciente de cada plantilla. */
   recibidos: Partial<Record<PlantillaId, string>>;
   /** La aplicación del teléfono: en qué va para todos, si esta persona la prueba y si ya la abrió. */
-  app: { estado: EstadoApp; prueba: PruebaDePersona; usa: boolean };
+  /** `abierta`: cuándo aprobó Google la prueba; null mientras la revisa. */
+  app: { estado: EstadoApp; abierta: string | null; prueba: PruebaDePersona; usa: boolean };
 }
 
 // ---------------------------------------------------------------- las plantillas
@@ -115,7 +116,7 @@ export type PlantillaId =
   | "propio";
 
 /** Adónde lleva el botón. `materia:<id>` es la página de una materia; «verificar» y «clave» llevan un código personal. */
-export type DestinoId = "siguiente" | "inscripcion" | "salon" | "materias" | "tutor" | "academia" | "inicio" | "perfil" | "app" | "descargar" | "ninguno" | "verificar" | "clave" | `materia:${string}`;
+export type DestinoId = "siguiente" | "inscripcion" | "salon" | "materias" | "tutor" | "academia" | "inicio" | "perfil" | "app" | "instalar" | "descargar" | "ninguno" | "verificar" | "clave" | `materia:${string}`;
 
 export interface Plantilla {
   id: PlantillaId;
@@ -353,14 +354,14 @@ export const PLANTILLAS_CORREO: readonly Plantilla[] = [
     id: "app-instalar",
     grupo: "app",
     nombre: "Ya puedes instalar la aplicación",
-    cuando: "Se anotó para probarla y ya la agregaste en Google Play.",
+    cuando: "Ya la agregaste en Google Play y Google aprobó la prueba.",
     asunto: "{nombre}, ya puedes instalar la aplicación",
     titulo: "Ya puedes instalarla, {nombre}",
     texto:
       "Gracias por anotarte. Abre este correo en tu teléfono Android y toca el botón: primero aceptas la invitación y después la instalas desde Google Play.\n\n" +
       `Te pedimos dos cosas: déjala instalada por lo menos ${DIAS_QUE_PIDE_GOOGLE} días y úsala cuando puedas. Si algo no funciona, escríbenos y lo arreglamos.`,
     boton: "Instalar la aplicación",
-    destino: "app",
+    destino: "instalar",
     recordatorio: false,
     imagen: PORTADA_APP,
   },
@@ -436,7 +437,7 @@ export function noLeSirve(id: PlantillaId, p: PersonaCorreo): string | null {
       return p.app.estado !== "prueba" ? "La aplicación no está en prueba." : p.app.prueba !== "no" ? "Ya se anotó para probarla." : null;
     case "app-instalar":
       if (p.app.estado !== "prueba") return "La aplicación no está en prueba.";
-      return p.app.prueba === "no" ? "No se ha anotado para probarla." : p.app.prueba === "anotada" ? "Falta agregar su correo en Google Play." : p.app.usa ? "Ya abrió la aplicación." : null;
+      return p.app.prueba === "no" ? "No se ha anotado para probarla." : p.app.prueba === "anotada" ? "Falta agregar su correo en Google Play." : !p.app.abierta ? "Google todavía está revisando la prueba." : p.app.usa ? "Ya abrió la aplicación." : null;
     case "app-descargar":
       return p.app.estado !== "publicada" ? "La aplicación todavía no está publicada." : p.app.usa ? "Ya tiene la aplicación." : null;
     default:
@@ -454,6 +455,8 @@ export function noSePuedeEscribir(id: PlantillaId, p: PersonaCorreo): string | n
 /** ¿Recibió este mismo correo hace menos de `dias` días? */
 export function yaLoRecibio(id: PlantillaId, p: PersonaCorreo, dias = DIAS_SIN_REPETIR, ahora = Date.now()): boolean {
   const cuando = p.recibidos[id];
+  // si «Ya puedes instalar» le llegó antes de que Google aprobara la prueba, no le sirvió: se le vuelve a escribir
+  if (cuando && id === "app-instalar" && p.app.abierta && Date.parse(cuando) < Date.parse(p.app.abierta)) return false;
   return !!cuando && ahora - Date.parse(cuando) < dias * DIA;
 }
 
@@ -594,6 +597,7 @@ export const DESTINOS: readonly { id: Exclude<DestinoId, "verificar" | "clave" |
   { id: "inicio", texto: "El inicio de la web" },
   { id: "perfil", texto: "Su perfil" },
   { id: "app", texto: "La página de la aplicación" },
+  { id: "instalar", texto: "Los pasos para instalar la aplicación" },
   { id: "descargar", texto: "Descargar la aplicación" },
   { id: "ninguno", texto: "Sin botón" },
 ];
@@ -618,6 +622,7 @@ export function rutaDe(destino: DestinoId, p: Pick<PersonaCorreo, "etapa" | "mat
     case "inicio": return "/";
     case "perfil": return "/perfil";
     case "app": return RUTA_APP;
+    case "instalar": return RUTA_INSTALAR;
     case "descargar": return RUTA_DESCARGAR;
     default: return destino.startsWith("materia:") ? `/academia/materia/${destino.slice(8)}` : null;
   }
@@ -625,11 +630,11 @@ export function rutaDe(destino: DestinoId, p: Pick<PersonaCorreo, "etapa" | "mat
 
 /**
  * El enlace completo. Lo que pide cuenta pasa por la entrada: con la sesión abierta sigue de una vez, y sin ella pide el
- * usuario y continúa donde iba (así nadie termina creando otra cuenta). La portada de la academia y la descarga de la
- * aplicación se abren sin cuenta.
+ * usuario y continúa donde iba (así nadie termina creando otra cuenta). La portada de la academia, la descarga de la
+ * aplicación y los pasos para instalarla se abren sin cuenta.
  */
 export function enlaceDe(ruta: string, base: string): string {
-  return ruta === "/academia" || ruta === RUTA_DESCARGAR ? `${base}${ruta}` : `${base}/login?redirect=${encodeURIComponent(ruta)}`;
+  return ruta === "/academia" || ruta === RUTA_DESCARGAR || ruta === RUTA_INSTALAR ? `${base}${ruta}` : `${base}/login?redirect=${encodeURIComponent(ruta)}`;
 }
 
 /** ¿Es un destino que se puede elegir? (`materias`: los ids de las materias que existen). */
@@ -763,7 +768,7 @@ export function botonDe(t: Plantilla, destino: DestinoId): string {
   const textos: Partial<Record<DestinoId, string>> = {
     inscripcion: "Inscribirme en la academia", siguiente: "Seguir estudiando", salon: "Ir a mi salón", materias: "Ver las materias",
     tutor: "Repasar con Bernabé", academia: "Conocer la academia", inicio: "Entrar a la web", perfil: "Ir a mi perfil",
-    app: "Ver la aplicación", descargar: "Descargar la aplicación",
+    app: "Ver la aplicación", instalar: "Instalar la aplicación", descargar: "Descargar la aplicación",
   };
   return textos[destino] ?? t.boton;
 }
