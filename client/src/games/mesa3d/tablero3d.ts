@@ -23,6 +23,10 @@ export abstract class MesaTablero {
   /** Los grados sobre la mesa con el teléfono parado y en pantalla ancha. */
   protected alturas = { parado: 61, ancho: 47 };
   protected dedoPx = 36;
+  /** Los grados de la vista plana (desde arriba; en las mesas paradas, de frente). */
+  protected plano = 89.5;
+  /** Hasta dónde se gira la vista con el dedo. */
+  protected topes: { alto: [number, number]; giro: number } = { alto: [24, 82], giro: 65 };
   alTocar: (id: number, arrastrada?: boolean) => void = () => {};
   /** ¿Se puede tocar ese sitio ahora? */
   sirve: (id: number) => boolean = () => false;
@@ -161,7 +165,8 @@ export abstract class MesaTablero {
   }
   encuadra(o: Orillas, ms = 0) {
     this.orillas = o;
-    this.e.encuadra(this.puntos(), { alto: this.cenital ? 89.5 : this.parado ? this.alturas.parado : this.alturas.ancho, giro: this.giro }, o, ms);
+    this.e.pide();
+    this.e.encuadra(this.puntos(), { alto: this.cenital ? this.plano : this.parado ? this.alturas.parado : this.alturas.ancho, giro: this.giro }, o, ms);
   }
 
   // ---------------------------------------------------------------- tocar y arrastrar
@@ -193,7 +198,7 @@ export abstract class MesaTablero {
         this.e.apura();
       }
     }
-    if (d.que === "gira" && !this.cenital) this.e.gira((d.px - ev.clientX) * 0.28, (ev.clientY - d.py) * 0.2, { alto: [24, 82], giro: [this.giro - 65, this.giro + 65] });
+    if (d.que === "gira" && !this.cenital) this.e.gira((d.px - ev.clientX) * 0.28, (ev.clientY - d.py) * 0.2, { alto: this.topes.alto, giro: [this.giro - this.topes.giro, this.giro + this.topes.giro] });
     if (d.que === "lleva" && d.obj) {
       const p = this.e.enMesa(ev.clientX, ev.clientY - 26, 0.3);
       d.obj.position.set(p.x, 0.5, p.z);

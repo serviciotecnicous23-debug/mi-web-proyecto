@@ -240,7 +240,7 @@ function Mesa({ id, vista, en, jugadas, silla, juegan, asientos, ultima, jugar, 
         <button type="button" onClick={salir} aria-label="Salir de la mesa"><ArrowLeft aria-hidden="true" /></button>
         <h1>{MESAS[id].nombre}</h1>
         {restante != null && <Cuenta ms={restante} en={en} />}
-        {["ajedrez", "damas", "domino", "ludo", "parchis", "cuatro-en-raya", "tres-en-raya"].includes(id) && <BotonSonido />}
+        {(id in DE_TURNOS || EN_3D.has(id)) && <BotonSonido />}
       </header>
       <div className="jm-tablero dark">
         <Suspense fallback={<p className="jm-espera"><Loader2 className="animate-spin" aria-hidden="true" /> Poniendo la mesa…</p>}>

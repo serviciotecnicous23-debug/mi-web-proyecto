@@ -13,11 +13,8 @@ import type { MesaPartidaVista, ResultadoVista } from "@shared/juegos-grupo";
 import { CiudadCtx } from "../CiudadUI";
 import { juegosRed, useJuegos } from "../juegos-red";
 import { fijarCaras } from "./vida";
-import { TresEnRayaPantalla } from "./TresEnRaya";
 import { portadaMesa } from "../../mesa/portadas";
-import { AjedrezMesa, DominoMesa, LudoMesa, ParchisMesa } from "../../mesa3d/entrada";
-import { DamasPantalla } from "./Damas";
-import { CuatroEnRayaPantalla } from "./CuatroEnRaya";
+import { AjedrezMesa, CuatroMesa, DamasMesa, DominoMesa, LudoMesa, ParchisMesa, TresMesa } from "../../mesa3d/entrada";
 import { PANTALLAS_TRADICIONALES } from "./Tradicionales";
 import { Ico } from "../iconos";
 import { Portadita } from "../ui";
@@ -36,9 +33,9 @@ export type PantallaMesaProps<V = unknown, J = unknown> = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const PANTALLAS_MESA: Record<string, ComponentType<PantallaMesaProps<any, any>>> = {
-  "tres-en-raya": TresEnRayaPantalla,
-  "cuatro-en-raya": CuatroEnRayaPantalla,
-  damas: DamasPantalla,
+  "tres-en-raya": TresMesa,
+  "cuatro-en-raya": CuatroMesa,
+  damas: DamasMesa,
   ajedrez: AjedrezMesa,
   domino: DominoMesa,
   ludo: LudoMesa,

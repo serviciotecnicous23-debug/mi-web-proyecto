@@ -14,6 +14,18 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-26-cuatro-mesas-3d",
+    fecha: "26 de diciembre de 2026",
+    titulo: "Damas, cuatro en raya, tres en raya y memoria, en 3D",
+    puntos: [
+      "⚪ Damas de piedra: casillas de travertino, marco de nogal y fichas torneadas. La que corona sube un piso y lleva su aro de oro.",
+      "🔴 Cuatro en raya de vidrio ahumado: la ficha cae de verdad, rebota y suena. Toca cualquier parte de la columna.",
+      "⭕ Tres en raya de travertino, con equis de bronce y aros negros.",
+      "🃏 La memoria bíblica estrena cartas de cuero verde con filo dorado, que se voltean en la mesa. Abajo ves en grande las dos abiertas, para leer el versículo.",
+      "📷 La portada de cada juego es ahora una foto de su propia mesa: por fuera se ve igual que por dentro.",
+    ],
+  },
+  {
     id: "2026-12-26-ludo-3d",
     fecha: "26 de diciembre de 2026",
     titulo: "El ludo y el parchís, en 3D",

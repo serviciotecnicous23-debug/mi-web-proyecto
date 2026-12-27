@@ -4,6 +4,7 @@ import { Hand, Layers } from "lucide-react";
 import type { Ficha, JugadaColocar, JugadaDomino, VistaDomino } from "@shared/mesa/domino";
 import type { PantallaMesaProps } from "../templo/mesa";
 import { Cara, Sello, sinRobot, useJugadaNueva, useMiTurno } from "../templo/mesa/vida";
+import { Nombre } from "./comun3d";
 import { mesaSonido } from "../templo/mesa/mesa-sonido";
 import { AIRES } from "./escena";
 import { Lienzo } from "./Lienzo";
@@ -96,7 +97,7 @@ export function Domino3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
             {enOrden.map((i) => (
               <div key={i} data-juega={juegan.includes(i) || undefined} data-testid={`mesa-domino-rival-${i}`}>
                 <Cara nombre={asientos[i]?.nombre ?? ""} n={i} tam={34} />
-                <span><b translate="no">{nombre(i)}</b><small>{vista.cuantas[i]} fichas</small></span>
+                <span><b><Nombre de={nombre(i)} /></b><small>{vista.cuantas[i]} fichas</small></span>
                 {dijo(i) && <i key={ultima?.n}>{dijo(i)}</i>}
               </div>
             ))}
@@ -112,7 +113,7 @@ export function Domino3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
             ) : validas.includes("pasar") ? (
               <button type="button" className="m3-boton claro" onClick={() => jugar("pasar")} data-testid="mesa-domino-pasar"><Hand aria-hidden="true" /> Pasar</button>
             ) : (
-              <span className="m3-turno" data-espera={!meToca || undefined} role="status">{fm ? "Fin de la mano" : meToca ? (vista.mesa.length ? "Te toca" : "Abre tú") : turnoDe !== null ? <>Juega <b translate="no">{nombre(turnoDe)}</b></> : "Un momento…"}</span>
+              <span className="m3-turno" data-espera={!meToca || undefined} role="status">{fm ? "Fin de la mano" : meToca ? (vista.mesa.length ? "Te toca" : "Abre tú") : turnoDe !== null ? <>Juega <b><Nombre de={nombre(turnoDe)} /></b></> : "Un momento…"}</span>
             )}
             <span className="m3-vista" role="group" aria-label="Cómo ver la mesa">
               <button type="button" aria-pressed={!cenital} onClick={() => setCenital(false)}>3D</button>
@@ -131,9 +132,9 @@ export function Domino3D({ vista, jugadas, jugar, ocupado, asientos, juegan, miA
       </div>
       {fm && (
         <div className="m3-mano" data-testid="mesa-domino-fin-mano">
-          <h3>{fm.como === "domino" ? <><b translate="no">{nombre(fm.ganador!)}</b> se quedó sin fichas</> : fm.como === "tranque" ? <><b translate="no">{nombre(fm.ganador!)}</b> gana el tranque, con menos puntos</> : "Tranque empatado"}</h3>
+          <h3>{fm.como === "domino" ? <><b><Nombre de={nombre(fm.ganador!)} /></b> se quedó sin fichas</> : fm.como === "tranque" ? <><b><Nombre de={nombre(fm.ganador!)} /></b> gana el tranque, con menos puntos</> : "Tranque empatado"}</h3>
           <ul>
-            {fm.manos.map((m, i) => <li key={i} data-gana={(fm.equipo !== null && equipo(i) === fm.equipo) || undefined}><b translate="no">{nombre(i)}</b><span>{m.reduce((s, f) => s + f[0] + f[1], 0)}</span></li>)}
+            {fm.manos.map((m, i) => <li key={i} data-gana={(fm.equipo !== null && equipo(i) === fm.equipo) || undefined}><b><Nombre de={nombre(i)} /></b><span>{m.reduce((s, f) => s + f[0] + f[1], 0)}</span></li>)}
           </ul>
           <p>{fm.puntos ? `Anotan ${fm.puntos} puntos` : "Esta mano nadie anota"}</p>
           {validas.includes("seguir") && <button type="button" className="m3-boton claro" onClick={() => jugar("seguir")} data-testid="mesa-domino-seguir">Siguiente mano</button>}
