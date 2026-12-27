@@ -29,7 +29,7 @@ export default function CertificadosPage() {
   });
 
   // Los documentos de la Academia Avivando el Fuego (si la persona puede verla; si no, no se muestran).
-  const { data: documentosAcademia = [] } = useQuery<any[]>({
+  const { data: documentosAcademia = [], isLoading: cargandoAcademia } = useQuery<any[]>({
     queryKey: ["academia", "certificados"],
     queryFn: async () => {
       const res = await fetch("/api/academia/certificados", { credentials: "include" });
@@ -131,11 +131,11 @@ export default function CertificadosPage() {
           </Card>
         )}
 
-        {/* Certificates Grid */}
-        {isLoading ? (
+        {/* Certificates Grid. (26-dic-2026) «Aún no tienes» solo si tampoco hay de la academia: antes lo decía y debajo los listaba. */}
+        {isLoading || cargandoAcademia ? (
           <div className="text-center py-10"><Clock className="h-8 w-8 animate-spin text-muted-foreground mx-auto" /></div>
         ) : certificates.length === 0 ? (
-          <Card>
+          documentosAcademia.length > 0 ? null : <Card>
             <CardContent className="text-center py-10">
               <Award className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground font-medium">Aún no tienes certificados.</p>

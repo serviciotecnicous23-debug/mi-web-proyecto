@@ -1,5 +1,5 @@
 // Amigos (26-dic-2026): su propia página, la que abre «Amigos» en el menú de Comunidad. Antes estaba dentro de una
-// pestaña del perfil (que sigue y muestra lo mismo). Pide entrar con la cuenta, como Mensajes.
+// pestaña del perfil; desde el 26-dic «Mi perfil» trae aquí (también /perfil?tab=amigos). Pide entrar con la cuenta, como Mensajes.
 import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Hourglass, MessageCircle, UserRoundPlus } from "lucide-react";

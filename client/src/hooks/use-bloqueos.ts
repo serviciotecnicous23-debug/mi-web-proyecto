@@ -13,6 +13,11 @@ export function useBloqueos(activo: boolean) {
   return data ?? [];
 }
 
+/** La misma lista, con si todavía carga o falló: para decir que no bloqueaste a nadie solo cuando es verdad. */
+export function useListaDeBloqueos(activo: boolean) {
+  return useQuery<Bloqueada[] | null>({ queryKey: CLAVE, enabled: activo });
+}
+
 async function pedir(url: string, init: RequestInit) {
   const res = await fetch(url, { credentials: "include", ...init });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || "Revisa tu conexión e inténtalo otra vez.");
@@ -28,7 +33,7 @@ export function useCambiarBloqueo() {
         ? pedir("/api/bloqueos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: persona.id }) })
         : pedir(`/api/bloqueos/${persona.id}`, { method: "DELETE" }),
     onSuccess: (_d, { persona, bloquear }) => {
-      if (bloquear) toast({ title: `Bloqueaste a ${persona.nombre}`, description: "Puedes quitar el bloqueo en tu perfil, en «Amigos»." });
+      if (bloquear) toast({ title: `Bloqueaste a ${persona.nombre}`, description: "Puedes quitar el bloqueo en tu perfil, en «Cuenta y seguridad»." });
       else toast({ title: `Ya no tienes bloqueada a ${persona.nombre}`, description: "Pueden volver a escribirse y a ver lo que publican." });
       void qc.invalidateQueries();
     },

@@ -63,7 +63,7 @@ export function usePushNotifications() {
 
       // Send subscription to server
       const subJson = subscription.toJSON();
-      await fetch("/api/push/subscribe", {
+      const res = await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -72,6 +72,13 @@ export function usePushNotifications() {
           keys: subJson.keys,
         }),
       });
+      // (26-dic-2026) si el servidor no la guardó, no llega ningún aviso: se quita también del navegador y no se marca
+      // «activado» (lo usan el perfil y Jerusalén en línea)
+      if (!res.ok) {
+        await subscription.unsubscribe().catch(() => false);
+        setIsSubscribed(false);
+        return false;
+      }
 
       setIsSubscribed(true);
       return true;

@@ -445,7 +445,7 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                       <Link href="/perfil" className="cursor-pointer">
                         <User className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Mi Perfil
+                        Mi perfil
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -457,7 +457,7 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                       <Link href="/mis-capacitaciones" className="cursor-pointer">
                         <GraduationCap className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Mis Capacitaciones
+                        Mis capacitaciones
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -508,7 +508,7 @@ export function Navbar() {
                       <DropdownMenuItem asChild>
                         <Link href="/maestro" className="cursor-pointer">
                           <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
-                          Panel Maestro
+                          Panel del maestro
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -517,7 +517,7 @@ export function Navbar() {
                         <DropdownMenuItem asChild>
                           <Link href="/admin" className="cursor-pointer">
                             <Shield className="mr-2 h-4 w-4" aria-hidden="true" />
-                            Panel Admin
+                            Panel de administración
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
@@ -541,7 +541,7 @@ export function Navbar() {
                       data-testid="button-logout"
                     >
                       <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Cerrar Sesión
+                      Cerrar sesión
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

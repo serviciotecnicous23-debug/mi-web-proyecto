@@ -3,15 +3,17 @@ import { Link, useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+// las piezas del sitio (ps-tarjeta, ps-suave): la tarjeta lleva su propia raíz .pa-sitio, también en /eliminar-cuenta
+import "@/components/admin/personas-piezas";
 
 /**
  * «Eliminar mi cuenta» (en el Perfil y en /eliminar-cuenta): lo exigen las tiendas de apps y es un derecho de cada persona.
  * Pide la contraseña y escribir ELIMINAR; el servidor borra lo personal y deja la cuenta
  * anónima (server/account-deletion.ts). La administración no se borra desde aquí.
+ * (26-dic-2026) Con el estilo del sitio: el botón con su ícono y su palabra, sin raya roja alrededor.
  */
 export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuPagina?: boolean }) {
   const esAdministracion = ["admin", "director", "staff_global"].includes(rol);
@@ -47,34 +49,37 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
   });
 
   return (
-    <Card className="border-destructive/30" data-testid="card-eliminar-cuenta">
-      <CardHeader>
-        <CardTitle className="text-lg">Eliminar mi cuenta</CardTitle>
-        <CardDescription>
+    <section className="pa pa-sitio" aria-labelledby="eliminar-cuenta-titulo" data-testid="card-eliminar-cuenta">
+      <div className={`ps-tarjeta grid gap-3 ${enSuPagina ? "p-6! md:p-8!" : ""}`}>
+        <div className="pa-titulo mb-0!">
+          <i aria-hidden="true"><Trash2 /></i>
+          <h2 id="eliminar-cuenta-titulo">Eliminar mi cuenta</h2>
+        </div>
+        <p className="text-[14px] leading-5 text-[var(--ac-texto-2)]">
           <span>Se borra lo tuyo, en la página y en la aplicación, y ya no podrás entrar.</span>
           {!enSuPagina && (
             <>
               {" "}
-              <Link href="/eliminar-cuenta" className="text-primary hover:underline">
+              <Link href="/eliminar-cuenta" className="font-semibold text-[var(--ac-pri-texto)] underline underline-offset-2">
                 Qué se borra y qué queda
               </Link>
             </>
           )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+        </p>
         {esAdministracion ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[14px] leading-5 text-[var(--ac-texto-2)]">
             Una cuenta de administración no se puede eliminar desde aquí: otro administrador debe quitarte el rol
             primero.
           </p>
         ) : (
-          <Button variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => setAbierto(true)} data-testid="button-eliminar-cuenta">
-            <Trash2 className="mr-2 h-4 w-4" />
-            Eliminar mi cuenta
-          </Button>
+          <div>
+            <button type="button" className="ps-suave h-11!" data-tono="mal" onClick={() => setAbierto(true)} data-testid="button-eliminar-cuenta">
+              <Trash2 aria-hidden="true" />
+              Eliminar mi cuenta
+            </button>
+          </div>
         )}
-      </CardContent>
+      </div>
 
       <Dialog
         open={abierto}
@@ -115,6 +120,6 @@ export function EliminarCuenta({ rol, enSuPagina = false }: { rol: string; enSuP
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </section>
   );
 }

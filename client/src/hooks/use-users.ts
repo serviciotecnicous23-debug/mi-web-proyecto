@@ -38,22 +38,44 @@ export function useUser(id: number) {
   });
 }
 
-export function useUpdateUser() {
+/** Lo que el servidor no dejó guardar: su mensaje, el campo al que se refiere y, si el usuario ya existe, uno libre. */
+export class ErrorDelPerfil extends Error {
+  readonly estado: number;
+  readonly campo?: string;
+  readonly sugerencia?: string;
+  constructor(message: string, estado: number, campo?: string, sugerencia?: string) {
+    super(message);
+    this.estado = estado;
+    this.campo = campo;
+    this.sugerencia = sugerencia;
+  }
+}
+
+/** `silencioso`: sin avisos flotantes, porque la ventana muestra el resultado (y el error, debajo de su campo). */
+export function useUpdateUser({ silencioso = false }: { silencioso?: boolean } = {}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
     mutationFn: async ({ id, updates }: { id: number; updates: UpdateUser }) => {
       const url = buildUrl(api.users.update.path, { id });
       const res = await authFetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updates) });
-      if (!res.ok) throw new Error("Error al actualizar perfil");
-      return res.json();
+      const datos = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new ErrorDelPerfil(
+          typeof datos?.message === "string" && datos.message ? datos.message : "Error al actualizar perfil",
+          res.status,
+          typeof datos?.campo === "string" ? datos.campo : undefined,
+          typeof datos?.sugerencia === "string" && datos.sugerencia ? datos.sugerencia : undefined,
+        );
+      }
+      return datos;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
+      if (data?.id) queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
       queryClient.invalidateQueries({ queryKey: [api.auth.me.path] });
-      toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
+      if (!silencioso) toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
     },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    onError: (error) => { if (!silencioso) toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
 }
 
