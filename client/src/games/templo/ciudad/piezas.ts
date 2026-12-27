@@ -32,13 +32,7 @@ export function poner(m: GeoBuilder, t: Tf | THREE.Matrix4, armar: (b: GeoBuilde
   const mat = t instanceof THREE.Matrix4 ? t : matrixOf(t);
   if (hecha.hojas) m.follaje.juntar(hecha.hojas, mat);
   if (!hecha.g) return;
-  const g = o.clave ? hecha.g.clone() : hecha.g;
-  g.applyMatrix4(mat);
-  if (o.tinte && o.tinte !== 1) {
-    const col = g.attributes.color as THREE.BufferAttribute;
-    for (let i = 0; i < col.array.length; i++) col.array[i] *= o.tinte;
-  }
-  m.raw(g);
+  m.raw(hecha.g, undefined, mat, o.tinte);
 }
 
 /** Un azar chico y propio, a partir de la suerte de la pieza. */
@@ -361,6 +355,14 @@ export function bloque(m: GeoBuilder, w: number, h: number, d: number, color: Co
   poner(m, t, (b) => void b.con(capa).box(w, h, d, color), { cantos: redondo });
 }
 
+/** Hacia dónde tira cada piedra de la cantera: la dorada, la rosada y la gris. */
+const VETAS = [new THREE.Color("#cda468"), new THREE.Color("#c99c80"), new THREE.Color("#aba290")];
+/** El color de una piedra entre sus vecinas: más clara o más oscura y tirando a su veta (`a` y `b`, dos números al azar de 0 a 1). */
+export function piedraSuelta(color: Color, a: number, b: number, cuanto = 1): THREE.Color {
+  const c = tono(color, 1 + (a - 0.5) * 0.24 * cuanto);
+  return c.lerp(VETAS[Math.floor(b * 2.999)], ((b * 7.31) % 1) * 0.3 * cuanto);
+}
+
 /**
  * El remate de un muro (la albardilla): lajas de largo distinto, una junto a otra, con los filos redondos. Va de (x0, z0) a
  * (x1, z1), derecho, a la altura `y`; `ancho` al través.
@@ -377,7 +379,7 @@ export function albardilla(
     const l = (p / suma) * L, k = (s + l / 2) / L;
     s += l;
     const sube = (az() - 0.5) * 0.016 * q, w = ancho * (1 + (az() - 0.5) * 0.06 * q);
-    bloque(m, l - 0.007, alto, w, tono(color, 0.94 + az() * 0.12), { x: x0 + (x1 - x0) * k, y: y + alto / 2 + sube, z: z0 + (z1 - z0) * k, ry }, o.redondo ?? Math.min(0.035, alto * 0.28), o.capa ?? "sillar");
+    bloque(m, l - 0.007, alto, w, piedraSuelta(color, az(), suerteDe(s, x0, z1)), { x: x0 + (x1 - x0) * k, y: y + alto / 2 + sube, z: z0 + (z1 - z0) * k, ry }, o.redondo ?? Math.min(0.035, alto * 0.28), o.capa ?? "sillar");
   }
 }
 
@@ -389,7 +391,7 @@ export function brocal(m: GeoBuilder, t: Tf, r: number, alto: number, n: number,
     for (let q = 0; q < hiladas; q++)
       for (let k = 0; k < n; k++) {
         const a = ((k + (q % 2) * 0.5) / n) * Math.PI * 2, s = (o.desparejo ?? 0) * (az() - 0.5);
-        b.con(o.capa ?? "sillar").box(largo * (1 + s * 0.3), (h - 0.006) * (1 + s), grueso * (1 + s * 0.6), tono(color, 0.86 + az() * 0.24), { x: Math.sin(a) * r, y: h * (q + 0.5), z: Math.cos(a) * r, ry: a, rz: s * 0.25 });
+        b.con(o.capa ?? "sillar").box(largo * (1 + s * 0.3), (h - 0.006) * (1 + s), grueso * (1 + s * 0.6), piedraSuelta(tono(color, 0.97), az(), suerteDe(k, q, 0.7)), { x: Math.sin(a) * r, y: h * (q + 0.5), z: Math.cos(a) * r, ry: a, rz: s * 0.25 });
       }
   }, { cantos: Math.min(0.035, (alto / hiladas) * 0.24), clave: `brocal:${r}:${alto}:${n}:${hiladas}:${nombre(color)}:${grueso}:${o.capa ?? ""}:${o.desparejo ?? 0}` });
 }

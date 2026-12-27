@@ -16,23 +16,37 @@ import { AREA_RECT, CALLES_DE_AREA, PARCELAS, SUELO, type Parcela } from "./plan
 
 const Y = SUELO;
 /** La piedra labrada de lo que es de todos (la fuente, el arco, los bancos) y la del campo. */
-const LABRADA = "#dccaa6", CAMPO = "#cbb78f", VIGA = "#8a6640";
+const LABRADA = "#ccb491", CAMPO = "#b9a180", VIGA = "#8a6640";
 const tono = (color: THREE.ColorRepresentation, k: number) => new THREE.Color(color).multiplyScalar(k);
 
 /** El suelo de las parcelas (de tierra pisada) y el de las calles del barrio (de losas grandes y gastadas). */
+const DORADA = new THREE.Color("#c4a882"), ROSADA = new THREE.Color("#bd9a80"), GRIS = new THREE.Color("#a49989"), TIERRA = new THREE.Color("#a3815c");
+/**
+ * El color de las losas de una calle o de la plaza en cada punto: manchas de piedra dorada, rosada y gris, y la tierra que se
+ * junta entre ellas. `corre` mueve las manchas (cada lugar con las suyas).
+ */
+export function losasDeLaCalle(corre = 0): (x: number, z: number) => THREE.Color {
+  const c = new THREE.Color();
+  return (x, z) => {
+    const a = ruido2(x * 0.42 + corre, z * 0.42 - corre), b = ruido2(x * 0.19 - corre, z * 0.23 + 31), polvo = ruido2(x * 0.9 + 17, z * 0.9 + corre);
+    c.copy(DORADA).lerp(ROSADA, suave(0.42, 0.8, a) * 0.7).lerp(GRIS, suave(0.45, 0.85, b) * 0.75);
+    return c.lerp(TIERRA, suave(0.62, 0.95, polvo) * 0.45).multiplyScalar(0.9 + a * 0.2);
+  };
+}
+
 export function suelosDeArea(m: GeoBuilder, area: number) {
   const [x0, z0, x1] = AREA_RECT[area - 1];
   for (const p of PARCELAS[area - 1]) {
     const [a, b, c, d] = p.rect;
     // más oscura en el fondo, donde casi no da el sol, y más clara hacia la calle
     const claro = (_x: number, z: number) => 0.86 + 0.16 * suave(0, d - b, p.dir === 1 ? z - b : d - z);
-    m.raw(pisoConTono(a + 0.05, b + 0.05, c - 0.05, d - 0.05, "#c7a878", Y + 0.015, 1.3, claro), "tierra");
+    m.raw(pisoConTono(a + 0.05, b + 0.05, c - 0.05, d - 0.05, "#c2a27c", Y + 0.015, 1.3, claro), "tierra");
   }
   for (const [a, b] of CALLES_DE_AREA) {
     const za = z0 + a + 0.12, zb = z0 + b - 0.12;
     // por el medio, más gastadas; a las orillas, con tierra
-    const gastadas = (x: number, z: number) => (0.88 + 0.13 * suave(0, 1.1, Math.min(z - za, zb - z))) * (0.95 + ruido2(x * 0.5 + area * 7, z * 0.5) * 0.1);
-    m.raw(pisoConTono(x0, za, x1, zb, "#d3bf9a", Y + 0.012, 0.92, gastadas), "losas");
+    const gastadas = (x: number, z: number) => 0.82 + 0.18 * suave(0, 1.1, Math.min(z - za, zb - z));
+    m.raw(pisoConTono(x0, za, x1, zb, losasDeLaCalle(area * 7), Y + 0.012, 0.72, gastadas), "losas");
   }
 }
 

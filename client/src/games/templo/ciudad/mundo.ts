@@ -53,7 +53,7 @@ import { Antorchas, lugaresAntorchas } from "./antorchas";
 import { Palomas } from "./palomas";
 import { PERSONAJES_CIUDAD, personajeCiudad, type PersonajeCiudad } from "@shared/personajes";
 import { fraseDeGente, type ContextoFrases, type GenteQueHabla } from "./frases";
-import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
+import { buildCiudad, construirAreaDetalle, construirAreaSilueta, construirEnramadas, construirMuroCaido, liberar, soltarCasas, verFrutos, type CasaDibujo, type CiudadVisual } from "./escenario";
 import type { MuroEstado } from "@shared/muro";
 import { EscenaHistoria, type EscenaDeHistoria } from "./capitulos3d";
 import { EscenaPascua } from "./pascua3d";
@@ -226,6 +226,8 @@ export class CiudadWorld {
   private zonas: Zona[] = [];
   private barrios = new Map<number, BarrioVisto>();
   private ventanas: THREE.Mesh[] = [];
+  /** Lo dibujado en cada área: su firma (si no cambia, no se vuelve a armar) y la luz de sus ventanas. */
+  private dibujado = new Map<number, { firma: string; ventanas: THREE.Mesh | null }>();
   private enramadasArea: THREE.Group | null = null;
   private pidiendo = new Set<number>();
   private letreros: { el: HTMLDivElement; p: THREE.Vector3; r: number }[] = [];
@@ -2147,23 +2149,8 @@ export class CiudadWorld {
   private dibujarAreas() {
     // las casas cambian: lo que estaba aclarado vuelve a su material antes de liberarlo
     this.reiniciarOclusion();
-    for (const m of this.ventanas) {
-      m.parent?.remove(m);
-      m.geometry.dispose();
-    }
-    this.ventanas = [];
-    if (this.enramadasArea) {
-      this.vis.enramadas.remove(this.enramadasArea);
-      liberar(this.enramadasArea);
-      this.enramadasArea = null;
-    }
     const casasRects: Rect[] = [];
     for (let area = 1; area <= P.AREA_RECT.length; area++) {
-      const g = this.vis.areas[area - 1];
-      for (const c of [...g.children]) {
-        g.remove(c);
-        liberar(c);
-      }
       const n = this.barrioDeArea(area);
       const b = this.barrios.get(n);
       const casas = b?.casas ?? [];
@@ -2174,24 +2161,47 @@ export class CiudadWorld {
         const fp = ocupadas.has(k) ? null : casaDelPueblo(n, k);
         if (fp) delPueblo.push({ parcela: k, nivel: fp.nivel });
       }
-      if (b?.detalle) {
-        const dib: CasaDibujo[] = [
-          ...casas.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: c.personajeId ?? c.parcela, adornos: c.adornos, letrero: !!c.letrero, obras: c.obras, ovejas: c.ovejas, huerto: c.huerto })),
-          ...delPueblo.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: 1_000_000 + n * 100 + c.parcela, pueblo: true })),
-        ];
-        const { grupo, ventanas } = construirAreaDetalle(area, dib, b.nivelBarrio ?? 0, b.obrasBarrio ?? []);
-        g.add(grupo);
-        if (ventanas) {
-          this.vis.ventanas.add(ventanas);
-          this.ventanas.push(ventanas);
-        }
-        if (n === this.estado.barrio.n) {
+      for (const c of [...casas, ...delPueblo]) casasRects.push(P.casaRect(P.PARCELAS[area - 1][c.parcela], c.nivel));
+      const dib: CasaDibujo[] | null = b?.detalle
+        ? [
+            ...casas.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: c.personajeId ?? c.parcela, adornos: c.adornos, letrero: !!c.letrero, obras: c.obras, ovejas: c.ovejas, huerto: c.huerto })),
+            ...delPueblo.map((c) => ({ parcela: c.parcela, nivel: c.nivel, personajeId: 1_000_000 + n * 100 + c.parcela, pueblo: true })),
+          ]
+        : null;
+      const mio = n === this.estado.barrio.n;
+      const firma = JSON.stringify([n, mio, dib ?? [...casas, ...delPueblo].map((c) => [c.parcela, c.nivel]), b?.nivelBarrio ?? 0, b?.obrasBarrio ?? []]);
+      const antes = this.dibujado.get(area);
+      if (antes?.firma === firma) continue;
+      if (antes?.ventanas) {
+        this.vis.ventanas.remove(antes.ventanas);
+        antes.ventanas.geometry.dispose();
+      }
+      const g = this.vis.areas[area - 1];
+      for (const c of [...g.children]) {
+        g.remove(c);
+        liberar(c);
+      }
+      let ventanas: THREE.Mesh | null = null;
+      if (dib) {
+        const hecha = construirAreaDetalle(area, dib, b?.nivelBarrio ?? 0, b?.obrasBarrio ?? []);
+        g.add(hecha.grupo);
+        ventanas = hecha.ventanas;
+        if (ventanas) this.vis.ventanas.add(ventanas);
+        if (mio) {
+          if (this.enramadasArea) {
+            this.vis.enramadas.remove(this.enramadasArea);
+            liberar(this.enramadasArea);
+          }
           this.enramadasArea = construirEnramadas(area, dib.filter((c) => !c.pueblo));
           this.vis.enramadas.add(this.enramadasArea);
         }
-      } else g.add(construirAreaSilueta(area, [...casas, ...delPueblo]));
-      for (const c of [...casas, ...delPueblo]) casasRects.push(P.casaRect(P.PARCELAS[area - 1][c.parcela], c.nivel));
+      } else {
+        soltarCasas(area);
+        g.add(construirAreaSilueta(area, [...casas, ...delPueblo]));
+      }
+      this.dibujado.set(area, { firma, ventanas });
     }
+    this.ventanas = [...this.dibujado.values()].flatMap((d) => d.ventanas ?? []);
     this.rects = [...this.fijos.rects, ...this.relleno, ...casasRects];
     this.circles = this.fijos.circles;
     this.nav = new NavGrid(this.rects, this.circles, 0.3, { ...P.LIMITES, cell: 1, walkable: P.caminable });
@@ -3192,6 +3202,7 @@ export class CiudadWorld {
     this.sueloVivo?.dispose();
     this.campos?.dispose();
     this.lamparas.dispose();
+    soltarCasas();
     liberar(this.vis.root);
     this.overlay.dispose();
     gameStore.setCiudad(null);

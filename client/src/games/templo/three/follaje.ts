@@ -34,6 +34,7 @@ function azarDe(x: number, y: number, z: number) {
   };
 }
 
+const ESQUINAS: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
 /** El color de siempre de cada racimo (con ese color sale tal como en su pintura) y el de adentro de la copa. */
 const SIEMPRE: Record<Racimo, [string, string]> = {
   olivo: ["#7b8a5c", "#3a4327"], higuera: ["#5f7f3a", "#2b3d1b"], parra: ["#5f7f3a", "#2f401c"], palma: ["#4f7a37", "#3b4a22"],
@@ -55,6 +56,8 @@ export class Follaje {
   private nor: number[] = [];
   private uv: number[] = [];
   private col: number[] = [];
+  /** De qué puntos sale cada triángulo (una tarjeta son cuatro puntos y dos triángulos). */
+  private idx: number[] = [];
 
   get vacio() {
     return this.pos.length === 0;
@@ -69,11 +72,17 @@ export class Follaje {
     this.col.push(c.r * k, c.g * k, c.b * k);
   }
 
+  /** Los dos triángulos de los cuatro puntos que vienen (0 abajo a la izquierda, y en ronda). */
+  private cuadro() {
+    const a = this.pos.length / 3;
+    this.idx.push(a, a + 1, a + 2, a, a + 2, a + 3);
+  }
+
   /** Una tarjeta de `ancho` × `alto` con su centro en `c`, girada con `q`. `centro` es el medio de la copa (para la luz). */
   tarjeta(racimo: Racimo, c: V3, ancho: number, alto: number, q: THREE.Quaternion, centro: V3, tinte: THREE.Color, k = 1) {
     const celda = RACIMOS.indexOf(racimo);
-    const esq: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
-    for (const [u, v] of esq) {
+    this.cuadro();
+    for (const [u, v] of ESQUINAS) {
       vA.set((u - 0.5) * ancho, (v - 0.5) * alto, 0).applyQuaternion(q);
       vA.x += c[0];
       vA.y += c[1];
@@ -189,15 +198,16 @@ export class Follaje {
           this.punto(vA, vN, celda, t, v, tinte, k * (0.8 + 0.25 * t));
         };
         const u0 = s / tramos, u1 = (s + 1) / tramos;
-        e(u0, p0, 0); e(u1, p1, 0); e(u1, p1, 1);
-        e(u0, p0, 0); e(u1, p1, 1); e(u0, p0, 1);
+        this.cuadro();
+        e(u0, p0, 0); e(u1, p1, 0); e(u1, p1, 1); e(u0, p0, 1);
       }
     }
   }
 
   /** Suma las hojas de otra parte (una casa armada en sus medidas), llevadas con `mat` a su lugar. */
   juntar(otra: Follaje, mat?: THREE.Matrix4) {
-    const giro = mat ? new THREE.Matrix3().setFromMatrix4(mat) : null;
+    const giro = mat ? new THREE.Matrix3().setFromMatrix4(mat) : null, base = this.pos.length / 3;
+    for (const q of otra.idx) this.idx.push(q + base);
     for (let i = 0; i < otra.pos.length; i += 3) {
       vA.fromArray(otra.pos, i);
       vN.fromArray(otra.nor, i);
@@ -212,17 +222,39 @@ export class Follaje {
     for (const q of otra.uv) this.uv.push(q);
   }
 
+  /** Lleva cada tarjeta a las hojas de su zona (GeoBuilder.zonas). Estas quedan vacías. */
+  repartir(en: (x: number, z: number) => Follaje) {
+    const { pos, nor, col, uv } = this;
+    for (let a = 0, q = 0; a < pos.length; a += 12, q += 8) {
+      const f = en((pos[a] + pos[a + 3] + pos[a + 6] + pos[a + 9]) / 4, (pos[a + 2] + pos[a + 5] + pos[a + 8] + pos[a + 11]) / 4);
+      f.cuadro();
+      for (let k = a; k < a + 12; k++) {
+        f.pos.push(pos[k]);
+        f.nor.push(nor[k]);
+        f.col.push(col[k]);
+      }
+      for (let k = q; k < q + 8; k++) f.uv.push(uv[k]);
+    }
+    this.vaciar();
+  }
+
+  private vaciar() {
+    this.idx = [];
+    this.pos = [];
+    this.nor = [];
+    this.uv = [];
+    this.col = [];
+  }
+
   geometria(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
+    g.setIndex(this.idx);
     g.computeBoundingSphere();
-    this.pos = [];
-    this.nor = [];
-    this.uv = [];
-    this.col = [];
+    this.vaciar();
     return g;
   }
 

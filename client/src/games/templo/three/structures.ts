@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { C, GeoBuilder, conOndas, matteMat, shinyMat } from "./builder";
 import { Telas } from "./telas";
 import { Follaje } from "./follaje";
-import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe } from "./pinturas";
+import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
 
@@ -89,7 +89,7 @@ function wedge(w: number, h: number, d: number): THREE.BufferGeometry {
  */
 export function tiles(
   minX: number, minZ: number, maxX: number, maxZ: number, size: number, palette: string[], y: number, gap: number, jitter: number,
-  tono?: (x: number, z: number) => number,
+  tono?: (x: number, z: number) => number, capa?: Capa,
 ) {
   // el azar compartido avanza como antes, así lo que se arma después queda igual; las losas tienen su propio azar
   const nx = Math.max(1, Math.round((maxX - minX) / size));
@@ -101,7 +101,7 @@ export function tiles(
   const pos: number[] = [], nor: number[] = [], col: number[] = [], mat: number[] = [];
   const c = new THREE.Color();
   // la pintura de cada losa: otro pedazo de la misma piedra, a lo largo o a lo ancho (depende solo de su lugar)
-  const materiales = palette.map((q) => capaDeColor(q));
+  const materiales = palette.map((q) => capa ?? capaDeColor(q));
   let pinta = { num: 0, mu: 1, mv: 1, du: 0, dv: 0, girada: false };
   const alto = y + 0.01, bajo = y - 0.016;
   const bisel = Math.min(0.055, size * 0.05);
@@ -130,8 +130,8 @@ export function tiles(
     if (xb - xa < bisel * 2.5 || zb - za < bisel * 2.5) return;
     const cual = Math.floor(az() * palette.length), suerte = suerteDe(xa, y, za);
     c.set(palette[cual]);
-    const capa = materiales[cual], m = MATERIALES[capa];
-    pinta = { num: numeroDeCapa(capa), mu: m.m[0], mv: m.m[1], du: suerte * 7.13, dv: suerte * 3.77, girada: "veta" in m ? !porX : suerte > 0.5 };
+    const suya = materiales[cual], m = MATERIALES[suya];
+    pinta = { num: numeroDeCapa(suya), mu: m.m[0], mv: m.m[1], du: suerte * 7.13, dv: suerte * 3.77, girada: "veta" in m ? !porX : suerte > 0.5 };
     const r = az();
     // algunas losas más gastadas y otras repuestas (más claras)
     const f = (1 + (az() - 0.5) * jitter * 1.8) * (r < 0.08 ? 0.88 : r > 0.95 ? 1.06 : 1);

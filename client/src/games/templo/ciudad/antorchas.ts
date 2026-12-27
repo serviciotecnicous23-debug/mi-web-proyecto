@@ -42,8 +42,9 @@ export function lugaresAntorchas(): THREE.Vector3[] {
   for (const [x0, z0] of AREA_RECT)
     for (const [a, b] of CALLES_DE_AREA)
       for (let k = 0; k <= 10; k += 2) {
-        pon(x0 + k * 3.6 + 0.4, z0 + a + 0.45);
-        pon(x0 + k * 3.6 + 3.6, z0 + b - 0.45);
+        // en la raya entre dos parcelas: el huertito y las ovejas de cada casa quedan a los lados (casas3d.ts)
+        pon(x0 + k * 3.6 - 0.14, z0 + a + 0.3);
+        pon(x0 + k * 3.6 + 3.74, z0 + b - 0.3);
       }
   // la calle de los siervos de Dios: a los dos lados, en zigzag
   for (let x = CALLE_SIERVOS.x0 + 1.5; x <= CALLE_SIERVOS.x1 - 1; x += 6) {
@@ -147,15 +148,16 @@ export class Antorchas {
     const m = new GeoBuilder();
     for (const p of lugares)
       poner(m, { x: p.x, y: p.y, z: p.z }, (b) => {
-        b.con("sillar").lathe([[0.21, 0], [0.21, 0.09], [0.15, 0.13], [0.15, 0.2], [0.05, 0.22]], "#d2bf99", {}, 8);
+        b.con("sillar").lathe([[0.21, 0], [0.2, 0.1], [0.15, 0.2], [0.04, 0.22]], "#cdb992", {}, 7);
         b.con("viga").cyl(0.042, 0.056, ALTO - 0.16, "#8a6640", { y: (ALTO - 0.16) / 2 + 0.16 }, 6, true);
-        b.con("metal").cyl(0.062, 0.05, 0.08, "#7d5530", { y: ALTO - 0.05 }, 7, true);
-        b.lathe([[0.045, 0], [0.16, 0.06], [0.205, 0.17], [0.175, 0.18], [0.05, 0.13]], "#a8743f", { y: ALTO - 0.02 }, 10);
-        b.con("liso").add(new THREE.CircleGeometry(0.165, 8), "#2a1a10", { y: ALTO + 0.145, rx: -Math.PI / 2 });
+        b.con("metal").lathe([[0.062, -0.07], [0.05, 0.01], [0.15, 0.07], [0.2, 0.18], [0.17, 0.185], [0.15, 0.13]], "#a8743f", { y: ALTO - 0.02 }, 9);
+        b.con("liso").add(new THREE.CircleGeometry(0.16, 7), "#2a1a10", { y: ALTO + 0.12, rx: -Math.PI / 2 });
       }, { cantos: 0, clave: "antorcha" });
-    const postes = meshPair(m, undefined, false);
-    this.group.add(postes);
-    postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
+    for (const q of m.zonas(36)) {
+      const postes = meshPair(q, undefined, false);
+      this.group.add(postes);
+      postes.traverse((o) => this.recursos.push((o as THREE.Mesh).geometry ?? { dispose: () => undefined }));
+    }
 
     // las llamas y su resplandor: puntos con su propia forma
     const pos = new Float32Array(lugares.length * 3);
@@ -179,13 +181,17 @@ export class Antorchas {
     this.recursos.push(geo, matLlama, matBrillo);
 
     // el círculo de luz en el piso de cada antorcha (una sola malla)
-    const pb = new GeoBuilder();
-    for (const p of lugares) pb.add(new THREE.PlaneGeometry(5.2, 5.2), "#ffffff", { x: p.x, y: p.y + 0.03, z: p.z, rx: -Math.PI / 2 });
-    const pisoGeo = pb.build();
-    // GeoBuilder no guarda las coordenadas de textura: se ponen de nuevo, cuadro por cuadro
-    const uv = new Float32Array((pisoGeo.attributes.position.count / 6) * 12);
-    for (let q = 0; q < pisoGeo.attributes.position.count / 6; q++) uv.set([0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1], q * 12);
-    pisoGeo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    const pisoGeo = new THREE.BufferGeometry(), pp: number[] = [], pu: number[] = [], pi: number[] = [];
+    lugares.forEach((p, i) => {
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        pp.push(p.x + (u - 0.5) * 5.2, p.y + 0.03, p.z - (v - 0.5) * 5.2);
+        pu.push(u, v);
+      }
+      pi.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    pisoGeo.setAttribute("position", new THREE.Float32BufferAttribute(pp, 3));
+    pisoGeo.setAttribute("uv", new THREE.Float32BufferAttribute(pu, 2));
+    pisoGeo.setIndex(pi);
     const tex = texturaPiso();
     this.pisoMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     this.piso = new THREE.Mesh(pisoGeo, this.pisoMat);

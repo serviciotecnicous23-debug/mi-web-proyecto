@@ -34,13 +34,13 @@ type Material = {
 /** Las capas, en el orden de la textura. La 0 es lisa. */
 export const MATERIALES = {
   liso: { m: [1, 1], relieve: 0 },
-  sillar: { m: [1.1, 1.1], relieve: 0.014, fuerza: 0.6, brillo: 0.03, cerrado: 12 },
+  sillar: { m: [0.9, 0.9], relieve: 0.018, fuerza: 0.85, brillo: 0.03, cerrado: 12 },
   campo: { m: [1.7, 1.7], relieve: 0.05, fuerza: 0.6, brillo: 0.03, cerrado: 12 },
   revoque: { m: [2.4, 2.4], relieve: 0.014, fuerza: 0.55 },
   terrado: { m: [2.1, 2.1], relieve: 0.012, fuerza: 0.5 },
   tierra: { m: [2.3, 2.3], relieve: 0.02, fuerza: 0.5 },
   losas: { m: [2.9, 2.9], relieve: 0.032, fuerza: 0.75, brillo: 0.07, cerrado: 22 },
-  surco: { m: [1.2, 1.2], relieve: 0.03, fuerza: 0.7 },
+  surco: { m: [1.2, 1.2], relieve: 0.03, fuerza: 0.42 },
   pasto: { m: [2.6, 2.6], relieve: 0.03, fuerza: 0.7 },
   cedro: { m: [0.95, 0.62], relieve: 0.007, fuerza: 0.55, brillo: 0.1, cerrado: 18, veta: true },
   viga: { m: [0.9, 0.5], relieve: 0.012, fuerza: 0.6, brillo: 0.04, cerrado: 12, veta: true },
@@ -49,16 +49,16 @@ export const MATERIALES = {
   lana: { m: [0.36, 0.36], relieve: 0.006, fuerza: 0.7 },
   paja: { m: [0.5, 0.5], relieve: 0.008, fuerza: 0.8, brillo: 0.05, cerrado: 14 },
   cesta: { m: [0.32, 0.26], relieve: 0.012, fuerza: 0.9, brillo: 0.05, cerrado: 14 },
-  metal: { m: [0.42, 0.42], relieve: 0.006, fuerza: 0.6, brillo: 0.3, cerrado: 30 },
+  metal: { m: [0.24, 0.24], relieve: 0.0016, fuerza: 0.26, brillo: 0.42, cerrado: 26 },
   cabra: { m: [0.6, 0.6], relieve: 0.008, fuerza: 0.8 },
-  vellon: { m: [0.4, 0.4], relieve: 0.03, fuerza: 0.8 },
+  vellon: { m: [0.24, 0.24], relieve: 0.012, fuerza: 0.6 },
   alfombraA: { m: [1, 1], relieve: 0.005, entera: true },
   alfombraB: { m: [1, 1], relieve: 0.005, entera: true },
   cobertor: { m: [1, 1], relieve: 0.006, entera: true },
   tapiz: { m: [1, 1], relieve: 0.005, entera: true },
   cojin: { m: [1, 1], relieve: 0.006, entera: true },
   // un muro entero de piedras a mano (el de las casas) y la franja labrada de palmeras y flores (1 Reyes 6:29)
-  muro: { m: [2.3, 2.3], relieve: 0.028, fuerza: 0.8, brillo: 0.03, cerrado: 12 },
+  muro: { m: [1.9, 1.9], relieve: 0.028, fuerza: 0.8, brillo: 0.03, cerrado: 12 },
   friso: { m: [1.7, 0.8], relieve: 0.03, fuerza: 0.9, brillo: 0.04, cerrado: 14 },
 } as const satisfies Record<string, Material>;
 export type Capa = keyof typeof MATERIALES;
@@ -188,11 +188,12 @@ export function suerteDe(x: number, y: number, z: number): number {
 type Medidas = { width?: number; height?: number; depth?: number; radius?: number; radiusTop?: number; radiusBottom?: number; tube?: number; points?: THREE.Vector2[]; segments?: number };
 
 /**
- * Las coordenadas de la pintura de una pieza (u, v, capa) por punto, sin índice. `forma` es la figura de three antes de girarla
- * y moverla; `esc`, su escala. Lo torneado (cilindros, cántaros, aros) se envuelve dando la vuelta; lo demás, cara por cara.
+ * Las coordenadas de la pintura de una pieza (u, v, capa) en cada una de las `n` esquinas de sus triángulos; `de` dice de qué
+ * punto de la figura es cada esquina. `forma` es la figura de three antes de girarla y moverla; `esc`, su escala. Lo torneado
+ * (cilindros, cántaros, aros) se envuelve dando la vuelta; lo demás, cara por cara.
  */
-export function envolver(g: THREE.BufferGeometry, forma: THREE.BufferGeometry, esc: [number, number, number], capa: Capa, suerte: number): Float32Array {
-  const pos = g.attributes.position, uv = g.attributes.uv, n = pos.count;
+export function envolver(forma: THREE.BufferGeometry, n: number, de: (i: number) => number, esc: [number, number, number], capa: Capa, suerte: number): Float32Array {
+  const pos = forma.attributes.position, uv = forma.attributes.uv;
   const out = new Float32Array(n * 3);
   const mat = material(capa), num = NUMERO[capa];
   const [mu, mv] = mat.m;
@@ -207,7 +208,7 @@ export function envolver(g: THREE.BufferGeometry, forma: THREE.BufferGeometry, e
   const sxz = (esc[0] + esc[2]) / 2;
   // la pintura entera de un tapete: solo en su cara grande; el canto toma el borde
   if (mat.entera && uv) {
-    for (let i = 0; i < n; i++) poner(i, uv.getX(i), uv.getY(i));
+    for (let i = 0; i < n; i++) poner(i, uv.getX(de(i)), uv.getY(de(i)));
     return out;
   }
   if (uv && (tipo === "CylinderGeometry" || tipo === "ConeGeometry" || tipo === "LatheGeometry" || tipo === "TorusGeometry" || tipo === "SphereGeometry" || tipo === "CapsuleGeometry")) {
@@ -237,14 +238,14 @@ export function envolver(g: THREE.BufferGeometry, forma: THREE.BufferGeometry, e
     const veces = Math.max(1, Math.round(vuelta / (mat.veta ? mv : mu)));
     for (let t = 0; t < n; t += 3) {
       // las tapas (y lo de arriba de una esfera), de plano
-      const tapa = caraAcostada(pos, t, tipo);
+      const tapa = caraAcostada(pos, de(t), de(t + 1), de(t + 2), tipo);
       for (let i = t; i < t + 3; i++) {
         if (tapa) {
-          poner(i, (pos.getX(i) * esc[0]) / mu + du, (pos.getZ(i) * esc[2]) / mv + dv);
+          poner(i, (pos.getX(de(i)) * esc[0]) / mu + du, (pos.getZ(de(i)) * esc[2]) / mv + dv);
           continue;
         }
-        const a = uv.getX(i) * veces + du;
-        const y = uv.getY(i);
+        const a = uv.getX(de(i)) * veces + du;
+        const y = uv.getY(de(i));
         const h = largo ? interpolar(largo, y) : y * alto;
         if (mat.veta) poner(i, h / mu + du, a);
         else poner(i, a, h / mv + dv);
@@ -255,16 +256,16 @@ export function envolver(g: THREE.BufferGeometry, forma: THREE.BufferGeometry, e
   // cara por cara: se mira hacia dónde da cada triángulo y se usan las otras dos medidas
   const caja: [number, number, number] | null = tipo === "BoxGeometry" ? [(p.width ?? 1) * esc[0], (p.height ?? 1) * esc[1], (p.depth ?? 1) * esc[2]] : null;
   if (mat.entera && caja) {
-    porCaras(pos, esc, (t, eje) => {
+    porCaras(pos, n, de, esc, (t, eje) => {
       const a = eje === 0 ? 2 : 0, b = eje === 1 ? 2 : 1;
-      for (let i = t; i < t + 3; i++) poner(i, (pos.getComponent(i, a) * esc[a]) / caja[a] + 0.5, ((eje === 1 ? -1 : 1) * pos.getComponent(i, b) * esc[b]) / caja[b] + 0.5);
+      for (let i = t; i < t + 3; i++) poner(i, (pos.getComponent(de(i), a) * esc[a]) / caja[a] + 0.5, ((eje === 1 ? -1 : 1) * pos.getComponent(de(i), b) * esc[b]) / caja[b] + 0.5);
     });
     return out;
   }
-  porCaras(pos, esc, (t, eje) => {
+  porCaras(pos, n, de, esc, (t, eje) => {
     let a: 0 | 1 | 2 = eje === 0 ? 2 : 0, b: 0 | 1 | 2 = eje === 1 ? 2 : 1;
     if (mat.veta && caja && caja[b] > caja[a]) [a, b] = [b, a];
-    for (let i = t; i < t + 3; i++) poner(i, (pos.getComponent(i, a) * esc[a]) / mu + du + eje * 0.37, (pos.getComponent(i, b) * esc[b]) / mv + dv + eje * 0.19);
+    for (let i = t; i < t + 3; i++) poner(i, (pos.getComponent(de(i), a) * esc[a]) / mu + du + eje * 0.37, (pos.getComponent(de(i), b) * esc[b]) / mv + dv + eje * 0.19);
   });
   return out;
 }
@@ -276,19 +277,20 @@ function interpolar(largo: number[], y: number) {
 }
 
 type Puntos = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
-function caraAcostada(pos: Puntos, t: number, tipo: string) {
+function caraAcostada(pos: Puntos, p: number, q: number, r: number, tipo: string) {
   if (tipo === "TorusGeometry" || tipo === "LatheGeometry") return false;
-  const e1x = pos.getX(t + 1) - pos.getX(t), e1y = pos.getY(t + 1) - pos.getY(t), e1z = pos.getZ(t + 1) - pos.getZ(t);
-  const e2x = pos.getX(t + 2) - pos.getX(t), e2y = pos.getY(t + 2) - pos.getY(t), e2z = pos.getZ(t + 2) - pos.getZ(t);
+  const e1x = pos.getX(q) - pos.getX(p), e1y = pos.getY(q) - pos.getY(p), e1z = pos.getZ(q) - pos.getZ(p);
+  const e2x = pos.getX(r) - pos.getX(p), e2y = pos.getY(r) - pos.getY(p), e2z = pos.getZ(r) - pos.getZ(p);
   const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
   return Math.abs(ny) > (tipo === "SphereGeometry" ? 0.86 : 0.98) * Math.hypot(nx, ny, nz);
 }
 
-/** Recorre los triángulos y dice el eje (0 x, 1 y, 2 z) hacia donde da cada uno. */
-function porCaras(pos: Puntos, esc: [number, number, number], ver: (t: number, eje: 0 | 1 | 2) => void) {
-  for (let t = 0; t < pos.count; t += 3) {
-    const e1x = (pos.getX(t + 1) - pos.getX(t)) * esc[0], e1y = (pos.getY(t + 1) - pos.getY(t)) * esc[1], e1z = (pos.getZ(t + 1) - pos.getZ(t)) * esc[2];
-    const e2x = (pos.getX(t + 2) - pos.getX(t)) * esc[0], e2y = (pos.getY(t + 2) - pos.getY(t)) * esc[1], e2z = (pos.getZ(t + 2) - pos.getZ(t)) * esc[2];
+/** Recorre los triángulos (`n` esquinas; `de` dice qué punto es cada una) y dice el eje (0 x, 1 y, 2 z) hacia donde da cada uno. */
+function porCaras(pos: Puntos, n: number, de: (i: number) => number, esc: [number, number, number], ver: (t: number, eje: 0 | 1 | 2) => void) {
+  for (let t = 0; t < n; t += 3) {
+    const p = de(t), q = de(t + 1), r = de(t + 2);
+    const e1x = (pos.getX(q) - pos.getX(p)) * esc[0], e1y = (pos.getY(q) - pos.getY(p)) * esc[1], e1z = (pos.getZ(q) - pos.getZ(p)) * esc[2];
+    const e2x = (pos.getX(r) - pos.getX(p)) * esc[0], e2y = (pos.getY(r) - pos.getY(p)) * esc[1], e2z = (pos.getZ(r) - pos.getZ(p)) * esc[2];
     const nx = Math.abs(e1y * e2z - e1z * e2y), ny = Math.abs(e1z * e2x - e1x * e2z), nz = Math.abs(e1x * e2y - e1y * e2x);
     ver(t, ny >= nx * 0.98 && ny >= nz * 0.98 ? 1 : nx > nz ? 0 : 2);
   }
@@ -302,7 +304,7 @@ export function envolverSuperficie(g: THREE.BufferGeometry, capa?: Capa): Float3
   const pos = g.attributes.position, col = g.attributes.color, n = pos.count;
   const out = new Float32Array(n * 3);
   let cr = -1, cg = -1, cb = -1, deColor: Capa = "liso";
-  porCaras(pos, [1, 1, 1], (t, eje) => {
+  porCaras(pos, n, (i) => i, [1, 1, 1], (t, eje) => {
     let q = capa;
     if (!q && col) {
       const r = col.getX(t), gg = col.getY(t), b = col.getZ(t);

@@ -8,17 +8,17 @@ import { C, GeoBuilder, matteMat } from "../three/builder";
 import { sombraDeContacto } from "../three/luces";
 import { oliveTree, palmTree, pisoConTono, tiles } from "../three/structures";
 import { Telas } from "../three/telas";
-import { pozoDePiedra, tornoDePozo } from "./barrio3d";
+import { losasDeLaCalle, pozoDePiedra, tornoDePozo } from "./barrio3d";
 import { dadoDe } from "./casas3d";
 import { ruido2, suave } from "./muros-casa";
 import { albardilla, almohadon, bloque, brocal, candil, cesta, maceta, poner, saco, tapeteColgado, vasija } from "./piezas";
 import { ARBOLES, PLAZA, POZO, PUESTOS, PULPITO, SUELO } from "./plano";
 
-const Y = SUELO, LABRADA = "#dccaa6", CAMPO = "#cbb78f", VIGA = "#8a6640", CEDRO = "#a06d42";
+const Y = SUELO, LABRADA = "#ccb491", CAMPO = "#b9a180", VIGA = "#8a6640", CEDRO = "#a06d42";
 /** Las telas de los puestos: granza, índigo, ocre y oliva sobre lino crudo. */
-const CRUDO = "#eee0c2";
-const TOLDOS: string[][] = [["#b0533f", CRUDO], ["#54698f", CRUDO], ["#d0a24f", "#b0533f", CRUDO, "#54698f"], ["#7f8a55", CRUDO]];
-const PANOS = ["#a34a39", "#4d6187", "#c9974a", "#758049"];
+const CRUDO = "#dccdae";
+const TOLDOS: string[][] = [["#a8705c", CRUDO], ["#74849c", CRUDO], ["#bf9c62", CRUDO, "#a8705c", CRUDO], ["#8c9270", CRUDO]];
+const PANOS = ["#9c5a49", "#5e7090", "#b48a52", "#767d58"];
 const tono = (color: THREE.ColorRepresentation, k: number) => new THREE.Color(color).multiplyScalar(k);
 
 export function buildPlaza(root: THREE.Group, fuegos: THREE.Vector3[]) {
@@ -66,16 +66,16 @@ export function buildPlaza(root: THREE.Group, fuegos: THREE.Vector3[]) {
   // los árboles de las calles y de la plaza, con su alcorque de piedra y flores al pie
   const t = new GeoBuilder();
   ARBOLES.forEach(([x, z], i) => {
-    brocal(m, { x, y: Y, z }, 0.52, 0.3, 10, 1, CAMPO, { grueso: 0.2, capa: "campo", desparejo: 0.3 });
-    m.con("surco").add(new THREE.CircleGeometry(0.46, 12), "#6a4c30", { x, y: Y + 0.24, z, rx: -Math.PI / 2 }).con(null);
+    brocal(t, { x, y: Y, z }, 0.52, 0.3, 10, 1, CAMPO, { grueso: 0.2, capa: "campo", desparejo: 0.3 });
+    t.con("surco").add(new THREE.CircleGeometry(0.46, 12), "#6a4c30", { x, y: Y + 0.24, z, rx: -Math.PI / 2 }).con(null);
     for (let k = 0; k < 5; k++) {
       const a = k * 1.26 + i;
-      m.follaje.mata(k % 2 ? "hierbas" : "flores", [x + Math.cos(a) * 0.33, Y + 0.22, z + Math.sin(a) * 0.33], 0.34, 0.3, { n: 2 });
+      t.follaje.mata(k % 2 ? "hierbas" : "flores", [x + Math.cos(a) * 0.33, Y + 0.22, z + Math.sin(a) * 0.33], 0.34, 0.3, { n: 2 });
     }
     if (i % 2) palmTree(t, x, Y + 0.2, z, 0.95);
     else oliveTree(t, x, Y + 0.2, z, 1.2);
   });
-  for (const b of [m, t]) {
+  for (const b of [m, ...t.zonas(40)]) {
     const malla = new THREE.Mesh(b.build(), matteMat());
     malla.castShadow = malla.receiveShadow = true;
     root.add(malla);
@@ -92,10 +92,11 @@ function empedrado(m: GeoBuilder) {
     let k = 1 - 0.16 * (1 - suave(1.2, 3.0, Math.hypot(x - px, z - pz)));
     for (const [sx, sz] of PUESTOS) k *= 1 - 0.08 * (1 - suave(0, 1.1, Math.hypot(Math.max(0, Math.abs(x - sx) - 1.0), Math.max(0, Math.abs(z - (sz - 1.6)) - 0.7))));
     k *= 0.9 + 0.1 * suave(0, 1.6, Math.min(x - x0, x1 - x, z - z0, z1 - z));
-    return k * (0.94 + ruido2(x * 0.35, z * 0.35) * 0.12);
+    return k;
   };
-  m.raw(pisoConTono(x0, z0, x1, z1, "#d3bf9a", Y + 0.012, 1, tonoPlaza), "losas");
-  m.raw(tiles(x0, -1.75, x1, 1.75, 1.25, ["#dccaa4", "#d6c39c", "#e2d2b0", "#d9c6a0"], Y + 0.02, 0.02, 0.05, (x, z) => tonoPlaza(x, z) * 1.02));
+  m.raw(pisoConTono(x0, z0, x1, z1, losasDeLaCalle(3), Y + 0.012, 0.9, tonoPlaza), "losas");
+  // el camino a la casa de Jehová, de losas labradas más grandes
+  m.raw(tiles(x0, -1.75, x1, 1.75, 1.25, ["#c7ae89", "#bfa47f", "#ccb592", "#c3a784", "#bba78c"], Y + 0.02, 0.02, 0.05, tonoPlaza, "sillar"));
   brocal(m, { x: px, y: Y, z: pz }, 1.72, 0.055, 15, 1, LABRADA, { grueso: 0.72, desparejo: 0.25 });
 }
 

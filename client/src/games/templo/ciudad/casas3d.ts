@@ -69,13 +69,13 @@ const tono = (color: Color, k: number) => new THREE.Color(color).multiplyScalar(
 
 // ---------------------------------------------------------------- los colores
 const ADOBES = ["#d2ab78", "#cba173", "#d9b789", "#cea87c", "#dcc09a"];
-const PIEDRAS = ["#d8c4a0", "#d1bb95", "#dccbaa", "#d4bc93"];
+const PIEDRAS = ["#cbb28e", "#c3a885", "#d0ba98", "#c6aa88"];
 const MADERAS = ["#a06d42", "#8f5e3a", "#ad7b4e", "#86603f"];
 const TELAS_TIENDA = ["#43362e", "#51402f", "#4a3b30", "#382e29"];
 /** El barro apisonado de los terrados. */
 const TERRADOS = ["#c9a878", "#c4a272", "#cfb084", "#bf9c6e"];
 /** La lana teñida de cada día: granza, ocre, índigo apagado, lino. */
-const LANAS = ["#a8503f", "#c08a45", "#5f7391", "#e7dcc4", "#8d5a63", "#7d8456"];
+const LANAS = ["#9c5a49", "#b48a52", "#66788e", "#ddd0b4", "#87606a", "#7b8160"];
 
 // ---------------------------------------------------------------- las medidas que comparten las casas y sus obras
 /** Lo grueso del muro (se ve en las puertas y las ventanas). */
@@ -487,11 +487,11 @@ function piedraDePaso(m: GeoBuilder, x: number, z: number, r: number, az: Dado) 
 
 // ---------------------------------------------------------------- la de piedra
 function casaDePiedra(p: Partes, c: Casa, az: Dado, obras: ReadonlySet<string>, ocupaPiso: Ocupa) {
-  const { m, v, telas, frutos } = p, { lado, nivel } = c;
+  const { m, v } = p, { lado, nivel } = c;
   const [w, d, h] = CASA_MEDIDA[nivel], techo = h + 0.14, fr = d / 2;
   const muro = az.tono(az.de(PIEDRAS), 0.025), madera = az.de(MADERAS);
   // lo labrado (los marcos, el remate, los bancos): más claro que el muro
-  const claro = muro.clone().lerp(new THREE.Color("#e6d7b6"), 0.4);
+  const claro = muro.clone().lerp(new THREE.Color("#d9c4a2"), 0.45);
   const l = new Lienzo(), caras = carasDeCaja(0, 0, 0, w, d, 0.09);
   const du = w * 0.32, xF = (u: number) => -w / 2 + u, xP = xF(du), xV = xF(w * 0.76), vV = h * 0.6;
   const puerta: Hueco = { u0: du - 0.375, u1: du + 0.375, v0: 0, v1: PUERTA_ALTO };
@@ -543,8 +543,6 @@ function casaDePiedra(p: Partes, c: Casa, az: Dado, obras: ReadonlySet<string>, 
   if (!obras.has("lamparas")) for (const s of obras.has("portico") ? [1] : [-1, 1]) lamparaDePared(m, v, { x: xP + s * 0.7, y: 1.42, z: fr + 0.004 });
   if (nivel === 2 && !choca([-0.2, 0, 0.5, 0.6], ocupadoEnTerrado(2, obras, []))) trampilla(m, 0.15, techo, 0.3);
   if (nivel >= 3) aposentoAlto(p, c, az, muro, claro);
-  void telas;
-  void frutos;
 }
 
 /** La otra mitad de la cortina de la ventana grande, recogida a la derecha. */
@@ -571,7 +569,7 @@ function patio(p: Partes, c: Casa, az: Dado, obras: ReadonlySet<string>, ocupa: 
   const [w, d] = CASA_MEDIDA[c.nivel], fr = d / 2, z1 = fr + 1.15, xM = w / 2 - 0.05, ab = xM + 0.05 - w * 0.34 + 0.05;
   const alto = MURO_PATIO - 0.08, tM = muro.clone().multiplyScalar(0.98);
   // el piso de losas, del muro de la casa a la calle
-  const losa = new THREE.Color("#d9c9a8");
+  const losa = az.tono(az.de(["#c4a882", "#bd9d80", "#b3a48c"]), 0.04);
   const orilla = (x: number, z: number) => 1 - 0.2 * (1 - suave(0, 0.3, Math.min(x + xM, xM - x, z - fr)));
   m.raw(pisoConTono(-xM, fr, xM, z1, () => losa, 0.045, 0.6, orilla), "losas");
   m.raw(pisoConTono(-ab + 0.04, z1, ab - 0.04, z1 + 0.28, () => losa, 0.045, 0.6), "losas");
@@ -589,10 +587,9 @@ function patio(p: Partes, c: Casa, az: Dado, obras: ReadonlySet<string>, ocupa: 
   if (!obras.has("cisterna") && !obras.has("fuente")) brocal(m, { x: xA, y: 0.03, z: zA }, 0.24, 0.1, 8, 1, claro, { grueso: 0.1, desparejo: 0.3 });
   m.con("surco").add(new THREE.CircleGeometry(0.22, 9), "#6a4c30", { x: xA, y: 0.07, z: zA, rx: -Math.PI / 2 }).con(null);
   // la vid que sube por el muro y por la esquina de la casa, con sus racimos
-  const sV = -c.lado as 1 | -1, xV = -xM;
+  const xV = -xM;
   for (let k = 0; k < 5; k++) m.hojas("parra", 0.2, az.de(["#5f7f3a", "#6f9a48", "#5f7f3a"]), { x: xV + 0.02, y: MURO_PATIO + 0.04 + (k < 2 ? (2 - k) * 0.28 : 0), z: fr + 0.12 + k * 0.21 }, 5);
   for (let k = 0; k < 3; k++) racimoDeUvas(frutos, [xV + 0.17, MURO_PATIO - 0.04, fr + 0.4 + k * 0.24], 0.8);
-  void sV;
   const cabe = (x: number, z: number, r: number) => {
     const q = alrededor(x, z, r);
     if (choca(q, ocupa)) return false;
@@ -687,7 +684,7 @@ function aposentoAlto(p: Partes, c: Casa, az: Dado, muro: THREE.Color, claro: TH
 function obrasDeCasa(p: Partes, c: Casa, az: Dado, obras: ReadonlySet<string>) {
   const { m, v, telas, frutos } = p, { nivel } = c;
   const [w, d, h] = CASA_MEDIDA[nivel], fr = d / 2, techo = h + 0.14, esTienda = nivel === 0, conPatio = nivel >= 2;
-  const puertaX = esTienda ? 0 : -w * 0.18, pz1 = fr + 1.15, claro = new THREE.Color("#dccaa6");
+  const puertaX = esTienda ? 0 : -w * 0.18, pz1 = fr + 1.15, claro = new THREE.Color("#cdb693");
   /** Una hoja de portón con su bisagra en (hx, hz), abierta hacia la calle `a` radianes; `s` dice de qué lado está. */
   const hoja = (hx: number, hz: number, s: number, largo: number, alto: number, a: number) => {
     const dx = -s * Math.cos(a), dz = Math.sin(a), n = 3;
@@ -922,7 +919,7 @@ export function adorno(p: Partes, id: string, x: number, y: number, z: number, r
         for (const dz of [-0.4, 0.4]) b.con("viga").cyl(0.02, 0.02, 1.2, "#9a7449", { y: 1.5, z: dz, rz: Math.PI / 2 }, 5);
       }, { clave: "varas-del-toldo" });
       const c = en(0, 1.53, 0);
-      telas.toldo([c.x!, c.y!, c.z!], [Math.sin(ry), Math.cos(ry)], 1.0 * s, 1.3 * s, ["#a8503f", "#efe3ca", "#a8503f", "#efe3ca", "#a8503f"], 0.55);
+      telas.toldo([c.x!, c.y!, c.z!], [Math.sin(ry), Math.cos(ry)], 1.0 * s, 1.3 * s, ["#a8705c", "#dccdae", "#a8705c", "#dccdae", "#a8705c"], 0.55);
       tapete(m, en(0, 0.005, 0), 0.95, 0.62, "alfombraA");
       almohadon(m, { ...en(-0.2, 0.024, -0.1), ry: ry + 0.3 }, 0.32);
       almohadon(m, { ...en(0.2, 0.024, -0.12), ry: ry - 0.2 }, 0.32, 1.4);
@@ -1051,11 +1048,13 @@ export function huertitoDeCasa(m: GeoBuilder, surcos: { s: "trigo" | "cebada" | 
     albardilla(m, x0 - 0.04, cz + s * ((z1 - z0) / 2 + 0.02), x1 + 0.04, cz + s * ((z1 - z0) / 2 + 0.02), 0, 0.1, 0.11, piedra, o);
     albardilla(m, cx + s * ((x1 - x0) / 2 + 0.01), z0 + 0.05, cx + s * ((x1 - x0) / 2 + 0.01), z1 - 0.05, 0, 0.1, 0.11, piedra, o);
   }
-  m.con("surco").box(x1 - x0 - 0.04, 0.07, z1 - z0 - 0.04, "#7a593a", { x: cx, y: 0.04, z: cz }).con(null);
+  m.con("surco").box(x1 - x0 - 0.04, 0.07, z1 - z0 - 0.04, "#6f5035", { x: cx, y: 0.04, z: cz }).con(null);
   const n = Math.max(1, Math.min(4, surcos.length)), paso = (z1 - z0 - 0.08) / n;
   surcos.slice(0, 4).forEach((q, i) => {
     const z = z0 + 0.04 + paso * (i + 0.5), arado = q.s !== null || q.e === -1;
-    m.con("surco").box(x1 - x0 - 0.1, 0.03, paso * 0.6, arado ? "#5e432b" : "#a98d62", { x: cx, y: 0.09, z }).con(null);
+    // el lomo de tierra: alto y oscuro si se aró; bajo y seco, con sus yerbas, si todavía no
+    m.con("surco").add(new THREE.CylinderGeometry(1, 1, x1 - x0 - 0.1, 6, 1, true, 0, Math.PI), arado ? "#5e432b" : "#8f7350", { x: cx, y: 0.07, z, rz: Math.PI / 2, sx: arado ? 0.055 : 0.03, sz: paso * 0.38 }).con(null);
+    if (!arado) for (const k of [0.2, 0.7]) m.follaje.mata("hierbas", [x0 + (x1 - x0) * ((k + i * 0.17) % 0.9), 0.085, z], 0.13, 0.1, { n: 2, tinte: Follaje.tinte("hierbas", "#9aa05c") });
     if (!q.s) return;
     const e = Math.max(0, Math.min(4, q.e));
     if (q.s === "olivo") {

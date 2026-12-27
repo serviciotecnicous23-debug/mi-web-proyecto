@@ -4,7 +4,6 @@
  * el templo con pocas llamadas a la tarjeta de video.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { conFuegos } from "./luces";
 import { CAPAS, capaDeColor, envolver, envolverSuperficie, pinturasMateriales, suerteDe, type Capa } from "./pinturas";
 import { Follaje, type Racimo } from "./follaje";
@@ -69,20 +68,24 @@ export function matrixOf(t: Tf = {}): THREE.Matrix4 {
  */
 function cajaConCantos(w: number, h: number, d: number, c: number): THREE.BufferGeometry {
   const X = w / 2, Y = h / 2, Z = d / 2, x = X - c, y = Y - c, z = Z - c;
-  const pos: number[] = [], nor: number[] = [];
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
   // cada punto lleva la normal de su cara: el canto pasa suave de una a la otra
-  type P = [number, number, number, 0 | 1 | 2, number];
-  const pon = (...ps: P[]) => {
-    for (const [px, py, pz, eje, s] of ps) {
-      pos.push(px, py, pz);
-      nor.push(eje === 0 ? s : 0, eje === 1 ? s : 0, eje === 2 ? s : 0);
-    }
+  const punto = (px: number, py: number, pz: number, eje: 0 | 1 | 2, s: number) => {
+    pos.push(px, py, pz);
+    nor.push(eje === 0 ? s : 0, eje === 1 ? s : 0, eje === 2 ? s : 0);
+    return pos.length / 3 - 1;
   };
-  const cuatro = (a: P, b: P, e: P, f: P, alReves: boolean) => (alReves ? pon(a, e, b, a, f, e) : pon(a, b, e, a, e, f));
-  const cx = (sx: number, sy: number, sz: number): P => [sx * X, sy > 0 ? y : -Y, sz * z, 0, sx];
-  const cy = (sx: number, sz: number): P => [sx * x, Y, sz * z, 1, 1];
-  const cz = (sx: number, sy: number, sz: number): P => [sx * x, sy > 0 ? y : -Y, sz * Z, 2, sz];
-  const base = (sx: number, sz: number): P => [sx * X, -Y, sz * Z, 1, -1];
+  const cuatro = (a: number, b: number, e: number, f: number, alReves: boolean) => void (alReves ? idx.push(a, e, b, a, f, e) : idx.push(a, b, e, a, e, f));
+  // los puntos de cada cara, una sola vez: [lado, arriba, atrás o adelante]
+  const signos = [-1, 1], de = (s: number) => (s > 0 ? 1 : 0);
+  const pcx = signos.map((sx) => signos.map((sy) => signos.map((sz) => punto(sx * X, sy > 0 ? y : -Y, sz * z, 0, sx))));
+  const pcz = signos.map((sx) => signos.map((sy) => signos.map((sz) => punto(sx * x, sy > 0 ? y : -Y, sz * Z, 2, sz))));
+  const pcy = signos.map((sx) => signos.map((sz) => punto(sx * x, Y, sz * z, 1, 1)));
+  const pb = signos.map((sx) => signos.map((sz) => punto(sx * X, -Y, sz * Z, 1, -1)));
+  const cx = (sx: number, sy: number, sz: number) => pcx[de(sx)][de(sy)][de(sz)];
+  const cz = (sx: number, sy: number, sz: number) => pcz[de(sx)][de(sy)][de(sz)];
+  const cy = (sx: number, sz: number) => pcy[de(sx)][de(sz)];
+  const base = (sx: number, sz: number) => pb[de(sx)][de(sz)];
   cuatro(cy(-1, 1), cy(1, 1), cy(1, -1), cy(-1, -1), false);
   cuatro(base(-1, 1), base(1, 1), base(1, -1), base(-1, -1), true);
   for (const s of [1, -1]) {
@@ -93,16 +96,98 @@ function cajaConCantos(w: number, h: number, d: number, c: number): THREE.Buffer
     cuatro(cx(s, 1, 1), cy(s, 1), cy(s, -1), cx(s, 1, -1), !r); // y de z
     for (const q of [1, -1]) {
       cuatro(cx(s, -1, q), cz(s, -1, q), cz(s, 1, q), cx(s, 1, q), s * q > 0); // los derechos
-      if (s * q > 0) pon(cx(s, 1, q), cy(s, q), cz(s, 1, q));
-      else pon(cx(s, 1, q), cz(s, 1, q), cy(s, q));
+      if (s * q > 0) idx.push(cx(s, 1, q), cy(s, q), cz(s, 1, q));
+      else idx.push(cx(s, 1, q), cz(s, 1, q), cy(s, q));
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
   // para la pintura es una caja como las de siempre (three/pinturas.ts)
   Object.assign(g, { type: "BoxGeometry", parameters: { width: w, height: h, depth: d } });
   return g;
+}
+
+/**
+ * Una parte ya pintada: de cada punto, dónde está, hacia dónde mira, su color y su pintura (tres números cada uno), y de qué
+ * puntos sale cada triángulo. Los triángulos vecinos comparten sus puntos: la malla ocupa menos de la mitad de la memoria y la
+ * tarjeta de video calcula cada punto una sola vez.
+ */
+type Parte = { pos: Float32Array; nor: Float32Array; col: Float32Array; mat: Float32Array; idx: ArrayLike<number> };
+
+let mesa = new Int32Array(0);
+/**
+ * Junta los puntos iguales (mismo lugar, misma luz, mismo color y misma pintura) de una superficie que viene triángulo por
+ * triángulo. Se buscan en una tabla por sus bits: cuesta un repaso, sin comparar todos con todos.
+ */
+function soldar(pos: Float32Array, nor: Float32Array, col: Float32Array, mat: Float32Array): Parte {
+  const n = pos.length / 3, idx = new Uint32Array(n);
+  let lados = 64;
+  while (lados < n * 1.6) lados *= 2;
+  if (mesa.length < lados) mesa = new Int32Array(lados);
+  mesa.fill(-1, 0, lados);
+  const listas = [pos, nor, col, mat], bits = listas.map((l) => new Int32Array(l.buffer, l.byteOffset, l.length)), de = new Uint32Array(n);
+  const [bp, bn, bc, bm] = bits;
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const a = i * 3;
+    let h = Math.imul(bp[a], 73856093) ^ Math.imul(bp[a + 1], 19349663) ^ Math.imul(bp[a + 2], 83492791) ^ Math.imul(bn[a] ^ Math.imul(bn[a + 1], 31) ^ Math.imul(bn[a + 2], 131), 50331653);
+    h ^= Math.imul(bc[a] ^ bm[a] ^ Math.imul(bm[a + 1], 17), 25165843);
+    h ^= h >>> 15;
+    let q = h & (lados - 1), v = mesa[q];
+    while (v >= 0) {
+      const e = de[v] * 3;
+      if (
+        bp[e] === bp[a] && bp[e + 1] === bp[a + 1] && bp[e + 2] === bp[a + 2] && bn[e] === bn[a] && bn[e + 1] === bn[a + 1] && bn[e + 2] === bn[a + 2] &&
+        bc[e] === bc[a] && bc[e + 1] === bc[a + 1] && bc[e + 2] === bc[a + 2] && bm[e] === bm[a] && bm[e + 1] === bm[a + 1] && bm[e + 2] === bm[a + 2]
+      ) break;
+      q = (q + 1) & (lados - 1);
+      v = mesa[q];
+    }
+    if (v < 0) {
+      v = k++;
+      de[v] = i;
+      mesa[q] = v;
+    }
+    idx[i] = v;
+  }
+  const elegir = (l: Float32Array) => {
+    const r = new Float32Array(k * 3);
+    for (let v = 0; v < k; v++) {
+      const e = de[v] * 3;
+      r[v * 3] = l[e];
+      r[v * 3 + 1] = l[e + 1];
+      r[v * 3 + 2] = l[e + 2];
+    }
+    return r;
+  };
+  return { pos: elegir(pos), nor: elegir(nor), col: elegir(col), mat: elegir(mat), idx };
+}
+
+/** Los números de un atributo (los que ya vienen listos, sin copiarlos). */
+const numeros = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Float32Array => {
+  if (a instanceof THREE.BufferAttribute && a.array instanceof Float32Array && a.itemSize === 3 && !a.normalized) return a.array;
+  const r = new Float32Array(a.count * 3);
+  for (let i = 0; i < a.count; i++) r.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+  return r;
+};
+
+const giroNormal = new THREE.Matrix3();
+/** Lleva los puntos y las normales con `m` a su lugar (en listas nuevas). */
+function llevar(pos: Float32Array, nor: Float32Array, m: THREE.Matrix4): [Float32Array, Float32Array] {
+  const e = m.elements, q = giroNormal.getNormalMatrix(m).elements, p2 = new Float32Array(pos.length), n2 = new Float32Array(nor.length);
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2], a = nor[i], b = nor[i + 1], c = nor[i + 2];
+    p2[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    p2[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    p2[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    const nx = q[0] * a + q[3] * b + q[6] * c, ny = q[1] * a + q[4] * b + q[7] * c, nz = q[2] * a + q[5] * b + q[8] * c, l = Math.hypot(nx, ny, nz) || 1;
+    n2[i] = nx / l;
+    n2[i + 1] = ny / l;
+    n2[i + 2] = nz / l;
+  }
+  return [p2, n2];
 }
 
 /**
@@ -111,7 +196,7 @@ function cajaConCantos(w: number, h: number, d: number, c: number): THREE.Buffer
  * Con `cantos`, las cajas salen con los filos matados (lo que se mira de cerca: los muebles, las puertas).
  */
 export class GeoBuilder {
-  private parts: THREE.BufferGeometry[] = [];
+  private parts: Parte[] = [];
   private capa: Capa | null = null;
   /** Las hojas de lo sembrado: van aparte, con su propio material (three/follaje.ts). */
   readonly follaje = new Follaje();
@@ -125,27 +210,57 @@ export class GeoBuilder {
   }
 
   add(geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, t?: Tf | THREE.Matrix4, jitter = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    // sin normales, cada triángulo mira para su lado (y no comparte sus puntos)
+    let g = geo;
+    if (!g.attributes.normal) {
+      g = geo.index ? geo.toNonIndexed() : geo.clone();
+      g.computeVertexNormals();
+      Object.assign(g, { type: geo.type, parameters: (geo as { parameters?: unknown }).parameters });
+    }
     const m = t ? (t instanceof THREE.Matrix4 ? t : matrixOf(t)) : null;
     const esc: [number, number, number] = m ? [Math.hypot(m.elements[0], m.elements[1], m.elements[2]), Math.hypot(m.elements[4], m.elements[5], m.elements[6]), Math.hypot(m.elements[8], m.elements[9], m.elements[10])] : [1, 1, 1];
     const suerte = m ? suerteDe(m.elements[12], m.elements[13], m.elements[14]) : 0.5;
-    const mat = envolver(g, geo, esc, this.capa ?? capaDeColor(color), suerte);
-    geo.dispose();
-    if (m) g.applyMatrix4(m);
-    for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
-    if (!g.attributes.normal) g.computeVertexNormals();
-    tmpColor.set(color);
-    const n = g.attributes.position.count;
-    const colors = new Float32Array(n * 3);
+    // la pintura va por esquina de triángulo: un mismo punto puede llevar dos (en el filo de una caja)
+    const total = g.attributes.position.count, n = g.index ? g.index.count : total;
+    const esquinas: ArrayLike<number> = g.index ? g.index.array : { length: n };
+    const de = g.index ? (i: number) => esquinas[i] : (i: number) => i;
+    const pint = envolver(g, n, de, esc, this.capa ?? capaDeColor(color), suerte);
+    const primero = new Int32Array(total).fill(-1), otra = new Int32Array(n), sale = new Uint32Array(n), idx = new Uint32Array(n);
+    let k = 0;
     for (let i = 0; i < n; i++) {
-      const k = jitter ? 1 + (Math.random() - 0.5) * jitter : 1;
-      colors[i * 3] = tmpColor.r * k;
-      colors[i * 3 + 1] = tmpColor.g * k;
-      colors[i * 3 + 2] = tmpColor.b * k;
+      const q = de(i), a = i * 3;
+      let v = primero[q];
+      while (v >= 0) {
+        const e = sale[v] * 3;
+        if (pint[e] === pint[a] && pint[e + 1] === pint[a + 1] && pint[e + 2] === pint[a + 2]) break;
+        v = otra[v];
+      }
+      if (v < 0) {
+        v = k++;
+        sale[v] = i;
+        otra[v] = primero[q];
+        primero[q] = v;
+      }
+      idx[i] = v;
     }
-    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    g.setAttribute("aMat", new THREE.BufferAttribute(mat, 3));
-    this.parts.push(g);
+    const p0 = numeros(g.attributes.position), n0 = numeros(g.attributes.normal);
+    let pos: Float32Array = new Float32Array(k * 3), nor: Float32Array = new Float32Array(k * 3);
+    const col = new Float32Array(k * 3), mat = new Float32Array(k * 3);
+    tmpColor.set(color);
+    for (let v = 0; v < k; v++) {
+      const i = sale[v], q = de(i) * 3, a = v * 3, w = i * 3;
+      const j = jitter ? 1 + (Math.random() - 0.5) * jitter : 1;
+      for (let c = 0; c < 3; c++) {
+        pos[a + c] = p0[q + c];
+        nor[a + c] = n0[q + c];
+        mat[a + c] = pint[w + c];
+      }
+      col[a] = tmpColor.r * j;
+      col[a + 1] = tmpColor.g * j;
+      col[a + 2] = tmpColor.b * j;
+    }
+    if (m) [pos, nor] = llevar(pos, nor, m);
+    this.parts.push({ pos, nor, col, mat, idx });
     return this;
   }
 
@@ -176,12 +291,17 @@ export class GeoBuilder {
   }
 
   /**
-   * Agrega una geometría que ya trae posición, normal y color (sin índice). Si no trae su pintura (`aMat`), se le pone la de
-   * `capa` (o la que diga `con`, o la del color de cada cara), por sus medidas.
+   * Agrega una geometría que ya trae posición, normal y color. Si no trae su pintura (`aMat`), se le pone la de `capa` (o la que
+   * diga `con`, o la del color de cada cara), por sus medidas. Con `mat` se lleva a su lugar, y `tinte` la aclara u oscurece.
    */
-  raw(geo: THREE.BufferGeometry, capa?: Capa) {
-    if (!geo.attributes.aMat) geo.setAttribute("aMat", new THREE.BufferAttribute(envolverSuperficie(geo, capa ?? this.capa ?? undefined), 3));
-    this.parts.push(geo);
+  raw(geo: THREE.BufferGeometry, capa?: Capa, mat?: THREE.Matrix4, tinte = 1) {
+    const g = geo.index && !geo.attributes.aMat ? geo.toNonIndexed() : geo;
+    const at = g.attributes, pint = at.aMat ? numeros(at.aMat) : envolverSuperficie(g, capa ?? this.capa ?? undefined);
+    let parte: Parte = { pos: numeros(at.position), nor: numeros(at.normal), col: numeros(at.color), mat: pint, idx: g.index?.array ?? [] };
+    if (!g.index) parte = soldar(parte.pos, parte.nor, parte.col, parte.mat);
+    if (mat) [parte.pos, parte.nor] = llevar(parte.pos, parte.nor, mat);
+    if (tinte !== 1) parte.col = parte.col.map((x) => x * tinte);
+    this.parts.push(parte);
     return this;
   }
 
@@ -206,14 +326,88 @@ export class GeoBuilder {
     return this.parts.length === 0;
   }
 
+  /**
+   * Reparte lo agregado en zonas cuadradas de `lado` metros, cada una para su malla: la cámara dibuja solo las que tiene delante
+   * (y el sol, solo las de alrededor). Cada pieza va a la zona de su medio; lo muy largo (un muro, el terreno), triángulo por
+   * triángulo. Este queda vacío.
+   */
+  zonas(lado: number): GeoBuilder[] {
+    const hechas = new Map<string, GeoBuilder>();
+    const en = (x: number, z: number) => {
+      const clave = `${Math.floor(x / lado)},${Math.floor(z / lado)}`;
+      let b = hechas.get(clave);
+      if (!b) hechas.set(clave, (b = new GeoBuilder(this.o)));
+      return b;
+    };
+    for (const q of this.parts) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let i = 0; i < q.pos.length; i += 3) {
+        x0 = Math.min(x0, q.pos[i]);
+        x1 = Math.max(x1, q.pos[i]);
+        z0 = Math.min(z0, q.pos[i + 2]);
+        z1 = Math.max(z1, q.pos[i + 2]);
+      }
+      if (Math.max(x1 - x0, z1 - z0) <= lado * 0.6) {
+        en((x0 + x1) / 2, (z0 + z1) / 2).parts.push(q);
+        continue;
+      }
+      const grupos = new Map<GeoBuilder, number[]>();
+      for (let t = 0; t < q.idx.length; t += 3) {
+        const [a, b, c] = [q.idx[t], q.idx[t + 1], q.idx[t + 2]];
+        const donde = en((q.pos[a * 3] + q.pos[b * 3] + q.pos[c * 3]) / 3, (q.pos[a * 3 + 2] + q.pos[b * 3 + 2] + q.pos[c * 3 + 2]) / 3);
+        const l = grupos.get(donde);
+        if (l) l.push(a, b, c);
+        else grupos.set(donde, [a, b, c]);
+      }
+      for (const [donde, l] of grupos) {
+        const nuevo = new Map<number, number>();
+        const idx = l.map((v) => {
+          let k = nuevo.get(v);
+          if (k === undefined) nuevo.set(v, (k = nuevo.size));
+          return k;
+        });
+        const elegir = (de: Float32Array) => {
+          const r = new Float32Array(nuevo.size * 3);
+          for (const [v, k] of nuevo) for (let c = 0; c < 3; c++) r[k * 3 + c] = de[v * 3 + c];
+          return r;
+        };
+        donde.parts.push({ pos: elegir(q.pos), nor: elegir(q.nor), col: elegir(q.col), mat: elegir(q.mat), idx });
+      }
+    }
+    this.parts = [];
+    this.follaje.repartir((x, z) => en(x, z).follaje);
+    return [...hechas.values()];
+  }
+
   /** Une todo en una geometría. Con `oclusion` (por defecto) lo de abajo de los costados queda un poco más oscuro. */
   build(oclusion = true): THREE.BufferGeometry {
-    const merged = mergeGeometries(this.parts, false) || new THREE.BufferGeometry();
-    for (const p of this.parts) p.dispose();
+    const g = new THREE.BufferGeometry();
+    let puntos = 0, esquinas = 0;
+    for (const q of this.parts) {
+      puntos += q.pos.length;
+      esquinas += q.idx.length;
+    }
+    const pos = new Float32Array(puntos), nor = new Float32Array(puntos), col = new Float32Array(puntos), mat = new Float32Array(puntos);
+    const idx = puntos / 3 > 65535 ? new Uint32Array(esquinas) : new Uint16Array(esquinas);
+    let a = 0, i = 0;
+    for (const q of this.parts) {
+      pos.set(q.pos, a);
+      nor.set(q.nor, a);
+      col.set(q.col, a);
+      mat.set(q.mat, a);
+      const base = a / 3;
+      for (let k = 0; k < q.idx.length; k++) idx[i++] = q.idx[k] + base;
+      a += q.pos.length;
+    }
     this.parts = [];
-    if (oclusion) hornearOclusion(merged);
-    merged.computeBoundingSphere();
-    return merged;
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.setAttribute("aMat", new THREE.BufferAttribute(mat, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    if (oclusion) hornearOclusion(g);
+    g.computeBoundingSphere();
+    return g;
   }
 }
 
