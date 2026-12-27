@@ -2857,7 +2857,7 @@ export class CiudadWorld {
 
   private efectos(dt: number) {
     // el fuego del altar no se apaga (Levítico 6:13): se ve el humo sobre el monte
-    this.fx.incense("humo", this.vis.humo, dt, 1.2);
+    this.fx.columna("humo", this.vis.humo, dt);
     this.syncNoche();
     const t = this.reloj().hora;
     // las antorchas se encienden al atardecer y se apagan al amanecer
@@ -2960,7 +2960,7 @@ export class CiudadWorld {
       this.shadowKey = key;
       this.shadowDirty = true;
     }
-    this.vis.clouds.rotation.y += 0.00008;
+    this.vis.skyUniforms.deriva.value = this.time * 0.004;
   }
 
   private updateLabels(dt: number) {

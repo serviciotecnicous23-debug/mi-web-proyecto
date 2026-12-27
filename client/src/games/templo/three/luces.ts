@@ -273,7 +273,7 @@ export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongM
 // ---------------------------------------------------------------- la luz de la hora
 const cA = new THREE.Color(), cB = new THREE.Color();
 /** Los colores del cielo (los del domo de three/structures.ts; en el huerto, sin domo). */
-export type Cielo = { top: { value: THREE.Color }; horizon: { value: THREE.Color }; night: { value: number }; sunDir: { value: THREE.Vector3 } };
+export type Cielo = { top: { value: THREE.Color }; horizon: { value: THREE.Color }; night: { value: number }; sunDir: { value: THREE.Vector3 }; cubierto?: { value: number } };
 const haciaElSol = new THREE.Vector3(), haciaLaLuna = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
 
 /**
@@ -313,6 +313,7 @@ export function luzDeLaHora(
 
 /** Cuando llueve (`ll`, de 0 a 1), el cielo se nubla, el sol baja y todo queda más gris. Va después de `luzDeLaHora`. */
 export function nublar(ll: number, dia: number, q: { cielo: Cielo; niebla: THREE.Fog; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight }) {
+  if (q.cielo.cubierto) q.cielo.cubierto.value = ll;
   if (ll <= 0) return;
   q.sol.intensity *= 1 - 0.62 * ll;
   q.sol.color.lerp(cA.set("#c9d3e2"), 0.7 * ll * dia);

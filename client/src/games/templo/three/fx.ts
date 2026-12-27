@@ -214,6 +214,12 @@ export class Fx {
     for (let i = 0; i < n; i++) this.haze.emit(p.x + rs(0.035), p.y, p.z + rs(0.035), rs(0.03), 0.72 + R() * 0.3, rs(0.03), 3.4 + R() * 1.8, 0.09, 0.8 + R() * 0.5, INC_A, INC_B, tenue, 0, { swirl: 0.62, drag: 0.12 });
   }
 
+  /** La columna de humo del altar, vista de lejos: ancha, lenta y llevada por el viento. */
+  columna(key: string, p: THREE.Vector3, dt: number) {
+    const n = this.rate(key, 10, dt);
+    for (let i = 0; i < n; i++) this.haze.emit(p.x + rs(0.25), p.y, p.z + rs(0.25), 0.22 + rs(0.06), 1.15 + R() * 0.35, 0.1 + rs(0.06), 6 + R() * 2.5, 0.45, 2.7 + R() * 0.7, SMOKE_A, SMOKE_B, 0.42, 0, { swirl: 0.45, drag: 0.08 });
+  }
+
   /** Estallido de llamas al presentar una ofrenda. */
   burst(p: THREE.Vector3, big = 1) {
     for (let i = 0; i < 26 * big; i++) {

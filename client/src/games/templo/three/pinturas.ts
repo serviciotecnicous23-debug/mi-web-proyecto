@@ -165,8 +165,19 @@ const yaVistos = new Map<string, Capa>();
 export function materialDe(color: string, capa: Capa) {
   yaVistos.set(color, capa);
 }
+const salioDe = new WeakMap<THREE.Color, string>();
+/**
+ * Un color que salió de otro (la misma piedra, un poco más clara o más oscura) sigue siendo de su material. Sin esto, una de
+ * cada veinte piedras claras caía más cerca del lino que del sillar y salía pintada con trama de tela.
+ */
+export function tonoDe(base: string, color: THREE.Color): THREE.Color {
+  salioDe.set(color, base);
+  return color;
+}
 /** El material de un color: el más parecido de la lista (el matiz pesa más que la claridad: una piedra en sombra es piedra). */
 export function capaDeColor(color: THREE.ColorRepresentation): Capa {
+  const base = typeof color === "object" ? salioDe.get(color as THREE.Color) : undefined;
+  if (base) return capaDeColor(base);
   const clave = typeof color === "string" ? color : null;
   if (clave) {
     const ya = yaVistos.get(clave);

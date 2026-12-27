@@ -10,7 +10,7 @@ import { Telas } from "./telas";
 import { Follaje } from "./follaje";
 import { casaDeLejos } from "../ciudad/casa-lejos";
 import { almohadon, bloque, bolitas, brocal, cesta, columna, lena, maceta, oveja, poner, puertaDeCedro, saco, vasija } from "../ciudad/piezas";
-import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, type Capa } from "./pinturas";
+import { MATERIALES, capaDeColor, numeroDeCapa, suerteDe, tonoDe, type Capa } from "./pinturas";
 import { CHOIR_FLOOR, COURT, GATE, LAVERS, OUTER, OUTER_GATE, POS, TEMPLE as T } from "../layout";
 import type { StationId } from "../data";
 
@@ -45,7 +45,7 @@ function vary(hex: string, amt = 0.06): THREE.Color {
   c.r = Math.min(1, c.r * k);
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
-  return c;
+  return tonoDe(hex, c);
 }
 const dustTone = new THREE.Color("#8a7d6a");
 /** El mismo color, apagado y polvoriento (para lo abandonado). */
@@ -300,6 +300,9 @@ export type SkyUniforms = {
   sunDir: { value: THREE.Vector3 };
   sunColor: { value: THREE.Color };
   night: { value: number };
+  /** Lo que se han corrido las nubes con el viento, y cuánto tapan el cielo (1, lloviendo). */
+  deriva: { value: number };
+  cubierto: { value: number };
 };
 
 export type WorldVisual = {
@@ -319,7 +322,6 @@ export type WorldVisual = {
   sky: THREE.Mesh;
   skyUniforms: SkyUniforms;
   stars: THREE.Points;
-  clouds: THREE.Group;
   heaps: THREE.Object3D[];
   ovenGlow: THREE.Mesh;
   millstone: THREE.Object3D;
@@ -1671,25 +1673,42 @@ function buildSky(out: Partial<WorldVisual>) {
     sunDir: { value: new THREE.Vector3(0.3, 0.8, 0.4).normalize() },
     sunColor: { value: new THREE.Color("#fff1c9") },
     night: { value: 0 },
+    deriva: { value: 0 },
+    cubierto: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float night; varying vec3 vDir;
+    // siempre detrás de todo: así se dibuja al final y solo se calcula donde de verdad se ve el cielo
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunColor; uniform float night; uniform float deriva; uniform float cubierto; varying vec3 vDir;
+      float azar(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1.0, 0.0)), f.x), mix(azar(i + vec2(0.0, 1.0)), azar(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float vapor(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * ruido(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; } return v; }
       void main(){
-        float h = clamp(vDir.y, -0.2, 1.0);
+        vec3 d = normalize(vDir), sol = normalize(sunDir);
+        float h = clamp(d.y, -0.2, 1.0);
         vec3 col = mix(horizon, top, smoothstep(-0.02, 0.55, h));
-        float s = max(dot(normalize(vDir), normalize(sunDir)), 0.0);
+        float s = max(dot(d, sol), 0.0);
         col += sunColor * (pow(s, 600.0) * 2.5 + pow(s, 12.0) * 0.35) * (1.0 - night * 0.6);
+        // las nubes: vapor en un techo muy alto, claro por el lado del sol y gris por debajo; se juntan cuando va a llover
+        if (d.y > 0.015) {
+          vec2 q = d.xz / (d.y + 0.2) * 1.7 + vec2(deriva, deriva * 0.35);
+          float n = vapor(q), lado = vapor(q + normalize(sol.xz + 0.0001) * 0.2);
+          float c = smoothstep(0.55 - cubierto * 0.38, 0.8 - cubierto * 0.25, n) * smoothstep(0.015, 0.2, d.y);
+          float claro = clamp(0.62 + (n - lado) * 2.6 - smoothstep(0.72, 1.0, n) * 0.25, 0.0, 1.0);
+          vec3 nube = mix(mix(horizon, top, 0.45) * 0.86, mix(vec3(1.0), sunColor, 0.4), claro * (1.0 - cubierto * 0.7));
+          col = mix(col, mix(nube, top * 1.5 + 0.02, night * 0.9), c * (0.86 - night * 0.3));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), mat);
   sky.frustumCulled = false;
+  sky.renderOrder = 900;
   out.sky = sky;
   out.skyUniforms = uniforms;
 
@@ -1708,17 +1727,6 @@ function buildSky(out: Partial<WorldVisual>) {
   const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: "#fffaf0", size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   stars.frustumCulled = false;
   out.stars = stars;
-
-  const clouds = new THREE.Group();
-  const cb = new GeoBuilder();
-  for (let i = 0; i < 9; i++) {
-    const a = rr(0, Math.PI * 2), r = rr(90, 160);
-    const cx = Math.cos(a) * r, cz = Math.sin(a) * r, cy = rr(55, 75);
-    for (let k = 0; k < 5; k++) cb.add(new THREE.IcosahedronGeometry(rr(5, 9), 1), "#ffffff", { x: cx + rr(-10, 10), y: cy + rr(-2, 2), z: cz + rr(-5, 5), sy: 0.55 });
-  }
-  const cm = new THREE.Mesh(cb.build(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: new THREE.Color("#b9c4d6"), emissiveIntensity: 0.55, fog: false, transparent: true, opacity: 0.9 }));
-  clouds.add(cm);
-  out.clouds = clouds;
 }
 
 // ---------------------------------------------------------------- adornos que se ganan con las jornadas
@@ -1876,16 +1884,15 @@ export function buildWorld(): WorldVisual {
   buildSky(out);
   root.add(out.sky!);
   root.add(out.stars!);
-  root.add(out.clouds!);
   out.root = root;
   return out as WorldVisual;
 }
 
 /** El cielo, las estrellas y las nubes (los usa también la ciudad de Jerusalén en línea). */
-export function buildCielo(): Pick<WorldVisual, "sky" | "skyUniforms" | "stars" | "clouds"> {
+export function buildCielo(): Pick<WorldVisual, "sky" | "skyUniforms" | "stars"> {
   const out: Partial<WorldVisual> = {};
   buildSky(out);
-  return { sky: out.sky!, skyUniforms: out.skyUniforms!, stars: out.stars!, clouds: out.clouds! };
+  return { sky: out.sky!, skyUniforms: out.skyUniforms!, stars: out.stars! };
 }
 
 /**

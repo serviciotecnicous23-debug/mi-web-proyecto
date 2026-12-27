@@ -3573,7 +3573,7 @@ export class TempleWorld {
       this.shadowKey = key;
       this.shadowDirty = true;
     }
-    this.vis.clouds.rotation.y += 0.00008;
+    this.vis.skyUniforms.deriva.value = this.time * 0.004;
   }
 
   private updateLabels(dt: number) {
