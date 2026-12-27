@@ -245,6 +245,15 @@ export const pistasVistas = (ms: number) => Math.max(1, Math.min(QUIEN.pistas, 1
 /** Lo que dura una ronda de «¿Quién soy?» (la última pista queda unos segundos). */
 export const QUIEN_RONDA_MS = (QUIEN.pistas - 1) * QUIEN.pistaMs + QUIEN.finalMs;
 
+/** Los compañeros de la computadora en los juegos de preguntas: cuánto tardan en contestar (ms) y cuántas veces aciertan. */
+export const BOT_PREGUNTA: Record<NivelBot, { ms: [number, number]; acierta: number }> = {
+  facil: { ms: [7000, 15000], acierta: 0.45 },
+  normal: { ms: [5000, 11500], acierta: 0.68 },
+  dificil: { ms: [3000, 8000], acierta: 0.86 },
+};
+/** En «¿Quién soy?», cuántas pistas esperan para contestar. */
+export const BOT_PISTAS: Record<NivelBot, [number, number]> = { facil: [4, 5], normal: [3, 4], dificil: [2, 3] };
+
 export const CARRERA = {
   puntos: 5,
   /** La carrera dura esto como mucho, y cuando llega el primero, los demás tienen un minuto más. */
