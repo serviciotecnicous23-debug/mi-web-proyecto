@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useCorreoActivo } from "@/lib/correo";
+import { buzonDe, esTopeDeEnlaces, useCorreoActivo } from "@/lib/correo";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
@@ -648,12 +648,15 @@ function EmailVerifyBanner() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  // (27-dic) a qué dirección fue el último pedido y qué frase queda: si la persona corrige su correo, el botón vuelve
+  const [hecho, setHecho] = useState<{ para: string; frase: string } | null>(null);
   const [dismissed, setDismissed] = useState(avisoCorreoCerrado);
   const correoActivo = useCorreoActivo();
 
   // no se muestra sin sesión, ya verificado, sin correo, cerrado, o si la web no puede mandar correos
   if (!user || user.emailVerified || !user.email || dismissed || correoActivo !== true) return null;
+  const actual = buzonDe(user.email);
+  const frase = hecho?.para === actual ? hecho.frase : null;
 
   async function handleResend() {
     setSending(true);
@@ -662,14 +665,15 @@ function EmailVerifyBanner() {
         method: "POST",
         credentials: "include",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast({ title: "Correo enviado", description: data.message });
-        setEnviado(true);
-      } else if (res.status === 429) {
-        // (27-dic) el tope del día: ya le llegaron varios; que los busque en vez de seguir tocando
+        setHecho({ para: actual, frase: "Te enviamos el enlace: revisa tu correo" });
+      } else if (esTopeDeEnlaces(res.status, data)) {
+        // (27-dic) el tope del día del freno: ya le llegaron varios (o pidió muchos); que los busque en vez de seguir
+        // tocando. Otro 429 (los frenos generales) pasa esperando un minuto: va como cualquier error
         toast({ title: "No se pudo enviar el correo", description: data.message });
-        setEnviado(true);
+        setHecho({ para: actual, frase: data.message });
       } else {
         toast({ title: "No se pudo enviar el correo", description: data.message, variant: "destructive" });
       }
@@ -694,15 +698,15 @@ function EmailVerifyBanner() {
       <div className="max-w-7xl mx-auto flex items-center gap-2.5 min-h-11 text-[13.5px] font-semibold text-amber-900 dark:text-amber-100">
         <MailWarning className="w-4 h-4 shrink-0" aria-hidden="true" />
         <p className="flex-1 min-w-0 truncate">
-          {enviado ? (
-            "Te enviamos el enlace: revisa tu correo"
+          {frase ? (
+            frase
           ) : (
             <>
               <span>Confirma tu correo</span> <span className="hidden font-normal opacity-80 sm:inline">{user.email}</span>
             </>
           )}
         </p>
-        {!enviado && (
+        {!frase && (
           <button
             type="button"
             className="relative shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 after:absolute after:inset-x-0 after:-inset-y-1.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"

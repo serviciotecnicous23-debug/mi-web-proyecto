@@ -81,11 +81,20 @@ test("la pregunta común devuelve el foco a lo que lo tenía, si sigue ahí y na
   assert.equal(confirmar.split("setC(null)").length - 1, 1, "toda salida pasa por cerrarPregunta");
 });
 
-test("en «Mi perfil», el tope del día de «Enviarme el enlace» tampoco sale en rojo, y el botón queda apagado", () => {
+test("en «Mi perfil», el tope del día de «Enviarme el enlace» tampoco sale en rojo y apaga el botón; otro 429 no", () => {
   const cabecera = leer("client/src/components/perfil/cabecera.tsx");
-  const enviar = cabecera.slice(cabecera.indexOf("export function useEnviarEnlace()"), cabecera.indexOf("export function BotonEnlace("));
-  assert.match(enviar, /if \(\(e as Fallo\)\.estado === 429\) \{\n\s*setEstado\("enviado"\);\n\s*toast\(\{ title: "No se pudo enviar el correo", description: \(e as Error\)\.message \}\);\n\s*return;\n\s*\}/);
+  const enviar = cabecera.slice(cabecera.indexOf("export function useEnviarEnlace("), cabecera.indexOf("export function BotonEnlace("));
+  // solo el 429 del freno de los enlaces (tope: true); el de los frenos generales pasa esperando un minuto
+  assert.match(enviar, /if \(esTopeDeEnlaces\(fallo\.estado, fallo\.datos\)\) \{\n\s*setHecho\(\{ para, frase: fallo\.message \}\);\n\s*toast\(\{ title: "No se pudo enviar el correo", description: fallo\.message \}\);\n\s*return;\n\s*\}/);
+  assert.doesNotMatch(enviar, /estado === 429/, "no cualquier 429");
+  assert.match(enviar, /toast\(\{ title: "No se pudo enviar el correo", description: fallo\.message, variant: "destructive" \}\);/);
   assert.match(cabecera, /import \{ pedir, type Fallo \} from "@\/lib\/pedir";/);
+  // pedir() deja en el error lo que contestó el servidor
+  const pedir = leer("client/src/lib/pedir.ts");
+  assert.match(pedir, /export type Fallo = Error & \{ estado\?: number; datos\?: unknown \};/);
+  assert.match(pedir, /\{ estado: res\.status, datos \}\);/);
+  const correo = leer("client/src/lib/correo.ts");
+  assert.match(correo, /return estado === 429 && typeof datos === "object" && datos !== null && \(datos as \{ tope\?: unknown \}\)\.tope === true;/);
 });
 
 test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el tope del día sin «Error»", () => {
@@ -95,7 +104,13 @@ test("el aviso de arriba para confirmar el correo: botón de 44 px al tocar y el
   // la píldora se ve de 32 px, pero el toque mide 32 + 6 + 6 = 44 px
   assert.match(aviso, /className="relative shrink-0 [^"]*min-h-8 [^"]*after:absolute after:inset-x-0 after:-inset-y-1\.5/);
   assert.doesNotMatch(aviso, /title: "Error"/);
-  assert.match(aviso, /else if \(res\.status === 429\) \{\n(?:[^\n]*\n){1,3}?\s*setEnviado\(true\);\n\s*\} else \{/);
+  assert.match(aviso, /else if \(esTopeDeEnlaces\(res\.status, data\)\) \{\n(?:[^\n]*\n){1,3}?\s*setHecho\(\{ para: actual, frase: data\.message \}\);\n\s*\} else \{/);
+  assert.doesNotMatch(aviso, /res\.status === 429/, "no cualquier 429");
+  // atado a la dirección: si la persona corrige su correo, el botón vuelve
+  assert.match(aviso, /const actual = buzonDe\(user\.email\);\n\s*const frase = hecho\?\.para === actual \? hecho\.frase : null;/);
+  assert.match(aviso, /\{!frase && \(\n\s*<button/);
+  // los ganchos, antes de que el aviso se esconda
+  assert.ok(aviso.indexOf("useState<{ para: string; frase: string } | null>(null)") < aviso.indexOf("return null;"));
 });
 
 test("la ventana de eliminar la cuenta devuelve el foco a su botón al cerrarse (también con el botón atrás)", () => {

@@ -22,6 +22,8 @@ export const ENLACES_POR_DIA_POR_CUENTA = 10;
 
 export const MENSAJE_ENLACE_RECIENTE = "Ya te lo mandamos hace un momento: revisa tu correo.";
 export const MENSAJE_TOPE_DE_ENLACES = "Hoy ya te mandamos varios enlaces. Revisa tu correo (también en «Spam») o inténtalo mañana.";
+/** El tope de la cuenta (entre todas sus direcciones): a la dirección de ahora puede no haber salido ninguno. */
+export const MENSAJE_TOPE_DE_LA_CUENTA = "Hoy ya pediste muchos enlaces. Inténtalo otra vez mañana.";
 
 /** Desde cuántos registros (de direcciones o de cuentas) se borran los de otros días. */
 const PODAR_DESDE = 2000;
@@ -45,7 +47,7 @@ type Registro = { dia: string; veces: number; ultimo: number };
 /** La respuesta del freno: si se puede mandar (y cómo deshacerlo si el envío falla) o por qué no. */
 export type Turno =
   | { puede: true; devolver: () => void }
-  | { puede: false; motivo: "reciente" | "tope"; segundos: number };
+  | { puede: false; motivo: "reciente" | "tope" | "tope-cuenta"; segundos: number };
 
 /** La dirección como buzón: sin espacios alrededor ni mayúsculas. */
 const claveDe = (userId: number, correo: string) => `${userId}:${correo.trim().toLowerCase()}`;
@@ -77,10 +79,10 @@ export function crearFrenoDeEnlaces(reloj: () => number = Date.now) {
       const antesDeLaCuenta = cuentas.get(userId);
       const veces = vecesDel(antes, dia);
       const vecesDeLaCuenta = vecesDel(antesDeLaCuenta, dia);
-      // primero el tope del día: si ya no puede hoy, eso es lo que tiene que saber
-      if (veces >= ENLACES_POR_DIA || vecesDeLaCuenta >= ENLACES_POR_DIA_POR_CUENTA) {
-        return { puede: false, motivo: "tope", segundos: segundosHastaManana(ahora) };
-      }
+      // primero los topes del día: si ya no puede hoy, eso es lo que tiene que saber. El de la dirección («ya te mandamos
+      // varios»), y si no, el de la cuenta («pediste muchos»: a esta dirección quizá no salió ninguno)
+      if (veces >= ENLACES_POR_DIA) return { puede: false, motivo: "tope", segundos: segundosHastaManana(ahora) };
+      if (vecesDeLaCuenta >= ENLACES_POR_DIA_POR_CUENTA) return { puede: false, motivo: "tope-cuenta", segundos: segundosHastaManana(ahora) };
       // la espera cuenta también de un día al otro (el de las 11:59 de la noche frena el de las 12:00)
       if (antes && ahora - antes.ultimo < ESPERA_ENTRE_ENLACES_MS) {
         return { puede: false, motivo: "reciente", segundos: Math.max(1, Math.ceil((ESPERA_ENTRE_ENLACES_MS - (ahora - antes.ultimo)) / 1000)) };

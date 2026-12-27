@@ -163,9 +163,19 @@ function olvidarVuelta() {
   }
 }
 
-// la quita de la última salida mientras el servidor no contesta (puede tardar más que la espera de la salida): la vuelta
-// (devolverAvisosAlVolver) la espera antes de leer la marca, que se anota recién con esa respuesta
-let salidaPendiente: Promise<void> | null = null;
+// (27-dic) Lo que todavía espera respuesta: las quitas de las salidas (pueden tardar más que la espera de la salida) y la
+// vuelta que se está mandando. Con eso:
+//   - la vuelta espera las quitas antes de leer la marca, que se anota recién con su respuesta;
+//   - una salida nueva espera a que termine la vuelta que se está mandando antes de pedir su quita: si no, el servidor
+//     podría guardarla después de quitarla, y los avisos de esa cuenta seguirían llegando a este aparato;
+//   - `salidas` cuenta las salidas: una vuelta que empezó antes de otra salida ya no se manda (si se tocó otra vez «Cerrar
+//     sesión» mientras la primera quita no contestaba, la vuelta de la primera devolvía los avisos tras la segunda).
+let salidas = 0;
+const quitasPendientes = new Set<Promise<number | null>>();
+let devolucionEnCurso: Promise<boolean> | null = null;
+
+/** Una salida ya pedida. Si la sesión no se cerró, `devolver()` les devuelve los avisos que quitó. */
+export type Salida = { devolver: () => Promise<boolean> };
 
 /**
  * Al salir de la cuenta, antes de cerrar la sesión: si este navegador tiene una suscripción, el servidor la quita de la
@@ -173,50 +183,59 @@ let salidaPendiente: Promise<void> | null = null;
  * teléfono se quedan (nunca se llama a su unsubscribe()). Si el servidor confirma que era de esa cuenta, se anota su número
  * (el que dice el servidor) para devolvérselos si vuelve a entrar aquí. Espera como mucho `tope` ms y nunca falla: la
  * salida no se frena. El pedido sigue hasta `plazo` ms.
+ * Si después /api/logout falla, `salida.devolver()` los devuelve a la cuenta que confirmó el servidor (no a la que esta
+ * pestaña tiene guardada: con dos pestañas puede ser otra), cuando contesta, y solo si no empezó otra salida.
  */
-export async function soltarAvisosAlSalir({ tope = 1500, plazo = 10_000 }: { tope?: number; plazo?: number } = {}): Promise<void> {
+export async function soltarAvisosAlSalir({ tope = 1500, plazo = 10_000 }: { tope?: number; plazo?: number } = {}): Promise<Salida> {
+  const vez = ++salidas;
   let reloj: ReturnType<typeof setTimeout> | undefined;
   const espera = new Promise<void>((listo) => {
     reloj = setTimeout(listo, tope);
   });
-  const trabajo = (async () => {
-    if (!navegadorConAvisos()) return;
+  const trabajo = (async (): Promise<number | null> => {
+    if (!navegadorConAvisos()) return null;
     const suscripcion = await suscripcionDelNavegador();
-    if (!suscripcion) return;
+    if (!suscripcion) return null;
+    if (devolucionEnCurso) await devolucionEnCurso;
     const respuesta = await quitarDelServidor(suscripcion.endpoint, plazo);
     // (27-dic) Solo con la confirmación del servidor y con el número que él dice. Si no se supo (sin internet, el servidor
     // se reiniciaba, la sesión ya no estaba), antes se anotaba la cuenta igual: a quien nunca activó los avisos le llegaban
     // solos al volver, y se borraba la marca de quien sí los tenía. Y con dos pestañas, la cuenta que esta tiene guardada
     // puede no ser la de la sesión. Sin confirmación, la marca de antes se queda como está.
-    if (respuesta?.quitada && respuesta.cuenta) anotarVuelta(respuesta.cuenta);
-  })().catch(() => undefined);
-  salidaPendiente = trabajo;
-  void trabajo.then(() => {
-    if (salidaPendiente === trabajo) salidaPendiente = null;
-  });
+    if (!respuesta?.quitada || !respuesta.cuenta) return null;
+    anotarVuelta(respuesta.cuenta);
+    return respuesta.cuenta;
+  })().catch(() => null);
+  quitasPendientes.add(trabajo);
+  void trabajo.then(() => quitasPendientes.delete(trabajo));
   try {
     await Promise.race([trabajo, espera]);
   } finally {
     clearTimeout(reloj);
   }
+  return {
+    devolver: async () => {
+      const cuenta = await trabajo;
+      return cuenta !== null && vez === salidas ? devolverAvisosAlVolver(cuenta, vez) : false;
+    },
+  };
 }
-
-let devolviendo = false;
 
 /**
  * Cuando la misma cuenta que salió con los avisos puestos vuelve a entrar en este navegador: si el permiso sigue concedido
  * y el navegador sigue suscrito, la suscripción se manda otra vez al servidor, una sola vez, y la marca se borra. Si no se
  * pudo mandar (sin conexión), se intenta la próxima vez que se abra la página. Otra cuenta no los recibe solos.
- * true si se devolvieron.
+ * `vez`: la última salida que esta vuelta conoce (si empieza otra, ya no se manda). true si se devolvieron.
  */
-export async function devolverAvisosAlVolver(cuenta: number | null | undefined): Promise<boolean> {
+export async function devolverAvisosAlVolver(cuenta: number | null | undefined, vez = salidas): Promise<boolean> {
   // (27-dic) si la quita de una salida todavía no contestó (tardó más que la espera de la salida, y la salida falló),
   // primero su respuesta: es la que anota la marca
-  if (salidaPendiente) await salidaPendiente;
-  if (devolviendo || !cuenta || cuentaQueVuelve() !== cuenta || !navegadorConAvisos()) return false;
-  devolviendo = true;
-  try {
+  if (quitasPendientes.size) await Promise.all([...quitasPendientes]);
+  if (vez !== salidas || devolucionEnCurso || !cuenta || cuentaQueVuelve() !== cuenta || !navegadorConAvisos()) return false;
+  const devolucion = (async () => {
     const suscripcion = Notification.permission === "granted" ? await suscripcionDelNavegador() : null;
+    // mientras se leía empezó otra salida: decide ella
+    if (vez !== salidas) return false;
     if (!suscripcion) {
       // sin permiso o sin suscripción ya no hay qué devolver: verá «Activar» en «Avisos»
       olvidarVuelta();
@@ -225,9 +244,11 @@ export async function devolverAvisosAlVolver(cuenta: number | null | undefined):
     if (!(await guardarEnElServidor(suscripcion))) return false;
     olvidarVuelta();
     return true;
-  } catch {
-    return false;
+  })().catch(() => false);
+  devolucionEnCurso = devolucion;
+  try {
+    return await devolucion;
   } finally {
-    devolviendo = false;
+    if (devolucionEnCurso === devolucion) devolucionEnCurso = null;
   }
 }

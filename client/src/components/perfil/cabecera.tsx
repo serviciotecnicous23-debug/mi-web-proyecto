@@ -7,7 +7,7 @@ import { Ban, Camera, ChevronRight, CircleAlert, Hourglass, HouseHeart, Loader2,
 import { RolDe } from "@/components/admin/personas-piezas";
 import { nombreDe } from "@/components/comunidad/cita";
 import { useToast } from "@/hooks/use-toast";
-import { useCorreoActivo } from "@/lib/correo";
+import { buzonDe, esTopeDeEnlaces, useCorreoActivo } from "@/lib/correo";
 import { iniciales } from "@/lib/iniciales";
 import { pedir, type Fallo } from "@/lib/pedir";
 import { lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
@@ -17,29 +17,41 @@ import { withAccents } from "@shared/labels";
 import type { MiIglesia } from "@shared/mi-iglesia";
 import "./perfil.css";
 
-/** Pedir otra vez el enlace para confirmar el correo (la misma ruta del aviso de arriba de la página). */
-export function useEnviarEnlace() {
+/**
+ * Pedir otra vez el enlace para confirmar el correo (la misma ruta del aviso de arriba de la página). `correo`: la
+ * dirección de la cuenta. (27-dic) Lo que pasó (salió, o el tope del día) vale para esa dirección: si la persona la
+ * corrige en «Mis datos», el botón vuelve a estar listo, como en el servidor, que frena por dirección.
+ */
+export function useEnviarEnlace(correo: string | null | undefined) {
   const { toast } = useToast();
-  const [estado, setEstado] = useState<"listo" | "enviando" | "enviado">("listo");
+  const [enviando, setEnviando] = useState(false);
+  // a qué dirección fue el último pedido y qué frase queda debajo del botón
+  const [hecho, setHecho] = useState<{ para: string; frase: string } | null>(null);
+  const actual = buzonDe(correo);
+  const estado: "listo" | "enviando" | "enviado" = enviando ? "enviando" : hecho?.para === actual ? "enviado" : "listo";
   const enviar = async () => {
-    setEstado("enviando");
+    const para = actual;
+    setEnviando(true);
     try {
       const datos = await pedir<{ message?: string }>("POST", "/api/resend-my-verification");
-      setEstado("enviado");
+      setHecho({ para, frase: "Te enviamos el enlace: revisa tu correo" });
       toast({ title: "Correo enviado", description: datos?.message });
     } catch (e) {
-      // (27-dic) el tope del día (429) no se arregla tocando otra vez: como el aviso de arriba (components/layout.tsx), el
-      // mensaje va sin rojo y el botón queda apagado
-      if ((e as Fallo).estado === 429) {
-        setEstado("enviado");
-        toast({ title: "No se pudo enviar el correo", description: (e as Error).message });
+      const fallo = e as Fallo;
+      // (27-dic) el tope del día del freno no se arregla tocando otra vez: como el aviso de arriba (components/layout.tsx),
+      // el mensaje va sin rojo, el botón queda apagado y debajo queda lo que dijo el servidor. Otro 429 (los frenos
+      // generales de la web) pasa esperando un minuto: ese va como cualquier error y el botón sigue listo
+      if (esTopeDeEnlaces(fallo.estado, fallo.datos)) {
+        setHecho({ para, frase: fallo.message });
+        toast({ title: "No se pudo enviar el correo", description: fallo.message });
         return;
       }
-      setEstado("listo");
-      toast({ title: "No se pudo enviar el correo", description: (e as Error).message, variant: "destructive" });
+      toast({ title: "No se pudo enviar el correo", description: fallo.message, variant: "destructive" });
+    } finally {
+      setEnviando(false);
     }
   };
-  return { enviar, estado };
+  return { enviar, estado, frase: estado === "enviado" && hecho ? hecho.frase : null };
 }
 
 /**
@@ -65,7 +77,7 @@ export function BotonEnlace({ enlace, testId }: { enlace: ReturnType<typeof useE
         {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
         Enviarme el enlace
       </button>
-      <p className="pf-enlace-enviado" role="status" data-testid={`${testId}-listo`}>{enlace.estado === "enviado" ? "Te enviamos el enlace: revisa tu correo" : null}</p>
+      <p className="pf-enlace-enviado" role="status" data-testid={`${testId}-listo`}>{enlace.frase}</p>
     </div>
   );
 }
@@ -121,7 +133,7 @@ export function CabeceraPerfil({ user, alEditar }: { user: CuentaPropia; alEdita
   const foto = useSubirFoto();
   const entrada = useRef<HTMLInputElement>(null);
   const correoActivo = useCorreoActivo();
-  const enlace = useEnviarEnlace();
+  const enlace = useEnviarEnlace(user.email);
   const nombre = nombreDe(user);
   const estado = ESTADO[user.pendienteRevision ? "revision" : user.isActive ? "aprobada" : "desactivada"];
   const IconoEstado = estado.icono;

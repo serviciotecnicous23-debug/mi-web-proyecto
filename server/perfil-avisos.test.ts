@@ -5,6 +5,7 @@
 //   - al salir, el servidor quite la de la cuenta que sale, sin tocar la del navegador ni frenar la salida;
 //   - esa misma cuenta la recupere al volver a entrar, una sola vez, solo si al salir el servidor confirmó que era suya (y
 //     con el número que él dice), y otra cuenta no;
+//   - si la sesión no se cerró, vuelvan a la cuenta que confirmó el servidor, y no si mientras tanto empezó otra salida;
 //   - /api/push/unsubscribe borre solo lo de la propia cuenta;
 //   - «Reintentar» registre otra vez el trabajador de fondo, y «Guardado» no haga saltar las filas de los correos.
 // Las ayudas de client/src/lib/avisos-telefono.ts corren con un navegador de mentira; lo demás se lee del código.
@@ -144,18 +145,91 @@ test("si la quita tarda más que la espera y la salida falla, los avisos vuelven
     if (String(url) === "/api/push/unsubscribe") await new Promise((listo) => setTimeout(listo, 300));
     return delAparato(url, init);
   });
-  await soltarAvisosAlSalir({ tope: 50 });
+  const salida = await soltarAvisosAlSalir({ tope: 50 });
   assert.equal(cuentaQueVuelve(), null, "todavía no contestó");
-  // /api/logout falló: use-auth.ts pide devolverlos enseguida; se espera la respuesta de la quita, que anota la marca
-  assert.equal(await devolverAvisosAlVolver(7), true);
+  // /api/logout falló: use-auth.ts pide devolverlos enseguida; se espera la respuesta de la quita, que dice de quién eran
+  assert.equal(await salida.devolver(), true);
   assert.equal(a.de("/api/push/subscribe").length, 1);
   assert.equal(cuentaQueVuelve(), null);
   // una quita que no contesta nunca se corta a su plazo: la vuelta no se queda esperando para siempre
   aparato({ responde: () => "cuelga" });
-  await soltarAvisosAlSalir({ tope: 20, plazo: 100 });
+  const colgada = await soltarAvisosAlSalir({ tope: 20, plazo: 100 });
   const antes = Date.now();
+  assert.equal(await colgada.devolver(), false);
   assert.equal(await devolverAvisosAlVolver(7), false);
   assert.ok(Date.now() - antes < 1000, "esperó solo hasta el plazo");
+});
+
+test("si la cuenta vuelve a entrar antes de que conteste la quita de su salida, la vuelta espera esa respuesta", async () => {
+  const a = aparato({ responde: servidor(true) });
+  const delAparato = globalThis.fetch;
+  poner("fetch", async (url: string, init?: RequestInit) => {
+    if (String(url) === "/api/push/unsubscribe") await new Promise((listo) => setTimeout(listo, 300));
+    return delAparato(url, init);
+  });
+  await soltarAvisosAlSalir({ tope: 50 });
+  // la sesión se cerró y Ana entra otra vez enseguida: la barra de abajo pide la vuelta antes de que conteste la quita
+  assert.equal(await devolverAvisosAlVolver(7), true);
+  assert.equal(a.de("/api/push/subscribe").length, 1);
+  assert.equal(cuentaQueVuelve(), null);
+});
+
+test("si se toca otra vez «Cerrar sesión» mientras la primera quita no contesta, la vuelta de la primera ya no se manda", async () => {
+  const a = aparato({ responde: servidor(true) });
+  const delAparato = globalThis.fetch;
+  poner("fetch", async (url: string, init?: RequestInit) => {
+    if (String(url) === "/api/push/unsubscribe") await new Promise((listo) => setTimeout(listo, 300));
+    return delAparato(url, init);
+  });
+  // la primera salida: su quita tarda y /api/logout falla (sin internet), así que use-auth.ts pide la vuelta
+  const primera = await soltarAvisosAlSalir({ tope: 50 });
+  const vuelta = primera.devolver();
+  // vuelve el internet y Ana toca otra vez «Cerrar sesión» antes de que conteste la primera quita; esta vez sí sale
+  await soltarAvisosAlSalir({ tope: 50 });
+  assert.equal(await vuelta, false, "la vuelta de la primera salida no se manda");
+  await new Promise((listo) => setTimeout(listo, 400));
+  assert.equal(a.de("/api/push/unsubscribe").length, 2);
+  assert.equal(a.de("/api/push/subscribe").length, 0, "los avisos de Ana no vuelven a su cuenta después de salir");
+  assert.equal(cuentaQueVuelve(), 7, "y vuelven a ella cuando entre otra vez");
+});
+
+test("una salida que empieza mientras se devuelven los avisos pide su quita cuando el servidor ya terminó de guardarlos", async () => {
+  const a = aparato({ responde: servidor(true) });
+  const delAparato = globalThis.fetch;
+  let guardada = false;
+  const alQuitar: boolean[] = [];
+  poner("fetch", async (url: string, init?: RequestInit) => {
+    if (String(url) === "/api/push/unsubscribe") alQuitar.push(guardada);
+    if (String(url) !== "/api/push/subscribe") return delAparato(url, init);
+    const respuesta = await delAparato(url, init);
+    await new Promise((listo) => setTimeout(listo, 300));
+    guardada = true;
+    return respuesta;
+  });
+  const primera = await soltarAvisosAlSalir();
+  // /api/logout falló: se devuelven, y el servidor tarda en guardarlos
+  const vuelta = primera.devolver();
+  await new Promise((listo) => setTimeout(listo, 30));
+  assert.equal(a.de("/api/push/subscribe").length, 1, "ya se mandó");
+  // Ana toca otra vez «Cerrar sesión»
+  await soltarAvisosAlSalir({ tope: 1000 });
+  assert.deepEqual(alQuitar, [false, true], "la segunda quita sale después de la vuelta: el servidor no la deja puesta");
+  await vuelta;
+  assert.equal(cuentaQueVuelve(), 7, "la marca es la de la última salida");
+});
+
+test("con dos pestañas, si la sesión no se cerró, los avisos vuelven a la cuenta de la sesión (la que dijo el servidor)", async () => {
+  // esta pestaña todavía muestra a Ana (7), pero en la otra entró Beto (8); aquí se toca «Cerrar sesión» y /api/logout falla
+  const a = aparato({ responde: servidor(true, 8) });
+  const salida = await soltarAvisosAlSalir();
+  assert.equal(await salida.devolver(), true);
+  assert.equal(a.de("/api/push/subscribe").length, 1, "vuelven a Beto, que sigue adentro");
+  assert.equal(cuentaQueVuelve(), null);
+  // si el servidor dijo que no eran de la cuenta de la sesión, no hay nada que devolver
+  const b = aparato({ responde: servidor(false, 8) });
+  const otra = await soltarAvisosAlSalir();
+  assert.equal(await otra.devolver(), false);
+  assert.equal(b.de("/api/push/subscribe").length, 0);
 });
 
 test("sin suscripción en el navegador, salir no le pide nada al servidor", async () => {
@@ -252,11 +326,12 @@ test("/api/push/unsubscribe borra solo la suscripción de la propia cuenta y dic
 test("salir de la cuenta quita los avisos antes de cerrar la sesión, y si no se cerró se los devuelve", () => {
   const auth = leer("client/src/hooks/use-auth.ts");
   const salir = auth.slice(auth.indexOf("const logoutMutation"), auth.indexOf("return {", auth.indexOf("const logoutMutation")));
-  const soltar = salir.indexOf("await soltarAvisosAlSalir()");
+  const soltar = salir.indexOf("const salida = await soltarAvisosAlSalir().catch(() => null);");
   const cerrar = salir.indexOf("fetch(RUTAS.auth.logout");
   assert.ok(soltar > 0 && soltar < cerrar, "antes de /api/logout, que deja sin sesión para quitarla");
-  assert.match(salir, /const cuenta = queryClient\.getQueryData<[^>]+>\(\[RUTAS\.auth\.me\]\)\?\.id;/);
-  assert.match(salir.slice(cerrar), /if \(!res\?\.ok\) \{\s*\/\/[^\n]*\n\s*void devolverAvisosAlVolver\(cuenta\);/);
+  // a la cuenta que confirmó el servidor al quitarlos (salida.devolver), no a la que esta pestaña tiene guardada
+  assert.doesNotMatch(salir, /getQueryData|devolverAvisosAlVolver/);
+  assert.match(salir.slice(cerrar), /if \(!res\?\.ok\) \{\s*(?:\/\/[^\n]*\n\s*)*void salida\?\.devolver\(\);/);
 });
 
 test("«Reintentar» registra otra vez el trabajador de fondo si este navegador no lo tiene", async () => {

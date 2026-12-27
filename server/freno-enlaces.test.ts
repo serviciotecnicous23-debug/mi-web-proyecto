@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  ENLACES_POR_DIA, ENLACES_POR_DIA_POR_CUENTA, ESPERA_ENTRE_ENLACES_MS, MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, crearFrenoDeEnlaces, diaDeTexas,
+  ENLACES_POR_DIA, ENLACES_POR_DIA_POR_CUENTA, ESPERA_ENTRE_ENLACES_MS, MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, MENSAJE_TOPE_DE_LA_CUENTA, crearFrenoDeEnlaces, diaDeTexas,
   segundosHastaManana,
 } from "./freno-enlaces";
 
@@ -17,6 +17,8 @@ const ANA = "ana@gmail.com";
 test("los mensajes y los topes son los acordados", () => {
   assert.equal(MENSAJE_ENLACE_RECIENTE, "Ya te lo mandamos hace un momento: revisa tu correo.");
   assert.equal(MENSAJE_TOPE_DE_ENLACES, "Hoy ya te mandamos varios enlaces. Revisa tu correo (también en «Spam») o inténtalo mañana.");
+  // el de la cuenta no dice «revisa tu correo»: a la dirección de ahora puede no haber salido ninguno
+  assert.equal(MENSAJE_TOPE_DE_LA_CUENTA, "Hoy ya pediste muchos enlaces. Inténtalo otra vez mañana.");
   assert.equal(ESPERA_ENTRE_ENLACES_MS, 60_000);
   assert.equal(ENLACES_POR_DIA, 5);
   assert.equal(ENLACES_POR_DIA_POR_CUENTA, 10);
@@ -68,10 +70,25 @@ test("cambiar de correo una y otra vez no abre envíos sin fin: diez por día en
     ahora += 1000;
   }
   const once = freno.tomar(7, "correo-11@gmail.com");
-  assert.ok(!once.puede && once.motivo === "tope", "el undécimo no sale");
+  assert.ok(!once.puede && once.motivo === "tope-cuenta", "el undécimo no sale, con el tope de la cuenta");
   assert.equal(freno.tomar(8, "beto@gmail.com").puede, true, "otra cuenta sigue con lo suyo");
   ahora = Date.UTC(2026, 11, 28, 6, 0, 30); // las 12:00 y medio minuto en Texas: ya es mañana
   assert.equal(freno.tomar(7, "correo-11@gmail.com").puede, true);
+});
+
+test("con los dos topes, primero el de la dirección; a una dirección nueva, el de la cuenta", () => {
+  let ahora = DIEZ_DE_LA_MANANA;
+  const freno = crearFrenoDeEnlaces(() => ahora);
+  for (let i = 1; i <= ENLACES_POR_DIA; i++) {
+    assert.equal(freno.tomar(7, ANA).puede, true);
+    ahora += ESPERA_ENTRE_ENLACES_MS;
+  }
+  for (let i = ENLACES_POR_DIA + 1; i <= ENLACES_POR_DIA_POR_CUENTA; i++) assert.equal(freno.tomar(7, `correo-${i}@gmail.com`).puede, true);
+  const aAna = freno.tomar(7, ANA);
+  assert.ok(!aAna.puede && aAna.motivo === "tope", "a Ana ya le llegaron cinco: «revisa tu correo»");
+  const aOtra = freno.tomar(7, "nueva@gmail.com");
+  assert.ok(!aOtra.puede && aOtra.motivo === "tope-cuenta", "a la nueva no le llegó ninguno: «pediste muchos»");
+  assert.ok(!aOtra.puede && aOtra.segundos > 0 && aOtra.segundos <= 86_400);
 });
 
 test("cinco por día a una dirección; al otro día de Texas, otra vez", () => {
@@ -142,7 +159,7 @@ test("devolver() tarde (el servicio de correo contesta después) no borra lo que
     assert.equal(freno.tomar(7, `otro-${i}@gmail.com`).puede, true, `el ${i}.º de la cuenta`);
   }
   const tope = freno.tomar(7, "otro-11@gmail.com");
-  assert.ok(!tope.puede && tope.motivo === "tope");
+  assert.ok(!tope.puede && tope.motivo === "tope-cuenta");
 });
 
 test("un devolver() del día anterior no le resta al día nuevo", () => {
@@ -157,7 +174,7 @@ test("un devolver() del día anterior no le resta al día nuevo", () => {
   }
   viejo.devolver();
   const r = freno.tomar(7, "n-11@gmail.com");
-  assert.ok(!r.puede && r.motivo === "tope", "el del día anterior no le devuelve un turno al de hoy");
+  assert.ok(!r.puede && r.motivo === "tope-cuenta", "el del día anterior no le devuelve un turno al de hoy");
 });
 
 test("el día y la medianoche son los de Texas, también con el horario de verano", () => {
@@ -217,7 +234,8 @@ test("las dos rutas piden turno al freno (por cuenta y dirección) antes de toca
         assert.ok(ruta.indexOf(antes) > 0 && ruta.indexOf(antes) < turno, `${antes} va antes: lo que no manda correo no gasta turno`);
       }
       assert.match(ruta, /if \(turno\.motivo === "reciente"\) return res\.json\(\{ message: MENSAJE_ENLACE_RECIENTE \}\);/);
-      assert.match(ruta, /res\.setHeader\("Retry-After", String\(turno\.segundos\)\);\n\s*return res\.status\(429\)\.json\(\{ message: MENSAJE_TOPE_DE_ENLACES \}\);/);
+      // el 429 del freno lo dice (tope: true): la página apaga el botón solo con este, no con el de los frenos generales
+      assert.match(ruta, /res\.setHeader\("Retry-After", String\(turno\.segundos\)\);\n\s*return res\.status\(429\)\.json\(\{ message: turno\.motivo === "tope-cuenta" \? MENSAJE_TOPE_DE_LA_CUENTA : MENSAJE_TOPE_DE_ENLACES, tope: true \}\);/);
     }
   }
   // un solo freno para todas las peticiones, junto a los otros frenos (no uno nuevo en cada pedido)

@@ -122,8 +122,23 @@ test("«Enviarme el enlace» se queda apagado al enviarse: el foco no cae al pri
   assert.match(boton, /aria-disabled=\{apagado \|\| undefined\}/);
   assert.doesNotMatch(boton, /\sdisabled=\{/, "con disabled, algunos navegadores le quitan el foco");
   assert.match(boton, /if \(!apagado\) void enlace\.enviar\(\);/, "apagado no vuelve a mandar el correo");
-  assert.match(boton, /role="status" data-testid=\{`\$\{testId\}-listo`\}>\{enlace\.estado === "enviado" \? "Te enviamos el enlace: revisa tu correo" : null\}<\/p>/);
+  assert.match(boton, /role="status" data-testid=\{`\$\{testId\}-listo`\}>\{enlace\.frase\}<\/p>/);
   assert.match(hoja, /\.pf-pedir-enlace\[aria-disabled='true'\]/, "y se ve apagado");
+});
+
+test("lo que pasó con el enlace vale para esa dirección: si la persona corrige su correo, el botón vuelve", () => {
+  const enviar = trozo(cabecera, "export function useEnviarEnlace(");
+  assert.match(cabecera, /export function useEnviarEnlace\(correo: string \| null \| undefined\) \{/);
+  assert.match(enviar, /const actual = buzonDe\(correo\);/);
+  assert.match(enviar, /const estado: "listo" \| "enviando" \| "enviado" = enviando \? "enviando" : hecho\?\.para === actual \? "enviado" : "listo";/);
+  assert.match(enviar, /const para = actual;/, "la dirección del momento en que se tocó");
+  assert.match(enviar, /setHecho\(\{ para, frase: "Te enviamos el enlace: revisa tu correo" \}\);/);
+  assert.match(enviar, /return \{ enviar, estado, frase: estado === "enviado" && hecho \? hecho\.frase : null \};/);
+  // las dos que lo usan le pasan la dirección guardada en la cuenta (a la que el servidor manda el correo)
+  assert.match(cabecera, /const enlace = useEnviarEnlace\(user\.email\);/);
+  assert.match(leer("components/perfil/mis-datos.tsx"), /const enlace = useEnviarEnlace\(user\.email\);/);
+  // como el freno del servidor: sin espacios alrededor ni mayúsculas
+  assert.match(leer("lib/correo.ts"), /export const buzonDe = \(correo: string \| null \| undefined\): string => \(correo \?\? ""\)\.trim\(\)\.toLowerCase\(\);/);
 });
 
 test("«¿Eliminar tu cuenta para siempre?» se cierra con el botón atrás, como las otras ventanas del perfil", () => {

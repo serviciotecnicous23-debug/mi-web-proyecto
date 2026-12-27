@@ -72,7 +72,7 @@ import { promisify } from "util";
 import pgSession from "connect-pg-simple";
 import MemoryStore from "memorystore";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
-import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, crearFrenoDeEnlaces } from "./freno-enlaces";
+import { MENSAJE_ENLACE_RECIENTE, MENSAJE_TOPE_DE_ENLACES, MENSAJE_TOPE_DE_LA_CUENTA, crearFrenoDeEnlaces } from "./freno-enlaces";
 import { isIP } from "net";
 import multer from "multer";
 import sharp from "sharp";
@@ -1218,12 +1218,13 @@ Sitemap: ${SITE_URL}/sitemap.xml`
     }
     // (27-dic) Su propio freno, antes de tocar nada: si salió uno hace un momento, ese sirve (por eso no es un error); al
     // llegar al tope del día, hasta mañana. Cuenta por dirección: quien corrige un correo mal escrito recibe el enlace en
-    // el bueno enseguida.
+    // el bueno enseguida. Su 429 lleva `tope: true`: la página apaga el botón solo con este (los frenos generales también
+    // contestan 429, y ese se arregla esperando un minuto).
     const turno = frenoDeVerificacion.tomar(user.id, user.email);
     if (!turno.puede) {
       if (turno.motivo === "reciente") return res.json({ message: MENSAJE_ENLACE_RECIENTE });
       res.setHeader("Retry-After", String(turno.segundos));
-      return res.status(429).json({ message: MENSAJE_TOPE_DE_ENLACES });
+      return res.status(429).json({ message: turno.motivo === "tope-cuenta" ? MENSAJE_TOPE_DE_LA_CUENTA : MENSAJE_TOPE_DE_ENLACES, tope: true });
     }
     try {
       // si ya tenía un código se usa el mismo con más tiempo (como en server/correos.ts): así también sirve el enlace de

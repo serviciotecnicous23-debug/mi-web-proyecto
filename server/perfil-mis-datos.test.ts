@@ -44,8 +44,11 @@ test("«Mis datos» pregunta antes de perder lo que cambiaste", () => {
   // sin cambios, o ya guardados, cierra sin preguntar
   // ni mientras se guarda: lo mandado se guarda igual («se pierde» no sería cierto) y, si la ventana ya se cerró, lo dice
   // un aviso (el gancho calla solo mientras la ventana sigue abierta)
-  assert.match(pregunta, /if \(!hayCambios \|\| guardado \|\| guardar\.isPending\) return true;/);
-  assert.match(misDatos, /const guardar = useUpdateUser\(\{ silencioso: \(\) => abierta\.current \}\);/);
+  // (27-dic) salvo si cambiaste algo más después de tocar «Guardar»: eso sí se perdería
+  assert.match(pregunta, /if \(!hayCambios \|\| \(guardar\.isPending && sinMasCambios\(\)\)\) return true;/);
+  assert.match(misDatos, /const sinMasCambios = \(\) => !mandado\.current \|\| Object\.keys\(cambiosDelFormulario\(mandado\.current, ultimos\.current\)\)\.length === 0;/);
+  assert.match(misDatos, /const ultimos = useRef\(datos\);\s*ultimos\.current = datos;/);
+  assert.match(misDatos, /const guardar = useUpdateUser\(\{ silencioso: \(\) => abierta\.current && sinMasCambios\(\) \}\);/);
   assert.match(misDatos, /useEffect\(\(\) => \{\s*abierta\.current = true;\s*return \(\) => \{\s*abierta\.current = false;/);
   const gancho = leer("client/src/hooks/use-users.ts");
   assert.match(gancho, /const callado = \(\) => \(typeof silencioso === "function" \? silencioso\(\) : silencioso\);/);
@@ -53,6 +56,13 @@ test("«Mis datos» pregunta antes de perder lo que cambiaste", () => {
   assert.match(pregunta, /titulo: "¿Salir sin guardar\?", detalle: "Se pierde lo que cambiaste\."/);
   assert.match(pregunta, /accion: cerrar/);
   assert.match(pregunta, /return false;/);
+  // al guardar: se anota lo mandado, y al contestar pasa a ser lo de la cuenta; si cambiaste algo más, la ventana sigue
+  const enviar = misDatos.slice(misDatos.indexOf("const enviar = (cerrar"), misDatos.indexOf("const vista = asiTeVen("));
+  assert.ok(enviar.indexOf("mandado.current = enviados;") > 0 && enviar.indexOf("mandado.current = enviados;") < enviar.indexOf("guardar.mutate("));
+  assert.match(enviar, /onSuccess: \(\) => \{\s*mandado\.current = null;\s*setAntes\(enviados\);\s*\/\/[^\n]*\n\s*if \(Object\.keys\(cambiosDelFormulario\(enviados, ultimos\.current\)\)\.length\) return;\s*setGuardado\(true\);\s*cierre\.current = window\.setTimeout\(cerrar, 900\);/);
+  assert.match(enviar, /onError: \(err\) => \{\s*mandado\.current = null;/);
+  // escribir después de «Guardado» frena el cierre solo de la ventana
+  assert.match(misDatos, /const pon = \(campo: CampoDelPerfil\) => \(valor: string\) => \{\s*\/\/[^\n]*\n\s*window\.clearTimeout\(cierre\.current\);/);
   assert.match(misDatos, /\{pregunta\}/, "la ventana de la pregunta tiene que estar dibujada");
 });
 

@@ -9,7 +9,7 @@ import { useConfirmar } from "@/components/confirmar";
 import { Input } from "@/components/ui/input";
 import { ErrorDelPerfil, useUpdateUser } from "@/hooks/use-users";
 import { useCorreoActivo } from "@/lib/correo";
-import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, TOPES, type CampoDelPerfil, type CuentaPropia } from "@/lib/perfil";
+import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, TOPES, type CampoDelPerfil, type CuentaPropia, type DatosDelPerfil } from "@/lib/perfil";
 import { pareceCorreo } from "@shared/alias";
 import { withAccents } from "@shared/labels";
 import { FALTA_EL_NOMBRE } from "@shared/perfil-campos";
@@ -33,8 +33,9 @@ const REDES = [
 type Fallo = { texto: string; sugerencia?: string };
 
 export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropia; enfocar?: "email"; alCerrar: () => void }) {
-  // lo de la cuenta al abrir: contra eso se mira qué cambió (si la cuenta se refresca mientras escribes, no se pierde nada)
-  const [antes] = useState(() => datosDe(user));
+  // lo de la cuenta al abrir: contra eso se mira qué cambió (si la cuenta se refresca mientras escribes, no se pierde nada).
+  // Al guardarse, pasa a ser lo que se guardó
+  const [antes, setAntes] = useState(() => datosDe(user));
   const [datos, setDatos] = useState(antes);
   const [fallos, setFallos] = useState<Partial<Record<CampoDelPerfil, Fallo>>>({});
   const [general, setGeneral] = useState<string | null>(null);
@@ -42,9 +43,16 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   // mientras la ventana está abierta, lo que contesta el servidor sale en ella (el error, debajo de su campo); si se cerró
   // mientras guardaba, lo dice un aviso («Perfil actualizado» o el error): nada se guarda ni falla sin que se sepa
   const abierta = useRef(true);
-  const guardar = useUpdateUser({ silencioso: () => abierta.current });
+  // (27-dic) lo que se mandó al tocar «Guardar», mientras el servidor no contesta, y lo último que escribiste: si cambiaste
+  // algo más mientras se guardaba, eso no se pierde sin preguntar, y el aviso «Perfil actualizado» dice que lo anterior ya
+  // quedó (la ventana sigue abierta con «Guardar» para lo nuevo)
+  const mandado = useRef<DatosDelPerfil | null>(null);
+  const ultimos = useRef(datos);
+  ultimos.current = datos;
+  const sinMasCambios = () => !mandado.current || Object.keys(cambiosDelFormulario(mandado.current, ultimos.current)).length === 0;
+  const guardar = useUpdateUser({ silencioso: () => abierta.current && sinMasCambios() });
   const correoActivo = useCorreoActivo();
-  const enlace = useEnviarEnlace();
+  const enlace = useEnviarEnlace(user.email);
   const { pedir: preguntar, ventana: pregunta } = useConfirmar();
   const cambios = cambiosDelFormulario(antes, datos);
   const hayCambios = Object.keys(cambios).length > 0;
@@ -63,7 +71,7 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
    * respuesta, la dice un aviso. `cerrar` cierra sin volver a preguntar.
    */
   const quiereSalir = (cerrar: () => void): boolean => {
-    if (!hayCambios || guardado || guardar.isPending) return true;
+    if (!hayCambios || (guardar.isPending && sinMasCambios())) return true;
     preguntar({ titulo: "¿Salir sin guardar?", detalle: "Se pierde lo que cambiaste.", boton: "Salir", cancelar: "Seguir editando", accion: cerrar });
     return false;
   };
@@ -77,6 +85,8 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
   }, [enfocar]);
 
   const pon = (campo: CampoDelPerfil) => (valor: string) => {
+    // si se acababa de guardar, la ventana ya no se cierra sola: sigues escribiendo
+    window.clearTimeout(cierre.current);
     setDatos((d) => ({ ...d, [campo]: valor }));
     setFallos((f) => (f[campo] ? { ...f, [campo]: undefined } : f));
     setGeneral(null);
@@ -93,12 +103,19 @@ export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropi
       document.getElementById(ID.displayName)?.focus();
       return;
     }
+    const enviados = datos;
+    mandado.current = enviados;
     guardar.mutate({ id: user.id, updates: cambios as UpdateUser }, {
       onSuccess: () => {
+        mandado.current = null;
+        setAntes(enviados);
+        // si mientras se guardaba cambiaste algo más, la ventana sigue abierta, con «Guardar» para eso
+        if (Object.keys(cambiosDelFormulario(enviados, ultimos.current)).length) return;
         setGuardado(true);
         cierre.current = window.setTimeout(cerrar, 900);
       },
       onError: (err) => {
+        mandado.current = null;
         const campo = err instanceof ErrorDelPerfil ? err.campo : undefined;
         if (campo && (CAMPOS_DEL_PERFIL as readonly string[]).includes(campo)) {
           const c = campo as CampoDelPerfil;
