@@ -2,7 +2,7 @@
 // Cada lección recuerda en este aparato hasta dónde se leyó. Al abrirla otra vez (no al volver a ella, que ya queda
 // donde estaba: lib/navegacion.ts), la portada ofrece ir a ese lugar.
 import { useCallback, useEffect, useState } from "react";
-import { llegoVolviendo } from "@/lib/navegacion";
+import { volvioASuLugar } from "@/lib/navegacion";
 
 const clave = (id: string) => `aaf-leccion-lugar:${id}`;
 /** Pasado este tiempo, el lugar ya no se ofrece (se empieza de nuevo). */
@@ -18,7 +18,7 @@ export function useSeguirDondeIbas(leccionId: string | undefined, listo: boolean
   // al abrirla: ¿quedó un lugar para seguir? (lejos del principio y del final)
   useEffect(() => {
     setDestino(null);
-    if (!leccionId || !listo || llegoVolviendo()) return;
+    if (!leccionId || !listo || volvioASuLugar()) return;
     try {
       const g = JSON.parse(localStorage.getItem(clave(leccionId)) || "null");
       if (!g || typeof g.y !== "number" || Date.now() - Number(g.t) > DIAS * 86_400_000) return;

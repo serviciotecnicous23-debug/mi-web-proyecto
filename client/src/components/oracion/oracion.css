@@ -12,7 +12,7 @@
 .or-sala{order:1}
 .or-pedir{order:2}
 .or-reuniones{order:3}
-.or-muro{display:grid;order:4;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.or-muro{display:grid;order:4;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;scroll-margin-top:calc(var(--app-nav-h,64px) + 22px)}
 .or-dos .ci-sala,.or-sala-aviso{order:5}
 .or-como{order:6}
 @media (min-width:1024px){

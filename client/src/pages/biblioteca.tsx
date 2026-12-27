@@ -2,6 +2,8 @@
 // para que el botón atrás del teléfono vuelva un paso y para que se pueda compartir:
 //   ?libro=Juan&cap=3&v=16      el lector (también con &plan=12, cuando se lee desde un plan)
 //   ?tab=planes&plan=12 · ?tab=club · ?tab=recursos · ?tab=cuaderno&nota=12 · ?buscar=amor
+//   ?tab=club&escribir=1        abre la ventana para compartir una reflexión (desde el Inicio); se quita al abrirla
+//   ?tab=club#reflexiones       baja hasta las reflexiones del club
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { BookOpen, CalendarCheck2, FileText, Library, NotebookPen, UsersRound, type LucideIcon } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -17,7 +19,7 @@ import { Recursos } from "@/components/biblioteca/recursos";
 import { Layout } from "@/components/layout";
 import { useAuth } from "@/hooks/use-auth";
 import { loginUrl } from "@/lib/login-redirect";
-import { volverAtras } from "@/lib/navegacion";
+import { llegoPorHistorial, volverAtras } from "@/lib/navegacion";
 import { BIBLE_BOOK_CHAPTERS } from "@shared/bible";
 
 // El cuaderno (el mismo de la academia) se carga al abrir su parte: no pesa en la lectura de la Biblia.
@@ -27,7 +29,7 @@ const PARTES = { biblia: ["Biblia", BookOpen], planes: ["Planes", CalendarCheck2
 type Parte = keyof typeof PARTES;
 const DE_MIEMBROS = {
   planes: ["Planes de lectura", "Elige un plan (los Evangelios, Proverbios, toda la Biblia en un año…): te dice qué toca cada día y se marca solo cuando lees."],
-  club: ["Club de lectura", "Tu racha de días, desafíos que se completan solos, desafíos del club con otros hermanos y el muro de reflexiones."],
+  club: ["Club de lectura", "Tu racha de días, los desafíos del club para leer con otros hermanos, el versículo de la semana y el muro de reflexiones."],
   recursos: ["Recursos", "Libros, estudios y materiales que comparte la comunidad del ministerio."],
 } as const;
 
@@ -53,20 +55,19 @@ export default function BibliotecaPage() {
   const vista = lugar ? "lector" : `${parte}${plan ?? ""}`;
   const alturas = useRef<Record<string, number>>({});
   const enPantalla = useRef(vista);
-  const porAtras = useRef(false);
   useEffect(() => {
     const mirar = () => { alturas.current[enPantalla.current] = window.scrollY; };
-    const atras = () => { porAtras.current = true; };
     window.addEventListener("scroll", mirar, { passive: true });
-    window.addEventListener("popstate", atras, true);
-    return () => { window.removeEventListener("scroll", mirar); window.removeEventListener("popstate", atras, true); };
+    return () => window.removeEventListener("scroll", mirar);
   }, []);
+  // ¿se volvió con el botón atrás? Lo dice lib/navegacion.ts, que se entera antes de que el enrutador dibuje la vista. (Un
+  // aviso de popstate propio llegaba tarde: el enrutador ya había dibujado la vista arriba, y al volver de un capítulo al club
+  // se perdía el lugar.)
   useLayoutEffect(() => {
     if (enPantalla.current !== vista) {
       enPantalla.current = vista;
-      window.scrollTo({ top: porAtras.current ? alturas.current[vista] ?? 0 : 0, behavior: "instant" as ScrollBehavior });
+      window.scrollTo({ top: llegoPorHistorial() ? alturas.current[vista] ?? 0 : 0, behavior: "instant" as ScrollBehavior });
     }
-    porAtras.current = false;
   }, [vista, busca]);
 
   const abrir = (a: Abrir) => navegar(enlaceCapitulo(a));
@@ -99,7 +100,7 @@ export default function BibliotecaPage() {
             : parte === "cuaderno" ? <Suspense fallback={<Cargando que="tu cuaderno" />}><Cuaderno modo="biblioteca" notaInicial={Number(q.get("nota")) || null} alAbrirCita={(c) => abrir(c)} /></Suspense>
             : !miembro ? <Puerta parte={parte} conCuenta={!!user} />
             : parte === "planes" ? <Planes plan={plan} alAbrir={abrir} alIr={(h) => navegar(h)} alVolver={() => { if (!volverAtras()) navegar("/biblioteca?tab=planes", { replace: true }); }} />
-            : parte === "club" ? <Club alAbrir={abrir} />
+            : parte === "club" ? <Club alAbrir={abrir} escribirAlEntrar={q.get("escribir") === "1"} alLimpiar={() => navegar("/biblioteca?tab=club", { replace: true })} />
             : <Recursos />}
         </section>
       </div>

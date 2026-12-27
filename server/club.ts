@@ -13,15 +13,16 @@ import {
 import { BIBLE_BOOK_CHAPTERS, bibleBookLabel, isBibleVersion } from "@shared/bible";
 import {
   CHALLENGE_PRESETS, CLUB_BADGES, addDays, chaptersOfBooks, daysBetween, isDateString, isoWeek, localDate,
-  memoryVerseForWeek, minReadingSeconds, normalizeWord,
+  memoryVerseForWeek, minReadingSeconds, normalizeWord, ultimoDelDia,
   type ChapterRef, type ClubBadgeType, type ClubChallengeSummary, type ClubDailyChallenge, type ClubSummary,
   type ReadingRecordResult,
 } from "@shared/club";
 
 // Club de lectura vivo: la web registra lo que el miembro hace (leer un capítulo
-// hasta el final, escribir una nota, comentar, memorizar) y con eso calcula sus
-// desafíos, su racha, sus insignias y el progreso de los desafíos del club. Nada
-// se marca a mano.
+// hasta el final, memorizar, orar por otros, publicar o comentar en el club) y con
+// eso calcula su racha, sus insignias, el progreso de los desafíos del club y
+// «Hoy con los hermanos» del Inicio. Nada se marca a mano. Las notas privadas de
+// la Biblia ya no cuentan para nada del club (26-dic-2026).
 
 const DEFAULT_TZ = "America/Chicago";
 const CLUB_LINK = "/biblioteca?tab=club";
@@ -112,11 +113,11 @@ function challengeShape(challenge: ClubChallenge, today: string) {
   return { chapters, perDay, totalDays, dayNumber, status, todayChapters, expectedByToday, endDate: addDays(challenge.startDate, totalDays - 1) };
 }
 
-/** Lecturas (capítulo + día) de varios usuarios desde una fecha. */
+/** Lecturas (capítulo, día y hora) de varios usuarios desde una fecha. */
 async function readingsSince(userIds: number[], since: string) {
   if (userIds.length === 0) return [];
   return db
-    .select({ userId: bibleReadingLog.userId, book: bibleReadingLog.book, chapter: bibleReadingLog.chapter, readOn: bibleReadingLog.readOn })
+    .select({ userId: bibleReadingLog.userId, book: bibleReadingLog.book, chapter: bibleReadingLog.chapter, readOn: bibleReadingLog.readOn, createdAt: bibleReadingLog.createdAt })
     .from(bibleReadingLog)
     .where(and(inArray(bibleReadingLog.userId, userIds), gte(bibleReadingLog.readOn, since)));
 }
@@ -222,6 +223,8 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
     : [];
   const since = shaped.reduce((min, { c }) => (c.startDate < min ? c.startDate : min), today);
   const reads = await readingsSince([...new Set([userId, ...memberRows.map((m) => m.userId)])], since);
+  // (`since` nunca pasa de hoy: aquí están todas sus lecturas de hoy)
+  const leidoHoy = ultimoDelDia(reads.filter((r) => r.userId === userId), today);
 
   const challenges: ClubChallengeSummary[] = shaped.map(({ c, s }) => {
     const keys = new Set(s.chapters.map(chapterKey));
@@ -263,6 +266,8 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
     };
   });
 
+  // Los «Desafíos de hoy» de antes: solo para las pestañas abiertas con la versión anterior (su página se rompe si faltan).
+  // Se quitan en la entrega siguiente, junto con la consulta de las notas de hoy (`noteToday`).
   const joinedActive = challenges.filter((c) => c.joined && c.status === "activo");
   const daily: ClubDailyChallenge[] = [
     { id: "leer", title: "Lee un capítulo", desc: "En la pestaña Biblia, hasta el final del capítulo.", done: streak.readToday },
@@ -292,6 +297,9 @@ async function buildSummary(req: Request, tz: string, canLead: boolean): Promise
     streak,
     totalChapters: total,
     daily,
+    // «Hoy con los hermanos» (Inicio): con las mismas reglas de siempre, sin consultas nuevas
+    comunidadHoy: { oro: prayedToday, compartio: postToday.length > 0 || commentToday.length > 0 },
+    leidoHoy,
     suggested: await suggestedReading(userId, challenges),
     memoryVerse: {
       week,

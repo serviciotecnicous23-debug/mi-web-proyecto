@@ -1,8 +1,9 @@
 // El inicio de quien tiene cuenta, lo personal primero (rehecho el 25-dic): el siguiente paso en la academia, la lectura de hoy con su
-// plan y su racha, los desafíos, las clases, lo que viene y los accesos. La portada de quien llega sin cuenta es PortadaVisita.tsx.
+// plan y su racha, «Hoy con los hermanos» (orar y compartir, 26-dic), las clases, lo que viene y los accesos. La portada de quien llega
+// sin cuenta es PortadaVisita.tsx.
 import {
-  ArrowRight, BookOpen, BookOpenText, Brain, CalendarCheck2, CalendarDays, ChevronRight, Clock, Flame, GraduationCap, HandHeart, PenLine, Presentation, Radio,
-  StickyNote, Trophy, UsersRound, type LucideIcon,
+  ArrowRight, BookOpen, BookOpenText, CalendarCheck2, CalendarDays, Check, ChevronRight, Clock, Flame, GraduationCap, HandHeart, PenLine, Presentation, Radio,
+  RefreshCw, UsersRound,
 } from "lucide-react";
 import { Link } from "wouter";
 import { Recorrido } from "@/components/academia/recorrido";
@@ -14,7 +15,7 @@ import { useClubSummary, useInicioAcademia, useMensajesSinLeer, useMyEnrollments
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { ACCESOS } from "@/lib/secciones";
 import { bibleBookLabel } from "@shared/bible";
-import type { ClubSummary, DailyChallengeId } from "@shared/club";
+import type { ClubSummary } from "@shared/club";
 import type { PlanEnLista } from "@shared/lectura";
 
 /** `dia` y `mes` salen en su cuadrito; sin ellos (la radio, o cuando no hay nada anunciado) va un icono. */
@@ -88,12 +89,20 @@ function SiguientePaso() {
   );
 }
 
-/** La lectura de hoy: la que toca en su plan o la que sugiere el club, con la semana y la racha. */
+/**
+ * La lectura de hoy: la que toca en su plan o la que sugiere el club, con la semana y la racha. Con un plan, si además va en
+ * un desafío del club que hoy pide otro capítulo, ese va en un renglón al pie (sin plan, la tarjeta ya propone ese capítulo).
+ */
 function Lectura({ club, plan }: { club: ClubSummary; plan?: PlanEnLista }) {
   const toca = plan && (plan.hoy.find((c) => !c.hecho) ?? plan.sigue);
   const [libro, cap] = toca ? [toca.libro, toca.capitulo] : [club.suggested.book, club.suggested.chapter];
   const racha = club.streak.current;
-  const como = plan?.estado === "atrasado" ? (plan.atraso === 1 ? "Te falta 1 capítulo" : `Te faltan ${plan.atraso} capítulos`) : plan?.estado === "listo-hoy" ? "Listo por hoy" : plan?.estado === "al-dia" ? "Vas al día" : null;
+  const como = plan?.estado === "atrasado" ? (plan.atraso === 1 ? "Te falta 1 capítulo" : `Te faltan ${plan.atraso} capítulos`) : plan?.estado === "listo-hoy" ? "Listo por hoy" : plan?.estado === "al-dia" ? "Vas al día"
+    : plan?.estado === "a-su-ritmo" && club.streak.readToday ? "Ya leíste hoy" : null;
+  const delClub = toca
+    ? club.challenges.flatMap((c) => (c.joined && c.status === "activo" ? c.todayReading : [])).find((r) => !r.read && !(r.book === libro && r.chapter === cap))
+    : undefined;
+  const capituloDelClub = delClub && `${bibleBookLabel(delClub.book)} ${delClub.chapter}`;
   return (
     <section className="hy-lectura" aria-labelledby="hoy-lectura" data-testid="today-reading">
       <BookOpenText aria-hidden="true" />
@@ -104,31 +113,41 @@ function Lectura({ club, plan }: { club: ClubSummary; plan?: PlanEnLista }) {
       </div>
       <Link href={lector(libro, cap, toca ? plan!.id : undefined)} className="hy-leer" data-testid="button-today-read"><BookOpen aria-hidden="true" />Leer</Link>
       <Semana s={club} clase="hy-semana"><Flame aria-hidden="true" /><b>{racha === 0 ? "Empieza hoy tu racha" : racha === 1 ? "1 día de racha" : `${racha} días seguidos`}</b></Semana>
+      {delClub && (
+        <Link href={lector(delClub.book, delClub.chapter)} className="hy-del-club" data-testid="today-del-club">
+          <UsersRound aria-hidden="true" />
+          <span><b>Desafío del club</b><span>{`Hoy toca ${capituloDelClub}.`}</span></span>
+          <ChevronRight aria-hidden="true" />
+        </Link>
+      )}
     </section>
   );
 }
 
-const ICONO_DE_RETO: Record<DailyChallengeId, LucideIcon> = { leer: BookOpen, desafio: UsersRound, reflexion: StickyNote, compartir: PenLine, orar: HandHeart, versiculo: Brain };
-/** Los desafíos de hoy que faltan: cada uno lleva a donde se cumple (los cuenta solo el servidor: server/club.ts). */
-function Desafios({ club }: { club: ClubSummary }) {
-  const faltan = club.daily.filter((d) => !d.done);
-  const hechos = club.daily.length - faltan.length;
-  const delGrupo = club.challenges.flatMap((c) => (c.joined && c.status === "activo" ? c.todayReading : [])).find((r) => !r.read);
-  const donde = (id: DailyChallengeId) => {
-    if (id === "orar") return "/oracion";
-    if (id === "compartir" || id === "versiculo") return "/biblioteca?tab=club";
-    const t = (id === "desafio" && delGrupo) || club.suggested;
-    return lector(t.book, t.chapter);
-  };
+/**
+ * Hoy con los hermanos (26-dic-2026, en lugar de los «Desafíos de hoy», que confundían): las dos invitaciones que sí dan
+ * fruto, orar por la petición de un hermano y contar en el club lo que Dios le habló. Cada una lleva al lugar exacto y,
+ * cuando ya se hizo, se queda con su marca «Hecho». Lo que cuenta lo decide el servidor (`comunidadHoy`, server/club.ts),
+ * con las reglas de siempre: «Oré por esto» en la petición de otro, y publicar o comentar en el club.
+ */
+function HoyConLosHermanos({ club }: { club: ClubSummary }) {
+  // (mientras se publica una versión nueva, el servidor de antes todavía no lo manda: se ve como no hecho)
+  const { oro, compartio } = club.comunidadHoy ?? { oro: false, compartio: false };
   return (
-    <section className="hy-tarjeta" aria-labelledby="hoy-desafios" data-testid="today-challenges">
-      <div className="hy-titulo"><h2 id="hoy-desafios">Desafíos de hoy</h2><span>{`${hechos} de ${club.daily.length}`}</span></div>
-      <span className="hy-barra" aria-hidden="true"><span style={{ width: `${(100 * hechos) / club.daily.length}%` }} /></span>
-      {faltan.length > 0 ? (
-        <div className="hy-lista">{faltan.map((d) => <Renglon key={d.id} href={donde(d.id)} icono={ICONO_DE_RETO[d.id]} titulo={d.title} detalle={d.desc} testId={`today-reto-${d.id}`} />)}</div>
-      ) : (
-        <p className="hy-logrado"><Trophy aria-hidden="true" />¡Completaste todos los desafíos de hoy!</p>
-      )}
+    <section className="hy-tarjeta" aria-labelledby="hoy-hermanos" data-testid="today-hermanos">
+      <div className="hy-titulo"><h2 id="hoy-hermanos">Hoy con los hermanos</h2></div>
+      <div className="hy-lista">
+        {oro ? (
+          <Renglon href="/oracion#muro" icono={Check} hecho titulo="Hoy oraste por los hermanos" detalle={<><span>Hecho</span><span>¡Gracias! Puedes orar por más.</span></>} testId="today-orar" />
+        ) : (
+          <Renglon href="/oracion#muro" icono={HandHeart} titulo="Ora por alguien" detalle="Toca «Oré por esto» en una petición del muro de oración." testId="today-orar" />
+        )}
+        {compartio ? (
+          <Renglon href="/biblioteca?tab=club#reflexiones" icono={Check} hecho titulo="Hoy compartiste con el club" detalle={<><span>Hecho</span><span>Míralo en el club.</span></>} testId="today-compartir" />
+        ) : (
+          <Renglon href="/biblioteca?tab=club&escribir=1" icono={PenLine} titulo="¿Qué te habló Dios hoy?" detalle="Compártelo con el club de lectura." testId="today-compartir" />
+        )}
+      </div>
     </section>
   );
 }
@@ -137,14 +156,16 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
   const { user } = useAuth();
   const conLaAcademia = useAcademiaVisible();
   const active = !!user?.isActive;
-  const { data: club, isLoading: cargandoClub } = useClubSummary(active);
+  const { data: club, isLoading: cargandoClub, isError: clubFallo, isFetching: buscandoClub, refetch: recargarClub } = useClubSummary(active);
   const { data: planes = [] } = usePlanesDeHoy(active);
   const { data: enrollments } = useMyEnrollments();
   const sinLeer = useMensajesSinLeer(active);
 
   const now = new Date();
   const cuenta = (user?.displayName || user?.username || "").trim();
-  const nombre = cuenta.split(/\s+/)[0];
+  // el saludo nunca dice un correo (algunas cuentas viejas tienen el correo como usuario): sin nombre, solo «Buenos días».
+  // (la cara sí sigue con `cuenta`: solo toma su primera letra)
+  const nombre = cuenta.includes("@") ? "" : cuenta.split(/\s+/)[0];
   const fecha = now.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
   const lista = Array.isArray(enrollments) ? (enrollments as any[]) : [];
   const clases = lista.filter((e) => e.status === "aprobado").slice(0, 2);
@@ -158,7 +179,7 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
         <Link href="/perfil" aria-label="Ver mi perfil"><Cara nombre={cuenta} foto={user?.avatarUrl} /></Link>
         <div>
           <p>{fecha}</p>
-          <h1>{saludo(now.getHours())}{nombre ? <>, <span>{nombre}</span></> : null}</h1>
+          <h1>{saludo(now.getHours())}{nombre ? <>, <span translate="no">{nombre}</span></> : null}</h1>
         </div>
       </header>
 
@@ -171,9 +192,21 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
           </p>
         )}
         {cargandoClub && <div className="hy-hueco" aria-hidden="true" />}
+        {active && clubFallo && !club && (
+          <div className="hy-aviso" data-tono="mal" role="alert" data-testid="today-club-error">
+            <BookOpenText aria-hidden="true" />
+            <div>
+              <p>No se pudo cargar tu lectura de hoy.</p>
+              <button type="button" className="hy-reintentar" disabled={buscandoClub} onClick={() => void recargarClub()} data-testid="today-club-reintentar">
+                <RefreshCw aria-hidden="true" />Probar otra vez
+              </button>
+            </div>
+          </div>
+        )}
         {club && <Lectura club={club} plan={plan} />}
         {club && !plan && <SinPlan />}
-        {club && club.daily.length > 0 && <Desafios club={club} />}
+        {/* solo las cuentas aprobadas: el servidor no deja orar en el muro ni escribir en el club a una cuenta en revisión */}
+        {active && club && <HoyConLosHermanos club={club} />}
       </div>
 
       <div className="hy-columna">

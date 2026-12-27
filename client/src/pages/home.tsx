@@ -52,8 +52,8 @@ export default function Home() {
   const agenda = useUpcomingAgenda();
   const { user, isLoading } = useAuth();
 
-  // Con cuenta, Inicio es "Hoy": lo personal primero (lectura, desafíos, clases, lo que
-  // viene) y el apoyo al ministerio. Quien llega sin cuenta ve su portada: qué es esto y cómo
+  // Con cuenta, Inicio es "Hoy": lo personal primero (lectura, «Hoy con los hermanos», clases,
+  // lo que viene) y el apoyo al ministerio. Quien llega sin cuenta ve su portada: qué es esto y cómo
   // registrarse en la academia (24-dic).
   if (isLoading) {
     return (

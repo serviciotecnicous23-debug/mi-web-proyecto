@@ -964,6 +964,10 @@ export function useUpsertSessionAttendance() {
 }
 
 // ========== BIBLIOTECA: READING CLUB ==========
+// Publicar, comentar o borrar en el club vuelve a pedir el resumen del club: de él sale la marca «Hoy compartiste con el
+// club» del Inicio (la pone el servidor, no la pantalla). Es la misma clave de hooks/use-club.ts y hooks/use-portada.ts.
+const RESUMEN_DEL_CLUB = "/api/club/summary";
+
 export function useReadingClubPosts() {
   return useQuery({
     queryKey: [api.readingClub.list.path],
@@ -986,6 +990,7 @@ export function useCreateReadingClubPost() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
+      queryClient.invalidateQueries({ queryKey: [RESUMEN_DEL_CLUB] });
       toast({ title: "Reflexión publicada" });
     },
     onError: (error: any) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
@@ -1000,7 +1005,10 @@ export function useDeleteReadingClubPost() {
       const res = await authFetch(url, { method: "DELETE" });
       if (!res.ok) throw new Error("Error al eliminar reflexión");
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] }); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
+      queryClient.invalidateQueries({ queryKey: [RESUMEN_DEL_CLUB] });
+    },
   });
 }
 
@@ -1029,6 +1037,7 @@ export function useCreateReadingClubComment() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: [api.readingClub.listComments.path, variables.postId] });
       queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
+      queryClient.invalidateQueries({ queryKey: [RESUMEN_DEL_CLUB] });
     },
   });
 }
@@ -1044,6 +1053,7 @@ export function useDeleteReadingClubComment() {
     onSuccess: (_, { postId }) => {
       queryClient.invalidateQueries({ queryKey: [api.readingClub.listComments.path, postId] });
       queryClient.invalidateQueries({ queryKey: [api.readingClub.list.path] });
+      queryClient.invalidateQueries({ queryKey: [RESUMEN_DEL_CLUB] });
     },
   });
 }
