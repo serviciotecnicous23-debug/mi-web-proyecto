@@ -30,6 +30,10 @@ export type Mezcla = Partial<Record<Fondo, number>>;
 
 export const RUTA_SONIDOS = "/arte-juegos/v1/jerusalen/sonidos";
 export const rutaDeFondo = (f: Fondo) => `${RUTA_SONIDOS}/fondo-${f}.m4a`;
+/** Los que suenan sueltos, una vez cada tanto: el gallo del amanecer y el búho de la noche. */
+export const SUELTOS = ["gallo", "buho"] as const;
+export type Suelto = (typeof SUELTOS)[number];
+export const rutaDeSuelto = (n: Suelto) => `${RUTA_SONIDOS}/${n}.m4a`;
 
 // ---------------------------------------------------------------- las mezclas
 const entre01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -194,10 +198,15 @@ export class Ambiente {
       });
   }
 
+  /** Baja un sonido suelto antes de que le toque, para que esté listo (el gallo canta una sola vez, al amanecer). */
+  preparar(nombre: Suelto) {
+    if (!this.fin && !this.bufs.has(nombre)) this.bajar(nombre, rutaDeSuelto(nombre));
+  }
+
   /** Un sonido suelto, una vez (el gallo del amanecer, un búho lejano). Si todavía no bajó, baja y queda para la próxima. */
-  suelto(nombre: string, nivel: number) {
+  suelto(nombre: Suelto, nivel: number) {
+    this.preparar(nombre);
     const b = this.bufs.get(nombre);
-    if (!b) this.bajar(nombre, `${RUTA_SONIDOS}/${nombre}.m4a`);
     if (this.fin || !b || typeof b === "string") return;
     const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
     s.buffer = b;

@@ -5,6 +5,7 @@ import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   FONDOS, cercaDe, mezclaDeCasa, mezclaDeCiudad, mezclaDelHuerto, mezclaDelTemplo, oscuridadDe, rutaDeFondo, type Fondo, type Mezcla,
+  SUELTOS, rutaDeSuelto,
 } from "../client/src/games/templo/ambiente";
 import { ZONAS_MUSICA } from "../client/src/games/templo/banda-sonora";
 
@@ -21,6 +22,7 @@ test("cada fondo existe, y pesa poco", () => {
     const kb = statSync(ruta).size / 1024;
     assert.ok(kb > 40 && kb < 420, `${f} pesa ${Math.round(kb)} KB`);
   }
+  for (const n of SUELTOS) assert.ok(existsSync(join(process.cwd(), "client", "public", rutaDeSuelto(n))), `falta ${rutaDeSuelto(n)}`);
 });
 
 test("la noche llega y se va sin saltos", () => {

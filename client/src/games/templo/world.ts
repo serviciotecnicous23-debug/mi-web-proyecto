@@ -2683,7 +2683,6 @@ export class TempleWorld {
     if (this.online) {
       if (this.instPendiente && !gameStore.busy && this.timers.slow === 0 && this.s.playSeconds > 2.5) this.empezarInstruccion();
       this.audio.layers.night = this.isNight();
-      this.audio.setRadio(document.documentElement.classList.contains("radio-mini-open"));
       this.audio.layers.event = this.hourIndex() >= 0 || this.fiestaFestiva();
       return;
     }
@@ -2714,7 +2713,6 @@ export class TempleWorld {
       if (q) s.pendingQuiz = q;
     }
     this.audio.layers.night = this.isNight();
-    this.audio.setRadio(document.documentElement.classList.contains("radio-mini-open"));
     this.audio.layers.event = this.pascua > 0 || this.hourIndex() >= 0 || this.fiestaFestiva();
   }
 
@@ -3447,8 +3445,8 @@ export class TempleWorld {
   private syncHeaps() {
     const a = this.s.abundance;
     this.vis.heaps.forEach((hp, i) => {
-      const k = Math.min(1.6, Math.max(0, (a - i * 6) / 20));
-      hp.scale.setScalar(k > 0 ? 0.3 + k : 0.001);
+      const k = Math.min(1, Math.max(0, (a - i * 6) / 26));
+      hp.children[0].scale.set(0.35 + k * 0.85, 0.35 + k * 1.15, 0.35 + k * 0.85); // el grano; la cesta y el saco no crecen
       hp.visible = k > 0;
     });
     this.shadowDirty = true;
@@ -3470,6 +3468,12 @@ export class TempleWorld {
         m.castShadow = cast;
         this.shadowDirty = true;
       }
+    }
+    // las columnas y las hojas de la puerta tapan la vista desde adentro: se quitan al pasar la puerta (en el pórtico se ven)
+    const alFrente = !(this.finale || (inside && r.x < TEMPLE.frontX));
+    if (this.vis.alFrente[0].visible !== alFrente) {
+      for (const o of this.vis.alFrente) o.visible = alFrente;
+      this.shadowDirty = true;
     }
     // techo del Lugar Santísimo: solo se abre al final (y después, cuando entras)
     const hr = this.vis.holiestRoof.material as THREE.MeshLambertMaterial;
@@ -3659,7 +3663,7 @@ export class TempleWorld {
       if (this.zones.ciudad.on && dist(r.x, r.z, SALIDA_CIUDAD[0], SALIDA_CIUDAD[1]) < 9) this.overlay.place(this.cityTag, new THREE.Vector3(SALIDA_CIUDAD[0], floorHeight(SALIDA_CIUDAD[0], 0) + 1.3, 0));
       else this.cityTag.style.display = "none";
     }
-    const near = dist(r.x, r.z, -2.95, 0) < 5.5 && !this.finale;
+    const near = dist(r.x, r.z, -2.95, 0) < 5.5 && this.vis.alFrente[0].visible;
     [this.vis.pillarLabels.jaquin, this.vis.pillarLabels.boaz].forEach((pos, i) => {
       if (near) this.overlay.place(this.pillarTags[i], pos);
       else this.pillarTags[i].style.display = "none";

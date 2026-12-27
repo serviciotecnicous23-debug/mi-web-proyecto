@@ -15,7 +15,7 @@
  *  - La música de fondo es la banda sonora grabada (banda-sonora.ts): cada mundo dice dónde está el jugador y las
  *    ventanas y los juegos piden la suya encima. La música hecha en el momento queda solo si una pista no carga.
  */
-import { Ambiente, type Mezcla } from "./ambiente";
+import { Ambiente, type Mezcla, SUELTOS } from "./ambiente";
 import type { Speaker } from "./data";
 import { BandaSonora, type Golpe, type LugarMusica } from "./banda-sonora";
 
@@ -64,6 +64,7 @@ export class TempleAudio {
   musicOn = true;
   /** La radio del ministerio está sonando: la música del juego se aparta. */
   radioOn = false;
+  private ojoRadio: MutationObserver | null = null;
   layers = { cantores: 0, night: false, event: false };
 
   constructor(muted: boolean, musicOn: boolean, volumenMusica = 0.8) {
@@ -75,7 +76,7 @@ export class TempleAudio {
   /** Se crea al primer toque (los navegadores no dejan sonar antes). */
   ensure() {
     if (this.ctx) {
-      if (this.ctx.state === "suspended") void this.ctx.resume();
+      this.resume();
       return;
     }
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -87,6 +88,11 @@ export class TempleAudio {
       return;
     }
     this.ctx = ctx;
+    // la barrita de la radio se abre y se cierra desde cualquier lugar del juego (el templo, la ciudad, la casa, el huerto…)
+    const raiz = document.documentElement, radio = () => this.setRadio(raiz.classList.contains("radio-mini-open"));
+    this.radioOn = raiz.classList.contains("radio-mini-open");
+    this.ojoRadio = new MutationObserver(radio);
+    this.ojoRadio.observe(raiz, { attributes: true, attributeFilter: ["class"] });
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.9;
     // un compresor suave: todo se oye parejo y nada lastima los oídos
@@ -297,7 +303,7 @@ export class TempleAudio {
   }
 
   /** Con la radio abierta, la música del juego calla y el ambiente baja; los efectos siguen. */
-  setRadio(on: boolean) {
+  private setRadio(on: boolean) {
     if (this.radioOn === on) return;
     this.radioOn = on;
     this.applyMusic();
@@ -319,7 +325,8 @@ export class TempleAudio {
   }
 
   resume() {
-    if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+    // en el iPhone, después de una llamada queda «interrupted» (no «suspended»)
+    if (this.ctx && this.ctx.state !== "running" && this.ctx.state !== "closed") void this.ctx.resume().catch(() => undefined);
   }
 
   /** Baja la música un momento para que se luzca un logro. */
@@ -357,7 +364,9 @@ export class TempleAudio {
     const ctx = this.ctx;
     if (!ctx || this.muted) return;
     this.fondos?.poner(m);
-    if (antes > 0.5 && oscuro <= 0.5) this.fondos?.suelto("gallo", 0.3);
+    if (oscuro > 0.5) for (const n of SUELTOS) this.fondos?.preparar(n);
+    // el amanecer llega de a poco: si la noche se fue de un salto (el teléfono estaba bloqueado), no canta a mediodía
+    if (antes > 0.5 && oscuro <= 0.5 && antes - oscuro < 0.3) this.fondos?.suelto("gallo", 0.3);
     const t = ctx.currentTime;
     if (t > this.ambNext.suelto) {
       this.ambNext.suelto = t + (oscuro > 0.5 ? 30 : 11) + Math.random() * 20;
@@ -978,6 +987,8 @@ export class TempleAudio {
 
   dispose() {
     clearTimeout(this.asienta);
+    this.ojoRadio?.disconnect();
+    this.ojoRadio = null;
     const ctx = this.ctx;
     this.ctx = null;
     this.banda?.dispose();

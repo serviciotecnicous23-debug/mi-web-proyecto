@@ -312,9 +312,13 @@ export function luzDeLaHora(
 }
 
 /** Cuando llueve (`ll`, de 0 a 1), el cielo se nubla, el sol baja y todo queda más gris. Va después de `luzDeLaHora`. */
-export function nublar(ll: number, dia: number, q: { cielo: Cielo; niebla: THREE.Fog; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight }) {
+export function nublar(
+  ll: number, dia: number,
+  q: { cielo: Cielo; niebla: THREE.Fog; estrellas?: THREE.PointsMaterial; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight },
+) {
   if (q.cielo.cubierto) q.cielo.cubierto.value = ll;
   if (ll <= 0) return;
+  if (q.estrellas) q.estrellas.opacity *= 1 - ll;
   q.sol.intensity *= 1 - 0.62 * ll;
   q.sol.color.lerp(cA.set("#c9d3e2"), 0.7 * ll * dia);
   q.ambiente.color.lerp(cA.set("#c4cfe0"), 0.7 * ll * dia);
