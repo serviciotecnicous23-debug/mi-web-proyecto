@@ -1725,7 +1725,7 @@ Sitemap: ${SITE_URL}/sitemap.xml`
       res.json({ success: true });
     } catch (err: any) {
       console.error("Error canceling RSVP:", err);
-      res.status(500).json({ message: err?.message || "Error al cancelar confirmacion" });
+      res.status(500).json({ message: err?.message || "Error al cancelar la confirmación" });
     }
   });
 

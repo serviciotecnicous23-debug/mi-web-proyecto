@@ -1,13 +1,14 @@
 // La aplicación en el servidor: adónde lleva /descargar, quién se anota para probarla, quién puede agregarlos y cómo se
 // entera la web de que Google ya la publicó. Con una base de mentira: ni la de verdad ni Google Play se tocan.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import test, { after, before, beforeEach, mock } from "node:test";
 import express from "express";
 import { ENLACE_TIENDA, PAQUETE_APP, type AppDelPanel, type EstadoApp } from "@shared/app-movil";
 import { CLAVE_APP, registerAppMovilRoutes } from "./app-movil";
 import { pool } from "./db";
+import { renderPageHtml } from "./seo";
 
 // ---- la base de mentira: el estado y quienes se anotaron
 let estado: { content: string; quien: string | null } | null;
@@ -200,6 +201,14 @@ test("el panel también lo nota, y no pregunta a Google cada vez que se abre", a
   enGoogle = 0;
   const r = await pedir("/api/admin/app", "admin", "PUT", { ofrecer: true });
   assert.deepEqual(await r.json(), { estado: "prueba" });
+});
+
+test("al compartir la página de la aplicación sale su portada, y en las demás la de siempre", () => {
+  const html = readFileSync(new URL("../client/index.html", import.meta.url), "utf8");
+  const imagen = (ruta: string) => renderPageHtml(html, ruta).match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  assert.match(imagen("/aplicacion")!, /^https:\/\/[^/]+\/app\/portada-es\.jpg$/);
+  assert.ok(existsSync("client/public/app/portada-es.jpg"));
+  assert.equal(imagen("/contacto"), imagen("/"));
 });
 
 test("nada corre de fondo ni se guarda quién visita sin cuenta", () => {
