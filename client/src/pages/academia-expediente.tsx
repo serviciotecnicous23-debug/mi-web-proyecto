@@ -9,7 +9,8 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-redirect";
 import { ACLARACION_DOCUMENTOS, medallaDe, type Medalla } from "@shared/academia-base";
-import { useAcademiaEstado, useExpediente, useMiAvance } from "@/components/academia/api";
+import { noLlego, useAcademiaEstado, useExpediente, useMiAvance } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { fecha } from "@/components/academia/seguimiento";
 import { VitrinaInsignias, insigniasDe } from "@/components/academia/insignias";
@@ -28,6 +29,7 @@ export default function AcademiaExpediente() {
   const avance = useMiAvance(!!q.data).data;
   useTituloAcademia("Mis notas");
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
     const sinInscripcion = q.error?.status === 409;

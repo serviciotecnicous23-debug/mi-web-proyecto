@@ -6,13 +6,13 @@ import { Link, useParams } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, CircleDashed, Lock, PenLine, Quote, Repeat, Target } from "lucide-react";
 import { useCompanero } from "@/components/academia/actor";
-import { entregarEscrito, useEscrito, useMapaAcademia } from "@/components/academia/api";
+import { entregarEscrito, noLlego, useEscrito, useMapaAcademia } from "@/components/academia/api";
 import { Escribir, fuePegado } from "@/components/academia/examen/escribir";
 import { EscritaCorregida } from "@/components/academia/examen/revision";
 import { useEstudioAuto } from "@/components/academia/estudio-auto";
 import { useInscribirme } from "@/components/academia/inscribir-materia";
 import { CabezaParte } from "@/components/academia/materia/partes";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { NoCargo, PaginaCerrada } from "@/components/academia/pagina-cerrada";
 import { IrAlPaso, LoQueSigue, useRutaMateria } from "@/components/academia/ruta-materia";
 import { MedallaNota, tonoDe } from "@/components/academia/salon/piezas";
 import { useTituloAcademia } from "@/components/academia/titulo";
@@ -42,6 +42,7 @@ export default function AcademiaEscrito() {
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   const materia = materiaId ? `/academia/materia/${materiaId}` : "/academia";
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: materia, texto: "la materia" }} />;
   if (!q.data) {
     const sinCuenta = q.error?.status === 401;
     return (

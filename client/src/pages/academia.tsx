@@ -28,6 +28,7 @@ import { Especialidades, IdeasDeBusqueda, NivelPlegable, TituloEtapa } from "@/c
 import { AsiSeEvalua, CaminoDeUnaMateria, Cierre, LoQueRecibes, Preguntas } from "@/components/academia/portada/saber";
 import { nivelActual } from "@/components/academia/salon/mapa-niveles";
 import { AvisoVistaPrevia, Cargando, PantallaCerrada } from "@/components/academia/ui";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Contador } from "@/components/academia/vivo";
 
 export default function AcademiaPage() {
@@ -36,7 +37,8 @@ export default function AcademiaPage() {
   // (13-dic) quien ya estudia entra a su salón; la portada sigue a la mano con ?portada=1 (el enlace del pie del salón)
   const verPortada = new URLSearchParams(useSearch()).has("portada");
   if (q.isLoading) return <Cargando />;
-  if (q.error?.status === 403 || !q.data) return <PantallaCerrada mensaje={q.error?.message} />;
+  if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
+  if (!q.data) return <NoCargo q={q} volver={{ a: "/", texto: "Inicio" }} />;
   const e = q.data;
   if (e.conSesion && e.matricula && e.ficha && !verPortada) return <Redirect to="/academia/salon" replace />;
   // las de los niveles y las de las especialidades, como las cuenta el catálogo al que lleva la cifra

@@ -15,7 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CheckCheck, ChevronRight, HeartHandshake, History, Lightbulb, MousePointerClick, RotateCcw, Star } from "lucide-react";
 import { Personaje2D, type Encuadre, type Estado } from "@/components/academia/personaje2d";
 import { Actor, tieneDibujo } from "@/components/academia/actor";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
 import { REPRODUCTOR, type IntentoVista } from "@shared/practicas";
 import type { Aspecto } from "@shared/academia-personaje";
 import { ASPECTO_BERNABE, type AvisoTutor, type FichaTutor, type QuienTutor, type TutorVista } from "@shared/academia-tutor";
@@ -72,7 +72,7 @@ export function useTutorVista(activo = true) {
     queryKey: ["academia", "tutor"],
     queryFn: () => pedir("GET", "/api/academia/tutor"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
     staleTime: 30_000,
   });
 }

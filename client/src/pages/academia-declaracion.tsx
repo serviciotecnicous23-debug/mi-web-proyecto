@@ -49,7 +49,7 @@ export default function AcademiaDeclaracion() {
           )}
         </header>
 
-        {!aprobada && (
+        {q.data && !aprobada && (
           <div className="sa-avisos" role="note" data-testid="declaracion-borrador">
             <div className="sa-aviso">
               <i aria-hidden><AlertTriangle /></i>

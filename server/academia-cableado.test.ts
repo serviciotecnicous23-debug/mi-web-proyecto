@@ -189,3 +189,28 @@ test("cableado: cada ruta de la academia en el servidor se usa (o dice quién la
   const viejas = Object.keys(USO_APARTE).filter((k) => !rutas.some((x) => `${x.metodo} ${x.ruta}` === k));
   assert.deepEqual(viejas, [], "USO_APARTE nombra rutas que ya no existen");
 });
+
+// (27-dic) Si el servidor no contesta un momento, la página lo intenta sola y, si no, lo dice y deja intentarlo otra vez.
+// «Practicar» pedía el estado más de cien veces por segundo; otras decían «no encontramos…» y el cuaderno, «no tienes notas».
+test("cableado: la página que espera sus datos avisa cuando no llegan", () => {
+  const nombre = (f: string) => relative(RAIZ, f).replace(/\\/g, "/");
+  // (el panel tiene sus propios avisos; la declaración se lee entera aunque no llegue quién la aprobó)
+  const paginas = ARCH_CLIENTE.filter((f) => /\/pages\/academia(?!-direccion|-declaracion)[^/]*\.tsx$/.test(nombre(f)));
+  const esperan = paginas.filter((f) => /\.isLoading\) return <Cargando/.test(leer(f)));
+  assert.ok(esperan.length >= 20, `solo se reconocieron ${esperan.length} páginas que esperan sus datos`);
+  assert.deepEqual(esperan.filter((f) => !/<NoCargo |Intentar otra vez/.test(leer(f))).map(nombre), [], "páginas que no avisan");
+  const deUna = ARCH_CLIENTE.filter((f) => /\/(components\/(academia|practicas|cuaderno)\/|pages\/academia)/.test(nombre(f)) && /retry: false/.test(leer(f)));
+  assert.deepEqual(deUna.map(nombre), [], "piden una sola vez: usa `reintentar` (academia/api.ts o cuaderno/api.ts)");
+});
+
+// (27-dic) Sin señal, un pedido se queda esperándola: no hay datos ni error. Quien solo miraba el error decía «todavía no hay
+// alumnos» o esperaba sin fin. Se pregunta al revés: si ya no carga y no hay datos, no llegó.
+test("cableado: ninguna pantalla mira solo el error para saber si algo no llegó", () => {
+  const nombre = (f: string) => relative(RAIZ, f).replace(/\\/g, "/");
+  const mias = ARCH_CLIENTE.filter((f) => /\/(components\/(academia|practicas|cuaderno)\/|pages\/academia)/.test(nombre(f)));
+  assert.ok(mias.length > 100, `solo se reconocieron ${mias.length} archivos`);
+  // (la fila de «Mi perfil» dice «Cargando…» mientras espera la señal, como las demás de esa página)
+  const malas = mias.filter((f) => !/insignia-perfil\.tsx$/.test(f)).flatMap((f) =>
+    [...leer(f).matchAll(/(?:if \(|\{)\w+\.error(?:\)| && | \? )|\.isError\b/g)].map((m) => `${nombre(f)}: ${m[0]}`));
+  assert.deepEqual(malas, [], "usa `!q.isLoading && !q.data` (o NoCargo / ParteNoCargo)");
+});

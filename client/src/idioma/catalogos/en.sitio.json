@@ -5859,7 +5859,7 @@
 "Todo practicado. ¿Seguimos con la lección?":"All practiced. Shall we go on with the lesson?",
 "Tu próxima práctica":"Your next practice",
 "Uno por materia, para guardarlo en el corazón. También cuenta en tu nota.":"One per course, to keep it in your heart. It also counts toward your grade.",
-"Vale tu mejor intento: repite con confianza.":"Your best attempt is the one that counts: repeat with confidence.",
+"Vale tu mejor intento: repite con confianza.":"Your best attempt counts: repeat with confidence.",
 "Ya hiciste todas las de esta materia: mira lo que te falta para aprobarla.":"You've done all of the ones in this course: see what's left to pass it.",
 "Ver la tabla de los alumnos":"See the student ranking table",
 "¡Tu correo está confirmado!":"Your email is confirmed!",
@@ -6846,7 +6846,7 @@
 "Ahora cursa la materia: lo que ya sabes te va a ayudar.":"Now take the course: what you already know will help you.",
 "Al terminar ves la revisión":"When you finish, you see the review",
 "Al terminar ves por dónde te conviene empezar y qué materias ya conoces.":"When you finish, you see the best place to start and which courses you already know.",
-"Al terminar, léelo en voz alta: se nota lo que falta.":"When you finish, read it out loud: you will notice what is missing.",
+"Al terminar, léelo en voz alta: se nota lo que falta.":"Read it aloud at the end: you'll notice what's missing.",
 "Aprender el versículo":"Learn the verse",
 "Aprovecha la espera: repasa donde fallaste.":"Make the most of the wait: review what you missed.",
 "Aquí no hay reloj: escribe con calma.":"There is no clock here: write at your own pace.",
@@ -8931,4 +8931,6 @@
 "Tu navegador tiene los avisos bloqueados para esta página. Para permitirlos, toca el ícono junto a la dirección (el candado o el de ajustes) y permite las notificaciones.":"Your browser has notifications blocked for this page. To allow them, tap the icon next to the address (the lock or the settings icon) and allow notifications.",
 "Ya los permití":"I've allowed them",
 "Ya te lo mandamos hace un momento: revisa tu correo.":"We just sent it to you: check your email.",
-"Hoy ya pediste muchos enlaces. Inténtalo otra vez mañana.":"You've already asked for a lot of links today. Please try again tomorrow."}
+"Hoy ya pediste muchos enlaces. Inténtalo otra vez mañana.":"You've already asked for a lot of links today. Please try again tomorrow.",
+"No se pudo cargar la página":"The page couldn't be loaded",
+"No se pudo cargar la materia.":"The course couldn't be loaded."}

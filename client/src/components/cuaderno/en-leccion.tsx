@@ -14,6 +14,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import { COLORES, bloque, type BloqueCuaderno, type ColorCuaderno, type NotaCompleta, type ResaltadoLeccion } from "@shared/cuaderno";
 import { agregarALeccion, borrarResaltado, cambiarResaltado, notaNueva, resaltar, useCuadernoLeccion } from "./api";
+import { NoLlego } from "./no-llego";
 import { EditorNota } from "./editor";
 import { fondoDeColor } from "./texto";
 import type { Marca } from "./marcas";
@@ -265,7 +266,7 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
             <SheetTitle className="sr-only">Mi nota de la lección {leccionTitulo}</SheetTitle>
           </SheetHeader>
           <div className="inline-flex w-full rounded-xl bg-muted/70 p-0.5 mt-2 mb-1" role="group" aria-label="Qué ver">
-            {([["nota", "Mi nota"], ["resaltados", `Resaltados (${resaltados.length})`]] as const).map(([v, tx]) => (
+            {([["nota", "Mi nota"], ["resaltados", q.data ? `Resaltados (${resaltados.length})` : "Resaltados"]] as const).map(([v, tx]) => (
               <button
                 key={v}
                 type="button"
@@ -281,6 +282,9 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
           {pestana === "nota" &&
             (q.isLoading ? (
               <p className="text-sm text-muted-foreground mt-3">Abriendo tu nota…</p>
+            ) : !q.data ? (
+              // (en blanco parecería que no hay nota, y lo que se escribiera crearía otra)
+              <div className="mt-3"><NoLlego q={q} /></div>
             ) : (
               <EditorNota
                 // la misma clave antes y después de crearse: no se pierde lo que se está escribiendo
@@ -306,7 +310,9 @@ export function CuadernoEnLeccion({ leccionId, leccionTitulo, contenedor, aparte
           )}
 
           {pestana === "resaltados" &&
-            (resaltados.length ? (
+            (!q.isLoading && !q.data ? (
+              <div className="mt-3"><NoLlego q={q} /></div>
+            ) : resaltados.length ? (
               <ul className="space-y-2 mt-2" data-testid="cuaderno-panel-resaltados">
                 {resaltados.map((r) => (
                   <li key={r.id} className="rounded-xl border p-2">

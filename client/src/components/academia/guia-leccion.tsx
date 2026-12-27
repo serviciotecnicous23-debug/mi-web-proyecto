@@ -5,11 +5,11 @@
 // - Al tocarlo da un consejo para leer y estudiar (nunca respuestas del repaso).
 // - Al terminar la lección lo celebra, justo antes de «Lo que sigue».
 // Solo acompaña: no da ni quita nada. Se quita igual que en las prácticas («Practicar sin mi compañero»).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Estado } from "@/components/academia/personaje2d";
 import { companeroActivo, duracionGlobo, elegirDicho } from "@/components/practicas/companero";
-import { encuadreEscena } from "@/components/practicas/escena-actores";
+import { encuadreEscena, lugaresEscena } from "@/components/practicas/lugares-escena";
 import { Actor, ELENCO, maestroDe, puedeEnsenar, useCompanero, type IdActor } from "@/components/academia/actor";
 import type { EstadoLectura } from "@/components/academia/lectura";
 
@@ -39,8 +39,10 @@ function useElenco(materia?: Materia | null) {
   return { anfitrion, companero: conCompanero ? companero : null };
 }
 
+type Dicho = { texto: string; k: number };
+
 /** El globo de lo que dice (arriba, entre los dos, apuntando al que enseña). */
-function Globo({ texto, k, angosto = true }: { texto: string; k: number; angosto?: boolean }) {
+function Globo({ texto, k, lugar }: Dicho & { lugar: CSSProperties }) {
   const quieto = !!useReducedMotion();
   return (
     <AnimatePresence mode="wait">
@@ -50,8 +52,8 @@ function Globo({ texto, k, angosto = true }: { texto: string; k: number; angosto
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, transition: { duration: 0.12 } }}
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left"
-        style={{ maxWidth: angosto ? "40%" : "62%", ["--cola" as string]: "14px" }}
+        className="ac-globo absolute top-2 z-30 origin-bottom-left"
+        style={{ ...lugar, ["--cola" as string]: "14px" }}
         aria-live="polite"
         data-testid="guia-globo"
       >
@@ -71,7 +73,7 @@ function EscenaGuia({
   gestoC,
   habla,
   alTocar,
-  children,
+  dicho,
   testId,
 }: {
   anfitrion: IdActor;
@@ -82,24 +84,25 @@ function EscenaGuia({
   gestoC: { estado: Estado; n: number } | null;
   habla: boolean;
   alTocar?: () => void;
-  children?: React.ReactNode;
+  dicho: Dicho;
   testId: string;
 }) {
   const alto = 150;
   const mesa = 25;
   const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
   const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const lugares = lugaresEscena(anfitrion, lA, companero, lC);
   const nombre = ELENCO[anfitrion].nombre;
   const figuraA = <Actor id={anfitrion} alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado={estadoA} reaccion={gestoA} hablando={habla} etiqueta={nombre} />;
   return (
-    <div className="ac-escena relative font-ac-ui" style={{ height: alto }} data-testid={testId}>
+    <div className="ac-escena relative font-ac-ui" style={{ ...lugares.escena, height: alto }} data-testid={testId}>
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
-      <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
+      <div className="absolute z-10" style={{ ...lugares.anfitrion, top: lA.top }}>
         {alTocar ? (
           <button
             type="button"
             onClick={alTocar}
-            className="block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
+            className="block rounded-2xl focus-visible:outline-hidden [-webkit-tap-highlight-color:transparent]"
             aria-label={`${nombre}: tócalo y te da un consejo`}
             data-testid="guia-tocar"
           >
@@ -110,12 +113,12 @@ function EscenaGuia({
         )}
       </div>
       {companero && lC && (
-        <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
+        <div className="absolute z-10" style={{ ...lugares.companero, top: lC.top }}>
           <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado={estadoC} reaccion={gestoC} etiqueta={`${ELENCO[companero].nombre}, tu compañero de estudio`} />
         </div>
       )}
       <div className="ac-mesa pointer-events-none absolute inset-x-0 bottom-0 z-20" style={{ height: mesa }} aria-hidden />
-      {children}
+      <Globo {...dicho} lugar={lugares.globo.anfitrion} />
     </div>
   );
 }
@@ -160,9 +163,7 @@ export function GuiaLeccion({ activo, lectura, materia }: { activo: boolean; lec
   // (mientras suena la lección los dos leen; en pausa miran atentos)
   const estado: Estado = lectura === "leyendo" ? "lee" : lectura === "pausa" ? "atento" : "reposo";
   return (
-    <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA={estado} estadoC={estado} gestoA={gesto} gestoC={gestoC} habla={habla} alTocar={tocar} testId="guia-leccion">
-      <Globo texto={dicho.texto} k={dicho.k} angosto={!!companero} />
-    </EscenaGuia>
+    <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA={estado} estadoC={estado} gestoA={gesto} gestoC={gestoC} habla={habla} alTocar={tocar} dicho={dicho} testId="guia-leccion" />
   );
 }
 
@@ -190,9 +191,7 @@ export function GuiaFinLeccion({ activo, materia }: { activo: boolean; materia?:
   if (!activo) return null;
   return (
     <div ref={caja}>
-      <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA="atento" estadoC="atento" gestoA={fiesta} gestoC={fiesta} habla={!!fiesta} testId="guia-fin">
-        <Globo texto={texto} k={0} angosto={!!companero} />
-      </EscenaGuia>
+      <EscenaGuia anfitrion={anfitrion} companero={companero} estadoA="atento" estadoC="atento" gestoA={fiesta} gestoC={fiesta} habla={!!fiesta} dicho={{ texto, k: 0 }} testId="guia-fin" />
     </div>
   );
 }

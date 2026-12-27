@@ -13,6 +13,7 @@ import { PRACTICAS, notaParaOtraEstrella, type CaminoMateria } from "@shared/pra
 import { nombreLogro } from "@shared/academia-logros";
 import { useCamino } from "./api";
 import { ChipNivel } from "./resultado";
+import { noLlego } from "@/components/academia/api";
 import { LlamaViva } from "./escena";
 import { FotoPersonaje, TituloPersonaje, VerPersonaje } from "@/components/academia/personaje2d";
 import { MedallaLogro } from "@/components/academia/logros";
@@ -607,7 +608,7 @@ function Clasificacion({ r, corta = false }: { r: NonNullable<CaminoMateria["cla
               onClick={() => setViendo(i)}
               disabled={x.oculto && !x.yo}
               aria-label={x.oculto && !x.yo ? undefined : `Ver el personaje de ${x.yo ? "ti" : x.nombre}`}
-              className={`w-full text-left flex items-center gap-3 rounded-2xl px-2.5 py-2 enabled:hover:bg-ac-sup-2/60 transition ${x.yo ? "bg-ac-pri-suave/60 ring-1 ring-ac-pri/40" : ""}`}
+              className={`w-full text-left flex items-center gap-2 min-[400px]:gap-3 rounded-2xl px-1.5 min-[400px]:px-2.5 py-2 enabled:hover:bg-ac-sup-2/60 transition ${x.yo ? "bg-ac-pri-suave/60 ring-1 ring-ac-pri/40" : ""}`}
               data-testid="clasificacion-fila"
             >
               <span
@@ -625,18 +626,21 @@ function Clasificacion({ r, corta = false }: { r: NonNullable<CaminoMateria["cla
                 <FotoPersonaje aspecto={x.aspecto} nombre={x.nombre} tam={36} />
               )}
               <span className="flex-1 min-w-0">
-                <span className={`line-clamp-2 leading-tight ${x.oculto ? "italic text-ac-texto-2" : "font-semibold"}`}>
+                {/* (27-dic) el nombre se lee entero: en el teléfono las estrellas van debajo de los puntos y le dejan ese ancho */}
+                <span className={`line-clamp-3 leading-tight wrap-anywhere max-[340px]:text-sm ${x.oculto ? "italic text-ac-texto-2" : "font-semibold"}`}>
                   {x.yo ? "Tú" : x.oculto ? "Estudiante de la academia" : x.nombre}
                 </span>
                 {(!x.oculto || x.yo) && <TituloPersonaje aspecto={x.aspecto} className="text-[10px]" />}
               </span>
-              {x.estrellas > 0 && (
-                <span className="inline-flex items-center gap-0.5 text-xs font-bold text-ac-casi-t tabular-nums">
-                  <Star className="w-3.5 h-3.5" fill="currentColor" />
-                  {x.estrellas}
-                </span>
-              )}
-              <span className={`w-12 text-right font-black tabular-nums ${x.puntos ? "" : "text-ac-texto-2/60"}`}>{x.puntos}</span>
+              <span className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3">
+                {x.estrellas > 0 && (
+                  <span className="inline-flex items-center gap-0.5 text-xs font-bold text-ac-casi-t tabular-nums">
+                    <Star className="w-3.5 h-3.5" fill="currentColor" />
+                    {x.estrellas}
+                  </span>
+                )}
+                <span className={`text-right font-black tabular-nums leading-tight sm:w-12 ${x.puntos ? "" : "text-ac-texto-2/60"}`}>{x.puntos}</span>
+              </span>
             </button>
           </motion.li>
         ))}
@@ -716,7 +720,9 @@ export function CaminoPracticas({ materiaId, previa, titulo, siPractico = false 
   const c = q.data;
   const { listo, visto } = useVisto(c);
   const nivel = (c?.materia ?? previa)?.nivel ?? undefined;
-  if (q.isError && previa) {
+  // (27-dic) solo si no llegó: con el camino ya en pantalla, un fallo al ponerse al día no lo quita. En la materia se callaba,
+  // y con él la práctica final
+  if (!c && !q.isLoading && (previa || (!siPractico && noLlego(q)))) {
     return (
       <div className="ce-tarjeta p-6 text-center">
         <p className="font-bold">No se pudo cargar el camino de esta materia</p>

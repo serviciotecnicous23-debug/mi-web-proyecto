@@ -10,7 +10,8 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
-import { useCertificado } from "@/components/academia/api";
+import { noLlego, useCertificado } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { DocumentoAjustado, DocumentoVista } from "@/components/academia/documento";
 import { atributosDeDescarga } from "@/components/academia/descargas";
@@ -27,6 +28,7 @@ export default function AcademiaCertificado() {
   const [conCompartir] = useState(comparte);
   useTituloAcademia(q.data ? (q.data.tipo === "materia" ? `Certificado · ${q.data.titulo}` : q.data.titulo) : "Documento de la academia");
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
     // sin cuenta (o si el documento es de otra persona): entrar, o comprobarlo en la verificación pública con su código

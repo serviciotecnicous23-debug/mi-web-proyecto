@@ -159,7 +159,7 @@ export function TablaAlumnos({ resumen, inicial, irA, enlaceAlumno }: { resumen:
   };
 
   if (q.isLoading) return <p className="text-muted-foreground">Cargando a los alumnos…</p>;
-  if (q.error) return <p className="text-sm text-ac-mal-t" role="alert">{q.error.message}</p>;
+  if (!q.data) return <p className="text-sm text-ac-mal-t" role="alert">{q.error?.message ?? "No se pudo cargar."}</p>;
   if (!lista.length) return <p className="glass-card p-6 text-center text-sm text-muted-foreground" data-testid="direccion-alumnos">Todavía no hay alumnos inscritos. Cuando alguien se inscriba en la academia, aparecerá aquí con su avance.</p>;
 
   return (

@@ -10,7 +10,8 @@ import { Volver } from "@/components/volver";
 import { loginUrl } from "@/lib/login-redirect";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando } from "@/components/academia/ui";
-import { marcarMensajesLeidos, useCartelera, useMisMensajes } from "@/components/academia/api";
+import { marcarMensajesLeidos, noLlego, useCartelera, useMisMensajes } from "@/components/academia/api";
+import { NoCargo, ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import { TarjetaAnuncio } from "@/components/academia/cartelera";
 import { fecha, hace } from "@/components/academia/seguimiento";
 import type { MensajeVista, TipoMensaje } from "@shared/academia-mensajes";
@@ -72,6 +73,7 @@ export default function AcademiaMensajes() {
   }, []);
 
   if (mensajes.isLoading) return <Cargando />;
+  if (noLlego(mensajes)) return <NoCargo q={mensajes} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
   if (mensajes.error?.status === 401) {
     return (
       <Layout>
@@ -105,8 +107,8 @@ export default function AcademiaMensajes() {
         </div>
         {parte === "mensajes" ? (
           <section className="mt-4" aria-label="Tus mensajes" data-testid="mis-mensajes">
-            {mensajes.error ? (
-              <p className="sa-vacio" role="alert">{mensajes.error.message}</p>
+            {!mensajes.data ? (
+              <p className="sa-vacio" role="alert">{mensajes.error?.message}</p>
             ) : lista.length ? (
               <ul className="grid gap-3">{lista.map((m) => <Mensaje key={m.id} m={m} nuevo={!!nuevos?.has(m.id)} />)}</ul>
             ) : (
@@ -115,7 +117,7 @@ export default function AcademiaMensajes() {
           </section>
         ) : (
           <section className="mt-4 grid gap-3" aria-label="Cartelera" data-testid="cartelera-completa">
-            {cartelera.isLoading ? <p className="py-10 text-center text-muted-foreground">Cargando…</p> : anuncios.length ? anuncios.map((a) => <TarjetaAnuncio key={a.id} a={a} />) : <p className="sa-vacio">No hay anuncios por ahora.</p>}
+            {cartelera.isLoading ? <p className="py-10 text-center text-muted-foreground">Cargando…</p> : !cartelera.data ? <ParteNoCargo q={cartelera} /> : anuncios.length ? anuncios.map((a) => <TarjetaAnuncio key={a.id} a={a} />) : <p className="sa-vacio">No hay anuncios por ahora.</p>}
           </section>
         )}
       </div>

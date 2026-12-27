@@ -91,6 +91,8 @@ function esClase(s: string): boolean {
  */
 const esTrazoSvg = (n: string) =>
   /^[MmLlHhVvCcSsQqTtAa][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+/** Un estilo (CSS): un color, un fondo o una medida («clamp({0}, 97% - {1}, 3%)», «(100% - {0}) / 2»). */
+const esEstilo = (n: string) => /^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url|min|max|clamp)\(|^\(?\d+(?:\.\d+)?% [-+] /i.test(n);
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
@@ -113,7 +115,7 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (tipo === "palabra") return /^\p{L}+( \p{L}+)*$/u.test(n) && n.replace(/\s/g, "").length >= 3;
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
-  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
+  if (esEstilo(n)) return false;
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
@@ -180,7 +182,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
     return;
   }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
-  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
+  if (esEstilo(patron)) return;
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video
   const c = (catalogos[cat] ??= {});
   anotar((c[patron] ??= { f: [], t: tipo }), patron, donde);

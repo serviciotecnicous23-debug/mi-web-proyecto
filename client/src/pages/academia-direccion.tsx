@@ -341,8 +341,8 @@ function Registro() {
   const [tipo, setTipo] = useState<"" | ActividadItem["tipo"]>("");
   const [cuantos, setCuantos] = useState(DE_A);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando el registro…</p>;
-  if (q.error) return <p className="text-sm text-ac-mal-t">{q.error.message}</p>;
-  const items = (q.data?.actividad ?? []).filter((a) => !tipo || a.tipo === tipo);
+  if (!q.data) return <p className="text-sm text-ac-mal-t">{q.error?.message ?? "No se pudo cargar."}</p>;
+  const items = q.data.actividad.filter((a) => !tipo || a.tipo === tipo);
   return (
     <div className="space-y-3">
       <div className="pa-filtros" role="group" aria-label="Filtrar el registro">

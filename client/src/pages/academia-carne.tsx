@@ -11,7 +11,8 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { CarneVista } from "@shared/academia-base";
-import { useCarne } from "@/components/academia/api";
+import { noLlego, useCarne } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
 import { FotoCarne } from "@/components/academia/foto-carne";
 import { entornoDeDescarga } from "@/components/academia/descargas";
@@ -97,6 +98,7 @@ export default function AcademiaCarne() {
   const c = q.data;
   const caras = useCarasParaCompartir(c, comparte);
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!c) {
     const sinMatricula = q.error?.status === 409;

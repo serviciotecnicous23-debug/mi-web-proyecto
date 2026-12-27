@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CircleCheck } from "lucide-react";
 import { Medallon } from "./medallon";
 import { queryClient } from "@/lib/queryClient";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
 import { irDesdeCapa, useCerrarConAtras } from "@/lib/navegacion";
 import { ENCUADRE_RANURA, FotoPersonaje, Personaje2D, RetratoPersonaje, TituloPersonaje } from "@/components/academia/personaje2d";
 import { MiniaturaAccesorio } from "@/components/academia/alumnos/adornos";
@@ -29,6 +29,7 @@ export function useLogros(activo = true) {
     queryKey: ["academia", "logros"],
     queryFn: () => pedir("GET", "/api/academia/logros"),
     enabled: activo,
+    retry: reintentar,
     staleTime: 15_000,
   });
 }
@@ -38,6 +39,7 @@ export function useLogrosNuevos(activo = true) {
     queryKey: ["academia", "logros", "nuevos"],
     queryFn: () => pedir("GET", "/api/academia/logros/nuevos"),
     enabled: activo,
+    retry: reintentar,
     staleTime: 60_000,
   });
 }
@@ -482,7 +484,7 @@ export function TarjetaMisLogros({ activo = true, className = "" }: { activo?: b
   if (!activo) return null;
   if (!r) {
     // (mientras llega, el lugar guardado para que nada salte; si no llega, igual lleva a sus logros)
-    if (!q.isError) return <div className={`h-[120px] rounded-[24px] bg-ac-sup-2 animate-pulse ${className}`} aria-hidden />;
+    if (q.isLoading) return <div className={`h-[120px] rounded-[24px] bg-ac-sup-2 animate-pulse ${className}`} aria-hidden />;
     return (
       <Link href="/academia/logros" className={clase} data-testid="tarjeta-mis-logros">
         <span className="min-w-0 flex-1 p-2">

@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
+import { pedir } from "@/lib/pedir";
 import { Mic, FileText, Plus, Search, Play, BookOpen, Trash2, Pencil, Share2, ArrowLeft, Video, MapPin, Loader2, Flame } from "lucide-react";
 import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
@@ -294,13 +295,13 @@ export default function SermonesPage() {
 
   const canManage = isTeacherOrAdminRole(user?.role);
 
-  const { data: sermonsList = [], isLoading } = useQuery<Sermon[]>({
+  const { data: sermonsList = [], isLoading, isPaused, error, refetch } = useQuery<Sermon[]>({
     queryKey: ["/api/sermons", query, category],
     queryFn: () => {
       const p = new URLSearchParams();
       if (query) p.set("search", query);
       if (category && category !== "all") p.set("category", category);
-      return fetch(`/api/sermons?${p}`, { credentials: "include" }).then((r) => r.json());
+      return pedir<Sermon[]>("GET", `/api/sermons?${p}`);
     },
   });
 
@@ -313,7 +314,7 @@ export default function SermonesPage() {
 
   const { data: myNotes = [] } = useQuery<any[]>({
     queryKey: ["/api/sermons", selectedId, "notes"],
-    queryFn: () => fetch(`/api/sermons/${selectedId}/notes`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => pedir<any[]>("GET", `/api/sermons/${selectedId}/notes`),
     enabled: !!selectedId && !!user,
   });
 
@@ -445,6 +446,11 @@ export default function SermonesPage() {
           </article>
         ) : isLoading ? (
           <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+        ) : (error || isPaused) && !sermonsList.length ? (
+          <div className="text-center py-14 text-muted-foreground" role="alert">
+            <p>{error?.message ?? "Revisa tu conexión e inténtalo otra vez."}</p>
+            <Button variant="outline" className="mt-4" onClick={() => void refetch()}>Intentar otra vez</Button>
+          </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {sermonsList.map((s) => (

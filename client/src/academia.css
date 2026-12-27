@@ -628,6 +628,18 @@ html.dark[data-zona='academia'] [role='tablist'] {
     margin-top: -5.5px;
     transform: rotate(-45deg);
   }
+  /* (en los teléfonos más angostos, un poco más apretado: así caben a lo alto las frases largas) */
+  @media (max-width: 374px) {
+    .ac-globo {
+      padding-block: 7px;
+    }
+  }
+  @media (max-width: 343.98px) {
+    .ac-globo {
+      font-size: 13px;
+      line-height: 18px;
+    }
+  }
 
   /* ---- la barra de avance */
   .ac-barra {
@@ -682,6 +694,8 @@ html.dark[data-zona='academia'] [role='tablist'] {
      que se ve mientras llega la imagen. Lo de en medio queda despejado porque ahí van los personajes. */
   .ac-escena {
     position: relative;
+    /* (sus capas quedan dentro: en la lección, el globo se pintaba sobre la barra de arriba y le quitaba los toques) */
+    isolation: isolate;
     overflow: hidden;
     border-radius: 20px;
     background:
@@ -695,6 +709,17 @@ html.dark[data-zona='academia'] [role='tablist'] {
     background:
       url("./assets/academia/escena-noche.webp") center 62% / cover no-repeat,
       linear-gradient(180deg, var(--ac-escena-a), var(--ac-escena-b));
+  }
+  /* (los personajes pueden sobresalir por el borde: con `clip`, un lector de pantalla no la desliza al buscarlos) */
+  @supports (overflow: clip) {
+    .ac-escena {
+      overflow: clip;
+    }
+  }
+  /* el foco del teclado, en la silueta del personaje: un recuadro lo taparían el globo y el borde de la escena */
+  .ac-escena button:focus-visible > * {
+    filter: drop-shadow(2px 0 0 var(--ac-foco)) drop-shadow(-2px 0 0 var(--ac-foco)) drop-shadow(0 2px 0 var(--ac-foco))
+      drop-shadow(0 -2px 0 var(--ac-foco));
   }
   .ac-escena::after {
     content: '';

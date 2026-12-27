@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { loginUrl } from "@/lib/login-redirect";
 import type { Acompanado } from "@shared/academia-escuela";
 import { PALABRAS_DE_ANIMO, animoPara, diasDesde, rellenar } from "@shared/academia-mensajes";
-import { mandarAnimo, useAcompanados } from "@/components/academia/api";
+import { mandarAnimo, noLlego, useAcompanados } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { FotoPersonaje } from "@/components/academia/personaje2d";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { hace } from "@/components/academia/seguimiento";
@@ -107,6 +108,7 @@ export default function AcademiaAcompanados() {
   useTituloAcademia("Mis acompañados");
   const [animar, setAnimar] = useState<Acompanado | null>(null);
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!q.data) {
     return (

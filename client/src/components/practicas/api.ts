@@ -5,14 +5,14 @@ import {
   type CaminoMateria, type Devolucion, type IntentoVista, type MisPracticas, type PracticaLeccionVista, type RespuestaPractica,
   type ResultadoPractica,
 } from "@shared/practicas";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
 
 export function usePracticaLeccion(leccionId: string | undefined) {
   return useQuery<PracticaLeccionVista, ErrorAcademia>({
     queryKey: ["practicas", "leccion", leccionId],
     queryFn: () => pedir("GET", `/api/academia/practicas/leccion/${encodeURIComponent(leccionId!)}`),
     enabled: !!leccionId,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -21,7 +21,7 @@ export function useCamino(materiaId: string | undefined) {
     queryKey: ["practicas", "camino", materiaId],
     queryFn: () => pedir("GET", `/api/academia/practicas/materia/${encodeURIComponent(materiaId!)}`),
     enabled: !!materiaId,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -35,7 +35,7 @@ export function useMisPracticas(activo = true) {
     queryKey: ["academia", "mis-practicas"],
     queryFn: () => pedir("GET", "/api/academia/practicas/mias"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 

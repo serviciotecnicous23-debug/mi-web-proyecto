@@ -1039,8 +1039,8 @@
     /* (lo que dibuja el navegador —el calendario de las fechas, la lista de opciones— también en oscuro) */
     color-scheme: dark;
   }
-  /* El difuminado pinta el campo por encima del ícono que lleva dentro (la lupa de los buscadores): el ícono, delante. */
-  .dark svg.absolute:has(+ input) { z-index: 1; }
+  /* El campo se pinta por encima del ícono que lleva dentro (la lupa de los buscadores), en claro y en oscuro: el ícono va delante, y el toque pasa al campo. */
+  svg.absolute:has(+ input) { z-index: 1; pointer-events: none; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea,
   select {
@@ -1924,6 +1924,8 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
     transition: color 0.2s ease;
   }
   .tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (en los teléfonos angostos, seis botones: «Academia» entera también cuando está elegida, con la letra más fuerte) */
+  @media (max-width: 352.98px) { .tabbar__label { font-size: 10.5px; letter-spacing: -0.01em; } }
   .tabbar__icon { position: relative; isolation: isolate; display: grid; place-items: center; width: 54px; height: 30px; transition: transform 0.15s ease; }
   .tabbar__icon > svg { width: 23px; height: 23px; stroke-width: 1.9; }
   /* la parte donde se está: su píldora, el trazo más grueso y la letra más fuerte (nunca solo el color) */

@@ -411,14 +411,14 @@ function VentanaGestion({ alumnoId, nombre, materiaId, alCerrar }: { alumnoId: n
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <SheetDescription className="pa-cabeza-dato mt-0!">{q.data ? `${q.data.materia.grupo} · ${nombre}` : nombre}</SheetDescription>
-              <SheetTitle className="pa-cabeza-nombre mt-0.5">{q.data?.materia.titulo ?? "Cargando la materia…"}</SheetTitle>
+              <SheetTitle className="pa-cabeza-nombre mt-0.5">{q.data?.materia.titulo ?? (q.isLoading ? "Cargando la materia…" : "No se pudo cargar la materia.")}</SheetTitle>
             </div>
             <button type="button" className="pa-mando" style={{ padding: "0 14px" }} onClick={() => cerrarYa()} data-testid="gestion-cerrar"><X className="h-4 w-4" aria-hidden="true" /> Cerrar</button>
           </div>
         </header>
         <div className="pa pa-zona flex-1 overflow-y-auto overscroll-contain bg-ac-fondo px-4 py-3.5 sm:px-5" data-nivel={nivel}>
           {q.isLoading && <p className="text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando…</p>}
-          {q.error && <p className="text-ac-mal-t" role="alert">{q.error.message}</p>}
+          {!q.isLoading && !q.data && <p className="text-ac-mal-t" role="alert">{q.error?.message ?? "Revisa tu conexión e inténtalo otra vez."}</p>}
           {q.data && <PanelMateria alumnoId={alumnoId} nombre={nombre} g={q.data} alIr={alIr} />}
         </div>
       </SheetContent>
@@ -441,6 +441,7 @@ function HistorialAlumno({ alumnoId }: { alumnoId: number }) {
       {abierto && (
         <div className="mt-2" data-testid="historial-alumno">
           {q.isLoading && <p className="text-sm text-muted-foreground">Cargando…</p>}
+          {!q.isLoading && !q.data && <p className="text-sm text-ac-mal-t" role="alert">{q.error?.message ?? "No se pudo cargar."}</p>}
           {q.data && q.data.historial.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay cambios en su expediente.</p>}
           <ol className="space-y-2">
             {q.data?.historial.map((h) => (

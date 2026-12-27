@@ -8,7 +8,7 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useToast } from "@/hooks/use-toast";
 import { idYouTube, type BloqueoRepaso, type LeccionEnEspera, type LeccionVista } from "@shared/academia-base";
-import { avanceVideo, completarLeccion, inscribirmeEnMateria, useLeccion } from "@/components/academia/api";
+import { avanceVideo, completarLeccion, inscribirmeEnMateria, noLlego, useLeccion } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { HerramientasLectura, useTamanoLetra, type EstadoLectura } from "@/components/academia/lectura";
 import { GuiaFinLeccion, GuiaLeccion } from "@/components/academia/guia-leccion";
@@ -18,8 +18,9 @@ import { Volver } from "@/components/volver";
 import { useSeguirDondeIbas } from "@/components/academia/seguir-donde-ibas";
 import { LoQueSigue } from "@/components/academia/ruta-materia";
 import { Indice, bajarA, type ParteIndice } from "@/components/academia/materia/indice";
+import { CabezaParte } from "@/components/academia/materia/partes";
 import { AccionesPortada, AvisosLeccion, InscribirseAlFinal, LeccionEnEsperaDe, LecturaLeccion, ObjetivosLeccion, ParaLaVida, PortadaLeccion, PracticaDeLaLeccion, Vecinas } from "@/components/academia/leccion/partes";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { NoCargo, PaginaCerrada, ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import { RepasoLeccion, mmss, repasoAbierto, type Hechas } from "@/components/academia/leccion/repaso";
 import { tonoDe } from "@/components/academia/salon/piezas";
 import "@/components/academia/campus.css";
@@ -117,6 +118,7 @@ export default function AcademiaLeccion() {
   if (q.data) return <Leccion key={q.data.leccion.id} l={q.data} />;
   const e = q.error;
   if (e?.status === 403) return <PantallaCerrada mensaje={e.message} />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   const espera = e?.datos?.leccion as LeccionEnEspera | undefined;
   if (e && espera) return <LeccionEnEsperaDe l={espera} falta={e.status === 401 ? "cuenta" : e.datos?.inscripcion === false ? "academia" : "materia"} />;
   return (
@@ -132,7 +134,8 @@ function Leccion({ l }: { l: LeccionVista }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   // la práctica de la lección (server/academia-practicas.ts): se abre al completarla
-  const prac = usePracticaLeccion(id).data;
+  const practica = usePracticaLeccion(id);
+  const prac = practica.data;
   const [hechas, setHechas] = useState<Hechas>(() => yaHechas(l));
   const [reflexion, setReflexion] = useState(l.progreso?.reflexion ?? "");
   const [ocupada, setOcupada] = useState(false);
@@ -244,6 +247,13 @@ function Leccion({ l }: { l: LeccionVista }) {
               )}
             </RepasoLeccion>
             {conPractica && prac && <PracticaDeLaLeccion p={prac} l={l} />}
+            {/* (es obligatoria para el examen final: si no llegó, se dice) */}
+            {alumno && !practica.isLoading && noLlego(practica) && (
+              <section id="practica" className="mt-parte" data-testid="leccion-practica-no-llego">
+                <CabezaParte icono={Flame} titulo="Práctica de la lección" />
+                <ParteNoCargo q={practica} />
+              </section>
+            )}
             {/* (16-dic) terminada la lección: lo que toca en la materia, la materia y el salón */}
             {alumno && terminada && (
               <LoQueSigue

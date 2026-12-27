@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Award, ChevronDown, Search } from "lucide-react";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
+import { ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import { FotoPersonaje } from "@/components/academia/personaje2d";
 import { hace } from "@/components/academia/seguimiento";
 import type { AprobadaReciente, ComunidadAcademia } from "@shared/academia-honor";
@@ -44,7 +45,7 @@ export function Comunidad() {
     queryKey: ["honor", "estudiantes", estado, buscar],
     queryFn: () => pedir("GET", `/api/academia/honor/estudiantes?estado=${estado}${buscar ? `&q=${encodeURIComponent(buscar)}` : ""}`),
     placeholderData: keepPreviousData,
-    retry: false,
+    retry: reintentar,
   });
   const c = q.data;
   const lista = c?.estudiantes ?? [];
@@ -67,8 +68,8 @@ export function Comunidad() {
       </div>
       {q.isLoading ? (
         <p className="py-12 text-center text-muted-foreground">Cargando…</p>
-      ) : q.error ? (
-        <p className="sa-vacio mt-3" role="alert">{q.error.message}</p>
+      ) : !c ? (
+        <ParteNoCargo q={q} />
       ) : !lista.length ? (
         <p className="sa-vacio mt-3">{buscar ? "No encontramos a nadie con ese nombre." : estado === "egresados" ? "Todavía no hay egresados." : "Todavía no hay estudiantes activos."}</p>
       ) : (

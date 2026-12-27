@@ -148,7 +148,8 @@ function Documentos({ d }: { d: AlumnoDetalle }) {
 function Escritas({ id, propio, bloqueado }: { id: string; propio: boolean; bloqueado: boolean }) {
   const q = useEscritasAlumno(id);
   if (q.isLoading) return <p className="text-muted-foreground">Cargando sus respuestas escritas…</p>;
-  const lista = q.data?.escritas ?? [];
+  if (!q.data) return <p className="text-sm text-ac-mal-t" role="alert">{q.error?.message ?? "No se pudo cargar."}</p>;
+  const lista = q.data.escritas;
   return (
     <section className={lista.length ? "space-y-3" : "glass-card p-3.5 sm:p-5"} data-testid="alumno-escritas">
       <TituloParte icono={PenLine} nota={lista.length || undefined}>Respuestas escritas</TituloParte>

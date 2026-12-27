@@ -9,6 +9,7 @@ import type { EscritaExamen, MedidaExamen, PasoExamen, PreguntaExamen } from "@s
 import { useBorrador } from "@/components/academia/examen/borrador";
 import { ContadorPalabras, contarPalabras } from "@/components/academia/examen/palabras";
 import { tonoDe } from "@/components/academia/salon/piezas";
+import { useVentanaEntera } from "@/components/academia/ventana-entera";
 import { useConfirmar } from "@/components/confirmar";
 import { useCerrarConAtras } from "@/lib/navegacion";
 import "@/components/academia/salon/salon.css";
@@ -259,13 +260,7 @@ export function ExamenEnCurso({ titulo, nivel, base, paso, medida, vencida, ocup
     return false;
   };
   const cerrarYa = useCerrarConAtras(alSalir, quiereSalir);
-  useEffect(() => {
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = antes;
-    };
-  }, []);
+  const pantalla = useVentanaEntera();
   const marco: DelMarco = {
     error,
     alReintentar,
@@ -273,7 +268,7 @@ export function ExamenEnCurso({ titulo, nivel, base, paso, medida, vencida, ocup
     nota: vencida && <p className="ex-vencida" role="status" data-testid="examen-vencida"><Hourglass aria-hidden /> <span>Se acabó el tiempo de la pregunta anterior: quedó sin responder.</span></p>,
   };
   return createPortal(
-    <div className="ex-pantalla sa" data-nivel={tonoDe({ nivel })} style={caja} role="dialog" aria-modal="true" aria-label={titulo} data-testid="examen-en-curso">
+    <div ref={pantalla} tabIndex={-1} className="ex-pantalla sa outline-none" data-nivel={tonoDe({ nivel })} style={caja} role="dialog" aria-modal="true" aria-label={titulo} data-testid="examen-en-curso">
       {paso.paso === "objetiva" ? (
         <Objetiva key={paso.pregunta.id} p={paso.pregunta} medida={medida} ocupado={ocupado} alResponder={alResponder} marco={marco} />
       ) : (

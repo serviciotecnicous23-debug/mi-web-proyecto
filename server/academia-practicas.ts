@@ -1009,7 +1009,8 @@ async function terminarTutor(userId: number, f: FilaIntento): Promise<ResultadoP
       bonos.push({ materia: id, titulo: m.titulo, antes: a.comp, ahora: comp });
       await recalcularMateria(userId, m).catch(() => undefined);
       const nota = (await materiaDelAlumno(userId, id)).nota;
-      if (nota !== a.nota) notas.push({ materia: id, titulo: m.titulo, antes: a.nota, ahora: nota });
+      // (solo si subió: una materia que todavía no tenía nota puede quedar en 0)
+      if ((nota ?? 0) > (a.nota ?? 0)) notas.push({ materia: id, titulo: m.titulo, antes: a.nota, ahora: nota });
     }
     await marcarEstudio(userId);
   }

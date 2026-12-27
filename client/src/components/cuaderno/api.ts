@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bloque, type BloqueCuaderno, type CuadernoLista, type NotaCompleta, type NotaResumen, type ResaltadoLeccion } from "@shared/cuaderno";
+import { conInternet } from "@/lib/pedir";
 
 export class ErrorCuaderno extends Error {
   status: number;
@@ -16,21 +17,32 @@ export class ErrorCuaderno extends Error {
 }
 
 export async function pedir<T>(metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, cuerpo?: unknown): Promise<T> {
+  const inicio = performance.now();
+  const conMs = <E extends Error>(e: E) => Object.assign(e, { ms: performance.now() - inicio });
+  // (el navegador lo dice en inglés; y no es un ErrorCuaderno: así el guardado sabe que fue la conexión)
+  const sinConexion = () => conMs(new Error("No se pudo conectar. Revisa tu conexión a internet e inténtalo otra vez."));
   const res = await fetch(url, {
     method: metodo,
     headers: cuerpo !== undefined ? { "Content-Type": "application/json" } : {},
     body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
     credentials: "include",
+  }).catch(() => {
+    throw sinConexion();
   });
   let datos: any = null;
   try {
     datos = await res.json();
   } catch {
-    datos = null;
+    // (dice que todo está bien y no se puede leer: llegó cortado, o contestó la entrada de un wifi; no llegó)
+    if (res.ok) throw sinConexion();
   }
-  if (!res.ok) throw new ErrorCuaderno(datos?.message || "No se pudo completar. Inténtalo otra vez.", res.status, datos);
+  if (!res.ok) throw conMs(new ErrorCuaderno(datos?.message || "No se pudo completar. Inténtalo otra vez.", res.status, datos));
   return datos as T;
 }
+
+/** (27-dic) Si falló la conexión o el servidor, se intenta solo dos veces más; si no existe, no le toca, ya tardó en fallar o no hay internet, no. */
+export const reintentar = (veces: number, e: Error & { ms?: number }) =>
+  veces < 2 && conInternet() && (e.ms ?? 0) < 4000 && !(e instanceof ErrorCuaderno && e.status < 500 && e.status !== 429);
 
 export type FiltrosCuaderno = { q?: string; materia?: string; etiqueta?: string; vista?: "todas" | "fijadas" | "papelera" };
 
@@ -44,7 +56,7 @@ export function useCuaderno(f: FiltrosCuaderno, activo = true) {
     queryKey: ["cuaderno", "lista", f.q ?? "", f.materia ?? "", f.etiqueta ?? "", f.vista ?? "todas"],
     queryFn: () => pedir("GET", `/api/cuaderno${p.toString() ? `?${p}` : ""}`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -53,7 +65,7 @@ export function useResaltados(materia?: string, activo = true) {
     queryKey: ["cuaderno", "resaltados", materia ?? ""],
     queryFn: () => pedir("GET", `/api/cuaderno/resaltados${materia ? `?materia=${encodeURIComponent(materia)}` : ""}`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -62,7 +74,7 @@ export function useCuadernoLeccion(leccionId: string | undefined, activo = true)
     queryKey: ["cuaderno", "leccion", leccionId],
     queryFn: () => pedir("GET", `/api/cuaderno/leccion/${encodeURIComponent(leccionId!)}`),
     enabled: activo && !!leccionId,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -72,7 +84,7 @@ export function useApuntesBiblia(libro: string | undefined, capitulo: number | u
     queryKey: ["cuaderno", "biblia", libro, capitulo],
     queryFn: () => pedir("GET", `/api/cuaderno/biblia/${encodeURIComponent(libro!)}/${capitulo}`),
     enabled: activo && !!libro && !!capitulo,
-    retry: false,
+    retry: reintentar,
     staleTime: 30_000,
   });
 }

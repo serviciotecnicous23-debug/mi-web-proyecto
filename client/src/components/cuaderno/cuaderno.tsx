@@ -17,9 +17,10 @@ import { useConfirmar } from "@/components/confirmar";
 import { bloque, grupoDeFecha, type NotaCompleta, type NotaResumen, type ResaltadoLeccion } from "@shared/cuaderno";
 import { citaVisible, type Cita } from "@shared/citas";
 import {
-  agregarALeccion, borrarNota, borrarResaltado, cambiarNota, notaNueva, pedir, restaurarNota, useCuaderno, useResaltados, type ErrorCuaderno, type FiltrosCuaderno,
+  ErrorCuaderno, agregarALeccion, borrarNota, borrarResaltado, cambiarNota, notaNueva, pedir, reintentar, restaurarNota, useCuaderno, useResaltados, type FiltrosCuaderno,
 } from "./api";
 import { EditorNota } from "./editor";
+import { NoLlego } from "./no-llego";
 import { fondoDeColor, type AlAbrirCita } from "./texto";
 
 type Vista = "notas" | "resaltados" | "biblia";
@@ -40,7 +41,7 @@ function useNota(id: number | null) {
     queryKey: ["cuaderno", "nota", id],
     queryFn: () => pedir("GET", `/api/cuaderno/notas/${id}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
     staleTime: Infinity,
   });
 }
@@ -191,7 +192,8 @@ export function Cuaderno({
 
             <div className="space-y-4" data-testid="cuaderno-lista">
               {lista.isLoading && <p className="text-sm text-muted-foreground px-1">Cargando tu cuaderno…</p>}
-              {!lista.isLoading && !notas.length && (
+              {!lista.isLoading && !lista.data && <NoLlego q={lista} />}
+              {lista.data && !notas.length && (
                 <div className="notas-papel rounded-2xl border p-6 text-center text-sm text-muted-foreground" data-testid="cuaderno-vacio">
                   {q || filtros.materia || filtros.etiqueta || filtros.vista !== "todas" ? (
                     "No hay notas aquí."
@@ -505,6 +507,7 @@ function VistaResaltados() {
     return [...m.values()];
   }, [q.data]);
   if (q.isLoading) return <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground">Cargando tus resaltados…</div>;
+  if (!q.data) return <NoLlego q={q} />;
   if (!grupos.length)
     return (
       <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground" data-testid="cuaderno-resaltados-vacio">
@@ -549,8 +552,8 @@ type NotaBiblia = { id: number; book: string; chapter: number; verse: number; co
 type ResaltadoBiblia = { id: number; book: string; chapter: number; verseStart: number; verseEnd: number; color: string; note: string | null };
 
 function VistaBiblia({ alAbrirCita }: { alAbrirCita?: AlAbrirCita }) {
-  const notas = useQuery<NotaBiblia[]>({ queryKey: ["/api/bible/notes", "todas"], queryFn: () => pedir("GET", "/api/bible/notes"), retry: false });
-  const res = useQuery<ResaltadoBiblia[]>({ queryKey: ["/api/bible/highlights", "todos"], queryFn: () => pedir("GET", "/api/bible/highlights"), retry: false });
+  const notas = useQuery<NotaBiblia[]>({ queryKey: ["/api/bible/notes", "todas"], queryFn: () => pedir("GET", "/api/bible/notes"), retry: reintentar });
+  const res = useQuery<ResaltadoBiblia[]>({ queryKey: ["/api/bible/highlights", "todos"], queryFn: () => pedir("GET", "/api/bible/highlights"), retry: reintentar });
   const items = useMemo(() => {
     const out: { clave: string; cita: Cita; texto: string; color?: string }[] = [];
     for (const n of notas.data ?? []) out.push({ clave: `n${n.id}`, cita: { libro: n.book, capitulo: n.chapter, desde: n.verse, hasta: n.verse }, texto: n.content });
@@ -558,8 +561,9 @@ function VistaBiblia({ alAbrirCita }: { alAbrirCita?: AlAbrirCita }) {
     return out.sort((a, b) => a.cita.libro.localeCompare(b.cita.libro) || a.cita.capitulo - b.cita.capitulo || a.cita.desde - b.cita.desde);
   }, [notas.data, res.data]);
   if (notas.isLoading || res.isLoading) return <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground">Cargando lo de la Biblia…</div>;
-  if (notas.error || res.error)
+  if ([notas.error, res.error].some((e) => e instanceof ErrorCuaderno && (e.status === 401 || e.status === 403)))
     return <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground">Las notas y los resaltados de la Biblia se guardan cuando tu cuenta está aprobada.</div>;
+  if (!notas.data || !res.data) return <NoLlego q={{ error: notas.error ?? res.error, refetch: () => { void notas.refetch(); void res.refetch(); } }} />;
   if (!items.length)
     return (
       <div className="notas-papel rounded-2xl border p-6 text-sm text-muted-foreground" data-testid="cuaderno-biblia-vacio">

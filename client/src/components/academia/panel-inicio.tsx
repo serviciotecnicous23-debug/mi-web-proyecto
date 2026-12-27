@@ -69,13 +69,16 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   }
   if (c && c.abiertas > 0) tareas.push({ clave: "observaciones", icono: FileWarning, titulo: `${numero(c.abiertas)} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"} en el contenido`, detalle: "No dejan aprobar su materia hasta resolverlas.", accion: () => irA("materias", { materias: "observaciones" }) });
   const cargando = d.puede.contenido && contenido.isLoading;
+  // (si no llegó, no se puede decir que está todo al día)
+  const sinSaber = d.puede.contenido && !cargando && !c;
   return (
     <section className="space-y-2" data-testid="lo-que-te-toca" data-tareas={tareas.length}>
       <h2 className="font-display text-xl font-bold flex items-center gap-2">
-        {tareas.length ? <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-ac-bien-b" aria-hidden="true" />}
-        {tareas.length ? "Lo que te toca" : cargando ? "Revisando lo pendiente…" : "Todo al día"}
+        {tareas.length || sinSaber ? <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-ac-bien-b" aria-hidden="true" />}
+        {tareas.length || sinSaber ? "Lo que te toca" : cargando ? "Revisando lo pendiente…" : "Todo al día"}
       </h2>
-      {!tareas.length && !cargando && <p className="text-sm text-muted-foreground">No hay nada esperando tu aprobación ni tu revisión.</p>}
+      {sinSaber && <p className="text-sm text-ac-mal-t" role="alert">{contenido.error?.message ?? "No se pudo cargar."}</p>}
+      {!tareas.length && !cargando && !sinSaber && <p className="text-sm text-muted-foreground">No hay nada esperando tu aprobación ni tu revisión.</p>}
       <ul className="space-y-2">
         {tareas.map((t) => {
           const Icono = t.icono;

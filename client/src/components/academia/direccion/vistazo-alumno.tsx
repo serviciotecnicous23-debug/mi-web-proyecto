@@ -88,9 +88,9 @@ export function VistazoDeAlumno({ alumno: a, puesto, lugar, alAnterior, alSiguie
         </header>
 
         <div ref={cuerpo} tabIndex={-1} className="pa pa-zona flex-1 space-y-3 overflow-y-auto overscroll-contain bg-ac-fondo px-4 py-3.5 focus:outline-hidden sm:px-5" data-nivel={a.tabla.nivel}>
-          {q.error ? (
+          {!v && !q.isLoading ? (
             <div className="glass-card p-5 text-center">
-              <p className="text-sm text-ac-mal-t" role="alert">{q.error.message}</p>
+              <p className="text-sm text-ac-mal-t" role="alert">{q.error?.message ?? "No se pudo cargar."}</p>
               <Button variant="outline" className="mt-3 h-11" onClick={() => void q.refetch()}>Probar otra vez</Button>
             </div>
           ) : !v ? (

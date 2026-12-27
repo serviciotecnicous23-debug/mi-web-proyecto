@@ -7,7 +7,8 @@ import { Eye, Star } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { examenDe } from "@shared/academia-base";
-import { useMateria } from "@/components/academia/api";
+import { noLlego, useMateria } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { AvisoInscripcion, AvisoVistaPrevia, Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { AsignacionDeMateria } from "@/components/academia/asignaciones";
 import { EnPreparacion } from "@/components/academia/en-preparacion";
@@ -37,6 +38,7 @@ export default function AcademiaMateria() {
   if (q.isLoading) return <Cargando />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   const d = q.data;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   if (!d) {
     return (
       <Layout>
