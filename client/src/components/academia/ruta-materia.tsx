@@ -2,7 +2,7 @@
 // avanzar, dónde continuar, dónde volver»). Los pasos los arma shared/academia-ruta.ts con lo que decidió el servidor;
 // aquí: cómo ir a cada uno y «Lo que sigue» al terminar una lección o una práctica (rediseñado el 25-dic). En la página
 // de la materia los muestran el índice y el encabezado de cada parte (components/academia/materia).
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Award, BookOpen, ClipboardList, DoorOpen, Flame, ListChecks, PenLine, ScrollText, Trophy, type LucideIcon } from "lucide-react";
 import { rutaDeMateria, type ClavePaso, type RutaMateria } from "@shared/academia-ruta";
@@ -64,16 +64,7 @@ export function IrAlPaso({ href, className, children, testId, guia }: {
 }
 
 /** En la página de la materia: al llegar con `#parte` (desde el salón o una práctica), baja hasta esa parte. */
-export function useBajarAlAncla(listo: boolean) {
-  useEffect(() => {
-    if (!listo) return;
-    const parte = window.location.hash.slice(1);
-    if (!parte) return;
-    // (después de pintar: las partes de abajo aparecen cuando llegan sus datos)
-    const t = window.setTimeout(() => document.getElementById(parte)?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
-    return () => window.clearTimeout(t);
-  }, [listo]);
-}
+export { useBajarAlAncla } from "@/lib/navegacion";
 
 /** Con la materia aprobada: la que sigue en el plan (o cerrar el nivel), como la ofrece el salón. */
 function DespuesDeAprobar({ materiaId }: { materiaId: string }) {
