@@ -22,7 +22,7 @@
 .pf-camara:focus-visible{outline:3px solid var(--ac-foco);outline-offset:3px}
 .pf-nombre{font:800 21px/26px var(--font-ac-titulo);letter-spacing:-.01em;overflow-wrap:anywhere;color:var(--ac-texto)}
 /* el punto va en el hueco entre dos datos; si el segundo baja de renglón, su punto queda fuera de la caja y no se ve
-   (antes salía «· Venezuela» al empezar el renglón) */
+   (antes salía «· Venezuela» al empezar el renglón). Igual en la fila de la iglesia, en las de «Lo tuyo» y en «Así te ven». */
 .pf-dato{display:flex;flex-wrap:wrap;column-gap:14px;overflow:hidden;margin-top:2px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
 .pf-dato>span{position:relative;min-width:0;overflow-wrap:anywhere}
 .pf-dato>span+span::before{content:'·';position:absolute;right:100%;width:14px;text-align:center;color:var(--ac-tenue)}
@@ -39,8 +39,9 @@
 .pf-iglesia>i>svg{width:20px;height:20px}
 .pf-iglesia>span{min-width:0;flex:1}
 .pf-iglesia>span>b{display:block;font:700 14.5px/19px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
-.pf-iglesia small{display:flex;flex-wrap:wrap;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
-.pf-iglesia small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.pf-iglesia small{display:flex;flex-wrap:wrap;column-gap:14px;overflow:hidden;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-iglesia small>span{position:relative;min-width:0;overflow-wrap:anywhere}
+.pf-iglesia small>span+span::before{content:'·';position:absolute;right:100%;width:14px;text-align:center;color:var(--ac-tenue)}
 
 /* un aviso que hay que leer: con su ícono y su frase, el color solo ayuda */
 .pf-nota{display:flex;align-items:flex-start;gap:10px;border-radius:15px;background:var(--ac-casi-f);padding:11px 12px;font:600 13.5px/19px var(--font-ac-ui);color:var(--ac-casi-t)}
@@ -66,9 +67,9 @@
 .pf-toca>i>svg{width:21px;height:21px}
 .pf-toca>span{min-width:0;flex:1}
 .pf-toca>span>b{display:block;font:700 15px/20px var(--font-ac-ui)}
-.pf-toca small{display:flex;flex-wrap:wrap;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
-.pf-toca small>span{min-width:0;overflow-wrap:anywhere}
-.pf-toca small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.pf-toca small{display:flex;flex-wrap:wrap;column-gap:14px;overflow:hidden;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-toca small>span{position:relative;min-width:0;overflow-wrap:anywhere}
+.pf-toca small>span+span::before{content:'·';position:absolute;right:100%;width:14px;text-align:center;color:var(--ac-tenue)}
 .pf-flecha{width:19px;height:19px;flex-shrink:0;opacity:.5}
 .pf-sub{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px 66px}
 .pf-sub>.ps-suave{height:44px}
