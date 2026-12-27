@@ -1,0 +1,220 @@
+// «Quién eres» en «Mi perfil» (26-dic-2026): tu foto con su cámara siempre a la vista, tu nombre, tu rol y cómo está tu
+// cuenta, tu iglesia, «Editar mis datos» y los avisos que te tocan (cuenta en revisión, correo sin confirmar o sin correo).
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { Link } from "wouter";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ban, Camera, ChevronRight, CircleAlert, Hourglass, HouseHeart, Loader2, Mail, MailWarning, Pencil, ShieldCheck } from "lucide-react";
+import { RolDe } from "@/components/admin/personas-piezas";
+import { nombreDe } from "@/components/comunidad/cita";
+import { useToast } from "@/hooks/use-toast";
+import { useCorreoActivo } from "@/lib/correo";
+import { iniciales } from "@/lib/iniciales";
+import { pedir } from "@/lib/pedir";
+import { EN_REVISION_SE_ABRE, lineaDeIglesia, pidioSerMaestro, type CuentaPropia } from "@/lib/perfil";
+import { isAdminRole } from "@/lib/utils";
+import { pareceCorreo } from "@shared/alias";
+import { withAccents } from "@shared/labels";
+import type { MiIglesia } from "@shared/mi-iglesia";
+import "./perfil.css";
+
+/** Pedir otra vez el enlace para confirmar el correo (la misma ruta del aviso de arriba de la página). */
+export function useEnviarEnlace() {
+  const { toast } = useToast();
+  const [estado, setEstado] = useState<"listo" | "enviando" | "enviado">("listo");
+  const enviar = async () => {
+    setEstado("enviando");
+    try {
+      const datos = await pedir<{ message?: string }>("POST", "/api/resend-my-verification");
+      setEstado("enviado");
+      toast({ title: "Correo enviado", description: datos?.message });
+    } catch (e) {
+      setEstado("listo");
+      toast({ title: "No se pudo enviar el correo", description: (e as Error).message, variant: "destructive" });
+    }
+  };
+  return { enviar, estado };
+}
+
+/** El botón «Enviarme el enlace», o la frase de que ya salió. */
+export function BotonEnlace({ enlace, testId }: { enlace: ReturnType<typeof useEnviarEnlace>; testId: string }) {
+  if (enlace.estado === "enviado") return <p role="status">Te enviamos el enlace: revisa tu correo</p>;
+  return (
+    <button type="button" className="ps-suave" onClick={() => void enlace.enviar()} disabled={enlace.estado === "enviando"} data-testid={testId}>
+      {enlace.estado === "enviando" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Mail aria-hidden="true" />}
+      Enviarme el enlace
+    </button>
+  );
+}
+
+const CINCO_MB = 5 * 1024 * 1024;
+
+/** Subir la foto: lo que no sirve se dice antes de mandarlo, y si el servidor la rechaza, sale su mensaje. */
+function useSubirFoto() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const subir = async (archivo: File) => {
+    setError(null);
+    if (!archivo.type.startsWith("image/")) return setError("Solo se permiten imágenes.");
+    if (archivo.size > CINCO_MB) return setError("La imagen no debe superar 5 MB.");
+    setSubiendo(true);
+    try {
+      const datos = new FormData();
+      datos.append("avatar", archivo);
+      const res = await fetch("/api/upload/avatar", { method: "POST", body: datos, credentials: "include" }).catch(() => null);
+      const respuesta = res ? await res.json().catch(() => null) : null;
+      if (!res?.ok || !respuesta?.avatarUrl) {
+        setError(typeof respuesta?.message === "string" && respuesta.message ? respuesta.message : "No se pudo subir la imagen.");
+        return;
+      }
+      // la foto nueva se ve al momento, también en la barra de arriba
+      qc.setQueryData(["/api/user"], (antes: unknown) => (antes && typeof antes === "object" ? { ...antes, avatarUrl: respuesta.avatarUrl } : antes));
+      void qc.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({ title: "Foto actualizada", description: "Tu foto de perfil ha sido actualizada." });
+    } finally {
+      setSubiendo(false);
+    }
+  };
+  return { subir, subiendo, error };
+}
+
+/** La foto, o las iniciales si no hay o no carga. Sin la marca de desactivada que pone FotoDeCuenta. */
+export function Imagen({ url, nombre, clase }: { url?: string | null; nombre: string; clase?: string }) {
+  const [rota, setRota] = useState(false);
+  return url && !rota
+    ? <img src={url} alt="" className={clase} onError={() => setRota(true)} />
+    : <span className={clase ?? "pf-iniciales"} aria-hidden="true">{iniciales(nombre)}</span>;
+}
+
+const ESTADO = {
+  revision: { s: "mirar", icono: Hourglass, texto: "En revisión" },
+  aprobada: { s: "al-dia", icono: ShieldCheck, texto: "Cuenta aprobada" },
+  desactivada: { s: "retirado", icono: Ban, texto: "Desactivada" },
+} as const;
+
+export function CabeceraPerfil({ user, alEditar }: { user: CuentaPropia; alEditar: (enfocar?: "email") => void }) {
+  const foto = useSubirFoto();
+  const entrada = useRef<HTMLInputElement>(null);
+  const correoActivo = useCorreoActivo();
+  const enlace = useEnviarEnlace();
+  const nombre = nombreDe(user);
+  const estado = ESTADO[user.pendienteRevision ? "revision" : user.isActive ? "aprobada" : "desactivada"];
+  const IconoEstado = estado.icono;
+
+  const elegida = (e: ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = "";
+    if (archivo) void foto.subir(archivo);
+  };
+
+  return (
+    <section className="ps-tarjeta pf-quien" aria-labelledby="pf-quien-nombre" data-testid="perfil-quien">
+      <div className="pf-yo">
+        <div className="pf-foto">
+          <Imagen key={user.avatarUrl ?? ""} url={user.avatarUrl} nombre={nombre} />
+          {foto.subiendo && <span className="pf-subiendo" aria-hidden="true"><Loader2 className="animate-spin" /></span>}
+          <button type="button" className="pf-camara" onClick={() => entrada.current?.click()} disabled={foto.subiendo} aria-label="Cambiar mi foto" title="Cambiar mi foto" data-testid="button-change-avatar">
+            <Camera aria-hidden="true" />
+          </button>
+          <input ref={entrada} type="file" accept="image/*" className="hidden" tabIndex={-1} aria-hidden="true" onChange={elegida} data-testid="input-avatar-file" />
+        </div>
+        <div>
+          <h2 id="pf-quien-nombre" className="pf-nombre" translate="no" data-testid="text-profile-name">{nombre}</h2>
+          <p className="pf-dato">
+            {user.username && !pareceCorreo(user.username) && <span translate="no">{`@${user.username}`}</span>}
+            {user.country && <span data-testid="text-profile-country">{withAccents(user.country)}</span>}
+          </p>
+          <div className="pf-chips">
+            <RolDe rol={user.role} className="ps-pide" testId="perfil-rol" />
+            <span className="pa-chip" data-s={estado.s} data-testid="badge-estado-cuenta"><IconoEstado aria-hidden="true" />{estado.texto}</span>
+          </div>
+        </div>
+      </div>
+      {foto.subiendo && <p className="pf-estado-foto" role="status">Subiendo tu foto…</p>}
+      {foto.error && <p className="pf-error" role="alert" data-testid="perfil-foto-error"><CircleAlert aria-hidden="true" />{foto.error}</p>}
+
+      <FilaIglesia user={user} />
+
+      <button type="button" className="ps-boton pf-ancho" onClick={() => alEditar()} data-testid="perfil-editar">
+        <Pencil aria-hidden="true" />Editar mis datos
+      </button>
+
+      {user.pendienteRevision && (
+        <div className="pf-nota" data-testid="perfil-en-revision">
+          <Hourglass aria-hidden="true" />
+          <div>
+            <p>Tu cuenta está en revisión. Ya puedes estudiar en la academia; la comunidad, los mensajes y Jerusalén en línea se abren cuando la Administración la apruebe.</p>
+            {pidioSerMaestro(user) && <p data-testid="perfil-pidio-maestro">Pediste entrar como maestro: la Administración lo revisa junto con tu cuenta.</p>}
+          </div>
+        </div>
+      )}
+      {user.email && !user.emailVerified && correoActivo === true && (
+        <div className="pf-nota" data-tono="info" data-testid="perfil-confirmar-correo">
+          <Mail aria-hidden="true" />
+          <div>
+            <p>Confirma tu correo: así podrás recuperar tu contraseña si la olvidas.</p>
+            <BotonEnlace enlace={enlace} testId="perfil-enviar-enlace" />
+          </div>
+        </div>
+      )}
+      {!user.email && (
+        <div className="pf-nota" data-testid="perfil-sin-correo">
+          <MailWarning aria-hidden="true" />
+          <div>
+            <p>No tienes correo: si olvidas tu contraseña no la podrás recuperar.</p>
+            <button type="button" className="ps-suave" onClick={() => alEditar("email")} data-testid="perfil-agregar-correo"><Mail aria-hidden="true" />Agregar mi correo</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * La iglesia: su nombre sale de la ficha pública de la iglesia. Quien no tiene, mira si pidió una con la misma llave de
+ * «Mi iglesia» (panel-iglesia.tsx). Nunca se pide /api/mi-iglesia para la Administración: le trae todas las iglesias.
+ */
+function FilaIglesia({ user }: { user: CuentaPropia }) {
+  const administracion = isAdminRole(user.role);
+  const enRevision = !!user.pendienteRevision;
+  const suya = useQuery<{ name?: string | null } | null>({
+    queryKey: ["/api/ministry-churches", user.churchId],
+    queryFn: async () => {
+      const r = await fetch(`/api/ministry-churches/${user.churchId}`, { credentials: "include" });
+      return r.ok ? r.json() : null;
+    },
+    enabled: !!user.churchId,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const buscaPedido = !user.churchId && !administracion && !enRevision;
+  const pedido = useQuery<MiIglesia>({
+    queryKey: ["/api/mi-iglesia", ""],
+    queryFn: () => pedir<MiIglesia>("GET", "/api/mi-iglesia"),
+    enabled: buscaPedido,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const linea = lineaDeIglesia({ churchId: user.churchId, nombre: suya.data?.name, pendiente: pedido.data?.pendiente?.iglesia, administracion, enRevision });
+  if (!linea) return null;
+  const cargando = user.churchId ? suya.isLoading : buscaPedido && pedido.isLoading;
+
+  let titulo = "Mi iglesia";
+  let partes: ReactNode = null;
+  if (cargando) partes = <span>Cargando…</span>;
+  else if (linea.estado === "suya") partes = linea.nombre ? <span translate="no">{linea.nombre}</span> : null;
+  else if (linea.estado === "pedida") {
+    titulo = "Tu solicitud está en camino";
+    partes = <><span>Pediste unirte a <b translate="no">{linea.nombre}</b>.</span><span>Esperando respuesta</span></>;
+  } else if (linea.estado === "espera") partes = <span>{EN_REVISION_SE_ABRE}</span>;
+  else partes = <><span>Todavía no estás en una iglesia de la red</span><span>Buscar una iglesia</span></>;
+
+  return (
+    <Link href={linea.enlace} className="pf-iglesia" data-testid={`perfil-iglesia-${linea.estado}`}>
+      <i aria-hidden="true"><HouseHeart /></i>
+      <span><b>{titulo}</b>{partes && <small>{partes}</small>}</span>
+      <ChevronRight className="pf-flecha" aria-hidden="true" />
+    </Link>
+  );
+}

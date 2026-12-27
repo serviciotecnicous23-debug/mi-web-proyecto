@@ -1,0 +1,204 @@
+// «Mis datos» (26-dic-2026): una ventana de lado con lo que ven los demás, cómo contactarte y lo que cuentas de ti. Cada
+// bloque dice quién lo ve (lo que de verdad hace el servidor: server/private-fields.ts). Solo se manda lo que cambió, y si
+// el servidor dice que no, el mensaje queda debajo de su campo.
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Check, CircleAlert, Contact, Eye, Loader2, UserPen, UserRound } from "lucide-react";
+import { Campo, Elegir, Parrafo, VentanaLado } from "@/components/admin/campos";
+import { Input } from "@/components/ui/input";
+import { ErrorDelPerfil, useUpdateUser } from "@/hooks/use-users";
+import { useCorreoActivo } from "@/lib/correo";
+import { asiTeVen, cambiosDelFormulario, CAMPOS_DEL_PERFIL, datosDe, type CampoDelPerfil, type CuentaPropia } from "@/lib/perfil";
+import { pareceCorreo } from "@shared/alias";
+import { withAccents } from "@shared/labels";
+import { MINISTRY_COUNTRIES, type UpdateUser } from "@shared/schema";
+import { BotonEnlace, Imagen, useEnviarEnlace } from "./cabecera";
+import "./perfil.css";
+
+const ID: Record<CampoDelPerfil, string> = {
+  displayName: "pf-nombre", username: "pf-usuario", country: "pf-pais", email: "pf-correo", phone: "pf-telefono", bio: "pf-bio",
+  facebook: "pf-facebook", instagram: "pf-instagram", youtube: "pf-youtube", tiktok: "pf-tiktok", twitter: "pf-twitter", website: "pf-web",
+};
+const REDES = [
+  { campo: "facebook", nombre: "Facebook", pista: "https://facebook.com/..." },
+  { campo: "instagram", nombre: "Instagram", pista: "https://instagram.com/..." },
+  { campo: "youtube", nombre: "YouTube", pista: "https://youtube.com/..." },
+  { campo: "tiktok", nombre: "TikTok", pista: "https://tiktok.com/@..." },
+  { campo: "twitter", nombre: "X", pista: "https://x.com/..." },
+  { campo: "website", nombre: "Página web", pista: "https://..." },
+] as const;
+
+type Fallo = { texto: string; sugerencia?: string };
+
+export function VentanaMisDatos({ user, enfocar, alCerrar }: { user: CuentaPropia; enfocar?: "email"; alCerrar: () => void }) {
+  // lo de la cuenta al abrir: contra eso se mira qué cambió (si la cuenta se refresca mientras escribes, no se pierde nada)
+  const [antes] = useState(() => datosDe(user));
+  const [datos, setDatos] = useState(antes);
+  const [fallos, setFallos] = useState<Partial<Record<CampoDelPerfil, Fallo>>>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [guardado, setGuardado] = useState(false);
+  const guardar = useUpdateUser({ silencioso: true });
+  const correoActivo = useCorreoActivo();
+  const enlace = useEnviarEnlace();
+  const cambios = cambiosDelFormulario(antes, datos);
+  const hayCambios = Object.keys(cambios).length > 0;
+  const cierre = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(cierre.current), []);
+
+  // «Agregar mi correo» abre la ventana con el cursor en el correo (después de que la ventana termina de entrar)
+  useEffect(() => {
+    if (enfocar !== "email") return;
+    const t = window.setTimeout(() => document.getElementById(ID.email)?.focus(), 350);
+    return () => window.clearTimeout(t);
+  }, [enfocar]);
+
+  const pon = (campo: CampoDelPerfil) => (valor: string) => {
+    setDatos((d) => ({ ...d, [campo]: valor }));
+    setFallos((f) => (f[campo] ? { ...f, [campo]: undefined } : f));
+    setGeneral(null);
+    setGuardado(false);
+  };
+
+  const enviar = (cerrar: () => void) => (e: FormEvent) => {
+    e.preventDefault();
+    if (!hayCambios || guardar.isPending || guardado) return;
+    setGeneral(null);
+    guardar.mutate({ id: user.id, updates: cambios as UpdateUser }, {
+      onSuccess: () => {
+        setGuardado(true);
+        cierre.current = window.setTimeout(cerrar, 900);
+      },
+      onError: (err) => {
+        const campo = err instanceof ErrorDelPerfil ? err.campo : undefined;
+        if (campo && (CAMPOS_DEL_PERFIL as readonly string[]).includes(campo)) {
+          const c = campo as CampoDelPerfil;
+          setFallos({ [c]: { texto: err.message, sugerencia: (err as ErrorDelPerfil).sugerencia } });
+          document.getElementById(ID[c])?.focus();
+        } else setGeneral(err.message || "No se pudo guardar");
+      },
+    });
+  };
+
+  const vista = asiTeVen({ id: user.id, displayName: datos.displayName, username: datos.username, cargo: user.cargo, country: datos.country });
+  const paises: string[] = [...MINISTRY_COUNTRIES];
+  if (antes.country && !paises.includes(antes.country)) paises.unshift(antes.country);
+  const sinConfirmar = !!user.email && !user.emailVerified && correoActivo === true && datos.email.trim() === user.email.trim();
+  const ayudaUsuario = pareceCorreo(datos.username.trim()) ? "Con él entras a la web. Como es un correo, los demás no lo ven." : "Con él entras a la web.";
+
+  /** El mensaje del servidor debajo de su campo, y el botón con el usuario libre que propone. */
+  const fallo = (campo: CampoDelPerfil) => {
+    const f = fallos[campo];
+    if (!f) return null;
+    return (
+      <div className="grid justify-items-start gap-2" id={`${ID[campo]}-fallo`}>
+        <p className="pf-error" role="alert"><CircleAlert aria-hidden="true" />{f.texto}</p>
+        {f.sugerencia && (
+          <button type="button" className="ps-suave" onClick={() => pon(campo)(f.sugerencia!)} data-testid={`${ID[campo]}-usar`}>
+            {`Usar ${f.sugerencia}`}
+          </button>
+        )}
+      </div>
+    );
+  };
+  /** Lo que todo campo de texto lleva: su nombre, su valor y, si hubo un error, cómo leerlo. */
+  const comun = (campo: CampoDelPerfil) => ({
+    id: ID[campo],
+    value: datos[campo],
+    onChange: (e: { target: { value: string } }) => pon(campo)(e.target.value),
+    "aria-invalid": fallos[campo] ? true : undefined,
+    "aria-describedby": fallos[campo] ? `${ID[campo]}-fallo` : undefined,
+    className: "ca-entrada",
+  });
+
+  return (
+    <VentanaLado titulo="Mis datos" detalle="Tu nombre, tu país y cómo contactarte." icono={UserPen} alCerrar={alCerrar} testId="ventana-mis-datos">
+      {(cerrar) => ({
+        cuerpo: (
+          <form id="pf-datos" noValidate onSubmit={enviar(cerrar)} className="grid gap-4" data-testid="form-mis-datos">
+            <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-vista-titulo">
+              <h3 id="pf-vista-titulo" className="pf-h3"><i aria-hidden="true"><Eye /></i>Así te ven en la Comunidad</h3>
+              <div className="pf-vista" data-testid="perfil-vista">
+                <Imagen key={user.avatarUrl ?? ""} url={user.avatarUrl} nombre={vista.nombre} clase="pf-mini" />
+                <div>
+                  <b translate="no">{vista.nombre}</b>
+                  <small>
+                    {vista.arroba && <span translate="no">{`@${vista.arroba}`}</span>}
+                    {vista.cargo && <span>{vista.cargo}</span>}
+                    {vista.pais && <span>{vista.pais}</span>}
+                  </small>
+                </div>
+              </div>
+            </section>
+
+            <Bloque icono={UserRound} titulo="Lo que ven los demás" nota="Sale junto a lo que publicas en la Comunidad, que puede ver cualquiera.">
+              <Campo id={ID.displayName} nombre="Tu nombre" valor={datos.displayName} tope={80}>
+                <Input {...comun("displayName")} maxLength={80} autoComplete="name" placeholder="Tu nombre completo" data-testid="input-display-name" />
+                {fallo("displayName")}
+              </Campo>
+              <Campo id={ID.username} nombre="Tu usuario" ayuda={ayudaUsuario} valor={datos.username} tope={40}>
+                <Input {...comun("username")} maxLength={40} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-testid="input-username" />
+                {fallo("username")}
+              </Campo>
+              <Campo id={ID.country} nombre="País">
+                <Elegir id={ID.country} valor={datos.country} alCambiar={pon("country")} testId="select-profile-country">
+                  <option value="">Elige tu país</option>
+                  {paises.map((p) => <option key={p} value={p}>{withAccents(p)}</option>)}
+                </Elegir>
+                {fallo("country")}
+              </Campo>
+            </Bloque>
+
+            <Bloque icono={Contact} titulo="Para contactarte" nota="Solo lo ven la Administración, los maestros de tus clases y los encargados de tu iglesia.">
+              <Campo id={ID.email} nombre="Tu correo" ayuda="Sirve para recuperar tu contraseña.">
+                <Input {...comun("email")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={120} placeholder="tu@correo.com" data-testid="input-profile-email" />
+                {fallo("email")}
+                {sinConfirmar && (
+                  <div className="flex flex-wrap items-center gap-2" data-testid="perfil-correo-sin-confirmar">
+                    <span className="pa-chip" data-s="mirar"><CircleAlert aria-hidden="true" />Sin confirmar</span>
+                    <BotonEnlace enlace={enlace} testId="perfil-datos-enviar-enlace" />
+                  </div>
+                )}
+              </Campo>
+              <Campo id={ID.phone} nombre="Teléfono" opcional>
+                <Input {...comun("phone")} type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+1 234 567 8900" data-testid="input-profile-phone" />
+                {fallo("phone")}
+              </Campo>
+            </Bloque>
+
+            <Bloque icono={UserPen} titulo="Sobre ti" nota="Lo ve la Administración. Si das clases, tu biografía sale también en la página de tus cursos.">
+              <Campo id={ID.bio} nombre="Biografía" opcional valor={datos.bio} tope={1000}>
+                <Parrafo id={ID.bio} valor={datos.bio} alCambiar={pon("bio")} tope={1000} pista="Cuéntanos sobre ti y tu llamado..." testId="textarea-bio" />
+                {fallo("bio")}
+              </Campo>
+              {REDES.map((r) => (
+                <Campo key={r.campo} id={ID[r.campo]} nombre={r.nombre} opcional>
+                  <Input {...comun(r.campo)} type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false} maxLength={300} placeholder={r.pista} data-testid={`input-${r.campo}`} />
+                  {fallo(r.campo)}
+                </Campo>
+              ))}
+            </Bloque>
+          </form>
+        ),
+        pie: (
+          <>
+            {general && <p role="alert">{general}</p>}
+            <div>
+              <button type="submit" form="pf-datos" className="ps-boton" disabled={!hayCambios || guardar.isPending || guardado} data-testid="button-save-profile">
+                {guardado ? <><Check aria-hidden="true" />Guardado</> : guardar.isPending ? <><Loader2 className="animate-spin" aria-hidden="true" />Guardando…</> : "Guardar"}
+              </button>
+            </div>
+          </>
+        ),
+      })}
+    </VentanaLado>
+  );
+}
+
+function Bloque({ icono: Icono, titulo, nota, children }: { icono: typeof Eye; titulo: string; nota: string; children: ReactNode }) {
+  return (
+    <section className="ps-tarjeta pf-bloque">
+      <h3 className="pf-h3"><i aria-hidden="true"><Icono /></i>{titulo}</h3>
+      <p className="pf-letra">{nota}</p>
+      {children}
+    </section>
+  );
+}

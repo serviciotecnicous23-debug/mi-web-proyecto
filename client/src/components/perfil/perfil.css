@@ -1,0 +1,120 @@
+/* «Mi perfil» (26-dic-2026): una sola columna, sin pestañas y sin rayas. Va dentro de .pa-sitio (admin/personas.css), con
+   sus colores, que cambian solos en oscuro; aquí solo lo que no traen las piezas comunes. Prefijo pf-. */
+.pf{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:720px;margin:0 auto;padding:16px 16px 40px}
+@media (min-width:640px){.pf{gap:16px;padding-top:28px}}
+.pf-h2{margin:8px 4px -4px;font:750 16px/20px var(--font-ac-titulo);color:var(--ac-texto)}
+
+/* ---- quién eres */
+.pf-quien{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pf-yo{display:flex;align-items:center;gap:14px}
+.pf-yo>div{min-width:0;flex:1}
+.pf-foto{position:relative;flex-shrink:0;width:88px;height:88px}
+.pf-foto>img,.pf-foto>.pf-iniciales{display:flex;width:88px;height:88px;align-items:center;justify-content:center;overflow:hidden;border-radius:99px;object-fit:cover;background:var(--ac-pri-suave);font:800 30px/1 var(--font-ac-titulo);color:var(--ac-pri-texto)}
+.pf-subiendo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:99px;background:#000a;color:#fff}
+.pf-subiendo>svg{width:26px;height:26px}
+.pf-camara{position:absolute;right:-6px;bottom:-6px;display:flex;width:38px;height:38px;align-items:center;justify-content:center;border-radius:99px;background:var(--niv-vivo);color:#fff;box-shadow:0 0 0 3px var(--ac-sup),0 3px 8px -2px #0006;-webkit-tap-highlight-color:transparent}
+.pf-camara::after{content:'';position:absolute;inset:-4px;border-radius:99px}
+.pf-camara>svg{width:19px;height:19px}
+.pf-camara:active{translate:0 1px}
+.pf-camara:disabled{opacity:.75}
+.pf-camara:focus-visible{outline:3px solid var(--ac-foco);outline-offset:3px}
+.pf-nombre{font:800 21px/26px var(--font-ac-titulo);letter-spacing:-.01em;overflow-wrap:anywhere;color:var(--ac-texto)}
+.pf-dato{display:flex;flex-wrap:wrap;margin-top:2px;font:500 13.5px/19px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-dato>span{min-width:0;overflow-wrap:anywhere}
+.pf-dato>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.pf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pf-chips>*{max-width:100%}
+.pf-estado-foto{font:600 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-ancho{width:100%;height:48px;font-size:15.5px}
+
+/* la fila de la iglesia, dentro de la tarjeta */
+.pf-iglesia{display:flex;min-height:58px;align-items:center;gap:11px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:8px 10px 8px 9px;-webkit-tap-highlight-color:transparent}
+.pf-iglesia:active{background:var(--ac-sup-2)}
+.pf-iglesia:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.pf-iglesia>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:12px;background:var(--ac-sup);color:var(--ac-pri-texto)}
+.pf-iglesia>i>svg{width:20px;height:20px}
+.pf-iglesia>span{min-width:0;flex:1}
+.pf-iglesia>span>b{display:block;font:700 14.5px/19px var(--font-ac-ui);color:var(--ac-texto);overflow-wrap:anywhere}
+.pf-iglesia small{display:flex;flex-wrap:wrap;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-iglesia small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+
+/* un aviso que hay que leer: con su ícono y su frase, el color solo ayuda */
+.pf-nota{display:flex;align-items:flex-start;gap:10px;border-radius:15px;background:var(--ac-casi-f);padding:11px 12px;font:600 13.5px/19px var(--font-ac-ui);color:var(--ac-casi-t)}
+.pf-nota[data-tono='info']{background:var(--ac-info-f);color:var(--ac-info-t)}
+.pf-nota[data-tono='bien']{background:var(--ac-bien-f);color:var(--ac-bien-t)}
+.pf-nota[data-tono='mal']{background:var(--ac-mal-f);color:var(--ac-mal-t)}
+.pf-nota>svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.pf-nota>div,.pf-nota>span{min-width:0;flex:1}
+.pf-nota>div{display:grid;gap:9px;justify-items:start}
+.pf-nota .ps-suave{height:auto;min-height:44px;max-width:100%;padding-top:8px;padding-bottom:8px;line-height:1.25;white-space:normal;background:var(--ac-sup);color:var(--ac-pri-texto)}
+
+.pf-error{display:flex;align-items:flex-start;gap:6px;font:650 13px/18px var(--font-ac-ui);color:var(--ac-mal-t)}
+.pf-error>svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+
+/* ---- las filas de «Lo tuyo» y «Ajustes» */
+.pf-filas{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.pf-fila{border-radius:18px;background:var(--ac-sup);box-shadow:var(--pa-sombra)}
+.pf-toca{display:flex;width:100%;min-height:66px;align-items:center;gap:12px;border-radius:18px;padding:10px 12px 10px 10px;text-align:left;color:var(--ac-texto);-webkit-tap-highlight-color:transparent}
+.pf-toca:active{background:var(--ac-sup-2)}
+.pf-toca:disabled{opacity:.6}
+.pf-toca:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.pf-toca>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.pf-toca>i>svg{width:21px;height:21px}
+.pf-toca>span{min-width:0;flex:1}
+.pf-toca>span>b{display:block;font:700 15px/20px var(--font-ac-ui)}
+.pf-toca small{display:flex;flex-wrap:wrap;margin-top:1px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-toca small>span{min-width:0;overflow-wrap:anywhere}
+.pf-toca small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+.pf-flecha{width:19px;height:19px;flex-shrink:0;opacity:.5}
+.pf-sub{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px 66px}
+.pf-sub>.ps-suave{height:44px}
+@media (max-width:379px){.pf-sub{padding-left:12px}}
+
+/* ---- las ventanas: «Mis datos», «Avisos» y «Cuenta y seguridad» */
+.pf-bloque{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pf-h3{display:flex;align-items:center;gap:9px;font:750 15.5px/20px var(--font-ac-titulo);color:var(--ac-texto)}
+.pf-h3>i{display:flex;width:30px;height:30px;flex-shrink:0;align-items:center;justify-content:center;border-radius:10px;background:var(--ac-pri-suave);color:var(--ac-pri-texto)}
+.pf-h3>i>svg{width:17px;height:17px}
+.pf-letra{margin-top:-6px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-cargando{display:flex;align-items:center;gap:8px;font:600 13.5px/18px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-cargando>svg{width:17px;height:17px}
+
+/* cómo te ven en la Comunidad: como la cabecera de una publicación */
+.pf-vista{display:flex;align-items:center;gap:11px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:11px 12px}
+.pf-mini{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;border-radius:99px;object-fit:cover;background:var(--ac-pri-suave);font:800 16px/1 var(--font-ac-titulo);color:var(--ac-pri-texto)}
+.pf-vista>div{min-width:0;flex:1}
+.pf-vista b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 15px/19px var(--font-ac-ui);color:var(--ac-texto)}
+.pf-vista small{display:flex;flex-wrap:wrap;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pf-vista small>span+span::before{content:'·';margin:0 6px;color:var(--ac-tenue)}
+
+/* el campo con su botón de ver la contraseña */
+.pf-clave{position:relative}
+.pa.pa-sitio .ca-entrada.pf-con-ojo{padding-right:52px}
+.pf-ojo{position:absolute;top:1px;right:1px;display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;color:var(--ac-texto-2)}
+.pf-ojo>svg{width:19px;height:19px}
+.pf-ojo:focus-visible{outline:3px solid var(--ac-foco);outline-offset:-2px}
+
+/* elegir el idioma y la pantalla: cada opción con su ícono o su nombre, y la elegida con su marca */
+.pf-opciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pf-opcion{position:relative;display:flex;min-height:62px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 70%,var(--ac-sup));padding:8px 6px;font:700 13.5px/17px var(--font-ac-ui);color:var(--ac-texto);text-align:center;-webkit-tap-highlight-color:transparent}
+.pf-opcion>svg{width:20px;height:20px}
+.pf-opcion[aria-pressed='true']{background:var(--ac-pri-suave);color:var(--ac-pri-texto);box-shadow:inset 0 0 0 2px var(--ac-pri-texto)}
+.pf-opcion>.pf-marca{position:absolute;top:6px;right:6px;width:16px;height:16px}
+.pf-opcion:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.pf-opcion:disabled{opacity:.6}
+
+/* los interruptores de los correos: «Guardado» al lado, con su ícono */
+.pf-guardado{display:inline-flex;flex-shrink:0;align-items:center;gap:4px;font:700 12.5px/16px var(--font-ac-ui);color:var(--ac-bien-t)}
+.pf-guardado>svg{width:15px;height:15px}
+
+/* los enlaces de la privacidad, dentro de su tarjeta */
+.pf-enlaces{display:grid;gap:7px}
+.pf-enlace{display:flex;min-height:50px;align-items:center;gap:10px;border-radius:14px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:8px 12px;font:650 14px/19px var(--font-ac-ui);color:var(--ac-texto)}
+.pf-enlace>svg:first-child{width:18px;height:18px;flex-shrink:0;color:var(--ac-pri-texto)}
+.pf-enlace>span{min-width:0;flex:1}
+.pf-enlace:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+
+/* las personas que bloqueaste (moderacion/bloquear.tsx, con `conVacio`) */
+.pf-bloqueada{display:flex;align-items:center;gap:11px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:8px 10px 8px 8px}
+.pf-bloqueada>.pf-bloqueada-nombre{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:650 14.5px/19px var(--font-ac-ui);color:var(--ac-texto)}
+.pf-bloqueada>.ps-suave{height:44px}

@@ -1,0 +1,91 @@
+// «Mi perfil» rehecho el 26-dic-2026 (pedido de Luis: «acomoda, acomoda»): una sola pantalla, sin pestañas, con sus
+// ventanas «Mis datos», «Avisos» y «Cuenta y seguridad». Esta prueba lee el código (no arranca nada) y vigila lo que no
+// puede volver atrás: lo que gasta la bienvenida de «Mis logros», las pestañas, «Eliminar mi cuenta» al final, los
+// enlaces viejos de los correos y que solo se mande lo que cambió. Las cuentas puras están en client/src/lib/perfil.test.ts.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+
+const leer = (ruta: string) => readFileSync(new URL(`../client/src/${ruta}`, import.meta.url), "utf8");
+const PIEZAS = readdirSync(new URL("../client/src/components/perfil/", import.meta.url)).filter((f) => f.endsWith(".tsx")).map((f) => `components/perfil/${f}`);
+const PANTALLA = ["pages/profile.tsx", ...PIEZAS];
+const TODO = [...PANTALLA, "components/academia/insignia-perfil.tsx", "lib/perfil.ts"];
+
+test("el perfil nunca abre ni pide «Mis logros» ni el resumen del club", () => {
+  assert.ok(PIEZAS.length >= 5, "faltan las piezas de components/perfil");
+  for (const ruta of TODO) {
+    const fuente = leer(ruta);
+    for (const prohibido of ["/api/academia/logros", "/academia/logros", "/api/club/summary"]) {
+      assert.ok(!fuente.includes(prohibido), `${ruta} no puede usar ${prohibido}: abrirlo gasta la bienvenida de «Mis logros»`);
+    }
+  }
+});
+
+test("una sola pantalla: sin pestañas ni las tarjetas viejas, con la raíz del sitio", () => {
+  for (const ruta of PANTALLA) {
+    const fuente = leer(ruta);
+    assert.ok(!/from "@\/components\/ui\/(tabs|card)"/.test(fuente), `${ruta}: el perfil ya no usa pestañas ni Card`);
+  }
+  assert.match(leer("pages/profile.tsx"), /className="pa pa-sitio pf"/);
+});
+
+test("«Eliminar mi cuenta» va siempre, al final de la pantalla", () => {
+  const fuente = leer("pages/profile.tsx");
+  const ajustes = fuente.indexOf("<Ajustes");
+  const eliminar = fuente.indexOf("<EliminarCuenta");
+  assert.ok(ajustes > 0 && eliminar > ajustes, "«Eliminar mi cuenta» va después de «Ajustes»");
+  assert.ok(fuente.indexOf("<LoTuyo") < ajustes && fuente.indexOf("<CabeceraPerfil") < fuente.indexOf("<LoTuyo"), "quién eres, lo tuyo y ajustes, en ese orden");
+  // la misma pieza vive en /eliminar-cuenta: no pierde lo que la prueban
+  const pieza = leer("components/cuenta/eliminar-cuenta.tsx");
+  for (const id of ["card-eliminar-cuenta", "button-eliminar-cuenta", "input-eliminar-clave", "input-eliminar-confirmar", "button-confirmar-eliminar"]) {
+    assert.ok(pieza.includes(`data-testid="${id}"`), `eliminar-cuenta.tsx perdió ${id}`);
+  }
+  assert.match(pieza, /className="pa pa-sitio"/, "la tarjeta lleva su propia raíz del sitio (en /eliminar-cuenta no hay otra)");
+});
+
+test("los enlaces viejos con ?tab= siguen llevando a su lugar", () => {
+  const cuentas = leer("lib/perfil.ts");
+  for (const tab of ["notificaciones", "amigos", "capacitaciones"]) assert.ok(cuentas.includes(`tab === "${tab}"`), `falta ?tab=${tab}`);
+  const pagina = leer("pages/profile.tsx");
+  assert.match(pagina, /destinoDeTab\(busqueda\)/);
+  assert.match(pagina, /navegar\("\/perfil", \{ replace: true \}\)/, "?tab=notificaciones deja /perfil limpio");
+});
+
+test("la cuenta en revisión tiene su propio aviso (no el mismo testid de la barra de arriba)", () => {
+  const fuente = PANTALLA.map(leer).join("\n");
+  assert.ok(!fuente.includes('"aviso-en-revision"'), "aviso-en-revision es el de layout.tsx");
+  assert.ok(fuente.includes('data-testid="perfil-en-revision"'));
+});
+
+test("«Mis datos» manda solo lo que cambió y no pide los datos de la iglesia a la Administración", () => {
+  assert.match(leer("components/perfil/mis-datos.tsx"), /cambiosDelFormulario\(antes, datos\)/);
+  const cabecera = leer("components/perfil/cabecera.tsx");
+  assert.match(cabecera, /const buscaPedido = [^;]*!administracion[^;]*;/, "/api/mi-iglesia a la Administración le trae todas las iglesias");
+  assert.match(cabecera, /"\/api\/mi-iglesia"\),\s*enabled: buscaPedido,/);
+});
+
+test("los avisos al teléfono solo quedan activados si el servidor guardó la suscripción", () => {
+  const gancho = leer("hooks/use-push-notifications.ts");
+  const enviar = gancho.indexOf('fetch("/api/push/subscribe"');
+  assert.ok(enviar > 0);
+  const despues = gancho.slice(enviar);
+  assert.ok(/if \(!res\.ok\)/.test(despues), "se mira la respuesta del servidor");
+  assert.ok(despues.indexOf("if (!res.ok)") < despues.indexOf("setIsSubscribed(true)"), "antes de marcar «activado»");
+  // el juego usa el mismo gancho: lo que devuelve no cambia
+  assert.match(gancho, /return \{\s*isSupported,\s*isSubscribed,\s*permission,\s*loading,\s*subscribe,\s*unsubscribe,\s*\};/);
+});
+
+test("las personas bloqueadas: el perfil dice cuando no hay nadie; en «Amigos» se ve como antes", () => {
+  assert.match(leer("components/perfil/cuenta.tsx"), /<PersonasBloqueadas conVacio=/);
+  const bloquear = leer("components/moderacion/bloquear.tsx");
+  assert.match(bloquear, /<Card data-testid="card-bloqueadas">/, "la tarjeta de «Amigos» sigue igual");
+  assert.match(bloquear, /if \(!bloqueadas\.length\) return null;/, "en «Amigos», sin nadie bloqueado no sale");
+});
+
+test("nada que parezca una cruz en los íconos del perfil", () => {
+  for (const ruta of PANTALLA) {
+    const lucide = leer(ruta).match(/import \{([^}]*)\} from "lucide-react"/)?.[1] ?? "";
+    const iconos = lucide.split(",").map((s) => s.trim().replace(/^type /, ""));
+    for (const i of iconos) assert.ok(!/^(X|Plus|Cross|CirclePlus|PlusCircle|CircleX|XCircle|SquarePlus|PlusSquare|SquareX|Church)$/.test(i), `${ruta}: el ícono ${i} parece una cruz`);
+  }
+});

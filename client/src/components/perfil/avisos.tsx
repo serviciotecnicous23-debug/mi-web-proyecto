@@ -1,0 +1,209 @@
+// «Avisos» (26-dic-2026): los avisos en este teléfono (los mismos de Jerusalén en línea) y qué correos recibes. Cada
+// interruptor se guarda solo y dice «Guardado» al lado; si no cargan, no se muestran encendidos a ciegas.
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellOff, BellRing, Check, CircleAlert, Loader2, Mail, RefreshCw, Smartphone } from "lucide-react";
+import { Cargando, VentanaLado } from "@/components/admin/campos";
+import { Switch } from "@/components/ui/switch";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useToast } from "@/hooks/use-toast";
+import { useAcademiaVisible } from "@/lib/academia-visible";
+import { enLaApp } from "@/lib/en-la-app";
+import { pedir } from "@/lib/pedir";
+import { estadoDelTelefono, type CuentaPropia } from "@/lib/perfil";
+import "./perfil.css";
+
+export function VentanaAvisos({ user, alCerrar, alAgregarCorreo }: { user: CuentaPropia; alCerrar: () => void; alAgregarCorreo: () => void }) {
+  return (
+    <VentanaLado titulo="Avisos" detalle="Qué correos y avisos recibes." icono={Bell} alCerrar={alCerrar} testId="ventana-avisos">
+      {() => ({
+        cuerpo: (
+          <>
+            <EnEsteTelefono />
+            <PorCorreo user={user} alAgregarCorreo={alAgregarCorreo} />
+          </>
+        ),
+        pie: null,
+      })}
+    </VentanaLado>
+  );
+}
+
+const soportaAvisos = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+/** Los avisos al teléfono. Dentro de la aplicación, o si el servidor no los tiene encendidos, no se muestra. */
+function EnEsteTelefono() {
+  const push = usePushNotifications();
+  const soportado = soportaAvisos();
+  const [suscrito, setSuscrito] = useState<boolean | null>(null);
+  // sin el trabajador de fondo (una ventana privada, por ejemplo) los avisos no pueden llegar: no se queda «Cargando…»
+  const [sinTrabajador, setSinTrabajador] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const clave = useQuery<{ configured: boolean }>({
+    queryKey: ["/api/push/vapid-key"],
+    queryFn: async () => {
+      const r = await fetch("/api/push/vapid-key");
+      return r.ok ? r.json() : { configured: false };
+    },
+    staleTime: 10 * 60_000,
+    retry: false,
+    enabled: !enLaApp(),
+  });
+  // el navegador dice si ya está suscrito (sin esto, «Activar» asoma un momento a quien ya los tiene)
+  useEffect(() => {
+    if (!soportado) return;
+    let vivo = true;
+    const espera = window.setTimeout(() => vivo && setSinTrabajador(true), 8000);
+    const listo = (si: boolean) => {
+      if (!vivo) return;
+      window.clearTimeout(espera);
+      setSinTrabajador(false);
+      setSuscrito(si);
+    };
+    navigator.serviceWorker.ready
+      .then((r) => r.pushManager.getSubscription())
+      .then((s) => listo(!!s))
+      .catch(() => listo(false));
+    return () => {
+      vivo = false;
+      window.clearTimeout(espera);
+    };
+  }, [soportado]);
+
+  const permiso = soportado ? Notification.permission : push.permission;
+  const estado = estadoDelTelefono({ configurado: clave.isError ? false : clave.data?.configured, enLaApp: enLaApp(), soportado: soportado && !sinTrabajador, permiso, suscrito });
+  if (estado === "en-la-app" || estado === "sin-servidor") return null;
+
+  const activar = async () => {
+    setOcupado(true);
+    setFallo(false);
+    const ok = await push.subscribe();
+    setOcupado(false);
+    if (ok) setSuscrito(true);
+    // si dijo que no en la pregunta del navegador, ya sale el aviso de bloqueados
+    else if (typeof Notification === "undefined" || Notification.permission !== "denied") setFallo(true);
+  };
+  const apagar = async () => {
+    setOcupado(true);
+    setFallo(false);
+    if (await push.unsubscribe()) setSuscrito(false);
+    setOcupado(false);
+  };
+
+  return (
+    <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-avisos-telefono" data-testid="avisos-telefono">
+      <h3 id="pf-avisos-telefono" className="pf-h3"><i aria-hidden="true"><Smartphone /></i>En este teléfono</h3>
+      {estado === "cargando" && <p className="pf-cargando" role="status"><Loader2 className="animate-spin" aria-hidden="true" />Cargando…</p>}
+      {estado === "apagado" && (
+        <button type="button" className="ps-boton pf-ancho" onClick={() => void activar()} disabled={ocupado} data-testid="avisos-activar">
+          {ocupado ? <Loader2 className="animate-spin" aria-hidden="true" /> : <BellRing aria-hidden="true" />}Activar avisos en este teléfono
+        </button>
+      )}
+      {estado === "activado" && (
+        <div className="pf-nota" data-tono="bien" data-testid="avisos-activos">
+          <Check aria-hidden="true" />
+          <div>
+            <p>Los avisos están activados en este teléfono.</p>
+            <button type="button" className="ps-suave" onClick={() => void apagar()} disabled={ocupado} data-testid="avisos-apagar">
+              {ocupado ? <Loader2 className="animate-spin" aria-hidden="true" /> : <BellOff aria-hidden="true" />}Apagar los avisos
+            </button>
+          </div>
+        </div>
+      )}
+      {estado === "bloqueado" && (
+        <p className="pf-nota" data-testid="avisos-bloqueados"><BellOff aria-hidden="true" /><span>Tu navegador tiene los avisos bloqueados para esta página. Permítelos en la configuración del navegador (el candado junto a la dirección) y vuelve a intentar.</span></p>
+      )}
+      {estado === "sin-navegador" && (
+        <p className="pf-nota" data-tono="info" data-testid="avisos-sin-navegador"><Smartphone aria-hidden="true" /><span>Este navegador no permite avisos. En iPhone: abre la página en Safari, toca Compartir → «Agregar a inicio» y entra desde ese ícono.</span></p>
+      )}
+      {fallo && <p className="pf-error" role="alert" data-testid="avisos-fallo"><CircleAlert aria-hidden="true" />No se pudieron activar. Intenta otra vez.</p>}
+      <p className="pf-letra mt-0!">Jerusalén en línea usa estos mismos avisos: si los apagas aquí, se apagan también allá.</p>
+    </section>
+  );
+}
+
+type ClaveCorreo = "emailNotifyAcademia" | "emailNotifyDirectMessage" | "emailNotifyNewCourse" | "emailNotifyEventReminder" | "emailNotifyAccountApproved";
+type Preferencias = Partial<Record<ClaveCorreo, boolean | null>>;
+const LLAVE = ["/api/email-preferences"];
+
+const CORREOS: { clave: ClaveCorreo; nombre: string; detalle: string }[] = [
+  { clave: "emailNotifyAcademia", nombre: "Recordatorios de la academia", detalle: "Recibir un correo cuando te falte un paso o lleves días sin estudiar." },
+  { clave: "emailNotifyDirectMessage", nombre: "Mensajes directos", detalle: "Recibir un correo cuando alguien te envíe un mensaje directo." },
+  { clave: "emailNotifyNewCourse", nombre: "Nuevos cursos", detalle: "Recibir un correo cuando se publique un nuevo curso o capacitación." },
+  { clave: "emailNotifyEventReminder", nombre: "Al anotarte a un evento", detalle: "Recibir un correo de confirmación cuando te anotes a un evento." },
+  { clave: "emailNotifyAccountApproved", nombre: "Cuando aprueben tu cuenta", detalle: "Recibir un correo cuando la Administración apruebe tu cuenta." },
+];
+
+/** Los correos que recibes. Lo que nunca se eligió llega vacío del servidor y cuenta como encendido (así se mandan). */
+function PorCorreo({ user, alAgregarCorreo }: { user: CuentaPropia; alAgregarCorreo: () => void }) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const academia = useAcademiaVisible();
+  const [guardando, setGuardando] = useState<Partial<Record<ClaveCorreo, boolean>>>({});
+  const [listo, setListo] = useState<{ clave: ClaveCorreo; vez: number } | null>(null);
+  const prefs = useQuery<Preferencias>({
+    queryKey: LLAVE,
+    queryFn: () => pedir<Preferencias>("GET", "/api/email-preferences"),
+    enabled: !!user.email,
+    retry: 1,
+  });
+  // «Guardado» se queda un rato al lado del que cambiaste
+  useEffect(() => {
+    if (!listo) return;
+    const t = window.setTimeout(() => setListo(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [listo]);
+
+  const cambiar = async (clave: ClaveCorreo, valor: boolean) => {
+    qc.setQueryData<Preferencias>(LLAVE, (p) => ({ ...p, [clave]: valor }));
+    setGuardando((g) => ({ ...g, [clave]: true }));
+    try {
+      const nuevas = await pedir<Preferencias>("PATCH", "/api/email-preferences", { [clave]: valor });
+      // solo lo que cambió: si a la vez se guarda otro, no se pisa
+      qc.setQueryData<Preferencias>(LLAVE, (p) => ({ ...p, [clave]: nuevas?.[clave] ?? valor }));
+      setListo({ clave, vez: Date.now() });
+    } catch {
+      qc.setQueryData<Preferencias>(LLAVE, (p) => ({ ...p, [clave]: !valor }));
+      toast({ title: "No se pudo guardar la preferencia.", description: "Revisa tu conexión e inténtalo otra vez.", variant: "destructive" });
+    } finally {
+      setGuardando((g) => ({ ...g, [clave]: false }));
+    }
+  };
+
+  const lista = CORREOS.filter((c) => (c.clave !== "emailNotifyAcademia" || academia) && (c.clave !== "emailNotifyAccountApproved" || !!user.pendienteRevision));
+  return (
+    <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-correos" data-testid="avisos-correo">
+      <h3 id="pf-correos" className="pf-h3"><i aria-hidden="true"><Mail /></i>Por correo</h3>
+      {!user.email ? (
+        <div className="pf-nota" data-testid="avisos-sin-correo">
+          <CircleAlert aria-hidden="true" />
+          <div>
+            <p>Agrega tu correo en «Mis datos» para recibirlos.</p>
+            <button type="button" className="ps-suave" onClick={alAgregarCorreo} data-testid="avisos-agregar-correo"><Mail aria-hidden="true" />Agregar mi correo</button>
+          </div>
+        </div>
+      ) : prefs.isLoading ? (
+        <Cargando que="tus avisos" />
+      ) : prefs.isError || !prefs.data ? (
+        <div className="pf-nota" data-tono="mal" data-testid="avisos-correo-error">
+          <CircleAlert aria-hidden="true" />
+          <div>
+            <p>No pudimos cargar tus avisos.</p>
+            <button type="button" className="ps-suave" onClick={() => void prefs.refetch()} disabled={prefs.isFetching} data-testid="avisos-reintentar">
+              {prefs.isFetching ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}Reintentar
+            </button>
+          </div>
+        </div>
+      ) : (
+        lista.map((c) => (
+          <div key={c.clave} className="ca-si" data-testid={`aviso-correo-${c.clave}`}>
+            <label htmlFor={`pf-${c.clave}`}><b>{c.nombre}</b><small>{c.detalle}</small></label>
+            {listo?.clave === c.clave && <span className="pf-guardado" role="status"><Check aria-hidden="true" />Guardado</span>}
+            <Switch id={`pf-${c.clave}`} checked={prefs.data?.[c.clave] !== false} disabled={!!guardando[c.clave]} onCheckedChange={(v: boolean) => void cambiar(c.clave, v)} data-testid={`switch-${c.clave}`} />
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
