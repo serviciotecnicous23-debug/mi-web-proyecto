@@ -30,7 +30,7 @@ import { useCompanero } from "@/components/academia/actor";
 
 const COLOR_ESTADO: Record<EstadoObjetivo, string> = {
   nuevo: "bg-ac-sup-2 text-ac-texto-2",
-  aprendiendo: "bg-ac-oro/15 text-ac-casi-t ",
+  aprendiendo: "bg-ac-casi-f text-ac-casi-t",
   dominado: "bg-ac-bien-f text-ac-bien-t ",
 };
 
@@ -42,7 +42,7 @@ const DESDE_ESTRELLAS = 1.6;
 const ATERRIZA = 1.45;
 
 export function EstadoChip({ estado }: { estado: EstadoObjetivo }) {
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${COLOR_ESTADO[estado]}`}>{NOMBRE_ESTADO[estado]}</span>;
+  return <span className={`inline-block rounded-full px-2.5 py-1 text-[12px] leading-[14px] font-bold ${COLOR_ESTADO[estado]}`}>{NOMBRE_ESTADO[estado]}</span>;
 }
 
 export function Estrellas({ n, antes = n, grande = false, desde = 0.25 }: { n: number; antes?: number; grande?: boolean; desde?: number }) {
@@ -60,7 +60,7 @@ export function Estrellas({ n, antes = n, grande = false, desde = 0.25 }: { n: n
             transition={{ type: "spring", stiffness: 260, damping: 14, delay: nueva ? retrasoEstrella(i - antes, desde) : 0 }}
             className={llena && grande ? "drop-shadow-[0_0_10px_rgba(245,158,11,0.55)]" : undefined}
           >
-            <Star className={`${grande ? "w-12 h-12" : "w-5 h-5"} ${llena ? "text-ac-casi-t" : "text-ac-texto-2/30"}`} fill={llena ? "currentColor" : "none"} strokeWidth={llena ? 1.5 : 2} />
+            <Star className={`${grande ? "w-12 h-12" : "w-5 h-5"} ${llena ? "text-ac-oro" : "text-ac-texto-2/30"}`} fill={llena ? "currentColor" : "none"} strokeWidth={llena ? 1.5 : 2} strokeLinejoin="round" />
           </motion.span>
         );
       })}
@@ -108,7 +108,7 @@ function AnilloNota({ puntaje, meta }: { puntaje: number; meta: number }) {
   const r = 54;
   const C = 2 * Math.PI * r;
   const lleno = C * (1 - Math.max(0, Math.min(100, puntaje)) / 100);
-  const color = puntaje >= meta ? "url(#nota-fuego)" : puntaje >= 50 ? "#f59e0b" : "#f43f5e";
+  const color = puntaje >= meta ? "url(#nota-fuego)" : puntaje >= 50 ? "var(--ac-oro)" : "var(--ac-mal-b)";
   // la marquita de la meta, sobre el anillo (el anillo empieza arriba y gira con las agujas del reloj)
   const a = (meta / 100) * Math.PI * 2 - Math.PI / 2;
   return (
@@ -145,7 +145,7 @@ function AnilloNota({ puntaje, meta }: { puntaje: number; meta: number }) {
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[52px] font-black text-ac-casi-t tabular-nums leading-none" data-testid="resultado-puntaje">
+        <span className="font-ac-titulo text-[52px] font-extrabold text-ac-texto tabular-nums leading-none" data-testid="resultado-puntaje">
           {visto}
         </span>
         <span className="text-sm font-semibold text-ac-texto-2">/ 100</span>
@@ -161,11 +161,11 @@ function Dato({ icono, valor, texto, k }: { icono: React.ReactNode; valor: strin
       initial={quieto ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.9 + k * 0.12, type: "spring", stiffness: 300, damping: 24 }}
-      className="rounded-2xl border border-ac-borde bg-ac-sup/70 px-2 py-2.5 flex flex-col items-center gap-0.5"
+      className="ac-tarjeta !rounded-[18px] px-2 py-2.5 flex flex-col items-center gap-0.5"
     >
-      <span className="h-5 flex items-center text-ac-casi-t">{icono}</span>
-      <span className="text-lg font-black tabular-nums leading-tight">{valor}</span>
-      <span className="text-[11px] font-semibold text-ac-texto-2 leading-tight">{texto}</span>
+      <span className="h-5 flex items-center text-ac-fuego">{icono}</span>
+      <span className="text-[18px] leading-[24px] font-extrabold tabular-nums">{valor}</span>
+      <span className="text-[13px] leading-[17px] font-semibold text-ac-texto-2">{texto}</span>
     </motion.div>
   );
 }
@@ -307,36 +307,33 @@ function TarjetaRepaso({ f, k, alVoltear }: { f: FalloRepaso; k: number; alVolte
         type="button"
         onClick={() => void voltear()}
         aria-expanded={volteada}
-        className={`w-full text-left rounded-2xl border-2 p-3.5 transition-colors ${
-          volteada
-            ? "border-ac-bien-b/50 bg-ac-bien-f  cursor-default"
-            : "border-ac-borde bg-ac-sup hover:border-ac-oro/60 active:scale-[0.99]"
-        }`}
+        className="ac-opcion !block !py-3.5"
+        data-estado={volteada ? "bien" : "normal"}
         data-testid="tarjeta-repaso"
       >
-        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ac-texto-2">
-          <span className={`w-2 h-2 rounded-full ${f.medio ? "bg-ac-oro" : "bg-ac-mal-b"}`} aria-hidden />
+        <span className="flex items-center gap-2 text-[13px] leading-[18px] font-bold text-ac-texto-2">
+          <span className={`w-2.5 h-2.5 rounded-full ${f.medio ? "bg-ac-casi-b" : "bg-ac-mal-b"}`} aria-hidden />
           {f.forma} · {f.medio ? "a medias" : "a repasar"}
         </span>
         {f.contexto && (
-          <span className={`mt-1 block text-[13px] leading-snug text-ac-texto-2 ${volteada ? "" : "line-clamp-3"}`} data-solo-fijos>
+          <span className={`mt-1.5 block text-[14px] leading-[20px] font-medium text-ac-texto-2 ${volteada ? "" : "line-clamp-3"}`} data-solo-fijos>
             {f.contexto}
           </span>
         )}
-        <span className="mt-1 block text-[15px] font-bold leading-snug" data-solo-fijos>
+        <span className="mt-1.5 block text-[16px] leading-[22px] font-bold text-ac-texto" data-solo-fijos>
           {f.pregunta}
         </span>
         {volteada ? (
           <span className="mt-2 block">
             {f.explica && (
-              <span className="block text-[14px] leading-snug" data-solo-fijos>
+              <span className="block text-[15px] leading-[22px] font-medium text-ac-texto" data-solo-fijos>
                 {f.explica}
               </span>
             )}
             {f.apoyo && (
-              <span className="mt-2 block rounded-xl bg-white/70 dark:bg-black/25 px-3 py-2">
-                <span className="text-[11px] font-bold uppercase tracking-wide opacity-70 flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> Lo dice la lección</span>
-                <span className="block text-[14px] italic leading-snug first-letter:uppercase" data-solo-fijos>
+              <span className="mt-2.5 block rounded-[14px] bg-ac-sup/80 px-3 py-2.5">
+                <span className="text-[13px] leading-[18px] font-bold flex items-center gap-1.5"><BookOpen className="w-4 h-4" /> Lo dice la lección</span>
+                <span className="mt-0.5 block font-ac-lectura text-[16px] leading-[25px] font-normal text-ac-texto first-letter:uppercase" data-solo-fijos>
                   {f.apoyo}
                 </span>
                 {f.ref && <span className="block text-[12px] font-semibold mt-1 opacity-80">{f.ref}</span>}
@@ -344,8 +341,8 @@ function TarjetaRepaso({ f, k, alVoltear }: { f: FalloRepaso; k: number; alVolte
             )}
           </span>
         ) : (
-          <span className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ac-casi-t ">
-            <RotateCcw className="w-3.5 h-3.5" /> Toca para ver la respuesta
+          <span className="mt-2.5 inline-flex items-center gap-1.5 text-[14px] font-bold text-ac-pri-texto">
+            <RotateCcw className="w-4 h-4" /> Toca para ver la respuesta
           </span>
         )}
       </button>
@@ -358,14 +355,14 @@ export function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
   const [vistas, setVistas] = useState(0);
   const todas = vistas >= fallos.length;
   return (
-    <div className="mt-6 text-left rounded-3xl border border-ac-borde bg-ac-sup/70 p-4" data-testid="repaso-fallos">
+    <div className="mt-6 text-left" data-testid="repaso-fallos">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-bold">Repasa lo que fallaste</p>
-        <span className="shrink-0 rounded-full bg-ac-oro/15 text-ac-casi-t  px-2 py-0.5 text-xs font-bold tabular-nums">
+        <p className="ac-h-tarjeta">Repasa lo que fallaste</p>
+        <span className="shrink-0 rounded-full bg-ac-casi-f text-ac-casi-t px-2.5 py-0.5 text-[13px] font-bold tabular-nums">
           {Math.min(vistas, fallos.length)}/{fallos.length}
         </span>
       </div>
-      <p className="mt-0.5 text-[13px] text-ac-texto-2">Lo que se repasa enseguida se recuerda mejor. Toca cada tarjeta.</p>
+      <p className="mt-0.5 text-[14px] leading-[20px] text-ac-texto-2">Lo que se repasa enseguida se recuerda mejor. Toca cada tarjeta.</p>
       <ul className="mt-3 space-y-2.5">
         {fallos.map((f, k) => (
           <TarjetaRepaso key={f.clave} f={f} k={k} alVoltear={() => setVistas((v) => v + 1)} />
@@ -392,7 +389,7 @@ export function RepasoFallos({ fallos }: { fallos: FalloRepaso[] }) {
 /** La llama de cada nivel: más viva cuanto más alto (del 1 al 10). */
 const llamaDeNivel = (n: number) => (n >= 10 ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0);
 const FONDO_NIVEL = (n: number) =>
-  n >= 10 ? "from-yellow-300 via-amber-500 to-ac-info-b" : n >= 7 ? "from-orange-500 via-red-500 to-ac-mal-b" : n >= 4 ? "from-amber-400 via-orange-500 to-red-600" : "from-amber-300 via-amber-500 to-orange-600";
+  n >= 10 ? "from-[#ffe48a] via-[#e5a11a] to-ac-info-b" : n >= 7 ? "from-[#ff8a24] via-[#de431d] to-[#8e2413]" : n >= 4 ? "from-[#ffc857] via-[#ff8a24] to-[#de431d]" : "from-[#ffe48a] via-[#ffb43d] to-[#ee7d1c]";
 
 /** El emblema de un nivel: la llama en su medallón, con el número. */
 export function EmblemaNivel({ n, grande = false }: { n: number; grande?: boolean }) {
@@ -462,8 +459,8 @@ function SubioDeNivel({ n, nombre, alCerrar }: { n: number; nombre: string; alCe
         </motion.span>
       </span>
       <motion.span initial={quieto ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="-mt-4 text-center px-6">
-        <span className="block text-sm font-bold uppercase tracking-widest text-ac-casi-t">¡Subiste de nivel!</span>
-        <span className="block text-[34px] font-black leading-tight drop-shadow">{nombre}</span>
+        <span className="block text-[17px] leading-[24px] font-bold text-[#ffda70]">¡Subiste de nivel!</span>
+        <span className="block font-ac-titulo text-[34px] font-extrabold leading-tight drop-shadow">{nombre}</span>
         <span className="block mt-1 text-sm text-white/80">{`Nivel ${n} de 10`}</span>
       </motion.span>
     </motion.button>,
@@ -523,8 +520,8 @@ export function NivelFuego({
           <EmblemaNivel n={actual.n} />
         </motion.span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-ac-casi-t ">Tu nivel de fuego</p>
-          <p className="text-lg font-black leading-tight">
+          <p className="text-[13px] leading-[18px] font-bold text-ac-casi-t">Tu nivel de fuego</p>
+          <p className="ac-h-tarjeta">
             {`Nivel ${actual.n} · ${actual.nombre}`}
           </p>
           {ganados > 0 && <p className="text-[13px] font-semibold text-ac-texto-2">{`+${ganados} puntos de tus aciertos`}</p>}
@@ -612,27 +609,27 @@ function LoQueGanaste({ r }: { r: ResultadoPractica }) {
   const alguna = filas.some((f) => f.ahora != null && (f.antes == null || f.ahora > f.antes));
   return (
     <motion.div
-      className="mt-5 text-left rounded-3xl border border-ac-bien-b/30 bg-gradient-to-br from-ac-bien-f to-ac-sup p-4"
+      className="mt-5 text-left ac-tarjeta bg-gradient-to-br from-ac-bien-f to-ac-sup p-4"
       initial={quieto ? false : { opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.9 }}
       data-testid="lo-que-ganaste"
     >
-      <p className="font-bold">{alguna ? "Lo que ganaste" : "Tus notas"}</p>
+      <p className="ac-h-tarjeta">{alguna ? "Lo que ganaste" : "Tus notas"}</p>
       <ul className="mt-2 space-y-2.5">
         {filas.map((f, k) => {
           const sube = f.ahora != null && (f.antes == null || f.ahora > f.antes);
           return (
             <li key={f.clave} className="flex items-center justify-between gap-3">
               <span className="min-w-0">
-                <span className="block text-[14px] leading-snug">{f.texto}</span>
+                <span className="block text-[15px] leading-[21px]">{f.texto}</span>
                 {f.detalle && <span className="block text-xs font-semibold text-ac-bien-t ">{f.detalle}</span>}
                 {!sube && f.ahora != null && k === 0 && <span className="block text-xs text-ac-texto-2">{`Esta vez sacaste ${r.puntaje}: vale tu mejor intento.`}</span>}
               </span>
               <span className="shrink-0 inline-flex items-center gap-1.5 tabular-nums">
                 {sube && f.antes != null && <span className="text-sm text-ac-texto-2 line-through decoration-2">{f.antes}</span>}
                 {sube && f.antes != null && <ArrowRight className="w-4 h-4 text-ac-bien-t" />}
-                <span className={`text-xl font-black ${sube ? "text-ac-bien-t " : ""}`}>
+                <span className={`text-[20px] font-extrabold ${sube ? "text-ac-bien-t" : ""}`}>
                   {f.ahora == null ? "—" : sube ? <Contador desde={f.antes ?? 0} valor={f.ahora} retraso={1.1 + k * 0.35} /> : f.ahora}
                 </span>
                 {sube && (
@@ -854,7 +851,7 @@ export function Resultado({
             <Star className="w-4 h-4" fill="currentColor" fillOpacity={0.35} /> Sin un solo error
           </motion.p>
         )}
-        <p className="mt-3 text-[15px] text-ac-texto-2 max-w-sm mx-auto">{mensaje}</p>
+        <p className="mt-3 text-[15px] leading-[22px] text-ac-texto-2 max-w-sm mx-auto">{mensaje}</p>
         {r.modo === "cuenta" && r.mejor != null && <p className="mt-1 text-sm font-semibold">Tu mejor nota en esta lección: {r.mejor}</p>}
         {r.modo === "mision" && intento.cierre && r.puntaje >= PRACTICAS.domina && (
           <p className="mt-4 rounded-2xl border border-ac-oro/60 bg-ac-oro/15  p-4 text-[15px] leading-relaxed" data-testid="cierre-mision" data-solo-fijos>
@@ -885,13 +882,13 @@ export function Resultado({
       {fallos.length > 0 && avisoTutor}
 
       {r.objetivos.length > 0 && (
-        <div className="mt-6 text-left rounded-3xl border border-ac-borde bg-ac-sup/70 p-4">
-          <p className="font-bold mb-3">Lo que dice cada objetivo de la lección</p>
+        <div className="mt-6 text-left ac-tarjeta p-4">
+          <p className="ac-h-tarjeta mb-3">Cómo vas en cada objetivo de la lección</p>
           <ul className="space-y-3">
             {r.objetivos.map((o) => (
               <li key={o.n}>
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[14px] leading-snug">{o.texto}</span>
+                  <span className="text-[15px] leading-[21px]">{o.texto}</span>
                   <EstadoChip estado={o.estado} />
                 </div>
                 <div className="mt-1.5 h-2 rounded-full bg-ac-sup-2 overflow-hidden">
@@ -950,7 +947,7 @@ export function Resultado({
           <button
             type="button"
             onClick={() => setCompartir(true)}
-            className="h-12 rounded-2xl font-bold flex items-center justify-center gap-2 border-2 border-ac-oro/50 bg-ac-oro/15 text-ac-casi-t "
+            className="ac-btn-sec w-full min-h-[52px]"
             data-testid="compartir-logro"
           >
             <Share2 className="w-4 h-4" /> Compartir mi logro

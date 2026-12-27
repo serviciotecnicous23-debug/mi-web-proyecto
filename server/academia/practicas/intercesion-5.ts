@@ -75,7 +75,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
             explica: "Un avivamiento es Dios mismo renovando su obra en su pueblo, con una fuerza poco común, como pidió Habacuc: «Oh Jehová, aviva tu obra en medio de los tiempos». No es algo que se pone en un calendario.",
           },
           {
-            consigna: "Completa dónde empieza el avivamiento, según la lección.",
+            consigna: "Completa a quiénes alcanza primero el avivamiento, según la lección.",
             texto: "El avivamiento [[empieza]] en el pueblo de Dios: los [[creyentes]] vuelven a la [[vida]] espiritual, y después el mundo lo nota.",
             distractores: ["termina", "vecinos", "fama"],
             errores: {
@@ -583,7 +583,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo era la vigilia de oración de los moravos.",
+            consigna: "Completa cómo se organizó la vigilia de los moravos.",
             texto: "En Herrnhut, veinticuatro hombres y veinticuatro mujeres se comprometieron a orar por [[turnos]], una [[hora]] cada uno, para que la [[oración]] siguiera de día y de noche.",
             distractores: ["dinero", "semana", "fiesta"],
             errores: {
@@ -871,7 +871,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa el llamado que publicó Jonathan Edwards en 1747.",
+            consigna: "Completa lo que publicó Jonathan Edwards en 1747 y para qué.",
             texto: "Edwards publicó un [[llamado]] a que los cristianos de distintos lugares se pusieran de [[acuerdo]] para [[orar]] juntos por un derramamiento del Espíritu.",
             distractores: ["rechazo", "espaldas", "pelear"],
             errores: {
@@ -884,7 +884,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
             explica: "En 1747, Jonathan Edwards publicó un llamado a que los cristianos de distintos lugares se pusieran de acuerdo para orar juntos por un derramamiento del Espíritu.",
           },
           {
-            consigna: "Completa en qué basó Edwards su llamado y cuál fue su anhelo.",
+            consigna: "Completa en qué se basó Edwards y qué deseaba ver.",
             texto: "Edwards basó su llamado en una [[profecía]] en la que los habitantes de una ciudad invitan a los de otra, porque la oración [[unida]] de muchas ciudades fue su [[anhelo]].",
             distractores: ["leyenda", "dividida", "temor"],
             errores: {
@@ -1347,7 +1347,7 @@ export const PRACTICAS_INTERCESION_5: PracticasMateria = {
         versiones: [
           {
             tarjetas: [
-              { frente: "Según Isaías 64:1, ¿cómo ora el profeta?", reverso: "Con anhelo: «¡Oh, si rompieses los cielos, y descendieras».", apoyo: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras»" },
+              { frente: "Según Isaías 64:1, ¿cómo ora el profeta?", reverso: "Con anhelo: «¡Oh, si rompieses los cielos, y descendieras!».", apoyo: "El profeta ora con anhelo: «¡Oh, si rompieses los cielos, y descendieras!»" },
               { frente: "¿Qué es orar por avivamiento, según la lección?", reverso: "Anhelar la presencia de Dios más que cualquier otra cosa.", apoyo: "Orar por avivamiento es anhelar la presencia de Dios más que cualquier otra cosa" },
               { frente: "Cuando la iglesia fue amenazada en Hechos 4, ¿qué no pidió?", reverso: "Comodidad.", apoyo: "Cuando la iglesia fue amenazada, no pidió comodidad: pidió valor" },
               { frente: "¿Qué pidió la iglesia amenazada en Hechos 4?", reverso: "Valor: «que con todo denuedo hablen tu palabra».", apoyo: "pidió valor, «que con todo denuedo hablen tu palabra»" },

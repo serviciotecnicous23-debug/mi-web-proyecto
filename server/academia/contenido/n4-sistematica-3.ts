@@ -175,7 +175,7 @@ export const N4_SISTEMATICA_3: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "La conversión tiene dos caras inseparables. Pablo predicaba «el arrepentimiento para con Dios, y de la fe en nuestro Señor Jesucristo». Arrepentirse es dar la espalda al pecado; creer es volverse a Cristo y confiar en él.",
+          "La conversión tiene dos caras inseparables. Pablo predicaba el «arrepentimiento para con Dios, y de la fe en nuestro Señor Jesucristo». Arrepentirse es dar la espalda al pecado; creer es volverse a Cristo y confiar en él.",
       },
       { t: "subtitulo", texto: "La regeneración" },
       { t: "versiculo", ref: "2 Corintios 5:17" },

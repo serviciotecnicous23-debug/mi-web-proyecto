@@ -778,7 +778,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_2: PracticasMateria = {
             explica: "Jesús enseñó a calcular antes de edificar. Por eso el presupuesto se calcula con cuentas claras: una campaña sin presupuesto puede dejar deudas y un mal testimonio.",
           },
           {
-            consigna: "Completa la enseñanza de Jesús sobre calcular, aplicada a una campaña.",
+            consigna: "Completa la enseñanza de Lucas 14:28, aplicada a una campaña.",
             texto: "Jesús enseñó a [[calcular]] antes de [[edificar]]: una campaña sin presupuesto puede dejar [[deudas]] y un mal testimonio.",
             distractores: ["gastar", "descansar", "regalos"],
             errores: {
@@ -1062,7 +1062,7 @@ export const PRACTICAS_EVANGELISMO_MISIONES_2: PracticasMateria = {
             explica: "El mensaje es Cristo crucificado y resucitado, predicado con claridad y en el poder de Dios, no con trucos de persuasión. El protagonista no es el evangelista, sino Cristo.",
           },
           {
-            consigna: "Completa a qué renunció Pablo y a quién predicaba.",
+            consigna: "Completa qué hizo Pablo con los trucos de persuasión y a quién predicaba.",
             texto: "Pablo [[renunció]] a los trucos de persuasión: confiaba en el [[poder]] de Dios y predicaba a Jesucristo como [[Señor]].",
             distractores: ["recurrió", "enojo", "pretexto"],
             errores: {

@@ -14,6 +14,7 @@ import {
   type AcademiaEstado, type BloqueVista, type LeccionEnEspera, type LeccionVista, type MateriaDef, type MateriaDetalle, type MateriaResumen, type RespuestaRepaso,
   bloqueoDe, segundosDeLectura, videoQuePide, type BloqueoRepaso,
 } from "@shared/academia";
+import { apoyosDe } from "./academia/apoyos";
 import { BANCOS, CONTENIDO } from "./academia/index";
 import type { PreguntaObjetiva } from "./academia/tipos";
 import { numeroDe } from "./orden-examen";
@@ -441,6 +442,7 @@ export function registerAcademiaRoutes(app: Express) {
         objetivos: contenido.objetivos,
         paraEmpezar: contenido.paraEmpezar,
         bloques,
+        apoyos: apoyosDe(id),
         ideaClave: contenido.ideaClave,
         paraLaVida: contenido.paraLaVida,
         repaso,

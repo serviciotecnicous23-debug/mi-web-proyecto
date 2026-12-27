@@ -909,7 +909,7 @@ export const PRACTICAS_N5_SEMINARIO: PracticasMateria = {
             explica: "Los controles son sencillos: dos personas que cuentan y firman, el depósito pronto y el informe a la iglesia.",
           },
           {
-            consigna: "Completa por qué los controles ayudan a todos.",
+            consigna: "Completa a quién protege cuidar bien el dinero de la iglesia.",
             texto: "Los buenos [[controles]] evitan muchas [[sospechas]] y protegen también al [[tesorero]].",
             distractores: ["rumores", "ofrendas", "ladrón"],
             errores: {
@@ -1561,7 +1561,7 @@ export const PRACTICAS_N5_SEMINARIO: PracticasMateria = {
             explica: "Un solo pastor no puede con todo: hay que formar líderes, abrir grupos pequeños y repartir el cuidado pastoral en un equipo.",
           },
           {
-            consigna: "Completa lo que pasó cuando la iglesia se organizó.",
+            consigna: "Completa el resultado de lo que hizo la iglesia en Hechos 6.",
             texto: "Cuando la iglesia de [[Jerusalén]] se [[organizó]], el resultado fue más crecimiento: crecía la palabra del Señor.",
             distractores: ["Antioquía", "dividió"],
             errores: {
@@ -1616,7 +1616,7 @@ export const PRACTICAS_N5_SEMINARIO: PracticasMateria = {
               { texto: "Ofrecerles los primeros pasos", grupo: 0 },
               { texto: "Invitarlos a la academia desde el Nivel 1", grupo: 0 },
               { texto: "Invitarlos a servir según sus dones", grupo: 0 },
-              { texto: "Esperar a que encuentren su lugar solos", grupo: 1 },
+              { texto: "Esperar a que cada uno encuentre su lugar", grupo: 1 },
               { texto: "Dejar que sirvan siempre los mismos", grupo: 1 },
               { texto: "Saludarlos el domingo y nada más", grupo: 1 },
             ],

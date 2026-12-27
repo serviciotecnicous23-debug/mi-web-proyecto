@@ -37,6 +37,10 @@ function respuesta(a: Actividad, e: EstadoItem, bien: boolean): RespuestaPractic
   switch (e.formato as Formato) {
     case "relampago":
       return { pieza: "tarjetas", opcion: otra(r.opciones.indexOf(r.i), r.opciones.length) };
+    case "lugar": {
+      const p = v.preguntas[e.orden.preguntas[e.paso]];
+      return { pieza: "mapa", lugar: bien ? p.lugar : v.lugares.find((l: string) => l !== p.lugar) };
+    }
     case "banco":
     case "elige":
     case "escribe":
@@ -308,7 +312,7 @@ for (const p of TODAS_LAS_PRACTICAS) {
     let jugadas = 0;
     for (const [leccion, actividades] of Object.entries(p.lecciones)) {
       for (const a of actividades) {
-        if (a.pieza === "explica" || FORMATOS[a.pieza].length < 2) continue;
+        if (a.pieza === "explica" || (FORMATOS[a.pieza].length < 2 && a.pieza !== "mapa")) continue;
         a.versiones.forEach((_, version) => {
           const formas = formatosPosibles(a, version, "guiada");
           assert.ok(formas.length >= 1, `${leccion}/${a.id} v${version + 1}: ninguna forma`);

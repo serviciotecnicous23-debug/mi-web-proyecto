@@ -4,14 +4,14 @@
  * decide cuándo avisar y nunca de noche.
  */
 import { useEffect, useState } from "react";
-import { Bell, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { enLaApp } from "@/lib/en-la-app";
 import { TIPOS_AVISO, type AvisosVista, type TipoAviso } from "@shared/avisos";
 import { gameStore } from "./store";
 import { Card } from "./ui";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 export async function pedirAvisos(cambio?: Partial<Record<TipoAviso | "activo", boolean>>): Promise<AvisosVista | null> {
   try {
@@ -64,15 +64,7 @@ export function AvisosView() {
   }
 
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Bell className="h-5 w-5" /> Avisos al teléfono
-        </span>
-      }
-      onClose={() => gameStore.close()}
-      testid="avisos"
-    >
+    <Card arte="avisos" title="Avisos al teléfono" onClose={() => gameStore.close()} testid="avisos">
       <div className="space-y-3 p-4 text-sm">
         <p className="leading-snug">
           Te avisamos aunque el juego esté cerrado, para que no se te pierda nada. Nunca de noche: de 10 de la noche a 8 de la mañana (hora de Texas) no
@@ -98,14 +90,14 @@ export function AvisosView() {
           </p>
         ) : (
           <Button className="w-full" disabled={ocupado || push.loading} onClick={() => void activar()} data-testid="avisos-activar">
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : "🔔 Activar avisos en este teléfono"}
+            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <ConIcono texto={"🔔 Activar avisos en este teléfono"} />}
           </Button>
         )}
         {v?.configurado && (
           <ul className="space-y-2">
             {TIPOS_AVISO.map((t) => (
               <li key={t.id}>
-                <label className={`flex items-start gap-2.5 rounded-xl border border-stone-200 p-2.5 dark:border-stone-700 ${activo ? "cursor-pointer" : "opacity-60"}`}>
+                <label className={`tpl-carta flex items-start gap-2.5 p-2.5 ${activo ? "cursor-pointer" : "opacity-60"}`}>
                   <input
                     type="checkbox"
                     className="mt-1 h-4 w-4 accent-amber-600"
@@ -149,8 +141,8 @@ export function AvisosInvitacion() {
   const puede = typeof window !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
   if (!v || !v.configurado || v.pref?.activo || !puede) return null;
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/60 px-3 py-2 text-[13px] dark:border-amber-800 dark:bg-amber-950/20" data-testid="avisos-invitacion">
-      <span className="w-5 shrink-0 text-center">🔔</span>
+    <div className="tpl-carta tpl-oro flex items-center gap-2 px-3 py-2 text-[13px]" data-testid="avisos-invitacion">
+      <span className="w-5 shrink-0 text-center"><Ico e="🔔" /></span>
       <span className="min-w-0 flex-1">Activa los avisos al teléfono: que no se te pierda la racha, la cosecha, un duelo ni una fiesta.</span>
       <Button
         size="sm"

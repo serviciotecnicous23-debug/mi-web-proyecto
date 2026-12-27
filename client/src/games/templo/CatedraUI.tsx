@@ -5,14 +5,14 @@
  * se sirvió hace poco, y quien aprende sube de grado.
  */
 import { useContext, useEffect, useRef, useState } from "react";
-import { BookOpen, Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CATEDRAS, GRUPOS_CATEDRA, gradoCatedra, type CatedraArea, type CatedraRespuesta, type LeccionVista } from "@shared/catedras";
 import { Card } from "./ui";
 import { CiudadCtx } from "./CiudadUI";
 import { gameStore } from "./store";
 import { servidoReciente } from "./servido";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 async function pedir<T>(path: string, body: unknown): Promise<{ ok: boolean; status: number; data: (T & { message?: string; agotada?: boolean }) | null }> {
   try {
@@ -22,6 +22,9 @@ async function pedir<T>(path: string, body: unknown): Promise<{ ok: boolean; sta
     return { ok: false, status: 0, data: null };
   }
 }
+
+/** La pintura de cada cátedra: la oración en lo secreto, la cámara de los sacerdotes, el palacio y la escuela de los profetas. */
+const PINTURA: Record<CatedraArea, string> = { oracion: "velo", sacerdotal: "camara", reyes: "palacio", oficios: "profetas" };
 
 export function CatedraView({ area }: { area: CatedraArea }) {
   const { city, estado } = useContext(CiudadCtx);
@@ -95,15 +98,7 @@ export function CatedraView({ area }: { area: CatedraArea }) {
   const otra = meta.seguidas && res && res.hoy < res.max;
 
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5" /> {meta.nombre}
-        </span>
-      }
-      onClose={() => salir(cumplida)}
-      testid="catedra"
-    >
+    <Card arte={PINTURA[area]} title={meta.nombre} onClose={() => salir(cumplida)} testid="catedra">
       <div ref={arriba} className="space-y-3 p-4 text-sm">
         {grado && cuenta && (
           <p className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-stone-600 dark:text-stone-300" data-testid="catedra-grado">
@@ -156,16 +151,16 @@ export function CatedraView({ area }: { area: CatedraArea }) {
                     type="button"
                     disabled={!!elegida}
                     onClick={() => void responder(o)}
-                    className={`rounded-xl border-2 px-3 py-2 text-left font-semibold ${
+                    className={`tpl-opcion ${
                       marca === "bien"
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+                        ? "tpl-bien text-emerald-900 dark:text-emerald-200"
                         : marca === "mal"
-                          ? "border-red-400 bg-red-50 text-red-900 dark:bg-red-950/30 dark:text-red-200"
+                          ? "tpl-mal text-red-900 dark:text-red-200"
                           : marca === "elegida"
-                            ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30"
+                            ? "tpl-oro"
                             : marca === "apagada"
-                              ? "border-stone-200 opacity-50 dark:border-stone-700"
-                              : "border-amber-200 bg-white hover:border-amber-400 dark:border-amber-900 dark:bg-transparent"
+                              ? "opacity-50"
+                              : "tpl-toca"
                     }`}
                     data-testid="catedra-opcion"
                   >
@@ -180,7 +175,7 @@ export function CatedraView({ area }: { area: CatedraArea }) {
                 <p className={`flex items-start gap-1.5 rounded-xl p-2.5 ${res.correcta ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200" : "bg-amber-50 dark:bg-amber-950/30"}`}>
                   {res.correcta ? <Check className="mt-0.5 h-4 w-4 shrink-0" /> : <X className="mt-0.5 h-4 w-4 shrink-0" />}
                   <span>
-                    {res.correcta ? `¡Bien! +${res.premio.merito} mérito · +${res.premio.gozo} ✨ gozo. ` : `Era: «${res.respuesta}». `}
+                    {res.correcta ? <ConIcono texto={`¡Bien! +${res.premio.merito} mérito · +${res.premio.gozo} ✨ gozo. `} /> : `Era: «${res.respuesta}». `}
                     {res.explica} <span className="text-stone-500">({res.ref})</span>
                   </span>
                 </p>

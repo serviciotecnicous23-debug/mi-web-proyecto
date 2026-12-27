@@ -41,7 +41,7 @@ export const PRACTICAS_N1_BAUTISMO_CENA: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que mandó Jesús y el ejemplo que nos dejó.",
+            consigna: "Completa lo que dijo Jesús del bautismo y el ejemplo que nos dejó.",
             texto: "Antes de subir al cielo, Jesús [[mandó]] a sus discípulos hacer discípulos en todas las naciones y bautizarlos. El bautismo es para todo el que [[cree]]. Jesús mismo fue bautizado por [[Juan]] en el Jordán.",
             distractores: ["sugirió", "duda", "Pedro"],
             errores: {
@@ -261,8 +261,8 @@ export const PRACTICAS_N1_BAUTISMO_CENA: PracticasMateria = {
             consigna: "Une cada pregunta sobre el bautismo con su respuesta.",
             pares: [
               ["¿Qué es bautizar por inmersión?", "La persona es sumergida en el agua"],
-              ["¿En qué nombre se bautiza?", "En el nombre del Padre, del Hijo y del Espíritu Santo"],
-              ["¿Delante de quién se bautiza?", "Delante de la iglesia, como testimonio público"],
+              ["¿En qué nombre se bautiza?", "Del Padre, del Hijo y del Espíritu Santo"],
+              ["¿Quiénes lo presencian?", "La iglesia, como testimonio público"],
               ["¿Qué confiesa el que se bautiza?", "Que cree en Jesucristo como su Señor y Salvador"],
             ],
             apoyo: "se hace por inmersión, en el nombre del Padre, del Hijo y del Espíritu Santo, como testimonio público de la fe",
@@ -329,7 +329,7 @@ export const PRACTICAS_N1_BAUTISMO_CENA: PracticasMateria = {
             pregunta: "¿Qué le respondes con respeto?",
             opciones: [
               { texto: "Sí: tus padres se equivocaron porque no sabían nada de Dios.", explica: "Es una respuesta dura e injusta: muchos fueron bautizados de bebés por padres que los amaban." },
-              { texto: "No: seguro querían lo mejor para ti. En la Biblia, se bautiza quien ya cree en Jesús.", bien: true, explica: "Responde con respeto y explica lo que muestra el Nuevo Testamento: el bautismo es la respuesta personal de quien ya cree." },
+              { texto: "No, ellos te amaban. Pero en la Biblia se bautiza quien ya cree.", bien: true, explica: "Responde con respeto y explica lo que muestra el Nuevo Testamento: el bautismo es la respuesta personal de quien ya cree." },
               { texto: "No importa: ese bautismo de bebé ya te hizo cristiano.", explica: "El bautismo que vemos en el Nuevo Testamento es la respuesta personal de quien ya cree." },
               { texto: "Mejor no hablemos de eso, para no pelear ni ofenderte.", explica: "Se puede hablar con respeto: reconocer que sus padres lo amaban y explicar lo que enseña la Biblia." },
             ],
@@ -503,7 +503,7 @@ export const PRACTICAS_N1_BAUTISMO_CENA: PracticasMateria = {
         versiones: [
           {
             consigna: "¿A qué mirada de la Cena corresponde cada frase? Llévala a su grupo.",
-            grupos: ["Hacia atrás: la cruz", "Hacia arriba y alrededor: comunión", "Hacia adelante: su regreso"],
+            grupos: ["Miramos hacia atrás", "Miramos hacia arriba y alrededor", "Miramos hacia adelante"],
             frases: [
               { texto: "Recordamos la muerte de Jesús por nosotros", grupo: 0 },
               { texto: "Lo hacemos en memoria de Él", grupo: 0 },
@@ -521,9 +521,9 @@ export const PRACTICAS_N1_BAUTISMO_CENA: PracticasMateria = {
             consigna: "¿Qué hacemos en cada mirada de la Santa Cena? Lleva cada frase a su grupo.",
             grupos: ["Recordar la cruz", "Tener comunión", "Esperar su regreso"],
             frases: [
-              { texto: "Pensar en el cuerpo de Jesús, entregado en la cruz", grupo: 0 },
+              { texto: "Pensar en el cuerpo de Jesús, entregado por nosotros", grupo: 0 },
               { texto: "Traer a la memoria su sangre, derramada por nosotros", grupo: 0 },
-              { texto: "Estar en comunión con Cristo", grupo: 1 },
+              { texto: "Estar unidos a Cristo", grupo: 1 },
               { texto: "Estar unidos con los hermanos", grupo: 1 },
               { texto: "Saber que somos un solo cuerpo", grupo: 1 },
               { texto: "Anunciar que el Señor volverá", grupo: 2 },

@@ -177,7 +177,7 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
         const c = costoDeObra(x);
         return v?.estado === "se-puede" && o.gozo >= c.gozo && o.harina >= c.harina && o.aceite >= c.aceite;
       });
-      if (alcanza) lineas.push({ id: "obra", icono: "🧱", texto: `Con tu gozo ya puedes edificar en tu casa: ${alcanza.icono} ${alcanza.nombre.toLowerCase()} (${alcanza.gozo})`, boton: irObras });
+      if (alcanza) lineas.push({ id: "obra", icono: "🧱", texto: `Con tu gozo ya puedes edificar en tu casa: ${alcanza.nombre.toLowerCase()} (${alcanza.gozo})`, boton: irObras });
     }
   }
   // el taller (shared/taller.ts): el artesano, las ovejas y el telar
@@ -296,7 +296,7 @@ export function ParaHoy({ misiones }: { misiones: MisionesEstado }) {
   if (d.racha) lineas.push(...lineasDeRacha(d.racha).filter((l) => l.id === "manana"));
   if (!lineas.length) return null;
   return (
-    <section className="space-y-1.5 rounded-xl border border-amber-300 bg-amber-50/60 p-3 dark:border-amber-800 dark:bg-amber-950/20" data-testid="para-hoy">
+    <section className="tpl-carta tpl-oro space-y-1.5 p-3" data-testid="para-hoy">
       <p className="font-black">Para hoy en Jerusalén</p>
       <ul className="space-y-1">
         {lineas.map((l) => (

@@ -12,6 +12,10 @@
  *       <depósito>/academia/<archivo>, y el registro guarda la dirección <base>/academia/<archivo>. El audio viejo de
  *       una lección grabada otra vez se queda en R2 (la web publicada todavía lo usa) y se anota en
  *       <carpeta>/r2-por-borrar.txt.
+ *   npx tsx scripts/academia/narracion.ts mismas-palabras <carpeta> <lección>...
+ *       Para corregir un signo o una comilla de una lección sin perder su grabación. Antes de tocarla se escribe su
+ *       guion («guion <carpeta> <lección>»); después de corregirla, esta orden compara lo que decía la voz con lo que
+ *       diría hoy y, solo si son las mismas palabras y las mismas partes, le pone a la grabación la huella nueva.
  *   npx tsx scripts/academia/narracion.ts limpiar-r2 <carpeta> --r2 <depósito>
  *       Cuando el registro nuevo ya está publicado (/api/version), borra de R2 los audios viejos anotados.
  */
@@ -225,7 +229,16 @@ function registrar(carpeta: string, r2?: { deposito: string; base: string }) {
     }
     nuevas++;
   }
-  const orden = Object.fromEntries(Object.entries(previas).sort(([a], [b]) => a.localeCompare(b)));
+  escribirRegistro(previas);
+  console.log(`Registradas ${nuevas} (en total ${Object.keys(previas).length}).`);
+  if (porBorrar.length) {
+    fs.appendFileSync(path.join(carpeta, "r2-por-borrar.txt"), porBorrar.map((c) => `${c}\n`).join(""));
+    console.log(`${porBorrar.length} audios viejos quedan en R2 hasta publicar: después, «limpiar-r2 ${carpeta} --r2 ${r2?.deposito}».`);
+  }
+}
+
+function escribirRegistro(narraciones: Record<string, Narracion>) {
+  const orden = Object.fromEntries(Object.entries(narraciones).sort(([a], [b]) => a.localeCompare(b)));
   fs.writeFileSync(
     REGISTRO,
     `// Generado por scripts/academia/narracion.ts («registrar»): no editar a mano.\n` +
@@ -234,11 +247,28 @@ function registrar(carpeta: string, r2?: { deposito: string; base: string }) {
       `import type { Narracion } from "@shared/narracion";\n\n` +
       `export const NARRACIONES: Record<string, Narracion> = ${JSON.stringify(orden)};\n`,
   );
-  console.log(`Registradas ${nuevas} (en total ${Object.keys(orden).length}).`);
-  if (porBorrar.length) {
-    fs.appendFileSync(path.join(carpeta, "r2-por-borrar.txt"), porBorrar.map((c) => `${c}\n`).join(""));
-    console.log(`${porBorrar.length} audios viejos quedan en R2 hasta publicar: después, «limpiar-r2 ${carpeta} --r2 ${r2?.deposito}».`);
+}
+
+/** Lo que dice la voz en cada lugar de la página, sin signos: así se compara si una grabación todavía dice lo mismo. */
+const soloPalabras = (partes: { lugar: string; texto: string }[]) => partes.map((p) => `${p.lugar}: ${(p.texto.match(/[\p{L}\p{N}]+/gu) ?? []).join(" ").toLowerCase()}`).join("\n");
+
+/** Conserva la grabación de una lección a la que solo se le corrigió un signo (el guion de antes está en la carpeta). */
+async function mismasPalabras(carpeta: string, ids: string[]) {
+  const narraciones = registroDeHoy();
+  let cambiadas = 0;
+  for (const id of ids) {
+    const antes = JSON.parse(fs.readFileSync(path.join(carpeta, `${id}.json`), "utf8")) as { huella: string; partes: { lugar: string; texto: string }[] };
+    const grabada = narraciones[id];
+    if (!grabada) throw new Error(`${id} no tiene grabación`);
+    if (grabada.huella !== antes.huella) throw new Error(`${id}: el guion de la carpeta no es el de su grabación (${antes.huella} y ${grabada.huella})`);
+    const l = await narrable(id, true);
+    if (soloPalabras(guionDeLeccion(l)) !== soloPalabras(antes.partes)) throw new Error(`${id}: la voz diría otras palabras; hay que grabarla otra vez`);
+    grabada.huella = huellaDeLeccion(l);
+    if (grabada.huella !== antes.huella) cambiadas++;
+    console.log(`${id}: ${antes.huella} → ${grabada.huella} (la grabación dice lo mismo)`);
   }
+  escribirRegistro(narraciones);
+  console.log(`Conservadas ${cambiadas}.`);
 }
 
 /** Borra de R2 los audios viejos anotados por «registrar» (solo los que el registro de ahora ya no usa). */
@@ -284,6 +314,7 @@ const valor = (nombre: string) => {
 (async () => {
   if (orden === "estimar") await estimar();
   else if (orden === "guion" && resto.length >= 2) await guion(path.resolve(resto[0]), resto.slice(1));
+  else if (orden === "mismas-palabras" && resto.length >= 2) await mismasPalabras(path.resolve(resto[0]), resto.slice(1));
   else if (orden === "limpiar-r2" && resto[0] && valor("--r2")) limpiarR2(path.resolve(resto[0]), valor("--r2")!);
   else if (orden === "registrar" && resto[0]) {
     const deposito = valor("--r2");
@@ -292,7 +323,7 @@ const valor = (nombre: string) => {
     registrar(path.resolve(resto[0]), deposito && base ? { deposito, base } : undefined);
   }
   else {
-    console.log("Uso: narracion.ts estimar | guion <carpeta> <nivel|materia|lección>... | registrar <carpeta> [--r2 <depósito> --base <dirección>] | limpiar-r2 <carpeta> --r2 <depósito>");
+    console.log("Uso: narracion.ts estimar | guion <carpeta> <nivel|materia|lección>... | registrar <carpeta> [--r2 <depósito> --base <dirección>] | mismas-palabras <carpeta> <lección>... | limpiar-r2 <carpeta> --r2 <depósito>");
     process.exitCode = 1;
   }
 })().catch((e) => {

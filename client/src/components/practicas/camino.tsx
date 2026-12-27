@@ -560,7 +560,7 @@ function PuntosExtra({ c }: { c: CaminoMateria }) {
   );
 }
 
-const MEDALLA = ["from-yellow-300 to-amber-500 text-ac-casi-t", "from-slate-200 to-slate-400 text-slate-800", "from-orange-300 to-amber-700 text-ac-casi-t"];
+const MEDALLA = ["from-[#ffe48a] to-[#e5a11a] text-[#3a1500]", "from-[#eef0f5] to-[#aab1c2] text-[#2a2f3d]", "from-[#f0b37c] to-[#b56a31] text-[#3a1500]"];
 
 /**
  * (8-dic) La clasificación de la materia: todos los que la estudian, por la suma de sus mejores notas (Luis no quiere

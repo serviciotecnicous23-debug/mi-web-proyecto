@@ -993,7 +993,7 @@ export const PRACTICAS_NINEZ_2: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa la promesa del Espíritu para los hijos.",
+            consigna: "Completa lo que Dios anunció por Joel y para quién es.",
             texto: "Dios prometió derramar su [[Espíritu]] sobre toda carne, y en Pentecostés Pedro dijo que la [[promesa]] era también para los [[hijos]].",
             distractores: ["enojo", "amenaza", "ángeles"],
             errores: {

@@ -18,7 +18,7 @@ import { fadeMaterials } from "../three/structures";
 import type { TempleAudio } from "../audio";
 import { lugarDeCiudad } from "../banda-sonora";
 import { gameStore, type CiudadHud, type EdificioId, type Modal } from "../store";
-import { escalonRank } from "../online";
+import { escalonRank, vestiduraDe } from "../online";
 import type { Circle, Rect, V2 } from "../layout";
 import type { ItemType } from "../data";
 import { relojEnLinea, type Fecha, type FiestaHoy } from "@shared/calendario";
@@ -62,6 +62,7 @@ import { ASIENTOS_PATIO, BANQUITO, MesasPatio } from "./mesas3d";
 import { juegosRed } from "../juegos-red";
 import { JUEGOS } from "@shared/juegos-grupo";
 import { arcoDeTemporada, type CapituloId, type CapitulosVista, type MomentoFiesta } from "@shared/capitulos";
+import { rotular } from "../iconos";
 
 const DAWN = 0.2;
 const DUSK = 0.8;
@@ -70,13 +71,6 @@ const HOURS: [number, number, string][] = [
   [0.64, 0.72, "Sacrificio de la tarde"],
 ];
 const PLAYER_R = 0.3;
-const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
-/** La vestidura con la que se ve a alguien en la ciudad: la de su camino o la de su escalón. */
-function vestiduraDe(e: EscalonId | undefined, camino?: Camino): FigureLook {
-  if (camino === "profecia") return "profeta";
-  if (camino === "realeza") return "oficial";
-  return RANK_LOOK[Math.max(1, Math.min(4, escalonRank(e ?? "sacerdote")))];
-}
 /** Los que se ven apenas se llega a la ciudad: quien juega, con su ropa, y los vecinos de la plaza (la carga, antes de abrirla). */
 export const alistarCiudad = ({ yo }: CiudadEstado): Promise<void> =>
   alistarGente([...genteDe(vestiduraDe(yo.escalon, yo.camino), yo.ropa), "levita", "hombre1", "hombre2", "mujer1", "anciano"]);
@@ -1234,7 +1228,7 @@ export class CiudadWorld {
       const n = this.npc("paseo", at, { yaw: Math.PI / 2, sit: 0 });
       if (n) n.wait = 1e9;
       const label = this.overlay.make("tpl-tag");
-      label.textContent = "🙏";
+      rotular(label, "🙏");
       this.pobres.push({ at, label, espera: 0 });
     }
   }
@@ -2418,7 +2412,7 @@ export class CiudadWorld {
         const fp = casaDelPueblo(b.n, pp.parcela);
         const [, , hh] = P.CASA_MEDIDA[Math.max(0, Math.min(3, fp?.nivel ?? 1))];
         const el = this.overlay.make("tpl-tag");
-        el.textContent = `${pp.familia.icono} ${pp.familia.nombre} pide ${pp.bien === "corderos" ? "un cordero" : pp.bien}`;
+        rotular(el, `${pp.familia.icono} ${pp.familia.nombre} pide ${pp.bien === "corderos" ? "un cordero" : pp.bien}`);
         el.style.display = "none";
         el.style.background = "rgba(13,120,110,.9)";
         el.style.pointerEvents = "auto";
@@ -2478,7 +2472,7 @@ export class CiudadWorld {
       const n = this.npc("mercader", [x, z + 0.35], { yaw: Math.PI });
       if (n) n.wait = 1e9;
       const el = this.overlay.make("tpl-tag");
-      el.textContent = `${PUESTOS_MERCADO[i].icono} ${PUESTOS_MERCADO[i].nombre}`;
+      rotular(el, `${PUESTOS_MERCADO[i].icono} ${PUESTOS_MERCADO[i].nombre}`);
       el.style.display = "none";
       this.mercaderes.push({ el, p: new THREE.Vector3(x, P.SUELO + 2.0, z + 0.35) });
     });

@@ -41,8 +41,8 @@ export const PRACTICAS_N1_SALVACION: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa lo que confesó Pedro y lo que significa la palabra Cristo.",
-            texto: "Pedro confesó que Jesús es el [[Cristo]], el Hijo del Dios [[viviente]]. La palabra Cristo significa lo mismo que [[Mesías]] en hebreo: el Ungido, el Salvador que Dios había prometido.",
+            consigna: "Completa lo que confesó Pedro y lo que significa ese título.",
+            texto: "Pedro confesó que Jesús es el [[Cristo]], el Hijo del Dios [[viviente]]. Ese título, en griego, significa lo mismo que [[Mesías]] en hebreo: el Ungido, el Salvador que Dios había prometido.",
             distractores: ["profeta", "maestro", "Elías"],
             errores: {
               profeta: "Eso decía la gente: que era alguno de los profetas. Pedro confesó mucho más.",
@@ -100,9 +100,9 @@ export const PRACTICAS_N1_SALVACION: PracticasMateria = {
             consigna: "¿Es saber acerca de Jesús o es recibirlo? Lleva cada frase a su grupo.",
             grupos: ["Saber acerca de Jesús", "Recibir a Jesús"],
             frases: [
-              { texto: "Saber los datos de su vida", grupo: 0 },
+              { texto: "Repetir de memoria los datos de su vida", grupo: 0 },
               { texto: "Opinar que fue un buen maestro", grupo: 0, explica: "Es una opinión respetuosa, pero no basta para ser hijo de Dios." },
-              { texto: "Saber lo que la gente dice de Él", grupo: 0, explica: "Cada persona tiene que responder por sí misma quién es Jesús." },
+              { texto: "Contar lo que la gente dice de Él", grupo: 0, explica: "Cada persona tiene que responder por sí misma quién es Jesús." },
               { texto: "Confiar en Él como Salvador", grupo: 1 },
               { texto: "Darle el primer lugar como Señor", grupo: 1 },
               { texto: "Creer en su nombre", grupo: 1 },
@@ -281,7 +281,7 @@ export const PRACTICAS_N1_SALVACION: PracticasMateria = {
           },
           {
             consigna: "¿Es la mala noticia o la buena noticia? Lleva cada frase a su grupo.",
-            grupos: ["Mala noticia: el pecado", "Buena noticia: el amor de Dios"],
+            grupos: ["La mala noticia", "La buena noticia"],
             frases: [
               { texto: "Todos hemos pecado", grupo: 0 },
               { texto: "La paga del pecado es muerte", grupo: 0 },

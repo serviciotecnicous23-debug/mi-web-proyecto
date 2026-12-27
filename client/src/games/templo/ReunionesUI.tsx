@@ -5,14 +5,14 @@
  */
 import { GOZO_REUNION_MAESTRO } from "@shared/examenes-rango";
 import { useEffect, useState } from "react";
-import { BookOpen, Loader2, Users } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { REUNION_MINUTOS, REUNION_PREMIO, VERSO_REUNION, type ReunionesEstado, type ReunionLeccion, type ReunionRespuesta, type ReunionVista } from "@shared/reuniones";
 import { nombreDeBarrio } from "@shared/ciudad";
 import { avisarMisiones } from "./online";
 import { gameStore } from "./store";
 import { VerseBox } from "./ui";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; data: (T & { message?: string }) | null }> {
   try {
@@ -56,9 +56,9 @@ export function ReunionCasa() {
   };
   const mia = e.mia;
   return (
-    <section className="space-y-2 rounded-xl border border-violet-200 p-3 dark:border-violet-900/60" data-testid="casa-reunion">
+    <section className="tpl-carta tpl-violeta space-y-2 p-3" data-testid="casa-reunion">
       <p className="flex items-center gap-1.5 font-black">
-        <BookOpen className="h-4 w-4 text-violet-600" /> Reúne a tus vecinos
+        <Ico e="📖" /> Reúne a tus vecinos
       </p>
       <p className="text-[11px] text-stone-500">
         Abre tu casa {REUNION_MINUTOS} minutos para enseñar una sección que ya estudiaste. Cada vecino que venga y responda bien gana mérito y gozo, y tu casa gana honra (hasta {REUNION_PREMIO.maxPremiados} vecinos). Una vez por día.
@@ -77,7 +77,7 @@ export function ReunionCasa() {
       ) : e.secciones.length ? (
         <div className="space-y-1.5">
           <select
-            className="w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-900"
+            className="tpl-campo w-full px-2 py-1.5 text-xs"
             value={elegida}
             onChange={(ev) => setElegida(Number(ev.target.value))}
             aria-label="Qué vas a enseñar"
@@ -90,7 +90,7 @@ export function ReunionCasa() {
             ))}
           </select>
           <Button className="w-full rounded-full bg-violet-600 font-bold text-white hover:bg-violet-500" disabled={busy} onClick={() => void abrir()} data-testid="casa-reunion-abrir">
-            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Users className="mr-1 h-4 w-4" />} Abrir mi casa para enseñar
+            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Ico e="👥" className="mr-1" />} Abrir mi casa para enseñar
           </Button>
         </div>
       ) : (
@@ -135,7 +135,7 @@ export function ReunionVisita({ personajeId, alAcertar }: { personajeId: number;
   };
   const hecho = res ? { correcta: res.correcta, ok: res.ok, por: res.por } : leccion.resultado;
   return (
-    <section className="space-y-2 rounded-xl border-2 border-violet-300 bg-violet-50/60 p-3 dark:border-violet-800 dark:bg-violet-950/20" data-testid="visita-reunion">
+    <section className="tpl-carta tpl-violeta space-y-2 p-3" data-testid="visita-reunion">
       <p className="text-xs font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">
         <Ico e="📖" /> Reunión en esta casa · quedan {minutos(leccion.faltan)}
       </p>
@@ -150,17 +150,17 @@ export function ReunionVisita({ personajeId, alAcertar }: { personajeId: number;
         {leccion.pregunta.ops.map((o, i) => {
           // la correcta queda en verde; las demás, apagadas
           const estilo = !hecho
-            ? "border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900"
+            ? ""
             : i === hecho.ok
-              ? "border-emerald-500 bg-emerald-50 font-bold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-              : "border-stone-300 bg-white opacity-50 dark:border-stone-700 dark:bg-stone-900";
+              ? "tpl-bien font-bold text-emerald-900 dark:text-emerald-200"
+              : "opacity-50";
           return (
             <button
               key={i}
               type="button"
               disabled={busy || !!hecho}
               onClick={() => void responder(i)}
-              className={`rounded-lg border px-3 py-2 text-left text-sm ${estilo}`}
+              className={`tpl-carta px-3 py-2 text-left text-sm ${estilo}`}
               data-testid={`visita-reunion-op-${i}`}
             >
               {o}
@@ -189,7 +189,7 @@ export function ReunionesAnuncios({ alIr }: { alIr?: (r: ReunionVista) => void }
   return (
     <section data-testid="anuncios-reuniones">
       <p className="mb-1 font-black">
-        <BookOpen className="-mt-0.5 mr-1 inline h-4 w-4 text-violet-600" /> Reuniones en las casas
+        <Ico e="📖" className="mr-1" /> Reuniones en las casas
       </p>
       {e.activas.length ? (
         <ul className="space-y-1">
@@ -197,7 +197,7 @@ export function ReunionesAnuncios({ alIr }: { alIr?: (r: ReunionVista) => void }
             <li key={r.id} className="flex items-center gap-2 rounded-lg bg-violet-50/70 px-2 py-1.5 text-xs dark:bg-violet-950/20">
               <span className="min-w-0 flex-1">
                 <b>{r.anfitrion}</b> enseña «{r.titulo}» · {nombreDeBarrio(r.barrio)}, casa {r.parcela + 1} · quedan {minutos(r.faltan)}
-                {r.maestro ? ` · 🎓 con examen de rango: +${GOZO_REUNION_MAESTRO} de gozo` : ""}
+                {r.maestro ? <ConIcono texto={` · 🎓 con examen de rango: +${GOZO_REUNION_MAESTRO} de gozo`} /> : ""}
                 {r.yaFui ? " · ya fuiste" : ""}
               </span>
               {alIr && !r.yaFui && (

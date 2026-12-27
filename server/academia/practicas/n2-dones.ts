@@ -898,7 +898,7 @@ export const PRACTICAS_N2_DONES: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué el amor es el camino más excelente.",
+            consigna: "Completa cómo compara la lección el amor con los dones.",
             texto: "El amor es un camino aún más [[excelente]]: los dones son el [[instrumento]]; el amor, la manera de [[tocarlo]].",
             distractores: ["pequeño", "premio", "guardarlo"],
             errores: {

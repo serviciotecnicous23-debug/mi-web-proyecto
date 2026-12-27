@@ -124,7 +124,7 @@ export function FotoDeCasa() {
       {aviso && <p className="w-full text-xs text-stone-600 dark:text-stone-300">{aviso}</p>}
       {foto && (
         <div className="w-full space-y-2" data-testid="casa-foto-lista">
-          <img src={foto.url} alt="La foto de tu casa con el marco del juego" className="w-full rounded-xl border border-amber-300 shadow" />
+          <img src={foto.url} alt="La foto de tu casa con el marco del juego" className="tpl-carta tpl-oro w-full" />
           <div className="flex flex-wrap gap-2">
             <Button size="sm" className="rounded-full bg-amber-500 font-bold text-amber-950 hover:bg-amber-400" onClick={() => void compartir()} data-testid="casa-foto-compartir">
               <Share2 className="mr-1 h-4 w-4" /> Compartir

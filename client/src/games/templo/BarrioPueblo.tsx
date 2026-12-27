@@ -101,7 +101,7 @@ export function PuebloDelBarrio() {
             const falta = Math.max(0, p.cantidad - p.recibido);
             const tengo = e.bienes[p.bien] ?? 0;
             return (
-              <li key={p.parcela} className={`space-y-2 rounded-xl p-3 ring-1 ${p.cumplido ? "bg-emerald-50 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-800" : "bg-amber-50 ring-amber-200 dark:bg-amber-950/30 dark:ring-amber-900"}`} data-testid={`pueblo-pedido-${p.parcela}`}>
+              <li key={p.parcela} className={`tpl-carta space-y-2 p-3 ${p.cumplido ? "tpl-verde" : ""}`} data-testid={`pueblo-pedido-${p.parcela}`}>
                 <p className="flex items-start gap-2 text-[13px] leading-snug">
                   <span className="text-2xl leading-none" aria-hidden="true">
                     <Ico e={p.familia.icono ?? ""} />

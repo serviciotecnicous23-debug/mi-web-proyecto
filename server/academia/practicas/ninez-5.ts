@@ -309,7 +309,7 @@ export const PRACTICAS_NINEZ_5: PracticasMateria = {
             consigna: "Une cada servicio del equipo con lo que hace.",
             pares: [
               ["El coordinador", "Dirige el ministerio y rinde cuentas al pastor"],
-              ["Los líderes de grupo", "Guían a los maestros de su grupo de edad"],
+              ["Los líderes de grupo", "Guían a los maestros de una misma edad"],
               ["Los maestros", "Preparan y dan la clase"],
               ["Los ayudantes", "Acompañan a los maestros y cuidan a los niños"],
               ["La bienvenida y el registro", "Reciben a las familias y anotan la entrada y la salida"],
@@ -607,7 +607,7 @@ export const PRACTICAS_NINEZ_5: PracticasMateria = {
             consigna: "Revisas la sala de la cuna antes del domingo. ¿Está lista o hay que cambiar algo? Lleva cada frase a su grupo.",
             grupos: ["La sala está lista", "Hay que cambiar algo"],
             frases: [
-              { texto: "La sala está limpia y tiene buena luz", grupo: 0 },
+              { texto: "Todo está limpio y con buena luz", grupo: 0 },
               { texto: "Hay un botiquín a mano", grupo: 0 },
               { texto: "Hay un lugar para el registro a la entrada", grupo: 0 },
               { texto: "Los muebles son del tamaño de los niños", grupo: 0 },
@@ -951,7 +951,7 @@ export const PRACTICAS_NINEZ_5: PracticasMateria = {
             explica: "Un plan en ciclos ayuda a recorrer toda la Biblia: por ejemplo, un ciclo de tres años, con un año para el Antiguo Testamento, otro para la vida de Jesús y otro para la iglesia y las verdades básicas de la fe.",
           },
           {
-            consigna: "Completa qué pasa cuando se termina el plan.",
+            consigna: "Completa cómo sigue el plan de enseñanza al llegar a su última lección.",
             texto: "Cuando el ciclo [[termina]], empieza otra vez con actividades [[nuevas]], porque los niños ya [[crecieron]].",
             distractores: ["aburre", "iguales", "olvidaron"],
             errores: {

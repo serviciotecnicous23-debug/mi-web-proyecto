@@ -538,7 +538,7 @@ export const PRACTICAS_N3_HERMENEUTICA: PracticasMateria = {
               ["Símil", "Compara con la palabra como"],
               ["Hipérbole", "Exagera a propósito para que la idea se grabe"],
               ["Antropomorfismo", "Describe a Dios con rasgos humanos o de la creación"],
-              ["Pregunta retórica", "Pregunta para afirmar"],
+              ["Pregunta retórica", "Afirma una verdad, sin esperar respuesta"],
             ],
             apoyo: "Leerlas como figuras no es quitarles fuerza: es entenderlas como su autor quiso",
             explica: "Reconocer la figura ayuda a entenderla como su autor quiso: leerla como figura no le quita fuerza.",

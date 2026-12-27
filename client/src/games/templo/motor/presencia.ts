@@ -10,6 +10,7 @@ import type { EscalonId } from "@shared/jerusalen";
 import { ACTIVIDADES, type VecinoInfo } from "@shared/ciudad";
 import { Figure, newRig, type BlobShadows, type FigureLook, type Rig } from "../three/characters";
 import type { Overlay } from "../three/overlay";
+import { rotular } from "../iconos";
 
 const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
 
@@ -88,7 +89,7 @@ export class Presencia {
   private textoDe(o: Otro) {
     const nombre = this.infos.get(o.id)?.nombre ?? "Sacerdote";
     const lleva = ACTIVIDADES[o.obj.a] || "";
-    o.etiqueta.textContent = lleva ? `${nombre} ${lleva}` : nombre;
+    rotular(o.etiqueta, lleva ? `${nombre} ${lleva}` : nombre);
   }
 
   private crear(id: number, x: number, z: number, ry: number): Otro {

@@ -155,12 +155,16 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - El encuadre no corta cabezas ni deja al personaje tapado por un muro.
 
 ## 9. La pantalla: paneles, tablas de texto y botones
-- **Sistema de diseño** en `templo.css` y en los componentes de `ui.tsx`: los mismos tokens de color, radio, sombra y
-  espaciado en toda pantalla del juego.
+- **Sistema de diseño** en `ventanas.css` (clases `tpl-`), `templo.css` y los componentes de `ui.tsx`: los mismos tokens de
+  color, radio, sombra y espaciado en toda pantalla del juego.
 - **Tipografía**: títulos con una serifa con carácter (Fraunces, ya cargada en la web); texto en una sin serifa legible
   (DM Sans). Mínimo 14 px en el teléfono para leer; los números en tablas, con cifras tabulares.
-- **Paneles** de pergamino o piedra con borde fino de oro viejo, sombra suave y esquinas con adorno sobrio (sin cruces).
-  Los encabezados de las tablas, con su ícono y su título; filas alternadas suaves y la fila propia resaltada.
+- **Ventanas** (desde el 26-dic-2026): arriba, la pintura de lo que se abre (`Card arte="…"`) con el título en serifa encima;
+  debajo, tarjetas (`tpl-carta`) que se separan por su fondo y una sombra suave, **sin líneas ni marcos**. El tinte de la
+  tarjeta dice de qué trata (`tpl-oro`, `tpl-verde`, `tpl-azul`, `tpl-roja`, `tpl-violeta`, `tpl-naranja`, `tpl-apagada`).
+  Las opciones de una pregunta, con su letra en un sello (`tpl-opcion` y `tpl-letra`); lo que es solo dato, `tpl-dato`; lo que
+  se toca, `tpl-toca`. Ningún botón corta su texto: se reparte en dos renglones.
+- **La entrada** de «Jerusalén en línea» (clases `jr-`) siempre lleva los colores del atardecer, también con el tema claro.
 - **Botones**: uno principal por pantalla (oro), los secundarios en piedra; estado al tocar (se hunden), al pasar el
   dedo y deshabilitado. Al tocar, respuesta inmediata aunque el servidor tarde.
 - **Movimiento**: pocas transiciones y con sentido (aparecer, premio, cambio de estado). Duraciones: 120 ms para
@@ -171,10 +175,13 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 - **Las cosas** (muebles, ropa, adornos, semillas, comida): su foto 3D (`vistaDe`, `casa/vistas3d.ts`) con la misma luz,
   el mismo ángulo de tres cuartos y el mismo fondo redondo suave. Así se ven en el mercado, el álbum, los regalos, el
   taller, el arcón y el armario.
-- **Las acciones y los lugares** (casa, obras, huerto, oficios, álbum, misiones, el templo…): un solo juego de íconos de
-  línea con el mismo grosor y la misma rejilla (lucide, ya instalado), con su color de la paleta.
-- Prueba de silueta: cada ícono se reconoce aunque se vea solo su sombra, y se lee a 32 px. Dos cosas distintas no
-  comparten silueta.
+- **Las acciones y los lugares** (casa, obras, huerto, oficios, álbum, misiones, el templo…): los íconos pintados de
+  `iconos.webp` (`Ico`, `ConIcono`), todos con la misma luz y de la misma mano. Donde el texto viene con un emoji (también desde
+  el servidor), `ConIcono` lo cambia por su dibujo; un emoji suelto en pantalla es un error.
+- Los controles que se usan sin mirar (cerrar, volver, buscar, los botones sobre la ciudad) siguen con íconos de línea
+  (lucide), del mismo grosor.
+- Prueba de silueta: cada ícono se reconoce aunque se vea solo su sombra, y se lee a 22 px sobre fondo oscuro y claro. Dos
+  cosas distintas no comparten silueta. Ninguno parece una cruz.
 
 ## 11. Rendimiento (lo que cuesta cada cosa)
 - Presupuesto en teléfono: 30 cuadros estables, menos de 150 llamadas de dibujo por cuadro en la ciudad, texturas
@@ -186,7 +193,7 @@ Regla de proporción: 60 % neutros cálidos, 30 % un color de apoyo por escena, 
 
 ## 12. Cómo se revisa algo nuevo
 1. ¿Usa la paleta, la tubería de imagen y los componentes de la pantalla?
-2. ¿Sus íconos son fotos 3D o íconos de línea (no emojis)?
+2. ¿Sus íconos son fotos 3D, pintados o de línea (no emojis)? ¿Su ventana lleva pintura y va sin líneas?
 3. ¿Sus personajes tienen las proporciones y la animación de la sección 6?
 4. ¿Se puede caminar a todo (entra en la prueba de los pasos)?
 5. ¿Se ve bien de día, al atardecer y de noche, en teléfono y en computadora, y con «reducir el movimiento»?

@@ -86,7 +86,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
             consigna: "Une cada video que quiere hacer la iglesia con la clase de video que es.",
             pares: [
               ["Un hermano cuenta en cuarenta segundos cómo Dios lo sanó", "Un video corto"],
-              ["El culto del domingo, en vivo para la hermana que está en cama", "La transmisión del culto"],
+              ["El domingo, en vivo, para la hermana que está en cama", "La transmisión del culto"],
               ["Una serie sobre la oración para estudiar en casa", "Un video de enseñanza"],
               ["La invitación a la vigilia: viernes, a las ocho, en el templo", "Un video de anuncio"],
             ],
@@ -712,7 +712,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
             explica: "El encuadre deja un poco de espacio sobre la cabeza y pone los ojos cerca del tercio de arriba; la luz va de frente o de lado, nunca a la espalda.",
           },
           {
-            consigna: "Completa cómo se mantiene la cámara quieta y cómo se graba.",
+            consigna: "Completa cómo se coloca la cámara y en qué posición se graba.",
             texto: "La cámara va [[quieta]] en un trípode, y se graba en horizontal para la transmisión y en [[vertical]] para los videos [[cortos]] de algunas redes.",
             distractores: ["movida", "diagonal", "largos"],
             errores: {
@@ -1026,7 +1026,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
             pares: [
               ["El sonido sale del micrófono de la cámara", "Tomarlo de una salida de la consola del templo"],
               ["Internet falla y nadie lo había probado", "Una conexión estable, probada antes del culto"],
-              ["Nadie sabe a qué hora empieza el culto", "Anunciar en el canal el título, la descripción y la hora"],
+              ["Nadie sabe cuándo empieza el culto", "Anunciar en el canal el título, la descripción y la hora"],
               ["Nadie responde a los que escriben", "Un anfitrión que salude, responda y ore con ellos"],
             ],
             apoyo: "El sonido: una salida de la consola del templo, no el micrófono de la cámara",
@@ -1227,7 +1227,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué la iglesia cuida lo que publica.",
+            consigna: "Completa por qué la iglesia es cuidadosa con sus videos.",
             texto: "La iglesia cuida lo que [[publica]]: procura lo [[bueno]] delante de todos y hace las cosas honradamente, delante del Señor y de los [[hombres]].",
             distractores: ["esconde", "barato", "ángeles"],
             errores: {
@@ -1240,7 +1240,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
             explica: "«procurad lo bueno delante de todos los hombres»: la iglesia cuida lo que publica y hace las cosas honradamente, delante del Señor y de los hombres.",
           },
           {
-            consigna: "Completa qué es también hacer el bien al publicar un video.",
+            consigna: "Completa cómo se respeta el trabajo de otros al publicar un video.",
             texto: "Hacer el [[bien]] también es darle a cada uno lo que le corresponde, como nombrar al [[autor]] cuando la [[licencia]] lo pide.",
             distractores: ["daño", "pastor", "música"],
             errores: {
@@ -1547,7 +1547,7 @@ export const PRACTICAS_COMUNICACIONES_3: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué un video debe ser claro para todos.",
+            consigna: "Completa qué video se entiende y para qué sirven los subtítulos.",
             texto: "Un video [[claro]] se entiende, y los subtítulos ayudan a que el [[mensaje]] llegue a más [[personas]].",
             distractores: ["confuso", "precio", "edificios"],
             errores: {

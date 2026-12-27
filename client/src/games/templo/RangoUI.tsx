@@ -4,13 +4,13 @@
  * abre cada uno; y el aviso de lo que falta, para la ventana de la temporada y «Para hoy».
  */
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Lock } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { aulaDeCamino } from "@shared/aula";
 import type { ExamenVista, ParteVista, RangoEstado } from "@shared/examenes-rango";
 import type { PedidoAula } from "./aula/clases";
 import { gameStore } from "./store";
-import { Ico } from "./iconos";
+import { Ico, ConIcono } from "./iconos";
 
 async function traerRango(): Promise<RangoEstado | null> {
   try {
@@ -45,13 +45,13 @@ export function RangoAviso() {
   const r = useRangoFalta();
   if (!r?.falta) return null;
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-3 text-left text-sm dark:border-violet-800 dark:bg-violet-950/30" data-testid="rango-aviso">
-      <span className="text-2xl"><Ico e="🎖️" /></span>
-      <span className="min-w-0 flex-1">
+    <div className="tpl-carta tpl-violeta mb-3 flex flex-wrap items-center gap-3 p-3.5 text-left text-sm" data-testid="rango-aviso">
+      <span className="text-[34px] leading-none"><Ico e="🎖️" /></span>
+      <span className="min-w-[60%] flex-1">
         <span className="block font-black">Exámenes de rango</span>
         <span className="block text-xs text-stone-700 dark:text-stone-300">{r.falta.texto} Se dan por partes en el aula, cuando quieras.</span>
       </span>
-      <Button size="sm" onClick={() => irAlAulaDeRango(r)} data-testid="rango-aviso-ir">
+      <Button size="sm" className="w-full sm:w-auto" onClick={() => irAlAulaDeRango(r)} data-testid="rango-aviso-ir">
         Al aula
       </Button>
     </div>
@@ -84,7 +84,7 @@ export function MenuRango({ rango, abrir }: { rango: RangoEstado; abrir: (p: Ped
       )}
       {rp && (
         <div className="aula-tarjeta flex items-center gap-3" data-testid="aula-repaso">
-          <span className="text-2xl">🔁</span>
+          <span className="text-2xl"><Ico e="🔁" /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-serif text-[15px] font-black text-[#2a1a10]">El repaso de la temporada {rp.temporada}</span>
             <span className="block text-[11.5px] font-semibold text-[#6b4a2a]">
@@ -120,13 +120,13 @@ function ExamenTarjeta({ e, ver, alternar, abrir }: { e: ExamenVista; ver: boole
         <span className="min-w-0 flex-1">
           <span className="block font-serif text-[15px] font-black leading-tight text-[#2a1a10]">{e.nombre}</span>
           <span className="block text-[11.5px] font-semibold text-[#6b4a2a]">
-            {e.aprobado ? `✓ Aprobado el ${e.aprobado}${e.deCorrido ? " · ⭐ de corrido" : ""}` : !e.abierto ? `🔒 ${e.porQue}` : `${hechas} de ${e.partes.length} partes`}
+            {e.aprobado ? <ConIcono texto={`✓ Aprobado el ${e.aprobado}${e.deCorrido ? " · ⭐ de corrido" : ""}`} /> : !e.abierto ? <ConIcono texto={`🔒 ${e.porQue}`} /> : `${hechas} de ${e.partes.length} partes`}
           </span>
         </span>
-        {!e.abierto ? <Lock className="h-4 w-4 shrink-0 text-[#8a6a4a]" /> : e.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-700" /> : <ChevronDown className={`h-4 w-4 shrink-0 text-[#8a6a4a] transition ${ver ? "rotate-180" : ""}`} />}
+        {!e.abierto ? <Ico e="🔒" /> : e.aprobado ? <Check className="h-5 w-5 shrink-0 text-emerald-700" /> : <ChevronDown className={`h-4 w-4 shrink-0 text-[#8a6a4a] transition ${ver ? "rotate-180" : ""}`} />}
       </button>
       {ver && (
-        <div className="mt-2 space-y-1.5 border-t border-[#8f2a17]/20 pt-2">
+        <div className="mt-2 space-y-1.5 pt-1">
           {e.partes.map((p) => {
             const b = botonParte(p);
             return (
@@ -152,14 +152,14 @@ function ExamenTarjeta({ e, ver, alternar, abrir }: { e: ExamenVista; ver: boole
           })}
           {corrido && (
             <button type="button" className="aula-boton-oro w-full" onClick={() => abrir({ que: "rango", examen: e.id, parte: pendientes[0].n, corrido: true })} data-testid={`aula-rango-corrido-${e.id}`}>
-              🏃 Darlo todo de corrido (o elige una parte)
+              <Ico e="🏃" /> Darlo todo de corrido (o elige una parte)
             </button>
           )}
           {!corrido && libre && !e.aprobado && e.abierto && pendientes.length > 1 && (
             <p className="text-center text-[11px] text-[#6b4a2a]">Cada parte queda guardada: sigue cuando quieras.</p>
           )}
           <p className="flex items-center gap-2 text-[12px] text-[#5a3a1a]">
-            <span className="inline-block h-4 w-4 shrink-0 rounded-full border border-black/20" style={{ background: e.prenda.color }} />
+            <span className="inline-block h-4 w-4 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: e.prenda.color }} />
             <span>
               {e.aprobado ? "Te dio" : "Al aprobarlo"}: <b>{e.prenda.nombre}</b> · {e.abre.filter((x) => !x.startsWith("La prenda")).join(" · ")}
             </span>

@@ -146,8 +146,8 @@ export const PRACTICAS_ALABANZA_5: PracticasMateria = {
             consigna: "¿Sirve aunque nadie lo vea, o busca que lo vean? Lleva cada frase a su grupo.",
             grupos: ["Sirve aunque nadie lo vea", "Busca que lo vean"],
             frases: [
-              { texto: "Sirve con el mismo cuidado aunque nadie lo vea", grupo: 0 },
-              { texto: "Ora por el culto desde la consola, sin que nadie lo sepa", grupo: 0 },
+              { texto: "Cuida igual un culto pequeño que uno lleno", grupo: 0 },
+              { texto: "Ora en silencio por el culto, desde la consola", grupo: 0 },
               { texto: "Llega temprano a preparar, cuando la sala está vacía", grupo: 0 },
               { texto: "Se enoja cuando nadie le aplaude al final del culto", grupo: 1 },
               { texto: "Solo se esmera cuando el pastor lo está mirando", grupo: 1 },
@@ -655,7 +655,7 @@ export const PRACTICAS_ALABANZA_5: PracticasMateria = {
             explica: "La ganancia ajusta cuánta señal entra de cada micrófono, y se ajusta primero, con la persona cantando o hablando como lo hará en el culto.",
           },
           {
-            consigna: "Completa qué es la mezcla.",
+            consigna: "Completa qué hace el técnico para que todo suene equilibrado.",
             texto: "La [[mezcla]] es el volumen de cada [[canal]] en relación con los otros, para que el [[conjunto]] suene equilibrado.",
             distractores: ["ganancia", "parlante", "solista"],
             errores: {
@@ -1202,7 +1202,7 @@ export const PRACTICAS_ALABANZA_5: PracticasMateria = {
             frases: [
               { texto: "Letras revisadas antes del culto, sin faltas", grupo: 0 },
               { texto: "Un texto bíblico revisado antes de proyectarlo", grupo: 0 },
-              { texto: "Una letra grande y clara", grupo: 0 },
+              { texto: "Una letra grande, que se lee desde el fondo", grupo: 0 },
               { texto: "Una letra con faltas de ortografía", grupo: 1 },
               { texto: "Un canto que se proyecta sin revisarlo antes", grupo: 1 },
               { texto: "Un fondo que no deja ver bien la letra", grupo: 1 },
@@ -1511,7 +1511,7 @@ export const PRACTICAS_ALABANZA_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa dónde se ve la fidelidad del técnico.",
+            consigna: "Completa qué se nota en los detalles del técnico.",
             texto: "La [[fidelidad]] se ve en lo [[pequeño]]: un cable bien [[guardado]], una pila cambiada a tiempo.",
             distractores: ["rapidez", "grande", "tirado"],
             errores: {

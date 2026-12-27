@@ -355,8 +355,8 @@ export const PRACTICAS_PASTORAL_5: PracticasMateria = {
             grupos: ["Serie por un libro", "Serie de temas", "Fecha del calendario"],
             frases: [
               { texto: "Filipenses, en ocho mensajes", grupo: 0 },
-              { texto: "El libro de Rut", grupo: 0 },
-              { texto: "El libro de Jonás", grupo: 0 },
+              { texto: "Rut, capítulo por capítulo", grupo: 0 },
+              { texto: "Jonás, de principio a fin", grupo: 0 },
               { texto: "La familia", grupo: 1 },
               { texto: "El dinero", grupo: 1 },
               { texto: "El sufrimiento", grupo: 1 },
@@ -1239,7 +1239,7 @@ export const PRACTICAS_PASTORAL_5: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa la regla para corregir y consolar.",
+            consigna: "Completa lo que Dios manda hacer con su pueblo y con qué regla.",
             texto: "Dios manda [[consolar]] a su pueblo, y la regla es la verdad en amor: la verdad sin amor [[hiere]] y el amor sin verdad [[engaña]].",
             distractores: ["castigar", "sana", "salva"],
             errores: {

@@ -6,13 +6,26 @@
  * Cada publicación que cambie el juego agrega su novedad al principio de NOVEDADES.
  */
 import { useEffect, useState } from "react";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { ConIcono } from "./iconos";
 
 export type Novedad = { id: string; fecha: string; titulo: string; puntos: string[] };
 
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
+  {
+    id: "2026-12-26-ventanas",
+    fecha: "26 de diciembre de 2026",
+    titulo: "Todo el juego, pintado por dentro",
+    puntos: [
+      "🖼️ Cada ventana abre con su propia pintura: tu casa, el mercado, el palacio, la escuela, las fiestas y todas las demás.",
+      "🪙 Los emojis son ahora dibujos hechos para el juego: la antorcha, el pan, la moneda, los rollos, los animales y muchos más.",
+      "🚪 La entrada de Jerusalén en línea es nueva: tus personajes, la temporada, la próxima fiesta y la gente que está en la ciudad, a la vista.",
+      "🗺️ El mapa de la ciudad está pintado desde arriba: toca un lugar, o cualquier punto, y tu personaje camina hasta allí.",
+      "🎲 En el patio de los juegos, cada juego se elige por su pintura, y con compañeros de la computadora el reloj ya marca el tiempo completo.",
+      "📱 Botones y letras más grandes, para leer y tocar mejor en el teléfono.",
+    ],
+  },
   {
     id: "2026-12-26-pinturas",
     fecha: "26 de diciembre de 2026",
@@ -1127,17 +1140,15 @@ export function NovedadesAviso({ primeraVez }: { primeraVez: boolean }) {
   }, [primeraVez, ultima]);
   if (!nuevas.length || !ultima) return null;
   return (
-    <section className="w-full max-w-sm rounded-2xl border border-amber-300/40 bg-black/40 p-3 text-left text-xs text-white shadow-lg" data-testid="templo-novedades">
+    <section className="tpl-noche w-full max-w-sm p-4 text-left text-[14px] leading-snug" data-testid="templo-novedades">
       {nuevas.map((n, i) => (
-        <div key={n.id} className={i ? "mt-3 border-t border-white/10 pt-2" : ""}>
-          <p className="flex items-center gap-1.5 font-bold text-amber-200">
-            <Sparkles className="h-4 w-4 shrink-0" /> Novedades: {n.titulo}
-          </p>
-          <p className="mt-0.5 text-[11px] text-white/60">{n.fecha}</p>
-          <ul className="mt-2 space-y-1">
+        <div key={n.id} className={i ? "mt-6" : ""}>
+          <p className="font-serif text-[20px] font-black leading-tight text-amber-200">{n.titulo}</p>
+          <p className="mt-1 text-[13px] text-white/70">Novedades · {n.fecha}</p>
+          <ul className="mt-3 space-y-2.5">
             {n.puntos.map((p) => (
-              <li key={p} className="flex gap-1.5">
-                <span className="text-amber-300">✦</span> <ConIcono texto={p} />
+              <li key={p} className="tpl-novedad">
+                <ConIcono texto={p} />
               </li>
             ))}
           </ul>
@@ -1145,7 +1156,7 @@ export function NovedadesAviso({ primeraVez }: { primeraVez: boolean }) {
       ))}
       <button
         type="button"
-        className="mt-2.5 w-full rounded-full bg-amber-400 px-3 py-1.5 font-bold text-amber-950 hover:bg-amber-300"
+        className="tpl-btn-oro mt-4 min-h-11 w-full rounded-full px-4 text-[15px] font-black"
         onClick={() => {
           marcarVista(ultima.id);
           setNuevas([]);
@@ -1198,22 +1209,22 @@ export function AvisoVersionNueva({ alActualizar }: { alActualizar: () => void }
   if (!nueva || oculto) return null;
   return (
     <div
-      className="absolute inset-x-2 top-2 z-[75] mx-auto flex max-w-md items-start gap-2 rounded-xl border border-amber-300/50 bg-[#1f1608]/95 p-3 text-xs text-amber-50 shadow-2xl"
+      className="tpl-noche tpl-noche-llena absolute inset-x-2 top-2 z-[75] mx-auto flex max-w-md items-start gap-3 p-4 text-[14px] leading-snug"
       style={{ marginTop: "var(--tpl-st, 0px)" }}
       role="status"
       data-testid="templo-version-nueva"
     >
-      <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+      <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
       <div className="min-w-0 flex-1">
-        <p className="font-bold">Hay una actualización del juego</p>
+        <p className="font-serif text-[17px] font-black text-amber-200">Hay una actualización del juego</p>
         <p className="mt-0.5 text-amber-100/85">
           Toca «Actualizar» para tenerla: tu avance queda guardado. Si juegas desde la app instalada, también puedes cerrarla y volver a abrirla.
         </p>
-        <div className="mt-2 flex gap-2">
-          <button type="button" className="rounded-full bg-amber-400 px-3 py-1 font-bold text-amber-950 hover:bg-amber-300" onClick={alActualizar} data-testid="button-version-actualizar">
+        <div className="mt-3 flex gap-2">
+          <button type="button" className="tpl-btn-oro min-h-11 rounded-full px-5 font-black" onClick={alActualizar} data-testid="button-version-actualizar">
             Actualizar
           </button>
-          <button type="button" className="rounded-full bg-white/10 px-3 py-1 hover:bg-white/20" onClick={() => setOculto(true)}>
+          <button type="button" className="min-h-11 rounded-full bg-white/10 px-5 font-bold hover:bg-white/20" onClick={() => setOculto(true)}>
             Después
           </button>
         </div>

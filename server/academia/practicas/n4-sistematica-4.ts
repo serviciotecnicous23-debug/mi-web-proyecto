@@ -55,7 +55,7 @@ export const PRACTICAS_N4_SISTEMATICA_4: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa la diferencia entre la iglesia universal y la iglesia local.",
+            consigna: "Completa los dos sentidos de la palabra iglesia.",
             texto: "La iglesia [[universal]] reúne a todos los que han creído en Cristo, de toda época; la iglesia [[local]] es la congregación que se reúne con sus [[líderes]] y sus miembros.",
             distractores: ["antigua", "invisible", "ángeles"],
             errores: {
@@ -130,7 +130,7 @@ export const PRACTICAS_N4_SISTEMATICA_4: PracticasMateria = {
               ["Un cuerpo", "Muchos miembros: nadie sobra y nadie se basta solo"],
               ["Un templo santo", "Crece sobre el fundamento de los apóstoles y profetas"],
               ["Un pueblo de sacerdotes", "Cada creyente puede acercarse a Dios por medio de Cristo"],
-              ["Una familia", "Los creyentes son miembros de la familia de Dios"],
+              ["Una familia", "Ya no somos extranjeros: tenemos un mismo Padre"],
             ],
             apoyo: "La Biblia la presenta como un cuerpo, una familia, un templo y un pueblo de sacerdotes",
             explica: "En el cuerpo nadie sobra y nadie se basta solo; el templo crece sobre el fundamento de los apóstoles y profetas; en el pueblo de sacerdotes cada creyente se acerca a Dios por medio de Cristo; y somos miembros de la familia de Dios.",
@@ -543,7 +543,7 @@ export const PRACTICAS_N4_SISTEMATICA_4: PracticasMateria = {
             explica: "Con toda potestad en sus manos, Jesús mandó ir y hacer discípulos a todas las naciones, y prometió estar con los suyos todos los días, hasta el fin del mundo.",
           },
           {
-            consigna: "Completa con qué poder cumple la iglesia su misión.",
+            consigna: "Completa con qué ayuda cumple la iglesia su misión y para qué.",
             texto: "La iglesia cumple su misión con el [[poder]] del Espíritu Santo, para ser [[testigos]] de Cristo y predicar el [[evangelio]] a toda criatura.",
             distractores: ["dinero", "jueces", "castigo"],
             errores: {
@@ -925,7 +925,7 @@ export const PRACTICAS_N4_SISTEMATICA_4: PracticasMateria = {
             explica: "El diablo es real, pero no es igual a Dios ni está fuera de su control, y ya fue vencido en la cruz. Por eso el creyente no vive con miedo: lo resiste firme en la fe.",
           },
           {
-            consigna: "Completa lo que dice la Biblia de Satanás y sus ángeles.",
+            consigna: "Completa lo que dice la Biblia de Satanás y de los que cayeron con él.",
             texto: "El diablo es la serpiente antigua, que [[engaña]] al mundo entero; sus [[ángeles]] fueron arrojados con él, y Cristo los [[venció]] en la cruz.",
             distractores: ["salva", "profetas", "perdonó"],
             errores: {

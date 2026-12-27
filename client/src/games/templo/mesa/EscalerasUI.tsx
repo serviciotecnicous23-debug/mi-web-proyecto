@@ -13,6 +13,7 @@ import { Dado } from "./Dado";
 import { mesaSonido } from "./mesa-sonido";
 import { caraDe, Asiento, AvisoMesa, BotonSonido, Confeti, RelojAnillo, Sello, colorDe, quedaMs, tono, useAhora, useAngosto, useAvisoCorto, useEventosNuevos, useMusicaDeJuego, useGolpeFinal, sinRobot, type PropsMesa } from "./vida";
 import { Relleno } from "./pintado";
+import { ConIcono } from "../iconos";
 
 type P = { x: number; y: number };
 const centro = (c: number): P => {
@@ -452,7 +453,7 @@ export function EscalerasUI({ vista: v, nombres, bots, jugar, recibidaEn }: Prop
         {at && leccion && (
           <section key={leccion.n} className={`mesa-pop rounded-2xl border-2 p-3 shadow md:col-start-2 ${leccion.sube ? "border-amber-400 bg-amber-50" : "border-rose-300 bg-rose-50"} text-stone-800`} aria-live="polite" data-testid="escaleras-leccion">
             <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: leccion.sube ? "#a36f0f" : "#9a3a3a" }}>
-              {leccion.sube ? `🪜 ${leccion.quien} sube` : `🐍 ${leccion.quien} baja`} · {at.titulo}
+              {leccion.sube ? <ConIcono texto={`🪜 ${leccion.quien} sube`} /> : <ConIcono texto={`🐍 ${leccion.quien} baja`} />} · {at.titulo}
             </p>
             <p className="mt-1 font-serif text-[15px] font-bold leading-snug">{at.leccion}</p>
             <p className="mt-1 text-[12px] italic leading-snug text-stone-600">

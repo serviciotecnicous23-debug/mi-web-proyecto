@@ -5,12 +5,12 @@
  * gozo (1 Samuel 13:20) y la ayuda explica cómo se trabaja, con su verso.
  */
 import { useState } from "react";
-import { DoorOpen, HelpCircle, Loader2, Sparkles, Wrench, X } from "lucide-react";
+import { DoorOpen, HelpCircle, Loader2, Wrench, X } from "lucide-react";
 import { GOZO_HUERTO, HERRAMIENTAS, HERRAMIENTAS_IDS, NOMBRE_FUENTE, VERSOS_HUERTO, type HerramientaId } from "@shared/huerto";
 import type { MercadoEstado } from "@shared/mercado";
 import { gameStore, useGame } from "./store";
 import type { HuertoWorld } from "./casa/huerto3d";
-import { Ico } from "./iconos";
+import { Ico, ConIcono, Gozo } from "./iconos";
 
 const sombra = "[text-shadow:0_1px_2px_rgba(0,0,0,.85)]";
 const lados = { paddingLeft: "calc(0.5rem + var(--tpl-sl, 0px))", paddingRight: "calc(0.5rem + var(--tpl-sr, 0px))" };
@@ -84,14 +84,13 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
               <Ico e="🏺" /> {lab.agua}/{lab.carga} {lab.agua === 1 ? "riego" : "riegos"}
             </span>
             <span className={`rounded-full bg-amber-900/60 px-2 py-0.5 ${sombra}`} title={lab.abono.ovejas ? `${lab.abono.ovejas} ovejas en tu redil` : "Sin ovejas en tu redil"}>
-              🐑 {lab.abono.hay} de abono{lab.abono.proxima && lab.abono.hay < lab.abono.tope ? ` · otro en ${tiempo(lab.abono.proxima)}` : ""}
+              <Ico e="🐑" /> {lab.abono.hay} de abono{lab.abono.proxima && lab.abono.hay < lab.abono.tope ? ` · otro en ${tiempo(lab.abono.proxima)}` : ""}
             </span>
-            {gavillas > 0 && <span className={`rounded-full bg-yellow-700/70 px-2 py-0.5 ${sombra}`}>🌾 {gavillas} {h.llevando ? "a cuestas" : "segadas"}</span>}
+            {gavillas > 0 && <span className={`rounded-full bg-yellow-700/70 px-2 py-0.5 ${sombra}`}><Ico e="🌾" /> {gavillas} {h.llevando ? "a cuestas" : "segadas"}</span>}
             <span className={`rounded-full bg-black/45 px-2 py-0.5 ${sombra}`}>
-              <Sparkles className="-mt-0.5 mr-0.5 inline h-3 w-3 text-amber-300" />
-              {m.gozo}
+              <Gozo n={m.gozo} />
             </span>
-            {lab.llueve && <span className={`rounded-full bg-slate-600/70 px-2 py-0.5 ${sombra}`}>🌧️ Hoy llueve: lo sembrado hoy queda regado</span>}
+            {lab.llueve && <span className={`rounded-full bg-slate-600/70 px-2 py-0.5 ${sombra}`}><Ico e="🌧️" /> Hoy llueve: lo sembrado hoy queda regado</span>}
           </div>
         )}
         {/* las 3 tareas del huerto de hoy (mientras se trabaja se guardan, para ver al personaje) */}
@@ -104,7 +103,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
               <ul className="mt-0.5 space-y-0.5">
                 {lab.misiones.map((t) => (
                   <li key={t.id} className={`flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[11px] font-semibold ${t.cumplida ? "bg-emerald-700/60" : "bg-black/40"} ${sombra}`} data-testid={`huerto-tarea-${t.id}`}>
-                    <span>{t.cumplida ? "✅" : t.icono}</span>
+                    <span>{t.cumplida ? <Ico e="✅" /> : <Ico e={t.icono ?? ""} />}</span>
                     <span className="min-w-0 flex-1 truncate">{t.titulo}</span>
                     <span className="shrink-0 tabular-nums">
                       {t.hecho}/{t.meta} · +{GOZO_HUERTO.mision}
@@ -141,7 +140,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
                 </li>
               ))}
               <li className="text-[11px] text-white/70">
-                ⭐ Cada surco gana hasta 3 estrellas (riego, sin hierbas y abono): cada una da una gavilla más. Cada día hay 3 tareas del huerto con gozo.
+                <Ico e="⭐" /> Cada surco gana hasta 3 estrellas (riego, sin hierbas y abono): cada una da una gavilla más. Cada día hay 3 tareas del huerto con gozo.
               </li>
             </ol>
           ) : (
@@ -164,7 +163,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
                         className="shrink-0 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-3 py-1.5 text-xs font-black text-amber-950 disabled:opacity-50"
                         data-testid={`huerto-mejorar-${id}`}
                       >
-                        {comprando === id ? <Loader2 className="h-4 w-4 animate-spin" /> : `✨ ${t.mejor.precio}`}
+                        {comprando === id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ConIcono texto={`✨ ${t.mejor.precio}`} />}
                       </button>
                     )}
                   </div>
@@ -185,7 +184,7 @@ export function HuertoHudLayer({ mundo, onSalir, alGozo }: { mundo: HuertoWorld;
             key={t.id}
             className={`max-w-[92%] rounded-xl px-3 py-1.5 text-center text-[13px] font-semibold shadow-lg sm:max-w-lg ${t.tone === "gold" ? "bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950" : t.tone === "warn" ? "bg-red-50 text-red-900" : "bg-white/95 text-stone-800"}`}
           >
-            {t.text}
+            <ConIcono texto={t.text} />
           </div>
         ))}
         {!modal && h.aviso && (

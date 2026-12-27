@@ -212,7 +212,7 @@ export const FAMILIA_CONSEJERIA_3: LeccionContenido[] = [
       {
         t: "parrafo",
         texto:
-          "Años después, cuando murió su hijo Absalón, que se había rebelado contra él, el rey lloró: «¡Hijo mío Absalón, hijo mío, hijo mío Absalón! ¡Quién me diera que muriera yo en lugar de ti». El dolor de un padre no depende de lo que hizo el hijo.",
+          "Años después, cuando murió su hijo Absalón, que se había rebelado contra él, el rey lloró: «¡Hijo mío Absalón, hijo mío, hijo mío Absalón! ¡Quién me diera que muriera yo en lugar de ti!». El dolor de un padre no depende de lo que hizo el hijo.",
       },
       { t: "versiculo", ref: "Lamentaciones 3:22-23" },
       {

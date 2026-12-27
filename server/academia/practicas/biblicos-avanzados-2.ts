@@ -369,7 +369,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
             frases: [
               { texto: "Pentecostés y la primera iglesia", grupo: 0 },
               { texto: "La persecución y Esteban", grupo: 0 },
-              { texto: "Felipe en Samaria", grupo: 1 },
+              { texto: "Felipe sale a predicar a Cristo", grupo: 1 },
               { texto: "La conversión de Saulo", grupo: 1 },
               { texto: "Pedro en la casa de Cornelio", grupo: 1 },
               { texto: "La iglesia de Antioquía", grupo: 1 },
@@ -729,7 +729,7 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
               { texto: "Vino un estruendo como de viento", grupo: 0 },
               { texto: "Aparecieron lenguas como de fuego", grupo: 0 },
               { texto: "Los discípulos esperaban la promesa del Padre", grupo: 0 },
-              { texto: "El Espíritu cayó sobre un gentil y su casa", grupo: 1 },
+              { texto: "El Espíritu cayó sobre un gentil y los suyos", grupo: 1 },
               { texto: "El Espíritu cayó sobre los que oían el discurso", grupo: 1 },
               { texto: "Quedó claro que el evangelio también era para los gentiles", grupo: 1 },
             ],
@@ -1466,6 +1466,32 @@ export const PRACTICAS_BIBLICOS_AVANZADOS_2: PracticasMateria = {
             apoyo: "Sirvo a la misión en equipo, formando a otros para que sigan la obra",
             ref: "Hechos 18:2-3",
             explica: "Como Pablo, que trabajó en equipo y formó ancianos en cada iglesia, se sirve a la misión en equipo, formando a otros para que sigan la obra.",
+          },
+        ],
+      },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a8",
+        objetivo: 0,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "viajes-de-pablo",
+            lugares: ["antioquia", "listra", "corinto", "efeso", "filipos", "roma"],
+            preguntas: [
+              { texto: "¿Desde qué ciudad salían Pablo y sus compañeros a llevar el evangelio?", lugar: "antioquia", explica: "Desde Antioquía de Siria, Pablo y sus compañeros llevaron el evangelio por Chipre, Asia Menor, Macedonia y Grecia.", apoyo: "Desde Antioquía, Pablo y sus compañeros llevaron el evangelio por Chipre, Asia Menor, Macedonia y Grecia", ref: "Hechos 13:2-3" },
+              { texto: "¿A cuál de estas ciudades llegó Pablo en el primer viaje, por el sur de Galacia?", lugar: "listra", explica: "El primer viaje fue por Chipre y el sur de Galacia: Antioquía de Pisidia, Iconio, Listra y Derbe.", apoyo: "con Bernabé, por Chipre y el sur de Galacia, en Antioquía de Pisidia, Iconio, Listra y Derbe", ref: "Hechos 14:6" },
+              { texto: "¿En qué ciudad se quedó Pablo un año y seis meses, en el segundo viaje?", lugar: "corinto", explica: "En el segundo viaje, Pablo se quedó en Corinto un año y seis meses.", apoyo: "Corinto, donde se quedó un año y seis meses", ref: "Hechos 18:11" },
+            ],
+          },
+          {
+            mapa: "viajes-de-pablo",
+            lugares: ["derbe", "filipos", "efeso", "antioquia", "jerusalen", "roma"],
+            preguntas: [
+              { texto: "¿A cuál de estas ciudades llegó Pablo en el primer viaje, por el sur de Galacia?", lugar: "derbe", explica: "El primer viaje, con Bernabé, pasó por Chipre y por las ciudades del sur de Galacia: Antioquía de Pisidia, Iconio, Listra y Derbe.", apoyo: "con Bernabé, por Chipre y el sur de Galacia, en Antioquía de Pisidia, Iconio, Listra y Derbe", ref: "Hechos 14:6" },
+              { texto: "¿A qué ciudad llegó Pablo en el segundo viaje, por primera vez en Europa?", lugar: "filipos", explica: "En el segundo viaje, Pablo llegó por primera vez a Europa: Filipos, Tesalónica, Berea, Atenas y Corinto.", apoyo: "por primera vez en Europa: Filipos, Tesalónica, Berea, Atenas y Corinto", ref: "Hechos 16:11-12" },
+              { texto: "¿Desde qué ciudad llegó la palabra a toda Asia, en el tercer viaje?", lugar: "efeso", explica: "En el tercer viaje, Pablo pasó casi tres años en Éfeso, y desde allí la palabra llegó a toda Asia.", apoyo: "casi tres años en Éfeso, desde donde la palabra llegó a toda Asia", ref: "Hechos 19:10" },
+            ],
           },
         ],
       },

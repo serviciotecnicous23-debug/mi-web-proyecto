@@ -174,6 +174,33 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a7",
+        objetivo: 1,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "iglesia-antigua",
+            lugares: ["jerusalen", "antioquia", "roma", "alejandria", "cartago", "lyon"],
+            ruta: true,
+            preguntas: [
+              { texto: "¿En qué ciudad nació la iglesia, el día de Pentecostés?", lugar: "jerusalen", explica: "La iglesia nació en Jerusalén: en Pentecostés, el Espíritu Santo vino sobre los discípulos, Pedro predicó y se añadieron «como tres mil personas».", apoyo: "Jerusalén: el nacimiento de la iglesia", ref: "Hechos 2:41-42" },
+              { texto: "¿De qué ciudad salieron Pablo y Bernabé a anunciar el evangelio?", lugar: "antioquia", explica: "En Antioquía de Siria nació una iglesia de judíos y gentiles, y de allí salieron Pablo y Bernabé.", apoyo: "De Antioquía salieron Pablo y Bernabé", ref: "Hechos 13:2-3" },
+              { texto: "En pocos años había iglesias en Asia Menor, en Grecia y en la capital del Imperio. ¿Qué ciudad era?", lugar: "roma", explica: "De Antioquía salieron Pablo y Bernabé, y en pocos años había iglesias en Asia Menor, en Grecia y en Roma.", apoyo: "en pocos años había iglesias en Asia Menor, en Grecia y en Roma" },
+            ],
+          },
+          {
+            mapa: "iglesia-antigua",
+            lugares: ["corinto", "esmirna", "roma", "antioquia", "jerusalen"],
+            preguntas: [
+              { texto: "¿A la iglesia de qué ciudad escribió Clemente hacia el año 96?", lugar: "corinto", explica: "El evangelio ya había llegado a Grecia: a la iglesia de Corinto le escribió Clemente de Roma una carta hacia el año 96.", apoyo: "Clemente de Roma, que escribió una carta a los corintios hacia el año 96" },
+              { texto: "¿De qué ciudad era obispo Policarpo?", lugar: "esmirna", explica: "También había iglesias en Asia Menor: Policarpo, uno de los Padres apostólicos, fue obispo de Esmirna.", apoyo: "Policarpo, obispo de Esmirna" },
+              { texto: "¿A qué ciudad llevaban a Ignacio cuando escribió sus siete cartas?", lugar: "roma", explica: "Ignacio de Antioquía escribió siete cartas camino del martirio en Roma, la capital del Imperio, donde también había iglesia desde los primeros años.", apoyo: "Ignacio de Antioquía, que escribió siete cartas camino del martirio en Roma" },
+            ],
+          },
+        ],
+      },
       {
         id: "a6",
         objetivo: 2,
@@ -308,7 +335,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
               { texto: "Que eran ateos, porque no adoraban a los dioses", grupo: 0 },
               { texto: "Que eran enemigos del Imperio", grupo: 0, explica: "Los acusaban así porque no ofrecían sacrificios al emperador." },
               { texto: "Rumores falsos sobre sus reuniones", grupo: 0 },
-              { texto: "No respondieron con odio", grupo: 1 },
+              { texto: "No devolvieron odio por odio", grupo: 1 },
               { texto: "Siguieron el ejemplo de Esteban, que murió orando", grupo: 1 },
               { texto: "Fueron fieles hasta la muerte", grupo: 1 },
             ],
@@ -423,6 +450,32 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
           },
         ],
       },
+      // (en el mapa: se toca el lugar que responde; lo que se pregunta es lo que cuenta la lección)
+      {
+        id: "a7",
+        objetivo: 0,
+        pieza: "mapa",
+        versiones: [
+          {
+            mapa: "iglesia-antigua",
+            lugares: ["roma", "esmirna", "cartago", "jerusalen", "alejandria", "antioquia"],
+            preguntas: [
+              { texto: "¿Qué ciudad se incendió en el año 64, cuando Nerón culpó a los cristianos?", lugar: "roma", explica: "En el año 64, Nerón culpó a los cristianos del incendio de Roma.", apoyo: "culpó a los cristianos del incendio de Roma" },
+              { texto: "¿De qué ciudad era obispo Policarpo, que no quiso maldecir a Cristo?", lugar: "esmirna", explica: "Policarpo era obispo de Esmirna. Respondió que había servido a Cristo ochenta y seis años y que nunca le había hecho ningún mal.", apoyo: "Policarpo, obispo de Esmirna" },
+              { texto: "¿De qué ciudad era Tertuliano, que llamó semilla a la sangre de los cristianos?", lugar: "cartago", explica: "Tertuliano, un maestro cristiano de Cartago, escribió que la sangre de los cristianos es semilla: cuanto más los perseguían, más crecía la iglesia.", apoyo: "Tertuliano, un maestro cristiano de Cartago, escribió hacia el año 197 que la sangre de los cristianos es semilla" },
+            ],
+          },
+          {
+            mapa: "iglesia-antigua",
+            lugares: ["roma", "esmirna", "cartago", "jerusalen", "alejandria", "antioquia"],
+            preguntas: [
+              { texto: "¿A la iglesia de qué ciudad le dijo Jesús: «Sé fiel hasta la muerte»?", lugar: "esmirna", explica: "A la iglesia de Esmirna, Jesús le dijo: «Sé fiel hasta la muerte, y yo te daré la corona de la vida».", apoyo: "A la iglesia de Esmirna, Jesús le dijo: «Sé fiel hasta la muerte, y yo te daré la corona de la vida»", ref: "Apocalipsis 2:10" },
+              { texto: "Según una tradición antigua, ¿en qué ciudad murieron Pedro y Pablo?", lugar: "roma", explica: "Según una tradición antigua, Pedro y Pablo murieron en Roma en los años de Nerón.", apoyo: "Según una tradición antigua, Pedro y Pablo murieron en Roma en esos años" },
+              { texto: "¿En qué ciudad murieron Perpetua y Felicidad, en el año 203?", lugar: "cartago", explica: "Perpetua y Felicidad, dos jóvenes recién convertidas, murieron en Cartago en el año 203, antes que negar a Cristo.", apoyo: "Perpetua y Felicidad (año 203, en Cartago)" },
+            ],
+          },
+        ],
+      },
       {
         id: "a6",
         objetivo: 1,
@@ -511,7 +564,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
               ["Ireneo", "Mostró que la fe de la iglesia era la de los apóstoles"],
               ["Marción", "Se quedó con parte de Lucas y diez cartas de Pablo"],
               ["Muchos gnósticos", "Negaban que Jesús hubiera tenido un cuerpo verdadero"],
-              ["Justino Mártir", "Murió como mártir en Roma"],
+              ["Justino", "Fue filósofo, se convirtió y murió por su fe en Roma"],
             ],
             apoyo: "viene el nombre de los apologistas, que escribieron para defender la fe",
             ref: "1 Pedro 3:15",
@@ -525,7 +578,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa cómo reconoció la iglesia los libros del Nuevo Testamento.",
+            consigna: "Completa qué hizo la iglesia con los libros del Nuevo Testamento y en qué se fijó.",
             texto: "La iglesia [[reconoció]] los libros que Dios había [[inspirado]], por su origen apostólico, su enseñanza [[fiel]] y su uso en las iglesias de todas partes.",
             distractores: ["inventó", "rechazado", "secreta"],
             errores: {
@@ -538,7 +591,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
             explica: "La iglesia no inventó el canon: reconoció los libros que Dios había inspirado, por su origen apostólico, su enseñanza fiel y su uso en las iglesias de todas partes.",
           },
           {
-            consigna: "Completa cómo se fue reconociendo la lista del Nuevo Testamento.",
+            consigna: "Completa dos momentos de la historia del Nuevo Testamento.",
             texto: "Ya Pedro contaba las [[cartas]] de Pablo entre las Escrituras, y en el año 367 [[Atanasio]] escribió la [[lista]] de los 27 libros del Nuevo Testamento.",
             distractores: ["herejías", "Marción", "condena"],
             errores: {
@@ -1061,7 +1114,7 @@ export const PRACTICAS_N3_HISTORIA_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa quién escribió la regla de los monasterios y qué ordenaba.",
+            consigna: "Completa quién ordenó la vida de los monasterios y cómo lo hizo.",
             texto: "[[Benito]] de Nursia escribió una [[regla]] para los monasterios que ordenaba la vida en oración, lectura y [[trabajo]].",
             distractores: ["Antonio", "canción", "riqueza"],
             errores: {

@@ -45,7 +45,7 @@ test("el enlace para dejar de recibir recordatorios solo sirve para su persona",
 });
 
 test("solo la Administración usa el panel; el enlace de baja se abre sin cuenta y también con la cuenta en revisión", () => {
-  const rutas = [...fuente.matchAll(/app\.(get|post)\("(\/api\/[^"]+)", (?:async )?\(req, res\) => \{\n([^\n]*)/g)].map((m) => ({ metodo: m[1], ruta: m[2], primera: m[3] }));
+  const rutas = [...fuente.matchAll(/app\.(get|post)\("(\/api\/[^"]+)", (?:async )?\(req, res\) => \{\r?\n([^\n]*)/g)].map((m) => ({ metodo: m[1], ruta: m[2], primera: m[3] }));
   assert.equal(rutas.length, 7);
   for (const r of rutas) {
     if (r.ruta.startsWith("/api/admin/")) assert.match(r.primera, /if \(!administra\(req\)\) return res\.sendStatus\(403\)/, `${r.ruta} no pide ser de la Administración`);

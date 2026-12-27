@@ -100,10 +100,10 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_1: PracticasMateria = {
             frases: [
               { texto: "Preparar el presupuesto del año", grupo: 0 },
               { texto: "Pagar la luz y las demás cuentas", grupo: 0 },
-              { texto: "Recibir un informe del dinero cada mes", grupo: 0 },
+              { texto: "Recibir cada mes un informe de las ofrendas", grupo: 0 },
               { texto: "Fijar las fechas de las actividades del año", grupo: 1 },
               { texto: "Decidir quién prepara cada actividad", grupo: 1 },
-              { texto: "Organizar las reuniones del consejo", grupo: 1 },
+              { texto: "Poner día y hora para que se junte el consejo", grupo: 1 },
               { texto: "Que cada líder sepa lo que se decidió", grupo: 2 },
               { texto: "Avisar a cada líder lo que le toca", grupo: 2 },
             ],
@@ -984,8 +984,8 @@ export const PRACTICAS_LIDERAZGO_ADMINISTRACION_1: PracticasMateria = {
             consigna: "¿Es parte de la limpieza, del acceso para todos o del uso por otros? Lleva cada frase a su grupo.",
             grupos: ["La limpieza y el orden", "El acceso para todos", "El uso por otros"],
             frases: [
-              { texto: "Turnos claros para limpiar el templo", grupo: 0 },
-              { texto: "Los materiales de limpieza a mano", grupo: 0 },
+              { texto: "Turnos claros para barrer y recoger el templo", grupo: 0 },
+              { texto: "Escobas, jabón y bolsas a mano", grupo: 0 },
               { texto: "Rampas para las personas con discapacidad", grupo: 1 },
               { texto: "Asientos pensados para los mayores", grupo: 1 },
               { texto: "Baños pensados para las personas con discapacidad", grupo: 1 },

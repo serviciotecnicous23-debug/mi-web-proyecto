@@ -239,7 +239,7 @@ export const PRACTICAS_N1_BIBLIA: PracticasMateria = {
           },
           {
             consigna: "Completa qué quiere decir testamento y cuántos libros tiene el Nuevo.",
-            texto: "Testamento quiere decir [[pacto]]. Dios hizo un pacto antiguo con [[Israel]] y uno nuevo en la sangre de Cristo. El Nuevo Testamento tiene [[27]] libros.",
+            texto: "Testamento quiere decir [[pacto]]. Dios hizo uno antiguo con [[Israel]] y uno nuevo en la sangre de Cristo. El Nuevo Testamento tiene [[27]] libros.",
             distractores: ["libro", "Egipto", "39"],
             errores: {
               libro: "Testamento no quiere decir libro: quiere decir pacto. Cada testamento reúne muchos libros.",
@@ -511,9 +511,9 @@ export const PRACTICAS_N1_BIBLIA: PracticasMateria = {
             consigna: "Une cada caso con el consejo de la lección que le sirve.",
             pares: [
               ["No sé qué libro leer primero", "Empieza por un Evangelio, como Marcos o Juan"],
-              ["Tengo poco tiempo cada día", "Lee poco, pero cada día, con calma"],
+              ["Mi día está muy lleno", "Lee poco, pero cada día, con calma"],
               ["Antes de leer", "Pide a Dios que te ayude a entender"],
-              ["Leí el pasaje y quiero saber qué debo hacer", "Pregúntate: ¿qué dice?, ¿qué significa? y ¿qué debo hacer?"],
+              ["Leí el pasaje y no sé cómo vivirlo", "Pregúntate: ¿qué dice?, ¿qué significa? y ¿qué debo hacer?"],
             ],
             apoyo: "Lee poco, pero cada día: un capítulo o una porción, con calma.",
             ref: "Salmos 119:18",

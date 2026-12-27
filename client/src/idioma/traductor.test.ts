@@ -206,3 +206,14 @@ test("lo que se escribe igual en la otra lengua también cuenta como traducido",
   assert.equal(pt.traducir("Lee Romanos 8:28 hoy."), "Leia Romanos 8:28 hoje.");
   assert.equal(pt.traducir("El Nivel 1 toma mucho tiempo."), "El Nivel 1 toma mucho tiempo.");
 });
+
+test("una frase que empieza con un emoji se encuentra también sin él (el juego lo dibuja aparte)", () => {
+  const en = con({ "🏠 Mi casa": "🏠 My house", "🪙 Echaste {0} de gozo": "🪙 You gave {0} joy", "🔒 {0}": "🔒 {0}", "🏆 Ver": "🏆 See", Ver: "Look", "Dilo 🏠 aquí": "Say it 🏠 here" });
+  assert.equal(en.traducir("🏠 Mi casa"), "🏠 My house");
+  assert.equal(en.traducir("Mi casa"), "My house");
+  assert.equal(en.traducir("Echaste 50 de gozo"), "You gave 50 joy");
+  // lo que ya está sin emoji manda, y lo que solo tenía un hueco no entra
+  assert.equal(en.traducir("Ver"), "Look");
+  assert.equal(en.traducir("Cualquier cosa"), "Cualquier cosa");
+  assert.equal(en.traducir("aquí"), "aquí");
+});

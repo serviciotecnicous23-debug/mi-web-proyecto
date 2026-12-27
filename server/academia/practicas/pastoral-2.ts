@@ -523,7 +523,7 @@ export const PRACTICAS_PASTORAL_2: PracticasMateria = {
             explica: "Jesús empezó con algo sencillo, «Dame de beber»; rompió las barreras de su tiempo, porque judíos y samaritanos no se trataban, y pasó de lo cotidiano a lo profundo: «Si conocieras el don de Dios».",
           },
           {
-            consigna: "Completa cómo tocó Jesús la herida de la mujer.",
+            consigna: "Completa cómo trató Jesús a la mujer samaritana.",
             texto: "Jesús tocó la [[herida]] con [[verdad]] y sin desprecio, y reconoció lo que ella había dicho [[bien]].",
             distractores: ["fama", "burla", "mal"],
             errores: {
@@ -1385,9 +1385,9 @@ export const PRACTICAS_PASTORAL_2: PracticasMateria = {
             consigna: "¿Muestra un perdón o una reconciliación? Lleva cada frase a su grupo.",
             grupos: ["Perdón", "Reconciliación"],
             frases: [
-              { texto: "Ana perdona a una amiga que nunca le pidió perdón", grupo: 0 },
-              { texto: "Una víctima de abuso perdona, sin volver a ponerse en peligro", grupo: 0 },
-              { texto: "Luis perdona a su vecino, aunque el vecino no quiere hablarle", grupo: 0 },
+              { texto: "Ana deja su amargura, aunque su amiga nunca se disculpó", grupo: 0 },
+              { texto: "Una víctima de abuso suelta su rencor, sin volver a ponerse en peligro", grupo: 0 },
+              { texto: "Luis ya no le guarda enojo a un vecino que no quiere hablarle", grupo: 0 },
               { texto: "Dos hermanos que pelearon vuelven a trabajar juntos después de cambiar", grupo: 1 },
               { texto: "Dos amigos se piden perdón y acuerdan pasos para reparar el daño", grupo: 1 },
               { texto: "Dos esposos recuperan la confianza poco a poco, con el tiempo", grupo: 1 },

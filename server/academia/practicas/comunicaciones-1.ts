@@ -750,7 +750,7 @@ export const PRACTICAS_COMUNICACIONES_1: PracticasMateria = {
               ["Avisar que cambió la hora de la oración", "Un mensaje en el grupo de WhatsApp"],
               ["Un hermano cuenta cómo Dios lo sostuvo", "Un video corto"],
               ["El estudio bíblico del jueves", "Una transmisión en vivo"],
-              ["Un versículo para animar en la mañana", "Una imagen con un versículo"],
+              ["Unas palabras de la Biblia para animar en la mañana", "Una imagen con un versículo"],
             ],
             apoyo: "Un mensaje en un grupo de WhatsApp: para avisar, orar juntos y cuidar a los que ya conocemos",
             explica: "Para avisar, el grupo de WhatsApp; para un testimonio, un video corto; para un estudio bíblico, la transmisión en vivo; y para animar, una imagen con un versículo.",
@@ -1216,7 +1216,7 @@ export const PRACTICAS_COMUNICACIONES_1: PracticasMateria = {
         pieza: "completa",
         versiones: [
           {
-            consigna: "Completa por qué las redes de la iglesia necesitan orden.",
+            consigna: "Completa los principios bíblicos para cuidar las redes de la iglesia.",
             texto: "Todo se hace decentemente y con [[orden]], el [[avisado]] ve el mal y se [[previene]], y Jesús pide no menospreciar a los pequeños.",
             distractores: ["prisa", "simple", "descuida"],
             errores: {

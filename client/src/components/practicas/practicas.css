@@ -1,0 +1,1697 @@
+/* Las formas de jugar, con un solo estilo (26-dic-2026): lo que comparten todas las actividades de una práctica. Los
+   colores y las letras salen de academia.css (docs/academia-diseno.md) y la opción de respuesta es `.ac-opcion`. Las
+   piezas están en ./partes.tsx. */
+@layer components {
+  /* ---- el avance dentro de la actividad: «Pareja 2 de 4» y sus tramos */
+  .fj-avance {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    color: var(--ac-texto-2);
+    font: 700 13px/18px var(--font-ac-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .fj-avance > span {
+    flex: none;
+  }
+  .fj-avance > i {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+  }
+  .fj-avance > i > b {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--ac-sup-2);
+    transition: background-color 0.3s ease-out;
+  }
+  .fj-avance > i > b[data-e='hecho'] {
+    background: var(--ac-pri);
+  }
+  .fj-avance > i > b[data-e='aqui'] {
+    background: color-mix(in oklab, var(--ac-pri) 46%, var(--ac-sup-2));
+  }
+
+  /* ---- bien, a medias o mal (nunca una equis: parece una cruz) */
+  .fj-marca {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    background: var(--ac-bien-b);
+    color: #fff;
+  }
+  .fj-marca[data-tono='casi'] {
+    background: var(--ac-casi-b);
+  }
+  .fj-marca[data-tono='mal'] {
+    background: var(--ac-mal-b);
+  }
+  .fj-marca svg {
+    width: 15px;
+    height: 15px;
+  }
+  .fj-marca[data-grande] {
+    width: 28px;
+    height: 28px;
+  }
+  .fj-marca[data-grande] svg {
+    width: 17px;
+    height: 17px;
+  }
+  .ac-opcion.\!items-start > .fj-marca[data-grande] {
+    margin-top: -3px;
+  }
+
+  /* ---- la opción: más baja cuando hay muchas, centrada cuando va en cuadros */
+  .ac-opcion[data-denso] {
+    position: relative;
+    min-height: 50px;
+    padding: 11px 13px;
+    font: 600 15px/21px var(--font-ac-ui);
+  }
+  /* (una palabra larguísima en una columna angosta se parte; las normales, nunca) */
+  .ac-opcion[data-denso],
+  .ac-opcion[data-cuadro],
+  .fj-lado > span,
+  .fj-letrero,
+  .fj-cara {
+    overflow-wrap: anywhere;
+  }
+  @supports (hyphenate-limit-chars: 13 4 4) {
+    .ac-opcion[data-denso],
+    .ac-opcion[data-cuadro],
+    .fj-lado > span,
+    .fj-letrero,
+    .fj-cara {
+      hyphens: auto;
+      hyphenate-limit-chars: 13 4 4;
+    }
+  }
+  .ac-opcion[data-cuadro] {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-height: 116px;
+    padding: 14px 12px;
+    text-align: center;
+    font: 600 15px/21px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+
+  /* ---- lo que se pregunta en su tarjeta: la idea, el paso suelto, lo que va en la pista */
+  .fj-idea {
+    margin-bottom: 14px;
+    padding: 16px 18px 18px;
+    border-radius: 22px;
+    background: linear-gradient(155deg, color-mix(in oklab, var(--ac-pri-suave) 55%, var(--ac-sup)), var(--ac-pri-suave));
+    color: var(--ac-texto);
+    text-align: center;
+  }
+  .fj-idea > p:last-child {
+    margin-top: 4px;
+    font: 800 21px/27px var(--font-ac-titulo);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .fj-idea[data-lado='izq'] {
+    text-align: left;
+  }
+  .fj-idea[data-lado='izq'] > p:last-child {
+    font: 700 17px/23px var(--font-ac-titulo);
+    text-wrap: pretty;
+  }
+  .fj-rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ac-pri-texto);
+    font: 700 13px/18px var(--font-ac-ui);
+  }
+  .fj-rotulo svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  /* lo que hay que hacer ahora, en un renglón */
+  .fj-ahora {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 14px 0 9px;
+    color: var(--ac-texto);
+    font: 700 15px/21px var(--font-ac-ui);
+  }
+  .fj-ahora svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin-top: 1.5px;
+    color: var(--ac-pri-texto);
+  }
+  .fj-ayuda {
+    margin-top: 12px;
+    color: var(--ac-texto-2);
+    text-align: center;
+    font: 500 13px/19px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+
+  /* ---- la frase con espacios */
+  .fj-frase {
+    font: 500 18px/46px var(--font-ac-ui);
+  }
+  .fj-frase[data-chica] {
+    font: 500 16px/40px var(--font-ac-ui);
+  }
+  .fj-espacio {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 78px;
+    max-width: 100%;
+    height: 38px;
+    margin: 0 3px;
+    padding: 0 12px;
+    vertical-align: middle;
+    white-space: nowrap;
+    border-radius: 12px;
+    border: 2px dashed var(--ac-borde-f);
+    background: color-mix(in oklab, var(--ac-sup) 65%, transparent);
+    color: var(--ac-texto);
+    font: 700 16px/1 var(--font-ac-ui);
+    transition:
+      background-color 0.15s ease-out,
+      border-color 0.15s ease-out;
+  }
+  .fj-frase[data-chica] .fj-espacio {
+    min-width: 58px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+  .fj-espacio[data-estado='activo'] {
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+  }
+  .fj-espacio[data-estado='lleno'] {
+    border-style: solid;
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+  }
+  .fj-espacio:is([data-estado='bien'], [data-estado='hecho']) {
+    border-style: solid;
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+  }
+  /* (corregido: lo que puso, tachado, y la buena al lado; nada va debajo, para que no se monte con el renglón que sigue) */
+  .fj-espacio[data-estado='mal'] {
+    border-style: solid;
+    border-color: var(--ac-mal-b);
+    background: var(--ac-mal-f);
+    color: var(--ac-bien-t);
+  }
+  /* (si escribió algo muy largo se corta, para que la buena siempre quede a la vista) */
+  .fj-espacio > s {
+    min-width: 0;
+    max-width: 9em;
+    overflow: hidden;
+    color: var(--ac-mal-t);
+    font-weight: 500;
+    line-height: 1.5;
+    text-decoration-thickness: 1.5px;
+    text-overflow: ellipsis;
+  }
+  .fj-espacio > .fj-num {
+    position: absolute;
+    left: -7px;
+    top: -9px;
+    padding: 3px 6px;
+    border-radius: 99px;
+    background: var(--ac-pri);
+    color: #fff;
+    font: 800 11px/1 var(--font-ac-ui);
+  }
+  input.fj-espacio {
+    border-style: solid;
+    border-color: var(--ac-borde-f);
+    background: var(--ac-sup);
+    text-align: center;
+    font-size: 16px;
+  }
+  input.fj-espacio::placeholder {
+    color: var(--ac-tenue);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    opacity: 1;
+  }
+  input.fj-espacio:focus {
+    outline: 3px solid color-mix(in oklab, var(--ac-foco) 45%, transparent);
+    outline-offset: 1px;
+    border-color: var(--ac-pri);
+  }
+
+  /* dos palabras para escoger, en un solo control */
+  .fj-elige {
+    display: inline-flex;
+    margin: 0 3px;
+    padding: 3px;
+    gap: 3px;
+    vertical-align: middle;
+    white-space: nowrap;
+    border-radius: 14px;
+    background: var(--ac-sup);
+    box-shadow:
+      0 0 0 1.5px var(--ac-borde-f),
+      0 3px 0 1px var(--ac-borde);
+  }
+  .fj-elige > button {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 11px;
+    color: var(--ac-texto);
+    font: 700 15px/1 var(--font-ac-ui);
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-elige > button:nth-child(2) {
+    box-shadow: -3px 0 0 -1.5px var(--ac-borde);
+  }
+  .fj-elige > button[data-estado='elegida'] {
+    background: var(--ac-pri);
+    color: #fff;
+    box-shadow: none;
+  }
+  .fj-elige > button[data-estado='bien'] {
+    background: var(--ac-bien-b);
+    color: #fff;
+    box-shadow: none;
+  }
+  .dark .fj-elige > button[data-estado='bien'] {
+    color: #10241b;
+  }
+  .fj-elige > button[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+    text-decoration: line-through;
+    box-shadow: none;
+  }
+  .fj-elige > button[data-estado='apagada'] {
+    color: var(--ac-tenue);
+  }
+
+  /* ---- las palabras y los trozos que se tocan, y el lugar que dejan */
+  .fj-ficha {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    margin-bottom: 3px;
+    padding: 7px 16px;
+    border-radius: 13px;
+    border: 1.5px solid var(--ac-borde);
+    background: var(--ac-sup);
+    box-shadow: 0 3px 0 var(--ac-borde);
+    color: var(--ac-texto);
+    font: 600 16px/21px var(--font-ac-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-ficha:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 var(--ac-borde);
+  }
+  .fj-ficha[data-larga] {
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 52px;
+    padding: 11px 15px;
+    text-align: left;
+    font: 600 16px/22px var(--font-ac-ui);
+  }
+  .fj-ficha[data-estado='bien'] {
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    box-shadow: 0 3px 0 var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-ficha[data-estado='mal'] {
+    border-color: var(--ac-mal-b);
+    background: var(--ac-mal-f);
+    box-shadow: 0 3px 0 var(--ac-mal-b);
+    color: var(--ac-mal-t);
+  }
+  .fj-ficha[data-estado='elegida'] {
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+    box-shadow:
+      0 3px 0 var(--ac-pri),
+      0 0 0 1px var(--ac-pri) inset;
+  }
+  .fj-lugar {
+    border-color: transparent;
+    background: var(--ac-sup-2);
+    box-shadow: none;
+    color: transparent;
+    user-select: none;
+  }
+  /* donde se arma algo: la frase por armar, el banco de una respuesta */
+  .fj-mesa {
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--ac-pri-suave) 62%, var(--ac-sup));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ac-pri) 24%, transparent);
+  }
+
+  /* ---- las letras: el teclado, las fichas del anagrama y las casillas de la palabra */
+  .fj-tecla {
+    display: grid;
+    place-items: center;
+    height: 46px;
+    margin-bottom: 3px;
+    border-radius: 12px;
+    border: 1.5px solid var(--ac-borde);
+    background: var(--ac-sup);
+    box-shadow: 0 3px 0 var(--ac-borde);
+    color: var(--ac-texto);
+    font: 800 18px/1 var(--font-ac-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-tecla:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 var(--ac-borde);
+  }
+  .fj-tecla[data-estado='bien'] {
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    box-shadow: 0 3px 0 var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-tecla[data-estado='gastada'] {
+    border-color: transparent;
+    background: var(--ac-sup-2);
+    box-shadow: none;
+    color: var(--ac-tenue);
+    text-decoration: line-through;
+    opacity: 0.75;
+  }
+  .fj-casilla {
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    border: 2px dashed var(--ac-borde-f);
+    color: var(--ac-texto);
+    font: 800 20px/1 var(--font-ac-ui);
+    text-transform: uppercase;
+  }
+  .fj-casilla[data-estado='lleno'] {
+    border-style: solid;
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+  }
+  .fj-casilla[data-estado='bien'] {
+    border-style: solid;
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+  }
+  .fj-casilla[data-estado='mal'] {
+    border-style: solid;
+    border-color: var(--ac-mal-b);
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+  }
+
+  /* ---- los tonos de los grupos y de las parejas (siempre con su número o su nombre: el color nunca va solo) */
+  .fj-tono {
+    --tono: var(--ac-n1);
+  }
+  .fj-tono[data-tono='1'] {
+    --tono: var(--ac-n3);
+  }
+  .fj-tono[data-tono='2'] {
+    --tono: var(--ac-n4);
+  }
+  .fj-tono[data-tono='3'] {
+    --tono: var(--ac-n2);
+  }
+  .fj-tono[data-tono='4'] {
+    --tono: var(--ac-n5);
+  }
+  .fj-tono[data-tono='5'] {
+    --tono: var(--ac-fuego);
+  }
+  .fj-tono[data-tono='bien'] {
+    --tono: var(--ac-bien-t);
+  }
+  .fj-tono[data-tono='mal'] {
+    --tono: var(--ac-mal-t);
+  }
+  .fj-numero[data-lleno] {
+    background: var(--ac-bien-b);
+  }
+  .fj-numero {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    background: var(--tono, var(--ac-pri));
+    color: #fff;
+    font: 800 13px/1 var(--font-ac-ui);
+  }
+  /* (en oscuro los tonos de los grupos son claros: el número va en oscuro para que se lea) */
+  .dark .fj-tono .fj-numero {
+    color: var(--ac-fondo);
+  }
+  .ac-opcion.fj-tono {
+    border-color: var(--tono);
+    background: color-mix(in oklab, var(--tono) 13%, var(--ac-sup));
+    box-shadow: 0 3px 0 var(--tono);
+  }
+
+  /* ---- los recuadros de los grupos */
+  .fj-grupo {
+    display: flex;
+    flex-direction: column;
+    min-height: 112px;
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--tono) 9%, var(--ac-sup));
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tono) 32%, transparent);
+    transition:
+      box-shadow 0.18s ease-in-out,
+      background-color 0.18s ease-in-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-grupo[data-llama] {
+    background: color-mix(in oklab, var(--tono) 15%, var(--ac-sup));
+    box-shadow:
+      inset 0 0 0 2.5px var(--tono),
+      0 10px 22px -14px var(--tono);
+    cursor: pointer;
+  }
+  .fj-grupo > p:first-child {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 11px 12px 6px;
+    color: var(--tono);
+    font: 800 15px/19px var(--font-ac-titulo);
+  }
+  .fj-grupo > p:first-child > small {
+    flex: none;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: color-mix(in oklab, var(--tono) 18%, var(--ac-sup));
+    text-align: center;
+    font: 800 12px/20px var(--font-ac-ui);
+  }
+
+  .fj-esquina {
+    position: absolute;
+    left: -8px;
+    top: -9px;
+    box-shadow: 0 0 0 2.5px var(--ac-fondo);
+    border-radius: 99px;
+  }
+  .fj-aqui {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding: 6px 2px 2px;
+    color: var(--tono);
+    font: 700 13px/18px var(--font-ac-ui);
+  }
+  .fj-aqui svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  /* ---- las filas que se ordenan; con `fj-hilo`, unidas por la línea del tiempo */
+  .fj-filas {
+    position: relative;
+    display: grid;
+    gap: 9px;
+  }
+  .fj-fila {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 60px;
+    padding: 0 6px 0 2px;
+    border-radius: 16px;
+    background: var(--ac-sup);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-borde),
+      0 3px 0 var(--ac-borde);
+    color: var(--ac-texto);
+    font: 600 15px/21px var(--font-ac-ui);
+    user-select: none;
+  }
+  .fj-fila[data-estado] {
+    padding-left: 12px;
+  }
+  .fj-fila[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-bien-b),
+      0 3px 0 var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-fila[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-mal-b),
+      0 3px 0 var(--ac-mal-b);
+    color: var(--ac-mal-t);
+  }
+  .fj-mover {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 29px;
+    border-radius: 9px;
+    color: var(--ac-pri-texto);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-mover:active:not(:disabled) {
+    background: var(--ac-pri-suave);
+  }
+  .fj-mover:disabled {
+    color: var(--ac-tenue);
+    opacity: 0.35;
+  }
+  .fj-mover svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fj-hilo {
+    padding-left: 24px;
+  }
+  .fj-hilo::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 22px;
+    bottom: 22px;
+    width: 4px;
+    border-radius: 9px;
+    background: linear-gradient(#9161da, #6537b3);
+  }
+  .fj-fila[data-linea]::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: calc(50% - 8px);
+    width: 16px;
+    height: 16px;
+    border-radius: 99px;
+    border: 4px solid var(--ac-pri);
+    background: var(--ac-fondo);
+  }
+
+  /* ---- los pasos de una lista, el lugar que hay entre ellos y los escalones */
+  .fj-paso {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--ac-sup);
+    box-shadow: inset 0 0 0 1.5px var(--ac-borde);
+    color: var(--ac-texto);
+    font: 600 15px/21px var(--font-ac-ui);
+  }
+  .fj-paso[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-bien-b),
+      0 3px 0 var(--ac-bien-b);
+    margin-bottom: 3px;
+    color: var(--ac-bien-t);
+  }
+  .fj-hueco-fila {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 6px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-hueco-fila::before,
+  .fj-hueco-fila::after {
+    content: '';
+    flex: 1;
+    border-top: 2px dashed color-mix(in oklab, var(--ac-pri) 38%, var(--ac-borde));
+  }
+  .fj-hueco-fila > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 16px;
+    border-radius: 99px;
+    background: var(--ac-pri-suave);
+    color: var(--ac-pri-texto);
+    font: 700 14px/18px var(--font-ac-ui);
+    transition: background-color 0.15s ease-out;
+  }
+  .fj-hueco-fila:active > span,
+  .fj-hueco-fila[data-estado='elegida'] > span {
+    background: var(--ac-pri);
+    color: #fff;
+  }
+  .fj-hueco-fila[data-estado='mal']::before,
+  .fj-hueco-fila[data-estado='mal']::after {
+    border-color: var(--ac-mal-b);
+  }
+  .fj-hueco-fila[data-estado='mal'] > span {
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+  }
+  .fj-escalon {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 8px 12px 8px 9px;
+    border-radius: 12px;
+    background: var(--ac-bien-f);
+    box-shadow: 0 3px 0 color-mix(in oklab, var(--ac-bien-b) 60%, transparent);
+    color: var(--ac-bien-t);
+    font: 600 15px/20px var(--font-ac-ui);
+  }
+  .fj-escalon .fj-numero {
+    background: var(--ac-bien-b);
+    color: #fff;
+  }
+  .fj-escalon[data-toca] {
+    border: 2px dashed var(--ac-pri);
+    background: var(--ac-pri-suave);
+    box-shadow: none;
+    color: var(--ac-pri-texto);
+    font-weight: 700;
+  }
+  .fj-escalon[data-toca] .fj-numero {
+    background: var(--ac-pri);
+  }
+
+  /* lo que se pide, cuando cambia de una ronda a otra («la que NO es verdad», «la que SÍ lo es») */
+  .fj-pide {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+    font: 800 17px/23px var(--font-ac-titulo);
+  }
+  .fj-pide[data-pide='mal'] {
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+  }
+  /* la respuesta buena, cuando se muestra aparte */
+  .fj-buena {
+    padding: 13px 15px 14px;
+    border-radius: 18px;
+    background: var(--ac-bien-f);
+    color: var(--ac-texto);
+    font: 500 15px/21px var(--font-ac-ui);
+  }
+  .fj-buena > p:first-child,
+  .fj-buena > summary {
+    color: var(--ac-bien-t);
+    font: 800 15px/20px var(--font-ac-titulo);
+  }
+  .fj-buena > p:first-child {
+    margin-bottom: 7px;
+  }
+  .fj-buena > summary {
+    cursor: pointer;
+  }
+  .fj-buena .fj-numero {
+    background: var(--ac-bien-b);
+    color: #fff;
+  }
+
+  /* ---- el mapa de ideas en el teléfono: una idea, cómo se une y la otra idea, de arriba abajo */
+  .fj-union {
+    position: relative;
+    display: grid;
+    justify-items: stretch;
+    gap: 0;
+    padding: 13px;
+    border-radius: 20px;
+    background: var(--ac-sup);
+    box-shadow: var(--ac-sombra-tarjeta);
+  }
+  .fj-union[data-estado='abierta'] {
+    box-shadow:
+      inset 0 0 0 2px var(--ac-pri),
+      var(--ac-sombra-tarjeta);
+  }
+  .fj-union[data-estado='bien'] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-bien-b),
+      0 3px 0 var(--ac-bien-b);
+  }
+  .fj-union[data-estado='mal'] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-mal-b),
+      0 3px 0 var(--ac-mal-b);
+  }
+  .fj-union-idea {
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: var(--ac-pri-suave);
+    color: var(--ac-texto);
+    text-align: center;
+    font: 700 16px/21px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+  .fj-union-lazo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-self: center;
+    gap: 7px;
+    max-width: 94%;
+    min-height: 44px;
+    margin: 11px 0;
+    padding: 7px 15px 7px 12px;
+    border-radius: 99px;
+    border: 1.5px solid var(--ac-pri);
+    background: var(--ac-sup);
+    color: var(--ac-pri-texto);
+    text-align: left;
+    font: 700 15px/19px var(--font-ac-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-union-lazo[data-vacio] {
+    border-style: dashed;
+  }
+  .fj-union-lazo::before,
+  .fj-union-lazo::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1.5px);
+    width: 3px;
+    height: 11px;
+    background: color-mix(in oklab, var(--ac-pri) 45%, transparent);
+  }
+  .fj-union-lazo::before {
+    bottom: calc(100% + 1.5px);
+  }
+  .fj-union-lazo::after {
+    top: calc(100% + 1.5px);
+  }
+  .fj-union-lazo svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .fj-union[data-estado='bien'] .fj-union-lazo {
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+  }
+  .fj-union[data-estado='mal'] .fj-union-lazo {
+    border-color: var(--ac-mal-b);
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+  }
+  .fj-union[data-estado='mal'] .fj-union-lazo::after,
+  .fj-union[data-estado='abierta'] .fj-union-lazo::after {
+    display: none;
+  }
+  .fj-union[data-estado='abierta'] .fj-union-idea:last-child {
+    margin-top: 13px;
+  }
+  .fj-union-buena {
+    margin: -3px 0 11px;
+    color: var(--ac-bien-t);
+    text-align: center;
+    font: 700 15px/20px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+
+  /* ---- la conversación */
+  .fj-relato {
+    padding: 14px 17px 16px;
+    border-radius: 22px;
+    background: linear-gradient(155deg, var(--ac-info-f), color-mix(in oklab, var(--ac-info-f) 40%, var(--ac-sup)));
+    color: var(--ac-texto);
+    font: 500 17px/27px var(--font-ac-lectura);
+  }
+  .fj-charla {
+    display: grid;
+    gap: 10px;
+    padding: 13px 12px 15px;
+    border-radius: 22px;
+    background: linear-gradient(155deg, var(--ac-info-f), color-mix(in oklab, var(--ac-info-f) 45%, var(--ac-sup)));
+  }
+  .fj-quien {
+    color: var(--ac-info-t);
+    text-align: center;
+    font: 600 13px/18px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+  .fj-globo {
+    max-width: 84%;
+    padding: 10px 14px;
+    border-radius: 18px 18px 18px 5px;
+    background: var(--ac-sup);
+    box-shadow: 0 1px 3px #2b1a4024;
+    color: var(--ac-texto);
+    font: 500 16px/22px var(--font-ac-ui);
+  }
+  .fj-globo[data-mio] {
+    border-radius: 18px 18px 5px 18px;
+    background: var(--ac-pri);
+    color: #fff;
+  }
+  .fj-globo[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    box-shadow: inset 0 0 0 1.5px var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-globo[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    box-shadow: inset 0 0 0 1.5px var(--ac-mal-b);
+    color: var(--ac-mal-t);
+  }
+  .fj-globo > svg {
+    display: inline-block;
+    width: 17px;
+    height: 17px;
+    margin: -3px 6px 0 0;
+    vertical-align: middle;
+  }
+
+  /* ---- los dos lados de una tarjeta que se desliza */
+  .fj-lado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 58px;
+    margin-bottom: 3px;
+    padding: 8px 12px;
+    border-radius: 16px;
+    border: 1.5px solid color-mix(in oklab, var(--tono) 55%, var(--ac-borde));
+    background: color-mix(in oklab, var(--tono) 9%, var(--ac-sup));
+    box-shadow: 0 3px 0 color-mix(in oklab, var(--tono) 55%, var(--ac-borde));
+    color: var(--tono);
+    font: 700 15px/19px var(--font-ac-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-lado:active:not(:disabled) {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 color-mix(in oklab, var(--tono) 55%, var(--ac-borde));
+  }
+  .fj-lado[data-elegido] {
+    background: var(--tono);
+    color: var(--ac-fondo);
+  }
+  .fj-lado:disabled:not([data-elegido]) {
+    opacity: 0.55;
+  }
+  .fj-lado svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .fj-carta {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 168px;
+    padding: 26px 22px;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--ac-sup);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-borde),
+      0 14px 28px -20px #2b1a4080;
+    text-align: center;
+    font: 700 20px/28px var(--font-ac-titulo);
+    text-wrap: balance;
+    touch-action: pan-y;
+  }
+  .fj-carta[data-suelta] {
+    cursor: grab;
+  }
+  .fj-carta[data-suelta]:active {
+    cursor: grabbing;
+  }
+  .fj-carta[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    box-shadow: inset 0 0 0 2px var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-carta[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    box-shadow: inset 0 0 0 2px var(--ac-mal-b);
+    color: var(--ac-mal-t);
+  }
+  /* el color del lado al que se va llevando */
+  .fj-carta > i {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--tono) 20%, transparent);
+    box-shadow: inset 0 0 0 3px var(--tono);
+    pointer-events: none;
+  }
+
+  /* ---- el papel: los pasajes, los casos y lo que se lee antes de responder (como los versículos de la lección) */
+  .fj-papel {
+    position: relative;
+    overflow: hidden;
+    padding: 16px 18px 17px 23px;
+    border-radius: 22px;
+    background: linear-gradient(160deg, var(--ac-casi-f), color-mix(in oklab, var(--ac-casi-f) 42%, var(--ac-sup)));
+    color: var(--ac-texto);
+    font: 500 17px/27px var(--font-ac-lectura);
+    text-wrap: pretty;
+  }
+  .fj-papel::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background: linear-gradient(#ffda70, #e5a11a);
+  }
+  .fj-papel-t {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 7px;
+    color: var(--ac-casi-t);
+    font: 800 15px/20px var(--font-ac-titulo);
+  }
+  .fj-papel-t svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .fj-palabra {
+    padding: 2px 3px;
+    border-radius: 7px;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline dotted color-mix(in oklab, var(--ac-casi-b) 60%, transparent) 1.5px;
+    text-underline-offset: 6px;
+    transition: background-color 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-palabra[data-estado='elegida'] {
+    background: var(--ac-pri);
+    color: #fff;
+    text-decoration: none;
+  }
+  .fj-palabra[data-estado='bien'] {
+    background: var(--ac-bien-b);
+    color: #fff;
+    text-decoration: none;
+  }
+  .dark .fj-palabra[data-estado='bien'] {
+    color: #10241b;
+  }
+  .fj-palabra[data-estado='falto'] {
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+    text-decoration: underline solid var(--ac-bien-b) 2px;
+  }
+  .fj-palabra[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+    text-decoration: line-through;
+  }
+  .fj-palabra[data-estado='nada'] {
+    text-decoration: none;
+  }
+  /* la hoja donde se escribe, con renglones (como «Para tu vida» en la lección) */
+  .fj-hoja {
+    display: block;
+    width: 100%;
+    min-height: 166px;
+    padding: 5px 16px 10px;
+    resize: vertical;
+    border: 0;
+    border-radius: 20px;
+    background-color: color-mix(in oklab, var(--ac-casi-f) 62%, var(--ac-sup));
+    background-image: linear-gradient(transparent 30px, color-mix(in oklab, var(--ac-casi-b) 26%, transparent) 30px);
+    background-size: 100% 31px;
+    background-position: 0 5px;
+    background-attachment: local;
+    color: var(--ac-texto);
+    font: 500 17px/31px var(--font-ac-lectura);
+  }
+  .fj-hoja::placeholder {
+    color: var(--ac-texto-2);
+    opacity: 0.85;
+  }
+  .fj-hoja:focus {
+    outline: 3px solid color-mix(in oklab, var(--ac-foco) 45%, transparent);
+    outline-offset: 1px;
+  }
+  .fj-hoja[data-oye] {
+    outline: 3px solid var(--ac-mal-b);
+  }
+
+  /* ---- las palabras que se buscan en la sopa y las del crucigrama */
+  .fj-buscada {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 99px;
+    border: 1.5px dashed var(--ac-borde-f);
+    background: var(--ac-sup);
+    color: var(--ac-texto);
+    font: 800 14px/1 var(--font-ac-ui);
+    letter-spacing: 0.03em;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-buscada[data-estado] {
+    border-style: solid;
+  }
+  .fj-buscada[data-estado='bien'] {
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+  }
+  .fj-buscada:is([data-estado='falto'], [data-estado='toca']) {
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+    color: var(--ac-pri-texto);
+  }
+  .fj-buscada[data-puesta] > span {
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    opacity: 0.6;
+  }
+  .fj-buscada > b {
+    padding: 3px 6px;
+    border-radius: 99px;
+    background: var(--ac-pri);
+    color: #fff;
+    font: 800 11px/1 var(--font-ac-ui);
+  }
+  .fj-tablero {
+    border-radius: 20px;
+    background: var(--ac-sup);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-borde),
+      var(--ac-sombra-tarjeta);
+  }
+  .fj-cruce {
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    border: 1.5px solid var(--ac-borde-f);
+    background: var(--ac-sup);
+    color: var(--ac-texto);
+    text-align: center;
+    text-transform: uppercase;
+    caret-color: transparent;
+    font: 800 17px/1 var(--font-ac-ui);
+  }
+  .fj-cruce:focus {
+    outline: 3px solid color-mix(in oklab, var(--ac-foco) 55%, transparent);
+    border-color: var(--ac-pri);
+  }
+  .fj-cruce:disabled {
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+  }
+  .fj-cruce[data-estado='toca'] {
+    border-color: var(--ac-pri);
+    background: var(--ac-pri-suave);
+  }
+  .fj-cruce[data-estado='bien'] {
+    border-color: var(--ac-bien-b);
+    background: var(--ac-bien-f);
+    color: var(--ac-bien-t);
+  }
+  .fj-cruce[data-estado='mal'] {
+    border-color: var(--ac-mal-b);
+    background: var(--ac-mal-f);
+    color: var(--ac-mal-t);
+  }
+
+  /* ---- los cofres de «Abre las cajas» */
+  .fj-caja {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 118px;
+    padding: 8px 6px;
+    overflow: visible;
+    border-radius: 20px;
+    background: var(--ac-sup);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-borde),
+      0 3px 0 var(--ac-borde);
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-caja[data-estado='brilla'] {
+    box-shadow:
+      inset 0 0 0 2px var(--ac-oro),
+      0 3px 0 var(--ac-oro),
+      0 0 26px -4px #ffc85799;
+  }
+  .fj-caja[data-estado='premio'] {
+    background: var(--ac-bien-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-bien-b),
+      0 3px 0 var(--ac-bien-b);
+  }
+  .fj-caja:is([data-estado='vacia'], [data-estado='cerrada']) {
+    background: var(--ac-sup-2);
+    box-shadow: none;
+  }
+  .fj-cofre {
+    width: 82px;
+    max-width: 100%;
+    height: auto;
+  }
+  .fj-caja:is([data-estado='premio'], [data-estado='vacia']) .fj-cofre {
+    width: 62px;
+  }
+
+  /* ---- las cartas de la memoria */
+  .fj-cara {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 12px;
+    border-radius: 18px;
+    background: var(--ac-sup);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-pri),
+      0 3px 0 var(--ac-pri);
+    color: var(--ac-texto);
+    text-align: center;
+    font: 700 15px/20px var(--font-ac-ui);
+    text-wrap: balance;
+  }
+  .fj-cara[data-estado='bien'] {
+    background: var(--ac-bien-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-bien-b),
+      0 3px 0 var(--ac-bien-b);
+    color: var(--ac-bien-t);
+  }
+  .fj-cara[data-estado='mal'] {
+    background: var(--ac-mal-f);
+    box-shadow:
+      inset 0 0 0 1.5px var(--ac-mal-b),
+      0 3px 0 var(--ac-mal-b);
+    color: var(--ac-mal-t);
+  }
+  .fj-dorso {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 50% 46%, #ffe48a3d, transparent 58%),
+      linear-gradient(145deg, #9161da, #6537b3 62%, #50309a);
+    box-shadow:
+      inset 0 0 0 5px #ffffff1f,
+      0 3px 0 #492481;
+    color: #ffda70;
+  }
+
+  /* ---- el camino del laberinto */
+  .fj-camino {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .fj-camino > span:not(.contents),
+  .fj-camino > .contents > span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 99px;
+    background: var(--ac-sup-2);
+    color: var(--ac-texto-2);
+    font: 800 14px/1 var(--font-ac-ui);
+  }
+  .fj-camino i {
+    flex: 1;
+    min-width: 8px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--ac-sup-2);
+  }
+  .fj-camino i[data-lleno] {
+    background: linear-gradient(90deg, #ffda70, #ff8a24);
+  }
+  .fj-camino span[data-e='toca'] {
+    background: var(--ac-pri-suave);
+    color: var(--ac-pri-texto);
+  }
+  .fj-camino span[data-e='bien'] {
+    background: var(--ac-bien-b);
+    color: #fff;
+  }
+  .fj-camino span[data-e='mal'] {
+    background: var(--ac-mal-b);
+    color: #fff;
+  }
+  .fj-camino svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* cada parte de lo que se jugó, al terminar: el recorrido y las parejas */
+  .fj-repaso {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px 13px;
+    border-radius: 18px;
+    background: var(--ac-sup);
+    box-shadow: var(--ac-sombra-tarjeta);
+    color: var(--ac-texto);
+    font: 500 15px/21px var(--font-ac-ui);
+  }
+  .fj-repaso > p {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .fj-repaso > p:first-child {
+    align-items: center;
+    color: var(--ac-bien-t);
+    font-weight: 700;
+  }
+  .fj-repaso[data-estado='mal'] > p:first-child {
+    color: var(--ac-mal-t);
+  }
+  .fj-repaso > p > svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    margin-top: 3px;
+  }
+
+  /* ---- la cesta de «¡Atrápalas!»: mimbre, con el nombre del grupo en el borde */
+  .fj-cesta {
+    position: relative;
+    margin-top: 6px;
+    padding-top: 26px;
+  }
+  .fj-cesta-borde {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 9px 12px 9px 16px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #e9b878, #c98a4b 62%, #b67437);
+    box-shadow:
+      inset 0 1.5px 0 #ffffff70,
+      0 5px 10px -4px #5b351a80;
+    color: #331b08;
+  }
+  .fj-cesta-borde > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .fj-cesta-borde small {
+    display: block;
+    font: 600 13px/17px var(--font-ac-ui);
+    opacity: 0.9;
+  }
+  .fj-cesta-borde strong {
+    display: block;
+    font: 800 18px/23px var(--font-ac-titulo);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .fj-cesta-cuenta {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 9px;
+    border-radius: 99px;
+    background: #fff7e8;
+    color: #6b3b12;
+    font: 800 17px/1 var(--font-ac-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .fj-cesta-asa {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 62%;
+    max-width: 230px;
+    height: 56px;
+    translate: -50% 0;
+    border: 9px solid #b67437;
+    border-bottom: 0;
+    border-radius: 120px 120px 0 0;
+    box-shadow: inset 0 3px 0 #e9b87899;
+  }
+  .fj-cesta-fondo {
+    display: grid;
+    gap: 8px;
+    margin: -6px 9px 0;
+    min-height: 74px;
+    padding: 18px 11px 13px;
+    border-radius: 0 0 30px 30px;
+    background:
+      repeating-linear-gradient(90deg, #00000012 0 13px, transparent 13px 26px),
+      repeating-linear-gradient(0deg, #ffffff24 0 9px, transparent 9px 18px),
+      linear-gradient(180deg, #cf9557, #a9672f);
+    box-shadow:
+      inset 0 8px 12px -6px #4a2a127a,
+      0 8px 16px -10px #5b351aa6;
+  }
+  .fj-cesta-vacia {
+    align-self: center;
+    justify-self: center;
+    padding: 5px 13px;
+    border-radius: 99px;
+    background: #fff7e8e6;
+    color: #6b3b12;
+    text-align: center;
+    font: 600 14px/19px var(--font-ac-ui);
+  }
+  .dark :is(.fj-cesta-borde, .fj-cesta-fondo, .fj-cesta-asa) {
+    filter: brightness(0.86) saturate(0.92);
+  }
+  .dark .fj-cesta-fondo > * {
+    filter: brightness(1.1);
+  }
+  .fj-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: #fffaf0;
+    box-shadow: 0 2px 5px #4a2a1240;
+    color: #2b1c10;
+    text-align: left;
+    font: 600 15px/21px var(--font-ac-ui);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-nota > span:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .fj-nota small {
+    display: block;
+    margin-top: 2px;
+    font: 700 13px/18px var(--font-ac-ui);
+  }
+  .fj-nota[data-estado='bien'] {
+    background: #e5f6ed;
+    color: #146044;
+  }
+  .fj-nota[data-estado='mal'] {
+    background: #fceae5;
+    color: #8b3b2f;
+  }
+
+  /* ---- las puertas del laberinto: madera, con el letrero de la frase */
+  .fj-puerta {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 214px;
+    padding: 46px 12px 30px;
+    border-radius: 86px 86px 12px 12px;
+    background:
+      repeating-linear-gradient(90deg, #0000001c 0 1.5px, transparent 1.5px 25%),
+      linear-gradient(180deg, #b9783f, #8d5426);
+    box-shadow:
+      inset 0 0 0 5px #7a4620,
+      inset 0 0 0 7px #d79a5c66,
+      0 10px 18px -12px #3a1d0b;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-puerta > span:first-child {
+    position: absolute;
+    left: 50%;
+    top: 15px;
+    display: grid;
+    place-items: center;
+    width: 27px;
+    height: 27px;
+    translate: -50% 0;
+    border-radius: 99px;
+    background: #ffe9bd;
+    color: #6b3b12;
+    font: 800 14px/1 var(--font-ac-ui);
+  }
+  .fj-puerta::after {
+    content: '';
+    position: absolute;
+    right: 13px;
+    bottom: 11px;
+    width: 11px;
+    height: 11px;
+    border-radius: 99px;
+    background: radial-gradient(circle at 35% 30%, #fff1c4, #e5a11a 70%);
+    box-shadow: 0 1px 2px #0006;
+  }
+  .fj-letrero {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: #fffaf0;
+    box-shadow: 0 2px 5px #0000003d;
+    color: #2b1c10;
+    font: 600 15px/20px var(--font-ac-ui);
+    overflow-wrap: anywhere;
+  }
+  .fj-puerta small {
+    display: block;
+    margin-top: 7px;
+    padding: 3px 6px;
+    border-radius: 99px;
+    background: #fffaf0;
+    color: #6b3b12;
+    text-align: center;
+    font: 800 12px/16px var(--font-ac-ui);
+  }
+  .fj-puerta[data-estado='elegida'] {
+    box-shadow:
+      inset 0 0 0 5px #7a4620,
+      inset 0 0 0 7px #d79a5c66,
+      0 0 0 3px var(--ac-pri);
+  }
+  .fj-puerta[data-estado='abierta'] {
+    background: linear-gradient(180deg, #ffe9a3, #ffc65c);
+    box-shadow:
+      inset 0 0 0 5px var(--ac-bien-b),
+      0 0 26px -4px #ffcf6b;
+  }
+  .fj-puerta[data-estado='abierta'] small {
+    background: var(--ac-bien-b);
+    color: #fff;
+  }
+  .fj-puerta[data-estado='cerrada'] {
+    filter: saturate(0.7) brightness(0.86);
+  }
+  .fj-puerta[data-estado='cerrada'] small {
+    background: #fceae5;
+    color: #8b3b2f;
+  }
+  .fj-puerta[data-estado='apagada'] {
+    filter: saturate(0.55) brightness(0.9);
+    opacity: 0.8;
+  }
+
+  /* ---- «En el mapa»: el dibujo es el del atlas (atlas.css); aquí, los lugares para tocar */
+  .fj-mapa {
+    --sa-ui: var(--font-ac-ui);
+    /* (en un teléfono caben la pregunta, el mapa entero y «Comprobar») */
+    height: clamp(300px, 38vh, 440px);
+  }
+  .fj-sitio {
+    position: absolute;
+    pointer-events: none;
+  }
+  .fj-sitio > button {
+    pointer-events: auto;
+  }
+  .fj-sitio > i {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    translate: -50% -50%;
+    border-radius: 99px;
+    background: #fff;
+    box-shadow:
+      inset 0 0 0 3.5px var(--ac-pri),
+      0 0 0 1.5px #fff,
+      0 1px 4px #0006;
+    color: #fff;
+    pointer-events: none;
+    transition:
+      width 0.16s ease-out,
+      height 0.16s ease-out;
+  }
+  .fj-sitio > button {
+    position: absolute;
+    z-index: 1;
+    border-radius: 10px;
+    background: var(--ac-sup);
+    box-shadow:
+      0 0 0 1.5px var(--ac-borde-f),
+      0 2px 5px #0003;
+    color: var(--ac-texto);
+    text-align: center;
+    white-space: pre;
+    font: 700 13px/15px var(--font-ac-ui);
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fj-sitio[data-estado='elegida'] > i {
+    width: 21px;
+    height: 21px;
+    background: var(--ac-pri);
+    box-shadow:
+      inset 0 0 0 6.5px var(--ac-pri),
+      inset 0 0 0 9px #fff,
+      0 0 0 2.5px #fff,
+      0 1px 5px #0007;
+  }
+  .fj-sitio[data-estado='elegida'] > button {
+    background: var(--ac-pri);
+    box-shadow: 0 2px 7px #0005;
+    color: #fff;
+  }
+  .fj-sitio:is([data-estado='bien'], [data-estado='mal'], [data-estado='hecho']) > i {
+    width: 23px;
+    height: 23px;
+    background: var(--ac-bien-b);
+    box-shadow:
+      0 0 0 2px #fff,
+      0 1px 5px #0006;
+  }
+  .fj-sitio > i > svg {
+    width: 62%;
+    height: 62%;
+  }
+  .dark .fj-sitio:is([data-estado='bien'], [data-estado='hecho']) > i {
+    color: #10241b;
+  }
+  .fj-sitio[data-estado='bien'] > button {
+    background: var(--ac-bien-f);
+    box-shadow:
+      0 0 0 2px var(--ac-bien-b),
+      0 2px 6px #0004;
+    color: var(--ac-bien-t);
+  }
+  .fj-sitio[data-estado='mal'] > i {
+    background: var(--ac-mal-b);
+  }
+  .fj-sitio[data-estado='mal'] > button {
+    background: var(--ac-mal-f);
+    box-shadow:
+      0 0 0 2px var(--ac-mal-b),
+      0 2px 6px #0004;
+    color: var(--ac-mal-t);
+  }
+  .fj-sitio[data-estado='hecho'] > i {
+    width: 19px;
+    height: 19px;
+  }
+  .fj-sitio[data-estado='hecho'] > button {
+    background: color-mix(in oklab, var(--ac-sup) 78%, transparent);
+    box-shadow: none;
+    color: var(--ac-texto-2);
+  }
+  .fj-sitio[data-estado='apagada'] {
+    opacity: 0.55;
+  }
+  /* (lo que se acaba de tocar o de responder, por encima de los demás) */
+  .fj-sitio:is([data-estado='elegida'], [data-estado='bien'], [data-estado='mal']) > * {
+    z-index: 3;
+  }
+  .fj-viaje {
+    fill: none;
+    stroke: var(--ac-pri);
+    stroke-width: 2.6px;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+  .fj-viaje[data-ahora] {
+    stroke-dasharray: 1;
+    animation: fj-viaje 0.7s 0.1s ease-out both;
+  }
+  @keyframes fj-viaje {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fj-viaje[data-ahora] {
+    animation: none;
+  }
+  .fj-sitio > *,
+  .fj-avance > i > b,
+  .fj-espacio,
+  .fj-elige > button,
+  .fj-grupo,
+  .fj-palabra {
+    transition: none;
+  }
+}

@@ -15,6 +15,8 @@ import type { Bien, CasaPrivada, CasaVisita, CiudadEstado } from "@shared/ciudad
 import { STATIONS } from "./data";
 import { newSave, type SaveData } from "./state";
 import { gameStore, type OnlineHud } from "./store";
+import type { Camino } from "@shared/caminos";
+import type { FigureLook } from "./three/characters";
 import { anotarServido } from "./servido";
 
 const API = "/api/jerusalen";
@@ -61,6 +63,14 @@ export function avisarMisiones(m: { titulo: string; premio: number; gozo?: numbe
     gameStore.toast(`${x.titulo}${x.premio ? ` · +${x.premio} de mérito` : ""}${x.gozo ? ` · +${x.gozo} de gozo` : ""}`, "gold");
     if (x.titulo.startsWith("🔥")) avisarRacha();
   }
+}
+
+const VESTIDURAS: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
+/** La vestidura con la que se ve a alguien en la ciudad y en la entrada: la de su camino o la de su escalón. */
+export function vestiduraDe(e: EscalonId | null | undefined, camino?: Camino): FigureLook {
+  if (camino === "profecia") return "profeta";
+  if (camino === "realeza") return "oficial";
+  return VESTIDURAS[Math.max(1, Math.min(4, escalonRank(e ?? "sacerdote")))];
 }
 
 /** Ropa del personaje según su escalón (el mundo usa los cinco rangos del modo local). */

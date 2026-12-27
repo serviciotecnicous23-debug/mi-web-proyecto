@@ -79,6 +79,8 @@ function VersionLegible({ pieza, v }: { pieza: Pieza; v: any }) {
           {apoyo}
         </div>
       );
+    case "mapa":
+      return <ol className="list-decimal pl-5 space-y-1">{v.preguntas.map((p: any, k: number) => <li key={k}><span className="font-semibold">{p.texto}</span> {p.respuesta} <span className="text-ac-texto-2">— {p.explica}</span><p className="text-xs text-ac-texto-2 mt-1">Lo dice la lección: <em>{p.apoyo}</em>{p.ref ? ` · ${p.ref}` : ""}</p></li>)}</ol>;
     case "explica":
       return <div><p className="font-semibold">{v.clave.pregunta}</p><p className="text-xs">Ideas: {v.clave.ideas.map((i: any) => `${i.texto} (${i.peso})`).join(" · ")}</p><p className="text-xs">Modelo: {v.clave.modelo}</p>{apoyo}</div>;
     default:

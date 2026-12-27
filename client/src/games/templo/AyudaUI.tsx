@@ -3,11 +3,12 @@
  * alfolí desde los anuncios de la plaza.
  */
 import { useEffect, useState } from "react";
-import { HandHeart, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AYUDA_MAX, AYUDA_MIN, VERSO_AYUDA, type AyudaDada, type AyudaEstado, type BienAyuda } from "@shared/ayuda";
 import { avisarMisiones } from "./online";
 import { gameStore } from "./store";
+import { Ico } from "./iconos";
 
 async function pedir<T>(path: string, body?: unknown): Promise<{ ok: boolean; data: (T & { message?: string }) | null }> {
   try {
@@ -51,9 +52,9 @@ export function PedirAyuda() {
   };
   const m = e.mio;
   return (
-    <section className="space-y-2 rounded-xl border border-teal-200 p-3 dark:border-teal-900/60" data-testid="casa-ayuda">
+    <section className="tpl-carta tpl-verde space-y-2 p-3" data-testid="casa-ayuda">
       <p className="flex items-center gap-1.5 font-black">
-        <HandHeart className="h-4 w-4 text-teal-600" /> Pide ayuda a tu barrio
+        <Ico e="🤝" /> Pide ayuda a tu barrio
       </p>
       <p className="text-[11px] text-stone-500">Una vez por día puedes pedir a tus vecinos algo para tu ofrenda. Lo que te den llega a tu alfolí.</p>
       {aviso && <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{aviso}</p>}
@@ -73,7 +74,7 @@ export function PedirAyuda() {
             </button>
           ))}
           <select
-            className="rounded-md border border-stone-300 bg-white px-1.5 py-1 dark:border-stone-700 dark:bg-stone-900"
+            className="tpl-campo px-1.5 py-1"
             value={cantidad}
             onChange={(ev) => setCantidad(Number(ev.target.value))}
             aria-label="Cuánto pides"
@@ -118,7 +119,7 @@ export function PedidosBarrio({ alDar }: { alDar?: (bienes: AyudaEstado["bienes"
   return (
     <section data-testid="anuncios-ayuda">
       <p className="mb-1 font-black">
-        <HandHeart className="-mt-0.5 mr-1 inline h-4 w-4 text-teal-600" /> Pedidos de tu barrio
+        <Ico e="🤝" className="mr-1" /> Pedidos de tu barrio
       </p>
       {aviso && <p className="mb-1 rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">{aviso}</p>}
       {e.pedidos.length ? (
