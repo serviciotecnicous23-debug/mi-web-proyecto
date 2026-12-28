@@ -13,15 +13,15 @@ export function Barras({ filas, de, corta = 6, cifra = numero }: { filas: Fila[]
   return (
     <>
       <ul className="ig-barras">
-        {filas.slice(0, todas ? filas.length : corta).map((f) => (
-          <li key={f.enlace ?? f.nombre}>
+        {filas.slice(0, todas ? filas.length : corta).map((f, i) => (
+          <li key={`${f.enlace ?? f.nombre}-${i}` /* dos personas se pueden llamar igual */}>
             <b>{f.enlace ? <Link href={f.enlace}>{f.nombre}</Link> : f.nombre}</b>
             <em>{cifra(f.n)}{conNota && <small>{f.nota ?? (de > 0 ? `${Math.round((100 * f.n) / de)} %` : "")}</small>}</em>
             <span className="pa-barra" aria-hidden="true"><span style={{ width: `${f.n > 0 ? Math.max(2, (100 * f.n) / tope) : 0}%` }} /></span>
           </li>
         ))}
       </ul>
-      {filas.length > corta && !todas && <button type="button" className="ig-mas" onClick={() => setTodas(true)}>Ver los otros {filas.length - corta} <ChevronDown aria-hidden="true" /></button>}
+      {filas.length > corta && !todas && <button type="button" className="ig-mas" onClick={() => setTodas(true)}>{filas.length - corta === 1 ? "Ver 1 más" : `Ver los otros ${filas.length - corta}`} <ChevronDown aria-hidden="true" /></button>}
     </>
   );
 }

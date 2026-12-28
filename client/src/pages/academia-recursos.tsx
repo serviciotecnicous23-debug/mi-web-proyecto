@@ -12,9 +12,9 @@ import { useTituloAcademia } from "@/components/academia/titulo";
 import { esLeccionPublica, type AcademiaEstado, type EspecialidadId, type MateriaResumen } from "@shared/academia-base";
 import { recursosParaAhora, videoDeYoutube, type RecursoListado, type RecursosAcademia, type TipoRecurso } from "@shared/academia-recursos";
 import { contieneTodos, terminos } from "@shared/buscar-texto";
-import { pedir, useAcademiaEstado, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar, useAcademiaEstado } from "@/components/academia/api";
 import { estaInscrito } from "@/components/academia/boton-materia";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { BuscadorDePortada } from "@/components/academia/plan/buscador";
 import { IconoEspecialidad } from "@/components/academia/plan/especialidad";
 import { Cuentas, GrupoMateria, ICONO_RECURSO, TarjetaVideo, VentanaVideo } from "@/components/academia/recursos/piezas";
@@ -65,7 +65,7 @@ function Banda({ id, nivel, escudo, sobre, titulo, lista, abierta, alTocar, chil
 
 export default function AcademiaRecursos() {
   const estado = useAcademiaEstado();
-  const q = useQuery<RecursosAcademia, ErrorAcademia>({ queryKey: ["academia", "recursos"], queryFn: () => pedir("GET", "/api/academia/recursos"), retry: false, staleTime: 10 * 60_000 });
+  const q = useQuery<RecursosAcademia, ErrorAcademia>({ queryKey: ["academia", "recursos"], queryFn: () => pedir("GET", "/api/academia/recursos"), retry: reintentar, staleTime: 10 * 60_000 });
   useTituloAcademia("Recursos de estudio");
   const search = useSearch();
   const inicial = useMemo(() => new URLSearchParams(search), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,11 +119,7 @@ export default function AcademiaRecursos() {
   if (q.isLoading || estado.isLoading) return <Cargando />;
   if (q.error?.status === 403 || estado.error?.status === 403) return <PantallaCerrada mensaje={(q.error ?? estado.error)!.message} />;
   if (!q.data || !e) {
-    return (
-      <PaginaCerrada icono={SearchX} titulo="No se pudieron cargar los recursos" mensaje="Revisa tu conexión e inténtalo otra vez." volver={{ a: "/academia/catalogo", texto: "Catálogo" }}>
-        <button type="button" className="sa-boton" onClick={() => { void q.refetch(); void estado.refetch(); }}><span>Intentar otra vez</span></button>
-      </PaginaCerrada>
-    );
+    return <NoCargo q={{ error: q.error ?? estado.error, refetch: () => { void q.refetch(); void estado.refetch(); } }} volver={{ a: "/academia/catalogo", texto: "Catálogo" }} />;
   }
 
   const inscrito = estaInscrito(e);

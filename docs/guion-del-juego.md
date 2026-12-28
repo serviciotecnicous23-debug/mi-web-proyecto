@@ -690,21 +690,33 @@ Van en `client/public/musica/<pista>.m4a` (AAC de 96 kbps, también para iPhone)
 
 | Lugar | Pista |
 |---|---|
-| El templo | de día (dos variantes), de noche y en fiesta |
-| La ciudad | de día (dos variantes), de noche, el mercado, el barrio, la calle de los siervos, el patio (dos variantes) y la fiesta en la plaza |
+| El templo | de día, de noche y en fiesta |
+| La ciudad | de día, de noche, el mercado, el barrio, la calle de los siervos, el patio y la fiesta en la plaza |
 | Por dentro | la casa, el huerto, la escuela de los profetas, el palacio, la cámara de los sacerdotes y el aula (con su música de examen) |
 | Ventanas | «¿Quién es sabio?» (el tema y el suspenso), el concurso, la historia de la temporada (la amenaza de Senaquerib o la Pascua) |
 | Juegos | los de mesa (tranquila), los de grupo (alegre), los rápidos (con energía) y los de fiesta, más dos golpes cortos al ganar y al perder |
 
+Cuántas variantes tiene cada lugar, y cuáles: `PISTAS` en `banda-sonora.ts`.
+
 **Cómo suena (`banda-sonora.ts`).**
 - Cada mundo dice dónde está el jugador (`audio.lugar`). La ciudad lo mira cada 0,6 s según la zona, la hora y la fiesta.
 - Las ventanas y los juegos piden la suya encima: la ventana abierta (`encimaDeVentana`) y el evento `jer-musica` de cada juego (`detail`: el juego, o `null` al cerrarse). Para el golpe final se usa `jer-golpe` (`"victoria"` o `"derrota"`).
-- Dos voces `<audio>` se cruzan en 2,6 s. Al acercarse el final, pasa a la otra variante del lugar.
+- Dos voces `<audio>` se cruzan en 2,6 s, sin bajón en medio. Al acercarse el final, pasa a otra variante del lugar
+  (`TERMINA` dice dónde acaba de verdad la música de las primeras grabaciones, que traían silencio al final).
+- Se entra por cualquiera de las variantes del lugar, y al volver pronto la pista sigue donde iba. Caminar por la orilla de una
+  zona no cambia la música a cada paso: el lugar nuevo tiene que durar un segundo.
 - Las pistas respetan «Música», «Sin sonido» y la radio, bajan un momento en los logros y tienen su «Volumen de la música» en la pausa.
-- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no carga, vuelve el arpa.
+- Mientras suena una pista, el arpa hecha en el momento se calla. Si una pista no baja, la que suena sigue hasta que entra otra
+  del lugar; si no baja ninguna, el arpa, y a los 45 segundos se vuelve a intentar.
+- Al silenciar y volver enseguida regresa la misma pista; quien entra a un lugar y sale antes de que baje su música sigue con la que
+  traía; y si el teléfono la pausó (se bloqueó, entró una llamada), al volver sigue donde iba. Todo eso lo prueba, con un audio
+  fingido, `shared/banda-sonora-cruces.test.ts`.
+- La radio aparta la música desde cualquier lugar del juego: `audio.ts` mira la clase `radio-mini-open` de la página.
 - El service worker deja pasar `/musica/`.
 
-**Agregar una pista:** se escribe su pedido en `pistas.json`, se genera con `generar_musica.sh <id>`, se revisa con `procesar_musica.sh <id>` y se suma a `PISTAS` en `banda-sonora.ts`. La prueba `shared/banda-sonora.test.ts` comprueba que exista.
+**Agregar una pista:** se compone con ACE-Step (en la computadora de Luis), se eligen las tomas midiéndolas (que no tengan cortes,
+silencios ni voces), se masteriza al mismo volumen que las demás (−16 LUFS, sin silencio al final) y se suma a `PISTAS` en
+`banda-sonora.ts`, siempre con un nombre nuevo: lo publicado no se pisa. La prueba `shared/banda-sonora.test.ts` comprueba que exista.
 
 ## 7d. Se puede pasar a todas partes (13 de noviembre de 2026)
 
@@ -861,7 +873,7 @@ variables (`--tpl-oro`, `--tpl-oro-viejo`, `--tpl-tinta`, `--tpl-cedro`, `--tpl-
 
 - **Las paredes** (`carve`, en `three/structures.ts`): tableros enmarcados, cada uno con su marco aparte (no hay líneas
   que se crucen). El fondo es más oscuro (`FONDO`) y la talla en oro claro (`TALLA`): querubines, palmeras con una copa
-  de siete hojas que suben y caen (nada en forma de cruz) y flores abiertas. Abajo va el zócalo y arriba el friso con
+  de nueve hojas que suben y caen (nada en forma de cruz) y flores abiertas. Abajo va el zócalo y arriba el friso con
   flores. Antes era oro sobre oro y no se leía.
 - **El piso de oro**: láminas de oro pulido (`tiles`, armado con `sinGastarAzar` para no cambiar el azar del templo), y
   el metal acostado tiene menos ruido y relieve en el material compartido (antes parecía papel arrugado).
@@ -1115,6 +1127,81 @@ se juega. Se rehízo el aspecto; las reglas, los lugares y lo que cada quien gan
 - **La luz** (`luzDeLaHora`, en `three/luces.ts`) es la misma en la ciudad, el templo y el huerto. De noche, las antorchas y los
   braseros alumbran lo que tienen cerca. Con lluvia el piso se moja.
 - **Nada tapa a quien juega**: antes la casa entera se volvía transparente; ahora se abre un hueco redondo (`three/hueco.ts`).
+
+## 7ab. El templo por dentro, la música y los sonidos de fondo (27 de diciembre de 2026)
+
+La segunda parte del pedido de Luis: «los utensilios, todos los demás detalles, hasta las bandas sonoras».
+
+- **El templo** (`three/structures.ts`): el Lugar Santo con su piso de oro, el candelero, la mesa de los panes y el altar del
+  incienso; el velo, los querubines con alas de plumas y el arca; las columnas Jaquín y Boaz; las paredes de oro talladas de
+  palmeras, flores y querubines; las ventanas con celosía; las diez basas, con querubines y palmeras en sus tableros (1 Reyes
+  7:29, 36); el coro, el lugar de la enseñanza, las cámaras, los toldos y el corral.
+  - **Lo que tapa la vista desde adentro** (`alFrente`: las columnas y las hojas de la puerta) se quita al pasar la puerta. En el
+    pórtico se queda: si la puerta está cerrada, se tiene que ver.
+  - **Nada que parezca una cruz:** las tablitas de las ventanas van solo hacia arriba, y ninguna franja pasa por delante de ellas.
+  - Los montones de los diezmos crecen (solo el grano) hasta donde no tapan el círculo donde se entregan.
+- **El cielo** (`buildSky`): las nubes están pintadas en el mismo cielo, se mueven despacio, toman la luz del lado del sol y se
+  cierran cuando llueve (`cubierto`). Antes eran unas bolas con caras planas.
+- **El humo del altar** (`Fx.columna`): una columna ancha que sube y se abre, se ve de día y de noche.
+- **La piedra es piedra** (`tonoDe` en `three/pinturas.ts`): al variar el tono de una piedra, se recuerda de qué color salió. Antes,
+  una de cada veinte piedras claras tomaba la pintura de la tela.
+- **La música**: piezas nuevas para casi todos los lugares, compuestas como las de la sección 7d. En cada lugar quedaron las
+  mejores, nuevas o de antes.
+- **Los sonidos de fondo** (`ambiente.ts`): grabaciones propias de 20 segundos que dan la vuelta sin que se note, en
+  `client/public/arte-juegos/v1/jerusalen/sonidos/`. Pájaros, grillos, mercado, pueblo, artesanos, niños, agua, fuego, viento,
+  rebaño, el horno de la casa y la lluvia; y sueltos, el gallo del amanecer y el búho.
+  - Cada mundo pide su **mezcla** con una cuenta pura (`mezclaDeCiudad`, `mezclaDelTemplo`, `mezclaDeCasa`, `mezclaDelHuerto`)
+    según el lugar, la hora, la gente y la lluvia. Antes solo la ciudad y el templo tenían fondo, y era ruido filtrado.
+  - Solo baja lo que se va a oír, y lo que se calla un rato deja de gastar. Con la radio puesta, el fondo baja. El gallo y el búho
+    bajan durante la noche, para que el gallo cante desde el primer amanecer.
+  - La naturaleza está hecha con cuentas (silbidos, burbujas, chasquidos) y el gentío, con voces de OmniVoice mezcladas de lejos:
+    no se entiende ninguna palabra.
+  - **Agregar uno:** el archivo `fondo-<nombre>.m4a` trae la vuelta entera y un segundo más; se suma a `FONDOS` con sus segundos
+    y se usa en alguna mezcla. La prueba `shared/ambiente.test.ts` comprueba que exista.
+
+## 7ac. El fuego y el humo de verdad (27 de diciembre de 2026)
+
+Hasta aquí el fuego era un puñado de bolas de luz. Ahora arde.
+
+- **Las llamas** (`three/llamas.ts`): lenguas que suben, se doblan y se afilan, con sus brasas y su resplandor. Todas las de un
+  lugar son un solo dibujo.
+  - **Las que cambian** (el altar, los braseros y las antorchas del templo, el incienso, el horno de los panes) se ponen en cada
+    cuadro con `fx.flame` y `fx.fire`.
+  - **Las que van con una pieza** (los candiles, las lámparas de pared, los hornos, las fogatas, el fogón y el brasero de la casa,
+    los candeleros del aula) se apuntan con `lumbre(...)` al armarla y salen en `mallaDeLuz(...)`: si la pieza se mueve o se copia,
+    su llama va con ella.
+  - Un toque atraviesa la llama, para no elegir un mueble por tocar cerca de su lámpara.
+- **El humo** (`three/fx.ts`): copos con su propia forma, que giran y toman la luz de la hora (`setLuz`): claro de día, oscuro de
+  noche.
+- **La luz en las paredes** tiene un tope: junto a una antorcha, el muro se tiñe y no se quema.
+- **Las fogatas de los peregrinos** (`construirTiendas`, en `ciudad/pascua3d.ts`) van delante de sus tiendas, que abren hacia la
+  ciudad: de noche se ven desde la puerta. Ninguna tienda cae sobre una casita, sobre otra tienda ni sobre un olivo, y ninguna
+  fogata queda bajo una copa (`OLIVOS_DE_AFUERA`, en `ciudad/escenario.ts`).
+- **Las fotos del mercado** muestran cada mueble con su llama (`sobreVacio`), y las piedras sueltas son guijarros gastados
+  (`guijarro`, en `ciudad/piezas.ts`).
+
+## 7ad. El templo abandonado (27 de diciembre de 2026)
+
+Lo primero que ve quien empieza es el templo que Acaz dejó cerrado. Antes eran cajas y piedritas; ahora es el mismo templo que
+va a levantar, roto y viejo.
+
+- **Las ruinas** (`three/ruinas.ts`) salen de las mismas piezas que lo restaurado: el altar, el mar o el horno son los de
+  siempre, con lo que les falta. Al restaurar un lugar se reconoce lo que era.
+  - `vieja(m, que, armar)` envejece lo que se arma adentro (`piedra`, `bronce`, `madera`, `barro`): el polvo cae sobre lo que
+    quedó mirando hacia arriba, el bronce se pone verde y la madera, gris.
+  - `sillarRoto`, `maderoRoto`, `cascaron`, `vasijaRota`: piezas quebradas con su cara de adentro. `escombros`, `techoCaido`,
+    `cuartoEnRuinas` y `columnaCaida` las juntan. `mantoDeTierra` y `maleza` ponen la tierra y el monte (pasto y cardos).
+  - **Lo caído cae hacia un mismo lado**: cada montón tiene su rumbo y las tablas se abren en abanico. Dos maderos atravesados
+    parecen una cruz.
+- **Lo que cuenta la Biblia se ve**: Acaz cortó los tableros de las basas, les quitó las fuentes y bajó el mar de sobre los
+  bueyes a un suelo de piedra (2 Reyes 16:17). Por eso las diez basas se restauran con el mar.
+- **Lo que nunca estuvo en ruinas, también nuevo**: las torres de las puertas (hiladas de piedra, cornisa y almenas), las
+  antorchas, el borde de los muros, la tarima del diezmo y la fuente del gozo, con su agua y sus perlas de luz.
+- **La puerta cerrada se aclara** cuando tapa a quien se acerca por dentro (`updateFade`): el primer círculo del juego está justo
+  detrás de ella, y en el teléfono no se veía. La tierra tampoco tapa ningún círculo: donde va uno, está pisada (`sinPisar`).
+- **El montón de gozo se ve siempre**: three lo medía una sola vez, vacío, y lo escondía según hacia dónde mirara la cámara. Toda
+  malla de copias (`InstancedMesh`) que empieza en cero lleva `frustumCulled = false`.
+- El templo que se ve desde la ciudad se arma sin ruinas (`conRuinas`).
 
 ## 8. Lo que sigue (la fase final de Jerusalén en línea)
 

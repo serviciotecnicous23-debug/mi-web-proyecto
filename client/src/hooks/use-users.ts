@@ -38,22 +38,57 @@ export function useUser(id: number) {
   });
 }
 
-export function useUpdateUser() {
+/** Lo que el servidor no dejó guardar: su mensaje, el campo al que se refiere y, si el usuario ya existe, uno libre. */
+export class ErrorDelPerfil extends Error {
+  readonly estado: number;
+  readonly campo?: string;
+  readonly sugerencia?: string;
+  constructor(message: string, estado: number, campo?: string, sugerencia?: string) {
+    super(message);
+    this.estado = estado;
+    this.campo = campo;
+    this.sugerencia = sugerencia;
+  }
+}
+
+/**
+ * `silencioso`: sin avisos flotantes, porque la ventana muestra el resultado (y el error, debajo de su campo). Puede ser una
+ * función, que se pregunta al llegar la respuesta: «Mis datos» calla solo mientras su ventana sigue abierta y no cambiaste
+ * nada más mientras se guardaba.
+ */
+export function useUpdateUser({ silencioso = false }: { silencioso?: boolean | (() => boolean) } = {}) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const callado = () => (typeof silencioso === "function" ? silencioso() : silencioso);
   return useMutation({
     mutationFn: async ({ id, updates }: { id: number; updates: UpdateUser }) => {
       const url = buildUrl(api.users.update.path, { id });
       const res = await authFetch(url, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updates) });
-      if (!res.ok) throw new Error("Error al actualizar perfil");
-      return res.json();
+      const datos = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new ErrorDelPerfil(
+          typeof datos?.message === "string" && datos.message ? datos.message : "Error al actualizar perfil",
+          res.status,
+          typeof datos?.campo === "string" ? datos.campo : undefined,
+          typeof datos?.sugerencia === "string" && datos.sugerencia ? datos.sugerencia : undefined,
+        );
+      }
+      return datos;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
+      // (27-dic) La respuesta ya trae la cuenta guardada, sin la contraseña (server/private-fields.ts). Si es la propia,
+      // se pone ya en el navegador: la cabecera muestra lo nuevo y «Mis datos» se vuelve a abrir con lo guardado, aunque
+      // /api/user tarde en volver a llegar. Si la Administración cambió a otra persona, la respuesta es de esa otra
+      // cuenta: la propia no se toca.
+      const propia = queryClient.getQueryData<{ id?: number } | null>([api.auth.me.path]);
+      if (data?.id && propia?.id === data.id) {
+        queryClient.setQueryData([api.auth.me.path], (antes: unknown) => (antes && typeof antes === "object" ? { ...antes, ...data } : antes));
+      }
+      if (data?.id) queryClient.invalidateQueries({ queryKey: [api.users.get.path, data.id] });
       queryClient.invalidateQueries({ queryKey: [api.auth.me.path] });
-      toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
+      if (!callado()) toast({ title: "Perfil actualizado", description: "Los cambios han sido guardados." });
     },
-    onError: (error) => { toast({ title: "Error", description: error.message, variant: "destructive" }); },
+    onError: (error) => { if (!callado()) toast({ title: "Error", description: error.message, variant: "destructive" }); },
   });
 }
 
@@ -1185,10 +1220,8 @@ export function useLiveStreamConfig() {
     queryKey: [api.admin.getLiveStream.path],
     queryFn: async () => {
       const res = await authFetch(api.admin.getLiveStream.path);
-      if (!res.ok) {
-        // Return default config on error instead of throwing
-        return { sourceType: "radio", sourceUrl: "", radioUrl: "", title: "", isLive: false };
-      }
+      // (si no llega, la página lo dice: antes parecía que no había transmisión)
+      if (!res.ok) throw new Error("No se pudo cargar.");
       return res.json();
     },
     refetchInterval: 15000,

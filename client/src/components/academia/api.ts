@@ -9,23 +9,32 @@ import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, ApelacionItem, DireccionResumen, GestionMateria, HistorialItem, ItemRevision, MateriaSeguimiento,
   ResultadoGestion, ResultadoRevision, RevisionPanel,
 } from "@shared/academia-direccion";
+import type { PracticaFinalHoja, PracticasFinalesPanel, ResultadoPracticaFinal, RevisarPracticaFinal } from "@shared/academia-practica-final";
 import type { MiAvance } from "@shared/academia-mi-avance";
 import type { AlumnoTabla } from "@shared/academia-tabla";
 import type { ContenidoDetalle, ContenidoLista } from "@shared/academia-calidad";
 import type { AsignacionesCurso, MiAsignacion, MisAcompanados } from "@shared/academia-escuela";
 import type { DiagnosticoVista } from "@shared/academia-base";
+import type { Escrito, Guardada } from "@shared/reflexion";
+import { conInternet } from "@/lib/pedir";
 
 export class ErrorAcademia extends Error {
   status: number;
   datos: any;
-  constructor(mensaje: string, status: number, datos: any) {
+  /** Cuánto tardó en fallar, en milisegundos. */
+  ms: number;
+  constructor(mensaje: string, status: number, datos: any, ms = 0) {
     super(mensaje);
     this.status = status;
     this.datos = datos;
+    this.ms = ms;
   }
 }
 
 export async function pedir<T>(metodo: "GET" | "POST" | "DELETE", url: string, cuerpo?: unknown): Promise<T> {
+  const inicio = performance.now();
+  // (sin conexión, el navegador avisa en inglés: «Failed to fetch», «Load failed»…; aquí, siempre en español)
+  const sinConexion = () => new ErrorAcademia("No se pudo conectar. Revisa tu conexión a internet e inténtalo otra vez.", 0, null, performance.now() - inicio);
   let res: Response;
   try {
     res = await fetch(url, {
@@ -35,21 +44,36 @@ export async function pedir<T>(metodo: "GET" | "POST" | "DELETE", url: string, c
       credentials: "include",
     });
   } catch {
-    // (sin conexión, el navegador avisa en inglés: «Failed to fetch», «Load failed»…; aquí, siempre en español)
-    throw new ErrorAcademia("No se pudo conectar. Revisa tu conexión a internet e inténtalo otra vez.", 0, null);
+    throw sinConexion();
   }
   let datos: any = null;
   try {
     datos = await res.json();
   } catch {
-    datos = null;
+    // Dice que todo está bien y no se puede leer: llegó cortado, o contestó la red (la entrada del wifi de un hotel). Si pasara
+    // por bueno, se borraría lo que se ve, y un examen o una práctica a medias se cerraría.
+    if (res.ok) throw sinConexion();
   }
-  if (!res.ok) throw new ErrorAcademia(datos?.message || "No se pudo completar. Inténtalo otra vez.", res.status, datos);
+  if (!res.ok) throw new ErrorAcademia(datos?.message || "No se pudo completar. Inténtalo otra vez.", res.status, datos, performance.now() - inicio);
   return datos as T;
 }
 
+/** ¿Falló la conexión o el servidor (y no que no exista o no le toque)? Entonces vale la pena intentarlo otra vez. */
+export const esPasajero = (e: ErrorAcademia | null) => !!e && (e.status === 0 || e.status === 429 || e.status >= 500);
+/**
+ * (27-dic) Lo que pide la academia se intenta solo dos veces más antes de decir que no cargó. Un «no existe», no; y si ya tardó en
+ * fallar, tampoco: serían tres esperas seguidas sin decirle nada a la persona. Sin internet, tampoco: quedaría esperando la señal
+ * sin datos ni error (y al volver la señal se pide solo).
+ */
+export const reintentar = (veces: number, e: ErrorAcademia) => veces < 2 && conInternet() && esPasajero(e) && e.ms < 4000;
+/**
+ * Sin datos: ¿es que no llegaron (y no que no exista o no le toque)? Sin señal, el pedido se queda esperándola: no hay datos ni
+ * error. Una página solo dice «no encontramos…» si el servidor lo dijo; si no llegó, dice `NoCargo` (pagina-cerrada.tsx).
+ */
+export const noLlego = (q: { data?: unknown; error: ErrorAcademia | null }) => !q.data && (!q.error || esPasajero(q.error));
+
 export function useAcademiaEstado() {
-  return useQuery<AcademiaEstado, ErrorAcademia>({ queryKey: ["academia", "estado"], queryFn: () => pedir("GET", "/api/academia/estado"), retry: false });
+  return useQuery<AcademiaEstado, ErrorAcademia>({ queryKey: ["academia", "estado"], queryFn: () => pedir("GET", "/api/academia/estado"), retry: reintentar });
 }
 
 /** Una materia con su estado, sin guardarla (para saber cuál es su primera lección al inscribirse). */
@@ -60,7 +84,7 @@ export function useMateria(id: string | undefined) {
     queryKey: ["academia", "materia", id],
     queryFn: () => pedirMateria(id!),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -69,7 +93,7 @@ export function useLeccion(id: string | undefined) {
     queryKey: ["academia", "leccion", id],
     queryFn: () => pedir("GET", `/api/academia/leccion/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -82,7 +106,7 @@ export function useExamen(base: string | undefined) {
     queryKey: ["academia", "examen", base],
     queryFn: () => pedir("GET", base!),
     enabled: !!base,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -91,7 +115,7 @@ export function useNivel(n: string | undefined) {
     queryKey: ["academia", "nivel", n],
     queryFn: () => pedir("GET", `/api/academia/nivel/${encodeURIComponent(n!)}`),
     enabled: !!n,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -102,7 +126,7 @@ export const aceptarPacto = (n: number) => pedir<NivelEstado>("POST", `/api/acad
  * que se pide una vez por visita (fuera de la clave «academia», que se vuelve a pedir al terminar cada examen).
  */
 export function useMapaAcademia() {
-  return useQuery<MapaAcademia, ErrorAcademia>({ queryKey: ["academia-mapa"], queryFn: () => pedir("GET", "/api/academia/mapa"), retry: false, staleTime: Infinity });
+  return useQuery<MapaAcademia, ErrorAcademia>({ queryKey: ["academia-mapa"], queryFn: () => pedir("GET", "/api/academia/mapa"), retry: reintentar, staleTime: Infinity });
 }
 
 /**
@@ -114,7 +138,7 @@ export function useBuscadorAcademia(activo: boolean) {
     queryKey: ["academia-buscador"],
     queryFn: () => pedir("GET", "/api/academia/buscador"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
     staleTime: Infinity,
   });
 }
@@ -125,7 +149,7 @@ export function useCertificados(activo = true) {
     queryKey: ["academia", "certificados"],
     queryFn: () => pedir("GET", "/api/academia/certificados"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -134,7 +158,7 @@ export function useCertificado(codigo: string | undefined) {
     queryKey: ["academia", "certificado", codigo],
     queryFn: () => pedir("GET", `/api/academia/certificado/${encodeURIComponent(codigo!)}`),
     enabled: !!codigo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -143,7 +167,7 @@ export function useInscripcion() {
   return useQuery<InscripcionEstado, ErrorAcademia>({
     queryKey: ["academia", "inscripcion"],
     queryFn: () => pedir("GET", "/api/academia/inscripcion"),
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -167,13 +191,13 @@ export const avisarmeMateria = (materiaId: string, activo: boolean) =>
 
 /** El carné del alumno; `activo` en falso no lo pide (quien no está inscrito no tiene carné: el servidor responde 409). */
 export function useCarne(activo = true) {
-  return useQuery<CarneVista, ErrorAcademia>({ queryKey: ["academia", "carne"], queryFn: () => pedir("GET", "/api/academia/carne"), enabled: activo, retry: false });
+  return useQuery<CarneVista, ErrorAcademia>({ queryKey: ["academia", "carne"], queryFn: () => pedir("GET", "/api/academia/carne"), enabled: activo, retry: reintentar });
 }
 
 // ---------------------------------------------------------------- el panel de seguimiento y el expediente
 
 export function useDireccionResumen() {
-  return useQuery<DireccionResumen, ErrorAcademia>({ queryKey: ["academia", "direccion", "resumen"], queryFn: () => pedir("GET", "/api/academia/direccion/resumen"), retry: false });
+  return useQuery<DireccionResumen, ErrorAcademia>({ queryKey: ["academia", "direccion", "resumen"], queryFn: () => pedir("GET", "/api/academia/direccion/resumen"), retry: reintentar });
 }
 
 export function useDireccionAlumnos(activo = true) {
@@ -181,7 +205,7 @@ export function useDireccionAlumnos(activo = true) {
     queryKey: ["academia", "direccion", "alumnos"],
     queryFn: () => pedir("GET", "/api/academia/direccion/alumnos"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -190,7 +214,7 @@ export function useDireccionActividad(activo = true) {
     queryKey: ["academia", "direccion", "actividad"],
     queryFn: () => pedir("GET", "/api/academia/direccion/actividad"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -199,7 +223,7 @@ export function useDireccionAlumno(id: string | undefined) {
     queryKey: ["academia", "direccion", "alumno", id],
     queryFn: () => pedir("GET", `/api/academia/direccion/alumno/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -208,42 +232,54 @@ export function useDireccionMateria(id: string | undefined) {
     queryKey: ["academia", "direccion", "materia", id],
     queryFn: () => pedir("GET", `/api/academia/direccion/materia/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 
 /** Mi expediente académico (kárdex). */
 export function useExpediente() {
-  return useQuery<AlumnoDetalle, ErrorAcademia>({ queryKey: ["academia", "expediente"], queryFn: () => pedir("GET", "/api/academia/expediente"), retry: false });
+  return useQuery<AlumnoDetalle, ErrorAcademia>({ queryKey: ["academia", "expediente"], queryFn: () => pedir("GET", "/api/academia/expediente"), retry: reintentar });
 }
 
 /** Mi avance: cómo estudio, mis prácticas, qué me conviene reforzar y lo último que hice (server/academia-vistazo.ts). */
 export function useMiAvance(activo = true) {
-  return useQuery<MiAvance, ErrorAcademia>({ queryKey: ["academia", "mi-avance"], queryFn: () => pedir("GET", "/api/academia/mi-avance"), enabled: activo, staleTime: 60_000, retry: false });
+  return useQuery<MiAvance, ErrorAcademia>({ queryKey: ["academia", "mi-avance"], queryFn: () => pedir("GET", "/api/academia/mi-avance"), enabled: activo, staleTime: 60_000, retry: reintentar });
 }
 
 // ---------------------------------------------------------------- la revisión (fase A3)
 
 export function useRevision(activo = true) {
-  return useQuery<RevisionPanel, ErrorAcademia>({ queryKey: ["academia", "direccion", "revision"], queryFn: () => pedir("GET", "/api/academia/direccion/revision"), enabled: activo, retry: false });
+  return useQuery<RevisionPanel, ErrorAcademia>({ queryKey: ["academia", "direccion", "revision"], queryFn: () => pedir("GET", "/api/academia/direccion/revision"), enabled: activo, retry: reintentar });
 }
+
+/** Las prácticas finales sin 100 que esperan revisión y las revisadas hace poco (server/academia-practicas-revision.ts). */
+export function usePracticasFinales(activo = true) {
+  return useQuery<PracticasFinalesPanel, ErrorAcademia>({ queryKey: ["academia", "direccion", "finales"], queryFn: () => pedir("GET", "/api/academia/direccion/finales"), enabled: activo, retry: reintentar });
+}
+/** Una práctica final con cada actividad: qué respondió y qué se esperaba. */
+export const practicaFinal = (id: number) => ({ queryKey: ["academia", "direccion", "finales", id], queryFn: () => pedir<PracticaFinalHoja>("GET", `/api/academia/direccion/finales/${id}`) });
+export function usePracticaFinal(id: number) {
+  return useQuery<PracticaFinalHoja, ErrorAcademia>({ ...practicaFinal(id), retry: reintentar });
+}
+/** Dejar la nota de una práctica final o subirla (el servidor recalcula la materia, el nivel y la especialidad). */
+export const revisarPracticaFinal = (id: number, cuerpo: RevisarPracticaFinal) => pedir<ResultadoPracticaFinal>("POST", `/api/academia/direccion/finales/${id}`, cuerpo);
 
 export function useEscritasAlumno(id: string | undefined, activo = true) {
   return useQuery<{ escritas: ItemRevision[] }, ErrorAcademia>({
     queryKey: ["academia", "direccion", "escritas", id],
     queryFn: () => pedir("GET", `/api/academia/direccion/alumno/${encodeURIComponent(id!)}/escritas`),
     enabled: !!id && activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
 /** «A quién acompañar» (Nivel 5): quienes lo pidieron y las personas del Nivel 1 sin mentor. */
 export function useAcompanar(activo = true) {
-  return useQuery<AcompanarPendientes, ErrorAcademia>({ queryKey: ["academia", "direccion", "acompanar"], queryFn: () => pedir("GET", "/api/academia/direccion/acompanar"), enabled: activo, retry: false });
+  return useQuery<AcompanarPendientes, ErrorAcademia>({ queryKey: ["academia", "direccion", "acompanar"], queryFn: () => pedir("GET", "/api/academia/direccion/acompanar"), enabled: activo, retry: reintentar });
 }
 
 export function useHistorial(activo = true) {
-  return useQuery<{ historial: HistorialItem[] }, ErrorAcademia>({ queryKey: ["academia", "direccion", "historial"], queryFn: () => pedir("GET", "/api/academia/direccion/historial"), enabled: activo, retry: false });
+  return useQuery<{ historial: HistorialItem[] }, ErrorAcademia>({ queryKey: ["academia", "direccion", "historial"], queryFn: () => pedir("GET", "/api/academia/direccion/historial"), enabled: activo, retry: reintentar });
 }
 
 /** Confirmar la nota de una escrita, o cambiarla con su motivo (el servidor recalcula el examen, la materia y el nivel). */
@@ -267,7 +303,7 @@ export function useGestionMateria(alumnoId: number, materiaId: string | null) {
     queryKey: ["academia", "direccion", "gestion", alumnoId, materiaId],
     queryFn: () => pedir("GET", rutaMateria(alumnoId, materiaId!)),
     enabled: !!materiaId,
-    retry: false,
+    retry: reintentar,
   });
 }
 /** El historial del expediente del alumno. */
@@ -276,7 +312,7 @@ export function useHistorialAlumno(alumnoId: number, activo: boolean) {
     queryKey: ["academia", "direccion", "historial-alumno", alumnoId],
     queryFn: () => pedir("GET", `${rutaAlumno(alumnoId)}/historial`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 /** Ajustar la nota de una parte de la materia (nota null: quitar el ajuste). */
@@ -305,7 +341,7 @@ export const escribirAlumno = (alumnoId: number, texto: string) => pedir<Resulta
 
 /** La revisión del contenido: cada materia con su aprobación, sus observaciones abiertas y las alertas del análisis. */
 export function useContenido(activo = true) {
-  return useQuery<ContenidoLista, ErrorAcademia>({ queryKey: ["academia", "direccion", "contenido"], queryFn: () => pedir("GET", "/api/academia/direccion/contenido"), enabled: activo, retry: false });
+  return useQuery<ContenidoLista, ErrorAcademia>({ queryKey: ["academia", "direccion", "contenido"], queryFn: () => pedir("GET", "/api/academia/direccion/contenido"), enabled: activo, retry: reintentar });
 }
 
 /** Una materia en la revisión del contenido: lecciones, observaciones, banco con sus respuestas y análisis de preguntas. */
@@ -314,7 +350,7 @@ export function useContenidoMateria(id: string | undefined) {
     queryKey: ["academia", "direccion", "contenido", id],
     queryFn: () => pedir("GET", `/api/academia/direccion/contenido/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -337,7 +373,7 @@ export function useAsignacionesCurso(cursoId: number | undefined, activo = true)
     queryKey: ["academia", "asignaciones", "curso", cursoId],
     queryFn: () => pedir("GET", `/api/academia/curso/${cursoId}/asignaciones`),
     enabled: !!cursoId && activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -347,7 +383,7 @@ export function useMisAsignaciones(activo = true) {
     queryKey: ["academia", "asignaciones", "mias"],
     queryFn: () => pedir("GET", "/api/academia/mis-asignaciones"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -360,7 +396,7 @@ export const quitarAsignacion = (cursoId: number, id: number) => pedir<{ quitada
 
 /** Las personas que acompaño como mentor (sin notas ni contacto). */
 export function useAcompanados(activo = true) {
-  return useQuery<MisAcompanados, ErrorAcademia>({ queryKey: ["academia", "acompanados"], queryFn: () => pedir("GET", "/api/academia/acompanados"), enabled: activo, retry: false });
+  return useQuery<MisAcompanados, ErrorAcademia>({ queryKey: ["academia", "acompanados"], queryFn: () => pedir("GET", "/api/academia/acompanados"), enabled: activo, retry: reintentar });
 }
 
 export const mandarAnimo = (alumnoId: number, palabra: string) => pedir<{ ok: true }>("POST", `/api/academia/acompanados/${alumnoId}/animo`, { palabra });
@@ -382,7 +418,7 @@ export function useEscrito(materiaId: string | undefined) {
     queryKey: ["academia", "escrito", materiaId],
     queryFn: () => pedir("GET", `/api/academia/escrito/${encodeURIComponent(materiaId!)}`),
     enabled: !!materiaId,
-    retry: false,
+    retry: reintentar,
   });
 }
 export const entregarEscrito = (materiaId: string, texto: string, pegado: boolean) =>
@@ -394,7 +430,7 @@ export function useEspecialidad(id: string | undefined) {
     queryKey: ["academia", "especialidad", id],
     queryFn: () => pedir("GET", `/api/academia/especialidad/${encodeURIComponent(id!)}`),
     enabled: !!id,
-    retry: false,
+    retry: reintentar,
   });
 }
 export const entregarTrabajo = (especialidadId: string, texto: string, pegado: boolean) =>
@@ -407,7 +443,7 @@ export function useDiagnostico(activo = true) {
     queryKey: ["academia", "diagnostico"],
     queryFn: () => pedir("GET", "/api/academia/diagnostico"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 
@@ -416,7 +452,7 @@ export function useDeclaracion() {
   return useQuery<{ aprobacion: { por: string; fecha: string } | null; cambio: boolean }, ErrorAcademia>({
     queryKey: ["academia", "declaracion"],
     queryFn: () => pedir("GET", "/api/academia/declaracion"),
-    retry: false,
+    retry: reintentar,
   });
 }
 export const aprobarDeclaracion = (notas: string) => pedir<{ aprobada: boolean }>("POST", "/api/academia/direccion/declaracion/aprobar", { notas });
@@ -438,15 +474,13 @@ export const responderRepaso = (leccionId: string, preguntaId: string, opcion: n
 export const avanceVideo = (leccionId: string, segundos: number) =>
   pedir<{ visto: number; falta: number }>("POST", `/api/academia/leccion/${encodeURIComponent(leccionId)}/video`, { segundos });
 
-export const completarLeccion = (leccionId: string, reflexion: string) =>
-  pedir<{ completada: boolean; siguiente: string | null }>(
+/** `suya`: lo que escribió en «Para la vida», si todavía no se había guardado; `reflexion`, cómo quedó. */
+export const completarLeccion = (leccionId: string, suya: (Escrito & { cuenta: number }) | null) =>
+  pedir<{ completada: boolean; siguiente: string | null; reflexion: Guardada | null }>(
     "POST",
     `/api/academia/leccion/${encodeURIComponent(leccionId)}/completar`,
-    { reflexion },
+    suya ? { suya, cuenta: suya.cuenta } : {},
   );
-
-export const guardarReflexion = (leccionId: string, texto: string) =>
-  pedir<{ guardada: boolean }>("POST", `/api/academia/leccion/${encodeURIComponent(leccionId)}/reflexion`, { texto });
 
 export type VersiculoEstudio = { ref: string; texto: string; enlace: string | null; aprendido: boolean; puntaje: number | null; intentos: number };
 export type VersiculoPractica = { ref: string; fichas: { id: string; t: string }[]; aprendido: boolean; puntaje: number | null; intentos: number };
@@ -477,7 +511,7 @@ export function useEstudio(activo = true) {
     queryKey: ["academia", "estudio"],
     queryFn: () => pedir("GET", "/api/academia/estudio"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
     // (13-dic) el tiempo se cuenta solo mientras estudia: al volver al salón se ve al día
     refetchOnMount: "always",
   });
@@ -488,7 +522,7 @@ export function useCartelera(activo = true) {
     queryKey: ["academia", "cartelera"],
     queryFn: () => pedir("GET", "/api/academia/cartelera"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
     refetchOnMount: "always",
   });
 }
@@ -496,7 +530,7 @@ export function useMisMensajes() {
   return useQuery<import("@shared/academia-mensajes").MensajeVista[], ErrorAcademia>({
     queryKey: ["academia", "mensajes"],
     queryFn: () => pedir("GET", "/api/academia/mensajes"),
-    retry: false,
+    retry: reintentar,
     refetchOnMount: "always",
   });
 }
@@ -506,7 +540,7 @@ export function useMensajesPanel(activo = true) {
     queryKey: ["academia", "direccion", "mensajes"],
     queryFn: () => pedir("GET", "/api/academia/direccion/mensajes"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 export type EnvioMensaje = {
@@ -540,7 +574,7 @@ export function useActividades(nivel: number, activo = true) {
     queryKey: ["academia", "actividades", nivel],
     queryFn: () => pedir("GET", `/api/academia/actividades/${nivel}`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 export const registrarActividad = (nivel: number, datos: Record<string, unknown>) => pedir<Actividades>("POST", `/api/academia/actividades/${nivel}`, datos);
@@ -552,7 +586,7 @@ export function useActividadesPanel(activo = true) {
     queryKey: ["academia", "direccion", "actividades"],
     queryFn: () => pedir("GET", "/api/academia/direccion/actividades"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 }
 /** Confirmar o devolver una actividad: la práctica, también con menos horas (`horas`); el sermón se evalúa con la rúbrica. */

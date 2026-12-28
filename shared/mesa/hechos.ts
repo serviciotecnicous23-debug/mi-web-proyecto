@@ -5,6 +5,7 @@
  */
 import { esNivelBot, jugadaValida, nombreDeBot, opcionesElegidas, type AsientoMesa, type ResultadoMesa } from "../mesa";
 import { leeDeAccion, rejuegaDeAccion } from "../arcade/base";
+import { MENTE, rejuegaDeMente } from "../mente/base";
 import type { Hechos } from "./avance";
 import { MESAS } from "./index";
 import { azarDeJugada, type PartidaJugada } from "./repetir";
@@ -203,6 +204,7 @@ export function leePartida(x: any): PartidaJugada | null {
  */
 export function rejuega(juego: string, p: PartidaJugada): { h: Hechos; mias: number } | null {
   if (p.cinta !== undefined) return rejuegaDeAccion(juego, p);
+  if (Object.hasOwn(MENTE, juego)) return rejuegaDeMente(juego, p);
   const g = MESAS[juego];
   if (!g) return null;
   const n = Math.max(g.min, Math.min(g.max, p.sillas));

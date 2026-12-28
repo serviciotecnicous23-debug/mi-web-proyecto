@@ -11,22 +11,23 @@ import { MURO_DESDE_Z, MURO_TRAMOS, MURO_TRAMO_LARGO } from "@shared/muro";
 import { CALLE_SIERVOS, PERSONAJES_CIUDAD } from "@shared/personajes";
 import * as THREE from "three";
 import { C, GeoBuilder, matrixOf, matteMat, shinyMat } from "../three/builder";
-import { sombraDeContacto, sombrasDeContacto } from "../three/luces";
+import { sombrasDeContacto } from "../three/luces";
+import { mallaDeLuz, type Lumbre } from "../three/llamas";
 import { Telas } from "../three/telas";
 import type { Follaje } from "../three/follaje";
-import { MATERIALES, numeroDeCapa, suerteDe } from "../three/pinturas";
-import { blockWall, buildCielo, buildTemploParaCiudad, jar, oliveTree, palmTree, pisoConTono, tiles, type Course } from "../three/structures";
+import { MATERIALES, numeroDeCapa, suerteDe, tonoDe } from "../three/pinturas";
+import { blockWall, buildCielo, buildTemploParaCiudad, jar, oliveTree, palmTree, pisoConTono, type Course } from "../three/structures";
 import type { SkyUniforms } from "../three/structures";
 import {
-  AREA_RECT, ARBOLES, CALLES_DE_AREA, CAMARA, CASA_MEDIDA, ESCALINATA, BANCOS_ESCUELA, ESCUELA, ESTANTE_ESCUELA, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO, PALACIO,
-  PALACIO_PORTICO, PARCELAS, PLAZA, POZO, PUERTA, PUESTOS, PULPITO, SABIDURIA, SABIDURIA_COLUMNAS, SUELO, rellenoDeCasas, type Parcela,
+  AREA_RECT, CAMARA, CASA_MEDIDA, ESCALINATA, BANCOS_ESCUELA, ESCUELA, ESTANTE_ESCUELA, LIMITES, MONTE_ORACION, MURO_ORIENTE, ORACION_PUNTO, PALACIO,
+  PALACIO_PORTICO, PARCELAS, PUERTA, PULPITO, SABIDURIA, SABIDURIA_COLUMNAS, SUELO, rellenoDeCasas,
 } from "./plano";
 import { Lienzo, azarDe, carasDeCaja, enCara, manchasDeMuro, ruido2, sillares, suave, type Azar, type Cara, type Hueco } from "./muros-casa";
 import { adornosDeBarrio, losasDeLaCalle, obrasDelBarrio3D, parcelaLibre, suelosDeArea } from "./barrio3d";
 import { casaDeLejos } from "./casa-lejos";
 import { casaVecina } from "./casa-vecina";
 import { armarCasa, huertitoDeCasa, marco, ovejasDeCasa, puertaAbierta, terradoDeCasa, ventanaMat } from "./casas3d";
-import { albardilla, bloque, candil, cesta, columna, lamparaDePared, maceta, piedraSuelta, poner, porton, puertaDeCedro, ventanaDeCasa } from "./piezas";
+import { albardilla, bloque, candil, cesta, columna, maceta, poner, porton, ventanaDeCasa } from "./piezas";
 import { buildPlaza } from "./plaza3d";
 
 export { construirAdornoSuelto } from "./casas3d";
@@ -52,7 +53,7 @@ function vary(hex: string, amt = 0.06): THREE.Color {
   c.r = Math.min(1, c.r * k);
   c.g = Math.min(1, c.g * k);
   c.b = Math.min(1, c.b * k);
-  return c;
+  return tonoDe(hex, c);
 }
 
 /**
@@ -109,7 +110,6 @@ export type CiudadVisual = {
   sky: THREE.Mesh;
   skyUniforms: SkyUniforms;
   stars: THREE.Points;
-  clouds: THREE.Group;
   /** Las casas de cada área (se cambian cuando llega el resumen del barrio). */
   areas: THREE.Group[];
   /** Las ventanas encendidas de las casas (se ven de noche). */
@@ -119,7 +119,7 @@ export type CiudadVisual = {
   /** Enramadas de la fiesta de los tabernáculos (Nehemías 8:16). */
   enramadas: THREE.Group;
   /** Fuegos de los braseros y de la puerta (de noche). */
-  fuegos: THREE.Vector3[];
+  fuegos: Lumbre[];
   /** Lo grande que se vuelve transparente si tapa al jugador (el palacio, la escuela y su monte, la cámara, la puerta). */
   ocluyentes: THREE.Group[];
   /** Donde sube el humo del altar, sobre el monte. */
@@ -161,6 +161,9 @@ export function alturaSuelo(x: number, z: number): number {
   const ha = alturaTerreno(X(ix), Z(iz)), hb = alturaTerreno(X(ix), Z(iz + 1)), hc = alturaTerreno(X(ix + 1), Z(iz + 1)), hd = alturaTerreno(X(ix + 1), Z(iz));
   return u + v <= 1 ? ha + u * (hd - ha) + v * (hb - ha) : hc + (1 - u) * (hb - hc) + (1 - v) * (hd - hc);
 }
+
+/** Los olivos de afuera de los muros (los planta buildTerreno), con su tamaño: las tiendas y las fogatas de los peregrinos no caen encima (pascua3d.ts). */
+export const OLIVOS_DE_AFUERA: { x: number; z: number; s: number }[] = [];
 
 function buildTerreno(root: THREE.Group) {
   const geo = new THREE.PlaneGeometry(520, 480, TERRENO.nx, TERRENO.nz);
@@ -207,16 +210,20 @@ function buildTerreno(root: THREE.Group) {
 
   // olivos en el monte de los Olivos y colinas lejanas
   const t = new GeoBuilder();
+  OLIVOS_DE_AFUERA.length = 0;
   for (let i = 0; i < 160; i++) {
-    const x = rr(104, 180), z = rr(-120, 120);
-    oliveTree(t, x, alturaTerreno(x, z), z, rr(0.9, 1.5));
+    const x = rr(104, 180), z = rr(-120, 120), s = rr(0.9, 1.5);
+    oliveTree(t, x, alturaTerreno(x, z), z, s);
+    OLIVOS_DE_AFUERA.push({ x, z, s });
   }
   for (let i = 0; i < 60; i++) {
     const a = rr(0, Math.PI * 2), r = rr(95, 150);
     const x = 35 + Math.cos(a) * r, z = Math.sin(a) * r * 1.1;
     if (x > 80 && x < 104) continue;
     if (Math.abs(z) < LIMITES.maxZ + 6 && x > LIMITES.minX - 18 && x < MURO_ORIENTE + 4) continue;
-    oliveTree(t, x, alturaTerreno(x, z), z, rr(0.8, 1.3));
+    const s = rr(0.8, 1.3);
+    oliveTree(t, x, alturaTerreno(x, z), z, s);
+    OLIVOS_DE_AFUERA.push({ x, z, s });
   }
   meshes(root, t, null, false, true, 60);
   const hills = new GeoBuilder();
@@ -367,7 +374,7 @@ function muro(b: GeoBuilder, l: Lienzo, az: Azar, axis: "x" | "z", from: number,
   else b.box(grueso + 0.2, 0.2, len + 0.1, K.piedraClara, { x: at, y: Y + alto - 0.1, z: mid });
 }
 
-function buildMurallas(root: THREE.Group, puerta: THREE.Group, fuegos: THREE.Vector3[]) {
+function buildMurallas(root: THREE.Group, puerta: THREE.Group, fuegos: Lumbre[]) {
   const b = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   // la puerta va en su grupo: si tapa al jugador (al pasar bajo el arco), se aclara como los edificios
   const pb = new GeoBuilder(), ps = new GeoBuilder();
@@ -398,7 +405,7 @@ function buildMurallas(root: THREE.Group, puerta: THREE.Group, fuegos: THREE.Vec
     // hoja de la puerta, abierta hacia adentro
     pb.box(0.16, 4.2, PUERTA.half - 0.1, K.cedro, { x: E - 1.0 - (PUERTA.half - 0.1) / 2, y: Y + 2.1, z: sg * (PUERTA.half - 0.1), ry: Math.PI / 2 });
     for (let k = 0; k < 4; k++) ps.sphere(0.05, C.bronce, { x: E - 1.0 - 0.4 - k * 0.6, y: Y + 1.3 + (k % 2) * 1.4, z: sg * (PUERTA.half - 0.2) }, 5, 4);
-    fuegos.push(new THREE.Vector3(E - 1.6, Y + 3.4, sg * (PUERTA.half + 0.3)));
+    fuegos.push({ x: E - 1.6, y: Y + 3.4, z: sg * (PUERTA.half + 0.3), tam: 1.8 });
   }
   // el arco sobre el paso: de piedra (lo de abajo se ve al pasar) y de sillares por las dos caras
   const tonoArco = vary(K.piedra, 0.03);
@@ -412,10 +419,17 @@ function buildMurallas(root: THREE.Group, puerta: THREE.Group, fuegos: THREE.Vec
   ps.box(0.06, 0.18, 2 * PUERTA.half, C.oroOsc, { x: E - 1.22, y: Y + 4.7, z: 0 });
   // el dintel de la puerta: una piedra que sobresale sobre el paso
   pb.box(0.5, 0.3, 2 * PUERTA.half + 0.6, K.piedraOsc, { x: E - 1.3, y: Y + 4.45, z: 0 });
-  // antorcheros a los lados de la puerta
+  // antorcheros a los lados de la puerta: la vara con su tazón, sujeta a la torre con dos ménsulas de bronce
   for (const sg of [-1, 1]) {
-    ps.cyl(0.04, 0.05, 0.9, C.bronceOsc, { x: E - 1.6, y: Y + 2.9, z: sg * (PUERTA.half + 0.3) }, 6);
-    ps.lathe([[0, 0], [0.07, 0], [0.16, 0.1], [0.18, 0.16], [0.15, 0.16], [0, 0.08]], C.bronce, { x: E - 1.6, y: Y + 3.33, z: sg * (PUERTA.half + 0.3) }, 10);
+    const x = E - 1.6, z = sg * (PUERTA.half + 0.3), V = (dx: number, y: number) => new THREE.Vector3(x + dx, Y + y, z);
+    ps.cyl(0.038, 0.046, 0.92, C.bronceOsc, { x, y: Y + 2.9, z }, 8);
+    ps.sphere(0.062, C.bronce, { x, y: Y + 2.43, z }, 8, 6);
+    ps.lathe([[0, 0], [0.07, 0], [0.09, 0.03], [0.165, 0.1], [0.19, 0.165], [0.155, 0.165], [0, 0.08]], C.bronce, { x, y: Y + 3.33, z }, 14);
+    ps.box(0.04, 0.62, 0.17, C.bronceOsc, { x: E - 1.215, y: Y + 2.84, z });
+    for (const y of [2.66, 3.08]) {
+      ps.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V(0.39, y - 0.06), V(0.16, y - 0.17), V(0, y)), 6, 0.022, 5), C.bronceOsc);
+      ps.torus(0.052, 0.016, C.bronce, { x, y: Y + y, z, rx: Math.PI / 2 }, 5, 12);
+    }
   }
   b.raw(lb.geometria());
   pb.raw(lp.geometria());
@@ -494,7 +508,7 @@ function fachada(m: GeoBuilder, luz: GeoBuilder, t: { x: number; y: number; z: n
 }
 
 // ---------------------------------------------------------------- el palacio del rey (1 Reyes 7:1-12)
-function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
+function buildPalacio(root: THREE.Group, fuegos: Lumbre[], luz: GeoBuilder) {
   const m = new GeoBuilder(), s = new GeoBuilder({ capa: "metal" });
   const [x0, z0, x1, z1] = PALACIO;
   const W = x1 - x0, D = z1 - z0, H = 6.4;
@@ -601,7 +615,7 @@ function buildPalacio(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilde
       }
       b.cyl(0.012, 0.012, 1.0, "#6d4a2a", { y: 1.24 }, 4);
     });
-    fuegos.push(new THREE.Vector3(x, Y + 3.0, 19.9));
+    fuegos.push({ x, y: Y + 2.92, z: 19.9, tam: 1.15 });
   }
   // palmeras en maceteros a los lados de la puerta
   const t = new GeoBuilder();
@@ -720,7 +734,7 @@ function buildEscuela(root: THREE.Group, luz: GeoBuilder) {
 }
 
 // ---------------------------------------------------------------- la cámara de los sacerdotes (2 Crónicas 31:11)
-function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
+function buildCamara(root: THREE.Group, fuegos: Lumbre[], luz: GeoBuilder) {
   const m = new GeoBuilder();
   const [x0, z0, x1, z1] = CAMARA;
   const W = x1 - x0, D = z1 - z0;
@@ -766,13 +780,13 @@ function buildCamara(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder
   for (const dz of [-0.95, 0.95]) {
     m.con("cedro").box(0.24, 0.045, 0.2, "#8a6240", { x: x1 + 0.12, y: Y + 1.95, z: cz + dz }).con(null);
     candil(m, null, { x: x1 + 0.14, y: Y + 1.975, z: cz + dz, ry: Math.PI / 2, sx: 1.5, sy: 1.5, sz: 1.5 });
-    fuegos.push(new THREE.Vector3(x1 + 0.16, Y + 2.1, cz + dz));
+    fuegos.push({ x: x1 + 0.14, y: Y + 2.045, z: cz + dz - 0.187, tam: 0.72 });
   }
   meshes(root, m, null, true);
 }
 
 // ---------------------------------------------------------------- la casa de la sabiduría (Proverbios 9:1)
-function buildSabiduria(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuilder) {
+function buildSabiduria(root: THREE.Group, fuegos: Lumbre[], luz: GeoBuilder) {
   const m = new GeoBuilder();
   const [x0, z0, x1, z1] = SABIDURIA;
   const W = x1 - x0, D = z1 - z0;
@@ -824,7 +838,7 @@ function buildSabiduria(root: THREE.Group, fuegos: THREE.Vector3[], luz: GeoBuil
   // dos candeleros altos junto a la puerta: de noche se ven encendidos
   for (const dz of [-1.3, 1.3]) {
     m.con("metal").lathe([[0.17, 0], [0.18, 0.035], [0.1, 0.07], [0.045, 0.14], [0.035, 0.7], [0.06, 0.74], [0.06, 0.79], [0.035, 0.83], [0.032, 1.4], [0.055, 1.46], [0.13, 1.53], [0.14, 1.57], [0.1, 1.59], [0, 1.56]], ORO, { x: x1 + 0.42, y: top, z: cz + dz }, 12).con(null);
-    fuegos.push(new THREE.Vector3(x1 + 0.42, top + 1.66, cz + dz));
+    fuegos.push({ x: x1 + 0.42, y: top + 1.57, z: cz + dz, tam: 0.9 });
   }
   meshes(root, m, null, true);
 }
@@ -870,7 +884,7 @@ export function verFrutos(si: boolean) {
   frutosVisibles = si;
 }
 
-/** Una casa ya armada: su malla en su lugar y lo suyo que va en las mallas del barrio (luces, frutos, telas y hojas). */
+/** Una casa ya armada: su malla en su lugar y lo suyo que va en las mallas del barrio (las luces, las telas y las hojas, sin llevar; los frutos, en su lugar). */
 type CasaArmada = { firma: string; malla: THREE.Mesh; luz: THREE.BufferGeometry | null; frutos: THREE.BufferGeometry | null; telas: Telas; hojas: Follaje };
 const armadas = new Map<string, CasaArmada>();
 
@@ -892,7 +906,7 @@ function casaArmada(clave: string, c: CasaDibujo, nivel: number, lado: 1 | -1, m
   const malla = new THREE.Mesh(enSuLugar(m)!, matteMat());
   malla.castShadow = malla.receiveShadow = true;
   malla.userData.ocluye = malla.userData.guardada = true;
-  const hecha: CasaArmada = { firma, malla, luz: enSuLugar(v), frutos: enSuLugar(f), telas, hojas: m.follaje };
+  const hecha: CasaArmada = { firma, malla, luz: v.empty ? null : v.build(), frutos: enSuLugar(f), telas, hojas: m.follaje };
   armadas.set(clave, hecha);
   return hecha;
 }
@@ -935,7 +949,7 @@ export function construirAreaDetalle(area: number, casas: CasaDibujo[], nivelBar
     const casa = casaArmada(`${area}:${p.n}`, c, nivel, p.dir === 1 ? 1 : -1, mat);
     grupo.add(casa.malla);
     if (casa.frutos) frutos.raw(casa.frutos);
-    if (casa.luz) v.raw(casa.luz);
+    if (casa.luz) v.raw(casa.luz, undefined, mat);
     if (!casa.telas.vacia) telas.juntar(casa.telas, mat);
     m.follaje.juntar(casa.hojas, mat);
     // las ovejas de su redil (shared/taller.ts) pastan en la calle: van con el suelo del barrio, no con la casa
@@ -968,11 +982,8 @@ export function construirAreaDetalle(area: number, casas: CasaDibujo[], nivelBar
     mf.receiveShadow = true;
     grupo.add(mf);
   }
-  let ventanas: THREE.Mesh | null = null;
-  if (!v.empty) {
-    ventanas = new THREE.Mesh(v.build(), ventanaMat());
-    ventanas.visible = false;
-  }
+  const ventanas = mallaDeLuz(v, ventanaMat());
+  if (ventanas) ventanas.visible = false;
   return { grupo, ventanas };
 }
 
@@ -1052,11 +1063,7 @@ function buildCalleSiervos(root: THREE.Group, luz: GeoBuilder): THREE.Mesh | nul
     const g = lm.build();
     g.applyMatrix4(mat);
     m.raw(g);
-    if (!lv.empty) {
-      const gv = lv.build();
-      gv.applyMatrix4(mat);
-      luz.raw(gv);
-    }
+    if (!lv.empty) luz.raw(lv.build(), undefined, mat);
   }
   rnd = mulberry32(4072);
   // bancos de piedra en los huecos del lado sur, mirando a la calle
@@ -1070,7 +1077,7 @@ function buildCalleSiervos(root: THREE.Group, luz: GeoBuilder): THREE.Mesh | nul
   if (!telas.vacia) root.add(telas.malla());
   const sc = sombrasDeContacto(sombras, 0.6);
   if (sc) root.add(sc);
-  return luz.empty ? null : new THREE.Mesh(luz.build(), ventanaMat());
+  return mallaDeLuz(luz, ventanaMat());
 }
 
 /** Enramadas sobre los terrados y en la plaza (Nehemías 8:16); solo se ven en la fiesta. */
@@ -1111,7 +1118,7 @@ function enramadasDePlaza(): THREE.Group {
 export function buildCiudad(): CiudadVisual {
   rnd = mulberry32(2026);
   const root = new THREE.Group();
-  const fuegos: THREE.Vector3[] = [];
+  const fuegos: Lumbre[] = [];
   buildTerreno(root);
   buildMonte(root);
   const puerta = new THREE.Group();
@@ -1142,7 +1149,7 @@ export function buildCiudad(): CiudadVisual {
     root.add(ventanasSiervos);
   }
   const cielo = buildCielo();
-  root.add(cielo.sky, cielo.stars, cielo.clouds);
+  root.add(cielo.sky, cielo.stars);
   const areas = AREA_RECT.map(() => {
     const g = new THREE.Group();
     root.add(g);

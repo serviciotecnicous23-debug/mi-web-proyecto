@@ -13,6 +13,7 @@ import type { Estado } from "@/components/academia/personaje2d";
 import { Actor, ELENCO, FotoActor, IDS_ANIMALES, tieneDibujo, type IdActor, type IdAnimal } from "@/components/academia/actor";
 import type { Formato, Pieza } from "@shared/practicas";
 import { DICHOS, consejosDe, dichosDe, duracionGlobo, elegirDicho, estadoDe, type BancoDichos, type Reaccion, type TipoReaccion } from "./companero";
+import { encuadreEscena, lugaresEscena } from "./lugares-escena";
 
 export type Lado = "anfitrion" | "companero";
 type Gesto = { estado: Estado; n: number } | null;
@@ -33,29 +34,6 @@ function avisarToque(): boolean {
 
 /** Lo que mide la escena de una práctica: en la portada, la alta y la baja (`acomodar`, en reproductor.tsx, elige entre estas dos). */
 export const ALTO_ESCENA = { portada: 196, alta: 156, baja: 92 };
-
-/** Qué parte de cada figura se ve sobre la mesa (la llama es casi toda cabeza; los animales, de la cabeza a la cadera). */
-const PARTE_VISIBLE: Partial<Record<IdActor, number>> = { llama: 0.8, paloma: 0.76, abeja: 0.78, pez: 0.8 };
-
-/**
- * Dónde va cada personaje en la escena: la cabeza arriba (la anfitriona un poco más alta) y el cuerpo hasta la mesa, que
- * tapa lo de abajo (lo que queda debajo del borde no se ve). Devuelve el alto y el ancho de su cuadro y su arriba.
- */
-export function encuadreEscena(id: IdActor, alto: number, mesa: number, grande: boolean, escala: number) {
-  const ficha = ELENCO[id];
-  const cabeza = alto * (escala < 1 ? 0.13 : 0.06);
-  const visible = (alto - mesa - cabeza) * (escala < 1 ? 1 : 1);
-  if (ficha.corte === "medio") {
-    // (los maestros y Bernabé ya están dibujados de la cintura para arriba)
-    const hChar = (visible / (grande ? 0.95 : 0.86)) * escala;
-    const caja = hChar / 0.95;
-    return { alto: Math.round(caja), ancho: Math.round(hChar * 0.95), top: Math.round(cabeza - (1.02 - 0.95) * caja) };
-  }
-  const parte = Math.min(0.95, (PARTE_VISIBLE[id] ?? 0.7) + (grande ? 0.12 : 0));
-  const hChar = (visible / parte) * escala;
-  const caja = hChar / 0.84;
-  return { alto: Math.round(caja), ancho: Math.round(hChar * 0.86), top: Math.round(cabeza - (0.975 - 0.84) * caja) };
-}
 
 /** Quién dice la frase de cada reacción: el compañero anima y celebra; la anfitriona presenta y enseña. */
 export function quienDice(r: Reaccion): Lado {
@@ -232,6 +210,7 @@ export function EscenaPractica({
   const mesa = Math.round(alto * (compacta ? 0.15 : 0.17));
   const lugarA = encuadreEscena(anfitrion, alto, mesa, grande, 1);
   const lugarC = companero ? encuadreEscena(companero, alto, mesa, grande, 0.9) : null;
+  const lugares = lugaresEscena(anfitrion, lugarA, companero, lugarC);
   const nombreA = nombreAnfitrion ?? ELENCO[anfitrion].nombre;
   const nombreC = companero ? `${ELENCO[companero].nombre}, tu compañero de práctica` : "";
   const figura = (lado: Lado) => {
@@ -260,7 +239,7 @@ export function EscenaPractica({
       <button
         type="button"
         onClick={() => tocar(lado)}
-        className="pointer-events-auto block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
+        className="pointer-events-auto block rounded-2xl focus-visible:outline-hidden [-webkit-tap-highlight-color:transparent]"
         aria-label={`${lado === "anfitrion" ? nombreA : nombreC}: tócalo y te da un consejo`}
         data-testid={lado === "anfitrion" ? "anfitrion-tocar" : "companero-tocar"}
       >
@@ -275,6 +254,7 @@ export function EscenaPractica({
     <motion.div
       ref={caja}
       className="ac-escena relative w-full shrink-0"
+      style={lugares.escena}
       initial={false}
       animate={{ height: alto }}
       transition={{ type: "spring", stiffness: 260, damping: 30 }}
@@ -283,8 +263,8 @@ export function EscenaPractica({
     >
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
       <motion.div
-        className="absolute left-[3%] z-10"
-        style={{ top: dibujarAnfitrion ? undefined : lugarA.top, bottom: dibujarAnfitrion ? mesa * 0.5 : undefined }}
+        className="absolute z-10"
+        style={{ ...lugares.anfitrion, top: dibujarAnfitrion ? undefined : lugarA.top, bottom: dibujarAnfitrion ? mesa * 0.5 : undefined }}
         initial={quieto ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
@@ -294,8 +274,8 @@ export function EscenaPractica({
       </motion.div>
       {companero && (
         <motion.div
-          className="absolute right-[3%] z-10"
-          style={{ top: lugarC!.top }}
+          className="absolute z-10"
+          style={{ ...lugares.companero, top: lugarC!.top }}
           initial={quieto ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.12 }}
@@ -313,10 +293,8 @@ export function EscenaPractica({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className={`ac-globo absolute top-2 z-30 ${compacta ? "!py-1.5 !text-[13px] !leading-[18px]" : ""} ${
-              globo.lado === "anfitrion" ? "left-[30%] origin-bottom-left" : companero ? "right-[30%] origin-bottom-right" : "left-[30%] origin-bottom-left"
-            }`}
-            style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: globo.lado === "anfitrion" ? "14px" : "calc(100% - 26px)" }}
+            className={`ac-globo absolute z-30 ${compacta ? "top-1 !py-1.5 !text-[13px] !leading-[18px]" : "top-2"} ${globo.lado === "companero" ? "origin-bottom-right" : "origin-bottom-left"}`}
+            style={{ ...lugares.globo[globo.lado], ["--cola" as string]: globo.lado === "anfitrion" ? "14px" : "calc(100% - 26px)" }}
             aria-live="polite"
             data-testid="companero-globo"
             data-lado={globo.lado}
@@ -394,6 +372,7 @@ export function EscenaResultado({ anfitrion = "llama", companero, festejo, dicho
   const mesa = 25;
   const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
   const lC = companero ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const lugares = lugaresEscena(anfitrion, lA, companero, lC);
   const [texto] = useState(() => elegirDicho(festejo ? dichos.festejo : dichos.animo, null));
   const [gesto, setGesto] = useState<Gesto>(null);
   const [habla, setHabla] = useState(false);
@@ -410,13 +389,13 @@ export function EscenaResultado({ anfitrion = "llama", companero, festejo, dicho
   }, [festejo, texto]);
   const estado: Estado = festejo ? "feliz" : "atento";
   return (
-    <div className="ac-escena relative mx-auto mb-3 w-full max-w-sm" style={{ height: alto }} data-testid="escena-resultado" data-festejo={festejo ? "si" : "no"}>
+    <div className="ac-escena relative mx-auto mb-3 w-full max-w-sm" style={{ ...lugares.escena, height: alto }} data-testid="escena-resultado" data-festejo={festejo ? "si" : "no"}>
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
-      <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
+      <div className="absolute z-10" style={{ ...lugares.anfitrion, top: lA.top }}>
         <Actor id={anfitrion} alto={lA.alto} ancho={lA.ancho} encuadre="cuerpo" principal estado={estado} reaccion={gesto} celebrar={festejo && gesto ? 1 : 0} hablando={habla} etiqueta={ELENCO[anfitrion].nombre} />
       </div>
       {companero && lC && (
-        <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
+        <div className="absolute z-10" style={{ ...lugares.companero, top: lC.top }}>
           <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado={estado} reaccion={gesto} etiqueta={`${ELENCO[companero].nombre}, tu compañero de práctica`} />
         </div>
       )}
@@ -425,8 +404,8 @@ export function EscenaResultado({ anfitrion = "llama", companero, festejo, dicho
         initial={quieto ? { opacity: 0 } : { opacity: 0, scale: 0.7, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ delay: 0.45, duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left text-left"
-        style={{ maxWidth: companero ? "41%" : "62%", ["--cola" as string]: "14px" }}
+        className="ac-globo absolute top-2 z-30 origin-bottom-left text-left"
+        style={{ ...lugares.globo.anfitrion, ["--cola" as string]: "14px" }}
         aria-live="polite"
         data-testid="resultado-globo"
       >
@@ -550,6 +529,7 @@ export function EscenaSalon({
   const mesa = Math.round(alto / 6);
   const lA = encuadreEscena(anfitrion, alto, mesa, false, 1);
   const lC = companero && companero !== anfitrion ? encuadreEscena(companero, alto, mesa, false, 0.9) : null;
+  const lugares = lugaresEscena(anfitrion, lA, companero, lC);
   const [dicho, setDicho] = useState(() => ({ texto: elegirDicho(hola, null), k: 0 }));
   const [gesto, setGesto] = useState<Gesto>(null);
   const [habla, setHabla] = useState(false);
@@ -571,13 +551,13 @@ export function EscenaSalon({
     setGesto((g) => ({ estado: (["pulgar", "explica", "feliz"] as const)[(g?.n ?? 0) % 3], n: (g?.n ?? 0) + 1 }));
   };
   return (
-    <div className={`ac-escena relative w-full ${className}`} style={{ height: alto }} data-testid={testid}>
+    <div className={`ac-escena relative w-full ${className}`} style={{ ...lugares.escena, height: alto }} data-testid={testid}>
       <div className="ac-escena-luz pointer-events-none absolute inset-0" aria-hidden />
-      <div className="absolute left-[3%] z-10" style={{ top: lA.top }}>
+      <div className="absolute z-10" style={{ ...lugares.anfitrion, top: lA.top }}>
         <button
           type="button"
           onClick={tocar}
-          className="block rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ac-foco [-webkit-tap-highlight-color:transparent]"
+          className="block rounded-2xl focus-visible:outline-hidden [-webkit-tap-highlight-color:transparent]"
           aria-label={anfitrion === "llama" ? "Pedirle un consejo a la llama" : "Pedirle un consejo"}
           data-testid="salon-llama-tocar"
         >
@@ -585,7 +565,7 @@ export function EscenaSalon({
         </button>
       </div>
       {companero && lC && (
-        <div className="absolute right-[3%] z-10" style={{ top: lC.top }}>
+        <div className="absolute z-10" style={{ ...lugares.companero, top: lC.top }}>
           <Actor id={companero} alto={lC.alto} ancho={lC.ancho} encuadre="cuerpo" espejo estado="atento" reaccion={gesto} etiqueta={invitado ? ELENCO[invitado].nombre : `${ELENCO[companero].nombre}, tu compañero de estudio`} />
         </div>
       )}
@@ -597,8 +577,8 @@ export function EscenaSalon({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           transition={{ delay: dicho.k === 0 ? 0.5 : 0, duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          className="ac-globo absolute left-[31%] top-2 z-30 origin-bottom-left"
-          style={{ maxWidth: lC ? "41%" : "62%", ["--cola" as string]: "14px" }}
+          className="ac-globo absolute top-2 z-30 origin-bottom-left"
+          style={{ ...lugares.globo.anfitrion, ["--cola" as string]: "14px" }}
           aria-live="polite"
           data-testid="salon-globo"
         >

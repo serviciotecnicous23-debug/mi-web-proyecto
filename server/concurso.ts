@@ -10,6 +10,7 @@ import { BANCO } from "./jerusalen-banco";
 import { ordenDeOpciones } from "@shared/estudios";
 import { CONCURSO_PREGUNTAS, CONCURSO_PREMIOS, CONCURSO_SEGUNDOS, type ConcursoEstado, type ConcursoRespuesta } from "@shared/concurso";
 import { diaClave, evento, forgetJer, personajeDe, type PersonajeFila } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { semanaClave } from "./misiones";
 import { sumarGozo } from "./gozo";
 
@@ -72,9 +73,6 @@ function semanaAnterior(semana: string): string {
   return semanaClave(d.toISOString().slice(0, 10));
 }
 
-const nombreDe = (r: { name?: string | null; display_name?: string | null; username?: string | null }) =>
-  (r.name && r.name !== "__propio__" ? r.name : null) || r.display_name || r.username || "Un vecino";
-
 async function tabla(semana: string, yo: number, limite = 10) {
   const { rows } = await pool.query(
     `SELECT e.character_id, e.correct, e.ms, c.name, c.user_id, u.display_name, u.username
@@ -88,7 +86,7 @@ async function tabla(semana: string, yo: number, limite = 10) {
   );
   return rows.map((r, i) => ({
     puesto: i + 1,
-    nombre: nombreDe(r),
+    nombre: nombreDeVecino(r),
     aciertos: Number(r.correct),
     segundos: Math.round(Number(r.ms) / 100) / 10,
     isMe: Number(r.character_id) === yo,

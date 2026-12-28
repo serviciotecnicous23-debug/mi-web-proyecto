@@ -1,0 +1,138 @@
+/* El aula de un curso (pages/aula.tsx y components/LiveClassroom.tsx). Prefijo «au-». */
+.au.pg[data-ancho='ancha']{max-width:64rem}
+.au .pg-portada h1,.au .pg-portada h1>span{overflow-wrap:anywhere}
+.au .pg-portada>div>.au-datos{display:flex;width:100%;flex-wrap:wrap;gap:7px}
+.au-datos>span{display:inline-flex;align-items:center;gap:6px;border-radius:99px;background:#0000002e;padding:4px 11px;font:700 13px/18px var(--font-sans)}
+.au-datos svg{width:14px;height:14px}
+.au .pg-dos{gap:16px}
+@media (min-width:900px){.au .pg-dos{align-items:stretch}}
+
+/* el panel de miembros tiene su propia «pg-chip» (components/admin/miembros/miembros.css) y le gana a la de las páginas */
+.au.pg .pg-chip{gap:5px;background:var(--pg-pri-suave);padding:4px 11px;font:700 13px/17px var(--font-sans);color:var(--pg-pri-texto)}
+.au.pg .pg-chip>svg{width:14px;height:14px}
+.au.pg .pg-chip[data-tono='bien']{background:var(--pg-bien-f);color:var(--pg-bien-t)}
+.au.pg .pg-chip[data-tono='mal']{background:var(--pg-mal-f);color:var(--pg-mal-t)}
+.au .au-titulo{display:flex;align-items:center;gap:8px;font:800 18px/24px var(--font-sans);overflow-wrap:anywhere}
+.au .au-titulo>svg{width:19px;height:19px;flex-shrink:0;color:var(--pg-pri-texto)}
+.au .au-proxima>.au-titulo{margin-top:12px}
+:is(.au,.au-ventana) .au-fecha{margin-top:4px;font:550 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.au-proxima>.pg-boton{margin-top:14px}
+/* con la clase en vivo, el botón fuerte es el de la sala */
+.au[data-vivo] .au-proxima>.pg-boton{background:var(--pg-pri-suave);color:var(--pg-pri-texto);box-shadow:none}
+.au .au-cifra{margin-top:8px;font:800 32px/36px var(--font-sans);letter-spacing:-.02em}
+.au-barra{height:10px;margin-top:8px;overflow:hidden;border-radius:99px;background:var(--pg-sup-2)}
+.au-barra>i{display:block;height:100%;border-radius:inherit;background:var(--pg-pri)}
+.au-quien{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:12px;font:500 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.au-quien b{color:var(--pg-texto)}
+
+.au-hoy ul{display:grid;gap:10px;margin-top:12px}
+.au-hoy li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.au-hoy li>span{min-width:0;flex:1}
+.au-hoy li b{display:block;font:800 17px/22px var(--font-sans)}
+.au-hoy li small{display:block;font:500 14px/19px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
+
+/* ---- la sala en vivo */
+.au-apagada>p{margin-top:8px}
+.au-apagada>p+p{margin-top:2px}
+.au-apagada>button{margin-top:12px}
+.au-vivo{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-mal-t)!important}
+.au-vivo-cabeza{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:10px}
+.au-vivo>.pg-h2{margin-top:4px;overflow-wrap:anywhere}
+.au-vivo>:is(.pg-boton,.pg-suave){margin-top:12px}
+.au-sala{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px}
+.au-conectando{display:flex;align-items:center;justify-content:center;gap:8px}
+.au-conectando>svg{width:18px;height:18px}
+.au-completa{position:fixed;inset:0;z-index:60;overflow-y:auto;background:var(--pg-sup)}
+.au-completa>.au-vivo{min-height:100%;border-radius:0}
+
+/* ---- las pestañas: en el teléfono, dos renglones de botones grandes (ninguna se esconde ni se parte) */
+.au .au-cuerpo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.au .au-pestanas[data-slot='tabs-list']{flex-wrap:wrap}
+.au .au-pestanas>[data-slot='tabs-trigger']{display:inline-flex;min-height:48px;flex:1 1 28%;gap:6px;padding-inline:6px;overflow-wrap:anywhere}
+.au .au-pestanas:has(>:nth-child(4):last-child)>[data-slot='tabs-trigger']{flex-basis:40%}
+.au .au-pestanas>[data-slot='tabs-trigger']>svg{width:17px;height:17px;flex-shrink:0}
+@media (min-width:768px){.au .au-pestanas>[data-slot='tabs-trigger'],.au .au-pestanas:has(>:nth-child(4):last-child)>[data-slot='tabs-trigger']{flex-basis:0}}
+.au-cuenta{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:99px;background:var(--pg-pri-suave);padding:0 6px;font:800 13px/1 var(--font-sans);color:var(--pg-pri-texto)}
+
+.au .au-hojas{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0}
+.au .au-hojas[hidden]{display:none}
+.au-encabezado>p{margin-top:3px;font:500 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.au [data-slot='button'].au-crear{width:100%;min-height:50px}
+@media (min-width:640px){.au [data-slot='button'].au-crear{width:auto;justify-self:start}}
+.au-rejilla{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:900px){.au-rejilla{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+
+/* ---- cada clase, material, anuncio y día */
+.au-chips{display:flex;flex-wrap:wrap;gap:6px}
+.au-chips:not(:empty){margin-bottom:9px}
+.au :is(.au-sesion,.au-material,.au-anuncio) h3{font:800 17.5px/23px var(--font-sans);overflow-wrap:anywhere}
+.au-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:6px;font:550 14px/20px var(--font-sans);color:var(--pg-texto-2)}
+.au-meta>span{display:inline-flex;min-width:0;align-items:center;gap:5px;overflow-wrap:anywhere}
+.au-meta svg{width:15px;height:15px;flex-shrink:0}
+.au-nota{margin-top:8px;font:500 14.5px/21px var(--font-sans);overflow-wrap:anywhere}
+.au-sesion[data-vivo]{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-pri-texto)!important}
+.au-unirse{margin-top:12px}
+.au-gestion{margin-top:12px;border-top:1px solid var(--pg-sup-2);padding-top:12px}
+.au-acciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.au-editando .au-acciones{margin-top:14px}
+.au .au-acciones>[data-slot='button']{height:auto;min-width:0;min-height:46px;padding:6px 8px;white-space:normal;text-align:center;line-height:18px}
+.au .au-gestion>[data-slot='button']{background:var(--pg-sup-2)}
+.au .au-gestion>[data-slot='button'][data-borrar]{background:var(--pg-mal-f);color:var(--pg-mal-t)}
+.au .au-gestion>[data-slot='button'][aria-pressed='true']{background:var(--pg-bien-f);color:var(--pg-bien-t)}
+.au .au-gestion>[data-slot='button']>svg{width:17px;height:17px;flex-shrink:0}
+.au-material>*+*,.au-anuncio>*+*{margin-top:10px}
+.au-material>.au-gestion,.au-anuncio>.au-gestion{margin-top:12px}
+.au-material-cabeza{display:flex;align-items:flex-start;gap:12px}
+.au-material-cabeza>i{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:14px;background:var(--pg-pri-suave);color:var(--pg-pri-texto)}
+.au-material-cabeza>i>svg{width:22px;height:22px}
+.au-material-cabeza>div{min-width:0;flex:1}
+.au-material-cabeza .pg-chip{margin-top:5px}
+.au-anuncio[data-fijado]{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-pri-texto)!important}
+.au .au-texto{font:500 15px/22px var(--font-sans);overflow-wrap:anywhere}
+.au-firma{display:flex;flex-wrap:wrap;gap:2px 10px;font:500 13.5px/19px var(--font-sans);color:var(--pg-texto-2)}
+.au-dia>h3{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 18px/24px var(--font-sans)}
+.au-dia[data-hoy]{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-pri-texto)!important}
+.au-hora{margin-top:12px}
+.au-hora+.au-hora,.au-editando-dentro+.au-hora{border-top:2px solid var(--pg-sup-2);padding-top:12px}
+.au-hora>.pg-suave{margin-top:10px}
+.au-editando{box-shadow:var(--pg-sombra),inset 0 0 0 2px var(--pg-pri)!important}
+.au-editando-dentro{margin-top:12px;border-radius:18px;padding:12px}
+.au-editando-cabeza{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.au-editando-cabeza>p{display:flex;align-items:center;gap:8px;font:800 16px/21px var(--font-sans);color:var(--pg-pri-texto)}
+.au-editando-cabeza>p>svg{width:18px;height:18px}
+
+/* ---- formularios */
+:is(.au,.au-ventana) .au-campo{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+:is(.au,.au-ventana) .au-dos-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:is(.au,.au-ventana) input[type='file']{height:auto;min-height:52px;border:0;border-radius:15px;background:var(--pg-sup-2);padding:8px;font:550 14px/20px var(--font-sans)}
+:is(.au,.au-ventana) input[type='file']::file-selector-button{min-height:36px;margin-right:10px;border-radius:11px;background:var(--pg-pri-suave);padding:0 12px;font:700 14px var(--font-sans);color:var(--pg-pri-texto)}
+:is(.au,.au-ventana) .au-ayuda{font:500 14px/19px var(--font-sans);color:var(--pg-texto-2);text-align:center}
+.au-vivo>.au-ayuda{margin-top:8px}
+:is(.au,.au-ventana) .au-adjunto{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;overflow-wrap:anywhere}
+.au-adjunto>a{min-width:0;overflow-wrap:anywhere}
+.au-ventana .au-fijar{align-items:center}
+.au-ventana .au-fijar>label{flex:1;cursor:pointer}
+.au-incluye{border-radius:16px;background:var(--pg-sup-2);padding:12px 14px;font:500 14.5px/21px var(--font-sans)}
+.au-incluye>p{font-weight:750}
+.au-incluye>ul{margin-top:4px;padding-left:18px;list-style:disc;color:var(--pg-texto-2)}
+
+/* ---- lo que viene de piezas comunes: el adjunto y las materias de la academia */
+.au .media-open{display:inline-flex;min-height:44px;align-items:center;font-size:14px}
+.au .media-sub{font-size:13px}
+.au [data-testid='aula-academia'] :is(.text-xs,[data-estado]){font-size:13px;line-height:18px}
+.au [data-testid='aula-academia'] [data-estado],.au [data-testid='aula-academia'] article span{white-space:normal}
+.au [data-testid='aula-academia'] .glass-card{padding:16px}
+.au [data-testid='aula-academia'] a.font-semibold{display:inline-flex;min-height:44px;align-items:center}
+.au [data-testid='aula-academia'] button[role='switch']{flex-shrink:0}
+
+.au .pg-portada>div>:is(a){flex:1 1 40%;min-height:44px;padding-inline:12px}
+@media (min-width:768px){.au .pg-portada>div>:is(a){flex:0 0 auto;padding-inline:20px}}
+.au .au-titulo,.au .au-cifra{color:var(--pg-texto)}
+.au .pg-portada>div>a:first-of-type{flex-basis:100%}
+@media (min-width:768px){.au .pg-portada>div>a:first-of-type{flex-basis:auto}}
+.au [data-testid='aula-academia'] .glass-card{background-image:none}
+.au [data-testid='aula-academia'] .bg-ac-pri-suave{background:var(--pg-pri-suave)}
+.au [data-testid='aula-academia'] [role='img']{background:var(--pg-sup-2)}
+.au [data-testid='aula-academia'] [role='img']>span{background:var(--pg-pri)}
+.au [data-testid='aula-academia'] :is(th,th *,thead tr){font:700 13px/17px var(--font-sans);letter-spacing:0;text-transform:none;color:var(--pg-texto-2)}
+.au.pg [data-testid='aula-academia'] [data-slot='button'][data-testid='asignacion-nueva']{width:100%;background:var(--pg-pri-suave);color:var(--pg-pri-texto);box-shadow:none}

@@ -3,11 +3,11 @@ import { Calendar, GraduationCap, MessageSquare, Radio, Users } from "lucide-rea
 
 /** Las partes del panel (las pestañas de siempre; sus nombres siguen sirviendo en ?tab=). */
 export type Parte =
-  | "pending" | "users" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "avisos" | "denuncias" | "events" | "content" | "app" | "historial" | "radio-library" | "live";
+  | "pending" | "users" | "actividad" | "correos" | "alliance" | "courses" | "teacher-requests" | "fichas" | "messages" | "posts" | "avisos" | "denuncias" | "events" | "content" | "app" | "historial" | "radio-library" | "live";
 export type Grupo = { id: string; texto: string; icono: typeof Users; /** La que se abre si nada espera; sin esto, la primera. */ principal?: Parte; partes: { id: Parte; texto: string }[] };
 
 export const GRUPOS: Grupo[] = [
-  { id: "personas", texto: "Personas", icono: Users, principal: "users", partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "correos", texto: "Correos" }, { id: "alliance", texto: "Alianzas" }] },
+  { id: "personas", texto: "Personas", icono: Users, principal: "users", partes: [{ id: "pending", texto: "Solicitudes" }, { id: "users", texto: "Miembros" }, { id: "actividad", texto: "Actividad" }, { id: "correos", texto: "Correos" }, { id: "alliance", texto: "Alianzas" }] },
   { id: "cursos", texto: "Cursos", icono: GraduationCap, partes: [{ id: "courses", texto: "Cursos" }, { id: "teacher-requests", texto: "Maestros" }, { id: "fichas", texto: "Fichas" }] },
   { id: "comunidad", texto: "Comunidad", icono: MessageSquare, partes: [{ id: "messages", texto: "Mensajes" }, { id: "posts", texto: "Publicaciones" }, { id: "avisos", texto: "Avisos" }, { id: "denuncias", texto: "Denuncias" }] },
   { id: "sitio", texto: "Sitio", icono: Calendar, partes: [{ id: "events", texto: "Eventos" }, { id: "content", texto: "Textos" }, { id: "app", texto: "Aplicación" }, { id: "historial", texto: "Historial" }] },

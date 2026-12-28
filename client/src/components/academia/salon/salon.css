@@ -14,6 +14,8 @@
 .sa[data-nivel='5'],.sa [data-nivel='5']{--niv:var(--ac-n5);--niv-vivo:#7642b4;--niv-hondo:#482674;--niv-claro:#b28be6}
 .sa [data-nivel='0']{--niv:var(--ac-pri-texto);--niv-vivo:#6a3cc0;--niv-hondo:#42257f;--niv-claro:#a583ea}
 .sa :focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+/* (en la escena, el foco se dibuja en la silueta del personaje: academia.css) */
+.sa .ac-escena button:focus-visible{outline-color:transparent}
 
 /* ---- lo común: la tarjeta, el título de cada parte y sus botones */
 .sa-tarjeta{border-radius:24px;background:var(--ac-sup);box-shadow:var(--sa-sombra)}
@@ -66,6 +68,7 @@
 .sa-semana-dice .sa-llama{color:#ffb950;fill:#ffb950}
 .sa-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:9px}
 .sa-dia{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px/1 var(--sa-ui);color:#ffffffd9}
+html[lang="fr"] .sa-dia[data-hoy]>span{font-size:9px;letter-spacing:-.03em;white-space:nowrap} /* «Aujourd'hui» */
 .sa-dia i{display:grid;place-items:center;width:32px;height:32px;border-radius:99px;background:#ffffff21;color:#ffffffa6;font-style:normal}
 .sa-dia i svg{width:17px;height:17px}
 .sa-dia[data-si] i{background:linear-gradient(160deg,#ffe48a,#ffae2f 60%,#f08a1d);color:#7a3200;box-shadow:0 2px 6px #00000033}
@@ -185,7 +188,8 @@
 /* al terminar una lección o una práctica: lo que toca ahora, y cómo volver */
 .sa-luego{padding:17px 16px 16px}
 .sa-luego h2{font:800 19px/1.2 var(--sa-tit);letter-spacing:-.02em}
-.sa-luego p{margin-top:4px;color:var(--ac-texto-2);font:550 14.5px/1.45 var(--sa-ui)}
+/* (el globo de la escena no: lleva sus colores y su letra) */
+.sa-luego p:not(.ac-globo){margin-top:4px;color:var(--ac-texto-2);font:550 14.5px/1.45 var(--sa-ui)}
 .sa-luego p>b{display:block;margin-bottom:1px;color:var(--ac-texto);font:750 15px/1.35 var(--sa-ui)}
 .sa-luego .campus-cta{margin-top:13px}
 .sa-luego-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin-top:11px}
@@ -299,6 +303,7 @@
 /* ---- para elegir: las partes de una página (segmentos), los filtros y lo que se prende o se apaga */
 .sa-segmentos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:4px;border-radius:19px;background:var(--ac-sup-2)}
 .sa .sa-segmentos>button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 8px;border-radius:15px;color:var(--ac-texto-2);font:750 14px/1.2 var(--sa-tit);transition:background-color .15s,color .15s;-webkit-tap-highlight-color:transparent}
+@media (max-width:359.98px){.sa .sa-segmentos>button{padding-inline:4px;font-size:13px}} /* (que «Comunidad» quepa entera) */
 .sa .sa-segmentos>button[aria-selected='true']{background:var(--ac-sup);color:var(--ac-texto);box-shadow:0 1px 3px #2b1a4033}
 .sa-segmentos svg{width:17px;height:17px;flex:none;color:var(--niv)}
 .sa-segmentos small{min-width:20px;padding:3px 6px;border-radius:99px;background:color-mix(in oklab,var(--niv) 13%,transparent);color:var(--niv);font:800 11.5px/1.2 var(--sa-ui)}

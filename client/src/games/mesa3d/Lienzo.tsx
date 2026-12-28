@@ -5,7 +5,7 @@ import { Escena, type Aire, type Orillas } from "./escena";
 import "./mesa3d.css";
 
 /** El lugar que se ve detrás de cada mesa (uno para el teléfono parado y otro para la pantalla ancha). */
-const FONDOS: Record<string, string> = { ajedrez: "ajedrez", domino: "domino", ludo: "ludo", parchis: "ludo", damas: "jardin", "cuatro-en-raya": "terraza", "tres-en-raya": "ludo", memoria: "jardin", reversi: "lamparas", go: "lamparas", backgammon: "jardin", mancala: "terraza", casa: "sabio/f-casa", jerico: "accion/f-jerico", honda: "accion/f-honda" };
+const FONDOS: Record<string, string> = { ajedrez: "ajedrez", domino: "domino", ludo: "ludo", parchis: "ludo", damas: "jardin", "cuatro-en-raya": "terraza", "tres-en-raya": "ludo", memoria: "jardin", reversi: "lamparas", go: "lamparas", backgammon: "jardin", mancala: "terraza", casa: "sabio/f-casa", jerico: "accion/f-jerico", honda: "accion/f-honda", marrojo: "accion/f-marrojo" };
 const fondoDe = (juego: string) => {
   const f = FONDOS[juego] ?? "ajedrez", ruta = `/arte-juegos/v1/${f.includes("/") ? f : `mesa3d/f-${f}`}`;
   return { "--alto": `url(${ruta}-alto.webp)`, "--ancho": `url(${ruta}-ancho.webp)` } as React.CSSProperties;

@@ -2,16 +2,17 @@
 // plan y su racha, «Hoy con los hermanos» (orar y compartir, 26-dic), las clases, lo que viene y los accesos. La portada de quien llega
 // sin cuenta es PortadaVisita.tsx.
 import {
-  ArrowRight, BookOpen, BookOpenText, CalendarCheck2, CalendarDays, Check, ChevronRight, Clock, Flame, GraduationCap, HandHeart, PenLine, Presentation, Radio,
+  ArrowRight, BookOpen, BookOpenText, CalendarCheck2, Check, ChevronRight, Clock, Flame, GraduationCap, HandHeart, PenLine, Presentation, 
   RefreshCw, UsersRound,
 } from "lucide-react";
 import { Link } from "wouter";
 import { Recorrido } from "@/components/academia/recorrido";
 import { FilaApp } from "@/components/app-movil/descarga";
 import { Semana } from "@/components/biblioteca/planes-piezas";
-import { Cara, Fichas, Renglon } from "@/components/home/piezas";
+import { Actividades, Cara, Fichas, Renglon } from "@/components/home/piezas";
 import { useAuth } from "@/hooks/use-auth";
 import { useClubSummary, useInicioAcademia, useMensajesSinLeer, useMyEnrollments, usePlanesDeHoy } from "@/hooks/use-portada";
+import { usarCatalogo } from "@/idioma/contexto";
 import { useAcademiaVisible } from "@/lib/academia-visible";
 import { ACCESOS } from "@/lib/secciones";
 import { bibleBookLabel } from "@shared/bible";
@@ -38,6 +39,8 @@ function plural(n: number, uno: string, varios: string) {
  * siguiente paso en la academia, uno solo, con su botón dorado (GET /api/academia/inicio).
  */
 function SiguientePaso() {
+  // (los nombres de las materias y las lecciones están en el catálogo de la academia)
+  usarCatalogo("academia");
   const { data: d, isLoading } = useInicioAcademia(true);
   if (isLoading) return <div className="hy-hueco" aria-hidden="true" />;
   if (!d) return null;
@@ -231,12 +234,7 @@ export function MemberToday({ agenda }: { agenda: TodayAgendaItem[] }) {
 
         <section className="hy-tarjeta" aria-labelledby="hoy-agenda" data-testid="today-agenda">
           <div className="hy-titulo"><h2 id="hoy-agenda">Próximas actividades</h2><Link href="/calendario">Calendario</Link></div>
-          <div className="hy-lista">
-            {agenda.map((a) => (
-              <Renglon key={a.key} href={a.href} titulo={a.t} detalle={a.cuando ?? a.s} icono={a.key === "radio" ? Radio : CalendarDays}
-                antes={a.dia ? <span className="hy-fecha" aria-hidden="true"><b>{a.dia}</b><small>{a.mes}</small></span> : undefined} />
-            ))}
-          </div>
+          <Actividades agenda={agenda} />
         </section>
 
         <Fichas partes={ACCESOS} nombre="Accesos rápidos" cuentas={{ "/mensajes": sinLeer }} />

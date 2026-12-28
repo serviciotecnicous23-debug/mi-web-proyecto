@@ -7,6 +7,7 @@
  * Los días son los de la sede (Texas), en AAAA-MM-DD.
  */
 import { MEDIDAS, masDias, primeroDelMes, ultimoDelMes, type MedidaId, type Tramo } from "./admin-resumen";
+import { tiempoDe } from "./ratos";
 
 // ---------------------------------------------------------------- las fechas
 
@@ -105,7 +106,7 @@ export const conCuales = (f: Fechas) => `${nombreDeFechas(f).startsWith("del ") 
 
 // ---------------------------------------------------------------- lo que se mide
 
-export type DefMedida = { id: string; texto: string; uno: string; varios: string; que: string; dinero?: true; /** Que suba no es bueno ni malo: la comparación va sin color. */ neutra?: true };
+export type DefMedida = { id: string; texto: string; uno: string; varios: string; que: string; dinero?: true; /** La cifra son segundos: «1 h 12 min». */ tiempo?: true; /** Que suba no es bueno ni malo: la comparación va sin color. */ neutra?: true };
 const delInicio = (id: MedidaId): DefMedida => MEDIDAS.find((m) => m.id === id)!;
 
 export const SECCIONES = [
@@ -140,14 +141,14 @@ export type SeccionId = (typeof SECCIONES)[number]["id"];
 export const todasLasMedidas = (): DefMedida[] => SECCIONES.flatMap((s) => s.medidas as readonly DefMedida[]);
 
 const DOLARES = (n: number) => n.toLocaleString("es-US", { style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
-/** La cifra sola: «1.250», «$320.50». */
-export const cifraDe = (d: Pick<DefMedida, "dinero">, n: number) => (d.dinero ? DOLARES(n) : n.toLocaleString("es"));
+/** La cifra sola: «1.250», «$320.50», «1 h 12 min». */
+export const cifraDe = (d: Pick<DefMedida, "dinero" | "tiempo">, n: number) => (d.dinero ? DOLARES(n) : d.tiempo ? tiempoDe(n) : n.toLocaleString("es"));
 /** La cifra con su palabra: «3 lecciones completas». */
-export const cuantosDe = (d: DefMedida, n: number) => (d.dinero ? DOLARES(n) : `${n.toLocaleString("es")} ${n === 1 ? d.uno : d.varios}`);
+export const cuantosDe = (d: DefMedida, n: number) => (d.dinero || d.tiempo ? cifraDe(d, n) : `${n.toLocaleString("es")} ${n === 1 ? d.uno : d.varios}`);
 
 export type Serie = { total: number; /** `null`: entonces todavía no se contaba. */ antes: number | null; valores: number[]; valoresAntes: number[] };
 export type FilaInforme = { nombre: string; n: number; nota?: string; enlace?: string };
-export type ListaInforme = { id: string; titulo: string; /** Qué se cuenta en cada fila. */ que: string; dinero?: true; filas: FilaInforme[] };
+export type ListaInforme = { id: string; titulo: string; /** Qué se cuenta en cada fila. */ que: string; dinero?: true; tiempo?: true; filas: FilaInforme[] };
 export type SalaInforme = { id: number; titulo: string; tipo: string; quien: string; fecha: string; minutos: number | null; personas: number; abierta: boolean };
 export type Informe = Fechas & {
   hoy: string;

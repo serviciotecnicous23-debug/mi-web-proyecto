@@ -11,7 +11,7 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useAcademiaEstado } from "@/components/academia/api";
 import { estaInscrito } from "@/components/academia/boton-materia";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { NoCargo, PaginaCerrada } from "@/components/academia/pagina-cerrada";
 import { CaraMateria } from "@/components/academia/plan/fila-materia";
 import { TituloSalon, lugarDe, todasLasMaterias } from "@/components/academia/salon/piezas";
 import { Cargando, PantallaCerrada, enlaceInscripcion } from "@/components/academia/ui";
@@ -129,10 +129,11 @@ export default function AcademiaTutor() {
   const [abierta, setAbierta] = useState<string | null | undefined>(undefined);
   if (estado.isLoading) return <Cargando />;
   if (estado.error?.status === 403 || (e && !e.abierta && !e.vistaPrevia)) return <PantallaCerrada />;
+  if (!e) return <NoCargo q={estado} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
 
   // quien todavía no estudia: qué hace el tutor y cómo empezar
-  if (!e || !estudia) {
-    const sesion = !!e?.conSesion;
+  if (!estudia) {
+    const sesion = e.conSesion;
     return (
       <Layout>
         <div className="sa campus-pagina pr-pagina !max-w-[640px]" data-nivel={0} data-testid="pagina-tutor">

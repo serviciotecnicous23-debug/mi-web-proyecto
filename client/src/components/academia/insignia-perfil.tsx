@@ -1,41 +1,52 @@
-// La insignia de la academia en el perfil: el estatus y el nivel, sin notas (docs/academia.md, «La matrícula y el
-// estatus»), con los enlaces al carné y al expediente. Liviana: no importa el catálogo de la academia.
+// La academia en «Mi perfil» (26-dic-2026): una fila de «Lo tuyo» con el estatus y la matrícula, sin notas (docs/academia.md,
+// «La matrícula y el estatus»), que lleva al salón, y los chips de las notas y del carné. Liviana: no importa el catálogo
+// de la academia. Nunca pide ni abre los logros: eso gasta la bienvenida de «Mis logros».
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { GraduationCap } from "lucide-react";
 import type { MatriculaInfo } from "@shared/academia-base";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { Fila } from "@/components/perfil/fila";
 
-export function InsigniaAcademia() {
+/** La matrícula propia (la misma llave en todo el perfil). `data` es null si no aplica (sin sesión o con la academia cerrada). */
+export function useMatricula() {
   const visible = useAcademiaVisible();
-  const { data } = useQuery<{ matricula: MatriculaInfo | null } | null>({
+  const consulta = useQuery<{ matricula: MatriculaInfo | null } | null>({
     queryKey: ["academia", "matricula"],
     queryFn: async () => {
       const r = await fetch("/api/academia/matricula", { credentials: "include" });
-      return r.ok ? r.json() : null;
+      // (27-dic) sin sesión (401) o con la academia cerrada (403) no hay fila; un fallo del servidor (500, o 502/503 mientras
+      // se publica) es un error: la fila dice «No se pudo cargar.» en vez de desaparecer
+      if (r.status === 401 || r.status === 403) return null;
+      if (!r.ok) throw new Error("No se pudo cargar.");
+      return r.json();
     },
     enabled: visible,
     staleTime: 60_000,
-    retry: false,
   });
-  if (!visible || !data) return null;
-  const m = data.matricula;
-  if (!m) {
-    return (
-      <Link href="/academia/inscripcion" className="mt-3 inline-flex items-center gap-1.5 text-xs text-ac-pri-texto hover:underline" data-testid="perfil-academia-invitacion">
-        <GraduationCap className="w-3.5 h-3.5" /> Inscríbete en la Academia Avivando el Fuego
-      </Link>
-    );
-  }
+  // (27-dic) isPending y no isLoading: sin internet la consulta queda en pausa (isLoading en false) y la fila desaparecía.
+  // El fallo, solo si no se sabe nada: una recarga que falla deja la matrícula de antes, que sigue sirviendo
+  return { visible, cargando: visible && consulta.isPending, fallo: visible && consulta.isError && consulta.data === undefined, matricula: consulta.data?.matricula ?? null, sabido: !!consulta.data };
+}
+
+export function FilaAcademia() {
+  const { visible, cargando, fallo, matricula: m, sabido } = useMatricula();
+  if (!visible) return null;
+  if (cargando) return <Fila href="/academia" icono={GraduationCap} titulo="Academia" partes={<span>Cargando…</span>} testId="perfil-academia-cargando" />;
+  // si no se pudo saber, lo dice como las otras filas de «Lo tuyo» (y lleva a la academia, que tiene su propio reintento)
+  if (fallo) return <Fila href="/academia" icono={GraduationCap} titulo="Academia" partes={<span>No se pudo cargar.</span>} testId="perfil-academia-fallo" />;
+  if (!sabido) return null;
+  if (!m) return <Fila href="/academia/inscripcion" icono={GraduationCap} titulo="Academia" partes={<span>Inscríbete en la academia</span>} testId="perfil-academia-invitacion" />;
   return (
-    <div className="mt-3 rounded-xl border border-ac-pri/30 bg-orange-500/5 px-3 py-2 text-xs text-left" data-testid="perfil-academia">
-      <p className="font-semibold flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-ac-pri-texto" /> Academia Avivando el Fuego</p>
-      <p className="mt-0.5">{m.estatus.texto}{m.estatus.honores ? " · Cuadro de honor" : ""}</p>
-      <p className="text-muted-foreground tracking-wide">Matrícula {m.numero}</p>
-      <p className="mt-1 flex gap-3">
-        <Link href="/academia/carne" className="underline">Mi carné</Link>
-        <Link href="/academia/expediente" className="underline">Mi expediente</Link>
-      </p>
-    </div>
+    <Fila
+      href="/academia/salon"
+      icono={GraduationCap}
+      titulo="Academia"
+      partes={<><span>{m.estatus.texto}</span><span>{`Matrícula ${m.numero}`}</span>{m.estatus.honores && <span>Cuadro de honor</span>}</>}
+      testId="perfil-academia"
+    >
+      <Link href="/academia/expediente" className="ps-suave" data-testid="perfil-academia-notas">Mis notas</Link>
+      <Link href="/academia/carne" className="ps-suave" data-testid="perfil-academia-carne">Mi carné</Link>
+    </Fila>
   );
 }

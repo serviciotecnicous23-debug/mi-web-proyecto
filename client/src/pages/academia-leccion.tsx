@@ -8,7 +8,7 @@ import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { useToast } from "@/hooks/use-toast";
 import { idYouTube, type BloqueoRepaso, type LeccionEnEspera, type LeccionVista } from "@shared/academia-base";
-import { avanceVideo, completarLeccion, inscribirmeEnMateria, useLeccion } from "@/components/academia/api";
+import { avanceVideo, completarLeccion, inscribirmeEnMateria, noLlego, useLeccion } from "@/components/academia/api";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
 import { HerramientasLectura, useTamanoLetra, type EstadoLectura } from "@/components/academia/lectura";
 import { GuiaFinLeccion, GuiaLeccion } from "@/components/academia/guia-leccion";
@@ -18,8 +18,10 @@ import { Volver } from "@/components/volver";
 import { useSeguirDondeIbas } from "@/components/academia/seguir-donde-ibas";
 import { LoQueSigue } from "@/components/academia/ruta-materia";
 import { Indice, bajarA, type ParteIndice } from "@/components/academia/materia/indice";
-import { AccionesPortada, AvisosLeccion, InscribirseAlFinal, LeccionEnEsperaDe, LecturaLeccion, ObjetivosLeccion, ParaLaVida, PortadaLeccion, PracticaDeLaLeccion, Vecinas } from "@/components/academia/leccion/partes";
-import { PaginaCerrada } from "@/components/academia/pagina-cerrada";
+import { CabezaParte } from "@/components/academia/materia/partes";
+import { ParaLaVida, useParaLaVida } from "@/components/academia/leccion/para-la-vida";
+import { AccionesPortada, AvisosLeccion, InscribirseAlFinal, LeccionEnEsperaDe, LecturaLeccion, ObjetivosLeccion, PortadaLeccion, PracticaDeLaLeccion, Vecinas } from "@/components/academia/leccion/partes";
+import { NoCargo, PaginaCerrada, ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import { RepasoLeccion, mmss, repasoAbierto, type Hechas } from "@/components/academia/leccion/repaso";
 import { tonoDe } from "@/components/academia/salon/piezas";
 import "@/components/academia/campus.css";
@@ -114,9 +116,10 @@ export default function AcademiaLeccion() {
   const q = useLeccion(leccionId);
   useTituloAcademia(q.data?.leccion.titulo ?? "Lección");
   if (q.isLoading) return <Cargando />;
-  if (q.data) return <Leccion key={q.data.leccion.id} l={q.data} />;
+  if (q.data) return <Leccion key={`${q.data.cuenta}:${q.data.leccion.id}`} l={q.data} />;
   const e = q.error;
   if (e?.status === 403) return <PantallaCerrada mensaje={e.message} />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia", texto: "Academia" }} />;
   const espera = e?.datos?.leccion as LeccionEnEspera | undefined;
   if (e && espera) return <LeccionEnEsperaDe l={espera} falta={e.status === 401 ? "cuenta" : e.datos?.inscripcion === false ? "academia" : "materia"} />;
   return (
@@ -132,9 +135,10 @@ function Leccion({ l }: { l: LeccionVista }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   // la práctica de la lección (server/academia-practicas.ts): se abre al completarla
-  const prac = usePracticaLeccion(id).data;
+  const practica = usePracticaLeccion(id);
+  const prac = practica.data;
   const [hechas, setHechas] = useState<Hechas>(() => yaHechas(l));
-  const [reflexion, setReflexion] = useState(l.progreso?.reflexion ?? "");
+  const vida = useParaLaVida(l);
   const [ocupada, setOcupada] = useState(false);
   const { bloqueo, setBloqueo, alVerVideo } = useBloqueo(l);
   // el cuaderno: lo que el alumno resaltó (pintado en el texto) y el texto donde puede seleccionar
@@ -171,7 +175,9 @@ function Leccion({ l }: { l: LeccionVista }) {
   const terminar = async () => {
     setOcupada(true);
     try {
-      const r = await completarLeccion(id, reflexion);
+      const suya = vida.porEntregar();
+      const r = await completarLeccion(id, suya);
+      if (r.reflexion) vida.llego(r.reflexion);
       await qc.invalidateQueries({ queryKey: ["academia"] });
       // con práctica sin hacer, primero la práctica (es lo que hace que la lección no se olvide): la página la saluda
       if (prac?.existe && !prac.guiada && !prac.prueba) {
@@ -195,7 +201,7 @@ function Leccion({ l }: { l: LeccionVista }) {
   const practicada = prac?.mejor != null;
   const partes: ParteIndice[] = [
     { ancla: "lectura", nombre: "Leer", icono: BookOpen, estado: terminada || (!!l.progreso && abierto) ? "hecho" : "abierto", toca: !terminada && !abierto },
-    { ancla: "para-la-vida", nombre: "Para la vida", icono: PenLine, estado: reflexion.trim() && l.progreso ? "hecho" : "abierto" },
+    { ancla: "para-la-vida", nombre: "Para la vida", icono: PenLine, estado: vida.texto.trim() && l.progreso ? "hecho" : "abierto" },
     ...(l.repaso.length
       ? [{ ancla: "repaso", nombre: "Repaso", icono: ListChecks, estado: terminada || todas ? ("hecho" as const) : abierto ? ("abierto" as const) : ("cerrado" as const), toca: !terminada && abierto && !l.docente, dato: !abierto && bloqueo && bloqueo.lectura > 0 ? mmss(bloqueo.lectura) : undefined }]
       : []),
@@ -228,7 +234,7 @@ function Leccion({ l }: { l: LeccionVista }) {
             {/* (17-dic) el maestro presenta lo que se aprende; el compañero saluda, lee con el alumno y al tocarlo da un consejo */}
             <ObjetivosLeccion objetivos={l.objetivos} escena={<GuiaLeccion activo={l.conSesion && !l.docente} lectura={voz} materia={l.materia} />} />
             <LecturaLeccion l={l} tamano={tamano} marcas={marcas} alVerVideo={alVerVideo} videoQueCuenta={videoQueCuenta} />
-            <ParaLaVida l={l} tamano={tamano} valor={reflexion} alCambiar={setReflexion} />
+            <ParaLaVida l={l} tamano={tamano} vida={vida} />
             <RepasoLeccion
               l={l}
               bloqueo={bloqueo}
@@ -244,6 +250,13 @@ function Leccion({ l }: { l: LeccionVista }) {
               )}
             </RepasoLeccion>
             {conPractica && prac && <PracticaDeLaLeccion p={prac} l={l} />}
+            {/* (es obligatoria para el examen final: si no llegó, se dice) */}
+            {alumno && !practica.isLoading && noLlego(practica) && (
+              <section id="practica" className="mt-parte" data-testid="leccion-practica-no-llego">
+                <CabezaParte icono={Flame} titulo="Práctica de la lección" />
+                <ParteNoCargo q={practica} />
+              </section>
+            )}
             {/* (16-dic) terminada la lección: lo que toca en la materia, la materia y el salón */}
             {alumno && terminada && (
               <LoQueSigue

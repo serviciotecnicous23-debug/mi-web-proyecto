@@ -15,7 +15,7 @@ import {
   type HelperId, type ItemType, type StationId, type UpgradeId,
 } from "./data";
 import {
-  CHOIR_FLOOR, CHOIR_SPOTS, COURT, DOOR_RECT, GATE_RECT, HELPER_HOME, MAX_QUEUE, OUTER, OUTER_GATE, POS, PRAY_SPOTS, STATIC_CIRCLES,
+  CHOIR_FLOOR, CHOIR_SPOTS, COURT, DOOR_RECT, GATE, GATE_RECT, HELPER_HOME, MAX_QUEUE, OUTER, OUTER_GATE, POS, PRAY_SPOTS, STATIC_CIRCLES,
   STATIC_RECTS, TEMPLE, VEIL_RECT, WAIT_SPOTS, floorHeight, insideTemple, queueSlot, type Rect, type V2,
 } from "./layout";
 import { GAME_SLUG, applyOffline, genBonus, gloria, nuevaGeneracion, progressView, sanitize, saveLocal, saveRemote, submitScore, type PileId, type SaveData } from "./state";
@@ -35,6 +35,7 @@ import { NavGrid, collide, walkableArea } from "./three/nav";
 import { Overlay, Ring } from "./three/overlay";
 import { htmlConIcono, rotular } from "./iconos";
 import { TempleAudio } from "./audio";
+import { mezclaDelTemplo, oscuridadDe } from "./ambiente";
 import { lugarDelTemplo } from "./banda-sonora";
 import type { DeberId } from "@shared/jerusalen";
 import type { OnlineHooks } from "./online";
@@ -71,6 +72,7 @@ const PLAYER_R = 0.3;
 const OUTER_BLOCK: Rect = [OUTER.maxX - 0.1, -OUTER_GATE.halfWidth - 0.3, OUTER.maxX + 2, OUTER_GATE.halfWidth + 0.3];
 
 const ALTAR_TOP = new THREE.Vector3(POS.altar[0], 1.75, POS.altar[1]);
+const BOCA_HORNO = { x: POS.horno[0] - 0.4, y: 0.4, z: POS.horno[1] - 1.0 };
 const BASIN_TOP = new THREE.Vector3(POS.gozoBasin[0], 1.15, POS.gozoBasin[1]);
 const RANK_LOOK: FigureLook[] = ["aprendiz", "sacerdote", "turno", "principal", "sumo"];
 /** Los que se ven apenas se abre el templo: quien juega, con su vestidura, y Azarías (la carga, antes de levantarlo). */
@@ -388,8 +390,15 @@ export class TempleWorld {
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.6, 14).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: "#ffd25a", toneMapped: false }));
     this.arrow.visible = false;
     this.scene.add(this.arrow);
-    this.gozoHeap = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffd66b", toneMapped: false }), 28);
+    this.gozoHeap = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.11, 14, 10),
+      // perlas de luz: con su brillo de día y encendidas por dentro de noche
+      new THREE.MeshPhongMaterial({ color: "#eda324", emissive: "#bb7d18", specular: "#b9a070", shininess: 60 }),
+      28,
+    );
     this.gozoHeap.count = 0;
+    // three mide el montón una sola vez, cuando está vacío: sin esto, se escondía según hacia dónde mirara la cámara
+    this.gozoHeap.frustumCulled = false;
     this.scene.add(this.gozoHeap);
     this.heapLabel = this.overlay.make("tpl-heap", "");
     this.heapLabel.style.display = "none";
@@ -2682,7 +2691,6 @@ export class TempleWorld {
     if (this.online) {
       if (this.instPendiente && !gameStore.busy && this.timers.slow === 0 && this.s.playSeconds > 2.5) this.empezarInstruccion();
       this.audio.layers.night = this.isNight();
-      this.audio.setRadio(document.documentElement.classList.contains("radio-mini-open"));
       this.audio.layers.event = this.hourIndex() >= 0 || this.fiestaFestiva();
       return;
     }
@@ -2713,7 +2721,6 @@ export class TempleWorld {
       if (q) s.pendingQuiz = q;
     }
     this.audio.layers.night = this.isNight();
-    this.audio.setRadio(document.documentElement.classList.contains("radio-mini-open"));
     this.audio.layers.event = this.pascua > 0 || this.hourIndex() >= 0 || this.fiestaFestiva();
   }
 
@@ -3296,7 +3303,7 @@ export class TempleWorld {
     // fuego del altar
     const fuel = s.built.altar ? s.altarFuel : 0;
     const ratio = fuel > 0 ? 0.35 + 0.65 * Math.min(1, fuel / this.fuelMax()) : 0;
-    this.fx.fire("altar", this.vis.stations.altar.anchors.fire, ratio, dt, 0.95);
+    this.fx.fire("altar", this.vis.stations.altar.anchors.fire, ratio, dt, 1.12);
     const flick = 0.85 + Math.sin(this.time * 17) * 0.06 + Math.sin(this.time * 7.3) * 0.08;
     this.fireLight.intensity = fuel > 0 ? (night ? 26 : 12) * ratio * flick : 0;
     // las siete lámparas
@@ -3320,8 +3327,9 @@ export class TempleWorld {
     if (s.built.altarIncienso && (s.incense > 0 || this.prayer)) this.fx.incense("inc", this.vis.stations.altarIncienso.anchors.top, dt, this.prayer ? 3 : 0.8);
     // horno y prensa
     if (s.built.horno) {
-      const g = this.vis.ovenGlow.material as THREE.MeshBasicMaterial;
-      g.color.setRGB(1, 0.45 + 0.1 * Math.sin(this.time * 9), 0.12);
+      // la boca del horno: lo rojo de adentro y la lumbre que asoma
+      (this.vis.ovenGlow.material as THREE.MeshBasicMaterial).color.setScalar(0.92 * titila(this.time, 5));
+      this.fx.flame("horno", BOCA_HORNO, dt, 1.75);
       if (this.piles.pan < PILE_CAP.pan) this.fx.incense("oven", new THREE.Vector3(POS.horno[0] - 0.4, 1.65, POS.horno[1]), dt, 0.5);
     }
     if (s.built.prensa && this.piles.aceite < PILE_CAP.aceite) this.vis.millstone.rotation.y += dt * 0.9;
@@ -3358,10 +3366,16 @@ export class TempleWorld {
     const fuel = s.built.altar ? s.altarFuel : 0;
     const fire = fuel > 0 ? near(POS.altar[0], POS.altar[1], 13) * (0.45 + 0.55 * Math.min(1, fuel / this.fuelMax())) : 0;
     const water = s.built.fuente ? near(POS.fuente[0], POS.fuente[1], 8) : 0;
-    const crowd = this.visitors.length * (0.35 + 0.65 * near(22, 0, 26));
-    const night = this.isNight();
-    this.audio.ambience({ crowd, fire, water, night, day: s.day });
     const lambs = this.queue.filter((v) => v.item === "cordero").length;
+    const mezcla = mezclaDelTemplo({
+      hora: s.time,
+      gente: (this.visitors.length * (0.35 + 0.65 * near(22, 0, 26))) / 16,
+      fuego: fire,
+      agua: water,
+      corral: Math.max(this.vis.adornos.rebano?.visible ? near(OUTER.maxX - 4.4, -5.6, 13) : 0, near(18, 0, 16) * Math.min(0.6, lambs * 0.2)),
+      adentro: lx < TEMPLE.frontX && lx > TEMPLE.backX && Math.abs(lz) < TEMPLE.halfW,
+    });
+    this.audio.fondo(mezcla, oscuridadDe(s.time));
     if (near(18, 0, 16) > 0) this.audio.ambientBleat(lambs);
   }
 
@@ -3440,8 +3454,8 @@ export class TempleWorld {
   private syncHeaps() {
     const a = this.s.abundance;
     this.vis.heaps.forEach((hp, i) => {
-      const k = Math.min(1.6, Math.max(0, (a - i * 6) / 20));
-      hp.scale.setScalar(k > 0 ? 0.3 + k : 0.001);
+      const k = Math.min(1, Math.max(0, (a - i * 6) / 26));
+      hp.children[0].scale.set(0.35 + k * 0.85, 0.35 + k * 1.15, 0.35 + k * 0.85); // el grano; la cesta y el saco no crecen
       hp.visible = k > 0;
     });
     this.shadowDirty = true;
@@ -3463,6 +3477,19 @@ export class TempleWorld {
         m.castShadow = cast;
         this.shadowDirty = true;
       }
+    }
+    // las columnas y las hojas de la puerta tapan la vista desde adentro: se quitan al pasar la puerta (en el pórtico se ven)
+    const alFrente = !(this.finale || (inside && r.x < TEMPLE.frontX));
+    if (this.vis.alFrente[0].visible !== alFrente) {
+      for (const o of this.vis.alFrente) o.visible = alFrente;
+      this.shadowDirty = true;
+    }
+    // la puerta cerrada del atrio tapa a quien se acerca por dentro, y ahí está el primer círculo del juego: se aclara
+    const tapa = !this.s.built.puertas && r.x > GATE.towerMinX - 4 && r.x < GATE.towerMinX && Math.abs(r.z) < GATE.halfWidth + 1.4;
+    const hojas = this.vis.gateMateriales, ho = hojas[0].opacity + ((tapa ? 0.3 : 1) - hojas[0].opacity) * Math.min(1, dt * 5);
+    if (Math.abs(ho - hojas[0].opacity) > 0.002) for (const m of hojas) {
+      m.opacity = ho;
+      m.depthWrite = ho > 0.95;
     }
     // techo del Lugar Santísimo: solo se abre al final (y después, cuando entras)
     const hr = this.vis.holiestRoof.material as THREE.MeshLambertMaterial;
@@ -3555,6 +3582,7 @@ export class TempleWorld {
       { luna: 1.35, cielo: 2.1 },
     );
     this.dia = dia;
+    this.fx.setLuz(dia);
     this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     // la sombra sigue a la cámara (en pasos para que no tiemble)
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
@@ -3566,7 +3594,7 @@ export class TempleWorld {
       this.shadowKey = key;
       this.shadowDirty = true;
     }
-    this.vis.clouds.rotation.y += 0.00008;
+    this.vis.skyUniforms.deriva.value = this.time * 0.004;
   }
 
   private updateLabels(dt: number) {
@@ -3637,7 +3665,7 @@ export class TempleWorld {
       const per = [9, 8, 6, 5][ring];
       const rad = [0.36, 0.27, 0.17, 0.07][ring];
       const ang = (idx / per) * Math.PI * 2 + ring * 0.4;
-      const m = new THREE.Matrix4().makeTranslation(BASIN_TOP.x + Math.cos(ang) * rad, BASIN_TOP.y - 0.1 + ring * 0.11 + Math.sin(this.time * 2 + i) * 0.01, BASIN_TOP.z + Math.sin(ang) * rad);
+      const m = new THREE.Matrix4().makeTranslation(BASIN_TOP.x + Math.cos(ang) * rad, BASIN_TOP.y - 0.165 + ring * 0.11 + Math.sin(this.time * 2 + i) * 0.01, BASIN_TOP.z + Math.sin(ang) * rad);
       this.gozoHeap.setMatrixAt(i, m);
     }
     this.gozoHeap.count = heap;
@@ -3652,7 +3680,7 @@ export class TempleWorld {
       if (this.zones.ciudad.on && dist(r.x, r.z, SALIDA_CIUDAD[0], SALIDA_CIUDAD[1]) < 9) this.overlay.place(this.cityTag, new THREE.Vector3(SALIDA_CIUDAD[0], floorHeight(SALIDA_CIUDAD[0], 0) + 1.3, 0));
       else this.cityTag.style.display = "none";
     }
-    const near = dist(r.x, r.z, -2.95, 0) < 5.5 && !this.finale;
+    const near = dist(r.x, r.z, -2.95, 0) < 5.5 && this.vis.alFrente[0].visible;
     [this.vis.pillarLabels.jaquin, this.vis.pillarLabels.boaz].forEach((pos, i) => {
       if (near) this.overlay.place(this.pillarTags[i], pos);
       else this.pillarTags[i].style.display = "none";

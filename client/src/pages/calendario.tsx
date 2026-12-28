@@ -153,6 +153,12 @@ export default function CalendarioPage() {
                 </h2>
                 {actividades.isLoading ? (
                   <Cargando que="el calendario" />
+                ) : !actividades.data ? (
+                  // sin respuesta no se dice «nada programado»
+                  <div className="cal-nada" role="alert">
+                    <p>No se pudo cargar el calendario. Revisa tu conexión e inténtalo otra vez.</p>
+                    <button type="button" className="ps-suave mt-3" onClick={() => void actividades.refetch()}>Probar otra vez</button>
+                  </div>
                 ) : delDia.length ? (
                   <ul className="cal-lista">{delDia.map((a) => <Fila key={`${a.type}-${a.id}`} a={a} />)}</ul>
                 ) : (
@@ -161,7 +167,7 @@ export default function CalendarioPage() {
               </section>
               <section className="cal-caja" aria-labelledby="cal-vienen-t" data-testid="cal-lo-que-viene">
                 <h2 id="cal-vienen-t">Lo que viene</h2>
-                {actividades.isLoading ? null : grupos.length ? (
+                {!actividades.data ? null : grupos.length ? (
                   <ul className="cal-grupos">
                     {grupos.map((g) => (
                       <li key={g.clave}>

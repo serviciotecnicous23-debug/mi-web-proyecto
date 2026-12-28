@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { confirmaEliminar } from "../client/src/lib/palabra-eliminar";
 import { IDIOMAS, IDIOMA_ORIGINAL } from "./idioma";
 import { expresionDe, problemaDe } from "./idioma-texto";
 
@@ -40,6 +41,18 @@ test("cada traducción conserva los huecos y no trae vacíos ni saltos de línea
     }
   }
   assert.deepEqual(malas.slice(0, 20), []);
+});
+
+test("cada lengua pide para eliminar la cuenta una palabra que el botón acepta", () => {
+  for (const n of archivos.filter((a) => a.endsWith(".sitio.json"))) {
+    const cat: Record<string, string> = JSON.parse(fs.readFileSync(path.join(DIR, n), "utf8"));
+    for (const es of ["Escribe ELIMINAR para confirmar", "Escribe ELIMINAR para confirmar."]) {
+      const palabra = cat[es]?.match(/\p{Lu}{4,}/u)?.[0] ?? "";
+      assert.ok(confirmaEliminar(palabra), `${n}: «${cat[es]}»`);
+    }
+  }
+  for (const si of ["eliminar", " Delete ", "«LÖSCHEN»", "löschen", "efase"]) assert.ok(confirmaEliminar(si), si);
+  for (const no of ["", "sí", "eliminar mi cuenta", "borrar"]) assert.ok(!confirmaEliminar(no), no);
 });
 
 test("problemaDe ve los huecos cambiados, los vacíos y los saltos de línea", () => {

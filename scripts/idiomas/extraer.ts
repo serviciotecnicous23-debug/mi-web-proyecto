@@ -24,10 +24,12 @@ const SOLO_ADMIN = [
   // la tabla de alumnos y el seguimiento de cada uno (panel de la academia)
   /^client\/src\/components\/academia\/direccion\//,
   /^(shared|server)\/academia-(tabla|vistazo)\.ts$/,
+  // las prácticas finales que revisa la Administración
+  /^(shared|server)\/academia-(practica-final|practicas-hoja|practicas-revision)\.ts$/,
   // los correos listos: los elige y los envía la Administración, y salen en español
   /^(shared|server)\/correos?(-html)?\.ts$/,
   // el inicio del panel general, las visitas que cuenta la web y cómo llegó cada persona
-  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|miembros|miembros-origen|de-donde-viene|historial|textos-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
+  /^(shared|server)\/(account-deletion|admin-(resumen|miembros)|visitas|ratos|actividad|miembros|miembros-origen|de-donde-viene|historial|textos-panel|avisos-panel|eventos-panel|cursos-panel|alianzas-panel|radio-ahora|contacto|excel|informe|finanzas|suscripciones)\.ts$/,
   /^client\/src\/lib\/buscar-panel\.ts$/,
 ];
 // El contenido de la academia (lecciones, prácticas, bancos) se traduce aparte, con revisión.
@@ -51,7 +53,7 @@ function catalogoDe(rel: string): string | null {
   if (rel.startsWith("client/src/")) return "sitio";
   if (BANCOS.test(rel)) return "juego-banco";
   const base = path.basename(rel).replace(/\.tsx?$/, "");
-  if (rel.startsWith("shared/mesa/") || rel.startsWith("shared/arcade/")) return "juego";
+  if (/^shared\/(mesa|arcade|mente)\//.test(rel)) return "juego";
   if (rel.startsWith("shared/")) {
     if (ACADEMIA_COMUN.test(rel)) return "academia";
     return JUEGO_COMUN.includes(base) ? "juego" : "sitio";
@@ -91,6 +93,8 @@ function esClase(s: string): boolean {
  */
 const esTrazoSvg = (n: string) =>
   /^[MmLlHhVvCcSsQqTtAa][\s\d.,{}-][\s\d.,{}MmLlHhVvCcSsQqTtAaZz-]*$/.test(n) && !/[A-Za-z]{3}/.test(n) && (n.match(/\d/g) ?? []).length >= 3;
+/** Un estilo (CSS): un color, un fondo o una medida («clamp({0}, 97% - {1}, 3%)», «(100% - {0}) / 2»). */
+const esEstilo = (n: string) => /^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url|min|max|clamp)\(|^\(?\d+(?:\.\d+)?% [-+] /i.test(n);
 /** Cómo se coloca o se mide un dibujo («translate({0} {1}) rotate(6)», «xMidYMid meet», «180px», «bold 26px Arial»). */
 const esDibujo = (n: string) => /^(translate|rotate|scale|matrix|skew[XY])\(|^xM(in|id|ax)Y(Min|Mid|Max)\b|^\d+(\.\d+)?px$|\d+px [^.!?]*\b(sans-serif|serif|monospace)$/.test(n);
 /** Un pedazo de una consulta a la base. */
@@ -113,13 +117,13 @@ export function pareceTexto(n: string, tipo = "cadena"): boolean {
   if (tipo === "palabra") return /^\p{L}+( \p{L}+)*$/u.test(n) && n.replace(/\s/g, "").length >= 3;
   if (/^(https?:|\/|\.\/|\.\.\/|@\/|#|mailto:|tel:|data:|blob:)/.test(n)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|ALTER|DROP|BEGIN|COMMIT)\b/i.test(n)) return false;
-  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(n)) return false; // un estilo (CSS)
+  if (esEstilo(n)) return false;
   if (esTrazoSvg(n) || esDibujo(n)) return false; // un dibujo
   if (esConsulta(n) || esLetra(n) || esSombreador(n)) return false;
   if (esClase(n)) return false;
   if (/\S\|\S/.test(n)) return false; // una lista para comparar («Mateo|Marcos|Lucas»)
   if (/^[a-z][a-zA-Z0-9]*$/.test(n)) return false; // identificador
-  if (/^[A-Z0-9_]+$/.test(n)) return false; // CONSTANTE
+  if (/^[A-ZÑ0-9_]+$/.test(n)) return false; // CONSTANTE, o un abecedario
   if (/^[\w.-]+\.(png|jpe?g|webp|gif|svg|mp3|mp4|ogg|wav|json|js|ts|tsx|css|glb|gltf|woff2?|pdf|txt|csv)$/i.test(n)) return false;
   if (/^[\w-]+(\/[\w.-]+)+$/.test(n)) return false; // ruta
   if (/^[\w.+-]+@[\w-]+\.[\w.]+$/.test(n)) return false; // correo
@@ -136,7 +140,7 @@ const ATRIB_NO = new Set(
 const LLAMADAS_NO = new Set(
   "cn clsx cva twMerge classNames matchMedia write require log warn error info debug trace query prepare exec querySelector querySelectorAll getElementById closest matches addEventListener removeEventListener dispatchEvent getItem setItem removeItem fetch apiRequest startsWith endsWith includes indexOf split replace replaceAll match matchAll test search join padStart padEnd sql raw get set has delete getAttribute setAttribute removeAttribute toggle add remove createElement emit on off send redirect cookie clearCookie header setHeader localeCompare normalize Intl DateTimeFormat NumberFormat toLocaleDateString toLocaleTimeString toLocaleString addListener nativo sabe".split(" "),
 );
-const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji".split(" "));
+const CLAVES_NO = new Set("className href src icon id key path url color testid slug ruta clase tono codigo valor tipo estado rol modo variant size to name value audio imagen video archivo sonido fondo emoji rootMargin".split(" "));
 
 type Entrada = { f: string[]; t: string };
 const catalogos: Record<string, Record<string, Entrada>> = {};
@@ -180,7 +184,7 @@ function agregarPatron(cat: string, crudo: string, donde: string, tipo: string) 
     return;
   }
   if (/^(event|data|id|retry): /.test(patron)) return; // (los eventos del servidor: «event: {0} data: {1}»)
-  if (/^(?:repeating-)?(?:radial|linear|conic)-gradient\(|^(?:rgba?|hsla?|calc|var|url)\(/i.test(patron)) return; // un estilo (CSS)
+  if (esEstilo(patron)) return;
   if (esTrazoSvg(patron) || esDibujo(patron) || esConsulta(patron) || esLetra(patron) || esSombreador(patron)) return; // un dibujo, una letra, una consulta o la tarjeta de video
   const c = (catalogos[cat] ??= {});
   anotar((c[patron] ??= { f: [], t: tipo }), patron, donde);

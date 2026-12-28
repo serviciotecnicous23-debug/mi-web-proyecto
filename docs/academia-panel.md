@@ -149,6 +149,7 @@ Las demás secciones usan las mismas piezas (24-dic), para que todo el panel se 
   las 105 materias de una vez;
 - **Pendientes** (`GrupoPendientes`): cada grupo con cuántos hay; en cada tarjeta, quién es, su nota a la derecha y los
   botones abajo. La explicación larga se abre al tocarla;
+- **Las prácticas finales** (27-dic): el primer grupo de Pendientes. Abajo se explica;
 - **Gestionar una materia de un alumno** (`gestion.tsx`): ventana con el color del nivel y la nota por partes; se cierra
   también con el botón «atrás» del teléfono;
 - **Historial**: de 25 en 25. **Quién puede ver y hacer qué**: en el teléfono, un rol a la vez.
@@ -156,6 +157,29 @@ Las demás secciones usan las mismas piezas (24-dic), para que todo el panel se 
 Las piezas: `.pa-cabecera` (ícono, título y una línea), `.pa-hueco` (caja suave dentro de una tarjeta), `.pa-boton`
 (principal, normal, de cuidado o callado) dentro de `.pa-botones`, `.pa-entre` (renglones separados) y `.pa-confirma`
 (la pregunta antes de un cambio).
+
+### Las prácticas finales (27-dic)
+
+El corrector automático a veces no reconoce una respuesta buena o es muy exigente. Por eso la práctica final que no llega a
+100 pasa sola a la Administración, que deja esa nota o la sube.
+
+- **Qué entra** (`FINALES_QUE_CUENTAN`, `server/academia-practicas-nota.ts`): de cada alumno y materia, la que vale, si
+  cuenta en su nota y no llegó a 100. Si la repite y saca 100, sale sola; si saca más sin llegar, entra la nueva. No entran
+  las materias aprobadas por suficiencia o convalidación, ni las aprobadas antes de que las prácticas contaran.
+- **Al alumno no le llega ningún aviso** ni ve que se revisó: solo su nota, como quede. La nota nunca baja de la que sacó.
+- **La hoja** (`server/academia-practicas-hoja.ts`): por cada actividad en que perdió puntos, qué se le preguntó, qué
+  respondió, qué se esperaba y por qué, en partes (cada hueco, pareja, frase o paso) que suman justo lo que sacó. Lo que
+  hizo bien queda plegado. `server/academia-practicas-hoja.test.ts` la comprueba con todas las actividades del catálogo en
+  todas sus formas: una forma nueva de jugar tiene que salir también aquí.
+- **La ventana** (`direccion/practicas-finales.tsx`): «Darla por buena» en cada parte, «Todas bien», o la nota a mano. Abajo
+  hay un solo botón, con la nota como va a quedar: «Dejar en 83» o «Subir a 92». Al guardar pasa sola a la siguiente. Las ya
+  revisadas quedan en «Lo que ya se revisó hace poco» y se pueden volver a poner como estaban.
+- **Lo que cambia** (`server/academia-practicas-revision.ts`, tabla `academia_practicas_revisiones`): la mejor nota de la
+  práctica final con sus estrellas y medallas, la nota de la materia, el nivel y la especialidad, y queda en el historial.
+  `materia_antes` guarda cómo estaba la materia antes de subirla: si se corrige, vuelve ahí y nunca más abajo.
+- **Subir una nota nunca quita nada.** Un nivel o una especialidad se reabren solo si una materia (o el integral, o el
+  trabajo final) deja de estar aprobada: `seQuito` en `reconsiderarNivel` y `reconsiderarEspecialidad`. Antes, a quien
+  completó un nivel cuando pedía menos, cualquier cambio de nota se lo podía quitar con su certificado.
 
 **Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
 «Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el
@@ -231,7 +255,7 @@ Luis revisa el panel en el teléfono. Así se veía el panel general (`/admin`) 
 Ahora (piezas en `client/src/components/admin/panel-general.tsx`):
 
 - **Se abre en «Inicio»**, rehecho el 25-dic: ver «El inicio del panel general», más abajo.
-- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes, Miembros, Correos y Alianzas; Cursos tiene Cursos y Maestros; Comunidad tiene Mensajes, Publicaciones y Denuncias; Sitio tiene Eventos, Textos e Historial; Radio tiene Biblioteca y En vivo. La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
+- **Las secciones van en una sola fila deslizable:** Inicio, Personas, Cursos, Comunidad, Sitio y Radio. Cada sección muestra en su píldora cuántas cosas esperan, y debajo sus partes en un selector simple: Personas tiene Solicitudes, Miembros, Actividad, Correos y Alianzas; Cursos tiene Cursos, Maestros y Fichas; Comunidad tiene Mensajes, Publicaciones, Avisos y Denuncias; Sitio tiene Eventos, Textos, Aplicación e Historial; Radio tiene La radio y En vivo (la lista está en `client/src/components/admin/partes-panel.ts`). La parte elegida queda en la dirección (`?tab=`): el botón de atrás vuelve a la parte de antes, y el aviso de la campana sigue abriendo Denuncias.
 - **Miembros** (24 y 25-dic, `client/src/components/admin/miembros/`): en el teléfono, un renglón por cuenta con la foto, el nombre, el rol, por dónde va en la academia y cuándo vino, y el sobre para escribirle; al tocarlo se abre lo demás. En la computadora, una tabla. Ver «Las personas: notas, visitas, listas y Excel», más abajo.
 - **Solicitudes** va en tarjetas con lo que cada persona pide ser y los botones de aprobar y rechazar a la vista.
 - **Los colores del panel general** para las piezas `pa-` están en `client/src/components/admin/personas.css` (`.pa-sitio`), junto con lo que solo tienen las cuentas (clases `ps-`): su rol, sus acciones y la ventana de cada persona.
@@ -247,13 +271,31 @@ Luis pidió «más cosas y más herramientas» en el panel: «lo veo ahora como 
 1. **El saludo**, con lo que pasó en los últimos 7 días y cuántas cosas esperan.
 2. **El buscador del panel:** una persona (por nombre, usuario, correo, teléfono o cargo), un curso, un evento, un mensaje de contacto o una parte del panel. La tecla «/» lleva a él; se maneja con las flechas, Enter y Escape. Las reglas están en `client/src/lib/buscar-panel.ts`.
 3. **«Lo que te toca»** y **las herramientas** de un toque: crear un evento o un curso, escribir correos, poner un anuncio, salir en vivo, ver miembros, ofrendas y reportes.
+   Debajo, **«Quién entró hoy»**: cuántas personas, quién está en la página ahora y cuánto tiempo ha estado cada una; lleva a Personas → Actividad.
 4. **«Cómo va el ministerio»:** ocho medidas (cuentas nuevas, cuántas personas participaron, visitas, inscritos, lecciones, materias aprobadas, comunidad y oración) en 7 días, 30 días, 3 meses o 1 año, cada una con su cambio frente al periodo de antes. Al tocar una, el gráfico muestra la suya; sus números están también en una tabla.
 5. **«Lo último que pasó»** en toda la web, por clases, y **«Lo que viene»** en los próximos 60 días (eventos, clases, reuniones de oración y de los grupos). De una petición de oración nunca se copia lo que dice; si es anónima, sale «Alguien».
 6. **«El camino de cada persona»** (el mismo de Correos), **cuándo participan** (día y hora de Texas), **qué visitan**, **de dónde son** y **cómo está la web** (versión, base de datos, correo, avisos al teléfono y archivos).
 
 Lo sirve `server/admin-resumen.ts` (`GET /api/admin/resumen?dias=` y `GET /api/admin/inicio`), solo para la Administración; las reglas de los periodos y de las comparaciones están en `shared/admin-resumen.ts`. El porcentaje de cambio solo se dice cuando antes hubo 20 o más; si no, la diferencia.
 
-**Las visitas** (`shared/visitas.ts`, `server/visitas.ts`): la web cuenta cuántas personas entran cada día a cada parte, sin guardar quiénes son. La marca del día queda en el navegador de cada persona y al servidor solo llega «es la primera vez de hoy». No cuentan los robots, los paneles ni lo que mira la propia Administración. De quien tiene cuenta se guarda, aparte, el día en que entró (`visitas_miembros`), durante un año: solo lo ve la Administración y se borra con la cuenta. La página de privacidad lo dice.
+**Las visitas** (`shared/visitas.ts`, `server/visitas.ts`): la web cuenta cuántas personas entran cada día a cada parte, sin guardar quiénes son. La marca del día queda en el navegador de cada persona y al servidor solo llega «es la primera vez de hoy». No cuentan los robots, los paneles ni lo que mira la propia Administración. De quien tiene cuenta se guardan, aparte, los días en que entró (`visitas_miembros`) y cuánto tiempo estuvo (`visitas_ratos`), durante un año: solo lo ve la Administración y se borra con la cuenta. La página de privacidad lo dice.
+
+### La actividad de cada persona: quién entra y cuánto tiempo está (27-dic)
+
+Luis pidió saber «quién entró, desde qué hora y cuánto tiempo duró» y «quién está más interesado». Está en **Personas → Actividad** (`client/src/components/admin/actividad/`, clases `ra-`; `server/actividad.ts` y `shared/actividad.ts`):
+
+- **Quién está en la página ahora**, en qué parte y desde qué hora. Se refresca cada minuto.
+- **Todas las personas** de hoy, ayer, 7 días, 30 días, 3 meses o las fechas que se elijan, de más a menos tiempo (o por días, por lo más reciente o por nombre), con la hora en que entraron y salieron. Quienes administran la web no salen, porque su trabajo los pondría siempre de primeros; «+ Administración» los suma.
+- **El gráfico** de personas, de tiempo y de cuánto estuvo cada una, frente a los mismos días de antes; hoy se compara con ayer hasta la misma hora. Quién entra se anota desde el 25 de diciembre de 2026 y cuánto tiempo está, desde el 27: los días de antes no se dibujan ni se dan por cero, porque no se saben.
+- **Al tocar a una persona**, su ventana: el calendario de 12 semanas (más fuerte cuanto más tiempo estuvo), sus últimos 30 días, en qué partes de la web, a qué hora suele estar y **cada visita** con entrada, salida, duración y aparato.
+- **En Excel**, una hoja con las personas y otra con cada visita; la descarga queda en el Historial. En Reportes, la lista «Quiénes estuvieron más tiempo».
+
+Cómo se mide (`shared/ratos.ts`, `client/src/lib/cronometro.ts`, `client/src/components/contar-visita.tsx`, `server/visitas.ts`):
+
+- Cuenta el tiempo con la página **a la vista y en uso**. Si nadie la toca, deja de contar a los 5 minutos; si suena algo (un video, la voz de una lección, la Biblia leída en voz alta) o hay una sala de video abierta (`data-sala-abierta`), a las 3 horas; y con la barra de la radio, que no dice si está en pausa, a la hora. Con el teléfono bloqueado no cuenta, aunque la radio siga sonando. Tampoco lo que dura una reunión abierta desde la aplicación del teléfono: ahí la sala se abre fuera de la web.
+- La página avisa cada minuto, al esconderse, al volver, al cerrarse y al salir de la cuenta (`lib/antes-de-salir.ts`); si se va la señal, lo que falta espera y sale con el aviso siguiente mientras la página siga abierta. Cada aviso lleva su número: si llega dos veces, cuenta una.
+- Media hora sin nada empieza otra visita, y a medianoche de Texas también.
+- No se guardan direcciones ni lo que la persona escribe: solo la parte de la web, las horas y la clase de aparato. De quien entra sin su cuenta no se sabe quién es, y así se dice en la pantalla.
 
 ### Las personas: notas, visitas, listas y Excel (25-dic)
 

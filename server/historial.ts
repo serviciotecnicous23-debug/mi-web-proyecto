@@ -69,6 +69,7 @@ export const REGLAS: Regla[] = [
   { metodo: "PUT", ruta: /^\/api\/admin\/miembros\/(\d+)\/origen$/, accion: "cuentas.origen", persona: true, texto: ({ r }) => `Anotó que ${PERSONA} llegó como ${c(textoCategoria(r?.categoria))}` },
   { metodo: "DELETE", ruta: /^\/api\/admin\/miembros\/(\d+)\/origen$/, accion: "cuentas.origen-quitar", persona: true, texto: () => `Quitó lo anotado de cómo llegó ${PERSONA}` },
   { metodo: "POST", ruta: /^\/api\/admin\/miembros\/excel$/, accion: "cuentas.excel", texto: ({ cuerpo }) => `Descargó en Excel los datos de ${personas(Array.isArray(cuerpo?.ids) ? cuerpo.ids.length : 0)}` },
+  { metodo: "POST", ruta: /^\/api\/admin\/actividad\/excel$/, accion: "cuentas.actividad", texto: () => "Descargó en Excel quién entró a la web y cuánto tiempo estuvo" },
   { metodo: "PUT", ruta: /^\/api\/admin\/app$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.estado === "apagada" ? "Dejó de ofrecer la aplicación en la web" : "Volvió a ofrecer la aplicación en la web") },
   { metodo: "PUT", ruta: /^\/api\/admin\/app\/abierta$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.abierta ? "Marcó que Google ya aprobó la prueba de la aplicación" : "Marcó que Google todavía no aprueba la prueba de la aplicación") },
   { metodo: "POST", ruta: /^\/api\/admin\/app\/agregados$/, accion: "sitio.aplicacion", texto: ({ r }) => (r?.ids?.length ? `Agregó a ${personas(r.ids.length)} a la prueba de la aplicación` : null) },

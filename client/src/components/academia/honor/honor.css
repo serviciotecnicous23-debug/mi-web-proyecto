@@ -33,6 +33,9 @@
 .ho-escalon>b{font:900 23px/1 var(--sa-tit)}
 .ho-podio [data-puesto='1'] .ho-escalon>b{font-size:29px}
 .ho-escalon strong{margin-top:2px;font:800 13.5px/1.2 var(--sa-tit);text-wrap:balance;overflow-wrap:anywhere}
+/* (en el teléfono angosto, que un apellido largo no se parta) */
+@media (max-width:374.98px){.ho-escalon{padding-inline:5px}.ho-escalon strong{font-size:13px}}
+@media (max-width:359.98px){.ho-escalon{padding-inline:2px}.ho-escalon strong{font-size:12px}}
 .ho-escalon small{margin-top:auto;font:700 12px/1.3 var(--sa-ui);opacity:.88;font-variant-numeric:tabular-nums}
 .ho-tu{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:99px;background:var(--ac-pri);color:#fff;font:800 11px/1.3 var(--sa-ui);vertical-align:2px}
 
@@ -50,7 +53,8 @@
 .ho-foto{position:relative;flex:none}
 .ho-foto>i{position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;border-radius:99px;background:var(--niv-vivo);color:#fff;font:850 11px/1 var(--sa-tit);font-style:normal;box-shadow:0 0 0 2px var(--ac-sup)}
 .ho-quien{flex:1;min-width:0}
-.ho-quien strong{display:block;overflow:hidden;font:750 15px/1.28 var(--sa-tit);text-overflow:ellipsis;white-space:nowrap}
+/* (27-dic) el nombre se lee entero: si no cabe en un renglón, en dos */
+.ho-quien strong{display:block;font:750 15px/1.28 var(--sa-tit);overflow-wrap:anywhere}
 .ho-quien small{display:block;margin-top:1px;color:var(--ac-texto-2);font:600 12.5px/1.38 var(--sa-ui)}
 .ho-valor{flex:none;text-align:right;font:850 18px/1.1 var(--sa-tit);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ho-valor small{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:2px;color:var(--ac-texto-2);font:650 11.5px/1.2 var(--sa-ui);letter-spacing:0}

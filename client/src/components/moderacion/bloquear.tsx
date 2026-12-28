@@ -1,10 +1,11 @@
 // Bloquear a una persona: la pregunta antes de hacerlo, el botón y la lista de las bloqueadas (en el perfil).
-import { Ban } from "lucide-react";
+import { Ban, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useConfirmar } from "@/components/confirmar";
-import { useBloqueos, useCambiarBloqueo, type Persona } from "@/hooks/use-bloqueos";
+import { useBloqueos, useCambiarBloqueo, useListaDeBloqueos, type Persona } from "@/hooks/use-bloqueos";
+import { iniciales } from "@/lib/iniciales";
 
 /** `preguntar` abre la ventana; `ventana` se pone una vez donde está el botón. */
 export function usePreguntarBloqueo() {
@@ -13,7 +14,7 @@ export function usePreguntarBloqueo() {
   const preguntar = (persona: Persona) =>
     pedir({
       titulo: `¿Bloquear a ${persona.nombre}?`,
-      detalle: "No podrá escribirte ni pedirte amistad, y ninguno verá lo que publica el otro. No se le avisa. Puedes quitar el bloqueo en tu perfil, en «Amigos».",
+      detalle: "No podrá escribirte ni pedirte amistad, y ninguno verá lo que publica el otro. No se le avisa. Puedes quitar el bloqueo en tu perfil, en «Cuenta y seguridad».",
       boton: "Bloquear",
       accion: () => cambiar.mutate({ persona, bloquear: true }),
     });
@@ -39,8 +40,17 @@ export function BotonBloquear({ persona, className = "" }: { persona: Persona; c
   );
 }
 
-/** En el perfil, «Amigos»: a quién bloqueé, para poder quitarlo. Sin nadie bloqueado no sale. */
-export function PersonasBloqueadas() {
+/**
+ * A quién bloqueé, para poder quitarlo. En «Amigos» sale como tarjeta y, sin nadie bloqueado, no sale. Con `conVacio`
+ * (el perfil, en «Cuenta y seguridad») sale siempre, con las piezas del perfil (perfil.css, que carga el perfil) y esa
+ * frase cuando no hay nadie.
+ */
+export function PersonasBloqueadas({ conVacio }: { conVacio?: string } = {}) {
+  if (conVacio) return <BloqueadasDelPerfil vacio={conVacio} />;
+  return <BloqueadasEnAmigos />;
+}
+
+function BloqueadasEnAmigos() {
   const bloqueadas = useBloqueos(true);
   const { quitar, ocupado } = usePreguntarBloqueo();
   if (!bloqueadas.length) return null;
@@ -69,5 +79,39 @@ export function PersonasBloqueadas() {
         </ul>
       </CardContent>
     </Card>
+  );
+}
+
+function BloqueadasDelPerfil({ vacio }: { vacio: string }) {
+  const lista = useListaDeBloqueos(true);
+  const { quitar, ocupado } = usePreguntarBloqueo();
+  const bloqueadas = lista.data ?? [];
+  return (
+    <section className="ps-tarjeta pf-bloque" aria-labelledby="pf-bloqueadas" data-testid="card-bloqueadas">
+      <h3 id="pf-bloqueadas" className="pf-h3"><i aria-hidden="true"><Ban /></i>Personas que bloqueaste</h3>
+      <p className="pf-letra">No pueden escribirte ni pedirte amistad, y no ven lo que publicas.</p>
+      {/* isPending y no isLoading: sin internet la consulta queda en pausa, con isLoading en false, y diría que no bloqueaste
+          a nadie sin saberlo (aquí la consulta está siempre encendida) */}
+      {lista.isPending ? (
+        <p className="pf-cargando" role="status"><Loader2 className="animate-spin" aria-hidden="true" />Cargando…</p>
+      ) : lista.isError ? (
+        <p className="pf-cargando" data-testid="bloqueadas-error">No se pudo cargar.</p>
+      ) : bloqueadas.length === 0 ? (
+        <p className="pf-cargando" data-testid="bloqueadas-vacio">{vacio}</p>
+      ) : (
+        <ul className="grid gap-2">
+          {bloqueadas.map((p) => (
+            <li key={p.id} className="pf-bloqueada">
+              <Avatar className="h-11 w-11">
+                {p.foto && <AvatarImage src={p.foto} alt="" />}
+                <AvatarFallback className="bg-[var(--ac-pri-suave)] text-sm font-bold text-[var(--ac-pri-texto)]">{iniciales(p.nombre)}</AvatarFallback>
+              </Avatar>
+              <span className="pf-bloqueada-nombre" translate="no">{p.nombre}</span>
+              <button type="button" className="ps-suave" disabled={ocupado} onClick={() => quitar(p)} data-testid={`button-desbloquear-${p.id}`}>Desbloquear</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -11,6 +11,7 @@ import { ventajasDeColumna } from "@shared/obras";
 import { ventajasDeBarrio } from "./barrio-obras";
 import { AYUDA_GOZO, AYUDA_GOZO_DIA, AYUDA_HORAS, AYUDA_MAX, AYUDA_MIN, type AyudaDada, type AyudaEstado, type BienAyuda, type PedidoVista } from "@shared/ayuda";
 import { diaClave, evento, personajeDe, type PersonajeFila } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { enFilaCasa, leerBienes, recoger } from "./ciudad";
 import { avanzarMision } from "./misiones";
 import { sumarGozo } from "./gozo";
@@ -45,14 +46,11 @@ CREATE INDEX IF NOT EXISTS "idx_help_gifts_donor" ON "game_help_gifts" ("donor_c
 const BIENES_AYUDA: BienAyuda[] = ["harina", "aceite", "corderos"];
 const esBien = (v: unknown): v is BienAyuda => typeof v === "string" && (BIENES_AYUDA as string[]).includes(v);
 
-const nombreDe = (r: { name?: string | null; display_name?: string | null; username?: string | null }) =>
-  (r.name && r.name !== "__propio__" ? r.name : null) || r.display_name || r.username || "Un vecino";
-
 async function pedidos(yo: number, where: string, params: unknown[]): Promise<PedidoVista[]> {
   const { rows } = await pool.query(
     `SELECT r.id, r.character_id, r.plot, r.good, r.amount, r.received, r.done_at,
             GREATEST(0, EXTRACT(EPOCH FROM (r.expires_at - now())))::int AS faltan,
-            c.name, u.display_name, u.username
+            c.name, c.user_id, u.display_name, u.username
        FROM game_help_requests r
        JOIN game_characters c ON c.id = r.character_id
        JOIN users u ON u.id = c.user_id
@@ -64,7 +62,7 @@ async function pedidos(yo: number, where: string, params: unknown[]): Promise<Pe
   return rows.map((r) => ({
     id: Number(r.id),
     personajeId: Number(r.character_id),
-    nombre: nombreDe(r),
+    nombre: nombreDeVecino(r),
     bien: (esBien(r.good) ? r.good : "harina") as BienAyuda,
     cantidad: Number(r.amount),
     recibido: Number(r.received),

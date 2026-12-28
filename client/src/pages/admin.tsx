@@ -15,7 +15,7 @@ import type { CursoPanel } from "@/components/cursos/api-cursos";
 import { useEncontrables } from "@/components/admin/inicio/encontrables";
 import { InicioGeneral, type Accion } from "@/components/admin/inicio/inicio-general";
 import { useResumenMiembros } from "@/components/admin/miembros/api-miembros";
-import type { AccionesCuenta } from "@/components/admin/miembros/panel-miembros";
+import type { AccionesCuenta, ParteDeVentana } from "@/components/admin/miembros/panel-miembros";
 import { LoQueTeTocaGeneral, NavPanelGeneral, useConfirmar } from "@/components/admin/panel-general";
 import { PARTES, type Parte } from "@/components/admin/partes-panel";
 import type { CuentaPanel } from "@/components/admin/personas-piezas";
@@ -34,6 +34,7 @@ import { SIN_FILTROS, tocaHablarle, type FiltrosMiembros } from "@shared/miembro
 import type { Event as EventType } from "@shared/schema";
 import { diaDeLaSede } from "@shared/visitas";
 
+const PanelActividad = lazy(() => import("@/components/admin/actividad/panel-actividad").then((m) => ({ default: m.PanelActividad })));
 const PanelMiembros = lazy(() => import("@/components/admin/miembros/panel-miembros").then((m) => ({ default: m.PanelMiembros })));
 const HistorialAdmin = lazy(() => import("@/components/admin/historial").then((m) => ({ default: m.HistorialAdmin })));
 const VentanaMiembro = lazy(() => import("@/components/admin/ventana-miembro").then((m) => ({ default: m.VentanaMiembro })));
@@ -92,9 +93,10 @@ export default function AdminDashboard() {
   const { data: resumenMiembros } = useResumenMiembros(esAdminWeb);
   // la ventana para confirmar lo que no se puede deshacer (borrar, rechazar o desactivar)
   const { pedir: confirmarAccion, ventana: ventanaConfirmar } = useConfirmar();
-  const [abierta, setAbierta] = useState<{ id: number; parte?: "seguimiento" } | null>(null);
+  const [abierta, setAbierta] = useState<{ id: number; parte?: ParteDeVentana } | null>(null);
   const selectedUserId = abierta?.id ?? null;
   const setSelectedUserId = (id: number) => setAbierta({ id });
+  const verActividad = (id: number) => setAbierta({ id, parte: "actividad" });
   const personasCorreo = usePersonasCorreo(isAdminRole(user?.role) && (selectedUserId != null || ["users", "correos"].includes(tabDeLaUrl ?? "")));
   const [expandedCourse, setExpandedCourse] = useState<number | null>(null);
 
@@ -258,6 +260,7 @@ export default function AdminDashboard() {
               alHacer={hacer}
               alAbrir={abrirEncontrado}
               alAbrirHecho={abrirHecho}
+              alVerActividad={(id) => (id == null ? irAPestana("actividad") : verActividad(id))}
             />
           </TabsContent>
 
@@ -330,6 +333,11 @@ export default function AdminDashboard() {
             <Suspense fallback={CARGANDO}>
               <PanelMiembros todas={users ?? []} cargando={isLoadingUsers} yo={user?.id} personas={personasCorreo} filtros={filtrosMiembros} alFiltrar={setFiltrosMiembros} acciones={accionesCuenta} />
             </Suspense>
+          </TabsContent>
+
+          {/* Quién entra, a qué hora y cuánto tiempo está */}
+          <TabsContent value="actividad">
+            <Suspense fallback={CARGANDO}><PanelActividad alVer={verActividad} /></Suspense>
           </TabsContent>
 
           {/* Los correos listos: a quién le falta cada paso y lo enviado */}

@@ -15,6 +15,7 @@ import {
 import { ACTIVIDADES_NIVEL } from "@shared/academia-actividades";
 import { alcanceDe, rolAcademia, type Alcance, type Capacidad } from "@shared/academia-permisos";
 import { administraWeb } from "@shared/roles";
+import { nombrePublico } from "@shared/alias";
 import type {
   AcompanarPendientes, ActividadItem, AlumnoDetalle, AlumnoFila, DireccionResumen, GestionAlumno, MateriaAvance, MateriaReporte, MateriaSeguimiento, PruebaGestion,
 } from "@shared/academia-direccion";
@@ -24,6 +25,7 @@ import { aCsv } from "./academia-csv";
 import { archivoDelExpediente, enviarPdf, expedientePdf } from "./academia-pdf";
 import { alertasEnLote, embudoDe, resumenAlertas, tendenciasDe } from "./academia-alertas";
 import { conTabla } from "./academia-tabla";
+import { finalesPorRevisar } from "./academia-practicas-nota";
 import { NOMBRE_SITUACION, enOrden, puestosDe, situacionDe } from "@shared/academia-tabla";
 
 type Permiso = { userId: number; role: string; alcance: Alcance; iglesiaId: number | null };
@@ -284,7 +286,8 @@ async function detalleDe(fila: AlumnoFila, contacto: boolean): Promise<AlumnoDet
       };
     }),
     actividad,
-    mentor: mt[0] ? { userId: Number(mt[0].id), nombre: String(mt[0].display_name || mt[0].username) } : null,
+    // el alumno ve a su mentor en su expediente (y en el PDF): con el nombre que ven los demás, nunca con su correo
+    mentor: mt[0] ? { userId: Number(mt[0].id), nombre: nombrePublico({ id: mt[0].id, displayName: mt[0].display_name, username: mt[0].username }) } : null,
     puede: { contacto, revisar: false, documentos: false, mentores: false },
   };
 }
@@ -316,13 +319,13 @@ function contar(valores: string[]): { nombre: string; n: number }[] {
   return [...m].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
 }
 
-/** Lo que espera revisión (solo para quien revisa): las escritas marcadas, los pedidos de revisión y las actividades por confirmar. */
+/** Lo que espera revisión (solo para quien revisa): las escritas marcadas, las prácticas finales sin 100, los pedidos de revisión y las actividades por confirmar. */
 export async function pendientesDe(p: Permiso): Promise<DireccionResumen["pendientes"]> {
-  if (!puede(p, "revisar")) return { escritas: 0, apelaciones: 0, actividades: 0, porTipo: [], acompanar: 0 };
+  if (!puede(p, "revisar")) return { escritas: 0, finales: 0, apelaciones: 0, actividades: 0, porTipo: [], acompanar: 0 };
   // una defensa programada para más adelante todavía no se puede evaluar: no cuenta hasta su día (en Texas)
   const hoy = diaTexas();
   const porConfirmar = `estado = 'pendiente' AND NOT (tipo = 'proyecto' AND defensa IS NOT NULL AND COALESCE(defensa->>'fecha', '') > $1)`;
-  const [{ rows }, { rows: tipos }] = await Promise.all([
+  const [{ rows }, { rows: tipos }, finales] = await Promise.all([
     pool.query(
       `SELECT (SELECT count(*)::int FROM academia_respuestas WHERE revisar AND revisada_at IS NULL) AS escritas,
               (SELECT count(*)::int FROM academia_apelaciones WHERE estado = 'pendiente') AS apelaciones,
@@ -336,9 +339,11 @@ export async function pendientesDe(p: Permiso): Promise<DireccionResumen["pendie
          FROM academia_actividades WHERE ${porConfirmar} GROUP BY 1 ORDER BY 2 DESC`,
       [hoy],
     ),
+    finalesPorRevisar(),
   ]);
   return {
     escritas: Number(rows[0]?.escritas ?? 0),
+    finales,
     apelaciones: Number(rows[0]?.apelaciones ?? 0),
     actividades: Number(rows[0]?.actividades ?? 0),
     porTipo: (tipos as any[]).map((r) => ({ tipo: String(r.tipo), n: Number(r.n) })),

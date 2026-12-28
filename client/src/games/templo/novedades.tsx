@@ -14,6 +14,53 @@ export type Novedad = { id: string; fecha: string; titulo: string; puntos: strin
 /** La más nueva primero. */
 export const NOVEDADES: Novedad[] = [
   {
+    id: "2026-12-28-juegos-nuevos",
+    fecha: "28 de diciembre de 2026",
+    titulo: "Veinticuatro juegos nuevos, además de Jerusalén",
+    puntos: [
+      "👤 «¿Quién soy?»: alguien de la Biblia habla detrás del velo, y con cada pista se abre un poco más.",
+      "🗺️ «¿Dónde fue?»: lee lo que pasó y tócalo en el mapa, de Ur de los caldeos a Roma.",
+      "🌾 «El trigo y la cizaña» es para manos rápidas, y en «Los sesenta y seis» cada libro va a su lugar del estante.",
+      "🌳 «De generación en generación»: arma los árboles de las familias, de Adán a Timoteo.",
+      "🍇 En Arcade: junta las frutas de «El racimo de Escol», toca himnos con «El salterio» y cruza «En seco» el mar Rojo.",
+      "⛵ En Aventura: busca de noche «La oveja perdida», guarda trigo en «Los graneros de José» y acompaña «Los viajes de Pablo» hasta Roma.",
+      "📜 La carpeta «Palabras y mente» trae trece más: sopa de letras, crucigrama, rompecabezas y otros. Todos tienen un tablero nuevo cada día.",
+    ],
+  },
+  {
+    id: "2026-12-27-fuego",
+    fecha: "27 de diciembre de 2026",
+    titulo: "El fuego arde de verdad",
+    puntos: [
+      "🔥 El altar, los braseros y las antorchas tienen llamas vivas, y el humo sube y se va con el viento.",
+      "🪔 También arden las lámparas del candelero, los candiles de tu casa, el horno y el fogón, y cada uno alumbra lo que tiene cerca.",
+      "🏕️ En la Pascua, de noche se ven desde la puerta de la ciudad las fogatas de los peregrinos, delante de sus tiendas.",
+    ],
+  },
+  {
+    id: "2026-12-27-templo-y-musica",
+    fecha: "27 de diciembre de 2026",
+    titulo: "El templo por dentro y música nueva",
+    puntos: [
+      "🕎 El Lugar Santo está hecho de nuevo: el candelero, la mesa de los panes y el altar del incienso, entre paredes talladas con palmeras y querubines.",
+      "🏛️ También cambiaron las columnas de la entrada, el velo, las basas, las cámaras, el coro y los toldos del atrio.",
+      "🎵 Hay 33 piezas de música nuevas. El templo, la ciudad, el mercado, tu casa, el huerto y los juegos tienen las suyas, y una pasa a la otra sin cortes.",
+      "🐑 Cada lugar suena a lo que es: la gente del mercado, los artesanos, los niños, las ovejas, el agua y la lluvia. De noche cantan los grillos y al amanecer, el gallo.",
+      "☁️ Las nubes corren con el viento, y desde la ciudad se ve el humo del altar.",
+    ],
+  },
+  {
+    id: "2026-12-27-casa-por-dentro",
+    fecha: "27 de diciembre de 2026",
+    titulo: "Tu casa por dentro, hecha de nuevo",
+    puntos: [
+      "🪑 Todos los muebles son nuevos: cedro tallado, camas con sus mantas, baúles con herrajes, el telar, el molino y la mesa servida. Lo que compraste sigue donde lo pusiste.",
+      "🧱 Pisos de losa, muros de piedra y de adobe, escalera, horno de barro, ventanas con celosía y tapices.",
+      "👑 La escuela, el palacio y la cámara también cambiaron: el trono de Salomón tiene sus leones.",
+      "🐂 En el templo, el mar de bronce descansa sobre sus doce bueyes. El altar, el horno, la prensa y la leñera están hechos otra vez.",
+    ],
+  },
+  {
     id: "2026-12-27-honda",
     fecha: "27 de diciembre de 2026",
     titulo: "Nuevo juego arcade: «La honda de David»",

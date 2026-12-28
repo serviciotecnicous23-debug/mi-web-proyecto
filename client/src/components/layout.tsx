@@ -1,9 +1,8 @@
 import { Link, useLocation } from "wouter";
-import { useCorreoActivo } from "@/lib/correo";
+import { buzonDe, CUALQUIER_DIRECCION, esTopeDeEnlaces, topeDeTodasLasDirecciones, useCorreoActivo, valeParaLaDireccion } from "@/lib/correo";
 import { enLaRadio, radioDeOtroSitio, RADIO_OFICIAL_CON_JUEGOS } from "@/lib/incrustado";
 import { loginUrl } from "@/lib/login-redirect";
 import { useAuth } from "@/hooks/use-auth";
-import { useTexto } from "@/hooks/use-textos-web";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -57,6 +56,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ROLES } from "@shared/roles";
 import { useAcademiaVisible } from "@/lib/academia-visible";
+import { hayReflexiones, haySinEnviar, recordarCuenta } from "@/lib/cuaderno-sin-enviar";
 import { conMiIglesia } from "@/lib/secciones";
 import { isAdminRole, isTeacherOrAdminRole } from "@/lib/utils";
 import { ThemeToggle } from "@/components/ThemeProvider";
@@ -66,7 +66,7 @@ import { BackToTop } from "@/components/ScrollToTop";
 import { useMemoriaDeScroll } from "@/lib/navegacion";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
-import { BotonApp } from "@/components/app-movil/descarga";
+import { Footer } from "@/components/pie";
 
 // Escritorio — VISITANTES. "Conócenos" lleva a la bienvenida. La radio no va aquí: tiene su
 // botón propio en la barra (antes salía dos veces). Regiones, Iglesias, Historia y Equipo van
@@ -402,12 +402,12 @@ export function Navbar() {
 
         {/* Right side: Search + Theme + Auth */}
         <div className="flex items-center gap-2">
-          <Link href="/radio">
-            <Button size="sm" className="hidden lg:inline-flex fire-btn-primary" data-testid="link-radio-quick">
+          <Button asChild size="sm" className="hidden lg:inline-flex fire-btn-primary">
+            <Link href="/radio" data-testid="link-radio-quick">
               <Radio className="w-4 h-4" />
               Radio
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <GlobalSearch />
           {user && <NotificationBell />}
           <SelectorIdioma />
@@ -445,7 +445,7 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                       <Link href="/perfil" className="cursor-pointer">
                         <User className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Mi Perfil
+                        Mi perfil
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -457,7 +457,7 @@ export function Navbar() {
                     <DropdownMenuItem asChild>
                       <Link href="/mis-capacitaciones" className="cursor-pointer">
                         <GraduationCap className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Mis Capacitaciones
+                        Mis capacitaciones
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -508,7 +508,7 @@ export function Navbar() {
                       <DropdownMenuItem asChild>
                         <Link href="/maestro" className="cursor-pointer">
                           <BookOpen className="mr-2 h-4 w-4" aria-hidden="true" />
-                          Panel Maestro
+                          Panel del maestro
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -517,7 +517,7 @@ export function Navbar() {
                         <DropdownMenuItem asChild>
                           <Link href="/admin" className="cursor-pointer">
                             <Shield className="mr-2 h-4 w-4" aria-hidden="true" />
-                            Panel Admin
+                            Panel de administración
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
@@ -541,7 +541,7 @@ export function Navbar() {
                       data-testid="button-logout"
                     >
                       <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Cerrar Sesión
+                      Cerrar sesión
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -576,63 +576,6 @@ export function Navbar() {
   );
 }
 
-export function Footer() {
-  const ministerio = useTexto("footer_info").texto;
-  return (
-    <footer className="border-t glass-panel mt-auto">
-      <div className="max-w-7xl mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="flame-logo-wrap">
-                <FlameLogoSVG className="w-7 h-7" />
-              </span>
-              <div className="flex flex-col leading-none" translate="no">
-                <span className="font-display text-sm font-bold tracking-[0.2em] uppercase fire-text">Avivando</span>
-                <span className="font-display text-[10px] tracking-[0.3em] uppercase text-primary">El Fuego</span>
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {ministerio}
-            </p>
-            <BotonApp className="mt-5" />
-          </div>
-          <div>
-            <div className="h-0.5 w-10 bg-primary rounded-full mb-3" />
-            <h4 className="font-display text-xs font-semibold mb-3 tracking-widest uppercase text-foreground/80">Sede Principal</h4>
-            <p className="text-sm text-muted-foreground">Austin, Texas, USA</p>
-            <p className="text-sm text-muted-foreground">Iglesia Casa del Alfarero</p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Cobertura: Pastores Carlo y Trinibeth Chevez
-            </p>
-          </div>
-          <div>
-            <div className="h-0.5 w-10 bg-primary rounded-full mb-3" />
-            <h4 className="font-display text-xs font-semibold mb-3 tracking-widest uppercase text-foreground/80">Presencia Internacional</h4>
-            <p className="text-sm text-muted-foreground">Venezuela - Perú - USA</p>
-            <p className="text-sm text-muted-foreground mt-2 italic">
-              "No apaguéis el Espíritu" - 1 Tesalonicenses 5:19
-            </p>
-          </div>
-        </div>
-        <div className="border-t border-border/40 mt-8 pt-6 text-center">
-          <nav aria-label="Enlaces del pie de página" className="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-3 text-xs">
-            <Link href="/bienvenida" className="text-muted-foreground hover:text-primary" data-testid="footer-link-bienvenida">Conócenos</Link>
-            <Link href="/sermones" className="text-muted-foreground hover:text-primary" data-testid="footer-link-sermones">Sermones</Link>
-            <Link href="/contacto" className="text-muted-foreground hover:text-primary" data-testid="footer-link-contacto">Contacto</Link>
-            <Link href="/privacidad" className="text-muted-foreground hover:text-primary" data-testid="footer-link-privacidad">Privacidad</Link>
-            <Link href="/terminos" className="text-muted-foreground hover:text-primary" data-testid="footer-link-terminos">Términos</Link>
-            <Link href="/eliminar-cuenta" className="text-muted-foreground hover:text-primary" data-testid="footer-link-eliminar">Eliminar mi cuenta</Link>
-          </nav>
-          <p className="text-xs text-muted-foreground">
-            Avivando el Fuego &mdash; Ministerio Evangelístico Internacional
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
 // Es un recordatorio: quien lo cierra no lo vuelve a ver por tres días en ese equipo.
 const AVISO_CORREO = "aviso-correo:cerrado";
 function avisoCorreoCerrado(): boolean {
@@ -643,17 +586,21 @@ function avisoCorreoCerrado(): boolean {
   }
 }
 
-/** «Confirma tu correo», en un renglón: arriba de cada página no puede quitarle sitio a lo que la persona vino a hacer. */
+/** «Confirma tu correo», en un renglón (en el teléfono, hasta dos, en el mismo alto: se lee entero): arriba de cada página no puede quitarle sitio a lo que la persona vino a hacer. */
 function EmailVerifyBanner() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [sending, setSending] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  // (27-dic) a qué dirección fue el último pedido y qué frase queda: si la persona corrige su correo, el botón vuelve
+  // (salvo tras el tope de la cuenta, que vale para todas sus direcciones)
+  const [hecho, setHecho] = useState<{ para: string; frase: string } | null>(null);
   const [dismissed, setDismissed] = useState(avisoCorreoCerrado);
   const correoActivo = useCorreoActivo();
 
   // no se muestra sin sesión, ya verificado, sin correo, cerrado, o si la web no puede mandar correos
   if (!user || user.emailVerified || !user.email || dismissed || correoActivo !== true) return null;
+  const actual = buzonDe(user.email);
+  const frase = hecho && valeParaLaDireccion(hecho.para, actual) ? hecho.frase : null;
 
   async function handleResend() {
     setSending(true);
@@ -662,15 +609,20 @@ function EmailVerifyBanner() {
         method: "POST",
         credentials: "include",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         toast({ title: "Correo enviado", description: data.message });
-        setEnviado(true);
+        setHecho({ para: actual, frase: "Te enviamos el enlace: revisa tu correo" });
+      } else if (esTopeDeEnlaces(res.status, data)) {
+        // (27-dic) el tope del día del freno: ya le llegaron varios (o pidió muchos); que los busque en vez de seguir
+        // tocando. Otro 429 (los frenos generales) pasa esperando un minuto: va como cualquier error
+        toast({ title: "No se pudo enviar el correo", description: data.message });
+        setHecho({ para: topeDeTodasLasDirecciones(data) ? CUALQUIER_DIRECCION : actual, frase: data.message });
       } else {
-        toast({ title: "Error", description: data.message, variant: "destructive" });
+        toast({ title: "No se pudo enviar el correo", description: data.message, variant: "destructive" });
       }
     } catch {
-      toast({ title: "Error", description: "No se pudo enviar el correo", variant: "destructive" });
+      toast({ title: "No se pudo enviar el correo", description: "Revisa tu conexión e inténtalo otra vez.", variant: "destructive" });
     } finally {
       setSending(false);
     }
@@ -689,19 +641,19 @@ function EmailVerifyBanner() {
     <div className="bg-amber-100/80 dark:bg-amber-950/50 pl-4 pr-1.5" data-testid="aviso-correo">
       <div className="max-w-7xl mx-auto flex items-center gap-2.5 min-h-11 text-[13.5px] font-semibold text-amber-900 dark:text-amber-100">
         <MailWarning className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <p className="flex-1 min-w-0 truncate">
-          {enviado ? (
-            "Te enviamos el enlace: revisa tu correo"
+        <p className="flex-1 min-w-0 leading-[1.25] sm:truncate">
+          {frase ? (
+            frase
           ) : (
             <>
               <span>Confirma tu correo</span> <span className="hidden font-normal opacity-80 sm:inline">{user.email}</span>
             </>
           )}
         </p>
-        {!enviado && (
+        {!frase && (
           <button
             type="button"
-            className="shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"
+            className="relative shrink-0 inline-flex items-center gap-1.5 min-h-8 rounded-full bg-amber-900 px-3.5 after:absolute after:inset-x-0 after:-inset-y-1.5 text-[13px] font-bold text-amber-50 disabled:opacity-70 dark:bg-amber-200 dark:text-amber-950"
             onClick={handleResend}
             disabled={sending}
             data-testid="aviso-correo-enviar"
@@ -766,8 +718,28 @@ function AvisoEnRevision() {
   );
 }
 
+/** (27-dic) Lo que se escribió sin señal en el cuaderno o en «Para la vida» se guarda solo al abrir cualquier página o al volver la conexión. */
+function useMandarSinEnviar() {
+  const cuenta = useAuth().user?.id as number | undefined;
+  useEffect(() => {
+    if (!cuenta) return;
+    recordarCuenta(cuenta);
+    const mandar = () => {
+      if (haySinEnviar(cuenta)) import("@/components/cuaderno/escritorio").then((m) => m.escritorio.mandarTodo()).catch(() => undefined);
+      if (hayReflexiones(cuenta)) import("@/lib/reflexion-sin-enviar").then((m) => m.buzon.mandarTodo(cuenta)).catch(() => undefined);
+    };
+    const t = window.setTimeout(mandar, 3000);
+    window.addEventListener("online", mandar);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("online", mandar);
+    };
+  }, [cuenta]);
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  useMandarSinEnviar();
   // una página nueva abre arriba; a la que se vuelve, queda donde estaba (lib/navegacion.ts)
   useMemoriaDeScroll();
   const radio = enLaRadio();

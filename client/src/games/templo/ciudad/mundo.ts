@@ -20,8 +20,9 @@ import { Overlay, Ring } from "../three/overlay";
 import { fadeMaterials } from "../three/structures";
 import { conHueco, ponerHueco, quitarHueco } from "../three/hueco";
 import type { TempleAudio } from "../audio";
+import { mezclaDeCiudad, oscuridadDe } from "../ambiente";
 import { lugarDeCiudad } from "../banda-sonora";
-import { gameStore, type CiudadHud, type EdificioId, type Modal } from "../store";
+import { gameStore, type CiudadHud, type Modal } from "../store";
 import { escalonRank, vestiduraDe } from "../online";
 import type { Circle, Rect, V2 } from "../layout";
 import type { ItemType } from "../data";
@@ -1552,7 +1553,7 @@ export class CiudadWorld {
     // cuando llueve se mojan las calles (y se secan un rato después); los otros lugares no
     mojadoMateriales.uMojado.value = this.lluvia.mojado;
     mojadoMateriales.uCieloMojado.value.copy(this.vis.skyUniforms.horizon.value).multiplyScalar(0.95);
-    ponerFuegos([...this.antorchas.fuegos, ...this.braseros], this.camTarget, this.maxFuegos);
+    ponerFuegos([...this.antorchas.fuegos, ...this.braseros, ...this.historias.flatMap((h) => h.fuegos)], this.camTarget, this.maxFuegos);
     (this.vista ??= new Vista(this.renderer, this.scene, this.camera)).render();
     this.preparado?.();
     apagarFuegos();
@@ -1609,7 +1610,6 @@ export class CiudadWorld {
     this.overlay.resize(this.w, this.h);
     const px = (this.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
     this.fx.setScale(px);
-    this.antorchas?.setPantalla(px);
   }
 
   private reloj() {
@@ -2225,7 +2225,7 @@ export class CiudadWorld {
       if (antes?.firma === firma) continue;
       if (antes?.ventanas) {
         this.vis.ventanas.remove(antes.ventanas);
-        antes.ventanas.geometry.dispose();
+        liberar(antes.ventanas);
       }
       const g = this.vis.areas[area - 1];
       for (const c of [...g.children]) {
@@ -2856,7 +2856,7 @@ export class CiudadWorld {
 
   private efectos(dt: number) {
     // el fuego del altar no se apaga (Levítico 6:13): se ve el humo sobre el monte
-    this.fx.incense("humo", this.vis.humo, dt, 1.2);
+    this.fx.columna("humo", this.vis.humo, dt);
     this.syncNoche();
     const t = this.reloj().hora;
     // las antorchas se encienden al atardecer y se apagan al amanecer
@@ -2873,17 +2873,17 @@ export class CiudadWorld {
     // los braseros de la plaza, de la puerta y del palacio (las llamas, solo las cercanas); de día apenas se nota su luz
     const oscuro = Math.max(t > 0.5 ? tarde : manana, 0), arden = this.invierno || t < DAWN + 0.02 || t > DUSK - 0.05, r = this.player.rig;
     this.vis.fuegos.forEach((f, i) => {
-      if (arden && dist(r.x, r.z, f.x, f.z) <= 40) this.fx.flame(`f${i}`, f, dt, 1.8);
-      this.braseros[i].fuerza = arden ? (0.25 + 0.95 * oscuro) * titila(this.time, i) : 0;
+      if (arden && dist(r.x, r.z, f.x, f.z) <= 40) this.fx.flame(`f${i}`, f, dt, f.tam);
+      this.braseros[i].fuerza = arden ? (0.25 + 0.95 * oscuro) * titila(this.time, i) * Math.min(1, 0.45 + 0.3 * f.tam) : 0;
     });
   }
 
   private ambiente() {
     const lx = this.camTarget.x, lz = this.camTarget.z;
     const near = (x: number, z: number, r: number) => Math.max(0, 1 - dist(lx, lz, x, z) / r);
-    const crowd = (this.npcs.length + 4) * (0.35 + 0.65 * near(56, 0, 30));
-    const water = near(P.POZO[0], P.POZO[1], 6) * 0.6;
-    this.audio.ambience({ crowd, fire: 0, water, night: this.noche(), day: this.hoyDia });
+    const hora = this.reloj().hora;
+    const agua = Math.max(near(P.POZO[0], P.POZO[1], 6) * 0.6, near(P.GIHON[0], P.GIHON[1], 11));
+    this.audio.fondo(mezclaDeCiudad({ x: lx, z: lz, hora, gente: (this.npcs.length + 4) / 24, lluvia: this.lluvia.intensidad, agua }), oscuridadDe(hora));
   }
 
   /** La cámara de cine va a (x, z) y mira hacia (mx, mz) unos segundos; `alto` es cuánto se inclina (más, para ver por encima del muro). */
@@ -2949,6 +2949,7 @@ export class CiudadWorld {
     const luz = { cielo: this.vis.skyUniforms, niebla: this.scene.fog as THREE.Fog, estrellas: this.vis.stars.material as THREE.PointsMaterial, sol: this.sun, ambiente: this.hemi };
     const { dia, hacia } = luzDeLaHora(this.reloj().hora, luz, { luna: 1.05, cielo: 1.45 });
     nublar(this.lluvia?.intensidad ?? 0, dia, luz);
+    this.fx.setLuz(dia);
     this.renderer.toneMappingExposure = 0.95 - 0.02 * dia;
     const gx = Math.round(this.camTarget.x / 2) * 2, gz = Math.round(this.camTarget.z / 2) * 2;
     this.sun.target.position.set(gx, P.SUELO, gz);
@@ -2959,7 +2960,7 @@ export class CiudadWorld {
       this.shadowKey = key;
       this.shadowDirty = true;
     }
-    this.vis.clouds.rotation.y += 0.00008;
+    this.vis.skyUniforms.deriva.value = this.time * 0.004;
   }
 
   private updateLabels(dt: number) {

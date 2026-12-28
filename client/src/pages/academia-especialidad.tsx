@@ -5,7 +5,8 @@ import { Link, useParams } from "wouter";
 import { ArrowRight, Award, BookOpen, Layers, ListTodo, Lock, PenLine, Star } from "lucide-react";
 import { medallaDe, nivelQuePide, type AcademiaEstado, type EspecialidadDetalle, type MateriaResumen } from "@shared/academia-base";
 import { materiaQueSigue, pasoQueToca, pasosDeEspecialidad, type PasoPlan } from "@shared/academia-plan";
-import { useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
+import { noLlego, useAcademiaEstado, useEspecialidad } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { estaInscrito } from "@/components/academia/boton-materia";
 import { useInscribirme } from "@/components/academia/inscribir-materia";
 import { CabezaParte } from "@/components/academia/materia/partes";
@@ -75,11 +76,14 @@ export default function AcademiaEspecialidad() {
   const { especialidadId } = useParams<{ especialidadId: string }>();
   const q = useEspecialidad(especialidadId);
   // (las materias con su botón y su candado, del mismo estado que usan el salón y el catálogo)
-  const e = useAcademiaEstado().data;
+  const estado = useAcademiaEstado();
+  const e = estado.data;
   const d = q.data;
   useTituloAcademia(d ? `Especialidad · ${d.nombre}` : "Especialidad");
   useBajarAlAncla(!!d && !!e);
   if (q.isLoading) return <Cargando />;
+  if (noLlego(q)) return <NoCargo q={q} volver={{ a: "/academia/catalogo?ver=especialidades", texto: "Especialidades" }} />;
+  if (!estado.isLoading && noLlego(estado)) return <NoCargo q={estado} volver={{ a: "/academia/catalogo?ver=especialidades", texto: "Especialidades" }} />;
   if (q.error?.status === 403) return <PantallaCerrada mensaje={q.error.message} />;
   if (!d) {
     return (

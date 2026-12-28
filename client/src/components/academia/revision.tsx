@@ -53,6 +53,7 @@ export function DeQuien({ alumno, children }: { alumno: { userId: number; nombre
 /** Por qué el corrector la dejó para revisar, dicho en claro (las marcas salen de server/academia-correccion.ts). */
 function porQueRevisar(marca: string): string {
   if (marca === "nota dudosa") return "Sacó entre 40 y 74: el corrector no está seguro de esa nota.";
+  if (marca === "nota baja") return "Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.";
   if (marca === "texto pegado") return "Parece pegado de otro lado.";
   if (marca === "copia de la pregunta") return "Repite la pregunta en vez de responderla.";
   if (marca === "lista de palabras") return "Son palabras sueltas, sin una explicación.";

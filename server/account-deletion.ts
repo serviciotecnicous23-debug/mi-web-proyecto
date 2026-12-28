@@ -69,7 +69,8 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   ["academia_estudio_meta", (id) => sql`user_id = ${id}`],
   ["academia_actividades", (id) => sql`user_id = ${id}`],
   ["academia_laboratorio", (id) => sql`user_id = ${id}`],
-  // el motor de prácticas de las lecciones (server/academia-practicas.ts)
+  // el motor de prácticas de las lecciones (server/academia-practicas.ts) y lo que la Administración revisó en ellas
+  ["academia_practicas_revisiones", (id) => sql`user_id = ${id}`],
   ["academia_practicas_respuestas", (id) => sql`user_id = ${id}`],
   ["academia_practicas_intentos", (id) => sql`user_id = ${id}`],
   ["academia_practicas_lecciones", (id) => sql`user_id = ${id}`],
@@ -90,8 +91,9 @@ const BORRADOS: Array<[tabla: string, condicion: (id: number) => ReturnType<type
   // los correos que le envió la Administración y si no quiere recordatorios (server/correos.ts)
   ["correos_enviados", (id) => sql`user_id = ${id}`],
   ["correos_baja", (id) => sql`user_id = ${id}`],
-  // los días en que entró a la web (server/visitas.ts)
+  // los días en que entró a la web y cuánto tiempo estuvo (server/visitas.ts)
   ["visitas_miembros", (id) => sql`user_id = ${id}`],
+  ["visitas_ratos", (id) => sql`user_id = ${id}`],
   // si prueba la aplicación, con qué correo, y cuándo la usó (server/app-movil.ts)
   ["app_probadores", (id) => sql`user_id = ${id}`],
   ["app_usos", (id) => sql`user_id = ${id}`],

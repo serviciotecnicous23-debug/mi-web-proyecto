@@ -1,0 +1,46 @@
+/* Los juegos de la carpeta «Aventura» que usan el motor de mente (docs/palabras-y-mente.md). */
+
+/* ---- la oveja perdida: la noche ocupa todo, y lo que se toca va encima */
+.mn-oveja{position:relative;display:grid;grid-template:"luz" auto "noche" minmax(0,1fr) "manos" auto/minmax(0,1fr);gap:6px}
+.mn-noche{grid-area:noche;position:relative;min-height:0;margin-inline:calc(-1*max(10px,var(--app-safe-left))) calc(-1*max(10px,var(--app-safe-right)))}
+.mn-noche canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;-webkit-mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent);mask-image:linear-gradient(transparent,#000 5%,#000 96%,transparent)}
+.mn-noche>p[role=alert]{position:absolute;inset:40% 20px auto;text-align:center;font-size:16px;font-weight:700}
+.mn-luz{grid-area:luz;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;width:100%;max-width:640px;margin-inline:auto}
+.mn-rebano{display:flex;gap:4px}
+.mn-rebano li{display:grid;justify-items:center;gap:1px;min-width:46px}
+.mn-rebano i{position:relative;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2a2536;box-shadow:inset 0 0 0 2px #ffffff26;transition:background .4s,box-shadow .4s}
+.mn-rebano img{width:32px;height:32px;object-fit:contain;transition:filter .4s,opacity .4s}
+.mn-rebano small{font-size:13px;line-height:1.1;font-weight:700;color:#e9dfd2;text-shadow:0 1px 4px #000}
+.mn-rebano [data-est="0"] img{filter:brightness(0);opacity:.55}
+.mn-rebano [data-est="1"] i{background:#ffe6ad;box-shadow:0 0 14px 2px #ffb84d,inset 0 0 0 2px #fff2cf}
+.mn-rebano [data-est="2"] i{background:#fff3d8;box-shadow:inset 0 0 0 2.5px #55b27c}
+.mn-rebano svg{position:absolute;right:-5px;bottom:-4px;width:19px;height:19px;padding:3px;border-radius:50%;background:#2f8f5f;color:#fff;stroke-width:2.6}
+.mn-aceite{display:flex;flex:1 1 176px;align-items:center;gap:7px;max-width:360px;padding:8px 12px 8px 9px;border-radius:99px;background:var(--velo);font-variant-numeric:tabular-nums}
+.mn-aceite>svg{width:18px;height:18px;flex:none;color:#ffc54d;fill:#ffc54d}
+.mn-aceite span{flex:1;min-width:34px;height:11px;border-radius:9px;background:#ffffff2b;overflow:hidden}
+.mn-aceite i{display:block;height:100%;border-radius:9px;background:linear-gradient(#ffe48f,#f0a52c);transition:width .25s}
+.mn-aceite b{min-width:20px;font-size:15px;font-weight:800;color:#ffdf8f}
+.mn-aceite em{display:flex;align-items:center;gap:4px;padding-left:9px;border-left:1.5px solid #ffffff30;font-size:14px;font-style:normal;font-weight:750;color:#ecdcc4}
+.mn-aceite em img{width:20px;height:20px;object-fit:contain}
+.mn-aceite[data-poco]{background:#7c2413e6}
+.mn-aceite[data-poco] i{background:linear-gradient(#ffb08a,#ea5a2a)}
+.mn-manos{grid-area:manos;display:flex;justify-content:center;gap:10px}
+.mn-manos button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;max-width:210px;min-height:56px;padding:0 16px;border-radius:20px;background:linear-gradient(#4a3a52,#2c2234);box-shadow:0 10px 22px -12px #000,inset 0 0 0 1.5px #ffe6b03d,inset 0 -3px 0 #0005;font-size:16.5px;font-weight:800;touch-action:manipulation}
+.mn-manos button:active{translate:0 2px}
+.mn-manos button:disabled{opacity:.45}
+.mn-manos button>svg{width:25px;height:25px;flex:none;fill:none;stroke:#ffd98a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mn-manos small{display:inline-flex;align-items:center;gap:2px;padding:2px 8px;border-radius:9px;background:#0004;font-size:14px;font-weight:750;color:#ffdf9f}
+.mn-manos small svg{width:13px;height:13px;fill:currentColor}
+.mn-manos [data-lobos]{background:linear-gradient(#ffd984,#ee9d2c);color:#3a2004;animation:mn-late .8s infinite alternate}
+.mn-manos [data-lobos]>svg{stroke:#3a2004}
+.mn-manos [data-lobos] small{color:#3a2004;background:#fff6}
+.mn-oveja[data-fin] .mn-manos,.mn-oveja[data-fin] .mn-luz{opacity:0;pointer-events:none}
+@media (min-width:768px) and (min-height:560px){.mn-noche{margin-inline:0;border-radius:26px;overflow:hidden}.mn-rebano{gap:12px}}
+@media (max-height:520px) and (orientation:landscape){
+  .mn-oveja{grid-template:"noche luz" auto "noche manos" minmax(0,1fr)/minmax(0,1fr) 236px;gap:8px 12px}
+  .mn-luz{flex-flow:column;align-items:stretch}
+  .mn-rebano{flex-wrap:wrap;justify-content:center}
+  .mn-aceite{flex:none;max-width:none}
+  .mn-manos{flex-direction:column;justify-content:flex-end}
+  .mn-manos button{flex:none;max-width:none;min-height:52px}
+}

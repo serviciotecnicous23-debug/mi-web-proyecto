@@ -13,8 +13,8 @@ import * as THREE from "three";
 import { compartido } from "./dibujantes";
 
 /** Nunca se pisa un archivo publicado: si cambia una pintura, va en una carpeta nueva (docs/arte-de-los-juegos.md). */
-const ARCHIVO = "/arte-juegos/v1/jerusalen/materiales.webp";
-const ARCHIVO_CHICO = "/arte-juegos/v1/jerusalen/materiales-256.webp";
+const ARCHIVO = "/arte-juegos/v1/jerusalen/materiales-2.webp";
+const ARCHIVO_CHICO = "/arte-juegos/v1/jerusalen/materiales-2-256.webp";
 
 type Material = {
   /** Cuántos metros cubre la imagen (a lo ancho y a lo alto). */
@@ -70,7 +70,7 @@ const material = (c: Capa): Material => MATERIALES[c];
 
 /** El color medio de los tejidos con dibujo (se ponen con este color para que salgan como en su pintura). */
 export const MEDIO: Partial<Record<Capa, string>> = {
-  alfombraA: "#754744", alfombraB: "#726261", cobertor: "#b8a49b", tapiz: "#ad998b", cojin: "#7e3d3c",
+  alfombraA: "#7b4b3c", alfombraB: "#726261", cobertor: "#b8a49b", tapiz: "#ad998b", cojin: "#824335",
 };
 
 // ---------------------------------------------------------------- la textura
@@ -165,8 +165,19 @@ const yaVistos = new Map<string, Capa>();
 export function materialDe(color: string, capa: Capa) {
   yaVistos.set(color, capa);
 }
+const salioDe = new WeakMap<THREE.Color, string>();
+/**
+ * Un color que salió de otro (la misma piedra, un poco más clara o más oscura) sigue siendo de su material. Sin esto, una de
+ * cada veinte piedras claras caía más cerca del lino que del sillar y salía pintada con trama de tela.
+ */
+export function tonoDe(base: string, color: THREE.Color): THREE.Color {
+  salioDe.set(color, base);
+  return color;
+}
 /** El material de un color: el más parecido de la lista (el matiz pesa más que la claridad: una piedra en sombra es piedra). */
 export function capaDeColor(color: THREE.ColorRepresentation): Capa {
+  const base = typeof color === "object" ? salioDe.get(color as THREE.Color) : undefined;
+  if (base) return capaDeColor(base);
   const clave = typeof color === "string" ? color : null;
   if (clave) {
     const ya = yaVistos.get(clave);

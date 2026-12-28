@@ -7,13 +7,11 @@ import type { Express, Request, Response } from "express";
 import { pool } from "./db";
 import { ORDEN_LOGROS, type LogroId, type LogrosDe } from "@shared/logros-en-linea";
 import { esAdmin, personajeDe } from "./jerusalen";
+import { nombreDeVecino } from "./games";
 import { semanaClave } from "./misiones";
 import { LOGRO_PATIO_GANAR, LOGRO_PATIO_JUGAR } from "@shared/juegos-grupo";
 
 const PIDE: Record<LogroId, number> = { constructor: 30, buenVecino: 5, maestro: 3, campeon: 1, estudioso: 3, discipulo: 30, sabio: 1, consejero: 5, vencedor: 5, fiel: 2, siervoFiel: 7, mensajero: 10, alegriaPatio: LOGRO_PATIO_JUGAR, coronaPatio: LOGRO_PATIO_GANAR };
-
-const nombreDe = (r: { name?: string | null; display_name?: string | null; username?: string | null }) =>
-  (r.name && r.name !== "__propio__" ? r.name : null) || r.display_name || r.username || "Un vecino";
 
 /** Lo que lleva un personaje en cada logro (cada consulta por separado: si una tabla falta, ese da 0). */
 async function lleva(id: number): Promise<Record<LogroId, number>> {
@@ -91,11 +89,11 @@ export function registerLogrosEnLineaRoutes(app: Express) {
       const ch = await personajeDe(req.user!.id);
       if (!ch) return res.status(404).json({ message: "Primero crea tu personaje." });
       const { rows: p } = await pool.query(
-        `SELECT c.name, u.display_name, u.username FROM game_characters c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
+        `SELECT c.name, c.user_id, u.display_name, u.username FROM game_characters c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
         [ch.id],
       );
       res.setHeader("Cache-Control", "no-store");
-      res.json(await logrosDe(ch.id, nombreDe(p[0] ?? {})));
+      res.json(await logrosDe(ch.id, nombreDeVecino(p[0] ?? {})));
     } catch (err) {
       console.error("[logros] míos:", err);
       res.sendStatus(500);
@@ -109,12 +107,12 @@ export function registerLogrosEnLineaRoutes(app: Express) {
     if (!Number.isInteger(id) || id < 1) return res.sendStatus(400);
     try {
       const { rows: p } = await pool.query(
-        `SELECT c.id, c.name, u.display_name, u.username, u.is_active FROM game_characters c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
+        `SELECT c.id, c.name, c.user_id, u.display_name, u.username, u.is_active FROM game_characters c JOIN users u ON u.id = c.user_id WHERE c.id = $1`,
         [id],
       );
       if (!p[0] || (p[0].is_active === false && !esAdmin(req))) return res.sendStatus(404);
       res.setHeader("Cache-Control", "no-store");
-      res.json(await logrosDe(id, nombreDe(p[0])));
+      res.json(await logrosDe(id, nombreDeVecino(p[0])));
     } catch (err) {
       console.error("[logros] de:", err);
       res.sendStatus(500);

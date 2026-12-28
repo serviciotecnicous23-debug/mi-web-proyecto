@@ -2,7 +2,9 @@
 // Lo que el traductor hace con los textos sueltos (títulos, lienzos, avisos). Lo de la página se prueba en el navegador.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pareceFecha, Traductor } from "./traductor";
+import fs from "node:fs";
+import path from "node:path";
+import { CONJUNCION, pareceFecha, Traductor } from "./traductor";
 
 function con(catalogo: Record<string, string>): Traductor {
   const t = new Traductor();
@@ -20,6 +22,43 @@ test("una frase con huecos pone los valores (y traduce los que conoce)", () => {
   const t = con({ "Lección {0} de {1}": "Lesson {0} of {1}", "Tienes {0}": "You have {0}", materias: "courses" });
   assert.equal(t.traducir("Lección 3 de 6"), "Lesson 3 of 6");
   assert.equal(t.traducir("Tienes materias"), "You have courses");
+});
+
+test("si calzan dos frases, gana la más precisa, sin importar cuál está primero en el catálogo", () => {
+  const t = con({ "Llevas {0} de {1}": "Du bist bei {0} von {1}", "Llevas {0} de 100 puntos": "Du hast {0} von 100 Punkten", "{0} puntos": "{0} Punkte" });
+  assert.equal(t.traducir("Llevas 8 de 100 puntos"), "Du hast 8 von 100 Punkten");
+  assert.equal(t.traducir("Llevas 8 de 12"), "Du bist bei 8 von 12");
+});
+
+test("una lista armada con « y » se une con el «y» de la lengua; un título no se parte", () => {
+  const t = con({ "Parte B: {0}, desde tu celular.": "Part B: {0}, from your phone.", "una respuesta corta ({0} minutos)": "a short answer ({0} minutes)", "un escrito breve ({0} minutos)": "a short essay ({0} minutes)", "Hoy: {0}": "Today: {0}", "La fe": "Faith", "las obras": "works" });
+  const frase = "Parte B: una respuesta corta (6 minutos) y un escrito breve (15 minutos), desde tu celular.";
+  assert.equal(t.traducir(frase), frase, "sin el «y» de la lengua se queda entera en español");
+  t.lengua = "en";
+  assert.equal(t.traducir(frase), "Part B: a short answer (6 minutes) and a short essay (15 minutes), from your phone.");
+  assert.equal(t.traducir("Hoy: La fe y las obras"), "Hoy: La fe y las obras");
+});
+
+test("una fecha con su día de la semana, que ya estaba en la página al cambiar de lengua", () => {
+  const de = Date.prototype.toLocaleDateString;
+  // lo que hace fechas.ts en la página: el «es» del código pasa a ser la lengua elegida
+  Date.prototype.toLocaleDateString = function (_l?: unknown, o?: Intl.DateTimeFormatOptions) { return de.call(this, "en-US", o); } as typeof de;
+  try {
+    const t = con({ "Hoy es {0}": "Today is {0}" });
+    assert.equal(t.traducir("Lunes, 28 de diciembre"), "Monday, December 28");
+    assert.equal(t.traducir("viernes, 25 de diciembre de 2026"), "Friday, December 25, 2026");
+    assert.equal(t.traducir("9 de enero de 2027"), "January 9, 2027");
+    assert.equal(t.traducir("Lunes, 28 de personas"), "Lunes, 28 de personas");
+    assert.equal(t.traducir("Capítulo, 3 de mayo"), "Capítulo, 3 de mayo");
+    assert.equal(t.traducir("viernes, 24 de diciembre de 2026"), "viernes, 24 de diciembre de 2026", "ese día no fue viernes: no se inventa otra fecha");
+  } finally {
+    Date.prototype.toLocaleDateString = de;
+  }
+});
+
+test("cada lengua con catálogo tiene su «y»", () => {
+  const dir = path.join(import.meta.dirname, "catalogos");
+  for (const n of fs.readdirSync(dir).filter((a) => a.endsWith(".sitio.json"))) assert.ok(CONJUNCION[n.split(".")[0]], n);
 });
 
 test("se prefiere la frase cuyos huecos quedan limpios", () => {
@@ -72,8 +111,12 @@ test("una fecha que la página ya escribió en su lengua es un dato: la frase qu
   const en = con({ "Completado el {0}": "Completed on {0}" });
   assert.equal(en.traducir("Completado el Friday, December 25, 2026 at 7:00 PM"), "Completed on Friday, December 25, 2026 at 7:00 PM");
   for (const f of ["sexta-feira, 25 de dezembro", "25 de dez.", "May 5"]) assert.ok(pareceFecha(f), f);
+  // (27-dic-2026: en francés, italiano, alemán y criollo la frase se quedaba en español con la fecha traducida)
+  const fr = con({ "Te inscribiste el {0}.": "Vous vous êtes inscrit(e) le {0}." });
+  assert.equal(fr.traducir("Te inscribiste el 4 octobre 2026."), "Vous vous êtes inscrit(e) le 4 octobre 2026.");
+  for (const f of ["1er mars 2027 à 19:00", "dim. 27 déc.", "4 ottobre 2026 alle ore 21:30", "dom 27 dic", "4. Oktober 2026 um 21:30 Uhr", "So., 27. Dez.", "4 oktòb 2026", "dimanch 27 desanm 2026"]) assert.ok(pareceFecha(f), f);
   // la que sigue en español no cuenta como lista (se quedaría a medias), ni lo que no es una fecha
-  for (const f of ["1 de diciembre de 2026", "ayer", "de 3 a 5", "15 preguntas", "domingo"]) assert.ok(!pareceFecha(f), f);
+  for (const f of ["1 de diciembre de 2026", "ayer", "de 3 a 5", "15 preguntas", "domingo", "9 de marzo de 2027", "3 y 4 de agosto"]) assert.ok(!pareceFecha(f), f);
 });
 
 test("una fecha que el código escribió en español sale en la lengua de la página", () => {

@@ -25,7 +25,7 @@ import "./informe.css";
 import { Reuniones } from "./reuniones";
 
 const DE_SECCION: Record<SeccionId, { icono: LucideIcon; enlaces: { href: string; texto: string; archivo?: true }[] }> = {
-  personas: { icono: Users, enlaces: [{ href: "/admin?tab=users", texto: "Ver a las personas" }] },
+  personas: { icono: Users, enlaces: [{ href: "/admin?tab=actividad", texto: "Ver quién entra y cuánto tiempo está" }, { href: "/admin?tab=users", texto: "Ver a las personas" }] },
   academia: { icono: GraduationCap, enlaces: [
     { href: "/admin/academia", texto: "Abrir la academia" },
     { href: "/api/academia/direccion/exportar/alumnos.csv", texto: "Alumnos (CSV)", archivo: true },

@@ -1,0 +1,92 @@
+/* El directorio de iglesias y el muro por países (28-dic-2026). Lo propio de esas dos páginas; lo demás, de pagina.css.
+   Las publicaciones se ven como las de Comunidad: quién, cuándo, el texto, la foto grande y lo que se puede hacer. */
+.ig2-muro{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ig2-pub{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:10px;border-radius:22px;background:var(--pg-sup);padding:14px;box-shadow:var(--pg-sombra)}
+@media (min-width:768px){.ig2-pub{padding:18px}}
+.ig2-quien{display:flex;align-items:center;gap:11px}
+.ig2-quien>div{min-width:0;flex:1}
+.ig2-quien b{display:block;font:750 16px/21px var(--font-sans);overflow-wrap:anywhere}
+.ig2-quien small{display:grid;font:500 13.5px/18px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
+.ig2-foto{display:inline-flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;border-radius:99px;background:var(--pg-pri-suave);font:800 15px/1 var(--font-sans);color:var(--pg-pri-texto)}
+.ig2-foto>img{width:100%;height:100%;object-fit:cover}
+.ig2-icono{display:flex;width:44px;height:44px;flex-shrink:0;align-items:center;justify-content:center;border-radius:15px;color:var(--pg-texto-2)}
+.ig2-icono:hover{background:var(--pg-sup-2)}
+.ig2-icono>svg{width:20px;height:20px}
+.ig2-icono:disabled{opacity:.5}
+.ig2-texto{min-width:0;font:450 16px/24px var(--font-sans);overflow-wrap:anywhere}
+.ig2-texto[data-corto]>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.ig2-pub .ig2-mas{justify-self:start;margin-block:-8px -4px}
+/* la foto, a todo el ancho de la publicación */
+.ig2-pub .file-att--image,.ig2-pub .file-att--image>button{display:block;width:100%;max-width:100%;margin:0}
+.ig2-pub .file-att--image img{width:100%;max-height:30rem;border-radius:16px;object-fit:cover}
+.ig2-pub :is(.media-open,.media-icon-btn){min-height:44px;min-width:44px;justify-content:center}
+.ig2-pub :is(.media-title,.media-sub,.media-open){font-size:13.5px}
+.ig2-pub .ig2-mini{min-height:44px;font-size:13.5px}
+
+/* ---- reacciones y encuesta */
+.ig2-reacciones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:23rem}
+.ig2-reaccion{display:flex;min-height:46px;align-items:center;justify-content:center;gap:5px;border-radius:14px;background:var(--pg-sup-2);color:var(--pg-texto-2);font:750 14px/1 var(--font-sans);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+.ig2-reaccion>svg{width:22px;height:22px;flex-shrink:0}
+.ig2-reaccion[aria-pressed='true']{background:var(--pg-pri-suave);color:var(--pg-pri-texto);box-shadow:inset 0 0 0 2px var(--pg-pri-texto)}
+.ig2-reaccion:disabled{cursor:default}
+.ig2-encuesta{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-radius:18px;background:color-mix(in oklab,var(--pg-sup-2) 55%,var(--pg-sup));padding:12px}
+.ig2-encuesta>b{display:flex;gap:8px;font:750 15.5px/21px var(--font-sans);overflow-wrap:anywhere}
+.ig2-encuesta>b>svg{width:20px;height:20px;flex-shrink:0;color:var(--pg-pri-texto)}
+.ig2-voto{position:relative;isolation:isolate;display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:10px;overflow:hidden;border-radius:14px;background:var(--pg-sup);padding:9px 14px;text-align:left;font:600 15px/20px var(--font-sans);box-shadow:0 1px 2px #2b1a4014}
+.ig2-voto>i{position:absolute;inset:0 auto 0 0;z-index:-1;background:var(--pg-pri-suave)}
+.ig2-voto[data-mio]{box-shadow:inset 0 0 0 2px var(--pg-pri-texto)}
+.ig2-voto:disabled{cursor:default}
+.ig2-voto>span{min-width:0;overflow-wrap:anywhere}
+.ig2-voto>small{flex-shrink:0;font:700 13.5px/18px var(--font-sans);color:var(--pg-texto-2)}
+.ig2-votos{font:600 13.5px/18px var(--font-sans);color:var(--pg-texto-2)}
+
+/* ---- escribir */
+.ig2-escribir{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.ig2-escribir .ig2-fila{display:flex;align-items:flex-start;gap:10px}
+.ig2-escribir .ig2-fila>textarea{min-width:0;flex:1;min-height:88px;max-height:40svh;resize:none;field-sizing:content}
+.ig2-pie{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ig2-pie>.pg-boton{margin-left:auto}
+.ig2-interruptor{display:inline-flex;min-height:44px;cursor:pointer;align-items:center;gap:9px;font:650 14.5px/19px var(--font-sans)}
+.ig2-previa{position:relative;justify-self:start}
+.ig2-previa>img{max-height:180px;border-radius:16px;object-fit:cover}
+.ig2-previa>button{position:absolute;right:6px;top:6px;display:flex;width:44px;height:44px;align-items:center;justify-content:center;border-radius:99px;background:#000000b3;color:#fff}
+.ig2-previa>button>svg{width:20px;height:20px}
+.ig2-caja{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-radius:18px;background:color-mix(in oklab,var(--pg-sup-2) 55%,var(--pg-sup));padding:10px}
+.ig2-caja>div{display:flex;align-items:center;gap:6px}
+.ig2-caja>div>input{min-width:0;flex:1}
+.ig2-lista [role='option']{min-height:44px;font-size:16px}
+
+/* ---- el directorio */
+.ig2-rejilla{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:640px){.ig2-rejilla{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ig2-rejilla>:only-child{grid-column:1/-1}}
+.ig2-iglesia{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.ig2-iglesia>header{display:flex;align-items:center;gap:12px}
+.ig2-iglesia>header>i{display:flex;width:46px;height:46px;flex-shrink:0;align-items:center;justify-content:center;border-radius:15px;background:var(--pg-pri-suave);color:var(--pg-pri-texto)}
+.ig2-iglesia>header>i>svg{width:23px;height:23px}
+.ig2-iglesia h3{min-width:0;font:800 18px/23px var(--font-sans);letter-spacing:-.01em;overflow-wrap:anywhere}
+.ig2-datos{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font:500 14.5px/20px var(--font-sans);color:var(--pg-texto-2)}
+.ig2-datos>li{display:flex;align-items:flex-start;gap:9px}
+.ig2-datos>li>svg{width:17px;height:17px;flex-shrink:0;margin-top:1px;color:var(--pg-pri-texto)}
+.ig2-datos>li>span{min-width:0;overflow-wrap:anywhere}
+.ig2-iglesia>p{font:500 15px/22px var(--font-sans);white-space:pre-line;overflow-wrap:anywhere}
+/* las redes: la pieza común trae botones de 28 px */
+.ig2-redes a{width:44px;height:44px;background:var(--pg-sup-2)}
+.ig2-redes a>svg{width:20px;height:20px}
+.ig2-redes>div{gap:8px}
+.ig2-redes-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:650 14.5px/19px var(--font-sans);color:var(--pg-texto-2)}
+
+/* ---- quien administra */
+.ig2-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ig2-panel>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.ig2-panel>header>div{min-width:0;flex:1 1 14rem}
+.ig2-panel>ul{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.ig2-panel li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;border-radius:18px;background:color-mix(in oklab,var(--pg-sup-2) 55%,var(--pg-sup));padding:11px 12px}
+.ig2-panel li>div:first-child{min-width:0;flex:1 1 13rem}
+.ig2-panel li b{display:block;font:750 15.5px/20px var(--font-sans);overflow-wrap:anywhere}
+.ig2-panel li small{display:block;margin-top:2px;font:500 13.5px/18px var(--font-sans);color:var(--pg-texto-2)}
+.ig2-panel li>div:last-child{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ig2-panel li .ig2-interruptor{margin-right:6px}
+.ig2-pestana-cuenta{margin-left:6px;font-variant-numeric:tabular-nums;font-weight:600}
+/* lo señalado de la lista: con el color de la página (el común es rojo, como de borrar) */
+.ig2-lista [role='option']:is([data-highlighted],:focus){background:#ffe8d8;color:#201309}
+.dark .ig2-lista [role='option']:is([data-highlighted],:focus){background:#3a2314;color:#efe9dd}

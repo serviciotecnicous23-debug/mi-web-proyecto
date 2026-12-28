@@ -148,10 +148,25 @@ export function candil(m: GeoBuilder, v: GeoBuilder | null, t: Tf, color: Color 
   if (v) llama(v, new THREE.Vector3(0.125, 0.085, 0).applyMatrix4(matrixOf(t)), t.sx ?? 1);
 }
 
-/** Una llamita (una gota encendida) en `p`. */
-export function llama(v: GeoBuilder, p: THREE.Vector3, s = 1) {
-  v.add(bolita(), "#ffb84e", { x: p.x, y: p.y, z: p.z, sx: 0.028 * s, sy: 0.058 * s, sz: 0.028 * s });
-  v.add(bolita(), "#fff0bd", { x: p.x, y: p.y + 0.004 * s, z: p.z, sx: 0.0295 * s, sy: 0.03 * s, sz: 0.0295 * s });
+/** La llama de una lamparita, con su medio en `p` (three/llamas.ts). */
+function llama(v: GeoBuilder, p: THREE.Vector3, s = 1) {
+  v.lumbre(p.x, p.y - 0.045 * s, p.z, 0.155 * s);
+}
+
+/** Una fogata: el ruedo de piedras, la ceniza y los leños recostados unos en otros. La lumbre va en `v` (se ve de noche). */
+export function fogata(m: GeoBuilder, v: GeoBuilder, t: Tf, r = 0.42) {
+  brocal(m, t, r, 0.13, 9, 1, "#a2978a", { grueso: 0.17, capa: "campo", desparejo: 0.6 });
+  poner(m, t, (b) => {
+    b.con("tierra").add(new THREE.CircleGeometry(r * 0.96, 12), "#4a423a", { y: 0.025, rx: -Math.PI / 2 });
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.2566 + 0.35;
+      // la punta de arriba, hacia el medio
+      const leno = new THREE.Matrix4().makeRotationY(-a).setPosition(Math.cos(a) * r * 0.44, 0.13, Math.sin(a) * r * 0.44).multiply(new THREE.Matrix4().makeRotationZ(0.95 + (k % 2) * 0.14));
+      b.con("corteza").add(new THREE.CylinderGeometry(0.04, 0.052, r * 1.25, 6), k % 2 ? "#3c2e24" : "#5f4733", leno);
+    }
+  }, { clave: `fogata:${r}` });
+  const p = new THREE.Vector3(0, 0.07, 0).applyMatrix4(matrixOf(t));
+  v.lumbre(p.x, p.y, p.z, r * 2.1, 1);
 }
 
 /** La lámpara de la pared: un brazo de bronce que sale hacia +z, sus tres cadenas y el plato con la llama. En el 0, donde se clava. */
@@ -167,7 +182,7 @@ export function lamparaDePared(m: GeoBuilder, v: GeoBuilder | null, t: Tf) {
     }
     b.con("barro").lathe([[0.03, -0.028], [0.082, 0.014], [0.086, 0.03], [0, 0.012]], "#b86a42", { y: -0.1, z: 0.13 }, lados(8));
   }, { cantos: 0, clave: "lampara-de-pared" });
-  if (v) llama(v, new THREE.Vector3(0, -0.035, 0.13).applyMatrix4(matrixOf(t)), 1.25 * (t.sx ?? 1));
+  if (v) llama(v, new THREE.Vector3(0, -0.022, 0.13).applyMatrix4(matrixOf(t)), 1.25 * (t.sx ?? 1));
 }
 
 // ---------------------------------------------------------------- lo tejido, lo atado y lo partido
@@ -188,12 +203,12 @@ export function cesta(m: GeoBuilder, t: Tf, carga: Carga = "nada", o: { alto?: n
     b.con("cesta").lathe([[0.18, h - 0.004], [0, h * 0.5]], tono(color, 0.6), {}, n);
     b.con("paja").torus(0.184, 0.015, tono(color, 1.08), { y: h, rx: Math.PI / 2 }, o.fina ? 5 : 3, n);
     if (o.asa) b.con("paja").add(new THREE.TorusGeometry(0.182, 0.013, 3, o.fina ? 9 : 6, Math.PI), color, { y: h });
-    cargar(b, carga, h - 0.028, 0.15, az);
+    cargar(b, carga, h - 0.028, 0.15, az, o.fina);
   }, { clave: `cesta:${carga}:${h}:${o.asa ? 1 : 0}:${o.fina ? 1 : 0}`, tinte: 0.93 + suerte * 0.14 });
 }
 
 /** Lo que se amontona en una cesta, en un cuenco o en un puesto: a la altura `y` y dentro del radio `r`. */
-export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: () => number) {
+export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: () => number, fina = false) {
   if (carga === "nada") return;
   if (carga === "grano") {
     b.con("tierra").lathe([[r * 1.04, -0.02], [r * 0.8, 0.02], [r * 0.4, 0.055], [0, 0.066]], "#dcb868", { y }, lados(11));
@@ -210,7 +225,14 @@ export function cargar(b: GeoBuilder, carga: Carga, y: number, r: number, az: ()
   for (let k = 0; k < f.n; k++) {
     // un montón: abajo una capa, y encima cada vez menos
     const q = Math.sqrt((k + 0.5) / f.n), a = k * 2.39996, d = r * 0.92 * q, s = f.r * (0.9 + az() * 0.2);
-    bolitas(b, [[Math.cos(a) * d, y + (1 - q * q) * 0.055 + 0.008, Math.sin(a) * d]], s * 1.1, tono(f.color[k % f.color.length], 0.9 + az() * 0.2));
+    const [x, alto, z] = [Math.cos(a) * d, y + (1 - q * q) * 0.055 + 0.008, Math.sin(a) * d], color = tono(f.color[k % f.color.length], 0.9 + az() * 0.2);
+    if (!fina) {
+      bolitas(b, [[x, alto, z]], s * 1.1, color);
+      continue;
+    }
+    // de cerca: redonda y, la granada, con su coronita
+    b.con("liso").sphere(s, color, { x, y: alto, z, sy: carga === "aceitunas" ? 0.85 : 0.96 }, s > 0.04 ? 12 : 8, s > 0.04 ? 9 : 6);
+    if (carga === "granadas") b.cone(s * 0.3, s * 0.42, tono("#8a3a24", 1), { x: x + az() * 0.012, y: alto + s * 1.05, z, rx: Math.PI + (az() - 0.5) * 0.6 }, 6);
   }
 }
 
@@ -409,6 +431,31 @@ export function piedraSuelta(color: Color, a: number, b: number, cuanto = 1): TH
   return c.lerp(VETAS[Math.floor(b * 2.999) % VETAS.length], ((b * 7.31) % 1) * 0.3 * cuanto);
 }
 
+const guijarros = new Map<string, THREE.BufferGeometry>();
+/** Una piedra de campo gastada (de radio 1): ni una bola ni un dado. `suerte`, de 0 a 1, le da su forma. */
+export function guijarro(suerte: number, detalle = 1): THREE.BufferGeometry {
+  const f = Math.floor(suerte * 5.999), clave = `${f}:${detalle}`, ya = guijarros.get(clave);
+  if (ya) return ya.clone();
+  const g = new THREE.IcosahedronGeometry(1, detalle), p = g.attributes.position, v = new THREE.Vector3(), cara = new THREE.Vector3();
+  // unos lados planos, como de piedra que se partió y después se gastó
+  const planos = [0, 1, 2, 3].map((k) => new THREE.Vector3(Math.cos(k * 1.9 + f), 0.5 - k * 0.3, Math.sin(k * 1.9 + f * 1.4)).normalize());
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    let k = 1 + 0.1 * Math.sin(v.x * 3.1 + f * 1.7) * Math.sin(v.y * 2.7 - v.z * 3.3 + f) + 0.05 * Math.sin(v.z * 5.3 + v.x * 4.1 + f * 2.3);
+    for (const q of planos) k = Math.min(k, 0.8 / Math.max(0.001, v.dot(q)));
+    p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+  }
+  g.computeVertexNormals();
+  // la luz, entre la de la cara y la de una bola: se ve redondeada
+  const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(p, i).normalize().lerp(cara.fromBufferAttribute(n, i), 0.42).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  guijarros.set(clave, g);
+  return g.clone();
+}
+
 /**
  * El remate de un muro (la albardilla): lajas de largo distinto, una junto a otra, con los filos redondos. Va de (x0, z0) a
  * (x1, z1), derecho, a la altura `y`; `ancho` al través.
@@ -427,6 +474,32 @@ export function albardilla(
     const sube = (az() - 0.5) * 0.016 * q, w = ancho * (1 + (az() - 0.5) * 0.06 * q);
     bloque(m, l - 0.007, alto, w, piedraSuelta(color, az(), suerteDe(s, x0, z1)), { x: x0 + (x1 - x0) * k, y: y + alto / 2 + sube, z: z0 + (z1 - z0) * k, ry }, o.redondo ?? Math.min(0.035, alto * 0.28), o.capa ?? "sillar");
   }
+}
+
+/**
+ * Las hojas angostas del cereal que nace y las del monte: cada una en dos tramos, ancha abajo y doblada en la punta.
+ * Se ven por los dos lados y la luz las toma como al suelo donde crecen.
+ */
+export function briznas(b: GeoBuilder, x: number, y: number, z: number, o: { n: number; alto: number; ancho: number; abre: number; abajo: string; arriba: string }, rnd: () => number) {
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], a0 = rnd() * 6.28;
+  const abajo = new THREE.Color(o.abajo), arriba = new THREE.Color(o.arriba), medio = abajo.clone().lerp(arriba, 0.55);
+  for (let i = 0; i < o.n; i++) {
+    const a = a0 + (i / o.n) * Math.PI * 2 + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), alto = o.alto * (0.75 + rnd() * 0.4), inc = o.abre * (0.5 + rnd() * 0.8);
+    const en = (t: number, inclina: number, de: [number, number, number]): [number, number, number] => [de[0] + dx * Math.sin(inclina) * alto * t, de[1] + Math.cos(inclina) * alto * t, de[2] + dz * Math.sin(inclina) * alto * t];
+    const p0: [number, number, number] = [x + dx * o.ancho * 0.4, y, z + dz * o.ancho * 0.4], p1 = en(0.55, inc, p0), p2 = en(0.5, inc + 0.55, p1);
+    const lado = (q: [number, number, number], s: number): [number, number, number] => [q[0] - dz * o.ancho * s, q[1], q[2] + dx * o.ancho * s];
+    const v = [lado(p0, 0.5), lado(p0, -0.5), lado(p1, -0.36), lado(p1, 0.36), p2], c = [abajo, abajo, medio, medio, arriba];
+    for (const [q, w, r] of [[0, 1, 2], [0, 2, 3], [3, 2, 4]]) for (const k of [q, w, r, q, r, w]) {
+      pos.push(...v[k]);
+      nor.push(dx * 0.25, 0.95, dz * 0.25);
+      col.push(c[k].r, c[k].g, c[k].b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  b.raw(g, "liso");
 }
 
 /** Un anillo de piedras (el brocal de un pozo, el borde de una fuente, un fogón): `n` piedras por hilada, trabadas. */
@@ -485,8 +558,12 @@ export function horno(m: GeoBuilder, v: GeoBuilder, t: Tf, r: number) {
     b.con("liso").add(new THREE.CircleGeometry(r * 0.4, 9, 0, Math.PI), "#1d120c", { y: 0.11, z: r * 1.015, rx: -0.2 });
     b.con("campo").box(r * 1.25, 0.04, r * 0.5, "#b3a07a", { y: 0.1, z: r * 1.08 });
   }, { clave: `horno:${r}` });
-  const p = new THREE.Vector3(0, 0.12 + r * 0.14, r * 1.035).applyMatrix4(matrixOf(t));
-  v.box(r * 0.55, r * 0.2, 0.012, "#ff9a3a", { x: p.x, y: p.y, z: p.z, ry: t.ry ?? 0 });
+  // la boca encendida: lo rojo de adentro, el corazón más claro y la lumbre que asoma
+  const lugar = matrixOf(t), enBoca = (y: number, z: number) => lugar.clone().multiply(matrixOf({ y, z, rx: -0.2 }));
+  v.add(new THREE.CircleGeometry(r * 0.37, 9, 0, Math.PI), "#7d2710", enBoca(0.11, r * 1.022));
+  v.add(new THREE.CircleGeometry(r * 0.24, 9, 0, Math.PI), "#e8701f", enBoca(0.112, r * 1.03));
+  const p = new THREE.Vector3(0, 0.125, r * 1.06).applyMatrix4(lugar);
+  v.lumbre(p.x, p.y, p.z, r * 0.72, 1);
 }
 
 /** La fuente del patio: el pilón de piedras, la columnita con su taza y el agua que cae en hilos. */

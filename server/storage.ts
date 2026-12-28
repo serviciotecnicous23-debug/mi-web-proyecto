@@ -341,7 +341,8 @@ export interface IStorage {
 
   // Push subscriptions
   createPushSubscription(userId: number, endpoint: string, p256dh: string, auth: string): Promise<void>;
-  deletePushSubscription(endpoint: string): Promise<void>;
+  /** Solo la de esa cuenta; devuelve cuántas quitó. */
+  deletePushSubscription(userId: number, endpoint: string): Promise<number>;
   getPushSubscriptionsByUser(userId: number): Promise<Array<{ id: number; endpoint: string; p256dh: string; auth: string }>>;
   getAllPushSubscriptions(): Promise<Array<{ id: number; userId: number; endpoint: string; p256dh: string; auth: string }>>;
   deletePushSubscriptionsByIds(ids: number[]): Promise<void>;
@@ -2102,7 +2103,8 @@ export class DatabaseStorage implements IStorage {
       pollId: regionPostPollOptions.pollId,
       optionText: regionPostPollOptions.optionText,
       sortOrder: regionPostPollOptions.sortOrder,
-      voteCount: sql<number>`(SELECT count(*)::int FROM region_post_poll_votes WHERE option_id = ${regionPostPollOptions.id})`,
+      // (con el nombre de la tabla: sin él, comparaba con el número del voto y todas salían en 0)
+      voteCount: sql<number>`(SELECT count(*)::int FROM region_post_poll_votes v WHERE v.option_id = region_post_poll_options.id)`,
     }).from(regionPostPollOptions).where(eq(regionPostPollOptions.pollId, poll.id)).orderBy(regionPostPollOptions.sortOrder);
     return { poll, options: opts };
   }
@@ -2228,8 +2230,13 @@ export class DatabaseStorage implements IStorage {
     await db.insert(pushSubscriptions).values({ userId, endpoint, p256dh, auth });
   }
 
-  async deletePushSubscription(endpoint: string): Promise<void> {
-    await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
+  // (27-dic-2026) solo la de esa cuenta: antes, quien conociera la dirección borraba la de cualquiera
+  async deletePushSubscription(userId: number, endpoint: string): Promise<number> {
+    const quitadas = await db
+      .delete(pushSubscriptions)
+      .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)))
+      .returning({ id: pushSubscriptions.id });
+    return quitadas.length;
   }
 
   async getPushSubscriptionsByUser(userId: number): Promise<Array<{ id: number; endpoint: string; p256dh: string; auth: string }>> {

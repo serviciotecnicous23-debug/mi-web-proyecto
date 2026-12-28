@@ -201,6 +201,8 @@ vec3 luzDeFuegos(vec3 p, vec3 n) {
     float lam = max(dot(n, normalize(mat3(viewMatrix) * d)), 0.0);
     l += caida * lam * f.w;
   }
+  // de muy cerca no crece sin fin: el muro junto a la antorcha queda naranja y con su textura, no blanco
+  l = 0.48 * (1.0 - exp(-l / 0.48));
   return l * vec3(1.0, 0.5, 0.18);
 }
 `;
@@ -263,7 +265,7 @@ export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongM
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FUEGOS_PARS}`)
       .replace("#include <lights_fragment_begin>", "#include <lights_fragment_begin>\nirradiance *= bajoTecho(vFuegoP);")
-      .replace("#include <opaque_fragment>", `${NORMAL_FUEGO}\noutgoingLight += diffuseColor.rgb * luzDeFuegos(vFuegoP, nFuego) * 2.4;\n${ACABADO.replace("CONTRALUZ", contraluz.toFixed(2))}\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${NORMAL_FUEGO}\noutgoingLight += diffuseColor.rgb * luzDeFuegos(vFuegoP, nFuego) * 2.75;\n${ACABADO.replace("CONTRALUZ", contraluz.toFixed(2))}\n#include <opaque_fragment>`);
   };
   // la clave del material de antes (con sus detalles) más la de los fuegos: cada clase de material, su programa
   mat.customProgramCacheKey = () => `${clave}-fuegos-${contraluz}|${claveAntes.call(mat)}`;
@@ -273,7 +275,7 @@ export function conFuegos<M extends THREE.MeshLambertMaterial | THREE.MeshPhongM
 // ---------------------------------------------------------------- la luz de la hora
 const cA = new THREE.Color(), cB = new THREE.Color();
 /** Los colores del cielo (los del domo de three/structures.ts; en el huerto, sin domo). */
-export type Cielo = { top: { value: THREE.Color }; horizon: { value: THREE.Color }; night: { value: number }; sunDir: { value: THREE.Vector3 } };
+export type Cielo = { top: { value: THREE.Color }; horizon: { value: THREE.Color }; night: { value: number }; sunDir: { value: THREE.Vector3 }; cubierto?: { value: number } };
 const haciaElSol = new THREE.Vector3(), haciaLaLuna = new THREE.Vector3(-0.4, 0.8, -0.3).normalize();
 
 /**
@@ -312,8 +314,13 @@ export function luzDeLaHora(
 }
 
 /** Cuando llueve (`ll`, de 0 a 1), el cielo se nubla, el sol baja y todo queda más gris. Va después de `luzDeLaHora`. */
-export function nublar(ll: number, dia: number, q: { cielo: Cielo; niebla: THREE.Fog; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight }) {
+export function nublar(
+  ll: number, dia: number,
+  q: { cielo: Cielo; niebla: THREE.Fog; estrellas?: THREE.PointsMaterial; sol: THREE.DirectionalLight; ambiente: THREE.HemisphereLight },
+) {
+  if (q.cielo.cubierto) q.cielo.cubierto.value = ll;
   if (ll <= 0) return;
+  if (q.estrellas) q.estrellas.opacity *= 1 - ll;
   q.sol.intensity *= 1 - 0.62 * ll;
   q.sol.color.lerp(cA.set("#c9d3e2"), 0.7 * ll * dia);
   q.ambiente.color.lerp(cA.set("#c4cfe0"), 0.7 * ll * dia);

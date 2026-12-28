@@ -1,13 +1,13 @@
 // Las partes de la página de una lección (25-dic-2026): la portada con su color y lo que toca, lo que se aprende
-// presentado por quien enseña, la lectura, «Para la vida» (que se guarda sola), la práctica y lo que sigue. Los estilos
-// están en leccion.css; los bloques de la lectura, en bloques.tsx, y el repaso, en repaso.tsx.
-import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+// presentado por quien enseña, la lectura, la práctica y lo que sigue. Los estilos están en leccion.css; los bloques de la
+// lectura, en bloques.tsx; el repaso, en repaso.tsx, y «Para la vida», en para-la-vida.tsx.
+import { Fragment, memo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleAlert, Clock, Eye, Flame, Lightbulb, Lock, LockOpen, PenLine, Target, Video } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Clock, Eye, Flame, Lightbulb, Lock, LockOpen, Target, Video } from "lucide-react";
 import type { LeccionEnEspera, LeccionVista } from "@shared/academia-base";
 import type { PracticaLeccionVista } from "@shared/practicas";
-import { guardarReflexion, inscribirmeEnMateria } from "@/components/academia/api";
+import { inscribirmeEnMateria } from "@/components/academia/api";
 import { Apoyos } from "@/components/academia/leccion/apoyos";
 import { BloqueLeccion } from "@/components/academia/leccion/bloques";
 import { bajarA } from "@/components/academia/materia/indice";
@@ -117,90 +117,6 @@ export const LecturaLeccion = memo(function LecturaLeccion({ l, tamano, marcas, 
     </div>
   );
 });
-
-// ---------------------------------------------------------------- «Para la vida»
-
-const ESPERA = 1800; // (el servidor pide un momento entre una y otra)
-
-/** Su respuesta, privada: se guarda sola mientras escribe, al salir del cuadro y al cerrar la página. */
-export function ParaLaVida({ l, tamano, valor, alCambiar }: { l: LeccionVista; tamano: number; valor: string; alCambiar: (texto: string) => void }) {
-  const qc = useQueryClient();
-  const id = l.leccion.id;
-  const puede = l.conSesion && !l.docente;
-  const [estado, setEstado] = useState<"" | "escribiendo" | "guardando" | "guardada" | "error">("");
-  const guardada = useRef(l.progreso?.reflexion ?? "");
-  const ahora = useRef(guardada.current);
-  const turno = useRef(0);
-  const guardar = useCallback(async () => {
-    window.clearTimeout(turno.current);
-    const texto = ahora.current;
-    if (texto === guardada.current) return;
-    setEstado("guardando");
-    try {
-      await guardarReflexion(id, texto);
-      guardada.current = texto;
-      qc.setQueryData<LeccionVista>(["academia", "leccion", id], (d) => (d?.progreso ? { ...d, progreso: { ...d.progreso, reflexion: texto } } : d));
-      setEstado(ahora.current === texto ? "guardada" : "escribiendo");
-    } catch (e: any) {
-      if (e?.status === 429) turno.current = window.setTimeout(() => void guardar(), ESPERA);
-      else setEstado("error");
-    }
-  }, [id, qc]);
-  const escribir = (texto: string) => {
-    ahora.current = texto;
-    alCambiar(texto);
-    setEstado("escribiendo");
-    window.clearTimeout(turno.current);
-    turno.current = window.setTimeout(() => void guardar(), ESPERA);
-  };
-  // al salir de la página con algo sin guardar, se manda igual
-  useEffect(() => {
-    const mandar = () => {
-      if (ahora.current === guardada.current) return;
-      const texto = ahora.current;
-      void fetch(`/api/academia/leccion/${encodeURIComponent(id)}/reflexion`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }), credentials: "include", keepalive: true,
-      }).then((r) => { if (r.ok) guardada.current = texto; }).catch(() => undefined);
-    };
-    const alOcultar = () => { if (document.visibilityState === "hidden") mandar(); };
-    document.addEventListener("visibilitychange", alOcultar);
-    return () => {
-      document.removeEventListener("visibilitychange", alOcultar);
-      window.clearTimeout(turno.current);
-      mandar();
-    };
-  }, [id]);
-  return (
-    <section id="para-la-vida" className="mt-parte" data-narra="vida" data-testid="para-la-vida">
-      <CabezaParte
-        icono={PenLine}
-        titulo="Para la vida"
-        detalle={puede ? "Solo tú puedes ver lo que escribes." : l.docente ? "Cada alumno responde aquí en privado." : "Con tu cuenta puedes guardar tu respuesta en tu diario privado."}
-        estado={puede && valor.trim() && estado !== "escribiendo" ? "hecho" : "abierto"}
-      />
-      <div className="sa-tarjeta mt-cuerpo le-vida" style={tamano !== 1 ? { zoom: tamano } : undefined}>
-        <p data-no-traducir>{l.paraLaVida.texto}</p>
-        <label htmlFor="reflexion" data-no-traducir>{l.paraLaVida.pregunta}</label>
-        {puede && (
-          <>
-            <textarea id="reflexion" value={valor} onChange={(e) => escribir(e.target.value.slice(0, 2000))} onBlur={() => void guardar()} rows={5} placeholder="Escribe aquí tu respuesta" />
-            <p className="le-guarda" data-estado={estado || undefined} role="status" data-testid="reflexion-estado">
-              {estado === "guardando" ? (
-                <span>Guardando…</span>
-              ) : estado === "guardada" ? (
-                <><CheckCircle2 aria-hidden /> <span>Guardada</span></>
-              ) : estado === "error" ? (
-                <><CircleAlert aria-hidden /> <span>No se pudo guardar.</span> <button type="button" onClick={() => void guardar()}>Intentar otra vez</button></>
-              ) : (
-                <span>Se guarda sola mientras escribes. No lleva nota.</span>
-              )}
-            </p>
-          </>
-        )}
-      </div>
-    </section>
-  );
-}
 
 // ---------------------------------------------------------------- la práctica
 

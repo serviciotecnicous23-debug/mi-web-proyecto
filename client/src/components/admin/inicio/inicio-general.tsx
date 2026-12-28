@@ -1,11 +1,12 @@
 // El inicio del panel de administración (25-dic-2026, pedido de Luis: «lo veo ahora como más vacío… agregar más cosas y más
 // herramientas»). De arriba abajo: el saludo con lo que pasó y el buscador; lo que te toca; las herramientas de un toque;
-// cómo va el ministerio, con su periodo y su gráfico; lo último que pasó y lo que viene; el camino de cada persona;
+// quién entró hoy y cuánto tiempo ha estado; cómo va el ministerio, con su periodo y su gráfico; lo último que pasó y lo que viene; el camino de cada persona;
 // cuándo participan, qué visitan y de dónde son; y cómo está la web. En la computadora va en dos columnas.
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BarChart3, BellRing, CalendarPlus, GraduationCap, HandCoins, Loader2, MailPlus, Megaphone, Plus, Radio, type LucideIcon } from "lucide-react";
 import { fraseDelResumen, type Hecho, type Periodo } from "@shared/admin-resumen";
+import { QuienEntroHoy } from "@/components/admin/actividad/quien-entro-hoy";
 import { Camino } from "@/components/admin/correos/camino";
 import { useCorreos } from "@/components/admin/correos/api-correos";
 import { useInicioAdmin, useResumenGeneral } from "./api-inicio";
@@ -28,7 +29,7 @@ const HERRAMIENTAS: { id: Accion; texto: string; icono: LucideIcon; para: string
   { id: "reportes", texto: "Reportes", icono: BarChart3, para: "Para ver o descargar" },
 ];
 
-export function InicioGeneral({ nombre, pendientes, cosas, academia, tareas, alHacer, alAbrir, alAbrirHecho }: {
+export function InicioGeneral({ nombre, pendientes, cosas, academia, tareas, alHacer, alAbrir, alAbrirHecho, alVerActividad }: {
   nombre: string;
   /** Cuántas cosas esperan (para el saludo). */
   pendientes: number;
@@ -41,6 +42,8 @@ export function InicioGeneral({ nombre, pendientes, cosas, academia, tareas, alH
   /** Lo que se eligió en el buscador. */
   alAbrir: (clase: ClaseResultado, id: string) => void;
   alAbrirHecho: (h: Hecho) => void;
+  /** La actividad de una persona o, sin decir de quién, la de todas. */
+  alVerActividad: (id?: number) => void;
 }) {
   const [periodo, setPeriodo] = useState<Periodo>(30);
   const resumen = useResumenGeneral(periodo);
@@ -92,6 +95,8 @@ export function InicioGeneral({ nombre, pendientes, cosas, academia, tareas, alH
           </div>
         </section>
       </div>
+
+      <QuienEntroHoy alVer={alVerActividad} alVerTodo={() => alVerActividad()} />
 
       {r ? (
         <ComoVa r={r} periodo={periodo} alCambiar={setPeriodo} actualizando={resumen.isPlaceholderData} />

@@ -7,7 +7,8 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { pool } from "./db";
-import { aliasPublico } from "./private-fields";
+import { nombrePublico } from "@shared/alias";
+import { NOMBRE_PROPIO } from "@shared/jerusalen";
 import { GAMES, copaText, eventText, isGameSlug, weekKey, TEMPLO_LOGROS_NOMBRES } from "@shared/games";
 import { resumenPartida } from "@shared/partida";
 
@@ -104,11 +105,21 @@ export function forgetGameCache(prefix: string) {
   forget(prefix);
 }
 
-const PARECE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export function publicName(r: { display_name?: string | null; username?: string | null; user_id?: number | string }) {
-  if (r.display_name) return r.display_name;
-  const u = r.username || "";
-  return PARECE_CORREO.test(u) ? aliasPublico(null, Number(r.user_id)) : u || "Miembro";
+/** Las columnas de una persona en una fila de los juegos (y del personaje, si la fila lo trae). */
+type FilaDePersona = { display_name?: unknown; username?: unknown; user_id?: unknown; name?: unknown };
+
+/** El nombre de quien juega, como lo ven los demás (nombrePublico, shared/alias.ts): nunca su correo. */
+export function publicName(r: FilaDePersona, siNoHay = "Miembro"): string {
+  return nombrePublico({ id: r.user_id, displayName: r.display_name, username: r.username }, siNoHay);
+}
+
+/**
+ * Un vecino de Jerusalén en línea: el nombre de su personaje si eligió uno (con «mi nombre» se guarda vacío; el valor
+ * especial de antes tampoco se muestra) y si no, el de su cuenta. La fila tiene que traer `c.user_id`: es el número del alias.
+ */
+export function nombreDeVecino(r: FilaDePersona): string {
+  const personaje = typeof r.name === "string" && r.name !== NOMBRE_PROPIO ? r.name : "";
+  return personaje || publicName(r, "Un vecino");
 }
 
 type Meta = { rango?: number; jornada?: number; copas?: number; gen?: number } | null;

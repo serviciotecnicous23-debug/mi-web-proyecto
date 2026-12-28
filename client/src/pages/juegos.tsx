@@ -5,12 +5,12 @@
  * La sala (26-dic-2026): todos los juegos juntos y del mismo tamaño (games/catalogo.ts), con lo que quedó a medias arriba para
  * seguirlo, las salas de tus amistades y la comunidad. /juegos/mesa es la misma sala, con solo los de mesa.
  */
-import { Suspense, lazy, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { Link, useLocation, useRoute } from "wouter";
-import { ArrowLeft, Loader2, Medal, Play, Trophy, Users, Wifi } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Medal, Play, Trophy, Users, Wifi } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { limpiarCodigo } from "@shared/juegos-grupo";
-import { CATALOGO, CLASES, aMedias, victorias, type Clase } from "@/games/catalogo";
+import { CATALOGO, CLASES, aMedias, losDeHoy, victorias, type Clase } from "@/games/catalogo";
 import { loginUrl } from "@/lib/login-redirect";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { GameShell } from "@/components/games/GameShell";
 import { GAMES_LIST, findGame, type GameDef } from "@/games/registry";
 import { AvisosDeJuegos } from "@/games/mesa/avisos";
 import { useSalasDeAmigos } from "@/games/mesa/conexion";
+import { hoy } from "@/games/camino/avance-red";
 import { Tabla } from "@/games/camino/camino";
 import "./juegos.css";
 
@@ -79,6 +80,13 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
   const [ver, setVer] = useState(inicial);
   const [medias] = useState(aMedias);
   const [gane] = useState(victorias);
+  const diarios = useMemo(() => (ver === "todos" ? [] : losDeHoy(hoy(), ver)), [ver]);
+  const carpetas = useRef<HTMLDivElement>(null);
+  // la carpeta abierta queda a la vista, aunque la fila no quepa entera
+  useEffect(() => {
+    const c = carpetas.current, b = c?.querySelector<HTMLElement>("[aria-checked=true]");
+    if (c && b) c.scrollTo({ left: b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2, behavior: "auto" });
+  }, [ver]);
   const de = (id: string) => CATALOGO.find((t) => t.id === id)!;
   return (
     <div className="jg">
@@ -121,11 +129,27 @@ function Sala({ inicial }: { inicial: Clase | "todos" }) {
 
       <section aria-labelledby="jg-todos">
         <h2 id="jg-todos" className="sr-only">Todos los juegos</h2>
-        <div className="jg-clases" role="radiogroup" aria-label="Qué juegos ver">
-          {[{ id: "todos" as const, nombre: "Todos" }, ...CLASES].map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={ver === c.id} onClick={() => setVer(c.id)} data-testid={`ver-${c.id}`}>{c.nombre}</button>
+        <div className="jg-clases" ref={carpetas} role="radiogroup" aria-label="Qué juegos ver">
+          <button type="button" role="radio" aria-checked={ver === "todos"} onClick={() => setVer("todos")} data-testid="ver-todos">Todos</button>
+          {CLASES.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={ver === c.id} onClick={() => setVer(c.id)} data-testid={`ver-${c.id}`}><img src={`${ARTE}${c.arte}.webp`} alt="" width={34} height={34} />{c.nombre}</button>
           ))}
         </div>
+        {diarios.length > 0 && (
+          <div className="jg-hoy">
+            <h3>Los de hoy</h3>
+            <p>Un tablero nuevo cada día, el mismo para todos.</p>
+            <ul>
+              {diarios.map(({ t, hecho }) => (
+                <li key={t.id}>
+                  <Link href={`${t.ir}?hoy`} data-hecho={hecho || undefined} data-testid={`hoy-${t.id}`}>
+                    <span><img src={`${ARTE}${t.arte}.webp`} alt="" width={64} height={64} />{hecho && <Check aria-label="Resuelto" />}</span>{t.hoy}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <ul className="jg-todos">
           {CATALOGO.filter((t) => ver === "todos" || t.clase === ver).map((t, i) => (
             <li key={t.id}>
@@ -261,15 +285,24 @@ function ComunidadJuegos({ data, aplaudir }: { data: Comunidad; aplaudir: (id: n
   );
 }
 
+/** Las carpetas que tienen su propia dirección: /juegos/mesa, /juegos/biblia… */
+const CARPETAS: Record<string, { clase: Clase; titulo: string }> = {
+  mesa: { clase: "mesa", titulo: "Juegos de mesa" },
+  mente: { clase: "mente", titulo: "Palabras y mente" },
+  arcade: { clase: "arcade", titulo: "Arcade" },
+  biblia: { clase: "preguntas", titulo: "De la Biblia" },
+  aventura: { clase: "aventura", titulo: "Aventura" },
+};
+
 export default function JuegosPage() {
-  const [deMesa] = useRoute("/juegos/mesa");
   const [enJuego, params] = useRoute<{ slug: string }>("/juegos/:slug");
-  const isGame = enJuego && !deMesa;
+  const carpeta = enJuego && Object.hasOwn(CARPETAS, params!.slug) ? CARPETAS[params!.slug] : null;
+  const isGame = enJuego && !carpeta;
   const game = isGame ? findGame(params?.slug) : undefined;
 
   useEffect(() => {
-    document.title = game ? `${game.title} · Juegos · Avivando el Fuego` : deMesa ? "Juegos de mesa · Juegos · Avivando el Fuego" : "Juegos · Avivando el Fuego";
-  }, [game, deMesa]);
+    document.title = game ? `${game.title} · Juegos · Avivando el Fuego` : carpeta ? `${carpeta.titulo} · Juegos · Avivando el Fuego` : "Juegos · Avivando el Fuego";
+  }, [game, carpeta]);
 
   if (isGame && !game) {
     return (
@@ -287,7 +320,7 @@ export default function JuegosPage() {
   if (!game) {
     return (
       <Layout>
-        <Sala inicial={deMesa ? "mesa" : "todos"} />
+        <Sala key={carpeta?.clase ?? "todos"} inicial={carpeta?.clase ?? "todos"} />
         <AvisosDeJuegos />
       </Layout>
     );

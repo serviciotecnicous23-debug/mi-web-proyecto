@@ -1,0 +1,74 @@
+/* Quién entra y cuánto tiempo está (27-dic-2026): sobre las piezas del panel (personas.css, miembros.css e inicio.css).
+   Clases `ra-`, de «rato». El verde solo dice «está ahora», y siempre va escrito al lado. */
+.ra-ahora h3{display:flex;align-items:center;gap:9px;font:700 15px/20px var(--font-ac-ui)}
+:is(.ra-ahora h3,.ra-viva)>i{width:10px;height:10px;flex-shrink:0;border-radius:99px;background:var(--ac-borde-f)}
+:is(.ra-ahora h3[data-hay],.ra-viva)>i{background:var(--ac-bien-b);box-shadow:0 0 0 4px color-mix(in oklab,var(--ac-bien-b) 24%,transparent)}
+.ra-ahora>ul{display:flex;gap:8px;overflow-x:auto;margin:11px -14px -4px;padding:0 14px 4px;scrollbar-width:none}
+.ra-ahora>ul::-webkit-scrollbar{display:none}
+.ra-ahora li{flex:0 0 auto;max-width:min(320px,100%)}
+.ra-ahora li>button{display:flex;width:100%;align-items:center;gap:9px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 55%,var(--ac-sup));padding:7px 13px 7px 8px;text-align:left;-webkit-tap-highlight-color:transparent}
+.ra-ahora li>button:active{scale:.98}
+.ra-ahora li>button>span:last-child{min-width:0}
+.ra-ahora :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ra-ahora b{font:700 14px/18px var(--font-ac-ui)}
+.ra-ahora small{font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+:is(.ra-ahora li>button,.ra-hoy .pa-toque):focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+@media (min-width:768px){.ra-ahora>ul{flex-wrap:wrap;margin:11px 0 0;padding:0;overflow:visible}}
+
+/* ---- una persona: su tiempo al final de la línea y la barra debajo */
+.ra-renglon{padding:10px 13px 11px 10px}
+.ra-foto{position:relative;display:flex;flex-shrink:0}
+.ra-foto[data-ahora]::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:99px;background:var(--ac-bien-b);box-shadow:0 0 0 2.5px var(--ac-sup)}
+.ra-tiempo{flex-shrink:0;font:800 15px/18px var(--font-ac-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ra-tiempo[data-nada]{font-weight:600;color:var(--ac-tenue)}
+.ra-renglon .pa-barra{margin-top:7px;height:6px;--niv:var(--ac-dato)}
+.ra-mas{display:none}
+.ra-aparato{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ra-aparato>svg{width:13px;height:13px;flex-shrink:0;opacity:.85}
+@media (min-width:900px){
+  .ra-renglon{gap:14px;padding:11px 18px 12px 13px}
+  .ra-mas{display:grid;width:330px;flex-shrink:0;gap:3px;border-left:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent);padding-left:18px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+  .ra-mas>span{display:flex;flex-wrap:wrap;gap:1px 11px}
+  .ra-mas>span:first-child>span{white-space:nowrap}
+}
+:is(.ra-mas,.ra-donde) b{font-weight:700;color:var(--ac-texto)}
+.ra-nota{padding:0 2px;font:500 13px/18px var(--font-ac-ui);color:var(--ac-texto-2);text-wrap:pretty}
+
+/* ---- en el inicio: las mismas filas, dentro de una tarjeta */
+.ra-hoy>ul{margin:0 -4px}
+.ra-hoy .pa-fila{border-radius:14px;background:none;box-shadow:none}
+.ra-hoy .pa-fila+.pa-fila{border-top:1px solid color-mix(in oklab,var(--ac-borde) 50%,transparent);border-radius:0 0 14px 14px}
+.ra-hoy .ra-renglon{padding:9px 4px 10px}
+.ra-frase{display:flex;flex-wrap:wrap;align-items:center;gap:4px 13px;margin-bottom:5px;font:500 14px/20px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ra-frase b{color:var(--ac-texto)}
+.ra-total{margin:0;padding:2px 2px 0}
+/* las tres cifras a la vista, también en el teléfono */
+@media (max-width:639px){
+  .ig-tejas.ra-tejas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px;padding:0;overflow:visible}
+  .ra-tejas .ig-teja{min-width:0;grid-template-columns:minmax(0,1fr);gap:5px;padding:10px 9px 11px 10px}
+  .ra-tejas .ig-teja>b{font-size:clamp(14px,4.7vw,22px);line-height:24px;white-space:nowrap}
+}
+@media (max-width:359px){.ra-tejas .ig-teja>span:first-child>svg{display:none}}
+.ra-viva{display:inline-flex;align-items:center;gap:9px;font:650 13.5px/18px var(--font-ac-ui);color:var(--ac-bien-t)}
+
+/* ---- en la ventana de una persona */
+p.ra-viva{display:flex;margin-bottom:11px;border-radius:13px;background:var(--ac-bien-f);padding:9px 13px}
+.ra-cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ra-cifras>div{border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:9px 12px 10px}
+.ra-cifras dt{font:600 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ra-cifras dd{margin-top:1px;font:800 19px/24px var(--font-ac-ui);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+@media (min-width:480px){.ra-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ra-dichos{display:grid;gap:3px;margin-top:11px;font:500 14px/20px var(--font-ac-ui);text-wrap:pretty}
+.ra-sub{margin:14px 0 3px;font:700 14px/19px var(--font-ac-titulo)}
+.ra-dia+.ra-dia{margin-top:12px}
+.ra-dia>h4{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font:700 13.5px/18px var(--font-ac-ui)}
+.ra-dia>h4>span::first-letter{text-transform:uppercase}
+.ra-dia>h4>b{flex-shrink:0;font:700 13px/18px var(--font-ac-ui);font-variant-numeric:tabular-nums;color:var(--ac-texto-2)}
+.ra-dia>ol{margin-top:5px;border-radius:15px;background:color-mix(in oklab,var(--ac-sup-2) 50%,var(--ac-sup));padding:2px 12px}
+.ra-dia li{padding:9px 0 10px}
+.ra-dia li+li{border-top:1px solid color-mix(in oklab,var(--ac-borde) 60%,transparent)}
+.ra-dia li>p:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font:650 14px/19px var(--font-ac-ui);font-variant-numeric:tabular-nums}
+.ra-dia li>p:first-child>b:last-child{flex-shrink:0;font-weight:750}
+.ra-donde{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font:500 12.5px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
+.ra-donde>span{white-space:nowrap}
+#cuando-viene{scroll-margin-top:12px}

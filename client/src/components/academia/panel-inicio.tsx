@@ -4,7 +4,7 @@
 // estatus, país e iglesia. Pensado primero para el teléfono.
 import { useState } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, BookCheck, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, FileWarning, Flame, HeartHandshake, Inbox, MessageSquareWarning, PenLine, ScrollText, Users, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BookCheck, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, FileWarning, Flame, HeartHandshake, Inbox, MessageSquareWarning, PenLine, ScrollText, Target, Users, type LucideIcon } from "lucide-react";
 import { NOMBRE_ESTATUS, type EstatusAlumno } from "@shared/academia-base";
 import type { DireccionResumen } from "@shared/academia-direccion";
 import { plantillaParaAlertas } from "@shared/academia-mensajes";
@@ -13,6 +13,7 @@ import { enHoras } from "@shared/academia-tabla";
 import { Barras, ListaActividad, numero } from "@/components/academia/seguimiento";
 import { SemanasEnChico } from "@/components/academia/perfil-graficos";
 import { FotoAlumno } from "@/components/academia/direccion/graficos-alumno";
+import { tareaFinales } from "@/components/academia/direccion/practicas-finales";
 import { AprobarDeclaracion } from "@/components/academia/panel-aprobar";
 import type { VerMaterias } from "@/components/academia/panel-materias";
 
@@ -56,6 +57,7 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
     tareas.push({ clave: "materias", icono: BookCheck, titulo: `Aprobar ${numero(faltan)} ${faltan === 1 ? "materia" : "materias"}`, detalle: `Revisión doctrinal: ${numero(c.aprobadas)} de ${numero(c.total)} aprobadas. Puedes aprobar una por una o varias a la vez.`, accion: () => irA("materias", { materias: "aprobar" }) });
   }
   if (d.puede.revisar) {
+    if (p.finales) tareas.push({ clave: "finales", icono: Target, ...tareaFinales(p.finales), accion: () => irA("pendientes", { ancla: "pendientes-finales" }) });
     if (p.escritas > 0) tareas.push({ clave: "escritas", icono: PenLine, titulo: `Revisar ${numero(p.escritas)} ${p.escritas === 1 ? "respuesta escrita" : "respuestas escritas"}`, detalle: "El corrector las marcó para que las mires.", accion: () => irA("pendientes", { ancla: "pendientes-escritas" }) });
     if (p.apelaciones > 0) tareas.push({ clave: "apelaciones", icono: MessageSquareWarning, titulo: `Responder ${numero(p.apelaciones)} ${p.apelaciones === 1 ? "pedido de revisión" : "pedidos de revisión"}`, detalle: "Alumnos que pidieron revisar un examen.", accion: () => irA("pendientes", { ancla: "pendientes-apelaciones" }) });
     if ((p.acompanar ?? 0) > 0) {
@@ -69,13 +71,16 @@ export function LoQueTeToca({ d, irA }: { d: DireccionResumen; irA: IrA }) {
   }
   if (c && c.abiertas > 0) tareas.push({ clave: "observaciones", icono: FileWarning, titulo: `${numero(c.abiertas)} ${c.abiertas === 1 ? "observación abierta" : "observaciones abiertas"} en el contenido`, detalle: "No dejan aprobar su materia hasta resolverlas.", accion: () => irA("materias", { materias: "observaciones" }) });
   const cargando = d.puede.contenido && contenido.isLoading;
+  // (si no llegó, no se puede decir que está todo al día)
+  const sinSaber = d.puede.contenido && !cargando && !c;
   return (
     <section className="space-y-2" data-testid="lo-que-te-toca" data-tareas={tareas.length}>
       <h2 className="font-display text-xl font-bold flex items-center gap-2">
-        {tareas.length ? <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-ac-bien-b" aria-hidden="true" />}
-        {tareas.length ? "Lo que te toca" : cargando ? "Revisando lo pendiente…" : "Todo al día"}
+        {tareas.length || sinSaber ? <Inbox className="w-5 h-5 text-ac-pri-texto" aria-hidden="true" /> : <CheckCircle2 className="w-5 h-5 text-ac-bien-b" aria-hidden="true" />}
+        {tareas.length || sinSaber ? "Lo que te toca" : cargando ? "Revisando lo pendiente…" : "Todo al día"}
       </h2>
-      {!tareas.length && !cargando && <p className="text-sm text-muted-foreground">No hay nada esperando tu aprobación ni tu revisión.</p>}
+      {sinSaber && <p className="text-sm text-ac-mal-t" role="alert">{contenido.error?.message ?? "No se pudo cargar."}</p>}
+      {!tareas.length && !cargando && !sinSaber && <p className="text-sm text-muted-foreground">No hay nada esperando tu aprobación ni tu revisión.</p>}
       <ul className="space-y-2">
         {tareas.map((t) => {
           const Icono = t.icono;

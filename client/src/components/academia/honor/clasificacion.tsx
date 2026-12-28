@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Star } from "lucide-react";
-import { pedir, type ErrorAcademia } from "@/components/academia/api";
+import { type ErrorAcademia, pedir, reintentar } from "@/components/academia/api";
+import { ParteNoCargo } from "@/components/academia/pagina-cerrada";
 import type { CuadroHonor, CuadroPracticas, FilaHonor, FilaPracticas } from "@shared/academia-honor";
 import { TUTOR } from "@shared/academia-tutor";
 import { Lista, Podio, Renglon } from "./piezas";
@@ -13,7 +14,7 @@ export const useCuadro = (nivel: number | null, activo = true) =>
     queryKey: ["honor", "cuadro", nivel],
     queryFn: () => pedir("GET", `/api/academia/honor${nivel ? `?nivel=${nivel}` : ""}`),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 
 export const useCuadroPracticas = (activo: boolean) =>
@@ -21,7 +22,7 @@ export const useCuadroPracticas = (activo: boolean) =>
     queryKey: ["honor", "practicas"],
     queryFn: () => pedir("GET", "/api/academia/honor/practicas"),
     enabled: activo,
-    retry: false,
+    retry: reintentar,
   });
 
 const deMaterias = (f: FilaHonor) => {
@@ -50,9 +51,9 @@ export function Clasificacion() {
       </div>
       {q.isLoading ? (
         <p className="py-14 text-center text-muted-foreground">Cargando…</p>
-      ) : q.error ? (
-        <p className="sa-vacio mt-4" role="alert">{q.error.message}</p>
-      ) : !c?.filas.length ? (
+      ) : !c ? (
+        <ParteNoCargo q={q} />
+      ) : !c.filas.length ? (
         <p className="sa-vacio mt-4">{nivel ? `Todavía nadie aprobó materias del Nivel ${nivel}.` : "Todavía nadie aprobó una materia. ¡El primer lugar está libre!"}</p>
       ) : (
         <>
@@ -78,9 +79,9 @@ export function Practicas() {
     <div data-testid="honor-practicas">
       {q.isLoading ? (
         <p className="py-14 text-center text-muted-foreground">Cargando…</p>
-      ) : q.error ? (
-        <p className="sa-vacio mt-4" role="alert">{q.error.message}</p>
-      ) : !c?.filas.length ? (
+      ) : !c ? (
+        <ParteNoCargo q={q} />
+      ) : !c.filas.length ? (
         <p className="sa-vacio mt-4">Todavía no hay estudiantes en el cuadro.</p>
       ) : (
         <>

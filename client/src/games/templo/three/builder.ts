@@ -201,6 +201,8 @@ function llevar(pos: Float32Array, nor: Float32Array, m: THREE.Matrix4): [Float3
 export class GeoBuilder {
   private parts: Parte[] = [];
   private capa: Capa | null = null;
+  /** Las llamas de lo que alumbra: x, y, z, alto y clase, de cinco en cinco. Van aparte, en su propia malla (three/llamas.ts). */
+  private lumbres: number[] = [];
   /** Las hojas de lo sembrado: van aparte, con su propio material (three/follaje.ts). */
   readonly follaje = new Follaje();
 
@@ -268,6 +270,12 @@ export class GeoBuilder {
     return this;
   }
 
+  /** Una llama con el pie en (x, y, z), de `alto` metros: 0, la de una lámpara; 1, un fuego de leña; 2, una lengua suelta. */
+  lumbre(x: number, y: number, z: number, alto: number, clase: 0 | 1 | 2 = 0) {
+    this.lumbres.push(x, y, z, alto, clase);
+    return this;
+  }
+
   box(w: number, h: number, d: number, color: THREE.ColorRepresentation, t?: Tf, jitter = 0) {
     const fino = Math.min(w, h, d);
     const c = Math.min(this.o.cantos ?? 0, fino * 0.28);
@@ -314,6 +322,13 @@ export class GeoBuilder {
     if (mat) [parte.pos, parte.nor] = llevar(parte.pos, parte.nor, mat);
     if (tinte !== 1) parte.col = parte.col.map((x) => x * tinte);
     this.parts.push(parte);
+    // sus llamas la siguen (y crecen con ella)
+    const l = (geo.userData.lumbres as number[] | undefined) ?? [], crece = mat ? Math.hypot(mat.elements[4], mat.elements[5], mat.elements[6]) : 1;
+    for (let i = 0; i < l.length; i += 5) {
+      const p = new THREE.Vector3(l[i], l[i + 1], l[i + 2]);
+      if (mat) p.applyMatrix4(mat);
+      this.lumbres.push(p.x, p.y, p.z, l[i + 3] * crece, l[i + 4]);
+    }
     return this;
   }
 
@@ -335,7 +350,7 @@ export class GeoBuilder {
   }
 
   get empty() {
-    return this.parts.length === 0;
+    return this.parts.length === 0 && this.lumbres.length === 0;
   }
 
   /**
@@ -412,6 +427,8 @@ export class GeoBuilder {
       a += q.pos.length;
     }
     this.parts = [];
+    if (this.lumbres.length) g.userData.lumbres = this.lumbres;
+    this.lumbres = [];
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -743,8 +760,13 @@ let matte: THREE.MeshLambertMaterial | null = null;
 let shiny: THREE.MeshPhongMaterial | null = null;
 
 export function matteMat() {
-  if (!matte) matte = compartido(conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle"));
+  if (!matte) matte = compartido(matteMatPropio());
   return matte;
+}
+
+/** El mate de siempre, pero propio: para lo que cambia por su cuenta (una puerta que se aclara). */
+export function matteMatPropio() {
+  return conFuegos(conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true }), false), "detalle");
 }
 
 export function shinyMat() {

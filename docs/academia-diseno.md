@@ -68,8 +68,36 @@ premio `135deg #FFE9A3 → #E5A11A` · noche `160deg #2B2040 → #181420`.
   mínimo de 44 × 44.
 - Tarjetas: normal radio 16 / relleno 16; materia 20/16; protagonista 24/20; cifra 14/12; ventana 24/24; borde 1 px;
   sombra clara `0 4px 12px #3820440D`, oscura `0 4px 12px #00000026`.
-- **Globo del personaje**: radio 16, cola de 10 × 10, relleno 12, borde 1.5 px, máximo 220 px de ancho en el teléfono,
-  14 px de letra, hasta tres líneas. Los personajes comparten el espacio: nunca tapan preguntas ni botones.
+- **Globo del personaje**: radio 16, cola de 11 × 11, relleno 9 × 12 (7 arriba y abajo hasta 374 px de pantalla), borde
+  1.5 px, 14 px de letra (13 hasta 343). De ancho, lo que quede libre entre los dos personajes: entre el 41 % de la escena
+  y 190 px en el teléfono. Frases cortas: hasta cinco renglones (seis a 320 px). Los personajes comparten el espacio: nunca
+  tapan preguntas ni botones.
+- **El globo nunca tapa una cara** (27-dic). Dónde va cada personaje y su globo sale de `practicas/lugares-escena.ts`, con
+  la medida de cada dibujo. Si falta ancho, los dos se arriman a su borde, y quien saluda con la mano de afuera (Pablo,
+  Salomón, Débora, Timoteo y Bernabé) solo hasta donde se le ve entera, si las dos caras quedan libres. No se le pone un
+  lugar fijo en una pantalla. Un personaje nuevo lleva su medida en `CARA`, tomada en su pose «atento» y comprobada con una
+  foto. `server/academia-escena-globo.test.ts` hace las cuentas en todos los anchos, pero de esa medida solo sabe que pasa
+  de los ojos y la boca: la foto hay que mirarla.
+- **Si la página no carga** (sin conexión, o el servidor no contesta): lo intenta sola dos veces más y, si no, `NoCargo`
+  (`academia/pagina-cerrada.tsx`) dice qué pasó, con «Intentar otra vez»; en una lista o una pestaña, `ParteNoCargo`, y en el
+  cuaderno, `NoLlego`. Nunca «no encontramos…», «todavía no tienes…», «entra con tu cuenta» ni una espera sin fin: eso solo si
+  lo dijo el servidor (`noLlego`, en `academia/api.ts`).
+  - Todos los pedidos llevan `reintentar`, no `retry: false`. Si el servidor tardó cuatro segundos o más en fallar, no se
+    repite solo: la persona esperaría tres veces lo mismo.
+  - Si se va la señal, el pedido puede quedarse esperándola, sin datos ni error. Por eso se pregunta `!q.isLoading && !q.data`,
+    nunca `q.error` ni `q.isError`: quien solo miraba el error decía «todavía no hay alumnos» o esperaba sin fin.
+  - Una respuesta que dice que todo está bien y no se puede leer (llegó cortada, o contestó la entrada del wifi de un hotel) no
+    llegó: `pedir` la trata como falla de conexión. Si pasara por buena, borraría lo que se ve y cerraría un examen a medias.
+  - «Intentar otra vez» vuelve a pedir todo lo que falló en la página, no solo lo primero.
+  - Lo que cuenta para la nota y no llegó (el camino de la materia, la práctica de la lección) se dice en su lugar: no
+    desaparece callado.
+  - Lo que ya se ve no se quita porque falle al ponerse al día. El aviso es para cuando no hay nada que mostrar (`!q.data`):
+    así una práctica o un examen a medias no se cierra solo.
+- **Lo que ocupa toda la pantalla** (la práctica y el examen) usa `useVentanaEntera` (`academia/ventana-entera.ts`): la página
+  de atrás se queda quieta, el teclado y el lector de pantalla entran en la ventana y, al salir, vuelven a la página (al botón
+  que la abrió, si sigue ahí).
+- **Los nombres de las personas se leen enteros** (podio, cuadro de honor y clasificación de la materia): si no caben en un
+  renglón, van en dos. Nunca «…» ni una palabra partida.
 - **Barra de avance**: 10 px (12 en la práctica), radio total, fondo de superficie secundaria, relleno primario, 300 ms;
   completa en verde. En lo evaluado puede ir por tramos (acierto, casi, error).
 - Chips e insignias: nivel 28 px de alto (radio 9) · puntos 32 (radio 12) · insignia 32 / 56 / 80 px (radio 10 / 16 / 20).
@@ -126,6 +154,11 @@ Cada actividad empieza arriba, y el mapa, donde se vean juntos la pregunta y el 
 dos, manda la pregunta), también en cada pregunta nueva. En las otras que siguen en la misma pantalla (una letra, un
 cruce) la zona se queda donde la dejó el alumno. El reproductor la corre con `llevar`, no con el desplazamiento suave del
 navegador: ese sigue por su cuenta aunque ya haya otra pantalla.
+
+**La fila de arriba** (27-dic): «Salir», el avance, la insignia de la modalidad, la racha, los puntos y la bocina caben desde
+320 px, también con tres cifras. Primero cede la barra y, hasta 350 px, la racha (la llama de la barra ya crece con ella).
+Para probarla hay que acertar varias seguidas: es cuando más cosas lleva. «Nada se sale de ancho» no la vigila, porque la
+práctica es una ventana fija y lo que se pasa queda cortado sin que la página crezca.
 
 **«Hay más abajo»** (27-dic). Cuando la actividad sigue por debajo de lo que se ve, una pastilla pequeña lo dice (`HayMas`):
 sin ella, el corte podía caer justo entre dos respuestas y no se notaba que faltaba una. Va en el espacio que hay encima de

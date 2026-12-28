@@ -8,6 +8,7 @@
  * en todos los equipos. Este módulo es liviano (no carga el catálogo de la academia): lo usan el servidor y la página.
  */
 import { parsearCita, type Cita } from "./citas";
+import { LIBROS_EN_OTRAS_LENGUAS } from "./libros-lenguas";
 
 export const TIPOS_BLOQUE = ["texto", "titulo", "subtitulo", "lista", "numerada", "tarea", "cita", "versiculo", "resaltado", "aviso", "separador"] as const;
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
@@ -63,8 +64,19 @@ export type NotaResumen = {
   actualizada: string;
   /** En la papelera desde esta fecha (null si no está). */
   borrada: string | null;
+  /** (27-dic) La pone la página al empezarla: mandarla dos veces no crea dos notas. Las de antes no tienen. */
+  clave?: string | null;
 };
-export type NotaCompleta = NotaResumen & { bloques: BloqueCuaderno[]; version: number; creada: string };
+export type NotaCompleta = NotaResumen & {
+  bloques: BloqueCuaderno[];
+  version: number;
+  creada: string;
+};
+/**
+ * Lo que responde crear una nota. Con `hallada` no se creó otra: ya estaba guardada («misma», por su clave: se había
+ * perdido la respuesta) o la lección ya tenía su nota («leccion»), y la página suma ahí lo suyo.
+ */
+export type NotaCreada = NotaCompleta & { hallada?: "misma" | "leccion" };
 
 /** Un resaltado de una lección: el texto marcado, su color y una nota opcional. */
 export type ResaltadoLeccion = {
@@ -94,6 +106,12 @@ export function idBloque(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
+/** La clave de una nota nueva, al azar (idBloque dos veces: hasta 16 letras). */
+export const claveDeNota = () => `${idBloque()}${idBloque()}`;
+/** Si dos son la misma nota. Por la clave se sabe aunque una todavía no tenga su número (se guardó y se perdió la respuesta). */
+export const mismaNota = (a: Pick<NotaResumen, "id" | "clave">, b: Pick<NotaResumen, "id" | "clave">) => (!!a.id && a.id === b.id) || (!!a.clave && a.clave === b.clave);
+export const claveValida = (x: unknown): string | null => (typeof x === "string" && /^[a-z0-9]{8,32}$/i.test(x) ? x : null);
+
 export function bloque(t: TipoBloque, texto = "", extra: Partial<BloqueCuaderno> = {}): BloqueCuaderno {
   return { id: idBloque(), t, texto, ...extra };
 }
@@ -122,16 +140,33 @@ export function trozosDe(texto: string): Trozo[] {
   return out.filter((z) => z.t);
 }
 
+const sinTildes = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Cada libro en las otras lenguas de la web → su nombre guardado («john» → «Juan», «1 mose» → «Genesis»). */
+const EN_OTRA_LENGUA = new Map(Object.entries(LIBROS_EN_OTRAS_LENGUAS).flatMap(([libro, nombres]) => nombres.split("|").map((n) => [n.replace(".", "").toLowerCase(), libro] as const)));
+// Los nombres de varias palabras («Song of Solomon») y los alemanes con número y punto («1. Mose») van uno por uno: un «1.»
+// cualquiera delante de un libro es el número de una lista («1. Juan 3:16»), y un «de» es parte de la frase.
+const conTildesOSin = (n: string) => [...n].map((c) => ({ a: "[aâã]", e: "[eèé]", i: "[ií]", o: "[oôòö]", u: "[uü]", c: "[cç]" })[c.toLowerCase()] ?? c.replace(".", "\\.")).join("");
+const LARGOS = [...new Set(Object.values(LIBROS_EN_OTRAS_LENGUAS).flatMap((n) => n.split("|")).filter((n) => /\p{L} \p{L}|^\d\./u.test(n)))]
+  .sort((a, b) => b.length - a.length)
+  .map((n) => conTildesOSin(n).replace(/^(\d)\\\. /, "$1\\.?\\s?"))
+  .join("|");
 /**
  * Las citas bíblicas que se escriben a mano: «Juan 3:16», «1 Corintios 13:4-7», «salmos 23:1» (en minúscula desde el
- * teléfono). Solo cuentan las que existen (parsearCita revisa el libro y el capítulo).
+ * teléfono), también con coma («Juan 3,16») y con el nombre del libro en las otras lenguas de la web («John 3:16»). Solo
+ * cuentan las que existen (parsearCita revisa el libro y el capítulo).
  */
-const CITA = /(?<![\p{L}\p{N}])((?:[123]\s?)?\p{L}+)\s(\d{1,3}):(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?(?![\p{L}\p{N}:])/gu;
+const CITA = new RegExp(`(?<![\\p{L}\\p{N}])(${LARGOS}|(?:[123]\\s?)?\\p{L}+)\\s(\\d{1,3})[:,](\\d{1,3})(?:\\s?[-–]\\s?(\\d{1,3}))?(?![\\p{L}\\p{N}:])`, "giu");
 
-/** Una cita escrita a mano, si es de verdad («Salmo» también vale por «Salmos»). */
+/** Una cita escrita a mano, si es de verdad («Salmo» también vale por «Salmos», y «John» por «Juan»). */
 export function citaEscrita(s: string): Cita | null {
-  const limpia = s.replace(/\s?[-–]\s?/, "-").replace(/^([123])(\p{L})/u, "$1 $2");
-  return parsearCita(limpia) ?? parsearCita(limpia.replace(/^salmo\b/i, "Salmos"));
+  const limpia = s.trim().replace(/\s?[-–]\s?/, "-").replace(/(\d),(?=\d)/, "$1:").replace(/^([1-5])\.?\s*(?=\p{L})/u, "$1 ");
+  // (sin tildes también: «Gênesis» y «Joël» son los mismos libros con las tildes de otra lengua)
+  const directa = parsearCita(limpia) ?? parsearCita(sinTildes(limpia).replace(/^salmo\b/i, "Salmos"));
+  if (directa) return directa;
+  const m = /^(.*\p{L})\s+(\d.*)$/u.exec(limpia);
+  const nombre = m?.[1].normalize("NFC").toLowerCase().replace(/\s+/g, " ") ?? "";
+  const libro = m && (EN_OTRA_LENGUA.get(nombre) ?? EN_OTRA_LENGUA.get(sinTildes(nombre)));
+  return libro ? parsearCita(`${libro} ${m[2]}`) : null;
 }
 
 function conCitas(texto: string, marca: Omit<Trozo, "t" | "cita"> = {}): Trozo[] {
@@ -185,6 +220,47 @@ export function textoPlano(bloques: BloqueCuaderno[]): string {
     .join("\n");
 }
 
+/** La nota como se manda a otra persona o se pega en otro programa: su título y cada renglón con su viñeta, su número o su cita. */
+export function paraCompartir(n: { titulo: string; bloques: BloqueCuaderno[] }): string {
+  let numero = 0;
+  const renglones = n.bloques.map((b) => {
+    numero = b.t === "numerada" ? numero + 1 : 0;
+    const t = sinMarcas(b.texto).trim();
+    if (b.t === "separador") return "———";
+    if (b.t === "versiculo") return [b.ref?.trim(), t].filter(Boolean).join("\n");
+    if (!t) return "";
+    const sangria = "   ".repeat(b.nivel ?? 0);
+    if (b.t === "lista") return `${sangria}• ${t}`;
+    if (b.t === "numerada") return `${sangria}${numero}. ${t}`;
+    if (b.t === "tarea") return `${sangria}${b.hecho ? "☑" : "☐"} ${t}`;
+    if (b.t === "cita" || b.t === "resaltado") return `«${t}»${b.fuente?.tipo === "biblia" ? ` (${b.fuente.ref})` : ""}`;
+    return t;
+  });
+  return [n.titulo.trim(), renglones.filter(Boolean).join("\n")].filter(Boolean).join("\n\n");
+}
+
+/** Un texto largo en pedazos que caben en un bloque: mejor en un cambio de renglón; si no, entre palabras. */
+export function enPedazos(texto: string, tope: number = LIMITES.textoBloque): string[] {
+  const out: string[] = [];
+  let resto = texto;
+  while (resto.length > tope) {
+    const trozo = resto.slice(0, tope);
+    const corte = Math.max(trozo.lastIndexOf("\n"), 0) || Math.max(trozo.lastIndexOf(" "), 0);
+    out.push(resto.slice(0, corte || tope));
+    resto = resto.slice(corte ? corte + 1 : tope);
+  }
+  return [...out, resto];
+}
+
+/** Lo que se ve de la nota en la lista, debajo del título: sus renglones uno tras otro («Por mamá · Por el viaje»). */
+export const extractoDe = (bloques: BloqueCuaderno[]) =>
+  textoPlano(bloques)
+    .split("\n")
+    .map((t) => t.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ")
+    .slice(0, 180);
+
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 /**
@@ -213,30 +289,38 @@ export function paraBuscar(s: string): string {
 const TIPOS = new Set<string>(TIPOS_BLOQUE);
 const COLOR = new Set<string>(COLORES);
 
+/** Sin lo que la base no puede guardar (el carácter nulo y los medios emojis, que a veces vienen al pegar de otro programa). */
+const guardable = (s: string) => s.replace(/\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+
+/** El título como se guarda: sin espacios de más y hasta 160 letras. */
+export function tituloLimpio(t: unknown): string {
+  return typeof t === "string" ? guardable(guardable(t).replace(/\s+/g, " ").trim().slice(0, LIMITES.titulo)).trim() : "";
+}
+
 /**
  * Deja solo lo que un bloque puede tener (quita lo demás) o dice por qué no sirve. Lo usa el servidor antes de guardar.
  */
 export function bloquesValidos(entrada: unknown): { bloques: BloqueCuaderno[] } | { error: string } {
   if (!Array.isArray(entrada)) return { error: "La nota no tiene el formato esperado." };
-  if (entrada.length > LIMITES.bloques) return { error: `Una nota puede tener hasta ${LIMITES.bloques} bloques.` };
+  if (entrada.length > LIMITES.bloques) return { error: `Una nota puede tener hasta ${LIMITES.bloques} renglones.` };
   const out: BloqueCuaderno[] = [];
   const ids = new Set<string>();
   for (const x of entrada as any[]) {
     if (!x || typeof x !== "object" || !TIPOS.has(x.t)) return { error: "La nota tiene un bloque que no se reconoce." };
-    const texto = typeof x.texto === "string" ? x.texto : "";
-    if (texto.length > LIMITES.textoBloque) return { error: `Un bloque puede tener hasta ${LIMITES.textoBloque} letras.` };
+    const texto = typeof x.texto === "string" ? guardable(x.texto) : "";
+    if (texto.length > LIMITES.textoBloque) return { error: `Un renglón puede tener hasta ${LIMITES.textoBloque} letras.` };
     let id = typeof x.id === "string" && /^[a-z0-9]{1,16}$/i.test(x.id) ? x.id : idBloque();
     while (ids.has(id)) id = idBloque();
     ids.add(id);
     const b: BloqueCuaderno = { id, t: x.t, texto };
     if (x.t === "tarea") b.hecho = !!x.hecho;
-    if (typeof x.ref === "string" && x.ref.length <= 40) b.ref = x.ref.trim();
+    if (typeof x.ref === "string" && x.ref.length <= 40) b.ref = guardable(x.ref).trim();
     if (typeof x.color === "string" && COLOR.has(x.color)) b.color = x.color;
     if (Number.isInteger(x.nivel) && x.nivel > 0 && x.nivel <= 2) b.nivel = x.nivel;
     const f = x.fuente;
     if (f && typeof f === "object") {
-      if (f.tipo === "leccion" && typeof f.id === "string" && f.id.length <= 60 && typeof f.titulo === "string") b.fuente = { tipo: "leccion", id: f.id, titulo: f.titulo.slice(0, 160) };
-      else if (f.tipo === "biblia" && typeof f.ref === "string" && f.ref.length <= 40) b.fuente = { tipo: "biblia", ref: f.ref };
+      if (f.tipo === "leccion" && typeof f.id === "string" && f.id.length <= 60 && typeof f.titulo === "string") b.fuente = { tipo: "leccion", id: guardable(f.id), titulo: guardable(guardable(f.titulo).slice(0, 160)) };
+      else if (f.tipo === "biblia" && typeof f.ref === "string" && f.ref.length <= 40) b.fuente = { tipo: "biblia", ref: guardable(f.ref) };
     }
     out.push(b);
   }

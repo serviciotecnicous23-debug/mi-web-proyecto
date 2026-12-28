@@ -3,7 +3,7 @@
 // como regístrate para participar en la academia»). /registro ya lleva a inscribirse, paso a paso (lib/login-redirect.ts). En la primera pantalla del teléfono: quiénes somos en una línea, la
 // academia y el botón para registrarse. Después, qué hay aquí y quiénes somos, sin alargarse: lo demás vive en Conócenos.
 import { Link } from "wouter";
-import { ArrowRight, BookOpen, Check, Gamepad2, GraduationCap, HandHeart, Handshake, Headphones, LogIn, Radio, Smartphone, Users, Video } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Gamepad2, GraduationCap, HandHeart, Handshake, Headphones, IdCard, LogIn, MapPinned, MonitorPlay, Radio, Users } from "lucide-react";
 import { FranjaApp } from "@/components/app-movil/descarga";
 import { FlameLogoSVG } from "@/components/FlameLogoSVG";
 import { RadioInstallActions } from "@/components/RadioInstallActions";
@@ -11,6 +11,7 @@ import { useTexto } from "@/hooks/use-textos-web";
 import { useAcademiaCerrada } from "@/lib/academia-visible";
 import { RADIO_OFFICIAL_URL } from "@shared/radio";
 import type { TodayAgendaItem } from "@/components/home/MemberToday";
+import { Actividades, Renglon } from "@/components/home/piezas";
 import "@/components/academia/recorrido.css";
 import "./portada-visita.css";
 
@@ -61,12 +62,13 @@ function TarjetaCuenta() {
   );
 }
 
+/** El color de cada parte es el que tiene en «Más» (lib/secciones.ts): morado, formación; verde, el ministerio; naranja, lo demás. */
 const AQUI = [
-  { href: "/academia", icono: GraduationCap, titulo: "Academia", texto: "Cinco niveles y doce especialidades" },
+  { href: "/academia", icono: GraduationCap, titulo: "Academia", texto: "Cinco niveles y doce especialidades", tono: "formacion" },
   { href: "/radio", icono: Radio, titulo: "Radio", texto: "Adoración y prédicas, las 24 horas" },
-  { href: "/biblioteca", icono: BookOpen, titulo: "Biblia", texto: "Léela completa en varias versiones" },
+  { href: "/biblioteca", icono: BookOpen, titulo: "Biblia", texto: "Léela completa en varias versiones", tono: "formacion" },
   { href: "/contacto?asunto=oracion", icono: HandHeart, titulo: "Oración", texto: "Cuéntanos y oramos contigo" },
-  { href: "/en-vivo", icono: Video, titulo: "En vivo", texto: "Los cultos, cada semana" },
+  { href: "/en-vivo", icono: MonitorPlay, titulo: "En vivo", texto: "Los cultos, cada semana", tono: "ministerio" },
   { href: "/juegos", icono: Gamepad2, titulo: "Juegos", texto: "Aprende la Biblia jugando" },
 ];
 
@@ -109,8 +111,8 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
           <ul className="pv-aqui" data-testid="portada-aqui">
             {AQUI.map((a) => (
               <li key={a.href}>
-                <Link href={a.href}>
-                  <a.icono aria-hidden />
+                <Link href={a.href} data-tono={a.tono}>
+                  <i aria-hidden="true"><a.icono /></i>
                   <b>{a.titulo}</b>
                   <small>{a.texto}</small>
                 </Link>
@@ -124,30 +126,20 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
 
       <section className="pv-bloque" aria-labelledby="pv-agenda">
         <div className="pv-marco pv-dos">
-          <div className="pv-tarjeta" data-testid="panel-agenda">
-            <h2 id="pv-agenda" className="pv-subtitulo">Próximas actividades</h2>
-            <ul>
-              {agenda.map((ev) => (
-                <li key={ev.key}>
-                  <Link href={ev.href} className="today-row">
-                    <span className="today-date">{ev.d}</span>
-                    <span className="min-w-0 flex-1"><span className="block font-medium">{ev.t}</span><span className="block text-xs text-muted-foreground">{ev.s}</span></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link href="/calendario" className="pv-enlace" data-testid="button-agenda-calendario"><span>Ver el calendario</span> <ArrowRight aria-hidden /></Link>
+          <div className="hy-tarjeta" data-testid="panel-agenda">
+            <div className="hy-titulo"><h2 id="pv-agenda">Próximas actividades</h2><Link href="/calendario" data-testid="button-agenda-calendario">Calendario</Link></div>
+            <Actividades agenda={agenda} />
           </div>
-          <div className="pv-tarjeta">
-            <h2 className="pv-subtitulo">Avivando el Fuego Radio</h2>
+          <div className="hy-tarjeta">
+            <div className="hy-titulo"><h2>Avivando el Fuego Radio</h2></div>
             <p className="pv-texto">Adoración, alabanza y prédicas las 24 horas, con señal propia. Puedes tenerla como aplicación en tu teléfono.</p>
-            <Link href="/radio" className="pv-secundario pv-secundario--lleno" data-testid="button-home-radio"><Headphones aria-hidden /> <span>Escuchar la radio</span></Link>
-            <div className="mt-3"><RadioInstallActions url={RADIO_OFFICIAL_URL} compact /></div>
+            <Link href="/radio" className="pv-suave" data-testid="button-home-radio"><Headphones aria-hidden /> <span>Escuchar la radio</span></Link>
+            <div className="pv-radio"><RadioInstallActions url={RADIO_OFFICIAL_URL} compact /></div>
           </div>
         </div>
       </section>
 
-      <section className="pv-papel" aria-labelledby="pv-quienes">
+      <section className="pv-bloque" aria-labelledby="pv-quienes">
         <div className="pv-marco pv-dos">
           <div>
             <h2 id="pv-quienes" className="pv-titulo">Quiénes somos</h2>
@@ -160,15 +152,14 @@ export function PortadaVisita({ agenda }: { agenda: TodayAgendaItem[] }) {
               {NUMEROS.map((n) => <div key={n.texto} data-testid={`stat-${n.valor}`}><dd>{n.valor}</dd><dt>{n.texto}</dt></div>)}
             </dl>
           </div>
-          <div className="pv-alianza">
-            <Handshake aria-hidden />
-            <h3>¿Eres pastor o líder?</h3>
-            <p>Las iglesias aliadas mantienen su autonomía y comparten recursos y formación. No somos cobertura, somos compañeros de yugo.</p>
-            <ul>
-              <li><Link href="/alianza" className="pv-enlace"><span>Únete a la Alianza</span> <ArrowRight aria-hidden /></Link></li>
-              <li><Link href="/buscar-iglesia" className="pv-enlace"><span>Buscar una iglesia cercana</span> <ArrowRight aria-hidden /></Link></li>
-              <li><Link href="/ficha-ministerial" className="pv-enlace"><span>Directorio de maestros</span> <ArrowRight aria-hidden /></Link></li>
-            </ul>
+          <div className="hy-tarjeta">
+            <div className="hy-titulo"><h3>¿Eres pastor o líder?</h3></div>
+            <p className="pv-texto">Las iglesias aliadas mantienen su autonomía y comparten recursos y formación. No somos cobertura, somos compañeros de yugo.</p>
+            <div className="hy-lista">
+              <Renglon href="/alianza" icono={Handshake} titulo="Únete a la Alianza" />
+              <Renglon href="/buscar-iglesia" icono={MapPinned} titulo="Buscar una iglesia cercana" />
+              <Renglon href="/ficha-ministerial" icono={IdCard} titulo="Directorio de maestros" />
+            </div>
           </div>
         </div>
       </section>
@@ -181,9 +172,9 @@ export function CierreVisita() {
   const cerrada = useAcademiaCerrada();
   const invitacion = useTexto("home_cta").titulo;
   return (
-    <section className="pv-cierre section-aurora" aria-labelledby="pv-cierre">
-      <div className="pv-marco">
-        <Smartphone aria-hidden className="pv-cierre__icono" />
+    <section className="pv pv-marco" aria-labelledby="pv-cierre">
+      <div className="pv-cierre">
+        <GraduationCap aria-hidden className="pv-cierre__dibujo" />
         <h2 id="pv-cierre" className="pv-titulo">{invitacion}</h2>
         <ul className="pv-cierre__lista">
           {["Gratis", "Sin horario fijo", "Con certificado"].map((t) => <li key={t}><Check aria-hidden /> <span>{t}</span></li>)}

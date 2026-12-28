@@ -8,7 +8,8 @@ import { Flame, Trophy, Users } from "lucide-react";
 import { Layout } from "@/components/layout";
 import { useTituloAcademia } from "@/components/academia/titulo";
 import { Cargando, PantallaCerrada } from "@/components/academia/ui";
-import { pedir } from "@/components/academia/api";
+import { noLlego, pedir } from "@/components/academia/api";
+import { NoCargo } from "@/components/academia/pagina-cerrada";
 import { Clasificacion, ComoSeOrdena, Practicas, useCuadro, useCuadroPracticas } from "@/components/academia/honor/clasificacion";
 import { Comunidad } from "@/components/academia/honor/comunidad";
 import { PortadaHonor } from "@/components/academia/honor/portada";
@@ -34,6 +35,7 @@ export default function AcademiaHonor() {
   const enPracticas = parte === "practicas";
   const practicas = useCuadroPracticas(enPracticas && !!general.data);
   if (general.isLoading) return <Cargando />;
+  if (noLlego(general)) return <NoCargo q={general} volver={{ a: "/academia/salon", texto: "Mi salón" }} />;
   if (general.error?.status === 403 && /cerrada/i.test(general.error.message)) return <PantallaCerrada mensaje={general.error.message} />;
   const c = general.data;
   const mostrar = async (visible: boolean) => {

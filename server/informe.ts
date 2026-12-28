@@ -7,6 +7,7 @@
  * Las reglas y los tipos están en shared/informe.ts. Las consultas van una por una: la base de prueba corta con muchas a la vez.
  */
 import type { Express, Request, Response } from "express";
+import { ADMINISTRA } from "./actividad";
 import { CONTAR as DEL_INICIO, DIA, SEGUNDOS, administra, isoDe, participacionDesde } from "./admin-resumen";
 import { anotarPagos } from "./suscripciones";
 import { pool } from "./db";
@@ -132,6 +133,10 @@ async function hacerListas(f: Fechas, dias: Map<number, number>): Promise<Inform
   const constantes = [...dias].sort((a, b) => b[1] - a[1]).slice(0, CUANTAS);
   const nombres = constantes.length ? await pedir(`SELECT u.id, ${NOMBRE} AS nombre, 0 AS n FROM users u WHERE u.id = ANY($1::int[])`, [constantes.map(([u]) => u)]) : [];
   const nombreDe = new Map(nombres.map((r) => [Number(r.id), r.nombre ?? ""]));
+  const conMasTiempo = await pedir(
+    `SELECT u.id, ${NOMBRE} AS nombre, sum(r.segundos)::int AS n FROM visitas_ratos r JOIN users u ON u.id = r.user_id
+      WHERE r.dia BETWEEN $1 AND $2 AND NOT ${ADMINISTRA} GROUP BY 1, 2 HAVING sum(r.segundos) >= 60 ORDER BY 3 DESC LIMIT ${CUANTAS}`,
+  );
 
   const lecciones = await pedir(`SELECT leccion_id AS nombre, count(*)::int AS n FROM academia_lecciones WHERE ${entre("completada_at")} GROUP BY 1`);
   const aprobadas = await pedir(`SELECT materia_id AS nombre, count(*)::int AS n, 'promedio ' || round(avg(nota))::text AS nota FROM academia_materias WHERE ${entre("aprobada_at")} GROUP BY 1`);
@@ -159,6 +164,7 @@ async function hacerListas(f: Fechas, dias: Map<number, number>): Promise<Inform
     personas: [
       { id: "paises", titulo: "De dónde son los nuevos", que: "Cuentas nuevas de cada país", filas: juntas(filas(paises, withAccents, "No dicen de dónde")) },
       { id: "partes", titulo: "Qué visitaron", que: "Visitas que pasaron por cada parte", filas: juntas(filas(partes, (x) => (esParteWeb(x) ? PARTES_WEB[x] : x))) },
+      { id: "tiempo", titulo: "Quiénes estuvieron más tiempo", que: "Con su cuenta y la página a la vista", tiempo: true, filas: filas(conMasTiempo) },
       { id: "constantes", titulo: "Los más constantes", que: "Días distintos en que participaron", filas: constantes.map(([u, n]) => ({ nombre: nombreDe.get(u) || "Alguien", n, nota: n === 1 ? "día" : "días" })) },
     ],
     academia: [
@@ -237,7 +243,7 @@ export function hojasDelInforme(i: Informe, inscripciones: HojaExcel["filas"], o
     { nombre: i.grano === "dia" ? "Día por día" : i.grano === "semana" ? "Por semanas" : "Mes por mes", columnas: [{ titulo: "Desde", ancho: 12 }, { titulo: "Hasta", ancho: 12 }, ...medidas.map((d) => ({ titulo: d.texto, ancho: 14, tipo: "numero" as const }))],
       filas: i.tramos.map((t, k) => [t.inicio, t.fin, ...medidas.map((d) => i.series[d.id].valores[k])]) },
     { nombre: "De dónde sale", columnas: [{ titulo: "Parte", ancho: 14 }, { titulo: "Lista", ancho: 28 }, { titulo: "Nombre", ancho: 44 }, { titulo: "Cuántos", ancho: 12, tipo: "numero" }, { titulo: "Nota", ancho: 18 }],
-      filas: SECCIONES.flatMap((s) => i.listas[s.id].flatMap((l) => l.filas.map((x) => [s.texto, l.titulo, x.nombre, x.n, x.nota ?? ""]))) },
+      filas: SECCIONES.flatMap((s) => i.listas[s.id].flatMap((l) => l.filas.map((x) => [s.texto, l.titulo, x.nombre, l.tiempo ? Math.round(x.n / 60) : x.n, l.tiempo ? "minutos" : x.nota ?? ""]))) },
     { nombre: "Inscripciones", columnas: [{ titulo: "Curso", ancho: 40 }, { titulo: "Alumno", ancho: 30 }, { titulo: "Cómo va", ancho: 14 }, { titulo: "Nota", ancho: 10 }, { titulo: "Lo pidió", ancho: 18, tipo: "fecha" }, { titulo: "Terminó", ancho: 18, tipo: "fecha" }], filas: inscripciones },
     { nombre: "En vivo", columnas: [{ titulo: "Reunión", ancho: 40 }, { titulo: "Clase", ancho: 12 }, { titulo: "Quién la abrió", ancho: 28 }, { titulo: "Cuándo", ancho: 18, tipo: "fecha" }, { titulo: "Minutos", ancho: 10, tipo: "numero" }, { titulo: "Personas", ancho: 10, tipo: "numero" }],
       filas: i.salas.map((s) => [s.titulo, s.tipo, s.quien, new Date(s.fecha), s.minutos, s.personas]) },

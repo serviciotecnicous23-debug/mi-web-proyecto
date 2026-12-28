@@ -180,6 +180,7 @@
 .le-guarda{display:flex;align-items:center;gap:6px;min-height:24px;color:var(--ac-texto-2);font:600 13px/1.4 var(--sa-ui)}
 .le-guarda svg{width:16px;height:16px;flex:none}
 .le-guarda[data-estado='guardada']{color:var(--ac-bien-t)}
+.le-guarda[data-estado='sin-conexion']{color:var(--ac-casi-t)}
 .le-guarda[data-estado='error']{color:var(--ac-mal-t)}
 .le-guarda button{min-height:44px;margin-block:-10px;text-decoration:underline;text-underline-offset:3px;font-weight:750}
 

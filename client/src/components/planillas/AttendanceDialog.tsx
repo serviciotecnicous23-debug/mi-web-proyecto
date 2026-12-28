@@ -43,7 +43,7 @@ function Lista({ courseId, session, alCerrar }: { courseId: number; session: Ses
           : cargando ? <Cargando que="la lista" />
           : !gente.length ? <p className="ps-tarjeta text-sm">Todavía no hay alumnos aceptados en este curso.</p> : (
             <>
-              <div className="flex gap-2">
+              <div className="asi-todos">
                 <button type="button" className="ps-suave flex-1" onClick={() => todos("presente")} data-testid="button-attendance-all-present"><CheckCheck aria-hidden="true" />Vinieron todos</button>
                 <button type="button" className="ps-suave px-3!" onClick={() => todos(null)}><Eraser aria-hidden="true" />Limpiar</button>
               </div>

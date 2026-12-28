@@ -1,7 +1,8 @@
 /**
  * Mi avance en cada juego (shared/mesa/avance.ts). Con cuenta lo lleva el servidor, que repite cada partida antes de contarla
  * (server/juego-avance.ts). Sin cuenta queda en este aparato, y sus partidas esperan aquí: al entrar con una cuenta se mandan
- * a comprobar para pasarlas a ella. Igual si se cortó la conexión. En la historia de «¿Quién es sabio?» lo que espera no es una
+ * a comprobar para pasarlas a ella. Igual si se cortó la conexión. Ninguna deja de esperar hasta que el servidor contesta: cerrar
+ * la página a medio camino no pierde nada. En la historia de «¿Quién es sabio?» lo que espera no es una
  * partida, sino el sello con que el servidor firmó cada lámpara (server/sello.ts).
  */
 import { useEffect, useSyncExternalStore } from "react";
@@ -14,7 +15,8 @@ import { useAuth } from "@/hooks/use-auth";
 
 /** Lo que dejó una partida: ella entera, para repetirla, o el sello del servidor. */
 export type Jugada = PartidaJugada | { sello: string };
-type Espera = { u: number | null; juego: string; partida: Jugada; capitulo?: number };
+/** `h` y `dia`: lo que contó al terminar y cuándo. Así se vuelve a sumar aquí sin repetirla: el motor de muchos juegos no se baja hasta jugarlos. */
+type Espera = { id?: string; u: number | null; juego: string; partida: Jugada; capitulo?: number; h?: Hechos; dia?: string };
 type Local = { a: Record<string, Avance>; espera: Espera[] };
 const CLAVE = "mesa-camino-v1";
 function lee(): Local {
@@ -44,14 +46,21 @@ export const ponAvance = pon;
 /** El día en Texas, como lo cuenta el servidor: ahí cambian las misiones. */
 export const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
 
-async function manda(ruta: string, cuerpo: unknown): Promise<{ avance: Avance; gana: Ganancia | null } | "no-vale" | null> {
-  const r = await fetch(`/api/mesa/avance/${ruta}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) }).catch(() => null);
-  return r?.ok ? await r.json() : r?.status === 400 ? "no-vale" : null;
+/** Lo que contestó el servidor, o con qué número dijo que no (0: no hubo conexión). */
+async function manda(ruta: string, cuerpo: unknown): Promise<{ avance: Avance; gana: Ganancia | null } | number> {
+  try {
+    const r = await fetch(`/api/mesa/avance/${ruta}`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    return r.ok ? await r.json() : r.status;
+  } catch {
+    return 0;
+  }
 }
-function hechosDe({ juego, partida, capitulo }: Espera): { h: Hechos; nivel: NivelBot; capitulo?: number } | null {
+const NO_VALE = 400, /** Tampoco va a contar las demás: sin conexión, sin sesión, cuenta en revisión, o van demasiadas en un minuto. */ LUEGO = [0, 401, 403, 429];
+const unId = () => Math.random().toString(36).slice(2);
+function hechosDe({ juego, partida, capitulo, h }: Espera): { h: Hechos; nivel: NivelBot; capitulo?: number } | null {
   if (!("sello" in partida)) {
-    const r = rejuega(juego, partida);
-    return r && { h: r.h, nivel: partida.nivel, capitulo };
+    const x = h ?? rejuega(juego, partida)?.h;
+    return x ? { h: x, nivel: partida.nivel, capitulo } : null;
   }
   try {
     const x = JSON.parse(atob(partida.sello.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")));
@@ -64,7 +73,7 @@ function hechosDe({ juego, partida, capitulo }: Espera): { h: Hechos; nivel: Niv
 function sumaAqui(x: Espera): Ganancia | null {
   const r = hechosDe(x);
   if (!r) return null;
-  const { a, g } = sumar(x.juego, CAMINOS[x.juego], v[x.juego] ?? null, r.h, { dia: hoy(), nivel: r.nivel, capitulo: r.capitulo });
+  const { a, g } = sumar(x.juego, CAMINOS[x.juego], v[x.juego] ?? null, r.h, { dia: x.dia ?? hoy(), nivel: r.nivel, capitulo: r.capitulo });
   pon(x.juego, a);
   return g;
 }
@@ -82,16 +91,20 @@ export function cargarAvance(uid: number | null): Promise<void> {
     }
     oyen.forEach((f) => f());
     if (uid === null) return;
-    const l = lee(), mias = l.espera.filter((x) => x.u === null || x.u === uid);
+    // lo que se jugó sin cuenta pasa a esta
+    const l = lee(), espera = l.espera.map((x) => (x.u === null || x.u === uid ? { ...x, u: uid, id: x.id ?? unId() } : x)), mias = espera.filter((x) => x.u === uid);
     if (!mias.length && !Object.keys(l.a).length) return;
-    guarda({ a: {}, espera: l.espera.filter((x) => !mias.includes(x)) });
+    guarda({ a: {}, espera });
     for (const x of mias) {
-      const r = sinContar ? null : await manda(`${x.juego}/partida`, { partida: x.partida, capitulo: x.capitulo });
-      if (r === null) {
-        // no se pudo contar todavía (sin conexión, o la cuenta está en revisión): sigue esperando, pero se ve
-        guarda({ ...lee(), espera: [...lee().espera, x] });
+      const r = sinContar ? 0 : await manda(`${x.juego}/partida`, { partida: x.partida, capitulo: x.capitulo });
+      if (typeof r === "number" && r !== NO_VALE) {
+        // no se pudo contar todavía: sigue esperando, pero se ve
+        sinContar ||= LUEGO.includes(r);
         sumaAqui(x);
-      } else if (r !== "no-vale") pon(x.juego, r.avance);
+        continue;
+      }
+      guarda({ ...lee(), espera: lee().espera.filter((y) => y.id !== x.id) });
+      if (typeof r !== "number") pon(x.juego, r.avance);
     }
   })();
   carga = { uid, p };
@@ -113,14 +126,16 @@ export async function anotarPartida(uid: number | null, juego: string, partida: 
   await cargarAvance(uid);
   if (uid !== null) {
     const r = await manda(partida ? `${juego}/partida` : `${juego}/en-linea`, partida ? { partida, capitulo } : {});
-    if (r === "no-vale") return null;
-    if (r) return pon(juego, r.avance), r.gana;
+    if (r === NO_VALE) return null;
+    if (typeof r !== "number") return pon(juego, r.avance), r.gana;
   }
-  const g = partida && sumaAqui({ u: uid, juego, partida, capitulo });
-  if (!g) return null;
+  const x: Espera | null = partida && { id: unId(), u: uid, juego, partida, capitulo, dia: hoy() };
+  if (x) x.h = hechosDe(x)?.h;
+  const g = x && sumaAqui(x);
+  if (!x || !g) return null;
   const l = lee();
   // las partidas de acción pesan más: esperan solo las diez últimas
-  const con = (x: Espera) => "cinta" in x.partida, espera = [...l.espera, { u: uid, juego, partida, capitulo }].slice(-90), sobran = espera.filter(con).slice(0, -10);
+  const con = (x: Espera) => "cinta" in x.partida, espera = [...l.espera, x].slice(-90), sobran = espera.filter(con).slice(0, -10);
   guarda({ a: uid === null ? { ...l.a, [juego]: v[juego] } : l.a, espera: espera.filter((x) => !sobran.includes(x)) });
   return g;
 }

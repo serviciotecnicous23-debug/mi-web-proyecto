@@ -1,0 +1,90 @@
+/* Clases en vivo (la lista y la ficha de un curso): lo propio de esas dos páginas, sobre pagina.css. */
+.cz [data-testid^='pestana-']{min-height:44px}
+/* las cuatro pestañas en un solo renglón: el dibujo arriba y el nombre abajo, que en el teléfono no se partan */
+.pg.cz [data-slot='tabs-trigger']{flex-direction:column;justify-content:center;gap:3px;padding:7px 2px;font-size:13px;line-height:16px;white-space:nowrap}
+.cz [data-slot='tabs-trigger']>svg{width:19px;height:19px}
+@media (min-width:640px){.pg.cz [data-slot='tabs-trigger']{flex-direction:row;gap:8px;font-size:15px}}
+.cz-nuevo{position:absolute;top:7px;left:calc(50% + 8px);width:10px;height:10px;border-radius:99px;background:var(--pg-pri);box-shadow:0 0 0 2px var(--pg-sup-2)}
+@media (min-width:640px){.cz-nuevo{position:static;box-shadow:none}}
+.cz [role='tabpanel']:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px}
+
+/* buscar y filtrar */
+.cz-barra{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:640px){.cz-barra{grid-template-columns:minmax(0,1fr) 16rem}}
+.cz :is([role='combobox']){width:100%}
+.pg.cz .cz-barra [role='combobox']{background:var(--pg-sup)!important;box-shadow:var(--pg-sombra)}
+.cz-lista [role='option']{min-height:44px;font-size:15.5px}
+.cz-cabeza{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+@media (min-width:640px){.cz-cabeza[data-con-botones]{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.cz-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.cz-acciones>[role='combobox']{flex:1 1 12rem}
+.pg.cz .cz-acciones>[role='combobox']{background:var(--pg-sup)!important;box-shadow:var(--pg-sombra)}
+
+/* las tarjetas */
+.cz-curso{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.cz-curso>img{width:calc(100% + 32px);max-width:none;height:160px;margin:-17px -16px 2px;object-fit:cover}
+@media (min-width:768px){.cz-curso>img{width:calc(100% + 44px);margin:-22px -22px 2px}}
+.cz-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cz-chip-suave{background:var(--pg-sup-2);color:var(--pg-texto-2)}
+.cz-titulo{font:800 18px/23px var(--font-sans);letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
+.cz-texto{font:500 15px/22px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
+.cz-dato{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:500 14px/19px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
+.cz-dato>svg{width:17px;height:17px;flex-shrink:0;color:var(--pg-pri-texto)}
+.cz-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-top:auto}
+.cz-pie>:last-child{margin-left:auto}
+.cz-cara{width:28px;height:28px;flex-shrink:0}
+.cz-cara [data-slot='avatar-fallback'],.cz-cara span{font:700 13px/1 var(--font-sans)}
+
+/* las cifras de quien enseña */
+.cz-cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:768px){.cz-cifras{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cz-cifra{display:flex;align-items:center;gap:11px;padding:12px}
+.cz-cifra>i{display:flex;width:40px;height:40px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--pg-pri-suave);color:var(--pg-pri-texto)}
+.cz-cifra>i>svg{width:20px;height:20px}
+.cz-cifra b{display:block;font:800 22px/25px var(--font-sans)}
+.cz-cifra span{display:block;font:550 13px/17px var(--font-sans);color:var(--pg-texto-2)}
+
+/* anuncios */
+.cz-anuncio{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.pg.cz .cz-anuncio[data-urgente]{box-shadow:inset 0 0 0 2px var(--pg-mal-t),var(--pg-sombra)}
+.cz-rich{font:500 15px/22px var(--font-sans);color:var(--pg-texto-2);overflow-wrap:anywhere}
+.cz-botones{display:flex;flex-wrap:wrap;gap:8px}
+.cz-botones>*{flex:1 1 6.5rem}
+.cz-botones>:is(.pg-suave){min-height:44px;padding-inline:12px;font-size:15px}
+.cz input[type='file'],.cz-ventana input[type='file']{display:block;width:100%;min-height:48px;border-radius:15px;background:var(--pg-sup-2);padding:8px;font:550 14px/20px var(--font-sans)}
+.cz input[type='file']::file-selector-button,.cz-ventana input[type='file']::file-selector-button{min-height:32px;margin-right:10px;border:0;border-radius:10px;background:var(--pg-pri-suave);padding:0 12px;font:700 14px/18px var(--font-sans);color:var(--pg-pri-texto)}
+.cz-error{display:block;margin-top:4px;font:650 14px/19px var(--font-sans);color:var(--pg-mal-t)}
+.cz-campo{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+.cz-adjunto{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:8px;font:550 14.5px/20px var(--font-sans);overflow-wrap:anywhere}
+.cz-adjunto>:first-child{min-width:0}
+
+/* sesiones y horarios */
+.cz-renglones{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.cz-renglon{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-radius:16px;background:var(--pg-sup-2);padding:12px 13px}
+.cz-renglon b{display:block;font:750 15.5px/20px var(--font-sans);overflow-wrap:anywhere}
+.cz-renglon>.pg-suave,.cz-renglon>div>.pg-suave{min-height:44px;background:var(--pg-sup)}
+.cz-hora{display:flex;align-items:center;gap:7px;font:800 16px/21px var(--font-sans)}
+.cz-hora>svg{width:18px;height:18px;flex-shrink:0;color:var(--pg-pri-texto)}
+.pg.cz .cz-hoy{box-shadow:inset 0 0 0 2px var(--pg-pri-texto),var(--pg-sombra)}
+.cz-fecha-hora{text-transform:none}
+
+/* los archivos adjuntos (pieza común): sus botones, del tamaño del dedo */
+.cz .file-att__icon{min-width:44px;min-height:44px}
+.cz .file-att__main{min-height:52px}
+.cz .file-att__meta{font-size:13px}
+
+/* la ficha de un curso: en el teléfono, primero qué es y enseguida la inscripción; en la computadora, a un lado */
+.pg.cz-ficha{max-width:62rem}
+.cz-detalle{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'que' 'lado' 'clases';gap:14px;align-items:start}
+.cz-detalle>*{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.cz-que{grid-area:que}.cz-lado{grid-area:lado}.cz-clases{grid-area:clases}
+.cz-clases:empty{display:none}
+@media (min-width:860px){.cz-detalle{grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-areas:'que lado' 'clases lado';grid-template-rows:auto 1fr;gap:18px}}
+.cz-imagen{width:100%;max-height:300px;border-radius:22px;object-fit:cover;object-position:center 25%}
+.cz-ficha .pg-portada h1{overflow-wrap:anywhere}
+.cz-maestro{display:flex;align-items:flex-start;gap:12px;margin-top:14px;border-radius:16px;background:var(--pg-sup-2);padding:12px}
+.cz-maestro>.cz-cara{width:44px;height:44px}
+.cz-maestro>div{min-width:0}
+.cz-lado .pg-chip{justify-self:start}
+.cz-volver{justify-self:start;margin-block:-6px}
+.cz-lista [role='option'][data-highlighted]{background:hsl(var(--muted));color:hsl(var(--foreground))}

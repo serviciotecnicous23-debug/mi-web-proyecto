@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation, useSearch } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { Layout } from "@/components/layout";
+import { Hueco, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import "@/components/pagina/sermones.css";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,7 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
-import { Mic, FileText, Plus, Search, Play, BookOpen, Trash2, Pencil, Share2, ArrowLeft, Video, MapPin, Loader2, Flame } from "lucide-react";
+import { pedir } from "@/lib/pedir";
+import { Mic, FileText, Plus, Search, Play, BookOpen, Trash2, Pencil, Share2, ArrowLeft, Video, MapPin, Loader2, Flame, WifiOff } from "lucide-react";
 import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
@@ -51,14 +53,14 @@ type Sermon = {
 
 const isWebLink = (url?: string | null) => !!url && /^https?:\/\//i.test(url);
 
-function sermonDate(value?: string | null, pattern = "d 'de' MMMM yyyy") {
+function sermonDate(value?: string | null, corta = false) {
   if (!value) return "";
   try {
     // La fecha se guarda como medianoche UTC: se toma el día tal cual, sin la zona horaria
     // (si no, en Texas el "1 de noviembre" salía "31 de octubre").
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
     const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
-    return format(date, pattern, { locale: es });
+    return corta ? format(date, "d MMM yyyy", { locale: es }) : format(date, "d 'de' MMMM yyyy", { locale: es });
   } catch {
     return "";
   }
@@ -73,41 +75,42 @@ function SermonCard({ s, onOpen, canManage, onEdit, onDelete }: { s: Sermon; onO
   const [confirm, setConfirm] = useState(false);
   const who = [s.preacherName, s.preacherPlace].filter(Boolean).join(" · ");
   return (
-    <article className="sermon-card" data-testid={`card-sermon-${s.id}`}>
-      <button type="button" className="sermon-card__open" onClick={onOpen} aria-label={`Ver la prédica: ${s.title}`}>
-        <span className="sermon-card__thumb">
+    <article className="vv-predica" data-testid={`card-sermon-${s.id}`}>
+      <button type="button" className="vv-abrir" onClick={onOpen} aria-label={`Ver la prédica: ${s.title}`}>
+        <span className="vv-foto">
           {thumb ? (
             <img src={thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
           ) : (
-            <span className="sermon-card__placeholder" aria-hidden="true">
-              {s.audioUrl ? <Mic className="h-10 w-10" /> : <Flame className="h-10 w-10" />}
+            <span className="vv-sinfoto" aria-hidden="true">
+              {s.audioUrl ? <Mic /> : <Flame />}
             </span>
           )}
-          {info && info.provider !== "web" && info.provider !== "file" && <ProviderBadge provider={info.provider} className="sermon-card__badge" />}
-          <span className="sermon-card__play" aria-hidden="true"><Play className="h-6 w-6 translate-x-0.5" fill="currentColor" /></span>
+          {info && info.provider !== "web" && info.provider !== "file" && <ProviderBadge provider={info.provider} className="vv-marca" />}
+          <span className="vv-play" aria-hidden="true"><Play fill="currentColor" /></span>
         </span>
-        <span className="sermon-card__body">
-          <span className="sermon-card__title">{s.title}</span>
-          {who && <span className="sermon-card__who">{who}</span>}
-          <span className="sermon-card__when">
-            {[sermonDate(s.sermonDate, "d MMM yyyy"), SERMON_CATEGORIES[s.category] || s.category].filter(Boolean).join(" · ")}
+        <span className="vv-datos">
+          <b data-no-traducir>{s.title}</b>
+          {who && <span className="vv-quien" translate="no">{who}</span>}
+          <span className="vv-cuando">
+            {s.sermonDate && <><span>{sermonDate(s.sermonDate, true)}</span> · </>}
+            <span>{SERMON_CATEGORIES[s.category] || s.category}</span>
           </span>
-          <span className="sermon-card__formats" aria-label="Formatos disponibles">
-            {s.videoUrl && <span><Video className="h-3.5 w-3.5" aria-hidden="true" /> Video</span>}
-            {s.audioUrl && <span><Mic className="h-3.5 w-3.5" aria-hidden="true" /> Audio</span>}
-            {s.documentUrl && <span><FileText className="h-3.5 w-3.5" aria-hidden="true" /> Apuntes</span>}
-            {s.content && <span><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Texto</span>}
-            {s.seriesName && <span className="sermon-card__series">{s.seriesName}</span>}
+          <span className="vv-trae" aria-label="Formatos disponibles">
+            {s.videoUrl && <span><Video aria-hidden="true" /> Video</span>}
+            {s.audioUrl && <span><Mic aria-hidden="true" /> Audio</span>}
+            {s.documentUrl && <span><FileText aria-hidden="true" /> Apuntes</span>}
+            {s.content && <span><BookOpen aria-hidden="true" /> Texto</span>}
+            {s.seriesName && <span className="vv-serie" data-no-traducir>{s.seriesName}</span>}
           </span>
         </span>
       </button>
       {canManage && (
-        <div className="sermon-card__tools">
+        <div className="vv-manejo">
           {confirm ? (
             <>
-              <span className="text-xs text-muted-foreground mr-1">¿Eliminar?</span>
-              <Button size="sm" variant="destructive" onClick={onDelete}>Sí</Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>No</Button>
+              <span>¿Eliminar?</span>
+              <Button variant="destructive" onClick={onDelete}>Sí</Button>
+              <Button variant="outline" onClick={() => setConfirm(false)}>No</Button>
             </>
           ) : (
             <>
@@ -210,14 +213,14 @@ function SermonForm({ sermon, onDone }: { sermon: Sermon | null; onDone: () => v
   const badVideo = f.videoUrl.trim() && !videoInfo;
   return (
     <form
-      className="space-y-4"
+      className="vv-formulario"
       onSubmit={(e) => {
         e.preventDefault();
         if (!f.title.trim() || badVideo) return;
         save.mutate();
       }}
     >
-      <div className="space-y-2">
+      <div className="vv-campo">
         <Label htmlFor="sermon-video">Enlace del video</Label>
         <Input
           id="sermon-video"
@@ -227,40 +230,40 @@ function SermonForm({ sermon, onDone }: { sermon: Sermon | null; onDone: () => v
           inputMode="url"
           data-testid="input-sermon-video"
         />
-        {badVideo && <p className="text-xs text-destructive">Ese enlace no es válido. Cópialo completo desde la app (con https://).</p>}
+        {badVideo && <p className="vv-mal">Ese enlace no es válido. Cópialo completo desde la app (con https://).</p>}
         {videoInfo && <LinkEmbed url={videoInfo.url} compact />}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Label htmlFor="sermon-title">Título *</Label><Input id="sermon-title" value={f.title} onChange={(e) => set("title", e.target.value)} required data-testid="input-sermon-title" /></div>
-        <div><Label htmlFor="sermon-preacher">Quién predica</Label><Input id="sermon-preacher" value={f.preacherName} onChange={(e) => set("preacherName", e.target.value)} placeholder="Pastor, evangelista…" /></div>
-        <div><Label htmlFor="sermon-place">De dónde es</Label><Input id="sermon-place" value={f.preacherPlace} onChange={(e) => set("preacherPlace", e.target.value)} placeholder="Iglesia, ciudad o país" /></div>
-        <div><Label htmlFor="sermon-date">Fecha</Label><Input id="sermon-date" type="date" value={f.sermonDate} onChange={(e) => set("sermonDate", e.target.value)} /></div>
-        <div>
+      <div data-par>
+        <div className="vv-campo" data-entero><Label htmlFor="sermon-title">Título *</Label><Input id="sermon-title" value={f.title} onChange={(e) => set("title", e.target.value)} required data-testid="input-sermon-title" /></div>
+        <div className="vv-campo"><Label htmlFor="sermon-preacher">Quién predica</Label><Input id="sermon-preacher" value={f.preacherName} onChange={(e) => set("preacherName", e.target.value)} placeholder="Pastor, evangelista…" /></div>
+        <div className="vv-campo"><Label htmlFor="sermon-place">De dónde es</Label><Input id="sermon-place" value={f.preacherPlace} onChange={(e) => set("preacherPlace", e.target.value)} placeholder="Iglesia, ciudad o país" /></div>
+        <div className="vv-campo"><Label htmlFor="sermon-date">Fecha</Label><Input id="sermon-date" type="date" value={f.sermonDate} onChange={(e) => set("sermonDate", e.target.value)} /></div>
+        <div className="vv-campo">
           <Label>Categoría</Label>
           <Select value={f.category} onValueChange={(v) => set("category", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{Object.entries(SERMON_CATEGORIES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            <SelectTrigger aria-label="Categoría"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(SERMON_CATEGORIES).map(([k, v]) => <SelectItem key={k} value={k} className="min-h-11 text-base">{v}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div className="sm:col-span-2"><Label htmlFor="sermon-series">Serie</Label><Input id="sermon-series" value={f.seriesName} onChange={(e) => set("seriesName", e.target.value)} placeholder="Si es parte de una serie de prédicas" /></div>
+        <div className="vv-campo" data-entero><Label htmlFor="sermon-series">Serie</Label><Input id="sermon-series" value={f.seriesName} onChange={(e) => set("seriesName", e.target.value)} placeholder="Si es parte de una serie de prédicas" /></div>
       </div>
 
-      <div className="space-y-2 rounded-xl border p-3">
-        <p className="text-sm font-semibold flex items-center gap-2"><Mic className="h-4 w-4 text-primary" /> Audio <span className="font-normal text-muted-foreground">(opcional)</span></p>
+      <div className="vv-caja">
+        <p><Mic aria-hidden="true" /> Audio <span>(opcional)</span></p>
         {f.audioFile ? (
           <AttachedFile file={f.audioFile} onRemove={() => set("audioFile", null)} />
         ) : (
           <>
-            <Input value={f.audioUrl} onChange={(e) => set("audioUrl", e.target.value)} placeholder="Enlace de Spotify, SoundCloud o un MP3" inputMode="url" />
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Input value={f.audioUrl} onChange={(e) => set("audioUrl", e.target.value)} placeholder="Enlace de Spotify, SoundCloud o un MP3" aria-label="Enlace de Spotify, SoundCloud o un MP3" inputMode="url" />
+            <div className="vv-o">
               o <AttachButton accept={ACCEPT_AUDIO} folder="predicas" label="Subir el audio" onUploaded={(file) => set("audioFile", file)} testId="button-sermon-audio" />
             </div>
           </>
         )}
       </div>
 
-      <div className="space-y-2 rounded-xl border p-3">
-        <p className="text-sm font-semibold flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /> Apuntes o estudio <span className="font-normal text-muted-foreground">(PDF, Word, PowerPoint…)</span></p>
+      <div className="vv-caja">
+        <p><FileText aria-hidden="true" /> Apuntes o estudio <span>(PDF, Word, PowerPoint…)</span></p>
         {f.document ? (
           <AttachedFile file={f.document} onRemove={() => set("document", null)} />
         ) : (
@@ -268,8 +271,8 @@ function SermonForm({ sermon, onDone }: { sermon: Sermon | null; onDone: () => v
         )}
       </div>
 
-      <div><Label htmlFor="sermon-desc">Descripción</Label><Textarea id="sermon-desc" value={f.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="De qué trata la prédica" /></div>
-      <div><Label htmlFor="sermon-content">Texto o transcripción</Label><Textarea id="sermon-content" value={f.content} onChange={(e) => set("content", e.target.value)} rows={4} /></div>
+      <div className="vv-campo"><Label htmlFor="sermon-desc">Descripción</Label><Textarea id="sermon-desc" value={f.description} onChange={(e) => set("description", e.target.value)} rows={2} placeholder="De qué trata la prédica" /></div>
+      <div className="vv-campo"><Label htmlFor="sermon-content">Texto o transcripción</Label><Textarea id="sermon-content" value={f.content} onChange={(e) => set("content", e.target.value)} rows={4} /></div>
       <Button type="submit" disabled={save.isPending || !f.title.trim() || !!badVideo} className="w-full" data-testid="button-sermon-save">
         {save.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         {sermon ? "Guardar cambios" : "Compartir prédica"}
@@ -294,13 +297,13 @@ export default function SermonesPage() {
 
   const canManage = isTeacherOrAdminRole(user?.role);
 
-  const { data: sermonsList = [], isLoading } = useQuery<Sermon[]>({
+  const { data: sermonsList = [], isLoading, isPaused, error, refetch } = useQuery<Sermon[]>({
     queryKey: ["/api/sermons", query, category],
     queryFn: () => {
       const p = new URLSearchParams();
       if (query) p.set("search", query);
       if (category && category !== "all") p.set("category", category);
-      return fetch(`/api/sermons?${p}`, { credentials: "include" }).then((r) => r.json());
+      return pedir<Sermon[]>("GET", `/api/sermons?${p}`);
     },
   });
 
@@ -313,7 +316,7 @@ export default function SermonesPage() {
 
   const { data: myNotes = [] } = useQuery<any[]>({
     queryKey: ["/api/sermons", selectedId, "notes"],
-    queryFn: () => fetch(`/api/sermons/${selectedId}/notes`, { credentials: "include" }).then((r) => r.json()),
+    queryFn: () => pedir<any[]>("GET", `/api/sermons/${selectedId}/notes`),
     enabled: !!selectedId && !!user,
   });
 
@@ -328,6 +331,7 @@ export default function SermonesPage() {
       setNoteText("");
       toast({ title: "Nota guardada" });
     },
+    onError: () => toast({ title: "No se pudo guardar", variant: "destructive" }),
   });
 
   const remove = useMutation({
@@ -361,107 +365,104 @@ export default function SermonesPage() {
   }
 
   return (
-    <Layout>
-      <div className="container mx-auto max-w-6xl p-4 md:p-6 space-y-6">
-        <header className="flex items-end justify-between flex-wrap gap-4">
-          <div>
-            <p className="data-label">Prédicas y enseñanzas</p>
-            <h1 className="heading-display font-display text-4xl md:text-5xl mt-1">Archivo de <span className="fire-text">prédicas</span></h1>
-            <p className="text-muted-foreground mt-1">Mira o escucha aquí mismo, sin salir de la web.</p>
+    <Pagina ancho="ancha">
+      {selected ? (
+        <article className="vv-detalle" data-testid="sermon-detail">
+          <div className="vv-arriba">
+            <button type="button" className="pg-enlace" onClick={() => open(null)}><ArrowLeft aria-hidden="true" /> Todas las prédicas</button>
+            {canManage && (
+              <button type="button" className="pg-suave" onClick={() => setEditing(null)} data-testid="button-new-sermon">
+                <Plus aria-hidden="true" /> Compartir prédica
+              </button>
+            )}
           </div>
-          {canManage && (
-            <Button className="gap-2 fire-btn-primary" onClick={() => setEditing(null)} data-testid="button-new-sermon">
-              <Plus className="h-4 w-4" /> Compartir prédica
-            </Button>
+          {selected.videoUrl && <LinkEmbed url={selected.videoUrl} />}
+          <h1 data-no-traducir>{selected.title}</h1>
+          <div className="vv-ficha">
+            {selected.preacherName && <b translate="no">{selected.preacherName}</b>}
+            {selected.preacherPlace && <span><MapPin aria-hidden="true" /> <span translate="no">{selected.preacherPlace}</span></span>}
+            {selected.sermonDate && <span>{sermonDate(selected.sermonDate)}</span>}
+            <Badge variant="secondary">{SERMON_CATEGORIES[selected.category] || selected.category}</Badge>
+            {selected.seriesName && <Badge variant="outline" data-no-traducir>{selected.seriesName}</Badge>}
+          </div>
+          <div className="vv-botones">
+            <Button variant="outline" className="gap-2" onClick={() => share(selected)}><Share2 className="h-4 w-4" /> Compartir</Button>
+            {canManage && <Button variant="outline" className="gap-2" onClick={() => setEditing(selected)}><Pencil className="h-4 w-4" /> Editar</Button>}
+          </div>
+          {selected.audioUrl && (isWebLink(selected.audioUrl) ? <LinkEmbed url={selected.audioUrl} /> : <FileAttachment url={selected.audioUrl} name={`${selected.title} (audio)`} fileType="audio" />)}
+          {selected.documentUrl && (
+            <section className="pg-parte">
+              <h2 className="pg-h2">Apuntes y estudio</h2>
+              <FileAttachment url={selected.documentUrl} name={selected.documentName} size={selected.documentSize} />
+            </section>
           )}
-        </header>
+          {selected.description && <div data-no-traducir><RichText text={selected.description} className="vv-texto vv-suave" /></div>}
+          {selected.content && (
+            <section className="pg-tarjeta">
+              <h2 className="pg-h2"><BookOpen aria-hidden="true" /> Texto de la prédica</h2>
+              <div data-no-traducir><RichText text={selected.content} className="vv-texto" /></div>
+            </section>
+          )}
 
-        {!selected && (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Buscar por título o tema…" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9 h-11" />
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Categorías">
-              {[["", "Todas"], ...Object.entries(SERMON_CATEGORIES)].map(([k, v]) => (
-                <button key={k || "todas"} type="button" role="tab" aria-selected={category === k} onClick={() => setCategory(k)} className={`sermon-chip ${category === k ? "is-active" : ""}`}>
-                  {v}
-                </button>
-              ))}
-            </div>
+          {user && (
+            <section className="pg-tarjeta">
+              <h2 className="pg-h2"><FileText aria-hidden="true" /> Mis notas</h2>
+              <div className="vv-notas">
+                {myNotes.map((n: any) => (
+                  <div key={n.id} className="vv-nota">
+                    <p data-no-traducir>{n.content}</p>
+                    <span>{n.createdAt ? format(new Date(n.createdAt), "d MMM yyyy, HH:mm", { locale: es }) : ""}</span>
+                  </div>
+                ))}
+                <Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Escribe lo que Dios te habló…" aria-label="Escribe lo que Dios te habló…" rows={3} />
+                <button type="button" className="pg-boton" onClick={() => noteText.trim() && saveNote.mutate({ sermonId: selected.id, content: noteText })} disabled={!noteText.trim()}>Guardar</button>
+              </div>
+            </section>
+          )}
+        </article>
+      ) : (
+        <>
+          <Portada icono={Mic} titulo={<>Archivo de <span>prédicas</span></>} texto="Mira o escucha aquí mismo, sin salir de la web.">
+            {canManage && (
+              <button type="button" className="pg-boton" onClick={() => setEditing(null)} data-testid="button-new-sermon">
+                <Plus aria-hidden="true" /> Compartir prédica
+              </button>
+            )}
+          </Portada>
+
+          <div className="pg-buscar">
+            <Search aria-hidden="true" />
+            <Input placeholder="Buscar por título o tema…" aria-label="Buscar por título o tema…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-        )}
-
-        {selected ? (
-          <article className="space-y-5" data-testid="sermon-detail">
-            <Button variant="ghost" onClick={() => open(null)} className="gap-2 -ml-2"><ArrowLeft className="h-4 w-4" /> Todas las prédicas</Button>
-            {selected.videoUrl && <LinkEmbed url={selected.videoUrl} />}
-            <div className="space-y-2">
-              <h2 className="text-2xl md:text-3xl font-bold leading-tight">{selected.title}</h2>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                {selected.preacherName && <span className="font-semibold text-foreground">{selected.preacherName}</span>}
-                {selected.preacherPlace && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {selected.preacherPlace}</span>}
-                {selected.sermonDate && <span>{sermonDate(selected.sermonDate)}</span>}
-                <Badge variant="secondary">{SERMON_CATEGORIES[selected.category] || selected.category}</Badge>
-                {selected.seriesName && <Badge variant="outline">{selected.seriesName}</Badge>}
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => share(selected)}><Share2 className="h-4 w-4" /> Compartir</Button>
-                {canManage && <Button variant="outline" size="sm" className="gap-2" onClick={() => setEditing(selected)}><Pencil className="h-4 w-4" /> Editar</Button>}
-              </div>
-            </div>
-            {selected.audioUrl && (isWebLink(selected.audioUrl) ? <LinkEmbed url={selected.audioUrl} /> : <FileAttachment url={selected.audioUrl} name={`${selected.title} (audio)`} fileType="audio" />)}
-            {selected.documentUrl && (
-              <div className="space-y-2">
-                <p className="text-sm font-semibold">Apuntes y estudio</p>
-                <FileAttachment url={selected.documentUrl} name={selected.documentName} size={selected.documentSize} />
-              </div>
-            )}
-            {selected.description && <RichText text={selected.description} className="text-muted-foreground" />}
-            {selected.content && (
-              <section className="rounded-2xl border p-4 md:p-6 space-y-2">
-                <h3 className="font-semibold flex items-center gap-2"><BookOpen className="h-4 w-4 text-primary" /> Texto de la prédica</h3>
-                <RichText text={selected.content} className="leading-relaxed" />
-              </section>
-            )}
-
-            {user && (
-              <section className="border-t pt-4">
-                <h3 className="font-semibold mb-3 flex items-center gap-2"><FileText className="h-4 w-4" /> Mis notas</h3>
-                <div className="space-y-2 mb-3">
-                  {myNotes.map((n: any) => (
-                    <div key={n.id} className="p-3 bg-muted rounded-lg text-sm">
-                      <p className="whitespace-pre-wrap">{n.content}</p>
-                      <span className="text-xs text-muted-foreground">{n.createdAt ? format(new Date(n.createdAt), "d MMM yyyy, HH:mm", { locale: es }) : ""}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Escribe lo que Dios te habló…" rows={2} className="flex-1" />
-                  <Button onClick={() => noteText.trim() && saveNote.mutate({ sermonId: selected.id, content: noteText })} disabled={!noteText.trim()}>Guardar</Button>
-                </div>
-              </section>
-            )}
-          </article>
-        ) : isLoading ? (
-          <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {sermonsList.map((s) => (
-              <SermonCard key={s.id} s={s} onOpen={() => open(s.id)} canManage={canManage} onEdit={() => setEditing(s)} onDelete={() => remove.mutate(s.id)} />
+          <div className="pg-filtros" role="group" aria-label="Categorías">
+            {[["", "Todas"], ...Object.entries(SERMON_CATEGORIES)].map(([k, v]) => (
+              <button key={k || "todas"} type="button" aria-pressed={category === k} onClick={() => setCategory(k)}>
+                {v}
+              </button>
             ))}
-            {sermonsList.length === 0 && (
-              <div className="col-span-full text-center py-14 text-muted-foreground">
-                <Play className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                {query || category ? "No hay prédicas con esa búsqueda." : "Todavía no hay prédicas publicadas."}
-              </div>
+          </div>
+
+          <div className="vv-predicas">
+            {isLoading ? (
+              <Hueco cuantos={3} />
+            ) : (error || isPaused) && !sermonsList.length ? (
+              <Vacio icono={WifiOff} titulo="No se pudo cargar." role="alert">
+                <p>{error?.message ?? "Revisa tu conexión e inténtalo otra vez."}</p>
+                <button type="button" className="pg-boton" onClick={() => void refetch()}>Intentar otra vez</button>
+              </Vacio>
+            ) : sermonsList.length === 0 ? (
+              <Vacio icono={Play} titulo={query || category ? "No hay prédicas con esa búsqueda." : "Todavía no hay prédicas publicadas."} />
+            ) : (
+              sermonsList.map((s) => (
+                <SermonCard key={s.id} s={s} onOpen={() => open(s.id)} canManage={canManage} onEdit={() => setEditing(s)} onDelete={() => remove.mutate(s.id)} />
+              ))
             )}
           </div>
-        )}
-      </div>
+        </>
+      )}
 
       <Dialog open={editing !== undefined} onOpenChange={(v) => !v && setEditing(undefined)}>
-        <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto">
+        <DialogContent className="pg-ventana max-w-xl sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editing ? "Editar prédica" : "Compartir una prédica"}</DialogTitle>
             <DialogDescription>Pega el enlace del video y se verá aquí mismo, con la plataforma y quién predica.</DialogDescription>
@@ -469,6 +470,6 @@ export default function SermonesPage() {
           {editing !== undefined && <SermonForm key={editing?.id ?? "nueva"} sermon={editing} onDone={() => setEditing(undefined)} />}
         </DialogContent>
       </Dialog>
-    </Layout>
+    </Pagina>
   );
 }

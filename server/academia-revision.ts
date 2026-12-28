@@ -165,9 +165,10 @@ export async function restaurarSiFueNota(userId: number, tipo: TipoDocumento, re
 /**
  * La especialidad, revisada otra vez después de cambiar la nota de su trabajo final o de una de sus materias: con las
  * cinco materias y el trabajo aprobados, su certificado se emite (o vuelve a valer, con la nota nueva); si dejó de
- * cumplir, su certificado se revoca con el motivo.
+ * cumplir, su certificado se revoca con el motivo. Eso último, solo si el cambio le quitó algo (`seQuito`): una nota que
+ * sube nunca le quita la especialidad.
  */
-export async function reconsiderarEspecialidad(userId: number, e: EspecialidadDef, motivo: string): Promise<"completa" | "reabierta" | null> {
+export async function reconsiderarEspecialidad(userId: number, e: EspecialidadDef, motivo: string, seQuito = true): Promise<"completa" | "reabierta" | null> {
   const av = await avanceEspecialidad(userId, e);
   const { rows } = await pool.query(`SELECT revocado_at, motivo FROM academia_certificados WHERE user_id = $1 AND tipo = 'especialidad' AND ref = $2`, [userId, e.id]);
   const doc = rows[0] as { revocado_at: string | null; motivo: string | null } | undefined;
@@ -182,18 +183,23 @@ export async function reconsiderarEspecialidad(userId: number, e: EspecialidadDe
     await restaurarSiFueNota(userId, "especialidad", e.id, av.nota, av.nota >= HONORES);
     return porNota ? "completa" : null;
   }
-  if (vale) {
+  if (vale && seQuito) {
     await revocarPorNota(userId, "especialidad", e.id, motivo);
     return "reabierta";
   }
   return null;
 }
 
-/** El nivel, revisado otra vez: se completa si ya cumple todo, o se reabre si dejó de cumplir. */
-export async function reconsiderarNivel(userId: number, nv: NivelDef, motivo: string): Promise<"completo" | "reabierto" | null> {
+/**
+ * El nivel, revisado otra vez: se completa si ya cumple todo, o se reabre si dejó de cumplir.
+ * (27-dic) Se reabre solo si el cambio le quitó algo (`seQuito`: una materia o su integral dejó de estar aprobada). A quien
+ * lo completó cuando el nivel pedía menos (una materia o una actividad que se sumó después), subirle una nota se lo quitaba.
+ */
+export async function reconsiderarNivel(userId: number, nv: NivelDef, motivo: string, seQuito = true): Promise<"completo" | "reabierto" | null> {
   const e = await estadoNivel(userId, nv, false);
   const cumple = e.requisitos.every((r) => r.hecho);
   if (e.completado && !cumple) {
+    if (!seQuito) return null;
     await pool.query(`UPDATE academia_niveles SET completado_at = NULL WHERE user_id = $1 AND nivel = $2`, [userId, nv.n]);
     await pool.query(`UPDATE academia_alumnos SET nivel = LEAST(nivel, $2) WHERE user_id = $1`, [userId, nv.n]);
     await revocarPorNota(userId, "nivel", String(nv.n), motivo);
@@ -236,14 +242,16 @@ async function reconsiderarSuficiencia(userId: number, m: MateriaDef, objetiva: 
   return { nota, aprobada: estaba, cambio: null };
 }
 
-export async function reconsiderarMateria(userId: number, m: MateriaDef, motivo: string): Promise<NonNullable<ResultadoRevision["materia"]>> {
-  const { rows: ya } = await pool.query(`SELECT estado, via, nota FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
+export async function reconsiderarMateria(userId: number, m: MateriaDef, motivo: string, sube = false): Promise<NonNullable<ResultadoRevision["materia"]>> {
+  const { rows: ya } = await pool.query(`SELECT estado, via, nota, nota_base, extra FROM academia_materias WHERE user_id = $1 AND materia_id = $2`, [userId, m.id]);
   // aprobada por suficiencia o convalidada: su nota es fija (la del examen de suficiencia o la de la convalidación)
   if (ya[0]?.estado === "aprobada" && viaFija(ya[0].via)) return { nota: Number(ya[0].nota ?? 0), aprobada: true, cambio: null };
   const componentes = await componentesDe(userId, m);
   const pesos = await pesosDeAlumno(userId, m);
-  const base = notaMateria(pesos, componentes);
-  const aprobada = materiaAprobada(base, componentes.final ?? 0);
+  // (27-dic) si lo que cambió fue hacia arriba (`sube`), a quien ya la aprobó no se le baja nada: ni la nota ni la aprobación
+  const piso = sube && ya[0]?.estado === "aprobada" ? Number(ya[0].nota_base ?? Number(ya[0].nota ?? 0) - Number(ya[0].extra ?? 0)) : null;
+  const base = Math.max(notaMateria(pesos, componentes), piso ?? 0);
+  const aprobada = piso != null || materiaAprobada(base, componentes.final ?? 0);
   // (aprobada, suma los puntos extra del reto de dominio; sin aprobar, no tiene)
   const extra = aprobada ? await extraDe(userId, m, base) : 0;
   const nota = Math.min(100, base + extra);
@@ -350,26 +358,26 @@ export async function recalcularTrasRevision(userId: number, ctx: ContextoExamen
   if (ctx.materia && ctx.tipo === "suficiencia") {
     materia = await reconsiderarSuficiencia(userId, ctx.materia, it.objetiva, escrita, nota, motivo);
     const nv = ctx.materia.nivel ? NIVELES[ctx.materia.nivel - 1] : null;
-    if (nv) nivel = await reconsiderarNivel(userId, nv, motivo);
-    if (deLaMateria) especialidad = await reconsiderarEspecialidad(userId, deLaMateria, motivo);
+    if (nv) nivel = await reconsiderarNivel(userId, nv, motivo, materia.cambio === "desaprobada");
+    if (deLaMateria) especialidad = await reconsiderarEspecialidad(userId, deLaMateria, motivo, materia.cambio === "desaprobada");
   } else if (ctx.materia) {
-    materia = await reconsiderarMateria(userId, ctx.materia, motivo);
+    materia = await reconsiderarMateria(userId, ctx.materia, motivo, mejor >= Number(m[0].antes ?? 0));
     const nv = ctx.materia.nivel ? NIVELES[ctx.materia.nivel - 1] : null;
-    if (nv) nivel = await reconsiderarNivel(userId, nv, motivo);
-    if (deLaMateria) especialidad = await reconsiderarEspecialidad(userId, deLaMateria, motivo);
+    if (nv) nivel = await reconsiderarNivel(userId, nv, motivo, materia.cambio === "desaprobada");
+    if (deLaMateria) especialidad = await reconsiderarEspecialidad(userId, deLaMateria, motivo, materia.cambio === "desaprobada");
   } else if (ctx.especialidad) {
     await pool.query(
       `UPDATE academia_pruebas SET aprobada_at = CASE WHEN $3 THEN COALESCE(aprobada_at, now()) ELSE NULL END WHERE user_id = $1 AND clave = $2`,
       [userId, claveTrabajo(ctx.especialidad.id), mejor >= APRUEBA],
     );
-    especialidad = await reconsiderarEspecialidad(userId, ctx.especialidad, motivo);
+    especialidad = await reconsiderarEspecialidad(userId, ctx.especialidad, motivo, mejor < APRUEBA);
   } else if (ctx.nivel) {
     const nv = NIVELES[ctx.nivel - 1];
     await pool.query(
       `UPDATE academia_pruebas SET aprobada_at = CASE WHEN $3 THEN COALESCE(aprobada_at, now()) ELSE NULL END WHERE user_id = $1 AND clave = $2`,
       [userId, claveIntegral(nv.n), mejor >= APRUEBA_INTEGRAL],
     );
-    nivel = await reconsiderarNivel(userId, nv, motivo);
+    nivel = await reconsiderarNivel(userId, nv, motivo, mejor < APRUEBA_INTEGRAL);
   }
   await sincronizarResultado(userId, ctx, intento, { escrita, nota, materia });
   return { recalculado: true, examen: { antes: it.nota, despues: nota }, materia, nivel, especialidad };

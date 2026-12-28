@@ -42,7 +42,6 @@ export const FIJOS_PRACTICAS: readonly string[] = [
  "0 14px 30px -8px rgba(43,26,64,0.4)",
  "1. Toca una frase · 2. Toca su recuadro (quedan {0})",
  "A medias",
- "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ",
  "Abre las cajas",
  "Aceite de la lámpara: {0} de {1} gotas",
  "Aceptable, pero había una mejor",

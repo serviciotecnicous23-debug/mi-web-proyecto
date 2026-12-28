@@ -41,7 +41,52 @@
 .ac-letrero>span{position:relative;display:flex;justify-content:space-between;gap:10px;padding-bottom:7px;font-size:13.5px;font-weight:700;color:#f3e3c9}
 .ac-letrero>span::after{content:"";position:absolute;inset:auto 0 0;height:4px;border-radius:9px;background:linear-gradient(#ffc45c,#ffc45c) 0/var(--va) 100% no-repeat #ffffff24;transition:background-size .4s}
 .ac-letrero[data-prisa]{animation:ac-late 1s ease-in-out infinite}
+/* el racimo de Escol: la miel y la podadera a los lados del letrero, y los puntitos que dicen cuándo baja la parra */
+.ac .ac-frutal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.ac-toma{position:relative;display:grid;place-items:center;width:66px;height:66px;border-radius:50%;background:radial-gradient(#2a1c12 61%,transparent 63%),conic-gradient(#ffc45c var(--q),#ffffff2e 0)}
+.ac-toma::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;background:#1b1613c7}
+.ac-toma img{width:36px;height:36px;margin-top:-11px;object-fit:contain;filter:grayscale(.75);opacity:.55;transition:filter .3s,opacity .3s}
+.ac-toma small{position:absolute;inset:auto 0 10px;font-size:13px;font-weight:800;line-height:1;text-align:center;color:#e6d5bb;text-shadow:0 1px 3px #000}
+.ac-toma[data-lista] img{filter:none;opacity:1}
+.ac-toma[data-lista] small{color:#ffe3a8}
+.ac-toma[data-lista]:not([data-puesta]){animation:ac-late 1s ease-in-out infinite}
+.ac-toma[data-puesta]{box-shadow:0 0 0 3px #ffe1a0,0 0 26px #ffac3099}
+.ac-con{display:flex;align-items:center;gap:7px;padding-block:4px}
+.ac-con img{width:20px;height:26px;object-fit:contain}
+.ac-con b{font-size:17px}
+.ac-secas{display:flex;gap:5px;margin-left:auto;padding:10px 12px;border-radius:999px;background:#1b1613a8}
+.ac-secas i{width:9px;height:9px;border-radius:50%;background:#ffffff30;transition:background .3s}
+.ac-secas i[data-va]{background:#a9d468}
+.ac-secas[data-poco] i[data-va]{background:#ff9a6b}
+.ac-pista-escol{inset:auto 24px 34%}
+/* el salterio: el alivio del rey con su marca, por cuánto vale cada nota, y el nombre del himno mientras entra */
+.ac-alivio{display:grid;gap:4px;flex:1;min-width:0;padding:6px 16px 10px;border-radius:20px;background:#1b1613c7}
+.ac-alivio small{font-size:13px;font-weight:700;line-height:1.25;color:#eadbc3}
+.ac-alivio i{position:relative;height:9px;border-radius:9px;background:linear-gradient(90deg,#d9622e,#ffc45c) 0/var(--va) 100% no-repeat #ffffff24;transition:background-size .25s}
+.ac-alivio i::after{content:"";position:absolute;inset:-3px auto -3px calc(var(--meta) - 1px);width:3px;border-radius:3px;background:#fff7e0}
+.ac-alivio[data-bien] i{background-image:linear-gradient(90deg,#6fae4d,#d6ec8f)}
+.ac-alivio[data-poco]{background:#5a1a10d9}
+.ac-veces{min-width:52px;padding-block:9px;text-align:center;font-size:17px;font-weight:900;color:#cdbda6;transition:color .2s,background .2s}
+.ac-veces[data-si]{background:#f0a52e;color:#33190a}
+.ac-himno{position:absolute;z-index:3;inset:25% 20px auto;display:grid;justify-items:center;gap:2px;margin:0;text-align:center;pointer-events:none;text-shadow:0 2px 14px #000,0 0 3px #000;animation:ac-sale .5s both}
+.ac-himno b{font-size:32px;line-height:1.12;color:#ffe7b4;text-wrap:balance}
+.ac-himno small{font-size:14px;font-weight:700;color:#e6d5bb}
+.ac-himno span{margin-top:12px;max-width:270px;padding:9px 18px;border-radius:18px;background:#1b1613d9;font-size:15.5px;font-weight:700;line-height:1.35;text-wrap:balance;text-shadow:none}
 /* lo que vuela y los carteles */
+.ac-ruta{position:relative;flex:1;min-width:60px;height:12px;margin-right:24px;border-radius:99px;background:linear-gradient(90deg,#2fb3a8,#ffd27a) 0/var(--va) 100% no-repeat #0c2b2ecc;box-shadow:inset 0 1px 3px #000a,0 0 0 1.5px #ffffff30}
+.ac-ruta i{position:absolute;top:50%;left:var(--va);width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4d6,#e0a13c 60%,#8a5414);box-shadow:0 1px 4px #0009}
+.ac-ruta svg{position:absolute;top:50%;right:-25px;width:22px;height:22px;transform:translateY(-55%);color:#ffe7b4;filter:drop-shadow(0 1px 2px #000b)}
+.ac-peligro{background:radial-gradient(#3a120c 60%,transparent 62%),conic-gradient(#ff6a4a var(--q),#ffffff2e 0);animation:ac-late .7s ease-in-out infinite}
+.ac-aire{background:radial-gradient(#12282c 60%,transparent 62%),conic-gradient(#7fe6f2 var(--q),#ffffff2e 0)}
+.ac-arde{background:radial-gradient(#5a1c06 60%,transparent 62%),conic-gradient(#ff8a2a var(--q),#ffffff2e 0);box-shadow:0 0 16px #ff8a2a}
+.ac-familia{display:flex;align-items:flex-end;gap:7px;padding:4px 12px 3px;border-radius:16px;background:#1b1613a8}
+.ac-familia img{width:auto;height:30px;filter:brightness(0) invert(1);opacity:.34;transition:opacity .25s,filter .25s}
+.ac-familia img:nth-child(3){height:25px}
+.ac-familia img[data-si]{filter:drop-shadow(0 0 5px #ffc45c);opacity:1}
+.ac-polvareda{position:absolute;inset:auto 0 0;z-index:1;height:46%;background:radial-gradient(130% 100% at 50% 108%,#6b4a26f5,#7a5a3499 48%,transparent 76%);opacity:0;transition:opacity .6s;pointer-events:none}
+.ac-polvareda[data-cerca]{opacity:1}
+.ac-pista-mar{inset:auto 24px 12%}
+.ac-cartel-alto{inset:32% 12px auto;font-size:min(40px,9.4vw)}
 .ac-vuelan{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
 .ac-vuelan span{position:absolute;font-size:19px;font-weight:900;color:#ffe3a8;text-shadow:0 2px 6px #000c,0 0 2px #000;white-space:nowrap;will-change:transform}
 .ac-vuelan .mucho{font-size:26px;color:#ffc14d}
@@ -67,8 +112,21 @@
 .ac-marca small{font-size:13px;color:#d9c4a8}
 .ac-marca b{font-size:16px}
 .ac-marca .ac-puntos{flex:none;font-size:23px}
-.ac-niveles button{flex:1 1 90px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px!important;border-radius:20px!important}
+.ac-niveles button{flex:1 1 90px;display:grid;justify-items:center;align-content:center;gap:1px;min-height:60px!important;padding:9px 8px!important;border-radius:20px!important;line-height:1.25;text-wrap:balance}
 .ac-niveles small{font-size:12.5px;font-weight:600;opacity:.78}
+.ac-elige{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:12px 18px;border-radius:22px;background:var(--papel);box-shadow:var(--sombra);text-align:left}
+.ac-elige>svg:first-child{flex:none;width:44px;height:44px;padding:11px;border-radius:15px;background:linear-gradient(#ffdf97,#f0a52e);color:#33190a}
+.ac-elige>svg:last-child{flex:none;width:21px;height:21px;color:var(--suave)}
+.ac-elige span,.ac-escoge li span{display:grid;flex:1;min-width:0}
+.ac-elige small,.ac-escoge li small{font-size:13.5px;font-weight:600;color:var(--suave)}
+.ac-elige b,.ac-escoge li b{font-size:17px;font-weight:800;line-height:1.25}
+.ac-escoge header{padding:20px 70px 10px 22px}
+.ac-escoge h2{font-size:23px;font-weight:800}
+.ac-escoge .cj-desliza{display:grid;gap:7px;padding:4px 14px calc(20px + var(--app-safe-bottom))}
+.ac-escoge li button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 18px;border-radius:20px;background:var(--hueso);text-align:left}
+.ac-escoge li button[aria-pressed=true]{background:#f2b33d;color:#2b1606}
+.ac-escoge li button[aria-pressed=true] small{color:#4f2c08}
+.ac-escoge li svg{flex:none;width:22px;height:22px}
 /* al terminar */
 .ac-fin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
 .ac-fin div{display:grid;padding:9px 14px;border-radius:18px;background:var(--hueso)}
@@ -89,6 +147,10 @@
 .ac-grito img{width:22px;height:22px}
 .ac .ac-mandos{flex-wrap:wrap;justify-content:space-between}
 .ac-letrero{order:-1;flex:1 0 100%}
+.ac .ac-frutal{grid-template-columns:1fr 1fr;justify-items:center}
+.ac-frutal .ac-letrero{grid-column:1/-1;justify-self:stretch}
 .ac-pista{inset:auto max(16px,var(--app-safe-right)) 130px auto;width:min(300px,27vw)}
+.ac-himno{inset:18% 30% auto}
+.ac-himno b{font-size:clamp(22px,5.4vh,38px)}
 }
 @media(prefers-reduced-motion:reduce){.ac-grito[data-lleno],.ac-letrero[data-prisa],.ac-pista,.ac-pausa,.ac-cuenta span{animation:none}}

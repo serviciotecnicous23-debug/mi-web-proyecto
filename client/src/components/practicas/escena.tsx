@@ -241,8 +241,11 @@ export function LlamaViva({ nivel = 0, className = "w-7 h-7" }: { nivel?: number
   );
 }
 
-/** Cuántas van seguidas (desde 2), con su llama; salta cada vez que sube. */
-export function Seguidas({ n }: { n: number }) {
+/**
+ * Cuántas van seguidas (desde 2), con su llama; salta cada vez que sube. `cede`: al lado va la insignia de la modalidad y,
+ * en los teléfonos más angostos, no caben las dos (la llama de la barra ya crece con la racha).
+ */
+export function Seguidas({ n, cede = false }: { n: number; cede?: boolean }) {
   const quieto = useReducedMotion();
   return (
     <AnimatePresence>
@@ -253,7 +256,7 @@ export function Seguidas({ n }: { n: number }) {
           animate={{ scale: 1, opacity: 1 }}
           exit={quieto ? undefined : { scale: 0.6, opacity: 0 }}
           transition={{ type: "spring", stiffness: 420, damping: 18 }}
-          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-ac-casi-f pl-1 pr-2 py-0.5 text-xs font-black text-ac-casi-t tabular-nums"
+          className={`inline-flex shrink-0 items-center gap-0.5 rounded-full bg-ac-casi-f pl-1 pr-2 py-0.5 text-xs font-black text-ac-casi-t tabular-nums ${cede ? "max-[350px]:hidden" : ""}`}
           aria-label={`Racha de ${n}`}
           title={`Racha de ${n}`}
           data-testid="seguidas"

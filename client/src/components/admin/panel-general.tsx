@@ -49,7 +49,7 @@ export function NavPanelGeneral({ actual, alElegir, avisos, academia }: { actual
         </ul>
       </TiraPestanas>
       {grupo && grupo.partes.length > 1 && (
-        <div className={`grid gap-1 rounded-xl bg-muted/60 p-1 ${grupo.partes.length === 4 ? "grid-cols-2 sm:grid-cols-4" : grupo.partes.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={`Partes de ${grupo.texto}`}>
+        <div className={`grid gap-1 rounded-xl bg-muted/60 p-1 ${grupo.partes.length === 5 ? "grid-cols-3 sm:grid-cols-5" : grupo.partes.length === 4 ? "grid-cols-2 sm:grid-cols-4" : grupo.partes.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={`Partes de ${grupo.texto}`}>
           {grupo.partes.map((p) => (
             <button key={p.id} type="button" onClick={() => alElegir(p.id)} aria-pressed={actual === p.id} className={`h-10 rounded-lg text-sm font-medium transition-colors inline-flex items-center justify-center gap-1.5 ${actual === p.id ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`parte-${p.id}`}>
               {p.texto}
@@ -97,7 +97,7 @@ export function LoQueTeTocaGeneral({ avisos, alElegir, academia = 0 }: { avisos:
               <i aria-hidden="true"><GraduationCap /></i>
               <span>
                 <b>{academia} {academia === 1 ? "cosa espera en la academia" : "cosas esperan en la academia"}</b>
-                <small>Respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</small>
+                <small>Prácticas finales, respuestas escritas, pedidos de revisión, actividades de los niveles o materias por aprobar.</small>
               </span>
               <ChevronRight aria-hidden="true" />
             </Link>

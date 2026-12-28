@@ -16,16 +16,18 @@ import { Vista } from "../motor/vista";
 import { BlobShadows, Figure, newRig, type FigureLook, type Rig } from "../three/characters";
 import { NavGrid, collide } from "../three/nav";
 import { Overlay, Ring } from "../three/overlay";
-import { C, GeoBuilder, avanzarMateriales, disposeGroup, matteMat, matteMatViento, mojadoMateriales, type Tf } from "../three/builder";
+import { C, GeoBuilder, avanzarMateriales, disposeGroup, matteMat, matteMatViento, mojadoMateriales } from "../three/builder";
 import { Follaje, TINTE_MIES, type Racimo } from "../three/follaje";
 import { tronco } from "../three/structures";
 import { cerrarDibujante, compartido, nuevoDibujante } from "../three/dibujantes";
+import { mallaDeLuz } from "../three/llamas";
 import { apagarFuegos, luzDeLaHora, nublar, ponerFuegos, titila, type Cielo, type Fuego } from "../three/luces";
 import { hierbaCon, type SueloVivo } from "../ciudad/suelo-vivo";
 import { ventanaMat } from "../ciudad/casas3d";
 import { cuboDePozo } from "../ciudad/barrio3d";
-import { bolitas, cesta, poner, saco } from "../ciudad/piezas";
+import { bolitas, briznas, cesta, saco } from "../ciudad/piezas";
 import { LABRADO, TORNO_ALTO, escenaDelHuerto, gavilla } from "./huerto-escena";
+import { mezclaDelHuerto, oscuridadDe } from "../ambiente";
 import type { TempleAudio } from "../audio";
 import { gameStore, type AccionHuertoHud, type HuertoHud } from "../store";
 import type { Circle, Rect, V2 } from "../layout";
@@ -263,32 +265,6 @@ function cargaDeGavillas(aceite: boolean): THREE.Group {
 }
 
 // ---------------------------------------------------------------- las plantas, las hierbas y las aves
-/**
- * Las hojas angostas del cereal que nace (y las de las malas hierbas): cada una en dos tramos, ancha abajo y doblada en la punta.
- * Se ven por los dos lados y la luz las toma como al suelo donde crecen.
- */
-function briznas(b: GeoBuilder, x: number, y: number, z: number, o: { n: number; alto: number; ancho: number; abre: number; abajo: string; arriba: string }, rnd: () => number) {
-  const pos: number[] = [], nor: number[] = [], col: number[] = [], a0 = rnd() * 6.28;
-  const abajo = new THREE.Color(o.abajo), arriba = new THREE.Color(o.arriba), medio = abajo.clone().lerp(arriba, 0.55);
-  for (let i = 0; i < o.n; i++) {
-    const a = a0 + (i / o.n) * Math.PI * 2 + rnd() * 0.7, dx = Math.cos(a), dz = Math.sin(a), alto = o.alto * (0.75 + rnd() * 0.4), inc = o.abre * (0.5 + rnd() * 0.8);
-    const en = (t: number, inclina: number, de: [number, number, number]): [number, number, number] => [de[0] + dx * Math.sin(inclina) * alto * t, de[1] + Math.cos(inclina) * alto * t, de[2] + dz * Math.sin(inclina) * alto * t];
-    const p0: [number, number, number] = [x + dx * o.ancho * 0.4, y, z + dz * o.ancho * 0.4], p1 = en(0.55, inc, p0), p2 = en(0.5, inc + 0.55, p1);
-    const lado = (q: [number, number, number], s: number): [number, number, number] => [q[0] - dz * o.ancho * s, q[1], q[2] + dx * o.ancho * s];
-    const v = [lado(p0, 0.5), lado(p0, -0.5), lado(p1, -0.36), lado(p1, 0.36), p2], c = [abajo, abajo, medio, medio, arriba];
-    for (const [q, w, r] of [[0, 1, 2], [0, 2, 3], [3, 2, 4]]) for (const k of [q, w, r, q, r, w]) {
-      pos.push(...v[k]);
-      nor.push(dx * 0.25, 0.95, dz * 0.25);
-      col.push(c[k].r, c[k].g, c[k].b);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  b.raw(g, "liso");
-}
-
 /** La tierra de los surcos: sin arar, arada y recién regada. */
 const TIERRA = { dura: "#ad9067", arada: "#6d4d32", mojada: "#4b3523" };
 /** Lo que crece en el surco en las etapas 1 a 4 (Marcos 4:28): la hierba, la caña, la espiga y el grano lleno. */
@@ -584,8 +560,8 @@ export class HuertoWorld {
     g.add(e.telas.malla());
     this.hierba = hierbaCon(e.matas, 0.12 + verde * 0.7, 23);
     g.add(this.hierba.grupo);
-    this.ventanas = new THREE.Mesh(e.v.build(false), ventanaMat());
-    g.add(this.ventanas);
+    this.ventanas = mallaDeLuz(e.v, ventanaMat(), false);
+    if (this.ventanas) g.add(this.ventanas);
     // el cubo del pozo, con su soga hasta el torno
     const cb = new GeoBuilder(), sb = new GeoBuilder();
     cuboDePozo(cb, {}, cisterna);
@@ -1589,6 +1565,16 @@ export class HuertoWorld {
     apagarFuegos();
   }
 
+  private fondoCada = 0;
+  /** Lo que se oye en el huerto: los pájaros y las hojas, los grillos de noche, la lluvia y el pozo (ambiente.ts). */
+  private updateFondo(dt: number) {
+    if ((this.fondoCada -= dt) > 0) return;
+    this.fondoCada = 0.5;
+    const hora = relojEnLinea().hora, r = this.player.rig;
+    const agua = Math.max(0, 1 - Math.hypot(r.x - POZO[0], r.z - POZO[1]) / 3.5) * 0.35;
+    this.audio.fondo(mezclaDelHuerto({ hora, agua, lluvia: this.lluvia.intensidad }), oscuridadDe(hora));
+  }
+
   private animate(dt: number, now: number) {
     const r = this.player.rig;
     r.t += dt;
@@ -1603,6 +1589,7 @@ export class HuertoWorld {
     this.updateLuz();
     this.lluvia.setLluvia(!!this._estado.labranza?.llueve);
     this.lluvia.update(dt, this.camTarget.x, this.camTarget.z);
+    this.updateFondo(dt);
     this.updateCamera(dt);
     this.updateEtiquetas(dt);
     this.overlay.update(now);

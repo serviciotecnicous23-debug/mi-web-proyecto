@@ -1,17 +1,16 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Layout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Award, Download, CheckCircle, Clock, Search, FileText, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { Award, ChevronRight, Download, CheckCircle, FileText, Loader2, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { format } from "date-fns";
 // Fechas en la lengua de la página (empieza en español): ver idioma/fechas.ts.
 import { localeFechas as es } from "@/idioma/fechas";
 import { useAuth } from "@/hooks/use-auth";
 import { enLaApp } from "@/lib/en-la-app";
 import { toast } from "@/hooks/use-toast";
+import { Hueco, NoLlego, Pagina, Portada, Vacio } from "@/components/pagina/pagina";
+import { loginUrl } from "@/lib/login-redirect";
 import { CertificadoAjustado, descargarCertificado, imprimirCertificado } from "@/components/certificado/certificado";
 
 // ========== MAIN PAGE ==========
@@ -23,21 +22,25 @@ export default function CertificadosPage() {
   const [verifying, setVerifying] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
-  const { data: certificates = [], isLoading } = useQuery<any[]>({
+  const deCursos = useQuery<any[]>({
     queryKey: ["/api/certificates/mine"],
     enabled: !!user,
   });
 
   // Los documentos de la Academia Avivando el Fuego (si la persona puede verla; si no, no se muestran).
-  const { data: documentosAcademia = [] } = useQuery<any[]>({
+  const deAcademia = useQuery<any[]>({
     queryKey: ["academia", "certificados"],
     queryFn: async () => {
       const res = await fetch("/api/academia/certificados", { credentials: "include" });
+      if (res.status >= 500) throw new Error("No se pudo cargar.");
       return res.ok ? res.json() : [];
     },
     enabled: !!user,
-    retry: false,
+    retry: 1,
   });
+  const certificates = deCursos.data ?? [], documentosAcademia = deAcademia.data ?? [];
+  // Lo que no llegó se dice (con «Intentar otra vez»): antes salía «Aún no tienes certificados».
+  const faltan = [deCursos, deAcademia].filter((q) => !q.isLoading && !q.data);
 
   const handleVerify = async () => {
     if (!verifyCode.trim()) return;
@@ -52,7 +55,7 @@ export default function CertificadosPage() {
         else if (!d.valido) setVerifyResult({ error: "Ese documento de la academia fue revocado." });
         else setVerifyResult({ studentName: d.nombre, courseName: `${d.documento}${d.honores ? ", con honores" : ""}${d.nivel ? ` (${d.nivel})` : d.especialidad ? ` (Especialidad en ${d.especialidad})` : ""}`, issuedAt: d.emitido, academia: d.academia });
       } else {
-        const res = await fetch(`/api/certificates/verify/${verifyCode.trim()}`);
+        const res = await fetch(`/api/certificates/verify/${encodeURIComponent(verifyCode.trim().toUpperCase())}`);
         if (res.ok) {
           setVerifyResult(await res.json());
         } else {
@@ -78,173 +81,117 @@ export default function CertificadosPage() {
     }
     setGeneratingPdf(false);
   };
+  // el certificado se abre arriba de la lista: la página sube hasta él
+  const abierto = useRef<HTMLElement>(null);
+  useEffect(() => { if (selectedCert) abierto.current?.scrollIntoView({ block: "start" }); }, [selectedCert]);
   const handlePrint = () => { if (papel.current) imprimirCertificado(papel.current); };
 
+  const verificar = (
+    <section className="pg-tarjeta">
+      <h2 className="pg-h2"><Search aria-hidden /> Verificar un certificado</h2>
+      <p>Ingresa el código de verificación para comprobar la autenticidad</p>
+      <form className="mt-3 flex flex-wrap gap-2.5" onSubmit={(e) => { e.preventDefault(); void handleVerify(); }}>
+        <Input className="min-w-0 flex-[1_1_15rem]" placeholder="Ej: CERT-ABC123… o AAF-XXXX-XXXX" aria-label="Código de verificación" autoCapitalize="characters" spellCheck={false} value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} />
+        <button type="submit" className="pg-suave grow sm:grow-0" disabled={verifying}>{verifying ? "Verificando..." : "Verificar"}</button>
+      </form>
+      <div role="status">
+        {verifyResult?.error && <p className="pg-aviso mt-3" data-tono="mal">{verifyResult.error}</p>}
+        {verifyResult && !verifyResult.error && (
+          <div className="pg-aviso mt-3" data-tono="bien">
+            <CheckCircle aria-hidden />
+            <div className="grid min-w-0 gap-0.5 wrap-anywhere">
+              <b>{verifyResult.academia ? `Documento válido · ${verifyResult.academia}` : "Certificado válido"}</b>
+              <p><span>Estudiante:</span> <b translate="no">{verifyResult.studentName}</b></p>
+              <p><span>Curso:</span> <b>{verifyResult.courseName}</b></p>
+              {verifyResult.grade && <p><span>Calificación:</span> <b>{verifyResult.grade}</b></p>}
+              <p><span>Fecha:</span> <b>{verifyResult.issuedDateOverride || (verifyResult.issuedAt ? format(new Date(verifyResult.issuedAt), "dd/MM/yyyy") : "—")}</b></p>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  // (también sin cuenta: quien recibe un certificado de otra persona puede comprobarlo)
   if (!user) {
     return (
-      <Layout>
-        <div className="container mx-auto p-6 text-center">
-          <p>Inicia sesión para ver tus certificados</p>
-        </div>
-      </Layout>
+      <Pagina>
+        <Vacio icono={Award} principal titulo="Inicia sesión para ver tus certificados"><Link href={loginUrl("/certificados")} className="pg-boton">Entrar</Link></Vacio>
+        {verificar}
+      </Pagina>
     );
   }
 
   return (
-    <Layout>
-      <div className="container mx-auto p-4 md:p-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-orange-600 flex items-center gap-2">
-            <Award className="h-8 w-8" /> Mis Certificados
-          </h1>
-          <p className="text-muted-foreground">Certificados obtenidos por cursos completados</p>
-        </div>
+    <Pagina>
+      <Portada icono={Award} titulo="Mis certificados" texto="Certificados obtenidos por cursos completados" />
 
-        {/* Selected Certificate Preview + PDF */}
-        {selectedCert && (
-          <Card className="border-orange-300 border-2">
-            <CardHeader className="flex flex-row flex-wrap justify-between items-start gap-3">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-orange-600" /> {selectedCert.courseName}
-                </CardTitle>
-                <CardDescription>Código: {selectedCert.verificationCode || selectedCert.certificateCode}</CardDescription>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={downloadPdf} disabled={generatingPdf} className="bg-orange-600 hover:bg-orange-700">
-                  <Download className="h-4 w-4 mr-1" />
-                  {generatingPdf ? "Generando..." : "Descargar PDF"}
-                </Button>
-                {!enLaApp() && (
-                  <Button variant="outline" onClick={handlePrint}>
-                    <FileText className="h-4 w-4 mr-1" /> Imprimir
-                  </Button>
-                )}
-                <Button variant="ghost" size="icon" onClick={() => setSelectedCert(null)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <CertificadoAjustado cert={selectedCert} papel={papel} />
-            </CardContent>
-          </Card>
-        )}
+      {selectedCert && (
+        <section ref={abierto} className="pg-tarjeta scroll-mt-20" aria-label="El certificado">
+          <div className="mb-3 flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[18px]/6 font-extrabold wrap-anywhere">{selectedCert.courseName}</h2>
+              <p className="pg-texto wrap-anywhere"><span>Código:</span> {selectedCert.verificationCode || selectedCert.certificateCode}</p>
+            </div>
+            <button type="button" className="pg-suave w-11 shrink-0 px-0!" onClick={() => setSelectedCert(null)} aria-label="Cerrar el certificado"><X aria-hidden /></button>
+          </div>
+          <CertificadoAjustado cert={selectedCert} papel={papel} />
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <button type="button" className="pg-boton grow" onClick={downloadPdf} disabled={generatingPdf}>
+              {generatingPdf ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />} <span>{generatingPdf ? "Generando..." : "Descargar PDF"}</span>
+            </button>
+            {!enLaApp() && <button type="button" className="pg-suave grow" onClick={handlePrint}><FileText aria-hidden /> Imprimir</button>}
+          </div>
+        </section>
+      )}
 
-        {/* Certificates Grid */}
-        {isLoading ? (
-          <div className="text-center py-10"><Clock className="h-8 w-8 animate-spin text-muted-foreground mx-auto" /></div>
-        ) : certificates.length === 0 ? (
-          <Card>
-            <CardContent className="text-center py-10">
-              <Award className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground font-medium">Aún no tienes certificados.</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Cuando un maestro o administrador marque tu curso como <Badge variant="secondary" className="mx-1">Completado</Badge> tu certificado aparecerá aquí automáticamente.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* (26-dic-2026) «Aún no tienes» solo si tampoco hay de la academia: antes lo decía y debajo los listaba. */}
+      {deCursos.isLoading || deAcademia.isLoading ? <Hueco cuantos={1} /> : faltan.length > 0 ? (
+        <NoLlego alIntentar={() => faltan.forEach((q) => void q.refetch())} />
+      ) : certificates.length === 0 && documentosAcademia.length === 0 && (
+        <Vacio icono={Award} titulo="Aún no tienes certificados.">
+          <p>Cuando completes un curso o apruebes una materia de la academia, tu certificado aparece aquí solo.</p>
+        </Vacio>
+      )}
+      {certificates.length > 0 && (
+        <section className="pg-tarjeta">
+          <h2 className="pg-h2">De los cursos</h2>
+          <div className="pg-filas">
             {certificates.map((cert: any) => (
-              <Card
-                key={cert.id}
-                className="hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-orange-400 hover:border-l-orange-600"
-                onClick={() => setSelectedCert(cert)}
-              >
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="bg-orange-100 dark:bg-orange-900/30 rounded-full p-2.5 shrink-0">
-                      <Award className="h-6 w-6 text-orange-600" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold truncate">{cert.courseName || cert.course?.title || "Curso"}</h3>
-                      {cert.teacherName && (
-                        <p className="text-sm text-muted-foreground truncate">Instructor: {cert.teacherName}</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-muted-foreground">
-                      {cert.issuedAt ? format(new Date(cert.issuedAt), "dd MMM yyyy", { locale: es }) : ""}
-                    </span>
-                    {cert.grade && <Badge variant="secondary">Nota: {cert.grade}</Badge>}
-                  </div>
-                  <div className="flex items-center gap-1 mt-2 text-xs text-green-600">
-                    <CheckCircle className="h-3 w-3" /> Verificado
-                  </div>
-                </CardContent>
-              </Card>
+              <button key={cert.id} type="button" className="pg-fila" aria-pressed={selectedCert?.id === cert.id} onClick={() => setSelectedCert(cert)}>
+                <i aria-hidden="true"><Award /></i>
+                <span>
+                  <b>{cert.courseName || cert.course?.title || "Curso"}</b>
+                  {cert.teacherName && <small><span>Instructor:</span> <span translate="no">{cert.teacherName}</span></small>}
+                  <small>{cert.issuedAt ? format(new Date(cert.issuedAt), "dd MMM yyyy", { locale: es }) : ""}{cert.grade && <> · <span>Nota:</span> {cert.grade}</>}</small>
+                </span>
+                <ChevronRight aria-hidden />
+              </button>
             ))}
           </div>
-        )}
+        </section>
+      )}
 
-        {/* Academia Avivando el Fuego */}
-        {documentosAcademia.length > 0 && (
-          <div data-testid="certificados-academia">
-            <h2 className="text-xl font-semibold mb-3 flex items-center gap-2"><Award className="h-5 w-5 text-orange-600" /> De la Academia Avivando el Fuego</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {documentosAcademia.map((d: any) => (
-                <a key={d.codigo} href={`/academia/certificado/${d.codigo}`} className="block">
-                  <Card className="hover:shadow-lg transition-all border-l-4 border-l-orange-400 hover:border-l-orange-600 h-full">
-                    <CardContent className="pt-6">
-                      <h3 className="font-semibold">{d.titulo}</h3>
-                      {d.nivel && <p className="text-sm text-muted-foreground">Nivel {d.nivel.n} · {d.nivel.nombre}</p>}
-                      {!d.nivel && d.especialidad && d.tipo === "materia" && <p className="text-sm text-muted-foreground">Especialidad en {d.especialidad.nombre}</p>}
-                      <div className="flex justify-between items-center mt-3">
-                        <span className="text-xs text-muted-foreground">{format(new Date(d.emitido), "dd MMM yyyy", { locale: es })}</span>
-                        {d.nota != null && <Badge variant="secondary">{d.tipo === "nivel" ? "Promedio" : "Nota"}: {d.nota}</Badge>}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-2 tracking-wider">{d.codigo}</p>
-                    </CardContent>
-                  </Card>
-                </a>
-              ))}
-            </div>
+      {documentosAcademia.length > 0 && (
+        <section className="pg-tarjeta" data-testid="certificados-academia">
+          <h2 className="pg-h2">De la Academia Avivando el Fuego</h2>
+          <div className="pg-filas">
+            {documentosAcademia.map((d: any) => (
+              <Link key={d.codigo} href={`/academia/certificado/${d.codigo}`} className="pg-fila">
+                <i aria-hidden="true"><Award /></i>
+                <span>
+                  <b>{d.titulo}</b>
+                  {d.nivel && <small>Nivel {d.nivel.n} · {d.nivel.nombre}</small>}
+                  {!d.nivel && d.especialidad && d.tipo === "materia" && <small>Especialidad en {d.especialidad.nombre}</small>}
+                  <small>{format(new Date(d.emitido), "dd MMM yyyy", { locale: es })}{d.nota != null && <> · <span>{d.tipo === "nivel" ? "Promedio" : "Nota"}</span>: {d.nota}</>}</small>
+                </span>
+                <ChevronRight aria-hidden />
+              </Link>
+            ))}
           </div>
-        )}
-
-        {/* Verification */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2"><Search className="h-4 w-4" /> Verificar un Certificado</CardTitle>
-            <CardDescription>Ingresa el código de verificación para comprobar la autenticidad</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-2 max-w-md">
-              <Input
-                placeholder="Ej: CERT-ABC123… o AAF-XXXX-XXXX"
-                value={verifyCode}
-                onChange={(e) => setVerifyCode(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-              />
-              <Button onClick={handleVerify} disabled={verifying}>
-                {verifying ? "Verificando..." : "Verificar"}
-              </Button>
-            </div>
-            {verifyResult && (
-              <div className="mt-4">
-                {verifyResult.error ? (
-                  <p className="text-red-500 text-sm">{verifyResult.error}</p>
-                ) : (
-                  <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 rounded-lg p-4">
-                    <div className="flex items-center gap-2 text-green-600 mb-2">
-                      <CheckCircle className="h-5 w-5" />
-                      <span className="font-semibold">{verifyResult.academia ? `Documento válido · ${verifyResult.academia}` : "Certificado Válido"}</span>
-                    </div>
-                    <p className="text-sm"><strong>Estudiante:</strong> {verifyResult.studentName}</p>
-                    <p className="text-sm"><strong>Curso:</strong> {verifyResult.courseName}</p>
-                    {verifyResult.grade && (
-                      <p className="text-sm"><strong>Calificación:</strong> {verifyResult.grade}</p>
-                    )}
-                    <p className="text-sm"><strong>Fecha:</strong> {verifyResult.issuedDateOverride || (verifyResult.issuedAt ? format(new Date(verifyResult.issuedAt), "dd/MM/yyyy") : "—")}</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </Layout>
+        </section>
+      )}
+      {verificar}
+    </Pagina>
   );
 }

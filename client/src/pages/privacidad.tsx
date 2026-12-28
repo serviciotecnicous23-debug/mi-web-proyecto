@@ -43,8 +43,9 @@ const SECCIONES: LegalSection[] = [
         </p>
         <p>
           <b className="text-foreground">Las visitas:</b> contamos cuántas personas entran cada día a cada parte de la
-          web, sin guardar quiénes son. Si tienes cuenta, guardamos también los días en que entraste, durante un año, para
-          saber a quién le hace falta una mano.
+          web, sin guardar quiénes son. Si entras con tu cuenta, guardamos también, durante un año, qué días y a qué hora
+          vienes, cuánto tiempo estás, en qué partes de la web y si es desde un teléfono, una tableta o una computadora, para
+          saber qué le sirve a cada persona y a quién le hace falta una mano.
         </p>
         <p>
           <b className="text-foreground">Cómo nos conociste:</b> si llegaste desde una red social o un anuncio, tu
@@ -103,7 +104,17 @@ const SECCIONES: LegalSection[] = [
           Tu correo y tu teléfono solo los ve la administración del ministerio; tus maestros ven tu correo para las
           clases. Si tu nombre de usuario es tu correo, los demás ven un alias en su lugar.
         </li>
-        <li>El día de tu última visita y si usas la aplicación solo lo ve la administración del ministerio.</li>
+        <li>
+          El registro de tus visitas (cuándo entras, cuánto tiempo estás y en qué partes de la web) y si usas la aplicación
+          solo lo ve la administración del ministerio.
+        </li>
+        <li>
+          Las personas con las que te escribes, y tus amigos y vecinos en los juegos, ven si estás en línea.
+        </li>
+        <li>
+          Quienes te acompañan en la academia (maestros, líderes, tu mentor y tu iglesia, si es aliada) ven tu avance y tu
+          tiempo de estudio.
+        </li>
         <li>Los mensajes privados solo los ven las personas de la conversación.</li>
         <li>Si denuncias algo, solo la administración ve tu denuncia y quién la hizo.</li>
         <li>Si bloqueas a alguien, no se le avisa.</li>
@@ -227,13 +238,8 @@ const SECCIONES: LegalSection[] = [
 export default function Privacidad() {
   return (
     <LegalPage
-      kicker="Privacidad"
-      title={
-        <>
-          Política de <span className="fire-text">privacidad</span>
-        </>
-      }
-      updated="26 de diciembre de 2026"
+      title="Política de privacidad"
+      updated="27 de diciembre de 2026"
       intro="Cuidamos tus datos como cuidamos a las personas: pedimos solo lo necesario, no los vendemos y puedes borrarlos cuando quieras."
       sections={SECCIONES}
     />

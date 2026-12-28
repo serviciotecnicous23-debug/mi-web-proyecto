@@ -18,6 +18,7 @@ import { apartadosDe } from "./bloqueos";
 import { PATRON_CUENTA_ELIMINADA } from "./sesiones";
 import { MAX_FIJADAS, POR_PAGINA, esTipo, leerCodigo, tipoDe, type Invitacion, type Muro, type Publicacion } from "@shared/comunidad";
 import { administraWeb } from "@shared/roles";
+import { nombrePublico } from "@shared/alias";
 import type { PublicacionCompartida } from "./seo";
 
 export const COMUNIDAD_SQL = `
@@ -102,16 +103,28 @@ export async function quienInvita(codigo: unknown, nueva: number): Promise<numbe
   return id && id !== nueva ? id : null;
 }
 
+/**
+ * La fila de la vista previa, lista para server/seo.ts. La ve cualquiera (WhatsApp, Facebook, buscadores): el nombre del
+ * autor es el que ven los demás, nunca su usuario tal cual (en cuentas viejas es su correo).
+ */
+function compartidaDeFila(r: { id: unknown; tipo: unknown; content: unknown; autor_id: unknown; display_name: unknown; username: unknown }): PublicacionCompartida {
+  return {
+    id: Number(r.id),
+    tipo: esTipo(r.tipo) ? r.tipo : "mensaje",
+    nombre: nombrePublico({ id: r.autor_id, displayName: r.display_name, username: r.username }, ""),
+    texto: String(r.content ?? ""),
+  };
+}
+
 /** Para la vista previa de un enlace compartido (server/static.ts): la publicación, si existe y su cuenta no se borró. */
 export async function publicacionCompartida(id: number): Promise<PublicacionCompartida | null> {
   const { rows } = await pool.query(
-    `SELECT p.id, p.content, COALESCE(x.tipo, 'mensaje') AS tipo, COALESCE(NULLIF(u.display_name, ''), u.username) AS nombre
+    `SELECT p.id, p.content, COALESCE(x.tipo, 'mensaje') AS tipo, u.id AS autor_id, u.display_name, u.username
        FROM member_posts p JOIN users u ON u.id = p.user_id LEFT JOIN comunidad_publicaciones x ON x.post_id = p.id
       WHERE p.id = $1 AND u.username !~ '${PATRON_CUENTA_ELIMINADA}'`,
     [id],
   );
-  const r = rows[0];
-  return r ? { id: Number(r.id), tipo: esTipo(r.tipo) ? r.tipo : "mensaje", nombre: String(r.nombre ?? ""), texto: String(r.content ?? "") } : null;
+  return rows[0] ? compartidaDeFila(rows[0]) : null;
 }
 
 export function registerComunidadRoutes(app: Express) {

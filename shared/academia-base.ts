@@ -12,6 +12,7 @@
 
 import type { MapaVista } from "./academia-atlas";
 import type { NarracionVista } from "./narracion";
+import type { Guardada } from "./reflexion";
 
 export const NOMBRE_ACADEMIA = "Academia Avivando el Fuego";
 /** El lema: 2 Timoteo 2:15 (RV1960, frase literal comprobada con la Biblia de la web). */
@@ -210,7 +211,7 @@ export function parteEscrita(medida: MedidaExamen): string {
   const cortas = medida.escritas - breves;
   const partes: string[] = [];
   if (cortas === 1) partes.push(breves ? `una respuesta corta (${medida.minutosEscrita} minutos)` : `una respuesta escrita (${medida.minutosEscrita} minutos)`);
-  else if (cortas > 1) partes.push(`${cortas} respuestas ${breves ? "cortas" : "escritas"} (${medida.minutosEscrita} minutos cada una)`);
+  else if (cortas > 1) partes.push(breves ? `${cortas} respuestas cortas (${medida.minutosEscrita} minutos cada una)` : `${cortas} respuestas escritas (${medida.minutosEscrita} minutos cada una)`);
   const mb = minutosDe(medida, "breve");
   if (breves === 1) partes.push(`un escrito breve de ${ESCRITA.breve.min} a ${ESCRITA.breve.max} palabras (${mb} minutos)`);
   else if (breves > 1) partes.push(`${breves} escritos breves de ${ESCRITA.breve.min} a ${ESCRITA.breve.max} palabras (${mb} minutos cada uno)`);
@@ -906,13 +907,16 @@ export type LeccionVista = {
    * cuando vuelve a la lección (solo de las que ya respondió bien).
    */
   repaso: (PreguntaVista & { hecha: boolean; primera: boolean; resuelta: { correcta: string; explica: string; ref: string } | null })[];
-  progreso: { completada: boolean; reflexion: string } | null;
+  /** `reflexion`: lo de «Para la vida», con lo que hace falta para juntarlo con lo de otros aparatos (shared/reflexion.ts). */
+  progreso: ({ completada: boolean; reflexion: string } & Pick<Guardada, "marcas" | "vez">) | null;
   /** La lección de antes y la que sigue en la materia, y cómo se llaman. */
   anterior: string | null;
   siguiente: string | null;
   vecinas: { anterior: string | null; siguiente: string | null };
   publica: boolean;
   conSesion: boolean;
+  /** De quién es: lo que escribe y no llega queda en su aparato con este número (lib/reflexion-sin-enviar.ts). */
+  cuenta: number | null;
   /** Inscrito en la academia (ficha y matrícula). */
   matriculado: boolean;
   /** Inscrito en la materia: puede completar la lección y guardar su avance. */

@@ -17,6 +17,7 @@ import {
   type CapituloDelPlan, type Marca, type PlanAbierto, type PlanEnLista,
 } from "@shared/lectura";
 import { HIGHLIGHT_COLORS } from "@shared/schema";
+import { nombrePublico } from "@shared/alias";
 
 /** Cuántos días dura cada plan, desde cuándo y de cuál se copió. Los de antes lo decían en la descripción. */
 export const LECTURA_SQL = `
@@ -65,8 +66,18 @@ async function enLista(filas: FilaPlan[], hoy: string, ajenos: boolean): Promise
   });
 }
 
-const elPlan = async (id: number): Promise<FilaPlan | undefined> =>
-  (await pool.query(`SELECT p.*, COALESCE(u.display_name, u.username) AS autor FROM reading_plans p JOIN users u ON u.id = p.user_id WHERE p.id = $1`, [id])).rows[0];
+/** Las columnas del dueño del plan; `conAutor` arma con ellas su nombre. */
+const DEL_AUTOR = "u.display_name AS autor_nombre, u.username AS autor_usuario";
+type FilaConAutor = FilaPlan & { autor_nombre?: unknown; autor_usuario?: unknown };
+/** El dueño del plan como lo ven los demás: un plan compartido lo ve cualquiera, y su usuario puede ser su correo. */
+export function conAutor({ autor_nombre, autor_usuario, ...p }: FilaConAutor): FilaPlan {
+  return { ...p, autor: nombrePublico({ id: p.user_id, displayName: autor_nombre, username: autor_usuario }) };
+}
+
+const elPlan = async (id: number): Promise<FilaPlan | undefined> => {
+  const fila = (await pool.query(`SELECT p.*, ${DEL_AUTOR} FROM reading_plans p JOIN users u ON u.id = p.user_id WHERE p.id = $1`, [id])).rows[0];
+  return fila ? conAutor(fila) : undefined;
+};
 const elDia = (req: Request) => (isDateString(req.query.hoy) ? req.query.hoy : localDate());
 
 /** Lo que resaltó y anotó, con el texto de la RV1960 si ya está guardado en la base (y si no, el de la RV1909). */
@@ -182,9 +193,9 @@ export function registerLecturaRoutes(app: Express) {
   }));
   app.get("/api/lectura/compartidos", con(async (req, res, yo) => {
     const { rows } = await pool.query(
-      `SELECT p.*, COALESCE(u.display_name, u.username) AS autor, (SELECT count(*)::int FROM reading_plans o WHERE o.origen = p.id AND o.user_id <> p.user_id) AS siguen
+      `SELECT p.*, ${DEL_AUTOR}, (SELECT count(*)::int FROM reading_plans o WHERE o.origen = p.id AND o.user_id <> p.user_id) AS siguen
        FROM reading_plans p JOIN users u ON u.id = p.user_id WHERE p.is_public AND p.user_id <> $1 ORDER BY p.created_at DESC LIMIT 60`, [yo]);
-    res.json(await enLista(await sinApartados(req, rows as FilaPlan[], (p) => p.user_id), elDia(req), true));
+    res.json(await enLista(await sinApartados(req, (rows as FilaConAutor[]).map(conAutor), (p) => p.user_id), elDia(req), true));
   }));
   app.get("/api/lectura/planes/:id", con(async (req, res, yo) => {
     const p = await elPlan(Number(req.params.id) || 0);
