@@ -8,6 +8,7 @@ import { ponVersos } from "./versos";
 import { ponSoy } from "./soy";
 import { ponDonde } from "./donde";
 import { ponTrigo } from "./trigo";
+import "./oveja";
 import { ponLibros } from "./libros";
 import { ponFamilias } from "./familias";
 import palabrasEs from "./datos/palabras-es.json";

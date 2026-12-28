@@ -17,6 +17,7 @@ import { PINTURAS } from "@shared/mente/pinturas";
 import { ponRedes, type EstadoRedes } from "@shared/mente/redes";
 import type { EstadoRollo } from "@shared/mente/rollo";
 import type { EstadoRompecabezas } from "@shared/mente/rompecabezas";
+import type { EstadoOveja } from "@shared/mente/oveja";
 import type { EstadoSopa } from "@shared/mente/sopa";
 import { MAPAS_DONDE, lugarDe, ponDonde, type EstadoDonde } from "@shared/mente/donde";
 import { ponFamilias, type EstadoFamilias } from "@shared/mente/familias";
@@ -412,5 +413,27 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     verso: cierra("familias"),
     leer: (e: EstadoFamilias) => e.ramas.map((r) => ({ w: r.t, ref: r.ref })),
     carga: async (l) => (await Promise.all([import("./Familias"), familias(l)]))[0],
+  },
+  oveja: {
+    id: "oveja",
+    nombre: "La oveja perdida",
+    corto: "Sal de noche con tu lámpara, busca a las ovejas que faltan y tráelas a casa",
+    grupo: "mente",
+    carpeta: "aventura",
+    niveles: { facil: "2 ovejas y un lobo", normal: "3 ovejas, un arroyo y dos lobos", dificil: "5 ovejas en cerros grandes" },
+    como: [
+      "Toca adónde quieres ir, o deja el dedo puesto y el pastor camina hacia él. En la computadora, usa las flechas.",
+      "Cada paso gasta aceite, y entre las matas gasta el doble. Los olivos llenan tu lámpara. En el corral hay más, en el cántaro.",
+      "Las huellas llevan a una oveja. Si tocas «Llamar», la más cercana responde y ves de qué lado viene.",
+      "La primera que halles va en tus hombros y las demás te siguen en fila. Llévalas al corral.",
+      "Los lobos no entran en la luz. Si una oveja se queda fuera, la espantan y hay que volver por ella. «Vara» los hace huir.",
+      "Con poco aceite, la lámpara alumbra menos. Vuelve antes de que se apague.",
+    ],
+    deHoy: true,
+    celebra: 3400,
+    logrado: "¡Todas en casa!",
+    filas: (e: EstadoOveja) => [{ t: "Ovejas", v: `${e.ovejas.filter((o) => o.est === 2).length} / ${e.ovejas.length}` }, { t: "Aceite que sobró", v: String(e.fin === 1 ? e.aceite + e.cantaro : 0) }],
+    verso: cierra("oveja"),
+    carga: () => import("./Oveja"),
   },
 };

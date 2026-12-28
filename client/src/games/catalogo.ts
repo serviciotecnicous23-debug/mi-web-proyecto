@@ -24,9 +24,12 @@ const accion = (id: string, nombre: string, texto: string): Tarjeta => ({ id, ir
 /** Los que usan el motor de «Palabras y mente» pero viven en otra carpeta (`carpeta` en games/mente/juegos.ts). */
 const biblia = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/biblia/${id}`, nombre, texto, arte: `mente-${id}`, clase: "preguntas", nuevo: true, hoy });
 
+const aventura = (id: string, nombre: string, texto: string, hoy: string): Tarjeta => ({ id, ir: `/juegos/aventura/${id}`, nombre, texto, arte: `mente-${id}`, clase: "aventura", nuevo: true, hoy });
+
 const mente = (id: string, nombre: string, texto: string, hoy?: string): Tarjeta => ({ id, ir: `/juegos/mente/${id}`, nombre, texto, arte: `mente-${id}`, clase: "mente", nuevo: true, hoy });
 
 export const CATALOGO: Tarjeta[] = [
+  aventura("oveja", "La oveja perdida", "Sal de noche con tu lámpara a buscarla", "La oveja"),
   biblia("soy", "¿Quién soy?", "Alguien habla detrás del velo", "¿Quién soy?"),
   biblia("donde", "¿Dónde fue?", "Lee lo que pasó y tócalo en el mapa", "¿Dónde?"),
   biblia("trigo", "El trigo y la cizaña", "¿Está en la Biblia? Sepáralo deprisa", "Trigo"),

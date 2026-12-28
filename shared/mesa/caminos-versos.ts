@@ -227,4 +227,12 @@ export const VERSOS_CAMINO: Record<string, string> = {
   "Éxodo 14:21": "Y extendió Moisés su mano sobre el mar, e hizo Jehová que el mar se retirase por recio viento oriental toda aquella noche; y volvió el mar en seco, y las aguas quedaron divididas.",
   "Éxodo 15:20": "Y María la profetisa, hermana de Aarón, tomó un pandero en su mano, y todas las mujeres salieron en pos de ella con panderos y danzas.",
   "Éxodo 10:26": "Nuestros ganados irán también con nosotros; no quedará ni una pezuña; porque de ellos hemos de tomar para servir a Jehová nuestro Dios, y no sabemos con qué hemos de servir a Jehová hasta que lleguemos allá.",
+  "Lucas 15:6": "…y al llegar a casa, reúne a sus amigos y vecinos, diciéndoles: Gozaos conmigo, porque he encontrado mi oveja que se había perdido.",
+  "Génesis 31:40": "De día me consumía el calor, y de noche la helada, y el sueño huía de mis ojos.",
+  "Juan 10:3": "A éste abre el portero, y las ovejas oyen su voz; y a sus ovejas llama por nombre, y las saca.",
+  "Salmos 23:4": "Aunque ande en valle de sombra de muerte, No temeré mal alguno, porque tú estarás conmigo; Tu vara y tu cayado me infundirán aliento.",
+  "Isaías 40:11": "Como pastor apacentará su rebaño; en su brazo llevará los corderos, y en su seno los llevará; pastoreará suavemente a las recién paridas.",
+  "Ezequiel 34:12": "Como reconoce su rebaño el pastor el día que está en medio de sus ovejas esparcidas, así reconoceré mis ovejas, y las libraré de todos los lugares en que fueron esparcidas el día del nublado y de la oscuridad.",
+  "Salmos 23:1": "Jehová es mi pastor; nada me faltará.",
+  "Juan 10:11": "Yo soy el buen pastor; el buen pastor su vida da por las ovejas.",
 };
