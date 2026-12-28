@@ -674,6 +674,12 @@ function citaDeClave(ref: string): { libro: string; capitulo: number; desde: num
 
 // ---------------------------------------------------------------- la corrección
 
+/**
+ * (27-dic) Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no haya reconocido una buena respuesta.
+ * La mira la Administración, pero al alumno no se le dice que está en revisión (`paraElAlumno`).
+ */
+export const NOTA_BAJA = "nota baja";
+
 export type OpcionesCorreccion = { pegado?: boolean; tarde?: boolean };
 
 /** Corrige una respuesta escrita con su clave. Devuelve la nota (0–100), la explicación y si hay que revisarla. */
@@ -772,6 +778,7 @@ export function corregirEscrita(clave: ClaveEscrita, texto: string, op: Opciones
   nota = Math.round(Math.max(0, Math.min(100, nota)));
   const dudosa = nota >= 40 && nota < 75;
   if (dudosa) marcas.push("nota dudosa");
+  else if (nota < 40 && todas.length >= min && !marcas.length) marcas.push(NOTA_BAJA);
   return {
     nota,
     ideas: clave.ideas.map((i) => ({ texto: i.texto, ok: encontradas.has(i.id), ...(medias.has(i.id) ? { medio: true } : {}) })),
@@ -781,6 +788,11 @@ export function corregirEscrita(clave: ClaveEscrita, texto: string, op: Opciones
     palabras: todas.length,
     detalle: { ideas: [...encontradas], medias: [...medias], errores: errores.map((e) => e.id), marcas, puntos, total },
   };
+}
+
+/** Lo que el alumno ve de su corrección: sin el detalle, y sin decir que está en revisión si solo es por la nota baja. */
+export function paraElAlumno({ detalle, ...vista }: ResultadoCorreccion): CorreccionVista {
+  return { ...vista, revisar: vista.revisar && !detalle.marcas.every((m) => m === NOTA_BAJA) };
 }
 
 /** Revisión de la clave al cargarla: pesos positivos, formas no vacías e ids únicos (lo usa el verificador). */

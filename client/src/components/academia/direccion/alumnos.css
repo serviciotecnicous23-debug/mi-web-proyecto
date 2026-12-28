@@ -355,7 +355,7 @@ html[data-zona='academia'] .pa-filtro[role='tab'][data-state='active']{backgroun
 .pa-cabecera>i{display:flex;width:38px;height:38px;flex-shrink:0;align-items:center;justify-content:center;border-radius:13px;background:var(--t-f,var(--ac-pri-suave));color:var(--t-t,var(--ac-pri-texto))}
 .pa-cabecera>i>svg{width:20px;height:20px}
 .pa-cabecera>span:not(.pa-anillo){min-width:0;flex:1}
-.pa-cabecera>.pa-n{align-self:center}
+.pa-cabecera>span.pa-n{flex:none;align-self:center}
 .pa-cabecera b{display:block;font:700 15px/19px var(--font-ac-titulo)}
 .pa-cabecera small{display:block;margin-top:1px;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
 .pa-cabecera .pa-anillo>small{display:none}
@@ -385,6 +385,28 @@ html[data-zona='academia'] .pa-filtro[role='tab'][data-state='active']{backgroun
 .pa-ayuda>summary{display:inline-flex;align-items:center;gap:5px;padding:5px 0;cursor:pointer;list-style:none;font-weight:650;color:var(--ac-pri-texto)}
 .pa-ayuda>summary::-webkit-details-marker{display:none}
 .pa-ayuda>summary>svg{width:15px;height:15px}
+
+/* ---- una práctica final: su renglón, en qué falló, qué se esperaba y darla por buena */
+.pa-final{display:flex;width:100%;align-items:center;gap:10px;border-radius:18px;background:var(--ac-sup);padding:10px;text-align:left;box-shadow:var(--pa-sombra);transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
+.pa-final:active{transform:scale(.985)}
+.pa-final:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
+.pa-final-dice{min-width:0;flex:1}
+.pa-final-dice b{display:block;font:700 14.5px/18px var(--font-ac-titulo)}
+.pa-final-dice small{display:block;margin-top:1px;font:500 12.5px/16px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-parte{border-radius:17px;background:color-mix(in oklab,var(--ac-sup-2) 58%,var(--ac-sup));padding:12px}
+.pa-parte[data-buena]{background:color-mix(in oklab,var(--ac-bien-f) 70%,var(--ac-sup))}
+.pa-dice{border-radius:12px;background:var(--ac-sup);padding:8px 11px 9px;box-shadow:inset 3px 0 0 var(--t-b,var(--ac-borde-f))}
+.pa-dice[data-tono='bien']{--t-b:var(--ac-bien-b)}
+.pa-dice[data-tono='atender']{--t-b:var(--ac-mal-b)}
+.pa-dice dt{font:650 11.5px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-dice dd{overflow-wrap:anywhere;white-space:pre-line;font:500 14.5px/20px var(--font-ac-ui)}
+.pa-buena{display:flex;width:100%;min-height:48px;align-items:center;gap:11px;margin-top:10px;border-radius:13px;background:var(--ac-sup);padding:7px 12px;text-align:left;font:700 14px/18px var(--font-ac-ui);box-shadow:var(--pa-sombra);-webkit-tap-highlight-color:transparent}
+.pa-buena>i{display:flex;width:26px;height:26px;flex-shrink:0;align-items:center;justify-content:center;border-radius:9px;box-shadow:inset 0 0 0 2px var(--ac-borde-f);color:transparent}
+.pa-buena>i>svg{width:17px;height:17px}
+.pa-buena small{display:block;font:500 12px/15px var(--font-ac-ui);color:var(--ac-texto-2)}
+.pa-buena[aria-checked='true']>i{background:#2b8a5e;box-shadow:none;color:#fff}
+.pa-buena:active{translate:0 1px}
+.pa-buena:focus-visible{outline:3px solid var(--ac-foco);outline-offset:2px}
 
 /* ---- confirmar un cambio en el expediente (y las ventanas de aprobar) */
 .pa-confirma{border-radius:20px;background:color-mix(in oklab,var(--ac-pri) 9%,var(--ac-sup));padding:14px;box-shadow:0 14px 34px -14px #2b1a4080}

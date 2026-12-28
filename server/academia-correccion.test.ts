@@ -1,20 +1,7 @@
 // Pruebas del corrector automático de respuestas escritas: npx tsx --test server/academia-correccion.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  alcanceNegacion,
-  analizar,
-  buscarForma,
-  citasEscritas,
-  corregirEscrita,
-  distancia,
-  expandir,
-  fonetica,
-  negacionDeErrores,
-  palabrasDe,
-  problemasDeClave,
-  type ClaveEscrita,
-} from "./academia-correccion";
+import { NOTA_BAJA, alcanceNegacion, analizar, buscarForma, citasEscritas, corregirEscrita, distancia, expandir, fonetica, negacionDeErrores, palabrasDe, problemasDeClave, type ClaveEscrita, paraElAlumno } from "./academia-correccion";
 import { BANCOS } from "./academia/index";
 
 const e1 = BANCOS.get("n1-salvacion")!.escritas.find((e) => e.id === "n1-salvacion-e1")!;
@@ -111,6 +98,23 @@ test("la respuesta fuera de tiempo vale cero y la pegada queda para revisar", ()
   const pegada = corregirEscrita(e1, e1.modelo, { pegado: true });
   assert.ok(pegada.revisar);
   assert.ok(pegada.nota >= 90);
+});
+
+test("menos de 40 con una respuesta completa: la mira la Administración, y al alumno no se le dice", () => {
+  const r = corregirEscrita(e1, "Creo que tiene que ver con lo que Él hizo en la cruz cuando nos amó y nos abrazó aunque andábamos lejos de casa.");
+  assert.ok(r.nota < 40, `nota ${r.nota}`);
+  assert.deepEqual(r.detalle.marcas, [NOTA_BAJA]);
+  assert.ok(r.revisar);
+  const vista = paraElAlumno(r);
+  assert.equal(vista.revisar, false);
+  assert.equal(vista.nota, r.nota);
+  assert.ok(!("detalle" in vista), "las marcas y las ideas encontradas no salen del servidor");
+  // muy corta, en blanco o copiada de la pregunta: no es que el corrector no la entendiera
+  for (const t of ["", "No sé.", "Pues Dios."]) assert.equal(corregirEscrita(e1, t).revisar, false, t);
+  assert.ok(!corregirEscrita(e1, e1.pregunta).detalle.marcas.includes(NOTA_BAJA));
+  // lo que ya quedaba para revisar se le sigue diciendo
+  assert.equal(paraElAlumno(corregirEscrita(e1, e1.modelo, { pegado: true })).revisar, true);
+  assert.equal(paraElAlumno(corregirEscrita(e1, e1.modelo)).revisar, false);
 });
 
 // (una clave de prueba con ideas de varias palabras: las que el orden puede cambiar)

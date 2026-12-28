@@ -149,6 +149,7 @@ Las demás secciones usan las mismas piezas (24-dic), para que todo el panel se 
   las 105 materias de una vez;
 - **Pendientes** (`GrupoPendientes`): cada grupo con cuántos hay; en cada tarjeta, quién es, su nota a la derecha y los
   botones abajo. La explicación larga se abre al tocarla;
+- **Las prácticas finales** (27-dic): el primer grupo de Pendientes. Abajo se explica;
 - **Gestionar una materia de un alumno** (`gestion.tsx`): ventana con el color del nivel y la nota por partes; se cierra
   también con el botón «atrás» del teléfono;
 - **Historial**: de 25 en 25. **Quién puede ver y hacer qué**: en el teléfono, un rol a la vez.
@@ -156,6 +157,29 @@ Las demás secciones usan las mismas piezas (24-dic), para que todo el panel se 
 Las piezas: `.pa-cabecera` (ícono, título y una línea), `.pa-hueco` (caja suave dentro de una tarjeta), `.pa-boton`
 (principal, normal, de cuidado o callado) dentro de `.pa-botones`, `.pa-entre` (renglones separados) y `.pa-confirma`
 (la pregunta antes de un cambio).
+
+### Las prácticas finales (27-dic)
+
+El corrector automático a veces no reconoce una respuesta buena o es muy exigente. Por eso la práctica final que no llega a
+100 pasa sola a la Administración, que deja esa nota o la sube.
+
+- **Qué entra** (`FINALES_QUE_CUENTAN`, `server/academia-practicas-nota.ts`): de cada alumno y materia, la que vale, si
+  cuenta en su nota y no llegó a 100. Si la repite y saca 100, sale sola; si saca más sin llegar, entra la nueva. No entran
+  las materias aprobadas por suficiencia o convalidación, ni las aprobadas antes de que las prácticas contaran.
+- **Al alumno no le llega ningún aviso** ni ve que se revisó: solo su nota, como quede. La nota nunca baja de la que sacó.
+- **La hoja** (`server/academia-practicas-hoja.ts`): por cada actividad en que perdió puntos, qué se le preguntó, qué
+  respondió, qué se esperaba y por qué, en partes (cada hueco, pareja, frase o paso) que suman justo lo que sacó. Lo que
+  hizo bien queda plegado. `server/academia-practicas-hoja.test.ts` la comprueba con todas las actividades del catálogo en
+  todas sus formas: una forma nueva de jugar tiene que salir también aquí.
+- **La ventana** (`direccion/practicas-finales.tsx`): «Darla por buena» en cada parte, «Todas bien», o la nota a mano. Abajo
+  hay un solo botón, con la nota como va a quedar: «Dejar en 83» o «Subir a 92». Al guardar pasa sola a la siguiente. Las ya
+  revisadas quedan en «Lo que ya se revisó hace poco» y se pueden volver a poner como estaban.
+- **Lo que cambia** (`server/academia-practicas-revision.ts`, tabla `academia_practicas_revisiones`): la mejor nota de la
+  práctica final con sus estrellas y medallas, la nota de la materia, el nivel y la especialidad, y queda en el historial.
+  `materia_antes` guarda cómo estaba la materia antes de subirla: si se corrige, vuelve ahí y nunca más abajo.
+- **Subir una nota nunca quita nada.** Un nivel o una especialidad se reabren solo si una materia (o el integral, o el
+  trabajo final) deja de estar aprobada: `seQuito` en `reconsiderarNivel` y `reconsiderarEspecialidad`. Antes, a quien
+  completó un nivel cuando pedía menos, cualquier cambio de nota se lo podía quitar con su certificado.
 
 **Escribirle a un alumno.** «Enviar correo» abre el correo que le toca, listo para enviar (docs/correos-listos.md);
 «Mensaje» le escribe dentro de la academia. La pestaña **Correos** muestra a quién le falta un paso y le escribe a todo el

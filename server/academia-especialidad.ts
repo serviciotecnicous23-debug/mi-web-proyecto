@@ -20,7 +20,7 @@ import {
 } from "@shared/academia";
 import { TRABAJOS } from "./academia/trabajos";
 import { MENSAJE_CERRADA, accesoDe, claveTrabajo, enFila, estadoDe, estaInscrito, frenar, inscritoDe, marcarEstudio } from "./academia-comun";
-import { corregirEscrita } from "./academia-correccion";
+import { corregirEscrita, paraElAlumno } from "./academia-correccion";
 import { filaDe } from "./academia-examen";
 import { emitirEspecialidad } from "./academia-documentos";
 import { nivelesCompletos } from "./academia-inscripcion";
@@ -228,7 +228,7 @@ export function registerAcademiaEspecialidadRoutes(app: Express) {
           [a.userId, k, intento, r.nota],
         );
         await revisarEspecialidad(a.userId, e);
-        const { detalle: _d, ...correccion } = r;
+        const correccion = paraElAlumno(r);
         const resultado: ResultadoExamen = {
           intento,
           nota: r.nota,

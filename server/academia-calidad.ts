@@ -259,7 +259,8 @@ export function registerAcademiaCalidadRoutes(app: Express) {
       const contenido = alcanceDe(p.role, "contenido") !== "no" ? await contenidoPorAprobar() : 0;
       res.setHeader("Cache-Control", "no-store");
       const acompanar = r.acompanar ?? 0;
-      res.json({ escritas: r.escritas, apelaciones: r.apelaciones, actividades: r.actividades, acompanar, contenido, total: r.escritas + r.apelaciones + r.actividades + acompanar + contenido });
+      const finales = r.finales ?? 0;
+      res.json({ escritas: r.escritas, finales, apelaciones: r.apelaciones, actividades: r.actividades, acompanar, contenido, total: r.escritas + finales + r.apelaciones + r.actividades + acompanar + contenido });
     } catch (err) {
       console.error("[academia] pendientes:", err);
       res.sendStatus(500);

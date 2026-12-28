@@ -27,7 +27,7 @@ import {
 import { ROLES_ACADEMIA } from "@shared/academia-permisos";
 import { BANCOS, escritaPorId, materiaDe, materiaDeMini, preguntaPorId } from "./academia/index";
 import type { PreguntaObjetiva } from "./academia/tipos";
-import { corregirEscrita, type ClaveEscrita } from "./academia-correccion";
+import { corregirEscrita, paraElAlumno, type ClaveEscrita } from "./academia-correccion";
 import { numeroDe, opcionesDeExamen } from "./orden-examen";
 import { lugaresDeLaBuena, opcionesConBuenaEn } from "./academia-orden";
 import { elegirEscritas, elegirEscritasConBreves, elegirFinal } from "./academia-eleccion";
@@ -316,7 +316,7 @@ async function guardarEscrita(userId: number, clave: string, c: Curso, e: ClaveE
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8) RETURNING id`,
     [userId, clave, Number(rows[0]?.intentos || 1), e.id, texto, r.nota, JSON.stringify(r.detalle), r.revisar],
   );
-  const { detalle: _d, ...correccion } = r;
+  const correccion = paraElAlumno(r);
   c.notasEscritas.push({ id: e.id, nota: r.nota, texto, respuestaId: Number(ins.rows[0].id), correccion });
   c.e += 1;
   c.escritaEnviada = false;
