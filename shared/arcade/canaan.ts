@@ -337,7 +337,9 @@ export type EstadoCanaan = Estado & {
   gana: number;
   cuenta: Record<string, number>;
 };
-const mas = (e: EstadoCanaan, q: string, n = 1) => (e.cuenta[q] = (e.cuenta[q] ?? 0) + n);
+/** Las misiones, los puntos y el récord son de quien abrió la partida: el primero en tirar. Los amigos solo llevan su tarjeta. */
+const mas = (e: EstadoCanaan, q: string, n = 1) => void (e.turno || (e.cuenta[q] = (e.cuenta[q] ?? 0) + n));
+const paga = (e: EstadoCanaan, dio: number) => ((e.gana += dio), e.turno || (e.puntos += dio));
 export const hoyoDe = (e: EstadoCanaan) => HOYOS[e.hoyos[e.k]];
 const puntosDe = (golpes: number, par: number) => (golpes === 1 ? 1000 : golpes > GOLPES ? 30 : golpes <= par - 2 ? 900 : golpes === par - 1 ? 700 : golpes === par ? 500 : golpes === par + 1 ? 350 : golpes === par + 2 ? 200 : 100);
 
@@ -348,14 +350,13 @@ function llega(e: EstadoCanaan) {
 function cierra(e: EstadoCanaan, metio: boolean) {
   const h = hoyoDe(e), g = metio ? e.golpes : GOLPES + 1, dio = Math.round(puntosDe(g, h.par) * NIVEL[e.nivel].por);
   e.tarjeta[e.turno][e.k] = g;
-  e.gana += dio;
-  e.puntos += dio;
+  paga(e, dio);
   mas(e, "golpes", g);
   if (metio) {
     mas(e, "hoyos");
     if (g === 1) mas(e, "enUno");
     if (g < h.par) mas(e, "bajoPar");
-    if (e.rebotes > (e.cuenta.carambola ?? 0)) e.cuenta.carambola = e.rebotes;
+    if (!e.turno && e.rebotes > (e.cuenta.carambola ?? 0)) e.cuenta.carambola = e.rebotes;
   }
   e.fase = "copa";
   e.espera = metio ? 66 : 30;
@@ -387,8 +388,8 @@ function sigue(e: EstadoCanaan) {
 export const CANAAN: JuegoDeAccion<EstadoCanaan> = registra({
   id: "canaan",
   empezar({ nivel, opciones }: Inicio) {
-    const reto = Number(opciones.reto) >= 1 && Number(opciones.reto) <= RETOS.length ? Math.floor(Number(opciones.reto)) : 0, gente = reto ? 1 : entre(Math.floor(Number(opciones.gente) || 1), 1, 4);
-    const hoyos = (reto ? RETOS[reto - 1].hoyos : opciones.hoyos === "corto" ? "14679" : "123456789").split("").map((x) => Number(x) - 1);
+    const reto = Number(opciones.reto) >= 1 && Number(opciones.reto) <= RETOS.length ? Math.floor(Number(opciones.reto)) : 0, quienes = opciones.gente ?? "1", gente = reto ? 1 : entre(Math.floor(Number(quienes[0]) || 1), 1, 4);
+    const hoyos = (reto ? RETOS[reto - 1].hoyos : quienes.endsWith("c") ? "14679" : "123456789").split("").map((x) => Number(x) - 1);
     const e = { fin: null, puntos: 0, n: 0, sucesos: [], nivel, reto, hoyos, k: 0, gente, turno: 0, tarjeta: Array.from({ length: gente }, () => []), cuenta: {} } as unknown as EstadoCanaan;
     llega(e);
     return e;
@@ -424,8 +425,7 @@ export const CANAAN: JuegoDeAccion<EstadoCanaan> = registra({
         const dio = Math.round(20 * NIVEL[e.nivel].por);
         e.tomadas[k] = true;
         mas(e, "provisiones");
-        e.puntos += dio;
-        e.gana += dio;
+        paga(e, dio);
         e.sucesos.push({ t: "provision", x, z, n: dio });
       });
       if (r === "copa") return cierra(e, true);

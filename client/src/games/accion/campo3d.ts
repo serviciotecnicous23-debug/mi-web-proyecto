@@ -195,8 +195,11 @@ export function agua({ claro = "#5fa9b5", hondo = "#0f3a4c", va = [0.02, 0.015],
       .replace("#include <color_fragment>", `
         enAgua = ${propia ? "vSuya" : "vec2(dot(vDonde, uA), dot(vDonde, uB))"} * ${crece.toFixed(3)};
         onA = texture2D(uOnda, enAgua + uVa * uT).xyz * 2.0 - 1.0;
-        onB = texture2D(uOnda, enAgua * 2.17 + vec2(0.31, 0.7) + uVa * uT * 1.7 - vec2(0.013, 0.021) * uT).xyz * 2.0 - 1.0;
-        float cresta = onA.z * 0.62 + onB.z * 0.38;
+        // la segunda va girada y a otro paso, y una muy grande las mezcla: así no se nota que la foto se repite
+        onB = texture2D(uOnda, mat2(0.79, 0.61, -0.61, 0.79) * enAgua * 1.63 + vec2(0.31, 0.7) + uVa * uT * 1.7 - vec2(0.013, 0.021) * uT).xyz * 2.0 - 1.0;
+        float ancha = texture2D(uOnda, mat2(0.6, -0.8, 0.8, 0.6) * enAgua * 0.21 + uVa * uT * 0.3).z;
+        onA = mix(onB, onA, 0.25 + 0.5 * ancha);
+        float cresta = onA.z * 0.6 + onB.z * 0.34 + (ancha - 0.5) * 0.5;
         diffuseColor.rgb = mix(uHondo, uClaro, smoothstep(-0.5, 0.75, cresta));
         float blanca = smoothstep(${(0.62 - espuma * 0.62).toFixed(3)}, ${(0.95 - espuma * 0.5).toFixed(3)}, cresta) * ${Math.min(1, 0.35 + espuma).toFixed(3)};
         ${cresta ? `blanca = max(blanca, smoothstep(${(1 - cresta).toFixed(3)}, 1.0, vSuya.y + onA.z * 0.12));` : ""}
@@ -231,7 +234,8 @@ export class Plantas {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.x += sin(uT * 1.4 + instanceMatrix[3][0] * 1.7 + instanceMatrix[3][2]) * 0.018 * position.y * position.y;");
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 uHueco;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
           float lejosDe = distance(gl_FragCoord.xy, uHueco.xy) / max(uHueco.z, 0.001);
-          if (uHueco.z > 0.0 && lejosDe < 0.62 + 0.38 * fract(dot(floor(gl_FragCoord.xy), vec2(0.754877, 0.56984)))) discard;`);
+          if (uHueco.z > 0.0 && lejosDe < 0.62 + 0.38 * fract(dot(floor(gl_FragCoord.xy), vec2(0.754877, 0.56984)))) discard;`)
+          .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.25, 0.0)).xyz);");
       };
       m.customProgramCacheKey = () => "planta";
       const im = new InstancedMesh(this.hoja, m, s.length);

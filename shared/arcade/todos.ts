@@ -4,4 +4,5 @@ import "./honda";
 import "./escol";
 import "./salterio";
 import "./marrojo";
+import "./canaan";
 export { ACCION } from "./base";

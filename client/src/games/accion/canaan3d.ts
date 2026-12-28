@@ -1,0 +1,889 @@
+/**
+ * «Rumbo a la tierra prometida» en 3D: nueve campos de minigolf, uno por cada parada del pueblo, cada cual con su luz. El césped, los
+ * bordillos y el agua salen de los mismos contornos con que se juega (shared/arcade/canaan.ts): si algo se mueve en las reglas, se
+ * mueve aquí. Las piezas del campo están en campo3d.ts; lo que cambia de una parada a otra, en `LUGARES`.
+ */
+import {
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, RingGeometry, SRGBColorSpace, Shape, SphereGeometry, Sprite, SpriteMaterial, TextureLoader, TorusGeometry, Vector2, Vector3, Vector4, type Material, type Texture,
+} from "three";
+import { azarConSemilla } from "@shared/mesa";
+import { CUADROS, type Suceso } from "@shared/arcade/base";
+import { BOLA, COPA, altura, camino, corre, dentro, golpeDe, ladosDe, mueveA, saleA, terreno, type EstadoCanaan, type P, type Terreno } from "@shared/arcade/canaan";
+import { mezcla, type Aire, type Escena, type Mirada, type Orillas } from "@/games/mesa3d/escena";
+import { cargaFiguras } from "@/games/mesa3d/figuras";
+import { junta, losa, marco, mueve, pinta, reparte, torno } from "@/games/mesa3d/geometria";
+import type { Mesa3D } from "@/games/mesa3d/Lienzo";
+import { Materiales, redondel } from "@/games/mesa3d/materiales";
+import type { Bucle } from "./bucle";
+import { Bandera, Flecha, Fotos, Plantas, agua, aleja, bordillo, farol, franja, hoyuelos, mancha, redondo, seBorra, type Agua, type Sembrada } from "./campo3d";
+import { Cascajo, Estelas, Luces } from "./efectos";
+
+export const AIRE_CANAAN: Aire = { pared: "#8d8373", piso: "#5b4d3a", ventana: "#fff3dc", cielo: "#cfdbe4", sol: "#ffffff", hojas: false };
+/** Qué tan abajo queda el suelo de afuera, y cuánto hay que arrastrar para dar el golpe más fuerte. */
+const SUELO = -0.6, TIRO = 4.6;
+export const COLORES = ["#ffffff", "#ff6a4d", "#58a8ff", "#ffc23d"];
+const M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), W = new Vector3(), Y = new Vector3(0, 1, 0), C = new Color();
+const ACCION = "/arte-juegos/v1/accion/";
+
+type Lugar = {
+  suelo: "adobe" | "arena" | "hierba" | "pedrego"; tinte: string; piedra: ["travertino" | "caliza" | "pizarra", string]; cesped: string;
+  /** La luz: el sol (color, fuerza y de dónde viene), cuánto alumbra lo demás, el color del cielo y con qué se tiñe el paisaje pintado. */
+  sol: [string, number, [number, number, number]]; claro: number; cielo: [string, number]; fondo: string;
+  /** Lo que se siembra solo alrededor: planta, cuántas y de qué alto a qué alto. */
+  siembra: [string, number, number, number][];
+  piedras: number;
+  frutas: string[];
+};
+const LUGARES: Lugar[] = [
+  // Ramesés, la noche que salieron
+  { suelo: "adobe", tinte: "#cdb79c", piedra: ["caliza", "#e6d2b0"], cesped: "#a9c4b4", sol: ["#8fa8ff", 1.7, [-12, 26, 9]], claro: 0.22, cielo: ["#5b74c9", 0.8], fondo: "#3a4c8f", siembra: [["palma", 5, 2.4, 3.3], ["seca", 7, 0.6, 1]], piedras: 20, frutas: ["re-pan"] },
+  // el mar abierto, al amanecer
+  { suelo: "arena", tinte: "#c9b48f", piedra: ["travertino", "#ecdcbc"], cesped: "#dff0c4", sol: ["#ffdca6", 3.6, [13, 24, -4]], claro: 0.74, cielo: ["#b9e4ff", 0.9], fondo: "#d3e4f2", siembra: [], piedras: 30, frutas: ["re-pan"] },
+  // Mara
+  { suelo: "pedrego", tinte: "#f2cda8", piedra: ["caliza", "#f0dcb8"], cesped: "#e8efb8", sol: ["#fff0d4", 4, [-10, 28, 7]], claro: 0.66, cielo: ["#d4e2ee", 0.6], fondo: "#ffffff", siembra: [["seca", 12, 0.6, 1.1], ["retama", 8, 0.7, 1.2], ["acacia", 2, 2.2, 2.9]], piedras: 34, frutas: ["fr-datil"] },
+  // Elim
+  { suelo: "hierba", tinte: "#cfd9a4", piedra: ["travertino", "#fff0d2"], cesped: "#f2f7c8", sol: ["#ffe6b8", 3.9, [-12, 24, 9]], claro: 0.72, cielo: ["#cfeaf2", 0.7], fondo: "#fff6e4", siembra: [["palma", 8, 2.5, 3.6], ["juncos", 9, 0.8, 1.2], ["granado", 3, 1.1, 1.5], ["lavanda", 6, 0.6, 0.9]], piedras: 14, frutas: ["fr-datil"] },
+  // el desierto de Sin, con el rocío de la mañana
+  { suelo: "arena", tinte: "#ffe6bd", piedra: ["caliza", "#f7e6c6"], cesped: "#eef2bc", sol: ["#ffdfb0", 3.8, [-14, 20, 3]], claro: 0.7, cielo: ["#dbe6f4", 0.7], fondo: "#fff1dc", siembra: [["seca", 10, 0.5, 0.9], ["retama", 7, 0.6, 1]], piedras: 26, frutas: ["mana"] },
+  // Horeb
+  { suelo: "pedrego", tinte: "#eebf96", piedra: ["travertino", "#f3dfbd"], cesped: "#e4efb6", sol: ["#ffefd2", 4, [-9, 28, 9]], claro: 0.66, cielo: ["#cfe0f0", 0.6], fondo: "#ffffff", siembra: [["acacia", 3, 2, 2.8], ["retama", 9, 0.6, 1.1], ["seca", 8, 0.5, 0.9]], piedras: 40, frutas: ["mana"] },
+  // Sinaí, con la nube encima
+  { suelo: "pedrego", tinte: "#a68b7d", piedra: ["pizarra", "#c3c0c4"], cesped: "#c4d8ae", sol: ["#dbe3ff", 2.7, [-8, 28, 8]], claro: 0.5, cielo: ["#9fb0d8", 0.8], fondo: "#8088a8", siembra: [["seca", 10, 0.5, 1], ["retama", 5, 0.6, 1]], piedras: 46, frutas: ["mana"] },
+  // Escol
+  { suelo: "hierba", tinte: "#e6e2a4", piedra: ["travertino", "#fff2d6"], cesped: "#fbfbcc", sol: ["#ffedc4", 4.1, [-12, 25, 8]], claro: 0.76, cielo: ["#d6ecf6", 0.7], fondo: "#fff8ea", siembra: [["vid", 9, 1.2, 1.7], ["granado", 4, 1.2, 1.6], ["higuera", 3, 1.7, 2.3], ["trigo", 9, 0.7, 1], ["olivo", 2, 2, 2.6]], piedras: 10, frutas: ["fr-uva", "fr-granada", "fr-higo"] },
+  // el Jordán, con el sol que cae sobre la tierra prometida
+  { suelo: "hierba", tinte: "#d8cf96", piedra: ["travertino", "#ffe9c4"], cesped: "#f4f0ba", sol: ["#ffc583", 4.1, [-17, 19, -3]], claro: 0.66, cielo: ["#c4d2f0", 0.7], fondo: "#ffdcb4", siembra: [["anemonas", 10, 0.5, 0.8], ["olivo", 4, 2, 2.7], ["juncos", 8, 0.8, 1.2], ["palma", 3, 2.6, 3.4], ["trigo", 5, 0.7, 1]], piedras: 14, frutas: ["fr-miel", "fr-higo", "fr-granada"] },
+];
+
+/** Hacia dónde queda un punto desde otro, para acostar algo a lo largo. */
+const giraA = (x0: number, z0: number, x1: number, z1: number) => Math.atan2(x1 - x0, z1 - z0);
+/** Una cinta entre dos líneas (cada punto: x, y, z), con su foto a lo largo; `k` oscurece y `a` deja ver lo de atrás. */
+function cinta(filas: [number, number, number][][], { largo = 1, k = null as null | ((i: number, j: number) => [number, number]) } = {}): BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], ix: number[] = [], n = filas[0].length;
+  let va = 0;
+  filas.forEach((f, i) => {
+    if (i) va += Math.hypot(f[0][0] - filas[i - 1][0][0], f[0][2] - filas[i - 1][0][2]);
+    f.forEach((p, j) => {
+      pos.push(...p);
+      uv.push(va / largo, j / (n - 1));
+      const [c, a] = k ? k(i, j) : [1, 1];
+      col.push(c, c, c, a);
+    });
+    if (i) for (let j = 0; j < n - 1; j++) { const a = (i - 1) * n + j, b = i * n + j; ix.push(a, b, b + 1, a, b + 1, a + 1); }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  if (k) g.setAttribute("color", new BufferAttribute(new Float32Array(col), 4));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  return g;
+}
+/** Una luz que sube y se desvanece (la columna de fuego, el resplandor de la copa). */
+function subida(): Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const x = c.getContext("2d")!, im = x.createImageData(64, 64);
+  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) im.data.set([255, 255, 255, 255 * Math.sin(((i + 0.5) / 64) * Math.PI) ** 2 * (1 - (63 - j) / 63) ** 1.2], (j * 64 + i) * 4);
+  x.putImageData(im, 0, 0);
+  return new CanvasTexture(c);
+}
+/** El maná: «una cosa menuda, redonda» (Éxodo 16:14), un puñado sobre una hoja. */
+function mana(): Texture {
+  const c = document.createElement("canvas"), az = azarConSemilla(16);
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  x.fillStyle = "#5f8a3c";
+  x.beginPath();
+  x.ellipse(64, 88, 54, 26, 0, 0, 7);
+  x.fill();
+  for (let i = 0; i < 46; i++) {
+    const k = i / 46, a = az() * 6.28, r = Math.sqrt(az()) * (1 - k * 0.72), px = 64 + Math.cos(a) * r * 44, py = 88 - k * 44 + Math.sin(a) * r * 14, g = x.createRadialGradient(px - 3, py - 4, 1, px, py, 11);
+    g.addColorStop(0, "#fffdf4");
+    g.addColorStop(0.7, "#efe2c0");
+    g.addColorStop(1, "#b99f6c");
+    x.fillStyle = g;
+    x.beginPath();
+    x.arc(px, py, 9.5, 0, 7);
+    x.fill();
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+export type Avisos = { suceso: (s: Suceso, x: number, y: number) => void; cuadro: () => void };
+
+export class Canaan3D implements Mesa3D {
+  private mat = new Materiales();
+  private fotos = new Fotos();
+  private lector = new TextureLoader();
+  private figuras = new Map<string, BufferGeometry>();
+  /** Lo que dura toda la partida, y lo que se suelta al cambiar de parada. */
+  private propios: { dispose(): void }[] = [];
+  private delSitio: { dispose(): void }[] = [];
+  private sitio = new Group();
+  private cual = -1;
+  private t!: Terreno;
+  private plantas: Plantas | null = null;
+  private aguas: Agua[] = [];
+  private rio: { malla: Mesh; m: Agua; corre: P; y: number; hay: number }[] = [];
+  private brillan: { m: { opacity: number }; de: number; v: number }[] = [];
+  private moviles: { g: Group; k: number }[] = [];
+  private brincan = new Map<string, { o: Group | Mesh; y: number; t: number }[]>();
+  private provisiones: { s: Sprite; y: number; ida: number }[] = [];
+  private imagenes = new Map<string, Texture>();
+  private bandera = new Bandera(1.75, "#c3301c");
+  private bola!: Mesh<SphereGeometry, MeshPhysicalMaterial>;
+  private aro!: Mesh<RingGeometry, MeshBasicMaterial>;
+  private flecha: Flecha;
+  private estelas: Estelas;
+  private polvo: Luces;
+  private cascajo: Cascajo;
+  private otra: DirectionalLight;
+  private lejos = { value: new Vector4(0, -1, 10.5, 15) };
+  private blanco = redondel("rgba(255,255,255,1)", "rgba(255,255,255,0)");
+  private luces: PointLight[] = [];
+  private nube: MeshBasicMaterial | null = null;
+  private relampago = 0;
+  private sombras = 0;
+  private reloj = 0;
+  private o: Orillas = { arriba: 90, abajo: 90, lados: 5 };
+  private encuadrada = 0;
+  private viva = true;
+  /** El dedo que apunta: dónde empezó. */
+  private yo: { id: number; x: number; z: number } | null = null;
+  /** Hacia dónde y con qué fuerza saldría ahora (null: nadie apunta). */
+  apunta: { rumbo: number; fuerza: number } | null = null;
+  private golpe = 0;
+
+  constructor(private e: Escena, private b: Bucle<EstadoCanaan>, private avisa: Avisos) {
+    e.mundo.add(this.sitio, this.bandera.g);
+    e.camara.far = 160;
+    e.sol.angle = 0.52;
+    e.sol.shadow.camera.near = 12;
+    e.sol.shadow.camera.far = 60;
+    this.otra = e.scene.children.find((x) => (x as DirectionalLight).isDirectionalLight) as DirectionalLight;
+    this.flecha = new Flecha(e.mundo);
+    this.estelas = new Estelas(e.mundo, 1, 22, 0.16);
+    this.polvo = new Luces(e.mundo, 120, this.blanco);
+    this.cascajo = new Cascajo(e.mundo, 60, -0.1);
+    const piel = hoyuelos();
+    this.bola = new Mesh(new SphereGeometry(BOLA, 40, 28), new MeshPhysicalMaterial({ color: "#fff", roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2, bumpMap: piel, bumpScale: 1.6 }));
+    this.bola.castShadow = true;
+    this.aro = new Mesh(new RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: "#ffe6a8", transparent: true, depthWrite: false, toneMapped: false }));
+    this.aro.renderOrder = 5;
+    e.mundo.add(this.bola, this.aro);
+    this.propios.push(piel, this.bola.material, this.aro.material);
+    for (let i = 0; i < 4; i++) {
+      const l = new PointLight("#ffb45e", 0, 6.5, 1.6);
+      this.luces.push(l);
+      e.mundo.add(l);
+    }
+    e.alPaso = (dt) => this.pasa(dt);
+    if (import.meta.env.DEV) Object.assign(window, { __ac: { m: this, b } });
+  }
+  /** Las figuras llegan primero; con ellas se arma la primera parada, y ya se piden las fotos de la que sigue. */
+  listas = async () => {
+    this.figuras = await cargaFiguras(`${ACCION}canaan`);
+    if (!this.viva) return;
+    this.monta(this.b.e.hoyos[this.b.e.k]);
+    await Promise.all([this.mat.listas(), this.fotos.listas(), ...[...this.imagenes.values()].map((x) => x.userData.lista as Promise<void>)]);
+    this.plantas?.otraVez();
+    this.sombras = 4;
+  };
+
+  // ---------------------------------------------------------------- ayudantes
+  private pon(g: BufferGeometry, m: Material, { en = this.sitio as Group, sombra = true, recibe = true, orden = 0 } = {}) {
+    const x = new Mesh(g, m);
+    x.castShadow = sombra;
+    x.receiveShadow = recibe;
+    x.renderOrder = orden;
+    en.add(x);
+    return x;
+  }
+  private suyo<T extends { dispose(): void }>(x: T): T {
+    this.delSitio.push(x);
+    return x;
+  }
+  private basico(p: ConstructorParameters<typeof MeshBasicMaterial>[0]) {
+    return this.suyo(new MeshBasicMaterial(p));
+  }
+  private piedra = (tinte = LUGARES[this.cual].piedra[1]) => this.mat.de(LUGARES[this.cual].piedra[0], { tinte, pulido: 0.24, relieve: 1, sombras: true });
+  private alto = (x: number, z: number) => altura(this.t.h, x, z);
+  private imagen(n: string): Texture {
+    let x = this.imagenes.get(n);
+    if (!x) {
+      if (n === "mana") (x = mana()), (x.userData = { lista: Promise.resolve() });
+      else {
+        let ya = () => {};
+        const lista = new Promise<void>((si) => (ya = si));
+        x = this.lector.load(`${ACCION}${n}.webp`, () => ya(), undefined, () => ya());
+        x.colorSpace = SRGBColorSpace;
+        x.userData = { lista };
+      }
+      this.imagenes.set(n, x);
+      this.propios.push(x);
+    }
+    return x;
+  }
+  /** Una figura tallada, del `alto` que se pida, mirando hacia `giro`. */
+  private figura(n: string, x: number, y: number, z: number, alto: number, giro: number, m: Material, en: Group = this.sitio) {
+    const g = this.figuras.get(n)!, g0 = new Group(), o = this.pon(g, m, { en: g0 });
+    if (!g.boundingBox) g.computeBoundingBox();
+    const c = g.boundingBox!;
+    o.position.set(-(c.min.x + c.max.x) / 2, -c.min.y, -(c.min.z + c.max.z) / 2);
+    g0.scale.setScalar(alto / (c.max.y - c.min.y));
+    g0.position.set(x, y, z);
+    g0.rotation.y = giro;
+    en.add(g0);
+    return g0;
+  }
+  private tallada = (tinte: string, pulido = 0.3) => this.mat.liso(tinte, { pulido, sombras: true });
+
+  // ---------------------------------------------------------------- una parada
+  private monta(i: number) {
+    if (this.cual === i) return this.siguiente();
+    this.desmonta();
+    this.cual = i;
+    const L = LUGARES[i], t = (this.t = terreno(i)), h = t.h, e = this.e;
+    // la luz
+    const [sol, fuerza, de] = L.sol, k = 36 / Math.hypot(...de);
+    e.sol.color.set(sol);
+    e.sol.intensity = fuerza;
+    e.sol.position.set(de[0] * k, de[1] * k, de[2] * k);
+    e.scene.environmentIntensity = L.claro;
+    this.otra.color.set(L.cielo[0]);
+    this.otra.intensity = L.cielo[1];
+    e.lienzo.parentElement?.style.setProperty("--tinte", L.fondo);
+    this.luces.forEach((l) => (l.intensity = 0));
+    // primero lo propio del lugar, para que nada se siembre encima
+    this.ocupa = i === 5 ? [[-9, -1.2, 13, 2.6]] : i === 8 ? [[-30, -1.6, 30, 2.8]] : [];
+    this.elCampo(L);
+    this.losPostes();
+    const s: Sembrada[] = [this.rameses, this.mar, this.mara, this.elim, this.sin, this.horeb, this.sinai, this.escol, this.jordan][i].call(this);
+    for (const q of s) this.ocupa.push([q.x - q.alto * 0.4, q.z - 0.4, q.x + q.alto * 0.4, q.z + 0.4]);
+    this.elSuelo(L);
+    s.push(...this.siembraSuelta(L));
+    for (const p of h.postes ?? []) if (p.de === "palma") s.push({ n: "palma", x: p.x, z: p.z, y: 0, alto: 2.3, espejo: p.x > 0 });
+    this.plantas = s.length ? new Plantas(this.sitio, this.fotos, s, e.quieto) : null;
+    // la bandera y lo que se recoge
+    this.bandera.g.position.set(h.copa[0], this.alto(...h.copa) - 0.2, h.copa[1]);
+    this.provisiones = h.provisiones.map(([x, z], n) => {
+      const sp = new Sprite(this.suyo(new SpriteMaterial({ map: this.imagen(L.frutas[n % L.frutas.length]), alphaTest: 0.02 }))), y = this.alto(x, z);
+      if (!i) sp.material.color.setScalar(0.86);
+      sp.scale.setScalar(0.6);
+      sp.position.set(x, y + 0.34, z);
+      const som = this.pon(new PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2), this.basico({ map: this.blanco, color: "#000", transparent: true, opacity: 0.36, depthWrite: false }), { sombra: false, recibe: false, orden: 2 });
+      som.position.set(x + 0.05, y + 0.012, z + 0.03);
+      sp.userData = { som };
+      this.sitio.add(sp);
+      return { s: sp, y: y + 0.34, ida: 0 };
+    });
+    this.siguiente();
+    this.encuadra(this.o, this.encuadrada ? 950 : 0, true);
+    void this.fotos.listas().then(() => (this.plantas?.otraVez(), (this.sombras = 3)));
+    // lo de la parada que sigue se va bajando mientras tanto
+    const s2 = this.b.e.hoyos[this.b.e.k + 1];
+    if (s2 !== undefined) setTimeout(() => {
+      if (!this.viva) return;
+      const l = LUGARES[s2];
+      this.fotos.pide(`t-${l.suelo}`);
+      l.siembra.forEach(([n]) => this.fotos.pide(`p-${n}`));
+      l.frutas.forEach((n) => this.imagen(n));
+    }, 2500);
+  }
+  /** Le toca a otro, o empieza el hoyo: todo vuelve a su lugar. */
+  private siguiente() {
+    this.apunta = null;
+    this.yo = null;
+    this.bola.material.color.set(COLORES[this.b.e.gente > 1 ? this.b.e.turno : 0]);
+    this.provisiones.forEach((p) => ((p.ida = 0), (p.s.visible = p.s.userData.som.visible = true), p.s.scale.setScalar(0.6), (p.s.material.opacity = 1)));
+    this.sombras = 3;
+  }
+  private desmonta() {
+    this.plantas?.suelta();
+    this.plantas = null;
+    const tallas = new Set(this.figuras.values());
+    this.sitio.traverse((o) => { const g = (o as Mesh).geometry; if (g && !tallas.has(g) && !(o as Sprite).isSprite) g.dispose(); if ((o as InstancedMesh).isInstancedMesh) (o as InstancedMesh).dispose(); });
+    this.sitio.clear();
+    this.delSitio.splice(0).forEach((x) => x.dispose());
+    this.aguas = [];
+    this.rio = [];
+    this.brillan = [];
+    this.moviles = [];
+    this.brincan.clear();
+    this.nube = null;
+  }
+
+  /** El suelo de afuera, que se borra a lo lejos para que siga el paisaje pintado, y sus piedras sueltas. */
+  private elSuelo(L: Lugar) {
+    const map = this.fotos.pide(`t-${L.suelo}`), crudo = this.suyo(new MeshStandardMaterial({ map, color: L.tinte, roughness: 1, bumpMap: map, bumpScale: 1.4 })), color = L.suelo === "hierba" ? "0.55" : "0.9";
+    crudo.onBeforeCompile = (s) => void (s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", `
+        vec3 suelo = texture2D(map, vMapUv).rgb * 0.6 + texture2D(map, vMapUv.yx * 0.37 + 0.21).rgb * 0.4;
+        diffuseColor.rgb *= mix(vec3(dot(suelo, vec3(0.3, 0.6, 0.1))), suelo, ${color}) * 1.08;`));
+    crudo.customProgramCacheKey = () => `suelo${color}`;
+    const m = seBorra(crudo, this.lejos);
+    const g = new PlaneGeometry(64, 52, 1, 1).rotateX(-Math.PI / 2), uv = g.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 14.2, uv.getY(i) * 11.5);
+    this.pon(g, m, { sombra: false, orden: -2 }).position.y = SUELO;
+    if (!L.piedras) return;
+    const az = azarConSemilla(90 + this.cual), roca = new InstancedMesh(this.figuras.get("penasco")!, this.tallada(this.cual === 6 ? "#8d8084" : "#cbb294", 0.12), L.piedras), fuera = aleja(this.t.borde, 0.75);
+    let n = 0;
+    for (let k = 0; k < L.piedras * 6 && n < L.piedras; k++) {
+      const x = (az() - 0.5) * 19, z = (az() - 0.5) * 24 - 1, r = 0.1 + az() * az() * 0.42;
+      if (dentro(fuera, x, z) || this.pisa(x, z)) continue;
+      roca.setMatrixAt(n, M.compose(V.set(x, SUELO - r * 0.12, z), Q.setFromAxisAngle(Y, az() * 6.3), W.setScalar(r)));
+      roca.setColorAt(n++, C.setScalar(0.72 + az() * 0.45));
+    }
+    roca.count = n;
+    roca.castShadow = roca.receiveShadow = true;
+    this.sitio.add(roca);
+  }
+  /** ¿Cae sobre algo que ya está puesto (agua, casas, la peña)? */
+  private ocupa: [number, number, number, number][] = [];
+  private pisa = (x: number, z: number) => this.ocupa.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+
+  private elCampo(L: Lugar) {
+    const t = this.t, h = t.h, alto = this.alto, cruza = t.agua.find((a) => a.p.some(([x]) => Math.abs(x) > 4.7)), charcas = t.agua.filter((a) => a !== cruza);
+    const loma = h.lomas?.[0], huecos = [loma ? redondo(loma.x, loma.z, loma.r, 48) : redondo(h.copa[0], h.copa[1], COPA, 30), ...t.islas.map((x) => x.p), ...charcas.map((x) => x.p), ...(h.charcos ?? []).map((c) => redondo(c.x, c.z, c.r)), ...t.arena];
+    // el césped, en los pedazos que hagan falta
+    const zs = cruza ? [cruza.p.reduce((s, q) => Math.min(s, q[1]), 99), cruza.p.reduce((s, q) => Math.max(s, q[1]), -99)] : [], cortes = h.perfil ? [...h.perfil.map((q) => q[0])].sort((a, b) => a - b) : [];
+    const partes = cruza ? [franja(t.borde, -99, zs[0]), franja(t.borde, zs[1], 99)] : cortes.length ? [-99, ...cortes].map((z, i) => franja(t.borde, z, cortes[i] ?? 99)) : [t.borde];
+    const pasto = this.elPasto(L.cesped);
+    for (const p of partes) this.pon(mancha(p, huecos.filter((q) => dentro(p, q.reduce((s, a) => s + a[0], 0) / q.length, q.reduce((s, a) => s + a[1], 0) / q.length)), alto), pasto, { sombra: !!h.perfil });
+    if (loma) {
+      const n = 48, filas = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 15 }, (_, j) => { const a = (-(i % n) / n) * Math.PI * 2, r = COPA + ((loma.r - COPA) * j) / 14, x = loma.x + Math.cos(a) * r, z = loma.z + Math.sin(a) * r; return [x, j === 14 ? 0 : alto(x, z), z] as [number, number, number]; }));
+      this.pon(cinta(filas), pasto, { sombra: false });
+    }
+    // una sombra suave al pie del bordillo
+    const orla = this.basico({ color: "#0d1405", transparent: true, vertexColors: true, depthWrite: false });
+    for (const [p, d] of [[t.borde, -0.42], ...t.islas.map((x) => [x.p, 0.36])] as [P[], number][]) {
+      const otro = aleja(p, d), uno = aleja(p, 0), n = uno.length, sobre = (q: P) => cruza && q[1] > zs[0] - 0.02 && q[1] < zs[1] + 0.02;
+      const filas = Array.from({ length: n + 1 }, (_, i) => [uno[i % n], otro[i % n]].map((q) => [q[0], alto(q[0], q[1]) + 0.008, q[1]] as [number, number, number]));
+      this.pon(cinta(filas, { k: (i, j) => [1, j || sobre(uno[i % n]) ? 0 : 0.42] }), orla, { sombra: false, recibe: false, orden: 1 });
+    }
+    // el bordillo, piedra por piedra; sobre el río, no hay
+    const piedra = this.piedra(), salta = cruza ? (_: number, z: number) => z > zs[0] + 0.12 && z < zs[1] - 0.12 : null;
+    this.pon(bordillo(t.borde, alto, { fondo: SUELO - 0.08, semilla: 11 + this.cual, salta }), piedra);
+    for (const x of t.islas) {
+      this.pon(bordillo(x.p, () => 0, { hacia: -1, ancho: 0.15, sube: 0.34, hondo: 0.05, largo: 0.8, semilla: 5 }), piedra);
+      this.pon(mancha(aleja(x.p, -0.1), [], () => 0.24, 2), this.suyo(new MeshStandardMaterial({ map: this.fotos.pide("t-pedrego"), color: "#8a6448", roughness: 1 })), { sombra: false });
+    }
+    // el agua: lagunas y fuentes
+    for (const a of charcas) {
+      const m = this.laguna(a.p, -0.3, { claro: "#6fb1ab", hondo: "#123f42" });
+      m.userData.t.value = 3;
+      this.pon(bordillo(a.p, () => 0, { hacia: 1, ancho: 0.24, sube: 0.055, hondo: 0.5, largo: 0.72, semilla: 21, salta: (x, z) => h.puente !== undefined && cercaDe(x, z, h.puente) < h.puente.ancho / 2 + 0.05 }), piedra);
+    }
+    for (const c of h.charcos ?? []) {
+      const p = redondo(c.x, c.z, c.r);
+      this.laguna(p, -0.13, this.cual === 1 ? { claro: "#8fd6d8", hondo: "#1d6d7d" } : { claro: "#8fdcd9", hondo: "#1a6c7c" });
+      this.pon(bordillo(p, () => 0, { hacia: 1, ancho: 0.15, sube: 0.05, hondo: 0.26, largo: 0.34, semilla: Math.round(c.x * 9 + c.z * 31), junta: 0.01 }), piedra);
+    }
+    // la arena, un poco hundida
+    if (t.arena.length) {
+      const map = this.fotos.pide("t-arena"), m = this.suyo(new MeshStandardMaterial({ map, color: "#fff2d2", roughness: 1, bumpMap: map, bumpScale: 1.6 }));
+      for (const p of t.arena) {
+        this.pon(mancha(p, [], () => -0.05, 2.2), m, { sombra: false });
+        const adentro = aleja(p, -0.24), afuera = aleja(p, 0), n = afuera.length;
+        this.pon(cinta(Array.from({ length: n + 1 }, (_, i) => [[afuera[i % n][0], 0, afuera[i % n][1]], [adentro[i % n][0], -0.046, adentro[i % n][1]]] as [number, number, number][])), m, { sombra: false });
+      }
+    }
+    // la copa: el hueco, su aro y el resplandor
+    const [cx, cz] = h.copa, cy = alto(cx, cz), base = loma ? alto(cx + COPA, cz) : cy;
+    this.pon(mueve(new CylinderGeometry(COPA, COPA, 0.5, 30, 1, true), cx, base - 0.25, cz), this.basico({ color: "#15100b", side: BackSide }), { sombra: false, recibe: false });
+    this.pon(mueve(new CylinderGeometry(COPA, COPA, 0.02, 30), cx, base - 0.46, cz), this.basico({ color: "#080604" }), { sombra: false, recibe: false });
+    this.pon(mueve(new RingGeometry(COPA - 0.012, COPA + 0.05, 40).rotateX(-Math.PI / 2), cx, base + 0.012, cz), this.basico({ color: this.cual ? "#fff6e2" : "#cfd6f2", toneMapped: false }), { sombra: false, recibe: false, orden: 2 });
+    const luz = this.basico({ map: this.blanco, color: "#ffe39a", transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false });
+    this.pon(mueve(new PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), cx, cy + 0.03, cz), luz, { sombra: false, recibe: false, orden: 3 });
+    this.brillan.push({ m: luz, de: 0.34, v: 2.2 });
+    // de dónde se sale
+    const [sx, sz] = h.sale;
+    this.pon(mueve(new RingGeometry(0.4, 0.455, 44).rotateX(-Math.PI / 2), sx, 0.012, sz), this.basico({ color: "#fff3d2", transparent: true, opacity: 0.75 }), { sombra: false, recibe: false, orden: 2 });
+  }
+  private elPasto(tinte: string): MeshStandardMaterial {
+    const map = this.fotos.pide("t-cesped"), m = this.suyo(new MeshStandardMaterial({ map, color: tinte, roughness: 1, envMapIntensity: 0.7 }));
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vDonde;").replace("#include <project_vertex>", "#include <project_vertex>\nvDonde = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      // dos tamaños de la misma foto, para que no se note que se repite, y las franjas del corte
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vDonde;").replace("#include <map_fragment>", `
+        vec3 chico = texture2D(map, vDonde.xz * 0.46).rgb, grande = texture2D(map, vDonde.zx * 0.171 + 0.37).rgb;
+        float corte = smoothstep(-0.12, 0.12, sin((vDonde.z + vDonde.x * 0.18) * 2.6));
+        vec3 hoja = pow(chico * 0.62 + grande * 0.38, vec3(0.86));
+        hoja = mix(vec3(dot(hoja, vec3(0.3, 0.6, 0.1))), hoja, 0.72) * vec3(1.16, 1.02, 0.86);
+        diffuseColor.rgb *= hoja * mix(1.1, 1.36, corte);`);
+    };
+    m.customProgramCacheKey = () => "pasto";
+    return m;
+  }
+  private laguna(p: readonly P[], y: number, c: { claro: string; hondo: string; va?: number[]; espuma?: number }): Agua {
+    const m = this.suyo(agua({ ...c, crece: 0.42, opaca: 0.93 }));
+    this.pon(mancha(p, [], () => y), m, { sombra: false, orden: 1 });
+    this.aguas.push(m);
+    return m;
+  }
+  private losPostes() {
+    const h = this.t.h;
+    for (const [i, p] of (h.postes ?? []).entries()) {
+      const y = this.alto(p.x, p.z);
+      let o: Group | Mesh | null = null;
+      if (p.de === "cantaro") {
+        o = this.pon(torno([[0, 0], [0.2, 0], [0.24, 0.05], [0.37, 0.3], [0.38, 0.44], [0.3, 0.64], [0.16, 0.78], [0.14, 0.88], [0.2, 0.96], [0.2, 1], [0.15, 1], [0.1, 0.86], [0, 0.8]], 40), this.mat.liso(["#b8683f", "#a95a38", "#c07a4c"][i % 3], { pulido: 0.3 }));
+        o.scale.setScalar(p.r / 0.38);
+      } else if (p.de === "rueda") o = this.rueda(p.r);
+      else if (p.de === "oveja") o = this.figura("oveja", p.x, y, p.z, 0.92, i ? 1.1 : -2, this.tallada("#f6ead6", 0.2));
+      else if (p.de === "roca") o = this.figura("penasco", p.x, y - 0.06, p.z, p.r * 1.5, i * 1.9, this.tallada(this.cual === 6 ? "#94888c" : "#c9a184", 0.14));
+      else if (p.de === "piedra") o = this.figura("penasco", p.x, y - 0.03, p.z, p.r * 1.35, i * 2.4, this.tallada(["#d8cbb4", "#c4b59c", "#e4dac6"][i % 3], 0.2));
+      else if (p.de === "cesta") o = this.cesta(p.r, i);
+      else this.pon(mueve(bordillo(redondo(0, 0, p.r - 0.16, 18), () => 0, { ancho: 0.16, sube: 0.16, hondo: 0, fondo: -0.02, largo: 0.3, semilla: i + 3 }), p.x, y, p.z), this.piedra());
+      if (!o) continue;
+      if (p.de === "cantaro" || p.de === "rueda" || p.de === "cesta") o.position.set(p.x, y, p.z);
+      this.brincan.set(p.de, [...(this.brincan.get(p.de) ?? []), { o, y: o.position.y, t: 0 }]);
+    }
+    (h.mueve ?? []).forEach((m, k) => {
+      const g = new Group();
+      if (m.que === "codorniz") for (const [x, z, a] of [[0, 0, 0.5], [0.26, 0.2, 0.36], [-0.24, 0.22, 0.34]]) this.figura("codorniz", x, 0, z, a, Math.PI / 2, this.tallada("#a9814f", 0.24), g);
+      else this.figura(m.que, 0, 0, 0, m.que === "racimo" ? 1.25 : 1.4, 0, this.tallada("#c39a62", 0.3), g);
+      this.sitio.add(g);
+      this.moviles.push({ g, k });
+    });
+  }
+  /** Una rueda de carro acostada, con sus ocho rayos. */
+  private rueda(r: number): Group {
+    const g = new Group(), madera = this.mat.de("nogal", { tinte: "#d9b48a", pulido: 0.24 }), rayos = Array.from({ length: 8 }, (_, i) => new CylinderGeometry(0.035, 0.045, r - 0.08, 8).rotateZ(Math.PI / 2).translate(r / 2, 0.1, 0).rotateY((i / 8) * Math.PI * 2 + 0.2));
+    this.pon(junta(mueve(new TorusGeometry(r - 0.075, 0.075, 12, 40).rotateX(Math.PI / 2), 0, 0.1, 0), ...rayos), madera, { en: g });
+    this.pon(torno([[0, 0], [0.15, 0], [0.16, 0.16], [0.11, 0.24], [0, 0.25]], 24), this.mat.metal("#b98a4a", { puro: 0.6, pulido: 0.5 }), { en: g });
+    this.sitio.add(g);
+    return g;
+  }
+  private cesta(r: number, i: number): Group {
+    const g = new Group(), vueltas = Array.from({ length: 5 }, (_, k) => mueve(new TorusGeometry(r * (0.74 + k * 0.05), 0.045, 8, 30).rotateX(Math.PI / 2), 0, 0.05 + k * 0.085, 0));
+    this.pon(junta(...vueltas, new CylinderGeometry(r * 0.9, r * 0.7, 0.42, 26, 1, true).translate(0, 0.21, 0)), this.mat.de("roble", { tinte: "#d6a766", pulido: 0.2 }), { en: g }).castShadow = true;
+    const az = azarConSemilla(i + 7), frutas = Array.from({ length: 15 }, (_, k) => { const a = k * 2.4, d = Math.sqrt(k / 15) * r * 0.74; return pinta(mueve(new SphereGeometry(0.085 + az() * 0.03, 12, 9), Math.cos(a) * d, 0.42 + (1 - d / r) * 0.14, Math.sin(a) * d), [["#5b2b63", "#7a3a7e"], ["#b8322c", "#d45a3a"], ["#6d3f58", "#8a9a3e"]][i % 3][k % 2]); });
+    this.pon(junta(...frutas), this.mat.liso("#ffffff", { pulido: 0.6, barniz: 0.4, sombras: true }), { en: g });
+    this.sitio.add(g);
+    return g;
+  }
+  /** Las plantas que crecen solas alrededor, sin tapar el campo ni desde abajo (de pie) ni desde la derecha (acostado). */
+  private siembraSuelta(L: Lugar): Sembrada[] {
+    const az = azarConSemilla(300 + this.cual * 7), fuera = aleja(this.t.borde, 0.62), o: Sembrada[] = [];
+    for (const [n, cuantas, a, b] of L.siembra)
+      for (let k = 0, van = 0; k < cuantas * 14 && van < cuantas; k++) {
+        const x = (az() - 0.5) * 17, z = (az() - 0.5) * 23 - 1, alto = a + az() * (b - a), tapa = alto * 0.62 - 0.3;
+        if (dentro(fuera, x, z) || this.pisa(x, z) || o.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (alto + q.alto) ** 2 * 0.075)) continue;
+        let mal = false;
+        for (let d = 0.3; d <= tapa; d += 0.3) mal = mal || dentro(this.t.borde, x, z - d) || dentro(this.t.borde, x - d, z);
+        if (mal) continue;
+        van++;
+        o.push({ n, x, z, y: SUELO - 0.04, alto, espejo: az() < 0.5, gris: 0.86 + az() * 0.2 });
+      }
+    return o;
+  }
+  /** Un farol encendido. Los primeros cuatro alumbran de verdad. */
+  private faroles(l: P[], y = SUELO, fuerza = 9) {
+    const madera = this.mat.de("nogal", { tinte: "#8a6a4c", pulido: 0.3 }), luz = this.basico({ color: "#ffc877", toneMapped: false });
+    l.forEach(([x, z], i) => {
+      const g = farol(madera, luz, 0.66);
+      g.position.set(x, y, z);
+      this.sitio.add(g);
+      if (this.luces[i]) (this.luces[i].intensity = fuerza), this.luces[i].position.set(x, y + 1, z);
+      const m = this.basico({ map: this.blanco, color: "#ff9d3c", transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false });
+      this.pon(mueve(new PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), x, y + 0.02, z), m, { sombra: false, recibe: false, orden: 1 });
+      this.brillan.push({ m, de: 0.42, v: 5 + i });
+    });
+  }
+
+  // ---------------------------------------------------------------- cada lugar
+  /** Las casas de adobe, con sus ventanas encendidas la noche que salieron. */
+  private rameses(): Sembrada[] {
+    const map = this.fotos.pide("t-adobe"), adobe = this.suyo(new MeshStandardMaterial({ map, color: "#e2c5a0", roughness: 1, bumpMap: map, bumpScale: 1 })), luz = this.basico({ color: "#ffb65a", toneMapped: false }), oscuro = this.basico({ color: "#1c120b" });
+    const casa = (x: number, z: number, w: number, d: number, alto: number) => {
+      const g = new Group(), y = alto;
+      this.pon(reparte(junta(losa(w, d, alto, { esquina: 0.1, canto: 0.05, y }), marco(w + 0.06, d + 0.06, [w - 0.26, d - 0.26], 0.24, { esquina: 0.1, canto: 0.04, y: y + 0.2 })), 2.6), adobe, { en: g });
+      // vigas, puerta y ventanas
+      this.pon(junta(...Array.from({ length: Math.round(w / 0.5) }, (_, i) => new CylinderGeometry(0.045, 0.045, d + 0.44, 8).rotateX(Math.PI / 2).translate(-w / 2 + 0.3 + (i * (w - 0.6)) / (Math.round(w / 0.5) - 1), y - 0.18, 0))), this.mat.de("nogal", { tinte: "#a07850", pulido: 0.2 }), { en: g });
+      this.pon(mueve(new BoxGeometry(0.46, 0.86, 0.05), -w * 0.2, 0.43, d / 2), oscuro, { en: g, sombra: false });
+      for (const q of [[w * 0.22, y - 0.62, d / 2, 0], [w / 2, y - 0.62, d * 0.1, 1]]) this.pon(new BoxGeometry(q[3] ? 0.05 : 0.34, 0.3, q[3] ? 0.34 : 0.05).translate(q[0], q[1], q[2]), luz, { en: g, sombra: false });
+      const m = this.basico({ map: this.blanco, color: "#ff9a3a", transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false });
+      this.pon(mueve(new PlaneGeometry(2.6, 2).rotateX(-Math.PI / 2), w * 0.22, 0.03, d / 2 + 0.7), m, { en: g, sombra: false, recibe: false, orden: 1 });
+      this.brillan.push({ m, de: 0.36, v: 1.4 });
+      g.position.set(x, SUELO, z);
+      this.sitio.add(g);
+      this.ocupa.push([x - w / 2 - 0.3, z - d / 2 - 0.3, x + w / 2 + 0.3, z + d / 2 + 1.2]);
+    };
+    casa(2.7, -0.9, 2.9, 2.5, 1.75);
+    casa(3.4, 3.1, 2.6, 2.6, 1.45);
+    casa(2.5, 6.9, 2.4, 1.9, 1.2);
+    casa(-6.6, -3.4, 2.6, 3, 1.9);
+    casa(-6.8, 3.6, 2.4, 3.2, 1.6);
+    casa(-2.8, -10.4, 3.2, 2.2, 1.8);
+    casa(2.6, -10.8, 3.6, 2.2, 1.5);
+    this.faroles([[0.55, 5.1], [-4.75, 0.4], [0.6, -2.3], [4.7, -5.2]]);
+    this.figura("moises", -4.9, SUELO, 5.6, 1.5, 2.2, this.tallada("#c9a074", 0.3));
+    return [];
+  }
+  /** Las aguas como muro a la derecha y a la izquierda (Éxodo 14:22), y la columna de fuego adelante. */
+  private mar(): Sembrada[] {
+    const alto = 1.9, p = aleja(this.t.borde, 1.12), n = p.length, arriba = aleja(this.t.borde, 1.3), nor = aleja(this.t.borde, 0.86);
+    const m = this.suyo(agua({ claro: "#7fd2d4", hondo: "#0d5e74", crece: 0.5, fuerza: 0.7, opaca: 0.9, propia: true, cresta: 0.3, va: [0.05, 0.09], doble: true }));
+    m.envMapIntensity = 1.1;
+    const filas = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 7 }, (_, j) => { const k = j / 6, c = Math.sin(k * Math.PI * 0.5), q = i % n, x = nor[q][0] + (p[q][0] - nor[q][0]) * (1 - (1 - k) * (1 - k)) + (arriba[q][0] - p[q][0]) * k * k, z = nor[q][1] + (p[q][1] - nor[q][1]) * (1 - (1 - k) * (1 - k)) + (arriba[q][1] - p[q][1]) * k * k; return [x, SUELO + c * (alto - SUELO), z] as [number, number, number]; }));
+    this.pon(cinta(filas, { largo: 1.6 }), m, { sombra: false, orden: 2 });
+    const cuadro: P[] = [[-30, -24], [30, -24], [30, 22], [-30, 22]], mar = this.suyo(seBorra(agua({ claro: "#5fc0c9", hondo: "#0b4d63", crece: 0.22, fuerza: 0.6, opaca: 0.98, espuma: 0.12, va: [0.02, 0.03] }), this.lejos));
+    this.pon(mancha(cuadro, [[...arriba].reverse()], () => alto), mar, { sombra: false, orden: 1 });
+    // la espuma del filo
+    const blanca = this.basico({ color: "#f4fdff", transparent: true, opacity: 0.8, vertexColors: true, depthWrite: false }), lejos = aleja(this.t.borde, 1.75);
+    this.pon(cinta(Array.from({ length: n + 1 }, (_, i) => [arriba, lejos].map((q) => [q[i % n][0], alto + 0.015, q[i % n][1]] as [number, number, number])), { k: (i, j) => [1, j ? 0 : 0.55 + 0.45 * Math.sin(i * 1.7)] }), blanca, { sombra: false, recibe: false, orden: 3 });
+    this.aguas.push(m, mar);
+    // la columna de fuego, al frente
+    const foto = this.suyo(subida());
+    for (const [w, h, c, o] of [[2.6, 5.6, "#ff7a1e", 0.8], [1.1, 5.2, "#ffd27a", 0.95]] as const) {
+      const luz = this.basico({ map: foto, color: c, transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false });
+      for (const g of [0, Math.PI / 2]) this.pon(new PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(g).translate(-2.9, alto - 0.1, -6.1), luz, { sombra: false, recibe: false, orden: 6 });
+      this.brillan.push({ m: luz, de: o, v: 7 });
+    }
+    this.luces[0].intensity = 26;
+    this.luces[0].position.set(-2.6, 3.4, -5.4);
+    return [];
+  }
+  /** El árbol que Moisés echó en las aguas amargas (Éxodo 15:25): el tronco es el puente. */
+  private mara(): Sembrada[] {
+    const { a, b, ancho } = this.t.h.puente!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), g = suelto(new CylinderGeometry(0.68, 0.76, l + 1.2, 30, 26).rotateX(Math.PI / 2)), p = g.getAttribute("position"), col = new Float32Array(p.count * 3);
+    // el cilindro acostado, con la cara de arriba labrada para pisar
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i) - 0.31, k = 1 + 0.05 * Math.sin(z * 5 + x * 9) * (y < -0.1 ? 1 : 0);
+      // en las orillas la corteza sube un poco; en medio, la madera labrada
+      const orilla = Math.abs(x) > ancho / 2 - 0.02, veta = 0.9 + 0.16 * Math.sin(x * 23 + Math.sin(z * 1.7) * 2.2) + 0.08 * Math.sin(z * 6 + x * 11);
+      p.setXYZ(i, x * k, y > 0 ? (orilla ? 0.05 : 0.012) : y * k, z);
+      const c = y > 0 && !orilla ? 1.1 * veta : 0.34 + 0.1 * Math.sin(z * 9 + x * 5);
+      col.set([c, c * (c > 0.6 ? 1 : 0.86), c * (c > 0.6 ? 0.96 : 0.74)], i * 3);
+    }
+    g.computeVertexNormals();
+    g.setAttribute("color", new BufferAttribute(col, 3));
+    const o = this.pon(reparte(g, 1.7, { veta: "z" }), this.mat.de("roble", { tinte: "#d9ad7a", pulido: 0.2, relieve: 1.2, sombras: true }));
+    o.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2);
+    o.rotation.y = giraA(a[0], a[1], b[0], b[1]);
+    // las ramas que le quedaron, por encima del agua
+    const rama = this.mat.de("nogal", { tinte: "#8b6a4a", pulido: 0.14 }), nx = -dz / l, nz = dx / l, hojas: Sembrada[] = [];
+    for (const [t, lado, largo] of [[0.24, 1, 0.62], [0.42, -1, 0.7], [0.63, 1, 0.55], [0.78, -1, 0.5]]) {
+      const q = this.pon(new CylinderGeometry(0.05, 0.1, largo, 10).translate(0, largo / 2, 0).rotateZ(-lado * 1.15), rama), x = a[0] + dx * t + nx * lado * 0.6, z = a[1] + dz * t + nz * lado * 0.6;
+      q.position.set(x, -0.12, z);
+      q.rotation.y = Math.atan2(-nz * lado, nx * lado) + (lado < 0 ? Math.PI : 0);
+      hojas.push({ n: "granado", x: x + nx * lado * largo * 0.8, z: z + nz * lado * largo * 0.8, y: -0.08, alto: 0.5 + largo * 0.3, espejo: lado < 0 });
+    }
+    this.figura("moises", 4.95, SUELO, -4.6, 1.5, -2.2, this.tallada("#c9a074", 0.3));
+    this.figura("camello", -5.3, SUELO, -8.6, 1.9, 0.9, this.tallada("#c69a64", 0.24));
+    return [...hojas, { n: "acacia", x: 5.4, z: -8.8, y: SUELO, alto: 3 }, { n: "seca", x: -4.9, z: 6.9, y: SUELO, alto: 1 }];
+  }
+  /** Doce fuentes y setenta palmeras. */
+  private elim(): Sembrada[] {
+    this.figura("camello", 5.4, SUELO, -8.9, 1.9, -0.9, this.tallada("#c69a64", 0.24));
+    return [{ n: "tienda", x: -5.4, z: -9.6, y: SUELO, alto: 2 }];
+  }
+  /** Las codornices de la tarde y el maná de la mañana, regado por la tierra. */
+  private sin(): Sembrada[] {
+    const az = azarConSemilla(16), n = 260, m = new InstancedMesh(new SphereGeometry(1, 8, 6), this.mat.liso("#fff8e6", { pulido: 0.3 }), n), fuera = aleja(this.t.borde, 0.55);
+    let k = 0;
+    for (let i = 0; i < 2400 && k < n; i++) {
+      const x = (az() - 0.5) * 15, z = (az() - 0.5) * 22;
+      if (!dentro(fuera, x, z)) m.setMatrixAt(k++, M.makeScale(1, 0.7, 1).scale(V.setScalar(0.03 + az() * 0.035)).setPosition(x, SUELO + 0.02, z));
+    }
+    m.count = k;
+    m.castShadow = true;
+    this.sitio.add(m);
+    this.figura("codorniz", -5, SUELO, 3.4, 0.55, 0.6, this.tallada("#a9814f", 0.24));
+    this.figura("codorniz", 5.1, SUELO, -1.4, 0.5, 3.4, this.tallada("#a9814f", 0.24));
+    return [{ n: "tienda", x: -4.6, z: -9.9, y: SUELO, alto: 2.2 }, { n: "tienda", x: 0.4, z: -10.6, y: SUELO, alto: 2, espejo: true }, { n: "tienda", x: 5.3, z: -9.7, y: SUELO, alto: 2.3 }, { n: "retama", x: 0, z: 0.6, y: SUELO, alto: 0.8 }, { n: "seca", x: 0.05, z: 4.2, y: SUELO, alto: 0.7 }];
+  }
+  /** La peña de donde salió el agua (Éxodo 17:6): cae por un lado, corre por el canal y pasa bajo el puente. */
+  private horeb(): Sembrada[] {
+    const q = this.t.h.puente!, [z0, z1] = [0, 1.5], y = -0.4, piedra = this.piedra();
+    const corte = this.suyo(new MeshStandardMaterial({ color: "#a48a66", roughness: 0.9, side: DoubleSide }));
+    this.laguna([[-7.4, z0], [12, z0], [12, z1], [-7.4, z1]], y, { claro: "#8fd8da", hondo: "#175f70", va: [-0.13, 0], espuma: 0.16 });
+    for (const [z, hacia] of [[z0, 1], [z1, -1]] as const) {
+      // los bancos del canal: adentro del campo hacen de pared; afuera, de orilla
+      const linea = (x0: number, x1: number, n = Math.ceil((x1 - x0) / 0.5)): P[] => Array.from({ length: n + 1 }, (_, i) => [x0 + ((x1 - x0) * i) / n, z] as P);
+      this.pon(bordillo(linea(-7.4, 12), () => 0, { abierto: true, hacia, ancho: 0.34, sube: -0.24, hondo: 0.5, fondo: SUELO - 0.05, largo: 0.9, semilla: 8, salta: (x) => dentro(this.t.borde, x, z + hacia * -0.2) }), piedra);
+      this.pon(cinta(linea(-3.9, 4.1).map(([x]) => [[x, 0.002, z], [x, SUELO, z]] as [number, number, number][])), corte);
+    }
+    this.puenteDeArco(q, piedra);
+    const roca = this.tallada("#c98f6a", 0.16);
+    this.figura("pena", -6.1, SUELO - 0.1, 0.1, 3.7, 1.1, roca);
+    this.figura("penasco", -4.9, SUELO - 0.05, -1, 1, 2, roca);
+    this.figura("penasco", -5.3, SUELO - 0.05, 2.6, 0.8, 0.4, roca);
+    // la cascada
+    const cae = this.suyo(agua({ claro: "#d8f4f6", hondo: "#5fb3c0", crece: 0.9, fuerza: 0.5, opaca: 0.86, espuma: 0.62, propia: true, va: [0, 0.9], doble: true }));
+    this.pon(cinta(Array.from({ length: 9 }, (_, i) => { const k = i / 8, x = -5.4 + Math.sin(k * 1.35) * 0.62; return [0.32, 1.2].map((z) => [x, 2.1 - k * k * 2.5, z] as [number, number, number]); }).reverse(), { largo: 1.2 }), cae, { sombra: false, orden: 2 });
+    this.aguas.push(cae);
+    this.figura("moises", -4.6, SUELO, 3.3, 1.55, -2.6, this.tallada("#c9a074", 0.3));
+    return [{ n: "juncos", x: 5.6, z: -0.7, y: SUELO, alto: 1 }, { n: "juncos", x: 4.9, z: 2.2, y: SUELO, alto: 0.8 }];
+  }
+  private puenteDeArco(q: { a: P; b: P; ancho: number; h: number }, piedra: Material) {
+    const { a, b, ancho, h } = q, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, sube = (t: number) => h * 16 * t * t * (1 - t) * (1 - t), N = 22;
+    // la calzada, con su pasto
+    this.pon(cinta(Array.from({ length: N + 1 }, (_, i) => { const t = i / N, y = sube(t) + 0.006; return [ancho / 2, 0, -ancho / 2].map((s) => [a[0] + dx * t + nx * s, y, a[1] + dz * t + nz * s] as [number, number, number]); })), this.elPasto(LUGARES[this.cual].cesped), { sombra: false });
+    // el cuerpo, con su arco
+    const s = new Shape([new Vector2(0.3, -1), ...Array.from({ length: N + 1 }, (_, i) => new Vector2((i / N) * l, sube(i / N) - 0.02)), new Vector2(l - 0.3, -1), new Vector2(l * 0.8, -1)]);
+    for (let i = 1; i < 14; i++) s.lineTo(l / 2 + Math.cos((i / 14) * Math.PI) * l * 0.3, -1 + Math.sin((i / 14) * Math.PI) * 1.02);
+    s.lineTo(l * 0.2, -1);
+    const g = new ExtrudeGeometry(s, { depth: ancho + 0.5, bevelEnabled: false }).translate(0, 0, -(ancho + 0.5) / 2);
+    const o = this.pon(reparte(g, 2.4), this.mat.de("travertino", { tinte: "#ead2a8", pulido: 0.24, relieve: 1 }));
+    o.position.set(a[0], 0, a[1]);
+    o.rotation.y = -Math.atan2(dz, dx);
+    // los dos muros de los lados
+    ladosDe(q).forEach(([p, r], i) => this.pon(bordillo(Array.from({ length: 17 }, (_, k) => [p[0] + ((r[0] - p[0]) * k) / 16, p[1] + ((r[1] - p[1]) * k) / 16] as P), (x, z) => sube(Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (l * l)))), { abierto: true, hacia: i ? 1 : -1, ancho: 0.27, sube: 0.26, fondo: -0.3, hondo: 0.03, largo: 0.62, semilla: 30 + i }), piedra));
+  }
+  /** El monte que humeaba, con la nube espesa y los relámpagos (Éxodo 19:16). */
+  private sinai(): Sembrada[] {
+    this.figura("monte", 0.6, SUELO - 0.3, -13.4, 5.6, 0.5, this.tallada("#93746a", 0.1));
+    this.nube = this.basico({ map: this.blanco, color: "#aab0c4", transparent: true, opacity: 0.6, depthWrite: false });
+    const az = azarConSemilla(19);
+    for (let i = 0; i < 24; i++) {
+      const w = 2.4 + az() * 3, m = this.pon(new PlaneGeometry(w, w * 0.62), this.nube, { sombra: false, recibe: false, orden: 7 });
+      m.position.set((az() - 0.5) * 11, 3.6 + az() * 1.5, -11.6 - az() * 2.4);
+      m.quaternion.copy(this.e.camara.quaternion);
+      m.userData.nube = 0.2 + az() * 0.5;
+    }
+    const n = 20, bajo = this.basico({ map: this.blanco, color: "#c7ccdb", transparent: true, opacity: 0.16, depthWrite: false });
+    for (let i = 0; i < n; i++) {
+      const w = 2.6 + az() * 3, m = this.pon(new PlaneGeometry(w, w * 0.5).rotateX(-Math.PI / 2), bajo, { sombra: false, recibe: false, orden: 4 });
+      m.position.set((i % 2 ? 1 : -1) * (5.2 + az() * 2.4), 0.1 + az() * 0.6, (az() - 0.5) * 20);
+      m.userData.nube = 0.1 + az() * 0.2;
+    }
+    this.faroles([[-4.9, 5.4], [4.9, 0.6], [-3.6, -4.6]], SUELO, 7);
+    return [];
+  }
+  /** Las dos hileras de viñas, y los que llevan el racimo entre dos (Números 13:23). */
+  private escol(): Sembrada[] {
+    const o: Sembrada[] = [];
+    for (const x of [-1.47, 1.47]) for (let i = 0; i < 7; i++) o.push({ n: "vid", x, z: 3.8 - i * 0.95, y: 0.2, alto: 1.1 + ((i * 7) % 3) * 0.1, espejo: i % 2 > 0 });
+    return o;
+  }
+  /** El río que se corta (Josué 3:16): primero se ve el fondo mojado, y después vuelve el agua. */
+  private jordan(): Sembrada[] {
+    const [z0, z1] = [-0.7, 1.9], piedra = this.piedra("#d9c49a"), foto = this.fotos.pide("t-pedrego");
+    this.pon(mancha([[-32, z0], [32, z0], [32, z1], [-32, z1]], [], () => -0.055, 3.2), this.suyo(new MeshStandardMaterial({ map: foto, color: "#8a7460", roughness: 0.55, bumpMap: foto, bumpScale: 2 })), { sombra: false });
+    const az = azarConSemilla(4), n = 90, cantos = new InstancedMesh(this.figuras.get("penasco")!, this.tallada("#bca78a", 0.4), n);
+    for (let i = 0; i < n; i++) {
+      const r = 0.05 + az() * 0.07;
+      cantos.setMatrixAt(i, M.compose(V.set((az() - 0.5) * 15, -0.07, z0 + 0.15 + az() * (z1 - z0 - 0.3)), Q.setFromAxisAngle(Y, az() * 6.3), W.set(r, r * 0.4, r)));
+      cantos.setColorAt(i, C.setScalar(0.7 + az() * 0.5));
+    }
+    cantos.receiveShadow = true;
+    this.sitio.add(cantos);
+    for (const [z, hacia] of [[z0, 1], [z1, -1]] as const)
+      this.pon(bordillo(Array.from({ length: 41 }, (_, i) => [-14 + i * 0.7, z] as P), () => 0, { abierto: true, hacia, ancho: 0.3, sube: 0.02, hondo: 0.12, fondo: SUELO, largo: 0.8, semilla: 12, junta: 0.02 }), piedra);
+    const m = this.suyo(agua({ claro: "#9fd3c4", hondo: "#2c6d6b", crece: 0.36, fuerza: 0.7, opaca: 0.9, espuma: 0.24, va: [-0.3, 0.02] })), malla = this.pon(mancha([[-32, z0], [32, z0], [32, z1], [-32, z1]], [], () => 0), m, { sombra: false, orden: 2 });
+    this.aguas.push(m);
+    this.rio.push({ malla, m, corre: this.t.agua[0].corre!, y: 0.06, hay: 0 });
+    return [-1, 1].flatMap((s) => [{ n: "juncos", x: s * 4.9, z: -1.2, y: SUELO, alto: 1.1, espejo: s > 0 }, { n: "juncos", x: s * 5.2, z: 2.6, y: SUELO, alto: 0.9, espejo: s < 0 }]);
+  }
+
+  // ---------------------------------------------------------------- cada paso
+  suceso(s: Suceso) {
+    const { x = 0, z = 0, n = 0 } = s, y = this.cual < 0 ? 0 : this.alto(x, z), menos = this.e.quieto ? 0.3 : 1;
+    if (s.t === "golpe") this.polvo.pon(x, y + 0.05, z, "#f4ffd8", { a: 0.4, b: 1.6, dura: 0.35, fuerza: 0.6 });
+    else if (s.t === "pared") this.polvo.chispas(x, y + 0.12, z, "#ffe6b4", Math.round(Math.min(8, 2 + n) * menos), 2);
+    else if (s.t === "choca") {
+      this.polvo.pon(x, y + 0.2, z, "#ffd999", { a: 0.4, b: 1.7, dura: 0.32, fuerza: 0.6 });
+      // el más cercano brinca
+      const l = this.brincan.get(s.k!) ?? [], c = l.reduce((a, b) => (Math.hypot(b.o.position.x - x, b.o.position.z - z) < Math.hypot((a?.o.position.x ?? 99) - x, (a?.o.position.z ?? 99) - z) ? b : a), l[0]);
+      if (c && !this.e.quieto) c.t = 0.34;
+    } else if (s.t === "provision") {
+      const k = this.t.h.provisiones.findIndex(([a, b]) => a === x && b === z);
+      if (this.provisiones[k]) this.provisiones[k].ida = 0.001;
+      this.polvo.chispas(x, y + 0.3, z, "#ffd772", Math.round(10 * menos), 2.6);
+    } else if (s.t === "copa") {
+      this.polvo.chispas(x, y + 0.2, z, "#ffdf8a", Math.round(34 * menos), 5);
+      this.polvo.pon(x, y + 0.1, z, "#ffe9b0", { a: 0.5, b: 5, dura: 0.7, fuerza: 0.9 });
+      this.cascajo.salta(x, y + 0.2, z, "#ffcf5a", Math.round(14 * menos), { tam: 0.55, ancho: 0.2 });
+    } else if (s.t === "agua") {
+      this.cascajo.salta(x, 0, z, "#bfeef2", Math.round(12 * menos), { tam: 0.5, ancho: 0.15, fuerza: 0.8 });
+      for (let i = 0; i < 3; i++) this.polvo.pon(x, 0.02, z, "#d6fbff", { a: 0.2, b: 1.6 + i * 0.9, dura: 0.4 + i * 0.22, fuerza: 0.6 });
+    } else if (s.t === "parada") this.monta(this.b.e.hoyos[this.b.e.k]);
+    const p = this.e.proyecta(V.set(x, y + 0.5, z));
+    this.avisa.suceso(s, p.x, p.y);
+  }
+  private pasa(ms: number): boolean {
+    if (this.cual < 0) return false;
+    const e = this.b.e, dt = ms / 1000, quieto = this.e.quieto;
+    let mueve = false;
+    if (!this.b.pausa) {
+      const k = this.b.corre(ms);
+      this.reloj += dt;
+      this.dibuja(k, dt);
+      mueve = true;
+    }
+    if (!quieto || mueve) for (const a of this.aguas) a.userData.t.value += quieto ? 0 : dt;
+    // el río llega y se va
+    for (const r of this.rio) {
+      const s = e.t / CUADROS, [seco, si] = r.corre, va = s % (seco + si), hay = corre(r.corre, s) ? 1 : va > seco - 0.45 ? (va - seco + 0.45) / 0.45 : 0;
+      r.hay = mezcla(r.hay, hay, Math.min(1, dt * 9));
+      r.m.userData.deja.value = Math.min(1, r.hay * 1.15);
+      r.malla.visible = r.hay > 0.02;
+      r.malla.position.y = -0.05 + r.hay * (r.y + 0.04);
+    }
+    for (const b of this.brillan) b.m.opacity = b.de * (quieto ? 1 : 0.86 + 0.14 * Math.sin(this.reloj * b.v) + 0.05 * Math.sin(this.reloj * b.v * 2.7));
+    if (this.cual === 6) this.tormenta(dt);
+    const e2 = this.plantas?.mira(this.e.camara.quaternion, dt);
+    if (e2 && this.sombras < 1 && !(e.n % 4)) this.sombras = 1;
+    this.cascajo.avanza(dt);
+    this.polvo.avanza(dt);
+    if (this.sombras > 0) {
+      this.sombras--;
+      this.e.renderer.shadowMap.needsUpdate = true;
+    }
+    this.avisa.cuadro();
+    return mueve || this.cascajo.activos || this.polvo.activas;
+  }
+  private tormenta(dt: number) {
+    if (this.e.quieto) return;
+    this.sitio.children.forEach((o) => {
+      const v = o.userData.nube as number | undefined;
+      if (!v) return;
+      o.position.x += v * dt;
+      if (o.position.x > 8.5) o.position.x = -8.5;
+    });
+    // un relámpago suave de vez en cuando, nunca seguidos
+    if (this.relampago <= 0 && Math.random() < dt / 7) this.relampago = 1;
+    this.relampago = Math.max(-3, this.relampago - dt * 1.6);
+    const f = Math.max(0, this.relampago);
+    this.nube?.color.set("#aab0c4").multiplyScalar(1 + f * f * 0.9);
+    this.otra.intensity = LUGARES[6].cielo[1] * (1 + f * f * 1.1);
+  }
+  private dibuja(k: number, dt: number) {
+    const e = this.b.e, b = e.b, x = mezcla(e.ax, b.x, k), z = mezcla(e.az, b.z, k), [cx, cz] = this.t.h.copa, o = this.bola, y = this.alto(x, z), antes = V.copy(o.position), dx = x - antes.x, dz = z - antes.z, d = Math.hypot(dx, dz);
+    // la bola: rueda de verdad, se hunde en el agua y cae en la copa
+    if (d > 1e-4 && d < 1) o.quaternion.premultiply(Q.setFromAxisAngle(W.set(dz / d, 0, -dx / d), d / BOLA));
+    const cae = e.fase === "copa" && (e.tarjeta[e.turno][e.k] ?? 9) <= 7 ? Math.min(1, (66 - e.espera) / 12) : 0, moja = e.fase === "agua" ? Math.min(1, (54 - e.espera) / 16) : 0;
+    o.position.set(mezcla(x, cx, cae), y + BOLA - cae * 0.44 - moja * 0.6, mezcla(z, cz, cae));
+    o.visible = !(e.fase === "tarjeta" || moja >= 1 || (e.fase === "copa" && cae >= 1 && e.espera < 40));
+    this.estelas.pinta(e.fase === "rueda" ? [{ de: e, x, z }] : [], y + 0.03, "#fff2c8", 0.34, 0.34);
+    this.bandera.ondea(dt, Math.max(0, 1 - Math.hypot(x - cx, z - cz) / 1.7) * (e.fase === "rueda" ? 1 : 0) || (e.fase === "copa" && cae ? 1 : 0));
+    // apuntar
+    const listo = e.fase === "apunta";
+    this.aro.visible = listo;
+    if (listo) {
+      const l = this.apunta ? 1.5 : 1.75 + (this.e.quieto ? 0 : Math.sin(this.reloj * 4) * 0.22);
+      this.aro.position.set(x, y + 0.02, z);
+      this.aro.scale.setScalar(BOLA * l);
+      this.aro.material.opacity = this.apunta ? 0.95 : 0.7;
+    }
+    if (listo && this.apunta) {
+      const { rumbo, fuerza } = this.apunta, largo = 1 + (saleA(fuerza) / 15) * 5.4;
+      this.flecha.pinta(camino(this.cual, b.x, b.z, rumbo, fuerza, largo + 3, e.nivel), this.alto, largo, largo + 2.6);
+    } else this.flecha.quita();
+    // lo que se mueve, lo que brinca y lo que se recoge
+    const ritmo = { facil: 1.25, normal: 1, dificil: 0.8 }[e.nivel], s = (e.t + k) / CUADROS;
+    for (const m of this.moviles) {
+      const q = this.t.h.mueve![m.k], [mx, mz] = mueveA(q, s, ritmo), [ax] = mueveA(q, s - 0.05, ritmo), va = mx - ax;
+      m.g.position.set(mx, this.alto(mx, mz) + (this.e.quieto ? 0 : Math.abs(Math.sin(s * 9)) * 0.05 * Math.min(1, Math.abs(va) * 30)), mz);
+      if (q.que !== "racimo" && Math.abs(va) > 0.003) m.g.rotation.y = mezcla(m.g.rotation.y, va > 0 ? 0 : Math.PI, Math.min(1, dt * 7));
+    }
+    if (this.moviles.length || d > 1e-4) this.sombras = Math.max(this.sombras, 1);
+    for (const l of this.brincan.values()) for (const c of l) if (c.t > 0) {
+      c.t -= dt;
+      const f = Math.max(0, c.t / 0.34);
+      c.o.position.y = c.y + Math.sin(f * Math.PI) * 0.14;
+      c.o.rotation.z = Math.sin(f * Math.PI * 3) * 0.09 * f;
+      this.sombras = 2;
+    }
+    this.provisiones.forEach((p, i) => {
+      if (p.ida) {
+        p.ida += dt;
+        const f = Math.min(1, p.ida / 0.4);
+        p.s.position.y = p.y + f * 0.9;
+        p.s.scale.setScalar(0.6 * (1 + f * 0.5));
+        p.s.material.opacity = 1 - f;
+        p.s.userData.som.visible = false;
+        p.s.visible = f < 1;
+      } else p.s.position.y = p.y + (this.e.quieto ? 0 : Math.sin(this.reloj * 2.4 + i * 1.3) * 0.05);
+    });
+    // las plantas se abren donde está la bola
+    if (this.plantas) {
+      const c = this.e.proyecta(W.copy(o.position)), r = this.e.renderer.getPixelRatio();
+      this.plantas.hueco.value.set(c.x * r, (this.e.alto - c.y) * r, (this.e.ancho < 700 ? 34 : 44) * r);
+    }
+  }
+
+  // ---------------------------------------------------------------- la mano
+  /** Lo que lee la partida en cada cuadro: el golpe, una sola vez, o «sigamos» en la tarjeta. */
+  mando = (): number => {
+    const g = this.golpe;
+    this.golpe = 0;
+    return g;
+  };
+  sigamos() {
+    if (this.b.e.fase === "tarjeta") this.golpe = 1;
+  }
+  private dispara() {
+    const a = this.apunta;
+    this.apunta = null;
+    this.yo = null;
+    if (a && a.fuerza > 0 && this.b.e.fase === "apunta") this.golpe = golpeDe(a.rumbo, a.fuerza);
+  }
+  baja(ev: PointerEvent) {
+    if (this.b.pausa || this.b.e.fase !== "apunta" || this.yo) return;
+    const p = this.e.enMesa(ev.clientX, ev.clientY);
+    this.yo = { id: ev.pointerId, x: p.x, z: p.z };
+    this.apunta = null;
+  }
+  arrastra(ev: PointerEvent) {
+    if (this.yo?.id !== ev.pointerId || this.b.pausa) return;
+    const p = this.e.enMesa(ev.clientX, ev.clientY), dx = this.yo.x - p.x, dz = this.yo.z - p.z, d = Math.hypot(dx, dz);
+    // arrastrar hacia atrás, como una honda; cerca de donde empezó no pasa nada
+    if (d < 0.32) return void (this.apunta = null);
+    const rumbo = ((Math.round((Math.atan2(dx, -dz) * 360) / Math.PI) % 720) + 720) % 720;
+    this.apunta = { rumbo, fuerza: Math.max(1, Math.min(63, Math.round(((d - 0.3) / TIRO) * 63))) };
+  }
+  sube(ev: PointerEvent) {
+    if (this.yo?.id !== ev.pointerId) return;
+    if (ev.type === "pointercancel") return void ((this.yo = null), (this.apunta = null));
+    this.dispara();
+  }
+  /** Con el teclado: `lado` gira, `mas` cambia la fuerza y `tira` da el golpe. */
+  tecla(lado: number, mas: number, tira = false) {
+    const e = this.b.e;
+    if (this.b.pausa || e.fase !== "apunta") return;
+    const [cx, cz] = this.t.h.copa, a = this.apunta ?? { rumbo: ((Math.round((Math.atan2(cx - e.b.x, -(cz - e.b.z)) * 360) / Math.PI) % 720) + 720) % 720, fuerza: 28 };
+    this.apunta = { rumbo: (a.rumbo + lado + 720) % 720, fuerza: Math.max(1, Math.min(63, a.fuerza + mas)) };
+    if (tira) this.dispara();
+  }
+  descansa() {
+    this.yo = null;
+    this.apunta = null;
+  }
+  /** De pie se mira desde la salida; acostado, desde un lado, para que el campo use todo el ancho. */
+  encuadra(o: Orillas, ms = 0, llega = false) {
+    this.o = o;
+    if (this.cual < 0) return;
+    const echado = this.e.ancho > this.e.alto * 1.12, m: Mirada = echado ? { alto: 58, giro: 90 } : { alto: 57, giro: 0 }, p = aleja(this.t.borde, 0.52), arriba = this.t.h.perfil ? 1.7 : 0.24;
+    this.lejos.value.set(echado ? -1 : 0, echado ? 0 : -1, echado ? 8 : 11, echado ? 14 : 17);
+    const puntos = p.filter((_, i) => i % 3 === 0).map(([x, z]) => new Vector3(x, this.alto(x, z) + 0.24, z));
+    puntos.push(new Vector3(this.t.h.copa[0], this.alto(...this.t.h.copa) + (echado ? 1 : 1.5), this.t.h.copa[1]), new Vector3(0, arriba * 0, 0));
+    if (llega && ms) this.e.encuadra(puntos, { alto: m.alto - 17, giro: m.giro + (this.cual % 2 ? 16 : -16) }, o, 0);
+    this.e.encuadra(puntos, m, o, this.encuadrada++ ? ms : 0);
+  }
+  suelta() {
+    this.viva = false;
+    this.e.alPaso = null;
+    this.desmonta();
+    this.flecha.suelta();
+    this.estelas.suelta();
+    this.polvo.suelta();
+    this.cascajo.suelta();
+    this.bandera.suelta();
+    this.propios.forEach((x) => x.dispose());
+    this.fotos.suelta();
+    this.mat.suelta();
+  }
+}
+
+const suelto = (g: BufferGeometry) => (g.index ? g.toNonIndexed() : g);
+/** A cuánto está un punto de la línea del puente. */
+function cercaDe(x: number, z: number, { a, b }: { a: P; b: P }): number {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, k = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+  return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
+}

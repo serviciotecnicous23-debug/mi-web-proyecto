@@ -123,6 +123,40 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "marca", nombre: "El cántico de Miriam", metas: [1500, 3200, 4500] },
     ],
   },
+  canaan: {
+    historia: {
+      titulo: "Cuarenta años de camino",
+      texto: "De una noche en Egipto a la orilla del Jordán: nueve paradas del pueblo de Dios, contadas por quienes las caminaron.",
+      capitulos: [
+        { titulo: "De noche y con prisa", quien: "moises", nivel: "facil", opciones: reto(1), gana: "Llega a la copa en 4 golpes o menos", metas: [["golpes", 2], ["provisiones", 3]], ref: "Éxodo 12:37", texto: "Aquella noche Dios nos sacó de Egipto. Salimos de Ramesés a pie, con los niños, y llevábamos la masa sin levadura envuelta en las sábanas, sobre los hombros. El camino es largo, pero empieza con un paso. Pon el dedo, arrástralo hacia atrás y suelta." },
+        { titulo: "El mar a los dos lados", quien: "miriam", nivel: "facil", opciones: reto(2), gana: "Llega a la copa en 4 golpes o menos", metas: [["golpes", 3], ["provisiones", 4]], ref: "Éxodo 15:21", texto: "Yo vi el mar abierto. Caminamos por el fondo, en seco, con el agua como un muro a la derecha y otro a la izquierda. Al llegar al otro lado tomé un pandero, y las mujeres salieron cantando conmigo. Dale la vuelta a las ruedas: son las que perdieron los carros de Faraón." },
+        { titulo: "De lo amargo a lo dulce", quien: "aaron", nivel: "facil", opciones: reto(3), gana: "Termina los dos hoyos en 9 golpes o menos", metas: [["agua", 1], ["golpes", 6]], ref: "Éxodo 15:27", texto: "Anduvimos tres días sin hallar agua, y la de Mara era amarga. Mi hermano Moisés clamó a Jehová, echó un árbol en las aguas y se volvieron dulces. Después llegamos a Elim, con sus doce fuentes y sus setenta palmeras. En Mara el tronco es tu puente." },
+        { titulo: "Pan para cada día", quien: "noa", nivel: "normal", opciones: reto(4), gana: "Recoge 6 provisiones y termina en 10 golpes o menos", metas: [["provisiones", 9], ["golpes", 7]], ref: "Éxodo 16:18", texto: "Soy Noa, hija de Zelofehad, y crecí en el desierto. Cada mañana recogíamos el maná, y al que recogía poco no le faltaba. Y cuando los nuestros tuvieron sed, Dios les dio agua de la peña. Son dos hoyos: recoge lo que puedas y no te quedes en la arena." },
+        { titulo: "Subir al monte", quien: "josue", nivel: "normal", opciones: reto(5), gana: "Llega a la copa en 5 golpes o menos", metas: [["golpes", 4], ["provisiones", 4]], ref: "Éxodo 24:13", texto: "Yo era el servidor de Moisés, y me levanté con él cuando subió al monte de Dios. La nube cubría la cumbre. Aquel día aprendí que hay caminos que se suben paso a paso. Este hoyo tiene dos cuestas: si tiras muy suave, la bola se te devuelve." },
+        { titulo: "La tierra que vimos", quien: "caleb", nivel: "normal", opciones: reto(6), gana: "Termina los dos hoyos en 8 golpes o menos", metas: [["bajoPar", 1], ["provisiones", 7]], ref: "Josué 3:17", texto: "Josué y yo fuimos a ver la tierra y volvimos con uvas de Escol, granadas e higos. El pueblo tuvo miedo, y pasaron cuarenta años. Pero llegó el día: las aguas del Jordán se detuvieron y pasamos en seco. Mira el río, espera a que se corte, ¡y cruza!" },
+      ],
+    },
+    rangos: ["Salió de Ramesés", "Peregrino del desierto", "Guía del campamento", "Explorador de Canaán", "Heredero de la promesa"],
+    hechos: {
+      hoyos: { t: "Mete la bola en {0} hoyos" },
+      bajoPar: { t: "Termina {0} hoyos bajo par", uno: "Termina un hoyo bajo par" },
+      enUno: { t: "Haz {0} hoyos en uno", uno: "Haz un hoyo en uno" },
+      provisiones: { t: "Recoge {0} provisiones" },
+      carambola: { t: "Mete la bola después de {0} rebotes en el mismo golpe", tipo: "mayor" },
+      golpes: { t: "Termina en {0} golpes o menos", tipo: "menor" },
+      agua: { t: "Cae al agua {0} veces o menos", uno: "Cae al agua una sola vez, o ninguna", tipo: "menor" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["hoyos", 9], ["provisiones", 20], ["bajoPar", 2], ["enUno", 1], ["carambola", 2], ["marca", 4000]],
+    logros: [
+      { id: "hoyos", nombre: "De parada en parada", metas: [9, 200, 1000] },
+      { id: "enUno", nombre: "De un solo golpe", metas: [1, 15, 75] },
+      { id: "bajoPar", nombre: "Camino derecho", metas: [3, 80, 400] },
+      { id: "provisiones", nombre: "A nadie le faltó", metas: [30, 800, 4000] },
+      { id: "carambola", nombre: "Rodear el monte", metas: [2, 4, 6] },
+      { id: "marca", nombre: "La buena tierra", metas: [3500, 7000, 9000] },
+    ],
+  },
   escol: {
     gana: "Baja todos los racimos grandes",
     historia: {
