@@ -101,14 +101,20 @@ html:has(.mi-barra) .back-to-top{display:none}
 .mi-cal>div{display:grid;gap:4px}
 .mi-cal>div>span{height:14px;white-space:nowrap;font:550 11px/14px var(--font-ac-ui);color:var(--ac-texto-2)}
 .mi-cal i{aspect-ratio:1;border-radius:4px;background:color-mix(in oklab,var(--ac-texto) 11%,var(--ac-sup))}
-.mi-cal i[data-vino]{background:var(--ac-dato)}
-.mi-cal i[data-hoy]{box-shadow:0 0 0 2px var(--ac-sup),0 0 0 3.5px var(--ac-texto-2)}
+:is(.mi-cal,.mi-leyenda) i[data-vino]{background:var(--ac-dato)}
+/* cuánto tiempo estuvo ese día, de claro a fuerte (los mismos tonos de «Cuándo participan»); hueco, si no se medía todavía */
+:is(.mi-cal,.mi-leyenda) i[data-n='0']{background:none;box-shadow:inset 0 0 0 2px color-mix(in oklab,var(--ac-dato) 62%,var(--ac-sup))}
+:is(.mi-cal,.mi-leyenda) i[data-n='1']{background:color-mix(in oklab,var(--ac-dato) 34%,var(--ac-sup-2))}
+:is(.mi-cal,.mi-leyenda) i[data-n='2']{background:color-mix(in oklab,var(--ac-dato) 60%,var(--ac-sup-2))}
+:is(.mi-cal,.mi-leyenda) i[data-n='3']{background:color-mix(in oklab,var(--ac-dato) 92%,var(--ac-sup-2))}
+:is(.mi-cal,.mi-leyenda) i[data-n='4']{background:color-mix(in oklab,var(--ac-dato) 72%,#3b0f00)}
+.dark :is(.mi-cal,.mi-leyenda) i[data-n='4']{background:color-mix(in oklab,var(--ac-dato) 66%,#fff)}
+.mi-cal i[data-dia][data-hoy]{box-shadow:0 0 0 2px var(--ac-sup),0 0 0 3.5px var(--ac-texto-2)}
 .mi-cal i[data-falta]{visibility:hidden}
 .mi-cal i[data-dia]:hover{filter:brightness(.9)}
 .mi-leyenda{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:11px;font:500 12px/17px var(--font-ac-ui);color:var(--ac-texto-2)}
 .mi-leyenda>span{display:inline-flex;align-items:center;gap:6px}
 .mi-leyenda i{width:11px;height:11px;border-radius:3px;background:color-mix(in oklab,var(--ac-texto) 11%,var(--ac-sup))}
-.mi-leyenda i[data-vino]{background:var(--ac-dato)}
 
 /* ---- las notas y sus recordatorios */
 #seguimiento-persona{scroll-margin-top:12px}

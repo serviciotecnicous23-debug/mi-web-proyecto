@@ -1,4 +1,4 @@
-// En la ventana de una persona: los días en que vino, y lo que la Administración anotó de ella (una llamada, una visita, un
+// En la ventana de una persona: los días en que vino (más fuerte cuanto más tiempo estuvo), y lo que la Administración anotó de ella (una llamada, una visita, un
 // motivo de oración), con un día para volver a hablarle. Ese día sale en «Lo que te toca» y arriba en Miembros.
 import { useMemo, useState, type PointerEvent } from "react";
 import { BellRing, CalendarCheck2, CalendarPlus, CheckCircle2, ChevronDown, HandHeart, House, Loader2, MessageCircle, NotebookPen, PenLine, Phone, Trash2, Undo2, Users, type LucideIcon } from "lucide-react";
@@ -11,15 +11,22 @@ import { useToast } from "@/hooks/use-toast";
 import { LIMITES_SEGUIMIENTO, TIPOS_SEGUIMIENTO, lunesDe, type TipoSeguimiento } from "@shared/academia-perfil";
 import { masDias } from "@shared/admin-resumen";
 import { haceTanto, type NotaMiembro, type SeguimientoMiembro } from "@shared/miembros";
+import { tiempoDe } from "@shared/ratos";
 import { useNotasDe } from "./api-miembros";
 import { diaEscrito, diaPara } from "./piezas-miembros";
 
 const SEMANAS = 12;
 const MES = (dia: string) => diaEscrito(dia, { month: "short" }).replace(".", "");
 
-export function CuandoViene({ s }: { s: SeguimientoMiembro }) {
+/** Menos de 10 minutos, de media hora, de una hora, o más. */
+const tonoDe = (segundos: number) => (segundos < 600 ? 1 : segundos < 1800 ? 2 : segundos < 3600 ? 3 : 4);
+
+export function CuandoViene({ s, tiempos = {} }: { s: SeguimientoMiembro; /** Los segundos de cada día, desde que se miden (shared/actividad.ts). */ tiempos?: Record<string, number> }) {
   const [mira, setMira] = useState<string | null>(null);
   const vino = useMemo(() => new Set(s.dias), [s.dias]);
+  const mide = Object.keys(tiempos).length > 0;
+  const sinMedir = mide && s.dias.some((d) => !tiempos[d]);
+  const loDe = (dia: string) => (!vino.has(dia) ? "no vino" : tiempos[dia] ? tiempoDe(tiempos[dia]) : "vino");
   // doce semanas de lunes a domingo: la última es la de hoy
   const semanas = useMemo(() => {
     const primero = masDias(lunesDe(s.hoy), -7 * (SEMANAS - 1));
@@ -28,11 +35,11 @@ export function CuandoViene({ s }: { s: SeguimientoMiembro }) {
   const de30 = s.dias.filter((d) => d > masDias(s.hoy, -30)).length;
   const mirar = (e: PointerEvent) => setMira((e.target as HTMLElement).dataset?.dia ?? null);
   return (
-    <section className="ps-tarjeta" data-testid="cuando-viene">
+    <section className="ps-tarjeta" id="cuando-viene" data-testid="cuando-viene">
       <TituloCuenta icono={CalendarCheck2}>Cuándo viene</TituloCuenta>
       <p className="mi-dicho" aria-live="polite">
         {mira ? (
-          <><b className="capitalize">{diaEscrito(mira, { weekday: "long" })}</b>{` ${diaEscrito(mira)}: ${vino.has(mira) ? "vino" : "no vino"}`}</>
+          <><b className="capitalize">{diaEscrito(mira, { weekday: "long" })}</b>{` ${diaEscrito(mira)}: ${loDe(mira)}`}</>
         ) : s.ultima ? (
           <>Vino por última vez <b>{haceTanto(s.ultima)}</b>{` · ${de30 === 0 ? "ningún día de los últimos 30" : `${de30} de los últimos 30 días`}`}</>
         ) : (
@@ -44,12 +51,18 @@ export function CuandoViene({ s }: { s: SeguimientoMiembro }) {
           {semanas.map((lunes, i) => (
             <div key={lunes}>
               <span>{i === 0 || MES(lunes) !== MES(semanas[i - 1]) ? MES(lunes) : ""}</span>
-              {Array.from({ length: 7 }, (_, j) => masDias(lunes, j)).map((dia) => (dia > s.hoy ? <i key={dia} data-falta="" /> : <i key={dia} data-dia={dia} data-vino={vino.has(dia) ? "" : undefined} data-hoy={dia === s.hoy ? "" : undefined} />))}
+              {Array.from({ length: 7 }, (_, j) => masDias(lunes, j)).map((dia) => (dia > s.hoy ? <i key={dia} data-falta="" /> : <i key={dia} data-dia={dia} data-vino={vino.has(dia) ? "" : undefined} data-n={!mide || !vino.has(dia) ? undefined : tiempos[dia] ? tonoDe(tiempos[dia]) : 0} data-hoy={dia === s.hoy ? "" : undefined} />))}
             </div>
           ))}
         </div>
       )}
-      {s.dias.length > 0 && <p className="mi-leyenda"><span><i data-vino="" aria-hidden="true" />Vino</span><span><i aria-hidden="true" />No vino</span><span>Cada columna es una semana, de lunes a domingo.</span></p>}
+      {s.dias.length > 0 && (
+        <p className="mi-leyenda">
+          {mide ? <span>Menos tiempo{[1, 2, 3, 4].map((n) => <i key={n} data-vino="" data-n={n} aria-hidden="true" />)}Más tiempo</span> : <span><i data-vino="" aria-hidden="true" />Vino</span>}
+          {sinMedir && <span><i data-vino="" data-n={0} aria-hidden="true" />Vino, sin tiempo medido</span>}
+          <span><i aria-hidden="true" />No vino</span><span>Cada columna es una semana, de lunes a domingo.</span>
+        </p>
+      )}
     </section>
   );
 }

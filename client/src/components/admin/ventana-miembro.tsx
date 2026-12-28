@@ -1,6 +1,6 @@
 // El ojito de una cuenta (Personas → Miembros y Solicitudes, el inicio y el historial): todo sobre una persona, sin salir de
-// donde se estaba. Arriba, quién es y cómo está su cuenta; después cómo hablarle, su paso por la academia, cuándo viene, lo
-// que se anotó de ella, los correos listos, sus datos, lo que ha hecho en la web y, al final, su rol y su acceso. Lo que no
+// donde se estaba. Arriba, quién es y cómo está su cuenta; después cómo hablarle, su paso por la academia, cuándo viene y
+// cuánto tiempo está, lo que se anotó de ella, los correos listos, sus datos, lo que ha hecho en la web y, al final, su rol y su acceso. Lo que no
 // tiene va en una sola línea, para no llenar la pantalla de vacíos. El botón atrás la cierra.
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
 import {
@@ -9,11 +9,13 @@ import {
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp, SiX, SiYoutube } from "react-icons/si";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useActividadDe } from "@/components/admin/actividad/api-actividad";
+import { SuActividad } from "@/components/admin/actividad/su-actividad";
 import { AprobarCuenta } from "@/components/admin/aprobar-cuenta";
 import { CorreosDePersona } from "@/components/admin/correos/correo-listo";
 import { useSeguimientoMiembro } from "@/components/admin/miembros/api-miembros";
 import { AdministrarCuenta } from "@/components/admin/miembros/cuenta-persona";
-import type { AccionesCuenta } from "@/components/admin/miembros/panel-miembros";
+import type { AccionesCuenta, ParteDeVentana } from "@/components/admin/miembros/panel-miembros";
 import { CuandoViene, SeguimientoPersona } from "@/components/admin/miembros/seguimiento-persona";
 import { aspectoDeRol, FotoDeCuenta, TituloCuenta } from "@/components/admin/personas-piezas";
 import { useAdminUserDetail } from "@/hooks/use-users";
@@ -40,22 +42,24 @@ const REDES: { clave: string; nombre: string; icono: LucideIcon | typeof SiX; ba
 
 export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }: {
   id: number; persona?: PersonaCorreo; acciones: AccionesCuenta; soyYo: boolean;
-  /** Se abre en sus notas, para anotar algo. */
-  parte?: "seguimiento";
+  /** Se abre en sus notas, para anotar algo, o en su actividad. */
+  parte?: ParteDeVentana;
   alCerrar: () => void;
 }) {
   const cerrarYa = useCerrarConAtras(alCerrar);
   const q = useAdminUserDetail(id);
   const seguimiento = useSeguimientoMiembro(id);
   const s = seguimiento.data;
+  const actividad = useActividadDe(id);
   const d = q.data;
   const u = d?.user;
   const yaFue = useRef(false);
   useEffect(() => {
-    if (parte !== "seguimiento" || yaFue.current || !u || !s) return;
+    // (con su actividad ya puesta: va encima de las notas y las correría)
+    if (!parte || yaFue.current || !u || !s || actividad.isLoading) return;
     yaFue.current = true;
-    document.getElementById("seguimiento-persona")?.scrollIntoView({ block: "start" });
-  }, [parte, u, s]);
+    document.getElementById(parte === "actividad" ? "cuando-viene" : "seguimiento-persona")?.scrollIntoView({ block: "start" });
+  }, [parte, u, s, actividad.isLoading]);
   const rol = u ? aspectoDeRol(u.role) : null;
   const IconoRol = rol?.icono;
   // el perfil del alumno toma el lugar de esta ventana en el historial: «Volver» regresa a la lista
@@ -118,7 +122,13 @@ export function VentanaMiembro({ id, persona, acciones, soyYo, parte, alCerrar }
               )}
               {s ? (
                 <>
-                  <CuandoViene s={s} />
+                  <CuandoViene s={s} tiempos={actividad.data?.porDia} />
+                  {actividad.data ? <SuActividad a={actividad.data} /> : actividad.error ? (
+                    <div className="ps-tarjeta flex items-center justify-between gap-3">
+                      <p className="text-sm text-muted-foreground">No se pudo cargar cuánto tiempo ha estado.</p>
+                      <button type="button" className="ps-suave" onClick={() => void actividad.refetch()}>Probar otra vez</button>
+                    </div>
+                  ) : <div className="h-56 animate-pulse rounded-[20px] bg-[var(--ac-sup-2)] motion-reduce:animate-none" role="status" aria-label="Cargando su actividad" />}
                   <SeguimientoPersona id={id} nombre={(u.displayName || u.username).split(" ")[0]} s={s} confirmar={acciones.confirmar} anotando={parte === "seguimiento"} />
                 </>
               ) : seguimiento.error ? (

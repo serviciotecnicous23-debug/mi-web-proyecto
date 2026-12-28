@@ -27,10 +27,12 @@ const SIN_DATOS: ResumenMiembros = {};
 export const cuentas = (n: number) => `${n} ${n === 1 ? "cuenta" : "cuentas"}`;
 const personasEn = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
 
+/** Por dónde se abre la ventana de una persona. */
+export type ParteDeVentana = "seguimiento" | "actividad";
 /** Lo que se puede hacer con una cuenta desde el panel. */
 export type AccionesCuenta = {
-  /** Abre su ventana; con «seguimiento», en sus notas. */
-  ver: (id: number, parte?: "seguimiento") => void;
+  /** Abre su ventana; con «seguimiento», en sus notas; con «actividad», en cuándo viene y cuánto tiempo está. */
+  ver: (id: number, parte?: ParteDeVentana) => void;
   /** Abre los correos listos para esas personas. */
   escribir: (ids: readonly number[]) => void;
   cambiarRol: (id: number, rol: string) => void;

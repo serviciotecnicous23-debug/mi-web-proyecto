@@ -235,5 +235,5 @@ test("al compartir la página de la aplicación sale su portada, y en las demás
 test("nada corre de fondo ni se guarda quién visita sin cuenta", () => {
   const fuente = readFileSync(new URL("./app-movil.ts", import.meta.url), "utf8");
   assert.doesNotMatch(fuente, /setInterval|setTimeout|node-cron|schedule\(/);
-  assert.match(readFileSync(new URL("./visitas.ts", import.meta.url), "utf8"), /if \(quien && esLaAplicacion\(req\.get\("user-agent"\)\)\) await anotarUsoDeLaApp\(quien\.id\)/);
+  assert.match(readFileSync(new URL("./visitas.ts", import.meta.url), "utf8"), /const agente = req\.get\("user-agent"\);[^]*if \(quien && esLaAplicacion\(agente\)\) await anotarUsoDeLaApp\(quien\.id\)/);
 });
