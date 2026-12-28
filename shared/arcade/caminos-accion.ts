@@ -4,7 +4,7 @@
  */
 import type { Camino } from "../mesa/avance";
 
-const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) });
+const muro = (n: number) => ({ muro: String(n) }), reto = (n: number) => ({ reto: String(n) }), parra = (n: number) => ({ parra: String(n) }), himno = (id: string) => ({ himno: id });
 
 export const CAMINOS_DE_ACCION: Record<string, Camino> = {
   jerico: {
@@ -82,6 +82,83 @@ export const CAMINOS_DE_ACCION: Record<string, Camino> = {
       { id: "panes", nombre: "Diez panes y diez quesos", metas: [3, 60, 300] },
       { id: "giros", nombre: "Brazo de pastor", metas: [100, 2000, 10000] },
       { id: "marca", nombre: "Diez miles", metas: [100000, 500000, 1500000] },
+    ],
+  },
+  escol: {
+    gana: "Baja todos los racimos grandes",
+    historia: {
+      titulo: "La tierra que fluye leche y miel",
+      texto: "Doce hombres fueron a ver la tierra prometida y volvieron con un racimo que no podía cargar uno solo. Los dos que creyeron te lo cuentan.",
+      capitulos: [
+        { titulo: "Las primeras uvas", quien: "moises", nivel: "facil", opciones: parra(1), metas: [["tiros", 20], ["cadena", 6]], ref: "Números 13:20", texto: "Suban al monte y miren cómo es la tierra, si es fértil o estéril, si tiene árboles o no. ¡Y esfuércense! Traigan del fruto del país, que ya es el tiempo de las primeras uvas. Junta tres frutas iguales para cortarlas. El racimo grande cae cuando ya nada lo sostiene." },
+        { titulo: "Entre dos, en un palo", quien: "caleb", nivel: "facil", opciones: parra(2), metas: [["canasta", 8], ["racha", 3]], ref: "Números 13:23", texto: "Llegamos al arroyo de Escol y cortamos un solo racimo. ¡Era tan grande que lo trajimos entre dos, en un palo! También cortamos granadas e higos. Los dos hombres con la canasta van y vienen ahí abajo: la fruta que cae adentro vale el doble." },
+        { titulo: "Leche y miel", quien: "josue", nivel: "facil", opciones: parra(3), metas: [["miel", 1], ["cadena", 9]], ref: "Números 13:27", texto: "Volvimos con el fruto en las manos y le dijimos a Moisés que aquella tierra de veras fluye leche y miel. Con la fruta que cortas se va llenando la jarra. Cuando esté llena, lanza miel: se pega a cualquier fruta y la corta." },
+        { titulo: "Subamos luego", quien: "caleb", nivel: "normal", opciones: parra(4), metas: [["podas", 1], ["crecidas", 2]], ref: "Números 13:30", texto: "Diez volvieron con miedo: que la gente era fuerte, que las ciudades eran muy grandes. Hice callar al pueblo y les dije que subiéramos, porque más podríamos nosotros que ellos. Con la jarra llena también puedes usar la podadera, que corta todo lo que toca." },
+        { titulo: "Tierra en gran manera buena", quien: "josue", nivel: "normal", opciones: parra(5), metas: [["racha", 4], ["canasta", 15]], ref: "Números 14:8", texto: "El pueblo quería volverse a Egipto. Caleb y yo rompimos nuestros vestidos y les rogamos que no tuvieran miedo: si Dios se agrada de nosotros, él mismo nos la entregará. Aquí cuelgan cuatro racimos. Corta arriba, y lo de abajo caerá solo." },
+        { titulo: "Dame este monte", quien: "caleb", nivel: "normal", opciones: parra(6), metas: [["cadena", 15], ["crecidas", 3]], ref: "Josué 14:12", texto: "Pasaron cuarenta y cinco años desde aquel día. Ya tenía ochenta y cinco, y seguía tan fuerte como cuando Moisés me envió. Entonces le pedí a Josué el monte que Dios me había prometido. Esta es la parra más grande de todas. ¡Es tuya!" },
+      ],
+    },
+    rangos: ["Espía de Moisés", "Cortador de uvas", "Cargador del racimo", "Compañero de Caleb", "Heredero de Hebrón"],
+    hechos: {
+      racimos: { t: "Baja {0} racimos grandes", uno: "Baja un racimo grande" },
+      frutas: { t: "Corta {0} frutas" },
+      canasta: { t: "Mete {0} frutas en la canasta" },
+      racha: { t: "Corta fruta en {0} tiros seguidos", tipo: "mayor" },
+      cadena: { t: "Baja {0} frutas con un solo tiro", tipo: "mayor" },
+      miel: { t: "Lanza miel {0} veces", uno: "Lanza miel" },
+      podas: { t: "Usa la podadera {0} veces", uno: "Usa la podadera" },
+      parras: { t: "Cosecha {0} parras", uno: "Cosecha una parra" },
+      tiros: { t: "Gana con {0} tiros o menos", tipo: "menor" },
+      crecidas: { t: "Gana sin que la parra baje más de {0} veces", uno: "Gana sin que la parra baje más de una vez", tipo: "menor" },
+      sinCrecer: { t: "Gana {0} veces sin que la parra baje", uno: "Gana sin que la parra baje" },
+      aMano: { t: "Gana {0} veces sin miel ni podadera", uno: "Gana sin miel ni podadera" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["frutas", 60], ["racimos", 3], ["canasta", 15], ["racha", 4], ["cadena", 10], ["miel", 1], ["podas", 1], ["parras", 2], ["sinCrecer", 1]],
+    logros: [
+      { id: "racimos", nombre: "Arroyo de Escol", metas: [1, 40, 200] },
+      { id: "frutas", nombre: "Las primeras uvas", metas: [100, 2500, 10000] },
+      { id: "canasta", nombre: "Del fruto del país", metas: [10, 400, 2000] },
+      { id: "cadena", nombre: "De un solo corte", metas: [8, 20, 32] },
+      { id: "miel", nombre: "Leche y miel", metas: [1, 30, 150] },
+      { id: "marca", nombre: "El monte de Caleb", metas: [4000, 12000, 18000] },
+    ],
+  },
+  salterio: {
+    gana: "Toca el himno y dale alivio a Saúl",
+    historia: {
+      titulo: "Tañendo con júbilo",
+      texto: "Un pastor que tocaba para sus ovejas terminó tocando en el palacio. De él aprendieron los cantores del templo, y ese canto llegó hasta una cárcel a medianoche.",
+      capitulos: [
+        { titulo: "El hijo que sabe tocar", quien: "isai", nivel: "facil", opciones: himno("cristo"), metas: [["racha", 12], ["frases", 3]], ref: "1 Samuel 16:18", texto: "Tengo ocho hijos, y el menor cuida las ovejas. Un día llegaron mensajeros del rey: alguien en el palacio había hablado de mi David, de lo bien que toca y de que Dios está con él. Cargué un asno con pan, vino y un cabrito, y lo dejé ir. Toca tú también una melodía sencilla." },
+        { titulo: "Alivio para el rey", quien: "saul", nivel: "facil", opciones: himno("noche"), metas: [["largas", 4], ["precision", 70]], ref: "1 Samuel 16:23", texto: "Había noches en que nada me daba paz. Entonces llamaban al muchacho de Belén; él tomaba el arpa, y mientras tocaba yo respiraba mejor. Las notas largas son las que más descansan: deja el dedo puesto hasta que terminen." },
+        { titulo: "Cántico nuevo", quien: "david", nivel: "normal", opciones: himno("padre"), metas: [["racha", 25], ["frases", 5]], ref: "Salmos 33:3", texto: "En el campo aprendí a alabar a Dios de noche, cuando solo me oían las ovejas. Hacerlo bien también es alabarlo, así que repetía cada parte hasta que salía entera. Si se te va una nota, sigue: la frase que viene está sin estrenar." },
+        { titulo: "Cantores con alegría", quien: "heman", nivel: "normal", opciones: himno("alegria"), metas: [["racha", 40], ["precision", 75]], ref: "1 Crónicas 15:16", texto: "Cuando el arca venía para Jerusalén, David pidió a los levitas que escogieran cantores con salterios, arpas y címbalos. Nos escogieron a Asaf, a Etán y a mí. ¡Qué día aquel! Todo el camino fue una sola canción. Toca con esa alegría, y no pierdas el compás." },
+        { titulo: "Todos a una", quien: "salomon", nivel: "normal", opciones: himno("fieles"), metas: [["frases", 8], ["perfectas", 30]], ref: "2 Crónicas 5:13", texto: "El día que el arca entró en el templo tocaban ciento veinte trompetas, y los cantores alababan a Dios todos a una, como si fuera una sola voz. Entonces la casa se llenó de una nube. Hoy busca eso: que cada nota caiga justo en su lugar." },
+        { titulo: "A medianoche, en la cárcel", quien: "pablo", nivel: "normal", opciones: himno("gracia"), metas: [["limpio", 1], ["largas", 15]], ref: "Hechos 16:25", texto: "En Filipos nos azotaron y nos echaron en lo más hondo de la cárcel, con los pies en el cepo. A medianoche, Silas y yo nos pusimos a orar y a cantar, y los presos nos oían. Se puede encerrar a un hombre, pero no un canto. Toca este himno entero, sin que se te vaya una nota." },
+        { titulo: "Todo lo que respira", quien: "david", nivel: "dificil", opciones: himno("angeles"), metas: [["racha", 40], ["precision", 70]], ref: "Salmos 150:6", texto: "El último de los salmos no pide nada: solo alaba. Llama a la bocina, al salterio, al arpa, a las cuerdas y a las flautas, y al final llama a todo lo que respira. Ahí estás tú también. Ahora toca a dos voces, con todo el corazón." },
+      ],
+    },
+    rangos: ["Pastor que toca", "Músico del rey", "Cantor levita", "Maestro de coro", "Dulce cantor de Israel"],
+    hechos: {
+      cuerdas: { t: "Toca {0} notas" },
+      perfectas: { t: "Toca {0} notas perfectas" },
+      racha: { t: "Toca {0} notas seguidas sin fallar", tipo: "mayor" },
+      frases: { t: "Toca {0} frases completas sin fallar", uno: "Toca una frase completa sin fallar" },
+      largas: { t: "Sostén {0} notas largas hasta el final", uno: "Sostén una nota larga hasta el final" },
+      himnos: { t: "Termina {0} himnos con Saúl aliviado", uno: "Termina un himno con Saúl aliviado" },
+      limpio: { t: "Toca {0} himnos sin que se te vaya una nota", uno: "Toca un himno sin que se te vaya una nota" },
+      precision: { t: "Llega a {0} % de precisión", tipo: "mayor" },
+      marca: { t: "Llega a {0} puntos en una partida", tipo: "mayor" },
+    },
+    misiones: [["partidas", 2], ["cuerdas", 120], ["perfectas", 40], ["racha", 25], ["frases", 8], ["largas", 6], ["himnos", 1], ["limpio", 1], ["precision", 80]],
+    logros: [
+      { id: "himnos", nombre: "Músico del palacio", metas: [1, 25, 120] },
+      { id: "perfectas", nombre: "Manos diestras", metas: [40, 1500, 8000] },
+      { id: "racha", nombre: "Sin perder el compás", metas: [20, 45, 80] },
+      { id: "frases", nombre: "Como una sola voz", metas: [5, 200, 1000] },
+      { id: "limpio", nombre: "Hacedlo bien", metas: [1, 10, 40] },
+      { id: "marca", nombre: "El arpa de David", metas: [6000, 16000, 28000] },
     ],
   },
 };

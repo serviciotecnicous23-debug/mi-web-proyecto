@@ -93,6 +93,11 @@ export const suena = {
     golpe(0, 0.04, 900, 0.2);
   },
   arma: (n: number) => (nota(330 * grado(n), 0, 0.5, "sine", 0.13), nota(330 * grado(n) * 2.41, 0, 0.3, "sine", 0.07), golpe(0, 0.06, 2300, 0.2)),
+  /** Fruta que se corta: una nota por cada una, subiendo, como quien pasa la mano por el arpa. */
+  fruta(n: number) {
+    golpe(0, 0.05, 1700, 0.16);
+    for (let i = 0; i < Math.min(12, n); i++) nota(392 * grado(i), i * 0.042, 0.3, "triangle", 0.14);
+  },
   luz: (n: number) => nota(784 * grado(n), 0, 0.12, "sine", 0.09),
   resorte: (c: number) => (golpe(0, 0.07, 340, 0.22 + c * 0.2), nota(110, 0, 0.16, "triangle", 0.16, 220 + c * 200), barre(0.03, 0.4, 700, 2600, 0.05 + c * 0.08)),
   zumba: () => barre(0, 0.42, 500, 1700, 0.13, 2.4),
