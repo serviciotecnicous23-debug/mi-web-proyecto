@@ -16,7 +16,7 @@ import { junta, losa, marco, mueve, pinta, reparte, torno } from "@/games/mesa3d
 import type { Mesa3D } from "@/games/mesa3d/Lienzo";
 import { Materiales, redondel } from "@/games/mesa3d/materiales";
 import type { Bucle } from "./bucle";
-import { Bandera, Flecha, Fotos, Plantas, agua, aleja, bordillo, farol, franja, hoyuelos, mancha, redondo, seBorra, type Agua, type Sembrada } from "./campo3d";
+import { Bandera, Flecha, Fotos, Plantas, agua, aleja, bordillo, canto, farol, franja, fuego, hoyuelos, mancha, redondo, seBorra, type Agua, type Sembrada } from "./campo3d";
 import { Cascajo, Estelas, Luces } from "./efectos";
 
 export const AIRE_CANAAN: Aire = { pared: "#8d8373", piso: "#5b4d3a", ventana: "#fff3dc", cielo: "#cfdbe4", sol: "#ffffff", hojas: false };
@@ -38,8 +38,8 @@ type Lugar = {
 const LUGARES: Lugar[] = [
   // Ramesés, la noche que salieron
   { suelo: "adobe", tinte: "#cdb79c", piedra: ["caliza", "#e6d2b0"], cesped: "#a9c4b4", sol: ["#8fa8ff", 1.7, [-12, 26, 9]], claro: 0.22, cielo: ["#5b74c9", 0.8], fondo: "#3a4c8f", siembra: [["palma", 5, 2.4, 3.3], ["seca", 7, 0.6, 1]], piedras: 20, frutas: ["re-pan"] },
-  // el mar abierto, al amanecer
-  { suelo: "arena", tinte: "#c9b48f", piedra: ["travertino", "#ecdcbc"], cesped: "#dff0c4", sol: ["#ffdca6", 3.6, [13, 24, -4]], claro: 0.74, cielo: ["#b9e4ff", 0.9], fondo: "#d3e4f2", siembra: [], piedras: 30, frutas: ["re-pan"] },
+  // el mar abierto, a la vigilia de la mañana (Éxodo 14:24)
+  { suelo: "arena", tinte: "#b3a186", piedra: ["travertino", "#ecdcbc"], cesped: "#c9dfc2", sol: ["#ffd09c", 2.7, [15, 18, -5]], claro: 0.44, cielo: ["#8fb4f0", 1], fondo: "#8fabd6", siembra: [], piedras: 30, frutas: ["re-pan"] },
   // Mara
   { suelo: "pedrego", tinte: "#f2cda8", piedra: ["caliza", "#f0dcb8"], cesped: "#e8efb8", sol: ["#fff0d4", 4, [-10, 28, 7]], claro: 0.66, cielo: ["#d4e2ee", 0.6], fondo: "#ffffff", siembra: [["seca", 12, 0.6, 1.1], ["retama", 8, 0.7, 1.2], ["acacia", 2, 2.2, 2.9]], piedras: 34, frutas: ["fr-datil"] },
   // Elim
@@ -79,15 +79,6 @@ function cinta(filas: [number, number, number][][], { largo = 1, k = null as nul
   g.setIndex(ix);
   g.computeVertexNormals();
   return g;
-}
-/** Una luz que sube y se desvanece (la columna de fuego, el resplandor de la copa). */
-function subida(): Texture {
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const x = c.getContext("2d")!, im = x.createImageData(64, 64);
-  for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) im.data.set([255, 255, 255, 255 * Math.sin(((i + 0.5) / 64) * Math.PI) ** 2 * (1 - (63 - j) / 63) ** 1.2], (j * 64 + i) * 4);
-  x.putImageData(im, 0, 0);
-  return new CanvasTexture(c);
 }
 /** El maná: «una cosa menuda, redonda» (Éxodo 16:14), un puñado sobre una hoja. */
 function mana(): Texture {
@@ -146,6 +137,8 @@ export class Canaan3D implements Mesa3D {
   private blanco = redondel("rgba(255,255,255,1)", "rgba(255,255,255,0)");
   private luces: PointLight[] = [];
   private nube: MeshBasicMaterial | null = null;
+  /** Las llamas: siempre dan la cara a quien juega. */
+  private llamas: { malla: Mesh; m: ReturnType<typeof fuego> }[] = [];
   private relampago = 0;
   private sombras = 0;
   private reloj = 0;
@@ -257,7 +250,7 @@ export class Canaan3D implements Mesa3D {
     this.otra.color.set(L.cielo[0]);
     this.otra.intensity = L.cielo[1];
     e.lienzo.parentElement?.style.setProperty("--tinte", L.fondo);
-    this.luces.forEach((l) => (l.intensity = 0));
+    this.luces.forEach((l) => ((l.intensity = 0), (l.distance = 6.5)));
     // primero lo propio del lugar, para que nada se siembre encima
     this.ocupa = i === 5 ? [[-9, -1.2, 13, 2.6]] : i === 8 ? [[-30, -1.6, 30, 2.8]] : [];
     this.elCampo(L);
@@ -266,7 +259,7 @@ export class Canaan3D implements Mesa3D {
     for (const q of s) this.ocupa.push([q.x - q.alto * 0.4, q.z - 0.4, q.x + q.alto * 0.4, q.z + 0.4]);
     this.elSuelo(L);
     s.push(...this.siembraSuelta(L));
-    for (const p of h.postes ?? []) if (p.de === "palma") s.push({ n: "palma", x: p.x, z: p.z, y: 0, alto: 2.3, espejo: p.x > 0 });
+    for (const p of h.postes ?? []) if (p.de === "palma") s.push({ n: "palma", x: p.x, z: p.z, y: 0, alto: 1.8, espejo: p.x > 0 });
     this.plantas = s.length ? new Plantas(this.sitio, this.fotos, s, e.quieto) : null;
     // la bandera y lo que se recoge
     this.bandera.g.position.set(h.copa[0], this.alto(...h.copa) - 0.2, h.copa[1]);
@@ -314,6 +307,7 @@ export class Canaan3D implements Mesa3D {
     this.brillan = [];
     this.moviles = [];
     this.brincan.clear();
+    this.llamas = [];
     this.nube = null;
   }
 
@@ -354,7 +348,7 @@ export class Canaan3D implements Mesa3D {
     const pasto = this.elPasto(L.cesped);
     for (const p of partes) this.pon(mancha(p, huecos.filter((q) => dentro(p, q.reduce((s, a) => s + a[0], 0) / q.length, q.reduce((s, a) => s + a[1], 0) / q.length)), alto), pasto, { sombra: !!h.perfil });
     if (loma) {
-      const n = 48, filas = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 15 }, (_, j) => { const a = (-(i % n) / n) * Math.PI * 2, r = COPA + ((loma.r - COPA) * j) / 14, x = loma.x + Math.cos(a) * r, z = loma.z + Math.sin(a) * r; return [x, j === 14 ? 0 : alto(x, z), z] as [number, number, number]; }));
+      const n = 48, filas = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 15 }, (_, j) => { const a = ((i % n) / n) * Math.PI * 2, r = COPA + ((loma.r - COPA) * j) / 14, x = loma.x + Math.cos(a) * r, z = loma.z + Math.sin(a) * r; return [x, j === 14 ? 0 : alto(x, z), z] as [number, number, number]; }));
       this.pon(cinta(filas), pasto, { sombra: false });
     }
     // una sombra suave al pie del bordillo
@@ -375,7 +369,7 @@ export class Canaan3D implements Mesa3D {
     for (const a of charcas) {
       const m = this.laguna(a.p, -0.3, { claro: "#6fb1ab", hondo: "#123f42" });
       m.userData.t.value = 3;
-      this.pon(bordillo(a.p, () => 0, { hacia: 1, ancho: 0.24, sube: 0.055, hondo: 0.5, largo: 0.72, semilla: 21, salta: (x, z) => h.puente !== undefined && cercaDe(x, z, h.puente) < h.puente.ancho / 2 + 0.05 }), piedra);
+      this.pon(bordillo(a.p, () => 0, { hacia: 1, ancho: 0.24, sube: 0.055, hondo: 0.5, largo: 0.72, semilla: 21, salta: (x, z) => h.puente !== undefined && cercaDe(x, z, h.puente) < h.puente.ancho / 2 + 0.34 }), piedra);
     }
     for (const c of h.charcos ?? []) {
       const p = redondo(c.x, c.z, c.r);
@@ -435,7 +429,11 @@ export class Canaan3D implements Mesa3D {
       } else if (p.de === "rueda") o = this.rueda(p.r);
       else if (p.de === "oveja") o = this.figura("oveja", p.x, y, p.z, 0.92, i ? 1.1 : -2, this.tallada("#f6ead6", 0.2));
       else if (p.de === "roca") o = this.figura("penasco", p.x, y - 0.06, p.z, p.r * 1.5, i * 1.9, this.tallada(this.cual === 6 ? "#94888c" : "#c9a184", 0.14));
-      else if (p.de === "piedra") o = this.figura("penasco", p.x, y - 0.03, p.z, p.r * 1.35, i * 2.4, this.tallada(["#d8cbb4", "#c4b59c", "#e4dac6"][i % 3], 0.2));
+      else if (p.de === "piedra") {
+        o = this.pon(pinta(canto(60 + i, p.r * 1.12, 0.62), ["#d8cbb4", "#bfae94", "#e4dac6"][i % 3]), this.tallada("#ffffff", 0.2));
+        o.position.set(p.x, y - 0.03, p.z);
+        o.rotation.y = i * 2.4;
+      }
       else if (p.de === "cesta") o = this.cesta(p.r, i);
       else this.pon(mueve(bordillo(redondo(0, 0, p.r - 0.16, 18), () => 0, { ancho: 0.16, sube: 0.16, hondo: 0, fondo: -0.02, largo: 0.3, semilla: i + 3 }), p.x, y, p.z), this.piedra());
       if (!o) continue;
@@ -468,14 +466,16 @@ export class Canaan3D implements Mesa3D {
   }
   /** Las plantas que crecen solas alrededor, sin tapar el campo ni desde abajo (de pie) ni desde la derecha (acostado). */
   private siembraSuelta(L: Lugar): Sembrada[] {
-    const az = azarConSemilla(300 + this.cual * 7), fuera = aleja(this.t.borde, 0.62), o: Sembrada[] = [];
+    const az = azarConSemilla(300 + this.cual * 7), fuera = aleja(this.t.borde, 0.62), campo = aleja(this.t.borde, -0.2), o: Sembrada[] = [];
+    // la planta se levanta frente a la cámara: `d` es el suelo que queda detrás de ella a cada altura
+    const tapa = (n: string, x: number, z: number, alto: number) => {
+      const w = alto * (n === "acacia" ? 0.52 : 0.36), l = [0.3, 0.6, 0.9].flatMap((v) => [-w, 0, w].map((u) => [u, v * alto * 1.19 - 0.39]));
+      return l.filter(([u, d]) => dentro(campo, x + u, z - d)).length > 1 || l.filter(([u, d]) => dentro(campo, x - d, z + u)).length > 1;
+    };
     for (const [n, cuantas, a, b] of L.siembra)
-      for (let k = 0, van = 0; k < cuantas * 14 && van < cuantas; k++) {
-        const x = (az() - 0.5) * 17, z = (az() - 0.5) * 23 - 1, alto = a + az() * (b - a), tapa = alto * 0.62 - 0.3;
-        if (dentro(fuera, x, z) || this.pisa(x, z) || o.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (alto + q.alto) ** 2 * 0.075)) continue;
-        let mal = false;
-        for (let d = 0.3; d <= tapa; d += 0.3) mal = mal || dentro(this.t.borde, x, z - d) || dentro(this.t.borde, x - d, z);
-        if (mal) continue;
+      for (let k = 0, van = 0; k < cuantas * 40 && van < cuantas; k++) {
+        const x = (az() - 0.5) * 19, z = (az() - 0.5) * 25 - 1, alto = a + az() * (b - a);
+        if (dentro(fuera, x, z) || this.pisa(x, z) || tapa(n, x, z, alto) || o.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (alto + q.alto) ** 2 * 0.075)) continue;
         van++;
         o.push({ n, x, z, y: SUELO - 0.04, alto, espejo: az() < 0.5, gris: 0.86 + az() * 0.2 });
       }
@@ -493,6 +493,21 @@ export class Canaan3D implements Mesa3D {
       this.pon(mueve(new PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), x, y + 0.02, z), m, { sombra: false, recibe: false, orden: 1 });
       this.brillan.push({ m, de: 0.42, v: 5 + i });
     });
+  }
+
+  /** Una llama de `alto`, con su luz si queda alguna libre y su resplandor en el suelo. */
+  private llama(x: number, y: number, z: number, alto: number, luz = -1, fuerza = 9, columna = 0) {
+    const m = this.suyo(fuego(columna > 0)), malla = this.pon(new PlaneGeometry(columna || alto * 0.46, alto).translate(0, alto * (columna ? 0.5 : 0.46), 0), m, { sombra: false, recibe: false, orden: 6 });
+    malla.position.set(x, y, z);
+    this.llamas.push({ malla, m });
+    if (this.luces[luz]) (this.luces[luz].intensity = fuerza), this.luces[luz].position.set(x, y + Math.min(1.6, alto * 0.5), z + 0.3);
+    const r = this.basico({ map: this.blanco, color: "#ff8a2e", transparent: true, opacity: 0.5, blending: AdditiveBlending, depthWrite: false });
+    const w = (columna * 2 || alto) * 1.1;
+    this.pon(mueve(new PlaneGeometry(w * 1.3, w * 1.3).rotateX(-Math.PI / 2), x, y + 0.03, z), r, { sombra: false, recibe: false, orden: 5 });
+    // el resplandor que la rodea, detrás de la llama
+    const h = this.pon(new PlaneGeometry(w * 0.9, alto * (columna ? 1.12 : 1.5)).translate(0, alto * 0.5, -0.05), r, { sombra: false, recibe: false, orden: 5 });
+    malla.add(h);
+    this.brillan.push({ m: r, de: 0.3, v: 6 });
   }
 
   // ---------------------------------------------------------------- cada lugar
@@ -527,38 +542,32 @@ export class Canaan3D implements Mesa3D {
   /** Las aguas como muro a la derecha y a la izquierda (Éxodo 14:22), y la columna de fuego adelante. */
   private mar(): Sembrada[] {
     const alto = 1.9, p = aleja(this.t.borde, 1.12), n = p.length, arriba = aleja(this.t.borde, 1.3), nor = aleja(this.t.borde, 0.86);
-    const m = this.suyo(agua({ claro: "#7fd2d4", hondo: "#0d5e74", crece: 0.5, fuerza: 0.7, opaca: 0.9, propia: true, cresta: 0.3, va: [0.05, 0.09], doble: true }));
+    const m = this.suyo(agua({ claro: "#58b6c4", hondo: "#0a4158", crece: 0.42, fuerza: 0.6, opaca: 0.92, red: 0.34, propia: true, cresta: 0.3, va: [0.04, 0.08], doble: true }));
     m.envMapIntensity = 1.1;
     const filas = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: 7 }, (_, j) => { const k = j / 6, c = Math.sin(k * Math.PI * 0.5), q = i % n, x = nor[q][0] + (p[q][0] - nor[q][0]) * (1 - (1 - k) * (1 - k)) + (arriba[q][0] - p[q][0]) * k * k, z = nor[q][1] + (p[q][1] - nor[q][1]) * (1 - (1 - k) * (1 - k)) + (arriba[q][1] - p[q][1]) * k * k; return [x, SUELO + c * (alto - SUELO), z] as [number, number, number]; }));
     this.pon(cinta(filas, { largo: 1.6 }), m, { sombra: false, orden: 2 });
-    const cuadro: P[] = [[-30, -24], [30, -24], [30, 22], [-30, 22]], mar = this.suyo(seBorra(agua({ claro: "#5fc0c9", hondo: "#0b4d63", crece: 0.22, fuerza: 0.6, opaca: 0.98, espuma: 0.12, va: [0.02, 0.03] }), this.lejos));
+    const cuadro: P[] = [[-30, -24], [30, -24], [30, 22], [-30, 22]], mar = this.suyo(seBorra(agua({ claro: "#3f95a8", hondo: "#08344c", crece: 0.17, fuerza: 0.62, opaca: 0.98, espuma: 0.1, red: 0.16, va: [0.016, 0.026] }), this.lejos));
     this.pon(mancha(cuadro, [[...arriba].reverse()], () => alto), mar, { sombra: false, orden: 1 });
     // la espuma del filo
     const blanca = this.basico({ color: "#f4fdff", transparent: true, opacity: 0.8, vertexColors: true, depthWrite: false }), lejos = aleja(this.t.borde, 1.75);
     this.pon(cinta(Array.from({ length: n + 1 }, (_, i) => [arriba, lejos].map((q) => [q[i % n][0], alto + 0.015, q[i % n][1]] as [number, number, number])), { k: (i, j) => [1, j ? 0 : 0.55 + 0.45 * Math.sin(i * 1.7)] }), blanca, { sombra: false, recibe: false, orden: 3 });
     this.aguas.push(m, mar);
-    // la columna de fuego, al frente
-    const foto = this.suyo(subida());
-    for (const [w, h, c, o] of [[2.6, 5.6, "#ff7a1e", 0.8], [1.1, 5.2, "#ffd27a", 0.95]] as const) {
-      const luz = this.basico({ map: foto, color: c, transparent: true, opacity: o, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false });
-      for (const g of [0, Math.PI / 2]) this.pon(new PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(g).translate(-2.9, alto - 0.1, -6.1), luz, { sombra: false, recibe: false, orden: 6 });
-      this.brillan.push({ m: luz, de: o, v: 7 });
-    }
-    this.luces[0].intensity = 26;
-    this.luces[0].position.set(-2.6, 3.4, -5.4);
+    // la columna de fuego, que los alumbraba (Éxodo 13:21)
+    this.llama(-2.6, alto - 0.05, -4, 9, 0, 20, 1.5);
+    this.luces[0].distance = 11;
     return [];
   }
   /** El árbol que Moisés echó en las aguas amargas (Éxodo 15:25): el tronco es el puente. */
   private mara(): Sembrada[] {
-    const { a, b, ancho } = this.t.h.puente!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), g = suelto(new CylinderGeometry(0.68, 0.76, l + 1.2, 30, 26).rotateX(Math.PI / 2)), p = g.getAttribute("position"), col = new Float32Array(p.count * 3);
+    const { a, b, ancho } = this.t.h.puente!, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), g = suelto(new CylinderGeometry(0.78, 0.9, l + 1.2, 44, 34).rotateX(Math.PI / 2)), p = g.getAttribute("position"), col = new Float32Array(p.count * 3);
     // el cilindro acostado, con la cara de arriba labrada para pisar
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i), y = p.getY(i) - 0.31, k = 1 + 0.05 * Math.sin(z * 5 + x * 9) * (y < -0.1 ? 1 : 0);
+      const x = p.getX(i), z = p.getZ(i), y = p.getY(i) - 0.38, k = 1 + 0.045 * Math.sin(z * 4.1 + x * 9) * (y < 0.02 ? 1 : 0);
       // en las orillas la corteza sube un poco; en medio, la madera labrada
-      const orilla = Math.abs(x) > ancho / 2 - 0.02, veta = 0.9 + 0.16 * Math.sin(x * 23 + Math.sin(z * 1.7) * 2.2) + 0.08 * Math.sin(z * 6 + x * 11);
-      p.setXYZ(i, x * k, y > 0 ? (orilla ? 0.05 : 0.012) : y * k, z);
-      const c = y > 0 && !orilla ? 1.1 * veta : 0.34 + 0.1 * Math.sin(z * 9 + x * 5);
-      col.set([c, c * (c > 0.6 ? 1 : 0.86), c * (c > 0.6 ? 0.96 : 0.74)], i * 3);
+      const orilla = Math.abs(x) > ancho / 2 - 0.03, veta = 0.9 + 0.16 * Math.sin(x * 23 + Math.sin(z * 1.7) * 2.2) + 0.08 * Math.sin(z * 6 + x * 11);
+      p.setXYZ(i, x * k, y > 0 ? (orilla ? 0.07 : 0.012) : y * k, z);
+      const c = y > 0 && !orilla ? 1.05 * veta : 0.2 + 0.07 * Math.sin(z * 9 + x * 5) + 0.05 * Math.sin(z * 23 - x * 14);
+      col.set(c > 0.6 ? [c, c * 0.98, c * 0.9] : [c, c * 0.72, c * 0.5], i * 3);
     }
     g.computeVertexNormals();
     g.setAttribute("color", new BufferAttribute(col, 3));
@@ -568,10 +577,10 @@ export class Canaan3D implements Mesa3D {
     // las ramas que le quedaron, por encima del agua
     const rama = this.mat.de("nogal", { tinte: "#8b6a4a", pulido: 0.14 }), nx = -dz / l, nz = dx / l, hojas: Sembrada[] = [];
     for (const [t, lado, largo] of [[0.24, 1, 0.62], [0.42, -1, 0.7], [0.63, 1, 0.55], [0.78, -1, 0.5]]) {
-      const q = this.pon(new CylinderGeometry(0.05, 0.1, largo, 10).translate(0, largo / 2, 0).rotateZ(-lado * 1.15), rama), x = a[0] + dx * t + nx * lado * 0.6, z = a[1] + dz * t + nz * lado * 0.6;
-      q.position.set(x, -0.12, z);
+      const q = this.pon(new CylinderGeometry(0.05, 0.1, largo, 10).translate(0, largo / 2, 0).rotateZ(-lado * 1.15), rama), x = a[0] + dx * t + nx * lado * 0.7, z = a[1] + dz * t + nz * lado * 0.7;
+      q.position.set(x, -0.16, z);
       q.rotation.y = Math.atan2(-nz * lado, nx * lado) + (lado < 0 ? Math.PI : 0);
-      hojas.push({ n: "granado", x: x + nx * lado * largo * 0.8, z: z + nz * lado * largo * 0.8, y: -0.08, alto: 0.5 + largo * 0.3, espejo: lado < 0 });
+      hojas.push({ n: "higuera", x: x + nx * lado * largo * 0.8, z: z + nz * lado * largo * 0.8, y: -0.08, alto: 0.5 + largo * 0.3, espejo: lado < 0 });
     }
     this.figura("moises", 4.95, SUELO, -4.6, 1.5, -2.2, this.tallada("#c9a074", 0.3));
     this.figura("camello", -5.3, SUELO, -8.6, 1.9, 0.9, this.tallada("#c69a64", 0.24));
@@ -610,15 +619,16 @@ export class Canaan3D implements Mesa3D {
     }
     this.puenteDeArco(q, piedra);
     const roca = this.tallada("#c98f6a", 0.16);
-    this.figura("pena", -6.1, SUELO - 0.1, 0.1, 3.7, 1.1, roca);
-    this.figura("penasco", -4.9, SUELO - 0.05, -1, 1, 2, roca);
-    this.figura("penasco", -5.3, SUELO - 0.05, 2.6, 0.8, 0.4, roca);
+    this.figura("pena", -4.35, SUELO - 0.1, -2.5, 3.1, 0.2, roca);
+    this.figura("penasco", -3.1, SUELO - 0.05, -3.6, 0.8, 2, roca);
+    this.figura("penasco", -5.6, SUELO - 0.05, 2.4, 0.8, 0.4, roca);
     // la cascada
     const cae = this.suyo(agua({ claro: "#d8f4f6", hondo: "#5fb3c0", crece: 0.9, fuerza: 0.5, opaca: 0.86, espuma: 0.62, propia: true, va: [0, 0.9], doble: true }));
-    this.pon(cinta(Array.from({ length: 9 }, (_, i) => { const k = i / 8, x = -5.4 + Math.sin(k * 1.35) * 0.62; return [0.32, 1.2].map((z) => [x, 2.1 - k * k * 2.5, z] as [number, number, number]); }).reverse(), { largo: 1.2 }), cae, { sombra: false, orden: 2 });
+    this.pon(cinta(Array.from({ length: 9 }, (_, i) => { const k = i / 8, z = -1.35 + Math.sin(k * 1.35) * 1.75; return [-0.42, 0.42].map((x) => [-4.35 + x * (0.8 + k * 0.4), 1.75 - k * k * 2.2, z] as [number, number, number]); }), { largo: 1.2 }), cae, { sombra: false, orden: 2 });
     this.aguas.push(cae);
-    this.figura("moises", -4.6, SUELO, 3.3, 1.55, -2.6, this.tallada("#c9a074", 0.3));
-    return [{ n: "juncos", x: 5.6, z: -0.7, y: SUELO, alto: 1 }, { n: "juncos", x: 4.9, z: 2.2, y: SUELO, alto: 0.8 }];
+    this.figura("moises", 1.75, SUELO, 3.75, 1.5, 3.6, this.tallada("#c9a074", 0.3));
+    for (const [x, z, a, g] of [[2.75, 2.5, 0.84, 2.6], [3.75, 2.75, 0.78, 3.5], [4.5, 2.35, 0.6, 2.9]]) this.figura("oveja", x, SUELO, z, a, g, this.tallada("#f6ead6", 0.2));
+    return [{ n: "juncos", x: 5.6, z: -0.7, y: SUELO, alto: 1 }, { n: "acacia", x: 3.4, z: 8.3, y: SUELO, alto: 2.7 }, { n: "retama", x: 1.2, z: 7.2, y: SUELO, alto: 0.8 }];
   }
   private puenteDeArco(q: { a: P; b: P; ancho: number; h: number }, piedra: Material) {
     const { a, b, ancho, h } = q, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l, sube = (t: number) => h * 16 * t * t * (1 - t) * (1 - t), N = 22;
@@ -652,7 +662,17 @@ export class Canaan3D implements Mesa3D {
       m.position.set((i % 2 ? 1 : -1) * (5.2 + az() * 2.4), 0.1 + az() * 0.6, (az() - 0.5) * 20);
       m.userData.nube = 0.1 + az() * 0.2;
     }
-    this.faroles([[-4.9, 5.4], [4.9, 0.6], [-3.6, -4.6]], SUELO, 7);
+    this.faroles([[-4.9, 5.4], [-3.6, -4.6]], SUELO, 7);
+    // el altar al pie del monte y las doce columnas (Éxodo 24:4)
+    const [ax, az2] = [2.55, 5.1], piedras: BufferGeometry[] = [], bloque = this.tallada("#ffffff", 0.16);
+    for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+      const t = 0.74 + az() * 0.3;
+      piedras.push(pinta(mueve(canto(400 + f * 20 + i * 4 + j, 0.27, 0.36).rotateY(az() * 6), (i - 1.5) * 0.37 * (1 - f * 0.06), f * 0.29, (j - 1) * 0.38 * (1 - f * 0.06)), `rgb(${[178, 160, 152].map((c) => Math.round(c * t)).join()})`));
+    }
+    this.pon(junta(...piedras), bloque).position.set(ax, SUELO, az2);
+    this.llama(ax, SUELO + 0.86, az2, 1.5, 2, 10);
+    this.pon(junta(...Array.from({ length: 12 }, (_, i) => { const a = Math.PI * (0.08 + (i / 11) * 0.84), t = 0.7 + az() * 0.35; return pinta(mueve(canto(500 + i, 0.17, 0.92).rotateY(i), ax + Math.cos(a) * 1.95, SUELO, az2 + 0.5 + Math.sin(a) * 1.75), `rgb(${[186, 170, 164].map((c) => Math.round(c * t)).join()})`); })), bloque);
+    this.ocupa.push([0.3, 3, 5, 8]);
     return [];
   }
   /** Las dos hileras de viñas, y los que llevan el racimo entre dos (Números 13:23). */
@@ -675,10 +695,10 @@ export class Canaan3D implements Mesa3D {
     this.sitio.add(cantos);
     for (const [z, hacia] of [[z0, 1], [z1, -1]] as const)
       this.pon(bordillo(Array.from({ length: 41 }, (_, i) => [-14 + i * 0.7, z] as P), () => 0, { abierto: true, hacia, ancho: 0.3, sube: 0.02, hondo: 0.12, fondo: SUELO, largo: 0.8, semilla: 12, junta: 0.02 }), piedra);
-    const m = this.suyo(agua({ claro: "#9fd3c4", hondo: "#2c6d6b", crece: 0.36, fuerza: 0.7, opaca: 0.9, espuma: 0.24, va: [-0.3, 0.02] })), malla = this.pon(mancha([[-32, z0], [32, z0], [32, z1], [-32, z1]], [], () => 0), m, { sombra: false, orden: 2 });
+    const m = this.suyo(agua({ claro: "#7cc5bd", hondo: "#1c6066", crece: 0.34, fuerza: 0.66, opaca: 0.92, espuma: 0.13, red: 0.34, va: [-0.3, 0.02] })), malla = this.pon(mancha([[-32, z0], [32, z0], [32, z1], [-32, z1]], [], () => 0), m, { sombra: false, orden: 2 });
     this.aguas.push(m);
     this.rio.push({ malla, m, corre: this.t.agua[0].corre!, y: 0.06, hay: 0 });
-    return [-1, 1].flatMap((s) => [{ n: "juncos", x: s * 4.9, z: -1.2, y: SUELO, alto: 1.1, espejo: s > 0 }, { n: "juncos", x: s * 5.2, z: 2.6, y: SUELO, alto: 0.9, espejo: s < 0 }]);
+    return [{ n: "tienda", x: -3.85, z: 7.7, y: SUELO, alto: 1.9 }, { n: "palma", x: 3.7, z: 8.5, y: SUELO, alto: 2.7 }, ...[-1, 1].flatMap((s) => [{ n: "juncos", x: s * 4.9, z: -1.2, y: SUELO, alto: 1.1, espejo: s > 0 }, { n: "juncos", x: s * 5.2, z: 2.6, y: SUELO, alto: 0.9, espejo: s < 0 }])];
   }
 
   // ---------------------------------------------------------------- cada paso
@@ -725,6 +745,7 @@ export class Canaan3D implements Mesa3D {
       r.malla.visible = r.hay > 0.02;
       r.malla.position.y = -0.05 + r.hay * (r.y + 0.04);
     }
+    if (!quieto) for (const l of this.llamas) l.m.userData.t.value += dt;
     for (const b of this.brillan) b.m.opacity = b.de * (quieto ? 1 : 0.86 + 0.14 * Math.sin(this.reloj * b.v) + 0.05 * Math.sin(this.reloj * b.v * 2.7));
     if (this.cual === 6) this.tormenta(dt);
     const e2 = this.plantas?.mira(this.e.camara.quaternion, dt);
@@ -859,10 +880,14 @@ export class Canaan3D implements Mesa3D {
   encuadra(o: Orillas, ms = 0, llega = false) {
     this.o = o;
     if (this.cual < 0) return;
-    const echado = this.e.ancho > this.e.alto * 1.12, m: Mirada = echado ? { alto: 58, giro: 90 } : { alto: 57, giro: 0 }, p = aleja(this.t.borde, 0.52), arriba = this.t.h.perfil ? 1.7 : 0.24;
+    const echado = this.e.ancho > this.e.alto * 1.12;
+    // en el teléfono acostado, la barra de la fuerza va al lado: lo demás es para el campo
+    if (echado && this.e.alto < 560) o = { ...o, lados: Math.max(58, this.e.ancho * 0.085) };
+    const m: Mirada = echado ? { alto: 58, giro: 90 } : { alto: 57, giro: 0 }, p = aleja(this.t.borde, 0.52);
+    for (const l of this.llamas) l.malla.rotation.y = (m.giro * Math.PI) / 180;
     this.lejos.value.set(echado ? -1 : 0, echado ? 0 : -1, echado ? 8 : 11, echado ? 14 : 17);
     const puntos = p.filter((_, i) => i % 3 === 0).map(([x, z]) => new Vector3(x, this.alto(x, z) + 0.24, z));
-    puntos.push(new Vector3(this.t.h.copa[0], this.alto(...this.t.h.copa) + (echado ? 1 : 1.5), this.t.h.copa[1]), new Vector3(0, arriba * 0, 0));
+    puntos.push(new Vector3(this.t.h.copa[0], this.alto(...this.t.h.copa) + (echado ? 1 : 1.5), this.t.h.copa[1]));
     if (llega && ms) this.e.encuadra(puntos, { alto: m.alto - 17, giro: m.giro + (this.cual % 2 ? 16 : -16) }, o, 0);
     this.e.encuadra(puntos, m, o, this.encuadrada++ ? ms : 0);
   }

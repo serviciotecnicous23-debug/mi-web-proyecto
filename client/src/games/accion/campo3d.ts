@@ -3,7 +3,7 @@
  * plantas recortadas que siempre miran a la cámara, la bandera y los puntos con que se apunta. No saben de reglas.
  */
 import {
-  BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, PlaneGeometry,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, MirroredRepeatWrapping, PlaneGeometry,
   Quaternion, RepeatWrapping, SRGBColorSpace, Shape, ShapeGeometry, SphereGeometry, TextureLoader, Vector2, Vector3, Vector4, type Material, type Texture,
 } from "three";
 import type { P } from "@shared/arcade/canaan";
@@ -150,68 +150,104 @@ export function seBorra<T extends Material>(m: T, donde: { value: Vector4 }): T 
 }
 
 // ---------------------------------------------------------------- el agua
-let onda: CanvasTexture | null = null;
-/** Las ondas, en una foto que se repite sin costura: rojo y verde, la inclinación; azul, la altura. */
-function ondas(): CanvasTexture {
+let onda: DataTexture | null = null;
+/** Las ondas, en una foto que se repite sin costura: rojo y verde, la inclinación; azul, la altura; y en lo último, la red de brillos que deja la luz en el fondo. */
+function ondas(): DataTexture {
   if (onda) return onda;
-  const L = 128, c = document.createElement("canvas"), az = azarConSemilla(41);
-  c.width = c.height = L;
-  const g = c.getContext("2d")!, im = g.createImageData(L, L);
-  const w = Array.from({ length: 22 }, () => { const kx = Math.round((az() - 0.5) * 13), ky = Math.round((az() - 0.5) * 13), k = Math.hypot(kx, ky) || 1; return { kx, ky, a: 1 / (k + 1.4), f: az() * 6.28 }; });
-  for (let y = 0; y < L; y++)
-    for (let x = 0; x < L; x++) {
-      let h = 0, dx = 0, dy = 0;
-      for (const q of w) {
-        const f = ((x * q.kx + y * q.ky) / L) * Math.PI * 2 + q.f, s = Math.cos(f) * q.a;
-        h += Math.sin(f) * q.a;
-        dx += s * q.kx;
-        dy += s * q.ky;
+  const L = 256, d = new Uint8Array(L * L * 4), az = azarConSemilla(41), T = Math.PI * 2;
+  // dos juegos de olas: las que se ven, que van casi todas hacia un lado, y las que hacen la red, que van para todas partes
+  const hace = (n: number, a: number, b: number, ancho: number) => Array.from({ length: n }, () => { const k = a + az() * (b - a), g = (az() - 0.5) * ancho, kx = Math.round(Math.sin(g) * k), ky = Math.round(Math.cos(g) * k) || 1; return { kx, ky, a: 1 / Math.hypot(kx, ky) ** 1.15, f: az() * T }; });
+  const olas = hace(26, 2, 13, 2.6), red = hace(11, 3, 7, T), h = new Float32Array(L * L * 4);
+  let mh = 0, md = 0, mr = 0;
+  for (let y = 0, i = 0; y < L; y++)
+    for (let x = 0; x < L; x++, i += 4) {
+      for (const q of olas) {
+        const f = ((x * q.kx + y * q.ky) / L) * T + q.f, c = Math.cos(f) * q.a;
+        h[i] += c * q.kx;
+        h[i + 1] += c * q.ky;
+        h[i + 2] += Math.sin(f) * q.a;
       }
-      const i = (y * L + x) * 4;
-      im.data[i] = 128 + dx * 17;
-      im.data[i + 1] = 128 + dy * 17;
-      im.data[i + 2] = 128 + h * 46;
-      im.data[i + 3] = 255;
+      for (const q of red) h[i + 3] += Math.sin(((x * q.kx + y * q.ky) / L) * T + q.f) * q.a;
+      mh = Math.max(mh, Math.abs(h[i + 2]));
+      md = Math.max(md, Math.abs(h[i]), Math.abs(h[i + 1]));
+      mr = Math.max(mr, Math.abs(h[i + 3]));
     }
-  g.putImageData(im, 0, 0);
-  onda = new CanvasTexture(c);
+  for (let i = 0; i < d.length; i += 4) d.set([127.5 + (h[i] / md) * 127, 127.5 + (h[i + 1] / md) * 127, 127.5 + (h[i + 2] / mh) * 127, 255 * Math.max(0, 1 - (Math.abs(h[i + 3]) / mr) * 2.4) ** 3], i);
+  onda = new DataTexture(d, L, L);
   onda.wrapS = onda.wrapT = RepeatWrapping;
+  onda.magFilter = LinearFilter;
+  onda.minFilter = LinearMipmapLinearFilter;
+  onda.generateMipmaps = true;
+  onda.anisotropy = 4;
+  onda.needsUpdate = true;
   return onda;
 }
 export type Agua = MeshStandardMaterial & { userData: { t: { value: number }; deja: { value: number } } };
 /**
- * El agua. `a` y `b` dicen en qué direcciones está estirada (el suelo: x y z; una pared: z e y), `va` hacia dónde corre y
- * `espuma` cuánta blanca lleva. `userData.deja` de 0 a 1 la hace aparecer o irse.
+ * El agua. `a` y `b` dicen en qué direcciones está estirada (el suelo: x y z; una pared: z e y), `va` hacia dónde corre, `espuma`
+ * cuánta blanca lleva y `red`, cuánto brilla la luz en el fondo (agua clara). `userData.deja` de 0 a 1 la hace aparecer o irse.
  */
-export function agua({ claro = "#5fa9b5", hondo = "#0f3a4c", va = [0.02, 0.015], crece = 0.34, fuerza = 0.5, opaca = 0.9, espuma = 0, a = [1, 0, 0], b = [0, 0, 1], doble = false, propia = false, cresta = 0 } = {}): Agua {
-  const m = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.07, metalness: 0, transparent: true, opacity: opaca, envMapIntensity: 1.5, side: doble ? DoubleSide : 0 }) as unknown as Agua;
+export function agua({ claro = "#5fa9b5", hondo = "#0f3a4c", va = [0.02, 0.015], crece = 0.34, fuerza = 0.5, opaca = 0.9, espuma = 0, red = 0.4, a = [1, 0, 0], b = [0, 0, 1], doble = false, propia = false, cresta = 0 } = {}): Agua {
+  const m = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.13, metalness: 0, transparent: true, opacity: opaca, envMapIntensity: 1.4, side: doble ? DoubleSide : 0 }) as unknown as Agua;
   m.userData = { t: { value: 0 }, deja: { value: 1 } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uOnda: { value: ondas() }, uT: m.userData.t, uDeja: m.userData.deja, uVa: { value: new Vector2(...(va as [number, number])) }, uClaro: { value: new Color(claro) }, uHondo: { value: new Color(hondo) }, uA: { value: new Vector3(...(a as [number, number, number])) }, uB: { value: new Vector3(...(b as [number, number, number])) } });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vDonde; varying vec2 vSuya;").replace("#include <project_vertex>", "#include <project_vertex>\nvDonde = (modelMatrix * vec4(transformed, 1.0)).xyz; vSuya = uv;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vDonde; varying vec2 vSuya; uniform sampler2D uOnda; uniform float uT, uDeja; uniform vec2 uVa; uniform vec3 uClaro, uHondo, uA, uB; vec3 onA, onB; vec2 enAgua;`)
+        varying vec3 vDonde; varying vec2 vSuya; uniform sampler2D uOnda; uniform float uT, uDeja; uniform vec2 uVa; uniform vec3 uClaro, uHondo, uA, uB; vec4 onA, onB; vec2 enAgua;`)
       .replace("#include <color_fragment>", `
         enAgua = ${propia ? "vSuya" : "vec2(dot(vDonde, uA), dot(vDonde, uB))"} * ${crece.toFixed(3)};
-        onA = texture2D(uOnda, enAgua + uVa * uT).xyz * 2.0 - 1.0;
         // la segunda va girada y a otro paso, y una muy grande las mezcla: así no se nota que la foto se repite
-        onB = texture2D(uOnda, mat2(0.79, 0.61, -0.61, 0.79) * enAgua * 1.63 + vec2(0.31, 0.7) + uVa * uT * 1.7 - vec2(0.013, 0.021) * uT).xyz * 2.0 - 1.0;
-        float ancha = texture2D(uOnda, mat2(0.6, -0.8, 0.8, 0.6) * enAgua * 0.21 + uVa * uT * 0.3).z;
-        onA = mix(onB, onA, 0.25 + 0.5 * ancha);
-        float cresta = onA.z * 0.6 + onB.z * 0.34 + (ancha - 0.5) * 0.5;
-        diffuseColor.rgb = mix(uHondo, uClaro, smoothstep(-0.5, 0.75, cresta));
+        float ancha = texture2D(uOnda, mat2(0.6, -0.8, 0.8, 0.6) * enAgua * 0.23 + uVa * uT * 0.3).z;
+        onA = texture2D(uOnda, enAgua + uVa * uT + ancha * 0.09);
+        onB = texture2D(uOnda, mat2(0.79, 0.61, -0.61, 0.79) * enAgua * 1.43 + vec2(0.31, 0.7) + uVa * uT * 1.5 - vec2(0.013, 0.021) * uT);
+        float cresta = (onA.z + onB.z - 1.0) * 0.8, brillo = min(onA.w, onB.w) + onA.w * onB.w * 0.6;
+        diffuseColor.rgb = mix(uHondo, uClaro, smoothstep(0.12, 0.88, ancha * 0.62 + 0.19 + cresta * 0.42));
+        diffuseColor.rgb += (uClaro * 0.7 + 0.3) * brillo * ${red.toFixed(3)};
         float blanca = smoothstep(${(0.62 - espuma * 0.62).toFixed(3)}, ${(0.95 - espuma * 0.5).toFixed(3)}, cresta) * ${Math.min(1, 0.35 + espuma).toFixed(3)};
-        ${cresta ? `blanca = max(blanca, smoothstep(${(1 - cresta).toFixed(3)}, 1.0, vSuya.y + onA.z * 0.12));` : ""}
+        ${cresta ? `blanca = max(blanca, smoothstep(${(1 - cresta).toFixed(3)}, 1.0, vSuya.y + (onA.z - 0.5) * 0.24));` : ""}
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), blanca);
         diffuseColor.a = clamp(diffuseColor.a + blanca * 0.4, 0.0, 1.0) * uDeja;
         #include <color_fragment>`)
       .replace("#include <normal_fragment_maps>", `
-        vec2 cuesta = (onA.xy + onB.xy * 0.7) * ${fuerza.toFixed(3)};
+        vec2 cuesta = (onA.xy + onB.xy * 0.7 - 0.85) * ${(fuerza * 1.5).toFixed(3)};
         normal = normalize(normal - (viewMatrix * vec4(uA, 0.0)).xyz * cuesta.x - (viewMatrix * vec4(uB, 0.0)).xyz * cuesta.y);`);
   };
-  m.customProgramCacheKey = () => ["agua", crece, fuerza, espuma, propia, cresta].join();
+  m.customProgramCacheKey = () => ["agua", crece, fuerza, espuma, red, propia, cresta].join();
   return m;
+}
+/** Una llama que sube, de una sola hoja (que mire a la cámara), o una columna de fuego pareja de abajo arriba. `userData.t` la mueve. */
+export function fuego(columna = false): MeshBasicMaterial & { userData: { t: { value: number } } } {
+  const m = new MeshBasicMaterial({ transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false }) as MeshBasicMaterial & { userData: { t: { value: number } } };
+  m.userData = { t: { value: 0 } };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uOnda: { value: ondas() }, uT: m.userData.t });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vSuya;").replace("#include <project_vertex>", "#include <project_vertex>\nvSuya = uv;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vSuya; uniform sampler2D uOnda; uniform float uT;").replace("#include <color_fragment>", `
+        float fa = texture2D(uOnda, vec2(vSuya.x * 0.3, vSuya.y * ${columna ? "1.1" : "0.42"} - uT * 0.13)).z, fb = texture2D(uOnda, vec2(vSuya.x * 0.62 + 0.4, vSuya.y * ${columna ? "2.2" : "0.8"} - uT * 0.27)).z;
+        // más angosta en el pie y en la punta, y con los bordes que se mecen
+        float cuerpo = ${columna ? "0.82 * smoothstep(0.0, 0.05, vSuya.y)" : "smoothstep(0.0, 0.22, vSuya.y) * (1.0 - 0.55 * smoothstep(0.45, 1.0, vSuya.y))"};
+        float lado = abs(vSuya.x - 0.5 + (fa - 0.5) * ${columna ? "0.16" : "0.34 * vSuya.y"}) * 2.0 / max(0.05, cuerpo);
+        float arde = smoothstep(1.0, 0.0, lado + (fb - 0.5) * 0.5) * (1.0 - smoothstep(${columna ? "0.72" : "0.42"}, 1.0, vSuya.y + (fb - 0.5) * ${columna ? "0.2" : "0.7"}));
+        vec3 brasa = mix(vec3(0.86, 0.16, 0.02), vec3(1.0, 0.5, 0.08), smoothstep(0.08, 0.42, arde));
+        brasa = mix(brasa, vec3(1.0, 0.86, 0.48), smoothstep(0.42, 0.85, arde));
+        diffuseColor = vec4(brasa, smoothstep(0.02, 0.36, arde) * 0.96);`);
+  };
+  m.customProgramCacheKey = () => `fuego${columna}`;
+  return m;
+}
+/** Una piedra sin labrar: una bola con unas cuantas caras cortadas. */
+export function canto(semilla: number, r: number, alto: number): BufferGeometry {
+  const az = azarConSemilla(semilla), g = new SphereGeometry(1, 20, 14), p = g.getAttribute("position");
+  const caras = Array.from({ length: 11 }, () => { const y = az() * 2 - 1, a = az() * 6.283, k = Math.sqrt(1 - y * y); return { n: new Vector3(Math.cos(a) * k, y, Math.sin(a) * k), d: 0.66 + az() * 0.26 }; });
+  for (let i = 0; i < p.count; i++) {
+    V.fromBufferAttribute(p, i);
+    for (const c of caras) { const q = V.dot(c.n) - c.d; if (q > 0) V.addScaledVector(c.n, -q); }
+    p.setXYZ(i, V.x * r, (V.y + 0.8) * alto * 0.55, V.z * r * 0.86);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 // ---------------------------------------------------------------- las plantas

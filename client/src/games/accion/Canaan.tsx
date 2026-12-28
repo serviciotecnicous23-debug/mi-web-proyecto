@@ -75,7 +75,10 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
     } else if (que === "recoge") {
       suena.pena();
       setAviso({ t: t("Seguimos adelante"), n: Date.now() });
-    } else if (que === "parada") suena.zumba();
+    } else if (que === "parada") {
+      setAviso(null);
+      suena.zumba();
+    }
   };
   const cuadro = () => {
     if (visto.current !== e.puntos) {
@@ -120,14 +123,16 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
     return () => removeEventListener("keydown", baja);
   }, [mesa]);
 
-  const h = hoyoDe(e), r = RETOS[v.k >= 0 ? e.reto - 1 : 0], tarjeta = v.fase === "tarjeta" && !v.fin && !v.ultimo && !pausa, hizo = e.tarjeta[v.turno]?.[v.k] ?? 0, otro = (v.turno + 1) % e.gente;
+  const h = hoyoDe(e), r = RETOS[e.reto - 1], tarjeta = v.fase === "tarjeta" && !v.fin && !v.ultimo && !pausa, hizo = e.tarjeta[v.turno]?.[v.k] ?? 0;
+  /** El último en tirar cierra el hoyo: ahí se cuenta la parada y se pasa a la que sigue. */
+  const cierra = v.turno === e.gente - 1;
   return (
     <Lienzo<Canaan3D>
       juego="canaan" aire={AIRE_CANAAN} lista={lista} espera="Recogiendo las tiendas…"
       crea={(x) => new Canaan3D(x, b, { suceso: (s, x1, y1) => pasa.current(s, x1, y1), cuadro: () => cuadroYa.current() })}
       alCrear={(m) => (setMesa(m), (mano.current = m))}
       arriba={
-        <div data-orilla="arriba" className="ac-arriba">
+        <div data-orilla="arriba" className="ac-arriba ac-arriba-golf">
           <Cabeza salir={salir} pausar={pausar} marcador={puntos} />
           <div className="ac-fila ac-golf">
             <span className="ac-dato" data-testid="golf-hoyo"><Flag aria-hidden="true" /><span>{t(h.nombre)}</span></span>
@@ -153,14 +158,14 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
       }
     >
       <div ref={capa} className="ac-vuelan" aria-hidden="true" />
-      {lista && v.primera && !v.luces && v.fase === "apunta" && !pausa && <p className="ac-pista ac-pista-golf" role="status">{t("Arrastra el dedo hacia atrás, apunta y suelta.")}</p>}
+      {lista && v.primera && !v.luces && v.fase === "apunta" && !pausa && <p className="ac-pista ac-pista-golf" role="status">{t("Arrastra hacia atrás y suelta.")}</p>}
       {aviso && !tarjeta && <p className="ac-cartel ac-cartel-golf" key={aviso.n} role="status" onAnimationEnd={() => setAviso(null)}>{aviso.t}</p>}
       {tarjeta && (
-        <div className="ac-tarjeta" role="dialog" aria-modal="true" aria-labelledby="golf-t" data-testid="golf-tarjeta">
-          <div>
+        <div className="ac-tarjeta">
+          <div role="dialog" aria-modal="true" aria-labelledby="golf-t" data-testid="golf-tarjeta">
             <small>{t(h.nombre)}</small>
             <h2 id="golf-t">{como(hizo, h.par)}</h2>
-            <p>{t(PASO[h.id])} <cite>{t(h.ref)}</cite></p>
+            {cierra && <p>{t(PASO[h.id])} <cite>{t(h.ref)}</cite></p>}
             <div className="ac-hoyos" role="table" aria-label={t("La tarjeta")} style={{ "--n": e.hoyos.length } as CSSProperties}>
               <div role="row"><b role="rowheader">{t("Par")}</b>{e.hoyos.map((i, j) => <span role="cell" key={i} data-aqui={j === v.k || undefined} translate="no">{HOYOS[i].par}</span>)}</div>
               {e.tarjeta.map((fila, i) => (
@@ -171,7 +176,7 @@ export default function Canaan({ inicio, pausa, pausar, salir, alTerminar }: Pro
               ))}
             </div>
             <button type="button" className="jg-jugar" autoFocus onClick={() => mano.current?.sigamos()} data-testid="golf-sigue">
-              {e.gente > 1 ? tf("Le toca a {0}", quienEs(otro)) : <>{t("Siguiente parada")}: {t(HOYOS[e.hoyos[v.k + 1]]?.nombre ?? h.nombre)}</>} <ArrowRight aria-hidden="true" />
+              {!cierra ? tf("Le toca a {0}", quienEs(v.turno + 1)) : tf("Sigue: {0}", t(HOYOS[e.hoyos[v.k + 1]]?.nombre ?? h.nombre))} <ArrowRight aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -90,8 +90,8 @@ export const JUEGOS_DE_ACCION: Record<string, DefAccion> = {
     elige: {
       gente: true, opcion: "gente", nombre: "Quiénes juegan", titulo: "¿Quiénes juegan?",
       lista: [
-        { id: "1", nombre: "Tú solo", nota: "Los nueve hoyos" },
-        { id: "1c", nombre: "Un paseo corto", nota: "Tú solo, cinco hoyos" },
+        { id: "1", nombre: "Por tu cuenta", nota: "Los nueve hoyos" },
+        { id: "1c", nombre: "Un paseo corto", nota: "Por tu cuenta, cinco hoyos" },
         { id: "2", nombre: "Dos amigos", nota: "Por turnos, en este mismo teléfono" },
         { id: "3", nombre: "Tres amigos", nota: "Por turnos, en este mismo teléfono" },
         { id: "4", nombre: "Cuatro amigos", nota: "Por turnos, en este mismo teléfono" },

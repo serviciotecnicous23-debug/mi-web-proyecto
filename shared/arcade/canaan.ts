@@ -74,8 +74,9 @@ export const HOYOS: readonly Hoyo[] = [
       { x: -2.6, z: 4.1, r: 0.46 }, { x: 0.2, z: 4, r: 0.42 }, { x: 2.7, z: 4.3, r: 0.46 }, { x: -3.5, z: 1.7, r: 0.42 }, { x: -1.2, z: 1.7, r: 0.46 }, { x: 1.6, z: 1.8, r: 0.42 },
       { x: 3.4, z: 1.2, r: 0.42 }, { x: -2.5, z: -1.1, r: 0.46 }, { x: 0.1, z: -1, r: 0.42 }, { x: 2.5, z: -1.3, r: 0.46 }, { x: -1, z: -3.7, r: 0.42 }, { x: 2, z: -3.9, r: 0.42 },
     ],
-    postes: [{ x: 0.2, z: 1.3, r: 0.27, de: "palma" }, { x: -3.6, z: -0.4, r: 0.27, de: "palma" }, { x: 3.6, z: -0.6, r: 0.27, de: "palma" }, { x: -2.9, z: -4.4, r: 0.27, de: "palma" }, { x: 3.4, z: -5.4, r: 0.27, de: "palma" }],
-    provisiones: [[-1.2, 3], [1.4, 3], [-2.4, 0.4], [1.3, 0.2], [-1.2, -2.2], [1.2, -2.6], [0.4, -4.8]],
+    // puestas donde su copa no tapa ninguna fuente, ni la bandera, ni de pie ni acostado
+    postes: [{ x: 0.2, z: -2.2, r: 0.27, de: "palma" }, { x: -3.7, z: -0.5, r: 0.27, de: "palma" }, { x: 3.6, z: -2.6, r: 0.27, de: "palma" }, { x: -2.2, z: -5.2, r: 0.27, de: "palma" }, { x: 3.5, z: -5.5, r: 0.27, de: "palma" }],
+    provisiones: [[-1.2, 3], [1.4, 3], [-2.4, 0.4], [1.3, 0.2], [-2.4, -2.7], [1.2, -2.7], [0.4, -4.8]],
   },
   {
     id: "mana", nombre: "El desierto de Sin", ref: "Éxodo 16:14", par: 4,
