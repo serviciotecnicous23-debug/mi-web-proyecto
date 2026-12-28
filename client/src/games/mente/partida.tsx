@@ -215,7 +215,7 @@ function Mesa({ d, ronda, otra, capitulo, salir, cosa }: Props & { cosa: Cargado
           {que && <p>{que}</p>}
           <button type="button" autoFocus onClick={() => setPausa(false)} data-testid="mente-seguir"><Play aria-hidden="true" /> Seguir</button>
           <button type="button" onClick={() => ((tirada.current = true), olvidaPartida(d.id, ronda), otra())}><RotateCcw aria-hidden="true" /> Empezar otro</button>
-          <button type="button" onClick={() => (!seguro ? setSeguro(performance.now()) : performance.now() - seguro > 500 && (setPausa(false), r.anda(true), juega("me-rindo")))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>
+          {!d.sinSolucion && <button type="button" onClick={() => (!seguro ? setSeguro(performance.now()) : performance.now() - seguro > 500 && (setPausa(false), r.anda(true), juega("me-rindo")))} data-testid="mente-rendirse"><Eye aria-hidden="true" /> {seguro ? "Sí, enséñame la solución" : "Ver la solución"}</button>}
           <Sonido />
           <button type="button" onClick={() => (guardar(), salir())} data-testid="mente-dejar"><X aria-hidden="true" /> Salir y seguir después</button>
         </div>

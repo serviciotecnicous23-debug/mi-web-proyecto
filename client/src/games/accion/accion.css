@@ -147,6 +147,8 @@
 .ac-grito img{width:22px;height:22px}
 .ac .ac-mandos{flex-wrap:wrap;justify-content:space-between}
 .ac-letrero{order:-1;flex:1 0 100%}
+.ac .ac-frutal{grid-template-columns:1fr 1fr;justify-items:center}
+.ac-frutal .ac-letrero{grid-column:1/-1;justify-self:stretch}
 .ac-pista{inset:auto max(16px,var(--app-safe-right)) 130px auto;width:min(300px,27vw)}
 .ac-himno{inset:18% 30% auto}
 .ac-himno b{font-size:clamp(22px,5.4vh,38px)}

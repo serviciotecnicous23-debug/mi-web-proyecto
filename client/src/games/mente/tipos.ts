@@ -40,6 +40,8 @@ export type DefMente = {
   deHoy?: true;
   /** Cuánto espera la ventana del final, para que se vea terminar el tablero. */
   celebra: number;
+  /** No tiene una sola solución que enseñar: en la pausa no se ofrece verla. */
+  sinSolucion?: true;
   /** Cómo se llama lo que se resuelve: «Encontraste todas las palabras». */
   logrado: string;
   filas: (e: any) => Fila[];

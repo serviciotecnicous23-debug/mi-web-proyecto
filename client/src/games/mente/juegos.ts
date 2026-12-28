@@ -458,6 +458,7 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     logrado: "¡Hubo pan hasta el final!",
     filas: (e: EstadoGraneros) => [{ t: "Trigo guardado", v: String(e.guardado) }, { t: "Años sin hambre", v: `${Math.max(0, Math.min(e.malos, e.ano - e.buenos + Number(e.fin !== 1 && e.fin !== null)) - e.conHambre)} / ${e.malos}` }],
     verso: cierra("graneros"),
+    sinSolucion: true,
     carga: () => import("./Graneros"),
   },
   viajes: {
@@ -480,6 +481,7 @@ export const JUEGOS_DE_MENTE: Record<string, DefMente> = {
     logrado: "¡Viaje cumplido!",
     filas: (e: EstadoViajes) => [{ t: "Iglesias", v: `${e.lugares.filter((l) => l.hecha).length}` }, { t: "Semanas de viaje", v: `${e.semana}` }],
     verso: cierra("viajes"),
+    sinSolucion: true,
     carga: () => import("./Viajes"),
   },
 };
