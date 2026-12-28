@@ -23,6 +23,9 @@ export function useVuelan(): [Ref<HTMLDivElement>, (texto: string, x: number, y:
   const vuela = useCallback((texto: string, x: number, y: number, clase = "") => {
     const c = capa.current;
     if (!c || c.childElementCount > 9) return;
+    // nunca debajo del marcador (acostado, el marcador va a un lado)
+    const m = c.parentElement?.querySelector("[data-orilla=arriba]");
+    if (m && getComputedStyle(m).position !== "absolute") y = Math.max(y, m.getBoundingClientRect().bottom - c.getBoundingClientRect().top + 50);
     for (const o of c.children as Iterable<HTMLElement>) {
       if (o.textContent === texto) return;
       if (texto.length > 6 && o.textContent!.length > 6 && Math.abs(parseFloat(o.style.top) - y) < 24) y += 26;

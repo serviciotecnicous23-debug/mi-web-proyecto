@@ -7,6 +7,9 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 | --- | --- | --- |
 | `jerico` · Las murallas de Jericó (rompebloques) | `shared/arcade/jerico.ts` | `client/src/games/accion/Jerico.tsx` y `jerico3d.ts` |
 | `honda` · La honda de David (pinball) | `shared/arcade/honda.ts` | `client/src/games/accion/Honda.tsx` y `honda3d.ts` |
+| `marrojo` · En seco (guiar al pueblo por el mar) | `shared/arcade/marrojo.ts` | `client/src/games/accion/Marrojo.tsx` y `marrojo3d.ts` |
+| `escol` · El racimo de Escol (juntar frutas iguales) | `shared/arcade/escol.ts` | `client/src/games/accion/Escol.tsx` y `escol2d.ts` |
+| `salterio` · El salterio (himnos con cuatro cuerdas) | `shared/arcade/salterio.ts` e `himnos.ts` | `client/src/games/accion/Salterio.tsx`, `salterio2d.ts` y `arpa.ts` |
 
 ## Cómo está hecho
 
@@ -25,6 +28,14 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 - **El pinball**: las paredes que se ven salen de las mismas `PIEZAS` con que se juega, y el riel del arroyo, de `RIEL`: si algo se mueve en
   las reglas, se mueve en la mesa. El piso es un dibujo hecho con código sobre la foto del mármol. Goliat, su armadura y las tres medallas
   son figuras talladas (`mesa3d/figuras.ts`), sacadas de pinturas con `figuras-3d.sh` y `empaca-figuras.*`.
+- **En seco**: la gente, los animales y las rocas salen de una sola hoja (`accion/mar.webp`) y se dibujan todos en tres mallas (`Figuras`):
+  acostados, parados y con luz. `mar-hoja.ts` dice dónde está cada uno y lo escribe `hoja-mar.py`: no se edita a mano. El agua, la arena y
+  el cielo son dibujos hechos con código sobre una foto. Quien guía se queda en el centro del mundo; lo demás viene hacia la cámara.
+- **Los que no son 3D** (`Lienzo2D.tsx`) reciben los dedos ya medidos y pintan en un lienzo plano: Escol y el salterio.
+- **Los himnos** (`himnos.ts`) son de dominio público y se escriben con números: el grado de la escala, `,` octava abajo, `'` octava arriba,
+  `-` un tiempo más, `_` medio tiempo, `.` tiempo y medio, `/` fin de frase y `0` silencio; los acordes van aparte. La prueba revisa que cuadren.
+  `arpa.ts` hace sonar cada cuerda en el momento (sin grabaciones), afinada a menos de un centésimo de semitono.
+- **Escoger algo antes de jugar** (el himno): la ficha lleva `elige`, y la página pone el botón y la ventana sola (`Escoge.tsx`).
 - **Cada capítulo con su propia meta**: `gana` en el capítulo dice la primera estrella («Tumba a Goliat»); si no, vale la del camino.
 
 ## Para agregar uno
@@ -34,7 +45,8 @@ Pedido de Luis, 26 de diciembre de 2026: juegos tipo arcade, con la calidad de s
 3. La escena y la pantalla en `client/src/games/accion/`, su ficha en `juegos.ts`, y su tarjeta en `client/src/games/catalogo.ts`.
 4. Su fondo en `Lienzo.tsx` (`FONDOS`), su portada `accion-<juego>.webp` (una foto del propio juego), su página en `server/sitemap.ts` y su
    novedad en `templo/novedades.tsx`.
-5. Una prueba en `shared/arcade.test.ts`: que se pueda ganar y que la cinta repita lo mismo.
+5. Una prueba en `shared/arcade-nuevos.test.ts`: con un jugador automático, `recorre` revisa que cada capítulo se gane, que sus tres
+   estrellas se alcancen y que la cinta repita lo mismo.
 
 ## Para probarlo a mano (solo en desarrollo)
 

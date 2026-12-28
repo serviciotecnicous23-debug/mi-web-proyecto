@@ -238,7 +238,7 @@ export class Salterio2D implements Escena2D {
       circulo(c, x, yp, R);
       c.fill();
       g = c.createRadialGradient(x, yp, 1, x, yp, R);
-      g.addColorStop(0, VIDRIOS[k][1] + (si ? "c0" : "3a"));
+      g.addColorStop(0, VIDRIOS[k][1] + (si ? 192 : 58).toString(16));
       g.addColorStop(1, VIDRIOS[k][1] + (si ? "50" : "10"));
       c.fillStyle = g;
       c.fill();
