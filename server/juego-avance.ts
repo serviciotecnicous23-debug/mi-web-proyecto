@@ -10,6 +10,7 @@ import { pool } from "./db";
 import type { NivelBot } from "@shared/mesa";
 import { NUEVO, esDelCapitulo, sumar, semanaDe, type Avance, type Ganancia, type Hechos } from "@shared/mesa/avance";
 import "@shared/arcade/todos";
+import "@shared/mente/todos";
 import { CAMINOS } from "@shared/mesa/caminos";
 import { leePartida, rejuega } from "@shared/mesa/hechos";
 import { publicName } from "./games";
@@ -140,15 +141,21 @@ export function registerJuegoAvanceRoutes(app: Express) {
   app.post("/api/mesa/avance/:juego/partida", limite, con(async (u, juego, req, res) => {
     const s = abrirSello(req.body?.partida?.sello), cobro = s?.j === juego && (await cobrar(u, s));
     if (cobro) return res.json(cobro);
-    const c = CAMINOS[juego], p = leePartida(req.body?.partida), r = c && p && rejuega(juego, p);
+    const c = CAMINOS[juego], p = leePartida(req.body?.partida), hoy = diaClave();
+    // el tablero del día (shared/mente) vale como tal ese día, y hasta el siguiente para quien lo empezó de noche
+    const dia = typeof p?.opciones.dia === "string" ? p.opciones.dia : null, vigente = dia === hoy || dia === diaClave(new Date(Date.now() - 86_400_000));
+    if (p && dia && !vigente) delete p.opciones.dia;
+    const r = c && p && rejuega(juego, p);
     if (!c || !p || !r) return res.status(400).json({ message: "Esa partida no se pudo comprobar." });
     // un capítulo solo cuenta si se jugó como pide: su nivel, sus rivales y sus opciones
     const capitulo = esDelCapitulo(c, req.body.capitulo, p) ? (req.body.capitulo as number) : null;
     const huella = `${p.semilla}:${p.cinta?.length ?? p.jugadas.length}:${p.cinta?.slice(-60) ?? JSON.stringify(p.jugadas.slice(-6))}`.slice(0, 160);
     const x = await cambia(u, juego, (f) => {
       if (f.huellas.includes(huella)) return { avance: f.avance, gana: null };
-      f.huellas = [huella, ...f.huellas].slice(0, 40);
-      const { a, g } = sumar(juego, c, f.avance, r.h, { dia: diaClave(), nivel: p.nivel, capitulo });
+      // el del día se cuenta una sola vez
+      const suDia = r.h.deHoy ? `dia:${dia}` : null, h = suDia && f.huellas.includes(suDia) ? { ...r.h, deHoy: 0 } : r.h;
+      f.huellas = [huella, ...(suDia && h.deHoy ? [suDia] : []), ...f.huellas].slice(0, 40);
+      const { a, g } = sumar(juego, c, f.avance, h, { dia: hoy, nivel: p.nivel, capitulo });
       f.avance = a;
       return { avance: a, gana: g };
     });

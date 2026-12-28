@@ -87,6 +87,12 @@ Desde el 27-dic-2026 las casas, las calles, la plaza, el huerto, el patio y el t
 Se pintaron igual que las demás, en la computadora del ministerio con FLUX.2 Klein 4B. Los guiones que las encargan, las hacen
 repetibles y las juntan (`pintar.sh`, `empaca-materiales.py` y `empaca-hojas.py`) están fuera de este repositorio.
 
+## Los juegos de palabras y de pensar
+En la misma carpeta, `mente-<juego>.webp` es la portada de cada uno, `mente/f-<juego>-alto` y `-ancho` su fondo (teléfono y computadora) y
+`mente/fruto-<id>` los nueve frutos. Son de FLUX.2 Klein, pintados en la computadora del ministerio el 27-dic-2026. En los fondos el
+centro va despejado, porque encima va el tablero. Las señales de «La escritura en la pared» no son pinturas ni letras de ningún alfabeto:
+son 27 dibujos propios en `client/src/games/mente/senales.ts`.
+
 ## Reglas para agregar o cambiar una pintura
 - El mismo estilo: animación de cine en 3D, luz cálida, ropa sencilla de lino, lana y cuero.
 - El candelero, con siete brazos; el cuerno, de animal; las coronas de las damas y del rey, sin cruz ni bola con cruz.

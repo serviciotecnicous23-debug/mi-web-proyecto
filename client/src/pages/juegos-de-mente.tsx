@@ -1,0 +1,149 @@
+/**
+ * Los juegos de palabras y mente (/juegos/mente/…, pedido de Luis, 27-dic-2026): sopa de letras, crucigrama y los demás, todos con
+ * la Biblia. Cada uno con su portada, el tablero del día, su historia, sus misiones y sus récords.
+ */
+import { useEffect, useRef, useState } from "react";
+import { Link, Redirect, useRoute } from "wouter";
+import { ArrowLeft, BookOpen, CalendarCheck, Check, ChevronRight, Medal, Play, Swords, Trophy } from "lucide-react";
+import { idiomaActual, t, tf, usarCatalogo } from "@/idioma/contexto";
+import type { InicioMente } from "@shared/mente/base";
+import { CON_TEMA, OPCIONES_MENTE, TEMAS, TODO, elDeHoy, textosDeOpciones } from "@shared/mente/temas";
+import { NIVELES_BOT, type NivelBot } from "@shared/mesa";
+import { CAMINOS } from "@shared/mesa/caminos";
+import { hoy, useAvance } from "@/games/camino/avance-red";
+import { Historia, Misiones, Progreso, SigueLaHistoria, Tabla, VentanaDeCapitulo } from "@/games/camino/camino";
+import { EligeTema } from "@/games/mente/ajustes";
+import { elDiaHecho, elegido, leeReto, partidaGuardada } from "@/games/mente/guardado";
+import { JUEGOS_DE_MENTE } from "@/games/mente/juegos";
+import { Partida, type Ronda } from "@/games/mente/partida";
+import { num, reloj } from "@/games/mente/piezas";
+import type { DefMente } from "@/games/mente/tipos";
+import { AvisosDeJuegos } from "@/games/mesa/avisos";
+import "./juegos.css";
+import "./juegos-de-mesa.css";
+import "@/games/accion/accion.css";
+import "@/games/mente/mente.css";
+
+const ARTE = "/arte-juegos/v1/";
+type Ver = "jugar" | "historia" | "misiones" | "tabla";
+const PESTANAS: { id: Ver; nombre: string; Icono: typeof Play }[] = [
+  { id: "jugar", nombre: "Jugar", Icono: Play },
+  { id: "historia", nombre: "Historia", Icono: BookOpen },
+  { id: "misiones", nombre: "Misiones", Icono: Medal },
+  { id: "tabla", nombre: "Récords", Icono: Trophy },
+];
+const consulta = () => new URLSearchParams(location.search);
+const lengua = () => (["en", "pt"].includes(idiomaActual().codigo) ? idiomaActual().codigo : "es");
+
+function Juego({ d }: { d: DefMente }) {
+  const a = useAvance(d.id), c = CAMINOS[d.id], dia = hoy(), conTema = CON_TEMA.includes(d.id), ops = OPCIONES_MENTE[d.id] ?? [];
+  const [ver, setVer] = useState<Ver>(() => { const v = consulta().get("ver") as Ver; return PESTANAS.some((p) => p.id === v) ? v : "jugar"; });
+  const [mio, setMio] = useState(() => elegido(d.id));
+  const [abierto, setAbierto] = useState<number | null>(null), [temas, setTemas] = useState(false);
+  const [ronda, setRonda] = useState<Ronda | null>(null);
+  const [reto, setReto] = useState(() => leeReto(consulta().get("reto")));
+  const lista = useRef<HTMLDivElement>(null);
+  const cambia = (x: Partial<typeof mio>) => setMio(elegido(d.id, { ...mio, ...x }));
+  const opcion = (id: string) => mio.opciones[id] ?? (id === "tema" ? TODO : ops.find((o) => o.id === id)!.valores[0].id);
+  const empieza = (inicio: InicioMente, mas: Partial<Ronda> = {}) => (setAbierto(null), setRonda({ inicio, llave: Date.now(), ...mas }));
+  const semilla = () => Math.floor(Math.random() * 2 ** 32);
+  const jugar = (capitulo?: number) => {
+    const cap = capitulo === undefined ? null : c.historia!.capitulos[capitulo];
+    if (cap) setVer("historia");
+    const suyas = cap?.opciones ?? Object.fromEntries([...(conTema ? ["tema"] : []), ...ops.map((o) => o.id)].map((x) => [x, opcion(x)]));
+    empieza({ semilla: semilla(), nivel: cap?.nivel ?? mio.nivel, opciones: { l: lengua(), ...suyas } }, { capitulo });
+  };
+  const guardada = ronda ? null : partidaGuardada(d.id);
+  const hecho = d.deHoy ? elDiaHecho(d.id, dia) : null, delDia = d.deHoy ? elDeHoy(d.id, dia, lengua()) : null;
+  const jugarHoy = () => {
+    const { dia: _, ...o } = delDia!.opciones;
+    // el de hoy cuenta una vez; repetirlo es una partida más
+    empieza(hecho ? { ...delDia!, opciones: o } : delDia!);
+  };
+  const mover = (x: number) => {
+    const k = (PESTANAS.findIndex((p) => p.id === ver) + x + PESTANAS.length) % PESTANAS.length;
+    setVer(PESTANAS[k].id);
+    (lista.current?.children[k] as HTMLElement | undefined)?.focus();
+  };
+  useEffect(() => {
+    const q = consulta(), k = q.get("jugar");
+    if (q.has("seguir") && guardada) empieza(guardada.inicio, { capitulo: guardada.capitulo, sigue: guardada });
+    else if (q.has("hoy") && delDia) jugarHoy();
+    else if (k !== null) jugar(k ? Number(k) : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (ronda) return <Partida key={ronda.llave} d={d} ronda={ronda} otra={() => (ronda.inicio.opciones.dia || ronda.reto ? (setRonda(null), scrollTo(0, 0)) : jugar(ronda.capitulo))} capitulo={(k) => (setRonda(null), setVer("historia"), setAbierto(k))} salir={() => setRonda(null)} />;
+  const tema = TEMAS.find((x) => x.id === opcion("tema"));
+  return (
+    <div className="jm mn-portada">
+      <div className="jm-cabeza"><Link href="/juegos/mente"><ArrowLeft aria-hidden="true" /> Palabras y mente</Link></div>
+      <div className="jm-preparar">
+        <div className="jm-lado">
+          <div className="jm-cubierta">
+            <img src={`${ARTE}mente-${d.id}.webp`} alt="" width={960} height={960} />
+            <div><h1 className="font-serif italic">{d.nombre}</h1><p>{d.corto}</p></div>
+          </div>
+          <Progreso juego={d.id} />
+        </div>
+        <div>
+          <div ref={lista} className="cj-pestanas" role="tablist" aria-label="Qué ver de este juego" onKeyDown={(ev) => { const x = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0; if (x) { ev.preventDefault(); mover(x); } }}>
+            {PESTANAS.map((p) => <button key={p.id} type="button" role="tab" id={`pestana-${p.id}`} aria-selected={p.id === ver} aria-controls="jm-panel" tabIndex={p.id === ver ? 0 : -1} onClick={() => setVer(p.id)} data-testid={`juego-ver-${p.id}`}><p.Icono aria-hidden="true" />{p.nombre}</button>)}
+          </div>
+          <div id="jm-panel" role="tabpanel" aria-labelledby={`pestana-${ver}`}>
+            {ver === "historia" ? <Historia juego={d.id} abrir={setAbierto} /> : ver === "misiones" ? <Misiones juego={d.id} /> : ver === "tabla" ? <Tabla juego={d.id} marcas /> : (
+              <>
+                {reto && (
+                  <button type="button" className="mn-ficha" data-reto onClick={() => (setReto(null), history.replaceState(null, "", location.pathname), empieza(reto.inicio, { reto }))} data-testid="mente-reto">
+                    <Swords aria-hidden="true" /><span><small>Te mandaron un tablero</small><b>{tf("{0} puntos en {1}", num(reto.puntos), reloj(reto.t))}</b><i>{t("Es el mismo para los dos: a ver quién hace más")}</i></span><Play aria-hidden="true" />
+                  </button>
+                )}
+                {guardada && (
+                  <button type="button" className="mn-ficha" onClick={() => empieza(guardada.inicio, { capitulo: guardada.capitulo, sigue: guardada })} data-testid="mente-sigue">
+                    <Play aria-hidden="true" /><span><small>Seguir donde te quedaste</small><b>{[t(NIVELES_BOT[guardada.inicio.nivel].nombre), ...textosDeOpciones(d.id, guardada.inicio.opciones).map(([, v]) => t(v))].join(" · ")}</b><i>{tf("Llevas {0}", reloj(guardada.t))}</i></span><ChevronRight aria-hidden="true" />
+                  </button>
+                )}
+                {delDia && (
+                  <button type="button" className="mn-ficha" data-hecho={!!hecho || undefined} onClick={jugarHoy} data-testid="mente-hoy">
+                    {hecho ? <Check aria-hidden="true" /> : <CalendarCheck aria-hidden="true" />}<span><small>{hecho ? "El de hoy, resuelto" : "El de hoy"}</small><b>{conTema ? t(TEMAS.find((x) => x.id === delDia.opciones.tema)!.nombre) : t("El mismo tablero para todos")}</b><i>{hecho ? tf("{0} puntos en {1}", num(hecho.puntos), reloj(hecho.t)) : conTema ? t("El mismo tablero para todos") : t("Mañana hay otro")}</i></span><ChevronRight aria-hidden="true" />
+                  </button>
+                )}
+                <SigueLaHistoria juego={d.id} abrir={setAbierto} />
+                <div className="ac-marca"><span><small>Tu récord</small><b>{a.total.partidas ? tf(a.total.partidas === 1 ? "{0} partida" : "{0} partidas", num(a.total.partidas)) : t("Todavía no juegas")}</b></span><b className="ac-puntos" translate="no" data-testid="mente-record">{num(a.total.marca ?? 0)}</b></div>
+                {conTema && (
+                  <button type="button" className="mn-tema" onClick={() => setTemas(true)} data-testid="mente-tema">
+                    <img src={`${ARTE}mesa/lo-${tema?.arte ?? "arca"}.webp`} alt="" width={52} height={52} /><span><small>Tema</small><b>{tema?.nombre ?? "De todo un poco"}</b></span><ChevronRight aria-hidden="true" />
+                  </button>
+                )}
+                {ops.map((o) => (
+                  <div key={o.id} className="jm-fichas ac-niveles" role="radiogroup" aria-label={t(o.nombre)}>
+                    <b>{o.nombre}</b>
+                    {o.valores.map((v) => <button key={v.id} type="button" role="radio" aria-checked={v.id === opcion(o.id)} onClick={() => cambia({ opciones: { ...mio.opciones, [o.id]: v.id } })}>{v.nombre}<small>{v.detalle}</small></button>)}
+                  </div>
+                ))}
+                <div className="jm-fichas ac-niveles" role="radiogroup" aria-label="Dificultad">
+                  <b>Dificultad</b>
+                  {(Object.keys(NIVELES_BOT) as NivelBot[]).map((n) => <button key={n} type="button" role="radio" aria-checked={n === mio.nivel} onClick={() => cambia({ nivel: n })}>{NIVELES_BOT[n].nombre}<small>{d.niveles[n]}</small></button>)}
+                </div>
+                <div className="jm-pega"><button type="button" className="jg-jugar jm-ya" onClick={() => jugar()} data-testid="mente-jugar"><Play aria-hidden="true" /> Jugar</button></div>
+                <details className="jm-como"><summary>Cómo se juega</summary><ul>{d.como.map((l) => <li key={l}>{l}</li>)}</ul></details>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      {temas && <EligeTema juego={d.id} elegido={opcion("tema")} cerrar={() => setTemas(false)} elegir={(x) => (cambia({ opciones: { ...mio.opciones, tema: x } }), setTemas(false))} />}
+      {abierto !== null && <VentanaDeCapitulo juego={d.id} k={abierto} cerrar={() => setAbierto(null)} jugar={jugar} />}
+    </div>
+  );
+}
+
+export default function JuegosDeMente() {
+  usarCatalogo("juego");
+  const [, r] = useRoute("/juegos/mente/:juego");
+  const d = r?.juego && Object.hasOwn(JUEGOS_DE_MENTE, r.juego) ? JUEGOS_DE_MENTE[r.juego] : null;
+  useEffect(() => {
+    if (d) document.title = `${d.nombre} · Juegos · Avivando el Fuego`;
+  }, [d]);
+  return d ? <><Juego key={d.id} d={d} /><AvisosDeJuegos /></> : <Redirect to="/juegos/mente" />;
+}
