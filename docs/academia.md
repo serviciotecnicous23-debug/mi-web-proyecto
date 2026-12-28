@@ -630,8 +630,10 @@ propio curso (y puede asignarle materias de la academia, ver «Las asignaciones�
 - **Los pedidos de revisión:** el alumno pide desde el resultado de su examen que se revise su último intento. Se pide una
   vez por examen, dentro de `DIAS_APELACION` (7) días, con un mensaje. Llega un aviso a la Administración. Quien revisa ve el mensaje y las escritas de ese intento, cambia la nota si corresponde y responde; el
   alumno recibe un aviso y ve la respuesta en su examen.
+- **Las prácticas finales que no llegaron a 100** (27-dic): entran solas; docs/academia-panel.md, «Las prácticas finales».
 - **Las escritas marcadas** por el corrector (nota dudosa, texto pegado, copia de la pregunta, lista de palabras o fuera
-  de tiempo). Cada tarjeta muestra la pregunta, la respuesta, las ideas de la clave con su peso y si el corrector las
+  de tiempo; desde el 27-dic, también las que sacan menos de 40 con una respuesta completa, por si el corrector no la
+  entendió: esas no le dicen al alumno que están en revisión, `NOTA_BAJA` y `paraElAlumno`). Cada tarjeta muestra la pregunta, la respuesta, las ideas de la clave con su peso y si el corrector las
   encontró, los conceptos errados, las citas y la respuesta modelo. Se confirma la nota o se cambia, con un motivo que
   queda registrado y que el alumno recibe en un aviso. Cualquier escrita de un alumno se puede revisar desde su página.
 - **Revisadas hace poco** y los pedidos respondidos en los últimos 30 días.

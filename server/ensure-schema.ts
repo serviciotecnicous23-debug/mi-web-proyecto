@@ -15,6 +15,7 @@ import { MENSAJES_SQL } from "./academia-mensajes";
 import { HONOR_SQL } from "./academia-honor";
 import { ACTIVIDADES_SQL } from "./academia-actividades-datos";
 import { PRACTICAS_SQL } from "./academia-practicas";
+import { FINALES_SQL } from "./academia-practicas-revision";
 import { LOGROS_SQL } from "./academia-logros";
 import { METAS_SQL } from "./academia-metas";
 import { TUTOR_SQL } from "./academia-tutor";
@@ -1170,6 +1171,12 @@ export async function ensureDatabaseSchema(): Promise<void> {
       await pool.query(PRACTICAS_SQL);
     } catch (err: any) {
       console.log(`  Migration note (prácticas): ${err?.message}`);
+    }
+    try {
+      // Las prácticas finales sin 100 que revisa la Administración (después de las prácticas: es de sus intentos)
+      await pool.query(FINALES_SQL);
+    } catch (err: any) {
+      console.log(`  Migration note (prácticas finales): ${err?.message}`);
     }
     try {
       // Los logros de la academia y el personaje de estudio (después de las prácticas: cuenta con sus tablas)

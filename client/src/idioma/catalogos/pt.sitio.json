@@ -8983,4 +8983,7 @@
 "Se eliminó en otro equipo: lo tuyo sigue en una nota nueva":"Foi excluída em outro aparelho: o seu continua em uma nota nova",
 "Tómate un momento para responder.":"Tire um momento para responder.",
 "Aquí responde cada alumno.":"Aqui cada aluno responde.",
-"Con tu cuenta puedes guardar tu respuesta.":"Com a sua conta você pode salvar sua resposta."}
+"Con tu cuenta puedes guardar tu respuesta.":"Com a sua conta você pode salvar sua resposta.",
+"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL":"{0} AND x.puntaje < 100 AND x.revisada_at IS NULL",
+"nota baja":"nota baixa",
+"Sacó menos de 40 aunque escribió lo suficiente: puede que el corrector no la haya entendido.":"Tirou menos de 40, embora tenha escrito o suficiente: talvez o corretor não a tenha entendido."}

@@ -21,7 +21,8 @@ import { CONTENIDO } from "./academia/index";
 import { PRACTICAS_POR_MATERIA, actividadPorId, actividadesDe, leccionesConPractica, materiaConPracticas } from "./academia/practicas/index";
 import type { Actividad } from "./academia/practicas/tipos";
 import { lugarPorId } from "./academia/atlas/index";
-import { bancoViejo, contestar, deOtraForma, formatoDe, formatoDificil, formatosPosibles, listaDe, masDificilEntre, nuevoEstado, opcionesCarrera, ordenDeLista, pistaDe, rearmada, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { bancoViejo, contestar, deOtraForma, formatoDe, formatoDificil, formatosPosibles, masDificilEntre, nuevoEstado, pistaDe, rearmada, vistaDe, type EstadoItem } from "./academia-practicas-calificar";
+import { resumenRespuesta } from "./academia-practicas-hoja";
 import { parteDeLeccion } from "./academia-parte-leccion";
 import { numeroDe } from "./orden-examen";
 import { ordenDeOpciones } from "@shared/estudios";
@@ -622,77 +623,8 @@ async function yaLoFallo(userId: number, f: FilaIntento, n: number, a: Actividad
   return rows.length > 0;
 }
 
-/** Lo que se guarda de cada respuesta para el panel (el texto de lo que eligió, no solo su número). */
-function resumenRespuesta(a: Actividad, e: EstadoItem, r: RespuestaPractica): unknown {
-  const v: any = a.versiones[e.version];
-  const res = r as any;
-  const ronda = e.rondas?.[e.paso];
-  switch (formatoDe(a, e)) {
-    case "relampago":
-      return { elegida: v.tarjetas[ronda?.opciones?.[res.opcion] ?? -1]?.reverso ?? null };
-    case "elige-pareja":
-      return { elegida: v.pares[ronda?.opciones?.[res.opcion] ?? -1]?.[1] ?? null };
-    case "desliza":
-      return { elegida: v.grupos[res.grupo] ?? null, frase: v.frases[e.orden.frases?.[e.paso] ?? -1]?.texto ?? null };
-    case "intruso":
-      return { elegida: v.frases[ronda?.frases?.[res.frase] ?? -1]?.texto ?? null };
-    case "escalones":
-      return { elegida: listaDe(a, v).textos[ordenDeLista(a, e).filter((k: number) => k >= e.paso)[res.opcion] ?? -1] ?? null };
-    case "donde-va":
-      return { elegida: Number.isInteger(res.opcion) ? `En el lugar ${res.opcion + 1}` : null };
-    case "anagrama":
-      return { elegida: String((res.huecos ?? [])[0] ?? "") || null };
-    case "sopa":
-      return { trazos: Array.isArray(res.trazos) ? res.trazos.length : 0 };
-    case "crucigrama":
-      return { huecos: Array.isArray(res.huecos) ? res.huecos.slice(0, 6) : [] };
-    case "arma":
-      return { orden: Array.isArray(res.orden) ? res.orden.slice(0, 8) : [] };
-    case "memoria":
-      return { cartas: Array.isArray(res.cartas) ? res.cartas.slice(0, 2) : [] };
-    case "atrapa":
-      return { atrapadas: Array.isArray(res.atrapadas) ? res.atrapadas.length : 0 };
-    case "adivina":
-      return { elegida: String(res.letra ?? "") || null };
-    case "globos":
-      return { reventadas: Array.isArray(res.reventadas) ? res.reventadas.length : 0 };
-    case "laberinto": {
-      const x = (Number.isInteger(res.puerta) ? e.rondas?.[0]?.cruces?.[e.paso]?.puertas?.[res.puerta] : undefined) as { v: number; i: number } | undefined;
-      return { elegida: x ? ((a.versiones[x.v] as any)?.afirmaciones?.[x.i]?.texto ?? null) : null };
-    }
-    case "carrera":
-      return { elegida: v.pares?.[opcionesCarrera(e)[res.opcion] ?? -1]?.[1] ?? null };
-    case "lugar":
-      return { elegida: lugarPorId(String(res.lugar ?? ""))?.nombre ?? null };
-    case "cual-falsa": {
-      const x = ronda?.items?.[res.frase];
-      return { elegida: x ? (a.versiones[x.v] as any).afirmaciones[x.i].texto : null };
-    }
-    default:
-      break;
-  }
-  switch (r.pieza) {
-    case "situacion":
-      return { elegida: v.opciones[e.orden.opciones?.[res.opcion] ?? -1]?.texto ?? null };
-    case "error":
-      return { elegida: v.frases[e.orden.frases?.[r.frase] ?? -1] ?? null };
-    case "verdad":
-      return { verdad: res.verdad };
-    case "completa":
-      return { huecos: r.huecos };
-    case "explica":
-      return { texto: String(r.texto ?? "").slice(0, 600) };
-    case "escenario": {
-      const esc = v.escenas.find((x: any) => x.id === e.escena);
-      return { escena: e.escena, elegida: esc?.opciones[e.orden[`esc:${esc?.id}`]?.[res.opcion] ?? -1]?.texto ?? null };
-    }
-    default:
-      return r;
-  }
-}
-
 /** Las medallas nuevas de un alumno (las que se ganan con lo que ya hizo). */
-async function medallasNuevas(userId: number, materiaId: string): Promise<{ clave: string; nombre: string }[]> {
+export async function medallasNuevas(userId: number, materiaId: string): Promise<{ clave: string; nombre: string }[]> {
   const nuevas: string[] = [];
   const m = materiaPorId(materiaId);
   const { rows: ya } = await pool.query(`SELECT clave FROM academia_practicas_medallas WHERE user_id = $1`, [userId]);

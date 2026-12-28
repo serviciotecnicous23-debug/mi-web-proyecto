@@ -185,29 +185,32 @@ export async function gestionDe(alumno: number, m: MateriaDef): Promise<GestionM
   };
 }
 
-/** El nivel y la especialidad de la materia, revisados otra vez (pueden completarse o reabrirse). */
-async function nivelYEspecialidad(alumno: number, m: MateriaDef, motivo: string): Promise<string[]> {
+/** El nivel y la especialidad de la materia, revisados otra vez: pueden completarse, o reabrirse si el cambio le quitó algo. */
+async function nivelYEspecialidad(alumno: number, m: MateriaDef, motivo: string, seQuito = true): Promise<string[]> {
   const partes: string[] = [];
   const nv = nivelDe(m);
   if (nv) {
-    const x = await reconsiderarNivel(alumno, nv, motivo);
+    const x = await reconsiderarNivel(alumno, nv, motivo, seQuito);
     if (x === "completo") partes.push(`El Nivel ${nv.n} quedó completo.`);
     if (x === "reabierto") partes.push(`El Nivel ${nv.n} ya no está completo y su certificado quedó revocado.`);
   }
   const esp = especialidadDe(m);
   if (esp) {
-    const x = await reconsiderarEspecialidad(alumno, esp, motivo);
+    const x = await reconsiderarEspecialidad(alumno, esp, motivo, seQuito);
     if (x === "completa") partes.push("La especialidad quedó completa.");
     if (x === "reabierta") partes.push("La especialidad ya no está completa y su certificado quedó revocado.");
   }
   return partes;
 }
 
-/** Después de cambiar algo que pesa en la nota: la materia (que puede aprobarse o volver a estar en curso), su nivel y su especialidad. */
-async function enCadena(alumno: number, m: MateriaDef, motivo: string): Promise<string[]> {
-  const r = await reconsiderarMateria(alumno, m, motivo);
+/**
+ * Después de cambiar algo que pesa en la nota: la materia (que puede aprobarse o volver a estar en curso), su nivel y su
+ * especialidad. `sube`: el cambio fue hacia arriba (no le puede bajar nada). `aprobada`: lo estaba antes del cambio.
+ */
+async function enCadena(alumno: number, m: MateriaDef, motivo: string, antes: { sube?: boolean; aprobada?: boolean } = {}): Promise<string[]> {
+  const r = await reconsiderarMateria(alumno, m, motivo, antes.sube);
   const partes = [r.cambio === null && r.aprobada ? `La nota de la materia es ${r.nota} (aprobada).` : fraseMateria(r)];
-  return [...partes, ...(await nivelYEspecialidad(alumno, m, motivo))];
+  return [...partes, ...(await nivelYEspecialidad(alumno, m, motivo, r.cambio === "desaprobada" || (!!antes.aprobada && !r.aprobada)))];
 }
 
 type Hecho = { texto: string; aviso: string; titulo?: string; recalculo?: string[]; enlace?: string };
@@ -290,8 +293,8 @@ export function registerAcademiaGestionRoutes(app: Express) {
           );
         }
         await asegurarMateria(c.alumno, m.id);
-        const recalculo = await enCadena(c.alumno, m, c.motivo);
         const despues = quitar ? calculado : nota;
+        const recalculo = await enCadena(c.alumno, m, c.motivo, { sube: despues >= antes });
         return quitar
           ? {
               texto: `Quitó el ajuste de «${parte}» en «${m.titulo}»: vuelve a valer lo que calcula el sistema (${despues}).`,
@@ -335,7 +338,7 @@ export function registerAcademiaGestionRoutes(app: Express) {
           // si vuelve a valer (abajo, porque ya cumplía cursándola), su certificado dice «cursada», no «convalidada»
           await pool.query(`UPDATE academia_certificados SET via = 'cursada' WHERE user_id = $1 AND tipo = 'materia' AND ref = $2`, [c.alumno, m.id]);
           // vuelve a contar lo que hizo cursándola (si ya cumplía, queda aprobada así)
-          const recalculo = await enCadena(c.alumno, m, c.motivo);
+          const recalculo = await enCadena(c.alumno, m, c.motivo, { aprobada: true });
           return {
             texto: `Quitó la convalidación de «${m.titulo}» (era ${f.nota ?? "—"}).`,
             aviso: `La Administración quitó la convalidación de «${m.titulo}»: la materia se cursa.`,
@@ -359,7 +362,8 @@ export function registerAcademiaGestionRoutes(app: Express) {
             [c.alumno, m.id, nota],
           );
         }
-        const recalculo = await nivelYEspecialidad(c.alumno, m, c.motivo);
+        // (convalidar solo suma: nunca le quita un nivel que ya completó)
+        const recalculo = await nivelYEspecialidad(c.alumno, m, c.motivo, false);
         const tope = topeSuficiencia(m);
         if (tope != null) {
           const delNivel = nivelDe(m)?.materias.map((x) => x.id) ?? [];
